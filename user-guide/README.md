@@ -28,12 +28,14 @@ npm run docs:build
 npm run docs:preview
 ```
 
-`docs:build` 的产物在 `user-guide/.vitepress/dist/`（已 gitignore）。
+`docs:preview` 固定读取 `.vitepress/dist/web/`（与 `docs:build` 一致）。若尚未构建，命令会直接失败并提示先 build。
+
+`docs:build` 的产物在 `user-guide/.vitepress/dist/web/`；`docs:build:desktop` 在 `.vitepress/dist/desktop/`（均已 gitignore）。`guide:check desktop|web` 会核对文章是否齐全，以及 build-info 中的版本、源摘要与当前源码是否一致。打包前 `electron-builder` 的 `beforePack` 会强制重建并检查桌面说明。
 
 ## 加一页
 
 1. 在 `src/` 新增 Markdown（英文占位放在 `src/en/`）。
-2. 把标题加进 `.vitepress/config.mjs` 的中文侧栏 `zhSidebar`。
+2. 在 `guide.json` 登记稳定 ID、源文件、文章状态和关联场景；导航由清单生成。草稿只在开发预览中可见，不进入交付构建。
 3. 再跑一次 `npm run docs:build`。
 
 ## GitHub Pages
@@ -55,3 +57,56 @@ npm run docs:preview
 5. 若设置页给出的 URL 路径或大小写不同，把 `.vitepress/config.mjs` 里的 `pagesBase` 改成该路径（前后都要有 `/`），再构建部署。
 
 站点 `base` 现为 `/Jieyu/`，对应上面的项目页地址。
+
+## Electron 帮助窗口验证
+
+先在本目录运行 `npm ci`，再回到仓库根目录：
+
+```bash
+npm run test:e2e:desktop-project -- --grep "manual:"
+```
+
+运行器先构建桌面说明，再启用测试用帮助入口；产品 flag 默认值不受影响。本机窗口默认隐藏。
+用例验证无项目时打开、权限隔离、阻断外网请求后的本地阅读与中文标题搜索、章节跳转、重载/重复打开/关闭，以及编辑草稿保留。
+草稿用例在断言后显式保存临时项目用于清理，不代替带草稿退出或重开读回验收。
+另可设置 `JIEYU_PACKAGED_APP` 为构建出的可执行文件，直接用 Playwright 运行 `manual-flow.spec.ts` 的 `isolated offline help` 用例；会移除开发服务器地址。macOS 未签名目录包已定向验证，仍不代表 DMG 安装、Windows、所有中文词语的搜索召回或录音中窗口保护通过。
+
+### 保存读回与候选图
+
+`manual:` 用例包含 en-US、zh-CN 两条显式保存后关闭重开测试，检查真实翻译控件、保存后列表以及新进程打开后的正文。
+候选图只在读回断言成功后生成到 `test-results`，旁边 JSON 记录合成 fixture、语言、窗口尺寸/缩放、运行时、脏工作区状态和主进程/preload/图片摘要；CI 同时保存两类工件。
+这些图片来自内部 `desktop-project-read` 验证页，不是正式工作区教学插图。当前不放入文档、不入 Git，不将 dirty capture 当作固定发行版本的正式证据。
+
+## 随功能变更维护
+
+`npm run check:changed` 会根据 `guide.json` 的场景源文件映射提醒受影响文章；也可单独运行根目录的 `npm run check:user-guide-impact`。桌面 CI 对 PR 基线或 push 前后版本执行同一提醒。
+文章同次修改仍需人工核对，不会被自动认定正确；只改映射不算更新正文。没有映射的产品文件另列待评估提示，不能把“没有命中”当成文档完整。
+这是 ADR-0051 规定的提醒，不会因为没有文档 diff 而阻断。无须更新时说明原因即可。结构与资源检查仍可失败。
+
+转写行内编辑已由真实工作区用例验证：选中后再点击进入编辑，停顿保存，帮助往返，关闭后用新进程读回。保存与恢复文章仍含尚未逐项验收的异常分支，保留 boundary 状态。
+
+### 保存异常与关闭窗口
+
+`manual-recovery.spec.ts` 在真实转写工作区，通过既有 IPC 边界注入写入前失败、回执丢失和核实失败；验证保留输入、开关帮助、原生关闭窗口的留下/重试/放弃选择，并在新进程重开项目读回结果。
+注入仅在测试进程中存在，不等于真实磁盘写满、断电、系统崩溃或强制结束进程已经验证。结果未知时不提供放弃关闭选项；异常分支与正常保存场景共同维护说明。
+
+## 同源打印版与 PDF
+
+在根目录已安装开发依赖、Chromium 已通过 `npx playwright install chromium` 准备后：
+
+```bash
+npm --prefix user-guide run docs:build:print
+npm --prefix user-guide run guide:pdf
+```
+
+打印版使用同一 `guide.json` 可用文章与 Markdown 渲染结果，当前仅收录中文，英文占位与 draft 不进入 PDF。输出在 `.vitepress/dist/print/`：自包含 `index.html`、`jieyu-user-guide.pdf`、`build-info.json` 与字体许可。它是独立构建产物，尚不随应用打包，也不自动发布。
+跨文章 ID 加稳定前缀、内部链接改为 PDF 内部目的地；段落、表格、提醒与短小节使用打印分页规则。构建检查字体加载、断链、坏图和横向溢出；实际发行前仍需逐页渲染目检。
+
+字体使用 Google Fonts 官方 Noto Sans SC，锁定到脚本中的提交与 SHA-256，OFL-1.1 许可同时保留。首次构建下载约 17.8 MB 字体到忽略的 `.vitepress/cache/pdf-fonts/`，后续可断网复用经摘要校验的缓存；不进入 npm 依赖或桌面应用包。更新字体需同时复核来源、摘要、许可、导出体积与中文渲染。
+
+PDF 由既有 Playwright/Chromium 打印同一份 HTML，记录浏览器版本、根/子包锁文件摘要、文章源摘要、样式/字体与 PDF 摘要。dirty 构建明确标为开发预览，`npm --prefix user-guide run guide:pdf -- --release` 要求干净检出；不能用开发 PDF 冒充发行验收。
+
+### 快速开始的验证范围
+
+当前快速开始从“已有录音、文本层与句段的练习项目副本”起步，复用真实工作区场景验证打开、播放/暂停、行内保存及新进程重开读回。新建项目和导入录音需另外核对后再编入教程。
+候选图可放大隐藏窗口后按实际控件区域裁切，必须同时记录窗口与裁切边界；此操作不把开发截图提升为正式发行资产。

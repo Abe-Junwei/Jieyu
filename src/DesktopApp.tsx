@@ -1,3 +1,4 @@
+import { useDesktopHelpController } from './pages/useDesktopHelpController';
 import { lazy, Suspense, useMemo, type SyntheticEvent } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { featureFlags } from './ai/config/featureFlags';
@@ -65,6 +66,7 @@ function DesktopNotFound({
 
 export function DesktopApp() {
   const prefs = useDesktopShellPreferences();
+  const help = useDesktopHelpController(prefs.locale);
   const pane = useDesktopShellSidePane();
   const primaryNav = desktopPrimaryNav(prefs.locale);
   const secondaryNav = desktopSecondaryNav(prefs.locale);
@@ -88,6 +90,7 @@ export function DesktopApp() {
             >
               <div role="region" aria-label={t(prefs.locale, 'app.shell.aria.notices')}>
                 <AppOfflineStatusBanner locale={prefs.locale} />
+                {help.error ? <p role="alert">{help.error}</p> : null}
                 <WorkspaceReturnBanner locale={prefs.locale} />
               </div>
               <div ref={pane.shellBodyRef} className="app-shell-body">
@@ -146,6 +149,22 @@ export function DesktopApp() {
                     className="app-left-rail-footer"
                     aria-label={t(prefs.locale, 'app.leftRail.aria.footer')}
                   >
+                    {featureFlags.desktopHelpEnabled ? (
+                      <IconTipTrigger label={t(prefs.locale, 'app.help.open')} corner>
+                        <button
+                          type="button"
+                          className="left-rail-btn left-rail-btn-utility"
+                          aria-label={t(
+                            prefs.locale,
+                            help.opening ? 'app.help.opening' : 'app.help.open',
+                          )}
+                          disabled={help.opening}
+                          onClick={() => void help.open('home')}
+                        >
+                          <JieyuIcon name="BookOpen" aria-hidden className={JIEYU_ICON_NAV} />
+                        </button>
+                      </IconTipTrigger>
+                    ) : null}
                     <IconTipTrigger
                       label={t(prefs.locale, 'transcription.voiceWidget.settings.button')}
                       corner

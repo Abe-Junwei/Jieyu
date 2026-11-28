@@ -1,3 +1,5 @@
+import { openHelpWindow } from './helpWindow';
+import { HELP_SCHEME } from '../src/desktop/helpDocument';
 import { startLocalWhisper, stopLocalWhisper } from '../src/desktop/localWhisper';
 import {
   awaitWindowDecision,
@@ -111,7 +113,10 @@ const APP_PRIVILEGES = {
   corsEnabled: true,
 };
 
+const helpOwners = new Set<number>();
+
 protocol.registerSchemesAsPrivileged([
+  { scheme: HELP_SCHEME, privileges: APP_PRIVILEGES },
   { scheme: MEDIA_SCHEME, privileges: APP_PRIVILEGES },
   { scheme: APP_SCHEME, privileges: APP_PRIVILEGES },
 ]);
@@ -304,6 +309,10 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 }
 
 function registerIpc(): void {
+  ipcMain.handle('desktop:open-help', (event: IpcMainInvokeEvent, topic: unknown) => {
+    if (!helpOwners.has(event.sender.id) || event.senderFrame !== event.sender.mainFrame) throw new Error('Help sender refused');
+    return openHelpWindow(event.sender, topic);
+  });
   handle('skeleton:write-probe', (note: unknown) => {
     if (typeof note !== 'string' || note.length === 0) throw new Error('empty probe');
     return writeSkeletonProbe(app.getPath('temp'), note);
@@ -618,6 +627,8 @@ async function openWindow(): Promise<BrowserWindow> {
   });
   let loadedOnce = false;
   const windowId = win.webContents.id;
+  helpOwners.add(windowId);
+  win.webContents.once('destroyed', () => helpOwners.delete(windowId));
   win.webContents.on('did-finish-load', () => {
     if (!loadedOnce) {
       loadedOnce = true;

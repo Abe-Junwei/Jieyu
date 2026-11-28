@@ -1,6 +1,9 @@
 import type { DictKey } from '../dictKeys';
 
 export const zhCNDictionary = {
+  'app.help.open': '使用说明',
+  'app.help.opening': '正在打开使用说明…',
+  'app.help.failed': '没有打开使用说明。请重试；当前项目和输入保持不变。',
   'app.desktopTranscription.orthographyAdd': '添加正字法转写',
   'app.desktopTranscription.orthographyName': '正字法转写',
   'app.desktopTranscription.orthographyDeleteBlocked':

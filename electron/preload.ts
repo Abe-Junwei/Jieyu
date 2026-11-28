@@ -6,6 +6,7 @@ export interface RequestChunkEvent {
 }
 
 const desktop = {
+  openHelp: (topic: string) => ipcRenderer.invoke('desktop:open-help', topic),
   writeProbe: (note: string) => ipcRenderer.invoke('skeleton:write-probe', note),
   openProject: (folder: string) => ipcRenderer.invoke('skeleton:open-project', folder),
   openDesktopSession: (folder: string) => ipcRenderer.invoke('desktop:open-session', folder),

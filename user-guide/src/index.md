@@ -1,69 +1,27 @@
 ---
-layout: home
 title: 解语使用说明
-titleTemplate: false
-
-hero:
-  name: 解语
-  text: 使用说明
-  tagline: 给做濒危语言调查和整理的人。一次田野工作留在同一套本地工作区里。
-  actions:
-    - theme: brand
-      text: 录音与转写
-      link: /recording
-    - theme: alt
-      text: 开发者文档（DeepWiki）
-      link: https://deepwiki.com/Abe-Junwei/Jieyu
-
-features:
-  - title: 录音与转写
-    details: 导入媒体、波形与时间轴、VAD/手动切段、翻译层录音、播放与快捷键。
-    link: /recording
-  - title: 标注与 IGT
-    details: 在标注工作台做词切分、gloss、词素、词典链接与句段播放。
-    link: /annotation
-  - title: 词典
-    details: 词条与义项、LIFT/DMLex 交换、从转写命中回链。
-    link: /lexicon
-  - title: 语料库
-    details: 临时工作集、筛选、复制与打包下载（不写回转写）。
-    link: /corpus
-  - title: 导入导出与备份
-    details: EAF/TextGrid/JYT/JYM/JYB 等交换与备份；档案建档另见占位说明。
-    link: /export
-  - title: 设置与快捷键
-    details: 主题、播放默认、以及应用内可查的快捷键一览。
-    link: /settings
 ---
 
-## 怎么读本站
+# 解语使用说明
 
-解语是桌面应用方向的田野工作台。一条材料在本地工作区里大致按这个顺序往下走：
+解语用于在本机整理录音、转写、标注、词典与语料。使用说明按实际桌面流程逐步核对；没有完成核对的旧页面不会作为当前版本的操作教程发布。
 
-**录音 → 转写 → 标注 → 词典 → 语料库 → 导出/备份。**
+## 从练习项目开始 {#start}
 
-侧栏主要入口（应用内文案）：**首页**、**转写**、**标注**、**词典**、**语料库**、**分析**（受限），以及资产侧的语言元数据 / 正字法 / 正字法桥接等。
+没有现成项目时，按[快速开始](./getting-started.md)从空白桌面导入短录音、建句段、播放编辑并重开核对。已有项目副本也可从同页的「打开已有练习项目」进入。
 
-按专题深入时用下表：
+## 保存与恢复 {#save}
 
-| 你想…… | 打开 |
-| --- | --- |
-| 把导入、切段、播放、层录音做细 | [录音与转写](/recording) |
-| 做行际标注（IGT） | [标注与 IGT](/annotation) |
-| 收词、导入导出词表 | [词典](/lexicon) |
-| 多选句段做临时工作集 | [语料库](/corpus) |
-| 导出 EAF / 备份 JYB 等 | [导入导出与备份](/export) |
-| 改主题、快捷键、播放默认 | [设置与快捷键](/settings) |
-| 查冻结与协作边界 | [协作与同步冲突](/collaboration)、[常见问题](/faq) |
+编辑前先了解[正文、草稿与保存结果](./save-recovery.md)。遇到保存失败或结果尚未核实时，保留当前输入，按照界面提示处理。
 
-本站按钮名称以当前中文界面文案为准（见仓库 `src/i18n/dictionaries/zh-CN.ts`）。菜单像素位置可能随版本微调，以你安装的版本为准。
+## 使用范围 {#scope}
 
-公开安装包下载步骤尚未写入本站；从源码启动见仓库 [README](https://github.com/Abe-Junwei/Jieyu/blob/main/README.md)。
+当前已整理转写工作区的[行内编辑与保存核对](./save-recovery.md#inline-edit)，以及保存状态与恢复注意事项。录音导入与转写、标注、词典、语料库、导入导出及安装说明仍在按桌面版本核对，后续随相应功能逐步补齐。
 
-开发者文档在 [DeepWiki](https://deepwiki.com/Abe-Junwei/Jieyu)。本站是使用者说明，两边各看各的。
+说明中的“已保存”和“草稿”含义不同。能够看到文字不表示写入已成功；判断时以当前界面的保存状态为准。
 
-### 诚实边界（请先读）
+## 离线与版本 {#version}
 
-- **桌面存储冻结（[ADR-0064](https://github.com/Abe-Junwei/Jieyu/blob/main/docs/adr/0064-storage-freeze-until-desktop-opens-real-projects.md)）**：冻结期不承诺新的档案建档流程；交换格式导出（EAF 等）与项目备份（JYT/JYM/JYB）以应用内「导入与导出」菜单为准，见 [导入导出与备份](/export)。
-- **协作同步**：跟踪 [GitHub #342](https://github.com/Abe-Junwei/Jieyu/issues/342)，本站只给边界说明，不写未落地的冲突操作教程。
-- **词典附件、部分 AI/分析能力**：默认关闭的功能开关不会当作已交付教程展开。
+内置帮助以安装包随附版本为准。在线说明可能对应不同的发行版本；请先核对适用版本，不要把开发预览中的功能当作本机已有功能。
+
+英文说明尚未翻译完成，可继续阅读[中文保存说明](./save-recovery.md)。

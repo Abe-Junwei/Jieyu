@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "articles": [
+    {
+      "id": "home",
+      "source": "index.md",
+      "state": "boundary",
+      "scenarios": []
+    },
+    {
+      "id": "getting-started",
+      "source": "getting-started.md",
+      "state": "verified",
+      "scenarios": [
+        "transcription-inline-save-reopen",
+        "from-empty-practice-import-reopen"
+      ]
+    },
+    {
+      "id": "save-recovery",
+      "source": "save-recovery.md",
+      "state": "boundary",
+      "scenarios": [
+        "save-close-reopen",
+        "save-explicit-close-reopen-en-us",
+        "save-explicit-close-reopen-zh-cn",
+        "transcription-inline-save-reopen",
+        "workspace-save-retry",
+        "workspace-save-discard",
+        "workspace-save-unknown"
+      ]
+    },
+    {
+      "id": "recording",
+      "source": "recording.md",
+      "state": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "annotation",
+      "source": "annotation.md",
+      "state": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "lexicon",
+      "source": "lexicon.md",
+      "state": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "corpus",
+      "source": "corpus.md",
+      "state": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "export",
+      "source": "export.md",
+      "state": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "settings",
+      "source": "settings.md",
+      "state": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "collaboration",
+      "source": "collaboration.md",
+      "state": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "faq",
+      "source": "faq.md",
+      "state": "draft",
+      "scenarios": []
+    },
+    {
+      "id": "english",
+      "source": "en/index.md",
+      "state": "boundary",
+      "scenarios": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "save-close-reopen",
+      "testFile": "tests/e2e-desktop/project-flow.spec.ts",
+      "testTitle": "saves a text draft when the window closes",
+      "sourcePaths": [
+        "src/desktop/useDesktopDraftGuard.ts",
+        "src/pages/DesktopProjectReadPage.tsx",
+        "src/db/desktop/unitTextLayers.ts",
+        "electron/main.ts"
+      ]
+    },
+    {
+      "id": "save-explicit-close-reopen-en-us",
+      "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
+      "testTitle": "manual: saved text is read back after closing and reopening (en-US)",
+      "sourcePaths": [
+        "src/pages/DesktopProjectReadPage.tsx",
+        "src/pages/DesktopProjectReadView.tsx",
+        "src/desktop/useDesktopDraftGuard.ts",
+        "src/db/desktop/unitTextLayers.ts",
+        "electron/main.ts",
+        "tests/e2e-desktop/manual-support.ts"
+      ]
+    },
+    {
+      "id": "save-explicit-close-reopen-zh-cn",
+      "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
+      "testTitle": "manual: saved text is read back after closing and reopening (zh-CN)",
+      "sourcePaths": [
+        "src/pages/DesktopProjectReadPage.tsx",
+        "src/pages/DesktopProjectReadView.tsx",
+        "src/desktop/useDesktopDraftGuard.ts",
+        "src/db/desktop/unitTextLayers.ts",
+        "electron/main.ts",
+        "tests/e2e-desktop/manual-support.ts"
+      ]
+    },
+    {
+      "id": "transcription-inline-save-reopen",
+      "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
+      "testTitle": "manual: transcription inline editing saves and reads back in the real workspace",
+      "sourcePaths": [
+        "src/pages/DesktopTranscriptionWorkspacePage.tsx",
+        "src/pages/DesktopTranscriptionLane.tsx",
+        "src/pages/DesktopTranscriptionLayerRows.tsx",
+        "src/pages/desktopTranscriptionTextKey.ts",
+        "src/pages/useDesktopProjectReadController.ts",
+        "src/desktop/useDesktopDraftGuard.ts",
+        "src/desktop/useDesktopDraftTimers.ts",
+        "src/db/desktop/unitTextLayers.ts",
+        "tests/e2e-desktop/manual-support.ts",
+        "src/pages/useDesktopTranscriptionMediaController.ts",
+        "src/pages/desktopShellNav.ts"
+      ]
+    },
+    {
+      "id": "from-empty-practice-import-reopen",
+      "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
+      "testTitle": "manual: from-empty import creates a practice project you can edit and reopen",
+      "sourcePaths": [
+        "src/pages/DesktopTranscriptionWorkspacePage.tsx",
+        "src/pages/DesktopTranscriptionLane.tsx",
+        "src/pages/useDesktopProjectReadController.ts",
+        "src/desktop/importDesktopRecording.ts",
+        "src/db/desktop/importRecordingFile.ts",
+        "electron/main.ts",
+        "tests/e2e-desktop/manual-support.ts",
+        "src/pages/useDesktopTranscriptionMediaController.ts",
+        "src/desktop/useDesktopDraftGuard.ts",
+        "src/db/desktop/unitTextLayers.ts"
+      ]
+    },
+    {
+      "id": "workspace-save-retry",
+      "testFile": "tests/e2e-desktop/manual-recovery.spec.ts",
+      "testTitle": "manual: workspace failed save stays and retry survives reopen",
+      "sourcePaths": [
+        "src/pages/DesktopTranscriptionWorkspacePage.tsx",
+        "src/pages/DesktopDraftLeaveDialog.tsx",
+        "src/pages/useDesktopProjectReadController.ts",
+        "src/desktop/useDesktopDraftGuard.ts",
+        "src/hooks/desktop/useDesktopDraftLeaveGuard.ts",
+        "src/db/desktop/unitTextLayers.ts",
+        "electron/main.ts",
+        "tests/e2e-desktop/manual-support.ts"
+      ]
+    },
+    {
+      "id": "workspace-save-discard",
+      "testFile": "tests/e2e-desktop/manual-recovery.spec.ts",
+      "testTitle": "manual: workspace discard leaves the original text intact",
+      "sourcePaths": [
+        "src/pages/DesktopTranscriptionWorkspacePage.tsx",
+        "src/pages/DesktopDraftLeaveDialog.tsx",
+        "src/pages/useDesktopProjectReadController.ts",
+        "src/desktop/useDesktopDraftGuard.ts",
+        "src/hooks/desktop/useDesktopDraftLeaveGuard.ts",
+        "src/db/desktop/unitTextLayers.ts",
+        "electron/main.ts",
+        "tests/e2e-desktop/manual-support.ts"
+      ]
+    },
+    {
+      "id": "workspace-save-unknown",
+      "testFile": "tests/e2e-desktop/manual-recovery.spec.ts",
+      "testTitle": "manual: workspace unknown result blocks discard and recovers the latest input",
+      "sourcePaths": [
+        "src/pages/DesktopTranscriptionWorkspacePage.tsx",
+        "src/pages/DesktopDraftLeaveDialog.tsx",
+        "src/pages/useDesktopProjectReadController.ts",
+        "src/desktop/useDesktopDraftGuard.ts",
+        "src/hooks/desktop/useDesktopDraftLeaveGuard.ts",
+        "src/db/desktop/unitTextLayers.ts",
+        "electron/main.ts",
+        "tests/e2e-desktop/manual-support.ts"
+      ]
+    }
+  ]
+}

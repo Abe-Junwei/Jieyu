@@ -159,6 +159,7 @@ const aiToolWriteGateDefaultEnabled =
   featureFlagDeploymentEnvironment === 'dogfood' || featureFlagDeploymentEnvironment === 'staging';
 
 export const featureFlags = {
+  desktopHelpEnabled: readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_HELP_ENABLED) ?? false,
   aiChatEnabled: true,
   voiceAgentEnabled: true,
   /** AI 聊天灰度模式开关 | AI chat gray mode toggle */

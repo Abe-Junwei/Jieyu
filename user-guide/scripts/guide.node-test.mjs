@@ -1,0 +1,68 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { readGuide, localFile, selectedArticles, validatePages, guideContentDigest } from './guide-lib.mjs';
+
+test('guide content digest changes when a shipped article changes', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-digest-'));
+  try {
+    mkdirSync(path.join(root, 'src'));
+    const manifest = { schema: 1, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [] }], scenarios: [] };
+    writeFileSync(path.join(root, 'guide.json'), JSON.stringify(manifest));
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n\n正文。\n');
+    const first = await readGuide(root);
+    const before = guideContentDigest(root, selectedArticles(first.manifest), first.pages);
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n\n正文变更。\n');
+    const second = await readGuide(root);
+    const after = guideContentDigest(root, selectedArticles(second.manifest), second.pages);
+    assert.notEqual(before, after);
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n\n正文。\n');
+    const again = await readGuide(root);
+    assert.equal(before, guideContentDigest(root, selectedArticles(again.manifest), again.pages));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('only classified available articles with valid links and scenarios can ship', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-check-'));
+  try {
+    mkdirSync(path.join(root, 'src'));
+    const manifest = { schema: 1, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [] }], scenarios: [] };
+    const save = () => writeFileSync(path.join(root, 'guide.json'), JSON.stringify(manifest));
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n\n## Saved {#saved}\n\n[Saved](#saved)\n\n::: warning\nKeep input.\n:::');
+    save();
+    const initial = await readGuide(root);
+    assert.equal(initial.manifest.articles.length, 1);
+    assert.match(initial.pages.get('/').html, /custom-block-title[^>]*>注意/);
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n[Missing](#missing)');
+    await assert.rejects(readGuide(root), /Missing anchor/);
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n[Draft](./draft.md)');
+    writeFileSync(path.join(root, 'src/draft.md'), '---\ntitle: Draft\n---\n# Draft');
+    manifest.articles.push({ id: 'draft', source: 'draft.md', state: 'draft', scenarios: [] }); save();
+    await assert.rejects(readGuide(root), /unavailable article/);
+    manifest.articles[0].state = 'invented'; save();
+    await assert.rejects(readGuide(root), /Unknown article state/);
+    assert.equal(selectedArticles(manifest).some((a) => a.id === 'draft'), false);
+    assert.throws(() => localFile(root, '../secret'), /escapes root/);
+    assert.throws(() => localFile(root, '..\\secret'), /Invalid local path/);
+    assert.throws(() => validatePages(root, [{ id: 'home', url: '/' }], new Map([['/', { html: '<img src="https://example.com/secret.png" alt="example">' }]])), /local source/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+
+test('print links and repeated headings point to distinct article-local destinations', async () => {
+  const { printArticle } = await import('./print-guide.mjs');
+  const articles = [{ id: 'home', url: '/' }, { id: 'save', url: '/save.html' }];
+  const html = '<h2 id="same">Saved</h2><a href="#same">Here</a><a href="./save.html#same">Other</a><a href="https://example.com/">Web</a>';
+  const result = printArticle(articles[0], html, articles);
+  assert.match(result, /id="home--same"/);
+  assert.match(result, /href="#home--same"/);
+  assert.match(result, /href="#save--same"/);
+  assert.match(result, /href="https:\/\/example.com\/"/);
+  assert.match(printArticle(articles[1], '<h2 id="same">Saved</h2><a href="./index.html">Home</a>', articles), /href="#article-home"/);
+  assert.throws(() => printArticle(articles[0], '<a href="./draft.html">Draft</a>', articles), /excluded article/);
+  assert.throws(() => printArticle(articles[0], '<a href="javascript:alert(1)">Bad</a>', articles), /Unsafe print link/);
+});
