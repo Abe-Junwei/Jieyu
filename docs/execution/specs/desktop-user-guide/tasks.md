@@ -76,9 +76,9 @@ source_of_truth: desktop-user-guide-spec
 
 ### 6. 随主功能扩展
 
-- [ ] 草稿文章随对应功能切片按真实入口重写：目标、入口、步骤、结果、限制、关联场景；未开放功能保持草稿。
-- [ ] 正文、正式图或打印样式变化后重建 PDF，核对中文、分页、目录与内链。
-- [ ] flag 自用一周后改为默认开启；稳定一个周期后清理。
+- [ ] 草稿文章随对应功能切片按真实入口重写：目标、入口、步骤、结果、限制、关联场景；未开放功能保持草稿（recording/annotation/lexicon/corpus/export/settings/collaboration/faq 仍 draft，本轮无对应切片故不重写）。
+- [x] 正文与正式图变化后重建 PDF：`guide:pdf` → 8 页 A4、~1.55 MB、`dirty: false`、`brokenImages: 0`、`brokenLinks: []`；Poppler 抽出中文标题/适用范围，第 4 页含 `getting-started-practice-edit` 插图。开发产物不入 Git。
+- [ ] flag 自用一周后改为默认开启；稳定一个周期后清理（自用起点约 `68cfab8b` / 2026-11-28；满一周前保持 `desktopHelpEnabled` 默认 false）。
 
 ## 交付时再做
 
