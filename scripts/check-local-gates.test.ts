@@ -249,7 +249,9 @@ it('handles shadowed constants and does not mistake regex syntax for an English 
 
 it('reports guide impact without treating unchanged prose or mapping edits as failures', async () => {
   // @ts-expect-error — existing Node guard scripts use .mjs without declarations
-  const { guideImpact, diffI18nKeys, parseI18nKeyMap } = await import('./check-user-guide-impact.mjs');
+  const { guideImpact, diffI18nKeys, parseI18nKeyMap, normalizeI18nValue } = await import(
+    './check-user-guide-impact.mjs'
+  );
   const manifest = {
     articles: [
       {
@@ -336,6 +338,20 @@ it('reports guide impact without treating unchanged prose or mapping edits as fa
   expect(
     [...diffI18nKeys(`'app.help.open': '使用说明',\n`, `'app.help.open': '打开说明',\n'app.help.quickStart': '快速',\n`)].sort(),
   ).toEqual(['app.help.open', 'app.help.quickStart']);
+  expect(normalizeI18nValue(`'hello ' +\n  'world',`)).toBe('hello world');
+  expect(normalizeI18nValue(`'hello world',\n  // trailing note`)).toBe('hello world');
+  expect(
+    [...diffI18nKeys(
+      `'app.help.open': '使用说明',\n'app.help.opening': '打开',\n`,
+      `'app.help.open': '使用说明',\n  // comment between keys\n'app.help.opening': '打开',\n`,
+    )],
+  ).toEqual([]);
+  expect(
+    [...diffI18nKeys(
+      `'app.help.open': '使用' + '说明',\n`,
+      `'app.help.open': '使用' +\n  '说明',\n`,
+    )],
+  ).toEqual([]);
 });
 
 

@@ -33,7 +33,7 @@ depends_on:
 - 帮助窗口跟随应用主题，不提供独立主题切换。
 - 复用VitePress local search；1.6.4函数配置会用new Function恢复，P1先测默认中文召回/严格CSP，必要时静态导入适配，不默认unsafe-eval。
 - image/scenario/article以稳定ID关联，不自造步骤DSL；真实UI完成核心动作，保存后重开读回。
-- 正式图走 [ADR-0144](../../../adr/0144-formal-user-guide-synthetic-images-in-git.md) 窄例外入 Git：仅审过的合成教学图并设大小预算；候选/失败图仍只进 CI 工件。清单与首图提升尚未落地前正文可不含正式插图。
+- 正式图走 [ADR-0145](../../../adr/0145-formal-user-guide-synthetic-images-in-git.md) 窄例外入 Git：仅审过的合成教学图并设大小预算；候选/失败图仍只进 CI 工件。清单与首图提升尚未落地前正文可不含正式插图。
 - 轻量结构错误阻断；代码变更影响提示保持ADR-0051，不新增无文档diff硬拦。
 
 ## UI 精稿对照
@@ -73,12 +73,12 @@ depends_on:
 | src/DesktopApp.tsx、electron/preload.ts、electron/main.ts | 帮助按钮、窄 IPC、sender 校验 | 已实现 |
 | tests/e2e-desktop/manual-flow.spec.ts、manual-recovery.spec.ts、manual-support.ts | 真实教程与恢复场景 | 已实现 |
 | scripts/check-user-guide-impact.mjs、check-changed.mjs、electron-builder-before-pack.mjs | 影响提醒（dictKeys / 场景路径 / tokens 全局图）、打包前构建 | 已实现 |
-| 正式图片目录与清单 | `user-guide/src/public/images/` + `screenshots.manifest.json`（ADR-0144） | 已提升首图 `getting-started-practice-edit` |
+| 正式图片目录与清单 | `user-guide/src/public/images/` + `screenshots.manifest.json`（ADR-0145） | 已提升首图 `getting-started-practice-edit` |
 
 ## 4. ADR 与规则
 
 - ADR-0051：文档漂移只提醒；user-guide已有位置保持，不新建docs/manual。
-- ADR-0144：审过的合成教学图可入 `user-guide/src/public/images/`；实运行验收截图与候选/trace 禁令保留。
+- ADR-0145：审过的合成教学图可入 `user-guide/src/public/images/`；实运行验收截图与候选/trace 禁令保留。
 - ADR-0086范围冻结不因研究自动解冻；#263/#255排期按主路线图核对，不新增首发阻塞。
 - 不改项目schema/存储；ReadyWorkspace接口不碰。
 

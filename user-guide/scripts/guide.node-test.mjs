@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import {
   readGuide,
   hasScopeNotice,
@@ -114,8 +115,9 @@ test('boundary articles must open with a scope notice', () => {
   assert.equal(hasScopeNotice('# A\n\n::: warning 适用范围\n类型不对。\n:::\n'), false);
 });
 
-test('screenshots manifest rejects bad links, hash mismatch and unregistered png', () => {
+test('screenshots manifest rejects bad links, missing commits, and unregistered png', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-shots-'));
+  const captureRevision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   try {
     mkdirSync(path.join(root, 'src/public/images'), { recursive: true });
     const guideManifest = {
@@ -130,44 +132,41 @@ test('screenshots manifest rejects bad links, hash mismatch and unregistered png
     );
     writeFileSync(path.join(root, 'src/public/images/orphan.png'), png);
     assert.throws(() => validateScreenshotsManifest(root, guideManifest), /Unregistered formal image/);
-    writeFileSync(
-      path.join(root, 'screenshots.manifest.json'),
-      JSON.stringify({
-        schema: 1,
-        images: [{
-          imageId: 'demo-shot',
-          articleId: 'home',
-          scenarioId: 'demo',
-          file: 'images/orphan.png',
-          captureRevision: 'abcdef1',
-          locale: 'zh-CN',
-          theme: 'light',
-          viewport: { width: 1440, height: 960 },
-          sha256: digest(png),
-          reviewNote: 'fixture',
-        }],
-      }),
-    );
+    const entry = {
+      imageId: 'demo-shot',
+      articleId: 'home',
+      scenarioId: 'demo',
+      file: 'images/orphan.png',
+      captureRevision,
+      locale: 'zh-CN',
+      theme: 'light',
+      viewport: { width: 1440, height: 960 },
+      sha256: digest(png),
+      reviewNote: 'fixture',
+    };
+    writeFileSync(path.join(root, 'screenshots.manifest.json'), JSON.stringify({ schema: 1, images: [entry] }));
     assert.equal(validateScreenshotsManifest(root, guideManifest).images.length, 1);
     writeFileSync(
       path.join(root, 'screenshots.manifest.json'),
-      JSON.stringify({
-        schema: 1,
-        images: [{
-          imageId: 'demo-shot',
-          articleId: 'home',
-          scenarioId: 'missing',
-          file: 'images/orphan.png',
-          captureRevision: 'abcdef1',
-          locale: 'zh-CN',
-          theme: 'light',
-          viewport: { width: 1440, height: 960 },
-          sha256: digest(png),
-          reviewNote: 'fixture',
-        }],
-      }),
+      JSON.stringify({ schema: 1, images: [{ ...entry, captureRevision: 'abcdef1' }] }),
+    );
+    assert.throws(() => validateScreenshotsManifest(root, guideManifest), /not a git commit/);
+    writeFileSync(
+      path.join(root, 'screenshots.manifest.json'),
+      JSON.stringify({ schema: 1, images: [{ ...entry, scenarioId: 'missing' }] }),
     );
     assert.throws(() => validateScreenshotsManifest(root, guideManifest), /Screenshot scenario invalid/);
+    writeFileSync(path.join(root, 'src/public/loose.png'), png);
+    assert.throws(
+      () =>
+        validatePages(
+          root,
+          [{ id: 'home', url: '/' }],
+          new Map([['/', { html: '<img src="/loose.png" alt="loose">' }]]),
+          { images: [] },
+        ),
+      /registered formal PNG/,
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

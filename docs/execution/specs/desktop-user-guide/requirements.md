@@ -13,7 +13,7 @@ source_of_truth: desktop-user-guide-spec
 
 - 完整研究与分期方案见[调研方案](../../plans/desktop-user-guide-research-and-delivery-2026-11-26.md)；沿用[用户手册任务](../../../wayfinder/trial-handoff/tickets/013-manual.md)。
 - 复用现有 user-guide，提供同版本离线阅读、图文教程、真实用例证据和同源 PDF。
-- 离线帮助窗口、构建检查、影响提醒和真实工作区场景已实现（flag 默认关闭）；正式教学图窄例外见 [ADR-0144](../../../adr/0144-formal-user-guide-synthetic-images-in-git.md)，清单/首图与远端发布未做。实现进度见 [tasks](./tasks.md)；不改变主路线图排期。
+- 离线帮助窗口、构建检查、影响提醒和真实工作区场景已实现（flag 默认关闭）；正式教学图窄例外见 [ADR-0145](../../../adr/0145-formal-user-guide-synthetic-images-in-git.md)，清单/首图与远端发布未做。实现进度见 [tasks](./tasks.md)；不改变主路线图排期。
 
 ## 2. 用户场景
 

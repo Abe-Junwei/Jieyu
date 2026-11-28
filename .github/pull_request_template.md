@@ -55,7 +55,7 @@
 
 ## UI 精稿对照 | UI draft
 
-触及 `src/pages/Desktop*.tsx`、`src/styles/**/desktop*.css` 或新建 `src/components/**` 时必须逐项勾选 `[x]`，或在该行写明 `N/A` 与理由。未触及桌面界面时本段可全部 `N/A`。实运行验收 PNG 不进 git；正式教学图仅按 [ADR-0144](../docs/adr/0144-formal-user-guide-synthetic-images-in-git.md)。门禁：`npm run check:ui-design-draft`。
+触及 `src/pages/Desktop*.tsx`、`src/styles/**/desktop*.css` 或新建 `src/components/**` 时必须逐项勾选 `[x]`，或在该行写明 `N/A` 与理由。未触及桌面界面时本段可全部 `N/A`。实运行验收 PNG 不进 git；正式教学图仅按 [ADR-0145](../docs/adr/0145-formal-user-guide-synthetic-images-in-git.md)。门禁：`npm run check:ui-design-draft`。
 
 - [ ] **UI1** Pixso 画板名（有整页精稿写画板名；局部控件写 N/A，并注明只对照 DESIGN.md 与组件/规范页）
 - [ ] **UI2** DESIGN.md 章节

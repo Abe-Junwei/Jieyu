@@ -14,7 +14,7 @@ source_of_truth: desktop-user-guide-spec
 ## 已定决策（2026-11-28）
 
 - 基线：现有实现已作为单独提交入库，后续校正和改进在其上进行。
-- 正式截图：[ADR-0144](../../../adr/0144-formal-user-guide-synthetic-images-in-git.md) 允许审过的合成教学图进 `user-guide/src/public/images/` 并设大小预算；运行截图、候选图、trace 和真实材料仍不入 Git。
+- 正式截图：[ADR-0145](../../../adr/0145-formal-user-guide-synthetic-images-in-git.md) 允许审过的合成教学图进 `user-guide/src/public/images/` 并设大小预算；运行截图、候选图、trace 和真实材料仍不入 Git。
 - 语言：暂只做中文；英文界面的帮助入口标注「中文」，窗口标题走字典。
 - 文章状态：保留 draft / boundary / verified；boundary 页首必须有「适用范围」说明，由 `guide:check` 检查。
 - 情境入口：保存失败或结果未知 → `save-recovery` 对应章节；空项目 → 快速开始。入口按局部控件处理，复用现有样式，spec 写明 DESIGN.md 章节和 Pixso「组件」页，不画整页精稿。
@@ -69,7 +69,7 @@ source_of_truth: desktop-user-guide-spec
 
 ### 5. 正式截图
 
-- [x] 起草并确认正式合成教学图窄例外 ADR（[ADR-0144](../../../adr/0144-formal-user-guide-synthetic-images-in-git.md)），同步 copilot 约束、PR 模板与 design；清单落地前不提升正式图。
+- [x] 起草并确认正式合成教学图窄例外 ADR（[ADR-0145](../../../adr/0145-formal-user-guide-synthetic-images-in-git.md)），同步 copilot 约束、PR 模板与 design；清单落地前不提升正式图。
 - [x] 从快速开始的真实工作区选一个状态，固定材料、语言、主题、视口和缩放，从干净提交生成候选图（路径：`from-empty import` → `from-empty-practice-candidate.*`；`dirty: false`）。
 - [x] 正式图片清单：`user-guide/screenshots.manifest.json`；`guide-lib` 校验关联、sha256、未登记 PNG、体积预算；影响报告列出命中文章的正式图 id。
 - [x] 审阅提升首图 `getting-started-practice-edit` 并在 `getting-started.md` `#play-edit` 引用；影响报告可带出正式图 id。

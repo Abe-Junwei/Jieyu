@@ -75,7 +75,7 @@ npm run test:e2e:desktop-project -- --grep "manual:"
 
 `manual:` 用例包含 en-US、zh-CN 两条显式保存后关闭重开测试，检查真实翻译控件、保存后列表以及新进程打开后的正文。
 候选图只在读回断言成功后生成到 `test-results`，旁边 JSON 记录合成 fixture、语言、主题、窗口尺寸/缩放、运行时、脏工作区状态和主进程/preload/图片摘要；CI 同时保存两类工件。
-快速开始工作区候选：`npm run test:e2e:desktop-project -- --grep "from-empty import"` → `from-empty-practice-candidate.png` + `.json`（zh-CN、light、1440×960）。显式保存用例另有候选图。`dirty: true` 不得提升。按 [ADR-0144](../docs/adr/0144-formal-user-guide-synthetic-images-in-git.md)，审过的合成图写入 `src/public/images/`，并登记 [`screenshots.manifest.json`](./screenshots.manifest.json)；`guide:check` 校验关联、sha256、未登记 PNG 与体积预算。首张正式图：`getting-started-practice-edit`（快速开始「播放并编辑」）。
+快速开始工作区候选：`npm run test:e2e:desktop-project -- --grep "from-empty import"` → `from-empty-practice-candidate.png` + `.json`（zh-CN、light、1440×960）。显式保存用例另有候选图。`dirty: true` 不得提升。按 [ADR-0145](../docs/adr/0145-formal-user-guide-synthetic-images-in-git.md)，审过的合成图写入 `src/public/images/`，并登记 [`screenshots.manifest.json`](./screenshots.manifest.json)；`guide:check` 校验关联、sha256、未登记 PNG 与体积预算。首张正式图：`getting-started-practice-edit`（快速开始「播放并编辑」）。
 
 ## 随功能变更维护
 

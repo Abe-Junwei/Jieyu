@@ -623,7 +623,7 @@ test('manual: from-empty import creates a practice project you can edit and reop
             outcome:
               'Empty import, new layer, wave drag create, play/pause, idle save, close and fresh-process UI readback passed.',
             promotion:
-              'Requires clean-revision capture, ADR-0144 review, screenshots.manifest entry, and Markdown cite before publication.',
+              'Requires clean-revision capture, ADR-0145 review, screenshots.manifest entry, and Markdown cite before publication.',
           },
           null,
           2,

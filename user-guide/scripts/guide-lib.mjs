@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync, lstatSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,7 +86,19 @@ const SCREENSHOT_FIELDS = new Set([
   'bytes',
 ]);
 
-/** Formal teaching images (ADR-0144). Missing only allowed for throwaway fixture roots. */
+function gitCommitExists(revision) {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${revision}^{commit}`], {
+      cwd: repoRoot,
+      stdio: 'ignore',
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Formal teaching images (ADR-0145). Missing only allowed for throwaway fixture roots. */
 export function validateScreenshotsManifest(root, guideManifest) {
   const file = path.join(root, 'screenshots.manifest.json');
   if (!existsSync(file)) {
@@ -113,11 +126,14 @@ export function validateScreenshotsManifest(root, guideManifest) {
     if (!image.scenarioId || !scenarios.has(image.scenarioId) || !(article.scenarios ?? []).includes(image.scenarioId)) {
       throw new Error(`Screenshot scenario invalid: ${image.imageId}`);
     }
-    if (typeof image.file !== 'string' || image.file.includes('..') || !image.file.startsWith('images/')) {
+    if (typeof image.file !== 'string' || image.file.includes('..') || !image.file.startsWith('images/') || !/\.png$/i.test(image.file)) {
       throw new Error(`Screenshot file path invalid: ${image.imageId}`);
     }
     if (typeof image.captureRevision !== 'string' || !/^[0-9a-f]{7,40}$/i.test(image.captureRevision)) {
       throw new Error(`Screenshot captureRevision invalid: ${image.imageId}`);
+    }
+    if (!gitCommitExists(image.captureRevision)) {
+      throw new Error(`Screenshot captureRevision is not a git commit: ${image.imageId}`);
     }
     if (typeof image.locale !== 'string' || typeof image.theme !== 'string' || !image.theme) {
       throw new Error(`Screenshot locale/theme required: ${image.imageId}`);
@@ -212,12 +228,13 @@ export async function readGuide(root = guideRoot) {
     const relative = path.relative(path.join(root, 'src'), file).replaceAll(path.sep, '/');
     if (!sources.has(relative)) throw new Error(`Article not classified: ${relative}`);
   }
-  validatePages(root, selectedArticles(manifest), pages);
   const screenshots = validateScreenshotsManifest(root, manifest);
+  validatePages(root, selectedArticles(manifest), pages, screenshots);
   return { manifest, pages, screenshots };
 }
-export function validatePages(root, articles, pages) {
+export function validatePages(root, articles, pages, screenshots = { images: [] }) {
   const allowed = new Set(articles.map((a) => a.url));
+  const registeredImages = new Set((screenshots.images ?? []).map((image) => image.file));
   for (const article of articles) {
     const page = pages.get(article.url);
     for (const match of page.html.matchAll(/<(a|img)\b[^>]*?\b(href|src)="([^"]*)"[^>]*>/g)) {
@@ -231,7 +248,12 @@ export function validatePages(root, articles, pages) {
       const url = new URL(target, 'https://guide.invalid' + article.url);
       const pathname = decodeURIComponent(url.pathname);
       if (kind === 'img') {
-        if (!existsSync(localFile(path.join(root, 'src', 'public'), pathname.slice(1)))) throw new Error(`Missing image: ${pathname}`);
+        const relative = pathname.replace(/^\//, '');
+        if (!relative.startsWith('images/') || !/\.png$/i.test(relative)) {
+          throw new Error(`Image must be a registered formal PNG under images/: ${article.id} -> ${target}`);
+        }
+        if (!registeredImages.has(relative)) throw new Error(`Unregistered formal image reference: ${article.id} -> ${target}`);
+        if (!existsSync(localFile(path.join(root, 'src', 'public'), relative))) throw new Error(`Missing image: ${pathname}`);
         continue;
       }
       const destination = pathname.endsWith('/') || pathname.endsWith('.html') ? pathname : pathname + '.html';

@@ -11,6 +11,79 @@ const GLOBAL_STYLE_PATHS = new Set(['src/styles/tokens.css']);
 const HELP_SHELL = /^(src\/(?:DesktopApp\.tsx|ai\/config\/featureFlags\.ts)|electron\/helpWindow\.ts)$/;
 const PRODUCT_PATH = /^(src\/(?:pages|desktop|components|hooks\/desktop|db\/desktop|styles)\/|electron\/)/;
 
+/** Strip line and block comments outside string literals. */
+function stripOutsideComments(source) {
+  let out = '';
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch;
+      out += ch;
+      i += 1;
+      while (i < source.length) {
+        const cur = source[i];
+        out += cur;
+        i += 1;
+        if (cur === '\\' && i < source.length) {
+          out += source[i];
+          i += 1;
+          continue;
+        }
+        if (cur === quote) break;
+      }
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i + 1 < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
+      i = Math.min(i + 2, source.length);
+      out += ' ';
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+/** Compare dictionary values by string content, ignoring comments and + reflow. */
+export function normalizeI18nValue(raw) {
+  const cleaned = stripOutsideComments(String(raw ?? ''))
+    .trim()
+    .replace(/,\s*$/, '')
+    .trim();
+  if (!cleaned) return '';
+  const parts = [];
+  const token = /\s*('(?:\\.|[^'])*'|"(?:\\.|[^"])*"|`(?:\\.|[^`])*`)\s*(?:\+\s*)?/y;
+  let index = 0;
+  while (index < cleaned.length) {
+    token.lastIndex = index;
+    const match = token.exec(cleaned);
+    if (!match || match.index !== index) return cleaned.replace(/\s+/g, ' ');
+    const lit = match[1];
+    const body = lit.slice(1, -1).replace(/\\([\\'"`nrt])/g, (_, ch) => {
+      if (ch === 'n') return '\n';
+      if (ch === 'r') return '\r';
+      if (ch === 't') return '\t';
+      return ch;
+    });
+    parts.push(body);
+    index = token.lastIndex;
+    if (!/\+\s*$/.test(match[0]) && index < cleaned.length) {
+      // Trailing non-+ noise (e.g. as const) — fall back to collapsed text.
+      if (cleaned.slice(index).trim()) return cleaned.replace(/\s+/g, ' ');
+    }
+  }
+  return parts.join('');
+}
+
 /** Extract key → value (or presence) maps from dictKeys / dictionary modules. */
 export function parseI18nKeyMap(source) {
   const map = new Map();
@@ -28,8 +101,8 @@ export function parseI18nKeyMap(source) {
     const start = re.lastIndex;
     const rest = source.slice(start);
     const next = rest.search(/\n\s*'[a-z][\w.]*'\s*:/);
-    const chunk = (next === -1 ? rest : rest.slice(0, next)).trim().replace(/,\s*$/, '');
-    map.set(key, chunk);
+    const chunk = next === -1 ? rest : rest.slice(0, next);
+    map.set(key, normalizeI18nValue(chunk));
   }
   return map;
 }

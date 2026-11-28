@@ -1,5 +1,5 @@
 ---
-title: ADR 0144 - 审过的合成教学图可窄范围进入 user-guide Git
+title: ADR 0145 - 审过的合成教学图可窄范围进入 user-guide Git
 doc_type: adr
 status: accepted
 owner: repo
@@ -10,7 +10,7 @@ depends_on:
   - ./0118-pixso-is-the-design-draft-workspace.md
 ---
 
-# ADR 0144：审过的合成教学图可窄范围进入 user-guide Git
+# ADR 0145：审过的合成教学图可窄范围进入 user-guide Git
 
 ## 背景
 
