@@ -348,3 +348,18 @@ it('the standalone guide-impact command warns and succeeds without running produ
   expect(result.stdout).toContain('article unchanged; documentation edits may be unnecessary');
   expect(result.stdout).not.toContain('npm run');
 });
+
+it('guide impact without --base diffs dict keys against the merge base, not an empty file', () => {
+  const { root, git, write } = repo();
+  const dict = 'src/i18n/dictionaries/zh-CN.ts';
+  write('user-guide/guide.json', JSON.stringify({ articles: [{ id: 'save', source: 'save.md', state: 'boundary', scenarios: [], dictKeys: ['app.save'] }], scenarios: [] }));
+  write(dict, `export default {\n  'app.save': '保存',\n  'app.other': '其他',\n};\n`);
+  git('add', '.');
+  git('commit', '-qm', 'dict');
+  const run = () =>
+    spawnSync(process.execPath, [resolve('scripts/check-changed.mjs'), '--guide-impact-only'], { cwd: root, encoding: 'utf8' }).stdout;
+  write(dict, `export default {\n  'app.save': '保存',\n  'app.other': '别的',\n};\n`);
+  expect(run()).not.toContain('app.save');
+  write(dict, `export default {\n  'app.save': '存盘',\n  'app.other': '其他',\n};\n`);
+  expect(run()).toContain('app.save');
+});

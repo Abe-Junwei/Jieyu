@@ -56,23 +56,28 @@ function gitShow(root, base, file) {
 }
 
 /** Resolve changed dict keys for i18n paths; never fans out on failure. */
-export function resolveChangedDictKeys(root, files, { base, readFile = readFileSync } = {}) {
+export function resolveChangedDictKeys(root, files, { bases = [], readFile = readFileSync } = {}) {
   const i18nFiles = files.filter((file) => I18N_PATHS.has(file));
   if (!i18nFiles.length) return { keys: new Set(), failed: false, note: null, paths: [] };
   const keys = new Set();
   try {
     for (const file of i18nFiles) {
-      const after = readFile(resolve(root, file), 'utf8');
-      const before = base ? gitShow(root, base, file) : '';
-      if (base && before === null) {
-        return {
-          keys: new Set(),
-          failed: true,
-          note: `could not read base revision for ${file}`,
-          paths: i18nFiles,
-        };
+      if (!bases.length) {
+        return { keys: new Set(), failed: true, note: 'no base revision for dict key diff', paths: i18nFiles };
       }
-      for (const key of diffI18nKeys(before ?? '', after)) keys.add(key);
+      const after = readFile(resolve(root, file), 'utf8');
+      for (const base of bases) {
+        const before = gitShow(root, base, file);
+        if (before === null) {
+          return {
+            keys: new Set(),
+            failed: true,
+            note: `could not read base revision for ${file}`,
+            paths: i18nFiles,
+          };
+        }
+        for (const key of diffI18nKeys(before, after)) keys.add(key);
+      }
     }
     return { keys, failed: false, note: null, paths: i18nFiles };
   } catch (error) {
@@ -193,7 +198,7 @@ function loadFormalImages(root) {
 export function reportGuideImpact(root, files, options = {}) {
   const file = resolve(root, 'user-guide/guide.json');
   if (!existsSync(file)) return;
-  const keyDiff = resolveChangedDictKeys(root, files, { base: options.base });
+  const keyDiff = resolveChangedDictKeys(root, files, { bases: options.bases });
   const formalImages = loadFormalImages(root);
   const report = guideImpact(JSON.parse(readFileSync(file, 'utf8')), files, {
     changedKeys: keyDiff.keys,
