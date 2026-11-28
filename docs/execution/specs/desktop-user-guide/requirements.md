@@ -3,7 +3,7 @@ title: 解语内置使用说明 requirements
 doc_type: execution-spec-requirements
 status: active
 owner: repo
-last_reviewed: 2026-11-27
+last_reviewed: 2026-11-28
 source_of_truth: desktop-user-guide-spec
 ---
 
@@ -13,7 +13,7 @@ source_of_truth: desktop-user-guide-spec
 
 - 完整研究与分期方案见[调研方案](../../plans/desktop-user-guide-research-and-delivery-2026-11-26.md)；沿用[用户手册任务](../../../wayfinder/trial-handoff/tickets/013-manual.md)。
 - 复用现有 user-guide，提供同版本离线阅读、图文教程、真实用例证据和同源 PDF。
-- 本稿是实施提案：未实施UI、CI、截图资产例外或远端发布；不改变主路线图排期。
+- 离线帮助窗口、构建检查、影响提醒和真实工作区场景已实现（flag 默认关闭）；正式截图例外与远端发布未做。实现进度见 [tasks](./tasks.md)；不改变主路线图排期。
 
 ## 2. 用户场景
 
@@ -22,7 +22,7 @@ source_of_truth: desktop-user-guide-spec
 3. 按合成示例完成教程，核对结果；需要离线分享时读取同版本 PDF。
 4. 开发者改变用户流程时，同切片更新说明与相关场景；图片由实际流程生成供审阅。
 
-## 3. 验收标准（全部为待实施）
+## 3. 验收标准（交付时整体验收）
 
 - [ ] R01：同源构建 web/desktop/print，不新增另一套阅读平台，不复制每版本正文树。
 - [ ] R02：正式安装包断网冷启动，帮助正文、图片、本地搜索和章节跳转均可用。
