@@ -45,6 +45,22 @@ test('manual: help opens topic anchors in the app theme', async () => {
   }
 });
 
+test('manual: empty workspace links to the quick start anchor', async () => {
+  const app = await launch();
+  try {
+    const page = await app.firstWindow();
+    await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await expect(page.getByTestId('desktop-no-audio')).toBeVisible();
+    const opened = app.waitForEvent('window');
+    await page.getByRole('button', { name: 'View quick start (Chinese)', exact: true }).click();
+    const help = await opened;
+    await help.waitForURL(/getting-started\.html\?theme=(light|dark)#import$/);
+    await expect(help.locator('#import')).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});
+
 test('manual: isolated offline help supports search, anchors and window reuse', async () => {
   const app = await launch();
   try {

@@ -9,6 +9,8 @@ export const enUSDictionary = {
     'This installation is missing the user guide files. Reinstall Jieyu; your project and input are unchanged.',
   'app.help.topicMissing':
     'That user guide page could not be found. Your project and input are unchanged.',
+  'app.help.saveGuide': 'View guide (Chinese)',
+  'app.help.quickStart': 'View quick start (Chinese)',
   'app.desktopTranscription.orthographyAdd': 'Add orthographic transcription',
   'app.desktopTranscription.orthographyName': 'Orthographic transcription',
   'app.desktopTranscription.orthographyDeleteBlocked':

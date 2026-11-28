@@ -8,6 +8,8 @@ export const DICT_KEYS = [
   'app.help.failed',
   'app.help.missing',
   'app.help.topicMissing',
+  'app.help.saveGuide',
+  'app.help.quickStart',
   'app.desktopTranscription.orthographyAdd',
   'app.desktopTranscription.orthographyName',
   'app.desktopTranscription.orthographyDeleteBlocked',

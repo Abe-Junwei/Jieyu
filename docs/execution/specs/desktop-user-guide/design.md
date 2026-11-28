@@ -44,6 +44,14 @@ depends_on:
 - 对齐：独立1280阅读窗、专题导航、正文、页内目录、搜索与焦点；窄窗沿用文档主题折叠结构，不做移动产品入口。
 - Impeccable按Read模式精修排版、行宽与间距，保留现有产品风格；正式内容以代码与验证为准，精稿演示不代表已有功能交付。
 
+### 应用内情境入口局部精稿
+
+- Pixso 精稿页 19:6184，画板 137:8657「04 帮助 · 情境入口 · 局部控件」，已用 MCP 导出并目检。局部控件，不画整页。
+- ① 离开守卫（复用 19:17057）：在「放弃改动」旁加次级按钮「查看说明」（secondary 变体，不用 danger）；保存失败打开 `save-failed`，结果未知打开 `save-unknown`。
+- ② 无录音空状态（复用 52:3121）：「导入录音…」下方加次级「查看快速开始」，打开 `import-recording`。
+- ③ 打开失败：行内错误（danger-bg / danger-text 语义 token），不阻塞原操作。
+- 沿用现有 Button 组件与 token，不新建共享组件；文案走 `dictKeys`。
+
 ### 内容区块与视觉调研补充（2026-11-27）
 
 - 参考 [GitHub Docs](https://docs.github.com/en/get-started/using-github/hello-world) 的方向感与任务步骤、[Linear](https://linear.app/docs/start-guide) 的分组导航、[Obsidian](https://help.obsidian.md/Getting+started/Create+a+vault) 的短任务分支、[Stripe](https://docs.stripe.com/payments) 的任务入口，以及 [Primer 语义色彩](https://primer.style/product/getting-started/foundations/color-usage/)。这些是借鉴结论，不复制站点布局或品牌色。
