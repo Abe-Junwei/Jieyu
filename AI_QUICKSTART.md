@@ -52,6 +52,8 @@ ReadyWorkspace 装配和主路线图不在每次必读里。碰到才读 §2 对
 | 编排可治理性 / 深模块 / hotspot 行为测试（跨 Wave） | [code-governance-plan-2026-05-06.md](docs/architecture/code-governance-plan-2026-05-06.md) | [主路线图 A1](docs/execution/plans/解语-主路线图-master-roadmap-2026-06-01.md) |
 | 中等以上复杂度新功能（≥ 1 新 controller / 跨 ≥ 3 controller） | [docs/execution/specs/_template/](docs/execution/specs/_template/) 三件套（requirements / design / tasks） | [copilot-instructions.md](copilot-instructions.md) §五 |
 
+跨项目参考：本地 ASR 集成读 `../Rushi/AGENTS.md`；词典引擎与格式处理读 `../Erya/AGENTS.md`；逐词标注旁路评测读 `../field-matters-igt-2027/README.md`。先遵循目标仓库入口，参考结论不覆盖解语合同。工作区完整导航在本机 `../dev-home/repos.md`，缺失时直接使用上述项目入口。
+
 ## 3. 跨工具子 agent 委托决策表
 
 不引入多 agent 编排（与 Cognition Labs 单 agent + 上下文工程一致）；仅在主 agent 之外按需委托。
