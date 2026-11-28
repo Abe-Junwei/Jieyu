@@ -41,7 +41,7 @@ source_of_truth: desktop-user-guide-spec
 ### 1. 校正记录
 
 - [x] 删除本文件的日期验证流水，证据移入提交说明；README、design 落位表与 requirements 现状描述按实现校正。
-- [ ] 逐篇核对 boundary / verified 文章的验证边界，写入页首「适用范围」。
+- [x] 逐篇核对 boundary / verified 文章的验证边界，写入页首「适用范围」（home、getting-started、save-recovery、english）。
 
 ### 2. 修复帮助窗口实现问题
 
@@ -57,7 +57,7 @@ source_of_truth: desktop-user-guide-spec
 - [ ] 情境入口：保存失败/结果未知、空项目。验证：定向 Electron 用例跳到对应章节。
 - [ ] 帮助窗口跟随应用主题，移除独立切换。
 - [ ] 英文界面的帮助入口标注「中文」；窗口标题走字典。
-- [ ] `guide:check` 要求 boundary 页首有「适用范围」；验证：缺失时失败。
+- [x] `guide:check` 要求 boundary 页首有「适用范围」；验证：`guide.node-test.mjs` 缺失时失败。
 
 ### 4. 精准影响关联
 

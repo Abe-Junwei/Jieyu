@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { readGuide, localFile, selectedArticles, validatePages, guideContentDigest } from './guide-lib.mjs';
+import { readGuide, hasScopeNotice, localFile, selectedArticles, validatePages, guideContentDigest } from './guide-lib.mjs';
+
+const SCOPE = '\n::: info 适用范围\n测试。\n:::\n';
 
 test('guide content digest changes when a shipped article changes', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-digest-'));
@@ -11,14 +13,14 @@ test('guide content digest changes when a shipped article changes', async () => 
     mkdirSync(path.join(root, 'src'));
     const manifest = { schema: 1, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [] }], scenarios: [] };
     writeFileSync(path.join(root, 'guide.json'), JSON.stringify(manifest));
-    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n\n正文。\n');
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n' + SCOPE + '\n正文。\n');
     const first = await readGuide(root);
     const before = guideContentDigest(root, selectedArticles(first.manifest), first.pages);
-    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n\n正文变更。\n');
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n' + SCOPE + '\n正文变更。\n');
     const second = await readGuide(root);
     const after = guideContentDigest(root, selectedArticles(second.manifest), second.pages);
     assert.notEqual(before, after);
-    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n\n正文。\n');
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n' + SCOPE + '\n正文。\n');
     const again = await readGuide(root);
     assert.equal(before, guideContentDigest(root, selectedArticles(again.manifest), again.pages));
   } finally {
@@ -32,14 +34,16 @@ test('only classified available articles with valid links and scenarios can ship
     mkdirSync(path.join(root, 'src'));
     const manifest = { schema: 1, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [] }], scenarios: [] };
     const save = () => writeFileSync(path.join(root, 'guide.json'), JSON.stringify(manifest));
-    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n\n## Saved {#saved}\n\n[Saved](#saved)\n\n::: warning\nKeep input.\n:::');
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n' + SCOPE + '\n## Saved {#saved}\n\n[Saved](#saved)\n\n::: warning\nKeep input.\n:::');
     save();
     const initial = await readGuide(root);
     assert.equal(initial.manifest.articles.length, 1);
     assert.match(initial.pages.get('/').html, /custom-block-title[^>]*>注意/);
-    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n[Missing](#missing)');
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n\n正文。');
+    await assert.rejects(readGuide(root), /scope notice/);
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n' + SCOPE + '[Missing](#missing)');
     await assert.rejects(readGuide(root), /Missing anchor/);
-    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n[Draft](./draft.md)');
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n' + SCOPE + '[Draft](./draft.md)');
     writeFileSync(path.join(root, 'src/draft.md'), '---\ntitle: Draft\n---\n# Draft');
     manifest.articles.push({ id: 'draft', source: 'draft.md', state: 'draft', scenarios: [] }); save();
     await assert.rejects(readGuide(root), /unavailable article/);
@@ -65,4 +69,10 @@ test('print links and repeated headings point to distinct article-local destinat
   assert.match(printArticle(articles[1], '<h2 id="same">Saved</h2><a href="./index.html">Home</a>', articles), /href="#article-home"/);
   assert.throws(() => printArticle(articles[0], '<a href="./draft.html">Draft</a>', articles), /excluded article/);
   assert.throws(() => printArticle(articles[0], '<a href="javascript:alert(1)">Bad</a>', articles), /Unsafe print link/);
+});
+
+test('boundary articles must open with a scope notice', () => {
+  assert.equal(hasScopeNotice('---\ntitle: A\n---\n\n# A\n\n::: info 适用范围\n仅入口。\n:::\n'), true);
+  assert.equal(hasScopeNotice('# A\n\n正文。\n\n::: info 适用范围\n晚了。\n:::\n'), false);
+  assert.equal(hasScopeNotice('# A\n\n::: warning 适用范围\n类型不对。\n:::\n'), false);
 });

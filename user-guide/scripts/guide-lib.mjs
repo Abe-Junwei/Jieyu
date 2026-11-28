@@ -28,6 +28,10 @@ export function filesBelow(root) {
     return entry.isDirectory() ? filesBelow(at) : [at];
   }).sort();
 }
+export function hasScopeNotice(source) {
+  const lines = source.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n').map((l) => l.trim()).filter(Boolean);
+  return /^# /.test(lines[0] ?? '') && /^::: info (适用范围|Scope)$/.test(lines[1] ?? '');
+}
 export function pagePath(source) {
   return '/' + source.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html');
 }
@@ -75,6 +79,7 @@ export async function readGuide(root = guideRoot) {
     if (!Array.isArray(article.scenarios)) throw new Error(`Missing scenario list: ${article.id}`);
     for (const id of article.scenarios) if (!scenarios.has(id)) throw new Error(`Unknown scenario ${id}: ${article.id}`);
     if (article.state === 'verified' && !article.scenarios.length) throw new Error(`Verified article has no scenario: ${article.id}`);
+    if (article.state === 'boundary' && !hasScopeNotice(source)) throw new Error(`Boundary article needs a scope notice after its heading: ${article.id}`);
     article.title = env.frontmatter.title;
     article.url = pagePath(article.source);
     ids.add(article.id); sources.add(article.source);

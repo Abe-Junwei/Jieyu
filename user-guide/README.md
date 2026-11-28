@@ -35,7 +35,7 @@ npm run docs:preview
 ## 加一页
 
 1. 在 `src/` 新增 Markdown（英文占位放在 `src/en/`）。
-2. 在 `guide.json` 登记稳定 ID、源文件、文章状态和关联场景；导航由清单生成。草稿只在开发预览中可见，不进入交付构建。
+2. 在 `guide.json` 登记稳定 ID、源文件、文章状态和关联场景；导航由清单生成。草稿只在开发预览中可见，不进入交付构建。boundary 文章须在 H1 后紧接 `::: info 适用范围`（英文页用 `Scope`），写明已核对与未核对的部分；缺少时 `guide:check` 失败。
 3. 再跑一次 `npm run docs:build`。
 
 ## GitHub Pages
