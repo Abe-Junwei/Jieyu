@@ -14,7 +14,7 @@ source_of_truth: desktop-user-guide-spec
 ## 已定决策（2026-11-28）
 
 - 基线：现有实现已作为单独提交入库，后续校正和改进在其上进行。
-- 正式截图：新起窄例外 ADR，审过的合成教学图可进 `user-guide/` 并设大小预算；运行截图、候选图、trace 和真实材料仍不入 Git。
+- 正式截图：[ADR-0144](../../../adr/0144-formal-user-guide-synthetic-images-in-git.md) 允许审过的合成教学图进 `user-guide/src/public/images/` 并设大小预算；运行截图、候选图、trace 和真实材料仍不入 Git。
 - 语言：暂只做中文；英文界面的帮助入口标注「中文」，窗口标题走字典。
 - 文章状态：保留 draft / boundary / verified；boundary 页首必须有「适用范围」说明，由 `guide:check` 检查。
 - 情境入口：保存失败或结果未知 → `save-recovery` 对应章节；空项目 → 快速开始。入口按局部控件处理，复用现有样式，spec 写明 DESIGN.md 章节和 Pixso「组件」页，不画整页精稿。
@@ -62,16 +62,16 @@ source_of_truth: desktop-user-guide-spec
 
 ### 4. 精准影响关联
 
-- [ ] `guide.json` 文章登记 `dictKeys`；`guide-lib` 拒绝未知字段，字典 key、场景 ID 与源路径须有效。验证：字段拼错、未知 key、失效引用均失败。
-- [ ] `check-user-guide-impact` 用实际改动的字典 key 替换对 `src/i18n/` 的宽匹配；解析失败时显式降级提醒。验证：改一个按钮 key 只命中关联文章。
-- [ ] 局部样式指向关联场景；只有全局 token、字体、主题变化提醒整套正式图。保留未映射产品变化的评估提示。
-- [ ] CI 摘要列出受影响文章、场景、图片和待人工复核项。
+- [x] `guide.json` 文章登记 `dictKeys`；`guide-lib` 拒绝未知字段，字典 key、场景 ID 与源路径须有效。验证：字段拼错、未知 key、失效引用均失败。
+- [x] `check-user-guide-impact` 用实际改动的字典 key 替换对 `src/i18n/` 的宽匹配；解析失败时显式降级提醒。验证：改一个按钮 key 只命中关联文章。
+- [x] 局部样式指向关联场景；只有全局 `tokens.css` 提醒整套正式图。保留未映射产品变化的评估提示。
+- [x] CI 摘要列出受影响文章、场景、图片（尚未登记时明示）和待人工复核项。
 
 ### 5. 正式截图
 
-- [ ] 起草并确认正式合成教学图窄例外 ADR，同步 copilot 约束、PR 模板与 design；规则生效前不提升正式图。
-- [ ] 从快速开始的真实工作区选一个状态，固定材料、语言、主题、视口和缩放，从干净提交生成候选图。
-- [ ] 正式图片清单：稳定 ID、文章、场景、来源版本、语言、视口/裁切、摘要、复核依据；缺图、摘要不符、无效关联时检查失败。
+- [x] 起草并确认正式合成教学图窄例外 ADR（[ADR-0144](../../../adr/0144-formal-user-guide-synthetic-images-in-git.md)），同步 copilot 约束、PR 模板与 design；清单落地前不提升正式图。
+- [ ] 从快速开始的真实工作区选一个状态，固定材料、语言、主题、视口和缩放，从干净提交生成候选图（路径：`from-empty import` → `from-empty-practice-candidate.*`；需干净工作树）。
+- [x] 正式图片清单：`user-guide/screenshots.manifest.json`；`guide-lib` 校验关联、sha256、未登记 PNG、体积预算；影响报告列出命中文章的正式图 id。
 - [ ] 审阅提升首图并在正文引用；关联界面变化时提醒复核。
 
 ### 6. 随主功能扩展

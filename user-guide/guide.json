@@ -10,7 +10,11 @@
       "id": "home",
       "source": "index.md",
       "state": "boundary",
-      "scenarios": []
+      "scenarios": [],
+      "dictKeys": [
+        "app.help.open",
+        "app.help.opening"
+      ]
     },
     {
       "id": "getting-started",
@@ -19,6 +23,17 @@
       "scenarios": [
         "transcription-inline-save-reopen",
         "from-empty-practice-import-reopen"
+      ],
+      "dictKeys": [
+        "app.help.quickStart",
+        "app.desktopTranscription.noAudioTitle",
+        "app.desktopTranscription.noAudioMessage",
+        "app.desktopTranscription.importAudio",
+        "transcription.laneHeader.layer.createTranscription",
+        "transcription.wave.toolbar.play",
+        "transcription.wave.toolbar.pause",
+        "app.desktopRead.openFolder",
+        "app.nav.transcription"
       ]
     },
     {
@@ -33,6 +48,15 @@
         "workspace-save-retry",
         "workspace-save-discard",
         "workspace-save-unknown"
+      ],
+      "dictKeys": [
+        "app.help.saveGuide",
+        "app.desktopRead.saveTextFailed",
+        "app.desktopRead.saveTextUnknown",
+        "app.desktopRead.leaveTitle",
+        "app.desktopRead.leaveRetry",
+        "app.desktopRead.leaveDiscard",
+        "app.desktopRead.leaveStay"
       ]
     },
     {
@@ -87,7 +111,10 @@
       "id": "english",
       "source": "en/index.md",
       "state": "boundary",
-      "scenarios": []
+      "scenarios": [],
+      "dictKeys": [
+        "app.help.open"
+      ]
     }
   ],
   "scenarios": [

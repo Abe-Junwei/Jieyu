@@ -39,6 +39,120 @@ export function selectedArticles(manifest, preview = false) {
   return manifest.articles.filter((article) => preview || article.state !== 'draft');
 }
 
+const ARTICLE_FIELDS = new Set(['id', 'source', 'state', 'scenarios', 'dictKeys']);
+
+/** Keys declared in the product DICT_KEYS list (repo root, not the guide package). */
+export function loadProductDictKeys(productRoot = repoRoot) {
+  const source = readFileSync(path.join(productRoot, 'src/i18n/dictKeys.ts'), 'utf8');
+  const block = source.match(/export const DICT_KEYS\s*=\s*\[([\s\S]*?)\];/);
+  if (!block) throw new Error('DICT_KEYS list not found');
+  return new Set([...block[1].matchAll(/'([^']+)'/g)].map((match) => match[1]));
+}
+
+function validateArticleDictKeys(article, productKeys) {
+  for (const field of Object.keys(article)) {
+    if (!ARTICLE_FIELDS.has(field)) throw new Error(`Unknown article field "${field}": ${article.id}`);
+  }
+  if (article.state === 'draft') {
+    if (article.dictKeys !== undefined && !Array.isArray(article.dictKeys)) {
+      throw new Error(`dictKeys must be an array: ${article.id}`);
+    }
+    return;
+  }
+  if (!Array.isArray(article.dictKeys)) throw new Error(`Non-draft article requires dictKeys: ${article.id}`);
+  for (const key of article.dictKeys) {
+    if (typeof key !== 'string' || !productKeys.has(key)) throw new Error(`Unknown dictKey "${key}": ${article.id}`);
+  }
+}
+
+export const SCREENSHOT_BUDGET = {
+  maxBytesPerImage: 500 * 1024,
+  maxBytesTotal: 10 * 1024 * 1024,
+};
+
+const SCREENSHOT_FIELDS = new Set([
+  'imageId',
+  'articleId',
+  'scenarioId',
+  'file',
+  'captureRevision',
+  'locale',
+  'theme',
+  'viewport',
+  'clip',
+  'sha256',
+  'reviewNote',
+  'bytes',
+]);
+
+/** Formal teaching images (ADR-0144). Missing only allowed for throwaway fixture roots. */
+export function validateScreenshotsManifest(root, guideManifest) {
+  const file = path.join(root, 'screenshots.manifest.json');
+  if (!existsSync(file)) {
+    if (root === guideRoot) throw new Error('Missing screenshots.manifest.json');
+    return { schema: 1, images: [] };
+  }
+  const shots = JSON.parse(readFileSync(file, 'utf8'));
+  if (shots.schema !== 1 || !Array.isArray(shots.images)) throw new Error('Invalid screenshots.manifest.json');
+  const articles = new Map(guideManifest.articles.map((article) => [article.id, article]));
+  const scenarios = new Map(guideManifest.scenarios.map((scene) => [scene.id, scene]));
+  const imageDir = path.join(root, 'src', 'public', 'images');
+  const registeredFiles = new Set();
+  const ids = new Set();
+  let totalBytes = 0;
+  for (const image of shots.images) {
+    for (const field of Object.keys(image)) {
+      if (!SCREENSHOT_FIELDS.has(field)) throw new Error(`Unknown screenshot field "${field}": ${image.imageId ?? '?'}`);
+    }
+    if (!/^[a-z][a-z0-9-]*$/.test(image.imageId ?? '') || ids.has(image.imageId)) {
+      throw new Error(`Duplicate/invalid screenshot imageId: ${image.imageId}`);
+    }
+    ids.add(image.imageId);
+    const article = articles.get(image.articleId);
+    if (!article || article.state === 'draft') throw new Error(`Screenshot article unavailable: ${image.imageId}`);
+    if (!image.scenarioId || !scenarios.has(image.scenarioId) || !(article.scenarios ?? []).includes(image.scenarioId)) {
+      throw new Error(`Screenshot scenario invalid: ${image.imageId}`);
+    }
+    if (typeof image.file !== 'string' || image.file.includes('..') || !image.file.startsWith('images/')) {
+      throw new Error(`Screenshot file path invalid: ${image.imageId}`);
+    }
+    if (typeof image.captureRevision !== 'string' || !/^[0-9a-f]{7,40}$/i.test(image.captureRevision)) {
+      throw new Error(`Screenshot captureRevision invalid: ${image.imageId}`);
+    }
+    if (typeof image.locale !== 'string' || typeof image.theme !== 'string' || !image.theme) {
+      throw new Error(`Screenshot locale/theme required: ${image.imageId}`);
+    }
+    if (!image.viewport || typeof image.viewport.width !== 'number' || typeof image.viewport.height !== 'number') {
+      throw new Error(`Screenshot viewport required: ${image.imageId}`);
+    }
+    if (typeof image.sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(image.sha256)) {
+      throw new Error(`Screenshot sha256 invalid: ${image.imageId}`);
+    }
+    if (typeof image.reviewNote !== 'string' || !image.reviewNote.trim()) {
+      throw new Error(`Screenshot reviewNote required: ${image.imageId}`);
+    }
+    const absolute = localFile(path.join(root, 'src', 'public'), image.file);
+    if (!existsSync(absolute)) throw new Error(`Missing screenshot file: ${image.file}`);
+    const bytes = readFileSync(absolute);
+    if (digest(bytes) !== image.sha256.toLowerCase()) throw new Error(`Screenshot sha256 mismatch: ${image.imageId}`);
+    if (bytes.length > SCREENSHOT_BUDGET.maxBytesPerImage) {
+      throw new Error(`Screenshot exceeds per-image budget: ${image.imageId}`);
+    }
+    totalBytes += bytes.length;
+    registeredFiles.add(image.file);
+  }
+  if (totalBytes > SCREENSHOT_BUDGET.maxBytesTotal) throw new Error('Formal screenshots exceed total size budget');
+  if (existsSync(imageDir)) {
+    for (const absolute of filesBelow(imageDir)) {
+      const relative = path.relative(path.join(root, 'src', 'public'), absolute).replaceAll(path.sep, '/');
+      if (relative.endsWith('.gitkeep')) continue;
+      if (!/\.png$/i.test(relative)) throw new Error(`Only PNG teaching images allowed under images/: ${relative}`);
+      if (!registeredFiles.has(relative)) throw new Error(`Unregistered formal image: ${relative}`);
+    }
+  }
+  return shots;
+}
+
 /** Same bytes VitePress staging uses for build-info.contentDigest. */
 export function guideContentDigest(root, articles, pages) {
   const parts = [];
@@ -57,6 +171,8 @@ export async function readGuide(root = guideRoot) {
   const manifest = JSON.parse(readFileSync(path.join(root, 'guide.json'), 'utf8'));
   if (manifest.schema !== 1 || !Array.isArray(manifest.articles) || !Array.isArray(manifest.scenarios))
     throw new Error('Invalid guide manifest');
+  const productRoot = path.resolve(root, '..');
+  const productKeys = loadProductDictKeys(existsSync(path.join(productRoot, 'src/i18n/dictKeys.ts')) ? productRoot : repoRoot);
   const ids = new Set(); const sources = new Set(); const scenarios = new Map();
   for (const scene of manifest.scenarios) {
     if (!/^[a-z][a-z0-9-]+$/.test(scene.id) || scenarios.has(scene.id)) throw new Error(`Duplicate/invalid scenario: ${scene.id}`);
@@ -72,6 +188,7 @@ export async function readGuide(root = guideRoot) {
     if (!/^[a-z][a-z0-9-]*$/.test(article.id) || ids.has(article.id)) throw new Error(`Duplicate/invalid article ID: ${article.id}`);
     if (!['draft', 'boundary', 'verified'].includes(article.state)) throw new Error(`Unknown article state: ${article.id}`);
     if (!article.source.endsWith('.md') || sources.has(article.source)) throw new Error(`Duplicate/invalid article source: ${article.source}`);
+    validateArticleDictKeys(article, productKeys);
     const source = readFileSync(localFile(path.join(root, 'src'), article.source), 'utf8');
     const env = { path: article.source, relativePath: article.source };
     const html = renderer.render(source, env);
@@ -96,7 +213,8 @@ export async function readGuide(root = guideRoot) {
     if (!sources.has(relative)) throw new Error(`Article not classified: ${relative}`);
   }
   validatePages(root, selectedArticles(manifest), pages);
-  return { manifest, pages };
+  const screenshots = validateScreenshotsManifest(root, manifest);
+  return { manifest, pages, screenshots };
 }
 export function validatePages(root, articles, pages) {
   const allowed = new Set(articles.map((a) => a.url));

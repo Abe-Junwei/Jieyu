@@ -606,6 +606,7 @@ test('manual: from-empty import creates a practice project you can edit and reop
             fixture: 'silence-wav-import',
             clip,
             locale: 'zh-CN',
+            theme: 'light',
             platform: process.platform,
             sourceRevision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
             dirty:
@@ -618,10 +619,11 @@ test('manual: from-empty import creates a practice project you can edit and reop
               scale: devicePixelRatio,
               language: navigator.language,
             })),
+            viewport: { width: 1440, height: 960 },
             outcome:
               'Empty import, new layer, wave drag create, play/pause, idle save, close and fresh-process UI readback passed.',
             promotion:
-              'Requires clean-revision capture and illustration review before publication.',
+              'Requires clean-revision capture, ADR-0144 review, screenshots.manifest entry, and Markdown cite before publication.',
           },
           null,
           2,

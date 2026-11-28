@@ -74,12 +74,12 @@ npm run test:e2e:desktop-project -- --grep "manual:"
 ### 保存读回与候选图
 
 `manual:` 用例包含 en-US、zh-CN 两条显式保存后关闭重开测试，检查真实翻译控件、保存后列表以及新进程打开后的正文。
-候选图只在读回断言成功后生成到 `test-results`，旁边 JSON 记录合成 fixture、语言、窗口尺寸/缩放、运行时、脏工作区状态和主进程/preload/图片摘要；CI 同时保存两类工件。
-显式保存用例的候选图来自内部 `desktop-project-read` 验证页；真实工作区与从零导入用例另出候选图。它们都不是正式教学插图：不放入文档、不入 Git，不将 dirty capture 当作固定发行版本的正式证据。正式图待窄例外 ADR 确认。
+候选图只在读回断言成功后生成到 `test-results`，旁边 JSON 记录合成 fixture、语言、主题、窗口尺寸/缩放、运行时、脏工作区状态和主进程/preload/图片摘要；CI 同时保存两类工件。
+快速开始工作区候选：`npm run test:e2e:desktop-project -- --grep "from-empty import"` → `from-empty-practice-candidate.png` + `.json`（zh-CN、light、1440×960）。显式保存用例另有候选图。它们都不是正式教学插图：`dirty: true` 不得提升。按 [ADR-0144](../docs/adr/0144-formal-user-guide-synthetic-images-in-git.md)，审过的合成图写入 `src/public/images/`，并登记 [`screenshots.manifest.json`](./screenshots.manifest.json)；`guide:check` 校验关联、sha256、未登记 PNG 与体积预算。当前清单为空，尚未提升正式图。
 
 ## 随功能变更维护
 
-`npm run check:changed` 会根据 `guide.json` 的场景源文件映射提醒受影响文章；也可单独运行根目录的 `npm run check:user-guide-impact`。桌面 CI 对 PR 基线或 push 前后版本执行同一提醒。
+`npm run check:changed` 会根据 `guide.json` 的场景源文件与文章 `dictKeys` 提醒受影响文章（字典改动按 key 精确命中，不再扇出整棵 `src/i18n/`）；也可单独运行根目录的 `npm run check:user-guide-impact`。`tokens.css` 变化会提醒复核整套正式截图（尚未登记时明示）。桌面 CI 对 PR 基线或 push 前后版本执行同一提醒。
 文章同次修改仍需人工核对，不会被自动认定正确；只改映射不算更新正文。没有映射的产品文件另列待评估提示，不能把“没有命中”当成文档完整。
 这是 ADR-0051 规定的提醒，不会因为没有文档 diff 而阻断。无须更新时说明原因即可。结构与资源检查仍可失败。
 

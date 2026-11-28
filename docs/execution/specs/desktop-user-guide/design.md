@@ -33,7 +33,7 @@ depends_on:
 - 帮助窗口跟随应用主题，不提供独立主题切换。
 - 复用VitePress local search；1.6.4函数配置会用new Function恢复，P1先测默认中文召回/严格CSP，必要时静态导入适配，不默认unsafe-eval。
 - image/scenario/article以稳定ID关联，不自造步骤DSL；真实UI完成核心动作，保存后重开读回。
-- 正式图走窄例外入Git（待ADR确认）：仅审过的合成教学图并设大小预算；候选/失败图仍只进CI工件。
+- 正式图走 [ADR-0144](../../../adr/0144-formal-user-guide-synthetic-images-in-git.md) 窄例外入 Git：仅审过的合成教学图并设大小预算；候选/失败图仍只进 CI 工件。清单与首图提升尚未落地前正文可不含正式插图。
 - 轻量结构错误阻断；代码变更影响提示保持ADR-0051，不新增无文档diff硬拦。
 
 ## UI 精稿对照
@@ -64,21 +64,21 @@ depends_on:
 | 位置 | 职责 | 状态 |
 | --- | --- | --- |
 | user-guide/src、.vitepress/config.mjs、.vitepress/theme/ | 正文、站点目标、主题与中文搜索分词 | 已实现 |
-| user-guide/guide.json | 文章状态、场景、源路径（后续加 dictKeys） | 已实现 |
-| user-guide/scripts/guide-lib.mjs、build-guide.mjs、check-guide.mjs | 清单校验、目标构建、新鲜度检查 | 已实现 |
+| user-guide/guide.json | 文章状态、场景、源路径、dictKeys | 已实现 |
+| user-guide/scripts/guide-lib.mjs、build-guide.mjs、check-guide.mjs | 清单校验（含 dictKeys）、目标构建、新鲜度检查 | 已实现 |
 | user-guide/scripts/print-guide.mjs、rebuild-guide-search.mjs | 同源打印/PDF、搜索索引重建 | 已实现 |
 | electron/helpWindow.ts | 独立窗口、协议注册与静态资源 | 已实现，待修异步读取与监听重绑 |
 | src/desktop/helpDocument.ts | 路径解析、CSP、外链白名单 | 已实现 |
 | src/pages/useDesktopHelpController.ts | 打开请求和错误状态 | 已实现 |
 | src/DesktopApp.tsx、electron/preload.ts、electron/main.ts | 帮助按钮、窄 IPC、sender 校验 | 已实现 |
 | tests/e2e-desktop/manual-flow.spec.ts、manual-recovery.spec.ts、manual-support.ts | 真实教程与恢复场景 | 已实现 |
-| scripts/check-user-guide-impact.mjs、check-changed.mjs、electron-builder-before-pack.mjs | 影响提醒、打包前构建 | 已实现，影响匹配待收窄 |
-| 正式图片目录与清单 | 审过的合成教学图 | 待窄例外 ADR |
+| scripts/check-user-guide-impact.mjs、check-changed.mjs、electron-builder-before-pack.mjs | 影响提醒（dictKeys / 场景路径 / tokens 全局图）、打包前构建 | 已实现 |
+| 正式图片目录与清单 | `user-guide/src/public/images/` + `screenshots.manifest.json`（ADR-0144） | 清单与检查已落地；尚无已提升正式图 |
 
 ## 4. ADR 与规则
 
 - ADR-0051：文档漂移只提醒；user-guide已有位置保持，不新建docs/manual。
-- 正式截图窄例外需新ADR，不直接改写已接受结论；运行截图禁令保留。
+- ADR-0144：审过的合成教学图可入 `user-guide/src/public/images/`；实运行验收截图与候选/trace 禁令保留。
 - ADR-0086范围冻结不因研究自动解冻；#263/#255排期按主路线图核对，不新增首发阻塞。
 - 不改项目schema/存储；ReadyWorkspace接口不碰。
 
@@ -113,7 +113,7 @@ depends_on:
 ### 真实工作区与影响提醒实施
 
 - 正文保存教程以 `/transcription` 的行内编辑为主；内部 read-page 显式保存场景仅作为补充回归，不作正式工作区插图。
-- `scripts/check-user-guide-impact.mjs` 计算可用文章与场景的路径命中；根 `check-changed.mjs --guide-impact-only` 复用现有 Git 基线收集，独立命令和常规检查共用 reporter，CI 读取 PR base / push before。
+- `scripts/check-user-guide-impact.mjs`：场景 `sourcePaths` 命中、文章 `dictKeys` 与字典/清单 diff 交集、`tokens.css` 提醒整套正式图；不再把整个 `src/i18n/` 或任意样式扇出到全部文章。解析失败显式降级，不扇出。根 `check-changed.mjs --guide-impact-only` 传入 Git base 供 key diff；CI 读 PR base / push before。
 - 没有文档 diff 只警告；映射未覆盖的产品文件提示人工评估。文章已改不自动判定正确，不从代码 diff 自动发布操作说明。单元/CLI/本地 pre-push fixture 验证同一路径。
 
 ### 同源打印实施

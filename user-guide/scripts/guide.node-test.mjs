@@ -3,7 +3,16 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { readGuide, hasScopeNotice, localFile, selectedArticles, validatePages, guideContentDigest } from './guide-lib.mjs';
+import {
+  readGuide,
+  hasScopeNotice,
+  localFile,
+  selectedArticles,
+  validatePages,
+  guideContentDigest,
+  validateScreenshotsManifest,
+  digest,
+} from './guide-lib.mjs';
 
 const SCOPE = '\n::: info 适用范围\n测试。\n:::\n';
 
@@ -11,7 +20,7 @@ test('guide content digest changes when a shipped article changes', async () => 
   const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-digest-'));
   try {
     mkdirSync(path.join(root, 'src'));
-    const manifest = { schema: 1, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [] }], scenarios: [] };
+    const manifest = { schema: 1, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [], dictKeys: [] }], scenarios: [] };
     writeFileSync(path.join(root, 'guide.json'), JSON.stringify(manifest));
     writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n' + SCOPE + '\n正文。\n');
     const first = await readGuide(root);
@@ -32,7 +41,7 @@ test('only classified available articles with valid links and scenarios can ship
   const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-check-'));
   try {
     mkdirSync(path.join(root, 'src'));
-    const manifest = { schema: 1, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [] }], scenarios: [] };
+    const manifest = { schema: 1, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [], dictKeys: [] }], scenarios: [] };
     const save = () => writeFileSync(path.join(root, 'guide.json'), JSON.stringify(manifest));
     writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Test\n---\n# Test\n' + SCOPE + '\n## Saved {#saved}\n\n[Saved](#saved)\n\n::: warning\nKeep input.\n:::');
     save();
@@ -56,6 +65,34 @@ test('only classified available articles with valid links and scenarios can ship
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('non-draft articles require valid dictKeys and reject unknown fields', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-dictkeys-'));
+  try {
+    mkdirSync(path.join(root, 'src'));
+    const manifest = {
+      schema: 1,
+      articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [] }],
+      scenarios: [],
+    };
+    const save = () => writeFileSync(path.join(root, 'guide.json'), JSON.stringify(manifest));
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: Home\n---\n# Home\n' + SCOPE + '\n正文。\n');
+    save();
+    await assert.rejects(readGuide(root), /requires dictKeys/);
+    manifest.articles[0].dictKeys = ['not.a.real.key'];
+    save();
+    await assert.rejects(readGuide(root), /Unknown dictKey/);
+    manifest.articles[0].dictKeys = ['app.help.open'];
+    manifest.articles[0].typoField = true;
+    save();
+    await assert.rejects(readGuide(root), /Unknown article field/);
+    delete manifest.articles[0].typoField;
+    save();
+    assert.ok(await readGuide(root));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 
 test('print links and repeated headings point to distinct article-local destinations', async () => {
   const { printArticle } = await import('./print-guide.mjs');
@@ -77,11 +114,70 @@ test('boundary articles must open with a scope notice', () => {
   assert.equal(hasScopeNotice('# A\n\n::: warning 适用范围\n类型不对。\n:::\n'), false);
 });
 
+test('screenshots manifest rejects bad links, hash mismatch and unregistered png', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-shots-'));
+  try {
+    mkdirSync(path.join(root, 'src/public/images'), { recursive: true });
+    const guideManifest = {
+      articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: ['demo'] }],
+      scenarios: [{ id: 'demo', testFile: 't.ts', testTitle: 'demo', sourcePaths: ['a.ts'] }],
+    };
+    writeFileSync(path.join(root, 'screenshots.manifest.json'), JSON.stringify({ schema: 1, images: [] }));
+    assert.equal(validateScreenshotsManifest(root, guideManifest).images.length, 0);
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    writeFileSync(path.join(root, 'src/public/images/orphan.png'), png);
+    assert.throws(() => validateScreenshotsManifest(root, guideManifest), /Unregistered formal image/);
+    writeFileSync(
+      path.join(root, 'screenshots.manifest.json'),
+      JSON.stringify({
+        schema: 1,
+        images: [{
+          imageId: 'demo-shot',
+          articleId: 'home',
+          scenarioId: 'demo',
+          file: 'images/orphan.png',
+          captureRevision: 'abcdef1',
+          locale: 'zh-CN',
+          theme: 'light',
+          viewport: { width: 1440, height: 960 },
+          sha256: digest(png),
+          reviewNote: 'fixture',
+        }],
+      }),
+    );
+    assert.equal(validateScreenshotsManifest(root, guideManifest).images.length, 1);
+    writeFileSync(
+      path.join(root, 'screenshots.manifest.json'),
+      JSON.stringify({
+        schema: 1,
+        images: [{
+          imageId: 'demo-shot',
+          articleId: 'home',
+          scenarioId: 'missing',
+          file: 'images/orphan.png',
+          captureRevision: 'abcdef1',
+          locale: 'zh-CN',
+          theme: 'light',
+          viewport: { width: 1440, height: 960 },
+          sha256: digest(png),
+          reviewNote: 'fixture',
+        }],
+      }),
+    );
+    assert.throws(() => validateScreenshotsManifest(root, guideManifest), /Screenshot scenario invalid/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('help topics must point at an existing anchor in a non-draft article', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-topic-'));
   try {
     mkdirSync(path.join(root, 'src'));
-    const manifest = { schema: 1, topics: { fix: 'home#fix' }, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [] }], scenarios: [] };
+    const manifest = { schema: 1, topics: { fix: 'home#fix' }, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [], dictKeys: [] }], scenarios: [] };
     const save = () => writeFileSync(path.join(root, 'guide.json'), JSON.stringify(manifest));
     writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: T\n---\n# T\n' + SCOPE + '\n## Fix {#fix}\n');
     save();

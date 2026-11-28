@@ -249,18 +249,93 @@ it('handles shadowed constants and does not mistake regex syntax for an English 
 
 it('reports guide impact without treating unchanged prose or mapping edits as failures', async () => {
   // @ts-expect-error — existing Node guard scripts use .mjs without declarations
-  const { guideImpact } = await import('./check-user-guide-impact.mjs');
-  const manifest = { articles: [
-    { id: 'save', source: 'save.md', state: 'boundary', scenarios: ['save'] },
-    { id: 'draft', source: 'draft.md', state: 'draft', scenarios: ['save'] },
-  ], scenarios: [{ id: 'save', testFile: 'tests/save.spec.ts', testTitle: 'saved', sourcePaths: ['src/desktop/save.ts'] }] };
+  const { guideImpact, diffI18nKeys, parseI18nKeyMap } = await import('./check-user-guide-impact.mjs');
+  const manifest = {
+    articles: [
+      {
+        id: 'save',
+        source: 'save.md',
+        state: 'boundary',
+        scenarios: ['save'],
+        dictKeys: ['app.desktopRead.leaveRetry'],
+      },
+      {
+        id: 'start',
+        source: 'start.md',
+        state: 'boundary',
+        scenarios: [],
+        dictKeys: ['app.help.quickStart'],
+      },
+      { id: 'draft', source: 'draft.md', state: 'draft', scenarios: ['save'], dictKeys: [] },
+    ],
+    scenarios: [
+      {
+        id: 'save',
+        testFile: 'tests/save.spec.ts',
+        testTitle: 'saved',
+        sourcePaths: ['src/desktop/save.ts', 'src/styles/desktop-save.css'],
+      },
+    ],
+  };
   const unchanged = guideImpact(manifest, ['src/desktop/save.ts', 'src/pages/Unmapped.tsx']);
-  expect(unchanged.articles).toEqual([{ id: 'save', source: 'user-guide/src/save.md', updated: false, paths: ['src/desktop/save.ts'], tests: ['saved'] }]);
+  expect(unchanged.articles).toEqual([
+    {
+      id: 'save',
+      source: 'user-guide/src/save.md',
+      updated: false,
+      paths: ['src/desktop/save.ts'],
+      keys: [],
+      tests: ['saved'],
+      images: [],
+    },
+  ]);
   expect(unchanged.unmapped).toEqual(['src/pages/Unmapped.tsx']);
   expect(guideImpact(manifest, ['src/desktop/save.ts', 'user-guide/guide.json']).articles[0].updated).toBe(false);
   expect(guideImpact(manifest, ['src/desktop/save.ts', 'user-guide/src/save.md']).articles[0].updated).toBe(true);
-  expect(guideImpact(manifest, ['README.md'])).toEqual({ articles: [], unmapped: [] });
-  expect(guideImpact(manifest, ['src/styles/shell.css']).articles[0].paths).toEqual(['src/styles/shell.css']);
+  expect(guideImpact(manifest, ['README.md'])).toMatchObject({ articles: [], unmapped: [], screenshotReview: null });
+
+  const oneKey = guideImpact(manifest, ['src/i18n/dictionaries/zh-CN.ts'], {
+    changedKeys: new Set(['app.desktopRead.leaveRetry']),
+    formalImages: [{ imageId: 'save-retry', articleId: 'save' }],
+  });
+  expect(oneKey.articles.map((article: { id: string }) => article.id)).toEqual(['save']);
+  expect(oneKey.articles[0].keys).toEqual(['app.desktopRead.leaveRetry']);
+  expect(oneKey.articles[0].images).toEqual(['save-retry']);
+  expect(oneKey.images).toEqual(['save-retry']);
+  expect(
+    guideImpact(manifest, ['src/i18n/dictionaries/zh-CN.ts'], {
+      changedKeys: new Set(['app.unrelated.button']),
+    }).articles,
+  ).toEqual([]);
+
+  const failed = guideImpact(manifest, ['src/i18n/dictionaries/zh-CN.ts'], {
+    keyDiffFailed: true,
+    keyDiffNote: 'boom',
+    keyDiffPaths: ['src/i18n/dictionaries/zh-CN.ts'],
+  });
+  expect(failed.articles).toEqual([]);
+  expect(failed.keyDiffFailed).toBe(true);
+
+  expect(
+    guideImpact(manifest, ['src/styles/tokens.css'], {
+      formalImages: [{ imageId: 'save-retry', articleId: 'save' }],
+    }).screenshotReview,
+  ).toBe('all');
+  expect(
+    guideImpact(manifest, ['src/styles/tokens.css'], {
+      formalImages: [{ imageId: 'save-retry', articleId: 'save' }],
+    }).images,
+  ).toEqual(['save-retry']);
+  expect(guideImpact(manifest, ['src/styles/shell.css']).articles).toEqual([]);
+  expect(guideImpact(manifest, ['src/styles/shell.css']).unmapped).toEqual(['src/styles/shell.css']);
+  expect(guideImpact(manifest, ['src/styles/desktop-save.css']).articles[0].id).toBe('save');
+
+  expect(parseI18nKeyMap(`export const DICT_KEYS = [\n  'app.help.open',\n  'app.help.opening',\n];`).has('app.help.open')).toBe(
+    true,
+  );
+  expect(
+    [...diffI18nKeys(`'app.help.open': '使用说明',\n`, `'app.help.open': '打开说明',\n'app.help.quickStart': '快速',\n`)].sort(),
+  ).toEqual(['app.help.open', 'app.help.quickStart']);
 });
 
 

@@ -124,12 +124,18 @@ export function main(argv = process.argv.slice(2)) {
   if (baseIndex >= 0 && !argv[baseIndex + 1]) throw new Error('--base requires a Git ref');
   const impactOnly = argv.includes('--guide-impact-only');
   const impactBase = impactOnly ? process.env.GUIDE_IMPACT_BASE : undefined;
+  const base =
+    baseIndex >= 0
+      ? argv[baseIndex + 1]
+      : impactBase && !/^0+$/.test(impactBase)
+        ? impactBase
+        : undefined;
   const files = changedPaths(root, {
-    ...(baseIndex >= 0 ? { base: argv[baseIndex + 1] } : impactBase && !/^0+$/.test(impactBase) ? { base: impactBase } : {}),
+    ...(base ? { base } : {}),
     ...(argv.includes('--pre-push') ? { pushInput: readFileSync(0, 'utf8') } : {}),
   });
   if (impactOnly) {
-    reportGuideImpact(root, files);
+    reportGuideImpact(root, files, { base });
     return 0;
   }
   const checks = checksFor(files, root);
@@ -145,7 +151,7 @@ export function main(argv = process.argv.slice(2)) {
       '[check:changed] UI changed: review removed/renamed actions and their tests; run the relevant desktop-flow case with --grep before completion (not the full suite in this hook).',
     );
   }
-  reportGuideImpact(root, files);
+  reportGuideImpact(root, files, { base });
   let status = 0;
   for (const check of checks) {
     const args = check[0] === 'exec' ? ['exec', '--', ...check.slice(1)] : ['run', ...check];
