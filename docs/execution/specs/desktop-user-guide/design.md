@@ -73,7 +73,7 @@ depends_on:
 | src/DesktopApp.tsx、electron/preload.ts、electron/main.ts | 帮助按钮、窄 IPC、sender 校验 | 已实现 |
 | tests/e2e-desktop/manual-flow.spec.ts、manual-recovery.spec.ts、manual-support.ts | 真实教程与恢复场景 | 已实现 |
 | scripts/check-user-guide-impact.mjs、check-changed.mjs、electron-builder-before-pack.mjs | 影响提醒（dictKeys / 场景路径 / tokens 全局图）、打包前构建 | 已实现 |
-| 正式图片目录与清单 | `user-guide/src/public/images/` + `screenshots.manifest.json`（ADR-0144） | 清单与检查已落地；尚无已提升正式图 |
+| 正式图片目录与清单 | `user-guide/src/public/images/` + `screenshots.manifest.json`（ADR-0144） | 已提升首图 `getting-started-practice-edit` |
 
 ## 4. ADR 与规则
 

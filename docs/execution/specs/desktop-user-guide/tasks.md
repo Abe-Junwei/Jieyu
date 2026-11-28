@@ -70,9 +70,9 @@ source_of_truth: desktop-user-guide-spec
 ### 5. 正式截图
 
 - [x] 起草并确认正式合成教学图窄例外 ADR（[ADR-0144](../../../adr/0144-formal-user-guide-synthetic-images-in-git.md)），同步 copilot 约束、PR 模板与 design；清单落地前不提升正式图。
-- [ ] 从快速开始的真实工作区选一个状态，固定材料、语言、主题、视口和缩放，从干净提交生成候选图（路径：`from-empty import` → `from-empty-practice-candidate.*`；需干净工作树）。
+- [x] 从快速开始的真实工作区选一个状态，固定材料、语言、主题、视口和缩放，从干净提交生成候选图（路径：`from-empty import` → `from-empty-practice-candidate.*`；`dirty: false`）。
 - [x] 正式图片清单：`user-guide/screenshots.manifest.json`；`guide-lib` 校验关联、sha256、未登记 PNG、体积预算；影响报告列出命中文章的正式图 id。
-- [ ] 审阅提升首图并在正文引用；关联界面变化时提醒复核。
+- [x] 审阅提升首图 `getting-started-practice-edit` 并在 `getting-started.md` `#play-edit` 引用；影响报告可带出正式图 id。
 
 ### 6. 随主功能扩展
 
