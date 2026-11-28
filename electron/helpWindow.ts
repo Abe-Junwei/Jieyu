@@ -3,7 +3,13 @@ import type { WebContents } from 'electron';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HELP_ORIGIN, HELP_SCHEME, allowedHelpExternal, helpCsp, resolveHelpFile } from '../src/desktop/helpDocument';
+import {
+  HELP_ORIGIN,
+  HELP_SCHEME,
+  allowedHelpExternal,
+  helpCsp,
+  resolveHelpFile,
+} from '../src/desktop/helpDocument';
 import { HELP_CONTENT_MISSING, HELP_TOPIC_UNKNOWN } from '../src/desktop/helpErrors';
 
 let help: BrowserWindow | null = null;
@@ -18,7 +24,9 @@ function desktopWindowsHidden(): boolean {
 
 function helpRoot(): string {
   // electron/dist/main.js → repository root during development.
-  const appRoot = app.isPackaged ? app.getAppPath() : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const appRoot = app.isPackaged
+    ? app.getAppPath()
+    : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   return path.join(appRoot, 'user-guide/.vitepress/dist/desktop');
 }
 
@@ -76,32 +84,61 @@ function installProtocol(root: string, hashes: Record<string, string[]>): void {
   const partition = session.fromPartition('jieyu-help');
   partition.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   partition.setPermissionCheckHandler(() => false);
-  partition.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_details, callback) => callback({ cancel: true }));
+  partition.webRequest.onBeforeRequest(
+    { urls: ['http://*/*', 'https://*/*'] },
+    (_details, callback) => callback({ cancel: true }),
+  );
   partition.protocol.handle(HELP_SCHEME, async (request) => {
     const resource = resolveHelpFile(root, request.url);
     if (!resource || !(await isFile(resource.file))) return new Response(null, { status: 404 });
-    return new Response(await readFile(resource.file), { headers: {
-      'Content-Type': resource.mime, 'Content-Security-Policy': helpCsp(hashes[resource.route] ?? []),
-      'X-Content-Type-Options': 'nosniff',
-    } });
+    return new Response(await readFile(resource.file), {
+      headers: {
+        'Content-Type': resource.mime,
+        'Content-Security-Policy': helpCsp(hashes[resource.route] ?? []),
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
   });
 }
 
-export async function openHelpWindow(requester: WebContents, topic: unknown): Promise<void> {
-  if (typeof topic !== 'string' || !/^[a-z][a-z0-9-]*$/.test(topic)) throw new Error(HELP_TOPIC_UNKNOWN);
+export async function openHelpWindow(
+  requester: WebContents,
+  topic: unknown,
+  theme?: unknown,
+): Promise<void> {
+  if (typeof topic !== 'string' || !/^[a-z][a-z0-9-]*$/.test(topic))
+    throw new Error(HELP_TOPIC_UNKNOWN);
   const root = helpRoot();
   const topics = await readJson<Record<string, unknown>>(path.join(root, 'help-topics.json'));
   const destination = topics[topic];
-  if (!Object.hasOwn(topics, topic) || typeof destination !== 'string' || !destination.startsWith('/') || !resolveHelpFile(root, HELP_ORIGIN + destination)) throw new Error(HELP_TOPIC_UNKNOWN);
+  if (
+    !Object.hasOwn(topics, topic) ||
+    typeof destination !== 'string' ||
+    !destination.startsWith('/') ||
+    !resolveHelpFile(root, HELP_ORIGIN + destination)
+  )
+    throw new Error(HELP_TOPIC_UNKNOWN);
   if (!installed) {
-    installProtocol(root, await readJson<Record<string, string[]>>(path.join(root, 'script-hashes.json')));
+    installProtocol(
+      root,
+      await readJson<Record<string, string[]>>(path.join(root, 'script-hashes.json')),
+    );
     installed = true;
   }
   if (!help || help.isDestroyed()) {
     help = new BrowserWindow({
-      width: 1280, height: 860, minWidth: 760, minHeight: 540, title: '解语使用说明',
+      width: 1280,
+      height: 860,
+      minWidth: 760,
+      minHeight: 540,
+      title: '解语使用说明',
       show: !desktopWindowsHidden(),
-      webPreferences: { session: session.fromPartition('jieyu-help'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+      webPreferences: {
+        session: session.fromPartition('jieyu-help'),
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false,
+      },
     });
     const current = help;
     current.webContents.setWindowOpenHandler(({ url }) => {
@@ -121,10 +158,15 @@ export async function openHelpWindow(requester: WebContents, topic: unknown): Pr
     });
   }
   bindOwner(requester);
-  await help.loadURL(HELP_ORIGIN + destination);
+  const hash = destination.indexOf('#');
+  const route = hash < 0 ? destination : destination.slice(0, hash);
+  const query = theme === 'light' || theme === 'dark' ? `?theme=${theme}` : '';
+  await help.loadURL(HELP_ORIGIN + route + query + (hash < 0 ? '' : destination.slice(hash)));
   if (!desktopWindowsHidden()) help.focus();
 }
 
 if (process.env.JIEYU_DESKTOP_TEST_HOOKS === '1') {
-  (globalThis as { __jieyuHelpOwnerDestroyedBindings?: () => number }).__jieyuHelpOwnerDestroyedBindings = () => ownerDestroyedBindings;
+  (
+    globalThis as { __jieyuHelpOwnerDestroyedBindings?: () => number }
+  ).__jieyuHelpOwnerDestroyedBindings = () => ownerDestroyedBindings;
 }

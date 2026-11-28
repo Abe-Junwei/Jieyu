@@ -309,9 +309,9 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 }
 
 function registerIpc(): void {
-  ipcMain.handle('desktop:open-help', (event: IpcMainInvokeEvent, topic: unknown) => {
+  ipcMain.handle('desktop:open-help', (event: IpcMainInvokeEvent, topic: unknown, theme: unknown) => {
     if (!helpOwners.has(event.sender.id) || event.senderFrame !== event.sender.mainFrame) throw new Error('Help sender refused');
-    return openHelpWindow(event.sender, topic);
+    return openHelpWindow(event.sender, topic, theme);
   });
   handle('skeleton:write-probe', (note: unknown) => {
     if (typeof note !== 'string' || note.length === 0) throw new Error('empty probe');

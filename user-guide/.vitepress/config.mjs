@@ -16,6 +16,11 @@ export default defineConfig(async () => {
     cacheDir: `.vitepress/cache/${target}`,
     markdown: guideMarkdownOptions,
     lastUpdated: false,
+    // Desktop help follows the app theme (?theme=light|dark from the main process) and has no switch of its own.
+    ...(target === 'desktop' ? {
+      appearance: false,
+      head: [['script', {}, "try{var k='jieyu-help-theme',q=new URLSearchParams(location.search).get('theme');if(q==='light'||q==='dark')sessionStorage.setItem(k,q);document.documentElement.classList.toggle('dark',sessionStorage.getItem(k)==='dark')}catch(e){}"]]
+    } : {}),
     cleanUrls: false,
     themeConfig: {
       i18nRouting: false,

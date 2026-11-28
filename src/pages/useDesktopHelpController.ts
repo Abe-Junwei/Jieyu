@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { HELP_CONTENT_MISSING, HELP_TOPIC_UNKNOWN } from '../desktop/helpErrors';
 import { t, type Locale } from '../i18n';
 
-type HelpHost = { openHelp(topic: string): Promise<void> };
+type HelpHost = { openHelp(topic: string, theme: 'light' | 'dark'): Promise<void> };
 
 function helpFailureKey(cause: unknown) {
   // IPC rejections arrive as "Error invoking remote method …: Error: <code>".
@@ -32,7 +32,8 @@ export function useDesktopHelpController(locale: Locale) {
       try {
         const host = (globalThis as { jieyuDesktop?: HelpHost }).jieyuDesktop;
         if (!host?.openHelp) throw new Error('Help bridge unavailable');
-        await host.openHelp(topic);
+        const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        await host.openHelp(topic, theme);
       } catch (cause) {
         if (mounted.current) setError(t(locale, helpFailureKey(cause)));
       } finally {

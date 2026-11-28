@@ -1,5 +1,10 @@
 {
   "schema": 1,
+  "topics": {
+    "save-failed": "save-recovery#save-failed",
+    "save-unknown": "save-recovery#outcome-unknown",
+    "import-recording": "getting-started#import"
+  },
   "articles": [
     {
       "id": "home",

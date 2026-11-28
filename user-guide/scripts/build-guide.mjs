@@ -35,6 +35,12 @@ process.env.JIEYU_GUIDE_TARGET = target;
 await build(guideRoot);
 const output = path.join(guideRoot, '.vitepress/dist', target);
 const topics = Object.fromEntries(articles.map((a) => [a.id, a.url]));
+for (const [topic, target] of Object.entries(manifest.topics ?? {})) {
+  const [articleId, anchor] = target.split('#');
+  const article = articles.find((a) => a.id === articleId);
+  if (!article) throw new Error(`Help topic ${topic} points at an article that does not ship`);
+  topics[topic] = `${article.url}#${anchor}`;
+}
 writeFileSync(path.join(output, 'help-topics.json'), JSON.stringify(topics, null, 2) + '\n');
 const inlineScripts = {};
 for (const file of filesBelow(output).filter((f) => f.endsWith('.html'))) {

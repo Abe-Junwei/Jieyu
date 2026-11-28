@@ -76,3 +76,17 @@ test('boundary articles must open with a scope notice', () => {
   assert.equal(hasScopeNotice('# A\n\n正文。\n\n::: info 适用范围\n晚了。\n:::\n'), false);
   assert.equal(hasScopeNotice('# A\n\n::: warning 适用范围\n类型不对。\n:::\n'), false);
 });
+
+test('help topics must point at an existing anchor in a non-draft article', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-topic-'));
+  try {
+    mkdirSync(path.join(root, 'src'));
+    const manifest = { schema: 1, topics: { fix: 'home#fix' }, articles: [{ id: 'home', source: 'index.md', state: 'boundary', scenarios: [] }], scenarios: [] };
+    const save = () => writeFileSync(path.join(root, 'guide.json'), JSON.stringify(manifest));
+    writeFileSync(path.join(root, 'src/index.md'), '---\ntitle: T\n---\n# T\n' + SCOPE + '\n## Fix {#fix}\n');
+    save();
+    assert.ok(await readGuide(root));
+    manifest.topics.fix = 'home#gone'; save();
+    await assert.rejects(readGuide(root), /Invalid help topic/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

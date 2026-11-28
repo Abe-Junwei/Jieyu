@@ -54,9 +54,10 @@ source_of_truth: desktop-user-guide-spec
 
 ### 3. 按已定决策调整设计
 
-- [ ] 情境入口：保存失败/结果未知、空项目。验证：定向 Electron 用例跳到对应章节。
-- [ ] 帮助窗口跟随应用主题，移除独立切换。
-- [ ] 英文界面的帮助入口标注「中文」；窗口标题走字典。
+- [ ] 情境入口：保存失败/结果未知、空项目。**阻塞：Pixso 未打开设计文件，读不到精稿。** 专题 `save-failed` / `save-unknown` / `import-recording` 已就绪，待精稿后接入界面。验证：定向 Electron 用例跳到对应章节。
+- [x] 帮助窗口跟随应用主题（打开时由主进程带 `?theme=`），移除独立切换。验证：`manual: help opens topic anchors in the app theme`。
+- [x] 英文界面的帮助入口标注「中文」（`User guide (Chinese)`）。窗口标题由页面 `<title>` 决定，说明只有中文，不再走字典。
+- [x] 专题入口 `topics`（`guide.json`）支持文章内锚点，构建期校验锚点存在且文章非草稿；验证：`guide.node-test.mjs`。
 - [x] `guide:check` 要求 boundary 页首有「适用范围」；验证：`guide.node-test.mjs` 缺失时失败。
 
 ### 4. 精准影响关联

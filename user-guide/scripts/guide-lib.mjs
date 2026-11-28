@@ -85,6 +85,12 @@ export async function readGuide(root = guideRoot) {
     ids.add(article.id); sources.add(article.source);
     pages.set(article.url, { html, source, article });
   }
+  for (const [topic, target] of Object.entries(manifest.topics ?? {})) {
+    const [articleId, anchor] = String(target).split('#');
+    const page = [...pages.values()].find((p) => p.article.id === articleId);
+    if (!/^[a-z][a-z0-9-]*$/.test(topic) || !anchor || !page || !page.html.includes(`id="${anchor}"`)) throw new Error(`Invalid help topic: ${topic}`);
+    if (page.article.state === 'draft') throw new Error(`Help topic points at a draft article: ${topic}`);
+  }
   for (const file of filesBelow(path.join(root, 'src')).filter((f) => f.endsWith('.md'))) {
     const relative = path.relative(path.join(root, 'src'), file).replaceAll(path.sep, '/');
     if (!sources.has(relative)) throw new Error(`Article not classified: ${relative}`);
