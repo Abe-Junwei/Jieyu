@@ -9,6 +9,7 @@ export async function launchManualApp(locale: 'en-US' | 'zh-CN' = 'en-US'): Prom
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.JIEYU_SQLITE_STORAGE_PORT;
   env.JIEYU_DESKTOP_USER_DATA = userData;
+  env.JIEYU_DESKTOP_TEST_HOOKS = '1';
   const packagedApp = process.env.JIEYU_PACKAGED_APP;
   if (packagedApp) delete env.JIEYU_VITE_DEV_SERVER;
   const app = await electron.launch(packagedApp

@@ -1,4 +1,5 @@
-import { writeFileSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import MiniSearch from 'minisearch';
 import { tokenizeGuideSearch } from '../.vitepress/theme/guideSearchTokenize.mjs';
@@ -45,6 +46,32 @@ export function* sectionsFromArticleHtml(html) {
   }
 }
 
+// The rewrite replaces VitePress-generated chunks; re-verify the chunk shape and search client before bumping.
+export const VERIFIED_VITEPRESS = '1.6.4';
+const VERIFIED_MINISEARCH_MAJOR = '7';
+
+/** Refuse to overwrite chunks whose producer or shape differs from the verified VitePress build. */
+export function assertSearchIndexCompatible({ vitepress, vitepressMinisearch, minisearch, chunk }) {
+  if (vitepress !== VERIFIED_VITEPRESS)
+    throw new Error(`Search index rewrite was verified with VitePress ${VERIFIED_VITEPRESS}, found ${vitepress}; re-verify before building.`);
+  const major = (range) => /\d+/.exec(range)?.[0];
+  if (major(vitepressMinisearch) !== VERIFIED_MINISEARCH_MAJOR || major(minisearch) !== VERIFIED_MINISEARCH_MAJOR)
+    throw new Error(`MiniSearch major mismatch (VitePress ${vitepressMinisearch}, guide ${minisearch}); re-verify the search index rewrite.`);
+  const generated = /^const (\w+)='\{"documentCount":/.exec(chunk);
+  if (!generated || !new RegExp(`export\\s*\\{\\s*${generated[1]} as default\\s*\\}`).test(chunk)) throw new Error('Unexpected local search index chunk format; re-verify the search index rewrite.');
+}
+
+function installedVersions() {
+  const modules = fileURLToPath(new URL('../node_modules/', import.meta.url));
+  const read = (name) => JSON.parse(readFileSync(path.join(modules, name, 'package.json'), 'utf8'));
+  const vitepress = read('vitepress');
+  return {
+    vitepress: vitepress.version,
+    vitepressMinisearch: vitepress.dependencies?.minisearch ?? '',
+    minisearch: read('minisearch').version,
+  };
+}
+
 function emptyIndex() {
   return new MiniSearch({
     fields: ['title', 'titles', 'text'],
@@ -64,6 +91,8 @@ export async function rebuildGuideSearchIndexes(output, base = '/') {
   const assets = path.join(output, 'assets', 'chunks');
   const indexFiles = readdirSync(assets).filter((name) => name.startsWith('@localSearchIndex') && name.endsWith('.js'));
   if (!indexFiles.length) throw new Error(`No local search index chunks under ${assets}`);
+  const versions = installedVersions();
+  for (const name of indexFiles) assertSearchIndexCompatible({ ...versions, chunk: readFileSync(path.join(assets, name), 'utf8') });
 
   const { manifest, pages } = await readGuide();
   const articles = selectedArticles(manifest).filter((article) => !article.source.startsWith('en/'));

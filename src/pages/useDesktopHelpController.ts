@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { HELP_CONTENT_MISSING, HELP_TOPIC_UNKNOWN } from '../desktop/helpErrors';
 import { t, type Locale } from '../i18n';
 
 type HelpHost = { openHelp(topic: string): Promise<void> };
+
+function helpFailureKey(cause: unknown) {
+  // IPC rejections arrive as "Error invoking remote method …: Error: <code>".
+  const message = cause instanceof Error ? cause.message : '';
+  if (message.includes(HELP_CONTENT_MISSING)) return 'app.help.missing' as const;
+  if (message.includes(HELP_TOPIC_UNKNOWN)) return 'app.help.topicMissing' as const;
+  return 'app.help.failed' as const;
+}
 
 export function useDesktopHelpController(locale: Locale) {
   const [opening, setOpening] = useState(false);
@@ -24,8 +33,8 @@ export function useDesktopHelpController(locale: Locale) {
         const host = (globalThis as { jieyuDesktop?: HelpHost }).jieyuDesktop;
         if (!host?.openHelp) throw new Error('Help bridge unavailable');
         await host.openHelp(topic);
-      } catch {
-        if (mounted.current) setError(t(locale, 'app.help.failed'));
+      } catch (cause) {
+        if (mounted.current) setError(t(locale, helpFailureKey(cause)));
       } finally {
         inFlight.current = false;
         if (mounted.current) setOpening(false);

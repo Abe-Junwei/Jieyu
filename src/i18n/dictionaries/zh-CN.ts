@@ -4,6 +4,8 @@ export const zhCNDictionary = {
   'app.help.open': '使用说明',
   'app.help.opening': '正在打开使用说明…',
   'app.help.failed': '没有打开使用说明。请重试；当前项目和输入保持不变。',
+  'app.help.missing': '这个版本缺少使用说明文件，请重新安装解语。当前项目和输入保持不变。',
+  'app.help.topicMissing': '找不到这一页使用说明。当前项目和输入保持不变。',
   'app.desktopTranscription.orthographyAdd': '添加正字法转写',
   'app.desktopTranscription.orthographyName': '正字法转写',
   'app.desktopTranscription.orthographyDeleteBlocked':

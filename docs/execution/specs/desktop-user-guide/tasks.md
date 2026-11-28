@@ -45,12 +45,12 @@ source_of_truth: desktop-user-guide-spec
 
 ### 2. 修复帮助窗口实现问题
 
-- [ ] 协议处理器改用异步文件读取，不阻塞主进程。
-- [ ] 多个主窗口时，owner 的 `destroyed` 监听随归属切换重绑。
-- [ ] 测试计数钩子不挂在生产代码的 `globalThis` 上。
-- [ ] 开发时按应用根目录而非 `process.cwd()` 定位说明产物。
-- [ ] 区分「说明未构建 / 页面不存在 / 窗口打开失败」的错误提示。
-- [ ] 搜索索引重建对 VitePress 内部索引格式加版本保护，格式不符时构建失败。
+- [x] 协议处理器改用异步文件读取，不阻塞主进程。
+- [x] owner 的 `destroyed` 监听随最后请求者重绑（当前只会有一个主窗口，属防御性修正）。
+- [x] 测试计数钩子只在 `JIEYU_DESKTOP_TEST_HOOKS=1` 时注册。
+- [x] 开发时按应用根目录而非 `process.cwd()` 定位说明产物。
+- [x] 区分「说明文件缺失 / 页面不存在 / 其他打开失败」的错误提示。验证：`useDesktopHelpController.test.ts`。
+- [x] 搜索索引重建校验 VitePress 版本、MiniSearch 大版本与 chunk 格式，不符时构建失败。验证：`guide-search.node-test.mjs`。
 
 ### 3. 按已定决策调整设计
 

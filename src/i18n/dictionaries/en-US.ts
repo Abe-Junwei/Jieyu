@@ -5,6 +5,10 @@ export const enUSDictionary = {
   'app.help.opening': 'Opening user guide…',
   'app.help.failed':
     'Could not open the user guide. Try again; your project and input are unchanged.',
+  'app.help.missing':
+    'This installation is missing the user guide files. Reinstall Jieyu; your project and input are unchanged.',
+  'app.help.topicMissing':
+    'That user guide page could not be found. Your project and input are unchanged.',
   'app.desktopTranscription.orthographyAdd': 'Add orthographic transcription',
   'app.desktopTranscription.orthographyName': 'Orthographic transcription',
   'app.desktopTranscription.orthographyDeleteBlocked':
