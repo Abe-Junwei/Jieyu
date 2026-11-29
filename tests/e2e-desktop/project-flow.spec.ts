@@ -3891,8 +3891,11 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     };
     await addVoice();
     await expect.poll(async () => (await listLayers()).filter(layer => layer.modality === 'audio' && layer.contentType === 'transcription').length).toBe(1);
-    await addVoice();
-    await expect(page.getByText(/当前时间主人已有语音转写或口译层|This timing owner already has a voice transcription or oral translation layer/).first()).toBeVisible();
+    await page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .desktop-tx-layer-label`).click({ button: 'right' });
+    await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
+    const duplicateVoice = page.getByRole('menuitem', { name: /^(新建语音转写|New careful speech)(?:$| · )/ });
+    await expect(duplicateVoice).toHaveAttribute('aria-disabled', 'true');
+    await expect(duplicateVoice).toHaveAttribute('title', /当前时间主人已有语音转写或口译层|This timing owner already has a voice transcription or oral translation layer/);
   } finally {
     await app.close();
     rmSync(copy, { recursive: true, force: true });
