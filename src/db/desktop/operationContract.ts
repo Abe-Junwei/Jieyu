@@ -1,3 +1,4 @@
+import type { UnitNotesInput } from './unitNotes';
 import type { SplitTextPreview, FormalCut } from './unitSplitTextPlan';
 // Renderer-safe: type imports and pure checks only. Handlers stay in the main process.
 import type {
@@ -111,11 +112,72 @@ type OperationSpec<U extends UndoPolicy, I, O> = {
   readonly output: O;
 };
 
+export type UnitViewScope =
+  | { manuscriptId: string; kind: 'all' }
+  | { manuscriptId: string; kind: 'speakers'; speakerIds: string[]; includeUnassigned: boolean };
+export type UnitViewGuard = {
+  viewScope?: UnitViewScope;
+  expectedAffectedUnitIds?: string[];
+  viewBasis?: string;
+};
+
+function viewStrings(value: unknown, name: string): string[] {
+  if (!Array.isArray(value)) throw new Error(`desktop call ${name} must be an array`);
+  const ids = value.map((id) => requiredString(id, name));
+  if (new Set(ids).size !== ids.length) throw new Error(`desktop call ${name} repeats ids`);
+  return ids.sort();
+}
+
+function readUnitViewScope(value: unknown): UnitViewScope {
+  const scope = objectArg(value);
+  const manuscriptId = requiredString(scope.manuscriptId, 'manuscriptId');
+  let parsed: UnitViewScope;
+  if (scope.kind === 'all') {
+    knownKeys(scope, ['manuscriptId', 'kind']);
+    parsed = { manuscriptId, kind: 'all' };
+  } else if (scope.kind === 'speakers') {
+    knownKeys(scope, ['manuscriptId', 'kind', 'speakerIds', 'includeUnassigned']);
+    parsed = {
+      manuscriptId,
+      kind: 'speakers',
+      speakerIds: viewStrings(scope.speakerIds, 'speakerIds'),
+      includeUnassigned: requiredFlag(scope.includeUnassigned, 'includeUnassigned'),
+    };
+  } else throw new Error('viewScope kind is invalid');
+  return parsed;
+}
+
 function spec<U extends UndoPolicy, I, O>(
   undo: U,
   check: (input: Record<string, unknown>) => I,
-): OperationSpec<U, I, O> {
-  return { undo, check, output: undefined as O };
+): OperationSpec<U, I & UnitViewGuard, O> {
+  return {
+    undo,
+    output: undefined as O,
+    check: (input) => {
+      const { viewScope, expectedAffectedUnitIds, viewBasis, ...body } = input;
+      if (viewScope === undefined) {
+        if (expectedAffectedUnitIds !== undefined || viewBasis !== undefined)
+          throw new Error('viewScope is required');
+        const guard: UnitViewGuard = {};
+        return { ...check(body), ...guard };
+      }
+      const parsed = readUnitViewScope(viewScope);
+      return {
+        ...check(body),
+        viewScope: parsed,
+        ...(expectedAffectedUnitIds === undefined
+          ? {}
+          : {
+              expectedAffectedUnitIds: viewStrings(
+                expectedAffectedUnitIds,
+                'expectedAffectedUnitIds',
+              ),
+            }),
+        ...(viewBasis === undefined ? {} : { viewBasis: requiredString(viewBasis, 'viewBasis') }),
+      };
+    },
+  };
 }
 
 function knownKeys(input: Record<string, unknown>, allowed: readonly string[]): void {
@@ -954,12 +1016,14 @@ function mergeSeparatorOf(value: unknown): string {
 }
 
 function unitMergePreview(input: Record<string, unknown>): {
+  unitIds?: string[];
   keepId: string;
   removeId: string;
   discardAudioIds?: string[];
 } {
-  knownKeys(input, ['keepId', 'removeId', 'discardAudioIds']);
+  knownKeys(input, ['keepId', 'removeId', 'unitIds', 'discardAudioIds']);
   return {
+    ...(input.unitIds === undefined ? {} : { unitIds: stringIds(input.unitIds, 'unitIds') }),
     keepId: requiredString(input.keepId, 'keepId'),
     removeId: requiredString(input.removeId, 'removeId'),
     ...(input.discardAudioIds === undefined
@@ -975,6 +1039,7 @@ function unitMergeText(value: unknown, name: string): string {
 
 function unitMerge(input: Record<string, unknown>): {
   textOverrides?: { layerId: string; text: string }[];
+  unitIds?: string[];
   keepId: string;
   removeId: string;
   operationId?: string;
@@ -1005,6 +1070,7 @@ function unitMerge(input: Record<string, unknown>): {
         })();
   return {
     ...(textOverrides === undefined ? {} : { textOverrides }),
+    ...(input.unitIds === undefined ? {} : { unitIds: stringIds(input.unitIds, 'unitIds') }),
     keepId: requiredString(input.keepId, 'keepId'),
     removeId: requiredString(input.removeId, 'removeId'),
     ...(input.operationId === undefined
@@ -1116,6 +1182,14 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'pointLabel',
   'pointMove',
   'pointDelete',
+  'skip',
+  'skipMany',
+  'certainty',
+  'notes',
+  'viewText',
+  'createAndAssign',
+  'assign',
+  'clearSpeaker',
 ];
 
 function editInspect(input: Record<string, unknown>): {
@@ -1432,17 +1506,29 @@ function stringIds(value: unknown, name: string): string[] {
   return value as string[];
 }
 
-function speakerAssign(input: Record<string, unknown>): { speakerId: string; unitIds: string[] } {
-  knownKeys(input, ['speakerId', 'unitIds']);
+function speakerAssign(input: Record<string, unknown>): {
+  speakerId: string;
+  unitIds: string[];
+  operationId?: string;
+} {
+  knownKeys(input, ['speakerId', 'unitIds', 'operationId']);
   return {
+    ...(input.operationId === undefined
+      ? {}
+      : { operationId: requiredString(input.operationId, 'operationId') }),
     speakerId: requiredString(input.speakerId, 'speakerId'),
     unitIds: stringIds(input.unitIds, 'unitIds'),
   };
 }
 
-function speakerClear(input: Record<string, unknown>): { unitIds: string[] } {
-  knownKeys(input, ['unitIds']);
-  return { unitIds: stringIds(input.unitIds, 'unitIds') };
+function speakerClear(input: Record<string, unknown>): { unitIds: string[]; operationId?: string } {
+  knownKeys(input, ['unitIds', 'operationId']);
+  return {
+    unitIds: stringIds(input.unitIds, 'unitIds'),
+    ...(input.operationId === undefined
+      ? {}
+      : { operationId: requiredString(input.operationId, 'operationId') }),
+  };
 }
 
 function laneLockList(input: Record<string, unknown>): { manuscriptId: string } {
@@ -1899,14 +1985,65 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'units.setSkipProcessing': spec<'keep', { unitId: string; skip: boolean }, Unit>(
+  'units.setSkipProcessing': spec<
     'keep',
-    (input) => {
-      knownKeys(input, ['unitId', 'skip']);
-      if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
-      return { unitId: requiredString(input.unitId, 'unitId'), skip: input.skip };
+    { unitId: string; skip: boolean; operationId?: string },
+    Unit
+  >('keep', (input) => {
+    knownKeys(input, ['unitId', 'skip', 'operationId']);
+    if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
+    return {
+      unitId: requiredString(input.unitId, 'unitId'),
+      skip: input.skip,
+      ...(input.operationId === undefined
+        ? {}
+        : { operationId: requiredString(input.operationId, 'operationId') }),
+    };
+  }),
+  'units.setCertainty': spec<
+    'keep',
+    {
+      unitIds: string[];
+      textLayerId: string;
+      value: 'not_understood' | 'uncertain' | 'certain' | null;
+      operationId?: string;
     },
-  ),
+    Unit[]
+  >('keep', (input) => {
+    knownKeys(input, ['unitIds', 'textLayerId', 'value', 'operationId']);
+    if (
+      input.value !== null &&
+      input.value !== 'not_understood' &&
+      input.value !== 'uncertain' &&
+      input.value !== 'certain'
+    )
+      throw new Error('invalid certainty');
+    return {
+      unitIds: stringIds(input.unitIds, 'unitIds'),
+      textLayerId: requiredString(input.textLayerId, 'textLayerId'),
+      value: input.value,
+      ...(input.operationId === undefined
+        ? {}
+        : { operationId: requiredString(input.operationId, 'operationId') }),
+    };
+  }),
+  'units.setManySkipProcessing': spec<
+    'keep',
+    { unitIds: string[]; skip: boolean; operationId?: string },
+    Unit[]
+  >('keep', (input) => {
+    knownKeys(input, ['unitIds', 'skip', 'operationId']);
+    if (!Array.isArray(input.unitIds) || input.unitIds.length === 0)
+      throw new Error('processing targets are empty');
+    if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
+    return {
+      unitIds: input.unitIds.map((id) => requiredString(id, 'unitId')),
+      skip: input.skip,
+      ...(input.operationId === undefined
+        ? {}
+        : { operationId: requiredString(input.operationId, 'operationId') }),
+    };
+  }),
   'units.updateText': spec<
     'replace-on-success',
     {
@@ -2393,6 +2530,41 @@ export const desktopOperations = {
       translation: requiredString(input.translation, 'translation'),
     };
   }),
+  'notes.editUnits': spec<'keep', UnitNotesInput, ContentNote[]>('keep', (input) => {
+    knownKeys(input, [
+      'unitIds',
+      'textLayerId',
+      'action',
+      'noteId',
+      'content',
+      'category',
+      'operationId',
+    ]);
+    if (input.action !== 'add' && input.action !== 'update' && input.action !== 'delete')
+      throw new Error('invalid note action');
+    const category = input.category;
+    if (
+      category !== undefined &&
+      category !== null &&
+      !['comment', 'question', 'todo', 'linguistic', 'fieldwork', 'correction', 'topic'].includes(
+        String(category),
+      )
+    )
+      throw new Error('invalid note category');
+    return {
+      unitIds: stringIds(input.unitIds, 'unitIds'),
+      action: input.action,
+      ...(input.textLayerId === undefined
+        ? {}
+        : { textLayerId: requiredString(input.textLayerId, 'textLayerId') }),
+      ...(input.noteId === undefined ? {} : { noteId: requiredString(input.noteId, 'noteId') }),
+      ...(input.content === undefined ? {} : { content: stringMap(input.content, 'content') }),
+      ...(category === undefined ? {} : { category: category as ContentNoteCategory | null }),
+      ...(input.operationId === undefined
+        ? {}
+        : { operationId: requiredString(input.operationId, 'operationId') }),
+    };
+  }),
   'notes.create': spec<'clear', ContentNoteWrite, ContentNote>('clear', noteCreate),
   'notes.update': spec<'clear', ContentNoteRevision, ContentNote>('clear', noteRevise),
   'notes.delete': spec<'clear', { id: string }, { id: string }>('clear', (input) => {
@@ -2527,6 +2699,18 @@ export const desktopOperations = {
     { operationId: string; kind: EditReceiptKind; payload: Record<string, unknown> },
     EditInspection
   >('keep', editInspect),
+  'units.previewViewEdit': spec<
+    'keep',
+    { method: string; input: Record<string, unknown>; scope: UnitViewScope },
+    UnitViewGuard
+  >('keep', (input) => {
+    knownKeys(input, ['method', 'input', 'scope']);
+    return {
+      method: requiredString(input.method, 'method'),
+      input: objectArg(input.input),
+      scope: readUnitViewScope(input.scope),
+    };
+  }),
   'units.splitPreview': spec<'keep', { unitId: string }, SplitTextPreview>('keep', (input) => {
     knownKeys(input, ['unitId']);
     return { unitId: requiredString(input.unitId, 'unitId') };
@@ -2549,6 +2733,7 @@ export const desktopOperations = {
     'keep',
     {
       textOverrides?: { layerId: string; text: string }[];
+      unitIds?: string[];
       keepId: string;
       removeId: string;
       operationId?: string;
@@ -2563,8 +2748,9 @@ export const desktopOperations = {
   >('keep', unitMerge),
   'units.mergePreview': spec<
     'keep',
-    { keepId: string; removeId: string; discardAudioIds?: string[] },
+    { unitIds?: string[]; keepId: string; removeId: string; discardAudioIds?: string[] },
     {
+      unitIds?: string[];
       keepId: string;
       removeId: string;
       gapMs: number;
@@ -2812,24 +2998,40 @@ export const desktopOperations = {
     knownKeys(input, ['operationId']);
     return { operationId: requiredString(input.operationId, 'operationId') };
   }),
-  'speakers.patch': spec<'clear', SpeakerPatch, SpeakerReading>('clear', speakerPatch),
-  'speakers.redeliver': spec<'clear', { operationId: string }, SpeakerReading>('clear', (input) => {
+  'speakers.patch': spec<'keep', SpeakerPatch, SpeakerReading>('keep', speakerPatch),
+  'speakers.redeliver': spec<'keep', { operationId: string }, SpeakerReading>('keep', (input) => {
     knownKeys(input, ['operationId']);
     return { operationId: requiredString(input.operationId, 'operationId') };
   }),
-  'speakers.create': spec<'clear', { name: string }, Speaker>('clear', (input) => {
+  'speakers.create': spec<'keep', { name: string }, Speaker>('keep', (input) => {
     knownKeys(input, ['name']);
     return { name: requiredString(input.name, 'name') };
+  }),
+  'speakers.createAndAssign': spec<
+    'keep',
+    { name: string; unitIds: string[]; operationId: string },
+    { speaker: Speaker; units: Unit[] }
+  >('keep', (input) => {
+    knownKeys(input, ['name', 'unitIds', 'operationId']);
+    return {
+      name: requiredString(input.name, 'name').trim(),
+      unitIds: stringIds(input.unitIds, 'unitIds'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
   }),
   'speakers.list': spec<'keep', Record<string, never>, Speaker[]>('keep', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'speakers.assign': spec<'keep', { speakerId: string; unitIds: string[] }, Unit[]>(
+  'speakers.assign': spec<
     'keep',
-    speakerAssign,
+    { speakerId: string; unitIds: string[]; operationId?: string },
+    Unit[]
+  >('keep', speakerAssign),
+  'speakers.clear': spec<'keep', { unitIds: string[]; operationId?: string }, Unit[]>(
+    'keep',
+    speakerClear,
   ),
-  'speakers.clear': spec<'keep', { unitIds: string[] }, Unit[]>('keep', speakerClear),
   'layers.listLaneLocks': spec<
     'keep',
     { manuscriptId: string },

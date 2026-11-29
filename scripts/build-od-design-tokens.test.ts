@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 // @ts-expect-error — .mjs build script without type declarations
 import { buildPixsoPayload } from './build-od-design-tokens.mjs';
 
 describe('buildPixsoPayload', () => {
+  it('exports the desktop card edge and light/dark lift from the generated payload', () => {
+    const payload = JSON.parse(
+      readFileSync(new URL('../design/jieyu-paper/pixso-variables.json', import.meta.url), 'utf8'),
+    );
+    expect(payload.variables['--desktop-tx-card-edge']?.values).toEqual({
+      亮色: '#DCDCDC', 暗色: '#393937',
+    });
+    for (const group of ['阴影', '阴影-暗色']) {
+      expect(payload.effectStyles[`${group}/桌面语段选中 --desktop-tx-card-lift`]?.[0]).toMatchObject({
+        type: 'DROP_SHADOW', offset: { x: 0, y: 2 }, radius: 5,
+      });
+    }
+  });
   it('turns alpha colors, shadows, lengths and font stacks into Pixso values', () => {
     const { variables, effectStyles, variableSets } = buildPixsoPayload([
       ['success-bg', '#f0fdf4', 'rgb(74 222 128 / 20%)'],

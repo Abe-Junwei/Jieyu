@@ -1,7 +1,7 @@
 {
   "$comment": "生成文件，不要手改。改 src/styles/tokens.css 后运行 `npm run build:od-tokens`，再由代理同步到 Pixso（ADR-0118）。",
-  "sourceSha256": "923da58548c430bca5cacbafd29494fcecadc1f13ee7d43ee01826fe5ba5cbbd",
-  "bodySha256": "79b442324dc8fd7cfbde32161a0a171eb86fe77651f02ee612255f4534bcc482",
+  "sourceSha256": "ccc4e0cd4bd329515dbd4ab3455726854ef609d08bd63b33600cbc85505b611f",
+  "bodySha256": "61b116b4f0416858855a8530a03f9dda7c5410542e1e6b7e2488ec817cff8a23",
   "variableSets": {
     "颜色": {
       "modes": [
@@ -525,6 +525,14 @@
         "暗色": "#00000070"
       }
     },
+    "--desktop-tx-card-edge": {
+      "type": "color",
+      "variableSet": "颜色",
+      "values": {
+        "亮色": "#DCDCDC",
+        "暗色": "#393937"
+      }
+    },
     "--playhead": {
       "type": "color",
       "variableSet": "颜色",
@@ -731,6 +739,30 @@
         "radius": 48,
         "spread": 0,
         "color": "#00000099"
+      }
+    ],
+    "阴影/桌面语段选中 --desktop-tx-card-lift": [
+      {
+        "type": "DROP_SHADOW",
+        "offset": {
+          "x": 0,
+          "y": 2
+        },
+        "radius": 5,
+        "spread": 0,
+        "color": "#3C40430A"
+      }
+    ],
+    "阴影-暗色/桌面语段选中 --desktop-tx-card-lift": [
+      {
+        "type": "DROP_SHADOW",
+        "offset": {
+          "x": 0,
+          "y": 2
+        },
+        "radius": 5,
+        "spread": 0,
+        "color": "#0000000F"
       }
     ]
   }

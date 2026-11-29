@@ -1,3 +1,4 @@
+import type { HelpUpdateSnapshot } from '../src/desktop/helpUpdateState';
 import type { ProjectTranscriptionInput } from '../src/desktop/transcriptionTypes';
 import { contextBridge, ipcRenderer } from 'electron';
 export interface RequestChunkEvent {
@@ -6,6 +7,27 @@ export interface RequestChunkEvent {
 }
 
 const desktop = {
+  getHelpUpdates: (): Promise<HelpUpdateSnapshot> => ipcRenderer.invoke('desktop:help-updates-state'),
+  onHelpUpdatesChanged: (listener: (state: HelpUpdateSnapshot) => void) => {
+    const handler = (_event: unknown, state: HelpUpdateSnapshot) => listener(state);
+    ipcRenderer.on('desktop:help-updates-changed', handler);
+    return () => ipcRenderer.removeListener('desktop:help-updates-changed', handler);
+  },
+  openHelp: (
+    topic: string,
+    theme: 'light' | 'dark',
+    bounds: { x: number; y: number; width: number; height: number },
+  ) => ipcRenderer.invoke('desktop:open-help', topic, theme, bounds),
+  setHelpBounds: (bounds: { x: number; y: number; width: number; height: number }) =>
+    ipcRenderer.send('desktop:help-bounds', bounds),
+  closeHelp: () => ipcRenderer.send('desktop:close-help'),
+  onHelpClosed: (listener: () => void) => {
+    const handler = () => listener();
+    ipcRenderer.on('desktop:help-closed', handler);
+    return () => {
+      ipcRenderer.removeListener('desktop:help-closed', handler);
+    };
+  },
   writeProbe: (note: string) => ipcRenderer.invoke('skeleton:write-probe', note),
   openProject: (folder: string) => ipcRenderer.invoke('skeleton:open-project', folder),
   openDesktopSession: (folder: string) => ipcRenderer.invoke('desktop:open-session', folder),

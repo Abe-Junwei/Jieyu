@@ -107,22 +107,26 @@ describe('DesktopApp', () => {
     );
   });
 
-  it('leaves out the left side pane on the desktop home page only', async () => {
+  it('leaves out the left side pane on home and the folder entry page', async () => {
     installDesktopHost(() => Promise.resolve([]));
-    const { container, unmount } = render(
-      <MemoryRouter initialEntries={['/']}>
-        <DesktopApp />
-      </MemoryRouter>,
-    );
+    for (const entry of ['/', '/desktop-project'] as const) {
+      const { container, unmount } = render(
+        <MemoryRouter initialEntries={[entry]}>
+          <DesktopApp />
+        </MemoryRouter>,
+      );
 
-    expect(await screen.findByTestId('desktop-folder-page')).toBeTruthy();
-    expect(container.querySelector('.app-side-pane')).toBeNull();
-    expect(
-      (container.querySelector('.app-shell') as HTMLElement).style.getPropertyValue(
-        '--side-pane-width',
-      ),
-    ).toBe('0px');
-    unmount();
+      expect(await screen.findByTestId('desktop-folder-page')).toBeTruthy();
+      expect(container.querySelector('.app-side-pane')).toBeNull();
+      expect(container.querySelector('.app-left-rail-pane-toggle')).toBeNull();
+      expect(
+        (container.querySelector('.app-shell') as HTMLElement).style.getPropertyValue(
+          '--side-pane-width',
+        ),
+      ).toBe('0px');
+      expect(container.querySelector('.app-shell-home')).not.toBeNull();
+      unmount();
+    }
 
     const lexicon = render(
       <MemoryRouter initialEntries={['/lexicon']}>
@@ -131,6 +135,7 @@ describe('DesktopApp', () => {
     );
     expect(await screen.findByTestId('desktop-lexicon-page')).toBeTruthy();
     expect(lexicon.container.querySelector('.app-side-pane')).not.toBeNull();
+    expect(lexicon.container.querySelector('.app-left-rail-pane-toggle')).not.toBeNull();
     expect(
       (lexicon.container.querySelector('.app-shell') as HTMLElement).style.getPropertyValue(
         '--side-pane-width',
@@ -188,6 +193,27 @@ describe('DesktopApp', () => {
 
     expect(await screen.findByTestId('desktop-lexicon-page')).toBeTruthy();
     expect(desktopCall).not.toHaveBeenCalled();
+  });
+
+  it('keeps the side-pane toggle on non-transcription workspace routes', async () => {
+    installDesktopHost(() => Promise.resolve([]));
+    render(
+      <MemoryRouter initialEntries={['/lexicon']}>
+        <DesktopApp />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('desktop-lexicon-page')).toBeTruthy();
+    const toggle = document.querySelector('.app-left-rail-pane-toggle') as HTMLButtonElement;
+    expect(toggle).toBeTruthy();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      (document.querySelector('.app-shell') as HTMLElement).style.getPropertyValue(
+        '--side-pane-width',
+      ),
+    ).toBe('0px');
   });
 
   it.each([

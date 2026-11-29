@@ -1,3 +1,4 @@
+import { hasUnitTextNotes } from './unitTextLayers';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
@@ -33,6 +34,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export type UnitSelfCertainty = 'not_understood' | 'uncertain' | 'certain';
 
 export interface Unit {
+  selfCertainty?: UnitSelfCertainty | null;
   id: string;
   layerId: string;
   speakerId: string | null;
@@ -63,6 +65,7 @@ export interface UnitCreate {
 }
 
 interface UnitRow {
+  self_certainty: UnitSelfCertainty | null;
   id: string;
   layer_id: string;
   speaker_id: string | null;
@@ -271,7 +274,7 @@ function readUnitRow(
       `SELECT units.id, units.layer_id, units.speaker_id, units.parent_unit_id,
               units.start_ms, units.end_ms, units.confidence, units.skip_processing,
               units.created_at, units.updated_at,
-              unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
+              unit_texts.self_certainty, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               text_layer.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
        FROM units
        JOIN layers AS source_layer ON source_layer.id = units.layer_id
@@ -317,7 +320,7 @@ export function listUnits(db: SqliteDatabase, layerId: string): Unit[] {
       `SELECT units.id, units.layer_id, units.speaker_id, units.parent_unit_id,
               units.start_ms, units.end_ms, units.confidence, units.skip_processing,
               units.created_at, units.updated_at,
-              unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
+              unit_texts.self_certainty, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               target.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
        FROM units
        JOIN layers AS source ON source.id = units.layer_id
@@ -386,6 +389,8 @@ export interface UnitTextUndo {
   prior: {
     resolvedDraft?: UnitTextDraft;
     text: string;
+    textId: string | null;
+    selfCertainty: UnitSelfCertainty | null;
     textExists: boolean;
     provenanceJson: string | null;
     graph: AnalysisGraphPayload | null;
@@ -396,6 +401,8 @@ export interface UnitTextUndo {
   };
   after: {
     text: string;
+    textId: string | null;
+    selfCertainty: UnitSelfCertainty | null;
     textExists: boolean;
     provenanceJson: string | null;
     graphFingerprint: string;
@@ -471,7 +478,12 @@ export function updateUnitText(
     }
     const now = new Date().toISOString();
     if (input.text.length === 0) {
-      if (currentText.id !== null && textAudioCount(db, currentText.id) > 0) {
+      if (
+        currentText.id !== null &&
+        (currentText.selfCertainty !== null ||
+          textAudioCount(db, currentText.id) > 0 ||
+          hasUnitTextNotes(db, currentText.id))
+      ) {
         db.prepare(
           'UPDATE unit_texts SET body = ?, provenance_json = NULL, updated_at = ? WHERE id = ?',
         ).run('', now, currentText.id);
@@ -557,6 +569,8 @@ export function updateUnitText(
       prior: {
         ...(conflict && draft !== null ? { resolvedDraft: draft } : {}),
         text: currentText.body,
+        textId: currentText.id,
+        selfCertainty: currentText.selfCertainty,
         textExists: currentText.id !== null,
         provenanceJson: currentText.provenanceJson,
         graph: material.graph === null ? null : structuredClone(material.graph),
@@ -567,7 +581,9 @@ export function updateUnitText(
       },
       after: {
         text: input.text,
-        textExists: input.text.length > 0,
+        textId: unit.textId,
+        selfCertainty: unit.selfCertainty ?? null,
+        textExists: unit.textId !== null,
         provenanceJson: input.text.length === 0 ? null : (input.provenanceJson ?? null),
         graphFingerprint:
           analysisAffected && material.graph !== null ? '' : material.graphFingerprint,
@@ -684,6 +700,7 @@ function assertManuscriptEditable(db: SqliteDatabase, unitId: string): void {
 
 function mapUnit(row: UnitRow): Unit {
   return {
+    selfCertainty: row.self_certainty,
     id: row.id,
     layerId: row.layer_id,
     speakerId: row.speaker_id,

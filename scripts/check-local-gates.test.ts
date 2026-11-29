@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   mkdirSync,
   renameSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -153,7 +154,7 @@ it('marks agent verification for absolute and relative desktop-test paths', () =
   write('.cursor/hooks/placeholder');
   write('scripts/placeholder');
   write('tests/e2e-desktop/flow.spec.ts');
-  for (const file of ['.cursor/hooks/after-file-edit-format.mjs', 'scripts/check-changed.mjs']) {
+  for (const file of ['.cursor/hooks/after-file-edit-format.mjs', 'scripts/check-changed.mjs', 'scripts/check-user-guide-impact.mjs']) {
     copyFileSync(resolve(file), join(root, file));
   }
   const sentinel = join(root, '.cursor/hooks/.verify-pending');
@@ -196,8 +197,9 @@ it('executes the real pre-push hook against a local bare remote and blocks an un
   git('remote', 'add', 'origin', remote);
   git('config', 'core.hooksPath', '.git/hooks');
   write('scripts/check-changed.mjs');
-  write('.git/info/exclude', 'scripts/check-changed.mjs\n');
+  write('.git/info/exclude', 'scripts/check-changed.mjs\nscripts/check-user-guide-impact.mjs\n');
   copyFileSync(resolve('scripts/check-changed.mjs'), join(root, 'scripts/check-changed.mjs'));
+  copyFileSync(resolve('scripts/check-user-guide-impact.mjs'), join(root, 'scripts/check-user-guide-impact.mjs'));
   copyFileSync(resolve('.husky/pre-push'), join(root, '.git/hooks/pre-push'));
   chmodSync(join(root, '.git/hooks/pre-push'), 0o755);
   const push = () => spawnSync('git', ['push', 'origin', 'main'], { cwd: root, encoding: 'utf8' });
@@ -243,4 +245,162 @@ it('handles shadowed constants and does not mistake regex syntax for an English 
     page.getByText(/^\u5220\u9664$/);
   `),
   ).toHaveLength(3);
+});
+
+
+it('reports guide impact without treating unchanged prose or mapping edits as failures', async () => {
+  const { guideImpact, diffI18nKeys, parseI18nKeyMap, normalizeI18nValue } = await import(
+    // @ts-expect-error — existing Node guard scripts use .mjs without declarations
+    './check-user-guide-impact.mjs'
+  );
+  const manifest = {
+    articles: [
+      {
+        id: 'save',
+        source: 'save.md',
+        state: 'boundary',
+        scenarios: ['save'],
+        dictKeys: ['app.desktopRead.leaveRetry'],
+      },
+      {
+        id: 'start',
+        source: 'start.md',
+        state: 'boundary',
+        scenarios: [],
+        dictKeys: ['app.help.quickStart'],
+      },
+      { id: 'draft', source: 'draft.md', state: 'draft', scenarios: ['save'], dictKeys: [] },
+    ],
+    scenarios: [
+      {
+        id: 'save',
+        testFile: 'tests/save.spec.ts',
+        testTitle: 'saved',
+        sourcePaths: ['src/desktop/save.ts', 'src/styles/desktop-save.css'],
+      },
+    ],
+  };
+  const unchanged = guideImpact(manifest, ['src/desktop/save.ts', 'src/pages/Unmapped.tsx']);
+  expect(unchanged.articles).toEqual([
+    {
+      id: 'save',
+      source: 'user-guide/src/save.md',
+      updated: false,
+      paths: ['src/desktop/save.ts'],
+      keys: [],
+      tests: ['saved'],
+      images: [],
+    },
+  ]);
+  expect(unchanged.unmapped).toEqual(['src/pages/Unmapped.tsx']);
+  expect(guideImpact(manifest, ['src/desktop/save.ts', 'user-guide/guide.json']).articles[0].updated).toBe(false);
+  expect(guideImpact(manifest, ['src/desktop/save.ts', 'user-guide/src/save.md']).articles[0].updated).toBe(true);
+  expect(guideImpact(manifest, ['README.md'])).toMatchObject({ articles: [], unmapped: [], screenshotReview: null });
+
+  const oneKey = guideImpact(manifest, ['src/i18n/dictionaries/zh-CN.ts'], {
+    changedKeys: new Set(['app.desktopRead.leaveRetry']),
+    formalImages: [{ imageId: 'save-retry', articleId: 'save' }],
+  });
+  expect(oneKey.articles.map((article: { id: string }) => article.id)).toEqual(['save']);
+  expect(oneKey.articles[0].keys).toEqual(['app.desktopRead.leaveRetry']);
+  expect(oneKey.articles[0].images).toEqual(['save-retry']);
+  expect(oneKey.images).toEqual(['save-retry']);
+  expect(
+    guideImpact(manifest, ['src/i18n/dictionaries/zh-CN.ts'], {
+      changedKeys: new Set(['app.unrelated.button']),
+    }).articles,
+  ).toEqual([]);
+
+  const failed = guideImpact(manifest, ['src/i18n/dictionaries/zh-CN.ts'], {
+    keyDiffFailed: true,
+    keyDiffNote: 'boom',
+    keyDiffPaths: ['src/i18n/dictionaries/zh-CN.ts'],
+  });
+  expect(failed.articles).toEqual([]);
+  expect(failed.keyDiffFailed).toBe(true);
+
+  expect(
+    guideImpact(manifest, ['src/styles/tokens.css'], {
+      formalImages: [{ imageId: 'save-retry', articleId: 'save' }],
+    }).screenshotReview,
+  ).toBe('all');
+  expect(
+    guideImpact(manifest, ['src/styles/tokens.css'], {
+      formalImages: [{ imageId: 'save-retry', articleId: 'save' }],
+    }).images,
+  ).toEqual(['save-retry']);
+  expect(guideImpact(manifest, ['src/styles/shell.css']).articles).toEqual([]);
+  expect(guideImpact(manifest, ['src/styles/shell.css']).unmapped).toEqual(['src/styles/shell.css']);
+  expect(guideImpact(manifest, ['src/styles/desktop-save.css']).articles[0].id).toBe('save');
+
+  expect(parseI18nKeyMap(`export const DICT_KEYS = [\n  'app.help.open',\n  'app.help.opening',\n];`).has('app.help.open')).toBe(
+    true,
+  );
+  expect(
+    [...diffI18nKeys(`'app.help.open': '使用说明',\n`, `'app.help.open': '打开说明',\n'app.help.quickStart': '快速',\n`)].sort(),
+  ).toEqual(['app.help.open', 'app.help.quickStart']);
+  expect(normalizeI18nValue(`'hello ' +\n  'world',`)).toBe('hello world');
+  expect(normalizeI18nValue(`'hello world',\n  // trailing note`)).toBe('hello world');
+  expect(
+    [...diffI18nKeys(
+      `'app.help.open': '使用说明',\n'app.help.opening': '打开',\n`,
+      `'app.help.open': '使用说明',\n  // comment between keys\n'app.help.opening': '打开',\n`,
+    )],
+  ).toEqual([]);
+  expect(
+    [...diffI18nKeys(
+      `'app.help.open': '使用' + '说明',\n`,
+      `'app.help.open': '使用' +\n  '说明',\n`,
+    )],
+  ).toEqual([]);
+});
+
+
+it('the standalone guide-impact command warns and succeeds without running product checks', () => {
+  const { root, write } = repo();
+  write('user-guide/guide.json', JSON.stringify({ articles: [{ id: 'save', source: 'save.md', state: 'boundary', scenarios: ['save'] }], scenarios: [{ id: 'save', sourcePaths: ['src/desktop/save.ts'], testFile: 'tests/save.spec.ts', testTitle: 'saved' }] }));
+  write('src/desktop/save.ts');
+  const result = spawnSync(process.execPath, [resolve('scripts/check-changed.mjs'), '--guide-impact-only', '--base', 'HEAD'], { cwd: root, encoding: 'utf8' });
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('article unchanged; documentation edits may be unnecessary');
+  expect(result.stdout).not.toContain('npm run');
+});
+
+it('guide impact without --base diffs dict keys against the merge base, not an empty file', () => {
+  const { root, git, write } = repo();
+  const dict = 'src/i18n/dictionaries/zh-CN.ts';
+  write('user-guide/guide.json', JSON.stringify({ articles: [{ id: 'save', source: 'save.md', state: 'boundary', scenarios: [], dictKeys: ['app.save'] }], scenarios: [] }));
+  write(dict, `export default {\n  'app.save': '保存',\n  'app.other': '其他',\n};\n`);
+  git('add', '.');
+  git('commit', '-qm', 'dict');
+  const run = () =>
+    spawnSync(process.execPath, [resolve('scripts/check-changed.mjs'), '--guide-impact-only'], { cwd: root, encoding: 'utf8' }).stdout;
+  write(dict, `export default {\n  'app.save': '保存',\n  'app.other': '别的',\n};\n`);
+  expect(run()).not.toContain('app.save');
+  write(dict, `export default {\n  'app.save': '存盘',\n  'app.other': '其他',\n};\n`);
+  expect(run()).toContain('app.save');
+});
+
+it('maps real transcription screenshot styles to their published tutorials', async () => {
+  const { guideImpact } = await import(
+    // @ts-expect-error — existing Node guard scripts use .mjs without declarations
+    './check-user-guide-impact.mjs'
+  );
+  const manifest = JSON.parse(readFileSync(resolve('user-guide/guide.json'), 'utf8'));
+  const { images } = JSON.parse(
+    readFileSync(resolve('user-guide/screenshots.manifest.json'), 'utf8'),
+  );
+  for (const file of [
+    'src/styles/pages/desktop-transcription-workspace.css',
+    'src/styles/pages/transcription-waveform.css',
+  ]) {
+    const report = guideImpact(manifest, [file], { formalImages: images });
+    expect(report.articles.map((article: { id: string }) => article.id)).toEqual([
+      'getting-started',
+      'save-recovery',
+    ]);
+    expect(report.images).toEqual(['getting-started-practice-edit']);
+    expect(report.screenshotReview).toBeNull();
+    expect(report.unmapped).toEqual([]);
+  }
 });

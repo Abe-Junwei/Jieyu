@@ -22,6 +22,28 @@ export function useDesktopTranscriptionEdgeController(input: EdgeControllerInput
   const watchedUnit = useRef<string | null>(null);
   const [actions] = useState(() => createEdgeActions({ live, uiRef, setUi, edited }));
   const timer = useEdgeSaveTimer();
+  const selectionKey = JSON.stringify(input.selectedUnitIds);
+  const scopeKey = `${input.sessionId}/${input.manuscriptId}/${input.layerId}/${input.viewRevision ?? 0}`;
+  useEffect(() => {
+    setUi((current) => {
+      const staleMenu =
+        current.menu &&
+        ((current.menu.scopeKey !== undefined && current.menu.scopeKey !== scopeKey) ||
+          (current.menu.selectionKey !== undefined && current.menu.selectionKey !== selectionKey));
+      const prompt = current.deletePrompt;
+      const stalePrompt =
+        prompt &&
+        ((prompt.sessionId !== undefined && prompt.sessionId !== live.current.sessionId) ||
+          (prompt.manuscriptId !== undefined && prompt.manuscriptId !== live.current.manuscriptId));
+      return staleMenu || stalePrompt
+        ? {
+            ...current,
+            menu: staleMenu ? null : current.menu,
+            deletePrompt: stalePrompt ? null : prompt,
+          }
+        : current;
+    });
+  }, [scopeKey, selectionKey]);
 
   useEffect(
     () =>

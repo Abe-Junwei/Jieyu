@@ -1,3 +1,8 @@
+import './styles/pages/desktop-help-updates.css';
+import { useDesktopHelpUpdatesController } from './pages/useDesktopHelpUpdatesController';
+import { useDesktopHelpController } from './pages/useDesktopHelpController';
+import { HELP_HOST_ATTRIBUTE } from './pages/helpViewState';
+import { useHelpViewLayout } from './pages/useHelpViewLayout';
 import { lazy, Suspense, useMemo, type SyntheticEvent } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { featureFlags } from './ai/config/featureFlags';
@@ -24,7 +29,7 @@ import {
   resolveDesktopNavTo,
 } from './pages/desktopShellNav';
 import { useDesktopShellPreferences } from './pages/useDesktopShellPreferences';
-import { useDesktopShellSidePane } from './pages/useDesktopShellSidePane';
+import { isDesktopFolderHomePath, useDesktopShellSidePane } from './pages/useDesktopShellSidePane';
 
 const DesktopProjectReadPage = lazy(() =>
   import('./pages/DesktopProjectReadPage').then((m) => ({ default: m.DesktopProjectReadPage })),
@@ -65,7 +70,10 @@ function DesktopNotFound({
 
 export function DesktopApp() {
   const prefs = useDesktopShellPreferences();
+  const help = useDesktopHelpController(prefs.locale);
+  const updates = useDesktopHelpUpdatesController(featureFlags.desktopHelpEnabled);
   const pane = useDesktopShellSidePane();
+  const onRailClickCapture = useHelpViewLayout(help.active, help.close, pane.location.pathname);
   const primaryNav = desktopPrimaryNav(prefs.locale);
   const secondaryNav = desktopSecondaryNav(prefs.locale);
   const navItems = [...primaryNav, ...secondaryNav];
@@ -83,19 +91,24 @@ export function DesktopApp() {
         <ToastProvider>
           <AppSidePaneProvider>
             <div
-              className={`app-shell ${pane.location.pathname === '/' ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
+              className={`app-shell ${isDesktopFolderHomePath(pane.location.pathname) ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
               {...shellStyleProps}
             >
               <div role="region" aria-label={t(prefs.locale, 'app.shell.aria.notices')}>
                 <AppOfflineStatusBanner locale={prefs.locale} />
+                {help.error ? <p role="alert">{help.error}</p> : null}
+                {updates.persistenceFailed ? (
+                  <p role="status">{t(prefs.locale, 'app.help.updateStorageFailed')}</p>
+                ) : null}
                 <WorkspaceReturnBanner locale={prefs.locale} />
               </div>
               <div ref={pane.shellBodyRef} className="app-shell-body">
                 <aside
                   className="app-left-rail"
                   aria-label={t(prefs.locale, 'app.leftRail.aria.navigation')}
+                  onClickCapture={onRailClickCapture}
                 >
-                  {pane.desktopContextPane ? (
+                  {!pane.hideSidePane ? (
                     <IconTipTrigger
                       label={t(
                         prefs.locale,
@@ -116,6 +129,7 @@ export function DesktopApp() {
                         onClick={handleSidePaneToggle}
                       >
                         <JieyuIcon
+                          className={JIEYU_ICON_NAV}
                           name={pane.isSidePaneCollapsed ? 'PanelLeftOpen' : 'PanelLeftClose'}
                           aria-hidden
                         />
@@ -146,6 +160,41 @@ export function DesktopApp() {
                     className="app-left-rail-footer"
                     aria-label={t(prefs.locale, 'app.leftRail.aria.footer')}
                   >
+                    {featureFlags.desktopHelpEnabled ? (
+                      <IconTipTrigger
+                        label={t(
+                          prefs.locale,
+                          updates.hasUpdates ? 'app.help.hasUpdates' : 'app.help.open',
+                        )}
+                        corner
+                      >
+                        <button
+                          type="button"
+                          className="left-rail-btn left-rail-btn-utility"
+                          aria-label={t(
+                            prefs.locale,
+                            help.opening
+                              ? 'app.help.opening'
+                              : updates.hasUpdates
+                                ? 'app.help.hasUpdates'
+                                : 'app.help.open',
+                          )}
+                          disabled={help.opening}
+                          aria-pressed={help.active}
+                          data-help-toggle
+                          onClick={() =>
+                            help.active
+                              ? help.close()
+                              : void help.open(updates.hasUpdates ? 'updates' : 'home')
+                          }
+                        >
+                          <JieyuIcon name="CircleHelp" aria-hidden className={JIEYU_ICON_NAV} />
+                          {updates.hasUpdates ? (
+                            <i className="desktop-help-update-dot" aria-hidden="true" />
+                          ) : null}
+                        </button>
+                      </IconTipTrigger>
+                    ) : null}
                     <IconTipTrigger
                       label={t(prefs.locale, 'transcription.voiceWidget.settings.button')}
                       corner
@@ -178,6 +227,8 @@ export function DesktopApp() {
                 )}
                 <main
                   className={`app-main ${pane.isTranscriptionRoute ? 'app-main-transcription' : ''}`}
+                  {...{ [HELP_HOST_ATTRIBUTE]: '' }}
+                  inert={help.active}
                 >
                   <h1 className="app-main-screen-reader-heading">{activeNavItem?.label}</h1>
                   <AiPanelProvider>

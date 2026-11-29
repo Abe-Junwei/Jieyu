@@ -53,6 +53,7 @@
   --border-control: #949494;
   /* 桌面文本卡选中边和轻投影（ADR-0139）。工作面卡片本身仍无投影。 */
   --desktop-tx-card-edge: #dcdcdc;
+  --desktop-tx-speaker-bg: #ececec;
   --desktop-tx-card-lift: 0 2px 5px color-mix(in srgb, #3c4043 3.5%, transparent);
 
   /* 语义映射 — 文本 */
@@ -126,6 +127,10 @@
   --state-uncertainty-text: var(--state-warning-text);
   --state-uncertainty-bg: var(--state-warning-bg);
   --state-uncertainty-border: var(--state-warning-border);
+
+  /* User-confirmed certainty badge palette, shared by light and dark themes. */
+  --certainty-uncertain-fill: #fbbf24;
+  --certainty-uncertain-edge: #d97706;
 
   --bg-info-tint: color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-1), transparent);
   --bg-success-tint: color-mix(
@@ -521,6 +526,7 @@
   /* 控件边界 ≥ 3:1 对纸页 #161614（3.21:1，ADR-0108） */
   --border-control: #6a675f;
   --desktop-tx-card-edge: #393937;
+  --desktop-tx-speaker-bg: #2e2d29;
   --desktop-tx-card-lift: 0 2px 5px color-mix(in srgb, #000 6%, transparent);
 
   --text-primary: #f4f2ec;

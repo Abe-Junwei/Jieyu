@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../contexts/ToastContext';
 import { textKey } from './desktopTranscriptionTextKey';
@@ -61,7 +61,24 @@ function mount(overrides: {
   draft?: { unitId: string; text: string } | null;
   desktopCall?: ReturnType<typeof vi.fn>;
 }) {
-  const desktopCall = overrides.desktopCall ?? vi.fn(async () => ({}));
+  const desktopCall =
+    overrides.desktopCall ??
+    vi.fn(async (_session: string, method: string) =>
+      method === 'units.splitPreview'
+        ? {
+            baseline: 'base',
+            layers: [
+              {
+                layerId: 'tx',
+                name: {},
+                body: overrides.text ?? segment.text,
+                draft: overrides.draft?.text ?? null,
+                baseBody: overrides.text ?? segment.text,
+              },
+            ],
+          }
+        : {},
+    );
   const reload = vi.fn(async () => undefined);
   const rendered = renderHook(
     () =>
@@ -87,32 +104,18 @@ function mount(overrides: {
 describe('split ask', () => {
   afterEach(() => cleanup());
 
-  it('writes the split at once when the segment has text', async () => {
+  it('previews even a single layer when it has text', async () => {
     const { result, desktopCall, reload } = mount({});
     await act(async () => {
       await result.current.ask('u', 'playhead');
     });
-    expect(desktopCall).toHaveBeenCalledTimes(2);
-    expect(desktopCall).toHaveBeenCalledWith(
-      's',
-      'units.split',
-      expect.objectContaining({ unitId: 'u', time: 500, rawInput: '原文句子', cutIndex: 4 }),
-    );
-    expect(reload).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByText(/录音已完整保留/)).toBeNull();
+    expect(result.current.dialog).not.toBeNull();
+    expect(desktopCall.mock.calls.map((call) => call[1])).toEqual(['units.splitPreview']);
+    expect(reload).not.toHaveBeenCalled();
   });
 
-  it('reports retained recordings only when the split carries them', async () => {
-    const { result } = mount({ desktopCall: vi.fn(async () => ({ recordingCount: 5 })) });
-    await act(async () => {
-      await result.current.ask('u', 'playhead');
-    });
-    expect(screen.getByText('5 条录音已完整保留在左段。')).toBeTruthy();
-  });
-
-  it('splits an empty segment at a valid time', async () => {
-    const { result, desktopCall } = mount({ text: '' });
+  it('splits empty text immediately and reloads', async () => {
+    const { result, desktopCall, reload } = mount({ text: '' });
     await act(async () => {
       await result.current.ask('u', 'playhead');
     });
@@ -121,9 +124,11 @@ describe('split ask', () => {
       'units.split',
       expect.objectContaining({ time: 500, rawInput: '', cutIndex: 0 }),
     );
+    expect(result.current.dialog).toBeNull();
+    expect(reload).toHaveBeenCalledOnce();
   });
 
-  it('stores unsaved text as a draft before splitting it', async () => {
+  it('previews a draft even when the official text is empty', async () => {
     const { result, desktopCall } = mount({
       text: '',
       draft: { unitId: textKey('tx', 'u'), text: '新的句子' },
@@ -131,22 +136,7 @@ describe('split ask', () => {
     await act(async () => {
       await result.current.ask('u', 'playhead');
     });
-    expect(desktopCall.mock.calls.map((call) => call[1])).toEqual([
-      'units.splitPreview',
-      'units.putTextDraft',
-      'units.split',
-    ]);
-    expect(desktopCall).toHaveBeenNthCalledWith(
-      2,
-      's',
-      'units.putTextDraft',
-      expect.objectContaining({ rawInput: '新的句子', baseBody: '', textLayerId: 'tx' }),
-    );
-    expect(desktopCall).toHaveBeenNthCalledWith(
-      3,
-      's',
-      'units.split',
-      expect.objectContaining({ rawInput: '新的句子', cutIndex: 4 }),
-    );
+    expect(result.current.dialog).not.toBeNull();
+    expect(desktopCall.mock.calls.map((call) => call[1])).toEqual(['units.splitPreview']);
   });
 });

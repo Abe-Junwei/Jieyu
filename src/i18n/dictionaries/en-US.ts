@@ -1,6 +1,20 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.help.open': 'User guide (Chinese)',
+  'app.help.hasUpdates': 'User guide (Chinese) · Updates available',
+  'app.help.new': 'New',
+  'app.help.updateStorageFailed':
+    'Update viewing preferences could not be saved; reminders may reappear after restarting.',
+  'app.help.opening': 'Opening user guide (Chinese)…',
+  'app.help.failed':
+    'Could not open the user guide. Try again; your project and input are unchanged.',
+  'app.help.missing':
+    'This installation is missing the user guide files. Reinstall Jieyu; your project and input are unchanged.',
+  'app.help.topicMissing':
+    'That user guide page could not be found. Your project and input are unchanged.',
+  'app.help.saveGuide': 'View guide (Chinese)',
+  'app.help.quickStart': 'View quick start (Chinese)',
   'app.desktopTranscription.orthographyAdd': 'Add orthographic transcription',
   'app.desktopTranscription.orthographyName': 'Orthographic transcription',
   'app.desktopTranscription.orthographyDeleteBlocked':
@@ -73,6 +87,20 @@ export const enUSDictionary = {
   'app.desktopTranscription.contextManuscripts': 'Manuscripts',
   'app.desktopTranscription.contextLayers': 'Layers',
   'app.desktopTranscription.contextSegments': 'Segments',
+  'app.desktopTranscription.speakerDirectorySearch': 'Search speakers',
+  'app.desktopTranscription.speakerFilterAll': 'Show all speakers',
+  'app.desktopTranscription.speakerFilterSummary': 'Filtered · {count}',
+  'app.desktopTranscription.speakerAllSummary': 'All · {count}',
+  'app.desktopTranscription.speakerFilterChanged':
+    'The filter changed. This edit was not submitted; try again.',
+  'app.desktopTranscription.speakerFilterHidden':
+    'This edit would affect hidden segments. Show all speakers and try again.',
+  'app.desktopTranscription.speakerFilterRestore': 'Show all speakers before this operation.',
+  'app.desktopTranscription.speakerFilterAssigned':
+    'Assigned. Segments outside this filter are now hidden; you can undo.',
+  'app.desktopTranscription.speakerDirectoryEmpty': 'No matching speakers',
+  'app.desktopTranscription.speakerCreateNeedsSelection':
+    'Select segments before creating and assigning a speaker',
   'app.desktopTranscription.contextSpeakers': 'Speakers',
   'app.desktopTranscription.contextEmptyManuscripts': 'No manuscripts yet',
   'app.desktopTranscription.contextEmptyLayers': 'No layers yet',
@@ -269,6 +297,39 @@ export const enUSDictionary = {
   'app.desktopTranscription.clearLayerText': 'Clear “{layer}” text',
   'app.desktopTranscription.deleteSegment': 'Delete segment',
   'app.desktopTranscription.splitSegment': 'Split segment',
+  'app.desktopTranscription.newSpeakerAssign': 'Create a speaker and assign {count} segments',
+  'app.desktopTranscription.createAndAssign': 'Create and assign…',
+  'app.desktopTranscription.speakerName': 'Name',
+  'app.desktopTranscription.deleteSelected': 'Delete {count} selected segments',
+  'app.desktopTranscription.skipSelected': 'Skip processing for {count} segments',
+  'app.desktopTranscription.resumeSelected': 'Resume processing for {count} segments',
+  'app.desktopTranscription.mergeSelected': 'Merge {count} segments',
+  'app.desktopTranscription.addNote': 'Add note',
+  'app.desktopTranscription.editNote': 'Edit note',
+  'app.desktopTranscription.deleteNote': 'Delete',
+  'app.desktopTranscription.noteActions': 'Note actions',
+  'app.desktopTranscription.noteCreatedAt': 'Created {time}',
+  'app.desktopTranscription.noteUpdatedAt': 'Updated {time}',
+  'app.desktopTranscription.noteUnsaved':
+    'This note has unsaved changes. Save or cancel before closing.',
+  'app.desktopTranscription.notesClose': 'Close',
+  'app.desktopTranscription.notesTitle': 'Notes for segment {index}',
+  'app.desktopTranscription.batchNotes': 'Add notes to selected segments',
+  'app.desktopTranscription.saveNote': 'Save note',
+  'app.desktopTranscription.notesConfirm': 'Add notes',
+  'app.desktopTranscription.noteContent': 'Content',
+  'app.desktopTranscription.batchNotesHint':
+    'Create one independent note for each of the {count} selected segments. Undo the batch in one step.',
+  'app.desktopTranscription.notesAnchorHint':
+    'Waveform notes belong to segments; text-card notes belong to the originating text layer.',
+  'app.desktopTranscription.noteSaveFailed':
+    'Save failed. Your input is retained. Edit it and try again.',
+  'app.desktopTranscription.mergeSelectedTitle': 'Merge {count} selected segments',
+  'app.desktopTranscription.mergeSummary':
+    'Text layers are joined independently. Confirm commits once; cancel keeps saved text and drafts.',
+  'app.desktopTranscription.notesWholeSegment': 'Whole-segment notes',
+  'app.desktopTranscription.clearCertainty': 'Clear certainty',
+  'app.desktopTranscription.certaintyMixed': 'Mixed values',
   'app.desktopTranscription.mergeNext': 'Merge with the next',
   'app.desktopTranscription.mergeTitle': 'Merge with the next segment',
   'app.desktopTranscription.mergeGap': 'The merged segment will include a {gap} s gap.',
@@ -5537,4 +5598,23 @@ export const enUSDictionary = {
     '## {annotationHeading}\n\n{step1}\n\n---\n\n{pendingLine}',
   'msg.ai.vertical.composed.markdown.lexemePendingRetryLine':
     '*Lexeme candidate generation did not finish automatically; retrying…*',
+  'app.desktopTranscription.menuMixedScope':
+    'Selection includes incompatible items; adjust the selection',
+  'app.desktopTranscription.menuSingleOnly': 'Select a single segment',
+  'app.desktopTranscription.menuNothingToClear': 'Nothing to clear',
+  'app.desktopTranscription.menuNoBody': 'No text to clear',
+  'app.desktopTranscription.menuMergeUnavailable':
+    'Requires a consecutive run of segments by the same speaker',
+  'app.desktopTranscription.menuNoBoundary': 'No adjacent boundary to link',
+  'app.desktopTranscription.menuHostMissing': 'No valid preferred host',
+  'app.desktopTranscription.menuForHost': '{action} · Host: {name}',
+  'app.desktopTranscription.menuSegmentSpeakers': 'Speaker of the owning segment',
+  'app.desktopTranscription.menuSegmentSkip': 'Skip processing the owning segment',
+  'app.desktopTranscription.menuSegmentResume': 'Resume processing the owning segment',
+  'app.desktopTranscription.menuSpeakerMixed': 'Mixed speakers',
+  'app.desktopTranscription.menuNoMigration': 'No compatible destination layer',
+  'app.desktopTranscription.menuLanguageMissing': 'Set the layer language first',
+  'app.desktopTranscription.menuMergeTimeDraft': 'Resolve pending time drafts before merging',
+  'app.desktopTranscription.menuMergeChildren':
+    'Child segment ranges conflict; merging is unavailable',
 } as const satisfies Record<DictKey, string>;

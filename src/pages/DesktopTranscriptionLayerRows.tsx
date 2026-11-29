@@ -1,3 +1,7 @@
+import type { ComponentProps } from 'react';
+import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
+import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
+import { featureFlags } from '../ai/config/featureFlags';
 import {
   Fragment,
   type CSSProperties,
@@ -41,6 +45,7 @@ import {
   laneLabelProps,
   lanePaintHeight,
   speakerPaint,
+  metadataPaint,
   type SpeakerLaneChrome,
 } from './desktopSpeakerLanes';
 import { DesktopTranscriptionPointTrack } from './DesktopTranscriptionPointTrack';
@@ -100,6 +105,7 @@ export function DesktopTranscriptionLayerRows(props: {
   zoomPxPerSec: number;
   scrollLeftPx: number;
   focus: LayerCardRef | null;
+  selectedUnitIds?: readonly string[];
   editing: LayerCardRef | null;
   createLayerId: string | null;
   createFrame: CSSProperties | null;
@@ -112,7 +118,7 @@ export function DesktopTranscriptionLayerRows(props: {
     edge: 'start' | 'end',
     event: ReactPointerEvent<HTMLElement>,
   ) => void;
-  onPick: (card: LayerCardRef, unit: DesktopPlaybackUnit) => void;
+  onPick: (card: LayerCardRef, unit: DesktopPlaybackUnit, modifiers?: SelectionModifiers) => void;
   onEditBody: (unitId: string, text: string, savedText: string) => void;
   onComposeBody: (composing: boolean) => void;
   onCommitBody: () => void;
@@ -136,6 +142,7 @@ export function DesktopTranscriptionLayerRows(props: {
   audioTools?: (layerId: string, unitId: string) => ReactNode;
   lanes?: SpeakerLaneChrome;
   pointsApi?: DesktopPointTrackApi;
+  pointCreateDisabledReason?: string | undefined;
 }) {
   const mainInTree = props.tree.some((row) => row.layerId === props.mainLayerId);
   const mainExists =
@@ -196,6 +203,39 @@ export function DesktopTranscriptionLayerRows(props: {
             : '';
     const name = label;
     const dragBits = timelineDragProps(props.drag, layer.id, row.folded);
+    const header = (
+      <DesktopTranscriptionLayerLabel
+        locale={props.locale}
+        name={row.folded ? '' : name}
+        timingLabel={timeLabel}
+        row={row}
+        focused={false}
+        onToggleGroup={() => props.onToggleGroup(layer.id)}
+        onCollapse={() => (row.folded ? props.onExpand(layer.id) : props.onCollapse(layer.id))}
+        {...(props.onSelectLayer === undefined
+          ? {}
+          : { onSelect: () => props.onSelectLayer?.(layer.id) })}
+        {...dragBits.label}
+        {...(props.drag === undefined
+          ? {}
+          : { dragHint: t(props.locale, 'app.desktopTranscription.layerDragHold') })}
+        {...(props.onLayerStyle === undefined || props.loadOrthographies === undefined
+          ? {}
+          : styleMenuProps(
+              layerStyleFields(layer, props.locale),
+              props.loadOrthographies,
+              (change) => props.onLayerStyle?.(layer.id, change),
+            ))}
+        {...(props.onLayerCommand === undefined
+          ? {}
+          : {
+              commands: props.layerCommands?.(layer.id) ?? [],
+              onCommand: (command: LayerCommandId) => props.onLayerCommand?.(layer.id, command),
+            })}
+        {...(props.layerCreate === undefined ? {} : { create: props.layerCreate })}
+        {...laneLabelProps(props.lanes, layer.id)}
+      />
+    );
     if (row.folded) {
       return (
         <DesktopTranscriptionFoldedStrip
@@ -204,6 +244,7 @@ export function DesktopTranscriptionLayerRows(props: {
           locale={props.locale}
           name={name}
           row={row}
+          header={header}
           segmentCount={
             layer.contentType === 'point' ? (layer.points?.length ?? 0) : layer.units.length
           }
@@ -234,37 +275,7 @@ export function DesktopTranscriptionLayerRows(props: {
           ...dragBits.laneStyle,
         }}
       >
-        <DesktopTranscriptionLayerLabel
-          locale={props.locale}
-          name={name}
-          timingLabel={timeLabel}
-          row={row}
-          focused={false}
-          onToggleGroup={() => props.onToggleGroup(layer.id)}
-          onCollapse={() => props.onCollapse(layer.id)}
-          {...(props.onSelectLayer === undefined
-            ? {}
-            : { onSelect: () => props.onSelectLayer?.(layer.id) })}
-          {...dragBits.label}
-          {...(props.drag === undefined
-            ? {}
-            : { dragHint: t(props.locale, 'app.desktopTranscription.layerDragHold') })}
-          {...(props.onLayerStyle === undefined || props.loadOrthographies === undefined
-            ? {}
-            : styleMenuProps(
-                layerStyleFields(layer, props.locale),
-                props.loadOrthographies,
-                (change) => props.onLayerStyle?.(layer.id, change),
-              ))}
-          {...(props.onLayerCommand === undefined
-            ? {}
-            : {
-                commands: props.layerCommands?.(layer.id) ?? [],
-                onCommand: (command: LayerCommandId) => props.onLayerCommand?.(layer.id, command),
-              })}
-          {...(props.layerCreate === undefined ? {} : { create: props.layerCreate })}
-          {...laneLabelProps(props.lanes, layer.id)}
-        />
+        {header}
         <div
           className="desktop-tx-lane__body"
           ref={(body) => {
@@ -279,6 +290,7 @@ export function DesktopTranscriptionLayerRows(props: {
               duration={props.duration}
               zoomPxPerSec={props.zoomPxPerSec}
               pointsApi={props.pointsApi}
+              createDisabledReason={props.pointCreateDisabledReason}
             />
           ) : (
             <div
@@ -299,7 +311,9 @@ export function DesktopTranscriptionLayerRows(props: {
                 );
                 const key = textKey(layer.id, unit.id);
                 const card = { layerId: layer.id, unitId: unit.id };
-                const selected = sameCard(props.focus, card);
+                const selected =
+                  props.focus?.layerId === layer.id &&
+                  (props.selectedUnitIds?.includes(unit.id) ?? sameCard(props.focus, card));
                 const painted = annotationStyle(layer);
                 return (
                   <TimelineAnnotationItem
@@ -310,6 +324,7 @@ export function DesktopTranscriptionLayerRows(props: {
                     isSelected={selected}
                     isActive={selected && sameCard(props.editing, card)}
                     isCompact={props.compact}
+                    {...metadataPaint(props.lanes, layer.id, unit.id)}
                     skipProcessing={unit.skipProcessing === true}
                     title={unit.text}
                     draft={props.bodyDraft?.unitId === key ? props.bodyDraft.text : unit.text}
@@ -320,8 +335,26 @@ export function DesktopTranscriptionLayerRows(props: {
                       ? { content: props.audioTools(layer.id, unit.id) }
                       : {})}
                     {...(painted === undefined ? {} : { layerStyle: painted })}
-                    {...speakerPaint(props.lanes, layer.id, unit.id)}
-                    onClick={() => props.onPick(card, unit)}
+                    {...speakerPaint(
+                      props.lanes,
+                      layer.id,
+                      unit.id,
+                      layer.contentType !== 'translation',
+                    )}
+                    onClick={(event) =>
+                      props.onPick(
+                        card,
+                        unit,
+                        featureFlags.desktopTranscriptionBatchEditingEnabled &&
+                          (event.metaKey || event.ctrlKey || event.shiftKey)
+                          ? {
+                              metaKey: event.metaKey,
+                              ctrlKey: event.ctrlKey,
+                              shiftKey: event.shiftKey,
+                            }
+                          : undefined,
+                      )
+                    }
                     onContextMenu={(event) => props.onRowMenu(card, name, event)}
                     onDoubleClick={ignore}
                     onResizeStartPointerDown={(event) => props.onRowResize(unit.id, 'start', event)}
@@ -356,6 +389,7 @@ export function DesktopTranscriptionLayerRows(props: {
         {props.onLaneHeight === undefined ? null : (
           <DesktopTranscriptionLaneResize
             label={t(props.locale, 'app.desktopTranscription.layerHeight')}
+            scriptTag={layer.orthographyScriptTag ?? null}
             onCommit={(height) => props.onLaneHeight?.(layer.id, height)}
           />
         )}
@@ -465,4 +499,97 @@ export function DesktopTranscriptionJoins(props: {
       style={{ left: seamLeft(mark, props.duration, props.zoomPxPerSec) }}
     />
   ));
+}
+
+export function mainAnnotationStyle(
+  layers: readonly LayerRowLayer[] | undefined,
+  layerId: string | null,
+): CSSProperties | undefined {
+  const layer = layers?.find((item) => item.id === layerId);
+  return layer === undefined ? undefined : annotationStyle(layer);
+}
+
+export function timedOf(unit: { id: string; startMs: number | null; endMs: number | null }) {
+  return unit.startMs === null || unit.endMs === null
+    ? []
+    : [{ id: unit.id, startMs: unit.startMs, endMs: unit.endMs }];
+}
+
+export function ignoreAnnotationEvent() {
+  return undefined;
+}
+
+/** The non-linked row that holds `unitId`, with its units shaped for the edge controller. */
+export function subdivisionRow(layers: readonly LayerRowLayer[] | undefined, unitId: string) {
+  const layer = layers?.find((item) => item.units.some((unit) => unit.id === unitId));
+  if (!layer) return undefined;
+  const units = layer.units.flatMap((unit) =>
+    unit.startMs === null || unit.endMs === null
+      ? []
+      : [
+          {
+            id: unit.id,
+            startTime: unit.startMs / 1000,
+            endTime: unit.endMs / 1000,
+            text: unit.text,
+          },
+        ],
+  );
+  return { units, timed: layer.units.flatMap(timedOf) };
+}
+
+/** Main and folded rows use the same layer-bound menu and style bindings. */
+export function DesktopTranscriptionMainHeader(props: {
+  input: Pick<
+    ComponentProps<typeof DesktopTranscriptionLane>,
+    | 'locale'
+    | 'layers'
+    | 'layerDrag'
+    | 'onSelectLayer'
+    | 'onLayerStyle'
+    | 'loadOrthographies'
+    | 'onLayerCommand'
+    | 'lanes'
+  >;
+  row: LayerTreeRow;
+  name: string;
+  commands: readonly LayerCommandItem[];
+  create: LayerCreateActions | undefined;
+  onToggleGroup: () => void;
+  onCollapse: () => void;
+}) {
+  const input = props.input;
+  const layer = input.layers?.find((item) => item.id === props.row.layerId);
+  const drag = timelineDragProps(input.layerDrag, props.row.layerId, props.row.folded);
+  return (
+    <DesktopTranscriptionLayerLabel
+      locale={input.locale}
+      name={props.row.folded ? '' : props.name}
+      row={props.row}
+      focused
+      timingLabel={
+        layer?.tierType === 'time-aligned' && layer.contentType === 'transcription'
+          ? t(input.locale, 'app.desktopTranscription.timeOwner')
+          : ''
+      }
+      onToggleGroup={props.onToggleGroup}
+      onCollapse={props.onCollapse}
+      {...drag.label}
+      {...(input.onSelectLayer ? { onSelect: () => input.onSelectLayer?.(props.row.layerId) } : {})}
+      {...(input.onLayerStyle && input.loadOrthographies
+        ? styleMenuProps(layerStyleFields(layer, input.locale), input.loadOrthographies, (change) =>
+            input.onLayerStyle?.(props.row.layerId, change),
+          )
+        : {})}
+      {...(input.onLayerCommand
+        ? {
+            commands: props.commands,
+            onCommand: (command: LayerCommandId) =>
+              input.onLayerCommand?.(props.row.layerId, command),
+          }
+        : {})}
+      {...(props.create ? { create: props.create } : {})}
+      {...laneLabelProps(input.lanes, props.row.layerId)}
+    />
+  );
 }

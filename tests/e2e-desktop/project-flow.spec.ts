@@ -1,3 +1,4 @@
+import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -275,8 +276,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
   rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
   const model = await startOralModel();
   const mic = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
-  const shown = { JIEYU_DESKTOP_HIDE_WINDOW: '0' };
-  let app: ElectronApplication | undefined = await launch('oral-clip', undefined, shown, mic);
+  let app: ElectronApplication | undefined = await launch('oral-clip', undefined, undefined, mic);
   let again: ElectronApplication | undefined;
   try {
     await stubFolderDialog(app, copy);
@@ -289,7 +289,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await openLayers(page);
     await openLayerHeaderMenu(page);
     await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
-    await page.getByRole('menuitem', { name: /^(新建口译|New interpretation)$/ }).click();
+    await page.getByRole('menuitem', { name: /^(新建口译|New interpretation)(?:$| · )/ }).click();
     await expect(
       page.locator('.desktop-tx-layer-name', { hasText: /^(口译|Interpretation)$/ }),
     ).toBeVisible();
@@ -330,6 +330,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     const play = page
       .getByRole('button', { name: /^(播放录音翻译|Play recorded translation)$/ })
       .first();
+    await page.locator('.timeline-annotation').filter({ has: page.locator('.timeline-translation-audio-controls') }).first().focus();
     await expect(play).toBeVisible();
     const clipAudio = page.locator('.timeline-translation-audio-controls audio').first();
     await play.click({ timeout: 15_000 });
@@ -367,7 +368,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     });
     await app.close();
     app = undefined;
-    again = await launch('oral-clip-again', undefined, shown);
+    again = await launch('oral-clip-again', undefined, undefined);
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
     await rememberChosenSession(again);
@@ -377,6 +378,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     const replay = reopened
       .getByRole('button', { name: /^(播放录音翻译|Play recorded translation)$/ })
       .first();
+    await reopened.locator('.timeline-annotation').filter({ has: reopened.locator('.timeline-translation-audio-controls') }).first().focus();
     await expect(replay).toBeVisible();
     const reopenedSession = await chosenSessionId(again);
     const kept = await desktopCall<{ rawInput: string } | null>(
@@ -558,6 +560,7 @@ test('layer drag reparents a transcription layer only on release', async () => {
     await openLayers(page);
     const line = (owner: Page, id: string) =>
       owner.locator(`.desktop-tx-layer-list__line[data-layer-id="${id}"]`);
+    await assertLayerDragAppearance(page, host.id, second.id);
     const layerMenu = await openLayerHeaderMenu(page, /英语|English/);
     await layerMenu.getByRole('button', { name: /^(层|Layer)$/ }).click();
     await expect(
@@ -888,6 +891,13 @@ test('a subdivision card becomes the edge target and its menu deletes only that 
     await other.click({ button: 'right' });
     await page.getByRole('menuitem', { name: /标记为跳过处理|Mark to skip processing/ }).click();
     await expect(other).toHaveClass(/timeline-annotation-skipped/);
+    await page.keyboard.press('Meta+z');
+    await expect(other).not.toHaveClass(/timeline-annotation-skipped/);
+    await expect(row.locator('.timeline-annotation')).toHaveCount(2);
+    await page.keyboard.press('Meta+Shift+z');
+    await expect(other).toHaveClass(/timeline-annotation-skipped/);
+    await expect(row.locator('.timeline-annotation')).toHaveCount(2);
+
     expect(
       (
         await desktopCall<(ListedUnit & { skipProcessing?: boolean })[]>(
@@ -1848,6 +1858,79 @@ async function openLayers(page: Page): Promise<void> {
   await layers.click();
 }
 
+async function assertLayerDragAppearance(page: Page, layerId: string, otherId: string) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const sidebar = page.locator(
+    `.desktop-tx-layer-list__line[data-layer-id="${layerId}"] .desktop-tx-context__row`,
+  );
+  const otherKind = page.locator(
+    `.desktop-tx-layer-list__line[data-layer-id="${otherId}"] .desktop-tx-context__kind`,
+  );
+  const lane = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`);
+  const card = lane.locator('.timeline-annotation').first();
+  for (const theme of ['light', 'dark'] as const) {
+    await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
+    await expect(sidebar.locator('.desktop-tx-context__kind')).toBeVisible();
+    const restingStyle = await card.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { background: css.backgroundColor, border: css.border, shadow: css.boxShadow };
+    });
+    for (const surface of ['sidebar', 'timeline'] as const) {
+      const handle = surface === 'sidebar' ? sidebar : lane.locator('.desktop-tx-layer-name');
+      await handle.scrollIntoViewIfNeeded();
+      const box = await handle.boundingBox();
+      if (box === null) throw new Error('drag handle missing');
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await expect(surface === 'sidebar' ? sidebar : lane).toHaveClass(/is-drag-(only|top)/);
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 18, { steps: 6 });
+      const movingRow = surface === 'sidebar'
+        ? page.locator(`.desktop-tx-layer-list__line[data-layer-id="${layerId}"]`)
+        : lane;
+      await expect.poll(() => movingRow.evaluate((el) =>
+        new DOMMatrixReadOnly(getComputedStyle(el).transform).m42,
+      )).toBe(18);
+      if (surface === 'sidebar') {
+        const label = sidebar.locator('.desktop-tx-context__kind');
+        const actual = await label.evaluate((el) => ({
+          display: getComputedStyle(el).display, width: el.getBoundingClientRect().width,
+        }));
+        expect.soft(actual, `${theme}: moving type label must not occupy space`).toEqual({
+          display: 'none', width: 0,
+        });
+        await expect(otherKind).toBeVisible();
+      } else {
+        const actual = await card.evaluate((el) => {
+          const expected = document.createElement('span');
+          expected.style.cssText = 'background:var(--surface-panel);border:1px solid var(--desktop-tx-card-edge);box-shadow:var(--desktop-tx-card-lift)';
+          el.parentElement!.append(expected);
+          const read = (node: Element) => {
+            const css = getComputedStyle(node);
+            return { background: css.backgroundColor, border: css.border, shadow: css.boxShadow };
+          };
+          const result = { actual: read(el), expected: read(expected) };
+          expected.remove();
+          return result;
+        });
+        expect.soft(actual.actual, `${theme}: dragged card uses paper chrome`).toEqual(actual.expected);
+      }
+      await page.screenshot({ path: test.info().outputPath(`layer-drag-${surface}-${theme}.png`) });
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+      await expect(sidebar).not.toHaveClass(/is-drag-(only|top|mid|bottom)/);
+      await expect(lane).not.toHaveClass(/is-drag-(only|top|mid|bottom)/);
+      const expand = page.getByRole('button', { name: /^(展开功能面板|Expand feature panel)$/ });
+      if (await expand.isVisible()) await expand.click();
+      await expect(sidebar.locator('.desktop-tx-context__kind')).toBeVisible();
+      await expect.poll(() => card.evaluate((el) => {
+        const css = getComputedStyle(el);
+        return { background: css.backgroundColor, border: css.border, shadow: css.boxShadow };
+      })).toEqual(restingStyle);
+    }
+  }
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+}
+
 async function dragLayer(
   page: Page,
   fromId: string,
@@ -1993,6 +2076,7 @@ async function findOralPair(
 }
 
 async function oralCardAction(page: Page, card: Locator, label: RegExp): Promise<void> {
+  await card.focus();
   const direct = card.getByRole('button', {name: label});
   if (await direct.isVisible()) await direct.click();
   else {
@@ -2133,6 +2217,7 @@ async function launch(
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.JIEYU_SQLITE_STORAGE_PORT;
   if (extraEnv !== undefined) Object.assign(env, extraEnv);
+  env.JIEYU_DESKTOP_HIDE_WINDOW = process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1');
   if (packagedApp !== undefined) delete env.JIEYU_VITE_DEV_SERVER;
   env.JIEYU_DESKTOP_USER_DATA = userData;
   const args = [...(chromiumArgs ?? [])];
@@ -2142,6 +2227,11 @@ async function launch(
       ? { args, env, locale, timeout: 60_000 }
       : { executablePath: packagedApp, args, env, locale, timeout: 60_000 },
   );
+  if (env.JIEYU_DESKTOP_HIDE_WINDOW === '1') {
+    const window = await app.browserWindow(await app.firstWindow());
+    expect(await window.evaluate(win => ({ visible: win.isVisible(), focused: win.isFocused() })))
+      .toEqual({ visible: false, focused: false });
+  }
   userDataOf.set(app, userData);
   if (keepUserData === undefined) {
     app.process().on('exit', () => {
@@ -2473,7 +2563,7 @@ for (const entry of ['wave', 'text', 'wave-empty', 'text-empty', 'text-caret'] a
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-split-ui-'));
     cpSync(folder, copy, { recursive: true });
     rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
-    const app = await launch(`split-ui-${entry}`, undefined, { JIEYU_DESKTOP_HIDE_WINDOW: '0' });
+    const app = await launch(`split-ui-${entry}`, undefined, undefined);
     try {
       await stubFolderDialog(app, copy);
       const page = await app.firstWindow();
@@ -2515,6 +2605,7 @@ for (const entry of ['wave', 'text', 'wave-empty', 'text-empty', 'text-caret'] a
         await card.click({ button: 'right', position: { x: 5, y: 5 } });
       }
       await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
+      if (!entry.endsWith('empty')) await page.getByRole('dialog').getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ }).click();
       await expect.poll(() => desktopCall(page, session, 'units.get', { id: target.id })).toBeNull();
       const after = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId: clip.layerId });
       const halves = after.filter(unit => unit.startMs !== null && unit.endMs !== null && unit.startMs >= 400 && unit.endMs <= 800)
@@ -2535,7 +2626,7 @@ test('drag create keeps native waveform regions aligned with text cards', async 
   const copy = mkdtempSync(join(tmpdir(), 'jieyu-create-align-'));
   cpSync(process.env.JIEYU_CREATE_ALIGN_SOURCE ?? folder, copy, { recursive: true });
   rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
-  const app = await launch('create-align', undefined, { JIEYU_DESKTOP_HIDE_WINDOW: '0' });
+  const app = await launch('create-align', undefined, undefined);
   try {
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
@@ -2656,7 +2747,7 @@ test('drag create keeps native waveform regions aligned with text cards', async 
 
 test('switching to spectrogram or split keeps zoom and wheel scrolling', async () => {
   if (!flowReady(folder)) throw new Error('desktop flow folder missing');
-  const app = await launch('mode-scroll', undefined, { JIEYU_DESKTOP_HIDE_WINDOW: '0' });
+  const app = await launch('mode-scroll', undefined, undefined);
   try {
     await stubFolderDialog(app, folder);
     const page = await app.firstWindow();
@@ -2696,7 +2787,7 @@ test('switching to spectrogram or split keeps zoom and wheel scrolling', async (
 
 test('zoom reveal area passes clicks to the waveform segment beneath it', async () => {
   if (!flowReady(folder)) throw new Error('desktop flow folder missing');
-  const app = await launch('zoom-hit-area', undefined, { JIEYU_DESKTOP_HIDE_WINDOW: '0' });
+  const app = await launch('zoom-hit-area', undefined, undefined);
   try {
     await stubFolderDialog(app, folder);
     const page = await app.firstWindow();
@@ -2730,7 +2821,7 @@ test('clearing inline text saves an empty body without blocking a segment change
   const copy = mkdtempSync(join(tmpdir(), 'jieyu-clear-text-'));
   cpSync(folder, copy, { recursive: true });
   rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
-  let app: ElectronApplication | undefined = await launch('clear-text', undefined, { JIEYU_DESKTOP_HIDE_WINDOW: '0' });
+  let app: ElectronApplication | undefined = await launch('clear-text', undefined, undefined);
   try {
     await stubFolderDialog(app, copy);
     let page = await app.firstWindow();
@@ -2753,7 +2844,7 @@ test('clearing inline text saves an empty body without blocking a segment change
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect.poll(async () => (await desktopCall<ListedUnit>(page, session, 'units.get', { id: target.id })).text).toBe('');
     await app.close();
-    app = await launch('clear-text-reopen', undefined, { JIEYU_DESKTOP_HIDE_WINDOW: '0' });
+    app = await launch('clear-text-reopen', undefined, undefined);
     await stubFolderDialog(app, copy);
     page = await app.firstWindow();
     await rememberChosenSession(app);
@@ -2813,12 +2904,12 @@ test('merge unit keeps both texts and command m does not minimize', async () => 
   }
 });
 
-async function run1b4Window(name: string, run: (ctx: { app: ElectronApplication; page: Page; session: string; layerId: string }) => Promise<void>, extraArgs: string[] = []) {
+async function run1b4Window(name: string, run: (ctx: { app: ElectronApplication; page: Page; session: string; layerId: string }) => Promise<void>, extraArgs: string[] = [], locale: 'en-US' | 'zh-CN' = 'en-US') {
   if (!flowReady(folder)) throw new Error('desktop flow fixture missing');
   const copy = mkdtempSync(join(tmpdir(), 'jieyu-1b4-runtime-'));
   cpSync(folder, copy, { recursive: true });
   rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
-  let app = await launch(name, undefined, { JIEYU_DESKTOP_HIDE_WINDOW: '0' }, extraArgs);
+  let app = await launch(name, undefined, undefined, extraArgs, locale);
   try {
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
@@ -2833,10 +2924,12 @@ async function run1b4Window(name: string, run: (ctx: { app: ElectronApplication;
     const manuscripts = await desktopCall<{ id: string }[]>(page, session, 'manuscripts.list', {});
     if (!manuscripts[0]) throw new Error('manuscript missing');
     const layers = await desktopCall<{ id: string; modality: string }[]>(page, session, 'layers.list', { manuscriptId: manuscripts[0].id });
+    const notes = await desktopCall(page, session, 'notes.list', { manuscriptId: manuscripts[0].id });
+    const allTextLayers = await Promise.all(layers.map(layer => desktopCall(page, session, 'units.list', { layerId: layer.id })));
     const audioLayers = layers.filter(layer => layer.modality === 'audio');
     const recordings = await Promise.all(audioLayers.map(layer => desktopCall(page, session, 'recordings.list', { layerId: layer.id })));
     await app.close();
-    app = await launch(`${name}-reopen`, undefined, { JIEYU_DESKTOP_HIDE_WINDOW: '0' });
+    app = await launch(`${name}-reopen`, undefined, undefined, [], locale);
     await stubFolderDialog(app, copy);
     const reopened = await app.firstWindow();
     await rememberChosenSession(app);
@@ -2844,6 +2937,8 @@ async function run1b4Window(name: string, run: (ctx: { app: ElectronApplication;
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const nextSession = await chosenSessionId(app);
     expect(await desktopCall(reopened, nextSession, 'units.list', { layerId })).toEqual(before);
+    expect(await desktopCall(reopened, nextSession, 'notes.list', { manuscriptId: manuscripts[0].id })).toEqual(notes);
+    expect(await Promise.all(layers.map(layer => desktopCall(reopened, nextSession, 'units.list', { layerId: layer.id })))).toEqual(allTextLayers);
     expect(await Promise.all(audioLayers.map(layer => desktopCall(reopened, nextSession, 'recordings.list', { layerId: layer.id })))).toEqual(recordings);
   } finally {
     // A failed assertion can leave a live recording; discard only this isolated test window.
@@ -2883,6 +2978,411 @@ async function finish1b4(page: Page, session: string, layerId: string) {
   }).toBeTruthy();
   if (!made) throw new Error('merged unit missing');
   return made;
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`transcription complete batch flow: merge certainty notes undo redo reopen ${locale}`, async () => {
+    await run1b4Window('batch-metadata', async ({ app, page, session, layerId }) => {
+      // The accepted compact-card rules hide notes below 160px; keep this badge interaction wide.
+      await page.setViewportSize({ width: 2240, height: 1000 });
+      const ids: string[] = [];
+      for (let index = 0; index < 3; index++) ids.push((await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1000 + index * 300, endMs: 1200 + index * 300, text: ['ka', 'la', 'ma'][index] })).id);
+      const tail = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1900, endMs: 1950, text: 'unselected tail' });
+      const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!;
+      const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'metadata-translation', name: { und: 'Translation' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }] });
+      await open1b4(page);
+      await waitForAudio(page);
+      const card = (id: string, layer = layerId) => page.locator(`[data-layer-id="${layer}"] .timeline-annotation[data-unit-id="${id}"]`).first();
+      const selected = ids.map(id => card(id));
+      await selected[0]!.click();
+      await selected[2]!.click({ modifiers: ['Shift'] });
+      for (const row of selected) await expect(row).toHaveClass(/timeline-annotation-selected/);
+      await selected[1]!.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.screenshot({ path: test.info().outputPath('certainty-submenu.png') });
+      await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
+      await page.screenshot({ path: test.info().outputPath('certainty-after-click.png') });
+      for (const row of selected) await expect(row.locator('.timeline-annotation-self-certainty--certain')).toHaveCount(1);
+      await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-self-certainty')).toHaveCount(0);
+      await page.keyboard.press('Meta+z');
+      for (const row of selected) await expect(row.locator('.timeline-annotation-self-certainty')).toHaveCount(0);
+      await page.keyboard.press('Meta+Shift+z');
+      for (const row of selected) await expect(row.locator('.timeline-annotation-self-certainty--certain')).toHaveCount(1);
+      await selected[0]!.click();
+      await selected[0]!.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitemradio', { name: /^Uncertain|^不确定/ }).click();
+      await selected[2]!.click({ modifiers: ['Shift'] });
+      await selected[1]!.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await expect(page.getByRole('menuitem', { name: /^(Mixed values|值不一致)$/ })).toBeDisabled();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Meta+z');
+      for (const row of selected) await expect(row.locator('.timeline-annotation-self-certainty--certain')).toHaveCount(1);
+      await selected[1]!.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
+      let dialog = page.getByRole('dialog');
+      await dialog.getByRole('textbox', { name: /Content|内容/ }).fill('cancelled note');
+      await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+      expect(await desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id })).toEqual([]);
+      await selected[1]!.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
+      dialog = page.getByRole('dialog');
+      expect(await dialog.evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-notes__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-notes__body')!).padding }))).toEqual({ width: 480, radius: '8px', header: '12px 16px', body: '12px 16px' });
+      await app.evaluate(main => {
+        const host = main as unknown as { ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> } };
+        const original = host.ipcMain._invokeHandlers.get('desktop:call');
+        if (!original) throw new Error('desktop handler missing');
+        (globalThis as unknown as { restoreNoteWrites: () => void }).restoreNoteWrites = () => host.ipcMain._invokeHandlers.set('desktop:call', original);
+        host.ipcMain._invokeHandlers.set('desktop:call', async (...args) => {
+          if (args[2] === 'notes.editUnits') throw new Error('injected note write failure');
+          return original(...args);
+        });
+      });
+      await dialog.getByRole('textbox', { name: /Content|内容/ }).fill('check ending');
+      await dialog.getByRole('button', { name: /^(Add notes|确认添加)$/ }).click();
+      await expect(dialog.getByRole('alert')).toContainText(/Save failed|保存失败/);
+      await expect(dialog.getByRole('textbox', { name: /Content|内容/ })).toHaveValue('check ending');
+      expect(await desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id })).toEqual([]);
+      await page.screenshot({ path: test.info().outputPath('notes-failed-input-retained.png') });
+      await app.evaluate(() => (globalThis as unknown as { restoreNoteWrites: () => void }).restoreNoteWrites());
+      await dialog.getByRole('button', { name: /^(Add notes|确认添加)$/ }).click();
+      await expect.poll(async () => (await desktopCall<unknown[]>(page, session, 'notes.list', { manuscriptId: manuscript.id })).length).toBe(3);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      for (const row of selected) await expect(row.locator('.timeline-annotation-note-icon')).toHaveCount(1);
+      const originalNotes = await desktopCall<{ id: string; unitTextId: string }[]>(page, session, 'notes.list', { manuscriptId: manuscript.id });
+      expect(new Set(originalNotes.map(note => note.id)).size).toBe(3);
+      await page.keyboard.press('Meta+z');
+      expect(await desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id })).toEqual([]);
+      await page.keyboard.press('Meta+Shift+z');
+      expect(await desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id })).toEqual(originalNotes);
+      const firstBox = await selected[0]!.boundingBox();
+      const waveBox = await page.getByTestId('desktop-waveform').boundingBox();
+      if (!firstBox || !waveBox) throw new Error('wave geometry missing');
+      await page.mouse.click(firstBox.x + firstBox.width / 2, waveBox.y + waveBox.height / 2);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await card(ids[0]!, translation.id).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitemradio', { name: /^Uncertain|^不确定/ }).click();
+      await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-self-certainty--uncertain')).toHaveCount(1);
+      await expect(selected[0]!.locator('.timeline-annotation-self-certainty--certain')).toHaveCount(1);
+      await card(ids[0]!, translation.id).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitem', { name: /^(Clear certainty|清除确信)$/ }).click();
+      await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-self-certainty')).toHaveCount(0);
+      await page.keyboard.press('Meta+z');
+      await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-self-certainty--uncertain')).toHaveCount(1);
+      await card(ids[0]!, translation.id).click();
+      await card(ids[0]!, translation.id).click();
+      await card(ids[0]!, translation.id).locator('.timeline-annotation-input').fill('meaning');
+      await page.mouse.click(firstBox.x + firstBox.width / 2, waveBox.y + waveBox.height / 2);
+      await expect.poll(async () => (await desktopCall<{ id: string; text: string; selfCertainty: string | null }[]>(page, session, 'units.list', { layerId: translation.id })).find(unit => unit.id === ids[0])).toMatchObject({ text: 'meaning', selfCertainty: 'uncertain' });
+      await page.keyboard.press('Escape');
+      await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-input')).toHaveCount(0);
+      await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-self-certainty--uncertain')).toHaveCount(1);
+      await page.keyboard.press('Meta+z');
+      await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-self-certainty--uncertain')).toHaveCount(1);
+      await card(ids[0]!, translation.id).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
+      await page.getByRole('dialog').getByRole('textbox', { name: /Content|内容/ }).fill('translation note');
+      await page.getByRole('dialog').getByRole('button', { name: /^(Save note|保存备注)$/ }).click();
+      await expect(page.getByRole('dialog').getByText('translation note', { exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog').locator('.desktop-tx-notes__footer')).toHaveCount(0);
+      await expect(page.getByRole('dialog').locator('time')).toContainText(/Created|创建于/);
+      await page.getByRole('dialog').getByRole('button', { name: /^(Note actions|备注操作)$/ }).focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('menuitem', { name: /^(Edit note|编辑备注)$/ })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toHaveCount(0);
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.getByRole('dialog').getByRole('button', { name: /^(Note actions|备注操作)$/ })).toBeFocused();
+
+      await page.getByRole('dialog').getByRole('button', { name: /^(Note actions|备注操作)$/ }).click();
+      expect(await page.getByRole('menu').evaluate(node => ({ width: node.getBoundingClientRect().width, padding: getComputedStyle(node).padding, radius: getComputedStyle(node).borderRadius })))
+        .toEqual({ width: 184, padding: '4px', radius: '8px' });
+      await page.screenshot({ path: test.info().outputPath('notes-actions-menu.png') });
+      await page.getByRole('menuitem', { name: /^(Edit note|编辑备注)$/ }).click();
+      await page.getByRole('dialog').getByRole('textbox', { name: /Content|内容/ }).fill('edited translation note');
+      await page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/ }).click();
+      await expect(page.getByRole('dialog').getByRole('alert')).toContainText(/unsaved|尚未保存/);
+      await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('edited translation note');
+      await page.getByRole('dialog').getByRole('button', { name: /^(Save note|保存备注)$/ }).click();
+      await expect(page.getByRole('dialog').getByText('edited translation note', { exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog').locator('time')).toContainText(/Updated|更新于/);
+      await page.getByRole('dialog').getByRole('button', { name: /^(Note actions|备注操作)$/ }).click();
+      await page.getByRole('menuitem', { name: /^(Delete|删除)$/ }).click();
+      await expect(page.getByRole('dialog').getByText('edited translation note', { exact: true })).toHaveCount(0);
+      await expect(page.getByRole('dialog').getByRole('button', { name: /^(Add note|添加备注)$/ })).toBeFocused();
+      await page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/ }).click();
+      await page.keyboard.press('Meta+z');
+      await expect.poll(async () => (await desktopCall<{ content: Record<string, string> }[]>(page, session, 'notes.list', { unitId: ids[0] })).some(note => Object.values(note.content).includes('edited translation note'))).toBe(true);
+      await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-note-icon')).toHaveCount(1);
+      const noteBadge = card(ids[0]!, translation.id).locator('.timeline-annotation-note-icon');
+      expect(await noteBadge.evaluate(node => ({ width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height }))).toEqual({ width: 24, height: 24 });
+      expect(await noteBadge.evaluate(node => getComputedStyle(node).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+      await noteBadge.hover();
+      expect(await noteBadge.evaluate(node => getComputedStyle(node).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+      await noteBadge.click();
+      await expect(page.getByRole('dialog').getByText('edited translation note', { exact: true })).toBeVisible();
+      expect(await page.getByRole('dialog').evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius }))).toEqual({ width: 480, radius: '8px' });
+      const noteTime = page.getByRole('dialog').locator('time');
+      await noteTime.focus();
+      await expect(page.locator('.desktop-tx-notes-time-tip')).toContainText(/Created|创建于/);
+      await expect(page.locator('.desktop-tx-notes-time-tip')).toContainText(/Updated|更新于/);
+      await page.getByRole('dialog').getByRole('button', { name: /^(Note actions|备注操作)$/ }).focus();
+      await expect(page.locator('.desktop-tx-notes-time-tip')).toHaveCount(0);
+      await page.screenshot({ path: test.info().outputPath('notes-list.png') });
+      await page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/ }).click();
+      await page.screenshot({ path: test.info().outputPath('certainty-notes-layers.png') });
+      await page.mouse.click(firstBox.x + firstBox.width / 2, waveBox.y + waveBox.height / 2, { button: 'right' });
+      await page.getByTestId('desktop-wave-menu').getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
+      await page.getByRole('dialog').getByRole('textbox', { name: /Content|内容/ }).fill('whole segment note');
+      await page.getByRole('dialog').getByRole('button', { name: /^(Save note|保存备注)$/ }).click();
+      await expect(page.getByRole('dialog').getByText('whole segment note', { exact: true })).toBeVisible();
+      expect((await desktopCall<{ anchorKind: string; view: string; content: Record<string, string> }[]>(page, session, 'notes.list', { unitId: ids[0] })).find(note => Object.values(note.content).includes('whole segment note'))).toMatchObject({ anchorKind: 'unit', view: 'waveform' });
+      await page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/ }).click();
+      const waveNote = page.locator(`[data-wave-unit="${ids[0]}"] .desktop-tx-wave-note`);
+      await expect(waveNote).toBeVisible();
+      expect(await waveNote.getAttribute('title')).toMatch(/1/);
+      await page.mouse.move(2, 2);
+      const restingColor = await waveNote.locator('svg').evaluate(node => getComputedStyle(node).color);
+      await waveNote.hover();
+      await expect.poll(() => waveNote.locator('svg').evaluate(node => getComputedStyle(node).color)).not.toBe(restingColor);
+      expect(await waveNote.evaluate(node => getComputedStyle(node).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+      await page.screenshot({ path: test.info().outputPath('waveform-note-hover.png') });
+      await waveNote.click();
+      await expect(page.getByRole('dialog').getByText('whole segment note', { exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog').getByText('edited translation note', { exact: true })).toHaveCount(0);
+      await page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/ }).click();
+      await waveNote.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('dialog').getByText('whole segment note', { exact: true })).toBeVisible();
+      await page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/ }).click();
+      await page.keyboard.press('Meta+z');
+      await expect(waveNote).toHaveCount(0);
+      await page.keyboard.press('Meta+Shift+z');
+      await expect(waveNote).toBeVisible();
+      await selected[2]!.click();
+      await selected[0]!.click({ modifiers: ['Shift'] });
+      await selected[1]!.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Merge 3 segments|合并 3 个句段)/ }).click();
+      await expect(page.getByRole('dialog')).toContainText(/Merge 3 selected|合并所选 3/);
+      await page.getByRole('dialog').locator('button.btn-secondary').click();
+      expect((await desktopCall<{ id: string }[]>(page, session, 'units.list', { layerId })).filter(unit => ids.includes(unit.id))).toHaveLength(3);
+      await page.keyboard.press('Meta+m');
+      expect(await page.getByRole('dialog').evaluate(node => ({ width: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius, header: getComputedStyle(node.querySelector('.desktop-tx-merge__header')!).padding, body: getComputedStyle(node.querySelector('.desktop-tx-merge__body')!).padding }))).toEqual({ width: 560, radius: '0px', header: '24px 24px 12px', body: '0px 24px 24px' });
+      await page.screenshot({ path: test.info().outputPath('merge-three-confirm.png') });
+      const merged = await finish1b4(page, session, layerId);
+      await expect(card(merged.id)).toContainText('ka la ma');
+      await expect(card(tail.id)).toContainText('unselected tail');
+      await expect(card(merged.id).locator('.timeline-annotation-self-certainty--certain')).toHaveCount(1);
+      await expect(card(merged.id, translation.id).locator('.timeline-annotation-self-certainty')).toHaveCount(0);
+      const mergedNotes = await desktopCall<{ id: string }[]>(page, session, 'notes.list', { manuscriptId: manuscript.id });
+      expect(mergedNotes).toHaveLength(5);
+      await page.keyboard.press('Meta+z');
+      for (const id of ids) await expect(card(id)).toBeVisible();
+      await page.keyboard.press('Meta+Shift+z');
+      await expect(card(merged.id)).toContainText('ka la ma');
+      expect(await desktopCall(page, session, 'notes.list', { manuscriptId: manuscript.id })).toEqual(mergedNotes);
+    }, [], locale);
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`transcription batch merge draft preview cancel confirm undo redo reopen ${locale}`, async () => {
+    await run1b4Window('batch-draft', async ({ page, session, layerId }) => {
+      const ids: string[] = [];
+      for (let index = 0; index < 3; index++) ids.push((await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1000 + index * 300, endMs: 1200 + index * 300, text: ['ka', 'la', 'ma'][index] })).id);
+      await desktopCall(page, session, 'units.putTextDraft', { unitId: ids[1], rawInput: 'la-draft', baseBody: 'la' });
+      const original = await desktopCall(page, session, 'units.readTextDraft', { unitId: ids[1] });
+      await open1b4(page);
+      const cards = ids.map(id => page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first());
+      await cards[0]!.click();
+      await cards[2]!.click({ modifiers: ['Shift'] });
+      await cards[1]!.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Merge 3 segments|合并 3 个句段)/ }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('textbox', { name: / · (Saved text|正式正文)$/ })).toHaveValue('ka la ma');
+      await expect(dialog.getByRole('textbox', { name: /Unsaved draft|未保存草稿/ })).toHaveValue('ka la-draft ma');
+      await expect(dialog.getByRole('textbox', { name: /Saved text after merge|合并后正式正文/ })).toHaveValue('ka la-draft ma');
+      await page.screenshot({ path: test.info().outputPath('merge-draft-preview.png') });
+      await dialog.locator('button.btn-secondary').click();
+      expect((await desktopCall<{ text: string }>(page, session, 'units.get', { id: ids[1] })).text).toBe('la');
+      expect(await desktopCall(page, session, 'units.readTextDraft', { unitId: ids[1] })).toEqual(original);
+      await page.keyboard.press('Meta+m');
+      const merged = await finish1b4(page, session, layerId);
+      expect(merged.text).toBe('ka la-draft ma');
+      await page.keyboard.press('Meta+z');
+      await expect(cards[1]!).toBeVisible();
+      expect((await desktopCall<{ text: string }>(page, session, 'units.get', { id: ids[1] })).text).toBe('la');
+      expect(await desktopCall(page, session, 'units.readTextDraft', { unitId: ids[1] })).toEqual(original);
+      await page.keyboard.press('Meta+Shift+z');
+      await expect(page.locator(`.timeline-annotation[data-unit-id="${merged.id}"]`).first()).toContainText('ka la-draft ma');
+    }, [], locale);
+  });
+}
+
+test('transcription editor merge cancel preserves a live draft instead of saving on dialog blur', async () => {
+  await run1b4Window('merge-live-draft', async ({ page, session, layerId }) => {
+    const source = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId }))[0]!;
+    await open1b4(page);
+    const card = page.locator(`.timeline-annotation[data-unit-id="${source.id}"]`).first();
+    await card.click(); await card.click();
+    await card.locator('.timeline-annotation-input').fill('live-draft');
+    await page.keyboard.press('Meta+m');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('textbox', { name: /Unsaved draft|未保存草稿/ })).toHaveValue('live-draft two');
+    await dialog.locator('button.btn-secondary').click();
+    expect((await desktopCall<ListedUnit>(page, session, 'units.get', { id: source.id })).text).toBe(source.text);
+    expect(await desktopCall(page, session, 'units.readTextDraft', { unitId: source.id })).toMatchObject({ rawInput: 'live-draft', baseBody: source.text });
+    await expect(card.locator('.timeline-annotation-input')).toHaveValue('live-draft');
+    await page.keyboard.press('Meta+m');
+    const merged = await finish1b4(page, session, layerId);
+    expect(merged.text).toBe('live-draft two');
+  });
+});
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+test(`transcription batch editing: three mixed skip states and new speaker undo redo reopen ${locale}`, async () => {
+  await run1b4Window('batch-skip', async ({ page, session, layerId }) => {
+    const ids: string[] = [];
+    for (let index = 0; index < 3; index++) {
+      const unit = await desktopCall<{ id: string }>(page, session, 'units.create', {
+        layerId, startMs: 1000 + index * 300, endMs: 1200 + index * 300, text: `batch-${index}`,
+      });
+      ids.push(unit.id);
+    }
+    await desktopCall(page, session, 'units.setSkipProcessing', { unitId: ids[1], skip: true });
+    const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(item => item.title.und === 'Clip');
+    if (!manuscript) throw new Error('Clip manuscript missing');
+    const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+      manuscriptId: manuscript.id, key: 'batch-translation', name: { und: 'Batch translation' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }],
+    });
+
+    await open1b4(page);
+    await waitForAudio(page);
+    const cards = ids.map(id => page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first());
+    const waveClick = async (index: number, modifier?: 'Meta' | 'Shift') => {
+      const box = await cards[index]!.boundingBox();
+      const wave = await page.getByTestId('desktop-waveform').boundingBox();
+      if (!box || !wave) throw new Error('wave selection geometry missing');
+      if (modifier) await page.keyboard.down(modifier);
+      await page.mouse.click(box.x + box.width / 2, wave.y + wave.height / 2);
+      if (modifier) await page.keyboard.up(modifier);
+    };
+    await waveClick(0);
+    await waveClick(2, 'Meta');
+    await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
+    await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
+    await expect(cards[2]!).toHaveClass(/timeline-annotation-selected/);
+    await waveClick(2, 'Meta');
+    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+    await waveClick(0, 'Shift');
+    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
+    await waveClick(0);
+    await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
+    await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
+    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+    await waveClick(1);
+    await expect(cards[0]!).not.toHaveClass(/timeline-annotation-selected/);
+    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+    await cards[0]!.click();
+    await cards[2]!.click({ modifiers: ['Meta'] });
+    await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
+    await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
+    await expect(cards[2]!).toHaveClass(/timeline-annotation-selected/);
+    await cards[2]!.click({ modifiers: ['Meta'] });
+    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+    await cards[0]!.click({ modifiers: ['Shift'] });
+    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
+    await cards[0]!.click();
+    await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
+    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+    const first = await cards[0]!.boundingBox();
+    const last = await cards[2]!.boundingBox();
+    const wave = await page.getByTestId('desktop-waveform').boundingBox();
+    if (!first || !last || !wave) throw new Error('batch selection geometry missing');
+    await page.mouse.click(first.x - 30, wave.y + 10);
+    for (const card of cards) await expect(card).not.toHaveClass(/timeline-annotation-selected/);
+    await page.mouse.move(first.x - 3, wave.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(last.x + last.width + 3, wave.y + 10, { steps: 12 });
+    await page.mouse.up();
+    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
+    await cards[1]!.click({ button: 'right' });
+    await expect(page.getByText(/^(3 segments selected|已选 3 段)$/)).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: /Resume processing for 3 segments|取消所选 3 段的跳过处理/ })).toHaveCount(0);
+    const menuStyle = await page.getByRole('menu').first().evaluate((menu) => {
+      const shell = getComputedStyle(menu);
+      const row = getComputedStyle(menu.querySelector('[role="menuitem"]')!);
+      return { width: menu.getBoundingClientRect().width, padding: shell.padding, radius: shell.borderRadius, shadow: shell.boxShadow,
+        fontSize: row.fontSize, lineHeight: row.lineHeight, fontWeight: row.fontWeight, rowHeight: row.height };
+    });
+    expect(menuStyle).toMatchObject({ width: 264, padding: '4px', radius: '8px', fontSize: '14px', lineHeight: '22px', fontWeight: '400', rowHeight: '32px' });
+    expect(menuStyle.shadow).toContain('0px 2px 8px 0px');
+    await page.screenshot({ path: test.info().outputPath('batch-menu-compact.png') });
+    await page.getByRole('menuitem', { name: /Skip processing for 3 segments|跳过所选 3 段的处理/ }).click();
+    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
+    await page.keyboard.press('Meta+z');
+    await expect(cards[0]!).not.toHaveClass(/timeline-annotation-skipped/);
+    await expect(cards[1]!).toHaveClass(/timeline-annotation-skipped/);
+    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-skipped/);
+    await page.keyboard.press('Meta+Shift+z');
+    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
+    const overlay = page.locator(`[data-wave-unit="${ids[1]}"]`).first();
+    const overlayBox = await overlay.boundingBox();
+    if (!overlayBox) throw new Error('selected waveform geometry missing');
+    await page.mouse.click(overlayBox.x + overlayBox.width / 2, overlayBox.y + overlayBox.height / 2, { button: 'right' });
+    await page.getByTestId('desktop-wave-menu').getByRole('menuitem', {
+      name: /Resume processing for 3 segments|取消所选 3 段的跳过处理/,
+    }).click();
+    for (const card of cards) await expect(card).not.toHaveClass(/timeline-annotation-skipped/);
+    await page.keyboard.press('Meta+z');
+    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
+    await page.screenshot({ path: test.info().outputPath('batch-skip-three.png') });
+    expect(await desktopCall(page, session, 'speakers.list', {})).toEqual([]);
+    await cards[1]!.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
+    const submenus = page.getByRole('menu');
+    await expect(submenus).toHaveCount(2);
+    expect(await submenus.nth(1).evaluate((menu) => ({ width: menu.getBoundingClientRect().width, fontSize: getComputedStyle(menu.querySelector('[role="menuitem"]')!).fontSize })))
+      .toEqual({ width: 264, fontSize: '14px' });
+    const parentBox = await submenus.nth(0).boundingBox();
+    const childBox = await submenus.nth(1).boundingBox();
+    if (!parentBox || !childBox) throw new Error('menu geometry missing');
+    expect(childBox.x + childBox.width <= parentBox.x || childBox.x >= parentBox.x + parentBox.width).toBe(true);
+    await page.screenshot({ path: test.info().outputPath('batch-menu-speaker-submenu.png') });
+    // Leaving both panels must dismiss the hover submenu without closing the root.
+    await page.mouse.move(2, 2);
+    await expect(submenus).toHaveCount(1);
+    await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
+    await expect(submenus).toHaveCount(2);
+    await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(/3/);
+    await dialog.getByRole('textbox', { name: /Name|姓名/ }).fill('Batch speaker');
+    await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
+    await expect(dialog).toHaveCount(0);
+    for (const card of cards) await expect(card).toContainText('Batch speaker');
+    await expect(page.locator(`[data-layer-id="${translation.id}"] [data-testid="speaker-name"]`)).toHaveCount(0);
+    const listedSpeakers = await desktopCall<{ id: string }[]>(page, session, 'speakers.list', {});
+    expect(listedSpeakers).toHaveLength(1);
+    await page.keyboard.press('Meta+z');
+    for (const card of cards) await expect(card).not.toContainText('Batch speaker');
+    expect(await desktopCall(page, session, 'speakers.list', {})).toHaveLength(1);
+    await page.keyboard.press('Meta+Shift+z');
+    for (const card of cards) await expect(card).toContainText('Batch speaker');
+    expect(await desktopCall(page, session, 'speakers.list', {})).toHaveLength(1);
+    for (const card of cards) {
+      const speakerBox = await card.getByTestId('speaker-name').boundingBox();
+      const skipBox = await card.locator('.timeline-annotation-skipped-label').boundingBox();
+      if (!speakerBox || !skipBox) throw new Error('speaker and skip labels missing');
+      expect(speakerBox.x + speakerBox.width).toBeLessThanOrEqual(skipBox.x);
+    }
+    await page.screenshot({ path: test.info().outputPath('batch-speaker-three.png') });
+
+  }, [], locale);
+});
 }
 
 test('1b4 runtime menu cancel shortcut merge undo redo and no next', async () => {
@@ -3003,7 +3503,8 @@ test('1b4 runtime merges current editor text exactly once', async () => {
   });
 });
 
-test('1b4 runtime six recordings discard preview playlist play and delete', async () => {
+for (const batch of [false, true]) {
+test(`1b4 runtime ${batch ? 'three selected ' : ''}six recordings discard preview playlist play and delete`, async () => {
   await run1b4Window('1b4-recordings', async ({ app, page, session, layerId }) => {
     const pair = await desktopCall<{ audioLayerId: string }>(page, session, 'recordings.createPair', { hostLayerId: layerId, kind: 'oral', audioName: { und: 'Runtime oral' }, textName: { und: 'Runtime translation' } });
     const ids: string[] = [];
@@ -3021,11 +3522,21 @@ test('1b4 runtime six recordings discard preview playlist play and delete', asyn
     }
     await open1b4(page);
     const merge = async (id: string) => { await offer1b4(page, layerId, id); return finish1b4(page, session, layerId); };
-    const ab = await merge(ids[0]!);
-    const abc = await merge(ab.id);
-    const de = await merge(ids[3]!);
-    await merge(de.id);
-    const dialog = await offer1b4(page, layerId, abc.id);
+    let dialog: Locator;
+    if (batch) {
+      const joined = [await merge(ids[0]!), await merge(ids[2]!), await merge(ids[4]!)];
+      const cards = joined.map(unit => page.locator(`.timeline-annotation[data-unit-id="${unit.id}"]`).first());
+      await cards[0]!.click(); await cards[2]!.click({ modifiers: ['Shift'] });
+      await cards[1]!.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Merge 3 segments|合并 3 个句段)/ }).click();
+      dialog = page.getByRole('dialog');
+    } else {
+      const ab = await merge(ids[0]!);
+      const abc = await merge(ab.id);
+      const de = await merge(ids[3]!);
+      await merge(de.id);
+      dialog = await offer1b4(page, layerId, abc.id);
+    }
     await expect(dialog.locator('.desktop-tx-merge__row')).toHaveCount(6);
     await expect(dialog.locator('button.btn-primary')).toBeDisabled();
     await expect(dialog.locator('.desktop-tx-merge__time')).toHaveCount(6);
@@ -3043,6 +3554,7 @@ test('1b4 runtime six recordings discard preview playlist play and delete', asyn
     if (!waveBox) throw new Error('recorded split target missing');
     await page.mouse.click(waveBox.x + waveBox.width / 2, waveBox.y + waveBox.height / 2, {button: 'right'});
     await page.getByTestId('desktop-wave-menu').getByRole('menuitem', {name: /^(拆分句段|Split segment)$/}).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ }).click();
     await expect(page.getByText(/5 条录音已完整保留在左段|5 recordings were kept intact in the left segment/)).toBeVisible();
     const splitClips = await desktopCall<{id: string; unitId: string; fileId: string}[]>(page, session, 'recordings.list', {layerId: pair.audioLayerId});
     expect(splitClips.map(clip => [clip.id, clip.fileId])).toEqual(beforeSplit.map(clip => [clip.id, clip.fileId]));
@@ -3083,6 +3595,8 @@ test('1b4 runtime six recordings discard preview playlist play and delete', asyn
   });
 });
 
+
+}
 
 test('oral recording safety pauses resumes retries lost receipts and protects concurrent text', async () => {
   let requests = 0;
@@ -3390,9 +3904,7 @@ test('point layer create edit move delete undo redo and reopen', async () => {
   const copy = mkdtempSync(join(tmpdir(), 'jieyu-point-flow-'));
   cpSync(folder, copy, { recursive: true });
   rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
-  let app: ElectronApplication | undefined = await launch('point-flow', undefined, {
-    JIEYU_DESKTOP_HIDE_WINDOW: '0',
-  });
+  let app: ElectronApplication | undefined = await launch('point-flow');
   let again: ElectronApplication | undefined;
   try {
     await stubFolderDialog(app, copy);
@@ -3564,3 +4076,601 @@ test('point layer create edit move delete undo redo and reopen', async () => {
     rmSync(copy, { recursive: true, force: true });
   }
 });
+
+test('segment content cues preserve readable text and distinguish narrow, tiny and empty cards', async () => {
+  if (!flowReady(folder)) throw new Error('desktop flow folder and app are missing');
+  const copy = mkdtempSync(join(tmpdir(), 'jieyu-text-cues-'));
+  cpSync(folder, copy, { recursive: true });
+  rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
+  const app = await launch('text-cues');
+  try {
+    await stubFolderDialog(app, copy);
+    const page = await app.firstWindow();
+    await page.getByRole('button', { name: openFolder }).click();
+    await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+    const unitId = await page.locator('.desktop-tx-lane .timeline-annotation').filter({ hasText: 'two' }).first().getAttribute('data-unit-id');
+    const card = page.locator(`.desktop-tx-lane .timeline-annotation[data-unit-id="${unitId}"]`).first();
+    const mark = card.locator('.timeline-annotation-content-mark');
+    const label = card.locator('.timeline-annotation-text');
+    // Exact geometry isolates the label rules from the seed recording's duration.
+    const width = async (px: number) => {
+      await card.evaluate((node, value) => { (node as HTMLElement).style.width = `${value}px`; }, px);
+    };
+    await width(72);
+    await expect(label).toHaveText('two');
+    await expect(label).toHaveCSS('opacity', '1');
+    await expect(mark).toBeHidden();
+    await expect(label).toHaveCSS('--tx-text-fade', '0');
+    await card.evaluate((node) => { (node as HTMLElement).style.fontSize = '64px'; });
+    await expect(mark).toBeVisible();
+    await card.evaluate((node) => { (node as HTMLElement).style.removeProperty('font-size'); });
+    await expect(mark).toBeHidden();
+    await width(16);
+    await expect(mark).toBeVisible();
+    await expect(mark.locator('i')).toHaveCount(3);
+    await expect(label).toHaveCSS('opacity', '0');
+    await expect(mark).toHaveCSS('width', '14px');
+    await width(6);
+    await expect(mark).toHaveCSS('width', '3px');
+    await expect(mark).toHaveCSS('height', '12px');
+    await expect(mark.locator('i').first()).toBeHidden();
+    await card.focus();
+    const tip = page.locator('.desktop-tx-text-tip');
+    await expect(tip).toHaveText('two');
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
+    await expect(card).toBeFocused();
+    // Editing always exposes the actual draft and never the decorative cue.
+    await width(180);
+    await card.dblclick();
+    const input = card.locator('input');
+    await expect(input).toBeVisible();
+    await expect(mark).toHaveCount(0);
+    await input.fill('A longer line of field notes that overflows the available space');
+    await input.press('Escape');
+    await expect(card.locator('input')).toHaveCount(0);
+    // Escape restores the stored body; a real zoom must also remeasure the label.
+    await expect(label).toHaveText('two');
+    const slider = page.locator('.desktop-tx-zoom-slider');
+    await card.evaluate((node) => { (node as HTMLElement).style.removeProperty('width'); });
+    await slider.focus();
+    await slider.press('Home');
+    const before = await card.evaluate((node) => node.getBoundingClientRect().width);
+    await slider.press('End');
+    await expect.poll(() => card.evaluate((node) => node.getBoundingClientRect().width)).toBeGreaterThan(before);
+    await expect(mark).toBeHidden();
+    await slider.press('Home');
+    await width(24);
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await expect(mark).toBeVisible();
+    await page.screenshot({ path: '/tmp/jieyu-segment-content-cues-dark.png', animations: 'disabled' });
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+    await page.screenshot({ path: '/tmp/jieyu-segment-content-cues-light.png', animations: 'disabled' });
+  } finally {
+    await app.close();
+    rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+test('transcription notes compact panel keeps overflow actions reachable in a long list', async () => {
+  await run1b4Window('notes-long-list', async ({ page, session, layerId }) => {
+    const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId }))[0]!;
+    for (let index = 0; index < 12; index++) await desktopCall(page, session, 'notes.editUnits', {
+      unitIds: [unit.id], textLayerId: layerId, action: 'add', content: { en: `Note ${index}: ${'A long fieldwork note with wrapping text. '.repeat(5)}` },
+    });
+    const before = await desktopCall(page, session, 'notes.list', { unitId: unit.id });
+    await open1b4(page);
+    await page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"] .timeline-annotation-note-icon`).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ })).toHaveCount(12);
+    await dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ }).last().click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    if (!box) throw new Error('note menu geometry missing');
+    expect(box.y).toBeGreaterThanOrEqual(8);
+    expect(box.y + box.height).toBeLessThanOrEqual(992);
+    const lastBody = await dialog.locator('.desktop-tx-notes__copy p').last().textContent();
+    await page.screenshot({ path: test.info().outputPath('notes-long-list-menu.png') });
+    await menu.getByRole('menuitem', { name: /^(Edit note|编辑备注)$/ }).click();
+    await expect(dialog.getByRole('textbox')).toHaveValue(lastBody ?? '');
+    const textarea = dialog.getByRole('textbox');
+    await textarea.focus();
+    await expect(textarea).toBeFocused();
+    await expect(textarea).toHaveCSS('outline-style', 'none');
+    await expect(textarea).toHaveCSS('border-width', '1px');
+    await expect(textarea).toHaveCSS('border-color', 'rgb(58, 58, 58)');
+    await page.screenshot({ path: '/tmp/jieyu-notes-input-focus.png' });
+    await expect(textarea).toHaveCSS('box-shadow', /0px 0px 0px 3px$/);
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await expect(textarea).toHaveCSS('outline-style', 'none');
+    await expect(textarea).toHaveCSS('border-color', 'rgb(200, 196, 186)');
+    await page.screenshot({ path: '/tmp/jieyu-notes-input-focus-dark.png' });
+    await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await desktopCall(page, session, 'notes.list', { unitId: unit.id })).toEqual(before);
+  });
+});
+
+
+test('speaker identity strip keeps names separate and yields to narrow segment text', async () => {
+  await run1b4Window('speaker-identity-strip', async ({ page, session, layerId }) => {
+    const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;
+    const speakerName = 'Alexandra Richardson';
+    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: speakerName });
+    await desktopCall(page, session, 'speakers.assign', { unitIds: [unit.id], speakerId: speaker.id });
+    await desktopCall(page, session, 'notes.editUnits', { unitIds: [unit.id], textLayerId: layerId, action: 'add', content: { en: 'Identity strip note' } });
+    await open1b4(page);
+    const card = page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"]`).first();
+    const speakerLabel = card.getByTestId('speaker-name');
+    const text = card.locator('.timeline-annotation-text');
+    const setWidth = async (width: number) => { await card.evaluate((node, value) => { (node as HTMLElement).style.width = `${value}px`; }, width); };
+    await setWidth(260);
+    await card.evaluate(n => { (n as HTMLElement).style.fontSize = '13px'; });
+    await expect(speakerLabel).toHaveText(speakerName);
+    await expect(speakerLabel).toHaveCSS('text-overflow', 'clip');
+    const nameText = speakerLabel.locator('.timeline-annotation-speaker-name-text');
+    await expect(nameText).toHaveCSS('--tx-text-fade', '1');
+    await expect(nameText).toHaveCSS('text-overflow', 'clip');
+    await expect(text).toHaveCSS('text-overflow', 'clip');
+    await expect(speakerLabel).toHaveCSS('font-weight', '500');
+    await expect(speakerLabel).toHaveCSS('background-color', 'rgb(236, 236, 236)');
+    const strip = await speakerLabel.boundingBox();
+    const body = await text.boundingBox();
+    const box = await card.boundingBox();
+    if (!strip || !body || !box) throw new Error('identity strip geometry missing');
+    expect(strip.width).toBe(96);
+    expect(strip.height).toBeGreaterThanOrEqual(box.height - 2);
+    expect(strip.x + strip.width).toBeLessThanOrEqual(body.x);
+    await expect(card.locator('.timeline-annotation-note-icon')).toBeVisible();
+    await page.screenshot({ path: '/tmp/jieyu-speaker-strip-light.png' });
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await expect(speakerLabel).toHaveCSS('background-color', 'rgb(46, 45, 41)');
+    await page.screenshot({ path: '/tmp/jieyu-speaker-strip-dark.png' });
+    await setWidth(95);
+    await expect(speakerLabel).toBeHidden();
+    await expect(card).toHaveAccessibleName(/Alexandra Richardson\s+two/);
+    await card.focus();
+    await expect(page.locator('.desktop-tx-text-tip')).toContainText(speakerName);
+    await page.keyboard.press('Escape');
+    await setWidth(96);
+    await expect(speakerLabel).toBeVisible();
+    expect((await speakerLabel.boundingBox())!.width).toBeLessThanOrEqual(38.5);
+    await setWidth(260);
+    await card.dblclick();
+    const input = card.locator('.timeline-annotation-input');
+    await expect(input).toBeVisible();
+    await input.fill('this is a long overflowing segment that must fade while editing');
+    await input.press('Home');
+    await expect(input).not.toHaveCSS('mask-image', 'none');
+    await expect(input).toHaveCSS('mask-origin', 'content-box');
+    await expect(input).toHaveCSS('--tx-text-fade', '1');
+    await page.screenshot({ path: '/tmp/jieyu-speaker-edit-fade.png' });
+    await input.press('End');
+    await expect(input).toHaveCSS('--tx-text-fade', '0');
+    await input.fill('fit');
+    await setWidth(600);
+    await expect.poll(() => card.evaluate(node => {
+      const strip = node.querySelector('.timeline-annotation-speaker-name')!.getBoundingClientRect();
+      const editor = node.querySelector('.timeline-annotation-input')!.getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      return Math.max(Math.abs(strip.left - box.left), Math.abs(editor.left - strip.right));
+    }), { timeout: 5000 }).toBeLessThanOrEqual(2);
+    await expect(input).toHaveCSS('--tx-text-fade', '0');
+    await expect.poll(() => card.evaluate(node => {
+      const strip = node.querySelector('.timeline-annotation-speaker-name')!.getBoundingClientRect();
+      const editor = node.querySelector('.timeline-annotation-input')!.getBoundingClientRect();
+      return editor.left - strip.right;
+    })).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('Escape');
+  });
+});
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`context menu scopes selection text editing and layer certainty ${locale}`, async () => {
+    await run1b4Window(`context-menu-${locale}`, async ({ app, page, session, layerId }) => {
+      const ids: string[] = [];
+      for (let index = 0; index < 3; index++) ids.push((await desktopCall<{ id: string }>(page, session, 'units.create', {
+        layerId, startMs: 1000 + index * 300, endMs: 1200 + index * 300, text: `context ${index}`,
+      })).id);
+      const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!;
+      const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'context-translation', name: { und: 'Context translation' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId, preferred: true }] });
+      await open1b4(page); await waitForAudio(page);
+      const card = (id: string, layer = layerId) => page.locator(`[data-layer-id="${layer}"] .timeline-annotation[data-unit-id="${id}"]`).first();
+      await card(ids[0]!).click(); await card(ids[1]!).click({ modifiers: ['Shift'] });
+      await card(ids[2]!).click({ button: 'right' });
+      await expect(card(ids[2]!)).toHaveClass(/timeline-annotation-selected/);
+      await expect(card(ids[0]!)).not.toHaveClass(/timeline-annotation-selected/);
+      await expect(card(ids[1]!)).not.toHaveClass(/timeline-annotation-selected/);
+      await page.keyboard.press('Escape');
+      await card(ids[0]!).click(); await card(ids[1]!).click({ modifiers: ['Shift'] });
+      await card(ids[0]!).click({ button: 'right' });
+      const split = page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ });
+      await expect(split).toHaveCount(0);
+      await expect(page.locator('.context-menu').first()).toHaveCSS('width', '264px');
+      await page.screenshot({ path: `/tmp/jieyu-context-disabled-${locale}.png` });
+      await page.keyboard.press('Escape');
+      await card(ids[0]!).click();
+      await card(ids[0]!).focus(); await page.keyboard.press('Shift+F10');
+      await expect(page.locator('.context-menu').first()).toBeVisible();
+      await page.keyboard.press('Escape'); await expect(card(ids[0]!)).toBeFocused();
+      const waveHandle = page.locator(`[data-wave-unit="${ids[0]}"]`).first();
+      await waveHandle.click({ button: 'right' });
+      await expect(page.getByTestId('desktop-wave-menu')).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await card(ids[0]!, translation.id).click({ button: 'right' });
+      await expect(page.getByRole('menuitem', { name: /^(Speaker of the owning segment|所属句段的说话人)$/ })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: /^(Delete segment|删除句段)$/ })).toHaveCount(0);
+      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.screenshot({ path: `/tmp/jieyu-context-certainty-${locale}.png` });
+      await page.getByRole('menuitemradio', { name: /^(Certain|确定)$/ }).click();
+      await expect.poll(async () => (await desktopCall<Unit[]>(page, session, 'units.list', { layerId: translation.id })).find(row => row.id === ids[0])?.selfCertainty).toBe('certain');
+      expect((await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).find(row => row.id === ids[0])?.selfCertainty).toBeNull();
+      await card(ids[0]!).click(); await card(ids[0]!).click();
+      const field = card(ids[0]!).locator('.timeline-annotation-input');
+      await expect(field).toBeVisible();
+      await app.evaluate(main => {
+        const menu = main as unknown as { Menu: { prototype: { popup: (...args: unknown[]) => void } } };
+        menu.Menu.prototype.popup = function (this: { items: { role?: string }[] }) {
+          (globalThis as { contextEditRoles?: (string | undefined)[] }).contextEditRoles = this.items.map(item => item.role);
+        };
+      });
+      await field.click({ button: 'right' });
+      await expect(page.locator('.context-menu')).toHaveCount(0);
+      await expect.poll(() => app.evaluate(() => (globalThis as { contextEditRoles?: string[] }).contextEditRoles ?? [])).toContain('paste');
+      await page.keyboard.press('Escape');
+      await page.setViewportSize({ width: 900, height: 650 });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await card(ids[0]!).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      const panels = await page.locator('.context-menu').evaluateAll(nodes => nodes.map(node => {
+        const box = node.getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
+      }));
+      expect(panels).toHaveLength(2);
+      for (const panel of panels) { expect(panel.left).toBeGreaterThanOrEqual(0); expect(panel.top).toBeGreaterThanOrEqual(0); expect(panel.right).toBeLessThanOrEqual(900); expect(panel.bottom).toBeLessThanOrEqual(650); }
+      await page.screenshot({ path: `/tmp/jieyu-context-small-dark-${locale}.png` });
+      await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    }, [], locale);
+  });
+}
+
+test('context menu host creation uses the clicked layer preferred host', async () => {
+  await run1b4Window('context-host', async ({ page, session, layerId }) => {
+    const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!;
+    const other = await desktopCall<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'context-host-b', name: { und: 'Context host B' }, tierType: 'time-aligned', contentType: 'transcription' });
+    const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'context-host-tr', name: { und: 'Context multi host' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId, preferred: false }, { hostLayerId: other.id, preferred: true }] });
+    await open1b4(page);
+    const header = page.locator(`[data-layer-id="${translation.id}"] .desktop-tx-layer-label`).first();
+    await header.click({ button: 'right' });
+    await page.getByRole('button', { name: 'New layer', exact: true }).click();
+    const create = page.getByRole('menuitem', { name: /New translation layer.*Context host B/ });
+    await expect(create).toBeVisible(); await create.click();
+    await expect.poll(async () => (await desktopCall<{ id: string; key: string }[]>(page, session, 'layers.list', { manuscriptId: manuscript.id })).filter(row => row.id !== translation.id && row.key.startsWith('tl-')).length).toBe(1);
+    const created = (await desktopCall<{ id: string; key: string }[]>(page, session, 'layers.list', { manuscriptId: manuscript.id })).find(row => row.id !== translation.id && row.key.startsWith('tl-'))!;
+    const links = await desktopCall<{ layerId: string; hostLayerId: string; isPreferred: boolean }[]>(page, session, 'layers.listLinks', { manuscriptId: manuscript.id });
+    expect(links.filter(link => link.layerId === created.id)).toEqual([expect.objectContaining({ hostLayerId: other.id, isPreferred: true })]);
+    await header.click({ button: 'right' });
+    await page.getByRole('button', { name: 'New layer', exact: true }).click();
+    await page.getByRole('menuitem', { name: /New careful speech.*Context host B/ }).click();
+    await expect.poll(async () => (await desktopCall<{ id: string; modality: string }[]>(page, session, 'layers.list', { manuscriptId: manuscript.id })).filter(layer => layer.modality === 'audio').length).toBe(1);
+    const audio = (await desktopCall<{ id: string; modality: string }[]>(page, session, 'layers.list', { manuscriptId: manuscript.id })).find(layer => layer.modality === 'audio')!;
+    expect((await desktopCall<{ layerId: string; hostLayerId: string; isPreferred: boolean }[]>(page, session, 'layers.listLinks', { manuscriptId: manuscript.id })).filter(link => link.layerId === audio.id)).toEqual([expect.objectContaining({ hostLayerId: other.id, isPreferred: true })]);
+    await header.click({ button: 'right' });
+    await page.getByRole('button', { name: 'New layer', exact: true }).click();
+    await expect(page.getByRole('menuitem', { name: /New careful speech.*Context host B/ })).toBeDisabled();
+    await page.keyboard.press('Escape');
+  });
+});
+
+test('context menu waveform delete remains a unit delete on an active translation layer', async () => {
+  await run1b4Window('context-delete', async ({ page, session, layerId }) => {
+    const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!;
+    const tr = await desktopCall<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'context-delete-tr', name: { und: 'Deletion scope translation' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId, preferred: true }] });
+    const unit = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1700, endMs: 1900, text: 'scope original' });
+    await desktopCall(page, session, 'units.updateText', { unitId: unit.id, textLayerId: tr.id, text: 'scope translation' });
+    await open1b4(page); await waitForAudio(page);
+    await page.locator(`[data-layer-id="${tr.id}"] .desktop-tx-layer-name`).first().click();
+    const card = page.locator(`[data-layer-id="${tr.id}"] .timeline-annotation[data-unit-id="${unit.id}"]`).first();
+    await card.click();
+    await page.locator(`[data-wave-unit="${unit.id}"]`).first().click({ button: 'right' });
+    await page.getByTestId('desktop-wave-menu').getByRole('menuitem', { name: 'Delete segment', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Delete segment', exact: true }).click();
+    await expect.poll(async () => (await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).some(row => row.id === unit.id)).toBe(false);
+    expect((await desktopCall<Unit[]>(page, session, 'units.list', { layerId: tr.id })).some(row => row.id === unit.id)).toBe(false);
+    await page.keyboard.press('Meta+z');
+    await expect.poll(async () => (await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).find(row => row.id === unit.id)?.text).toBe('scope original');
+    expect((await desktopCall<Unit[]>(page, session, 'units.list', { layerId: tr.id })).find(row => row.id === unit.id)?.text).toBe('scope translation');
+  });
+});
+
+test('context menu empty merge submits without preview', async () => {
+  await run1b4Window('context-empty-merge', async ({ page, session, layerId }) => {
+    const first = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1000, endMs: 1200, text: '' });
+    const second = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1200, endMs: 1400, text: '' });
+    await open1b4(page); await waitForAudio(page);
+    const card = page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${first.id}"]`).first();
+    await card.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^(Merge with the next|向后合并)$/ }).click();
+    await expect.poll(() => desktopCall(page, session, 'units.get', { id: second.id })).toBeNull();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const merged = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).filter(unit => unit.startMs === 1000 && unit.endMs === 1400);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ text: '' });
+  });
+});
+
+test('context menu unassigned merge stops at an assigned segment', async () => {
+  await run1b4Window('context-unassigned-stop', async ({ page, session, layerId }) => {
+    const ids: string[] = [];
+    for (let index = 0; index < 3; index++) ids.push((await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1000 + index * 200, endMs: 1200 + index * 200, text: '' })).id);
+    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Middle speaker' });
+    await desktopCall(page, session, 'speakers.assign', { speakerId: speaker.id, unitIds: [ids[1]] });
+    const before = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId });
+    await open1b4(page); await waitForAudio(page);
+    await page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${ids[0]}"]`).first().click({ button: 'right' });
+    const merge = page.getByRole('menuitem', { name: /^(Merge with the next|向后合并)$/ });
+    await expect(merge).toBeDisabled();
+    await merge.click({ force: true });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).toEqual(before);
+  });
+});
+
+test('recording controls reserve the speaker identity strip', async () => {
+  await run1b4Window('recording-speaker-strip', async ({ page, session, layerId }) => {
+    const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(row => row.text === 'two')!;
+    const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Aikhenvald 11' });
+    await desktopCall(page, session, 'speakers.assign', { speakerId: speaker.id, unitIds: [unit.id] });
+    const pair = await desktopCall<{ audioLayerId: string }>(page, session, 'recordings.createPair', { hostLayerId: layerId, kind: 'voice', audioName: { und: 'Recording' }, textName: { und: 'Interpretation' } });
+    await open1b4(page);
+    const card = page.locator(`[data-layer-id="${pair.audioLayerId}"] .timeline-annotation[data-unit-id="${unit.id}"]`).first();
+    for (const width of [100, 160, 260]) {
+      await card.evaluate((node, value) => { (node as HTMLElement).style.width = `${value}px`; }, width);
+      await expect(card.getByTestId('speaker-name')).toBeVisible();
+      await expect.poll(() => card.evaluate(node => {
+        const label = node.querySelector('.timeline-annotation-speaker-name')!.getBoundingClientRect();
+        const controls = node.querySelector('.timeline-translation-audio-controls')!.getBoundingClientRect();
+        return controls.left - label.right;
+      })).toBeGreaterThanOrEqual(-1);
+    }
+    await page.screenshot({ path: '/tmp/jieyu-recording-speaker-strip.png' });
+  });
+});
+
+test('segment widgets scale with typography and preserve text and drag cancellation', async () => {
+  await run1b4Window('segment-widgets', async ({ page, session, layerId }) => {
+    const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;
+    await desktopCall(page, session, 'layers.setStyle', { id: layerId, orthographyId: null, displayFont: null, displayFontSize: 13, displayBold: false, displayItalic: false });
+    await desktopCall(page, session, 'notes.editUnits', { unitIds: [unit.id], textLayerId: layerId, action: 'add', content: { en: 'Widget note' } });
+    await open1b4(page);
+    const card = page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"]`).first();
+    await card.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+    await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
+    const certainty = card.locator('.timeline-annotation-self-certainty');
+    const note = card.locator('.timeline-annotation-note-icon');
+    await card.evaluate(n => { (n as HTMLElement).style.width = '400px'; });
+    await card.dblclick();
+    const editor = card.locator('.timeline-annotation-input');
+    await expect(certainty).toBeHidden();
+    await expect(note).toBeHidden();
+    await editor.fill('This test is a trial test and the note must never cover these words');
+    await editor.press('Tab');
+    await expect.poll(async () => (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.id === unit.id)?.text).toContain('trial test');
+    await editor.press('Escape');
+    await expect(card.locator('.timeline-annotation-text')).toBeVisible();
+    await expect(certainty).toBeVisible();
+    await expect(note).toBeVisible();
+    const geometry = async (font: number, width = 400, height = 100) => {
+      await card.evaluate((n, values) => Object.assign((n as HTMLElement).style, { fontSize: `${values.font}px`, width: `${values.width}px`, height: `${values.height}px`, bottom: 'auto' }), { font, width, height });
+    };
+    for (const [font, icon, hit] of [[6.5, 14, 24], [13, 16, 24], [26, 20, 30], [52, 24, 36]]) {
+      await geometry(font!);
+      await expect(certainty).toHaveCSS('width', `${icon}px`);
+      await expect(note).toHaveCSS('width', `${hit}px`);
+      const noteBox = await note.boundingBox();
+      expect(noteBox!.height).toBeGreaterThanOrEqual(24);
+      const certaintyBox = await certainty.boundingBox();
+      expect(Math.abs(certaintyBox!.x + certaintyBox!.width / 2 - noteBox!.x - noteBox!.width / 2)).toBeLessThan(1);
+      await expect(card.locator('.timeline-annotation-text')).toHaveCSS('mask-clip', /^content-box(?:, content-box)*$/);
+      expect(await note.evaluate(n => parseFloat(getComputedStyle(n).width) - 2 * parseFloat(getComputedStyle(n).paddingLeft))).toBe(icon);
+    }
+
+    const edgeBoxes = await card.evaluate(n => {
+      const note = n.querySelector('.timeline-annotation-note-icon')!.getBoundingClientRect();
+      const edge = n.querySelector('.timeline-annotation-resize-handle-end')!.getBoundingClientRect();
+      return { noteEnd: note.right, edgeStart: edge.left, edgeWidth: edge.width };
+    });
+    expect(edgeBoxes.edgeWidth).toBe(6);
+    expect(edgeBoxes.noteEnd).toBeLessThanOrEqual(edgeBoxes.edgeStart);
+    await geometry(13, 220, 38);
+    await expect(certainty).toHaveCSS('width', '16px');
+    await expect(note).toBeVisible();
+    const status = await card.evaluate(n => {
+      const a = n.querySelector('.timeline-annotation-self-certainty')!.getBoundingClientRect();
+      const b = n.querySelector('.timeline-annotation-note-icon')!.getBoundingClientRect();
+      return { certaintyEnd: a.right, noteStart: b.left };
+    });
+    expect(status.certaintyEnd).toBeLessThanOrEqual(status.noteStart);
+    await geometry(13, 128, 38);
+    await expect(note).toBeHidden();
+    await expect(certainty).toBeVisible();
+    await geometry(13, 80, 38);
+    await expect(certainty).toBeHidden();
+    await expect(card.locator('.timeline-annotation-text')).toHaveCSS('padding-inline-end', '8px');
+    await geometry(26, 400, 38);
+    await expect(certainty).toHaveCSS('width', '20px');
+    await expect(note).toHaveCSS('width', '30px');
+    const bodyBox = await card.locator('.timeline-annotation-text').boundingBox();
+    const cardBox = await card.boundingBox();
+    expect(bodyBox!.y).toBeGreaterThanOrEqual(cardBox!.y);
+    expect(bodyBox!.y + bodyBox!.height).toBeLessThanOrEqual(cardBox!.y + cardBox!.height);
+    await page.screenshot({ path: '/tmp/jieyu-segment-widgets-light.png' });
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await page.screenshot({ path: '/tmp/jieyu-segment-widgets-dark.png' });
+    await card.evaluate(n => { for (const key of ['width', 'height', 'bottom']) (n as HTMLElement).style.removeProperty(key); (n as HTMLElement).style.fontSize = '13px'; });
+    const lane = card.locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " desktop-tx-lane ")][1]');
+    const handle = lane.locator('.desktop-tx-lane-resize');
+    const original = await lane.boundingBox();
+    const grip = await handle.boundingBox();
+    if (!original || !grip) throw new Error('lane resize geometry missing');
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 54, { steps: 4 });
+    await expect(certainty).toHaveCSS('width', '20px');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(certainty).toHaveCSS('width', '16px');
+    expect((await lane.boundingBox())!.height).toBe(original.height);
+    const nextGrip = await handle.boundingBox();
+    await page.mouse.move(nextGrip!.x + nextGrip!.width / 2, nextGrip!.y + nextGrip!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(nextGrip!.x + nextGrip!.width / 2, nextGrip!.y + nextGrip!.height / 2 + 54, { steps: 4 });
+    await page.mouse.up();
+    await expect(card).toHaveCSS('font-size', '26px');
+    await card.evaluate(n => { (n as HTMLElement).style.width = '400px'; });
+    await expect(note).toBeVisible();
+    await expect(note).toHaveCSS('width', '30px');
+    expect(await note.evaluate(n => {
+      const r = n.getBoundingClientRect();
+      return [[1, 1], [r.width - 1, 1], [1, r.height - 1], [r.width - 1, r.height - 1]].map(([x, y]) => {
+        const top = document.elementFromPoint(r.x + x!, r.y + y!);
+        return top === n || n.contains(top) ? true : { target: top?.outerHTML.slice(0, 250), rect: [r.x,r.y,r.width,r.height] };
+      });
+    })).toEqual([true, true, true, true]);
+    await expect(certainty).toHaveCSS('width', '20px');
+    const manuscripts = await desktopCall<{ id: string }[]>(page, session, 'manuscripts.list', {});
+    const stored = await desktopCall<{ id: string; laneHeight: number; displayFontSize: number }[]>(page, session, 'layers.list', { manuscriptId: manuscripts[0]!.id });
+    expect(stored.find(l => l.id === layerId)).toMatchObject({ laneHeight: 108, displayFontSize: 26 });
+  });
+});
+
+test('segment widgets keep narrow overlap cycling above lane clipping', async () => {
+  await run1b4Window('widget-cycle', async ({ page, session, layerId }) => {
+    const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;
+    const a = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Ada' });
+    const b = await desktopCall<{ id: string }>(page, session, 'speakers.create', { name: 'Bai' });
+    await desktopCall(page, session, 'speakers.assign', { unitIds: [unit.id], speakerId: a.id });
+    const overlap = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: unit.startMs, endMs: unit.endMs, text: 'overlap' });
+    await desktopCall(page, session, 'speakers.assign', { unitIds: [overlap.id], speakerId: b.id });
+    await desktopCall(page, session, 'notes.editUnits', { unitIds: [unit.id, overlap.id], textLayerId: layerId, action: 'add', content: { en: 'Overlap widget note' } });
+    await open1b4(page);
+    const track = page.locator(`.desktop-tx-lane__track[data-layer-id="${layerId}"]`);
+    const cycle = track.locator('button.timeline-annotation-overlap-cycle-badge:visible').first();
+    await expect(cycle).toBeVisible();
+    const card = cycle.locator('xpath=..');
+    await card.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+    await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
+    await card.evaluate(n => Object.assign((n as HTMLElement).style, { width: '400px', height: '38px', bottom: 'auto' }));
+    const statusBoxes = await card.evaluate(n => {
+      const boxes = ['.timeline-annotation-overlap-cycle-badge', '.timeline-annotation-self-certainty', '.timeline-annotation-note-icon'].map(s => n.querySelector(s)!.getBoundingClientRect()).sort((a,b) => a.left - b.left);
+      const text = n.querySelector('.timeline-annotation-text')!;
+      return { controlStart: boxes[0]!.left, textEnd: text.getBoundingClientRect().right - parseFloat(getComputedStyle(text).paddingInlineEnd), separate: boxes.every((box, i) => i === 0 || boxes[i-1]!.right <= box.left) };
+    });
+    expect(statusBoxes.separate).toBe(true);
+    expect(statusBoxes.textEnd).toBeLessThanOrEqual(statusBoxes.controlStart);
+
+    await card.evaluate(n => Object.assign((n as HTMLElement).style, { width: '48px', height: '20px', bottom: 'auto' }));
+    await card.focus();
+    await expect.poll(() => cycle.evaluate(n => n.matches(':popover-open'))).toBe(true);
+    await card.evaluate(n => {
+      const parent = n.parentElement!.getBoundingClientRect();
+      (n as HTMLElement).style.left = `${window.innerWidth - parent.left - 48}px`;
+    });
+    await expect.poll(() => cycle.evaluate(n => n.getBoundingClientRect().left)).toBeGreaterThan(1440);
+    expect(await cycle.evaluate(n => n.getBoundingClientRect().right)).toBeLessThanOrEqual(1592);
+    await page.screenshot({ path: '/tmp/jieyu-segment-widget-edge.png' });
+    const front = () => track.locator('.timeline-annotation').evaluateAll(nodes => nodes.filter(n => (n as HTMLElement).style.zIndex === '3').map(n => n.getAttribute('data-unit-id')));
+    const before = await front();
+    const box = await cycle.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(24);
+    expect(box!.height).toBeGreaterThanOrEqual(24);
+    expect(await cycle.evaluate(n => { const r = n.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return top === n || n.contains(top); })).toBe(true);
+    await cycle.click();
+    await expect.poll(front).not.toEqual(before);
+    await expect(track.locator('button.timeline-annotation-overlap-cycle-badge:visible')).toHaveCount(1);
+    await page.screenshot({ path: '/tmp/jieyu-segment-widget-cycle.png' });
+  });
+});
+
+test('segment widgets keep a tiny recording stop reachable in an external action bar', async () => {
+  await run1b4Window('widget-recording', async ({ page, session, layerId }) => {
+    const pair = await desktopCall<{ audioLayerId: string }>(page, session, 'recordings.createPair', { hostLayerId: layerId, kind: 'oral', audioName: { und: 'Widget audio' }, textName: { und: 'Widget text' } });
+    await open1b4(page);
+    const row = page.locator(`.desktop-tx-lane[data-layer-id="${pair.audioLayerId}"]`);
+    const record = row.getByRole('button', { name: /^(Start recording translation|开始录音翻译)$/ }).first();
+    await record.click();
+    const stop = row.locator('.timeline-translation-audio-btn-recording').first();
+    await expect(stop).toBeVisible();
+    const card = stop.locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " timeline-annotation ")][1]');
+
+    await card.evaluate(n => Object.assign((n as HTMLElement).style, { fontSize: '26px', width: '400px', height: '100px', bottom: 'auto' }));
+    await expect(stop).toHaveCSS('height', '30px');
+    await expect(card.locator('.timeline-translation-audio-btn .jieyu-icon').first()).toHaveCSS('width', '20px');
+    await card.evaluate(n => Object.assign((n as HTMLElement).style, { width: '32px', height: '20px', bottom: 'auto' }));
+    const bar = card.locator('.oral-clip-bar');
+    await expect.poll(() => bar.evaluate(n => n.matches(':popover-open'))).toBe(true);
+    const box = await stop.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(24);
+    expect(box!.height).toBeGreaterThanOrEqual(24);
+    expect(await stop.evaluate(n => { const r = n.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return top === n || n.contains(top); })).toBe(true);
+    await page.screenshot({ path: '/tmp/jieyu-segment-widget-stop.png' });
+    await expect(card.locator('.oral-clip-time')).not.toHaveText(/^(0:00|00:00)$/);
+    await stop.click();
+    await expect(row.locator('.timeline-translation-audio-controls-recording')).toHaveCount(0);
+    await expect.poll(async () => (await desktopCall<unknown[]>(page, session, 'recordings.list', { layerId: pair.audioLayerId })).length).toBeGreaterThan(0);
+  }, ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']);
+});
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`certainty Lucide badges match the adopted design ${locale}`, async () => {
+    await run1b4Window(`certainty-lucide-${locale}`, async ({ page, session, layerId }) => {
+      const values = ['certain', 'uncertain', 'not_understood'];
+      const ids: string[] = [];
+      for (let index = 0; index < values.length; index++) {
+        const unit = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1000 + index * 250, endMs: 1200 + index * 250, text: `Certainty ${index}` });
+        ids.push(unit.id);
+        await desktopCall(page, session, 'units.setCertainty', { unitIds: [unit.id], textLayerId: layerId, value: values[index] });
+      }
+      await desktopCall(page, session, 'layers.setStyle', { id: layerId, orthographyId: null, displayFont: null, displayFontSize: 13, displayBold: false, displayItalic: false });
+      await open1b4(page);
+      const card = (index: number) => page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${ids[index]}"]`).first();
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
+        const backgrounds = theme === 'light' ? ['rgb(22, 101, 52)', 'rgb(251, 191, 36)', 'rgb(185, 28, 28)'] : ['rgb(74, 222, 128)', 'rgb(251, 191, 36)', 'rgb(240, 113, 113)'];
+        for (let index = 0; index < values.length; index++) {
+          const badge = card(index).locator('.self-certainty-badge');
+          await expect(badge).toHaveCSS('width', '16px');
+          await expect(badge).toHaveCSS('height', '16px');
+          await expect(badge).toHaveCSS('background-color', backgrounds[index]!);
+          await expect(badge).toHaveCSS('color', theme === 'light' || index === 1 ? 'rgb(255, 255, 255)' : 'rgb(12, 12, 9)');
+          await expect(badge.locator('svg')).toHaveCSS('stroke-width', '2.25px');
+        }
+        await expect(card(1).locator('.self-certainty-badge')).toHaveCSS('outline-width', '0.5px');
+        await expect(card(1).locator('.self-certainty-badge')).toHaveCSS('outline-color', 'rgb(217, 119, 6)');
+        await expect(card(1).locator('svg.lucide-circle-dashed-check path')).toHaveCount(9);
+        await card(0).click({ button: 'right' });
+        await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+        const icons = page.locator('.desktop-tx-context-menu .self-certainty-badge');
+        await expect(icons).toHaveCount(3);
+        for (const icon of await icons.all()) {
+          const slot = icon.locator('..');
+          await expect(slot).toHaveCSS('border-width', '0px');
+          await expect(slot).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await expect(slot).toHaveCSS('padding', '0px');
+          await expect(slot).toHaveCSS('box-shadow', 'none');
+          await expect(slot).toHaveCSS('width', '16px');
+        }
+        const uncertain = page.locator('.desktop-tx-context-menu .self-certainty-badge.timeline-annotation-self-certainty--uncertain');
+        await expect(uncertain).toHaveCSS('background-color', 'rgb(251, 191, 36)');
+        await expect(uncertain).toHaveCSS('outline-width', '0.5px');
+        await page.screenshot({ path: `/tmp/jieyu-certainty-lucide-${locale}-${theme}.png` });
+        await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+      }
+    }, [], locale);
+  });
+}

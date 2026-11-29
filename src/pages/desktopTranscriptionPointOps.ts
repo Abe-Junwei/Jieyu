@@ -1,3 +1,4 @@
+import { viewFailure } from './desktopTranscriptionViewHost';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, type Locale } from '../i18n';
@@ -43,6 +44,8 @@ export function sortedLayerPoints(layers: readonly PointLayer[], layerId: string
 }
 
 export function pointFailureText(locale: Locale, caught: unknown): string {
+  const protectedMessage = viewFailure(caught, '');
+  if (protectedMessage) return protectedMessage;
   const message = caught instanceof Error ? caught.message : '';
   if (message.includes('point time is taken')) {
     return t(locale, 'app.desktopTranscription.pointTimeTaken');

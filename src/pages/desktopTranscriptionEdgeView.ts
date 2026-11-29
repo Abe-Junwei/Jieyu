@@ -1,6 +1,9 @@
 import type { CSSProperties } from 'react';
 import { t, tf, type Locale } from '../i18n';
-import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
+import {
+  formatPlaybackTime,
+  type DesktopPlaybackUnit,
+} from './useDesktopTranscriptionMediaController';
 import type { ShownPreview } from './desktopTranscriptionEdgePointer';
 
 const EDGE_REASON = {
@@ -148,4 +151,29 @@ export function followTip(
   return startMoves
     ? { count, edge: 'start', timeMs: preview.startMs }
     : { count, edge: 'end', timeMs: preview.endMs };
+}
+
+export function edgePreviewTip(
+  locale: Locale,
+  layers: readonly FollowRow[],
+  preview: ShownPreview | null,
+) {
+  const follow = followTip(layers, preview);
+  return preview === null
+    ? null
+    : follow !== null
+      ? {
+          text: tf(
+            locale,
+            follow.edge === 'start'
+              ? 'app.desktopTranscription.edgeFollowStart'
+              : 'app.desktopTranscription.edgeFollowEnd',
+            { count: follow.count, time: formatPlaybackTime(follow.timeMs / 1000) },
+          ),
+          x: preview.x,
+          y: preview.y,
+        }
+      : preview.tip
+        ? { text: preview.tip, x: preview.x, y: preview.y }
+        : null;
 }

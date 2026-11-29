@@ -3,7 +3,7 @@ title: 保存回执、草稿、撤销及窗口协调规格
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-11-15
+last_reviewed: 2026-11-29
 source_of_truth: desktop-save-recovery-spec
 depends_on:
   - ../../../adr/0100-desktop-engineering-contract.md
@@ -20,6 +20,14 @@ depends_on:
 落位：`useDesktopDraftGuard` 管正文版本、未知请求与保存；`src/hooks/desktop/useDesktopDraftLeaveGuard.ts` 管待执行导航、重试及卸载拦截，避免单 hook 超过 300 行；controller 负责回执查询。未知期间只保留最新草稿，不重写未知操作、不放弃、不关闭。核实 committed 后沿成功基线保存最新输入；not-submitted 后才允许重新提交。放弃必须等待草稿删除确认，主进程仅接受本窗口的关闭回复。
 
 验证：guard 定向测试覆盖未知请求隔离与两种核实结果；Electron `project-flow.spec.ts` 在测试侧包装真实 IPC handler，分别注入事务前失败、提交后回执丢失和回执核实失败，通过实际正文输入、关窗选择、SQLite generation 与重开读回断言业务结果。测试侧私有 handler map 只用于故障注入，不进入生产实现。
+
+## 侧栏导航草稿保护修复
+
+原因：转写工作区同时注册正文和录音两个 `useBlocker`；当前 React Router 的 shouldBlockNavigation 只选择最后注册者，录音空闲返回 false 会绕过正文保护。复用原生 proceed/reset 合同，将录音 holding/leave 通过既有 ref 交给正文离开守卫，单一 blocker 先处理录音、再处理正文。保存/核实/放弃仍走原业务接口，不改格式与 UI。
+
+落位：`useDesktopDraftLeaveGuard` 负责统一路由和 beforeunload；`useDesktopDraftGuard` 透传录音 gate，草稿持久化行的既有推导下沉到 `desktopTextDraft.textDraftRow` 以保持 hook 上限；工作区只装配现有 oralGate，移除孤立录音路由 hook。官方 useBlocker 的 proceed/reset 模式与当前安装包实现均已核对，不新增依赖。
+
+验证：先在修复前用真实侧栏跳词典复现无确认；guard 测试覆盖录音空闲/录音单独阻断/录音后正文依次确认及取消；manual-recovery 的三条故障场景验证留下、情境帮助往返、重试/放弃继续原导航，关闭后新进程读回；结果未知禁止放弃。不会把上述测试替代真实录音设备或系统关机验收。
 
 ## 业务写入与回执
 

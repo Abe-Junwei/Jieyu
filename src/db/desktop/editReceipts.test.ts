@@ -73,6 +73,61 @@ function rows(sessionId: string, table: string): number {
 }
 
 describe('desktop edit receipts', () => {
+  it('retries a lost note response with the same id and leaves exactly one undo step', async () => {
+    const session = fresh();
+    const id = create(session.sessionId, layer(session.sessionId), '句');
+    let lost = false;
+    const client = createDesktopClient({
+      desktopCall: async (sessionId, method, args) => {
+        const result = callDesktopSession(sessionId, method as never, args as never);
+        if (method === 'notes.editUnits' && !lost) {
+          lost = true;
+          throw new Error('lost reply');
+        }
+        return result;
+      },
+    });
+    const payload = {
+      unitIds: [id],
+      action: 'add' as const,
+      content: { zh: '备注' },
+      operationId: 'stable-note',
+    };
+    const made = await client.editUnitNotes(session.sessionId, payload);
+    expect(await client.editUnitNotes(session.sessionId, payload)).toEqual(made);
+    expect(rows(session.sessionId, 'notes')).toBe(1);
+    callDesktopSession(session.sessionId, 'units.undo', {});
+    expect(rows(session.sessionId, 'notes')).toBe(0);
+    expect(rows(session.sessionId, 'units')).toBe(1);
+  });
+
+  it('recovers a lost create-and-assign response without a second speaker or undo frame', async () => {
+    const session = fresh();
+    const id = create(session.sessionId, layer(session.sessionId), '句');
+    let lost = false;
+    const client = createDesktopClient({
+      desktopCall: async (sessionId, method, args) => {
+        const value = callDesktopSession(sessionId, method as never, args as never);
+        if (method === 'speakers.createAndAssign' && !lost) {
+          lost = true;
+          throw new Error('lost reply');
+        }
+        return value;
+      },
+    });
+    const payload = { name: '阿达', unitIds: [id], operationId: 'stable-person' };
+    const made = await client.createAndAssignSpeaker(session.sessionId, payload);
+    expect(await client.createAndAssignSpeaker(session.sessionId, payload)).toEqual(made);
+    expect(rows(session.sessionId, 'speakers')).toBe(1);
+    callDesktopSession(session.sessionId, 'units.undo', {});
+    expect(callDesktopSession(session.sessionId, 'units.get', { id })).toMatchObject({
+      speakerId: null,
+    });
+    // The next step is creation, not a duplicate assignment frame.
+    callDesktopSession(session.sessionId, 'units.undo', {});
+    expect(callDesktopSession(session.sessionId, 'units.get', { id })).toBeNull();
+  });
+
   it('replays a committed edit without running it again and refuses a reused id', () => {
     const session = fresh();
     const layerId = layer(session.sessionId);

@@ -11,12 +11,14 @@ export interface RouteUnit {
   startMs: number | null;
   endMs: number | null;
   skipProcessing?: boolean;
+  text?: string;
 }
 
 export interface RouteLayer {
   id: string;
   tierType: string;
   contentType: string;
+  modality?: string;
   units: readonly RouteUnit[];
 }
 

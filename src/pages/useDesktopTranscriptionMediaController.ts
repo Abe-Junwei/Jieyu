@@ -34,7 +34,7 @@ export function useDesktopTranscriptionMediaController(input: {
   tierContainerRef: RefObject<HTMLDivElement | null>;
   waveformWheelCaptureRootRef?: RefObject<HTMLElement | null>;
   tierWheelCaptureRootRef?: RefObject<HTMLElement | null>;
-  onSelectUnit: (unitId: string) => void;
+  onSelectUnit: (unitId: string, event?: MouseEvent) => void;
   onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
 }) {
   const [playbackRate, setPlaybackRate] = useState(1);
@@ -84,12 +84,12 @@ export function useDesktopTranscriptionMediaController(input: {
     regionsInteractive: false,
     waveformDisplayMode,
     waveformVisualStyle,
-    onRegionClick: (regionId, clickTime) => {
+    onRegionClick: (regionId, clickTime, event) => {
       const unit = unitsRef.current.find((item) => item.id === regionId);
       if (unit) {
         seekToRef.current(regionId === selectedRef.current ? clickTime : unit.startTime);
       }
-      input.onSelectUnit(regionId);
+      input.onSelectUnit(regionId, event);
     },
     ...(input.onRegionContextMenu ? { onRegionContextMenu: input.onRegionContextMenu } : {}),
   };

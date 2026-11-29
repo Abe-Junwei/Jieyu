@@ -1,3 +1,4 @@
+import { hasUnitTextNotes } from './unitTextLayers';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
@@ -172,7 +173,15 @@ export function detachRecording(
     const clip =
       input.audioId === undefined ? clips[0] : clips.find((row) => row.id === input.audioId);
     if (clip === undefined) throw new Error('recording is missing');
-    if (existing !== undefined && existing.body === '' && clips.length === 1) {
+    if (
+      existing !== undefined &&
+      existing.body === '' &&
+      clips.length === 1 &&
+      !hasUnitTextNotes(db, existing.id) &&
+      db
+        .prepare('SELECT 1 FROM unit_texts WHERE id = ? AND self_certainty IS NOT NULL')
+        .get(existing.id) === undefined
+    ) {
       db.prepare('DELETE FROM unit_texts WHERE id = ?').run(existing.id);
     } else if (existing !== undefined) {
       db.prepare('DELETE FROM unit_text_audios WHERE id = ?').run(clip.id);
