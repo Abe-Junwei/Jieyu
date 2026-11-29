@@ -12,11 +12,28 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 // @ts-expect-error — existing Node guard scripts use .mjs without declarations
 import { changedPaths, checksFor } from './check-changed.mjs';
 // @ts-expect-error — existing Node guard scripts use .mjs without declarations
 import { checkSelectors } from './check-desktop-selectors.mjs';
+
+// Git exports repository-local variables to hooks; fixture repositories must not inherit them.
+const gitEnvironment = new Map(
+  execFileSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' })
+    .trim()
+    .split('\n')
+    .map((key) => [key, process.env[key]] as const),
+);
+beforeAll(() => {
+  for (const key of gitEnvironment.keys()) delete process.env[key];
+});
+afterAll(() => {
+  for (const [key, value] of gitEnvironment) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
 
 const roots: string[] = [];
 function repo() {

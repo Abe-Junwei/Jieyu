@@ -100,8 +100,9 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
     if (scenario === 'middle-three' || (scenario === 'other-speaker-between' || scenario === 'unassigned-other-speaker-disabled')) {
       let left = originals[0]!;
       const right = originals[1]!;
-      if (right.startMs! - left.endMs! < 3) {
-        await call(page, session, 'units.moveEdge', { unitId: left.id, edge: 'end', time: left.endMs! - 3 });
+      const gapMs = Math.min(200, Math.floor((left.endMs! - left.startMs!) / 2));
+      if (right.startMs! - left.endMs! < gapMs) {
+        await call(page, session, 'units.moveEdge', { unitId: left.id, edge: 'end', time: right.startMs! - gapMs });
         left = await call<Unit>(page, session, 'units.get', { id: left.id });
       }
       await call(page, session, 'units.create', { layerId, startMs: left.endMs! + 1, endMs: right.startMs! - 1, text: 'intervening' });
@@ -123,6 +124,9 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
     if (scenario === 'mixed-skip') await call(page, session, 'units.setManySkipProcessing', { unitIds: [selected[1]!.id], skip: true });
     if (scenario === 'empty-texts' || scenario === 'all-empty-texts') for (const unit of scenario === 'all-empty-texts' ? selected : [selected[0]!, selected[2]!])
       await call(page, session, 'units.updateText', { unitId: unit.id, text: '' });
+    if (scenario === 'all-empty-texts') await call(page, session, 'notes.editUnits', {
+      unitIds: [selected[0]!.id], action: 'add', content: { und: 'empty carrier note survives merge' },
+    });
     let menuLayerId = layerId;
     let audioLayerId: string | undefined;
     if (scenario === 'children' || scenario === 'child-layer-disabled') {
@@ -341,6 +345,10 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
           expect(merged.text).toBe(selected.map(unit => unit.draftText ?? unit.text).filter(Boolean).join(' '));
           expect(merged.startMs).toBe(selected[0]!.startMs);
           expect(merged.endMs).toBe(selected.at(-1)!.endMs);
+          if (scenario === 'all-empty-texts') {
+            const notes = await call<{ unitId: string; content: Record<string, string>; attachment: string }[]>(page, session, 'notes.list', { manuscriptId });
+            expect(notes.find(note => note.content.und === 'empty carrier note survives merge')).toMatchObject({ unitId: merged.id, attachment: 'active' });
+          }
           if (scenario === 'mixed-skip') expect(merged.skipProcessing).toBe(true);
           if (scenario === 'missing-certainty') expect(merged.selfCertainty).toBeNull();
           if (audioLayerId) expect(await call<unknown[]>(page, session, 'recordings.list', { layerId: audioLayerId })).toHaveLength(5);
@@ -772,6 +780,8 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`1b6 closeout partial t
     expect(await state(page, session, manuscript.id)).toEqual(saved);
     await enter();
     await expect(card(translation.id)).toContainText('Translation with no source body');
+    await card(pair.audioLayerId).focus();
+    await expect(play()).toBeVisible();
     const deleteRecording = card(pair.audioLayerId).getByRole('button', { name: /^(Delete recorded translation|删除录音翻译)$/ });
       if (await deleteRecording.isVisible()) await deleteRecording.click();
       else {

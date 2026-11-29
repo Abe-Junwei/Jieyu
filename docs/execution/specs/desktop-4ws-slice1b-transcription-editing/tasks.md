@@ -164,7 +164,7 @@ depends_on:
 - [x] 原生鼠标录音 More 失败有红绿证据：pointerdown 与 pointerup 之间外部操作条收起，已修共享按压和焦点保持；无 force/DOM click 绕过业务入口。
 - [x] 正文编辑保留确信的已确认修订落入正式 ADR-0149；旧 ADR-0147 保留为 superseded 历史。
 - [x] 格式化后按既有模块职责拆分键盘/光标与菜单展示，未提高行数/钩子阈值或压行绕过。
-- [ ] 独立主线提交、PR 与最终 CI 证据登记。
+- [x] 独立主线提交与 [PR #665](https://github.com/Abe-Junwei/Jieyu/pull/665) 已登记；各轮 CI 结果见下方，最终状态以 PR 当前提交检查为准。
 - [ ] 本轮新增 6e 三条路径由用户最终抽验；通过后才关闭 #566。
 
 实现与本机回归不替代最终 CI、用户抽验或 #567 的自用一周/默认值决定。安装包和真实 Whisper 验收按首发总门管理。本轮使用真实麦克风 API 的模拟设备与模拟 STT，明确不声称真实模型验收。
@@ -298,3 +298,25 @@ depends_on:
 CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最终抽验保持未勾，#566 此时仍开放。
 
 最终补记：新增实际波形拖建后的 CI 短音频项目双语收口用例 **2 passed（21.7s）**，与真实项目副本双语 **2 passed（24.5s）** 对照。因注册 flag 位于 src/ai/config，本轮另跑完整 agent-evals，**20/20 通过**（包含桌面时间边界与清空撤销回归），不只依赖 smoke。对真实项目只读备份执行 notes/unit_texts/units 关联诊断：active 文本备注缺载体 0、active 整段备注缺 unit 0、foreign_key_check 违规 0；未猜测归属修复或删除任何既有备注。
+
+
+### 独立 PR 与首次完整 CI
+
+独立主线提交 `7f03603d` 已推送至 `codex/1b6-closeout`，草稿 [PR #665](https://github.com/Abe-Junwei/Jieyu/pull/665)；未携入帮助页在途 PR #664。首次 CI 三平台桌面 smoke、docs、agent smoke、Chromium（121 passed / 3 skipped，另 F4 2 passed）通过。整仓 Vitest 为 8368 passed / 62 skipped / 1 failed：旧 useTimelineAnnotationHelpers 测试仍要求编辑输入弹句段菜单，与已批准的 desktop-context-menus 合同冲突；生产组件和真实 Electron 回归已要求输入保留原生文字菜单。更新旧测试同时验证输入 contextmenu 未 preventDefault、句段菜单不触发，以及卡片背景仍打开同目标菜单；定向 2 文件 / 17 项通过。此为断言合同同步，不撤销现行输入隔离。完整桌面与修订后的最终 CI 尚待记录；未标全绿。
+
+
+首次完整 desktop-flow：102 passed / 3 skipped / 11 failed（18.3m），未以本机相关矩阵代替此结果。失败逐项复现后同步测试合同：带宿主菜单名称；两级菜单逐级 Esc；编辑框显式聚焦退出后右键卡片；非法时间草稿先恢复再拖；父段按实际卡宽拖动避免越过子段最短长度；清空后重新选段显示拖柄；重复录音层入口断言 disabled 和原因而非强行点击；0.5px outline 用浏览器原生参考元素取得平台舍入值，保持实际颜色/描边/图形断言。合成音频 1ms 中间段扩大至可点击合法间隔；全空正文含备注场景强制预览并验证备注重挂，另有独立无备注空合并不预览用例。首轮定向 5 passed / 6 failed，后续 6 passed / 3 failed，再次 3 passed（16.2s）；并集覆盖全部 11 条失败项，另复验原生编辑双语与无内容直接合并。以上均为测试合同/夹具同步，没有改产品来迎合旧断言，没有 force 点击或 skip 失败用例。最终完整 CI 重跑另记。
+
+修订后的中段三选与全空正文含备注两条边界，用户项目隔离副本再次 **2 passed（13.2s）**；验证实际点击、预览提交、备注重挂 active、撤销/重做及关闭重开。
+
+
+第二轮完整 CI：quality（整仓 Vitest）、Chromium、三平台 smoke、docs、agent smoke 通过；desktop-flow 110 passed / 3 skipped / 3 failed（11.1m）。漏同步的菜单内部 0.5px outline 也改为原生舍入对照；说话人轨道用例先等待目标 speaker/card 已读回后打开层菜单，避免工作区首屏异步布局重排吞掉旧坐标的右键。期间主线合入 #664（ce7988cd），已同步并保留其全部帮助页实现；主线已携入本批生产功能，#665 净差异收敛为测试修订和验证记录，移除额外格式化/生成报告差异。合并后 typecheck、check:all 通过；7 条隐藏 Electron 关键流程全部通过，含双语确信、说话人分轨、两条合并边界、双语 6e（46.7s）。本地首次因为新合入 user-guide 未装依赖而在启动测试前中止，补 npm ci --prefix user-guide 后重新执行；未记作产品失败或绕过新门禁。最终 CI 以 #665 最新提交检查为准，新增 6e 用户抽验仍未勾完。
+
+
+最新主线同步后的推送门禁发现 check-local-gates 测试夹具继承 Git hook 的仓库环境（GIT_DIR 等），导致 fixture git init/config 操作当前仓库并失败。已恢复本地用户身份与 .husky/_ 配置，工作区和 HEAD 未丢失；测试生命周期按 Git --local-env-vars 清除并恢复隔离 worker 环境。显式携带当前 worktree GIT_DIR 的定向 Vitest **15/15 通过**，运行后仓库 hooksPath/身份保持不变；后续实际 pre-push 再验，不以跳过 hook 交付。
+
+
+最新主线 CI 启动阶段另暴露 Vite 彩色监听提示将 URL 用 ANSI 分段、旧 text.includes 无法匹配的脚本问题；改用 Node stripVTControlCharacters 规范化累积输出，兼顾跨 chunk 分割。捕获 CI banner 证明旧匹配 false、规范化 true；本机 FORCE_COLOR=1 的双语 6e 完整流程 **2 passed（23.5s）**，窗口隐藏。此前 NuGet onnxruntime 安装 ETIMEDOUT 单独重跑，不作为产品测试失败；完整最新提交 CI 继续跟踪。
+
+
+最新主线完整 desktop-flow 已实际跑完：127 passed / 3 skipped / 3 failed（11.5m）。1b-6 project-flow/边界矩阵通过；新合入手册流程的重开断言仍依赖可能因正文溢出而移除的 title，改为核对实际 .timeline-annotation-text，再进入输入框核对值。练习项目测试硬编码 homedir/Documents，Linux 的 Electron documents 目录并不保证该位置；现为测试隔离 Documents 目录，创建、关闭、按该实际目录重开并清理，仅人工合成数据。四条恢复/练习流程定向 **4 passed（26.9s）**，独立 Documents 的练习完整链再验 **1 passed（6.0s）**，FORCE_COLOR=1 且窗口隐藏。该提交 source/格式合同未改。整仓 quality 与最新 Chromium（120 passed / 3 skipped，F4 2 passed）本轮均通过；最终完整桌面重跑继续记录于 PR Checks。
