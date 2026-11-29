@@ -89,10 +89,11 @@ for (const scenario of [
       await expect.poll(() => app!.context().pages().some(p => p.url().startsWith('jieyu-help:'))).toBe(false);
       await expect(input).toHaveValue(scenario.mode === 'unknown' ? 'recovery latest B' : 'recovery draft A');
       // desktop-selector-locale: leaving a failed zh-CN draft opens the real DOM confirmation.
-      await page.locator(`.timeline-annotation:not([data-unit-id="${id}"])`).first().click();
+      // desktop-selector-locale: actual zh-CN sidebar destination.
+      await page.getByRole('link', { name: '词典', exact: true }).click();
       // desktop-selector-locale: the actual zh-CN leave confirmation title.
       const leaveDialog = page.getByRole('dialog', { name: '正文还没保存' });
-      await expect(leaveDialog).toBeVisible();
+      await expect(leaveDialog).toBeVisible({ timeout: 5000 });
       // desktop-selector-locale: contextual guide must preserve the existing confirmation and draft.
       await leaveDialog.getByRole('button', { name: '查看说明', exact: true }).click();
       await expect.poll(() => app!.context().pages().some(p => p.url().includes('jieyu-help:'))).toBe(true);
@@ -119,7 +120,17 @@ for (const scenario of [
       } else {
         await expect(card).toHaveAttribute('title', 'two');
       }
+      // desktop-selector-locale: retry the same sidebar destination after staying.
+      await page.getByRole('link', { name: '词典', exact: true }).click();
+      await expect(leaveDialog).toBeVisible();
+      if (scenario.mode === 'unknown') {
+        // desktop-selector-locale: unknown results cannot be discarded to navigate.
+        await expect(leaveDialog.getByRole('button', { name: '放弃这段修改', exact: true })).toBeDisabled();
+      }
       await setFault(app, scenario.discard ? 'before' : 'none', scenario.discard ? 2 : 1);
+      // desktop-selector-locale: retry/discard completes the pending zh-CN navigation.
+      await leaveDialog.getByRole('button', { name: scenario.discard ? '放弃这段修改' : '重试保存', exact: true }).click();
+      await expect(page).toHaveURL(/\/lexicon$/);
       await nativeClose(app);
       await expect.poll(() => app!.windows().length).toBe(0);
       await app.close();

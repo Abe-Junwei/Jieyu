@@ -52,6 +52,7 @@ depends_on:
 - ① 离开守卫（复用 19:17057）：在「放弃改动」旁加次级按钮「查看说明」（secondary 变体，不用 danger）；保存失败打开 `save-failed`，结果未知打开 `save-unknown`。
 - ② 无录音空状态（复用 52:3121）：「导入录音…」下方加次级「查看快速开始」，打开 `import-recording`。
 - ③ 打开失败：行内错误（danger-bg / danger-text 语义 token），不阻塞原操作。
+- 侧栏导航故障修复沿用上述离开确认外观；本轮 Pixso MCP 重读 137:8657，未新增控件或改动样式。导航只用一个 blocker，录音确认后再走正文保存/放弃确认。
 - 沿用现有 Button 组件与 token，不新建共享组件；文案走 `dictKeys`。
 
 ### 帮助内嵌于主界面（2026-11-28）

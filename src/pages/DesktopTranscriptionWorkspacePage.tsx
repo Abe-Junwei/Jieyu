@@ -48,7 +48,6 @@ import { DesktopLayerDragReason } from './useDesktopTranscriptionLayerDragContro
 import { useDesktopTranscriptionOralController } from './useDesktopTranscriptionOralController';
 import { useDesktopTranscriptionPointController } from './useDesktopTranscriptionPointController';
 import { DesktopOralLeaveDialog } from './DesktopOralLeaveDialog';
-import { useOralNavigationGuard } from './oralNavigationGuard';
 import {
   DesktopTranscriptionLane,
   type WaveCreate,
@@ -117,11 +116,11 @@ function DesktopTranscriptionWorkspace() {
   );
   const layerView = useDesktopLayerView(read.model?.manuscriptId ?? null);
   const textStore = layerTextStore(read);
-  const draft = useDesktopDraftGuard(textStore.save, textStore.store);
   const oralGate = useRef({
     holding: false,
     leave: (_go: () => void, _cancel?: () => void) => undefined as void,
   });
+  const draft = useDesktopDraftGuard(textStore.save, textStore.store, oralGate);
   useEffect(() => {
     const stopFlush = host?.onTextClose?.(() => {
       const reportDraft = () => {
@@ -295,7 +294,6 @@ function DesktopTranscriptionWorkspace() {
     refresh: () => read.refresh(),
   });
   oralGate.current = { holding: oral.holding, leave: oral.leave };
-  useOralNavigationGuard(oral.holding, oral.leave);
   const [layerRequest, setLayerRequest] = useState<LayerListRequest | null>(null);
   const layerRequestNonce = useRef(0);
   const runLayerCommand = (layerId: string, command: LayerCommandId) => {

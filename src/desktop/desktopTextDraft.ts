@@ -75,3 +75,19 @@ export async function persistStructuralDraft(
     return false;
   }
 }
+
+/** A newer edit starts from the body already sent by an in-flight save. */
+export function textDraftRow(
+  current: DesktopTextDraft,
+  inflight: DesktopTextDraft | null,
+  baseBody: string,
+): StoredTextDraft {
+  return {
+    unitId: current.unitId,
+    rawInput: current.text,
+    baseBody:
+      inflight !== null && inflight.unitId === current.unitId && inflight.text !== current.text
+        ? inflight.text
+        : baseBody,
+  };
+}
