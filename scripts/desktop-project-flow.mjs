@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
+import { stripVTControlCharacters } from 'node:util';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -109,7 +110,7 @@ try {
       const text = String(chunk);
       viteOutput += text;
       process.stdout.write(text);
-      if (text.includes(`http://127.0.0.1:${port}/`)) sawListen = true;
+      if (stripVTControlCharacters(viteOutput).includes(`http://127.0.0.1:${port}/`)) sawListen = true;
     };
     vite.stdout.on('data', onChunk);
     vite.stderr.on('data', onChunk);

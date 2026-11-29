@@ -314,3 +314,6 @@ CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最�
 
 
 最新主线同步后的推送门禁发现 check-local-gates 测试夹具继承 Git hook 的仓库环境（GIT_DIR 等），导致 fixture git init/config 操作当前仓库并失败。已恢复本地用户身份与 .husky/_ 配置，工作区和 HEAD 未丢失；测试生命周期按 Git --local-env-vars 清除并恢复隔离 worker 环境。显式携带当前 worktree GIT_DIR 的定向 Vitest **15/15 通过**，运行后仓库 hooksPath/身份保持不变；后续实际 pre-push 再验，不以跳过 hook 交付。
+
+
+最新主线 CI 启动阶段另暴露 Vite 彩色监听提示将 URL 用 ANSI 分段、旧 text.includes 无法匹配的脚本问题；改用 Node stripVTControlCharacters 规范化累积输出，兼顾跨 chunk 分割。捕获 CI banner 证明旧匹配 false、规范化 true；本机 FORCE_COLOR=1 的双语 6e 完整流程 **2 passed（23.5s）**，窗口隐藏。此前 NuGet onnxruntime 安装 ETIMEDOUT 单独重跑，不作为产品测试失败；完整最新提交 CI 继续跟踪。
