@@ -170,7 +170,9 @@
         "src/db/desktop/unitTextLayers.ts",
         "tests/e2e-desktop/manual-support.ts",
         "src/pages/useDesktopTranscriptionMediaController.ts",
-        "src/pages/desktopShellNav.ts"
+        "src/pages/desktopShellNav.ts",
+        "src/styles/pages/desktop-transcription-workspace.css",
+        "src/styles/pages/transcription-waveform.css"
       ]
     },
     {
@@ -187,7 +189,9 @@
         "tests/e2e-desktop/manual-support.ts",
         "src/pages/useDesktopTranscriptionMediaController.ts",
         "src/desktop/useDesktopDraftGuard.ts",
-        "src/db/desktop/unitTextLayers.ts"
+        "src/db/desktop/unitTextLayers.ts",
+        "src/styles/pages/desktop-transcription-workspace.css",
+        "src/styles/pages/transcription-waveform.css"
       ]
     },
     {
@@ -202,7 +206,9 @@
         "src/hooks/desktop/useDesktopDraftLeaveGuard.ts",
         "src/db/desktop/unitTextLayers.ts",
         "electron/main.ts",
-        "tests/e2e-desktop/manual-support.ts"
+        "tests/e2e-desktop/manual-support.ts",
+        "src/styles/pages/desktop-transcription-workspace.css",
+        "src/styles/pages/transcription-waveform.css"
       ]
     },
     {
@@ -217,7 +223,9 @@
         "src/hooks/desktop/useDesktopDraftLeaveGuard.ts",
         "src/db/desktop/unitTextLayers.ts",
         "electron/main.ts",
-        "tests/e2e-desktop/manual-support.ts"
+        "tests/e2e-desktop/manual-support.ts",
+        "src/styles/pages/desktop-transcription-workspace.css",
+        "src/styles/pages/transcription-waveform.css"
       ]
     },
     {
@@ -232,7 +240,9 @@
         "src/hooks/desktop/useDesktopDraftLeaveGuard.ts",
         "src/db/desktop/unitTextLayers.ts",
         "electron/main.ts",
-        "tests/e2e-desktop/manual-support.ts"
+        "tests/e2e-desktop/manual-support.ts",
+        "src/styles/pages/desktop-transcription-workspace.css",
+        "src/styles/pages/transcription-waveform.css"
       ]
     }
   ]

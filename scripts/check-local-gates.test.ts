@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   mkdirSync,
   renameSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -378,4 +379,28 @@ it('guide impact without --base diffs dict keys against the merge base, not an e
   expect(run()).not.toContain('app.save');
   write(dict, `export default {\n  'app.save': '存盘',\n  'app.other': '其他',\n};\n`);
   expect(run()).toContain('app.save');
+});
+
+it('maps real transcription screenshot styles to their published tutorials', async () => {
+  const { guideImpact } = await import(
+    // @ts-expect-error — existing Node guard scripts use .mjs without declarations
+    './check-user-guide-impact.mjs'
+  );
+  const manifest = JSON.parse(readFileSync(resolve('user-guide/guide.json'), 'utf8'));
+  const { images } = JSON.parse(
+    readFileSync(resolve('user-guide/screenshots.manifest.json'), 'utf8'),
+  );
+  for (const file of [
+    'src/styles/pages/desktop-transcription-workspace.css',
+    'src/styles/pages/transcription-waveform.css',
+  ]) {
+    const report = guideImpact(manifest, [file], { formalImages: images });
+    expect(report.articles.map((article: { id: string }) => article.id)).toEqual([
+      'getting-started',
+      'save-recovery',
+    ]);
+    expect(report.images).toEqual(['getting-started-practice-edit']);
+    expect(report.screenshotReview).toBeNull();
+    expect(report.unmapped).toEqual([]);
+  }
 });

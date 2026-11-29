@@ -80,6 +80,7 @@ npm run test:e2e:desktop-project -- --grep "manual:"
 ## 随功能变更维护
 
 `npm run check:changed` 会根据 `guide.json` 的场景源文件与文章 `dictKeys` 提醒受影响文章（字典改动按 key 精确命中，不再扇出整棵 `src/i18n/`）；也可单独运行根目录的 `npm run check:user-guide-impact`。`tokens.css` 变化会提醒复核整套正式截图（尚未登记时明示）。桌面 CI 对 PR 基线或 push 前后版本执行同一提醒。
+场景的 `sourcePaths` 需显式登记影响教学画面的局部 CSS（如转写工作区与波形样式）；仅登记 TSX 不会自动追踪其样式依赖。新增正式图时核对这些关联，避免样式变化只得到未映射提示。
 文章同次修改仍需人工核对，不会被自动认定正确；只改映射不算更新正文。没有映射的产品文件另列待评估提示，不能把“没有命中”当成文档完整。
 这是 ADR-0051 规定的提醒，不会因为没有文档 diff 而阻断。无须更新时说明原因即可。结构与资源检查仍可失败。
 
