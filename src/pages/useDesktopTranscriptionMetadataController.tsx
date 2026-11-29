@@ -1,0 +1,297 @@
+import { viewFailure } from './desktopTranscriptionViewHost';
+import { isTextMenuLayer } from './desktopTranscriptionMenuContext';
+import { layerLabel } from './DesktopTranscriptionLayerRows';
+import { useQuery } from '@tanstack/react-query';
+import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
+import { useEffect, useRef, useState } from 'react';
+import { createDesktopClient, type ContentNote } from '../app/desktopProjectReadPageAccess';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
+import { useToast } from '../contexts/ToastContext';
+import { t, type Locale } from '../i18n';
+import type { ContextMenuItem } from '../components/ContextMenu';
+import { SelfCertaintyIcon } from '../components/SelfCertaintyIcon';
+import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
+import { DesktopTranscriptionNotesDialog } from './DesktopTranscriptionNotesDialog';
+import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
+
+interface Input {
+  locale: Locale;
+  sessionId: string | null;
+  manuscriptId: string | null;
+  desktopCall: DesktopReadHost['desktopCall'] | undefined;
+  selectedUnitIds: readonly string[];
+  layers: readonly {
+    name?: Record<string, string>;
+    id: string;
+    contentType?: string;
+    modality?: string;
+    units: readonly {
+      id: string;
+      textId?: string | null;
+      selfCertainty?: UnitSelfCertainty | null;
+    }[];
+  }[];
+  refresh: () => Promise<unknown>;
+  enabled: boolean;
+}
+export interface TranscriptionMetadata {
+  items: (unitId: string, textLayerId?: string, unitIds?: readonly string[]) => ContextMenuItem[];
+  paint: (
+    unitId: string,
+    textLayerId?: string,
+  ) => { selfCertainty?: UnitSelfCertainty; noteCount: number; onNoteClick: () => void };
+}
+interface Request {
+  sessionId: string | null;
+  manuscriptId: string | null;
+  index: number;
+  scopeLabel: string;
+  unitIds: string[];
+  textLayerId?: string;
+  operationId: string;
+}
+const CERTAINTY = [
+  ['not_understood', 'transcription.unit.selfCertainty.notUnderstood'],
+  ['uncertain', 'transcription.unit.selfCertainty.uncertain'],
+  ['certain', 'transcription.unit.selfCertainty.certain'],
+] as const;
+
+export function useDesktopTranscriptionMetadataController(input: Input) {
+  const live = useRef(input);
+  live.current = input;
+  const [request, setRequest] = useState<Request | null>(null);
+  const toast = useToast();
+  const { sessionId, manuscriptId, desktopCall, enabled } = input;
+  useEffect(() => {
+    setRequest(null);
+  }, [sessionId, manuscriptId]);
+  const queried = useQuery({
+    queryKey: [...desktopQueryKeys.unitNotes(sessionId ?? '', manuscriptId), 'transcription'],
+    enabled: enabled && sessionId !== null && manuscriptId !== null && desktopCall !== undefined,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: async () =>
+      (await desktopCall!(sessionId!, 'notes.list', { manuscriptId })) as ContentNote[],
+  });
+  const notes = queried.data ?? [];
+  function targets(unitId: string, textLayerId?: string) {
+    const now = live.current;
+    const layer =
+      textLayerId === undefined
+        ? now.layers.find((row) => row.units.some((unit) => unit.id === unitId))
+        : now.layers.find((row) => row.id === textLayerId);
+    return {
+      ids: segmentMenuTargets(
+        unitId,
+        now.selectedUnitIds,
+        layer?.units.map((unit) => unit.id) ?? [],
+      ),
+      layer,
+    };
+  }
+  function open(
+    unitId: string,
+    textLayerId?: string,
+    single = false,
+    frozenIds?: readonly string[],
+  ) {
+    if (live.current.sessionId !== sessionId || live.current.manuscriptId !== manuscriptId) return;
+    const layer = targets(unitId, textLayerId).layer;
+    setRequest({
+      sessionId,
+      manuscriptId,
+      index: (layer?.units.findIndex((unit) => unit.id === unitId) ?? 0) + 1,
+      scopeLabel:
+        textLayerId === undefined
+          ? t(input.locale, 'app.desktopTranscription.notesWholeSegment')
+          : layerLabel(layer?.name ?? {}, input.locale, layer?.id ?? ''),
+      unitIds: single ? [unitId] : [...(frozenIds ?? targets(unitId, textLayerId).ids)],
+      ...(textLayerId === undefined ? {} : { textLayerId }),
+      operationId: crypto.randomUUID(),
+    });
+  }
+  async function certainty(
+    unitIds: readonly string[],
+    textLayerId: string,
+    value: UnitSelfCertainty | null,
+  ) {
+    const now = live.current;
+    if (
+      !now.sessionId ||
+      !now.desktopCall ||
+      now.sessionId !== sessionId ||
+      now.manuscriptId !== manuscriptId ||
+      unitIds.length === 0
+    )
+      return;
+    try {
+      await createDesktopClient({ desktopCall: now.desktopCall }).setUnitCertainty(now.sessionId, {
+        unitIds: [...unitIds],
+        textLayerId,
+        value,
+      });
+      if (
+        live.current.sessionId === now.sessionId &&
+        live.current.manuscriptId === now.manuscriptId
+      )
+        await live.current.refresh();
+    } catch (error) {
+      toast.showToast(
+        viewFailure(error, t(now.locale, 'app.desktopTranscription.layerActionFailed')),
+        'error',
+      );
+    }
+  }
+  const scoped = (unitId: string, textLayerId?: string) =>
+    notes.filter(
+      (note) =>
+        note.unitId === unitId &&
+        note.attachment === 'active' &&
+        (textLayerId === undefined
+          ? note.anchorKind === 'unit'
+          : note.anchorKind === 'unit_text' &&
+            note.unitTextId ===
+              live.current.layers
+                .find((layer) => layer.id === textLayerId)
+                ?.units.find((unit) => unit.id === unitId)?.textId),
+    );
+  const metadata: TranscriptionMetadata = {
+    items: (unitId, textLayerId, frozenIds) => {
+      const { layer, ids: resolved } = targets(unitId, textLayerId);
+      const ids = [...(frozenIds ?? resolved)];
+      const valid =
+        ids.length > 0 && ids.every((id) => layer?.units.some((unit) => unit.id === id));
+      const reason = valid ? undefined : t(input.locale, 'app.desktopTranscription.menuMixedScope');
+      const bodyLayerId =
+        textLayerId !== undefined && isTextMenuLayer(layer) ? textLayerId : undefined;
+      if (!enabled || !layer) return [];
+      const values = ids.map(
+        (id) => layer.units.find((unit) => unit.id === id)?.selfCertainty ?? null,
+      );
+      const common = values.every((value) => value === values[0]) ? values[0] : undefined;
+      const note: ContextMenuItem = {
+        label: t(input.locale, 'app.desktopTranscription.addNote'),
+        disabled: !valid,
+        disabledReason: reason,
+        onClick: () => {
+          if (
+            valid &&
+            live.current.sessionId === sessionId &&
+            live.current.manuscriptId === manuscriptId
+          )
+            open(unitId, bodyLayerId, false, ids);
+        },
+        separatorBefore: true,
+      };
+      if (bodyLayerId === undefined) return [note];
+      return [
+        note,
+        {
+          label: t(input.locale, 'transcription.ctxMenu.selfCertainty'),
+          disabled: !valid,
+          disabledReason: reason,
+          children: [
+            ...(common === undefined
+              ? [
+                  {
+                    label: t(input.locale, 'app.desktopTranscription.certaintyMixed'),
+                    variant: 'category' as const,
+                    disabled: true,
+                  },
+                ]
+              : []),
+            ...CERTAINTY.map(([value, key]) => ({
+              label: t(input.locale, key),
+              separatorBefore: common === undefined && value === 'not_understood',
+              icon: (
+                <SelfCertaintyIcon
+                  certainty={value}
+                  className="timeline-annotation-self-certainty"
+                  ariaLabel={t(input.locale, key)}
+                />
+              ),
+              selectionState: common === value ? ('selected' as const) : ('unselected' as const),
+              ...(common === value ? { meta: '✓' } : {}),
+              onClick: () => {
+                void certainty(ids, bodyLayerId, value);
+              },
+            })),
+            {
+              label: t(input.locale, 'app.desktopTranscription.clearCertainty'),
+              disabled: !values.some((value) => value !== null),
+              disabledReason: values.some((value) => value !== null)
+                ? undefined
+                : t(input.locale, 'app.desktopTranscription.menuNothingToClear'),
+              separatorBefore: true,
+              onClick: () => {
+                void certainty(ids, bodyLayerId, null);
+              },
+            },
+          ],
+        },
+      ];
+    },
+    paint: (unitId, textLayerId) => {
+      const certainty = input.layers
+        .find((layer) => layer.id === textLayerId)
+        ?.units.find((unit) => unit.id === unitId)?.selfCertainty;
+      return {
+        ...(enabled && certainty != null ? { selfCertainty: certainty } : {}),
+        noteCount: enabled ? scoped(unitId, textLayerId).length : 0,
+        onNoteClick: () => open(unitId, textLayerId, true),
+      };
+    },
+  };
+  return {
+    metadata,
+    dialog:
+      request === null || !input.sessionId || !input.desktopCall ? null : (
+        <DesktopTranscriptionNotesDialog
+          key={`${input.sessionId}:${request.unitIds.join(':')}:${request.textLayerId ?? ''}`}
+          locale={input.locale}
+          request={request}
+          notes={
+            request.unitIds.length === 1 ? scoped(request.unitIds[0]!, request.textLayerId) : []
+          }
+          onClose={() => setRequest(null)}
+          onSave={async (change) => {
+            const now = live.current;
+            if (
+              !now.sessionId ||
+              !now.desktopCall ||
+              now.sessionId !== request.sessionId ||
+              now.manuscriptId !== request.manuscriptId
+            )
+              throw new Error('project is closed');
+            await createDesktopClient({
+              desktopCall: now.desktopCall,
+            }).editUnitNotes(now.sessionId, {
+              unitIds: request.unitIds,
+              ...(request.textLayerId === undefined ? {} : { textLayerId: request.textLayerId }),
+              operationId: request.operationId,
+              ...change,
+            });
+            if (
+              live.current.sessionId !== now.sessionId ||
+              live.current.manuscriptId !== now.manuscriptId
+            )
+              return;
+            setRequest((current) =>
+              current === null || current.unitIds.length > 1
+                ? null
+                : { ...current, operationId: crypto.randomUUID() },
+            );
+            await live.current
+              .refresh()
+              .catch(() =>
+                toast.showToast(
+                  t(now.locale, 'app.desktopTranscription.layerActionFailed'),
+                  'error',
+                ),
+              );
+          }}
+        />
+      ),
+  };
+}

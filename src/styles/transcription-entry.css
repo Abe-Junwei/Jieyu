@@ -1,6 +1,7 @@
 @import './panel-blocks.css';
 @import './ai-sidebar-entry.css';
 @import './foundation/context-menu.css';
+@import './foundation/self-certainty.css';
 @import './foundation/media-controls.css';
 @import './panels/layer-list.css';
 @import './panels/collaboration-conflict-drawer.css';

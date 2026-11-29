@@ -124,10 +124,16 @@ export function useDesktopProjectReadQueries(
     },
     /** Re-reads this session's project reads; rejects when the read model fails. */
     refetch: async (seen: string) => {
-      await queryClient.refetchQueries(
-        { queryKey: desktopQueryKeys.projectReads(seen), type: 'active' },
-        { throwOnError: true },
-      );
+      await Promise.all([
+        queryClient.refetchQueries(
+          { queryKey: desktopQueryKeys.projectReads(seen), type: 'active' },
+          { throwOnError: true },
+        ),
+        queryClient.refetchQueries(
+          { queryKey: desktopQueryKeys.unitNotes(seen, manuscriptId), type: 'active' },
+          { throwOnError: true },
+        ),
+      ]);
     },
     refetchNotes: async (seen: string) => {
       await queryClient.refetchQueries(

@@ -92,7 +92,12 @@ export function useDesktopShellSidePane() {
     panelSelector: '.app-side-pane',
     toggleSelector: '.app-side-pane-collapse-toggle',
     resizerSelector: '.app-side-pane-resizer',
-    ignoreSelectors: ['.app-left-rail'],
+    ignoreSelectors: [
+      '.app-left-rail',
+      ...(desktopContextPane
+        ? ['.timeline-annotation', '.desktop-tx-waveband', '[data-point-id]']
+        : []),
+    ],
     ignoreInteractiveElements: true,
   });
 

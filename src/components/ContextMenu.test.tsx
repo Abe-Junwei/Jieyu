@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ContextMenu } from './ContextMenu';
 
@@ -8,6 +8,33 @@ afterEach(() => {
 });
 
 describe('ContextMenu', () => {
+  it('closes a hovered submenu after leaving both panels, allowing the gap crossing', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <ContextMenu
+          x={0}
+          y={0}
+          onClose={vi.fn()}
+          items={[{ label: '说话人', children: [{ label: '掌声' }] }]}
+        />,
+      );
+      fireEvent.mouseEnter(screen.getByRole('menuitem', { name: /说话人/ }));
+      fireEvent.mouseLeave(screen.getAllByRole('menu')[0]!);
+      fireEvent.mouseEnter(screen.getAllByRole('menu')[1]!);
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(screen.getAllByRole('menu')).toHaveLength(2);
+      fireEvent.mouseLeave(screen.getAllByRole('menu')[1]!);
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(screen.getAllByRole('menu')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('marks selection-group items as menuitemradio with aria-checked', () => {
     render(
       <ContextMenu
@@ -27,7 +54,9 @@ describe('ContextMenu', () => {
     expect(screen.getByRole('menuitemradio', { name: '文稿 2' }).getAttribute('aria-checked')).toBe(
       'false',
     );
-    expect(screen.getByRole('menuitem', { name: '新建文稿' }).getAttribute('role')).toBe('menuitem');
+    expect(screen.getByRole('menuitem', { name: '新建文稿' }).getAttribute('role')).toBe(
+      'menuitem',
+    );
     expect(screen.getByRole('menuitem', { name: '新建文稿' }).hasAttribute('aria-checked')).toBe(
       false,
     );
@@ -256,4 +285,62 @@ describe('ContextMenu', () => {
     expect(screen.queryByRole('menuitem', { name: '初始字体' })).toBeNull();
     expect(screen.getByRole('menuitem', { name: '更新字体' })).toBeTruthy();
   });
+});
+
+it('keeps a disabled reason readable and navigable without executing, then restores focus', () => {
+  const trigger = document.createElement('button');
+  document.body.append(trigger);
+  trigger.focus();
+  const run = vi.fn();
+  const close = vi.fn();
+  const view = render(
+    <ContextMenu
+      x={5}
+      y={5}
+      onClose={close}
+      items={[
+        { label: 'First', onClick: run },
+        { label: 'Split', disabled: true, disabledReason: 'Select a single segment', onClick: run },
+        { label: 'Last', onClick: run },
+      ]}
+    />,
+  );
+  expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'First' }));
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+  const split = screen.getByRole('menuitem', { name: 'Split' });
+  expect(document.activeElement).toBe(split);
+  expect(split.getAttribute('aria-disabled')).toBe('true');
+  expect(split.getAttribute('aria-description')).toBe('Select a single segment');
+  fireEvent.click(split);
+  expect(run).not.toHaveBeenCalled();
+  fireEvent.keyDown(split, { key: 'End' });
+  expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Last' }));
+  fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+  expect(close).toHaveBeenCalledOnce();
+  view.unmount();
+  expect(document.activeElement).toBe(trigger);
+  trigger.remove();
+});
+
+it('opens submenus with the keyboard and Escape returns to the parent before closing', async () => {
+  const close = vi.fn();
+  render(
+    <ContextMenu
+      x={5}
+      y={5}
+      onClose={close}
+      items={[{ label: 'Parent', children: [{ label: 'Child' }] }]}
+    />,
+  );
+  const parent = screen.getByRole('menuitem', { name: 'Parent' });
+  fireEvent.keyDown(parent, { key: 'ArrowRight' });
+  await waitFor(() =>
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Child' })),
+  );
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(close).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(parent);
+  expect(screen.getAllByRole('menu')).toHaveLength(1);
+  fireEvent.keyDown(parent, { key: 'Escape' });
+  expect(close).toHaveBeenCalledOnce();
 });

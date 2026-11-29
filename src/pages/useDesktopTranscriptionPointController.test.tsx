@@ -245,7 +245,7 @@ describe('useDesktopTranscriptionPointController', () => {
       result.current.setDraft('拍手');
     });
     await act(async () => {
-      result.current.commitLabel();
+      await result.current.commitLabel();
       await Promise.resolve();
     });
     expect(result.current.editingId).toBe('a');
@@ -253,7 +253,7 @@ describe('useDesktopTranscriptionPointController', () => {
     expect(reload).not.toHaveBeenCalled();
 
     await act(async () => {
-      result.current.commitLabel();
+      await result.current.commitLabel();
       await Promise.resolve();
     });
     expect(result.current.editingId).toBe('a');

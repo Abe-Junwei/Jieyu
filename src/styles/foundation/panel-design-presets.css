@@ -288,12 +288,17 @@
   border-color: var(--border-soft);
 }
 
-.panel-design-match
-  :is(.panel-input:focus-visible, .panel-button:focus-visible, .panel-button--ghost:focus-visible),
-.panel-design-match-content
-  :is(.panel-input:focus-visible, .panel-button:focus-visible, .panel-button--ghost:focus-visible) {
+.panel-design-match :is(.panel-button:focus-visible, .panel-button--ghost:focus-visible),
+.panel-design-match-content :is(.panel-button:focus-visible, .panel-button--ghost:focus-visible) {
   outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
   outline-offset: 2px;
+}
+
+.panel-design-match .panel-input:focus,
+.panel-design-match-content .panel-input:focus {
+  outline: none;
+  border-color: var(--text-secondary);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
 }
 
 .panel-design-match :is(.panel-button--danger),

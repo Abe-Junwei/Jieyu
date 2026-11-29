@@ -159,9 +159,11 @@ export function useDesktopTranscriptionPointController(input: {
       await current.reload();
       if (current.scopeKey === live.current.scopeKey && version === editVersion.current)
         setEditingId(null);
+      return current.scopeKey === live.current.scopeKey && version === editVersion.current;
     } catch (caught) {
       if (current.scopeKey === live.current.scopeKey && version === editVersion.current)
         fail(caught);
+      return false;
     }
   }
 
@@ -288,7 +290,7 @@ export function useDesktopTranscriptionPointController(input: {
     deleteSelected: () => {
       if (menu !== null) void erase(menu.pointId);
     },
-    commitLabel: () => void commitLabel(),
+    commitLabel: () => commitLabel(),
     cancelEdit,
     shownTimeMs: (point: PointView, layerId: string) =>
       drag?.pointId === point.id && drag.layerId === layerId ? drag.timeMs : point.timeMs,

@@ -1,3 +1,4 @@
+import { ContextMenu } from '../components/ContextMenu';
 import { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
@@ -26,6 +27,7 @@ export function DesktopTranscriptionPointTrack(props: {
   duration: number;
   zoomPxPerSec: number;
   pointsApi: DesktopPointTrackApi;
+  createDisabledReason?: string | undefined;
 }) {
   const drag = props.pointsApi.drag;
   const selectedOnLane =
@@ -52,11 +54,15 @@ export function DesktopTranscriptionPointTrack(props: {
       <div
         className="desktop-tx-lane__track desktop-tx-point-track"
         style={props.zoomPxPerSec > 0 ? { width: props.duration * props.zoomPxPerSec } : undefined}
-        onPointerDown={(event) => props.pointsApi.onTrackPointerDown(event, props.layerId, msAt)}
+        onPointerDown={(event) => {
+          if (!props.createDisabledReason)
+            props.pointsApi.onTrackPointerDown(event, props.layerId, msAt);
+        }}
       >
         {props.points.length === 0 ? (
           <span className="desktop-tx-point-track__hint" aria-hidden>
-            {t(props.locale, 'app.desktopTranscription.pointEmptyHint')}
+            {props.createDisabledReason ??
+              t(props.locale, 'app.desktopTranscription.pointEmptyHint')}
           </span>
         ) : null}
         {props.points.map((point) => {
@@ -77,9 +83,30 @@ export function DesktopTranscriptionPointTrack(props: {
               onPointerDown={(event: ReactPointerEvent<HTMLElement>) =>
                 props.pointsApi.onPointPointerDown(event, props.layerId, point, msAt)
               }
-              onContextMenu={(event: ReactMouseEvent<HTMLElement>) =>
-                props.pointsApi.onPointContextMenu(event, props.layerId, point)
-              }
+              onKeyDown={(event) => {
+                if (
+                  !(event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) ||
+                  (event.target as HTMLElement).matches('input')
+                )
+                  return;
+                event.preventDefault();
+                const box = event.currentTarget.getBoundingClientRect();
+                event.currentTarget.dispatchEvent(
+                  new MouseEvent('contextmenu', {
+                    bubbles: true,
+                    clientX: box.left + 8,
+                    clientY: box.bottom,
+                  }),
+                );
+              }}
+              onContextMenu={(event: ReactMouseEvent<HTMLElement>) => {
+                if (event.target instanceof Element && event.target.closest('input, textarea')) {
+                  event.stopPropagation();
+                  return;
+                }
+                event.currentTarget.querySelector<HTMLButtonElement>('button')?.focus();
+                props.pointsApi.onPointContextMenu(event, props.layerId, point);
+              }}
             >
               <button
                 type="button"
@@ -103,7 +130,7 @@ export function DesktopTranscriptionPointTrack(props: {
                     if (event.key === 'Enter') {
                       event.preventDefault();
                       event.stopPropagation();
-                      props.pointsApi.commitLabel();
+                      void props.pointsApi.commitLabel();
                     } else if (event.key === 'Escape') {
                       event.preventDefault();
                       event.stopPropagation();
@@ -232,30 +259,24 @@ function PointMenu(props: {
   onDelete: () => void;
 }) {
   return (
-    <>
-      <button
-        type="button"
-        className="desktop-tx-menu__dismiss"
-        aria-label={t(props.locale, 'app.desktopTranscription.pointMenuClose')}
-        onClick={props.onClose}
-      />
-      <div
-        className="desktop-tx-menu desktop-tx-point-menu"
-        role="menu"
-        style={{ left: props.x, top: props.y }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <button type="button" role="menuitem" onClick={props.onEdit}>
-          {t(props.locale, 'app.desktopTranscription.pointEditLabel')}
-        </button>
-        <button type="button" role="menuitem" onClick={props.onSeek}>
-          {t(props.locale, 'app.desktopTranscription.pointSeek')}
-        </button>
-        <div className="desktop-tx-menu__rule" role="separator" />
-        <button type="button" role="menuitem" className="is-danger" onClick={props.onDelete}>
-          {t(props.locale, 'app.desktopTranscription.pointDelete')}
-        </button>
-      </div>
-    </>
+    <ContextMenu
+      x={props.x}
+      y={props.y}
+      onClose={props.onClose}
+      appearance="desktop-transcription"
+      items={[
+        {
+          label: t(props.locale, 'app.desktopTranscription.pointEditLabel'),
+          onClick: props.onEdit,
+        },
+        { label: t(props.locale, 'app.desktopTranscription.pointSeek'), onClick: props.onSeek },
+        {
+          label: t(props.locale, 'app.desktopTranscription.pointDelete'),
+          onClick: props.onDelete,
+          danger: true,
+          separatorBefore: true,
+        },
+      ]}
+    />
   );
 }

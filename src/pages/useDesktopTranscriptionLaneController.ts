@@ -1,3 +1,8 @@
+import { useDesktopTranscriptionMetadataController } from './useDesktopTranscriptionMetadataController';
+import { createElement, Fragment } from 'react';
+import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
+import { featureFlags } from '../ai/config/featureFlags';
+import { useDesktopTranscriptionSpeakerController } from './useDesktopTranscriptionSpeakerController';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
@@ -14,6 +19,8 @@ import {
 const MODE_KEY = 'jieyu.desktop.laneMode.';
 
 interface LaneUnit {
+  textId?: string | null;
+  selfCertainty?: UnitSelfCertainty | null;
   id: string;
   startMs: number | null;
   endMs: number | null;
@@ -22,7 +29,10 @@ interface LaneUnit {
 }
 
 interface LaneLayer {
+  name?: Record<string, string>;
   id: string;
+  contentType?: string;
+  modality?: string;
   units: readonly LaneUnit[];
 }
 
@@ -39,9 +49,24 @@ export function useDesktopTranscriptionLaneController(input: {
   manuscriptId: string | null;
   layers: readonly LaneLayer[] | undefined;
   selectedUnitId: string | null;
+  selectedUnitIds?: readonly string[];
+  filterIds?: readonly (string | null)[] | null;
   refresh: () => Promise<unknown>;
 }) {
   const locale = useLocale();
+  const speaker = useDesktopTranscriptionSpeakerController({
+    ...input,
+    locale,
+    layers: input.layers ?? [],
+    selectedUnitIds: input.selectedUnitIds ?? [],
+  });
+  const metadata = useDesktopTranscriptionMetadataController({
+    ...input,
+    locale,
+    layers: input.layers ?? [],
+    selectedUnitIds: input.selectedUnitIds ?? [],
+    enabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
+  });
   const toast = useToast();
   const [modes, setModes] = useState<Record<string, SpeakerLaneMode>>({});
   const [locks, setLocks] = useState<Record<string, Record<string, number>>>({});
@@ -88,6 +113,7 @@ export function useDesktopTranscriptionLaneController(input: {
   const layouts = useMemo(() => {
     const out = new Map<string, SpeakerLaneLayout>();
     for (const layer of input.layers ?? []) {
+      if (layer.contentType === 'point') continue;
       out.set(
         layer.id,
         layoutSpeakerLane(
@@ -171,6 +197,14 @@ export function useDesktopTranscriptionLaneController(input: {
     };
     return {
       layoutOf: (layerId: string) => layouts.get(layerId),
+      isSpeakerLayer: (layerId: string) =>
+        input.layers?.find((layer) => layer.id === layerId)?.contentType !== 'translation',
+      canLock: (layerId: string) =>
+        laneLockRow(
+          latest.current.layers?.find((layer) => layer.id === layerId)?.units ?? [],
+          latest.current.selectedUnitId,
+          layouts.get(layerId)?.cards,
+        ) !== null,
       modeOf: (layerId: string): SpeakerLaneMode => modes[layerId] ?? 'single',
       nameOf: (speakerId: string | null) =>
         speakerId === null
@@ -220,8 +254,13 @@ export function useDesktopTranscriptionLaneController(input: {
       clear: (unitId: string) => {
         void run('speakers.clear', { unitIds: [unitId] }).catch(fail);
       },
+      ...(featureFlags.desktopTranscriptionBatchEditingEnabled ? speaker : {}),
+      metadata: metadata.metadata,
+      dialog: featureFlags.desktopTranscriptionBatchEditingEnabled
+        ? createElement(Fragment, null, speaker.dialog, metadata.dialog)
+        : null,
     };
-  }, [input.layers, layouts, locale, locks, modes, speakers, toast]);
+  }, [input.layers, layouts, locale, locks, modes, speakers, toast, speaker, metadata]);
 }
 
 function readMode(manuscriptId: string): string | null {

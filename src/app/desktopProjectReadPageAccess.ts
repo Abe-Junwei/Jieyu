@@ -10,7 +10,7 @@ export type {
   CorpusQueryItem,
   CorpusTextSpan,
 } from '../db/desktop/corpusQuery';
-export type { ContentNoteCategory } from '../db/desktop/notes';
+export type { ContentNote, ContentNoteCategory } from '../db/desktop/notes';
 export type { Speaker } from '../db/desktop/speakers';
 export type { ProjectBridge, ProjectLanguage, ProjectOrthography } from '../db/desktop/catalog';
 export { CUSTOM_FIELD_TARGETS, CUSTOM_FIELD_TYPES } from '../db/desktop/customFieldValidation';
@@ -21,3 +21,5 @@ export {
 } from '../db/desktop/projectRead';
 
 export type { SplitTextPreview, FormalCut } from '../db/desktop/unitSplitTextPlan';
+
+export type { UnitViewScope, UnitViewGuard } from '../db/desktop/operationContract';

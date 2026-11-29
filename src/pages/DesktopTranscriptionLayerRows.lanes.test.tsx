@@ -2,16 +2,39 @@
  * @vitest-environment jsdom
  */
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DesktopTranscriptionEdgeChrome } from './DesktopTranscriptionEdgeChrome';
 import { buildLayerTree, emptyFold } from './desktopTranscriptionLayerTree';
 import { DesktopTranscriptionLayerRows } from './DesktopTranscriptionLayerRows';
-import { layoutSpeakerLane, type SpeakerLaneChrome } from './desktopSpeakerLanes';
+import { layoutSpeakerLane, speakerPaint, type SpeakerLaneChrome } from './desktopSpeakerLanes';
 
 afterEach(() => cleanup());
 
 describe('speaker lane paint', () => {
+  it('keeps speaker identity on the host but does not paint its name onto a translation', () => {
+    const layout = layoutSpeakerLane(
+      [{ id: 'u', startTime: 0, endTime: 1, speakerId: 'ada' }],
+      'single',
+      {},
+    );
+    const chrome: SpeakerLaneChrome = {
+      layoutOf: () => layout,
+      nameOf: () => '阿达',
+      isSpeakerLayer: (id) => id !== 'translation',
+      modeOf: () => 'single',
+      menu: { recent: [], rest: [] },
+      setMode: vi.fn(),
+      cycle: vi.fn(),
+      lock: vi.fn(),
+      clearConflicts: vi.fn(),
+      assign: vi.fn(),
+      clear: vi.fn(),
+    };
+    expect(speakerPaint(chrome, 'translation', 'u')).not.toHaveProperty('speakerName');
+    expect(speakerPaint(chrome, 'transcription', 'u')).toHaveProperty('speakerName', '阿达');
+  });
+
   it('shows the speaker name and the overlap count on a single row', () => {
     const layout = layoutSpeakerLane(
       [
@@ -120,6 +143,8 @@ describe('speaker lane paint', () => {
         }}
       />,
     );
+    expect(screen.queryByRole('menuitem', { name: '白玛' })).toBeNull();
+    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: '说话人' }));
     const items = screen.getAllByRole('menuitem').map((node) => node.textContent);
     const speaker = items.indexOf('阿达  当前');
     expect(items.slice(speaker, speaker + 4)).toEqual(['阿达  当前', '白玛', '达瓦', '清除']);

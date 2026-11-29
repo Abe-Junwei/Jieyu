@@ -1,0 +1,31 @@
+/* Complete Lucide geometry: the dashed ring distinguishes tentative from certain. */
+.self-certainty-badge.self-certainty-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  opacity: 1;
+  color: var(--text-on-action);
+  pointer-events: none;
+}
+
+.self-certainty-badge.timeline-annotation-self-certainty--certain {
+  background: var(--state-success-text);
+}
+
+.self-certainty-badge.timeline-annotation-self-certainty--not-understood {
+  background: var(--state-danger-text);
+}
+
+.self-certainty-badge.timeline-annotation-self-certainty--uncertain {
+  background: var(--certainty-uncertain-fill);
+  color: var(--brand-on);
+  outline: 0.5px solid var(--certainty-uncertain-edge);
+  outline-offset: -0.5px;
+}

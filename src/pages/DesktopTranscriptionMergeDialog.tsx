@@ -33,6 +33,7 @@ export function keptOnFullestRow(
 }
 
 export interface MergePreviewView {
+  unitIds?: string[];
   texts?: {
     layerId: string;
     name: Record<string, string>;
@@ -75,8 +76,11 @@ export function DesktopTranscriptionMergeDialog(props: {
   const tooMany = fullest > CAP;
   const blocked = props.stale || keptOnFullestRow(preview.earlier, preview.later, discard) > CAP;
   const gap = (preview.gapMs / 1000).toFixed(3);
+  const batch = (preview.unitIds?.length ?? 2) > 2;
   const detail =
-    (preview.texts?.length ?? 0) > 1 || preview.texts?.some((row) => row.draft !== null) === true;
+    batch ||
+    (preview.texts?.length ?? 0) > 1 ||
+    preview.texts?.some((row) => row.draft !== null) === true;
 
   const clipKey = clips.map((clip) => clip.id).join('\n');
   useEffect(() => {
@@ -134,11 +138,21 @@ export function DesktopTranscriptionMergeDialog(props: {
     <ModalPanel
       isOpen
       compact
-      className="desktop-tx-merge desktop-tx-orthography-dialog"
-      bodyClassName="desktop-tx-orthography-form"
+      hideCloseButton={batch}
+      className={`desktop-tx-merge desktop-tx-orthography-dialog${batch ? ' desktop-tx-merge--batch' : ''}`}
+      bodyClassName="desktop-tx-orthography-form desktop-tx-merge__body"
+      headerClassName="desktop-tx-merge__header"
+      footerClassName="desktop-tx-merge__footer"
+      titleClassName="desktop-tx-merge__title"
       closeLabel={t(locale, 'app.desktopTranscription.cancel')}
       onClose={props.onCancel}
-      title={t(locale, 'app.desktopTranscription.mergeTitle')}
+      title={
+        (preview.unitIds?.length ?? 2) > 2
+          ? tf(locale, 'app.desktopTranscription.mergeSelectedTitle', {
+              count: preview.unitIds!.length,
+            })
+          : t(locale, 'app.desktopTranscription.mergeTitle')
+      }
       footer={
         <>
           <button autoFocus type="button" className="btn btn-secondary" onClick={props.onCancel}>
@@ -165,6 +179,7 @@ export function DesktopTranscriptionMergeDialog(props: {
         </>
       }
     >
+      {batch ? <p>{t(locale, 'app.desktopTranscription.mergeSummary')}</p> : null}
       {preview.gapMs > 0 ? <p>{tf(locale, 'app.desktopTranscription.mergeGap', { gap })}</p> : null}
       {preview.noteCount > 0 ? (
         <p>{tf(locale, 'app.desktopTranscription.mergeNotes', { notes: preview.noteCount })}</p>
@@ -176,18 +191,21 @@ export function DesktopTranscriptionMergeDialog(props: {
       {detail
         ? preview.texts?.map((row) => (
             <section key={row.layerId}>
-              <h3>{layerLabel(row.name, locale, row.layerId)}</h3>
+              {batch ? null : <h3>{layerLabel(row.name, locale, row.layerId)}</h3>}
               <label>
+                {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
                 {t(locale, 'app.desktopTranscription.officialText')}
                 <input readOnly value={row.official} />
               </label>
               {row.draft === null ? null : (
                 <label>
+                  {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
                   {t(locale, 'app.desktopTranscription.unsavedDraft')}
                   <input readOnly value={row.draft} />
                 </label>
               )}
               <label>
+                {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
                 {t(locale, 'app.desktopTranscription.mergeResult')}
                 <input
                   value={texts[row.layerId] ?? row.result}

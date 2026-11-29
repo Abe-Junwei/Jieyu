@@ -1,4 +1,6 @@
-import { createPortal } from 'react-dom';
+import { featureFlags } from '../ai/config/featureFlags';
+import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
+import { transcriptionSpeakerMenuItem } from './desktopTranscriptionSpeakerMenuItem';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, tf, type DictKey, type Locale } from '../i18n';
 import type { UnitDeletePreview } from '../app/desktopProjectReadPageAccess';
@@ -43,6 +45,10 @@ export function DesktopTranscriptionEdgeChrome(props: {
     sub?: true;
     canLink: boolean;
     skipped: boolean;
+    targetCount?: number;
+    invalidTargets?: boolean;
+    audio?: boolean;
+    canClearText?: boolean;
   } | null;
   deletePrompt: { unitIds: string[]; counts: UnitDeletePreview; textLayerId?: string } | null;
   onRebase: (edge: TimeEdge) => void;
@@ -53,22 +59,26 @@ export function DesktopTranscriptionEdgeChrome(props: {
   onCloseMenu: () => void;
   onLink: () => void;
   onClearText: () => void;
-  onToggleSkip: () => void;
+  onToggleSkip: (skip?: boolean) => void;
   onAskDelete: () => void;
   onAskSplit?: () => void;
+  splitDisabledReason?: string | undefined;
   canMerge?: boolean;
   onAskMerge?: () => void;
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
+  metadataItems?: ContextMenuItem[] | undefined;
   speakers?: {
     recent: readonly { id: string; name: string }[];
     rest: readonly { id: string; name: string }[];
     currentId: string | null;
     onAssign: (speakerId: string) => void;
     onClear: () => void;
+    onCreate?: () => void;
   };
 }) {
   const { locale } = props;
+
   return (
     <>
       {props.place === null ? null : (
@@ -152,108 +162,15 @@ export function DesktopTranscriptionEdgeChrome(props: {
           {props.tip.text}
         </div>
       )}
-      {props.menu === null
-        ? null
-        : createPortal(
-            <>
-              <button
-                type="button"
-                className="desktop-tx-menu-backdrop"
-                aria-label={t(locale, 'app.desktopTranscription.cancel')}
-                onClick={props.onCloseMenu}
-              />
-              <div
-                className="desktop-tx-menu desktop-tx-menu-fixed"
-                style={{ left: props.menu.x, top: props.menu.y }}
-                role="menu"
-              >
-                {props.menu.canLink ? (
-                  <button type="button" role="menuitem" onClick={props.onLink}>
-                    {t(locale, 'app.desktopTranscription.linkBoundary')}
-                  </button>
-                ) : null}
-                <button type="button" role="menuitem" onClick={props.onToggleSkip}>
-                  {t(
-                    locale,
-                    props.menu.skipped
-                      ? 'transcription.wave.unskipProcessing'
-                      : 'transcription.wave.skipProcessing',
-                  )}
-                </button>
-                {props.menu.layerName === undefined ? null : (
-                  <button type="button" role="menuitem" onClick={props.onClearText}>
-                    {tf(locale, 'app.desktopTranscription.clearLayerText', {
-                      layer: props.menu.layerName,
-                    })}
-                  </button>
-                )}
-                {props.speakers === undefined ? null : (
-                  <>
-                    <div className="desktop-tx-menu__rule" role="separator" />
-                    {props.speakers.recent.map((speaker) => (
-                      <button
-                        key={speaker.id}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => props.speakers?.onAssign(speaker.id)}
-                      >
-                        {speaker.id === props.speakers?.currentId
-                          ? tf(locale, 'app.desktopTranscription.speakerCurrent', {
-                              name: speaker.name,
-                            })
-                          : speaker.name}
-                      </button>
-                    ))}
-                    {props.speakers.recent.length > 0 && props.speakers.rest.length > 0 ? (
-                      <div className="desktop-tx-menu__rule" role="separator" />
-                    ) : null}
-                    {props.speakers.rest.map((speaker) => (
-                      <button
-                        key={speaker.id}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => props.speakers?.onAssign(speaker.id)}
-                      >
-                        {speaker.name}
-                      </button>
-                    ))}
-                    <button type="button" role="menuitem" onClick={props.speakers.onClear}>
-                      {t(locale, 'app.desktopTranscription.speakerClear')}
-                    </button>
-                  </>
-                )}
-                {props.menu.layerName !== undefined && props.menu.sub !== true ? null : (
-                  <>
-                    <button type="button" role="menuitem" onClick={props.onAskDelete}>
-                      {t(
-                        locale,
-                        props.menu.sub === true
-                          ? 'app.desktopTranscription.deleteSubSegment'
-                          : 'app.desktopTranscription.deleteSegment',
-                      )}
-                    </button>
-                    {props.onAskSplit === undefined ? null : (
-                      <button type="button" role="menuitem" onClick={props.onAskSplit}>
-                        {t(locale, 'app.desktopTranscription.splitSegment')}
-                      </button>
-                    )}
-                    {props.onAskMerge === undefined ? null : (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        disabled={props.canMerge !== true}
-                        onClick={props.onAskMerge}
-                      >
-                        {t(locale, 'app.desktopTranscription.mergeNext')}
-                        <span className="desktop-tx-menu__key">⌘M</span>
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            </>,
-            document.body,
-          )}
+      {props.menu === null ? null : (
+        <ContextMenu
+          x={props.menu.x}
+          y={props.menu.y}
+          items={edgeMenuItems(props)}
+          onClose={props.onCloseMenu}
+          appearance="desktop-transcription"
+        />
+      )}
       {props.deletePrompt === null ? null : (
         <ModalPanel
           isOpen
@@ -332,4 +249,98 @@ function DeleteCounts(props: { locale: Locale; counts: UnitDeletePreview }) {
       ))}
     </ul>
   );
+}
+
+function edgeMenuItems(
+  props: Parameters<typeof DesktopTranscriptionEdgeChrome>[0],
+): ContextMenuItem[] {
+  const { menu, locale } = props;
+  if (!menu) return [];
+  const count = menu.targetCount ?? 1;
+  const batch = featureFlags.desktopTranscriptionBatchEditingEnabled && count > 1;
+  const items: ContextMenuItem[] = [];
+  const invalid = menu.invalidTargets === true;
+  const scopeReason = invalid ? t(locale, 'app.desktopTranscription.menuMixedScope') : undefined;
+  const related = menu.layerName !== undefined && menu.sub !== true;
+  if (!invalid && count === 1 && menu.canLink)
+    items.push({
+      label: t(locale, 'app.desktopTranscription.linkBoundary'),
+      onClick: props.onLink,
+    });
+  items.push({
+    label: batch
+      ? tf(
+          locale,
+          menu.skipped
+            ? 'app.desktopTranscription.resumeSelected'
+            : 'app.desktopTranscription.skipSelected',
+          { count },
+        )
+      : t(
+          locale,
+          related
+            ? menu.skipped
+              ? 'app.desktopTranscription.menuSegmentResume'
+              : 'app.desktopTranscription.menuSegmentSkip'
+            : menu.skipped
+              ? 'transcription.wave.unskipProcessing'
+              : 'transcription.wave.skipProcessing',
+        ),
+    disabled: invalid,
+    disabledReason: scopeReason,
+    onClick: () => props.onToggleSkip(!menu.skipped),
+  });
+  if (menu.layerName !== undefined && !menu.audio && !invalid && menu.canClearText === true)
+    items.push({
+      label: tf(locale, 'app.desktopTranscription.clearLayerText', { layer: menu.layerName }),
+      onClick: props.onClearText,
+    });
+  items.push(...(props.metadataItems ?? []));
+  if (props.speakers)
+    items.push(
+      transcriptionSpeakerMenuItem(locale, {
+        ...props.speakers,
+        owningSegment: related,
+        disabledReason: scopeReason,
+      }),
+    );
+  if (!menu.audio && (menu.layerName === undefined || menu.sub === true)) {
+    if (props.onAskSplit && !invalid && count === 1 && !props.splitDisabledReason)
+      items.push({
+        label: t(locale, 'app.desktopTranscription.splitSegment'),
+        onClick: props.onAskSplit,
+        separatorBefore: true,
+      });
+    if (props.onAskMerge)
+      items.push({
+        label: batch
+          ? tf(locale, 'app.desktopTranscription.mergeSelected', { count })
+          : t(locale, 'app.desktopTranscription.mergeNext'),
+        disabled: invalid || props.canMerge !== true,
+        disabledReason:
+          scopeReason ??
+          (props.canMerge !== true
+            ? t(locale, 'app.desktopTranscription.menuMergeUnavailable')
+            : undefined),
+        onClick: props.onAskMerge,
+        shortcut: '⌘M',
+      });
+    items.push({
+      danger: true,
+      disabled: invalid,
+      disabledReason: scopeReason,
+      label:
+        count > 1
+          ? tf(locale, 'app.desktopTranscription.deleteSelected', { count })
+          : t(
+              locale,
+              menu.sub
+                ? 'app.desktopTranscription.deleteSubSegment'
+                : 'app.desktopTranscription.deleteSegment',
+            ),
+      onClick: props.onAskDelete,
+      separatorBefore: true,
+    });
+  }
+  return items;
 }

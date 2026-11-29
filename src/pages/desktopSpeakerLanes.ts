@@ -1,3 +1,5 @@
+import { contextTargetIds } from './desktopTranscriptionMenuContext';
+import type { TranscriptionMetadata } from './useDesktopTranscriptionMetadataController';
 import type { CSSProperties } from 'react';
 import { buildSpeakerLayerLayoutWithOptions } from '../utils/speakerLayerLayout';
 
@@ -19,9 +21,12 @@ export interface SpeakerLaneCard {
 }
 
 export interface SpeakerLaneChrome {
+  metadata?: TranscriptionMetadata;
   layoutOf: (layerId: string) => SpeakerLaneLayout | undefined;
+  canLock?: (layerId: string) => boolean;
   modeOf: (layerId: string) => SpeakerLaneMode;
   nameOf: (speakerId: string | null) => string;
+  isSpeakerLayer?: (layerId: string) => boolean;
   menu: {
     recent: { id: string; name: string }[];
     rest: { id: string; name: string }[];
@@ -30,8 +35,9 @@ export interface SpeakerLaneChrome {
   cycle: (layerId: string) => void;
   lock: (layerId: string) => void;
   clearConflicts: (layerId: string) => void;
-  assign: (unitId: string, speakerId: string) => void;
-  clear: (unitId: string) => void;
+  assign: (unitId: string, speakerId: string, unitIds?: readonly string[]) => void;
+  clear: (unitId: string, unitIds?: readonly string[]) => void;
+  newSpeaker?: (unitId: string, unitIds?: readonly string[]) => void;
 }
 
 export interface SpeakerLaneLayout {
@@ -206,12 +212,14 @@ export function speakerMenuOrder(
 export function laneLabelProps(chrome: SpeakerLaneChrome | undefined, layerId: string) {
   if (chrome === undefined) return {};
   const layout = chrome.layoutOf(layerId);
+  if (!layout) return {};
   return {
     ...(layout !== undefined && layout.overlapCount > 0
       ? { overlapCount: layout.overlapCount }
       : {}),
     lane: {
       mode: chrome.modeOf(layerId),
+      lockable: chrome.canLock?.(layerId) ?? true,
       conflicts: (layout?.conflictSpeakerIds.length ?? 0) > 0,
       onMode: (mode: SpeakerLaneMode) => chrome.setMode(layerId, mode),
       onLock: () => chrome.lock(layerId),
@@ -223,22 +231,37 @@ export function laneLabelProps(chrome: SpeakerLaneChrome | undefined, layerId: s
 export function speakerMenuProps(
   chrome: SpeakerLaneChrome | undefined,
   layers: readonly { units: readonly { id: string; speakerId?: string | null }[] }[] | undefined,
-  menu: { unitId: string } | null,
+  menu: { unitId: string; layerId?: string; unitIds?: readonly string[] } | null,
   close: () => void,
+  textLayerId?: string | null,
 ) {
   if (chrome === undefined || menu === null) return {};
   const unitId = menu.unitId;
   return {
+    metadataItems: chrome.metadata?.items(
+      unitId,
+      menu.layerId ?? textLayerId ?? undefined,
+      menu.unitIds,
+    ),
     speakers: {
       recent: chrome.menu.recent,
       rest: chrome.menu.rest,
       currentId: speakerOn(layers, unitId),
+      values: contextTargetIds(unitId, menu.unitIds ?? []).map((id) => speakerOn(layers, id)),
       onAssign: (speakerId: string) => {
-        chrome.assign(unitId, speakerId);
+        chrome.assign(unitId, speakerId, menu.unitIds);
         close();
       },
+      ...(chrome.newSpeaker === undefined
+        ? {}
+        : {
+            onCreate: () => {
+              chrome.newSpeaker?.(unitId, menu.unitIds);
+              close();
+            },
+          }),
       onClear: () => {
-        chrome.clear(unitId);
+        chrome.clear(unitId, menu.unitIds);
         close();
       },
     },
@@ -260,11 +283,15 @@ export function speakerPaint(
   chrome: SpeakerLaneChrome | undefined,
   layerId: string,
   unitId: string,
+  showName = true,
 ) {
   const layout = chrome?.layoutOf(layerId);
   const card = layout?.cards.get(unitId);
   const frameStyle = speakerCardFrame(layout, unitId);
-  const name = chrome?.nameOf(card?.speakerId ?? null) ?? '';
+  const name =
+    showName && chrome?.isSpeakerLayer?.(layerId) !== false
+      ? (chrome?.nameOf(card?.speakerId ?? null) ?? '')
+      : '';
   return {
     ...(frameStyle === undefined ? {} : { frameStyle }),
     ...(name === '' ? {} : { speakerName: name }),
@@ -272,4 +299,13 @@ export function speakerPaint(
       ? {}
       : { overlapCycleIndicator: card.cycle, onCycleOverlap: () => chrome?.cycle(layerId) }),
   };
+}
+
+export function metadataPaint(
+  chrome: SpeakerLaneChrome | undefined,
+  layerId: string | null,
+  unitId: string,
+) {
+  if (layerId === null) return {};
+  return chrome?.metadata?.paint(unitId, layerId) ?? {};
 }

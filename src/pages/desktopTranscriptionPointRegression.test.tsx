@@ -125,7 +125,9 @@ describe('point craft regressions', () => {
       wrapper: wrap,
     });
     act(() => result.current.editPoint('a', 'saved'));
-    act(() => result.current.commitLabel());
+    act(() => {
+      void result.current.commitLabel();
+    });
     act(() => result.current.editPoint('b', 'new draft'));
     await act(async () => {
       finish();

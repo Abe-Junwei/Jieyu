@@ -1,3 +1,12 @@
+import { useDesktopTranscriptionSpeakerFilterController } from './useDesktopTranscriptionSpeakerFilterController';
+import {
+  playbackUnits,
+  transcriptionSelectionScope,
+  selectionRow,
+} from './desktopTranscriptionSpeakerFilter';
+import { contextTargetIds } from './desktopTranscriptionMenuContext';
+import { featureFlags } from '../ai/config/featureFlags';
+import { speakerMenuProps } from './desktopSpeakerLanes';
 import { DesktopTranscriptionDraftConflictDialog } from './DesktopTranscriptionDraftConflictDialog';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
@@ -5,21 +14,17 @@ import { TimeRuler } from '../components/TimeRuler';
 import { DesktopTranscriptionOralTools } from './DesktopTranscriptionOralTools';
 import { RegionActionOverlay } from '../components/transcription/RegionActionOverlay';
 import { IconTipButton } from '../components/ui/IconTip';
-import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { ToastProvider } from '../contexts/ToastContext';
 import { readDesktopProjectHost } from '../desktop/projectReadHost';
 import { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import { layerTextStore, textKey } from './desktopTranscriptionTextKey';
-import { t, tf, useLocale } from '../i18n';
+import { t, useLocale } from '../i18n';
 import { DesktopNoAudioState } from './DesktopNoAudioState';
-import { JIEYU_ICON_INLINE, JIEYU_ICON_WAVE, JIEYU_ICON_WAVE_PLAY } from '../utils/jieyuIcon';
 import { getWaveformDisplayHeights } from '../utils/waveformDisplayMode';
-import { msToSec } from '../utils/timeMs';
 import { DesktopTranscriptionSidePane } from './DesktopTranscriptionSidePane';
 import {
-  DesktopRateControl,
-  DesktopViewControls,
+  DesktopPlaybackControls,
   DesktopZoomControls,
   formatManuscriptDuration,
 } from './DesktopTranscriptionWorkspaceControls';
@@ -34,11 +39,11 @@ import { mergeBody } from './desktopTranscriptionMerge';
 import { useDesktopTranscriptionMergeController } from './useDesktopTranscriptionMergeController';
 import { readDesktopCorpusLocate } from './desktopCorpusLocate';
 import { useDesktopProjectReadController } from './useDesktopProjectReadController';
-import { useDesktopTranscriptionSelectionController } from './useDesktopTranscriptionSelectionController';
 import {
-  getTranscriptionPlaybackClockSnapshot,
-  subscribeTranscriptionPlaybackClock,
-} from '../hooks/transcription/transcriptionPlaybackClock';
+  useDesktopTranscriptionSelectionController,
+  type SelectionModifiers,
+} from './useDesktopTranscriptionSelectionController';
+import { getTranscriptionPlaybackClockSnapshot } from '../hooks/transcription/transcriptionPlaybackClock';
 import { useDesktopLayerView } from './useDesktopLayerView';
 import { useDesktopTranscriptionLayerController } from './useDesktopTranscriptionLayerController';
 import { useDesktopTranscriptionLaneController } from './useDesktopTranscriptionLaneController';
@@ -54,7 +59,6 @@ import {
   type WaveSkip,
 } from './DesktopTranscriptionLane';
 import {
-  formatPlaybackTime,
   useDesktopTranscriptionMediaController,
   type DesktopPlaybackUnit,
 } from './useDesktopTranscriptionMediaController';
@@ -62,31 +66,6 @@ import '../styles/pages/desktop-transcription-workspace.css';
 import '../styles/pages/transcription-waveform.css';
 
 export { desktopSegmentFrame } from './desktopTranscriptionEdgeView';
-
-function PlaybackReadout({ duration, noAudio }: { duration: number; noAudio: boolean }) {
-  const currentRef = useRef<HTMLSpanElement>(null);
-  const totalRef = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const currentEl = currentRef.current;
-    const totalEl = totalRef.current;
-    if (!currentEl || !totalEl) return undefined;
-    const paint = () => {
-      currentEl.textContent = noAudio
-        ? '00:00:00.000'
-        : formatPlaybackTime(getTranscriptionPlaybackClockSnapshot());
-      totalEl.textContent = noAudio ? '/ —' : `/ ${formatPlaybackTime(duration)}`;
-    };
-    paint();
-    if (noAudio) return undefined;
-    return subscribeTranscriptionPlaybackClock(paint);
-  }, [duration, noAudio]);
-  return (
-    <span className="desktop-tx-readout" data-testid="desktop-playback-readout">
-      <span ref={currentRef} className="desktop-tx-readout__current" />
-      <span ref={totalRef} className="desktop-tx-readout__total" />
-    </span>
-  );
-}
 
 export function DesktopTranscriptionWorkspacePage() {
   return (
@@ -98,7 +77,8 @@ export function DesktopTranscriptionWorkspacePage() {
 
 function DesktopTranscriptionWorkspace() {
   const locale = useLocale();
-  const host = readDesktopProjectHost();
+  const filter = useDesktopTranscriptionSpeakerFilterController(readDesktopProjectHost());
+  const host = filter.host;
   const tierRef = useRef<HTMLDivElement | null>(null);
   const textWheelRef = useRef<HTMLDivElement | null>(null);
   const waveHostRef = useRef<HTMLDivElement | null>(null);
@@ -114,6 +94,8 @@ function DesktopTranscriptionWorkspace() {
     true,
     locate === null ? null : { manuscriptId: locate.manuscriptId, layerId: locate.layerId },
   );
+  const visible = filter.project(read.sessionId, read.model);
+  const viewModel = visible.model;
   const layerView = useDesktopLayerView(read.model?.manuscriptId ?? null);
   const textStore = layerTextStore(read);
   const oralGate = useRef({
@@ -142,32 +124,23 @@ function DesktopTranscriptionWorkspace() {
   }, [draft, host]);
 
   const sourceUnits = read.model?.units;
-  const units = useMemo(
-    (): readonly DesktopPlaybackUnit[] =>
-      (sourceUnits ?? []).flatMap((unit) =>
-        unit.startMs === null || unit.endMs === null
-          ? []
-          : [
-              {
-                id: unit.id,
-                startTime: msToSec(unit.startMs),
-                endTime: msToSec(unit.endMs),
-                text: unit.text,
-                confidence: unit.confidence,
-                skipProcessing: unit.skipProcessing,
-              },
-            ],
-      ),
-    [sourceUnits],
-  );
+  const shownUnits = viewModel?.units;
+  const units = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
   const hasAudio = (read.model?.audioUrl ?? null) !== null;
-  const selection = useDesktopTranscriptionSelectionController(locate?.unitId ?? null);
-  const selectPlaybackUnit = (unit: DesktopPlaybackUnit) => {
+  const selection = useDesktopTranscriptionSelectionController(
+    locate?.unitId ?? null,
+    transcriptionSelectionScope(read.sessionId, viewModel),
+  );
+  const selectPlaybackUnit = (unit: DesktopPlaybackUnit, event?: SelectionModifiers) => {
+    const modifiers = event
+      ? { metaKey: event.metaKey, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey }
+      : undefined;
+    const row = selectionRow(unit.id, units, viewModel?.layers);
     if (unit.id === selection.selectedUnitId) {
-      selection.selectUnit(unit);
+      selection.selectUnit(unit, modifiers, row);
       return;
     }
-    draft.leave(() => selection.selectUnit(unit));
+    draft.leave(() => selection.selectUnit(unit, modifiers, row));
   };
   const selectPlaybackUnits = (picked: readonly DesktopPlaybackUnit[]) => {
     const [first] = picked;
@@ -187,17 +160,47 @@ function DesktopTranscriptionWorkspace() {
     tierContainerRef: tierRef,
     waveformWheelCaptureRootRef: waveHostRef,
     tierWheelCaptureRootRef: textWheelRef,
-    onSelectUnit: (unitId) => {
+    onSelectUnit: (unitId, event) => {
       const unit = units.find((item) => item.id === unitId);
-      if (unit) selectPlaybackUnit(unit);
+      if (unit) selectPlaybackUnit(unit, event);
     },
     onRegionContextMenu: (unitId, x, y) => openWaveRegionMenu.current(unitId, x, y),
   });
   openWaveRegionMenu.current = (unitId, x, y) => {
     if (playback.isPlaying) playback.togglePlayback();
     const time = playback.timeAtClientX(x);
-    if (time !== null) setWaveMenu({ x, y, time, unitId });
+    if (time !== null) {
+      const unit = units.find((item) => item.id === unitId);
+      if (unit)
+        draft.leave(() =>
+          setWaveMenu({
+            x,
+            y,
+            time,
+            unitId,
+            unitIds: selection.contextUnit(unit),
+            scopeKey: `${read.sessionId}/${read.model?.manuscriptId}/${read.model?.layerId}/${visible.revision}`,
+          }),
+        );
+    }
   };
+  useEffect(() => {
+    if (waveMenu === null) return;
+    if (
+      waveMenu.scopeKey !==
+        `${read.sessionId}/${read.model?.manuscriptId}/${read.model?.layerId}/${visible.revision}` ||
+      (waveMenu.unitId !== null &&
+        JSON.stringify(waveMenu.unitIds) !== JSON.stringify(selection.selectedUnitIds))
+    )
+      setWaveMenu(null);
+  }, [
+    waveMenu,
+    visible.revision,
+    read.sessionId,
+    read.model?.manuscriptId,
+    read.model?.layerId,
+    selection.selectedUnitIds,
+  ]);
   selection.seekToRef.current = playback.seekTo;
   const selectedUnit = units.find((unit) => unit.id === selection.selectedUnitId) ?? null;
   const textSync = useRef({
@@ -216,7 +219,10 @@ function DesktopTranscriptionWorkspace() {
     sessionId: read.sessionId,
     units: sourceUnits ?? [],
     selectedUnitId: selection.selectedUnitId,
+    selectedUnitIds: selection.selectedUnitIds,
     textLayerId,
+    viewRevision: visible.revision,
+    textLayerName: read.model?.layers.find((layer) => layer.id === textLayerId)?.name,
     textOf: (id) => mergeBody(textLayerId, id, draft.draft, sourceUnits, textKey),
     prepareText: draft.persistForStructure,
     onCommitted: draft.structureCommitted,
@@ -227,10 +233,12 @@ function DesktopTranscriptionWorkspace() {
     locale,
     sessionId: read.sessionId,
     textLayerId,
+    viewRevision: visible.revision,
     units,
     draft: draft.draft,
     desktopCall: host?.desktopCall,
     playheadSec: getTranscriptionPlaybackClockSnapshot,
+    selectedUnitIds: selection.selectedUnitIds,
     prepareText: draft.persistForStructure,
     onCommitted: draft.structureCommitted,
     reload: () => read.refresh(),
@@ -256,6 +264,8 @@ function DesktopTranscriptionWorkspace() {
     manuscriptId: read.model?.manuscriptId ?? null,
     layers: read.model?.layers,
     selectedUnitId: selection.selectedUnitId,
+    selectedUnitIds: selection.selectedUnitIds,
+    filterIds: visible.ids,
     refresh: () => read.refresh(),
   });
   const layerActions = useDesktopTranscriptionLayerController({
@@ -277,7 +287,7 @@ function DesktopTranscriptionWorkspace() {
     sessionId: read.sessionId,
     manuscriptId: read.model?.manuscriptId ?? null,
     desktopCall: host?.desktopCall,
-    layers: read.model?.layers,
+    layers: viewModel?.layers,
     durationSec: playback.duration,
     playheadSec: () => getTranscriptionPlaybackClockSnapshot(),
     seekTo: playback.seekTo,
@@ -294,6 +304,14 @@ function DesktopTranscriptionWorkspace() {
     refresh: () => read.refresh(),
   });
   oralGate.current = { holding: oral.holding, leave: oral.leave };
+  filter.leaveRef.current = (go) =>
+    oral.leave(() =>
+      draft.leave(() => {
+        void points.commitLabel().then((ok) => {
+          if (ok !== false) go();
+        });
+      }),
+    );
   const [layerRequest, setLayerRequest] = useState<LayerListRequest | null>(null);
   const layerRequestNonce = useRef(0);
   const runLayerCommand = (layerId: string, command: LayerCommandId) => {
@@ -313,19 +331,39 @@ function DesktopTranscriptionWorkspace() {
     const action = command;
     setLayerRequest({ nonce: layerRequestNonce.current, layerId, action });
   };
-  const sideActions = useRef({ draft, read, selection, oral });
-  sideActions.current = { draft, read, selection, oral };
+  const sideActions = useRef({ draft, read, selection, oral, laneChrome });
+  sideActions.current = { draft, read, selection, oral, laneChrome };
   const playbackDuration = playback.duration;
   const readModel = read.model;
+  const directoryMenu = filter.enabled ? laneChrome.menu : null;
   const selectedUnitId = selection.selectedUnitId;
-  const manuscriptList = useMemo(
-    () => (
+  const canNewSpeaker = laneChrome.newSpeaker !== undefined;
+  const manuscriptList = useMemo(() => {
+    const directorySpeakers = directoryMenu ? [...directoryMenu.recent, ...directoryMenu.rest] : [];
+    return (
       <DesktopTranscriptionSidePane
         locale={locale}
         model={readModel}
         units={units}
         durationLabel={
           hasAudio && playbackDuration > 0 ? formatManuscriptDuration(playbackDuration) : null
+        }
+        speakerDirectory={
+          filter.enabled
+            ? {
+                locale,
+                scopeKey: `${read.sessionId}/${readModel?.manuscriptId}`,
+                speakers: directorySpeakers,
+                units: readModel?.layers.flatMap((layer) => layer.units) ?? [],
+                ids: visible.ids,
+                onToggle: filter.toggle,
+                onClear: filter.clear,
+                onCreate:
+                  selectedUnitId && canNewSpeaker
+                    ? () => sideActions.current.laneChrome.newSpeaker?.(selectedUnitId)
+                    : undefined,
+              }
+            : undefined
         }
         speakerCount={speakerCount}
         selectedUnitId={selectedUnitId}
@@ -345,23 +383,29 @@ function DesktopTranscriptionWorkspace() {
           if (unit) selectPlaybackUnitRef.current(unit);
         }}
       />
-    ),
-    [
-      hasAudio,
-      layerActions,
-      layerRequest,
-      locale,
-      playbackDuration,
-      readModel,
-      selectedUnitId,
-      speakerCount,
-      units,
-    ],
-  );
+    );
+  }, [
+    read.sessionId,
+    canNewSpeaker,
+    hasAudio,
+    layerActions,
+    layerRequest,
+    locale,
+    playbackDuration,
+    readModel,
+    selectedUnitId,
+    speakerCount,
+    directoryMenu,
+    visible,
+    filter.toggle,
+    filter.clear,
+    filter.enabled,
+    units,
+  ]);
   useRegisterAppSidePane({
     subtitle: '',
     content: manuscriptList,
-    enabled: hasAudio || units.length > 0,
+    enabled: hasAudio || (read.model?.layers.length ?? 0) > 0,
   });
 
   if (host === null) return <Navigate to="/" replace />;
@@ -375,91 +419,12 @@ function DesktopTranscriptionWorkspace() {
         <div className="desktop-tx-workspace__main">
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           {hasAudio ? (
-            <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
-              <IconTipButton
-                className="desktop-tx-play"
-                disabled={!playback.isReady}
-                label={t(
-                  locale,
-                  playback.isPlaying
-                    ? 'transcription.wave.toolbar.pause'
-                    : 'transcription.wave.toolbar.play',
-                )}
-                onClick={playback.togglePlayback}
-              >
-                <JieyuIcon
-                  name={playback.isPlaying ? 'Pause' : 'Play'}
-                  aria-hidden
-                  className={JIEYU_ICON_WAVE_PLAY}
-                />
-              </IconTipButton>
-              <IconTipButton
-                className="desktop-tx-icon"
-                label={t(locale, 'transcription.wave.toolbar.rewind10')}
-                onClick={() => playback.seekBySeconds(-10)}
-              >
-                <JieyuIcon name="SkipBack" aria-hidden className={JIEYU_ICON_WAVE} />
-              </IconTipButton>
-              <IconTipButton
-                className="desktop-tx-icon"
-                label={t(locale, 'transcription.wave.toolbar.forward10')}
-                onClick={() => playback.seekBySeconds(10)}
-              >
-                <JieyuIcon name="SkipForward" aria-hidden className={JIEYU_ICON_WAVE} />
-              </IconTipButton>
-              <DesktopRateControl
-                locale={locale}
-                rate={playback.playbackRate}
-                onChange={playback.setPlaybackRate}
-              />
-              <IconTipButton
-                className="desktop-tx-icon"
-                aria-pressed={playback.loop}
-                label={t(
-                  locale,
-                  playback.loop
-                    ? 'transcription.wave.toolbar.globalLoopOff'
-                    : 'transcription.wave.toolbar.globalLoopOn',
-                )}
-                onClick={() => playback.setLoop(!playback.loop)}
-              >
-                <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE} />
-              </IconTipButton>
-              <label className="desktop-tx-volume">
-                <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={playback.volume}
-                  style={{ '--volume-fill': `${playback.volume * 100}%` } as CSSProperties}
-                  aria-label={tf(locale, 'transcription.voiceWidget.signal.volume', {
-                    percent: Math.round(playback.volume * 100),
-                  })}
-                  onChange={(event) => playback.setVolume(Number(event.target.value))}
-                />
-              </label>
-              <PlaybackReadout duration={playback.duration} noAudio={false} />
-              <DesktopViewControls
-                locale={locale}
-                mode={playback.waveformDisplayMode}
-                onChange={playback.setWaveformDisplayMode}
-              />
-              <IconTipButton
-                className="desktop-tx-icon desktop-tx-compact"
-                aria-pressed={layerView.compact}
-                label={t(
-                  locale,
-                  layerView.compact
-                    ? 'app.desktopTranscription.compactOff'
-                    : 'app.desktopTranscription.compactOn',
-                )}
-                onClick={layerView.toggleCompact}
-              >
-                <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
-              </IconTipButton>
-            </div>
+            <DesktopPlaybackControls
+              locale={locale}
+              playback={playback}
+              compact={layerView.compact}
+              onToggleCompact={layerView.toggleCompact}
+            />
           ) : null}
           <div className="desktop-tx-stage">
             {hasAudio ? (
@@ -537,7 +502,21 @@ function DesktopTranscriptionWorkspace() {
                         const time = playback.timeAtClientX(event.clientX);
                         if (time === null) return;
                         if (playback.isPlaying) playback.togglePlayback();
+                        const unitId = waveMenuUnitAt(
+                          units,
+                          time,
+                          event.target,
+                          selection.selectedUnitId,
+                        );
+                        const unit = units.find((item) => item.id === unitId);
+                        const unitIds = unit
+                          ? contextTargetIds(unit.id, selection.selectedUnitIds)
+                          : [];
+                        if (unit && !selection.selectedUnitIds.includes(unit.id))
+                          selection.contextUnit(unit);
                         setWaveMenu({
+                          unitIds,
+                          scopeKey: `${read.sessionId}/${read.model?.manuscriptId}/${read.model?.layerId}/${visible.revision}`,
                           x: event.clientX,
                           y: event.clientY,
                           time,
@@ -647,7 +626,10 @@ function DesktopTranscriptionWorkspace() {
                 sessionId={read.sessionId}
                 manuscriptId={read.model?.manuscriptId ?? null}
                 layerId={read.model?.layerId ?? null}
-                layers={read.model?.layers}
+                layers={viewModel?.layers}
+                allLayers={read.model?.layers}
+                viewRevision={visible.revision}
+                filterActive={visible.ids !== null}
                 links={read.model?.links}
                 view={layerView}
                 desktopCall={host?.desktopCall}
@@ -661,10 +643,16 @@ function DesktopTranscriptionWorkspace() {
                 bodyDraft={draft.draft}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}
-                onCommitBody={() => void draft.commit()}
-                onSelectUnit={(unit) => {
+                onCommitBody={() =>
+                  void (featureFlags.desktopTranscriptionBatchEditingEnabled &&
+                  (waveMenu !== null || merge.dialog !== null)
+                    ? draft.persistForStructure()
+                    : draft.commit())
+                }
+                onPreserveBody={draft.persistForStructure}
+                onSelectUnit={(unit, modifiers) => {
                   points.clearSelection();
-                  selectPlaybackUnit(unit);
+                  selectPlaybackUnit(unit, modifiers);
                 }}
                 onSelectUnits={(picked) => {
                   points.clearSelection();
@@ -682,7 +670,8 @@ function DesktopTranscriptionWorkspace() {
                 waveCreateEnabled={!read.selectionPending}
                 waveSkipRef={waveSkipRef}
                 waveDeleteRef={waveDeleteRef}
-                onSplit={(unitId) => split.ask(unitId, 'playhead')}
+                onSplit={(unitId, time) => split.ask(unitId, time ?? 'playhead')}
+                splitDisabledReason={(unitId, time) => split.reason(unitId, time ?? 'playhead')}
                 canMerge={merge.canMerge}
                 onMerge={(unitId) => void merge.ask(unitId)}
                 waveStage={waveStage}
@@ -750,19 +739,35 @@ function DesktopTranscriptionWorkspace() {
         <DesktopTranscriptionWaveMenu
           locale={locale}
           menu={waveMenu}
+          {...(waveMenu.unitId === null
+            ? {}
+            : speakerMenuProps(
+                laneChrome,
+                read.model?.layers,
+                {
+                  unitId: waveMenu.unitId,
+                  ...(waveMenu.unitIds ? { unitIds: waveMenu.unitIds } : {}),
+                },
+                () => setWaveMenu(null),
+              ))}
           units={units}
+          selectedUnitIds={selection.selectedUnitIds}
           onClose={() => setWaveMenu(null)}
           onPlayFrom={(time) => {
             playback.seekTo(time);
             if (!playback.isPlaying) playback.togglePlayback();
           }}
-          onToggleSkip={(unitId) => waveSkipRef.current?.(unitId)}
-          onDelete={(unitId) => waveDeleteRef.current?.(unitId)}
+          onToggleSkip={(unitId, skip) => waveSkipRef.current?.(unitId, skip, waveMenu.unitIds)}
+          onDelete={(unitId) => waveDeleteRef.current?.(unitId, undefined, waveMenu.unitIds)}
           onSplit={(unitId, time) => split.ask(unitId, time)}
+          splitDisabledReason={
+            waveMenu.unitId === null ? undefined : split.reason(waveMenu.unitId, waveMenu.time)
+          }
           canMerge={merge.canMerge}
           onMerge={(unitId) => void merge.ask(unitId)}
         />
       )}
+      {laneChrome.dialog}
       {oral.ask ? (
         <DesktopOralLeaveDialog
           saving={oral.saving}

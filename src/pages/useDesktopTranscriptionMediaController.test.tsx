@@ -21,14 +21,14 @@ const player = vi.hoisted(() => ({
 const waveOptions = vi.hoisted(() => ({
   current: null as {
     onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
-    onRegionClick?: (regionId: string, time: number) => void;
+    onRegionClick?: (regionId: string, time: number, event?: MouseEvent) => void;
   } | null,
 }));
 
 vi.mock('../hooks/media/useWaveSurfer', () => ({
   useWaveSurfer: (options: {
     onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
-    onRegionClick?: (regionId: string, time: number) => void;
+    onRegionClick?: (regionId: string, time: number, event?: MouseEvent) => void;
   }) => {
     waveOptions.current = options;
     return player;
@@ -54,6 +54,22 @@ function press(key: string, init: KeyboardEventInit = {}) {
 }
 
 describe('useDesktopTranscriptionMediaController', () => {
+  it('forwards waveform Command and Shift modifiers to selection', () => {
+    const select = vi.fn();
+    renderHook(() =>
+      useDesktopTranscriptionMediaController({
+        mediaUrl: 'blob:test-audio',
+        units,
+        selectedUnitId: null,
+        tierContainerRef: { current: null },
+        onSelectUnit: select,
+      }),
+    );
+    const event = new MouseEvent('click', { metaKey: true, shiftKey: true });
+    waveOptions.current?.onRegionClick?.('u-a', 0.6, event);
+    expect(select).toHaveBeenCalledWith('u-a', event);
+  });
+
   it('uses space to resume from the playhead and shift+space to play the selected segment', () => {
     const tier = { current: null };
     const { result } = renderHook(() =>

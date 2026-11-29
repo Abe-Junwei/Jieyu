@@ -108,7 +108,7 @@ export function DesktopApp() {
                   aria-label={t(prefs.locale, 'app.leftRail.aria.navigation')}
                   onClickCapture={onRailClickCapture}
                 >
-                  {pane.desktopContextPane ? (
+                  {!pane.hideSidePane ? (
                     <IconTipTrigger
                       label={t(
                         prefs.locale,
@@ -129,6 +129,7 @@ export function DesktopApp() {
                         onClick={handleSidePaneToggle}
                       >
                         <JieyuIcon
+                          className={JIEYU_ICON_NAV}
                           name={pane.isSidePaneCollapsed ? 'PanelLeftOpen' : 'PanelLeftClose'}
                           aria-hidden
                         />
