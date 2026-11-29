@@ -1,3 +1,5 @@
+import { GuideUpdates } from './GuideUpdates.mjs'
+import { GuideUpdateReceipt } from './guideUpdateReceipt.mjs'
 import { h } from 'vue'
 import { useData } from 'vitepress'
 import DefaultTheme, { VPNavBarSearch } from 'vitepress/theme'
@@ -44,7 +46,7 @@ const Layout = {
       ? {
           // Embedded desktop help has no top bar: search heads the sidebar, close sits top-right.
           'sidebar-nav-before': () => h('div', { class: 'jieyu-sidebar-search' }, [h(VPNavBarSearch)]),
-          'layout-top': () => h(ReturnToApp)
+          'layout-top': () => [h(ReturnToApp), h(GuideUpdateReceipt)]
         }
       : {})
   }
@@ -53,7 +55,8 @@ const Layout = {
 export default {
   extends: DefaultTheme,
   Layout,
-  enhanceApp() {
+  enhanceApp({ app }) {
+    app.component('GuideUpdates', GuideUpdates)
     if (typeof document === 'undefined') return
     const syncTheme = () => {
       document.documentElement.dataset.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'

@@ -4,6 +4,9 @@
 // 3) Transcription page keys must be under `transcription.*`
 export const DICT_KEYS = [
   'app.help.open',
+  'app.help.hasUpdates',
+  'app.help.new',
+  'app.help.updateStorageFailed',
   'app.help.opening',
   'app.help.failed',
   'app.help.missing',

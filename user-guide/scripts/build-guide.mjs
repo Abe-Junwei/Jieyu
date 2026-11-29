@@ -7,7 +7,7 @@ import { rebuildGuideSearchIndexes } from './rebuild-guide-search.mjs';
 
 const target = process.argv[2] ?? 'web';
 if (!['web', 'desktop'].includes(target)) throw new Error(`Unknown guide build target: ${target}`);
-const { manifest, pages } = await readGuide();
+const { manifest, pages, updates } = await readGuide();
 const articles = selectedArticles(manifest);
 const stage = path.join(guideRoot, '.vitepress/staged', target);
 rmSync(stage, { recursive: true, force: true });
@@ -34,6 +34,7 @@ const contentDigest = guideContentDigest(guideRoot, articles, pages);
 process.env.JIEYU_GUIDE_TARGET = target;
 await build(guideRoot);
 const output = path.join(guideRoot, '.vitepress/dist', target);
+writeFileSync(path.join(output, 'updates.json'), JSON.stringify(updates, null, 2) + '\n');
 const topics = Object.fromEntries(articles.map((a) => [a.id, a.url]));
 for (const [topic, target] of Object.entries(manifest.topics ?? {})) {
   const [articleId, anchor] = target.split('#');

@@ -1,3 +1,5 @@
+import { groupUpdateBatches, updateKindLabels } from '../.vitepress/theme/guideUpdateData.mjs';
+import { readGuideUpdates } from './guide-updates.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync, lstatSync } from 'node:fs';
@@ -172,6 +174,8 @@ export function validateScreenshotsManifest(root, guideManifest) {
 /** Same bytes VitePress staging uses for build-info.contentDigest. */
 export function guideContentDigest(root, articles, pages) {
   const parts = [];
+  const updatesFile = path.join(root, 'updates.json');
+  if (existsSync(updatesFile)) parts.push('updates\0' + readFileSync(updatesFile, 'utf8'));
   for (const article of articles) {
     parts.push(article.source + '\0' + readFileSync(path.join(root, 'src', article.source)));
     const page = pages.get(article.url);
@@ -230,7 +234,18 @@ export async function readGuide(root = guideRoot) {
   }
   const screenshots = validateScreenshotsManifest(root, manifest);
   validatePages(root, selectedArticles(manifest), pages, screenshots);
-  return { manifest, pages, screenshots };
+  if (root === guideRoot && !existsSync(path.join(root, 'updates.json'))) throw new Error('Missing updates.json');
+  const updates = readGuideUpdates(root, pages);
+  // Print/search consume the same catalog; they do not execute Vue components.
+  for (const articleId of ['updates', 'update-history']) {
+    const page = [...pages.values()].find((p) => p.article.id === articleId);
+    if (!page) continue;
+    const selected = articleId === 'updates' ? updates.batches.slice(0, 1) : updates.batches;
+    const body = groupUpdateBatches(selected).map((batch) => `## ${batch.version} · 开发更新\n\n${batch.date}\n\n` + batch.changes.map((c) => `### ${updateKindLabels[c.kind]} · ${c.title} {#${c.id}}\n\n${c.summary}\n\n[查看操作说明](${c.url})`).join('\n\n')).join('\n\n') || '暂无已确认的更新。';
+    page.html = renderer.render(page.source.replace('<GuideUpdates />', body), { path: page.article.source, relativePath: page.article.source });
+  }
+
+  return { manifest, pages, screenshots, updates };
 }
 export function validatePages(root, articles, pages, screenshots = { images: [] }) {
   const allowed = new Set(articles.map((a) => a.url));

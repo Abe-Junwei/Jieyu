@@ -54,7 +54,7 @@ test('manual: help opens topic anchors in the app theme', async () => {
       HELP_BOUNDS,
     );
     const help = await helpPage(app);
-    await help.waitForURL(/save-recovery\.html\?theme=dark#outcome-unknown$/);
+    await help.waitForURL(/save-recovery\.html\?theme=dark(?:&[^#]*)?#outcome-unknown$/);
     await expect(help.locator('html')).toHaveClass(/dark/);
     await expect(help.locator('#outcome-unknown')).toBeVisible();
     await expect(help.locator('.VPSwitchAppearance')).toHaveCount(0);
@@ -81,7 +81,7 @@ test('manual: empty workspace links to the quick start anchor', async () => {
     await expect(page.getByTestId('desktop-no-audio')).toBeVisible();
     await page.getByRole('button', { name: 'View quick start (Chinese)', exact: true }).click();
     const help = await helpPage(app);
-    await help.waitForURL(/getting-started\.html\?theme=(light|dark)#import$/);
+    await help.waitForURL(/getting-started\.html\?theme=(light|dark)(?:&[^#]*)?#import$/);
     await expect(help.locator('#import')).toBeVisible();
   } finally {
     await app.close();
@@ -105,7 +105,7 @@ test('manual: guide is embedded in the main window, keeps the left rail and retu
     const help = await helpPage(app);
     const errors: string[] = [];
     help.on('pageerror', (error) => errors.push(error.message));
-    await help.waitForURL(/^jieyu-help:\/\/local\/\?theme=(light|dark)$/);
+    await help.waitForURL(/^jieyu-help:\/\/local\/\?theme=(light|dark)(?:&.*)?$/);
     await expect(help.locator('h1')).toBeVisible();
     expect(await browserWindowCount(app)).toBe(1);
     await expect(rail).toBeVisible();

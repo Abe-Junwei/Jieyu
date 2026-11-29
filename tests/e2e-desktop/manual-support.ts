@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export async function launchManualApp(locale: 'en-US' | 'zh-CN' = 'en-US'): Promise<ElectronApplication> {
-  const userData = mkdtempSync(join(tmpdir(), 'jieyu-manual-'));
+export async function launchManualApp(locale: 'en-US' | 'zh-CN' = 'en-US', retainedUserData?: string): Promise<ElectronApplication> {
+  const userData = retainedUserData ?? mkdtempSync(join(tmpdir(), 'jieyu-manual-'));
   const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.JIEYU_SQLITE_STORAGE_PORT;
@@ -15,7 +15,7 @@ export async function launchManualApp(locale: 'en-US' | 'zh-CN' = 'en-US'): Prom
   const app = await electron.launch(packagedApp
     ? { executablePath: packagedApp, args: [], env, locale, timeout: 60_000 }
     : { args: [join(process.cwd(), 'electron/dist/main.js')], env, locale, timeout: 60_000 });
-  app.process().once('exit', () => rmSync(userData, { recursive: true, force: true }));
+  if (!retainedUserData) app.process().once('exit', () => rmSync(userData, { recursive: true, force: true }));
   return app;
 }
 

@@ -12,7 +12,7 @@
     "docs:build:print": "node scripts/print-guide.mjs --html-only",
     "guide:pdf": "node scripts/print-guide.mjs",
     "guide:check": "node scripts/check-guide.mjs",
-    "test": "node --test scripts/guide.node-test.mjs scripts/guide-search.node-test.mjs"
+    "test": "node --test scripts/guide.node-test.mjs scripts/guide-search.node-test.mjs scripts/guide-updates.node-test.mjs"
   },
   "dependencies": {
     "minisearch": "^7.2.0"

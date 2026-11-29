@@ -148,3 +148,26 @@
 @media print { .custom-block, table { break-inside: avoid; } .jieyu-return-app { display: none; } }
 
 @media (max-width: 640px) { .vp-doc table { display: block; overflow-x: auto; } }
+
+/* Reviewed update summaries: flat article rows, restrained discovery labels. */
+.guide-update-item { padding: 20px 0; border-bottom: 1px solid var(--border-subtle); }
+.guide-update-item h3 { margin: 12px 0 8px; }
+.guide-update-item p { margin: 8px 0; color: var(--text-secondary); }
+.guide-update-label { display: inline-block; padding: 2px 8px; border-radius: 4px; background: var(--surface-canvas); color: var(--text-secondary); font-size: 12px; line-height: 20px; font-weight: 600; }
+.guide-update-label.is-new { background: var(--brand-tint); color: var(--mark-secondary); }
+.VPSidebarItem .text .guide-update-label { float: right; margin-left: 8px; padding: 0 6px; font-size: 11px; }
+.guide-update-date { color: var(--text-tertiary); font-size: 13px; }
+.guide-update-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 32px; }
+.guide-updates-page .vp-doc .custom-block.info {
+  margin: 20px 0 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+.guide-updates-page .vp-doc .custom-block.info .custom-block-title { display: none; }
+.guide-updates .guide-update-batch > h2 { margin-top: 28px; border-top: 0; padding-top: 0; }
+/* Local UpdateTypeChip exception: approved 16px glyph plus text, 8px gap. */
+.guide-update-type { display: inline-flex; align-items: center; gap: 8px; }
+.guide-update-type-icon { display: inline-flex; width: 16px; height: 16px; }

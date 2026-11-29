@@ -1,4 +1,5 @@
-import { closeHelpView, openHelpView, setHelpBounds } from './helpView';
+import { getHelpUpdates } from './helpUpdates';
+import { closeHelpView, openHelpView, setHelpBounds, helpRoot } from './helpView';
 import { HELP_SCHEME } from '../src/desktop/helpDocument';
 import { startLocalWhisper, stopLocalWhisper } from '../src/desktop/localWhisper';
 import {
@@ -318,6 +319,10 @@ function registerIpc(): void {
       return openHelpView(event.sender, topic, theme, bounds);
     },
   );
+  ipcMain.handle('desktop:help-updates-state', (event: IpcMainInvokeEvent) => {
+    if (!trustedHelpSender(event)) throw new Error('Help sender refused');
+    return getHelpUpdates(helpRoot());
+  });
   ipcMain.on('desktop:help-bounds', (event, bounds: unknown) => {
     if (!trustedHelpSender(event)) return;
     try {

@@ -1,3 +1,10 @@
+import { randomUUID } from 'node:crypto';
+import { acknowledgeHelpUpdates, helpUpdateReceiptData } from './helpUpdates';
+import {
+  makeHelpUpdateReceipt,
+  parseHelpUpdateAction,
+  type HelpUpdateReceipt,
+} from '../src/desktop/helpUpdateReceipt';
 import { app, BrowserWindow, WebContentsView, session, shell } from 'electron';
 import type { WebContents } from 'electron';
 import { readFile, stat } from 'node:fs/promises';
@@ -17,11 +24,12 @@ let view: WebContentsView | null = null;
 let host: BrowserWindow | null = null;
 let requesterContents: WebContents | null = null;
 let installed = false;
+let updateReceipt: HelpUpdateReceipt | null = null;
 let hostClosedListener: (() => void) | null = null;
 
 export const HELP_CLOSED_CHANNEL = 'desktop:help-closed';
 
-function helpRoot(): string {
+export function helpRoot(): string {
   // electron/dist/main.js → repository root during development.
   const appRoot = app.isPackaged
     ? app.getAppPath()
@@ -54,6 +62,16 @@ function installProtocol(root: string, hashes: Record<string, string[]>): void {
     (_details, callback) => callback({ cancel: true }),
   );
   partition.protocol.handle(HELP_SCHEME, async (request) => {
+    if (request.method === 'POST') {
+      const action =
+        view && !view.webContents.isDestroyed()
+          ? parseHelpUpdateAction(request.url, view.webContents.getURL(), updateReceipt)
+          : null;
+      if (!action) return new Response(null, { status: 403 });
+      await acknowledgeHelpUpdates(root, action.seen, action.features);
+      return new Response(null, { status: 204 });
+    }
+
     const resource = resolveHelpFile(root, request.url);
     if (!resource || !(await isFile(resource.file))) return new Response(null, { status: 404 });
     return new Response(await readFile(resource.file), {
@@ -94,6 +112,7 @@ function teardown(): WebContents | null {
   const window = host;
   if (window && hostClosedListener) window.removeListener('closed', hostClosedListener);
   hostClosedListener = null;
+  updateReceipt = null;
   view = null;
   host = null;
   requesterContents = null;
@@ -140,6 +159,8 @@ export async function openHelpView(
     !resolveHelpFile(root, HELP_ORIGIN + destination)
   )
     throw new Error(HELP_TOPIC_UNKNOWN);
+  const document = resolveHelpFile(root, HELP_ORIGIN + destination);
+  if (!document || !(await isFile(document.file))) throw new Error(HELP_CONTENT_MISSING);
   if (!installed) {
     installProtocol(
       root,
@@ -180,9 +201,16 @@ export async function openHelpView(
     requesterContents = requester;
   }
   view.setBounds(bounds);
+  const updateData = await helpUpdateReceiptData(root);
+  updateReceipt = makeHelpUpdateReceipt(randomUUID(), updateData.catalog, updateData.state);
   const hash = destination.indexOf('#');
   const route = hash < 0 ? destination : destination.slice(0, hash);
-  const query = theme === 'light' || theme === 'dark' ? `?theme=${theme}` : '';
+  const params = new URLSearchParams();
+  if (theme === 'light' || theme === 'dark') params.set('theme', theme);
+  params.set('receipt', updateReceipt.token);
+  params.set('unread', updateReceipt.ids.join(','));
+  params.set('features', updateReceipt.features.join(','));
+  const query = '?' + params.toString();
   await view.webContents.loadURL(
     HELP_ORIGIN + route + query + (hash < 0 ? '' : destination.slice(hash)),
   );

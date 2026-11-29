@@ -1,3 +1,5 @@
+import './styles/pages/desktop-help-updates.css';
+import { useDesktopHelpUpdatesController } from './pages/useDesktopHelpUpdatesController';
 import { useDesktopHelpController } from './pages/useDesktopHelpController';
 import { HELP_HOST_ATTRIBUTE } from './pages/helpViewState';
 import { useHelpViewLayout } from './pages/useHelpViewLayout';
@@ -69,6 +71,7 @@ function DesktopNotFound({
 export function DesktopApp() {
   const prefs = useDesktopShellPreferences();
   const help = useDesktopHelpController(prefs.locale);
+  const updates = useDesktopHelpUpdatesController(featureFlags.desktopHelpEnabled);
   const pane = useDesktopShellSidePane();
   const onRailClickCapture = useHelpViewLayout(help.active, help.close, pane.location.pathname);
   const primaryNav = desktopPrimaryNav(prefs.locale);
@@ -94,6 +97,9 @@ export function DesktopApp() {
               <div role="region" aria-label={t(prefs.locale, 'app.shell.aria.notices')}>
                 <AppOfflineStatusBanner locale={prefs.locale} />
                 {help.error ? <p role="alert">{help.error}</p> : null}
+                {updates.persistenceFailed ? (
+                  <p role="status">{t(prefs.locale, 'app.help.updateStorageFailed')}</p>
+                ) : null}
                 <WorkspaceReturnBanner locale={prefs.locale} />
               </div>
               <div ref={pane.shellBodyRef} className="app-shell-body">
@@ -154,20 +160,37 @@ export function DesktopApp() {
                     aria-label={t(prefs.locale, 'app.leftRail.aria.footer')}
                   >
                     {featureFlags.desktopHelpEnabled ? (
-                      <IconTipTrigger label={t(prefs.locale, 'app.help.open')} corner>
+                      <IconTipTrigger
+                        label={t(
+                          prefs.locale,
+                          updates.hasUpdates ? 'app.help.hasUpdates' : 'app.help.open',
+                        )}
+                        corner
+                      >
                         <button
                           type="button"
                           className="left-rail-btn left-rail-btn-utility"
                           aria-label={t(
                             prefs.locale,
-                            help.opening ? 'app.help.opening' : 'app.help.open',
+                            help.opening
+                              ? 'app.help.opening'
+                              : updates.hasUpdates
+                                ? 'app.help.hasUpdates'
+                                : 'app.help.open',
                           )}
                           disabled={help.opening}
                           aria-pressed={help.active}
                           data-help-toggle
-                          onClick={() => (help.active ? help.close() : void help.open('home'))}
+                          onClick={() =>
+                            help.active
+                              ? help.close()
+                              : void help.open(updates.hasUpdates ? 'updates' : 'home')
+                          }
                         >
                           <JieyuIcon name="CircleHelp" aria-hidden className={JIEYU_ICON_NAV} />
+                          {updates.hasUpdates ? (
+                            <i className="desktop-help-update-dot" aria-hidden="true" />
+                          ) : null}
                         </button>
                       </IconTipTrigger>
                     ) : null}

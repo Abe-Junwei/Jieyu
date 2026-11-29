@@ -1,3 +1,4 @@
+import type { HelpUpdateSnapshot } from '../src/desktop/helpUpdateState';
 import type { ProjectTranscriptionInput } from '../src/desktop/transcriptionTypes';
 import { contextBridge, ipcRenderer } from 'electron';
 export interface RequestChunkEvent {
@@ -6,6 +7,12 @@ export interface RequestChunkEvent {
 }
 
 const desktop = {
+  getHelpUpdates: (): Promise<HelpUpdateSnapshot> => ipcRenderer.invoke('desktop:help-updates-state'),
+  onHelpUpdatesChanged: (listener: (state: HelpUpdateSnapshot) => void) => {
+    const handler = (_event: unknown, state: HelpUpdateSnapshot) => listener(state);
+    ipcRenderer.on('desktop:help-updates-changed', handler);
+    return () => ipcRenderer.removeListener('desktop:help-updates-changed', handler);
+  },
   openHelp: (
     topic: string,
     theme: 'light' | 'dark',

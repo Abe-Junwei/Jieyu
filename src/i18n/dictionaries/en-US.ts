@@ -2,6 +2,10 @@ import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
   'app.help.open': 'User guide (Chinese)',
+  'app.help.hasUpdates': 'User guide (Chinese) · Updates available',
+  'app.help.new': 'New',
+  'app.help.updateStorageFailed':
+    'Update viewing preferences could not be saved; reminders may reappear after restarting.',
   'app.help.opening': 'Opening user guide (Chinese)…',
   'app.help.failed':
     'Could not open the user guide. Try again; your project and input are unchanged.',

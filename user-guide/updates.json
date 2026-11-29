@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "batches": [
+    {
+      "id": "dev-2026-11-29-guide",
+      "sequence": 1,
+      "version": "1.1.0",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "id": "practice-project-guide",
+          "kind": "tutorial",
+          "title": "从零建立一份练习项目",
+          "summary": "导入短录音，建立转写层与句段，再播放、编辑并重新打开核对。",
+          "articleId": "getting-started",
+          "anchor": "import",
+          "featureId": "quick-start-guide"
+        },
+        {
+          "id": "embedded-offline-guide",
+          "kind": "improved",
+          "title": "使用说明留在主界面里",
+          "summary": "离线查找说明时保留左侧导航；关闭后返回刚才的工作界面。",
+          "articleId": "home",
+          "anchor": "read-help"
+        },
+        {
+          "id": "protected-workspace-switch",
+          "kind": "fixed",
+          "title": "切换工作区前，先确认未保存正文",
+          "summary": "保存失败时可以留下、重试或明确放弃；结果未知时不能放弃。",
+          "articleId": "save-recovery",
+          "anchor": "switch-workspace"
+        }
+      ]
+    }
+  ]
+}

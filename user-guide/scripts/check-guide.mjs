@@ -3,7 +3,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readGuide, guideRoot, repoRoot, filesBelow, selectedArticles, digest, guideContentDigest } from './guide-lib.mjs';
 
-const { manifest, pages } = await readGuide();
+const { manifest, pages, updates } = await readGuide();
 const target = process.argv[2];
 if (target) {
   if (!['web', 'desktop'].includes(target)) throw new Error(`Unknown target: ${target}`);
@@ -28,6 +28,10 @@ if (target) {
       const rel = decodeURIComponent(url.pathname.slice(base.length)).replace(/\/$/, '/index.html');
       if (!existsSync(path.join(root, rel || 'index.html'))) throw new Error(`Missing built resource: ${name} -> ${match[1]}`);
     }
+  }
+  const updatesPath = path.join(root, 'updates.json');
+  if (!existsSync(updatesPath) || JSON.stringify(JSON.parse(readFileSync(updatesPath, 'utf8'))) !== JSON.stringify(updates)) {
+    throw new Error('Built updates catalog does not match current guide sources; rebuild the target');
   }
   const infoPath = path.join(root, 'build-info.json');
   if (!existsSync(infoPath)) throw new Error(`Missing build-info.json for ${target}`);
