@@ -171,11 +171,7 @@ it('marks agent verification for absolute and relative desktop-test paths', () =
   write('.cursor/hooks/placeholder');
   write('scripts/placeholder');
   write('tests/e2e-desktop/flow.spec.ts');
-  for (const file of [
-    '.cursor/hooks/after-file-edit-format.mjs',
-    'scripts/check-changed.mjs',
-    'scripts/check-user-guide-impact.mjs',
-  ]) {
+  for (const file of ['.cursor/hooks/after-file-edit-format.mjs', 'scripts/check-changed.mjs', 'scripts/check-user-guide-impact.mjs']) {
     copyFileSync(resolve(file), join(root, file));
   }
   const sentinel = join(root, '.cursor/hooks/.verify-pending');
@@ -220,10 +216,7 @@ it('executes the real pre-push hook against a local bare remote and blocks an un
   write('scripts/check-changed.mjs');
   write('.git/info/exclude', 'scripts/check-changed.mjs\nscripts/check-user-guide-impact.mjs\n');
   copyFileSync(resolve('scripts/check-changed.mjs'), join(root, 'scripts/check-changed.mjs'));
-  copyFileSync(
-    resolve('scripts/check-user-guide-impact.mjs'),
-    join(root, 'scripts/check-user-guide-impact.mjs'),
-  );
+  copyFileSync(resolve('scripts/check-user-guide-impact.mjs'), join(root, 'scripts/check-user-guide-impact.mjs'));
   copyFileSync(resolve('.husky/pre-push'), join(root, '.git/hooks/pre-push'));
   chmodSync(join(root, '.git/hooks/pre-push'), 0o755);
   const push = () => spawnSync('git', ['push', 'origin', 'main'], { cwd: root, encoding: 'utf8' });
@@ -271,6 +264,7 @@ it('handles shadowed constants and does not mistake regex syntax for an English 
   ).toHaveLength(3);
 });
 
+
 it('reports guide impact without treating unchanged prose or mapping edits as failures', async () => {
   const { guideImpact, diffI18nKeys, parseI18nKeyMap, normalizeI18nValue } = await import(
     // @ts-expect-error — existing Node guard scripts use .mjs without declarations
@@ -316,17 +310,9 @@ it('reports guide impact without treating unchanged prose or mapping edits as fa
     },
   ]);
   expect(unchanged.unmapped).toEqual(['src/pages/Unmapped.tsx']);
-  expect(
-    guideImpact(manifest, ['src/desktop/save.ts', 'user-guide/guide.json']).articles[0].updated,
-  ).toBe(false);
-  expect(
-    guideImpact(manifest, ['src/desktop/save.ts', 'user-guide/src/save.md']).articles[0].updated,
-  ).toBe(true);
-  expect(guideImpact(manifest, ['README.md'])).toMatchObject({
-    articles: [],
-    unmapped: [],
-    screenshotReview: null,
-  });
+  expect(guideImpact(manifest, ['src/desktop/save.ts', 'user-guide/guide.json']).articles[0].updated).toBe(false);
+  expect(guideImpact(manifest, ['src/desktop/save.ts', 'user-guide/src/save.md']).articles[0].updated).toBe(true);
+  expect(guideImpact(manifest, ['README.md'])).toMatchObject({ articles: [], unmapped: [], screenshotReview: null });
 
   const oneKey = guideImpact(manifest, ['src/i18n/dictionaries/zh-CN.ts'], {
     changedKeys: new Set(['app.desktopRead.leaveRetry']),
@@ -361,62 +347,37 @@ it('reports guide impact without treating unchanged prose or mapping edits as fa
     }).images,
   ).toEqual(['save-retry']);
   expect(guideImpact(manifest, ['src/styles/shell.css']).articles).toEqual([]);
-  expect(guideImpact(manifest, ['src/styles/shell.css']).unmapped).toEqual([
-    'src/styles/shell.css',
-  ]);
+  expect(guideImpact(manifest, ['src/styles/shell.css']).unmapped).toEqual(['src/styles/shell.css']);
   expect(guideImpact(manifest, ['src/styles/desktop-save.css']).articles[0].id).toBe('save');
 
+  expect(parseI18nKeyMap(`export const DICT_KEYS = [\n  'app.help.open',\n  'app.help.opening',\n];`).has('app.help.open')).toBe(
+    true,
+  );
   expect(
-    parseI18nKeyMap(
-      `export const DICT_KEYS = [\n  'app.help.open',\n  'app.help.opening',\n];`,
-    ).has('app.help.open'),
-  ).toBe(true);
-  expect(
-    [
-      ...diffI18nKeys(
-        `'app.help.open': '使用说明',\n`,
-        `'app.help.open': '打开说明',\n'app.help.quickStart': '快速',\n`,
-      ),
-    ].sort(),
+    [...diffI18nKeys(`'app.help.open': '使用说明',\n`, `'app.help.open': '打开说明',\n'app.help.quickStart': '快速',\n`)].sort(),
   ).toEqual(['app.help.open', 'app.help.quickStart']);
   expect(normalizeI18nValue(`'hello ' +\n  'world',`)).toBe('hello world');
   expect(normalizeI18nValue(`'hello world',\n  // trailing note`)).toBe('hello world');
-  expect([
-    ...diffI18nKeys(
+  expect(
+    [...diffI18nKeys(
       `'app.help.open': '使用说明',\n'app.help.opening': '打开',\n`,
       `'app.help.open': '使用说明',\n  // comment between keys\n'app.help.opening': '打开',\n`,
-    ),
-  ]).toEqual([]);
-  expect([
-    ...diffI18nKeys(
+    )],
+  ).toEqual([]);
+  expect(
+    [...diffI18nKeys(
       `'app.help.open': '使用' + '说明',\n`,
       `'app.help.open': '使用' +\n  '说明',\n`,
-    ),
-  ]).toEqual([]);
+    )],
+  ).toEqual([]);
 });
+
 
 it('the standalone guide-impact command warns and succeeds without running product checks', () => {
   const { root, write } = repo();
-  write(
-    'user-guide/guide.json',
-    JSON.stringify({
-      articles: [{ id: 'save', source: 'save.md', state: 'boundary', scenarios: ['save'] }],
-      scenarios: [
-        {
-          id: 'save',
-          sourcePaths: ['src/desktop/save.ts'],
-          testFile: 'tests/save.spec.ts',
-          testTitle: 'saved',
-        },
-      ],
-    }),
-  );
+  write('user-guide/guide.json', JSON.stringify({ articles: [{ id: 'save', source: 'save.md', state: 'boundary', scenarios: ['save'] }], scenarios: [{ id: 'save', sourcePaths: ['src/desktop/save.ts'], testFile: 'tests/save.spec.ts', testTitle: 'saved' }] }));
   write('src/desktop/save.ts');
-  const result = spawnSync(
-    process.execPath,
-    [resolve('scripts/check-changed.mjs'), '--guide-impact-only', '--base', 'HEAD'],
-    { cwd: root, encoding: 'utf8' },
-  );
+  const result = spawnSync(process.execPath, [resolve('scripts/check-changed.mjs'), '--guide-impact-only', '--base', 'HEAD'], { cwd: root, encoding: 'utf8' });
   expect(result.status).toBe(0);
   expect(result.stdout).toContain('article unchanged; documentation edits may be unnecessary');
   expect(result.stdout).not.toContain('npm run');
@@ -425,23 +386,12 @@ it('the standalone guide-impact command warns and succeeds without running produ
 it('guide impact without --base diffs dict keys against the merge base, not an empty file', () => {
   const { root, git, write } = repo();
   const dict = 'src/i18n/dictionaries/zh-CN.ts';
-  write(
-    'user-guide/guide.json',
-    JSON.stringify({
-      articles: [
-        { id: 'save', source: 'save.md', state: 'boundary', scenarios: [], dictKeys: ['app.save'] },
-      ],
-      scenarios: [],
-    }),
-  );
+  write('user-guide/guide.json', JSON.stringify({ articles: [{ id: 'save', source: 'save.md', state: 'boundary', scenarios: [], dictKeys: ['app.save'] }], scenarios: [] }));
   write(dict, `export default {\n  'app.save': '保存',\n  'app.other': '其他',\n};\n`);
   git('add', '.');
   git('commit', '-qm', 'dict');
   const run = () =>
-    spawnSync(process.execPath, [resolve('scripts/check-changed.mjs'), '--guide-impact-only'], {
-      cwd: root,
-      encoding: 'utf8',
-    }).stdout;
+    spawnSync(process.execPath, [resolve('scripts/check-changed.mjs'), '--guide-impact-only'], { cwd: root, encoding: 'utf8' }).stdout;
   write(dict, `export default {\n  'app.save': '保存',\n  'app.other': '别的',\n};\n`);
   expect(run()).not.toContain('app.save');
   write(dict, `export default {\n  'app.save': '存盘',\n  'app.other': '其他',\n};\n`);
