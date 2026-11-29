@@ -69,12 +69,35 @@ test('manual: visual transcription tutorial captures real menu split merge and r
       await page.mouse.move(viewport.width - 4, viewport.height - 4);
       await expect(page.locator('.jieyu-icon-tip:visible')).toHaveCount(0);
       const image = info.outputPath(`${name}.png`);
-      if (locator) await locator.screenshot({ path: image, scale: 'device', animations: 'disabled' });
-      else await page.screenshot({ path: image, clip, scale: 'device', animations: 'disabled' });
+      let roundedCorners = false;
+      if (locator) {
+        const radius = await locator.evaluate(node => getComputedStyle(node).borderRadius);
+        roundedCorners = parseFloat(radius) > 0;
+        await locator.evaluate(node => node.setAttribute('data-guide-capture', ''));
+        try {
+          await locator.screenshot({
+            path: image, scale: 'device', animations: 'disabled', omitBackground: true,
+            style: `html, body { background: transparent !important; } body * { visibility: hidden !important; } [data-guide-capture], [data-guide-capture] * { visibility: visible !important; } [data-guide-capture] { clip-path: inset(0 round ${radius}) !important; }`,
+          });
+        } finally {
+          await locator.evaluate(node => node.removeAttribute('data-guide-capture'));
+        }
+      } else await page.screenshot({ path: image, clip, scale: 'device', animations: 'disabled' });
       const bytes = readFileSync(image);
       const pixels = { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
       expect(pixels.width).toBeGreaterThanOrEqual(clip.width * 2 - 1);
-      shots.push({ name, clip, viewport, pixels, deviceScaleFactor: 2, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length });
+      if (roundedCorners) {
+        const alpha = await app.evaluate((main, { encoded, width, height }) => {
+          const host = main as unknown as { nativeImage: { createFromBuffer(bytes: Buffer): { toBitmap(): Buffer } } };
+          const bitmap = host.nativeImage.createFromBuffer(Buffer.from(encoded, 'base64')).toBitmap();
+          const corners = [3, (width - 1) * 4 + 3, (height - 1) * width * 4 + 3, bitmap.length - 1];
+          return { corners: corners.map(index => bitmap[index]), hasContent: bitmap.some((value, index) => index % 4 === 3 && value > 0) };
+        }, { encoded: bytes.toString('base64'), ...pixels });
+        // Retain the browser's near-transparent antialiasing of the real border.
+        for (const corner of alpha.corners) expect(corner).toBeLessThanOrEqual(1);
+        expect(alpha.hasContent).toBe(true);
+      }
+      shots.push({ name, clip, viewport, pixels, roundedCorners, isolatedComponent: locator !== undefined, deviceScaleFactor: 2, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length });
     }
     await card(ids[0]!).click();
     await card(ids[0]!).focus();
