@@ -298,3 +298,8 @@ depends_on:
 CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最终抽验保持未勾，#566 此时仍开放。
 
 最终补记：新增实际波形拖建后的 CI 短音频项目双语收口用例 **2 passed（21.7s）**，与真实项目副本双语 **2 passed（24.5s）** 对照。因注册 flag 位于 src/ai/config，本轮另跑完整 agent-evals，**20/20 通过**（包含桌面时间边界与清空撤销回归），不只依赖 smoke。对真实项目只读备份执行 notes/unit_texts/units 关联诊断：active 文本备注缺载体 0、active 整段备注缺 unit 0、foreign_key_check 违规 0；未猜测归属修复或删除任何既有备注。
+
+
+### 独立 PR 与首次完整 CI
+
+独立主线提交 `7f03603d` 已推送至 `codex/1b6-closeout`，草稿 [PR #665](https://github.com/Abe-Junwei/Jieyu/pull/665)；未携入帮助页在途 PR #664。首次 CI 三平台桌面 smoke、docs、agent smoke、Chromium（121 passed / 3 skipped，另 F4 2 passed）通过。整仓 Vitest 为 8368 passed / 62 skipped / 1 failed：旧 useTimelineAnnotationHelpers 测试仍要求编辑输入弹句段菜单，与已批准的 desktop-context-menus 合同冲突；生产组件和真实 Electron 回归已要求输入保留原生文字菜单。更新旧测试同时验证输入 contextmenu 未 preventDefault、句段菜单不触发，以及卡片背景仍打开同目标菜单；定向 2 文件 / 17 项通过。此为断言合同同步，不撤销现行输入隔离。完整桌面与修订后的最终 CI 尚待记录；未标全绿。
