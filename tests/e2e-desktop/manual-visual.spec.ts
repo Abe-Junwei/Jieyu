@@ -14,9 +14,10 @@ test('manual: visual transcription tutorial captures real menu split merge and r
   const project = join(scratch, 'project');
   cpSync(source, project, { recursive: true });
   rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
-  const env = { ...process.env, JIEYU_DESKTOP_USER_DATA: join(scratch, 'profile'), JIEYU_DESKTOP_TEST_HOOKS: '1' };
+  const userData = join(scratch, 'profile');
+  const env: Record<string, string> = { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string')), JIEYU_DESKTOP_USER_DATA: userData, JIEYU_DESKTOP_TEST_HOOKS: '1' };
   delete env.ELECTRON_RUN_AS_NODE;
-  mkdirSync(env.JIEYU_DESKTOP_USER_DATA, { recursive: true });
+  mkdirSync(userData, { recursive: true });
   let app = await electron.launch({ args: [join(process.cwd(), 'electron/dist/main.js'), '--force-device-scale-factor=2'], env, locale: 'zh-CN' });
   const shots: object[] = [];
   try {
@@ -57,7 +58,7 @@ test('manual: visual transcription tutorial captures real menu split merge and r
     async function capture(name: string, locator?: ReturnType<Page['locator']>, region?: { x: number; y: number; width: number; height: number }) {
       const bounds = region ?? (locator ? await locator.boundingBox() : await page.locator('main.app-main').boundingBox());
       if (!bounds) throw new Error(`Capture bounds missing: ${name}`);
-      const clip = { x: Math.max(0, Math.floor(bounds.x) - 8), y: Math.max(0, Math.floor(bounds.y) - 8), width: Math.ceil(bounds.width) + 16, height: Math.ceil(bounds.height) + 16 };
+      const clip = { x: Math.max(0, Math.floor(bounds.x)), y: Math.max(0, Math.floor(bounds.y)), width: Math.ceil(bounds.width), height: Math.ceil(bounds.height) };
       const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
       clip.width = Math.min(clip.width, viewport.width - clip.x);
       clip.height = Math.min(clip.height, viewport.height - clip.y);
@@ -65,14 +66,18 @@ test('manual: visual transcription tutorial captures real menu split merge and r
         const row = await card(ids[0]!).boundingBox();
         clip.height = Math.min(clip.height, (row?.y ?? 320) + (row?.height ?? 50) - clip.y + 24);
       }
+      await page.mouse.move(viewport.width - 4, viewport.height - 4);
+      await expect(page.locator('.jieyu-icon-tip:visible')).toHaveCount(0);
       const image = info.outputPath(`${name}.png`);
-      await page.screenshot({ path: image, clip, scale: 'device', animations: 'disabled' });
+      if (locator) await locator.screenshot({ path: image, scale: 'device', animations: 'disabled' });
+      else await page.screenshot({ path: image, clip, scale: 'device', animations: 'disabled' });
       const bytes = readFileSync(image);
       const pixels = { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
       expect(pixels.width).toBeGreaterThanOrEqual(clip.width * 2 - 1);
       shots.push({ name, clip, viewport, pixels, deviceScaleFactor: 2, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length });
     }
     await card(ids[0]!).click();
+    await card(ids[0]!).focus();
     await capture('transcription-workspace');
     await capture('transcription-split-before', card(ids[0]!));
     await card(ids[0]!).click({ button: 'right' });
