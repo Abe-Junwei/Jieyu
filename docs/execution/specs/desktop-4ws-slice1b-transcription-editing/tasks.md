@@ -303,3 +303,8 @@ CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最�
 ### 独立 PR 与首次完整 CI
 
 独立主线提交 `7f03603d` 已推送至 `codex/1b6-closeout`，草稿 [PR #665](https://github.com/Abe-Junwei/Jieyu/pull/665)；未携入帮助页在途 PR #664。首次 CI 三平台桌面 smoke、docs、agent smoke、Chromium（121 passed / 3 skipped，另 F4 2 passed）通过。整仓 Vitest 为 8368 passed / 62 skipped / 1 failed：旧 useTimelineAnnotationHelpers 测试仍要求编辑输入弹句段菜单，与已批准的 desktop-context-menus 合同冲突；生产组件和真实 Electron 回归已要求输入保留原生文字菜单。更新旧测试同时验证输入 contextmenu 未 preventDefault、句段菜单不触发，以及卡片背景仍打开同目标菜单；定向 2 文件 / 17 项通过。此为断言合同同步，不撤销现行输入隔离。完整桌面与修订后的最终 CI 尚待记录；未标全绿。
+
+
+首次完整 desktop-flow：102 passed / 3 skipped / 11 failed（18.3m），未以本机相关矩阵代替此结果。失败逐项复现后同步测试合同：带宿主菜单名称；两级菜单逐级 Esc；编辑框显式聚焦退出后右键卡片；非法时间草稿先恢复再拖；父段按实际卡宽拖动避免越过子段最短长度；清空后重新选段显示拖柄；重复录音层入口断言 disabled 和原因而非强行点击；0.5px outline 用浏览器原生参考元素取得平台舍入值，保持实际颜色/描边/图形断言。合成音频 1ms 中间段扩大至可点击合法间隔；全空正文含备注场景强制预览并验证备注重挂，另有独立无备注空合并不预览用例。首轮定向 5 passed / 6 failed，后续 6 passed / 3 failed，再次 3 passed（16.2s）；并集覆盖全部 11 条失败项，另复验原生编辑双语与无内容直接合并。以上均为测试合同/夹具同步，没有改产品来迎合旧断言，没有 force 点击或 skip 失败用例。最终完整 CI 重跑另记。
+
+修订后的中段三选与全空正文含备注两条边界，用户项目隔离副本再次 **2 passed（13.2s）**；验证实际点击、预览提交、备注重挂 active、撤销/重做及关闭重开。

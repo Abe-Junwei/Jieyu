@@ -228,7 +228,7 @@ test('layer structure creates a translation layer and reads it back', async () =
     await layers.click();
     await openLayerHeaderMenu(page);
     await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
-    await page.getByRole('menuitem', { name: /^(新建翻译层|New translation layer)$/ }).click();
+    await page.getByRole('menuitem', { name: /^(新建翻译层|New translation layer)(?:$| · )/ }).click();
     const created = page.locator('.desktop-tx-layer-name', {
       hasText: /^(译文|Translation)$/,
     });
@@ -567,6 +567,7 @@ test('layer drag reparents a transcription layer only on release', async () => {
       page.getByRole('menuitem', { name: /^(回到顶层|Return to the top level)$/ }),
     ).toHaveCount(0);
     await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: /^(层样式|Layer style)$/ })).toHaveCount(0);
     const linksOf = (owner: Page, id: string) =>
       desktopCall<{ layerId: string; hostLayerId: string; isPreferred: boolean }[]>(
@@ -769,6 +770,8 @@ test('drags create on the waveform and on a linked layer row, and texts stay per
     expect((await listed()).map((unit) => unit.text)).toContain('one');
     expect((await listed()).map((unit) => unit.text)).not.toContain('gloss one');
 
+    await input.press('Escape');
+    await expect(input).toHaveCount(0);
     await first.click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^(清空「|Clear “)/ }).click();
     await page
@@ -785,6 +788,7 @@ test('drags create on the waveform and on a linked layer row, and texts stay per
     expect((await listed()).map((unit) => unit.text)).toContain('one');
 
     const before = (await listed()).find((unit) => unit.text === 'one');
+    await first.click();
     const handle = row.locator('.timeline-annotation-resize-handle-end').first();
     const at = await handle.boundingBox();
     if (at === null || before?.endMs == null) throw new Error('row handle missing');
@@ -1040,6 +1044,8 @@ test('a subdivision card takes arrow keys and the time box, and a parent drag sh
     await page.waitForTimeout(300);
     expect((await read(words.id, left.id))?.endMs).toBe(mid - 50);
 
+    await end.fill(stamp(mid - 50));
+    await end.blur();
     const main = page.locator('.desktop-tx-lane__track').first();
     await main.locator('.timeline-annotation').first().click();
     const handle = main.locator('.timeline-annotation-resize-handle-end').first();
@@ -1047,7 +1053,9 @@ test('a subdivision card takes arrow keys and the time box, and a parent drag sh
     if (at === null) throw new Error('parent handle missing');
     await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
     await page.mouse.down();
-    await page.mouse.move(at.x - 40, at.y + at.height / 2, { steps: 8 });
+    const parentBox = await main.locator('.timeline-annotation').first().boundingBox();
+    if (!parentBox) throw new Error('parent card missing');
+    await page.mouse.move(at.x - Math.max(6, parentBox.width * 0.1), at.y + at.height / 2, { steps: 8 });
     await expect(page.locator('.desktop-tx-snap')).toContainText(/Children follow|子段跟随/);
     await page.mouse.up();
     await expect
@@ -3779,7 +3787,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
     await page.locator('.desktop-tx-layer-label').first().click({ button: 'right' });
     await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
-    await page.getByRole('menuitem', { name: /^(添加正字法转写|Add orthographic transcription)$/ }).click();
+    await page.getByRole('menuitem', { name: /^(添加正字法转写|Add orthographic transcription)(?:$| · )/ }).click();
     const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(page, sessionId, 'manuscripts.list', {});
     const manuscriptId = manuscripts.find(row => Object.values(row.title).includes('Clip'))?.id;
     if (!manuscriptId) throw new Error('Clip manuscript missing');
@@ -3873,7 +3881,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     expect((await desktopCall<{ text: string }[]>(page, sessionId, 'units.list', { layerId: spelling.id }))[1]?.text).toBe('a');
     await page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .desktop-tx-layer-label`).click({ button: 'right' });
     await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
-    await page.getByRole('menuitem', { name: /^(新建翻译层|New translation layer)$/ }).click();
+    await page.getByRole('menuitem', { name: /^(新建翻译层|New translation layer)(?:$| · )/ }).click();
     await expect.poll(async () => (await listLayers()).filter(layer => layer.contentType === 'translation').length).toBe(1);
     const translation = (await listLayers()).find(layer => layer.contentType === 'translation')!;
     await expect(page.locator(`.desktop-tx-lane[data-layer-id="${translation.id}"] .desktop-tx-layer-name`)).toBeVisible();
@@ -3884,15 +3892,17 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     expect(offsets.translation).toBeGreaterThan(0);
     expect(offsets.spelling).toBe(0);
     await page.screenshot({ path: test.info().outputPath('orthography-translation-indent.png') });
-    const addVoice = async () => {
+    const voiceOption = async () => {
       await page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .desktop-tx-layer-label`).click({ button: 'right' });
       await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
-      await page.getByRole('menuitem', { name: /^(新建语音转写|New careful speech)$/ }).click();
+      return page.getByRole('menuitem', { name: /^(新建语音转写|New careful speech)(?:$| · )/ });
     };
-    await addVoice();
+    await (await voiceOption()).click();
     await expect.poll(async () => (await listLayers()).filter(layer => layer.modality === 'audio' && layer.contentType === 'transcription').length).toBe(1);
-    await addVoice();
-    await expect(page.getByText(/当前时间主人已有语音转写或口译层|This timing owner already has a voice transcription or oral translation layer/).first()).toBeVisible();
+    const duplicateVoice = await voiceOption();
+    await expect(duplicateVoice).toBeDisabled();
+    await expect(duplicateVoice).toHaveAttribute('title', /当前时间主人已有语音转写或口译层|This timing owner already has a voice transcription or oral translation layer/);
+    expect((await listLayers()).filter(layer => layer.modality === 'audio' && layer.contentType === 'transcription')).toHaveLength(1);
   } finally {
     await app.close();
     rmSync(copy, { recursive: true, force: true });
@@ -3987,6 +3997,7 @@ test('point layer create edit move delete undo redo and reopen', async () => {
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Delete');
     expect((await listPoints()).map((point) => point.id)).toEqual([first.id]);
+    await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await mark.click();
     const markBox = await mark.boundingBox();
@@ -4650,7 +4661,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await expect(badge).toHaveCSS('color', theme === 'light' || index === 1 ? 'rgb(255, 255, 255)' : 'rgb(12, 12, 9)');
           await expect(badge.locator('svg')).toHaveCSS('stroke-width', '2.25px');
         }
-        await expect(card(1).locator('.self-certainty-badge')).toHaveCSS('outline-width', '0.5px');
+        const renderedOutline = await page.evaluate(() => {
+          const reference = document.createElement('span');
+          reference.style.outline = '0.5px solid';
+          document.body.append(reference);
+          const width = getComputedStyle(reference).outlineWidth;
+          reference.remove();
+          return width;
+        });
+        await expect(card(1).locator('.self-certainty-badge')).toHaveCSS('outline-width', renderedOutline);
         await expect(card(1).locator('.self-certainty-badge')).toHaveCSS('outline-color', 'rgb(217, 119, 6)');
         await expect(card(1).locator('svg.lucide-circle-dashed-check path')).toHaveCount(9);
         await card(0).click({ button: 'right' });
