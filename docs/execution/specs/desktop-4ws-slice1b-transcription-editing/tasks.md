@@ -311,3 +311,6 @@ CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最�
 
 
 第二轮完整 CI：quality（整仓 Vitest）、Chromium、三平台 smoke、docs、agent smoke 通过；desktop-flow 110 passed / 3 skipped / 3 failed（11.1m）。漏同步的菜单内部 0.5px outline 也改为原生舍入对照；说话人轨道用例先等待目标 speaker/card 已读回后打开层菜单，避免工作区首屏异步布局重排吞掉旧坐标的右键。期间主线合入 #664（ce7988cd），已同步并保留其全部帮助页实现；主线已携入本批生产功能，#665 净差异收敛为测试修订和验证记录，移除额外格式化/生成报告差异。合并后 typecheck、check:all 通过；7 条隐藏 Electron 关键流程全部通过，含双语确信、说话人分轨、两条合并边界、双语 6e（46.7s）。本地首次因为新合入 user-guide 未装依赖而在启动测试前中止，补 npm ci --prefix user-guide 后重新执行；未记作产品失败或绕过新门禁。最终 CI 以 #665 最新提交检查为准，新增 6e 用户抽验仍未勾完。
+
+
+最新主线同步后的推送门禁发现 check-local-gates 测试夹具继承 Git hook 的仓库环境（GIT_DIR 等），导致 fixture git init/config 操作当前仓库并失败。已恢复本地用户身份与 .husky/_ 配置，工作区和 HEAD 未丢失；测试生命周期按 Git --local-env-vars 清除并恢复隔离 worker 环境。显式携带当前 worktree GIT_DIR 的定向 Vitest **15/15 通过**，运行后仓库 hooksPath/身份保持不变；后续实际 pre-push 再验，不以跳过 hook 交付。
