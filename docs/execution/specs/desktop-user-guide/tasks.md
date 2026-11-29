@@ -21,12 +21,12 @@ source_of_truth: desktop-user-guide-spec
 - 草稿文章：随对应功能切片按真实入口重写，之前不发布。
 - 影响检查：字典改动只按文章登记的 `dictKeys` 精确命中；只有 `tokens.css` 等全局样式改动才提醒复核整套截图。
 - 主题：帮助视图跟随应用主题，去掉独立切换。
-- flag：`desktopHelpEnabled` 基线提交后开始自用，一周后改为默认开启。
+- flag：2026-11-29 用户要求提前开放使用说明，覆盖原一周排期；稳定一个周期后清理。
 
 ## 已实现并验证
 
 - [x] 内嵌帮助视图与 `jieyu-help` 协议：非持久分区、无 preload、按页面 hash 的 CSP、外链白名单；主进程校验 sender。验证：`helpDocument.test.ts`；`manual: guide is embedded…`（断网阅读、非法 topic/缺页、重复打开不累积视图）。
-- [x] 桌面壳层帮助按钮与字典文案，flag 默认关闭。验证：typecheck、`check:desktop-selectors`、manual 用例中英文选择器。
+- [x] 桌面壳层帮助按钮与字典文案；用户要求提前开放后的开关决定见上文。验证：typecheck、`check:desktop-selectors`、manual 用例中英文选择器。
 - [x] `guide.json` 清单、可用性过滤、web/desktop 构建与 `guide:check` 新鲜度（contentDigest、lockDigest、sourceRevision）。验证：子包 node 测试；缺页/旧版本失败已复现。
 - [x] 中文搜索分词与按正文重建索引，不需要 unsafe-eval。验证：`guide-search.node-test.mjs`；「保存」「恢复」「句段」命中，侧栏不计入结果。
 - [x] 打包前构建并检查桌面说明（`beforePack`）。验证：`electron-builder-before-pack.node-test.mjs`；未签名 macOS arm64 目录包断网冷启动通过一次。
@@ -76,9 +76,12 @@ source_of_truth: desktop-user-guide-spec
 
 ### 6. 随主功能扩展
 
-- [ ] 草稿文章随对应功能切片按真实入口重写：目标、入口、步骤、结果、限制、关联场景；未开放功能保持草稿（recording/annotation/lexicon/corpus/export/settings/collaboration/faq 仍 draft，本轮无对应切片故不重写）。
+- [x] 将 recording 按当前桌面入口重写为 boundary，补层与依附、句段、时间点、正文、口译录音及扩展编辑说明，登记真实场景和影响路径；明确批量编辑默认关闭。
+- [ ] annotation / lexicon / corpus / export / settings 按各自已开放入口逐篇核对并重写；不得再以“无对应切片”笼统延期。
+- [ ] collaboration / faq 按实际开放范围确认；未开放内容继续 draft。
 - [x] 正文、正式图和更新清单变化后重建同源开发 PDF；自动检查坏图/内链/字体，新增更新与历史页经 Poppler 提取中文并渲染核对。页数/体积/dirty 状态看产物元数据，开发产物不入 Git，不代替独立阅读器发行验收。
-- [ ] flag 自用一周后改为默认开启；稳定一个周期后清理（自用起点约 `68cfab8b` / 2026-11-28；满一周前保持 `desktopHelpEnabled` 默认 false）。
+- [x] 按用户 2026-11-29 指令提前开放使用说明入口。
+- [ ] 稳定一个周期后清理帮助 flag。
 
 ## 交付时再做
 

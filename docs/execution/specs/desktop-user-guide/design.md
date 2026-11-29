@@ -96,8 +96,8 @@ depends_on:
 
 ## 5. Feature flag
 
-- `desktopHelpEnabled` 默认 false，沿用现有 featureFlags 机制。
-- 内部验收后自用至少一周再开默认，稳定一个release cycle后清理；内容可用性从现有能力与构建派生。
+- 沿用现有 featureFlags 机制；2026-11-29 用户要求提前开放帮助入口，取代原默认关闭的一周自用排期。
+- 帮助入口开放不等于所有文章或功能均已验收；稳定一个 release cycle 后清理 flag，内容可用性从文章状态与构建派生。
 
 ## 6. 失败、兼容与回滚
 
@@ -202,7 +202,7 @@ Pixso 文件 va44BZLBUSYRQ7KoiO3PJw，PAGE「精稿」19:6184 → 分区 140:579
 
 ### 实施边界
 
-- 现有 desktopHelpEnabled 关闭时没有产品入口，本片不提前切默认；没有项目 schema 迁移。主进程在应用 userData 下原子写 UI 偏好，写入失败标明仅会话有效并保留编辑能力。
+- 本片实施时 desktopHelpEnabled 关闭而没有产品入口；随后已按用户 2026-11-29 指令开放。没有项目 schema 迁移。主进程在应用 userData 下原子写 UI 偏好，写入失败标明仅会话有效并保留编辑能力。
 - 首批条目都位于当前帮助能力内；未来新增独立 flag 功能时须显式接可用性过滤，不把“登记”当“开放”。旧目标移除前保留锚点或迁移目标，首版未实现通用退役公告。
 - 确认用本地 POST 而非取消导航的回执，避免阅读页处于 pending；帮助仍无 preload/require/项目 IPC。主应用状态查询校验主 frame sender，确认校验活动帮助页面、票据与加载快照成员。
 - 运行截图只在 test-results/对话；分类 chip 按当前 Pixso 140:1421 的 book-open/wrench/bug 三变体接入，和目录文字标签分开。
