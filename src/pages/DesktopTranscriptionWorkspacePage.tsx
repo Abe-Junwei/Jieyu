@@ -20,6 +20,7 @@ import { readDesktopProjectHost } from '../desktop/projectReadHost';
 import { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import { layerTextStore, textKey } from './desktopTranscriptionTextKey';
 import { t, useLocale } from '../i18n';
+import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { getWaveformDisplayHeights } from '../utils/waveformDisplayMode';
 import { DesktopTranscriptionSidePane } from './DesktopTranscriptionSidePane';
 import {
@@ -616,13 +617,7 @@ function DesktopTranscriptionWorkspace() {
                 ) : null}
               </>
             ) : units.length === 0 ? (
-              <div className="desktop-tx-no-audio" data-testid="desktop-no-audio">
-                <h2>{t(locale, 'app.desktopTranscription.noAudioTitle')}</h2>
-                <p>{t(locale, 'app.desktopTranscription.noAudioMessage')}</p>
-                <button type="button" className="btn btn-primary" onClick={read.importRecording}>
-                  {t(locale, 'app.desktopTranscription.importAudio')}
-                </button>
-              </div>
+              <DesktopNoAudioState onImport={read.importRecording} />
             ) : null}
             <DesktopLayerDragReason locale={locale} drag={layerActions.drag} />
             <div ref={textWheelRef} className="desktop-tx-tiers">

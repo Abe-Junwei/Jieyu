@@ -107,7 +107,7 @@ describe('DesktopApp', () => {
     );
   });
 
-  it('leaves out the left side pane on the desktop home page only', async () => {
+  it('leaves out the left side pane on home and the folder entry page', async () => {
     installDesktopHost(() => Promise.resolve([]));
     for (const entry of ['/', '/desktop-project'] as const) {
       const { container, unmount } = render(

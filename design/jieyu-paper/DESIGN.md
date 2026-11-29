@@ -180,7 +180,7 @@ components:
 - IPA / IGT / 例句：统一使用 Noto Sans（`--font-ipa: 'Noto Sans', sans-serif`，不用 Charis SIL）；默认 16/24，内容展示可在 14–18px 范围调整并保持足够行高。不得用于按钮、菜单、导航和 UI 标题。界面、衬线、等宽与 IPA 所用的 Noto 字体全部随应用打包，不从网络加载（[ADR-0109](../../docs/adr/0109-design-system-no-info-blue-noto-ipa-and-menu-target.md)）。
 - 时间码与参数：Noto Sans Mono / ui-monospace；12/18，固定 LTR。Pixso 云端没有 Noto Sans Mono 和 Noto Serif SC，稿里用替身：正文 Noto Sans SC，衬线 Source Han Serif CN，等宽 JetBrains Mono，音标 Noto Sans SemiCondensed。产品仍打包 Noto，不从网络加载。
 - 通用文字使用这 6 档（20、16、14、13、12，加 IPA 16），全部随设置里的字号缩放。最小 12px；面板里旧的 9–11、15、18、22px 已并入相邻档（[ADR-0104](../../docs/adr/0104-type-space-shadow-and-ink-only-series.md)）。
-- 公共 Toast 是局部例外：按当前代码使用正文 15px / 600 / 22px，动作 13px / 600 / 22px；不据此增加通用文字档（[ADR-0147](../../docs/adr/0147-toast-design-follows-current-implementation.md)）。
+- 公共 Toast 是局部例外：按当前代码使用正文 15px / 600 / 22px，动作 13px / 600 / 22px；不据此增加通用文字档（[0147-toast-design-follows-current-implementation.md](../../docs/adr/0147-toast-design-follows-current-implementation.md)）。
 - 附标、声调、送气和长音符号不得截顶压底。字族回退仍需保证可读，不用额外空格弥补字体或对齐问题。字号缩放到 140% 时允许标签与说明换行、行容器增高，不裁切主动作；RTL 语料与注释行内嵌时间码、ID、键位、代码片段一律固定 `direction: ltr`。
 - 文案语气：平实陈述事实，禁止感叹号与营销修辞；操作按钮一律用动词（「保存」「导出为 EAF」，不用「好」「确定」）；报错与阻断必须写清「什么没成、已有数据是否安全、下一步能做什么」。
 - 长名称单行省略时须有完整内容查看方式；不省略错误原因、状态和关键动作。正文优先换行，不能用省略号隐藏必须阅读的信息。
@@ -197,6 +197,8 @@ components:
 - 图标只给没有文字也能认出的通用操作：工具栏常驻动作、下拉／树展开／关闭／清除／移除／更多／拖动把手、左轨导航、列表末尾的「添加」和空状态主图形。不用图标：状态（用色点＋文字）、IGT／IPA／说话人字母（语料字形）、带动词的文字按钮、菜单项、标签页和列表行；也不拿 Unicode 箭头和三角（▾ ▸ ⋯ × ＋）充当控件。Pixso「组件」页的「图标 / 名称」与产品 `JieyuIcon` 同名，一个意思只对应一个图标（[ADR-0111](../../docs/adr/0111-icon-usage-and-tag-family.md)）。
 
 公共 Toast 的关闭按钮沿用当前 CSS 的 `×` 字形（16/22，24×24 热区），不是 Lucide 图标；此例外不扩展到其他控件。
+
+帮助更新摘要与更新历史的分类 chip 是用户于 2026-11-29 确认的局部例外：chip 内使用 16px 图标加文字，间距 8px；新增教程用 book-open，功能改进用 wrench，重要修复用 bug。共用 Pixso「更新类别 / UpdateTypeChip」的三个变体；不将该例外扩展到其他状态、菜单或标签。
 
 | 名称 | 用途 |
 | --- | --- |
@@ -317,7 +319,7 @@ components:
 
 页面级通知只用提示条，不用页顶文案横幅（[ADR-0116](../../docs/adr/0116-page-notices-as-toasts-with-durable-carriers.md)）。提示条只负责告知，它带的动作在页面上必须有常驻入口：句段上的失败标记与重试、底栏保存状态片、编辑菜单与快捷键、菜单栏。关掉提示条不清除状态。
 
-2026-11-29 用户确认公共 Toast 以后改过的代码为准，本节与 Pixso 反向同步；不把旧稿差异列为代码修复项（[ADR-0147](../../docs/adr/0147-toast-design-follows-current-implementation.md)）。现行依据为 `src/styles/foundation/global-toast.css`、`src/components/ToastStack.tsx`、`src/contexts/ToastContext.tsx` 与 `src/hooks/useToastQueue.ts`。
+2026-11-29 用户确认公共 Toast 以后改过的代码为准，本节与 Pixso 反向同步；不把旧稿差异列为代码修复项（[0147-toast-design-follows-current-implementation.md](../../docs/adr/0147-toast-design-follows-current-implementation.md)）。现行依据为 `src/styles/foundation/global-toast.css`、`src/components/ToastStack.tsx`、`src/contexts/ToastContext.tsx` 与 `src/hooks/useToastQueue.ts`。
 
 - 外壳：`--toast-bg` / `--toast-fg` / `--toast-border`，1px 边，8px 圆角，`--shadow-popover`；宽 360–480px，最低 52px；内边距上/右/下/左 12/12/12/16px，元素间距 12px。
 - 内容：10×10 实心色点；正文 15px、600 字重、22px 行高，单段消息自然换行，不限两行，不另分小号或淡色次句。成功用成功色，错误用错误色，warning/recording/listening/executing/ai-thinking 用警告色，info/routing 用辅助文字色；listening 色点脉动。进行中也用色点，不用细环。

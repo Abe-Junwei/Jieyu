@@ -1,3 +1,6 @@
+import { getHelpUpdates } from './helpUpdates';
+import { closeHelpView, openHelpView, setHelpBounds, helpRoot } from './helpView';
+import { HELP_SCHEME } from '../src/desktop/helpDocument';
 import { startLocalWhisper, stopLocalWhisper } from '../src/desktop/localWhisper';
 import {
   awaitWindowDecision,
@@ -111,7 +114,10 @@ const APP_PRIVILEGES = {
   corsEnabled: true,
 };
 
+const helpOwners = new Set<number>();
+
 protocol.registerSchemesAsPrivileged([
+  { scheme: HELP_SCHEME, privileges: APP_PRIVILEGES },
   { scheme: MEDIA_SCHEME, privileges: APP_PRIVILEGES },
   { scheme: APP_SCHEME, privileges: APP_PRIVILEGES },
 ]);
@@ -304,6 +310,30 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 }
 
 function registerIpc(): void {
+  const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
+    helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
+  ipcMain.handle(
+    'desktop:open-help',
+    (event: IpcMainInvokeEvent, topic: unknown, theme: unknown, bounds: unknown) => {
+      if (!trustedHelpSender(event)) throw new Error('Help sender refused');
+      return openHelpView(event.sender, topic, theme, bounds);
+    },
+  );
+  ipcMain.handle('desktop:help-updates-state', (event: IpcMainInvokeEvent) => {
+    if (!trustedHelpSender(event)) throw new Error('Help sender refused');
+    return getHelpUpdates(helpRoot());
+  });
+  ipcMain.on('desktop:help-bounds', (event, bounds: unknown) => {
+    if (!trustedHelpSender(event)) return;
+    try {
+      setHelpBounds(event.sender, bounds);
+    } catch {
+      // Malformed bounds from a trusted renderer are ignored; the previous layout stays.
+    }
+  });
+  ipcMain.on('desktop:close-help', (event) => {
+    if (trustedHelpSender(event)) closeHelpView();
+  });
   handle('skeleton:write-probe', (note: unknown) => {
     if (typeof note !== 'string' || note.length === 0) throw new Error('empty probe');
     return writeSkeletonProbe(app.getPath('temp'), note);
@@ -631,6 +661,8 @@ async function openWindow(): Promise<BrowserWindow> {
   });
   let loadedOnce = false;
   const windowId = win.webContents.id;
+  helpOwners.add(windowId);
+  win.webContents.once('destroyed', () => helpOwners.delete(windowId));
   win.webContents.on('did-finish-load', () => {
     if (!loadedOnce) {
       loadedOnce = true;

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "images": [
+    {
+      "imageId": "getting-started-practice-edit",
+      "articleId": "getting-started",
+      "scenarioId": "from-empty-practice-import-reopen",
+      "file": "images/getting-started-practice-edit.png",
+      "captureRevision": "ffd23f194f38d85d6738f51bc18fec3d8221ee60",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "clip": {
+        "x": 52,
+        "y": 0,
+        "width": 1388,
+        "height": 386
+      },
+      "sha256": "0b9333178d422d17d8043415254b9fb275fe1407c7c1f6cde73461ff13c5bdc6",
+      "bytes": 15033,
+      "reviewNote": "Clean-revision from-empty practice workspace after idle save and reopen; shows playback bar, waveform segment, and inline text practice. Synthetic silence wav; suitable as orientation still for play-edit."
+    }
+  ]
+}

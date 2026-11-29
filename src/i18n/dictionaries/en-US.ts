@@ -1,6 +1,20 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.help.open': 'User guide (Chinese)',
+  'app.help.hasUpdates': 'User guide (Chinese) · Updates available',
+  'app.help.new': 'New',
+  'app.help.updateStorageFailed':
+    'Update viewing preferences could not be saved; reminders may reappear after restarting.',
+  'app.help.opening': 'Opening user guide (Chinese)…',
+  'app.help.failed':
+    'Could not open the user guide. Try again; your project and input are unchanged.',
+  'app.help.missing':
+    'This installation is missing the user guide files. Reinstall Jieyu; your project and input are unchanged.',
+  'app.help.topicMissing':
+    'That user guide page could not be found. Your project and input are unchanged.',
+  'app.help.saveGuide': 'View guide (Chinese)',
+  'app.help.quickStart': 'View quick start (Chinese)',
   'app.desktopTranscription.orthographyAdd': 'Add orthographic transcription',
   'app.desktopTranscription.orthographyName': 'Orthographic transcription',
   'app.desktopTranscription.orthographyDeleteBlocked':

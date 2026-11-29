@@ -3,6 +3,16 @@
 // 2) at least 2 segments: <domain>.<name>[.<name>...]
 // 3) Transcription page keys must be under `transcription.*`
 export const DICT_KEYS = [
+  'app.help.open',
+  'app.help.hasUpdates',
+  'app.help.new',
+  'app.help.updateStorageFailed',
+  'app.help.opening',
+  'app.help.failed',
+  'app.help.missing',
+  'app.help.topicMissing',
+  'app.help.saveGuide',
+  'app.help.quickStart',
   'app.desktopTranscription.orthographyAdd',
   'app.desktopTranscription.orthographyName',
   'app.desktopTranscription.orthographyDeleteBlocked',

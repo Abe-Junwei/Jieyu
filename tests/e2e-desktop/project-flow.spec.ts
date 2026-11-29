@@ -164,7 +164,8 @@ test('speaker lanes split an overlap and keep the lock after reopen', async () =
     });
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
-    await page.locator('.desktop-tx-layer-name').first().click({ button: 'right' });
+    await expect(page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`).first()).toHaveAttribute('aria-label', /^Bai/);
+    await openLayerHeaderMenu(page);
     await page.getByRole('button', { name: /说话人轨道|Speaker tracks/ }).click();
     await page.getByRole('menuitemradio', { name: /^(自动分轨|Split overlaps)$/ }).click();
     await expect(page.getByTestId('speaker-name').filter({ hasText: 'Ada' })).toBeVisible();
@@ -4686,7 +4687,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         }
         const uncertain = page.locator('.desktop-tx-context-menu .self-certainty-badge.timeline-annotation-self-certainty--uncertain');
         await expect(uncertain).toHaveCSS('background-color', 'rgb(251, 191, 36)');
-        await expect(uncertain).toHaveCSS('outline-width', '0.5px');
+        await expect(uncertain).toHaveCSS('outline-width', renderedOutline);
         await page.screenshot({ path: `/tmp/jieyu-certainty-lucide-${locale}-${theme}.png` });
         await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
       }

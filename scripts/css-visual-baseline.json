@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-25T08:22:56.653Z",
-  "aggregate": "1965bde41cdc856a773189ec6c1b29be054861cbe299e47e488d73b022b83c7b",
+  "generatedAt": "2026-11-29T12:03:22.347Z",
+  "aggregate": "f7022935dfff09a0bc09a526037cde2371f982c3790d2d7c7d1736ae269283c9",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -27,6 +27,7 @@
     "src/styles/pages/annotation-workspace.css": "8be15a6272632bc3c876611ae92a74bdfd54a99c658f408f04988cbd4e5d4947",
     "src/styles/pages/app-shell-layout.css": "28397b78a2cdc7caef3683e223704320c82366f8811166e373a0fa35f73ff6e9",
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
+    "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
     "src/styles/pages/desktop-transcription-workspace.css": "6afcd92a8f53c154fa1d7bc5862212529487e221acef3976bf5a9655bf0cd7c0",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",

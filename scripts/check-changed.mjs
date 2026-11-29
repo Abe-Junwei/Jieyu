@@ -2,6 +2,7 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { reportGuideImpact } from './check-user-guide-impact.mjs';
 
 function git(root, ...args) {
   return execFileSync('git', args, {
@@ -27,8 +28,8 @@ function baseOf(root, firstPush = false) {
   return git(root, 'hash-object', '-w', '-t', 'tree', '--stdin');
 }
 
-/** Manual checks include working changes; pre-push checks the actual refs and requires matching checkout. */
-export function changedPaths(root, { base, pushInput } = {}) {
+/** Manual checks include working changes; pre-push checks the actual refs and requires matching checkout. `bases` collects the resolved diff bases. */
+export function changedPaths(root, { base, pushInput, bases = [] } = {}) {
   if (pushInput !== undefined) {
     const selected = new Set();
     for (const line of pushInput.trim().split('\n').filter(Boolean)) {
@@ -58,15 +59,18 @@ export function changedPaths(root, { base, pushInput } = {}) {
           before = git(root, 'hash-object', '-w', '-t', 'tree', '--stdin');
         }
       }
+      bases.push(before);
       paths(root, 'diff', '--name-only', '-z', '--no-renames', before, local, '--').forEach(
         (file) => selected.add(file),
       );
     }
     return [...selected].sort();
   }
+  const resolvedBase = base ?? baseOf(root);
+  bases.push(resolvedBase);
   return [
     ...new Set([
-      ...paths(root, 'diff', '--name-only', '-z', '--no-renames', base ?? baseOf(root), '--'),
+      ...paths(root, 'diff', '--name-only', '-z', '--no-renames', resolvedBase, '--'),
       ...paths(root, 'ls-files', '--others', '--exclude-standard', '-z'),
     ]),
   ].sort();
@@ -107,7 +111,7 @@ export function checksFor(files, root = process.cwd()) {
   if (files.includes('src/db/desktop/schema.ts')) tests.add('src/db/desktop/schema.test.ts');
   if (
     files.some((file) =>
-      /^(scripts\/check-(changed|desktop-selectors)|\.husky\/pre-push|\.cursor\/hooks\/(after-file-edit-format|stop-verify))/.test(
+      /^(scripts\/check-(changed|desktop-selectors|user-guide-impact)|\.husky\/pre-push|\.cursor\/hooks\/(after-file-edit-format|stop-verify))/.test(
         file,
       ),
     )
@@ -121,10 +125,24 @@ export function main(argv = process.argv.slice(2)) {
   const root = process.cwd();
   const baseIndex = argv.indexOf('--base');
   if (baseIndex >= 0 && !argv[baseIndex + 1]) throw new Error('--base requires a Git ref');
+  const impactOnly = argv.includes('--guide-impact-only');
+  const impactBase = impactOnly ? process.env.GUIDE_IMPACT_BASE : undefined;
+  const base =
+    baseIndex >= 0
+      ? argv[baseIndex + 1]
+      : impactBase && !/^0+$/.test(impactBase)
+        ? impactBase
+        : undefined;
+  const bases = [];
   const files = changedPaths(root, {
-    ...(baseIndex >= 0 ? { base: argv[baseIndex + 1] } : {}),
+    bases,
+    ...(base ? { base } : {}),
     ...(argv.includes('--pre-push') ? { pushInput: readFileSync(0, 'utf8') } : {}),
   });
+  if (impactOnly) {
+    reportGuideImpact(root, files, { bases });
+    return 0;
+  }
   const checks = checksFor(files, root);
   console.log(
     `[check:changed] ${files.length} changed path(s); checks use the whole working tree, never rewrite baselines.`,
@@ -138,6 +156,7 @@ export function main(argv = process.argv.slice(2)) {
       '[check:changed] UI changed: review removed/renamed actions and their tests; run the relevant desktop-flow case with --grep before completion (not the full suite in this hook).',
     );
   }
+  reportGuideImpact(root, files, { bases });
   let status = 0;
   for (const check of checks) {
     const args = check[0] === 'exec' ? ['exec', '--', ...check.slice(1)] : ['run', ...check];
