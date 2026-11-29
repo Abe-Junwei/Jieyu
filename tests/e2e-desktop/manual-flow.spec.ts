@@ -9,7 +9,7 @@ import { test, expect, type ElectronApplication } from '@playwright/test';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 type HelpHost = {
@@ -469,7 +469,7 @@ test('manual: transcription inline editing saves and reads back in the real work
     try {
       const reopened = await openManualWorkspace(again, folder);
       const restored = reopened.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
-      await expect(restored).toHaveAttribute('title', body);
+      await expect(restored.locator('.timeline-annotation-text')).toHaveText(body);
       await restored.click();
       await restored.click();
       await expect(restored.locator('.timeline-annotation-input')).toHaveValue(body);
@@ -538,10 +538,12 @@ test('manual: transcription inline editing saves and reads back in the real work
 test('manual: from-empty import creates a practice project you can edit and reopen', async ({}, info) => {
   const stamp = `jieyu-manual-practice-${Date.now()}`;
   const wavPath = join(tmpdir(), `${stamp}.wav`);
-  const projectFolder = join(homedir(), 'Documents', '解语', stamp);
   writeSilenceWav(wavPath, 2);
   const body = 'practice'; // Synthetic short token, not field material.
   const app = await launch('zh-CN');
+  const documents = mkdtempSync(join(tmpdir(), 'jieyu-practice-documents-'));
+  await app.evaluate((main, folder) => (main as unknown as { app: { setPath(name: string, path: string): void } }).app.setPath('documents', folder), documents);
+  const projectFolder = join(documents, '解语', stamp);
   let closed = false;
   let unitId = '';
   try {
@@ -590,7 +592,7 @@ test('manual: from-empty import creates a practice project you can edit and reop
     try {
       const reopened = await openImportedPracticeWorkspace(again, projectFolder, stamp);
       const restored = reopened.locator(`.timeline-annotation[data-unit-id="${unitId}"]`).first();
-      await expect(restored).toHaveAttribute('title', body);
+      await expect(restored.locator('.timeline-annotation-text')).toHaveText(body);
       await restored.click();
       await restored.click();
       await expect(restored.locator('.timeline-annotation-input')).toHaveValue(body);
@@ -655,6 +657,6 @@ test('manual: from-empty import creates a practice project you can edit and reop
   } finally {
     if (!closed) await app.close();
     rmSync(wavPath, { force: true });
-    rmSync(projectFolder, { recursive: true, force: true });
+    rmSync(documents, { recursive: true, force: true });
   }
 });

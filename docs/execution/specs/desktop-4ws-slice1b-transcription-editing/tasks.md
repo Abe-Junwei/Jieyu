@@ -317,3 +317,6 @@ CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最�
 
 
 最新主线 CI 启动阶段另暴露 Vite 彩色监听提示将 URL 用 ANSI 分段、旧 text.includes 无法匹配的脚本问题；改用 Node stripVTControlCharacters 规范化累积输出，兼顾跨 chunk 分割。捕获 CI banner 证明旧匹配 false、规范化 true；本机 FORCE_COLOR=1 的双语 6e 完整流程 **2 passed（23.5s）**，窗口隐藏。此前 NuGet onnxruntime 安装 ETIMEDOUT 单独重跑，不作为产品测试失败；完整最新提交 CI 继续跟踪。
+
+
+最新主线完整 desktop-flow 已实际跑完：127 passed / 3 skipped / 3 failed（11.5m）。1b-6 project-flow/边界矩阵通过；新合入手册流程的重开断言仍依赖可能因正文溢出而移除的 title，改为核对实际 .timeline-annotation-text，再进入输入框核对值。练习项目测试硬编码 homedir/Documents，Linux 的 Electron documents 目录并不保证该位置；现为测试隔离 Documents 目录，创建、关闭、按该实际目录重开并清理，仅人工合成数据。四条恢复/练习流程定向 **4 passed（26.9s）**，独立 Documents 的练习完整链再验 **1 passed（6.0s）**，FORCE_COLOR=1 且窗口隐藏。该提交 source/格式合同未改。整仓 quality 与最新 Chromium（120 passed / 3 skipped，F4 2 passed）本轮均通过；最终完整桌面重跑继续记录于 PR Checks。

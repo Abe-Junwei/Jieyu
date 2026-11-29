@@ -137,7 +137,7 @@ for (const scenario of [
       app = await launchManualApp('zh-CN');
       const reopened = await openManualWorkspace(app, folder);
       const restored = reopened.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
-      await expect(restored).toHaveAttribute('title', expected);
+      await expect(restored.locator('.timeline-annotation-text')).toHaveText(expected);
       await restored.click();
       await restored.click();
       await expect(restored.locator('.timeline-annotation-input')).toHaveValue(expected);
