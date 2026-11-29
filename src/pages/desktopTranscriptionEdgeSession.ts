@@ -1,3 +1,4 @@
+import { viewFailure } from './desktopTranscriptionViewHost';
 import { createDesktopClient, EDIT_OUTCOME_UNKNOWN } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
@@ -79,7 +80,7 @@ export function edgeFailureMessage(
   message: (kind: ReturnType<typeof edgeRejectKind>, time: string) => string,
 ): string {
   const text = error instanceof Error ? error.message : '';
-  return message(edgeRejectKind(text), formatPlaybackTime(timeMs / 1000));
+  return viewFailure(error, message(edgeRejectKind(text), formatPlaybackTime(timeMs / 1000)));
 }
 
 export async function commitUnitEdge(call: EdgeCall, unitId: string, edge: TimeEdge, time: number) {

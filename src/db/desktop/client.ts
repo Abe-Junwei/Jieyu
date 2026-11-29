@@ -1,3 +1,5 @@
+import type { UnitViewScope } from './operationContract';
+import type { UnitNotesInput } from './unitNotes';
 import type { BridgeCreate, LanguageEnsure, OrthographyCreate } from './catalog';
 import type { EditInspection, EditReceiptKind } from './editReceipts';
 import type { DesktopOperations } from './operationContract';
@@ -21,6 +23,13 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'notes.editUnits'
+  | 'units.setCertainty'
+  | 'speakers.assign'
+  | 'speakers.clear'
+  | 'speakers.createAndAssign'
+  | 'units.setSkipProcessing'
+  | 'units.setManySkipProcessing'
   | 'units.create'
   | 'units.moveEdge'
   | 'units.moveSharedBoundary'
@@ -37,6 +46,13 @@ type EditMethod =
   | 'points.delete';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'notes.editUnits': 'notes',
+  'units.setCertainty': 'certainty',
+  'speakers.assign': 'assign',
+  'speakers.clear': 'clearSpeaker',
+  'speakers.createAndAssign': 'createAndAssign',
+  'units.setSkipProcessing': 'skip',
+  'units.setManySkipProcessing': 'skipMany',
   'units.create': 'create',
   'units.moveEdge': 'moveEdge',
   'units.moveSharedBoundary': 'moveSharedBoundary',
@@ -73,8 +89,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
     sessionId: string,
     method: K,
     payload: Record<string, unknown>,
+    operationId: string = globalThis.crypto.randomUUID(),
   ): Promise<DesktopOperations[K]['output']> {
-    const operationId = globalThis.crypto.randomUUID();
     const args = { ...payload, operationId };
     try {
       return await once(sessionId, method, args);
@@ -195,8 +211,14 @@ export function createDesktopClient(bridge: DesktopBridge) {
         cursor?: CorpusQueryCursor;
       },
     ) => once(sessionId, 'corpus.query', input),
+    previewUnitViewEdit: (
+      sessionId: string,
+      input: { method: string; input: Record<string, unknown>; scope: UnitViewScope },
+    ) => once(sessionId, 'units.previewViewEdit', input),
     setUnitSkipProcessing: (sessionId: string, input: { unitId: string; skip: boolean }) =>
-      once(sessionId, 'units.setSkipProcessing', input),
+      receipted(sessionId, 'units.setSkipProcessing', input),
+    setManyUnitSkipProcessing: (sessionId: string, input: { unitIds: string[]; skip: boolean }) =>
+      receipted(sessionId, 'units.setManySkipProcessing', input),
     updateUnitText: (
       sessionId: string,
       input: {
@@ -240,9 +262,21 @@ export function createDesktopClient(bridge: DesktopBridge) {
         rawInput?: string;
       },
     ) => receipted(sessionId, 'units.split', { ...input }),
+    editUnitNotes: (sessionId: string, input: UnitNotesInput) =>
+      receipted(sessionId, 'notes.editUnits', { ...input }, input.operationId),
+    setUnitCertainty: (
+      sessionId: string,
+      input: {
+        unitIds: string[];
+        textLayerId: string;
+        value: 'not_understood' | 'uncertain' | 'certain' | null;
+      },
+    ) => receipted(sessionId, 'units.setCertainty', input),
     mergeUnits: (
       sessionId: string,
       input: {
+        operationId?: string;
+        unitIds?: string[];
         keepId: string;
         removeId: string;
         separator?: string;
@@ -253,7 +287,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         keepText?: string;
         removeText?: string;
       },
-    ) => receipted(sessionId, 'units.merge', { ...input }),
+    ) => receipted(sessionId, 'units.merge', { ...input }, input.operationId),
     updateBoundary: (sessionId: string, input: { leftId: string; rightId: string; time: number }) =>
       once(sessionId, 'units.updateBoundary', input),
     moveUnitEdge: (
@@ -365,11 +399,15 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'bridges.update', input),
     createSpeaker: (sessionId: string, input: { name: string }) =>
       once(sessionId, 'speakers.create', input),
+    createAndAssignSpeaker: (
+      sessionId: string,
+      input: { name: string; unitIds: string[]; operationId?: string },
+    ) => receipted(sessionId, 'speakers.createAndAssign', input, input.operationId),
     listSpeakers: (sessionId: string) => once(sessionId, 'speakers.list', {}),
     assignSpeaker: (sessionId: string, input: { speakerId: string; unitIds: string[] }) =>
-      once(sessionId, 'speakers.assign', input),
+      receipted(sessionId, 'speakers.assign', input),
     clearSpeaker: (sessionId: string, input: { unitIds: string[] }) =>
-      once(sessionId, 'speakers.clear', input),
+      receipted(sessionId, 'speakers.clear', input),
     listLaneLocks: (sessionId: string, manuscriptId: string) =>
       once(sessionId, 'layers.listLaneLocks', { manuscriptId }),
     replaceLaneLocks: (

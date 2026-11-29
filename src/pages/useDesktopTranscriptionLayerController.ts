@@ -1,3 +1,4 @@
+import { preferredMenuHost } from './desktopTranscriptionMenuContext';
 import { layerCreateParams, type LayerCreateKind } from './desktopTranscriptionLayerCommands';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -111,6 +112,11 @@ export function useDesktopTranscriptionLayerController(input: {
       void (async () => {
         try {
           const taken = await deletedKeys(current);
+          if (
+            latest.current.sessionId !== current.sessionId ||
+            latest.current.manuscriptId !== current.manuscriptId
+          )
+            return;
           if (taken === null) throw new Error('layer is missing');
           await run(
             'layers.create',
@@ -129,12 +135,17 @@ export function useDesktopTranscriptionLayerController(input: {
         }
       })();
     };
-    const createPair = (kind: 'voice' | 'oral', audioName: string, textName: string) => {
+    const createPair = (
+      kind: 'voice' | 'oral',
+      audioName: string,
+      textName: string,
+      sourceLayerId?: string,
+    ) => {
       const current = latest.current;
-      const host = transcriptionHost(
+      const host = preferredMenuHost(
         current.layers ?? [],
         current.links ?? [],
-        current.currentLayerId,
+        sourceLayerId ?? current.currentLayerId,
       );
       if (host === undefined) {
         showFailure(t(locale, 'app.desktopTranscription.layerActionFailed'));
@@ -248,24 +259,6 @@ function layerErrorText(locale: Parameters<typeof t>[0], message: string): strin
     return t(locale, 'app.desktopTranscription.layerHostsRefused');
   }
   return t(locale, 'app.desktopTranscription.layerActionFailed');
-}
-
-function transcriptionHost(
-  layers: readonly StructureLayer[],
-  links: readonly StructureLink[],
-  currentLayerId: string | null,
-): StructureLayer | undefined {
-  const timeAligned = (item: StructureLayer | undefined) =>
-    item !== undefined && item.contentType === 'transcription' && item.tierType === 'time-aligned';
-  const byId = (id: string | undefined) => layers.find((item) => item.id === id);
-  const current = byId(currentLayerId ?? undefined);
-  if (timeAligned(current)) return current;
-  const hostLink =
-    links.find((link) => link.layerId === current?.id && link.isPreferred === true) ??
-    links.find((link) => link.layerId === current?.id);
-  const hosted = byId(hostLink?.hostLayerId);
-  if (timeAligned(hosted)) return hosted;
-  return layers.find((item) => timeAligned(item));
 }
 
 async function deletedKeys(input: {

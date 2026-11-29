@@ -32,7 +32,7 @@ function readPersistedSidePaneWidth(): number {
 
 export function useDesktopShellSidePane() {
   const location = useLocation();
-  const hideSidePane = location.pathname === '/';
+  const hideSidePane = location.pathname === '/' || location.pathname === '/desktop-project';
   const isTranscriptionRoute = isTranscriptionWorkspacePathname(location.pathname);
   const desktopContextPane =
     isTranscriptionRoute && featureFlags.desktopTranscriptionWorkspaceEnabled;
@@ -86,7 +86,12 @@ export function useDesktopShellSidePane() {
     panelSelector: '.app-side-pane',
     toggleSelector: '.app-side-pane-collapse-toggle',
     resizerSelector: '.app-side-pane-resizer',
-    ignoreSelectors: ['.app-left-rail'],
+    ignoreSelectors: [
+      '.app-left-rail',
+      ...(desktopContextPane
+        ? ['.timeline-annotation', '.desktop-tx-waveband', '[data-point-id]']
+        : []),
+    ],
     ignoreInteractiveElements: true,
   });
 

@@ -76,6 +76,7 @@ try {
           ...process.env,
           VITE_DESKTOP_MODEL_CANDIDATES_ENABLED: 'true',
           VITE_DESKTOP_TRANSCRIPTION_WORKSPACE_ENABLED: 'true',
+          VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED: process.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED ?? 'true',
         },
       },
     );

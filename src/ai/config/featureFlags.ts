@@ -327,6 +327,9 @@ export const featureFlags = {
    * On unless `VITE_DESKTOP_TRANSCRIPTION_WORKSPACE_ENABLED=false`.
    */
   desktopTranscriptionWorkspaceEnabled: desktopTranscriptionWorkspaceEnabledFromEnv ?? true,
+  desktopTranscriptionBatchEditingEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED) ??
+    false,
   /**
    * M5-C / C8：桌面项目字段管理。默认关闭，不进旧标注页。
    * Env `VITE_PROJECT_CUSTOM_FIELDS_ENABLED=true` opens it on the folder library page.

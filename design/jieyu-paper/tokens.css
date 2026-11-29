@@ -1,7 +1,7 @@
 /*
  * 生成文件，不要手改。改 src/styles/tokens.css 后运行 `npm run build:od-tokens`（ADR-0106）。
- * source-sha256: 923da58548c430bca5cacbafd29494fcecadc1f13ee7d43ee01826fe5ba5cbbd
- * body-sha256: 5e049260eac8d70219fa10bdff8ac55ca6a5b65984a8f7316fbc2e8e6fe3eaea
+ * source-sha256: ccc4e0cd4bd329515dbd4ab3455726854ef609d08bd63b33600cbc85505b611f
+ * body-sha256: 133577742fc5ece2a65d09aefd79b17f025f22792d7585cfd71f1ac10edfc8ff
  */
 :root {
   /* 纸面与文字 */
@@ -90,6 +90,8 @@
   --focus-ring: 0 0 0 3px rgb(17 17 17 / 14%);
   --focus-ring-danger: 0 0 0 3px rgb(220 38 38 / 16%);
   /* 时间轴 */
+  --desktop-tx-card-edge: #dcdcdc;
+  --desktop-tx-card-lift: 0 2px 5px rgb(60 64 67 / 4%);
   --playhead: #111111;
   --selection: #ececec;
   --confidence-mid: #111111;
@@ -153,6 +155,8 @@
   --elev-raised: 0 8px 24px rgb(0 0 0 / 55%);
   --focus-ring: 0 0 0 3px rgb(244 242 236 / 18%);
   --focus-ring-danger: 0 0 0 3px rgb(240 113 113 / 22%);
+  --desktop-tx-card-edge: #393937;
+  --desktop-tx-card-lift: 0 2px 5px rgb(0 0 0 / 6%);
   --playhead: #f4f2ec;
   --selection: #282825;
   --confidence-mid: #f4f2ec;

@@ -1,7 +1,9 @@
+import { preferredMenuHost } from './desktopTranscriptionMenuContext';
 import {
   useEffect,
   useState,
   type CSSProperties,
+  type ReactNode,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -12,6 +14,7 @@ import type { LayerTreeRow } from './desktopTranscriptionLayerTree';
 import type { LayerCommandId, LayerCommandItem } from './desktopTranscriptionLayerCommands';
 import {
   DesktopLayerHeaderMenu,
+  labelOf,
   type LayerCreateActions,
   type LayerStyleChange,
   type LayerStyleFields,
@@ -126,6 +129,7 @@ export function DesktopTranscriptionLayerLabel(props: {
   lane?: {
     mode: SpeakerLaneMode;
     conflicts: boolean;
+    lockable?: boolean;
     onMode: (mode: SpeakerLaneMode) => void;
     onLock: () => void;
     onClearConflicts: () => void;
@@ -154,6 +158,7 @@ export function DesktopTranscriptionLayerLabel(props: {
       window.removeEventListener('keydown', onKey);
     };
   }, [menu]);
+  useEffect(() => setMenu(null), [props.create?.scopeKey]);
   const open = (event: MouseEvent<HTMLElement>) => {
     event.preventDefault();
     setMenu({ x: event.clientX, y: event.clientY });
@@ -164,6 +169,9 @@ export function DesktopTranscriptionLayerLabel(props: {
     const box = event.currentTarget.getBoundingClientRect();
     setMenu({ x: box.left + 8, y: box.bottom });
   };
+  const createHost = props.create
+    ? preferredMenuHost(props.create.layers, props.create.links ?? [], row.layerId)
+    : undefined;
   const groupLabel = tf(
     locale,
     row.groupCollapsed
@@ -251,6 +259,7 @@ export function DesktopTranscriptionLayerLabel(props: {
       {menu === null ? null : (
         <DesktopLayerHeaderMenu
           locale={locale}
+          collapsed={row.folded}
           x={menu.x}
           y={menu.y}
           onCollapse={() => {
@@ -271,6 +280,8 @@ export function DesktopTranscriptionLayerLabel(props: {
             : {
                 create: {
                   ...props.create,
+                  hostId: createHost?.id ?? null,
+                  hostName: createHost ? labelOf(createHost.name, locale) || createHost.id : '',
                   onCreate: (
                     kind: 'transcription' | 'translation' | 'orthography' | 'point',
                     label: string,
@@ -280,7 +291,7 @@ export function DesktopTranscriptionLayerLabel(props: {
                   },
                   onCreatePair: (kind: 'voice' | 'oral', audioName: string, textName: string) => {
                     setMenu(null);
-                    props.create?.onCreatePair(kind, audioName, textName);
+                    props.create?.onCreatePair(kind, audioName, textName, row.layerId);
                   },
                 },
               })}
@@ -310,6 +321,7 @@ export function DesktopTranscriptionFoldedStrip(props: {
   name: string;
   row: LayerTreeRow;
   segmentCount: number;
+  header?: ReactNode;
   onExpand: () => void;
   onSelect?: () => void;
   className?: string;
@@ -322,12 +334,14 @@ export function DesktopTranscriptionFoldedStrip(props: {
       data-drag-surface="timeline"
       {...(props.style === undefined ? {} : { style: props.style })}
     >
-      <div
-        className="desktop-tx-band-label desktop-tx-layer-label desktop-tx-layer-strip__label"
-        style={cssVars({ '--dot-x': px(levelX(props.row.depth)) })}
-      >
-        <LayerNode row={props.row} />
-      </div>
+      {props.header ?? (
+        <div
+          className="desktop-tx-band-label desktop-tx-layer-label desktop-tx-layer-strip__label"
+          style={cssVars({ '--dot-x': px(levelX(props.row.depth)) })}
+        >
+          <LayerNode row={props.row} />
+        </div>
+      )}
       <button
         type="button"
         className="desktop-tx-layer-strip__body"

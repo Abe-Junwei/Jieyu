@@ -2,6 +2,9 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { DesktopTranscriptionCreatePreview } from './DesktopTranscriptionCreatePreview';
 import type { TimeEdge, TimedEdgeUnit } from './desktopTranscriptionEdge';
 import type { ShownPreview } from './desktopTranscriptionEdgePointer';
+import { NoteDocumentIcon } from '../components/NoteDocumentIcon';
+import { tf, useLocale } from '../i18n';
+import type { TranscriptionMetadata } from './useDesktopTranscriptionMetadataController';
 
 /**
  * Drag handles drawn over the waveform for the main row's segments: the two edges resize,
@@ -18,7 +21,9 @@ export function DesktopWaveformEdges(props: {
   /** `seekSec` is the media time under the press, for a press that never travels. */
   onMove: (unitId: string, event: ReactPointerEvent<HTMLElement>, seekSec: number) => void;
   onContextMenu: (unitId: string, x: number, y: number) => void;
+  metadata?: TranscriptionMetadata | undefined;
 }) {
+  const locale = useLocale();
   const secAt = (event: ReactPointerEvent<HTMLElement>) => {
     const stage = event.currentTarget.closest('.desktop-tx-wave-edges')?.getBoundingClientRect();
     const x = event.clientX - (stage?.left ?? 0) + props.scrollLeftPx;
@@ -39,6 +44,7 @@ export function DesktopWaveformEdges(props: {
     <div className="desktop-tx-wave-edges" data-testid="desktop-wave-edges">
       {props.units.map((unit) => {
         const width = ((unit.endMs - unit.startMs) / 1000) * props.zoomPxPerSec;
+        const note = props.metadata?.paint(unit.id);
         return (
           <div
             key={unit.id}
@@ -51,6 +57,24 @@ export function DesktopWaveformEdges(props: {
               props.onContextMenu(unit.id, event.clientX, event.clientY);
             }}
           >
+            {note && note.noteCount > 0 ? (
+              <button
+                type="button"
+                className="desktop-tx-wave-note"
+                aria-label={tf(locale, 'transcription.notes.count', { count: note.noteCount })}
+                title={tf(locale, 'transcription.notes.count', { count: note.noteCount })}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  note.onNoteClick();
+                }}
+              >
+                <NoteDocumentIcon
+                  className="timeline-annotation-note-icon"
+                  ariaLabel={tf(locale, 'transcription.notes.count', { count: note.noteCount })}
+                />
+              </button>
+            ) : null}
             {unit.id === props.selectedUnitId ? (
               <div
                 className="desktop-tx-wave-body"

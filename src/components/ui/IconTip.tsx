@@ -71,7 +71,7 @@ function visibleDialogOpen(): boolean {
   return false;
 }
 
-function useIconTip(label: string, suspended: boolean, corner: boolean) {
+function useIconTip(label: string, suspended: boolean, corner: boolean, tipClassName = '') {
   const hostRef = useRef<HTMLElement | null>(null);
   const tipRef = useRef<HTMLSpanElement | null>(null);
   const openTimer = useRef(0);
@@ -204,13 +204,12 @@ function useIconTip(label: string, suspended: boolean, corner: boolean) {
         : box.right > window.innerWidth - EDGE
           ? window.innerWidth - EDGE - box.right
           : 0;
-    const deltaY = place.corner
-      ? box.bottom > window.innerHeight - EDGE
-        ? window.innerHeight - EDGE - box.bottom
-        : box.top < EDGE
-          ? EDGE - box.top
-          : 0
-      : 0;
+    const deltaY =
+      box.top < EDGE
+        ? EDGE - box.top
+        : box.bottom > window.innerHeight - EDGE
+          ? window.innerHeight - EDGE - box.bottom
+          : 0;
     clamped.current = place;
     if (deltaX !== 0) setShift(deltaX);
     if (deltaY !== 0) setShiftY(deltaY);
@@ -242,7 +241,7 @@ function useIconTip(label: string, suspended: boolean, corner: boolean) {
       : createPortal(
           <span
             ref={tipRef}
-            className="jieyu-icon-tip"
+            className={['jieyu-icon-tip', tipClassName].filter(Boolean).join(' ')}
             data-side={place.corner ? 'corner' : place.below ? 'below' : 'above'}
             aria-hidden="true"
             style={{
@@ -320,6 +319,7 @@ export const IconTipButton = forwardRef<
 export function IconTipTrigger(props: {
   label: string;
   suspended?: boolean;
+  tipClassName?: string;
   /** Left rail: sit at the button’s bottom-right so the tip does not cover the icon above. */
   corner?: boolean;
   children: ReactElement<{
@@ -330,7 +330,12 @@ export function IconTipTrigger(props: {
     onBlur?: (event: FocusEvent<HTMLElement>) => void;
   }>;
 }): ReactNode {
-  const tip = useIconTip(props.label, props.suspended ?? false, props.corner ?? false);
+  const tip = useIconTip(
+    props.label,
+    props.suspended ?? false,
+    props.corner ?? false,
+    props.tipClassName,
+  );
   const child = props.children;
   return (
     <>

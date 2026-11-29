@@ -17,6 +17,9 @@ import { t, tf, useLocale } from '../i18n';
 import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
 import { segmentConfidenceClass } from '../utils/segmentConfidence';
 import { TimelineBadges } from './TimelineBadges';
+import { IconTipTrigger } from './ui/IconTip';
+import { useTimelineTextVisibility } from '../hooks/transcription/useTimelineTextVisibility';
+import { useTimelineWidgetOverflow } from '../hooks/transcription/useTimelineWidgetOverflow';
 
 // ── Types ────────────────────────────────────────────────────
 
@@ -121,6 +124,10 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
 }: TimelineAnnotationItemProps) {
   const locale = useLocale();
   const editorRef = useRef<HTMLInputElement | null>(null);
+  const cardRef = useTimelineWidgetOverflow(Boolean(content || tools || onCycleOverlap));
+
+  const hasBody = !content && !skipProcessing && !isActive && Boolean(draft.trim());
+  const { textRef, collapsed, overflowing } = useTimelineTextVisibility(draft, hasBody, layerStyle);
 
   const rendersInlineEditor = !content && !skipProcessing && isActive;
 
@@ -130,134 +137,187 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   }, [rendersInlineEditor]);
 
   return (
-    <div
-      className={[
-        'timeline-annotation',
-        isSelected ? 'timeline-annotation-selected' : '',
-        isLayerCurrent ? 'timeline-annotation-layer-current' : '',
-        isActive ? 'timeline-annotation-active' : '',
-        isCompact ? 'timeline-annotation-compact' : '',
-        !draft.trim() && !isActive ? 'timeline-annotation-empty' : '',
-        speakerLabel ? 'timeline-annotation-has-speaker' : '',
-        hasTrailingTools ? 'timeline-annotation-has-tools' : '',
-        segmentConfidenceClass(confidence),
-        selfCertainty || selfCertaintyAmbiguous ? 'timeline-annotation-has-self-certainty' : '',
-        skipProcessing ? 'timeline-annotation-skipped' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      style={{
-        left,
-        width,
-        ...(speakerColor ? ({ '--speaker-color': speakerColor } as CSSProperties) : {}),
-        ...layerStyle,
-        ...frameStyle,
-      }}
-      dir={contentDirection}
-      {...(unitId === undefined ? {} : { 'data-unit-id': unitId, tabIndex: -1 })}
-      onClick={onClick}
-      onContextMenu={onContextMenu}
-      title={title}
-      onDoubleClick={onDoubleClick}
+    <IconTipTrigger
+      tipClassName="desktop-tx-text-tip"
+      label={speakerName ? `${speakerName}\n${draft}` : draft}
+      suspended={!hasBody || !(speakerName || collapsed || overflowing)}
     >
-      {onBodyMovePointerDown && !isActive && !skipProcessing && !content ? (
-        <div
-          className="timeline-annotation-body-move"
-          title={t(locale, 'transcription.timeline.annotation.bodyMove')}
-          onPointerDown={onBodyMovePointerDown}
-        />
-      ) : null}
-      <span
-        className="timeline-annotation-resize-handle timeline-annotation-resize-handle-start"
-        onPointerDown={onResizeStartPointerDown}
-      />
-      <span
-        className="timeline-annotation-resize-handle timeline-annotation-resize-handle-end"
-        onPointerDown={onResizeEndPointerDown}
-      />
-      {speakerLabel ? (
-        <span
-          className="timeline-annotation-speaker-badge"
-          title={tf(locale, 'transcription.timeline.speakerTitle', { name: speakerLabel })}
-          aria-hidden
-        />
-      ) : null}
-      {overlapCycleIndicator && overlapCycleIndicator.total > 1 && isActive && !onCycleOverlap ? (
-        <span
-          className="timeline-annotation-overlap-cycle-badge"
-          title={tf(locale, 'transcription.timeline.overlapCycleTitle', {
-            index: overlapCycleIndicator.index,
-            total: overlapCycleIndicator.total,
-          })}
-        >
-          {overlapCycleIndicator.index}/{overlapCycleIndicator.total}
-        </span>
-      ) : null}
-      {overlapCycleIndicator && overlapCycleIndicator.total > 1 && onCycleOverlap ? (
-        <button
-          type="button"
-          className="timeline-annotation-overlap-cycle-badge"
-          title={tf(locale, 'transcription.timeline.overlapCycleTitle', {
-            index: overlapCycleIndicator.index,
-            total: overlapCycleIndicator.total,
-          })}
-          onClick={(event) => {
+      <div
+        ref={cardRef}
+        data-overlap-back={overlapCycleIndicator && frameStyle?.zIndex === 1 ? 'true' : undefined}
+        className={[
+          'timeline-annotation',
+          isSelected ? 'timeline-annotation-selected' : '',
+          isLayerCurrent ? 'timeline-annotation-layer-current' : '',
+          isActive ? 'timeline-annotation-active' : '',
+          isCompact ? 'timeline-annotation-compact' : '',
+          collapsed ? 'timeline-annotation-text-collapsed' : '',
+          !draft.trim() && !isActive ? 'timeline-annotation-empty' : '',
+          speakerLabel ? 'timeline-annotation-has-speaker' : '',
+          hasTrailingTools ? 'timeline-annotation-has-tools' : '',
+          segmentConfidenceClass(confidence),
+          !rendersInlineEditor && (selfCertainty || selfCertaintyAmbiguous)
+            ? 'timeline-annotation-has-self-certainty'
+            : '',
+          skipProcessing ? 'timeline-annotation-skipped' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        style={{
+          left,
+          width,
+          ...(speakerColor ? ({ '--speaker-color': speakerColor } as CSSProperties) : {}),
+          ...layerStyle,
+          ...frameStyle,
+        }}
+        dir={contentDirection}
+        role={speakerName ? 'group' : undefined}
+        aria-label={speakerName ? `${speakerName}\n${draft || title}` : undefined}
+        {...(unitId === undefined ? {} : { 'data-unit-id': unitId, tabIndex: -1 })}
+        onClick={onClick}
+        onKeyDown={(event) => {
+          if (
+            event.target !== event.currentTarget ||
+            !(event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
+          )
+            return;
+          event.preventDefault();
+          const box = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.dispatchEvent(
+            new MouseEvent('contextmenu', {
+              bubbles: true,
+              clientX: box.left + 8,
+              clientY: box.bottom,
+            }),
+          );
+        }}
+        onContextMenu={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest(
+              'input, textarea, select, button, summary, audio, .timeline-translation-audio-controls, [role="button"], [contenteditable="true"]',
+            )
+          ) {
             event.stopPropagation();
-            onCycleOverlap();
-          }}
-        >
-          {overlapCycleIndicator.index}/{overlapCycleIndicator.total}
-        </button>
-      ) : null}
-      {speakerName ? (
-        <span className="timeline-annotation-speaker-name" data-testid="speaker-name">
-          {speakerName}
-        </span>
-      ) : null}
-      {skipProcessing ? (
-        <span className="timeline-annotation-skipped-label">
-          {t(locale, 'transcription.action.skipProcessingMarked')}
-        </span>
-      ) : content ? (
-        content
-      ) : isActive ? (
-        <TimelineLaneDraftEditorCell
-          inputClassName="timeline-annotation-input"
-          inputRef={editorRef}
-          value={draft}
-          {...(placeholder !== undefined ? { placeholder } : {})}
-          {...(contentDirection !== undefined ? { dir: contentDirection } : {})}
-          {...(saveStatus !== undefined ? { saveStatus } : {})}
-          {...(onRetrySave !== undefined ? { onRetry: onRetrySave } : {})}
-          {...(tools ? { tools } : {})}
-          toolsClassName="timeline-annotation-tools"
-          onChange={onChange}
-          {...(onCompositionStart ? { onCompositionStart } : {})}
-          {...(onCompositionEnd ? { onCompositionEnd } : {})}
-          {...(onFocus ? { onFocus } : {})}
-          onBlur={onBlur}
-          onKeyDown={onKeyDown}
+            return;
+          }
+          onContextMenu(event);
+        }}
+        title={
+          collapsed || overflowing ? undefined : speakerName ? `${speakerName}\n${title}` : title
+        }
+        onDoubleClick={onDoubleClick}
+      >
+        {onBodyMovePointerDown && !isActive && !skipProcessing && !content ? (
+          <div
+            className="timeline-annotation-body-move"
+            title={t(locale, 'transcription.timeline.annotation.bodyMove')}
+            onPointerDown={onBodyMovePointerDown}
+          />
+        ) : null}
+        <span
+          className="timeline-annotation-resize-handle timeline-annotation-resize-handle-start"
+          onPointerDown={onResizeStartPointerDown}
         />
-      ) : (
-        <span className="timeline-annotation-text">{draft || '\u00A0'}</span>
-      )}
-      {tools && !rendersInlineEditor && !content ? (
-        <div className="timeline-annotation-tools">{tools}</div>
-      ) : null}
-      <TimelineBadges
-        locale={locale}
-        {...(selfCertainty ? { selfCertainty } : {})}
-        {...(selfCertaintyTitle ? { selfCertaintyTitle } : {})}
-        {...(selfCertaintyAmbiguous ? { selfCertaintyAmbiguous } : {})}
-        {...(noteCount != null ? { noteCount } : {})}
-        {...(onNoteClick
-          ? {
-              onNoteClick: (event) => {
-                onNoteClick(event);
-              },
-            }
-          : {})}
-      />
-    </div>
+        <span
+          className="timeline-annotation-resize-handle timeline-annotation-resize-handle-end"
+          onPointerDown={onResizeEndPointerDown}
+        />
+        {speakerLabel ? (
+          <span
+            className="timeline-annotation-speaker-badge"
+            title={tf(locale, 'transcription.timeline.speakerTitle', { name: speakerLabel })}
+            aria-hidden
+          />
+        ) : null}
+        {overlapCycleIndicator && overlapCycleIndicator.total > 1 && isActive && !onCycleOverlap ? (
+          <span
+            className="timeline-annotation-overlap-cycle-badge"
+            title={tf(locale, 'transcription.timeline.overlapCycleTitle', {
+              index: overlapCycleIndicator.index,
+              total: overlapCycleIndicator.total,
+            })}
+          >
+            {overlapCycleIndicator.index}/{overlapCycleIndicator.total}
+          </span>
+        ) : null}
+        {overlapCycleIndicator && overlapCycleIndicator.total > 1 && onCycleOverlap ? (
+          <button
+            type="button"
+            className="timeline-annotation-overlap-cycle-badge"
+            title={tf(locale, 'transcription.timeline.overlapCycleTitle', {
+              index: overlapCycleIndicator.index,
+              total: overlapCycleIndicator.total,
+            })}
+            onClick={(event) => {
+              event.stopPropagation();
+              onCycleOverlap();
+            }}
+          >
+            {overlapCycleIndicator.index}/{overlapCycleIndicator.total}
+          </button>
+        ) : null}
+        {speakerName ? (
+          <span className="timeline-annotation-speaker-name" data-testid="speaker-name">
+            <span className="timeline-annotation-speaker-name-text">{speakerName}</span>
+          </span>
+        ) : null}
+        {skipProcessing ? (
+          <span className="timeline-annotation-skipped-label">
+            {t(locale, 'transcription.action.skipProcessingMarked')}
+          </span>
+        ) : content ? (
+          content
+        ) : isActive ? (
+          <TimelineLaneDraftEditorCell
+            inputClassName="timeline-annotation-input"
+            inputRef={editorRef}
+            value={draft}
+            {...(placeholder !== undefined ? { placeholder } : {})}
+            {...(contentDirection !== undefined ? { dir: contentDirection } : {})}
+            {...(saveStatus !== undefined ? { saveStatus } : {})}
+            {...(onRetrySave !== undefined ? { onRetry: onRetrySave } : {})}
+            {...(tools ? { tools } : {})}
+            toolsClassName="timeline-annotation-tools"
+            onChange={onChange}
+            {...(onCompositionStart ? { onCompositionStart } : {})}
+            {...(onCompositionEnd ? { onCompositionEnd } : {})}
+            {...(onFocus ? { onFocus } : {})}
+            onBlur={onBlur}
+            onKeyDown={onKeyDown}
+          />
+        ) : (
+          <span ref={textRef} className="timeline-annotation-text">
+            {draft || '\u00A0'}
+          </span>
+        )}
+        {hasBody ? (
+          <div className="timeline-annotation-content-mark" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+        ) : null}
+        {tools && !rendersInlineEditor && !content ? (
+          <div className="timeline-annotation-tools">{tools}</div>
+        ) : null}
+        {!rendersInlineEditor ? (
+          <TimelineBadges
+            locale={locale}
+            {...(selfCertainty ? { selfCertainty } : {})}
+            {...(selfCertaintyTitle ? { selfCertaintyTitle } : {})}
+            {...(selfCertaintyAmbiguous ? { selfCertaintyAmbiguous } : {})}
+            {...(noteCount != null ? { noteCount } : {})}
+            {...(onNoteClick
+              ? {
+                  onNoteClick: (event) => {
+                    onNoteClick(event);
+                  },
+                }
+              : {})}
+          />
+        ) : null}
+      </div>
+    </IconTipTrigger>
   );
 });

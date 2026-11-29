@@ -226,14 +226,10 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionWorkspacePage.tsx",
-      "reason": "Volume fill and waveform band heights are runtime values.",
+      "reason": "Waveform band heights are runtime values; the unchanged volume fill binding moved to WorkspaceControls.",
       "reviewer": "Cursor + junwei",
       "reviewedAt": "2026-11-21",
       "snippets": [
-        {
-          "anchor": "'--volume-fill'",
-          "reviewedSha256": "874807b3c5082f2997f2c890053e6e8e6bd3ebcf7900bd53c22ec05f6dc90536"
-        },
         {
           "anchor": "'--desktop-wave-primary'",
           "reviewedSha256": "db366265c99aa93248b4ed55d29f573da1b8e53c49b16b91c24541b5b197673e"
@@ -242,25 +238,17 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionWorkspaceControls.tsx",
-      "reason": "The zoom slider fill follows the live zoom position.",
+      "reason": "The zoom slider fill follows the live zoom position. Existing approved volume percentage binding moved unchanged from WorkspacePage into playback controls.",
       "reviewer": "Cursor + junwei",
       "reviewedAt": "2026-11-21",
       "snippets": [
         {
           "anchor": "'--zoom-fill'",
           "reviewedSha256": "8d9e3589d2c4bcdcb02682dda7ff0fe57d9af9bd2fe28d896c7c167a91b2b94f"
-        }
-      ]
-    },
-    {
-      "file": "src/pages/DesktopTranscriptionWaveMenu.tsx",
-      "reason": "The waveform context menu follows the pointer.",
-      "reviewer": "Cursor + junwei",
-      "reviewedAt": "2026-11-21",
-      "snippets": [
+        },
         {
-          "anchor": "left: menu.x, top: menu.y",
-          "reviewedSha256": "725f0effad3b8ba68e7e7c6a46980a6adae11a17800940ce7777bda38a3c103a"
+          "anchor": "'--volume-fill'",
+          "reviewedSha256": "874807b3c5082f2997f2c890053e6e8e6bd3ebcf7900bd53c22ec05f6dc90536"
         }
       ]
     },
@@ -289,10 +277,6 @@
         {
           "anchor": "left: props.tip.x, top: props.tip.y",
           "reviewedSha256": "c8091f96f8ee5b9ccbcfa9e50946a1be7b4fadd98eacbeef8bcfa72f47cffa1b"
-        },
-        {
-          "anchor": "left: props.menu.x, top: props.menu.y",
-          "reviewedSha256": "fb298bfdf3f71a460bc0d1a04864df06d18918a15f4eda0138d9c9f578d7532b"
         }
       ]
     },
@@ -438,7 +422,7 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionPointTrack.tsx",
-      "reason": "Point track width follows zoom; pin left is live ms→px; guide uses measured wave→lane CSS vars; context menu uses click coordinates.",
+      "reason": "Point track width follows zoom; pin left is live ms→px; guide uses measured wave→lane CSS vars. Menu positioning now reuses ContextMenu.",
       "reviewer": "Cursor + junwei",
       "reviewedAt": "2026-11-25",
       "snippets": [
@@ -453,10 +437,6 @@
         {
           "anchor": "--point-guide-left",
           "reviewedSha256": "4571ebba6572a2c799fcd5740fbca6983ddee9d22d832fb077e10e5b2c06c6e7"
-        },
-        {
-          "anchor": "left: props.x, top: props.y",
-          "reviewedSha256": "db5de6844b0f16655032cfcc973bebb8b436554f6396398421c9d6a70ce52594"
         }
       ]
     }

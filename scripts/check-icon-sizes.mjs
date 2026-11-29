@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ADR-0111: product icons have two sizes (16px / 20px) and a fixed 1.75 stroke.
+ * ADR-0111: product icons have two sizes (16px / 20px) and a fixed 1.75 stroke (ADR-0148 defines the scoped certainty exception).
  * Only src/styles/foundation/jieyu-icon.css may size Lucide icons; JieyuIcon call sites may not pass size props.
  *
  *   node scripts/check-icon-sizes.mjs
@@ -78,7 +78,11 @@ for (const file of walk(SRC, ['.css'])) {
             !ALLOWED_SIZE_VALUES.has(value)
           ) {
             errors.push(`${name}:${line} ${decl.property}: ${value}; icon sizes are 16px or 20px`);
-          } else if (decl.property === 'stroke-width' && value !== '1.75') {
+          } else if (
+            decl.property === 'stroke-width' && value !== '1.75' &&
+            // ADR-0148: 24px source geometry renders a 1.5px certainty stroke at 16px.
+            !(selector === 'svg.jieyu-icon.jieyu-icon.jieyu-icon--certainty' && value === '2.25')
+          ) {
             errors.push(`${name}:${line} stroke-width: ${value}; icon stroke is 1.75`);
           }
         },

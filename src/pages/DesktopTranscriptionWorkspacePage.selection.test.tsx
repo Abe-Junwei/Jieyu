@@ -327,18 +327,15 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     expect(selectManuscript).toHaveBeenCalledWith('ms-1', 'layer-2');
   });
 
-  it('shows a refused layer move on the workspace', async () => {
-    renderWorkspace('/transcription', async (_sessionId, method) => {
-      if (method === 'layers.move') throw new Error('layer host still has texts');
-      if (method === 'layers.listDeleted') return [];
-      return null;
-    });
+  it('keeps the first layer upward move disabled with its reason', () => {
+    renderWorkspace();
     fireEvent.contextMenu(screen.getByText('转写'));
     fireEvent.click(screen.getByRole('button', { name: /^层$/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: '上移' }));
-    expect(
-      (await screen.findByText('这个宿主上还有正文，不能拆')).closest('.transcription-toast'),
-    ).toBeTruthy();
+    const up = screen.getByRole('menuitem', { name: '上移' });
+    expect(up.getAttribute('aria-disabled')).toBe('true');
+    expect(up.getAttribute('aria-description')).toBeTruthy();
+    fireEvent.click(up);
+    expect(screen.queryByText('这个宿主上还有正文，不能拆')).toBeNull();
   });
 
   it('marks a timed manuscript without audio so the stage rule stays off', () => {
@@ -539,7 +536,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     });
     fireEvent.contextMenu(document.querySelector('.desktop-tx-layer-label')!);
     fireEvent.click(screen.getByRole('button', { name: '新建层' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: '新建语音转写' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^新建语音转写/ }));
     await waitFor(() =>
       expect(
         screen.getAllByText('当前时间主人已有语音转写或口译层，请使用对应的已有层。').length,
@@ -872,7 +869,7 @@ describe('DesktopTranscriptionWorkspacePage layers (#597)', () => {
       within(screen.getByTestId('desktop-readonly-timeline')).getByText('转写'),
     );
     fireEvent.click(screen.getByRole('button', { name: /^新建层$/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: '新建翻译层' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^新建翻译层/ }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         method: 'layers.create',
@@ -929,7 +926,7 @@ describe('DesktopTranscriptionWorkspacePage layers (#597)', () => {
       within(screen.getByTestId('desktop-readonly-timeline')).getByText('翻译'),
     );
     fireEvent.click(screen.getByRole('button', { name: /^新建层$/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: '新建翻译层' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^新建翻译层/ }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         method: 'layers.create',
@@ -970,7 +967,7 @@ describe('DesktopTranscriptionWorkspacePage layers (#597)', () => {
       within(screen.getByTestId('desktop-readonly-timeline')).getByText('转写'),
     );
     fireEvent.click(screen.getByRole('button', { name: /^新建层$/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: '新建翻译层' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^新建翻译层/ }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         method: 'layers.create',

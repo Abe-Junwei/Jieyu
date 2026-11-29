@@ -83,7 +83,7 @@ export function DesktopApp() {
         <ToastProvider>
           <AppSidePaneProvider>
             <div
-              className={`app-shell ${pane.location.pathname === '/' ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
+              className={`app-shell ${pane.hideSidePane ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
               {...shellStyleProps}
             >
               <div role="region" aria-label={t(prefs.locale, 'app.shell.aria.notices')}>
@@ -95,7 +95,7 @@ export function DesktopApp() {
                   className="app-left-rail"
                   aria-label={t(prefs.locale, 'app.leftRail.aria.navigation')}
                 >
-                  {pane.desktopContextPane ? (
+                  {!pane.hideSidePane ? (
                     <IconTipTrigger
                       label={t(
                         prefs.locale,
@@ -116,6 +116,7 @@ export function DesktopApp() {
                         onClick={handleSidePaneToggle}
                       >
                         <JieyuIcon
+                          className={JIEYU_ICON_NAV}
                           name={pane.isSidePaneCollapsed ? 'PanelLeftOpen' : 'PanelLeftClose'}
                           aria-hidden
                         />

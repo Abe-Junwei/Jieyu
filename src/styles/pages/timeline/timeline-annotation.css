@@ -143,7 +143,9 @@
 }
 
 .timeline-annotation
-  > span:not(.timeline-annotation-speaker-badge):not(.timeline-annotation-self-certainty) {
+  > span:where(:not(.timeline-annotation-resize-handle)):not(
+    .timeline-annotation-speaker-badge
+  ):where(:not(.timeline-annotation-speaker-name)):not(.timeline-annotation-self-certainty) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -155,21 +157,27 @@
 }
 
 .timeline-annotation-compact
-  > span:not(.timeline-annotation-speaker-badge):not(.timeline-annotation-self-certainty) {
+  > span:where(:not(.timeline-annotation-resize-handle)):not(
+    .timeline-annotation-speaker-badge
+  ):where(:not(.timeline-annotation-speaker-name)):not(.timeline-annotation-self-certainty) {
   text-overflow: clip;
 }
 
 .timeline-annotation-has-tools
-  > span:not(.timeline-annotation-speaker-badge):not(.timeline-annotation-overlap-cycle-badge):not(
-    .timeline-annotation-self-certainty
-  ) {
+  > span:where(:not(.timeline-annotation-resize-handle)):not(
+    .timeline-annotation-speaker-badge
+  ):where(:not(.timeline-annotation-speaker-name)):not(
+    .timeline-annotation-overlap-cycle-badge
+  ):not(.timeline-annotation-self-certainty) {
   padding-inline-end: var(--timeline-segment-tools-annotation-span-pad-end);
 }
 
 .timeline-annotation-has-self-certainty
-  > span:not(.timeline-annotation-speaker-badge):not(.timeline-annotation-overlap-cycle-badge):not(
-    .timeline-annotation-self-certainty
-  ) {
+  > span:where(:not(.timeline-annotation-resize-handle)):not(
+    .timeline-annotation-speaker-badge
+  ):where(:not(.timeline-annotation-speaker-name)):not(
+    .timeline-annotation-overlap-cycle-badge
+  ):not(.timeline-annotation-self-certainty) {
   padding-inline-end: var(--timeline-segment-annotation-span-pad-end-icon-only);
 }
 
@@ -178,9 +186,11 @@
 }
 
 .timeline-annotation:has(.timeline-annotation-note-icon)
-  > span:not(.timeline-annotation-speaker-badge):not(.timeline-annotation-overlap-cycle-badge):not(
-    .timeline-annotation-self-certainty
-  ) {
+  > span:where(:not(.timeline-annotation-resize-handle)):not(
+    .timeline-annotation-speaker-badge
+  ):where(:not(.timeline-annotation-speaker-name)):not(
+    .timeline-annotation-overlap-cycle-badge
+  ):not(.timeline-annotation-self-certainty) {
   padding-inline-end: var(--timeline-segment-annotation-span-pad-end-icon-only);
 }
 
@@ -421,8 +431,7 @@
   opacity: 0.98;
 }
 
-.timeline-annotation-self-certainty-icon,
-.timeline-annotation-self-certainty-wavy {
+.timeline-annotation-self-certainty-icon {
   display: grid;
   place-items: center;
   width: 100%;
@@ -437,22 +446,6 @@
   font-size: var(--panel-typography-micro-size, calc(10px * var(--ui-font-scale, 1)));
 }
 
-.timeline-annotation-self-certainty-wavy {
-  font-size: var(--panel-typography-mini-size, calc(9px * var(--ui-font-scale, 1)));
-}
-
-.timeline-annotation-self-certainty--certain {
-  color: var(--state-success-solid);
-}
-
-.timeline-annotation-self-certainty--not-understood {
-  color: var(--state-danger-solid);
-}
-
-.timeline-annotation-self-certainty--uncertain {
-  color: var(--state-warning-solid);
-}
-
 .timeline-annotation-self-certainty-ambiguous {
   color: color-mix(in srgb, var(--text-secondary) 88%, var(--state-warning-solid) 12%);
   border-style: dashed;
@@ -461,9 +454,11 @@
 }
 
 .timeline-annotation-has-tools.timeline-annotation-has-self-certainty
-  > span:not(.timeline-annotation-speaker-badge):not(.timeline-annotation-overlap-cycle-badge):not(
-    .timeline-annotation-self-certainty
-  ) {
+  > span:where(:not(.timeline-annotation-resize-handle)):not(
+    .timeline-annotation-speaker-badge
+  ):where(:not(.timeline-annotation-speaker-name)):not(
+    .timeline-annotation-overlap-cycle-badge
+  ):not(.timeline-annotation-self-certainty) {
   padding-inline-end: var(--timeline-segment-tools-annotation-span-pad-end-with-self-certainty);
 }
 

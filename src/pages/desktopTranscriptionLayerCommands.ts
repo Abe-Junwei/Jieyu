@@ -1,3 +1,4 @@
+import { preferredMenuHost } from './desktopTranscriptionMenuContext';
 import { t, tf, type Locale } from '../i18n';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 import type { LayerMenuReasonKey } from './useDesktopTranscriptionLayerDragController';
@@ -19,12 +20,14 @@ export interface LayerCommandSource {
   contentType: string;
   modality?: string | undefined;
   tierType?: string;
+  sortOrder?: number;
 }
 
 export interface LayerCommandLink {
   layerId: string;
   hostLayerId: string;
   isPreferred: boolean;
+  sortOrder?: number;
 }
 
 export interface LayerCommandDrag {
@@ -78,9 +81,35 @@ export function layerCommandItems(input: {
 }): LayerCommandItem[] {
   const layer = input.layers.find((item) => item.id === input.layerId);
   if (layer === undefined) return [];
+  const host = hostOf(layer.id, input.links);
+  const siblings = input.layers.filter((item) =>
+    host === null
+      ? !input.links.some((link) => link.layerId === item.id)
+      : input.links.some(
+          (link) => link.layerId === item.id && link.hostLayerId === host && link.isPreferred,
+        ),
+  );
+  const rank = (item: LayerCommandSource) =>
+    host === null
+      ? (item.sortOrder ?? input.layers.indexOf(item))
+      : (input.links.find((link) => link.layerId === item.id && link.hostLayerId === host)
+          ?.sortOrder ?? input.layers.indexOf(item));
+  siblings.sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id));
   const items: LayerCommandItem[] = [
-    { id: 'up', label: t(input.locale, 'app.desktopTranscription.layerMoveUp') },
-    { id: 'down', label: t(input.locale, 'app.desktopTranscription.layerMoveDown') },
+    {
+      id: 'up',
+      label: t(input.locale, 'app.desktopTranscription.layerMoveUp'),
+      ...(siblings[0]?.id === layer.id
+        ? { disabledReason: t(input.locale, 'app.desktopTranscription.layerMoveFirst') }
+        : {}),
+    },
+    {
+      id: 'down',
+      label: t(input.locale, 'app.desktopTranscription.layerMoveDown'),
+      ...(siblings.at(-1)?.id === layer.id
+        ? { disabledReason: t(input.locale, 'app.desktopTranscription.layerMoveLast') }
+        : {}),
+    },
     { id: 'rename', label: t(input.locale, 'app.desktopTranscription.layerRename') },
   ];
   if (input.drag !== undefined) {
@@ -119,9 +148,12 @@ export function layerCommandItems(input: {
   const disabled = blocked
     ? { disabledReason: t(input.locale, 'app.desktopTranscription.orthographyDeleteBlocked') }
     : {};
-  if (canMigrate(layer, input.layers, input.links)) {
+  {
     items.push({
       ...disabled,
+      ...(!canMigrate(layer, input.layers, input.links) && !blocked
+        ? { disabledReason: t(input.locale, 'app.desktopTranscription.menuNoMigration') }
+        : {}),
       id: 'migrate',
       label: t(input.locale, 'app.desktopTranscription.layerDeleteMigrate'),
     });
@@ -171,17 +203,7 @@ export function layerCreateParams(input: {
       sortOrder: Math.max(-1, ...input.layers.map((row) => row.sortOrder ?? 0)) + 1,
     };
   }
-  const timed = (id: string | undefined) =>
-    input.layers.find(
-      (row) =>
-        row.id === id && row.contentType === 'transcription' && row.tierType === 'time-aligned',
-    );
-  const hostLinks = input.links.filter((row) => row.layerId === input.currentLayerId);
-  const link = hostLinks.find((row) => row.isPreferred) ?? hostLinks[0];
-  const currentHost = timed(input.currentLayerId ?? undefined) ?? timed(link?.hostLayerId);
-  const host =
-    currentHost ??
-    (input.kind === 'translation' ? input.layers.find((row) => timed(row.id)) : undefined);
+  const host = preferredMenuHost(input.layers, input.links, input.currentLayerId);
   if (input.kind !== 'transcription' && host === undefined)
     throw new Error('layer host is not a transcription layer');
   const prefix = input.kind === 'translation' ? 'tl' : 'tx';

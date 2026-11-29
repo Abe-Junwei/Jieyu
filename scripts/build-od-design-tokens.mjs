@@ -31,6 +31,7 @@ const PIXSO_EFFECT_NAMES = {
   'shadow-popover': ['阴影', '菜单与提示'],
   'shadow-float': ['阴影', '浮动面板'],
   'shadow-modal': ['阴影', '模态对话框'],
+  'desktop-tx-card-lift': ['阴影', '桌面语段选中'],
 };
 // Pixso cloud fonts lack Noto Sans (upright), Noto Sans Mono and Noto Serif SC; drafts use these stand-ins (ADR-0118 §7).
 const PIXSO_FONT_STANDINS = {
@@ -123,6 +124,8 @@ const GROUPS = [
     ['focus-ring-danger', 'pair', ['0 0 0 3px rgb(220 38 38 / 16%)', '0 0 0 3px rgb(240 113 113 / 22%)']],
   ]],
   ['时间轴', [
+    ['desktop-tx-card-edge', 'color', 'desktop-tx-card-edge'],
+    ['desktop-tx-card-lift', 'shadow', 'var(--desktop-tx-card-lift)'],
     ['playhead', 'color', 'timeline-playhead-color'],
     ['selection', 'color', 'timeline-selection-bg'],
     ['confidence-mid', 'color', 'confidence-mid-mark'],

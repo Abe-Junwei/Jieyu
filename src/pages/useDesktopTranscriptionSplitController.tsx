@@ -1,11 +1,18 @@
+import { viewFailure } from './desktopTranscriptionViewHost';
+import {
+  splitOpen,
+  caretFrom,
+  splitShortcutTarget,
+  watchSplitCaret,
+  type SplitCaret,
+} from './desktopTranscriptionSplitContext';
+export { splitOpen, type SplitOpen } from './desktopTranscriptionSplitContext';
 import { DesktopTranscriptionSplitDialog } from './DesktopTranscriptionSplitDialog';
 import type { SplitTextPreview, FormalCut } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useRef, useState } from 'react';
 import { t, tf, type Locale } from '../i18n';
 import { useToast } from '../contexts/ToastContext';
 import { textKey } from './desktopTranscriptionTextKey';
-
-const MIN_SPLIT_MS = 10;
 
 interface SplitUnit {
   id: string;
@@ -14,69 +21,14 @@ interface SplitUnit {
   text: string;
 }
 
-interface SplitCaret {
-  layerId: string;
-  unitId: string;
-  index: number;
-  source: string;
-}
-
-export type SplitOpen =
-  | { ok: false; reason: 'outside' | 'too-close' }
-  | { ok: true; textLayerId: string; source: string; cutIndex: number };
-
-/** Time must sit inside the segment, at least 10 ms from either edge. A caret on this unit cuts that layer. */
-export function splitOpen(input: {
-  timeMs: number;
-  startMs: number;
-  endMs: number;
-  unitId: string;
-  activeLayerId: string;
-  activeSource: string;
-  caret: SplitCaret | null;
-}): SplitOpen {
-  if (input.timeMs < input.startMs || input.timeMs >= input.endMs)
-    return { ok: false, reason: 'outside' };
-  if (input.timeMs - input.startMs < MIN_SPLIT_MS || input.endMs - input.timeMs < MIN_SPLIT_MS) {
-    return { ok: false, reason: 'too-close' };
-  }
-  const caret = input.caret?.unitId === input.unitId ? input.caret : null;
-  const textLayerId = caret?.layerId ?? input.activeLayerId;
-  const source =
-    caret === null || caret.layerId === input.activeLayerId ? input.activeSource : caret.source;
-  const cutIndex =
-    caret === null ? source.length : Math.min(Math.max(caret.index, 0), source.length);
-  return { ok: true, textLayerId, source, cutIndex };
-}
-
-function annotationField(
-  target: EventTarget | null,
-): HTMLInputElement | HTMLTextAreaElement | null {
-  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return null;
-  if (!target.classList.contains('timeline-annotation-input')) return null;
-  return target;
-}
-
-function caretFrom(target: EventTarget | null): SplitCaret | null {
-  const field = annotationField(target);
-  if (!field) return null;
-  const unitId = field.closest('[data-unit-id]')?.getAttribute('data-unit-id');
-  const layerId = field.closest('[data-layer-id]')?.getAttribute('data-layer-id');
-  if (!unitId || !layerId) return null;
-  return {
-    layerId,
-    unitId,
-    index: field.selectionStart ?? field.value.length,
-    source: field.value,
-  };
-}
-
 export function useDesktopTranscriptionSplitController(input: {
   locale: Locale;
+  viewRevision?: number;
   sessionId: string | null;
   textLayerId: string | null;
   units: readonly SplitUnit[];
   draft: { unitId: string; text: string } | null;
+  selectedUnitIds?: readonly string[];
   desktopCall: ((sessionId: string, method: string, args: unknown) => Promise<unknown>) | undefined;
   playheadSec: () => number;
   prepareText?: () => Promise<boolean>;
@@ -97,7 +49,38 @@ export function useDesktopTranscriptionSplitController(input: {
   const caret = useRef<SplitCaret | null>(null);
   const askLatest = useRef<(unitId: string, at: number | 'playhead') => void>(() => undefined);
 
+  function reason(unitId: string, at: number | 'playhead'): string | undefined {
+    const current = live.current;
+    if (current.selectedUnitIds?.includes(unitId) && current.selectedUnitIds.length > 1)
+      return t(current.locale, 'app.desktopTranscription.menuSingleOnly');
+    const unit = current.units.find((item) => item.id === unitId);
+    if (!unit || !current.sessionId || !current.desktopCall || !current.textLayerId)
+      return t(current.locale, 'app.desktopTranscription.menuMixedScope');
+    const plan = splitOpen({
+      timeMs: Math.round((at === 'playhead' ? current.playheadSec() : at) * 1000),
+      startMs: Math.round(unit.startTime * 1000),
+      endMs: Math.round(unit.endTime * 1000),
+      unitId,
+      activeLayerId: current.textLayerId,
+      activeSource: unit.text,
+      caret: null,
+    });
+    return plan.ok
+      ? undefined
+      : t(
+          current.locale,
+          plan.reason === 'outside'
+            ? 'app.desktopTranscription.splitOutside'
+            : 'app.desktopTranscription.splitTooClose',
+        );
+  }
+
   async function ask(unitId: string, at: number | 'playhead') {
+    const unavailable = reason(unitId, at);
+    if (unavailable) {
+      toast.showToast(unavailable, 'error');
+      return;
+    }
     const current = live.current;
     const sessionId = current.sessionId;
     const textLayerId = current.textLayerId;
@@ -137,14 +120,21 @@ export function useDesktopTranscriptionSplitController(input: {
       );
       return;
     }
+    let emptyPreview: SplitTextPreview | null = null;
     try {
       if (current.prepareText && !(await current.prepareText()))
         throw new Error('text save incomplete');
       const preview = (await desktopCall(sessionId, 'units.splitPreview', {
         unitId,
       })) as SplitTextPreview | null;
-      if (preview?.layers && preview.layers.length > 1) {
-        if (live.current.sessionId !== sessionId) return;
+      if (live.current.sessionId !== sessionId) return;
+      if (
+        preview?.layers?.some(
+          (row) => row.body !== '' || (row.draft !== null && row.draft !== ''),
+        ) ||
+        plan.source !== ''
+      ) {
+        if (!preview) throw new Error('split preview missing');
         const source = preview.layers.find((row) => row.layerId === plan.textLayerId)?.body ?? '';
         setOffer({
           unitId,
@@ -156,8 +146,12 @@ export function useDesktopTranscriptionSplitController(input: {
         });
         return;
       }
-    } catch {
-      toast.showToast(t(current.locale, 'app.desktopTranscription.splitFailed'), 'error');
+      emptyPreview = preview;
+    } catch (error) {
+      toast.showToast(
+        viewFailure(error, t(current.locale, 'app.desktopTranscription.splitFailed')),
+        'error',
+      );
       return;
     }
     const operationId = globalThis.crypto.randomUUID();
@@ -168,6 +162,12 @@ export function useDesktopTranscriptionSplitController(input: {
       cutIndex: plan.cutIndex,
       rawInput: plan.source,
       operationId,
+      ...(emptyPreview
+        ? {
+            baseline: emptyPreview.baseline,
+            formalCuts: emptyPreview.layers.map((row) => ({ layerId: row.layerId, cutIndex: 0 })),
+          }
+        : {}),
     };
     try {
       if (plan.source !== unit.text) {
@@ -200,11 +200,23 @@ export function useDesktopTranscriptionSplitController(input: {
             textLayerId: plan.textLayerId,
             cutIndex: plan.cutIndex,
             rawInput: plan.source,
+            ...(emptyPreview
+              ? {
+                  baseline: emptyPreview.baseline,
+                  formalCuts: emptyPreview.layers.map((row) => ({
+                    layerId: row.layerId,
+                    cutIndex: 0,
+                  })),
+                }
+              : {}),
           },
         })) as { status?: string };
         if (found.status !== 'committed') throw error;
-      } catch {
-        toast.showToast(t(current.locale, 'app.desktopTranscription.splitFailed'), 'error');
+      } catch (error) {
+        toast.showToast(
+          viewFailure(error, t(current.locale, 'app.desktopTranscription.splitFailed')),
+          'error',
+        );
         return;
       }
     }
@@ -214,43 +226,13 @@ export function useDesktopTranscriptionSplitController(input: {
     void ask(unitId, at);
   };
 
-  useEffect(() => {
-    const remember = (event: Event) => {
-      const next = caretFrom(event.target);
-      if (next) caret.current = next;
-    };
-    document.addEventListener('keyup', remember, true);
-    document.addEventListener('mouseup', remember, true);
-    document.addEventListener('focusout', remember, true);
-    return () => {
-      document.removeEventListener('keyup', remember, true);
-      document.removeEventListener('mouseup', remember, true);
-      document.removeEventListener('focusout', remember, true);
-    };
-  }, []);
+  useEffect(() => setOffer(null), [input.sessionId, input.textLayerId, input.viewRevision]);
+
+  useEffect(() => watchSplitCaret(caret), []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.key.toLowerCase() !== 's') {
-        return;
-      }
-      const fromEditor = caretFrom(event.target);
-      if (fromEditor) caret.current = fromEditor;
-      const target = event.target;
-      if (
-        !fromEditor &&
-        annotationField(target) === null &&
-        (target instanceof HTMLInputElement ||
-          target instanceof HTMLTextAreaElement ||
-          (target instanceof HTMLElement && target.isContentEditable))
-      ) {
-        return;
-      }
-      const page = live.current;
-      const seconds = page.playheadSec();
-      const unitId =
-        fromEditor?.unitId ??
-        page.units.find((unit) => seconds >= unit.startTime && seconds < unit.endTime)?.id;
+      const unitId = splitShortcutTarget(event, caret, () => live.current);
       if (unitId === undefined) return;
       event.preventDefault();
       askLatest.current(unitId, 'playhead');
@@ -264,21 +246,35 @@ export function useDesktopTranscriptionSplitController(input: {
     if (!offer || current.sessionId !== offer.sessionId || !current.desktopCall) return;
     const { createDesktopClient } = await import('../app/desktopProjectReadPageAccess');
     try {
-      await createDesktopClient({ desktopCall: current.desktopCall }).splitUnit(offer.sessionId, {
-        unitId: offer.unitId,
-        time: offer.time,
-        textLayerId: offer.activeLayerId,
-        baseline: offer.preview.baseline,
-        formalCuts: cuts,
-      });
+      const split = await createDesktopClient({ desktopCall: current.desktopCall }).splitUnit(
+        offer.sessionId,
+        {
+          unitId: offer.unitId,
+          time: offer.time,
+          textLayerId: offer.activeLayerId,
+          baseline: offer.preview.baseline,
+          formalCuts: cuts,
+        },
+      );
+      if (split.recordingCount > 0)
+        toast.showToast(
+          tf(current.locale, 'app.desktopTranscription.splitRecordingsLeft', {
+            count: split.recordingCount,
+          }),
+          'info',
+        );
       setOffer(null);
       current.onCommitted?.();
       await current.reload();
-    } catch {
-      toast.showToast(t(current.locale, 'app.desktopTranscription.splitFailed'), 'error');
+    } catch (error) {
+      toast.showToast(
+        viewFailure(error, t(current.locale, 'app.desktopTranscription.splitFailed')),
+        'error',
+      );
     }
   }
   return {
+    reason,
     ask,
     dialog:
       offer === null ? null : (

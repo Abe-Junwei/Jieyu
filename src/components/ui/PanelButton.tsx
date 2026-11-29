@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { joinClassNames } from './classNames';
 
 /**
@@ -11,7 +11,7 @@ type PanelButtonVariant = 'default' | 'primary' | 'ghost' | 'danger' | 'success'
  */
 type PanelButtonSize = 'default' | 'sm' | 'compact';
 
-interface PanelButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface PanelButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: PanelButtonVariant;
   size?: PanelButtonSize;
   children: ReactNode;

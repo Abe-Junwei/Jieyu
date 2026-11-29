@@ -1,6 +1,20 @@
+import type { UnitSelfCertainty } from './units';
 import type Database from 'better-sqlite3';
 
 type SqliteDatabase = InstanceType<typeof Database>;
+
+/** A text note owns this identity even when its body becomes empty. */
+export function hasUnitTextNotes(db: SqliteDatabase, textId: string): boolean {
+  return (
+    db
+      .prepare(
+        `SELECT 1 FROM notes
+    WHERE unit_id = (SELECT unit_id FROM unit_texts WHERE id = ?)
+      AND unit_text_id = ? AND attachment = 'active' LIMIT 1`,
+      )
+      .get(textId, textId) !== undefined
+  );
+}
 
 export interface UnitTextContext {
   unitId: string;
@@ -88,15 +102,31 @@ export function resolveUnitTextContext(
 export function readUnitTextBody(
   db: SqliteDatabase,
   context: UnitTextContext,
-): { id: string | null; body: string; provenanceJson: string | null } {
+): {
+  id: string | null;
+  body: string;
+  provenanceJson: string | null;
+  selfCertainty: UnitSelfCertainty | null;
+} {
   const row = db
     .prepare(
-      `SELECT id, body, provenance_json FROM unit_texts
+      `SELECT id, body, provenance_json, self_certainty FROM unit_texts
        WHERE unit_id = ? AND layer_id = ? AND role = ?`,
     )
     .get(context.unitId, context.textLayerId, context.role) as
-    { id: string; body: string; provenance_json: string | null } | undefined;
+    | {
+        id: string;
+        body: string;
+        provenance_json: string | null;
+        self_certainty: UnitSelfCertainty | null;
+      }
+    | undefined;
   return row === undefined
-    ? { id: null, body: '', provenanceJson: null }
-    : { id: row.id, body: row.body, provenanceJson: row.provenance_json };
+    ? { id: null, body: '', provenanceJson: null, selfCertainty: null }
+    : {
+        id: row.id,
+        body: row.body,
+        provenanceJson: row.provenance_json,
+        selfCertainty: row.self_certainty,
+      };
 }

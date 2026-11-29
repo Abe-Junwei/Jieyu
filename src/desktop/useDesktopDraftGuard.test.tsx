@@ -12,13 +12,14 @@ type Guard = ReturnType<typeof useDesktopDraftGuard>;
 function mount(
   save: (draft: DesktopTextDraft, operationId: string) => Promise<boolean | TextSaveResult>,
   store?: Parameters<typeof useDesktopDraftGuard>[1],
+  navigationGate?: Parameters<typeof useDesktopDraftGuard>[2],
 ) {
   const seen: { guard: Guard | null; navigate: ((to: string) => void) | null } = {
     guard: null,
     navigate: null,
   };
   function Editor() {
-    seen.guard = useDesktopDraftGuard(save, store);
+    seen.guard = useDesktopDraftGuard(save, store, navigationGate);
     const navigate = useNavigate();
     seen.navigate = (to) => void navigate(to);
     return <div>editor</div>;
@@ -1066,4 +1067,72 @@ it('keeps a restored split draft blocked until explicit resolution', async () =>
     }),
     expect.any(String),
   );
+});
+
+describe('one navigation blocker for recording and text', () => {
+  it('blocks a failed text save even when recording is idle', async () => {
+    const gate = { current: { holding: false, leave: vi.fn() } };
+    const { guard, navigate, router } = mount(async () => false, undefined, gate);
+    act(() => guard().edit('unit', 'draft', 'base'));
+    navigate('/other');
+    await waitFor(() => expect(guard().prompt).not.toBeNull());
+    expect(router.state.location.pathname).toBe('/edit');
+    act(() => guard().stay());
+    expect(guard().draft?.text).toBe('draft');
+    expect(gate.current.leave).not.toHaveBeenCalled();
+  });
+
+  it('resolves recording before text and allows cancelling either confirmation', async () => {
+    let proceedRecording: (() => void) | undefined;
+    let cancelRecording: (() => void) | undefined;
+    const gate = {
+      current: {
+        holding: true,
+        leave: (go: () => void, cancel?: () => void) => {
+          proceedRecording = go;
+          cancelRecording = cancel;
+        },
+      },
+    };
+    const save = vi.fn(async () => false);
+    const { guard, navigate, router } = mount(save, undefined, gate);
+    act(() => guard().edit('unit', 'draft', 'base'));
+    navigate('/other');
+    await waitFor(() => expect(cancelRecording).toBeTypeOf('function'));
+    expect(save).not.toHaveBeenCalled();
+    act(() => cancelRecording?.());
+    expect(router.state.location.pathname).toBe('/edit');
+    navigate('/other');
+    act(() => {
+      gate.current.holding = false;
+      proceedRecording?.();
+    });
+    await waitFor(() => expect(guard().prompt).not.toBeNull());
+    act(() => guard().stay());
+    expect(guard().draft?.text).toBe('draft');
+    expect(router.state.location.pathname).toBe('/edit');
+  });
+
+  it('guards recording alone, including beforeunload, then proceeds', async () => {
+    let proceed: (() => void) | undefined;
+    const gate = {
+      current: {
+        holding: true,
+        leave: (go: () => void) => {
+          proceed = go;
+        },
+      },
+    };
+    const { navigate, router } = mount(async () => true, undefined, gate);
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    navigate('/other');
+    await waitFor(() => expect(proceed).toBeTypeOf('function'));
+    act(() => {
+      gate.current.holding = false;
+      proceed?.();
+    });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/other'));
+  });
 });

@@ -3,7 +3,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../contexts/ToastContext';
 import { keptOnFullestRow, type MergeClipView } from './DesktopTranscriptionMergeDialog';
-import { mergeBody, nextMergeId, type MergeUnit } from './desktopTranscriptionMerge';
+import {
+  mergeBody,
+  mergeTargetIds,
+  nextMergeId,
+  type MergeUnit,
+} from './desktopTranscriptionMerge';
 import { useDesktopTranscriptionMergeController } from './useDesktopTranscriptionMergeController';
 
 const pair: MergeUnit[] = [
@@ -27,6 +32,7 @@ function Host(props: {
   text: string;
   units?: readonly MergeUnit[];
   selected?: string | null;
+  selectedIds?: readonly string[];
   prepareText?: () => Promise<boolean>;
 }) {
   const merge = useDesktopTranscriptionMergeController({
@@ -34,6 +40,7 @@ function Host(props: {
     sessionId: 's',
     units: props.units ?? pair,
     selectedUnitId: props.selected === undefined ? 'a' : props.selected,
+    ...(props.selectedIds === undefined ? {} : { selectedUnitIds: props.selectedIds }),
     textLayerId: 'layer',
     textOf: () => props.text,
     prepareText: props.prepareText ?? (async () => true),
@@ -102,6 +109,25 @@ describe('nextMergeId', () => {
   });
 });
 
+it('does not cross an assigned speaker when merging unassigned segments', () => {
+  const units = [
+    { id: 'a', startMs: 0, endMs: 1000, speakerId: null },
+    { id: 'b', startMs: 1000, endMs: 2000, speakerId: 'speaker' },
+    { id: 'c', startMs: 2000, endMs: 3000, speakerId: null },
+  ];
+  expect(nextMergeId(units, 'a')).toBeNull();
+  expect(
+    nextMergeId(
+      units.map((unit) => (unit.id === 'b' ? { ...unit, startMs: 500 } : unit)),
+      'a',
+    ),
+  ).toBeNull();
+  expect(mergeTargetIds(units, 'a', ['a', 'c'])).toEqual([]);
+  const unassigned = units.map((unit) => ({ ...unit, speakerId: null }));
+  expect(nextMergeId(unassigned, 'a')).toBe('b');
+  expect(mergeTargetIds(unassigned, 'a', ['a', 'b', 'c'])).toEqual(['a', 'b', 'c']);
+});
+
 describe('merge dialog', () => {
   afterEach(() => {
     cleanup();
@@ -110,6 +136,18 @@ describe('merge dialog', () => {
       if (method === 'units.mergePreview') return preview;
       return { sessionId, method };
     });
+  });
+
+  it('never silently falls back to a pair when three targets are selected', () => {
+    render(
+      <ToastProvider>
+        <Host text="甲" selectedIds={['a', 'b', 'c']} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'open' }));
+    fireEvent.keyDown(window, { key: 'm', metaKey: true });
+    expect(calls).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('waits for the editor save before capturing the merge baseline', async () => {
@@ -370,4 +408,22 @@ describe('merge dialog', () => {
     expect(await screen.findByText('文字变了，这次合并不再提交')).toBeTruthy();
     expect(calls.mock.calls.map((call) => call[1])).not.toContain('units.merge');
   });
+});
+
+it('merges empty content immediately without opening a dialog', async () => {
+  calls.mockImplementation(async (sessionId: string, method: string) =>
+    method === 'units.mergePreview'
+      ? { ...preview, noteCount: 0, texts: [] }
+      : { sessionId, method },
+  );
+  render(
+    <ToastProvider>
+      <Host text="" />
+    </ToastProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'open' }));
+  await waitFor(() =>
+    expect(calls.mock.calls.some((call) => call[1] === 'units.merge')).toBe(true),
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

@@ -19,7 +19,6 @@ interface UnitRow {
   end_ms: number | null;
   confidence: number | null;
   skip_processing: number;
-  self_certainty: string | null;
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -29,6 +28,7 @@ interface UnitRow {
 }
 
 interface TextRow {
+  self_certainty: string | null;
   id: string;
   layer_id: string;
   role: string;
@@ -186,7 +186,7 @@ export function readRemovedUnit(
   const unit = db
     .prepare(
       `SELECT id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
-              self_certainty, sort_order, created_at, updated_at, analysis_graph_json,
+              sort_order, created_at, updated_at, analysis_graph_json,
               analysis_generation, graph_fingerprint
        FROM units WHERE id = ?`,
     )
@@ -203,7 +203,7 @@ export function readRemovedUnit(
     unit,
     texts: db
       .prepare(
-        `SELECT id, layer_id, role, body, provenance_json, updated_at
+        `SELECT id, layer_id, role, body, provenance_json, self_certainty, updated_at
          FROM unit_texts WHERE unit_id = ?`,
       )
       .all(unitId) as TextRow[],
@@ -269,9 +269,9 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
   db.prepare(
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
-      self_certainty, sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
+      sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
       graph_fingerprint
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     unit.id,
     unit.layer_id,
@@ -281,7 +281,6 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
     unit.end_ms,
     unit.confidence ?? null,
     unit.skip_processing ?? 0,
-    unit.self_certainty ?? null,
     unit.sort_order,
     unit.created_at,
     unit.updated_at,
@@ -291,8 +290,8 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
   );
   const insertText = db.prepare(
     `INSERT INTO unit_texts (
-       id, unit_id, layer_id, role, body, provenance_json, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       id, unit_id, layer_id, role, body, provenance_json, self_certainty, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const row of removed.texts) {
     assertUnitTextRoleFree(db, unit.id, row.role, row.layer_id);
@@ -303,6 +302,7 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
       row.role,
       row.body,
       row.provenance_json,
+      row.self_certainty,
       row.updated_at,
     );
   }
@@ -610,7 +610,10 @@ export function shiftSortOrders(
   const cmp = compare === 'gt' ? '>' : '>=';
   const exclude =
     excludeIds.length === 0 ? '' : ` AND id NOT IN (${excludeIds.map(() => '?').join(', ')})`;
-  const bump = 1_000_000;
+  // Merge sources are parked at high sort orders; temporary rows must clear those too.
+  const { bump } = db
+    .prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS bump FROM units WHERE layer_id = ?')
+    .get(layerId) as { bump: number };
   const settle = direction === 'down' ? bump + 1 : bump - 1;
   db.prepare(
     `UPDATE units SET sort_order = sort_order + ?

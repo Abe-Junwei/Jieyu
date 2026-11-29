@@ -1,8 +1,12 @@
 import { useDesktopDraftConflict } from './useDesktopDraftConflict';
-import { useRef, useState } from 'react';
-import { useDesktopDraftLeaveGuard } from '../hooks/desktop/useDesktopDraftLeaveGuard';
+import { useRef, useState, type RefObject } from 'react';
+import {
+  useDesktopDraftLeaveGuard,
+  type NavigationLeaveGate,
+} from '../hooks/desktop/useDesktopDraftLeaveGuard';
 import {
   persistStructuralDraft,
+  textDraftRow,
   claimTextSave,
   isSameTextDraft,
   normalizeSave,
@@ -18,6 +22,7 @@ import { useDesktopDraftTimers } from './useDesktopDraftTimers';
 export function useDesktopDraftGuard(
   save: (draft: DesktopTextDraft, operationId: string) => Promise<boolean | TextSaveResult>,
   store?: DraftStore,
+  navigationGate?: RefObject<NavigationLeaveGate>,
 ) {
   const conflict = useDesktopDraftConflict();
   const [draft, setDraft] = useState<DesktopTextDraft | null>(null);
@@ -64,16 +69,7 @@ export function useDesktopDraftGuard(
   const submittable = (_current: DesktopTextDraft) =>
     !composing.current && conflict.current.current === null;
   const persist = (current: DesktopTextDraft) => {
-    const inflight = sent.current;
-    const base =
-      inflight !== null && inflight.unitId === current.unitId && inflight.text !== current.text
-        ? inflight.text
-        : baseText.current;
-    void storeRef.current?.persist({
-      unitId: current.unitId,
-      rawInput: current.text,
-      baseBody: base,
-    });
+    void storeRef.current?.persist(textDraftRow(current, sent.current, baseText.current));
   };
 
   const trySave = (current: DesktopTextDraft): Promise<boolean> =>
@@ -168,6 +164,7 @@ export function useDesktopDraftGuard(
     held,
     (current) => unresolved.current !== null || submittable(current),
     trySave,
+    navigationGate,
   );
 
   return {
