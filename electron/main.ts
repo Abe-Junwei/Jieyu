@@ -1,4 +1,4 @@
-import { openHelpWindow } from './helpWindow';
+import { closeHelpView, openHelpView, setHelpBounds } from './helpView';
 import { HELP_SCHEME } from '../src/desktop/helpDocument';
 import { startLocalWhisper, stopLocalWhisper } from '../src/desktop/localWhisper';
 import {
@@ -309,9 +309,25 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 }
 
 function registerIpc(): void {
-  ipcMain.handle('desktop:open-help', (event: IpcMainInvokeEvent, topic: unknown, theme: unknown) => {
-    if (!helpOwners.has(event.sender.id) || event.senderFrame !== event.sender.mainFrame) throw new Error('Help sender refused');
-    return openHelpWindow(event.sender, topic, theme);
+  const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
+    helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
+  ipcMain.handle(
+    'desktop:open-help',
+    (event: IpcMainInvokeEvent, topic: unknown, theme: unknown, bounds: unknown) => {
+      if (!trustedHelpSender(event)) throw new Error('Help sender refused');
+      return openHelpView(event.sender, topic, theme, bounds);
+    },
+  );
+  ipcMain.on('desktop:help-bounds', (event, bounds: unknown) => {
+    if (!trustedHelpSender(event)) return;
+    try {
+      setHelpBounds(event.sender, bounds);
+    } catch {
+      // Malformed bounds from a trusted renderer are ignored; the previous layout stays.
+    }
+  });
+  ipcMain.on('desktop:close-help', (event) => {
+    if (trustedHelpSender(event)) closeHelpView();
   });
   handle('skeleton:write-probe', (note: unknown) => {
     if (typeof note !== 'string' || note.length === 0) throw new Error('empty probe');

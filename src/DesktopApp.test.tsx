@@ -107,22 +107,25 @@ describe('DesktopApp', () => {
     );
   });
 
-  it('leaves out the left side pane on the desktop home page only', async () => {
+  it('leaves out the left side pane on home and the folder entry page', async () => {
     installDesktopHost(() => Promise.resolve([]));
-    const { container, unmount } = render(
-      <MemoryRouter initialEntries={['/']}>
-        <DesktopApp />
-      </MemoryRouter>,
-    );
+    for (const entry of ['/', '/desktop-project'] as const) {
+      const { container, unmount } = render(
+        <MemoryRouter initialEntries={[entry]}>
+          <DesktopApp />
+        </MemoryRouter>,
+      );
 
-    expect(await screen.findByTestId('desktop-folder-page')).toBeTruthy();
-    expect(container.querySelector('.app-side-pane')).toBeNull();
-    expect(
-      (container.querySelector('.app-shell') as HTMLElement).style.getPropertyValue(
-        '--side-pane-width',
-      ),
-    ).toBe('0px');
-    unmount();
+      expect(await screen.findByTestId('desktop-folder-page')).toBeTruthy();
+      expect(container.querySelector('.app-side-pane')).toBeNull();
+      expect(
+        (container.querySelector('.app-shell') as HTMLElement).style.getPropertyValue(
+          '--side-pane-width',
+        ),
+      ).toBe('0px');
+      expect(container.querySelector('.app-shell-home')).not.toBeNull();
+      unmount();
+    }
 
     const lexicon = render(
       <MemoryRouter initialEntries={['/lexicon']}>

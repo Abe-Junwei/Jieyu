@@ -3,7 +3,7 @@ title: 解语内置使用说明 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-11-28
+last_reviewed: 2026-11-29
 source_of_truth: desktop-user-guide-spec
 ---
 
@@ -15,17 +15,17 @@ source_of_truth: desktop-user-guide-spec
 
 - 基线：现有实现已作为单独提交入库，后续校正和改进在其上进行。
 - 正式截图：[ADR-0145](../../../adr/0145-formal-user-guide-synthetic-images-in-git.md) 允许审过的合成教学图进 `user-guide/src/public/images/` 并设大小预算；运行截图、候选图、trace 和真实材料仍不入 Git。
-- 语言：暂只做中文；英文界面的帮助入口标注「中文」，窗口标题走字典。
+- 语言：暂只做中文；英文界面的帮助入口标注「中文」，帮助页面标题由文档决定。
 - 文章状态：保留 draft / boundary / verified；boundary 页首必须有「适用范围」说明，由 `guide:check` 检查。
 - 情境入口：保存失败或结果未知 → `save-recovery` 对应章节；空项目 → 快速开始。入口按局部控件处理，复用现有样式，spec 写明 DESIGN.md 章节和 Pixso「组件」页，不画整页精稿。
 - 草稿文章：随对应功能切片按真实入口重写，之前不发布。
 - 影响检查：字典改动只按文章登记的 `dictKeys` 精确命中；只有 `tokens.css` 等全局样式改动才提醒复核整套截图。
-- 主题：帮助窗口跟随应用主题，去掉独立切换。
+- 主题：帮助视图跟随应用主题，去掉独立切换。
 - flag：`desktopHelpEnabled` 基线提交后开始自用，一周后改为默认开启。
 
 ## 已实现并验证
 
-- [x] 独立帮助窗口与 `jieyu-help` 协议：非持久分区、无 preload、按页面 hash 的 CSP、外链白名单；主进程校验 sender。验证：`helpDocument.test.ts`；`manual: isolated offline help`（断网阅读、非法 topic/缺页、重复打开复用、12 次开关不累积监听）。
+- [x] 内嵌帮助视图与 `jieyu-help` 协议：非持久分区、无 preload、按页面 hash 的 CSP、外链白名单；主进程校验 sender。验证：`helpDocument.test.ts`；`manual: guide is embedded…`（断网阅读、非法 topic/缺页、重复打开不累积视图）。
 - [x] 桌面壳层帮助按钮与字典文案，flag 默认关闭。验证：typecheck、`check:desktop-selectors`、manual 用例中英文选择器。
 - [x] `guide.json` 清单、可用性过滤、web/desktop 构建与 `guide:check` 新鲜度（contentDigest、lockDigest、sourceRevision）。验证：子包 node 测试；缺页/旧版本失败已复现。
 - [x] 中文搜索分词与按正文重建索引，不需要 unsafe-eval。验证：`guide-search.node-test.mjs`；「保存」「恢复」「句段」命中，侧栏不计入结果。
@@ -54,7 +54,7 @@ source_of_truth: desktop-user-guide-spec
 
 ### 3. 按已定决策调整设计
 
-- [x] 情境入口：离开对话框（失败/未知）与空项目已接入，精稿见 design「应用内情境入口局部精稿」；空项目有定向 Electron 用例。离开对话框入口暂无自动化用例（需构造保存失败），打开失败的行内错误在对话框与空状态内就地显示。
+- [x] 情境入口：离开对话框（失败/未知）与空项目已接入，精稿见 design「应用内情境入口局部精稿」；空项目有定向 Electron 用例。离开对话框入口由 manual-recovery 的真实故障场景验证，打开失败的行内错误在对话框与空状态内就地显示。
 - [x] 帮助窗口跟随应用主题（打开时由主进程带 `?theme=`），移除独立切换。验证：`manual: help opens topic anchors in the app theme`。
 - [x] 英文界面的帮助入口标注「中文」（`User guide (Chinese)`）。窗口标题由页面 `<title>` 决定，说明只有中文，不再走字典。
 - [x] 专题入口 `topics`（`guide.json`）支持文章内锚点，构建期校验锚点存在且文章非草稿；验证：`guide.node-test.mjs`。
@@ -88,3 +88,13 @@ source_of_truth: desktop-user-guide-spec
 - [ ] 在线版发布策略，避免网站误导旧版应用用户。
 - [ ] 核心教程全量走读与 #263 覆盖核对；PDF 在独立阅读器验收前不关闭总任务。
 - [ ] 完成或放弃时按 ADR-0051 删除本 spec 与研究计划，长期约束留在 user-guide 维护说明、代码和已接受 ADR。
+
+### 8. 帮助改为主窗口内嵌（2026-11-28）
+
+- [x] 取代独立 `BrowserWindow`：`electron/helpView.ts` 用 `WebContentsView` 覆盖主内容区，沿用 `jieyu-help` 分区、CSP、无 preload；渲染进程量取 `<main>` 矩形随尺寸同步；左侧栏保留。
+- [x] 返回：帮助页右上角「×」图标、再点入口、点左侧栏任一项或路由变化都离开帮助；主界面不卸载、`inert` 期间不可聚焦，焦点回到触发前元素。
+- [x] 允许在有未保存草稿时打开，返回后草稿原样在。验证：`manual: guide is embedded…`、`manual: opening and closing help returns to the unsaved text draft`。
+- [x] Pixso 精稿：已补「05 帮助 · 内嵌于主界面 · 侧栏保留」（节点 137:8745），见 design「UI 精稿对照」。
+- [x] 对话框层叠：manual-recovery 三条真实故障路径验证离开确认 → 情境帮助 → 返回同一确认 → 留下后草稿不变；useHelpViewLayout.test.tsx 验证帮助期间新模态触发关闭及观察器清理。
+- [x] 帮助关闭时移除主窗口 closed 监听；manual 内嵌用例连续 12 次开关核对实际监听数量回到初值。
+- [ ] 另行核查侧栏跨工作区导航的草稿保护：故障注入后从转写点词典未弹离开确认，控制台提示多个 router blocker；本切片未修改导航守卫，不计入帮助验证通过范围。

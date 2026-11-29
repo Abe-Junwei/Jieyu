@@ -8,7 +8,7 @@ const I18N_PATHS = new Set([
   'src/i18n/dictionaries/en-US.ts',
 ]);
 const GLOBAL_STYLE_PATHS = new Set(['src/styles/tokens.css']);
-const HELP_SHELL = /^(src\/(?:DesktopApp\.tsx|ai\/config\/featureFlags\.ts)|electron\/helpWindow\.ts)$/;
+const HELP_SHELL = /^(src\/(?:DesktopApp\.tsx|ai\/config\/featureFlags\.ts)|electron\/helpView\.ts)$/;
 const PRODUCT_PATH = /^(src\/(?:pages|desktop|components|hooks\/desktop|db\/desktop|styles)\/|electron\/)/;
 
 /** Strip line and block comments outside string literals. */

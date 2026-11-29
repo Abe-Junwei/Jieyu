@@ -248,8 +248,8 @@ it('handles shadowed constants and does not mistake regex syntax for an English 
 
 
 it('reports guide impact without treating unchanged prose or mapping edits as failures', async () => {
-  // @ts-expect-error — existing Node guard scripts use .mjs without declarations
   const { guideImpact, diffI18nKeys, parseI18nKeyMap, normalizeI18nValue } = await import(
+    // @ts-expect-error — existing Node guard scripts use .mjs without declarations
     './check-user-guide-impact.mjs'
   );
   const manifest = {

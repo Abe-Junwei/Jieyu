@@ -76,12 +76,37 @@ for (const scenario of [
       // desktop-selector-locale: all recovery scenarios run the actual zh-CN interface.
       await expect(page.getByRole('alert')).toContainText(scenario.mode === 'unknown' ? '还无法核实正文是否已保存' : '正文没有保存，草稿还在');
       if (scenario.mode === 'unknown') await input.fill('recovery latest B');
-      const helpOpened = app.waitForEvent('window');
+
       // desktop-selector-locale: the guide entry is Chinese in these recovery runs.
       await page.getByRole('button', { name: '使用说明', exact: true }).click();
-      const help = await helpOpened;
+      await expect.poll(() => app!.context().pages().some(p => p.url().startsWith('jieyu-help:'))).toBe(true);
+      const help = app.context().pages().find(p => p.url().startsWith('jieyu-help:'))!;
       await expect(help.locator('h1')).toBeVisible();
-      await help.close();
+      // desktop-selector-locale: Chinese help chrome in zh-CN recovery scenarios.
+      await help.getByRole('button', { name: '关闭使用说明', exact: true }).click({ noWaitAfter: true }).catch(error => {
+        if (!/has been closed|Target closed|Target page/i.test(String(error))) throw error;
+      });
+      await expect.poll(() => app!.context().pages().some(p => p.url().startsWith('jieyu-help:'))).toBe(false);
+      await expect(input).toHaveValue(scenario.mode === 'unknown' ? 'recovery latest B' : 'recovery draft A');
+      // desktop-selector-locale: leaving a failed zh-CN draft opens the real DOM confirmation.
+      await page.locator(`.timeline-annotation:not([data-unit-id="${id}"])`).first().click();
+      // desktop-selector-locale: the actual zh-CN leave confirmation title.
+      const leaveDialog = page.getByRole('dialog', { name: '正文还没保存' });
+      await expect(leaveDialog).toBeVisible();
+      // desktop-selector-locale: contextual guide must preserve the existing confirmation and draft.
+      await leaveDialog.getByRole('button', { name: '查看说明', exact: true }).click();
+      await expect.poll(() => app!.context().pages().some(p => p.url().includes('jieyu-help:'))).toBe(true);
+      const contextualHelp = app.context().pages().find(p => p.url().startsWith('jieyu-help:'))!;
+      await expect(contextualHelp).toHaveURL(new RegExp(scenario.mode === 'unknown' ? '#outcome-unknown$' : '#save-failed$'));
+      // desktop-selector-locale: returning reveals the same leave confirmation.
+      await contextualHelp.getByRole('button', { name: '关闭使用说明', exact: true }).click({ noWaitAfter: true }).catch(error => {
+        if (!/has been closed|Target closed|Target page/i.test(String(error))) throw error;
+      });
+      await expect.poll(() => app!.context().pages().some(p => p.url().startsWith('jieyu-help:'))).toBe(false);
+      await expect(leaveDialog).toBeVisible();
+      // desktop-selector-locale: stay cancels navigation without losing the latest draft.
+      await leaveDialog.getByRole('button', { name: '留在这里', exact: true }).click();
+      await expect(leaveDialog).toHaveCount(0);
       await expect(input).toHaveValue(scenario.mode === 'unknown' ? 'recovery latest B' : 'recovery draft A');
       const expected = scenario.discard ? 'two' : scenario.mode === 'unknown' ? 'recovery latest B' : 'recovery draft A';
       await nativeClose(app);

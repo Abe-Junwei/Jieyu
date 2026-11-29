@@ -3,7 +3,7 @@ title: 解语内置使用说明 requirements
 doc_type: execution-spec-requirements
 status: active
 owner: repo
-last_reviewed: 2026-11-28
+last_reviewed: 2026-11-29
 source_of_truth: desktop-user-guide-spec
 ---
 
@@ -13,12 +13,12 @@ source_of_truth: desktop-user-guide-spec
 
 - 完整研究与分期方案见[调研方案](../../plans/desktop-user-guide-research-and-delivery-2026-11-26.md)；沿用[用户手册任务](../../../wayfinder/trial-handoff/tickets/013-manual.md)。
 - 复用现有 user-guide，提供同版本离线阅读、图文教程、真实用例证据和同源 PDF。
-- 离线帮助窗口、构建检查、影响提醒和真实工作区场景已实现（flag 默认关闭）；正式教学图窄例外见 [ADR-0145](../../../adr/0145-formal-user-guide-synthetic-images-in-git.md)，清单/首图与远端发布未做。实现进度见 [tasks](./tasks.md)；不改变主路线图排期。
+- 离线内嵌帮助、构建检查、影响提醒和真实工作区场景已实现（flag 默认关闭）；正式教学图窄例外见 [ADR-0145](../../../adr/0145-formal-user-guide-synthetic-images-in-git.md)，清单与首图已入库，远端发布未做。实现进度见 [tasks](./tasks.md)；不改变主路线图排期。
 
 ## 2. 用户场景
 
 1. 未打开项目或断网时打开帮助、搜索中文问题、跳到具体操作章节。
-2. 编辑/保存失败/录音中查看说明，与主窗口并排；关闭帮助后原编辑状态和项目会话保持。
+2. 编辑/保存失败/录音中查看说明，在主窗口内容区内打开（左侧栏保留）；返回后回到离开时的界面，编辑状态和项目会话保持。
 3. 按合成示例完成教程，核对结果；需要离线分享时读取同版本 PDF。
 4. 开发者改变用户流程时，同切片更新说明与相关场景；图片由实际流程生成供审阅。
 
@@ -26,7 +26,7 @@ source_of_truth: desktop-user-guide-spec
 
 - [ ] R01：同源构建 web/desktop/print，不新增另一套阅读平台，不复制每版本正文树。
 - [ ] R02：正式安装包断网冷启动，帮助正文、图片、本地搜索和章节跳转均可用。
-- [ ] R03：独立只读帮助窗口无主应用preload/项目IPC；非法topic、scheme和路径被拒绝。
+- [ ] R03：内嵌只读帮助视图无主应用preload/项目IPC；非法topic、scheme和路径被拒绝。
 - [ ] R04：开关/重载帮助不提交或丢弃草稿，不释放主项目锁，不改变录音、选区和未保存状态。
 - [ ] R05：稳定topic与显式锚点可校验；重命名有映射；帮助不要求项目会话有效。
 - [ ] R06：先复核现有11页的旧入口/旧时间语义；只有实际验证过的教程进入普通发布导航。

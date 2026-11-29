@@ -2,6 +2,8 @@ import path from 'node:path';
 
 export const HELP_SCHEME = 'jieyu-help';
 export const HELP_ORIGIN = `${HELP_SCHEME}://local`;
+/** The guide's return button navigates here; the host intercepts it and closes the embedded view. */
+export const HELP_RETURN_URL = `${HELP_ORIGIN}/__return__`;
 
 const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',

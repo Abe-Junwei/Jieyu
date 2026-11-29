@@ -6,8 +6,21 @@ export interface RequestChunkEvent {
 }
 
 const desktop = {
-  openHelp: (topic: string, theme: 'light' | 'dark') =>
-    ipcRenderer.invoke('desktop:open-help', topic, theme),
+  openHelp: (
+    topic: string,
+    theme: 'light' | 'dark',
+    bounds: { x: number; y: number; width: number; height: number },
+  ) => ipcRenderer.invoke('desktop:open-help', topic, theme, bounds),
+  setHelpBounds: (bounds: { x: number; y: number; width: number; height: number }) =>
+    ipcRenderer.send('desktop:help-bounds', bounds),
+  closeHelp: () => ipcRenderer.send('desktop:close-help'),
+  onHelpClosed: (listener: () => void) => {
+    const handler = () => listener();
+    ipcRenderer.on('desktop:help-closed', handler);
+    return () => {
+      ipcRenderer.removeListener('desktop:help-closed', handler);
+    };
+  },
   writeProbe: (note: string) => ipcRenderer.invoke('skeleton:write-probe', note),
   openProject: (folder: string) => ipcRenderer.invoke('skeleton:open-project', folder),
   openDesktopSession: (folder: string) => ipcRenderer.invoke('desktop:open-session', folder),

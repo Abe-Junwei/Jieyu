@@ -12,6 +12,31 @@ import { execFileSync } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+type HelpHost = {
+  openHelp(t: string, theme: string, bounds: object): Promise<void>;
+};
+const HELP_BOUNDS = { x: 120, y: 0, width: 800, height: 560 };
+
+/** Playwright lists embedded views as pages, so count real windows in the main process. */
+const browserWindowCount = (app: ElectronApplication) =>
+  app.evaluate(
+    (host) =>
+      (
+        host as unknown as { BrowserWindow: { getAllWindows(): unknown[] } }
+      ).BrowserWindow.getAllWindows().length,
+  );
+
+/** The guide is an embedded view of the main window, not a separate window. */
+async function helpPage(app: ElectronApplication) {
+  const find = () =>
+    app
+      .context()
+      .pages()
+      .find((page) => page.url().startsWith('jieyu-help:'));
+  await expect.poll(() => find() !== undefined).toBe(true);
+  return find()!;
+}
+
 test('manual: help opens topic anchors in the app theme', async () => {
   const app = await launch();
   try {
@@ -19,25 +44,28 @@ test('manual: help opens topic anchors in the app theme', async () => {
     await main.evaluate(() => {
       document.documentElement.dataset.theme = 'dark';
     });
-    const opened = app.waitForEvent('window');
-    await main.evaluate(() =>
-      (
-        globalThis as unknown as {
-          jieyuDesktop: { openHelp(t: string, theme: string): Promise<void> };
-        }
-      ).jieyuDesktop.openHelp('save-unknown', 'dark'),
+    await main.evaluate(
+      (bounds) =>
+        (globalThis as unknown as { jieyuDesktop: HelpHost }).jieyuDesktop.openHelp(
+          'save-unknown',
+          'dark',
+          bounds,
+        ),
+      HELP_BOUNDS,
     );
-    const help = await opened;
+    const help = await helpPage(app);
     await help.waitForURL(/save-recovery\.html\?theme=dark#outcome-unknown$/);
     await expect(help.locator('html')).toHaveClass(/dark/);
     await expect(help.locator('#outcome-unknown')).toBeVisible();
     await expect(help.locator('.VPSwitchAppearance')).toHaveCount(0);
-    await main.evaluate(() =>
-      (
-        globalThis as unknown as {
-          jieyuDesktop: { openHelp(t: string, theme: string): Promise<void> };
-        }
-      ).jieyuDesktop.openHelp('home', 'light'),
+    await main.evaluate(
+      (bounds) =>
+        (globalThis as unknown as { jieyuDesktop: HelpHost }).jieyuDesktop.openHelp(
+          'home',
+          'light',
+          bounds,
+        ),
+      HELP_BOUNDS,
     );
     await expect(help.locator('html')).not.toHaveClass(/dark/);
   } finally {
@@ -51,9 +79,8 @@ test('manual: empty workspace links to the quick start anchor', async () => {
     const page = await app.firstWindow();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-no-audio')).toBeVisible();
-    const opened = app.waitForEvent('window');
     await page.getByRole('button', { name: 'View quick start (Chinese)', exact: true }).click();
-    const help = await opened;
+    const help = await helpPage(app);
     await help.waitForURL(/getting-started\.html\?theme=(light|dark)#import$/);
     await expect(help.locator('#import')).toBeVisible();
   } finally {
@@ -61,21 +88,28 @@ test('manual: empty workspace links to the quick start anchor', async () => {
   }
 });
 
-test('manual: isolated offline help supports search, anchors and window reuse', async () => {
+test('manual: guide is embedded in the main window, keeps the left rail and returns to the same screen', async () => {
   const app = await launch();
   try {
     const main = await app.firstWindow();
     const originalUrl = main.url();
+    const closedListeners = () => app.evaluate((electron) =>
+      (electron as unknown as { BrowserWindow: { getAllWindows(): { listenerCount(event: string): number }[] } })
+        .BrowserWindow.getAllWindows()[0]!.listenerCount('closed'));
+    const initialClosedListeners = await closedListeners();
     await main.evaluate(() => {
       document.documentElement.dataset.manualMarker = 'keep-main';
     });
-    const opened = app.waitForEvent('window');
+    const rail = main.getByRole('complementary', { name: /./ }).first();
     await main.getByRole('button', { name: 'User guide (Chinese)', exact: true }).click();
-    let help = await opened;
+    const help = await helpPage(app);
     const errors: string[] = [];
     help.on('pageerror', (error) => errors.push(error.message));
     await help.waitForURL(/^jieyu-help:\/\/local\/\?theme=(light|dark)$/);
     await expect(help.locator('h1')).toBeVisible();
+    expect(await browserWindowCount(app)).toBe(1);
+    await expect(rail).toBeVisible();
+    await expect(main.getByRole('link', { name: /^(Transcription|转写)$/ })).toBeVisible();
     await expect
       .poll(() =>
         help.evaluate(() => typeof (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop),
@@ -88,27 +122,33 @@ test('manual: isolated offline help supports search, anchors and window reuse', 
       const host = main as unknown as {
         BrowserWindow: {
           getAllWindows(): {
-            webContents: {
-              getURL(): string;
-              getLastWebPreferences(): {
-                sandbox?: boolean;
-                contextIsolation?: boolean;
-                nodeIntegration?: boolean;
-                preload?: string;
-              };
+            contentView: {
+              children: {
+                getBounds(): { x: number; width: number };
+                webContents: {
+                  getURL(): string;
+                  getLastWebPreferences(): {
+                    sandbox?: boolean;
+                    contextIsolation?: boolean;
+                    nodeIntegration?: boolean;
+                    preload?: string;
+                  };
+                };
+              }[];
             };
           }[];
         };
       };
-      const window = host.BrowserWindow.getAllWindows().find((w) =>
-        w.webContents.getURL().startsWith('jieyu-help:'),
+      const view = host.BrowserWindow.getAllWindows()[0]!.contentView.children.find((child) =>
+        child.webContents.getURL().startsWith('jieyu-help:'),
       )!;
-      const prefs = window.webContents.getLastWebPreferences();
+      const prefs = view.webContents.getLastWebPreferences();
       return {
         sandbox: prefs.sandbox,
         contextIsolation: prefs.contextIsolation,
         nodeIntegration: prefs.nodeIntegration,
         preload: prefs.preload,
+        left: view.getBounds().x,
       };
     });
     expect(security).toMatchObject({
@@ -117,6 +157,11 @@ test('manual: isolated offline help supports search, anchors and window reuse', 
       nodeIntegration: false,
     });
     expect(security.preload).toBeFalsy();
+    // The guide must start to the right of the left rail.
+    const railBox = await rail.boundingBox();
+    expect(security.left).toBeGreaterThanOrEqual(
+      Math.floor((railBox?.x ?? 0) + (railBox?.width ?? 0)),
+    );
     const offline = await help.evaluate(async () => {
       const response = await fetch('/save-recovery.html');
       let externalBlocked = false;
@@ -137,7 +182,8 @@ test('manual: isolated offline help supports search, anchors and window reuse', 
     expect(offline.externalBlocked).toBe(true);
     expect(offline.csp).not.toContain('unsafe-eval');
     // desktop-selector-locale: zh-CN guide content is intentionally Chinese even in the English application.
-    await help.getByRole('button', { name: '搜索使用说明' }).click();
+    // Search lives in the sidebar for embedded help (not the hidden VitePress top bar).
+    await help.locator('.jieyu-sidebar-search .DocSearch-Button').click();
     await help.locator('#localsearch-input').fill('保存');
     await expect(help.locator('.VPLocalSearchBox .results')).toContainText('保存正文与恢复草稿');
     await help.locator('#localsearch-input').fill('快速');
@@ -158,79 +204,6 @@ test('manual: isolated offline help supports search, anchors and window reuse', 
     await expect(help.locator('#outcome-unknown')).toBeVisible();
     await help.reload();
     await expect(help.locator('#outcome-unknown')).toBeVisible();
-    const helpOwnerBindings = async () =>
-      app.evaluate(() => {
-        const count = (globalThis as { __jieyuHelpOwnerDestroyedBindings?: () => number })
-          .__jieyuHelpOwnerDestroyedBindings;
-        return typeof count === 'function' ? count() : -1;
-      });
-    // desktop-selector-locale: desktop help chrome is Chinese even under the English app shell.
-    await expect(help.getByRole('button', { name: '返回解语', exact: true })).toBeVisible();
-    expect(await helpOwnerBindings()).toBe(1);
-    const firstClose = help.waitForEvent('close');
-    // desktop-selector-locale: desktop help chrome is Chinese even under the English app shell.
-    await help.getByRole('button', { name: '返回解语', exact: true }).click();
-    await firstClose;
-    await expect.poll(() => app.windows().length).toBe(1);
-    await expect.poll(() => helpOwnerBindings()).toBe(0);
-    await app.evaluate((host) => {
-      const electron = host as unknown as {
-        BrowserWindow: {
-          prototype: {
-            show: (...args: unknown[]) => unknown;
-            focus: (...args: unknown[]) => unknown;
-          };
-        };
-      };
-      const counts = { show: 0, focus: 0 };
-      const proto = electron.BrowserWindow.prototype;
-      const originalShow = proto.show;
-      const originalFocus = proto.focus;
-      proto.show = function (...args: unknown[]) {
-        counts.show += 1;
-        return originalShow.apply(this, args);
-      };
-      proto.focus = function (...args: unknown[]) {
-        counts.focus += 1;
-        return originalFocus.apply(this, args);
-      };
-      (
-        globalThis as { __jieyuShowFocusCounts?: { show: number; focus: number } }
-      ).__jieyuShowFocusCounts = counts;
-    });
-    for (let i = 0; i < 12; i += 1) {
-      const again = app.waitForEvent('window');
-      await main.getByRole('button', { name: 'User guide (Chinese)', exact: true }).click();
-      const next = await again;
-      // desktop-selector-locale: desktop help chrome is Chinese even under the English app shell.
-      await expect(next.getByRole('button', { name: '返回解语', exact: true })).toBeVisible();
-      await expect.poll(() => helpOwnerBindings()).toBe(1);
-      const closed = next.waitForEvent('close');
-      // desktop-selector-locale: desktop help chrome is Chinese even under the English app shell.
-      await next.getByRole('button', { name: '返回解语', exact: true }).click();
-      await closed;
-      await expect.poll(() => helpOwnerBindings()).toBe(0);
-    }
-    const showFocusCounts = await app.evaluate(
-      () =>
-        (globalThis as { __jieyuShowFocusCounts?: { show: number; focus: number } })
-          .__jieyuShowFocusCounts ?? { show: -1, focus: -1 },
-    );
-    if (process.env.JIEYU_DESKTOP_HIDE_WINDOW === '1') {
-      expect(showFocusCounts).toEqual({ show: 0, focus: 0 });
-    } else {
-      expect(showFocusCounts.show).toBeGreaterThan(0);
-      expect(showFocusCounts.focus).toBeGreaterThan(0);
-    }
-    expect(main.url()).toBe(originalUrl);
-    expect(await main.locator('html').getAttribute('data-manual-marker')).toBe('keep-main');
-    const reopened = app.waitForEvent('window');
-    await main.getByRole('button', { name: 'User guide (Chinese)', exact: true }).click();
-    help = await reopened;
-    await expect(help.locator('h1')).toBeVisible();
-    await expect.poll(() => app.windows().length).toBe(2);
-    expect(main.url()).toBe(originalUrl);
-    expect(await main.locator('html').getAttribute('data-manual-marker')).toBe('keep-main');
     const rejected = await main.evaluate(async () => {
       const host = (
         globalThis as unknown as { jieyuDesktop: { openHelp(topic: string): Promise<void> } }
@@ -243,17 +216,58 @@ test('manual: isolated offline help supports search, anchors and window reuse', 
       }
     });
     expect(rejected).toBe(true);
-    await help.close();
-    await expect.poll(() => app.windows().length).toBe(1);
-    await expect.poll(() => helpOwnerBindings()).toBe(0);
+    const helpViews = () =>
+      app.evaluate(
+        (host) =>
+          (
+            host as unknown as {
+              BrowserWindow: {
+                getAllWindows(): {
+                  contentView: { children: { webContents: { getURL(): string } }[] };
+                }[];
+              };
+            }
+          ).BrowserWindow.getAllWindows()
+            .flatMap((w) => w.contentView.children)
+            .filter((child) => child.webContents.getURL().startsWith('jieyu-help:')).length,
+      );
+    // The guide's own return button closes the embedded view; the app is untouched.
+    // desktop-selector-locale: desktop help chrome is Chinese even under the English app shell.
+    // Closing destroys the help view; don't wait for navigation.
+    // desktop-selector-locale: embedded help chrome is Chinese under the English shell.
+    await help
+      .getByRole('button', { name: '关闭使用说明', exact: true })
+      .click({ noWaitAfter: true })
+      // Closing removes the help WebContentsView under the click; ignore that teardown race.
+      .catch((error: Error) => {
+        if (!/has been closed|Target closed|Target page/i.test(error.message)) throw error;
+      });
+    await expect.poll(helpViews).toBe(0);
+    expect(await browserWindowCount(app)).toBe(1);
+    expect(main.url()).toBe(originalUrl);
     expect(await main.locator('html').getAttribute('data-manual-marker')).toBe('keep-main');
+    // Re-opening repeatedly never leaves extra views or windows behind.
+    for (let i = 0; i < 12; i += 1) {
+      await main.getByRole('button', { name: 'User guide (Chinese)', exact: true }).click();
+      await expect.poll(helpViews).toBe(1);
+      await main.getByRole('button', { name: 'User guide (Chinese)', exact: true }).click();
+      await expect.poll(helpViews).toBe(0);
+    }
+    expect(await browserWindowCount(app)).toBe(1);
+    expect(await closedListeners()).toBe(initialClosedListeners);
+    // Choosing a left-rail destination leaves the guide and goes there.
+    await main.getByRole('button', { name: 'User guide (Chinese)', exact: true }).click();
+    await expect.poll(helpViews).toBe(1);
+    await main.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await expect.poll(helpViews).toBe(0);
+    await expect(main).toHaveURL(/transcription/);
     expect(errors).toEqual([]);
   } finally {
     await app.close();
   }
 });
 
-test('manual: opening and closing help preserves the current text draft', async () => {
+test('manual: opening and closing help returns to the unsaved text draft', async () => {
   const source = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
   if (!source) throw new Error('Run through test:e2e:desktop-project');
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-manual-draft-'));
@@ -279,12 +293,18 @@ test('manual: opening and closing help preserves the current text draft', async 
     const text = main.getByRole('textbox', { name: /^(Text|正文|app\.desktopRead\.text)$/ });
     await expect(text).not.toHaveValue('');
     await text.fill('manual draft remains in the editor');
-    const opened = app.waitForEvent('window');
     await main.getByRole('button', { name: 'User guide (Chinese)', exact: true }).click();
-    const help = await opened;
+    const help = await helpPage(app);
     await expect(help.locator('h1')).toBeVisible();
     await help.reload();
-    await help.close();
+    // desktop-selector-locale: desktop help chrome is Chinese even under the English app shell.
+    await help
+      .getByRole('button', { name: '关闭使用说明', exact: true })
+      .click({ noWaitAfter: true })
+      .catch((error: Error) => {
+        if (!/has been closed|Target closed|Target page/i.test(error.message)) throw error;
+      });
+    await expect(text).toBeVisible();
     await expect(text).toHaveValue('manual draft remains in the editor');
     // Save the scratch project's draft before teardown; quitting is covered by project-flow.
     await main

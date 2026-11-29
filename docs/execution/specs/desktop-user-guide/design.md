@@ -3,7 +3,7 @@ title: 解语内置使用说明 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-11-28
+last_reviewed: 2026-11-29
 source_of_truth: desktop-user-guide-spec
 depends_on:
   - ./requirements.md
@@ -25,7 +25,9 @@ depends_on:
 
 - state：打开请求/错误反馈；derived：topic与可用文章；effect：窗口/协议；actions：打开/定位/打印；routing：独立帮助站。
 - 单一内容源user-guide/src；web保留/Jieyu/，desktop独立根与.html；print按同一导航内容生成。
-- 独立非模态帮助BrowserWindow可并排，不卸载主编辑器；不用主窗口createWindow附带的会话清理，不改产品路由。
+- 帮助以内嵌 `WebContentsView` 覆盖主窗口内容区（左侧栏保留），不再开独立窗口（2026-11-28 取代原独立 BrowserWindow 方案）；主界面保持挂载但 `inert`，关闭后回到离开时的界面、焦点回到触发入口；不用主窗口createWindow附带的会话清理，不改产品路由。
+- 点左侧栏任一项或路由变化即离开帮助；帮助页右上角仅图标的「×」（无文字、无按钮边框；`aria-label`「关闭使用说明」）经 `jieyu-help://local/__return__` 通知主进程关闭（面板 dismiss，不是文档内 Back）。
+- 内嵌帮助无顶栏汉堡：说明目录侧栏在任意窗口宽度下保持停靠，正文 `padding-left` 与侧栏同步，避免窗口模式下侧栏收起后留下空白槽。
 - main校验sender/topic；help无preload、nodeIntegration=false、sandbox/contextIsolation=true；只读jieyu-help协议限定打包根。
 - 帮助使用独立非持久session，其protocol/CSP在该session注册，隔离主应用defaultSession全局CSP；
 - 独立CSP/导航与外链白名单；不降低主应用CSP。缺文件404，不回退产品index；帮助不依赖项目打开。
@@ -52,6 +54,14 @@ depends_on:
 - ③ 打开失败：行内错误（danger-bg / danger-text 语义 token），不阻塞原操作。
 - 沿用现有 Button 组件与 token，不新建共享组件；文案走 `dictKeys`。
 
+### 帮助内嵌于主界面（2026-11-28）
+
+- Pixso 精稿页 19:6184，画板 137:8745「05 帮助 · 内嵌于主界面 · 侧栏保留」，1440×860，已用 MCP 读回截图目检。
+- 比例：主界面最左侧栏 52px 保留，帮助入口激活；帮助视图覆盖 main，内部目录 240px（同 02 稿 136:1，搜索框 200px 居中、行高 36px、行距 4px、13px 字）、正文 ≤760px、右侧本页目录 224px；无顶栏（不显示站点标题与「使用说明」链接），搜索框置于目录顶部（外观同 136:1），右上角为仅图标的「×」。
+- 依据：≥1440px 时 VitePress 默认按 `--vp-layout-max-width` 居中会把目录推离左缘，故设为 `100vw`；目录 240px（对齐 02 稿）、正文 ~720–760px 与常见文档站（MDN、Stripe Docs）一致。
+- 弹窗层叠：帮助打开后新增的渲染层模态会关闭帮助；从已存在的离开确认打开情境帮助时保留确认，关闭帮助后继续选择。不在精稿内画叠层。
+- 收尾时已通过 Pixso MCP 重新读取 137:8745 的主栏/帮助区结构与尺寸；布局沿用该精稿。
+
 ### 内容区块与视觉调研补充（2026-11-27）
 
 - 参考 [GitHub Docs](https://docs.github.com/en/get-started/using-github/hello-world) 的方向感与任务步骤、[Linear](https://linear.app/docs/start-guide) 的分组导航、[Obsidian](https://help.obsidian.md/Getting+started/Create+a+vault) 的短任务分支、[Stripe](https://docs.stripe.com/payments) 的任务入口，以及 [Primer 语义色彩](https://primer.style/product/getting-started/foundations/color-usage/)。这些是借鉴结论，不复制站点布局或品牌色。
@@ -61,19 +71,20 @@ depends_on:
 
 ## 3. 落位清单
 
-| 位置 | 职责 | 状态 |
-| --- | --- | --- |
-| user-guide/src、.vitepress/config.mjs、.vitepress/theme/ | 正文、站点目标、主题与中文搜索分词 | 已实现 |
-| user-guide/guide.json | 文章状态、场景、源路径、dictKeys | 已实现 |
-| user-guide/scripts/guide-lib.mjs、build-guide.mjs、check-guide.mjs | 清单校验（含 dictKeys）、目标构建、新鲜度检查 | 已实现 |
-| user-guide/scripts/print-guide.mjs、rebuild-guide-search.mjs | 同源打印/PDF、搜索索引重建 | 已实现 |
-| electron/helpWindow.ts | 独立窗口、协议注册与静态资源 | 已实现，待修异步读取与监听重绑 |
-| src/desktop/helpDocument.ts | 路径解析、CSP、外链白名单 | 已实现 |
-| src/pages/useDesktopHelpController.ts | 打开请求和错误状态 | 已实现 |
-| src/DesktopApp.tsx、electron/preload.ts、electron/main.ts | 帮助按钮、窄 IPC、sender 校验 | 已实现 |
-| tests/e2e-desktop/manual-flow.spec.ts、manual-recovery.spec.ts、manual-support.ts | 真实教程与恢复场景 | 已实现 |
-| scripts/check-user-guide-impact.mjs、check-changed.mjs、electron-builder-before-pack.mjs | 影响提醒（dictKeys / 场景路径 / tokens 全局图）、打包前构建 | 已实现 |
-| 正式图片目录与清单 | `user-guide/src/public/images/` + `screenshots.manifest.json`（ADR-0145） | 已提升首图 `getting-started-practice-edit` |
+| 位置                                                                                     | 职责                                                                      | 状态                                       |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
+| user-guide/src、.vitepress/config.mjs、.vitepress/theme/                                 | 正文、站点目标、主题与中文搜索分词                                        | 已实现                                     |
+| user-guide/guide.json                                                                    | 文章状态、场景、源路径、dictKeys                                          | 已实现                                     |
+| user-guide/scripts/guide-lib.mjs、build-guide.mjs、check-guide.mjs                       | 清单校验（含 dictKeys）、目标构建、新鲜度检查                             | 已实现                                     |
+| user-guide/scripts/print-guide.mjs、rebuild-guide-search.mjs                             | 同源打印/PDF、搜索索引重建                                                | 已实现                                     |
+| electron/helpView.ts                                                                     | 内嵌视图、协议注册与静态资源                                              | 已实现                                     |
+| src/pages/useHelpViewLayout.ts、helpViewState.ts                                         | 内容区尺寸同步、离开帮助、焦点恢复                                        | 已实现                                     |
+| src/desktop/helpDocument.ts                                                              | 路径解析、CSP、外链白名单                                                 | 已实现                                     |
+| src/pages/useDesktopHelpController.ts                                                    | 打开请求和错误状态                                                        | 已实现                                     |
+| src/DesktopApp.tsx、electron/preload.ts、electron/main.ts                                | 帮助按钮、窄 IPC、sender 校验                                             | 已实现                                     |
+| tests/e2e-desktop/manual-flow.spec.ts、manual-recovery.spec.ts、manual-support.ts        | 真实教程与恢复场景                                                        | 已实现                                     |
+| scripts/check-user-guide-impact.mjs、check-changed.mjs、electron-builder-before-pack.mjs | 影响提醒（dictKeys / 场景路径 / tokens 全局图）、打包前构建               | 已实现                                     |
+| 正式图片目录与清单                                                                       | `user-guide/src/public/images/` + `screenshots.manifest.json`（ADR-0145） | 已提升首图 `getting-started-practice-edit` |
 
 ## 4. ADR 与规则
 
@@ -90,7 +101,7 @@ depends_on:
 ## 6. 失败、兼容与回滚
 
 - 打包资源坏/非法topic：显示字典错误并允许重试，不影响项目保存；外链拒绝本地/任意协议。
-- 帮助窗口重载/关闭与主窗口保存退出完全分离；重复请求复用一个帮助窗口。
+- 帮助视图重载/关闭与主窗口保存退出完全分离；重复请求复用一个帮助视图。
 - 本地dirty可预览，正式从固定干净revision构建；captureRevision与releaseRevision分开，避免图manifest自引用SHA。
 - 回滚flag/安装包不改项目数据；旧安装包保持旧说明，在线勘误另标版本，不做热更新。
 - PDF首版同tag独立发行附件，完成后才写最终manifest；若要随包则先生成后打包。PDF同源打印，去重跨篇锚点，检查字体/分页/内链；未做即保留未完成。

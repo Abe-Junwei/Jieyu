@@ -1,4 +1,6 @@
 import { useDesktopHelpController } from './pages/useDesktopHelpController';
+import { HELP_HOST_ATTRIBUTE } from './pages/helpViewState';
+import { useHelpViewLayout } from './pages/useHelpViewLayout';
 import { lazy, Suspense, useMemo, type SyntheticEvent } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { featureFlags } from './ai/config/featureFlags';
@@ -25,7 +27,7 @@ import {
   resolveDesktopNavTo,
 } from './pages/desktopShellNav';
 import { useDesktopShellPreferences } from './pages/useDesktopShellPreferences';
-import { useDesktopShellSidePane } from './pages/useDesktopShellSidePane';
+import { isDesktopFolderHomePath, useDesktopShellSidePane } from './pages/useDesktopShellSidePane';
 
 const DesktopProjectReadPage = lazy(() =>
   import('./pages/DesktopProjectReadPage').then((m) => ({ default: m.DesktopProjectReadPage })),
@@ -68,6 +70,7 @@ export function DesktopApp() {
   const prefs = useDesktopShellPreferences();
   const help = useDesktopHelpController(prefs.locale);
   const pane = useDesktopShellSidePane();
+  const onRailClickCapture = useHelpViewLayout(help.active, help.close, pane.location.pathname);
   const primaryNav = desktopPrimaryNav(prefs.locale);
   const secondaryNav = desktopSecondaryNav(prefs.locale);
   const navItems = [...primaryNav, ...secondaryNav];
@@ -85,7 +88,7 @@ export function DesktopApp() {
         <ToastProvider>
           <AppSidePaneProvider>
             <div
-              className={`app-shell ${pane.location.pathname === '/' ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
+              className={`app-shell ${isDesktopFolderHomePath(pane.location.pathname) ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
               {...shellStyleProps}
             >
               <div role="region" aria-label={t(prefs.locale, 'app.shell.aria.notices')}>
@@ -97,6 +100,7 @@ export function DesktopApp() {
                 <aside
                   className="app-left-rail"
                   aria-label={t(prefs.locale, 'app.leftRail.aria.navigation')}
+                  onClickCapture={onRailClickCapture}
                 >
                   {pane.desktopContextPane ? (
                     <IconTipTrigger
@@ -159,9 +163,11 @@ export function DesktopApp() {
                             help.opening ? 'app.help.opening' : 'app.help.open',
                           )}
                           disabled={help.opening}
-                          onClick={() => void help.open('home')}
+                          aria-pressed={help.active}
+                          data-help-toggle
+                          onClick={() => (help.active ? help.close() : void help.open('home'))}
                         >
-                          <JieyuIcon name="BookOpen" aria-hidden className={JIEYU_ICON_NAV} />
+                          <JieyuIcon name="CircleHelp" aria-hidden className={JIEYU_ICON_NAV} />
                         </button>
                       </IconTipTrigger>
                     ) : null}
@@ -197,6 +203,8 @@ export function DesktopApp() {
                 )}
                 <main
                   className={`app-main ${pane.isTranscriptionRoute ? 'app-main-transcription' : ''}`}
+                  {...{ [HELP_HOST_ATTRIBUTE]: '' }}
+                  inert={help.active}
                 >
                   <h1 className="app-main-screen-reader-heading">{activeNavItem?.label}</h1>
                   <AiPanelProvider>

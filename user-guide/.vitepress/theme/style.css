@@ -15,6 +15,8 @@
   --vp-c-brand-3: var(--brand-solid);
   --vp-c-brand-soft: var(--brand-tint);
   --vp-sidebar-width: 240px;
+  /* Embedded in the app: fill the pane instead of centring a 1440px layout beside the rail. */
+  --vp-layout-max-width: 100vw;
   --vp-nav-height: 64px;
   --vp-custom-block-info-bg: var(--chrome-context-bg);
   --vp-custom-block-info-text: var(--text-secondary);
@@ -56,27 +58,92 @@
 .vp-doc tr { background: var(--surface-panel); border: 0; }
 .vp-doc tr:nth-child(2n) { background: var(--surface-panel); }
 .vp-doc tr:last-child td { border-bottom: 0; }
-.VPSidebarItem.is-active > .item { background: var(--brand-tint); border-radius: 4px; padding-inline: 12px; }
+.VPSidebarItem.is-active > .item { background: var(--brand-tint); border-radius: 4px; }
+.VPDoc .content-container, .VPDoc.has-aside .content-container { max-width: 760px !important; }
+.VPSidebar { padding-inline: 16px !important; }
+/* Sidebar rhythm follows Pixso 136:1: 36px rows, 4px gap, 13px/20px labels. */
+.VPSidebarItem .item { min-height: 36px; align-items: center; padding: 0 12px; border-radius: 4px; }
+.VPSidebarItem .link > .text, .VPSidebarItem .text { font-size: 13px; line-height: 20px; }
+.VPSidebarItem.level-0 { padding-bottom: 4px; }
+.VPSidebarItem.level-1 .item { margin-bottom: 4px; }
+.VPSidebar .group + .group { margin-top: 8px; }
 .VPDocAsideOutline { border-left: 1px solid var(--border-subtle); }
 :focus-visible { outline: 1.5px solid var(--focus-color); outline-offset: 3px; }
-.VPNavBar .title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* Embedded desktop help: search heads the sidebar (Pixso 136:1 search field). */
+.jieyu-sidebar-search { padding: 4px 4px 20px; }
+.jieyu-sidebar-search .VPNavBarSearch { padding: 0; }
+.jieyu-sidebar-search .VPNavBarSearch > * { flex: 1; }
+.jieyu-sidebar-search .DocSearch-Button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--surface-panel);
+}
+.jieyu-sidebar-search .DocSearch-Button:hover { border-color: var(--brand-solid); background: var(--surface-panel); }
+.jieyu-sidebar-search .DocSearch-Button .DocSearch-Search-Icon { width: 14px; height: 14px; margin-right: 8px; }
+.jieyu-sidebar-search .DocSearch-Button .DocSearch-Button-Placeholder { display: inline-block; padding: 0; font-weight: 400; color: var(--text-secondary); }
+.jieyu-sidebar-search .DocSearch-Button .DocSearch-Button-Keys { display: flex; min-width: auto; }
+.jieyu-sidebar-search .DocSearch-Button .DocSearch-Button-Key { border: 0; padding: 0; min-width: 0; background: none; color: var(--text-tertiary); font-size: 12px; }
+/* Desktop embedded help: drop the VitePress top bar; search is in the sidebar, close is fixed. */
+:root:has(.jieyu-return-app) {
+  --vp-nav-height: 0px;
+}
+:root:has(.jieyu-return-app) .VPNav {
+  display: none;
+}
+/*
+ * Embedded help has no hamburger to reopen a collapsed sidebar. Keep the doc sidebar
+ * docked at every width, and keep content padding in sync so windowed panes never show
+ * a blank gutter where the sidebar used to be.
+ */
+:root:has(.jieyu-return-app) .VPSidebar {
+  transform: translateX(0) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  width: var(--vp-sidebar-width) !important;
+  max-width: none !important;
+  top: 0;
+  bottom: 0;
+  padding-top: 22px !important;
+  padding-left: 16px !important;
+  box-shadow: none;
+  background-color: var(--vp-sidebar-bg-color);
+}
+:root:has(.jieyu-return-app) .VPContent.has-sidebar {
+  padding-left: var(--vp-sidebar-width) !important;
+  padding-right: 0 !important;
+}
+:root:has(.jieyu-return-app) .VPLocalNav {
+  display: none;
+}
+:root:has(.jieyu-return-app) .VPDoc {
+  padding-top: 32px;
+}
+/* Desktop help close: bare icon pinned top-right, no label and no button chrome. */
 .jieyu-return-app {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 40;
   display: inline-flex;
   align-items: center;
-  flex-shrink: 0;
-  margin: 0;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font: inherit;
-  font-size: 13px;
-  line-height: 20px;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
   color: var(--text-secondary);
-  background: var(--chrome-context-bg);
-  border: 1px solid var(--border-control);
-  white-space: nowrap;
+  background: none;
   cursor: pointer;
 }
-.jieyu-return-app:hover { color: var(--text-primary); background: var(--brand-tint); border-color: var(--border-soft); }
+.jieyu-return-app-icon { display: inline-flex; }
+.jieyu-return-app:hover { color: var(--text-primary); }
 .jieyu-return-app:focus-visible { outline: 1.5px solid var(--focus-color); outline-offset: 2px; }
 @media print { .custom-block, table { break-inside: avoid; } .jieyu-return-app { display: none; } }
 

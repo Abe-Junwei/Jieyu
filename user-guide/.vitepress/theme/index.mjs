@@ -1,4 +1,6 @@
-import DefaultTheme from 'vitepress/theme'
+import { h } from 'vue'
+import { useData } from 'vitepress'
+import DefaultTheme, { VPNavBarSearch } from 'vitepress/theme'
 import MiniSearch from 'minisearch'
 import { tokenizeGuideSearch } from './guideSearchTokenize.mjs'
 import '../../../src/styles/tokens.css'
@@ -11,35 +13,52 @@ MiniSearch.loadJSON = (json, options = {}) =>
     tokenize: tokenizeGuideSearch,
   })
 
-function placeReturnControl(cfg) {
-  if (!cfg?.label) return
-  const title = document.querySelector('.VPNavBar .VPNavBarTitle')
-  if (!title?.parentElement || document.querySelector('.jieyu-return-app')) return
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'jieyu-return-app'
-  button.textContent = cfg.label
-  button.addEventListener('click', (event) => {
-    event.preventDefault()
-    event.stopPropagation()
-    window.close()
-  })
-  title.parentElement.insertBefore(button, title)
+const CLOSE_ICON =
+  '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+
+// Desktop help close: a bare icon pinned top-right; navigating to the sentinel URL tells the main process to remove the view.
+const ReturnToApp = {
+  setup() {
+    const { theme } = useData()
+    return () => {
+      const label = theme.value.returnToApp?.label
+      if (!label) return null
+      return h('button', {
+        type: 'button',
+        class: 'jieyu-return-app',
+        'aria-label': label,
+        title: label,
+        onClick: (event) => {
+          event.preventDefault()
+          window.location.assign('jieyu-help://local/__return__')
+        }
+      }, [h('span', { class: 'jieyu-return-app-icon', innerHTML: CLOSE_ICON })])
+    }
+  }
+}
+
+const Layout = {
+  setup() {
+    const { theme } = useData()
+    return () => h(DefaultTheme.Layout, null, theme.value.returnToApp
+      ? {
+          // Embedded desktop help has no top bar: search heads the sidebar, close sits top-right.
+          'sidebar-nav-before': () => h('div', { class: 'jieyu-sidebar-search' }, [h(VPNavBarSearch)]),
+          'layout-top': () => h(ReturnToApp)
+        }
+      : {})
+  }
 }
 
 export default {
   extends: DefaultTheme,
-  enhanceApp({ siteData }) {
+  Layout,
+  enhanceApp() {
     if (typeof document === 'undefined') return
     const syncTheme = () => {
       document.documentElement.dataset.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
     }
     syncTheme()
     new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-
-    const cfg = () => siteData.value.themeConfig?.returnToApp
-    const syncReturn = () => placeReturnControl(cfg())
-    syncReturn()
-    new MutationObserver(syncReturn).observe(document.body, { childList: true, subtree: true })
   }
 }

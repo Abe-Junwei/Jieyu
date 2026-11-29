@@ -4,9 +4,9 @@
 
 仓库里的 [`docs/`](../docs/README.md) 继续放工程师文档（ADR、架构、开发、执行、wayfinder）。不要把 `docs/` 改成 VitePress 源码，也不要用本站替换 [DeepWiki](https://deepwiki.com/Abe-Junwei/Jieyu)。
 
-| 读者 | 去哪里 |
-| --- | --- |
-| 使用解语 | 本目录，发布后为 <https://abe-junwei.github.io/Jieyu/> |
+| 读者           | 去哪里                                                                            |
+| -------------- | --------------------------------------------------------------------------------- |
+| 使用解语       | 本目录，发布后为 <https://abe-junwei.github.io/Jieyu/>                            |
 | 改代码、看架构 | [DeepWiki](https://deepwiki.com/Abe-Junwei/Jieyu) 与 [`docs/`](../docs/README.md) |
 
 包管理与仓库根目录一致，使用 **npm**（根目录没有 pnpm workspace）。本目录有自己的 `package.json`，不写入应用依赖。
@@ -58,7 +58,7 @@ npm run docs:preview
 
 站点 `base` 现为 `/Jieyu/`，对应上面的项目页地址。
 
-## Electron 帮助窗口验证
+## Electron 内嵌帮助验证
 
 先在本目录运行 `npm ci`，再回到仓库根目录：
 
@@ -69,7 +69,7 @@ npm run test:e2e:desktop-project -- --grep "manual:"
 运行器先构建桌面说明，再启用测试用帮助入口；产品 flag 默认值不受影响。本机窗口默认隐藏。
 用例验证无项目时打开、权限隔离、阻断外网请求后的本地阅读与中文标题搜索、章节跳转、重载/重复打开/关闭，以及编辑草稿保留。
 草稿用例在断言后显式保存临时项目用于清理，不代替带草稿退出或重开读回验收。
-另可设置 `JIEYU_PACKAGED_APP` 为构建出的可执行文件，直接用 Playwright 运行 `manual-flow.spec.ts` 的 `isolated offline help` 用例；会移除开发服务器地址。macOS 未签名目录包已定向验证，仍不代表 DMG 安装、Windows、所有中文词语的搜索召回或录音中窗口保护通过。
+另可设置 `JIEYU_PACKAGED_APP` 为构建出的可执行文件，直接用 Playwright 运行 `manual-flow.spec.ts` 的 `guide is embedded` 用例；会移除开发服务器地址。macOS 未签名目录包已定向验证，仍不代表 DMG 安装、Windows、所有中文词语的搜索召回或录音中窗口保护通过。
 
 ### 保存读回与候选图
 

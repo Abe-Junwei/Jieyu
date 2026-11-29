@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HELP_CONTENT_MISSING, HELP_TOPIC_UNKNOWN } from '../desktop/helpErrors';
 import { t, type Locale } from '../i18n';
+import { measureHelpHost, setHelpActive, useHelpActive, type HelpBounds } from './helpViewState';
 
-type HelpHost = { openHelp(topic: string, theme: 'light' | 'dark'): Promise<void> };
+type HelpHost = {
+  openHelp(topic: string, theme: 'light' | 'dark', bounds: HelpBounds): Promise<void>;
+  closeHelp?(): void;
+};
 
 function helpFailureKey(cause: unknown) {
   // IPC rejections arrive as "Error invoking remote method …: Error: <code>".
@@ -33,7 +37,10 @@ export function useDesktopHelpController(locale: Locale) {
         const host = (globalThis as { jieyuDesktop?: HelpHost }).jieyuDesktop;
         if (!host?.openHelp) throw new Error('Help bridge unavailable');
         const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-        await host.openHelp(topic, theme);
+        const bounds = measureHelpHost();
+        if (!bounds) throw new Error('Help host area unavailable');
+        await host.openHelp(topic, theme, bounds);
+        setHelpActive(true);
       } catch (cause) {
         if (mounted.current) setError(t(locale, helpFailureKey(cause)));
       } finally {
@@ -43,5 +50,9 @@ export function useDesktopHelpController(locale: Locale) {
     },
     [locale],
   );
-  return { opening, error, open };
+  const close = useCallback(() => {
+    (globalThis as { jieyuDesktop?: HelpHost }).jieyuDesktop?.closeHelp?.();
+    setHelpActive(false);
+  }, []);
+  return { opening, error, open, close, active: useHelpActive() };
 }

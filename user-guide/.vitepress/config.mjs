@@ -22,6 +22,8 @@ export default defineConfig(async () => {
       head: [['script', {}, "try{var k='jieyu-help-theme',q=new URLSearchParams(location.search).get('theme');if(q==='light'||q==='dark')sessionStorage.setItem(k,q);document.documentElement.classList.toggle('dark',sessionStorage.getItem(k)==='dark')}catch(e){}"]]
     } : {}),
     cleanUrls: false,
+    // Embedded desktop help drops the top bar (site title, nav link); search moves into the sidebar.
+    ...(target === 'desktop' ? { transformPageData(pageData) { pageData.frontmatter.navbar = false } } : {}),
     themeConfig: {
       i18nRouting: false,
       search: {
@@ -42,8 +44,8 @@ export default defineConfig(async () => {
       nav: [{ text: '使用说明', link: '/' }],
       sidebar: [{ text: '开始使用', items: chinese.map((a) => ({ text: a.title + (a.state === 'draft' ? '（待核对）' : ''), link: a.url })) }],
       footer: { message: target === 'preview' ? '开发预览：标为待核对的页面不作为已验证的桌面教程。' : '请以当前安装版本的可用功能为准。' },
-      // Desktop help only: closes the help window; main process focuses the app on close.
-      ...(target === 'desktop' ? { returnToApp: { label: '返回解语' } } : {})
+      // Desktop help only: visible close control (returns to the inert app underneath).
+      ...(target === 'desktop' ? { returnToApp: { label: '关闭使用说明' } } : {})
     },
     locales: {
       root: { label: '简体中文', lang: 'zh-CN' },

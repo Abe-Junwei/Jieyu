@@ -30,9 +30,15 @@ function readPersistedSidePaneWidth(): number {
   return SIDE_PANE_DEFAULT_WIDTH;
 }
 
+/** Empty/open-folder surfaces: no project context pane until a workspace route registers one. */
+export function isDesktopFolderHomePath(pathname: string): boolean {
+  return pathname === '/' || pathname === '/desktop-project';
+}
+
 export function useDesktopShellSidePane() {
   const location = useLocation();
-  const hideSidePane = location.pathname === '/';
+  // Packaged/dev entry is `/desktop-project`; `/` is the rail Home link. Both must hide the pane.
+  const hideSidePane = isDesktopFolderHomePath(location.pathname);
   const isTranscriptionRoute = isTranscriptionWorkspacePathname(location.pathname);
   const desktopContextPane =
     isTranscriptionRoute && featureFlags.desktopTranscriptionWorkspaceEnabled;
