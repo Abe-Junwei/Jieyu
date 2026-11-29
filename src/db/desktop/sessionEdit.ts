@@ -1,3 +1,6 @@
+import { replayUnitNotes, type UnitNotesUndo } from './unitNotes';
+import { replayCertainty, type CertaintyUndo } from './unitCertainty';
+import { replayProcessing, type ProcessingUndo } from './unitProcessing';
 import { splitTextPreview } from './unitSplitTextPlan';
 import { undoTextClear, redoTextClear, type TextClearUndo } from './unitTextClear';
 import type Database from 'better-sqlite3';
@@ -50,6 +53,9 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export type SessionEditResult = Unit | Unit[] | Point | Point[];
 
 export type SessionEdit =
+  | { kind: 'notes'; undo: UnitNotesUndo }
+  | { kind: 'certainty'; undo: CertaintyUndo }
+  | { kind: 'skip'; undo: ProcessingUndo }
   | { kind: 'clearText'; undo: TextClearUndo }
   | { kind: 'text'; undo: UnitTextUndo }
   | { kind: 'split'; undo: UnitSplitUndo }
@@ -111,6 +117,9 @@ function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
     case 'text':
     case 'split':
     case 'merge':
+    case 'notes':
+    case 'certainty':
+    case 'skip':
     case 'assign':
     case 'edge':
     case 'boundary':
@@ -172,9 +181,12 @@ function fileIdsOf(edit: SessionEdit): string[] {
     case 'split':
       return edit.undo.removed.flatMap((tree) => tree.audios.map((row) => row.file_id));
     case 'merge':
-      return [...edit.undo.earlier.audios, ...edit.undo.later.audios].map((row) => row.file_id);
+      return edit.undo.sources.flatMap((side) => side.audios.map((row) => row.file_id));
     case 'clearText':
     case 'text':
+    case 'notes':
+    case 'certainty':
+    case 'skip':
     case 'assign':
     case 'edge':
     case 'boundary':
@@ -206,6 +218,9 @@ function manuscriptOf(edit: SessionEdit): string {
       return edit.undo.prior.manuscriptId;
     case 'split':
     case 'merge':
+    case 'notes':
+    case 'certainty':
+    case 'skip':
     case 'assign':
     case 'edge':
     case 'boundary':
@@ -361,6 +376,9 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'merge':
       edit.undo.manuscriptGeneration = generation;
       return;
+    case 'notes':
+    case 'certainty':
+    case 'skip':
     case 'assign':
     case 'edge':
     case 'boundary':
@@ -393,6 +411,12 @@ function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
       return undoSplit(db, edit.undo);
     case 'merge':
       return undoMerge(db, edit.undo);
+    case 'notes':
+      return replayUnitNotes(db, edit.undo, false);
+    case 'certainty':
+      return replayCertainty(db, edit.undo, false);
+    case 'skip':
+      return replayProcessing(db, edit.undo, false);
     case 'assign':
       return undoAssignSpeaker(db, edit.undo);
     case 'edge':
@@ -443,6 +467,12 @@ function applyRedo(
       return redoSplit(db, edit.undo);
     case 'merge':
       return redoMerge(db, edit.undo);
+    case 'notes':
+      return { value: replayUnitNotes(db, edit.undo, true), edit };
+    case 'certainty':
+      return { value: replayCertainty(db, edit.undo, true), edit };
+    case 'skip':
+      return { value: replayProcessing(db, edit.undo, true), edit };
     case 'assign':
       return redoAssign(db, edit.undo);
     case 'edge':
@@ -675,6 +705,7 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
 function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit: SessionEdit } {
   try {
     const merged = mergeUnits(db, {
+      unitIds: undo.sources.map((side) => side.unit.id),
       keepId: undo.earlier.unit.id,
       removeId: undo.later.unit.id,
       operationId: undo.operationId,

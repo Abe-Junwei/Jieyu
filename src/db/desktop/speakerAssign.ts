@@ -1,3 +1,4 @@
+import { resolveUnitTextContext } from './unitTextLayers';
 import type Database from 'better-sqlite3';
 import { getSpeaker } from './speakers';
 import { readStoredUnit, type Unit } from './units';
@@ -22,11 +23,7 @@ export function assignSpeaker(
   }
   const write = db.transaction(() => {
     if (getSpeaker(db, input.speakerId) === null) throw new Error('speaker is missing');
-    const before = input.unitIds.map((id) => {
-      const unit = readStoredUnit(db, id);
-      if (!unit) throw new Error('unit is missing');
-      return unit;
-    });
+    const before = speakerTargets(db, input.unitIds);
     if (before.every((unit) => unit.speakerId === input.speakerId)) {
       return { units: before, undo: null };
     }
@@ -67,11 +64,7 @@ export function clearSpeaker(
     throw new Error('speaker assign ids repeat');
   }
   const write = db.transaction(() => {
-    const before = input.unitIds.map((id) => {
-      const unit = readStoredUnit(db, id);
-      if (!unit) throw new Error('unit is missing');
-      return unit;
-    });
+    const before = speakerTargets(db, input.unitIds);
     if (before.every((unit) => unit.speakerId === null)) return { units: before, undo: null };
     const now = new Date().toISOString();
     const update = db.prepare('UPDATE units SET speaker_id = NULL, updated_at = ? WHERE id = ?');
@@ -124,4 +117,17 @@ export function undoAssignSpeaker(
 
 function assignStillAfter(db: SqliteDatabase, undo: SpeakerAssignUndo): boolean {
   return undo.units.every((unit) => readStoredUnit(db, unit.id)?.speakerId === undo.speakerId);
+}
+
+function speakerTargets(db: SqliteDatabase, ids: readonly string[]): Unit[] {
+  const rows = ids.map((id) => {
+    const unit = readStoredUnit(db, id);
+    if (!unit) throw new Error('unit is missing');
+    resolveUnitTextContext(db, id);
+    return unit;
+  });
+  if (rows.some((unit) => unit.layerId !== rows[0]?.layerId)) {
+    throw new Error('speaker targets must share the same layer and same manuscript');
+  }
+  return rows;
 }

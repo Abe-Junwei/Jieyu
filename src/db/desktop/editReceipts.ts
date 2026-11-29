@@ -4,6 +4,14 @@ import type Database from 'better-sqlite3';
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export type EditReceiptKind =
+  | 'viewText'
+  | 'notes'
+  | 'certainty'
+  | 'skip'
+  | 'skipMany'
+  | 'createAndAssign'
+  | 'assign'
+  | 'clearSpeaker'
   | 'create'
   | 'moveEdge'
   | 'moveSharedBoundary'
