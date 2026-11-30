@@ -3874,6 +3874,51 @@ test('point layer create edit move delete undo redo and reopen', async () => {
       return Math.abs(marker.left + marker.width / 2 - guide.left);
     });
     expect(anchor).toBeLessThan(1);
+    const guideReach = async () => {
+      const reach = await page.evaluate((layerId) => {
+        const guide = document.querySelector('.desktop-tx-point-guide')?.getBoundingClientRect();
+        const lane = document.querySelector('.desktop-tx-lane.is-point')?.getBoundingClientRect();
+        const wave = document.querySelector('.desktop-tx-wave')?.getBoundingClientRect();
+        const above = document
+          .querySelector(
+            `.desktop-tx-lane[data-layer-id="${CSS.escape(layerId)}"], .desktop-tx-layer-strip[data-layer-id="${CSS.escape(layerId)}"]`,
+          )
+          ?.getBoundingClientRect();
+        if (guide === undefined || lane === undefined || wave === undefined) return null;
+        return {
+          gap: Math.abs(guide.bottom - lane.top),
+          topGap: Math.abs(guide.top - wave.top),
+          height: guide.height,
+          laneTop: lane.top,
+          aboveBottom: above?.bottom ?? null,
+        };
+      }, textLayer.id);
+      if (reach === null) throw new Error('point guide missing');
+      return reach;
+    };
+    const beforeFold = await guideReach();
+    expect(beforeFold.gap).toBeLessThan(1);
+    expect(beforeFold.topGap).toBeLessThan(1);
+    if (beforeFold.aboveBottom === null) throw new Error('layer above the point lane missing');
+    expect(Math.abs(beforeFold.aboveBottom - beforeFold.laneTop)).toBeLessThan(2);
+    await page
+      .locator(`.desktop-tx-lane[data-layer-id="${textLayer.id}"] .desktop-tx-layer-name`)
+      .click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^(收起该层|Collapse this layer)$/ }).click();
+    await expect(page.locator(`.desktop-tx-layer-strip[data-layer-id="${textLayer.id}"]`)).toBeVisible();
+    await expect.poll(async () => (await guideReach()).laneTop).toBeLessThan(beforeFold.laneTop - 16);
+    const folded = await guideReach();
+    expect(folded.gap).toBeLessThan(1);
+    expect(folded.topGap).toBeLessThan(1);
+    expect(folded.height).toBeLessThan(beforeFold.height - 16);
+    await page
+      .locator(`.desktop-tx-layer-strip[data-layer-id="${textLayer.id}"] .desktop-tx-layer-strip__body`)
+      .click();
+    await expect(page.locator(`.desktop-tx-lane[data-layer-id="${textLayer.id}"]`)).toBeVisible();
+    await expect.poll(async () => (await guideReach()).gap).toBeLessThan(1);
+    const restored = await guideReach();
+    expect(Math.abs(restored.height - beforeFold.height)).toBeLessThan(1);
+    expect(restored.topGap).toBeLessThan(1);
     const styleMenu = await openLayerHeaderMenu(page);
     await styleMenu.getByRole('button', { name: /^(样式|Style)$/ }).click();
     const fontSize = styleMenu.getByRole('spinbutton');
