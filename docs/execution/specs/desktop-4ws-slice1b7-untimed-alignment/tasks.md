@@ -202,3 +202,7 @@ typecheck、严格源文件 lint、`check:changed -- --base HEAD`（5 文件 32 
 单行居中最终验证：真实 Electron 中英新增空段实际 rows=1、输入高度 <35px、输入与卡片中心差 <2px；连同多行／Enter／滚轮整轮 5/5、退出 0，截图复核通过。类型检查、共用输入组件 2 文件 5 项、严格 lint、check:changed（1 文件 3 项及 CSS 门禁）、smoke 4/4 通过。根因为至少两行设定、聚焦高度覆盖，以及桌面未加载旧版编辑表面的 Flex 规则；桌面局部补齐布局，不依赖旧网页样式。用户外观回验仍待反馈。
 
 加号状态手测修订：默认沿用原 hover 浅灰底；新 hover 增加细描边与深墨符号，空层／框外入口统一。默认／hover 实际截图已并排复核；中英 Electron 2/2、命令 Vitest 7/7、check:changed（含 CSS／a11y／哈希／选择器）、smoke 4/4（含 typecheck）通过。没有新增动画或改变点击区、插入语义。当前窗口已热更新，外观仍由用户继续手测确认。
+
+Esc 手测说明纠正：用户指出输入已自动保存，Esc 不回退。核对 ADR-0100 E01（500ms／IME 提交）和 guard → save → refresh → restoreBody 后，确认此前把「Esc」说成「撤销已保存修改」是代理测试说明错误，不是应取消自动保存的产品缺陷。新增真实 Electron 覆盖：未保存输入 Esc 恢复最近保存值；轮询数据库确认自动保存后 Esc 保留保存值；退出输入后 Cmd/Ctrl+Z 恢复上一正文，数量不变且关闭重开一致，1/1 通过。人工下一项改测已保存正文的撤销；不将这项自动化结果记为用户通过。
+
+上述 Esc 边界续核：草稿／按键 Vitest 2 文件 47 项、typecheck、check:changed 与 workflow guard 通过；本轮只补回归及纠正手测说明，应用保存与按键实现保持当前合同。

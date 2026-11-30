@@ -988,3 +988,45 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     });
   });
 }
+
+test('1b7 Escape discards pending input while saved text is reverted by undo', async () => {
+  await fixture('en-US', async ({ page, session }) => {
+    await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+    await page.getByRole('dialog').getByLabel('Manuscript title').fill('Escape save boundary');
+    await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+    await page.getByRole('button', { name: 'Create transcription layer' }).click();
+    await page.getByRole('button', { name: 'Add first paragraph' }).click();
+    const editor = page.locator('.timeline-annotation textarea');
+    await editor.fill('original');
+    await editor.press('Tab');
+    const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+      page,
+      session,
+      'manuscripts.list',
+      {},
+    );
+    const manuscriptId = manuscripts.find((row) => row.title.und === 'Escape save boundary')!.id;
+    const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+      manuscriptId,
+    });
+    const units = () =>
+      desktopCall<Unit[]>(page, session, 'units.list', { layerId: layers[0]!.id });
+    await expect.poll(async () => (await units())[0]?.text).toBe('original');
+    const id = (await units())[0]!.id;
+    const card = page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
+    await editor.fill('original temporary');
+    await editor.press('Escape');
+    await expect(card).toHaveText('original');
+    expect((await units())[0]!.text).toBe('original');
+    await card.click();
+    await editor.fill('original automatically saved');
+    await expect.poll(async () => (await units())[0]?.text).toBe('original automatically saved');
+    await editor.press('Escape');
+    await expect(card).toHaveText('original automatically saved');
+    expect((await units())[0]!.text).toBe('original automatically saved');
+    await page.getByRole('button', { name: 'Manuscript', exact: true }).focus();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(async () => (await units())[0]?.text).toBe('original');
+    expect(await units()).toHaveLength(1);
+  });
+});
