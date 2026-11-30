@@ -356,7 +356,7 @@ export const zhCNDictionary = {
   'app.desktopTranscription.assignTime': '补时间',
   'app.desktopTranscription.assignTimeStart': '开始',
   'app.desktopTranscription.assignTimeEnd': '结束',
-  'app.desktopTranscription.assignTimeInvalid': '时间需要是至少 10 毫秒的一段。',
+  'app.desktopTranscription.assignTimeInvalid': '语段时长不能少于 10 毫秒。',
   'app.desktopTranscription.assignTimeSave': '保存时间',
   'app.desktopTranscription.assignTimeRefreshFailed':
     '时间已保存，但界面未刷新。请重新打开文稿查看。',

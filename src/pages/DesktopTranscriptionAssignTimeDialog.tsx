@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useToast } from '../contexts/ToastContext';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, type Locale } from '../i18n';
 import { createPortal } from 'react-dom';
@@ -41,6 +42,7 @@ export function DesktopTranscriptionAssignTimeDialog(props: {
   onCancel: () => void;
   onSave: (startMs: number, endMs: number) => Promise<void>;
 }) {
+  const toast = useToast();
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [error, setError] = useState('');
@@ -55,7 +57,8 @@ export function DesktopTranscriptionAssignTimeDialog(props: {
   async function save() {
     const parsed = parseAssignTime(start, end);
     if (parsed === null) {
-      setError(t(props.locale, 'app.desktopTranscription.assignTimeInvalid'));
+      setError('');
+      toast.showToast(t(props.locale, 'app.desktopTranscription.assignTimeInvalid'), 'info');
       return;
     }
     setSaving(true);

@@ -363,6 +363,24 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await card(pending.id).click({ button: 'right' });
       await page.getByRole('menuitem', { name: /^(Assign time|补时间)$/ }).click();
       await mode.getByLabel(/^(Start|开始)$/).fill('0.9');
+      await mode.getByLabel(/^(End|结束)$/).fill('0.909');
+      await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
+      await expect(
+        page
+          .locator('.transcription-toast')
+          .filter({
+            hasText:
+              locale === 'en-US'
+                ? 'The segment must be at least 10 milliseconds long.'
+                : '语段时长不能少于 10 毫秒。',
+          }),
+      ).toBeVisible();
+      await expect(mode.getByRole('alert')).toHaveCount(0);
+      await expect(mode.getByLabel(/^(End|结束)$/)).toHaveValue('0.909');
+      expect(await desktopCall(page, session, 'units.get', { id: pending.id })).toMatchObject({
+        startMs: null,
+        endMs: null,
+      });
       await mode.getByLabel(/^(End|结束)$/).fill('9');
       await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
       await expect(mode.getByRole('alert')).toBeVisible();

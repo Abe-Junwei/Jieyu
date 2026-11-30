@@ -260,3 +260,7 @@ Research 沿用 design 中 ELAN Text Viewer／WAI Disclosure 结论。正式帮�
 ### 空态缩放底栏手测修正
 
 用户指出空白起步页仍显示「未关联媒体」与缩放滑块。组件回归先复现实际存在 desktop-text-axis-status，修正为无录音且 documentSpanSec <= 0 时不传缩放 footer；已建空层同样隐藏，首个真实语段创建后恢复。中英桌面用例同时断言未建文稿、未建层、已建空层均无底栏／缩放，建段后缩放出现。Pixso 空层稿 155:6202 同步。验证：页面回归先红后绿（5/5）；`check:changed -- --base HEAD` 通过（4 文件 37 项，含并行菜单测试）；`typecheck`、页面严格 ESLint、agent-evals smoke 4/4 通过。中英 Electron 起步流程 2/2 通过，截图确认空层无底栏，首段后恢复缩放。当前手测窗口已打开有录音文稿，保留其内容和缩放，不切换用户现场。
+
+### 补时间最短时长提示手测修正
+
+用户已逐项通过解除对齐、撤销／重做／重开、取消补时、保存补时及撤销／重做／重开、零时长和 9 毫秒拒绝。9 毫秒提示改为「语段时长不能少于 10 毫秒。」，本地校验复用 toast，输入保留且不调用保存。定向组件验证 5/5 通过；中英文 Electron 定向补时流程 2/2 通过，断言 toast 可见、段内无校验行、输入保留、重新查询时间仍为空，修正后保存成功。typecheck、check:changed（4 文件 37 项，含并行菜单测试）、严格页面 ESLint、workflow guard 和 smoke evals 4/4 均通过。

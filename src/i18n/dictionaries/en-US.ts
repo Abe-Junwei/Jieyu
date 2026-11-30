@@ -406,7 +406,7 @@ export const enUSDictionary = {
   'app.desktopTranscription.assignTime': 'Assign time',
   'app.desktopTranscription.assignTimeStart': 'Start',
   'app.desktopTranscription.assignTimeEnd': 'End',
-  'app.desktopTranscription.assignTimeInvalid': 'Enter an interval of at least 10 ms.',
+  'app.desktopTranscription.assignTimeInvalid': 'The segment must be at least 10 milliseconds long.',
   'app.desktopTranscription.assignTimeSave': 'Save time',
   'app.desktopTranscription.assignTimeRefreshFailed':
     'The time was saved, but the view could not refresh. Reopen the manuscript to see it.',
