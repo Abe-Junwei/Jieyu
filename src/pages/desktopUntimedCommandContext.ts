@@ -1,0 +1,54 @@
+import type { DesktopProjectRead, UntimedCreateInput } from '../app/desktopProjectReadPageAccess';
+import type { Locale } from '../i18n';
+type Call = (sessionId: string, method: string, args: unknown) => Promise<unknown>;
+export type UntimedCommandOffer =
+  | {
+      kind: 'paste';
+      single: boolean;
+      input: Omit<UntimedCreateInput, 'texts'>;
+      afterLabel: string;
+      key: string;
+      sessionId: string;
+    }
+  | { kind: 'new'; key: string; sessionId: string | null }
+  | { kind: 'order'; unitIds: string[]; baseline: string; key: string; sessionId: string };
+export interface UntimedCommandInput {
+  locale: Locale;
+  sessionId: string | null;
+  startTextProject?:
+    ((title: string, operationId: string) => Promise<{ sessionId: string }>) | undefined;
+  model: DesktopProjectRead | null;
+  desktopCall: Call | undefined;
+  selectedIds: readonly string[];
+  revision: number;
+  filterActive?: boolean;
+  hasAudio?: boolean;
+  attachRecording?: () => void;
+  detachRecording?: () => void;
+  refresh: () => Promise<unknown>;
+  leave: (go: () => void) => void;
+  restoreAll: () => void;
+  prepareText: () => Promise<boolean>;
+  committedText: () => void;
+  selectManuscript: (id: string, sessionId?: string) => void;
+}
+
+export function untimedScopeKey(seen: UntimedCommandInput): string {
+  return `${seen.sessionId}/${seen.model?.manuscriptId}/${seen.model?.layerId}/${seen.revision}/${JSON.stringify(seen.selectedIds)}`;
+}
+
+/** An independently selected subdivision owns insertion; associated rows share the host identity. */
+export function untimedCommandLayer(seen: UntimedCommandInput) {
+  const selected = new Set(seen.selectedIds);
+  const owners = seen.model?.layers.filter(
+    (layer) =>
+      ['time-aligned', 'time-subdivision'].includes(layer.tierType) &&
+      layer.units.some((unit) => selected.has(unit.id)),
+  );
+  if (selected.size > 0)
+    return owners?.length === 1 &&
+      [...selected].every((id) => owners[0]!.units.some((unit) => unit.id === id))
+      ? owners[0]
+      : undefined;
+  return seen.model?.layers.find((layer) => layer.id === seen.model?.layerId);
+}

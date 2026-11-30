@@ -3,6 +3,7 @@ export const VIEW_DIRECT_METHODS: ReadonlySet<string> = new Set([
   'units.setManySkipProcessing',
   'units.setCertainty',
   'units.updateText',
+  'units.assignTime',
   'units.putTextDraft',
   'units.discardTextDraft',
   'units.putTimeDraft',
@@ -14,6 +15,8 @@ export const VIEW_TREE_METHODS: ReadonlySet<string> = new Set([
   'speakers.clear',
   'speakers.createAndAssign',
   'units.split',
+  'units.clearAlignment',
+  'units.reorder',
   'units.merge',
   'units.delete',
   'units.deleteMany',
@@ -21,7 +24,11 @@ export const VIEW_TREE_METHODS: ReadonlySet<string> = new Set([
 ]);
 export const VIEW_BLOCKED_METHODS: ReadonlySet<string> = new Set([
   'units.create',
+  'units.createUntimed',
+  'units.saveAndNext',
   'manuscripts.retime',
+  'manuscripts.detachMedia',
+  'manuscripts.attachMedia',
   'points.create',
   'points.updateLabel',
   'points.move',

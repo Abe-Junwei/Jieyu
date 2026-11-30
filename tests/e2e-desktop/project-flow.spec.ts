@@ -1,10 +1,10 @@
+import {launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import Database from 'better-sqlite3';
 import {
-  _electron as electron,
   expect,
   test,
   type ElectronApplication,
@@ -50,7 +50,7 @@ const purgeManuscript = /^(Purge manuscript|清除文稿)$/;
 const purgeConfirmTitle = /^(Purge this manuscript|清除这篇文稿)$/;
 const purgeConfirm = /^(Confirm purge|确认清除)$/;
 const deletedClip = /Manuscript Clip|文稿 Clip/;
-const userDataOf = new WeakMap<ElectronApplication, string>();
+
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`desktop locale smoke: ${locale}`, async () => {
@@ -376,6 +376,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await reopened.getByRole('button', { name: openFolder }).click();
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await reopened.setViewportSize({width: 800, height: 600});
     const replay = reopened
       .getByRole('button', { name: /^(播放录音翻译|Play recorded translation)$/ })
       .first();
@@ -1838,15 +1839,6 @@ function flowReady(value: string | undefined): value is string {
 type ListedUnit = { id: string; text: string; startMs: number | null; endMs: number | null };
 type TimeDraftRow = { edge: string; rawInput: string; baseMs: number; conflict: boolean };
 
-function desktopCall<T>(page: Page, sessionId: string, method: string, args: unknown): Promise<T> {
-  return page.evaluate(
-    async (input) => {
-      const host = (window as unknown as FlowWindow).jieyuDesktop;
-      return host.desktopCall(input.sessionId, input.method, input.args);
-    },
-    { sessionId, method, args },
-  ) as Promise<T>;
-}
 
 async function openLayerHeaderMenu(page: Page, name?: RegExp) {
   const label = page.locator('.desktop-tx-layer-name', name === undefined ? {} : { hasText: name });
@@ -1983,31 +1975,7 @@ function linksOfSession(page: Page, sessionId: string, manuscriptId: string, lay
   ).then((links) => links.filter((link) => link.layerId === layerId));
 }
 
-async function rememberChosenSession(app: ElectronApplication): Promise<void> {
-  await app.evaluate((main) => {
-    const electron = main as unknown as {
-      ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> };
-    };
-    const original = electron.ipcMain._invokeHandlers.get('desktop:choose-folder');
-    if (original === undefined) throw new Error('choose-folder handler missing');
-    electron.ipcMain._invokeHandlers.set('desktop:choose-folder', async (...args) => {
-      const opened = await original(...args);
-      (globalThis as { flowSession?: unknown }).flowSession = opened;
-      return opened;
-    });
-  });
-}
 
-function chosenSessionId(app: ElectronApplication): Promise<string> {
-  return app.evaluate(() => {
-    const opened = (globalThis as { flowSession?: { sessionId?: string; cancelled?: boolean } })
-      .flowSession;
-    if (opened === undefined || opened.cancelled === true || typeof opened.sessionId !== 'string') {
-      throw new Error('opened session missing');
-    }
-    return opened.sessionId;
-  });
-}
 
 async function seedWords(page: Page, sessionId: string) {
   const clip = await clipLayer(page, sessionId);
@@ -2090,7 +2058,10 @@ async function oralCardAction(page: Page, card: Locator, label: RegExp): Promise
   if (await direct.isVisible()) await direct.click();
   else {
     await card.getByRole('button', {name: /^(更多|More)$/}).click();
-    await page.getByRole('menuitem', {name: label}).click();
+    const item = page.getByRole('menuitem', {name: label});
+    await expect(item).toBeInViewport();
+    await page.screenshot({path: test.info().outputPath('oral-more-menu-viewport.png')});
+    await item.click();
   }
 }
 
@@ -2194,61 +2165,7 @@ async function startOralModel(onTranscribe?: () => Promise<void>): Promise<{ fil
   };
 }
 
-async function clipLayer(page: Page, sessionId: string): Promise<{ layerId: string }> {
-  const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
-    page,
-    sessionId,
-    'manuscripts.list',
-    {},
-  );
-  const clip = manuscripts.find((item) => item.title.und === 'Clip');
-  if (clip === undefined) throw new Error('clip manuscript missing');
-  const layers = await desktopCall<{ id: string }[]>(page, sessionId, 'layers.list', {
-    manuscriptId: clip.id,
-  });
-  const layer = layers[0];
-  if (layer === undefined) throw new Error('clip layer missing');
-  return { layerId: layer.id };
-}
 
-async function launch(
-  name: string,
-  keepUserData?: string,
-  extraEnv?: Record<string, string>,
-  chromiumArgs?: readonly string[],
-  locale: 'en-US' | 'zh-CN' = 'en-US',
-): Promise<ElectronApplication> {
-  const userData = keepUserData ?? mkdtempSync(join(tmpdir(), `jieyu-m4c-${name}-`));
-  const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries(process.env)) {
-    if (typeof value === 'string') env[key] = value;
-  }
-  delete env.ELECTRON_RUN_AS_NODE;
-  delete env.JIEYU_SQLITE_STORAGE_PORT;
-  if (extraEnv !== undefined) Object.assign(env, extraEnv);
-  env.JIEYU_DESKTOP_HIDE_WINDOW = process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1');
-  if (packagedApp !== undefined) delete env.JIEYU_VITE_DEV_SERVER;
-  env.JIEYU_DESKTOP_USER_DATA = userData;
-  const args = [...(chromiumArgs ?? [])];
-  if (packagedApp === undefined) args.push(join(process.cwd(), 'electron/dist/main.js'));
-  const app = await electron.launch(
-    packagedApp === undefined
-      ? { args, env, locale, timeout: 60_000 }
-      : { executablePath: packagedApp, args, env, locale, timeout: 60_000 },
-  );
-  if (env.JIEYU_DESKTOP_HIDE_WINDOW === '1') {
-    const window = await app.browserWindow(await app.firstWindow());
-    expect(await window.evaluate(win => ({ visible: win.isVisible(), focused: win.isFocused() })))
-      .toEqual({ visible: false, focused: false });
-  }
-  userDataOf.set(app, userData);
-  if (keepUserData === undefined) {
-    app.process().on('exit', () => {
-      rmSync(userData, { recursive: true, force: true });
-    });
-  }
-  return app;
-}
 
 async function restoreInto(
   page: Page,
@@ -2261,29 +2178,6 @@ async function restoreInto(
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-async function waitForAudio(page: Page): Promise<void> {
-  const audio = page.locator('audio');
-  const audioState = await audio.evaluate((element) => {
-    const media = element as HTMLAudioElement;
-    if (media.readyState >= 1) return media.error?.code ?? 0;
-    return new Promise<number>((resolve) => {
-      const timer = setTimeout(() => resolve(media.error?.code ?? -2), 5000);
-      const finish = () => {
-        clearTimeout(timer);
-        resolve(media.error?.code ?? 0);
-      };
-      media.addEventListener('loadedmetadata', finish, { once: true });
-      media.addEventListener('error', finish, { once: true });
-    });
-  });
-  if (audioState !== 0) throw new Error(`audio state ${audioState}`);
-  const ranged = await audio.evaluate(async (element) => {
-    const media = element as HTMLAudioElement;
-    const response = await fetch(media.src, { headers: { Range: 'bytes=0-3' } });
-    return { status: response.status, body: await response.text() };
-  });
-  expect(ranged).toEqual({ status: 206, body: 'RIFF' });
-}
 
 async function stubDialogQueue(
   app: ElectronApplication,
@@ -2371,16 +2265,6 @@ function fileHash(file: string): string {
   return createHash('sha256').update(readFileSync(file)).digest('hex');
 }
 
-async function stubFolderDialog(app: ElectronApplication, projectFolder: string): Promise<void> {
-  await app.evaluate((main, picked) => {
-    const host = main as unknown as {
-      dialog: {
-        showOpenDialog: () => Promise<{ canceled: boolean; filePaths: string[] }>;
-      };
-    };
-    host.dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [picked] });
-  }, projectFolder);
-}
 
 async function openFirstUnit(page: Page): Promise<void> {
   await page.getByRole('button', { name: openFolder }).click();
@@ -4691,6 +4575,100 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.screenshot({ path: `/tmp/jieyu-certainty-lucide-${locale}-${theme}.png` });
         await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
       }
+    }, [], locale);
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 compatibility menus assignment merge text zoom and linked rows ${locale}`, async () => {
+    await run1b4Window('untimed-1b7', async ({ page, session, layerId }) => {
+      const manuscriptId = (await desktopCall<{ id: string; title: Record<string,string> }[]>(page, session, 'manuscripts.list', {})).find(row => row.title.und === 'Clip')!.id;
+      const untimed = await desktopCall<Unit>(page, session, 'units.create', {
+        layerId, startMs: null, endMs: null, text: '𠀀甲',
+      });
+      const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId, key: 'untimed-translation', name: { und: 'Translation' },
+        tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }],
+      });
+      for (const unit of await desktopCall<Unit[]>(page, session, 'units.list', { layerId })) {
+        await desktopCall(page, session, 'units.updateText', {
+          unitId: unit.id, textLayerId: translation.id, text: `Translation for ${unit.text}`,
+        });
+      }
+      const pointLayer = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId, key: 'untimed-points', name: { und: 'Events' }, tierType: 'time-aligned', contentType: 'point',
+      });
+      const point = await desktopCall<{ id: string }>(page, session, 'points.create', {
+        layerId: pointLayer.id, timeMs: 1000, label: 'kept event',
+      });
+      await open1b4(page);
+      await waitForAudio(page);
+      const card = (id: string, layer = layerId) => page.locator(`[data-layer-id="${layer}"] .timeline-annotation[data-unit-id="${id}"]`).first();
+      await expect(card(untimed.id)).toBeVisible();
+      await expect(card(untimed.id, translation.id)).toBeVisible();
+      await card(untimed.id).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Assign time|补时间)$/ }).click();
+      const dialog = page.getByRole('region', {name:/^(Assign time|补时间)$/});
+      await dialog.getByLabel(/^(Start|开始)$/).fill('1');
+      await dialog.getByLabel(/^(End|结束)$/).fill('9');
+      await dialog.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
+      await expect(dialog.getByRole('alert')).toBeVisible();
+      expect((await desktopCall<Unit>(page, session, 'units.get', { id: untimed.id })).startMs).toBeNull();
+      await dialog.getByLabel(/^(End|结束)$/).fill('1.2');
+      await dialog.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(await desktopCall<Unit>(page, session, 'units.get', { id: untimed.id })).toMatchObject({startMs:1000,endMs:1200});
+      await desktopCall(page, session, 'units.undo', { manuscriptId });
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await open1b4(page);
+      const before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const timed = before.find(unit => unit.text === 'two')!;
+      await card(timed.id).click({button:'right'});
+      await page.getByRole('menuitem', { name: /^(Merge with the next|向后合并)$/ }).click();
+      await expect(page.getByRole('dialog')).toContainText(locale === 'en-US' ? /time|interval/i : /时间/);
+      await page.getByRole('dialog').getByRole('button', {name:/^(Merge|合并)$/}).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      const merged = (await desktopCall<Unit[]>(page, session, 'units.list', {layerId})).find(unit => unit.text.includes('𠀀甲'))!;
+      expect(merged).toMatchObject({startMs:null,endMs:null});
+      await desktopCall(page, session, 'units.undo', {manuscriptId});
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await open1b4(page);
+      expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);
+      await page.getByRole('button', {name:/^(Manuscripts|稿件)$/}).click();
+      await page.getByRole('button', {name:/^(Unlink recording|解除录音关联)$/}).click();
+      await expect(page.getByRole('dialog')).toContainText(locale === 'en-US' ? /will be kept/ : /都会保留/);
+      await page.getByRole('dialog').getByRole('button', {name:/^(Confirm unlink|确认解除)$/}).click();
+      await expect(page.locator('.desktop-tx-workspace')).toHaveClass(/is-no-audio/);
+      const width = (id: string, layer = layerId) => card(id, layer).evaluate(el => el.getBoundingClientRect().width);
+      await expect.poll(() => width(untimed.id)).toBeGreaterThan(0);
+      expect(await width(untimed.id, translation.id)).toBeCloseTo(await width(untimed.id), 0);
+      const initialWidth = await width(untimed.id);
+      const slider = page.locator('.desktop-tx-zoom-slider');
+      await slider.focus();
+      await slider.press('End');
+      await expect.poll(() => width(untimed.id)).toBeGreaterThan(initialWidth);
+      await page.getByRole('button', {name:/^(Fit all|适应全部)$/}).click();
+      expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);
+      expect(await desktopCall(page, session, 'points.get', {id:point.id})).toMatchObject({timeMs:1000});
+      await page.screenshot({path:test.info().outputPath(`1b7-text-${locale}.png`)});
+      await card(untimed.id).click();
+      await card(untimed.id).click();
+      const editor = card(untimed.id).locator('.timeline-annotation-input');
+      await editor.press('Home');
+      await editor.press('ArrowRight');
+      expect(await editor.evaluate(el => (el as HTMLInputElement).selectionStart)).toBe(2);
+      await editor.press(process.platform === 'darwin' ? 'Meta+Shift+s' : 'Control+Shift+s');
+      await page.getByRole('dialog').getByRole('button', {name:/^(Split shared segment|拆分共享语段)$/}).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect.poll(async () => (await desktopCall<Unit[]>(page, session, 'units.list', {layerId})).length).toBe(before.length+1);
+      const split = await desktopCall<Unit[]>(page, session, 'units.list', {layerId});
+      expect(split.slice(-2).map(unit => ({text:unit.text,startMs:unit.startMs,endMs:unit.endMs}))).toEqual([
+        {text:'𠀀',startMs:null,endMs:null}, {text:'甲',startMs:null,endMs:null},
+      ]);
+      await desktopCall(page, session, 'units.undo', {manuscriptId});
+      expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);
+      await desktopCall(page, session, 'units.undo', {manuscriptId});
+      expect((await desktopCall<{id:string;mediaId:string|null}[]>(page, session, 'manuscripts.list', {})).find(row=>row.id===manuscriptId)?.mediaId).not.toBeNull();
     }, [], locale);
   });
 }

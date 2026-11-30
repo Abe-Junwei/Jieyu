@@ -336,3 +336,71 @@ it('finds hidden grandchildren when moving a whole segment', () => {
   expect(f.read(child.id).startMs).toBe(100);
   expect(f.read(leaf.id).startMs).toBe(200);
 });
+
+it('1b7 protects complete clear-alignment descendants and whole-layer reorder impact', () => {
+  const f = setup();
+  const childLayer = f.call('layers.create', {
+    manuscriptId: f.manuscript.id,
+    key: 'hidden-child',
+    name: { und: 'Child' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+  }) as { id: string };
+  const child = f.call('units.create', {
+    layerId: childLayer.id,
+    parentUnitId: f.a.id,
+    startMs: 100,
+    endMs: 800,
+    text: 'child',
+  }) as Unit;
+  const preview = f.call('units.clearAlignmentPreview', { unitId: f.a.id }) as { baseline: string };
+  const guarded = f.guard('units.clearAlignment', {
+    unitId: f.a.id,
+    baseline: preview.baseline,
+    operationId: 'hidden-clear',
+  });
+  expect(() => f.call('units.clearAlignment', guarded)).toThrow('view excludes hidden unit');
+  expect(f.read(f.a.id).startMs).toBe(0);
+  expect(f.read(child.id).startMs).toBe(100);
+  const a = f.call('units.create', { layerId: f.layer.id, text: 'a' }) as Unit;
+  const b = f.call('units.create', { layerId: f.layer.id, text: 'b' }) as Unit;
+  f.call('speakers.assign', { unitIds: [a.id, b.id], speakerId: f.scope.speakerIds[0] });
+  const order = f.guard('units.reorder', {
+    unitIds: [a.id],
+    afterId: b.id,
+    operationId: 'hidden-order',
+  });
+  expect(() => f.call('units.reorder', order)).toThrow('view excludes hidden unit');
+  expect((f.call('units.list', { layerId: f.layer.id }) as Unit[]).map((row) => row.id)).toEqual([
+    f.a.id,
+    f.b.id,
+    a.id,
+    b.id,
+  ]);
+});
+it('1b7 requires all speakers before insertion, Enter, media attach and detach', () => {
+  const f = setup();
+  const text = f.call('units.create', { layerId: f.layer.id, text: 'draft' }) as Unit;
+  const detach = f.call('manuscripts.detachMediaPreview', { id: f.manuscript.id }) as {
+    baseline: string;
+  };
+  const attach = f.call('manuscripts.attachMediaPreview', {
+    id: f.manuscript.id,
+    mediaId: (f.call('media.list') as { id: string }[])[0]!.id,
+  }) as { baseline: string; mediaId: string };
+  const actions: [string, Record<string, unknown>][] = [
+    ['units.createUntimed', { layerId: f.layer.id, texts: ['a'] }],
+    [
+      'units.saveAndNext',
+      { unitId: text.id, textLayerId: f.layer.id, text: 'next', baseBody: 'draft' },
+    ],
+    ['manuscripts.detachMedia', { id: f.manuscript.id, baseline: detach.baseline }],
+    [
+      'manuscripts.attachMedia',
+      { id: f.manuscript.id, mediaId: attach.mediaId, baseline: attach.baseline },
+    ],
+  ];
+  for (const [method, input] of actions)
+    expect(() => f.call(method, { ...input, viewScope: f.scope })).toThrow('restore all speakers');
+  expect(f.read(text.id).text).toBe('draft');
+});

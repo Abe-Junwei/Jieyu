@@ -23,3 +23,8 @@ export {
 export type { SplitTextPreview, FormalCut } from '../db/desktop/unitSplitTextPlan';
 
 export type { UnitViewScope, UnitViewGuard } from '../db/desktop/operationContract';
+
+export type { DetachMediaPreview } from '../db/desktop/manuscriptMedia';
+
+export type { UntimedCreateInput } from '../db/desktop/unitUntimedCreate';
+export type { UnitNextInput } from '../db/desktop/unitNext';

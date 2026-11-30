@@ -171,11 +171,7 @@ export function createEdgeActions(ctx: {
     const session = call();
     if (!session) return;
     const targets = featureFlags.desktopTranscriptionBatchEditingEnabled
-      ? segmentMenuTargets(
-          unitId,
-          frozenIds ?? live.current.selectedUnitIds,
-          rowOf(unitId).map((unit) => unit.id),
-        )
+      ? segmentMenuTargets(unitId, frozenIds ?? live.current.selectedUnitIds, menuIds(unitId))
       : [unitId];
     if (targets.length === 0) return;
     const skip = explicitSkip ?? !targets.every((id) => live.current.skipped(id));
@@ -199,6 +195,11 @@ export function createEdgeActions(ctx: {
       input.otherRowUnits?.find((row) => row.some((unit) => unit.id === unitId)) ?? input.units
     );
   };
+
+  const menuIds = (unitId: string) =>
+    live.current.createRoute?.layers
+      .find((layer) => layer.units.some((unit) => unit.id === unitId))
+      ?.units.map((unit) => unit.id) ?? rowOf(unitId).map((unit) => unit.id);
 
   function reject(error: unknown, timeMs: number) {
     const message = edgeFailureMessage(error, timeMs, live.current.message);
@@ -277,7 +278,7 @@ export function createEdgeActions(ctx: {
       const unitIds = segmentMenuTargets(
         unitId,
         frozenIds ?? live.current.selectedUnitIds,
-        rowOf(unitId).map((unit) => unit.id),
+        menuIds(unitId),
       );
       if (unitIds.length === 0) return;
       const active = live.current.createRoute?.layers.find(
@@ -543,11 +544,7 @@ export function createEdgeActions(ctx: {
     ) {
       event.preventDefault();
       const selected = contextTargetIds(unitId, live.current.selectedUnitIds);
-      const targets = segmentMenuTargets(
-        unitId,
-        selected,
-        rowOf(unitId).map((unit) => unit.id),
-      );
+      const targets = segmentMenuTargets(unitId, selected, menuIds(unitId));
       if (!live.current.selectedUnitIds.includes(unitId)) live.current.selectContextUnit?.(unitId);
       setUi((current) => ({
         ...current,

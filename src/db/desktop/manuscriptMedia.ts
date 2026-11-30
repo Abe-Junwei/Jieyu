@@ -1,0 +1,206 @@
+import { createHash } from 'node:crypto';
+import type Database from 'better-sqlite3';
+import { getManuscript, type Manuscript } from './manuscripts';
+import { secToMs } from './timeMs';
+type Db = InstanceType<typeof Database>;
+export interface DetachMediaUndo {
+  manuscriptId: string;
+  mediaId: string;
+}
+export interface DetachMediaPreview {
+  id: string;
+  mediaId: string;
+  baseline: string;
+  timedUnitCount: number;
+  pointCount: number;
+}
+function assertIdle(db: Db, id: string): void {
+  if (
+    db
+      .prepare("SELECT 1 FROM model_runs WHERE manuscript_id = ? AND status = 'running' LIMIT 1")
+      .get(id) !== undefined
+  )
+    throw new Error('manuscript has a running task');
+}
+export function previewDetachMedia(db: Db, id: string): DetachMediaPreview {
+  const current = getManuscript(db, id);
+  if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
+  if (current.mediaId === null) throw new Error('manuscript has no recording');
+  assertIdle(db, id);
+  const units = db
+    .prepare(
+      'SELECT u.id, u.start_ms, u.end_ms FROM units u JOIN layers l ON l.id = u.layer_id WHERE l.manuscript_id = ? ORDER BY u.id',
+    )
+    .all(id) as { id: string; start_ms: number | null; end_ms: number | null }[];
+  const points = db
+    .prepare(
+      'SELECT p.id,p.time_ms FROM points p JOIN layers l ON l.id=p.layer_id WHERE l.manuscript_id = ? ORDER BY p.id',
+    )
+    .all(id);
+  return {
+    id,
+    mediaId: current.mediaId,
+    baseline: createHash('sha256')
+      .update(JSON.stringify([current.mediaId, current.lifecycleGeneration, units, points]))
+      .digest('hex'),
+    timedUnitCount: units.filter((row) => row.start_ms !== null).length,
+    pointCount: points.length,
+  };
+}
+/** Binding changes invalidate old candidates, but never rewrite segment or point times. */
+export function detachManuscriptMedia(
+  db: Db,
+  id: string,
+  baseline?: string,
+): { manuscript: Manuscript; undo: DetachMediaUndo } {
+  return db.transaction(() => {
+    const preview = previewDetachMedia(db, id);
+    if (baseline !== undefined && baseline !== preview.baseline)
+      throw new Error('manuscript media preview is stale');
+    db.prepare(
+      'UPDATE manuscripts SET media_id = NULL, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
+    ).run(new Date().toISOString(), id);
+    const manuscript = getManuscript(db, id);
+    if (!manuscript || manuscript.mediaId !== null)
+      throw new Error('manuscript detach readback failed');
+    return { manuscript, undo: { manuscriptId: id, mediaId: preview.mediaId } };
+  })();
+}
+export function undoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
+  return db.transaction(() => {
+    const current = getManuscript(db, undo.manuscriptId);
+    if (!current || current.deletedAt !== null || current.mediaId !== null)
+      throw new Error('manuscript detach undo is stale');
+    assertIdle(db, undo.manuscriptId);
+    const media = db
+      .prepare('SELECT duration FROM media WHERE id = ? AND deleted_at IS NULL')
+      .get(undo.mediaId) as { duration: number } | undefined;
+    if (!media) throw new Error('manuscript detach undo is stale');
+    const end = secToMs(media.duration);
+    const outside = db
+      .prepare(
+        `SELECT 1 FROM units u JOIN layers l ON l.id = u.layer_id
+      WHERE l.manuscript_id = ? AND (u.start_ms < 0 OR u.end_ms > ?)
+      UNION ALL SELECT 1 FROM points p JOIN layers l ON l.id=p.layer_id
+      WHERE l.manuscript_id = ? AND (p.time_ms < 0 OR p.time_ms > ?) LIMIT 1`,
+      )
+      .get(undo.manuscriptId, end, undo.manuscriptId, end);
+    if (outside !== undefined) throw new Error('manuscript media bounds undo is stale');
+    db.prepare(
+      'UPDATE manuscripts SET media_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
+    ).run(undo.mediaId, new Date().toISOString(), undo.manuscriptId);
+    const manuscript = getManuscript(db, undo.manuscriptId);
+    if (!manuscript || manuscript.mediaId !== undo.mediaId)
+      throw new Error('manuscript detach undo readback failed');
+    return manuscript;
+  })();
+}
+export function redoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
+  const current = getManuscript(db, undo.manuscriptId);
+  if (!current || current.mediaId !== undo.mediaId)
+    throw new Error('manuscript detach redo is stale');
+  return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
+}
+
+export interface AttachMediaUndo {
+  manuscriptId: string;
+  beforeMediaId: string | null;
+  afterMediaId: string;
+}
+export interface MediaBoundsIssue {
+  id: string;
+  layerId: string;
+  kind: 'unit' | 'point';
+  startMs: number;
+  endMs: number;
+}
+export function previewAttachMedia(db: Db, id: string, mediaId: string) {
+  const current = getManuscript(db, id);
+  if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
+  assertIdle(db, id);
+  const media = db
+    .prepare('SELECT duration FROM media WHERE id = ? AND deleted_at IS NULL')
+    .get(mediaId) as { duration: number } | undefined;
+  if (!media) throw new Error('recording is missing');
+  const durationMs = secToMs(media.duration);
+  const units = db
+    .prepare(
+      'SELECT u.id,u.layer_id AS layerId,u.start_ms AS startMs,u.end_ms AS endMs FROM units u JOIN layers l ON l.id=u.layer_id WHERE l.manuscript_id = ? ORDER BY u.id',
+    )
+    .all(id) as { id: string; layerId: string; startMs: number | null; endMs: number | null }[];
+  const points = db
+    .prepare(
+      'SELECT p.id,p.layer_id AS layerId,p.time_ms AS timeMs FROM points p JOIN layers l ON l.id=p.layer_id WHERE l.manuscript_id = ? ORDER BY p.id',
+    )
+    .all(id) as { id: string; layerId: string; timeMs: number }[];
+  const issues: MediaBoundsIssue[] = [
+    ...units.flatMap((row) =>
+      row.startMs !== null && row.endMs !== null && (row.startMs < 0 || row.endMs > durationMs)
+        ? [{ ...row, kind: 'unit' as const, startMs: row.startMs, endMs: row.endMs }]
+        : [],
+    ),
+    ...points
+      .filter((row) => row.timeMs < 0 || row.timeMs > durationMs)
+      .map((row) => ({
+        id: row.id,
+        layerId: row.layerId,
+        kind: 'point' as const,
+        startMs: row.timeMs,
+        endMs: row.timeMs,
+      })),
+  ];
+  return {
+    id,
+    mediaId,
+    durationMs,
+    issues,
+    baseline: createHash('sha256')
+      .update(
+        JSON.stringify([
+          current.mediaId,
+          current.lifecycleGeneration,
+          mediaId,
+          durationMs,
+          units,
+          points,
+        ]),
+      )
+      .digest('hex'),
+  };
+}
+export function attachManuscriptMedia(db: Db, id: string, mediaId: string, baseline: string) {
+  return db.transaction(() => {
+    const preview = previewAttachMedia(db, id, mediaId);
+    if (preview.baseline !== baseline) throw new Error('manuscript media preview is stale');
+    if (preview.issues.length > 0)
+      throw new Error('recording does not contain all unit and point times');
+    const before = getManuscript(db, id)!;
+    if (before.mediaId === mediaId) return { manuscript: before, undo: null };
+    db.prepare(
+      'UPDATE manuscripts SET media_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
+    ).run(mediaId, new Date().toISOString(), id);
+    const manuscript = getManuscript(db, id);
+    if (!manuscript || manuscript.mediaId !== mediaId)
+      throw new Error('manuscript attach readback failed');
+    return {
+      manuscript,
+      undo: {
+        manuscriptId: id,
+        beforeMediaId: before.mediaId,
+        afterMediaId: mediaId,
+      } satisfies AttachMediaUndo,
+    };
+  })();
+}
+export function replayAttachMedia(db: Db, undo: AttachMediaUndo, redo: boolean): Manuscript {
+  return db.transaction(() => {
+    const current = getManuscript(db, undo.manuscriptId);
+    const expected = redo ? undo.beforeMediaId : undo.afterMediaId;
+    if (!current || current.mediaId !== expected)
+      throw new Error('manuscript attach undo is stale');
+    const target = redo ? undo.afterMediaId : undo.beforeMediaId;
+    if (target === null) return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
+    const preview = previewAttachMedia(db, undo.manuscriptId, target);
+    return attachManuscriptMedia(db, undo.manuscriptId, target, preview.baseline).manuscript;
+  })();
+}

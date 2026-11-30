@@ -39,8 +39,16 @@ function resolveRangeZoomPxPerSec(input: {
 export function shouldBypassTimelineWheel(
   target: EventTarget | null,
   boundary?: Element | null,
+  wheel?: Pick<WheelEvent, 'deltaX' | 'deltaY'>,
 ): boolean {
   if (!(target instanceof Element)) return false;
+  const textarea = target.closest('textarea');
+  if (textarea && wheel) {
+    return (
+      Math.abs(wheel.deltaY) > Math.abs(wheel.deltaX) &&
+      textarea.scrollHeight > textarea.clientHeight + 1
+    );
+  }
   if (
     target.closest(
       'textarea, input, select, [contenteditable="true"], [data-allow-native-scroll="true"], [data-text-flow="1"]',
@@ -636,7 +644,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
     const onWheel = (e: WheelEvent) => {
       // Alt+滚轮保留给波形振幅调节（由上层波形容器处理）| Reserve Alt+wheel for waveform amplitude adjustment in parent container.
       if (e.altKey) return;
-      if (!e.ctrlKey && !e.metaKey && shouldBypassTimelineWheel(e.target, wheelRoot)) {
+      if (!e.ctrlKey && !e.metaKey && shouldBypassTimelineWheel(e.target, wheelRoot, e)) {
         return;
       }
       const textFlowLanes = elementUsesTextFlowLayout(tierContainerRef.current);
@@ -737,7 +745,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
       if (!tier) return;
       // Alt+滚轮保留给波形振幅调节（由上层波形容器处理）| Reserve Alt+wheel for waveform amplitude adjustment in parent container.
       if (e.altKey) return;
-      if (!e.ctrlKey && !e.metaKey && shouldBypassTimelineWheel(e.target, root)) {
+      if (!e.ctrlKey && !e.metaKey && shouldBypassTimelineWheel(e.target, root, e)) {
         return;
       }
       const ws = playerInstanceRef.current;

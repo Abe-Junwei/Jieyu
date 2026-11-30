@@ -1,3 +1,9 @@
+import { saveAndCreateNext } from './unitNext';
+import { previewAttachMedia, attachManuscriptMedia } from './manuscriptMedia';
+import { createUntimedUnits, untimedInsertPreview } from './unitUntimedCreate';
+import { reorderUnits, reorderPreview } from './unitReorder';
+import { clearAlignmentPreview, clearAlignment } from './unitAlignment';
+import { previewDetachMedia } from './manuscriptMedia';
 import { assertUnitViewEdit, prepareUnitViewEdit, VIEW_EDIT_METHODS } from './unitViewScope';
 import type { UnitViewGuard } from './operationContract';
 import { editUnitNotes } from './unitNotes';
@@ -169,6 +175,7 @@ import {
   listManuscripts,
   previewManuscriptDelete,
   previewRecordingDelete,
+  detachManuscriptMedia,
   retimeManuscript,
   restoreManuscript,
 } from './manuscripts';
@@ -189,6 +196,7 @@ import {
 } from './sessionEdit';
 import { desktopOperations, isDesktopOperation, type DesktopOperations } from './operationContract';
 import {
+  assignUnitTime,
   createUnit,
   getUnit,
   listUnits,
@@ -270,6 +278,14 @@ const EDIT_METHODS = {
   pointLabel: 'points.updateLabel',
   pointMove: 'points.move',
   pointDelete: 'points.delete',
+  assignTime: 'units.assignTime',
+  clearAlignment: 'units.clearAlignment',
+  createUntimed: 'units.createUntimed',
+  saveAndNext: 'units.saveAndNext',
+  createText: 'manuscripts.createText',
+  reorder: 'units.reorder',
+  detachMedia: 'manuscripts.detachMedia',
+  attachMedia: 'manuscripts.attachMedia',
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
@@ -826,6 +842,133 @@ const operationHandlers = {
         });
       }
       return moved;
+    },
+  },
+  'units.saveAndNext': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.saveAndNext']['check']>) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'saveAndNext',
+          payload,
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitId),
+        },
+        () => {
+          const result = saveAndCreateNext(ctx.db, payload);
+          if (result.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'saveAndNext', undo: result.undo });
+          return result.units;
+        },
+      );
+    },
+  },
+  'units.untimedInsertPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.untimedInsertPreview']['check']>,
+    ) => untimedInsertPreview(ctx.db, input),
+  },
+  'units.createUntimed': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.createUntimed']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'createUntimed',
+          payload,
+          manuscriptId: () =>
+            (
+              ctx.db
+                .prepare('SELECT manuscript_id AS id FROM layers WHERE id = ?')
+                .get(payload.layerId) as { id: string }
+            ).id,
+        },
+        () => {
+          const result = createUntimedUnits(ctx.db, payload);
+          rememberSessionEdit(ctx.sessionId, { kind: 'createUntimed', undo: result.undo });
+          return result.units;
+        },
+      );
+    },
+  },
+  'units.reorderPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.reorderPreview']['check']>,
+    ) => reorderPreview(ctx.db, input),
+  },
+  'units.reorder': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.reorder']['check']>) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'reorder',
+          payload,
+          manuscriptId: () => manuscriptIdOf(ctx.db, payload.unitIds[0]!),
+        },
+        () => {
+          const result = reorderUnits(ctx.db, payload);
+          if (result.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'reorder', undo: result.undo });
+          return result.units;
+        },
+      );
+    },
+  },
+  'units.clearAlignmentPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.clearAlignmentPreview']['check']>,
+    ) => clearAlignmentPreview(ctx.db, input.unitId),
+  },
+  'units.clearAlignment': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.clearAlignment']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'clearAlignment',
+          payload,
+          manuscriptId: () => manuscriptIdOf(ctx.db, payload.unitId),
+        },
+        () => {
+          const result = clearAlignment(ctx.db, payload.unitId, payload.baseline);
+          if (result.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'clearAlignment', undo: result.undo });
+          return result.units;
+        },
+      );
+    },
+  },
+  'units.assignTime': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.assignTime']['check']>) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'assignTime',
+          payload,
+          manuscriptId: () => manuscriptIdOf(ctx.db, payload.unitId),
+        },
+        () => {
+          const assigned = assignUnitTime(ctx.db, payload);
+          rememberSessionEdit(ctx.sessionId, { kind: 'assignTime', undo: assigned.undo });
+          return assigned.unit;
+        },
+      );
     },
   },
   'units.moveEdge': {
@@ -1705,6 +1848,19 @@ const operationHandlers = {
   'media.listDeleted': {
     run: (ctx: ContractCtx) => listDeletedMedia(ctx.db),
   },
+  'manuscripts.createText': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.createText']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        { operationId, kind: 'createText', payload, manuscriptId: (value) => value.id },
+        () => createManuscript(ctx.db, { title: input.title, mediaId: null }),
+      );
+    },
+  },
   'manuscripts.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.create']['check']>) =>
       createManuscript(ctx.db, input),
@@ -1734,6 +1890,63 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.showReminder']['check']>,
     ) => showDeletionReminder(ctx.db, 'manuscript', input.id),
+  },
+  'manuscripts.attachMediaPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.attachMediaPreview']['check']>,
+    ) => previewAttachMedia(ctx.db, input.id, input.mediaId),
+  },
+  'manuscripts.attachMedia': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.attachMedia']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        { operationId, kind: 'attachMedia', payload, manuscriptId: () => payload.id },
+        () => {
+          const result = attachManuscriptMedia(
+            ctx.db,
+            payload.id,
+            payload.mediaId,
+            payload.baseline,
+          );
+          if (result.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'attachMedia', undo: result.undo });
+          return result.manuscript;
+        },
+      );
+    },
+  },
+  'manuscripts.detachMediaPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.detachMediaPreview']['check']>,
+    ) => previewDetachMedia(ctx.db, input.id),
+  },
+  'manuscripts.detachMedia': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.detachMedia']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'detachMedia',
+          payload,
+          manuscriptId: () => payload.id,
+        },
+        () => {
+          const detached = detachManuscriptMedia(ctx.db, payload.id, payload.baseline);
+          rememberSessionEdit(ctx.sessionId, { kind: 'detachMedia', undo: detached.undo });
+          return detached.manuscript;
+        },
+      );
+    },
   },
   'manuscripts.retime': {
     run: (

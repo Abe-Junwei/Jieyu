@@ -49,12 +49,18 @@ interface Pending {
 }
 const PREVIEWS = new Set([
   'units.mergePreview',
+  'manuscripts.detachMediaPreview',
+  'manuscripts.attachMediaPreview',
   'units.splitPreview',
+  'units.clearAlignmentPreview',
+  'units.untimedInsertPreview',
+  'units.reorderPreview',
   'units.deletePreview',
   'units.deleteManyPreview',
 ]);
 const HISTORY = new Set(['units.undo', 'units.redo']);
 const STRUCTURE = new Set([
+  'manuscripts.createText',
   'layers.delete',
   'layers.setHosts',
   'layers.clearHosts',

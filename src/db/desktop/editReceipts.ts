@@ -25,7 +25,15 @@ export type EditReceiptKind =
   | 'pointCreate'
   | 'pointLabel'
   | 'pointMove'
-  | 'pointDelete';
+  | 'pointDelete'
+  | 'assignTime'
+  | 'detachMedia'
+  | 'clearAlignment'
+  | 'createUntimed'
+  | 'reorder'
+  | 'attachMedia'
+  | 'saveAndNext'
+  | 'createText';
 
 export type EditInspection =
   { status: 'committed'; result: unknown } | { status: 'not-submitted' } | { status: 'conflict' };

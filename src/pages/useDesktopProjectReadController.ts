@@ -1,3 +1,4 @@
+import { readRecordingDuration } from '../desktop/recordingDuration';
 import type { DraftResolution } from '../desktop/useDesktopDraftConflict';
 import { useRef, useState } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
@@ -258,14 +259,4 @@ export function useDesktopProjectReadController(
     moveBoundary,
     ...noteActions,
   };
-}
-
-function readRecordingDuration(url: string): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const audio = new Audio();
-    audio.preload = 'metadata';
-    audio.onloadedmetadata = () => resolve(audio.duration);
-    audio.onerror = () => reject(new Error('media file is missing'));
-    audio.src = url;
-  });
 }

@@ -527,3 +527,10 @@ function mapManuscript(row: ManuscriptRow): Manuscript {
     updatedAt: row.updated_at,
   };
 }
+
+export {
+  detachManuscriptMedia,
+  undoDetachMedia,
+  redoDetachMedia,
+  type DetachMediaUndo,
+} from './manuscriptMedia';

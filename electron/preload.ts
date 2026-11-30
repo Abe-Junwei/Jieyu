@@ -7,7 +7,8 @@ export interface RequestChunkEvent {
 }
 
 const desktop = {
-  getHelpUpdates: (): Promise<HelpUpdateSnapshot> => ipcRenderer.invoke('desktop:help-updates-state'),
+  getHelpUpdates: (): Promise<HelpUpdateSnapshot> =>
+    ipcRenderer.invoke('desktop:help-updates-state'),
   onHelpUpdatesChanged: (listener: (state: HelpUpdateSnapshot) => void) => {
     const handler = (_event: unknown, state: HelpUpdateSnapshot) => listener(state);
     ipcRenderer.on('desktop:help-updates-changed', handler);
@@ -45,6 +46,8 @@ const desktop = {
     ipcRenderer.invoke('desktop:cancel-project-transcription', sessionId, requestId),
   projectReadEnabled: true,
   chooseDesktopFolder: () => ipcRenderer.invoke('desktop:choose-folder'),
+  startTextProject: (title: string, operationId: string) =>
+    ipcRenderer.invoke('desktop:start-text-project', title, operationId),
   importRecording: (sessionId: string | null) =>
     ipcRenderer.invoke('desktop:import-recording', sessionId),
   chooseImportFile: (sessionId: string) =>

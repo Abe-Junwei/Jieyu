@@ -12,6 +12,7 @@ export interface MergeSourceUnit {
   startMs: number | null;
   endMs: number | null;
   speakerId: string | null;
+  sortOrder?: number;
 }
 
 /** Memory input, then a saved draft, then the official body. */
@@ -60,8 +61,29 @@ export function mergeTargetIds(
 ): string[] {
   const timed = timedUnits(units);
   if (selected.length < 2 || !selected.includes(unitId)) {
-    const next = nextMergeId(timed, unitId);
-    return next === null ? [] : [unitId, next];
+    const ordered = units
+      .map((unit, index) => ({ unit, index }))
+      .sort(
+        (left, right) =>
+          (left.unit.sortOrder ?? left.index) - (right.unit.sortOrder ?? right.index) ||
+          left.unit.id.localeCompare(right.unit.id),
+      );
+    const current = ordered.find((row) => row.unit.id === unitId);
+    const next =
+      current === undefined
+        ? undefined
+        : ordered.find(
+            (row) =>
+              (row.unit.sortOrder ?? row.index) > (current.unit.sortOrder ?? current.index) &&
+              row.unit.speakerId === current.unit.speakerId,
+          );
+    const missingTime = (unit: MergeSourceUnit | undefined) =>
+      unit !== undefined && (unit.startMs === null || unit.endMs === null);
+    if (missingTime(current?.unit) || missingTime(next?.unit)) {
+      return next === undefined ? [] : [unitId, next.unit.id];
+    }
+    const nextTimed = nextMergeId(timed, unitId);
+    return nextTimed === null ? [] : [unitId, nextTimed];
   }
   const targets = timed
     .filter((unit) => selected.includes(unit.id))
@@ -120,6 +142,7 @@ export function samePair(opened: MergePreviewView, fresh: MergePreviewView): boo
     opened.keepId === fresh.keepId &&
     opened.removeId === fresh.removeId &&
     opened.gapMs === fresh.gapMs &&
+    JSON.stringify(opened.droppedTimes ?? []) === JSON.stringify(fresh.droppedTimes ?? []) &&
     opened.noteCount === fresh.noteCount &&
     ids(opened) === ids(fresh)
   );
