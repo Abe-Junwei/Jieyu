@@ -2739,6 +2739,10 @@
   height: var(--point-guide-height);
   pointer-events: none;
   background: color-mix(in srgb, var(--text-primary) 32%, transparent);
+  /* Clip the centered drag readout to the visible timeline, not the 1px line. */
+  clip-path: inset(
+    0 var(--point-guide-clip-right, -10000px) 0 var(--point-guide-clip-left, -10000px)
+  );
 }
 
 .desktop-tx-point-guide.is-drag {
