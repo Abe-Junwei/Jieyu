@@ -159,3 +159,7 @@ env -u ELECTRON_RUN_AS_NODE JIEYU_VITE_DEV_SERVER=http://127.0.0.1:5173 JIEYU_DE
 最后的显示边界：已关联媒体但整层尚无已赋时锚点，30 段过密时同样收为可展开组；纯文字轴继续独立卡。中英文 Electron 展开及存库 null 读回已验证，最终完整轮次 14/14、退出码 0；分组后补时按钮按目标组限定，未用宽选择器混取其他段。整片 check:changed 最终一轮 33 文件 254 项全通过。
 
 调序拒绝反馈：跨锚点、非法连续同父选择及过期预览已有明确中英文原因。真实 Electron 的 IPC 错误前缀同片处理；中英文实际确认后断言具体原因及数据库零写入，并保留表单取消入口。最终这一轮 Electron 14/14、退出码 0；整片 check:changed 33 文件 254 项、check:all、typecheck、严格 lint、docs/workflow 均通过。
+
+CI 回归续核：完整 desktop-flow 暴露旧录音翻译菜单在窄窗口重开后越界；未跳过或强制点击。复用共用视口定位后，组件 2 文件 28 项通过，真实 Electron 窄窗录音全流程及全部 1b-7 合计 15/15 通过，退出码 0。完整 CI 以 PR 最新提交为准，既有跳过单列，不以本地定向结果替代。
+
+菜单回归后的最终本地门禁：check:changed 35 文件 282 项全通过；typecheck、严格 lint、check:all、dev-agent-workflow-verify 均通过。额外窄窗截图轮次 1/1 通过并复核菜单完整位于 800×600 视口内；此前整片加旧录音流程 15/15 通过。无新增 skip／force，最新 CI 结果单独记录在 PR。

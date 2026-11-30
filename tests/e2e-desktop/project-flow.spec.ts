@@ -376,6 +376,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await reopened.getByRole('button', { name: openFolder }).click();
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await reopened.setViewportSize({width: 800, height: 600});
     const replay = reopened
       .getByRole('button', { name: /^(播放录音翻译|Play recorded translation)$/ })
       .first();
@@ -2057,7 +2058,10 @@ async function oralCardAction(page: Page, card: Locator, label: RegExp): Promise
   if (await direct.isVisible()) await direct.click();
   else {
     await card.getByRole('button', {name: /^(更多|More)$/}).click();
-    await page.getByRole('menuitem', {name: label}).click();
+    const item = page.getByRole('menuitem', {name: label});
+    await expect(item).toBeInViewport();
+    await page.screenshot({path: test.info().outputPath('oral-more-menu-viewport.png')});
+    await item.click();
   }
 }
 
