@@ -32,6 +32,7 @@ export function formatPlaybackTime(seconds: number): string {
 
 export function useDesktopTranscriptionMediaController(input: {
   mediaUrl: string | null;
+  waveformHeight?: number;
   documentSpanSec?: number;
   units: readonly DesktopPlaybackUnit[];
   selectedUnitId: string | null;
@@ -84,7 +85,7 @@ export function useDesktopTranscriptionMediaController(input: {
     regions,
     activeRegionIds,
     globalLoop: loop,
-    waveformHeight: 224,
+    waveformHeight: input.waveformHeight ?? 224,
     cursorWidth: 2,
     waveColor: 'color-mix(in srgb, var(--text-secondary) 42%, transparent)',
     progressColor: 'color-mix(in srgb, var(--text-secondary) 42%, transparent)',

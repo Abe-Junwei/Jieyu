@@ -1,0 +1,75 @@
+/** @vitest-environment jsdom */
+import { useState } from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
+import { groupUntimedUnits } from './desktopUntimedGroups';
+import type { LayerCardRef } from './DesktopTranscriptionLayerRows';
+
+afterEach(cleanup);
+const units = [
+  { id: 'aligned', text: 'aligned body', startTime: 0, endTime: 1, timed: true },
+  { id: 'pending', text: 'pending body', startTime: 1, endTime: 50, timed: false },
+  { id: 'later', text: 'later body', startTime: 50, endTime: 100, timed: false },
+];
+it('keeps every untimed unit off the media axis at any zoom without changing stored spans', () => {
+  const before = structuredClone(units);
+  expect(
+    groupUntimedUnits(units, 1, true).flatMap((group) => group.units.map((unit) => unit.id)),
+  ).toEqual(['pending', 'later']);
+  expect(
+    groupUntimedUnits(units, 100, true).flatMap((group) => group.units.map((unit) => unit.id)),
+  ).toEqual(['pending', 'later']);
+  expect(units).toEqual(before);
+  expect(groupUntimedUnits(units.slice(1), 100, false)).toEqual([]);
+});
+it('shows one assignment action and preserves the host index and related text draft identity', () => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  function Harness() {
+    const [editing, setEditing] = useState<LayerCardRef | null>(null);
+    const [draft, setDraft] = useState<{ unitId: string; text: string } | null>(null);
+    return (
+      <>
+        <DesktopUntimedGroups
+          locale="en-US"
+          layerId="host"
+          groups={groupUntimedUnits(units, 100, true)}
+          allUnits={units}
+          layers={[
+            {
+              id: 'tr',
+              name: { und: 'Translation' },
+              tierType: 'symbolic-association',
+              units: [{ id: 'pending', text: 'related translation', startMs: null, endMs: null }],
+            },
+          ]}
+          selectedIds={['pending']}
+          editing={editing}
+          draft={draft}
+          onPick={() => {}}
+          onStartEdit={(card) => setEditing(card)}
+          onStopEdit={() => setEditing(null)}
+          onEdit={(unitId, text) => setDraft({ unitId, text })}
+          onCommit={() => {}}
+          onCompose={() => {}}
+          onAssign={() => {}}
+          onMenu={() => {}}
+        />
+        <output>
+          {draft?.unitId}: {draft?.text}
+        </output>
+      </>
+    );
+  }
+  render(<Harness />);
+  expect(screen.getAllByRole('button', { name: 'Assign time' })).toHaveLength(1);
+  expect(screen.queryByText('aligned body')).toBeNull();
+  expect(screen.getByText('02')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'related translation' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Translation' }), {
+    target: { value: 'changed translation' },
+  });
+  expect(screen.getByRole('status').textContent).toBe('tr\u001fpending: changed translation');
+  fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+  expect(screen.queryByRole('textbox')).toBeNull();
+});

@@ -307,7 +307,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.addAfterParagraph': 'Add paragraph after this one',
   'app.desktopTranscription.emptyTextMessage': 'Add first paragraph',
   'app.desktopTranscription.startTitle': 'Start transcribing',
-  'app.desktopTranscription.startMessage': 'Import a recording, or start a text manuscript and link a recording later.',
+  'app.desktopTranscription.startMessage':
+    'Import a recording, or start a text manuscript and link a recording later.',
   'app.desktopTranscription.noAudioTitle': 'No recording yet',
   'app.desktopTranscription.noAudioMessage':
     'After you import a recording, the waveform and segments show up here.',
@@ -393,6 +394,19 @@ export const enUSDictionary = {
   'app.desktopTranscription.mediaRefreshFailed':
     'The recording link was changed, but the view could not refresh. Reopen the manuscript.',
   'app.desktopTranscription.detachFailed': 'Could not unlink the recording.',
+  'app.desktopTranscription.recordingPlaceholder': 'Choose a recording',
+  'app.desktopTranscription.recordingImportHint': 'Choose a new audio file from this computer',
+  'app.desktopTranscription.recordingPreserve': 'Keep text and segment order',
+  'app.desktopTranscription.recordingTimingHint':
+    'Assign time to each segment after linking. No time intervals are generated automatically.',
+  'app.desktopTranscription.pendingAlignment': 'Pending alignment',
+  'app.desktopTranscription.pendingCount': '{count} segments',
+  'app.desktopTranscription.alignmentHint':
+    'Select a segment, then assign its time in the waveform',
+  'app.desktopTranscription.alignmentProgress': 'Alignment progress',
+  'app.desktopTranscription.alignmentSummary': '{aligned} aligned · {pending} pending',
+  'app.desktopTranscription.alignmentEmptyText': 'Click to enter text',
+  'app.desktopTranscription.alignmentBody': 'Segment text',
   'app.desktopTranscription.assignTime': 'Assign time',
   'app.desktopTranscription.assignTimeStart': 'Start',
   'app.desktopTranscription.assignTimeEnd': 'End',

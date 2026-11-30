@@ -1,9 +1,13 @@
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
 import type { UntimedGroup } from './desktopUntimedGroups';
-import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
+import {
+  formatPlaybackTime,
+  type DesktopPlaybackUnit,
+} from './useDesktopTranscriptionMediaController';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { tf, type Locale } from '../i18n';
 import { featureFlags } from '../ai/config/featureFlags';
 import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
 import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
@@ -36,6 +40,7 @@ export function DesktopTranscriptionMainCards({
   props: Pick<
     ComponentProps<typeof DesktopTranscriptionLane>,
     | 'units'
+    | 'hasAudio'
     | 'selectedUnitId'
     | 'selectedUnitIds'
     | 'bodyDraft'
@@ -62,6 +67,10 @@ export function DesktopTranscriptionMainCards({
   stopEdit: () => void;
   commitBody: () => void;
 }) {
+  const showAlignedTime =
+    props.hasAudio &&
+    featureFlags.desktopTranscriptionUntimedEnabled &&
+    props.units.some((unit) => unit.timed === false);
   const mainCard = (unitId: string) => ({ layerId: props.layerId ?? '', unitId });
   const keyOf = (unitId: string) =>
     props.layerId === null ? unitId : textKey(props.layerId, unitId);
@@ -89,6 +98,11 @@ export function DesktopTranscriptionMainCards({
             <DesktopTranscriptionSegmentAdd
               key={unit.id}
               disabled={props.addDisabled === true}
+              timeLabel={
+                showAlignedTime && unit.timed !== false
+                  ? formatPlaybackTime(unit.startTime) + '–' + formatPlaybackTime(unit.endTime)
+                  : undefined
+              }
               onAdd={
                 props.onAddUntimed && props.layerId
                   ? () => props.onAddUntimed?.(props.layerId!, unit.id)
@@ -179,24 +193,38 @@ export function DesktopTranscriptionMainCards({
 export function DesktopTranscriptionMainPendingGroups({
   source,
   groups,
-  focus,
+  header,
   onPick,
   onCommit,
-  onMenu,
+  openMenu,
+  editing,
+  onStartEdit,
+  onStopEdit,
 }: {
   source: ComponentProps<typeof DesktopTranscriptionLane>;
   groups: readonly UntimedGroup[];
-  focus: LayerCardRef | null;
+  header: ReactNode;
+  editing: LayerCardRef | null;
+  onStartEdit: (card: LayerCardRef, text: string) => void;
+  onStopEdit: () => void;
   onPick: (unit: DesktopPlaybackUnit, event: SelectionModifiers) => void;
   onCommit: () => void;
-  onMenu: (id: string, event: React.MouseEvent<HTMLElement>) => void;
+  openMenu: ReturnType<typeof useDesktopTranscriptionEdgeController>['openMenu'];
 }) {
   return source.layerId && groups.length ? (
     <DesktopUntimedGroups
       locale={source.locale}
+      header={header}
       layerId={source.layerId}
       groups={groups}
-      selectedIds={focus === null ? source.selectedUnitIds : []}
+      selectedIds={source.selectedUnitIds}
+      allUnits={source.units}
+      layers={source.layers ?? []}
+      editing={editing}
+      onStartEdit={onStartEdit}
+      onStopEdit={onStopEdit}
+      onRelatedMenu={(card, name, event) => openMenu(card.unitId, event, card.layerId, name, false)}
+      {...(source.audioTools ? { audioTools: source.audioTools } : {})}
       disabled={source.bodyDisabled === true}
       draft={source.bodyDraft}
       onPick={onPick}
@@ -205,7 +233,24 @@ export function DesktopTranscriptionMainPendingGroups({
       onCompose={source.onComposeBody}
       onNext={source.onNextBody}
       onAssign={source.hasAudio ? source.onAssignTime : undefined}
-      onMenu={onMenu}
+      onMenu={(id, event) => openMenu(id, event)}
     />
+  ) : null;
+}
+
+/** Footer count uses stored timing flags, never interpolated display spans. */
+export function alignmentSummary(
+  locale: Locale,
+  hasAudio: boolean,
+  units: readonly DesktopPlaybackUnit[],
+) {
+  const pending = units.filter((unit) => unit.timed === false).length;
+  return hasAudio && pending ? (
+    <span className="desktop-tx-alignment-summary">
+      {tf(locale, 'app.desktopTranscription.alignmentSummary', {
+        aligned: units.length - pending,
+        pending,
+      })}
+    </span>
   ) : null;
 }

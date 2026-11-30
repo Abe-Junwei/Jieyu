@@ -22,6 +22,7 @@ export function groupUntimedUnits(
     const run = units.slice(start, i),
       first = run[0]!;
     if (
+      hasMedia ||
       run.some((row) => row.pendingGroup) ||
       ((hasMedia || hasTimed) && run.some((row) => (row.endTime - row.startTime) * zoom < 48))
     )

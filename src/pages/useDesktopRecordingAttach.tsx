@@ -3,9 +3,8 @@ import { useRef, useState } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { readRecordingDuration } from '../desktop/recordingDuration';
-import { ModalPanel } from '../components/ui/ModalPanel';
+import { DesktopRecordingAttachDialog } from './DesktopRecordingAttachDialog';
 import { t, type Locale } from '../i18n';
-import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
 import { viewFailure } from './desktopTranscriptionViewHost';
 type Client = ReturnType<typeof createDesktopClient>;
 type Preview = Awaited<ReturnType<Client['previewAttachMedia']>>;
@@ -171,77 +170,20 @@ export function useDesktopRecordingAttach(input: Input) {
   return {
     ask,
     dialog: shown ? (
-      <ModalPanel
-        isOpen
-        closeDisabled={busy || frozen}
-        compact
-        className="desktop-tx-orthography-dialog"
-        bodyClassName="desktop-tx-orthography-form"
-        title={t(input.locale, 'app.desktopTranscription.attachRecording')}
-        closeLabel={t(input.locale, 'app.desktopTranscription.cancel')}
-        onClose={cancel}
-        footer={
-          <>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={busy || frozen}
-              onClick={cancel}
-            >
-              {t(input.locale, 'app.desktopTranscription.cancel')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={busy || (!pending.current && (!preview || preview.issues.length > 0))}
-              onClick={() => void confirm()}
-            >
-              {t(input.locale, 'app.desktopTranscription.confirmUntimed')}
-            </button>
-          </>
-        }
-      >
-        <label>
-          {t(input.locale, 'app.desktopTranscription.chooseRecording')}
-          <select
-            aria-label={t(input.locale, 'app.desktopTranscription.chooseRecording')}
-            value={preview?.mediaId ?? ''}
-            disabled={busy || frozen}
-            onChange={(event) => void choose(event.target.value)}
-          >
-            <option value="" disabled>
-              —
-            </option>
-            {shown.media.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.filename} · {formatPlaybackTime(row.duration)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={busy || frozen || !input.host?.importRecording}
-          onClick={() => void importFile()}
-        >
-          {t(input.locale, 'app.desktopTranscription.importAudio')}
-        </button>
-        {preview && preview.issues.length > 0 ? (
-          <>
-            <p role="alert">{t(input.locale, 'app.desktopTranscription.attachOutOfBounds')}</p>
-            <ul>
-              {preview.issues.map((row) => (
-                <li key={row.id}>
-                  {row.layerId} · {row.id}: {formatPlaybackTime(row.startMs / 1000)} —{' '}
-                  {formatPlaybackTime(row.endMs / 1000)}
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        {error ? <p role="alert">{error}</p> : null}
-      </ModalPanel>
+      <DesktopRecordingAttachDialog
+        locale={input.locale}
+        media={shown.media}
+        preview={preview}
+        busy={busy}
+        frozen={frozen}
+        canImport={Boolean(input.host?.importRecording)}
+        canConfirm={Boolean(pending.current || (preview && preview.issues.length === 0))}
+        error={error}
+        onCancel={cancel}
+        onChoose={(id) => void choose(id)}
+        onImport={() => void importFile()}
+        onConfirm={() => void confirm()}
+      />
     ) : frozen ? (
       <p role="alert">
         {error}

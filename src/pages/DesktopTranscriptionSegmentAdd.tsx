@@ -39,8 +39,9 @@ export function DesktopTranscriptionSegmentAdd(props: {
   children: ReactElement<TimelineAnnotationItemProps>;
   onAdd?: (() => void) | undefined;
   disabled?: boolean;
+  timeLabel?: string | undefined;
 }) {
-  if (!props.onAdd) return props.children;
+  if (!props.onAdd && !props.timeLabel) return props.children;
   const card = props.children.props;
   return (
     <div
@@ -53,7 +54,14 @@ export function DesktopTranscriptionSegmentAdd(props: {
         width: '100%',
         frameStyle: { ...card.frameStyle, top: 0, bottom: 0, height: '100%' },
       })}
-      <DesktopAddParagraphButton disabled={props.disabled === true} onAdd={props.onAdd} />
+      {props.timeLabel ? (
+        <span className="desktop-tx-aligned-time" title={props.timeLabel}>
+          {props.timeLabel}
+        </span>
+      ) : null}
+      {props.onAdd ? (
+        <DesktopAddParagraphButton disabled={props.disabled === true} onAdd={props.onAdd} />
+      ) : null}
     </div>
   );
 }

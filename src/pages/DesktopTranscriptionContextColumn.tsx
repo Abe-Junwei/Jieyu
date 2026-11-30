@@ -3,6 +3,7 @@ import {
   type SpeakerDirectoryProps,
 } from './DesktopTranscriptionSpeakerDirectory';
 import { useEffect, useState } from 'react';
+import { featureFlags } from '../ai/config/featureFlags';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, type Locale } from '../i18n';
 import {
@@ -59,6 +60,13 @@ export function DesktopTranscriptionContextColumn(props: {
     segments: false,
     speakers: false,
   });
+  const aligning =
+    featureFlags.desktopTranscriptionUntimedEnabled &&
+    Boolean(props.durationLabel) &&
+    props.units.some((unit) => unit.timed === false);
+  useEffect(() => {
+    if (aligning) setOpen((state) => (state.layers ? state : { ...state, layers: true }));
+  }, [aligning]);
   useEffect(() => {
     if (props.layerRequest == null) return;
     setOpen((state) => ({ ...state, layers: true }));
@@ -214,6 +222,21 @@ export function DesktopTranscriptionContextColumn(props: {
           </section>
         );
       })}
+      {featureFlags.desktopTranscriptionUntimedEnabled &&
+      props.durationLabel &&
+      props.units.some((unit) => unit.timed === false) ? (
+        <section className="desktop-tx-alignment-progress">
+          <h3>{t(props.locale, 'app.desktopTranscription.alignmentProgress')}</h3>
+          <span>
+            {props.units.filter((unit) => unit.timed !== false).length} / {props.units.length}
+          </span>
+          <progress
+            aria-label={t(props.locale, 'app.desktopTranscription.alignmentProgress')}
+            max={props.units.length}
+            value={props.units.filter((unit) => unit.timed !== false).length}
+          />
+        </section>
+      ) : null}
     </div>
   );
 }

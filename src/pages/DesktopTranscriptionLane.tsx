@@ -2,6 +2,7 @@ import { DesktopAddParagraphButton } from './DesktopTranscriptionSegmentAdd';
 import { groupUntimedUnits } from './desktopUntimedGroups';
 import {
   DesktopTranscriptionMainCards,
+  alignmentSummary,
   DesktopTranscriptionMainPendingGroups,
 } from './DesktopTranscriptionMainCards';
 import { timedOf, subdivisionRow } from './DesktopTranscriptionLayerRows';
@@ -525,7 +526,7 @@ export function DesktopTranscriptionLane(props: {
         ) : null}
 
         <div
-          className={`desktop-tx-lane${row.folded ? ' is-folded' : ''}${groupContinues ? ' is-group-mid' : ''}${dragBits.laneClass}`}
+          className={`desktop-tx-lane${props.hasAudio && pendingGroups.length && !props.units.some((unit) => unit.timed !== false) ? ' is-pending-only' : ''}${row.folded ? ' is-folded' : ''}${groupContinues ? ' is-group-mid' : ''}${dragBits.laneClass}`}
           data-layer-id={row.layerId}
           data-drag-surface="timeline"
           data-testid="desktop-readonly-timeline"
@@ -583,7 +584,9 @@ export function DesktopTranscriptionLane(props: {
                 stopEdit={() => setEditing(null)}
               />
               <DesktopTranscriptionJoins
-                units={props.units.map((unit) => playbackWithPreview(unit, edges.ui.preview))}
+                units={props.units
+                  .filter((unit) => !groupedIds.has(unit.id))
+                  .map((unit) => playbackWithPreview(unit, edges.ui.preview))}
                 duration={duration}
                 zoomPxPerSec={props.zoomPxPerSec}
               />
@@ -626,8 +629,11 @@ export function DesktopTranscriptionLane(props: {
         </div>
         <DesktopTranscriptionMainPendingGroups
           source={props}
+          header={header}
           groups={pendingGroups}
-          focus={focus}
+          editing={editing}
+          onStartEdit={openEdit}
+          onStopEdit={() => setEditing(null)}
           onCommit={commitBody}
           onPick={(unit, event) =>
             props.onLeave(() => {
@@ -636,7 +642,7 @@ export function DesktopTranscriptionLane(props: {
               props.onSelectUnit(unit, event);
             })
           }
-          onMenu={(id, event) => edges.openMenu(id, event)}
+          openMenu={edges.openMenu}
         />
       </>
     ) : null;
@@ -719,6 +725,7 @@ export function DesktopTranscriptionLane(props: {
           bodyDisabled={props.bodyDisabled === true}
           {...(props.onNextBody ? { onNextBody: props.onNextBody } : {})}
           onStopEdit={() => setEditing(null)}
+          onStartEdit={openEdit}
           {...(props.onLaneHeight === undefined ? {} : { onLaneHeight: props.onLaneHeight })}
           {...(props.audioTools === undefined ? {} : { audioTools: props.audioTools })}
           {...(props.lanes === undefined ? {} : { lanes: props.lanes })}
@@ -731,7 +738,7 @@ export function DesktopTranscriptionLane(props: {
         />
       ) : null}
       <DesktopTranscriptionEdgeChrome
-        footer={props.textZoom}
+        footer={alignmentSummary(props.locale, props.hasAudio, props.units) ?? props.textZoom}
         locale={props.locale}
         place={
           selected === null

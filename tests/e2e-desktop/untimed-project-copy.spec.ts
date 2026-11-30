@@ -39,8 +39,7 @@ for(const locale of ['en-US','zh-CN'] as const){
       const rows=await desktopCall<Unit[]>(page,session,'units.list',{layerId:layer.id});
       expect(rows.filter(row=>before.some(old=>old.id===row.id))).toEqual(before);
       expect(rows.filter(row=>!before.some(old=>old.id===row.id)).map(row=>({text:row.text,startMs:row.startMs,endMs:row.endMs}))).toEqual([{text:longText,startMs:null,endMs:null},{text:'second new paragraph',startMs:null,endMs:null}]);
-      const pending=page.getByRole('button',{name:/^(Pending alignment|待对齐) ·/}).first();
-      if(await pending.isVisible())await pending.click();
+      await expect(page.locator('.desktop-tx-alignment-list')).toBeVisible();
       for(const theme of ['light','dark']){
         await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
         await page.setViewportSize({width:theme==='dark'?900:1600,height:900});
@@ -54,7 +53,7 @@ for(const locale of ['en-US','zh-CN'] as const){
       expect(await desktopCall(page,session,'units.list',{layerId:layer.id})).toEqual(rows);
       await documentAction(page,/^(Attach recording|关联录音)$/);
       const attach=page.getByRole('dialog');await attach.getByLabel(/^(Choose a project recording|选择项目录音)$/).selectOption(original.id);
-      await attach.getByRole('button',{name:/^(Confirm|确认)$/}).click();await expect(attach).toHaveCount(0);
+      await attach.getByRole('button',{name:/^(Attach recording|关联录音)$/}).click();await expect(attach).toHaveCount(0);
       expect(await desktopCall(page,session,'units.list',{layerId:layer.id})).toEqual(rows);
       expect(await desktopCall(page,session,'notes.list',{manuscriptId:selected.id})).toEqual(notes);
       await app.close();app=await launch('1b7-copy-reopen',undefined,undefined,[],locale);
