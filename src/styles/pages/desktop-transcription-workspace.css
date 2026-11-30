@@ -3582,9 +3582,9 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--chrome-rail-active);
   color: var(--text-tertiary);
   cursor: pointer;
 }
@@ -3594,13 +3594,9 @@
   height: 14px;
 }
 
-.desktop-tx-add-paragraph:hover {
-  background: var(--chrome-rail-active);
+.desktop-tx-add-paragraph:enabled:hover {
+  border-color: var(--border-control);
   color: var(--text-primary);
-}
-
-.desktop-tx-add-paragraph.is-first {
-  border: 1px solid var(--border-control);
 }
 
 .desktop-tx-addable-segment {

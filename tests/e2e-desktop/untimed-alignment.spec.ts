@@ -922,6 +922,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const addBox = (await button.boundingBox())!;
       expect(addBox.x - fieldBox.x - fieldBox.width).toBeGreaterThanOrEqual(7);
       expect((await card(before[2]!.id).boundingBox())!.x).toBe(nextLeft);
+      await page.screenshot({ path: test.info().outputPath(`1b7-add-default-${locale}.png`) });
+      await button.hover();
+      await page.screenshot({ path: test.info().outputPath(`1b7-add-hover-${locale}.png`) });
       await card(before[0]!.id).click();
       await card(before[0]!.id).click();
       await card(before[0]!.id).locator('textarea').fill('alpha edited');
