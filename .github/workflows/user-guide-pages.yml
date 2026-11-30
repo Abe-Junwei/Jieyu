@@ -35,6 +35,9 @@ jobs:
       actions: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Teaching image provenance can refer to earlier commits and capture tags.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
