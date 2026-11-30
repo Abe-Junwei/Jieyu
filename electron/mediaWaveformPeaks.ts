@@ -7,7 +7,7 @@ import {
 } from '../src/utils/desktopWaveform';
 
 const BUCKET_SIZE = SAMPLE_RATE / DESKTOP_PEAK_BUCKETS_PER_SEC;
-let active: AbortController | undefined;
+const VAD_DECODE_IDLE_TIMEOUT_MS = 300_000;
 
 export async function collectWaveformPeaks(
   chunks: AsyncIterable<Buffer>,
@@ -106,9 +106,7 @@ export async function decodeDesktopWaveform(
 ) {
   validateDesktopDecode(durationSec);
   signal.throwIfAborted();
-  active?.abort();
   const job = new AbortController();
-  active = job;
   const controller = AbortSignal.any([signal, job.signal, AbortSignal.timeout(30000)]);
   const { stdout, exit } = spawnDesktopPcm(command, file, controller);
   try {
@@ -117,11 +115,8 @@ export async function decodeDesktopWaveform(
     return { durationSec, peaks };
   } finally {
     job.abort();
-    if (active === job) active = undefined;
   }
 }
-
-let activeVad: AbortController | undefined;
 
 export function streamDesktopVadPcm(
   command: string,
@@ -131,52 +126,56 @@ export function streamDesktopVadPcm(
 ) {
   validateDesktopDecode(durationSec);
   signal.throwIfAborted();
-  activeVad?.abort();
   const job = new AbortController();
-  const cancellation = AbortSignal.any([signal, job.signal, AbortSignal.timeout(300000)]);
+  const cancellation = AbortSignal.any([signal, job.signal]);
   const { stdout, exit } = spawnDesktopPcm(command, file, cancellation);
-  activeVad = job;
   const chunks = stdout[Symbol.asyncIterator]();
   const expectedBytes = Math.round(durationSec * SAMPLE_RATE) * 2;
   const tolerance = Math.round(DURATION_TOLERANCE_SEC * SAMPLE_RATE) * 2;
   let bytes = 0;
-  const release = () => {
-    job.abort();
-    if (activeVad === job) activeVad = undefined;
-  };
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      try {
-        const next = await chunks.next();
-        cancellation.throwIfAborted();
-        if (next.done) {
-          if (
-            !(await exit) ||
-            bytes % 2 !== 0 ||
-            bytes === 0 ||
-            Math.abs(bytes - expectedBytes) > tolerance
-          ) {
-            throw new Error('Desktop VAD decoder did not produce the expected audio');
-          }
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        // No timer while the consumer is processing a chunk and has not asked for more.
+        const idle = setTimeout(() => {
+          job.abort(new DOMException('Desktop VAD decoder made no progress', 'TimeoutError'));
+        }, VAD_DECODE_IDLE_TIMEOUT_MS);
+        try {
+          const next = await chunks.next();
           cancellation.throwIfAborted();
-          controller.close();
-          release();
-          return;
+          if (next.done) {
+            if (
+              !(await exit) ||
+              bytes % 2 !== 0 ||
+              bytes === 0 ||
+              Math.abs(bytes - expectedBytes) > tolerance
+            ) {
+              throw new Error('Desktop VAD decoder did not produce the expected audio');
+            }
+            cancellation.throwIfAborted();
+            controller.close();
+            job.abort();
+            return;
+          }
+          const chunk: Buffer = next.value;
+          bytes += chunk.byteLength;
+          if (bytes > expectedBytes + tolerance)
+            throw new Error('Desktop VAD PCM exceeds its media duration');
+          controller.enqueue(chunk);
+        } catch (error) {
+          const reason: unknown = cancellation.aborted ? cancellation.reason : error;
+          job.abort();
+          await chunks.return?.().catch(() => undefined);
+          throw reason;
+        } finally {
+          clearTimeout(idle);
         }
-        const chunk: Buffer = next.value;
-        bytes += chunk.byteLength;
-        if (bytes > expectedBytes + tolerance)
-          throw new Error('Desktop VAD PCM exceeds its media duration');
-        controller.enqueue(chunk);
-      } catch (error) {
-        release();
-        await chunks.return?.();
-        throw error;
-      }
+      },
+      async cancel() {
+        job.abort();
+        await chunks.return?.().catch(() => undefined);
+      },
     },
-    async cancel() {
-      release();
-      await chunks.return?.();
-    },
-  });
+    { highWaterMark: 0 },
+  );
 }
