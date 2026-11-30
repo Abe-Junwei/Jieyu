@@ -216,15 +216,39 @@ function PointGuide(props: {
         return;
       }
       const left = tr.left + (props.timeMs / 1000) * props.zoomPxPerSec;
-      setBox({ left, top: wr.top, height });
+      const next = { left, top: wr.top, height };
+      setBox((prev) =>
+        prev !== null &&
+        prev.left === next.left &&
+        prev.top === next.top &&
+        prev.height === next.height
+          ? prev
+          : next,
+      );
     };
     measure();
     window.addEventListener('resize', measure);
     const tiers = document.querySelector('.desktop-tx-tiers');
     tiers?.addEventListener('scroll', measure, true);
+    // Fold, font size, and lane height move the point lane without a window
+    // resize or timeline scroll. A folded row is often swapped for a strip,
+    // so size observation of the old lane never fires.
+    let layout: MutationObserver | null = null;
+    if (tiers instanceof HTMLElement) {
+      layout = new MutationObserver(() => {
+        measure();
+      });
+      layout.observe(tiers, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'style'],
+      });
+    }
     return () => {
       window.removeEventListener('resize', measure);
       tiers?.removeEventListener('scroll', measure, true);
+      layout?.disconnect();
     };
   }, [props.layerId, props.timeMs, props.zoomPxPerSec]);
 

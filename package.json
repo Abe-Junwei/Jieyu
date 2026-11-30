@@ -19,7 +19,7 @@
     "build:language-tag-mappings": "node scripts/build-language-tag-mappings.mjs",
     "build:od-tokens": "node scripts/build-od-design-tokens.mjs",
     "// === Type Check & Lint ===": "",
-    "typecheck": "tsc --noEmit && tsc -p electron --noEmit",
+    "typecheck": "node --max-old-space-size=4096 ./node_modules/typescript/lib/tsc.js --noEmit && node --max-old-space-size=4096 ./node_modules/typescript/lib/tsc.js -p electron --noEmit",
     "lint:css": "stylelint \"src/styles/**/*.css\"",
     "lint": "eslint src/ --max-warnings=999",
     "lint:ci": "eslint src/ --max-warnings=0",
