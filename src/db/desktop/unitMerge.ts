@@ -1,3 +1,5 @@
+import { temporaryOrder } from './unitOrder';
+import { unitTreeTimes, descendantTimes, type DescendantTime } from './unitTimeTree';
 import { resolveUnitTextContext } from './unitTextLayers';
 import {
   editorText,
@@ -74,6 +76,7 @@ export interface UnitMergeUndo {
   discardAudioIds: string[];
   fingerprint: string;
   children: { id: string; parentId: string }[];
+  clearedTimes?: DescendantTime[];
   drafts: TextDraftRow[];
   refs: MovedRef[];
   saveReceipts: SaveReceiptRow[];
@@ -113,6 +116,15 @@ export interface MergePreview {
   keepId: string;
   removeId: string;
   gapMs: number;
+  /** Stored intervals discarded because a neighbor has no time. Empty when the result keeps a span. */
+  droppedTimes: {
+    unitId: string;
+    layerId: string;
+    layerName: Record<string, string>;
+    text: string;
+    startMs: number;
+    endMs: number;
+  }[];
   noteCount: number;
   separator: string;
   baseline: string;
@@ -128,16 +140,35 @@ export function mergePreview(
   const earlier = sources[0]!;
   const later = sources.at(-1)!;
   const ids = sources.map((side) => side.unit.id);
+  const timed = sources.every((side) => side.unit.start_ms !== null && side.unit.end_ms !== null);
   return {
     unitIds: ids,
     keepId: earlier.unit.id,
     removeId: later.unit.id,
-    gapMs: sources
-      .slice(1)
-      .reduce(
-        (total, side, index) => total + (side.unit.start_ms! - sources[index]!.unit.end_ms!),
-        0,
-      ),
+    gapMs: timed
+      ? sources
+          .slice(1)
+          .reduce(
+            (total, side, index) => total + (side.unit.start_ms! - sources[index]!.unit.end_ms!),
+            0,
+          )
+      : 0,
+    droppedTimes: timed
+      ? []
+      : unitTreeTimes(db, ids).flatMap((row) =>
+          row.startMs === null || row.endMs === null
+            ? []
+            : [
+                {
+                  unitId: row.id,
+                  layerId: row.layerId,
+                  layerName: row.layerName,
+                  text: row.text,
+                  startMs: row.startMs,
+                  endMs: row.endMs,
+                },
+              ],
+        ),
     noteCount: noteCountOf(db, ...ids),
     separator: ' ',
     baseline: mergeBaseline(db, input),
@@ -192,7 +223,11 @@ export function mergeBaseline(
         parent: unit.parent_unit_id,
         fingerprint: unit.graph_fingerprint,
       })),
-    between: sources.slice(1).flatMap((side, index) => betweenIds(db, sources[index]!, side)),
+    between: sources.slice(1).flatMap((side, index) => {
+      const previous = sources[index]!;
+      return [...betweenIds(db, previous, side), ...betweenSort(db, previous, side)];
+    }),
+    descendants: descendantTimes(db, ids),
     children: children.map((child) => ({
       id: child.id,
       parent: child.parent_unit_id,
@@ -245,9 +280,11 @@ export function mergeUnits(
     const later = sources.at(-1)!;
     const ids = sources.map((side) => side.unit.id);
     const children = childrenOf(db, ...ids);
-    const start = earlier.unit.start_ms as number;
-    const end = later.unit.end_ms as number;
-    assertChildren(children, start, end);
+    const timed = sources.every((side) => side.unit.start_ms !== null && side.unit.end_ms !== null);
+    const start = timed ? earlier.unit.start_ms : null;
+    const end = timed ? later.unit.end_ms : null;
+    const clearedTimes = timed ? [] : descendantTimes(db, ids);
+    if (timed) assertChildren(children, start, end);
     const separator = chosenSeparator(db, input.separator);
     const drafts = draftsOf(db, ...ids);
     if (drafts.length > 0 && input.baseline === undefined && input.newId === undefined)
@@ -278,6 +315,13 @@ export function mergeUnits(
     const operationId = input.operationId ?? randomUUID();
     const now = new Date().toISOString();
     const place = manuscriptOf(db, earlier.unit.id);
+    for (const row of clearedTimes) {
+      db.prepare(
+        'UPDATE units SET start_ms = NULL, end_ms = NULL, updated_at = ? WHERE id = ?',
+      ).run(now, row.id);
+      if (db.prepare('SELECT 1 FROM unit_time_drafts WHERE unit_id = ?').get(row.id) !== undefined)
+        throw new Error('unit has a time draft');
+    }
     parkUnits(db, ...ids);
     for (const side of sources.slice(1).reverse())
       shiftSortOrders(db, earlier.unit.layer_id, side.unit.sort_order, 'down', ids, 'gt');
@@ -369,6 +413,7 @@ export function mergeUnits(
         separator,
         discardAudioIds: [...(input.discardAudioIds ?? [])],
         fingerprint: afterFingerprint(db, newId),
+        clearedTimes,
         children: children.map((child) => ({ id: child.id, parentId: child.parent_unit_id })),
         drafts,
         refs,
@@ -391,6 +436,13 @@ export function undoMerge(db: SqliteDatabase, undo: UnitMergeUndo, afterWrite?: 
     for (const side of undo.sources) insertRemovedUnit(db, side);
     const restoreParent = db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?');
     for (const child of undo.children) restoreParent.run(child.parentId, child.id);
+    for (const row of undo.clearedTimes ?? []) {
+      db.prepare('UPDATE units SET start_ms = ?, end_ms = ? WHERE id = ?').run(
+        row.startMs,
+        row.endMs,
+        row.id,
+      );
+    }
     const restoreDraft = db.prepare(
       `INSERT INTO unit_text_drafts (
         unit_id, layer_id, raw_input, base_body, provenance_json, updated_at
@@ -435,6 +487,10 @@ export function undoMerge(db: SqliteDatabase, undo: UnitMergeUndo, afterWrite?: 
   return write();
 }
 
+function timedSide(side: Side): boolean {
+  return side.unit.start_ms !== null && side.unit.end_ms !== null;
+}
+
 function assertPair(db: SqliteDatabase, earlier: Side, later: Side): void {
   if (earlier.unit.layer_id !== later.unit.layer_id) {
     throw new Error('units are not in the same layer');
@@ -445,23 +501,41 @@ function assertPair(db: SqliteDatabase, earlier: Side, later: Side): void {
   if (earlier.unit.parent_unit_id !== later.unit.parent_unit_id) {
     throw new Error('units do not share a parent');
   }
-  if (
-    earlier.unit.start_ms === null ||
-    earlier.unit.end_ms === null ||
-    later.unit.start_ms === null ||
-    later.unit.end_ms === null
-  ) {
-    throw new Error('units need a saved time');
-  }
-  if (earlier.unit.end_ms > later.unit.start_ms) throw new Error('units are not adjacent');
   if (later.unit.sort_order <= earlier.unit.sort_order) {
     throw new Error('timed units are out of sort order');
+  }
+  if (betweenSort(db, earlier, later).length > 0) throw new Error('a unit sits between the pair');
+  if (timedSide(earlier) && timedSide(later)) {
+    if ((earlier.unit.end_ms as number) > (later.unit.start_ms as number)) {
+      throw new Error('units are not adjacent');
+    }
   }
   const drafted = db
     .prepare('SELECT COUNT(*) AS n FROM unit_time_drafts WHERE unit_id IN (?, ?)')
     .get(earlier.unit.id, later.unit.id) as { n: number };
   if (drafted.n > 0) throw new Error('unit has a time draft');
   if (betweenIds(db, earlier, later).length > 0) throw new Error('a unit sits between the pair');
+}
+
+function betweenSort(db: SqliteDatabase, earlier: Side, later: Side): string[] {
+  const rows = db
+    .prepare(
+      `SELECT id FROM units
+       WHERE layer_id = ? AND id NOT IN (?, ?)
+         AND sort_order > ? AND sort_order < ?
+         AND ((speaker_id IS NULL AND ? IS NULL) OR speaker_id = ?)
+       ORDER BY sort_order, id`,
+    )
+    .all(
+      earlier.unit.layer_id,
+      earlier.unit.id,
+      later.unit.id,
+      earlier.unit.sort_order,
+      later.unit.sort_order,
+      earlier.unit.speaker_id,
+      earlier.unit.speaker_id,
+    ) as { id: string }[];
+  return rows.map((row) => row.id);
 }
 
 function betweenIds(db: SqliteDatabase, earlier: Side, later: Side): string[] {
@@ -499,9 +573,10 @@ function childrenOf(db: SqliteDatabase, ...ids: string[]): ChildUnit[] {
     .all(...ids) as ChildUnit[];
 }
 
-function assertChildren(children: ChildUnit[], start: number, end: number): void {
+function assertChildren(children: ChildUnit[], start: number | null, end: number | null): void {
   for (const child of children) {
-    if (child.start_ms === null || child.end_ms === null) continue;
+    if (child.start_ms === null || child.end_ms === null || start === null || end === null)
+      continue;
     if (child.start_ms < start || child.end_ms > end) {
       throw new Error('a child falls outside the merged span');
     }
@@ -539,8 +614,8 @@ function insertMergedUnit(
   db: SqliteDatabase,
   newId: string,
   earlier: Side,
-  start: number,
-  end: number,
+  start: number | null,
+  end: number | null,
   graph: Side['unit'] | null,
   now: string,
   skipped: boolean,
@@ -569,11 +644,16 @@ function insertMergedUnit(
 }
 
 function parkUnits(db: SqliteDatabase, ...ids: string[]): void {
-  db.prepare(
-    `UPDATE units
-     SET start_ms = NULL, end_ms = NULL, sort_order = sort_order + 1000000
-     WHERE id IN (${ids.map(() => '?').join(',')})`,
-  ).run(...ids);
+  for (const id of ids) {
+    const row = db.prepare('SELECT layer_id FROM units WHERE id = ?').get(id) as
+      { layer_id: string } | undefined;
+    if (!row) throw new Error('unit is missing');
+    const order = temporaryOrder(db, row.layer_id);
+    db.prepare('UPDATE units SET start_ms = NULL, end_ms = NULL, sort_order = ? WHERE id = ?').run(
+      order,
+      id,
+    );
+  }
 }
 
 function chosenSeparator(db: SqliteDatabase, separator: string | undefined): string {
@@ -679,12 +759,14 @@ function orderedSources(
   )
     throw new Error('invalid merge targets');
   for (const id of ids) resolveUnitTextContext(db, id);
-  const sources = ids
-    .map((id) => readRemovedUnit(db, id))
-    .sort((a, b) => {
-      const difference = (a.unit.start_ms ?? 0) - (b.unit.start_ms ?? 0);
-      return difference === 0 ? a.unit.id.localeCompare(b.unit.id) : difference;
-    });
+  const loaded = ids.map((id) => readRemovedUnit(db, id));
+  const byTime = loaded.every((side) => side.unit.start_ms !== null && side.unit.end_ms !== null);
+  const sources = loaded.sort((a, b) => {
+    const difference = byTime
+      ? (a.unit.start_ms as number) - (b.unit.start_ms as number)
+      : a.unit.sort_order - b.unit.sort_order;
+    return difference === 0 ? a.unit.id.localeCompare(b.unit.id) : difference;
+  });
   for (let index = 1; index < sources.length; index++)
     assertPair(db, sources[index - 1]!, sources[index]!);
   return sources;

@@ -1,3 +1,4 @@
+import { seekMenuPoint } from './desktopTranscriptionPointOps';
 import {
   useEffect,
   useRef,
@@ -278,13 +279,10 @@ export function useDesktopTranscriptionPointController(input: {
     },
     closeMenu: () => setMenu(null),
     editPoint: (pointId: string, label: string) => beginEdit(pointId, label),
+    movePoint: commitMove,
+    deletePoint: erase,
     seekSelected() {
-      if (menu === null) return;
-      const point = sortedLayerPoints(live.current.layers ?? [], menu.layerId).find(
-        (row) => row.id === menu.pointId,
-      );
-      if (!point) return;
-      live.current.seekTo(point.timeMs / 1000);
+      seekMenuPoint(menu, live.current.layers ?? [], live.current.seekTo);
       setMenu(null);
     },
     deleteSelected: () => {

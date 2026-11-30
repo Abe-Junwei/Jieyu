@@ -1,3 +1,9 @@
+import type { UnitNextInput } from './unitNext';
+import type { previewAttachMedia } from './manuscriptMedia';
+import type { UntimedCreateInput, untimedInsertPreview } from './unitUntimedCreate';
+import type { UnitReorderInput, reorderPreview } from './unitReorder';
+import type { clearAlignmentPreview } from './unitAlignment';
+import type { DetachMediaPreview } from './manuscriptMedia';
 import type { UnitNotesInput } from './unitNotes';
 import type { SplitTextPreview, FormalCut } from './unitSplitTextPlan';
 // Renderer-safe: type imports and pure checks only. Handlers stay in the main process.
@@ -877,13 +883,16 @@ function requiredLimit(value: unknown): number {
 function corpusCursor(value: unknown): CorpusQueryCursor | null {
   if (value === undefined || value === null) return null;
   const cursor = objectArg(value);
-  knownKeys(cursor, ['manuscriptId', 'layerId', 'startTime', 'unitId']);
+  knownKeys(cursor, ['manuscriptId', 'layerId', 'startTime', 'sortOrder', 'unitId']);
   if (!('startTime' in cursor))
     throw new Error('desktop call startTime must be a whole millisecond');
   return {
     manuscriptId: requiredString(cursor.manuscriptId, 'manuscriptId'),
     layerId: requiredString(cursor.layerId, 'layerId'),
     startTime: optionalMs(cursor.startTime, 'startTime'),
+    ...(cursor.sortOrder === undefined
+      ? {}
+      : { sortOrder: requiredNumber(cursor.sortOrder, 'sortOrder') }),
     unitId: requiredString(cursor.unitId, 'unitId'),
   };
 }
@@ -957,10 +966,11 @@ function unitCreate(input: Record<string, unknown>): UnitCreate & { operationId?
 }
 
 function unitSplit(input: Record<string, unknown>): {
+  childSplitIndex?: number;
   baseline?: string;
   formalCuts?: FormalCut[];
   unitId: string;
-  time: number;
+  time?: number;
   operationId?: string;
   textLayerId?: string;
   cutIndex?: number;
@@ -975,6 +985,7 @@ function unitSplit(input: Record<string, unknown>): {
     'rawInput',
     'baseline',
     'formalCuts',
+    'childSplitIndex',
   ]);
   if (input.rawInput !== undefined && typeof input.rawInput !== 'string') {
     throw new Error('desktop call rawInput must be a string');
@@ -994,11 +1005,17 @@ function unitSplit(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.childSplitIndex === undefined
+      ? {}
+      : { childSplitIndex: requiredNumber(input.childSplitIndex, 'childSplitIndex') }),
+    ...(input.baseline === undefined
+      ? {}
+      : { baseline: requiredString(input.baseline, 'baseline') }),
     ...(formalCuts === undefined
       ? {}
       : { formalCuts, baseline: requiredString(input.baseline, 'baseline') }),
     unitId: requiredString(input.unitId, 'unitId'),
-    time: requiredNumber(input.time, 'time'),
+    ...(input.time === undefined ? {} : { time: requiredNumber(input.time, 'time') }),
     ...editOperationId(input),
     ...(input.textLayerId === undefined
       ? {}
@@ -1135,6 +1152,36 @@ function unitEdge(input: Record<string, unknown>): {
   };
 }
 
+function unitAssignTime(input: Record<string, unknown>): {
+  unitId: string;
+  startMs: number;
+  endMs: number;
+  operationId?: string;
+} {
+  knownKeys(input, ['unitId', 'startMs', 'endMs', 'operationId']);
+  return {
+    unitId: requiredString(input.unitId, 'unitId'),
+    startMs: requiredNumber(input.startMs, 'startMs'),
+    endMs: requiredNumber(input.endMs, 'endMs'),
+    ...editOperationId(input),
+  };
+}
+
+function manuscriptDetach(input: Record<string, unknown>): {
+  id: string;
+  baseline?: string;
+  operationId?: string;
+} {
+  knownKeys(input, ['id', 'baseline', 'operationId']);
+  return {
+    id: requiredString(input.id, 'id'),
+    ...(input.baseline === undefined
+      ? {}
+      : { baseline: requiredString(input.baseline, 'baseline') }),
+    ...editOperationId(input),
+  };
+}
+
 function unitMove(input: Record<string, unknown>): {
   unitId: string;
   delta: number;
@@ -1168,6 +1215,14 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
 }
 
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'createUntimed',
+  'saveAndNext',
+  'createText',
+  'reorder',
+  'assignTime',
+  'clearAlignment',
+  'detachMedia',
+  'attachMedia',
   'create',
   'moveEdge',
   'moveSharedBoundary',
@@ -2356,6 +2411,14 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
+  'manuscripts.createText': spec<
+    'keep',
+    { title: Record<string, string>; operationId?: string },
+    Manuscript
+  >('keep', (input) => {
+    knownKeys(input, ['title', 'operationId']);
+    return { title: stringMap(input.title, 'title'), ...editOperationId(input) };
+  }),
   'manuscripts.create': spec<'clear', ManuscriptCreate, Manuscript>('clear', (input) => ({
     title: stringMap(input.title, 'title'),
     mediaId:
@@ -2403,6 +2466,42 @@ export const desktopOperations = {
       scale: requiredNumber(input.scale, 'scale'),
     };
   }),
+  'manuscripts.attachMediaPreview': spec<
+    'keep',
+    { id: string; mediaId: string },
+    ReturnType<typeof previewAttachMedia>
+  >('keep', (input) => {
+    knownKeys(input, ['id', 'mediaId']);
+    return {
+      id: requiredString(input.id, 'id'),
+      mediaId: requiredString(input.mediaId, 'mediaId'),
+    };
+  }),
+  'manuscripts.attachMedia': spec<
+    'keep',
+    { id: string; mediaId: string; baseline: string; operationId?: string },
+    Manuscript
+  >('keep', (input) => {
+    knownKeys(input, ['id', 'mediaId', 'baseline', 'operationId']);
+    return {
+      id: requiredString(input.id, 'id'),
+      mediaId: requiredString(input.mediaId, 'mediaId'),
+      baseline: requiredString(input.baseline, 'baseline'),
+      ...editOperationId(input),
+    };
+  }),
+  'manuscripts.detachMediaPreview': spec<'keep', { id: string }, DetachMediaPreview>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+  ),
+  'manuscripts.detachMedia': spec<
+    'keep',
+    { id: string; baseline?: string; operationId?: string },
+    Manuscript
+  >('keep', manuscriptDetach),
   'manuscripts.purge': spec<'clear', { id: string }, { id: string }>('clear', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -2718,10 +2817,11 @@ export const desktopOperations = {
   'units.split': spec<
     'keep',
     {
+      childSplitIndex?: number;
       baseline?: string;
       formalCuts?: FormalCut[];
       unitId: string;
-      time: number;
+      time?: number;
       operationId?: string;
       textLayerId?: string;
       cutIndex?: number;
@@ -2771,6 +2871,120 @@ export const desktopOperations = {
     { unitId: string; edge: 'start' | 'end'; time: number; operationId?: string },
     Unit
   >('keep', unitEdge),
+  'units.saveAndNext': spec<'keep', UnitNextInput & { operationId?: string }, Unit[]>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['unitId', 'textLayerId', 'text', 'baseBody', 'operationId']);
+      if (typeof input.text !== 'string' || typeof input.baseBody !== 'string')
+        throw new Error('next text and baseBody must be strings');
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        textLayerId: requiredString(input.textLayerId, 'textLayerId'),
+        text: input.text,
+        baseBody: input.baseBody,
+        ...editOperationId(input),
+      };
+    },
+  ),
+  'units.untimedInsertPreview': spec<
+    'keep',
+    Omit<UntimedCreateInput, 'texts' | 'baseline'>,
+    ReturnType<typeof untimedInsertPreview>
+  >('keep', (input) => {
+    knownKeys(input, ['layerId', 'afterIds', 'parentUnitId', 'speakerId']);
+    return {
+      layerId: requiredString(input.layerId, 'layerId'),
+      ...(input.afterIds === undefined ? {} : { afterIds: stringIds(input.afterIds, 'afterIds') }),
+      ...(input.parentUnitId === undefined
+        ? {}
+        : { parentUnitId: optionalString(input.parentUnitId, 'parentUnitId') }),
+      ...(input.speakerId === undefined
+        ? {}
+        : { speakerId: optionalString(input.speakerId, 'speakerId') }),
+    };
+  }),
+  'units.createUntimed': spec<'keep', UntimedCreateInput & { operationId?: string }, Unit[]>(
+    'keep',
+    (input) => {
+      knownKeys(input, [
+        'layerId',
+        'texts',
+        'afterIds',
+        'parentUnitId',
+        'speakerId',
+        'baseline',
+        'operationId',
+      ]);
+      if (!Array.isArray(input.texts) || input.texts.some((text) => typeof text !== 'string'))
+        throw new Error('texts must be strings');
+      return {
+        layerId: requiredString(input.layerId, 'layerId'),
+        texts: input.texts as string[],
+        ...(input.afterIds === undefined
+          ? {}
+          : { afterIds: stringIds(input.afterIds, 'afterIds') }),
+        ...(input.parentUnitId === undefined
+          ? {}
+          : { parentUnitId: optionalString(input.parentUnitId, 'parentUnitId') }),
+        ...(input.speakerId === undefined
+          ? {}
+          : { speakerId: optionalString(input.speakerId, 'speakerId') }),
+        ...(input.baseline === undefined
+          ? {}
+          : { baseline: requiredString(input.baseline, 'baseline') }),
+        ...editOperationId(input),
+      };
+    },
+  ),
+  'units.reorderPreview': spec<'keep', UnitReorderInput, ReturnType<typeof reorderPreview>>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['unitIds', 'afterId']);
+      return {
+        unitIds: stringIds(input.unitIds, 'unitIds'),
+        afterId: optionalString(input.afterId, 'afterId'),
+      };
+    },
+  ),
+  'units.reorder': spec<'keep', UnitReorderInput & { operationId?: string }, Unit[]>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['unitIds', 'afterId', 'baseline', 'operationId']);
+      return {
+        unitIds: stringIds(input.unitIds, 'unitIds'),
+        afterId: optionalString(input.afterId, 'afterId'),
+        ...(input.baseline === undefined
+          ? {}
+          : { baseline: requiredString(input.baseline, 'baseline') }),
+        ...editOperationId(input),
+      };
+    },
+  ),
+  'units.clearAlignmentPreview': spec<
+    'keep',
+    { unitId: string },
+    ReturnType<typeof clearAlignmentPreview>
+  >('keep', (input) => {
+    knownKeys(input, ['unitId']);
+    return { unitId: requiredString(input.unitId, 'unitId') };
+  }),
+  'units.clearAlignment': spec<
+    'keep',
+    { unitId: string; baseline: string; operationId?: string },
+    Unit[]
+  >('keep', (input) => {
+    knownKeys(input, ['unitId', 'baseline', 'operationId']);
+    return {
+      unitId: requiredString(input.unitId, 'unitId'),
+      baseline: requiredString(input.baseline, 'baseline'),
+      ...editOperationId(input),
+    };
+  }),
+  'units.assignTime': spec<
+    'keep',
+    { unitId: string; startMs: number; endMs: number; operationId?: string },
+    Unit
+  >('keep', unitAssignTime),
   'units.moveSharedBoundary': spec<
     'keep',
     { leftId: string; rightId: string; time: number; operationId?: string },

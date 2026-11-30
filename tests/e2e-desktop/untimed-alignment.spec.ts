@@ -1,0 +1,610 @@
+import { test, expect, type Page, type ElectronApplication } from '@playwright/test';
+import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import {
+  launch,
+  desktopCall,
+  stubFolderDialog,
+  rememberChosenSession,
+  chosenSessionId,
+  documentAction,
+} from './project-flow.fixtures';
+import type { Unit } from '../../src/db/desktop/units';
+const openFolder = /^(Open folder|打开文件夹)$/;
+const transcription = /^(Transcription|转写)$/;
+const confirm = /^(Confirm|确认)$/;
+async function fixture(
+  locale: 'en-US' | 'zh-CN',
+  run: (ctx: {
+    page: Page;
+    app: ElectronApplication;
+    session: string;
+    copy: string;
+  }) => Promise<void>,
+) {
+  const source = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+  if (!source) throw new Error('1b7 fixture missing');
+  const copy = mkdtempSync(join(tmpdir(), 'jieyu-1b7-'));
+  cpSync(source, copy, { recursive: true });
+  rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
+  let app = await launch('1b7', undefined, undefined, [], locale);
+  try {
+    let page = await app.firstWindow();
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await stubFolderDialog(app, copy);
+    await rememberChosenSession(app);
+    await page.getByRole('button', { name: openFolder }).click();
+    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    let session = await chosenSessionId(app);
+    const hash = (file: string) =>
+      createHash('sha256')
+        .update(readFileSync(join(copy, file)))
+        .digest('hex');
+    const audioHashes = [hash('clip.wav'), hash('take.wav')];
+    await page.getByRole('link', { name: transcription }).click();
+    await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+    await run({ page, app, session, copy });
+    async function state(p: Page, s: string) {
+      const manuscripts = await desktopCall<{ id: string }[]>(p, s, 'manuscripts.list', {});
+      return Promise.all(
+        manuscripts.map(async (manuscript) => {
+          const layers = await desktopCall<{ id: string }[]>(p, s, 'layers.list', {
+            manuscriptId: manuscript.id,
+          });
+          return {
+            manuscript,
+            layers,
+            units: await Promise.all(
+              layers.map((layer) => desktopCall(p, s, 'units.list', { layerId: layer.id })),
+            ),
+            points: await desktopCall(p, s, 'points.list', { manuscriptId: manuscript.id }),
+          };
+        }),
+      );
+    }
+    const before = await state(page, session);
+    await app.close();
+    app = await launch('1b7-reopen', undefined, undefined, [], locale);
+    page = await app.firstWindow();
+    await stubFolderDialog(app, copy);
+    await rememberChosenSession(app);
+    await page.getByRole('button', { name: openFolder }).click();
+    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    session = await chosenSessionId(app);
+    expect(await state(page, session)).toEqual(before);
+    expect([hash('clip.wav'), hash('take.wav')]).toEqual(audioHashes);
+  } finally {
+    await app
+      .evaluate((main) => {
+        const windows = (
+          main as unknown as { BrowserWindow: { getAllWindows: () => { destroy: () => void }[] } }
+        ).BrowserWindow.getAllWindows();
+        for (const win of windows) win.destroy();
+      })
+      .catch(() => {});
+    await app.close();
+    rmSync(copy, { recursive: true, force: true });
+  }
+}
+async function loseReply(app: ElectronApplication, method: string, unknown = false) {
+  await app.evaluate(
+    (main, config) => {
+      const host = main as unknown as {
+        ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> };
+      };
+      const original = host.ipcMain._invokeHandlers.get('desktop:call');
+      if (!original) throw new Error('desktop handler missing');
+      const fault = {
+        ids: [] as string[],
+        inspections: 0,
+        dropped: false,
+        unknown: config.unknown,
+      };
+      (globalThis as unknown as { untimedFault: typeof fault }).untimedFault = fault;
+      host.ipcMain._invokeHandlers.set('desktop:call', async (...args) => {
+        if (args[2] === 'units.inspectEdit') {
+          fault.inspections++;
+          if (fault.unknown) throw new Error('injected receipt unavailable');
+        }
+        if (args[2] !== config.method) return original(...args);
+        fault.ids.push((args[3] as { operationId: string }).operationId);
+        const result = await original(...args);
+        if (!fault.dropped) {
+          fault.dropped = true;
+          throw new Error('injected lost 1b7 committed reply');
+        }
+        return result;
+      });
+    },
+    { method, unknown },
+  );
+}
+async function faultState(app: ElectronApplication, release = false) {
+  return app.evaluate((_main, release) => {
+    const fault = (
+      globalThis as unknown as {
+        untimedFault: { ids: string[]; inspections: number; unknown: boolean };
+      }
+    ).untimedFault;
+    if (release) fault.unknown = false;
+    return fault;
+  }, release);
+}
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 text manuscript paste multiline Enter reorder and reopen ${locale}`, async () => {
+    await fixture(locale, async ({ page, app, session }) => {
+      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .fill('1b7 writing');
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+      await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toBeEnabled();
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((row) => row.title.und === '1b7 writing')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      expect(layers).toHaveLength(1);
+      const layerId = layers[0]!.id;
+      const units = () => desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      expect(await units()).toEqual([]);
+      await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog
+        .getByRole('textbox')
+        .fill('first paragraph\nkeep line\n\nsecond paragraph\n\nthird paragraph');
+      await expect(dialog.locator('ol li')).toHaveCount(3);
+      await loseReply(app, 'units.createUntimed');
+      await dialog.getByRole('button', { name: /^(Create 3 paragraphs|新建 3 段)$/ }).click();
+      await expect(dialog).toHaveCount(0);
+      expect((await units()).map((row) => row.text)).toEqual([
+        'first paragraph\nkeep line',
+        'second paragraph',
+        'third paragraph',
+      ]);
+      expect((await faultState(app)).inspections).toBe(1);
+      const first = (await units())[0]!;
+      const card = page.locator(`.timeline-annotation[data-unit-id="${first.id}"]`).first();
+      const editor = card.locator('textarea');
+      await expect(editor).toBeVisible();
+      await app.evaluate((main) => {
+        (
+          main as unknown as { clipboard: { writeText: (value: string) => void } }
+        ).clipboard.writeText('ordinary\n\npaste');
+      });
+      await editor.press('ControlOrMeta+a');
+      await editor.press('ArrowRight');
+      await editor.press('ControlOrMeta+v');
+      await expect(editor).toHaveValue('first paragraph\nkeep lineordinary\n\npaste');
+      expect(await units()).toHaveLength(3);
+      await editor.press('Escape');
+      await expect.poll(async () => (await units())[0]!.text).toBe('first paragraph\nkeep line');
+      await card.click();
+      await editor.fill('first paragraph\nchanged line');
+      await editor.press('Shift+Enter');
+      await editor.press('Q');
+      await expect(editor).toHaveValue('first paragraph\nchanged line\nQ');
+      await loseReply(app, 'units.saveAndNext', true);
+      await editor.press('Enter');
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expect(editor).toBeDisabled();
+      await faultState(app, true);
+      await page.getByRole('button', { name: /^(Retry save|重试保存)$/ }).click();
+      await expect.poll(async () => (await units()).length).toBe(4);
+      const fault = await faultState(app);
+      expect(fault.ids).toHaveLength(2);
+      expect(new Set(fault.ids).size).toBe(1);
+      const after = await units();
+      expect(after[0]!.text).toBe('first paragraph\nchanged line\nQ');
+      expect(after[1]).toMatchObject({ text: '', startMs: null, endMs: null });
+      const blank = page
+        .locator(`.timeline-annotation[data-unit-id="${after[1]!.id}"] textarea`)
+        .first();
+      await expect(blank).toBeFocused();
+      await blank.press('Enter');
+      expect(await units()).toHaveLength(4);
+      await page.screenshot({ path: test.info().outputPath(`1b7-multiline-${locale}.png`) });
+      await desktopCall(page, session, 'units.undo', { manuscriptId });
+      expect((await units()).map((row) => row.text)).toEqual([
+        'first paragraph\nkeep line',
+        'second paragraph',
+        'third paragraph',
+      ]);
+      await desktopCall(page, session, 'units.redo', { manuscriptId });
+      expect(await units()).toHaveLength(4);
+      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^1b7 writing/ }).click();
+      const rows = await units();
+      const secondCard = page
+        .locator(`.timeline-annotation[data-unit-id="${rows[2]!.id}"]`)
+        .first();
+      await secondCard.click();
+      await page.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }).click();
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Move after this paragraph|移到此段之后)$/)
+        .selectOption(rows[3]!.id);
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect((await units()).map((row) => row.id)).toEqual([
+        rows[0]!.id,
+        rows[1]!.id,
+        rows[3]!.id,
+        rows[2]!.id,
+      ]);
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate((mode) => {
+          document.documentElement.dataset.theme = mode;
+        }, theme);
+        await page.setViewportSize({ width: theme === 'dark' ? 900 : 1600, height: 900 });
+        await page.screenshot({
+          path: test.info().outputPath(`1b7-writing-${locale}-${theme}.png`),
+        });
+      }
+    });
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 pending group drag preview clear descendants assignment cancel and undo ${locale}`, async () => {
+    await fixture(locale, async ({ page, app, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((row) => row.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+          manuscriptId,
+        }),
+        layerId = layers[0]!.id;
+      const original = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const pending = (
+        await desktopCall<Unit[]>(page, session, 'units.createUntimed', {
+          layerId,
+          afterIds: [original[0]!.id],
+          texts: ['pending paragraph for alignment'],
+        })
+      )[0]!;
+      const sub = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId,
+        key: 'child',
+        name: { und: 'Child' },
+        tierType: 'time-subdivision',
+        contentType: 'transcription',
+        hosts: [{ hostLayerId: layerId }],
+      });
+      const child = await desktopCall<Unit>(page, session, 'units.create', {
+        layerId: sub.id,
+        parentUnitId: original[1]!.id,
+        startMs: 450,
+        endMs: 700,
+        text: 'child retained',
+      });
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+      await page.getByRole('button', { name: /^(Pending alignment|待对齐) · 1$/ }).click();
+      await page.getByRole('button', { name: pending.text, exact: true }).click();
+      await page
+        .locator('.desktop-tx-pending-group')
+        .getByRole('button', { name: /^(Assign time|补时间)$/ })
+        .click();
+      const mode = page.getByRole('region', { name: /^(Assign time|补时间)$/ });
+      await expect(mode).toBeVisible();
+      const before = await desktopCall(page, session, 'units.list', { layerId });
+      const wave = page.locator('.desktop-tx-wave-stage'),
+        box = await wave.boundingBox();
+      if (!box) throw new Error('wave missing');
+      await page.mouse.move(box.x + box.width * 0.2, box.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.35, box.y + 40, { steps: 8 });
+      const previewBox = await page.getByTestId('desktop-tx-create-preview').boundingBox();
+      if (!previewBox) throw new Error('alignment preview missing');
+      expect(previewBox.y).toBeGreaterThanOrEqual(box.y);
+      expect(previewBox.y + previewBox.height).toBeLessThanOrEqual(box.y + box.height + 1);
+      await page.screenshot({ path: test.info().outputPath(`1b7-drag-preview-${locale}.png`) });
+      await page.mouse.up();
+      await expect(mode.getByLabel(/^(Start|开始)$/)).not.toHaveValue('');
+      expect(await desktopCall(page, session, 'units.list', { layerId })).toEqual(before);
+      await mode.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+      await expect(mode).toHaveCount(0);
+      const card = (id: string) =>
+        page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
+      await card(original[1]!.id).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Clear time alignment|解除时间对齐)$/ }).click();
+      const clear = page.getByRole('dialog');
+      await expect(clear).toContainText(child.text);
+      await loseReply(app, 'units.clearAlignment');
+      await clear.getByRole('button', { name: /^(Clear time alignment|解除时间对齐)$/ }).click();
+      await expect(clear).toHaveCount(0);
+      expect(await desktopCall(page, session, 'units.get', { id: child.id })).toMatchObject({
+        startMs: null,
+        endMs: null,
+        text: 'child retained',
+      });
+      await card(pending.id).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Assign time|补时间)$/ }).click();
+      await mode.getByLabel(/^(Start|开始)$/).fill('0.9');
+      await mode.getByLabel(/^(End|结束)$/).fill('9');
+      await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
+      await expect(mode.getByRole('alert')).toBeVisible();
+      await expect(mode.getByLabel(/^(End|结束)$/)).toHaveValue('9');
+      expect(await desktopCall(page, session, 'units.get', { id: pending.id })).toMatchObject({
+        startMs: null,
+        endMs: null,
+      });
+      await mode.getByLabel(/^(End|结束)$/).fill('1.1');
+      await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
+      await expect(mode).toHaveCount(0);
+      expect(await desktopCall(page, session, 'units.get', { id: pending.id })).toMatchObject({
+        startMs: 900,
+        endMs: 1100,
+      });
+      await card(pending.id).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect
+        .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: pending.id }))
+        .toMatchObject({ startMs: null, endMs: null });
+      await page.screenshot({ path: test.info().outputPath(`1b7-alignment-${locale}.png`) });
+    });
+  });
+  test(`1b7 recording bounds retained point list native import unlink undo and reopen ${locale}`, async () => {
+    await fixture(locale, async ({ page, app, session, copy }) => {
+      const manuscripts = await desktopCall<
+        { id: string; title: Record<string, string>; mediaId: string | null }[]
+      >(page, session, 'manuscripts.list', {});
+      const manuscript = manuscripts.find((row) => row.title.und === 'Clip')!;
+      const layer = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId: manuscript.id,
+        key: 'kept-points',
+        name: { und: 'Kept points' },
+        tierType: 'time-aligned',
+        contentType: 'point',
+      });
+      const point = await desktopCall<{ id: string }>(page, session, 'points.create', {
+        layerId: layer.id,
+        timeMs: 1500,
+        label: 'retained point',
+      });
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^(Unlink recording|解除录音关联)$/ }).click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      await expect(page.locator('.desktop-tx-workspace')).toHaveClass(/is-no-audio/);
+      const row = page.locator(`[data-point-id="${point.id}"]`).first();
+      await expect(row).toBeVisible();
+      await row.getByLabel(/^(Time \(milliseconds\)|时间（毫秒）)$/).fill('1700');
+      await row.getByRole('button', { name: 'retained point', exact: true }).click();
+      await row.getByLabel(/^(Point label|点注释文字)$/).fill('changed retained point');
+      await documentAction(page, /^(Attach recording|关联录音)$/);
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      const media = await desktopCall<{ id: string; filename: string }[]>(
+        page,
+        session,
+        'media.list',
+        {},
+      );
+      await dialog
+        .getByLabel(/^(Choose a project recording|选择项目录音)$/)
+        .selectOption(media.find((item) => item.filename === 'take.wav')!.id);
+      await expect(dialog.getByRole('alert')).toContainText(locale === 'en-US' ? 'exceed' : '超出');
+      await expect(dialog).toContainText(point.id);
+      await expect(dialog.getByRole('button', { name: confirm })).toBeDisabled();
+      await dialog
+        .getByRole('button', { name: /^(Cancel|取消)$/ })
+        .last()
+        .click();
+      expect(await desktopCall(page, session, 'points.get', { id: point.id })).toMatchObject({
+        timeMs: 1700,
+        label: 'changed retained point',
+      });
+      await documentAction(page, /^(Attach recording|关联录音)$/);
+      await stubFolderDialog(app, join(copy, 'clip.wav'));
+      await dialog.getByRole('button', { name: /^(Import recording|导入录音)…?$/ }).click();
+      await expect(dialog.getByRole('button', { name: confirm })).toBeEnabled();
+      await loseReply(app, 'manuscripts.attachMedia');
+      await dialog.getByRole('button', { name: confirm }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(
+        await desktopCall<{ id: string }[]>(page, session, 'manuscripts.list', {}),
+      ).toHaveLength(manuscripts.length);
+      await expect(page.locator('.desktop-tx-workspace')).not.toHaveClass(/is-no-audio/);
+      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect
+        .poll(() =>
+          desktopCall<{ id: string; mediaId: string | null }[]>(
+            page,
+            session,
+            'manuscripts.list',
+            {},
+          ),
+        )
+        .toContainEqual(expect.objectContaining({ id: manuscript.id, mediaId: null }));
+      expect(await desktopCall(page, session, 'points.get', { id: point.id })).toMatchObject({
+        timeMs: 1700,
+        label: 'changed retained point',
+      });
+      await page.screenshot({ path: test.info().outputPath(`1b7-retained-points-${locale}.png`) });
+    });
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 flag false keeps timed editing playback and undo ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      await page.evaluate(async (path) => {
+        const module = await import(path);
+        Reflect.set(module.featureFlags, 'desktopTranscriptionUntimedEnabled', false);
+      }, '/src/ai/config/featureFlags.ts');
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      await expect(page.getByRole('button', { name: /^(Manuscript|文稿)$/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const id = manuscripts.find((row) => row.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId: id,
+      });
+      const layerId = layers[0]!.id,
+        before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const first = page.locator(`.timeline-annotation[data-unit-id="${before[0]!.id}"]`).first();
+      await first.click();
+      await first.click();
+      await first.locator('input').fill('flag-off edit');
+      const second = page.locator(`.timeline-annotation[data-unit-id="${before[1]!.id}"]`).first();
+      await second.click();
+      await expect
+        .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: before[0]!.id }))
+        .toMatchObject({
+          text: 'flag-off edit',
+          startMs: before[0]!.startMs,
+          endMs: before[0]!.endMs,
+        });
+      await second.focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect
+        .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: before[0]!.id }))
+        .toMatchObject({ text: before[0]!.text });
+    });
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 caret split previews an explicit child boundary and restores all children on undo ${locale}`, async () => {
+    await fixture(locale, async ({ page, app, session }) => {
+      const ms = await desktopCall<{ id: string }>(page, session, 'manuscripts.createText', {
+        title: { und: '1b7 split tree' },
+      });
+      const rootLayer = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId: ms.id,
+        key: 'root',
+        name: { und: 'Root text' },
+        tierType: 'time-aligned',
+        contentType: 'transcription',
+      });
+      const root = await desktopCall<Unit>(page, session, 'units.create', {
+        layerId: rootLayer.id,
+        text: 'abcd',
+      });
+      const sub = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId: ms.id,
+        key: 'child',
+        name: { und: 'Child text' },
+        tierType: 'time-subdivision',
+        contentType: 'transcription',
+        hosts: [{ hostLayerId: rootLayer.id }],
+      });
+      const children = [];
+      for (const text of ['child left', 'child right'])
+        children.push(
+          await desktopCall<Unit>(page, session, 'units.create', {
+            layerId: sub.id,
+            parentUnitId: root.id,
+            text,
+          }),
+        );
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^1b7 split tree/ }).click();
+      const card = page.locator(`.timeline-annotation[data-unit-id="${root.id}"]`).first();
+      await card.click();
+      await card.click();
+      const editor = card.locator('textarea');
+      await editor.press('Home');
+      await editor.press('ArrowRight');
+      await editor.press('ArrowRight');
+      await editor.press('ControlOrMeta+Shift+s');
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toContainText('child left');
+      await expect(dialog).toContainText('child right');
+      const action = dialog.getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ });
+      await expect(action).toBeDisabled();
+      await dialog.getByRole('combobox').selectOption('1');
+      await loseReply(app, 'units.split', true);
+      await action.click();
+      await expect(dialog.getByRole('alert')).toBeVisible();
+      await expect(dialog.getByRole('combobox')).toBeDisabled();
+      await faultState(app, true);
+      await action.click();
+      await expect(dialog).toHaveCount(0);
+      const split = await desktopCall<Unit[]>(page, session, 'units.list', {
+        layerId: rootLayer.id,
+      });
+      expect(split.map((row) => row.text)).toEqual(['ab', 'cd']);
+      expect(split.every((row) => row.startMs === null && row.endMs === null)).toBe(true);
+      for (const [i, child] of children.entries())
+        expect(await desktopCall(page, session, 'units.get', { id: child.id })).toMatchObject({
+          parentUnitId: split[i]!.id,
+        });
+      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect
+        .poll(() => desktopCall<Unit[]>(page, session, 'units.list', { layerId: rootLayer.id }))
+        .toHaveLength(1);
+      for (const child of children)
+        expect(await desktopCall(page, session, 'units.get', { id: child.id })).toMatchObject({
+          parentUnitId: root.id,
+        });
+      const childCard = page
+        .locator(`.timeline-annotation[data-unit-id="${children[0]!.id}"]`)
+        .first();
+      await childCard.click();
+      await childCard.click();
+      await childCard.locator('textarea').press('Enter');
+      await expect
+        .poll(() => desktopCall<Unit[]>(page, session, 'units.list', { layerId: sub.id }))
+        .toHaveLength(3);
+      const childRows = await desktopCall<Unit[]>(page, session, 'units.list', { layerId: sub.id });
+      const blank = childRows[1]!;
+      expect(blank).toMatchObject({ text: '', parentUnitId: root.id, startMs: null, endMs: null });
+      await expect(
+        page.locator(`.timeline-annotation[data-unit-id="${blank.id}"] textarea`).first(),
+      ).toBeFocused();
+      await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
+      await page.getByRole('dialog').getByRole('textbox').fill('pasted child');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Create 1 paragraphs|新建 1 段)$/ })
+        .click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(
+        (await desktopCall<Unit[]>(page, session, 'units.list', { layerId: sub.id })).map((row) => [
+          row.text,
+          row.parentUnitId,
+        ]),
+      ).toEqual([
+        ['child left', root.id],
+        ['', root.id],
+        ['pasted child', root.id],
+        ['child right', root.id],
+      ]);
+      expect(
+        await desktopCall<Unit[]>(page, session, 'units.list', { layerId: rootLayer.id }),
+      ).toHaveLength(1);
+    });
+  });
+}

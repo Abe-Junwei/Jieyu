@@ -1,3 +1,5 @@
+import { temporaryOrder } from './unitOrder';
+import { shiftSortOrders } from './unitSpan';
 import { hasUnitTextNotes } from './unitTextLayers';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -41,6 +43,7 @@ export interface Unit {
   parentUnitId: string | null;
   startMs: number | null;
   endMs: number | null;
+  sortOrder: number;
   createdAt: string;
   updatedAt: string;
   text: string;
@@ -72,6 +75,7 @@ interface UnitRow {
   parent_unit_id: string | null;
   start_ms: number | null;
   end_ms: number | null;
+  sort_order: number;
   created_at: string;
   updated_at: string;
   text: string;
@@ -110,10 +114,7 @@ function assertUnitSpan(start: number | null, end: number | null): void {
 }
 
 function nextSortOrder(db: SqliteDatabase, layerId: string): number {
-  const row = db
-    .prepare('SELECT COALESCE(MAX(sort_order), -1) AS sortOrder FROM units WHERE layer_id = ?')
-    .get(layerId) as { sortOrder: number };
-  return row.sortOrder + 1;
+  return temporaryOrder(db, layerId);
 }
 
 export function sortOrderForInsert(
@@ -130,13 +131,7 @@ export function sortOrderForInsert(
     )
     .get(layerId, startMs) as { sortOrder: number } | undefined;
   if (next === undefined) return nextSortOrder(db, layerId);
-  // ponytail: two-step shift avoids a unique collision. Breaks if one layer exceeds 1000000 units.
-  db.prepare(
-    'UPDATE units SET sort_order = sort_order + 1000000 WHERE layer_id = ? AND sort_order >= ?',
-  ).run(layerId, next.sortOrder);
-  db.prepare(
-    'UPDATE units SET sort_order = sort_order - 999999 WHERE layer_id = ? AND sort_order >= 1000000',
-  ).run(layerId);
+  shiftSortOrders(db, layerId, next.sortOrder, 'up', [], 'gte');
   return next.sortOrder;
 }
 
@@ -184,12 +179,13 @@ function subdivisionSpeaker(db: SqliteDatabase, input: UnitCreate): string | nul
       : undefined;
   if (!parent) throw new Error('time subdivision needs a parent on its host layer');
   if (
-    input.startMs === null ||
-    input.endMs === null ||
-    parent.startMs === null ||
-    parent.endMs === null ||
-    input.startMs < parent.startMs ||
-    input.endMs > parent.endMs
+    (input.startMs !== null || input.endMs !== null) &&
+    (input.startMs === null ||
+      input.endMs === null ||
+      parent.startMs === null ||
+      parent.endMs === null ||
+      input.startMs < parent.startMs ||
+      input.endMs > parent.endMs)
   ) {
     throw new Error('time subdivision is outside its parent');
   }
@@ -206,6 +202,15 @@ export function createUnit(
 ): Unit {
   assertUnitSpan(input.startMs, input.endMs);
   assertCreateInsideMedia(db, input.layerId, input.startMs, input.endMs);
+  if (
+    input.parentUnitId != null &&
+    db
+      .prepare(
+        'SELECT 1 FROM units parent JOIN layers parent_layer ON parent_layer.id=parent.layer_id JOIN layers child_layer ON child_layer.id = ? WHERE parent.id = ? AND parent_layer.manuscript_id = child_layer.manuscript_id',
+      )
+      .get(input.layerId, input.parentUnitId) === undefined
+  )
+    throw new Error('unit parent is outside manuscript');
   const speakerId = subdivisionSpeaker(db, input);
   const id = randomUUID();
   const now = new Date().toISOString();
@@ -272,7 +277,7 @@ function readUnitRow(
   return db
     .prepare(
       `SELECT units.id, units.layer_id, units.speaker_id, units.parent_unit_id,
-              units.start_ms, units.end_ms, units.confidence, units.skip_processing,
+              units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
               units.created_at, units.updated_at,
               unit_texts.self_certainty, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               text_layer.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
@@ -318,7 +323,7 @@ export function listUnits(db: SqliteDatabase, layerId: string): Unit[] {
   const rows = db
     .prepare(
       `SELECT units.id, units.layer_id, units.speaker_id, units.parent_unit_id,
-              units.start_ms, units.end_ms, units.confidence, units.skip_processing,
+              units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
               units.created_at, units.updated_at,
               unit_texts.self_certainty, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               target.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
@@ -337,7 +342,7 @@ export function listUnits(db: SqliteDatabase, layerId: string): Unit[] {
          AND manuscripts.deleted_at IS NULL
          AND source.deleted_at IS NULL
          AND target.deleted_at IS NULL
-       ORDER BY units.start_ms IS NULL, units.start_ms, units.layer_id, units.sort_order, units.id`,
+       ORDER BY units.layer_id, units.sort_order, units.id`,
     )
     .all(layerId, ...sourceIds) as UnitRow[];
   return rows.map(mapUnit);
@@ -707,6 +712,7 @@ function mapUnit(row: UnitRow): Unit {
     parentUnitId: row.parent_unit_id,
     startMs: row.start_ms,
     endMs: row.end_ms,
+    sortOrder: row.sort_order,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     text: row.text,
@@ -735,4 +741,108 @@ export function setUnitSkipProcessing(
     return unit;
   });
   return write();
+}
+
+export interface AssignTimeUndo {
+  manuscriptId: string;
+  unitId: string;
+  startMs: number;
+  endMs: number;
+}
+
+/** Fill in a segment that has no time. The interface floor is 10 ms; media bounds apply when a recording is linked. */
+export function assignUnitTime(
+  db: SqliteDatabase,
+  input: { unitId: string; startMs: number; endMs: number },
+): { unit: Unit; undo: AssignTimeUndo } {
+  if (
+    !Number.isInteger(input.startMs) ||
+    !Number.isInteger(input.endMs) ||
+    input.endMs - input.startMs < 10
+  ) {
+    throw new Error('edge span is under 10ms');
+  }
+  const write = db.transaction(() => {
+    const current = readStoredUnit(db, input.unitId);
+    if (!current) throw new Error('unit is missing');
+    if (current.startMs !== null || current.endMs !== null) {
+      throw new Error('unit already has a time');
+    }
+    assertCreateInsideMedia(db, current.layerId, input.startMs, input.endMs);
+    if (current.parentUnitId !== null) {
+      const parent = readStoredUnit(db, current.parentUnitId);
+      if (!parent || parent.startMs === null || parent.endMs === null)
+        throw new Error('time subdivision needs a timed parent');
+      if (input.startMs < parent.startMs || input.endMs > parent.endMs)
+        throw new Error('time subdivision is outside its parent');
+    }
+    const neighbors = listUnits(db, current.layerId).filter(
+      (unit) => unit.id !== current.id && unit.startMs !== null && unit.endMs !== null,
+    );
+    if (
+      neighbors.some(
+        (unit) =>
+          (unit.sortOrder < current.sortOrder && unit.startMs! > input.startMs) ||
+          (unit.sortOrder > current.sortOrder && unit.startMs! < input.startMs),
+      )
+    )
+      throw new Error('timed units are out of sort order');
+    if (
+      neighbors.some(
+        (unit) =>
+          unit.speakerId === current.speakerId &&
+          unit.startMs! < input.endMs &&
+          input.startMs < unit.endMs!,
+      )
+    )
+      throw new Error('same speaker intervals overlap');
+    const now = new Date().toISOString();
+    db.prepare('UPDATE units SET start_ms = ?, end_ms = ?, updated_at = ? WHERE id = ?').run(
+      input.startMs,
+      input.endMs,
+      now,
+      input.unitId,
+    );
+    const unit = readStoredUnit(db, input.unitId);
+    if (!unit || unit.startMs !== input.startMs || unit.endMs !== input.endMs) {
+      throw new Error('unit time readback failed');
+    }
+    const place = db
+      .prepare('SELECT manuscript_id AS manuscriptId FROM layers WHERE id = ?')
+      .get(current.layerId) as { manuscriptId: string };
+    return {
+      unit,
+      undo: {
+        manuscriptId: place.manuscriptId,
+        unitId: input.unitId,
+        startMs: input.startMs,
+        endMs: input.endMs,
+      },
+    };
+  });
+  return write();
+}
+
+export function undoAssignTime(db: SqliteDatabase, undo: AssignTimeUndo): Unit {
+  const current = readStoredUnit(db, undo.unitId);
+  if (!current || current.startMs !== undo.startMs || current.endMs !== undo.endMs) {
+    throw new Error('unit time undo is stale');
+  }
+  db.prepare('UPDATE units SET start_ms = NULL, end_ms = NULL, updated_at = ? WHERE id = ?').run(
+    new Date().toISOString(),
+    undo.unitId,
+  );
+  const unit = readStoredUnit(db, undo.unitId);
+  if (!unit || unit.startMs !== null || unit.endMs !== null) {
+    throw new Error('unit time undo readback failed');
+  }
+  return unit;
+}
+
+export function redoAssignTime(db: SqliteDatabase, undo: AssignTimeUndo): Unit {
+  const current = readStoredUnit(db, undo.unitId);
+  if (!current || current.startMs !== null || current.endMs !== null) {
+    throw new Error('unit time redo is stale');
+  }
+  return assignUnitTime(db, undo).unit;
 }

@@ -217,17 +217,36 @@ describe('desktop points', () => {
   it('keeps existing points without media range checks after the recording is unlinked', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
-    const { manuscriptId, pointLayerId } = seed(session.sessionId, { duration: 2 });
+    const { manuscriptId, pointLayerId, textLayerId } = seed(session.sessionId, { duration: 2 });
     callDesktopSession(session.sessionId, 'points.create', {
       id: 'keep',
       layerId: pointLayerId,
       timeMs: 1500,
       label: 'kept',
     });
-    // Unlink media without soft-deleting the manuscript (ADR-0122).
-    requireDesktopSession(session.sessionId)
-      .db.prepare('UPDATE manuscripts SET media_id = NULL, updated_at = ? WHERE id = ?')
-      .run(new Date().toISOString(), manuscriptId);
+    const timed = callDesktopSession(session.sessionId, 'units.create', {
+      layerId: textLayerId,
+      startMs: 0,
+      endMs: 1000,
+      text: '留',
+    }) as { id: string };
+    expect(
+      callDesktopSession(session.sessionId, 'manuscripts.detachMedia', { id: manuscriptId }),
+    ).toMatchObject({ id: manuscriptId, mediaId: null });
+    expect(callDesktopSession(session.sessionId, 'units.get', { id: timed.id })).toMatchObject({
+      startMs: 0,
+      endMs: 1000,
+    });
+    callDesktopSession(session.sessionId, 'units.undo', { manuscriptId });
+    expect(
+      (
+        callDesktopSession(session.sessionId, 'manuscripts.list', {}) as {
+          id: string;
+          mediaId: string | null;
+        }[]
+      ).find((row) => row.id === manuscriptId)?.mediaId,
+    ).toEqual(expect.any(String));
+    callDesktopSession(session.sessionId, 'units.redo', { manuscriptId });
     expect(callDesktopSession(session.sessionId, 'points.get', { id: 'keep' })).toMatchObject({
       id: 'keep',
       timeMs: 1500,
@@ -251,6 +270,15 @@ describe('desktop points', () => {
         }>
       ).map((row) => row.id),
     ).toEqual(['keep', 'later']);
+    expect(() =>
+      callDesktopSession(session.sessionId, 'layers.create', {
+        manuscriptId,
+        key: 'pt2',
+        name: { zh: '事件2' },
+        tierType: 'time-aligned',
+        contentType: 'point',
+      }),
+    ).toThrow('point layer needs a recording');
   });
 
   it('undoes and redoes create, label, move, and delete with the same identities', () => {

@@ -758,3 +758,126 @@ it('splits each official spelling and preserves its whole draft on the left acro
     )[0],
   ).toMatchObject({ text: 'ka', draftText: 'ka laa' });
 });
+
+it('splits an untimed segment at a character index and restores it on undo', () => {
+  const session = open();
+  const { layerId, manuscriptId } = seed(session.sessionId);
+  const unitId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '甲乙丙',
+    }) as { id: string }
+  ).id;
+  const split = callDesktopSession(session.sessionId, 'units.split', {
+    unitId,
+    cutIndex: 1,
+    rawInput: '甲乙丙',
+  }) as {
+    left: { id: string; text: string; startMs: number | null; endMs: number | null };
+    right: { id: string; text: string; startMs: number | null; endMs: number | null };
+  };
+  expect(split.left).toMatchObject({ text: '甲', startMs: null, endMs: null });
+  expect(split.right).toMatchObject({ text: '乙丙', startMs: null, endMs: null });
+  callDesktopSession(session.sessionId, 'units.undo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toMatchObject({
+    text: '甲乙丙',
+    startMs: null,
+    endMs: null,
+  });
+  callDesktopSession(session.sessionId, 'units.redo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: split.left.id })).toMatchObject({
+    text: '甲',
+    startMs: null,
+    endMs: null,
+  });
+});
+
+it('requires an explicit child boundary when splitting an untimed parent', () => {
+  const session = open();
+  const { layerId } = seed(session.sessionId, 2000);
+  const unitId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '甲乙丙',
+    }) as { id: string }
+  ).id;
+  callDesktopSession(session.sessionId, 'units.create', {
+    layerId,
+    parentUnitId: unitId,
+    startMs: null,
+    endMs: null,
+    text: '子',
+  });
+  expect(() =>
+    callDesktopSession(session.sessionId, 'units.split', {
+      unitId,
+      cutIndex: 1,
+      rawInput: '原文句子',
+    }),
+  ).toThrow('continuous child boundary');
+});
+
+it('assigns a stored interval to an untimed segment and undoes it', () => {
+  const session = open();
+  const { layerId, manuscriptId } = seed(session.sessionId);
+  const unitId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '无',
+    }) as { id: string }
+  ).id;
+  expect(
+    callDesktopSession(session.sessionId, 'units.assignTime', {
+      unitId,
+      startMs: 2100,
+      endMs: 2500,
+    }),
+  ).toMatchObject({ id: unitId, startMs: 2100, endMs: 2500 });
+  callDesktopSession(session.sessionId, 'units.undo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toMatchObject({
+    startMs: null,
+    endMs: null,
+  });
+  callDesktopSession(session.sessionId, 'units.redo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toMatchObject({
+    startMs: 2100,
+    endMs: 2500,
+  });
+});
+
+it('rejects an assigned interval under 10 ms or outside the recording', () => {
+  const session = open();
+  const { layerId } = seed(session.sessionId);
+  const unitId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '无',
+    }) as { id: string }
+  ).id;
+  expect(() =>
+    callDesktopSession(session.sessionId, 'units.assignTime', {
+      unitId,
+      startMs: 0,
+      endMs: 5,
+    }),
+  ).toThrow('edge span is under 10ms');
+  expect(() =>
+    callDesktopSession(session.sessionId, 'units.assignTime', {
+      unitId,
+      startMs: 0,
+      endMs: 9000,
+    }),
+  ).toThrow('edge is outside the media');
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toMatchObject({
+    startMs: null,
+    endMs: null,
+  });
+});

@@ -248,6 +248,41 @@ describe('corpus query', () => {
     expect(seen).toEqual([bare.id, timed.id]);
   });
 
+  it('1b7 pages mixed alignment in structural order using new and legacy cursors', () => {
+    const dir = folder();
+    const { sessionId } = openDesktopSession(dir, [dir]);
+    const { layerId } = seed(sessionId, 'structural');
+    const first = addUnit(sessionId, layerId, 100, 'first');
+    const middle = callDesktopSession(sessionId, 'units.create', { layerId, text: 'middle' }) as {
+      id: string;
+    };
+    const last = addUnit(sessionId, layerId, 200, 'last');
+    const ids = [first.id, middle.id, last.id];
+    expect(
+      (callDesktopSession(sessionId, 'units.list', { layerId }) as { id: string }[]).map(
+        (row) => row.id,
+      ),
+    ).toEqual(ids);
+    for (const withOrder of [true, false]) {
+      let cursor: CorpusQueryCursor | undefined;
+      const seen: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const page = query(sessionId, { limit: 1, ...(cursor ? { cursor } : {}) });
+        const row = page.items[0];
+        if (!row) break;
+        seen.push(row.unitId);
+        cursor = {
+          manuscriptId: row.manuscriptId,
+          layerId: row.layerId,
+          unitId: row.unitId,
+          startTime: row.startTime,
+          ...(withOrder ? { sortOrder: row.sortOrder } : {}),
+        };
+      }
+      expect(seen).toEqual(ids);
+    }
+  });
+
   it('matches text, gloss, pos, and a sense on the same object', () => {
     const lib = library();
     expect(query(lib.sessionId, { text: 'beta', limit: 10 })).toEqual({

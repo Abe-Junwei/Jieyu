@@ -1,0 +1,194 @@
+import { bindAlignmentStage, type AlignmentBegin } from './desktopAlignmentDrag';
+import { DesktopTranscriptionCreatePreview } from './DesktopTranscriptionCreatePreview';
+import { useEffect, useRef, useCallback, type CSSProperties, type RefObject } from 'react';
+import { RegionActionOverlay } from '../components/transcription/RegionActionOverlay';
+import { t, type Locale } from '../i18n';
+import { getWaveformDisplayHeights } from '../utils/waveformDisplayMode';
+import { contextTargetIds } from './desktopTranscriptionMenuContext';
+import { DesktopWorkspaceZoom } from './DesktopTranscriptionWorkspaceControls';
+import { waveMenuUnitAt, type WaveMenuState } from './DesktopTranscriptionWaveMenu';
+import type { WaveCreate } from './DesktopTranscriptionLane';
+import type {
+  DesktopPlaybackUnit,
+  useDesktopTranscriptionMediaController,
+} from './useDesktopTranscriptionMediaController';
+import type { useDesktopTranscriptionSelectionController } from './useDesktopTranscriptionSelectionController';
+
+/** Waveform host and its gestures; the workspace retains selection and media ownership. */
+export function DesktopTranscriptionWaveBand({
+  locale,
+  playback,
+  units,
+  selectedUnit,
+  selection,
+  waveHostRef,
+  waveCreateRef,
+  setWaveStage,
+  onWaveMenu,
+  scopeKey,
+  alignment,
+}: {
+  locale: Locale;
+  playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
+  units: readonly DesktopPlaybackUnit[];
+  selectedUnit: DesktopPlaybackUnit | null;
+  selection: ReturnType<typeof useDesktopTranscriptionSelectionController>;
+  waveHostRef: RefObject<HTMLDivElement | null>;
+  waveCreateRef: RefObject<WaveCreate | null>;
+  setWaveStage: (node: HTMLDivElement | null) => void;
+  onWaveMenu: (menu: WaveMenuState) => void;
+  scopeKey: string;
+  alignment?: { begin: AlignmentBegin; range: { startMs: number; endMs: number } | null };
+}) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const setStage = useCallback(
+    (node: HTMLDivElement | null) => {
+      stageRef.current = node;
+      setWaveStage(node);
+    },
+    [setWaveStage],
+  );
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !alignment) return;
+    return bindAlignmentStage(stage, () => ({
+      ready: playback.isReady,
+      left: playback.waveformRef.current?.getBoundingClientRect().left ?? 0,
+      scroll: playback.instanceRef.current?.getScroll() ?? playback.scrollLeftPx,
+      zoom: playback.zoomPxPerSec,
+      begin: alignment.begin,
+    }));
+  }, [alignment, playback]);
+  const waveHeights = getWaveformDisplayHeights(224, playback.waveformDisplayMode);
+  return (
+    <div className="desktop-tx-waveband">
+      <div className="desktop-tx-band-label">
+        {t(locale, 'transcription.wave.toolbar.displayMode.waveform')}
+      </div>
+      <div
+        ref={waveHostRef}
+        onPointerMoveCapture={(event) => {
+          const dock = event.currentTarget.querySelector('.desktop-tx-zoom-dock');
+          if (!dock) return;
+          const rect = dock.getBoundingClientRect();
+          dock.toggleAttribute(
+            'data-hovered',
+            event.clientX >= rect.left &&
+              event.clientX <= rect.right &&
+              event.clientY >= rect.top &&
+              event.clientY <= rect.bottom,
+          );
+        }}
+        onPointerLeave={(event) => {
+          event.currentTarget
+            .querySelector('.desktop-tx-zoom-dock')
+            ?.removeAttribute('data-hovered');
+        }}
+        className={`desktop-tx-wave-host desktop-tx-wave-host-${playback.waveformDisplayMode}`}
+        style={
+          {
+            '--desktop-wave-primary': `${waveHeights.waveformPrimaryHeight}px`,
+            '--desktop-wave-spec': `${waveHeights.spectrogramHeight}px`,
+          } as CSSProperties
+        }
+      >
+        <div
+          ref={setStage}
+          className="desktop-tx-wave-stage"
+          onPointerDown={(event) => {
+            const wave = playback.waveformRef.current;
+            const zoom = playback.zoomPxPerSec;
+            if (
+              !playback.isReady ||
+              !(zoom > 0) ||
+              !wave ||
+              !(event.target instanceof Node) ||
+              !wave.contains(event.target)
+            )
+              return;
+            // Freeze scroll for the gesture. Live getScroll() grows if the drag
+            // itself scrolls, and the new segment then covers the next gap.
+            const left = wave.getBoundingClientRect().left;
+            const scroll = playback.instanceRef.current?.getScroll() ?? playback.scrollLeftPx;
+            waveCreateRef.current?.(event, (clientX) => ((clientX - left + scroll) / zoom) * 1000);
+          }}
+          onContextMenu={(event) => {
+            const wave = playback.waveformRef.current;
+            if (
+              !playback.isReady ||
+              !wave ||
+              !(event.target instanceof Node) ||
+              !event.currentTarget.contains(event.target)
+            )
+              return;
+            if (event.target instanceof Element && event.target.closest('.desktop-tx-zoom-dock'))
+              return;
+            event.preventDefault();
+            const time = playback.timeAtClientX(event.clientX);
+            if (time === null) return;
+            if (playback.isPlaying) playback.togglePlayback();
+            const unitId = waveMenuUnitAt(units, time, event.target, selection.selectedUnitId);
+            const unit = units.find((item) => item.id === unitId);
+            const unitIds = unit ? contextTargetIds(unit.id, selection.selectedUnitIds) : [];
+            if (unit && !selection.selectedUnitIds.includes(unit.id)) selection.contextUnit(unit);
+            onWaveMenu({
+              unitIds,
+              scopeKey: scopeKey,
+              x: event.clientX,
+              y: event.clientY,
+              time,
+              unitId: waveMenuUnitAt(units, time, event.target, selection.selectedUnitId),
+            });
+          }}
+        >
+          <div
+            ref={playback.waveformRef}
+            className="desktop-tx-wave"
+            data-testid="desktop-waveform"
+          />
+          {alignment?.range ? (
+            <DesktopTranscriptionCreatePreview
+              className="desktop-tx-alignment-preview"
+              style={{
+                left:
+                  (alignment.range.startMs / 1000) * playback.zoomPxPerSec - playback.scrollLeftPx,
+                width:
+                  ((alignment.range.endMs - alignment.range.startMs) / 1000) *
+                  playback.zoomPxPerSec,
+                top: 0,
+                bottom: 0,
+              }}
+            />
+          ) : null}
+          {playback.waveformDisplayMode !== 'spectrogram' &&
+          selectedUnit?.timed !== false &&
+          selectedUnit &&
+          playback.isReady &&
+          playback.duration > 0 &&
+          playback.zoomPxPerSec > 0 ? (
+            <RegionActionOverlay
+              unitStartTime={selectedUnit.startTime}
+              unitEndTime={selectedUnit.endTime}
+              viewportFrame={{
+                pxPerDocSec: playback.zoomPxPerSec,
+                scrollLeftPx: playback.scrollLeftPx,
+              }}
+              waveAreaWidth={playback.waveWidth}
+              isPlaying={playback.isPlaying}
+              segmentPlaybackRate={playback.playbackRate}
+              segmentLoopPlayback={playback.loop}
+              skipProcessing={selectedUnit.skipProcessing === true}
+              onPlaybackRateChange={playback.setPlaybackRate}
+              onToggleLoop={() => playback.setLoop(!playback.loop)}
+              onTogglePlay={() =>
+                playback.isPlaying ? playback.togglePlayback() : playback.playSegment()
+              }
+            />
+          ) : null}
+        </div>
+        <div ref={playback.spectrogramRef} className="desktop-tx-spectrogram" />
+        <DesktopWorkspaceZoom locale={locale} zoom={playback} unit={selectedUnit} />
+      </div>
+    </div>
+  );
+}

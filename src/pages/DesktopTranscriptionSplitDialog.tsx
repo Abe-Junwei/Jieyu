@@ -6,12 +6,18 @@ import type { SplitTextPreview, FormalCut } from '../app/desktopProjectReadPageA
 
 export function DesktopTranscriptionSplitDialog(props: {
   locale: Locale;
+  disabled?: boolean;
+  confirmDisabled?: boolean;
+  error?: string;
   preview: SplitTextPreview;
   activeLayerId: string;
   cutIndex: number;
+  untimed?: boolean;
   onCancel: () => void;
-  onConfirm: (cuts: FormalCut[]) => void;
+  onConfirm: (cuts: FormalCut[], childSplitIndex?: number) => void;
 }) {
+  const [childBoundary, setChildBoundary] = useState<string>('');
+  const children = props.untimed ? (props.preview.children ?? []) : [];
   const [cuts, setCuts] = useState<Record<string, string>>({
     [props.activeLayerId]: String(props.cutIndex),
   });
@@ -31,21 +37,34 @@ export function DesktopTranscriptionSplitDialog(props: {
       title={t(props.locale, 'app.desktopTranscription.splitTitle')}
       closeLabel={t(props.locale, 'app.desktopTranscription.cancel')}
       onClose={props.onCancel}
+      closeDisabled={props.disabled}
       footer={
         <>
-          <button autoFocus type="button" className="btn btn-secondary" onClick={props.onCancel}>
+          <button
+            disabled={props.disabled}
+            autoFocus
+            type="button"
+            className="btn btn-secondary"
+            onClick={props.onCancel}
+          >
             {t(props.locale, 'app.desktopTranscription.cancel')}
           </button>
           <button
             type="button"
             className="btn btn-primary"
-            disabled={invalid || conflict}
+            disabled={
+              props.confirmDisabled ||
+              invalid ||
+              conflict ||
+              (children.length > 0 && childBoundary === '')
+            }
             onClick={() =>
               props.onConfirm(
                 props.preview.layers.map((row) => ({
                   layerId: row.layerId,
                   cutIndex: cuts[row.layerId] ? Number(cuts[row.layerId]) : row.body.length,
                 })),
+                children.length ? Number(childBoundary) : undefined,
               )
             }
           >
@@ -54,34 +73,72 @@ export function DesktopTranscriptionSplitDialog(props: {
         </>
       }
     >
-      {props.preview.layers.map((row) => (
-        <section key={row.layerId}>
-          <h3>{layerLabel(row.name, props.locale, row.layerId)}</h3>
-          <label>
-            {t(props.locale, 'app.desktopTranscription.officialText')}
-            <input readOnly value={row.body} />
-          </label>
-          {row.draft === null ? null : (
+      <fieldset className="desktop-tx-split-fields" disabled={props.disabled}>
+        {props.preview.layers.map((row) => (
+          <section key={row.layerId}>
+            <h3>{layerLabel(row.name, props.locale, row.layerId)}</h3>
             <label>
-              {t(props.locale, 'app.desktopTranscription.unsavedDraft')}
-              <input readOnly value={row.draft} />
+              {t(props.locale, 'app.desktopTranscription.officialText')}
+              <input readOnly value={row.body} />
             </label>
-          )}
-          <label>
-            {t(props.locale, 'app.desktopTranscription.splitPoint')}
-            <input
-              type="number"
-              min={0}
-              max={row.body.length}
-              step={1}
-              value={cuts[row.layerId] ?? ''}
-              onChange={(event) =>
-                setCuts((current) => ({ ...current, [row.layerId]: event.target.value }))
-              }
-            />
-          </label>
-        </section>
-      ))}
+            {row.draft === null ? null : (
+              <label>
+                {t(props.locale, 'app.desktopTranscription.unsavedDraft')}
+                <input readOnly value={row.draft} />
+              </label>
+            )}
+            <label>
+              {t(props.locale, 'app.desktopTranscription.splitPoint')}
+              <input
+                type="number"
+                min={0}
+                max={row.body.length}
+                step={1}
+                value={cuts[row.layerId] ?? ''}
+                onChange={(event) =>
+                  setCuts((current) => ({ ...current, [row.layerId]: event.target.value }))
+                }
+              />
+            </label>
+          </section>
+        ))}
+        {children.length ? (
+          <section>
+            <label>
+              {t(props.locale, 'app.desktopTranscription.childSplitBoundary')}
+              <select
+                value={childBoundary}
+                onChange={(event) => setChildBoundary(event.target.value)}
+              >
+                <option value="">
+                  {t(props.locale, 'app.desktopTranscription.childSplitChoose')}
+                </option>
+                {Array.from({ length: children.length + 1 }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i} / {children.length}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ol>
+              {children.map((child, i) => (
+                <li key={child.id}>
+                  {childBoundary === ''
+                    ? ''
+                    : t(
+                        props.locale,
+                        i < Number(childBoundary)
+                          ? 'app.desktopTranscription.splitChildLeft'
+                          : 'app.desktopTranscription.splitChildRight',
+                      )}
+                  : {child.text || child.id}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+      </fieldset>
+      {props.error ? <p role="alert">{props.error}</p> : null}
       <p>
         {t(
           props.locale,

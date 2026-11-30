@@ -26,6 +26,49 @@ export const enUSDictionary = {
     'Clear text and drafts in the selected cells of this layer. Keep segments, other layers, recordings and notes.',
   'app.desktopTranscription.clearAction': 'Clear this layer’s text and drafts',
   'app.desktopTranscription.splitTitle': 'Split shared segment',
+  'app.desktopTranscription.childSplitBoundary':
+    'Child boundary: first N go left, the rest go right',
+  'app.desktopTranscription.childSplitChoose': 'Choose a continuous boundary',
+  'app.desktopTranscription.splitChildLeft': 'Left',
+  'app.desktopTranscription.splitChildRight': 'Right',
+  'app.desktopTranscription.pasteText': 'Paste text',
+  'app.desktopTranscription.pasteCreate': 'Create {count} paragraphs',
+  'app.desktopTranscription.pasteRule':
+    'Split at blank lines, preserve line breaks within paragraphs, and insert new units.',
+  'app.desktopTranscription.newTextManuscript': 'New text manuscript',
+  'app.desktopTranscription.textManuscriptTitle': 'Manuscript title',
+  'app.desktopTranscription.addUntimed': 'Add paragraph',
+  'app.desktopTranscription.untimedFailed':
+    'The operation could not finish. Your content is kept; check and retry.',
+  'app.desktopTranscription.untimedUnknown':
+    'The result is unknown. Keep this window open and retry to recover the same operation.',
+  'app.desktopTranscription.insertAfter': 'Insert after paragraph {index}',
+  'app.desktopTranscription.insertAtEnd': 'Insert at the end',
+  'app.desktopTranscription.reorderUntimed': 'Reorder paragraphs',
+  'app.desktopTranscription.moveAfter': 'Move after this paragraph',
+  'app.desktopTranscription.moveToStart': 'Move to the beginning',
+  'app.desktopTranscription.confirmUntimed': 'Confirm',
+  'app.desktopTranscription.clearAlignment': 'Clear time alignment',
+  'app.desktopTranscription.clearAlignmentKept':
+    'These units and all descendants become untimed. Text, speakers, notes and recordings are kept. Undo restores the whole operation.',
+  'app.desktopTranscription.attachRecording': 'Attach recording',
+  'app.desktopTranscription.changeRecording': 'Change recording',
+  'app.desktopTranscription.chooseRecording': 'Choose a project recording',
+  'app.desktopTranscription.attachOutOfBounds':
+    'These units or points exceed the recording. Adjust their times or choose a longer recording.',
+  'app.desktopTranscription.assignPreview': 'Dragging previews a range. Confirm to assign it.',
+  'app.desktopTranscription.untimedGroup': 'Pending alignment · {count}',
+  'app.desktopTranscription.untimedLabel': 'Untimed',
+  'app.desktopTranscription.createTranscriptionLayer': 'Create transcription layer',
+  'app.desktopTranscription.noTextLayers':
+    'No transcription layer yet. Create one to enter or paste text.',
+  'app.desktopTranscription.retainedPoints': 'Retained point annotations',
+  'app.desktopTranscription.pointTimeMs': 'Time (milliseconds)',
+  'app.desktopTranscription.pointLabel': 'Point label',
+  'app.desktopTranscription.manuscriptMenu': 'Manuscript',
+  'app.desktopTranscription.commandSaved': 'Saved.',
+  'app.desktopTranscription.commandRefreshFailed':
+    'The change was saved, but the view could not refresh. Reopen the manuscript to see it.',
   'app.desktopTranscription.splitPoint': 'Cut position (leave blank to keep all text on the left)',
   'app.desktopTranscription.officialText': 'Saved text',
   'app.desktopTranscription.unsavedDraft': 'Unsaved draft',
@@ -333,6 +376,26 @@ export const enUSDictionary = {
   'app.desktopTranscription.mergeNext': 'Merge with the next',
   'app.desktopTranscription.mergeTitle': 'Merge with the next segment',
   'app.desktopTranscription.mergeGap': 'The merged segment will include a {gap} s gap.',
+  'app.desktopTranscription.mergeDropsTime': 'This merge drops the interval {start}–{end}.',
+  'app.desktopTranscription.splitNeedsCaret': 'Place the caret inside the text before splitting.',
+  'app.desktopTranscription.detachRecording': 'Unlink recording',
+  'app.desktopTranscription.detachRecordingConfirm': 'Confirm unlink',
+  'app.desktopTranscription.detachKeepsTimes':
+    'All {segments} segment intervals and {points} point times will be kept. The recording file stays, and other manuscripts are unchanged. You can undo this action.',
+  'app.desktopTranscription.mediaBusy':
+    'This manuscript has a running task. Finish or cancel it before changing the recording.',
+  'app.desktopTranscription.mediaPreviewStale':
+    'The manuscript changed. Cancel and reopen this confirmation to review it again.',
+  'app.desktopTranscription.mediaRefreshFailed':
+    'The recording link was changed, but the view could not refresh. Reopen the manuscript.',
+  'app.desktopTranscription.detachFailed': 'Could not unlink the recording.',
+  'app.desktopTranscription.assignTime': 'Assign time',
+  'app.desktopTranscription.assignTimeStart': 'Start',
+  'app.desktopTranscription.assignTimeEnd': 'End',
+  'app.desktopTranscription.assignTimeInvalid': 'Enter an interval of at least 10 ms.',
+  'app.desktopTranscription.assignTimeSave': 'Save time',
+  'app.desktopTranscription.assignTimeRefreshFailed':
+    'The time was saved, but the view could not refresh. Reopen the manuscript to see it.',
   'app.desktopTranscription.mergeNotes': '{notes} notes will be kept.',
   'app.desktopTranscription.mergeConfirm': 'Merge',
   'app.desktopTranscription.mergeTooMany':

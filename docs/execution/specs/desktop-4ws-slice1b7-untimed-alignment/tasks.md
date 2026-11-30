@@ -12,43 +12,128 @@ depends_on:
 
 # Tasks — 1b-7
 
-> 行为访谈已确认；以下全部是待实施工作，不是通过证据。方案／Pixso 待评审，产品实施未授权。实施顺序、每小片验证和完整 E2E 矩阵见[计划](../../plans/1b-7-无录音文稿与逐段补时间-实施规划-2026-11-29.md)。每条控制在半天内，超过先拆，不合并成巨型任务。
+> 行为、实施和 Pixso 精稿已在本聊天获用户确认。本轮在独立工作树逐项实施 A0–F2；代码与本地验收证据见文末。CI、用户抽验和合并后观察期单列，不以本地通过替代。实施顺序、每小片验证和完整 E2E 矩阵见[计划](../../plans/1b-7-无录音文稿与逐段补时间-实施规划-2026-11-29.md)。每条控制在半天内，超过先拆，不合并成巨型任务。
 
 ## 准入
 
-- [ ] G0 评审 P01–P14／V01–V03、正式方案、Pixso 画板／组件及反馈状态对照，并获用户实施确认。
-- [ ] G1 审计 schema／payload／持久回执／exchange／会话内撤销帧；决定格式与 ADR，先补合同失败测试。
-- [ ] G2 留存现状 focused 基线，按真实职责释放 page／lane／split／merge／draft 热点空间，不提高阈值或压行。
-- [ ] G3 拟注册 desktopTranscriptionUntimedEnabled 默认 false，补关闭路径兼容测试。
+- [x] G0 评审 P01–P14／V01–V03、正式方案、Pixso 画板／组件及反馈状态对照，并获用户实施确认。
+- [x] G1 审计 schema／payload／持久回执／exchange／会话内撤销帧；决定格式与 ADR，先补合同失败测试。
+- [x] G2 留存现状 focused 基线，按真实职责释放 page／lane／split／merge／draft 热点空间，不提高阈值或压行。
+- [x] G3 拟注册 desktopTranscriptionUntimedEnabled 默认 false，补关闭路径兼容测试。
 
 ## 可独立验证的小片
 
 每个 B/C/D/E 新业务操作同片完成 operationContract、VIEW_*／host 方法分类和领域完整 scope 登记及拒绝测试，未完成不开 UI；F1 只验跨操作整合。撤销／重做均指会话内，重开只验最终提交状态；不新增持久 undo。
 
-- [ ] A0 null 消费者审计与合同失败测试：listUnits 同层顺序、corpus 游标分页、读视图／标注分析、modelRuns／recordingTarget 的 timed 边界、.jyt/.jym 往返先于 A1/B1。
-- [ ] A1 完整结构顺序读模型与无时间布局纯函数（含零空隙组），补纯函数／组件测试。
-- [ ] A2 无录音文稿／现有建层空态、紧凑卡与可展开组，补隐藏 Electron 真实选择／编辑。
-- [ ] B1 批量建段事务／回执／undo，全量多选目标与插入锚点首轮即完整，注册失败／未知结果回归。
-- [ ] B2 独立粘贴预览入口，空行切分与段内换行，普通粘贴隔离，补双语实际操作。
-- [ ] B3 多行编辑／Enter 下一段／Shift+Enter／IME／Esc，补多行改一字 blur 与重开。
-- [ ] C1 双端原子赋时／全影响预览／view scope／会话内 undo，补同说话人重叠拒绝、不同说话人合法重叠、起点同序及媒体／父子范围测试。
-- [ ] C2 临时补时模式、波形仅预览、手输确认／取消及焦点还原，补真实鼠标／键盘。
-- [ ] C3 父及全部子孙解除时间，对照完整后态、未知提交与重开，补 UI 确认影响。
-- [ ] D1 无时间拆分领域适配、明确连续子段分界与既有依赖生命周期，保留原拆分与 timed 创建回归；未赋时细分创建是领域有意扩展，flag=false API 也须合法。
-- [ ] D2 混合／全无时间 N 段合并、混合时子孙清时间，预览损失／取消／undo／redo／重开。
-- [ ] D3 同锚点区间未赋时单／多段调序，一次事务／回执／撤销，补全部非法目标、动态排序暂存碰撞和容量边界拒绝。
-- [ ] E1 主录音关联／解除业务操作，范围预览、文件保留、回执与撤销；running 任务整次拒绝，绑定与 undo/redo 单调增代际、旧候选失效，不借 media.delete。
-- [ ] E2 文稿菜单／空态接线及无录音既有点列表，只复用既有点编辑／删除操作，补无录音不新建点及录音文件哈希读回。
-- [ ] F1 新方法全面接 6b 客户端／领域作用域与操作回执，补隐藏依赖、迟到、切稿、重试矩阵及已评审 ADR-0116 反馈／常驻恢复入口。
-- [ ] F2 用户项目只读备份副本与合成项目跑完整行为矩阵，中英／亮暗／长段／窄窗逐项留证。
+- [x] A0 null 消费者审计与合同失败测试：listUnits 同层顺序、corpus 游标分页、读视图／标注分析、modelRuns／recordingTarget 的 timed 边界、.jyt/.jym 往返先于 A1/B1。
+- [x] A1 完整结构顺序读模型与无时间布局纯函数（含零空隙组），补纯函数／组件测试。
+- [x] A2 无录音文稿／现有建层空态、紧凑卡与可展开组，补隐藏 Electron 真实选择／编辑。
+- [x] B1 批量建段事务／回执／undo，全量多选目标与插入锚点首轮即完整，注册失败／未知结果回归。
+- [x] B2 独立粘贴预览入口，空行切分与段内换行，普通粘贴隔离，补双语实际操作。
+- [x] B3 多行编辑／Enter 下一段／Shift+Enter／IME／Esc，补多行改一字 blur 与重开。
+- [x] C1 双端原子赋时／全影响预览／view scope／会话内 undo，补同说话人重叠拒绝、不同说话人合法重叠、起点同序及媒体／父子范围测试。
+- [x] C2 临时补时模式、波形仅预览、手输确认／取消及焦点还原，补真实鼠标／键盘。
+- [x] C3 父及全部子孙解除时间，对照完整后态、未知提交与重开，补 UI 确认影响。
+- [x] D1 无时间拆分领域适配、明确连续子段分界与既有依赖生命周期，保留原拆分与 timed 创建回归；未赋时细分创建是领域有意扩展，flag=false API 也须合法。
+- [x] D2 混合／全无时间 N 段合并、混合时子孙清时间，预览损失／取消／undo／redo／重开。
+- [x] D3 同锚点区间未赋时单／多段调序，一次事务／回执／撤销，补全部非法目标、动态排序暂存碰撞和容量边界拒绝。
+- [x] E1 主录音关联／解除业务操作，范围预览、文件保留、回执与撤销；running 任务整次拒绝，绑定与 undo/redo 单调增代际、旧候选失效，不借 media.delete。
+- [x] E2 文稿菜单／空态接线及无录音既有点列表，只复用既有点编辑／删除操作，补无录音不新建点及录音文件哈希读回。
+- [x] F1 新方法全面接 6b 客户端／领域作用域与操作回执，补隐藏依赖、迟到、切稿、重试矩阵及已评审 ADR-0116 反馈／常驻恢复入口。
+- [x] F2 用户项目只读备份副本与合成项目跑完整行为矩阵，中英／亮暗／长段／窄窗逐项留证。
 
 ## 完成门
 
-- [ ] npm run typecheck；触及域 Vitest（新 untimed/alignment/media 文件及旧 split/merge/notes/recordings/view scope）。
-- [ ] npm run check:architecture-guard；npm run check:changed；npm run check:all；npm run check:docs-governance。
-- [ ] npm run check:desktop-selectors；npm run check:dev-agent-workflow-verify；flag 位于 src/ai/config 时跑 check:agent-evals:full。
-- [ ] 本机仅 npm run test:e2e:desktop-project -- --grep "1b7"，所有新增用例标题含 1b7 前缀且须断言匹配数非零，默认隐藏；完整 desktop-flow／Chromium 与三平台 smoke 交 CI。
-- [ ] 原 flag=false 路径通过；精稿实运行截图复核；失败不 force、不 skip，不以模拟麦克风／模型代表真实模型验收。
+- [x] npm run typecheck；触及域 Vitest（新 untimed/alignment/media 文件及旧 split/merge/notes/recordings/view scope）。
+- [x] npm run check:architecture-guard；npm run check:changed；npm run check:all；npm run check:docs-governance。
+- [x] npm run check:desktop-selectors；npm run check:dev-agent-workflow-verify；flag 位于 src/ai/config 时跑 check:agent-evals:full。
+- [x] 本机仅 npm run test:e2e:desktop-project -- --grep "1b7"，所有新增用例标题含 1b7 前缀且须断言匹配数非零，默认隐藏；完整 desktop-flow／Chromium 与三平台 smoke 交 CI。
+- [x] 原 flag=false 路径通过；精稿实运行截图复核；失败不 force、不 skip，不以模拟麦克风／模型代表真实模型验收。
 - [ ] 每个提交记录命令／结果，PR 分别列实际通过、失败、既有跳过、用户抽验，不拼接轮次为单次全绿。
 - [ ] 用户项目副本最终逐项手测通过，#584 才关闭；#604/#567 与安装包／真实模型保持各自边界。
 - [ ] 默认 false 合并后自用至少一周另决放量；稳定一 cycle 再清 flag；全部勾完按 ADR-0051 删除完成规格和计划。
+
+## 2026-11-30 续接开始时的审计（历史基线）
+
+以下表格记录本轮开始时的缺口，保留用于核对前后差异；当前状态以文末逐项验收为准。
+
+用户已在本聊天确认 Pixso 精稿通过；前一轮“六项修复通过”仅证明既有路径的局部修复，不能作为本规格整体完成或进入收口的证据。此次在最新主线 dca2307d 的独立工作树承接旧检出未提交实现，保留 #671 的父子说话人和视图重试改动；原主检出不移动、不覆盖。
+
+| 合同／工作片 | 当前落地证据与缺口 | 判定 |
+| --- | --- | --- |
+| P01/P02，B1/B2 | 没有独立粘贴预览、批量插入事务与完整插入锚点入口；普通正文编辑不等于批量建段 | 未实现 |
+| P03，A2 | 有既有建层组件，但没有验证从无录音文稿开始的完整用户流程；不能以 API 合成项目代替 | 未完成 |
+| P04，A1/A2 | 有字数布局和显示投影；没有零／负空隙可展开待对齐组。无录音保留真实时间须以本轮回归为准 | 部分实现 |
+| P05/P06，B3 | TimelineAnnotationItem 仍沿单行输入；未接多行编辑、Enter 下一段与关联层隔离矩阵 | 未实现 |
+| P07，C1/C2 | 手输双端补时间及撤销已接；父子／顺序／重叠验证本轮修补；临时拖选只预览、确认／取消恢复与焦点矩阵未实现 | 部分实现 |
+| P08，C3 | 无独立解除时间对齐操作及完整子孙确认流程 | 未实现 |
+| P09，D1 | 无时间叶段可按光标拆分；有子段仍拒绝，连续子段分界与全部依赖生命周期未落地 | 部分实现 |
+| P10，D2 | 已有混合／无时间合并；本轮修补完整子孙清时、损失预览及撤销；其余完整矩阵仍需补验 | 部分实现 |
+| P11，D3 | 没有同锚点区间单／多段调序业务操作和界面 | 未实现 |
+| P12/V03，E1/E2 | 只有解除主录音路径；本轮补确认、草稿守卫、running 拒绝、代际和撤销范围校验；主录音关联／换录音的范围预览未实现 | 部分实现 |
+| P13，F1 | 旧 1b-6 scope 可复用；新赋时／媒体解除分类此前遗漏，本轮补齐。其余尚不存在的操作没有完整 scope／未知结果矩阵 | 未完成 |
+| V02，A0 | listUnits 仍按有时间优先／start_ms 排序；corpus 排序与游标仍用时间；未完成 null 交换往返和所有消费者审计 | 未完成 |
+| G3/F2/完成门 | 没有独立 untimed 默认 false flag；没有完整用户项目、中英亮暗长段窄窗验收；部分 Electron 合成流程不代表整片交付 | 未完成 |
+
+当时结论：部分实现，不能勾选整片。随后按用户确认的规划完成下述实施；没有将 Bugbot 六项修复当成整片验收。
+
+
+### 本轮 Bugbot 修补证据
+
+以下只对应报告中的缺陷，不勾选上述整片工作项：有时间段拒绝省略 time 的拆分；解除主录音后保留真实显示几何和可编辑标记；running 任务拒绝／绑定及 undo/redo 单调增代际／旧候选失效／恢复录音前检查完整范围；混合合并预览并清除全部子孙时间、一步撤销和重做；补时间在领域层检查父段、全层顺序与同人重叠；解除录音先经过草稿离开守卫及明确保留时间的确认框，冻结基准并拒绝过期确认。解除录音没有时间损失，完整时间损失清单属于混合合并，两种动作不混淆。
+
+- 修复前：`npx vitest run src/db/desktop/untimedReview.test.ts src/pages/desktopUntimedPlacement.test.ts` 固定复现 7 个失败；修复后新增领域与确认 UI 检查 10 项通过，包含重开、旧候选失效、过期预览拒绝。
+- 整合：`npm run check:changed` 20 文件 168 项通过，CSS architecture/a11y/哈希与桌面选择器通过；typecheck、完整 architecture guard、docs governance、workflow verify 与 smoke evals 4/4 通过。
+- 桌面：`npm run test:e2e:desktop-project -- --grep "1b-7 untimed"` 英文／中文 2 项通过（包含确认、保存拒绝与重试、混合合并与撤销、解除录音后的时间保留／缩放／关联行对齐、无时间扩展字符拆分、重开读回）；不代表未实现工作片通过。
+- 基线：工作树 `codex/1b7-bugbot-fixes` 基于 dca2307d，#671 的 client 重试保护和 sessionEdit 父子说话人历史逻辑保留；原 main 未提交改动保持原样。本轮仍为未提交改动，没有 PR／CI 通过结论。
+
+
+## 本轮逐项验收（2026-11-30）
+
+本轮代码范围 P01–P14 已落地；以下列出业务结果及其检查，最终完成门仍分别记录 CI、用户抽验和观察期。历史失败日志不拼入最终通过轮次。
+
+| 合同／工作片 | 实施与验证入口 | 业务后态 |
+| --- | --- | --- |
+| P01/P02，B1/B2 | `unitUntimedCreate` 注册事务；`untimedReview.test.ts`；Electron `1b7 text manuscript…` 中英 | 原生正文粘贴只改本段；独立入口按空行预览、保留段内换行；结构最后选择后插入；失败全回滚、同编号重放返回原身份；整批一步撤销／重做 |
+| P03，A2 | Electron 从“文稿→新建文字稿→新建转写层”完整点击 | 初始无自动层或段，建层仍为空，随后粘贴才创建语段 |
+| P04，A1/A2 | `desktopUntimedPlacement.test.ts`；Electron `1b7 pending group…` | sort_order 决定结构；真实毫秒保持；零／负／不足空隙进入可展开组，可选中、编辑、补时；关联行沿宿主几何，显示几何不进库 |
+| P05/P06，B3 | Electron 原生粘贴、Esc、Shift+Enter、Enter、空 Enter、重开；`DesktopTranscriptionUntimedEditor.test.tsx`、`useDesktopUntimedCommands.test.tsx` | 常态紧凑，多行修改不丢行；Enter 正文保存与下一段同事务；保存或未知期间冻结编辑；关联／已赋时行不走下一段；IME 事件沿用原生行为，未声称实机输入法验收 |
+| P07，C1/C2 | 原子赋时与领域同人重叠／异人合法重叠、同序、父及媒体边界；Electron 拖选、取消、拒绝后修正、键盘撤销 | 拖选仅预览；确认写两端；小于 10ms、超范围、逆序、父未赋时整次拒绝；退出恢复普通事件路径和当前目标焦点；预览框有波形内坐标断言 |
+| P08，C3 | `unitAlignment` 整树预览／快照；`unitViewScope.test.ts`；Electron 真实确认与丢回包 | 父和全部子孙清时间，正文等内容及点保留；完整隐藏依赖阻断；一步 undo／redo／重开 |
+| P09，D1 | `untimedReview.test.ts`，原 `unitSplit.test.ts`；Electron `1b7 caret split…` | 光标严格在文字中间且不切代理对；明确连续子段分界，可 0 或全数；整子树改挂；子段不被猜测或切开；原拆分依赖回归通过 |
+| P10，D2 | 原 `unitMerge.test.ts` 及递归混合合并；Electron 兼容菜单 | N 段身份及全部子孙保留；混合结果和子孙时间清空；确认显示层名、正文和完整损失区间；一步还原原身份与毫秒 |
+| P11，D3 | `unitReorder`；多选逆点击顺序、同锚点、非法层／父／非连续／已赋时／过期／no-op／容量测试；Electron 调序 | 内部按结构顺序稳定；整层排序一次写入／一步撤销；动态暂存安全，无固定百万偏移碰撞；no-op 无历史 |
+| P12，E1/E2 | 文稿菜单和无录音空态；Electron `1b7 recording bounds…` | 隐藏语段／点越界列明并拒绝；原生导入不额外建稿；解除关联保留文件、所有时间及点；已有点可编辑／删，无录音不新建点层 |
+| P13，F1 | `unitViewScope`、完整视图延迟命令、真实客户端回执八类矩阵和确认恢复测试 | 创建前等待全部说话人已渲染；隐藏影响整次阻断；未知保持原载荷／编号及恢复入口，切稿后不刷新或抢新稿焦点；反复确认不重复创建 |
+| V02，A0 | corpus 新旧游标分页；null 分词分析重开；跨层录音转写拒绝缺失 span；JYT/JYM 往返含 null／高 sort_order／多行／点／指向未赋时段引用 | 编辑、语料查询与交换保留同层结构顺序；文字分析和宿主录音转写不凭空造时间；需要时间跨度的跨层路径明确拒绝 |
+| V03，E1 | running 拒绝、媒体绑定／撤销／重做单调代际、旧候选拒绝；Electron 重开和媒体哈希 | 只影响当前稿；不删除共享媒体；新绑定前全范围复查，undo 不恢复旧代际 |
+| G3/P14 | 默认关闭的独立 flag；Electron `1b7 flag false…` 中英 | 已赋时编辑／播放／撤销保持；不扩展自动对齐、VAD、ASR、导出或安装包范围 |
+| F2 | 合成短录音及用户项目只读备份的独立副本，每例重开；中英、亮暗、900px 窄窗、长文截图 | 原用户库和媒体未用于写测试；真实模型／麦克风／用户最终抽验未冒充自动通过 |
+
+### 格式与消费者审计
+
+本轮沿用现有 format 36 的 null/null、sort_order、层／父／说话人及 lifecycle_generation 列，没有新增表、修改触发器或自动迁移旧项目。`edit_receipts.kind` 是非空文本而非数据库枚举；新增操作名与 kind 同步进入 operationContract、EDIT_METHODS、EDIT_RECEIPT_KINDS、sessionEdit、VIEW_*／host 分类和作用域。payload/result 仍走既有 JSON 回执，重开按原编号及载荷核实；撤销帧仍仅在会话内。JYT/JYM 快照读写已实际往返，不由“列已存在”推断兼容。
+
+listUnits 按层／sort_order／id；corpus 新游标以稿／层／sort_order／id 排序，旧游标通过 unitId 回查结构序号，过期时明确拒绝。波形／播放只拿真实 timed 投影；关联正文沿宿主结构。标注分词可处理 null 语段并重开读回；recordingTarget 在写宿主／关联正文时不需要捏造 span，跨层按时间寻找宿主时必须有真实 span；modelRuns 保留原媒体范围校验及 lifecycle 候选隔离。
+
+### 帮助内容影响
+
+已复核 `user-guide/src/{index,getting-started,save-recovery,recording,updates,update-history}.md` 及英文入口。此能力默认关闭，本轮不在已发布手册宣称全面开放；原已赋时路径继续回归。下方试用步骤和本表用于本片抽验；正式开放时另更新手册和截图。
+
+### 本地运行证据
+
+- Electron 最终轮次：`JIEYU_1B7_USER_BASELINE=<只读备份路径> VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED=true npm run test:e2e:desktop-project -- --grep "1b7"`，列出 14 条、实际 14 条全通过；无新增 skip／force。包含丢失回包、inspect 不可用后恢复、原生剪贴板粘贴、Esc、多行、子段分界和全部最终状态重开。运行日志与用户副本截图留本机测试产物，不提交用户材料。
+- 既有依赖专项：notes／recordingTarget／unitEdges／merge controller／正文选择与草稿 5 文件 78 项通过；新 IME 事件与拆分未知切稿恢复 2 文件 2 项通过。
+- full agent evals：21/21，通过阈值与审计轨迹；不是只跑 smoke。最终路径门禁及类型检查结果在完成门记录。
+
+### 用户抽验入口
+
+在本工作树以 `VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED=true npm run dev` 启动桌面，仅打开项目副本。依次操作：文稿菜单新建文字稿→建转写层→粘贴含空行和段内换行的三段→在正文普通粘贴→Shift+Enter／Enter／空 Enter／Esc→多选调序→拆分并指定子段分界→混合合并看全部损失→一步撤销→关联录音看越界列表→补时拖选后先取消再确认→解除整树时间→解除录音后编辑已有点→撤销→正常关闭重开。分别切英文／中文、亮／暗和窄窗检查。此段是抽验步骤，不代表用户已手测。
+
+
+最终本地门禁：`npm run check:changed` 33 文件 251 项全过（含 33k 单位语料分页、JYT/JYM null 引用往返）；`npm run typecheck`、`npm run check:all`（含 architecture／CSS／a11y／哈希／docs／选择器／R1–R8／精稿／格式边界）、`npm run check:dev-agent-workflow-verify` 全通过。用户原库和媒体的 SHA-256 与备份前清单再次一致。既有 docs 路由 WARN 及架构接近上限的 WARN 仍由门禁原样报告，没有提高阈值或新增 skip。原主检出保持原样。
+
+
+跨层续核：Electron 的连续子段用例同时验证细分层 Enter 后新段确实获得编辑焦点，再从工具栏粘贴到该细分层／同一父段，主层数量不变。命令按完整选中对象的实际归属解析目标，混层不静默降为主层追加；迟到响应也核对完整选择，防止旧回复覆盖新选段。页壳和卡片的 editRequest 各按 nonce 只消费一次，不在后续刷新时抢回焦点。
+
+补充交付门禁：`npm run lint:ci` 零错误／零警告；`npm run check:knip:ci` 通过（既有配置提示保留）；`npm run check:acceptance-1` 通过，其既有 9 项跳过明确保留，未计入本片通过数；`npm run gate:timeline-phase1` 的 3 文件 48 项及 legacy build 通过。

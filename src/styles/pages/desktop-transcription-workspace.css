@@ -1218,6 +1218,7 @@
   pointer-events: none;
 }
 
+.desktop-tx-bar .desktop-tx-zoom :is(button, input),
 .desktop-tx-zoom-dock[data-hovered] .desktop-tx-zoom :is(button, input),
 .desktop-tx-zoom-dock:focus-within .desktop-tx-zoom :is(button, input) {
   pointer-events: auto;
@@ -3391,4 +3392,134 @@
   background: var(--surface-panel);
   box-shadow: var(--shadow-popover);
   pointer-events: auto;
+}
+
+.desktop-tx-untimed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.desktop-tx-alignment-mode,
+.desktop-tx-pending-group {
+  padding: 12px;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.desktop-tx-pending-group ol {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 24px;
+}
+
+.desktop-tx-pending-group li {
+  min-width: 0;
+}
+
+.desktop-tx-pending-group .timeline-annotation-input {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: 8px;
+  white-space: pre-wrap;
+  resize: vertical;
+}
+
+.desktop-tx-lane:has(textarea.timeline-annotation-input) {
+  height: max(var(--lane-height, 54px), 200px);
+  min-height: max(var(--lane-height, 54px), 200px);
+}
+
+.desktop-tx-lane textarea.timeline-annotation-input {
+  white-space: pre-wrap;
+  resize: none;
+  overflow-y: auto;
+}
+
+.desktop-tx-retained-points {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+
+.desktop-tx-retained-points li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.desktop-tx-lane .timeline-annotation[data-untimed='true']:has(textarea) {
+  min-width: 240px;
+  z-index: 20;
+}
+
+.desktop-tx-pending-group h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.desktop-tx-retained-points {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.desktop-tx-retained-points label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.desktop-tx-retained-points input {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.desktop-tx-alignment-preview {
+  position: absolute;
+  height: 100%;
+  pointer-events: none;
+}
+
+.desktop-tx-alignment-mode h3,
+.desktop-tx-alignment-mode p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.desktop-tx-alignment-mode .desktop-tx-orthography-form {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.desktop-tx-alignment-mode label {
+  width: 160px;
+}
+
+.desktop-tx-alignment-mode .desktop-tx-untimed-actions {
+  padding: 8px 0 0;
+}
+
+.desktop-tx-split-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }

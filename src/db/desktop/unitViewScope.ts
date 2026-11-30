@@ -48,6 +48,10 @@ function affected(rows: readonly Row[], method: string, input: Record<string, un
   const byId = new Map(rows.map((row) => [row.id, row]));
   if (ids.size === 0 || [...ids].some((id) => !byId.has(id)))
     throw new Error('view targets do not belong to manuscript');
+  if (method === 'units.reorder') {
+    const layerIds = new Set([...ids].map((id) => byId.get(id)!.layerId));
+    for (const row of rows) if (layerIds.has(row.layerId)) ids.add(row.id);
+  }
   if (TREES.has(method)) {
     const children = new Map<string, Row[]>();
     for (const row of rows) {
@@ -130,7 +134,21 @@ export function assertUnitViewEdit(
             )
             .get(input.id) as { manuscriptId: string } | undefined)
         : undefined;
-    if ((row?.manuscriptId ?? point?.manuscriptId ?? input.manuscriptId) !== scope.manuscriptId)
+    if (
+      (row?.manuscriptId ??
+        point?.manuscriptId ??
+        (method.startsWith('manuscripts.')
+          ? input.id
+          : typeof input.unitId === 'string'
+            ? (
+                db
+                  .prepare(
+                    'SELECT l.manuscript_id AS id FROM units u JOIN layers l ON l.id = u.layer_id WHERE u.id = ?',
+                  )
+                  .get(input.unitId) as { id: string } | undefined
+              )?.id
+            : input.manuscriptId)) !== scope.manuscriptId
+    )
       throw new Error('view targets do not belong to manuscript');
     return;
   }

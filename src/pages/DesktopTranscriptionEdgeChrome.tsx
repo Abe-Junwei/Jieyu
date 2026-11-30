@@ -32,6 +32,8 @@ export function DesktopTranscriptionEdgeChrome(props: {
   place: { index: number; total: number } | null;
   start: string;
   end: string;
+  /** A display-only span has no stored time to show. */
+  hideTimes?: boolean;
   saved: boolean;
   hasMedia: boolean;
   tip: { text: string; x: number; y: number } | null;
@@ -62,6 +64,8 @@ export function DesktopTranscriptionEdgeChrome(props: {
   onToggleSkip: (skip?: boolean) => void;
   onAskDelete: () => void;
   onAskSplit?: () => void;
+  onAskAssign?: () => void;
+  onAskClearTime?: () => void;
   splitDisabledReason?: string | undefined;
   canMerge?: boolean;
   onAskMerge?: () => void;
@@ -84,21 +88,25 @@ export function DesktopTranscriptionEdgeChrome(props: {
       {props.place === null ? null : (
         <div className="desktop-tx-status" data-testid="desktop-edge-status">
           <span>{tf(locale, 'app.desktopTranscription.segmentPlace', props.place)}</span>
-          <input
-            className="desktop-tx-time"
-            aria-label={t(locale, 'app.desktopTranscription.timeStart')}
-            value={props.start}
-            onChange={(event) => props.onEdit('start', event.target.value)}
-            onBlur={() => props.onFlush('start')}
-          />
-          <span aria-hidden="true">{'\u2013'}</span>
-          <input
-            className="desktop-tx-time"
-            aria-label={t(locale, 'app.desktopTranscription.timeEnd')}
-            value={props.end}
-            onChange={(event) => props.onEdit('end', event.target.value)}
-            onBlur={() => props.onFlush('end')}
-          />
+          {props.hideTimes ? null : (
+            <>
+              <input
+                className="desktop-tx-time"
+                aria-label={t(locale, 'app.desktopTranscription.timeStart')}
+                value={props.start}
+                onChange={(event) => props.onEdit('start', event.target.value)}
+                onBlur={() => props.onFlush('start')}
+              />
+              <span aria-hidden="true">{'\u2013'}</span>
+              <input
+                className="desktop-tx-time"
+                aria-label={t(locale, 'app.desktopTranscription.timeEnd')}
+                value={props.end}
+                onChange={(event) => props.onEdit('end', event.target.value)}
+                onBlur={() => props.onFlush('end')}
+              />
+            </>
+          )}
           {props.saved ? <span>{t(locale, 'app.desktopTranscription.draftSaved')}</span> : null}
           {props.hasMedia ? null : (
             <span>{t(locale, 'app.desktopTranscription.noMediaLinked')}</span>
@@ -305,6 +313,18 @@ function edgeMenuItems(
       }),
     );
   if (!menu.audio && (menu.layerName === undefined || menu.sub === true)) {
+    if (props.onAskClearTime && !invalid && count === 1)
+      items.push({
+        label: t(locale, 'app.desktopTranscription.clearAlignment'),
+        onClick: props.onAskClearTime,
+        separatorBefore: true,
+      });
+    if (props.onAskAssign && !invalid && count === 1)
+      items.push({
+        label: t(locale, 'app.desktopTranscription.assignTime'),
+        onClick: props.onAskAssign,
+        separatorBefore: true,
+      });
     if (props.onAskSplit && !invalid && count === 1 && !props.splitDisabledReason)
       items.push({
         label: t(locale, 'app.desktopTranscription.splitSegment'),

@@ -1,0 +1,172 @@
+vi.mock('../contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { DesktopProjectRead } from '../app/desktopProjectReadPageAccess';
+import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
+const flags = vi.hoisted(() => ({ desktopTranscriptionUntimedEnabled: true }));
+vi.mock('../ai/config/featureFlags', () => ({ featureFlags: flags }));
+afterEach(cleanup);
+const model = {
+  manuscriptId: 'ms',
+  layerId: 'ly',
+  manuscripts: [],
+  links: [],
+  units: [],
+  audioUrl: null,
+  layers: [{ id: 'ly', tierType: 'time-aligned', modality: 'text', units: [] }],
+} as unknown as DesktopProjectRead;
+const call = vi.fn(),
+  refresh = vi.fn(),
+  committed = vi.fn();
+function Harness(props: { revision?: number }) {
+  const c = useDesktopUntimedCommands({
+    locale: 'en-US',
+    sessionId: 'session',
+    model,
+    desktopCall: call,
+    selectedIds: [],
+    revision: props.revision ?? 0,
+    refresh,
+    leave: (go) => go(),
+    restoreAll: () => undefined,
+    prepareText: async () => true,
+    committedText: committed,
+    selectManuscript: () => undefined,
+  });
+  return (
+    <>
+      {c.controls}
+      {c.dialog}
+      <button onClick={() => void c.next('ly', 'unit', 'new\nbody', 'old')}>Enter next</button>
+    </>
+  );
+}
+beforeEach(() => {
+  flags.desktopTranscriptionUntimedEnabled = true;
+  call.mockReset();
+  refresh.mockReset().mockResolvedValue(undefined);
+  committed.mockReset();
+});
+it('1b7 previews explicit paste before writing and preserves paragraph newlines', async () => {
+  let bodies: string[] = [];
+  call.mockImplementation(async (_session, method, input) => {
+    if (method === 'units.untimedInsertPreview') return { baseline: 'base', afterId: null };
+    if (method === 'units.createUntimed') {
+      bodies = input.texts;
+      return input.texts.map((text: string, i: number) => ({ id: String(i), layerId: 'ly', text }));
+    }
+    throw new Error(method);
+  });
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Paste text' }));
+  await screen.findByRole('dialog');
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'one\nline\n\ntwo' } });
+  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  expect(bodies).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: 'Create 2 paragraphs' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(bodies).toEqual(['one\nline', 'two']);
+});
+it('1b7 lost Enter reply keeps one operation ID and recovers without a second paragraph', async () => {
+  const ids: string[] = [];
+  let writes = 0;
+  let inspectAvailable = false;
+  call.mockImplementation(async (_session, method, input) => {
+    if (method === 'units.saveAndNext') {
+      ids.push(input.operationId);
+      writes++;
+      throw new Error('lost reply');
+    }
+    if (method === 'units.inspectEdit') {
+      if (!inspectAvailable) throw new Error('offline');
+      return { status: 'committed', result: [{ id: 'next', layerId: 'ly', text: '' }] };
+    }
+    throw new Error(method);
+  });
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Enter next' }));
+  await screen.findByRole('alert');
+  expect(committed).not.toHaveBeenCalled();
+  inspectAvailable = true;
+  // Recover via the same frozen action. The bridge request can be replayed but cannot create twice.
+  call.mockImplementation(async (_session, method, input) => {
+    if (method === 'units.saveAndNext') {
+      ids.push(input.operationId);
+      return [{ id: 'next', layerId: 'ly', text: '' }];
+    }
+    throw new Error(method);
+  });
+  fireEvent.click(screen.getByRole('button', { name: /Retry/ }));
+  await waitFor(() => expect(committed).toHaveBeenCalledOnce());
+  expect(new Set(ids).size).toBe(1);
+  expect(writes).toBe(1);
+});
+it('1b7 a committed paste with failed refresh closes its preview and reports readback failure', async () => {
+  refresh.mockRejectedValue(new Error('read failed'));
+  call.mockImplementation(async (_session, method) =>
+    method === 'units.untimedInsertPreview'
+      ? { baseline: 'base', afterId: null }
+      : [{ id: 'one', layerId: 'ly' }],
+  );
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Paste text' }));
+  await screen.findByRole('dialog');
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'one' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Create 1 paragraphs' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(await screen.findByRole('alert')).toHaveTextContent(/saved|refresh|reload/i);
+});
+it('1b7 flag false hides new entry points and does not create on Enter', async () => {
+  flags.desktopTranscriptionUntimedEnabled = false;
+  render(<Harness />);
+  expect(screen.queryByRole('button', { name: 'Paste text' })).toBeNull();
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Enter next' })));
+  expect(call).not.toHaveBeenCalled();
+});
+
+it('1b7 does not write Enter before the complete view is rendered and cancels a deferred command on manuscript change', async () => {
+  const restore = vi.fn();
+  let nextUnit = false;
+  call.mockImplementation(async (_session, method) => {
+    if (method === 'units.saveAndNext') {
+      nextUnit = true;
+      return [{ id: 'next', layerId: 'ly' }];
+    }
+    throw new Error(method);
+  });
+  function Deferred(props: { active: boolean; revision: number; manuscriptId: string }) {
+    const c = useDesktopUntimedCommands({
+      locale: 'en-US',
+      sessionId: 'session',
+      model: { ...model, manuscriptId: props.manuscriptId },
+      desktopCall: call,
+      selectedIds: [],
+      revision: props.revision,
+      filterActive: props.active,
+      refresh,
+      leave: (go) => go(),
+      restoreAll: restore,
+      prepareText: async () => true,
+      committedText: committed,
+      selectManuscript: () => undefined,
+    });
+    return (
+      <>
+        {c.controls}
+        <button onClick={() => void c.next('ly', 'unit', 'new', 'old')}>Deferred Enter</button>
+      </>
+    );
+  }
+  const view = render(<Deferred active revision={0} manuscriptId="ms" />);
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Deferred Enter' })));
+  expect(nextUnit).toBe(false);
+  expect(restore).toHaveBeenCalledOnce();
+  view.rerender(<Deferred active={false} revision={1} manuscriptId="other" />);
+  await act(async () => Promise.resolve());
+  expect(nextUnit).toBe(false);
+  view.rerender(<Deferred active revision={2} manuscriptId="ms" />);
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Deferred Enter' })));
+  view.rerender(<Deferred active={false} revision={3} manuscriptId="ms" />);
+  await waitFor(() => expect(nextUnit).toBe(true));
+});
