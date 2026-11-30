@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const player = vi.hoisted(() => ({
@@ -186,4 +186,36 @@ describe('useDesktopTranscriptionMediaController', () => {
     expect(player.togglePlayback).not.toHaveBeenCalled();
     expect(player.playRegion).not.toHaveBeenCalled();
   });
+});
+
+it('zooms and scrolls a text manuscript without a player or waveform', async () => {
+  const tier = document.createElement('div');
+  Object.defineProperty(tier, 'clientWidth', { value: 600 });
+  Object.defineProperty(tier, 'scrollWidth', { value: 1200 });
+  const ref = { current: tier };
+  const oldDuration = player.duration;
+  const oldReady = player.isReady;
+  player.duration = 0;
+  player.isReady = false;
+  try {
+    const { result } = renderHook(() =>
+      useDesktopTranscriptionMediaController({
+        mediaUrl: null,
+        units: [],
+        documentSpanSec: 12,
+        selectedUnitId: null,
+        tierContainerRef: ref,
+        onSelectUnit: vi.fn(),
+      }),
+    );
+    expect(result.current.fitPxPerSec).toBe(50);
+    expect(result.current.zoomPxPerSec).toBe(50);
+    act(() => result.current.zoomToPercent(200));
+    expect(result.current.zoomPxPerSec).toBe(100);
+    await vi.waitFor(() => expect(tier.scrollLeft).toBe(300));
+    expect(result.current.duration).toBe(0);
+  } finally {
+    player.duration = oldDuration;
+    player.isReady = oldReady;
+  }
 });

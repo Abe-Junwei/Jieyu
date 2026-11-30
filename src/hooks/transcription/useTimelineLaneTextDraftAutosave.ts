@@ -26,8 +26,7 @@ export function useTranscriptionMediaLaneRowTextAutosave(params: {
   scheduleAutoSave: (key: string, task: () => Promise<void>) => void;
   clearAutoSaveTimer: (key: string) => void;
   saveSegmentContentForLayer:
-    | ((segmentId: string, layerId: string, value: string) => Promise<void>)
-    | undefined;
+    ((segmentId: string, layerId: string, value: string) => Promise<void>) | undefined;
   saveUnitText: (unitId: string, value: string, layerId?: string) => Promise<void>;
   focusedTranslationDraftKeyRef: MutableRefObject<string | null>;
 }) {
@@ -54,7 +53,7 @@ export function useTranscriptionMediaLaneRowTextAutosave(params: {
     focusedTranslationDraftKeyRef.current = draftKey;
   }, [draftKey, focusedTranslationDraftKeyRef]);
 
-  const handleDraftChange = useCallback<ChangeEventHandler<HTMLInputElement>>(
+  const handleDraftChange = useCallback<ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>>(
     (e) => {
       const value = normalizeSingleLine(e.target.value);
       setUnitDrafts((prev) => ({ ...prev, [draftKey]: value }));
@@ -92,7 +91,7 @@ export function useTranscriptionMediaLaneRowTextAutosave(params: {
     ],
   );
 
-  const handleDraftBlur = useCallback<FocusEventHandler<HTMLInputElement>>(
+  const handleDraftBlur = useCallback<FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>>(
     (e) => {
       focusedTranslationDraftKeyRef.current = null;
       const value = normalizeSingleLine(e.target.value);
@@ -154,8 +153,7 @@ export function useMediaTranslationLaneRowDraftAutosave(params: {
   scheduleAutoSave: (key: string, task: () => Promise<void>) => void;
   clearAutoSaveTimer: (key: string) => void;
   saveSegmentContentForLayer:
-    | ((segmentId: string, layerId: string, value: string) => Promise<void>)
-    | undefined;
+    ((segmentId: string, layerId: string, value: string) => Promise<void>) | undefined;
   saveUnitLayerText: (unitId: string, value: string, layerId: string) => Promise<void>;
   focusedTranslationDraftKeyRef: MutableRefObject<string | null>;
   latestDraftRef: MutableRefObject<string>;
@@ -188,7 +186,7 @@ export function useMediaTranslationLaneRowDraftAutosave(params: {
     focusedTranslationDraftKeyRef.current = draftKey;
   }, [draftKey, focusedTranslationDraftKeyRef]);
 
-  const handleDraftChange = useCallback<ChangeEventHandler<HTMLInputElement>>(
+  const handleDraftChange = useCallback<ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>>(
     (e) => {
       const value = normalizeSingleLine(e.target.value);
       latestDraftRef.current = value;
@@ -318,8 +316,7 @@ export function useTranslationSidebarTextDraftAutosave(params: {
   clearAutoSaveTimer: (key: string) => void;
   runSaveWithStatus: (cellKey: string, saveTask: () => Promise<void>) => Promise<void>;
   saveSegmentContentForLayer:
-    | ((segmentId: string, layerId: string, value: string) => Promise<void>)
-    | undefined;
+    ((segmentId: string, layerId: string, value: string) => Promise<void>) | undefined;
   saveUnitLayerText: (unitId: string, value: string, layerId: string) => Promise<void>;
 }) {
   const {
@@ -347,7 +344,7 @@ export function useTranslationSidebarTextDraftAutosave(params: {
     clearAutoSaveTimer(debounceKey);
   }, [clearAutoSaveTimer, debounceKey]);
 
-  const handleDraftChange = useCallback<ChangeEventHandler<HTMLInputElement>>(
+  const handleDraftChange = useCallback<ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>>(
     (e) => {
       const value = normalizeSingleLine(e.target.value);
       setTranslationDrafts((prev) => ({ ...prev, [draftKey]: value }));

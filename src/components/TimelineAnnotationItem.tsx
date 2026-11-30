@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import {
   memo,
   useLayoutEffect,
@@ -35,6 +36,7 @@ export interface TimelineAnnotationItemProps {
   title: string;
   draft: string;
   placeholder?: string;
+  editorDisabled?: boolean;
   speakerLabel?: string;
   speakerColor?: string;
   /** Visible speaker name. The badge above stays hidden. */
@@ -61,14 +63,16 @@ export interface TimelineAnnotationItemProps {
   onDoubleClick: () => void;
   onResizeStartPointerDown: (e: PointerEvent<HTMLSpanElement>) => void;
   onResizeEndPointerDown: (e: PointerEvent<HTMLSpanElement>) => void;
+  /** Untimed chips keep a display width and do not expose edge handles. */
+  resizable?: boolean;
   /** 平移语段时间范围（与波形上拖动区域一致）| Move segment time range, like waveform region drag */
   onBodyMovePointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
-  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  onCompositionStart?: (e: CompositionEvent<HTMLInputElement>) => void;
-  onCompositionEnd?: (e: CompositionEvent<HTMLInputElement>) => void;
-  onFocus?: (e: FocusEvent<HTMLInputElement>) => void;
-  onBlur: (e: FocusEvent<HTMLInputElement>) => void;
-  onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void;
+  onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  onCompositionStart?: (e: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  onCompositionEnd?: (e: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  onFocus?: (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  onBlur: (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onNoteClick?: (e: MouseEvent) => void;
   /** 层级显示样式 | Layer display style overrides */
   layerStyle?: CSSProperties;
@@ -89,6 +93,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   title,
   draft,
   placeholder,
+  editorDisabled = false,
   speakerLabel,
   speakerColor,
   speakerName,
@@ -111,6 +116,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   onDoubleClick,
   onResizeStartPointerDown,
   onResizeEndPointerDown,
+  resizable = true,
   onBodyMovePointerDown,
   onChange,
   onCompositionStart,
@@ -124,6 +130,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
 }: TimelineAnnotationItemProps) {
   const locale = useLocale();
   const editorRef = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const cardRef = useTimelineWidgetOverflow(Boolean(content || tools || onCycleOverlap));
 
   const hasBody = !content && !skipProcessing && !isActive && Boolean(draft.trim());
@@ -133,7 +140,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
 
   useLayoutEffect(() => {
     if (!rendersInlineEditor) return;
-    editorRef.current?.focus({ preventScroll: true });
+    (textareaRef.current ?? editorRef.current)?.focus({ preventScroll: true });
   }, [rendersInlineEditor]);
 
   return (
@@ -144,6 +151,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
     >
       <div
         ref={cardRef}
+        data-untimed={resizable === false ? 'true' : undefined}
         data-overlap-back={overlapCycleIndicator && frameStyle?.zIndex === 1 ? 'true' : undefined}
         className={[
           'timeline-annotation',
@@ -215,14 +223,18 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             onPointerDown={onBodyMovePointerDown}
           />
         ) : null}
-        <span
-          className="timeline-annotation-resize-handle timeline-annotation-resize-handle-start"
-          onPointerDown={onResizeStartPointerDown}
-        />
-        <span
-          className="timeline-annotation-resize-handle timeline-annotation-resize-handle-end"
-          onPointerDown={onResizeEndPointerDown}
-        />
+        {resizable ? (
+          <span
+            className="timeline-annotation-resize-handle timeline-annotation-resize-handle-start"
+            onPointerDown={onResizeStartPointerDown}
+          />
+        ) : null}
+        {resizable ? (
+          <span
+            className="timeline-annotation-resize-handle timeline-annotation-resize-handle-end"
+            onPointerDown={onResizeEndPointerDown}
+          />
+        ) : null}
         {speakerLabel ? (
           <span
             className="timeline-annotation-speaker-badge"
@@ -271,7 +283,14 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         ) : isActive ? (
           <TimelineLaneDraftEditorCell
             inputClassName="timeline-annotation-input"
+            disabled={editorDisabled}
             inputRef={editorRef}
+            textareaRef={textareaRef}
+            multiline={
+              draft.includes('\n') ||
+              (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false)
+            }
+            rows={Math.min(8, Math.max(2, draft.split('\n').length))}
             value={draft}
             {...(placeholder !== undefined ? { placeholder } : {})}
             {...(contentDirection !== undefined ? { dir: contentDirection } : {})}

@@ -278,3 +278,37 @@ it('does not open an old manuscript delete preview after its asynchronous read r
   await pending;
   expect(uiRef.current.deletePrompt).toBeNull();
 });
+
+it('keeps untimed and mixed menu targets valid without exposing them as timed edges', () => {
+  const run = setup();
+  const uiRef = { current: EMPTY_EDGE_UI as EdgeUi };
+  const input = {
+    ...run.input,
+    createRoute: {
+      layers: [
+        {
+          ...tx,
+          units: [...tx.units, { id: 'untimed', speakerId: null, startMs: null, endMs: null }],
+        },
+      ],
+      links: [],
+    },
+    selectedUnitIds: ['u1', 'untimed'],
+  };
+  const setUi: Dispatch<SetStateAction<EdgeUi>> = (next) => {
+    uiRef.current = typeof next === 'function' ? next(uiRef.current) : next;
+  };
+  const actions = createEdgeActions({
+    live: { current: input },
+    uiRef,
+    setUi,
+    edited: { current: false },
+  });
+  actions.openMenu('untimed', { preventDefault() {}, clientX: 0, clientY: 0 });
+  expect(uiRef.current.menu).toMatchObject({
+    invalidTargets: false,
+    targetCount: 2,
+    canLink: false,
+  });
+  expect(input.units.map((unit) => unit.id)).toEqual(['u1']);
+});

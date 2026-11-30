@@ -56,9 +56,12 @@ export function useDesktopTranscriptionSpeakerFilterController(rawHost: DesktopR
     [rawHost],
   );
   const apply = useCallback(
-    (change: SpeakerFilterIds | ((ids: SpeakerFilterIds) => SpeakerFilterIds)) => {
+    (
+      change: SpeakerFilterIds | ((ids: SpeakerFilterIds) => SpeakerFilterIds),
+      preserveDraft = false,
+    ) => {
       const seen = live.current;
-      leaveRef.current(() => {
+      const go = () => {
         if (live.current.key !== seen.key || live.current.epoch !== seen.epoch) return;
         const ids = typeof change === 'function' ? change(live.current.ids) : change;
         const source = cache.current?.source ?? null;
@@ -73,7 +76,9 @@ export function useDesktopTranscriptionSpeakerFilterController(rawHost: DesktopR
           revision: live.current.revision + 1,
         };
         setChoice({ epoch: live.current.epoch, ids });
-      });
+      };
+      if (preserveDraft) go();
+      else leaveRef.current(go);
     },
     [],
   );
@@ -87,6 +92,7 @@ export function useDesktopTranscriptionSpeakerFilterController(rawHost: DesktopR
     [apply],
   );
   const clear = useCallback(() => apply(null), [apply]);
+  const clearForStructure = useCallback(() => apply(null, true), [apply]);
   function project(sessionId: string | null, source: DesktopProjectRead | null) {
     const key = `${sessionId ?? ''}/${source?.manuscriptId ?? ''}`;
     if (key !== live.current.key)
@@ -133,6 +139,7 @@ export function useDesktopTranscriptionSpeakerFilterController(rawHost: DesktopR
     project,
     toggle,
     clear,
+    clearForStructure,
     leaveRef,
     enabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
   };

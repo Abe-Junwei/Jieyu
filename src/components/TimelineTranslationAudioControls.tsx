@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { contextMenuViewport } from '../utils/contextMenuViewport';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { IconTipButton } from './ui/IconTip';
 import { JieyuIcon } from './ui/JieyuIcon';
@@ -148,17 +149,38 @@ export const TimelineTranslationAudioControls = memo(function TimelineTranslatio
 
   useEffect(() => watchOralAudio(audioRef.current), [audioSrc]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (menuAt === null) return;
     const menu = document.getElementById('oral-clip-more-menu');
-    menu?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    const place = () => {
+      const anchor = moreRef.current?.getBoundingClientRect();
+      const next = contextMenuViewport({
+        x: anchor?.left ?? menuAt.left,
+        y: anchor ? anchor.bottom + 4 : menuAt.top,
+        width: menu?.offsetWidth || 180,
+        height: menu?.offsetHeight || 120,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      });
+      setMenuAt((current) =>
+        current !== null && (current.left !== next.left || current.top !== next.top)
+          ? next
+          : current,
+      );
+    };
+    place();
+    menu?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setMenuAt(null);
       moreRef.current?.focus();
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    window.addEventListener('resize', place);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', place);
+    };
   }, [menuAt]);
 
   useEffect(() => {

@@ -492,3 +492,47 @@ it('clears busy immediately if onTranscribeRecording returns undefined (parent m
     expect(controls.className).not.toContain('timeline-translation-audio-controls-transcribing');
   });
 });
+
+it('keeps the oral actions inside a narrow viewport, repositions on resize, and restores keyboard focus', () => {
+  const dimensions = { innerWidth: window.innerWidth, innerHeight: window.innerHeight };
+  Object.assign(window, { innerWidth: 800, innerHeight: 600 });
+  const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(220);
+  const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200);
+  try {
+    render(
+      <TimelineTranslationAudioControls
+        compact
+        clipRow
+        audioSrc="blob:clip"
+        onStartRecording={vi.fn()}
+        onDeleteRecording={vi.fn()}
+        onTranscribeRecording={vi.fn()}
+      />,
+    );
+    const more = screen.getByRole('button', { name: /更多|More/ });
+    vi.spyOn(more, 'getBoundingClientRect').mockReturnValue({
+      x: 770,
+      y: 566,
+      left: 770,
+      top: 566,
+      right: 794,
+      bottom: 590,
+      width: 24,
+      height: 24,
+      toJSON: () => ({}),
+    });
+    fireEvent.click(more);
+    expect(screen.getByRole('menu')).toHaveStyle({ left: '572px', top: '392px' });
+    Object.assign(window, { innerWidth: 640, innerHeight: 480 });
+    fireEvent.resize(window);
+    expect(screen.getByRole('menu')).toHaveStyle({ left: '412px', top: '272px' });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(more).toHaveFocus();
+  } finally {
+    width.mockRestore();
+    height.mockRestore();
+    Object.assign(window, dimensions);
+    cleanup();
+  }
+});

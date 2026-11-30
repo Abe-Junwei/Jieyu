@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { ModalPanel } from '../components/ui/ModalPanel';
+import { t, tf, type Locale } from '../i18n';
+import { splitUntimedParagraphs } from './desktopUntimedParagraphs';
+export function DesktopUntimedPasteDialog(props: {
+  locale: Locale;
+  single?: boolean;
+  afterLabel: string;
+  saving: boolean;
+  frozen: boolean;
+  error: string;
+  onCancel: () => void;
+  onConfirm: (paragraphs: string[]) => void;
+}) {
+  const [raw, setRaw] = useState('');
+  const paragraphs = props.single ? [raw] : splitUntimedParagraphs(raw);
+  return (
+    <ModalPanel
+      isOpen
+      closeDisabled={props.saving || props.frozen}
+      compact
+      className="desktop-tx-orthography-dialog"
+      bodyClassName="desktop-tx-orthography-form"
+      title={t(
+        props.locale,
+        props.single ? 'app.desktopTranscription.addUntimed' : 'app.desktopTranscription.pasteText',
+      )}
+      closeLabel={t(props.locale, 'app.desktopTranscription.cancel')}
+      onClose={props.onCancel}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={props.saving || props.frozen}
+            onClick={props.onCancel}
+          >
+            {t(props.locale, 'app.desktopTranscription.cancel')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={props.saving || !paragraphs.length}
+            onClick={() => props.onConfirm(paragraphs)}
+          >
+            {tf(props.locale, 'app.desktopTranscription.pasteCreate', { count: paragraphs.length })}
+          </button>
+        </>
+      }
+    >
+      <p>{props.afterLabel}</p>
+      <label>
+        {t(props.locale, 'app.desktopTranscription.pasteText')}
+        <textarea
+          autoFocus
+          rows={8}
+          value={raw}
+          disabled={props.saving || props.frozen}
+          onChange={(event) => setRaw(event.target.value)}
+        />
+      </label>
+      <p>{t(props.locale, 'app.desktopTranscription.pasteRule')}</p>
+      <ol>
+        {paragraphs.map((text, i) => (
+          <li key={i}>
+            <pre>{text}</pre>
+          </li>
+        ))}
+      </ol>
+      {props.error ? <p role="alert">{props.error}</p> : null}
+    </ModalPanel>
+  );
+}

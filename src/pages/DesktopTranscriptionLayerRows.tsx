@@ -1,3 +1,6 @@
+import { DesktopRetainedPoints } from './DesktopRetainedPoints';
+import { groupUntimedUnits } from './desktopUntimedGroups';
+import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
 import type { ComponentProps } from 'react';
 import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
@@ -35,6 +38,7 @@ import {
   seamLeft,
 } from './desktopTranscriptionEdgeView';
 import type { ShownPreview } from './desktopTranscriptionEdgePointer';
+import { layerPlaybackUnits } from './desktopTranscriptionSpeakerFilter';
 import { textKey } from './desktopTranscriptionTextKey';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
 import {
@@ -69,6 +73,7 @@ export interface LayerRowLayer {
   modality?: string;
   units: readonly {
     id: string;
+    sortOrder?: number;
     startMs: number | null;
     endMs: number | null;
     text: string;
@@ -101,6 +106,8 @@ export function DesktopTranscriptionLayerRows(props: {
   onCollapse: (layerId: string) => void;
   onExpand: (layerId: string) => void;
   compact: boolean;
+  hasAudio?: boolean;
+  mediaDuration?: number;
   duration: number;
   zoomPxPerSec: number;
   scrollLeftPx: number;
@@ -122,6 +129,9 @@ export function DesktopTranscriptionLayerRows(props: {
   onEditBody: (unitId: string, text: string, savedText: string) => void;
   onComposeBody: (composing: boolean) => void;
   onCommitBody: () => void;
+  onAssignTime?: (id: string) => void;
+  bodyDisabled?: boolean;
+  onNextBody?: (layerId: string, unitId: string, text: string, savedText: string) => void;
   onStopEdit: () => void;
   onCreate: (
     event: ReactPointerEvent<HTMLElement>,
@@ -169,26 +179,16 @@ export function DesktopTranscriptionLayerRows(props: {
     const groupContinues = next !== undefined && (next.depth > 0 || next.hostId !== null);
     if (layer.id === props.mainLayerId)
       return <Fragment key={layer.id}>{props.renderMain(row, groupContinues)}</Fragment>;
-    const units = layer.units.flatMap((unit) =>
-      unit.startMs === null || unit.endMs === null
-        ? []
-        : [
-            {
-              id: unit.id,
-              startTime: unit.startMs / 1000,
-              endTime: unit.endMs / 1000,
-              text: unit.text,
-              parentUnitId: unit.parentUnitId ?? null,
-              ...(typeof unit.confidence === 'number' ? { confidence: unit.confidence } : {}),
-              ...(unit.skipProcessing === true ? { skipProcessing: true } : {}),
-            },
-          ],
-    );
-    const timed = units.map((unit) => ({
-      id: unit.id,
-      startMs: Math.round(unit.startTime * 1000),
-      endMs: Math.round(unit.endTime * 1000),
-    }));
+    const originals = new Map(layer.units.map((unit) => [unit.id, unit]));
+    const units = layerPlaybackUnits(layer.units, props.layers, {
+      hasAudio: props.hasAudio ?? true,
+      playbackSeconds: props.mediaDuration ?? props.duration,
+    }).map((unit) => ({ ...unit, parentUnitId: originals.get(unit.id)?.parentUnitId ?? null }));
+    const groups = featureFlags.desktopTranscriptionUntimedEnabled
+      ? groupUntimedUnits(units, props.zoomPxPerSec, props.hasAudio ?? true)
+      : [];
+    const groupedIds = new Set(groups.flatMap((group) => group.units.map((unit) => unit.id)));
+    const timed = layer.units.flatMap(timedOf);
     const label = layerLabel(layer.name, props.locale, '');
     const timeHost = props.layers.find((item) => item.id === row.hostId);
     const timeLabel =
@@ -258,142 +258,202 @@ export function DesktopTranscriptionLayerRows(props: {
       );
     }
     const pointLane = layer.contentType === 'point';
+    if (
+      pointLane &&
+      props.hasAudio === false &&
+      props.pointsApi &&
+      featureFlags.desktopTranscriptionUntimedEnabled
+    )
+      return (
+        <section key={layer.id} data-layer-id={layer.id} className="desktop-tx-pending-group">
+          <h3>{label}</h3>
+          <DesktopRetainedPoints
+            locale={props.locale}
+            points={layer.points ?? []}
+            api={props.pointsApi}
+          />
+        </section>
+      );
     const paintedHeight = pointLane
       ? (layer.laneHeight ?? 36)
       : (lanePaintHeight(layer.laneHeight, props.lanes?.layoutOf(layer.id)?.rowCount ?? 1) ??
         layer.laneHeight);
     return (
-      <div
-        key={layer.id}
-        className={`desktop-tx-lane${groupContinues ? ' is-group-mid' : ''}${dragBits.laneClass}${
-          pointLane ? ' is-point' : ''
-        }`}
-        data-layer-id={layer.id}
-        data-drag-surface="timeline"
-        style={{
-          ...(laneHeightStyle(paintedHeight) ?? {}),
-          ...dragBits.laneStyle,
-        }}
-      >
-        {header}
+      <Fragment key={layer.id}>
         <div
-          className="desktop-tx-lane__body"
-          ref={(body) => {
-            if (body) body.scrollLeft = props.scrollLeftPx;
+          className={`desktop-tx-lane${groupContinues ? ' is-group-mid' : ''}${dragBits.laneClass}${
+            pointLane ? ' is-point' : ''
+          }`}
+          data-layer-id={layer.id}
+          data-drag-surface="timeline"
+          style={{
+            ...(laneHeightStyle(paintedHeight) ?? {}),
+            ...dragBits.laneStyle,
           }}
         >
-          {pointLane && props.pointsApi !== undefined ? (
-            <DesktopTranscriptionPointTrack
-              locale={props.locale}
-              layerId={layer.id}
-              points={layer.points ?? []}
-              duration={props.duration}
-              zoomPxPerSec={props.zoomPxPerSec}
-              pointsApi={props.pointsApi}
-              createDisabledReason={props.pointCreateDisabledReason}
-            />
-          ) : (
-            <div
-              className="desktop-tx-lane__track"
-              style={
-                props.zoomPxPerSec > 0 ? { width: props.duration * props.zoomPxPerSec } : undefined
-              }
-              onPointerDown={(event) => props.onCreate(event, layer.id, timed)}
-            >
-              {units.map((rowUnit, index) => {
-                const unit = playbackWithPreview(rowUnit, props.preview, rowUnit.parentUnitId);
-                const frame = desktopSegmentFrame(
-                  unit,
-                  props.duration,
-                  index,
-                  units.length,
-                  props.zoomPxPerSec,
-                );
-                const key = textKey(layer.id, unit.id);
-                const card = { layerId: layer.id, unitId: unit.id };
-                const selected =
-                  props.focus?.layerId === layer.id &&
-                  (props.selectedUnitIds?.includes(unit.id) ?? sameCard(props.focus, card));
-                const painted = annotationStyle(layer);
-                return (
-                  <TimelineAnnotationItem
-                    key={unit.id}
-                    unitId={unit.id}
-                    left={frame.left ?? 0}
-                    width={frame.width ?? 0}
-                    isSelected={selected}
-                    isActive={selected && sameCard(props.editing, card)}
-                    isCompact={props.compact}
-                    {...metadataPaint(props.lanes, layer.id, unit.id)}
-                    skipProcessing={unit.skipProcessing === true}
-                    title={unit.text}
-                    draft={props.bodyDraft?.unitId === key ? props.bodyDraft.text : unit.text}
-                    {...(typeof unit.confidence === 'number'
-                      ? { confidence: unit.confidence }
-                      : {})}
-                    {...(props.audioTools !== undefined && layer.modality === 'audio'
-                      ? { content: props.audioTools(layer.id, unit.id) }
-                      : {})}
-                    {...(painted === undefined ? {} : { layerStyle: painted })}
-                    {...speakerPaint(
-                      props.lanes,
-                      layer.id,
-                      unit.id,
-                      layer.contentType !== 'translation',
-                    )}
-                    onClick={(event) =>
-                      props.onPick(
-                        card,
-                        unit,
-                        featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                          (event.metaKey || event.ctrlKey || event.shiftKey)
-                          ? {
-                              metaKey: event.metaKey,
-                              ctrlKey: event.ctrlKey,
-                              shiftKey: event.shiftKey,
-                            }
-                          : undefined,
-                      )
-                    }
-                    onContextMenu={(event) => props.onRowMenu(card, name, event)}
-                    onDoubleClick={ignore}
-                    onResizeStartPointerDown={(event) => props.onRowResize(unit.id, 'start', event)}
-                    onResizeEndPointerDown={(event) => props.onRowResize(unit.id, 'end', event)}
-                    onChange={(event) => props.onEditBody(key, event.target.value, unit.text)}
-                    onCompositionStart={() => props.onComposeBody(true)}
-                    onCompositionEnd={() => props.onComposeBody(false)}
-                    onBlur={() => props.onCommitBody()}
-                    onKeyDown={(event) =>
-                      restoreBody(props.onEditBody, key, unit, event, props.onStopEdit)
-                    }
-                  />
-                );
-              })}
-              <DesktopTranscriptionJoins
-                units={units.map((unit) =>
-                  playbackWithPreview(unit, props.preview, unit.parentUnitId),
-                )}
+          {header}
+          <div
+            className="desktop-tx-lane__body"
+            ref={(body) => {
+              if (body) body.scrollLeft = props.scrollLeftPx;
+            }}
+          >
+            {pointLane && props.pointsApi !== undefined ? (
+              <DesktopTranscriptionPointTrack
+                locale={props.locale}
+                layerId={layer.id}
+                points={layer.points ?? []}
                 duration={props.duration}
                 zoomPxPerSec={props.zoomPxPerSec}
+                pointsApi={props.pointsApi}
+                createDisabledReason={props.pointCreateDisabledReason}
               />
-              {props.createLayerId === layer.id && props.createFrame ? (
-                <DesktopTranscriptionCreatePreview
-                  className="desktop-tx-create"
-                  style={props.createFrame}
-                  radius={4}
+            ) : (
+              <div
+                className="desktop-tx-lane__track"
+                style={
+                  props.zoomPxPerSec > 0
+                    ? { width: props.duration * props.zoomPxPerSec }
+                    : undefined
+                }
+                onPointerDown={(event) => props.onCreate(event, layer.id, timed)}
+              >
+                {units
+                  .filter((unit) => !groupedIds.has(unit.id))
+                  .map((rowUnit, index) => {
+                    const unit = playbackWithPreview(rowUnit, props.preview, rowUnit.parentUnitId);
+                    const frame = desktopSegmentFrame(
+                      unit,
+                      props.duration,
+                      index,
+                      units.length,
+                      props.zoomPxPerSec,
+                    );
+                    const key = textKey(layer.id, unit.id);
+                    const card = { layerId: layer.id, unitId: unit.id };
+                    const selected =
+                      props.focus?.layerId === layer.id &&
+                      (props.selectedUnitIds?.includes(unit.id) ?? sameCard(props.focus, card));
+                    const painted = annotationStyle(layer);
+                    return (
+                      <TimelineAnnotationItem
+                        key={unit.id}
+                        editorDisabled={props.bodyDisabled === true}
+                        unitId={unit.id}
+                        left={frame.left ?? 0}
+                        width={frame.width ?? 0}
+                        isSelected={selected}
+                        isActive={selected && sameCard(props.editing, card)}
+                        isCompact={props.compact}
+                        {...metadataPaint(props.lanes, layer.id, unit.id)}
+                        skipProcessing={unit.skipProcessing === true}
+                        title={unit.text}
+                        draft={props.bodyDraft?.unitId === key ? props.bodyDraft.text : unit.text}
+                        {...(typeof unit.confidence === 'number'
+                          ? { confidence: unit.confidence }
+                          : {})}
+                        {...(props.audioTools !== undefined && layer.modality === 'audio'
+                          ? { content: props.audioTools(layer.id, unit.id) }
+                          : {})}
+                        {...(painted === undefined ? {} : { layerStyle: painted })}
+                        {...speakerPaint(
+                          props.lanes,
+                          layer.id,
+                          unit.id,
+                          layer.contentType !== 'translation',
+                        )}
+                        onClick={(event) =>
+                          props.onPick(
+                            card,
+                            unit,
+                            featureFlags.desktopTranscriptionBatchEditingEnabled &&
+                              (event.metaKey || event.ctrlKey || event.shiftKey)
+                              ? {
+                                  metaKey: event.metaKey,
+                                  ctrlKey: event.ctrlKey,
+                                  shiftKey: event.shiftKey,
+                                }
+                              : undefined,
+                          )
+                        }
+                        onContextMenu={(event) => props.onRowMenu(card, name, event)}
+                        onDoubleClick={ignore}
+                        resizable={unit.timed !== false}
+                        onResizeStartPointerDown={(event) =>
+                          props.onRowResize(unit.id, 'start', event)
+                        }
+                        onResizeEndPointerDown={(event) => props.onRowResize(unit.id, 'end', event)}
+                        onChange={(event) => props.onEditBody(key, event.target.value, unit.text)}
+                        onCompositionStart={() => props.onComposeBody(true)}
+                        onCompositionEnd={() => props.onComposeBody(false)}
+                        onBlur={() => props.onCommitBody()}
+                        onKeyDown={(event) =>
+                          restoreBody(
+                            props.onEditBody,
+                            key,
+                            unit,
+                            event,
+                            props.onStopEdit,
+                            layer.tierType === 'time-subdivision' ||
+                              layer.tierType === 'time-aligned'
+                              ? () =>
+                                  props.onNextBody?.(
+                                    layer.id,
+                                    unit.id,
+                                    event.currentTarget.value,
+                                    unit.text,
+                                  )
+                              : undefined,
+                          )
+                        }
+                      />
+                    );
+                  })}
+                <DesktopTranscriptionJoins
+                  units={units.map((unit) =>
+                    playbackWithPreview(unit, props.preview, unit.parentUnitId),
+                  )}
+                  duration={props.duration}
+                  zoomPxPerSec={props.zoomPxPerSec}
                 />
-              ) : null}
-            </div>
+                {props.createLayerId === layer.id && props.createFrame ? (
+                  <DesktopTranscriptionCreatePreview
+                    className="desktop-tx-create"
+                    style={props.createFrame}
+                    radius={4}
+                  />
+                ) : null}
+              </div>
+            )}
+          </div>
+          {props.onLaneHeight === undefined ? null : (
+            <DesktopTranscriptionLaneResize
+              label={t(props.locale, 'app.desktopTranscription.layerHeight')}
+              scriptTag={layer.orthographyScriptTag ?? null}
+              onCommit={(height) => props.onLaneHeight?.(layer.id, height)}
+            />
           )}
         </div>
-        {props.onLaneHeight === undefined ? null : (
-          <DesktopTranscriptionLaneResize
-            label={t(props.locale, 'app.desktopTranscription.layerHeight')}
-            scriptTag={layer.orthographyScriptTag ?? null}
-            onCommit={(height) => props.onLaneHeight?.(layer.id, height)}
+        {groups.length ? (
+          <DesktopUntimedGroups
+            locale={props.locale}
+            layerId={layer.id}
+            groups={groups}
+            selectedIds={props.focus?.layerId === layer.id ? (props.selectedUnitIds ?? []) : []}
+            disabled={props.bodyDisabled === true}
+            draft={props.bodyDraft}
+            onPick={(unit, event) =>
+              props.onPick({ layerId: layer.id, unitId: unit.id }, unit, event)
+            }
+            onEdit={props.onEditBody}
+            onCommit={props.onCommitBody}
+            onCompose={props.onComposeBody}
+            onNext={layer.tierType === 'symbolic-association' ? undefined : props.onNextBody}
+            onAssign={props.hasAudio ? props.onAssignTime : undefined}
+            onMenu={(id, event) => props.onRowMenu({ layerId: layer.id, unitId: id }, name, event)}
           />
-        )}
-      </div>
+        ) : null}
+      </Fragment>
     );
   });
   return (
@@ -441,9 +501,22 @@ export function restoreBody(
   onEditBody: (unitId: string, text: string, savedText: string) => void,
   key: string,
   unit: DesktopPlaybackUnit,
-  event: KeyboardEvent<HTMLInputElement>,
+  event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
   stop: () => void,
+  next?: () => void,
 ) {
+  if (
+    featureFlags.desktopTranscriptionUntimedEnabled &&
+    unit.timed === false &&
+    next &&
+    event.key === 'Enter' &&
+    !event.shiftKey &&
+    !event.nativeEvent.isComposing
+  ) {
+    event.preventDefault();
+    next();
+    return;
+  }
   if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
   event.preventDefault();
   onEditBody(key, unit.text, unit.text);

@@ -106,7 +106,7 @@ export async function savePointMove(input: {
   if (api === null) throw new Error('desktop host is missing');
   await api.movePoint(input.sessionId, {
     id: input.pointId,
-    timeMs: clampPointMs(input.timeMs, input.durationSec),
+    timeMs: input.durationSec > 0 ? clampPointMs(input.timeMs, input.durationSec) : input.timeMs,
   });
 }
 
@@ -131,4 +131,14 @@ export function neighborPoint(
   if (step === 'home') return points[0];
   if (step === 'end') return points[points.length - 1];
   return points[index + step];
+}
+
+export function seekMenuPoint(
+  menu: PointMenuState | null,
+  layers: readonly PointLayer[],
+  seekTo: (seconds: number) => void,
+): void {
+  if (!menu) return;
+  const point = sortedLayerPoints(layers, menu.layerId).find((row) => row.id === menu.pointId);
+  if (point) seekTo(point.timeMs / 1000);
 }

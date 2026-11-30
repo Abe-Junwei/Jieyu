@@ -7,12 +7,18 @@ export function segmentMenuActions(
     splitDisabledReason?: (unitId: string, time?: number) => string | undefined;
     canMerge?: (unitId: string) => boolean;
     onMerge?: (unitId: string) => void;
+    onAssignTime?: (unitId: string) => void;
+    onClearTime?: (unitId: string) => void;
+    hasAudio?: boolean;
+    units?: readonly { id: string; timed?: boolean }[];
   },
 ): {
   onAskSplit?: () => void;
   splitDisabledReason?: string | undefined;
   canMerge?: boolean;
   onAskMerge?: () => void;
+  onAskAssign?: () => void;
+  onAskClearTime?: () => void;
 } {
   const unitId = menu?.unitId;
   const split =
@@ -27,10 +33,35 @@ export function segmentMenuActions(
             if (unitId) props.onSplit?.(unitId, menu?.splitTime);
           },
         };
-  if (props.onMerge === undefined || menu?.sub === true) return split;
+  const clear =
+    props.onClearTime &&
+    unitId !== undefined &&
+    props.units?.find((unit) => unit.id === unitId)?.timed !== false
+      ? {
+          onAskClearTime: () => {
+            closeMenu();
+            props.onClearTime?.(unitId);
+          },
+        }
+      : {};
+  const assign =
+    props.onAssignTime === undefined ||
+    props.hasAudio !== true ||
+    unitId === undefined ||
+    props.units?.find((unit) => unit.id === unitId)?.timed !== false
+      ? {}
+      : {
+          onAskAssign: () => {
+            closeMenu();
+            props.onAssignTime?.(unitId);
+          },
+        };
+  if (props.onMerge === undefined || menu?.sub === true) return { ...split, ...assign, ...clear };
   const allowed = unitId !== undefined && menu?.sub !== true && props.canMerge?.(unitId) === true;
   return {
     ...split,
+    ...assign,
+    ...clear,
     canMerge: allowed,
     onAskMerge: () => {
       closeMenu();

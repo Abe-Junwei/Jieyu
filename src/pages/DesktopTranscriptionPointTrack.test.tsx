@@ -24,6 +24,8 @@ function api(partial: Partial<DesktopPointTrackApi>): DesktopPointTrackApi {
     editPoint: vi.fn(),
     seekSelected: vi.fn(),
     deleteSelected: vi.fn(),
+    movePoint: vi.fn(),
+    deletePoint: vi.fn(),
     commitLabel: vi.fn(),
     cancelEdit: vi.fn(),
     shownTimeMs: (point) => point.timeMs,
