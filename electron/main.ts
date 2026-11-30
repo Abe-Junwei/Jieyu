@@ -309,6 +309,8 @@ function openUserProjectSession(folder: string): { sessionId: string } {
   return opened;
 }
 
+const textProjectStarts = new Map<string, { title: string; sessionId: string }>();
+
 function registerIpc(): void {
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
@@ -412,6 +414,34 @@ function registerIpc(): void {
       if (!alreadyAllowed) allowedProjectFolders.delete(resolved);
       throw error;
     }
+  });
+
+  handle('desktop:start-text-project', (title: unknown, operationId: unknown) => {
+    if (
+      typeof title !== 'string' ||
+      !title.trim() ||
+      title.length > 1000 ||
+      typeof operationId !== 'string' ||
+      !/^[0-9a-f-]{36}$/i.test(operationId)
+    )
+      throw new Error('invalid text project');
+    const kept = textProjectStarts.get(operationId);
+    if (kept) {
+      if (kept.title !== title) throw new Error('text project operation changed');
+      desktopSessionFolder(kept.sessionId);
+      return { sessionId: kept.sessionId };
+    }
+    const root = path.resolve(app.getPath('documents'), '解语');
+    fs.mkdirSync(root, { recursive: true });
+    const base = projectFolderForNewImport(root, title, () => false);
+    let folder = base;
+    for (let n = 2; fs.existsSync(folder); n += 1) folder = `${base} ${n}`;
+    fs.mkdirSync(folder);
+    allowedProjectFolders.add(folder);
+    const opened = openUserProjectSession(folder);
+    bindDesktopMediaSession(opened.sessionId);
+    textProjectStarts.set(operationId, { title, sessionId: opened.sessionId });
+    return opened;
   });
 
   handle('desktop:import-recording', async (sessionId: unknown) => {

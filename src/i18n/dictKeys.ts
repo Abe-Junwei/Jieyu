@@ -255,6 +255,8 @@ export const DICT_KEYS = [
   'app.desktopTranscription.layerHeaderCollapse',
   'app.desktopTranscription.layerHeaderExpand',
   'app.desktopTranscription.waveformPlaceholder',
+  'app.desktopTranscription.startTitle',
+  'app.desktopTranscription.startMessage',
   'app.desktopTranscription.noAudioTitle',
   'app.desktopTranscription.noAudioMessage',
   'app.desktopTranscription.noLayerMessage',

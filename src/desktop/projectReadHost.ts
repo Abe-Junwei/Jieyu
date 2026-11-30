@@ -6,6 +6,7 @@ import type {
 export interface DesktopReadHost {
   projectReadEnabled: boolean;
   chooseDesktopFolder(): Promise<{ sessionId: string } | { cancelled: true }>;
+  startTextProject?(title: string, operationId: string): Promise<{ sessionId: string }>;
   importRecording?(
     sessionId: string | null,
   ): Promise<

@@ -64,7 +64,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     const seen = live.current;
     if (
       !featureFlags.desktopTranscriptionUntimedEnabled ||
-      !seen.sessionId ||
+      (!seen.sessionId && (kind !== 'new' || !seen.startTextProject)) ||
       !seen.desktopCall ||
       busy ||
       nextController.busy ||
@@ -80,7 +80,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
           setChoice('');
           attempt.current = null;
           if (kind === 'new') {
-            setOffer({ kind, key: keyOf(live.current), sessionId: seen.sessionId! });
+            setOffer({ kind, key: keyOf(live.current), sessionId: seen.sessionId });
             return;
           }
           const layer = untimedCommandLayer(seen);
@@ -160,7 +160,18 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
         else if (offer.kind === 'new')
           attempt.current = {
             id,
-            exec: () => client.createTextManuscript(offer.sessionId, { und: choice }, id),
+            exec: async () => {
+              let sessionId = offer.sessionId;
+              if (sessionId === null) {
+                try {
+                  sessionId = (await seen.startTextProject!(choice, id)).sessionId;
+                } catch {
+                  throw new Error('edit outcome is unknown');
+                }
+              }
+              const row = await client.createTextManuscript(sessionId, { und: choice }, id);
+              return { ...row, ...(offer.sessionId === null ? { sessionId } : {}) };
+            },
           };
         else {
           const target = { unitIds: offer.unitIds, afterId: choice || null };
@@ -178,7 +189,8 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
       setOffer(null);
       toast.showToast(t(input.locale, 'app.desktopTranscription.commandSaved'), 'success');
       if (offer.kind === 'new') {
-        seen.selectManuscript((result as { id: string }).id);
+        const row = result as { id: string; sessionId?: string };
+        seen.selectManuscript(row.id, row.sessionId);
         return;
       }
       try {

@@ -146,7 +146,10 @@ export function untimedCommandView({
                 disabled={busy || (currentOffer.kind === 'new' && !title.trim())}
                 onClick={() => void execute()}
               >
-                {t(input.locale, 'app.desktopTranscription.confirmUntimed')}
+                {t(
+                  input.locale,
+                  frozen ? 'app.desktopRead.leaveRetry' : 'app.desktopTranscription.confirmUntimed',
+                )}
               </button>
             </>
           }

@@ -374,6 +374,7 @@ function DesktopTranscriptionWorkspace() {
     leave: filter.leaveRef.current,
   });
   const untimed = useDesktopUntimedCommands({
+    startTextProject: host?.startTextProject,
     locale,
     sessionId: read.sessionId,
     model: read.model,
@@ -391,7 +392,10 @@ function DesktopTranscriptionWorkspace() {
     },
     prepareText: draft.persistForStructure,
     committedText: draft.structureCommitted,
-    selectManuscript: read.selectManuscript,
+    selectManuscript: (id, sessionId) => {
+      if (sessionId) read.adoptOpenedSession(sessionId);
+      read.selectManuscript(id, undefined, sessionId);
+    },
   });
   const sideActions = useRef({ draft, read, selection, oral, laneChrome, timing });
   sideActions.current = { draft, read, selection, oral, laneChrome, timing };
@@ -579,7 +583,15 @@ function DesktopTranscriptionWorkspace() {
                   </button>
                 </div>
               ) : (
-                <DesktopNoAudioState onImport={read.importRecording} />
+                <DesktopNoAudioState
+                  onImport={read.importRecording}
+                  {...(featureFlags.desktopTranscriptionUntimedEnabled
+                    ? {
+                        onNewText: () => void untimed.ask('new'),
+                        busy: untimed.busy,
+                      }
+                    : {})}
+                />
               )
             ) : null}
             {timing.dialog}

@@ -310,6 +310,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerHeaderExpand': 'Expand layer header',
   'app.desktopTranscription.waveformPlaceholder':
     'Waveform and timeline reuse follows later slice-1 tasks',
+  'app.desktopTranscription.startTitle': 'Start transcribing',
+  'app.desktopTranscription.startMessage': 'Import a recording, or start a text manuscript and link a recording later.',
   'app.desktopTranscription.noAudioTitle': 'No recording yet',
   'app.desktopTranscription.noAudioMessage':
     'After you import a recording, the waveform and segments show up here.',

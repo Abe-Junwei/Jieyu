@@ -3430,9 +3430,8 @@
   resize: vertical;
 }
 
-.desktop-tx-lane:has(textarea.timeline-annotation-input) {
-  height: max(var(--lane-height, 54px), 200px);
-  min-height: max(var(--lane-height, 54px), 200px);
+.desktop-tx-workspace.is-no-audio .desktop-tx-lane__body {
+  overflow-x: auto;
 }
 
 .desktop-tx-lane textarea.timeline-annotation-input {

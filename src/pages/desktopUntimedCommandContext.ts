@@ -10,11 +10,13 @@ export type UntimedCommandOffer =
       key: string;
       sessionId: string;
     }
-  | { kind: 'new'; key: string; sessionId: string }
+  | { kind: 'new'; key: string; sessionId: string | null }
   | { kind: 'order'; unitIds: string[]; baseline: string; key: string; sessionId: string };
 export interface UntimedCommandInput {
   locale: Locale;
   sessionId: string | null;
+  startTextProject?:
+    ((title: string, operationId: string) => Promise<{ sessionId: string }>) | undefined;
   model: DesktopProjectRead | null;
   desktopCall: Call | undefined;
   selectedIds: readonly string[];
@@ -28,7 +30,7 @@ export interface UntimedCommandInput {
   restoreAll: () => void;
   prepareText: () => Promise<boolean>;
   committedText: () => void;
-  selectManuscript: (id: string) => void;
+  selectManuscript: (id: string, sessionId?: string) => void;
 }
 
 export function untimedScopeKey(seen: UntimedCommandInput): string {

@@ -668,3 +668,145 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     });
   });
 }
+
+test('1b7 compact editor and wheel reach later text paragraphs', async () => {
+  await fixture('zh-CN', async ({ page }) => {
+    await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+    await page
+      .getByRole('dialog')
+      .getByLabel(/^(Manuscript title|文稿标题)$/)
+      .fill('scroll draft');
+    await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+    await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+    await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('textbox')
+      .fill(
+        '旁支：Tana、Capacities、Reflect、Logseq、Roam（结构／双向链接强）。\n\n后面的语段也要能编辑\n\n最后一段',
+      );
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^(Create 3 paragraphs|新建 3 段)$/ })
+      .click();
+    const editor = page.locator('.desktop-tx-lane textarea').first();
+    await expect(editor).toBeVisible();
+    expect((await editor.boundingBox())!.height).toBeLessThan(100);
+    const body = page.locator('.desktop-tx-lane__body').first();
+    await editor.hover();
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -900);
+    await page.keyboard.up('Control');
+    await expect
+      .poll(() => body.evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBeGreaterThan(100);
+    await body.evaluate((el) => {
+      el.scrollLeft = 0;
+    });
+    await editor.hover();
+    await page.mouse.wheel(500, 0);
+    await expect.poll(() => body.evaluate((el) => el.scrollLeft)).toBeGreaterThan(100);
+    await editor.fill(Array.from({ length: 20 }, (_, i) => `line ${i}`).join('\n'));
+    await editor.hover();
+    const before = await body.evaluate((el) => el.scrollLeft);
+    await page.mouse.wheel(0, 200);
+    await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await body.evaluate((el) => el.scrollLeft)).toBe(before);
+    await editor.press('Escape');
+    const later = page.locator('.desktop-tx-lane .timeline-annotation').last();
+    await later.click();
+    await later.click();
+    await expect(later.locator('textarea')).toBeFocused();
+    await page.screenshot({ path: test.info().outputPath('1b7-compact-editor-scroll.png') });
+  });
+});
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 start empty without a recording creates a text manuscript ${locale}`, async () => {
+    const title = `jieyu-1b7-empty-${crypto.randomUUID()}`;
+    let folder = '';
+    let app = await launch('1b7-empty', undefined, undefined, [], locale);
+    try {
+      folder = await app.evaluate(
+        (main, title) =>
+          `${(main as unknown as { app: { getPath: (name: string) => string } }).app.getPath('documents')}/解语/${title}`,
+        title,
+      );
+      let page = await app.firstWindow();
+      await page.getByRole('link', { name: transcription }).click();
+      const empty = page.getByTestId('desktop-no-audio');
+      await expect(
+        empty.getByRole('heading', { name: /^(Start transcribing|开始转写)$/ }),
+      ).toBeVisible();
+      await expect(
+        empty.getByRole('button', { name: /^(Import recording…|导入录音…)$/ }),
+      ).toBeVisible();
+      await app.evaluate((main) => {
+        const { dialog, ipcMain } = main as unknown as {
+          dialog: { showOpenDialog: () => Promise<unknown> };
+          ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> };
+        };
+        dialog.showOpenDialog = async () => {
+          throw new Error('new text must not open a folder picker');
+        };
+        const original = ipcMain._invokeHandlers.get('desktop:start-text-project');
+        if (!original) throw new Error('text project handler missing');
+        let dropped = false;
+        ipcMain._invokeHandlers.set('desktop:start-text-project', async (...args) => {
+          const result = await original(...args);
+          (globalThis as { flowSession?: unknown }).flowSession = result;
+          if (!dropped) {
+            dropped = true;
+            throw new Error('lost project-start reply');
+          }
+          return result;
+        });
+      });
+      await empty.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Cancel|取消)$/ })
+        .filter({ hasText: /^(Cancel|取消)$/ })
+        .click();
+      await expect(empty).toBeVisible();
+      await empty.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).click();
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .fill(title);
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await page.getByRole('button', { name: /^(Retry save|重试保存)$/ }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      const session = await chosenSessionId(app);
+      const manuscripts = await desktopCall<{ id: string; mediaId: string | null }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      expect(manuscripts).toHaveLength(1);
+      expect(manuscripts[0]!.mediaId).toBeNull();
+      expect(
+        await desktopCall(page, session, 'layers.list', { manuscriptId: manuscripts[0]!.id }),
+      ).toEqual([]);
+      expect(await desktopCall(page, session, 'media.list', {})).toEqual([]);
+      await expect(
+        page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }),
+      ).toBeVisible();
+      await page.screenshot({ path: test.info().outputPath(`1b7-empty-start-${locale}.png`) });
+      await app.close();
+      app = await launch('1b7-empty-reopen', undefined, undefined, [], locale);
+      page = await app.firstWindow();
+      await stubFolderDialog(app, folder);
+      await rememberChosenSession(app);
+      await page.getByRole('button', { name: openFolder }).click();
+      const reopened = await chosenSessionId(app);
+      expect(await desktopCall(page, reopened, 'manuscripts.list', {})).toEqual(manuscripts);
+      expect(await desktopCall(page, reopened, 'media.list', {})).toEqual([]);
+    } finally {
+      await app.close();
+      if (folder) rmSync(folder, { recursive: true, force: true });
+    }
+  });
+}
