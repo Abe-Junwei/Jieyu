@@ -19,13 +19,13 @@ const model = {
 const call = vi.fn(),
   refresh = vi.fn(),
   committed = vi.fn();
-function Harness(props: { revision?: number }) {
+function Harness(props: { revision?: number; model?: DesktopProjectRead; selectedIds?: string[] }) {
   const c = useDesktopUntimedCommands({
     locale: 'en-US',
     sessionId: 'session',
-    model,
+    model: props.model ?? model,
     desktopCall: call,
-    selectedIds: [],
+    selectedIds: props.selectedIds ?? [],
     revision: props.revision ?? 0,
     refresh,
     leave: (go) => go(),
@@ -169,4 +169,33 @@ it('1b7 does not write Enter before the complete view is rendered and cancels a 
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Deferred Enter' })));
   view.rerender(<Deferred active={false} revision={3} manuscriptId="ms" />);
   await waitFor(() => expect(nextUnit).toBe(true));
+});
+
+it('1b7 explains an aligned-anchor reorder rejection and retains the frozen form for cancellation', async () => {
+  const selected = {
+    ...model,
+    layers: [
+      {
+        ...model.layers[0],
+        units: [
+          { id: 'u', text: 'one', startMs: null, endMs: null, sortOrder: 0, parentUnitId: null },
+        ],
+      },
+    ],
+  } as unknown as DesktopProjectRead;
+  call.mockImplementation(async (_session, method) => {
+    if (method === 'units.reorderPreview') return { baseline: 'basis' };
+    if (method === 'units.inspectEdit') return { status: 'not-submitted' };
+    throw new Error(
+      "Error invoking remote method 'desktop:call': Error: reorder crosses aligned anchor",
+    );
+  });
+  render(<Harness model={selected} selectedIds={['u']} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Reorder paragraphs' }));
+  await screen.findByRole('dialog');
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('cross an aligned segment');
+  expect(screen.getByRole('combobox')).toBeEnabled();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

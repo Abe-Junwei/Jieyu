@@ -375,6 +375,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect
         .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: pending.id }))
         .toMatchObject({ startMs: null, endMs: null });
+      const beforeOrder = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      await page.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }).click();
+      const reorder = page.getByRole('dialog');
+      await reorder.getByRole('button', { name: confirm }).click();
+      await expect(reorder.getByRole('alert')).toContainText(
+        locale === 'en-US' ? 'cross an aligned segment' : '跨越已赋时语段',
+      );
+      expect(await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).toEqual(
+        beforeOrder,
+      );
+      await reorder
+        .getByRole('button', { name: /^(Cancel|取消)$/ })
+        .last()
+        .click();
       await page.screenshot({ path: test.info().outputPath(`1b7-alignment-${locale}.png`) });
     });
   });

@@ -147,7 +147,7 @@ env -u ELECTRON_RUN_AS_NODE JIEYU_VITE_DEV_SERVER=http://127.0.0.1:5173 JIEYU_DE
 只打开项目副本。手测后若切回 Node Vitest，先 `npm rebuild better-sqlite3`；Electron 与 Node 的原生模块重编译不要并行。依次操作：文稿菜单新建文字稿→建转写层→粘贴含空行和段内换行的三段→在正文普通粘贴→Shift+Enter／Enter／空 Enter／Esc→多选调序→拆分并指定子段分界→混合合并看全部损失→一步撤销→关联录音看越界列表→补时拖选后先取消再确认→解除整树时间→解除录音后编辑已有点→撤销→正常关闭重开。分别切英文／中文、亮／暗和窄窗检查。此段是抽验步骤，不代表用户已手测。
 
 
-最终本地门禁：`npm run check:changed` 33 文件 253 项全过（含 33k 单位语料分页、JYT/JYM null 引用往返）；`npm run typecheck`、`npm run check:all`（含 architecture／CSS／a11y／哈希／docs／选择器／R1–R8／精稿／格式边界）、`npm run check:dev-agent-workflow-verify` 全通过。用户原库和媒体的 SHA-256 与备份前清单再次一致。既有 docs 路由 WARN 及架构接近上限的 WARN 仍由门禁原样报告，没有提高阈值或新增 skip。原主检出保持原样。
+最终本地门禁：`npm run check:changed` 33 文件 254 项全过（含 33k 单位语料分页、JYT/JYM null 引用往返）；`npm run typecheck`、`npm run check:all`（含 architecture／CSS／a11y／哈希／docs／选择器／R1–R8／精稿／格式边界）、`npm run check:dev-agent-workflow-verify` 全通过。用户原库和媒体的 SHA-256 与备份前清单再次一致。既有 docs 路由 WARN 及架构接近上限的 WARN 仍由门禁原样报告，没有提高阈值或新增 skip。原主检出保持原样。
 
 
 跨层续核：Electron 的连续子段用例同时验证细分层 Enter 后新段确实获得编辑焦点，再从工具栏粘贴到该细分层／同一父段，主层数量不变。命令按完整选中对象的实际归属解析目标，混层不静默降为主层追加；迟到响应也核对完整选择，防止旧回复覆盖新选段。页壳和卡片的 editRequest 各按 nonce 只消费一次，不在后续刷新时抢回焦点。
@@ -156,4 +156,6 @@ env -u ELECTRON_RUN_AS_NODE JIEYU_VITE_DEV_SERVER=http://127.0.0.1:5173 JIEYU_DE
 
 拆分全集续核：除主层以外，细分层的独立语段也进入同一拆分入口；关联正文的光标携带自己的文字层和正文，即使译文比宿主长也不会被误判越界。补充光标来源回归与中英文真实细分段拆分，依然不产生毫秒切点。
 
-最后的显示边界：已关联媒体但整层尚无已赋时锚点，30 段过密时同样收为可展开组；纯文字轴继续独立卡。中英文 Electron 展开及存库 null 读回已验证，最终完整轮次 14/14、退出码 0；分组后补时按钮按目标组限定，未用宽选择器混取其他段。整片 check:changed 最终一轮 33 文件 253 项全通过。
+最后的显示边界：已关联媒体但整层尚无已赋时锚点，30 段过密时同样收为可展开组；纯文字轴继续独立卡。中英文 Electron 展开及存库 null 读回已验证，最终完整轮次 14/14、退出码 0；分组后补时按钮按目标组限定，未用宽选择器混取其他段。整片 check:changed 最终一轮 33 文件 254 项全通过。
+
+调序拒绝反馈：跨锚点、非法连续同父选择及过期预览已有明确中英文原因。真实 Electron 的 IPC 错误前缀同片处理；中英文实际确认后断言具体原因及数据库零写入，并保留表单取消入口。最终这一轮 Electron 14/14、退出码 0；整片 check:changed 33 文件 254 项、check:all、typecheck、严格 lint、docs/workflow 均通过。

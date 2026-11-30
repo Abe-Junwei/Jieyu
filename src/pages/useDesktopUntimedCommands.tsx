@@ -40,18 +40,20 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
   });
   const keyOf = untimedScopeKey;
   const same = (key: string) => key === keyOf(live.current);
-  const report = (failure: unknown) =>
-    setError(
-      viewFailure(
-        failure,
-        t(
-          input.locale,
-          failure instanceof Error && failure.message === 'edit outcome is unknown'
-            ? 'app.desktopTranscription.untimedUnknown'
-            : 'app.desktopTranscription.untimedFailed',
-        ),
-      ),
-    );
+  const report = (failure: unknown) => {
+    const message = failure instanceof Error ? failure.message : '';
+    const key =
+      message === 'edit outcome is unknown'
+        ? 'app.desktopTranscription.untimedUnknown'
+        : message.includes('stale')
+          ? 'app.desktopTranscription.untimedStale'
+          : message.includes('reorder crosses aligned anchor')
+            ? 'app.desktopTranscription.reorderAnchorBlocked'
+            : message.includes('reorder ')
+              ? 'app.desktopTranscription.reorderSelectionBlocked'
+              : 'app.desktopTranscription.untimedFailed';
+    setError(viewFailure(failure, t(input.locale, key)));
+  };
   function cancel() {
     if (busy || frozen) return;
     attempt.current = null;
