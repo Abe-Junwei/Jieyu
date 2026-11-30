@@ -135,10 +135,10 @@ listUnits 按层／sort_order／id；corpus 新游标以稿／层／sort_order�
 npx vite build --config electron/vite.config.ts
 npx vite build --config electron/vite.preload.config.ts
 node node_modules/@electron/rebuild/lib/cli.js -f -w better-sqlite3
-VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED=true npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED=true VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED=true npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-终端二仍在同一工作树，用独立 profile 打开真正的桌面窗口：
+上述同时显式开启既有 1b-6 批量编辑与本片未赋时编辑两个试用开关，才能抽验多选插入／调序及 N 段合并；不修改任何生产默认值。终端二仍在同一工作树，用独立 profile 打开真正的桌面窗口：
 
 ```sh
 env -u ELECTRON_RUN_AS_NODE JIEYU_VITE_DEV_SERVER=http://127.0.0.1:5173 JIEYU_DESKTOP_USER_DATA=/tmp/jieyu-1b7-manual npx electron electron/dist/main.js
