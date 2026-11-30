@@ -138,34 +138,34 @@ depends_on:
   - 门禁：`npm run typecheck`、上述定向 Vitest、`npm run check:architecture-guard`、`npm run check:docs-governance`；界面改动跑 `npm run check:changed -- --base <本片基线>`，以及 `npm run test:e2e:desktop-project -- --grep "point"` 和 `npm run test:e2e:chromium`。全量 desktop-flow 交 CI；证据齐全才勾选本条。
   - 本地验收（2026-11-25）：`typecheck`、`check:desktop-selectors`、`check:architecture-guard`、CSS 三件套、`check:docs-governance`、`check:dev-agent-workflow-verify` 与 `git diff --check` 通过。14 个定向 Vitest 文件共 106 项通过，覆盖点操作／回执／撤销／层恢复／调时／项目读回／导出与页面。Electron `--grep "point layer"` 1 项通过：真实鼠标建点与拖移、标签、Esc 取消、右键删除、⌘Z／⌘⇧Z、关库重开；pointercancel 由 controller 定向测试覆盖。PR CI 全量 desktop-flow 尚待通过。
   - 2026-11-25 A1 审查回归：补充单击时间不变、菱形/引导线中心一致、标签再次点击编辑、Esc 分层退出、输入控件不误删点、读数不裁切和松手移除的 Electron 断言；异步切稿与交错标签保存由 `desktopTranscriptionPointRegression.test.tsx` 覆盖。验证结果见本次任务报告，不据此关闭 PR CI 关账项。
-- [ ] 1b-6（[#566](https://github.com/Abe-Junwei/Jieyu/issues/566)）其余入口：多选（批量改说话人、批量删除、多段一次合并）、说话人与备注、修改确信程度、说话人目录筛选（FR-032）、部分转写（FR-066/068）、馆藏音频手动定位（FR-082）。单段指派与清除已改到 #600。本片仍做批量改说话人、新建说话人、说话人与备注、目录筛选；上下文栏的指派留在本片 → 验证：同上
+- [x] 1b-6（[#566](https://github.com/Abe-Junwei/Jieyu/issues/566)）其余入口：多选（批量改说话人、批量删除、多段一次合并）、说话人与备注、修改确信程度、说话人目录筛选（FR-032）、部分转写（FR-066/068）、馆藏音频手动定位（FR-082）。单段指派与清除已改到 #600。本片仍做批量改说话人、新建说话人、说话人与备注、目录筛选；上下文栏的指派留在本片 → 验证：同上
   - 2026-11-25 调研规划已起草：[详细计划](../../plans/1b-6-转写批量编辑-实施规划-2026-11-25.md)、[外部一手证据](../../plans/1b-6-转写批量编辑-调研-2026-11-25.md)。依赖修订为 6r 现有备注缺陷独立处理、6p 行为不变拆分 → 6c 格式/领域 → 6d；另有 6a 选择 → 6b 说话人/筛选，6c UI 集成依赖 6a/6b，最终 6e 汇总验收；产品语义已于 2026-11-25 逐项确认；格式 ADR 与精稿待补，未实施。
 - [ ] 1b-7（[#584](https://github.com/Abe-Junwei/Jieyu/issues/584)）无录音文稿与逐段补时间：按顺序和字数排版、只按文字位置拆分、部分对齐夹在前后已对齐段之间；合并一有一无则结果无时间并在确认框说明；两段都没有时间的相邻合并也留在本片；解除录音关联保留已有时间和点。表结构不在本片 → 验证：同上
 - [ ] 自动分段（[#604](https://github.com/Abe-Junwei/Jieyu/issues/604)）沿用现有 VAD（FR-072）：仅在当前转写层空白区间生成新段（严格 0 ms 不重叠、不改已有段），整批一次事务提交并作为同一步可撤销，失败有提示。依赖 1b-0 毫秒与 1b-2 新建／撤销 → 验证：单库与页面 vitest + 桌面流程（写→关→重开读回）
 - [ ] 旧页台账关账（[S7 对照](../desktop-legacy-isolation/tasks.md#s7-台账关账对照)）：`scripts/old-path-exit.record.json` 的 `features` 中 `home`、`transcription`、`language-metadata`、`orthography`、`orthography-bridge` 改为 `ported`，填桌面测试与决定；旧测试的业务断言在桌面测试里有对应 → 验证：`npm run check:old-path-exit`
 - [ ] 收尾（[#567](https://github.com/Abe-Junwei/Jieyu/issues/567)）：flag 开路径完整桌面流程；自用一周后决定默认值；用户本人抽验 → 验证：主路线图 1b 退出条件
 
-## 1b-6 当前收口状态（2026-11-29）
+## 1b-6 当前收口状态（2026-11-30 核对）
 
-历史计划里的“未实施”不代表当前状态。实际交付按本表及下方逐轮实机记录核对；CI 和用户最终抽验单独登记。
+历史计划里的“未实施”不代表当前状态。实际交付按本表及下方逐轮实机记录核对；最终 CI、PR 与用户抽验已登记在文末「最终收口状态」。
 
 | 切片 | 当前状态 | 验证与剩余门 |
 | --- | --- | --- |
-| 6p 合并模块边界 | 已拆纯计算、预览/写入与快照；公开两段入口保留 | 定向领域/控制器回归与两段实机；最终主线 CI 待登记 |
+| 6p 合并模块边界 | 已拆纯计算、预览/写入与快照；公开两段入口保留 | 定向领域/控制器回归与两段实机；最终主线 CI 已通过，见文末 |
 | 6a 多选与目标 | 波形/文本/子层/快捷键共用明确集合，跨结构行不混选 | 子层完整批量、选择清理及主稿副本实机已验证 |
 | 6s 跳过处理 | 单段/批量 set、混合状态恢复、no-op 与一步撤销/重做 | 中英文完整流程及回执故障实机已验证；false 路径另验 |
 | 6b 目录与筛选 | 目录搜索、多选/未标注/全部、全层投影、写入保护、原子指派 | 用户已明确手测通过；隔离副本复验含迟到预览与提交丢回复 |
 | 6c 按层确信和备注 | 格式 36、空载体、按层判断与批量备注已接通 | 领域/交换/关闭重开与中英文完整流程；正文编辑保留判断以 ADR-0149 为准 |
 | 6d N 段合并 | 一次提交/一个最终身份/一步撤销，完整来源映射 | 用户项目副本边界矩阵含尾段排序、故障、子段、草稿、录音上限与重开 |
 | 6r 载体安全 | 清空正文保备注/录音/确信；最后录音删除与文本撤销保留空备注载体 | 注册入口回归、两次重开和项目副本 UI 删除最后录音已验证 |
-| 6e 部分转写/无原文译释/手动定位 | 既有能力完整接通，已补连续实机链 | 中英文用户项目副本与真实模拟麦克风录音；新增三条行为待用户最终抽验 |
+| 6e 部分转写/无原文译释/手动定位 | 既有能力完整接通，已补连续实机链 | 中英文用户项目副本与模拟麦克风录音；新增三条用户最终抽验全部通过 |
 
 - [x] 用户已授权完整实施与本轮收口，复用现有组件和 Pixso 精稿，不新增完成率等能力。
 - [x] 原生鼠标录音 More 失败有红绿证据：pointerdown 与 pointerup 之间外部操作条收起，已修共享按压和焦点保持；无 force/DOM click 绕过业务入口。
 - [x] 正文编辑保留确信的已确认修订落入正式 ADR-0149；旧 ADR-0147 保留为 superseded 历史。
 - [x] 格式化后按既有模块职责拆分键盘/光标与菜单展示，未提高行数/钩子阈值或压行绕过。
 - [x] 独立主线提交与 [PR #665](https://github.com/Abe-Junwei/Jieyu/pull/665) 已登记；各轮 CI 结果见下方，最终状态以 PR 当前提交检查为准。
-- [ ] 本轮新增 6e 三条路径由用户最终抽验；通过后才关闭 #566。
+- [x] 本轮新增 6e 三条路径用户最终抽验全部通过，#566 已关闭，见文末证据。
 
 实现与本机回归不替代最终 CI、用户抽验或 #567 的自用一周/默认值决定。安装包和真实 Whisper 验收按首发总门管理。本轮使用真实麦克风 API 的模拟设备与模拟 STT，明确不声称真实模型验收。
 
@@ -320,3 +320,10 @@ CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最�
 
 
 最新主线完整 desktop-flow 已实际跑完：127 passed / 3 skipped / 3 failed（11.5m）。1b-6 project-flow/边界矩阵通过；新合入手册流程的重开断言仍依赖可能因正文溢出而移除的 title，改为核对实际 .timeline-annotation-text，再进入输入框核对值。练习项目测试硬编码 homedir/Documents，Linux 的 Electron documents 目录并不保证该位置；现为测试隔离 Documents 目录，创建、关闭、按该实际目录重开并清理，仅人工合成数据。四条恢复/练习流程定向 **4 passed（26.9s）**，独立 Documents 的练习完整链再验 **1 passed（6.0s）**，FORCE_COLOR=1 且窗口隐藏。该提交 source/格式合同未改。整仓 quality 与最新 Chromium（120 passed / 3 skipped，F4 2 passed）本轮均通过；最终完整桌面重跑继续记录于 PR Checks。
+
+
+### 最终收口状态（2026-11-30 核对）
+
+[#566](https://github.com/Abe-Junwei/Jieyu/issues/566) 的完成验收记录：2026-11-29 用户对部分转写继续、无原文译文／口译、波形手动定位最终手测明确回复“全部通过”；此前 6b 搜索与多选筛选已通过。收口 [PR #665](https://github.com/Abe-Junwei/Jieyu/pull/665) 已合并，#566 已按 completed 关闭；上文各轮未完成／失败／待抽验均是历史阶段记录，不再表示当前状态。本次只核对记录，没有重跑产品测试。
+最终验证提交 31defd6b 的证据：[desktop-flow 130 passed／3 既有跳过及三平台 smoke](https://github.com/Abe-Junwei/Jieyu/actions/runs/46266485649)、[quality：Vitest 8387 passed／62 既有跳过](https://github.com/Abe-Junwei/Jieyu/actions/runs/46266485659)、[Chromium 121 passed／3 skipped，F4 2 passed](https://github.com/Abe-Junwei/Jieyu/actions/runs/46266507442)。没有新增 skip；本机用隐藏 Electron 和项目副本／合成项目。
+1b-7 依赖已验收的完整作用域、草稿／回执恢复、N 段拆合及备注／确信／说话人菜单合同；#567 自用观察期与默认开关、安装包及真实 Whisper 验收仍独立，不因 #566 关闭视为完成。父规格其他未完成切片继续保留，不整体勾完或删除。
