@@ -129,7 +129,22 @@ listUnits 按层／sort_order／id；corpus 新游标以稿／层／sort_order�
 
 ### 用户抽验入口
 
-在本工作树以 `VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED=true npm run dev` 启动桌面，仅打开项目副本。依次操作：文稿菜单新建文字稿→建转写层→粘贴含空行和段内换行的三段→在正文普通粘贴→Shift+Enter／Enter／空 Enter／Esc→多选调序→拆分并指定子段分界→混合合并看全部损失→一步撤销→关联录音看越界列表→补时拖选后先取消再确认→解除整树时间→解除录音后编辑已有点→撤销→正常关闭重开。分别切英文／中文、亮／暗和窄窗检查。此段是抽验步骤，不代表用户已手测。
+`npm run dev` 只启动桌面渲染器，不能当作 Electron 已启动。按已验证的 `scripts/desktop-project-flow.mjs` 准备主进程、preload 和原生 SQLite；在本工作树终端一执行：
+
+```sh
+npx vite build --config electron/vite.config.ts
+npx vite build --config electron/vite.preload.config.ts
+node node_modules/@electron/rebuild/lib/cli.js -f -w better-sqlite3
+VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED=true npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+终端二仍在同一工作树，用独立 profile 打开真正的桌面窗口：
+
+```sh
+env -u ELECTRON_RUN_AS_NODE JIEYU_VITE_DEV_SERVER=http://127.0.0.1:5173 JIEYU_DESKTOP_USER_DATA=/tmp/jieyu-1b7-manual npx electron electron/dist/main.js
+```
+
+只打开项目副本。手测后若切回 Node Vitest，先 `npm rebuild better-sqlite3`；Electron 与 Node 的原生模块重编译不要并行。依次操作：文稿菜单新建文字稿→建转写层→粘贴含空行和段内换行的三段→在正文普通粘贴→Shift+Enter／Enter／空 Enter／Esc→多选调序→拆分并指定子段分界→混合合并看全部损失→一步撤销→关联录音看越界列表→补时拖选后先取消再确认→解除整树时间→解除录音后编辑已有点→撤销→正常关闭重开。分别切英文／中文、亮／暗和窄窗检查。此段是抽验步骤，不代表用户已手测。
 
 
 最终本地门禁：`npm run check:changed` 33 文件 253 项全过（含 33k 单位语料分页、JYT/JYM null 引用往返）；`npm run typecheck`、`npm run check:all`（含 architecture／CSS／a11y／哈希／docs／选择器／R1–R8／精稿／格式边界）、`npm run check:dev-agent-workflow-verify` 全通过。用户原库和媒体的 SHA-256 与备份前清单再次一致。既有 docs 路由 WARN 及架构接近上限的 WARN 仍由门禁原样报告，没有提高阈值或新增 skip。原主检出保持原样。
