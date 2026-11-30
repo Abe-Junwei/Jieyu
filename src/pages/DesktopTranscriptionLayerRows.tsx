@@ -315,7 +315,7 @@ export function DesktopTranscriptionLayerRows(props: {
               <div
                 className="desktop-tx-lane__track"
                 style={
-                  props.zoomPxPerSec > 0
+                  props.zoomPxPerSec > 0 && props.duration > 0
                     ? { width: props.duration * props.zoomPxPerSec }
                     : undefined
                 }

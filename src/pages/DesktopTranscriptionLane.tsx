@@ -544,7 +544,11 @@ export function DesktopTranscriptionLane(props: {
             <div
               className="desktop-tx-lane__track"
               {...(props.layerId === null ? {} : { 'data-layer-id': props.layerId })}
-              style={props.zoomPxPerSec > 0 ? { width: duration * props.zoomPxPerSec } : undefined}
+              style={
+                props.zoomPxPerSec > 0 && duration > 0
+                  ? { width: duration * props.zoomPxPerSec }
+                  : undefined
+              }
               onPointerDown={(event) => {
                 setCreateLayerId(null);
                 setWaveDrag(false);

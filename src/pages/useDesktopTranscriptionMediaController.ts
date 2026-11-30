@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useWaveSurfer, type UseWaveSurferOptions } from '../hooks/media/useWaveSurfer';
 import { useTimelineViewport } from '../hooks/transcription/useTimelineViewport';
+import { TEXT_AXIS_PX_PER_SEC } from './desktopUntimedPlacement';
 import { usePlaybackHotkeys } from '../desktop/usePlaybackHotkeys';
 import type { AcousticOverlayMode } from '../utils/acousticOverlayTypes';
 import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
@@ -107,7 +108,12 @@ export function useDesktopTranscriptionMediaController(input: {
   const player = useWaveSurfer(waveformOptions);
   const spanSec = input.mediaUrl === null ? (input.documentSpanSec ?? 0) : player.duration;
   const viewportRef = input.mediaUrl === null ? input.tierContainerRef : player.waveformRef;
-  const fitPxPerSec = spanSec > 0 && waveWidth > 0 ? waveWidth / spanSec : 0;
+  const textAxis = input.mediaUrl === null && input.units.every((unit) => unit.timed === false);
+  const fitPxPerSec = textAxis
+    ? TEXT_AXIS_PX_PER_SEC
+    : spanSec > 0 && waveWidth > 0
+      ? waveWidth / spanSec
+      : 0;
   const maxZoomPercent =
     fitPxPerSec > 0 ? Math.max(200, Math.ceil((2000 / fitPxPerSec) * 100)) : 200;
   const zoomPxPerSec = fitPxPerSec > 0 ? Math.max(1e-9, fitPxPerSec * (zoomPercent / 100)) : 0;
@@ -130,7 +136,7 @@ export function useDesktopTranscriptionMediaController(input: {
     setZoomMode,
     fitPxPerSec,
     maxZoomPercent,
-    minZoomPercent: 100,
+    minZoomPercent: textAxis ? 1 : 100,
     zoomPxPerSec,
     documentSpanSec: spanSec,
     onLogicalTimelineScrollSync: setScrollLeftPx,
@@ -202,7 +208,18 @@ export function useDesktopTranscriptionMediaController(input: {
     zoomPxPerSec,
     scrollLeftPx,
     rulerView: viewport.projection.rulerView as { start: number; end: number } | null,
-    zoomToPercent: viewport.zoomToPercent,
+    zoomToPercent: (
+      percent: number,
+      anchor = 0.5,
+      mode: 'fit-all' | 'fit-selection' | 'custom' = 'custom',
+    ) =>
+      viewport.zoomToPercent(
+        textAxis && mode === 'fit-all' && spanSec > 0
+          ? Math.min(100, (waveWidth / spanSec / TEXT_AXIS_PX_PER_SEC) * 100)
+          : percent,
+        anchor,
+        mode,
+      ),
     zoomToUnit: viewport.zoomToUnit,
     playbackRate,
     volume,

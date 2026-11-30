@@ -39,6 +39,8 @@ function Harness(props: { revision?: number; model?: DesktopProjectRead; selecte
       {c.controls}
       {c.notice}
       {c.dialog}
+      <output data-testid="edit-request">{c.editRequest?.unitId}</output>
+      <button onClick={() => c.addAfter('ly')}>Add blank</button>
       <button onClick={() => void c.next('ly', 'unit', 'new\nbody', 'old')}>Enter next</button>
     </>
   );
@@ -200,4 +202,21 @@ it('1b7 explains an aligned-anchor reorder rejection and retains the frozen form
   expect(screen.getByRole('combobox')).toBeEnabled();
   fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('creates one blank paragraph directly and requests inline editing without a paste dialog', async () => {
+  let bodies: string[] | undefined;
+  call.mockImplementation(async (_session, method, input) => {
+    if (method === 'units.untimedInsertPreview') return { baseline: 'base', afterId: null };
+    if (method === 'units.createUntimed') {
+      bodies = input.texts;
+      return [{ id: 'blank', layerId: 'ly', text: '' }];
+    }
+    throw new Error(method);
+  });
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Add blank' }));
+  await waitFor(() => expect(bodies).toEqual(['']));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByTestId('edit-request')).toHaveTextContent('blank');
 });

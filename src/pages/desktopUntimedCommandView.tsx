@@ -35,7 +35,7 @@ export function untimedCommandView({
   busy: boolean;
   frozen: boolean;
   error: string;
-  currentOffer: UntimedCommandOffer | null;
+  currentOffer: Exclude<UntimedCommandOffer, { kind: 'add' }> | null;
   title: string;
   afterId: string;
   layer: { units: readonly { id: string; text: string }[] } | undefined;

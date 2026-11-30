@@ -1,15 +1,16 @@
 import type { DesktopProjectRead, UntimedCreateInput } from '../app/desktopProjectReadPageAccess';
 import type { Locale } from '../i18n';
 type Call = (sessionId: string, method: string, args: unknown) => Promise<unknown>;
+type InsertOffer = {
+  single: boolean;
+  input: Omit<UntimedCreateInput, 'texts'>;
+  afterLabel: string;
+  key: string;
+  sessionId: string;
+};
 export type UntimedCommandOffer =
-  | {
-      kind: 'paste';
-      single: boolean;
-      input: Omit<UntimedCreateInput, 'texts'>;
-      afterLabel: string;
-      key: string;
-      sessionId: string;
-    }
+  | (InsertOffer & { kind: 'paste' })
+  | (InsertOffer & { kind: 'add' })
   | { kind: 'new'; key: string; sessionId: string | null }
   | { kind: 'order'; unitIds: string[]; baseline: string; key: string; sessionId: string };
 export interface UntimedCommandInput {

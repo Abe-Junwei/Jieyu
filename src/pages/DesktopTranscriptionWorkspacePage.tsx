@@ -505,7 +505,9 @@ function DesktopTranscriptionWorkspace() {
         <div className="desktop-tx-workspace__main">
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
-          {hasAudio || featureFlags.desktopTranscriptionUntimedEnabled ? (
+          {hasAudio ||
+          (featureFlags.desktopTranscriptionUntimedEnabled &&
+            (read.model?.layers.length ?? 0) > 0) ? (
             <DesktopPlaybackControls
               locale={locale}
               playback={playback}
