@@ -192,7 +192,13 @@ function PointGuide(props: {
   zoomPxPerSec: number;
   dragging: boolean;
 }) {
-  const [box, setBox] = useState<{ left: number; top: number; height: number } | null>(null);
+  const [box, setBox] = useState<{
+    left: number;
+    top: number;
+    height: number;
+    clipLeft: number;
+    clipRight: number;
+  } | null>(null);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -216,31 +222,49 @@ function PointGuide(props: {
         return;
       }
       const left = tr.left + (props.timeMs / 1000) * props.zoomPxPerSec;
-      // The line is portaled to document.body, so the point lane's overflow
-      // does not clip it. Drop it once x leaves the visible timeline; otherwise
-      // a scrolled-out point keeps a fixed line over the layer labels.
+      // The line and its centered drag readout are portaled to document.body,
+      // so the lane's overflow does not clip them. Keep them inside the visible
+      // timeline: to the right of the layer name, and inside both the lane body
+      // and the waveform. A scrolled-out point must not leave a fixed line on
+      // the labels, and the readout must not hang over that column either.
       const viewport = track.closest('.desktop-tx-lane__body');
+      let clipLeft = -10000;
+      let clipRight = -10000;
       if (viewport instanceof HTMLElement) {
         const view = viewport.getBoundingClientRect();
-        if (left < view.left || left >= view.right) {
+        const label =
+          lane instanceof HTMLElement
+            ? lane.querySelector(':scope > .desktop-tx-layer-label')
+            : null;
+        const labelRight =
+          label instanceof HTMLElement ? label.getBoundingClientRect().right : view.left;
+        const visibleLeft = Math.max(view.left, labelRight, wr.left);
+        const visibleRight = Math.min(view.right, wr.right);
+        if (left < visibleLeft || left >= visibleRight) {
           setBox(null);
           return;
         }
+        clipLeft = visibleLeft - left;
+        clipRight = left + 1 - visibleRight;
       }
-      const next = { left, top: wr.top, height };
+      const next = { left, top: wr.top, height, clipLeft, clipRight };
       setBox((prev) =>
         prev !== null &&
         prev.left === next.left &&
         prev.top === next.top &&
-        prev.height === next.height
+        prev.height === next.height &&
+        prev.clipLeft === next.clipLeft &&
+        prev.clipRight === next.clipRight
           ? prev
           : next,
       );
     };
     measure();
     window.addEventListener('resize', measure);
+    // Waveform scrolling happens outside .desktop-tx-tiers. Capture on document
+    // still sees that scroll, and the lane-body scroll the tiers listener saw.
+    document.addEventListener('scroll', measure, true);
     const tiers = document.querySelector('.desktop-tx-tiers');
-    tiers?.addEventListener('scroll', measure, true);
     // Fold, font size, and lane height move the point lane without a window
     // resize or timeline scroll. A folded row is often swapped for a strip,
     // so size observation of the old lane never fires.
@@ -258,7 +282,7 @@ function PointGuide(props: {
     }
     return () => {
       window.removeEventListener('resize', measure);
-      tiers?.removeEventListener('scroll', measure, true);
+      document.removeEventListener('scroll', measure, true);
       layout?.disconnect();
     };
   }, [props.layerId, props.timeMs, props.zoomPxPerSec]);
@@ -272,6 +296,8 @@ function PointGuide(props: {
           '--point-guide-left': `${box.left}px`,
           '--point-guide-top': `${box.top}px`,
           '--point-guide-height': `${box.height}px`,
+          '--point-guide-clip-left': `${box.clipLeft}px`,
+          '--point-guide-clip-right': `${box.clipRight}px`,
         } as CSSProperties
       }
       aria-hidden

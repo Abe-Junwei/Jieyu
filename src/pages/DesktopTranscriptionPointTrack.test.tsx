@@ -282,6 +282,10 @@ describe('DesktopTranscriptionPointTrack', () => {
     expect(guideLeftPx()).toBe(labelWidth + pointOffsetPx);
     expect(guideHeight()).toBe('40px');
     expect(guideCoversRect(label.getBoundingClientRect())).toBe(false);
+    // The readout is centered on the line. Clip it at the lane edge so it
+    // cannot hang over the 148px label column.
+    const guide = document.querySelector<HTMLElement>('.desktop-tx-point-guide');
+    expect(guide?.style.getPropertyValue('--point-guide-clip-left')).toBe(`${-pointOffsetPx}px`);
 
     // 500ms at 100px/s sits 50px into the track. Scrolling 168px puts the
     // guide at x=30, inside the 148px label column, while the pin is clipped.
@@ -303,6 +307,49 @@ describe('DesktopTranscriptionPointTrack', () => {
     await act(async () => {
       window.dispatchEvent(new Event('resize'));
     });
+    expect(guideLeftPx()).toBeNull();
+  });
+
+  it('hides the guide when the lane body extends under the layer name', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.classList.contains('desktop-tx-wave')) return new DOMRect(148, 10, 240, 40);
+      if (this.classList.contains('desktop-tx-lane__body')) return new DOMRect(0, 50, 388, 36);
+      if (this.classList.contains('desktop-tx-layer-label')) return new DOMRect(0, 50, 148, 36);
+      if (this.classList.contains('desktop-tx-point-track')) return new DOMRect(0, 50, 1000, 36);
+      if (this.dataset.layerId === 'pt') return new DOMRect(0, 50, 388, 36);
+      return new DOMRect(0, 0, 0, 0);
+    });
+    render(
+      <div>
+        <div className="desktop-tx-wave" />
+        <div className="desktop-tx-tiers">
+          <div className="desktop-tx-lane is-point" data-layer-id="pt">
+            <div className="desktop-tx-layer-label">点层</div>
+            <div className="desktop-tx-lane__body">
+              <DesktopTranscriptionPointTrack
+                locale="zh-CN"
+                layerId="pt"
+                points={[{ id: 'a', timeMs: 300, label: '拍手' }]}
+                duration={30}
+                zoomPxPerSec={100}
+                pointsApi={api({
+                  selected: { layerId: 'pt', pointId: 'a' },
+                  editingId: null,
+                  draft: '',
+                })}
+              />
+            </div>
+          </div>
+        </div>
+      </div>,
+    );
+    // 300ms at 100px/s is x=30, inside the label column, even though that x
+    // is still inside a lane body that starts at the window edge.
+    const label = document.querySelector('.desktop-tx-layer-label');
+    if (!(label instanceof HTMLElement)) throw new Error('layer label missing');
+    expect(guideCoversRect(label.getBoundingClientRect())).toBe(false);
     expect(guideLeftPx()).toBeNull();
   });
 });
