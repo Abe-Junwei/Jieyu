@@ -30,3 +30,7 @@ thead { display: table-header-group; }
 th { text-align: left; }
 tr { break-inside: avoid; }
 @media screen { body { max-width: 720px; padding: 32px; margin: auto; } }
+
+.guide-image-open, .guide-image-popover { display: none !important; }
+.guide-image-frame > img { max-width: 100%; height: auto; }
+.guide-teaching-figure figcaption { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }

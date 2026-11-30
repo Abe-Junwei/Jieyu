@@ -83,7 +83,9 @@
         "transcription-layer-hosts",
         "transcription-layer-drag",
         "transcription-edge-drag",
-        "transcription-lanes"
+        "transcription-lanes",
+        "transcription-visual-capture",
+        "transcription-visual-reading"
       ],
       "dictKeys": [
         "app.nav.transcription",
@@ -514,6 +516,30 @@
         "src/pages/useDesktopTranscriptionLaneController.ts",
         "src/pages/DesktopTranscriptionLayerStyleMenu.tsx",
         "src/styles/pages/desktop-transcription-workspace.css"
+      ]
+    },
+    {
+      "id": "transcription-visual-capture",
+      "testFile": "tests/e2e-desktop/manual-visual.spec.ts",
+      "testTitle": "manual: visual transcription tutorial captures real menu split merge and reopen at 2x",
+      "sourcePaths": [
+        "src/pages/DesktopTranscriptionWorkspacePage.tsx",
+        "src/pages/DesktopTranscriptionWaveMenu.tsx",
+        "src/pages/DesktopTranscriptionSplitDialog.tsx",
+        "src/pages/DesktopTranscriptionMergeDialog.tsx",
+        "src/styles/pages/desktop-transcription-workspace.css",
+        "src/styles/foundation/context-menu.css"
+      ]
+    },
+    {
+      "id": "transcription-visual-reading",
+      "testFile": "tests/e2e-desktop/manual-visual-reading.spec.ts",
+      "testTitle": "manual: visual guide images open at original pixels offline and keep static diagrams",
+      "sourcePaths": [
+        "user-guide/.vitepress/theme/index.mjs",
+        "user-guide/.vitepress/theme/style.css",
+        "user-guide/.vitepress/theme/print.css",
+        "electron/helpView.ts"
       ]
     }
   ]

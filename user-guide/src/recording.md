@@ -5,7 +5,7 @@ title: 录音与转写
 # 录音与转写
 
 ::: info 适用范围
-本页针对桌面转写工作区。先用项目副本练习；导入、建层、播放与正文保存见「快速开始」。下文区分常规操作与仅在启用批量编辑的版本中显示的扩展操作；找不到扩展入口时，不表示项目损坏。系统文件对话框、真实麦克风与自动识别效果不在本页的验证范围内。
+本页针对桌面转写工作区。先用项目副本练习；导入、建层、播放与正文保存见「快速开始」。下文区分常规操作与仅在启用批量编辑的版本中显示的扩展操作；找不到扩展入口时，不表示项目损坏。截图使用合成练习数据；菜单对照与三段合并截图显式启用了扩展编辑，不能据图推断所有安装包已开放。系统文件对话框、真实麦克风与自动识别效果不在本页的验证范围内。
 :::
 
 ## 打开项目与准备 {#prepare}
@@ -13,6 +13,18 @@ title: 录音与转写
 首次使用，按[快速开始](./getting-started.md#import)导入一段短录音，点击「新建转写层」，再在波形上拖出句段。已有项目则从首页「打开文件夹」选择整个项目文件夹，选中文稿后进入侧栏「转写」。
 
 先确认录音能够播放。导入录音不会自动建转写层；没有层时先建层。以下操作针对当前文稿，不要把其他版本中的项目中心、VAD 或批量操作面板当作必需入口。
+
+<figure class="guide-teaching-figure">
+<div class="guide-image-frame">
+<img src="/images/transcription-workspace.png" width="640" alt="播放栏、波形与练习转写层，三段合成练习正文。">
+<button type="button" class="guide-image-open" popovertarget="preview-transcription-workspace" aria-label="放大：转写工作区总览"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
+</div>
+<figcaption>左侧功能与层列表用于定位；右侧从上到下为播放栏、波形和正文卡片。</figcaption>
+<div id="preview-transcription-workspace" class="guide-image-popover" popover role="dialog" aria-label="转写工作区总览">
+<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-workspace" popovertargetaction="hide" autofocus>关闭大图</button></div>
+<img src="/images/transcription-workspace.png" width="2456" alt="播放栏、波形与练习转写层，三段合成练习正文。">
+</div>
+</figure>
 
 ## 播放、定位与编辑 {#edit}
 
@@ -32,6 +44,18 @@ title: 录音与转写
 
 层菜单中的删除与清空含义不同。存在依赖层或其他限制时，遵从禁用说明，不要通过删除宿主绕过限制。
 
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" style="max-width:100%;height:auto" role="img" aria-labelledby="title desc">
+<title id="title">一个时间宿主，两份独立正文</title>
+<desc id="desc">转写正文和翻译正文共用同一句段时间，各自保存文字、正文备注和人工确信判断。清空本层所选正文不会删除句段或其他层正文；删除句段需核对关联内容。</desc>
+<rect width="640" height="360" fill="var(--surface-panel)"/>
+<g fill="none" stroke="var(--border-control)" stroke-width="2"><path d="M320 92V108H165V176M320 108H475V176"/><rect x="160" y="20" width="320" height="72" rx="8"/><rect x="20" y="176" width="290" height="130" rx="8"/><rect x="330" y="176" width="290" height="130" rx="8"/></g>
+<g fill="var(--text-primary)" font-family="inherit" font-size="24" text-anchor="middle"><text x="320" y="65">句段：起止时间</text><text x="165" y="218">转写层正文</text><text x="475" y="218">翻译层正文</text></g>
+<g fill="var(--text-secondary)" font-family="inherit" font-size="22" text-anchor="middle"><text x="320" y="132">共用时间</text><text x="165" y="256">文字 · 备注 · 确信度</text><text x="475" y="256">文字 · 备注 · 确信度</text><text x="320" y="342">按层清空 ≠ 删除句段</text></g>
+</svg>
+
+
+图中两份正文共用句段时间，各自保存文字、正文备注与人工确信判断；按层清空所选正文不会删除时间宿主。
+
 ## 整理层与显示方式 {#layer-layout}
 
 - 在层名上右键，打开「层」分组，可重命名或上移、下移。先确认层名，首层或末层没有对应移动方向时会禁用动作。
@@ -46,6 +70,40 @@ title: 录音与转写
 1. 选中句段，用波形上的边缘控制点调整起止位置；移动整段时先核对它及其子段的范围。
 2. 在目标句段内部的时间位置右键，使用「拆分句段」。波形入口取实际点击的时间；编辑正文时可先把文字光标放在要分开的字间，再打开句段菜单。靠近边界、目标不适用时入口可能不出现。
 3. 拆分后检查两段时间及各层正文。取消拆分预览不应更改原句段；确认前检查正文分配。
+
+<figure class="guide-teaching-figure">
+<div class="guide-image-frame">
+<img src="/images/transcription-split-before.png" width="170" alt="拆分前，一张句段卡片显示今天。">
+<button type="button" class="guide-image-open" popovertarget="preview-transcription-split-before" aria-label="放大：拆分前"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
+</div>
+<figcaption>同一张卡片内的正文为「今天」。</figcaption>
+<div id="preview-transcription-split-before" class="guide-image-popover" popover role="dialog" aria-label="拆分前">
+<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-split-before" popovertargetaction="hide" autofocus>关闭大图</button></div>
+<img src="/images/transcription-split-before.png" width="340" alt="拆分前，一张句段卡片显示今天。">
+</div>
+</figure>
+<figure class="guide-teaching-figure">
+<div class="guide-image-frame">
+<img src="/images/transcription-split-preview.png" width="560" alt="拆分共享语段确认框，正文今天，字符切点为1。">
+<button type="button" class="guide-image-open" popovertarget="preview-transcription-split-preview" aria-label="放大：拆分预览"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
+</div>
+<figcaption>把字符切点设为 1；确认后将「今天」分成「今」和「天」。</figcaption>
+<div id="preview-transcription-split-preview" class="guide-image-popover" popover role="dialog" aria-label="拆分预览">
+<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-split-preview" popovertargetaction="hide" autofocus>关闭大图</button></div>
+<img src="/images/transcription-split-preview.png" width="1120" alt="拆分共享语段确认框，正文今天，字符切点为1。">
+</div>
+</figure>
+<figure class="guide-teaching-figure">
+<div class="guide-image-frame">
+<img src="/images/transcription-split-result.png" width="170" alt="拆分后两张相邻句段卡片，分别是今和天。">
+<button type="button" class="guide-image-open" popovertarget="preview-transcription-split-result" aria-label="放大：拆分后"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
+</div>
+<figcaption>两张相邻卡片分别显示「今」和「天」。</figcaption>
+<div id="preview-transcription-split-result" class="guide-image-popover" popover role="dialog" aria-label="拆分后">
+<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-split-result" popovertargetaction="hide" autofocus>关闭大图</button></div>
+<img src="/images/transcription-split-result.png" width="340" alt="拆分后两张相邻句段卡片，分别是今和天。">
+</div>
+</figure>
 
 ### 合并
 
@@ -86,6 +144,40 @@ title: 录音与转写
 - 菜单显示的数量是本次操作范围。跨层或混合范围不适用时，动作会禁用并说明原因。
 - 正文输入框内右键是文字编辑菜单；波形、宿主正文和翻译正文的菜单不同。不要把输入框里的剪切粘贴当作句段操作。
 
+<figure class="guide-teaching-figure">
+<div class="guide-image-frame">
+<img src="/images/transcription-text-menu.png" width="264" alt="单段正文右键菜单，可见确信程度和向后合并。">
+<button type="button" class="guide-image-open" popovertarget="preview-transcription-text-menu" aria-label="放大：正文卡片菜单"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
+</div>
+<figcaption>在正文卡片上右键；启用扩展编辑时可见备注、确信程度与说话人。</figcaption>
+<div id="preview-transcription-text-menu" class="guide-image-popover" popover role="dialog" aria-label="正文卡片菜单">
+<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-text-menu" popovertargetaction="hide" autofocus>关闭大图</button></div>
+<img src="/images/transcription-text-menu.png" width="528" alt="单段正文右键菜单，可见确信程度和向后合并。">
+</div>
+</figure>
+<figure class="guide-teaching-figure">
+<div class="guide-image-frame">
+<img src="/images/transcription-wave-menu.png" width="264" alt="波形句段右键菜单，可见拆分和句段操作。">
+<button type="button" class="guide-image-open" popovertarget="preview-transcription-wave-menu" aria-label="放大：波形句段菜单"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
+</div>
+<figcaption>在波形区间上右键；先核对这是句段操作，波形没有正文确信程度。</figcaption>
+<div id="preview-transcription-wave-menu" class="guide-image-popover" popover role="dialog" aria-label="波形句段菜单">
+<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-wave-menu" popovertargetaction="hide" autofocus>关闭大图</button></div>
+<img src="/images/transcription-wave-menu.png" width="528" alt="波形句段右键菜单，可见拆分和句段操作。">
+</div>
+</figure>
+<figure class="guide-teaching-figure">
+<div class="guide-image-frame">
+<img src="/images/transcription-selection-menu.png" width="264" alt="多选右键菜单中的合并3个句段与删除所选3段。">
+<button type="button" class="guide-image-open" popovertarget="preview-transcription-selection-menu" aria-label="放大：三段选择的菜单"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
+</div>
+<figcaption>先选中三段，再在其中一段右键；核对菜单显示的数量为 3。</figcaption>
+<div id="preview-transcription-selection-menu" class="guide-image-popover" popover role="dialog" aria-label="三段选择的菜单">
+<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-selection-menu" popovertargetaction="hide" autofocus>关闭大图</button></div>
+<img src="/images/transcription-selection-menu.png" width="528" alt="多选右键菜单中的合并3个句段与删除所选3段。">
+</div>
+</figure>
+
 ### 说话人分配与筛选 {#speakers}
 
 1. 选中一个或多个句段，右键进入「说话人」；选择已有说话人，或「新建并指派」，填写姓名后确认。
@@ -123,6 +215,29 @@ title: 录音与转写
 ### 多段合并 {#batch-merge}
 
 选中同一适用范围内的多个句段，在其中一段右键选择「合并 N 个句段」。确认框中检查实际段数、正文及关联内容；取消保留原状，确认后核对结果。先在副本练习，尤其是包含多层正文、备注或录音的句段。筛选遮住相关句段时，先恢复全部。
+
+<figure class="guide-teaching-figure">
+<div class="guide-image-frame">
+<img src="/images/transcription-merge-preview.png" width="560" alt="合并所选3段确认框，列出原正文、合并后正文和0.200秒空隙。">
+<button type="button" class="guide-image-open" popovertarget="preview-transcription-merge-preview" aria-label="放大：合并预览"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
+</div>
+<figcaption>核对三段正文的拼接与空隙说明，再确认。</figcaption>
+<div id="preview-transcription-merge-preview" class="guide-image-popover" popover role="dialog" aria-label="合并预览">
+<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-merge-preview" popovertargetaction="hide" autofocus>关闭大图</button></div>
+<img src="/images/transcription-merge-preview.png" width="1120" alt="合并所选3段确认框，列出原正文、合并后正文和0.200秒空隙。">
+</div>
+</figure>
+<figure class="guide-teaching-figure">
+<div class="guide-image-frame">
+<img src="/images/transcription-merge-result.png" width="636" alt="合并后的一张句段卡片，正文包含三个练习短语。">
+<button type="button" class="guide-image-open" popovertarget="preview-transcription-merge-result" aria-label="放大：合并后"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
+</div>
+<figcaption>三段变成一个句段，正文为「今天 天气很好。 一起散步。」；重开后已核对。</figcaption>
+<div id="preview-transcription-merge-result" class="guide-image-popover" popover role="dialog" aria-label="合并后">
+<div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-merge-result" popovertargetaction="hide" autofocus>关闭大图</button></div>
+<img src="/images/transcription-merge-result.png" width="1272" alt="合并后的一张句段卡片，正文包含三个练习短语。">
+</div>
+</figure>
 
 ## 操作后的核对 {#check}
 
