@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DesktopTranscriptionPointTrack,
@@ -35,6 +35,56 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
+function guideHeight(): string {
+  return (
+    document
+      .querySelector<HTMLElement>('.desktop-tx-point-guide')
+      ?.style.getPropertyValue('--point-guide-height') ?? ''
+  );
+}
+
+/** Wave top is 10. The point lane's top is 50 + the preceding row's height. */
+function installStackedRects(aboveHeight: () => number) {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const above = aboveHeight();
+    if (this.classList.contains('desktop-tx-wave')) return new DOMRect(0, 10, 400, 40);
+    if (this.classList.contains('desktop-tx-point-track'))
+      return new DOMRect(20, 50 + above, 360, 36);
+    if (this.dataset.layerId === 'pt') return new DOMRect(0, 50 + above, 400, 36);
+    if (this.dataset.layerId === 'above' || this.classList.contains('desktop-tx-layer-strip')) {
+      return new DOMRect(0, 50, 400, above);
+    }
+    return new DOMRect(0, 0, 0, 0);
+  });
+}
+
+function renderSelectedGuide() {
+  render(
+    <div>
+      <div className="desktop-tx-wave" />
+      <div className="desktop-tx-tiers">
+        <div className="desktop-tx-lane" data-layer-id="above" />
+        <div className="desktop-tx-lane is-point" data-layer-id="pt">
+          <DesktopTranscriptionPointTrack
+            locale="zh-CN"
+            layerId="pt"
+            points={[{ id: 'a', timeMs: 500, label: '拍手' }]}
+            duration={10}
+            zoomPxPerSec={100}
+            pointsApi={api({
+              selected: { layerId: 'pt', pointId: 'a' },
+              editingId: null,
+              draft: '',
+            })}
+          />
+        </div>
+      </div>
+    </div>,
+  );
+}
 
 describe('formatPointReadout', () => {
   it('formats m:ss.mmm', () => {
@@ -127,5 +177,39 @@ describe('DesktopTranscriptionPointTrack', () => {
     expect(screen.getByText('0:12.450').closest('.desktop-tx-lane')).toBeNull();
     expect(document.querySelectorAll('.desktop-tx-pin.is-dragging')).toHaveLength(1);
     expect(document.querySelectorAll('.desktop-tx-pin.is-preview')).toHaveLength(0);
+  });
+
+  it('shortens the guide when a layer above changes height without zoom or scroll', async () => {
+    const above = { height: 80 };
+    installStackedRects(() => above.height);
+    renderSelectedGuide();
+    expect(guideHeight()).toBe('120px');
+
+    above.height = 28;
+    const lane = document.querySelector<HTMLElement>('.desktop-tx-lane[data-layer-id="above"]');
+    if (lane === null) throw new Error('preceding lane missing');
+    await act(async () => {
+      lane.style.setProperty('--lane-height', '28px');
+    });
+    await waitFor(() => expect(guideHeight()).toBe('68px'));
+  });
+
+  it('shortens the guide when a layer above is replaced by a strip', async () => {
+    const above = { height: 80 };
+    installStackedRects(() =>
+      document.querySelector('.desktop-tx-layer-strip') === null ? above.height : 28,
+    );
+    renderSelectedGuide();
+    expect(guideHeight()).toBe('120px');
+
+    const lane = document.querySelector<HTMLElement>('.desktop-tx-lane[data-layer-id="above"]');
+    if (lane === null) throw new Error('preceding lane missing');
+    const strip = document.createElement('div');
+    strip.className = 'desktop-tx-layer-strip';
+    strip.dataset.layerId = 'above';
+    await act(async () => {
+      lane.replaceWith(strip);
+    });
+    await waitFor(() => expect(guideHeight()).toBe('68px'));
   });
 });
