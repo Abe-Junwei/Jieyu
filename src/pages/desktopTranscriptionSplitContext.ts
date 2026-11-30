@@ -1,3 +1,4 @@
+import { isUtf16Boundary } from '../utils/utf16Boundary';
 const MIN_SPLIT_MS = 10;
 
 export interface SplitCaret {
@@ -33,6 +34,25 @@ export function splitOpen(input: {
   const cutIndex =
     caret === null ? source.length : Math.min(Math.max(caret.index, 0), source.length);
   return { ok: true, textLayerId, source, cutIndex };
+}
+
+/** A segment with no stored time splits only at a caret strictly inside the text. */
+export function textSplitPlan(input: {
+  source: string;
+  caretIndex: number | null;
+  textLayerId: string;
+}): SplitOpen | { ok: false; reason: 'caret' } {
+  const length = input.source.length;
+  if (input.caretIndex === null || input.caretIndex <= 0 || input.caretIndex >= length) {
+    return { ok: false, reason: 'caret' };
+  }
+  if (!isUtf16Boundary(input.source, input.caretIndex)) return { ok: false, reason: 'caret' };
+  return {
+    ok: true,
+    textLayerId: input.textLayerId,
+    source: input.source,
+    cutIndex: input.caretIndex,
+  };
 }
 
 export function annotationField(

@@ -365,7 +365,7 @@ export function useTimelineAnnotationHelpers({
   );
 
   const handleAnnotationKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
+    (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       if (e.nativeEvent.isComposing) return;
       if (e.key === 'Tab') {
         navigateUnitFromInput(e, e.shiftKey ? -1 : 1);
@@ -373,7 +373,7 @@ export function useTimelineAnnotationHelpers({
         navigateUnitFromInput(e, e.shiftKey ? -1 : 1);
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        (e.target as HTMLInputElement).blur();
+        e.currentTarget.blur();
         waveformAreaRef.current?.focus();
       }
     },

@@ -13,6 +13,9 @@ export interface DesktopPlaybackUnit {
   text: string;
   confidence?: number | null;
   skipProcessing?: boolean;
+  /** False when startTime/endTime are a display span, not a stored interval. */
+  timed?: boolean;
+  pendingGroup?: string;
 }
 
 export function formatPlaybackTime(seconds: number): string {
@@ -28,6 +31,7 @@ export function formatPlaybackTime(seconds: number): string {
 
 export function useDesktopTranscriptionMediaController(input: {
   mediaUrl: string | null;
+  documentSpanSec?: number;
   units: readonly DesktopPlaybackUnit[];
   selectedUnitId: string | null;
   selectedUnitIds?: readonly string[];
@@ -54,12 +58,18 @@ export function useDesktopTranscriptionMediaController(input: {
 
   const regions = useMemo(
     () =>
-      input.units.map((unit) => ({
-        id: unit.id,
-        start: unit.startTime,
-        end: unit.endTime,
-        ...(unit.skipProcessing === true ? { skipProcessing: true } : {}),
-      })),
+      input.units.flatMap((unit) =>
+        unit.timed === false
+          ? []
+          : [
+              {
+                id: unit.id,
+                start: unit.startTime,
+                end: unit.endTime,
+                ...(unit.skipProcessing === true ? { skipProcessing: true } : {}),
+              },
+            ],
+      ),
     [input.units],
   );
   const activeRegionIds = useMemo(
@@ -95,12 +105,14 @@ export function useDesktopTranscriptionMediaController(input: {
   };
   if (input.selectedUnitId) waveformOptions.primaryRegionId = input.selectedUnitId;
   const player = useWaveSurfer(waveformOptions);
-  const fitPxPerSec = player.duration > 0 && waveWidth > 0 ? waveWidth / player.duration : 0;
+  const spanSec = input.mediaUrl === null ? (input.documentSpanSec ?? 0) : player.duration;
+  const viewportRef = input.mediaUrl === null ? input.tierContainerRef : player.waveformRef;
+  const fitPxPerSec = spanSec > 0 && waveWidth > 0 ? waveWidth / spanSec : 0;
   const maxZoomPercent =
     fitPxPerSec > 0 ? Math.max(200, Math.ceil((2000 / fitPxPerSec) * 100)) : 200;
   const zoomPxPerSec = fitPxPerSec > 0 ? Math.max(1e-9, fitPxPerSec * (zoomPercent / 100)) : 0;
   const viewport = useTimelineViewport({
-    waveCanvasRef: player.waveformRef,
+    waveCanvasRef: viewportRef,
     ...(input.waveformWheelCaptureRootRef
       ? { waveformWheelCaptureRootRef: input.waveformWheelCaptureRootRef }
       : {}),
@@ -120,7 +132,7 @@ export function useDesktopTranscriptionMediaController(input: {
     maxZoomPercent,
     minZoomPercent: 100,
     zoomPxPerSec,
-    documentSpanSec: player.duration,
+    documentSpanSec: spanSec,
     onLogicalTimelineScrollSync: setScrollLeftPx,
     onBatchedRulerFrameScrollLeft: setScrollLeftPx,
     waveformScrollLeft: scrollLeftPx,
@@ -151,7 +163,7 @@ export function useDesktopTranscriptionMediaController(input: {
   }, [applyVolume, applyRate, volume, playbackRate]);
 
   useEffect(() => {
-    const el = player.waveformRef.current;
+    const el = viewportRef.current;
     if (!el) {
       setWaveWidth(0);
       return undefined;
@@ -162,7 +174,7 @@ export function useDesktopTranscriptionMediaController(input: {
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [player.waveformRef, input.mediaUrl]);
+  }, [viewportRef, input.mediaUrl, spanSec]);
 
   useEffect(() => {
     const ws = player.instanceRef.current;
@@ -182,6 +194,7 @@ export function useDesktopTranscriptionMediaController(input: {
     isReady: player.isReady,
     isPlaying: player.isPlaying,
     duration: player.duration,
+    documentSpanSec: spanSec,
     waveWidth,
     zoomPercent,
     fitPxPerSec,

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../contexts/ToastContext';
 import { textKey } from './desktopTranscriptionTextKey';
@@ -58,6 +58,7 @@ const segment = { id: 'u', startTime: 0, endTime: 2, text: '原文句子' };
 
 function mount(overrides: {
   text?: string;
+  timed?: boolean;
   draft?: { unitId: string; text: string } | null;
   desktopCall?: ReturnType<typeof vi.fn>;
 }) {
@@ -86,7 +87,13 @@ function mount(overrides: {
         locale: 'zh-CN',
         sessionId: 's',
         textLayerId: 'tx',
-        units: [{ ...segment, ...(overrides.text === undefined ? {} : { text: overrides.text }) }],
+        units: [
+          {
+            ...segment,
+            ...(overrides.text === undefined ? {} : { text: overrides.text }),
+            ...(overrides.timed === undefined ? {} : { timed: overrides.timed }),
+          },
+        ],
         draft: overrides.draft ?? null,
         desktopCall: desktopCall as (
           sessionId: string,
@@ -139,4 +146,42 @@ describe('split ask', () => {
     expect(result.current.dialog).not.toBeNull();
     expect(desktopCall.mock.calls.map((call) => call[1])).toEqual(['units.splitPreview']);
   });
+});
+
+it('1b7 untimed splitting uses the caret text layer and body, including a linked spelling longer than the host', async () => {
+  const field = document.createElement('textarea');
+  const row = document.createElement('div');
+  row.dataset.layerId = 'tl';
+  row.dataset.unitId = 'u';
+  field.className = 'timeline-annotation-input';
+  field.value = 'translated body';
+  row.append(field);
+  document.body.append(row);
+  try {
+    const desktopCall = vi.fn(async () => ({
+      baseline: 'basis',
+      layers: [
+        { layerId: 'tx', name: { und: 'Source' }, body: 'abcd', draft: null, baseBody: null },
+        {
+          layerId: 'tl',
+          name: { und: 'Translation' },
+          body: 'translated body',
+          draft: null,
+          baseBody: null,
+        },
+      ],
+    }));
+    const { result } = mount({ text: 'abcd', timed: false, desktopCall });
+    field.focus();
+    field.setSelectionRange(7, 7);
+    await act(async () => {
+      await result.current.ask('u', 'playhead');
+    });
+    render(result.current.dialog);
+    expect(screen.getAllByRole('spinbutton')[1]).toHaveValue(7);
+    expect(screen.getAllByRole('spinbutton')[0]).toHaveValue(null);
+  } finally {
+    row.remove();
+    cleanup();
+  }
 });

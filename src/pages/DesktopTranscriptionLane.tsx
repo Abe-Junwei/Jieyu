@@ -1,9 +1,9 @@
+import { groupUntimedUnits } from './desktopUntimedGroups';
 import {
-  mainAnnotationStyle,
-  timedOf,
-  ignoreAnnotationEvent,
-  subdivisionRow,
-} from './DesktopTranscriptionLayerRows';
+  DesktopTranscriptionMainCards,
+  DesktopTranscriptionMainPendingGroups,
+} from './DesktopTranscriptionMainCards';
+import { timedOf, subdivisionRow } from './DesktopTranscriptionLayerRows';
 import { featureFlags } from '../ai/config/featureFlags';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
 import {
@@ -23,7 +23,6 @@ import type { DesktopLayerView } from './useDesktopLayerView';
 import { DesktopTranscriptionCreatePreview } from './DesktopTranscriptionCreatePreview';
 import { DesktopTranscriptionLaneResize } from './DesktopTranscriptionLaneResize';
 import { DesktopWaveformEdges } from './DesktopWaveformEdges';
-import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
 import {
   type LayerCreateActions,
   type LayerStyleChange,
@@ -54,7 +53,6 @@ import {
   DesktopTranscriptionMainHeader,
   laneHeightStyle,
   layerLabel,
-  restoreBody,
   sameCard,
   type LayerCardRef,
   type LayerRowLayer,
@@ -68,13 +66,7 @@ import {
   timelineDragProps,
   type DesktopLayerDrag,
 } from './useDesktopTranscriptionLayerDragController';
-import {
-  lanePaintHeight,
-  speakerMenuProps,
-  speakerPaint,
-  metadataPaint,
-  type SpeakerLaneChrome,
-} from './desktopSpeakerLanes';
+import { lanePaintHeight, speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
 
 export type WaveSkip = (unitId: string, skip?: boolean, unitIds?: readonly string[]) => void;
 
@@ -103,6 +95,9 @@ export function DesktopTranscriptionLane(props: {
   onEditBody: (unitId: string, text: string, savedText: string) => void;
   onComposeBody: (composing: boolean) => void;
   onCommitBody: () => void;
+  editRequest?: { layerId: string; unitId: string; nonce: string } | null;
+  bodyDisabled?: boolean;
+  onNextBody?: (layerId: string, unitId: string, text: string, savedText: string) => void;
   onPreserveBody?: () => Promise<boolean>;
   onSelectUnit: (unit: DesktopPlaybackUnit, modifiers?: SelectionModifiers) => void;
   onSelectUnits: (units: readonly DesktopPlaybackUnit[]) => void;
@@ -126,6 +121,8 @@ export function DesktopTranscriptionLane(props: {
   splitDisabledReason?: (unitId: string, time?: number) => string | undefined;
   canMerge?: (unitId: string) => boolean;
   onMerge?: (unitId: string) => void;
+  onAssignTime?: (unitId: string) => void;
+  onClearTime?: (unitId: string) => void;
   /** Runs `go` once the open body draft is saved or dropped (the leave guard). */
   onLeave: (go: () => void) => void;
   /** Layer id of an open recording. Folding it away must ask first. */
@@ -241,9 +238,12 @@ export function DesktopTranscriptionLane(props: {
         layer.units.some((unit) => unit.id === unitId && unit.skipProcessing === true),
       ),
   });
+  const pendingGroups = featureFlags.desktopTranscriptionUntimedEnabled
+    ? groupUntimedUnits(props.units, props.zoomPxPerSec, props.hasAudio)
+    : [];
+  const groupedIds = new Set(pendingGroups.flatMap((group) => group.units.map((unit) => unit.id)));
   const keyOf = (unitId: string) =>
     props.layerId === null ? unitId : textKey(props.layerId, unitId);
-  const mainCard = (unitId: string) => ({ layerId: props.layerId ?? '', unitId });
   const openEdit = (card: LayerCardRef, savedText: string) => {
     const main = card.layerId === (props.layerId ?? '');
     const go = () => {
@@ -255,6 +255,26 @@ export function DesktopTranscriptionLane(props: {
     if (props.bodyDraft === null || props.bodyDraft.unitId === key) go();
     else props.onLeave(go);
   };
+  const handledEditRequest = useRef<string | null>(null);
+  useEffect(() => {
+    const request = props.editRequest;
+    if (
+      !request ||
+      handledEditRequest.current === request.nonce ||
+      !(props.allLayers ?? props.layers ?? []).some(
+        (layer) =>
+          layer.id === request.layerId && layer.units.some((unit) => unit.id === request.unitId),
+      )
+    )
+      return;
+    handledEditRequest.current = request.nonce;
+    setFocus(
+      request.layerId === props.layerId
+        ? null
+        : { layerId: request.layerId, unitId: request.unitId },
+    );
+    setEditing({ layerId: request.layerId, unitId: request.unitId });
+  }, [props.editRequest, props.allLayers, props.layers, props.layerId]);
   const waveTarget = useRef<string | null>(null);
   waveTarget.current = props.layerId;
   const waveCreateEnabled = useRef(props.waveCreateEnabled);
@@ -300,6 +320,10 @@ export function DesktopTranscriptionLane(props: {
       waveDeleteRef.current = null;
     };
   }, [askDelete, waveDeleteRef]);
+  const duration = Math.max(
+    props.duration,
+    props.units.reduce((max, unit) => Math.max(max, unit.endTime), 0),
+  );
   const previewFrame =
     edges.ui.preview?.unitId === null && edges.ui.preview
       ? desktopSegmentFrame(
@@ -309,7 +333,7 @@ export function DesktopTranscriptionLane(props: {
             endTime: edges.ui.preview.endMs / 1000,
             text: '',
           },
-          props.duration,
+          duration,
           0,
           1,
           props.zoomPxPerSec,
@@ -328,6 +352,7 @@ export function DesktopTranscriptionLane(props: {
   const mainSelected = props.units.find((unit) => unit.id === props.selectedUnitId) ?? null;
   const selected: DesktopPlaybackUnit | null = child ?? mainSelected;
   const edgeRow = childRow?.timed ?? timedUnits;
+  const statusRow = childRow?.units ?? props.units;
   const wavePreview =
     waveDrag && props.waveStage && edges.ui.preview?.unitId === null && props.zoomPxPerSec > 0
       ? createPortal(
@@ -515,99 +540,31 @@ export function DesktopTranscriptionLane(props: {
             <div
               className="desktop-tx-lane__track"
               {...(props.layerId === null ? {} : { 'data-layer-id': props.layerId })}
-              style={
-                props.zoomPxPerSec > 0 ? { width: props.duration * props.zoomPxPerSec } : undefined
-              }
+              style={props.zoomPxPerSec > 0 ? { width: duration * props.zoomPxPerSec } : undefined}
               onPointerDown={(event) => {
                 setCreateLayerId(null);
                 setWaveDrag(false);
                 edges.beginCreate(event);
               }}
             >
-              {props.units.map((unit, index) => {
-                const shown = playbackWithPreview(unit, edges.ui.preview);
-                const frame = desktopSegmentFrame(
-                  shown,
-                  props.duration,
-                  index,
-                  props.units.length,
-                  props.zoomPxPerSec,
-                );
-                const shared = edges.ui.edge?.edge === 'shared';
-                const selected = unit.id === props.selectedUnitId && !shared;
-                const active = selected && sameCard(editing, mainCard(unit.id));
-                const shownSelected = props.selectedUnitIds.includes(unit.id) && focus === null;
-                const draft =
-                  props.bodyDraft?.unitId === keyOf(unit.id) ? props.bodyDraft.text : unit.text;
-                const painted = mainAnnotationStyle(props.layers, props.layerId);
-                return (
-                  <TimelineAnnotationItem
-                    key={unit.id}
-                    unitId={unit.id}
-                    left={frame.left ?? 0}
-                    width={frame.width ?? 0}
-                    isSelected={shownSelected}
-                    isActive={active}
-                    isCompact={props.view.compact}
-                    skipProcessing={unit.skipProcessing === true}
-                    title={unit.text}
-                    draft={draft}
-                    {...(typeof unit.confidence === 'number'
-                      ? { confidence: unit.confidence }
-                      : {})}
-                    {...(painted === undefined ? {} : { layerStyle: painted })}
-                    {...(props.layerId === null
-                      ? {}
-                      : speakerPaint(props.lanes, props.layerId, unit.id))}
-                    onClick={(event) => {
-                      if (
-                        event.target instanceof Element &&
-                        event.target.closest('input, textarea, [contenteditable="true"]')
-                      )
-                        return;
-                      if (
-                        featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                        (event.metaKey || event.ctrlKey || event.shiftKey)
-                      ) {
-                        props.onSelectUnit(unit, event);
-                        return;
-                      }
-                      if (selected && focus === null && props.selectedUnitIds.length === 1) {
-                        openEdit(mainCard(unit.id), unit.text);
-                        return;
-                      }
-                      if (selected) {
-                        props.onLeave(() => {
-                          setFocus(null);
-                          setEditing(null);
-                          props.onSelectUnit(unit);
-                        });
-                        return;
-                      }
-                      props.onSelectUnit(unit);
-                    }}
-                    {...metadataPaint(props.lanes, props.layerId, unit.id)}
-                    onContextMenu={(event) => edges.openMenu(unit.id, event)}
-                    onDoubleClick={ignoreAnnotationEvent}
-                    onResizeStartPointerDown={(event) => edges.beginDrag(unit.id, 'start', event)}
-                    onResizeEndPointerDown={(event) => edges.beginDrag(unit.id, 'end', event)}
-                    onChange={(event) =>
-                      props.onEditBody(keyOf(unit.id), event.target.value, unit.text)
-                    }
-                    onCompositionStart={() => props.onComposeBody(true)}
-                    onCompositionEnd={() => props.onComposeBody(false)}
-                    onBlur={commitBody}
-                    onKeyDown={(event) =>
-                      restoreBody(props.onEditBody, keyOf(unit.id), unit, event, () =>
-                        setEditing(null),
-                      )
-                    }
-                  />
-                );
-              })}
+              <DesktopTranscriptionMainCards
+                props={props}
+                excludedIds={groupedIds}
+                edges={edges}
+                duration={duration}
+                editing={editing}
+                focus={focus}
+                openEdit={openEdit}
+                commitBody={commitBody}
+                resetMainFocus={() => {
+                  setFocus(null);
+                  setEditing(null);
+                }}
+                stopEdit={() => setEditing(null)}
+              />
               <DesktopTranscriptionJoins
                 units={props.units.map((unit) => playbackWithPreview(unit, edges.ui.preview))}
-                duration={props.duration}
+                duration={duration}
                 zoomPxPerSec={props.zoomPxPerSec}
               />
               {previewFrame && createLayerId === null ? (
@@ -620,7 +577,7 @@ export function DesktopTranscriptionLane(props: {
               {seconds === null ? null : (
                 <div
                   className="desktop-tx-seam"
-                  style={{ left: seamLeft(seconds, props.duration, props.zoomPxPerSec) }}
+                  style={{ left: seamLeft(seconds, duration, props.zoomPxPerSec) }}
                   onPointerDown={(event) => {
                     const edge = edges.ui.edge;
                     if (edge?.edge !== 'shared') return;
@@ -647,6 +604,20 @@ export function DesktopTranscriptionLane(props: {
             />
           )}
         </div>
+        <DesktopTranscriptionMainPendingGroups
+          source={props}
+          groups={pendingGroups}
+          focus={focus}
+          onCommit={commitBody}
+          onPick={(unit, event) =>
+            props.onLeave(() => {
+              setFocus(null);
+              setEditing(null);
+              props.onSelectUnit(unit, event);
+            })
+          }
+          onMenu={(id, event) => edges.openMenu(id, event)}
+        />
       </>
     ) : null;
   };
@@ -690,7 +661,9 @@ export function DesktopTranscriptionLane(props: {
             ? {}
             : { loadOrthographies: props.loadOrthographies })}
           compact={props.view.compact}
-          duration={props.duration}
+          hasAudio={props.hasAudio}
+          mediaDuration={props.duration}
+          duration={duration}
           zoomPxPerSec={props.zoomPxPerSec}
           scrollLeftPx={props.scrollLeftPx}
           focus={focus}
@@ -719,7 +692,10 @@ export function DesktopTranscriptionLane(props: {
           }}
           onEditBody={props.onEditBody}
           onComposeBody={props.onComposeBody}
+          {...(props.onAssignTime ? { onAssignTime: props.onAssignTime } : {})}
           onCommitBody={commitBody}
+          bodyDisabled={props.bodyDisabled === true}
+          {...(props.onNextBody ? { onNextBody: props.onNextBody } : {})}
           onStopEdit={() => setEditing(null)}
           {...(props.onLaneHeight === undefined ? {} : { onLaneHeight: props.onLaneHeight })}
           {...(props.audioTools === undefined ? {} : { audioTools: props.audioTools })}
@@ -738,12 +714,13 @@ export function DesktopTranscriptionLane(props: {
           selected === null
             ? null
             : {
-                index: edgeRow.findIndex((unit) => unit.id === selected.id) + 1,
-                total: edgeRow.length,
+                index: statusRow.findIndex((unit) => unit.id === selected.id) + 1,
+                total: statusRow.length,
               }
         }
         start={edges.ui.raw.start ?? (selected ? formatPlaybackTime(selected.startTime) : '')}
         end={edges.ui.raw.end ?? (selected ? formatPlaybackTime(selected.endTime) : '')}
+        hideTimes={selected?.timed === false}
         saved={
           (edges.ui.raw.saved && edges.ui.raw.unitId === selected?.id) ||
           (props.bodyDraft !== null &&

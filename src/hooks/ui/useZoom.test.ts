@@ -11,6 +11,18 @@ describe('shouldBypassTimelineWheel', () => {
     expect(shouldBypassTimelineWheel(textarea)).toBe(true);
   });
 
+  it('pans past a short textarea while preserving long-text vertical scrolling', () => {
+    const textarea = document.createElement('textarea');
+    textarea.dataset.allowNativeScroll = 'true';
+    Object.defineProperty(textarea, 'clientHeight', { value: 54 });
+    Object.defineProperty(textarea, 'scrollHeight', { value: 300, configurable: true });
+    const wheel = (deltaX: number, deltaY: number) => ({ deltaX, deltaY });
+    expect(shouldBypassTimelineWheel(textarea, null, wheel(400, 0))).toBe(false);
+    expect(shouldBypassTimelineWheel(textarea, null, wheel(0, 400))).toBe(true);
+    Object.defineProperty(textarea, 'scrollHeight', { value: 54 });
+    expect(shouldBypassTimelineWheel(textarea, null, wheel(0, 400))).toBe(false);
+  });
+
   it('allows native wheel scrolling when lanes are packed by text width', () => {
     const tier = document.createElement('div');
     tier.setAttribute('data-text-flow', '1');

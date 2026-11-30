@@ -51,6 +51,7 @@ export function DesktopTranscriptionContextColumn(props: {
   selectedUnitId: string | null;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectUnit: (unitId: string) => void;
+  onDetachRecording?: () => void;
 }) {
   const [open, setOpen] = useState({
     manuscripts: false,
@@ -94,7 +95,7 @@ export function DesktopTranscriptionContextColumn(props: {
       empty: t(props.locale, 'app.desktopTranscription.contextEmptySegments'),
       rows: props.units.map((unit) => ({
         id: unit.id,
-        time: formatCue(unit.startTime),
+        time: unit.timed === false ? '' : formatCue(unit.startTime),
         primary: unit.text,
         secondary: '',
         current: unit.id === props.selectedUnitId,
@@ -200,6 +201,15 @@ export function DesktopTranscriptionContextColumn(props: {
                   ))}
                 </ul>
               )
+            ) : null}
+            {section.id === 'manuscripts' && expanded && props.onDetachRecording ? (
+              <button
+                type="button"
+                className="desktop-tx-context__row"
+                onClick={props.onDetachRecording}
+              >
+                {t(props.locale, 'app.desktopTranscription.detachRecording')}
+              </button>
             ) : null}
           </section>
         );

@@ -1,3 +1,4 @@
+import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -44,6 +45,13 @@ export interface MergePreviewView {
   keepId: string;
   removeId: string;
   gapMs: number;
+  droppedTimes?: {
+    unitId: string;
+    layerName?: Record<string, string>;
+    text?: string;
+    startMs: number;
+    endMs: number;
+  }[];
   noteCount: number;
   separator: string;
   baseline: string;
@@ -181,6 +189,18 @@ export function DesktopTranscriptionMergeDialog(props: {
     >
       {batch ? <p>{t(locale, 'app.desktopTranscription.mergeSummary')}</p> : null}
       {preview.gapMs > 0 ? <p>{tf(locale, 'app.desktopTranscription.mergeGap', { gap })}</p> : null}
+      {preview.droppedTimes?.map((row) => (
+        <p key={row.unitId}>
+          <span>
+            {row.layerName ? layerLabel(row.layerName, locale, '') : row.unitId} ·{' '}
+            {row.text ?? row.unitId}
+          </span>{' '}
+          {tf(locale, 'app.desktopTranscription.mergeDropsTime', {
+            start: cue(row.startMs),
+            end: cue(row.endMs),
+          })}
+        </p>
+      ))}
       {preview.noteCount > 0 ? (
         <p>{tf(locale, 'app.desktopTranscription.mergeNotes', { notes: preview.noteCount })}</p>
       ) : null}
@@ -297,6 +317,10 @@ function ClipGroup(props: {
       })}
     </div>
   );
+}
+
+function cue(ms: number): string {
+  return formatPlaybackTime(ms / 1000);
 }
 
 async function readClip(

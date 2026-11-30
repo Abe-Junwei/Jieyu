@@ -1,3 +1,4 @@
+import { descendantTimes } from './unitTimeTree';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { readStoredUnit } from './units';
@@ -70,6 +71,7 @@ export function afterFingerprint(db: SqliteDatabase, unitId: string): string {
           )
           .all(...targets);
   const kept = {
+    descendants: descendantTimes(db, [unitId]),
     texts,
     clips,
     children,

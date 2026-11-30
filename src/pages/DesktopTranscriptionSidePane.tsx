@@ -43,6 +43,7 @@ export function DesktopTranscriptionSidePane(props: {
   layerRequest?: LayerListRequest | null;
   onOpen: (manuscriptId: string, layerId?: string) => void;
   onSelectUnit: (unitId: string) => void;
+  onDetachRecording?: (() => void) | undefined;
 }) {
   const model = props.model;
   return (
@@ -92,6 +93,7 @@ export function DesktopTranscriptionSidePane(props: {
       selectedUnitId={props.selectedUnitId}
       onSelectManuscript={(manuscriptId) => props.onOpen(manuscriptId)}
       onSelectUnit={props.onSelectUnit}
+      {...(props.onDetachRecording ? { onDetachRecording: props.onDetachRecording } : {})}
     />
   );
 }

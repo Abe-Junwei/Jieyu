@@ -1,3 +1,4 @@
+import { contextMenuViewport } from '../utils/contextMenuViewport';
 import {
   memo,
   useCallback,
@@ -141,17 +142,17 @@ export const ContextMenu = memo(function ContextMenu({
       return;
     }
 
-    const margin = 8;
-    const width = menu.offsetWidth || 180;
-    const height = menu.offsetHeight || 120;
-    const maxLeft = Math.max(margin, window.innerWidth - width - margin);
-    const maxTop = Math.max(margin, window.innerHeight - height - margin);
-    const anchoredTop = anchorOrigin === 'bottom-left' ? y - height : y;
-
-    setPosition({
-      left: Math.min(Math.max(margin, x), maxLeft),
-      top: Math.min(Math.max(margin, anchoredTop), maxTop),
-    });
+    setPosition(
+      contextMenuViewport({
+        x,
+        y,
+        width: menu.offsetWidth || 180,
+        height: menu.offsetHeight || 120,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        anchorOrigin,
+      }),
+    );
   }, [anchorOrigin, x, y, items.length, layoutTick]);
 
   const computeSubmenuPosition = useCallback(

@@ -141,6 +141,10 @@ depends_on:
 - [x] 1b-6（[#566](https://github.com/Abe-Junwei/Jieyu/issues/566)）其余入口：多选（批量改说话人、批量删除、多段一次合并）、说话人与备注、修改确信程度、说话人目录筛选（FR-032）、部分转写（FR-066/068）、馆藏音频手动定位（FR-082）。单段指派与清除已改到 #600。本片仍做批量改说话人、新建说话人、说话人与备注、目录筛选；上下文栏的指派留在本片 → 验证：同上
   - 2026-11-25 调研规划已起草：[详细计划](../../plans/1b-6-转写批量编辑-实施规划-2026-11-25.md)、[外部一手证据](../../plans/1b-6-转写批量编辑-调研-2026-11-25.md)。依赖修订为 6r 现有备注缺陷独立处理、6p 行为不变拆分 → 6c 格式/领域 → 6d；另有 6a 选择 → 6b 说话人/筛选，6c UI 集成依赖 6a/6b，最终 6e 汇总验收；产品语义已于 2026-11-25 逐项确认；格式 ADR 与精稿待补，未实施。
 - [ ] 1b-7（[#584](https://github.com/Abe-Junwei/Jieyu/issues/584)）无录音文稿与逐段补时间：按顺序和字数排版、只按文字位置拆分、部分对齐夹在前后已对齐段之间；合并一有一无则结果无时间并在确认框说明；两段都没有时间的相邻合并也留在本片；解除录音关联保留已有时间和点。表结构不在本片 → 验证：同上
+  - [x] 2026-11-30 六项审查修复：完整段列表校验右键目标；无录音文字视口缩放；关联层跟随宿主显示坐标；补时间失败保留输入／已保存但刷新失败单独提示；UTF-16 光标及代理对边界；窄空隙各段最小显示宽度。显示坐标仍不入库，侧栏只传递动作，写入统一使用回执客户端。
+  - 本地证据：`npm run check:changed` 的 16 个定向 Vitest 文件共 136 项，加页面选择与多层排版回归 35 项通过；`npm run typecheck`、`npm run check:architecture-guard`、CSS architecture/a11y/源码哈希、`check:desktop-selectors`、`check:docs-governance`、`check:dev-agent-workflow-verify`、smoke evals 4/4 通过。CSS 哈希与原有内联几何白名单仅在核对 Electron 截图后更新，未增加豁免或改动门槛。
+  - Electron：`npm run test:e2e:desktop-project -- --grep "1b-7 untimed"` 中英文 2 项通过；真实右键补时拒绝后重试、混合合并并一步撤销、解除录音后缩放与关联行等宽、扩展字符内部光标拆分／撤销、恢复录音、关闭重开各层和录音读回。截图在测试产物，未入 git。精稿随后已获用户确认；本条仍待剩余功能落地与完整验收，见独立 1b-7 tasks 的实施审计，不以六项修复替代整片验收。
+
 - [ ] 自动分段（[#604](https://github.com/Abe-Junwei/Jieyu/issues/604)）沿用现有 VAD（FR-072）：仅在当前转写层空白区间生成新段（严格 0 ms 不重叠、不改已有段），整批一次事务提交并作为同一步可撤销，失败有提示。依赖 1b-0 毫秒与 1b-2 新建／撤销 → 验证：单库与页面 vitest + 桌面流程（写→关→重开读回）
 - [ ] 旧页台账关账（[S7 对照](../desktop-legacy-isolation/tasks.md#s7-台账关账对照)）：`scripts/old-path-exit.record.json` 的 `features` 中 `home`、`transcription`、`language-metadata`、`orthography`、`orthography-bridge` 改为 `ported`，填桌面测试与决定；旧测试的业务断言在桌面测试里有对应 → 验证：`npm run check:old-path-exit`
 - [ ] 收尾（[#567](https://github.com/Abe-Junwei/Jieyu/issues/567)）：flag 开路径完整桌面流程；自用一周后决定默认值；用户本人抽验 → 验证：主路线图 1b 退出条件
@@ -335,3 +339,8 @@ CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最�
 最终定向 Vitest 5 文件／44 项通过；隐藏 Electron 中英文父子菜单指派→筛选→撤销重做→清除→重开，以及既有目录筛选完整链，共 4 passed（33.7s）。旧夹具通过单改子段制造不一致，改为显式历史数据注入，隐藏依赖拒绝断言保留；错误夹具漏 operationId 与中文精确拒绝文案已修正，不删除断言或新增 skip。新增 full eval 案例 desktop-speaker-tree-and-view-retry。完整 CI 尚待本修复 PR 验证，不能沿用 #665 的全绿代替。
 
 补充退出证据：旧拆分／合并／文本撤销／泳道锁 4 文件 58 项通过；typecheck、architecture guard、check:changed、desktop selectors、docs governance、workflow verify、严格定向 ESLint 与 diff 检查通过。agent smoke 4/4，完整 agent evals（含新增案例）21/21。没有新增 skip，原用户项目未写入。
+
+
+### 1b-7 整片续接状态（2026-11-30）
+
+在独立工作树按已确认 P01–P14 实施 A0–F2，完整逐项矩阵及本轮运行证据见[独立 tasks](../desktop-4ws-slice1b7-untimed-alignment/tasks.md#本轮逐项验收2026-11-30)。已包含独立粘贴、多行／Enter、零空隙组、临时补时、整树清时、明确子段分界、N 混合合并、同锚点调序、录音关联及点列表；不再以历史六项修复或 2 条局部 Electron 作为整片证据。父条仍保留未勾，等待 CI、用户最终抽验与观察期；不自动关闭 #584。

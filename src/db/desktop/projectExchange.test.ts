@@ -1,3 +1,5 @@
+import { createDefinition, setFieldValue, readFieldValue } from './customFields';
+import { createPoint, listPoints } from './points';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -607,3 +609,93 @@ describe('desktop JYT exchange', () => {
     expect(() => assertZipBounded(bytes)).toThrow('desktop package is unreadable');
   });
 });
+
+it.each(['jyt', 'jym'] as const)(
+  '1b7 %s preserves nullable time, structural order, multiline text, and retained points after reopen',
+  (format) => {
+    const sourceDir = folder(),
+      source = openProject(sourceDir);
+    const media = source.media.create({
+      ...wav(sourceDir, 'retained.wav', 'RIFF1b7'),
+      duration: 4,
+    });
+    const manuscript = source.manuscripts.create({
+      title: { und: '1b7 roundtrip' },
+      mediaId: media.id,
+    });
+    const layer = source.layers.create({
+      manuscriptId: manuscript.id,
+      key: 'tx',
+      name: { und: 'Text' },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+    });
+    const first = source.units.create({
+      layerId: layer.id,
+      startMs: 0,
+      endMs: 1000,
+      text: 'timed',
+    });
+    const middle = source.units.create({
+      layerId: layer.id,
+      startMs: null,
+      endMs: null,
+      text: 'line one\nline two',
+    });
+    const last = source.units.create({
+      layerId: layer.id,
+      startMs: 2000,
+      endMs: 3000,
+      text: 'last',
+    });
+    source.db
+      .prepare('UPDATE units SET sort_order = sort_order + 1000001 WHERE layer_id = ?')
+      .run(layer.id);
+    const expected = source.units.list(layer.id);
+    expect(expected.map((row) => row.id)).toEqual([first.id, middle.id, last.id]);
+    const pointLayer = source.layers.create({
+      manuscriptId: manuscript.id,
+      key: 'points',
+      name: { und: 'Points' },
+      tierType: 'time-aligned',
+      contentType: 'point',
+    });
+    const point = createPoint(source.db, {
+      layerId: pointLayer.id,
+      timeMs: 2500,
+      label: 'retained',
+    });
+    const reference = createDefinition(source.db, {
+      targetType: 'unit',
+      name: { und: 'Pointer' },
+      fieldType: 'ref',
+      targetTypes: ['unit'],
+      cardinality: 'one',
+    });
+    setFieldValue(source.db, {
+      definitionId: reference.id,
+      targetType: 'unit',
+      targetId: last.id,
+      value: { targetType: 'unit', targetId: middle.id },
+      expectedRevision: reference.revision,
+    });
+    const packed =
+      format === 'jyt' ? exportDesktopJyt(source.db) : exportDesktopJym(source.db, sourceDir);
+    source.close();
+    const destination = folder();
+    if (format === 'jyt') importDesktopJyt(destination, packed);
+    else importDesktopJym(destination, packed);
+    let target = openProject(destination);
+    expect(target.units.list(layer.id)).toEqual(expected);
+    target.close();
+    target = openProject(destination);
+    expect(target.units.list(layer.id)).toEqual(expected);
+    expect(getManuscript(target.db, manuscript.id)).toMatchObject({ mediaId: media.id });
+    expect(listPoints(target.db, { layerId: pointLayer.id })).toEqual([point]);
+    expect(readFieldValue(target.db, reference.id, 'unit', last.id)).toEqual({
+      targetType: 'unit',
+      targetId: middle.id,
+    });
+    target.close();
+  },
+);

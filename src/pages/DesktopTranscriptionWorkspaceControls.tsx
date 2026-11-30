@@ -4,6 +4,7 @@ import {
 } from '../hooks/transcription/transcriptionPlaybackClock';
 import {
   formatPlaybackTime,
+  type DesktopPlaybackUnit,
   type useDesktopTranscriptionMediaController,
 } from './useDesktopTranscriptionMediaController';
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
@@ -339,6 +340,36 @@ export function DesktopPlaybackControls({
       >
         <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
       </IconTipButton>
+    </div>
+  );
+}
+
+/** Waveform and text manuscripts share the same zoom actions. */
+export function DesktopWorkspaceZoom(props: {
+  locale: Locale;
+  textAxis?: boolean;
+  zoom: Pick<
+    ReturnType<typeof useDesktopTranscriptionMediaController>,
+    'zoomPercent' | 'fitPxPerSec' | 'maxZoomPercent' | 'zoomToPercent' | 'zoomToUnit'
+  >;
+  unit: DesktopPlaybackUnit | null;
+}) {
+  const { locale, zoom, unit } = props;
+  if (!(zoom.fitPxPerSec > 0)) return null;
+  return (
+    <div className={props.textAxis ? 'desktop-tx-bar' : 'desktop-tx-zoom-dock'}>
+      <DesktopZoomControls
+        locale={locale}
+        zoomPercent={zoom.zoomPercent}
+        fitPxPerSec={zoom.fitPxPerSec}
+        maxZoomPercent={zoom.maxZoomPercent}
+        canFitSelection={unit !== null}
+        onFitAll={() => zoom.zoomToPercent(100, 0.5, 'fit-all')}
+        onFitSelection={() => {
+          if (unit) zoom.zoomToUnit(unit.startTime, unit.endTime);
+        }}
+        onZoomPercent={(percent) => zoom.zoomToPercent(percent, 0.5, 'custom')}
+      />
     </div>
   );
 }
