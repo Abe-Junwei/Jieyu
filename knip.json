@@ -26,6 +26,7 @@
   ],
   "ignoreDependencies": [
     "@electron/rebuild",
+    "electron",
     "electron-builder",
     "linkedom"
   ],
