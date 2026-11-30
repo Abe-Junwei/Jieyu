@@ -24,12 +24,6 @@
     10px 10px;
 }
 
-.select-caret:focus {
-  outline: none;
-  border-color: var(--state-info-border);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-info-solid) 22%, transparent);
-}
-
 .input {
   width: 100%;
   min-height: var(--input-min-height, var(--input-h-md));
@@ -47,9 +41,53 @@
   border-color: var(--input-hover-border-color, var(--text-secondary));
 }
 
-.input:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+.input:focus,
+.select-caret:focus,
+:where(
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='button'],
+    [type='submit'],
+    [type='reset'],
+    [type='file'],
+    [type='color'],
+    [type='image'],
+    [type='hidden']
+  ),
+  textarea,
+  select
+):focus {
+  outline: none;
+  border-color: var(--text-secondary);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
+}
+
+:where(
+  button,
+  input:is(
+    [type='range'],
+    [type='file'],
+    [type='button'],
+    [type='submit'],
+    [type='reset'],
+    [type='color'],
+    [type='image']
+  )
+):focus-visible {
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .input:focus,
+  .select-caret:focus,
+  :where(input, textarea, select):focus,
+  :where(button):focus-visible {
+    outline: 1.5px solid CanvasText;
+    outline-offset: 2px;
+  }
 }
 
 input[type='checkbox'],

@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-11-30T07:20:06.310Z",
-  "aggregate": "222adf4553cfdcc0a95340167d5c647d7d27b9a3ebcd81d5261093228306db4b",
+  "aggregate": "e97c066805dee9c2cff753c644659d47d6fb83e6af4c337a31603c1e91b707d3",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -10,8 +10,8 @@
     "src/styles/components/orthography-builder.css": "d28ddf61ce0b32dbc95a1ed99f58a79dc7669d4fefda8a13d06afa887efbd116",
     "src/styles/components/project-file-list.css": "c19cb30ff5a012f4d558e831b01c49dc013e1c47291b8b4ccc4e7a3bf06c9c1e",
     "src/styles/foundation/context-menu.css": "3caaa2cbee713c0ef93c953139f02689287eed19fde03a9930a81d275f878219",
-    "src/styles/foundation/control-primitives.css": "9ac18ed9f61cbb69f2f3e301de0e75c0970969b520e7fb6cc7fc6f5a3eb90bf0",
-    "src/styles/foundation/dialog-shell.css": "f2d9c57d5aaef826c573851700c45988bc5338080709c52ffd5c1103e05ffda7",
+    "src/styles/foundation/control-primitives.css": "1f131f831c327cb6fb16d41d1881ce2e54edec54503a3f1eb8a61e88897242c8",
+    "src/styles/foundation/dialog-shell.css": "003b970a1fc75d9f53fc61bd093770eef68d1b4b222149d4cef7101bde6611f1",
     "src/styles/foundation/global-toast.css": "af53a8828f0faaaba0c0e2fefa1e29589305e65c6990e041b51080c22ef4d71d",
     "src/styles/foundation/jieyu-icon.css": "a0f0d60ef7e2af2e83b04df0c1e5dfab5e975a15a318bb8ca7663dbdc060fa70",
     "src/styles/foundation/language-asset-section-contract.css": "0a55099469b806e59c9ac92a4395aff1c69a48c20e935241f30e6ba18b0f0ee8",
@@ -29,7 +29,7 @@
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
-    "src/styles/pages/desktop-transcription-workspace.css": "9f2509dbfb7a5692c4c03e4886ba7e5724daeb126c725e98cd5c81e32ffa8b7c",
+    "src/styles/pages/desktop-transcription-workspace.css": "23bcb318397d2f035d9e2dcc36e5643233258397428bad50f1b834a169fdb594",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
     "src/styles/pages/language-metadata-workspace.css": "920a61a590082eeb16c266158d43ed4fb01039e831553bd3d40e6b55547b93ec",

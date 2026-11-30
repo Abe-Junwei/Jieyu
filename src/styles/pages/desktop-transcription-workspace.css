@@ -2694,6 +2694,11 @@
   width: 100%;
 }
 
+.desktop-tx-layer-list__rename input:focus,
+.desktop-tx-orthography-form input:focus {
+  border-color: var(--text-secondary);
+}
+
 .desktop-tx-orthography-form input[readonly] {
   background: var(--chrome-context-bg);
 }
