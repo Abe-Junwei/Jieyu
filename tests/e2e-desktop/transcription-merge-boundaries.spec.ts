@@ -1,6 +1,7 @@
 import { _electron as electron, expect, test, type Page } from '@playwright/test';
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import type { Unit } from '../../src/db/desktop/units';
 import type { UnitViewGuard } from '../../src/db/desktop/operationContract';
 import type { Layer } from '../../src/db/desktop/layers';
@@ -432,7 +433,13 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker directory filt
     const childLayer = await call<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'filter-child', name: { und: 'Filter hidden child' }, tierType: 'time-subdivision', contentType: 'transcription', hosts: [{ hostLayerId: root.id }] });
     const childMargin = Math.max(2, Math.floor((a.endMs! - a.startMs!) / 4));
     const child = await call<Unit>(page, session, 'units.create', { layerId: childLayer.id, parentUnitId: a.id, startMs: a.startMs! + childMargin, endMs: a.endMs! - childMargin, text: 'hidden dependent' });
-    await call(page, session, 'speakers.clear', { unitIds: [child.id] });
+    // Preserve scope coverage for a stored legacy mismatch, not a supported child edit.
+    await running.app.close();
+    const legacy = new Database(join(project, 'project.sqlite'));
+    try { legacy.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?').run(child.id); }
+    finally { legacy.close(); }
+    running = await launch(project, test.info().outputPath('profile-legacy'), language);
+    page = running.page; session = running.session;
     const pointLayer = await call<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'filter-points', name: { und: 'Filter points' }, tierType: 'time-aligned', contentType: 'point' });
     const point = await call<{ id: string }>(page, session, 'points.create', { layerId: pointLayer.id, timeMs: 500, label: 'filter point' });
     await refresh(page);
@@ -575,6 +582,16 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker directory filt
     await card(a.id).click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
     await page.getByRole('menuitem', { name: /^Filter Beta/ }).click();
+    await expect(page.locator('.transcription-toast-container')).toContainText(/hidden segments|隐藏的语段/);
+    expect((await call<Unit>(page, session, 'units.get', { id: a.id })).speakerId).toBe(alpha.id);
+    // Assignment now affects descendants too: restore the complete view before retrying.
+    await directory.getByRole('button', { name: /^(Show all speakers|显示全部说话人)$/ }).click();
+    await card(a.id).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
+    await page.getByRole('menuitem', { name: /^Filter Beta/ }).click();
+    await expect.poll(async () => (await call<Unit>(page, session, 'units.get', { id: child.id })).speakerId).toBe(beta.id);
+    await checkA().check();
+    await directory.getByRole('button', { name: /^(Show all speakers|显示全部说话人)$/ }).focus();
     await expect(card(a.id)).toHaveCount(0);
     await expect(card(a.id, translation.id)).toHaveCount(0);
     await expect(checkA()).toBeChecked();
@@ -839,4 +856,39 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`1b6 closeout partial t
     await running.app.evaluate(main => { for (const window of (main as unknown as Main).BrowserWindow.getAllWindows()) window.destroy(); }).catch(() => {});
     await running.app.close();
   }
+});
+
+for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance menu assignment filtering undo redo reopen ${language}`, async () => {
+ test.setTimeout(120_000);
+ if (!source) throw new Error('speaker source missing');
+ const project=test.info().outputPath('project');mkdirSync(project,{recursive:true});cpSync(source,project,{recursive:true});rmSync(join(project,'.jieyu.lock'),{force:true,recursive:true});
+ let running=await launch(project,test.info().outputPath('profile'),language);
+ try {
+  let {page,session}=running;
+  const manuscripts=await call<{id:string}[]>(page,session,'manuscripts.list');const manuscript=manuscripts[0]!;
+  const root=await call<{id:string}>(page,session,'layers.create',{manuscriptId:manuscript.id,key:'inheritance',name:{und:'Inheritance'},tierType:'time-aligned',contentType:'transcription'});
+  const alpha=await call<{id:string}>(page,session,'speakers.create',{name:'Tree Alpha'});const beta=await call<{id:string}>(page,session,'speakers.create',{name:'Tree Beta'});
+  const parent=await call<Unit>(page,session,'units.create',{layerId:root.id,startMs:0,endMs:1200,text:'tree parent',speakerId:alpha.id});
+  const layer=await call<{id:string}>(page,session,'layers.create',{manuscriptId:manuscript.id,key:'inheritance-child',name:{und:'Tree child'},tierType:'time-subdivision',contentType:'transcription',hosts:[{hostLayerId:root.id}]});
+  const child=await call<Unit>(page,session,'units.create',{layerId:layer.id,parentUnitId:parent.id,startMs:100,endMs:1000,text:'tree child'});
+  await refresh(page);
+  const card=(id:string)=>page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
+  const read=async()=>Promise.all([parent.id,child.id].map(id=>call<Unit>(page,session,'units.get',{id})));
+  await card(parent.id).click({button:'right'});await page.getByRole('menuitem',{name:/^(Speakers|说话人)$/}).hover();await page.getByRole('menuitem',{name:'Tree Beta',exact:true}).click();
+  await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
+  const expand=page.getByRole('button',{name:/^(Expand feature panel|展开功能面板)$/});if(await expand.isVisible())await expand.click();
+  const section=page.locator('[data-section="speakers"]');if(await section.locator('button[aria-expanded="false"]').count())await section.locator('.desktop-tx-context__toggle').click();
+  const directory=page.getByTestId('desktop-speaker-directory');await directory.getByRole('checkbox',{name:/^Tree Beta/}).check();
+  await expect(card(parent.id)).toBeVisible();await expect(card(child.id)).toBeVisible();
+  await card(parent.id).focus();
+  await page.keyboard.press('Meta+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([alpha.id,alpha.id]);await expect(card(parent.id)).toHaveCount(0);await expect(card(child.id)).toHaveCount(0);
+  await page.keyboard.press('Meta+Shift+z');await expect(card(parent.id)).toBeVisible();await expect(card(child.id)).toBeVisible();
+  await directory.getByRole('button',{name:/^(Show all speakers|显示全部说话人)$/}).click();
+  await card(parent.id).click({button:'right'});await page.getByRole('menuitem',{name:/^(Speakers|说话人)$/}).hover();await page.getByRole('menuitem',{name:/^(Clear|清除)$/}).click();
+  await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([null,null]);
+  await card(parent.id).focus();
+  await page.keyboard.press('Meta+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
+  await running.app.close();running=await launch(project,test.info().outputPath('profile-reopen'),language);page=running.page;session=running.session;
+  expect((await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
+ } finally {await running.app.close();}
 });

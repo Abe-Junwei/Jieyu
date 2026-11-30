@@ -95,6 +95,9 @@ export function createDesktopClient(bridge: DesktopBridge) {
     try {
       return await once(sessionId, method, args);
     } catch (error) {
+      // Local view cancellation is definitive; automatic retry must not cross into a new filter.
+      if (error instanceof Error && 'editNotSubmitted' in error && error.editNotSubmitted === true)
+        throw error;
       let found: EditInspection;
       try {
         found = await once(sessionId, 'units.inspectEdit', {

@@ -7,12 +7,12 @@ export const VIEW_DIRECT_METHODS: ReadonlySet<string> = new Set([
   'units.discardTextDraft',
   'units.putTimeDraft',
   'units.discardTimeDraft',
-  'speakers.assign',
-  'speakers.clear',
-  'speakers.createAndAssign',
   'notes.editUnits',
 ]);
 export const VIEW_TREE_METHODS: ReadonlySet<string> = new Set([
+  'speakers.assign',
+  'speakers.clear',
+  'speakers.createAndAssign',
   'units.split',
   'units.merge',
   'units.delete',

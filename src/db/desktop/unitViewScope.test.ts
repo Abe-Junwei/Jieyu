@@ -110,7 +110,8 @@ it('allows a visible edge that leaves hidden children unchanged, but blocks clam
     endMs: 900,
     text: 'hidden child',
   }) as Unit;
-  f.call('speakers.clear', { unitIds: [child.id] });
+  // Seed a legacy mismatch; new speaker edits preserve parent inheritance.
+  f.db.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?').run(child.id);
   const before = f.read(child.id);
   const allowed = f.guard('units.moveEdge', {
     unitId: f.a.id,
@@ -327,7 +328,7 @@ it('finds hidden grandchildren when moving a whole segment', () => {
   // Existing/imported projects can contain deeper parent chains than the layer-creation UI exposes.
   // Seed that stored graph; the guarded mutation itself still uses the real registered operation.
   f.db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?').run(child.id, leaf.id);
-  f.call('speakers.clear', { unitIds: [leaf.id] });
+  f.db.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?').run(leaf.id);
   const guarded = f.guard('units.moveUnit', { unitId: f.a.id, delta: 10 });
   expect(guarded.expectedAffectedUnitIds).toHaveLength(3);
   expect(() => f.call('units.moveUnit', guarded)).toThrow('view excludes hidden unit');

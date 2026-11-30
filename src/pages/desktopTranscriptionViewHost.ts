@@ -9,7 +9,9 @@ export interface TranscriptionViewContext {
   locale: Locale;
   visibleUnitIds?: ReadonlySet<string>;
 }
-export class TranscriptionViewError extends Error {}
+export class TranscriptionViewError extends Error {
+  readonly editNotSubmitted = true;
+}
 export function viewFailure(error: unknown, fallback: string): string {
   return error instanceof TranscriptionViewError ? error.message : fallback;
 }
@@ -43,6 +45,7 @@ interface Pending {
   signature: string;
   guard?: UnitViewGuard;
   dispatched: boolean;
+  settled?: boolean;
 }
 const PREVIEWS = new Set([
   'units.mergePreview',
@@ -69,6 +72,13 @@ export function createTranscriptionViewHost(
   // Keep bindings for this mounted workbench so a lost reply can be inspected after changing its filter.
   const pending = new Map<string, Pending>();
   let queue: Promise<unknown> = Promise.resolve();
+  const settled = (entry: Pending) => {
+    entry.settled = true;
+    // Retain recent receipt bindings for replay, but never evict unresolved writes.
+    const completed = [...pending].filter(([, value]) => value.settled);
+    for (const [key] of completed.slice(0, Math.max(0, completed.length - 128)))
+      pending.delete(key);
+  };
   const sameView = (seen: TranscriptionViewContext) => {
     const now = current();
     if (seen.key !== now.key || seen.revision !== now.revision) fail(seen.locale, 'changed');
@@ -81,14 +91,19 @@ export function createTranscriptionViewHost(
       const input = raw as Record<string, unknown>;
       const seen = current();
       if (method === 'units.inspectEdit' && typeof input.operationId === 'string') {
-        const entry = pending.get(`${sessionId}/${input.operationId}`);
+        const binding = `${sessionId}/${input.operationId}`;
+        const entry = pending.get(binding);
         if (entry && signature(input.payload) === entry.signature) {
-          if (!entry.guard) return { status: 'not-submitted' };
+          if (!entry.guard) {
+            pending.delete(binding);
+            return { status: 'not-submitted' };
+          }
           const payload = { ...(input.payload as Record<string, unknown>), ...entry.guard };
           const result = (await host.desktopCall(sessionId, method, { ...input, payload })) as {
             status: string;
           };
-          if (result.status === 'not-submitted') entry.dispatched = false;
+          if (result.status === 'not-submitted') pending.delete(binding);
+          else if (result.status === 'committed') settled(entry);
           return result;
         }
       }
@@ -139,9 +154,13 @@ export function createTranscriptionViewHost(
         )
           fail(request.context.locale, 'hidden');
         request.dispatched = true;
-        return host.desktopCall(sessionId, method, { ...input, ...request.guard });
+        const value = await host.desktopCall(sessionId, method, { ...input, ...request.guard });
+        settled(request);
+        return value;
       };
       const result = queue.then(execute, execute).catch((error: unknown) => {
+        if (!request.dispatched && key !== null && pending.get(key) === request)
+          pending.delete(key);
         const message = error instanceof Error ? error.message : String(error);
         if (
           /view excludes hidden unit|view edit basis is stale|view targets do not belong/.test(

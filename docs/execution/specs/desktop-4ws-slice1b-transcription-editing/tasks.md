@@ -327,3 +327,11 @@ CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最�
 [#566](https://github.com/Abe-Junwei/Jieyu/issues/566) 的完成验收记录：2026-11-29 用户对部分转写继续、无原文译文／口译、波形手动定位最终手测明确回复“全部通过”；此前 6b 搜索与多选筛选已通过。收口 [PR #665](https://github.com/Abe-Junwei/Jieyu/pull/665) 已合并，#566 已按 completed 关闭；上文各轮未完成／失败／待抽验均是历史阶段记录，不再表示当前状态。本次只核对记录，没有重跑产品测试。
 最终验证提交 31defd6b 的证据：[desktop-flow 130 passed／3 既有跳过及三平台 smoke](https://github.com/Abe-Junwei/Jieyu/actions/runs/46266485649)、[quality：Vitest 8387 passed／62 既有跳过](https://github.com/Abe-Junwei/Jieyu/actions/runs/46266485659)、[Chromium 121 passed／3 skipped，F4 2 passed](https://github.com/Abe-Junwei/Jieyu/actions/runs/46266507442)。没有新增 skip；本机用隐藏 Electron 和项目副本／合成项目。
 1b-7 依赖已验收的完整作用域、草稿／回执恢复、N 段拆合及备注／确信／说话人菜单合同；#567 自用观察期与默认开关、安装包及真实 Whisper 验收仍独立，不因 #566 关闭视为完成。父规格其他未完成切片继续保留，不整体勾完或删除。
+
+
+### 1b-6 后续缺陷修复（2026-11-30，独立于原完成验收）
+
+用户确认时间细分子孙始终继承父段。首次新增回归 5 项失败，复现父段单改／子段可独改／scope 漏后代／结构变更可撤销及旧视图重试卡住；实现整树事务、完整 scope 和历史结构基准，保留最近已确认回执绑定并释放明确未提交的旧绑定。实机另发现客户端会自动跨新筛选重试，补 definitive 未提交标记与客户端回归，取消不再隐式提交到新视图。未知／已提交仍核实原载荷。
+最终定向 Vitest 5 文件／44 项通过；隐藏 Electron 中英文父子菜单指派→筛选→撤销重做→清除→重开，以及既有目录筛选完整链，共 4 passed（33.7s）。旧夹具通过单改子段制造不一致，改为显式历史数据注入，隐藏依赖拒绝断言保留；错误夹具漏 operationId 与中文精确拒绝文案已修正，不删除断言或新增 skip。新增 full eval 案例 desktop-speaker-tree-and-view-retry。完整 CI 尚待本修复 PR 验证，不能沿用 #665 的全绿代替。
+
+补充退出证据：旧拆分／合并／文本撤销／泳道锁 4 文件 58 项通过；typecheck、architecture guard、check:changed、desktop selectors、docs governance、workflow verify、严格定向 ESLint 与 diff 检查通过。agent smoke 4/4，完整 agent evals（含新增案例）21/21。没有新增 skip，原用户项目未写入。
