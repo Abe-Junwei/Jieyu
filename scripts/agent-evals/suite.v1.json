@@ -237,6 +237,16 @@
       "trajectorySignals": []
     },
     {
+      "id": "desktop-speaker-tree-and-view-retry",
+      "name": "Speaker inheritance and same-id retries preserve full scope and cancelled views",
+      "command": "npx vitest run src/db/desktop/speakerInheritance.test.ts src/pages/desktopTranscriptionViewHost.test.ts",
+      "category": "workflow",
+      "evalSuite": "regression",
+      "tiers": ["full"],
+      "goldenTaskCount": 0,
+      "trajectorySignals": []
+    },
+    {
       "id": "codex-review-stream-tags-and-clear-undo",
       "name": "Case-insensitive streaming tags and chained linked-text clear undo",
       "command": "npx vitest run src/ai/providers/streamUtils.test.ts src/db/desktop/unitEdges.test.ts",

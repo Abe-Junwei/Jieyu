@@ -45,7 +45,8 @@ function fixture() {
           if (found.payload !== JSON.stringify(payload)) throw new Error('operation id conflict');
           return found.result;
         }
-        if (input.viewBasis !== 'basis') throw new Error('missing protection');
+        if ((input.viewScope as { kind?: string })?.kind !== 'all' && input.viewBasis !== 'basis')
+          throw new Error('missing protection');
         skipped = input.skip as boolean;
         const result = { id: 'u', skipProcessing: skipped };
         receipts.set(operationId as string, { payload: JSON.stringify(payload), result });
@@ -163,4 +164,54 @@ it('replays the original write after a lost response even if the current view di
   await expect(
     f.view.desktopCall('s', 'units.setSkipProcessing', { ...payload, skip: false }),
   ).rejects.toThrow('operation id conflict');
+});
+
+it('refreshes the view binding after a confirmed not-submitted retry', async () => {
+  const f = fixture();
+  let release = () => {};
+  let entered = () => {};
+  const seen = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  f.delay(() => {
+    entered();
+    return new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  });
+  const payload = { unitId: 'u', skip: true, operationId: 'probe-retry' };
+  const edit = f.view.desktopCall('s', 'units.setSkipProcessing', payload);
+  await seen;
+  f.change();
+  release();
+  await expect(edit).rejects.toThrow(/filter changed/i);
+  const { operationId, ...body } = payload;
+  await expect(
+    f.view.desktopCall('s', 'units.inspectEdit', { operationId, kind: 'skip', payload: body }),
+  ).resolves.toMatchObject({ status: 'not-submitted' });
+  await expect(f.view.desktopCall('s', 'units.setSkipProcessing', payload)).resolves.toMatchObject({
+    skipProcessing: true,
+  });
+  expect(f.skipped()).toBe(true);
+});
+
+it('does not automatically resubmit a cancelled preparation under the new filter', async () => {
+  const f = fixture();
+  let release = () => {};
+  let entered = () => {};
+  const seen = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  f.delay(() => {
+    entered();
+    return new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  });
+  const edit = f.client.setUnitSkipProcessing('s', { unitId: 'u', skip: true });
+  await seen;
+  f.change();
+  release();
+  await expect(edit).rejects.toThrow(/filter changed/i);
+  expect(f.skipped()).toBe(false);
 });

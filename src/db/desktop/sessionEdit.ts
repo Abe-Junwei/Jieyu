@@ -9,6 +9,7 @@ import {
   assignSpeaker,
   clearSpeaker,
   undoAssignSpeaker,
+  speakerAssignmentMatches,
   type SpeakerAssignUndo,
 } from './speakerAssign';
 import {
@@ -733,12 +734,13 @@ function redoAssign(
   undo: SpeakerAssignUndo,
 ): { value: Unit[]; edit: SessionEdit } {
   try {
+    if (!speakerAssignmentMatches(db, undo, false)) throw new Error('assign redo is stale');
     const assigned =
       undo.speakerId === null
-        ? clearSpeaker(db, { unitIds: undo.units.map((unit) => unit.id) })
+        ? clearSpeaker(db, { unitIds: undo.rootUnitIds })
         : assignSpeaker(db, {
             speakerId: undo.speakerId,
-            unitIds: undo.units.map((unit) => unit.id),
+            unitIds: undo.rootUnitIds,
           });
     if (!assigned.undo) throw new Error('assign redo is stale');
     return { value: assigned.units, edit: { kind: 'assign', undo: assigned.undo } };
