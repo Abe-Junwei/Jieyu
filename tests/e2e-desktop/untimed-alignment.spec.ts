@@ -1006,3 +1006,74 @@ test('1b7 Escape discards pending input while saved text is reverted by undo', a
     expect(await units()).toHaveLength(1);
   });
 });
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 selected untimed paragraphs merge in order cancel undo redo and reopen ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .fill('selected untimed merge');
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+      await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
+      await page.getByRole('dialog').getByRole('textbox').fill('left\n\nmiddle\n\nright\n\ntail');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Create 4 paragraphs|新建 4 段)$/ })
+        .click();
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find(
+        (row) => row.title.und === 'selected untimed merge',
+      )!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const units = () =>
+        desktopCall<Unit[]>(page, session, 'units.list', { layerId: layers[0]!.id });
+      const before = await units();
+      const card = (id: string) =>
+        page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
+      await page.locator('.timeline-annotation textarea').press('Escape');
+      await card(before[1]!.id).click();
+      await card(before[0]!.id).click({ modifiers: ['ControlOrMeta'] });
+      await card(before[0]!.id).click({ button: 'right' });
+      const action = page.getByRole('menuitem', { name: /^(Merge 2 segments|合并 2 个句段)/ });
+      await expect(action).toBeEnabled();
+      await action.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Cancel|取消)$/ })
+        .last()
+        .click();
+      expect(await units()).toEqual(before);
+      await card(before[0]!.id).click({ button: 'right' });
+      await action.click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Merge|合并)$/ })
+        .click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect
+        .poll(async () => (await units()).map((row) => row.text))
+        .toEqual(['left middle', 'right', 'tail']);
+      expect((await units()).every((row) => row.startMs === null && row.endMs === null)).toBe(true);
+      const unchanged = (rows: Unit[]) => rows.map(({ sortOrder: _order, ...row }) => row);
+      expect(unchanged((await units()).slice(1))).toEqual(unchanged(before.slice(2)));
+      await page.getByRole('button', { name: /^(Manuscript|文稿)$/, exact: true }).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect.poll(units).toEqual(before);
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      await expect
+        .poll(async () => (await units()).map((row) => row.text))
+        .toEqual(['left middle', 'right', 'tail']);
+    });
+  });
+}
