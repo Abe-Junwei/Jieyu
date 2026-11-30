@@ -216,6 +216,17 @@ function PointGuide(props: {
         return;
       }
       const left = tr.left + (props.timeMs / 1000) * props.zoomPxPerSec;
+      // The line is portaled to document.body, so the point lane's overflow
+      // does not clip it. Drop it once x leaves the visible timeline; otherwise
+      // a scrolled-out point keeps a fixed line over the layer labels.
+      const viewport = track.closest('.desktop-tx-lane__body');
+      if (viewport instanceof HTMLElement) {
+        const view = viewport.getBoundingClientRect();
+        if (left < view.left || left >= view.right) {
+          setBox(null);
+          return;
+        }
+      }
       const next = { left, top: wr.top, height };
       setBox((prev) =>
         prev !== null &&
