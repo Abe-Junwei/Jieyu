@@ -58,6 +58,7 @@ export default {
   enhanceApp({ app }) {
     app.component('GuideUpdates', GuideUpdates)
     if (typeof document === 'undefined') return
+    if ('popover' in HTMLElement.prototype) document.documentElement.classList.add('guide-popover-supported')
     const syncTheme = () => {
       document.documentElement.dataset.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
     }

@@ -10,6 +10,19 @@ title: 保存正文与恢复草稿
 
 编辑时，界面中的输入、保存的草稿和正式正文可能处于不同状态。先确认保存结果，再离开当前文稿或关闭应用。
 
+
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" style="max-width:100%;height:auto" role="img" aria-labelledby="title desc">
+<title id="title">根据保存状态选择下一步</title>
+<desc id="desc">已保存后关闭重开核对正文。保存失败时保留输入并重试，确认成功再离开。结果未知时保留输入并核实，不能直接放弃关闭。</desc>
+<rect width="640" height="400" fill="var(--surface-panel)"/>
+<g fill="var(--chrome-context-bg)"><rect x="12" y="20" width="616" height="104" rx="8"/><rect x="12" y="142" width="616" height="104" rx="8"/><rect x="12" y="264" width="616" height="120" rx="8"/></g>
+<g fill="var(--text-primary)" font-family="inherit" font-size="24"><text x="30" y="54">已保存</text><text x="30" y="176">保存失败</text><text x="30" y="298">结果未知</text></g>
+<g fill="var(--text-secondary)" font-family="inherit" font-size="22"><text x="30" y="96">确认保存状态 → 关闭重开 → 核对正文</text><text x="30" y="218">保留输入 → 留下或重试 → 成功后再离开</text><text x="30" y="340">保留输入 → 等待或重试核实 → 按结果处理</text><text x="30" y="370">结果未知时，不能直接放弃关闭。</text></g>
+</svg>
+
+
+已保存后重开核对；保存失败时保留输入并重试；结果未知时先核实，不能直接放弃关闭。以下章节分别说明这些状态。
+
 ## 在转写工作区编辑正文 {#inline-edit}
 
 1. 打开项目，进入“转写”，确认文稿和要编辑的文本层。
