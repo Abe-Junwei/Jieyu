@@ -291,13 +291,32 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         endMs: 700,
         text: 'child retained',
       });
+      const packedLayer = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId,
+        key: 'packed',
+        name: { und: 'Packed untimed' },
+        tierType: 'time-subdivision',
+        contentType: 'transcription',
+        hosts: [{ hostLayerId: layerId }],
+      });
+      const packed = await desktopCall<Unit[]>(page, session, 'units.createUntimed', {
+        layerId: packedLayer.id,
+        parentUnitId: original[0]!.id,
+        texts: Array.from({ length: 30 }, (_, i) => `packed ${i}`),
+      });
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+      await page.getByRole('button', { name: /^(Pending alignment|待对齐) · 30$/ }).click();
+      await expect(page.getByRole('button', { name: 'packed 0', exact: true })).toBeVisible();
+      expect(
+        await desktopCall<Unit[]>(page, session, 'units.list', { layerId: packedLayer.id }),
+      ).toEqual(packed);
       await page.getByRole('button', { name: /^(Pending alignment|待对齐) · 1$/ }).click();
       await page.getByRole('button', { name: pending.text, exact: true }).click();
       await page
         .locator('.desktop-tx-pending-group')
+        .filter({ has: page.getByRole('button', { name: pending.text, exact: true }) })
         .getByRole('button', { name: /^(Assign time|补时间)$/ })
         .click();
       const mode = page.getByRole('region', { name: /^(Assign time|补时间)$/ });

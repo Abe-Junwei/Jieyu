@@ -8,6 +8,7 @@ export interface UntimedGroup {
 export function groupUntimedUnits(
   units: readonly DesktopPlaybackUnit[],
   zoom: number,
+  hasMedia = false,
 ): UntimedGroup[] {
   const groups: UntimedGroup[] = [];
   const hasTimed = units.some((row) => row.timed !== false);
@@ -22,7 +23,7 @@ export function groupUntimedUnits(
       first = run[0]!;
     if (
       run.some((row) => row.pendingGroup) ||
-      (hasTimed && run.some((row) => (row.endTime - row.startTime) * zoom < 48))
+      ((hasMedia || hasTimed) && run.some((row) => (row.endTime - row.startTime) * zoom < 48))
     )
       groups.push({ id: first.id, units: run, startTime: first.startTime });
   }

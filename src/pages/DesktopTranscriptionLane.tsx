@@ -239,7 +239,7 @@ export function DesktopTranscriptionLane(props: {
       ),
   });
   const pendingGroups = featureFlags.desktopTranscriptionUntimedEnabled
-    ? groupUntimedUnits(props.units, props.zoomPxPerSec)
+    ? groupUntimedUnits(props.units, props.zoomPxPerSec, props.hasAudio)
     : [];
   const groupedIds = new Set(pendingGroups.flatMap((group) => group.units.map((unit) => unit.id)));
   const keyOf = (unitId: string) =>

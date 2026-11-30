@@ -1,3 +1,4 @@
+import { groupUntimedUnits } from './desktopUntimedGroups';
 vi.mock('../ai/config/featureFlags', () => ({
   featureFlags: { desktopTranscriptionUntimedEnabled: true },
 }));
@@ -133,4 +134,16 @@ it('1b7 preserves timed geometry and editability after unlinking media', () => {
     { id: 'b', startTime: 3, endTime: 5, timed: false },
     { id: 'c', startTime: 5, endTime: 6, timed: true },
   ]);
+});
+
+it('1b7 packs narrow media-bound rows without aligned anchors, while a pure text axis remains individual cards', () => {
+  const rows = [0, 1, 2].map((i) => ({
+    id: String(i),
+    text: 'text',
+    startTime: i / 100,
+    endTime: (i + 1) / 100,
+    timed: false,
+  }));
+  expect(groupUntimedUnits(rows, 100, false)).toEqual([]);
+  expect(groupUntimedUnits(rows, 100, true)).toEqual([{ id: '0', units: rows, startTime: 0 }]);
 });

@@ -185,7 +185,7 @@ export function DesktopTranscriptionLayerRows(props: {
       playbackSeconds: props.mediaDuration ?? props.duration,
     }).map((unit) => ({ ...unit, parentUnitId: originals.get(unit.id)?.parentUnitId ?? null }));
     const groups = featureFlags.desktopTranscriptionUntimedEnabled
-      ? groupUntimedUnits(units, props.zoomPxPerSec)
+      ? groupUntimedUnits(units, props.zoomPxPerSec, props.hasAudio ?? true)
       : [];
     const groupedIds = new Set(groups.flatMap((group) => group.units.map((unit) => unit.id)));
     const timed = layer.units.flatMap(timedOf);
