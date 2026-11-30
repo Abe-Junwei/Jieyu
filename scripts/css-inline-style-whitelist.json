@@ -443,6 +443,18 @@
           "reviewedSha256": "4571ebba6572a2c799fcd5740fbca6983ddee9d22d832fb077e10e5b2c06c6e7"
         }
       ]
+    },
+    {
+      "file": "src/pages/DesktopTranscriptionSegmentAdd.tsx",
+      "reason": "The addable segment wrapper preserves the existing display span left/width and speaker row frame. Only its text box gives the approved external 28px action an 8px gap; no segment positions or milliseconds change. Pixso 155:6932 confirmed by user, verified by real Electron bounding boxes and unchanged neighbor position.",
+      "reviewer": "Codex + junwei",
+      "reviewedAt": "2026-11-30",
+      "snippets": [
+        {
+          "anchor": "left: card.left",
+          "reviewedSha256": "6122156bb9fbc6192fd313124363f4fac6c5376a24cd63108f884cf8fee61f7e"
+        }
+      ]
     }
   ]
 }

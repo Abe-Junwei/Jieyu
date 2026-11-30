@@ -1,3 +1,4 @@
+import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopRetainedPoints } from './DesktopRetainedPoints';
 import { groupUntimedUnits } from './desktopUntimedGroups';
 import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
@@ -131,6 +132,8 @@ export function DesktopTranscriptionLayerRows(props: {
   onCommitBody: () => void;
   onAssignTime?: (id: string) => void;
   bodyDisabled?: boolean;
+  onAddUntimed?: (layerId: string, unitId?: string) => void;
+  addDisabled?: boolean;
   onNextBody?: (layerId: string, unitId: string, text: string, savedText: string) => void;
   onStopEdit: () => void;
   onCreate: (
@@ -336,77 +339,91 @@ export function DesktopTranscriptionLayerRows(props: {
                       (props.selectedUnitIds?.includes(unit.id) ?? sameCard(props.focus, card));
                     const painted = annotationStyle(layer);
                     return (
-                      <TimelineAnnotationItem
+                      <DesktopTranscriptionSegmentAdd
                         key={unit.id}
-                        editorDisabled={props.bodyDisabled === true}
-                        unitId={unit.id}
-                        left={frame.left ?? 0}
-                        width={frame.width ?? 0}
-                        isSelected={selected}
-                        isActive={selected && sameCard(props.editing, card)}
-                        isCompact={props.compact}
-                        {...metadataPaint(props.lanes, layer.id, unit.id)}
-                        skipProcessing={unit.skipProcessing === true}
-                        title={unit.text}
-                        draft={props.bodyDraft?.unitId === key ? props.bodyDraft.text : unit.text}
-                        {...(typeof unit.confidence === 'number'
-                          ? { confidence: unit.confidence }
-                          : {})}
-                        {...(props.audioTools !== undefined && layer.modality === 'audio'
-                          ? { content: props.audioTools(layer.id, unit.id) }
-                          : {})}
-                        {...(painted === undefined ? {} : { layerStyle: painted })}
-                        {...speakerPaint(
-                          props.lanes,
-                          layer.id,
-                          unit.id,
-                          layer.contentType !== 'translation',
-                        )}
-                        onClick={(event) =>
-                          props.onPick(
-                            card,
-                            unit,
-                            featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                              (event.metaKey || event.ctrlKey || event.shiftKey)
-                              ? {
-                                  metaKey: event.metaKey,
-                                  ctrlKey: event.ctrlKey,
-                                  shiftKey: event.shiftKey,
-                                }
-                              : undefined,
-                          )
+                        disabled={props.addDisabled === true}
+                        onAdd={
+                          props.onAddUntimed &&
+                          layer.modality === 'text' &&
+                          ['time-aligned', 'time-subdivision'].includes(layer.tierType ?? '')
+                            ? () => props.onAddUntimed?.(layer.id, unit.id)
+                            : undefined
                         }
-                        onContextMenu={(event) => props.onRowMenu(card, name, event)}
-                        onDoubleClick={ignore}
-                        resizable={unit.timed !== false}
-                        onResizeStartPointerDown={(event) =>
-                          props.onRowResize(unit.id, 'start', event)
-                        }
-                        onResizeEndPointerDown={(event) => props.onRowResize(unit.id, 'end', event)}
-                        onChange={(event) => props.onEditBody(key, event.target.value, unit.text)}
-                        onCompositionStart={() => props.onComposeBody(true)}
-                        onCompositionEnd={() => props.onComposeBody(false)}
-                        onBlur={() => props.onCommitBody()}
-                        onKeyDown={(event) =>
-                          restoreBody(
-                            props.onEditBody,
-                            key,
-                            unit,
-                            event,
-                            props.onStopEdit,
-                            layer.tierType === 'time-subdivision' ||
-                              layer.tierType === 'time-aligned'
-                              ? () =>
-                                  props.onNextBody?.(
-                                    layer.id,
-                                    unit.id,
-                                    event.currentTarget.value,
-                                    unit.text,
-                                  )
-                              : undefined,
-                          )
-                        }
-                      />
+                      >
+                        <TimelineAnnotationItem
+                          key={unit.id}
+                          editorDisabled={props.bodyDisabled === true}
+                          unitId={unit.id}
+                          left={frame.left ?? 0}
+                          width={frame.width ?? 0}
+                          isSelected={selected}
+                          isActive={selected && sameCard(props.editing, card)}
+                          isCompact={props.compact}
+                          {...metadataPaint(props.lanes, layer.id, unit.id)}
+                          skipProcessing={unit.skipProcessing === true}
+                          title={unit.text}
+                          draft={props.bodyDraft?.unitId === key ? props.bodyDraft.text : unit.text}
+                          {...(typeof unit.confidence === 'number'
+                            ? { confidence: unit.confidence }
+                            : {})}
+                          {...(props.audioTools !== undefined && layer.modality === 'audio'
+                            ? { content: props.audioTools(layer.id, unit.id) }
+                            : {})}
+                          {...(painted === undefined ? {} : { layerStyle: painted })}
+                          {...speakerPaint(
+                            props.lanes,
+                            layer.id,
+                            unit.id,
+                            layer.contentType !== 'translation',
+                          )}
+                          onClick={(event) =>
+                            props.onPick(
+                              card,
+                              unit,
+                              featureFlags.desktopTranscriptionBatchEditingEnabled &&
+                                (event.metaKey || event.ctrlKey || event.shiftKey)
+                                ? {
+                                    metaKey: event.metaKey,
+                                    ctrlKey: event.ctrlKey,
+                                    shiftKey: event.shiftKey,
+                                  }
+                                : undefined,
+                            )
+                          }
+                          onContextMenu={(event) => props.onRowMenu(card, name, event)}
+                          onDoubleClick={ignore}
+                          resizable={unit.timed !== false}
+                          onResizeStartPointerDown={(event) =>
+                            props.onRowResize(unit.id, 'start', event)
+                          }
+                          onResizeEndPointerDown={(event) =>
+                            props.onRowResize(unit.id, 'end', event)
+                          }
+                          onChange={(event) => props.onEditBody(key, event.target.value, unit.text)}
+                          onCompositionStart={() => props.onComposeBody(true)}
+                          onCompositionEnd={() => props.onComposeBody(false)}
+                          onBlur={() => props.onCommitBody()}
+                          onKeyDown={(event) =>
+                            restoreBody(
+                              props.onEditBody,
+                              key,
+                              unit,
+                              event,
+                              props.onStopEdit,
+                              layer.tierType === 'time-subdivision' ||
+                                layer.tierType === 'time-aligned'
+                                ? () =>
+                                    props.onNextBody?.(
+                                      layer.id,
+                                      unit.id,
+                                      event.currentTarget.value,
+                                      unit.text,
+                                    )
+                                : undefined,
+                            )
+                          }
+                        />
+                      </DesktopTranscriptionSegmentAdd>
                     );
                   })}
                 <DesktopTranscriptionJoins

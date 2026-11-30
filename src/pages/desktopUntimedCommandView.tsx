@@ -69,21 +69,15 @@ export function untimedCommandView({
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={!owns || busy || frozen}
-          onClick={() => {
-            void ask('add');
-          }}
-        >
-          {t(input.locale, 'app.desktopTranscription.addUntimed')}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
           disabled={!owns || !input.selectedIds.length || busy || frozen}
           onClick={() => void ask('order')}
         >
           {t(input.locale, 'app.desktopTranscription.reorderUntimed')}
         </button>
+      </div>
+    ) : null,
+    notice: (
+      <>
         {error && !currentOffer ? (
           <p role="alert">
             {error}
@@ -101,8 +95,8 @@ export function untimedCommandView({
             ) : null}
           </p>
         ) : null}
-      </div>
-    ) : null,
+      </>
+    ),
     dialog:
       currentOffer?.kind === 'paste' ? (
         <DesktopUntimedPasteDialog

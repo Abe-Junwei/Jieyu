@@ -1219,6 +1219,7 @@
 }
 
 .desktop-tx-bar .desktop-tx-zoom :is(button, input),
+.desktop-tx-text-zoom .desktop-tx-zoom :is(button, input),
 .desktop-tx-zoom-dock[data-hovered] .desktop-tx-zoom :is(button, input),
 .desktop-tx-zoom-dock:focus-within .desktop-tx-zoom :is(button, input) {
   pointer-events: auto;
@@ -3526,4 +3527,146 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.desktop-tx-empty-layer {
+  gap: 12px;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 12px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* One header: playback stays in its recording-mode position; batch actions occupy the right. */
+.desktop-tx-bar:has(> .desktop-tx-untimed-actions) {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 61px;
+  padding-block: 8px;
+}
+
+.desktop-tx-bar > .desktop-tx-untimed-actions {
+  margin-left: auto;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--border-soft);
+}
+
+.desktop-tx-rate-trigger[aria-disabled='true'],
+.desktop-tx-view-trigger[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.desktop-tx-text-zoom {
+  margin-left: auto;
+}
+
+.desktop-tx-status:has(.desktop-tx-text-zoom) {
+  flex-wrap: wrap;
+}
+
+.desktop-tx-add-paragraph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.desktop-tx-add-paragraph svg {
+  width: 14px;
+  height: 14px;
+}
+
+.desktop-tx-add-paragraph:hover {
+  background: var(--chrome-rail-active);
+  color: var(--text-primary);
+}
+
+.desktop-tx-add-paragraph.is-first {
+  border: 1px solid var(--border-control);
+}
+
+.desktop-tx-addable-segment {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  container-name: tx-addable;
+  container-type: inline-size;
+}
+
+.desktop-tx-addable-segment > .timeline-annotation {
+  top: 0;
+  bottom: 0;
+}
+
+.desktop-tx-addable-segment > .desktop-tx-add-paragraph,
+.desktop-tx-addable-segment > .jieyu-icon-tip-host {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.desktop-tx-addable-segment:hover,
+.desktop-tx-addable-segment:focus-within,
+.desktop-tx-addable-segment:has(.timeline-annotation-selected) {
+  z-index: 20;
+}
+
+.desktop-tx-addable-segment:is(:hover, :focus-within) > .timeline-annotation {
+  max-width: calc(100% - 40px);
+}
+
+.desktop-tx-addable-segment:is(:hover, :focus-within) > .desktop-tx-add-paragraph,
+.desktop-tx-addable-segment:is(:hover, :focus-within) > .jieyu-icon-tip-host {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The text box ends before the action slot; timed edge handles keep the original span. */
+.desktop-tx-addable-segment:is(:hover, :focus-within) .timeline-annotation-resize-handle-end {
+  right: -40px;
+}
+
+.desktop-tx-addable-segment[data-untimed='true']:has(.timeline-annotation-active) {
+  min-width: 280px;
+}
+
+@container tx-addable (width < 96px) {
+  .desktop-tx-addable-segment > .desktop-tx-add-paragraph,
+  .desktop-tx-addable-segment > .jieyu-icon-tip-host {
+    display: none;
+  }
+
+  .desktop-tx-addable-segment > .timeline-annotation {
+    max-width: 100%;
+  }
+
+  .desktop-tx-addable-segment .timeline-annotation-resize-handle-end {
+    right: 0;
+  }
+}
+
+.desktop-tx-addable-segment:has(.timeline-annotation-active) {
+  background: var(--surface-panel);
+  border-radius: var(--radius-sm);
+}
+
+.desktop-tx-bar .desktop-tx-icon:disabled,
+.desktop-tx-bar .desktop-tx-volume:has(input:disabled) {
+  opacity: 0.4;
+  cursor: default;
 }

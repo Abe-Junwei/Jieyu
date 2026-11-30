@@ -37,6 +37,7 @@ function Harness(props: { revision?: number; model?: DesktopProjectRead; selecte
   return (
     <>
       {c.controls}
+      {c.notice}
       {c.dialog}
       <button onClick={() => void c.next('ly', 'unit', 'new\nbody', 'old')}>Enter next</button>
     </>
@@ -154,6 +155,7 @@ it('1b7 does not write Enter before the complete view is rendered and cancels a 
     return (
       <>
         {c.controls}
+        {c.notice}
         <button onClick={() => void c.next('ly', 'unit', 'new', 'old')}>Deferred Enter</button>
       </>
     );

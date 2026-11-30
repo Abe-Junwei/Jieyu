@@ -1,3 +1,4 @@
+import { DesktopAddParagraphButton } from './DesktopTranscriptionSegmentAdd';
 import { groupUntimedUnits } from './desktopUntimedGroups';
 import {
   DesktopTranscriptionMainCards,
@@ -97,6 +98,9 @@ export function DesktopTranscriptionLane(props: {
   onCommitBody: () => void;
   editRequest?: { layerId: string; unitId: string; nonce: string } | null;
   bodyDisabled?: boolean;
+  onAddUntimed?: (layerId: string, unitId?: string) => void;
+  addDisabled?: boolean;
+  textZoom?: ReactNode;
   onNextBody?: (layerId: string, unitId: string, text: string, savedText: string) => void;
   onPreserveBody?: () => Promise<boolean>;
   onSelectUnit: (unit: DesktopPlaybackUnit, modifiers?: SelectionModifiers) => void;
@@ -503,7 +507,7 @@ export function DesktopTranscriptionLane(props: {
       />
     );
 
-    return props.hasAudio || props.units.length > 0 ? (
+    return props.hasAudio || (props.layers ?? []).length > 0 || props.units.length > 0 ? (
       <>
         {row.folded ? (
           <DesktopTranscriptionFoldedStrip
@@ -547,6 +551,18 @@ export function DesktopTranscriptionLane(props: {
                 edges.beginCreate(event);
               }}
             >
+              {!props.hasAudio && props.units.length === 0 ? (
+                <div className="desktop-tx-empty-layer" data-testid="desktop-empty-text">
+                  {props.onAddUntimed && props.layerId ? (
+                    <DesktopAddParagraphButton
+                      first
+                      disabled={props.addDisabled === true}
+                      onAdd={() => props.onAddUntimed?.(props.layerId!)}
+                    />
+                  ) : null}
+                  <span>{t(props.locale, 'app.desktopTranscription.emptyTextMessage')}</span>
+                </div>
+              ) : null}
               <DesktopTranscriptionMainCards
                 props={props}
                 excludedIds={groupedIds}
@@ -635,7 +651,7 @@ export function DesktopTranscriptionLane(props: {
             </button>
           </div>
         </div>
-      ) : props.hasAudio || props.units.length > 0 ? (
+      ) : props.hasAudio || (props.layers ?? []).length > 0 || props.units.length > 0 ? (
         <DesktopTranscriptionLayerRows
           locale={props.locale}
           layers={props.layers ?? []}
@@ -694,6 +710,8 @@ export function DesktopTranscriptionLane(props: {
           onComposeBody={props.onComposeBody}
           {...(props.onAssignTime ? { onAssignTime: props.onAssignTime } : {})}
           onCommitBody={commitBody}
+          {...(props.onAddUntimed ? { onAddUntimed: props.onAddUntimed } : {})}
+          addDisabled={props.addDisabled === true}
           bodyDisabled={props.bodyDisabled === true}
           {...(props.onNextBody ? { onNextBody: props.onNextBody } : {})}
           onStopEdit={() => setEditing(null)}
@@ -709,6 +727,7 @@ export function DesktopTranscriptionLane(props: {
         />
       ) : null}
       <DesktopTranscriptionEdgeChrome
+        footer={props.textZoom}
         locale={props.locale}
         place={
           selected === null

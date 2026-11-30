@@ -503,14 +503,16 @@ function DesktopTranscriptionWorkspace() {
     >
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
-          {untimed.controls}
+          {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
-          {hasAudio ? (
+          {hasAudio || featureFlags.desktopTranscriptionUntimedEnabled ? (
             <DesktopPlaybackControls
               locale={locale}
               playback={playback}
               compact={layerView.compact}
               onToggleCompact={layerView.toggleCompact}
+              noAudio={!hasAudio}
+              actions={untimed.controls}
             />
           ) : null}
           <div className="desktop-tx-stage">
@@ -563,7 +565,7 @@ function DesktopTranscriptionWorkspace() {
                   </div>
                 ) : null}
               </>
-            ) : units.length === 0 ? (
+            ) : units.length === 0 && !read.model?.layerId ? (
               featureFlags.desktopTranscriptionUntimedEnabled &&
               read.model?.manuscriptId &&
               read.model.layers.length === 0 ? (
@@ -596,9 +598,6 @@ function DesktopTranscriptionWorkspace() {
             ) : null}
             {timing.dialog}
             <DesktopLayerDragReason locale={locale} drag={layerActions.drag} />
-            {hasAudio ? null : (
-              <DesktopWorkspaceZoom locale={locale} zoom={playback} unit={selectedUnit} textAxis />
-            )}
             <div ref={textWheelRef} className="desktop-tx-tiers">
               <DesktopTranscriptionLane
                 locale={locale}
@@ -622,6 +621,20 @@ function DesktopTranscriptionWorkspace() {
                 bodyDraft={draft.draft}
                 editRequest={untimed.editRequest}
                 bodyDisabled={untimed.bodyDisabled}
+                {...(featureFlags.desktopTranscriptionUntimedEnabled
+                  ? { onAddUntimed: untimed.addAfter }
+                  : {})}
+                addDisabled={untimed.addDisabled}
+                textZoom={
+                  hasAudio ? null : (
+                    <DesktopWorkspaceZoom
+                      locale={locale}
+                      zoom={playback}
+                      unit={selectedUnit}
+                      textAxis
+                    />
+                  )
+                }
                 onNextBody={untimed.next}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}

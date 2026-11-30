@@ -60,7 +60,10 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     setOffer(null);
     setError('');
   }
-  async function ask(kind: 'paste' | 'new' | 'order' | 'add') {
+  async function ask(
+    kind: 'paste' | 'new' | 'order' | 'add',
+    target?: { layerId: string; unitId?: string },
+  ) {
     const seen = live.current;
     if (
       !featureFlags.desktopTranscriptionUntimedEnabled ||
@@ -75,7 +78,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     seen.leave(
       () =>
         void (async () => {
-          if (kind !== 'order' && defer(() => void ask(kind))) return;
+          if (kind !== 'order' && defer(() => void ask(kind, target))) return;
           setError('');
           setChoice('');
           attempt.current = null;
@@ -83,7 +86,9 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
             setOffer({ kind, key: keyOf(live.current), sessionId: seen.sessionId });
             return;
           }
-          const layer = untimedCommandLayer(seen);
+          const layer = target
+            ? seen.model?.layers.find((layer) => layer.id === target.layerId)
+            : untimedCommandLayer(seen);
           if (
             !layer ||
             !['time-aligned', 'time-subdivision'].includes(layer.tierType) ||
@@ -111,7 +116,10 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
             return;
           }
           try {
-            const selected = layer.units.filter((row) => seen.selectedIds.includes(row.id));
+            const selected = target
+              ? layer.units.filter((row) => row.id === target.unitId)
+              : layer.units.filter((row) => seen.selectedIds.includes(row.id));
+            if (target?.unitId && selected.length !== 1) throw new Error('stale insertion target');
             const position = {
               layerId: layer.id,
               afterIds: selected.map((row) => row.id),
@@ -220,6 +228,9 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
   const currentOffer = offer && same(offer.key) ? offer : null;
   return {
     ask,
+    addAfter: (layerId: string, unitId?: string) =>
+      void ask('add', { layerId, ...(unitId ? { unitId } : {}) }),
+    addDisabled: busy || frozen || nextController.busy || nextController.frozen,
     next: nextController.next,
     busy: busy || nextController.busy,
     bodyDisabled: nextController.busy || nextController.frozen,

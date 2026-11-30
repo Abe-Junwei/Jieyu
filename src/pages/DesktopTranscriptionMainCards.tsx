@@ -1,3 +1,4 @@
+import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
 import type { UntimedGroup } from './desktopUntimedGroups';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
@@ -49,6 +50,8 @@ export function DesktopTranscriptionMainCards({
     | 'onComposeBody'
     | 'onNextBody'
     | 'bodyDisabled'
+    | 'onAddUntimed'
+    | 'addDisabled'
   >;
   edges: ReturnType<typeof useDesktopTranscriptionEdgeController>;
   duration: number;
@@ -83,76 +86,90 @@ export function DesktopTranscriptionMainCards({
             props.bodyDraft?.unitId === keyOf(unit.id) ? props.bodyDraft.text : unit.text;
           const painted = mainAnnotationStyle(props.layers, props.layerId);
           return (
-            <TimelineAnnotationItem
-              editorDisabled={props.bodyDisabled === true}
+            <DesktopTranscriptionSegmentAdd
               key={unit.id}
-              unitId={unit.id}
-              left={frame.left ?? 0}
-              width={frame.width ?? 0}
-              isSelected={shownSelected}
-              isActive={active}
-              isCompact={props.view.compact}
-              skipProcessing={unit.skipProcessing === true}
-              title={unit.text}
-              draft={draft}
-              {...(typeof unit.confidence === 'number' ? { confidence: unit.confidence } : {})}
-              {...(painted === undefined ? {} : { layerStyle: painted })}
-              {...(props.layerId === null ? {} : speakerPaint(props.lanes, props.layerId, unit.id))}
-              onClick={(event) => {
-                if (
-                  event.target instanceof Element &&
-                  event.target.closest('input, textarea, [contenteditable="true"]')
-                )
-                  return;
-                if (
-                  featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                  (event.metaKey || event.ctrlKey || event.shiftKey)
-                ) {
-                  props.onSelectUnit(unit, event);
-                  return;
-                }
-                if (selected && focus === null && props.selectedUnitIds.length === 1) {
-                  openEdit(mainCard(unit.id), unit.text);
-                  return;
-                }
-                if (selected) {
-                  props.onLeave(() => {
-                    resetMainFocus();
-                    props.onSelectUnit(unit);
-                  });
-                  return;
-                }
-                props.onSelectUnit(unit);
-              }}
-              {...metadataPaint(props.lanes, props.layerId, unit.id)}
-              onContextMenu={(event) => edges.openMenu(unit.id, event)}
-              onDoubleClick={ignoreAnnotationEvent}
-              resizable={unit.timed !== false}
-              onResizeStartPointerDown={(event) => edges.beginDrag(unit.id, 'start', event)}
-              onResizeEndPointerDown={(event) => edges.beginDrag(unit.id, 'end', event)}
-              onChange={(event) => props.onEditBody(keyOf(unit.id), event.target.value, unit.text)}
-              onCompositionStart={() => props.onComposeBody(true)}
-              onCompositionEnd={() => props.onComposeBody(false)}
-              onBlur={commitBody}
-              onKeyDown={(event) =>
-                restoreBody(
-                  props.onEditBody,
-                  keyOf(unit.id),
-                  unit,
-                  event,
-                  () => stopEdit(),
-                  props.onNextBody && props.layerId
-                    ? () =>
-                        props.onNextBody?.(
-                          props.layerId!,
-                          unit.id,
-                          event.currentTarget.value,
-                          unit.text,
-                        )
-                    : undefined,
-                )
+              disabled={props.addDisabled === true}
+              onAdd={
+                props.onAddUntimed && props.layerId
+                  ? () => props.onAddUntimed?.(props.layerId!, unit.id)
+                  : undefined
               }
-            />
+            >
+              <TimelineAnnotationItem
+                editorDisabled={props.bodyDisabled === true}
+                key={unit.id}
+                unitId={unit.id}
+                left={frame.left ?? 0}
+                width={frame.width ?? 0}
+                isSelected={shownSelected}
+                isActive={active}
+                isCompact={props.view.compact}
+                skipProcessing={unit.skipProcessing === true}
+                title={unit.text}
+                draft={draft}
+                {...(typeof unit.confidence === 'number' ? { confidence: unit.confidence } : {})}
+                {...(painted === undefined ? {} : { layerStyle: painted })}
+                {...(props.layerId === null
+                  ? {}
+                  : speakerPaint(props.lanes, props.layerId, unit.id))}
+                onClick={(event) => {
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest('input, textarea, [contenteditable="true"]')
+                  )
+                    return;
+                  if (
+                    featureFlags.desktopTranscriptionBatchEditingEnabled &&
+                    (event.metaKey || event.ctrlKey || event.shiftKey)
+                  ) {
+                    props.onSelectUnit(unit, event);
+                    return;
+                  }
+                  if (selected && focus === null && props.selectedUnitIds.length === 1) {
+                    openEdit(mainCard(unit.id), unit.text);
+                    return;
+                  }
+                  if (selected) {
+                    props.onLeave(() => {
+                      resetMainFocus();
+                      props.onSelectUnit(unit);
+                    });
+                    return;
+                  }
+                  props.onSelectUnit(unit);
+                }}
+                {...metadataPaint(props.lanes, props.layerId, unit.id)}
+                onContextMenu={(event) => edges.openMenu(unit.id, event)}
+                onDoubleClick={ignoreAnnotationEvent}
+                resizable={unit.timed !== false}
+                onResizeStartPointerDown={(event) => edges.beginDrag(unit.id, 'start', event)}
+                onResizeEndPointerDown={(event) => edges.beginDrag(unit.id, 'end', event)}
+                onChange={(event) =>
+                  props.onEditBody(keyOf(unit.id), event.target.value, unit.text)
+                }
+                onCompositionStart={() => props.onComposeBody(true)}
+                onCompositionEnd={() => props.onComposeBody(false)}
+                onBlur={commitBody}
+                onKeyDown={(event) =>
+                  restoreBody(
+                    props.onEditBody,
+                    keyOf(unit.id),
+                    unit,
+                    event,
+                    () => stopEdit(),
+                    props.onNextBody && props.layerId
+                      ? () =>
+                          props.onNextBody?.(
+                            props.layerId!,
+                            unit.id,
+                            event.currentTarget.value,
+                            unit.text,
+                          )
+                      : undefined,
+                  )
+                }
+              />
+            </DesktopTranscriptionSegmentAdd>
           );
         })}
     </>
