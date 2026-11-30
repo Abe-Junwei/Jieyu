@@ -415,8 +415,20 @@ it('maps real transcription screenshot styles to their published tutorials', asy
     expect(report.articles.map((article: { id: string }) => article.id)).toEqual([
       'getting-started',
       'save-recovery',
+      'recording',
     ]);
-    expect(report.images).toEqual(['getting-started-practice-edit']);
+    expect(report.images).toEqual([
+      'getting-started-practice-edit',
+      'transcription-merge-preview',
+      'transcription-merge-result',
+      'transcription-selection-menu',
+      'transcription-split-before',
+      'transcription-split-preview',
+      'transcription-split-result',
+      'transcription-text-menu',
+      'transcription-wave-menu',
+      'transcription-workspace',
+    ]);
     expect(report.screenshotReview).toBeNull();
     expect(report.unmapped).toEqual([]);
   }
