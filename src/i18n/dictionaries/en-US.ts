@@ -42,17 +42,10 @@ export const enUSDictionary = {
     'The operation could not finish. Your content is kept; check and retry.',
   'app.desktopTranscription.untimedStale':
     'The text or order changed. Cancel and open a fresh preview.',
-  'app.desktopTranscription.reorderAnchorBlocked':
-    'This move would cross an aligned segment. Keep the paragraphs between the same two aligned anchors.',
-  'app.desktopTranscription.reorderSelectionBlocked':
-    'Select consecutive untimed paragraphs in one layer under the same parent, and choose a target under that parent.',
   'app.desktopTranscription.untimedUnknown':
     'The result is unknown. Keep this window open and retry to recover the same operation.',
   'app.desktopTranscription.insertAfter': 'Insert after paragraph {index}',
   'app.desktopTranscription.insertAtEnd': 'Insert at the end',
-  'app.desktopTranscription.reorderUntimed': 'Reorder paragraphs',
-  'app.desktopTranscription.moveAfter': 'Move after this paragraph',
-  'app.desktopTranscription.moveToStart': 'Move to the beginning',
   'app.desktopTranscription.confirmUntimed': 'Confirm',
   'app.desktopTranscription.clearAlignment': 'Clear time alignment',
   'app.desktopTranscription.clearAlignmentKept':

@@ -1,7 +1,7 @@
 import type { UnitNextInput } from './unitNext';
 import type { previewAttachMedia } from './manuscriptMedia';
 import type { UntimedCreateInput, untimedInsertPreview } from './unitUntimedCreate';
-import type { UnitReorderInput, reorderPreview } from './unitReorder';
+import type { UnitReorderInput } from './unitReorder';
 import type { clearAlignmentPreview } from './unitAlignment';
 import type { DetachMediaPreview } from './manuscriptMedia';
 import type { UnitNotesInput } from './unitNotes';
@@ -2933,16 +2933,6 @@ export const desktopOperations = {
           ? {}
           : { baseline: requiredString(input.baseline, 'baseline') }),
         ...editOperationId(input),
-      };
-    },
-  ),
-  'units.reorderPreview': spec<'keep', UnitReorderInput, ReturnType<typeof reorderPreview>>(
-    'keep',
-    (input) => {
-      knownKeys(input, ['unitIds', 'afterId']);
-      return {
-        unitIds: stringIds(input.unitIds, 'unitIds'),
-        afterId: optionalString(input.afterId, 'afterId'),
       };
     },
   ),

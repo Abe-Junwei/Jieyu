@@ -1,3 +1,8 @@
+import { createHash } from 'node:crypto';
+import { layerOrder } from './unitUntimedCreate';
+import { writeUnitOrder } from './unitOrder';
+import { withEditReceipt } from './editReceipts';
+import { rememberSessionEdit } from './sessionEdit';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -366,37 +371,22 @@ it('1b7 clears the complete alignment tree with receipt, one undo, redo and reop
     endMs: null,
   });
 });
-it('1b7 reorders a contiguous selection within anchors, preserves internal order and refuses crossing anchors', () => {
+it('1b7 retired paragraph reordering refuses new writes without changing order', () => {
   const f = fixture();
-  const left = f.make(0, 100, 'left');
   const a = f.make(null, null, 'a'),
-    b = f.make(null, null, 'b'),
-    c = f.make(null, null, 'c');
-  const right = f.make(2000, 2500, 'right');
-  const after = f.make(null, null, 'after');
-  const preview = f.call('units.reorderPreview', { unitIds: [b.id, a.id], afterId: c.id }) as {
-    baseline: string;
-  };
-  const input = {
-    unitIds: [b.id, a.id],
-    afterId: c.id,
-    baseline: preview.baseline,
-    operationId: 'order-1',
-  };
-  f.call('units.reorder', input);
-  f.call('units.reorder', input);
-  const ids = () => (f.call('units.list', { layerId: f.layer.id }) as Unit[]).map((row) => row.id);
-  expect(ids()).toEqual([left.id, c.id, a.id, b.id, right.id, after.id]);
-  expect(() => f.call('units.reorder', { unitIds: [a.id], afterId: after.id })).toThrow(
-    'crosses aligned anchor',
-  );
-  expect(() => f.call('units.reorder', { unitIds: [c.id, b.id], afterId: left.id })).toThrow(
-    'contiguous',
-  );
-  f.call('units.undo', { manuscriptId: f.manuscript.id });
-  expect(ids()).toEqual([left.id, a.id, b.id, c.id, right.id, after.id]);
-  f.call('units.redo', { manuscriptId: f.manuscript.id });
-  expect(ids()).toEqual([left.id, c.id, a.id, b.id, right.id, after.id]);
+    b = f.make(null, null, 'b');
+  const before = f.call('units.list', { layerId: f.layer.id });
+  expect(() => f.call('units.reorderPreview', { unitIds: [a.id], afterId: b.id })).toThrow();
+  for (const operationId of [undefined, 'removed-order']) {
+    expect(() =>
+      f.call('units.reorder', {
+        unitIds: [a.id],
+        afterId: b.id,
+        ...(operationId !== undefined ? { operationId } : {}),
+      }),
+    ).toThrow('paragraph reordering has been removed');
+    expect(f.call('units.list', { layerId: f.layer.id })).toEqual(before);
+  }
 });
 
 it('1b7 attaches and changes recordings with monotonic lifecycle, one undo, and rejects all hidden out-of-range points', () => {
@@ -546,10 +536,15 @@ it('1b7 dynamic order parking works above one million and refuses unsafe capacit
     f.layer.id,
   );
   const before = f.call('units.list', { layerId: f.layer.id });
-  f.call('units.reorder', { unitIds: [a.id], afterId: b.id });
+  const inserted = f.call('units.createUntimed', {
+    layerId: f.layer.id,
+    afterIds: [a.id],
+    texts: ['inserted'],
+  }) as Unit[];
   expect((f.call('units.list', { layerId: f.layer.id }) as Unit[]).map((row) => row.id)).toEqual([
-    b.id,
     a.id,
+    inserted[0]!.id,
+    b.id,
   ]);
   f.call('units.undo', { manuscriptId: f.manuscript.id });
   expect(f.call('units.list', { layerId: f.layer.id })).toEqual(before);
@@ -583,28 +578,6 @@ it('1b7 rejects surrogate and endpoint cuts without writes, and forbids cross-ma
     'parent is outside manuscript',
   );
   expect(f.call('units.list', { layerId: foreign.id })).toEqual([]);
-});
-it('1b7 reorder rejects timed, mixed-parent, missing, duplicate and stale selections; no-op creates no undo frame', () => {
-  const f = fixture();
-  const parent = f.make(0, 500, 'parent');
-  const a = f.make(null, null, 'a'),
-    b = f.make(null, null, 'b');
-  const child = f.make(null, null, 'child', f.layer.id, parent.id);
-  const before = f.call('units.list', { layerId: f.layer.id });
-  for (const unitIds of [[parent.id], [a.id, child.id], ['missing'], [a.id, a.id]]) {
-    expect(() => f.call('units.reorder', { unitIds, afterId: b.id })).toThrow();
-    expect(f.call('units.list', { layerId: f.layer.id })).toEqual(before);
-  }
-  const preview = f.call('units.reorderPreview', { unitIds: [a.id], afterId: b.id }) as {
-    baseline: string;
-  };
-  f.call('units.reorder', { unitIds: [a.id], afterId: a.id });
-  // The latest real undo frame still belongs to child creation.
-  f.call('units.undo', { manuscriptId: f.manuscript.id });
-  expect(f.call('units.get', { id: child.id })).toBeNull();
-  expect(() =>
-    f.call('units.reorder', { unitIds: [a.id], afterId: b.id, baseline: preview.baseline }),
-  ).toThrow('stale');
 });
 it('1b7 null units can be segmented for annotation but cannot be used as recording transcription spans', () => {
   const f = fixture();
@@ -654,22 +627,13 @@ it('1b7 null units can be segmented for annotation but cannot be used as recordi
   });
 });
 
-it.each([
-  'paste',
-  'next',
-  'clear',
-  'order',
-  'assign',
-  'attach',
-  'detach',
-  'text-manuscript',
-] as const)(
+it.each(['paste', 'next', 'clear', 'assign', 'attach', 'detach', 'text-manuscript'] as const)(
   '1b7 real client recovers unknown %s receipt exactly once and keeps its persisted result after reopen',
   async (kind) => {
     const { createDesktopClient } = await import('./client');
     const f = fixture();
-    const a = f.make(null, null, 'first'),
-      b = f.make(null, null, 'second');
+    const a = f.make(null, null, 'first');
+    f.make(null, null, 'second');
     let available = false;
     const ids: string[] = [];
     let inspection: unknown;
@@ -721,8 +685,6 @@ it.each([
             { unitId: a.id, baseline: clear.baseline },
             operationId,
           );
-        case 'order':
-          return client.reorderUnits(f.sessionId, { unitIds: [a.id], afterId: b.id }, operationId);
         case 'assign':
           return client.assignUnitTime(
             f.sessionId,
@@ -800,4 +762,65 @@ it('1b7 assignment accepts cross-speaker overlap in structural order, rejects sa
     endMs: 1500,
     speakerId: speaker.id,
   });
+});
+
+it('1b7 legacy reorder receipts and undo frames remain readable after removal', () => {
+  const f = fixture();
+  const db = requireDesktopSession(f.sessionId).db;
+  const a = f.make(null, null, 'a'),
+    b = f.make(null, null, 'b');
+  const before = layerOrder(db, f.layer.id);
+  const after = [
+    { id: b.id, sort_order: before[0]!.sort_order },
+    { id: a.id, sort_order: before[1]!.sort_order },
+  ];
+  const payload = { unitIds: [a.id], afterId: b.id };
+  const operationId = 'legacy-reorder';
+  // Model a receipt and session frame written by the previous version.
+  const result = withEditReceipt(
+    db,
+    { operationId, kind: 'reorder', payload, manuscriptId: () => f.manuscript.id },
+    () => {
+      writeUnitOrder(
+        db,
+        f.layer.id,
+        after.map((row) => row.id),
+        after.map((row) => row.sort_order),
+      );
+      const fingerprint = createHash('sha256')
+        .update(
+          JSON.stringify(
+            db
+              .prepare(
+                'SELECT id,parent_unit_id,speaker_id,start_ms,end_ms FROM units WHERE layer_id = ? ORDER BY id',
+              )
+              .all(f.layer.id),
+          ),
+        )
+        .digest('hex');
+      rememberSessionEdit(f.sessionId, {
+        kind: 'reorder',
+        undo: { manuscriptId: f.manuscript.id, layerId: f.layer.id, before, after, fingerprint },
+      });
+      return f.call('units.list', { layerId: f.layer.id });
+    },
+  );
+  expect(f.call('units.reorder', { ...payload, operationId })).toEqual(result);
+  expect(layerOrder(db, f.layer.id)).toEqual(after);
+  f.call('units.undo', { manuscriptId: f.manuscript.id });
+  expect(layerOrder(db, f.layer.id)).toEqual(before);
+  f.call('units.redo', { manuscriptId: f.manuscript.id });
+  expect(layerOrder(db, f.layer.id)).toEqual(after);
+  closeDesktopSession(f.sessionId);
+  const reopened = openDesktopSession(f.dir, [f.dir]);
+  expect(
+    callDesktopSession(reopened.sessionId, 'units.inspectEdit', {
+      kind: 'reorder',
+      payload,
+      operationId,
+    }),
+  ).toEqual({ status: 'committed', result });
+  expect(callDesktopSession(reopened.sessionId, 'units.list', { layerId: f.layer.id })).toEqual(
+    result,
+  );
 });

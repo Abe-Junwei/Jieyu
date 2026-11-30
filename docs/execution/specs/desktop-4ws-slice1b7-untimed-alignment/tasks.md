@@ -36,7 +36,7 @@ depends_on:
 - [x] C3 父及全部子孙解除时间，对照完整后态、未知提交与重开，补 UI 确认影响。
 - [x] D1 无时间拆分领域适配、明确连续子段分界与既有依赖生命周期，保留原拆分与 timed 创建回归；未赋时细分创建是领域有意扩展，flag=false API 也须合法。
 - [x] D2 混合／全无时间 N 段合并、混合时子孙清时间，预览损失／取消／undo／redo／重开。
-- [x] D3 同锚点区间未赋时单／多段调序，一次事务／回执／撤销，补全部非法目标、动态排序暂存碰撞和容量边界拒绝。
+- D3 已撤销：用户手测决定移除调序功能，取消对应入口、命令、预览及新写入；旧回执与会话撤销兼容保留。
 - [x] E1 主录音关联／解除业务操作，范围预览、文件保留、回执与撤销；running 任务整次拒绝，绑定与 undo/redo 单调增代际、旧候选失效，不借 media.delete。
 - [x] E2 文稿菜单／空态接线及无录音既有点列表，只复用既有点编辑／删除操作，补无录音不新建点及录音文件哈希读回。
 - [x] F1 新方法全面接 6b 客户端／领域作用域与操作回执，补隐藏依赖、迟到、切稿、重试矩阵及已评审 ADR-0116 反馈／常驻恢复入口。
@@ -144,7 +144,7 @@ VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED=true VITE_DESKTOP_TRANSCRIPTION
 env -u ELECTRON_RUN_AS_NODE JIEYU_VITE_DEV_SERVER=http://127.0.0.1:5173 JIEYU_DESKTOP_USER_DATA=/tmp/jieyu-1b7-manual npx electron electron/dist/main.js
 ```
 
-只打开项目副本。手测后若切回 Node Vitest，先 `npm rebuild better-sqlite3`；Electron 与 Node 的原生模块重编译不要并行。依次操作：文稿菜单新建文字稿→建转写层→粘贴含空行和段内换行的三段→在正文普通粘贴→Shift+Enter／Enter／空 Enter／Esc→多选调序→拆分并指定子段分界→混合合并看全部损失→一步撤销→关联录音看越界列表→补时拖选后先取消再确认→解除整树时间→解除录音后编辑已有点→撤销→正常关闭重开。分别切英文／中文、亮／暗和窄窗检查。此段是抽验步骤，不代表用户已手测。
+只打开项目副本。手测后若切回 Node Vitest，先 `npm rebuild better-sqlite3`；Electron 与 Node 的原生模块重编译不要并行。依次操作：文稿菜单新建文字稿→建转写层→粘贴含空行和段内换行的三段→在正文普通粘贴→Shift+Enter／Enter／空 Enter／Esc→拆分并指定子段分界→混合合并看全部损失→一步撤销→关联录音看越界列表→补时拖选后先取消再确认→解除整树时间→解除录音后编辑已有点→撤销→正常关闭重开。分别切英文／中文、亮／暗和窄窗检查。此段是抽验步骤，不代表用户已手测。
 
 
 最终本地门禁：`npm run check:changed` 33 文件 254 项全过（含 33k 单位语料分页、JYT/JYM null 引用往返）；`npm run typecheck`、`npm run check:all`（含 architecture／CSS／a11y／哈希／docs／选择器／R1–R8／精稿／格式边界）、`npm run check:dev-agent-workflow-verify` 全通过。用户原库和媒体的 SHA-256 与备份前清单再次一致。既有 docs 路由 WARN 及架构接近上限的 WARN 仍由门禁原样报告，没有提高阈值或新增 skip。原主检出保持原样。
@@ -206,3 +206,11 @@ typecheck、严格源文件 lint、`check:changed -- --base HEAD`（5 文件 32 
 Esc 手测说明纠正：用户指出输入已自动保存，Esc 不回退。核对 ADR-0100 E01（500ms／IME 提交）和 guard → save → refresh → restoreBody 后，确认此前把「Esc」说成「撤销已保存修改」是代理测试说明错误，不是应取消自动保存的产品缺陷。新增真实 Electron 覆盖：未保存输入 Esc 恢复最近保存值；轮询数据库确认自动保存后 Esc 保留保存值；退出输入后 Cmd/Ctrl+Z 恢复上一正文，数量不变且关闭重开一致，1/1 通过。人工下一项改测已保存正文的撤销；不将这项自动化结果记为用户通过。
 
 上述 Esc 边界续核：草稿／按键 Vitest 2 文件 47 项、typecheck、check:changed 与 workflow guard 通过；本轮只补回归及纠正手测说明，应用保存与按键实现保持当前合同。
+
+### 用户移除调序功能
+
+用户认为「调整语段顺序」不实用，明确要求移除，P11／D3 不再属于当前范围。删除 Header 动作、调序表单、控制器状态与客户端创建命令，移除预览接口和新调序算法。旧调序方法仅允许回读已经提交的同编号回执，新的写入一律拒绝；历史撤销／重做保留。手测继续覆盖已保留功能，不再安排调序。
+
+移除调序最终核验：编译新 Electron 主进程后，中英文实际 Header 无入口、新 IPC 调序请求拒绝且正文／顺序不变，连同粘贴／Enter／补时／撤销整轮 6/6、退出 0。旧回执与旧帧撤销、重做、关闭重开保留由领域测试验证。typecheck、严格 lint、architecture／workflow guard、smoke 4/4、check:changed（5 文件 53 项）通过；独立含 view scope 的定向轮次为 4 文件 52 项。没有数据迁移，不重排既有文稿。已正常重启手测窗口，恢复最近手测文稿并核对 14 个语段与入口缺席。
+
+此前用户逐项反馈「通过」已记账：第一段／后续加号新增、Enter 连续建段与空段保护、Shift+Enter、保存后撤销、重做及切稿回读、普通粘贴不拆段、空行批量粘贴三段。调序为用户撤销的需求，不记为未通过或待测。其余手测继续逐项进行。

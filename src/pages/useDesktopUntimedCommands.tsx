@@ -47,11 +47,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
         ? 'app.desktopTranscription.untimedUnknown'
         : message.includes('stale')
           ? 'app.desktopTranscription.untimedStale'
-          : message.includes('reorder crosses aligned anchor')
-            ? 'app.desktopTranscription.reorderAnchorBlocked'
-            : message.includes('reorder ')
-              ? 'app.desktopTranscription.reorderSelectionBlocked'
-              : 'app.desktopTranscription.untimedFailed';
+          : 'app.desktopTranscription.untimedFailed';
     setError(viewFailure(failure, t(input.locale, key)));
   };
   function cancel() {
@@ -60,10 +56,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     setOffer(null);
     setError('');
   }
-  async function ask(
-    kind: 'paste' | 'new' | 'order' | 'add',
-    target?: { layerId: string; unitId?: string },
-  ) {
+  async function ask(kind: 'paste' | 'new' | 'add', target?: { layerId: string; unitId?: string }) {
     const seen = live.current;
     if (
       !featureFlags.desktopTranscriptionUntimedEnabled ||
@@ -78,7 +71,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     seen.leave(
       () =>
         void (async () => {
-          if (kind !== 'order' && defer(() => void ask(kind, target))) return;
+          if (defer(() => void ask(kind, target))) return;
           setError('');
           setChoice('');
           attempt.current = null;
@@ -95,26 +88,6 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
             layer.modality !== 'text'
           )
             return;
-          if (kind === 'order') {
-            try {
-              const unitIds = [...seen.selectedIds];
-              const last = layer.units.filter((row) => unitIds.includes(row.id)).at(-1);
-              const preview = await createDesktopClient({
-                desktopCall: seen.desktopCall!,
-              }).previewReorder(seen.sessionId!, { unitIds, afterId: last?.id ?? null });
-              if (!same(keyOf(seen))) return;
-              setOffer({
-                kind,
-                unitIds,
-                baseline: preview.baseline,
-                key: keyOf(seen),
-                sessionId: seen.sessionId!,
-              });
-            } catch (failure) {
-              report(failure);
-            }
-            return;
-          }
           try {
             const selected = target
               ? layer.units.filter((row) => row.id === target.unitId)
@@ -167,7 +140,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
             exec: () =>
               client.createUntimedUnits(command.sessionId, { ...command.input, texts: texts! }, id),
           };
-        else if (command.kind === 'new')
+        else
           attempt.current = {
             id,
             exec: async () => {
@@ -183,14 +156,6 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
               return { ...row, ...(command.sessionId === null ? { sessionId } : {}) };
             },
           };
-        else {
-          const target = { unitIds: command.unitIds, afterId: choice || null };
-          attempt.current = {
-            id,
-            exec: () =>
-              client.reorderUnits(command.sessionId, { ...target, baseline: command.baseline }, id),
-          };
-        }
       }
       const result = await attempt.current.exec();
       attempt.current = null;
@@ -245,14 +210,11 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
       error: nextController.error || error,
       currentOffer,
       title: choice,
-      afterId: choice,
-      layer,
       hasPendingNext: nextController.pending || attempt.current !== null,
       ask,
       execute,
       cancel,
       setTitle: setChoice,
-      setAfterId: setChoice,
       retryNext: () => {
         if (nextController.pending) nextController.retry();
         else void execute();

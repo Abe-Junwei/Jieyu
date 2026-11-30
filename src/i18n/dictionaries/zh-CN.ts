@@ -34,17 +34,10 @@ export const zhCNDictionary = {
   'app.desktopTranscription.addUntimed': '添加语段',
   'app.desktopTranscription.untimedFailed': '操作未完成，内容已保留。请检查后重试。',
   'app.desktopTranscription.untimedStale': '正文或顺序已改变。请取消后重新预览。',
-  'app.desktopTranscription.reorderAnchorBlocked':
-    '此移动会跨越已赋时语段。请在同一对已赋时锚点之间调整顺序。',
-  'app.desktopTranscription.reorderSelectionBlocked':
-    '请选择同层、同父的连续未赋时语段，并选择同一父段下的移动位置。',
   'app.desktopTranscription.untimedUnknown':
     '提交结果待确认，请保留此窗口并重试查询，避免重复操作。',
   'app.desktopTranscription.insertAfter': '插入位置：第 {index} 段之后',
   'app.desktopTranscription.insertAtEnd': '插入位置：文稿末尾',
-  'app.desktopTranscription.reorderUntimed': '调整语段顺序',
-  'app.desktopTranscription.moveAfter': '移到此段之后',
-  'app.desktopTranscription.moveToStart': '移到开头',
   'app.desktopTranscription.confirmUntimed': '确认',
   'app.desktopTranscription.clearAlignment': '解除时间对齐',
   'app.desktopTranscription.clearAlignmentKept':

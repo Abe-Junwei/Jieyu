@@ -11,8 +11,7 @@ type InsertOffer = {
 export type UntimedCommandOffer =
   | (InsertOffer & { kind: 'paste' })
   | (InsertOffer & { kind: 'add' })
-  | { kind: 'new'; key: string; sessionId: string | null }
-  | { kind: 'order'; unitIds: string[]; baseline: string; key: string; sessionId: string };
+  | { kind: 'new'; key: string; sessionId: string | null };
 export interface UntimedCommandInput {
   locale: Locale;
   sessionId: string | null;

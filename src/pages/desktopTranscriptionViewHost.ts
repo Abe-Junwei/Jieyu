@@ -54,7 +54,6 @@ const PREVIEWS = new Set([
   'units.splitPreview',
   'units.clearAlignmentPreview',
   'units.untimedInsertPreview',
-  'units.reorderPreview',
   'units.deletePreview',
   'units.deleteManyPreview',
 ]);

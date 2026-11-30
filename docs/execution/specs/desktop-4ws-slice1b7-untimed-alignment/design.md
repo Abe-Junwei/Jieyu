@@ -26,10 +26,10 @@ depends_on:
 
 ## 2. 架构与状态机
 
-- `derived`：完整结构序列优先 sort_order；播放只接 timed 投影，但编辑／选区／插入／调序不能以 playbackUnits 为全集。布局纯函数输出 timed 卡／untimed 卡／待对齐组及索引，不写回毫秒。
+- `derived`：完整结构序列优先 sort_order；播放只接 timed 投影，但编辑／选区／插入不能以 playbackUnits 为全集。布局纯函数输出 timed 卡／untimed 卡／待对齐组及索引，不写回毫秒。
 - `state`：粘贴预览、完整目标 id、插入锚点、待对齐组展开、补时目标／两端预览、子段分界；按 session/manuscript/layer/revision 归属，模式不跨稿残留。
 - `effect`：已有草稿 flush／IME、焦点还原、最小滚动、取消监听；所有迟到响应检查编辑版本与会话。真实未知提交不可因退出模式而当作取消，应进入现有 inspectEdit／恢复链。
-- `actions`：批量建段、双端赋时、子孙清时、无时间拆分／混合合并、连续多段调序、主录音关联／解除，均走注册业务操作，一次事务／一步 undo；不让页面循环多个单段写操作。
+- `actions`：批量建段、双端赋时、子孙清时、无时间拆分／混合合并、主录音关联／解除，均走注册业务操作，一次事务／一步 undo；不让页面循环多个单段写操作。
 - `routing`：当前文稿／结构层／父 id／当前文本层显式传递，关联译文不能因 Enter 新建宿主。多选采用完整同层结构集合，插入在其最后目标后；隐藏依赖与跨稿目标拒绝。
 - 补时状态为 idle → choosing → preview → committing → idle；选择仅预览，确认同时写两端，成功／明确取消后恢复普通拖建，不自动推进。失败保预览，未知提交冻结目标等待查明；切稿取消未提交意图但不抹掉已提交未知状态。
 - 解除时间与混合合并先预览完整子孙，确认后级联清时间；点不属于结构子段，不随此操作清时。解除主录音保留所有时间和点，与解除时间、media.delete、recordings.detach 分别区分。
@@ -40,7 +40,7 @@ depends_on:
 ## 2.1 null 消费者、锚点与反馈合同
 
 - 完整消费者清单及测试见实施计划 §4「消费者影响清单」；listUnits 同层按 sort_order，跨层分组；corpusQuery 排序与游标统一为文稿／层／sort_order／id，不能只改 ORDER BY。关联层沿宿主顺序，音频范围与播放仍只取 timed；不将 null 变成 0。
-- 结构锚点是同一完整层序列中最近的前／后 timed unit（含各说话人），不是按 end_ms 重排；无前／后锚点用首／尾边界身份。调序还须同父；显示可用宽度取前结束到后开始，零或负空隙收组，不改锚点或制造时间。
+- 结构锚点是同一完整层序列中最近的前／后 timed unit（含各说话人），不是按 end_ms 重排；无前／后锚点用首／尾边界身份。显示可用宽度取前结束到后开始，零或负空隙收组，不改锚点或制造时间。
 - 赋时分别验证全层 start_ms 随 sort_order 非递减（允许相等）、同说话人不重叠（含均未指派）、不同说话人可合法重叠、父子／媒体范围；不能用显示空隙否决合法重叠。领域层给可读原因，DB 触发器兜底；说话人变更后重算合法性，泳道锁按既有布局合同保留，不将锁当时间顺序或自动改锁。
 - 细分段 null/null 创建是有意扩展领域能力，flag=false 不封锁合法 API；旧 timed 调用与非法父／层拒绝保持。批量排序不盲用固定 1000000 偏移，先审计共享 shift／park，动态暂存区、整数与唯一性边界和失败零写入须测。
 - 反馈按 [ADR-0116](../../../adr/0116-page-notices-as-toasts-with-durable-carriers.md) 及实施计划 §4 表：输入／范围错误就近内联，结果用短提示条，未知提交以常驻状态承接；确认／阻断用既有对话框，不加页顶横幅或重复弹。Pixso 现有预览／拒绝稿承接位置，反馈状态在实施前按现有提示条组件补稿并评审，未据此声称精稿全部覆盖。
@@ -56,10 +56,10 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，页面「精稿」`19:6184`，分组「1
 | 05 零空隙待对齐组／06 补时范围及手输 | `148:2927`／`148:3708` |
 | 07 无时间拆分与子段分界／08 级联清时预览 | `148:4483`／`148:5239` |
 | 09 混合合并时间损失／10 关联录音越界阻断 | `148:11886`／`148:12793` |
-| 11 连续多选调序／12 暗色正文 | `148:13545`／`148:14414` |
+| 11 调序稿已撤销／12 暗色正文 | `148:13545`／`148:14414` |
 | 13 文稿菜单／14 窄窗长段淡出 | `148:15761`／`148:16495` |
 | 15 解除主录音确认／16 完整时间损失明细 | `148:16759`／`148:17666` |
-| 17 跨锚点调序禁用／18 组收起／19 父未赋时限制 | `148:18573`／`148:19463`／`148:20335` |
+| 17 调序禁用稿已撤销／18 组收起／19 父未赋时限制 | `148:18573`／`148:19463`／`148:20335` |
 
 - 复用组件：紧凑卡 `67:2749`／`67:2751`，按钮 `11:29237`，输入 `11:29516`、textarea `11:29545`、Modal `11:29920`、菜单 `11:29840`、Disclosure `11:29983`；混合合并沿用已确认面板 `129:66`，播放栏 `134:193`，范围预览 `81:492`。不改组件母版与原画板。
 - 对照 DESIGN.md §2 颜色／§3 字体／§4 间距及现有输入按钮；颜色绑定语义变量，暗色使用既有颜色模式。常态单行紧凑卡，编辑才多行，已对齐卡不改外观。
@@ -72,12 +72,12 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，页面「精稿」`19:6184`，分组「1
 | --- | --- | --- |
 | `src/pages/DesktopTranscriptionWorkspacePage.tsx`、`DesktopTranscriptionLane.tsx` | 现有页面／卡片壳只装配新控制器与显示数据，不加事务、批量循环和重状态机 | 本次只读各 792 行，接近 800；先提取已有纯组装／渲染职责，再接线 |
 | `src/pages/desktopTranscriptionUntimedLayout.ts`（拟建） | derived：结构排序、字数几何、锚点区间、组收纳与显示映射 | 纯函数，目标 <250 行 |
-| `src/pages/useDesktopUntimedDraftController.ts`（拟建） | state/actions/routing：粘贴预览、插入集合、Enter 连续建段与调序意图；实际写走业务操作 | <250 行／<10 hooks；超过按粘贴／顺序职责拆 |
+| `src/pages/useDesktopUntimedDraftController.ts`（拟建） | state/actions/routing：粘贴预览、插入集合、Enter 连续建段意图；实际写走业务操作 | <250 行／<10 hooks；超过按粘贴／连续起草职责拆 |
 | `src/pages/useDesktopAlignmentController.ts`（拟建） | state/actions/effect：补时临时模式、两端预览、解除子孙时间与会话失效 | <250 行／<10 hooks |
 | `src/pages/useDesktopManuscriptMediaController.ts`（拟建） | actions/effect：主录音范围预览、关联／解除确认、异步读回 | <200 行／<8 hooks |
 | `src/pages/DesktopUntimedSegmentGroup.tsx`、`DesktopUntimedPasteDialog.tsx`（拟建） | 纯渲染待对齐组／粘贴预览，复用现有控件，不持有写库流程 | 每组件 <250 行 |
 | `src/components/TimelineAnnotationItem.tsx`、`transcription/TimelineDraftEditorSurface.tsx` | P05/P06 未赋时编辑多行、ref／光标／事件适配；已对齐路径不改 | 原组件复用，无新编辑平台 |
-| `src/db/desktop/unitUntimed.ts`、`unitAlignment.ts`、`manuscriptMedia.ts`（拟建） | actions：批量创建／排序、赋时／子孙清时、主媒体绑定的领域校验／事务／快照 | 各目标 <300 行，按已存在领域叶函数复用 |
+| `src/db/desktop/unitUntimed.ts`、`unitAlignment.ts`、`manuscriptMedia.ts`（拟建） | actions：批量创建、赋时／子孙清时、主媒体绑定的领域校验／事务／快照 | 各目标 <300 行，按已存在领域叶函数复用 |
 | `src/db/desktop/unitSplit.ts`、`unitMerge.ts`、`unitSplitTextPlan.ts` | 扩展无时间与连续子段分界；复用既有身份／依赖搬移；新增路径前提取共用叶函数 | 当前 954／691 行；不得继续堆大函数；行为不变拆分须旧回归 |
 | `src/db/desktop/operationContract.ts`、`desktopCall.ts`、`editReceipts.ts`、`sessionEdit.ts`、`unitViewScope.ts` | 命名业务操作、持久回执／重放、会话内撤销帧与全影响准入；列名不暴露 UI | 先完整登记，再开放入口 |
 | `src/pages/desktopTranscriptionViewHost.ts`、`src/desktop/transcriptionViewMethods.ts`、`src/pages/useDesktopProjectReadQueries.ts` | 6b 客户端冻结 payload／修订与方法分类；编辑全集保留 null 时间与顺序；读回刷新 | 新方法不能作为 unknown 方法绕过保护 |
@@ -155,3 +155,9 @@ UI 精稿对照续核（148:4）：建层完成但零语段的文稿沿用「还
 加号状态修订（用户要求）：将原 hover 的 `chrome-rail-active` 浅灰底作为默认底色，空层和框外加号统一；hover 使用 `border-control` 细边与正文墨色加号，点击区保持 28px，透明边预留位置避免抖动，键盘焦点沿用现有细环。Pixso MCP 已读 155:6932，并同步 155:6989／155:7059 的默认底色和交互说明，不改插入行为。
 
 Esc 与撤销边界（手测澄清）：沿用 ADR-0100 E01 的自动保存节奏。Esc 放弃尚未提交的当前输入并退出编辑，基准为最近保存正文；已经自动保存的内容由撤销恢复，不将 Esc 扩展为整个编辑会话回滚。真实桌面新增保存前／保存后／撤销／重开读回回归锁定此边界。
+
+### 当前范围修订：移除调整语段顺序
+
+用户在手测中撤销 P11／D3，Header 仅保留文稿和粘贴文字。移除调序对话框、目标选择、预览／创建入口与领域新调序算法；`unitReorder` 仅保留历史撤销帧的类型及重放，`units.reorder` 保留已提交回执回读的兼容壳，未提交编号直接拒绝。这里的旧精稿映射与旧验证段落仅作历史证据，不再要求交付调序；既有 sort_order 数据、插入／拆合的顺序维护与旧撤销不会删除。
+
+UI 精稿对照：Pixso MCP 已从现行组 155:6198 的两个 Header 删除调序按钮，文稿／粘贴文字按原右边距重排；原调序状态 148:13545／148:18573 标为已撤销并退出可见入口，ID 保留便于追溯。

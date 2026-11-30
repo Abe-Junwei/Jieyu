@@ -133,7 +133,7 @@ async function faultState(app: ElectronApplication, release = false) {
   }, release);
 }
 for (const locale of ['en-US', 'zh-CN'] as const) {
-  test(`1b7 text manuscript paste multiline Enter reorder and reopen ${locale}`, async () => {
+  test(`1b7 text manuscript paste multiline Enter and reopen ${locale}`, async () => {
     await fixture(locale, async ({ page, app, session }) => {
       await documentAction(page, /^(New text manuscript|新建文字稿)$/);
       await page
@@ -230,24 +230,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(await units()).toHaveLength(4);
       await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
       await page.getByRole('button', { name: /^1b7 writing/ }).click();
-      const rows = await units();
-      const secondCard = page
-        .locator(`.timeline-annotation[data-unit-id="${rows[2]!.id}"]`)
-        .first();
-      await secondCard.click();
-      await page.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }).click();
-      await page
-        .getByRole('dialog')
-        .getByLabel(/^(Move after this paragraph|移到此段之后)$/)
-        .selectOption(rows[3]!.id);
-      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-      expect((await units()).map((row) => row.id)).toEqual([
-        rows[0]!.id,
-        rows[1]!.id,
-        rows[3]!.id,
-        rows[2]!.id,
-      ]);
       for (const theme of ['light', 'dark']) {
         await page.evaluate((mode) => {
           document.documentElement.dataset.theme = mode;
@@ -382,20 +364,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect
         .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: pending.id }))
         .toMatchObject({ startMs: null, endMs: null });
-      const beforeOrder = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
-      await page.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }).click();
-      const reorder = page.getByRole('dialog');
-      await reorder.getByRole('button', { name: confirm }).click();
-      await expect(reorder.getByRole('alert')).toContainText(
-        locale === 'en-US' ? 'cross an aligned segment' : '跨越已赋时语段',
-      );
-      expect(await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).toEqual(
-        beforeOrder,
-      );
-      await reorder
-        .getByRole('button', { name: /^(Cancel|取消)$/ })
-        .last()
-        .click();
       await page.screenshot({ path: test.info().outputPath(`1b7-alignment-${locale}.png`) });
     });
   });
@@ -887,7 +855,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(header.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toBeVisible();
       await expect(
         header.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Add paragraph|添加语段)$/ })).toHaveCount(0);
       await header.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
       await page.getByRole('dialog').getByRole('textbox').fill('bravo\n\ncharlie');
@@ -908,6 +876,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const units = () =>
         desktopCall<Unit[]>(page, session, 'units.list', { layerId: layers[0]!.id });
       const before = await units();
+      await expect(
+        desktopCall(page, session, 'units.reorder', {
+          unitIds: [before[0]!.id],
+          afterId: before[1]!.id,
+          operationId: crypto.randomUUID(),
+        }),
+      ).rejects.toThrow('paragraph reordering has been removed');
+      expect(await units()).toEqual(before);
       const card = (id: string) =>
         page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
       const add = (id: string) =>
@@ -980,7 +956,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
       }
       const headerBox = (await header.boundingBox())!;
-      for (const label of [/^(Paste text|粘贴文字)$/, /^(Reorder paragraphs|调整语段顺序)$/]) {
+      for (const label of [/^(Paste text|粘贴文字)$/]) {
         const box = (await header.getByRole('button', { name: label }).boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual(headerBox.y + headerBox.height);
       }
