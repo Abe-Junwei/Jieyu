@@ -1,3 +1,4 @@
+import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useWaveSurfer, type UseWaveSurferOptions } from '../hooks/media/useWaveSurfer';
 import { useTimelineViewport } from '../hooks/transcription/useTimelineViewport';
@@ -48,7 +49,9 @@ export function useDesktopTranscriptionMediaController(input: {
   const [, setZoomMode] = useState<'fit-all' | 'fit-selection' | 'custom'>('fit-all');
   const [scrollLeftPx, setScrollLeftPx] = useState(0);
   const [waveWidth, setWaveWidth] = useState(0);
-  const [waveformDisplayMode, setWaveformDisplayMode] = useState<WaveformDisplayMode>('waveform');
+  const [requestedMode, setWaveformDisplayMode] = useState<WaveformDisplayMode>('waveform');
+  const peakOverview = desktopPeakOverviewUrl(input.mediaUrl) !== null;
+  const waveformDisplayMode = peakOverview ? 'waveform' : requestedMode;
   const [waveformVisualStyle, setWaveformVisualStyle] = useState<WaveformVisualStyle>('balanced');
   const [acousticOverlayMode, setAcousticOverlayMode] = useState<AcousticOverlayMode>('none');
   const unitsRef = useRef(input.units);
@@ -191,6 +194,8 @@ export function useDesktopTranscriptionMediaController(input: {
     waveformRef: player.waveformRef,
     instanceRef: player.instanceRef,
     spectrogramRef: player.spectrogramRef,
+    loadError: player.loadError,
+    peakOverview,
     isReady: player.isReady,
     isPlaying: player.isPlaying,
     duration: player.duration,

@@ -1,3 +1,5 @@
+import { resolveDesktopFfmpeg } from './desktopFfmpeg';
+import { decodeDesktopWaveform, streamDesktopVadPcm } from './mediaWaveformPeaks';
 import { getHelpUpdates } from './helpUpdates';
 import { closeHelpView, openHelpView, setHelpBounds, helpRoot } from './helpView';
 import { HELP_SCHEME } from '../src/desktop/helpDocument';
@@ -76,6 +78,7 @@ import { sliceForRange } from '../src/desktop/skeleton/mediaRange';
 import { openProjectFolder } from '../src/desktop/skeleton/openProject';
 import {
   bindDesktopMediaSession,
+  desktopWaveformDuration,
   grantDesktopMedia,
   releaseDesktopMediaSession,
   resetDesktopMediaGrants,
@@ -163,6 +166,7 @@ function packagedContentType(file: string): string {
     case '.html':
       return 'text/html; charset=utf-8';
     case '.js':
+    case '.mjs':
       return 'text/javascript; charset=utf-8';
     case '.css':
       return 'text/css; charset=utf-8';
@@ -184,12 +188,34 @@ function packagedContentType(file: string): string {
   }
 }
 
-function installMediaProtocol(): void {
-  protocol.handle(MEDIA_SCHEME, (request) => {
+function installMediaProtocol(ffmpeg: string | null): void {
+  protocol.handle(MEDIA_SCHEME, async (request) => {
     const url = new URL(request.url);
     const filePath = mediaFile(url.pathname);
     if (!filePath || !fs.existsSync(filePath)) {
       return new Response(null, { status: 404 });
+    }
+    if (url.searchParams.get('vad-pcm') === '1') {
+      const durationSec = desktopWaveformDuration(path.basename(url.pathname));
+      if (durationSec === null || ffmpeg === null) return new Response(null, { status: 404 });
+      try {
+        return new Response(streamDesktopVadPcm(ffmpeg, filePath, durationSec, request.signal), {
+          headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/octet-stream' },
+        });
+      } catch {
+        return new Response(null, { status: 422 });
+      }
+    }
+    if (url.searchParams.get('waveform-peaks') === '1') {
+      const durationSec = desktopWaveformDuration(path.basename(url.pathname));
+      if (durationSec === null || ffmpeg === null) return new Response(null, { status: 404 });
+      try {
+        return Response.json(await decodeDesktopWaveform(ffmpeg, filePath, durationSec, request.signal), {
+          headers: { 'Cache-Control': 'no-store' },
+        });
+      } catch {
+        return new Response(null, { status: 422 });
+      }
     }
     const total = fs.statSync(filePath).size;
     const slice = sliceForRange(total, request.headers.get('range'));
@@ -311,7 +337,7 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 
 const textProjectStarts = new Map<string, { title: string; sessionId: string }>();
 
-function registerIpc(): void {
+function registerIpc(ffmpeg: string | null): void {
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
   ipcMain.handle(
@@ -362,7 +388,7 @@ function registerIpc(): void {
   handle('desktop:media-url', (sessionId: unknown, mediaId: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof mediaId !== 'string' || mediaId.length === 0) throw new Error('empty media');
-    return desktopMediaPlayUrl(sessionId, mediaId);
+    return desktopMediaPlayUrl(sessionId, mediaId, ffmpeg !== null);
   });
 
   handle('desktop:list-backups', (sessionId: unknown) => {
@@ -1012,9 +1038,10 @@ app
     ensureUserDataLayout(app.getPath('userData'));
     configureDesktopDiagnosticStore(app.getPath('userData'));
     installCsp();
-    installMediaProtocol();
+    const ffmpeg = resolveDesktopFfmpeg(app.isPackaged ? process.resourcesPath : undefined);
+    installMediaProtocol(ffmpeg);
     installAppProtocol();
-    registerIpc();
+    registerIpc(ffmpeg);
     const win = await openWindow();
     if (process.argv.includes('--smoke')) {
       await runSmoke(win);
