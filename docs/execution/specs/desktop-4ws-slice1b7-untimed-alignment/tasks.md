@@ -49,7 +49,8 @@ depends_on:
 - [x] npm run check:desktop-selectors；npm run check:dev-agent-workflow-verify；flag 位于 src/ai/config 时跑 check:agent-evals:full。
 - [x] 本机仅 npm run test:e2e:desktop-project -- --grep "1b7"，所有新增用例标题含 1b7 前缀且须断言匹配数非零，默认隐藏；完整 desktop-flow／Chromium 与三平台 smoke 交 CI。
 - [x] 原 flag=false 路径通过；精稿实运行截图复核；失败不 force、不 skip，不以模拟麦克风／模型代表真实模型验收。
-- [ ] 每个提交记录命令／结果，PR 分别列实际通过、失败、既有跳过、用户抽验，不拼接轮次为单次全绿。
+- [x] 每个提交记录命令／结果，PR 分别列实际通过、失败、既有跳过、用户抽验，不拼接轮次为单次全绿。
+- [ ] PR 最新 head 的完整 desktop-flow／Chromium／三平台 smoke 全通过；结果以 PR 动态检查及对应 SHA 为准，不借旧 head。
 - [ ] 用户项目副本最终逐项手测通过，#584 才关闭；#604/#567 与安装包／真实模型保持各自边界。
 - [ ] 默认 false 合并后自用至少一周另决放量；稳定一 cycle 再清 flag；全部勾完按 ADR-0051 删除完成规格和计划。
 
@@ -131,9 +132,11 @@ listUnits 按层／sort_order／id；corpus 新游标以稿／层／sort_order�
 在本工作树以 `VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED=true npm run dev` 启动桌面，仅打开项目副本。依次操作：文稿菜单新建文字稿→建转写层→粘贴含空行和段内换行的三段→在正文普通粘贴→Shift+Enter／Enter／空 Enter／Esc→多选调序→拆分并指定子段分界→混合合并看全部损失→一步撤销→关联录音看越界列表→补时拖选后先取消再确认→解除整树时间→解除录音后编辑已有点→撤销→正常关闭重开。分别切英文／中文、亮／暗和窄窗检查。此段是抽验步骤，不代表用户已手测。
 
 
-最终本地门禁：`npm run check:changed` 33 文件 251 项全过（含 33k 单位语料分页、JYT/JYM null 引用往返）；`npm run typecheck`、`npm run check:all`（含 architecture／CSS／a11y／哈希／docs／选择器／R1–R8／精稿／格式边界）、`npm run check:dev-agent-workflow-verify` 全通过。用户原库和媒体的 SHA-256 与备份前清单再次一致。既有 docs 路由 WARN 及架构接近上限的 WARN 仍由门禁原样报告，没有提高阈值或新增 skip。原主检出保持原样。
+最终本地门禁：`npm run check:changed` 33 文件 252 项全过（含 33k 单位语料分页、JYT/JYM null 引用往返）；`npm run typecheck`、`npm run check:all`（含 architecture／CSS／a11y／哈希／docs／选择器／R1–R8／精稿／格式边界）、`npm run check:dev-agent-workflow-verify` 全通过。用户原库和媒体的 SHA-256 与备份前清单再次一致。既有 docs 路由 WARN 及架构接近上限的 WARN 仍由门禁原样报告，没有提高阈值或新增 skip。原主检出保持原样。
 
 
 跨层续核：Electron 的连续子段用例同时验证细分层 Enter 后新段确实获得编辑焦点，再从工具栏粘贴到该细分层／同一父段，主层数量不变。命令按完整选中对象的实际归属解析目标，混层不静默降为主层追加；迟到响应也核对完整选择，防止旧回复覆盖新选段。页壳和卡片的 editRequest 各按 nonce 只消费一次，不在后续刷新时抢回焦点。
 
 补充交付门禁：`npm run lint:ci` 零错误／零警告；`npm run check:knip:ci` 通过（既有配置提示保留）；`npm run check:acceptance-1` 通过，其既有 9 项跳过明确保留，未计入本片通过数；`npm run gate:timeline-phase1` 的 3 文件 48 项及 legacy build 通过。
+
+拆分全集续核：除主层以外，细分层的独立语段也进入同一拆分入口；关联正文的光标携带自己的文字层和正文，即使译文比宿主长也不会被误判越界。补充光标来源回归与中英文真实细分段拆分，依然不产生毫秒切点。

@@ -605,6 +605,33 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(
         await desktopCall<Unit[]>(page, session, 'units.list', { layerId: rootLayer.id }),
       ).toHaveLength(1);
+      const pasted = (
+        await desktopCall<Unit[]>(page, session, 'units.list', { layerId: sub.id })
+      ).find((row) => row.text === 'pasted child')!;
+      const pastedEditor = page
+        .locator(`.timeline-annotation[data-unit-id="${pasted.id}"] textarea`)
+        .first();
+      await expect(pastedEditor).toBeFocused();
+      await pastedEditor.press('Home');
+      for (let i = 0; i < 6; i++) await pastedEditor.press('ArrowRight');
+      await pastedEditor.press('ControlOrMeta+Shift+s');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ })
+        .click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(
+        (await desktopCall<Unit[]>(page, session, 'units.list', { layerId: sub.id })).map((row) => [
+          row.text,
+          row.parentUnitId,
+        ]),
+      ).toEqual([
+        ['child left', root.id],
+        ['', root.id],
+        ['pasted', root.id],
+        [' child', root.id],
+        ['child right', root.id],
+      ]);
     });
   });
 }

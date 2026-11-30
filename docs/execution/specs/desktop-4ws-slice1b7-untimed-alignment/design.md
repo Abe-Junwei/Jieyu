@@ -105,3 +105,5 @@ nullable 列存在不等于新操作免费兼容。实施前审计 UnitCreate/�
 `unitUntimedCreate`／`unitNext`／`unitReorder`／`unitAlignment`／`manuscriptMedia` 各持有一个业务事务；共用 `unitOrder` 的动态安全排序暂存、`unitTimeTree` 的完整子树。页壳仅装配；波形宿主提为 `DesktopTranscriptionWaveBand`，主卡提为 `DesktopTranscriptionMainCards`；菜单、待对齐组与粘贴预览独立渲染。拆分确认的冻结回执恢复提为 `useDesktopSplitConfirmation`，避免继续挤入原 controller。
 
 未知提交冻结原目标、子段分界和 operationId；原始回包与 inspect 都丢失时保留常驻重试入口，切稿后仍核实旧操作但不刷新或抢当前稿焦点。成功显示现有 Toast，范围错误在原表单，刷新失败明确说明已保存；无页顶横幅。真实 Electron 截图复核修正了波形预览定位，并用坐标断言兜底；CSS whitelist 只迁移原波形高度绑定的所有权，新增一处跟随时间／缩放／滚动的预览几何，不扩宽债务基线。
+
+UI 精稿对照续核（连续子段分界 `148:4483`，本轮拆分调用链）：工作区向拆分控制器提供主层及独立文字细分层的完整编辑集合；波形仍仅用 timed 主层投影。关联正文中的光标明确携带 textLayerId、UTF-16 偏移和完整当前正文，无时间路径也遵循它，不能拿主层正文长度判断关联层光标。实际拆分仍走同一完整预览和子段分界确认，没有新增界面或改变已批准身份合同。补充事件测试及中英文细分段真实拆分／重开证据。

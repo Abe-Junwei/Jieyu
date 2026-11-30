@@ -100,7 +100,11 @@ export function useDesktopTranscriptionSplitController(input: {
     const seconds = at === 'playhead' ? current.playheadSec() : at;
     const timeMs = textOnly ? null : Math.round(seconds * 1000);
     const plan = textOnly
-      ? textSplitPlan({ source: activeSource, caretIndex, textLayerId })
+      ? textSplitPlan({
+          source: markedSource?.unitId === unitId ? markedSource.source : activeSource,
+          caretIndex,
+          textLayerId: markedSource?.unitId === unitId ? markedSource.layerId : textLayerId,
+        })
       : splitOpen({
           timeMs: timeMs ?? 0,
           startMs: Math.round(unit.startTime * 1000),

@@ -183,6 +183,24 @@ function DesktopTranscriptionWorkspace() {
       }),
     [shownUnits, viewModel?.layers, hasAudio, playback.duration],
   );
+  const splitUnits = useMemo(
+    () => [
+      ...units,
+      ...(viewModel?.layers ?? [])
+        .filter(
+          (layer) =>
+            layer.modality === 'text' &&
+            ['time-aligned', 'time-subdivision'].includes(layer.tierType),
+        )
+        .flatMap((layer) =>
+          layerPlaybackUnits(layer.units, viewModel?.layers, {
+            hasAudio,
+            playbackSeconds: playback.duration,
+          }),
+        ),
+    ],
+    [units, viewModel?.layers, hasAudio, playback.duration],
+  );
   openWaveRegionMenu.current = (unitId, x, y) => {
     if (playback.isPlaying) playback.togglePlayback();
     const time = playback.timeAtClientX(x);
@@ -251,7 +269,7 @@ function DesktopTranscriptionWorkspace() {
     sessionId: read.sessionId,
     textLayerId,
     viewRevision: visible.revision,
-    units,
+    units: splitUnits,
     draft: draft.draft,
     desktopCall: host?.desktopCall,
     playheadSec: getTranscriptionPlaybackClockSnapshot,
