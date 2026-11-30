@@ -607,7 +607,7 @@ function DesktopTranscriptionWorkspace() {
                   : {})}
                 addDisabled={untimed.addDisabled}
                 textZoom={
-                  hasAudio ? null : (
+                  hasAudio || playback.documentSpanSec <= 0 ? null : (
                     <DesktopWorkspaceZoom
                       locale={locale}
                       zoom={playback}

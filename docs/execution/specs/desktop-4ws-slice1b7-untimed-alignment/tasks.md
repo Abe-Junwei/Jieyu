@@ -255,3 +255,8 @@ Research 沿用 design 中 ELAN Text Viewer／WAI Disclosure 结论。正式帮�
 本轮最终定向 Vitest 6 文件 23 项通过，含目标离开队列时的行内输入与恢复入口保留。typecheck、严格源文件 lint、architecture guard、workflow／docs governance 及 smoke evals 4/4 通过。`check:changed -- --base HEAD` 全部通过，当前工作区 6 文件 44 项（含其他聊天菜单测试，非本轮全部源码归属）；CSS 几何复用原预览 style 挂点并更新两处审阅印章，原始／批准内联挂点均维持 52，治理债务仍为零，未新增额度。CSS 哈希只更新本轮工作区样式，其他聊天基线改动保留。
 
 手测窗口收尾：恢复脚本等待待对齐列表曾超时；随后通过现有 desktopCall 只读核对当前文稿 11 个语段全部已赋时、待对齐 0，界面显示完整 3 层。窗口最终 visible=true／focused=true，原生内容区保持 1728×1052、DPR=2；没有为制造待测状态而清除真实语段时间。用户可自行选择一段解除时间后继续补时手测。
+
+
+### 空态缩放底栏手测修正
+
+用户指出空白起步页仍显示「未关联媒体」与缩放滑块。组件回归先复现实际存在 desktop-text-axis-status，修正为无录音且 documentSpanSec <= 0 时不传缩放 footer；已建空层同样隐藏，首个真实语段创建后恢复。中英桌面用例同时断言未建文稿、未建层、已建空层均无底栏／缩放，建段后缩放出现。Pixso 空层稿 155:6202 同步。验证：页面回归先红后绿（5/5）；`check:changed -- --base HEAD` 通过（4 文件 37 项，含并行菜单测试）；`typecheck`、页面严格 ESLint、agent-evals smoke 4/4 通过。中英 Electron 起步流程 2/2 通过，截图确认空层无底栏，首段后恢复缩放。当前手测窗口已打开有录音文稿，保留其内容和缩放，不切换用户现场。

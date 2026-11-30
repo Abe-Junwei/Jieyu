@@ -742,6 +742,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.setViewportSize({ width: 1600, height: 1000 });
       await page.getByRole('link', { name: transcription }).click();
       const empty = page.getByTestId('desktop-no-audio');
+      await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
       await expect(
         empty.getByRole('heading', { name: /^(Start transcribing|开始转写)$/ }),
       ).toBeVisible();
@@ -802,11 +804,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }),
       ).toBeVisible();
       await expect(page.getByTestId('desktop-playback-bar')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath(`1b7-empty-start-${locale}.png`) });
       await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
       const emptyText = page.getByTestId('desktop-empty-text');
       await expect(emptyText).toBeVisible();
       await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
+      await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
       await expect(page.locator('.desktop-tx-lane__track')).toBeVisible();
       await expect(page.locator('.desktop-tx-layer-label .desktop-tx-layer-name')).toHaveText(
         /^(Transcription|转写)$/,
@@ -823,6 +829,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('dialog')).toHaveCount(0);
       const editor = page.locator('.timeline-annotation textarea');
       await expect(editor).toBeFocused();
+      await expect(page.getByTestId('desktop-zoom')).toBeVisible();
       await editor.fill('first drafted paragraph');
       await editor.press('Tab');
       await expect(emptyText).toHaveCount(0);
