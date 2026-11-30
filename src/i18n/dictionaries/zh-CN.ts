@@ -48,7 +48,6 @@ export const zhCNDictionary = {
   'app.desktopTranscription.attachOutOfBounds':
     '这些语段或点超出录音范围；请处理时间或选择更长的录音。',
   'app.desktopTranscription.assignPreview': '拖选仅预览，确认后才赋时。',
-  'app.desktopTranscription.untimedGroup': '待对齐 · {count}',
   'app.desktopTranscription.untimedLabel': '未赋时',
   'app.desktopTranscription.createTranscriptionLayer': '新建转写层',
   'app.desktopTranscription.noTextLayers': '还没有转写层。建立转写层后，可以逐段输入或粘贴文字。',
@@ -350,8 +349,6 @@ export const zhCNDictionary = {
   'app.desktopTranscription.recordingPreserve': '正文与语段顺序保留',
   'app.desktopTranscription.recordingTimingHint': '关联后可逐段补时间，不会自动生成时间区间。',
   'app.desktopTranscription.pendingAlignment': '待对齐',
-  'app.desktopTranscription.pendingCount': '{count} 段',
-  'app.desktopTranscription.alignmentHint': '选中语段，再在波形中补时间',
   'app.desktopTranscription.alignmentProgress': '对齐进度',
   'app.desktopTranscription.alignmentSummary': '已对齐 {aligned} 段 · 待对齐 {pending} 段',
   'app.desktopTranscription.alignmentEmptyText': '点击输入文字',

@@ -114,7 +114,7 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionLane.tsx",
-      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling.",
+      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance.",
       "reviewer": "Codex",
       "reviewedAt": "2026-11-30",
       "snippets": [
@@ -127,8 +127,8 @@
           "reviewedSha256": "197adaed3f5257b68420e52076eaf3e0c5d3e73659f395c52997cd830d0a75a5"
         },
         {
-          "anchor": "style={previewFrame}",
-          "reviewedSha256": "7da5a8496052ba8db2f890badef400d3f824e342a44b6663085223ad0ee27035"
+          "anchor": "style={mainPreviewFrame}",
+          "reviewedSha256": "701512b03b64c00e8470c311ca7de270c37e4517adf8260776bfec461369d0d1"
         },
         {
           "anchor": "left: seamLeft(seconds",
@@ -198,7 +198,7 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionLayerRows.tsx",
-      "reason": "Linked-layer height, track width, the create preview frame, and the join tick follow the saved height, live zoom, and drag time. A dragged or shifted lane adds translateY. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling.",
+      "reason": "Linked-layer height, track width, the create preview frame, and the join tick follow the saved height, live zoom, and drag time. A dragged or shifted lane adds translateY. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance.",
       "reviewer": "Codex",
       "reviewedAt": "2026-11-30",
       "snippets": [
@@ -207,8 +207,8 @@
           "reviewedSha256": "ead22e4683e98393adb876fef6b1509191e41992a3db6469f92da68b0c0dbc0f"
         },
         {
-          "anchor": "style={props.createFrame}",
-          "reviewedSha256": "83b5e8922ce9a653fc88eadc91c3c98c946d3dfe45a03cc0491afd0d6ef20474"
+          "anchor": "style={layerPreviewFrame}",
+          "reviewedSha256": "d3d4a8534307916ea578cb7e90e278c8dfe2140eedd416460fe8d4e7040f31e1"
         },
         {
           "anchor": "left: seamLeft(mark",

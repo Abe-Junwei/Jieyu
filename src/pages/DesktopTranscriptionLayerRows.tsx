@@ -1,3 +1,4 @@
+import type { AlignmentDraft } from './desktopUntimedGroups';
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopRetainedPoints } from './DesktopRetainedPoints';
 import { groupUntimedUnits } from './desktopUntimedGroups';
@@ -34,6 +35,7 @@ import type { LayerTreeRow } from './desktopTranscriptionLayerTree';
 import type { TimedEdgeUnit } from './desktopTranscriptionEdge';
 import {
   desktopSegmentFrame,
+  alignmentPreviewFrame,
   joinSeconds,
   playbackWithPreview,
   seamLeft,
@@ -99,6 +101,7 @@ export interface LayerCardRef {
  */
 export function DesktopTranscriptionLayerRows(props: {
   locale: Locale;
+  alignmentPreview?: AlignmentDraft | undefined;
   layers: readonly LayerRowLayer[];
   tree: readonly LayerTreeRow[];
   mainLayerId: string | null;
@@ -178,35 +181,30 @@ export function DesktopTranscriptionLayerRows(props: {
     const layer = props.layers.find((item) => item.id === row.layerId);
     return layer ? [{ row, layer }] : [];
   });
+  const pendingBodies: ReactNode[] = [];
   const body = rows.map(({ row, layer }, index) => {
     const next = rows[index + 1]?.row;
     const groupContinues = next !== undefined && (next.depth > 0 || next.hostId !== null);
     if (layer.id === props.mainLayerId)
       return <Fragment key={layer.id}>{props.renderMain(row, groupContinues)}</Fragment>;
-    // Associated layers share owner identities; their pending content lives inside that queue.
-    if (
-      props.hasAudio &&
-      featureFlags.desktopTranscriptionUntimedEnabled &&
-      layer.tierType === 'symbolic-association' &&
-      props.layers.some(
-        (owner) =>
-          owner.tierType !== 'symbolic-association' &&
-          owner.units.some(
-            (unit) =>
-              unit.startMs === null && layer.units.some((related) => related.id === unit.id),
-          ),
-      )
-    )
-      return null;
     const originals = new Map(layer.units.map((unit) => [unit.id, unit]));
     const units = layerPlaybackUnits(layer.units, props.layers, {
       hasAudio: props.hasAudio ?? true,
       playbackSeconds: props.mediaDuration ?? props.duration,
     }).map((unit) => ({ ...unit, parentUnitId: originals.get(unit.id)?.parentUnitId ?? null }));
-    const groups = featureFlags.desktopTranscriptionUntimedEnabled
-      ? groupUntimedUnits(units, props.zoomPxPerSec, props.hasAudio ?? true)
-      : [];
-    const groupedIds = new Set(groups.flatMap((group) => group.units.map((unit) => unit.id)));
+    const groups =
+      featureFlags.desktopTranscriptionUntimedEnabled &&
+      !(props.hasAudio && layer.tierType === 'symbolic-association')
+        ? groupUntimedUnits(units, props.zoomPxPerSec, props.hasAudio ?? true)
+        : [];
+    const groupedIds = new Set(
+      props.hasAudio
+        ? units.filter((unit) => unit.timed === false).map((unit) => unit.id)
+        : groups.flatMap((group) => group.units.map((unit) => unit.id)),
+    );
+    const layerPreviewFrame =
+      (props.createLayerId === layer.id ? props.createFrame : null) ??
+      alignmentPreviewFrame(props.alignmentPreview, layer.units, props.zoomPxPerSec);
     const timed = layer.units.flatMap(timedOf);
     const label = layerLabel(layer.name, props.locale, '');
     const timeHost = props.layers.find((item) => item.id === row.hostId);
@@ -297,10 +295,38 @@ export function DesktopTranscriptionLayerRows(props: {
       ? (layer.laneHeight ?? 36)
       : (lanePaintHeight(layer.laneHeight, props.lanes?.layoutOf(layer.id)?.rowCount ?? 1) ??
         layer.laneHeight);
+    if (groups.length)
+      pendingBodies.push(
+        <DesktopUntimedGroups
+          key={layer.id}
+          locale={props.locale}
+          layerId={layer.id}
+          groups={groups}
+          allUnits={units}
+          layers={props.layers}
+          editing={props.editing}
+          onStartEdit={(card, saved) => props.onStartEdit?.(card, saved)}
+          onStopEdit={props.onStopEdit}
+          onRelatedMenu={props.onRowMenu}
+          {...(props.audioTools ? { audioTools: props.audioTools } : {})}
+          selectedIds={props.focus?.layerId === layer.id ? (props.selectedUnitIds ?? []) : []}
+          disabled={props.bodyDisabled === true}
+          draft={props.bodyDraft}
+          onPick={(unit, event) =>
+            props.onPick({ layerId: layer.id, unitId: unit.id }, unit, event)
+          }
+          onEdit={props.onEditBody}
+          onCommit={props.onCommitBody}
+          onCompose={props.onComposeBody}
+          onNext={layer.tierType === 'symbolic-association' ? undefined : props.onNextBody}
+          onAssign={props.hasAudio ? props.onAssignTime : undefined}
+          onMenu={(id, event) => props.onRowMenu({ layerId: layer.id, unitId: id }, name, event)}
+        />,
+      );
     return (
       <Fragment key={layer.id}>
         <div
-          className={`desktop-tx-lane${props.hasAudio && groups.length && !units.some((unit) => unit.timed !== false) ? ' is-pending-only' : ''}${groupContinues ? ' is-group-mid' : ''}${dragBits.laneClass}${
+          className={`desktop-tx-lane${groupContinues ? ' is-group-mid' : ''}${dragBits.laneClass}${
             pointLane ? ' is-point' : ''
           }`}
           data-layer-id={layer.id}
@@ -442,6 +468,7 @@ export function DesktopTranscriptionLayerRows(props: {
                       </DesktopTranscriptionSegmentAdd>
                     );
                   })}
+
                 <DesktopTranscriptionJoins
                   units={units
                     .filter((unit) => !groupedIds.has(unit.id))
@@ -449,10 +476,10 @@ export function DesktopTranscriptionLayerRows(props: {
                   duration={props.duration}
                   zoomPxPerSec={props.zoomPxPerSec}
                 />
-                {props.createLayerId === layer.id && props.createFrame ? (
+                {layerPreviewFrame ? (
                   <DesktopTranscriptionCreatePreview
-                    className="desktop-tx-create"
-                    style={props.createFrame}
+                    className={`desktop-tx-create${props.alignmentPreview ? ' desktop-tx-alignment-layer-preview' : ''}`}
+                    style={layerPreviewFrame}
                     radius={4}
                   />
                 ) : null}
@@ -467,33 +494,6 @@ export function DesktopTranscriptionLayerRows(props: {
             />
           )}
         </div>
-        {groups.length ? (
-          <DesktopUntimedGroups
-            locale={props.locale}
-            layerId={layer.id}
-            groups={groups}
-            header={header}
-            allUnits={units}
-            layers={props.layers}
-            editing={props.editing}
-            onStartEdit={(card, saved) => props.onStartEdit?.(card, saved)}
-            onStopEdit={props.onStopEdit}
-            onRelatedMenu={props.onRowMenu}
-            {...(props.audioTools ? { audioTools: props.audioTools } : {})}
-            selectedIds={props.focus?.layerId === layer.id ? (props.selectedUnitIds ?? []) : []}
-            disabled={props.bodyDisabled === true}
-            draft={props.bodyDraft}
-            onPick={(unit, event) =>
-              props.onPick({ layerId: layer.id, unitId: unit.id }, unit, event)
-            }
-            onEdit={props.onEditBody}
-            onCommit={props.onCommitBody}
-            onCompose={props.onComposeBody}
-            onNext={layer.tierType === 'symbolic-association' ? undefined : props.onNextBody}
-            onAssign={props.hasAudio ? props.onAssignTime : undefined}
-            onMenu={(id, event) => props.onRowMenu({ layerId: layer.id, unitId: id }, name, event)}
-          />
-        ) : null}
       </Fragment>
     );
   });
@@ -515,6 +515,7 @@ export function DesktopTranscriptionLayerRows(props: {
       ) : null}
       {mainInTree || !mainExists ? null : props.renderMain(mainRow, false)}
       {body}
+      {pendingBodies}
       {props.drag?.surface === 'timeline' ? (
         <div
           className={

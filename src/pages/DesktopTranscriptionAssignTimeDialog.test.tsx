@@ -73,3 +73,55 @@ it('reports a committed save separately when refresh fails', async () => {
     await screen.findByText(/The time was saved, but the view could not refresh/),
   ).toBeTruthy();
 });
+
+it('ports the inline controls into the target paragraph and keeps invalid drafts there', async () => {
+  const host = document.createElement('div');
+  host.id = 'desktop-alignment-editor-u';
+  document.body.appendChild(host);
+  try {
+    render(
+      <DesktopTranscriptionAssignTimeDialog
+        locale="en-US"
+        inline
+        unitId="u"
+        onCancel={vi.fn()}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(host.contains(screen.getByRole('region', { name: 'Assign time' }))).toBe(true);
+    expect(screen.queryByRole('heading', { name: 'Assign time' })).toBeNull();
+    expect(parseAssignTime('00:17.200', '00:22.000')).toEqual({ startMs: 17200, endMs: 22000 });
+    fireEvent.change(screen.getByLabelText('Start'), { target: { value: '00:17.200' } });
+    fireEvent.change(screen.getByLabelText('End'), { target: { value: '00:17.201' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save time' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(host.contains(screen.getByRole('alert'))).toBe(true);
+  } finally {
+    host.remove();
+  }
+});
+
+it('retains the inline input and recovery actions if its unit has already left the queue', () => {
+  const host = document.createElement('div');
+  host.id = 'desktop-alignment-editor-u';
+  document.body.appendChild(host);
+  const props = {
+    locale: 'en-US' as const,
+    inline: true,
+    unitId: 'u',
+    onCancel: vi.fn(),
+    onSave: vi.fn(),
+  };
+  const view = render(<DesktopTranscriptionAssignTimeDialog {...props} />);
+  fireEvent.change(screen.getByLabelText('Start'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('End'), { target: { value: '2' } });
+  host.remove();
+  view.rerender(<DesktopTranscriptionAssignTimeDialog {...props} frozen />);
+  const region = screen.getByRole('region', { name: 'Assign time' });
+  expect(region.isConnected).toBe(true);
+  expect((screen.getByLabelText('End') as HTMLInputElement).value).toBe('2');
+  expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole('button', { name: 'Save time' }) as HTMLButtonElement).disabled).toBe(
+    false,
+  );
+});

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { t, tf, type Locale } from '../i18n';
+import { t, type Locale } from '../i18n';
+import { alignmentEditorSlotId } from './desktopAlignmentDrag';
 import { textKey } from './desktopTranscriptionTextKey';
 import type { UntimedGroup } from './desktopUntimedGroups';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
@@ -8,7 +9,6 @@ import type { LayerCardRef, LayerRowLayer } from './DesktopTranscriptionLayerRow
 /** One structural queue per time owner; associated content stays with its host unit. */
 export function DesktopUntimedGroups(props: {
   locale: Locale;
-  header?: ReactNode;
   disabled?: boolean;
   layerId: string;
   groups: readonly UntimedGroup[];
@@ -36,8 +36,6 @@ export function DesktopUntimedGroups(props: {
   const units = props.groups.flatMap((group) => group.units);
   const all = props.allUnits ?? units;
   const primary = props.selectedIds[0];
-  const selectedUnit = units.find((unit) => unit.id === primary);
-  const inspected = all.find((unit) => unit.id === primary && unit.timed !== false);
   useEffect(() => {
     if (primary)
       root.current
@@ -129,32 +127,6 @@ export function DesktopUntimedGroups(props: {
       className="desktop-tx-pending-group desktop-tx-alignment-list"
       data-layer-id={props.layerId}
     >
-      <header className="desktop-tx-alignment-list__head">
-        {props.header ?? <h3>{t(props.locale, 'app.desktopTranscription.pendingAlignment')}</h3>}
-        <span>
-          {tf(
-            props.locale,
-            props.header
-              ? 'app.desktopTranscription.untimedGroup'
-              : 'app.desktopTranscription.pendingCount',
-            { count: units.length },
-          )}
-        </span>
-        <p>{t(props.locale, 'app.desktopTranscription.alignmentHint')}</p>
-        {props.onAssign ? (
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={props.disabled === true || !selectedUnit || props.selectedIds.length !== 1}
-            onClick={() => selectedUnit && props.onAssign?.(selectedUnit.id)}
-          >
-            {t(props.locale, 'app.desktopTranscription.assignTime')}
-          </button>
-        ) : null}
-      </header>
-      {inspected && props.selectedIds.length === 1 ? (
-        <div className="desktop-tx-alignment-inspected">{details(inspected)}</div>
-      ) : null}
       <ol className="desktop-tx-alignment-list__rows">
         {units.map((unit) => {
           const selected = props.selectedIds.includes(unit.id);
@@ -194,10 +166,22 @@ export function DesktopUntimedGroups(props: {
                     {unit.text || t(props.locale, 'app.desktopTranscription.untimedLabel')}
                   </button>
                 )}
-                <span className="desktop-tx-alignment-state">
-                  {t(props.locale, 'app.desktopTranscription.pendingAlignment')}
-                </span>
+                {selected && props.selectedIds.length === 1 && props.onAssign ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary desktop-tx-assign-time"
+                    disabled={props.disabled === true}
+                    onClick={() => props.onAssign?.(unit.id)}
+                  >
+                    {t(props.locale, 'app.desktopTranscription.assignTime')}
+                  </button>
+                ) : (
+                  <span className="desktop-tx-alignment-state">
+                    {t(props.locale, 'app.desktopTranscription.pendingAlignment')}
+                  </span>
+                )}
               </div>
+              <div className="desktop-tx-alignment-slot" id={alignmentEditorSlotId(unit.id)} />
               {selected && props.selectedIds.length === 1 ? details(unit) : null}
             </li>
           );

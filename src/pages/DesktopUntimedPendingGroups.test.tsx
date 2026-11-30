@@ -63,6 +63,10 @@ it('shows one assignment action and preserves the host index and related text dr
   }
   render(<Harness />);
   expect(screen.getAllByRole('button', { name: 'Assign time' })).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Assign time' }).closest('li')?.dataset.unitId).toBe(
+    'pending',
+  );
+  expect(document.querySelector('.desktop-tx-alignment-list__head')).toBeNull();
   expect(screen.queryByText('aligned body')).toBeNull();
   expect(screen.getByText('02')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'related translation' }));

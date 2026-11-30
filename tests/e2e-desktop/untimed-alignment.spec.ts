@@ -319,10 +319,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.mouse.move(box.x + box.width * 0.2, box.y + 40);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * 0.35, box.y + 40, { steps: 8 });
-      const previewBox = await page.getByTestId('desktop-tx-create-preview').boundingBox();
+      const previewBox = await page
+        .locator('.desktop-tx-wave-stage')
+        .getByTestId('desktop-tx-create-preview')
+        .boundingBox();
       if (!previewBox) throw new Error('alignment preview missing');
       expect(previewBox.y).toBeGreaterThanOrEqual(box.y);
       expect(previewBox.y + previewBox.height).toBeLessThanOrEqual(box.y + box.height + 1);
+      const layerRanges = page.locator('.desktop-tx-alignment-layer-preview');
+      expect(await layerRanges.count()).toBeGreaterThan(0);
+      for (const frame of await layerRanges.all()) {
+        const bounds = await frame.evaluate((node) => ({
+          preview: node.getBoundingClientRect().toJSON(),
+          lane: node.closest('.desktop-tx-lane')!.getBoundingClientRect().toJSON(),
+        }));
+        expect(bounds.preview.y).toBeGreaterThanOrEqual(bounds.lane.y);
+        expect(bounds.preview.bottom).toBeLessThanOrEqual(bounds.lane.bottom);
+      }
       await page.screenshot({ path: test.info().outputPath(`1b7-drag-preview-${locale}.png`) });
       await page.mouse.up();
       await expect(mode.getByLabel(/^(Start|开始)$/)).not.toHaveValue('');
@@ -1171,11 +1184,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const list = page.locator('.desktop-tx-alignment-list');
       await expect(list).toHaveCount(1);
       await expect(list.locator('ol > li')).toHaveCount(11);
-      await list.locator('.desktop-tx-layer-label').click({ button: 'right' });
+      await page
+        .locator(`[data-layer-id="${owner.id}"] > .desktop-tx-layer-label`)
+        .click({ button: 'right' });
       await expect(page.locator('.desktop-tx-layer-menu')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.locator('.timeline-annotation')).toHaveCount(0);
-      await expect(list.getByRole('button', { name: /^(Assign time|补时间)$/ })).toHaveCount(1);
+      await expect(list.locator('.desktop-tx-alignment-list__head')).toHaveCount(0);
+      await expect(list.getByRole('button', { name: /^(Assign time|补时间)$/ })).toHaveCount(0);
       const wave = page.locator('.desktop-tx-waveband');
       expect((await wave.boundingBox())!.height).toBe(144);
       await list.getByRole('button', { name: 'synthetic paragraph 1', exact: true }).click();
@@ -1210,12 +1226,32 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
         await list.getByRole('button', { name: /^(Assign time|补时间)$/ }).click();
         const mode = page.getByRole('region', { name: /^(Assign time|补时间)$/ });
+        await expect(
+          list
+            .locator(`li[data-unit-id="${units[i]!.id}"]`)
+            .getByRole('region', { name: /^(Assign time|补时间)$/ }),
+        ).toBeVisible();
+        const controls = await mode
+          .locator('input, button')
+          .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().y));
+        expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(2);
         await mode.getByLabel(/^(Start|开始)$/).fill(String(i * 0.2));
         await mode.getByLabel(/^(End|结束)$/).fill(String(i * 0.2 + 0.1));
+        if (i === 0) {
+          await page.setViewportSize({ width: 900, height: 800 });
+          const narrowY = await mode
+            .locator('input, button')
+            .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().y));
+          expect(Math.max(...narrowY) - Math.min(...narrowY)).toBeLessThan(2);
+          await page.setViewportSize({ width: 1600, height: 1000 });
+          await page.screenshot({
+            path: test.info().outputPath(`approved-inline-assignment-${locale}.png`),
+          });
+        }
         await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
         await expect(mode).toHaveCount(0);
         await expect(list.locator('ol > li')).toHaveCount(10 - i);
-        await expect(page.locator('.timeline-annotation')).toHaveCount(i + 1);
+        await expect(page.locator('.timeline-annotation')).toHaveCount((i + 1) * 3);
       }
       await list.getByRole('button', { name: units[3]!.text, exact: true }).click();
       const expandPanel = page.getByRole('button', {
@@ -1229,6 +1265,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.screenshot({
         path: test.info().outputPath(`approved-mixed-alignment-${locale}.png`),
       });
+      await expect(page.locator('.desktop-tx-aligned-time')).toHaveCount(0);
+      await expect(page.locator('.desktop-tx-lane > .desktop-tx-layer-label')).toHaveCount(3);
       const stored = await desktopCall<Unit[]>(page, session, 'units.list', { layerId: owner.id });
       expect(stored.slice(0, 3).map((unit) => [unit.startMs, unit.endMs])).toEqual([
         [0, 100],
@@ -1241,10 +1279,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect(list.locator('ol > li')).toHaveCount(9);
-      await expect(page.locator('.timeline-annotation')).toHaveCount(2);
+      await expect(page.locator('.timeline-annotation')).toHaveCount(6);
       await page.keyboard.press('ControlOrMeta+Shift+z');
       await expect(list.locator('ol > li')).toHaveCount(8);
-      await expect(page.locator('.timeline-annotation')).toHaveCount(3);
+      await expect(page.locator('.timeline-annotation')).toHaveCount(9);
       await page.setViewportSize({ width: 900, height: 800 });
       await page.evaluate(() => {
         document.documentElement.dataset.theme = 'dark';

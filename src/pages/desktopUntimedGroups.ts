@@ -30,3 +30,9 @@ export function groupUntimedUnits(
   }
   return groups;
 }
+
+export interface AlignmentDraft {
+  unitId: string;
+  startMs: number;
+  endMs: number;
+}

@@ -1,12 +1,9 @@
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
 import type { UntimedGroup } from './desktopUntimedGroups';
-import {
-  formatPlaybackTime,
-  type DesktopPlaybackUnit,
-} from './useDesktopTranscriptionMediaController';
+import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { tf, type Locale } from '../i18n';
 import { featureFlags } from '../ai/config/featureFlags';
 import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
@@ -40,7 +37,6 @@ export function DesktopTranscriptionMainCards({
   props: Pick<
     ComponentProps<typeof DesktopTranscriptionLane>,
     | 'units'
-    | 'hasAudio'
     | 'selectedUnitId'
     | 'selectedUnitIds'
     | 'bodyDraft'
@@ -67,10 +63,6 @@ export function DesktopTranscriptionMainCards({
   stopEdit: () => void;
   commitBody: () => void;
 }) {
-  const showAlignedTime =
-    props.hasAudio &&
-    featureFlags.desktopTranscriptionUntimedEnabled &&
-    props.units.some((unit) => unit.timed === false);
   const mainCard = (unitId: string) => ({ layerId: props.layerId ?? '', unitId });
   const keyOf = (unitId: string) =>
     props.layerId === null ? unitId : textKey(props.layerId, unitId);
@@ -98,11 +90,6 @@ export function DesktopTranscriptionMainCards({
             <DesktopTranscriptionSegmentAdd
               key={unit.id}
               disabled={props.addDisabled === true}
-              timeLabel={
-                showAlignedTime && unit.timed !== false
-                  ? formatPlaybackTime(unit.startTime) + '–' + formatPlaybackTime(unit.endTime)
-                  : undefined
-              }
               onAdd={
                 props.onAddUntimed && props.layerId
                   ? () => props.onAddUntimed?.(props.layerId!, unit.id)
@@ -193,7 +180,6 @@ export function DesktopTranscriptionMainCards({
 export function DesktopTranscriptionMainPendingGroups({
   source,
   groups,
-  header,
   onPick,
   onCommit,
   openMenu,
@@ -203,7 +189,6 @@ export function DesktopTranscriptionMainPendingGroups({
 }: {
   source: ComponentProps<typeof DesktopTranscriptionLane>;
   groups: readonly UntimedGroup[];
-  header: ReactNode;
   editing: LayerCardRef | null;
   onStartEdit: (card: LayerCardRef, text: string) => void;
   onStopEdit: () => void;
@@ -214,7 +199,6 @@ export function DesktopTranscriptionMainPendingGroups({
   return source.layerId && groups.length ? (
     <DesktopUntimedGroups
       locale={source.locale}
-      header={header}
       layerId={source.layerId}
       groups={groups}
       selectedIds={source.selectedUnitIds}
@@ -253,4 +237,10 @@ export function alignmentSummary(
       })}
     </span>
   ) : null;
+}
+
+export function segmentPlace(units: readonly { id: string }[], selectedId: string | null) {
+  return selectedId === null
+    ? null
+    : { index: units.findIndex((unit) => unit.id === selectedId) + 1, total: units.length };
 }

@@ -56,7 +56,6 @@ export const enUSDictionary = {
   'app.desktopTranscription.attachOutOfBounds':
     'These units or points exceed the recording. Adjust their times or choose a longer recording.',
   'app.desktopTranscription.assignPreview': 'Dragging previews a range. Confirm to assign it.',
-  'app.desktopTranscription.untimedGroup': 'Pending alignment · {count}',
   'app.desktopTranscription.untimedLabel': 'Untimed',
   'app.desktopTranscription.createTranscriptionLayer': 'Create transcription layer',
   'app.desktopTranscription.noTextLayers':
@@ -400,9 +399,6 @@ export const enUSDictionary = {
   'app.desktopTranscription.recordingTimingHint':
     'Assign time to each segment after linking. No time intervals are generated automatically.',
   'app.desktopTranscription.pendingAlignment': 'Pending alignment',
-  'app.desktopTranscription.pendingCount': '{count} segments',
-  'app.desktopTranscription.alignmentHint':
-    'Select a segment, then assign its time in the waveform',
   'app.desktopTranscription.alignmentProgress': 'Alignment progress',
   'app.desktopTranscription.alignmentSummary': '{aligned} aligned · {pending} pending',
   'app.desktopTranscription.alignmentEmptyText': 'Click to enter text',

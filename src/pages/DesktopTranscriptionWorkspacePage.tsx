@@ -581,6 +581,7 @@ function DesktopTranscriptionWorkspace() {
             <div ref={textWheelRef} className="desktop-tx-tiers">
               <DesktopTranscriptionLane
                 locale={locale}
+                alignmentPreview={timing.preview}
                 sessionId={read.sessionId}
                 manuscriptId={read.model?.manuscriptId ?? null}
                 layerId={read.model?.layerId ?? null}

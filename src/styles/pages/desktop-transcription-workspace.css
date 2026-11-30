@@ -3411,7 +3411,6 @@
   padding: 8px 12px;
 }
 
-.desktop-tx-alignment-mode,
 .desktop-tx-pending-group {
   padding: 12px;
   background: var(--surface-panel);
@@ -3503,29 +3502,6 @@
   position: absolute;
   height: 100%;
   pointer-events: none;
-}
-
-.desktop-tx-alignment-mode h3,
-.desktop-tx-alignment-mode p {
-  margin: 0 0 8px;
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.desktop-tx-alignment-mode .desktop-tx-orthography-form {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
-}
-
-.desktop-tx-alignment-mode label {
-  width: 160px;
-}
-
-.desktop-tx-alignment-mode .desktop-tx-untimed-actions {
-  padding: 8px 0 0;
 }
 
 .desktop-tx-split-fields {
@@ -3740,24 +3716,10 @@
   margin: 4px 0 0;
 }
 
-.desktop-tx-workspace.is-aligning {
-  --lane-label-width: 0px;
-}
-
-.desktop-tx-workspace.is-aligning .desktop-tx-stage::before {
-  content: none;
-}
-
 .desktop-tx-workspace.is-aligning .desktop-tx-waveband,
 .desktop-tx-workspace.is-aligning .desktop-tx-wave-host {
   flex-shrink: 0;
   height: 144px;
-}
-
-.desktop-tx-workspace.is-aligning .desktop-tx-band-label,
-.desktop-tx-workspace.is-aligning .desktop-tx-header-fold,
-.desktop-tx-workspace.is-aligning .desktop-tx-layer-label {
-  display: none;
 }
 
 .desktop-tx-workspace.is-aligning .desktop-tx-tiers {
@@ -3767,12 +3729,6 @@
 
 .desktop-tx-workspace.is-aligning .desktop-tx-lane {
   flex-shrink: 0;
-  --lane-height: 88px;
-}
-
-.desktop-tx-workspace.is-aligning .desktop-tx-lane.is-pending-only {
-  height: 0;
-  min-height: 0;
 }
 
 .desktop-tx-alignment-list.desktop-tx-pending-group {
@@ -3781,35 +3737,6 @@
   flex-direction: column;
   min-height: 0;
   padding: 0;
-}
-
-.desktop-tx-alignment-list__head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  min-height: 56px;
-  padding: 8px 24px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.desktop-tx-alignment-list__head h3 {
-  margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.desktop-tx-alignment-list__head span,
-.desktop-tx-alignment-list__head p {
-  margin: 0;
-  color: var(--text-tertiary);
-  font-size: 12px;
-  line-height: 20px;
-}
-
-.desktop-tx-alignment-list__head .btn {
-  margin-inline-start: auto;
 }
 
 .desktop-tx-alignment-list ol.desktop-tx-alignment-list__rows {
@@ -3968,12 +3895,6 @@
   color: var(--text-tertiary);
 }
 
-.desktop-tx-alignment-inspected {
-  padding: 16px 24px 0;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-canvas);
-}
-
 .desktop-tx-alignment-detail .oral-clip-index-short,
 .desktop-tx-alignment-detail .oral-clip-more,
 .desktop-tx-alignment-detail .oral-clip-mark {
@@ -3986,62 +3907,96 @@
   gap: 8px;
 }
 
-/* Preserve the existing layer context menu on the compact queue heading. */
-.desktop-tx-workspace.is-aligning .desktop-tx-alignment-list__head .desktop-tx-layer-label {
-  display: flex;
-  flex: 0 0 auto;
-  width: auto;
-  max-width: 180px;
-  height: 32px;
-  padding: 0;
-  overflow: visible;
-}
-
-.desktop-tx-alignment-list__head .desktop-tx-tree-lines,
-.desktop-tx-alignment-list__head .desktop-tx-layer-dot,
-.desktop-tx-alignment-list__head .desktop-tx-layer-timing {
+/* Assignment controls live in the selected pending unit; confirmed units use ordinary layers. */
+.desktop-tx-alignment-slot:empty {
   display: none;
 }
 
-.desktop-tx-alignment-list__head .desktop-tx-layer-label:focus-visible {
+.desktop-tx-alignment-list__rows > li:has(.desktop-tx-alignment-mode) .desktop-tx-assign-time {
+  display: none;
+}
+
+.desktop-tx-alignment-slot .desktop-tx-alignment-mode {
+  margin-inline-start: 56px;
+  background: transparent;
+}
+
+.desktop-tx-alignment-mode {
+  padding: 0 0 16px;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}
+
+.desktop-tx-alignment-fields {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.desktop-tx-alignment-fields label {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.desktop-tx-alignment-fields input {
+  width: clamp(96px, 10vw, 126px);
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.desktop-tx-alignment-fields input:focus-visible {
   outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 
-.desktop-tx-aligned-time {
-  position: absolute;
-  z-index: 2;
-  inset-inline: 8px;
-  bottom: 4px;
+.desktop-tx-alignment-fields .btn {
+  flex: none;
+}
+
+.desktop-tx-alignment-fields > span {
+  min-width: 0;
   overflow: hidden;
-  color: var(--secondary);
-  font-size: 10px;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 20px;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  pointer-events: none;
-  mask-image: linear-gradient(to right, black calc(100% - 12px), transparent);
 }
 
-.desktop-tx-workspace.is-aligning .desktop-tx-addable-segment:has(.desktop-tx-aligned-time) {
-  top: 24px;
-  bottom: 16px;
+.desktop-tx-alignment-mode p[role='alert'] {
+  margin: 8px 0 0;
+  color: var(--state-danger-text);
+  font-size: 13px;
+  line-height: 20px;
 }
 
-.desktop-tx-workspace.is-aligning
-  .desktop-tx-addable-segment:has(.desktop-tx-aligned-time)
-  .timeline-annotation {
-  border-radius: var(--radius-sm);
-  background: var(--brand-tint);
-  color: var(--secondary);
+@media (max-width: 1100px) {
+  .desktop-tx-alignment-fields > span {
+    display: none;
+  }
 }
 
-.desktop-tx-workspace.is-aligning
-  .desktop-tx-addable-segment:has(.desktop-tx-aligned-time)
-  .timeline-annotation-text {
-  transform: translateY(-8px);
+.desktop-tx-workspace.is-aligning .desktop-tx-stage::before {
+  content: none;
 }
 
-.desktop-tx-addable-segment:has(.timeline-annotation-active) .desktop-tx-aligned-time {
-  display: none;
+.desktop-tx-workspace.is-aligning .desktop-tx-lane > .desktop-tx-layer-label,
+.desktop-tx-workspace.is-aligning .desktop-tx-waveband > .desktop-tx-band-label {
+  border-inline-end: 1px solid var(--border-subtle);
+}
+
+.desktop-tx-alignment-layer-preview {
+  height: calc(100% - 8px);
 }
