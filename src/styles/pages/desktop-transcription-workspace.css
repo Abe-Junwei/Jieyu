@@ -1579,6 +1579,9 @@
 
 .desktop-tx-lane .timeline-annotation > .timeline-draft-editor-surface {
   position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
   flex: 1;
   min-width: 0;
   align-self: stretch;
@@ -3440,7 +3443,10 @@
   overflow-x: auto;
 }
 
-.desktop-tx-lane textarea.timeline-annotation-input {
+.desktop-tx-lane .timeline-annotation textarea.timeline-annotation-input {
+  field-sizing: content;
+  height: auto;
+  max-height: 100%;
   white-space: pre-wrap;
   resize: none;
   overflow-y: auto;

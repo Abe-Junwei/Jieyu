@@ -932,6 +932,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(created).toMatchObject({ text: '', startMs: null, endMs: null });
       const editor = card(created.id).locator('textarea');
       await expect(editor).toBeFocused();
+      await expect(editor).toHaveAttribute('rows', '1');
+      const lineBox = (await editor.boundingBox())!;
+      const editBox = (await card(created.id).boundingBox())!;
+      expect(lineBox.height).toBeLessThan(35);
+      expect(
+        Math.abs(lineBox.y + lineBox.height / 2 - editBox.y - editBox.height / 2),
+      ).toBeLessThan(2);
       const blankBox = (await card(created.id).boundingBox())!;
       expect(blankBox.width).toBeGreaterThanOrEqual(200);
       expect(blankBox.width).toBeLessThanOrEqual(360);
