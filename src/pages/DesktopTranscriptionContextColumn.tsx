@@ -1,11 +1,12 @@
 import {
-  DesktopTranscriptionSpeakerDirectory,
-  type SpeakerDirectoryProps,
-} from './DesktopTranscriptionSpeakerDirectory';
+  DesktopTranscriptionSegmentFilter,
+  type SegmentFilterPanelProps,
+} from './DesktopTranscriptionSegmentFilter';
+import { DesktopTranscriptionSegmentRows } from './DesktopTranscriptionSegmentRows';
 import { useEffect, useState } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { t, tf, type Locale } from '../i18n';
+import { t, type Locale } from '../i18n';
 import {
   DesktopTranscriptionLayerList,
   type ContextLayer,
@@ -23,7 +24,9 @@ interface ManuscriptItem {
 
 export function DesktopTranscriptionContextColumn(props: {
   locale: Locale;
-  speakerDirectory?: SpeakerDirectoryProps | undefined;
+  segmentFilter?:
+    | Omit<SegmentFilterPanelProps, 'locale' | 'layers' | 'links' | 'mainLayerId' | 'onExpand'>
+    | undefined;
   manuscripts: readonly ManuscriptItem[];
   manuscriptId: string | null;
   layerId: string | null;
@@ -48,17 +51,15 @@ export function DesktopTranscriptionContextColumn(props: {
   onSelectLayer: (layerId: string) => void;
   units: readonly DesktopPlaybackUnit[];
   durationLabel: string | null;
-  speakerCount: number;
   selectedUnitId: string | null;
   onSelectManuscript: (manuscriptId: string) => void;
-  onSelectUnit: (unitId: string) => void;
+  onSelectUnit: (unitId: string, layerId?: string) => void;
   onDetachRecording?: () => void;
 }) {
   const [open, setOpen] = useState({
     manuscripts: false,
     layers: false,
     segments: false,
-    speakers: false,
   });
   const aligning =
     featureFlags.desktopTranscriptionUntimedEnabled &&
@@ -71,6 +72,10 @@ export function DesktopTranscriptionContextColumn(props: {
     if (props.layerRequest == null) return;
     setOpen((state) => ({ ...state, layers: true }));
   }, [props.layerRequest]);
+  const segmentResult =
+    props.segmentFilter?.result != null && !hideSegmentRows(props.segmentFilter)
+      ? props.segmentFilter.result
+      : null;
   const sections = [
     {
       id: 'manuscripts' as const,
@@ -99,37 +104,20 @@ export function DesktopTranscriptionContextColumn(props: {
       id: 'segments' as const,
       icon: 'Captions' as const,
       label: t(props.locale, 'app.desktopTranscription.contextSegments'),
-      meta: String(props.units.length),
+      meta: props.segmentFilter?.result?.showRatio
+        ? `${props.segmentFilter.result.hitCount}/${props.segmentFilter.result.totalCount}`
+        : String(props.units.length),
       empty: t(props.locale, 'app.desktopTranscription.contextEmptySegments'),
-      rows: props.units.map((unit) => ({
-        id: unit.id,
-        time: unit.timed === false ? '' : formatCue(unit.startTime),
-        primary: unit.text,
-        secondary: '',
-        current: unit.id === props.selectedUnitId,
-        onSelect: () => props.onSelectUnit(unit.id),
-      })),
-    },
-    {
-      id: 'speakers' as const,
-      icon: 'Users' as const,
-      label: t(props.locale, 'app.desktopTranscription.contextSpeakers'),
-      meta: props.speakerDirectory
-        ? tf(
-            props.locale,
-            props.speakerDirectory.ids === null
-              ? 'app.desktopTranscription.speakerAllSummary'
-              : 'app.desktopTranscription.speakerFilterSummary',
-            {
-              count:
-                props.speakerDirectory.ids === null
-                  ? props.speakerDirectory.speakers.length + 1
-                  : props.speakerDirectory.ids.length,
-            },
-          )
-        : String(props.speakerCount),
-      empty: '',
-      rows: [],
+      rows: segmentResult
+        ? []
+        : props.units.map((unit) => ({
+            id: unit.id,
+            time: unit.timed === false ? '' : formatCue(unit.startTime),
+            primary: unit.text,
+            secondary: '',
+            current: unit.id === props.selectedUnitId,
+            onSelect: () => props.onSelectUnit(unit.id),
+          })),
     },
   ];
 
@@ -161,6 +149,18 @@ export function DesktopTranscriptionContextColumn(props: {
                 <span className="desktop-tx-context__meta">{section.meta}</span>
               </button>
             </div>
+            {section.id === 'segments' && props.segmentFilter ? (
+              <div hidden={!expanded}>
+                <DesktopTranscriptionSegmentFilter
+                  locale={props.locale}
+                  layers={props.layers}
+                  links={props.links}
+                  mainLayerId={props.layerId}
+                  onExpand={() => setOpen((state) => ({ ...state, segments: true }))}
+                  {...props.segmentFilter}
+                />
+              </div>
+            ) : null}
             {expanded && section.id === 'layers' ? (
               <DesktopTranscriptionLayerList
                 locale={props.locale}
@@ -182,9 +182,17 @@ export function DesktopTranscriptionContextColumn(props: {
                   : { onClearError: props.onClearLayerError })}
                 {...(props.layerRequest === undefined ? {} : { request: props.layerRequest })}
               />
-            ) : expanded && section.id === 'speakers' && props.speakerDirectory ? (
-              <DesktopTranscriptionSpeakerDirectory {...props.speakerDirectory} />
-            ) : expanded ? (
+            ) : expanded && segmentResult && section.id === 'segments' ? (
+              <DesktopTranscriptionSegmentRows
+                locale={props.locale}
+                groups={segmentResult.groups}
+                speakers={props.segmentFilter?.speakers ?? []}
+                selectedUnitId={props.selectedUnitId}
+                onSelect={props.onSelectUnit}
+              />
+            ) : expanded &&
+              section.id === 'segments' &&
+              hideSegmentRows(props.segmentFilter) ? null : expanded ? (
               section.rows.length === 0 ? (
                 section.empty.length > 0 ? (
                   <p className="desktop-tx-context__empty">{section.empty}</p>
@@ -239,6 +247,22 @@ export function DesktopTranscriptionContextColumn(props: {
       ) : null}
     </div>
   );
+}
+
+function hideSegmentRows(
+  filter:
+    | {
+        criteria: { notes: readonly unknown[] | null };
+        notesStatus: string;
+        result: { showRatio: boolean; shownUnitIds: readonly string[] | null } | null;
+      }
+    | undefined,
+): boolean {
+  if (!filter) return false;
+  const notesPending = (filter.criteria.notes?.length ?? 0) > 0 && filter.notesStatus !== 'ready';
+  const hasSnapshot = filter.result?.shownUnitIds != null;
+  if (notesPending && !hasSnapshot) return true;
+  return filter.result?.showRatio === true && filter.result.shownUnitIds?.length === 0;
 }
 
 function formatCue(seconds: number): string {

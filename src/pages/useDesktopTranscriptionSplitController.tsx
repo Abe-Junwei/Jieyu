@@ -1,4 +1,5 @@
 import { viewFailure } from './desktopTranscriptionViewHost';
+import { useAfterFullView } from './useDesktopFullViewCommand';
 import {
   splitOpen,
   textSplitPlan,
@@ -37,6 +38,8 @@ export function useDesktopTranscriptionSplitController(input: {
   desktopCall: ((sessionId: string, method: string, args: unknown) => Promise<unknown>) | undefined;
   playheadSec: () => number;
   prepareText?: () => Promise<boolean>;
+  filterActive?: boolean;
+  clearFilter?: () => void;
   onCommitted?: () => void;
   reload: () => Promise<unknown>;
 }) {
@@ -47,6 +50,12 @@ export function useDesktopTranscriptionSplitController(input: {
   live.current = input;
   const caret = useRef<SplitCaret | null>(null);
   const askLatest = useRef<(unitId: string, at: number | 'playhead') => void>(() => undefined);
+  const defer = useAfterFullView({
+    key: `${input.sessionId}/${input.textLayerId}`,
+    active: input.filterActive === true,
+    revision: input.viewRevision ?? 0,
+    restore: input.clearFilter ?? (() => undefined),
+  });
 
   function reason(unitId: string, at: number | 'playhead'): string | undefined {
     const current = live.current;
@@ -77,6 +86,7 @@ export function useDesktopTranscriptionSplitController(input: {
 
   async function ask(unitId: string, at: number | 'playhead') {
     if (confirmation.blocked) return;
+    if (defer(() => void ask(unitId, at))) return;
     const unavailable = reason(unitId, at);
     if (unavailable) {
       toast.showToast(unavailable, 'error');

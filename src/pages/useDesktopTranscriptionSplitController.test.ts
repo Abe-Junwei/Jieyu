@@ -108,6 +108,41 @@ function mount(overrides: {
   return { ...rendered, desktopCall, reload };
 }
 
+it('clears an active filter and previews the split only after the full view renders', async () => {
+  const clearFilter = vi.fn();
+  const desktopCall = vi.fn(async () => ({
+    baseline: 'base',
+    layers: [{ layerId: 'tx', name: {}, body: segment.text, draft: null, baseBody: segment.text }],
+  }));
+  const rendered = renderHook(
+    (props: { active: boolean; revision: number }) =>
+      useDesktopTranscriptionSplitController({
+        locale: 'zh-CN',
+        sessionId: 's',
+        textLayerId: 'tx',
+        viewRevision: props.revision,
+        units: [segment],
+        draft: null,
+        desktopCall,
+        playheadSec: () => 0.5,
+        reload: async () => undefined,
+        filterActive: props.active,
+        clearFilter,
+      }),
+    { wrapper: ToastProvider, initialProps: { active: true, revision: 0 } },
+  );
+  await act(async () => {
+    await rendered.result.current.ask('u', 'playhead');
+  });
+  expect(clearFilter).toHaveBeenCalledOnce();
+  expect(desktopCall).not.toHaveBeenCalled();
+  rendered.rerender({ active: false, revision: 1 });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(desktopCall).toHaveBeenCalledWith('s', 'units.splitPreview', { unitId: 'u' });
+});
+
 describe('split ask', () => {
   afterEach(() => cleanup());
 

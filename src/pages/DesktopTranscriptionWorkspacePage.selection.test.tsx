@@ -140,7 +140,9 @@ function renderWorkspace(
   (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop = {
     projectReadEnabled: true,
     chooseDesktopFolder: vi.fn(async () => ({ cancelled: true as const })),
-    desktopCall: vi.fn(desktopCall),
+    desktopCall: vi.fn((session: string, method: string, args: unknown) =>
+      method === 'notes.list' ? Promise.resolve([]) : desktopCall(session, method, args),
+    ),
     desktopMediaUrl: vi.fn(async () => ({ url: '' })),
   };
   render(
@@ -721,6 +723,7 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
           rawInput: '00:00:00.',
           baseMs: 0,
           issue: 'format',
+          viewScope: { kind: 'all', manuscriptId: 'ms-1' },
         },
       });
     });
@@ -748,7 +751,7 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
     await waitFor(() => {
       expect(again).toContainEqual({
         method: 'units.discardTimeDraft',
-        args: { unitId: 'u-a', edge: 'start' },
+        args: { unitId: 'u-a', edge: 'start', viewScope: { kind: 'all', manuscriptId: 'ms-1' } },
       });
     });
     await waitFor(() => expect(screen.queryByRole('button', { name: '放弃草稿' })).toBeNull());

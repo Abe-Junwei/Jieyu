@@ -15,7 +15,6 @@ interface Input {
   manuscriptId: string | null;
   desktopCall: DesktopReadHost['desktopCall'] | undefined;
   selectedUnitIds: readonly string[];
-  filterIds?: readonly (string | null)[] | null;
   layers: readonly {
     units: readonly { id: string; speakerId: string | null; updatedAt: string }[];
   }[];
@@ -90,15 +89,6 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
         live.current.manuscriptId === now.manuscriptId
       ) {
         await live.current.refresh();
-        if (
-          now.filterIds &&
-          now.filterIds === live.current.filterIds &&
-          !now.filterIds.includes(speakerId)
-        )
-          toast.showToast(
-            t(now.locale, 'app.desktopTranscription.speakerFilterAssigned'),
-            'success',
-          );
       }
     } catch (error) {
       toast.showToast(
@@ -163,12 +153,6 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
       setSpeakers((rows) => [...rows, { id: made.speaker.id, name: made.speaker.name }]);
       setRequest(null);
       await live.current.refresh();
-      if (
-        now.filterIds &&
-        now.filterIds === live.current.filterIds &&
-        !now.filterIds.includes(made.speaker.id)
-      )
-        toast.showToast(t(now.locale, 'app.desktopTranscription.speakerFilterAssigned'), 'success');
     } catch (error) {
       toast.showToast(
         viewFailure(error, t(now.locale, 'app.desktopTranscription.layerActionFailed')),

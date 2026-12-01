@@ -121,7 +121,7 @@ type OperationSpec<U extends UndoPolicy, I, O> = {
 
 export type UnitViewScope =
   | { manuscriptId: string; kind: 'all' }
-  | { manuscriptId: string; kind: 'speakers'; speakerIds: string[]; includeUnassigned: boolean };
+  | { manuscriptId: string; kind: 'units'; unitIds: string[] };
 export type UnitViewGuard = {
   viewScope?: UnitViewScope;
   expectedAffectedUnitIds?: string[];
@@ -142,14 +142,9 @@ function readUnitViewScope(value: unknown): UnitViewScope {
   if (scope.kind === 'all') {
     knownKeys(scope, ['manuscriptId', 'kind']);
     parsed = { manuscriptId, kind: 'all' };
-  } else if (scope.kind === 'speakers') {
-    knownKeys(scope, ['manuscriptId', 'kind', 'speakerIds', 'includeUnassigned']);
-    parsed = {
-      manuscriptId,
-      kind: 'speakers',
-      speakerIds: viewStrings(scope.speakerIds, 'speakerIds'),
-      includeUnassigned: requiredFlag(scope.includeUnassigned, 'includeUnassigned'),
-    };
+  } else if (scope.kind === 'units') {
+    knownKeys(scope, ['manuscriptId', 'kind', 'unitIds']);
+    parsed = { manuscriptId, kind: 'units', unitIds: viewStrings(scope.unitIds, 'unitIds') };
   } else throw new Error('viewScope kind is invalid');
   return parsed;
 }

@@ -1,4 +1,4 @@
-import type { SpeakerDirectoryProps } from './DesktopTranscriptionSpeakerDirectory';
+import type { SegmentFilterPanelProps } from './DesktopTranscriptionSegmentFilter';
 import type { Locale } from '../i18n';
 import { DesktopTranscriptionContextColumn } from './DesktopTranscriptionContextColumn';
 import type { LayerListRequest } from './DesktopTranscriptionLayerList';
@@ -33,23 +33,25 @@ interface SideModel {
 /** Context column for one manuscript: the layer list calls the layer controller. */
 export function DesktopTranscriptionSidePane(props: {
   locale: Locale;
-  speakerDirectory?: SpeakerDirectoryProps | undefined;
+  segmentFilter?: Omit<
+    SegmentFilterPanelProps,
+    'locale' | 'layers' | 'links' | 'mainLayerId' | 'onExpand'
+  >;
   model: SideModel | null;
   units: readonly DesktopPlaybackUnit[];
   durationLabel: string | null;
-  speakerCount: number;
   selectedUnitId: string | null;
   actions: ReturnType<typeof useDesktopTranscriptionLayerController>;
   layerRequest?: LayerListRequest | null;
   onOpen: (manuscriptId: string, layerId?: string) => void;
-  onSelectUnit: (unitId: string) => void;
+  onSelectUnit: (unitId: string, layerId?: string) => void;
   onDetachRecording?: (() => void) | undefined;
 }) {
   const model = props.model;
   return (
     <DesktopTranscriptionContextColumn
       locale={props.locale}
-      speakerDirectory={props.speakerDirectory}
+      {...(props.segmentFilter === undefined ? {} : { segmentFilter: props.segmentFilter })}
       manuscripts={model?.manuscripts ?? []}
       manuscriptId={model?.manuscriptId ?? null}
       layerId={model?.layerId ?? null}
@@ -89,7 +91,6 @@ export function DesktopTranscriptionSidePane(props: {
       }}
       units={props.units}
       durationLabel={props.durationLabel}
-      speakerCount={props.speakerCount}
       selectedUnitId={props.selectedUnitId}
       onSelectManuscript={(manuscriptId) => props.onOpen(manuscriptId)}
       onSelectUnit={props.onSelectUnit}
