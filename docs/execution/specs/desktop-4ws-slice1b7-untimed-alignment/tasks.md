@@ -276,3 +276,9 @@ Research 沿用 design 中 ELAN Text Viewer／WAI Disclosure 结论。正式帮�
 用户手测发现光标在文字中间仍提示需要光标。真实队列组件回归先红：设置第 4 字切点后 caretFrom 返回 null。根因是共享 annotationField 只识别旧 timeline-annotation-input，遗漏队列编辑器；同时关联内容缺少真实层 ID，会误取队列宿主层。共享光标识别纳入队列编辑器，编辑器标注实际层 ID；不改样式和拆分事务。组件回归覆盖宿主及译文正确的层／段／切点／正文，相关 2 文件 10 项通过。
 
 最终中英 Electron 定向流程 2/2 通过：有录音的待对齐编辑框设置第 7 字切点，快捷键打开预览后取消，右键再次拆分并确认；重新查询产生的两段文本严格为切点两侧，时间均为 null，合成项目重开读回一致。测试脚本修正重复点击已进入编辑的按钮、拆分生成新 ID 的断言，以及 Home 在软换行处停靠造成的测试光标偏差，最终显式断言真实 selectionStart=7。check:changed 34 项（含并行菜单测试）、严格 ESLint、workflow guard、typecheck 和 smoke evals 4/4 通过。用户实际项目未改写。
+
+### 录音名、100% 滚动和加号提示手测修正（2026-12-01）
+
+导入的原始 filename 贯通独立导入与关联弹窗两条路径，经操作合同写入既有 media.filename；relpath 与哈希存储不变，不改 schema。原名与磁盘名分离通过领域写入、列表与项目重开读回验证。无录音时保留毫秒的语段也使用 80px/s 文字轴基准，100% 不再 fit-all 挤压。IconTip 对隐藏宿主优先关闭，焦点移到编辑框等其他控件时关闭。文件名可重复，旧重新登记列表改以 media.id 作 key，避免原名恢复后重复 key。
+
+定向 Vitest 18 项、check:changed 8 文件 54 项、严格 ESLint、workflow guard、typecheck、smoke evals 4/4 通过。关联弹窗与录音生命周期 en-US/zh-CN 2/2 已通过，实际导入后 option 显示 clip.wav。滚动／提示框中英文 Electron 2/2 通过：实际滚动容器 scrollWidth 超出视口、100% 滚轮推动 scrollLeft、加号提示出现后移焦即消失；共享提示框回归 14 项通过；旧数据没有原名时无法由哈希逆推，未伪造或批量重命名。

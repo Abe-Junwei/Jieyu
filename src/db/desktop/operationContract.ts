@@ -2223,6 +2223,9 @@ export const desktopOperations = {
     },
   ),
   'media.create': spec<'clear', MediaCreate, Media>('clear', (input) => ({
+    ...(input.filename === undefined
+      ? {}
+      : { filename: requiredString(input.filename, 'filename') }),
     relpath: requiredString(input.relpath, 'relpath'),
     sha256: requiredString(input.sha256, 'sha256'),
     duration: requiredNumber(input.duration, 'duration'),
@@ -2232,6 +2235,7 @@ export const desktopOperations = {
     'clear',
     (input) => {
       knownKeys(input, [
+        'filename',
         'relpath',
         'sha256',
         'duration',
@@ -2258,6 +2262,9 @@ export const desktopOperations = {
         sha256: requiredString(input.sha256, 'sha256'),
         duration: requiredNumber(input.duration, 'duration'),
         title: stringMap(input.title, 'title'),
+        ...(input.filename === undefined
+          ? {}
+          : { filename: requiredString(input.filename, 'filename') }),
         ...layer,
       };
     },

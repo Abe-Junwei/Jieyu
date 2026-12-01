@@ -115,6 +115,7 @@ export function useDesktopRecordingAttach(input: Input) {
         existing ??
         (await client.createMedia(seen.sessionId, {
           relpath: picked.relpath,
+          filename: picked.filename,
           sha256: picked.sha256,
           duration: await readRecordingDuration(picked.url),
         }));

@@ -188,7 +188,7 @@ describe('useDesktopTranscriptionMediaController', () => {
   });
 });
 
-it('zooms and scrolls a text manuscript without a player or waveform', async () => {
+it.each([false, true])('zooms and scrolls without media, retained times=%s', async (timed) => {
   const tier = document.createElement('div');
   Object.defineProperty(tier, 'clientWidth', { value: 600 });
   Object.defineProperty(tier, 'scrollWidth', { value: 1200 });
@@ -201,7 +201,7 @@ it('zooms and scrolls a text manuscript without a player or waveform', async () 
     const { result } = renderHook(() =>
       useDesktopTranscriptionMediaController({
         mediaUrl: null,
-        units: [],
+        units: [{ id: 'retained', text: 'body', startTime: 0, endTime: 12, timed }],
         documentSpanSec: 12,
         selectedUnitId: null,
         tierContainerRef: ref,

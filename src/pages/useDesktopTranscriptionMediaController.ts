@@ -109,7 +109,7 @@ export function useDesktopTranscriptionMediaController(input: {
   const player = useWaveSurfer(waveformOptions);
   const spanSec = input.mediaUrl === null ? (input.documentSpanSec ?? 0) : player.duration;
   const viewportRef = input.mediaUrl === null ? input.tierContainerRef : player.waveformRef;
-  const textAxis = input.mediaUrl === null && input.units.every((unit) => unit.timed === false);
+  const textAxis = input.mediaUrl === null;
   const fitPxPerSec = textAxis
     ? TEXT_AXIS_PX_PER_SEC
     : spanSec > 0 && waveWidth > 0

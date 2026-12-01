@@ -133,6 +133,55 @@ async function faultState(app: ElectronApplication, release = false) {
   }, release);
 }
 for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 detached mixed text scrolls at 100 percent ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const id = manuscripts.find((row) => row.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId: id,
+      });
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      await desktopCall(page, session, 'units.createUntimed', {
+        layerId: layers[0]!.id,
+        texts: Array.from({ length: 10 }, (_, i) => `scroll paragraph ${i}`),
+      });
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      const tier = page.locator('.desktop-tx-lane__body').first();
+      await expect
+        .poll(() => tier.evaluate((node) => node.scrollWidth - node.clientWidth))
+        .toBeGreaterThan(100);
+      const rect = await tier.boundingBox();
+      await page.mouse.move(rect!.x + 180, rect!.y + 60);
+      await page.mouse.wheel(900, 0);
+      await expect.poll(() => tier.evaluate((node) => node.scrollLeft)).toBeGreaterThan(100);
+      const first = page.locator('.desktop-tx-addable-segment[data-untimed="true"]').first();
+      await tier.evaluate((node) => {
+        node.scrollLeft = 0;
+      });
+      await first.hover();
+      const add = first.getByRole('button', {
+        name: /^(Add paragraph after this one|在此段后添加语段)$/,
+      });
+      await add.hover();
+      await expect(
+        page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
+      ).toBeVisible();
+      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await expect(
+        page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
+      ).toHaveCount(0);
+    });
+  });
   test(`1b7 text manuscript paste multiline Enter and reopen ${locale}`, async () => {
     await fixture(locale, async ({ page, app, session }) => {
       await documentAction(page, /^(New text manuscript|新建文字稿)$/);
@@ -507,6 +556,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await documentAction(page, /^(Attach recording|关联录音)$/);
       await stubFolderDialog(app, join(copy, 'clip.wav'));
       await dialog.getByRole('button', { name: /^(Import recording|导入录音)…?$/ }).click();
+      await expect(dialog.locator('option:checked')).toContainText('clip.wav');
       await expect(
         dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ }),
       ).toBeEnabled();
