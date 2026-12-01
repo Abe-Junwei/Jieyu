@@ -3335,7 +3335,7 @@
     .timeline-annotation:where(
       :has(.timeline-annotation-note-icon).timeline-annotation-has-self-certainty
     )
-    .timeline-annotation-overlap-cycle-badge {
+    :is(.timeline-annotation-overlap-cycle-badge, .timeline-annotation-overlap-controls) {
     inset-inline-end: calc(
       var(--timeline-annotation-side-stack-right) + var(--tx-widget-target) + var(--tx-badge-icon) +
         var(--tx-widget-gap) * 2

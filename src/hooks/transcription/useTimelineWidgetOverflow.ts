@@ -103,6 +103,10 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
     };
     const hold = (event: PointerEvent) => {
       pressed = true;
+      // Alt-drag creates on the track; top-layer widgets must not steal the press.
+      if (event.altKey) {
+        for (const node of [...originals.keys()]) restore(node);
+      }
       if (
         document.activeElement === card &&
         event.target instanceof Element &&
@@ -118,12 +122,16 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       for (const node of [...originals.keys()]) restore(node);
       schedule();
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Alt') yieldForChrome();
+    };
     // Focus can leave the card on pointerdown; keep its controls until the click completes.
     card.addEventListener('pointerdown', hold, true);
     window.addEventListener('pointerup', release, true);
     window.addEventListener('pointercancel', release, true);
     window.addEventListener('pointermove', followPointer);
     window.addEventListener('contextmenu', yieldForChrome, true);
+    window.addEventListener('keydown', onKeyDown, true);
     card.addEventListener('focusin', schedule);
     card.addEventListener('focusout', schedule);
     window.addEventListener('scroll', schedule, true);
@@ -135,6 +143,7 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       window.removeEventListener('pointercancel', release, true);
       window.removeEventListener('pointermove', followPointer);
       window.removeEventListener('contextmenu', yieldForChrome, true);
+      window.removeEventListener('keydown', onKeyDown, true);
       cancelAnimationFrame(frame);
       resize?.disconnect();
       mutation.disconnect();
