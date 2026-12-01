@@ -4316,6 +4316,14 @@ test('context menu host creation uses the clicked layer preferred host', async (
     await expect(tip).toHaveText(reason!);
     await expect(tip).toHaveCSS('font-size', '12px');
     await expect(tip).toHaveCSS('border-radius', '8px');
+    const tipBox = await tip.boundingBox();
+    if (!tipBox) throw new Error('tooltip geometry missing');
+    await page.mouse.move(tipBox.x + tipBox.width / 2, tipBox.y + tipBox.height / 2);
+    await expect(tip).toBeVisible();
+    expect(await tip.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) !== node;
+    })).toBe(true);
     await page.screenshot({ path: '/tmp/jieyu-designed-menu-reason.png' });
     await page.keyboard.press('Escape');
     await expect(tip).toHaveCount(0);
