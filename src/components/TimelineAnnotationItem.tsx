@@ -1,3 +1,4 @@
+import { TimelineOverlapControls } from './TimelineOverlapControls';
 import { JieyuIcon } from './ui/JieyuIcon';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
@@ -48,6 +49,8 @@ export interface TimelineAnnotationItemProps {
   /** Extra box style for a speaker row: top, height, z-index. */
   frameStyle?: CSSProperties;
   onCycleOverlap?: () => void;
+  onToggleOverlapWindow?: () => void;
+  overlapWindowExpanded?: boolean;
   noteCount?: number;
   overlapCycleIndicator?: { index: number; total: number };
   /** Machine-transcription confidence 0–1. A number colors the text; absent stays ink. */
@@ -104,6 +107,8 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   retainedTime,
   frameStyle,
   onCycleOverlap,
+  onToggleOverlapWindow,
+  overlapWindowExpanded,
   noteCount,
   overlapCycleIndicator,
   confidence,
@@ -286,7 +291,18 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             {overlapCycleIndicator.index}/{overlapCycleIndicator.total}
           </span>
         ) : null}
-        {overlapCycleIndicator && overlapCycleIndicator.total > 1 && onCycleOverlap ? (
+        {overlapCycleIndicator && onCycleOverlap && onToggleOverlapWindow ? (
+          <TimelineOverlapControls
+            {...overlapCycleIndicator}
+            expanded={overlapWindowExpanded === true}
+            onCycle={onCycleOverlap}
+            onToggle={onToggleOverlapWindow}
+          />
+        ) : null}
+        {overlapCycleIndicator &&
+        overlapCycleIndicator.total > 1 &&
+        onCycleOverlap &&
+        !onToggleOverlapWindow ? (
           <button
             type="button"
             className="timeline-annotation-overlap-cycle-badge"

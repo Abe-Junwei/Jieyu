@@ -1,3 +1,5 @@
+import type { CreateTarget } from './desktopTranscriptionEdgeActions';
+import type { TimedEdgeUnit } from './desktopTranscriptionEdge';
 import { contextTargetIds } from './desktopTranscriptionMenuContext';
 import type { TranscriptionMetadata } from './useDesktopTranscriptionMetadataController';
 import type { CSSProperties } from 'react';
@@ -18,6 +20,10 @@ export interface SpeakerLaneCard {
   front: boolean;
   speakerId: string | null;
   cycle: { index: number; total: number } | null;
+  cycleGroupId: string | null;
+  nextUnitId: string | null;
+  windowExpanded: boolean;
+  overlapControl: boolean;
 }
 
 export interface SpeakerLaneChrome {
@@ -32,7 +38,8 @@ export interface SpeakerLaneChrome {
     rest: { id: string; name: string }[];
   };
   setMode: (layerId: string, mode: SpeakerLaneMode) => void;
-  cycle: (layerId: string) => void;
+  cycle: (layerId: string, unitId: string) => void;
+  toggleWindow?: (layerId: string, unitId: string) => void;
   lock: (layerId: string) => void;
   clearConflicts: (layerId: string) => void;
   assign: (unitId: string, speakerId: string, unitIds?: readonly string[]) => void;
@@ -49,8 +56,6 @@ export interface SpeakerLaneLayout {
 }
 
 const ROW_TOP = 4;
-const ROW_PITCH = 42;
-const CARD_HEIGHT = 38;
 
 export function readLaneModes(raw: string | null): Record<string, SpeakerLaneMode> {
   if (raw === null) return {};
@@ -77,7 +82,8 @@ export function layoutSpeakerLane(
   units: readonly SpeakerLaneUnit[],
   mode: SpeakerLaneMode,
   locks: Readonly<Record<string, number>>,
-  cycleStep = 0,
+  cycleStep: number | Readonly<Record<string, number>> = 0,
+  expandedGroups: readonly string[] = [],
 ): SpeakerLaneLayout {
   const laid = buildSpeakerLayerLayoutWithOptions(
     [...units],
@@ -88,19 +94,36 @@ export function layoutSpeakerLane(
         : { trackMode: 'single' },
   );
   const cards = new Map<string, SpeakerLaneCard>();
-  const cycleOrder = mode === 'single' ? singleRowCycleOrder(units, laid.placements) : new Map();
+  const cycleOrder =
+    mode === 'single' ? singleRowCycleOrder(units, laid.placements) : new Map<string, string[]>();
+  const cycleKeys = new Map([...cycleOrder].map(([id, order]) => [id, JSON.stringify(order)]));
   let overlapCount = 0;
+  let expandedRows = 1;
   for (const unit of units) {
     const placement = laid.placements.get(unit.id);
     const order = placement === undefined ? undefined : cycleOrder.get(placement.overlapGroupId);
     const pile = order !== undefined && order.length > 1 ? order : undefined;
-    const index = pile === undefined ? 0 : cycleStep % pile.length;
+    const cycleGroupId =
+      pile === undefined ? null : (cycleKeys.get(placement!.overlapGroupId) ?? null);
+    const step = typeof cycleStep === 'number' ? cycleStep : (cycleStep[cycleGroupId ?? ''] ?? 0);
+    const index = pile === undefined ? 0 : step % pile.length;
     const frontId = pile === undefined ? unit.id : pile[index];
+    const expanded = cycleGroupId !== null && expandedGroups.includes(cycleGroupId);
+    const expandedOrder = expanded ? [frontId, ...pile!.filter((id) => id !== frontId)] : [];
+    if (expanded) expandedRows = Math.max(expandedRows, expandedOrder.length);
     cards.set(unit.id, {
-      row: mode === 'single' ? 0 : (placement?.subTrackIndex ?? 0),
-      front: frontId === unit.id,
+      row: expanded
+        ? expandedOrder.indexOf(unit.id)
+        : mode === 'single'
+          ? 0
+          : (placement?.subTrackIndex ?? 0),
+      front: expanded || frontId === unit.id,
       speakerId: unit.speakerId,
       cycle: pile === undefined ? null : { index: index + 1, total: pile.length },
+      cycleGroupId,
+      nextUnitId: pile?.[(index + 1) % pile.length] ?? null,
+      windowExpanded: expanded,
+      overlapControl: frontId === unit.id,
     });
   }
   if (mode === 'single') {
@@ -110,7 +133,7 @@ export function layoutSpeakerLane(
   }
   return {
     cards,
-    rowCount: mode === 'single' ? 1 : Math.max(1, laid.subTrackCount),
+    rowCount: mode === 'single' ? expandedRows : Math.max(1, laid.subTrackCount),
     overlapCount,
     conflictSpeakerIds: mode === 'auto' ? laid.lockConflictSpeakerIds : [],
   };
@@ -127,9 +150,49 @@ export function speakerCardFrame(
   if (!stacked && card.cycle === null) return undefined;
   return {
     ...(stacked
-      ? { top: ROW_TOP + card.row * ROW_PITCH, height: CARD_HEIGHT, bottom: 'auto' }
+      ? {
+          top: `calc(${ROW_TOP}px + var(--lane-height, 54px) / ${layout.rowCount} * ${card.row})`,
+          height: `calc(var(--lane-height, 54px) / ${layout.rowCount} - 8px)`,
+          bottom: 'auto',
+        }
       : {}),
+    visibility: card.front ? 'visible' : 'hidden',
     zIndex: card.front ? 3 : 1,
+  };
+}
+
+/** Shared auto rows have no single identity; never guess one from their first card. */
+export function laneSpeakerAt(
+  layout: SpeakerLaneLayout | undefined,
+  offsetY: number,
+  mode: SpeakerLaneMode = 'auto',
+  height = (layout?.rowCount ?? 1) * 54,
+): string | null | undefined {
+  if (!layout || mode === 'single' || offsetY < ROW_TOP) return undefined;
+  const row = Math.floor(offsetY / (height / layout.rowCount));
+  if (row >= layout.rowCount) return undefined;
+  const speakers = new Set(
+    [...layout.cards.values()].filter((card) => card.row === row).map((card) => card.speakerId),
+  );
+  return speakers.size === 1 ? [...speakers][0] : undefined;
+}
+
+export function laneCreateTarget(
+  chrome: SpeakerLaneChrome | undefined,
+  layerId: string | null,
+  event: { clientY: number; currentTarget: HTMLElement },
+  units?: readonly TimedEdgeUnit[],
+): CreateTarget {
+  const speakerId = laneSpeakerAt(
+    chrome?.layoutOf(layerId ?? ''),
+    event.clientY - event.currentTarget.getBoundingClientRect().top,
+    chrome?.modeOf(layerId ?? ''),
+    event.currentTarget.getBoundingClientRect().height,
+  );
+  return {
+    ...(layerId === null ? {} : { layerId }),
+    ...(units === undefined ? {} : { units }),
+    ...(speakerId === undefined ? {} : { speakerId }),
   };
 }
 
@@ -138,7 +201,7 @@ export function lanePaintHeight(
   rowCount: number,
 ): number | undefined {
   if (rowCount <= 1) return undefined;
-  return Math.max(stored ?? 54, 8 + rowCount * ROW_PITCH);
+  return (stored ?? 54) * rowCount;
 }
 
 /** One front card per overlap group, in start order. A chain shares that order. */
@@ -301,9 +364,18 @@ export function speakerPaint(
   return {
     ...(frameStyle === undefined ? {} : { frameStyle }),
     ...(name === '' ? {} : { speakerName: name }),
-    ...(card?.cycle === null || card?.cycle === undefined
+    ...(card?.cycle === null || card?.cycle === undefined || !card.overlapControl
       ? {}
-      : { overlapCycleIndicator: card.cycle, onCycleOverlap: () => chrome?.cycle(layerId) }),
+      : {
+          overlapCycleIndicator: card.cycle,
+          onCycleOverlap: () => chrome?.cycle(layerId, unitId),
+          ...(chrome?.toggleWindow === undefined
+            ? {}
+            : {
+                overlapWindowExpanded: card.windowExpanded,
+                onToggleOverlapWindow: () => chrome.toggleWindow?.(layerId, unitId),
+              }),
+        }),
   };
 }
 
@@ -314,4 +386,22 @@ export function metadataPaint(
 ) {
   if (layerId === null) return {};
   return chrome?.metadata?.paint(unitId, layerId) ?? {};
+}
+
+const MODE_KEY = 'jieyu.desktop.laneMode.';
+
+export function readMode(manuscriptId: string): string | null {
+  try {
+    return window.localStorage.getItem(MODE_KEY + manuscriptId);
+  } catch {
+    return null;
+  }
+}
+
+export function writeMode(manuscriptId: string, value: string) {
+  try {
+    window.localStorage.setItem(MODE_KEY + manuscriptId, value);
+  } catch {
+    // A view preference only.
+  }
 }

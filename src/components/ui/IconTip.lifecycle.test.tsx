@@ -33,3 +33,21 @@ it('dismisses a tip when editing elsewhere or when its host becomes invisible', 
   fireEvent.pointerMove(screen.getByText('Add paragraph'));
   expect(screen.queryByText('Add paragraph')).toBeNull();
 });
+it('keeps a pointer-transparent tip readable while the pointer crosses its rectangle', () => {
+  vi.useFakeTimers();
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('jieyu-icon-tip')
+      ? new DOMRect(100, 60, 80, 28)
+      : new DOMRect(40, 100, 24, 24);
+  });
+  render(<IconTipButton label="Read without blocking">+</IconTipButton>);
+  const button = screen.getByRole('button');
+  fireEvent.focus(button);
+  fireEvent.pointerLeave(button);
+  fireEvent(document.body, new MouseEvent('pointermove', { bubbles: true, clientX: 120, clientY: 70 }));
+  act(() => { vi.advanceTimersByTime(500); });
+  expect(screen.queryByText('Read without blocking')).not.toBeNull();
+  fireEvent(document.body, new MouseEvent('pointermove', { bubbles: true, clientX: 300, clientY: 200 }));
+  act(() => { vi.advanceTimersByTime(100); });
+  expect(screen.queryByText('Read without blocking')).toBeNull();
+});
