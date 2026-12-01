@@ -77,3 +77,23 @@ it('hides status badges only while editing text and restores them on exit', () =
   view.rerender(<TimelineAnnotationItem {...marked} draft="edited" />);
   expect(badges()).toHaveLength(2);
 });
+
+it('places retained timing between the speaker and text, keeping its slot while editing', () => {
+  const marked = {
+    ...props,
+    speakerName: '阿岚',
+    retainedTime: '00:00:01.000–00:00:02.000',
+    selfCertainty: 'certain' as const,
+    noteCount: 1,
+    onNoteClick: ignore,
+  };
+  const view = render(<TimelineAnnotationItem {...marked} />);
+  const speaker = view.getByTestId('speaker-name');
+  const slot = view.container.querySelector('.desktop-tx-retained-time-slot');
+  expect(speaker.nextElementSibling).toBe(slot);
+  expect(slot?.nextElementSibling).toHaveClass('timeline-annotation-text');
+  expect(slot?.querySelector('.lucide-list-clock')).not.toBeNull();
+  view.rerender(<TimelineAnnotationItem {...marked} isActive />);
+  expect(view.container.querySelector('.desktop-tx-retained-time-slot')).not.toBeNull();
+  expect(view.container.querySelector('.lucide-list-clock')).toBeNull();
+});

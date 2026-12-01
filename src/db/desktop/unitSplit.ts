@@ -1,4 +1,10 @@
-import { checkUntimedSplit } from './unitSplitTextPlan';
+import {
+  clearAlignment,
+  clearAlignmentPreview,
+  replayClearAlignment,
+  type ClearAlignmentUndo,
+} from './unitAlignment';
+import { splitTextPreview, checkUntimedSplit } from './unitSplitTextPlan';
 import { isUtf16Boundary } from '../../utils/utf16Boundary';
 import { temporaryOrder } from './unitOrder';
 import { checkFormalCuts, type FormalCut } from './unitSplitTextPlan';
@@ -33,6 +39,7 @@ export interface UnitSplitPreset {
 }
 
 export interface UnitSplitUndo {
+  clearedAlignment?: ClearAlignmentUndo;
   operationId: string;
   manuscriptId: string;
   manuscriptGeneration: number;
@@ -97,6 +104,7 @@ interface TextRow {
 }
 
 export interface UnitSplitInput {
+  clearAlignment?: boolean;
   baseline?: string;
   childSplitIndex?: number;
   formalCuts?: FormalCut[];
@@ -135,7 +143,26 @@ export function splitUnit(
     throw new Error('split point is outside the unit');
   }
   const write = db.transaction(() => {
-    const root = liveUnit(db, input.unitId);
+    let root = liveUnit(db, input.unitId);
+    let clearedAlignment: ClearAlignmentUndo | undefined;
+    if (input.clearAlignment === true) {
+      if (
+        input.time !== undefined ||
+        input.baseline === undefined ||
+        splitTextPreview(db, root.id).baseline !== input.baseline
+      )
+        throw new Error('split base changed');
+      const owner = db
+        .prepare(
+          'SELECT media_id FROM manuscripts JOIN layers ON layers.manuscript_id=manuscripts.id WHERE layers.id=?',
+        )
+        .get(root.layer_id) as { media_id: string | null };
+      if (owner.media_id !== null) throw new Error('timed unit needs a time split');
+      // Nested SAVEPOINTs remain inside this split transaction; no separate session edit is recorded.
+      clearedAlignment =
+        clearAlignment(db, root.id, clearAlignmentPreview(db, root.id).baseline).undo ?? undefined;
+      root = liveUnit(db, root.id);
+    }
     const sharedOrthography = db
       .prepare(
         `SELECT 1 FROM layer_links JOIN layers ON layers.id = layer_links.layer_id
@@ -147,7 +174,12 @@ export function splitUnit(
       throw new Error('shared split requires confirmation');
     }
     if (input.time === undefined) {
-      checkUntimedSplit(db, root, input.childSplitIndex, input.baseline);
+      checkUntimedSplit(
+        db,
+        root,
+        input.childSplitIndex,
+        input.clearAlignment === true ? splitTextPreview(db, root.id).baseline : input.baseline,
+      );
     } else if (root.start_ms === null || root.end_ms === null) {
       throw new Error('split point is outside the unit');
     } else {
@@ -158,7 +190,14 @@ export function splitUnit(
     const formal =
       input.formalCuts === undefined
         ? undefined
-        : checkFormalCuts(db, root.id, input.baseline ?? '', input.formalCuts);
+        : checkFormalCuts(
+            db,
+            root.id,
+            input.clearAlignment === true
+              ? splitTextPreview(db, root.id).baseline
+              : (input.baseline ?? ''),
+            input.formalCuts,
+          );
     const source =
       formal === undefined
         ? sourceText(db, root.id, textLayerId, input.rawInput)
@@ -223,6 +262,7 @@ export function splitUnit(
       left,
       right,
       undo: {
+        ...(clearedAlignment ? { clearedAlignment } : {}),
         operationId,
         manuscriptId: place.manuscriptId,
         manuscriptGeneration: generation,
@@ -264,6 +304,7 @@ export function undoSplit(db: SqliteDatabase, undo: UnitSplitUndo, afterWrite?: 
     }
     restoreDrafts(db, undo);
     db.prepare('DELETE FROM unit_span_maps WHERE operation_id = ?').run(undo.operationId);
+    if (undo.clearedAlignment) replayClearAlignment(db, undo.clearedAlignment, false);
     bumpGeneration(db, undo.manuscriptId, now);
     afterWrite?.();
     const unit = readStoredUnit(db, undo.rootId);
@@ -271,8 +312,12 @@ export function undoSplit(db: SqliteDatabase, undo: UnitSplitUndo, afterWrite?: 
     if (
       !unit ||
       restored === undefined ||
-      unit.startMs !== restored.unit.start_ms ||
-      unit.endMs !== restored.unit.end_ms
+      unit.startMs !==
+        (undo.clearedAlignment?.before.find((row) => row.id === undo.rootId)?.startMs ??
+          restored.unit.start_ms) ||
+      unit.endMs !==
+        (undo.clearedAlignment?.before.find((row) => row.id === undo.rootId)?.endMs ??
+          restored.unit.end_ms)
     ) {
       throw new Error('unit split undo readback failed');
     }

@@ -10,12 +10,15 @@ import type { WaveformVisualStyle } from '../utils/waveformVisualStyle';
 
 export interface DesktopPlaybackUnit {
   id: string;
+  speakerId?: string | null;
+  startMs?: number | null;
+  endMs?: number | null;
   startTime: number;
   endTime: number;
   text: string;
   confidence?: number | null;
   skipProcessing?: boolean;
-  /** False when startTime/endTime are a display span, not a stored interval. */
+  /** False when the unit has no stored interval. Pixel text geometry lives separately. */
   timed?: boolean;
   pendingGroup?: string;
 }

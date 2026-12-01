@@ -21,6 +21,12 @@ export const zhCNDictionary = {
   'app.desktopTranscription.clearExplain':
     '只清空当前层所选格子的正文和草稿，语段、其他层、录音和笔记保留。',
   'app.desktopTranscription.clearAction': '清空本层正文与草稿',
+  'app.desktopTranscription.retainedTime': '保留时间',
+  'app.desktopTranscription.textFitCompact': '已调整为最紧凑布局，可横向滚动查看其余语段',
+  'app.desktopTranscription.clearSplitTitle': '解除时间并拆分语段？',
+  'app.desktopTranscription.clearSplitAction': '解除时间并拆分',
+  'app.desktopTranscription.clearSplitExplain':
+    '此语段及所有子孙段将解除以下时间区间。子段按所选连续分界归入左右两段，不拆开子段。撤销一次可完整还原。',
   'app.desktopTranscription.splitTitle': '拆分共享语段',
   'app.desktopTranscription.childSplitBoundary': '子段分界：前 N 段归左，其余归右',
   'app.desktopTranscription.childSplitChoose': '请选择连续分界',

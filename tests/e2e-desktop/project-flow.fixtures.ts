@@ -140,6 +140,5 @@ export async function waitForAudio(page: Page): Promise<void> {
 }
 
 export async function documentAction(page:Page, action:RegExp):Promise<void> {
-  await page.getByRole('button',{name:/^(Manuscript|文稿)$/}).click();
-  await page.getByRole('menuitem',{name:action}).click();
+  await page.locator('.desktop-tx-bar').getByRole('button',{name:action}).click();
 }

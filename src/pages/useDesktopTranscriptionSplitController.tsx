@@ -21,10 +21,13 @@ interface SplitUnit {
   endTime: number;
   text: string;
   timed?: boolean;
+  startMs?: number | null;
+  endMs?: number | null;
 }
 
 export function useDesktopTranscriptionSplitController(input: {
   locale: Locale;
+  hasAudio?: boolean;
   viewRevision?: number;
   sessionId: string | null;
   textLayerId: string | null;
@@ -52,11 +55,11 @@ export function useDesktopTranscriptionSplitController(input: {
     const unit = current.units.find((item) => item.id === unitId);
     if (!unit || !current.sessionId || !current.desktopCall || !current.textLayerId)
       return t(current.locale, 'app.desktopTranscription.menuMixedScope');
-    if (unit.timed === false) return undefined;
+    if (current.hasAudio === false || unit.timed === false) return undefined;
     const plan = splitOpen({
       timeMs: Math.round((at === 'playhead' ? current.playheadSec() : at) * 1000),
-      startMs: Math.round(unit.startTime * 1000),
-      endMs: Math.round(unit.endTime * 1000),
+      startMs: unit.startMs ?? Math.round(unit.startTime * 1000),
+      endMs: unit.endMs ?? Math.round(unit.endTime * 1000),
       unitId,
       activeLayerId: current.textLayerId,
       activeSource: unit.text,
@@ -95,7 +98,7 @@ export function useDesktopTranscriptionSplitController(input: {
           : marked;
     const activeSource =
       current.draft?.unitId === textKey(textLayerId, unitId) ? current.draft.text : unit.text;
-    const textOnly = unit.timed === false;
+    const textOnly = current.hasAudio === false || unit.timed === false;
     const caretIndex = markedSource?.unitId === unitId ? markedSource.index : null;
     const seconds = at === 'playhead' ? current.playheadSec() : at;
     const timeMs = textOnly ? null : Math.round(seconds * 1000);
@@ -107,8 +110,8 @@ export function useDesktopTranscriptionSplitController(input: {
         })
       : splitOpen({
           timeMs: timeMs ?? 0,
-          startMs: Math.round(unit.startTime * 1000),
-          endMs: Math.round(unit.endTime * 1000),
+          startMs: unit.startMs ?? Math.round(unit.startTime * 1000),
+          endMs: unit.endMs ?? Math.round(unit.endTime * 1000),
           unitId,
           activeLayerId: textLayerId,
           activeSource,
@@ -150,6 +153,7 @@ export function useDesktopTranscriptionSplitController(input: {
         const source = preview.layers.find((row) => row.layerId === plan.textLayerId)?.body ?? '';
         setOffer({
           unitId,
+          clearAlignment: current.hasAudio === false && (preview.retainedTimes?.length ?? 0) > 0,
           scopeKey,
           time: timeMs,
           sessionId,

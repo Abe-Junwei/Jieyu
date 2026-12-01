@@ -5,7 +5,6 @@ import { useDesktopTranscriptionSpeakerFilterController } from './useDesktopTran
 import {
   playbackUnits,
   layerPlaybackUnits,
-  textDocumentSpan,
   transcriptionSelectionScope,
   selectionRow,
 } from './desktopTranscriptionSpeakerFilter';
@@ -25,7 +24,6 @@ import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { DesktopTranscriptionSidePane } from './DesktopTranscriptionSidePane';
 import {
   DesktopPlaybackControls,
-  DesktopWorkspaceZoom,
   formatManuscriptDuration,
 } from './DesktopTranscriptionWorkspaceControls';
 import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
@@ -83,6 +81,7 @@ function DesktopTranscriptionWorkspace() {
   const waveSkipRef = useRef<WaveSkip | null>(null);
   const waveDeleteRef = useRef<WaveSkip | null>(null);
   const [waveStage, setWaveStage] = useState<HTMLDivElement | null>(null);
+  const [finishBodyEditFor, setFinishBodyEditFor] = useState<readonly string[]>([]);
   const [waveMenu, setWaveMenu] = useState<WaveMenuState | null>(null);
   const [searchParams] = useSearchParams();
   const locate = readDesktopCorpusLocate(searchParams);
@@ -169,7 +168,7 @@ function DesktopTranscriptionWorkspace() {
   const playback = useDesktopTranscriptionMediaController({
     mediaUrl: read.model?.audioUrl ?? null,
     waveformHeight: aligning ? 144 : 224,
-    documentSpanSec: hasAudio ? 0 : textDocumentSpan(shownUnits, viewModel?.layers),
+    documentSpanSec: 0,
     units: storedUnits,
     selectedUnitId: selection.selectedUnitId,
     selectedUnitIds: selection.selectedUnitIds,
@@ -279,6 +278,7 @@ function DesktopTranscriptionWorkspace() {
     units: splitUnits,
     draft: draft.draft,
     desktopCall: host?.desktopCall,
+    hasAudio,
     playheadSec: getTranscriptionPlaybackClockSnapshot,
     selectedUnitIds: selection.selectedUnitIds,
     prepareText: draft.persistForStructure,
@@ -307,6 +307,13 @@ function DesktopTranscriptionWorkspace() {
     selectedUnitId: selection.selectedUnitId,
     selectedUnitIds: selection.selectedUnitIds,
     filterIds: visible.ids,
+    beforeMetadata: (unitIds, go) =>
+      oral.leave(() =>
+        draft.leave(() => {
+          setFinishBodyEditFor([...unitIds]);
+          go();
+        }),
+      ),
     refresh: () => read.refresh(),
   });
   const layerActions = useDesktopTranscriptionLayerController({
@@ -512,9 +519,7 @@ function DesktopTranscriptionWorkspace() {
         <div className="desktop-tx-workspace__main">
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
-          {hasAudio ||
-          (featureFlags.desktopTranscriptionUntimedEnabled &&
-            (read.model?.layers.length ?? 0) > 0) ? (
+          {hasAudio ? (
             <DesktopPlaybackControls
               read={read}
               desktopCall={host?.desktopCall}
@@ -522,9 +527,12 @@ function DesktopTranscriptionWorkspace() {
               playback={playback}
               compact={layerView.compact}
               onToggleCompact={layerView.toggleCompact}
-              noAudio={!hasAudio}
               actions={untimed.controls}
             />
+          ) : featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
+            <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
+              {untimed.controls}
+            </div>
           ) : null}
           <div className="desktop-tx-stage">
             {hasAudio ? (
@@ -603,21 +611,12 @@ function DesktopTranscriptionWorkspace() {
                 selectedUnitIds={selection.selectedUnitIds}
                 bodyDraft={draft.draft}
                 editRequest={untimed.editRequest}
+                finishBodyEditFor={finishBodyEditFor}
                 bodyDisabled={untimed.bodyDisabled}
                 {...(featureFlags.desktopTranscriptionUntimedEnabled
                   ? { onAddUntimed: untimed.addAfter }
                   : {})}
                 addDisabled={untimed.addDisabled}
-                textZoom={
-                  hasAudio || playback.documentSpanSec <= 0 ? null : (
-                    <DesktopWorkspaceZoom
-                      locale={locale}
-                      zoom={playback}
-                      unit={selectedUnit}
-                      textAxis
-                    />
-                  )
-                }
                 onNextBody={untimed.next}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}

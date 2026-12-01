@@ -326,6 +326,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     splitUnit: (
       sessionId: string,
       input: {
+        clearAlignment?: boolean;
         childSplitIndex?: number;
         baseline?: string;
         formalCuts?: { layerId: string; cutIndex: number }[];
