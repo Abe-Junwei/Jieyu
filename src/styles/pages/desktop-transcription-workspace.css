@@ -334,11 +334,12 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  flex-wrap: wrap;
   gap: 8px;
   width: 100%;
   /* 底边对齐上下文栏第一条分隔线：侧栏顶留白 4px + 稿件行 49px + 段距 8px。 */
-  height: 61px;
-  padding: 0 12px;
+  min-height: 61px;
+  padding: 12px;
   box-sizing: border-box;
   background: var(--surface-panel);
   border-bottom: 1px solid var(--divider-base);
@@ -3404,6 +3405,13 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
+}
+
+.desktop-tx-document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .desktop-tx-alignment-mode,

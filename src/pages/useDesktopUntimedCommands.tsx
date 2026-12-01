@@ -218,6 +218,20 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     ['time-aligned', 'time-subdivision'].includes(layer.tierType) &&
     layer.modality === 'text';
   const currentOffer = offer && same(offer.key) ? offer : null;
+  const selected = layer?.units.filter((unit) => input.selectedIds.includes(unit.id)) ?? [];
+  const canReorder = Boolean(
+    owns &&
+    selected.length > 0 &&
+    selected.length === input.selectedIds.length &&
+    selected.every(
+      (unit) =>
+        unit.startMs === null &&
+        unit.endMs === null &&
+        unit.parentUnitId === selected[0]!.parentUnitId,
+    ) &&
+    layer!.units.indexOf(selected.at(-1)!) - layer!.units.indexOf(selected[0]!) + 1 ===
+      selected.length,
+  );
   return {
     ask,
     next: nextController.next,
@@ -227,6 +241,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     ...untimedCommandView({
       input,
       owns: Boolean(owns),
+      canReorder,
       busy: busy || nextController.busy,
       frozen: frozen || nextController.frozen,
       error: nextController.error || error,

@@ -4680,7 +4680,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await open1b4(page);
       expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);
       await page.getByRole('button', {name:/^(Manuscripts|稿件)$/}).click();
-      await page.getByRole('button', {name:/^(Unlink recording|解除录音关联)$/}).click();
+      await page.locator('.desktop-tx-context').getByRole('button', {name:/^(Unlink recording|解除录音关联)$/}).click();
       await expect(page.getByRole('dialog')).toContainText(locale === 'en-US' ? /will be kept/ : /都会保留/);
       await page.getByRole('dialog').getByRole('button', {name:/^(Confirm unlink|确认解除)$/}).click();
       await expect(page.locator('.desktop-tx-workspace')).toHaveClass(/is-no-audio/);

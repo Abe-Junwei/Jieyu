@@ -1,4 +1,7 @@
-import { DesktopTranscriptionDocumentMenu } from './DesktopTranscriptionDocumentMenu';
+import { DesktopTranscriptionDocumentActions } from './DesktopTranscriptionDocumentMenu';
+import { IconTipButton } from '../components/ui/IconTip';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { featureFlags } from '../ai/config/featureFlags';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, type Locale } from '../i18n';
@@ -9,6 +12,7 @@ import type { UntimedCommandOffer } from './desktopUntimedCommandContext';
 export function untimedCommandView({
   input,
   owns,
+  canReorder,
   busy,
   frozen,
   error,
@@ -26,12 +30,14 @@ export function untimedCommandView({
 }: {
   input: {
     locale: Locale;
+    model: { manuscriptId: string | null } | null;
     selectedIds: readonly string[];
     hasAudio?: boolean;
     attachRecording?: () => void;
     detachRecording?: () => void;
   };
   owns: boolean;
+  canReorder: boolean;
   busy: boolean;
   frozen: boolean;
   error: string;
@@ -48,61 +54,70 @@ export function untimedCommandView({
   retryNext: () => void;
 }) {
   return {
-    controls: featureFlags.desktopTranscriptionUntimedEnabled ? (
-      <div className="desktop-tx-untimed-actions">
-        <DesktopTranscriptionDocumentMenu
-          locale={input.locale}
-          disabled={busy || frozen}
-          onNew={() => void ask('new')}
-          {...(input.hasAudio === undefined ? {} : { hasAudio: input.hasAudio })}
-          {...(input.attachRecording ? { onAttach: input.attachRecording } : {})}
-          {...(input.detachRecording ? { onDetach: input.detachRecording } : {})}
-        />
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={!owns || busy || frozen}
-          onClick={() => void ask('paste')}
+    controls:
+      featureFlags.desktopTranscriptionUntimedEnabled && input.model?.manuscriptId ? (
+        <div
+          className="desktop-tx-document-actions"
+          role="group"
+          aria-label={t(input.locale, 'app.desktopTranscription.manuscriptMenu')}
         >
-          {t(input.locale, 'app.desktopTranscription.pasteText')}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={!owns || busy || frozen}
-          onClick={() => {
-            void ask('add');
-          }}
-        >
-          {t(input.locale, 'app.desktopTranscription.addUntimed')}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={!owns || !input.selectedIds.length || busy || frozen}
-          onClick={() => void ask('order')}
-        >
-          {t(input.locale, 'app.desktopTranscription.reorderUntimed')}
-        </button>
-        {error && !currentOffer ? (
-          <p role="alert">
-            {error}
-            {hasPendingNext ? (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={() => {
-                  retryNext();
-                }}
+          <DesktopTranscriptionDocumentActions
+            locale={input.locale}
+            disabled={busy || frozen}
+            onNew={() => void ask('new')}
+            {...(input.hasAudio === undefined ? {} : { hasAudio: input.hasAudio })}
+            {...(input.attachRecording ? { onAttach: input.attachRecording } : {})}
+            {...(input.detachRecording ? { onDetach: input.detachRecording } : {})}
+          />
+          {owns ? (
+            <>
+              <IconTipButton
+                className="desktop-tx-icon"
+                label={t(input.locale, 'app.desktopTranscription.pasteText')}
+                disabled={busy || frozen}
+                onClick={() => void ask('paste')}
               >
-                {t(input.locale, 'app.desktopRead.leaveRetry')}
-              </button>
-            ) : null}
-          </p>
-        ) : null}
-      </div>
-    ) : null,
+                <JieyuIcon name="ClipboardPaste" className={JIEYU_ICON_INLINE} />
+              </IconTipButton>
+              <IconTipButton
+                className="desktop-tx-icon"
+                label={t(input.locale, 'app.desktopTranscription.addUntimed')}
+                disabled={busy || frozen}
+                onClick={() => void ask('add')}
+              >
+                <JieyuIcon name="Plus" className={JIEYU_ICON_INLINE} />
+              </IconTipButton>
+              {canReorder ? (
+                <IconTipButton
+                  className="desktop-tx-icon"
+                  label={t(input.locale, 'app.desktopTranscription.reorderUntimed')}
+                  disabled={busy || frozen}
+                  onClick={() => void ask('order')}
+                >
+                  <JieyuIcon name="ListOrdered" className={JIEYU_ICON_INLINE} />
+                </IconTipButton>
+              ) : null}
+            </>
+          ) : null}
+          {error && !currentOffer ? (
+            <p role="alert">
+              {error}
+              {hasPendingNext ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    retryNext();
+                  }}
+                >
+                  {t(input.locale, 'app.desktopRead.leaveRetry')}
+                </button>
+              ) : null}
+            </p>
+          ) : null}
+        </div>
+      ) : null,
     dialog:
       currentOffer?.kind === 'paste' ? (
         <DesktopUntimedPasteDialog

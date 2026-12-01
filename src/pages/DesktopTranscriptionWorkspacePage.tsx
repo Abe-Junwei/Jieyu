@@ -503,7 +503,6 @@ function DesktopTranscriptionWorkspace() {
     >
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
-          {untimed.controls}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           {hasAudio ? (
             <DesktopPlaybackControls
@@ -513,6 +512,15 @@ function DesktopTranscriptionWorkspace() {
               playback={playback}
               compact={layerView.compact}
               onToggleCompact={layerView.toggleCompact}
+              actions={untimed.controls}
+            />
+          ) : read.model?.manuscriptId ? (
+            <DesktopWorkspaceZoom
+              locale={locale}
+              zoom={playback}
+              unit={selectedUnit}
+              textAxis
+              actions={untimed.controls}
             />
           ) : null}
           <div className="desktop-tx-stage">
@@ -598,9 +606,6 @@ function DesktopTranscriptionWorkspace() {
             ) : null}
             {timing.dialog}
             <DesktopLayerDragReason locale={locale} drag={layerActions.drag} />
-            {hasAudio ? null : (
-              <DesktopWorkspaceZoom locale={locale} zoom={playback} unit={selectedUnit} textAxis />
-            )}
             <div ref={textWheelRef} className="desktop-tx-tiers">
               <DesktopTranscriptionLane
                 locale={locale}

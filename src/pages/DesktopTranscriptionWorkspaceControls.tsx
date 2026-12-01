@@ -7,7 +7,14 @@ import {
   type DesktopPlaybackUnit,
   type useDesktopTranscriptionMediaController,
 } from './useDesktopTranscriptionMediaController';
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale, type Locale } from '../i18n';
@@ -305,11 +312,13 @@ export function DesktopPlaybackControls({
   onToggleCompact,
   read,
   desktopCall,
+  actions,
 }: AutoSegmentInput & {
   locale: Locale;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
   compact: boolean;
   onToggleCompact: () => void;
+  actions?: ReactNode;
 }) {
   return (
     <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
@@ -403,6 +412,7 @@ export function DesktopPlaybackControls({
       {featureFlags.desktopTranscriptionAutoSegmentEnabled && (
         <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
       )}
+      {actions}
     </div>
   );
 }
@@ -411,6 +421,7 @@ export function DesktopPlaybackControls({
 export function DesktopWorkspaceZoom(props: {
   locale: Locale;
   textAxis?: boolean;
+  actions?: ReactNode;
   zoom: Pick<
     ReturnType<typeof useDesktopTranscriptionMediaController>,
     'zoomPercent' | 'fitPxPerSec' | 'maxZoomPercent' | 'zoomToPercent' | 'zoomToUnit'
@@ -418,21 +429,24 @@ export function DesktopWorkspaceZoom(props: {
   unit: DesktopPlaybackUnit | null;
 }) {
   const { locale, zoom, unit } = props;
-  if (!(zoom.fitPxPerSec > 0)) return null;
+  if (!(zoom.fitPxPerSec > 0) && !props.actions) return null;
   return (
     <div className={props.textAxis ? 'desktop-tx-bar' : 'desktop-tx-zoom-dock'}>
-      <DesktopZoomControls
-        locale={locale}
-        zoomPercent={zoom.zoomPercent}
-        fitPxPerSec={zoom.fitPxPerSec}
-        maxZoomPercent={zoom.maxZoomPercent}
-        canFitSelection={unit !== null}
-        onFitAll={() => zoom.zoomToPercent(100, 0.5, 'fit-all')}
-        onFitSelection={() => {
-          if (unit) zoom.zoomToUnit(unit.startTime, unit.endTime);
-        }}
-        onZoomPercent={(percent) => zoom.zoomToPercent(percent, 0.5, 'custom')}
-      />
+      {props.actions}
+      {zoom.fitPxPerSec > 0 ? (
+        <DesktopZoomControls
+          locale={locale}
+          zoomPercent={zoom.zoomPercent}
+          fitPxPerSec={zoom.fitPxPerSec}
+          maxZoomPercent={zoom.maxZoomPercent}
+          canFitSelection={unit !== null}
+          onFitAll={() => zoom.zoomToPercent(100, 0.5, 'fit-all')}
+          onFitSelection={() => {
+            if (unit) zoom.zoomToUnit(unit.startTime, unit.endTime);
+          }}
+          onZoomPercent={(percent) => zoom.zoomToPercent(percent, 0.5, 'custom')}
+        />
+      ) : null}
     </div>
   );
 }
