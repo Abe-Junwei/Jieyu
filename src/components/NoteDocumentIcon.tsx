@@ -23,7 +23,17 @@ export function NoteDocumentIcon({
       viewBox="0 0 16 16"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      role="img"
+      role={onClick ? 'button' : 'img'}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              event.currentTarget.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            }
+          : undefined
+      }
       aria-label={ariaLabel}
       {...noteIconStyleProps}
     >

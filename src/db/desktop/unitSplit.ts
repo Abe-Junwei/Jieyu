@@ -1,3 +1,6 @@
+import { checkUntimedSplit } from './unitSplitTextPlan';
+import { isUtf16Boundary } from '../../utils/utf16Boundary';
+import { temporaryOrder } from './unitOrder';
 import { checkFormalCuts, type FormalCut } from './unitSplitTextPlan';
 import { createHash, randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -36,7 +39,8 @@ export interface UnitSplitUndo {
   rootId: string;
   leftId: string;
   rightId: string;
-  time: number;
+  time: number | null;
+  childSplitIndex?: number;
   formalCuts?: FormalCut[];
   textLayerId: string;
   cutIndex: number;
@@ -76,7 +80,6 @@ interface LiveUnit {
   end_ms: number | null;
   confidence: number | null;
   skip_processing: number;
-  self_certainty: string | null;
   sort_order: number;
   created_at: string;
   analysis_graph_json: string | null;
@@ -85,6 +88,7 @@ interface LiveUnit {
 }
 
 interface TextRow {
+  self_certainty: string | null;
   id: string;
   layer_id: string;
   role: string;
@@ -94,9 +98,11 @@ interface TextRow {
 
 export interface UnitSplitInput {
   baseline?: string;
+  childSplitIndex?: number;
   formalCuts?: FormalCut[];
   unitId: string;
-  time: number;
+  /** Omitted when the cut is a character index and no millisecond is invented. */
+  time?: number;
   operationId?: string;
   textLayerId?: string;
   cutIndex?: number;
@@ -108,7 +114,7 @@ export interface UnitSplitInput {
 
 interface SplitAccum {
   operationId: string;
-  time: number;
+  time: number | null;
   removed: RemovedUnit[];
   reparents: { id: string; parentId: string }[];
   createdIds: string[];
@@ -116,6 +122,7 @@ interface SplitAccum {
   requested: UnitSplitPreset[];
   textDrafts: TextDraftRow[];
   saveReceipts: SaveReceiptRow[];
+  childSplitIndex?: number;
   formalCuts?: FormalCut[];
 }
 
@@ -124,7 +131,9 @@ export function splitUnit(
   input: UnitSplitInput,
   afterWrite?: () => void,
 ): { left: Unit; right: Unit; undo: UnitSplitUndo } {
-  if (!Number.isInteger(input.time)) throw new Error('split point is outside the unit');
+  if (input.time !== undefined && !Number.isInteger(input.time)) {
+    throw new Error('split point is outside the unit');
+  }
   const write = db.transaction(() => {
     const root = liveUnit(db, input.unitId);
     const sharedOrthography = db
@@ -137,11 +146,14 @@ export function splitUnit(
     if (sharedOrthography !== undefined && input.formalCuts === undefined) {
       throw new Error('shared split requires confirmation');
     }
-    if (root.start_ms === null || root.end_ms === null) {
+    if (input.time === undefined) {
+      checkUntimedSplit(db, root, input.childSplitIndex, input.baseline);
+    } else if (root.start_ms === null || root.end_ms === null) {
       throw new Error('split point is outside the unit');
+    } else {
+      assertMargins(root.start_ms, root.end_ms, input.time);
+      assertDescendants(db, root.id, input.time);
     }
-    assertMargins(root.start_ms, root.end_ms, input.time);
-    assertDescendants(db, root.id, input.time);
     const textLayerId = input.textLayerId ?? root.layer_id;
     const formal =
       input.formalCuts === undefined
@@ -153,7 +165,10 @@ export function splitUnit(
         : (formal.layers.find((row) => row.layerId === textLayerId)?.body ?? '');
     const formalIndex = input.formalCuts?.find((row) => row.layerId === textLayerId)?.cutIndex;
     const cutIndex = formalIndex ?? input.cutIndex ?? source.length;
-    if (cutIndex < 0 || cutIndex > source.length)
+    if (
+      !isUtf16Boundary(source, cutIndex) ||
+      (input.time === undefined && (cutIndex <= 0 || cutIndex >= source.length))
+    )
       throw new Error('split text point is outside the text');
     const place = manuscriptOf(db, root.id);
     const operationId = input.operationId ?? randomUUID();
@@ -167,7 +182,8 @@ export function splitUnit(
     }
     const accum: SplitAccum = {
       operationId,
-      time: input.time,
+      ...(input.childSplitIndex === undefined ? {} : { childSplitIndex: input.childSplitIndex }),
+      time: input.time ?? null,
       removed: [],
       reparents: [],
       createdIds: [],
@@ -196,9 +212,9 @@ export function splitUnit(
       !right ||
       readStoredUnit(db, root.id) !== null ||
       left.startMs !== root.start_ms ||
-      left.endMs !== input.time ||
-      right.startMs !== input.time ||
-      right.endMs !== root.end_ms ||
+      left.endMs !== (input.time === undefined ? root.end_ms : input.time) ||
+      right.startMs !== (input.time === undefined ? null : input.time) ||
+      right.endMs !== (input.time === undefined ? null : root.end_ms) ||
       generation !== place.generation + 1
     ) {
       throw new Error('unit split readback failed');
@@ -213,7 +229,8 @@ export function splitUnit(
         rootId: root.id,
         leftId: split.leftId,
         rightId: split.rightId,
-        time: input.time,
+        time: input.time ?? null,
+        ...(input.childSplitIndex === undefined ? {} : { childSplitIndex: input.childSplitIndex }),
         ...(input.formalCuts === undefined ? {} : { formalCuts: input.formalCuts }),
         textLayerId,
         cutIndex,
@@ -250,7 +267,13 @@ export function undoSplit(db: SqliteDatabase, undo: UnitSplitUndo, afterWrite?: 
     bumpGeneration(db, undo.manuscriptId, now);
     afterWrite?.();
     const unit = readStoredUnit(db, undo.rootId);
-    if (!unit || unit.startMs === null || unit.endMs === null) {
+    const restored = undo.removed.find((row) => row.unit.id === undo.rootId);
+    if (
+      !unit ||
+      restored === undefined ||
+      unit.startMs !== restored.unit.start_ms ||
+      unit.endMs !== restored.unit.end_ms
+    ) {
       throw new Error('unit split undo readback failed');
     }
     for (const id of undo.createdIds) {
@@ -274,10 +297,13 @@ function splitOne(
     consumeTextDraft?: boolean;
   },
 ): { leftId: string; rightId: string } {
-  if (unit.start_ms === null || unit.end_ms === null) {
+  const textOnly = accum.time === null;
+  if (!textOnly && (unit.start_ms === null || unit.end_ms === null)) {
     throw new Error('split point is outside the unit');
   }
-  assertTimeDrafts(db, unit.id, unit.start_ms, unit.end_ms);
+  if (unit.start_ms !== null && unit.end_ms !== null) {
+    assertTimeDrafts(db, unit.id, unit.start_ms, unit.end_ms);
+  }
   const preset = presetFor(accum.requested, unit.id);
   accum.removed.push(readRemovedUnit(db, unit.id));
   accum.textDrafts.push(...textDraftsOf(db, unit.id));
@@ -302,14 +328,20 @@ function splitOne(
   const graphText = readGraphText(unit.analysis_graph_json);
   const keepGraph = graphText !== null && leftBody === graphText && rightBody === '';
   const material = capturedMaterial(db, unit.id, keepGraph, graphText);
+  // Same direct-child order as splitTextPreview: layers.sort_order, units.sort_order, units.id.
   const children = db
-    .prepare(`SELECT id FROM units WHERE parent_unit_id = ? ORDER BY start_ms, id`)
+    .prepare(
+      `SELECT units.id AS id FROM units
+       JOIN layers ON layers.id = units.layer_id
+       WHERE units.parent_unit_id = ?
+       ORDER BY layers.sort_order, units.sort_order, units.id`,
+    )
     .all(unit.id) as { id: string }[];
   const { leftId, rightId } = preset;
   accum.presets.push(preset);
   accum.createdIds.push(leftId, rightId);
   const now = new Date().toISOString();
-  const parked = 1_000_000 + unit.sort_order;
+  const parked = temporaryOrder(db, unit.layer_id, 2) + 1;
   db.prepare(
     'UPDATE units SET start_ms = NULL, end_ms = NULL, sort_order = ?, updated_at = ? WHERE id = ?',
   ).run(parked, now, unit.id);
@@ -319,7 +351,7 @@ function splitOne(
     unit,
     parentId: cut.parentLeft,
     startMs: unit.start_ms,
-    endMs: accum.time,
+    endMs: textOnly ? unit.end_ms : accum.time,
     sortOrder: unit.sort_order,
     keepGraph,
     now,
@@ -328,8 +360,8 @@ function splitOne(
     id: rightId,
     unit,
     parentId: cut.parentRight,
-    startMs: accum.time,
-    endMs: unit.end_ms,
+    startMs: textOnly ? null : accum.time,
+    endMs: textOnly ? null : unit.end_ms,
     sortOrder: unit.sort_order + 1,
     keepGraph: false,
     now,
@@ -388,14 +420,22 @@ function splitOne(
     unit.id,
   );
   copyUnitFields(db, unit.id, leftId, rightId);
-  for (const child of children) {
+  for (const [index, child] of children.entries()) {
     const row = liveUnit(db, child.id);
+    if (textOnly) {
+      accum.reparents.push({ id: row.id, parentId: unit.id });
+      db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?').run(
+        index < (accum.childSplitIndex ?? 0) ? leftId : rightId,
+        row.id,
+      );
+      continue;
+    }
     if (row.start_ms === null || row.end_ms === null)
       throw new Error('unit has an untimed descendant');
-    if (row.end_ms <= accum.time) {
+    if (accum.time !== null && row.end_ms <= accum.time) {
       accum.reparents.push({ id: row.id, parentId: unit.id });
       db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?').run(leftId, row.id);
-    } else if (row.start_ms >= accum.time) {
+    } else if (accum.time !== null && row.start_ms >= accum.time) {
       accum.reparents.push({ id: row.id, parentId: unit.id });
       db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?').run(rightId, row.id);
     } else {
@@ -421,8 +461,8 @@ function insertHalf(
     id: string;
     unit: LiveUnit;
     parentId: string | null;
-    startMs: number;
-    endMs: number;
+    startMs: number | null;
+    endMs: number | null;
     sortOrder: number;
     keepGraph: boolean;
     now: string;
@@ -431,9 +471,9 @@ function insertHalf(
   db.prepare(
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
-      self_certainty, sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
+      sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
       graph_fingerprint
-    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     input.id,
     input.unit.layer_id,
@@ -442,7 +482,6 @@ function insertHalf(
     input.startMs,
     input.endMs,
     input.unit.skip_processing,
-    input.unit.self_certainty,
     input.sortOrder,
     input.now,
     input.now,
@@ -463,7 +502,9 @@ function moveTexts(
   let sawCut = false;
   for (const row of texts) {
     if (row.layer_id !== cut.textLayerId) {
-      db.prepare('UPDATE unit_texts SET unit_id = ? WHERE id = ?').run(leftId, row.id);
+      db.prepare(
+        "UPDATE unit_texts SET unit_id = ?, self_certainty = CASE WHEN body = '' THEN NULL ELSE self_certainty END WHERE id = ?",
+      ).run(leftId, row.id);
       continue;
     }
     sawCut = true;
@@ -492,21 +533,28 @@ function moveTexts(
     if (rightBody === '') {
       db.prepare(
         `UPDATE unit_texts
-         SET unit_id = ?, body = ?, provenance_json = ?, updated_at = ?
+         SET unit_id = ?, body = ?, self_certainty = CASE WHEN ? = '' THEN NULL ELSE self_certainty END, provenance_json = ?, updated_at = ?
          WHERE id = ?`,
-      ).run(leftId, leftBody, leftBody === row.body ? row.provenance_json : null, now, row.id);
+      ).run(
+        leftId,
+        leftBody,
+        leftBody,
+        leftBody === row.body ? row.provenance_json : null,
+        now,
+        row.id,
+      );
       continue;
     }
     db.prepare(
       `UPDATE unit_texts
-       SET unit_id = ?, body = ?, provenance_json = NULL, updated_at = ?
+       SET unit_id = ?, body = ?, self_certainty = CASE WHEN ? = '' THEN NULL ELSE self_certainty END, provenance_json = NULL, updated_at = ?
        WHERE id = ?`,
-    ).run(leftId, leftBody, now, row.id);
+    ).run(leftId, leftBody, leftBody, now, row.id);
     assertUnitTextRoleFree(db, rightId, row.role, row.layer_id);
     db.prepare(
-      `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(randomUUID(), rightId, row.layer_id, row.role, rightBody, now);
+      `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, self_certainty, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(randomUUID(), rightId, row.layer_id, row.role, rightBody, row.self_certainty, now);
   }
   if (sawCut) return;
   const leftBody = cut.source.slice(0, cut.cutIndex);
@@ -522,8 +570,8 @@ function moveDrafts(
   leftId: string,
   rightId: string,
   textLayerId: string,
-  startMs: number,
-  endMs: number,
+  startMs: number | null,
+  endMs: number | null,
   consumeTextDraft: boolean,
 ): void {
   if (consumeTextDraft) {
@@ -543,10 +591,12 @@ function moveDrafts(
       oldId,
       draft.edge,
     );
-    if (draft.edge === 'start' && draft.base_ms !== startMs) {
+    if (draft.edge === 'start' && (startMs === null || draft.base_ms !== startMs)) {
       throw new Error('time draft conflicts');
     }
-    if (draft.edge === 'end' && draft.base_ms !== endMs) throw new Error('time draft conflicts');
+    if (draft.edge === 'end' && (endMs === null || draft.base_ms !== endMs)) {
+      throw new Error('time draft conflicts');
+    }
   }
 }
 
@@ -674,12 +724,14 @@ function fingerprintOf(db: SqliteDatabase, ids: readonly string[]): string {
     id,
     unit: db
       .prepare(
-        `SELECT start_ms, end_ms, speaker_id, skip_processing, self_certainty
+        `SELECT start_ms, end_ms, speaker_id, skip_processing
          FROM units WHERE id = ?`,
       )
       .get(id),
     texts: db
-      .prepare('SELECT layer_id, body FROM unit_texts WHERE unit_id = ? ORDER BY layer_id')
+      .prepare(
+        'SELECT layer_id, body, self_certainty FROM unit_texts WHERE unit_id = ? ORDER BY layer_id',
+      )
       .all(id),
     notes: db
       .prepare('SELECT id, attachment, unit_text_id FROM notes WHERE unit_id = ? ORDER BY id')
@@ -723,7 +775,7 @@ function liveUnit(db: SqliteDatabase, id: string): LiveUnit {
   const row = db
     .prepare(
       `SELECT id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence,
-              skip_processing, self_certainty, sort_order, created_at,
+              skip_processing, sort_order, created_at,
               analysis_graph_json, analysis_generation, graph_fingerprint
        FROM units WHERE id = ?`,
     )
@@ -735,7 +787,7 @@ function liveUnit(db: SqliteDatabase, id: string): LiveUnit {
 function textsOf(db: SqliteDatabase, unitId: string): TextRow[] {
   return db
     .prepare(
-      `SELECT id, layer_id, role, body, provenance_json
+      `SELECT id, layer_id, role, body, provenance_json, self_certainty
        FROM unit_texts WHERE unit_id = ?`,
     )
     .all(unitId) as TextRow[];
@@ -849,9 +901,9 @@ function insertUnitRow(db: SqliteDatabase, removed: RemovedUnit): void {
   db.prepare(
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
-      self_certainty, sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
+      sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
       graph_fingerprint
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     unit.id,
     unit.layer_id,
@@ -861,7 +913,6 @@ function insertUnitRow(db: SqliteDatabase, removed: RemovedUnit): void {
     unit.end_ms,
     unit.confidence ?? null,
     unit.skip_processing ?? 0,
-    unit.self_certainty ?? null,
     unit.sort_order,
     unit.created_at,
     unit.updated_at,
@@ -907,10 +958,7 @@ function restoreDrafts(db: SqliteDatabase, undo: UnitSplitUndo): void {
 }
 
 function nextSort(db: SqliteDatabase, layerId: string): number {
-  const row = db
-    .prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM units WHERE layer_id = ?')
-    .get(layerId) as { next: number };
-  return row.next;
+  return temporaryOrder(db, layerId);
 }
 
 function manuscriptOf(

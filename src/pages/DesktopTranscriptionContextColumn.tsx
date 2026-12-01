@@ -1,6 +1,10 @@
+import {
+  DesktopTranscriptionSpeakerDirectory,
+  type SpeakerDirectoryProps,
+} from './DesktopTranscriptionSpeakerDirectory';
 import { useEffect, useState } from 'react';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { t, type Locale } from '../i18n';
+import { t, tf, type Locale } from '../i18n';
 import {
   DesktopTranscriptionLayerList,
   type ContextLayer,
@@ -18,6 +22,7 @@ interface ManuscriptItem {
 
 export function DesktopTranscriptionContextColumn(props: {
   locale: Locale;
+  speakerDirectory?: SpeakerDirectoryProps | undefined;
   manuscripts: readonly ManuscriptItem[];
   manuscriptId: string | null;
   layerId: string | null;
@@ -46,6 +51,7 @@ export function DesktopTranscriptionContextColumn(props: {
   selectedUnitId: string | null;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectUnit: (unitId: string) => void;
+  onDetachRecording?: () => void;
 }) {
   const [open, setOpen] = useState({
     manuscripts: false,
@@ -89,7 +95,7 @@ export function DesktopTranscriptionContextColumn(props: {
       empty: t(props.locale, 'app.desktopTranscription.contextEmptySegments'),
       rows: props.units.map((unit) => ({
         id: unit.id,
-        time: formatCue(unit.startTime),
+        time: unit.timed === false ? '' : formatCue(unit.startTime),
         primary: unit.text,
         secondary: '',
         current: unit.id === props.selectedUnitId,
@@ -100,7 +106,20 @@ export function DesktopTranscriptionContextColumn(props: {
       id: 'speakers' as const,
       icon: 'Users' as const,
       label: t(props.locale, 'app.desktopTranscription.contextSpeakers'),
-      meta: String(props.speakerCount),
+      meta: props.speakerDirectory
+        ? tf(
+            props.locale,
+            props.speakerDirectory.ids === null
+              ? 'app.desktopTranscription.speakerAllSummary'
+              : 'app.desktopTranscription.speakerFilterSummary',
+            {
+              count:
+                props.speakerDirectory.ids === null
+                  ? props.speakerDirectory.speakers.length + 1
+                  : props.speakerDirectory.ids.length,
+            },
+          )
+        : String(props.speakerCount),
       empty: '',
       rows: [],
     },
@@ -155,6 +174,8 @@ export function DesktopTranscriptionContextColumn(props: {
                   : { onClearError: props.onClearLayerError })}
                 {...(props.layerRequest === undefined ? {} : { request: props.layerRequest })}
               />
+            ) : expanded && section.id === 'speakers' && props.speakerDirectory ? (
+              <DesktopTranscriptionSpeakerDirectory {...props.speakerDirectory} />
             ) : expanded ? (
               section.rows.length === 0 ? (
                 section.empty.length > 0 ? (
@@ -180,6 +201,15 @@ export function DesktopTranscriptionContextColumn(props: {
                   ))}
                 </ul>
               )
+            ) : null}
+            {section.id === 'manuscripts' && expanded && props.onDetachRecording ? (
+              <button
+                type="button"
+                className="desktop-tx-context__row"
+                onClick={props.onDetachRecording}
+              >
+                {t(props.locale, 'app.desktopTranscription.detachRecording')}
+              </button>
             ) : null}
           </section>
         );

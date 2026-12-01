@@ -1,0 +1,36 @@
+@page { size: A4; margin: 18mm 18mm 20mm; }
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body { margin: 0; background: var(--surface-panel); color: var(--text-primary); font: 14px/1.85 'Guide Noto', sans-serif; }
+.print-meta { font-size: 12px; line-height: 1.8; color: var(--text-tertiary); padding-bottom: 16px; border-bottom: 1px solid var(--border-soft); }
+.print-toc { padding: 24px 0; font-size: 13px; }
+.print-toc ol { margin: 8px 0 0; padding-left: 24px; }
+.print-toc a { color: var(--mark-secondary); text-underline-offset: 3px; }
+.print-article + .print-article { break-before: page; }
+.vp-doc h1 { margin: 0 0 24px; }
+.vp-doc h2 { margin: 24px 0 12px; padding-top: 0; border: 0; }
+h1, h2, h3, .custom-block-title { break-after: avoid; }
+p, li { orphans: 3; widows: 3; }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li + li { margin-top: 8px; }
+a { color: var(--mark-secondary); overflow-wrap: anywhere; }
+img, svg { max-width: 100%; height: auto; }
+.print-section { break-inside: avoid; }
+figure, table, .custom-block { break-inside: avoid; }
+.header-anchor { display: none; }
+.custom-block.info { background: var(--chrome-context-bg); color: var(--text-secondary); }
+.custom-block.tip { background: var(--brand-tint); color: var(--mark-secondary); }
+.custom-block.warning { background: var(--state-warning-bg); color: var(--state-warning-text); }
+.custom-block.danger { background: var(--state-danger-bg); color: var(--state-danger-text); }
+.custom-block p { margin: 8px 0 0; }
+.custom-block-title { margin: 0; font-weight: 600; }
+table { overflow: visible; }
+thead { display: table-header-group; }
+th { text-align: left; }
+tr { break-inside: avoid; }
+@media screen { body { max-width: 720px; padding: 32px; margin: auto; } }
+
+.guide-image-open, .guide-image-popover { display: none !important; }
+.guide-image-frame > img { max-width: 100%; height: auto; }
+.guide-teaching-figure figcaption { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }

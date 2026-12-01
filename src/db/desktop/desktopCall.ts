@@ -1,3 +1,15 @@
+import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
+import { saveAndCreateNext } from './unitNext';
+import { previewAttachMedia, attachManuscriptMedia } from './manuscriptMedia';
+import { createUntimedUnits, untimedInsertPreview } from './unitUntimedCreate';
+import { reorderUnits, reorderPreview } from './unitReorder';
+import { clearAlignmentPreview, clearAlignment } from './unitAlignment';
+import { previewDetachMedia } from './manuscriptMedia';
+import { assertUnitViewEdit, prepareUnitViewEdit, VIEW_EDIT_METHODS } from './unitViewScope';
+import type { UnitViewGuard } from './operationContract';
+import { editUnitNotes } from './unitNotes';
+import { setUnitCertainty } from './unitCertainty';
+import { setUnitsProcessing } from './unitProcessing';
 import { splitTextPreview } from './unitSplitTextPlan';
 import { textClearPreview, clearUnitTexts } from './unitTextClear';
 import {
@@ -164,6 +176,7 @@ import {
   listManuscripts,
   previewManuscriptDelete,
   previewRecordingDelete,
+  detachManuscriptMedia,
   retimeManuscript,
   restoreManuscript,
 } from './manuscripts';
@@ -184,12 +197,12 @@ import {
 } from './sessionEdit';
 import { desktopOperations, isDesktopOperation, type DesktopOperations } from './operationContract';
 import {
+  assignUnitTime,
   createUnit,
   getUnit,
   listUnits,
   readStoredUnit,
   updateBoundary,
-  setUnitSkipProcessing,
   updateUnitText,
   type Unit,
   type UnitTextUndo,
@@ -244,7 +257,16 @@ type ContractHandlers = {
 };
 
 const EDIT_METHODS = {
+  viewText: 'units.updateText',
+  assign: 'speakers.assign',
+  clearSpeaker: 'speakers.clear',
+  skip: 'units.setSkipProcessing',
+  skipMany: 'units.setManySkipProcessing',
+  certainty: 'units.setCertainty',
+  notes: 'notes.editUnits',
+  createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
+  autoSegment: 'units.autoSegment',
   moveEdge: 'units.moveEdge',
   moveSharedBoundary: 'units.moveSharedBoundary',
   moveUnit: 'units.moveUnit',
@@ -258,6 +280,14 @@ const EDIT_METHODS = {
   pointLabel: 'points.updateLabel',
   pointMove: 'points.move',
   pointDelete: 'points.delete',
+  assignTime: 'units.assignTime',
+  clearAlignment: 'units.clearAlignment',
+  createUntimed: 'units.createUntimed',
+  saveAndNext: 'units.saveAndNext',
+  createText: 'manuscripts.createText',
+  reorder: 'units.reorder',
+  detachMedia: 'manuscripts.detachMedia',
+  attachMedia: 'manuscripts.attachMedia',
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
@@ -419,6 +449,23 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['lexicon.createLinkedEntry']['check']>,
     ) => createLinkedLexeme(ctx.db, input),
+  },
+  'notes.editUnits': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.editUnits']['check']>) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'notes',
+          payload: { ...input },
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
+        },
+        () => {
+          const result = editUnitNotes(ctx.db, input);
+          rememberSessionEdit(ctx.sessionId, { kind: 'notes', undo: result.undo });
+          return result.notes;
+        },
+      ),
   },
   'notes.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.create']['check']>) =>
@@ -635,6 +682,29 @@ const operationHandlers = {
       );
     },
   },
+  'units.autoSegment': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.autoSegment']['check']>) => {
+      const { operationId, ...payload } = input;
+      if (operationId === undefined) throw new Error('auto segment operationId is required');
+      let undo: AutoSegmentUndo | undefined;
+      const units = withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'autoSegment',
+          payload,
+          manuscriptId: () => payload.manuscriptId,
+        },
+        () => {
+          const result = createAutoSegments(ctx.db, payload);
+          if (result.units.length > 0) undo = result.undo;
+          return result.units;
+        },
+      );
+      if (undo) rememberSessionEdit(ctx.sessionId, { kind: 'autoSegment', undo });
+      return units;
+    },
+  },
   'units.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.get']['check']>) =>
       getUnit(ctx.db, input.id),
@@ -692,6 +762,19 @@ const operationHandlers = {
       const check = desktopOperations[method].check as (raw: Record<string, unknown>) => object;
       const { operationId: _ignored, ...payload } = check(input.payload) as Record<string, unknown>;
       return inspectEditReceipt(ctx.db, { ...input, payload });
+    },
+  },
+  'units.previewViewEdit': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.previewViewEdit']['check']>,
+    ) => {
+      if (!isDesktopOperation(input.method) || !VIEW_EDIT_METHODS.has(input.method))
+        throw new Error('operation has no unit view preview');
+      const checked = desktopOperations[input.method].check(input.input);
+      return ctx.db.transaction(() =>
+        prepareUnitViewEdit(ctx.db, input.method, { ...checked }, input.scope),
+      )();
     },
   },
   'units.splitPreview': {
@@ -784,6 +867,133 @@ const operationHandlers = {
         });
       }
       return moved;
+    },
+  },
+  'units.saveAndNext': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.saveAndNext']['check']>) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'saveAndNext',
+          payload,
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitId),
+        },
+        () => {
+          const result = saveAndCreateNext(ctx.db, payload);
+          if (result.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'saveAndNext', undo: result.undo });
+          return result.units;
+        },
+      );
+    },
+  },
+  'units.untimedInsertPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.untimedInsertPreview']['check']>,
+    ) => untimedInsertPreview(ctx.db, input),
+  },
+  'units.createUntimed': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.createUntimed']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'createUntimed',
+          payload,
+          manuscriptId: () =>
+            (
+              ctx.db
+                .prepare('SELECT manuscript_id AS id FROM layers WHERE id = ?')
+                .get(payload.layerId) as { id: string }
+            ).id,
+        },
+        () => {
+          const result = createUntimedUnits(ctx.db, payload);
+          rememberSessionEdit(ctx.sessionId, { kind: 'createUntimed', undo: result.undo });
+          return result.units;
+        },
+      );
+    },
+  },
+  'units.reorderPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.reorderPreview']['check']>,
+    ) => reorderPreview(ctx.db, input),
+  },
+  'units.reorder': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.reorder']['check']>) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'reorder',
+          payload,
+          manuscriptId: () => manuscriptIdOf(ctx.db, payload.unitIds[0]!),
+        },
+        () => {
+          const result = reorderUnits(ctx.db, payload);
+          if (result.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'reorder', undo: result.undo });
+          return result.units;
+        },
+      );
+    },
+  },
+  'units.clearAlignmentPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.clearAlignmentPreview']['check']>,
+    ) => clearAlignmentPreview(ctx.db, input.unitId),
+  },
+  'units.clearAlignment': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.clearAlignment']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'clearAlignment',
+          payload,
+          manuscriptId: () => manuscriptIdOf(ctx.db, payload.unitId),
+        },
+        () => {
+          const result = clearAlignment(ctx.db, payload.unitId, payload.baseline);
+          if (result.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'clearAlignment', undo: result.undo });
+          return result.units;
+        },
+      );
+    },
+  },
+  'units.assignTime': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.assignTime']['check']>) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'assignTime',
+          payload,
+          manuscriptId: () => manuscriptIdOf(ctx.db, payload.unitId),
+        },
+        () => {
+          const assigned = assignUnitTime(ctx.db, payload);
+          rememberSessionEdit(ctx.sessionId, { kind: 'assignTime', undo: assigned.undo });
+          return assigned.unit;
+        },
+      );
     },
   },
   'units.moveEdge': {
@@ -1126,26 +1336,67 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.create']['check']>) =>
       createSpeaker(ctx.db, input),
   },
+  'speakers.createAndAssign': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['speakers.createAndAssign']['check']>,
+    ) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'createAndAssign',
+          payload: input,
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
+        },
+        () => {
+          if (input.name === '') throw new Error('speaker name is empty');
+          const speaker = createSpeaker(ctx.db, { name: input.name });
+          const assigned = assignSpeaker(ctx.db, { speakerId: speaker.id, unitIds: input.unitIds });
+          if (assigned.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: assigned.undo });
+          return { speaker, units: assigned.units };
+        },
+      ),
+  },
   'speakers.list': {
     run: (ctx: ContractCtx) => listSpeakers(ctx.db),
   },
   'speakers.assign': {
-    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.assign']['check']>) => {
-      const assigned = assignSpeaker(ctx.db, input);
-      if (assigned.undo !== null) {
-        rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: assigned.undo });
-      }
-      return assigned.units;
-    },
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.assign']['check']>) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'assign',
+          payload: input,
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
+        },
+        () => {
+          const changed = assignSpeaker(ctx.db, input);
+          if (changed.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: changed.undo });
+          return changed.units;
+        },
+      ),
   },
   'speakers.clear': {
-    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.clear']['check']>) => {
-      const cleared = clearSpeaker(ctx.db, input);
-      if (cleared.undo !== null) {
-        rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: cleared.undo });
-      }
-      return cleared.units;
-    },
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.clear']['check']>) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'clearSpeaker',
+          payload: input,
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
+        },
+        () => {
+          const changed = clearSpeaker(ctx.db, input);
+          if (changed.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'assign', undo: changed.undo });
+          return changed.units;
+        },
+      ),
   },
   'layers.listLaneLocks': {
     run: (
@@ -1325,7 +1576,61 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['units.setSkipProcessing']['check']>,
-    ) => setUnitSkipProcessing(ctx.db, input),
+    ) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'skip',
+          payload: input,
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitId),
+        },
+        () => {
+          const changed = setUnitsProcessing(ctx.db, { unitIds: [input.unitId], skip: input.skip });
+          if (changed.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'skip', undo: changed.undo });
+          return changed.units[0]!;
+        },
+      ),
+  },
+  'units.setCertainty': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.setCertainty']['check']>) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'certainty',
+          payload: input,
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
+        },
+        () => {
+          const result = setUnitCertainty(ctx.db, input);
+          if (result.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'certainty', undo: result.undo });
+          return result.units;
+        },
+      ),
+  },
+  'units.setManySkipProcessing': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.setManySkipProcessing']['check']>,
+    ) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'skipMany',
+          payload: input,
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitIds[0]!),
+        },
+        () => {
+          const changed = setUnitsProcessing(ctx.db, input);
+          if (changed.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'skip', undo: changed.undo });
+          return changed.units;
+        },
+      ),
   },
   'units.updateText': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.updateText']['check']>) => {
@@ -1568,6 +1873,19 @@ const operationHandlers = {
   'media.listDeleted': {
     run: (ctx: ContractCtx) => listDeletedMedia(ctx.db),
   },
+  'manuscripts.createText': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.createText']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        { operationId, kind: 'createText', payload, manuscriptId: (value) => value.id },
+        () => createManuscript(ctx.db, { title: input.title, mediaId: null }),
+      );
+    },
+  },
   'manuscripts.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.create']['check']>) =>
       createManuscript(ctx.db, input),
@@ -1598,6 +1916,63 @@ const operationHandlers = {
       input: ReturnType<DesktopOperations['manuscripts.showReminder']['check']>,
     ) => showDeletionReminder(ctx.db, 'manuscript', input.id),
   },
+  'manuscripts.attachMediaPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.attachMediaPreview']['check']>,
+    ) => previewAttachMedia(ctx.db, input.id, input.mediaId),
+  },
+  'manuscripts.attachMedia': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.attachMedia']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        { operationId, kind: 'attachMedia', payload, manuscriptId: () => payload.id },
+        () => {
+          const result = attachManuscriptMedia(
+            ctx.db,
+            payload.id,
+            payload.mediaId,
+            payload.baseline,
+          );
+          if (result.undo)
+            rememberSessionEdit(ctx.sessionId, { kind: 'attachMedia', undo: result.undo });
+          return result.manuscript;
+        },
+      );
+    },
+  },
+  'manuscripts.detachMediaPreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.detachMediaPreview']['check']>,
+    ) => previewDetachMedia(ctx.db, input.id),
+  },
+  'manuscripts.detachMedia': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.detachMedia']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'detachMedia',
+          payload,
+          manuscriptId: () => payload.id,
+        },
+        () => {
+          const detached = detachManuscriptMedia(ctx.db, payload.id, payload.baseline);
+          rememberSessionEdit(ctx.sessionId, { kind: 'detachMedia', undo: detached.undo });
+          return detached.manuscript;
+        },
+      );
+    },
+  },
   'manuscripts.retime': {
     run: (
       ctx: ContractCtx,
@@ -1626,29 +2001,71 @@ function runContract(
   trash?: MediaTrash,
 ): unknown {
   const project = requireDesktopSession(sessionId);
-  if (desktopOperations[method].undo === 'clear') clearSessionEdit(sessionId);
+  const raw = objectArg(args);
+  const scoped = raw.viewScope !== undefined;
+  if (!scoped && desktopOperations[method].undo === 'clear') clearSessionEdit(sessionId);
   const ctx: ContractCtx = {
     db: project.db,
     folder: desktopSessionFolder(sessionId),
     sessionId,
     ...(trash === undefined ? {} : { trash }),
   };
-  const raw = objectArg(args);
-  if (method === 'units.updateText') {
-    const done = operationHandlers['units.updateText'].run(
-      ctx,
-      desktopOperations['units.updateText'].check(raw),
-    );
-    if (done.undo !== null) operationHandlers['units.updateText'].remember(sessionId, done.undo);
-    sweepClearedRedo(project.db, ctx.folder, trash);
-    return done.value;
-  }
-  // ponytail: one cast. Each handler is still checked by `satisfies ContractHandlers`. Put a case back if a call is not check-then-run.
-  const check = desktopOperations[method].check as (input: Record<string, unknown>) => unknown;
-  const run = operationHandlers[method].run as (ctx: ContractCtx, input: unknown) => unknown;
+  // Each handler remains checked by ContractHandlers; scope metadata survives the shared validator.
+  const check = desktopOperations[method].check as (
+    input: Record<string, unknown>,
+  ) => Record<string, unknown> & UnitViewGuard;
+  const input = check(raw);
+  const execute = () => {
+    if (scoped && desktopOperations[method].undo === 'clear') clearSessionEdit(sessionId);
+    if (method === 'units.updateText') {
+      const textInput = desktopOperations['units.updateText'].check(raw);
+      const write = () => {
+        const done = operationHandlers['units.updateText'].run(ctx, textInput);
+        if (done.undo !== null)
+          operationHandlers['units.updateText'].remember(sessionId, done.undo);
+        if (!scoped) sweepClearedRedo(project.db, ctx.folder, trash);
+        return done.value;
+      };
+      return scoped
+        ? withEditReceipt(
+            project.db,
+            {
+              operationId: typeof input.operationId === 'string' ? input.operationId : undefined,
+              kind: 'viewText',
+              payload: input,
+              manuscriptId: () => manuscriptIdOf(project.db, textInput.unitId),
+            },
+            write,
+          )
+        : write();
+    }
+    const run = operationHandlers[method].run as (ctx: ContractCtx, input: unknown) => unknown;
+    try {
+      return run(ctx, input);
+    } finally {
+      if (!scoped) sweepClearedRedo(project.db, ctx.folder, trash);
+    }
+  };
+  if (!scoped) return execute();
   try {
-    return run(ctx, check(raw));
+    return project.db.transaction(() => {
+      const kind = (Object.keys(EDIT_METHODS) as EditReceiptKind[]).find(
+        (kind) => EDIT_METHODS[kind] === method,
+      );
+      if (kind !== undefined && typeof input.operationId === 'string') {
+        const inspection = inspectEditReceipt(project.db, {
+          operationId: input.operationId,
+          kind,
+          payload: input,
+        });
+        if (inspection.status === 'conflict') throw new Error('operation id conflict');
+        if (inspection.status === 'committed') return inspection.result;
+      }
+      assertUnitViewEdit(project.db, method, input);
+      return execute();
+    })();
   } finally {
+    // Attachment sweeping must see the committed state, never the outer transaction in flight.
     sweepClearedRedo(project.db, ctx.folder, trash);
   }
 }

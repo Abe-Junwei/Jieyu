@@ -198,7 +198,9 @@ describe('DesktopTranscriptionWorkspacePage waveform menu (#602)', () => {
     act(() => {
       mediaInput.onRegionContextMenu?.('u-b', 120, 40);
     });
-    expect(screen.getByRole('menuitem', { name: /向后合并/ })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: /向后合并/ }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
     fireEvent.contextMenu(screen.getByTestId('desktop-waveform'), { clientX: 250, clientY: 40 });
     expect(screen.queryByRole('menuitem', { name: /向后合并/ })).toBeNull();
   });
@@ -241,6 +243,7 @@ describe('DesktopTranscriptionWorkspacePage waveform menu (#602)', () => {
     });
     fireEvent.click(screen.getByRole('menuitem', { name: '标记为跳过处理' }));
     expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.setSkipProcessing', {
+      operationId: expect.any(String),
       unitId: 'u-b',
       skip: true,
     });
@@ -252,6 +255,7 @@ describe('DesktopTranscriptionWorkspacePage waveform menu (#602)', () => {
     fireEvent.contextMenu(screen.getByTestId('desktop-wave-body'), { clientX: 900, clientY: 40 });
     fireEvent.click(screen.getByRole('menuitem', { name: '标记为跳过处理' }));
     expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.setSkipProcessing', {
+      operationId: expect.any(String),
       unitId: 'u-a',
       skip: true,
     });
@@ -262,6 +266,7 @@ describe('DesktopTranscriptionWorkspacePage waveform menu (#602)', () => {
     fireEvent.contextMenu(screen.getByTestId('desktop-waveform'), { clientX: 50, clientY: 40 });
     fireEvent.click(screen.getByRole('menuitem', { name: '标记为跳过处理' }));
     expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.setSkipProcessing', {
+      operationId: expect.any(String),
       unitId: 'u-a',
       skip: true,
     });

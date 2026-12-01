@@ -1,3 +1,8 @@
+import { resolveDesktopFfmpeg } from './desktopFfmpeg';
+import { decodeDesktopWaveform, streamDesktopVadPcm } from './mediaWaveformPeaks';
+import { getHelpUpdates } from './helpUpdates';
+import { closeHelpView, openHelpView, setHelpBounds, helpRoot } from './helpView';
+import { HELP_SCHEME } from '../src/desktop/helpDocument';
 import { startLocalWhisper, stopLocalWhisper } from '../src/desktop/localWhisper';
 import {
   awaitWindowDecision,
@@ -73,6 +78,7 @@ import { sliceForRange } from '../src/desktop/skeleton/mediaRange';
 import { openProjectFolder } from '../src/desktop/skeleton/openProject';
 import {
   bindDesktopMediaSession,
+  desktopWaveformDuration,
   grantDesktopMedia,
   releaseDesktopMediaSession,
   resetDesktopMediaGrants,
@@ -111,7 +117,10 @@ const APP_PRIVILEGES = {
   corsEnabled: true,
 };
 
+const helpOwners = new Set<number>();
+
 protocol.registerSchemesAsPrivileged([
+  { scheme: HELP_SCHEME, privileges: APP_PRIVILEGES },
   { scheme: MEDIA_SCHEME, privileges: APP_PRIVILEGES },
   { scheme: APP_SCHEME, privileges: APP_PRIVILEGES },
 ]);
@@ -157,6 +166,7 @@ function packagedContentType(file: string): string {
     case '.html':
       return 'text/html; charset=utf-8';
     case '.js':
+    case '.mjs':
       return 'text/javascript; charset=utf-8';
     case '.css':
       return 'text/css; charset=utf-8';
@@ -178,12 +188,34 @@ function packagedContentType(file: string): string {
   }
 }
 
-function installMediaProtocol(): void {
-  protocol.handle(MEDIA_SCHEME, (request) => {
+function installMediaProtocol(ffmpeg: string | null): void {
+  protocol.handle(MEDIA_SCHEME, async (request) => {
     const url = new URL(request.url);
     const filePath = mediaFile(url.pathname);
     if (!filePath || !fs.existsSync(filePath)) {
       return new Response(null, { status: 404 });
+    }
+    if (url.searchParams.get('vad-pcm') === '1') {
+      const durationSec = desktopWaveformDuration(path.basename(url.pathname));
+      if (durationSec === null || ffmpeg === null) return new Response(null, { status: 404 });
+      try {
+        return new Response(streamDesktopVadPcm(ffmpeg, filePath, durationSec, request.signal), {
+          headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/octet-stream' },
+        });
+      } catch {
+        return new Response(null, { status: 422 });
+      }
+    }
+    if (url.searchParams.get('waveform-peaks') === '1') {
+      const durationSec = desktopWaveformDuration(path.basename(url.pathname));
+      if (durationSec === null || ffmpeg === null) return new Response(null, { status: 404 });
+      try {
+        return Response.json(await decodeDesktopWaveform(ffmpeg, filePath, durationSec, request.signal), {
+          headers: { 'Cache-Control': 'no-store' },
+        });
+      } catch {
+        return new Response(null, { status: 422 });
+      }
     }
     const total = fs.statSync(filePath).size;
     const slice = sliceForRange(total, request.headers.get('range'));
@@ -303,7 +335,33 @@ function openUserProjectSession(folder: string): { sessionId: string } {
   return opened;
 }
 
-function registerIpc(): void {
+const textProjectStarts = new Map<string, { title: string; sessionId: string }>();
+
+function registerIpc(ffmpeg: string | null): void {
+  const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
+    helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
+  ipcMain.handle(
+    'desktop:open-help',
+    (event: IpcMainInvokeEvent, topic: unknown, theme: unknown, bounds: unknown) => {
+      if (!trustedHelpSender(event)) throw new Error('Help sender refused');
+      return openHelpView(event.sender, topic, theme, bounds);
+    },
+  );
+  ipcMain.handle('desktop:help-updates-state', (event: IpcMainInvokeEvent) => {
+    if (!trustedHelpSender(event)) throw new Error('Help sender refused');
+    return getHelpUpdates(helpRoot());
+  });
+  ipcMain.on('desktop:help-bounds', (event, bounds: unknown) => {
+    if (!trustedHelpSender(event)) return;
+    try {
+      setHelpBounds(event.sender, bounds);
+    } catch {
+      // Malformed bounds from a trusted renderer are ignored; the previous layout stays.
+    }
+  });
+  ipcMain.on('desktop:close-help', (event) => {
+    if (trustedHelpSender(event)) closeHelpView();
+  });
   handle('skeleton:write-probe', (note: unknown) => {
     if (typeof note !== 'string' || note.length === 0) throw new Error('empty probe');
     return writeSkeletonProbe(app.getPath('temp'), note);
@@ -330,7 +388,7 @@ function registerIpc(): void {
   handle('desktop:media-url', (sessionId: unknown, mediaId: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof mediaId !== 'string' || mediaId.length === 0) throw new Error('empty media');
-    return desktopMediaPlayUrl(sessionId, mediaId);
+    return desktopMediaPlayUrl(sessionId, mediaId, ffmpeg !== null);
   });
 
   handle('desktop:list-backups', (sessionId: unknown) => {
@@ -382,6 +440,34 @@ function registerIpc(): void {
       if (!alreadyAllowed) allowedProjectFolders.delete(resolved);
       throw error;
     }
+  });
+
+  handle('desktop:start-text-project', (title: unknown, operationId: unknown) => {
+    if (
+      typeof title !== 'string' ||
+      !title.trim() ||
+      title.length > 1000 ||
+      typeof operationId !== 'string' ||
+      !/^[0-9a-f-]{36}$/i.test(operationId)
+    )
+      throw new Error('invalid text project');
+    const kept = textProjectStarts.get(operationId);
+    if (kept) {
+      if (kept.title !== title) throw new Error('text project operation changed');
+      desktopSessionFolder(kept.sessionId);
+      return { sessionId: kept.sessionId };
+    }
+    const root = path.resolve(app.getPath('documents'), '解语');
+    fs.mkdirSync(root, { recursive: true });
+    const base = projectFolderForNewImport(root, title, () => false);
+    let folder = base;
+    for (let n = 2; fs.existsSync(folder); n += 1) folder = `${base} ${n}`;
+    fs.mkdirSync(folder);
+    allowedProjectFolders.add(folder);
+    const opened = openUserProjectSession(folder);
+    bindDesktopMediaSession(opened.sessionId);
+    textProjectStarts.set(operationId, { title, sessionId: opened.sessionId });
+    return opened;
   });
 
   handle('desktop:import-recording', async (sessionId: unknown) => {
@@ -616,8 +702,23 @@ async function openWindow(): Promise<BrowserWindow> {
       sandbox: true,
     },
   });
+  win.webContents.on('context-menu', (_event, params) => {
+    if (!params.isEditable) return;
+    Menu.buildFromTemplate([
+      { role: 'undo', enabled: params.editFlags.canUndo },
+      { role: 'redo', enabled: params.editFlags.canRedo },
+      { type: 'separator' },
+      { role: 'cut', enabled: params.editFlags.canCut },
+      { role: 'copy', enabled: params.editFlags.canCopy },
+      { role: 'paste', enabled: params.editFlags.canPaste },
+      { type: 'separator' },
+      { role: 'selectAll', enabled: params.editFlags.canSelectAll },
+    ]).popup({ window: win });
+  });
   let loadedOnce = false;
   const windowId = win.webContents.id;
+  helpOwners.add(windowId);
+  win.webContents.once('destroyed', () => helpOwners.delete(windowId));
   win.webContents.on('did-finish-load', () => {
     if (!loadedOnce) {
       loadedOnce = true;
@@ -937,9 +1038,10 @@ app
     ensureUserDataLayout(app.getPath('userData'));
     configureDesktopDiagnosticStore(app.getPath('userData'));
     installCsp();
-    installMediaProtocol();
+    const ffmpeg = resolveDesktopFfmpeg(app.isPackaged ? process.resourcesPath : undefined);
+    installMediaProtocol(ffmpeg);
     installAppProtocol();
-    registerIpc();
+    registerIpc(ffmpeg);
     const win = await openWindow();
     if (process.argv.includes('--smoke')) {
       await runSmoke(win);

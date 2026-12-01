@@ -34,11 +34,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci
+      - name: Install offline guide build dependencies
+        run: npm ci --prefix user-guide
+      - name: Offline guide content checks
+        run: npm test --prefix user-guide
+      - name: User guide impact hints
+        env:
+          GUIDE_IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: npm run check:user-guide-impact
       - name: Desktop selector labels
         run: npm run check:desktop-selectors
       - name: Electron project flow (tests/e2e-desktop)
@@ -47,5 +57,7 @@ jobs:
         if: always()
         with:
           name: desktop-flow-screenshots
-          path: test-results/**/*.png
+          path: |
+            test-results/**/*.png
+            test-results/**/*-candidate.json
           if-no-files-found: ignore

@@ -119,12 +119,11 @@
   gap: 8px;
 }
 
+/* 布局开关与导航同栅格（ADR-0146）：44×44、下间距 8、无分隔线。颜色仍用辅助文字，不用当前项实心底。 */
 .app-left-rail-pane-toggle {
-  width: 28px;
-  height: 28px;
-  /* 与 .desktop-tx-bar（61px）里的 28px 按钮同一中线。左栏自身顶留白 4px。 */
-  margin-top: calc((61px - 28px) / 2 - 4px);
-  margin-bottom: 2px;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 8px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);

@@ -1,6 +1,8 @@
 /** @vitest-environment jsdom */
 import type { Dispatch, PointerEvent as ReactPointerEvent, SetStateAction } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { featureFlags } from '../ai/config/featureFlags';
+import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
 import {
   createEdgeActions,
   EMPTY_EDGE_UI,
@@ -52,7 +54,7 @@ function setup() {
     setUi: vi.fn(),
     edited: { current: false },
   });
-  return { actions, desktopCall, notify, selectUnits, reload };
+  return { actions, desktopCall, notify, selectUnits, reload, input };
 }
 
 function drag(
@@ -120,6 +122,42 @@ describe('edge actions create (ADR-0132 routing)', () => {
 });
 
 describe('edge actions delete selection', () => {
+  it('keeps three explicit targets and sets mixed skip values in one request', async () => {
+    const prior = Object.getOwnPropertyDescriptor(
+      featureFlags,
+      'desktopTranscriptionBatchEditingEnabled',
+    )!;
+    Object.defineProperty(featureFlags, 'desktopTranscriptionBatchEditingEnabled', {
+      ...prior,
+      value: true,
+    });
+    try {
+      const run = setup();
+      run.input.units = ['u1', 'u2', 'u3'].map((id, index) => ({
+        id,
+        startMs: index * 1000,
+        endMs: (index + 1) * 1000,
+      }));
+      run.input.selectedUnitIds = ['u1', 'u2', 'u3'];
+      run.input.skipped = (id) => id === 'u2';
+      run.actions.toggleSkipUnit('u2', true);
+      await vi.waitFor(() => expect(run.reload).toHaveBeenCalled());
+      expect(run.desktopCall).toHaveBeenCalledWith(
+        's',
+        'units.setManySkipProcessing',
+        expect.objectContaining({
+          unitIds: ['u1', 'u2', 'u3'],
+          skip: true,
+          operationId: expect.any(String),
+        }),
+      );
+      expect(segmentMenuTargets('u4', ['u1', 'u2'], ['u1', 'u2', 'u4'])).toEqual(['u4']);
+      expect(segmentMenuTargets('u1', ['u1', 'u1', 'gone'], ['u1'])).toEqual([]);
+    } finally {
+      Object.defineProperty(featureFlags, 'desktopTranscriptionBatchEditingEnabled', prior);
+    }
+  });
+
   it('previews and deletes all selected units, then clears the selection', async () => {
     const run = setup();
     const clearSelection = vi.fn();
@@ -219,4 +257,58 @@ describe('edge actions delete selection', () => {
     await vi.waitFor(() => expect(run.notify).toHaveBeenCalledWith('deleteRefreshFailed'));
     expect(run.notify).not.toHaveBeenCalledWith('deleteFailed');
   });
+});
+
+it('does not open an old manuscript delete preview after its asynchronous read returns', async () => {
+  const run = setup();
+  let resolvePreview!: (value: unknown) => void;
+  const preview = new Promise<unknown>((resolve) => {
+    resolvePreview = resolve;
+  });
+  run.input.desktopCall = async () => preview;
+  const live = { current: run.input };
+  const uiRef = { current: EMPTY_EDGE_UI };
+  const setUi: Dispatch<SetStateAction<EdgeUi>> = (next) => {
+    uiRef.current = typeof next === 'function' ? next(uiRef.current) : next;
+  };
+  const actions = createEdgeActions({ live, uiRef, setUi, edited: { current: false } });
+  const pending = actions.askDelete('u1', null, ['u1']);
+  live.current = { ...run.input, manuscriptId: 'another-manuscript' };
+  resolvePreview({});
+  await pending;
+  expect(uiRef.current.deletePrompt).toBeNull();
+});
+
+it('keeps untimed and mixed menu targets valid without exposing them as timed edges', () => {
+  const run = setup();
+  const uiRef = { current: EMPTY_EDGE_UI as EdgeUi };
+  const input = {
+    ...run.input,
+    createRoute: {
+      layers: [
+        {
+          ...tx,
+          units: [...tx.units, { id: 'untimed', speakerId: null, startMs: null, endMs: null }],
+        },
+      ],
+      links: [],
+    },
+    selectedUnitIds: ['u1', 'untimed'],
+  };
+  const setUi: Dispatch<SetStateAction<EdgeUi>> = (next) => {
+    uiRef.current = typeof next === 'function' ? next(uiRef.current) : next;
+  };
+  const actions = createEdgeActions({
+    live: { current: input },
+    uiRef,
+    setUi,
+    edited: { current: false },
+  });
+  actions.openMenu('untimed', { preventDefault() {}, clientX: 0, clientY: 0 });
+  expect(uiRef.current.menu).toMatchObject({
+    invalidTargets: false,
+    targetCount: 2,
+    canLink: false,
+  });
+  expect(input.units.map((unit) => unit.id)).toEqual(['u1']);
 });

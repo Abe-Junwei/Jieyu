@@ -1,3 +1,4 @@
+import { resolveUnitTextContext } from './unitTextLayers';
 import type Database from 'better-sqlite3';
 import { getSpeaker } from './speakers';
 import { readStoredUnit, type Unit } from './units';
@@ -8,7 +9,8 @@ export interface SpeakerAssignUndo {
   /** Speaker after the write. `null` means the units were cleared. */
   speakerId: string | null;
   manuscriptId: string;
-  units: { id: string; speakerId: string | null }[];
+  rootUnitIds: string[];
+  units: { id: string; speakerId: string | null; parentUnitId: string | null; layerId: string }[];
 }
 
 export function assignSpeaker(
@@ -22,11 +24,7 @@ export function assignSpeaker(
   }
   const write = db.transaction(() => {
     if (getSpeaker(db, input.speakerId) === null) throw new Error('speaker is missing');
-    const before = input.unitIds.map((id) => {
-      const unit = readStoredUnit(db, id);
-      if (!unit) throw new Error('unit is missing');
-      return unit;
-    });
+    const before = speakerTargets(db, input.unitIds, input.speakerId);
     if (before.every((unit) => unit.speakerId === input.speakerId)) {
       return { units: before, undo: null };
     }
@@ -50,7 +48,13 @@ export function assignSpeaker(
       undo: {
         speakerId: input.speakerId,
         manuscriptId: manuscript.manuscriptId,
-        units: before.map((unit) => ({ id: unit.id, speakerId: unit.speakerId })),
+        rootUnitIds: [...input.unitIds],
+        units: before.map(({ id, speakerId, parentUnitId, layerId }) => ({
+          id,
+          speakerId,
+          parentUnitId,
+          layerId,
+        })),
       },
     };
   });
@@ -67,11 +71,7 @@ export function clearSpeaker(
     throw new Error('speaker assign ids repeat');
   }
   const write = db.transaction(() => {
-    const before = input.unitIds.map((id) => {
-      const unit = readStoredUnit(db, id);
-      if (!unit) throw new Error('unit is missing');
-      return unit;
-    });
+    const before = speakerTargets(db, input.unitIds, null);
     if (before.every((unit) => unit.speakerId === null)) return { units: before, undo: null };
     const now = new Date().toISOString();
     const update = db.prepare('UPDATE units SET speaker_id = NULL, updated_at = ? WHERE id = ?');
@@ -93,7 +93,13 @@ export function clearSpeaker(
       undo: {
         speakerId: null,
         manuscriptId: manuscript.manuscriptId,
-        units: before.map((unit) => ({ id: unit.id, speakerId: unit.speakerId })),
+        rootUnitIds: [...input.unitIds],
+        units: before.map(({ id, speakerId, parentUnitId, layerId }) => ({
+          id,
+          speakerId,
+          parentUnitId,
+          layerId,
+        })),
       },
     };
   });
@@ -106,7 +112,7 @@ export function undoAssignSpeaker(
   afterWrite?: () => void,
 ): Unit[] {
   const write = db.transaction(() => {
-    if (!assignStillAfter(db, undo)) throw new Error('speaker assign undo is stale');
+    if (!speakerAssignmentMatches(db, undo, true)) throw new Error('speaker assign undo is stale');
     const now = new Date().toISOString();
     const update = db.prepare('UPDATE units SET speaker_id = ?, updated_at = ? WHERE id = ?');
     for (const unit of undo.units) update.run(unit.speakerId, now, unit.id);
@@ -122,6 +128,65 @@ export function undoAssignSpeaker(
   return write();
 }
 
-function assignStillAfter(db: SqliteDatabase, undo: SpeakerAssignUndo): boolean {
-  return undo.units.every((unit) => readStoredUnit(db, unit.id)?.speakerId === undo.speakerId);
+export function speakerAssignmentMatches(
+  db: SqliteDatabase,
+  undo: SpeakerAssignUndo,
+  after: boolean,
+): boolean {
+  try {
+    const current = speakerTargets(db, undo.rootUnitIds);
+    const byId = new Map(current.map((unit) => [unit.id, unit]));
+    return (
+      current.length === undo.units.length &&
+      undo.units.every((unit) => {
+        const now = byId.get(unit.id);
+        return (
+          now?.speakerId === (after ? undo.speakerId : unit.speakerId) &&
+          now.parentUnitId === unit.parentUnitId &&
+          now.layerId === unit.layerId
+        );
+      })
+    );
+  } catch {
+    return false;
+  }
+}
+
+function speakerTargets(
+  db: SqliteDatabase,
+  ids: readonly string[],
+  speakerId?: string | null,
+): Unit[] {
+  const rows = ids.map((id) => {
+    const unit = readStoredUnit(db, id);
+    if (!unit) throw new Error('unit is missing');
+    resolveUnitTextContext(db, id);
+    return unit;
+  });
+  if (rows.some((unit) => unit.layerId !== rows[0]?.layerId)) {
+    throw new Error('speaker targets must share the same layer and same manuscript');
+  }
+  if (speakerId !== undefined) {
+    for (const unit of rows) {
+      if (
+        unit.parentUnitId !== null &&
+        readStoredUnit(db, unit.parentUnitId)?.speakerId !== speakerId
+      )
+        throw new Error('time subdivision speaker differs from its parent');
+    }
+  }
+  const all = new Map(rows.map((unit) => [unit.id, unit]));
+  const descendants = db.prepare(`WITH RECURSIVE tree(id) AS (
+    SELECT ? UNION SELECT units.id FROM units JOIN tree ON units.parent_unit_id = tree.id
+  ) SELECT id FROM tree`);
+  for (const root of rows) {
+    for (const { id } of descendants.all(root.id) as { id: string }[]) {
+      if (all.has(id)) continue;
+      const unit = readStoredUnit(db, id);
+      if (!unit) throw new Error('unit is missing');
+      resolveUnitTextContext(db, id);
+      all.set(id, unit);
+    }
+  }
+  return [...all.values()];
 }

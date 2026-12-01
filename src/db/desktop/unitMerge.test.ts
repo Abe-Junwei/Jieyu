@@ -160,6 +160,161 @@ function graph(text: string, id: string) {
 }
 
 describe('unit merge', () => {
+  it.each(
+    [2, 3, 4, 5].flatMap((count) =>
+      Array.from({ length: 6 - count }, (_, start) => ({ count, start })),
+    ),
+  )(
+    'renumbers a $count-source run starting at $start and restores every untouched unit',
+    ({ count, start }) => {
+      const { sessionId, layerId, manuscriptId } = open();
+      const ids = Array.from({ length: 5 }, (_, index) =>
+        unit(sessionId, layerId, index * 200, index * 200 + 100, String(index)),
+      );
+      const targets = ids.slice(start, start + count);
+      const input = { keepId: targets[0]!, removeId: targets.at(-1)!, unitIds: targets };
+      const preview = callDesktopSession(sessionId, 'units.mergePreview', input) as {
+        baseline: string;
+      };
+      const merged = callDesktopSession(sessionId, 'units.merge', {
+        ...input,
+        baseline: preview.baseline,
+      }) as { id: string };
+      const rows = () =>
+        requireDesktopSession(sessionId)
+          .db.prepare('SELECT id, sort_order FROM units WHERE layer_id = ? ORDER BY sort_order')
+          .all(layerId);
+      const afterIds = [...ids.slice(0, start), merged.id, ...ids.slice(start + count)];
+      expect(rows()).toEqual(afterIds.map((id, sort_order) => ({ id, sort_order })));
+      callDesktopSession(sessionId, 'units.undo', { manuscriptId });
+      expect(rows()).toEqual(ids.map((id, sort_order) => ({ id, sort_order })));
+      callDesktopSession(sessionId, 'units.redo', { manuscriptId });
+      expect(rows()).toEqual(afterIds.map((id, sort_order) => ({ id, sort_order })));
+    },
+  );
+
+  it('merges three unassigned sources before an unselected tail and restores ordering on undo redo', () => {
+    const { sessionId, layerId, manuscriptId } = open();
+    const ids = [0, 1, 2, 3].map((index) =>
+      unit(sessionId, layerId, index * 200, index * 200 + 100, String(index)),
+    );
+    const input = { keepId: ids[0]!, removeId: ids[2]!, unitIds: ids.slice(0, 3) };
+    const preview = callDesktopSession(sessionId, 'units.mergePreview', input) as {
+      baseline: string;
+    };
+    const merged = callDesktopSession(sessionId, 'units.merge', {
+      ...input,
+      baseline: preview.baseline,
+    }) as { id: string; text: string };
+    expect(merged.text).toBe('0 1 2');
+    const rows = () =>
+      requireDesktopSession(sessionId)
+        .db.prepare('SELECT id, sort_order FROM units WHERE layer_id = ? ORDER BY sort_order')
+        .all(layerId);
+    expect(rows()).toEqual([
+      { id: merged.id, sort_order: 0 },
+      { id: ids[3], sort_order: 1 },
+    ]);
+    callDesktopSession(sessionId, 'units.undo', { manuscriptId });
+    expect(rows()).toEqual(ids.map((id, sort_order) => ({ id, sort_order })));
+    callDesktopSession(sessionId, 'units.redo', { manuscriptId });
+    expect(rows()).toEqual([
+      { id: merged.id, sort_order: 0 },
+      { id: ids[3], sort_order: 1 },
+    ]);
+  });
+  it('merges three selected sources once, preserves layer certainty, and replays one undo frame', () => {
+    const { sessionId, layerId, manuscriptId } = open();
+    const ids = [
+      unit(sessionId, layerId, 0, 100, 'a'),
+      unit(sessionId, layerId, 200, 300, 'b'),
+      unit(sessionId, layerId, 400, 500, 'c'),
+    ];
+    for (const [index, id] of ids.entries())
+      callDesktopSession(sessionId, 'units.setCertainty', {
+        unitIds: [id],
+        textLayerId: layerId,
+        value: index === 1 ? 'uncertain' : 'certain',
+      });
+    const input = { unitIds: ids, keepId: ids[0]!, removeId: ids[2]! };
+    const preview = callDesktopSession(sessionId, 'units.mergePreview', input) as {
+      baseline: string;
+    };
+    const merged = callDesktopSession(sessionId, 'units.merge', {
+      ...input,
+      baseline: preview.baseline,
+      operationId: 'three-once',
+    }) as { id: string; text: string; selfCertainty: string };
+    expect(merged).toMatchObject({ text: 'a b c', selfCertainty: 'uncertain' });
+    const db = requireDesktopSession(sessionId).db;
+    expect(db.prepare('SELECT id FROM units WHERE layer_id = ?').all(layerId)).toEqual([
+      { id: merged.id },
+    ]);
+    expect(
+      callDesktopSession(sessionId, 'units.merge', {
+        ...input,
+        baseline: preview.baseline,
+        operationId: 'three-once',
+      }),
+    ).toEqual(merged);
+    callDesktopSession(sessionId, 'units.undo', { manuscriptId });
+    expect(
+      db.prepare('SELECT id FROM units WHERE layer_id = ? ORDER BY start_ms').all(layerId),
+    ).toEqual(ids.map((id) => ({ id })));
+    callDesktopSession(sessionId, 'units.redo', { manuscriptId });
+    expect(db.prepare('SELECT id FROM units WHERE layer_id = ?').all(layerId)).toEqual([
+      { id: merged.id },
+    ]);
+  });
+
+  it('rejects unassigned merges across an assigned segment without changing stored units', () => {
+    const { dir, sessionId, layerId } = open();
+    const ids = [
+      unit(sessionId, layerId, 0, 1000, ''),
+      unit(sessionId, layerId, 1000, 2000, '中间'),
+      unit(sessionId, layerId, 2000, 3000, ''),
+    ];
+    const speaker = callDesktopSession(sessionId, 'speakers.create', { name: 'Speaker' }) as {
+      id: string;
+    };
+    callDesktopSession(sessionId, 'speakers.assign', { speakerId: speaker.id, unitIds: [ids[1]] });
+    const before = callDesktopSession(sessionId, 'units.list', { layerId });
+    const input = { keepId: ids[0], removeId: ids[2] };
+    expect(() => callDesktopSession(sessionId, 'units.mergePreview', input)).toThrow(
+      'a unit sits between the pair',
+    );
+    expect(() => callDesktopSession(sessionId, 'units.merge', input)).toThrow(
+      'a unit sits between the pair',
+    );
+    expect(() =>
+      callDesktopSession(sessionId, 'units.merge', { ...input, unitIds: [ids[0], ids[2]] }),
+    ).toThrow('a unit sits between the pair');
+    expect(callDesktopSession(sessionId, 'units.list', { layerId })).toEqual(before);
+    resetDesktopSessions();
+    const reopened = openDesktopSession(dir, [dir]);
+    expect(callDesktopSession(reopened.sessionId, 'units.list', { layerId })).toEqual(before);
+  });
+
+  it('still allows the same assigned speaker to merge across a different speaker', () => {
+    const { sessionId, layerId } = open();
+    const left = unit(sessionId, layerId, 0, 1000, '甲');
+    const middle = unit(sessionId, layerId, 1000, 2000, '中间');
+    const right = unit(sessionId, layerId, 2000, 3000, '乙');
+    const speaker = callDesktopSession(sessionId, 'speakers.create', { name: 'Speaker' }) as {
+      id: string;
+    };
+    callDesktopSession(sessionId, 'speakers.assign', {
+      speakerId: speaker.id,
+      unitIds: [left, right],
+    });
+    const db = requireDesktopSession(sessionId).db;
+    const merged = mergeUnits(db, { keepId: left, removeId: right });
+    expect(merged.unit).toMatchObject({ text: '甲 乙', speakerId: speaker.id });
+    expect(callDesktopSession(sessionId, 'units.get', { id: middle })).toMatchObject({
+      text: '中间',
+    });
+  });
+
   it('covers the gap and inserts the separator only when both sides have text', () => {
     const { sessionId, layerId } = open();
     const left = unit(sessionId, layerId, 0, 1000, '甲');
@@ -878,8 +1033,10 @@ describe('unit merge', () => {
     expect(merged.unit.text).toBe('甲甲 乙乙');
     expect(
       db
-        .prepare('SELECT kind, old_id, new_id FROM unit_span_maps WHERE operation_id = ?')
-        .get('merge-text'),
+        .prepare(
+          'SELECT kind, old_id, new_id FROM unit_span_maps WHERE operation_id = ? AND old_id = ?',
+        )
+        .get('merge-text', rightText),
     ).toEqual({ kind: 'merge', old_id: rightText, new_id: leftText });
   });
 
@@ -901,5 +1058,70 @@ describe('unit merge', () => {
     expect(db.prepare('SELECT id FROM notes WHERE id = ?').get('note-new')).toEqual({
       id: 'note-new',
     });
+  });
+
+  function untimed(sessionId: string, layerId: string, text: string): string {
+    return (
+      callDesktopSession(sessionId, 'units.create', {
+        layerId,
+        startMs: null,
+        endMs: null,
+        text,
+      }) as { id: string }
+    ).id;
+  }
+
+  it('merges two untimed neighbors into a segment that still has no time', () => {
+    const { sessionId, layerId } = open();
+    const left = untimed(sessionId, layerId, '甲');
+    const right = untimed(sessionId, layerId, '乙');
+    const preview = callDesktopSession(sessionId, 'units.mergePreview', {
+      keepId: left,
+      removeId: right,
+    }) as { gapMs: number; droppedTimes: unknown[] };
+    expect(preview).toMatchObject({ gapMs: 0, droppedTimes: [] });
+    expect(
+      callDesktopSession(sessionId, 'units.merge', { keepId: left, removeId: right }),
+    ).toMatchObject({ startMs: null, endMs: null, text: '甲 乙' });
+  });
+
+  it('drops a stored interval when one neighbor has no time and restores it on undo', () => {
+    const { sessionId, layerId, manuscriptId } = open();
+    const left = unit(sessionId, layerId, 0, 1000, '甲');
+    const right = untimed(sessionId, layerId, '乙');
+    const preview = callDesktopSession(sessionId, 'units.mergePreview', {
+      keepId: left,
+      removeId: right,
+    }) as { gapMs: number; droppedTimes: { unitId: string; startMs: number; endMs: number }[] };
+    expect(preview.gapMs).toBe(0);
+    expect(preview.droppedTimes).toEqual([
+      expect.objectContaining({ unitId: left, layerId, text: '甲', startMs: 0, endMs: 1000 }),
+    ]);
+    const merged = callDesktopSession(sessionId, 'units.merge', {
+      keepId: left,
+      removeId: right,
+    }) as { id: string; startMs: number | null; endMs: number | null };
+    expect(merged).toMatchObject({ startMs: null, endMs: null });
+    callDesktopSession(sessionId, 'units.undo', { manuscriptId });
+    expect(callDesktopSession(sessionId, 'units.get', { id: left })).toMatchObject({
+      startMs: 0,
+      endMs: 1000,
+      text: '甲',
+    });
+    expect(callDesktopSession(sessionId, 'units.get', { id: right })).toMatchObject({
+      startMs: null,
+      endMs: null,
+      text: '乙',
+    });
+  });
+
+  it('refuses to skip a same-speaker segment that sits between the pair', () => {
+    const { sessionId, layerId } = open();
+    const left = unit(sessionId, layerId, 0, 1000, '甲');
+    untimed(sessionId, layerId, '中');
+    const right = unit(sessionId, layerId, 4000, 5000, '乙');
+    expect(() =>
+      callDesktopSession(sessionId, 'units.mergePreview', { keepId: left, removeId: right }),
+    ).toThrow('a unit sits between the pair');
   });
 });

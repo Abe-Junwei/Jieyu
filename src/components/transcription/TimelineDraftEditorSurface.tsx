@@ -26,6 +26,7 @@ interface TimelineDraftEditorSurfaceProps {
   dir?: string;
   autoFocus?: boolean;
   inputRef?: Ref<HTMLInputElement>;
+  textareaRef?: Ref<HTMLTextAreaElement>;
   multiline?: boolean;
   rows?: number;
   saveStatus?: TimelineDraftSaveStatus;
@@ -65,6 +66,7 @@ export function TimelineDraftEditorSurface({
   dir,
   autoFocus = false,
   inputRef,
+  textareaRef,
   multiline = false,
   rows,
   saveStatus,
@@ -139,6 +141,7 @@ export function TimelineDraftEditorSurface({
             </>
           ) : null}
           <textarea
+            ref={textareaRef}
             className={inputClassName}
             data-allow-native-scroll="true"
             value={value}

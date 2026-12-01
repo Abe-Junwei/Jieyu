@@ -1,0 +1,197 @@
+:root {
+  --vp-font-family-base: 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
+  --vp-c-bg: var(--surface-panel);
+  --vp-c-bg-alt: var(--chrome-context-bg);
+  --vp-c-bg-elv: var(--surface-elevated);
+  --vp-c-bg-soft: var(--chrome-context-bg);
+  --vp-c-text-1: var(--text-primary);
+  --vp-c-text-2: var(--text-secondary);
+  --vp-c-text-3: var(--text-tertiary);
+  --vp-c-divider: var(--border-soft);
+  --vp-c-border: var(--border-control);
+  --vp-c-gutter: var(--border-subtle);
+  --vp-c-brand-1: var(--mark-secondary);
+  --vp-c-brand-2: var(--brand-solid);
+  --vp-c-brand-3: var(--brand-solid);
+  --vp-c-brand-soft: var(--brand-tint);
+  --vp-sidebar-width: 240px;
+  /* Embedded in the app: fill the pane instead of centring a 1440px layout beside the rail. */
+  --vp-layout-max-width: 100vw;
+  --vp-nav-height: 64px;
+  --vp-custom-block-info-bg: var(--chrome-context-bg);
+  --vp-custom-block-info-text: var(--text-secondary);
+  --vp-custom-block-tip-bg: var(--brand-tint);
+  --vp-custom-block-tip-text: var(--mark-secondary);
+  --vp-custom-block-warning-bg: var(--state-warning-bg);
+  --vp-custom-block-warning-text: var(--state-warning-text);
+  --vp-custom-block-danger-bg: var(--state-danger-bg);
+  --vp-custom-block-danger-text: var(--state-danger-text);
+}
+/* VitePress declares its dark palette on html.dark; keep our semantic mapping. */
+.dark {
+  --vp-c-bg: var(--surface-panel);
+  --vp-c-bg-alt: var(--chrome-context-bg);
+  --vp-c-bg-elv: var(--surface-elevated);
+  --vp-c-bg-soft: var(--chrome-context-bg);
+  --vp-c-text-1: var(--text-primary);
+  --vp-c-text-2: var(--text-secondary);
+  --vp-c-text-3: var(--text-tertiary);
+  --vp-c-brand-1: var(--mark-secondary);
+  --vp-c-brand-2: var(--brand-solid);
+  --vp-c-brand-3: var(--brand-solid);
+  --vp-c-brand-soft: var(--brand-tint);
+}
+.vp-doc { font-size: 14px; line-height: 1.85; }
+.vp-doc h1 { font-size: 24px; line-height: 1.5; letter-spacing: -.5px; }
+.vp-doc h2 { font-size: 16px; line-height: 24px; margin-top: 40px; padding-top: 24px; }
+.vp-doc h3 { font-size: 14px; }
+.vp-doc p, .vp-doc li { line-height: 1.85; }
+.vp-doc a { text-decoration: underline; text-underline-offset: 3px; }
+.vp-doc .custom-block { border: 0; border-radius: 8px; padding: 16px 24px; margin: 24px 0; }
+.vp-doc .custom-block-title { display: flex; align-items: center; gap: 8px; }
+.vp-doc .warning .custom-block-title::before,
+.vp-doc .danger .custom-block-title::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.vp-doc .custom-block p { font-size: 13px; }
+.vp-doc table { display: table; font-size: 13px; width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border-soft); border-radius: 8px; }
+.vp-doc th, .vp-doc td { border: 0; border-bottom: 1px solid var(--border-soft); padding: 12px 16px; }
+.vp-doc th { background: var(--chrome-context-bg); }
+.vp-doc tr { background: var(--surface-panel); border: 0; }
+.vp-doc tr:nth-child(2n) { background: var(--surface-panel); }
+.vp-doc tr:last-child td { border-bottom: 0; }
+.VPSidebarItem.is-active > .item { background: var(--brand-tint); border-radius: 4px; }
+.VPDoc .content-container, .VPDoc.has-aside .content-container { max-width: 760px !important; }
+.VPSidebar { padding-inline: 16px !important; }
+/* Sidebar rhythm follows Pixso 136:1: 36px rows, 4px gap, 13px/20px labels. */
+.VPSidebarItem .item { min-height: 36px; align-items: center; padding: 0 12px; border-radius: 4px; }
+.VPSidebarItem .link > .text, .VPSidebarItem .text { font-size: 13px; line-height: 20px; }
+.VPSidebarItem.level-0 { padding-bottom: 4px; }
+.VPSidebarItem.level-1 .item { margin-bottom: 4px; }
+.VPSidebar .group + .group { margin-top: 8px; }
+.VPDocAsideOutline { border-left: 1px solid var(--border-subtle); }
+:focus-visible { outline: 1.5px solid var(--focus-color); outline-offset: 3px; }
+/* Embedded desktop help: search heads the sidebar (Pixso 136:1 search field). */
+.jieyu-sidebar-search { padding: 4px 4px 20px; }
+.jieyu-sidebar-search .VPNavBarSearch { padding: 0; }
+.jieyu-sidebar-search .VPNavBarSearch > * { flex: 1; }
+.jieyu-sidebar-search .DocSearch-Button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--surface-panel);
+}
+.jieyu-sidebar-search .DocSearch-Button:hover { border-color: var(--brand-solid); background: var(--surface-panel); }
+.jieyu-sidebar-search .DocSearch-Button .DocSearch-Search-Icon { width: 14px; height: 14px; margin-right: 8px; }
+.jieyu-sidebar-search .DocSearch-Button .DocSearch-Button-Placeholder { display: inline-block; padding: 0; font-weight: 400; color: var(--text-secondary); }
+.jieyu-sidebar-search .DocSearch-Button .DocSearch-Button-Keys { display: flex; min-width: auto; }
+.jieyu-sidebar-search .DocSearch-Button .DocSearch-Button-Key { border: 0; padding: 0; min-width: 0; background: none; color: var(--text-tertiary); font-size: 12px; }
+/* Desktop embedded help: drop the VitePress top bar; search is in the sidebar, close is fixed. */
+:root:has(.jieyu-return-app) {
+  --vp-nav-height: 0px;
+}
+:root:has(.jieyu-return-app) .VPNav {
+  display: none;
+}
+/*
+ * Embedded help has no hamburger to reopen a collapsed sidebar. Keep the doc sidebar
+ * docked at every width, and keep content padding in sync so windowed panes never show
+ * a blank gutter where the sidebar used to be.
+ */
+:root:has(.jieyu-return-app) .VPSidebar {
+  transform: translateX(0) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  width: var(--vp-sidebar-width) !important;
+  max-width: none !important;
+  top: 0;
+  bottom: 0;
+  padding-top: 22px !important;
+  padding-left: 16px !important;
+  box-shadow: none;
+  background-color: var(--vp-sidebar-bg-color);
+}
+:root:has(.jieyu-return-app) .VPContent.has-sidebar {
+  padding-left: var(--vp-sidebar-width) !important;
+  padding-right: 0 !important;
+}
+:root:has(.jieyu-return-app) .VPLocalNav {
+  display: none;
+}
+:root:has(.jieyu-return-app) .VPDoc {
+  padding-top: 32px;
+}
+/* Desktop help close: bare icon pinned top-right, no label and no button chrome. */
+.jieyu-return-app {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  background: none;
+  cursor: pointer;
+}
+.jieyu-return-app-icon { display: inline-flex; }
+.jieyu-return-app:hover { color: var(--text-primary); }
+.jieyu-return-app:focus-visible { outline: 1.5px solid var(--focus-color); outline-offset: 2px; }
+@media print { .custom-block, table { break-inside: avoid; } .jieyu-return-app { display: none; } }
+
+@media (max-width: 640px) { .vp-doc table { display: block; overflow-x: auto; } }
+
+/* Reviewed update summaries: flat article rows, restrained discovery labels. */
+.guide-update-item { padding: 20px 0; border-bottom: 1px solid var(--border-subtle); }
+.guide-update-item h3 { margin: 12px 0 8px; }
+.guide-update-item p { margin: 8px 0; color: var(--text-secondary); }
+.guide-update-label { display: inline-block; padding: 2px 8px; border-radius: 4px; background: var(--surface-canvas); color: var(--text-secondary); font-size: 12px; line-height: 20px; font-weight: 600; }
+.guide-update-label.is-new { background: var(--brand-tint); color: var(--mark-secondary); }
+.VPSidebarItem .text .guide-update-label { float: right; margin-left: 8px; padding: 0 6px; font-size: 11px; }
+.guide-update-date { color: var(--text-tertiary); font-size: 13px; }
+.guide-update-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 32px; }
+.guide-updates-page .vp-doc .custom-block.info {
+  margin: 20px 0 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+.guide-updates-page .vp-doc .custom-block.info .custom-block-title { display: none; }
+.guide-updates .guide-update-batch > h2 { margin-top: 28px; border-top: 0; padding-top: 0; }
+/* Local UpdateTypeChip exception: approved 16px glyph plus text, 8px gap. */
+.guide-update-type { display: inline-flex; align-items: center; gap: 8px; }
+.guide-update-type-icon { display: inline-flex; width: 16px; height: 16px; }
+
+/* Native image preview; the article image remains available without enhancement. */
+.guide-teaching-figure { margin: 24px 0; }
+.guide-image-frame { position: relative; width: fit-content; max-width: 100%; }
+.guide-image-frame > img { display: block; max-width: 100%; height: auto; }
+.guide-teaching-figure figcaption { margin-top: 8px; color: var(--text-secondary); font-size: 13px; }
+.guide-image-open { display: none; }
+.guide-popover-supported .guide-image-open { display: inline-flex; }
+.guide-image-open, .guide-image-close { padding: 6px 12px; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-panel); font: inherit; cursor: pointer; }
+.guide-image-open { position: absolute; right: 8px; bottom: 8px; margin: 0; width: 32px; height: 32px; padding: 0; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
+.guide-image-open > svg { flex: none; }
+.guide-image-open:hover { background: var(--surface-canvas); }
+.guide-image-tip { position: absolute; right: 0; bottom: calc(100% + 4px); padding: 4px 8px; border: 1px solid var(--toast-border); border-radius: 4px; color: var(--toast-fg); background: var(--toast-bg); font-size: 12px; line-height: 20px; white-space: nowrap; visibility: hidden; }
+@media (hover: hover) { .guide-image-open:hover .guide-image-tip { visibility: visible; transition: visibility 0s 400ms; } }
+.guide-image-open:focus-visible .guide-image-tip { visibility: visible; transition: none; }
+.guide-image-frame:hover .guide-image-open, .guide-image-frame:focus-within .guide-image-open { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .guide-popover-supported .guide-image-open { opacity: 1; pointer-events: auto; } }
+.guide-image-open:focus-visible, .guide-image-close:focus-visible { outline: 1.5px solid var(--focus-color); outline-offset: 2px; }
+.guide-image-popover { display: none; width: max-content; max-width: 94vw; max-height: 90vh; overflow: auto; padding: 16px; border: 1px solid var(--border-control); border-radius: 8px; color: var(--text-primary); background: var(--surface-panel); }
+.guide-image-popover:popover-open { display: block; }
+.guide-image-popover .guide-image-tools { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+.guide-image-popover img { display: block; max-width: 100%; height: auto; }
+.guide-image-popover:has(.guide-image-original:checked) img { max-width: none; }
+@media print { .guide-image-open, .guide-image-popover { display: none !important; } }

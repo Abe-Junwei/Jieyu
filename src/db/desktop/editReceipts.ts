@@ -4,7 +4,16 @@ import type Database from 'better-sqlite3';
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export type EditReceiptKind =
+  | 'viewText'
+  | 'notes'
+  | 'certainty'
+  | 'skip'
+  | 'skipMany'
+  | 'createAndAssign'
+  | 'assign'
+  | 'clearSpeaker'
   | 'create'
+  | 'autoSegment'
   | 'moveEdge'
   | 'moveSharedBoundary'
   | 'moveUnit'
@@ -17,7 +26,15 @@ export type EditReceiptKind =
   | 'pointCreate'
   | 'pointLabel'
   | 'pointMove'
-  | 'pointDelete';
+  | 'pointDelete'
+  | 'assignTime'
+  | 'detachMedia'
+  | 'clearAlignment'
+  | 'createUntimed'
+  | 'reorder'
+  | 'attachMedia'
+  | 'saveAndNext'
+  | 'createText';
 
 export type EditInspection =
   { status: 'committed'; result: unknown } | { status: 'not-submitted' } | { status: 'conflict' };

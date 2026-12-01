@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
+import { JieyuIcon } from './ui/JieyuIcon';
 
 interface SelfCertaintyIconProps {
   certainty: UnitSelfCertainty;
@@ -9,10 +10,10 @@ interface SelfCertaintyIconProps {
   style?: CSSProperties;
 }
 
-const GLYPH: Record<NonNullable<UnitSelfCertainty>, string> = {
-  certain: '✓',
-  not_understood: '?',
-  uncertain: '≈',
+const ICON: Record<UnitSelfCertainty, string> = {
+  certain: 'CircleCheck',
+  not_understood: 'CircleQuestionMark',
+  uncertain: 'CircleDashedCheck',
 };
 
 const COLOR_CLASS: Record<NonNullable<UnitSelfCertainty>, string> = {
@@ -32,21 +33,15 @@ export function SelfCertaintyIcon({
   const certaintyStyleProps = style !== undefined ? { style } : {};
   return (
     <span
-      className={[className, COLOR_CLASS[certainty]].filter(Boolean).join(' ')}
+      className={['self-certainty-badge', className, COLOR_CLASS[certainty]]
+        .filter(Boolean)
+        .join(' ')}
       role="img"
       aria-label={ariaLabel}
       title={title}
       {...certaintyStyleProps}
     >
-      {certainty === 'uncertain' ? (
-        <span className="timeline-annotation-self-certainty-wavy" aria-hidden>
-          {GLYPH[certainty]}
-        </span>
-      ) : (
-        <span className="timeline-annotation-self-certainty-icon" aria-hidden>
-          {GLYPH[certainty]}
-        </span>
-      )}
+      <JieyuIcon name={ICON[certainty]} className="jieyu-icon--certainty" />
     </span>
   );
 }

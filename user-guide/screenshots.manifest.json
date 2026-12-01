@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "images": [
+    {
+      "imageId": "getting-started-practice-edit",
+      "articleId": "getting-started",
+      "scenarioId": "from-empty-practice-import-reopen",
+      "file": "images/getting-started-practice-edit.png",
+      "captureRevision": "ffd23f194f38d85d6738f51bc18fec3d8221ee60",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "clip": {
+        "x": 52,
+        "y": 0,
+        "width": 1388,
+        "height": 386
+      },
+      "sha256": "0b9333178d422d17d8043415254b9fb275fe1407c7c1f6cde73461ff13c5bdc6",
+      "bytes": 15033,
+      "reviewNote": "Clean-revision from-empty practice workspace after idle save and reopen; shows playback bar, waveform segment, and inline text practice. Synthetic silence wav; suitable as orientation still for play-edit."
+    },
+    {
+      "imageId": "transcription-workspace",
+      "articleId": "recording",
+      "scenarioId": "transcription-visual-capture",
+      "file": "images/transcription-workspace.png",
+      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "clip": {
+        "x": 52,
+        "y": 0,
+        "width": 1228,
+        "height": 386
+      },
+      "sha256": "ee095e2405069e089a539c39753409b707b777638eb757433d7cb5903c2a887f",
+      "bytes": 47671,
+      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 2456x772 px. Exact composite content region without outer padding."
+    },
+    {
+      "imageId": "transcription-split-before",
+      "articleId": "recording",
+      "scenarioId": "transcription-visual-capture",
+      "file": "images/transcription-split-before.png",
+      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "clip": {
+        "x": 432,
+        "y": 316,
+        "width": 170,
+        "height": 46
+      },
+      "sha256": "a771cde5019be88a9d3bcae63e07a8afe1312a2ad7d63d9a64e1747f4c468421",
+      "bytes": 2485,
+      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 340x92 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+    },
+    {
+      "imageId": "transcription-text-menu",
+      "articleId": "recording",
+      "scenarioId": "transcription-visual-capture",
+      "file": "images/transcription-text-menu.png",
+      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "clip": {
+        "x": 516,
+        "y": 339,
+        "width": 264,
+        "height": 261
+      },
+      "sha256": "4b95ec7382d3aff50378992c74ab8443880d776a7bb5f7f2414c0fb7f1c202ac",
+      "bytes": 27351,
+      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 528x522 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+    },
+    {
+      "imageId": "transcription-wave-menu",
+      "articleId": "recording",
+      "scenarioId": "transcription-visual-capture",
+      "file": "images/transcription-wave-menu.png",
+      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "clip": {
+        "x": 516,
+        "y": 173,
+        "width": 264,
+        "height": 270
+      },
+      "sha256": "058351f21020c52db331ff8d178a9b7e575bde5311baf43b19b069d1ed9b12cf",
+      "bytes": 27191,
+      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 528x540 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+    },
+    {
+      "imageId": "transcription-split-preview",
+      "articleId": "recording",
+      "scenarioId": "transcription-visual-capture",
+      "file": "images/transcription-split-preview.png",
+      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "clip": {
+        "x": 360,
+        "y": 272,
+        "width": 560,
+        "height": 356
+      },
+      "sha256": "2f4d67bb2119e5606d319eb4fce033d91572c46cd7d434666e55387ae9ee8f49",
+      "bytes": 46237,
+      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 1120x712 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+    },
+    {
+      "imageId": "transcription-split-result",
+      "articleId": "recording",
+      "scenarioId": "transcription-visual-capture",
+      "file": "images/transcription-split-result.png",
+      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "clip": {
+        "x": 432,
+        "y": 316,
+        "width": 170,
+        "height": 46
+      },
+      "sha256": "6097d010db6a4d17ce0b3f5e2cf1ff5fbf40e025b4d9b6de2a3b2b07c7a2769c",
+      "bytes": 2037,
+      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 340x92 px. Exact composite content region without outer padding."
+    },
+    {
+      "imageId": "transcription-selection-menu",
+      "articleId": "recording",
+      "scenarioId": "transcription-visual-capture",
+      "file": "images/transcription-selection-menu.png",
+      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "clip": {
+        "x": 686,
+        "y": 339,
+        "width": 264,
+        "height": 229
+      },
+      "sha256": "c266e80757ab59ccd04d743f2a927f25c116c705671fc3bfa8838f12b294ebf1",
+      "bytes": 27209,
+      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 528x458 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+    },
+    {
+      "imageId": "transcription-merge-preview",
+      "articleId": "recording",
+      "scenarioId": "transcription-visual-capture",
+      "file": "images/transcription-merge-preview.png",
+      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "clip": {
+        "x": 360,
+        "y": 266,
+        "width": 560,
+        "height": 367
+      },
+      "sha256": "c3e7af60fd8327a7120237b2c5bbb631269454b55f42780e0ca5af194853a171",
+      "bytes": 57832,
+      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 1120x736 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+    },
+    {
+      "imageId": "transcription-merge-result",
+      "articleId": "recording",
+      "scenarioId": "transcription-visual-capture",
+      "file": "images/transcription-merge-result.png",
+      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "locale": "zh-CN",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "clip": {
+        "x": 432,
+        "y": 316,
+        "width": 636,
+        "height": 46
+      },
+      "sha256": "114e6e5f2bfa355b6acdbb00361fc85189543e5d141157c6f6cd2748a09739b6",
+      "bytes": 7330,
+      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 1272x92 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+    }
+  ]
+}

@@ -22,6 +22,18 @@ describe('featureFlags environment matrix', () => {
     vi.resetModules();
   });
 
+  it.each([
+    ['', true],
+    ['true', true],
+    ['false', false],
+  ] as const)(
+    'uses desktop help setting %s with expected visibility %s',
+    async (value, enabled) => {
+      const flags = await loadFeatureFlagsWithEnv({ VITE_DESKTOP_HELP_ENABLED: value });
+      expect(flags.desktopHelpEnabled).toBe(enabled);
+    },
+  );
+
   it('enables sandbox/quota/auto-retry by default in dogfood and staging', async () => {
     const dogfood = await loadFeatureFlagsWithEnv({
       MODE: 'production',

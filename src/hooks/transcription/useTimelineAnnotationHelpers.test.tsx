@@ -273,7 +273,7 @@ describe('useTimelineAnnotationHelpers', () => {
     );
   });
 
-  it('opens shared context menu when right-clicking active annotation input', () => {
+  it('preserves native editing on the active input and opens the segment menu on its card', () => {
     const setCtxMenu = vi.fn();
 
     const { result } = renderHook(() =>
@@ -321,8 +321,11 @@ describe('useTimelineAnnotationHelpers', () => {
       ),
     );
 
-    fireEvent.contextMenu(screen.getByRole('textbox'));
+    const input = screen.getByRole('textbox');
+    expect(fireEvent.contextMenu(input)).toBe(true);
+    expect(setCtxMenu).not.toHaveBeenCalled();
 
+    fireEvent.contextMenu(input.closest('.timeline-annotation')!);
     expect(setCtxMenu).toHaveBeenCalledWith(
       expect.objectContaining({
         unitId: 'utt-1',

@@ -1,8 +1,19 @@
+import {
+  getTranscriptionPlaybackClockSnapshot,
+  subscribeTranscriptionPlaybackClock,
+} from '../hooks/transcription/transcriptionPlaybackClock';
+import {
+  formatPlaybackTime,
+  type DesktopPlaybackUnit,
+  type useDesktopTranscriptionMediaController,
+} from './useDesktopTranscriptionMediaController';
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { t, tf, useLocale } from '../i18n';
-import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
+import { t, tf, useLocale, type Locale } from '../i18n';
+import { JIEYU_ICON_INLINE, JIEYU_ICON_WAVE, JIEYU_ICON_WAVE_PLAY } from '../utils/jieyuIcon';
+import { featureFlags } from '../ai/config/featureFlags';
+import { useDesktopTranscriptionAutoSegmentController } from './useDesktopTranscriptionAutoSegmentController';
 import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
 import {
   timelineZoomPercentFromSlider,
@@ -210,4 +221,218 @@ export function formatManuscriptDuration(seconds: number): string {
   const s = total % 60;
   const m = Math.floor(total / 60);
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function PlaybackReadout({ duration, noAudio }: { duration: number; noAudio: boolean }) {
+  const currentRef = useRef<HTMLSpanElement>(null);
+  const totalRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const currentEl = currentRef.current;
+    const totalEl = totalRef.current;
+    if (!currentEl || !totalEl) return undefined;
+    const paint = () => {
+      currentEl.textContent = noAudio
+        ? '00:00:00.000'
+        : formatPlaybackTime(getTranscriptionPlaybackClockSnapshot());
+      totalEl.textContent = noAudio ? '/ —' : `/ ${formatPlaybackTime(duration)}`;
+    };
+    paint();
+    if (noAudio) return undefined;
+    return subscribeTranscriptionPlaybackClock(paint);
+  }, [duration, noAudio]);
+  return (
+    <span className="desktop-tx-readout" data-testid="desktop-playback-readout">
+      <span ref={currentRef} className="desktop-tx-readout__current" />
+      <span ref={totalRef} className="desktop-tx-readout__total" />
+    </span>
+  );
+}
+
+type AutoSegmentInput = Pick<
+  Parameters<typeof useDesktopTranscriptionAutoSegmentController>[0],
+  'desktopCall'
+> & {
+  read: Omit<
+    Parameters<typeof useDesktopTranscriptionAutoSegmentController>[0],
+    'playbackDuration' | 'ready' | 'desktopCall'
+  >;
+};
+
+function DesktopAutoSegmentButton({
+  read,
+  desktopCall,
+  playback,
+}: AutoSegmentInput & {
+  playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
+}) {
+  const locale = useLocale();
+  const { ready, busy, cancellable, run, cancel } = useDesktopTranscriptionAutoSegmentController({
+    sessionId: read.sessionId,
+    model: read.model,
+    selectionPending: read.selectionPending,
+    refresh: read.refresh,
+    desktopCall,
+    playbackDuration: playback.duration,
+    ready: playback.isReady,
+  });
+  return (
+    <IconTipButton
+      className="desktop-tx-icon"
+      data-testid="desktop-auto-segment"
+      aria-disabled={!cancellable && (!ready || busy)}
+      aria-busy={busy && !cancellable}
+      label={t(
+        locale,
+        cancellable
+          ? 'transcription.toolbar.autoSegmentCancel'
+          : busy
+            ? 'transcription.toolbar.autoSegmentRunning'
+            : ready
+              ? 'transcription.toolbar.autoSegmentRun'
+              : 'app.desktopTranscription.autoSegmentUnavailable',
+      )}
+      onClick={cancellable ? cancel : run}
+    >
+      <JieyuIcon name={cancellable ? 'X' : 'Scissors'} aria-hidden className={JIEYU_ICON_WAVE} />
+    </IconTipButton>
+  );
+}
+
+export function DesktopPlaybackControls({
+  locale,
+  playback,
+  compact,
+  onToggleCompact,
+  read,
+  desktopCall,
+}: AutoSegmentInput & {
+  locale: Locale;
+  playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
+  compact: boolean;
+  onToggleCompact: () => void;
+}) {
+  return (
+    <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
+      <IconTipButton
+        className="desktop-tx-play"
+        disabled={!playback.isReady}
+        label={t(
+          locale,
+          playback.isPlaying
+            ? 'transcription.wave.toolbar.pause'
+            : 'transcription.wave.toolbar.play',
+        )}
+        onClick={playback.togglePlayback}
+      >
+        <JieyuIcon
+          name={playback.isPlaying ? 'Pause' : 'Play'}
+          aria-hidden
+          className={JIEYU_ICON_WAVE_PLAY}
+        />
+      </IconTipButton>
+      <IconTipButton
+        className="desktop-tx-icon"
+        label={t(locale, 'transcription.wave.toolbar.rewind10')}
+        onClick={() => playback.seekBySeconds(-10)}
+      >
+        <JieyuIcon name="SkipBack" aria-hidden className={JIEYU_ICON_WAVE} />
+      </IconTipButton>
+      <IconTipButton
+        className="desktop-tx-icon"
+        label={t(locale, 'transcription.wave.toolbar.forward10')}
+        onClick={() => playback.seekBySeconds(10)}
+      >
+        <JieyuIcon name="SkipForward" aria-hidden className={JIEYU_ICON_WAVE} />
+      </IconTipButton>
+      <DesktopRateControl
+        locale={locale}
+        rate={playback.playbackRate}
+        onChange={playback.setPlaybackRate}
+      />
+      <IconTipButton
+        className="desktop-tx-icon"
+        aria-pressed={playback.loop}
+        label={t(
+          locale,
+          playback.loop
+            ? 'transcription.wave.toolbar.globalLoopOff'
+            : 'transcription.wave.toolbar.globalLoopOn',
+        )}
+        onClick={() => playback.setLoop(!playback.loop)}
+      >
+        <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE} />
+      </IconTipButton>
+      <label className="desktop-tx-volume">
+        <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={playback.volume}
+          style={{ '--volume-fill': `${playback.volume * 100}%` } as CSSProperties}
+          aria-label={tf(locale, 'transcription.voiceWidget.signal.volume', {
+            percent: Math.round(playback.volume * 100),
+          })}
+          onChange={(event) => playback.setVolume(Number(event.target.value))}
+        />
+      </label>
+      <PlaybackReadout duration={playback.duration} noAudio={false} />
+      {playback.peakOverview ? (
+        playback.loadError != null && (
+          <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
+        )
+      ) : (
+        <DesktopViewControls
+          locale={locale}
+          mode={playback.waveformDisplayMode}
+          onChange={playback.setWaveformDisplayMode}
+        />
+      )}
+      <IconTipButton
+        className="desktop-tx-icon desktop-tx-compact"
+        aria-pressed={compact}
+        label={t(
+          locale,
+          compact ? 'app.desktopTranscription.compactOff' : 'app.desktopTranscription.compactOn',
+        )}
+        onClick={onToggleCompact}
+      >
+        <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
+      </IconTipButton>
+      {featureFlags.desktopTranscriptionAutoSegmentEnabled && (
+        <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
+      )}
+    </div>
+  );
+}
+
+/** Waveform and text manuscripts share the same zoom actions. */
+export function DesktopWorkspaceZoom(props: {
+  locale: Locale;
+  textAxis?: boolean;
+  zoom: Pick<
+    ReturnType<typeof useDesktopTranscriptionMediaController>,
+    'zoomPercent' | 'fitPxPerSec' | 'maxZoomPercent' | 'zoomToPercent' | 'zoomToUnit'
+  >;
+  unit: DesktopPlaybackUnit | null;
+}) {
+  const { locale, zoom, unit } = props;
+  if (!(zoom.fitPxPerSec > 0)) return null;
+  return (
+    <div className={props.textAxis ? 'desktop-tx-bar' : 'desktop-tx-zoom-dock'}>
+      <DesktopZoomControls
+        locale={locale}
+        zoomPercent={zoom.zoomPercent}
+        fitPxPerSec={zoom.fitPxPerSec}
+        maxZoomPercent={zoom.maxZoomPercent}
+        canFitSelection={unit !== null}
+        onFitAll={() => zoom.zoomToPercent(100, 0.5, 'fit-all')}
+        onFitSelection={() => {
+          if (unit) zoom.zoomToUnit(unit.startTime, unit.endTime);
+        }}
+        onZoomPercent={(percent) => zoom.zoomToPercent(percent, 0.5, 'custom')}
+      />
+    </div>
+  );
 }

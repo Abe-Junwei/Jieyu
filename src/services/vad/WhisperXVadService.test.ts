@@ -71,6 +71,9 @@ class FakeWorker {
       this.activeStreamId = msg.id;
     } else if (msg.type === 'detect-stream-chunk') {
       this.streamChunkCount++;
+      queueMicrotask(() => {
+        this.onmessage?.({ data: { type: 'chunk-consumed', id: msg.id } } as MessageEvent);
+      });
     } else if (msg.type === 'detect-stream-end') {
       const streamId = msg.id;
       queueMicrotask(() => {
@@ -355,8 +358,8 @@ describe('WhisperXVadService', () => {
     await svc.init();
 
     const session = svc.startStreamingDetection(16000);
-    session.sendChunk(new Float32Array(512));
-    session.sendChunk(new Float32Array(512));
+    await session.sendChunk(new Float32Array(512));
+    await session.sendChunk(new Float32Array(512));
     const segs = await session.finish();
 
     expect(segs).toHaveLength(1);
@@ -373,9 +376,10 @@ describe('WhisperXVadService', () => {
     await svc.init();
 
     const session = svc.startStreamingDetection(16000);
-    session.sendChunk(new Float32Array(256));
+    const chunk = session.sendChunk(new Float32Array(256));
     session.cancel();
 
+    await expect(chunk).rejects.toMatchObject({ name: 'AbortError' });
     await expect(session.finish()).rejects.toMatchObject({ name: 'AbortError' });
   });
 });

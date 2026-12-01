@@ -2,12 +2,18 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useBlocker } from 'react-router-dom';
 import type { DesktopTextDraft } from '../../desktop/desktopTextDraft';
 
+export type NavigationLeaveGate = {
+  holding: boolean;
+  leave: (go: () => void, cancel?: () => void) => void;
+};
+
 /** Owns pending navigation and unload blocking; persistence remains in the text guard. */
 export function useDesktopDraftLeaveGuard(
   draftRef: RefObject<DesktopTextDraft | null>,
   held: (draft: DesktopTextDraft | null) => boolean,
   submittable: (draft: DesktopTextDraft) => boolean,
   trySave: (draft: DesktopTextDraft) => Promise<boolean>,
+  navigationGate?: RefObject<NavigationLeaveGate>,
 ) {
   const [prompt, setPrompt] = useState<{ failed: boolean } | null>(null);
   const pending = useRef<{ go: () => void; cancel: () => void } | null>(null);
@@ -41,8 +47,8 @@ export function useDesktopDraftLeaveGuard(
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      draftRef.current !== null &&
-      !held(draftRef.current) &&
+      (navigationGate?.current.holding === true ||
+        (draftRef.current !== null && !held(draftRef.current))) &&
       (currentLocation.pathname !== nextLocation.pathname ||
         currentLocation.search !== nextLocation.search),
   );
@@ -51,10 +57,12 @@ export function useDesktopDraftLeaveGuard(
   blockerRef.current = blocker;
   useEffect(() => {
     if (!blocked) return;
-    leave(
-      () => blockerRef.current.proceed?.(),
-      () => blockerRef.current.reset?.(),
-    );
+    const proceed = () => blockerRef.current.proceed?.();
+    const cancel = () => blockerRef.current.reset?.();
+    const gate = navigationGate?.current;
+    // React Router accepts one blocker: resolve recording first, then text.
+    if (gate?.holding) gate.leave(() => leave(proceed, cancel), cancel);
+    else leave(proceed, cancel);
     // `leave` reads refs only; re-running on its identity would re-block.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocked]);
@@ -62,13 +70,13 @@ export function useDesktopDraftLeaveGuard(
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       const current = draftRef.current;
-      if (current === null || held(current)) return;
+      if (!navigationGate?.current.holding && (current === null || held(current))) return;
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [draftRef, held]);
+  }, [draftRef, held, navigationGate]);
 
   const finish = (go: boolean) => {
     const next = pending.current;

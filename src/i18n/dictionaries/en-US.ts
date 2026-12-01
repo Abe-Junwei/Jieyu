@@ -1,6 +1,20 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.help.open': 'User guide (Chinese)',
+  'app.help.hasUpdates': 'User guide (Chinese) · Updates available',
+  'app.help.new': 'New',
+  'app.help.updateStorageFailed':
+    'Update viewing preferences could not be saved; reminders may reappear after restarting.',
+  'app.help.opening': 'Opening user guide (Chinese)…',
+  'app.help.failed':
+    'Could not open the user guide. Try again; your project and input are unchanged.',
+  'app.help.missing':
+    'This installation is missing the user guide files. Reinstall Jieyu; your project and input are unchanged.',
+  'app.help.topicMissing':
+    'That user guide page could not be found. Your project and input are unchanged.',
+  'app.help.saveGuide': 'View guide (Chinese)',
+  'app.help.quickStart': 'View quick start (Chinese)',
   'app.desktopTranscription.orthographyAdd': 'Add orthographic transcription',
   'app.desktopTranscription.orthographyName': 'Orthographic transcription',
   'app.desktopTranscription.orthographyDeleteBlocked':
@@ -12,6 +26,55 @@ export const enUSDictionary = {
     'Clear text and drafts in the selected cells of this layer. Keep segments, other layers, recordings and notes.',
   'app.desktopTranscription.clearAction': 'Clear this layer’s text and drafts',
   'app.desktopTranscription.splitTitle': 'Split shared segment',
+  'app.desktopTranscription.childSplitBoundary':
+    'Child boundary: first N go left, the rest go right',
+  'app.desktopTranscription.childSplitChoose': 'Choose a continuous boundary',
+  'app.desktopTranscription.splitChildLeft': 'Left',
+  'app.desktopTranscription.splitChildRight': 'Right',
+  'app.desktopTranscription.pasteText': 'Paste text',
+  'app.desktopTranscription.pasteCreate': 'Create {count} paragraphs',
+  'app.desktopTranscription.pasteRule':
+    'Split at blank lines, preserve line breaks within paragraphs, and insert new units.',
+  'app.desktopTranscription.newTextManuscript': 'New text manuscript',
+  'app.desktopTranscription.textManuscriptTitle': 'Manuscript title',
+  'app.desktopTranscription.addUntimed': 'Add paragraph',
+  'app.desktopTranscription.untimedFailed':
+    'The operation could not finish. Your content is kept; check and retry.',
+  'app.desktopTranscription.untimedStale':
+    'The text or order changed. Cancel and open a fresh preview.',
+  'app.desktopTranscription.reorderAnchorBlocked':
+    'This move would cross an aligned segment. Keep the paragraphs between the same two aligned anchors.',
+  'app.desktopTranscription.reorderSelectionBlocked':
+    'Select consecutive untimed paragraphs in one layer under the same parent, and choose a target under that parent.',
+  'app.desktopTranscription.untimedUnknown':
+    'The result is unknown. Keep this window open and retry to recover the same operation.',
+  'app.desktopTranscription.insertAfter': 'Insert after paragraph {index}',
+  'app.desktopTranscription.insertAtEnd': 'Insert at the end',
+  'app.desktopTranscription.reorderUntimed': 'Reorder paragraphs',
+  'app.desktopTranscription.moveAfter': 'Move after this paragraph',
+  'app.desktopTranscription.moveToStart': 'Move to the beginning',
+  'app.desktopTranscription.confirmUntimed': 'Confirm',
+  'app.desktopTranscription.clearAlignment': 'Clear time alignment',
+  'app.desktopTranscription.clearAlignmentKept':
+    'These units and all descendants become untimed. Text, speakers, notes and recordings are kept. Undo restores the whole operation.',
+  'app.desktopTranscription.attachRecording': 'Attach recording',
+  'app.desktopTranscription.changeRecording': 'Change recording',
+  'app.desktopTranscription.chooseRecording': 'Choose a project recording',
+  'app.desktopTranscription.attachOutOfBounds':
+    'These units or points exceed the recording. Adjust their times or choose a longer recording.',
+  'app.desktopTranscription.assignPreview': 'Dragging previews a range. Confirm to assign it.',
+  'app.desktopTranscription.untimedGroup': 'Pending alignment · {count}',
+  'app.desktopTranscription.untimedLabel': 'Untimed',
+  'app.desktopTranscription.createTranscriptionLayer': 'Create transcription layer',
+  'app.desktopTranscription.noTextLayers':
+    'No transcription layer yet. Create one to enter or paste text.',
+  'app.desktopTranscription.retainedPoints': 'Retained point annotations',
+  'app.desktopTranscription.pointTimeMs': 'Time (milliseconds)',
+  'app.desktopTranscription.pointLabel': 'Point label',
+  'app.desktopTranscription.manuscriptMenu': 'Manuscript',
+  'app.desktopTranscription.commandSaved': 'Saved.',
+  'app.desktopTranscription.commandRefreshFailed':
+    'The change was saved, but the view could not refresh. Reopen the manuscript to see it.',
   'app.desktopTranscription.splitPoint': 'Cut position (leave blank to keep all text on the left)',
   'app.desktopTranscription.officialText': 'Saved text',
   'app.desktopTranscription.unsavedDraft': 'Unsaved draft',
@@ -73,6 +136,20 @@ export const enUSDictionary = {
   'app.desktopTranscription.contextManuscripts': 'Manuscripts',
   'app.desktopTranscription.contextLayers': 'Layers',
   'app.desktopTranscription.contextSegments': 'Segments',
+  'app.desktopTranscription.speakerDirectorySearch': 'Search speakers',
+  'app.desktopTranscription.speakerFilterAll': 'Show all speakers',
+  'app.desktopTranscription.speakerFilterSummary': 'Filtered · {count}',
+  'app.desktopTranscription.speakerAllSummary': 'All · {count}',
+  'app.desktopTranscription.speakerFilterChanged':
+    'The filter changed. This edit was not submitted; try again.',
+  'app.desktopTranscription.speakerFilterHidden':
+    'This edit would affect hidden segments. Show all speakers and try again.',
+  'app.desktopTranscription.speakerFilterRestore': 'Show all speakers before this operation.',
+  'app.desktopTranscription.speakerFilterAssigned':
+    'Assigned. Segments outside this filter are now hidden; you can undo.',
+  'app.desktopTranscription.speakerDirectoryEmpty': 'No matching speakers',
+  'app.desktopTranscription.speakerCreateNeedsSelection':
+    'Select segments before creating and assigning a speaker',
   'app.desktopTranscription.contextSpeakers': 'Speakers',
   'app.desktopTranscription.contextEmptyManuscripts': 'No manuscripts yet',
   'app.desktopTranscription.contextEmptyLayers': 'No layers yet',
@@ -87,6 +164,7 @@ export const enUSDictionary = {
   'app.desktopTranscription.pointNeedsMedia':
     'A recording is required before creating a point layer',
   'app.desktopTranscription.pointUntitled': 'Untitled point',
+  'app.desktopTranscription.pointEmptyHint': 'Click to add an event',
   'app.desktopTranscription.pointEditLabel': 'Edit label',
   'app.desktopTranscription.pointSeek': 'Seek to this time',
   'app.desktopTranscription.pointDelete': 'Delete point',
@@ -192,6 +270,16 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerStyleBold': 'Bold',
   'app.desktopTranscription.layerStyleItalic': 'Italic',
   'app.desktopTranscription.layerStyleReset': 'Reset',
+  'app.desktopTranscription.peakOverviewFailed': 'Could not load the long recording waveform.',
+  'app.desktopTranscription.autoSegmentUnavailable':
+    'Select a transcription layer and wait for the recording to load',
+  'app.desktopTranscription.autoSegmentTooLong':
+    'Automatic segmentation currently supports up to {seconds} seconds per recording.',
+  'app.desktopTranscription.autoSegmentEmpty': 'No new segments in the empty intervals.',
+  'app.desktopTranscription.autoSegmentUnrefreshed':
+    'Segments were saved. Reload the workspace to see them.',
+  'app.desktopTranscription.autoSegmentUnknown':
+    'Could not confirm whether segments were saved. Reload the workspace before trying again.',
   'app.desktopTranscription.layerStyleLocalFonts': 'Fonts on this computer',
   'app.desktopTranscription.layerStyleLocalFontsUnavailable': 'Local fonts are unavailable',
   'app.desktopTranscription.recordingPairExists':
@@ -232,6 +320,9 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerHeaderExpand': 'Expand layer header',
   'app.desktopTranscription.waveformPlaceholder':
     'Waveform and timeline reuse follows later slice-1 tasks',
+  'app.desktopTranscription.startTitle': 'Start transcribing',
+  'app.desktopTranscription.startMessage':
+    'Import a recording, or start a text manuscript and link a recording later.',
   'app.desktopTranscription.noAudioTitle': 'No recording yet',
   'app.desktopTranscription.noAudioMessage':
     'After you import a recording, the waveform and segments show up here.',
@@ -268,9 +359,62 @@ export const enUSDictionary = {
   'app.desktopTranscription.clearLayerText': 'Clear “{layer}” text',
   'app.desktopTranscription.deleteSegment': 'Delete segment',
   'app.desktopTranscription.splitSegment': 'Split segment',
+  'app.desktopTranscription.newSpeakerAssign': 'Create a speaker and assign {count} segments',
+  'app.desktopTranscription.createAndAssign': 'Create and assign…',
+  'app.desktopTranscription.speakerName': 'Name',
+  'app.desktopTranscription.deleteSelected': 'Delete {count} selected segments',
+  'app.desktopTranscription.skipSelected': 'Skip processing for {count} segments',
+  'app.desktopTranscription.resumeSelected': 'Resume processing for {count} segments',
+  'app.desktopTranscription.mergeSelected': 'Merge {count} segments',
+  'app.desktopTranscription.addNote': 'Add note',
+  'app.desktopTranscription.editNote': 'Edit note',
+  'app.desktopTranscription.deleteNote': 'Delete',
+  'app.desktopTranscription.noteActions': 'Note actions',
+  'app.desktopTranscription.noteCreatedAt': 'Created {time}',
+  'app.desktopTranscription.noteUpdatedAt': 'Updated {time}',
+  'app.desktopTranscription.noteUnsaved':
+    'This note has unsaved changes. Save or cancel before closing.',
+  'app.desktopTranscription.notesClose': 'Close',
+  'app.desktopTranscription.notesTitle': 'Notes for segment {index}',
+  'app.desktopTranscription.batchNotes': 'Add notes to selected segments',
+  'app.desktopTranscription.saveNote': 'Save note',
+  'app.desktopTranscription.notesConfirm': 'Add notes',
+  'app.desktopTranscription.noteContent': 'Content',
+  'app.desktopTranscription.batchNotesHint':
+    'Create one independent note for each of the {count} selected segments. Undo the batch in one step.',
+  'app.desktopTranscription.notesAnchorHint':
+    'Waveform notes belong to segments; text-card notes belong to the originating text layer.',
+  'app.desktopTranscription.noteSaveFailed':
+    'Save failed. Your input is retained. Edit it and try again.',
+  'app.desktopTranscription.mergeSelectedTitle': 'Merge {count} selected segments',
+  'app.desktopTranscription.mergeSummary':
+    'Text layers are joined independently. Confirm commits once; cancel keeps saved text and drafts.',
+  'app.desktopTranscription.notesWholeSegment': 'Whole-segment notes',
+  'app.desktopTranscription.clearCertainty': 'Clear certainty',
+  'app.desktopTranscription.certaintyMixed': 'Mixed values',
   'app.desktopTranscription.mergeNext': 'Merge with the next',
   'app.desktopTranscription.mergeTitle': 'Merge with the next segment',
   'app.desktopTranscription.mergeGap': 'The merged segment will include a {gap} s gap.',
+  'app.desktopTranscription.mergeDropsTime': 'This merge drops the interval {start}–{end}.',
+  'app.desktopTranscription.splitNeedsCaret': 'Place the caret inside the text before splitting.',
+  'app.desktopTranscription.detachRecording': 'Unlink recording',
+  'app.desktopTranscription.detachRecordingConfirm': 'Confirm unlink',
+  'app.desktopTranscription.detachKeepsTimes':
+    'All {segments} segment intervals and {points} point times will be kept. The recording file stays, and other manuscripts are unchanged. You can undo this action.',
+  'app.desktopTranscription.mediaBusy':
+    'This manuscript has a running task. Finish or cancel it before changing the recording.',
+  'app.desktopTranscription.mediaPreviewStale':
+    'The manuscript changed. Cancel and reopen this confirmation to review it again.',
+  'app.desktopTranscription.mediaRefreshFailed':
+    'The recording link was changed, but the view could not refresh. Reopen the manuscript.',
+  'app.desktopTranscription.detachFailed': 'Could not unlink the recording.',
+  'app.desktopTranscription.assignTime': 'Assign time',
+  'app.desktopTranscription.assignTimeStart': 'Start',
+  'app.desktopTranscription.assignTimeEnd': 'End',
+  'app.desktopTranscription.assignTimeInvalid': 'Enter an interval of at least 10 ms.',
+  'app.desktopTranscription.assignTimeSave': 'Save time',
+  'app.desktopTranscription.assignTimeRefreshFailed':
+    'The time was saved, but the view could not refresh. Reopen the manuscript to see it.',
   'app.desktopTranscription.mergeNotes': '{notes} notes will be kept.',
   'app.desktopTranscription.mergeConfirm': 'Merge',
   'app.desktopTranscription.mergeTooMany':
@@ -2417,6 +2561,8 @@ export const enUSDictionary = {
   'transcription.toolbar.undoWithLabel': 'Undo: {label}',
   'transcription.toolbar.undo': 'Undo',
   'transcription.toolbar.redo': 'Redo',
+  'transcription.toolbar.autoSegmentCancel': 'Cancel automatic segmentation',
+  'transcription.toolbar.autoSegmentCancelled': 'Automatic segmentation cancelled.',
   'transcription.toolbar.autoSegmentRunning': 'Auto-segmenting…',
   'transcription.toolbar.autoSegmentRun': 'Auto-segment with VAD',
   'transcription.toolbar.lowConfidenceBadgeTitle':
@@ -5536,4 +5682,23 @@ export const enUSDictionary = {
     '## {annotationHeading}\n\n{step1}\n\n---\n\n{pendingLine}',
   'msg.ai.vertical.composed.markdown.lexemePendingRetryLine':
     '*Lexeme candidate generation did not finish automatically; retrying…*',
+  'app.desktopTranscription.menuMixedScope':
+    'Selection includes incompatible items; adjust the selection',
+  'app.desktopTranscription.menuSingleOnly': 'Select a single segment',
+  'app.desktopTranscription.menuNothingToClear': 'Nothing to clear',
+  'app.desktopTranscription.menuNoBody': 'No text to clear',
+  'app.desktopTranscription.menuMergeUnavailable':
+    'Requires a consecutive run of segments by the same speaker',
+  'app.desktopTranscription.menuNoBoundary': 'No adjacent boundary to link',
+  'app.desktopTranscription.menuHostMissing': 'No valid preferred host',
+  'app.desktopTranscription.menuForHost': '{action} · Host: {name}',
+  'app.desktopTranscription.menuSegmentSpeakers': 'Speaker of the owning segment',
+  'app.desktopTranscription.menuSegmentSkip': 'Skip processing the owning segment',
+  'app.desktopTranscription.menuSegmentResume': 'Resume processing the owning segment',
+  'app.desktopTranscription.menuSpeakerMixed': 'Mixed speakers',
+  'app.desktopTranscription.menuNoMigration': 'No compatible destination layer',
+  'app.desktopTranscription.menuLanguageMissing': 'Set the layer language first',
+  'app.desktopTranscription.menuMergeTimeDraft': 'Resolve pending time drafts before merging',
+  'app.desktopTranscription.menuMergeChildren':
+    'Child segment ranges conflict; merging is unavailable',
 } as const satisfies Record<DictKey, string>;

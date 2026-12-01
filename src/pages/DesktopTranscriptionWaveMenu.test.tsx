@@ -1,0 +1,65 @@
+/** @vitest-environment jsdom */
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { featureFlags } from '../ai/config/featureFlags';
+import { DesktopTranscriptionWaveMenu } from './DesktopTranscriptionWaveMenu';
+
+it('shows one skip action, no selection heading, and keeps speaker actions in the submenu', () => {
+  const prior = Object.getOwnPropertyDescriptor(
+    featureFlags,
+    'desktopTranscriptionBatchEditingEnabled',
+  )!;
+  Object.defineProperty(featureFlags, 'desktopTranscriptionBatchEditingEnabled', {
+    ...prior,
+    value: true,
+  });
+  try {
+    const toggle = vi.fn();
+    const props = {
+      locale: 'zh-CN' as const,
+      menu: { x: 20, y: 20, time: 0, unitId: 'a' },
+      units: [
+        { id: 'a', startTime: 0, endTime: 1 },
+        { id: 'b', startTime: 1, endTime: 2, skipProcessing: true },
+      ],
+      selectedUnitIds: ['a', 'b'],
+      onClose: vi.fn(),
+      onPlayFrom: vi.fn(),
+      onToggleSkip: toggle,
+      onDelete: vi.fn(),
+      onSplit: vi.fn(),
+      canMerge: () => false,
+      onMerge: vi.fn(),
+      speakers: {
+        recent: [{ id: 's', name: '掌声' }],
+        rest: [],
+        currentId: null,
+        onAssign: vi.fn(),
+        onCreate: vi.fn(),
+        onClear: vi.fn(),
+      },
+    };
+    const view = render(<DesktopTranscriptionWaveMenu {...props} />);
+    expect(screen.queryByText(/已选/)).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: '拆分句段' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /取消.*跳过/ })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: '掌声' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: '跳过所选 2 段的处理' }));
+    expect(toggle).toHaveBeenCalledWith('a', true);
+    view.rerender(
+      <DesktopTranscriptionWaveMenu
+        {...props}
+        units={props.units.map((unit) => ({ ...unit, skipProcessing: true }))}
+      />,
+    );
+    expect(screen.queryByRole('menuitem', { name: '跳过所选 2 段的处理' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: '取消所选 2 段的跳过处理' }));
+    expect(toggle).toHaveBeenLastCalledWith('a', false);
+    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: '说话人' }));
+    expect(screen.getByRole('menuitem', { name: '掌声' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: '新建并指派…' })).toBeTruthy();
+  } finally {
+    cleanup();
+    Object.defineProperty(featureFlags, 'desktopTranscriptionBatchEditingEnabled', prior);
+  }
+});

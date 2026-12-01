@@ -1,3 +1,5 @@
+import { isUtf16Boundary } from '../../utils/utf16Boundary';
+import { descendantTimes } from './unitTimeTree';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { resolveUnitTextContext } from './unitTextLayers';
@@ -8,6 +10,7 @@ export interface FormalCut {
 }
 export interface SplitTextPreview {
   baseline: string;
+  children?: { id: string; layerId: string; text: string }[];
   layers: {
     layerId: string;
     name: Record<string, string>;
@@ -46,11 +49,16 @@ export function splitTextPreview(db: SqliteDatabase, unitId: string): SplitTextP
     const drafts = db
       .prepare('SELECT * FROM unit_text_drafts WHERE unit_id = ? ORDER BY layer_id')
       .all(unitId);
+    const descendants = descendantTimes(db, [unitId]);
+    const children = descendants
+      .filter((row) => row.parentId === unitId)
+      .map(({ id, layerId, text }) => ({ id, layerId, text }));
     const baseline = createHash('sha256')
-      .update(JSON.stringify([material, layers, texts, drafts]))
+      .update(JSON.stringify([material, layers, texts, drafts, descendants]))
       .digest('hex');
     return {
       baseline,
+      children,
       layers: layers.map((layer) => ({
         ...layer,
         name: JSON.parse(layer.name) as Record<string, string>,
@@ -71,14 +79,31 @@ export function checkFormalCuts(
     throw new Error('duplicate split layer');
   for (const cut of cuts) {
     const row = preview.layers.find((layer) => layer.layerId === cut.layerId);
-    if (
-      !row ||
-      !Number.isInteger(cut.cutIndex) ||
-      cut.cutIndex < 0 ||
-      cut.cutIndex > row.body.length
-    )
+    if (!row || !isUtf16Boundary(row.body, cut.cutIndex))
       throw new Error('split text point is outside the text');
     if (row.draft !== null && row.baseBody !== row.body) throw new Error('text draft conflicts');
   }
   return preview;
+}
+
+/** Untimed child ownership is an explicit structural boundary, never a guessed millisecond. */
+export function checkUntimedSplit(
+  db: SqliteDatabase,
+  root: { id: string; start_ms: number | null; end_ms: number | null },
+  childSplitIndex: number | undefined,
+  baseline: string | undefined,
+): void {
+  if (root.start_ms !== null || root.end_ms !== null)
+    throw new Error('timed unit needs a time split');
+  const { count } = db
+    .prepare('SELECT COUNT(*) AS count FROM units WHERE parent_unit_id = ?')
+    .get(root.id) as { count: number };
+  if (
+    (count > 0 && childSplitIndex === undefined) ||
+    (childSplitIndex !== undefined &&
+      (!Number.isInteger(childSplitIndex) || childSplitIndex < 0 || childSplitIndex > count))
+  )
+    throw new Error('untimed split needs a continuous child boundary');
+  if (count > 0 && splitTextPreview(db, root.id).baseline !== baseline)
+    throw new Error('split base changed');
 }

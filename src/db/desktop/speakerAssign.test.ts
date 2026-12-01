@@ -32,6 +32,67 @@ afterEach(() => {
 });
 
 describe('speaker assign', () => {
+  it('creates and assigns once, keeps the identity on undo, and reuses it on redo and reopen', () => {
+    const { dir, session } = open();
+    const left = seed(session.sessionId, 0, 1, '甲');
+    const right = unit(session.sessionId, layerOf(session.sessionId, left), 1, 2, '乙');
+    const invoke = (method: string, input: Record<string, unknown>) =>
+      callDesktopSession(session.sessionId, method as never, input as never);
+    expect(() =>
+      invoke('speakers.createAndAssign', {
+        name: '失败',
+        unitIds: [left, 'missing'],
+        operationId: 'bad-person',
+      }),
+    ).toThrow();
+    expect(invoke('speakers.list', {})).toEqual([]);
+    const request = { name: '阿达', unitIds: [left, right], operationId: 'new-person' };
+    const made = invoke('speakers.createAndAssign', request) as { speaker: { id: string } };
+    expect(invoke('speakers.createAndAssign', request)).toEqual(made);
+    expect([speakerOf(session.sessionId, left), speakerOf(session.sessionId, right)]).toEqual([
+      made.speaker.id,
+      made.speaker.id,
+    ]);
+    invoke('units.undo', {});
+    expect(speakerOf(session.sessionId, left)).toBeNull();
+    expect(invoke('speakers.list', {})).toEqual([expect.objectContaining({ id: made.speaker.id })]);
+    // Creating another directory entry must preserve the redo branch.
+    invoke('speakers.create', { name: '白玛' });
+    invoke('units.redo', {});
+    expect(speakerOf(session.sessionId, right)).toBe(made.speaker.id);
+    closeDesktopSession(session.sessionId);
+    const again = openDesktopSession(dir, [dir]);
+    expect(speakerOf(again.sessionId, left)).toBe(made.speaker.id);
+    expect(callDesktopSession(again.sessionId, 'speakers.list', {})).toHaveLength(2);
+  });
+
+  it('rejects a cross-manuscript assignment without changing either unit or consuming history', () => {
+    const { session } = open();
+    const left = seed(session.sessionId, 0, 1, '甲');
+    const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
+      title: { zh: '另一稿' },
+    }) as { id: string };
+    const layer = callDesktopSession(session.sessionId, 'layers.create', {
+      manuscriptId: manuscript.id,
+      key: 'other',
+      name: { zh: '另一层' },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+    }) as { id: string };
+    const right = unit(session.sessionId, layer.id, 0, 1, '乙');
+    const speaker = callDesktopSession(session.sessionId, 'speakers.create', { name: '阿达' }) as {
+      id: string;
+    };
+    expect(() =>
+      callDesktopSession(session.sessionId, 'speakers.assign', {
+        speakerId: speaker.id,
+        unitIds: [left, right],
+      }),
+    ).toThrow(/same manuscript|same layer/);
+    expect(speakerOf(session.sessionId, left)).toBeNull();
+    expect(speakerOf(session.sessionId, right)).toBeNull();
+  });
+
   it('assigns every unit in one transaction and restores the previous ids', () => {
     const { session } = open();
     const left = seed(session.sessionId, 0, 1, '甲');
@@ -129,9 +190,9 @@ describe('session speaker assign', () => {
       expect.objectContaining({ id: left, speakerId: null }),
       expect.objectContaining({ id: right, speakerId: null }),
     ]);
-    expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
-      'unit text undo is empty',
-    );
+    callDesktopSession(session.sessionId, 'units.undo', {});
+    expect(callDesktopSession(session.sessionId, 'units.get', { id: right })).toBeNull();
+    callDesktopSession(session.sessionId, 'units.redo', {});
 
     callDesktopSession(session.sessionId, 'speakers.assign', {
       speakerId: speaker.id,

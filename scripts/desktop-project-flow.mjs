@@ -1,4 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:net';
+import { stripVTControlCharacters } from 'node:util';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -9,10 +11,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const node = process.execPath;
 const scratch = mkdtempSync(path.join(tmpdir(), 'jieyu-m4c-run-'));
 const outFile = path.join(scratch, 'folder.txt');
-const port = Number(process.env.JIEYU_DESKTOP_FLOW_PORT ?? 5199);
-const devServer = `http://127.0.0.1:${port}/desktop-project`;
 let vite;
 let folder = '';
+let port = 0;
+let devServer = '';
 
 function run(command, args, env = process.env) {
   const result = spawnSync(command, args, { cwd: root, stdio: 'inherit', env });
@@ -26,8 +28,29 @@ function rebuildNodeSqlite() {
     : run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['rebuild', 'better-sqlite3']);
 }
 
+async function freePort() {
+  if (process.env.JIEYU_DESKTOP_FLOW_PORT) {
+    const requested = Number(process.env.JIEYU_DESKTOP_FLOW_PORT);
+    if (!Number.isInteger(requested) || requested <= 0) throw new Error('JIEYU_DESKTOP_FLOW_PORT must be a positive integer');
+    return requested;
+  }
+  const server = createServer();
+  const chosen = await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      if (address === null || typeof address === 'string') reject(new Error('failed to reserve a TCP port'));
+      else resolve(address.port);
+    });
+  });
+  await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  return chosen;
+}
+
 let status = 0;
 try {
+  port = await freePort();
+  devServer = `http://127.0.0.1:${port}/desktop-project`;
   status = rebuildNodeSqlite();
   if (status === 0) {
     status = run(
@@ -59,6 +82,8 @@ try {
     ]);
   }
   if (status === 0) {
+    let sawListen = false;
+    let viteOutput = '';
     vite = spawn(
       node,
       [
@@ -71,21 +96,45 @@ try {
       ],
       {
         cwd: root,
-        stdio: 'inherit',
+        stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           ...process.env,
           VITE_DESKTOP_MODEL_CANDIDATES_ENABLED: 'true',
           VITE_DESKTOP_TRANSCRIPTION_WORKSPACE_ENABLED: 'true',
+          VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED: process.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED ?? 'true',
+          VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED: 'true',
+          VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED: process.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED ?? 'true',
+          VITE_DESKTOP_HELP_ENABLED: 'true',
         },
       },
     );
-    await waitForDevServer();
+    const onChunk = (chunk) => {
+      const text = String(chunk);
+      viteOutput += text;
+      process.stdout.write(text);
+      if (stripVTControlCharacters(viteOutput).includes(`http://127.0.0.1:${port}/`)) sawListen = true;
+    };
+    vite.stdout.on('data', onChunk);
+    vite.stderr.on('data', onChunk);
+    await waitForDevServer(() => sawListen, () => viteOutput);
     status = run(node, [
       path.join(root, 'node_modules/@electron/rebuild/lib/cli.js'),
       '-f',
       '-w',
       'better-sqlite3',
     ]);
+  }
+  if (status === 0) {
+    status = run(
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+      ['--prefix', 'user-guide', 'run', 'docs:build:desktop'],
+    );
+  }
+  if (status === 0) {
+    status = run(
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+      ['--prefix', 'user-guide', 'run', 'guide:check', '--', 'desktop'],
+    );
   }
   if (status === 0) {
     const playwright = [
@@ -99,8 +148,10 @@ try {
     const flowEnv = {
       ...process.env,
       VITE_DESKTOP_MODEL_CANDIDATES_ENABLED: 'true',
+      VITE_DESKTOP_HELP_ENABLED: 'true',
       JIEYU_DESKTOP_FLOW_FOLDER: folder,
       JIEYU_VITE_DEV_SERVER: devServer,
+      JIEYU_DESKTOP_FLOW_PORT: String(port),
       JIEYU_DESKTOP_HIDE_WINDOW:
         process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1'),
     };
@@ -120,19 +171,25 @@ try {
 }
 process.exitCode = status;
 
-async function waitForDevServer() {
+async function waitForDevServer(sawListen, outputOf) {
   const deadline = Date.now() + 90_000;
   let last = 'not started';
   while (Date.now() < deadline) {
-    if (vite.exitCode !== null) throw new Error(`vite exited ${vite.exitCode}`);
-    try {
-      const response = await fetch(devServer);
-      if (response.ok) return;
-      last = String(response.status);
-    } catch (error) {
-      last = error instanceof Error ? error.message : String(error);
+    if (vite.exitCode !== null) {
+      throw new Error(`vite exited ${vite.exitCode} before serving ${devServer}\n${outputOf()}`);
+    }
+    if (sawListen()) {
+      try {
+        const response = await fetch(devServer);
+        if (response.ok) return;
+        last = String(response.status);
+      } catch (error) {
+        last = error instanceof Error ? error.message : String(error);
+      }
+    } else {
+      last = 'waiting for this vite listen banner';
     }
     await delay(250);
   }
-  throw new Error(`dev server did not answer: ${last}`);
+  throw new Error(`dev server did not answer on ${devServer}: ${last}\n${outputOf()}`);
 }

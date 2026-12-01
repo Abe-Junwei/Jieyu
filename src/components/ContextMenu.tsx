@@ -1,3 +1,4 @@
+import { contextMenuViewport } from '../utils/contextMenuViewport';
 import {
   memo,
   useCallback,
@@ -28,6 +29,7 @@ export interface ContextMenuItem {
   shortcut?: string;
   testId?: string;
   disabled?: boolean;
+  disabledReason?: string | undefined;
   danger?: boolean;
   variant?: 'default' | 'category';
   separatorBefore?: boolean;
@@ -44,6 +46,8 @@ export interface ContextMenuItem {
 }
 
 interface ContextMenuProps {
+  testId?: string;
+  appearance?: 'default' | 'desktop-transcription';
   x: number;
   y: number;
   items: ContextMenuItem[];
@@ -52,6 +56,8 @@ interface ContextMenuProps {
 }
 
 export const ContextMenu = memo(function ContextMenu({
+  testId,
+  appearance = 'default',
   x,
   y,
   items,
@@ -60,6 +66,23 @@ export const ContextMenu = memo(function ContextMenu({
 }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const submenuRefs = useRef<Array<HTMLDivElement | null>>([]);
+  useEffect(() => {
+    const previous = document.activeElement;
+    const menu = ref.current;
+    const panels = submenuRefs.current;
+    menu?.querySelector<HTMLElement>('input, button:not(:disabled)')?.focus();
+    return () => {
+      const active = document.activeElement;
+      if (
+        previous instanceof HTMLElement &&
+        previous.isConnected &&
+        (active === document.body ||
+          menu?.contains(active) ||
+          panels.some((panel) => panel?.contains(active)))
+      )
+        previous.focus();
+    };
+  }, [x, y]);
   const [position, setPosition] = useState(() => ({ left: x, top: y }));
   const [submenus, setSubmenus] = useState<OpenSubmenu[]>([]);
   /** 主菜单定位 `useLayoutEffect` 依赖此 tick；勿再用于子菜单「测宽后二次 setSubmenus」循环（曾触发 #185） */
@@ -119,45 +142,67 @@ export const ContextMenu = memo(function ContextMenu({
       return;
     }
 
-    const margin = 8;
-    const width = menu.offsetWidth || 180;
-    const height = menu.offsetHeight || 120;
-    const maxLeft = Math.max(margin, window.innerWidth - width - margin);
-    const maxTop = Math.max(margin, window.innerHeight - height - margin);
-    const anchoredTop = anchorOrigin === 'bottom-left' ? y - height : y;
-
-    setPosition({
-      left: Math.min(Math.max(margin, x), maxLeft),
-      top: Math.min(Math.max(margin, anchoredTop), maxTop),
-    });
+    setPosition(
+      contextMenuViewport({
+        x,
+        y,
+        width: menu.offsetWidth || 180,
+        height: menu.offsetHeight || 120,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        anchorOrigin,
+      }),
+    );
   }, [anchorOrigin, x, y, items.length, layoutTick]);
 
-  const computeSubmenuPosition = (anchorEl: HTMLElement, panel: HTMLDivElement | null) => {
-    const margin = 8;
-    const gap = 4;
-    const targetRect = anchorEl.getBoundingClientRect();
-    const fallbackWidth = 180;
-    const fallbackHeight = 120;
-    const measuredWidth = panel?.offsetWidth ?? fallbackWidth;
-    const measuredHeight = panel?.offsetHeight ?? fallbackHeight;
+  const computeSubmenuPosition = useCallback(
+    (anchorEl: HTMLElement, panel: HTMLDivElement | null) => {
+      const margin = 8;
+      const gap = 4;
+      const targetRect = anchorEl.getBoundingClientRect();
+      const shellRect =
+        appearance === 'desktop-transcription'
+          ? (anchorEl.closest('[role="menu"]')?.getBoundingClientRect() ?? targetRect)
+          : targetRect;
+      const fallbackWidth = appearance === 'desktop-transcription' ? 264 : 180;
+      const fallbackHeight = 120;
+      const measuredWidth = panel?.offsetWidth || fallbackWidth;
+      const measuredHeight = panel?.offsetHeight || fallbackHeight;
 
-    const preferLeft = targetRect.right + gap;
-    const maxLeft = window.innerWidth - measuredWidth - margin;
-    const minLeft = margin;
-    let left = Math.min(Math.max(minLeft, preferLeft), Math.max(minLeft, maxLeft));
-    if (preferLeft > maxLeft) {
-      left = Math.max(minLeft, targetRect.left - measuredWidth - gap);
-    }
+      const preferLeft = shellRect.right + gap;
+      const maxLeft = window.innerWidth - measuredWidth - margin;
+      const minLeft = margin;
+      let left = Math.min(Math.max(minLeft, preferLeft), Math.max(minLeft, maxLeft));
+      if (preferLeft > maxLeft) {
+        left = Math.max(minLeft, shellRect.left - measuredWidth - gap);
+      }
 
-    const preferTop = targetRect.top;
-    const maxTop = window.innerHeight - measuredHeight - margin;
-    const top = Math.min(Math.max(margin, preferTop), Math.max(margin, maxTop));
+      const preferTop = targetRect.top;
+      const maxTop = window.innerHeight - measuredHeight - margin;
+      const top = Math.min(Math.max(margin, preferTop), Math.max(margin, maxTop));
 
-    return { left: Math.round(left), top: Math.round(top) };
-  };
+      return { left: Math.round(left), top: Math.round(top) };
+    },
+    [appearance],
+  );
+  const submenuPathKey = submenus.map((submenu) => submenu.path.join('.')).join('/');
+  useLayoutEffect(() => {
+    setSubmenus((current) => {
+      let changed = false;
+      const next = current.map((submenu, index) => {
+        const position = computeSubmenuPosition(
+          submenu.anchorEl,
+          submenuRefs.current[index] ?? null,
+        );
+        if (position.left === submenu.left && position.top === submenu.top) return submenu;
+        changed = true;
+        return { ...submenu, ...position };
+      });
+      return changed ? next : current;
+    });
+  }, [submenuPathKey, computeSubmenuPosition, layoutTick]);
 
-  // 子菜单不再做「panel 实测尺寸后二次 setSubmenus」的 layout 环：首开时 ref 由 0→实测宽会触发
-  // React #185。位置以 `computeSubmenuPosition(anchorEl, panel)` 初算为准（panel 空时用 fallback 尺寸）。
+  // Reposition only when the open path or window changes, never from items identity.
 
   const submenuCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelSubmenuClose = useCallback(() => {
@@ -167,14 +212,19 @@ export const ContextMenu = memo(function ContextMenu({
   }, []);
   useEffect(() => () => cancelSubmenuClose(), [cancelSubmenuClose]);
 
+  const scheduleSubmenuClose = (depth: number) => {
+    cancelSubmenuClose();
+    submenuCloseTimer.current = setTimeout(() => {
+      submenuCloseTimer.current = null;
+      setSubmenus((prev) => prev.slice(0, depth));
+    }, 280);
+  };
+
   const openSubmenuForItem = (itemPath: number[], target: HTMLElement, depth: number) => {
     cancelSubmenuClose();
     const children = getChildrenAtPath(itemPath);
     if (children.length === 0) {
-      submenuCloseTimer.current = setTimeout(() => {
-        submenuCloseTimer.current = null;
-        setSubmenus((prev) => prev.slice(0, depth));
-      }, 280);
+      scheduleSubmenuClose(depth);
       return;
     }
     const position = computeSubmenuPosition(target, submenuRefs.current[depth] ?? null);
@@ -263,7 +313,16 @@ export const ContextMenu = memo(function ContextMenu({
                 {...(item.searchField.testId ? { 'data-testid': item.searchField.testId } : {})}
                 onChange={(e) => item.searchField?.onChange(e.target.value)}
                 onBlur={(e) => item.searchField?.onBlur?.(e.target.value)}
-                onKeyDown={(e) => e.stopPropagation()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Tab') onClose();
+                  if (e.key === 'Escape') {
+                    if (depth > 0) {
+                      submenus[depth - 1]?.anchorEl.focus();
+                      setSubmenus((current) => current.slice(0, depth - 1));
+                    } else onClose();
+                  }
+                  e.stopPropagation();
+                }}
               />
             </label>
           </div>
@@ -276,17 +335,20 @@ export const ContextMenu = memo(function ContextMenu({
           className={[
             'context-menu-item',
             item.danger ? 'context-menu-danger' : '',
+            item.disabledReason ? 'has-reason' : '',
             item.variant === 'category' ? 'context-menu-item-category' : '',
             item.separatorBefore ? 'context-menu-item-separator-before' : '',
           ]
             .filter(Boolean)
             .join(' ')}
-          disabled={item.disabled}
+          disabled={item.disabled && !item.disabledReason}
+          aria-disabled={item.disabled || !!item.disabledReason || undefined}
+          aria-description={item.disabledReason}
+          aria-label={item.label}
+          title={item.disabledReason}
           {...(item.testId !== undefined ? { 'data-testid': item.testId } : {})}
           role={item.selectionState ? 'menuitemradio' : 'menuitem'}
-          aria-checked={
-            item.selectionState ? item.selectionState === 'selected' : undefined
-          }
+          aria-checked={item.selectionState ? item.selectionState === 'selected' : undefined}
           aria-haspopup={item.children && item.children.length > 0 ? 'menu' : undefined}
           aria-expanded={
             item.children && item.children.length > 0
@@ -297,9 +359,12 @@ export const ContextMenu = memo(function ContextMenu({
                 )
               : undefined
           }
-          onMouseEnter={(e) => openSubmenuForItem(itemPath, e.currentTarget, depth)}
-          onFocus={(e) => openSubmenuForItem(itemPath, e.currentTarget, depth)}
+          onMouseEnter={(e) => {
+            if (item.disabled || item.disabledReason) scheduleSubmenuClose(depth);
+            else openSubmenuForItem(itemPath, e.currentTarget, depth);
+          }}
           onClick={(e) => {
+            if (item.disabled || item.disabledReason) return;
             if (item.children && item.children.length > 0) {
               toggleSubmenuForItem(itemPath, e.currentTarget, depth);
               return;
@@ -311,6 +376,7 @@ export const ContextMenu = memo(function ContextMenu({
             requestLayoutRecalc();
           }}
           onMouseDown={(e) => {
+            if (item.disabled || item.disabledReason) return;
             if (item.children && item.children.length > 0) {
               e.preventDefault();
               toggleSubmenuForItem(itemPath, e.currentTarget, depth);
@@ -318,7 +384,7 @@ export const ContextMenu = memo(function ContextMenu({
           }}
         >
           <span className="context-menu-item-main">
-            {item.selectionState ? (
+            {item.selectionState && !(appearance === 'desktop-transcription' && item.icon) ? (
               <span
                 className={[
                   'context-menu-item-selection',
@@ -340,12 +406,19 @@ export const ContextMenu = memo(function ContextMenu({
                 {item.icon}
               </span>
             ) : null}
-            <span>{item.label}</span>
+            <span>
+              {item.label}
+              {item.disabledReason ? (
+                <small className="context-menu-item-reason">{item.disabledReason}</small>
+              ) : null}
+            </span>
           </span>
           <span className="context-menu-item-trailing">
             {item.meta ? <span className="context-menu-item-meta">{item.meta}</span> : null}
             {item.children && item.children.length > 0 ? (
-              <span className="context-menu-caret">›</span>
+              <span className="context-menu-caret" aria-hidden="true">
+                ›
+              </span>
             ) : (
               item.shortcut && <span className="context-menu-shortcut">{item.shortcut}</span>
             )}
@@ -354,14 +427,64 @@ export const ContextMenu = memo(function ContextMenu({
       );
     });
 
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, depth: number) => {
+    if ((event.target as HTMLElement).matches('input, textarea, select')) return;
+    const panel = event.currentTarget;
+    const entries = [
+      ...panel.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)'),
+    ];
+    const index = entries.indexOf(document.activeElement as HTMLButtonElement);
+    const key = event.key;
+    if (key === 'Tab') {
+      onClose();
+      return;
+    }
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+      event.preventDefault();
+      const next =
+        key === 'Home'
+          ? 0
+          : key === 'End'
+            ? entries.length - 1
+            : (index + (key === 'ArrowUp' ? -1 : 1) + entries.length) % entries.length;
+      entries[next]?.focus();
+    } else if (key === 'ArrowRight') {
+      event.preventDefault();
+      const owner = document.activeElement;
+      if (
+        owner instanceof HTMLButtonElement &&
+        owner.getAttribute('aria-haspopup') === 'menu' &&
+        owner.getAttribute('aria-disabled') !== 'true'
+      ) {
+        if (owner.getAttribute('aria-expanded') !== 'true') owner.click();
+        requestAnimationFrame(() =>
+          submenuRefs.current[depth]
+            ?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+            ?.focus(),
+        );
+      }
+    } else if (key === 'ArrowLeft' || key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (depth > 0) {
+        submenus[depth - 1]?.anchorEl.focus();
+        setSubmenus((current) => current.slice(0, depth - 1));
+      } else onClose();
+    }
+  };
+
   const node = (
     <>
       <div
         ref={ref}
-        className="context-menu"
+        className={`context-menu${appearance === 'desktop-transcription' ? ' desktop-tx-context-menu' : ''}`}
+        data-testid={testId}
         {...(style !== undefined ? { style } : {})}
         role="menu"
+        onMouseEnter={cancelSubmenuClose}
+        onMouseLeave={() => scheduleSubmenuClose(0)}
         onScroll={requestLayoutRecalc}
+        onKeyDown={(event) => onMenuKeyDown(event, 0)}
       >
         {renderMenuItems(items, 0)}
       </div>
@@ -379,6 +502,7 @@ export const ContextMenu = memo(function ContextMenu({
             className={[
               'context-menu',
               'context-menu-submenu',
+              appearance === 'desktop-transcription' ? 'desktop-tx-context-menu' : '',
               submenuOwner?.submenuClassName ?? '',
             ]
               .filter(Boolean)
@@ -391,8 +515,10 @@ export const ContextMenu = memo(function ContextMenu({
             }}
             role="menu"
             onMouseEnter={cancelSubmenuClose}
+            onMouseLeave={() => scheduleSubmenuClose(index)}
             onMouseDown={(event) => event.stopPropagation()}
             onScroll={requestLayoutRecalc}
+            onKeyDown={(event) => onMenuKeyDown(event, index + 1)}
           >
             {renderMenuItems(submenuItems, index + 1, submenu.path)}
           </div>

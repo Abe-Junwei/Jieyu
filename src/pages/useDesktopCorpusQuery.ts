@@ -76,6 +76,7 @@ export function useDesktopCorpusQuery(host: DesktopReadHost, sessionId: string) 
           manuscriptId: last.manuscriptId,
           layerId: last.layerId,
           startTime: last.startTime,
+          sortOrder: last.sortOrder,
           unitId: last.unitId,
         });
       })

@@ -1,35 +1,69 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { IconTipButton } from '../components/ui/IconTip';
+import { scriptLineHeightScale, storedFontSizeForLaneHeight } from '../utils/layerDisplayStyle';
 
 const MIN_LANE_HEIGHT = 28;
 
-/** Drag the bottom edge of a lane. The height is written when the pointer goes up. */
+/** Preview only; persistence stays in the existing layer-height command. */
 export function DesktopTranscriptionLaneResize(props: {
   label: string;
+  scriptTag?: string | null;
   onCommit: (height: number) => void;
 }) {
+  const cancelDrag = useRef(() => {});
+  useEffect(() => () => cancelDrag.current(), []);
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
+    cancelDrag.current();
     const lane = event.currentTarget.closest('.desktop-tx-lane');
     if (!(lane instanceof HTMLElement)) return;
     const startY = event.clientY;
     const start = lane.getBoundingClientRect().height;
+    const before = lane.style.getPropertyValue('--lane-height');
     const paint = (clientY: number) => {
       const next = Math.max(MIN_LANE_HEIGHT, Math.round(start + clientY - startY));
       lane.style.setProperty('--lane-height', `${next}px`);
+      const font = storedFontSizeForLaneHeight(
+        next,
+        scriptLineHeightScale(props.scriptTag ?? null),
+      );
+      lane.style.setProperty('--tx-widget-preview-font', `${font}px`);
       return next;
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('keydown', key, true);
+      lane.style.removeProperty('--tx-widget-preview-font');
+      cancelDrag.current = () => {};
+    };
+    const cancel = () => {
+      stop();
+      if (before) lane.style.setProperty('--lane-height', before);
+      else lane.style.removeProperty('--lane-height');
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        cancel();
+      }
     };
     const move = (pointer: PointerEvent) => {
       paint(pointer.clientY);
     };
     const up = (pointer: PointerEvent) => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      props.onCommit(paint(pointer.clientY));
+      const next = paint(pointer.clientY);
+      stop();
+      props.onCommit(next);
     };
+    cancelDrag.current = cancel;
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    window.addEventListener('keydown', key, true);
   };
   return (
     <IconTipButton

@@ -1,3 +1,4 @@
+import { hasUnitTextNotes } from './unitTextLayers';
 import type Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import {
@@ -301,23 +302,33 @@ export function undoUnitText(db: SqliteDatabase, undo: UnitTextUndo, afterText?:
     if (undo.prior.textExists) {
       if (currentText.id === null) {
         db.prepare(
-          `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, provenance_json, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, provenance_json, self_certainty, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         ).run(
-          randomUUID(),
+          undo.prior.textId ?? randomUUID(),
           undo.unitId,
           undo.textLayerId,
           context.role,
           undo.prior.text,
           undo.prior.provenanceJson,
+          undo.prior.selfCertainty,
           now,
         );
       } else {
         db.prepare(
-          'UPDATE unit_texts SET body = ?, provenance_json = ?, updated_at = ? WHERE id = ?',
-        ).run(undo.prior.text, undo.prior.provenanceJson, now, currentText.id);
+          'UPDATE unit_texts SET body = ?, provenance_json = ?, self_certainty = ?, updated_at = ? WHERE id = ?',
+        ).run(
+          undo.prior.text,
+          undo.prior.provenanceJson,
+          undo.prior.selfCertainty,
+          now,
+          currentText.id,
+        );
       }
-    } else if (currentText.id !== null && textAudioCount(db, currentText.id) > 0) {
+    } else if (
+      currentText.id !== null &&
+      (textAudioCount(db, currentText.id) > 0 || hasUnitTextNotes(db, currentText.id))
+    ) {
       db.prepare(
         'UPDATE unit_texts SET body = ?, provenance_json = NULL, updated_at = ? WHERE id = ?',
       ).run('', now, currentText.id);
@@ -658,6 +669,7 @@ function unitTextStillAfter(
   if (
     material.unitId !== undo.unitId ||
     text.body !== undo.after.text ||
+    text.selfCertainty !== undo.after.selfCertainty ||
     (text.id !== null) !== undo.after.textExists ||
     material.graphFingerprint !== undo.after.graphFingerprint ||
     material.analysisGeneration !== undo.after.analysisGeneration ||
@@ -729,7 +741,15 @@ function readUnitTextUndo(db: SqliteDatabase, undo: UnitTextUndo): Unit {
   if (
     !unit ||
     unit.text !== undo.prior.text ||
-    (text.id !== null) !== undo.prior.textExists ||
+    text.selfCertainty !== undo.prior.selfCertainty ||
+    ((text.id !== null) !== undo.prior.textExists &&
+      !(
+        undo.prior.textExists === false &&
+        text.id !== null &&
+        (textAudioCount(db, text.id) > 0 ||
+          hasUnitTextNotes(db, text.id) ||
+          text.selfCertainty !== null)
+      )) ||
     generation?.generation !== undo.after.manuscriptGeneration + 1
   ) {
     throw new Error('unit text undo readback failed');

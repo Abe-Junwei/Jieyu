@@ -1,76 +1,47 @@
+import { viewFailure } from './desktopTranscriptionViewHost';
+import { mergeMenuFailureKey } from './desktopTranscriptionMenuContext';
+import {
+  bindMergeShortcut,
+  mergeOffer,
+  mergeWriteInput,
+  frozenText,
+  sameText,
+  sameEditor,
+  samePair,
+  type MergeOffer,
+} from './desktopTranscriptionMerge';
+import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
-import { t, type Locale } from '../i18n';
+import { t } from '../i18n';
 import { useToast } from '../contexts/ToastContext';
 import {
   DesktopTranscriptionMergeDialog,
   type MergePreviewView,
 } from './DesktopTranscriptionMergeDialog';
-import { nextMergeId, timedUnits, type MergeSourceUnit } from './desktopTranscriptionMerge';
+import { mergeTargetIds, type MergeControllerInput } from './desktopTranscriptionMerge';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 
-interface FrozenText {
-  keep: string;
-  remove: string;
-}
-
-interface Offer {
-  preview: MergePreviewView;
-  frozen: FrozenText;
-}
-
-function frozenText(
-  textOf: (unitId: string) => string,
-  keepId: string,
-  removeId: string,
-): FrozenText {
-  return { keep: textOf(keepId), remove: textOf(removeId) };
-}
-
-function sameText(left: FrozenText, right: FrozenText): boolean {
-  return left.keep === right.keep && left.remove === right.remove;
-}
-
-function sameEditor(
-  now: {
-    sessionId: string | null;
-    textLayerId: string | null;
-    textOf: (unitId: string) => string;
-  },
-  sessionId: string,
-  textLayerId: string | null,
-  frozen: FrozenText,
-  preview: { keepId: string; removeId: string },
-): boolean {
-  const text = frozenText(now.textOf, preview.keepId, preview.removeId);
-  return now.sessionId === sessionId && now.textLayerId === textLayerId && sameText(text, frozen);
-}
-
-export function useDesktopTranscriptionMergeController(input: {
-  locale: Locale;
-  sessionId: string | null;
-  units: readonly MergeSourceUnit[];
-  selectedUnitId: string | null;
-  textLayerId: string | null;
-  textOf: (unitId: string) => string;
-  prepareText: () => Promise<boolean>;
-  onCommitted?: () => void;
-  desktopCall: ((sessionId: string, method: string, args: unknown) => Promise<unknown>) | undefined;
-  reload: () => Promise<unknown>;
-}) {
+export function useDesktopTranscriptionMergeController(input: MergeControllerInput) {
   const { showToast } = useToast();
   const live = useRef(input);
   live.current = input;
-  const [offer, setOffer] = useState<Offer | null>(null);
+  const [offer, setOffer] = useState<MergeOffer | null>(null);
   const askLatest = useRef<(unitId: string) => void>(() => undefined);
   const flight = useRef(0);
+  const submitted = useRef<ReturnType<typeof mergeWriteInput> | null>(null);
 
   async function ask(unitId: string) {
     const current = live.current;
-    const next = nextMergeId(timedUnits(current.units), unitId);
+    const ids = mergeTargetIds(
+      current.units,
+      unitId,
+      featureFlags.desktopTranscriptionBatchEditingEnabled ? current.selectedUnitIds : [],
+    );
+    const next = ids.at(-1) ?? null;
     const desktopCall = current.desktopCall;
     if (next === null || current.sessionId === null || !desktopCall) return;
     try {
-      // Finish blur/idle saves before freezing the database baseline.
+      // Persist the pending draft without promoting it to official text.
       if (!(await current.prepareText())) throw new Error('text save incomplete');
       if (
         live.current.sessionId !== current.sessionId ||
@@ -78,17 +49,25 @@ export function useDesktopTranscriptionMergeController(input: {
       )
         return;
       const preview = (await desktopCall(current.sessionId, 'units.mergePreview', {
-        keepId: unitId,
+        keepId: ids[0]!,
         removeId: next,
+        ...(ids.length > 2 ? { unitIds: ids } : {}),
       })) as MergePreviewView;
       const now = live.current;
-      if (now.sessionId === null || now.textLayerId !== current.textLayerId) return;
-      setOffer({
-        preview,
-        frozen: frozenText(now.textOf, preview.keepId, preview.removeId),
-      });
-    } catch {
-      showToast(t(current.locale, 'app.desktopTranscription.mergeFailed'), 'error');
+      if (now.sessionId !== current.sessionId || now.textLayerId !== current.textLayerId) return;
+      const open = mergeOffer(preview, now);
+      if (
+        open.frozen.sources.some(Boolean) ||
+        preview.texts?.some((row) => row.official !== '' || row.result !== '' || !!row.draft) ||
+        preview.earlier.length ||
+        preview.later.length ||
+        preview.droppedTimes?.length ||
+        preview.noteCount
+      )
+        setOffer(open);
+      else await confirm([], [], open);
+    } catch (error) {
+      showToast(viewFailure(error, t(current.locale, mergeMenuFailureKey(error))), 'error');
     }
   }
   askLatest.current = (unitId) => {
@@ -98,24 +77,63 @@ export function useDesktopTranscriptionMergeController(input: {
   async function confirm(
     discardAudioIds: string[],
     textOverrides: { layerId: string; text: string }[],
+    open = offer,
   ) {
     const current = live.current;
-    const open = offer;
     const desktopCall = current.desktopCall;
     if (open === null || current.sessionId === null || !desktopCall) return;
-    const seen = frozenText(current.textOf, open.preview.keepId, open.preview.removeId);
+    const mine = flight.current;
+    const pending = submitted.current;
+    if (pending?.operationId === open.operationId) {
+      let found: { status: string };
+      try {
+        found = (await desktopCall(current.sessionId, 'units.inspectEdit', {
+          operationId: pending.operationId,
+          kind: 'merge',
+          payload: pending,
+        })) as { status: string };
+        if (found.status !== 'committed' && found.status !== 'not-submitted')
+          throw new Error('merge outcome unknown');
+      } catch (error) {
+        if (mine !== flight.current) return;
+        showToast(
+          viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed')),
+          'error',
+        );
+        return;
+      }
+      if (
+        mine !== flight.current ||
+        live.current.sessionId !== current.sessionId ||
+        live.current.textLayerId !== current.textLayerId
+      )
+        return;
+      if (found.status === 'committed') {
+        submitted.current = null;
+        setOffer(null);
+        current.onCommitted?.();
+        await current.reload();
+        return;
+      }
+    }
+    const seen = frozenText(
+      current.textOf,
+      open.preview.keepId,
+      open.preview.removeId,
+      open.preview.unitIds,
+    );
     if (!sameText(seen, open.frozen)) return;
     const sessionId = current.sessionId;
     const layerId = current.textLayerId;
     const discard = [...discardAudioIds].sort();
-    const mine = flight.current;
-    const pair = { keepId: open.preview.keepId, removeId: open.preview.removeId };
+    const pair = {
+      keepId: open.preview.keepId,
+      removeId: open.preview.removeId,
+      ...(open.preview.unitIds === undefined ? {} : { unitIds: open.preview.unitIds }),
+    };
     const showStale = (preview: MergePreviewView) => {
       const now = live.current;
-      setOffer({
-        preview,
-        frozen: frozenText(now.textOf, preview.keepId, preview.removeId),
-      });
+      setOffer(mergeOffer(preview, now));
       showToast(t(now.locale, 'app.desktopTranscription.mergeStale'), 'error');
     };
     const hold = async (): Promise<boolean> => {
@@ -126,10 +144,7 @@ export function useDesktopTranscriptionMergeController(input: {
       const preview = (await call(now.sessionId, 'units.mergePreview', pair)) as MergePreviewView;
       if (mine !== flight.current) return true;
       const fresh = live.current;
-      setOffer({
-        preview,
-        frozen: frozenText(fresh.textOf, preview.keepId, preview.removeId),
-      });
+      setOffer(mergeOffer(preview, fresh));
       return true;
     };
     try {
@@ -161,59 +176,62 @@ export function useDesktopTranscriptionMergeController(input: {
       ) {
         return;
       }
-      const text = frozenText(now.textOf, open.preview.keepId, open.preview.removeId);
-      await createDesktopClient({ desktopCall: now.desktopCall }).mergeUnits(now.sessionId, {
-        ...pair,
-        separator: ' ',
+      const text = frozenText(
+        now.textOf,
+        open.preview.keepId,
+        open.preview.removeId,
+        open.preview.unitIds,
+      );
+      submitted.current = mergeWriteInput(
+        open,
+        now.textLayerId,
+        text,
         baseline,
-        ...(textOverrides.length === 0 ? {} : { textOverrides }),
-        ...(discard.length === 0 ? {} : { discardAudioIds: discard }),
-        ...(now.textLayerId === null
-          ? {}
-          : {
-              textLayerId: now.textLayerId,
-              keepText: text.keep,
-              removeText: text.remove,
-            }),
-      });
-    } catch {
+        discard,
+        textOverrides,
+      );
+      await createDesktopClient({ desktopCall: now.desktopCall }).mergeUnits(
+        now.sessionId,
+        submitted.current,
+      );
+    } catch (error) {
       if (mine !== flight.current) return;
-      showToast(t(current.locale, 'app.desktopTranscription.mergeFailed'), 'error');
+      showToast(
+        viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed')),
+        'error',
+      );
       return;
     }
     setOffer(null);
+    submitted.current = null;
     current.onCommitted?.();
     await current.reload();
   }
 
+  useEffect(
+    () =>
+      bindMergeShortcut({
+        blocked: offer !== null,
+        selected: () => live.current.selectedUnitId,
+        ask: (unitId) => askLatest.current(unitId),
+      }),
+    [offer],
+  );
+
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
-      if (event.key.toLowerCase() !== 'm') return;
-      const page = live.current;
-      if (offer) {
-        event.preventDefault();
-        return;
-      }
-      const target = event.target;
-      const field =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLElement && target.isContentEditable);
-      const annotation =
-        target instanceof HTMLElement && target.closest('.timeline-annotation-input') !== null;
-      if (field && !annotation) return;
-      event.preventDefault();
-      const unitId = page.selectedUnitId;
-      if (unitId === null) return;
-      askLatest.current(unitId);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [offer]);
+    flight.current += 1;
+    setOffer(null);
+  }, [input.sessionId, input.textLayerId, input.viewRevision]);
 
   const seen =
-    offer === null ? null : frozenText(input.textOf, offer.preview.keepId, offer.preview.removeId);
+    offer === null
+      ? null
+      : frozenText(
+          input.textOf,
+          offer.preview.keepId,
+          offer.preview.removeId,
+          offer.preview.unitIds,
+        );
   const stale = offer !== null && seen !== null && !sameText(seen, offer.frozen);
   const seenKeep = seen?.keep;
   const seenRemove = seen?.remove;
@@ -223,7 +241,6 @@ export function useDesktopTranscriptionMergeController(input: {
     const desktopCall = current.desktopCall;
     if (current.sessionId === null || desktopCall === undefined) return;
     let dead = false;
-    const next = { keep: seenKeep, remove: seenRemove };
     void current
       .prepareText()
       .then((saved) => {
@@ -232,15 +249,19 @@ export function useDesktopTranscriptionMergeController(input: {
         return desktopCall(current.sessionId!, 'units.mergePreview', {
           keepId: offer.preview.keepId,
           removeId: offer.preview.removeId,
+          ...(offer.preview.unitIds === undefined ? {} : { unitIds: offer.preview.unitIds }),
         });
       })
       .then((value) => {
         if (dead) return;
-        setOffer({ preview: value as MergePreviewView, frozen: next });
+        setOffer(mergeOffer(value as MergePreviewView, live.current));
       })
-      .catch(() => {
+      .catch((error) => {
         if (!dead) {
-          showToast(t(current.locale, 'app.desktopTranscription.mergeFailed'), 'error');
+          showToast(
+            viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed')),
+            'error',
+          );
         }
       });
     return () => {
@@ -267,19 +288,12 @@ export function useDesktopTranscriptionMergeController(input: {
 
   return {
     dialog,
-    canMerge: (unitId: string) => nextMergeId(timedUnits(live.current.units), unitId) !== null,
+    canMerge: (unitId: string) =>
+      mergeTargetIds(
+        live.current.units,
+        unitId,
+        featureFlags.desktopTranscriptionBatchEditingEnabled ? live.current.selectedUnitIds : [],
+      ).length > 1,
     ask,
   };
-}
-
-function samePair(opened: MergePreviewView, fresh: MergePreviewView): boolean {
-  const ids = (preview: MergePreviewView) =>
-    [...preview.earlier, ...preview.later].map((clip) => clip.id).join('\n');
-  return (
-    opened.keepId === fresh.keepId &&
-    opened.removeId === fresh.removeId &&
-    opened.gapMs === fresh.gapMs &&
-    opened.noteCount === fresh.noteCount &&
-    ids(opened) === ids(fresh)
-  );
 }

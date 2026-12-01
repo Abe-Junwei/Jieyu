@@ -1,9 +1,8 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { MenuFlyout, SideList } from './DesktopTranscriptionMenuFlyout';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { t, type Locale } from '../i18n';
+import { t, tf, type Locale } from '../i18n';
 import { useLocalFonts } from '../hooks/fonts/useLocalFonts';
-import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import {
   fontPresetChoices,
   layerStyleMenuContext,
@@ -18,6 +17,7 @@ import {
 
 export interface LayerStyleFields {
   languageId: string | null;
+  orthographyApplicable?: boolean;
   orthographyId: string | null;
   orthographyName: string;
   scriptTag: string | null;
@@ -40,6 +40,8 @@ export function layerStyleFields(
   layer:
     | {
         languageId?: string | null;
+        contentType?: string;
+        modality?: string;
         orthographyId?: string | null;
         orthographyName?: Record<string, string> | null;
         orthographyScriptTag?: string | null;
@@ -51,9 +53,10 @@ export function layerStyleFields(
     | undefined,
   locale: string,
 ): LayerStyleFields | undefined {
-  if (layer === undefined) return undefined;
+  if (layer === undefined || layer.modality === 'audio') return undefined;
   return {
     languageId: layer.languageId ?? null,
+    orthographyApplicable: layer.contentType !== 'point',
     orthographyId: layer.orthographyId ?? null,
     orthographyName: labelOf(layer.orthographyName ?? undefined, locale),
     scriptTag: layer.orthographyScriptTag ?? null,
@@ -98,100 +101,7 @@ export function readOrthographyRows(
   });
 }
 
-function foldFontQuery(value: string): string {
-  return value
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[\s._-]+/g, '');
-}
-
-function SideList(props: {
-  label: string;
-  valueLabel: string;
-  open: boolean;
-  disabled?: boolean;
-  options: { id: string; label: string; selected: boolean; extra?: string[] }[];
-  search?: { label: string; placeholder: string; emptyLabel: string };
-  onToggle: () => void;
-  onPick: (id: string) => void;
-}) {
-  const flyoutRef = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState('');
-  if (!props.open && query !== '') setQuery('');
-  const needle = foldFontQuery(query);
-  const options =
-    props.search === undefined || needle.length === 0
-      ? props.options
-      : props.options.filter((option) =>
-          [option.label, ...(option.extra ?? [])].some((part) =>
-            foldFontQuery(part).includes(needle),
-          ),
-        );
-  useLayoutEffect(() => {
-    const node = flyoutRef.current;
-    if (node === null) return;
-    const box = node.getBoundingClientRect();
-    if (box.right > window.innerWidth - 8) node.classList.add('is-left');
-    const room = window.innerHeight - box.top - 8;
-    if (box.height > room) node.style.maxHeight = `${Math.max(room, 32)}px`;
-  }, [props.open, options.length]);
-  return (
-    <div className="desktop-tx-layer-menu__sub">
-      <button
-        type="button"
-        className="desktop-tx-layer-menu__sub-trigger"
-        aria-expanded={props.open}
-        aria-haspopup="menu"
-        disabled={props.disabled === true}
-        onClick={props.onToggle}
-      >
-        <span>{props.label}</span>
-        <span className="desktop-tx-layer-menu__sub-value">{props.valueLabel}</span>
-        {props.open ? null : (
-          <JieyuIcon name="ChevronRight" aria-hidden className={JIEYU_ICON_INLINE} />
-        )}
-      </button>
-      {props.open ? (
-        <div
-          ref={flyoutRef}
-          className="desktop-tx-menu desktop-tx-layer-menu__flyout"
-          role="menu"
-          aria-label={props.label}
-        >
-          {props.search === undefined ? null : (
-            <input
-              type="text"
-              className="desktop-tx-layer-menu__search"
-              aria-label={props.search.label}
-              placeholder={props.search.placeholder}
-              value={query}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          )}
-          {props.search !== undefined && needle.length > 0 && options.length === 0 ? (
-            <div className="desktop-tx-layer-menu__empty">{props.search.emptyLabel}</div>
-          ) : null}
-          {options.map((option) => (
-            <button
-              key={`${option.id}:${option.label}`}
-              type="button"
-              role="menuitemradio"
-              aria-checked={option.selected}
-              className={option.selected ? 'is-on' : undefined}
-              onClick={() => props.onPick(option.id)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function labelOf(name: Record<string, string> | undefined, locale: string): string {
+export function labelOf(name: Record<string, string> | undefined, locale: string): string {
   if (name === undefined) return '';
   const preferred = locale.startsWith('zh') ? name.zh : name.en;
   return (preferred ?? name.zh ?? name.en ?? Object.values(name)[0] ?? '').trim();
@@ -232,55 +142,6 @@ function useOrthographyOptions(
   return options;
 }
 
-function MenuFlyout(props: {
-  label: string;
-  value?: string;
-  panel?: boolean;
-  open: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  const flyoutRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const node = flyoutRef.current;
-    if (node === null) return;
-    const box = node.getBoundingClientRect();
-    if (box.right > window.innerWidth - 8) node.classList.add('is-left');
-    if (props.panel === true) return;
-    const room = window.innerHeight - box.top - 8;
-    if (box.height > room) node.style.maxHeight = `${Math.max(room, 32)}px`;
-  }, [props.open, props.panel]);
-  return (
-    <div className="desktop-tx-layer-menu__sub">
-      <button
-        type="button"
-        className="desktop-tx-layer-menu__sub-trigger"
-        aria-expanded={props.open}
-        aria-haspopup={props.panel === true ? 'true' : 'menu'}
-        onClick={props.onToggle}
-      >
-        <span>{props.label}</span>
-        {props.value === undefined ? null : (
-          <span className="desktop-tx-layer-menu__sub-value">{props.value}</span>
-        )}
-        <span className="desktop-tx-layer-menu__sub-mark" aria-hidden>
-          <JieyuIcon name="ChevronRight" className={JIEYU_ICON_INLINE} />
-        </span>
-      </button>
-      {props.open ? (
-        <div
-          ref={flyoutRef}
-          className={`desktop-tx-menu desktop-tx-layer-menu__flyout${props.panel === true ? ' is-panel' : ''}`}
-          role={props.panel === true ? 'group' : 'menu'}
-          aria-label={props.label}
-        >
-          {props.children}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 const LANE_MODES = [
   ['single', 'app.desktopTranscription.laneSingle'],
   ['auto', 'app.desktopTranscription.laneAuto'],
@@ -302,6 +163,7 @@ function LayerCommandMenu(props: {
           <button
             type="button"
             role="menuitem"
+            aria-label={item.label}
             className={item.danger === true ? 'is-danger' : undefined}
             aria-disabled={item.disabledReason === undefined ? undefined : true}
             {...(item.disabledReason === undefined
@@ -313,6 +175,9 @@ function LayerCommandMenu(props: {
             }}
           >
             {item.label}
+            {item.disabledReason ? (
+              <small className="context-menu-item-reason">{item.disabledReason}</small>
+            ) : null}
           </button>
         </Fragment>
       ))}
@@ -321,14 +186,29 @@ function LayerCommandMenu(props: {
 }
 
 export interface LayerCreateActions {
-  layers: readonly { id: string; name: Record<string, string> }[];
+  layers: readonly {
+    id: string;
+    name: Record<string, string>;
+    contentType?: string;
+    tierType?: string;
+    modality?: string;
+  }[];
+  links?: readonly { layerId: string; hostLayerId: string; isPreferred?: boolean }[];
+  hostId?: string | null;
+  scopeKey?: string;
+  hostName?: string;
   canCreatePoint?: boolean;
   onCreate: (
     kind: 'transcription' | 'translation' | 'orthography' | 'point',
     label: string,
     sourceLayerId?: string,
   ) => void;
-  onCreatePair: (kind: 'voice' | 'oral', audioName: string, textName: string) => void;
+  onCreatePair: (
+    kind: 'voice' | 'oral',
+    audioName: string,
+    textName: string,
+    sourceLayerId?: string,
+  ) => void;
 }
 
 function LayerCreateMenu(props: {
@@ -337,6 +217,32 @@ function LayerCreateMenu(props: {
   onToggle: () => void;
   create: LayerCreateActions;
 }) {
+  const missingHost = props.create.hostId === null;
+  const hostReason = missingHost
+    ? t(props.locale, 'app.desktopTranscription.menuHostMissing')
+    : undefined;
+  const pairReason = (kind: 'voice' | 'oral') =>
+    hostReason ??
+    (props.create.layers.some(
+      (layer) =>
+        layer.modality === 'audio' &&
+        layer.contentType === (kind === 'voice' ? 'transcription' : 'translation') &&
+        props.create.links?.some(
+          (link) =>
+            link.layerId === layer.id &&
+            link.hostLayerId === props.create.hostId &&
+            link.isPreferred,
+        ),
+    )
+      ? t(props.locale, 'app.desktopTranscription.recordingPairExists')
+      : undefined);
+  const hostedLabel = (label: string) =>
+    props.create.hostName
+      ? tf(props.locale, 'app.desktopTranscription.menuForHost', {
+          action: label,
+          name: props.create.hostName,
+        })
+      : label;
   const name = (key: Parameters<typeof t>[1]) =>
     nextLayerName(t(props.locale, key), props.create.layers, props.locale);
   return (
@@ -360,28 +266,42 @@ function LayerCreateMenu(props: {
       <button
         type="button"
         role="menuitem"
+        aria-disabled={missingHost || undefined}
+        aria-description={hostReason}
+        title={hostReason}
         onClick={() =>
+          !missingHost &&
           props.create.onCreate('orthography', name('app.desktopTranscription.orthographyName'))
         }
       >
-        {t(props.locale, 'app.desktopTranscription.orthographyAdd')}
+        {hostedLabel(t(props.locale, 'app.desktopTranscription.orthographyAdd'))}
+        {hostReason ? <small className="context-menu-item-reason">{hostReason}</small> : null}
       </button>
       <button
         type="button"
         role="menuitem"
+        aria-disabled={missingHost || undefined}
+        aria-description={hostReason}
+        title={hostReason}
         onClick={() =>
+          !missingHost &&
           props.create.onCreate(
             'translation',
             name('app.desktopTranscription.contextLayerTranslation'),
           )
         }
       >
-        {t(props.locale, 'transcription.laneHeader.layer.createTranslation')}
+        {hostedLabel(t(props.locale, 'transcription.laneHeader.layer.createTranslation'))}
+        {hostReason ? <small className="context-menu-item-reason">{hostReason}</small> : null}
       </button>
       <button
         type="button"
         role="menuitem"
+        aria-disabled={!!pairReason('voice') || undefined}
+        aria-description={pairReason('voice')}
+        title={pairReason('voice')}
         onClick={() =>
+          !pairReason('voice') &&
           props.create.onCreatePair(
             'voice',
             name('app.desktopTranscription.contextLayerVoice'),
@@ -389,12 +309,19 @@ function LayerCreateMenu(props: {
           )
         }
       >
-        {t(props.locale, 'transcription.laneHeader.layer.createVoice')}
+        {hostedLabel(t(props.locale, 'transcription.laneHeader.layer.createVoice'))}
+        {pairReason('voice') ? (
+          <small className="context-menu-item-reason">{pairReason('voice')}</small>
+        ) : null}
       </button>
       <button
         type="button"
         role="menuitem"
+        aria-disabled={!!pairReason('oral') || undefined}
+        aria-description={pairReason('oral')}
+        title={pairReason('oral')}
         onClick={() =>
+          !pairReason('oral') &&
           props.create.onCreatePair(
             'oral',
             name('app.desktopTranscription.contextLayerOral'),
@@ -402,7 +329,10 @@ function LayerCreateMenu(props: {
           )
         }
       >
-        {t(props.locale, 'transcription.laneHeader.layer.createOral')}
+        {hostedLabel(t(props.locale, 'transcription.laneHeader.layer.createOral'))}
+        {pairReason('oral') ? (
+          <small className="context-menu-item-reason">{pairReason('oral')}</small>
+        ) : null}
       </button>
       <button
         type="button"
@@ -431,9 +361,11 @@ export function DesktopLayerHeaderMenu(props: {
   x: number;
   y: number;
   onCollapse: () => void;
+  collapsed?: boolean;
   lane?: {
     mode: 'single' | 'auto' | 'one-per-speaker';
     conflicts: boolean;
+    lockable?: boolean;
     onMode: (mode: 'single' | 'auto' | 'one-per-speaker') => void;
     onLock: () => void;
     onClearConflicts: () => void;
@@ -448,6 +380,19 @@ export function DesktopLayerHeaderMenu(props: {
   onApply?: (change: LayerStyleChange) => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    const panel = panelRef.current;
+    panel?.querySelector<HTMLButtonElement>('button')?.focus();
+    return () => {
+      if (
+        previous instanceof HTMLElement &&
+        previous.isConnected &&
+        (document.activeElement === document.body || panel?.contains(document.activeElement))
+      )
+        previous.focus();
+    };
+  }, []);
   const [place, setPlace] = useState({ x: props.x, y: props.y });
   const [flyout, setFlyout] = useState<
     'layer' | 'create' | 'lane' | 'style' | 'orthography' | null
@@ -480,6 +425,12 @@ export function DesktopLayerHeaderMenu(props: {
   );
   const deleteCommand = props.commands?.find((item) => item.id === 'delete');
   const layerCommands = props.commands?.filter((item) => item.id !== 'delete') ?? [];
+  const lockReason =
+    props.lane?.mode === 'single'
+      ? t(props.locale, 'app.desktopTranscription.laneLockSingle')
+      : props.lane?.lockable === false
+        ? t(props.locale, 'app.desktopTranscription.laneLockNeedsSpeaker')
+        : undefined;
   const picked = orthographies.find((item) => item.id === style?.fields.orthographyId);
   const styleFields =
     style === null
@@ -505,9 +456,60 @@ export function DesktopLayerHeaderMenu(props: {
       style={{ left: place.x, top: place.y }}
       onPointerDown={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.preventDefault()}
+      onKeyDown={(event) => {
+        if (
+          (event.target as HTMLElement).matches('input, textarea, select') &&
+          event.key !== 'Escape'
+        )
+          return;
+        const active = document.activeElement as HTMLElement;
+        const panel = active?.closest('[role="menu"]') ?? panelRef.current;
+        const buttons = [...(panel?.querySelectorAll<HTMLButtonElement>('button') ?? [])].filter(
+          (button) =>
+            !button.disabled &&
+            button.closest('[role="menu"]') ===
+              (panel?.getAttribute('role') === 'menu' ? panel : null),
+        );
+        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+          event.preventDefault();
+          event.stopPropagation();
+          const index = buttons.indexOf(active as HTMLButtonElement);
+          const next =
+            event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? buttons.length - 1
+                : (index + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
+          buttons[next]?.focus();
+        } else if (event.key === 'ArrowRight' && active?.hasAttribute('aria-haspopup')) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (active.getAttribute('aria-expanded') !== 'true') active.click();
+          requestAnimationFrame(() =>
+            active.parentElement
+              ?.querySelector<HTMLElement>(
+                '.desktop-tx-layer-menu__flyout input, .desktop-tx-layer-menu__flyout button',
+              )
+              ?.focus(),
+          );
+        } else if ((event.key === 'Escape' || event.key === 'ArrowLeft') && flyout !== null) {
+          event.preventDefault();
+          event.stopPropagation();
+          const trigger = active
+            .closest('.desktop-tx-layer-menu__sub')
+            ?.querySelector<HTMLButtonElement>(':scope > button');
+          setFlyout(null);
+          trigger?.focus();
+        }
+      }}
     >
       <button type="button" role="menuitem" onClick={props.onCollapse}>
-        {t(props.locale, 'app.desktopTranscription.layerCollapse')}
+        {t(
+          props.locale,
+          props.collapsed
+            ? 'app.desktopTranscription.layerExpand'
+            : 'app.desktopTranscription.layerCollapse',
+        )}
       </button>
       {props.onCommand === undefined || layerCommands.length === 0 ? null : (
         <LayerCommandMenu
@@ -551,19 +553,17 @@ export function DesktopLayerHeaderMenu(props: {
           <button
             type="button"
             role="menuitem"
-            aria-disabled={props.lane.mode === 'single' ? true : undefined}
-            {...(props.lane.mode === 'single'
-              ? {
-                  title: t(props.locale, 'app.desktopTranscription.laneLockSingle'),
-                  'aria-description': t(props.locale, 'app.desktopTranscription.laneLockSingle'),
-                }
-              : {})}
+            aria-label={t(props.locale, 'app.desktopTranscription.laneLock')}
+            aria-disabled={!!lockReason || undefined}
+            title={lockReason}
+            aria-description={lockReason}
             onClick={() => {
-              if (props.lane?.mode === 'single') return;
+              if (lockReason) return;
               props.lane?.onLock();
             }}
           >
             {t(props.locale, 'app.desktopTranscription.laneLock')}
+            {lockReason ? <small className="context-menu-item-reason">{lockReason}</small> : null}
           </button>
           {props.lane.conflicts ? (
             <button type="button" role="menuitem" onClick={props.lane.onClearConflicts}>
@@ -572,7 +572,9 @@ export function DesktopLayerHeaderMenu(props: {
           ) : null}
         </MenuFlyout>
       )}
-      {style === null || styleFields === null ? null : (
+      {style === null ||
+      styleFields === null ||
+      style.fields.orthographyApplicable === false ? null : (
         <SideList
           label={t(props.locale, 'app.desktopTranscription.layerStyleOrthography')}
           valueLabel={
@@ -582,6 +584,11 @@ export function DesktopLayerHeaderMenu(props: {
           }
           open={flyout === 'orthography'}
           disabled={style.fields.languageId === null}
+          disabledReason={
+            style.fields.languageId === null
+              ? t(props.locale, 'app.desktopTranscription.menuLanguageMissing')
+              : undefined
+          }
           options={[
             {
               id: '',
@@ -615,9 +622,18 @@ export function DesktopLayerHeaderMenu(props: {
             type="button"
             role="menuitem"
             className="is-danger"
-            onClick={() => props.onCommand?.('delete')}
+            aria-label={deleteCommand.label}
+            aria-disabled={!!deleteCommand.disabledReason || undefined}
+            aria-description={deleteCommand.disabledReason}
+            title={deleteCommand.disabledReason}
+            onClick={() => {
+              if (!deleteCommand.disabledReason) props.onCommand?.('delete');
+            }}
           >
             {deleteCommand.label}
+            {deleteCommand.disabledReason ? (
+              <small className="context-menu-item-reason">{deleteCommand.disabledReason}</small>
+            ) : null}
           </button>
         </>
       )}

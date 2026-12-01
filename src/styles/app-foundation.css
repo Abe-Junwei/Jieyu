@@ -6,6 +6,7 @@
 
 @import './global.css'; /* layer: reset (implicitly uses default) */
 @import './foundation/jieyu-icon.css'; /* components — Lucide 图标尺寸档 */
+@import './foundation/self-certainty.css';
 @import './foundation/control-primitives.css'; /* components */
 @import './foundation/global-toast.css'; /* components */
 @import './pages/app-shell-layout.css'; /* components */

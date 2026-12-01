@@ -18,7 +18,8 @@ describe('segmentMenuActions', () => {
       canMerge: () => true,
       onMerge,
     });
-    expect(sub.canMerge).toBe(false);
+    expect(sub.canMerge).toBeUndefined();
+    expect(sub.onAskMerge).toBeUndefined();
     sub.onAskMerge?.();
     expect(onMerge).toHaveBeenCalledOnce();
   });

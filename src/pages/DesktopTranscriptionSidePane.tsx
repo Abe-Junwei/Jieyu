@@ -1,3 +1,4 @@
+import type { SpeakerDirectoryProps } from './DesktopTranscriptionSpeakerDirectory';
 import type { Locale } from '../i18n';
 import { DesktopTranscriptionContextColumn } from './DesktopTranscriptionContextColumn';
 import type { LayerListRequest } from './DesktopTranscriptionLayerList';
@@ -32,6 +33,7 @@ interface SideModel {
 /** Context column for one manuscript: the layer list calls the layer controller. */
 export function DesktopTranscriptionSidePane(props: {
   locale: Locale;
+  speakerDirectory?: SpeakerDirectoryProps | undefined;
   model: SideModel | null;
   units: readonly DesktopPlaybackUnit[];
   durationLabel: string | null;
@@ -41,11 +43,13 @@ export function DesktopTranscriptionSidePane(props: {
   layerRequest?: LayerListRequest | null;
   onOpen: (manuscriptId: string, layerId?: string) => void;
   onSelectUnit: (unitId: string) => void;
+  onDetachRecording?: (() => void) | undefined;
 }) {
   const model = props.model;
   return (
     <DesktopTranscriptionContextColumn
       locale={props.locale}
+      speakerDirectory={props.speakerDirectory}
       manuscripts={model?.manuscripts ?? []}
       manuscriptId={model?.manuscriptId ?? null}
       layerId={model?.layerId ?? null}
@@ -89,6 +93,7 @@ export function DesktopTranscriptionSidePane(props: {
       selectedUnitId={props.selectedUnitId}
       onSelectManuscript={(manuscriptId) => props.onOpen(manuscriptId)}
       onSelectUnit={props.onSelectUnit}
+      {...(props.onDetachRecording ? { onDetachRecording: props.onDetachRecording } : {})}
     />
   );
 }

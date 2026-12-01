@@ -4,9 +4,9 @@
 
 仓库里的 [`docs/`](../docs/README.md) 继续放工程师文档（ADR、架构、开发、执行、wayfinder）。不要把 `docs/` 改成 VitePress 源码，也不要用本站替换 [DeepWiki](https://deepwiki.com/Abe-Junwei/Jieyu)。
 
-| 读者 | 去哪里 |
-| --- | --- |
-| 使用解语 | 本目录，发布后为 <https://abe-junwei.github.io/Jieyu/> |
+| 读者           | 去哪里                                                                            |
+| -------------- | --------------------------------------------------------------------------------- |
+| 使用解语       | 本目录，发布后为 <https://abe-junwei.github.io/Jieyu/>                            |
 | 改代码、看架构 | [DeepWiki](https://deepwiki.com/Abe-Junwei/Jieyu) 与 [`docs/`](../docs/README.md) |
 
 包管理与仓库根目录一致，使用 **npm**（根目录没有 pnpm workspace）。本目录有自己的 `package.json`，不写入应用依赖。
@@ -28,12 +28,14 @@ npm run docs:build
 npm run docs:preview
 ```
 
-`docs:build` 的产物在 `user-guide/.vitepress/dist/`（已 gitignore）。
+`docs:preview` 固定读取 `.vitepress/dist/web/`（与 `docs:build` 一致）。若尚未构建，命令会直接失败并提示先 build。
+
+`docs:build` 的产物在 `user-guide/.vitepress/dist/web/`；`docs:build:desktop` 在 `.vitepress/dist/desktop/`（均已 gitignore）。`guide:check desktop|web` 会核对文章是否齐全，以及 build-info 中的版本、源摘要与当前源码是否一致。打包前 `electron-builder` 的 `beforePack` 会强制重建并检查桌面说明。
 
 ## 加一页
 
 1. 在 `src/` 新增 Markdown（英文占位放在 `src/en/`）。
-2. 把标题加进 `.vitepress/config.mjs` 的中文侧栏 `zhSidebar`。
+2. 在 `guide.json` 登记稳定 ID、源文件、文章状态和关联场景；导航由清单生成。草稿只在开发预览中可见，不进入交付构建。boundary 文章须在 H1 后紧接 `::: info 适用范围`（英文页用 `Scope`），写明已核对与未核对的部分；缺少时 `guide:check` 失败。
 3. 再跑一次 `npm run docs:build`。
 
 ## GitHub Pages
@@ -55,3 +57,83 @@ npm run docs:preview
 5. 若设置页给出的 URL 路径或大小写不同，把 `.vitepress/config.mjs` 里的 `pagesBase` 改成该路径（前后都要有 `/`），再构建部署。
 
 站点 `base` 现为 `/Jieyu/`，对应上面的项目页地址。
+
+## Electron 内嵌帮助验证
+
+先在本目录运行 `npm ci`，再回到仓库根目录：
+
+```bash
+npm run test:e2e:desktop-project -- --grep "manual:"
+```
+
+运行器先构建桌面说明，再启用测试用帮助入口；产品 flag 默认值不受影响。本机窗口默认隐藏。
+用例验证无项目时打开、权限隔离、阻断外网请求后的本地阅读与中文标题搜索、章节跳转、重载/重复打开/关闭，以及编辑草稿保留。
+草稿用例在断言后显式保存临时项目用于清理，不代替带草稿退出或重开读回验收。
+另可设置 `JIEYU_PACKAGED_APP` 为构建出的可执行文件，直接用 Playwright 运行 `manual-flow.spec.ts` 的 `guide is embedded` 用例；会移除开发服务器地址。macOS 未签名目录包已定向验证，仍不代表 DMG 安装、Windows、所有中文词语的搜索召回或录音中窗口保护通过。
+
+### 保存读回与候选图
+
+`manual:` 用例包含 en-US、zh-CN 两条显式保存后关闭重开测试，检查真实翻译控件、保存后列表以及新进程打开后的正文。
+候选图只在读回断言成功后生成到 `test-results`，旁边 JSON 记录合成 fixture、语言、主题、窗口尺寸/缩放、运行时、脏工作区状态和主进程/preload/图片摘要；CI 同时保存两类工件。
+快速开始工作区候选：`npm run test:e2e:desktop-project -- --grep "from-empty import"` → `from-empty-practice-candidate.png` + `.json`（zh-CN、light、1440×960）。显式保存用例另有候选图。`dirty: true` 不得提升。按 [ADR-0145](../docs/adr/0145-formal-user-guide-synthetic-images-in-git.md)，审过的合成图写入 `src/public/images/`，并登记 [`screenshots.manifest.json`](./screenshots.manifest.json)；`guide:check` 校验关联、sha256、未登记 PNG 与体积预算。首张正式图：`getting-started-practice-edit`（快速开始「播放并编辑」）。
+
+## 随功能变更维护
+
+`npm run check:changed` 会根据 `guide.json` 的场景源文件与文章 `dictKeys` 提醒受影响文章（字典改动按 key 精确命中，不再扇出整棵 `src/i18n/`）；也可单独运行根目录的 `npm run check:user-guide-impact`。`tokens.css` 变化会提醒复核整套正式截图（尚未登记时明示）。桌面 CI 对 PR 基线或 push 前后版本执行同一提醒。
+场景的 `sourcePaths` 需显式登记影响教学画面的局部 CSS（如转写工作区与波形样式）；仅登记 TSX 不会自动追踪其样式依赖。新增正式图时核对这些关联，避免样式变化只得到未映射提示。
+文章同次修改仍需人工核对，不会被自动认定正确；只改映射不算更新正文。没有映射的产品文件另列待评估提示，不能把“没有命中”当成文档完整。
+这是 ADR-0051 规定的提醒，不会因为没有文档 diff 而阻断。无须更新时说明原因即可。结构与资源检查仍可失败。
+
+转写行内编辑已由真实工作区用例验证：选中后再点击进入编辑，停顿保存，帮助往返，关闭后用新进程读回。保存与恢复文章仍含尚未逐项验收的异常分支，保留 boundary 状态。
+
+### 保存异常与关闭窗口
+
+`manual-recovery.spec.ts` 在真实转写工作区，通过既有 IPC 边界注入写入前失败、回执丢失和核实失败；验证保留输入、开关帮助、原生关闭窗口的留下/重试/放弃选择，并在新进程重开项目读回结果。
+注入仅在测试进程中存在，不等于真实磁盘写满、断电、系统崩溃或强制结束进程已经验证。结果未知时不提供放弃关闭选项；异常分支与正常保存场景共同维护说明。
+
+## 同源打印版与 PDF
+
+在根目录已安装开发依赖、Chromium 已通过 `npx playwright install chromium` 准备后：
+
+```bash
+npm --prefix user-guide run docs:build:print
+npm --prefix user-guide run guide:pdf
+```
+
+打印版使用同一 `guide.json` 可用文章与 Markdown 渲染结果，当前仅收录中文，英文占位与 draft 不进入 PDF。输出在 `.vitepress/dist/print/`：自包含 `index.html`、`jieyu-user-guide.pdf`、`build-info.json` 与字体许可。它是独立构建产物，尚不随应用打包，也不自动发布。
+跨文章 ID 加稳定前缀、内部链接改为 PDF 内部目的地；段落、表格、提醒与短小节使用打印分页规则。构建检查字体加载、断链、坏图和横向溢出；实际发行前仍需逐页渲染目检。
+
+字体使用 Google Fonts 官方 Noto Sans SC，锁定到脚本中的提交与 SHA-256，OFL-1.1 许可同时保留。首次构建下载约 17.8 MB 字体到忽略的 `.vitepress/cache/pdf-fonts/`，后续可断网复用经摘要校验的缓存；不进入 npm 依赖或桌面应用包。更新字体需同时复核来源、摘要、许可、导出体积与中文渲染。
+
+PDF 由既有 Playwright/Chromium 打印同一份 HTML，记录浏览器版本、根/子包锁文件摘要、文章源摘要、样式/字体与 PDF 摘要。dirty 构建明确标为开发预览，`npm --prefix user-guide run guide:pdf -- --release` 要求干净检出；不能用开发 PDF 冒充发行验收。
+
+### 快速开始的验证范围
+
+快速开始以从零导入录音建立练习项目为主线（导入、建层、拖建句段、播放编辑、关闭重开），并保留「打开已有练习项目」的分支；两条路径都由真实工作区用例验证。教程末尾的不可达步骤（空项目向导、自动建层、批量/AI 分句等）如实列出。
+候选图可放大隐藏窗口后按实际控件区域裁切，必须同时记录窗口与裁切边界；此操作不把开发截图提升为正式发行资产。
+
+## 用户可见的更新提示
+
+`updates.json` 是已确认批次的唯一内容源。功能切片验证完成后，由开发者确认批次及条目；只修字、排版或重建不发新提示。批次用稳定 `id` 和独立递增 `sequence`，显示版本可以相同；已确认条目不复用 ID 或原位改写含义，后续修正另发新条目。每条记录类型、标题、摘要、文章与真实锚点；当前只允许 `quick-start-guide` 对应快速开始入口标“新”。新增重要入口先确认设计和成功显示信号，不从按钮点击自动推断。
+
+首次启用时建立当前内容基线，不显示整本未查看。以后主帮助入口有未查看内容时先打开更新摘要；摘要实际成功显示后确认展示快照，情境文章不清摘要。重要功能的“新”在目标章节成功显示后单独清除，下一批撤下旧标记。目录“新增／已更新”只反映最新批次，与个人查看无关。历史一直可查看，同版本多批合并展示，纯文章更新不强迫使用写入操作。
+
+本机状态由主进程保存在应用 userData 下的 `help-updates.json`（不是同名项目文件），不进项目数据库，也不依赖非持久帮助 session 的 localStorage。损坏记录重建基线；写入失败保留本次会话状态并提示可能在重启后再次出现，不影响项目保存。帮助依旧没有主应用 preload；仅允许带加载快照票据的本地 POST 确认，校验当前帮助页面与实际条目。
+
+更新清单与文章同次构建到 web/desktop/print；`guide:check` 核对内置更新 JSON 与当前内容，旧目录不能仅靠正文摘要蒙混。桌面验证使用 `npm run test:e2e:desktop-project -- --grep "manual: updates"`，包括首次基线、摘要/功能独立确认、新进程读回和加载失败；断言成功才算验证，不手工删除使用者记录来制造“新”。
+
+### 转写内容维护
+
+`recording.md` 是当前桌面转写操作入口，按层、句段、正文、口译录音、时间点和扩展编辑组织。批量编辑默认关闭，不以测试启用该开关证明所有用户均可使用；文章保留 boundary 和适用条件。相关实际桌面场景登记在 `guide.json`，后续修改菜单、层、边界、录音、备注、确信度或说话人时复核本篇。功能切片收尾应列出已更新文章或无需修改的具体理由；提醒通过与正文存在都不能代替实际操作验证。
+
+### 视觉教学截图与图解
+
+候选图命令：`npm run test:e2e:desktop-project -- --grep "manual: visual transcription tutorial"`。该场景用合成项目执行真实菜单、拆分、合并与重开读回，原生 2× 采集；菜单/对话框/卡片使用组件截图，组合区域无额外外扩。`visual-candidates.json` 记录源提交、dirty、显示/像素尺寸和摘要，dirty 不得提升。
+
+图片精度对照 Apple Logic Pro 教程的实际阅读效果；2× 是本项目采集目标。正文用定位总览与局部细节图配合，原图由本地原生 popover 放大，支持原始像素和键盘关闭。无能力时隐藏放大按钮、保留图片；打印不包含预览浮层或重复图。
+
+关系图和保存决策图的可编辑源在对应 Markdown 的 SVG 中，静态进入三种产物，正文保留文字等价说明。不要在 `public/images` 混放未登记的 SVG 或候选图；PNG 按 ADR-0145 审阅后提交。
+
+截图清单中的 `captureRevision` 必须能从远端取得，不能只存在采集者本机。重排／拆分提交时保留真实来源，不把 SHA 换成并未采集图片的新提交；非主线来源用专用 `guide-capture-*` 标签保留并随 PR 推送。当前九张转写图来源由 `guide-capture-20261129-974acdc7` 保留；标签只证明来源可取，不代表候选图获批或发布。构建 CI 必须完整检出历史与标签（`fetch-depth: 0`）；新克隆需包含标签，不能只靠本机缓存通过 `guide:check`。
+
+圆角组件采集使用透明背景与实际圆角裁切，避免四角混入父面板或模态遮罩。放大入口放在图片内部，悬停或键盘聚焦时显示；触摸输入常显。采集和阅读用例分别核对 PNG 透明角、hover/focus 状态及既有键盘关闭行为。

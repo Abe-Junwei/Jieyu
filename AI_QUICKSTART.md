@@ -32,6 +32,7 @@ ReadyWorkspace 装配和主路线图不在每次必读里。碰到才读 §2 对
 | 改页面 controller / orchestrator | [copilot-instructions.md](copilot-instructions.md) §一 / §三 / §五 | [code-governance-plan-2026-05-06.md](docs/architecture/code-governance-plan-2026-05-06.md) |
 | 改 AI chat / tool / message formatter | `src/ai/messages/` 与 `src/ai/chat/`；UI 文案 vs formatter 分层见 [copilot-instructions.md](copilot-instructions.md) 权威范围段 | 聊天窗口是 `src/pages/TranscriptionPage.ChatWindow.tsx`。触及 `src/ai/**` 跑 `check:agent-evals:full` |
 | 看当前阶段或排期 | [主路线图](docs/execution/plans/解语-主路线图-master-roadmap-2026-06-01.md) 文首唯一执行队列 | [试用地图](docs/wayfinder/trial-handoff/map.md)（只管交给试用者这一程） |
+| 内置帮助 / 用户手册 / 文档截图 | [使用说明维护入口](user-guide/README.md) · [调研与落地方案](docs/execution/plans/desktop-user-guide-research-and-delivery-2026-11-26.md) | [draft spec](docs/execution/specs/desktop-user-guide/requirements.md)；仍待实施确认与 Pixso 精稿 |
 | 发布前检查 | 本文 §4 | 桌面试用发布以 [GitHub #282](https://github.com/Abe-Junwei/Jieyu/issues/282) 为准 |
 | Agent 运行时架构 / 写 gate / Runner / workflow | [主路线图 §2.2.0 统一路线](docs/execution/plans/解语-主路线图-master-roadmap-2026-06-01.md) · [ADR-0056](docs/adr/0056-single-agent-runtime-toolloopagent.md) | 动手前先对 §2.2.0 的三问。运行时只有 Vercel AI SDK 的 ToolLoopAgent（`src/ai/runtime/`，A15 [#314](https://github.com/Abe-Junwei/Jieyu/issues/314)，flag 关）；`agentLoopRunner` / `agentLoop` 冻结，architecture guard 锁行数。B16a [#315](https://github.com/Abe-Junwei/Jieyu/issues/315)、B16b [#317](https://github.com/Abe-Junwei/Jieyu/issues/317)、B17 [#316](https://github.com/Abe-Junwei/Jieyu/issues/316) 的工具要排进 R3 批次才算端到端。[ai-agent-runtime-security-local-first.md](docs/architecture/ai-agent-runtime-security-local-first.md) · `src/ai/runtime/commitToolEffects.ts` |
 | 改 db schema / persistence | [ADR 当前有效条款](docs/adr/README.md#桌面存储当前有效条款)；写→reload→readback 见 [AGENTS.md](AGENTS.md) §4 | [ADR-0048](docs/adr/0048-storage-port.md) · 定向 `vitest` |
@@ -50,6 +51,8 @@ ReadyWorkspace 装配和主路线图不在每次必读里。碰到才读 §2 对
 | 改 i18n / 用户可见文案 | [DESIGN.md](DESIGN.md) | `src/i18n/dictKeys.ts` |
 | 编排可治理性 / 深模块 / hotspot 行为测试（跨 Wave） | [code-governance-plan-2026-05-06.md](docs/architecture/code-governance-plan-2026-05-06.md) | [主路线图 A1](docs/execution/plans/解语-主路线图-master-roadmap-2026-06-01.md) |
 | 中等以上复杂度新功能（≥ 1 新 controller / 跨 ≥ 3 controller） | [docs/execution/specs/_template/](docs/execution/specs/_template/) 三件套（requirements / design / tasks） | [copilot-instructions.md](copilot-instructions.md) §五 |
+
+跨项目参考：本地 ASR 集成读 `../Rushi/AGENTS.md`；词典引擎与格式处理读 `../Erya/AGENTS.md`；逐词标注旁路评测读 `../field-matters-igt-2027/README.md`。先遵循目标仓库入口，参考结论不覆盖解语合同。工作区完整导航在本机 `../dev-home/repos.md`，缺失时直接使用上述项目入口。
 
 ## 3. 跨工具子 agent 委托决策表
 

@@ -1,9 +1,24 @@
 /** @vitest-environment jsdom */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { callDesktopSession } from '../db/desktop/desktopCall';
+import {
+  closeDesktopSession,
+  openDesktopSession,
+  resetDesktopSessions,
+} from '../db/desktop/projectSession';
 import { ToastProvider } from '../contexts/ToastContext';
 import { keptOnFullestRow, type MergeClipView } from './DesktopTranscriptionMergeDialog';
-import { mergeBody, nextMergeId, type MergeUnit } from './desktopTranscriptionMerge';
+import {
+  mergeBody,
+  mergeTargetIds,
+  nextMergeId,
+  type MergeSourceUnit,
+  type MergeUnit,
+} from './desktopTranscriptionMerge';
 import { useDesktopTranscriptionMergeController } from './useDesktopTranscriptionMergeController';
 
 const pair: MergeUnit[] = [
@@ -27,6 +42,7 @@ function Host(props: {
   text: string;
   units?: readonly MergeUnit[];
   selected?: string | null;
+  selectedIds?: readonly string[];
   prepareText?: () => Promise<boolean>;
 }) {
   const merge = useDesktopTranscriptionMergeController({
@@ -34,6 +50,7 @@ function Host(props: {
     sessionId: 's',
     units: props.units ?? pair,
     selectedUnitId: props.selected === undefined ? 'a' : props.selected,
+    ...(props.selectedIds === undefined ? {} : { selectedUnitIds: props.selectedIds }),
     textLayerId: 'layer',
     textOf: () => props.text,
     prepareText: props.prepareText ?? (async () => true),
@@ -102,6 +119,25 @@ describe('nextMergeId', () => {
   });
 });
 
+it('does not cross an assigned speaker when merging unassigned segments', () => {
+  const units = [
+    { id: 'a', startMs: 0, endMs: 1000, speakerId: null },
+    { id: 'b', startMs: 1000, endMs: 2000, speakerId: 'speaker' },
+    { id: 'c', startMs: 2000, endMs: 3000, speakerId: null },
+  ];
+  expect(nextMergeId(units, 'a')).toBeNull();
+  expect(
+    nextMergeId(
+      units.map((unit) => (unit.id === 'b' ? { ...unit, startMs: 500 } : unit)),
+      'a',
+    ),
+  ).toBeNull();
+  expect(mergeTargetIds(units, 'a', ['a', 'c'])).toEqual([]);
+  const unassigned = units.map((unit) => ({ ...unit, speakerId: null }));
+  expect(nextMergeId(unassigned, 'a')).toBe('b');
+  expect(mergeTargetIds(unassigned, 'a', ['a', 'b', 'c'])).toEqual(['a', 'b', 'c']);
+});
+
 describe('merge dialog', () => {
   afterEach(() => {
     cleanup();
@@ -110,6 +146,18 @@ describe('merge dialog', () => {
       if (method === 'units.mergePreview') return preview;
       return { sessionId, method };
     });
+  });
+
+  it('never silently falls back to a pair when three targets are selected', () => {
+    render(
+      <ToastProvider>
+        <Host text="甲" selectedIds={['a', 'b', 'c']} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'open' }));
+    fireEvent.keyDown(window, { key: 'm', metaKey: true });
+    expect(calls).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('waits for the editor save before capturing the merge baseline', async () => {
@@ -369,5 +417,123 @@ describe('merge dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: '合并' }));
     expect(await screen.findByText('文字变了，这次合并不再提交')).toBeTruthy();
     expect(calls.mock.calls.map((call) => call[1])).not.toContain('units.merge');
+  });
+});
+
+it('merges empty content immediately without opening a dialog', async () => {
+  calls.mockImplementation(async (sessionId: string, method: string) =>
+    method === 'units.mergePreview'
+      ? { ...preview, noteCount: 0, texts: [] }
+      : { sessionId, method },
+  );
+  render(
+    <ToastProvider>
+      <Host text="" />
+    </ToastProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'open' }));
+  await waitFor(() =>
+    expect(calls.mock.calls.some((call) => call[1] === 'units.merge')).toBe(true),
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+describe('empty mixed timed merge (#682)', () => {
+  const roots: string[] = [];
+  afterEach(() => {
+    cleanup();
+    resetDesktopSessions();
+    for (const root of roots) rmSync(root, { recursive: true, force: true });
+    roots.length = 0;
+  });
+
+  it('asks before dropping a stored interval and leaves both units unchanged on cancel', async () => {
+    cleanup();
+    const dir = mkdtempSync(join(tmpdir(), 'jieyu-empty-merge-'));
+    roots.push(dir);
+    writeFileSync(join(dir, 'a.wav'), '');
+    const { sessionId } = openDesktopSession(dir, [dir]);
+    const call = (method: string, args: unknown = {}) =>
+      callDesktopSession(sessionId, method as never, args as never);
+    const media = call('media.create', { relpath: 'a.wav', sha256: 'aa', duration: 8 }) as {
+      id: string;
+    };
+    const manuscript = call('manuscripts.create', {
+      title: { zh: '文稿' },
+      mediaId: media.id,
+    }) as { id: string };
+    const layer = call('layers.create', {
+      manuscriptId: manuscript.id,
+      key: 'tx',
+      name: { zh: '转写' },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+    }) as { id: string };
+    const left = call('units.create', {
+      layerId: layer.id,
+      startMs: 0,
+      endMs: 1000,
+      text: '',
+    }) as MergeSourceUnit;
+    const right = call('units.create', {
+      layerId: layer.id,
+      startMs: null,
+      endMs: null,
+      text: '',
+    }) as MergeSourceUnit;
+    const desktopCall = async (id: string, method: string, args: unknown) =>
+      callDesktopSession(id, method as never, args as never);
+
+    function Host() {
+      const merge = useDesktopTranscriptionMergeController({
+        locale: 'zh-CN',
+        sessionId,
+        units: [left, right],
+        selectedUnitId: left.id,
+        textLayerId: layer.id,
+        textOf: () => '',
+        prepareText: async () => true,
+        desktopCall,
+        reload: async () => undefined,
+      });
+      return (
+        <div>
+          <button type="button" onClick={() => void merge.ask(left.id)}>
+            open
+          </button>
+          {merge.dialog}
+        </div>
+      );
+    }
+
+    render(
+      <ToastProvider>
+        <Host />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'open' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('合并会丢掉 00:00:00.000–00:00:01.000 这段时间。');
+    fireEvent.click(screen.getByText('取消'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    const read = (id: string) => call('units.get', { id }) as MergeSourceUnit;
+    expect(read(left.id)).toMatchObject({ id: left.id, startMs: 0, endMs: 1000, text: '' });
+    expect(read(right.id)).toMatchObject({
+      id: right.id,
+      startMs: null,
+      endMs: null,
+      text: '',
+    });
+    closeDesktopSession(sessionId);
+    const reopened = openDesktopSession(dir, [dir]);
+    const again = (id: string) =>
+      callDesktopSession(
+        reopened.sessionId,
+        'units.get' as never,
+        { id } as never,
+      ) as MergeSourceUnit;
+    expect(again(left.id)).toMatchObject({ startMs: 0, endMs: 1000, text: '' });
+    expect(again(right.id)).toMatchObject({ startMs: null, endMs: null, text: '' });
   });
 });

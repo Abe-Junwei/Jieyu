@@ -1,0 +1,14 @@
+extends: ./electron-builder.yml
+extraResources:
+  - from: .tmp/desktop-ffmpeg/notices
+    to: ffmpeg-notices
+mac:
+  extraFiles:
+    - from: .tmp/desktop-ffmpeg/ffmpeg
+      to: Helpers/ffmpeg
+  binaries:
+    - Contents/Helpers/ffmpeg
+win:
+  extraResources:
+    - from: .tmp/desktop-ffmpeg/ffmpeg.exe
+      to: ffmpeg/ffmpeg.exe

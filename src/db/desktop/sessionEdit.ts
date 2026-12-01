@@ -1,3 +1,12 @@
+import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
+import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
+import { replayAttachMedia, type AttachMediaUndo } from './manuscriptMedia';
+import { undoUntimedCreate, redoUntimedCreate, type UntimedCreateUndo } from './unitUntimedCreate';
+import { replayReorder, type UnitReorderUndo } from './unitReorder';
+import { replayClearAlignment, type ClearAlignmentUndo } from './unitAlignment';
+import { replayUnitNotes, type UnitNotesUndo } from './unitNotes';
+import { replayCertainty, type CertaintyUndo } from './unitCertainty';
+import { replayProcessing, type ProcessingUndo } from './unitProcessing';
 import { splitTextPreview } from './unitSplitTextPlan';
 import { undoTextClear, redoTextClear, type TextClearUndo } from './unitTextClear';
 import type Database from 'better-sqlite3';
@@ -6,6 +15,7 @@ import {
   assignSpeaker,
   clearSpeaker,
   undoAssignSpeaker,
+  speakerAssignmentMatches,
   type SpeakerAssignUndo,
 } from './speakerAssign';
 import {
@@ -42,7 +52,16 @@ import {
   type PointLabelUndo,
   type PointMoveUndo,
 } from './points';
-import { readStoredUnit, updateUnitText, type Unit, type UnitTextUndo } from './units';
+import {
+  readStoredUnit,
+  redoAssignTime,
+  undoAssignTime,
+  updateUnitText,
+  type AssignTimeUndo,
+  type Unit,
+  type UnitTextUndo,
+} from './units';
+import { redoDetachMedia, undoDetachMedia, type DetachMediaUndo } from './manuscripts';
 import { bindHeldAttachmentIds } from './attachments';
 
 type SqliteDatabase = InstanceType<typeof Database>;
@@ -50,6 +69,9 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export type SessionEditResult = Unit | Unit[] | Point | Point[];
 
 export type SessionEdit =
+  | { kind: 'notes'; undo: UnitNotesUndo }
+  | { kind: 'certainty'; undo: CertaintyUndo }
+  | { kind: 'skip'; undo: ProcessingUndo }
   | { kind: 'clearText'; undo: TextClearUndo }
   | { kind: 'text'; undo: UnitTextUndo }
   | { kind: 'split'; undo: UnitSplitUndo }
@@ -58,6 +80,7 @@ export type SessionEdit =
   | { kind: 'edge'; undo: EdgeMove }
   | { kind: 'boundary'; undo: SharedBoundaryMove }
   | { kind: 'span'; undo: UnitSpanMove }
+  | { kind: 'autoSegment'; undo: AutoSegmentUndo }
   | { kind: 'create'; undo: { manuscriptId: string; tree: RemovedUnit } }
   | { kind: 'delete'; undo: { manuscriptId: string; tree: RemovedUnit } }
   | { kind: 'deleteMany'; undo: { manuscriptId: string; trees: RemovedUnit[] } }
@@ -65,7 +88,14 @@ export type SessionEdit =
   | { kind: 'pointCreate'; undo: PointCreateUndo }
   | { kind: 'pointDelete'; undo: PointDeleteUndo }
   | { kind: 'pointLabel'; undo: PointLabelUndo }
-  | { kind: 'pointMove'; undo: PointMoveUndo };
+  | { kind: 'pointMove'; undo: PointMoveUndo }
+  | { kind: 'assignTime'; undo: AssignTimeUndo }
+  | { kind: 'detachMedia'; undo: DetachMediaUndo }
+  | { kind: 'clearAlignment'; undo: ClearAlignmentUndo }
+  | { kind: 'createUntimed'; undo: UntimedCreateUndo }
+  | { kind: 'reorder'; undo: UnitReorderUndo }
+  | { kind: 'attachMedia'; undo: AttachMediaUndo }
+  | { kind: 'saveAndNext'; undo: UnitNextUndo };
 
 type Frame = { edit: SessionEdit };
 type Book = { undo: Frame[]; redo: Frame[] };
@@ -105,23 +135,36 @@ export function noteLiveUnitAudios(db: SqliteDatabase, unitId: string): void {
 
 function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
   switch (edit.kind) {
+    case 'saveAndNext':
+      return edit.undo.created.trees;
+    case 'createUntimed':
+      return edit.undo.trees;
     case 'create':
       return [edit.undo.tree];
     case 'clearText':
     case 'text':
     case 'split':
     case 'merge':
+    case 'notes':
+    case 'certainty':
+    case 'skip':
     case 'assign':
     case 'edge':
     case 'boundary':
     case 'span':
     case 'delete':
     case 'deleteMany':
+    case 'autoSegment':
     case 'retime':
     case 'pointCreate':
     case 'pointDelete':
     case 'pointLabel':
     case 'pointMove':
+    case 'reorder':
+    case 'clearAlignment':
+    case 'assignTime':
+    case 'attachMedia':
+    case 'detachMedia':
       return [];
     default: {
       const unreachable: never = edit;
@@ -169,12 +212,20 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return edit.undo.tree.audios.map((row) => row.file_id);
     case 'deleteMany':
       return edit.undo.trees.flatMap((tree) => tree.audios.map((row) => row.file_id));
+    case 'saveAndNext':
+      return edit.undo.created.trees.flatMap((tree) => tree.audios.map((row) => row.file_id));
+    case 'createUntimed':
+      return edit.undo.trees.flatMap((tree) => tree.audios.map((row) => row.file_id));
     case 'split':
       return edit.undo.removed.flatMap((tree) => tree.audios.map((row) => row.file_id));
     case 'merge':
-      return [...edit.undo.earlier.audios, ...edit.undo.later.audios].map((row) => row.file_id);
+      return edit.undo.sources.flatMap((side) => side.audios.map((row) => row.file_id));
+    case 'autoSegment':
     case 'clearText':
     case 'text':
+    case 'notes':
+    case 'certainty':
+    case 'skip':
     case 'assign':
     case 'edge':
     case 'boundary':
@@ -184,6 +235,11 @@ function fileIdsOf(edit: SessionEdit): string[] {
     case 'pointDelete':
     case 'pointLabel':
     case 'pointMove':
+    case 'reorder':
+    case 'clearAlignment':
+    case 'assignTime':
+    case 'attachMedia':
+    case 'detachMedia':
       return [];
     default: {
       const unreachable: never = edit;
@@ -206,6 +262,9 @@ function manuscriptOf(edit: SessionEdit): string {
       return edit.undo.prior.manuscriptId;
     case 'split':
     case 'merge':
+    case 'notes':
+    case 'certainty':
+    case 'skip':
     case 'assign':
     case 'edge':
     case 'boundary':
@@ -213,10 +272,18 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'create':
     case 'delete':
     case 'deleteMany':
+    case 'autoSegment':
     case 'pointCreate':
     case 'pointDelete':
     case 'pointLabel':
     case 'pointMove':
+    case 'createUntimed':
+    case 'saveAndNext':
+    case 'reorder':
+    case 'clearAlignment':
+    case 'assignTime':
+    case 'attachMedia':
+    case 'detachMedia':
       return edit.undo.manuscriptId;
     case 'retime':
       return edit.undo.manuscriptId;
@@ -349,6 +416,9 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
   switch (edit.kind) {
     case 'clearText':
       return;
+    case 'saveAndNext':
+      if (edit.undo.text) stampGeneration(db, { kind: 'text', undo: edit.undo.text }, generation);
+      return;
     case 'text': {
       edit.undo.after.manuscriptGeneration = generation;
       const row = db
@@ -361,6 +431,9 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'merge':
       edit.undo.manuscriptGeneration = generation;
       return;
+    case 'notes':
+    case 'certainty':
+    case 'skip':
     case 'assign':
     case 'edge':
     case 'boundary':
@@ -368,10 +441,17 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'create':
     case 'delete':
     case 'deleteMany':
+    case 'autoSegment':
     case 'pointCreate':
     case 'pointDelete':
     case 'pointLabel':
     case 'pointMove':
+    case 'createUntimed':
+    case 'reorder':
+    case 'clearAlignment':
+    case 'assignTime':
+    case 'attachMedia':
+    case 'detachMedia':
       return;
     case 'retime':
       edit.undo.manuscriptGeneration = generation;
@@ -393,6 +473,12 @@ function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
       return undoSplit(db, edit.undo);
     case 'merge':
       return undoMerge(db, edit.undo);
+    case 'notes':
+      return replayUnitNotes(db, edit.undo, false);
+    case 'certainty':
+      return replayCertainty(db, edit.undo, false);
+    case 'skip':
+      return replayProcessing(db, edit.undo, false);
     case 'assign':
       return undoAssignSpeaker(db, edit.undo);
     case 'edge':
@@ -401,6 +487,8 @@ function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
       return undoBoundary(db, edit.undo);
     case 'span':
       return undoSpan(db, edit.undo);
+    case 'autoSegment':
+      return undoAutoSegments(db, edit.undo);
     case 'create':
       return undoCreate(db, edit.undo.tree);
     case 'delete':
@@ -418,6 +506,22 @@ function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
       return undoPointLabel(db, edit.undo);
     case 'pointMove':
       return undoPointMove(db, edit.undo);
+    case 'createUntimed':
+      return undoUntimedCreate(db, edit.undo);
+    case 'saveAndNext':
+      return undoNext(db, edit.undo);
+    case 'reorder':
+      return replayReorder(db, edit.undo, false);
+    case 'clearAlignment':
+      return replayClearAlignment(db, edit.undo, false);
+    case 'assignTime':
+      return undoAssignTime(db, edit.undo);
+    case 'attachMedia':
+      replayAttachMedia(db, edit.undo, false);
+      return [];
+    case 'detachMedia':
+      undoDetachMedia(db, edit.undo);
+      return [];
     default: {
       const unreachable: never = edit;
       return unreachable;
@@ -443,6 +547,12 @@ function applyRedo(
       return redoSplit(db, edit.undo);
     case 'merge':
       return redoMerge(db, edit.undo);
+    case 'notes':
+      return { value: replayUnitNotes(db, edit.undo, true), edit };
+    case 'certainty':
+      return { value: replayCertainty(db, edit.undo, true), edit };
+    case 'skip':
+      return { value: replayProcessing(db, edit.undo, true), edit };
     case 'assign':
       return redoAssign(db, edit.undo);
     case 'edge':
@@ -451,6 +561,8 @@ function applyRedo(
       return redoBoundary(db, edit.undo);
     case 'span':
       return redoSpan(db, edit.undo);
+    case 'autoSegment':
+      return { value: redoAutoSegments(db, edit.undo), edit };
     case 'create': {
       try {
         const unit = restoreRemovedUnit(db, edit.undo.tree);
@@ -519,6 +631,24 @@ function applyRedo(
         },
       };
     }
+    case 'createUntimed':
+      return { value: redoUntimedCreate(db, edit.undo), edit };
+    case 'saveAndNext': {
+      const result = redoNext(db, edit.undo);
+      return { value: result.units, edit: { kind: 'saveAndNext', undo: result.undo } };
+    }
+    case 'reorder':
+      return { value: replayReorder(db, edit.undo, true), edit };
+    case 'clearAlignment':
+      return { value: replayClearAlignment(db, edit.undo, true), edit };
+    case 'assignTime':
+      return { value: redoAssignTime(db, edit.undo), edit };
+    case 'attachMedia':
+      replayAttachMedia(db, edit.undo, true);
+      return { value: [], edit };
+    case 'detachMedia':
+      redoDetachMedia(db, edit.undo);
+      return { value: [], edit };
     default: {
       const unreachable: never = edit;
       return unreachable;
@@ -655,7 +785,13 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
   try {
     const split = splitUnit(db, {
       unitId: undo.rootId,
-      time: undo.time,
+      ...(undo.childSplitIndex === undefined
+        ? {}
+        : {
+            childSplitIndex: undo.childSplitIndex,
+            baseline: splitTextPreview(db, undo.rootId).baseline,
+          }),
+      ...(undo.time === null ? {} : { time: undo.time }),
       operationId: undo.operationId,
       textLayerId: undo.textLayerId,
       cutIndex: undo.cutIndex,
@@ -675,6 +811,7 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
 function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit: SessionEdit } {
   try {
     const merged = mergeUnits(db, {
+      unitIds: undo.sources.map((side) => side.unit.id),
       keepId: undo.earlier.unit.id,
       removeId: undo.later.unit.id,
       operationId: undo.operationId,
@@ -702,12 +839,13 @@ function redoAssign(
   undo: SpeakerAssignUndo,
 ): { value: Unit[]; edit: SessionEdit } {
   try {
+    if (!speakerAssignmentMatches(db, undo, false)) throw new Error('assign redo is stale');
     const assigned =
       undo.speakerId === null
-        ? clearSpeaker(db, { unitIds: undo.units.map((unit) => unit.id) })
+        ? clearSpeaker(db, { unitIds: undo.rootUnitIds })
         : assignSpeaker(db, {
             speakerId: undo.speakerId,
-            unitIds: undo.units.map((unit) => unit.id),
+            unitIds: undo.rootUnitIds,
           });
     if (!assigned.undo) throw new Error('assign redo is stale');
     return { value: assigned.units, edit: { kind: 'assign', undo: assigned.undo } };
@@ -727,6 +865,7 @@ function unitFromTree(tree: RemovedUnit): Unit {
     parentUnitId: tree.unit.parent_unit_id,
     startMs: tree.unit.start_ms,
     endMs: tree.unit.end_ms,
+    sortOrder: tree.unit.sort_order,
     text,
     textId: tree.texts.find((row) => row.role === 'transcription')?.id ?? null,
     draftText: null,

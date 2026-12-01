@@ -1,3 +1,4 @@
+import { viewFailure } from './desktopTranscriptionViewHost';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, type Locale } from '../i18n';
@@ -43,6 +44,8 @@ export function sortedLayerPoints(layers: readonly PointLayer[], layerId: string
 }
 
 export function pointFailureText(locale: Locale, caught: unknown): string {
+  const protectedMessage = viewFailure(caught, '');
+  if (protectedMessage) return protectedMessage;
   const message = caught instanceof Error ? caught.message : '';
   if (message.includes('point time is taken')) {
     return t(locale, 'app.desktopTranscription.pointTimeTaken');
@@ -103,7 +106,7 @@ export async function savePointMove(input: {
   if (api === null) throw new Error('desktop host is missing');
   await api.movePoint(input.sessionId, {
     id: input.pointId,
-    timeMs: clampPointMs(input.timeMs, input.durationSec),
+    timeMs: input.durationSec > 0 ? clampPointMs(input.timeMs, input.durationSec) : input.timeMs,
   });
 }
 
@@ -128,4 +131,14 @@ export function neighborPoint(
   if (step === 'home') return points[0];
   if (step === 'end') return points[points.length - 1];
   return points[index + step];
+}
+
+export function seekMenuPoint(
+  menu: PointMenuState | null,
+  layers: readonly PointLayer[],
+  seekTo: (seconds: number) => void,
+): void {
+  if (!menu) return;
+  const point = sortedLayerPoints(layers, menu.layerId).find((row) => row.id === menu.pointId);
+  if (point) seekTo(point.timeMs / 1000);
 }

@@ -3,10 +3,10 @@
  * Platform abstraction interface for loading media PCM data for VAD processing.
  *
  * 浏览器端：fetch + decodeAudioData 一次性全量解码
- * 桌面端（未来）：fs.read / FFmpeg 管道分块解码
+ * 桌面长录音自动分段：FFmpeg 管道分块解码
  *
  * Browser: fetch + decodeAudioData full decode in one shot.
- * Desktop (future): fs.read / FFmpeg pipe chunked decode.
+ * Desktop long-recording auto-segmentation: chunked FFmpeg pipe.
  */
 
 import type { SpeechSegment } from './WhisperXVadService';
@@ -27,6 +27,22 @@ export interface VadMediaRef {
   mediaUrl: string;
   /** 已知的字节大小（若可用）| Known byte size if available */
   byteSize?: number;
+  /** Current playback metadata, required for authorized desktop recordings. */
+  durationSec?: number;
+}
+
+// Whole-file decoding has a much larger footprint than the encoded recording.
+export const DESKTOP_VAD_MAX_DURATION_SEC = 120;
+
+export class VadMediaDurationError extends Error {
+  constructor(readonly reason: 'unavailable' | 'over-limit') {
+    super(
+      reason === 'unavailable'
+        ? 'Recording duration is not available for desktop VAD'
+        : `Recording exceeds the desktop VAD limit of ${DESKTOP_VAD_MAX_DURATION_SEC} seconds`,
+    );
+    this.name = 'VadMediaDurationError';
+  }
 }
 
 // ── 推理结果 | Inference result ──────────────────────────────────────────────
@@ -56,6 +72,8 @@ interface VadMediaBackendProgress {
 // ── 选项 | Options ───────────────────────────────────────────────────────────
 
 export interface VadMediaBackendRunOptions {
+  /** Explicit desktop edit. Background VAD warming keeps its existing budget. */
+  desktopContinuous?: boolean;
   /** 进度回调 | Progress callback */
   onProgress?: (progress: VadMediaBackendProgress) => void;
   /** 终止信号 | Abort signal */

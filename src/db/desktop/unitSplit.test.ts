@@ -758,3 +758,222 @@ it('splits each official spelling and preserves its whole draft on the left acro
     )[0],
   ).toMatchObject({ text: 'ka', draftText: 'ka laa' });
 });
+
+it('splits an untimed segment at a character index and restores it on undo', () => {
+  const session = open();
+  const { layerId, manuscriptId } = seed(session.sessionId);
+  const unitId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '甲乙丙',
+    }) as { id: string }
+  ).id;
+  const split = callDesktopSession(session.sessionId, 'units.split', {
+    unitId,
+    cutIndex: 1,
+    rawInput: '甲乙丙',
+  }) as {
+    left: { id: string; text: string; startMs: number | null; endMs: number | null };
+    right: { id: string; text: string; startMs: number | null; endMs: number | null };
+  };
+  expect(split.left).toMatchObject({ text: '甲', startMs: null, endMs: null });
+  expect(split.right).toMatchObject({ text: '乙丙', startMs: null, endMs: null });
+  callDesktopSession(session.sessionId, 'units.undo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toMatchObject({
+    text: '甲乙丙',
+    startMs: null,
+    endMs: null,
+  });
+  callDesktopSession(session.sessionId, 'units.redo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: split.left.id })).toMatchObject({
+    text: '甲',
+    startMs: null,
+    endMs: null,
+  });
+});
+
+it('assigns untimed children by layer display order when layer ids sort the other way', () => {
+  const session = open();
+  const { layerId, manuscriptId } = seed(session.sessionId);
+  const parentId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '甲乙丙',
+    }) as { id: string }
+  ).id;
+  const childLayer = (key: string) =>
+    (
+      callDesktopSession(session.sessionId, 'layers.create', {
+        manuscriptId,
+        key,
+        name: { zh: key },
+        tierType: 'time-subdivision',
+        contentType: 'transcription',
+        hosts: [{ hostLayerId: layerId }],
+      }) as { id: string }
+    ).id;
+  const layerIds = [childLayer('sub-a'), childLayer('sub-b')].sort();
+  const lexFirst = layerIds[0];
+  const lexSecond = layerIds[1];
+  if (lexFirst === undefined || lexSecond === undefined)
+    throw new Error('expected two child layers');
+  const db = requireDesktopSession(session.sessionId).db;
+  db.prepare('UPDATE layers SET sort_order = ? WHERE id = ?').run(2, lexFirst);
+  db.prepare('UPDATE layers SET sort_order = ? WHERE id = ?').run(1, lexSecond);
+  expect(
+    (
+      db
+        .prepare('SELECT id FROM layers WHERE id IN (?, ?) ORDER BY sort_order, id')
+        .all(lexFirst, lexSecond) as { id: string }[]
+    ).map((row) => row.id),
+  ).toEqual([lexSecond, lexFirst]);
+  const childOn = (childLayerId: string, text: string) =>
+    (
+      callDesktopSession(session.sessionId, 'units.create', {
+        layerId: childLayerId,
+        parentUnitId: parentId,
+        startMs: null,
+        endMs: null,
+        text,
+      }) as { id: string }
+    ).id;
+  const shownLater = childOn(lexFirst, '后');
+  const shownFirst = childOn(lexSecond, '先');
+  const preview = callDesktopSession(session.sessionId, 'units.splitPreview', {
+    unitId: parentId,
+  }) as { baseline: string; children: { id: string; layerId: string; text: string }[] };
+  expect(preview.children).toEqual([
+    { id: shownFirst, layerId: lexSecond, text: '先' },
+    { id: shownLater, layerId: lexFirst, text: '后' },
+  ]);
+  const split = callDesktopSession(session.sessionId, 'units.split', {
+    unitId: parentId,
+    baseline: preview.baseline,
+    childSplitIndex: 1,
+    cutIndex: 1,
+    rawInput: '甲乙丙',
+  }) as { left: { id: string }; right: { id: string } };
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: shownFirst })).toMatchObject({
+    parentUnitId: split.left.id,
+    text: '先',
+  });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: shownLater })).toMatchObject({
+    parentUnitId: split.right.id,
+    text: '后',
+  });
+  expect(db.prepare('SELECT parent_unit_id FROM units WHERE id = ?').get(shownFirst)).toEqual({
+    parent_unit_id: split.left.id,
+  });
+  expect(db.prepare('SELECT parent_unit_id FROM units WHERE id = ?').get(shownLater)).toEqual({
+    parent_unit_id: split.right.id,
+  });
+  callDesktopSession(session.sessionId, 'units.undo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: shownFirst })).toMatchObject({
+    parentUnitId: parentId,
+  });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: shownLater })).toMatchObject({
+    parentUnitId: parentId,
+  });
+  callDesktopSession(session.sessionId, 'units.redo', { manuscriptId });
+  const root = desktopSessionFolder(session.sessionId);
+  closeDesktopSession(session.sessionId);
+  const reopened = openDesktopSession(root, [root]);
+  expect(callDesktopSession(reopened.sessionId, 'units.get', { id: shownFirst })).toMatchObject({
+    parentUnitId: split.left.id,
+  });
+  expect(callDesktopSession(reopened.sessionId, 'units.get', { id: shownLater })).toMatchObject({
+    parentUnitId: split.right.id,
+  });
+});
+
+it('requires an explicit child boundary when splitting an untimed parent', () => {
+  const session = open();
+  const { layerId } = seed(session.sessionId, 2000);
+  const unitId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '甲乙丙',
+    }) as { id: string }
+  ).id;
+  callDesktopSession(session.sessionId, 'units.create', {
+    layerId,
+    parentUnitId: unitId,
+    startMs: null,
+    endMs: null,
+    text: '子',
+  });
+  expect(() =>
+    callDesktopSession(session.sessionId, 'units.split', {
+      unitId,
+      cutIndex: 1,
+      rawInput: '原文句子',
+    }),
+  ).toThrow('continuous child boundary');
+});
+
+it('assigns a stored interval to an untimed segment and undoes it', () => {
+  const session = open();
+  const { layerId, manuscriptId } = seed(session.sessionId);
+  const unitId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '无',
+    }) as { id: string }
+  ).id;
+  expect(
+    callDesktopSession(session.sessionId, 'units.assignTime', {
+      unitId,
+      startMs: 2100,
+      endMs: 2500,
+    }),
+  ).toMatchObject({ id: unitId, startMs: 2100, endMs: 2500 });
+  callDesktopSession(session.sessionId, 'units.undo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toMatchObject({
+    startMs: null,
+    endMs: null,
+  });
+  callDesktopSession(session.sessionId, 'units.redo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toMatchObject({
+    startMs: 2100,
+    endMs: 2500,
+  });
+});
+
+it('rejects an assigned interval under 10 ms or outside the recording', () => {
+  const session = open();
+  const { layerId } = seed(session.sessionId);
+  const unitId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '无',
+    }) as { id: string }
+  ).id;
+  expect(() =>
+    callDesktopSession(session.sessionId, 'units.assignTime', {
+      unitId,
+      startMs: 0,
+      endMs: 5,
+    }),
+  ).toThrow('edge span is under 10ms');
+  expect(() =>
+    callDesktopSession(session.sessionId, 'units.assignTime', {
+      unitId,
+      startMs: 0,
+      endMs: 9000,
+    }),
+  ).toThrow('edge is outside the media');
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toMatchObject({
+    startMs: null,
+    endMs: null,
+  });
+});

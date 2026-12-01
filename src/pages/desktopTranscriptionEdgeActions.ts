@@ -1,3 +1,7 @@
+import { viewFailure } from './desktopTranscriptionViewHost';
+import { contextTargetIds } from './desktopTranscriptionMenuContext';
+import { featureFlags } from '../ai/config/featureFlags';
+import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
 import type { Dispatch, PointerEvent as ReactPointerEvent, SetStateAction } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { UnitDeletePreview } from '../app/desktopProjectReadPageAccess';
@@ -79,7 +83,10 @@ export interface EdgeControllerInput {
   zoomPxPerSec: number;
   selectedUnitId: string | null;
   selectedUnitIds: readonly string[];
+  viewRevision?: number | undefined;
+  createDisabledReason?: string | undefined;
   clearSelection: () => void;
+  selectContextUnit?: (unitId: string) => void;
   playheadMs: () => number | null;
   reload: () => Promise<void> | undefined;
   message: (kind: EdgeNoticeKind, time: string) => string;
@@ -112,8 +119,22 @@ export interface EdgeUi {
     /** Hidden when the unit has no touching neighbor to share a boundary with. */
     canLink: boolean;
     skipped: boolean;
+    targetCount?: number;
+    unitIds?: readonly string[];
+    selectionKey?: string;
+    scopeKey?: string;
+    invalidTargets?: boolean;
+    audio?: boolean;
+    canClearText?: boolean;
+    splitTime?: number;
   } | null;
-  deletePrompt: { unitIds: string[]; counts: UnitDeletePreview; textLayerId?: string } | null;
+  deletePrompt: {
+    unitIds: string[];
+    counts: UnitDeletePreview;
+    textLayerId?: string;
+    sessionId?: string;
+    manuscriptId?: string | null;
+  } | null;
   raw: { unitId: string } & StoredTimes;
   /** An undo/redo step that later edits made stale; it stays until dropped (ADR-0129 E04). */
   stale: { action: 'undo' | 'redo' } | null;
@@ -139,18 +160,30 @@ export function createEdgeActions(ctx: {
 }) {
   const { live, uiRef, setUi, edited } = ctx;
   const call = () => openEdgeCall(live.current.sessionId, live.current.desktopCall);
-  const failed = () => live.current.notify(live.current.message('failed', ''));
+  const failed = (error?: unknown) =>
+    live.current.notify(viewFailure(error, live.current.message('failed', '')));
   /** Waveform and text track share this write. */
-  const toggleSkipUnit = (unitId: string) => {
+  const toggleSkipUnit = (
+    unitId: string,
+    explicitSkip?: boolean,
+    frozenIds?: readonly string[],
+  ) => {
     const session = call();
     if (!session) return;
-    const skip = !live.current.skipped(unitId);
+    const targets = featureFlags.desktopTranscriptionBatchEditingEnabled
+      ? segmentMenuTargets(unitId, frozenIds ?? live.current.selectedUnitIds, menuIds(unitId))
+      : [unitId];
+    if (targets.length === 0) return;
+    const skip = explicitSkip ?? !targets.every((id) => live.current.skipped(id));
     setUi((current) => ({ ...current, menu: null }));
-    void session.api
-      .setUnitSkipProcessing(session.sessionId, { unitId, skip })
+    void (
+      targets.length > 1
+        ? session.api.setManyUnitSkipProcessing(session.sessionId, { unitIds: targets, skip })
+        : session.api.setUnitSkipProcessing(session.sessionId, { unitId, skip })
+    )
       // No success toast: the card shows the state, and a toast would cover cards under it.
       .then(() => live.current.reload())
-      .catch(() => failed());
+      .catch((error: unknown) => failed(error));
   };
   const setPreview = (preview: ShownPreview | null) =>
     setUi((current) => ({ ...current, preview }));
@@ -162,6 +195,11 @@ export function createEdgeActions(ctx: {
       input.otherRowUnits?.find((row) => row.some((unit) => unit.id === unitId)) ?? input.units
     );
   };
+
+  const menuIds = (unitId: string) =>
+    live.current.createRoute?.layers
+      .find((layer) => layer.units.some((unit) => unit.id === unitId))
+      ?.units.map((unit) => unit.id) ?? rowOf(unitId).map((unit) => unit.id);
 
   function reject(error: unknown, timeMs: number) {
     const message = edgeFailureMessage(error, timeMs, live.current.message);
@@ -228,28 +266,48 @@ export function createEdgeActions(ctx: {
     }
   }
 
-  async function askDelete(unitId: string, explicitTextLayerId?: string) {
+  async function askDelete(
+    unitId: string,
+    explicitTextLayerId?: string | null,
+    frozenIds?: readonly string[],
+  ) {
+    const manuscriptId = live.current.manuscriptId;
     const current = call();
     if (!current) return;
     try {
-      const selected = live.current.selectedUnitIds.filter((id) =>
-        live.current.units.some((unit) => unit.id === id),
+      const unitIds = segmentMenuTargets(
+        unitId,
+        frozenIds ?? live.current.selectedUnitIds,
+        menuIds(unitId),
       );
-      const unitIds = selected.length > 1 && selected.includes(unitId) ? selected : [unitId];
+      if (unitIds.length === 0) return;
       const active = live.current.createRoute?.layers.find(
         (layer) => layer.id === live.current.layerId,
       );
       const textLayerId =
-        explicitTextLayerId ??
-        (active?.tierType === 'symbolic-association' ? active.id : undefined);
+        explicitTextLayerId === null
+          ? undefined
+          : (explicitTextLayerId ??
+            (active?.tierType === 'symbolic-association' ? active.id : undefined));
       const counts =
         unitIds.length > 1
           ? await current.api.previewUnitsDelete(current.sessionId, unitIds, textLayerId)
           : await current.api.previewUnitDelete(current.sessionId, unitId, textLayerId);
+      if (
+        live.current.sessionId !== current.sessionId ||
+        live.current.manuscriptId !== manuscriptId
+      )
+        return;
       setUi((state) => ({
         ...state,
         menu: null,
-        deletePrompt: { unitIds, counts, ...(textLayerId === undefined ? {} : { textLayerId }) },
+        deletePrompt: {
+          unitIds,
+          counts,
+          sessionId: current.sessionId,
+          manuscriptId,
+          ...(textLayerId === undefined ? {} : { textLayerId }),
+        },
       }));
     } catch {
       failed();
@@ -321,6 +379,10 @@ export function createEdgeActions(ctx: {
         }
         if (route.kind === 'reject') {
           refuse(CREATE_REJECT[route.reason], endMs);
+          return;
+        }
+        if (live.current.createDisabledReason) {
+          live.current.notify(live.current.createDisabledReason);
           return;
         }
         void writeUnit(route.layerId, startMs, endMs, route.speakerId, route.parentUnitId);
@@ -481,6 +543,9 @@ export function createEdgeActions(ctx: {
       sub?: boolean,
     ) {
       event.preventDefault();
+      const selected = contextTargetIds(unitId, live.current.selectedUnitIds);
+      const targets = segmentMenuTargets(unitId, selected, menuIds(unitId));
+      if (!live.current.selectedUnitIds.includes(unitId)) live.current.selectContextUnit?.(unitId);
       setUi((current) => ({
         ...current,
         menu: {
@@ -488,21 +553,38 @@ export function createEdgeActions(ctx: {
           x: event.clientX,
           y: event.clientY,
           canLink: sharedEdge(rowOf(unitId), unitId) !== null,
-          skipped: live.current.skipped(unitId),
+          splitTime: (live.current.playheadMs() ?? 0) / 1000,
+          audio:
+            live.current.createRoute?.layers.find((layer) => layer.id === layerId)?.modality ===
+            'audio',
+          canClearText: targets.some(
+            (id) =>
+              !!live.current.createRoute?.layers
+                .find((layer) => layer.id === layerId)
+                ?.units.find((unit) => unit.id === id)?.text,
+          ),
+          skipped: featureFlags.desktopTranscriptionBatchEditingEnabled
+            ? targets.every((id) => live.current.skipped(id))
+            : live.current.skipped(unitId),
+          targetCount: selected.length,
+          unitIds: selected,
+          invalidTargets: targets.length === 0,
+          selectionKey: JSON.stringify(selected),
+          scopeKey: `${live.current.sessionId}/${live.current.manuscriptId}/${live.current.layerId}/${live.current.viewRevision ?? 0}`,
           ...(layerId === undefined ? {} : { layerId, layerName: layerName ?? '' }),
           ...(sub === true ? { sub: true as const } : {}),
         },
       }));
     },
-    toggleSkip() {
+    toggleSkip(skip?: boolean) {
       const menu = uiRef.current.menu;
       if (!menu) return;
-      toggleSkipUnit(menu.unitId);
+      toggleSkipUnit(menu.unitId, skip, menu.unitIds);
     },
     toggleSkipUnit,
     clearLayerText() {
       const menu = uiRef.current.menu;
-      if (menu?.layerId) void askDelete(menu.unitId, menu.layerId);
+      if (menu?.layerId) void askDelete(menu.unitId, menu.layerId, menu.unitIds);
     },
     closeMenu() {
       setUi((current) => ({ ...current, menu: null }));
@@ -527,7 +609,14 @@ export function createEdgeActions(ctx: {
       const prompt = uiRef.current.deletePrompt;
       const session = call();
       const firstId = prompt?.unitIds[0];
-      if (!prompt || !session || firstId === undefined) return;
+      if (
+        !prompt ||
+        !session ||
+        firstId === undefined ||
+        (prompt.sessionId !== undefined && prompt.sessionId !== session.sessionId) ||
+        (prompt.manuscriptId !== undefined && prompt.manuscriptId !== live.current.manuscriptId)
+      )
+        return;
       const clear =
         prompt.textLayerId === undefined
           ? undefined
@@ -549,7 +638,9 @@ export function createEdgeActions(ctx: {
         .catch((error: unknown) => {
           const text = error instanceof Error ? error.message : '';
           const kind = edgeRejectKind(text);
-          live.current.notify(live.current.message(kind === 'failed' ? 'deleteFailed' : kind, ''));
+          live.current.notify(
+            viewFailure(error, live.current.message(kind === 'failed' ? 'deleteFailed' : kind, '')),
+          );
         });
     },
   };
