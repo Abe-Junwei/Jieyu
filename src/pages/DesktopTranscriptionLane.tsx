@@ -72,7 +72,8 @@ import {
   timelineDragProps,
   type DesktopLayerDrag,
 } from './useDesktopTranscriptionLayerDragController';
-import { lanePaintHeight, speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
+import { laneCreateTarget } from './desktopSpeakerLanes';
+import { speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
 export type WaveSkip = (unitId: string, skip?: boolean, unitIds?: readonly string[]) => void;
 
 export type WaveCreate = (
@@ -529,10 +530,8 @@ export function DesktopTranscriptionLane(props: {
           data-testid="desktop-readonly-timeline"
           style={{
             ...(laneHeightStyle(
-              lanePaintHeight(
-                props.layers?.find((layer) => layer.id === row.layerId)?.laneHeight,
-                text.layout ? 1 : (props.lanes?.layoutOf(row.layerId)?.rowCount ?? 1),
-              ) ?? props.layers?.find((layer) => layer.id === row.layerId)?.laneHeight,
+              props.layers?.find((layer) => layer.id === row.layerId)?.laneHeight,
+              text.layout ? 1 : (props.lanes?.layoutOf(row.layerId)?.rowCount ?? 1),
             ) ?? {}),
             ...dragBits.laneStyle,
           }}
@@ -562,7 +561,8 @@ export function DesktopTranscriptionLane(props: {
               onPointerDown={(event) => {
                 setCreateLayerId(null);
                 setWaveDrag(false);
-                if (!text.layout) edges.beginCreate(event);
+                if (!text.layout)
+                  edges.beginCreate(event, laneCreateTarget(props.lanes, props.layerId, event));
               }}
             >
               {!props.hasAudio && props.units.length === 0 ? (
@@ -723,7 +723,7 @@ export function DesktopTranscriptionLane(props: {
           onCreate={(event, layerId, units) => {
             setCreateLayerId(layerId);
             setWaveDrag(false);
-            edges.beginCreate(event, { layerId, units });
+            edges.beginCreate(event, laneCreateTarget(props.lanes, layerId, event, units));
           }}
         />
       ) : null}

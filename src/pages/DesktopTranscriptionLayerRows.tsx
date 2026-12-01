@@ -228,7 +228,7 @@ export function DesktopTranscriptionLayerRows(props: {
     const header = (
       <DesktopTranscriptionLayerLabel
         locale={props.locale}
-        name={row.folded ? '' : name}
+        name={name}
         timingLabel={timeLabel}
         row={row}
         focused={false}
@@ -296,12 +296,8 @@ export function DesktopTranscriptionLayerRows(props: {
           />
         </section>
       );
-    const paintedHeight = pointLane
-      ? (layer.laneHeight ?? 36)
-      : (lanePaintHeight(
-          layer.laneHeight,
-          props.textLayout ? 1 : (props.lanes?.layoutOf(layer.id)?.rowCount ?? 1),
-        ) ?? layer.laneHeight);
+    const rowCount = props.textLayout ? 1 : (props.lanes?.layoutOf(layer.id)?.rowCount ?? 1);
+    const paintedHeight = pointLane ? (layer.laneHeight ?? 36) : layer.laneHeight;
     if (groups.length)
       pendingBodies.push(
         <DesktopUntimedGroups
@@ -339,7 +335,7 @@ export function DesktopTranscriptionLayerRows(props: {
           data-layer-id={layer.id}
           data-drag-surface="timeline"
           style={{
-            ...(laneHeightStyle(paintedHeight) ?? {}),
+            ...(laneHeightStyle(paintedHeight, rowCount) ?? {}),
             ...dragBits.laneStyle,
           }}
         >
@@ -601,9 +597,13 @@ export function restoreBody(
   stop();
 }
 
-export function laneHeightStyle(height: number | null | undefined): CSSProperties | undefined {
-  if (height == null) return undefined;
-  return { '--lane-height': `${height}px` } as CSSProperties;
+export function laneHeightStyle(
+  height: number | null | undefined,
+  rows = 1,
+): CSSProperties | undefined {
+  const painted = lanePaintHeight(height, rows) ?? height;
+  if (painted == null) return undefined;
+  return { '--lane-height': `${painted}px`, '--tx-speaker-rows': rows } as CSSProperties;
 }
 
 export function annotationStyle(layer: LayerRowLayer): CSSProperties | undefined {
@@ -709,7 +709,7 @@ export function DesktopTranscriptionMainHeader(props: {
   return (
     <DesktopTranscriptionLayerLabel
       locale={input.locale}
-      name={props.row.folded ? '' : props.name}
+      name={props.name}
       row={props.row}
       focused
       timingLabel={

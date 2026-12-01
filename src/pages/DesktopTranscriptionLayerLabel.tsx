@@ -226,7 +226,7 @@ export function DesktopTranscriptionLayerLabel(props: {
           {props.timingLabel ? (
             <span className="desktop-tx-layer-timing">{props.timingLabel}</span>
           ) : null}
-          {props.overlapCount !== undefined && props.overlapCount > 0 ? (
+          {row.childCount === 0 && props.overlapCount !== undefined && props.overlapCount > 0 ? (
             <span className="desktop-tx-layer-more">
               {tf(locale, 'app.desktopTranscription.laneOverlaps', { count: props.overlapCount })}
             </span>
@@ -234,12 +234,23 @@ export function DesktopTranscriptionLayerLabel(props: {
           {props.styleFields !== undefined && props.styleFields.orthographyName.length > 0 ? (
             <span className="desktop-tx-layer-script">{props.styleFields.orthographyName}</span>
           ) : null}
+          {row.childCount > 0 ? (
+            <span className="desktop-tx-layer-more desktop-tx-layer-count">
+              <span>
+                {props.overlapCount
+                  ? tf(locale, 'app.desktopTranscription.laneOverlaps', {
+                      count: props.overlapCount,
+                    })
+                  : null}
+              </span>
+              {row.groupCollapsed ? (
+                <span>
+                  {tf(locale, 'app.desktopTranscription.layerGroupMore', { count: row.childCount })}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
         </span>
-        {row.groupCollapsed ? (
-          <span className="desktop-tx-layer-more">
-            {tf(locale, 'app.desktopTranscription.layerGroupMore', { count: row.childCount })}
-          </span>
-        ) : null}
         {row.moreHosts > 0 ? (
           <span aria-hidden className="desktop-tx-layer-more">
             +{row.moreHosts}

@@ -113,6 +113,17 @@ describe('edge actions create (ADR-0132 routing)', () => {
     );
   });
 
+  it('starts inside another speaker span when this painted row is empty', async () => {
+    const run = setup();
+    drag(run.actions, 50, 150, 's2');
+    await vi.waitFor(() => expect(run.reload).toHaveBeenCalled());
+    expect(run.desktopCall).toHaveBeenCalledWith(
+      's',
+      'units.create',
+      expect.objectContaining({ speakerId: 's2', startMs: 500, endMs: 1500 }),
+    );
+  });
+
   it('refuses a drag under 50ms without writing', () => {
     const run = setup();
     drag(run.actions, 200, 208, undefined, 5);

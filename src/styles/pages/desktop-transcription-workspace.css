@@ -796,7 +796,7 @@
   --dot-x: 30px;
   position: relative;
   gap: 5px;
-  padding: 0 22px 0 0;
+  padding: 0 8px 0 0;
   color: var(--text-primary);
 }
 
@@ -928,6 +928,7 @@
 
 .desktop-tx-nameplate {
   position: relative;
+  padding: 3px 36px 0 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -938,6 +939,7 @@
 
 .desktop-tx-nameplate__text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
 }
@@ -1110,30 +1112,61 @@
   font-size: 11px;
 }
 
-/* 折叠钮在层名列最右的独立槽，不与任何线相交；平时隐藏，悬停/聚焦/已收起时显示。 */
+.desktop-tx-nameplate .desktop-tx-layer-timing {
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-tx-layer-count {
+  display: flex;
+  gap: 4px;
+  min-height: 12px;
+  line-height: 12px;
+}
+
+.desktop-tx-layer-count > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-tx-layer-count > span:last-child {
+  flex-shrink: 0;
+}
+
+/* 固定动作槽与文字间隔 8px，箭头始终对齐层名首行。 */
 .desktop-tx-layer-chevron {
   position: absolute;
-  right: 4px;
-  top: 50%;
+  right: 0;
+  top: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-secondary);
-  opacity: 0;
-  transform: translateY(-50%);
   cursor: pointer;
 }
 
-.desktop-tx-layer-label:hover .desktop-tx-layer-chevron,
-.desktop-tx-layer-label:focus-within .desktop-tx-layer-chevron,
-.desktop-tx-layer-chevron[aria-expanded='false'] {
-  opacity: 1;
+.desktop-tx-layer-chevron:hover {
+  background: var(--theme-accent-tint);
+}
+
+.desktop-tx-layer-strip .desktop-tx-nameplate {
+  height: 28px;
+  padding-top: 0;
+}
+
+.desktop-tx-layer-strip .desktop-tx-nameplate__text > :not(.desktop-tx-layer-name) {
+  display: none;
 }
 
 .desktop-tx-layer-chevron__mark {
@@ -3302,7 +3335,7 @@
     .timeline-annotation:where(
       :has(.timeline-annotation-note-icon).timeline-annotation-has-self-certainty
     )
-    .timeline-annotation-overlap-cycle-badge {
+    :is(.timeline-annotation-overlap-cycle-badge, .timeline-annotation-overlap-controls) {
     inset-inline-end: calc(
       var(--timeline-annotation-side-stack-right) + var(--tx-widget-target) + var(--tx-badge-icon) +
         var(--tx-widget-gap) * 2
@@ -3385,7 +3418,11 @@
 /* Native top-layer controls escape track clipping; only their coordinates are measured. */
 .desktop-tx-lane
   .timeline-annotation
-  :is(.oral-clip-bar, .timeline-annotation-overlap-cycle-badge)[popover] {
+  :is(
+    .oral-clip-bar,
+    .timeline-annotation-overlap-cycle-badge,
+    .timeline-annotation-overlap-controls
+  )[popover] {
   --tx-widget-icon: clamp(14px, calc(16px * var(--tx-widget-scale)), 24px);
   --tx-widget-target: max(24px, calc(24px * var(--tx-widget-scale)));
   position: fixed;
@@ -4525,4 +4562,54 @@
 
 .desktop-tx-segment__menu .desktop-tx-segment__query .panel-input {
   height: 28px;
+}
+
+/* The cycle counter and disclosure arrow are separate actions on the foreground card. */
+.desktop-tx-lane .timeline-annotation-overlap-controls {
+  position: absolute;
+  top: var(--timeline-annotation-side-stack-top, 4px);
+  inset-inline-end: var(--tx-cycle-inset, var(--timeline-annotation-side-stack-right));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--selection);
+  color: var(--text-secondary);
+  pointer-events: auto;
+}
+
+.desktop-tx-lane .timeline-annotation-overlap-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.desktop-tx-lane .timeline-annotation-overlap-controls button:hover,
+.desktop-tx-lane .timeline-overlap-cycle:focus-visible,
+.desktop-tx-lane .timeline-overlap-toggle:focus-visible,
+.desktop-tx-lane .timeline-overlap-toggle[aria-expanded='true'] {
+  background: var(--text-selection);
+}
+
+.desktop-tx-lane .timeline-annotation:has(.timeline-annotation-overlap-controls) {
+  --tx-widget-cycle: calc(56px + var(--tx-widget-gap));
+}
+
+.desktop-tx-lane
+  .timeline-annotation:where(:has(.timeline-annotation-overlap-controls))
+  > .timeline-annotation-text,
+.desktop-tx-lane
+  .timeline-annotation:where(:has(.timeline-annotation-overlap-controls))
+  .timeline-annotation-input {
+  padding-inline-end: calc(var(--tx-widget-cycle) + 8px);
 }

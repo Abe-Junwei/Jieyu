@@ -3697,10 +3697,14 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
         : page.getByTestId('desktop-waveform');
       const box = await target.boundingBox();
       if (!box) throw new Error(`${surface} missing`);
-      await page.mouse.move(box.x + box.width * 0.55, box.y + 10);
+      // Center Y + Alt: zh-CN lane chrome can make y+10 miss the track; Alt disables snap.
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width * 0.55, y);
+      await page.keyboard.down('Alt');
       await page.mouse.down();
-      await page.mouse.move(box.x + box.width * 0.7, box.y + 10, { steps: 8 });
+      await page.mouse.move(box.x + box.width * 0.7, y, { steps: 8 });
       await page.mouse.up();
+      await page.keyboard.up('Alt');
       const listed = () => desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId });
       await expect.poll(async () => (await listed()).length).toBe(originals.length + 1);
       const added = (await listed()).find(unit => !originals.some(original => original.id === unit.id));
@@ -4316,6 +4320,14 @@ test('context menu host creation uses the clicked layer preferred host', async (
     await expect(tip).toHaveText(reason!);
     await expect(tip).toHaveCSS('font-size', '12px');
     await expect(tip).toHaveCSS('border-radius', '8px');
+    const tipBox = await tip.boundingBox();
+    if (!tipBox) throw new Error('tooltip geometry missing');
+    await page.mouse.move(tipBox.x + tipBox.width / 2, tipBox.y + tipBox.height / 2);
+    await expect(tip).toBeVisible();
+    expect(await tip.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) !== node;
+    })).toBe(true);
     await page.screenshot({ path: '/tmp/jieyu-designed-menu-reason.png' });
     await page.keyboard.press('Escape');
     await expect(tip).toHaveCount(0);
@@ -4608,15 +4620,17 @@ test('segment widgets keep narrow overlap cycling above lane clipping', async ()
     await desktopCall(page, session, 'notes.editUnits', { unitIds: [unit.id, overlap.id], textLayerId: layerId, action: 'add', content: { en: 'Overlap widget note' } });
     await open1b4(page);
     const track = page.locator(`.desktop-tx-lane__track[data-layer-id="${layerId}"]`);
-    const cycle = track.locator('button.timeline-annotation-overlap-cycle-badge:visible').first();
+    // Speaker-lane chrome hosts cycle + expand as TimelineOverlapControls (not the legacy badge).
+    const controls = track.locator('.timeline-annotation-overlap-controls:visible').first();
+    const cycle = controls.locator('.timeline-overlap-cycle');
     await expect(cycle).toBeVisible();
-    const card = cycle.locator('xpath=..');
+    const card = controls.locator('xpath=..');
     await card.click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
     await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
     await card.evaluate(n => Object.assign((n as HTMLElement).style, { width: '400px', height: '38px', bottom: 'auto' }));
     const statusBoxes = await card.evaluate(n => {
-      const boxes = ['.timeline-annotation-overlap-cycle-badge', '.timeline-annotation-self-certainty', '.timeline-annotation-note-icon'].map(s => n.querySelector(s)!.getBoundingClientRect()).sort((a,b) => a.left - b.left);
+      const boxes = ['.timeline-annotation-overlap-controls', '.timeline-annotation-self-certainty', '.timeline-annotation-note-icon'].map(s => n.querySelector(s)!.getBoundingClientRect()).sort((a,b) => a.left - b.left);
       const text = n.querySelector('.timeline-annotation-text')!;
       return { controlStart: boxes[0]!.left, textEnd: text.getBoundingClientRect().right - parseFloat(getComputedStyle(text).paddingInlineEnd), separate: boxes.every((box, i) => i === 0 || boxes[i-1]!.right <= box.left) };
     });
@@ -4625,14 +4639,19 @@ test('segment widgets keep narrow overlap cycling above lane clipping', async ()
 
     await card.evaluate(n => Object.assign((n as HTMLElement).style, { width: '48px', height: '20px', bottom: 'auto' }));
     await card.focus();
-    await expect.poll(() => cycle.evaluate(n => n.matches(':popover-open'))).toBe(true);
+    await expect.poll(() => controls.evaluate(n => n.matches(':popover-open'))).toBe(true);
     await card.evaluate(n => {
       const parent = n.parentElement!.getBoundingClientRect();
       (n as HTMLElement).style.left = `${window.innerWidth - parent.left - 48}px`;
     });
-    await expect.poll(() => cycle.evaluate(n => n.getBoundingClientRect().left)).toBeGreaterThan(1440);
-    expect(await cycle.evaluate(n => n.getBoundingClientRect().right)).toBeLessThanOrEqual(1592);
+    await expect.poll(() => controls.evaluate(n => n.getBoundingClientRect().left)).toBeGreaterThan(1440);
+    expect(await controls.evaluate(n => n.getBoundingClientRect().right)).toBeLessThanOrEqual(1592);
     await page.screenshot({ path: '/tmp/jieyu-segment-widget-edge.png' });
+    await page.keyboard.down('Alt');
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(track.locator('.timeline-annotation-overlap-controls[popover]')).toHaveCount(0);
+    await page.keyboard.up('Alt');
+    await expect.poll(() => controls.evaluate(n => n.matches(':popover-open'))).toBe(true);
     const front = () => track.locator('.timeline-annotation').evaluateAll(nodes => nodes.filter(n => (n as HTMLElement).style.zIndex === '3').map(n => n.getAttribute('data-unit-id')));
     const before = await front();
     const box = await cycle.boundingBox();
@@ -4641,7 +4660,7 @@ test('segment widgets keep narrow overlap cycling above lane clipping', async ()
     expect(await cycle.evaluate(n => { const r = n.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return top === n || n.contains(top); })).toBe(true);
     await cycle.click();
     await expect.poll(front).not.toEqual(before);
-    await expect(track.locator('button.timeline-annotation-overlap-cycle-badge:visible')).toHaveCount(1);
+    await expect(track.locator('.timeline-annotation-overlap-controls:visible')).toHaveCount(1);
     await page.screenshot({ path: '/tmp/jieyu-segment-widget-cycle.png' });
   });
 });

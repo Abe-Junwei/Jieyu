@@ -18,14 +18,18 @@ export function DesktopTranscriptionLaneResize(props: {
     cancelDrag.current();
     const lane = event.currentTarget.closest('.desktop-tx-lane');
     if (!(lane instanceof HTMLElement)) return;
+    const rows = Math.max(
+      1,
+      Number(getComputedStyle(lane).getPropertyValue('--tx-speaker-rows')) || 1,
+    );
     const startY = event.clientY;
     const start = lane.getBoundingClientRect().height;
     const before = lane.style.getPropertyValue('--lane-height');
     const paint = (clientY: number) => {
-      const next = Math.max(MIN_LANE_HEIGHT, Math.round(start + clientY - startY));
+      const next = Math.max(MIN_LANE_HEIGHT * rows, Math.round(start + clientY - startY));
       lane.style.setProperty('--lane-height', `${next}px`);
       const font = storedFontSizeForLaneHeight(
-        next,
+        next / rows,
         scriptLineHeightScale(props.scriptTag ?? null),
       );
       lane.style.setProperty('--tx-widget-preview-font', `${font}px`);
@@ -57,7 +61,7 @@ export function DesktopTranscriptionLaneResize(props: {
     const up = (pointer: PointerEvent) => {
       const next = paint(pointer.clientY);
       stop();
-      props.onCommit(next);
+      props.onCommit(Math.round(next / rows));
     };
     cancelDrag.current = cancel;
     window.addEventListener('pointermove', move);

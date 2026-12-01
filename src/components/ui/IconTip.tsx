@@ -177,7 +177,11 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
         api.current.close();
         return;
       }
-      if (holds(event.target, hostRef.current) || holds(event.target, tipRef.current)) {
+      const tipBox = tipRef.current?.getBoundingClientRect();
+      const overTip = tipBox !== undefined && event.clientX >= tipBox.left &&
+        event.clientX <= tipBox.right && event.clientY >= tipBox.top && event.clientY <= tipBox.bottom;
+      // The text-only tip passes clicks through; track its rectangle to keep it hoverable.
+      if (holds(event.target, hostRef.current) || overTip) {
         clearClose();
         return;
       }

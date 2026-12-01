@@ -274,6 +274,7 @@ export const enUSDictionary = {
   'app.desktopTranscription.laneAuto': 'Split overlaps',
   'app.desktopTranscription.laneFixed': 'One row each',
   'app.desktopTranscription.laneLock': 'Lock to this row',
+  'app.desktopTranscription.laneLocked': 'Locked to row {row}',
   'app.desktopTranscription.laneLockSingle': 'A single row has nothing to lock',
   'app.desktopTranscription.laneLockNeedsSpeaker':
     'Select a segment on this layer that has a speaker',
@@ -2028,6 +2029,7 @@ export const enUSDictionary = {
   'transcription.timeline.overlapCycleTitle':
     'Overlap candidate {index}/{total}, click again to cycle',
   'transcription.timeline.overlapTempExpand': 'Temporarily expand this overlap window',
+  'transcription.timeline.overlapTempCollapse': 'Collapse this overlap window',
   'transcription.timeline.overlapCollapsedSpeakerBadge': '{count}',
   'transcription.timeline.placeholder.segment': 'Segment',
   'transcription.timeline.placeholder.translation': 'Translation',

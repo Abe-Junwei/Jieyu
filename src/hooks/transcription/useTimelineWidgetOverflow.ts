@@ -8,6 +8,7 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
     if (!enabled || !card?.closest('.desktop-tx-lane')) return;
     const originals = new Map<HTMLElement, string | null>();
     let pressed = false;
+    let altDown = false;
     const restore = (node: HTMLElement) => {
       if (!originals.has(node)) return;
       if (node.matches(':popover-open')) node.hidePopover();
@@ -19,13 +20,24 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
     };
     const update = () => {
       for (const node of originals.keys()) if (!card.contains(node)) restore(node);
+      // Native popovers sit in the top layer above dialogs/menus; yield while those are open.
+      // Also yield for the whole Alt press so Alt-drag create hits the track, not a widget.
+      if (
+        altDown ||
+        document.querySelector(
+          '.context-menu, .dialog-shell, [role="dialog"], [role="menu"].context-menu',
+        )
+      ) {
+        for (const node of [...originals.keys()]) restore(node);
+        return;
+      }
       const box = card.getBoundingClientRect();
       const selected =
         pressed ||
         card.querySelector('.oral-clip-more[aria-expanded="true"]') !== null ||
         card.matches('.timeline-annotation-selected, .timeline-annotation-active, :focus-within');
       const controls = card.querySelectorAll<HTMLElement>(
-        '.oral-clip-bar, button.timeline-annotation-overlap-cycle-badge',
+        '.oral-clip-bar, button.timeline-annotation-overlap-cycle-badge, .timeline-annotation-overlap-controls',
       );
       let row = 0;
       for (const node of controls) {
@@ -65,7 +77,7 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     resize?.observe(card);
     for (const node of card.querySelectorAll(
-      '.oral-clip-bar, button.timeline-annotation-overlap-cycle-badge',
+      '.oral-clip-bar, button.timeline-annotation-overlap-cycle-badge, .timeline-annotation-overlap-controls',
     ))
       resize?.observe(node);
     const mutation = new MutationObserver((records) => {
@@ -86,11 +98,18 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       subtree: true,
       attributeFilter: ['class', 'style', 'data-overlap-back', 'aria-expanded'],
     });
+    // Dialogs/menus portal outside the card; notice them so top-layer widgets can yield.
+    const chrome = new MutationObserver(schedule);
+    chrome.observe(document.body, { childList: true, subtree: true });
     const followPointer = () => {
       if (originals.size > 0) schedule();
     };
     const hold = (event: PointerEvent) => {
       pressed = true;
+      // Alt-drag creates on the track; top-layer widgets must not steal the press.
+      if (event.altKey) {
+        for (const node of [...originals.keys()]) restore(node);
+      }
       if (
         document.activeElement === card &&
         event.target instanceof Element &&
@@ -102,11 +121,34 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       pressed = false;
       schedule();
     };
+    const yieldForChrome = () => {
+      for (const node of [...originals.keys()]) restore(node);
+      schedule();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Alt' || altDown) return;
+      altDown = true;
+      yieldForChrome();
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== 'Alt') return;
+      altDown = false;
+      schedule();
+    };
+    const clearAlt = () => {
+      if (!altDown) return;
+      altDown = false;
+      schedule();
+    };
     // Focus can leave the card on pointerdown; keep its controls until the click completes.
     card.addEventListener('pointerdown', hold, true);
     window.addEventListener('pointerup', release, true);
     window.addEventListener('pointercancel', release, true);
     window.addEventListener('pointermove', followPointer);
+    window.addEventListener('contextmenu', yieldForChrome, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', clearAlt);
     card.addEventListener('focusin', schedule);
     card.addEventListener('focusout', schedule);
     window.addEventListener('scroll', schedule, true);
@@ -117,9 +159,14 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       window.removeEventListener('pointerup', release, true);
       window.removeEventListener('pointercancel', release, true);
       window.removeEventListener('pointermove', followPointer);
+      window.removeEventListener('contextmenu', yieldForChrome, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', clearAlt);
       cancelAnimationFrame(frame);
       resize?.disconnect();
       mutation.disconnect();
+      chrome.disconnect();
       card.removeEventListener('focusin', schedule);
       card.removeEventListener('focusout', schedule);
       window.removeEventListener('scroll', schedule, true);
