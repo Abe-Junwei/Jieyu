@@ -270,3 +270,9 @@ Research 沿用 design 中 ELAN Text Viewer／WAI Disclosure 结论。正式帮�
 用户确认超录音范围拒绝通过，要求提示同样走 toast。补时保存的明确拒绝统一复用错误 toast，未知提交仍保留常驻恢复。组件 5/5、check:changed 37 项（含并行菜单测试）、严格 ESLint、workflow guard 通过；中英 Electron 定向补时流程 2/2 通过，验证范围提示位于 toast、段内无错误行、输入保留、拒绝后重新查询时间仍为空，修正后可保存。
 
 最终 typecheck 与 smoke evals 4/4 通过。
+
+### 关联录音下待对齐语段拆分光标（2026-12-01）
+
+用户手测发现光标在文字中间仍提示需要光标。真实队列组件回归先红：设置第 4 字切点后 caretFrom 返回 null。根因是共享 annotationField 只识别旧 timeline-annotation-input，遗漏队列编辑器；同时关联内容缺少真实层 ID，会误取队列宿主层。共享光标识别纳入队列编辑器，编辑器标注实际层 ID；不改样式和拆分事务。组件回归覆盖宿主及译文正确的层／段／切点／正文，相关 2 文件 10 项通过。
+
+最终中英 Electron 定向流程 2/2 通过：有录音的待对齐编辑框设置第 7 字切点，快捷键打开预览后取消，右键再次拆分并确认；重新查询产生的两段文本严格为切点两侧，时间均为 null，合成项目重开读回一致。测试脚本修正重复点击已进入编辑的按钮、拆分生成新 ID 的断言，以及 Home 在软换行处停靠造成的测试光标偏差，最终显式断言真实 selectionStart=7。check:changed 34 项（含并行菜单测试）、严格 ESLint、workflow guard、typecheck 和 smoke evals 4/4 通过。用户实际项目未改写。

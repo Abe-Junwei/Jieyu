@@ -405,6 +405,46 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: pending.id }))
         .toMatchObject({ startMs: null, endMs: null });
       await page.screenshot({ path: test.info().outputPath(`1b7-alignment-${locale}.png`) });
+      // Media-backed pending rows use their own editor; both split entry points retain its caret.
+      const pendingRow = page.locator(
+        `.desktop-tx-alignment-list li[data-unit-id="${pending.id}"]`,
+      );
+      await pendingRow.getByRole('button', { name: pending.text, exact: true }).click();
+      const pendingEditor = pendingRow.locator('textarea');
+      await pendingEditor.evaluate((field) => field.setSelectionRange(7, 7));
+      await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
+      await pendingEditor.press('ControlOrMeta+Shift+s');
+      const splitDialog = page.getByRole('dialog');
+      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享语段)$/);
+      await splitDialog
+        .getByRole('button', { name: /^(Cancel|取消)$/ })
+        .last()
+        .click();
+      await pendingEditor.focus();
+      await pendingEditor.evaluate((field) => field.setSelectionRange(7, 7));
+      await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
+      await pendingRow.click({ button: 'right', position: { x: 10, y: 10 } });
+      await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
+      const beforeSplit = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享语段)$/);
+      await splitDialog
+        .getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ })
+        .click();
+      await expect(splitDialog).toHaveCount(0);
+      const afterSplit = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const oldIds = new Set(beforeSplit.map((unit) => unit.id));
+      expect(
+        afterSplit
+          .filter((unit) => !oldIds.has(unit.id))
+          .map((unit) => ({
+            text: unit.text,
+            startMs: unit.startMs,
+            endMs: unit.endMs,
+          })),
+      ).toEqual([
+        { text: pending.text.slice(0, 7), startMs: null, endMs: null },
+        { text: pending.text.slice(7), startMs: null, endMs: null },
+      ]);
     });
   });
   test(`1b7 recording bounds retained point list native import unlink undo and reopen ${locale}`, async () => {

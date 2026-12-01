@@ -65,6 +65,7 @@ export function DesktopUntimedGroups(props: {
     return editing ? (
       <textarea
         className="desktop-tx-alignment-editor"
+        data-layer-id={card.layerId}
         aria-label={label ?? t(props.locale, 'app.desktopTranscription.alignmentBody')}
         disabled={props.disabled === true}
         autoFocus

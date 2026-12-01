@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
+import { caretFrom } from './desktopTranscriptionSplitContext';
 import { groupUntimedUnits } from './desktopUntimedGroups';
 import type { LayerCardRef } from './DesktopTranscriptionLayerRows';
 
@@ -69,7 +70,25 @@ it('shows one assignment action and preserves the host index and related text dr
   expect(document.querySelector('.desktop-tx-alignment-list__head')).toBeNull();
   expect(screen.queryByText('aligned body')).toBeNull();
   expect(screen.getByText('02')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'pending body' }));
+  const hostEditor = screen.getByRole('textbox') as HTMLTextAreaElement;
+  hostEditor.setSelectionRange(4, 4);
+  expect(caretFrom(hostEditor)).toEqual({
+    layerId: 'host',
+    unitId: 'pending',
+    index: 4,
+    source: 'pending body',
+  });
+  fireEvent.keyDown(hostEditor, { key: 'Escape' });
   fireEvent.click(screen.getByRole('button', { name: 'related translation' }));
+  const relatedEditor = screen.getByRole('textbox', { name: 'Translation' }) as HTMLTextAreaElement;
+  relatedEditor.setSelectionRange(3, 3);
+  expect(caretFrom(relatedEditor)).toEqual({
+    layerId: 'tr',
+    unitId: 'pending',
+    index: 3,
+    source: 'related translation',
+  });
   fireEvent.change(screen.getByRole('textbox', { name: 'Translation' }), {
     target: { value: 'changed translation' },
   });
