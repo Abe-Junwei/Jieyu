@@ -10,6 +10,7 @@ import type { WaveformVisualStyle } from '../utils/waveformVisualStyle';
 
 export interface DesktopPlaybackUnit {
   id: string;
+  speakerId?: string | null;
   startMs?: number | null;
   endMs?: number | null;
   startTime: number;

@@ -1520,6 +1520,88 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 }
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 untimed speaker create assign shows identity and styled focus ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const layerId = layers[0]!.id;
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      const [unit] = await desktopCall<Unit[]>(page, session, 'units.createUntimed', {
+        layerId,
+        texts: ['无时间说话人测试'],
+      });
+      const refresh = async () => {
+        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: transcription }).click();
+      };
+      await refresh();
+      const card = page.locator(`.timeline-annotation[data-unit-id="${unit!.id}"]`).first();
+      await card.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
+      await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
+      const dialog = page.getByRole('dialog');
+      const name = dialog.getByRole('textbox', { name: /Name|姓名/ });
+      await expect(name).toBeFocused();
+      await name.fill('掌声');
+      const geometry = await name.evaluate((n) => {
+        const c = getComputedStyle(n),
+          r = n.getBoundingClientRect(),
+          label = n.closest('label')!.getBoundingClientRect();
+        return {
+          outline: c.outlineStyle,
+          border: c.borderTopWidth,
+          shadow: c.boxShadow,
+          width: r.width,
+          labelWidth: label.width,
+          top: r.y - label.y,
+        };
+      });
+      expect(geometry.outline).toBe('none');
+      expect(geometry.border).toBe('1px');
+      expect(geometry.shadow).not.toBe('none');
+      expect(geometry.width).toBeCloseTo(geometry.labelWidth, 0);
+      expect(geometry.top).toBeGreaterThan(20);
+      await page.screenshot({ path: test.info().outputPath(`speaker-create-focus-${locale}.png`) });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await page.screenshot({
+        path: test.info().outputPath(`speaker-create-focus-dark-${locale}.png`),
+      });
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(card.getByTestId('speaker-name')).toHaveText('掌声');
+      const speakers = await desktopCall<{ id: string; name: string }[]>(
+        page,
+        session,
+        'speakers.list',
+        {},
+      );
+      const saved = (await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).find(
+        (row) => row.id === unit!.id,
+      )!;
+      expect(saved.speakerId).toBe(speakers.find((row) => row.name === '掌声')!.id);
+      expect(saved.startMs).toBeNull();
+      expect(saved.endMs).toBeNull();
+      await refresh();
+      await expect(card.getByTestId('speaker-name')).toHaveText('掌声');
+      await page.screenshot({
+        path: test.info().outputPath(`untimed-speaker-assigned-${locale}.png`),
+      });
+    });
+  });
+
   test(`1b7 text lane resize follows saved height for main and linked layers ${locale}`, async () => {
     await fixture(locale, async ({ page, session }) => {
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(

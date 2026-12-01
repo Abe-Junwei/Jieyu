@@ -35,6 +35,31 @@ describe('speaker lane paint', () => {
     expect(speakerPaint(chrome, 'transcription', 'u')).toHaveProperty('speakerName', '阿达');
   });
 
+  it('paints an untimed paragraph speaker without a time-lane card', () => {
+    const chrome: SpeakerLaneChrome = {
+      modeOf: () => 'single',
+      menu: { recent: [], rest: [] },
+      setMode: vi.fn(),
+      cycle: vi.fn(),
+      lock: vi.fn(),
+      clearConflicts: vi.fn(),
+      assign: vi.fn(),
+      clear: vi.fn(),
+      layoutOf: () => layoutSpeakerLane([], 'single', {}),
+      nameOf: (id: string | null) => (id === 'speaker' ? '掌声' : ''),
+      isSpeakerLayer: (id: string) => id !== 'translation',
+    };
+    expect(speakerPaint(chrome, 'tx', 'untimed', true, 'speaker')).toMatchObject({
+      speakerName: '掌声',
+    });
+    expect(speakerPaint(chrome, 'translation', 'untimed', true, 'speaker')).not.toHaveProperty(
+      'speakerName',
+    );
+    expect(speakerPaint(chrome, 'tx', 'untimed', false, 'speaker')).not.toHaveProperty(
+      'speakerName',
+    );
+  });
+
   it('shows the speaker name and the overlap count on a single row', () => {
     const layout = layoutSpeakerLane(
       [

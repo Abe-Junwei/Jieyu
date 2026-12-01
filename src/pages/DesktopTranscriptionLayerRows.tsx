@@ -445,6 +445,7 @@ export function DesktopTranscriptionLayerRows(props: {
                             layer.id,
                             unit.id,
                             layer.contentType !== 'translation',
+                            unit.speakerId ?? null,
                           )}
                           onClick={(event) =>
                             props.onPick(

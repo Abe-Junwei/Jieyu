@@ -353,3 +353,10 @@ Research 沿用 design 中 ELAN Text Viewer／WAI Disclosure 结论。正式帮�
 - 移除文字模式层高 132px 和卡片 108px 固定上限；默认 96px／132px 仅在没有显式层高时生效，主层及关联层的拖动预览／已存层高优先。保留原层高与字号联动。
 - 新增真实 Electron 回归：主层与译文层向下拖动 100px，检查实时高度、Esc 零提交恢复、鼠标释放保存、`layers.list` 读回及重新进入页面后的高度、卡片高度超过 108px。修复前英文用例得到 expected=196／actual=132；修复后 en-US／zh-CN 2/2 通过。
 - 同轮原多层 512 段性能场景 2/2 通过，p95=25.7／37.8ms，无 Long Tasks。已查看 `text-lane-resize-en-US.png`。typecheck、定向 6 单元用例、CSS architecture／a11y、stylelint、desktop selectors、视觉哈希及 docs governance 通过；当前手测窗口 CSS 热更新，待用户复测。
+
+### 手测修复：指派面板焦点与无时间段说话人（2026-12-01）
+
+- 姓名表单复用上下标签／全宽输入和 panel-input 的统一焦点样式，保持现有弹窗与操作流程；MCP 对照 `124:2067`、`161:1490`。已查看中英文、浅色／深色焦点态截图。
+- 原因：speakerPaint 仅从真实时间分轨的 card 读取 speakerId，无时间段不在该分轨中。改为从显示语段传入已保存 speakerId，主层与关联层共用；译文不重复显示身份，真实时间分轨逻辑保持。显式携带 speakerId 的显示类型与媒体分支一起补齐。
+- 定向 4 文件 24 用例通过，含无时间分轨卡时显示说话人、译文不重复及有／无录音转换不丢 speakerId 或产生时间。新测试修复前缺失 speakerName，修复后通过。
+- 真实 Electron en-US／zh-CN 2/2 通过：右键新建并指派无时间段、姓名初始焦点、上下表单几何、1px 边框与统一焦点、浅／深色截图、即时显示、speakers.list／units.list 读回、重新进入仍显示；startMs／endMs 保持 null。typecheck、严格 ESLint、architecture guard、CSS architecture／a11y／visual、desktop selectors、docs governance 通过。用户窗口热更新后待复测。

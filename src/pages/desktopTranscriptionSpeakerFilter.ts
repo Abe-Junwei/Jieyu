@@ -37,6 +37,7 @@ export function playbackUnits(
         text: string;
         confidence?: number | null;
         skipProcessing?: boolean;
+        speakerId?: string | null;
       }[]
     | undefined,
   placement?: { hasAudio: boolean; playbackSeconds: number },
@@ -74,6 +75,7 @@ export function displayPlaybackUnits(
         text: string;
         confidence?: number | null;
         skipProcessing?: boolean;
+        speakerId?: string | null;
       }[]
     | undefined,
   durationMs: number | null,
@@ -101,6 +103,7 @@ export function displayPlaybackUnits(
         startTime: span.startTime,
         endTime: span.endTime,
         text: unit.text,
+        speakerId: unit.speakerId ?? null,
         confidence: unit.confidence ?? null,
         skipProcessing: unit.skipProcessing === true,
         timed: span.timed,

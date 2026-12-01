@@ -126,7 +126,13 @@ export function DesktopTranscriptionMainCards({
                 {...(painted === undefined ? {} : { layerStyle: painted })}
                 {...(props.layerId === null
                   ? {}
-                  : speakerPaint(props.lanes, props.layerId, unit.id))}
+                  : speakerPaint(
+                      props.lanes,
+                      props.layerId,
+                      unit.id,
+                      true,
+                      unit.speakerId ?? null,
+                    ))}
                 onClick={(event) => {
                   if (
                     event.target instanceof Element &&

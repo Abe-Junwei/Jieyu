@@ -284,13 +284,14 @@ export function speakerPaint(
   layerId: string,
   unitId: string,
   showName = true,
+  speakerId: string | null = null,
 ) {
   const layout = chrome?.layoutOf(layerId);
   const card = layout?.cards.get(unitId);
   const frameStyle = speakerCardFrame(layout, unitId);
   const name =
     showName && chrome?.isSpeakerLayer?.(layerId) !== false
-      ? (chrome?.nameOf(card?.speakerId ?? null) ?? '')
+      ? (chrome?.nameOf(speakerId ?? card?.speakerId ?? null) ?? '')
       : '';
   return {
     ...(frameStyle === undefined ? {} : { frameStyle }),
