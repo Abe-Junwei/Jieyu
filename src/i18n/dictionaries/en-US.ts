@@ -270,6 +270,16 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerStyleBold': 'Bold',
   'app.desktopTranscription.layerStyleItalic': 'Italic',
   'app.desktopTranscription.layerStyleReset': 'Reset',
+  'app.desktopTranscription.peakOverviewFailed': 'Could not load the long recording waveform.',
+  'app.desktopTranscription.autoSegmentUnavailable':
+    'Select a transcription layer and wait for the recording to load',
+  'app.desktopTranscription.autoSegmentTooLong':
+    'Automatic segmentation currently supports up to {seconds} seconds per recording.',
+  'app.desktopTranscription.autoSegmentEmpty': 'No new segments in the empty intervals.',
+  'app.desktopTranscription.autoSegmentUnrefreshed':
+    'Segments were saved. Reload the workspace to see them.',
+  'app.desktopTranscription.autoSegmentUnknown':
+    'Could not confirm whether segments were saved. Reload the workspace before trying again.',
   'app.desktopTranscription.layerStyleLocalFonts': 'Fonts on this computer',
   'app.desktopTranscription.layerStyleLocalFontsUnavailable': 'Local fonts are unavailable',
   'app.desktopTranscription.recordingPairExists':
@@ -311,7 +321,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.waveformPlaceholder':
     'Waveform and timeline reuse follows later slice-1 tasks',
   'app.desktopTranscription.startTitle': 'Start transcribing',
-  'app.desktopTranscription.startMessage': 'Import a recording, or start a text manuscript and link a recording later.',
+  'app.desktopTranscription.startMessage':
+    'Import a recording, or start a text manuscript and link a recording later.',
   'app.desktopTranscription.noAudioTitle': 'No recording yet',
   'app.desktopTranscription.noAudioMessage':
     'After you import a recording, the waveform and segments show up here.',
@@ -2550,6 +2561,8 @@ export const enUSDictionary = {
   'transcription.toolbar.undoWithLabel': 'Undo: {label}',
   'transcription.toolbar.undo': 'Undo',
   'transcription.toolbar.redo': 'Redo',
+  'transcription.toolbar.autoSegmentCancel': 'Cancel automatic segmentation',
+  'transcription.toolbar.autoSegmentCancelled': 'Automatic segmentation cancelled.',
   'transcription.toolbar.autoSegmentRunning': 'Auto-segmenting…',
   'transcription.toolbar.autoSegmentRun': 'Auto-segment with VAD',
   'transcription.toolbar.lowConfidenceBadgeTitle':

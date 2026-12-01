@@ -507,6 +507,8 @@ function DesktopTranscriptionWorkspace() {
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           {hasAudio ? (
             <DesktopPlaybackControls
+              read={read}
+              desktopCall={host?.desktopCall}
               locale={locale}
               playback={playback}
               compact={layerView.compact}
