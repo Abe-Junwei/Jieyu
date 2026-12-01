@@ -81,6 +81,46 @@
           "anchor": "tasks"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-01-transcription-guide",
+      "sequence": 4,
+      "version": "1.1.0",
+      "date": "2026-12-01",
+      "changes": [
+        {
+          "id": "segment-search-filter",
+          "kind": "new",
+          "title": "在「片段」里搜索和筛选",
+          "summary": "功能面板「片段」区可以搜索正文，并按说话人、确定度和备注筛选。看不见要操作的句段时，点「清除条件」。",
+          "articleId": "transcription-extended",
+          "anchor": "speakers"
+        },
+        {
+          "id": "certainty-mark-quiet",
+          "kind": "improved",
+          "title": "确定的句段改为浅灰勾",
+          "summary": "选「确定」后，句段上是浅灰勾；「不确定」和「不理解」仍是带颜色的线框，没有底色。",
+          "articleId": "transcription-extended",
+          "anchor": "certainty"
+        },
+        {
+          "id": "menu-disabled-reason",
+          "kind": "improved",
+          "title": "看清菜单为什么不能点",
+          "summary": "把指针停在禁用项上，或用键盘聚焦，可看到原因。点击仍不会执行。",
+          "articleId": "transcription-segments",
+          "anchor": "segments"
+        },
+        {
+          "id": "text-wheel-zoom",
+          "kind": "improved",
+          "title": "没有录音时用滚轮缩放文字",
+          "summary": "在转写工作区按住 Ctrl（macOS 为 ⌘）滚动滚轮，文字缩放在 25% 到 200% 之间，与底部滑块相同。",
+          "articleId": "transcription-workspace",
+          "anchor": "zoom"
+        }
+      ]
     }
   ]
 }
