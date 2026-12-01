@@ -195,14 +195,20 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
     const before = await state(page, session, manuscriptId);
     const beforeRoot = before.units[before.layers.findIndex(layer => layer.id === layerId)]!;
     await refresh(page);
+    await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
     const card = (id: string) => page.locator(`[data-layer-id="${menuLayerId}"] .timeline-annotation[data-unit-id="${id}"]`).first();
+    const pick = async (id: string, modifiers: ('Meta' | 'Shift')[] = []) => {
+      await card(id).hover();
+      await card(id).click({ modifiers, position: { x: 12, y: 12 } });
+      await expect(card(id)).toHaveClass(/timeline-annotation-selected/);
+    };
     if (scenario === 'reverse-command-selection') {
-      for (const [index, unit] of [...selected].reverse().entries()) await card(unit.id).click({ modifiers: index === 0 ? [] : ['Meta'] });
+      for (const [index, unit] of [...selected].reverse().entries()) await pick(unit.id, index === 0 ? [] : ['Meta']);
     } else if (scenario === 'noncontiguous-disabled' || (scenario === 'other-speaker-between' || scenario === 'unassigned-other-speaker-disabled')) {
-      for (const [index, unit] of selected.entries()) await card(unit.id).click({ modifiers: index === 0 ? [] : ['Meta'] });
+      for (const [index, unit] of selected.entries()) await pick(unit.id, index === 0 ? [] : ['Meta']);
     } else {
-      await card(selected[0]!.id).click();
-      await card(selected.at(-1)!.id).click({ modifiers: ['Shift'] });
+      await pick(selected[0]!.id);
+      await pick(selected.at(-1)!.id, ['Shift']);
     }
     for (const unit of selected) await expect(card(unit.id)).toHaveClass(/timeline-annotation-selected/);
     if (scenario === 'keyboard-entry') await page.keyboard.press('Meta+m');
