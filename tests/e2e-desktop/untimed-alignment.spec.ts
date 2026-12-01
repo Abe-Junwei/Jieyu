@@ -294,9 +294,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const layerId = layers[0]!.id;
       const units = () => desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       expect(await units()).toEqual([]);
-      expect(await page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`).count()).toBe(1);
+      // layers.list is the store. The lane is painted only after refresh() commits.
+      await expect(page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`)).toHaveCount(1);
       const emptyText = page.getByTestId('desktop-empty-text');
-      expect(await emptyText.count()).toBe(1);
+      await expect(emptyText).toHaveCount(1);
       await expect(page.getByTestId('desktop-no-audio')).toHaveCount(0);
       await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
       await page.locator('.timeline-annotation textarea').fill('first paragraph\nkeep line');
