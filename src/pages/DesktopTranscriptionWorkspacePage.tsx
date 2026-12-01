@@ -145,16 +145,21 @@ function DesktopTranscriptionWorkspace() {
     locate?.unitId ?? null,
     transcriptionSelectionScope(read.sessionId, viewModel),
   );
-  const selectPlaybackUnit = (unit: DesktopPlaybackUnit, event?: SelectionModifiers) => {
+  const selectPlaybackUnit = (
+    unit: DesktopPlaybackUnit,
+    event?: SelectionModifiers,
+    center = false,
+  ) => {
     const row = selectionRow(unit.id, units, viewModel?.layers, {
       hasAudio,
       playbackSeconds: playback.duration,
     });
-    if (unit.id === selection.selectedUnitId) {
+    const select = () => {
       selection.selectUnit(unit, event, row);
-      return;
-    }
-    draft.leave(() => selection.selectUnit(unit, event, row));
+      if (center) playback.centerUnit(unit);
+    };
+    if (unit.id === selection.selectedUnitId) select();
+    else draft.leave(select);
   };
   const selectPlaybackUnits = (picked: readonly DesktopPlaybackUnit[]) => {
     const [first] = picked;
@@ -410,8 +415,8 @@ function DesktopTranscriptionWorkspace() {
       read.selectManuscript(id, undefined, sessionId);
     },
   });
-  const sideActions = useRef({ draft, read, selection, oral, laneChrome, timing });
-  sideActions.current = { draft, read, selection, oral, laneChrome, timing };
+  const sideActions = useRef({ draft, read, selection, oral, laneChrome, timing, playback });
+  sideActions.current = { draft, read, selection, oral, laneChrome, timing, playback };
   const selectedEditRequest = useRef<string | null>(null);
   const segmentLocate = useRef<{ unitId: string; layerId: string } | null>(null);
   useEffect(() => {
@@ -437,6 +442,7 @@ function DesktopTranscriptionWorkspace() {
     if (!unit) return;
     segmentLocate.current = null;
     sideActions.current.selection.selectUnit(unit, undefined, row);
+    sideActions.current.playback.centerUnit(unit);
   }, [
     untimed.editRequest,
     units,
@@ -487,7 +493,7 @@ function DesktopTranscriptionWorkspace() {
             return;
           }
           const unit = units.find((item) => item.id === unitId);
-          if (unit) selectPlaybackUnitRef.current(unit);
+          if (unit) selectPlaybackUnitRef.current(unit, undefined, true);
         }}
         onDetachRecording={
           hasAudio

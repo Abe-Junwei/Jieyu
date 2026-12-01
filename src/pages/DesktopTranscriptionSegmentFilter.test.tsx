@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   DesktopTranscriptionSegmentFilter,
+  SegmentFilterStatus,
   type SegmentFilterPanelProps,
 } from './DesktopTranscriptionSegmentFilter';
 import type { SegmentFilterCriteria } from './desktopSegmentFilter';
@@ -137,6 +138,10 @@ it('selects a dependent layer and an exclusive independent layer', () => {
   const onCriteria = vi.fn();
   render(<DesktopTranscriptionSegmentFilter {...props({ onCriteria })} />);
   fireEvent.click(screen.getByRole('button', { name: '所有层' }));
+  expect(screen.getByText('依附层')).toBeTruthy();
+  expect(screen.getByText('独立切分层 · 单独选择')).toBeTruthy();
+  fireEvent.click(screen.getByRole('checkbox', { name: /转写.*主层/ }));
+  expect(onCriteria).toHaveBeenLastCalledWith({ ...criteria, layers: ['main'] });
   fireEvent.click(screen.getByRole('checkbox', { name: '汉语' }));
   expect(onCriteria).toHaveBeenCalledWith({ ...criteria, layers: ['main', 'zh'] });
   fireEvent.click(screen.getByRole('radio', { name: '国际音标' }));
@@ -170,9 +175,19 @@ it('shows a speaker chip, the hit ratio, refresh, and the empty state', () => {
   );
   fireEvent.click(screen.getByRole('button', { name: 'Ada' }));
   expect(onCriteria).toHaveBeenCalledWith({ ...criteria, speakers: null });
+  const status = render(
+    <SegmentFilterStatus
+      {...props({
+        onRefresh,
+        onClear,
+        result: { ...props().result!, showRatio: true, hitCount: 1, staleUnitIds: ['a'] },
+      })}
+    />,
+  );
   expect(screen.getByText('/12')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: '刷新筛选' }));
   expect(onRefresh).toHaveBeenCalledOnce();
+  status.unmount();
   rerender(
     <DesktopTranscriptionSegmentFilter
       {...props({
@@ -232,4 +247,28 @@ it('keeps a failed note read retryable without treating it as no notes', () => {
   fireEvent.click(screen.getByRole('button', { name: '重试' }));
   expect(onRetryNotes).toHaveBeenCalledOnce();
   expect(screen.queryByText('没有符合条件的片段')).toBeNull();
+});
+
+it('clears both note choices with Any and returns focus when the popover closes', () => {
+  function Panel() {
+    const [value, setValue] = useState<SegmentFilterCriteria>({
+      ...criteria,
+      notes: ['present', 'absent'],
+    });
+    return (
+      <DesktopTranscriptionSegmentFilter {...props({ criteria: value, onCriteria: setValue })} />
+    );
+  }
+  render(<Panel />);
+  const trigger = screen.getByRole('button', { name: '筛选' });
+  fireEvent.click(trigger);
+  const any = screen.getByRole('button', { name: '不限' });
+  expect(any.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(any);
+  expect(any.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('button', { name: '有备注' }).getAttribute('aria-pressed')).toBe('false');
+  expect(screen.getByRole('button', { name: '无备注' }).getAttribute('aria-pressed')).toBe('false');
+  fireEvent.keyDown(any, { key: 'Escape' });
+  expect(screen.queryByRole('button', { name: '不限' })).toBeNull();
+  expect(document.activeElement).toBe(trigger);
 });

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { SelfCertaintyIcon } from '../components/SelfCertaintyIcon';
+import { NoteDocumentIcon } from '../components/NoteDocumentIcon';
 import { t, type Locale } from '../i18n';
 import type { SegmentFilterGroup, SegmentFilterRow } from './desktopSegmentFilter';
 
@@ -27,7 +29,7 @@ export function DesktopTranscriptionSegmentRows(props: {
                 row={row}
                 speaker={
                   props.speakers.find((speaker) => speaker.id === row.speakerId)?.name ??
-                  t(props.locale, 'transcription.speaker.common.unassigned')
+                  t(props.locale, 'app.desktopTranscription.segmentSpeakerUnassigned')
                 }
                 current={row.unitId === props.selectedUnitId}
                 onSelect={() => props.onSelect(row.unitId, row.trackLayerId)}
@@ -48,6 +50,10 @@ function SegmentResultRow(props: {
   onSelect: () => void;
 }) {
   const [preview, setPreview] = useState(false);
+  const anchor = useRef<HTMLButtonElement>(null);
+  const previewId = useId();
+  const certainty =
+    props.row.preview.find((layer) => layer.layerId === props.row.bodyLayerId)?.certainty ?? null;
   const timer = useRef<number | null>(null);
   const clearTimer = () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -68,23 +74,51 @@ function SegmentResultRow(props: {
     >
       <button
         type="button"
+        ref={anchor}
+        aria-describedby={preview ? previewId : undefined}
         className="desktop-tx-context__row"
         aria-current={props.current ? 'true' : undefined}
         onClick={props.onSelect}
         onFocus={() => setPreview(true)}
         onBlur={() => setPreview(false)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return;
+          event.preventDefault();
+          event.stopPropagation();
+          clearTimer();
+          setPreview(false);
+        }}
       >
         <span className="desktop-tx-context__time">
-          {cueRange(props.row.startMs, props.row.endMs)}
+          {props.row.startMs === null ? '' : cue(props.row.startMs)}
         </span>
         <span className="desktop-tx-segment__copy">
-          <Highlighted text={props.row.body} ranges={props.row.bodyRanges} />
+          <span className="desktop-tx-context__name">
+            <Highlighted text={props.row.body} ranges={props.row.bodyRanges} />
+          </span>
           {props.row.summaries.length > 0 ? (
             <span className="desktop-tx-segment__summary">
               {props.row.summaries
                 .map((summary) => `${summary.layerName} · ${summary.excerpt}`)
                 .join(' ')}
             </span>
+          ) : null}
+        </span>
+        <span className="desktop-tx-segment__metadata">
+          {props.row.speakerId !== null ? (
+            <span className="desktop-tx-segment__speaker">{props.speaker}</span>
+          ) : null}
+          {certainty ? (
+            <SelfCertaintyIcon
+              certainty={certainty}
+              ariaLabel={`${t(props.locale, 'app.desktopTranscription.segmentCertaintyLabel')} · ${certaintyLabel(props.locale, certainty)}`}
+            />
+          ) : null}
+          {props.row.noteTexts.length > 0 ? (
+            <NoteDocumentIcon
+              className="desktop-tx-segment__note"
+              ariaLabel={t(props.locale, 'app.desktopTranscription.segmentNotesPresent')}
+            />
           ) : null}
         </span>
         {props.row.stale ? (
@@ -94,37 +128,94 @@ function SegmentResultRow(props: {
         ) : null}
       </button>
       {preview ? (
-        <SegmentPreview locale={props.locale} row={props.row} speaker={props.speaker} />
+        <SegmentPreview
+          id={previewId}
+          anchor={anchor}
+          locale={props.locale}
+          row={props.row}
+          speaker={props.speaker}
+        />
       ) : null}
     </li>
   );
 }
 
-function SegmentPreview(props: { locale: Locale; row: SegmentFilterRow; speaker: string }) {
-  const certainties = [
-    ...new Set(
-      props.row.preview.flatMap((layer) => (layer.certainty === null ? [] : [layer.certainty])),
-    ),
-  ];
+function SegmentPreview(props: {
+  id: string;
+  anchor: RefObject<HTMLButtonElement | null>;
+  locale: Locale;
+  row: SegmentFilterRow;
+  speaker: string;
+}) {
+  const popupRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const popup = popupRef.current;
+    const anchor = props.anchor.current;
+    if (!popup || !anchor) return;
+    if (typeof popup.showPopover === 'function') popup.showPopover();
+    else popup.removeAttribute('popover');
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      popup.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - popup.offsetWidth - 8))}px`;
+      popup.style.top = `${Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - popup.offsetHeight - 8))}px`;
+    };
+    position();
+    window.addEventListener('resize', position);
+    document.addEventListener('scroll', position, true);
+    return () => {
+      window.removeEventListener('resize', position);
+      document.removeEventListener('scroll', position, true);
+    };
+  }, [props.anchor]);
   return (
-    <div className="desktop-tx-segment__preview" role="tooltip">
-      <p>
-        {cueRange(props.row.startMs, props.row.endMs)} {props.speaker}
-      </p>
+    <div
+      ref={popupRef}
+      id={props.id}
+      className="desktop-tx-segment__preview"
+      popover="manual"
+      role="tooltip"
+    >
+      <dl className="desktop-tx-segment__facts">
+        <dt>{t(props.locale, 'app.desktopTranscription.segmentTime')}</dt>
+        <dd>
+          {cueRange(props.row.startMs, props.row.endMs) ||
+            t(props.locale, 'app.desktopTranscription.untimedLabel')}
+        </dd>
+        <dt>{t(props.locale, 'app.desktopTranscription.segmentSpeaker')}</dt>
+        <dd>{props.speaker}</dd>
+      </dl>
       {props.row.preview.map((layer) => (
-        <p key={layer.layerId}>
-          <span>{layer.layerName}</span> <Highlighted text={layer.text} ranges={layer.ranges} />
-        </p>
+        <section key={layer.layerId} className="desktop-tx-segment__preview-layer">
+          <p className="desktop-tx-segment__group">{layer.layerName}</p>
+          <p>
+            <Highlighted
+              text={layer.text || t(props.locale, 'app.desktopTranscription.segmentEmptyText')}
+              ranges={layer.ranges}
+            />
+          </p>
+          <dl className="desktop-tx-segment__facts">
+            <dt>{t(props.locale, 'app.desktopTranscription.segmentCertaintyLabel')}</dt>
+            <dd>
+              {layer.certainty ? (
+                <>
+                  <SelfCertaintyIcon certainty={layer.certainty} />
+                  {certaintyLabel(props.locale, layer.certainty)}
+                </>
+              ) : (
+                t(props.locale, 'app.desktopTranscription.segmentCertaintyUnset')
+              )}
+            </dd>
+          </dl>
+        </section>
       ))}
-      <p>
-        {certainties.map((id) => certaintyLabel(props.locale, id)).join(' · ') ||
-          t(props.locale, 'workspace.annotation.selfCertaintyNone')}
-      </p>
-      <p>
-        {props.row.noteTexts.length > 0
-          ? props.row.noteTexts.join(' ')
-          : t(props.locale, 'app.desktopTranscription.segmentNotesAbsent')}
-      </p>
+      <dl className="desktop-tx-segment__facts desktop-tx-segment__preview-notes">
+        <dt>{t(props.locale, 'app.desktopTranscription.segmentNotes')}</dt>
+        <dd>
+          {props.row.noteTexts.length > 0
+            ? props.row.noteTexts.map((note, index) => <p key={index}>{note}</p>)
+            : t(props.locale, 'app.desktopTranscription.segmentNotesAbsent')}
+        </dd>
+      </dl>
     </div>
   );
 }
