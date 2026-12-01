@@ -31,6 +31,71 @@ async function closeMenu(page: Page) {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: /^(层样式|Layer style)$/ })).toHaveCount(0);
 }
+async function checkLayerDisclosure(page: Page, layerId: string, linkedId: string, locale: string) {
+  const label = page
+    .getByTestId('desktop-readonly-timeline')
+    .locator('.desktop-tx-layer-label')
+    .first();
+  const arrow = label.locator('.desktop-tx-layer-chevron');
+  const geometry = () =>
+    label.evaluate((n) => {
+      const name = n.querySelector('.desktop-tx-layer-name')!,
+        button = n.querySelector('.desktop-tx-layer-chevron')!;
+      const a = name.getBoundingClientRect(),
+        b = button.getBoundingClientRect();
+      return {
+        gap: b.left - a.right,
+        width: b.width,
+        height: b.height,
+        x: b.x,
+        y: b.y,
+        centers: Math.abs(a.top + a.height / 2 - b.top - b.height / 2),
+        overflow: name.scrollWidth > name.clientWidth,
+        opacity: getComputedStyle(button).opacity,
+      };
+    });
+  const child = page.locator(`.desktop-tx-lane[data-layer-id="${linkedId}"]`);
+  await expect(child.locator('.desktop-tx-layer-chevron')).toHaveCount(0);
+  const initial = await geometry();
+  expect(initial).toMatchObject({ width: 28, height: 28, overflow: true, opacity: '1' });
+  expect(initial.gap).toBeGreaterThanOrEqual(7.9);
+  expect(initial.centers).toBeLessThanOrEqual(1.1);
+  await arrow.focus();
+  await expect(arrow).toBeFocused();
+  await arrow.press('Enter');
+  await expect(child).toHaveCount(0);
+  await expect(arrow).toHaveAttribute('aria-expanded', 'false');
+  expect(await geometry()).toMatchObject({ x: initial.x, y: initial.y });
+  await arrow.press('Space');
+  await expect(child).toBeVisible();
+  await expect(arrow).toHaveAttribute('aria-expanded', 'true');
+  expect(await geometry()).toMatchObject({ x: initial.x, y: initial.y });
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await page.screenshot({ path: test.info().outputPath(`layer-header-dark-${locale}.png`) });
+  await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+  await openLayerHeaderMenu(page);
+  await page.getByRole('menuitem', { name: /^(收起该层|Collapse this layer)$/ }).click();
+  const strip = page.locator(`.desktop-tx-layer-strip[data-layer-id="${layerId}"]`);
+  await expect(strip).toBeVisible();
+  const compact = await strip.evaluate((n) => {
+    const text = n.querySelector('.desktop-tx-layer-name')!.getBoundingClientRect(),
+      button = n.querySelector('.desktop-tx-layer-chevron')!.getBoundingClientRect();
+    return {
+      height: n.getBoundingClientRect().height,
+      gap: button.left - text.right,
+      buttonHeight: button.height,
+      within:
+        button.top >= n.getBoundingClientRect().top - 0.1 &&
+        button.bottom <= n.getBoundingClientRect().bottom + 0.1,
+    };
+  });
+  expect(compact).toMatchObject({ height: 28, buttonHeight: 28, within: true });
+  expect(compact.gap).toBeGreaterThanOrEqual(7.9);
+  await page.screenshot({ path: test.info().outputPath(`layer-header-compact-${locale}.png`) });
+  await strip.locator('.desktop-tx-layer-strip__body').click();
+  await expect(page.getByTestId('desktop-readonly-timeline')).toBeVisible();
+}
+
 async function resizeSpeakerLane(
   page: Page,
   sessionId: string,
@@ -176,6 +241,15 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         contentType: 'translation',
         hosts: [{ hostLayerId: layerId, preferred: true }],
       });
+      await desktopCall(page, sessionId, 'layers.rename', {
+        id: layerId,
+        name: {
+          und:
+            locale === 'zh-CN'
+              ? '音系转写与语音注释的很长层名'
+              : 'Transcription with an exceptionally long layer name',
+        },
+      });
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       await expect(
@@ -183,6 +257,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           .locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`)
           .first(),
       ).toHaveAttribute('aria-label', /^Bai/);
+      await checkLayerDisclosure(page, layerId, linked.id, locale);
       await openLayerHeaderMenu(page);
       await page.getByRole('button', { name: /说话人轨道|Speaker tracks/ }).click();
       await page.getByRole('menuitemradio', { name: /^(自动分轨|Split overlaps)$/ }).click();

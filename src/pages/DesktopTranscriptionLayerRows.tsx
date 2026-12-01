@@ -228,7 +228,7 @@ export function DesktopTranscriptionLayerRows(props: {
     const header = (
       <DesktopTranscriptionLayerLabel
         locale={props.locale}
-        name={row.folded ? '' : name}
+        name={name}
         timingLabel={timeLabel}
         row={row}
         focused={false}
@@ -709,7 +709,7 @@ export function DesktopTranscriptionMainHeader(props: {
   return (
     <DesktopTranscriptionLayerLabel
       locale={input.locale}
-      name={props.row.folded ? '' : props.name}
+      name={props.name}
       row={props.row}
       focused
       timingLabel={
