@@ -1777,6 +1777,7 @@ export const DICT_KEYS = [
   'transcription.timeline.speakerTitle',
   'transcription.timeline.overlapCycleTitle',
   'transcription.timeline.overlapTempExpand',
+  'transcription.timeline.overlapTempCollapse',
   'transcription.timeline.overlapCollapsedSpeakerBadge',
   'transcription.timeline.placeholder.segment',
   'transcription.timeline.placeholder.translation',

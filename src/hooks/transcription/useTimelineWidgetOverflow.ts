@@ -25,7 +25,7 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
         card.querySelector('.oral-clip-more[aria-expanded="true"]') !== null ||
         card.matches('.timeline-annotation-selected, .timeline-annotation-active, :focus-within');
       const controls = card.querySelectorAll<HTMLElement>(
-        '.oral-clip-bar, button.timeline-annotation-overlap-cycle-badge',
+        '.oral-clip-bar, button.timeline-annotation-overlap-cycle-badge, .timeline-annotation-overlap-controls',
       );
       let row = 0;
       for (const node of controls) {
@@ -65,7 +65,7 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     resize?.observe(card);
     for (const node of card.querySelectorAll(
-      '.oral-clip-bar, button.timeline-annotation-overlap-cycle-badge',
+      '.oral-clip-bar, button.timeline-annotation-overlap-cycle-badge, .timeline-annotation-overlap-controls',
     ))
       resize?.observe(node);
     const mutation = new MutationObserver((records) => {

@@ -2029,6 +2029,7 @@ export const enUSDictionary = {
   'transcription.timeline.overlapCycleTitle':
     'Overlap candidate {index}/{total}, click again to cycle',
   'transcription.timeline.overlapTempExpand': 'Temporarily expand this overlap window',
+  'transcription.timeline.overlapTempCollapse': 'Collapse this overlap window',
   'transcription.timeline.overlapCollapsedSpeakerBadge': '{count}',
   'transcription.timeline.placeholder.segment': 'Segment',
   'transcription.timeline.placeholder.translation': 'Translation',

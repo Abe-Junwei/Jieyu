@@ -6,6 +6,7 @@ import {
   layoutSpeakerLane,
   readLaneModes,
   speakerMenuOrder,
+  speakerCardFrame,
   type SpeakerLaneUnit,
 } from './desktopSpeakerLanes';
 
@@ -142,4 +143,31 @@ describe('speaker lanes', () => {
   it('ignores a stored mode that is not one of the three', () => {
     expect(readLaneModes('{"tx":"auto","other":"multi-locked"}')).toEqual({ tx: 'auto' });
   });
+});
+
+it('expands only the chosen group and restores the same front when collapsed', () => {
+  const all = [
+    ...units,
+    { id: 'c', startTime: 6, endTime: 8, speakerId: 'c' },
+    { id: 'd', startTime: 7, endTime: 9, speakerId: 'd' },
+  ];
+  const key = layoutSpeakerLane(all, 'single', {}).cards.get('a1')!.cycleGroupId!;
+  const cycles = { [key]: 1 };
+  const expanded = layoutSpeakerLane(all, 'single', {}, cycles, [key]);
+  expect(expanded.rowCount).toBe(2);
+  expect(expanded.cards.get('b1')).toMatchObject({ row: 0, front: true, windowExpanded: true });
+  expect(expanded.cards.get('a1')).toMatchObject({ row: 1, front: true });
+  expect(speakerCardFrame(expanded, 'a1')?.visibility).toBe('visible');
+  expect(expanded.cards.get('a2')?.row).toBe(0);
+  expect(expanded.cards.get('c')).toMatchObject({ row: 0, front: true });
+  expect(expanded.cards.get('d')?.front).toBe(false);
+  const collapsed = layoutSpeakerLane(all, 'single', {}, cycles, []);
+  expect(collapsed.rowCount).toBe(1);
+  expect(collapsed.cards.get('b1')?.front).toBe(true);
+  expect(collapsed.cards.get('b1')?.cycle?.index).toBe(2);
+  expect(speakerCardFrame(collapsed, 'a1')?.visibility).toBe('hidden');
+  expect(speakerCardFrame(collapsed, 'b1')?.visibility).toBe('visible');
+  expect(layoutSpeakerLane(all, 'auto', {}, cycles, [key])).toEqual(
+    layoutSpeakerLane(all, 'auto', {}, cycles),
+  );
 });

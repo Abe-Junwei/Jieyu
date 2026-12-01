@@ -1878,6 +1878,7 @@ export const zhCNDictionary = {
   'transcription.timeline.speakerTitle': '说话人：{name}',
   'transcription.timeline.overlapCycleTitle': '重叠候选 {index}/{total}，再次点击可轮换',
   'transcription.timeline.overlapTempExpand': '临时展开该重叠时间窗',
+  'transcription.timeline.overlapTempCollapse': '收起该重叠时间窗',
   'transcription.timeline.overlapCollapsedSpeakerBadge': '{count} 人',
   'transcription.timeline.placeholder.segment': '语段',
   'transcription.timeline.placeholder.translation': '翻译',

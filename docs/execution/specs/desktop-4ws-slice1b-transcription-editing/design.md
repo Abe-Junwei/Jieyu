@@ -523,3 +523,19 @@ Pixso MCP 重读 `103:1` / `103:469` 的自动分轨与一人一轨稿，沿用�
 UI 精稿对照：本轮 MCP 重读已采用的单轨重叠 `103:937`，沿用现有计数按钮与叠放，不新增控件。原实现按层独立累计轮换，且未更新主语段选择，导致标记、前景句和波形高亮脱节。改为按重叠组的有序 unit ID 共享轮换状态；主层与关联层投影同步，同层其他重叠组保持原位。点击后通过既有正文离开保护，再清除点选择并调用既有 selectUnit，同步前景、选中句与波形高亮。轮换本身不写正文或真实时间。
 
 复用既有选择与保护流程；将原有模式偏好读写原样移至现有分轨纯函数模块，使 controller 保持298行、工作区797行，不提高架构上限。
+
+### 折叠层重叠窗口：手动收起方案（2026-12-01，待确认局部稿）
+
+用户已选择手动收起，替代旧网页的8秒定时收起。Research：旧网页TranscriptionTimelineHorizontalMediaLanes已有按overlapGroupId筛选及独立临时状态，可适配分组算法，不复用其大编排组件；[WAI Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)规定原生按钮、Enter/Space及aria-expanded；[WCAG timing](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable/)建议提供无时间限制的途径。决定不新增依赖、不定时隐藏、不写项目库或折叠偏好；手动关闭及切稿时清理临时窗口，保留正常整层展开入口。
+
+UI精稿对照：本轮MCP实读103:937/103:1405，现稿不含临时窗口入口；新增164:271“04b 折叠层重叠窗口 · 手动收起 · 待确认”，展示折叠条两个独立重叠时间窗、仅第一组展开、常驻“收起临时窗口”。本图是局部交互对照，未实现、未运行验收，不冒充现行已确认精稿。
+
+Plan：state/actions落在useDesktopLayerView（临时group选择与关闭，和持久fold分离）；derived落在desktopSpeakerLanes（复用buildSpeakerLayerLayoutWithOptions分组，返回时间范围及成员）；render接DesktopTranscriptionLayerLabel折叠条、DesktopTranscriptionLane主层与DesktopTranscriptionLayerRows关联层，句段复用原卡片、选择和正文离开保护。临时窗口不画同层其他组、不改变三种轨道模式；关闭后焦点返回入口。复用现有controller，不新增controller/service/schema/flag；若实施触发阈值，先按职责拆分并补齐SDD，不提高阈值。验证：useDesktopLayerView与desktopSpeakerLanes定向vitest；新增中英speaker-lanes Electron用例验证主/关联层分组筛选、关闭/重开保留折叠、切稿清理、键盘返回及正文保护；typecheck、check:changed、架构、docs/workflow与smoke。需按仓库§5.2确认局部UI方案后实施。
+
+2026-12-01 用户指出164:271无法理解，撤回该图的候选资格并在Pixso标为“已弃用”。新局部稿164:290“04b 折叠层重叠窗口 · 界面前后对照 · 待确认”采用同一波形、时间尺、主层与关联层上下对照：折叠态有独立时间窗按钮；展开态保留整层展开入口，显示所选窗口两人的句段及常驻收起动作，其他窗口不展开。已截图检查文本完整、控件间距和两态位置；时间与内容明确为示例。用户尚未确认，不宣称实现或精稿验收通过。
+
+2026-12-01 用户要求区分展开/折叠并更换文字按钮外观；在164:290原位修订：临时窗口改为28px高的中性浅底控件，依次为Lucide叠层图标、句段数、时间范围与箭头。折叠向下，展开向上并加深中性底；两态位置和宽度保持一致，点击同一控件展开/收起，其他组入口仍保留。整层展开移至层名右侧28px图标动作，语义与临时窗口分开；悬停/焦点给操作说明，实施使用原生button及aria-expanded。已截图核对两态、文字完整和图标间距；用户尚未确认，仍未实施。
+
+2026-12-01 用户明确要求根据“收起仍保留一行正文”修改精稿。164:290原位改为“04b 重叠窗口 · 收起保留正文 · 两态精稿 · 待确认”，替代此前隐藏正文的方案：收起态保留全部时间轴句段及当前前景句，重叠处保留既有2/2轮换入口，独立下箭头展开；展开仅对这一组分行，独立上箭头手动收起；其他句段留在原来的时间位置，不隐藏同层其他组。收起后回到同一前景句，选中与波形高亮不变；不自动消失。两态截图已复核，包含同一波形选区、前景句、未展开另一组与原位箭头。此前“仅显示本组、隐藏同层其他正文”和fold.rows临时去除的实施设想不再适用；后续实施必须区分“重叠压回一行”和“整层压缩”，不更改现有整层折叠偏好。只更新设计和合同，未实施或人工验收。
+
+2026-12-01 用户确认164:290并要求落地。最终接线复用buildSpeakerLayerLayoutWithOptions与现有卡片：纯布局增加expandedGroups入参，选中前景句保留第0行，其余成员依次向下，避免原位箭头与当前阅读句跳到另一行；其他重叠组仍按既有单轨前景显示。新增useDesktopSpeakerLaneView只收纳原controller已有布局/模式/轮换及临时窗口的UI状态，controller保留锁写入与读回，未提高架构阈值。新TimelineOverlapControls复用IconTipButton和JieyuIcon，轮换计数/独立箭头共用中性浅底；沿用既有窄卡片top-layer逃逸，不新增DOM测量机制。切稿/会话和模式变化清空窗口，保存正文的延迟回调核对稿件/会话身份。无新schema/依赖/flag；沿用当前桌面转写功能flag。

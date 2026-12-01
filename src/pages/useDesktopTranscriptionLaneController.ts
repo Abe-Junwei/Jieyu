@@ -4,19 +4,11 @@ import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useDesktopTranscriptionSpeakerController } from './useDesktopTranscriptionSpeakerController';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDesktopSpeakerLaneView } from './useDesktopSpeakerLaneView';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
 import { t, tf, useLocale } from '../i18n';
-import {
-  laneLockRow,
-  layoutSpeakerLane,
-  readLaneModes,
-  readMode,
-  writeMode,
-  speakerMenuOrder,
-  type SpeakerLaneLayout,
-  type SpeakerLaneMode,
-} from './desktopSpeakerLanes';
+import { laneLockRow, speakerMenuOrder, type SpeakerLaneMode } from './desktopSpeakerLanes';
 
 interface LaneUnit {
   textId?: string | null;
@@ -69,9 +61,7 @@ export function useDesktopTranscriptionLaneController(input: {
     enabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
   });
   const { showToast } = useToast();
-  const [modes, setModes] = useState<Record<string, SpeakerLaneMode>>({});
   const [locks, setLocks] = useState<Record<string, Record<string, number>>>({});
-  const [cycle, setCycle] = useState<Record<string, number>>({});
   const [speakers, setSpeakers] = useState<{ id: string; name: string }[]>([]);
   const latest = useRef(input);
   latest.current = input;
@@ -79,8 +69,6 @@ export function useDesktopTranscriptionLaneController(input: {
 
   useEffect(() => {
     const manuscriptId = input.manuscriptId;
-    setModes(manuscriptId === null ? {} : readLaneModes(readMode(manuscriptId)));
-    setCycle({});
     const sessionId = input.sessionId;
     const call = input.desktopCall;
     if (manuscriptId === null || sessionId === null || call === undefined) {
@@ -118,33 +106,8 @@ export function useDesktopTranscriptionLaneController(input: {
       ),
     [speakers, input.layers],
   );
-  const layouts = useMemo(() => {
-    const out = new Map<string, SpeakerLaneLayout>();
-    for (const layer of input.layers ?? []) {
-      if (layer.contentType === 'point') continue;
-      out.set(
-        layer.id,
-        layoutSpeakerLane(
-          layer.units.flatMap((unit) =>
-            unit.startMs === null || unit.endMs === null
-              ? []
-              : [
-                  {
-                    id: unit.id,
-                    startTime: unit.startMs / 1000,
-                    endTime: unit.endMs / 1000,
-                    speakerId: unit.speakerId,
-                  },
-                ],
-          ),
-          modes[layer.id] ?? 'single',
-          locks[layer.id] ?? {},
-          cycle,
-        ),
-      );
-    }
-    return out;
-  }, [cycle, input.layers, locks, modes]);
+  const laneView = useDesktopSpeakerLaneView({ ...input, locks });
+  const { layouts, modes } = laneView;
 
   useEffect(() => {
     const names: string[] = [];
@@ -223,33 +186,9 @@ export function useDesktopTranscriptionLaneController(input: {
           ? ''
           : (speakers.find((speaker) => speaker.id === speakerId)?.name ?? ''),
       menu,
-      setMode: (layerId: string, mode: SpeakerLaneMode) => {
-        const manuscriptId = latest.current.manuscriptId;
-        setModes((current) => {
-          const next = { ...current, [layerId]: mode };
-          if (manuscriptId !== null) writeMode(manuscriptId, JSON.stringify(next));
-          return next;
-        });
-      },
-      cycle: (layerId: string, unitId: string) => {
-        const card = layouts.get(layerId)?.cards.get(unitId);
-        const key = card?.cycleGroupId;
-        const unit = latest.current.layers
-          ?.find((layer) => layer.id === layerId)
-          ?.units.find((unit) => unit.id === card?.nextUnitId);
-        if (!key || unit?.startMs == null || unit.endMs == null) return;
-        const selected = {
-          id: unit.id,
-          startTime: unit.startMs / 1000,
-          endTime: unit.endMs / 1000,
-        };
-        const apply = () => {
-          setCycle((current) => ({ ...current, [key]: (current[key] ?? 0) + 1 }));
-          latest.current.selectUnit(selected);
-        };
-        if (latest.current.beforeMetadata) latest.current.beforeMetadata([unitId], apply);
-        else apply();
-      },
+      setMode: laneView.setMode,
+      cycle: laneView.cycle,
+      toggleWindow: laneView.toggleWindow,
       lock: (layerId: string) => {
         const current = latest.current;
         if ((modes[layerId] ?? 'single') === 'single') return;
@@ -294,5 +233,17 @@ export function useDesktopTranscriptionLaneController(input: {
         ? createElement(Fragment, null, speaker.dialog, metadata.dialog)
         : null,
     };
-  }, [menu, input.layers, layouts, locale, locks, modes, speakers, showToast, speaker, metadata]);
+  }, [
+    menu,
+    input.layers,
+    layouts,
+    locale,
+    locks,
+    modes,
+    speakers,
+    showToast,
+    speaker,
+    metadata,
+    laneView,
+  ]);
 }

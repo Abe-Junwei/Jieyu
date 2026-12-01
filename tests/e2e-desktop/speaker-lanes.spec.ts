@@ -262,22 +262,75 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         page.locator(
           `[data-testid="desktop-readonly-timeline"] .timeline-annotation[data-unit-id="${id}"]`,
         );
-      await mainCycleCard(target.id).click();
+      await mainCycleCard(target.id).click({ position: { x: 8, y: 36 } });
+      await expect(mainCycleCard(target.id)).toHaveClass(/timeline-annotation-selected/);
       for (const [sourceId, expectedId, index] of [
         [linked.id, other.id, '2/2'],
         [layerId, target.id, '1/2'],
       ] as const) {
         const source = page.locator(`.desktop-tx-lane[data-layer-id="${sourceId}"]`).first();
-        await source.locator('.timeline-annotation-overlap-cycle-badge:visible').first().click();
+        await source.locator('.timeline-overlap-cycle:visible').first().click();
         await expect(mainCycleCard(expectedId)).toHaveClass(/timeline-annotation-selected/);
-        await expect(mainCycleCard(expectedId)).not.toHaveAttribute('data-overlap-back', 'true');
-        await expect(
-          mainCycleCard(expectedId).locator('.timeline-annotation-overlap-cycle-badge'),
-        ).toHaveText(index);
+        await expect(mainCycleCard(expectedId)).toBeVisible();
+        await expect(mainCycleCard(expectedId === target.id ? other.id : target.id)).toBeHidden();
+        await expect(mainCycleCard(expectedId).locator('.timeline-overlap-cycle')).toHaveText(
+          index,
+        );
         const selectedWave = page.locator('.desktop-tx-wave-seg.is-selected');
         await expect(selectedWave).toHaveCount(1);
         await expect(selectedWave).toHaveAttribute('data-wave-unit', expectedId);
       }
+      const beforeWindowUnits = await desktopCall(page, sessionId, 'units.list', { layerId });
+      const beforeModes = await page.evaluate(() =>
+        Object.fromEntries(Object.entries(localStorage)),
+      );
+      for (const sourceId of [layerId, linked.id]) {
+        const lane = page.locator(`.desktop-tx-lane[data-layer-id="${sourceId}"]`).first();
+        const cards = lane.locator('.timeline-annotation');
+        const count = await cards.count();
+        const arrow = lane.getByRole('button', {
+          name: /^(Temporarily expand this overlap window|临时展开该重叠时间窗)$/,
+        });
+        await arrow.focus();
+        await arrow.press('Enter');
+        const collapse = lane.getByRole('button', {
+          name: /^(Collapse this overlap window|收起该重叠时间窗)$/,
+        });
+        await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+        const rows = await cards.evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().top),
+        );
+        expect(new Set(rows).size).toBeGreaterThan(1);
+        await expect(cards).toHaveCount(count);
+        await expect(mainCycleCard(target.id)).toHaveClass(/timeline-annotation-selected/);
+        await expect(page.locator('.desktop-tx-wave-seg.is-selected')).toHaveAttribute(
+          'data-wave-unit',
+          target.id,
+        );
+        await page.screenshot({
+          path: test.info().outputPath(`overlap-window-${locale}-${sourceId}.png`),
+        });
+        if (sourceId === layerId) {
+          await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+          await page.screenshot({
+            path: test.info().outputPath(`overlap-window-dark-${locale}.png`),
+          });
+          await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+        }
+        await collapse.press('Space');
+        await expect(arrow).toHaveAttribute('aria-expanded', 'false');
+        await expect(arrow).toBeFocused();
+        const restored = await cards.evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().top),
+        );
+        expect(new Set(restored).size).toBe(1);
+      }
+      expect(await desktopCall(page, sessionId, 'units.list', { layerId })).toEqual(
+        beforeWindowUnits,
+      );
+      expect(await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)))).toEqual(
+        beforeModes,
+      );
       await checkLayerDisclosure(page, layerId, linked.id, locale);
       await openLayerHeaderMenu(page);
       await page.getByRole('button', { name: /说话人轨道|Speaker tracks/ }).click();
@@ -374,6 +427,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         )
       ).map(({ id, laneHeight, displayFontSize }) => ({ id, laneHeight, displayFontSize }));
       await page.screenshot({ path: test.info().outputPath(`speaker-lanes-${locale}.png`) });
+      await openLayerHeaderMenu(page);
+      await page.getByRole('button', { name: /Speaker tracks|说话人轨道/ }).click();
+      await page.getByRole('menuitemradio', { name: /^(Single row|单轨)$/ }).click();
+      const openWindow = page
+        .getByTestId('desktop-readonly-timeline')
+        .locator('.timeline-overlap-toggle');
+      await openWindow.click();
+      await expect(openWindow).toHaveAttribute('aria-expanded', 'true');
       await app.close();
       app = undefined;
       again = await launch('speaker-lanes-again', undefined, undefined, undefined, locale);
@@ -414,6 +475,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         expect(readback.find((unit) => unit.id === id)).toMatchObject({ speakerId });
       await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await expect(reopened.getByTestId('desktop-transcription-workspace')).toBeVisible();
+      await expect(
+        reopened.getByTestId('desktop-readonly-timeline').locator('.timeline-overlap-toggle'),
+      ).toHaveAttribute('aria-expanded', 'false');
       const mainStyle = savedStyles.find((l) => l.id === layerId)!;
       await expect(
         reopened.locator(`[data-layer-id="${layerId}"] .timeline-annotation`).first(),
