@@ -76,7 +76,9 @@ export function prepareDesktopTextDocument(
       },
       `normal 400 14px ${fontFamily}`,
     );
-    const glyphWidth = measure('汉字宽度', font) - TIMELINE_SEGMENT_TEXT_CHROME_PX;
+    // Width probe for one CJK ideograph plus one more; not shown in the interface.
+    const glyphSample = String.fromCodePoint(0x6c49, 0x5b57, 0x5bbd, 0x5ea6);
+    const glyphWidth = measure(glyphSample, font) - TIMELINE_SEGMENT_TEXT_CHROME_PX;
     const metrics = desktopSegmentMetrics(layer.displayFontSize ?? 14);
     const { badgeGutter, timeSlot } = metrics;
     for (const unit of layer.units) {
