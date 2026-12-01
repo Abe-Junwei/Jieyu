@@ -545,7 +545,7 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker directory filt
     await expect.poll(() => running.app.evaluate(() => (globalThis as { filterPreviewReady?: boolean }).filterPreviewReady)).toBe(true);
     await checkB().check();
     await running.app.evaluate(() => (globalThis as { releaseFilterPreview?: () => void }).releaseFilterPreview?.());
-    await expect(page.locator('.transcription-toast-container')).toContainText(/filter changed|筛选已改变/);
+    await expect(page.locator('.transcription-toast')).toContainText(/filter changed|筛选已改变/);
     expect(await state(page, session, manuscript.id)).toEqual(interrupted);
     await checkB().uncheck();
     await running.app.evaluate(main => {
@@ -582,7 +582,7 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker directory filt
     await card(a.id).click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
     await page.getByRole('menuitem', { name: /^Filter Beta/ }).click();
-    await expect(page.locator('.transcription-toast-container')).toContainText(/hidden segments|隐藏的语段/);
+    await expect(page.locator('.transcription-toast')).toContainText(/hidden segments|隐藏的语段/);
     expect((await call<Unit>(page, session, 'units.get', { id: a.id })).speakerId).toBe(alpha.id);
     // Assignment now affects descendants too: restore the complete view before retrying.
     await directory.getByRole('button', { name: /^(Show all speakers|显示全部说话人)$/ }).click();
@@ -620,13 +620,13 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker directory filt
     await card(a.id).click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^(Delete segment|删除句段)$/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: /^(Delete segment|删除句段)$/ }).click();
-    await expect(page.locator('.transcription-toast-container')).toContainText(/hidden segments|隐藏的语段/);
+    await expect(page.locator('.transcription-toast')).toContainText(/hidden segments|隐藏的语段/);
     expect(await state(page, session, manuscript.id)).toEqual(protectedState);
     await page.getByRole('dialog').locator('button.btn-secondary').click();
     await page.locator('.transcription-toast-close').evaluateAll(buttons => buttons.forEach(button => (button as HTMLButtonElement).click()));
     await expect(page.locator('.transcription-toast-close')).toHaveCount(0);
     const waveBox = await page.getByTestId('desktop-waveform').boundingBox();
-    const segmentBox = await card(a.id).boundingBox();
+    const segmentBox = await page.locator(`[data-wave-unit="${a.id}"]`).first().boundingBox();
     const beforeCreate = await state(page, session, manuscript.id);
     // Derive a real empty interval from the full row, including the short CI recording.
     const ordered = [...originals].sort((left, right) => left.startMs! - right.startMs!);
@@ -634,12 +634,13 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker directory filt
     const gap = gaps.find(([from, to]) => to - from >= 150);
     expect(gap).toBeDefined();
     const scale = segmentBox!.width / (a.endMs! - a.startMs!);
+    const waveOrigin = segmentBox!.x - a.startMs! * scale;
     const [from, to] = gap!;
-    await page.mouse.move(waveBox!.x + (from + (to - from) * .2) * scale, waveBox!.y + 30);
+    await page.mouse.move(waveOrigin + (from + (to - from) * .2) * scale, waveBox!.y + 30);
     await page.mouse.down();
-    await page.mouse.move(waveBox!.x + (from + (to - from) * .8) * scale, waveBox!.y + 30, { steps: 8 });
+    await page.mouse.move(waveOrigin + (from + (to - from) * .8) * scale, waveBox!.y + 30, { steps: 8 });
     await page.mouse.up();
-    await expect(page.locator('.transcription-toast-container')).toContainText(/Show all speakers before this operation|请先恢复全部说话人/);
+    await expect(page.locator('.transcription-toast')).toContainText(/Show all speakers before this operation|请先恢复全部说话人/);
     expect(await state(page, session, manuscript.id)).toEqual(beforeCreate);
     const pointTrack = page.locator(`[data-layer-id="${pointLayer.id}"] .desktop-tx-point-track`);
     await expect(pointTrack).toContainText(/Show all speakers|全部说话人/);
@@ -823,13 +824,14 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`1b6 closeout partial t
     await expect.poll(async () => (await read()).endMs).toBe(adjustedEnd);
     await expect(page.locator(`[data-layer-id="${root.id}"] .timeline-annotation`)).toHaveCount(1);
       const wave = await page.getByTestId('desktop-waveform').boundingBox();
-      const frame = await card().boundingBox();
+      const frame = await page.locator(`[data-wave-unit="${unit.id}"]`).first().boundingBox();
       const scale = frame!.width / (adjustedEnd - startMs);
+      const waveOrigin = frame!.x - startMs * scale;
       const totalMs = Math.floor((media?.duration ?? 31) * 1000);
       const room = totalMs - adjustedEnd;
-      await page.mouse.move(wave!.x + (adjustedEnd + room * .25) * scale, wave!.y + 30);
+      await page.mouse.move(waveOrigin + (adjustedEnd + room * .25) * scale, wave!.y + 30);
       await page.mouse.down();
-      await page.mouse.move(wave!.x + (adjustedEnd + room * .65) * scale, wave!.y + 30, { steps: 8 });
+      await page.mouse.move(waveOrigin + (adjustedEnd + room * .65) * scale, wave!.y + 30, { steps: 8 });
       await page.mouse.up();
       await expect.poll(async () => (await call<Unit[]>(page, session, 'units.list', { layerId: root.id })).length).toBe(2);
       const located = (await call<Unit[]>(page, session, 'units.list', { layerId: root.id })).find(row => row.id !== unit.id)!;

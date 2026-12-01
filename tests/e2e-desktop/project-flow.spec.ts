@@ -4074,7 +4074,7 @@ test('segment content cues preserve readable text and distinguish narrow, tiny a
     // Escape restores the stored body; a real zoom must also remeasure the label.
     await expect(label).toHaveText('two');
     const slider = page.locator('.desktop-tx-zoom-slider');
-    await card.evaluate((node) => { (node as HTMLElement).style.removeProperty('width'); });
+    await card.evaluate((node) => { (node as HTMLElement).style.width = '100%'; });
     await slider.focus();
     await slider.press('Home');
     const before = await card.evaluate((node) => node.getBoundingClientRect().width);

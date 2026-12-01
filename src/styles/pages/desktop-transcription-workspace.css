@@ -2239,6 +2239,7 @@
   width: 0;
   min-width: 0;
   max-width: 100%;
+  max-height: 100%;
   overflow: hidden auto;
   scrollbar-width: none;
   text-overflow: clip;
@@ -2278,7 +2279,7 @@
   .desktop-tx-lane .timeline-annotation > span.timeline-annotation-text {
     white-space: normal;
     overflow-wrap: anywhere;
-    max-height: min(calc(1.4em * 2), calc(100cqh - 4px));
+    max-height: min(calc(1.4em * 2), 100%);
     overflow: hidden auto;
     animation-name: tx-text-fade, tx-text-fade;
     animation-timeline: scroll(self inline), scroll(self block);
@@ -3633,11 +3634,11 @@
     display: none;
   }
 
-  .desktop-tx-addable-segment > .timeline-annotation {
+  .desktop-tx-addable-segment:is(:hover, :focus-within) > .timeline-annotation {
     max-width: 100%;
   }
 
-  .desktop-tx-addable-segment .timeline-annotation-resize-handle-end {
+  .desktop-tx-addable-segment:is(:hover, :focus-within) .timeline-annotation-resize-handle-end {
     right: 0;
   }
 }
