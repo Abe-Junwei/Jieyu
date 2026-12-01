@@ -31,7 +31,7 @@ depends_on:
 | --- | --- | --- |
 | 1c-1 播放控制与默认值 | 复核变速/句段循环，补连续选区循环及默认偏好接线；先冻结循环与临时/默认范围合同 | 真实媒体速度/边界、取消换稿、设置重开、实际正文不变；用户逐项通过 |
 | 1c-2 JKL穿梭 | 先做反向有声spike，再接统一键位、倍率状态与可见反馈；正常播放与穿梭状态分开 | 反向/正向可验证音频片段、K停、输入IME不拦截、失焦清理、切稿不串；不可行先回报 |
-| 1c-3 频谱与分屏 | 复核已有模式与视口，补峰值总览/大文件支持边界及失败提示 | 模式切换后同时间/滚动/选区、受控解码、失败仍能听/编辑 |
+| 1c-3 已有频谱验收 | 波形/频谱/分屏及缩放横滚已实现并有Electron用例；只做现状验收与边界核对，发现实际缺陷再修，不重复造功能 | 既有模式切换回归与用户抽验；峰值总览限制如实记录，不把未验证风险直接变成新增开发 |
 | 1c-4 纵向对读 | 新桌面装配适配现有unit/宿主投影；左原文右所选译文层 | 一对多/缺译/无时间/筛选、正文保存切换/撤销重开与选择同步 |
 
 - `state/actions/effect`集中在播放controller；波形核心继续负责媒体播放时钟。页面仅组装，不新增成簇回调。
@@ -74,3 +74,7 @@ depends_on:
 | Electron | 每片`npm run test:e2e:desktop-project -- --grep "1c-<n>"`；中英文、普通/暗色/窄窗，隐藏测试窗口；UI与数据读回都断言 |
 | 回归 | `useDesktopTranscriptionMediaController.test.tsx`、`desktop/playbackKeys.test.ts`与相关WaveSurfer/选择/正文测试；1b-7无音频与#600分轨相关用例 |
 | 门禁 | typecheck、check:changed、architecture-guard、desktop selectors、docs/workflow、smoke；平台/安装包范围单列，整套desktop-flow交CI |
+
+2026-12-01 规划纠正：用户指出1c-3已有实现。复核DesktopTranscriptionWaveBand、useDesktopTranscriptionMediaController、useWaveSurfer和既有Electron用例“switching to spectrogram or split keeps zoom and wheel scrolling”，确认基础功能及缩放横滚回归已有。1c-3改为已有能力验收，不再作为整片待开发；仅记录真实缺陷与支持范围，不为规划完整性增加新频谱功能。
+
+复验结果：main97335fd1的既有频谱/分屏Electron用例1/1通过（4.7s），包含播放可用、缩放宽度不丢、频谱区域滚轮驱动共享横滚、回到波形。DesktopTranscriptionWorkspaceControls明确在peakOverview时隐藏频谱入口、无音频时禁用；这属于当前支持范围，不据此新开长录音频谱开发。用户抽验及更广媒体边界仍与这条自动证据分开。
