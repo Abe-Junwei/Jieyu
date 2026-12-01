@@ -3,7 +3,7 @@ title: 桌面切片1c：播放与视图 tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-02
 source_of_truth: desktop-4ws-slice1c-playback-views-spec
 depends_on:
   - ./requirements.md
@@ -12,15 +12,15 @@ depends_on:
 
 # Tasks — 1c 播放与视图
 
-## 开工阻塞项（不是普通待办；G1/G2已获用户豁免；G3未核销不得实施/改成active）
+## 开工阻塞项（不是普通待办；G1已核销、G2豁免；G3确认前仅验已有能力，不接新增UI/改active）
 
 | ID/状态 | 责任人 | 退出证据 |
 | --- | --- | --- |
-| G1 WAIVED：#701基线 | 用户批准，智能体记录 | 2026-12-01用户明确“G1 和G2都跳过”；不再以#701纳入基线及其专项检查作为开工前置，不代表已合并或已验证；1c-2分轨行为验收仍保留 |
+| G1 DONE：#701基线 | 智能体 | 2026-12-02按用户追加要求修绿并合并#701，main本地/远端同为cf253fda；typecheck、分轨双语及CI通过，desktop-flow 187通过/3条件跳过；规划分支已纳入main |
 | G2 WAIVED：#567观察期 | 用户批准，智能体记录 | 2026-12-01用户明确“G1 和G2都跳过”，授权观察期内推进1c；#567继续开放，不视为观察完成，不改变默认开关 |
-| G3 BLOCKED：技术/精稿与旧页处置 | 智能体准备，用户确认 | 具体落位/键位冲突/分片flags/精稿经确认；旧页五项提供映射关账或用户批准的明确处置，不能靠格式检查勾ported |
+| G3 BLOCKED：精稿确认 | 智能体准备，用户确认 | 技术方案按本次实施授权推进，旧五项映射及按片验收关账见design §7；Pixso168:1仍待用户确认。未确认不接新增UI，不靠格式检查勾ported |
 
-- [x] 已确认产品行为；仅规划，1b/#567不关闭、不改默认值；七项评审缺口已写入三件套，不等于这些工程退出点已完成。
+- [x] 产品行为与实施已获授权；1b/#567不据此关闭或改默认值。新增UI仍等G3精稿，当前只推进已有视图验收，规格保持draft。
 
 ## 1c-1 播放控制与默认值
 - [ ] 完成循环/默认倍率局部精稿（无范围、换选/清选、临时/默认、失败/窄窗），经用户确认后再接线。
@@ -37,8 +37,8 @@ depends_on:
 
 ## 1c-3 已有频谱/分屏验收
 - [x] 已有实现与历史main97335fd1的Electron1/1（4.7s）；峰值总览限波形、无音频禁用，不据此新增频谱开发。
-- [ ] 复跑 `npm run test:e2e:desktop-project -- --grep "switching to spectrogram or split keeps zoom and wheel scrolling|1c-3"`；补中英浅/深色×宽/窄窗截图，核对播放/选区/时间尺/横滚与模式保持，截图实看留artifact。
-- [ ] 用户抽验现有视图；只针对复验发现的实证缺陷修复，支持边界单列。
+- [x] `npm run test:e2e:desktop-project -- --grep "switching to spectrogram or split keeps zoom and wheel scrolling|1c-3"`：3/3通过（21.9s），中英×浅深×宽窄×两模式16截图已实看；实际播放、选择、视口/横滚及正文不变。修复summary误收侧栏和暗色播放图标对比度；16项vitest、typecheck及本片changed/selector/architecture/docs/workflow/smoke门禁均过。
+- [ ] 用户抽验现有视图及非静音录音；本轮静音fixture只验控件/视口，不宣称谱线质量已验。峰值总览限波形、无音频禁用仍属边界。
 
 ## 1c-4a 依赖审查与投影接入
 - [ ] **D0独立阻塞/退出点**（智能体产出，审阅后方可写4a代码）：传递依赖图、type-only/运行时区分、Dexie/context/写路径/订阅清单；每项复用/提纯/重写决定；suite-a/b/c/d业务断言→桌面对应测试映射。未定写路径不得通过。

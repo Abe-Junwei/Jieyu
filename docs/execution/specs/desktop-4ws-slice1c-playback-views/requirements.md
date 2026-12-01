@@ -3,7 +3,7 @@ title: 桌面切片1c：播放与视图 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-02
 source_of_truth: desktop-4ws-slice1c-playback-views-spec
 ---
 
@@ -12,8 +12,8 @@ source_of_truth: desktop-4ws-slice1c-playback-views-spec
 ## 1. 范围与状态
 
 - 按ADR-0134 §2/§9完成播放控制、默认倍率、回听键位、已有频谱验收、纵向对读。
-- 2026-12-01用户逐项确认产品合同，仅授权写入规划；1b/#567保持开放、继续一周观察，不改其默认开关。
-- 2026-12-01用户明确跳过G1/G2，允许不等待#701基线关口和#567观察期；豁免记录见tasks，不代表其已完成。G3技术/精稿关口仍须核销。
+- 2026-12-01用户确认产品合同；12-02进一步要求#701修绿、合并并同步main后实施1c。1b/#567观察独立，不据此关闭或改默认开关。
+- G1已以#701合并及main同步核销；G2沿用用户豁免。G3精稿仍待确认：此前仅做已有能力验收，不接新增UI、不改active；记录见tasks。
 - 不做：有声倒放、JKL逐档加速/视频逐帧、快捷键改绑UI（切片7）、1d、#285声学/视频/主录音、IGT、重采样或改原音频。
 
 ## 2. 用户场景

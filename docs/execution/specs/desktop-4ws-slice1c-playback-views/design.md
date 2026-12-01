@@ -3,7 +3,7 @@ title: 桌面切片1c：播放与视图 design
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-02
 source_of_truth: desktop-4ws-slice1c-playback-views-spec
 depends_on:
   - ./requirements.md
@@ -13,7 +13,7 @@ depends_on:
 
 ## 1. 成熟方案扫描 / Research
 
-- 盘点基线main `97335fd1`；用户于2026-12-01豁免#701基线开工关口（G1），不凭豁免推断其合并/验证状态；1c-2分轨验收仍保留。
+- 实施基线main `cf253fda`（#701已全绿合并，本地/远端同步）；G1已核销，1c-2分轨验收仍保留。
 - MediaController已有倍率/音量/循环、playRegion、三态视图；倍率初始1未读默认值；峰值总览强制波形。代码存在不等于完整验收。
 - `settingsHelpers`/`settingsConstants`已有`jieyu:default-playback-rate`；复用key，隔离无旧依赖的读写，不造第二套偏好。
 - `playbackKeys`只派发playPause/playSegment并排除输入/按钮；旧JKL经ReadyWorkspace接入，不能挂第二监听照搬。
@@ -21,7 +21,7 @@ depends_on:
 - [ELAN选区播放](https://www.mpi.nl/corpus/html/elan/ch04s07s02.html)与[Audacity循环](https://manual.audacityteam.org/man/playback.html)：适配明确范围和同一播放时钟，不另造计时器。
 - [Adobe JKL](https://helpx.adobe.com/premiere/desktop/render-and-export/render-sequences-for-playback/play-active-sequence-in-program-monitor.html)供行业对照；用户已选择回听，不照搬倒放/加速。[MDN负倍率限制](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/playbackRate)仅为旧方案背景；倒放spike已撤销。
 - 频谱复用已装wavesurfer的[官方插件](https://wavesurfer.xyz/docs/modules/plugins_spectrogram)与现有视口，拒绝第二FFT/播放器、全量复制长录音PCM、视图各存一份草稿。
-- 结论：适配既有媒体/偏好/身份投影，无新增依赖/schema；既有频谱只验收。用户已明确跳过G1/G2，精稿与G3仍是开工关口；D0仍是4a独立关口。
+- 结论：适配既有媒体/偏好/身份投影，无新增依赖/schema；既有频谱只验收。用户已授权实施；G1已核销/G2豁免，G3精稿仍是新增UI开工关口；D0仍是4a独立关口。
 
 ## 2. 已确认行为与调用顺序
 
@@ -87,7 +87,7 @@ depends_on:
 - 1c-2媒体级：在playRegion内及#701的重叠说话人轨/关联层回听，验证t−3、累计/0秒、退出循环、播过旧终点、未换音源/选中句，按钮与键位同结果。
 - `tests/e2e-desktop/playback-views.spec.ts`按`1c-1/2/3/4a/4b`命名；1c-3复跑既有`spectrogram or split keeps zoom`并补浅深×宽窄截图/滚动/播放，PNG留CI artifact、不入git。
 - 纯函数/控制器测偏好、范围、迟到回调、KeybindingService有效keymap冲突、DTO与编辑目标；相关旧回归、精稿实图与用户抽验分开记账。
-- 每片具体门禁见tasks；全量desktop-flow交CI，本机只grep。1c-3在main97335fd1既有Electron1/1（4.7s）是已有历史证据，不替代新增暗色/窄窗抽验。
+- 每片门禁见tasks；全量desktop-flow交CI，本机只grep。1c-3在cf253fda基线上3/3通过（21.9s）、16图已实看；复验修summary误收侧栏及暗色播放图标对比度，静音fixture不代表真实谱线质量/用户抽验完成。
 
 ## 7. D0盘点与迁移决定（2026-12-01；精稿待确认）
 - 运行时依赖图：VerticalView → EditorContext/GroupList/verticalChrome/useLayerSegments → LayerSegmentQueryService/旧db；GroupList → TimelineLaneDraftEditorCell/TimelineTranslationAudioControls → 旧编辑与录音编排。整体不复用；React/Locale/DTO类型边单独保留，不能把混合import全算type-only。
@@ -97,4 +97,4 @@ depends_on:
 - 订阅/草稿：不复用旧useLayerSegments的订阅与旧context草稿；共享现有单一DesktopDraftGuard/IME/500ms/失败离开守卫，复用播放时钟订阅并清理；只卸载视图、不卸载媒体或draft宿主。
 - 断言映射：suite-a选择/宿主/缺译/状态标记→投影+1c-4a；suite-b一对多/共享目标/源译双编/取消/失败→投影+1c-4b；suite-c多宿主/失配/外部选中/键盘→投影+1c-4a/4b；suite-d层菜单沿既有入口。录音/STT、布局分隔器等旧附带功能不整体移植，沿既有独立入口，未宣称迁完。
 - 五项旧台账维持未关账：spectrogram→1c-3；playback-speed-loop/playback-defaults→1c-1；jkl-shuttle→回听替代倒放（已获用户确认）；vertical-paired-view→4a/4b。逐项实际证据后再标ported，不因本次盘点勾选。
-- 精稿新增Pixso `168:1`，播放浅/深/窄、倍率/循环提示、两列对读及恢复跟随已实看；用户确认仍待回执。D0已明确读写边界与复用决定，4a实施前复核新增投影测试及完整传递依赖隔离。
+- 精稿新增Pixso `168:1`，播放浅/深/窄、倍率/循环提示、两列对读及恢复跟随已实看；用户确认仍待回执。既有投影/宿主过滤/草稿守卫/分层正文/撤销5文件85测试通过；D0读写边界已记录，4a前仍须复核新增投影测试及传递依赖隔离。
