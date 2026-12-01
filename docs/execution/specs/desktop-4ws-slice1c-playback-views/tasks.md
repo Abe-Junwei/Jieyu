@@ -12,48 +12,49 @@ depends_on:
 
 # Tasks — 1c 播放与视图
 
-## 状态与前置
+## 开工阻塞项（不是普通待办；G1–G3未核销不得实施/改成active）
 
-- [x] 用户要求先规划1c，1b/#567保持开放；用户确认尚未满一周，继续观察；无默认开关变更。
-- [x] Explore/Research已落到design：现有倍率/句段循环/频谱不重做，默认偏好/回听键位/纵向尚缺桌面接线；倒放spike已按用户决定撤销。
-- [x] 用户经grill-me逐项确定产品合同，最终确认写入规划；未授权实施。
-- [ ] 开工前确认技术落位/小片计划与精稿；本SDD保持draft，不把产品问答视为代码开工确认。
-- [ ] 开工前将#701纳入实施基线，并逐项核对1b退出项；在#567观察期间提前实施须用户明确授权。
-- [ ] 保留旧页五项台账待关账：当前仍planned且desktopTests为空；格式检查通过不算业务迁移完成，不在本规划中强勾ported。
+| ID/状态 | 责任人 | 退出证据 |
+| --- | --- | --- |
+| G1 BLOCKED：#701基线 | 智能体 | 核对远端合并状态/落地SHA，将分轨改动纳入实施工作树，记录typecheck与相关分轨回归；未核对不能用旧main代替 |
+| G2 BLOCKED：#567观察期 | 用户决定，智能体记录 | 观察未满一周继续开放；若期间开工1c，须用户明确授权例外，不能把规划确认当开工授权 |
+| G3 BLOCKED：技术/精稿与旧页处置 | 智能体准备，用户确认 | 具体落位/键位冲突/分片flags/精稿经确认；旧页五项提供映射关账或用户批准的明确处置，不能靠格式检查勾ported |
 
-## 1c-1 播放控制与默认值（先做）
+- [x] 已确认产品行为；仅规划，1b/#567不关闭、不改默认值；七项评审缺口已写入三件套，不等于这些工程退出点已完成。
 
-- [x] 已冻结循环准入/换选/清选、临时与默认倍率作用域 → verify: design已确认行为表；对应运行断言仍未执行。
-- [ ] 按DESIGN/Pixso补局部精稿、列开关/无音频/失败/窄窗状态；不增重复按钮 → verify: 两态及键盘审阅。
-- [ ] 拆出已有播放动作与偏好读写，复用原key与player，不新增项目列 → verify: 控制器/偏好定向vitest。
-- [ ] 补范围与偏好接线 → verify: 无范围/不连续多选拒绝循环、换句立即循环/清选暂停结束、默认值保存立即生效/临时倍率切稿恢复、设置重开与正文未改。
-- [ ] 中英Electron `--grep "1c-1"`，逐条用户验收后单独PR。
+## 1c-1 播放控制与默认值
+- [ ] 完成循环/默认倍率局部精稿（无范围、换选/清选、临时/默认、失败/窄窗），经用户确认后再接线。
+- [ ] 拆播放动作/偏好、复用原key；注册controls flag默认false，关态保原路径 → verify: MediaController与偏好定向vitest。
+- [ ] 接循环准入/换句立即播放/清选暂停、默认保存立即生效/临时切稿恢复 → verify: 状态测试与晚到回调保护。
+- [ ] **媒体退出点**：合成录音上读实际playbackRate与currentTime推进，核对0.75×/1×/2×、循环端点回跳、暂停/清选停止、换稿无旧范围；偏好重开及源文件hash/units不变。不能以mock调用代替。
+- [ ] 中英Electron `npm run test:e2e:desktop-project -- --grep "1c-1"`；提交媒体观察值、截图、用户逐条验收后单独PR。
 
-## 1c-2 回听与JKL播放键（不做倒放）
+## 1c-2 回听与JKL播放键
+- [ ] 精稿确认后在KeybindingService注册replayBack/pausePlayback/startPlayback，默认J/K/L；扩统一playbackKeys入口，不新增监听/改绑UI，E13改绑留切片7。
+- [ ] 默认key无重复、旧override冲突已有动作优先/新动作键位禁用且说明/按钮可用；Space/Shift+Space、输入/IME/组合键/浮层、flag开关矩阵 → verify: KeybindingService与playbackKeys定向vitest。
+- [ ] 注册replay flag默认false、依赖controls flag；按design顺序解除loop及playRegion边界→退3秒→保倍率正向play；不接管口译播放器，不改选择/语段/音源。
+- [ ] 中英Electron `npm run test:e2e:desktop-project -- --grep "1c-2"`：按钮/键位、累计/0秒、原区间内回听后播过旧终点、#701重叠轨/关联层同主录音；用户验收后单独PR。
 
-- [x] 用户确认：J回退3秒自动正向播放、连续按累计、沿用当前倍率并退出循环；K暂停；L正常播放不加速；提供按钮。
-- [ ] 按已确认回听行为补精稿并确认入口；负倍率/反向spike/连续L加速需求已撤销，不搬旧hook的25fps步进与K+J/L组合。
-- [ ] 接统一播放键、输入/IME/模态与失焦保护，不新设全局监听 → verify: 回听位置、累计、0秒边界、倍率、循环退出的定向vitest。
-- [ ] 中英Electron `--grep "1c-2"`：按键与按钮实际回退后正向播放，正文/句段时间不变；用户验收后单独PR。
+## 1c-3 已有频谱/分屏验收
+- [x] 已有实现与历史main97335fd1的Electron1/1（4.7s）；峰值总览限波形、无音频禁用，不据此新增频谱开发。
+- [ ] 复跑 `npm run test:e2e:desktop-project -- --grep "switching to spectrogram or split keeps zoom and wheel scrolling|1c-3"`；补中英浅/深色×宽/窄窗截图，核对播放/选区/时间尺/横滚与模式保持，截图实看留artifact。
+- [ ] 用户抽验现有视图；只针对复验发现的实证缺陷修复，支持边界单列。
 
-## 1c-3 已有频谱与分屏验收（不重复开发）
+## 1c-4a 依赖审查与投影接入
+- [ ] **D0独立阻塞/退出点**（智能体产出，审阅后方可写4a代码）：传递依赖图、type-only/运行时区分、Dexie/context/写路径/订阅清单；每项复用/提纯/重写决定；suite-a/b/c/d业务断言→桌面对应测试映射。未定写路径不得通过。
+- [ ] D0通过后，用桌面DTO接最小纯投影/只读定位；无译文/一对多/多宿主/无时间/筛选/选择均有断言；对读flag默认false，禁止整体导入旧VerticalView/Dexie编排。
+- [ ] 中英Electron `npm run test:e2e:desktop-project -- --grep "1c-4a"`；确认读定位不写库；这是内部工程交付，不宣称可编辑对读完成。
 
-- [x] 静态核对：三态显示、频谱插件、共享视口及已有Electron缩放/横滚回归均已存在；不列整片新功能实施。
-- [x] main `97335fd1`复跑既有`--grep "switching to spectrogram or split keeps zoom and wheel scrolling"`：真实Electron 1/1通过（4.7s），验证频谱/分屏切换后缩放与横滚保持。
-- [ ] 用户在现有桌面抽验频谱/分屏切换、播放与定位；通过后核销基础功能。
-- [x] 静态核对支持边界：峰值总览走波形且不显示频谱切换入口，无音频时视图控件禁用；总览加载失败已有alert。不是本轮发现的新缺陷；尚未扩展长录音频谱支持。
+## 1c-4b 双侧编辑（依赖4a退出）
+- [ ] 用户确认双侧编辑/失败/切层/恢复跟随精稿；复用既有正文guard/草稿/撤销，layerId+unitId准确路由，不按时间猜关联。
+- [ ] 原文/译文各执行编辑→切视图→关闭重开读回；失败保草稿、取消零写入、无时间不播、跟随让位/主动恢复 → verify: 写读回与控制器vitest。
+- [ ] 中英Electron `npm run test:e2e:desktop-project -- --grep "1c-4b"`；双侧实际正文/撤销/重开一致，用户验收后方可记1c-4完整交付。
 
-## 1c-4 纵向对读
+## 每片门禁（命令须逐项记录退出码）
 
-- [x] 用户确认：左原文/右一个可切换译文层、双侧编辑、未译空格可填、无时间句段保留但不播；跟随让位手动滚动/编辑，并由入口恢复。
-- [ ] 按已确认行为补完整精稿，另明确一对多/筛选的既有投影，不凭时间猜关联。
-- [ ] 审查旧投影/组件依赖，复用纯函数并接桌面单位/宿主，不整搬旧网页编排。
-- [ ] 复用正文保存、guard、撤销和选择；切视图不丢草稿 → verify: 定向投影/编辑vitest及关闭重开读回。
-- [ ] 中英Electron `--grep "1c-4"`，原文左/译文右与播放定位同步，用户验收后单独PR。
-
-## 每片门禁与后续
-
-- [ ] 每片：typecheck、相关vitest、check:changed、architecture guard、docs/workflow、desktop selectors、smoke；截图实看后才更新CSS指纹。
-- [ ] 每片按影响更新正式手册及guide:check；实验flag保持默认false，后续用户确认放量，不靠当前规划提前开放。
-- [ ] #567观察、旧页台账、#701/后续PR的CI与合并状态独立记账，不由1c规划代为核销。
-- [ ] 1c四片均通过并完成默认值决定后更新主队列，进入1d；全部完成后按ADR-0051清理本规格。
+- [ ] `npm run typecheck`；播放域基线：`npx vitest run src/pages/useDesktopTranscriptionMediaController.test.tsx src/desktop/playbackKeys.test.ts`；新增键位/投影/编辑测试的具体路径在各片落位时补齐，不得只跑基线冒充新增验证。
+- [ ] `npm run check:changed -- --base origin/main`；`npm run check:desktop-selectors`；`npm run check:architecture-guard`。
+- [ ] `npm run check:docs-governance`；`npm run check:dev-agent-workflow-verify`；`npm run check:agent-evals:smoke`；实际UI截图核对后才更新CSS指纹。
+- [ ] 对应上方grep的Electron中英文/flag开关；旧Space/句段播放、#600/1b7回归按影响选择；完整desktop-flow由CI执行。
+- [ ] 按影响更新手册并执行`npm run docs:build:desktop --prefix user-guide`及`npm run guide:check --prefix user-guide -- desktop`；各flag默认false，放量由用户另定。
+- [ ] 1b观察/旧台账与各片CI独立记账；所有小片最终通过后再进入1d，全部完成按ADR-0051清理规格。

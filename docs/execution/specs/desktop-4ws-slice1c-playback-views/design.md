@@ -13,82 +13,78 @@ depends_on:
 
 ## 1. 成熟方案扫描 / Research
 
-- **已读基线**：main `97335fd1`；1b分轨另在#701，本稿不视其已合并。现有代码盘点仅证明接线存在，不等于完整播放验收。
-- `useDesktopTranscriptionMediaController`已有倍率/音量/循环状态、句段playRegion、波形/频谱/分屏；倍率初始1，未消费默认播放设置；峰值总览会强制回波形。
-- `usePlaybackHotkeys`经playbackKeys只处理播放暂停/句段播放，已有输入/按钮等焦点排除。旧`useJKLShuttle`只在旧ReadyWorkspace接入，直接用负倍率，并包含固定25fps步进；不能原样搬到音频桌面。
-- `SettingsPlaybackTab`已有默认倍率和本机偏好；应先审查并提取无旧依赖的偏好读写，不建立第二套key。
-- 旧纵向组件及`transcriptionVerticalReadingGroups`存在，桌面工作区未接入；复用身份/宿主投影与可隔离组件，拒绝旧Dexie/整套ReadyWorkspace编排进入桌面依赖图。
-- **标杆**：[ELAN播放选择](https://www.mpi.nl/corpus/html/elan/ch04s07s02.html)以选区为播放边界；[Audacity播放](https://manual.audacityteam.org/man/playback.html)区分播放与循环；适配同一播放器与明确范围，不另造播放时钟。
-- **行业参照（非本次照搬目标）**：[Adobe播放控制](https://helpx.adobe.com/premiere/desktop/render-and-export/render-sequences-for-playback/play-active-sequence-in-program-monitor.html)使用J反向/K停止/L正向；只复用键位语义，不能由此推断Web媒体支持。
-- **旧方案风险（倒放需求已撤销）**：[MDN playbackRate](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/playbackRate)说明负倍率支持有限、极端倍率可能静音；这些是撤销倒放方案的技术背景，当前回听方案不使用负倍率。
-- **频谱**：优先复用仓库已装wavesurfer及其[官方Spectrogram插件](https://wavesurfer.xyz/docs/modules/plugins_spectrogram)，沿用现有视口/取消与卸载；不新增第二套FFT或解码依赖。
-- **反模式/坑**：用seek定时器假装有声倒放；每视图维护独立选择/草稿；把临时倍率存成默认；重建播放器造成重播/旧异步回调写入新稿；频谱为长音频强制复制全量PCM。
-- **结论（用户确认）**：适配既有播放核心、偏好与投影，无新增依赖；只做回退后正向回听，撤掉反向有声spike及反向缓冲选型，不新增倒放后端。
+- 盘点基线main `97335fd1`；#701需开工重新核对并纳入，不凭本记录推断其当前合并状态。
+- MediaController已有倍率/音量/循环、playRegion、三态视图；倍率初始1未读默认值；峰值总览强制波形。代码存在不等于完整验收。
+- `settingsHelpers`/`settingsConstants`已有`jieyu:default-playback-rate`；复用key，隔离无旧依赖的读写，不造第二套偏好。
+- `playbackKeys`只派发playPause/playSegment并排除输入/按钮；旧JKL经ReadyWorkspace接入，不能挂第二监听照搬。
+- 旧VerticalView依赖TranscriptionEditorContext、useLayerSegments、writeChosenTimelineText等；实际有suite-a/b/c/d四个测试集。投影工具仍引用db类型/宿主工具，不能未经依赖审查就称独立纯模块。
+- [ELAN选区播放](https://www.mpi.nl/corpus/html/elan/ch04s07s02.html)与[Audacity循环](https://manual.audacityteam.org/man/playback.html)：适配明确范围和同一播放时钟，不另造计时器。
+- [Adobe JKL](https://helpx.adobe.com/premiere/desktop/render-and-export/render-sequences-for-playback/play-active-sequence-in-program-monitor.html)供行业对照；用户已选择回听，不照搬倒放/加速。[MDN负倍率限制](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/playbackRate)仅为旧方案背景；倒放spike已撤销。
+- 频谱复用已装wavesurfer的[官方插件](https://wavesurfer.xyz/docs/modules/plugins_spectrogram)与现有视口，拒绝第二FFT/播放器、全量复制长录音PCM、视图各存一份草稿。
+- 结论：适配既有媒体/偏好/身份投影，无新增依赖/schema；既有频谱只验收。规划不授权实现，精稿与G1–G3仍是关口。
 
-## 2. 架构与小片顺序
+## 2. 已确认行为与调用顺序
 
-| 小片 | 本片交付 | 退出证据 |
-| --- | --- | --- |
-| 1c-1 播放控制与默认值 | 复核变速/句段循环，补连续选区循环及默认偏好接线；按下方已确认行为表实施 | 真实媒体速度/边界、取消换稿、设置重开、实际正文不变；用户逐项通过 |
-| 1c-2 回听与JKL播放键 | J累计回退3秒并正向播放，K暂停，L正常播放；沿用当前倍率，回听退出本次循环；独立按钮 | 实际播放位置/倍率、循环退出、开头边界、输入IME不拦截、失焦清理、切稿不串 |
-| 1c-3 已有频谱验收 | 波形/频谱/分屏及缩放横滚已实现并有Electron用例；只做现状验收与边界核对，发现实际缺陷再修，不重复造功能 | 既有模式切换回归与用户抽验；峰值总览限制如实记录，不把未验证风险直接变成新增开发 |
-| 1c-4 纵向对读 | 新桌面装配适配现有unit/宿主投影；左原文右所选译文层 | 一对多/缺译/无时间/筛选、正文保存切换/撤销重开与选择同步 |
-
-- `state/actions/effect`集中在播放controller；波形核心继续负责媒体播放时钟。页面仅组装，不新增成簇回调。
-- 默认设置属本机偏好，句段/项目库不保存倍率；临时倍率切稿即恢复默认；保存默认倍率会立即覆盖当前临时倍率，并更新实际播放。
-- 复用500ms/IME自动保存及离开守卫。切视图是显示操作，但不能卸载未保存/录音中的输入；先走现有guard，不加第二套草稿。
-- 不移植旧JKL的负倍率、连续L加速、K+J/L变速、固定25fps步进；沿用现有倍率控件，明确“回听”语义。
-
-### 2026-12-01 已确认行为表（grill-me逐项问答，用户最终确认A）
-
-| 决策 | 最终合同 |
+| 项目 | 合同 |
 | --- | --- |
-| 回听 | J每按一次从当前播放头退3秒，连续按累计；边界钳到0；自动正向播放，沿用当前倍率，不倒放 |
-| 循环与回听 | 回听可跨原句/选区边界，退出本次循环；保留正式句段时间与正文 |
-| K/L | K暂停；L开始/继续，不逐档加速；提供对应按钮，输入/IME/浮层守卫沿用统一键位入口 |
-| 临时/默认倍率 | 临时只当前稿；切稿恢复默认；保存新的默认倍率立即应用到当前稿及正在播放的录音 |
-| 循环准入 | 单句或连续时间范围；无范围/不连续多选不启动，分别提示先选择/改选有效范围；不兜底整条录音 |
-| 更换/清空选择 | 循环中选新句立即从新句开头循环；清空选择暂停并结束本次循环 |
-| 对读两列 | 左原文，右一个可切换译文层；两边可编辑，未译句保留可填写空格 |
-| 无时间与跟随 | 无时间句段按文稿顺序显示、不提供句段播放；自动跟随播放，手动滚动/编辑时暂停，只点“回到当前播放句”恢复 |
-| 频谱与状态 | 1c-3只验已有功能；1b/#567继续观察、默认feature flag不改；本次只更新规划 |
+| 回听 | J每次从播放头退3秒，连续按累计，开头钳0，保倍率并自动正向播；不倒放 |
+| K/L | K暂停，L开始/继续但不加速；均有按钮，不搬旧25fps步进/K+J/L组合 |
+| 倍率 | 临时只当前稿、切稿恢复默认；保存新默认立即覆盖当前临时倍率和实际播放 |
+| 循环 | 仅单句/连续范围；无范围/不连续多选拒绝并说明；换句立即从头循环，清选暂停并结束 |
+| 对读 | 左原文/右一个可切换译文层、双侧编辑；未译空格可填，无时间句保留但该行不播放 |
+| 跟随 | 自动跟随，手动滚动/编辑暂停，仅点“回到当前播放句”恢复 |
 
-## 2.5 UI 精稿对照
+### 回听与区间/分轨
 
-- 本轮MCP已读取现有播放条`103:1080`和波形区`103:1126`；有PlayButton、倍率Select、音量与WaveformView组件。DESIGN.md §2–§4适用。
-- 此次只规划，不改产品UI。1c-1先补同屏的播放/循环/无选区/失败状态局部精稿，入口不与1b新重叠箭头混淆。
-- J回听/K暂停/L播放及等价按钮入口、频谱能力不足、纵向两列完整精稿须实施前读取/补齐并由用户确认；不能用现有标准波形画板冒充纵向对读精稿。
-- 各片固定“稿件—时间位置—选中句—草稿”回到关系；窄窗、长译文、无音频和键盘焦点均纳入精稿，不只画常态。
+- 桌面MediaController的输入是当前稿`audioUrl`，#701说话人行是同一录音的显示投影，不是多路混音。J始终操作活动主录音播放器；不根据鼠标/说话人行挑音源，不接管口译小播放器。
+- 顺序：捕获活动媒体身份/播放头/当前倍率 → 清除本次循环与playRegion边界/seek guard → seek(max(0,t−3)) → 恢复捕获倍率 → 正向play。必要时从媒体hook提供明确解除区间API，不只改UI的loop布尔值。
+- 现有`seekBySeconds`仅setTime不清segmentBounds；`stop`/全局toggle会清边界，不能把toggle误当幂等play。实际API落位以失败回归决定，不新增并行时钟。
+- 回听允许越过原范围起点并播过其终点；保持语段/说话人选择及正式时间，不因3秒前遇另一条轨自动换句。媒体切换后取消旧命令，不能将迟到回调应用新稿。
 
-## 3. 落位与复杂度
+### 键位注册与冲突（ADR-0100 E13）
 
-| 位置 | 责任/边界 |
+- 拟在KeybindingService注册`replayBack`→j、`pausePlayback`→k、`startPlayback`→l，category playback、scope waveform；label走dictKeys/字典，实际ID开工时再去重。
+- 本次静态核对DEFAULT_KEYBINDINGS无J/K/L默认动作；保留Space/Shift+Space语义。统一playbackKeys/usePlaybackHotkeys派发到同一播放动作，桌面flag关闭时新动作不消费事件。
+- 冲突测试覆盖已有用户override占用j/k/l、大小写/修饰键、同作用域及更高优先级动作；已有映射优先，新动作冲突键禁用并说明，按钮可用，不删除/改写旧override，不双重执行。
+- 固定默认键可查，补输入/contenteditable/IME/defaultPrevented/按钮/浮层/失焦保护；不新增改绑UI/编辑器。旧override只做兼容读取与冲突保护，改绑功能仍留切片7。
+
+## 3. 切分与旧对读依赖关口
+
+| 小片 | 工作与退出点 |
 | --- | --- |
-| useDesktopTranscriptionMediaController | 已268行且接近阈值；新增前拆出播放动作/偏好，保留视口装配，不提高上限 |
-| 新useDesktopPlaybackController候选 | 1c-1/2共用的倍率、循环范围、默认值和键位动作；<300行/<12 hooks，职责超出再拆 |
-| desktop/playbackKeys与usePlaybackHotkeys | 同一快捷键入口，最新回调ref、defaultPrevented/IME/contenteditable/弹窗/失焦保护 |
-| hooks/media/useWaveSurfer与媒体辅助模块 | 实际播放/范围/频谱生命周期；现有大文件需先查守卫，不向超限hook继续堆业务 |
-| 新useDesktopPairedReadingController候选 | 1c-4的显示投影/当前译文层；正式写路径复用既有正文控制器 |
-| DesktopTranscriptionWorkspacePage/WaveBand及对读组件 | 薄装配，标准共享控件与语义token；不导入旧网页controller |
-| tests/e2e-desktop/playback-views.spec.ts候选 | 每小片独立grep、中英文合成录音/项目、重开读回与运行截图 |
+| 1c-1 | 现有倍率/句段循环复验，补范围与默认偏好；媒体级断言通过后用户验收 |
+| 1c-2 | 回听/JKL注册与按钮；原区间播放及#701多轨下实际回退、越界播放、倍率/身份不变 |
+| 1c-3 | 既有频谱验收；浅/深色×宽/窄窗截图及共享视口/播放核对，不重复开发 |
+| 1c-4a 投影接入 | 先完成D0依赖报告，再做桌面DTO投影/读定位；无编辑能力宣称 |
+| 1c-4b 双侧编辑 | 仅4a通过后接既有正文写入/guard/撤销、跟随与恢复；关闭重开读回 |
 
-## 4. ADR / flag / 兼容
+- **D0必须独立退出**：列VerticalView/GroupList/投影工具及传递import，区分type-only与运行时；标出Dexie、旧context/controller、写路径、草稿及事件订阅，每项给“复用/提纯/桌面重写”及理由。
+- 同时把suite-a/b/c/d业务断言映射到桌面测试：一对多/缺译/多宿主/无时间/筛选、选择、双侧保存、失败/撤销。报告、依赖图和断言映射经审阅且无未定写路径，才允许4a代码开工；不能仅填文件名即过关。
+- 4a输入限定桌面unit/层/宿主DTO；复用可隔离纯函数，否则提纯最小映射，禁止导入旧VerticalView/旧Dexie编排。4a是内部工程交付，不作为最终可编辑对读发布。
+- 4b以layerId+unitId识别目标，复用当前正式正文/草稿/500ms/IME/离开守卫和撤销；切视图不可卸载未保存/录音状态，不按时间猜关联。
 
-- ADR-0134定范围；ADR-0100 E01/E02/E04/E06/E13/E14定保存/时间/快捷键/资源边界；ADR-0131守桌面隔离。
-- 未涉及难逆转存储决定，不新建ADR；若实施确需新媒体协议/依赖须另行评审，不以本规划自动授权。
-- 候选新flag `desktopPlaybackViewsV1Enabled`：默认false，只门控1c新增行为；已有变速/波形/频谱入口保持原合同。键名与分片范围开工时再核对注册表。
-- 不变更1b/#567默认开关。不以本稿、旧测试通过或一周自然时间到达替代用户观察确认。
+## 4. UI与落位
 
-## 5. 验证矩阵
+- 已读播放条`103:1080`、波形`103:1126`；DESIGN.md §2–§4。1c-1/2补循环范围/回听/失败/窄窗局部精稿，4a/4b补两列及缺译/无时间/编辑/恢复跟随精稿，均需用户确认。
+- `useDesktopTranscriptionMediaController`盘点时268行：先按职责拆播放动作/偏好至`useDesktopPlaybackController`候选，保留视口装配；不得提阈值。
+- `KeybindingService`/`desktop/playbackKeys`/`usePlaybackHotkeys`管注册与唯一键入口；媒体hook只提供幂等播放/解除范围等核心能力；页面只装配。
+- `useDesktopPairedReadingController`候选管DTO投影/当前译文层，编辑仍复用既有正文controller；hook<300行/<12 hooks，依赖清单决定最终落位。
 
-| 层 | 验证 |
+## 5. 独立flag与兼容
+
+| 拟定flag（均默认false） | 范围与关态 |
 | --- | --- |
-| 纯函数/控制器 | 播放范围、倍率/默认区分、切稿旧回调、键位冲突、对读投影与缺译边界 |
-| 媒体 | 实际HTML/播放器时间增长与速率、末端回跳、暂停、错误/取消；回听用已知时间标记的合成音频验证实际回退及正向时间推进，不能只mock seek调用 |
-| Electron | 每片`npm run test:e2e:desktop-project -- --grep "1c-<n>"`；中英文、普通/暗色/窄窗，隐藏测试窗口；UI与数据读回都断言 |
-| 回归 | `useDesktopTranscriptionMediaController.test.tsx`、`desktop/playbackKeys.test.ts`与相关WaveSurfer/选择/正文测试；1b-7无音频与#600分轨相关用例 |
-| 门禁 | typecheck、check:changed、architecture-guard、desktop selectors、docs/workflow、smoke；平台/安装包范围单列，整套desktop-flow交CI |
+| desktopPlaybackControlsV1Enabled | 1c-1默认偏好立即应用/新循环规则；false保既有倍率/播放/循环入口与行为 |
+| desktopReplayHotkeysV1Enabled | 1c-2新J/K/L及回听按钮；需controls flag同时true；单独true视为不启用，不截获键位 |
+| desktopPairedReadingV1Enabled | 4a内部投影预览/4b最终可编辑对读；与播放flags独立，false不显示新视图入口 |
 
-2026-12-01 规划纠正：用户指出1c-3已有实现。复核DesktopTranscriptionWaveBand、useDesktopTranscriptionMediaController、useWaveSurfer和既有Electron用例“switching to spectrogram or split keeps zoom and wheel scrolling”，确认基础功能及缩放横滚回归已有。1c-3改为已有能力验收，不再作为整片待开发；仅记录真实缺陷与支持范围，不为规划完整性增加新频谱功能。
+- 不设统包flag；1c-3不新增flag。测试00/10/11及无效01组合、对读独立开关和旧路径回归；不改1b/#567默认值，后续放量另行确认。
+- ADR-0134定范围，ADR-0100 E01/E02/E04/E06/E13/E14及ADR-0131定保存/键位/资源/隔离；新协议/依赖须另审。本次只文档，不注册flag或动作。
 
-复验结果：main97335fd1的既有频谱/分屏Electron用例1/1通过（4.7s），包含播放可用、缩放宽度不丢、频谱区域滚轮驱动共享横滚、回到波形。DesktopTranscriptionWorkspaceControls明确在peakOverview时隐藏频谱入口、无音频时禁用；这属于当前支持范围，不据此新开长录音频谱开发。用户抽验及更广媒体边界仍与这条自动证据分开。
+## 6. 验证与证据
+
+- 1c-1媒体级：有已知标记/时长的合成录音；观察实际HTMLMediaElement.playbackRate与currentTime增量/经过时间，在容差内核对0.75×/1×/2×；渲染UI倍率一致。循环跨端点回跳、暂停/清选后停止推进、换稿旧边界不残留；偏好重开读回，文件hash/units不变。不能只测mock seek/setRate。
+- 1c-2媒体级：在playRegion内及#701的重叠说话人轨/关联层回听，验证t−3、累计/0秒、退出循环、播过旧终点、未换音源/选中句，按钮与键位同结果。
+- `tests/e2e-desktop/playback-views.spec.ts`按`1c-1/2/3/4a/4b`命名；1c-3复跑既有`spectrogram or split keeps zoom`并补浅深×宽窄截图/滚动/播放，PNG留CI artifact、不入git。
+- 纯函数/控制器测偏好、范围、迟到回调、KeybindingService有效keymap冲突、DTO与编辑目标；相关旧回归、精稿实图与用户抽验分开记账。
+- 每片具体门禁见tasks；全量desktop-flow交CI，本机只grep。1c-3在main97335fd1既有Electron1/1（4.7s）是已有历史证据，不替代新增暗色/窄窗抽验。
