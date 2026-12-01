@@ -1,3 +1,4 @@
+import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
 import { replayAttachMedia, type AttachMediaUndo } from './manuscriptMedia';
 import { undoUntimedCreate, redoUntimedCreate, type UntimedCreateUndo } from './unitUntimedCreate';
@@ -79,6 +80,7 @@ export type SessionEdit =
   | { kind: 'edge'; undo: EdgeMove }
   | { kind: 'boundary'; undo: SharedBoundaryMove }
   | { kind: 'span'; undo: UnitSpanMove }
+  | { kind: 'autoSegment'; undo: AutoSegmentUndo }
   | { kind: 'create'; undo: { manuscriptId: string; tree: RemovedUnit } }
   | { kind: 'delete'; undo: { manuscriptId: string; tree: RemovedUnit } }
   | { kind: 'deleteMany'; undo: { manuscriptId: string; trees: RemovedUnit[] } }
@@ -152,6 +154,7 @@ function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
     case 'span':
     case 'delete':
     case 'deleteMany':
+    case 'autoSegment':
     case 'retime':
     case 'pointCreate':
     case 'pointDelete':
@@ -217,6 +220,7 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return edit.undo.removed.flatMap((tree) => tree.audios.map((row) => row.file_id));
     case 'merge':
       return edit.undo.sources.flatMap((side) => side.audios.map((row) => row.file_id));
+    case 'autoSegment':
     case 'clearText':
     case 'text':
     case 'notes':
@@ -268,6 +272,7 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'create':
     case 'delete':
     case 'deleteMany':
+    case 'autoSegment':
     case 'pointCreate':
     case 'pointDelete':
     case 'pointLabel':
@@ -436,6 +441,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'create':
     case 'delete':
     case 'deleteMany':
+    case 'autoSegment':
     case 'pointCreate':
     case 'pointDelete':
     case 'pointLabel':
@@ -481,6 +487,8 @@ function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
       return undoBoundary(db, edit.undo);
     case 'span':
       return undoSpan(db, edit.undo);
+    case 'autoSegment':
+      return undoAutoSegments(db, edit.undo);
     case 'create':
       return undoCreate(db, edit.undo.tree);
     case 'delete':
@@ -553,6 +561,8 @@ function applyRedo(
       return redoBoundary(db, edit.undo);
     case 'span':
       return redoSpan(db, edit.undo);
+    case 'autoSegment':
+      return { value: redoAutoSegments(db, edit.undo), edit };
     case 'create': {
       try {
         const unit = restoreRemovedUnit(db, edit.undo.tree);

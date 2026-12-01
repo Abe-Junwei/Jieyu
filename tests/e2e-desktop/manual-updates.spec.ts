@@ -22,6 +22,20 @@ function existingUser(folder: string) {
   writeFileSync(join(folder, 'help-updates.json'), JSON.stringify({ schema: 1, baselineIds: [], viewedIds: [], openedFeatureIds: [] }));
 }
 
+// Keep the first-batch discovery contract independent from later catalog additions.
+// The fixture changes only the generated host catalog and restores it after the group.
+const builtCatalogPath = join(process.cwd(), 'user-guide/.vitepress/dist/desktop/updates.json');
+let currentCatalogText: string;
+let historyCount = 0;
+test.describe('first-batch discovery regression', () => {
+  test.beforeAll(() => {
+    currentCatalogText = readFileSync(builtCatalogPath, 'utf8');
+    const catalog = JSON.parse(currentCatalogText);
+    historyCount = catalog.batches.flatMap((b: { changes: unknown[] }) => b.changes).length;
+    writeFileSync(builtCatalogPath, JSON.stringify({ ...catalog, batches: catalog.batches.filter((b: { sequence: number }) => b.sequence === 1) }));
+  });
+  test.afterAll(() => { if (currentCatalogText) writeFileSync(builtCatalogPath, currentCatalogText); });
+
 test('manual: updates first launch establishes a quiet baseline and history stays available', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-updates-first-'));
   const app = await launchManualApp('en-US', folder);
@@ -41,7 +55,7 @@ test('manual: updates first launch establishes a quiet baseline and history stay
     // desktop-selector-locale: user guide history is intentionally Chinese under the English shell.
     await help.getByRole('link', { name: '更新历史', exact: true }).click();
     await expect(help.locator('html')).toHaveClass(/dark/);
-    await expect(help.locator('[data-update-id]')).toHaveCount(3);
+    await expect(help.locator('[data-update-id]')).toHaveCount(historyCount);
     await help.screenshot({ path: test.info().outputPath('updates-history-dark.png'), animations: 'disabled', scale: 'css' });
     expect((await state(app)).unreadIds).toEqual([]);
     expect(JSON.parse(readFileSync(join(folder, 'help-updates.json'), 'utf8')).baselineIds).toHaveLength(3);
@@ -198,3 +212,37 @@ test('manual: updates zh-CN labels and acknowledgements follow the same lifecycl
     await closeHelp(app);
   } finally { await app.close(); rmSync(folder, { recursive: true, force: true }); }
 });
+
+});
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`manual: updates VAD batch opens its tutorial and survives restart ${locale}`, async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'jieyu-updates-vad-'));
+    const catalog = JSON.parse(readFileSync(builtCatalogPath, 'utf8'));
+    const baselineIds = catalog.batches.filter((b: { sequence: number }) => b.sequence < 2)
+      .flatMap((b: { changes: { id: string }[] }) => b.changes.map((c) => c.id));
+    writeFileSync(join(folder, 'help-updates.json'), JSON.stringify({ schema: 1, baselineIds, viewedIds: [], openedFeatureIds: [] }));
+    let app = await launchManualApp(locale, folder);
+    try {
+      const page = await app.firstWindow();
+      await expect.poll(async () => (await state(app)).unreadIds).toEqual(['desktop-vad-guide']);
+      expect((await state(app)).newFeatureIds).toEqual([]);
+      // desktop-selector-locale: exercise both real shell labels while the article stays Chinese.
+      await page.getByRole('button', { name: locale === 'zh-CN' ? '使用说明 · 有更新' : 'User guide (Chinese) · Updates available', exact: true }).click();
+      const summary = await helpPage(app);
+      await expect(summary.locator('[data-update-id]')).toHaveCount(1);
+      const update = summary.locator('[data-update-id="desktop-vad-guide"]');
+      await expect(update).toBeVisible();
+      await expect.poll(async () => (await state(app)).unreadIds).toEqual([]);
+      await update.locator('a').click();
+      await expect(summary).toHaveURL(/vad\.html(?:\?.*)?#run$/);
+      await expect(summary.locator('#run')).toBeVisible();
+      await expect(summary.locator('h1')).toContainText('VAD');
+      await closeHelp(app);
+      await app.close();
+      app = await launchManualApp(locale, folder);
+      expect(await state(app)).toMatchObject({ unreadIds: [], newFeatureIds: [] });
+      await expect((await app.firstWindow()).locator('.desktop-help-update-dot')).toHaveCount(0);
+    } finally { await app.close(); rmSync(folder, { recursive: true, force: true }); }
+  });
+}

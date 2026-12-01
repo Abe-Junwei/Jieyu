@@ -511,17 +511,20 @@ function DesktopTranscriptionWorkspace() {
         <div className="desktop-tx-workspace__main">
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
-          {hasAudio ||
-          (featureFlags.desktopTranscriptionUntimedEnabled &&
-            (read.model?.layers.length ?? 0) > 0) ? (
+          {hasAudio ? (
             <DesktopPlaybackControls
+              read={read}
+              desktopCall={host?.desktopCall}
               locale={locale}
               playback={playback}
               compact={layerView.compact}
               onToggleCompact={layerView.toggleCompact}
-              noAudio={!hasAudio}
               actions={untimed.controls}
             />
+          ) : featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
+            <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
+              {untimed.controls}
+            </div>
           ) : null}
           <div className="desktop-tx-stage">
             {hasAudio ? (

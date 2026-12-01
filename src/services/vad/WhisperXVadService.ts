@@ -67,7 +67,7 @@ export interface DetectSpeechSegmentsOptions {
  */
 export interface StreamingVadSession {
   /** 发送一块 PCM（将 transfer 底层 ArrayBuffer）| Send a PCM chunk (transfers the underlying ArrayBuffer) */
-  sendChunk(pcm: Float32Array): void;
+  sendChunk(pcm: Float32Array): Promise<void>;
   /** 结束流式推理并返回最终语音段 | Finalize streaming and return final segments */
   finish(): Promise<SpeechSegment[]>;
   /** 取消流式推理 | Cancel streaming detection */
@@ -90,6 +90,8 @@ export class WhisperXVadService {
     SpeechSegment[],
     WhisperXVadProgress
   >();
+
+  private readonly pendingChunks = new PendingWorkerRequestStore<void>();
 
   constructor(private readonly options: WhisperXVadOptions = {}) {}
 
@@ -146,6 +148,11 @@ export class WhisperXVadService {
           clearTimeout(timer);
           this.ready = true;
           resolve();
+          return;
+        }
+
+        if (msg.type === 'chunk-consumed' && msg.id) {
+          this.pendingChunks.resolve(msg.id, undefined);
           return;
         }
 
@@ -306,69 +313,52 @@ export class WhisperXVadService {
       throw new Error('WhisperXVadService: Worker not ready for streaming detection');
     }
 
+    options?.signal?.throwIfAborted();
     const id = generateId();
     const worker = this.worker;
-    const pendingRequests = this.pendingRequests;
+    const cancel = () => {
+      const error = createAbortError();
+      if (this.pendingRequests.reject(id, error)) worker.postMessage({ type: 'cancel', id });
+      this.pendingChunks.reject(id, error);
+    };
 
     getWorkerPool().markBusy('vadWhisperX');
-    const resultPromise = pendingRequests
-      .track(
-        id,
-        () => {
-          worker.postMessage({ type: 'detect-stream-start', id, sampleRate });
-        },
-        {
-          ...(options?.onProgress !== undefined ? { onProgress: options.onProgress } : {}),
-        },
-      )
+    const result = this.pendingRequests.track(
+      id,
+      () => worker.postMessage({ type: 'detect-stream-start', id, sampleRate }),
+      options?.onProgress ? { onProgress: options.onProgress } : {},
+    );
+    options?.signal?.addEventListener('abort', cancel, { once: true });
+    void result
+      .catch((error: Error) => {
+        this.pendingChunks.reject(id, error);
+      })
       .finally(() => {
+        options?.signal?.removeEventListener('abort', cancel);
         getWorkerPool().markIdle('vadWhisperX');
       });
 
-    const abortListener = options?.signal
-      ? () => {
-          pendingRequests.reject(id, createAbortError());
-          worker.postMessage({ type: 'cancel', id });
-        }
-      : undefined;
-
-    if (abortListener && options?.signal) {
-      options.signal.addEventListener('abort', abortListener, { once: true });
-    }
-
-    const cleanup = (): void => {
-      if (abortListener && options?.signal) {
-        options.signal.removeEventListener('abort', abortListener);
-      }
-    };
-
-    let cancelled = false; // 取消标志，防止 cancel 后继续发送消息 | Cancelled flag to prevent sending messages after cancel
-
+    let finishing = false;
     return {
-      sendChunk(pcm: Float32Array): void {
-        if (cancelled) return;
-        worker.postMessage({ type: 'detect-stream-chunk', id, pcm }, [pcm.buffer]);
-      },
-      async finish(): Promise<SpeechSegment[]> {
-        if (cancelled) {
-          cleanup();
-          throw createAbortError();
+      sendChunk: async (pcm) => {
+        if (!this.pendingRequests.get(id)) {
+          await result;
+          throw new Error('VAD stream is closed');
         }
-        worker.postMessage({ type: 'detect-stream-end', id });
-        try {
-          return await resultPromise;
-        } finally {
-          cleanup();
+        if (finishing) throw new Error('VAD stream is finishing');
+        await this.pendingChunks.track(id, () => {
+          worker.postMessage({ type: 'detect-stream-chunk', id, pcm }, [pcm.buffer]);
+        });
+      },
+      finish: async () => {
+        if (!finishing && this.pendingRequests.get(id)) {
+          if (this.pendingChunks.get(id)) throw new Error('VAD chunk is still processing');
+          finishing = true;
+          worker.postMessage({ type: 'detect-stream-end', id });
         }
+        return result;
       },
-      cancel(): void {
-        if (cancelled) return;
-        cancelled = true;
-        pendingRequests.reject(id, createAbortError());
-        resultPromise.catch(() => {}); // 抑制未处理拒绝 | Suppress unhandled rejection
-        worker.postMessage({ type: 'cancel', id });
-        cleanup();
-      },
+      cancel,
     };
   }
 

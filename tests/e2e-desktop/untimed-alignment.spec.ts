@@ -181,10 +181,90 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
       ).toBeVisible();
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).focus();
       await expect(
         page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
       ).toHaveCount(0);
+    });
+  });
+  test(`manuscript toolbar contextual icons before and after audio attachment ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const toolbar = page.locator('.desktop-tx-bar');
+      const actions = toolbar.getByRole('group', { name: /^(Manuscript|文稿)$/ });
+      const attach = /^(Attach recording|关联录音)$/;
+      const change = /^(Change recording|更换录音)$/;
+      const unlink = /^(Unlink recording|解除录音关联)$/;
+      const paste = /^(Paste text|粘贴文字)$/;
+      const reorder = /^(Reorder paragraphs|调整语段顺序)$/;
+      await expect(actions.getByRole('button', { name: change })).toBeVisible();
+      await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await expect(page.locator('.desktop-tx-document-actions')).toHaveCount(0);
+      await page.getByRole('link', { name: transcription }).click();
+      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .fill('Toolbar text');
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await expect(actions.getByRole('button', { name: attach })).toBeVisible();
+      await expect(actions.getByRole('button', { name: change })).toHaveCount(0);
+      await expect(actions.getByRole('button', { name: unlink })).toHaveCount(0);
+      await expect(actions.getByRole('button', { name: paste })).toHaveCount(0);
+      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+      await expect(actions.getByRole('button', { name: paste })).toBeVisible();
+      await expect(actions.getByRole('button', { name: reorder })).toHaveCount(0);
+      await actions.getByRole('button', { name: paste }).focus();
+      await expect(page.locator('.jieyu-icon-tip')).toHaveText(paste);
+      expect(
+        await actions
+          .getByRole('button')
+          .evaluateAll((buttons) =>
+            buttons.every(
+              (button) => button.textContent === '' && button.querySelector('svg') !== null,
+            ),
+          ),
+      ).toBe(true);
+      await actions.getByRole('button', { name: paste }).click();
+      await page.getByRole('dialog').getByRole('textbox').fill('A manuscript starts with text.');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Create 1 paragraphs|新建 1 段)$/ })
+        .click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.locator('.desktop-tx-tiers')).toContainText(
+        'A manuscript starts with text.',
+      );
+      await expect
+        .poll(async () => {
+          const first = await actions.getByRole('button').first().boundingBox();
+          const pane = await page.locator('.app-side-pane').boundingBox();
+          return Boolean(first && pane && first.x >= pane.x + pane.width);
+        })
+        .toBe(true);
+      await page.screenshot({ path: test.info().outputPath(`toolbar-text-${locale}.png`) });
+      await documentAction(page, attach);
+      const media = await desktopCall<{ id: string }[]>(page, session, 'media.list', {});
+      await page.getByRole('dialog').getByRole('combobox').selectOption(media[0]!.id);
+      await page.getByRole('dialog').getByRole('button', { name: /^(Attach recording|关联录音)$/ }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
+      await expect(actions.getByRole('button', { name: paste })).toBeVisible();
+      await expect(actions.getByRole('button', { name: change })).toBeVisible();
+      await expect(actions.getByRole('button', { name: unlink })).toBeVisible();
+      await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
+      await page.setViewportSize({ width: 960, height: 800 });
+      expect(
+        await actions.getByRole('button').evaluateAll((buttons) =>
+          buttons.every((button) => {
+            const box = button.getBoundingClientRect();
+            return box.width >= 28 && box.height >= 28 && box.left >= 0 && box.right <= innerWidth;
+          }),
+        ),
+      ).toBe(true);
+      await page.screenshot({ path: test.info().outputPath(`toolbar-audio-narrow-${locale}.png`) });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await page.screenshot({ path: test.info().outputPath(`toolbar-audio-dark-${locale}.png`) });
     });
   });
   test(`1b7 text manuscript paste multiline Enter and reopen ${locale}`, async () => {
@@ -522,7 +602,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
-      await page.getByRole('button', { name: /^(Unlink recording|解除录音关联)$/ }).click();
+      await page
+        .locator('.desktop-tx-context')
+        .getByRole('button', { name: /^(Unlink recording|解除录音关联)$/ })
+        .click();
       await page
         .getByRole('dialog')
         .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
@@ -572,7 +655,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await desktopCall<{ id: string }[]>(page, session, 'manuscripts.list', {}),
       ).toHaveLength(manuscripts.length);
       await expect(page.locator('.desktop-tx-workspace')).not.toHaveClass(/is-no-audio/);
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page
+        .locator('.desktop-tx-bar')
+        .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ })
+        .focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect
         .poll(() =>
@@ -707,7 +793,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(await desktopCall(page, session, 'units.get', { id: child.id })).toMatchObject({
           parentUnitId: split[i]!.id,
         });
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page
+        .locator('.desktop-tx-bar')
+        .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ })
+        .focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect
         .poll(() => desktopCall<Unit[]>(page, session, 'units.list', { layerId: rootLayer.id }))
@@ -860,6 +949,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const empty = page.getByTestId('desktop-no-audio');
       await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
       await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
+      await expect(page.locator('.desktop-tx-document-actions')).toHaveCount(0);
       await expect(
         empty.getByRole('heading', { name: /^(Start transcribing|开始转写)$/ }),
       ).toBeVisible();
@@ -997,12 +1087,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.locator('.timeline-annotation textarea').fill('alpha');
       await page.locator('.timeline-annotation textarea').press('Tab');
       const header = page.getByTestId('desktop-playback-bar');
-      await expect(header.getByRole('button', { name: /^(Play|播放)$/ })).toBeDisabled();
+      await expect(header.getByRole('button', { name: /^(Play|播放)$/ })).toHaveCount(0);
       await expect(header.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toBeVisible();
       await expect(
         header.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }),
       ).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^(Add paragraph|添加语段)$/ })).toHaveCount(0);
+      await expect(
+        header.getByRole('button', { name: /^(Add paragraph|添加语段)$/ }),
+      ).toBeVisible();
       await header.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
       await page.getByRole('dialog').getByRole('textbox').fill('bravo\n\ncharlie');
       await page
@@ -1225,7 +1317,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect((await units()).every((row) => row.startMs === null && row.endMs === null)).toBe(true);
       const unchanged = (rows: Unit[]) => rows.map(({ sortOrder: _order, ...row }) => row);
       expect(unchanged((await units()).slice(1))).toEqual(unchanged(before.slice(2)));
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/, exact: true }).focus();
+      await page
+        .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/, exact: true })
+        .focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect.poll(units).toEqual(before);
       await page.keyboard.press('ControlOrMeta+Shift+z');
@@ -1399,7 +1493,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(stored.slice(3).every((unit) => unit.startMs === null && unit.endMs === null)).toBe(
         true,
       );
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect(list.locator('ol > li')).toHaveCount(9);
       await expect(page.locator('.timeline-annotation')).toHaveCount(6);
@@ -1688,7 +1782,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         [before[0]!.text.slice(0, 1), null, null],
         [before[0]!.text.slice(1), null, null],
       ]);
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect
         .poll(async () =>

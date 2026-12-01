@@ -794,6 +794,102 @@ it('splits an untimed segment at a character index and restores it on undo', () 
   });
 });
 
+it('assigns untimed children by layer display order when layer ids sort the other way', () => {
+  const session = open();
+  const { layerId, manuscriptId } = seed(session.sessionId);
+  const parentId = (
+    callDesktopSession(session.sessionId, 'units.create', {
+      layerId,
+      startMs: null,
+      endMs: null,
+      text: '甲乙丙',
+    }) as { id: string }
+  ).id;
+  const childLayer = (key: string) =>
+    (
+      callDesktopSession(session.sessionId, 'layers.create', {
+        manuscriptId,
+        key,
+        name: { zh: key },
+        tierType: 'time-subdivision',
+        contentType: 'transcription',
+        hosts: [{ hostLayerId: layerId }],
+      }) as { id: string }
+    ).id;
+  const layerIds = [childLayer('sub-a'), childLayer('sub-b')].sort();
+  const lexFirst = layerIds[0];
+  const lexSecond = layerIds[1];
+  if (lexFirst === undefined || lexSecond === undefined)
+    throw new Error('expected two child layers');
+  const db = requireDesktopSession(session.sessionId).db;
+  db.prepare('UPDATE layers SET sort_order = ? WHERE id = ?').run(2, lexFirst);
+  db.prepare('UPDATE layers SET sort_order = ? WHERE id = ?').run(1, lexSecond);
+  expect(
+    (
+      db
+        .prepare('SELECT id FROM layers WHERE id IN (?, ?) ORDER BY sort_order, id')
+        .all(lexFirst, lexSecond) as { id: string }[]
+    ).map((row) => row.id),
+  ).toEqual([lexSecond, lexFirst]);
+  const childOn = (childLayerId: string, text: string) =>
+    (
+      callDesktopSession(session.sessionId, 'units.create', {
+        layerId: childLayerId,
+        parentUnitId: parentId,
+        startMs: null,
+        endMs: null,
+        text,
+      }) as { id: string }
+    ).id;
+  const shownLater = childOn(lexFirst, '后');
+  const shownFirst = childOn(lexSecond, '先');
+  const preview = callDesktopSession(session.sessionId, 'units.splitPreview', {
+    unitId: parentId,
+  }) as { baseline: string; children: { id: string; layerId: string; text: string }[] };
+  expect(preview.children).toEqual([
+    { id: shownFirst, layerId: lexSecond, text: '先' },
+    { id: shownLater, layerId: lexFirst, text: '后' },
+  ]);
+  const split = callDesktopSession(session.sessionId, 'units.split', {
+    unitId: parentId,
+    baseline: preview.baseline,
+    childSplitIndex: 1,
+    cutIndex: 1,
+    rawInput: '甲乙丙',
+  }) as { left: { id: string }; right: { id: string } };
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: shownFirst })).toMatchObject({
+    parentUnitId: split.left.id,
+    text: '先',
+  });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: shownLater })).toMatchObject({
+    parentUnitId: split.right.id,
+    text: '后',
+  });
+  expect(db.prepare('SELECT parent_unit_id FROM units WHERE id = ?').get(shownFirst)).toEqual({
+    parent_unit_id: split.left.id,
+  });
+  expect(db.prepare('SELECT parent_unit_id FROM units WHERE id = ?').get(shownLater)).toEqual({
+    parent_unit_id: split.right.id,
+  });
+  callDesktopSession(session.sessionId, 'units.undo', { manuscriptId });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: shownFirst })).toMatchObject({
+    parentUnitId: parentId,
+  });
+  expect(callDesktopSession(session.sessionId, 'units.get', { id: shownLater })).toMatchObject({
+    parentUnitId: parentId,
+  });
+  callDesktopSession(session.sessionId, 'units.redo', { manuscriptId });
+  const root = desktopSessionFolder(session.sessionId);
+  closeDesktopSession(session.sessionId);
+  const reopened = openDesktopSession(root, [root]);
+  expect(callDesktopSession(reopened.sessionId, 'units.get', { id: shownFirst })).toMatchObject({
+    parentUnitId: split.left.id,
+  });
+  expect(callDesktopSession(reopened.sessionId, 'units.get', { id: shownLater })).toMatchObject({
+    parentUnitId: split.right.id,
+  });
+});
+
 it('requires an explicit child boundary when splitting an untimed parent', () => {
   const session = open();
   const { layerId } = seed(session.sessionId, 2000);

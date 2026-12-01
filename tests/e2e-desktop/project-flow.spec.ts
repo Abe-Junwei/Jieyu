@@ -2,6 +2,7 @@ import {launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionI
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import { createHash, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import Database from 'better-sqlite3';
 import {
@@ -22,7 +23,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 
@@ -2241,8 +2242,7 @@ function manuscriptTitles(projectFolder: string): string[] {
   }
 }
 
-function wavSilence(seconds: number): Buffer {
-  const sampleRate = 8000;
+function wavSilence(seconds: number, sampleRate = 8000): Buffer {
   const dataSize = seconds * sampleRate * 2;
   const wav = Buffer.alloc(44 + dataSize);
   wav.write('RIFF', 0);
@@ -3874,6 +3874,51 @@ test('point layer create edit move delete undo redo and reopen', async () => {
       return Math.abs(marker.left + marker.width / 2 - guide.left);
     });
     expect(anchor).toBeLessThan(1);
+    const guideReach = async () => {
+      const reach = await page.evaluate((layerId) => {
+        const guide = document.querySelector('.desktop-tx-point-guide')?.getBoundingClientRect();
+        const lane = document.querySelector('.desktop-tx-lane.is-point')?.getBoundingClientRect();
+        const wave = document.querySelector('.desktop-tx-wave')?.getBoundingClientRect();
+        const above = document
+          .querySelector(
+            `.desktop-tx-lane[data-layer-id="${CSS.escape(layerId)}"], .desktop-tx-layer-strip[data-layer-id="${CSS.escape(layerId)}"]`,
+          )
+          ?.getBoundingClientRect();
+        if (guide === undefined || lane === undefined || wave === undefined) return null;
+        return {
+          gap: Math.abs(guide.bottom - lane.top),
+          topGap: Math.abs(guide.top - wave.top),
+          height: guide.height,
+          laneTop: lane.top,
+          aboveBottom: above?.bottom ?? null,
+        };
+      }, textLayer.id);
+      if (reach === null) throw new Error('point guide missing');
+      return reach;
+    };
+    const beforeFold = await guideReach();
+    expect(beforeFold.gap).toBeLessThan(1);
+    expect(beforeFold.topGap).toBeLessThan(1);
+    if (beforeFold.aboveBottom === null) throw new Error('layer above the point lane missing');
+    expect(Math.abs(beforeFold.aboveBottom - beforeFold.laneTop)).toBeLessThan(2);
+    await page
+      .locator(`.desktop-tx-lane[data-layer-id="${textLayer.id}"] .desktop-tx-layer-name`)
+      .click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^(收起该层|Collapse this layer)$/ }).click();
+    await expect(page.locator(`.desktop-tx-layer-strip[data-layer-id="${textLayer.id}"]`)).toBeVisible();
+    await expect.poll(async () => (await guideReach()).laneTop).toBeLessThan(beforeFold.laneTop - 16);
+    const folded = await guideReach();
+    expect(folded.gap).toBeLessThan(1);
+    expect(folded.topGap).toBeLessThan(1);
+    expect(folded.height).toBeLessThan(beforeFold.height - 16);
+    await page
+      .locator(`.desktop-tx-layer-strip[data-layer-id="${textLayer.id}"] .desktop-tx-layer-strip__body`)
+      .click();
+    await expect(page.locator(`.desktop-tx-lane[data-layer-id="${textLayer.id}"]`)).toBeVisible();
+    await expect.poll(async () => (await guideReach()).gap).toBeLessThan(1);
+    const restored = await guideReach();
+    expect(Math.abs(restored.height - beforeFold.height)).toBeLessThan(1);
+    expect(restored.topGap).toBeLessThan(1);
     const styleMenu = await openLayerHeaderMenu(page);
     await styleMenu.getByRole('button', { name: /^(样式|Style)$/ }).click();
     const fontSize = styleMenu.getByRole('spinbutton');
@@ -4635,7 +4680,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await open1b4(page);
       expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);
       await page.getByRole('button', {name:/^(Manuscripts|稿件)$/}).click();
-      await page.getByRole('button', {name:/^(Unlink recording|解除录音关联)$/}).click();
+      await page.locator('.desktop-tx-context').getByRole('button', {name:/^(Unlink recording|解除录音关联)$/}).click();
       await expect(page.getByRole('dialog')).toContainText(locale === 'en-US' ? /will be kept/ : /都会保留/);
       await page.getByRole('dialog').getByRole('button', {name:/^(Confirm unlink|确认解除)$/}).click();
       await expect(page.locator('.desktop-tx-workspace')).toHaveClass(/is-no-audio/);
@@ -4670,5 +4715,313 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await desktopCall(page, session, 'units.undo', {manuscriptId});
       expect((await desktopCall<{id:string;mediaId:string|null}[]>(page, session, 'manuscripts.list', {})).find(row=>row.id===manuscriptId)?.mediaId).not.toBeNull();
     }, [], locale);
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`VAD auto segment desktop write undo redo and reopen ${locale}`, async () => {
+    if (!flowReady(folder)) throw new Error('desktop flow folder and app are missing');
+    const copy = mkdtempSync(join(tmpdir(), 'jieyu-vad-flow-'));
+    cpSync(folder, copy, { recursive: true });
+    rmSync(join(copy, '.jieyu.lock'), { force: true });
+    // eSpeak NG generated speech, with 1.4 seconds of leading silence. No recorded speaker.
+    const short = join(copy, 'auto-segment.flac');
+    cpSync(join(process.cwd(), 'tests/e2e-desktop/fixtures/auto-segment.flac'), short);
+    const long = join(copy, 'take.wav');
+    writeFileSync(long, wavSilence(121));
+    const db = new Database(join(copy, 'project.sqlite'));
+    try {
+      db.prepare(
+        "UPDATE media SET relpath = 'auto-segment.flac', filename = 'auto-segment.flac', duration = ?, sha256 = ? WHERE relpath = 'clip.wav'",
+      ).run(6.499375, fileHash(short));
+      db.prepare("UPDATE media SET duration = 121, sha256 = ? WHERE relpath = 'take.wav'").run(
+        fileHash(long),
+      );
+    } finally {
+      db.close();
+    }
+    const action = /^(Auto-segment with VAD|一键 VAD 自动分段)$/;
+    let app: ElectronApplication | undefined;
+    let again: ElectronApplication | undefined;
+    try {
+      app = await launch('vad-flow', undefined, undefined, undefined, locale);
+      await stubFolderDialog(app, copy);
+      await rememberChosenSession(app);
+      await app.evaluate((main) => {
+        const { ipcMain } = main as unknown as {
+          ipcMain: {
+            _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>>;
+          };
+        };
+        const original = ipcMain._invokeHandlers.get('desktop:call');
+        if (!original) throw new Error('desktop IPC missing');
+        ipcMain._invokeHandlers.set('desktop:call', async (...args) => {
+          const result = await original(...args);
+          if (args[2] === 'units.autoSegment') {
+            const state = globalThis as { vadEngines?: string[] };
+            state.vadEngines ??= [];
+            state.vadEngines.push((args[3] as { engine: string }).engine);
+            if (state.vadEngines.length === 1) throw new Error('injected lost VAD reply');
+          }
+          return result;
+        });
+      });
+      const page = await app.firstWindow();
+      await app
+        .context()
+        .route(/^https?:\/\//, (route) =>
+          route.request().url().startsWith(new URL(page.url()).origin)
+            ? route.continue()
+            : route.abort(),
+        );
+      await page.getByRole('button', { name: openFolder }).click();
+      const session = await chosenSessionId(app);
+      await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^Take\b/ }).click();
+      await expect(page.getByTestId('desktop-playback-readout')).toContainText('00:02:01.000');
+      await page.getByRole('button', { name: action }).click();
+      await expect(
+        page.getByText(/supports up to 120 seconds|目前支持不超过 120 秒/),
+      ).toBeVisible();
+
+      await page.getByRole('button', { name: /^Clip\b/ }).click();
+      await expect(page.getByTestId('desktop-playback-readout')).toContainText('00:00:06.');
+      const manuscripts = await desktopCall<{ id: string; title: { und: string } }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((item) => item.title.und === 'Clip')!.id;
+      const [layer] = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const list = () => desktopCall<Unit[]>(page, session, 'units.list', { layerId: layer!.id });
+      const before = await list();
+      await page.getByRole('button', { name: action }).click();
+      await expect(page.getByText(/VAD complete, created|VAD 完成，新建/)).toBeVisible({
+        timeout: 20000,
+      });
+      const saved = await list();
+      expect(saved.length).toBeGreaterThan(before.length);
+      expect(saved.slice(0, before.length)).toEqual(before);
+      expect(
+        saved.slice(before.length).every((unit) => unit.text === '' && unit.startMs! >= 800),
+      ).toBe(true);
+      expect(
+        await app.evaluate(() => (globalThis as { vadEngines?: string[] }).vadEngines),
+      ).toEqual(['silero']);
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+      await expect.poll(list).toEqual(before);
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z');
+      await expect.poll(list).toEqual(saved);
+
+      await app.close();
+      app = undefined;
+      again = await launch('vad-flow-reopen', undefined, undefined, undefined, locale);
+      await stubFolderDialog(again, copy);
+      await rememberChosenSession(again);
+      const reopened = await again.firstWindow();
+      await reopened.getByRole('button', { name: openFolder }).click();
+      expect(
+        await desktopCall<Unit[]>(reopened, await chosenSessionId(again), 'units.list', {
+          layerId: layer!.id,
+        }),
+      ).toEqual(saved);
+    } finally {
+      await app?.close();
+      await again?.close();
+      rmSync(copy, { recursive: true, force: true });
+    }
+  });
+}
+
+if (process.env.JIEYU_TEST_BUNDLED_FFMPEG === '1') {
+  test('installed FFmpeg runs one-hour Silero without decoder environment', async () => {
+    test.setTimeout(240_000);
+    if (!flowReady(folder)) throw new Error('desktop flow folder and app are missing');
+    if (!packagedApp) throw new Error('Set JIEYU_PACKAGED_APP to the installed app executable');
+    const copy = mkdtempSync(join(tmpdir(), 'jieyu-vad-hour-'));
+    cpSync(folder, copy, { recursive: true });
+    rmSync(join(copy, '.jieyu.lock'), { force: true });
+    const fixture = process.env.JIEYU_VAD_HOUR_FIXTURE;
+    const name = `一小时录音 test${fixture ? extname(fixture) : '.wav'}`;
+    const recording = join(copy, name);
+    if (fixture) {
+      cpSync(fixture, recording);
+    } else {
+      const installedFfmpeg =
+        process.platform === 'win32'
+          ? join(dirname(packagedApp), 'resources', 'ffmpeg', 'ffmpeg.exe')
+          : join(dirname(packagedApp), '..', 'Helpers', 'ffmpeg');
+      const sampleRate = 16_000;
+      const chunk = execFileSync(installedFfmpeg, [
+        '-v',
+        'error',
+        '-i',
+        join(process.cwd(), 'tests/e2e-desktop/fixtures/auto-segment.flac'),
+        '-ac',
+        '1',
+        '-ar',
+        String(sampleRate),
+        '-f',
+        's16le',
+        'pipe:1',
+      ]);
+      expect(chunk.length).toBeGreaterThan(0);
+      const wav = wavSilence(3600, sampleRate);
+      for (let offset = 44; offset < wav.length; offset += chunk.length) chunk.copy(wav, offset);
+      writeFileSync(recording, wav);
+    }
+    const dbPath = join(copy, 'project.sqlite');
+    const db = new Database(dbPath);
+    db.prepare(
+      "UPDATE media SET duration=3600, filename=?, relpath=?, sha256=? WHERE relpath='clip.wav'",
+    ).run(name, name, fileHash(recording));
+    db.close();
+    const receipts = () => {
+      const check = new Database(dbPath, { readonly: true });
+      try {
+        return check
+          .prepare(
+            "SELECT kind, result_json AS result FROM edit_receipts WHERE kind IN ('autoSegment','undo') ORDER BY rowid",
+          )
+          .all() as { kind: string; result: string }[];
+      } finally {
+        check.close();
+      }
+    };
+    const start = { name: 'Auto-segment with VAD', exact: true };
+    const cancel = { name: 'Cancel automatic segmentation', exact: true };
+    let app: ElectronApplication | undefined;
+    let reopened: ElectronApplication | undefined;
+    try {
+      app = await launch('vad-hour', undefined, undefined, undefined, 'en-US');
+      await stubFolderDialog(app, copy);
+      await rememberChosenSession(app);
+      await app.context().route(/^https?:\/\//, (route) => route.abort());
+      expect(await app.evaluate(() => process.env.JIEYU_DESKTOP_FFMPEG_PATH)).toBeUndefined();
+      const page = await app.firstWindow();
+      await page.evaluate(() => {
+        const scope = globalThis as typeof globalThis & {
+          vadChunks?: number;
+          fullDecodes?: number;
+        };
+        scope.vadChunks = 0;
+        scope.fullDecodes = 0;
+        const post = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (message, transfer) {
+          if (message?.type === 'detect-stream-start') {
+            const count = (event: MessageEvent) => {
+              if (event.data?.id === message.id && event.data?.type === 'chunk-consumed') {
+                scope.vadChunks = (scope.vadChunks ?? 0) + 1;
+              }
+            };
+            this.addEventListener('message', count);
+          }
+          return post.call(this, message, Array.isArray(transfer) ? { transfer } : transfer);
+        };
+        const decode = AudioContext.prototype.decodeAudioData;
+        AudioContext.prototype.decodeAudioData = function (data, success, failure) {
+          scope.fullDecodes = (scope.fullDecodes ?? 0) + 1;
+          return decode.call(this, data, success, failure);
+        };
+      });
+      await page.getByRole('button', { name: openFolder }).click();
+      const session = await chosenSessionId(app);
+      const manuscripts = await desktopCall<{ id: string; title: { und: string } }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((row) => row.title.und === 'Clip')!.id;
+      const [layer] = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const list = () => desktopCall<Unit[]>(page, session, 'units.list', { layerId: layer!.id });
+      const before = await list();
+      expect(before.length).toBeGreaterThan(0);
+      const previousReceipts = receipts();
+      await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+      await expect(page.getByTestId('desktop-playback-readout')).toContainText('01:00:00.000');
+
+      await page.getByRole('button', start).click();
+      const chunks = () => page.evaluate(() => (globalThis as { vadChunks?: number }).vadChunks);
+      await expect.poll(chunks, { timeout: 20_000 }).toBeGreaterThan(0);
+      const cancelledAt = await chunks();
+      await page.getByRole('button', cancel).click();
+      await expect(
+        page.getByText('Automatic segmentation cancelled.', { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole('button', start)).toBeEnabled();
+      expect(await list()).toEqual(before);
+      expect(receipts()).toEqual(previousReceipts);
+
+      const mat = performance.now();
+      await page.getByRole('button', start).click();
+      await expect.poll(chunks, { timeout: 20_000 }).toBeGreaterThan((cancelledAt ?? 0) + 20);
+      expect(await list()).toEqual(before);
+      expect(receipts()).toEqual(previousReceipts);
+      await expect(page.getByText(/VAD complete, created/)).toBeVisible({ timeout: 200_000 });
+      const saved = await list();
+      const added = saved.filter((unit) => !before.some((row) => row.id === unit.id));
+      expect(added.length).toBeGreaterThan(512);
+      expect(added.at(-1)?.endMs).toBeGreaterThan(3_590_000);
+      expect(saved.filter((unit) => before.some((row) => row.id === unit.id))).toEqual(before);
+      for (const [i, unit] of added.entries()) {
+        expect(unit.text).toBe('');
+        expect(before.some((row) => row.startMs! < unit.endMs! && row.endMs! > unit.startMs!)).toBe(
+          false,
+        );
+        if (i > 0) expect(added[i - 1]!.endMs!).toBeLessThanOrEqual(unit.startMs!);
+      }
+      const stored = receipts().slice(previousReceipts.length);
+      expect(stored.map((row) => row.kind)).toEqual(['autoSegment']);
+      expect(JSON.parse(stored[0]!.result)).toHaveLength(added.length);
+      expect(await page.evaluate(() => (globalThis as { fullDecodes?: number }).fullDecodes)).toBe(
+        0,
+      );
+      const savedMs = Math.round(performance.now() - mat);
+
+      const undoAt = performance.now();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+      await expect.poll(list).toEqual(before);
+      expect(
+        receipts()
+          .slice(previousReceipts.length)
+          .map((row) => row.kind),
+      ).toEqual(['autoSegment', 'undo']);
+      console.log(
+        'VAD_HOUR_ACCEPTANCE',
+        JSON.stringify({
+          cancelledAfterAcknowledgements: cancelledAt,
+          totalAcknowledgements: await chunks(),
+          before: before.length,
+          afterSave: saved.length,
+          added: added.length,
+          afterUndo: (await list()).length,
+          savedMs,
+          undoMs: Math.round(performance.now() - undoAt),
+        }),
+      );
+      await app.close();
+      app = undefined;
+      reopened = await launch('vad-hour-reopen', undefined, undefined, undefined, 'en-US');
+      await stubFolderDialog(reopened, copy);
+      await rememberChosenSession(reopened);
+      const secondPage = await reopened.firstWindow();
+      await secondPage.getByRole('button', { name: openFolder }).click();
+      expect(
+        await desktopCall<Unit[]>(secondPage, await chosenSessionId(reopened), 'units.list', {
+          layerId: layer!.id,
+        }),
+      ).toEqual(before);
+    } finally {
+      await app?.close();
+      await reopened?.close();
+      rmSync(copy, { recursive: true, force: true });
+    }
   });
 }

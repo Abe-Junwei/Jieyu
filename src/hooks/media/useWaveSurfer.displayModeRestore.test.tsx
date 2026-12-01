@@ -214,3 +214,40 @@ describe('useWaveSurfer display-mode rebuild (#506)', () => {
     expect(ws.zoom).toHaveBeenLastCalledWith(300);
   });
 });
+
+it('aborts a pending desktop wave envelope on media switch and starts the new recording normally', async () => {
+  const overview = 'jieyu-media://local/long?precomputed-waveform=1';
+  let reply: (response: object) => void = () => {};
+  let signal: AbortSignal | undefined;
+  const fetchPeaks = vi.fn((_url: URL, options: { signal: AbortSignal }) => {
+    signal = options.signal;
+    return new Promise((resolve) => {
+      reply = resolve;
+    });
+  });
+  vi.stubGlobal('fetch', fetchPeaks);
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const { result, rerender, unmount } = renderHook(({ mediaUrl }) => useWaveSurfer({ mediaUrl }), {
+    initialProps: { mediaUrl: overview },
+  });
+  try {
+    act(() => {
+      result.current.waveformRef.current = host;
+    });
+    await flushFrames();
+    const old = instances.at(-1)!;
+    expect(fetchPeaks.mock.calls[0]?.[0].searchParams.get('waveform-peaks')).toBe('1');
+    expect(old.load).not.toHaveBeenCalled();
+    rerender({ mediaUrl: 'blob:short' });
+    await flushFrames();
+    await act(async () => reply({ ok: true, json: () => ({ peaks: [0, 0.2], durationSec: 600 }) }));
+    expect(signal?.aborted).toBe(true);
+    expect(old.load).not.toHaveBeenCalled();
+    expect(instances.at(-1)?.load).toHaveBeenCalledExactlyOnceWith('blob:short');
+  } finally {
+    unmount();
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

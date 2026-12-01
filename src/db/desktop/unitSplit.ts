@@ -373,8 +373,14 @@ function splitOne(
   const graphText = readGraphText(unit.analysis_graph_json);
   const keepGraph = graphText !== null && leftBody === graphText && rightBody === '';
   const material = capturedMaterial(db, unit.id, keepGraph, graphText);
+  // Same direct-child order as splitTextPreview: layers.sort_order, units.sort_order, units.id.
   const children = db
-    .prepare(`SELECT id FROM units WHERE parent_unit_id = ? ORDER BY layer_id, sort_order, id`)
+    .prepare(
+      `SELECT units.id AS id FROM units
+       JOIN layers ON layers.id = units.layer_id
+       WHERE units.parent_unit_id = ?
+       ORDER BY layers.sort_order, units.sort_order, units.id`,
+    )
     .all(unit.id) as { id: string }[];
   const { leftId, rightId } = preset;
   accum.presets.push(preset);

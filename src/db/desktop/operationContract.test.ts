@@ -127,6 +127,7 @@ describe('desktop operation contract', () => {
       'recordings.planTranscription',
       'recordings.transcribe',
       'units.assignTime',
+      'units.autoSegment',
       'units.saveAndNext',
       'units.untimedInsertPreview',
       'units.createUntimed',

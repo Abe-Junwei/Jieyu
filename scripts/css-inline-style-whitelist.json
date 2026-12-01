@@ -426,9 +426,9 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionPointTrack.tsx",
-      "reason": "Point track width follows zoom; pin left is live ms→px; guide uses measured wave→lane CSS vars. Menu positioning now reuses ContextMenu.",
+      "reason": "Point track width follows zoom; pin left is live ms→px; the portaled guide uses measured wave→lane CSS vars and clips its readout to the visible timeline. Menu positioning reuses ContextMenu.",
       "reviewer": "Cursor + junwei",
-      "reviewedAt": "2026-11-25",
+      "reviewedAt": "2026-11-30",
       "snippets": [
         {
           "anchor": "width: props.duration * props.zoomPxPerSec",
@@ -440,7 +440,7 @@
         },
         {
           "anchor": "--point-guide-left",
-          "reviewedSha256": "4571ebba6572a2c799fcd5740fbca6983ddee9d22d832fb077e10e5b2c06c6e7"
+          "reviewedSha256": "914f34ee4418d813209c4b1d2a3247a5104cfc4a579f99093d4d84aca0591608"
         }
       ]
     },

@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
+import { IconTipButton } from '../components/ui/IconTip';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { t, type Locale } from '../i18n';
-export function DesktopTranscriptionDocumentMenu(props: {
+export function DesktopTranscriptionDocumentActions(props: {
   locale: Locale;
   disabled: boolean;
   hasAudio?: boolean;
@@ -9,48 +10,43 @@ export function DesktopTranscriptionDocumentMenu(props: {
   onAttach?: () => void;
   onDetach?: () => void;
 }) {
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const items: ContextMenuItem[] = [
-    { label: t(props.locale, 'app.desktopTranscription.newTextManuscript'), onClick: props.onNew },
-  ];
-  if (props.onAttach)
-    items.push({
-      label: t(
-        props.locale,
-        props.hasAudio
-          ? 'app.desktopTranscription.changeRecording'
-          : 'app.desktopTranscription.attachRecording',
-      ),
-      onClick: props.onAttach,
-      separatorBefore: true,
-    });
-  if (props.onDetach)
-    items.push({
-      label: t(props.locale, 'app.desktopTranscription.detachRecording'),
-      onClick: props.onDetach,
-    });
   return (
     <>
-      <button
-        type="button"
-        className="btn btn-secondary"
-        aria-haspopup="menu"
-        aria-expanded={menu !== null}
+      <IconTipButton
+        className="desktop-tx-icon"
+        label={t(props.locale, 'app.desktopTranscription.newTextManuscript')}
         disabled={props.disabled}
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          setMenu({ x: box.left, y: box.bottom });
-        }}
+        onClick={props.onNew}
       >
-        {t(props.locale, 'app.desktopTranscription.manuscriptMenu')}
-      </button>
-      {menu ? (
-        <ContextMenu
-          appearance="desktop-transcription"
-          {...menu}
-          items={items}
-          onClose={() => setMenu(null)}
-        />
+        <JieyuIcon name="FilePlus" className={JIEYU_ICON_INLINE} />
+      </IconTipButton>
+      {props.onAttach ? (
+        <IconTipButton
+          className="desktop-tx-icon"
+          label={t(
+            props.locale,
+            props.hasAudio
+              ? 'app.desktopTranscription.changeRecording'
+              : 'app.desktopTranscription.attachRecording',
+          )}
+          disabled={props.disabled}
+          onClick={props.onAttach}
+        >
+          <JieyuIcon
+            name={props.hasAudio ? 'Replace' : 'Paperclip'}
+            className={JIEYU_ICON_INLINE}
+          />
+        </IconTipButton>
+      ) : null}
+      {props.hasAudio && props.onDetach ? (
+        <IconTipButton
+          className="desktop-tx-icon"
+          label={t(props.locale, 'app.desktopTranscription.detachRecording')}
+          disabled={props.disabled}
+          onClick={props.onDetach}
+        >
+          <JieyuIcon name="Unlink" className={JIEYU_ICON_INLINE} />
+        </IconTipButton>
       ) : null}
     </>
   );

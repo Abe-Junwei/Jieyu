@@ -1,3 +1,4 @@
+import { desktopPeakOverviewUrl, loadDesktopWaveformPeaks } from '../../utils/desktopWaveform';
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import type { GenericPlugin } from 'wavesurfer.js/dist/base-plugin.js';
@@ -201,6 +202,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
     const container = waveformRef.current;
     if (!container) return;
     let disposed = false;
+    const peaksAbort = new AbortController();
     const currentOptions = cbRef.current;
     const visualStylePreset = getWaveformVisualStylePreset(currentOptions.waveformVisualStyle);
     const totalHeight = currentOptions.waveformHeight ?? 180;
@@ -408,7 +410,14 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
 
       ws.setVolume(volRef.current);
       ws.setPlaybackRate(rateRef.current);
-      void ws.load(mediaUrl).catch((err: unknown) => {
+      const peakUrl = desktopPeakOverviewUrl(mediaUrl);
+      const load =
+        peakUrl === null
+          ? ws.load(mediaUrl)
+          : loadDesktopWaveformPeaks(peakUrl, peaksAbort.signal).then(({ durationSec, peaks }) =>
+              disposed ? undefined : ws.load(mediaUrl, [peaks], durationSec),
+            );
+      void load.catch((err: unknown) => {
         // v8: a load superseded by a newer load() rejects with AbortError; not a media error.
         if (disposed || (err instanceof Error && err.name === 'AbortError')) return;
         const msg = err instanceof Error ? err.message : String(err);
@@ -534,6 +543,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
 
     return () => {
       disposed = true;
+      peaksAbort.abort();
       if (layoutResizeRaf != null) {
         cancelAnimationFrame(layoutResizeRaf);
         layoutResizeRaf = null;
