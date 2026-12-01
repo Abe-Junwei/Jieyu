@@ -4635,6 +4635,11 @@ test('segment widgets keep narrow overlap cycling above lane clipping', async ()
     await expect.poll(() => controls.evaluate(n => n.getBoundingClientRect().left)).toBeGreaterThan(1440);
     expect(await controls.evaluate(n => n.getBoundingClientRect().right)).toBeLessThanOrEqual(1592);
     await page.screenshot({ path: '/tmp/jieyu-segment-widget-edge.png' });
+    await page.keyboard.down('Alt');
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(track.locator('.timeline-annotation-overlap-controls[popover]')).toHaveCount(0);
+    await page.keyboard.up('Alt');
+    await expect.poll(() => controls.evaluate(n => n.matches(':popover-open'))).toBe(true);
     const front = () => track.locator('.timeline-annotation').evaluateAll(nodes => nodes.filter(n => (n as HTMLElement).style.zIndex === '3').map(n => n.getAttribute('data-unit-id')));
     const before = await front();
     const box = await cycle.boundingBox();
