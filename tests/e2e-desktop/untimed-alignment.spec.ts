@@ -411,7 +411,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       );
       await pendingRow.getByRole('button', { name: pending.text, exact: true }).click();
       const pendingEditor = pendingRow.locator('textarea');
-      await pendingEditor.evaluate((field) => field.setSelectionRange(7, 7));
+      await pendingEditor.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(7, 7));
       await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
       await pendingEditor.press('ControlOrMeta+Shift+s');
       const splitDialog = page.getByRole('dialog');
@@ -421,7 +421,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .last()
         .click();
       await pendingEditor.focus();
-      await pendingEditor.evaluate((field) => field.setSelectionRange(7, 7));
+      await pendingEditor.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(7, 7));
       await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
       await pendingRow.click({ button: 'right', position: { x: 10, y: 10 } });
       await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
