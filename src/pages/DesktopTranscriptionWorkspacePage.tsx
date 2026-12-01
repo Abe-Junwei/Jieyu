@@ -529,7 +529,7 @@ function DesktopTranscriptionWorkspace() {
               onToggleCompact={layerView.toggleCompact}
               actions={untimed.controls}
             />
-          ) : featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
+          ) : featureFlags.desktopTranscriptionUntimedEnabled && read.model?.layerId ? (
             <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
               {untimed.controls}
             </div>

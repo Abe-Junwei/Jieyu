@@ -162,11 +162,17 @@ export function useDesktopTextLayout(input: {
         sync(event.target);
     };
     const wheel = (event: WheelEvent) => {
-      if (
-        !(event.target instanceof Element) ||
-        event.target.closest('textarea,input,.timeline-annotation-text')
-      )
+      if (!(event.target instanceof Element)) return;
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        const factor = event.deltaY > 0 ? 1 / 1.15 : 1.15;
+        setZoom((current) => {
+          const next = Math.round(Math.min(400, Math.max(25, current * factor)));
+          return next === current ? current : next;
+        });
         return;
+      }
+      if (event.target.closest('textarea,input,.timeline-annotation-text')) return;
       const body = bodies().find((el) => el.clientWidth > 0);
       if (
         body &&

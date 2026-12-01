@@ -145,9 +145,10 @@ export function layoutDesktopTextDocument(
           ) + cell.chrome
         : cell.natural;
     const active = editing?.layerId === cell.layerId && editing.unitId === cell.unitId;
+    const scale = zoom / 100;
     const width = Math.max(
       cell.minimum,
-      Math.min(natural, Math.max(cell.minimum, (480 * zoom) / 100)),
+      Math.min(Math.max(natural, 280 * scale), 480 * scale),
       active ? Math.min(320, viewportWidth) : 0,
     );
     if (cell.end - cell.first === 1) widths[cell.first] = Math.max(widths[cell.first]!, width);
