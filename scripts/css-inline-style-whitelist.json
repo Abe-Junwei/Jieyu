@@ -455,6 +455,18 @@
           "reviewedSha256": "ceaf1596257cd5c549299588575f141569f4f7e5790ebca6e569f503a99b4336"
         }
       ]
+    },
+    {
+      "file": "src/pages/useDesktopTextLayout.tsx",
+      "reason": "Text-width zoom reuses the media slider CSS. Only runtime --zoom-fill percentage depends on the 25–200 range; no static layout styles.",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-12-01",
+      "snippets": [
+        {
+          "anchor": "'--zoom-fill'",
+          "reviewedSha256": "87e28f33c2f1ecc2d905f68ad794f43c1cb615f2c96220423974e489c7e5dced"
+        }
+      ]
     }
   ]
 }

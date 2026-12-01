@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type RefObject,
+  type CSSProperties,
 } from 'react';
 import {
   prepareDesktopTextDocument,
@@ -205,36 +206,40 @@ export function useDesktopTextLayout(input: {
     toolbar:
       layout && layout.frames.size ? (
         <div className="desktop-tx-text-zoom">
-          <IconTipButton
-            label={t(input.locale, 'transcription.zoom.fitAll')}
-            className="desktop-tx-icon"
-            onClick={fit}
-          >
-            <JieyuIcon name="Expand" />
-          </IconTipButton>
-          <IconTipButton
-            label={t(input.locale, 'transcription.zoom.fitSelection')}
-            className="desktop-tx-icon"
-            disabled={!input.selectedId}
-            onClick={() => {
-              const key = [...layout.frames.keys()].find((k) =>
-                k.endsWith(`\n${input.selectedId}`),
-              );
-              const frame = key ? layout.frames.get(key) : undefined;
-              if (frame && input.bodyRef.current) input.bodyRef.current.scrollLeft = frame.left;
-            }}
-          >
-            <JieyuIcon name="Focus" />
-          </IconTipButton>
-          <input
-            type="range"
-            min={25}
-            max={200}
-            value={zoom}
-            aria-label={tf(input.locale, 'transcription.zoom.scaleAria', { percent: zoom })}
-            onChange={(event) => setZoom(Number(event.target.value))}
-          />
-          <span>{zoom}%</span>
+          <div className="desktop-tx-zoom">
+            <IconTipButton
+              label={t(input.locale, 'transcription.zoom.fitAll')}
+              className="desktop-tx-icon"
+              onClick={fit}
+            >
+              <JieyuIcon name="Expand" />
+            </IconTipButton>
+            <IconTipButton
+              label={t(input.locale, 'transcription.zoom.fitSelection')}
+              className="desktop-tx-icon"
+              disabled={!input.selectedId}
+              onClick={() => {
+                const key = [...layout.frames.keys()].find((k) =>
+                  k.endsWith(`\n${input.selectedId}`),
+                );
+                const frame = key ? layout.frames.get(key) : undefined;
+                if (frame && input.bodyRef.current) input.bodyRef.current.scrollLeft = frame.left;
+              }}
+            >
+              <JieyuIcon name="Focus" />
+            </IconTipButton>
+            <input
+              type="range"
+              className="desktop-tx-zoom-slider"
+              style={{ '--zoom-fill': `${((zoom - 25) / 175) * 100}%` } as CSSProperties}
+              min={25}
+              max={200}
+              value={zoom}
+              aria-label={tf(input.locale, 'transcription.zoom.scaleAria', { percent: zoom })}
+              onChange={(event) => setZoom(Number(event.target.value))}
+            />
+            <span className="desktop-tx-zoom-pct">{zoom}%</span>
+          </div>
         </div>
       ) : null,
   };
