@@ -539,3 +539,11 @@ Plan：state/actions落在useDesktopLayerView（临时group选择与关闭，和
 2026-12-01 用户明确要求根据“收起仍保留一行正文”修改精稿。164:290原位改为“04b 重叠窗口 · 收起保留正文 · 两态精稿 · 待确认”，替代此前隐藏正文的方案：收起态保留全部时间轴句段及当前前景句，重叠处保留既有2/2轮换入口，独立下箭头展开；展开仅对这一组分行，独立上箭头手动收起；其他句段留在原来的时间位置，不隐藏同层其他组。收起后回到同一前景句，选中与波形高亮不变；不自动消失。两态截图已复核，包含同一波形选区、前景句、未展开另一组与原位箭头。此前“仅显示本组、隐藏同层其他正文”和fold.rows临时去除的实施设想不再适用；后续实施必须区分“重叠压回一行”和“整层压缩”，不更改现有整层折叠偏好。只更新设计和合同，未实施或人工验收。
 
 2026-12-01 用户确认164:290并要求落地。最终接线复用buildSpeakerLayerLayoutWithOptions与现有卡片：纯布局增加expandedGroups入参，选中前景句保留第0行，其余成员依次向下，避免原位箭头与当前阅读句跳到另一行；其他重叠组仍按既有单轨前景显示。新增useDesktopSpeakerLaneView只收纳原controller已有布局/模式/轮换及临时窗口的UI状态，controller保留锁写入与读回，未提高架构阈值。新TimelineOverlapControls复用IconTipButton和JieyuIcon，轮换计数/独立箭头共用中性浅底；沿用既有窄卡片top-layer逃逸，不新增DOM测量机制。切稿/会话和模式变化清空窗口，保存正文的延迟回调核对稿件/会话身份。无新schema/依赖/flag；沿用当前桌面转写功能flag。
+
+2026-12-01 备注鼠标焦点修正：MCP 复读方案 C `162:1402` 与徽标主资产 `19:6138`。鼠标按下可聚焦备注 SVG 时未命中 focus-visible，Chromium 原生 outline 漏出 5px 黄色边框；桌面备注共用基础规则显式清除原生 outline，既有 focus-visible 继续保留 1.5px 石墨细环。沿用灰色图标及悬停/键盘强调，不改变图标、备注操作或数据。真实 Electron 回归同时覆盖鼠标按下无框、点击打开/关闭、Tab 石墨细环与 Enter 打开，亮暗主题及中英文。
+
+2026-12-01 同类焦点复核：复用 DESIGN.md §焦点及 ADR-0110，在共用 control-primitives 为原生控件、链接、summary 和 tabindex 表面明确基础 outline 与石墨 focus-visible fallback，删除备注专属 outline 补丁。选择器保持低优先级，正文编辑框已有边色/淡墨晕、组件自有焦点及强制配色规则继续优先。实际样式矩阵复现了普通链接与设置内容面板的原生黄色键盘框；其他受检控件保持既有焦点样式。Electron 覆盖 18 类表面，亮暗主题鼠标/Tab 及强制配色；语段备注仍另有中英文真实组件的点击/弹窗/键盘回归。
+
+强制配色续核发现倍率 summary 仅靠 box-shadow，系统高对比模式会抑制阴影而丢失焦点提示；在该模式为倍率补系统 CanvasText 细环，普通主题的输入类边框/淡墨晕保持。
+
+2026-12-01 CI（Linux Electron）续修：产品 CSS 仍声明 1.5px `--focus-color`；Linux Electron 可能把 used `outline-width` 收成 `1px`，e2e 用同机 1.5px probe 对齐 used-value，不放宽颜色／solid 断言。`input-focus` 矩阵对原生 `select`／`file` 在 pointer 后跳过 Shift+Tab/Tab 往返（平台原生弹出层会吞焦点），改以程序聚焦核对非 `auto` 焦点样式。HTML host 方案会破坏 24px 命中区尺寸回归，已撤回。

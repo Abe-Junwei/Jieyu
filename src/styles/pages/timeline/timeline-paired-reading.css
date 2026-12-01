@@ -695,6 +695,7 @@
 }
 
 .timeline-paired-reading-note-icon {
+  display: block;
   width: var(--timeline-annotation-side-stack-size, 16px);
   height: var(--timeline-annotation-side-stack-size, 16px);
   color: var(--state-info-solid);
@@ -709,6 +710,12 @@
 
 .timeline-paired-reading-note-icon-active {
   color: var(--state-info-solid);
+}
+
+.timeline-paired-reading-note-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .timeline-paired-reading-note-icon:hover {

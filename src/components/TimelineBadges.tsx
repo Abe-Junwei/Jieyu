@@ -31,7 +31,8 @@ export function TimelineBadges({
   const showNote = noteCount > 0 && typeof onNoteClick === 'function';
   if (!selfCertainty && !selfCertaintyAmbiguous && !showNote) return null;
 
-  const ambiguousTitle = selfCertaintyAmbiguousTitle ?? buildTimelineSelfCertaintyAmbiguousTitle(locale);
+  const ambiguousTitle =
+    selfCertaintyAmbiguousTitle ?? buildTimelineSelfCertaintyAmbiguousTitle(locale);
   const noteTitle = tf(locale, 'transcription.notes.count', { count: noteCount });
 
   const badges = (
@@ -40,7 +41,9 @@ export function TimelineBadges({
         <SelfCertaintyIcon
           certainty={selfCertainty}
           className="timeline-annotation-self-certainty"
-          {...(selfCertaintyTitle ? { title: selfCertaintyTitle, ariaLabel: selfCertaintyTitle } : {})}
+          {...(selfCertaintyTitle
+            ? { title: selfCertaintyTitle, ariaLabel: selfCertaintyTitle }
+            : {})}
         />
       ) : null}
       {!selfCertainty && selfCertaintyAmbiguous ? (

@@ -294,9 +294,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const layerId = layers[0]!.id;
       const units = () => desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       expect(await units()).toEqual([]);
-      expect(await page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`).count()).toBe(1);
+      // layers.list is the store. The lane is painted only after refresh() commits.
+      await expect(page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`)).toHaveCount(1);
       const emptyText = page.getByTestId('desktop-empty-text');
-      expect(await emptyText.count()).toBe(1);
+      await expect(emptyText).toHaveCount(1);
       await expect(page.getByTestId('desktop-no-audio')).toHaveCount(0);
       await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
       await page.locator('.timeline-annotation textarea').fill('first paragraph\nkeep line');
@@ -1668,6 +1669,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const card = (id: string) =>
         page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
       const lane = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`);
+      const speakerLaneGap = async () => {
+        const top = await card(first.id).boundingBox();
+        const bottom = await card(second.id).boundingBox();
+        if (!top || !bottom) return 0;
+        return Math.abs(top.y - bottom.y);
+      };
       const checkBadges = async () => {
         const boxes = await card(first.id).evaluate((n) =>
           [
@@ -1689,13 +1696,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
               boxes[1]!.bottom <= boxes[0]!.y,
           ).toBe(true);
       };
-      await expect
-        .poll(async () =>
-          Math.abs(
-            (await card(first.id).boundingBox())!.y - (await card(second.id).boundingBox())!.y,
-          ),
-        )
-        .toBeGreaterThan(20);
+      await expect.poll(speakerLaneGap).toBeGreaterThan(20);
       await checkBadges();
       await documentAction(page, /^(Unlink recording|解除录音关联)$/);
       await page
@@ -1755,23 +1756,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         before.map((u) => [u.id, u.startMs, u.endMs]),
       );
       await documentAction(page, /^(Attach recording|关联录音)$/);
-      await page
-        .getByRole('dialog')
+      const attachDialog = page.getByRole('dialog');
+      await attachDialog
         .getByRole('combobox')
         .selectOption(
           (await desktopCall<{ id: string }[]>(page, session, 'media.list', {}))[0]!.id,
         );
-      await page
-        .getByRole('dialog')
-        .getByRole('button', { name: /^(Attach recording|关联录音)$/ })
-        .click();
-      await expect
-        .poll(async () =>
-          Math.abs(
-            (await card(first.id).boundingBox())!.y - (await card(second.id).boundingBox())!.y,
-          ),
-        )
-        .toBeGreaterThan(20);
+      await attachDialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ }).click();
+      await expect(attachDialog).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: /^(Change recording|更换录音)$/ }),
+      ).toBeVisible();
+      await expect.poll(speakerLaneGap).toBeGreaterThan(20);
       await checkBadges();
     });
   });

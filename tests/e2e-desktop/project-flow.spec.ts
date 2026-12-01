@@ -4427,12 +4427,32 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.mouse.move(0, 0);
         const idle = await color('--border-control'), emphasized = await color('--secondary');
         await expect(note).toHaveCSS('color', idle);
+        await note.hover();
+        await page.mouse.down();
+        await page.screenshot({ path: test.info().outputPath(`note-pointer-${locale}-${theme}.png`) });
+        await expect(note).toHaveCSS('outline-style', 'none');
+        await page.mouse.up();
+        await expect(page.getByRole('dialog')).toContainText('Keyboard note');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
         await note.focus();
         await page.keyboard.press('Shift+Tab');
         await page.keyboard.press('Tab');
         await expect(note).toBeFocused();
         await expect(note).toHaveCSS('color', emphasized);
         await expect(note).toHaveCSS('outline-style', 'solid');
+        await expect(note).toHaveCSS('outline-color', await color('--focus-color'));
+        // CSS declares 1.5px; Linux Electron may report the used outline-width as 1px.
+        const expectedOutlineWidth = await page.evaluate(() => {
+          const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          probe.setAttribute('viewBox', '0 0 16 16');
+          probe.style.outline = '1.5px solid';
+          document.body.append(probe);
+          const width = getComputedStyle(probe).outlineWidth;
+          probe.remove();
+          return width;
+        });
+        await expect(note).toHaveCSS('outline-width', expectedOutlineWidth);
         await note.press('Enter');
         await expect(page.getByRole('dialog')).toContainText('Keyboard note');
         await page.keyboard.press('Escape');
