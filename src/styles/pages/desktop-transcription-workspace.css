@@ -3405,14 +3405,6 @@
   pointer-events: auto;
 }
 
-.desktop-tx-untimed-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-}
-
 .desktop-tx-document-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3532,14 +3524,14 @@
 }
 
 /* One header: playback stays in its recording-mode position; batch actions occupy the right. */
-.desktop-tx-bar:has(> .desktop-tx-untimed-actions) {
+.desktop-tx-bar:has(> .desktop-tx-document-actions) {
   flex-wrap: wrap;
   height: auto;
   min-height: 61px;
   padding-block: 8px;
 }
 
-.desktop-tx-bar > .desktop-tx-untimed-actions {
+.desktop-tx-bar > .desktop-tx-document-actions {
   margin-left: auto;
   padding: 0 0 0 12px;
   border-left: 1px solid var(--border-soft);
