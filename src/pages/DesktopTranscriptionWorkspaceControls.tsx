@@ -19,6 +19,8 @@ import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale, type Locale } from '../i18n';
 import { JIEYU_ICON_INLINE, JIEYU_ICON_WAVE, JIEYU_ICON_WAVE_PLAY } from '../utils/jieyuIcon';
+import { featureFlags } from '../ai/config/featureFlags';
+import { useDesktopTranscriptionAutoSegmentController } from './useDesktopTranscriptionAutoSegmentController';
 import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
 import {
   timelineZoomPercentFromSlider,
@@ -271,6 +273,56 @@ function PlaybackReadout({ duration, noAudio }: { duration: number; noAudio: boo
   );
 }
 
+type AutoSegmentInput = Pick<
+  Parameters<typeof useDesktopTranscriptionAutoSegmentController>[0],
+  'desktopCall'
+> & {
+  read: Omit<
+    Parameters<typeof useDesktopTranscriptionAutoSegmentController>[0],
+    'playbackDuration' | 'ready' | 'desktopCall'
+  >;
+};
+
+function DesktopAutoSegmentButton({
+  read,
+  desktopCall,
+  playback,
+}: AutoSegmentInput & {
+  playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
+}) {
+  const locale = useLocale();
+  const { ready, busy, cancellable, run, cancel } = useDesktopTranscriptionAutoSegmentController({
+    sessionId: read.sessionId,
+    model: read.model,
+    selectionPending: read.selectionPending,
+    refresh: read.refresh,
+    desktopCall,
+    playbackDuration: playback.duration,
+    ready: playback.isReady,
+  });
+  return (
+    <IconTipButton
+      className="desktop-tx-icon"
+      data-testid="desktop-auto-segment"
+      aria-disabled={!cancellable && (!ready || busy)}
+      aria-busy={busy && !cancellable}
+      label={t(
+        locale,
+        cancellable
+          ? 'transcription.toolbar.autoSegmentCancel'
+          : busy
+            ? 'transcription.toolbar.autoSegmentRunning'
+            : ready
+              ? 'transcription.toolbar.autoSegmentRun'
+              : 'app.desktopTranscription.autoSegmentUnavailable',
+      )}
+      onClick={cancellable ? cancel : run}
+    >
+      <JieyuIcon name={cancellable ? 'X' : 'Scissors'} aria-hidden className={JIEYU_ICON_WAVE} />
+    </IconTipButton>
+  );
+}
+
 export function DesktopPlaybackControls({
   locale,
   playback,
@@ -278,7 +330,9 @@ export function DesktopPlaybackControls({
   onToggleCompact,
   actions,
   noAudio = false,
-}: {
+  read,
+  desktopCall,
+}: AutoSegmentInput & {
   locale: Locale;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
   compact: boolean;
@@ -364,12 +418,18 @@ export function DesktopPlaybackControls({
       ) : (
         <PlaybackReadout duration={playback.duration} noAudio={false} />
       )}
-      <DesktopViewControls
-        locale={locale}
-        disabled={noAudio}
-        mode={playback.waveformDisplayMode}
-        onChange={playback.setWaveformDisplayMode}
-      />
+      {playback.peakOverview ? (
+        playback.loadError != null && (
+          <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
+        )
+      ) : (
+        <DesktopViewControls
+          locale={locale}
+          disabled={noAudio}
+          mode={playback.waveformDisplayMode}
+          onChange={playback.setWaveformDisplayMode}
+        />
+      )}
       <IconTipButton
         className="desktop-tx-icon desktop-tx-compact"
         aria-pressed={compact}
@@ -382,6 +442,9 @@ export function DesktopPlaybackControls({
         <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
       </IconTipButton>
       {actions}
+      {featureFlags.desktopTranscriptionAutoSegmentEnabled && (
+        <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
+      )}
     </div>
   );
 }

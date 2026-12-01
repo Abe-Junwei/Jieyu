@@ -145,7 +145,14 @@ depends_on:
   - 本地证据：`npm run check:changed` 的 16 个定向 Vitest 文件共 136 项，加页面选择与多层排版回归 35 项通过；`npm run typecheck`、`npm run check:architecture-guard`、CSS architecture/a11y/源码哈希、`check:desktop-selectors`、`check:docs-governance`、`check:dev-agent-workflow-verify`、smoke evals 4/4 通过。CSS 哈希与原有内联几何白名单仅在核对 Electron 截图后更新，未增加豁免或改动门槛。
   - Electron：`npm run test:e2e:desktop-project -- --grep "1b-7 untimed"` 中英文 2 项通过；真实右键补时拒绝后重试、混合合并并一步撤销、解除录音后缩放与关联行等宽、扩展字符内部光标拆分／撤销、恢复录音、关闭重开各层和录音读回。截图在测试产物，未入 git。精稿随后已获用户确认；本条仍待剩余功能落地与完整验收，见独立 1b-7 tasks 的实施审计，不以六项修复替代整片验收。
 
-- [ ] 自动分段（[#604](https://github.com/Abe-Junwei/Jieyu/issues/604)）沿用现有 VAD（FR-072）：仅在当前转写层空白区间生成新段（严格 0 ms 不重叠、不改已有段），整批一次事务提交并作为同一步可撤销，失败有提示。依赖 1b-0 毫秒与 1b-2 新建／撤销 → 验证：单库与页面 vitest + 桌面流程（写→关→重开读回）
+- [x] 自动分段（[#604](https://github.com/Abe-Junwei/Jieyu/issues/604)）沿用现有 VAD（FR-072）：仅在当前转写层空白区间生成新段（严格 0 ms 不重叠、不改已有段），整批一次事务提交并作为同一步可撤销，失败有提示。依赖 1b-0 毫秒与 1b-2 新建／撤销 → 验证：单库与页面 vitest + 桌面流程（写→关→重开读回）
+  - 2026-11-30 按 macOS arm64 本地签名试用范围收口。中英文短录音桌面用例通过，覆盖实际 Silero、没有长录音解码器时的 121 秒保护、回执丢失恢复、一步撤销／重做与重开。类型检查、安装目标检查和 共享工作区的 209 项变更测试通过。
+  - [x] 长录音波形：显式配置本机解码器的实际 macOS Electron 转写页，10 分钟 WAV、60 分钟 MP3 均通过预计算波形和 Range 跳转。
+  - [x] 长录音连续 Silero（本地 FFmpeg 试用）：工作线程消费确认、检测中取消、整批上限 2048。macOS Electron 开发壳和拦截渲染器 HTTP 请求的 arm64 本地签名包均以 60 分钟 MP3 实测取消零写入、整批新增 1108 段、一次撤销后重开恢复原 2 段。
+  - [x] macOS 随包解码器原型：官方签名 FFmpeg 9.1 精简 arm64 CLI 已放入临时包，本地签名校验通过。11 组解码比较、一小时 VBR MP3 和半小时 M4A AAC 桌面事务验收均过。原型阶段通过显式配置指向包内 CLI。
+  - [x] 延迟音轨长 MP4：主进程按媒体时间戳补齐 PCM 起点，波形和 Silero 共用。150 秒 MP4 音轨约晚 12 秒，实际桌面保存 6 段，安装版播放器输出取样校验 12 个首尾边界，样本的最大偏差为 27 ms。
+  - [x] macOS arm64 DMG 包内发现：挂载镜像、复制到隔离目录后运行，不设 FFmpeg 路径变量。一小时 VBR MP3 与一小时 PCM WAV 均通过取消零写入、一次提交 1108 段、一次撤销及重开后恢复原 2 段。
+  - 本轮范围排除 Windows 原生安装、macOS 公证、真实田野录音质量抽验，以及更多异常媒体时间戳的兼容性验证。Windows 交叉编译与验收入口只作为已留存的技术准备。入口默认关闭和正式发布按 1b 整体流程处理。
 - [ ] 旧页台账关账（[S7 对照](../desktop-legacy-isolation/tasks.md#s7-台账关账对照)）：`scripts/old-path-exit.record.json` 的 `features` 中 `home`、`transcription`、`language-metadata`、`orthography`、`orthography-bridge` 改为 `ported`，填桌面测试与决定；旧测试的业务断言在桌面测试里有对应 → 验证：`npm run check:old-path-exit`
 - [ ] 收尾（[#567](https://github.com/Abe-Junwei/Jieyu/issues/567)）：flag 开路径完整桌面流程；自用一周后决定默认值；用户本人抽验 → 验证：主路线图 1b 退出条件
 

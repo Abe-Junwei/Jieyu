@@ -61,6 +61,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         preview.texts?.some((row) => row.official !== '' || row.result !== '' || !!row.draft) ||
         preview.earlier.length ||
         preview.later.length ||
+        preview.droppedTimes?.length ||
         preview.noteCount
       )
         setOffer(open);

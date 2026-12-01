@@ -146,12 +146,6 @@ export function createVadWorkerHandler(
       return;
     }
     const active = streamSession;
-    if (cancelledRequestIds.has(id)) {
-      if (streamSession === active) streamSession = null;
-      postMessage({ type: 'error', id, message: 'VAD detect aborted' });
-      return;
-    }
-
     const sr = active.sampleRate;
     const resampled =
       sr === SILERO_SAMPLE_RATE ? rawPcm : resampleLinear(rawPcm, sr, SILERO_SAMPLE_RATE);
@@ -162,11 +156,6 @@ export function createVadWorkerHandler(
 
     const completeFrames = Math.floor(combined.length / FRAME_SIZE);
     for (let fi = 0; fi < completeFrames; fi++) {
-      if (cancelledRequestIds.has(id)) {
-        if (streamSession === active) streamSession = null;
-        postMessage({ type: 'error', id, message: 'VAD detect aborted' });
-        return;
-      }
       if (streamSession !== active) return;
       const frame = combined.slice(fi * FRAME_SIZE, (fi + 1) * FRAME_SIZE);
       active.frameProbs.push(await runSingleFrame(active.silero, frame));
@@ -183,7 +172,9 @@ export function createVadWorkerHandler(
       }
     }
 
+    if (streamSession !== active) return;
     active.leftover = combined.slice(completeFrames * FRAME_SIZE);
+    postMessage({ type: 'chunk-consumed', id });
   }
 
   async function finalizeStream(id: string): Promise<void> {
@@ -219,6 +210,19 @@ export function createVadWorkerHandler(
     postMessage({ type: 'result', id, segments });
     cancelledRequestIds.delete(id);
     if (streamSession === active) streamSession = null;
+  }
+
+  function enqueueStream(id: string, work: () => Promise<void>): void {
+    streamProcessQueue = streamProcessQueue.then(async () => {
+      if (streamSession?.id !== id) return;
+      try {
+        await work();
+      } catch (error) {
+        if (streamSession?.id !== id) return;
+        streamSession = null;
+        postMessage({ type: 'error', id, message: String(error) });
+      }
+    });
   }
 
   return async (event: MessageEvent) => {
@@ -296,7 +300,9 @@ export function createVadWorkerHandler(
       }
 
       case 'cancel': {
-        if (msg.id !== undefined && msg.id.length > 0) {
+        if (streamSession && streamSession.id === msg.id) {
+          streamSession = null;
+        } else if (msg.id !== undefined && msg.id.length > 0) {
           cancelledRequestIds.add(msg.id);
         }
         break;
@@ -336,9 +342,8 @@ export function createVadWorkerHandler(
           });
           return;
         }
-        if (cancelledRequestIds.has(msg.id!)) return;
         const chunkPcm = msg.pcm!;
-        streamProcessQueue = streamProcessQueue.then(() => processStreamChunk(msg.id!, chunkPcm));
+        enqueueStream(msg.id!, () => processStreamChunk(msg.id!, chunkPcm));
         break;
       }
 
@@ -351,7 +356,7 @@ export function createVadWorkerHandler(
           });
           return;
         }
-        streamProcessQueue = streamProcessQueue.then(() => finalizeStream(msg.id!));
+        enqueueStream(msg.id!, () => finalizeStream(msg.id!));
         break;
       }
 

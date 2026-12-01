@@ -1,3 +1,4 @@
+import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
 import type { previewAttachMedia } from './manuscriptMedia';
 import type { UntimedCreateInput, untimedInsertPreview } from './unitUntimedCreate';
@@ -933,6 +934,47 @@ function editOperationId(input: Record<string, unknown>): { operationId?: string
   return { operationId: requiredString(input.operationId, 'operationId') };
 }
 
+export const MAX_AUTO_SEGMENT_RANGES = 2048;
+
+function unitAutoSegment(
+  input: Record<string, unknown>,
+): UnitAutoSegmentInput & { operationId?: string } {
+  knownKeys(input, [
+    'operationId',
+    'manuscriptId',
+    'layerId',
+    'mediaId',
+    'durationMs',
+    'engine',
+    'candidates',
+  ]);
+  if (!Array.isArray(input.candidates) || input.candidates.length > MAX_AUTO_SEGMENT_RANGES) {
+    throw new Error('auto segment candidates are invalid');
+  }
+  const engine = input.engine;
+  if (engine !== 'silero' && engine !== 'energy') throw new Error('auto segment engine is invalid');
+  const durationMs = requiredMs(input.durationMs, 'durationMs');
+  if (!Number.isSafeInteger(durationMs) || durationMs === 0)
+    throw new Error('auto segment duration is invalid');
+  return {
+    ...editOperationId(input),
+    manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+    layerId: requiredString(input.layerId, 'layerId'),
+    mediaId: requiredString(input.mediaId, 'mediaId'),
+    durationMs,
+    engine,
+    candidates: input.candidates.map((value: unknown) => {
+      const candidate = objectArg(value);
+      knownKeys(candidate, ['startMs', 'endMs']);
+      const startMs = requiredMs(candidate.startMs, 'startMs');
+      const endMs = requiredMs(candidate.endMs, 'endMs');
+      if (!Number.isSafeInteger(endMs) || startMs >= endMs)
+        throw new Error('auto segment range is invalid');
+      return { startMs, endMs };
+    }),
+  };
+}
+
 function unitCreate(input: Record<string, unknown>): UnitCreate & { operationId?: string } {
   knownKeys(input, [
     'operationId',
@@ -1215,6 +1257,7 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
 }
 
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'autoSegment',
   'createUntimed',
   'saveAndNext',
   'createText',
@@ -2772,6 +2815,10 @@ export const desktopOperations = {
   ),
   'corpus.query': spec<'keep', CorpusQuery, CorpusQueryPage>('keep', corpusQuery),
   'units.create': spec<'keep', UnitCreate & { operationId?: string }, Unit>('keep', unitCreate),
+  'units.autoSegment': spec<'keep', UnitAutoSegmentInput & { operationId?: string }, Unit[]>(
+    'keep',
+    unitAutoSegment,
+  ),
   'units.get': spec<'keep', { id: string }, Unit | null>('keep', (input) => ({
     id: requiredString(input.id, 'id'),
   })),

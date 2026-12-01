@@ -516,6 +516,8 @@ function DesktopTranscriptionWorkspace() {
           (featureFlags.desktopTranscriptionUntimedEnabled &&
             (read.model?.layers.length ?? 0) > 0) ? (
             <DesktopPlaybackControls
+              read={read}
+              desktopCall={host?.desktopCall}
               locale={locale}
               playback={playback}
               compact={layerView.compact}
