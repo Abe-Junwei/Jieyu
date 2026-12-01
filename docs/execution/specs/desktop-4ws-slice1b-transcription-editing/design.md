@@ -497,4 +497,4 @@ UI 精稿对照：MCP 已实读 Pixso 菜单 `148:15425` 与层行菜单 `81:155
 
 强制配色续核发现倍率 summary 仅靠 box-shadow，系统高对比模式会抑制阴影而丢失焦点提示；在该模式为倍率补系统 CanvasText 细环，普通主题的输入类边框/淡墨晕保持。
 
-2026-12-01 CI（Linux Electron）续修：可点击备注改由 HTML `span[role=button]` 承载 class／焦点环，内嵌装饰 SVG；避免 Chromium 在部分 Linux 主机把 SVG root 的 `outline: 1.5px` used-value 收成 `1px`。设计仍是 1.5px `--focus-color`。`input-focus` 矩阵对原生 `select`／`file` 在 pointer 后跳过 Shift+Tab/Tab 往返（平台原生弹出层会吞焦点），改以程序聚焦核对非 `auto` 焦点样式。
+2026-12-01 CI（Linux Electron）续修：产品 CSS 仍声明 1.5px `--focus-color`；Linux Electron 可能把 used `outline-width` 收成 `1px`，e2e 用同机 1.5px probe 对齐 used-value，不放宽颜色／solid 断言。`input-focus` 矩阵对原生 `select`／`file` 在 pointer 后跳过 Shift+Tab/Tab 往返（平台原生弹出层会吞焦点），改以程序聚焦核对非 `auto` 焦点样式。HTML host 方案会破坏 24px 命中区尺寸回归，已撤回。

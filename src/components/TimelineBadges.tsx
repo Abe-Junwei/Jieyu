@@ -12,7 +12,7 @@ interface TimelineBadgesProps {
   selfCertaintyAmbiguous?: boolean;
   selfCertaintyAmbiguousTitle?: string;
   noteCount?: number;
-  onNoteClick?: MouseEventHandler<HTMLElement>;
+  onNoteClick?: MouseEventHandler<SVGSVGElement>;
   noteClassName?: string;
   wrapperClassName?: string;
 }
