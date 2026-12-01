@@ -4459,7 +4459,7 @@ test('segment widgets scale with typography and preserve text and drag cancellat
     const geometry = async (font: number, width = 400, height = 100) => {
       await card.evaluate((n, values) => Object.assign((n as HTMLElement).style, { fontSize: `${values.font}px`, width: `${values.width}px`, height: `${values.height}px`, bottom: 'auto' }), { font, width, height });
     };
-    for (const [font, icon, hit] of [[6.5, 14, 24], [13, 16, 24], [26, 20, 30], [52, 24, 36]]) {
+    for (const [font, icon, hit] of [[6.5, 10.5, 24], [13, 12, 24], [26, 15, 30], [52, 18, 36]]) {
       await geometry(font!);
       await expect(certainty).toHaveCSS('width', `${icon}px`);
       await expect(note).toHaveCSS('width', `${hit}px`);
@@ -4471,6 +4471,19 @@ test('segment widgets scale with typography and preserve text and drag cancellat
       expect(await note.evaluate(n => parseFloat(getComputedStyle(n).width) - 2 * parseFloat(getComputedStyle(n).paddingLeft))).toBe(icon);
     }
 
+    for (const [font, height, stacked] of [[13, 48, false], [13, 54, true], [26, 60, false], [26, 66, true], [52, 70, false], [52, 80, true]] as const) {
+      await geometry(font, 400, height);
+      const a = (await certainty.boundingBox())!, b = (await note.boundingBox())!;
+      if (stacked) {
+        expect(Math.abs(a.x + a.width / 2 - b.x - b.width / 2)).toBeLessThan(1);
+        expect(a.y + a.height + 3).toBeLessThanOrEqual(b.y);
+      } else {
+        expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+      }
+      expect(b.height).toBeGreaterThanOrEqual(24);
+    }
+    await geometry(52);
+
     const edgeBoxes = await card.evaluate(n => {
       const note = n.querySelector('.timeline-annotation-note-icon')!.getBoundingClientRect();
       const edge = n.querySelector('.timeline-annotation-resize-handle-end')!.getBoundingClientRect();
@@ -4479,7 +4492,7 @@ test('segment widgets scale with typography and preserve text and drag cancellat
     expect(edgeBoxes.edgeWidth).toBe(6);
     expect(edgeBoxes.noteEnd).toBeLessThanOrEqual(edgeBoxes.edgeStart);
     await geometry(13, 220, 38);
-    await expect(certainty).toHaveCSS('width', '16px');
+    await expect(certainty).toHaveCSS('width', '12px');
     await expect(note).toBeVisible();
     const status = await card.evaluate(n => {
       const a = n.querySelector('.timeline-annotation-self-certainty')!.getBoundingClientRect();
@@ -4494,7 +4507,7 @@ test('segment widgets scale with typography and preserve text and drag cancellat
     await expect(certainty).toBeHidden();
     await expect(card.locator('.timeline-annotation-text')).toHaveCSS('padding-inline-end', '8px');
     await geometry(26, 400, 38);
-    await expect(certainty).toHaveCSS('width', '20px');
+    await expect(certainty).toHaveCSS('width', '15px');
     await expect(note).toHaveCSS('width', '30px');
     const bodyBox = await card.locator('.timeline-annotation-text').boundingBox();
     const cardBox = await card.boundingBox();
@@ -4512,10 +4525,10 @@ test('segment widgets scale with typography and preserve text and drag cancellat
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
     await page.mouse.down();
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 54, { steps: 4 });
-    await expect(certainty).toHaveCSS('width', '20px');
+    await expect(certainty).toHaveCSS('width', '15px');
     await page.keyboard.press('Escape');
     await page.mouse.up();
-    await expect(certainty).toHaveCSS('width', '16px');
+    await expect(certainty).toHaveCSS('width', '12px');
     expect((await lane.boundingBox())!.height).toBe(original.height);
     const nextGrip = await handle.boundingBox();
     await page.mouse.move(nextGrip!.x + nextGrip!.width / 2, nextGrip!.y + nextGrip!.height / 2);
@@ -4533,7 +4546,7 @@ test('segment widgets scale with typography and preserve text and drag cancellat
         return top === n || n.contains(top) ? true : { target: top?.outerHTML.slice(0, 250), rect: [r.x,r.y,r.width,r.height] };
       });
     })).toEqual([true, true, true, true]);
-    await expect(certainty).toHaveCSS('width', '20px');
+    await expect(certainty).toHaveCSS('width', '15px');
     const manuscripts = await desktopCall<{ id: string }[]>(page, session, 'manuscripts.list', {});
     const stored = await desktopCall<{ id: string; laneHeight: number; displayFontSize: number }[]>(page, session, 'layers.list', { manuscriptId: manuscripts[0]!.id });
     expect(stored.find(l => l.id === layerId)).toMatchObject({ laneHeight: 108, displayFontSize: 26 });
@@ -4631,27 +4644,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await desktopCall(page, session, 'layers.setStyle', { id: layerId, orthographyId: null, displayFont: null, displayFontSize: 13, displayBold: false, displayItalic: false });
       await open1b4(page);
       const card = (index: number) => page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${ids[index]}"]`).first();
+      await page.getByTestId('desktop-zoom').getByRole('slider').fill('500');
+      await expect.poll(async () => (await card(0).boundingBox())!.width).toBeGreaterThan(200);
       for (const theme of ['light', 'dark']) {
         await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
-        const backgrounds = theme === 'light' ? ['rgb(22, 101, 52)', 'rgb(251, 191, 36)', 'rgb(185, 28, 28)'] : ['rgb(74, 222, 128)', 'rgb(251, 191, 36)', 'rgb(240, 113, 113)'];
+        const colors = theme === 'light' ? ['rgb(148, 148, 148)', 'rgb(217, 119, 6)', 'rgb(185, 28, 28)'] : ['rgb(106, 103, 95)', 'rgb(251, 191, 36)', 'rgb(240, 113, 113)'];
         for (let index = 0; index < values.length; index++) {
           const badge = card(index).locator('.self-certainty-badge');
-          await expect(badge).toHaveCSS('width', '16px');
-          await expect(badge).toHaveCSS('height', '16px');
-          await expect(badge).toHaveCSS('background-color', backgrounds[index]!);
-          await expect(badge).toHaveCSS('color', theme === 'light' || index === 1 ? 'rgb(255, 255, 255)' : 'rgb(12, 12, 9)');
-          await expect(badge.locator('svg')).toHaveCSS('stroke-width', '2.25px');
+          await expect(badge).toHaveCSS('width', '12px');
+          await expect(badge).toHaveCSS('height', '12px');
+          await expect(badge).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await expect(badge).toHaveCSS('color', colors[index]!);
+          await expect(badge.locator('svg')).toHaveCSS('stroke-width', index === 0 ? '2.4px' : '1.9px');
+          await expect.poll(async () => (await badge.locator('svg').boundingBox())?.width).toBe(index === 0 ? 9 : 12);
         }
-        const renderedOutline = await page.evaluate(() => {
-          const reference = document.createElement('span');
-          reference.style.outline = '0.5px solid';
-          document.body.append(reference);
-          const width = getComputedStyle(reference).outlineWidth;
-          reference.remove();
-          return width;
-        });
-        await expect(card(1).locator('.self-certainty-badge')).toHaveCSS('outline-width', renderedOutline);
-        await expect(card(1).locator('.self-certainty-badge')).toHaveCSS('outline-color', 'rgb(217, 119, 6)');
+        await expect(card(1).locator('.self-certainty-badge')).toHaveCSS('outline-style', 'none');
         await expect(card(1).locator('svg.lucide-circle-dashed-check path')).toHaveCount(9);
         await card(0).click({ button: 'right' });
         await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
@@ -4666,8 +4673,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await expect(slot).toHaveCSS('width', '16px');
         }
         const uncertain = page.locator('.desktop-tx-context-menu .self-certainty-badge.timeline-annotation-self-certainty--uncertain');
-        await expect(uncertain).toHaveCSS('background-color', 'rgb(251, 191, 36)');
-        await expect(uncertain).toHaveCSS('outline-width', renderedOutline);
+        await expect(uncertain).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(uncertain).toHaveCSS('color', colors[1]!);
+        await expect(uncertain).toHaveCSS('outline-style', 'none');
         await page.screenshot({ path: `/tmp/jieyu-certainty-lucide-${locale}-${theme}.png` });
         await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
       }

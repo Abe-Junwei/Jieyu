@@ -275,6 +275,7 @@ components:
 - 状态片：24px 高，浅灰底＋色点＋次墨文字；颜色只在色点上。
 - 确定度徽标：例外优先，占 16px 槽位。确定是 12px Lucide `Check`，1.2px 线，`--border-control`；不确定是完整 `CircleDashedCheck` 线框，没听懂是完整 `CircleQuestionMark` 线框，约 1.27px 线，分别用 `--state-warning-solid`／`--state-danger-text`。无底色、无外圈；形状区分状态，颜色只加强异常。菜单徽标槽仅排版，菜单文字即图例。挂aria-label，悬停显示同一文字（[ADR-0152](../../docs/adr/0152-segment-badges-exception-first-outlines.md)，替代ADR-0148的实底条款）。
 - 备注徽标：句段有备注时显示 16px 文档形线框，语段卡里用 `--border-control`，悬停或键盘焦点转 `--secondary`；不加底色或光晕——备注是次要标记，不是状态。与确定度徽标在语段右侧竖排（确定度在上、备注在下）；可点击打开备注浮动面板，`aria-label` 带条数。
+- 语段内徽标比例：按正文挂件比例的 75% 渲染，13px 正文时圆形/备注图标槽为 12px、确定灰勾为 9px；随字号温和缩放，备注命中区至少 24px。菜单图例仍用 16px 槽。双徽标竖排所需高度随字号计算：`clamp(50px, 39px + 0.85em, 72px)`，不足时横排，保持实际点击区不相交。
 - 时间标记（文字布局）：有时间的语段在说话人胶囊尾部放 10px Lucide `ListClock`（`--meta`），不另占正文前缀；悬停或选中时卡片左下角用 11px 等宽 `--meta` 显示「开始 – 结束」。无说话人时时钟按 12px `--border-control` 留在胶囊位置。带 `aria-label` 读出区间（[ADR-0152](../../docs/adr/0152-segment-badges-exception-first-outlines.md)）。
 - 只读标签：词性、语义域、层类型、讲述人；浅灰底，无边框、无悬停。一行最多 3 个，其余收成「+N」；最长 200px，超出省略并可悬停看全名。
 - 筛选标签：白底＋控件边（`--border-control`）；选中为 `--brand-tint` 底＋`--brand` 边＋`--secondary` 字与勾，悬停、焦点、禁用齐全；空格切换。
