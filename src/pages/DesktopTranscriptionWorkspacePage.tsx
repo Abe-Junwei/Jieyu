@@ -449,6 +449,7 @@ function DesktopTranscriptionWorkspace() {
   const playbackDuration = playback.duration;
   const readModel = read.model;
   const selectedUnitId = selection.selectedUnitId;
+  const { clear, setCriteria, refresh, retryNotes } = filter;
   const manuscriptList = useMemo(() => {
     const filterSpeakers = [...(laneChrome.menu?.recent ?? []), ...(laneChrome.menu?.rest ?? [])];
     return (
@@ -460,10 +461,10 @@ function DesktopTranscriptionWorkspace() {
           hasAudio && playbackDuration > 0 ? formatManuscriptDuration(playbackDuration) : null
         }
         segmentFilter={segmentFilterBindings(visible, filterSpeakers, {
-          onCriteria: filter.setCriteria,
-          onRefresh: filter.refresh,
-          onClear: filter.clear,
-          onRetryNotes: () => void filter.retryNotes(),
+          onCriteria: setCriteria,
+          onRefresh: refresh,
+          onClear: clear,
+          onRetryNotes: () => void retryNotes(),
         })}
         selectedUnitId={selectedUnitId}
         actions={layerActions}
@@ -505,10 +506,10 @@ function DesktopTranscriptionWorkspace() {
     selectedUnitId,
     laneChrome.menu,
     visible,
-    filter.clear,
-    filter.setCriteria,
-    filter.refresh,
-    filter.retryNotes,
+    clear,
+    setCriteria,
+    refresh,
+    retryNotes,
     units,
   ]);
   useRegisterAppSidePane({

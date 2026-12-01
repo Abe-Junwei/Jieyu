@@ -116,12 +116,13 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
               count: extra,
             })
           : mainName;
+  const { onExpand } = props;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'f' || event.altKey || event.shiftKey) return;
       if (!event.metaKey && !event.ctrlKey) return;
       event.preventDefault();
-      props.onExpand?.();
+      onExpand?.();
       const input = searchRef.current;
       if (input !== null && input.closest('[hidden]') === null) input.focus();
       else pendingFocus.current = true;
@@ -135,7 +136,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onPointer);
     };
-  }, [props.onExpand]);
+  }, [onExpand]);
   useEffect(() => {
     if (!pendingFocus.current) return;
     const input = searchRef.current;
@@ -215,9 +216,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
         >
           <JieyuIcon name="Funnel" />
           <span>{t(props.locale, 'app.desktopTranscription.segmentFilters')}</span>
-          {filterCount > 0 ? (
-            <span className="desktop-tx-segment__count">{filterCount}</span>
-          ) : null}
+          {filterCount > 0 ? <span>{filterCount}</span> : null}
         </button>
       </div>
       <button
