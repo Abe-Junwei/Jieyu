@@ -147,6 +147,29 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
   useEffect(() => {
     if (!composing.current) setQueryDraft(null);
   }, [props.criteria.query]);
+  useEffect(() => {
+    if (menu === null) return;
+    const root = rootRef.current;
+    const popup = root?.querySelector<HTMLElement>('.desktop-tx-segment__menu');
+    const anchor = root?.querySelector<HTMLElement>(
+      menu === 'filters' ? '.desktop-tx-segment__funnel' : '.desktop-tx-segment__layers',
+    );
+    if (!popup || !anchor) return;
+    if (typeof popup.showPopover === 'function') popup.showPopover();
+    else popup.removeAttribute('popover');
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      popup.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - popup.offsetWidth - 8))}px`;
+      popup.style.top = `${Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - popup.offsetHeight - 8))}px`;
+    };
+    position();
+    window.addEventListener('resize', position);
+    document.addEventListener('scroll', position, true);
+    return () => {
+      window.removeEventListener('resize', position);
+      document.removeEventListener('scroll', position, true);
+    };
+  }, [menu]);
   const patch = (next: Partial<SegmentFilterCriteria>) =>
     props.onCriteria({ ...props.criteria, ...next });
   const chooseLayer = (id: string | null) => {
@@ -167,7 +190,12 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
     const next = base.includes(id)
       ? base.filter((item) => item !== id && dependents.has(item))
       : [...base.filter((item) => dependents.has(item)), id];
-    patch({ layers: next.length === 0 || mainId === null ? null : [mainId, ...next] });
+    patch({
+      layers:
+        next.length === 0 || mainId === null
+          ? null
+          : [mainId, ...next.filter((item) => item !== mainId)],
+    });
   };
 
   return (
@@ -175,39 +203,51 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
       className="desktop-tx-segment panel-design-match-content"
       ref={rootRef}
       data-testid="desktop-segment-filter"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || menu === null) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const name = menu === 'filters' ? 'funnel' : 'layers';
+        setMenu(null);
+        rootRef.current?.querySelector<HTMLButtonElement>(`.desktop-tx-segment__${name}`)?.focus();
+      }}
     >
       <div className="desktop-tx-segment__search">
-        <input
-          ref={searchRef}
-          type="search"
-          className="panel-input"
-          aria-label={t(props.locale, 'app.desktopTranscription.segmentSearch')}
-          placeholder={t(props.locale, 'app.desktopTranscription.segmentSearch')}
-          value={queryDraft ?? props.criteria.query}
-          onCompositionStart={() => {
-            composing.current = true;
-          }}
-          onCompositionEnd={(event) => {
-            composing.current = false;
-            setQueryDraft(null);
-            patch({ query: event.currentTarget.value });
-          }}
-          onChange={(event) => {
-            const next = event.target.value;
-            if (composing.current) {
-              setQueryDraft(next);
-              return;
-            }
-            setQueryDraft(null);
-            if (next !== props.criteria.query) patch({ query: next });
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
-            event.currentTarget.blur();
-          }}
-        />
+        <label className="desktop-tx-segment__query">
+          <JieyuIcon name="Search" />
+          <input
+            ref={searchRef}
+            type="search"
+            className="panel-input"
+            aria-label={t(props.locale, 'app.desktopTranscription.segmentSearch')}
+            placeholder={t(props.locale, 'app.desktopTranscription.segmentSearch')}
+            value={queryDraft ?? props.criteria.query}
+            onCompositionStart={() => {
+              composing.current = true;
+            }}
+            onCompositionEnd={(event) => {
+              composing.current = false;
+              setQueryDraft(null);
+              patch({ query: event.currentTarget.value });
+            }}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (composing.current) {
+                setQueryDraft(next);
+                return;
+              }
+              setQueryDraft(null);
+              if (next !== props.criteria.query) patch({ query: next });
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.currentTarget.blur();
+            }}
+          />
+        </label>
         <button
           type="button"
+          aria-label={t(props.locale, 'app.desktopTranscription.segmentFilters')}
           className="desktop-tx-segment__funnel"
           aria-expanded={menu === 'filters'}
           aria-controls={listId}
@@ -215,7 +255,6 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
           onClick={() => setMenu((current) => (current === 'filters' ? null : 'filters'))}
         >
           <JieyuIcon name="Funnel" />
-          <span>{t(props.locale, 'app.desktopTranscription.segmentFilters')}</span>
           {filterCount > 0 ? <span>{filterCount}</span> : null}
         </button>
       </div>
@@ -226,9 +265,16 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
         onClick={() => setMenu((current) => (current === 'layers' ? null : 'layers'))}
       >
         {layerLabel}
+        <JieyuIcon name="ChevronDown" />
       </button>
       {menu === 'layers' ? (
-        <div className="desktop-tx-segment__menu" role="group" aria-label={layerLabel}>
+        <div
+          className="desktop-tx-segment__menu"
+          data-kind="layers"
+          popover="manual"
+          role="group"
+          aria-label={layerLabel}
+        >
           <label>
             <input
               type="radio"
@@ -238,8 +284,11 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
             />
             {t(props.locale, 'app.desktopTranscription.segmentAllLayers')}
           </label>
+          <p className="desktop-tx-segment__menu-heading">
+            {t(props.locale, 'app.desktopTranscription.segmentDependentLayers')}
+          </p>
           {layers
-            .filter((layer) => layer.hostLayerId !== null)
+            .filter((layer) => layer.id === mainId || layer.hostLayerId !== null)
             .map((layer) => (
               <label key={layer.id}>
                 <input
@@ -247,9 +296,17 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
                   checked={props.criteria.layers?.includes(layer.id) ?? false}
                   onChange={() => chooseLayer(layer.id)}
                 />
-                {layer.name}
+                <span>{layer.name}</span>
+                {layer.id === mainId ? (
+                  <small>{t(props.locale, 'app.desktopTranscription.segmentMainLayer')}</small>
+                ) : null}
               </label>
             ))}
+          {independent.size > 0 ? (
+            <p className="desktop-tx-segment__menu-heading">
+              {t(props.locale, 'app.desktopTranscription.segmentIndependentLayers')}
+            </p>
+          ) : null}
           {[...independent].map((id) => (
             <label key={id}>
               <input
@@ -261,6 +318,9 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
               {layers.find((layer) => layer.id === id)?.name}
             </label>
           ))}
+          <p className="desktop-tx-segment__menu-hint">
+            {t(props.locale, 'app.desktopTranscription.segmentLayerHint')}
+          </p>
         </div>
       ) : null}
       {filterCount > 0 ? (
@@ -274,6 +334,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
               {id === null
                 ? t(props.locale, 'transcription.speaker.common.unassigned')
                 : (props.speakers.find((speaker) => speaker.id === id)?.name ?? id)}
+              <JieyuIcon name="X" />
             </button>
           ))}
           {(props.criteria.certainty ?? []).map((id) => (
@@ -283,6 +344,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
               onClick={() => patch({ certainty: toggleMember(props.criteria.certainty, id) })}
             >
               {certaintyLabel(props.locale, id)}
+              <JieyuIcon name="X" />
             </button>
           ))}
           {(props.criteria.notes ?? []).map((id) => (
@@ -297,6 +359,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
                   ? 'app.desktopTranscription.segmentNotesPresent'
                   : 'app.desktopTranscription.segmentNotesAbsent',
               )}
+              <JieyuIcon name="X" />
             </button>
           ))}
         </div>
@@ -308,32 +371,15 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
           criteria={props.criteria}
           speakers={props.speakers}
           {...(props.speakerCounts === undefined ? {} : { speakerCounts: props.speakerCounts })}
-          hitCount={props.result?.showRatio ? props.result.hitCount : null}
+          hitCount={props.result?.hitCount ?? null}
           onToggleSpeaker={(id) => patch({ speakers: toggleMember(props.criteria.speakers, id) })}
           onToggleCertainty={(id) =>
             patch({ certainty: toggleMember(props.criteria.certainty, id) })
           }
           onToggleNote={(id) => patch({ notes: toggleMember(props.criteria.notes, id) })}
+          onClearNotes={() => patch({ notes: null })}
           onClear={props.onClear}
         />
-      ) : null}
-      {props.result?.showRatio ? (
-        <p className="desktop-tx-segment__ratio">
-          <span>{props.result.hitCount}</span>
-          <span>/{props.result.totalCount}</span>
-          {props.result.staleUnitIds.length > 0 ? (
-            <button
-              type="button"
-              aria-label={t(props.locale, 'app.desktopTranscription.segmentRefresh')}
-              onClick={props.onRefresh}
-            >
-              <JieyuIcon name="RefreshCw" />
-            </button>
-          ) : null}
-          <button type="button" onClick={props.onClear}>
-            {t(props.locale, 'app.desktopTranscription.segmentClear')}
-          </button>
-        </p>
       ) : null}
       {notesBlocked ? (
         <p className="desktop-tx-context__empty">
@@ -381,6 +427,7 @@ function FilterMenu(props: {
   onToggleSpeaker: (id: string | null) => void;
   onToggleCertainty: (id: SegmentCertainty) => void;
   onToggleNote: (id: SegmentNoteChoice) => void;
+  onClearNotes: () => void;
   onClear: () => void;
 }) {
   const [nameQuery, setNameQuery] = useState('');
@@ -392,19 +439,23 @@ function FilterMenu(props: {
   return (
     <div
       className="desktop-tx-segment__menu"
+      popover="manual"
       id={props.id}
       role="group"
       aria-label={t(props.locale, 'app.desktopTranscription.segmentFilters')}
     >
       <p>{t(props.locale, 'app.desktopTranscription.contextSpeakers')}</p>
-      <input
-        type="search"
-        className="panel-input"
-        aria-label={t(props.locale, 'app.desktopTranscription.speakerDirectorySearch')}
-        placeholder={t(props.locale, 'app.desktopTranscription.speakerDirectorySearch')}
-        value={nameQuery}
-        onChange={(event) => setNameQuery(event.target.value)}
-      />
+      <label className="desktop-tx-segment__query">
+        <JieyuIcon name="Search" />
+        <input
+          type="search"
+          className="panel-input"
+          aria-label={t(props.locale, 'app.desktopTranscription.speakerDirectorySearch')}
+          placeholder={t(props.locale, 'app.desktopTranscription.speakerDirectorySearch')}
+          value={nameQuery}
+          onChange={(event) => setNameQuery(event.target.value)}
+        />
+      </label>
       {speakers.map((speaker) => {
         const id = speaker.id === '' ? null : speaker.id;
         const count = counts?.get(id) ?? 0;
@@ -432,25 +483,73 @@ function FilterMenu(props: {
         </label>
       ))}
       <p>{t(props.locale, 'app.desktopTranscription.segmentNotes')}</p>
-      {(['present', 'absent'] as const).map((id) => (
-        <label key={id}>
-          <input
-            type="checkbox"
-            checked={props.criteria.notes?.includes(id) ?? false}
-            onChange={() => props.onToggleNote(id)}
-          />
-          {t(
-            props.locale,
-            id === 'present'
-              ? 'app.desktopTranscription.segmentNotesPresent'
-              : 'app.desktopTranscription.segmentNotesAbsent',
-          )}
-        </label>
-      ))}
-      <button type="button" onClick={props.onClear}>
-        {t(props.locale, 'app.desktopTranscription.segmentClear')}
-        {props.hitCount === null ? '' : ` ${props.hitCount}`}
-      </button>
+      <div className="desktop-tx-segment__notes">
+        <button
+          type="button"
+          aria-pressed={props.criteria.notes === null}
+          onClick={props.onClearNotes}
+        >
+          {t(props.locale, 'app.desktopTranscription.segmentNotesAny')}
+        </button>
+        {(['present', 'absent'] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={props.criteria.notes?.includes(id) ?? false}
+            onClick={() => props.onToggleNote(id)}
+          >
+            {t(
+              props.locale,
+              id === 'present'
+                ? 'app.desktopTranscription.segmentNotesPresent'
+                : 'app.desktopTranscription.segmentNotesAbsent',
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="desktop-tx-segment__footer">
+        <button type="button" onClick={props.onClear}>
+          {t(props.locale, 'app.desktopTranscription.segmentClear')}
+        </button>
+        {props.hitCount === null ? null : (
+          <span>
+            {tf(props.locale, 'app.desktopTranscription.segmentMatchCount', {
+              count: props.hitCount,
+            })}
+          </span>
+        )}
+      </div>
     </div>
+  );
+}
+
+export function SegmentFilterStatus(
+  props: Pick<SegmentFilterPanelProps, 'locale' | 'result' | 'onRefresh' | 'onClear'>,
+) {
+  return (
+    <>
+      {props.result?.showRatio ? (
+        <span className="desktop-tx-segment__ratio">
+          <span>{props.result.hitCount}</span>
+          <span>/{props.result.totalCount}</span>
+          {props.result.staleUnitIds.length > 0 ? (
+            <button
+              type="button"
+              aria-label={t(props.locale, 'app.desktopTranscription.segmentRefresh')}
+              onClick={props.onRefresh}
+            >
+              <JieyuIcon name="RefreshCw" />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            aria-label={t(props.locale, 'app.desktopTranscription.segmentClear')}
+            onClick={props.onClear}
+          >
+            <JieyuIcon name="X" />
+          </button>
+        </span>
+      ) : null}
+    </>
   );
 }

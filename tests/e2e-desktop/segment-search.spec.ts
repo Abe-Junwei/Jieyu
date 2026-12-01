@@ -44,9 +44,11 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await expect(dialog).toHaveCount(0);
     const session = await chosenSessionId(app);
     const segments = page.locator('[data-section="segments"]');
-    await page.keyboard.press('ControlOrMeta+f');
-    await page.keyboard.type('段');
     const search = page.getByRole('searchbox', { name: /^(Search segments|搜索片段)$/ });
+    await expect(segments).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+f');
+    await expect(search).toBeFocused();
+    await page.keyboard.type('段');
     await expect(search).toHaveValue('段');
     // desktop-selector-data: pasted transcript text, not an interface label.
     const first = segments.getByRole('button', { name: /老人/ });
@@ -63,10 +65,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await editor.fill('改过');
     await search.click();
     await expect(segments.getByText(/No longer matches|已不符合/)).toBeVisible();
-    await page
-      .getByTestId('desktop-segment-filter')
-      .getByRole('button', { name: /^(Refresh filter|刷新筛选)$/ })
-      .click();
+    await segments.getByRole('button', { name: /^(Refresh filter|刷新筛选)$/ }).click();
     await expect(
       page.getByRole('heading', { name: /^(Start transcribing|开始转写)$/ }),
     ).toHaveCount(0);

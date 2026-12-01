@@ -317,3 +317,36 @@ it('counts a unit once when a dependent layer repeats it', () => {
   expect(counts.get('ada')).toBe(2);
   expect(counts.get(null)).toBe(1);
 });
+
+it('keeps default main rows while previewing associated translations and text notes', () => {
+  const units = [
+    unit({ id: 'host', text: 'hello' }),
+    unit({
+      id: 'host',
+      textLayerId: 'zh',
+      text: '你好',
+      textId: 'zh-host',
+      selfCertainty: 'certain',
+    }),
+    unit({ id: 'other', ownerLayerId: 'ipa', textLayerId: 'ipa', text: 'ŋa' }),
+  ];
+  const result = run({
+    units,
+    notes: [{ anchorKind: 'unit_text', unitId: 'host', unitTextId: 'zh-host', text: '译文备注' }],
+  });
+  expect(result.showRatio).toBe(false);
+  expect(result.titleCount).toBe(1);
+  const row = result.groups.flatMap((group) => group.rows)[0]!;
+  expect(row.body).toBe('hello');
+  expect(row.summaries).toEqual([]);
+  expect(row.preview.map((layer) => [layer.layerId, layer.text, layer.certainty])).toEqual([
+    ['main', 'hello', null],
+    ['zh', '你好', 'certain'],
+  ]);
+  expect(row.noteTexts).toEqual(['译文备注']);
+  const narrowed = run({
+    units,
+    criteria: { layers: ['main'], query: '', speakers: null, certainty: null, notes: null },
+  });
+  expect(narrowed.groups[0]?.rows[0]?.preview.map((layer) => layer.layerId)).toEqual(['main']);
+});
