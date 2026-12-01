@@ -4068,9 +4068,9 @@
   [data-text-layout='true']
   .timeline-annotation
   > .timeline-annotation-speaker-name {
-  flex: 0 0 40px;
-  width: 40px;
-  max-width: 40px;
+  flex: 0 0 auto;
+  width: calc(2em + 16px * var(--tx-widget-scale) + 2px);
+  max-width: none;
   margin-inline-end: 8px;
   margin-block: calc(-1 * var(--tx-text-padding));
 }

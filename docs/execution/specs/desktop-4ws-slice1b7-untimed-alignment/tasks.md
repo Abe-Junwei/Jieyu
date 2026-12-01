@@ -367,3 +367,9 @@ Research 沿用 design 中 ELAN Text Viewer／WAI Disclosure 结论。正式帮�
 - 主层／关联层共享 annotationStyle 将已存字号接到现有 resize 预览变量；文本默认字号也接同变量。高度转字号、脚本系数、松手保存继续复用原有模块，不另建转换。
 - 扩展真实 Electron 层高用例：拖动预览 36px、松手及再进入仍 36px、最小 28px 高度字号 8px 且完整首行可见、从最小层高拖到 80px 预览 19px、Esc 恢复 8px。主层与有正文的译文层都验证。首次补充断言发现正文高度为 0；去除外框特例后按 Chromium 子像素容差 0.1px 判断完整行。
 - 最终 en-US／zh-CN 层高与 512 段多层布局 4/4 通过，p95=27.3／28.4ms，无 Long Tasks；已查看最小层高及多字号说话人共存截图。定向 4 文件 12 用例、typecheck、严格 ESLint、stylelint、CSS architecture／a11y／visual、desktop selectors、docs governance 通过。当前窗口热更新，人工验收待用户继续。
+
+### 手测修复：拉高后说话人名字被裁（2026-12-01）
+
+- 原因：文字模式强制说话人槽 40px，但标签字号与两侧 padding 按 widget scale 增长，两字姓名也会裁掉。槽宽改为两字字号 + 两侧 widget padding + 2px 子像素余量，8px 正文间隔保持；结构像素布局的 chrome 同步计算，不侵占正文。
+- Electron en-US／zh-CN 扩展指派用例在层高 28／80／150px 验证两字姓名 scrollWidth 不超过 clientWidth（1px 取整容差）、与正文间隔至少 7px，2/2 通过；已查看 150px 高度截图。512 段原多层布局中英文 2/2 通过，p95=22.9／22.2ms，无 Long Tasks。
+- 定向 7 用例、typecheck、ESLint、stylelint、CSS architecture／a11y／visual、desktop selectors、docs governance 通过；当前窗口热更新，待用户复测。

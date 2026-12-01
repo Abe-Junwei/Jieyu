@@ -1596,6 +1596,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(saved.endMs).toBeNull();
       await refresh();
       await expect(card.getByTestId('speaker-name')).toHaveText('掌声');
+      for (const height of [28, 80, 150]) {
+        await desktopCall(page, session, 'layers.setHeight', { id: layerId, laneHeight: height });
+        await refresh();
+        const identity = card.getByTestId('speaker-name');
+        const fits = await identity
+          .locator('.timeline-annotation-speaker-name-text')
+          .evaluate((n) => ({ width: n.clientWidth, scroll: n.scrollWidth }));
+        expect(fits.scroll).toBeLessThanOrEqual(fits.width + 1);
+        const nameBox = (await identity.boundingBox())!;
+        const bodyBox = (await card.locator('.timeline-annotation-text').boundingBox())!;
+        expect(bodyBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width + 7);
+      }
       await page.screenshot({
         path: test.info().outputPath(`untimed-speaker-assigned-${locale}.png`),
       });

@@ -79,6 +79,7 @@ export function prepareDesktopTextDocument(
     const target = Math.max(24, 24 * scale);
     const badgeGutter = target + 10 * scale;
     const timeSlot = target + 8 * scale;
+    const speakerSlot = 2 * Math.max(12, Math.min(18, 12 * scale)) + 16 * scale + 10;
     for (const unit of layer.units) {
       const range = ranges.get(unit.id);
       if (!range) continue;
@@ -89,7 +90,7 @@ export function prepareDesktopTextDocument(
         8 +
         badgeGutter +
         (unit.startMs !== null && unit.endMs !== null ? timeSlot : 0) +
-        (unit.speakerId && layer.contentType !== 'translation' ? 40 : 0);
+        (unit.speakerId && layer.contentType !== 'translation' ? speakerSlot : 0);
       const minimum = glyphWidth + chrome;
       const natural =
         Math.max(
