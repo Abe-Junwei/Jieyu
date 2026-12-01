@@ -133,7 +133,56 @@ async function faultState(app: ElectronApplication, release = false) {
   }, release);
 }
 for (const locale of ['en-US', 'zh-CN'] as const) {
-  test(`1b7 text manuscript paste multiline Enter reorder and reopen ${locale}`, async () => {
+  test(`1b7 detached mixed text scrolls at 100 percent ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const id = manuscripts.find((row) => row.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId: id,
+      });
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      await desktopCall(page, session, 'units.createUntimed', {
+        layerId: layers[0]!.id,
+        texts: Array.from({ length: 10 }, (_, i) => `scroll paragraph ${i}`),
+      });
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      const tier = page.locator('.desktop-tx-lane__body').first();
+      await expect
+        .poll(() => tier.evaluate((node) => node.scrollWidth - node.clientWidth))
+        .toBeGreaterThan(100);
+      const rect = await tier.boundingBox();
+      await page.mouse.move(rect!.x + 180, rect!.y + 60);
+      await page.mouse.wheel(900, 0);
+      await expect.poll(() => tier.evaluate((node) => node.scrollLeft)).toBeGreaterThan(100);
+      const first = page.locator('.desktop-tx-addable-segment[data-untimed="true"]').first();
+      await tier.evaluate((node) => {
+        node.scrollLeft = 0;
+      });
+      await first.hover();
+      const add = first.getByRole('button', {
+        name: /^(Add paragraph after this one|在此段后添加语段)$/,
+      });
+      await add.hover();
+      await expect(
+        page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
+      ).toBeVisible();
+      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await expect(
+        page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
+      ).toHaveCount(0);
+    });
+  });
+  test(`1b7 text manuscript paste multiline Enter and reopen ${locale}`, async () => {
     await fixture(locale, async ({ page, app, session }) => {
       await documentAction(page, /^(New text manuscript|新建文字稿)$/);
       await page
@@ -142,7 +191,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill('1b7 writing');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
       await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
-      await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toBeEnabled();
+      await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
         page,
         session,
@@ -157,14 +206,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const layerId = layers[0]!.id;
       const units = () => desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       expect(await units()).toEqual([]);
+      expect(await page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`).count()).toBe(1);
+      const emptyText = page.getByTestId('desktop-empty-text');
+      expect(await emptyText.count()).toBe(1);
+      await expect(page.getByTestId('desktop-no-audio')).toHaveCount(0);
+      await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
+      await page.locator('.timeline-annotation textarea').fill('first paragraph\nkeep line');
+      await page.locator('.timeline-annotation textarea').press('Tab');
       await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
       const dialog = page.getByRole('dialog');
-      await dialog
-        .getByRole('textbox')
-        .fill('first paragraph\nkeep line\n\nsecond paragraph\n\nthird paragraph');
-      await expect(dialog.locator('ol li')).toHaveCount(3);
+      await dialog.getByRole('textbox').fill('second paragraph\n\nthird paragraph');
+      await expect(dialog.locator('ol li')).toHaveCount(2);
       await loseReply(app, 'units.createUntimed');
-      await dialog.getByRole('button', { name: /^(Create 3 paragraphs|新建 3 段)$/ }).click();
+      await dialog.getByRole('button', { name: /^(Create 2 paragraphs|新建 2 段)$/ }).click();
       await expect(dialog).toHaveCount(0);
       expect((await units()).map((row) => row.text)).toEqual([
         'first paragraph\nkeep line',
@@ -174,6 +228,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect((await faultState(app)).inspections).toBe(1);
       const first = (await units())[0]!;
       const card = page.locator(`.timeline-annotation[data-unit-id="${first.id}"]`).first();
+      await card.click();
+      await card.click();
       const editor = card.locator('textarea');
       await expect(editor).toBeVisible();
       await app.evaluate((main) => {
@@ -223,24 +279,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(await units()).toHaveLength(4);
       await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
       await page.getByRole('button', { name: /^1b7 writing/ }).click();
-      const rows = await units();
-      const secondCard = page
-        .locator(`.timeline-annotation[data-unit-id="${rows[2]!.id}"]`)
-        .first();
-      await secondCard.click();
-      await page.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }).click();
-      await page
-        .getByRole('dialog')
-        .getByLabel(/^(Move after this paragraph|移到此段之后)$/)
-        .selectOption(rows[3]!.id);
-      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-      expect((await units()).map((row) => row.id)).toEqual([
-        rows[0]!.id,
-        rows[1]!.id,
-        rows[3]!.id,
-        rows[2]!.id,
-      ]);
       for (const theme of ['light', 'dark']) {
         await page.evaluate((mode) => {
           document.documentElement.dataset.theme = mode;
@@ -307,12 +345,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
-      await page.getByRole('button', { name: /^(Pending alignment|待对齐) · 30$/ }).click();
+      await expect(
+        page.locator('.desktop-tx-alignment-list').filter({ hasText: 'packed 0' }),
+      ).toBeVisible();
       await expect(page.getByRole('button', { name: 'packed 0', exact: true })).toBeVisible();
       expect(
         await desktopCall<Unit[]>(page, session, 'units.list', { layerId: packedLayer.id }),
       ).toEqual(packed);
-      await page.getByRole('button', { name: /^(Pending alignment|待对齐) · 1$/ }).click();
+
       await page.getByRole('button', { name: pending.text, exact: true }).click();
       await page
         .locator('.desktop-tx-pending-group')
@@ -328,10 +368,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.mouse.move(box.x + box.width * 0.2, box.y + 40);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * 0.35, box.y + 40, { steps: 8 });
-      const previewBox = await page.getByTestId('desktop-tx-create-preview').boundingBox();
+      const previewBox = await page
+        .locator('.desktop-tx-wave-stage')
+        .getByTestId('desktop-tx-create-preview')
+        .boundingBox();
       if (!previewBox) throw new Error('alignment preview missing');
       expect(previewBox.y).toBeGreaterThanOrEqual(box.y);
       expect(previewBox.y + previewBox.height).toBeLessThanOrEqual(box.y + box.height + 1);
+      const layerRanges = page.locator('.desktop-tx-alignment-layer-preview');
+      expect(await layerRanges.count()).toBeGreaterThan(0);
+      for (const frame of await layerRanges.all()) {
+        const bounds = await frame.evaluate((node) => ({
+          preview: node.getBoundingClientRect().toJSON(),
+          lane: node.closest('.desktop-tx-lane')!.getBoundingClientRect().toJSON(),
+        }));
+        expect(bounds.preview.y).toBeGreaterThanOrEqual(bounds.lane.y);
+        expect(bounds.preview.bottom).toBeLessThanOrEqual(bounds.lane.bottom);
+      }
       await page.screenshot({ path: test.info().outputPath(`1b7-drag-preview-${locale}.png`) });
       await page.mouse.up();
       await expect(mode.getByLabel(/^(Start|开始)$/)).not.toHaveValue('');
@@ -339,7 +392,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await mode.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
       await expect(mode).toHaveCount(0);
       const card = (id: string) =>
-        page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
+        page
+          .locator(
+            `.timeline-annotation[data-unit-id="${id}"], .desktop-tx-alignment-list li[data-unit-id="${id}"]`,
+          )
+          .first();
       await card(original[1]!.id).click({ button: 'right' });
       await page.getByRole('menuitem', { name: /^(Clear time alignment|解除时间对齐)$/ }).click();
       const clear = page.getByRole('dialog');
@@ -355,9 +412,30 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await card(pending.id).click({ button: 'right' });
       await page.getByRole('menuitem', { name: /^(Assign time|补时间)$/ }).click();
       await mode.getByLabel(/^(Start|开始)$/).fill('0.9');
+      await mode.getByLabel(/^(End|结束)$/).fill('0.909');
+      await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
+      await expect(
+        page.locator('.transcription-toast').filter({
+          hasText:
+            locale === 'en-US'
+              ? 'The segment must be at least 10 milliseconds long.'
+              : '语段时长不能少于 10 毫秒。',
+        }),
+      ).toBeVisible();
+      await expect(mode.getByRole('alert')).toHaveCount(0);
+      await expect(mode.getByLabel(/^(End|结束)$/)).toHaveValue('0.909');
+      expect(await desktopCall(page, session, 'units.get', { id: pending.id })).toMatchObject({
+        startMs: null,
+        endMs: null,
+      });
       await mode.getByLabel(/^(End|结束)$/).fill('9');
       await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
-      await expect(mode.getByRole('alert')).toBeVisible();
+      await expect(
+        page
+          .locator('.transcription-toast')
+          .filter({ hasText: locale === 'en-US' ? 'recording' : '录音' }),
+      ).toBeVisible();
+      await expect(mode.getByRole('alert')).toHaveCount(0);
       await expect(mode.getByLabel(/^(End|结束)$/)).toHaveValue('9');
       expect(await desktopCall(page, session, 'units.get', { id: pending.id })).toMatchObject({
         startMs: null,
@@ -375,21 +453,47 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect
         .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: pending.id }))
         .toMatchObject({ startMs: null, endMs: null });
-      const beforeOrder = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
-      await page.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }).click();
-      const reorder = page.getByRole('dialog');
-      await reorder.getByRole('button', { name: confirm }).click();
-      await expect(reorder.getByRole('alert')).toContainText(
-        locale === 'en-US' ? 'cross an aligned segment' : '跨越已赋时语段',
+      await page.screenshot({ path: test.info().outputPath(`1b7-alignment-${locale}.png`) });
+      // Media-backed pending rows use their own editor; both split entry points retain its caret.
+      const pendingRow = page.locator(
+        `.desktop-tx-alignment-list li[data-unit-id="${pending.id}"]`,
       );
-      expect(await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).toEqual(
-        beforeOrder,
-      );
-      await reorder
+      await pendingRow.getByRole('button', { name: pending.text, exact: true }).click();
+      const pendingEditor = pendingRow.locator('textarea');
+      await pendingEditor.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(7, 7));
+      await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
+      await pendingEditor.press('ControlOrMeta+Shift+s');
+      const splitDialog = page.getByRole('dialog');
+      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享语段)$/);
+      await splitDialog
         .getByRole('button', { name: /^(Cancel|取消)$/ })
         .last()
         .click();
-      await page.screenshot({ path: test.info().outputPath(`1b7-alignment-${locale}.png`) });
+      await pendingEditor.focus();
+      await pendingEditor.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(7, 7));
+      await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
+      await pendingRow.click({ button: 'right', position: { x: 10, y: 10 } });
+      await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
+      const beforeSplit = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享语段)$/);
+      await splitDialog
+        .getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ })
+        .click();
+      await expect(splitDialog).toHaveCount(0);
+      const afterSplit = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const oldIds = new Set(beforeSplit.map((unit) => unit.id));
+      expect(
+        afterSplit
+          .filter((unit) => !oldIds.has(unit.id))
+          .map((unit) => ({
+            text: unit.text,
+            startMs: unit.startMs,
+            endMs: unit.endMs,
+          })),
+      ).toEqual([
+        { text: pending.text.slice(0, 7), startMs: null, endMs: null },
+        { text: pending.text.slice(7), startMs: null, endMs: null },
+      ]);
     });
   });
   test(`1b7 recording bounds retained point list native import unlink undo and reopen ${locale}`, async () => {
@@ -438,7 +542,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .selectOption(media.find((item) => item.filename === 'take.wav')!.id);
       await expect(dialog.getByRole('alert')).toContainText(locale === 'en-US' ? 'exceed' : '超出');
       await expect(dialog).toContainText(point.id);
-      await expect(dialog.getByRole('button', { name: confirm })).toBeDisabled();
+      await expect(
+        dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ }),
+      ).toBeDisabled();
       await dialog
         .getByRole('button', { name: /^(Cancel|取消)$/ })
         .last()
@@ -450,9 +556,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await documentAction(page, /^(Attach recording|关联录音)$/);
       await stubFolderDialog(app, join(copy, 'clip.wav'));
       await dialog.getByRole('button', { name: /^(Import recording|导入录音)…?$/ }).click();
-      await expect(dialog.getByRole('button', { name: confirm })).toBeEnabled();
+      await expect(dialog.locator('option:checked')).toContainText('clip.wav');
+      await expect(
+        dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ }),
+      ).toBeEnabled();
       await loseReply(app, 'manuscripts.attachMedia');
-      await dialog.getByRole('button', { name: confirm }).click();
+      await dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ }).click();
       await expect(dialog).toHaveCount(0);
       expect(
         await desktopCall<{ id: string }[]>(page, session, 'manuscripts.list', {}),
@@ -678,24 +787,32 @@ test('1b7 compact editor and wheel reach later text paragraphs', async () => {
       .fill('scroll draft');
     await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
     await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+    await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
+    await page
+      .locator('.timeline-annotation textarea')
+      .fill('旁支：Tana、Capacities、Reflect、Logseq、Roam（结构／双向链接强）。');
+    await page.locator('.timeline-annotation textarea').press('Tab');
     await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
+    await page.getByRole('dialog').getByRole('textbox').fill('后面的语段也要能编辑\n\n最后一段');
     await page
       .getByRole('dialog')
-      .getByRole('textbox')
-      .fill(
-        '旁支：Tana、Capacities、Reflect、Logseq、Roam（结构／双向链接强）。\n\n后面的语段也要能编辑\n\n最后一段',
-      );
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: /^(Create 3 paragraphs|新建 3 段)$/ })
+      .getByRole('button', { name: /^(Create 2 paragraphs|新建 2 段)$/ })
       .click();
-    const editor = page.locator('.desktop-tx-lane textarea').first();
+    const firstCard = page.locator('.desktop-tx-lane .timeline-annotation').first();
+    await firstCard.click();
+    await firstCard.click();
+    const editor = firstCard.locator('textarea');
     await expect(editor).toBeVisible();
     expect((await editor.boundingBox())!.height).toBeLessThan(100);
     const body = page.locator('.desktop-tx-lane__body').first();
     await editor.hover();
     await page.keyboard.down('Control');
-    await page.mouse.wheel(0, -900);
+    const zoom = page.locator('.desktop-tx-zoom-pct');
+    for (let step = 0; step < 6; step++) {
+      const before = await zoom.innerText();
+      await page.mouse.wheel(0, -900);
+      await expect.poll(() => zoom.innerText()).not.toBe(before);
+    }
     await page.keyboard.up('Control');
     await expect
       .poll(() => body.evaluate((el) => el.scrollWidth - el.clientWidth))
@@ -733,8 +850,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         title,
       );
       let page = await app.firstWindow();
+      await page.setViewportSize({ width: 1600, height: 1000 });
       await page.getByRole('link', { name: transcription }).click();
       const empty = page.getByTestId('desktop-no-audio');
+      await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
       await expect(
         empty.getByRole('heading', { name: /^(Start transcribing|开始转写)$/ }),
       ).toBeVisible();
@@ -794,7 +914,49 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }),
       ).toBeVisible();
+      await expect(page.getByTestId('desktop-playback-bar')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath(`1b7-empty-start-${locale}.png`) });
+      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+      const emptyText = page.getByTestId('desktop-empty-text');
+      await expect(emptyText).toBeVisible();
+      await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
+      await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
+      await expect(page.locator('.desktop-tx-lane__track')).toBeVisible();
+      await expect(page.locator('.desktop-tx-layer-label .desktop-tx-layer-name')).toHaveText(
+        /^(Transcription|转写)$/,
+      );
+      await expect
+        .poll(async () => {
+          const label = await page.locator('.desktop-tx-layer-label').boundingBox();
+          const pane = await page.locator('.app-side-pane').boundingBox();
+          return label !== null && pane !== null && label.x >= pane.x + pane.width - 1;
+        })
+        .toBe(true);
+      await page.screenshot({ path: test.info().outputPath(`1b7-empty-layer-${locale}.png`) });
+      await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      const editor = page.locator('.timeline-annotation textarea');
+      await expect(editor).toBeFocused();
+      await expect(page.getByTestId('desktop-zoom')).toBeVisible();
+      await editor.fill('first drafted paragraph');
+      await editor.press('Tab');
+      await expect(emptyText).toHaveCount(0);
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId: manuscripts[0]!.id,
+      });
+      const units = await desktopCall<Unit[]>(page, session, 'units.list', {
+        layerId: layers[0]!.id,
+      });
+      expect(units).toHaveLength(1);
+      expect(units[0]).toMatchObject({
+        text: 'first drafted paragraph',
+        startMs: null,
+        endMs: null,
+      });
+      const savedManuscripts = await desktopCall(page, session, 'manuscripts.list', {});
       await app.close();
       app = await launch('1b7-empty-reopen', undefined, undefined, [], locale);
       page = await app.firstWindow();
@@ -802,11 +964,458 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await rememberChosenSession(app);
       await page.getByRole('button', { name: openFolder }).click();
       const reopened = await chosenSessionId(app);
-      expect(await desktopCall(page, reopened, 'manuscripts.list', {})).toEqual(manuscripts);
+      expect(await desktopCall(page, reopened, 'manuscripts.list', {})).toEqual(savedManuscripts);
       expect(await desktopCall(page, reopened, 'media.list', {})).toEqual([]);
+      expect(await desktopCall(page, reopened, 'units.list', { layerId: layers[0]!.id })).toEqual(
+        units,
+      );
     } finally {
       await app.close();
       if (folder) rmSync(folder, { recursive: true, force: true });
     }
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 outside plus inserts at its own segment and header keeps batch controls ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .fill('outside add');
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+      await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
+      await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.locator('.timeline-annotation textarea').fill('alpha');
+      await page.locator('.timeline-annotation textarea').press('Tab');
+      const header = page.getByTestId('desktop-playback-bar');
+      await expect(header.getByRole('button', { name: /^(Play|播放)$/ })).toBeDisabled();
+      await expect(header.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toBeVisible();
+      await expect(
+        header.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }),
+      ).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^(Add paragraph|添加语段)$/ })).toHaveCount(0);
+      await header.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
+      await page.getByRole('dialog').getByRole('textbox').fill('bravo\n\ncharlie');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Create 2 paragraphs|新建 2 段)$/ })
+        .click();
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((row) => row.title.und === 'outside add')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const units = () =>
+        desktopCall<Unit[]>(page, session, 'units.list', { layerId: layers[0]!.id });
+      const before = await units();
+      await expect(
+        desktopCall(page, session, 'units.reorder', {
+          unitIds: [before[0]!.id],
+          afterId: before[1]!.id,
+          operationId: crypto.randomUUID(),
+        }),
+      ).rejects.toThrow('paragraph reordering has been removed');
+      expect(await units()).toEqual(before);
+      const card = (id: string) =>
+        page
+          .locator(
+            `.timeline-annotation[data-unit-id="${id}"], .desktop-tx-alignment-list li[data-unit-id="${id}"]`,
+          )
+          .first();
+      const add = (id: string) =>
+        card(id)
+          .locator('..')
+          .getByRole('button', { name: /^(Add paragraph after this one|在此段后添加语段)$/ });
+      const nextLeft = (await card(before[2]!.id).boundingBox())!.x;
+      await card(before[1]!.id).hover();
+      const button = add(before[1]!.id);
+      await expect(button).toBeInViewport();
+      const fieldBox = (await card(before[1]!.id).boundingBox())!;
+      const addBox = (await button.boundingBox())!;
+      expect(addBox.x - fieldBox.x - fieldBox.width).toBeGreaterThanOrEqual(7);
+      expect((await card(before[2]!.id).boundingBox())!.x).toBe(nextLeft);
+      await page.screenshot({ path: test.info().outputPath(`1b7-add-default-${locale}.png`) });
+      await button.hover();
+      await page.screenshot({ path: test.info().outputPath(`1b7-add-hover-${locale}.png`) });
+      await card(before[0]!.id).click();
+      await card(before[0]!.id).click();
+      await card(before[0]!.id).locator('textarea').fill('alpha edited');
+      await card(before[1]!.id).hover();
+      await button.click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      const created = (await units()).find((row) => !before.some((old) => old.id === row.id))!;
+      expect(created).toMatchObject({ text: '', startMs: null, endMs: null });
+      const editor = card(created.id).locator('textarea');
+      await expect(editor).toBeFocused();
+      await expect(editor).toHaveAttribute('rows', '1');
+      const lineBox = (await editor.boundingBox())!;
+      const editBox = (await card(created.id).boundingBox())!;
+      expect(lineBox.height).toBeLessThan(35);
+      expect(
+        Math.abs(lineBox.y + lineBox.height / 2 - editBox.y - editBox.height / 2),
+      ).toBeLessThan(2);
+      const blankBox = (await card(created.id).boundingBox())!;
+      expect(blankBox.width).toBeGreaterThanOrEqual(200);
+      expect(blankBox.width).toBeLessThanOrEqual(360);
+      await editor.fill('你好');
+      await editor.press('Tab');
+      await expect
+        .poll(async () => (await units()).map((row) => row.text))
+        .toEqual(['alpha edited', 'bravo', '你好', 'charlie']);
+      expect((await card(created.id).boundingBox())!.width).toBeLessThanOrEqual(360);
+      await card(before[0]!.id).press('Tab');
+      const keyboardAdd = add(before[0]!.id);
+      await expect(keyboardAdd).toBeFocused();
+      await keyboardAdd.press('Space');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect.poll(async () => (await units()).length).toBe(5);
+      const keyboardCreated = (await units())[1]!;
+      await expect(card(keyboardCreated.id).locator('textarea')).toBeFocused();
+      await card(keyboardCreated.id).locator('textarea').fill('after alpha');
+      await card(keyboardCreated.id).locator('textarea').press('Tab');
+      await expect
+        .poll(async () => (await units()).map((row) => row.text))
+        .toEqual(['alpha edited', 'after alpha', 'bravo', '你好', 'charlie']);
+      expect((await units()).every((row) => row.startMs === null && row.endMs === null)).toBe(true);
+      const scroller = page.locator('.desktop-tx-lane__body').first();
+      await expect
+        .poll(() => scroller.evaluate((el) => el.scrollWidth > el.clientWidth))
+        .toBe(true);
+      await scroller.hover();
+      await page.mouse.wheel(800, 0);
+      await expect.poll(() => scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+      await expect(card(before[2]!.id)).toBeInViewport();
+      if (locale === 'zh-CN') {
+        await page.setViewportSize({ width: 900, height: 900 });
+        await page.evaluate(() => {
+          document.documentElement.dataset.theme = 'dark';
+        });
+      }
+      const headerBox = (await header.boundingBox())!;
+      for (const label of [/^(Paste text|粘贴文字)$/]) {
+        const box = (await header.getByRole('button', { name: label }).boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(headerBox.y + headerBox.height);
+      }
+      await page.screenshot({ path: test.info().outputPath(`1b7-outside-add-${locale}.png`) });
+    });
+  });
+}
+
+test('1b7 Escape discards pending input while saved text is reverted by undo', async () => {
+  await fixture('en-US', async ({ page, session }) => {
+    await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+    await page.getByRole('dialog').getByLabel('Manuscript title').fill('Escape save boundary');
+    await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+    await page.getByRole('button', { name: 'Create transcription layer' }).click();
+    await page.getByRole('button', { name: 'Add first paragraph' }).click();
+    const editor = page.locator('.timeline-annotation textarea');
+    await editor.fill('original');
+    await editor.press('Tab');
+    const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+      page,
+      session,
+      'manuscripts.list',
+      {},
+    );
+    const manuscriptId = manuscripts.find((row) => row.title.und === 'Escape save boundary')!.id;
+    const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+      manuscriptId,
+    });
+    const units = () =>
+      desktopCall<Unit[]>(page, session, 'units.list', { layerId: layers[0]!.id });
+    await expect.poll(async () => (await units())[0]?.text).toBe('original');
+    const id = (await units())[0]!.id;
+    const card = page
+      .locator(
+        `.timeline-annotation[data-unit-id="${id}"], .desktop-tx-alignment-list li[data-unit-id="${id}"]`,
+      )
+      .first();
+    await editor.fill('original temporary');
+    await editor.press('Escape');
+    await expect(card).toHaveText('original');
+    expect((await units())[0]!.text).toBe('original');
+    await card.click();
+    await editor.fill('original automatically saved');
+    await expect.poll(async () => (await units())[0]?.text).toBe('original automatically saved');
+    await editor.press('Escape');
+    await expect(card).toHaveText('original automatically saved');
+    expect((await units())[0]!.text).toBe('original automatically saved');
+    await page.getByRole('button', { name: 'Manuscript', exact: true }).focus();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(async () => (await units())[0]?.text).toBe('original');
+    expect(await units()).toHaveLength(1);
+  });
+});
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 selected untimed paragraphs merge in order cancel undo redo and reopen ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .fill('selected untimed merge');
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+      await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
+      await page.getByRole('dialog').getByRole('textbox').fill('left\n\nmiddle\n\nright\n\ntail');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Create 4 paragraphs|新建 4 段)$/ })
+        .click();
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find(
+        (row) => row.title.und === 'selected untimed merge',
+      )!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const units = () =>
+        desktopCall<Unit[]>(page, session, 'units.list', { layerId: layers[0]!.id });
+      const before = await units();
+      const card = (id: string) =>
+        page
+          .locator(
+            `.timeline-annotation[data-unit-id="${id}"], .desktop-tx-alignment-list li[data-unit-id="${id}"]`,
+          )
+          .first();
+      await page.locator('.timeline-annotation textarea').press('Escape');
+      await card(before[1]!.id).click();
+      await card(before[0]!.id).click({ modifiers: ['ControlOrMeta'] });
+      await card(before[0]!.id).click({ button: 'right' });
+      const action = page.getByRole('menuitem', { name: /^(Merge 2 segments|合并 2 个句段)/ });
+      await expect(action).toBeEnabled();
+      await action.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Cancel|取消)$/ })
+        .last()
+        .click();
+      expect(await units()).toEqual(before);
+      await card(before[0]!.id).click({ button: 'right' });
+      await action.click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Merge|合并)$/ })
+        .click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect
+        .poll(async () => (await units()).map((row) => row.text))
+        .toEqual(['left middle', 'right', 'tail']);
+      expect((await units()).every((row) => row.startMs === null && row.endMs === null)).toBe(true);
+      const unchanged = (rows: Unit[]) => rows.map(({ sortOrder: _order, ...row }) => row);
+      expect(unchanged((await units()).slice(1))).toEqual(unchanged(before.slice(2)));
+      await page.getByRole('button', { name: /^(Manuscript|文稿)$/, exact: true }).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect.poll(units).toEqual(before);
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      await expect
+        .poll(async () => (await units()).map((row) => row.text))
+        .toEqual(['left middle', 'right', 'tail']);
+    });
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 approved recording dialog and mixed alignment queue ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .fill('Mixed alignment layout');
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+      const manuscript = (
+        await desktopCall<{ id: string; title: Record<string, string> }[]>(
+          page,
+          session,
+          'manuscripts.list',
+          {},
+        )
+      ).find((item) => item.title.und === 'Mixed alignment layout')!;
+      const owner = (
+        await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+          manuscriptId: manuscript.id,
+        })
+      )[0]!;
+      const units = await desktopCall<Unit[]>(page, session, 'units.createUntimed', {
+        layerId: owner.id,
+        texts: Array.from({ length: 11 }, (_, i) => `synthetic paragraph ${i + 1}`),
+      });
+      const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId: manuscript.id,
+        key: 'mixed-translation',
+        name: { und: 'Translation' },
+        tierType: 'symbolic-association',
+        contentType: 'translation',
+        hosts: [{ hostLayerId: owner.id }],
+      });
+      await desktopCall(page, session, 'units.updateText', {
+        unitId: units[0]!.id,
+        textLayerId: translation.id,
+        text: 'synthetic translation',
+      });
+      await desktopCall(page, session, 'recordings.createPair', {
+        hostLayerId: owner.id,
+        kind: 'oral',
+        audioName: { und: 'Oral translation' },
+        textName: { und: 'Oral text' },
+      });
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^Mixed alignment layout/ }).click();
+      await documentAction(page, /^(Attach recording|关联录音)$/);
+      const dialog = page.getByRole('dialog');
+      const attach = dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ });
+      await expect(attach).toBeDisabled();
+      const importBox = await dialog
+        .getByRole('button', { name: /^(Import recording|导入录音)…?$/ })
+        .boundingBox();
+      expect(importBox!.width).toBeLessThanOrEqual(180);
+      await page.screenshot({
+        path: test.info().outputPath(`approved-recording-dialog-${locale}.png`),
+      });
+      const media = (
+        await desktopCall<{ id: string; filename: string }[]>(page, session, 'media.list', {})
+      ).find((item) => item.filename === 'clip.wav')!;
+      await dialog.getByLabel(/^(Choose a project recording|选择项目录音)$/).selectOption(media.id);
+      await attach.click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+      const list = page.locator('.desktop-tx-alignment-list');
+      await expect(list).toHaveCount(1);
+      await expect(list.locator('ol > li')).toHaveCount(11);
+      await page
+        .locator(`[data-layer-id="${owner.id}"] > .desktop-tx-layer-label`)
+        .click({ button: 'right' });
+      await expect(page.locator('.desktop-tx-layer-menu')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.timeline-annotation')).toHaveCount(0);
+      await expect(list.locator('.desktop-tx-alignment-list__head')).toHaveCount(0);
+      await expect(list.getByRole('button', { name: /^(Assign time|补时间)$/ })).toHaveCount(0);
+      const wave = page.locator('.desktop-tx-waveband');
+      expect((await wave.boundingBox())!.height).toBe(144);
+      await list.getByRole('button', { name: 'synthetic paragraph 1', exact: true }).click();
+      await expect(
+        list.getByRole('button', { name: 'synthetic translation', exact: true }),
+      ).toBeVisible();
+      await expect(list.locator('[data-related-layer]')).toHaveCount(2);
+      await list.getByRole('button', { name: 'synthetic translation', exact: true }).click();
+      const editor = list.getByRole('textbox', { name: 'Translation' });
+      await editor.fill('edited synthetic translation');
+      await editor.press('Tab');
+      await expect
+        .poll(
+          async () =>
+            (
+              await desktopCall<Unit[]>(page, session, 'units.list', { layerId: translation.id })
+            ).find((unit) => unit.id === units[0]!.id)?.text,
+        )
+        .toBe('edited synthetic translation');
+      await editor.press('Escape');
+      await expect(editor).toHaveCount(0);
+      await expect(list.getByRole('button', { name: 'edited synthetic translation', exact: true })).toBeVisible();
+      await page.screenshot({ path: test.info().outputPath(`approved-all-pending-${locale}.png`) });
+      // Wheel must scroll this list while the waveform stays fixed.
+      const rows = list.locator('ol');
+      const waveTop = (await wave.boundingBox())!.y;
+      await expect.poll(() => rows.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeGreaterThan(0);
+      await rows.hover({ position: { x: 8, y: 8 } });
+      await page.mouse.wheel(0, 800);
+      await expect.poll(() => rows.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+      expect((await wave.boundingBox())!.y).toBe(waveTop);
+      for (let i = 0; i < 3; i++) {
+        const button = list.getByRole('button', { name: units[i]!.text, exact: true });
+        await button.scrollIntoViewIfNeeded();
+        if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+        await list.getByRole('button', { name: /^(Assign time|补时间)$/ }).click();
+        const mode = page.getByRole('region', { name: /^(Assign time|补时间)$/ });
+        await expect(
+          list
+            .locator(`li[data-unit-id="${units[i]!.id}"]`)
+            .getByRole('region', { name: /^(Assign time|补时间)$/ }),
+        ).toBeVisible();
+        const controls = await mode
+          .locator('input, button')
+          .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().y));
+        expect(Math.max(...controls) - Math.min(...controls)).toBeLessThan(2);
+        await mode.getByLabel(/^(Start|开始)$/).fill(String(i * 0.2));
+        await mode.getByLabel(/^(End|结束)$/).fill(String(i * 0.2 + 0.1));
+        if (i === 0) {
+          await page.setViewportSize({ width: 900, height: 800 });
+          const narrowY = await mode
+            .locator('input, button')
+            .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().y));
+          expect(Math.max(...narrowY) - Math.min(...narrowY)).toBeLessThan(2);
+          await page.setViewportSize({ width: 1600, height: 1000 });
+          await page.screenshot({
+            path: test.info().outputPath(`approved-inline-assignment-${locale}.png`),
+          });
+        }
+        await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
+        await expect(mode).toHaveCount(0);
+        await expect(list.locator('ol > li')).toHaveCount(10 - i);
+        await expect(page.locator('.timeline-annotation')).toHaveCount((i + 1) * 3);
+      }
+      await list.getByRole('button', { name: units[3]!.text, exact: true }).click();
+      const expandPanel = page.getByRole('button', {
+        name: /^(Expand feature panel|展开功能面板)$/,
+      });
+      if (await expandPanel.isVisible()) await expandPanel.click();
+      await expect(page.getByRole('progressbar')).toHaveAttribute('value', '3');
+      await expect
+        .poll(async () => (await page.locator('.desktop-tx-context').boundingBox())?.width ?? 0)
+        .toBeGreaterThanOrEqual(200);
+      await page.screenshot({
+        path: test.info().outputPath(`approved-mixed-alignment-${locale}.png`),
+      });
+      await expect(page.locator('.desktop-tx-aligned-time')).toHaveCount(0);
+      await expect(page.locator('.desktop-tx-lane > .desktop-tx-layer-label')).toHaveCount(3);
+      const stored = await desktopCall<Unit[]>(page, session, 'units.list', { layerId: owner.id });
+      expect(stored.slice(0, 3).map((unit) => [unit.startMs, unit.endMs])).toEqual([
+        [0, 100],
+        [200, 300],
+        [400, 500],
+      ]);
+      expect(stored.slice(3).every((unit) => unit.startMs === null && unit.endMs === null)).toBe(
+        true,
+      );
+      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(list.locator('ol > li')).toHaveCount(9);
+      await expect(page.locator('.timeline-annotation')).toHaveCount(6);
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      await expect(list.locator('ol > li')).toHaveCount(8);
+      await expect(page.locator('.timeline-annotation')).toHaveCount(9);
+      await page.setViewportSize({ width: 900, height: 800 });
+      await page.evaluate(() => {
+        document.documentElement.dataset.theme = 'dark';
+      });
+      await page.screenshot({
+        path: test.info().outputPath(`approved-mixed-alignment-narrow-dark-${locale}.png`),
+      });
+      expect(
+        await page
+          .locator('.desktop-tx-workspace')
+          .evaluate((node) => node.scrollWidth <= node.clientWidth),
+      ).toBe(true);
+    });
   });
 }

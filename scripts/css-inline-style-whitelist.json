@@ -114,21 +114,21 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionLane.tsx",
-      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance.",
+      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance.",
       "reviewer": "Codex",
       "reviewedAt": "2026-11-30",
       "snippets": [
         {
           "anchor": "width: duration * props.zoomPxPerSec",
-          "reviewedSha256": "04c1ab160623644b9dd2fc26355ef2de27705bba7938f54dcccd83f4668ef23b"
+          "reviewedSha256": "9a0ccf0e8224324ee0073bd1c9aa2d71dba3fc8c1421255630be489129353990"
         },
         {
           "anchor": "position: 'absolute', top: 0, height: '100%'",
           "reviewedSha256": "197adaed3f5257b68420e52076eaf3e0c5d3e73659f395c52997cd830d0a75a5"
         },
         {
-          "anchor": "style={previewFrame}",
-          "reviewedSha256": "7da5a8496052ba8db2f890badef400d3f824e342a44b6663085223ad0ee27035"
+          "anchor": "style={mainPreviewFrame}",
+          "reviewedSha256": "701512b03b64c00e8470c311ca7de270c37e4517adf8260776bfec461369d0d1"
         },
         {
           "anchor": "left: seamLeft(seconds",
@@ -198,17 +198,17 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionLayerRows.tsx",
-      "reason": "Linked-layer height, track width, the create preview frame, and the join tick follow the saved height, live zoom, and drag time. A dragged or shifted lane adds translateY.",
-      "reviewer": "Cursor + junwei",
-      "reviewedAt": "2026-11-25",
+      "reason": "Linked-layer height, track width, the create preview frame, and the join tick follow the saved height, live zoom, and drag time. A dragged or shifted lane adds translateY. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance.",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-11-30",
       "snippets": [
         {
           "anchor": "width: props.duration * props.zoomPxPerSec",
-          "reviewedSha256": "c2eb4a00f3721f29fa951e2a69bdc900b36113c7c2b8be1d7843480425a51fa3"
+          "reviewedSha256": "ead22e4683e98393adb876fef6b1509191e41992a3db6469f92da68b0c0dbc0f"
         },
         {
-          "anchor": "style={props.createFrame}",
-          "reviewedSha256": "83b5e8922ce9a653fc88eadc91c3c98c946d3dfe45a03cc0491afd0d6ef20474"
+          "anchor": "style={layerPreviewFrame}",
+          "reviewedSha256": "d3d4a8534307916ea578cb7e90e278c8dfe2140eedd416460fe8d4e7040f31e1"
         },
         {
           "anchor": "left: seamLeft(mark",
@@ -441,6 +441,18 @@
         {
           "anchor": "--point-guide-left",
           "reviewedSha256": "914f34ee4418d813209c4b1d2a3247a5104cfc4a579f99093d4d84aca0591608"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/DesktopTranscriptionSegmentAdd.tsx",
+      "reason": "The addable segment wrapper preserves the existing display span left/width and speaker row frame. Only its text box gives the approved external 28px action an 8px gap; no segment positions or milliseconds change. Pixso 155:6932 confirmed by user, verified by real Electron bounding boxes and unchanged neighbor position.",
+      "reviewer": "Codex + junwei",
+      "reviewedAt": "2026-11-30",
+      "snippets": [
+        {
+          "anchor": "left: card.left",
+          "reviewedSha256": "6122156bb9fbc6192fd313124363f4fac6c5376a24cd63108f884cf8fee61f7e"
         }
       ]
     }

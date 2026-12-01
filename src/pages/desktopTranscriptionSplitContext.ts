@@ -59,7 +59,7 @@ export function annotationField(
   target: EventTarget | null,
 ): HTMLInputElement | HTMLTextAreaElement | null {
   if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return null;
-  if (!target.classList.contains('timeline-annotation-input')) return null;
+  if (!target.matches('.timeline-annotation-input, .desktop-tx-alignment-editor')) return null;
   return target;
 }
 

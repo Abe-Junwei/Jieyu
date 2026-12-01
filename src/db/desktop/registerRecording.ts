@@ -6,6 +6,7 @@ import { createMedia, listActiveMedia, mediaRelpath } from './media';
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface RecordingRegistration {
+  filename?: string;
   relpath: string;
   sha256: string;
   duration: number;
@@ -35,7 +36,12 @@ export function registerRecording(
     );
     const media =
       existing ??
-      createMedia(db, folder, { relpath, sha256: input.sha256, duration: input.duration });
+      createMedia(db, folder, {
+        relpath,
+        sha256: input.sha256,
+        duration: input.duration,
+        ...(input.filename === undefined ? {} : { filename: input.filename }),
+      });
     const hung = listManuscripts(db).find((item) => item.mediaId === media.id);
     if (hung) return { mediaId: media.id, manuscriptId: hung.id, created: false };
     const manuscript = createManuscript(db, { title: input.title, mediaId: media.id });

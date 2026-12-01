@@ -1,3 +1,8 @@
+/** Stable host for a unit's inline assignment editor; never a time coordinate. */
+export function alignmentEditorSlotId(unitId: string): string {
+  return `desktop-alignment-editor-${unitId}`;
+}
+
 /** A frozen waveform coordinate map. This gesture only produces a preview. */
 export function beginAlignmentPreview(
   event: AlignmentPointer,

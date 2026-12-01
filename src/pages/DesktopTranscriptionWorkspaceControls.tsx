@@ -7,7 +7,14 @@ import {
   type DesktopPlaybackUnit,
   type useDesktopTranscriptionMediaController,
 } from './useDesktopTranscriptionMediaController';
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+  type ReactNode,
+} from 'react';
 import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale, type Locale } from '../i18n';
@@ -71,6 +78,7 @@ export function DesktopRateControl(props: {
   locale: ReturnType<typeof useLocale>;
   rate: number;
   onChange: (rate: number) => void;
+  disabled?: boolean;
 }) {
   const rootRef = useRef<HTMLDetailsElement>(null);
   useDismissDetails(rootRef);
@@ -79,7 +87,15 @@ export function DesktopRateControl(props: {
   const label = tf(props.locale, 'transcription.wave.segmentSpeed', { rate: props.rate });
   return (
     <details ref={rootRef} className="desktop-tx-rate" data-testid="desktop-rate">
-      <summary className="desktop-tx-rate-trigger" aria-label={label}>
+      <summary
+        className="desktop-tx-rate-trigger"
+        aria-label={label}
+        aria-disabled={props.disabled}
+        tabIndex={props.disabled ? -1 : 0}
+        onClick={(event) => {
+          if (props.disabled) event.preventDefault();
+        }}
+      >
         <span>{currentLabel}</span>
         <JieyuIcon name="ChevronDown" aria-hidden className={JIEYU_ICON_INLINE} />
       </summary>
@@ -111,6 +127,7 @@ export function DesktopViewControls(props: {
   locale: ReturnType<typeof useLocale>;
   mode: WaveformDisplayMode;
   onChange: (mode: WaveformDisplayMode) => void;
+  disabled?: boolean;
 }) {
   const rootRef = useRef<HTMLDetailsElement>(null);
   const index = Math.max(
@@ -130,7 +147,15 @@ export function DesktopViewControls(props: {
       onToggle={(event) => setMenuOpen(event.currentTarget.open)}
     >
       <IconTipTrigger label={groupLabel} suspended={menuOpen}>
-        <summary className="desktop-tx-view-trigger" aria-label={`${groupLabel}：${currentLabel}`}>
+        <summary
+          className="desktop-tx-view-trigger"
+          aria-label={`${groupLabel}：${currentLabel}`}
+          aria-disabled={props.disabled}
+          tabIndex={props.disabled ? -1 : 0}
+          onClick={(event) => {
+            if (props.disabled) event.preventDefault();
+          }}
+        >
           <JieyuIcon name={current.icon} aria-hidden className={JIEYU_ICON_INLINE} />
           <JieyuIcon name="ChevronDown" aria-hidden className={JIEYU_ICON_INLINE} />
         </summary>
@@ -303,6 +328,8 @@ export function DesktopPlaybackControls({
   playback,
   compact,
   onToggleCompact,
+  actions,
+  noAudio = false,
   read,
   desktopCall,
 }: AutoSegmentInput & {
@@ -310,6 +337,8 @@ export function DesktopPlaybackControls({
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
   compact: boolean;
   onToggleCompact: () => void;
+  actions?: ReactNode;
+  noAudio?: boolean;
 }) {
   return (
     <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
@@ -333,6 +362,7 @@ export function DesktopPlaybackControls({
       <IconTipButton
         className="desktop-tx-icon"
         label={t(locale, 'transcription.wave.toolbar.rewind10')}
+        disabled={!playback.isReady}
         onClick={() => playback.seekBySeconds(-10)}
       >
         <JieyuIcon name="SkipBack" aria-hidden className={JIEYU_ICON_WAVE} />
@@ -340,17 +370,20 @@ export function DesktopPlaybackControls({
       <IconTipButton
         className="desktop-tx-icon"
         label={t(locale, 'transcription.wave.toolbar.forward10')}
+        disabled={!playback.isReady}
         onClick={() => playback.seekBySeconds(10)}
       >
         <JieyuIcon name="SkipForward" aria-hidden className={JIEYU_ICON_WAVE} />
       </IconTipButton>
       <DesktopRateControl
         locale={locale}
+        disabled={noAudio}
         rate={playback.playbackRate}
         onChange={playback.setPlaybackRate}
       />
       <IconTipButton
         className="desktop-tx-icon"
+        disabled={noAudio}
         aria-pressed={playback.loop}
         label={t(
           locale,
@@ -366,6 +399,7 @@ export function DesktopPlaybackControls({
         <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
         <input
           type="range"
+          disabled={noAudio}
           min={0}
           max={1}
           step={0.05}
@@ -377,7 +411,13 @@ export function DesktopPlaybackControls({
           onChange={(event) => playback.setVolume(Number(event.target.value))}
         />
       </label>
-      <PlaybackReadout duration={playback.duration} noAudio={false} />
+      {noAudio ? (
+        <span className="desktop-tx-readout" data-testid="desktop-playback-readout">
+          {t(locale, 'app.desktopTranscription.noMediaLinked')}
+        </span>
+      ) : (
+        <PlaybackReadout duration={playback.duration} noAudio={false} />
+      )}
       {playback.peakOverview ? (
         playback.loadError != null && (
           <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
@@ -385,6 +425,7 @@ export function DesktopPlaybackControls({
       ) : (
         <DesktopViewControls
           locale={locale}
+          disabled={noAudio}
           mode={playback.waveformDisplayMode}
           onChange={playback.setWaveformDisplayMode}
         />
@@ -400,6 +441,7 @@ export function DesktopPlaybackControls({
       >
         <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
       </IconTipButton>
+      {actions}
       {featureFlags.desktopTranscriptionAutoSegmentEnabled && (
         <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
       )}
@@ -420,7 +462,7 @@ export function DesktopWorkspaceZoom(props: {
   const { locale, zoom, unit } = props;
   if (!(zoom.fitPxPerSec > 0)) return null;
   return (
-    <div className={props.textAxis ? 'desktop-tx-bar' : 'desktop-tx-zoom-dock'}>
+    <div className={props.textAxis ? 'desktop-tx-text-zoom' : 'desktop-tx-zoom-dock'}>
       <DesktopZoomControls
         locale={locale}
         zoomPercent={zoom.zoomPercent}

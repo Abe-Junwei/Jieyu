@@ -42,17 +42,10 @@ export const enUSDictionary = {
     'The operation could not finish. Your content is kept; check and retry.',
   'app.desktopTranscription.untimedStale':
     'The text or order changed. Cancel and open a fresh preview.',
-  'app.desktopTranscription.reorderAnchorBlocked':
-    'This move would cross an aligned segment. Keep the paragraphs between the same two aligned anchors.',
-  'app.desktopTranscription.reorderSelectionBlocked':
-    'Select consecutive untimed paragraphs in one layer under the same parent, and choose a target under that parent.',
   'app.desktopTranscription.untimedUnknown':
     'The result is unknown. Keep this window open and retry to recover the same operation.',
   'app.desktopTranscription.insertAfter': 'Insert after paragraph {index}',
   'app.desktopTranscription.insertAtEnd': 'Insert at the end',
-  'app.desktopTranscription.reorderUntimed': 'Reorder paragraphs',
-  'app.desktopTranscription.moveAfter': 'Move after this paragraph',
-  'app.desktopTranscription.moveToStart': 'Move to the beginning',
   'app.desktopTranscription.confirmUntimed': 'Confirm',
   'app.desktopTranscription.clearAlignment': 'Clear time alignment',
   'app.desktopTranscription.clearAlignmentKept':
@@ -63,7 +56,6 @@ export const enUSDictionary = {
   'app.desktopTranscription.attachOutOfBounds':
     'These units or points exceed the recording. Adjust their times or choose a longer recording.',
   'app.desktopTranscription.assignPreview': 'Dragging previews a range. Confirm to assign it.',
-  'app.desktopTranscription.untimedGroup': 'Pending alignment · {count}',
   'app.desktopTranscription.untimedLabel': 'Untimed',
   'app.desktopTranscription.createTranscriptionLayer': 'Create transcription layer',
   'app.desktopTranscription.noTextLayers':
@@ -320,6 +312,9 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerHeaderExpand': 'Expand layer header',
   'app.desktopTranscription.waveformPlaceholder':
     'Waveform and timeline reuse follows later slice-1 tasks',
+  'app.desktopTranscription.addFirstParagraph': 'Add first paragraph',
+  'app.desktopTranscription.addAfterParagraph': 'Add paragraph after this one',
+  'app.desktopTranscription.emptyTextMessage': 'Add first paragraph',
   'app.desktopTranscription.startTitle': 'Start transcribing',
   'app.desktopTranscription.startMessage':
     'Import a recording, or start a text manuscript and link a recording later.',
@@ -350,7 +345,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerSwitchPending':
     'Switching layers. Try creating the segment again in a moment.',
   'app.desktopTranscription.edgeNotTouching': 'The two edges do not touch',
-  'app.desktopTranscription.edgeOrder': 'Cannot pass the next segment’s start',
+  'app.desktopTranscription.edgeOrder':
+    'The time order conflicts with the manuscript order. Check the start times of the preceding and following segments.',
   'app.desktopTranscription.edgeFailed': 'The time was not changed',
   'app.desktopTranscription.edgeRejected': '{reason} · stayed at {time}',
   'app.desktopTranscription.draftSaved': 'Draft saved. It is not applied yet.',
@@ -408,10 +404,21 @@ export const enUSDictionary = {
   'app.desktopTranscription.mediaRefreshFailed':
     'The recording link was changed, but the view could not refresh. Reopen the manuscript.',
   'app.desktopTranscription.detachFailed': 'Could not unlink the recording.',
+  'app.desktopTranscription.recordingPlaceholder': 'Choose a recording',
+  'app.desktopTranscription.recordingImportHint': 'Choose a new audio file from this computer',
+  'app.desktopTranscription.recordingPreserve': 'Keep text and segment order',
+  'app.desktopTranscription.recordingTimingHint':
+    'Assign time to each segment after linking. No time intervals are generated automatically.',
+  'app.desktopTranscription.pendingAlignment': 'Pending alignment',
+  'app.desktopTranscription.alignmentProgress': 'Alignment progress',
+  'app.desktopTranscription.alignmentSummary': '{aligned} aligned · {pending} pending',
+  'app.desktopTranscription.alignmentEmptyText': 'Click to enter text',
+  'app.desktopTranscription.alignmentBody': 'Segment text',
   'app.desktopTranscription.assignTime': 'Assign time',
   'app.desktopTranscription.assignTimeStart': 'Start',
   'app.desktopTranscription.assignTimeEnd': 'End',
-  'app.desktopTranscription.assignTimeInvalid': 'Enter an interval of at least 10 ms.',
+  'app.desktopTranscription.assignTimeInvalid':
+    'The segment must be at least 10 milliseconds long.',
   'app.desktopTranscription.assignTimeSave': 'Save time',
   'app.desktopTranscription.assignTimeRefreshFailed':
     'The time was saved, but the view could not refresh. Reopen the manuscript to see it.',

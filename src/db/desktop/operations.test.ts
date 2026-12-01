@@ -35,12 +35,18 @@ describe('desktop project operations', () => {
     mkdirSync(join(dir, 'notes'));
     writeFileSync(join(dir, 'notes', 'a.wav'), '');
     const created = openProject(dir);
-    const media = created.media.create({ relpath: 'notes/a.wav', sha256: 'aa', duration: 1.5 });
+    const media = created.media.create({
+      relpath: 'notes/a.wav',
+      sha256: 'aa',
+      duration: 1.5,
+      filename: '访谈录音.wav',
+    });
     const manuscript = created.manuscripts.create({ title: { zh: '文稿' }, mediaId: media.id });
     created.close();
 
     const reopened = openProject(dir);
     expect(reopened.media.get(media.id)).toEqual(media);
+    expect(reopened.media.get(media.id)?.filename).toBe('访谈录音.wav');
     expect(reopened.manuscripts.get(manuscript.id)?.mediaId).toBe(media.id);
     reopened.close();
   });

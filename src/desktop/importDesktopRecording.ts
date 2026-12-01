@@ -26,6 +26,7 @@ export async function registerImportedRecording(input: {
   );
   const registered = await client.registerRecording(sessionId, {
     relpath: picked.relpath,
+    filename: picked.filename,
     sha256: picked.sha256,
     duration: existing?.duration ?? (await recordingDuration(picked.url, input.durationOf)),
     title: { und: titleOf(picked.filename) },

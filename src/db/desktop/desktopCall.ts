@@ -2,7 +2,6 @@ import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
 import { previewAttachMedia, attachManuscriptMedia } from './manuscriptMedia';
 import { createUntimedUnits, untimedInsertPreview } from './unitUntimedCreate';
-import { reorderUnits, reorderPreview } from './unitReorder';
 import { clearAlignmentPreview, clearAlignment } from './unitAlignment';
 import { previewDetachMedia } from './manuscriptMedia';
 import { assertUnitViewEdit, prepareUnitViewEdit, VIEW_EDIT_METHODS } from './unitViewScope';
@@ -922,12 +921,6 @@ const operationHandlers = {
       );
     },
   },
-  'units.reorderPreview': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['units.reorderPreview']['check']>,
-    ) => reorderPreview(ctx.db, input),
-  },
   'units.reorder': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.reorder']['check']>) => {
       const { operationId, ...payload } = input;
@@ -940,10 +933,8 @@ const operationHandlers = {
           manuscriptId: () => manuscriptIdOf(ctx.db, payload.unitIds[0]!),
         },
         () => {
-          const result = reorderUnits(ctx.db, payload);
-          if (result.undo)
-            rememberSessionEdit(ctx.sessionId, { kind: 'reorder', undo: result.undo });
-          return result.units;
+          // Old operation IDs can still return their persisted receipt above.
+          throw new Error('paragraph reordering has been removed');
         },
       );
     },

@@ -85,6 +85,7 @@ describe('DesktopTranscriptionWorkspacePage', () => {
     expect(screen.queryByText('这个文件夹里还没有文稿')).toBeNull();
     expect(screen.queryByRole('button', { name: '打开文件夹' })).toBeNull();
     expect(screen.queryByTestId('desktop-no-audio-bar')).toBeNull();
+    expect(screen.queryByTestId('desktop-text-axis-status')).toBeNull();
     expect(screen.getByTestId('desktop-no-audio')).toBeTruthy();
     expect(screen.getByText('还没有录音')).toBeTruthy();
     expect(screen.getByTestId('side-pane-probe').textContent).toBe('absent');
@@ -156,6 +157,7 @@ describe('DesktopTranscriptionWorkspacePage', () => {
       expect(calls).toEqual(['media.list', 'recordings.register']);
     });
     expect(registered).toEqual({
+      filename: 'take.wav',
       relpath: 'media/abc.wav',
       sha256: 'abc',
       duration: 2,

@@ -22,10 +22,17 @@ export function groupUntimedUnits(
     const run = units.slice(start, i),
       first = run[0]!;
     if (
+      hasMedia ||
       run.some((row) => row.pendingGroup) ||
       ((hasMedia || hasTimed) && run.some((row) => (row.endTime - row.startTime) * zoom < 48))
     )
       groups.push({ id: first.id, units: run, startTime: first.startTime });
   }
   return groups;
+}
+
+export interface AlignmentDraft {
+  unitId: string;
+  startMs: number;
+  endMs: number;
 }

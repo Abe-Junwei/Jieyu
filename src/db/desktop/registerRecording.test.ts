@@ -35,6 +35,7 @@ describe('registerRecording', () => {
     const session = openDesktopSession(dir, [dir]);
     const input = {
       relpath: 'a.wav',
+      filename: '原始访谈.wav',
       sha256: 'aa',
       duration: 1.5,
       title: { und: 'a' },
@@ -46,6 +47,9 @@ describe('registerRecording', () => {
       created: boolean;
     };
     expect(first.created).toBe(true);
+    expect(callDesktopSession(session.sessionId, 'media.list', {})).toEqual([
+      expect.objectContaining({ filename: '原始访谈.wav', relpath: 'a.wav' }),
+    ]);
     const again = callDesktopSession(session.sessionId, 'recordings.register', input) as {
       manuscriptId: string;
       created: boolean;

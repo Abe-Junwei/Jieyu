@@ -290,7 +290,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
               draft.includes('\n') ||
               (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false)
             }
-            rows={Math.min(8, Math.max(2, draft.split('\n').length))}
+            rows={Math.min(8, Math.max(1, draft.split('\n').length))}
             value={draft}
             {...(placeholder !== undefined ? { placeholder } : {})}
             {...(contentDirection !== undefined ? { dir: contentDirection } : {})}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
 import { transcriptionSpeakerMenuItem } from './desktopTranscriptionSpeakerMenuItem';
@@ -29,6 +30,7 @@ const DELETE_COUNTS: Record<Exclude<keyof UnitDeletePreview, 'fingerprint'>, Dic
 
 export function DesktopTranscriptionEdgeChrome(props: {
   locale: Locale;
+  footer?: ReactNode;
   place: { index: number; total: number } | null;
   start: string;
   end: string;
@@ -85,6 +87,14 @@ export function DesktopTranscriptionEdgeChrome(props: {
 
   return (
     <>
+      {props.place === null && props.footer ? (
+        <div className="desktop-tx-status" data-testid="desktop-text-axis-status">
+          {props.hasMedia ? null : (
+            <span>{t(locale, 'app.desktopTranscription.noMediaLinked')}</span>
+          )}
+          {props.footer}
+        </div>
+      ) : null}
       {props.place === null ? null : (
         <div className="desktop-tx-status" data-testid="desktop-edge-status">
           <span>{tf(locale, 'app.desktopTranscription.segmentPlace', props.place)}</span>
@@ -150,6 +160,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
               </div>
             );
           })}
+          {props.footer}
         </div>
       )}
       {props.stale === null ? null : (

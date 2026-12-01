@@ -188,7 +188,7 @@ describe('useDesktopTranscriptionMediaController', () => {
   });
 });
 
-it('zooms and scrolls a text manuscript without a player or waveform', async () => {
+it.each([false, true])('zooms and scrolls without media, retained times=%s', async (timed) => {
   const tier = document.createElement('div');
   Object.defineProperty(tier, 'clientWidth', { value: 600 });
   Object.defineProperty(tier, 'scrollWidth', { value: 1200 });
@@ -201,21 +201,38 @@ it('zooms and scrolls a text manuscript without a player or waveform', async () 
     const { result } = renderHook(() =>
       useDesktopTranscriptionMediaController({
         mediaUrl: null,
-        units: [],
+        units: [{ id: 'retained', text: 'body', startTime: 0, endTime: 12, timed }],
         documentSpanSec: 12,
         selectedUnitId: null,
         tierContainerRef: ref,
         onSelectUnit: vi.fn(),
       }),
     );
-    expect(result.current.fitPxPerSec).toBe(50);
-    expect(result.current.zoomPxPerSec).toBe(50);
+    expect(result.current.fitPxPerSec).toBe(80);
+    expect(result.current.zoomPxPerSec).toBe(80);
     act(() => result.current.zoomToPercent(200));
-    expect(result.current.zoomPxPerSec).toBe(100);
+    expect(result.current.zoomPxPerSec).toBe(160);
     await vi.waitFor(() => expect(tier.scrollLeft).toBe(300));
     expect(result.current.duration).toBe(0);
   } finally {
     player.duration = oldDuration;
     player.isReady = oldReady;
   }
+});
+
+it('does not stretch a short text paragraph to fill the viewport', () => {
+  const tier = document.createElement('div');
+  Object.defineProperty(tier, 'clientWidth', { value: 1200 });
+  const ref = { current: tier };
+  const { result } = renderHook(() =>
+    useDesktopTranscriptionMediaController({
+      mediaUrl: null,
+      documentSpanSec: 0.4,
+      units: [{ id: 'short', startTime: 0, endTime: 0.4, text: '你好', timed: false }],
+      selectedUnitId: null,
+      tierContainerRef: ref,
+      onSelectUnit: vi.fn(),
+    }),
+  );
+  expect(result.current.zoomPxPerSec * 0.4).toBeLessThan(320);
 });

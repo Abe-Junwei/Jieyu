@@ -35,8 +35,8 @@ describe('placeSegments', () => {
       null,
     );
     expect(placed).toEqual([
-      { id: 'a', startTime: 0, endTime: 0.4, timed: false },
-      { id: 'b', startTime: 0.4, endTime: 0.6, timed: false },
+      { id: 'a', startTime: 0, endTime: 3.5, timed: false },
+      { id: 'b', startTime: 3.5, endTime: 7, timed: false },
     ]);
   });
 

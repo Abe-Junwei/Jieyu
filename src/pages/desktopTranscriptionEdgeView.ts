@@ -1,3 +1,4 @@
+import type { AlignmentDraft } from './desktopUntimedGroups';
 import type { CSSProperties } from 'react';
 import { t, tf, type Locale } from '../i18n';
 import {
@@ -176,4 +177,15 @@ export function edgePreviewTip(
       : preview.tip
         ? { text: preview.tip, x: preview.x, y: preview.y }
         : null;
+}
+
+/** Pure placement for temporary alignment geometry, only on layers sharing the target. */
+export function alignmentPreviewFrame(
+  draft: AlignmentDraft | undefined,
+  units: readonly { id: string }[],
+  zoom: number,
+): CSSProperties | null {
+  return draft && zoom > 0 && units.some((unit) => unit.id === draft.unitId)
+    ? { left: (draft.startMs / 1000) * zoom, width: ((draft.endMs - draft.startMs) / 1000) * zoom }
+    : null;
 }

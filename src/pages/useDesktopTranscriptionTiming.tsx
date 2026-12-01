@@ -143,12 +143,17 @@ export function useTranscriptionTiming(
     detachMedia: media.ask,
     alignment:
       featureFlags.desktopTranscriptionUntimedEnabled && shown ? { begin, range } : undefined,
+    preview:
+      featureFlags.desktopTranscriptionUntimedEnabled && shown && range
+        ? { unitId: shown.unitId, ...range }
+        : undefined,
     dialog: (
       <>
         {shown ? (
           <DesktopTranscriptionAssignTimeDialog
             key={`${shown.sessionId}/${shown.unitId}`}
             locale={locale}
+            unitId={shown.unitId}
             inline={featureFlags.desktopTranscriptionUntimedEnabled}
             frozen={unknown || saving}
             previewRange={range}

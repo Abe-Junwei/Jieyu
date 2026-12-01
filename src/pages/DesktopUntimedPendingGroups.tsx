@@ -1,116 +1,193 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
-import { t, tf, type Locale } from '../i18n';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { t, type Locale } from '../i18n';
+import { alignmentEditorSlotId } from './desktopAlignmentDrag';
 import { textKey } from './desktopTranscriptionTextKey';
 import type { UntimedGroup } from './desktopUntimedGroups';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
-/** Expand the full structural run without fabricating room on the waveform. */
+import type { LayerCardRef, LayerRowLayer } from './DesktopTranscriptionLayerRows';
+
+/** One structural queue per time owner; associated content stays with its host unit. */
 export function DesktopUntimedGroups(props: {
   locale: Locale;
   disabled?: boolean;
   layerId: string;
   groups: readonly UntimedGroup[];
+  allUnits?: readonly DesktopPlaybackUnit[];
+  layers?: readonly LayerRowLayer[];
   selectedIds: readonly string[];
+  editing?: LayerCardRef | null;
   draft: { unitId: string; text: string } | null;
   onPick: (
     unit: DesktopPlaybackUnit,
     event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean },
   ) => void;
+  onStartEdit?: (card: LayerCardRef, saved: string) => void;
+  onStopEdit?: () => void;
   onEdit: (key: string, text: string, saved: string) => void;
   onCommit: () => void;
   onCompose: (value: boolean) => void;
   onNext?: ((layerId: string, id: string, text: string, saved: string) => void) | undefined;
   onAssign?: ((id: string) => void) | undefined;
   onMenu: (id: string, event: React.MouseEvent<HTMLElement>) => void;
+  onRelatedMenu?: (card: LayerCardRef, name: string, event: React.MouseEvent<HTMLElement>) => void;
+  audioTools?: (layerId: string, id: string) => ReactNode;
 }) {
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const root = useRef<HTMLElement>(null);
+  const units = props.groups.flatMap((group) => group.units);
+  const all = props.allUnits ?? units;
   const primary = props.selectedIds[0];
-  const selectedGroup = props.groups.find((group) =>
-    group.units.some((unit) => unit.id === primary),
-  )?.id;
   useEffect(() => {
-    if (selectedGroup)
-      setOpen((current) =>
-        current[selectedGroup] ? current : { ...current, [selectedGroup]: true },
-      );
-  }, [selectedGroup, primary]);
-  function keyDown(event: KeyboardEvent<HTMLTextAreaElement>, unit: DesktopPlaybackUnit) {
+    if (primary)
+      root.current
+        ?.querySelector(`[data-unit-id="${CSS.escape(primary)}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
+  }, [primary]);
+  function keyDown(event: KeyboardEvent<HTMLTextAreaElement>, card: LayerCardRef, saved: string) {
     if (event.nativeEvent.isComposing) return;
-    if (event.key === 'Enter' && !event.shiftKey && props.onNext) {
+    if (
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      card.layerId === props.layerId &&
+      props.onNext
+    ) {
       event.preventDefault();
-      props.onNext(props.layerId, unit.id, event.currentTarget.value, unit.text);
+      props.onNext(card.layerId, card.unitId, event.currentTarget.value, saved);
     }
     if (event.key === 'Escape') {
       event.preventDefault();
-      props.onEdit(textKey(props.layerId, unit.id), unit.text, unit.text);
-      event.currentTarget.blur();
+      props.onEdit(textKey(card.layerId, card.unitId), saved, saved);
+      props.onStopEdit?.();
     }
   }
+  function content(card: LayerCardRef, saved: string, label?: string) {
+    const key = textKey(card.layerId, card.unitId);
+    const editing = props.editing?.layerId === card.layerId && props.editing.unitId === card.unitId;
+    return editing ? (
+      <textarea
+        className="desktop-tx-alignment-editor"
+        data-layer-id={card.layerId}
+        aria-label={label ?? t(props.locale, 'app.desktopTranscription.alignmentBody')}
+        disabled={props.disabled === true}
+        autoFocus
+        rows={1}
+        value={props.draft?.unitId === key ? props.draft.text : saved}
+        onChange={(event) => props.onEdit(key, event.target.value, saved)}
+        onBlur={props.onCommit}
+        onCompositionStart={() => props.onCompose(true)}
+        onCompositionEnd={() => props.onCompose(false)}
+        onKeyDown={(event) => keyDown(event, card, saved)}
+      />
+    ) : (
+      <button
+        type="button"
+        className="desktop-tx-alignment-content"
+        disabled={props.disabled === true}
+        onClick={() => props.onStartEdit?.(card, saved)}
+      >
+        {saved || t(props.locale, 'app.desktopTranscription.alignmentEmptyText')}
+      </button>
+    );
+  }
+  function details(unit: DesktopPlaybackUnit) {
+    return (
+      <div className="desktop-tx-alignment-details">
+        {(props.layers ?? [])
+          .filter(
+            (layer) =>
+              layer.tierType === 'symbolic-association' &&
+              layer.units.some((item) => item.id === unit.id),
+          )
+          .map((layer) => {
+            const related = layer.units.find((item) => item.id === unit.id)!;
+            const name = layer.name[props.locale] ?? Object.values(layer.name)[0] ?? layer.id;
+            const relatedCard = { layerId: layer.id, unitId: unit.id };
+            return (
+              <div
+                className="desktop-tx-alignment-detail"
+                data-related-layer={layer.id}
+                key={layer.id}
+                onContextMenu={(event) => {
+                  event.stopPropagation();
+                  props.onRelatedMenu?.(relatedCard, name, event);
+                }}
+              >
+                <span>{name}</span>
+                {layer.modality === 'audio'
+                  ? props.audioTools?.(layer.id, unit.id)
+                  : content(relatedCard, related.text, name)}
+              </div>
+            );
+          })}
+      </div>
+    );
+  }
   return (
-    <>
-      {props.groups.map((group) => (
-        <section className="desktop-tx-pending-group" data-layer-id={props.layerId} key={group.id}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-expanded={Boolean(open[group.id])}
-            onClick={() => setOpen((current) => ({ ...current, [group.id]: !current[group.id] }))}
-          >
-            {tf(props.locale, 'app.desktopTranscription.untimedGroup', {
-              count: group.units.length,
-            })}
-          </button>
-          {open[group.id] ? (
-            <ol>
-              {group.units.map((unit) => {
-                const key = textKey(props.layerId, unit.id),
-                  selected = props.selectedIds.includes(unit.id);
-                const text = props.draft?.unitId === key ? props.draft.text : unit.text;
-                return (
-                  <li
-                    key={unit.id}
-                    data-unit-id={unit.id}
-                    tabIndex={-1}
-                    onContextMenu={(event) => props.onMenu(unit.id, event)}
+    <section
+      ref={root}
+      data-allow-native-scroll="true"
+      className="desktop-tx-pending-group desktop-tx-alignment-list"
+      data-layer-id={props.layerId}
+    >
+      <ol className="desktop-tx-alignment-list__rows">
+        {units.map((unit) => {
+          const selected = props.selectedIds.includes(unit.id);
+          const card = { layerId: props.layerId, unitId: unit.id };
+          const editing =
+            props.editing?.layerId === props.layerId && props.editing.unitId === unit.id;
+          return (
+            <li
+              key={unit.id}
+              data-unit-id={unit.id}
+              data-selected={selected}
+              tabIndex={-1}
+              onContextMenu={(event) => props.onMenu(unit.id, event)}
+            >
+              <div className="desktop-tx-alignment-row">
+                <span className="desktop-tx-alignment-index">
+                  {String(all.findIndex((item) => item.id === unit.id) + 1).padStart(2, '0')}
+                </span>
+                {editing ? (
+                  content(card, unit.text)
+                ) : (
+                  <button
+                    type="button"
+                    className="desktop-tx-alignment-content"
+                    aria-pressed={selected}
+                    title={unit.text}
+                    onClick={(event) =>
+                      selected &&
+                      !event.metaKey &&
+                      !event.ctrlKey &&
+                      !event.shiftKey &&
+                      props.selectedIds.length === 1
+                        ? props.onStartEdit?.(card, unit.text)
+                        : props.onPick(unit, event)
+                    }
                   >
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      aria-pressed={selected}
-                      title={unit.text}
-                      onClick={(event) => props.onPick(unit, event)}
-                    >
-                      {unit.text || t(props.locale, 'app.desktopTranscription.untimedLabel')}
-                    </button>
-                    {props.onAssign ? (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={() => props.onAssign?.(unit.id)}
-                      >
-                        {t(props.locale, 'app.desktopTranscription.assignTime')}
-                      </button>
-                    ) : null}
-                    {selected ? (
-                      <textarea
-                        className="timeline-annotation-input"
-                        disabled={props.disabled === true}
-                        autoFocus={unit.id === primary}
-                        rows={Math.min(8, Math.max(2, text.split('\n').length))}
-                        value={text}
-                        onChange={(event) => props.onEdit(key, event.target.value, unit.text)}
-                        onBlur={props.onCommit}
-                        onCompositionStart={() => props.onCompose(true)}
-                        onCompositionEnd={() => props.onCompose(false)}
-                        onKeyDown={(event) => keyDown(event, unit)}
-                      />
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ol>
-          ) : null}
-        </section>
-      ))}
-    </>
+                    {unit.text || t(props.locale, 'app.desktopTranscription.untimedLabel')}
+                  </button>
+                )}
+                {selected && props.selectedIds.length === 1 && props.onAssign ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary desktop-tx-assign-time"
+                    disabled={props.disabled === true}
+                    onClick={() => props.onAssign?.(unit.id)}
+                  >
+                    {t(props.locale, 'app.desktopTranscription.assignTime')}
+                  </button>
+                ) : (
+                  <span className="desktop-tx-alignment-state">
+                    {t(props.locale, 'app.desktopTranscription.pendingAlignment')}
+                  </span>
+                )}
+              </div>
+              <div className="desktop-tx-alignment-slot" id={alignmentEditorSlotId(unit.id)} />
+              {selected && props.selectedIds.length === 1 ? details(unit) : null}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }

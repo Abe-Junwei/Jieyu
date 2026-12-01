@@ -1,8 +1,10 @@
+import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
 import type { UntimedGroup } from './desktopUntimedGroups';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
 import type { ComponentProps } from 'react';
+import { tf, type Locale } from '../i18n';
 import { featureFlags } from '../ai/config/featureFlags';
 import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
 import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
@@ -49,6 +51,8 @@ export function DesktopTranscriptionMainCards({
     | 'onComposeBody'
     | 'onNextBody'
     | 'bodyDisabled'
+    | 'onAddUntimed'
+    | 'addDisabled'
   >;
   edges: ReturnType<typeof useDesktopTranscriptionEdgeController>;
   duration: number;
@@ -83,76 +87,90 @@ export function DesktopTranscriptionMainCards({
             props.bodyDraft?.unitId === keyOf(unit.id) ? props.bodyDraft.text : unit.text;
           const painted = mainAnnotationStyle(props.layers, props.layerId);
           return (
-            <TimelineAnnotationItem
-              editorDisabled={props.bodyDisabled === true}
+            <DesktopTranscriptionSegmentAdd
               key={unit.id}
-              unitId={unit.id}
-              left={frame.left ?? 0}
-              width={frame.width ?? 0}
-              isSelected={shownSelected}
-              isActive={active}
-              isCompact={props.view.compact}
-              skipProcessing={unit.skipProcessing === true}
-              title={unit.text}
-              draft={draft}
-              {...(typeof unit.confidence === 'number' ? { confidence: unit.confidence } : {})}
-              {...(painted === undefined ? {} : { layerStyle: painted })}
-              {...(props.layerId === null ? {} : speakerPaint(props.lanes, props.layerId, unit.id))}
-              onClick={(event) => {
-                if (
-                  event.target instanceof Element &&
-                  event.target.closest('input, textarea, [contenteditable="true"]')
-                )
-                  return;
-                if (
-                  featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                  (event.metaKey || event.ctrlKey || event.shiftKey)
-                ) {
-                  props.onSelectUnit(unit, event);
-                  return;
-                }
-                if (selected && focus === null && props.selectedUnitIds.length === 1) {
-                  openEdit(mainCard(unit.id), unit.text);
-                  return;
-                }
-                if (selected) {
-                  props.onLeave(() => {
-                    resetMainFocus();
-                    props.onSelectUnit(unit);
-                  });
-                  return;
-                }
-                props.onSelectUnit(unit);
-              }}
-              {...metadataPaint(props.lanes, props.layerId, unit.id)}
-              onContextMenu={(event) => edges.openMenu(unit.id, event)}
-              onDoubleClick={ignoreAnnotationEvent}
-              resizable={unit.timed !== false}
-              onResizeStartPointerDown={(event) => edges.beginDrag(unit.id, 'start', event)}
-              onResizeEndPointerDown={(event) => edges.beginDrag(unit.id, 'end', event)}
-              onChange={(event) => props.onEditBody(keyOf(unit.id), event.target.value, unit.text)}
-              onCompositionStart={() => props.onComposeBody(true)}
-              onCompositionEnd={() => props.onComposeBody(false)}
-              onBlur={commitBody}
-              onKeyDown={(event) =>
-                restoreBody(
-                  props.onEditBody,
-                  keyOf(unit.id),
-                  unit,
-                  event,
-                  () => stopEdit(),
-                  props.onNextBody && props.layerId
-                    ? () =>
-                        props.onNextBody?.(
-                          props.layerId!,
-                          unit.id,
-                          event.currentTarget.value,
-                          unit.text,
-                        )
-                    : undefined,
-                )
+              disabled={props.addDisabled === true}
+              onAdd={
+                props.onAddUntimed && props.layerId
+                  ? () => props.onAddUntimed?.(props.layerId!, unit.id)
+                  : undefined
               }
-            />
+            >
+              <TimelineAnnotationItem
+                editorDisabled={props.bodyDisabled === true}
+                key={unit.id}
+                unitId={unit.id}
+                left={frame.left ?? 0}
+                width={frame.width ?? 0}
+                isSelected={shownSelected}
+                isActive={active}
+                isCompact={props.view.compact}
+                skipProcessing={unit.skipProcessing === true}
+                title={unit.text}
+                draft={draft}
+                {...(typeof unit.confidence === 'number' ? { confidence: unit.confidence } : {})}
+                {...(painted === undefined ? {} : { layerStyle: painted })}
+                {...(props.layerId === null
+                  ? {}
+                  : speakerPaint(props.lanes, props.layerId, unit.id))}
+                onClick={(event) => {
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest('input, textarea, [contenteditable="true"]')
+                  )
+                    return;
+                  if (
+                    featureFlags.desktopTranscriptionBatchEditingEnabled &&
+                    (event.metaKey || event.ctrlKey || event.shiftKey)
+                  ) {
+                    props.onSelectUnit(unit, event);
+                    return;
+                  }
+                  if (selected && focus === null && props.selectedUnitIds.length === 1) {
+                    openEdit(mainCard(unit.id), unit.text);
+                    return;
+                  }
+                  if (selected) {
+                    props.onLeave(() => {
+                      resetMainFocus();
+                      props.onSelectUnit(unit);
+                    });
+                    return;
+                  }
+                  props.onSelectUnit(unit);
+                }}
+                {...metadataPaint(props.lanes, props.layerId, unit.id)}
+                onContextMenu={(event) => edges.openMenu(unit.id, event)}
+                onDoubleClick={ignoreAnnotationEvent}
+                resizable={unit.timed !== false}
+                onResizeStartPointerDown={(event) => edges.beginDrag(unit.id, 'start', event)}
+                onResizeEndPointerDown={(event) => edges.beginDrag(unit.id, 'end', event)}
+                onChange={(event) =>
+                  props.onEditBody(keyOf(unit.id), event.target.value, unit.text)
+                }
+                onCompositionStart={() => props.onComposeBody(true)}
+                onCompositionEnd={() => props.onComposeBody(false)}
+                onBlur={commitBody}
+                onKeyDown={(event) =>
+                  restoreBody(
+                    props.onEditBody,
+                    keyOf(unit.id),
+                    unit,
+                    event,
+                    () => stopEdit(),
+                    props.onNextBody && props.layerId
+                      ? () =>
+                          props.onNextBody?.(
+                            props.layerId!,
+                            unit.id,
+                            event.currentTarget.value,
+                            unit.text,
+                          )
+                      : undefined,
+                  )
+                }
+              />
+            </DesktopTranscriptionSegmentAdd>
           );
         })}
     </>
@@ -162,24 +180,35 @@ export function DesktopTranscriptionMainCards({
 export function DesktopTranscriptionMainPendingGroups({
   source,
   groups,
-  focus,
   onPick,
   onCommit,
-  onMenu,
+  openMenu,
+  editing,
+  onStartEdit,
+  onStopEdit,
 }: {
   source: ComponentProps<typeof DesktopTranscriptionLane>;
   groups: readonly UntimedGroup[];
-  focus: LayerCardRef | null;
+  editing: LayerCardRef | null;
+  onStartEdit: (card: LayerCardRef, text: string) => void;
+  onStopEdit: () => void;
   onPick: (unit: DesktopPlaybackUnit, event: SelectionModifiers) => void;
   onCommit: () => void;
-  onMenu: (id: string, event: React.MouseEvent<HTMLElement>) => void;
+  openMenu: ReturnType<typeof useDesktopTranscriptionEdgeController>['openMenu'];
 }) {
   return source.layerId && groups.length ? (
     <DesktopUntimedGroups
       locale={source.locale}
       layerId={source.layerId}
       groups={groups}
-      selectedIds={focus === null ? source.selectedUnitIds : []}
+      selectedIds={source.selectedUnitIds}
+      allUnits={source.units}
+      layers={source.layers ?? []}
+      editing={editing}
+      onStartEdit={onStartEdit}
+      onStopEdit={onStopEdit}
+      onRelatedMenu={(card, name, event) => openMenu(card.unitId, event, card.layerId, name, false)}
+      {...(source.audioTools ? { audioTools: source.audioTools } : {})}
       disabled={source.bodyDisabled === true}
       draft={source.bodyDraft}
       onPick={onPick}
@@ -188,7 +217,30 @@ export function DesktopTranscriptionMainPendingGroups({
       onCompose={source.onComposeBody}
       onNext={source.onNextBody}
       onAssign={source.hasAudio ? source.onAssignTime : undefined}
-      onMenu={onMenu}
+      onMenu={(id, event) => openMenu(id, event)}
     />
   ) : null;
+}
+
+/** Footer count uses stored timing flags, never interpolated display spans. */
+export function alignmentSummary(
+  locale: Locale,
+  hasAudio: boolean,
+  units: readonly DesktopPlaybackUnit[],
+) {
+  const pending = units.filter((unit) => unit.timed === false).length;
+  return hasAudio && pending ? (
+    <span className="desktop-tx-alignment-summary">
+      {tf(locale, 'app.desktopTranscription.alignmentSummary', {
+        aligned: units.length - pending,
+        pending,
+      })}
+    </span>
+  ) : null;
+}
+
+export function segmentPlace(units: readonly { id: string }[], selectedId: string | null) {
+  return selectedId === null
+    ? null
+    : { index: units.findIndex((unit) => unit.id === selectedId) + 1, total: units.length };
 }

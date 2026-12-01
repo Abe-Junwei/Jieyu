@@ -14,19 +14,15 @@ export function untimedCommandView({
   error,
   currentOffer,
   title,
-  afterId,
-  layer,
   hasPendingNext,
   ask,
   execute,
   cancel,
   setTitle,
-  setAfterId,
   retryNext,
 }: {
   input: {
     locale: Locale;
-    selectedIds: readonly string[];
     hasAudio?: boolean;
     attachRecording?: () => void;
     detachRecording?: () => void;
@@ -35,16 +31,13 @@ export function untimedCommandView({
   busy: boolean;
   frozen: boolean;
   error: string;
-  currentOffer: UntimedCommandOffer | null;
+  currentOffer: Exclude<UntimedCommandOffer, { kind: 'add' }> | null;
   title: string;
-  afterId: string;
-  layer: { units: readonly { id: string; text: string }[] } | undefined;
   hasPendingNext: boolean;
-  ask: (kind: 'paste' | 'new' | 'order' | 'add') => Promise<void>;
+  ask: (kind: 'paste' | 'new' | 'add') => Promise<void>;
   execute: (texts?: string[]) => Promise<void>;
   cancel: () => void;
   setTitle: (value: string) => void;
-  setAfterId: (value: string) => void;
   retryNext: () => void;
 }) {
   return {
@@ -66,24 +59,10 @@ export function untimedCommandView({
         >
           {t(input.locale, 'app.desktopTranscription.pasteText')}
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={!owns || busy || frozen}
-          onClick={() => {
-            void ask('add');
-          }}
-        >
-          {t(input.locale, 'app.desktopTranscription.addUntimed')}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={!owns || !input.selectedIds.length || busy || frozen}
-          onClick={() => void ask('order')}
-        >
-          {t(input.locale, 'app.desktopTranscription.reorderUntimed')}
-        </button>
+      </div>
+    ) : null,
+    notice: (
+      <>
         {error && !currentOffer ? (
           <p role="alert">
             {error}
@@ -101,8 +80,8 @@ export function untimedCommandView({
             ) : null}
           </p>
         ) : null}
-      </div>
-    ) : null,
+      </>
+    ),
     dialog:
       currentOffer?.kind === 'paste' ? (
         <DesktopUntimedPasteDialog
@@ -122,12 +101,7 @@ export function untimedCommandView({
           compact
           className="desktop-tx-orthography-dialog"
           bodyClassName="desktop-tx-orthography-form"
-          title={t(
-            input.locale,
-            currentOffer.kind === 'new'
-              ? 'app.desktopTranscription.newTextManuscript'
-              : 'app.desktopTranscription.reorderUntimed',
-          )}
+          title={t(input.locale, 'app.desktopTranscription.newTextManuscript')}
           closeLabel={t(input.locale, 'app.desktopTranscription.cancel')}
           onClose={cancel}
           footer={
@@ -143,7 +117,7 @@ export function untimedCommandView({
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={busy || (currentOffer.kind === 'new' && !title.trim())}
+                disabled={busy || !title.trim()}
                 onClick={() => void execute()}
               >
                 {t(
@@ -154,36 +128,15 @@ export function untimedCommandView({
             </>
           }
         >
-          {currentOffer.kind === 'new' ? (
-            <label>
-              {t(input.locale, 'app.desktopTranscription.textManuscriptTitle')}
-              <input
-                autoFocus
-                value={title}
-                disabled={busy || frozen}
-                onChange={(event) => setTitle(event.target.value)}
-              />
-            </label>
-          ) : (
-            <label>
-              {t(input.locale, 'app.desktopTranscription.moveAfter')}
-              <select
-                aria-label={t(input.locale, 'app.desktopTranscription.moveAfter')}
-                value={afterId}
-                disabled={busy || frozen}
-                onChange={(event) => setAfterId(event.target.value)}
-              >
-                <option value="">{t(input.locale, 'app.desktopTranscription.moveToStart')}</option>
-                {layer?.units
-                  .filter((row) => !currentOffer.unitIds.includes(row.id))
-                  .map((row, i) => (
-                    <option key={row.id} value={row.id}>
-                      {i + 1}. {row.text || row.id}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
+          <label>
+            {t(input.locale, 'app.desktopTranscription.textManuscriptTitle')}
+            <input
+              autoFocus
+              value={title}
+              disabled={busy || frozen}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
           {error ? <p role="alert">{error}</p> : null}
         </ModalPanel>
       ) : null,

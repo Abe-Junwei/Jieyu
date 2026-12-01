@@ -1,7 +1,6 @@
 import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
 import type { UntimedCreateInput } from './unitUntimedCreate';
-import type { UnitReorderInput } from './unitReorder';
 import type { UnitViewScope } from './operationContract';
 import type { UnitNotesInput } from './unitNotes';
 import type { BridgeCreate, LanguageEnsure, OrthographyCreate } from './catalog';
@@ -53,7 +52,6 @@ type EditMethod =
   | 'manuscripts.detachMedia'
   | 'units.clearAlignment'
   | 'units.createUntimed'
-  | 'units.reorder'
   | 'manuscripts.attachMedia'
   | 'units.saveAndNext'
   | 'manuscripts.createText';
@@ -84,7 +82,6 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.assignTime': 'assignTime',
   'units.clearAlignment': 'clearAlignment',
   'units.createUntimed': 'createUntimed',
-  'units.reorder': 'reorder',
   'manuscripts.attachMedia': 'attachMedia',
   'units.saveAndNext': 'saveAndNext',
   'manuscripts.createText': 'createText',
@@ -290,10 +287,6 @@ export function createDesktopClient(bridge: DesktopBridge) {
     ) => once(sessionId, 'units.untimedInsertPreview', input),
     createUntimedUnits: (sessionId: string, input: UntimedCreateInput, operationId?: string) =>
       receipted(sessionId, 'units.createUntimed', { ...input }, operationId),
-    previewReorder: (sessionId: string, input: UnitReorderInput) =>
-      once(sessionId, 'units.reorderPreview', input),
-    reorderUnits: (sessionId: string, input: UnitReorderInput, operationId?: string) =>
-      receipted(sessionId, 'units.reorder', { ...input }, operationId),
     previewClearAlignment: (sessionId: string, unitId: string) =>
       once(sessionId, 'units.clearAlignmentPreview', { unitId }),
     clearUnitAlignment: (

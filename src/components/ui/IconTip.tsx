@@ -160,7 +160,8 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
       const node = hostRef.current;
       if (!node?.isConnected) return false;
       const rect = node.getBoundingClientRect();
-      return rect.width > 0 || rect.height > 0;
+      const style = getComputedStyle(node);
+      return (rect.width > 0 || rect.height > 0) && style.opacity !== '0' && style.visibility !== 'hidden';
     };
     const move = () => {
       if (!anchorVisible()) {
@@ -172,12 +173,12 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
       setPlace(measure(hostRef.current as HTMLElement, corner));
     };
     const onPointer = (event: globalThis.PointerEvent) => {
-      if (holds(event.target, hostRef.current) || holds(event.target, tipRef.current)) {
-        clearClose();
-        return;
-      }
       if (!anchorVisible()) {
         api.current.close();
+        return;
+      }
+      if (holds(event.target, hostRef.current) || holds(event.target, tipRef.current)) {
+        clearClose();
         return;
       }
       armClose();
@@ -185,11 +186,16 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('scroll', move, true);
     window.addEventListener('resize', move);
+    const onFocusIn = (event: globalThis.FocusEvent) => {
+      if (!holds(event.target, hostRef.current) && !holds(event.target, tipRef.current)) api.current.close();
+    };
+    window.addEventListener('focusin', onFocusIn);
     window.addEventListener('pointermove', onPointer);
     return () => {
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('scroll', move, true);
       window.removeEventListener('resize', move);
+      window.removeEventListener('focusin', onFocusIn);
       window.removeEventListener('pointermove', onPointer);
     };
   }, [place, corner]);

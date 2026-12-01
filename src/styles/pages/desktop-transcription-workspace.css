@@ -1219,6 +1219,7 @@
 }
 
 .desktop-tx-bar .desktop-tx-zoom :is(button, input),
+.desktop-tx-text-zoom .desktop-tx-zoom :is(button, input),
 .desktop-tx-zoom-dock[data-hovered] .desktop-tx-zoom :is(button, input),
 .desktop-tx-zoom-dock:focus-within .desktop-tx-zoom :is(button, input) {
   pointer-events: auto;
@@ -1578,6 +1579,9 @@
 
 .desktop-tx-lane .timeline-annotation > .timeline-draft-editor-surface {
   position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
   flex: 1;
   min-width: 0;
   align-self: stretch;
@@ -2235,6 +2239,7 @@
   width: 0;
   min-width: 0;
   max-width: 100%;
+  max-height: 100%;
   overflow: hidden auto;
   scrollbar-width: none;
   text-overflow: clip;
@@ -2274,7 +2279,7 @@
   .desktop-tx-lane .timeline-annotation > span.timeline-annotation-text {
     white-space: normal;
     overflow-wrap: anywhere;
-    max-height: min(calc(1.4em * 2), calc(100cqh - 4px));
+    max-height: min(calc(1.4em * 2), 100%);
     overflow: hidden auto;
     animation-name: tx-text-fade, tx-text-fade;
     animation-timeline: scroll(self inline), scroll(self block);
@@ -2692,6 +2697,11 @@
   font: inherit;
   min-width: 0;
   width: 100%;
+}
+
+.desktop-tx-layer-list__rename input:focus,
+.desktop-tx-orthography-form input:focus {
+  border-color: var(--text-secondary);
 }
 
 .desktop-tx-orthography-form input[readonly] {
@@ -3406,7 +3416,6 @@
   padding: 8px 12px;
 }
 
-.desktop-tx-alignment-mode,
 .desktop-tx-pending-group {
   padding: 12px;
   background: var(--surface-panel);
@@ -3438,7 +3447,10 @@
   overflow-x: auto;
 }
 
-.desktop-tx-lane textarea.timeline-annotation-input {
+.desktop-tx-lane .timeline-annotation textarea.timeline-annotation-input {
+  field-sizing: content;
+  height: auto;
+  max-height: 100%;
   white-space: pre-wrap;
   resize: none;
   overflow-y: auto;
@@ -3497,32 +3509,499 @@
   pointer-events: none;
 }
 
-.desktop-tx-alignment-mode h3,
-.desktop-tx-alignment-mode p {
-  margin: 0 0 8px;
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.desktop-tx-alignment-mode .desktop-tx-orthography-form {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
-}
-
-.desktop-tx-alignment-mode label {
-  width: 160px;
-}
-
-.desktop-tx-alignment-mode .desktop-tx-untimed-actions {
-  padding: 8px 0 0;
-}
-
 .desktop-tx-split-fields {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.desktop-tx-empty-layer {
+  gap: 12px;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 12px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* One header: playback stays in its recording-mode position; batch actions occupy the right. */
+.desktop-tx-bar:has(> .desktop-tx-untimed-actions) {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 61px;
+  padding-block: 8px;
+}
+
+.desktop-tx-bar > .desktop-tx-untimed-actions {
+  margin-left: auto;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--border-soft);
+}
+
+.desktop-tx-rate-trigger[aria-disabled='true'],
+.desktop-tx-view-trigger[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.desktop-tx-text-zoom {
+  margin-left: auto;
+}
+
+.desktop-tx-status:has(.desktop-tx-text-zoom) {
+  flex-wrap: wrap;
+}
+
+.desktop-tx-add-paragraph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--chrome-rail-active);
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.desktop-tx-add-paragraph svg {
+  width: 14px;
+  height: 14px;
+}
+
+.desktop-tx-add-paragraph:enabled:hover {
+  border-color: var(--border-control);
+  color: var(--text-primary);
+}
+
+.desktop-tx-addable-segment {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  container-name: tx-addable;
+  container-type: inline-size;
+}
+
+.desktop-tx-addable-segment > .timeline-annotation {
+  top: 0;
+  bottom: 0;
+}
+
+.desktop-tx-addable-segment > .desktop-tx-add-paragraph,
+.desktop-tx-addable-segment > .jieyu-icon-tip-host {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.desktop-tx-addable-segment:hover,
+.desktop-tx-addable-segment:focus-within,
+.desktop-tx-addable-segment:has(.timeline-annotation-selected) {
+  z-index: 20;
+}
+
+.desktop-tx-addable-segment:is(:hover, :focus-within) > .timeline-annotation {
+  max-width: calc(100% - 40px);
+}
+
+.desktop-tx-addable-segment:is(:hover, :focus-within) > .desktop-tx-add-paragraph,
+.desktop-tx-addable-segment:is(:hover, :focus-within) > .jieyu-icon-tip-host {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The text box ends before the action slot; timed edge handles keep the original span. */
+.desktop-tx-addable-segment:is(:hover, :focus-within) .timeline-annotation-resize-handle-end {
+  right: -40px;
+}
+
+.desktop-tx-addable-segment[data-untimed='true']:has(.timeline-annotation-active) {
+  min-width: 280px;
+}
+
+@container tx-addable (width < 96px) {
+  .desktop-tx-addable-segment > .desktop-tx-add-paragraph,
+  .desktop-tx-addable-segment > .jieyu-icon-tip-host {
+    display: none;
+  }
+
+  .desktop-tx-addable-segment:is(:hover, :focus-within) > .timeline-annotation {
+    max-width: 100%;
+  }
+
+  .desktop-tx-addable-segment:is(:hover, :focus-within) .timeline-annotation-resize-handle-end {
+    right: 0;
+  }
+}
+
+.desktop-tx-addable-segment:has(.timeline-annotation-active) {
+  background: var(--surface-panel);
+  border-radius: var(--radius-sm);
+}
+
+.desktop-tx-bar .desktop-tx-icon:disabled,
+.desktop-tx-bar .desktop-tx-volume:has(input:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Pixso 157:4 / 157:157 / 157:902: a compact media band and one queue per owner. */
+.desktop-tx-recording-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.desktop-tx-recording-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.desktop-tx-recording-field {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.desktop-tx-recording-field select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 400;
+}
+
+.desktop-tx-recording-import {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.desktop-tx-recording-import .btn {
+  flex: none;
+  width: auto;
+  min-width: 120px;
+}
+
+.desktop-tx-recording-import span,
+.desktop-tx-recording-note p {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.desktop-tx-recording-note {
+  margin-block: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-canvas);
+}
+
+.desktop-tx-recording-note strong {
+  font-size: 13px;
+}
+
+.desktop-tx-recording-note p {
+  margin: 4px 0 0;
+}
+
+.desktop-tx-workspace.is-aligning .desktop-tx-waveband,
+.desktop-tx-workspace.is-aligning .desktop-tx-wave-host {
+  flex-shrink: 0;
+  height: 144px;
+}
+
+.desktop-tx-workspace.is-aligning .desktop-tx-tiers {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.desktop-tx-workspace.is-aligning .desktop-tx-lane {
+  flex-shrink: 0;
+}
+
+.desktop-tx-alignment-list.desktop-tx-pending-group {
+  display: flex;
+  flex: 1 0 280px;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+
+.desktop-tx-alignment-list ol.desktop-tx-alignment-list__rows {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.desktop-tx-alignment-list__rows > li {
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.desktop-tx-alignment-list__rows > li[data-selected='true'] {
+  background: color-mix(in srgb, var(--brand-tint) 55%, var(--surface-panel));
+  box-shadow: inset 3px 0 var(--brand-solid);
+}
+
+.desktop-tx-alignment-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 63px;
+}
+
+.desktop-tx-alignment-index,
+.desktop-tx-alignment-state {
+  flex: none;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.desktop-tx-alignment-index {
+  width: 32px;
+}
+
+.desktop-tx-alignment-content {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.desktop-tx-alignment-content[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+.desktop-tx-alignment-content:hover {
+  color: var(--secondary);
+}
+
+.desktop-tx-alignment-content:focus-visible,
+.desktop-tx-alignment-editor:focus-visible,
+.desktop-tx-recording-field select:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.desktop-tx-alignment-editor {
+  field-sizing: content;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-height: 160px;
+  margin-block: 8px;
+  padding: 8px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  resize: none;
+  overflow-y: auto;
+}
+
+.desktop-tx-alignment-details {
+  display: grid;
+  gap: 12px;
+  padding: 0 0 20px 56px;
+}
+
+.desktop-tx-alignment-details:empty {
+  display: none;
+}
+
+.desktop-tx-alignment-detail {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 28px;
+}
+
+.desktop-tx-alignment-detail > span {
+  flex: 0 0 112px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.desktop-tx-alignment-detail .desktop-tx-alignment-content {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.desktop-tx-alignment-progress {
+  display: grid;
+  gap: 12px;
+  padding: 20px 16px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.desktop-tx-alignment-progress h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.desktop-tx-alignment-progress progress {
+  width: 100%;
+  height: 3px;
+  appearance: none;
+}
+
+.desktop-tx-alignment-progress progress::-webkit-progress-bar {
+  background: var(--border-soft);
+}
+
+.desktop-tx-alignment-progress progress::-webkit-progress-value {
+  background: var(--brand-solid);
+}
+
+.desktop-tx-alignment-summary {
+  margin-inline-start: auto;
+  color: var(--text-tertiary);
+}
+
+.desktop-tx-alignment-detail .oral-clip-index-short,
+.desktop-tx-alignment-detail .oral-clip-more,
+.desktop-tx-alignment-detail .oral-clip-mark {
+  display: none;
+}
+
+.desktop-tx-alignment-detail .oral-clip-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Assignment controls live in the selected pending unit; confirmed units use ordinary layers. */
+.desktop-tx-alignment-slot:empty {
+  display: none;
+}
+
+.desktop-tx-alignment-list__rows > li:has(.desktop-tx-alignment-mode) .desktop-tx-assign-time {
+  display: none;
+}
+
+.desktop-tx-alignment-slot .desktop-tx-alignment-mode {
+  margin-inline-start: 56px;
+  background: transparent;
+}
+
+.desktop-tx-alignment-mode {
+  padding: 0 0 16px;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}
+
+.desktop-tx-alignment-fields {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.desktop-tx-alignment-fields label {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.desktop-tx-alignment-fields input {
+  width: clamp(96px, 10vw, 126px);
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.desktop-tx-alignment-fields input:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.desktop-tx-alignment-fields .btn {
+  flex: none;
+}
+
+.desktop-tx-alignment-fields > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-tx-alignment-mode p[role='alert'] {
+  margin: 8px 0 0;
+  color: var(--state-danger-text);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+@media (max-width: 1100px) {
+  .desktop-tx-alignment-fields > span {
+    display: none;
+  }
+}
+
+.desktop-tx-workspace.is-aligning .desktop-tx-stage::before {
+  content: none;
+}
+
+.desktop-tx-workspace.is-aligning .desktop-tx-lane > .desktop-tx-layer-label,
+.desktop-tx-workspace.is-aligning .desktop-tx-waveband > .desktop-tx-band-label {
+  border-inline-end: 1px solid var(--border-subtle);
+}
+
+.desktop-tx-alignment-layer-preview {
+  height: calc(100% - 8px);
 }
