@@ -618,6 +618,8 @@ export function annotationStyle(layer: LayerRowLayer): CSSProperties | undefined
   ) {
     return undefined;
   }
+  if (typeof style.fontSize === 'string')
+    style.fontSize = `var(--tx-widget-preview-font, ${style.fontSize})`;
   return style;
 }
 

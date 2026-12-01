@@ -360,3 +360,10 @@ Research 沿用 design 中 ELAN Text Viewer／WAI Disclosure 结论。正式帮�
 - 原因：speakerPaint 仅从真实时间分轨的 card 读取 speakerId，无时间段不在该分轨中。改为从显示语段传入已保存 speakerId，主层与关联层共用；译文不重复显示身份，真实时间分轨逻辑保持。显式携带 speakerId 的显示类型与媒体分支一起补齐。
 - 定向 4 文件 24 用例通过，含无时间分轨卡时显示说话人、译文不重复及有／无录音转换不丢 speakerId 或产生时间。新测试修复前缺失 speakerName，修复后通过。
 - 真实 Electron en-US／zh-CN 2/2 通过：右键新建并指派无时间段、姓名初始焦点、上下表单几何、1px 边框与统一焦点、浅／深色截图、即时显示、speakers.list／units.list 读回、重新进入仍显示；startMs／endMs 保持 null。typecheck、严格 ESLint、architecture guard、CSS architecture／a11y／visual、desktop selectors、docs governance 通过。用户窗口热更新后待复测。
+
+### 手测修复：文字稿层高与字号联动不完整（2026-12-01）
+
+- 用户发现前次仅改高度仍不完整。当前窗口只读检查最小 28px 层高时，正文 span 实际高度为 0；原因除了内部 12px padding，还包括文字稿外框单独 top/bottom=12px。去除该外框特例，复用录音段已有 4px 间距；内部 padding 随层高缩到 2–12px，说话人条负边距共用。
+- 主层／关联层共享 annotationStyle 将已存字号接到现有 resize 预览变量；文本默认字号也接同变量。高度转字号、脚本系数、松手保存继续复用原有模块，不另建转换。
+- 扩展真实 Electron 层高用例：拖动预览 36px、松手及再进入仍 36px、最小 28px 高度字号 8px 且完整首行可见、从最小层高拖到 80px 预览 19px、Esc 恢复 8px。主层与有正文的译文层都验证。首次补充断言发现正文高度为 0；去除外框特例后按 Chromium 子像素容差 0.1px 判断完整行。
+- 最终 en-US／zh-CN 层高与 512 段多层布局 4/4 通过，p95=27.3／28.4ms，无 Long Tasks；已查看最小层高及多字号说话人共存截图。定向 4 文件 12 用例、typecheck、严格 ESLint、stylelint、CSS architecture／a11y／visual、desktop selectors、docs governance 通过。当前窗口热更新，人工验收待用户继续。

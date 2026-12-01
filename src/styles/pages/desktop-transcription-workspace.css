@@ -4028,10 +4028,10 @@
 }
 
 .desktop-tx-lane [data-text-layout='true'] .timeline-annotation {
+  --tx-text-padding: clamp(2px, calc(var(--lane-height, 96px) / 12), 12px);
   align-items: flex-start;
-  padding-block: 12px;
-  font-size: 14px;
-  line-height: 1.5;
+  padding-block: var(--tx-text-padding);
+  font-size: var(--tx-widget-preview-font, 14px);
   padding-inline: 8px
     calc(
       var(--tx-widget-target) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap)
@@ -4072,7 +4072,7 @@
   width: 40px;
   max-width: 40px;
   margin-inline-end: 8px;
-  margin-block: -12px;
+  margin-block: calc(-1 * var(--tx-text-padding));
 }
 
 .desktop-tx-retained-time-slot {
@@ -4101,7 +4101,7 @@
 
 [data-text-layout='true'] .timeline-annotation:has(.desktop-tx-retained-time-slot) {
   align-items: flex-start;
-  padding-block: 12px;
+  padding-block: var(--tx-text-padding);
 }
 
 [data-text-layout='true']
@@ -4124,11 +4124,6 @@
 .desktop-tx-clear-split-impact ul {
   max-height: 180px;
   overflow-y: auto;
-}
-
-.desktop-tx-addable-segment.is-text-layout {
-  top: 12px;
-  bottom: 12px;
 }
 
 /* Text cards reserve a right gutter even when a short time card would hide its badges. */

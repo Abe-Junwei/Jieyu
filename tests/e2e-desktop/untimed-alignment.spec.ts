@@ -1627,6 +1627,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         contentType: 'translation',
         hosts: [{ hostLayerId: layers[0]!.id }],
       });
+      const [firstUnit] = await desktopCall<Unit[]>(page, session, 'units.list', {
+        layerId: layers[0]!.id,
+      });
+      await desktopCall(page, session, 'units.updateText', {
+        unitId: firstUnit!.id,
+        textLayerId: linked.id,
+        text: 'translation resize sample',
+      });
       const refresh = async () => {
         await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
         await page.getByRole('link', { name: transcription }).click();
@@ -1642,6 +1650,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           steps: 4,
         });
         await expect.poll(async () => (await lane.boundingBox())!.height).toBe(before + 100);
+        await expect(lane.locator('.timeline-annotation').first()).toHaveCSS('font-size', '36px');
         await page.keyboard.press('Escape');
         await page.mouse.up();
         await expect.poll(async () => (await lane.boundingBox())!.height).toBe(before);
@@ -1667,6 +1676,29 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect.poll(async () => (await lane.boundingBox())!.height).toBe(before + 100);
         const card = lane.locator('.timeline-annotation').first();
         expect((await card.boundingBox())!.height).toBeGreaterThan(108);
+        const savedFont = await card.evaluate((n) => getComputedStyle(n).fontSize);
+        expect(savedFont).toBe('36px');
+        await desktopCall(page, session, 'layers.setHeight', { id, laneHeight: 28 });
+        await refresh();
+        await expect(card).toHaveCSS('font-size', '8px');
+        const line = card.locator('.timeline-annotation-text');
+        const fits = await line.evaluate((n) => ({
+          height: n.getBoundingClientRect().height,
+          line: parseFloat(getComputedStyle(n).lineHeight),
+        }));
+        expect(fits.height).toBeGreaterThanOrEqual(fits.line - 0.1);
+        const tinyGrip = (await lane.locator('.desktop-tx-lane-resize').boundingBox())!;
+        await page.mouse.move(tinyGrip.x + tinyGrip.width / 2, tinyGrip.y + tinyGrip.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(
+          tinyGrip.x + tinyGrip.width / 2,
+          tinyGrip.y + tinyGrip.height / 2 + 52,
+          { steps: 4 },
+        );
+        await expect(card).toHaveCSS('font-size', '19px');
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        await expect(card).toHaveCSS('font-size', '8px');
       }
       await page.screenshot({ path: test.info().outputPath(`text-lane-resize-${locale}.png`) });
     });
