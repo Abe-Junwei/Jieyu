@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T11:54:28.140Z",
-  "aggregate": "78a2e57077111d7b86b13b0ed717d03d6b1e866819a83ed1d6f3f6b6832d4e52",
+  "generatedAt": "2026-12-01T12:03:13.229Z",
+  "aggregate": "8e32dcd37454bc9ce104b44da42a1d8bd8fc0407c86462da3949f7a8c24a01dd",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -10,7 +10,7 @@
     "src/styles/components/orthography-builder.css": "d28ddf61ce0b32dbc95a1ed99f58a79dc7669d4fefda8a13d06afa887efbd116",
     "src/styles/components/project-file-list.css": "c19cb30ff5a012f4d558e831b01c49dc013e1c47291b8b4ccc4e7a3bf06c9c1e",
     "src/styles/foundation/context-menu.css": "e71ddffd732a8e7f574c6934b37dbc943d0a20c55002ea523dbd529d90241469",
-    "src/styles/foundation/control-primitives.css": "1f131f831c327cb6fb16d41d1881ce2e54edec54503a3f1eb8a61e88897242c8",
+    "src/styles/foundation/control-primitives.css": "45d9aa8a36195092352e38c42579c6dcc4ec667c7d2557d6176dc0d78a8ee8c4",
     "src/styles/foundation/dialog-shell.css": "003b970a1fc75d9f53fc61bd093770eef68d1b4b222149d4cef7101bde6611f1",
     "src/styles/foundation/global-toast.css": "af53a8828f0faaaba0c0e2fefa1e29589305e65c6990e041b51080c22ef4d71d",
     "src/styles/foundation/jieyu-icon.css": "5c21ac2a6d2a5ec44aa454a3564eda8099f092a0f25831255f0a95fae465b905",
@@ -29,7 +29,7 @@
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
-    "src/styles/pages/desktop-transcription-workspace.css": "086177c9117b6a4ceb289745fb92afe00c4e22823157069e44c75b3f9694eaeb",
+    "src/styles/pages/desktop-transcription-workspace.css": "0ecbae1d02c439ace19b29a362ba0ff29e6b6f7c271fa1f5060ff9ad58bc9060",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
     "src/styles/pages/language-metadata-workspace.css": "920a61a590082eeb16c266158d43ed4fb01039e831553bd3d40e6b55547b93ec",

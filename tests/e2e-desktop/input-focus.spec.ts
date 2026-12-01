@@ -99,3 +99,111 @@ test('text and independent controls use neutral focus cues', async () => {
     await app.close();
   }
 });
+
+test('focusable desktop controls never expose native pointer or keyboard outlines', async () => {
+  const app = await launchManualApp();
+  try {
+    const page = await app.firstWindow();
+    await page.getByRole('button', { name: 'Open folder', exact: true }).waitFor();
+    await page.evaluate(async () => {
+      for (const file of [
+        'pages/desktop-transcription-workspace',
+        'panels/settings-modal',
+        'ai-hub',
+        'panels/ai-chat-thread',
+      ]) {
+        await import(`/src/styles/${file}.css?import`);
+      }
+      const root = document.createElement('section');
+      root.id = 'focusable-regression';
+      root.className = 'desktop-tx-workspace';
+      root.style.cssText =
+        'position:fixed;inset:0;z-index:9999;overflow:auto;padding:24px;background:var(--surface-panel);display:grid;gap:12px';
+      root.innerHTML = `
+        <button data-case="button">Button</button>
+        <a data-case="link" href="#focusable-regression">Link</a>
+        <details class="desktop-tx-rate"><summary data-case="speed" class="desktop-tx-rate-trigger" tabindex="0">Speed</summary></details>
+        <details class="desktop-tx-view"><summary data-case="view" class="desktop-tx-view-trigger" tabindex="0">View</summary></details>
+        <div class="desktop-tx-lane"><div data-case="layer" class="desktop-tx-layer-label" tabindex="0">Layer</div></div>
+        <time data-case="note-time" class="desktop-tx-notes__time" tabindex="0">Time</time>
+        <div data-case="decision" class="ai-chat-decision-item" tabindex="0">Decision</div>
+        <sup data-case="citation" class="ai-citation-marker" role="button" tabindex="0">Citation</sup>
+        <kbd data-case="shortcut" class="shortcuts-kbd-editable" role="button" tabindex="0">Shortcut</kbd>
+        <div data-case="settings-panel" class="settings-tab-content" role="tabpanel" tabindex="0">Settings</div>
+        <svg data-case="note" class="timeline-annotation-note-icon" role="button" tabindex="0" viewBox="0 0 16 16" style="position:static"><path d="M2 2h12v12H2z" stroke="currentColor"/></svg>
+        <input data-case="text" aria-label="Text"><textarea data-case="textarea" aria-label="Textarea"></textarea>
+        <select data-case="select" aria-label="Select"><option>One</option></select>
+        <input data-case="range" type="range" aria-label="Range">
+        <input data-case="file" type="file" aria-label="File">
+        <input data-case="checkbox" type="checkbox" aria-label="Checkbox">
+        <input data-case="radio" type="radio" aria-label="Radio">`;
+      root.addEventListener('click', (e) => e.preventDefault());
+      document.body.append(root);
+    });
+    const fields = page.locator('#focusable-regression [data-case]');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+      for (const field of await fields.all()) {
+        const label = await field.getAttribute('data-case');
+        await field.hover();
+        await page.mouse.down();
+        const pointer = await field.evaluate((el) => ({
+          outline: getComputedStyle(el).outline,
+          style: getComputedStyle(el).outlineStyle,
+        }));
+        expect
+          .soft(pointer.style, `${theme} pointer ${label}: ${pointer.outline}`)
+          .not.toBe('auto');
+        await page.mouse.up();
+        await field.focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        await expect(field).toBeFocused();
+        const keyboard = await field.evaluate((el) => ({
+          outline: getComputedStyle(el).outline,
+          style: getComputedStyle(el).outlineStyle,
+          shadow: getComputedStyle(el).boxShadow,
+          color: getComputedStyle(el).outlineColor,
+        }));
+        if (label === 'link' || label === 'settings-panel') {
+          const ring = await page.evaluate(() => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--focus-color)';
+            document.body.append(probe);
+            const color = getComputedStyle(probe).color;
+            probe.remove();
+            return color;
+          });
+          expect.soft(keyboard.color).toBe(ring);
+        }
+        expect
+          .soft(keyboard.style, `${theme} keyboard ${label}: ${keyboard.outline}`)
+          .not.toBe('auto');
+        expect
+          .soft(
+            keyboard.style !== 'none' || keyboard.shadow !== 'none',
+            `${theme} keyboard ${label} retains focus cue`,
+          )
+          .toBe(true);
+      }
+    }
+    await page.emulateMedia({ forcedColors: 'active' });
+    for (const field of await fields.all()) {
+      await field.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const style = await field.evaluate((el) => ({
+        outline: getComputedStyle(el).outlineStyle,
+        shadow: getComputedStyle(el).boxShadow,
+      }));
+      expect
+        .soft(
+          style.outline !== 'none' || style.shadow !== 'none',
+          `forced colors ${await field.getAttribute('data-case')}`,
+        )
+        .toBe(true);
+    }
+  } finally {
+    await app.close();
+  }
+});
