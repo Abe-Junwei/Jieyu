@@ -379,12 +379,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.getByRole('button', { name: /^(点击关闭|Dismiss toast)$/ }).click();
       await resizeSpeakerLane(page, sessionId, manuscriptId, layerId);
       const createdIds: { id: string; speakerId: string }[] = [];
-      // Clip audio is 2s; keep windows clear of seed/overlap edges and CI timing skew.
-      const duration = 2;
       for (const [id, from, to, sourceId, speakerId] of [
-        [layerId, 0.9, 1.05, target.id, ada.id],
-        [layerId, 1.35, 1.55, other.id, bai.id],
-        [linked.id, 1.65, 1.85, other.id, bai.id],
+        [layerId, 1.0, 1.15, target.id, ada.id],
+        [layerId, 1.3, 1.5, other.id, bai.id],
+        [linked.id, 1.6, 1.8, other.id, bai.id],
       ] as const) {
         if (id === linked.id) {
           await openLayerHeaderMenu(page, /^Lane translation$/);
@@ -398,46 +396,23 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         const card = lane.locator(`.timeline-annotation[data-unit-id="${sourceId}"]`).first();
         await expect(card).toBeVisible();
         await card.scrollIntoViewIfNeeded();
-        // Yield top-layer overlap widgets so the track can receive the press.
         await page.keyboard.down('Alt');
-        await page.evaluate(
-          () =>
-            new Promise<void>((resolve) =>
-              requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-            ),
-        );
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         const trackBox = await track.boundingBox();
         const cardBox = await card.boundingBox();
         if (!trackBox || !cardBox) throw new Error('speaker track geometry missing');
-        const y = cardBox.y + cardBox.height / 2;
+        const y = Math.floor(cardBox.y + cardBox.height / 2);
         const before = await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId });
-        const x1 = trackBox.x + (trackBox.width * from) / duration;
-        const x2 = trackBox.x + (trackBox.width * to) / duration;
-        // Dispatch onto the track with altKey set: hit-testing and keyboard modifiers
-        // are flaky for empty-lane creates under Electron on Linux CI.
-        await track.evaluate(
-          (node, point) => {
-            const emit = (type: string, x: number, target: EventTarget) =>
-              target.dispatchEvent(
-                new PointerEvent(type, {
-                  bubbles: true,
-                  composed: true,
-                  cancelable: true,
-                  button: 0,
-                  buttons: type === 'pointerup' ? 0 : 1,
-                  pointerId: 1,
-                  pointerType: 'mouse',
-                  clientX: x,
-                  clientY: point.y,
-                  altKey: true,
-                }),
-              );
-            emit('pointerdown', point.x1, node);
-            emit('pointermove', point.x2, window);
-            emit('pointerup', point.x2, window);
-          },
-          { x1, x2, y },
-        );
+        const pressX = Math.floor(trackBox.x + (trackBox.width * from) / 2);
+        await page.mouse.move(pressX, y);
+        // Use an actual empty gap and check the native hit after hover settles.
+        await expect.poll(() => track.evaluate((node, point) => {
+          const hit = document.elementFromPoint(point.x, point.y);
+          return hit === node ? 'track' : hit?.outerHTML.slice(0, 300) ?? 'outside viewport';
+        }, { x: pressX, y })).toBe('track');
+        await page.mouse.down();
+        await page.mouse.move(trackBox.x + (trackBox.width * to) / 2, y, { steps: 8 });
+        await page.mouse.up();
         await page.keyboard.up('Alt');
         await expect
           .poll(
@@ -449,10 +424,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId })
         ).find((unit) => !before.some((old) => old.id === unit.id));
         expect(created).toMatchObject({ speakerId });
-        // Electron Linux CI has recorded lane/wave create edges tens of ms off.
-        const toleranceMs = Math.max(100, (2000 * duration) / trackBox.width);
-        expect(Math.abs((created!.startMs ?? 0) - from * 1000)).toBeLessThan(toleranceMs);
-        expect(Math.abs((created!.endMs ?? 0) - to * 1000)).toBeLessThan(toleranceMs);
+        expect(Math.abs((created!.startMs ?? 0) - from * 1000)).toBeLessThanOrEqual(10);
+        expect(Math.abs((created!.endMs ?? 0) - to * 1000)).toBeLessThanOrEqual(10);
         createdIds.push({ id: created!.id, speakerId });
       }
       const savedStyles = (
