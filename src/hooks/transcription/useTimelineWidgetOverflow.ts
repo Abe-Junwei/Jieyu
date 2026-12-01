@@ -19,6 +19,15 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
     };
     const update = () => {
       for (const node of originals.keys()) if (!card.contains(node)) restore(node);
+      // Native popovers sit in the top layer above dialogs/menus; yield while those are open.
+      if (
+        document.querySelector(
+          '.context-menu, .dialog-shell, [role="dialog"], [role="menu"].context-menu',
+        )
+      ) {
+        for (const node of [...originals.keys()]) restore(node);
+        return;
+      }
       const box = card.getBoundingClientRect();
       const selected =
         pressed ||
@@ -86,6 +95,9 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       subtree: true,
       attributeFilter: ['class', 'style', 'data-overlap-back', 'aria-expanded'],
     });
+    // Dialogs/menus portal outside the card; notice them so top-layer widgets can yield.
+    const chrome = new MutationObserver(schedule);
+    chrome.observe(document.body, { childList: true, subtree: true });
     const followPointer = () => {
       if (originals.size > 0) schedule();
     };
@@ -102,11 +114,16 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       pressed = false;
       schedule();
     };
+    const yieldForChrome = () => {
+      for (const node of [...originals.keys()]) restore(node);
+      schedule();
+    };
     // Focus can leave the card on pointerdown; keep its controls until the click completes.
     card.addEventListener('pointerdown', hold, true);
     window.addEventListener('pointerup', release, true);
     window.addEventListener('pointercancel', release, true);
     window.addEventListener('pointermove', followPointer);
+    window.addEventListener('contextmenu', yieldForChrome, true);
     card.addEventListener('focusin', schedule);
     card.addEventListener('focusout', schedule);
     window.addEventListener('scroll', schedule, true);
@@ -117,9 +134,11 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       window.removeEventListener('pointerup', release, true);
       window.removeEventListener('pointercancel', release, true);
       window.removeEventListener('pointermove', followPointer);
+      window.removeEventListener('contextmenu', yieldForChrome, true);
       cancelAnimationFrame(frame);
       resize?.disconnect();
       mutation.disconnect();
+      chrome.disconnect();
       card.removeEventListener('focusin', schedule);
       card.removeEventListener('focusout', schedule);
       window.removeEventListener('scroll', schedule, true);
