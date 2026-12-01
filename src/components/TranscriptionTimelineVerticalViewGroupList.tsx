@@ -97,7 +97,7 @@ interface TranscriptionTimelineVerticalViewGroupListProps {
     label: string,
   ) => ContextMenuItem[];
   openPairedReadingMenuAtPointer: (
-    event: React.MouseEvent<SVGSVGElement>,
+    event: React.MouseEvent<HTMLElement>,
     items: ContextMenuItem[],
   ) => void;
   translationAudioByLayer?: Map<string, Map<string, LayerUnitContentDocType>> | undefined;
