@@ -114,7 +114,7 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionLane.tsx",
-      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance. Approved Pixso 161:1: text mode uses structural pixel frames and content width; real milliseconds remain separate. A 40px trailing add slot participates in total width. Existing style sites only; no additional allowance. Text geometry ignores time-lane row count; shared content wrapping preserves existing style sites. No new allowance.",
+      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance. Approved Pixso 161:1: text mode uses structural pixel frames and content width; real milliseconds remain separate. A 40px trailing add slot participates in total width. Existing style sites only; no additional allowance. Text geometry ignores time-lane row count; shared content wrapping preserves existing style sites. No new allowance. Per-row saved height and painted row count share the existing runtime geometry style site; en-US/zh-CN Electron checks resize, font scaling and linked-row alignment. No new style site or allowance.",
       "reviewer": "Codex",
       "reviewedAt": "2026-12-01",
       "snippets": [
@@ -136,7 +136,7 @@
         },
         {
           "anchor": "...dragBits.laneStyle",
-          "reviewedSha256": "7c19b66a92532de725d68a43024d40f9353431f8e17d9e19d16c486d2cc453b7"
+          "reviewedSha256": "d6a88e0f48b22bd72476dbfca3a79451a5002e58c0016595b8c895e6f2b91039"
         }
       ]
     },
@@ -198,7 +198,7 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionLayerRows.tsx",
-      "reason": "Linked-layer height, track width, the create preview frame, and the join tick follow the saved height, live zoom, and drag time. A dragged or shifted lane adds translateY. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance. Approved Pixso 161:1: text mode uses structural pixel frames and content width; real milliseconds remain separate. A 40px trailing add slot participates in total width. Existing style sites only; no additional allowance.",
+      "reason": "Linked-layer height, track width, the create preview frame, and the join tick follow the saved height, live zoom, and drag time. A dragged or shifted lane adds translateY. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance. Approved Pixso 161:1: text mode uses structural pixel frames and content width; real milliseconds remain separate. A 40px trailing add slot participates in total width. Existing style sites only; no additional allowance. Per-row saved height and painted row count share the existing runtime geometry style site; en-US/zh-CN Electron checks resize, font scaling and linked-row alignment. No new style site or allowance.",
       "reviewer": "Codex + junwei",
       "reviewedAt": "2026-12-01",
       "snippets": [
@@ -216,7 +216,7 @@
         },
         {
           "anchor": "...dragBits.laneStyle",
-          "reviewedSha256": "7c71784721fd3ca0213527db17ce49800e716a259a69aa53eef057efb5bc1c50"
+          "reviewedSha256": "37b0fd88b3edfd2902102c3cf13c30aeec0114fcb638d44c08ca1c5cb1fca029"
         },
         {
           "anchor": "style={dragBits.laneStyle}",

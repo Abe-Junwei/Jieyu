@@ -258,6 +258,26 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           .locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`)
           .first(),
       ).toHaveAttribute('aria-label', /^Bai/);
+      const mainCycleCard = (id: string) =>
+        page.locator(
+          `[data-testid="desktop-readonly-timeline"] .timeline-annotation[data-unit-id="${id}"]`,
+        );
+      await mainCycleCard(target.id).click();
+      for (const [sourceId, expectedId, index] of [
+        [linked.id, other.id, '2/2'],
+        [layerId, target.id, '1/2'],
+      ] as const) {
+        const source = page.locator(`.desktop-tx-lane[data-layer-id="${sourceId}"]`).first();
+        await source.locator('.timeline-annotation-overlap-cycle-badge:visible').first().click();
+        await expect(mainCycleCard(expectedId)).toHaveClass(/timeline-annotation-selected/);
+        await expect(mainCycleCard(expectedId)).not.toHaveAttribute('data-overlap-back', 'true');
+        await expect(
+          mainCycleCard(expectedId).locator('.timeline-annotation-overlap-cycle-badge'),
+        ).toHaveText(index);
+        const selectedWave = page.locator('.desktop-tx-wave-seg.is-selected');
+        await expect(selectedWave).toHaveCount(1);
+        await expect(selectedWave).toHaveAttribute('data-wave-unit', expectedId);
+      }
       await checkLayerDisclosure(page, layerId, linked.id, locale);
       await openLayerHeaderMenu(page);
       await page.getByRole('button', { name: /说话人轨道|Speaker tracks/ }).click();

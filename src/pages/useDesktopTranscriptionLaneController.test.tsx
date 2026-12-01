@@ -37,6 +37,7 @@ function setup() {
   });
   const input = {
     sessionId: 'session',
+    selectUnit: vi.fn(),
     desktopCall,
     manuscriptId: 'manuscript',
     selectedUnitId: 'unit',
@@ -48,9 +49,14 @@ function setup() {
     ],
     refresh: async () => undefined,
   };
-  const hook = renderHook((props) => useDesktopTranscriptionLaneController(props), {
-    initialProps: input,
-  });
+  const initialProps: Parameters<typeof useDesktopTranscriptionLaneController>[0] = input;
+  const hook = renderHook(
+    (props: Parameters<typeof useDesktopTranscriptionLaneController>[0]) =>
+      useDesktopTranscriptionLaneController(props),
+    {
+      initialProps,
+    },
+  );
   act(() => hook.result.current.setMode('layer', 'one-per-speaker'));
   return { ...hook, input, resolveWrite, rejectWrite };
 }
@@ -77,4 +83,27 @@ it('does not show success after a rejected write or after switching manuscripts'
   moved.rerender({ ...moved.input, manuscriptId: 'another' });
   await act(async () => moved.resolveWrite());
   expect(showToast.mock.calls.some((call) => call[1] === 'success')).toBe(false);
+});
+
+it('waits for the body leave guard before cycling foreground and selection', () => {
+  const run = setup();
+  let proceed: (() => void) | undefined;
+  const units = [
+    ...run.input.layers[0]!.units,
+    { id: 'second', startMs: 500, endMs: 1500, speakerId: 'other', updatedAt: '' },
+  ];
+  run.rerender({
+    ...run.input,
+    layers: [{ id: 'layer', units }],
+    beforeMetadata: (_ids: readonly string[], go: () => void) => {
+      proceed = go;
+    },
+  });
+  act(() => run.result.current.setMode('layer', 'single'));
+  act(() => run.result.current.cycle('layer', 'unit'));
+  expect(run.result.current.layoutOf('layer')?.cards.get('unit')?.front).toBe(true);
+  expect(run.input.selectUnit).not.toHaveBeenCalled();
+  act(() => proceed?.());
+  expect(run.result.current.layoutOf('layer')?.cards.get('second')?.front).toBe(true);
+  expect(run.input.selectUnit).toHaveBeenCalledWith({ id: 'second', startTime: 0.5, endTime: 1.5 });
 });

@@ -310,6 +310,10 @@ function DesktopTranscriptionWorkspace() {
     manuscriptId: read.model?.manuscriptId ?? null,
     layers: read.model?.layers,
     selectedUnitId: selection.selectedUnitId,
+    selectUnit: (unit) => {
+      points.clearSelection();
+      selection.selectUnit(unit);
+    },
     selectedUnitIds: selection.selectedUnitIds,
     beforeMetadata: (unitIds, go) =>
       oral.leave(() =>

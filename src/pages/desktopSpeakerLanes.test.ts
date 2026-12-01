@@ -32,6 +32,24 @@ describe('speaker lanes', () => {
     expect(next.conflictSpeakerIds).toEqual([]);
   });
 
+  it('cycles the same overlap in linked projections without changing another overlap', () => {
+    const all = [
+      ...units,
+      { id: 'c', startTime: 6, endTime: 8, speakerId: 'c' },
+      { id: 'd', startTime: 7, endTime: 9, speakerId: 'd' },
+    ];
+    const initial = layoutSpeakerLane(all, 'single', {});
+    const key = initial.cards.get('a1')!.cycleGroupId!;
+    expect(initial.cards.get('a1')?.nextUnitId).toBe('b1');
+    const cycles = { [key]: 1 };
+    const main = layoutSpeakerLane(all, 'single', {}, cycles);
+    const linked = layoutSpeakerLane(all, 'single', {}, cycles);
+    expect(main.cards.get('b1')?.front).toBe(true);
+    expect(linked.cards.get('b1')?.front).toBe(true);
+    expect(main.cards.get('c')?.front).toBe(true);
+    expect(main.cards.get('c')?.cycle?.index).toBe(1);
+  });
+
   it('cycles a chain so two overlapping cards are never both in front', () => {
     const chain: SpeakerLaneUnit[] = [
       { id: 'a', startTime: 0, endTime: 2, speakerId: 'a' },

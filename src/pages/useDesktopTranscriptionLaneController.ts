@@ -11,12 +11,12 @@ import {
   laneLockRow,
   layoutSpeakerLane,
   readLaneModes,
+  readMode,
+  writeMode,
   speakerMenuOrder,
   type SpeakerLaneLayout,
   type SpeakerLaneMode,
 } from './desktopSpeakerLanes';
-
-const MODE_KEY = 'jieyu.desktop.laneMode.';
 
 interface LaneUnit {
   textId?: string | null;
@@ -49,6 +49,7 @@ export function useDesktopTranscriptionLaneController(input: {
   manuscriptId: string | null;
   layers: readonly LaneLayer[] | undefined;
   selectedUnitId: string | null;
+  selectUnit: (unit: { id: string; startTime: number; endTime: number }) => void;
   selectedUnitIds?: readonly string[];
   refresh: () => Promise<unknown>;
   beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
@@ -138,7 +139,7 @@ export function useDesktopTranscriptionLaneController(input: {
           ),
           modes[layer.id] ?? 'single',
           locks[layer.id] ?? {},
-          cycle[layer.id] ?? 0,
+          cycle,
         ),
       );
     }
@@ -230,8 +231,25 @@ export function useDesktopTranscriptionLaneController(input: {
           return next;
         });
       },
-      cycle: (layerId: string) =>
-        setCycle((current) => ({ ...current, [layerId]: (current[layerId] ?? 0) + 1 })),
+      cycle: (layerId: string, unitId: string) => {
+        const card = layouts.get(layerId)?.cards.get(unitId);
+        const key = card?.cycleGroupId;
+        const unit = latest.current.layers
+          ?.find((layer) => layer.id === layerId)
+          ?.units.find((unit) => unit.id === card?.nextUnitId);
+        if (!key || unit?.startMs == null || unit.endMs == null) return;
+        const selected = {
+          id: unit.id,
+          startTime: unit.startMs / 1000,
+          endTime: unit.endMs / 1000,
+        };
+        const apply = () => {
+          setCycle((current) => ({ ...current, [key]: (current[key] ?? 0) + 1 }));
+          latest.current.selectUnit(selected);
+        };
+        if (latest.current.beforeMetadata) latest.current.beforeMetadata([unitId], apply);
+        else apply();
+      },
       lock: (layerId: string) => {
         const current = latest.current;
         if ((modes[layerId] ?? 'single') === 'single') return;
@@ -277,20 +295,4 @@ export function useDesktopTranscriptionLaneController(input: {
         : null,
     };
   }, [menu, input.layers, layouts, locale, locks, modes, speakers, showToast, speaker, metadata]);
-}
-
-function readMode(manuscriptId: string): string | null {
-  try {
-    return window.localStorage.getItem(MODE_KEY + manuscriptId);
-  } catch {
-    return null;
-  }
-}
-
-function writeMode(manuscriptId: string, value: string) {
-  try {
-    window.localStorage.setItem(MODE_KEY + manuscriptId, value);
-  } catch {
-    // A view preference only.
-  }
 }
