@@ -23,14 +23,14 @@ depends_on:
 - [x] 产品行为与实施已获授权；1b/#567不据此关闭或改默认值。新增UI仍等G3精稿，当前只推进已有视图验收，规格保持draft。
 
 ## 1c-1 播放控制与默认值
-- [ ] 完成循环/默认倍率局部精稿（无范围、换选/清选、临时/默认、失败/窄窗），经用户确认后再接线。
-- [ ] 拆播放动作/偏好、复用原key；注册controls flag默认false，关态保原路径 → verify: MediaController与偏好定向vitest。
+- [ ] 更新工具栏/本段操作精稿，补纯频谱入口及范围状态、循环/默认倍率（无范围、换选/清选、临时/默认、失败/窄窗），经用户确认后再接线。
+- [ ] 拆播放动作/偏好，复用playPause=Space与playSegment=Shift+Space，保留override；注册controls flag默认false，关态保原路径 → verify: MediaController与偏好定向vitest。
 - [ ] 接循环准入/换句立即播放/清选暂停、默认保存立即生效/临时切稿恢复 → verify: 状态测试与晚到回调保护。
-- [ ] **媒体退出点**：合成录音上读实际playbackRate与currentTime推进，核对0.75×/1×/2×、循环端点回跳、暂停/清选停止、换稿无旧范围；偏好重开及源文件hash/units不变。不能以mock调用代替。
-- [ ] 中英Electron `npm run test:e2e:desktop-project -- --grep "1c-1"`；提交媒体观察值、截图、用户逐条验收后单独PR。
+- [ ] **媒体退出点**：合成录音上读实际playbackRate与currentTime推进，核对0.75×/1×/2×、试听段尾停住→空格续整稿/Shift+空格重听、纯频谱本段按钮可达、循环端点回跳、暂停/清选停止、换稿无旧范围；偏好重开及源文件hash/units不变。不能以mock调用代替。
+- [ ] 中英Electron `npm run test:e2e:desktop-project -- --grep "1c-1"`；更新旧回段首断言和桌面手册，覆盖1b共享调用；提交媒体观察值、截图、用户逐条验收后单独PR。
 
 ## 1c-2 回听与JKL播放键
-- [ ] 精稿确认后在KeybindingService注册replayBack/pausePlayback/startPlayback，默认J/K/L；扩统一playbackKeys入口，不新增监听/改绑UI，E13改绑留切片7。
+- [ ] 精稿确认后在KeybindingService注册replayBack/pausePlayback/seekForward，默认J/K/L；按用户更改验收L快进3秒及末尾截断、K仅暂停快捷键、空格播放/暂停；扩统一playbackKeys入口，不新增监听/改绑UI，E13改绑留切片7。
 - [ ] 默认key无重复、旧override冲突已有动作优先/新动作键位禁用且说明/按钮可用；Space/Shift+Space、输入/IME/组合键/浮层、flag开关矩阵 → verify: KeybindingService与playbackKeys定向vitest。
 - [ ] 注册replay flag默认false、依赖controls flag；按design顺序解除loop及playRegion边界→退3秒→保倍率正向play；不接管口译播放器，不改选择/语段/音源。
 - [ ] 中英Electron `npm run test:e2e:desktop-project -- --grep "1c-2"`：按钮/键位、累计/0秒、原区间内回听后播过旧终点、#701重叠轨/关联层同主录音；用户验收后单独PR。

@@ -18,7 +18,7 @@ depends_on:
 - `settingsHelpers`/`settingsConstants`已有`jieyu:default-playback-rate`；复用key，隔离无旧依赖的读写，不造第二套偏好。
 - `playbackKeys`只派发playPause/playSegment并排除输入/按钮；旧JKL经ReadyWorkspace接入，不能挂第二监听照搬。
 - 旧VerticalView依赖TranscriptionEditorContext、useLayerSegments、writeChosenTimelineText等；实际有suite-a/b/c/d四个测试集。投影工具仍引用db类型/宿主工具，不能未经依赖审查就称独立纯模块。
-- [ELAN选区播放](https://www.mpi.nl/corpus/html/elan/ch04s07s02.html)与[Audacity循环](https://manual.audacityteam.org/man/playback.html)：适配明确范围和同一播放时钟，不另造计时器。
+- [ELAN选区播放](https://www.mpi.nl/corpus/html/elan/ch04s07s02.html)与[Audacity循环](https://manual.audacityteam.org/man/playback.html)：适配明确范围和同一播放时钟，见[全局/本段评估](../../plans/1c-playback-scope-research-2026-12-02.md)。
 - [Adobe JKL](https://helpx.adobe.com/premiere/desktop/render-and-export/render-sequences-for-playback/play-active-sequence-in-program-monitor.html)供行业对照；用户已选择回听，不照搬倒放/加速。[MDN负倍率限制](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/playbackRate)仅为旧方案背景；倒放spike已撤销。
 - 频谱复用已装wavesurfer的[官方插件](https://wavesurfer.xyz/docs/modules/plugins_spectrogram)与现有视口，拒绝第二FFT/播放器、全量复制长录音PCM、视图各存一份草稿。
 - 结论：适配既有媒体/偏好/身份投影，无新增依赖/schema；既有频谱只验收。用户已授权实施；G1已核销/G2豁免，G3精稿仍是新增UI开工关口；D0仍是4a独立关口。
@@ -28,9 +28,9 @@ depends_on:
 | 项目 | 合同 |
 | --- | --- |
 | 回听 | J每次从播放头退3秒，连续按累计，开头钳0，保倍率并自动正向播；不倒放 |
-| K/L | K暂停，L开始/继续但不加速；均有按钮，不搬旧25fps步进/K+J/L组合 |
-| 倍率 | 临时只当前稿、切稿恢复默认；保存新默认立即覆盖当前临时倍率和实际播放 |
-| 循环 | 仅单句/连续范围；无范围/不连续多选拒绝并说明；换句立即从头循环，清选暂停并结束 |
+| 空格 / K / L | 用户明确更改“L快进3s，继续播放用空格”：L改为快进3秒、末尾截断；K仅暂停快捷键。空格暂停当前播放并解除区间，再按从播放头继续整稿；J/L有按钮。 |
+| 倍率 | 仅在工具栏调节，整稿/本段共用；临时只当前稿、切稿恢复默认；保存新默认立即覆盖当前临时倍率和实际播放 |
+| 本段 | 波形/分屏选区旁提供试听/循环，纯频谱在媒体区固定边缘提供同组操作；试听（含Shift+空格）从段首到段尾停住，保留文字选择。工具栏显示范围与结束入口；关循环暂停并解除边界。循环仅单句/连续范围；无范围/不连续多选拒绝并说明；换句立即从头循环，清选暂停并结束 |
 | 对读 | 左原文/右一个可切换译文层、双侧编辑；未译空格可填，无时间句保留但该行不播放 |
 | 跟随 | 自动跟随，手动滚动/编辑暂停，仅点“回到当前播放句”恢复 |
 
@@ -43,8 +43,8 @@ depends_on:
 
 ### 键位注册与冲突（ADR-0100 E13）
 
-- 拟在KeybindingService注册`replayBack`→j、`pausePlayback`→k、`startPlayback`→l，category playback、scope waveform；label走dictKeys/字典，实际ID开工时再去重。
-- 本次静态核对DEFAULT_KEYBINDINGS无J/K/L默认动作；保留Space/Shift+Space语义。统一playbackKeys/usePlaybackHotkeys派发到同一播放动作，桌面flag关闭时新动作不消费事件。
+- 拟在KeybindingService注册`replayBack`→j、`pausePlayback`→k、`seekForward`→l，category playback、scope waveform；label走dictKeys/字典，实际ID开工时再去重。
+- 已核对DEFAULT_KEYBINDINGS：playPause=space、playSegment=shift+space，无J/K/L默认动作；保留ID与用户override，无迁移，改绑留E13。统一playbackKeys/usePlaybackHotkeys派发到同一播放动作，桌面flag关闭时新动作不消费事件。
 - 冲突测试覆盖已有用户override占用j/k/l、大小写/修饰键、同作用域及更高优先级动作；已有映射优先，新动作冲突键禁用并说明，按钮可用，不删除/改写旧override，不双重执行。
 - 固定默认键可查，补输入/contenteditable/IME/defaultPrevented/按钮/浮层/失焦保护；不新增改绑UI/编辑器。旧override只做兼容读取与冲突保护，改绑功能仍留切片7。
 
@@ -75,7 +75,7 @@ depends_on:
 | 拟定flag（均默认false） | 范围与关态 |
 | --- | --- |
 | desktopPlaybackControlsV1Enabled | 1c-1默认偏好立即应用/新循环规则；false保既有倍率/播放/循环入口与行为 |
-| desktopReplayHotkeysV1Enabled | 1c-2新J/K/L及回听按钮；需controls flag同时true；单独true视为不启用，不截获键位 |
+| desktopReplayHotkeysV1Enabled | 1c-2新J/K/L及对应按钮；需controls flag同时true；单独true视为不启用，不截获键位 |
 | desktopPairedReadingV1Enabled | 4a内部投影预览/4b最终可编辑对读；与播放flags独立，false不显示新视图入口 |
 
 - 不设统包flag；1c-3不新增flag。测试00/10/11及无效01组合、对读独立开关和旧路径回归；不改1b/#567默认值，后续放量另行确认。
