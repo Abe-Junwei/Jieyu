@@ -311,6 +311,9 @@ it('keeps a disabled reason readable and navigable without executing, then resto
   expect(document.activeElement).toBe(split);
   expect(split.getAttribute('aria-disabled')).toBe('true');
   expect(split.getAttribute('aria-description')).toBe('Select a single segment');
+  expect(split.hasAttribute('title')).toBe(false);
+  expect(screen.getByText('Select a single segment').className).toBe('jieyu-icon-tip');
+  expect(split.textContent).toBe('Split');
   fireEvent.click(split);
   expect(run).not.toHaveBeenCalled();
   fireEvent.keyDown(split, { key: 'End' });

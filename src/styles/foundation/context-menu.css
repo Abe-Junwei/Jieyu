@@ -43,15 +43,6 @@
   min-width: 0;
 }
 
-.context-menu-item-reason {
-  display: block;
-  color: var(--text-tertiary);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 18px;
-  white-space: normal;
-}
-
 .context-menu-item[aria-disabled='true'] {
   color: var(--text-muted);
   cursor: default;
@@ -309,11 +300,6 @@
 
 .desktop-tx-context-menu .context-menu-item[aria-disabled='true'] {
   color: var(--text-muted);
-}
-
-.desktop-tx-context-menu .context-menu-item.has-reason {
-  height: auto;
-  padding-block: 4px;
 }
 
 .desktop-tx-context-menu .context-menu-danger {

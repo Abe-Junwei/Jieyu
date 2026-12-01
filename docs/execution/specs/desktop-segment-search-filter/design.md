@@ -110,3 +110,5 @@ depends_on:
 | 结构守卫 | `npm run check:architecture-guard` | OK |
 | 文档 | `npm run check:docs-governance` | OK |
 | E2E | `npm run test:e2e:desktop-project -- --grep "片段搜索"` | green |
+
+2026-12-01 菜单分支同步复核：MCP 重读 `161:1722`，合入 `bd5c4e26` 的孤立 CSS 合同清理（移除无样式的计数 class 及退役说话人目录选择器），不改变片段筛选布局或行为。菜单禁用原因的应用提示对照另见 1b 转写编辑 spec；CSS 哈希按合并后的两组样式共同生成，不接受任一侧过时基线。

@@ -1159,6 +1159,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await card(before[1]!.id).hover();
       await button.click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect.poll(async () => (await units()).length).toBe(before.length + 1);
       const created = (await units()).find((row) => !before.some((old) => old.id === row.id))!;
       expect(created).toMatchObject({ text: '', startMs: null, endMs: null });
       const editor = card(created.id).locator('textarea');

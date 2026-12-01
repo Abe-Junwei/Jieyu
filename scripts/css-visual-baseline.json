@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T07:52:31.225Z",
-  "aggregate": "21bc9d21be089cd3ee5acc0a3918a6bfced732dff0989bfeea967ab34e285ca9",
+  "generatedAt": "2026-12-01T09:19:39.269Z",
+  "aggregate": "9e47208482bb1f6dc3be7fab59f02616e088d065492198848455afa466472a3d",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -9,7 +9,7 @@
     "src/styles/components/catalog-project-gate.css": "bec682d83c93de8c25fd57379e456890f25b4be1a0ac4c14dfd5df79947b6720",
     "src/styles/components/orthography-builder.css": "d28ddf61ce0b32dbc95a1ed99f58a79dc7669d4fefda8a13d06afa887efbd116",
     "src/styles/components/project-file-list.css": "c19cb30ff5a012f4d558e831b01c49dc013e1c47291b8b4ccc4e7a3bf06c9c1e",
-    "src/styles/foundation/context-menu.css": "3caaa2cbee713c0ef93c953139f02689287eed19fde03a9930a81d275f878219",
+    "src/styles/foundation/context-menu.css": "e71ddffd732a8e7f574c6934b37dbc943d0a20c55002ea523dbd529d90241469",
     "src/styles/foundation/control-primitives.css": "1f131f831c327cb6fb16d41d1881ce2e54edec54503a3f1eb8a61e88897242c8",
     "src/styles/foundation/dialog-shell.css": "003b970a1fc75d9f53fc61bd093770eef68d1b4b222149d4cef7101bde6611f1",
     "src/styles/foundation/global-toast.css": "af53a8828f0faaaba0c0e2fefa1e29589305e65c6990e041b51080c22ef4d71d",

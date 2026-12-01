@@ -1,3 +1,4 @@
+import { IconTipTrigger } from './ui/IconTip';
 import { contextMenuViewport } from '../utils/contextMenuViewport';
 import {
   memo,
@@ -330,100 +331,102 @@ export const ContextMenu = memo(function ContextMenu({
       }
 
       return (
-        <button
+        <IconTipTrigger
           key={item.id ?? `${item.label}-${index}`}
-          className={[
-            'context-menu-item',
-            item.danger ? 'context-menu-danger' : '',
-            item.disabledReason ? 'has-reason' : '',
-            item.variant === 'category' ? 'context-menu-item-category' : '',
-            item.separatorBefore ? 'context-menu-item-separator-before' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          disabled={item.disabled && !item.disabledReason}
-          aria-disabled={item.disabled || !!item.disabledReason || undefined}
-          aria-description={item.disabledReason}
-          aria-label={item.label}
-          title={item.disabledReason}
-          {...(item.testId !== undefined ? { 'data-testid': item.testId } : {})}
-          role={item.selectionState ? 'menuitemradio' : 'menuitem'}
-          aria-checked={item.selectionState ? item.selectionState === 'selected' : undefined}
-          aria-haspopup={item.children && item.children.length > 0 ? 'menu' : undefined}
-          aria-expanded={
-            item.children && item.children.length > 0
-              ? Boolean(
-                  submenus[depth]?.path &&
-                  submenus[depth]?.path.length === itemPath.length &&
-                  submenus[depth]?.path.every((value, pathIndex) => value === itemPath[pathIndex]),
-                )
-              : undefined
-          }
-          onMouseEnter={(e) => {
-            if (item.disabled || item.disabledReason) scheduleSubmenuClose(depth);
-            else openSubmenuForItem(itemPath, e.currentTarget, depth);
-          }}
-          onClick={(e) => {
-            if (item.disabled || item.disabledReason) return;
-            if (item.children && item.children.length > 0) {
-              toggleSubmenuForItem(itemPath, e.currentTarget, depth);
-              return;
-            }
-            item.onClick?.();
-            if (!item.keepOpen) {
-              onClose();
-            }
-            requestLayoutRecalc();
-          }}
-          onMouseDown={(e) => {
-            if (item.disabled || item.disabledReason) return;
-            if (item.children && item.children.length > 0) {
-              e.preventDefault();
-              toggleSubmenuForItem(itemPath, e.currentTarget, depth);
-            }
-          }}
+          label={item.disabledReason ?? ''}
+          suspended={!item.disabledReason}
         >
-          <span className="context-menu-item-main">
-            {item.selectionState && !(appearance === 'desktop-transcription' && item.icon) ? (
-              <span
-                className={[
-                  'context-menu-item-selection',
-                  item.selectionVariant === 'check'
-                    ? 'context-menu-item-selection-check'
-                    : 'context-menu-item-selection-dot',
-                  item.selectionState === 'selected' ? 'context-menu-item-selection-selected' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                aria-hidden="true"
-              >
-                {item.selectionVariant === 'check' && (
-                  <CheckIcon className="context-menu-item-selection-check-icon" />
-                )}
-              </span>
-            ) : item.icon ? (
-              <span className="context-menu-item-icon" aria-hidden="true">
-                {item.icon}
-              </span>
-            ) : null}
-            <span>
-              {item.label}
-              {item.disabledReason ? (
-                <small className="context-menu-item-reason">{item.disabledReason}</small>
+          <button
+            className={[
+              'context-menu-item',
+              item.danger ? 'context-menu-danger' : '',
+              item.variant === 'category' ? 'context-menu-item-category' : '',
+              item.separatorBefore ? 'context-menu-item-separator-before' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            disabled={item.disabled && !item.disabledReason}
+            aria-disabled={item.disabled || !!item.disabledReason || undefined}
+            aria-description={item.disabledReason}
+            aria-label={item.label}
+            {...(item.testId !== undefined ? { 'data-testid': item.testId } : {})}
+            role={item.selectionState ? 'menuitemradio' : 'menuitem'}
+            aria-checked={item.selectionState ? item.selectionState === 'selected' : undefined}
+            aria-haspopup={item.children && item.children.length > 0 ? 'menu' : undefined}
+            aria-expanded={
+              item.children && item.children.length > 0
+                ? Boolean(
+                    submenus[depth]?.path &&
+                    submenus[depth]?.path.length === itemPath.length &&
+                    submenus[depth]?.path.every(
+                      (value, pathIndex) => value === itemPath[pathIndex],
+                    ),
+                  )
+                : undefined
+            }
+            onMouseEnter={(e) => {
+              if (item.disabled || item.disabledReason) scheduleSubmenuClose(depth);
+              else openSubmenuForItem(itemPath, e.currentTarget, depth);
+            }}
+            onClick={(e) => {
+              if (item.disabled || item.disabledReason) return;
+              if (item.children && item.children.length > 0) {
+                toggleSubmenuForItem(itemPath, e.currentTarget, depth);
+                return;
+              }
+              item.onClick?.();
+              if (!item.keepOpen) {
+                onClose();
+              }
+              requestLayoutRecalc();
+            }}
+            onMouseDown={(e) => {
+              if (item.disabled || item.disabledReason) return;
+              if (item.children && item.children.length > 0) {
+                e.preventDefault();
+                toggleSubmenuForItem(itemPath, e.currentTarget, depth);
+              }
+            }}
+          >
+            <span className="context-menu-item-main">
+              {item.selectionState && !(appearance === 'desktop-transcription' && item.icon) ? (
+                <span
+                  className={[
+                    'context-menu-item-selection',
+                    item.selectionVariant === 'check'
+                      ? 'context-menu-item-selection-check'
+                      : 'context-menu-item-selection-dot',
+                    item.selectionState === 'selected'
+                      ? 'context-menu-item-selection-selected'
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  aria-hidden="true"
+                >
+                  {item.selectionVariant === 'check' && (
+                    <CheckIcon className="context-menu-item-selection-check-icon" />
+                  )}
+                </span>
+              ) : item.icon ? (
+                <span className="context-menu-item-icon" aria-hidden="true">
+                  {item.icon}
+                </span>
               ) : null}
+              <span>{item.label}</span>
             </span>
-          </span>
-          <span className="context-menu-item-trailing">
-            {item.meta ? <span className="context-menu-item-meta">{item.meta}</span> : null}
-            {item.children && item.children.length > 0 ? (
-              <span className="context-menu-caret" aria-hidden="true">
-                ›
-              </span>
-            ) : (
-              item.shortcut && <span className="context-menu-shortcut">{item.shortcut}</span>
-            )}
-          </span>
-        </button>
+            <span className="context-menu-item-trailing">
+              {item.meta ? <span className="context-menu-item-meta">{item.meta}</span> : null}
+              {item.children && item.children.length > 0 ? (
+                <span className="context-menu-caret" aria-hidden="true">
+                  ›
+                </span>
+              ) : (
+                item.shortcut && <span className="context-menu-shortcut">{item.shortcut}</span>
+              )}
+            </span>
+          </button>
+        </IconTipTrigger>
       );
     });
 

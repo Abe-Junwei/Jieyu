@@ -43,7 +43,13 @@ describe('DesktopLayerHeaderMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: /^层$/ }));
     const back = screen.getByRole('menuitem', { name: '回到顶层' });
     expect(back).toHaveAccessibleDescription('已经在顶层');
-    expect(back).toHaveAttribute('title', '已经在顶层');
+    expect(back).not.toHaveAttribute('title');
+    fireEvent.focus(back);
+    expect(screen.getByText('已经在顶层').className).toBe('jieyu-icon-tip');
+    fireEvent.keyDown(back, { key: 'Escape' });
+    expect(screen.queryByText('已经在顶层')).toBeNull();
+    expect(screen.getByRole('menuitem', { name: '回到顶层' })).toBeTruthy();
+    expect(back.textContent).toBe('回到顶层');
     fireEvent.click(back);
     expect(onCommand).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('menuitem', { name: '上移' }));

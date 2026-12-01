@@ -1,3 +1,4 @@
+import { IconTipTrigger } from '../components/ui/IconTip';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
@@ -91,27 +92,25 @@ export function SideList(props: {
   }, [props.open, options.length]);
   return (
     <div className="desktop-tx-layer-menu__sub">
-      <button
-        type="button"
-        className="desktop-tx-layer-menu__sub-trigger"
-        aria-expanded={props.open}
-        aria-haspopup="menu"
-        disabled={props.disabled === true}
-        aria-description={props.disabledReason}
-        title={props.disabledReason}
-        onClick={props.onToggle}
-      >
-        <span>
-          {props.label}
-          {props.disabledReason ? (
-            <small className="context-menu-item-reason">{props.disabledReason}</small>
-          ) : null}
-        </span>
-        <span className="desktop-tx-layer-menu__sub-value">{props.valueLabel}</span>
-        {props.open ? null : (
-          <JieyuIcon name="ChevronRight" aria-hidden className={JIEYU_ICON_INLINE} />
-        )}
-      </button>
+      <IconTipTrigger label={props.disabledReason ?? ''} suspended={!props.disabledReason}>
+        <button
+          type="button"
+          className="desktop-tx-layer-menu__sub-trigger"
+          aria-expanded={props.open}
+          aria-haspopup="menu"
+          aria-disabled={props.disabled || undefined}
+          aria-description={props.disabledReason}
+          onClick={() => {
+            if (!props.disabled) props.onToggle();
+          }}
+        >
+          <span>{props.label}</span>
+          <span className="desktop-tx-layer-menu__sub-value">{props.valueLabel}</span>
+          {props.open ? null : (
+            <JieyuIcon name="ChevronRight" aria-hidden className={JIEYU_ICON_INLINE} />
+          )}
+        </button>
+      </IconTipTrigger>
       {props.open ? (
         <div
           ref={flyoutRef}
