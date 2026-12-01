@@ -1,17 +1,23 @@
 import { defineConfig } from 'vitepress'
-import { readGuide, selectedArticles, guideMarkdownOptions } from '../scripts/guide-lib.mjs'
+import { readGuide, navigationSidebar, guideMarkdownOptions } from '../scripts/guide-lib.mjs'
 
 export default defineConfig(async () => {
   const target = process.env.JIEYU_GUIDE_TARGET ?? 'preview'
   const { manifest, updates } = await readGuide()
-  const articles = selectedArticles(manifest, target === 'preview')
-  const chinese = articles.filter((a) => !a.source.startsWith('en/'))
+  const preview = target === 'preview'
+  const groups = navigationSidebar(manifest, preview) ?? []
   const latest = updates.batches[0]?.changes ?? []
   const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   const item = (a) => {
     const changes = latest.filter((c) => c.articleId === a.id)
     const label = changes.some((c) => ['new', 'tutorial'].includes(c.kind)) ? '新增' : '已更新'
-    return { text: escape(({ updates: '最近更新', home: '说明首页', 'save-recovery': '保存与恢复' })[a.id] ?? a.title) + (a.state === 'draft' ? '（待核对）' : '') + (changes.length ? `<span class="guide-update-label ${label === '新增' ? 'is-new' : ''}">${label}</span>` : ''), link: a.url }
+    return { text: escape((a.id === 'home' ? '说明首页' : a.title)) + (a.state === 'draft' ? '（待核对）' : '') + (changes.length ? `<span class="guide-update-label ${label === '新增' ? 'is-new' : ''}">${label}</span>` : ''), link: a.url }
+  }
+  const sidebar = groups.map((group) => ({ text: group.label, items: group.articles.map(item) }))
+  if (preview) {
+    const placed = new Set(groups.flatMap((group) => group.articles.map((article) => article.id)))
+    const drafts = manifest.articles.filter((article) => article.state === 'draft' && !article.source.startsWith('en/') && !placed.has(article.id))
+    if (drafts.length) sidebar.push({ text: '待核对', items: drafts.map(item) })
   }
   return {
     title: '解语使用说明',
@@ -50,7 +56,7 @@ export default defineConfig(async () => {
       darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换到浅色', darkModeSwitchTitle: '切换到深色',
       langMenuLabel: '语言',
       nav: [{ text: '使用说明', link: '/' }],
-      sidebar: [{ text: '使用说明', items: chinese.filter((a) => ['updates', 'update-history'].includes(a.id)).map(item) }, { text: '开始使用', items: chinese.filter((a) => !['updates', 'update-history'].includes(a.id)).map(item) }],
+      sidebar,
       footer: { message: target === 'preview' ? '开发预览：标为待核对的页面不作为已验证的桌面教程。' : '请以当前安装版本的可用功能为准。' },
       // Desktop help only: visible close control (returns to the inert app underneath).
       ...(target === 'desktop' ? { returnToApp: { label: '关闭使用说明' } } : {})
