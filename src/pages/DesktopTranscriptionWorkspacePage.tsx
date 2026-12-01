@@ -5,7 +5,6 @@ import { useDesktopTranscriptionSpeakerFilterController } from './useDesktopTran
 import {
   playbackUnits,
   layerPlaybackUnits,
-  textDocumentSpan,
   transcriptionSelectionScope,
   selectionRow,
 } from './desktopTranscriptionSpeakerFilter';
@@ -25,7 +24,6 @@ import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { DesktopTranscriptionSidePane } from './DesktopTranscriptionSidePane';
 import {
   DesktopPlaybackControls,
-  DesktopWorkspaceZoom,
   formatManuscriptDuration,
 } from './DesktopTranscriptionWorkspaceControls';
 import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
@@ -169,7 +167,7 @@ function DesktopTranscriptionWorkspace() {
   const playback = useDesktopTranscriptionMediaController({
     mediaUrl: read.model?.audioUrl ?? null,
     waveformHeight: aligning ? 144 : 224,
-    documentSpanSec: hasAudio ? 0 : textDocumentSpan(shownUnits, viewModel?.layers),
+    documentSpanSec: 0,
     units: storedUnits,
     selectedUnitId: selection.selectedUnitId,
     selectedUnitIds: selection.selectedUnitIds,
@@ -279,6 +277,7 @@ function DesktopTranscriptionWorkspace() {
     units: splitUnits,
     draft: draft.draft,
     desktopCall: host?.desktopCall,
+    hasAudio,
     playheadSec: getTranscriptionPlaybackClockSnapshot,
     selectedUnitIds: selection.selectedUnitIds,
     prepareText: draft.persistForStructure,
@@ -606,16 +605,6 @@ function DesktopTranscriptionWorkspace() {
                   ? { onAddUntimed: untimed.addAfter }
                   : {})}
                 addDisabled={untimed.addDisabled}
-                textZoom={
-                  hasAudio || playback.documentSpanSec <= 0 ? null : (
-                    <DesktopWorkspaceZoom
-                      locale={locale}
-                      zoom={playback}
-                      unit={selectedUnit}
-                      textAxis
-                    />
-                  )
-                }
                 onNextBody={untimed.next}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}

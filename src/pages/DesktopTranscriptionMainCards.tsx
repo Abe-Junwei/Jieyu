@@ -1,3 +1,7 @@
+import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
+import { textFrameVisible } from './desktopTextDocumentLayout';
+import type { DesktopTextViewport } from './useDesktopTextLayout';
+import { retainedTimeLabel } from './desktopRetainedTime';
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
 import type { UntimedGroup } from './desktopUntimedGroups';
@@ -32,8 +36,10 @@ export function DesktopTranscriptionMainCards({
   stopEdit,
   commitBody,
   excludedIds,
+  textLayout,
 }: {
   excludedIds: ReadonlySet<string>;
+  textLayout?: DesktopTextViewport | undefined;
   props: Pick<
     ComponentProps<typeof DesktopTranscriptionLane>,
     | 'units'
@@ -72,13 +78,20 @@ export function DesktopTranscriptionMainCards({
         .filter((unit) => !excludedIds.has(unit.id))
         .map((unit, index) => {
           const shown = playbackWithPreview(unit, edges.ui.preview);
-          const frame = desktopSegmentFrame(
-            shown,
-            duration,
-            index,
-            props.units.length,
-            props.zoomPxPerSec,
-          );
+          const pixelFrame = textLayout?.frames.get(textFlowFrameKey(props.layerId ?? '', unit.id));
+          if (
+            textLayout &&
+            !textFrameVisible(
+              pixelFrame,
+              textLayout.scrollLeft,
+              textLayout.viewportWidth,
+              sameCard(editing, mainCard(unit.id)) || unit.id === props.selectedUnitId,
+            )
+          )
+            return null;
+          const frame =
+            pixelFrame ??
+            desktopSegmentFrame(shown, duration, index, props.units.length, props.zoomPxPerSec);
           const shared = edges.ui.edge?.edge === 'shared';
           const selected = unit.id === props.selectedUnitId && !shared;
           const active = selected && sameCard(editing, mainCard(unit.id));
@@ -89,6 +102,7 @@ export function DesktopTranscriptionMainCards({
           return (
             <DesktopTranscriptionSegmentAdd
               key={unit.id}
+              pixelLayout={!!textLayout}
               disabled={props.addDisabled === true}
               onAdd={
                 props.onAddUntimed && props.layerId
@@ -142,7 +156,8 @@ export function DesktopTranscriptionMainCards({
                 {...metadataPaint(props.lanes, props.layerId, unit.id)}
                 onContextMenu={(event) => edges.openMenu(unit.id, event)}
                 onDoubleClick={ignoreAnnotationEvent}
-                resizable={unit.timed !== false}
+                retainedTime={textLayout ? retainedTimeLabel(unit) : undefined}
+                resizable={!textLayout && unit.timed !== false}
                 onResizeStartPointerDown={(event) => edges.beginDrag(unit.id, 'start', event)}
                 onResizeEndPointerDown={(event) => edges.beginDrag(unit.id, 'end', event)}
                 onChange={(event) =>

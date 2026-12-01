@@ -9,6 +9,7 @@ import { t, type Locale } from '../i18n';
 import { viewFailure } from './desktopTranscriptionViewHost';
 export interface SplitOffer {
   unitId: string;
+  clearAlignment?: boolean;
   time: number | null;
   preview: SplitTextPreview;
   activeLayerId: string;
@@ -49,6 +50,7 @@ export function useDesktopSplitConfirmation(input: {
         const id = crypto.randomUUID();
         const payload = {
           unitId: offer.unitId,
+          ...(offer.clearAlignment ? { clearAlignment: true } : {}),
           ...(offer.time === null ? {} : { time: offer.time }),
           textLayerId: offer.activeLayerId,
           baseline: offer.preview.baseline,
@@ -100,6 +102,7 @@ export function useDesktopSplitConfirmation(input: {
           activeLayerId={offer.activeLayerId}
           cutIndex={offer.cutIndex}
           untimed={offer.time === null}
+          clearAlignment={offer.clearAlignment}
           disabled={busy || unknown}
           confirmDisabled={busy}
           error={error}

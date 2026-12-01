@@ -1,3 +1,4 @@
+import { JieyuIcon } from './ui/JieyuIcon';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   memo,
@@ -18,7 +19,7 @@ import { t, tf, useLocale } from '../i18n';
 import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
 import { segmentConfidenceClass } from '../utils/segmentConfidence';
 import { TimelineBadges } from './TimelineBadges';
-import { IconTipTrigger } from './ui/IconTip';
+import { IconTipButton, IconTipTrigger } from './ui/IconTip';
 import { useTimelineTextVisibility } from '../hooks/transcription/useTimelineTextVisibility';
 import { useTimelineWidgetOverflow } from '../hooks/transcription/useTimelineWidgetOverflow';
 
@@ -41,6 +42,7 @@ export interface TimelineAnnotationItemProps {
   speakerColor?: string;
   /** Visible speaker name. The badge above stays hidden. */
   speakerName?: string;
+  retainedTime?: string | undefined;
   /** Extra box style for a speaker row: top, height, z-index. */
   frameStyle?: CSSProperties;
   onCycleOverlap?: () => void;
@@ -97,6 +99,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   speakerLabel,
   speakerColor,
   speakerName,
+  retainedTime,
   frameStyle,
   onCycleOverlap,
   noteCount,
@@ -161,6 +164,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           isCompact ? 'timeline-annotation-compact' : '',
           collapsed ? 'timeline-annotation-text-collapsed' : '',
           !draft.trim() && !isActive ? 'timeline-annotation-empty' : '',
+          retainedTime ? 'timeline-annotation-retained-time' : '',
           speakerLabel ? 'timeline-annotation-has-speaker' : '',
           hasTrailingTools ? 'timeline-annotation-has-tools' : '',
           segmentConfidenceClass(confidence),
@@ -272,6 +276,19 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         {speakerName ? (
           <span className="timeline-annotation-speaker-name" data-testid="speaker-name">
             <span className="timeline-annotation-speaker-name-text">{speakerName}</span>
+          </span>
+        ) : null}
+        {retainedTime ? (
+          <span className="desktop-tx-retained-time-slot">
+            {!rendersInlineEditor ? (
+              <IconTipButton
+                className="desktop-tx-retained-time-icon"
+                label={`${t(locale, 'app.desktopTranscription.retainedTime')} · ${retainedTime}`}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <JieyuIcon name="ListClock" />
+              </IconTipButton>
+            ) : null}
           </span>
         ) : null}
         {skipProcessing ? (

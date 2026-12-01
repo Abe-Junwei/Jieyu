@@ -25,6 +25,13 @@ export const enUSDictionary = {
   'app.desktopTranscription.clearExplain':
     'Clear text and drafts in the selected cells of this layer. Keep segments, other layers, recordings and notes.',
   'app.desktopTranscription.clearAction': 'Clear this layer’s text and drafts',
+  'app.desktopTranscription.retainedTime': 'Retained timing',
+  'app.desktopTranscription.textFitCompact':
+    'Using the most compact layout. Scroll horizontally to see the remaining segments.',
+  'app.desktopTranscription.clearSplitTitle': 'Clear timing and split segment?',
+  'app.desktopTranscription.clearSplitAction': 'Clear timing and split',
+  'app.desktopTranscription.clearSplitExplain':
+    'The following intervals will be cleared from this segment and all descendants. Children remain whole and follow the chosen boundary. One undo restores the original structure and timing.',
   'app.desktopTranscription.splitTitle': 'Split shared segment',
   'app.desktopTranscription.childSplitBoundary':
     'Child boundary: first N go left, the rest go right',
@@ -407,7 +414,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.assignTime': 'Assign time',
   'app.desktopTranscription.assignTimeStart': 'Start',
   'app.desktopTranscription.assignTimeEnd': 'End',
-  'app.desktopTranscription.assignTimeInvalid': 'The segment must be at least 10 milliseconds long.',
+  'app.desktopTranscription.assignTimeInvalid':
+    'The segment must be at least 10 milliseconds long.',
   'app.desktopTranscription.assignTimeSave': 'Save time',
   'app.desktopTranscription.assignTimeRefreshFailed':
     'The time was saved, but the view could not refresh. Reopen the manuscript to see it.',

@@ -1,4 +1,5 @@
-import { DesktopAddParagraphButton } from './DesktopTranscriptionSegmentAdd';
+import { useDesktopLaneTextLayout } from './useDesktopTextLayout';
+import { DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
 import { groupUntimedUnits, type AlignmentDraft } from './desktopUntimedGroups';
 import {
   DesktopTranscriptionMainCards,
@@ -37,7 +38,8 @@ import { useToast } from '../contexts/ToastContext';
 import { DesktopTranscriptionEdgeChrome } from './DesktopTranscriptionEdgeChrome';
 import { segmentMenuActions } from './desktopTranscriptionSegmentMenu';
 import {
-  desktopSegmentFrame,
+  laneDuration,
+  newSegmentPreviewFrame,
   alignmentPreviewFrame,
   edgeNotice,
   edgePreviewTip,
@@ -71,7 +73,6 @@ import {
   type DesktopLayerDrag,
 } from './useDesktopTranscriptionLayerDragController';
 import { lanePaintHeight, speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
-
 export type WaveSkip = (unitId: string, skip?: boolean, unitIds?: readonly string[]) => void;
 
 export type WaveCreate = (
@@ -104,7 +105,6 @@ export function DesktopTranscriptionLane(props: {
   bodyDisabled?: boolean;
   onAddUntimed?: (layerId: string, unitId?: string) => void;
   addDisabled?: boolean;
-  textZoom?: ReactNode;
   onNextBody?: (layerId: string, unitId: string, text: string, savedText: string) => void;
   onPreserveBody?: () => Promise<boolean>;
   onSelectUnit: (unit: DesktopPlaybackUnit, modifiers?: SelectionModifiers) => void;
@@ -177,11 +177,7 @@ export function DesktopTranscriptionLane(props: {
       ? undefined
       : subdivisionRow(props.allLayers ?? props.layers, selectedId);
   const child = childRow?.units.find((unit) => unit.id === selectedId);
-  const timedUnits = (props.sourceUnits ?? []).flatMap((unit) =>
-    unit.startMs === null || unit.endMs === null
-      ? []
-      : [{ id: unit.id, startMs: unit.startMs, endMs: unit.endMs }],
-  );
+  const timedUnits = (props.sourceUnits ?? []).flatMap(timedOf);
   const edges = useDesktopTranscriptionEdgeController({
     sessionId: props.sessionId,
     manuscriptId: props.manuscriptId,
@@ -328,25 +324,8 @@ export function DesktopTranscriptionLane(props: {
       waveDeleteRef.current = null;
     };
   }, [askDelete, waveDeleteRef]);
-  const duration = Math.max(
-    props.duration,
-    props.units.reduce((max, unit) => Math.max(max, unit.endTime), 0),
-  );
-  const previewFrame =
-    edges.ui.preview?.unitId === null && edges.ui.preview
-      ? desktopSegmentFrame(
-          {
-            id: 'draft',
-            startTime: edges.ui.preview.startMs / 1000,
-            endTime: edges.ui.preview.endMs / 1000,
-            text: '',
-          },
-          duration,
-          0,
-          1,
-          props.zoomPxPerSec,
-        )
-      : null;
+  const duration = laneDuration(props.duration, props.units);
+  const previewFrame = newSegmentPreviewFrame(edges.ui.preview, duration, props.zoomPxPerSec);
   function commitBody() {
     if (
       featureFlags.desktopTranscriptionBatchEditingEnabled &&
@@ -422,6 +401,12 @@ export function DesktopTranscriptionLane(props: {
   const tree = useMemo(
     () => buildLayerTree(props.layers ?? [], props.links ?? [], props.view.fold),
     [props.layers, props.links, props.view.fold],
+  );
+  const text = useDesktopLaneTextLayout(
+    props,
+    tree,
+    editing,
+    featureFlags.desktopTranscriptionUntimedEnabled,
   );
   const mainId = props.layerId ?? '';
   // A fold that hides the focused layer hands focus to its host and saves the draft first.
@@ -547,35 +532,38 @@ export function DesktopTranscriptionLane(props: {
           }}
         >
           {header}
-          <div ref={props.tierRef} className="desktop-tx-lane__body">
+          <div
+            ref={props.tierRef}
+            className="desktop-tx-lane__body"
+            data-text-layout={text.layout ? 'true' : undefined}
+            data-text-size={text.layout?.large ? 'large' : undefined}
+          >
             <div
               className="desktop-tx-lane__track"
               {...(props.layerId === null ? {} : { 'data-layer-id': props.layerId })}
               style={
-                props.zoomPxPerSec > 0 && duration > 0
-                  ? { width: duration * props.zoomPxPerSec }
-                  : undefined
+                text.layout
+                  ? { width: text.layout.contentWidthPx }
+                  : props.zoomPxPerSec > 0 && duration > 0
+                    ? { width: duration * props.zoomPxPerSec }
+                    : undefined
               }
               onPointerDown={(event) => {
                 setCreateLayerId(null);
                 setWaveDrag(false);
-                edges.beginCreate(event);
+                if (!text.layout) edges.beginCreate(event);
               }}
             >
               {!props.hasAudio && props.units.length === 0 ? (
-                <div className="desktop-tx-empty-layer" data-testid="desktop-empty-text">
-                  {props.onAddUntimed && props.layerId ? (
-                    <DesktopAddParagraphButton
-                      first
-                      disabled={props.addDisabled === true}
-                      onAdd={() => props.onAddUntimed?.(props.layerId!)}
-                    />
-                  ) : null}
-                  <span>{t(props.locale, 'app.desktopTranscription.emptyTextMessage')}</span>
-                </div>
+                <DesktopEmptyTextLayer
+                  layerId={props.layerId}
+                  disabled={props.addDisabled === true}
+                  onAdd={props.onAddUntimed}
+                />
               ) : null}
               <DesktopTranscriptionMainCards
                 props={props}
+                textLayout={text.layout}
                 excludedIds={groupedIds}
                 edges={edges}
                 duration={duration}
@@ -590,7 +578,7 @@ export function DesktopTranscriptionLane(props: {
                 stopEdit={() => setEditing(null)}
               />
               <DesktopTranscriptionJoins
-                units={props.units
+                units={(text.layout ? [] : props.units)
                   .filter((unit) => !groupedIds.has(unit.id))
                   .map((unit) => playbackWithPreview(unit, edges.ui.preview))}
                 duration={duration}
@@ -653,6 +641,7 @@ export function DesktopTranscriptionLane(props: {
       ) : props.hasAudio || (props.layers ?? []).length > 0 || props.units.length > 0 ? (
         <DesktopTranscriptionLayerRows
           locale={props.locale}
+          textLayout={text.layout}
           alignmentPreview={props.alignmentPreview}
           layers={props.layers ?? []}
           tree={tree}
@@ -744,12 +733,12 @@ export function DesktopTranscriptionLane(props: {
         openMenu={edges.openMenu}
       />
       <DesktopTranscriptionEdgeChrome
-        footer={alignmentSummary(props.locale, props.hasAudio, props.units) ?? props.textZoom}
+        footer={alignmentSummary(props.locale, props.hasAudio, props.units) ?? text.toolbar}
         locale={props.locale}
         place={segmentPlace(statusRow, selected?.id ?? null)}
         start={edges.ui.raw.start ?? (selected ? formatPlaybackTime(selected.startTime) : '')}
         end={edges.ui.raw.end ?? (selected ? formatPlaybackTime(selected.endTime) : '')}
-        hideTimes={selected?.timed === false}
+        hideTimes={!props.hasAudio || selected?.timed === false}
         saved={
           (edges.ui.raw.saved && edges.ui.raw.unitId === selected?.id) ||
           (props.bodyDraft !== null &&

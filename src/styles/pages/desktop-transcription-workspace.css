@@ -3544,6 +3544,9 @@
 
 .desktop-tx-text-zoom {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .desktop-tx-status:has(.desktop-tx-text-zoom) {
@@ -3999,4 +4002,148 @@
 
 .desktop-tx-alignment-layer-preview {
   height: calc(100% - 8px);
+}
+
+/* Text columns own pixel geometry independently of retained recording timestamps. */
+.desktop-tx-lane:has([data-text-layout='true']) {
+  min-height: 96px;
+  max-height: 132px;
+}
+
+.desktop-tx-lane__body[data-text-layout='true'] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.desktop-tx-lane [data-text-layout='true'] .timeline-annotation {
+  align-items: flex-start;
+  padding-block: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  padding-inline: 8px 32px;
+  min-width: 0;
+  max-height: 108px;
+}
+
+.desktop-tx-lane [data-text-layout='true'] .timeline-annotation > span.timeline-annotation-text {
+  flex: 1;
+  min-width: 0;
+  max-height: 100%;
+  padding: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  text-overflow: clip;
+  mask-image: none;
+  animation: none;
+}
+
+[data-text-layout='true'] .timeline-annotation textarea.timeline-annotation-input {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+}
+
+[data-text-layout='true'] .timeline-annotation[data-untimed='true']:has(textarea),
+.desktop-tx-addable-segment.is-text-layout[data-untimed='true']:has(.timeline-annotation-active) {
+  min-width: 0;
+}
+
+.desktop-tx-lane
+  [data-text-layout='true']
+  .timeline-annotation
+  > .timeline-annotation-speaker-name {
+  flex: 0 0 40px;
+  width: 40px;
+  max-width: 40px;
+  margin-inline-end: 8px;
+  margin-block: -12px;
+}
+
+.desktop-tx-retained-time-slot {
+  display: inline-flex;
+  align-self: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 1lh;
+  align-items: center;
+}
+
+.desktop-tx-retained-time-icon {
+  --tx-widget-icon: var(--jieyu-icon-size-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+[data-text-layout='true'] .timeline-annotation:has(.desktop-tx-retained-time-slot) {
+  align-items: flex-start;
+  padding-block: 12px;
+}
+
+[data-text-layout='true']
+  .timeline-annotation:has(.desktop-tx-retained-time-slot)
+  .desktop-tx-retained-time-slot {
+  align-self: flex-start;
+}
+
+.desktop-tx-addable-segment.is-text-layout > .timeline-annotation,
+.desktop-tx-addable-segment.is-text-layout:is(:hover, :focus-within) > .timeline-annotation {
+  max-width: calc(100% - 40px);
+}
+
+.desktop-tx-addable-segment.is-text-layout:has(.timeline-annotation-selected)
+  > .jieyu-icon-tip-host {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.desktop-tx-clear-split-impact ul {
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.desktop-tx-addable-segment.is-text-layout {
+  top: 12px;
+  bottom: 12px;
+}
+
+/* Text cards reserve a right gutter even when a short time card would hide its badges. */
+.desktop-tx-workspace .desktop-tx-lane [data-text-layout='true'] .timeline-annotation-note-icon {
+  display: block;
+  top: auto;
+  bottom: 6px;
+}
+
+.desktop-tx-lane
+  [data-text-layout='true']
+  .timeline-annotation
+  .timeline-annotation-self-certainty {
+  display: inline-flex;
+  top: 6px;
+  inset-inline-end: 10px;
+}
+
+[data-text-layout='true'] .desktop-tx-lane__track {
+  min-width: 100%;
+}
+
+.desktop-tx-lane:has([data-text-size='large']) {
+  min-height: 132px;
+}
+
+.desktop-tx-lane
+  [data-text-layout='true']
+  .timeline-annotation:has(> .timeline-annotation-speaker-name) {
+  padding-inline: 0 32px;
+}
+
+.desktop-tx-lane:has(~ .desktop-tx-lane) [data-text-layout='true'] {
+  scrollbar-width: none;
 }

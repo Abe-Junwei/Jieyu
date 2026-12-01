@@ -114,13 +114,13 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionLane.tsx",
-      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance.",
-      "reviewer": "Codex",
-      "reviewedAt": "2026-11-30",
+      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance. Approved Pixso 161:1: text mode uses structural pixel frames and content width; real milliseconds remain separate. A 40px trailing add slot participates in total width. Existing style sites only; no additional allowance.",
+      "reviewer": "Codex + junwei",
+      "reviewedAt": "2026-12-01",
       "snippets": [
         {
           "anchor": "width: duration * props.zoomPxPerSec",
-          "reviewedSha256": "9a0ccf0e8224324ee0073bd1c9aa2d71dba3fc8c1421255630be489129353990"
+          "reviewedSha256": "fe8ae7437739227bf3cb7467497eb85cd420cf63e22f9c53be324e54dc6bd230"
         },
         {
           "anchor": "position: 'absolute', top: 0, height: '100%'",
@@ -198,13 +198,13 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionLayerRows.tsx",
-      "reason": "Linked-layer height, track width, the create preview frame, and the join tick follow the saved height, live zoom, and drag time. A dragged or shifted lane adds translateY. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance.",
-      "reviewer": "Codex",
-      "reviewedAt": "2026-11-30",
+      "reason": "Linked-layer height, track width, the create preview frame, and the join tick follow the saved height, live zoom, and drag time. A dragged or shifted lane adds translateY. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance. Approved Pixso 161:1: text mode uses structural pixel frames and content width; real milliseconds remain separate. A 40px trailing add slot participates in total width. Existing style sites only; no additional allowance.",
+      "reviewer": "Codex + junwei",
+      "reviewedAt": "2026-12-01",
       "snippets": [
         {
           "anchor": "width: props.duration * props.zoomPxPerSec",
-          "reviewedSha256": "ead22e4683e98393adb876fef6b1509191e41992a3db6469f92da68b0c0dbc0f"
+          "reviewedSha256": "fdfe9b5cb2b415c71356438132fa7e593cdea4b55ad43a26cd957026599b1875"
         },
         {
           "anchor": "style={layerPreviewFrame}",
@@ -446,13 +446,13 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionSegmentAdd.tsx",
-      "reason": "The addable segment wrapper preserves the existing display span left/width and speaker row frame. Only its text box gives the approved external 28px action an 8px gap; no segment positions or milliseconds change. Pixso 155:6932 confirmed by user, verified by real Electron bounding boxes and unchanged neighbor position.",
+      "reason": "The addable segment wrapper preserves the existing display span left/width and speaker row frame. Only its text box gives the approved external 28px action an 8px gap; no segment positions or milliseconds change. Pixso 155:6932 confirmed by user, verified by real Electron bounding boxes and unchanged neighbor position. Approved Pixso 161:1: text mode uses structural pixel frames and content width; real milliseconds remain separate. A 40px trailing add slot participates in total width. Existing style sites only; no additional allowance.",
       "reviewer": "Codex + junwei",
-      "reviewedAt": "2026-11-30",
+      "reviewedAt": "2026-12-01",
       "snippets": [
         {
           "anchor": "left: card.left",
-          "reviewedSha256": "6122156bb9fbc6192fd313124363f4fac6c5376a24cd63108f884cf8fee61f7e"
+          "reviewedSha256": "ceaf1596257cd5c549299588575f141569f4f7e5790ebca6e569f503a99b4336"
         }
       ]
     }

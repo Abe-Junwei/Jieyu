@@ -79,6 +79,15 @@ export function displayPlaybackUnits(
   durationMs: number | null,
 ): readonly DesktopPlaybackUnit[] {
   const rows = units ?? [];
+  if (durationMs === null)
+    return [...rows]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((unit) => ({
+        ...unit,
+        startTime: (unit.startMs ?? 0) / 1000,
+        endTime: (unit.endMs ?? 0) / 1000,
+        timed: unit.startMs !== null && unit.endMs !== null,
+      }));
   const spans = placeSegments(rows, durationMs);
   const byId = new Map(rows.map((unit) => [unit.id, unit]));
   return spans.flatMap((span) => {
@@ -87,6 +96,8 @@ export function displayPlaybackUnits(
     return [
       {
         id: unit.id,
+        startMs: unit.startMs,
+        endMs: unit.endMs,
         startTime: span.startTime,
         endTime: span.endTime,
         text: unit.text,
@@ -126,20 +137,6 @@ export function layerPlaybackUnits(
   });
 }
 
-/** Display extent across independent rows; associated text never changes its owner's width. */
-export function textDocumentSpan(
-  units: readonly DisplayUnit[] | undefined,
-  layers: readonly { tierType?: string; units: readonly DisplayUnit[] }[] | undefined,
-): number {
-  const placement = { hasAudio: false, playbackSeconds: 0 };
-  return laneSeconds(false, 0, [
-    ...layerPlaybackUnits(units, layers, placement),
-    ...(layers ?? [])
-      .filter((layer) => layer.tierType !== 'symbolic-association')
-      .flatMap((layer) => playbackUnits(layer.units, placement)),
-  ]);
-}
-
 /** Milliseconds of the recording, or the furthest stored end while duration is still 0. */
 export function mediaDurationMs(
   hasAudio: boolean,
@@ -150,17 +147,6 @@ export function mediaDurationMs(
   const played = Math.round(playbackSeconds * 1000);
   if (played > 0) return played;
   return (units ?? []).reduce((max, unit) => Math.max(max, unit.endMs ?? 0), 0);
-}
-
-export function laneSeconds(
-  hasAudio: boolean,
-  playbackSeconds: number,
-  units: readonly { endTime: number }[],
-): number {
-  return Math.max(
-    hasAudio ? playbackSeconds : 0,
-    units.reduce((max, unit) => Math.max(max, unit.endTime), 0),
-  );
 }
 
 export function transcriptionSelectionScope(

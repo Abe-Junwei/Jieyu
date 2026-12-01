@@ -966,6 +966,7 @@ function unitCreate(input: Record<string, unknown>): UnitCreate & { operationId?
 }
 
 function unitSplit(input: Record<string, unknown>): {
+  clearAlignment?: boolean;
   childSplitIndex?: number;
   baseline?: string;
   formalCuts?: FormalCut[];
@@ -986,6 +987,7 @@ function unitSplit(input: Record<string, unknown>): {
     'baseline',
     'formalCuts',
     'childSplitIndex',
+    'clearAlignment',
   ]);
   if (input.rawInput !== undefined && typeof input.rawInput !== 'string') {
     throw new Error('desktop call rawInput must be a string');
@@ -1005,6 +1007,9 @@ function unitSplit(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.clearAlignment === undefined
+      ? {}
+      : { clearAlignment: requiredFlag(input.clearAlignment, 'clearAlignment') }),
     ...(input.childSplitIndex === undefined
       ? {}
       : { childSplitIndex: requiredNumber(input.childSplitIndex, 'childSplitIndex') }),
@@ -2824,6 +2829,7 @@ export const desktopOperations = {
   'units.split': spec<
     'keep',
     {
+      clearAlignment?: boolean;
       childSplitIndex?: number;
       baseline?: string;
       formalCuts?: FormalCut[];

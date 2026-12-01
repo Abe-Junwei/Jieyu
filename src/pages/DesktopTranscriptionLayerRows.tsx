@@ -1,3 +1,7 @@
+import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
+import { textFrameVisible } from './desktopTextDocumentLayout';
+import type { DesktopTextViewport } from './useDesktopTextLayout';
+import { retainedTimeLabel } from './desktopRetainedTime';
 import type { AlignmentDraft } from './desktopUntimedGroups';
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopRetainedPoints } from './DesktopRetainedPoints';
@@ -101,6 +105,7 @@ export interface LayerCardRef {
  */
 export function DesktopTranscriptionLayerRows(props: {
   locale: Locale;
+  textLayout?: DesktopTextViewport | undefined;
   alignmentPreview?: AlignmentDraft | undefined;
   layers: readonly LayerRowLayer[];
   tree: readonly LayerTreeRow[];
@@ -339,8 +344,10 @@ export function DesktopTranscriptionLayerRows(props: {
           {header}
           <div
             className="desktop-tx-lane__body"
+            data-text-layout={props.textLayout ? 'true' : undefined}
+            data-text-size={props.textLayout?.large ? 'large' : undefined}
             ref={(body) => {
-              if (body) body.scrollLeft = props.scrollLeftPx;
+              if (body) body.scrollLeft = props.textLayout?.scrollLeft ?? props.scrollLeftPx;
             }}
           >
             {pointLane && props.pointsApi !== undefined ? (
@@ -357,23 +364,43 @@ export function DesktopTranscriptionLayerRows(props: {
               <div
                 className="desktop-tx-lane__track"
                 style={
-                  props.zoomPxPerSec > 0 && props.duration > 0
-                    ? { width: props.duration * props.zoomPxPerSec }
-                    : undefined
+                  props.textLayout
+                    ? { width: props.textLayout.contentWidthPx }
+                    : props.zoomPxPerSec > 0 && props.duration > 0
+                      ? { width: props.duration * props.zoomPxPerSec }
+                      : undefined
                 }
-                onPointerDown={(event) => props.onCreate(event, layer.id, timed)}
+                onPointerDown={(event) => {
+                  if (!props.textLayout) props.onCreate(event, layer.id, timed);
+                }}
               >
                 {units
                   .filter((unit) => !groupedIds.has(unit.id))
                   .map((rowUnit, index) => {
                     const unit = playbackWithPreview(rowUnit, props.preview, rowUnit.parentUnitId);
-                    const frame = desktopSegmentFrame(
-                      unit,
-                      props.duration,
-                      index,
-                      units.length,
-                      props.zoomPxPerSec,
+                    const pixelFrame = props.textLayout?.frames.get(
+                      textFlowFrameKey(layer.id, rowUnit.id),
                     );
+                    if (
+                      props.textLayout &&
+                      !textFrameVisible(
+                        pixelFrame,
+                        props.textLayout.scrollLeft,
+                        props.textLayout.viewportWidth,
+                        sameCard(props.editing, { layerId: layer.id, unitId: rowUnit.id }) ||
+                          sameCard(props.focus, { layerId: layer.id, unitId: rowUnit.id }),
+                      )
+                    )
+                      return null;
+                    const frame =
+                      pixelFrame ??
+                      desktopSegmentFrame(
+                        unit,
+                        props.duration,
+                        index,
+                        units.length,
+                        props.zoomPxPerSec,
+                      );
                     const key = textKey(layer.id, unit.id);
                     const card = { layerId: layer.id, unitId: unit.id };
                     const selected =
@@ -383,6 +410,7 @@ export function DesktopTranscriptionLayerRows(props: {
                     return (
                       <DesktopTranscriptionSegmentAdd
                         key={unit.id}
+                        pixelLayout={!!props.textLayout}
                         disabled={props.addDisabled === true}
                         onAdd={
                           props.onAddUntimed &&
@@ -434,7 +462,8 @@ export function DesktopTranscriptionLayerRows(props: {
                           }
                           onContextMenu={(event) => props.onRowMenu(card, name, event)}
                           onDoubleClick={ignore}
-                          resizable={unit.timed !== false}
+                          retainedTime={props.textLayout ? retainedTimeLabel(unit) : undefined}
+                          resizable={!props.textLayout && unit.timed !== false}
                           onResizeStartPointerDown={(event) =>
                             props.onRowResize(unit.id, 'start', event)
                           }
@@ -470,7 +499,7 @@ export function DesktopTranscriptionLayerRows(props: {
                   })}
 
                 <DesktopTranscriptionJoins
-                  units={units
+                  units={(props.textLayout ? [] : units)
                     .filter((unit) => !groupedIds.has(unit.id))
                     .map((unit) => playbackWithPreview(unit, props.preview, unit.parentUnitId))}
                   duration={props.duration}
