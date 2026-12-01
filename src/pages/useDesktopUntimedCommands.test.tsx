@@ -19,11 +19,21 @@ const model = {
 const call = vi.fn(),
   refresh = vi.fn(),
   committed = vi.fn();
-function Harness(props: { revision?: number; model?: DesktopProjectRead; selectedIds?: string[] }) {
+function Harness(props: {
+  revision?: number;
+  model?: DesktopProjectRead | null;
+  selectedIds?: string[];
+  hasAudio?: boolean;
+  attachRecording?: () => void;
+  detachRecording?: () => void;
+}) {
   const c = useDesktopUntimedCommands({
     locale: 'en-US',
     sessionId: 'session',
-    model: props.model ?? model,
+    model: props.model === undefined ? model : props.model,
+    ...(props.hasAudio === undefined ? {} : { hasAudio: props.hasAudio }),
+    ...(props.attachRecording ? { attachRecording: props.attachRecording } : {}),
+    ...(props.detachRecording ? { detachRecording: props.detachRecording } : {}),
     desktopCall: call,
     selectedIds: props.selectedIds ?? [],
     revision: props.revision ?? 0,
@@ -51,6 +61,60 @@ beforeEach(() => {
   refresh.mockReset().mockResolvedValue(undefined);
   committed.mockReset();
 });
+it('shows only current manuscript actions, retaining them after recording attachment', () => {
+  const attach = vi.fn();
+  const detach = vi.fn();
+  const view = render(<Harness model={null} attachRecording={attach} detachRecording={detach} />);
+  expect(screen.queryByRole('group', { name: 'Manuscript' })).toBeNull();
+  view.rerender(<Harness hasAudio={false} attachRecording={attach} detachRecording={detach} />);
+  expect(
+    screen.getByRole('button', { name: 'New text manuscript' }).querySelector('svg'),
+  ).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Manuscript' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Attach recording' }));
+  expect(attach).toHaveBeenCalledOnce();
+  expect(screen.queryByRole('button', { name: 'Change recording' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Unlink recording' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Paste text' })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: 'Reorder paragraphs' })).toBeNull();
+  view.rerender(<Harness hasAudio attachRecording={attach} detachRecording={detach} />);
+  expect(screen.getByRole('group', { name: 'Manuscript' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Attach recording' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Change recording' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Unlink recording' }));
+  expect(detach).toHaveBeenCalledOnce();
+  view.rerender(<Harness model={{ ...model, layers: [] }} />);
+  expect(screen.queryByRole('button', { name: 'Paste text' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Add paragraph' })).toBeNull();
+});
+it.each([
+  { ids: ['a'], timed: false, otherParent: false, available: false },
+  { ids: ['a', 'b'], timed: false, otherParent: false, available: false },
+  { ids: ['a'], timed: true, otherParent: false, available: false },
+  { ids: ['a', 'c'], timed: false, otherParent: false, available: false },
+  { ids: ['a', 'b'], timed: false, otherParent: true, available: false },
+])(
+  'keeps the removed reorder action absent for every selection: %j',
+  ({ ids, timed, otherParent, available }) => {
+    const selectedModel = {
+      ...model,
+      layers: [
+        {
+          ...model.layers[0],
+          units: ['a', 'b', 'c'].map((id) => ({
+            id,
+            text: id,
+            startMs: timed ? 0 : null,
+            endMs: timed ? 100 : null,
+            parentUnitId: otherParent && id === 'b' ? 'other' : null,
+          })),
+        },
+      ],
+    } as unknown as DesktopProjectRead;
+    render(<Harness model={selectedModel} selectedIds={ids} />);
+    expect(Boolean(screen.queryByRole('button', { name: 'Reorder paragraphs' }))).toBe(available);
+  },
+);
 it('1b7 previews explicit paste before writing and preserves paragraph newlines', async () => {
   let bodies: string[] = [];
   call.mockImplementation(async (_session, method, input) => {

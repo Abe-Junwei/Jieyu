@@ -785,6 +785,9 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
   try {
     const split = splitUnit(db, {
       unitId: undo.rootId,
+      ...(undo.clearedAlignment
+        ? { clearAlignment: true, baseline: splitTextPreview(db, undo.rootId).baseline }
+        : {}),
       ...(undo.childSplitIndex === undefined
         ? {}
         : {

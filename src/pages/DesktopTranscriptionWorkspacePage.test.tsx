@@ -157,8 +157,8 @@ describe('DesktopTranscriptionWorkspacePage', () => {
       expect(calls).toEqual(['media.list', 'recordings.register']);
     });
     expect(registered).toEqual({
-      filename: 'take.wav',
       relpath: 'media/abc.wav',
+      filename: 'take.wav',
       sha256: 'abc',
       duration: 2,
       title: { und: 'take' },

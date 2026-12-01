@@ -189,3 +189,26 @@ export function alignmentPreviewFrame(
     ? { left: (draft.startMs / 1000) * zoom, width: ((draft.endMs - draft.startMs) / 1000) * zoom }
     : null;
 }
+
+export function laneDuration(duration: number, units: readonly { endTime: number }[]) {
+  return Math.max(
+    duration,
+    units.reduce((max, unit) => Math.max(max, unit.endTime), 0),
+  );
+}
+
+export function newSegmentPreviewFrame(
+  preview: ShownPreview | null,
+  duration: number,
+  zoom: number,
+): CSSProperties | null {
+  return preview?.unitId === null
+    ? desktopSegmentFrame(
+        { id: 'draft', startTime: preview.startMs / 1000, endTime: preview.endMs / 1000, text: '' },
+        duration,
+        0,
+        1,
+        zoom,
+      )
+    : null;
+}

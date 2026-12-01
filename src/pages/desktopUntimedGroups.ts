@@ -10,6 +10,7 @@ export function groupUntimedUnits(
   zoom: number,
   hasMedia = false,
 ): UntimedGroup[] {
+  if (!hasMedia) return [];
   const groups: UntimedGroup[] = [];
   const hasTimed = units.some((row) => row.timed !== false);
   for (let i = 0; i < units.length;) {

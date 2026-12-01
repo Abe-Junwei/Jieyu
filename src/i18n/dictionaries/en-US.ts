@@ -25,6 +25,13 @@ export const enUSDictionary = {
   'app.desktopTranscription.clearExplain':
     'Clear text and drafts in the selected cells of this layer. Keep segments, other layers, recordings and notes.',
   'app.desktopTranscription.clearAction': 'Clear this layer’s text and drafts',
+  'app.desktopTranscription.retainedTime': 'Retained timing',
+  'app.desktopTranscription.textFitCompact':
+    'Using the most compact layout. Scroll horizontally to see the remaining segments.',
+  'app.desktopTranscription.clearSplitTitle': 'Clear timing and split segment?',
+  'app.desktopTranscription.clearSplitAction': 'Clear timing and split',
+  'app.desktopTranscription.clearSplitExplain':
+    'The following intervals will be cleared from this segment and all descendants. Children remain whole and follow the chosen boundary. One undo restores the original structure and timing.',
   'app.desktopTranscription.splitTitle': 'Split shared segment',
   'app.desktopTranscription.childSplitBoundary':
     'Child boundary: first N go left, the rest go right',

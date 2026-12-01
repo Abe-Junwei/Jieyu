@@ -4,7 +4,15 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import {
@@ -134,4 +142,49 @@ it('audio metadata does not expose text certainty and an incompatible batch cann
   expect(
     getUnit(requireDesktopSession(s.sessionId).db, s.unit.id, s.tx.id)?.selfCertainty,
   ).toBeNull();
+});
+
+it('holds metadata changes behind the existing draft leave gate', async () => {
+  const s = setup();
+  let proceed: (() => void) | undefined;
+  const { result } = renderHook(
+    () =>
+      useDesktopTranscriptionMetadataController({
+        ...s.input,
+        beforeMetadata: (_ids, go) => {
+          proceed = go;
+        },
+      }),
+    { wrapper: s.wrapper },
+  );
+  const view = render(
+    <ContextMenu
+      x={1}
+      y={1}
+      items={result.current.metadata.items(s.unit.id, s.tx.id)}
+      onClose={() => undefined}
+    />,
+  );
+  fireEvent.mouseEnter(screen.getByRole('menuitem', { name: 'Self-certainty' }));
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Certain' }));
+  expect(
+    getUnit(requireDesktopSession(s.sessionId).db, s.unit.id, s.tx.id)?.selfCertainty,
+  ).toBeNull();
+  await act(async () => {
+    proceed!();
+  });
+  await waitFor(() =>
+    expect(getUnit(requireDesktopSession(s.sessionId).db, s.unit.id, s.tx.id)?.selfCertainty).toBe(
+      'certain',
+    ),
+  );
+  view.unmount();
+  const Dialog = () => result.current.dialog;
+  const dialog = render(<Dialog />, { wrapper: s.wrapper });
+  act(() => result.current.metadata.items(s.unit.id, s.tx.id)[0]!.onClick!());
+  dialog.rerender(<Dialog />);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  act(() => proceed!());
+  dialog.rerender(<Dialog />);
+  expect(screen.getByRole('dialog')).toBeTruthy();
 });

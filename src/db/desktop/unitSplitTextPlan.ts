@@ -1,5 +1,5 @@
 import { isUtf16Boundary } from '../../utils/utf16Boundary';
-import { descendantTimes } from './unitTimeTree';
+import { unitTreeTimes, descendantTimes } from './unitTimeTree';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { resolveUnitTextContext } from './unitTextLayers';
@@ -10,6 +10,7 @@ export interface FormalCut {
 }
 export interface SplitTextPreview {
   baseline: string;
+  retainedTimes?: ReturnType<typeof unitTreeTimes>;
   children?: { id: string; layerId: string; text: string }[];
   layers: {
     layerId: string;
@@ -58,6 +59,9 @@ export function splitTextPreview(db: SqliteDatabase, unitId: string): SplitTextP
       .digest('hex');
     return {
       baseline,
+      retainedTimes: unitTreeTimes(db, [unitId]).filter(
+        (row) => row.startMs !== null && row.endMs !== null,
+      ),
       children,
       layers: layers.map((layer) => ({
         ...layer,

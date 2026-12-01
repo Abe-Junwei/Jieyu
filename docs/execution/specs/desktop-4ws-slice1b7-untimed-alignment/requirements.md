@@ -3,7 +3,7 @@ title: 1b-7 无录音文稿与逐段补时间 requirements
 doc_type: execution-spec-requirements
 status: active
 owner: repo
-last_reviewed: 2026-11-30
+last_reviewed: 2026-12-01
 source_of_truth: desktop-4ws-slice1b7-untimed-alignment-spec
 ---
 
@@ -41,6 +41,21 @@ source_of_truth: desktop-4ws-slice1b7-untimed-alignment-spec
 - [x] V03 主录音绑定变更及其撤销／重做单调推进生命周期代际；有运行任务整次拒绝，旧候选失效；按 ADR-0116 分配反馈和常驻恢复入口。
 - [x] V01 真实入口覆盖合法／拒绝边界、多选、失败／未知提交、过期预览／切稿迟到、关闭重开；隐藏 Electron、用户项目副本和合成项目、中英／亮暗／长文／窄窗；不 force、不新增 skip。
 
+## 3.1 文字布局修订合同（2026-12-01）
+
+交互与七张精稿已通过本聊天逐项确认；本次代码已实施，自动检查与用户手测分别记账。本节优先于 P04／P05 中无录音排版和 P09 中无录音的带时间语段拆分描述，旧勾选仅代表此前交付。详细数据边界、尺寸提案、精稿和验收见 design 的“文字布局修订”。
+
+- [ ] T01 无录音时所有段按结构顺序进行像素排版，显式存储毫秒与显示位置分离，布局结果不进入写入。
+- [ ] T02 无录音禁用播放头拆分；带时间段按光标拆分时一次确认级联清时与拆分，完整预览全部子孙影响，一次撤销恢复。
+- [ ] T03 子段按顺序选择连续分界，完整归属左右两段，取消零写入。
+- [ ] T04 保持字号，宽度控制仅调列宽上限，最小约四字；长段受限高度内滚动，短段进入编辑临时加宽。
+- [ ] T05 可见层按各自字体测量，同列取最宽值。文字模式禁用窄段分组。
+- [ ] T06 选中／悬停／键盘聚焦显示加号，始终预留操作区。保留时间的段在正文开头左侧独立槽显示 Lucide ListClock 保留时间图标，可访问真实起止时间；为右上确信度、右下备注保留各自位置。时间图标跟在左侧说话人区之后，与正文第一行垂直居中；说话人宽度和图标槽参与共列测量，底部不为时间图标另留一行。
+- [ ] T07 排版和总宽共用结果，只有总宽超出视口才滚动，位置始终 clamp；缩放／切层／窗口变化保持选中段锚点。
+- [ ] T08 适应全部能放下时取消滚动，仍放不下时应用最紧凑布局、保留滚动并 toast 说明。
+- [ ] T09 按文本与字体缓存测量，虚拟渲染保活编辑卡，500+ 段连续输入取得性能证据。
+- [ ] T10 重新关联录音恢复真实时间轴并定位选中段，检查真实毫秒、点和文稿顺序读回。
+
 ## 4. 代码地图与准入
 
 页面 `DesktopTranscriptionWorkspacePage`／`DesktopTranscriptionLane` 只装配；拟建 untimed、alignment、manuscript media 控制器与纯布局函数；事务落 `src/db/desktop` 并接 operationContract／desktopCall／editReceipts／sessionEdit／unitViewScope；编辑复用 TimelineDraftEditorSurface 多行分支；字典复用 src/i18n。精确落位和热点处理见 design。
@@ -48,3 +63,10 @@ source_of_truth: desktop-4ws-slice1b7-untimed-alignment-spec
 ## 5. 风险与依赖
 
 沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md)。拟新增默认 false 的 desktopTranscriptionUntimedEnabled；持久 payload／回执／exchange 先审计，需升版则同批 ADR／消费者／拒旧测试，不因列已存在而免审。Pixso 不通或未确认不实施；所有能力验收完成才关 #584，按 ADR-0051 删除完成规格。
+
+
+### 手测补充：正文居中与元数据反馈（2026-12-01）
+
+- 短语段的显示和输入内容均在层内垂直居中；长段换行后仍能在段内滚动，保留时间图标跟随首行。
+- 说话人背景贴合语段左边界，像素测宽与真实内边距一致。
+- 从正文编辑直接设置确信度或添加备注时，经现有保存/离开守卫安全退出目标编辑，更新立即呈现；失败及未知保存结果不得被关闭编辑器掩盖。
