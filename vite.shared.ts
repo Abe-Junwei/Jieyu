@@ -132,12 +132,18 @@ function copyPdfJsAssets(outDir: string): Plugin {
   };
 }
 
-function copyOnnxWasm(wasmOutDir: string): Plugin {
+function copyOnnxWasm(): Plugin {
   const wasmSrc = resolve('node_modules/onnxruntime-web/dist');
+  let wasmOutDir: string | undefined;
   const COPYABLE_SUFFIXES = ['.wasm', '.mjs', '.js', '.onnx_data'];
   const JS_EXT_PATTERN = /\.(mjs|js)$/;
   return {
     name: 'copy-onnx-wasm',
+    configResolved(config) {
+      if (config.command === 'build') {
+        wasmOutDir = resolve(config.root, config.build.outDir, 'onnx-wasm');
+      }
+    },
     // 开发模式：拦截 /onnx-wasm/* 请求（含 ?import），从 node_modules 返回正确 MIME | Dev: intercept /onnx-wasm/* requests (including ?import) and serve from node_modules with proper MIME
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -165,6 +171,7 @@ function copyOnnxWasm(wasmOutDir: string): Plugin {
     // 构建模式：复制到输出目录 | Build: copy to output directory
     closeBundle() {
       const outDir = wasmOutDir;
+      if (outDir === undefined) return;
       try {
         mkdirSync(outDir, { recursive: true });
         for (const file of readdirSync(wasmSrc)) {
@@ -360,7 +367,7 @@ export function createJieyuViteConfig(target: JieyuViteTarget): UserConfig {
       },
     })] : []),
     injectZodBootstrapExecBeforeMain(),
-    copyOnnxWasm(resolve(outDir, 'onnx-wasm')),
+    copyOnnxWasm(),
     copyPdfJsAssets(target.outDir),
     // Sentry source map 上传：仅在 CI 提供凭据时启用 | Sentry source map upload: only enabled when CI provides credentials
     ...(enableSentrySourceMaps

@@ -328,6 +328,9 @@ export const featureFlags = {
    * On unless `VITE_DESKTOP_TRANSCRIPTION_WORKSPACE_ENABLED=false`.
    */
   desktopTranscriptionWorkspaceEnabled: desktopTranscriptionWorkspaceEnabledFromEnv ?? true,
+  desktopTranscriptionAutoSegmentEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED) ??
+    false,
   desktopTranscriptionUntimedEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? false,
   desktopTranscriptionBatchEditingEnabled:

@@ -13,6 +13,7 @@ export type EditReceiptKind =
   | 'assign'
   | 'clearSpeaker'
   | 'create'
+  | 'autoSegment'
   | 'moveEdge'
   | 'moveSharedBoundary'
   | 'moveUnit'
