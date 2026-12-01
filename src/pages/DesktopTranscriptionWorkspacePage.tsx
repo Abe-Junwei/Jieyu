@@ -629,7 +629,7 @@ function DesktopTranscriptionWorkspace() {
                 editRequest={untimed.editRequest}
                 finishBodyEditFor={finishBodyEditFor}
                 bodyDisabled={untimed.bodyDisabled}
-                {...(featureFlags.desktopTranscriptionUntimedEnabled
+                {...(featureFlags.desktopTranscriptionUntimedEnabled && !hasAudio
                   ? { onAddUntimed: untimed.addAfter }
                   : {})}
                 addDisabled={untimed.addDisabled}

@@ -76,11 +76,14 @@ it('shows only current manuscript actions, retaining them after recording attach
   expect(screen.queryByRole('button', { name: 'Change recording' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Unlink recording' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Paste text' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Add paragraph' })).toBeEnabled();
   expect(screen.queryByRole('button', { name: 'Reorder paragraphs' })).toBeNull();
   view.rerender(<Harness hasAudio attachRecording={attach} detachRecording={detach} />);
   expect(screen.getByRole('group', { name: 'Manuscript' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Attach recording' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Change recording' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Paste text' })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: 'Add paragraph' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Unlink recording' }));
   expect(detach).toHaveBeenCalledOnce();
   view.rerender(<Harness model={{ ...model, layers: [] }} />);
