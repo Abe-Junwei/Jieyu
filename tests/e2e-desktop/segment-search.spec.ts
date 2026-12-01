@@ -44,7 +44,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await expect(dialog).toHaveCount(0);
     const session = await chosenSessionId(app);
     const segments = page.locator('[data-section="segments"]');
-    await page.keyboard.press('Meta+f');
+    await page.keyboard.press('ControlOrMeta+f');
     await page.keyboard.type('段');
     const search = page.getByRole('searchbox', { name: /^(Search segments|搜索片段)$/ });
     await expect(search).toHaveValue('段');
@@ -54,7 +54,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     const second = segments.getByRole('button', { name: /另一/ });
     await expect(first).toBeVisible();
     await expect(second).toBeVisible();
-    await page.keyboard.press('Meta+a');
+    await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('老人');
     await expect(search).toHaveValue('老人');
     await expect(first).toBeVisible();
@@ -75,12 +75,12 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
       .getByRole('button', { name: /^(Clear filters|清除条件)$/ })
       .first()
       .click();
-    await page.keyboard.press('Meta+f');
+    await page.keyboard.press('ControlOrMeta+f');
     await page.keyboard.type('改');
     await expect(search).toHaveValue('改');
     // desktop-selector-data: edited transcript text, not an interface label.
     await segments.getByRole('button', { name: /改/ }).click();
-    await page.keyboard.press('Meta+m');
+    await page.keyboard.press('ControlOrMeta+m');
     await expect(search).toHaveValue('');
     await page
       .getByRole('dialog')
@@ -121,7 +121,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(reopened.getByTestId('desktop-transcription-workspace')).toBeVisible();
     await expect(reopened.locator('[data-section="segments"]')).toBeVisible();
-    await reopened.keyboard.press('Meta+f');
+    await reopened.keyboard.press('ControlOrMeta+f');
     const nextSearch = reopened.getByRole('searchbox', { name: /^(Search segments|搜索片段)$/ });
     await expect(nextSearch).toBeFocused();
     await reopened.keyboard.type('独立核对');

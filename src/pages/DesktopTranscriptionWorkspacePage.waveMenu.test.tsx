@@ -23,6 +23,7 @@ vi.mock('./useDesktopProjectReadController', () => ({
     sessionId: 'session-1',
     model: {
       manuscriptId: 'ms-1',
+      links: [],
       manuscripts: [{ id: 'ms-1', title: { und: 'Story' }, timeMapping: null }],
       layers: [
         {
@@ -128,7 +129,8 @@ function renderWorkspace() {
   (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop = {
     projectReadEnabled: true,
     chooseDesktopFolder: vi.fn(async () => ({ cancelled: true as const })),
-    desktopCall,
+    desktopCall: (session: string, method: string, input: unknown) =>
+      method === 'notes.list' ? Promise.resolve([]) : desktopCall(session, method, input),
     desktopMediaUrl: vi.fn(async () => ({ url: '' })),
   };
   render(
@@ -228,48 +230,62 @@ describe('DesktopTranscriptionWorkspacePage waveform menu (#602)', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('将删除这一段');
     expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.deletePreview', { unitId: 'u-b' });
     fireEvent.click(screen.getByRole('button', { name: '删除句段' }));
-    expect(desktopCall).toHaveBeenCalledWith(
-      'session-1',
-      'units.delete',
-      expect.objectContaining({ unitId: 'u-b' }),
+    await waitFor(() =>
+      expect(desktopCall).toHaveBeenCalledWith(
+        'session-1',
+        'units.delete',
+        expect.objectContaining({
+          unitId: 'u-b',
+          viewScope: { kind: 'all', manuscriptId: 'ms-1' },
+        }),
+      ),
     );
   });
 
-  it('offers skip processing from a waveform segment context menu', () => {
+  it('offers skip processing from a waveform segment context menu', async () => {
     renderWorkspace();
     expect(mediaInput.onRegionContextMenu).toBeTypeOf('function');
     act(() => {
       mediaInput.onRegionContextMenu?.('u-b', 120, 40);
     });
     fireEvent.click(screen.getByRole('menuitem', { name: '标记为跳过处理' }));
-    expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.setSkipProcessing', {
-      operationId: expect.any(String),
-      unitId: 'u-b',
-      skip: true,
-    });
+    await waitFor(() =>
+      expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.setSkipProcessing', {
+        operationId: expect.any(String),
+        unitId: 'u-b',
+        skip: true,
+        viewScope: { kind: 'all', manuscriptId: 'ms-1' },
+      }),
+    );
   });
 
-  it('offers skip processing on the highlighted waveform segment', () => {
+  it('offers skip processing on the highlighted waveform segment', async () => {
     renderWorkspace();
     fireEvent.click(screen.getByText('alpha'));
     fireEvent.contextMenu(screen.getByTestId('desktop-wave-body'), { clientX: 900, clientY: 40 });
     fireEvent.click(screen.getByRole('menuitem', { name: '标记为跳过处理' }));
-    expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.setSkipProcessing', {
-      operationId: expect.any(String),
-      unitId: 'u-a',
-      skip: true,
-    });
+    await waitFor(() =>
+      expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.setSkipProcessing', {
+        operationId: expect.any(String),
+        unitId: 'u-a',
+        skip: true,
+        viewScope: { kind: 'all', manuscriptId: 'ms-1' },
+      }),
+    );
   });
 
-  it('marks the segment under the waveform click as skip processing', () => {
+  it('marks the segment under the waveform click as skip processing', async () => {
     renderWorkspace();
     fireEvent.contextMenu(screen.getByTestId('desktop-waveform'), { clientX: 50, clientY: 40 });
     fireEvent.click(screen.getByRole('menuitem', { name: '标记为跳过处理' }));
-    expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.setSkipProcessing', {
-      operationId: expect.any(String),
-      unitId: 'u-a',
-      skip: true,
-    });
+    await waitFor(() =>
+      expect(desktopCall).toHaveBeenCalledWith('session-1', 'units.setSkipProcessing', {
+        operationId: expect.any(String),
+        unitId: 'u-a',
+        skip: true,
+        viewScope: { kind: 'all', manuscriptId: 'ms-1' },
+      }),
+    );
   });
 
   it('clears the selection when the empty waveform is clicked', () => {
