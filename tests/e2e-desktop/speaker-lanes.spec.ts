@@ -105,6 +105,7 @@ async function resizeSpeakerLane(
   const lane = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`).first();
   const handle = lane.getByRole('button', { name: /^(Resize layer|调整层高)$/ });
   await handle.scrollIntoViewIfNeeded();
+  await handle.hover();
   const box = await handle.boundingBox();
   const original = await lane.evaluate((n) => ({
     height: n.getBoundingClientRect().height,
@@ -290,7 +291,16 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect
         .poll(() => desktopCall(page, sessionId, 'layers.listLaneLocks', { manuscriptId }))
         .toEqual([{ layerId, speakerId: bai.id, laneIndex: paintedRow }]);
+      await expect(
+        page.getByText(
+          locale === 'zh-CN'
+            ? `已锁定到第 ${paintedRow + 1} 行`
+            : `Locked to row ${paintedRow + 1}`,
+          { exact: true },
+        ),
+      ).toBeVisible();
       await closeMenu(page);
+      await page.getByRole('button', { name: /^(点击关闭|Dismiss toast)$/ }).click();
       await resizeSpeakerLane(page, sessionId, manuscriptId, layerId);
       const createdIds: { id: string; speakerId: string }[] = [];
       for (const [id, from, to, sourceId, speakerId] of [

@@ -274,6 +274,7 @@ export const enUSDictionary = {
   'app.desktopTranscription.laneAuto': 'Split overlaps',
   'app.desktopTranscription.laneFixed': 'One row each',
   'app.desktopTranscription.laneLock': 'Lock to this row',
+  'app.desktopTranscription.laneLocked': 'Locked to row {row}',
   'app.desktopTranscription.laneLockSingle': 'A single row has nothing to lock',
   'app.desktopTranscription.laneLockNeedsSpeaker':
     'Select a segment on this layer that has a speaker',

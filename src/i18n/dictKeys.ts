@@ -228,6 +228,7 @@ export const DICT_KEYS = [
   'app.desktopTranscription.laneAuto',
   'app.desktopTranscription.laneFixed',
   'app.desktopTranscription.laneLock',
+  'app.desktopTranscription.laneLocked',
   'app.desktopTranscription.laneLockSingle',
   'app.desktopTranscription.laneLockNeedsSpeaker',
   'app.desktopTranscription.laneLockRepeat',

@@ -244,6 +244,7 @@ export const zhCNDictionary = {
   'app.desktopTranscription.laneAuto': '自动分轨',
   'app.desktopTranscription.laneFixed': '一人一轨',
   'app.desktopTranscription.laneLock': '锁定到这一行',
+  'app.desktopTranscription.laneLocked': '已锁定到第 {row} 行',
   'app.desktopTranscription.laneLockSingle': '单轨只有一行，不用锁定',
   'app.desktopTranscription.laneLockNeedsSpeaker': '先选中这一层里有说话人的句段',
   'app.desktopTranscription.laneLockRepeat': '这一行已经锁给了别人',
