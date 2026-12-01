@@ -1431,12 +1431,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             ).find((unit) => unit.id === units[0]!.id)?.text,
         )
         .toBe('edited synthetic translation');
-      await page.getByTestId('desktop-playback-bar').click({ position: { x: 700, y: 20 } });
+      await editor.press('Escape');
+      await expect(editor).toHaveCount(0);
+      await expect(list.getByRole('button', { name: 'edited synthetic translation', exact: true })).toBeVisible();
       await page.screenshot({ path: test.info().outputPath(`approved-all-pending-${locale}.png`) });
       // Wheel must scroll this list while the waveform stays fixed.
       const rows = list.locator('ol');
       const waveTop = (await wave.boundingBox())!.y;
-      await rows.hover();
+      await expect.poll(() => rows.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeGreaterThan(0);
+      await rows.hover({ position: { x: 8, y: 8 } });
       await page.mouse.wheel(0, 800);
       await expect.poll(() => rows.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
       expect((await wave.boundingBox())!.y).toBe(waveTop);

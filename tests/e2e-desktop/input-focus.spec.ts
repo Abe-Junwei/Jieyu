@@ -29,6 +29,14 @@ test('text and independent controls use neutral focus cues', async () => {
         <div class="desktop-tx-lane"><div class="timeline-annotation timeline-annotation-active"><input class="timeline-annotation-input" aria-label="Segment text"></div></div>`;
       document.body.append(fields);
     });
+    const outlineWidth = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.outline = '1.5px solid';
+      document.body.append(probe);
+      const width = getComputedStyle(probe).outlineWidth;
+      probe.remove();
+      return width;
+    });
     const textLabels = [
       'Plain',
       'Dialog',
@@ -69,7 +77,7 @@ test('text and independent controls use neutral focus cues', async () => {
           expect.soft(style.shadow, `${theme}: ${label}`).toContain('3px');
         } else {
           expect.soft(style.outline, `${theme}: ${label}`).toBe('solid');
-          expect.soft(style.width, `${theme}: ${label}`).toBe('1.5px');
+          expect.soft(style.width, `${theme}: ${label}`).toBe(outlineWidth);
           expect.soft(style.color, `${theme}: ${label}`).toBe(style.expectedRing);
         }
       }
@@ -85,7 +93,7 @@ test('text and independent controls use neutral focus cues', async () => {
       const field = page.getByLabel(label, { exact: true });
       await field.focus();
       await expect(field).toHaveCSS('outline-style', 'solid');
-      await expect(field).toHaveCSS('outline-width', '1.5px');
+      await expect(field).toHaveCSS('outline-width', outlineWidth);
     }
   } finally {
     await app.close();
