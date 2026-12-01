@@ -413,6 +413,7 @@ it('maps real transcription screenshot styles to their published tutorials', asy
   ]) {
     const report = guideImpact(manifest, [file], { formalImages: images });
     expect(report.articles.map((article: { id: string }) => article.id)).toEqual([
+      'vad',
       'getting-started',
       'save-recovery',
       'recording',
