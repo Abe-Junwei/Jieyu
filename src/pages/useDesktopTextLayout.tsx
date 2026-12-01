@@ -18,6 +18,7 @@ import { measureTimelineTextWidthPx } from '../utils/timelineTextFlowLayout';
 import { DesktopZoomControls } from './DesktopTranscriptionWorkspaceControls';
 import { t, type Locale } from '../i18n';
 import { useToast } from '../contexts/ToastContext';
+import { shouldBypassTimelineWheel, resolveTimelineWheelPanDelta } from '../hooks/ui/useZoom';
 
 export interface DesktopTextViewport extends DesktopTextLayout {
   scrollLeft: number;
@@ -162,20 +163,21 @@ export function useDesktopTextLayout(input: {
         sync(event.target);
     };
     const wheel = (event: WheelEvent) => {
-      if (
-        !(event.target instanceof Element) ||
-        event.target.closest('textarea,input,.timeline-annotation-text')
-      )
-        return;
-      const body = bodies().find((el) => el.clientWidth > 0);
-      if (
-        body &&
-        !event.deltaX &&
-        event.deltaY &&
-        (layoutRef.current?.contentWidthPx ?? 0) > body.clientWidth
-      ) {
+      if (!(event.target instanceof Element)) return;
+      if (event.ctrlKey || event.metaKey) {
+        if (!event.deltaY) return;
         event.preventDefault();
-        body.scrollLeft += event.deltaY;
+        setZoom((value) =>
+          Math.max(25, Math.min(200, value * (event.deltaY > 0 ? 1 / 1.15 : 1.15))),
+        );
+        return;
+      }
+      if (shouldBypassTimelineWheel(event.target, root, event)) return;
+      const body = bodies().find((el) => el.clientWidth > 0);
+      const delta = resolveTimelineWheelPanDelta(event);
+      if (body && delta && (layoutRef.current?.contentWidthPx ?? 0) > body.clientWidth) {
+        event.preventDefault();
+        body.scrollLeft += delta;
         sync(body);
       }
     };
