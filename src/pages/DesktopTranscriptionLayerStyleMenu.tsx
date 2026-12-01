@@ -1,3 +1,4 @@
+import { IconTipTrigger } from '../components/ui/IconTip';
 import { MenuFlyout, SideList } from './DesktopTranscriptionMenuFlyout';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -160,25 +161,22 @@ function LayerCommandMenu(props: {
       {props.items.map((item) => (
         <Fragment key={item.id}>
           {item.ruleBefore ? <div className="desktop-tx-menu__rule" role="separator" /> : null}
-          <button
-            type="button"
-            role="menuitem"
-            aria-label={item.label}
-            className={item.danger === true ? 'is-danger' : undefined}
-            aria-disabled={item.disabledReason === undefined ? undefined : true}
-            {...(item.disabledReason === undefined
-              ? {}
-              : { title: item.disabledReason, 'aria-description': item.disabledReason })}
-            onClick={() => {
-              if (item.disabledReason !== undefined) return;
-              props.onRun(item.id);
-            }}
-          >
-            {item.label}
-            {item.disabledReason ? (
-              <small className="context-menu-item-reason">{item.disabledReason}</small>
-            ) : null}
-          </button>
+          <IconTipTrigger label={item.disabledReason ?? ''} suspended={!item.disabledReason}>
+            <button
+              type="button"
+              role="menuitem"
+              aria-label={item.label}
+              className={item.danger === true ? 'is-danger' : undefined}
+              aria-disabled={item.disabledReason === undefined ? undefined : true}
+              aria-description={item.disabledReason}
+              onClick={() => {
+                if (item.disabledReason !== undefined) return;
+                props.onRun(item.id);
+              }}
+            >
+              {item.label}
+            </button>
+          </IconTipTrigger>
         </Fragment>
       ))}
     </MenuFlyout>
@@ -263,94 +261,102 @@ function LayerCreateMenu(props: {
       >
         {t(props.locale, 'transcription.laneHeader.layer.createTranscription')}
       </button>
-      <button
-        type="button"
-        role="menuitem"
-        aria-disabled={missingHost || undefined}
-        aria-description={hostReason}
-        title={hostReason}
-        onClick={() =>
-          !missingHost &&
-          props.create.onCreate('orthography', name('app.desktopTranscription.orthographyName'))
+      <IconTipTrigger label={hostReason ?? ''} suspended={!hostReason}>
+        <button
+          type="button"
+          role="menuitem"
+          aria-disabled={missingHost || undefined}
+          aria-description={hostReason}
+          onClick={() =>
+            !missingHost &&
+            props.create.onCreate('orthography', name('app.desktopTranscription.orthographyName'))
+          }
+        >
+          {hostedLabel(t(props.locale, 'app.desktopTranscription.orthographyAdd'))}
+        </button>
+      </IconTipTrigger>
+      <IconTipTrigger label={hostReason ?? ''} suspended={!hostReason}>
+        <button
+          type="button"
+          role="menuitem"
+          aria-disabled={missingHost || undefined}
+          aria-description={hostReason}
+          onClick={() =>
+            !missingHost &&
+            props.create.onCreate(
+              'translation',
+              name('app.desktopTranscription.contextLayerTranslation'),
+            )
+          }
+        >
+          {hostedLabel(t(props.locale, 'transcription.laneHeader.layer.createTranslation'))}
+        </button>
+      </IconTipTrigger>
+      <IconTipTrigger label={pairReason('voice') ?? ''} suspended={!pairReason('voice')}>
+        <button
+          type="button"
+          role="menuitem"
+          aria-disabled={!!pairReason('voice') || undefined}
+          aria-description={pairReason('voice')}
+          onClick={() =>
+            !pairReason('voice') &&
+            props.create.onCreatePair(
+              'voice',
+              name('app.desktopTranscription.contextLayerVoice'),
+              name('app.desktopTranscription.contextLayerVoiceText'),
+            )
+          }
+        >
+          {hostedLabel(t(props.locale, 'transcription.laneHeader.layer.createVoice'))}
+        </button>
+      </IconTipTrigger>
+      <IconTipTrigger label={pairReason('oral') ?? ''} suspended={!pairReason('oral')}>
+        <button
+          type="button"
+          role="menuitem"
+          aria-disabled={!!pairReason('oral') || undefined}
+          aria-description={pairReason('oral')}
+          onClick={() =>
+            !pairReason('oral') &&
+            props.create.onCreatePair(
+              'oral',
+              name('app.desktopTranscription.contextLayerOral'),
+              name('app.desktopTranscription.contextLayerOralText'),
+            )
+          }
+        >
+          {hostedLabel(t(props.locale, 'transcription.laneHeader.layer.createOral'))}
+        </button>
+      </IconTipTrigger>
+      <IconTipTrigger
+        label={
+          (props.create.canCreatePoint === false
+            ? t(props.locale, 'app.desktopTranscription.pointNeedsMedia')
+            : undefined) ?? ''
+        }
+        suspended={
+          !(props.create.canCreatePoint === false
+            ? t(props.locale, 'app.desktopTranscription.pointNeedsMedia')
+            : undefined)
         }
       >
-        {hostedLabel(t(props.locale, 'app.desktopTranscription.orthographyAdd'))}
-        {hostReason ? <small className="context-menu-item-reason">{hostReason}</small> : null}
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        aria-disabled={missingHost || undefined}
-        aria-description={hostReason}
-        title={hostReason}
-        onClick={() =>
-          !missingHost &&
-          props.create.onCreate(
-            'translation',
-            name('app.desktopTranscription.contextLayerTranslation'),
-          )
-        }
-      >
-        {hostedLabel(t(props.locale, 'transcription.laneHeader.layer.createTranslation'))}
-        {hostReason ? <small className="context-menu-item-reason">{hostReason}</small> : null}
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        aria-disabled={!!pairReason('voice') || undefined}
-        aria-description={pairReason('voice')}
-        title={pairReason('voice')}
-        onClick={() =>
-          !pairReason('voice') &&
-          props.create.onCreatePair(
-            'voice',
-            name('app.desktopTranscription.contextLayerVoice'),
-            name('app.desktopTranscription.contextLayerVoiceText'),
-          )
-        }
-      >
-        {hostedLabel(t(props.locale, 'transcription.laneHeader.layer.createVoice'))}
-        {pairReason('voice') ? (
-          <small className="context-menu-item-reason">{pairReason('voice')}</small>
-        ) : null}
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        aria-disabled={!!pairReason('oral') || undefined}
-        aria-description={pairReason('oral')}
-        title={pairReason('oral')}
-        onClick={() =>
-          !pairReason('oral') &&
-          props.create.onCreatePair(
-            'oral',
-            name('app.desktopTranscription.contextLayerOral'),
-            name('app.desktopTranscription.contextLayerOralText'),
-          )
-        }
-      >
-        {hostedLabel(t(props.locale, 'transcription.laneHeader.layer.createOral'))}
-        {pairReason('oral') ? (
-          <small className="context-menu-item-reason">{pairReason('oral')}</small>
-        ) : null}
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        aria-disabled={props.create.canCreatePoint === false ? true : undefined}
-        {...(props.create.canCreatePoint === false
-          ? {
-              title: t(props.locale, 'app.desktopTranscription.pointNeedsMedia'),
-              'aria-description': t(props.locale, 'app.desktopTranscription.pointNeedsMedia'),
-            }
-          : {})}
-        onClick={() => {
-          if (props.create.canCreatePoint === false) return;
-          props.create.onCreate('point', name('app.desktopTranscription.contextLayerPoint'));
-        }}
-      >
-        {t(props.locale, 'transcription.laneHeader.layer.createPoint')}
-      </button>
+        <button
+          type="button"
+          role="menuitem"
+          aria-disabled={props.create.canCreatePoint === false ? true : undefined}
+          aria-description={
+            props.create.canCreatePoint === false
+              ? t(props.locale, 'app.desktopTranscription.pointNeedsMedia')
+              : undefined
+          }
+          onClick={() => {
+            if (props.create.canCreatePoint === false) return;
+            props.create.onCreate('point', name('app.desktopTranscription.contextLayerPoint'));
+          }}
+        >
+          {t(props.locale, 'transcription.laneHeader.layer.createPoint')}
+        </button>
+      </IconTipTrigger>
     </MenuFlyout>
   );
 }
@@ -550,21 +556,21 @@ export function DesktopLayerHeaderMenu(props: {
               {t(props.locale, key)}
             </button>
           ))}
-          <button
-            type="button"
-            role="menuitem"
-            aria-label={t(props.locale, 'app.desktopTranscription.laneLock')}
-            aria-disabled={!!lockReason || undefined}
-            title={lockReason}
-            aria-description={lockReason}
-            onClick={() => {
-              if (lockReason) return;
-              props.lane?.onLock();
-            }}
-          >
-            {t(props.locale, 'app.desktopTranscription.laneLock')}
-            {lockReason ? <small className="context-menu-item-reason">{lockReason}</small> : null}
-          </button>
+          <IconTipTrigger label={lockReason ?? ''} suspended={!lockReason}>
+            <button
+              type="button"
+              role="menuitem"
+              aria-label={t(props.locale, 'app.desktopTranscription.laneLock')}
+              aria-disabled={!!lockReason || undefined}
+              aria-description={lockReason}
+              onClick={() => {
+                if (lockReason) return;
+                props.lane?.onLock();
+              }}
+            >
+              {t(props.locale, 'app.desktopTranscription.laneLock')}
+            </button>
+          </IconTipTrigger>
           {props.lane.conflicts ? (
             <button type="button" role="menuitem" onClick={props.lane.onClearConflicts}>
               {t(props.locale, 'app.desktopTranscription.laneUnlockConflicts')}
@@ -618,23 +624,24 @@ export function DesktopLayerHeaderMenu(props: {
       {deleteCommand === undefined || props.onCommand === undefined ? null : (
         <>
           <div className="desktop-tx-menu__rule" role="separator" />
-          <button
-            type="button"
-            role="menuitem"
-            className="is-danger"
-            aria-label={deleteCommand.label}
-            aria-disabled={!!deleteCommand.disabledReason || undefined}
-            aria-description={deleteCommand.disabledReason}
-            title={deleteCommand.disabledReason}
-            onClick={() => {
-              if (!deleteCommand.disabledReason) props.onCommand?.('delete');
-            }}
+          <IconTipTrigger
+            label={deleteCommand.disabledReason ?? ''}
+            suspended={!deleteCommand.disabledReason}
           >
-            {deleteCommand.label}
-            {deleteCommand.disabledReason ? (
-              <small className="context-menu-item-reason">{deleteCommand.disabledReason}</small>
-            ) : null}
-          </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="is-danger"
+              aria-label={deleteCommand.label}
+              aria-disabled={!!deleteCommand.disabledReason || undefined}
+              aria-description={deleteCommand.disabledReason}
+              onClick={() => {
+                if (!deleteCommand.disabledReason) props.onCommand?.('delete');
+              }}
+            >
+              {deleteCommand.label}
+            </button>
+          </IconTipTrigger>
         </>
       )}
     </div>,

@@ -59,10 +59,10 @@ function anchorOf(node: HTMLElement): HTMLElement {
   return node;
 }
 
-/** A shown `role="dialog"` owns Escape. Minimized chat and hidden shells do not. */
+/** Visible dialogs own Escape; nonmodal layer menus, minimized chat and hidden shells do not. */
 function visibleDialogOpen(): boolean {
   for (const node of document.querySelectorAll<HTMLElement>('[role="dialog"]')) {
-    if (node.closest('.is-minimized, [hidden]')) continue;
+    if (node.closest('.is-minimized, [hidden]') || node.matches('.desktop-tx-layer-menu')) continue;
     const style = getComputedStyle(node);
     if (style.display === 'none' || style.visibility === 'hidden') continue;
     const box = node.getBoundingClientRect();

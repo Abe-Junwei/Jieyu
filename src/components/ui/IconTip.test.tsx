@@ -56,6 +56,26 @@ describe('IconTip', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it('dismisses a menu reason before Escape reaches the nonmodal layer menu', () => {
+    const onKeyDown = vi.fn();
+    render(
+      <div role="dialog" className="desktop-tx-layer-menu" onKeyDown={onKeyDown}>
+        <IconTipTrigger label="Unavailable reason">
+          <button type="button" aria-disabled="true" aria-description="Unavailable reason">
+            Unavailable
+          </button>
+        </IconTipTrigger>
+      </div>,
+    );
+    const button = screen.getByRole('button', { name: 'Unavailable' });
+    act(() => button.focus());
+    expect(screen.getByText('Unavailable reason')).toBeTruthy();
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(screen.queryByText('Unavailable reason')).toBeNull();
+    expect(onKeyDown).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button);
+  });
+
   it('stays hidden when the pointer clicks the button', () => {
     render(<IconTipButton label="播放">▶</IconTipButton>);
     const button = screen.getByRole('button', { name: '播放' });
