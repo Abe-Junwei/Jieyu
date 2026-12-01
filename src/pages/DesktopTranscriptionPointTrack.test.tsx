@@ -33,6 +33,24 @@ function api(partial: Partial<DesktopPointTrackApi>): DesktopPointTrackApi {
   };
 }
 
+it('does not create a point while a filter blocks new points', () => {
+  const onTrackPointerDown = vi.fn();
+  render(
+    <DesktopTranscriptionPointTrack
+      locale="zh-CN"
+      layerId="pt"
+      points={[]}
+      duration={10}
+      zoomPxPerSec={10}
+      pointsApi={api({ onTrackPointerDown })}
+      createDisabledReason="请先恢复全部说话人，再执行此操作。"
+    />,
+  );
+  fireEvent.pointerDown(document.querySelector('.desktop-tx-point-track')!);
+  expect(onTrackPointerDown).not.toHaveBeenCalled();
+  expect(screen.getByText('请先恢复全部说话人，再执行此操作。')).toBeTruthy();
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();

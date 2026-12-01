@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DesktopTranscriptionContextColumn } from './DesktopTranscriptionContextColumn';
 
@@ -20,7 +20,6 @@ const props = {
   onSelectLayer: vi.fn(),
   units: [],
   durationLabel: null,
-  speakerCount: 0,
   selectedUnitId: null,
   onSelectManuscript: vi.fn(),
   onSelectUnit: vi.fn(),
@@ -127,5 +126,150 @@ describe('DesktopTranscriptionContextColumn', () => {
       />,
     );
     expect(names()).toEqual(['国际音标', '汉字转写', '英语']);
+  });
+
+  it('locates an independent-layer row and previews a stale hit', () => {
+    vi.useFakeTimers();
+    const onSelectUnit = vi.fn();
+    render(
+      <DesktopTranscriptionContextColumn
+        {...props}
+        onSelectUnit={onSelectUnit}
+        segmentFilter={{
+          criteria: { layers: null, query: 'ŋa', speakers: null, certainty: null, notes: null },
+          notesStatus: 'ready',
+          speakers: [],
+          onCriteria: vi.fn(),
+          onRefresh: vi.fn(),
+          onClear: vi.fn(),
+          onRetryNotes: vi.fn(),
+          result: {
+            active: true,
+            groups: [
+              {
+                rootLayerId: 'ipa',
+                name: '国际音标',
+                showHeader: true,
+                count: 1,
+                rows: [
+                  {
+                    unitId: 'sound',
+                    rootLayerId: 'ipa',
+                    trackLayerId: 'ipa',
+                    sortOrder: 0,
+                    startMs: 0,
+                    endMs: 1000,
+                    speakerId: null,
+                    bodyLayerId: 'ipa',
+                    body: 'ŋa',
+                    bodyRanges: [[0, 2]],
+                    summaries: [
+                      {
+                        layerId: 'zh',
+                        layerName: '汉语',
+                        text: '老人',
+                        ranges: [[0, 2]],
+                        excerpt: '老人',
+                      },
+                    ],
+                    preview: [
+                      {
+                        layerId: 'ipa',
+                        layerName: '国际音标',
+                        text: 'ŋa',
+                        ranges: [[0, 2]],
+                        certainty: null,
+                      },
+                    ],
+                    noteTexts: [],
+                    stale: true,
+                  },
+                ],
+              },
+            ],
+            hitCount: 1,
+            totalCount: 2,
+            titleCount: 1,
+            showRatio: true,
+            matchedUnitIds: ['sound'],
+            shownUnitIds: ['sound'],
+            staleUnitIds: ['sound'],
+          },
+        }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /说话人/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /片段/ }));
+    expect(screen.getByText('汉语 · 老人')).toBeTruthy();
+    expect(screen.getByText('已不符合')).toBeTruthy();
+    const row = screen.getByRole('button', { name: /ŋa/ });
+    fireEvent.mouseEnter(row.parentElement!);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    fireEvent.mouseLeave(row.parentElement!);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.click(row);
+    expect(onSelectUnit).toHaveBeenCalledWith('sound', 'ipa');
+    vi.useRealTimers();
+  });
+
+  it('keeps snapshotted rows visible when a later note read fails', () => {
+    render(
+      <DesktopTranscriptionContextColumn
+        {...props}
+        segmentFilter={{
+          criteria: { layers: null, query: '', speakers: null, certainty: null, notes: ['absent'] },
+          notesStatus: 'error',
+          speakers: [],
+          onCriteria: vi.fn(),
+          onRefresh: vi.fn(),
+          onClear: vi.fn(),
+          onRetryNotes: vi.fn(),
+          result: {
+            active: true,
+            groups: [
+              {
+                rootLayerId: 'main',
+                name: '转写',
+                showHeader: false,
+                count: 1,
+                rows: [
+                  {
+                    unitId: 'plain',
+                    rootLayerId: 'main',
+                    trackLayerId: 'main',
+                    sortOrder: 0,
+                    startMs: 0,
+                    endMs: 1000,
+                    speakerId: null,
+                    bodyLayerId: 'main',
+                    body: 'plain',
+                    bodyRanges: [],
+                    summaries: [],
+                    preview: [],
+                    noteTexts: [],
+                    stale: false,
+                  },
+                ],
+              },
+            ],
+            hitCount: 1,
+            totalCount: 2,
+            titleCount: 1,
+            showRatio: true,
+            matchedUnitIds: ['plain'],
+            shownUnitIds: ['plain'],
+            staleUnitIds: [],
+          },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /片段/ }));
+    expect(screen.getByRole('button', { name: /plain/ })).toBeTruthy();
+    expect(screen.getByText('备注读取失败')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '重试' })).toBeTruthy();
   });
 });

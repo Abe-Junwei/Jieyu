@@ -10,10 +10,11 @@ function fixture() {
     key: 's/m',
     revision: 1,
     locale: 'en-US',
-    scope: { kind: 'speakers', manuscriptId: 'm', speakerIds: ['a'], includeUnassigned: false },
+    scope: { kind: 'units', manuscriptId: 'm', unitIds: ['u'] },
   };
   let skipped = false,
     loseReply = false;
+  let affected = ['u'];
   let previewFailure: string | null = null;
   let onLost = () => {};
   const receipts = new Map<string, { payload: string; result: unknown }>();
@@ -27,7 +28,7 @@ function fixture() {
       if (method === 'units.previewViewEdit') {
         if (previewFailure) throw new Error(previewFailure);
         await beforePreview();
-        return { viewScope: input.scope, expectedAffectedUnitIds: ['u'], viewBasis: 'basis' };
+        return { viewScope: input.scope, expectedAffectedUnitIds: affected, viewBasis: 'basis' };
       }
       if (method === 'units.inspectEdit') {
         const receipt = receipts.get(input.operationId as string);
@@ -71,6 +72,9 @@ function fixture() {
     },
     client: createDesktopClient(view),
     skipped: () => skipped,
+    affects: (ids: string[]) => {
+      affected = ids;
+    },
     change: () => {
       context = { ...context, revision: 2, scope: { kind: 'all', manuscriptId: 'm' } };
     },
@@ -83,6 +87,23 @@ function fixture() {
     },
   };
 }
+it('writes a snapshotted segment that is still on screen', async () => {
+  const f = fixture();
+  f.context({ visibleUnitIds: new Set(['u']) });
+  await f.client.setUnitSkipProcessing('s', { unitId: 'u', skip: true });
+  expect(f.skipped()).toBe(true);
+});
+
+it('rejects an edit that would also change a hidden segment', async () => {
+  const f = fixture();
+  f.context({ visibleUnitIds: new Set(['u']) });
+  f.affects(['u', 'hidden']);
+  await expect(f.client.setUnitSkipProcessing('s', { unitId: 'u', skip: true })).rejects.toThrow(
+    /hidden segments/,
+  );
+  expect(f.skipped()).toBe(false);
+});
+
 it('prepares a protected edit before the write and preserves the receipted result', async () => {
   const f = fixture();
   await f.client.setUnitSkipProcessing('s', { unitId: 'u', skip: true });

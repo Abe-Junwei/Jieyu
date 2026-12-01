@@ -483,11 +483,11 @@
     },
     {
       "id": "transcription-speaker-filter",
-      "testFile": "tests/e2e-desktop/transcription-merge-boundaries.spec.ts",
-      "testTitle": "speaker directory filtering complete workflow",
+      "testFile": "tests/e2e-desktop/segment-search.spec.ts",
+      "testTitle": "片段搜索 hides misses, keeps a broken match until refresh, and clears before merge",
       "sourcePaths": [
-        "src/pages/useDesktopTranscriptionSpeakerFilterController.ts",
-        "src/pages/DesktopTranscriptionSpeakerDirectory.tsx",
+        "src/pages/useDesktopSegmentFilterController.ts",
+        "src/pages/DesktopTranscriptionSegmentFilter.tsx",
         "src/pages/desktopTranscriptionViewHost.ts",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
         "src/ai/config/featureFlags.ts",

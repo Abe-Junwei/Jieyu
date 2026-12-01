@@ -635,7 +635,9 @@ export function DesktopTranscriptionLane(props: {
             </button>
           </div>
         </div>
-      ) : props.hasAudio || props.units.length > 0 ? (
+      ) : props.hasAudio ||
+        props.units.length > 0 ||
+        props.layers?.some((layer) => layer.units.length > 0) ? (
         <DesktopTranscriptionLayerRows
           locale={props.locale}
           layers={props.layers ?? []}

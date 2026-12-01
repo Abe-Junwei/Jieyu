@@ -50,7 +50,6 @@ export function useDesktopTranscriptionLaneController(input: {
   layers: readonly LaneLayer[] | undefined;
   selectedUnitId: string | null;
   selectedUnitIds?: readonly string[];
-  filterIds?: readonly (string | null)[] | null;
   refresh: () => Promise<unknown>;
 }) {
   const locale = useLocale();
