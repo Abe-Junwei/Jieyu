@@ -3211,6 +3211,12 @@
   padding: calc((var(--tx-widget-target) - var(--tx-widget-icon)) / 2);
   bottom: var(--timeline-annotation-side-stack-bottom);
   inset-inline-end: var(--timeline-annotation-side-stack-right);
+  color: var(--border-control);
+  filter: none;
+}
+
+.desktop-tx-workspace .desktop-tx-lane .timeline-annotation-note-icon:is(:hover, :focus-visible) {
+  color: var(--secondary);
 }
 
 .desktop-tx-lane .timeline-annotation .timeline-annotation-self-certainty {

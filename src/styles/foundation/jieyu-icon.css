@@ -37,12 +37,19 @@
     color: currentColor;
   }
 
-  /* Complete certainty rings fill their shared badge; 2.25/24 becomes 1.5px at 16px. */
+  /* Certainty outlines fill their shared badge; 1.9/24 becomes about 1.27px at 16px. */
   svg.jieyu-icon.jieyu-icon.jieyu-icon--certainty {
     display: block;
     width: 100%;
     height: 100%;
-    stroke-width: 2.25;
+    stroke-width: 1.9;
+  }
+
+  /* Certain is a 12px tick centered in the 16px slot; 2.4/24 keeps a 1.2px line. */
+  svg.jieyu-icon.jieyu-icon.jieyu-icon--certainty.jieyu-icon--certainty-tick {
+    width: 75%;
+    height: 75%;
+    stroke-width: 2.4;
   }
 
   /* progress_activity → Loader2 */

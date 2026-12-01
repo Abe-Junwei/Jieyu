@@ -5,8 +5,9 @@ import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
 it.each([
-  ['svg.jieyu-icon.jieyu-icon.jieyu-icon--certainty', '2.25', true],
-  ['svg.jieyu-icon.jieyu-icon.jieyu-icon--certainty', '3', false],
+  ['svg.jieyu-icon.jieyu-icon.jieyu-icon--certainty', '1.9', true],
+  ['svg.jieyu-icon.jieyu-icon.jieyu-icon--certainty', '2.4', false],
+  ['svg.jieyu-icon.jieyu-icon.jieyu-icon--certainty.jieyu-icon--certainty-tick', '2.4', true],
   ['svg.jieyu-icon.jieyu-icon', '2.25', false],
   ['svg.jieyu-icon.jieyu-icon', '1.75', true],
 ])('limits the certainty stroke exception: %s / %s', (selector, stroke, allowed) => {

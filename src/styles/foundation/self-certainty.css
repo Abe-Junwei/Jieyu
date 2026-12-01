@@ -1,4 +1,4 @@
-/* Complete Lucide geometry: the dashed ring distinguishes tentative from certain. */
+/* Exception-first outlines: certain recedes to a gray tick; tentative and not-understood keep state color. */
 .self-certainty-badge.self-certainty-badge {
   display: inline-grid;
   place-items: center;
@@ -10,22 +10,19 @@
   border: 0;
   border-radius: 50%;
   box-shadow: none;
+  background: transparent;
   opacity: 1;
-  color: var(--text-on-action);
   pointer-events: none;
 }
 
 .self-certainty-badge.timeline-annotation-self-certainty--certain {
-  background: var(--state-success-text);
+  color: var(--border-control);
 }
 
 .self-certainty-badge.timeline-annotation-self-certainty--not-understood {
-  background: var(--state-danger-text);
+  color: var(--state-danger-text);
 }
 
 .self-certainty-badge.timeline-annotation-self-certainty--uncertain {
-  background: var(--certainty-uncertain-fill);
-  color: var(--brand-on);
-  outline: 0.5px solid var(--certainty-uncertain-edge);
-  outline-offset: -0.5px;
+  color: var(--state-warning-solid);
 }

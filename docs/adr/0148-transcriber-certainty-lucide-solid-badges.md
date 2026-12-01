@@ -1,15 +1,17 @@
 ---
 title: ADR 0148 - 人工确信程度采用完整 Lucide 实底徽标
 doc_type: adr
-status: accepted
+status: superseded
 owner: repo
-last_reviewed: 2026-11-29
+last_reviewed: 2026-12-01
 source_of_truth: decision-record
 depends_on:
   - ./0120-transcriber-certainty-as-status-badge.md
 ---
 
 # ADR 0148：人工确信程度采用完整 Lucide 实底徽标
+
+> 状态：superseded by [ADR-0152](./0152-segment-badges-exception-first-outlines.md)。实底、金黄白线与外圈条款已由例外优先线框替代；下面原文保留。
 
 ## 背景
 

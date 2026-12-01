@@ -128,10 +128,6 @@
   --state-uncertainty-bg: var(--state-warning-bg);
   --state-uncertainty-border: var(--state-warning-border);
 
-  /* User-confirmed certainty badge palette, shared by light and dark themes. */
-  --certainty-uncertain-fill: #fbbf24;
-  --certainty-uncertain-edge: #d97706;
-
   --bg-info-tint: color-mix(in srgb, var(--state-info-solid) var(--theme-opacity-1), transparent);
   --bg-success-tint: color-mix(
     in srgb,

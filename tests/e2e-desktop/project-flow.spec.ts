@@ -4381,6 +4381,57 @@ test('recording controls reserve the speaker identity strip', async () => {
   });
 });
 
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`certainty C badges and note keyboard focus match hover ${locale}`, async () => {
+    await run1b4Window('certainty-c', async ({ page, session, layerId }) => {
+      const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;
+      await desktopCall(page, session, 'units.setCertainty', { unitIds: [unit.id], textLayerId: layerId, value: 'certain' });
+      await desktopCall(page, session, 'notes.editUnits', { unitIds: [unit.id], textLayerId: layerId, action: 'add', content: { und: 'Keyboard note' } });
+      await open1b4(page);
+      const card = page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"]`).first();
+      const note = card.locator('.timeline-annotation-note-icon');
+      const color = (token: string) => note.evaluate((n, token) => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(${token})`;
+        n.parentElement!.append(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+      }, token);
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+        await page.mouse.move(0, 0);
+        const idle = await color('--border-control'), emphasized = await color('--secondary');
+        await expect(note).toHaveCSS('color', idle);
+        await note.focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        await expect(note).toBeFocused();
+        await expect(note).toHaveCSS('color', emphasized);
+        await expect(note).toHaveCSS('outline-style', 'solid');
+        await note.press('Enter');
+        await expect(page.getByRole('dialog')).toContainText('Keyboard note');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await page.getByRole('link', { name: /^(Home|首页)$/ }).focus();
+        await note.hover();
+        await expect(note).toHaveCSS('color', emphasized);
+        await card.click({ button: 'right' });
+        await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+        const certain = page.getByRole('menuitemradio', { name: /^Certain|^确定/ });
+        await expect(certain).toHaveAttribute('aria-checked', 'true');
+        await expect(certain.locator('svg.lucide-check')).toHaveCSS('width', '12px');
+        await expect(certain.locator('svg.lucide-check')).toHaveCSS('stroke-width', '2.4px');
+        await expect(certain.locator('.self-certainty-badge')).toHaveCSS('color', idle);
+        await expect(certain.locator('circle')).toHaveCount(0);
+        await page.screenshot({ path: test.info().outputPath(`certainty-c-${locale}-${theme}.png`) });
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+      }
+    }, [], locale);
+  });
+}
+
 test('segment widgets scale with typography and preserve text and drag cancellation', async () => {
   await run1b4Window('segment-widgets', async ({ page, session, layerId }) => {
     const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;

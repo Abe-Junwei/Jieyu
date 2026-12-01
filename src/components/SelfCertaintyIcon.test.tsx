@@ -4,13 +4,13 @@ import { afterEach, expect, it } from 'vitest';
 import { SelfCertaintyIcon } from './SelfCertaintyIcon';
 
 afterEach(cleanup);
-it('keeps the complete Lucide ring geometry and accessible state labels', () => {
+it('renders certain as a plain tick and keeps exception rings with accessible labels', () => {
   const view = render(
     <SelfCertaintyIcon certainty="certain" ariaLabel="Certain" title="Certain" />,
   );
-  expect(
-    screen.getByRole('img', { name: 'Certain' }).querySelector('svg.lucide-circle-check circle'),
-  ).toBeTruthy();
+  const certain = screen.getByRole('img', { name: 'Certain' });
+  expect(certain.querySelector('svg.lucide-check')).toBeTruthy();
+  expect(certain.querySelector('circle')).toBeNull();
   view.rerender(
     <SelfCertaintyIcon certainty="uncertain" ariaLabel="Uncertain" title="Uncertain" />,
   );
