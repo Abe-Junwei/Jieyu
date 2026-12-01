@@ -7,25 +7,26 @@
   },
   "articles": [
     {
-      "id": "vad",
-      "source": "vad.md",
+      "id": "updates",
+      "source": "updates.md",
       "state": "boundary",
       "scenarios": [
-        "vad-desktop"
+        "guide-updates-baseline",
+        "guide-updates-lifecycle"
       ],
       "dictKeys": [
-        "transcription.toolbar.autoSegmentRun",
-        "transcription.toolbar.autoSegmentRunning",
-        "transcription.toolbar.autoSegmentCancel",
-        "transcription.toolbar.autoSegmentCancelled",
-        "transcription.projectMedia.vadDone",
-        "transcription.projectMedia.vadFailed",
-        "app.desktopTranscription.autoSegmentUnavailable",
-        "app.desktopTranscription.autoSegmentTooLong",
-        "app.desktopTranscription.autoSegmentEmpty",
-        "app.desktopTranscription.autoSegmentUnrefreshed",
-        "app.desktopTranscription.autoSegmentUnknown"
+        "app.help.hasUpdates",
+        "app.help.updateStorageFailed"
       ]
+    },
+    {
+      "id": "update-history",
+      "source": "update-history.md",
+      "state": "boundary",
+      "scenarios": [
+        "guide-updates-baseline"
+      ],
+      "dictKeys": []
     },
     {
       "id": "home",
@@ -44,7 +45,8 @@
       "scenarios": [
         "transcription-inline-save-reopen",
         "from-empty-practice-import-reopen",
-        "guide-updates-context"
+        "guide-updates-context",
+        "untimed-text-manuscript"
       ],
       "dictKeys": [
         "app.help.quickStart",
@@ -56,7 +58,162 @@
         "transcription.wave.toolbar.pause",
         "app.desktopRead.openFolder",
         "app.nav.transcription",
-        "app.help.new"
+        "app.help.new",
+        "app.desktopTranscription.newTextManuscript",
+        "app.desktopTranscription.startTitle",
+        "app.desktopTranscription.startMessage",
+        "app.desktopTranscription.textManuscriptTitle",
+        "app.desktopTranscription.confirmUntimed",
+        "app.desktopTranscription.addFirstParagraph",
+        "app.desktopTranscription.noMediaLinked"
+      ]
+    },
+    {
+      "id": "transcription-workspace",
+      "source": "transcription-workspace.md",
+      "state": "boundary",
+      "scenarios": [
+        "from-empty-practice-import-reopen",
+        "transcription-inline-save-reopen",
+        "transcription-visual-capture",
+        "transcription-visual-reading",
+        "untimed-text-manuscript",
+        "untimed-alignment-queue"
+      ],
+      "dictKeys": [
+        "app.nav.transcription",
+        "app.desktopTranscription.newTextManuscript",
+        "app.desktopTranscription.pasteText",
+        "app.desktopTranscription.pasteRule",
+        "app.desktopTranscription.manuscriptMenu",
+        "app.desktopTranscription.attachRecording",
+        "app.desktopTranscription.changeRecording",
+        "app.desktopTranscription.detachRecording",
+        "app.desktopTranscription.detachRecordingConfirm",
+        "app.desktopTranscription.recordingPreserve",
+        "app.desktopTranscription.recordingTimingHint",
+        "app.desktopTranscription.attachOutOfBounds",
+        "transcription.zoom.fitAll",
+        "transcription.zoom.fitSelection",
+        "transcription.zoom.scale",
+        "transcription.wave.toolbar.play",
+        "transcription.wave.toolbar.pause",
+        "app.desktopTranscription.noMediaLinked"
+      ]
+    },
+    {
+      "id": "transcription-layers",
+      "source": "transcription-layers.md",
+      "state": "boundary",
+      "scenarios": [
+        "transcription-layer-orthography",
+        "transcription-layer-hosts",
+        "transcription-layer-drag",
+        "transcription-lanes"
+      ],
+      "dictKeys": [
+        "app.desktopTranscription.clearLayerText",
+        "app.desktopTranscription.clearAction",
+        "transcription.laneHeader.layer.createTranscription"
+      ]
+    },
+    {
+      "id": "transcription-segments",
+      "source": "transcription-segments.md",
+      "state": "boundary",
+      "scenarios": [
+        "transcription-split",
+        "transcription-merge",
+        "transcription-edge",
+        "transcription-split-ui",
+        "transcription-merge-ui",
+        "transcription-edge-drag",
+        "transcription-visual-capture",
+        "transcription-visual-reading",
+        "untimed-alignment-queue",
+        "untimed-merge"
+      ],
+      "dictKeys": [
+        "app.desktopTranscription.splitSegment",
+        "app.desktopTranscription.splitNeedsCaret",
+        "app.desktopTranscription.mergeNext",
+        "app.desktopTranscription.addFirstParagraph",
+        "app.desktopTranscription.addAfterParagraph",
+        "app.desktopTranscription.assignTime",
+        "app.desktopTranscription.assignTimeStart",
+        "app.desktopTranscription.assignTimeEnd",
+        "app.desktopTranscription.assignTimeSave",
+        "app.desktopTranscription.assignTimeInvalid",
+        "app.desktopTranscription.pendingAlignment",
+        "app.desktopTranscription.alignmentSummary",
+        "app.desktopTranscription.assignPreview",
+        "app.desktopTranscription.clearAlignment",
+        "app.desktopTranscription.clearAlignmentKept",
+        "app.desktopTranscription.commandSaved",
+        "app.desktopTranscription.untimedFailed",
+        "app.desktopTranscription.untimedUnknown",
+        "app.desktopTranscription.menuMergeUnavailable",
+        "transcription.wave.skipProcessing",
+        "transcription.wave.unskipProcessing"
+      ]
+    },
+    {
+      "id": "transcription-time",
+      "source": "transcription-time.md",
+      "state": "boundary",
+      "scenarios": [
+        "transcription-points",
+        "transcription-oral"
+      ],
+      "dictKeys": [
+        "transcription.laneHeader.layer.createOral",
+        "transcription.timeline.audio.startRecording",
+        "transcription.timeline.audio.playRecording",
+        "app.desktopTranscription.pointNeedsMedia"
+      ]
+    },
+    {
+      "id": "transcription-extended",
+      "source": "transcription-extended.md",
+      "state": "boundary",
+      "scenarios": [
+        "transcription-metadata",
+        "transcription-processing-speakers",
+        "transcription-menu-scope",
+        "transcription-speaker-filter",
+        "transcription-visual-capture",
+        "transcription-visual-reading",
+        "untimed-merge"
+      ],
+      "dictKeys": [
+        "app.desktopTranscription.addNote",
+        "app.desktopTranscription.clearCertainty",
+        "transcription.ctxMenu.selfCertainty",
+        "app.desktopTranscription.mergeSelected",
+        "app.desktopTranscription.createAndAssign",
+        "app.desktopTranscription.speakerFilterAll",
+        "app.desktopTranscription.contextSpeakers"
+      ]
+    },
+    {
+      "id": "vad",
+      "source": "vad.md",
+      "state": "boundary",
+      "scenarios": [
+        "vad-desktop"
+      ],
+      "dictKeys": [
+        "transcription.toolbar.autoSegmentRun",
+        "transcription.toolbar.autoSegmentRunning",
+        "transcription.toolbar.autoSegmentCancel",
+        "transcription.toolbar.autoSegmentCancelled",
+        "transcription.projectMedia.vadDone",
+        "transcription.projectMedia.vadFailed",
+        "app.desktopTranscription.autoSegmentUnavailable",
+        "app.desktopTranscription.autoSegmentTooLong",
+        "app.desktopTranscription.autoSegmentEmpty",
+        "app.desktopTranscription.autoSegmentUnrefreshed",
+        "app.desktopTranscription.autoSegmentUnknown"
       ]
     },
     {
@@ -80,41 +237,6 @@
         "app.desktopRead.leaveRetry",
         "app.desktopRead.leaveDiscard",
         "app.desktopRead.leaveStay"
-      ]
-    },
-    {
-      "id": "recording",
-      "source": "recording.md",
-      "state": "boundary",
-      "scenarios": [
-        "from-empty-practice-import-reopen",
-        "transcription-inline-save-reopen",
-        "transcription-layer-orthography",
-        "transcription-points",
-        "transcription-metadata",
-        "transcription-processing-speakers",
-        "transcription-menu-scope",
-        "transcription-split",
-        "transcription-merge",
-        "transcription-edge",
-        "transcription-speaker-filter",
-        "transcription-split-ui",
-        "transcription-merge-ui",
-        "transcription-oral",
-        "transcription-layer-hosts",
-        "transcription-layer-drag",
-        "transcription-edge-drag",
-        "transcription-lanes",
-        "transcription-visual-capture",
-        "transcription-visual-reading"
-      ],
-      "dictKeys": [
-        "app.nav.transcription",
-        "app.desktopTranscription.addNote",
-        "app.desktopTranscription.clearCertainty",
-        "transcription.ctxMenu.selfCertainty",
-        "transcription.wave.skipProcessing",
-        "transcription.wave.unskipProcessing"
       ]
     },
     {
@@ -167,28 +289,6 @@
       "dictKeys": [
         "app.help.open"
       ]
-    },
-    {
-      "id": "updates",
-      "source": "updates.md",
-      "state": "boundary",
-      "scenarios": [
-        "guide-updates-baseline",
-        "guide-updates-lifecycle"
-      ],
-      "dictKeys": [
-        "app.help.hasUpdates",
-        "app.help.updateStorageFailed"
-      ]
-    },
-    {
-      "id": "update-history",
-      "source": "update-history.md",
-      "state": "boundary",
-      "scenarios": [
-        "guide-updates-baseline"
-      ],
-      "dictKeys": []
     }
   ],
   "scenarios": [
@@ -585,6 +685,77 @@
         "user-guide/.vitepress/theme/style.css",
         "user-guide/.vitepress/theme/print.css",
         "electron/helpView.ts"
+      ]
+    },
+    {
+      "id": "untimed-text-manuscript",
+      "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
+      "testTitle": "1b7 start empty without a recording creates a text manuscript",
+      "sourcePaths": [
+        "src/pages/DesktopNoAudioState.tsx",
+        "src/pages/desktopUntimedCommandView.tsx",
+        "src/pages/DesktopTranscriptionDocumentMenu.tsx",
+        "src/pages/useDesktopUntimedCommands.tsx",
+        "src/pages/DesktopTranscriptionSegmentAdd.tsx",
+        "src/ai/config/featureFlags.ts"
+      ]
+    },
+    {
+      "id": "untimed-alignment-queue",
+      "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
+      "testTitle": "1b7 approved recording dialog and mixed alignment queue",
+      "sourcePaths": [
+        "src/pages/DesktopRecordingAttachDialog.tsx",
+        "src/pages/useDesktopRecordingAttach.tsx",
+        "src/pages/DesktopUntimedPendingGroups.tsx",
+        "src/pages/DesktopTranscriptionAssignTimeDialog.tsx",
+        "src/pages/useDesktopTranscriptionTiming.tsx"
+      ]
+    },
+    {
+      "id": "untimed-merge",
+      "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
+      "testTitle": "1b7 selected untimed paragraphs merge in order cancel undo redo and reopen",
+      "sourcePaths": [
+        "src/pages/desktopTranscriptionMerge.ts",
+        "src/pages/useDesktopTranscriptionMergeController.tsx"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "id": "using",
+      "label": "使用说明",
+      "articles": [
+        "updates",
+        "update-history"
+      ]
+    },
+    {
+      "id": "start",
+      "label": "开始使用",
+      "articles": [
+        "home",
+        "getting-started"
+      ]
+    },
+    {
+      "id": "transcription",
+      "label": "录音与转写",
+      "articles": [
+        "transcription-workspace",
+        "transcription-layers",
+        "transcription-segments",
+        "transcription-time",
+        "transcription-extended",
+        "vad"
+      ]
+    },
+    {
+      "id": "save",
+      "label": "保存与数据",
+      "articles": [
+        "save-recovery"
       ]
     }
   ]

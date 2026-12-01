@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { guideRoot, repoRoot, readGuide, selectedArticles, localFile, digest } from './guide-lib.mjs';
+import { guideRoot, repoRoot, readGuide, articlesInReadingOrder, localFile, digest } from './guide-lib.mjs';
 
 // Pinned OFL font, 17.8 MB in the ignored build cache; no font package enters the app.
 const fontRevision = '5026800714d07231937d92eb4cceabf06e05d74e';
@@ -47,7 +47,7 @@ async function loadFont(input) {
 
 export async function buildPrint({ htmlOnly = false, release = false } = {}) {
   const { manifest, pages } = await readGuide();
-  const articles = selectedArticles(manifest).filter((a) => !a.source.startsWith('en/'));
+  const articles = articlesInReadingOrder(manifest).filter((a) => !a.source.startsWith('en/'));
   const git = (...args) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trim();
   const dirty = git('status', '--porcelain', '--untracked-files=all') !== '';
   if (release && dirty) throw new Error('Release PDF needs a clean checkout');

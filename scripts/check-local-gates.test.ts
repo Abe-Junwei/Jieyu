@@ -407,29 +407,42 @@ it('maps real transcription screenshot styles to their published tutorials', asy
   const { images } = JSON.parse(
     readFileSync(resolve('user-guide/screenshots.manifest.json'), 'utf8'),
   );
-  for (const file of [
-    'src/styles/pages/desktop-transcription-workspace.css',
-    'src/styles/pages/transcription-waveform.css',
-  ]) {
-    const report = guideImpact(manifest, [file], { formalImages: images });
-    expect(report.articles.map((article: { id: string }) => article.id)).toEqual([
-      'vad',
-      'getting-started',
-      'save-recovery',
-      'recording',
-    ]);
-    expect(report.images).toEqual([
-      'getting-started-practice-edit',
-      'transcription-merge-preview',
-      'transcription-merge-result',
-      'transcription-selection-menu',
-      'transcription-split-before',
-      'transcription-split-preview',
-      'transcription-split-result',
-      'transcription-text-menu',
-      'transcription-wave-menu',
-      'transcription-workspace',
-    ]);
+  const cases = [
+    {
+      file: 'src/styles/pages/desktop-transcription-workspace.css',
+      articles: [
+        'getting-started',
+        'transcription-workspace',
+        'transcription-layers',
+        'transcription-segments',
+        'transcription-time',
+        'transcription-extended',
+        'vad',
+        'save-recovery',
+      ],
+      images: [
+        'getting-started-practice-edit',
+        'transcription-merge-preview',
+        'transcription-merge-result',
+        'transcription-selection-menu',
+        'transcription-split-before',
+        'transcription-split-preview',
+        'transcription-split-result',
+        'transcription-text-menu',
+        'transcription-wave-menu',
+        'transcription-workspace',
+      ],
+    },
+    {
+      file: 'src/styles/pages/transcription-waveform.css',
+      articles: ['getting-started', 'transcription-workspace', 'vad', 'save-recovery'],
+      images: ['getting-started-practice-edit', 'transcription-workspace'],
+    },
+  ];
+  for (const item of cases) {
+    const report = guideImpact(manifest, [item.file], { formalImages: images });
+    expect(report.articles.map((article: { id: string }) => article.id)).toEqual(item.articles);
+    expect(report.images).toEqual(item.images);
     expect(report.screenshotReview).toBeNull();
     expect(report.unmapped).toEqual([]);
   }

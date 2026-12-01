@@ -11,7 +11,7 @@ title: 导入导出与备份
 
 学会区分四类动作，并完成至少一次导出核对：
 
-1. **导入媒体**（音视频文件）— 详见 [录音与转写](/recording)  
+1. **导入媒体**（音视频文件）— 详见 [转写工作区](/transcription-workspace)  
 2. **导入标注文件**（EAF / TextGrid / TRS / FLEx / Toolbox）  
 3. **导入项目或备份**（`.jyt` / `.jym` / `.jyb`）  
 4. **导出**交换格式、字幕/表格、项目包与整库备份  
@@ -120,7 +120,7 @@ title: 导入导出与备份
 
 ## 相关下一篇
 
-- [录音与转写](/recording)  
+- [转写工作区](/transcription-workspace)  
 - [词典](/lexicon)（LIFT/DMLex）  
 - [语料库](/corpus)（临时工作集复制）  
 - [协作与同步冲突](/collaboration)  

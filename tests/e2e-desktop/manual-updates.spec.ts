@@ -221,16 +221,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const catalog = JSON.parse(readFileSync(builtCatalogPath, 'utf8'));
     const baselineIds = catalog.batches.filter((b: { sequence: number }) => b.sequence < 2)
       .flatMap((b: { changes: { id: string }[] }) => b.changes.map((c) => c.id));
+    const unreadIds = catalog.batches.filter((b: { sequence: number }) => b.sequence >= 2)
+      .flatMap((b: { changes: { id: string }[] }) => b.changes.map((c) => c.id));
     writeFileSync(join(folder, 'help-updates.json'), JSON.stringify({ schema: 1, baselineIds, viewedIds: [], openedFeatureIds: [] }));
     let app = await launchManualApp(locale, folder);
     try {
       const page = await app.firstWindow();
-      await expect.poll(async () => (await state(app)).unreadIds).toEqual(['desktop-vad-guide']);
+      await expect.poll(async () => (await state(app)).unreadIds).toEqual(unreadIds);
       expect((await state(app)).newFeatureIds).toEqual([]);
       // desktop-selector-locale: exercise both real shell labels while the article stays Chinese.
       await page.getByRole('button', { name: locale === 'zh-CN' ? '使用说明 · 有更新' : 'User guide (Chinese) · Updates available', exact: true }).click();
       const summary = await helpPage(app);
-      await expect(summary.locator('[data-update-id]')).toHaveCount(1);
+      await expect(summary.locator('[data-update-id]')).toHaveCount(unreadIds.length);
       const update = summary.locator('[data-update-id="desktop-vad-guide"]');
       await expect(update).toBeVisible();
       await expect.poll(async () => (await state(app)).unreadIds).toEqual([]);
