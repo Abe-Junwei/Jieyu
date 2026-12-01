@@ -877,6 +877,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
 test('1b7 compact editor and wheel reach later text paragraphs', async () => {
   await fixture('zh-CN', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 1000 });
     await documentAction(page, /^(New text manuscript|新建文字稿)$/);
     await page
       .getByRole('dialog')
@@ -887,7 +888,7 @@ test('1b7 compact editor and wheel reach later text paragraphs', async () => {
     await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
     await page
       .locator('.timeline-annotation textarea')
-      .fill('旁支：Tana、Capacities、Reflect、Logseq、Roam（结构／双向链接强）。');
+      .fill('旁支：Tana、Capacities、Reflect、Logseq、Roam（结构／双向链接强）。'.repeat(4));
     await page.locator('.timeline-annotation textarea').press('Tab');
     await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
     await page.getByRole('dialog').getByRole('textbox').fill('后面的语段也要能编辑\n\n最后一段');
@@ -905,12 +906,13 @@ test('1b7 compact editor and wheel reach later text paragraphs', async () => {
     await editor.hover();
     await page.keyboard.down('Control');
     const zoom = page.locator('.desktop-tx-zoom-pct');
-    for (let step = 0; step < 6; step++) {
+    for (let step = 0; step < 5; step++) {
       const before = await zoom.innerText();
       await page.mouse.wheel(0, -900);
       await expect.poll(() => zoom.innerText()).not.toBe(before);
     }
     await page.keyboard.up('Control');
+    await expect(zoom).toHaveText('200%');
     await expect
       .poll(() => body.evaluate((el) => el.scrollWidth - el.clientWidth))
       .toBeGreaterThan(100);
@@ -927,7 +929,11 @@ test('1b7 compact editor and wheel reach later text paragraphs', async () => {
     await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     expect(await body.evaluate((el) => el.scrollLeft)).toBe(before);
     await editor.press('Escape');
-    const later = page.locator('.desktop-tx-lane .timeline-annotation').last();
+    await body.hover();
+    await page.mouse.wheel(2000, 0);
+    const later = page
+      .locator('.desktop-tx-lane .timeline-annotation')
+      .filter({ hasText: '最后一段' });
     await later.click();
     await later.click();
     await expect(later.locator('textarea')).toBeFocused();
@@ -1012,7 +1018,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }),
       ).toBeVisible();
-      await expect(page.getByTestId('desktop-playback-bar')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
       await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
       await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath(`1b7-empty-start-${locale}.png`) });
@@ -1189,11 +1195,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const scroller = page.locator('.desktop-tx-lane__body').first();
       await expect
         .poll(() => scroller.evaluate((el) => el.scrollWidth > el.clientWidth))
+        .toBe(false);
+      await page.setViewportSize({ width: 600, height: 1000 });
+      await expect
+        .poll(() => scroller.evaluate((el) => el.scrollWidth > el.clientWidth))
         .toBe(true);
       await scroller.hover();
       await page.mouse.wheel(800, 0);
       await expect.poll(() => scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
       await expect(card(before[2]!.id)).toBeInViewport();
+      await page.setViewportSize({ width: 1600, height: 1000 });
       if (locale === 'zh-CN') {
         await page.setViewportSize({ width: 900, height: 900 });
         await page.evaluate(() => {
