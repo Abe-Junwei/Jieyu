@@ -543,7 +543,7 @@ export function TranscriptionTimelineVerticalViewGroupList({
                     noteCount: sourceNoteIndicator?.count ?? 0,
                     ...(sourceNoteIndicator && handleNoteClick
                       ? {
-                          onNoteClick: (event: React.MouseEvent<SVGSVGElement>) => {
+                          onNoteClick: (event: React.MouseEvent<HTMLElement>) => {
                             handleNoteClick(item.unitId, sourceNoteIndicator.layerId, event);
                           },
                         }
@@ -1110,7 +1110,7 @@ export function TranscriptionTimelineVerticalViewGroupList({
                                         handleNoteClick
                                           ? {
                                               onNoteClick: (
-                                                event: React.MouseEvent<SVGSVGElement>,
+                                                event: React.MouseEvent<HTMLElement>,
                                               ) => {
                                                 handleNoteClick(
                                                   anchorForUi.unitId,
@@ -1175,7 +1175,7 @@ export function TranscriptionTimelineVerticalViewGroupList({
                                       handleNoteClick
                                         ? {
                                             onNoteClick: (
-                                              event: React.MouseEvent<SVGSVGElement>,
+                                              event: React.MouseEvent<HTMLElement>,
                                             ) => {
                                               handleNoteClick(
                                                 anchorForUi.unitId,
@@ -1462,7 +1462,7 @@ export function TranscriptionTimelineVerticalViewGroupList({
                                         handleNoteClick
                                           ? {
                                               onNoteClick: (
-                                                event: React.MouseEvent<SVGSVGElement>,
+                                                event: React.MouseEvent<HTMLElement>,
                                               ) => {
                                                 handleNoteClick(
                                                   anchorForUi.unitId,
@@ -1534,7 +1534,7 @@ export function TranscriptionTimelineVerticalViewGroupList({
                                       handleNoteClick
                                         ? {
                                             onNoteClick: (
-                                              event: React.MouseEvent<SVGSVGElement>,
+                                              event: React.MouseEvent<HTMLElement>,
                                             ) => {
                                               handleNoteClick(
                                                 anchorForUi.unitId,

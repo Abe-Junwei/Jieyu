@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T12:03:13.229Z",
-  "aggregate": "8e32dcd37454bc9ce104b44da42a1d8bd8fc0407c86462da3949f7a8c24a01dd",
+  "generatedAt": "2026-12-01T13:01:02.896Z",
+  "aggregate": "a2406030d9bf690eb26b147c0347321068f9a21f63a6339cb177f46ac64a4e81",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -29,7 +29,7 @@
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
-    "src/styles/pages/desktop-transcription-workspace.css": "0ecbae1d02c439ace19b29a362ba0ff29e6b6f7c271fa1f5060ff9ad58bc9060",
+    "src/styles/pages/desktop-transcription-workspace.css": "0acc8f88f07e4a540b37ce963462a393b8f91bda7744f91f8342ed5fc8727f0a",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
     "src/styles/pages/language-metadata-workspace.css": "920a61a590082eeb16c266158d43ed4fb01039e831553bd3d40e6b55547b93ec",
@@ -46,7 +46,7 @@
     "src/styles/pages/timeline/timeline-lane.css": "93b887207a21dac43c9d3059663379d629af125c6cdaaa8413a0f8ad8e606fab",
     "src/styles/pages/timeline/timeline-layout.css": "6a40d26bec9795957cd1a10895428f2a295d8338e1ee9600c6482dc0e97a17ab",
     "src/styles/pages/timeline/timeline-overview.css": "523f35bfcb958beb4a89a622ed99d85fdf0a932f812745c1bc5a4592bd46c831",
-    "src/styles/pages/timeline/timeline-paired-reading.css": "67ed44e5a4cfc9514085cddedf3360cb598bf4fe073c217138f3965694891546",
+    "src/styles/pages/timeline/timeline-paired-reading.css": "9f170f92b5482b493af7f6539f47723e6576edc3a27ee7177e74a465de415165",
     "src/styles/pages/timeline/timeline-segment-narrow.css": "16da99a7fe61c770d8a13b2c37c81a821af544300c851a2af204e2a567b79b27",
     "src/styles/pages/timeline/timeline-text-item.css": "f4187dd9ca0e6fb7729dd6429cadc18e14e58783c257c2a9b9f867685d7b5ec1",
     "src/styles/pages/timeline/timeline-translation-audio.css": "403dbbd4c3294c4f05b337a292bb7737c556a95a6197855605d0b95e287e7331",

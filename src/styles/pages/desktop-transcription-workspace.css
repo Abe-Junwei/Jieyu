@@ -2936,6 +2936,7 @@
   position: absolute;
   bottom: 4px;
   inset-inline-end: 6px;
+  display: block;
   width: 16px;
   height: 16px;
   z-index: calc(var(--z-timeline-seg-resize-handle) + 1);
@@ -2943,6 +2944,12 @@
   background: transparent;
   cursor: pointer;
   pointer-events: auto;
+}
+
+.desktop-tx-workspace .timeline-annotation-note-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .desktop-tx-workspace .timeline-annotation-note-icon:focus-visible {
@@ -3214,8 +3221,8 @@
   .timeline-annotation:where(:has(.timeline-annotation-note-icon))
   .timeline-annotation-self-certainty {
   inset-inline-end: calc(
-    var(--timeline-annotation-side-stack-right) +
-      (var(--tx-widget-target) - var(--tx-badge-icon)) / 2
+    var(--timeline-annotation-side-stack-right) + (var(--tx-widget-target) - var(--tx-badge-icon)) /
+      2
   );
 }
 
@@ -3296,8 +3303,8 @@
     )
     .timeline-annotation-overlap-cycle-badge {
     inset-inline-end: calc(
-      var(--timeline-annotation-side-stack-right) + var(--tx-widget-target) +
-        var(--tx-badge-icon) + var(--tx-widget-gap) * 2
+      var(--timeline-annotation-side-stack-right) + var(--tx-widget-target) + var(--tx-badge-icon) +
+        var(--tx-widget-gap) * 2
     );
   }
 
@@ -3326,9 +3333,8 @@
     )
     .timeline-annotation-input {
     --timeline-segment-annotation-span-pad-end-icon-only: calc(
-      var(--tx-widget-target) + var(--tx-badge-icon) +
-        var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap) * 2 +
-        var(--tx-widget-cycle)
+      var(--tx-widget-target) + var(--tx-badge-icon) + var(--timeline-annotation-side-stack-right) +
+        var(--tx-widget-gap) * 2 + var(--tx-widget-cycle)
     );
     --timeline-segment-annotation-input-pad-end-icon-only: var(
       --timeline-segment-annotation-span-pad-end-icon-only

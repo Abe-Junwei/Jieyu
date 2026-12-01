@@ -496,3 +496,5 @@ UI 精稿对照：MCP 已实读 Pixso 菜单 `148:15425` 与层行菜单 `81:155
 2026-12-01 同类焦点复核：复用 DESIGN.md §焦点及 ADR-0110，在共用 control-primitives 为原生控件、链接、summary 和 tabindex 表面明确基础 outline 与石墨 focus-visible fallback，删除备注专属 outline 补丁。选择器保持低优先级，正文编辑框已有边色/淡墨晕、组件自有焦点及强制配色规则继续优先。实际样式矩阵复现了普通链接与设置内容面板的原生黄色键盘框；其他受检控件保持既有焦点样式。Electron 覆盖 18 类表面，亮暗主题鼠标/Tab 及强制配色；语段备注仍另有中英文真实组件的点击/弹窗/键盘回归。
 
 强制配色续核发现倍率 summary 仅靠 box-shadow，系统高对比模式会抑制阴影而丢失焦点提示；在该模式为倍率补系统 CanvasText 细环，普通主题的输入类边框/淡墨晕保持。
+
+2026-12-01 CI（Linux Electron）续修：可点击备注改由 HTML `span[role=button]` 承载 class／焦点环，内嵌装饰 SVG；避免 Chromium 在部分 Linux 主机把 SVG root 的 `outline: 1.5px` used-value 收成 `1px`。设计仍是 1.5px `--focus-color`。`input-focus` 矩阵对原生 `select`／`file` 在 pointer 后跳过 Shift+Tab/Tab 往返（平台原生弹出层会吞焦点），改以程序聚焦核对非 `auto` 焦点样式。

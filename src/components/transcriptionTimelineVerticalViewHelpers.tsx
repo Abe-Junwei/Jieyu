@@ -259,7 +259,7 @@ export function renderPairedReadingOverlay(input: {
   ambiguous: boolean;
   laneLabel: string;
   noteCount: number;
-  onNoteClick?: (event: React.MouseEvent<SVGSVGElement>) => void;
+  onNoteClick?: (event: React.MouseEvent<HTMLElement>) => void;
 }): ReactNode {
   const certaintyTitle = input.certainty
     ? buildTimelineSelfCertaintyTitle(input.locale, input.certainty, input.laneLabel)
