@@ -3147,26 +3147,6 @@
   flex-shrink: 0;
 }
 
-/* Speaker filter: Pixso 124:448/1577, reusing context rows and panel controls. */
-.desktop-tx-speakers__search {
-  padding: 4px 12px 8px;
-}
-.desktop-tx-speakers__row {
-  cursor: pointer;
-}
-.desktop-tx-speakers__row input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  flex-shrink: 0;
-  accent-color: var(--brand-solid);
-}
-.desktop-tx-speakers__actions {
-  display: flex;
-  gap: 8px;
-  padding: 8px 12px;
-}
-
 /* Registered once on each card: descendant font sizes must not multiply the ratio again. */
 @property --tx-widget-scale {
   syntax: '<number>';
@@ -3380,10 +3360,6 @@
     --timeline-segment-annotation-span-pad-end-icon-only: 8px;
     --timeline-segment-annotation-input-pad-end-icon-only: 8px;
   }
-}
-
-.desktop-tx-speakers .desktop-tx-context__rows {
-  padding: 0 12px;
 }
 
 .desktop-tx-lane

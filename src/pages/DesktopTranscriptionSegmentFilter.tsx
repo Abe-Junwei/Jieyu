@@ -216,9 +216,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
         >
           <JieyuIcon name="Funnel" />
           <span>{t(props.locale, 'app.desktopTranscription.segmentFilters')}</span>
-          {filterCount > 0 ? (
-            <span className="desktop-tx-segment__count">{filterCount}</span>
-          ) : null}
+          {filterCount > 0 ? <span>{filterCount}</span> : null}
         </button>
       </div>
       <button
