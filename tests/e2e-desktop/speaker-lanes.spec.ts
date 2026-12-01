@@ -31,6 +31,87 @@ async function closeMenu(page: Page) {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: /^(层样式|Layer style)$/ })).toHaveCount(0);
 }
+async function resizeSpeakerLane(
+  page: Page,
+  sessionId: string,
+  manuscriptId: string,
+  layerId: string,
+) {
+  const lane = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`).first();
+  const handle = lane.getByRole('button', { name: /^(Resize layer|调整层高)$/ });
+  await handle.scrollIntoViewIfNeeded();
+  const box = await handle.boundingBox();
+  const original = await lane.evaluate((n) => ({
+    height: n.getBoundingClientRect().height,
+    rows: Number(getComputedStyle(n).getPropertyValue('--tx-speaker-rows')),
+  }));
+  if (!box) throw new Error('speaker resize handle missing');
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 90, { steps: 8 });
+  const preview = await lane.evaluate((n) => ({
+    height: n.getBoundingClientRect().height,
+    cards: [...n.querySelectorAll('.timeline-annotation')].map(
+      (c) => c.getBoundingClientRect().height,
+    ),
+  }));
+  expect(preview.height).toBeCloseTo(original.height + 90, 0);
+  for (const height of preview.cards)
+    expect(height).toBeCloseTo(preview.height / original.rows - 8, 0);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect
+    .poll(() => lane.evaluate((n) => n.getBoundingClientRect().height))
+    .toBeCloseTo(original.height, 0);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 90, { steps: 8 });
+  await page.mouse.up();
+  const perRow = Math.round((original.height + 90) / original.rows);
+  await expect
+    .poll(
+      async () =>
+        (
+          await desktopCall<{ id: string; laneHeight: number }[]>(page, sessionId, 'layers.list', {
+            manuscriptId,
+          })
+        ).find((l) => l.id === layerId)?.laneHeight,
+    )
+    .toBe(perRow);
+  await expect
+    .poll(() => lane.evaluate((n) => n.getBoundingClientRect().height))
+    .toBe(perRow * original.rows);
+  const saved = (
+    await desktopCall<{ id: string; displayFontSize: number }[]>(page, sessionId, 'layers.list', {
+      manuscriptId,
+    })
+  ).find((l) => l.id === layerId)!;
+  await expect
+    .poll(() =>
+      lane
+        .locator('.timeline-annotation')
+        .first()
+        .evaluate((n) => parseFloat(getComputedStyle(n).fontSize)),
+    )
+    .toBe(saved.displayFontSize);
+  const painted = await lane.evaluate((n) =>
+    [...n.querySelectorAll('.timeline-annotation')].map((c) => {
+      const text = c.querySelector('.timeline-annotation-text');
+      return {
+        height: c.getBoundingClientRect().height,
+        font: parseFloat(getComputedStyle(c).fontSize),
+        line: text ? parseFloat(getComputedStyle(text).lineHeight) : 0,
+      };
+    }),
+  );
+  for (const card of painted) {
+    expect(card.font).toBeGreaterThan(14);
+    expect(card.height).toBeGreaterThanOrEqual(card.line);
+  }
+}
+
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`speaker lanes UI lock and drag identity survive reopen ${locale}`, async () => {
     if (!folder) throw new Error('desktop flow folder and app are missing');
@@ -125,12 +206,17 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .first()
         .boundingBox();
       if (!beforeLock || !mainTrack) throw new Error('speaker row missing');
-      const paintedRow = Math.floor((beforeLock.y - mainTrack.y - 4 + 0.1) / 42);
+      const rows = await page
+        .locator(`[data-layer-id="${layerId}"].desktop-tx-lane`)
+        .first()
+        .evaluate((n) => Number(getComputedStyle(n).getPropertyValue('--tx-speaker-rows')));
+      const paintedRow = Math.floor((beforeLock.y - mainTrack.y) / (mainTrack.height / rows));
       await page.getByRole('menuitem', { name: /^(Lock to this row|锁定到这一行)$/ }).click();
       await expect
         .poll(() => desktopCall(page, sessionId, 'layers.listLaneLocks', { manuscriptId }))
         .toEqual([{ layerId, speakerId: bai.id, laneIndex: paintedRow }]);
       await closeMenu(page);
+      await resizeSpeakerLane(page, sessionId, manuscriptId, layerId);
       const createdIds: { id: string; speakerId: string }[] = [];
       for (const [id, from, to, sourceId, speakerId] of [
         [layerId, 0.9, 1.0, target.id, ada.id],
@@ -142,6 +228,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           await page.getByRole('button', { name: /Speaker tracks|说话人轨道/ }).click();
           await page.getByRole('menuitemradio', { name: /^(One row each|一人一轨)$/ }).click();
           await closeMenu(page);
+          await resizeSpeakerLane(page, sessionId, manuscriptId, linked.id);
         }
         const track = page.locator(`[data-layer-id="${id}"] .desktop-tx-lane__track`).first();
         const card = page
@@ -173,6 +260,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         expect(created!.endMs).toBeLessThanOrEqual(to * 1000 + 10);
         createdIds.push({ id: created!.id, speakerId });
       }
+      const savedStyles = (
+        await desktopCall<{ id: string; laneHeight: number; displayFontSize: number }[]>(
+          page,
+          sessionId,
+          'layers.list',
+          { manuscriptId },
+        )
+      ).map(({ id, laneHeight, displayFontSize }) => ({ id, laneHeight, displayFontSize }));
       await page.screenshot({ path: test.info().outputPath(`speaker-lanes-${locale}.png`) });
       await app.close();
       app = undefined;
@@ -191,6 +286,15 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       );
       const clip = manuscripts.find((item) => item.title.und === 'Clip');
       if (clip === undefined) throw new Error('clip manuscript missing');
+      const reopenedStyles = (
+        await desktopCall<{ id: string; laneHeight: number; displayFontSize: number }[]>(
+          reopened,
+          nextSession,
+          'layers.list',
+          { manuscriptId: clip.id },
+        )
+      ).map(({ id, laneHeight, displayFontSize }) => ({ id, laneHeight, displayFontSize }));
+      expect(reopenedStyles).toEqual(savedStyles);
       const locks = await desktopCall<{ speakerId: string; laneIndex: number }[]>(
         reopened,
         nextSession,
@@ -205,6 +309,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         expect(readback.find((unit) => unit.id === id)).toMatchObject({ speakerId });
       await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await expect(reopened.getByTestId('desktop-transcription-workspace')).toBeVisible();
+      const mainStyle = savedStyles.find((l) => l.id === layerId)!;
+      await expect(
+        reopened.locator(`[data-layer-id="${layerId}"] .timeline-annotation`).first(),
+      ).toHaveCSS('font-size', `${mainStyle.displayFontSize}px`);
       await openLayerHeaderMenu(reopened);
       await reopened.getByRole('button', { name: /Speaker tracks|说话人轨道/ }).click();
       await reopened.getByRole('menuitemradio', { name: /^(Split overlaps|自动分轨)$/ }).click();

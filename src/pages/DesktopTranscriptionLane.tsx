@@ -73,7 +73,7 @@ import {
   type DesktopLayerDrag,
 } from './useDesktopTranscriptionLayerDragController';
 import { laneCreateTarget } from './desktopSpeakerLanes';
-import { lanePaintHeight, speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
+import { speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
 export type WaveSkip = (unitId: string, skip?: boolean, unitIds?: readonly string[]) => void;
 
 export type WaveCreate = (
@@ -530,10 +530,8 @@ export function DesktopTranscriptionLane(props: {
           data-testid="desktop-readonly-timeline"
           style={{
             ...(laneHeightStyle(
-              lanePaintHeight(
-                props.layers?.find((layer) => layer.id === row.layerId)?.laneHeight,
-                text.layout ? 1 : (props.lanes?.layoutOf(row.layerId)?.rowCount ?? 1),
-              ) ?? props.layers?.find((layer) => layer.id === row.layerId)?.laneHeight,
+              props.layers?.find((layer) => layer.id === row.layerId)?.laneHeight,
+              text.layout ? 1 : (props.lanes?.layoutOf(row.layerId)?.rowCount ?? 1),
             ) ?? {}),
             ...dragBits.laneStyle,
           }}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   laneLockRow,
+  lanePaintHeight,
   laneSpeakerAt,
   layoutSpeakerLane,
   readLaneModes,
@@ -47,10 +48,11 @@ describe('speaker lanes', () => {
   it('resolves only an unambiguous painted row for drag creation', () => {
     const fixed = layoutSpeakerLane(units, 'one-per-speaker', {});
     expect(laneSpeakerAt(fixed, 4)).toBe('a');
-    expect(laneSpeakerAt(fixed, 46)).toBe('b');
+    expect(laneSpeakerAt(fixed, 58)).toBe('b');
+    expect(laneSpeakerAt(fixed, 123, 'one-per-speaker', 238)).toBe('b');
     expect(laneSpeakerAt(fixed, 3)).toBeUndefined();
-    expect(laneSpeakerAt(fixed, 88)).toBeUndefined();
-    expect(laneSpeakerAt(undefined, 46)).toBeUndefined();
+    expect(laneSpeakerAt(fixed, 112)).toBeUndefined();
+    expect(laneSpeakerAt(undefined, 58)).toBeUndefined();
     expect(laneSpeakerAt(layoutSpeakerLane(units, 'single', {}), 4, 'single')).toBeUndefined();
     const mixed = layoutSpeakerLane(
       [...units, { id: 'c1', startTime: 6, endTime: 7, speakerId: 'c' }],
@@ -58,8 +60,14 @@ describe('speaker lanes', () => {
       {},
     );
     expect(laneSpeakerAt(mixed, 4)).toBeUndefined();
-    expect(laneSpeakerAt(mixed, 46)).toBe('b');
+    expect(laneSpeakerAt(mixed, 58)).toBe('b');
     expect(laneSpeakerAt(layoutSpeakerLane([units[0]!], 'one-per-speaker', {}), 4)).toBe('a');
+  });
+
+  it('allocates the saved per-row height to every speaker row', () => {
+    expect(lanePaintHeight(119, 3)).toBe(357);
+    expect(lanePaintHeight(28, 3)).toBe(84);
+    expect(lanePaintHeight(119, 1)).toBeUndefined();
   });
 
   it('locks only a segment painted on this layer', () => {

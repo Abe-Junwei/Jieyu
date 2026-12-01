@@ -10,15 +10,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setup(scriptTag = 'Latn') {
+function setup(scriptTag = 'Latn', rows = 1) {
   const commit = vi.fn();
   const view = render(
-    <div className="desktop-tx-lane" style={{ '--lane-height': '54px' } as React.CSSProperties}>
+    <div
+      className="desktop-tx-lane"
+      style={
+        { '--lane-height': `${54 * rows}px`, '--tx-speaker-rows': rows } as React.CSSProperties
+      }
+    >
       <DesktopTranscriptionLaneResize label="Resize lane" scriptTag={scriptTag} onCommit={commit} />
     </div>,
   );
   const lane = view.container.firstElementChild as HTMLElement;
-  vi.spyOn(lane, 'getBoundingClientRect').mockReturnValue({ height: 54 } as DOMRect);
+  vi.spyOn(lane, 'getBoundingClientRect').mockReturnValue({ height: 54 * rows } as DOMRect);
   fireEvent.pointerDown(screen.getByRole('button', { name: 'Resize lane' }), { clientY: 100 });
   return { lane, commit, view };
 }
@@ -59,4 +64,13 @@ it('cleans up pointer cancellation and unmount without committing', () => {
   view.unmount();
   fireEvent.pointerUp(window, { clientY: 150 });
   expect(commit).not.toHaveBeenCalled();
+});
+
+it('resizes the whole stack but previews and commits the per-row height', () => {
+  const { lane, commit } = setup('Latn', 3);
+  fireEvent.pointerMove(window, { clientY: 154 });
+  expect(lane.style.getPropertyValue('--lane-height')).toBe('216px');
+  expect(lane.style.getPropertyValue('--tx-widget-preview-font')).toBe('17px');
+  fireEvent.pointerUp(window, { clientY: 154 });
+  expect(commit).toHaveBeenCalledWith(72);
 });

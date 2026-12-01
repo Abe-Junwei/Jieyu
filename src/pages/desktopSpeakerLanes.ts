@@ -51,8 +51,6 @@ export interface SpeakerLaneLayout {
 }
 
 const ROW_TOP = 4;
-const ROW_PITCH = 42;
-const CARD_HEIGHT = 38;
 
 export function readLaneModes(raw: string | null): Record<string, SpeakerLaneMode> {
   if (raw === null) return {};
@@ -129,7 +127,11 @@ export function speakerCardFrame(
   if (!stacked && card.cycle === null) return undefined;
   return {
     ...(stacked
-      ? { top: ROW_TOP + card.row * ROW_PITCH, height: CARD_HEIGHT, bottom: 'auto' }
+      ? {
+          top: `calc(${ROW_TOP}px + var(--lane-height, 54px) / ${layout.rowCount} * ${card.row})`,
+          height: `calc(var(--lane-height, 54px) / ${layout.rowCount} - 8px)`,
+          bottom: 'auto',
+        }
       : {}),
     zIndex: card.front ? 3 : 1,
   };
@@ -140,9 +142,10 @@ export function laneSpeakerAt(
   layout: SpeakerLaneLayout | undefined,
   offsetY: number,
   mode: SpeakerLaneMode = 'auto',
+  height = (layout?.rowCount ?? 1) * 54,
 ): string | null | undefined {
   if (!layout || mode === 'single' || offsetY < ROW_TOP) return undefined;
-  const row = Math.floor((offsetY - ROW_TOP) / ROW_PITCH);
+  const row = Math.floor(offsetY / (height / layout.rowCount));
   if (row >= layout.rowCount) return undefined;
   const speakers = new Set(
     [...layout.cards.values()].filter((card) => card.row === row).map((card) => card.speakerId),
@@ -160,6 +163,7 @@ export function laneCreateTarget(
     chrome?.layoutOf(layerId ?? ''),
     event.clientY - event.currentTarget.getBoundingClientRect().top,
     chrome?.modeOf(layerId ?? ''),
+    event.currentTarget.getBoundingClientRect().height,
   );
   return {
     ...(layerId === null ? {} : { layerId }),
@@ -173,7 +177,7 @@ export function lanePaintHeight(
   rowCount: number,
 ): number | undefined {
   if (rowCount <= 1) return undefined;
-  return Math.max(stored ?? 54, 8 + rowCount * ROW_PITCH);
+  return (stored ?? 54) * rowCount;
 }
 
 /** One front card per overlap group, in start order. A chain shares that order. */
