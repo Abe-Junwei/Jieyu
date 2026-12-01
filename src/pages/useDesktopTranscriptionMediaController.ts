@@ -2,6 +2,7 @@ import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useWaveSurfer, type UseWaveSurferOptions } from '../hooks/media/useWaveSurfer';
 import { useTimelineViewport } from '../hooks/transcription/useTimelineViewport';
+import { TEXT_AXIS_PX_PER_SEC } from './desktopUntimedPlacement';
 import { usePlaybackHotkeys } from '../desktop/usePlaybackHotkeys';
 import type { AcousticOverlayMode } from '../utils/acousticOverlayTypes';
 import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
@@ -9,12 +10,15 @@ import type { WaveformVisualStyle } from '../utils/waveformVisualStyle';
 
 export interface DesktopPlaybackUnit {
   id: string;
+  speakerId?: string | null;
+  startMs?: number | null;
+  endMs?: number | null;
   startTime: number;
   endTime: number;
   text: string;
   confidence?: number | null;
   skipProcessing?: boolean;
-  /** False when startTime/endTime are a display span, not a stored interval. */
+  /** False when the unit has no stored interval. Pixel text geometry lives separately. */
   timed?: boolean;
   pendingGroup?: string;
 }
@@ -32,6 +36,7 @@ export function formatPlaybackTime(seconds: number): string {
 
 export function useDesktopTranscriptionMediaController(input: {
   mediaUrl: string | null;
+  waveformHeight?: number;
   documentSpanSec?: number;
   units: readonly DesktopPlaybackUnit[];
   selectedUnitId: string | null;
@@ -86,7 +91,7 @@ export function useDesktopTranscriptionMediaController(input: {
     regions,
     activeRegionIds,
     globalLoop: loop,
-    waveformHeight: 224,
+    waveformHeight: input.waveformHeight ?? 224,
     cursorWidth: 2,
     waveColor: 'color-mix(in srgb, var(--text-secondary) 42%, transparent)',
     progressColor: 'color-mix(in srgb, var(--text-secondary) 42%, transparent)',
@@ -110,7 +115,12 @@ export function useDesktopTranscriptionMediaController(input: {
   const player = useWaveSurfer(waveformOptions);
   const spanSec = input.mediaUrl === null ? (input.documentSpanSec ?? 0) : player.duration;
   const viewportRef = input.mediaUrl === null ? input.tierContainerRef : player.waveformRef;
-  const fitPxPerSec = spanSec > 0 && waveWidth > 0 ? waveWidth / spanSec : 0;
+  const textAxis = input.mediaUrl === null;
+  const fitPxPerSec = textAxis
+    ? TEXT_AXIS_PX_PER_SEC
+    : spanSec > 0 && waveWidth > 0
+      ? waveWidth / spanSec
+      : 0;
   const maxZoomPercent =
     fitPxPerSec > 0 ? Math.max(200, Math.ceil((2000 / fitPxPerSec) * 100)) : 200;
   const zoomPxPerSec = fitPxPerSec > 0 ? Math.max(1e-9, fitPxPerSec * (zoomPercent / 100)) : 0;
@@ -133,7 +143,7 @@ export function useDesktopTranscriptionMediaController(input: {
     setZoomMode,
     fitPxPerSec,
     maxZoomPercent,
-    minZoomPercent: 100,
+    minZoomPercent: textAxis ? 1 : 100,
     zoomPxPerSec,
     documentSpanSec: spanSec,
     onLogicalTimelineScrollSync: setScrollLeftPx,
@@ -207,7 +217,18 @@ export function useDesktopTranscriptionMediaController(input: {
     zoomPxPerSec,
     scrollLeftPx,
     rulerView: viewport.projection.rulerView as { start: number; end: number } | null,
-    zoomToPercent: viewport.zoomToPercent,
+    zoomToPercent: (
+      percent: number,
+      anchor = 0.5,
+      mode: 'fit-all' | 'fit-selection' | 'custom' = 'custom',
+    ) =>
+      viewport.zoomToPercent(
+        textAxis && mode === 'fit-all' && spanSec > 0
+          ? Math.min(100, (waveWidth / spanSec / TEXT_AXIS_PX_PER_SEC) * 100)
+          : percent,
+        anchor,
+        mode,
+      ),
     zoomToUnit: viewport.zoomToUnit,
     playbackRate,
     volume,

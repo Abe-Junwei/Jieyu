@@ -131,7 +131,6 @@ describe('desktop operation contract', () => {
       'units.saveAndNext',
       'units.untimedInsertPreview',
       'units.createUntimed',
-      'units.reorderPreview',
       'units.reorder',
       'units.clearAlignmentPreview',
       'units.clearAlignment',

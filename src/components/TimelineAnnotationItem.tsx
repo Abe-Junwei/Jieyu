@@ -1,3 +1,4 @@
+import { JieyuIcon } from './ui/JieyuIcon';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   memo,
@@ -18,13 +19,15 @@ import { t, tf, useLocale } from '../i18n';
 import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
 import { segmentConfidenceClass } from '../utils/segmentConfidence';
 import { TimelineBadges } from './TimelineBadges';
-import { IconTipTrigger } from './ui/IconTip';
+import { IconTipButton, IconTipTrigger } from './ui/IconTip';
 import { useTimelineTextVisibility } from '../hooks/transcription/useTimelineTextVisibility';
 import { useTimelineWidgetOverflow } from '../hooks/transcription/useTimelineWidgetOverflow';
 
 // ── Types ────────────────────────────────────────────────────
 
 export interface TimelineAnnotationItemProps {
+  /** Content wrapping is independent of time coordinates. */
+  textFlow?: 'wrap' | undefined;
   /** Marks the element with `data-unit-id` and makes it focusable from script (focus return). */
   unitId?: string;
   left: number | string;
@@ -41,6 +44,7 @@ export interface TimelineAnnotationItemProps {
   speakerColor?: string;
   /** Visible speaker name. The badge above stays hidden. */
   speakerName?: string;
+  retainedTime?: string | undefined;
   /** Extra box style for a speaker row: top, height, z-index. */
   frameStyle?: CSSProperties;
   onCycleOverlap?: () => void;
@@ -97,6 +101,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   speakerLabel,
   speakerColor,
   speakerName,
+  retainedTime,
   frameStyle,
   onCycleOverlap,
   noteCount,
@@ -126,6 +131,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   onKeyDown,
   onNoteClick,
   layerStyle,
+  textFlow,
   contentDirection,
 }: TimelineAnnotationItemProps) {
   const locale = useLocale();
@@ -137,6 +143,31 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   const { textRef, collapsed, overflowing } = useTimelineTextVisibility(draft, hasBody, layerStyle);
 
   const rendersInlineEditor = !content && !skipProcessing && isActive;
+
+  useLayoutEffect(() => {
+    if (!retainedTime) return;
+    const field = textRef.current ?? textareaRef.current ?? editorRef.current;
+    const card = field?.closest<HTMLElement>('.timeline-annotation');
+    const slot = card?.querySelector<HTMLElement>('.desktop-tx-retained-time-slot');
+    if (!field || !card || !slot) return;
+    const align = () => {
+      const rect = field.getBoundingClientRect(),
+        target = slot.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(field).lineHeight);
+      const previous = parseFloat(card.style.getPropertyValue('--tx-first-line-offset')) || 0;
+      const offset = previous + rect.top + line / 2 - target.top - target.height / 2;
+      if (Number.isFinite(offset) && Math.abs(offset - previous) > 0.01)
+        card.style.setProperty('--tx-first-line-offset', `${offset}px`);
+    };
+    align();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(align);
+    observer?.observe(field);
+    observer?.observe(card);
+    return () => {
+      observer?.disconnect();
+      card.style.removeProperty('--tx-first-line-offset');
+    };
+  }, [retainedTime, rendersInlineEditor, textRef]);
 
   useLayoutEffect(() => {
     if (!rendersInlineEditor) return;
@@ -151,6 +182,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
     >
       <div
         ref={cardRef}
+        data-text-flow={textFlow}
         data-untimed={resizable === false ? 'true' : undefined}
         data-overlap-back={overlapCycleIndicator && frameStyle?.zIndex === 1 ? 'true' : undefined}
         className={[
@@ -161,6 +193,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           isCompact ? 'timeline-annotation-compact' : '',
           collapsed ? 'timeline-annotation-text-collapsed' : '',
           !draft.trim() && !isActive ? 'timeline-annotation-empty' : '',
+          retainedTime ? 'timeline-annotation-retained-time' : '',
           speakerLabel ? 'timeline-annotation-has-speaker' : '',
           hasTrailingTools ? 'timeline-annotation-has-tools' : '',
           segmentConfidenceClass(confidence),
@@ -274,6 +307,19 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             <span className="timeline-annotation-speaker-name-text">{speakerName}</span>
           </span>
         ) : null}
+        {retainedTime ? (
+          <div className="desktop-tx-retained-time-slot">
+            {!rendersInlineEditor ? (
+              <IconTipButton
+                className="desktop-tx-retained-time-icon"
+                label={`${t(locale, 'app.desktopTranscription.retainedTime')} · ${retainedTime}`}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <JieyuIcon name="ListClock" />
+              </IconTipButton>
+            ) : null}
+          </div>
+        ) : null}
         {skipProcessing ? (
           <span className="timeline-annotation-skipped-label">
             {t(locale, 'transcription.action.skipProcessingMarked')}
@@ -287,10 +333,11 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             inputRef={editorRef}
             textareaRef={textareaRef}
             multiline={
+              textFlow === 'wrap' ||
               draft.includes('\n') ||
               (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false)
             }
-            rows={Math.min(8, Math.max(2, draft.split('\n').length))}
+            rows={Math.min(8, Math.max(1, draft.split('\n').length))}
             value={draft}
             {...(placeholder !== undefined ? { placeholder } : {})}
             {...(contentDirection !== undefined ? { dir: contentDirection } : {})}

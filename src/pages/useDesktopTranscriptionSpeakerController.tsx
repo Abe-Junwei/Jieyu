@@ -185,6 +185,7 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
         <ModalPanel
           isOpen
           compact
+          bodyClassName="desktop-tx-orthography-form panel-design-match-content"
           title={tf(input.locale, 'app.desktopTranscription.newSpeakerAssign', {
             count: request.unitIds.length,
           })}
@@ -217,6 +218,7 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
           <label>
             {t(input.locale, 'app.desktopTranscription.speakerName')}
             <input
+              className="panel-input"
               autoFocus
               value={name}
               disabled={busy}

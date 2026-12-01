@@ -194,14 +194,20 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
     const before = await state(page, session, manuscriptId);
     const beforeRoot = before.units[before.layers.findIndex(layer => layer.id === layerId)]!;
     await refresh(page);
+    await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
     const card = (id: string) => page.locator(`[data-layer-id="${menuLayerId}"] .timeline-annotation[data-unit-id="${id}"]`).first();
+    const pick = async (id: string, modifiers: ('Meta' | 'Shift')[] = []) => {
+      await card(id).hover();
+      await card(id).click({ modifiers, position: { x: 12, y: 12 } });
+      await expect(card(id)).toHaveClass(/timeline-annotation-selected/);
+    };
     if (scenario === 'reverse-command-selection') {
-      for (const [index, unit] of [...selected].reverse().entries()) await card(unit.id).click({ modifiers: index === 0 ? [] : ['Meta'] });
+      for (const [index, unit] of [...selected].reverse().entries()) await pick(unit.id, index === 0 ? [] : ['Meta']);
     } else if (scenario === 'noncontiguous-disabled' || (scenario === 'other-speaker-between' || scenario === 'unassigned-other-speaker-disabled')) {
-      for (const [index, unit] of selected.entries()) await card(unit.id).click({ modifiers: index === 0 ? [] : ['Meta'] });
+      for (const [index, unit] of selected.entries()) await pick(unit.id, index === 0 ? [] : ['Meta']);
     } else {
-      await card(selected[0]!.id).click();
-      await card(selected.at(-1)!.id).click({ modifiers: ['Shift'] });
+      await pick(selected[0]!.id);
+      await pick(selected.at(-1)!.id, ['Shift']);
     }
     for (const unit of selected) await expect(card(unit.id)).toHaveClass(/timeline-annotation-selected/);
     if (scenario === 'keyboard-entry') await page.keyboard.press('Meta+m');
@@ -396,6 +402,149 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
       await running.app.evaluate((main) => { for (const window of (main as unknown as Main).BrowserWindow.getAllWindows()) window.destroy(); }).catch(() => {});
       await running.app.close();
     }
+  }
+});
+
+for (const language of ['en-US', 'zh-CN'] as const) test(`1b6 closeout partial translation-only manual locate carrier ${language}`, async () => {
+  test.setTimeout(120_000);
+  if (!source) throw new Error('closeout source missing');
+  const project = test.info().outputPath('project');
+  mkdirSync(project, { recursive: true });
+  cpSync(source, project, { recursive: true });
+  rmSync(join(project, '.jieyu.lock'), { force: true });
+  const mic = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+  let running = await launch(project, test.info().outputPath('profile'), language, mic);
+  try {
+    let { page, session } = running;
+    const original = (await call<{ id: string; mediaId: string }[]>(page, session, 'manuscripts.list'))[0]!;
+    const media = (await call<{ id: string; duration: number | null }[]>(page, session, 'media.list')).find(row => row.id === original.mediaId);
+    const endMs = Math.min(30000, Math.floor((media?.duration ?? 31) * 1000) - 100);
+    const startMs = Math.min(1000, Math.floor(endMs / 4));
+    const manuscript = await call<{ id: string }>(page, session, 'manuscripts.create', { title: { und: 'Closeout partial' }, mediaId: original.mediaId });
+    const root = await call<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'partial', name: { und: 'Partial source' }, tierType: 'time-aligned', contentType: 'transcription' });
+    const unit = await call<Unit>(page, session, 'units.create', { layerId: root.id, startMs, endMs, text: '' });
+    const translation = await call<{ id: string }>(page, session, 'layers.create', { manuscriptId: manuscript.id, key: 'only-translation', name: { und: 'Translation without source' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: root.id }] });
+    const pair = await call<{ audioLayerId: string }>(page, session, 'recordings.createPair', { hostLayerId: root.id, kind: 'oral', audioName: { und: 'Only oral' }, textName: { und: 'Oral text' } });
+    const enter = async () => {
+      await refresh(page);
+      const expand = page.getByRole('button', { name: /^(Expand feature panel|展开功能面板)$/ });
+      if (await expand.isVisible()) await expand.click();
+      const section = page.locator('[data-section="manuscripts"]');
+      if (await section.locator('button[aria-expanded="false"]').count()) await section.locator('.desktop-tx-context__toggle').click();
+      await section.getByRole('button', { name: /Closeout partial/ }).click();
+      await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+    };
+    const card = (layerId = root.id) => page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"]`).first();
+    const read = async (layerId = root.id) => (await call<Unit[]>(page, session, 'units.list', { layerId })).find(row => row.id === unit.id)!;
+    const edit = async (layerId: string, value: string) => {
+      await card(layerId).click();
+      const input = card(layerId).locator('.timeline-annotation-input');
+      if (!await input.isVisible()) await card(layerId).click();
+      await input.fill(value);
+      await page.getByRole('button', { name: /^(Play|播放)$/ }).focus();
+      await expect.poll(async () => (await read(layerId)).text).toBe(value);
+      await input.focus();
+      await input.press('Escape');
+      await expect(input).toHaveCount(0);
+    };
+    await enter();
+    await edit(translation.id, 'Translation with no source body');
+    expect((await read()).text).toBe('');
+    await card(translation.id).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
+    await page.getByRole('dialog').getByRole('textbox', { name: /Content|内容/ }).fill('Carrier survives edits');
+    await page.getByRole('dialog').getByRole('button', { name: /^(Save note|保存备注)$/ }).click();
+    await expect(page.getByRole('dialog').getByText('Carrier survives edits', { exact: true })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/ }).click();
+    const textId = (await read(translation.id)).textId;
+    await edit(translation.id, '');
+    expect((await read(translation.id)).textId).toBe(textId);
+    await card(translation.id).focus();
+    await page.keyboard.press('Meta+z');
+    await expect.poll(async () => (await read(translation.id)).text).toBe('Translation with no source body');
+    expect((await read(translation.id)).textId).toBe(textId);
+    const audioCard = card(pair.audioLayerId);
+    await audioCard.getByRole('button', { name: /^(Start recording translation|开始录音翻译)$/ }).click();
+    const stop = audioCard.locator('.timeline-translation-audio-btn-recording');
+    await expect(stop).toBeVisible();
+    await page.waitForTimeout(1100);
+    await stop.click();
+    const play = () => card(pair.audioLayerId).getByRole('button', { name: /^(Play recorded translation|播放录音翻译)$/ });
+    await card(pair.audioLayerId).focus();
+    await expect(play()).toBeVisible();
+    await play().click();
+    await expect.poll(() => audioCard.locator('audio').evaluate(node => !(node as HTMLAudioElement).paused)).toBe(true);
+    await play().click();
+    expect((await read()).text).toBe('');
+    const audioTextId = (await read(pair.audioLayerId)).textId;
+    await call(page, session, 'notes.create', { anchor: { kind: 'unit_text', unitTextId: audioTextId }, content: { und: 'Note after last recording' } });
+    await page.screenshot({ path: test.info().outputPath('translation-only-oral.png') });
+    const saved = await state(page, session, manuscript.id);
+    await running.app.close();
+    running = await launch(project, test.info().outputPath('profile-reopen'), language, mic);
+    page = running.page; session = running.session;
+    expect(await state(page, session, manuscript.id)).toEqual(saved);
+    await enter();
+    await expect(card(translation.id)).toContainText('Translation with no source body');
+    await card(pair.audioLayerId).focus();
+    await expect(play()).toBeVisible();
+    const deleteRecording = card(pair.audioLayerId).getByRole('button', { name: /^(Delete recorded translation|删除录音翻译)$/ });
+      if (await deleteRecording.isVisible()) await deleteRecording.click();
+      else {
+        await card(pair.audioLayerId).getByRole('button', { name: /^(More|更多)$/ }).click();
+        await page.getByRole('menuitem', { name: /^(Delete recorded translation|删除录音翻译)$/ }).click();
+      }
+      await expect.poll(() => call(page, session, 'recordings.list', { layerId: pair.audioLayerId })).toEqual([]);
+    expect((await read(pair.audioLayerId)).textId).toBe(audioTextId);
+    // Keep the translation-only phase proven before continuing a partial transcription.
+    await edit(root.id, 'A partial transcription');
+    await card().focus();
+    const end = page.getByRole('textbox', { name: /^(End time|结束时间)$/ });
+    const adjustedEnd = endMs - Math.min(500, Math.floor((endMs - startMs) / 4));
+      await end.fill(new Date(adjustedEnd).toISOString().slice(11, 23));
+    await end.press('Tab');
+    await expect.poll(async () => (await read()).endMs).toBe(adjustedEnd);
+    await card().focus();
+    await page.keyboard.press('Meta+z');
+    await expect.poll(async () => (await read()).endMs).toBe(endMs);
+    await card().focus();
+    await page.keyboard.press('Meta+Shift+z');
+    await expect.poll(async () => (await read()).endMs).toBe(adjustedEnd);
+    await expect(page.locator(`[data-layer-id="${root.id}"] .timeline-annotation`)).toHaveCount(1);
+      const wave = await page.getByTestId('desktop-waveform').boundingBox();
+      const frame = await page.locator(`[data-wave-unit="${unit.id}"]`).first().boundingBox();
+      const scale = frame!.width / (adjustedEnd - startMs);
+      const waveOrigin = frame!.x - startMs * scale;
+      const totalMs = Math.floor((media?.duration ?? 31) * 1000);
+      const room = totalMs - adjustedEnd;
+      await page.mouse.move(waveOrigin + (adjustedEnd + room * .25) * scale, wave!.y + 30);
+      await page.mouse.down();
+      await page.mouse.move(waveOrigin + (adjustedEnd + room * .65) * scale, wave!.y + 30, { steps: 8 });
+      await page.mouse.up();
+      await expect.poll(async () => (await call<Unit[]>(page, session, 'units.list', { layerId: root.id })).length).toBe(2);
+      const located = (await call<Unit[]>(page, session, 'units.list', { layerId: root.id })).find(row => row.id !== unit.id)!;
+      expect(located.startMs).toBeGreaterThan(adjustedEnd);
+      expect(located.endMs).toBeLessThanOrEqual(totalMs);
+      await card().focus();
+      await page.keyboard.press('Meta+z');
+      await expect.poll(async () => (await call<Unit[]>(page, session, 'units.list', { layerId: root.id })).length).toBe(1);
+      await card().focus();
+      await page.keyboard.press('Meta+Shift+z');
+      await expect.poll(async () => (await call<Unit[]>(page, session, 'units.list', { layerId: root.id })).map(row => row.id)).toContain(located.id);
+    const final = await state(page, session, manuscript.id);
+    await page.screenshot({ path: test.info().outputPath('partial-manual-boundary.png') });
+    await running.app.close();
+    running = await launch(project, test.info().outputPath('profile-final'), language);
+    page = running.page; session = running.session;
+    expect(await state(page, session, manuscript.id)).toEqual(final);
+    await enter();
+    await expect(card()).toContainText('A partial transcription');
+    expect((await read(translation.id)).textId).toBe(textId);
+    expect((await read(pair.audioLayerId)).textId).toBe(audioTextId);
+    expect(await call(page, session, 'notes.list', { unitId: unit.id })).toEqual(expect.arrayContaining([expect.objectContaining({ unitTextId: audioTextId, attachment: 'active' })]));
+  } finally {
+    await running.app.evaluate(main => { for (const window of (main as unknown as Main).BrowserWindow.getAllWindows()) window.destroy(); }).catch(() => {});
+    await running.app.close();
   }
 });
 

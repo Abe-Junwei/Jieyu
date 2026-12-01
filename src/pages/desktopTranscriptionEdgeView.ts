@@ -1,3 +1,4 @@
+import type { AlignmentDraft } from './desktopUntimedGroups';
 import type { CSSProperties } from 'react';
 import { t, tf, type Locale } from '../i18n';
 import {
@@ -176,4 +177,38 @@ export function edgePreviewTip(
       : preview.tip
         ? { text: preview.tip, x: preview.x, y: preview.y }
         : null;
+}
+
+/** Pure placement for temporary alignment geometry, only on layers sharing the target. */
+export function alignmentPreviewFrame(
+  draft: AlignmentDraft | undefined,
+  units: readonly { id: string }[],
+  zoom: number,
+): CSSProperties | null {
+  return draft && zoom > 0 && units.some((unit) => unit.id === draft.unitId)
+    ? { left: (draft.startMs / 1000) * zoom, width: ((draft.endMs - draft.startMs) / 1000) * zoom }
+    : null;
+}
+
+export function laneDuration(duration: number, units: readonly { endTime: number }[]) {
+  return Math.max(
+    duration,
+    units.reduce((max, unit) => Math.max(max, unit.endTime), 0),
+  );
+}
+
+export function newSegmentPreviewFrame(
+  preview: ShownPreview | null,
+  duration: number,
+  zoom: number,
+): CSSProperties | null {
+  return preview?.unitId === null
+    ? desktopSegmentFrame(
+        { id: 'draft', startTime: preview.startMs / 1000, endTime: preview.endMs / 1000, text: '' },
+        duration,
+        0,
+        1,
+        zoom,
+      )
+    : null;
 }

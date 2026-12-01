@@ -1,3 +1,8 @@
+import {
+  measureTimelineTextWidthPx,
+  readTimelineAnnotationFont,
+} from '../utils/timelineTextFlowLayout';
+
 /** Display-only placement. Nothing here is written back as a segment time. */
 
 export interface PlacementUnit {
@@ -18,6 +23,7 @@ export interface PlacementSpan {
 }
 
 const MS_PER_CHAR = 200;
+export const TEXT_AXIS_PX_PER_SEC = 80;
 
 function weightOf(text: string): number {
   const count = Array.from(text).length;
@@ -84,8 +90,12 @@ function pack(
 
 function placeWithoutMedia(ordered: readonly PlacementUnit[]): PlacementSpan[] {
   let cursor = 0;
+  const font = readTimelineAnnotationFont();
   return ordered.map((unit) => {
-    const width = weightOf(unit.text) * MS_PER_CHAR;
+    const width =
+      (Math.min(640, Math.max(280, measureTimelineTextWidthPx(unit.text, font))) /
+        TEXT_AXIS_PX_PER_SEC) *
+      1000;
     const start = cursor;
     cursor += width;
     return {
@@ -100,7 +110,7 @@ function placeWithoutMedia(ordered: readonly PlacementUnit[]): PlacementSpan[] {
 /**
  * Timed segments keep their stored milliseconds.
  * Untimed runs sit in the gap before the next timed start, widths by character count.
- * No recording: a text axis of 200 ms per character, still not stored.
+ * No recording: reuse measured text widths with room for inline editing, still not stored.
  */
 export function placeSegments(
   units: readonly PlacementUnit[],

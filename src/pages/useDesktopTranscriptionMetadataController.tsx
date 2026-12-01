@@ -3,7 +3,7 @@ import { isTextMenuLayer } from './desktopTranscriptionMenuContext';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 import { useQuery } from '@tanstack/react-query';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createDesktopClient, type ContentNote } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
@@ -33,6 +33,7 @@ interface Input {
   }[];
   refresh: () => Promise<unknown>;
   enabled: boolean;
+  beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }
 export interface TranscriptionMetadata {
   items: (unitId: string, textLayerId?: string, unitIds?: readonly string[]) => ContextMenuItem[];
@@ -41,15 +42,11 @@ export interface TranscriptionMetadata {
     textLayerId?: string,
   ) => { selfCertainty?: UnitSelfCertainty; noteCount: number; onNoteClick: () => void };
 }
-interface Request {
+type Request = ComponentProps<typeof DesktopTranscriptionNotesDialog>['request'] & {
   sessionId: string | null;
   manuscriptId: string | null;
-  index: number;
-  scopeLabel: string;
-  unitIds: string[];
-  textLayerId?: string;
   operationId: string;
-}
+};
 const CERTAINTY = [
   ['not_understood', 'transcription.unit.selfCertainty.notUnderstood'],
   ['uncertain', 'transcription.unit.selfCertainty.uncertain'],
@@ -90,25 +87,31 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
       layer,
     };
   }
+  const beforeMetadata = (ids: readonly string[], go: () => void) =>
+    live.current.beforeMetadata ? live.current.beforeMetadata(ids, go) : go();
   function open(
     unitId: string,
     textLayerId?: string,
     single = false,
     frozenIds?: readonly string[],
   ) {
-    if (live.current.sessionId !== sessionId || live.current.manuscriptId !== manuscriptId) return;
     const layer = targets(unitId, textLayerId).layer;
-    setRequest({
-      sessionId,
-      manuscriptId,
-      index: (layer?.units.findIndex((unit) => unit.id === unitId) ?? 0) + 1,
-      scopeLabel:
-        textLayerId === undefined
-          ? t(input.locale, 'app.desktopTranscription.notesWholeSegment')
-          : layerLabel(layer?.name ?? {}, input.locale, layer?.id ?? ''),
-      unitIds: single ? [unitId] : [...(frozenIds ?? targets(unitId, textLayerId).ids)],
-      ...(textLayerId === undefined ? {} : { textLayerId }),
-      operationId: crypto.randomUUID(),
+    const ids = single ? [unitId] : [...(frozenIds ?? targets(unitId, textLayerId).ids)];
+    beforeMetadata(ids, () => {
+      if (live.current.sessionId !== sessionId || live.current.manuscriptId !== manuscriptId)
+        return;
+      setRequest({
+        sessionId,
+        manuscriptId,
+        index: (layer?.units.findIndex((unit) => unit.id === unitId) ?? 0) + 1,
+        scopeLabel:
+          textLayerId === undefined
+            ? t(input.locale, 'app.desktopTranscription.notesWholeSegment')
+            : layerLabel(layer?.name ?? {}, input.locale, layer?.id ?? ''),
+        unitIds: ids,
+        ...(textLayerId === undefined ? {} : { textLayerId }),
+        operationId: crypto.randomUUID(),
+      });
     });
   }
   async function certainty(
@@ -214,7 +217,7 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
               selectionState: common === value ? ('selected' as const) : ('unselected' as const),
               ...(common === value ? { meta: '✓' } : {}),
               onClick: () => {
-                void certainty(ids, bodyLayerId, value);
+                beforeMetadata(ids, () => void certainty(ids, bodyLayerId, value));
               },
             })),
             {
@@ -225,7 +228,7 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
                 : t(input.locale, 'app.desktopTranscription.menuNothingToClear'),
               separatorBefore: true,
               onClick: () => {
-                void certainty(ids, bodyLayerId, null);
+                beforeMetadata(ids, () => void certainty(ids, bodyLayerId, null));
               },
             },
           ],

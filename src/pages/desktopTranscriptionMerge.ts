@@ -59,38 +59,42 @@ export function mergeTargetIds(
   unitId: string,
   selected: readonly string[] = [],
 ): string[] {
+  const ordered = units
+    .map((unit, index) => ({ unit, index }))
+    .sort(
+      (left, right) =>
+        (left.unit.sortOrder ?? left.index) - (right.unit.sortOrder ?? right.index) ||
+        left.unit.id.localeCompare(right.unit.id),
+    )
+    .map(({ unit }) => unit);
   const timed = timedUnits(units);
-  if (selected.length < 2 || !selected.includes(unitId)) {
-    const ordered = units
-      .map((unit, index) => ({ unit, index }))
-      .sort(
-        (left, right) =>
-          (left.unit.sortOrder ?? left.index) - (right.unit.sortOrder ?? right.index) ||
-          left.unit.id.localeCompare(right.unit.id),
-      );
-    const current = ordered.find((row) => row.unit.id === unitId);
+  const nextId = (id: string): string | null => {
+    const index = ordered.findIndex((unit) => unit.id === id);
+    const current = ordered[index];
+    if (!current) return null;
+    const later = ordered.slice(index + 1);
     const next =
-      current === undefined
-        ? undefined
-        : ordered.find(
-            (row) =>
-              (row.unit.sortOrder ?? row.index) > (current.unit.sortOrder ?? current.index) &&
-              row.unit.speakerId === current.unit.speakerId,
-          );
-    const missingTime = (unit: MergeSourceUnit | undefined) =>
-      unit !== undefined && (unit.startMs === null || unit.endMs === null);
-    if (missingTime(current?.unit) || missingTime(next?.unit)) {
-      return next === undefined ? [] : [unitId, next.unit.id];
-    }
-    const nextTimed = nextMergeId(timed, unitId);
-    return nextTimed === null ? [] : [unitId, nextTimed];
+      current.speakerId === null
+        ? later[0]
+        : later.find((unit) => unit.speakerId === current.speakerId);
+    if (!next || next.speakerId !== current.speakerId) return null;
+    if (
+      current.startMs === null ||
+      current.endMs === null ||
+      next.startMs === null ||
+      next.endMs === null
+    )
+      return next.id;
+    return nextMergeId(timed, id) === next.id ? next.id : null;
+  };
+  if (selected.length < 2 || !selected.includes(unitId)) {
+    const next = nextId(unitId);
+    return next === null ? [] : [unitId, next];
   }
-  const targets = timed
-    .filter((unit) => selected.includes(unit.id))
-    .sort((a, b) => a.startMs - b.startMs || a.id.localeCompare(b.id));
+  const targets = ordered.filter((unit) => selected.includes(unit.id));
   if (targets.length !== selected.length) return [];
   for (let index = 1; index < targets.length; index++)
-    if (nextMergeId(timed, targets[index - 1]!.id) !== targets[index]!.id) return [];
+    if (nextId(targets[index - 1]!.id) !== targets[index]!.id) return [];
   return targets.map((unit) => unit.id);
 }
 

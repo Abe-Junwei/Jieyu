@@ -2,13 +2,13 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { build } from 'vitepress';
-import { guideRoot, repoRoot, readGuide, selectedArticles, filesBelow, digest, guideContentDigest } from './guide-lib.mjs';
+import { guideRoot, repoRoot, readGuide, articlesInReadingOrder, filesBelow, digest, guideContentDigest } from './guide-lib.mjs';
 import { rebuildGuideSearchIndexes } from './rebuild-guide-search.mjs';
 
 const target = process.argv[2] ?? 'web';
 if (!['web', 'desktop'].includes(target)) throw new Error(`Unknown guide build target: ${target}`);
 const { manifest, pages, updates } = await readGuide();
-const articles = selectedArticles(manifest);
+const articles = articlesInReadingOrder(manifest);
 const stage = path.join(guideRoot, '.vitepress/staged', target);
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });

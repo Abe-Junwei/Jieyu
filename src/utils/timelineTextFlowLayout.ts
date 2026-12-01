@@ -108,13 +108,22 @@ function strictlyContains(outer: Slot, inner: Slot): boolean {
   );
 }
 
+/** Shared packing primitive; structural callers pass pixels, never synthetic time slots. */
+export function textFlowOffsets(widths: readonly number[], gap: number): number[] {
+  const offsets = [0];
+  for (const width of widths)
+    offsets.push(offsets[offsets.length - 1]! + (width > 0 ? width + gap : 0));
+  return offsets;
+}
 function packColumns(columns: Column[]): number {
-  let cursor = 0;
-  for (const column of columns) {
-    column.left = cursor;
-    cursor += column.width + TIMELINE_TEXT_FLOW_GAP_PX;
-  }
-  return columns.length === 0 ? 0 : cursor - TIMELINE_TEXT_FLOW_GAP_PX;
+  const offsets = textFlowOffsets(
+    columns.map((column) => column.width),
+    TIMELINE_TEXT_FLOW_GAP_PX,
+  );
+  columns.forEach((column, index) => {
+    column.left = offsets[index]!;
+  });
+  return columns.length === 0 ? 0 : offsets[offsets.length - 1]! - TIMELINE_TEXT_FLOW_GAP_PX;
 }
 
 function columnsCoveredBy(columns: readonly Column[], slot: Slot): Column[] {

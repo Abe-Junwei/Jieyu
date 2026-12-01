@@ -47,7 +47,10 @@ function Harness(props: {
   return (
     <>
       {c.controls}
+      {c.notice}
       {c.dialog}
+      <output data-testid="edit-request">{c.editRequest?.unitId}</output>
+      <button onClick={() => c.addAfter('ly')}>Add blank</button>
       <button onClick={() => void c.next('ly', 'unit', 'new\nbody', 'old')}>Enter next</button>
     </>
   );
@@ -85,13 +88,13 @@ it('shows only current manuscript actions, retaining them after recording attach
   expect(screen.queryByRole('button', { name: 'Add paragraph' })).toBeNull();
 });
 it.each([
-  { ids: ['a'], timed: false, otherParent: false, available: true },
-  { ids: ['a', 'b'], timed: false, otherParent: false, available: true },
+  { ids: ['a'], timed: false, otherParent: false, available: false },
+  { ids: ['a', 'b'], timed: false, otherParent: false, available: false },
   { ids: ['a'], timed: true, otherParent: false, available: false },
   { ids: ['a', 'c'], timed: false, otherParent: false, available: false },
   { ids: ['a', 'b'], timed: false, otherParent: true, available: false },
 ])(
-  'shows reorder only for a contiguous untimed selection: %j',
+  'keeps the removed reorder action absent for every selection: %j',
   ({ ids, timed, otherParent, available }) => {
     const selectedModel = {
       ...model,
@@ -218,6 +221,7 @@ it('1b7 does not write Enter before the complete view is rendered and cancels a 
     return (
       <>
         {c.controls}
+        {c.notice}
         <button onClick={() => void c.next('ly', 'unit', 'new', 'old')}>Deferred Enter</button>
       </>
     );
@@ -235,31 +239,19 @@ it('1b7 does not write Enter before the complete view is rendered and cancels a 
   await waitFor(() => expect(nextUnit).toBe(true));
 });
 
-it('1b7 explains an aligned-anchor reorder rejection and retains the frozen form for cancellation', async () => {
-  const selected = {
-    ...model,
-    layers: [
-      {
-        ...model.layers[0],
-        units: [
-          { id: 'u', text: 'one', startMs: null, endMs: null, sortOrder: 0, parentUnitId: null },
-        ],
-      },
-    ],
-  } as unknown as DesktopProjectRead;
-  call.mockImplementation(async (_session, method) => {
-    if (method === 'units.reorderPreview') return { baseline: 'basis' };
-    if (method === 'units.inspectEdit') return { status: 'not-submitted' };
-    throw new Error(
-      "Error invoking remote method 'desktop:call': Error: reorder crosses aligned anchor",
-    );
+it('creates one blank paragraph directly and requests inline editing without a paste dialog', async () => {
+  let bodies: string[] | undefined;
+  call.mockImplementation(async (_session, method, input) => {
+    if (method === 'units.untimedInsertPreview') return { baseline: 'base', afterId: null };
+    if (method === 'units.createUntimed') {
+      bodies = input.texts;
+      return [{ id: 'blank', layerId: 'ly', text: '' }];
+    }
+    throw new Error(method);
   });
-  render(<Harness model={selected} selectedIds={['u']} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Reorder paragraphs' }));
-  await screen.findByRole('dialog');
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('cross an aligned segment');
-  expect(screen.getByRole('combobox')).toBeEnabled();
-  fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Add blank' }));
+  await waitFor(() => expect(bodies).toEqual(['']));
   expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByTestId('edit-request')).toHaveTextContent('blank');
 });

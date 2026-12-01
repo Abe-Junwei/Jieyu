@@ -479,6 +479,30 @@ it('merges empty content immediately without opening a dialog', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
+it.each([null, 'speaker'])(
+  'includes untimed and mixed selected runs in structural order (speaker=%s)',
+  (speakerId) => {
+    const units = [
+      { id: 'b', sortOrder: 20, startMs: null, endMs: null, speakerId },
+      { id: 'c', sortOrder: 30, startMs: 2000, endMs: 3000, speakerId },
+      { id: 'a', sortOrder: 10, startMs: null, endMs: null, speakerId },
+    ];
+    expect(mergeTargetIds(units, 'a', ['b', 'a'])).toEqual(['a', 'b']);
+    expect(mergeTargetIds(units, 'b', ['c', 'a', 'b'])).toEqual(['a', 'b', 'c']);
+    expect(mergeTargetIds(units, 'a', ['a', 'c'])).toEqual([]);
+  },
+);
+
+it('does not skip an assigned segment between untimed unassigned segments', () => {
+  const units = [
+    { id: 'a', sortOrder: 0, startMs: null, endMs: null, speakerId: null },
+    { id: 'b', sortOrder: 1, startMs: null, endMs: null, speakerId: 'speaker' },
+    { id: 'c', sortOrder: 2, startMs: null, endMs: null, speakerId: null },
+  ];
+  expect(mergeTargetIds(units, 'a')).toEqual([]);
+  expect(mergeTargetIds(units, 'a', ['a', 'c'])).toEqual([]);
+});
+
 describe('empty mixed timed merge (#682)', () => {
   const roots: string[] = [];
   afterEach(() => {

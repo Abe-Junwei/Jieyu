@@ -1,3 +1,4 @@
+import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
 import { useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, type Locale } from '../i18n';
@@ -13,6 +14,7 @@ export function DesktopTranscriptionSplitDialog(props: {
   activeLayerId: string;
   cutIndex: number;
   untimed?: boolean;
+  clearAlignment?: boolean | undefined;
   onCancel: () => void;
   onConfirm: (cuts: FormalCut[], childSplitIndex?: number) => void;
 }) {
@@ -34,7 +36,12 @@ export function DesktopTranscriptionSplitDialog(props: {
       compact
       className="desktop-tx-orthography-dialog"
       bodyClassName="desktop-tx-orthography-form"
-      title={t(props.locale, 'app.desktopTranscription.splitTitle')}
+      title={t(
+        props.locale,
+        props.clearAlignment
+          ? 'app.desktopTranscription.clearSplitTitle'
+          : 'app.desktopTranscription.splitTitle',
+      )}
       closeLabel={t(props.locale, 'app.desktopTranscription.cancel')}
       onClose={props.onCancel}
       closeDisabled={props.disabled}
@@ -68,11 +75,31 @@ export function DesktopTranscriptionSplitDialog(props: {
               )
             }
           >
-            {t(props.locale, 'app.desktopTranscription.splitTitle')}
+            {t(
+              props.locale,
+              props.clearAlignment
+                ? 'app.desktopTranscription.clearSplitAction'
+                : 'app.desktopTranscription.splitTitle',
+            )}
           </button>
         </>
       }
     >
+      {props.clearAlignment ? (
+        <section className="desktop-tx-clear-split-impact">
+          <p>{t(props.locale, 'app.desktopTranscription.clearSplitExplain')}</p>
+          <ul>
+            {props.preview.retainedTimes?.map((row) => (
+              <li key={row.id}>
+                {layerLabel(row.layerName, props.locale, row.layerId)} · {row.text || row.id}
+                {' · '}
+                {formatPlaybackTime((row.startMs ?? 0) / 1000)}–
+                {formatPlaybackTime((row.endMs ?? 0) / 1000)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <fieldset className="desktop-tx-split-fields" disabled={props.disabled}>
         {props.preview.layers.map((row) => (
           <section key={row.layerId}>

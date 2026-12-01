@@ -6,7 +6,6 @@ import { useDesktopSegmentFilterController } from './useDesktopSegmentFilterCont
 import {
   playbackUnits,
   layerPlaybackUnits,
-  textDocumentSpan,
   transcriptionSelectionScope,
   selectionRow,
 } from './desktopTranscriptionSpeakerFilter';
@@ -15,9 +14,7 @@ import { speakerMenuProps } from './desktopSpeakerLanes';
 import { DesktopTranscriptionDraftConflictDialog } from './DesktopTranscriptionDraftConflictDialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { TimeRuler } from '../components/TimeRuler';
 import { DesktopTranscriptionOralTools } from './DesktopTranscriptionOralTools';
-import { IconTipButton } from '../components/ui/IconTip';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { ToastProvider } from '../contexts/ToastContext';
 import { readDesktopProjectHost } from '../desktop/projectReadHost';
@@ -28,7 +25,6 @@ import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { DesktopTranscriptionSidePane } from './DesktopTranscriptionSidePane';
 import {
   DesktopPlaybackControls,
-  DesktopWorkspaceZoom,
   formatManuscriptDuration,
 } from './DesktopTranscriptionWorkspaceControls';
 import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
@@ -86,6 +82,7 @@ function DesktopTranscriptionWorkspace() {
   const waveSkipRef = useRef<WaveSkip | null>(null);
   const waveDeleteRef = useRef<WaveSkip | null>(null);
   const [waveStage, setWaveStage] = useState<HTMLDivElement | null>(null);
+  const [finishBodyEditFor, setFinishBodyEditFor] = useState<readonly string[]>([]);
   const [waveMenu, setWaveMenu] = useState<WaveMenuState | null>(null);
   const [searchParams] = useSearchParams();
   const locate = readDesktopCorpusLocate(searchParams);
@@ -136,6 +133,14 @@ function DesktopTranscriptionWorkspace() {
   const shownUnits = viewModel?.units;
   const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
   const hasAudio = (read.model?.audioUrl ?? null) !== null;
+  const aligning =
+    hasAudio &&
+    featureFlags.desktopTranscriptionUntimedEnabled &&
+    (viewModel?.layers ?? []).some(
+      (layer) =>
+        layer.tierType !== 'symbolic-association' &&
+        layer.units.some((unit) => unit.startMs === null || unit.endMs === null),
+    );
   const selection = useDesktopTranscriptionSelectionController(
     locate?.unitId ?? null,
     transcriptionSelectionScope(read.sessionId, viewModel),
@@ -163,7 +168,8 @@ function DesktopTranscriptionWorkspace() {
   );
   const playback = useDesktopTranscriptionMediaController({
     mediaUrl: read.model?.audioUrl ?? null,
-    documentSpanSec: hasAudio ? 0 : textDocumentSpan(shownUnits, viewModel?.layers),
+    waveformHeight: aligning ? 144 : 224,
+    documentSpanSec: 0,
     units: storedUnits,
     selectedUnitId: selection.selectedUnitId,
     selectedUnitIds: selection.selectedUnitIds,
@@ -274,6 +280,7 @@ function DesktopTranscriptionWorkspace() {
     units: splitUnits,
     draft: draft.draft,
     desktopCall: host?.desktopCall,
+    hasAudio,
     playheadSec: getTranscriptionPlaybackClockSnapshot,
     selectedUnitIds: selection.selectedUnitIds,
     prepareText: draft.persistForStructure,
@@ -299,6 +306,13 @@ function DesktopTranscriptionWorkspace() {
     layers: read.model?.layers,
     selectedUnitId: selection.selectedUnitId,
     selectedUnitIds: selection.selectedUnitIds,
+    beforeMetadata: (unitIds, go) =>
+      oral.leave(() =>
+        draft.leave(() => {
+          setFinishBodyEditFor([...unitIds]);
+          go();
+        }),
+      ),
     refresh: () => read.refresh(),
   });
   const layerActions = useDesktopTranscriptionLayerController({
@@ -507,11 +521,12 @@ function DesktopTranscriptionWorkspace() {
 
   return (
     <section
-      className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasAudio ? '' : ' is-no-audio'}`}
+      className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasAudio ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
       data-testid="desktop-transcription-workspace"
     >
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
+          {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           {hasAudio ? (
             <DesktopPlaybackControls
@@ -523,14 +538,10 @@ function DesktopTranscriptionWorkspace() {
               onToggleCompact={layerView.toggleCompact}
               actions={untimed.controls}
             />
-          ) : read.model?.manuscriptId ? (
-            <DesktopWorkspaceZoom
-              locale={locale}
-              zoom={playback}
-              unit={selectedUnit}
-              textAxis
-              actions={untimed.controls}
-            />
+          ) : featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
+            <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
+              {untimed.controls}
+            </div>
           ) : null}
           <div className="desktop-tx-stage">
             {hasAudio ? (
@@ -538,6 +549,10 @@ function DesktopTranscriptionWorkspace() {
                 <DesktopTranscriptionWaveBand
                   locale={locale}
                   playback={playback}
+                  compact={aligning}
+                  headerFolded={layerView.headerFolded}
+                  onToggleHeader={layerView.toggleHeader}
+                  tierRef={tierRef}
                   {...(timing.alignment ? { alignment: timing.alignment } : {})}
                   units={units}
                   selectedUnit={selectedUnit}
@@ -548,41 +563,8 @@ function DesktopTranscriptionWorkspace() {
                   onWaveMenu={setWaveMenu}
                   scopeKey={`${read.sessionId}/${read.model?.manuscriptId}/${read.model?.layerId}/${visible.revision}`}
                 />
-                {playback.duration > 0 ? (
-                  <div className="desktop-tx-ruler">
-                    <IconTipButton
-                      className="desktop-tx-header-fold"
-                      label={t(
-                        locale,
-                        layerView.headerFolded
-                          ? 'app.desktopTranscription.layerHeaderExpand'
-                          : 'app.desktopTranscription.layerHeaderCollapse',
-                      )}
-                      aria-expanded={!layerView.headerFolded}
-                      onClick={layerView.toggleHeader}
-                    >
-                      <span aria-hidden className="desktop-tx-header-fold__mark" />
-                    </IconTipButton>
-                    <TimeRuler
-                      duration={playback.duration}
-                      rulerView={
-                        playback.rulerView && playback.rulerView.end > playback.rulerView.start
-                          ? playback.rulerView
-                          : { start: 0, end: playback.duration }
-                      }
-                      zoomPxPerSec={playback.zoomPxPerSec}
-                      documentSpanSec={playback.duration}
-                      isLaneHeaderCollapsed={false}
-                      onToggleLaneHeader={() => undefined}
-                      seekTo={playback.seekTo}
-                      instanceRef={playback.instanceRef}
-                      waveCanvasRef={playback.waveformRef}
-                      tierContainerRef={tierRef}
-                    />
-                  </div>
-                ) : null}
               </>
-            ) : (sourceUnits?.length ?? 0) === 0 ? (
+            ) : units.length === 0 && !read.model?.layerId ? (
               featureFlags.desktopTranscriptionUntimedEnabled &&
               read.model?.manuscriptId &&
               read.model.layers.length === 0 ? (
@@ -618,6 +600,7 @@ function DesktopTranscriptionWorkspace() {
             <div ref={textWheelRef} className="desktop-tx-tiers">
               <DesktopTranscriptionLane
                 locale={locale}
+                alignmentPreview={timing.preview}
                 sessionId={read.sessionId}
                 manuscriptId={read.model?.manuscriptId ?? null}
                 layerId={read.model?.layerId ?? null}
@@ -637,7 +620,12 @@ function DesktopTranscriptionWorkspace() {
                 selectedUnitIds={selection.selectedUnitIds}
                 bodyDraft={draft.draft}
                 editRequest={untimed.editRequest}
+                finishBodyEditFor={finishBodyEditFor}
                 bodyDisabled={untimed.bodyDisabled}
+                {...(featureFlags.desktopTranscriptionUntimedEnabled
+                  ? { onAddUntimed: untimed.addAfter }
+                  : {})}
+                addDisabled={untimed.addDisabled}
                 onNextBody={untimed.next}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}

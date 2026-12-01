@@ -16,6 +16,7 @@ export interface Media {
 }
 
 export interface MediaCreate {
+  filename?: string;
   relpath: string;
   sha256: string;
   duration: number;
@@ -55,13 +56,21 @@ export function mediaRelpath(folder: string, relpath: string): string {
 
 export function createMedia(db: SqliteDatabase, folder: string, input: MediaCreate): Media {
   const relpath = mediaRelpath(folder, input.relpath);
+  const filename = input.filename?.trim() ?? '';
   const id = randomUUID();
   const now = new Date().toISOString();
   const write = db.transaction(() => {
     db.prepare(
       `INSERT INTO media (id, relpath, sha256, filename, duration, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(id, relpath, input.sha256, path.posix.basename(relpath), input.duration, now);
+    ).run(
+      id,
+      relpath,
+      input.sha256,
+      filename.length > 0 ? filename : path.posix.basename(relpath),
+      input.duration,
+      now,
+    );
     writeRequiredFieldValues(db, 'media', id, input.fieldValues);
     const media = getMedia(db, id);
     if (!media) throw new Error('media readback failed');

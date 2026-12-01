@@ -35,8 +35,8 @@ describe('placeSegments', () => {
       null,
     );
     expect(placed).toEqual([
-      { id: 'a', startTime: 0, endTime: 0.4, timed: false },
-      { id: 'b', startTime: 0.4, endTime: 0.6, timed: false },
+      { id: 'a', startTime: 0, endTime: 3.5, timed: false },
+      { id: 'b', startTime: 3.5, endTime: 7, timed: false },
     ]);
   });
 
@@ -146,4 +146,25 @@ it('1b7 packs narrow media-bound rows without aligned anchors, while a pure text
   }));
   expect(groupUntimedUnits(rows, 100, false)).toEqual([]);
   expect(groupUntimedUnits(rows, 100, true)).toEqual([{ id: '0', units: rows, startTime: 0 }]);
+});
+
+it('retains speaker identity in text and media display units without timing the paragraph', () => {
+  const units = [
+    {
+      id: 'untimed-speaker',
+      sortOrder: 0,
+      startMs: null,
+      endMs: null,
+      text: 'hello',
+      speakerId: 'speaker',
+    },
+  ];
+  for (const hasAudio of [false, true]) {
+    expect(layerPlaybackUnits(units, [], { hasAudio, playbackSeconds: 10 })[0]).toMatchObject({
+      speakerId: 'speaker',
+      startMs: null,
+      endMs: null,
+      timed: false,
+    });
+  }
 });

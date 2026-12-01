@@ -10,7 +10,7 @@ export function DesktopMediaReregisterPanel(props: {
   const locale = useLocale();
   const [relpath, setRelpath] = useState('');
   const [duration, setDuration] = useState('');
-  const [names, setNames] = useState<string[]>([]);
+  const [names, setNames] = useState<{ id: string; filename: string }[]>([]);
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
   const { sessionId, desktopCall } = props;
@@ -20,7 +20,7 @@ export function DesktopMediaReregisterPanel(props: {
     void createDesktopClient({ desktopCall })
       .listMedia(sessionId)
       .then((rows) => {
-        if (!cancelled) setNames(rows.map((row) => row.filename));
+        if (!cancelled) setNames(rows);
       })
       .catch(() => {
         if (!cancelled) setError(true);
@@ -51,8 +51,8 @@ export function DesktopMediaReregisterPanel(props: {
     <section aria-label={t(locale, 'app.desktopRead.registerRecording')}>
       {error ? <p role="alert">{t(locale, 'app.desktopRead.loadFailed')}</p> : null}
       <ul>
-        {names.map((name) => (
-          <li key={name}>{name}</li>
+        {names.map((row) => (
+          <li key={row.id}>{row.filename}</li>
         ))}
       </ul>
       <input

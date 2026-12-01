@@ -209,8 +209,12 @@ export function speakerMenuOrder(
   return { recent, rest };
 }
 
-export function laneLabelProps(chrome: SpeakerLaneChrome | undefined, layerId: string) {
-  if (chrome === undefined) return {};
+export function laneLabelProps(
+  chrome: SpeakerLaneChrome | undefined,
+  layerId: string,
+  timed = true,
+) {
+  if (!timed || chrome === undefined) return {};
   const layout = chrome.layoutOf(layerId);
   if (!layout) return {};
   return {
@@ -284,13 +288,15 @@ export function speakerPaint(
   layerId: string,
   unitId: string,
   showName = true,
+  speakerId: string | null = null,
+  placement: 'time' | 'text' = 'time',
 ) {
-  const layout = chrome?.layoutOf(layerId);
+  const layout = placement === 'time' ? chrome?.layoutOf(layerId) : undefined;
   const card = layout?.cards.get(unitId);
   const frameStyle = speakerCardFrame(layout, unitId);
   const name =
     showName && chrome?.isSpeakerLayer?.(layerId) !== false
-      ? (chrome?.nameOf(card?.speakerId ?? null) ?? '')
+      ? (chrome?.nameOf(speakerId ?? card?.speakerId ?? null) ?? '')
       : '';
   return {
     ...(frameStyle === undefined ? {} : { frameStyle }),

@@ -4,7 +4,7 @@ title: 标注与 IGT
 
 # 标注与 IGT
 
-标注工作台（侧栏 **标注**，路由 `/annotation`）在**已有转写句段**上做行际标注（IGT）：切词、写 gloss/词性、切词素、链接词典、播放句段、写备注与自我确信度。**原文与时间码在此页只读**——要改转写正文或边界，请回 [录音与转写](/recording)。
+标注工作台（侧栏 **标注**，路由 `/annotation`）在**已有转写句段**上做行际标注（IGT）：切词、写 gloss/词性、切词素、链接词典、播放句段、写备注与自我确信度。**原文与时间码在此页只读**——要改转写正文或边界，请回 [转写工作区](/transcription-workspace)。
 
 > 功能开关：`featureFlags.annotationPageEnabled` 默认 **开启**。若构建用环境变量关掉，页面会显示「标注工作台未开放」占位，而不是本教程步骤。
 
@@ -118,6 +118,6 @@ title: 标注与 IGT
 - [词典](/lexicon) — 维护被链接的词条  
 - [语料库](/corpus) — 多选句段做临时工作集  
 - [导入导出与备份](/export) — 整项目交换格式  
-- [录音与转写](/recording) — 改原文与时间码  
+- [转写工作区](/transcription-workspace) — 改原文与时间码  
 
 开发者背景：[DeepWiki](https://deepwiki.com/Abe-Junwei/Jieyu)；标注页源码注释见 `src/pages/AnnotationPage.tsx`。

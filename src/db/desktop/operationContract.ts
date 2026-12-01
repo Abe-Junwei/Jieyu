@@ -2,7 +2,7 @@ import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
 import type { previewAttachMedia } from './manuscriptMedia';
 import type { UntimedCreateInput, untimedInsertPreview } from './unitUntimedCreate';
-import type { UnitReorderInput, reorderPreview } from './unitReorder';
+import type { UnitReorderInput } from './unitReorder';
 import type { clearAlignmentPreview } from './unitAlignment';
 import type { DetachMediaPreview } from './manuscriptMedia';
 import type { UnitNotesInput } from './unitNotes';
@@ -1003,6 +1003,7 @@ function unitCreate(input: Record<string, unknown>): UnitCreate & { operationId?
 }
 
 function unitSplit(input: Record<string, unknown>): {
+  clearAlignment?: boolean;
   childSplitIndex?: number;
   baseline?: string;
   formalCuts?: FormalCut[];
@@ -1023,6 +1024,7 @@ function unitSplit(input: Record<string, unknown>): {
     'baseline',
     'formalCuts',
     'childSplitIndex',
+    'clearAlignment',
   ]);
   if (input.rawInput !== undefined && typeof input.rawInput !== 'string') {
     throw new Error('desktop call rawInput must be a string');
@@ -1042,6 +1044,9 @@ function unitSplit(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.clearAlignment === undefined
+      ? {}
+      : { clearAlignment: requiredFlag(input.clearAlignment, 'clearAlignment') }),
     ...(input.childSplitIndex === undefined
       ? {}
       : { childSplitIndex: requiredNumber(input.childSplitIndex, 'childSplitIndex') }),
@@ -2261,6 +2266,9 @@ export const desktopOperations = {
     },
   ),
   'media.create': spec<'clear', MediaCreate, Media>('clear', (input) => ({
+    ...(input.filename === undefined
+      ? {}
+      : { filename: requiredString(input.filename, 'filename') }),
     relpath: requiredString(input.relpath, 'relpath'),
     sha256: requiredString(input.sha256, 'sha256'),
     duration: requiredNumber(input.duration, 'duration'),
@@ -2270,6 +2278,7 @@ export const desktopOperations = {
     'clear',
     (input) => {
       knownKeys(input, [
+        'filename',
         'relpath',
         'sha256',
         'duration',
@@ -2296,6 +2305,9 @@ export const desktopOperations = {
         sha256: requiredString(input.sha256, 'sha256'),
         duration: requiredNumber(input.duration, 'duration'),
         title: stringMap(input.title, 'title'),
+        ...(input.filename === undefined
+          ? {}
+          : { filename: requiredString(input.filename, 'filename') }),
         ...layer,
       };
     },
@@ -2859,6 +2871,7 @@ export const desktopOperations = {
   'units.split': spec<
     'keep',
     {
+      clearAlignment?: boolean;
       childSplitIndex?: number;
       baseline?: string;
       formalCuts?: FormalCut[];
@@ -2975,16 +2988,6 @@ export const desktopOperations = {
           ? {}
           : { baseline: requiredString(input.baseline, 'baseline') }),
         ...editOperationId(input),
-      };
-    },
-  ),
-  'units.reorderPreview': spec<'keep', UnitReorderInput, ReturnType<typeof reorderPreview>>(
-    'keep',
-    (input) => {
-      knownKeys(input, ['unitIds', 'afterId']);
-      return {
-        unitIds: stringIds(input.unitIds, 'unitIds'),
-        afterId: optionalString(input.afterId, 'afterId'),
       };
     },
   ),

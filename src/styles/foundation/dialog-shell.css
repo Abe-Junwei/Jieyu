@@ -268,6 +268,19 @@
   border-color: var(--border-soft);
 }
 
+.dialog-field :is(input:not([type='checkbox']):not([type='radio']), select, textarea):focus {
+  outline: none;
+  border-color: var(--text-secondary);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
+}
+
+@media (forced-colors: active) {
+  .dialog-field :is(input:not([type='checkbox']):not([type='radio']), select, textarea):focus {
+    outline: 1.5px solid CanvasText;
+    outline-offset: 2px;
+  }
+}
+
 .dialog-field select:not(.select-caret) {
   -webkit-appearance: none;
   appearance: none;

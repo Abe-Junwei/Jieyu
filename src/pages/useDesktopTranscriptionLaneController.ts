@@ -51,6 +51,7 @@ export function useDesktopTranscriptionLaneController(input: {
   selectedUnitId: string | null;
   selectedUnitIds?: readonly string[];
   refresh: () => Promise<unknown>;
+  beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }) {
   const locale = useLocale();
   const speaker = useDesktopTranscriptionSpeakerController({
