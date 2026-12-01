@@ -1,3 +1,4 @@
+import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
 import { previewAttachMedia, attachManuscriptMedia } from './manuscriptMedia';
 import { createUntimedUnits, untimedInsertPreview } from './unitUntimedCreate';
@@ -265,6 +266,7 @@ const EDIT_METHODS = {
   notes: 'notes.editUnits',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
+  autoSegment: 'units.autoSegment',
   moveEdge: 'units.moveEdge',
   moveSharedBoundary: 'units.moveSharedBoundary',
   moveUnit: 'units.moveUnit',
@@ -678,6 +680,29 @@ const operationHandlers = {
           return unit;
         },
       );
+    },
+  },
+  'units.autoSegment': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.autoSegment']['check']>) => {
+      const { operationId, ...payload } = input;
+      if (operationId === undefined) throw new Error('auto segment operationId is required');
+      let undo: AutoSegmentUndo | undefined;
+      const units = withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'autoSegment',
+          payload,
+          manuscriptId: () => payload.manuscriptId,
+        },
+        () => {
+          const result = createAutoSegments(ctx.db, payload);
+          if (result.units.length > 0) undo = result.undo;
+          return result.units;
+        },
+      );
+      if (undo) rememberSessionEdit(ctx.sessionId, { kind: 'autoSegment', undo });
+      return units;
     },
   },
   'units.get': {

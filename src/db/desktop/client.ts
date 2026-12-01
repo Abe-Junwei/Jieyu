@@ -1,3 +1,4 @@
+import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
 import type { UntimedCreateInput } from './unitUntimedCreate';
 import type { UnitReorderInput } from './unitReorder';
@@ -34,6 +35,7 @@ type EditMethod =
   | 'units.setSkipProcessing'
   | 'units.setManySkipProcessing'
   | 'units.create'
+  | 'units.autoSegment'
   | 'units.moveEdge'
   | 'units.moveSharedBoundary'
   | 'units.moveUnit'
@@ -65,6 +67,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.setSkipProcessing': 'skip',
   'units.setManySkipProcessing': 'skipMany',
   'units.create': 'create',
+  'units.autoSegment': 'autoSegment',
   'units.moveEdge': 'moveEdge',
   'units.moveSharedBoundary': 'moveSharedBoundary',
   'units.moveUnit': 'moveUnit',
@@ -146,6 +149,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
     createLayer: (sessionId: string, input: LayerCreate) => once(sessionId, 'layers.create', input),
     createUnit: (sessionId: string, input: UnitCreate) =>
       receipted(sessionId, 'units.create', { ...input }),
+    autoSegment: (sessionId: string, input: UnitAutoSegmentInput) =>
+      receipted(sessionId, 'units.autoSegment', { ...input }),
     getUnit: (sessionId: string, id: string) => once(sessionId, 'units.get', { id }),
     listManuscripts: (sessionId: string) => once(sessionId, 'manuscripts.list', {}),
     getProject: (sessionId: string) => once(sessionId, 'project.get', {}),
