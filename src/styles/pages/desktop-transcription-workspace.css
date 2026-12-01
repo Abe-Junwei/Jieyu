@@ -2926,6 +2926,7 @@
 }
 
 .desktop-tx-workspace .timeline-annotation-note-icon {
+  outline: none;
   position: absolute;
   bottom: 4px;
   inset-inline-end: 6px;
