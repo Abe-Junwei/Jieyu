@@ -1,3 +1,4 @@
+import { applyTimelineViewportScroll } from '../utils/applyTimelineViewportScroll';
 import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useWaveSurfer, type UseWaveSurferOptions } from '../hooks/media/useWaveSurfer';
@@ -230,6 +231,22 @@ export function useDesktopTranscriptionMediaController(input: {
         mode,
       ),
     zoomToUnit: viewport.zoomToUnit,
+    centerUnit: (unit: DesktopPlaybackUnit) => {
+      if (unit.timed === false || !player.isReady || !(zoomPxPerSec > 0)) return;
+      const targetScrollLeftPx = Math.max(
+        0,
+        ((unit.startTime + unit.endTime) / 2) * zoomPxPerSec - waveWidth / 2,
+      );
+      const next = applyTimelineViewportScroll({
+        tier: input.tierContainerRef.current,
+        ws: player.instanceRef.current,
+        documentSpanSec: spanSec,
+        mediaDurSec: player.duration,
+        zoomPxPerSec,
+        targetScrollLeftPx,
+      });
+      setScrollLeftPx(next.viewportScrollLeftPx);
+    },
     playbackRate,
     volume,
     loop,

@@ -5114,3 +5114,179 @@ if (process.env.JIEYU_TEST_BUNDLED_FFMPEG === '1') {
     }
   });
 }
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`segment sidebar design and centered navigation ${locale}`, async () => {
+    await run1b4Window(
+      `segment-sidebar-${locale}`,
+      async ({ page, session, layerId }) => {
+        const original = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+        const manuscript = (
+          await desktopCall<{ id: string; title: Record<string, string> }[]>(
+            page,
+            session,
+            'manuscripts.list',
+            {},
+          )
+        ).find((row) => row.title.und === 'Clip')!;
+        const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+          manuscriptId: manuscript.id,
+          key: 'sidebar-preview-translation',
+          name: { und: 'Translation preview' },
+          tierType: 'symbolic-association',
+          contentType: 'translation',
+          hosts: [{ hostLayerId: layerId, preferred: true }],
+        });
+        const previewTarget = original[Math.floor(original.length / 2)]!;
+        await desktopCall(page, session, 'units.updateText', {
+          unitId: previewTarget.id,
+          textLayerId: translation.id,
+          text: 'Translated second segment',
+        });
+        await desktopCall(page, session, 'notes.create', {
+          anchor: { kind: 'unit', unitId: previewTarget.id },
+          content: { und: 'Preview note' },
+        });
+        const originalText = (
+          await desktopCall<Unit[]>(page, session, 'units.list', { layerId })
+        ).find((row) => row.id === previewTarget.id)!;
+        const translatedText = (
+          await desktopCall<Unit[]>(page, session, 'units.list', { layerId: translation.id })
+        ).find((row) => row.id === previewTarget.id)!;
+        await desktopCall(page, session, 'notes.create', {
+          anchor: { kind: 'unit_text', unitTextId: originalText.textId },
+          content: { und: 'Transcription text note' },
+        });
+        await desktopCall(page, session, 'notes.create', {
+          anchor: { kind: 'unit_text', unitTextId: translatedText.textId },
+          content: { und: 'Translation text note' },
+        });
+        await open1b4(page);
+        await page.keyboard.press('ControlOrMeta+f');
+        const context = page.locator('.desktop-tx-context');
+        const section = context.locator('[data-section="segments"]');
+        const rows = section.locator('.desktop-tx-segment__list');
+        const row = section.locator('.desktop-tx-context__row').first();
+        await expect(row).toBeVisible();
+        expect.soft(await row.locator('.desktop-tx-context__time').innerText()).not.toContain('–');
+        const contextBox = (await page.locator('.app-side-pane-body').boundingBox())!;
+        const listBox = (await rows.boundingBox())!;
+        expect
+          .soft(Math.abs(listBox.y + listBox.height - contextBox.y - contextBox.height))
+          .toBeLessThan(12);
+        const filter = section.getByRole('button', { name: /^(Filter|筛选)$/ });
+        await expect(filter).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        const grayHover = await page.evaluate(() => {
+          const probe = document.createElement('span');
+          probe.style.backgroundColor = 'var(--gray-4)';
+          document.body.append(probe);
+          const color = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return color;
+        });
+        await filter.hover();
+        await expect(filter).toHaveCSS('background-color', grayHover);
+        await filter.click();
+        const menu = section.getByRole('group', { name: /^(Filter|筛选)$/ });
+        await expect(menu).toBeVisible();
+        expect.soft(await menu.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+        expect.soft((await menu.boundingBox())!.width).toBeCloseTo(264, 0);
+        await expect(menu.getByRole('searchbox')).toHaveCSS('height', '28px');
+        await menu.getByRole('checkbox').first().check();
+        await page.locator('.desktop-tx-waveband').hover();
+        await expect(filter).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(section.locator('.desktop-tx-segment__chips .lucide-x')).toHaveCount(1);
+        await expect(
+          section
+            .locator('.desktop-tx-context__head')
+            .getByRole('button', { name: /^(Clear filters|清除条件)$/ }),
+        ).toBeVisible();
+        await menu.getByRole('button', { name: /^(Clear filters|清除条件)$/ }).click();
+        await page.screenshot({ path: `/tmp/jieyu-segment-sidebar-${locale}.png` });
+        await filter.click();
+        await expect(menu).toHaveCount(0);
+        await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+        await filter.click();
+        await expect(menu).toBeVisible();
+        await page.locator('.desktop-tx-waveband').hover();
+        await expect(filter).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await page.screenshot({ path: `/tmp/jieyu-segment-sidebar-dark-${locale}.png` });
+        await page.keyboard.press('Escape');
+        await expect(filter).toBeFocused();
+        await expect(menu).toHaveCount(0);
+        await page.getByTestId('desktop-zoom').getByRole('slider').fill('500');
+        const units = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+        const target = units[Math.floor(units.length / 2)]!;
+        const targetRow = section
+          .locator('.desktop-tx-context__row')
+          .filter({ hasText: target.text })
+          .first();
+        await targetRow.click();
+        const card = page.locator(`.desktop-tx-lane [data-unit-id="${target.id}"]`).first();
+        const wave = page.getByTestId('desktop-wave-body');
+        await wave.hover();
+        await page.mouse.wheel(900, 0);
+        await targetRow.click();
+        await expect
+          .poll(async () => {
+            const box = (await card.boundingBox())!;
+            const viewport = (await wave.boundingBox())!;
+            return Math.abs(box.x + box.width / 2 - viewport.x - viewport.width / 2);
+          })
+          .toBeLessThan(4);
+        await targetRow.focus();
+        const preview = page.getByRole('tooltip');
+        await expect(preview).toBeVisible();
+        await expect(preview).toHaveCSS('position', 'fixed');
+        await expect(preview).toHaveCSS('width', '280px');
+        await expect(preview.getByText(/^(Speaker|说话人)$/)).toBeVisible();
+        await expect(preview.getByText(/^(Self-certainty|确信程度)$/)).toHaveCount(2);
+        await expect(preview.getByText(/^(Not assessed|未评定)$/)).toHaveCount(2);
+        // desktop-selector-data: synthetic translation and note content seeded through the desktop API.
+        await expect(preview.getByText('Translation preview', { exact: true })).toBeVisible();
+        // desktop-selector-data: synthetic translation body.
+        await expect(preview.getByText('Translated second segment', { exact: true })).toBeVisible();
+        // desktop-selector-data: synthetic note body.
+        await expect(preview.getByText('Preview note', { exact: true })).toBeVisible();
+        // desktop-selector-data: notes attached to real stored transcription and translation texts.
+        await expect(preview.getByText('Transcription text note', { exact: true })).toBeVisible();
+        // desktop-selector-data: note attached to the translation text.
+        await expect(preview.getByText('Translation text note', { exact: true })).toBeVisible();
+        await expect(targetRow.locator('.lucide-user-round')).toHaveCount(0);
+        await expect(targetRow.locator('.desktop-tx-segment__note')).toHaveAttribute(
+          'viewBox',
+          '0 0 16 16',
+        );
+        await page.keyboard.press('Escape');
+        const translationCard = page
+          .locator(
+            `.desktop-tx-lane[data-layer-id="${translation.id}"] [data-unit-id="${target.id}"]`,
+          )
+          .first();
+        await translationCard.click({ button: 'right' });
+        await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
+        const noteDialog = page.getByRole('dialog');
+        await noteDialog.getByRole('button', { name: /Add note|添加备注/ }).click();
+        await noteDialog
+          .getByRole('textbox', { name: /Content|内容/ })
+          .fill('Translation note added live');
+        await noteDialog.getByRole('button', { name: /^(Save note|保存备注)$/ }).click();
+        // desktop-selector-data: new translation note saved through the actual workspace UI.
+        await expect(
+          noteDialog.getByText('Translation note added live', { exact: true }),
+        ).toBeVisible();
+        await noteDialog.getByRole('button', { name: /^(Close|关闭)$/ }).click();
+        await targetRow.focus();
+        // desktop-selector-data: original transcription note must remain alongside the newly saved translation note.
+        await expect(preview.getByText('Transcription text note', { exact: true })).toBeVisible();
+        // desktop-selector-data: new translation note must appear without reopening the project.
+        await expect(
+          preview.getByText('Translation note added live', { exact: true }),
+        ).toBeVisible();
+        await page.screenshot({ path: `/tmp/jieyu-segment-preview-${locale}.png` });
+      },
+      [],
+      locale,
+    );
+  });
+}

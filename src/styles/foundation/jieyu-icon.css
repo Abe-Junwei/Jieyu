@@ -37,6 +37,13 @@
     color: currentColor;
   }
 
+  .desktop-tx-segment__note {
+    width: var(--jieyu-icon-size-md);
+    height: var(--jieyu-icon-size-md);
+    flex-shrink: 0;
+    color: var(--border-control);
+  }
+
   /* Certainty outlines fill their shared badge; 1.9/24 becomes about 1.27px at 16px. */
   svg.jieyu-icon.jieyu-icon.jieyu-icon--certainty {
     display: block;

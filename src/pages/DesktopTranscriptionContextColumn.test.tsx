@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DesktopTranscriptionContextColumn } from './DesktopTranscriptionContextColumn';
 
@@ -180,6 +180,13 @@ describe('DesktopTranscriptionContextColumn', () => {
                         ranges: [[0, 2]],
                         certainty: null,
                       },
+                      {
+                        layerId: 'zh',
+                        layerName: '汉语',
+                        text: '老人',
+                        ranges: [],
+                        certainty: 'certain',
+                      },
                     ],
                     noteTexts: [],
                     stale: true,
@@ -208,7 +215,19 @@ describe('DesktopTranscriptionContextColumn', () => {
     act(() => {
       vi.advanceTimersByTime(400);
     });
-    expect(screen.getByRole('tooltip')).toBeTruthy();
+    const tooltip = screen.getByRole('tooltip');
+    expect(within(tooltip).getByText('说话人').nextElementSibling?.textContent).toBe('未指派');
+    expect(within(tooltip).getByText('时间').nextElementSibling?.textContent).toContain(
+      '00:00.0–00:01.0',
+    );
+    const sections = tooltip.querySelectorAll('.desktop-tx-segment__preview-layer');
+    expect(sections[0]?.textContent).toContain('国际音标ŋa确信程度未评定');
+    expect(sections[1]?.textContent).toContain('汉语老人确信程度确定');
+    expect(within(tooltip).getByText('备注').nextElementSibling?.textContent).toBe('无备注');
+    expect(tooltip.textContent).not.toContain('未标注');
+    const head = screen.getByRole('button', { name: /片段/ }).closest('.desktop-tx-context__head')!;
+    expect(within(head as HTMLElement).getByText('/2')).toBeTruthy();
+    expect(within(head as HTMLElement).getByRole('button', { name: '清除条件' })).toBeTruthy();
     fireEvent.mouseLeave(row.parentElement!);
     expect(screen.queryByRole('tooltip')).toBeNull();
     fireEvent.click(row);

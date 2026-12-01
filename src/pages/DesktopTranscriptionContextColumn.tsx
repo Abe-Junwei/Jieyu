@@ -1,5 +1,6 @@
 import {
   DesktopTranscriptionSegmentFilter,
+  SegmentFilterStatus,
   type SegmentFilterPanelProps,
 } from './DesktopTranscriptionSegmentFilter';
 import { DesktopTranscriptionSegmentRows } from './DesktopTranscriptionSegmentRows';
@@ -146,8 +147,18 @@ export function DesktopTranscriptionContextColumn(props: {
                   <JieyuIcon name={section.icon} />
                 </span>
                 <span className="desktop-tx-context__label">{section.label}</span>
-                <span className="desktop-tx-context__meta">{section.meta}</span>
+                {section.id === 'segments' && props.segmentFilter?.result?.showRatio ? null : (
+                  <span className="desktop-tx-context__meta">{section.meta}</span>
+                )}
               </button>
+              {section.id === 'segments' && props.segmentFilter ? (
+                <SegmentFilterStatus
+                  locale={props.locale}
+                  result={props.segmentFilter.result}
+                  onRefresh={props.segmentFilter.onRefresh}
+                  onClear={props.segmentFilter.onClear}
+                />
+              ) : null}
             </div>
             {section.id === 'segments' && props.segmentFilter ? (
               <div hidden={!expanded}>
