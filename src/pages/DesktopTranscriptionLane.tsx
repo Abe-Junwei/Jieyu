@@ -72,6 +72,7 @@ import {
   timelineDragProps,
   type DesktopLayerDrag,
 } from './useDesktopTranscriptionLayerDragController';
+import { laneCreateTarget } from './desktopSpeakerLanes';
 import { lanePaintHeight, speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
 export type WaveSkip = (unitId: string, skip?: boolean, unitIds?: readonly string[]) => void;
 
@@ -562,7 +563,8 @@ export function DesktopTranscriptionLane(props: {
               onPointerDown={(event) => {
                 setCreateLayerId(null);
                 setWaveDrag(false);
-                if (!text.layout) edges.beginCreate(event);
+                if (!text.layout)
+                  edges.beginCreate(event, laneCreateTarget(props.lanes, props.layerId, event));
               }}
             >
               {!props.hasAudio && props.units.length === 0 ? (
@@ -723,7 +725,7 @@ export function DesktopTranscriptionLane(props: {
           onCreate={(event, layerId, units) => {
             setCreateLayerId(layerId);
             setWaveDrag(false);
-            edges.beginCreate(event, { layerId, units });
+            edges.beginCreate(event, laneCreateTarget(props.lanes, layerId, event, units));
           }}
         />
       ) : null}

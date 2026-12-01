@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   laneLockRow,
+  laneSpeakerAt,
   layoutSpeakerLane,
   readLaneModes,
   speakerMenuOrder,
@@ -41,6 +42,24 @@ describe('speaker lanes', () => {
       return [...cards.entries()].filter(([, card]) => card.front).map(([id]) => id);
     });
     expect(fronts).toEqual([['a'], ['b'], ['c']]);
+  });
+
+  it('resolves only an unambiguous painted row for drag creation', () => {
+    const fixed = layoutSpeakerLane(units, 'one-per-speaker', {});
+    expect(laneSpeakerAt(fixed, 4)).toBe('a');
+    expect(laneSpeakerAt(fixed, 46)).toBe('b');
+    expect(laneSpeakerAt(fixed, 3)).toBeUndefined();
+    expect(laneSpeakerAt(fixed, 88)).toBeUndefined();
+    expect(laneSpeakerAt(undefined, 46)).toBeUndefined();
+    expect(laneSpeakerAt(layoutSpeakerLane(units, 'single', {}), 4, 'single')).toBeUndefined();
+    const mixed = layoutSpeakerLane(
+      [...units, { id: 'c1', startTime: 6, endTime: 7, speakerId: 'c' }],
+      'auto',
+      {},
+    );
+    expect(laneSpeakerAt(mixed, 4)).toBeUndefined();
+    expect(laneSpeakerAt(mixed, 46)).toBe('b');
+    expect(laneSpeakerAt(layoutSpeakerLane([units[0]!], 'one-per-speaker', {}), 4)).toBe('a');
   });
 
   it('locks only a segment painted on this layer', () => {

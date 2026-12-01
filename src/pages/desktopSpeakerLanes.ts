@@ -1,3 +1,5 @@
+import type { CreateTarget } from './desktopTranscriptionEdgeActions';
+import type { TimedEdgeUnit } from './desktopTranscriptionEdge';
 import { contextTargetIds } from './desktopTranscriptionMenuContext';
 import type { TranscriptionMetadata } from './useDesktopTranscriptionMetadataController';
 import type { CSSProperties } from 'react';
@@ -130,6 +132,39 @@ export function speakerCardFrame(
       ? { top: ROW_TOP + card.row * ROW_PITCH, height: CARD_HEIGHT, bottom: 'auto' }
       : {}),
     zIndex: card.front ? 3 : 1,
+  };
+}
+
+/** Shared auto rows have no single identity; never guess one from their first card. */
+export function laneSpeakerAt(
+  layout: SpeakerLaneLayout | undefined,
+  offsetY: number,
+  mode: SpeakerLaneMode = 'auto',
+): string | null | undefined {
+  if (!layout || mode === 'single' || offsetY < ROW_TOP) return undefined;
+  const row = Math.floor((offsetY - ROW_TOP) / ROW_PITCH);
+  if (row >= layout.rowCount) return undefined;
+  const speakers = new Set(
+    [...layout.cards.values()].filter((card) => card.row === row).map((card) => card.speakerId),
+  );
+  return speakers.size === 1 ? [...speakers][0] : undefined;
+}
+
+export function laneCreateTarget(
+  chrome: SpeakerLaneChrome | undefined,
+  layerId: string | null,
+  event: { clientY: number; currentTarget: HTMLElement },
+  units?: readonly TimedEdgeUnit[],
+): CreateTarget {
+  const speakerId = laneSpeakerAt(
+    chrome?.layoutOf(layerId ?? ''),
+    event.clientY - event.currentTarget.getBoundingClientRect().top,
+    chrome?.modeOf(layerId ?? ''),
+  );
+  return {
+    ...(layerId === null ? {} : { layerId }),
+    ...(units === undefined ? {} : { units }),
+    ...(speakerId === undefined ? {} : { speakerId }),
   };
 }
 

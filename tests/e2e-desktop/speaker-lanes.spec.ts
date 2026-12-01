@@ -1,0 +1,224 @@
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  launch,
+  desktopCall,
+  stubFolderDialog,
+  rememberChosenSession,
+  chosenSessionId,
+  clipLayer,
+} from './project-flow.fixtures';
+const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+const openFolder = /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/;
+type ListedUnit = {
+  id: string;
+  text: string;
+  startMs: number | null;
+  endMs: number | null;
+  speakerId: string | null;
+};
+async function openLayerHeaderMenu(page: Page, name?: RegExp) {
+  await page
+    .locator('.desktop-tx-layer-name', name ? { hasText: name } : {})
+    .first()
+    .click({ button: 'right' });
+  await expect(page.getByRole('dialog', { name: /^(层样式|Layer style)$/ })).toBeVisible();
+}
+async function closeMenu(page: Page) {
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: /^(层样式|Layer style)$/ })).toHaveCount(0);
+}
+for (const locale of ['en-US', 'zh-CN'] as const)
+  test(`speaker lanes UI lock and drag identity survive reopen ${locale}`, async () => {
+    if (!folder) throw new Error('desktop flow folder and app are missing');
+    const copy = mkdtempSync(join(tmpdir(), 'jieyu-speaker-lanes-'));
+    cpSync(folder, copy, { recursive: true });
+    rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
+    let app: ElectronApplication | undefined = await launch(
+      'speaker-lanes',
+      undefined,
+      undefined,
+      undefined,
+      locale,
+    );
+    let again: ElectronApplication | undefined;
+    try {
+      await stubFolderDialog(app, copy);
+      const page = await app.firstWindow();
+      await rememberChosenSession(app);
+      await page.getByRole('button', { name: openFolder }).click();
+      await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+      const sessionId = await chosenSessionId(app);
+      const { layerId } = await clipLayer(page, sessionId);
+      const units = await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId });
+      const target = units.find((unit) => unit.text === 'two') ?? units[0];
+      if (target?.startMs == null || target.endMs == null) throw new Error('clip unit missing');
+      const ada = await desktopCall<{ id: string }>(page, sessionId, 'speakers.create', {
+        name: 'Ada',
+      });
+      const bai = await desktopCall<{ id: string }>(page, sessionId, 'speakers.create', {
+        name: 'Bai',
+      });
+      await desktopCall(page, sessionId, 'speakers.assign', {
+        speakerId: ada.id,
+        unitIds: [target.id],
+      });
+      const other = await desktopCall<{ id: string }>(page, sessionId, 'units.create', {
+        layerId,
+        startMs: target.startMs + 100,
+        endMs: target.endMs + 300,
+        text: 'overlap',
+      });
+      await desktopCall(page, sessionId, 'speakers.assign', {
+        speakerId: bai.id,
+        unitIds: [other.id],
+      });
+      await desktopCall(page, sessionId, 'layers.replaceLaneLocks', {
+        layerId,
+        locks: [{ speakerId: bai.id, laneIndex: 1 }],
+      });
+      const manuscriptsBefore = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        sessionId,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscriptsBefore.find((item) => item.title.und === 'Clip')!.id;
+      const linked = await desktopCall<{ id: string }>(page, sessionId, 'layers.create', {
+        manuscriptId,
+        key: 'lane-translation',
+        name: { und: 'Lane translation' },
+        tierType: 'symbolic-association',
+        contentType: 'translation',
+        hosts: [{ hostLayerId: layerId, preferred: true }],
+      });
+      await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+      await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+      await expect(
+        page
+          .locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`)
+          .first(),
+      ).toHaveAttribute('aria-label', /^Bai/);
+      await openLayerHeaderMenu(page);
+      await page.getByRole('button', { name: /说话人轨道|Speaker tracks/ }).click();
+      await page.getByRole('menuitemradio', { name: /^(自动分轨|Split overlaps)$/ }).click();
+      await expect(page.getByTestId('speaker-name').filter({ hasText: 'Ada' })).toBeVisible();
+      await expect(page.getByTestId('speaker-name').filter({ hasText: 'Bai' })).toBeVisible();
+      const tops = await page
+        .getByTestId('speaker-name')
+        .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
+      expect(new Set(tops).size).toBeGreaterThan(1);
+      await closeMenu(page);
+      const mainCard = page
+        .locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`)
+        .first();
+      await mainCard.click();
+      await openLayerHeaderMenu(page);
+      await page.getByRole('button', { name: /Speaker tracks|说话人轨道/ }).click();
+      await page.getByRole('menuitemradio', { name: /^(One row each|一人一轨)$/ }).click();
+      const beforeLock = await mainCard.boundingBox();
+      const mainTrack = await page
+        .locator(`[data-layer-id="${layerId}"] .desktop-tx-lane__track`)
+        .first()
+        .boundingBox();
+      if (!beforeLock || !mainTrack) throw new Error('speaker row missing');
+      const paintedRow = Math.floor((beforeLock.y - mainTrack.y - 4 + 0.1) / 42);
+      await page.getByRole('menuitem', { name: /^(Lock to this row|锁定到这一行)$/ }).click();
+      await expect
+        .poll(() => desktopCall(page, sessionId, 'layers.listLaneLocks', { manuscriptId }))
+        .toEqual([{ layerId, speakerId: bai.id, laneIndex: paintedRow }]);
+      await closeMenu(page);
+      const createdIds: { id: string; speakerId: string }[] = [];
+      for (const [id, from, to, sourceId, speakerId] of [
+        [layerId, 0.9, 1.0, target.id, ada.id],
+        [layerId, 1.2, 1.4, other.id, bai.id],
+        [linked.id, 1.6, 1.8, other.id, bai.id],
+      ] as const) {
+        if (id === linked.id) {
+          await openLayerHeaderMenu(page, /^Lane translation$/);
+          await page.getByRole('button', { name: /Speaker tracks|说话人轨道/ }).click();
+          await page.getByRole('menuitemradio', { name: /^(One row each|一人一轨)$/ }).click();
+          await closeMenu(page);
+        }
+        const track = page.locator(`[data-layer-id="${id}"] .desktop-tx-lane__track`).first();
+        const card = page
+          .locator(`[data-layer-id="${id}"] .timeline-annotation[data-unit-id="${sourceId}"]`)
+          .first();
+        await expect(card).toBeVisible();
+        const trackBox = await track.boundingBox();
+        const cardBox = await card.boundingBox();
+        if (!trackBox || !cardBox) throw new Error('speaker track geometry missing');
+        const y = cardBox.y + cardBox.height / 2;
+        const before = await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId });
+        await page.keyboard.down('Alt');
+        await page.mouse.move(trackBox.x + (trackBox.width * from) / 2, y);
+        await page.mouse.down();
+        await page.mouse.move(trackBox.x + (trackBox.width * to) / 2, y, { steps: 8 });
+        await page.mouse.up();
+        await page.keyboard.up('Alt');
+        await expect
+          .poll(
+            async () =>
+              (await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId })).length,
+          )
+          .toBe(before.length + 1);
+        const created = (
+          await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId })
+        ).find((unit) => !before.some((old) => old.id === unit.id));
+        expect(created).toMatchObject({ speakerId });
+        expect(created!.startMs).toBeGreaterThanOrEqual(from * 1000 - 10);
+        expect(created!.endMs).toBeLessThanOrEqual(to * 1000 + 10);
+        createdIds.push({ id: created!.id, speakerId });
+      }
+      await page.screenshot({ path: test.info().outputPath(`speaker-lanes-${locale}.png`) });
+      await app.close();
+      app = undefined;
+      again = await launch('speaker-lanes-again', undefined, undefined, undefined, locale);
+      await stubFolderDialog(again, copy);
+      const reopened = await again.firstWindow();
+      await rememberChosenSession(again);
+      await reopened.getByRole('button', { name: openFolder }).click();
+      await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+      const nextSession = await chosenSessionId(again);
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        reopened,
+        nextSession,
+        'manuscripts.list',
+        {},
+      );
+      const clip = manuscripts.find((item) => item.title.und === 'Clip');
+      if (clip === undefined) throw new Error('clip manuscript missing');
+      const locks = await desktopCall<{ speakerId: string; laneIndex: number }[]>(
+        reopened,
+        nextSession,
+        'layers.listLaneLocks',
+        { manuscriptId: clip.id },
+      );
+      expect(locks).toEqual([{ layerId, speakerId: bai.id, laneIndex: paintedRow }]);
+      const readback = await desktopCall<ListedUnit[]>(reopened, nextSession, 'units.list', {
+        layerId,
+      });
+      for (const { id, speakerId } of createdIds)
+        expect(readback.find((unit) => unit.id === id)).toMatchObject({ speakerId });
+      await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+      await expect(reopened.getByTestId('desktop-transcription-workspace')).toBeVisible();
+      await openLayerHeaderMenu(reopened);
+      await reopened.getByRole('button', { name: /Speaker tracks|说话人轨道/ }).click();
+      await reopened.getByRole('menuitemradio', { name: /^(Split overlaps|自动分轨)$/ }).click();
+      await expect(reopened.getByText(/Bai.*(locked row|锁定行)/)).toBeVisible();
+      await reopened
+        .getByRole('menuitem', { name: /^(Unlock the conflicting speakers|解除这几人的锁定)$/ })
+        .click();
+      await expect
+        .poll(() =>
+          desktopCall(reopened, nextSession, 'layers.listLaneLocks', { manuscriptId: clip.id }),
+        )
+        .toEqual([]);
+    } finally {
+      await app?.close();
+      await again?.close();
+    }
+  });

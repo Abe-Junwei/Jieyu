@@ -36,6 +36,7 @@ import {
 } from './desktopTranscriptionEdgePointer';
 import {
   CREATE_MIN_MS,
+  resolveCreateSourceLayer,
   routeCreate,
   type RouteLayer,
   type RouteLink,
@@ -353,11 +354,24 @@ export function createEdgeActions(ctx: {
   ) {
     const targetLayerId = target.layerId ?? live.current.layerId;
     const speakerId = target.speakerId;
+    const source = resolveCreateSourceLayer(
+      targetLayerId,
+      live.current.createRoute?.layers ?? [],
+      live.current.createRoute?.links ?? [],
+    );
+    const speakerUnits =
+      speakerId === undefined
+        ? null
+        : new Set(
+            source?.units.filter((unit) => unit.speakerId === speakerId).map((unit) => unit.id),
+          );
     startCreate({
       event,
       msAt,
       zoomPxPerSec: live.current.zoomPxPerSec,
-      units: target.units ?? live.current.units,
+      units: (target.units ?? live.current.units).filter(
+        (unit) => speakerUnits === null || speakerUnits.has(unit.id),
+      ),
       playheadMs: () => live.current.playheadMs(),
       snapMessage: (kind, time) => live.current.snapMessage(kind, time),
       setPreview,
