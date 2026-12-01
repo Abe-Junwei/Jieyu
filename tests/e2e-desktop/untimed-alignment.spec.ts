@@ -246,7 +246,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await documentAction(page, attach);
       const media = await desktopCall<{ id: string }[]>(page, session, 'media.list', {});
       await page.getByRole('dialog').getByRole('combobox').selectOption(media[0]!.id);
-      await page.getByRole('dialog').getByRole('button', { name: /^(Attach recording|关联录音)$/ }).click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Attach recording|关联录音)$/ })
+        .click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
       await expect(actions.getByRole('button', { name: paste })).toBeVisible();
@@ -1517,6 +1520,76 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 }
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 text lane resize follows saved height for main and linked layers ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      const linked = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId,
+        key: 'resize-translation',
+        name: { und: 'Resize translation' },
+        tierType: 'symbolic-association',
+        contentType: 'translation',
+        hosts: [{ hostLayerId: layers[0]!.id }],
+      });
+      const refresh = async () => {
+        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: transcription }).click();
+      };
+      await refresh();
+      for (const id of [layers[0]!.id, linked.id]) {
+        const lane = page.locator(`.desktop-tx-lane[data-layer-id="${id}"]`);
+        const before = (await lane.boundingBox())!.height;
+        const grip = (await lane.locator('.desktop-tx-lane-resize').boundingBox())!;
+        await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 100, {
+          steps: 4,
+        });
+        await expect.poll(async () => (await lane.boundingBox())!.height).toBe(before + 100);
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        await expect.poll(async () => (await lane.boundingBox())!.height).toBe(before);
+        const next = (await lane.locator('.desktop-tx-lane-resize').boundingBox())!;
+        await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2 + 100, {
+          steps: 4,
+        });
+        await page.mouse.up();
+        await expect
+          .poll(async () => {
+            const rows = await desktopCall<{ id: string; laneHeight: number }[]>(
+              page,
+              session,
+              'layers.list',
+              { manuscriptId },
+            );
+            return rows.find((row) => row.id === id)!.laneHeight;
+          })
+          .toBe(before + 100);
+        await refresh();
+        await expect.poll(async () => (await lane.boundingBox())!.height).toBe(before + 100);
+        const card = lane.locator('.timeline-annotation').first();
+        expect((await card.boundingBox())!.height).toBeGreaterThan(108);
+      }
+      await page.screenshot({ path: test.info().outputPath(`text-lane-resize-${locale}.png`) });
+    });
+  });
+
   test(`1b7 pixel text layout retained timing and 500 segment input ${locale}`, async () => {
     await fixture(locale, async ({ page, session }) => {
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(

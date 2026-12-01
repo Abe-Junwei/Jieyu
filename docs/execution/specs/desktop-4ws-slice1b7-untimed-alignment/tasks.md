@@ -347,3 +347,9 @@ Research 沿用 design 中 ELAN Text Viewer／WAI Disclosure 结论。正式帮�
 - 已确认遗漏：关联录音导入路径与录音注册路径遇到同一 relpath／sha256 会复用已有记录，不更新旧名称。旧记录没有原名时不能从哈希推断。后续需设计并验证以原音频校验身份后补回名称，保留语段、时间、点及关联；不得以本轮新导入测试通过代替旧数据验收。
 
 - 缩放外观修正：文字稿复用录音模式滑轨、滑块、图标按钮和百分比样式；原窗口热更新后实际检查 25%／200% 填充为 0%／100%，滑轨宽 160px，恢复用户原 25% 设置。已查看 `/tmp/jieyu-unified-text-zoom-fixed.png`；布局与工作区定向 8 用例、严格 ESLint、CSS architecture／a11y 通过。人工外观复测待确认。
+
+### 手测修复：文字稿拖动层高不变（2026-12-01）
+
+- 移除文字模式层高 132px 和卡片 108px 固定上限；默认 96px／132px 仅在没有显式层高时生效，主层及关联层的拖动预览／已存层高优先。保留原层高与字号联动。
+- 新增真实 Electron 回归：主层与译文层向下拖动 100px，检查实时高度、Esc 零提交恢复、鼠标释放保存、`layers.list` 读回及重新进入页面后的高度、卡片高度超过 108px。修复前英文用例得到 expected=196／actual=132；修复后 en-US／zh-CN 2/2 通过。
+- 同轮原多层 512 段性能场景 2/2 通过，p95=25.7／37.8ms，无 Long Tasks。已查看 `text-lane-resize-en-US.png`。typecheck、定向 6 单元用例、CSS architecture／a11y、stylelint、desktop selectors、视觉哈希及 docs governance 通过；当前手测窗口 CSS 热更新，待用户复测。

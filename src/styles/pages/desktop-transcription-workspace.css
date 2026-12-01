@@ -4017,9 +4017,9 @@
 }
 
 /* Text columns own pixel geometry independently of retained recording timestamps. */
-.desktop-tx-lane:has([data-text-layout='true']) {
-  min-height: 96px;
-  max-height: 132px;
+.desktop-tx-workspace .desktop-tx-lane:has([data-text-layout='true']) {
+  height: var(--lane-height, 96px);
+  min-height: var(--lane-height, 96px);
 }
 
 .desktop-tx-lane__body[data-text-layout='true'] {
@@ -4037,7 +4037,7 @@
       var(--tx-widget-target) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap)
     );
   min-width: 0;
-  max-height: 108px;
+  max-height: none;
 }
 
 .desktop-tx-lane [data-text-layout='true'] .timeline-annotation > span.timeline-annotation-text {
@@ -4151,8 +4151,9 @@
   min-width: 100%;
 }
 
-.desktop-tx-lane:has([data-text-size='large']) {
-  min-height: 132px;
+.desktop-tx-workspace .desktop-tx-lane:has([data-text-size='large']) {
+  height: var(--lane-height, 132px);
+  min-height: var(--lane-height, 132px);
 }
 
 .desktop-tx-lane
