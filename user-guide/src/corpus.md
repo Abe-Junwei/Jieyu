@@ -80,6 +80,6 @@ title: 语料库
 
 ## 相关下一篇
 
-- [录音与转写](/recording)  
+- [转写工作区](/transcription-workspace)  
 - [标注与 IGT](/annotation)  
 - [导入导出与备份](/export)  

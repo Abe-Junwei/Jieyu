@@ -42,6 +42,76 @@ export function selectedArticles(manifest, preview = false) {
   return manifest.articles.filter((article) => preview || article.state !== 'draft');
 }
 
+const NAV_FIELDS = new Set(['id', 'label', 'articles']);
+
+/** Explicit task groups. Drafts and the English placeholder stay out of the desktop sidebar. */
+export function validateNavigation(manifest) {
+  if (manifest.navigation === undefined) return;
+  if (!Array.isArray(manifest.navigation) || manifest.navigation.length === 0) {
+    throw new Error('Navigation must list task groups');
+  }
+  const articles = new Map(manifest.articles.map((article) => [article.id, article]));
+  const seen = new Set();
+  const groupIds = new Set();
+  for (const group of manifest.navigation) {
+    if (!group || typeof group !== 'object' || Array.isArray(group)) throw new Error('Invalid navigation group');
+    for (const field of Object.keys(group)) {
+      if (!NAV_FIELDS.has(field)) throw new Error(`Unknown navigation field "${field}"`);
+    }
+    if (typeof group.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(group.id) || groupIds.has(group.id)) {
+      throw new Error(`Duplicate/invalid navigation group: ${group.id}`);
+    }
+    groupIds.add(group.id);
+    if (typeof group.label !== 'string' || !group.label.trim()) throw new Error(`Navigation group needs a label: ${group.id}`);
+    if (!Array.isArray(group.articles) || group.articles.length === 0) throw new Error(`Navigation group needs articles: ${group.id}`);
+    for (const id of group.articles) {
+      if (typeof id !== 'string' || seen.has(id)) throw new Error(`Duplicate/invalid navigation article: ${id}`);
+      const article = articles.get(id);
+      if (!article) throw new Error(`Navigation points at an unknown article: ${id}`);
+      if (article.state === 'draft') throw new Error(`Navigation includes a draft article: ${id}`);
+      if (article.source.startsWith('en/')) throw new Error(`Navigation includes an English placeholder: ${id}`);
+      seen.add(id);
+    }
+  }
+  for (const article of manifest.articles) {
+    if (article.state === 'draft' || article.source.startsWith('en/')) continue;
+    if (!seen.has(article.id)) throw new Error(`Shipped article missing from navigation: ${article.id}`);
+  }
+}
+
+/** Sidebar and print follow navigation, then any selected article the groups do not name. */
+export function articlesInReadingOrder(manifest, preview = false) {
+  validateNavigation(manifest);
+  const selected = selectedArticles(manifest, preview);
+  if (!manifest.navigation) return selected;
+  const byId = new Map(selected.map((article) => [article.id, article]));
+  const ordered = [];
+  const seen = new Set();
+  for (const group of manifest.navigation) {
+    for (const id of group.articles) {
+      const article = byId.get(id);
+      if (!article) continue;
+      ordered.push(article);
+      seen.add(article.id);
+    }
+  }
+  for (const article of selected) if (!seen.has(article.id)) ordered.push(article);
+  return ordered;
+}
+
+export function navigationSidebar(manifest, preview = false) {
+  validateNavigation(manifest);
+  if (!manifest.navigation) return null;
+  const byId = new Map(articlesInReadingOrder(manifest, preview).map((article) => [article.id, article]));
+  return manifest.navigation
+    .map((group) => ({
+      id: group.id,
+      label: group.label,
+      articles: group.articles.map((id) => byId.get(id)).filter(Boolean),
+    }))
+    .filter((group) => group.articles.length > 0);
+}
+
 const ARTICLE_FIELDS = new Set(['id', 'source', 'state', 'scenarios', 'dictKeys']);
 
 /** Keys declared in the product DICT_KEYS list (repo root, not the guide package). */
@@ -222,6 +292,7 @@ export async function readGuide(root = guideRoot) {
     ids.add(article.id); sources.add(article.source);
     pages.set(article.url, { html, source, article });
   }
+  validateNavigation(manifest);
   for (const [topic, target] of Object.entries(manifest.topics ?? {})) {
     const [articleId, anchor] = String(target).split('#');
     const page = [...pages.values()].find((p) => p.article.id === articleId);

@@ -25,7 +25,7 @@
     },
     {
       "imageId": "transcription-workspace",
-      "articleId": "recording",
+      "articleId": "transcription-workspace",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-workspace.png",
       "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
@@ -47,7 +47,7 @@
     },
     {
       "imageId": "transcription-split-before",
-      "articleId": "recording",
+      "articleId": "transcription-segments",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-split-before.png",
       "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
@@ -69,7 +69,7 @@
     },
     {
       "imageId": "transcription-text-menu",
-      "articleId": "recording",
+      "articleId": "transcription-extended",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-text-menu.png",
       "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
@@ -91,7 +91,7 @@
     },
     {
       "imageId": "transcription-wave-menu",
-      "articleId": "recording",
+      "articleId": "transcription-segments",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-wave-menu.png",
       "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
@@ -113,7 +113,7 @@
     },
     {
       "imageId": "transcription-split-preview",
-      "articleId": "recording",
+      "articleId": "transcription-segments",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-split-preview.png",
       "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
@@ -135,7 +135,7 @@
     },
     {
       "imageId": "transcription-split-result",
-      "articleId": "recording",
+      "articleId": "transcription-segments",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-split-result.png",
       "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
@@ -157,7 +157,7 @@
     },
     {
       "imageId": "transcription-selection-menu",
-      "articleId": "recording",
+      "articleId": "transcription-extended",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-selection-menu.png",
       "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
@@ -179,7 +179,7 @@
     },
     {
       "imageId": "transcription-merge-preview",
-      "articleId": "recording",
+      "articleId": "transcription-extended",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-merge-preview.png",
       "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
@@ -201,7 +201,7 @@
     },
     {
       "imageId": "transcription-merge-result",
-      "articleId": "recording",
+      "articleId": "transcription-extended",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-merge-result.png",
       "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",

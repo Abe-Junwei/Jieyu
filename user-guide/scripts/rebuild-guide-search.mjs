@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import MiniSearch from 'minisearch';
 import { tokenizeGuideSearch } from '../.vitepress/theme/guideSearchTokenize.mjs';
-import { readGuide, selectedArticles } from './guide-lib.mjs';
+import { readGuide, articlesInReadingOrder } from './guide-lib.mjs';
 
 const headingRegex = /<h(\d*)\b[^>]*>([\s\S]*?)<\/h\1>/gi;
 const headingAnchorRegex = /<a\b[^>]*\bhref="#([^"]+)"[^>]*>[\s\S]*?<\/a>/i;
@@ -95,7 +95,7 @@ export async function rebuildGuideSearchIndexes(output, base = '/') {
   for (const name of indexFiles) assertSearchIndexCompatible({ ...versions, chunk: readFileSync(path.join(assets, name), 'utf8') });
 
   const { manifest, pages } = await readGuide();
-  const articles = selectedArticles(manifest).filter((article) => !article.source.startsWith('en/'));
+  const articles = articlesInReadingOrder(manifest).filter((article) => !article.source.startsWith('en/'));
   const rootIndex = emptyIndex();
   for (const article of articles) {
     const page = pages.get(article.url);

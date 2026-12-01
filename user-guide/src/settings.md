@@ -126,6 +126,6 @@ title: 设置与快捷键
 
 ## 相关下一篇
 
-- [录音与转写](/recording)  
+- [转写工作区](/transcription-workspace)  
 - [快速开始](/getting-started)  
 - [常见问题](/faq)  

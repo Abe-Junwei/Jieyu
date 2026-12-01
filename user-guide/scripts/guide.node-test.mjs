@@ -172,6 +172,24 @@ test('screenshots manifest rejects bad links, missing commits, and unregistered 
   }
 });
 
+test('navigation order is explicit and drafts stay out of the desktop sidebar', async () => {
+  const { validateNavigation, articlesInReadingOrder, navigationSidebar } = await import('./guide-lib.mjs');
+  const home = { id: 'home', source: 'index.md', state: 'boundary', scenarios: [], dictKeys: [] };
+  const later = { id: 'later', source: 'later.md', state: 'boundary', scenarios: [], dictKeys: [] };
+  const draft = { id: 'draft', source: 'draft.md', state: 'draft', scenarios: [] };
+  const manifest = {
+    articles: [later, home, draft],
+    navigation: [
+      { id: 'start', label: '开始使用', articles: ['home', 'later'] },
+    ],
+  };
+  assert.deepEqual(articlesInReadingOrder(manifest).map((article) => article.id), ['home', 'later']);
+  assert.deepEqual(navigationSidebar(manifest, true)[0].articles.map((article) => article.id), ['home', 'later']);
+  assert.throws(() => validateNavigation({ ...manifest, navigation: [{ id: 'start', label: '开始使用', articles: ['home', 'draft'] }] }), /draft article/);
+  assert.throws(() => validateNavigation({ ...manifest, navigation: [{ id: 'start', label: '开始使用', articles: ['home'] }] }), /missing from navigation/);
+  assert.throws(() => validateNavigation({ ...manifest, navigation: [{ id: 'start', label: '开始使用', articles: ['home', 'home'] }] }), /Duplicate\/invalid navigation article/);
+});
+
 test('help topics must point at an existing anchor in a non-draft article', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'jieyu-guide-topic-'));
   try {

@@ -49,6 +49,38 @@
           "anchor": "run"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-01-text-manuscript",
+      "sequence": 3,
+      "version": "1.1.0",
+      "date": "2026-12-01",
+      "changes": [
+        {
+          "id": "text-manuscript-guide",
+          "kind": "tutorial",
+          "title": "没有录音也可以先写文稿",
+          "summary": "在转写开始页新建文字稿，建层后逐段输入；需要听录音时再关联，时间不会自动生成。",
+          "articleId": "getting-started",
+          "anchor": "text-first"
+        },
+        {
+          "id": "assign-time-guide",
+          "kind": "improved",
+          "title": "待对齐的段落可以就地补时间",
+          "summary": "关联录音后，在待对齐列表里为当前段填写开始和结束。过短或越界等明确拒绝用短提示，输入保留。",
+          "articleId": "transcription-segments",
+          "anchor": "assign-time"
+        },
+        {
+          "id": "guide-task-groups",
+          "kind": "improved",
+          "title": "说明按手头的任务排列",
+          "summary": "侧栏分成使用说明、开始使用、录音与转写、保存与数据。转写操作拆成可以分开查阅的短主题。",
+          "articleId": "home",
+          "anchor": "tasks"
+        }
+      ]
     }
   ]
 }

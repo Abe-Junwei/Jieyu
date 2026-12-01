@@ -1,14 +1,14 @@
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { readGuide, guideRoot, repoRoot, filesBelow, selectedArticles, digest, guideContentDigest } from './guide-lib.mjs';
+import { readGuide, guideRoot, repoRoot, filesBelow, articlesInReadingOrder, digest, guideContentDigest } from './guide-lib.mjs';
 
 const { manifest, pages, updates } = await readGuide();
 const target = process.argv[2];
 if (target) {
   if (!['web', 'desktop'].includes(target)) throw new Error(`Unknown target: ${target}`);
   const root = path.join(guideRoot, '.vitepress/dist', target);
-  const articles = selectedArticles(manifest);
+  const articles = articlesInReadingOrder(manifest);
   const allowed = new Set(articles.map((a) => a.source.replace(/\.md$/, '.html')));
   const files = filesBelow(root);
   if (!files.length) throw new Error(`Missing build: ${target}`);
