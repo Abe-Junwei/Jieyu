@@ -3193,7 +3193,6 @@
   container-type: size;
 }
 
-
 .desktop-tx-lane .timeline-annotation > .timeline-annotation-speaker-name {
   max-width: min(var(--tx-speaker-max), 40%);
   padding-inline: var(--tx-speaker-padding);
@@ -4026,12 +4025,17 @@
 
 .desktop-tx-lane .timeline-annotation[data-text-flow='wrap'] {
   --tx-text-padding: clamp(2px, calc(var(--lane-height, 96px) / 12), 12px);
-  align-items: flex-start;
+  align-items: center;
   padding-block: var(--tx-text-padding);
   font-size: var(--tx-widget-preview-font, 14px);
-  padding-inline: 8px 0;
+  padding-inline: 0;
   min-width: 0;
   max-height: none;
+}
+
+.desktop-tx-lane
+  .timeline-annotation[data-text-flow='wrap']:not(:has(> .timeline-annotation-speaker-name)) {
+  padding-inline-start: 8px;
 }
 
 .desktop-tx-lane .timeline-annotation[data-text-flow='wrap'] > span.timeline-annotation-text {
@@ -4054,6 +4058,15 @@
   width: 100%;
   padding: 0;
   padding-inline-end: var(--timeline-segment-annotation-input-pad-end-icon-only);
+  line-height: 1.4;
+  max-height: 100%;
+}
+
+@supports (field-sizing: content) {
+  .timeline-annotation[data-text-flow='wrap'] textarea.timeline-annotation-input {
+    field-sizing: content;
+    height: auto;
+  }
 }
 
 .timeline-annotation[data-text-flow='wrap'][data-untimed='true']:has(textarea),
@@ -4068,6 +4081,7 @@
   width: var(--tx-widget-target);
   margin-inline-end: calc(var(--tx-widget-gap) * 2);
   height: 1lh;
+  translate: 0 var(--tx-first-line-offset, 0px);
   align-items: center;
 }
 
@@ -4086,13 +4100,13 @@
 }
 
 .timeline-annotation[data-text-flow='wrap']:has(.desktop-tx-retained-time-slot) {
-  align-items: flex-start;
+  align-items: center;
   padding-block: var(--tx-text-padding);
 }
 
 .timeline-annotation[data-text-flow='wrap']:has(.desktop-tx-retained-time-slot)
   .desktop-tx-retained-time-slot {
-  align-self: flex-start;
+  align-self: center;
 }
 
 .desktop-tx-addable-segment.is-text-layout > .timeline-annotation,

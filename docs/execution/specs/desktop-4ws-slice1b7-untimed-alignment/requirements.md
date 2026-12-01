@@ -63,3 +63,10 @@ source_of_truth: desktop-4ws-slice1b7-untimed-alignment-spec
 ## 5. 风险与依赖
 
 沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md)。拟新增默认 false 的 desktopTranscriptionUntimedEnabled；持久 payload／回执／exchange 先审计，需升版则同批 ADR／消费者／拒旧测试，不因列已存在而免审。Pixso 不通或未确认不实施；所有能力验收完成才关 #584，按 ADR-0051 删除完成规格。
+
+
+### 手测补充：正文居中与元数据反馈（2026-12-01）
+
+- 短语段的显示和输入内容均在层内垂直居中；长段换行后仍能在段内滚动，保留时间图标跟随首行。
+- 说话人背景贴合语段左边界，像素测宽与真实内边距一致。
+- 从正文编辑直接设置确信度或添加备注时，经现有保存/离开守卫安全退出目标编辑，更新立即呈现；失败及未知保存结果不得被关闭编辑器掩盖。

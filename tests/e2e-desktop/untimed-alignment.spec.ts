@@ -1520,6 +1520,84 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 }
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 centered paragraphs show metadata immediately after editing ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const [layer] = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const layerId = layer!.id;
+      const [unit] = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        name: '张三',
+      });
+      await desktopCall(page, session, 'speakers.assign', {
+        unitIds: [unit!.id],
+        speakerId: speaker.id,
+      });
+      await desktopCall(page, session, 'units.updateText', {
+        unitId: unit!.id,
+        textLayerId: layerId,
+        text: '继续测试',
+      });
+      await desktopCall(page, session, 'layers.setHeight', { id: layerId, laneHeight: 150 });
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      const card = page.locator(`.timeline-annotation[data-unit-id="${unit!.id}"]`).first();
+      const centered = async (selector: string) => {
+        await expect
+          .poll(() =>
+            card.evaluate((n, sel) => {
+              const field = n.querySelector(sel)!.getBoundingClientRect(),
+                box = n.getBoundingClientRect();
+              return Math.abs(field.y + field.height / 2 - box.y - box.height / 2);
+            }, selector),
+          )
+          .toBeLessThan(2);
+      };
+      await centered('.timeline-annotation-text');
+      expect(
+        await card.evaluate(
+          (n) =>
+            n.querySelector('[data-testid="speaker-name"]')!.getBoundingClientRect().left -
+            n.getBoundingClientRect().left -
+            parseFloat(getComputedStyle(n).borderLeftWidth),
+        ),
+      ).toBeLessThan(1);
+      await card.dblclick();
+      await centered('textarea');
+      await card.click({ button: 'right', position: { x: 4, y: 4 } });
+      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
+      await expect(card.locator('textarea')).toHaveCount(0);
+      await expect(card.locator('.timeline-annotation-self-certainty--certain')).toBeVisible();
+      await centered('.timeline-annotation-text');
+      await card.dblclick();
+      await card.getByRole('textbox').fill('安全保存后添加备注');
+      await card.click({ button: 'right', position: { x: 4, y: 4 } });
+      await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('textbox', { name: /Content|内容/ }).fill('立即显示备注');
+      await dialog.getByRole('button', { name: /^(Save note|保存备注)$/ }).click();
+      await expect(card.locator('.timeline-annotation-note-icon')).toBeAttached();
+      await expect(card.locator('textarea')).toHaveCount(0);
+      const saved = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      expect(saved.find((u) => u.id === unit!.id)?.text).toBe('安全保存后添加备注');
+      await page.screenshot({ path: test.info().outputPath(`centered-feedback-${locale}.png`) });
+    });
+  });
+
   test(`1b7 shared paragraph chrome and zoom stay consistent across media modes ${locale}`, async () => {
     await fixture(locale, async ({ page, session }) => {
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(

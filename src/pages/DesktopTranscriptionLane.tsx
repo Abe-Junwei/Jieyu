@@ -101,6 +101,7 @@ export function DesktopTranscriptionLane(props: {
   onEditBody: (unitId: string, text: string, savedText: string) => void;
   onComposeBody: (composing: boolean) => void;
   onCommitBody: () => void;
+  finishBodyEditFor?: readonly string[] | undefined;
   editRequest?: { layerId: string; unitId: string; nonce: string } | null;
   bodyDisabled?: boolean;
   onAddUntimed?: (layerId: string, unitId?: string) => void;
@@ -156,6 +157,11 @@ export function DesktopTranscriptionLane(props: {
 }) {
   const toast = useToast();
   const [editing, setEditing] = useState<LayerCardRef | null>(null);
+  useEffect(() => {
+    setEditing((current) =>
+      current && props.finishBodyEditFor?.includes(current.unitId) ? null : current,
+    );
+  }, [props.finishBodyEditFor]);
   const [focus, setFocus] = useState<LayerCardRef | null>(null);
   const [createLayerId, setCreateLayerId] = useState<string | null>(null);
   const [waveDrag, setWaveDrag] = useState(false);

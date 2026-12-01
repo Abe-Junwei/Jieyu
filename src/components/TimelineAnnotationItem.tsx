@@ -145,6 +145,31 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   const rendersInlineEditor = !content && !skipProcessing && isActive;
 
   useLayoutEffect(() => {
+    if (!retainedTime) return;
+    const field = textRef.current ?? textareaRef.current ?? editorRef.current;
+    const card = field?.closest<HTMLElement>('.timeline-annotation');
+    const slot = card?.querySelector<HTMLElement>('.desktop-tx-retained-time-slot');
+    if (!field || !card || !slot) return;
+    const align = () => {
+      const rect = field.getBoundingClientRect(),
+        target = slot.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(field).lineHeight);
+      const previous = parseFloat(card.style.getPropertyValue('--tx-first-line-offset')) || 0;
+      const offset = previous + rect.top + line / 2 - target.top - target.height / 2;
+      if (Number.isFinite(offset) && Math.abs(offset - previous) > 0.01)
+        card.style.setProperty('--tx-first-line-offset', `${offset}px`);
+    };
+    align();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(align);
+    observer?.observe(field);
+    observer?.observe(card);
+    return () => {
+      observer?.disconnect();
+      card.style.removeProperty('--tx-first-line-offset');
+    };
+  }, [retainedTime, rendersInlineEditor, textRef]);
+
+  useLayoutEffect(() => {
     if (!rendersInlineEditor) return;
     (textareaRef.current ?? editorRef.current)?.focus({ preventScroll: true });
   }, [rendersInlineEditor]);

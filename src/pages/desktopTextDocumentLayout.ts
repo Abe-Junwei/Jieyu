@@ -95,7 +95,7 @@ export function prepareDesktopTextDocument(
         : 0;
       // Shared identity and status slots are horizontal occupancy, never time coordinates.
       const chrome =
-        8 +
+        (speakerText ? 0 : 8) +
         badgeGutter +
         (unit.startMs !== null && unit.endMs !== null ? timeSlot : 0) +
         (unit.speakerId && layer.contentType !== 'translation' ? speakerSlot : 0);

@@ -81,6 +81,7 @@ function DesktopTranscriptionWorkspace() {
   const waveSkipRef = useRef<WaveSkip | null>(null);
   const waveDeleteRef = useRef<WaveSkip | null>(null);
   const [waveStage, setWaveStage] = useState<HTMLDivElement | null>(null);
+  const [finishBodyEditFor, setFinishBodyEditFor] = useState<readonly string[]>([]);
   const [waveMenu, setWaveMenu] = useState<WaveMenuState | null>(null);
   const [searchParams] = useSearchParams();
   const locate = readDesktopCorpusLocate(searchParams);
@@ -306,6 +307,13 @@ function DesktopTranscriptionWorkspace() {
     selectedUnitId: selection.selectedUnitId,
     selectedUnitIds: selection.selectedUnitIds,
     filterIds: visible.ids,
+    beforeMetadata: (unitIds, go) =>
+      oral.leave(() =>
+        draft.leave(() => {
+          setFinishBodyEditFor([...unitIds]);
+          go();
+        }),
+      ),
     refresh: () => read.refresh(),
   });
   const layerActions = useDesktopTranscriptionLayerController({
@@ -603,6 +611,7 @@ function DesktopTranscriptionWorkspace() {
                 selectedUnitIds={selection.selectedUnitIds}
                 bodyDraft={draft.draft}
                 editRequest={untimed.editRequest}
+                finishBodyEditFor={finishBodyEditFor}
                 bodyDisabled={untimed.bodyDisabled}
                 {...(featureFlags.desktopTranscriptionUntimedEnabled
                   ? { onAddUntimed: untimed.addAfter }
