@@ -7,6 +7,27 @@
   },
   "articles": [
     {
+      "id": "vad",
+      "source": "vad.md",
+      "state": "boundary",
+      "scenarios": [
+        "vad-desktop"
+      ],
+      "dictKeys": [
+        "transcription.toolbar.autoSegmentRun",
+        "transcription.toolbar.autoSegmentRunning",
+        "transcription.toolbar.autoSegmentCancel",
+        "transcription.toolbar.autoSegmentCancelled",
+        "transcription.projectMedia.vadDone",
+        "transcription.projectMedia.vadFailed",
+        "app.desktopTranscription.autoSegmentUnavailable",
+        "app.desktopTranscription.autoSegmentTooLong",
+        "app.desktopTranscription.autoSegmentEmpty",
+        "app.desktopTranscription.autoSegmentUnrefreshed",
+        "app.desktopTranscription.autoSegmentUnknown"
+      ]
+    },
+    {
       "id": "home",
       "source": "index.md",
       "state": "boundary",
@@ -171,6 +192,30 @@
     }
   ],
   "scenarios": [
+    {
+      "id": "vad-desktop",
+      "testFile": "tests/e2e-desktop/project-flow.spec.ts",
+      "testTitle": "VAD auto segment desktop write undo redo and reopen",
+      "sourcePaths": [
+        "src/pages/useDesktopTranscriptionAutoSegmentController.ts",
+        "src/pages/DesktopTranscriptionWorkspaceControls.tsx",
+        "src/pages/DesktopTranscriptionWorkspacePage.tsx",
+        "src/db/desktop/unitAutoSegment.ts",
+        "src/db/desktop/client.ts",
+        "src/db/desktop/operationContract.ts",
+        "src/db/desktop/mediaUrl.ts",
+        "src/services/vad/VadMediaBackend.ts",
+        "src/services/vad/VadMediaBackend.browser.ts",
+        "src/services/vad/WhisperXVadService.ts",
+        "src/workers/vadWorker.ts",
+        "src/utils/vadWorkerInferenceUtils.ts",
+        "src/utils/desktopWaveform.ts",
+        "electron/mediaWaveformPeaks.ts",
+        "electron/desktopFfmpeg.ts",
+        "src/styles/pages/desktop-transcription-workspace.css",
+        "src/styles/pages/transcription-waveform.css"
+      ]
+    },
     {
       "id": "save-close-reopen",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",

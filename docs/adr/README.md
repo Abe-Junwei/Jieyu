@@ -13,7 +13,7 @@ source_of_truth: decision-index
 
 ## 编号
 
-下一号是 **0150**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+下一号是 **0152**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 `adr-*` 那一组自称 ADR-001–007，序列已关闭。
 
@@ -93,6 +93,7 @@ source_of_truth: decision-index
 - [0117：当前激活语段用输入焦点的圆角灰边，保留主题浅底](./0117-active-segment-uses-input-focus-chrome.md)
 - [0132：多层正文共享时间语段并恢复旧版拖建路由](./0132-layer-scoped-transcription-and-legacy-create-routing.md)
 - [0146：左轨展开钮与导航同栅格](./0146-left-rail-pane-toggle-matches-nav-grid.md)
+- [0151：左轨功能面板按钮常驻](./0151-left-rail-pane-toggle-stays-visible.md)
 - [0147-toast-design-follows-current-implementation.md：公共 Toast 设计以当前实现反向同步](./0147-toast-design-follows-current-implementation.md)
 - [0145：审过的合成教学图可窄范围进入 user-guide Git](./0145-formal-user-guide-synthetic-images-in-git.md)
 - [0143：命令行只是操作合同的另一个入口](./0143-cli-is-another-door-to-the-operation-contract.md)

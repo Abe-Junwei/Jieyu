@@ -33,6 +33,22 @@
           "anchor": "switch-workspace"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-01-vad-guide",
+      "sequence": 2,
+      "version": "1.1.0",
+      "date": "2026-12-01",
+      "changes": [
+        {
+          "id": "desktop-vad-guide",
+          "kind": "tutorial",
+          "title": "在转写层用 VAD 自动分段",
+          "summary": "先检测语音区间，只在当前转写层的空白处建段；了解取消、整批撤销、录音长度限制及异常后的核对方法。",
+          "articleId": "vad",
+          "anchor": "run"
+        }
+      ]
     }
   ]
 }
