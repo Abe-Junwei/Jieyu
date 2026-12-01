@@ -88,3 +88,13 @@ depends_on:
 - `tests/e2e-desktop/playback-views.spec.ts`按`1c-1/2/3/4a/4b`命名；1c-3复跑既有`spectrogram or split keeps zoom`并补浅深×宽窄截图/滚动/播放，PNG留CI artifact、不入git。
 - 纯函数/控制器测偏好、范围、迟到回调、KeybindingService有效keymap冲突、DTO与编辑目标；相关旧回归、精稿实图与用户抽验分开记账。
 - 每片具体门禁见tasks；全量desktop-flow交CI，本机只grep。1c-3在main97335fd1既有Electron1/1（4.7s）是已有历史证据，不替代新增暗色/窄窗抽验。
+
+## 7. D0盘点与迁移决定（2026-12-01；精稿待确认）
+- 运行时依赖图：VerticalView → EditorContext/GroupList/verticalChrome/useLayerSegments → LayerSegmentQueryService/旧db；GroupList → TimelineLaneDraftEditorCell/TimelineTranslationAudioControls → 旧编辑与录音编排。整体不复用；React/Locale/DTO类型边单独保留，不能把混合import全算type-only。
+- 投影依赖图：buildVerticalReadingGroups/verticalReadingHostFilter/helpers → db/types的树父函数/translationHostLinkQuery/宿主查询/LayerOrderingService；helpers还带TimelineBadges。其时间重叠猜关联和同文合组不适合桌面身份合同，桌面重写最小DTO投影，不导入这些运行时模块。
+- 桌面读图：DesktopProjectRead.layers/links → 以hostLayerId/parentUnitId/unitId关联、sortOrder保序；symbolic-association按同unitId，独立译文段按parentUnitId，禁止时间猜测；缺译保空格，多宿主仅显式宿主，筛选沿现有viewModel，未标时间保留。
+- 写图确定：两侧editor → textKey(layerId,unitId) → 既有draft.edit/commit/leave → layerTextStore → read.saveText → updateUnitText/同事务正文与撤销 → unit.textSaved → Query刷新 → 关闭重开读回。独立译文段写自身ID；空关联格写源unitId+译文textLayerId，不创建虚假时间段。
+- 订阅/草稿：不复用旧useLayerSegments的订阅与旧context草稿；共享现有单一DesktopDraftGuard/IME/500ms/失败离开守卫，复用播放时钟订阅并清理；只卸载视图、不卸载媒体或draft宿主。
+- 断言映射：suite-a选择/宿主/缺译/状态标记→投影+1c-4a；suite-b一对多/共享目标/源译双编/取消/失败→投影+1c-4b；suite-c多宿主/失配/外部选中/键盘→投影+1c-4a/4b；suite-d层菜单沿既有入口。录音/STT、布局分隔器等旧附带功能不整体移植，沿既有独立入口，未宣称迁完。
+- 五项旧台账维持未关账：spectrogram→1c-3；playback-speed-loop/playback-defaults→1c-1；jkl-shuttle→回听替代倒放（已获用户确认）；vertical-paired-view→4a/4b。逐项实际证据后再标ported，不因本次盘点勾选。
+- 精稿新增Pixso `168:1`，播放浅/深/窄、倍率/循环提示、两列对读及恢复跟随已实看；用户确认仍待回执。D0已明确读写边界与复用决定，4a实施前复核新增投影测试及完整传递依赖隔离。
