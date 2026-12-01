@@ -8,6 +8,7 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
     if (!enabled || !card?.closest('.desktop-tx-lane')) return;
     const originals = new Map<HTMLElement, string | null>();
     let pressed = false;
+    let altDown = false;
     const restore = (node: HTMLElement) => {
       if (!originals.has(node)) return;
       if (node.matches(':popover-open')) node.hidePopover();
@@ -20,7 +21,9 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
     const update = () => {
       for (const node of originals.keys()) if (!card.contains(node)) restore(node);
       // Native popovers sit in the top layer above dialogs/menus; yield while those are open.
+      // Also yield for the whole Alt press so Alt-drag create hits the track, not a widget.
       if (
+        altDown ||
         document.querySelector(
           '.context-menu, .dialog-shell, [role="dialog"], [role="menu"].context-menu',
         )
@@ -123,7 +126,19 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       schedule();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Alt') yieldForChrome();
+      if (event.key !== 'Alt' || altDown) return;
+      altDown = true;
+      yieldForChrome();
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== 'Alt') return;
+      altDown = false;
+      schedule();
+    };
+    const clearAlt = () => {
+      if (!altDown) return;
+      altDown = false;
+      schedule();
     };
     // Focus can leave the card on pointerdown; keep its controls until the click completes.
     card.addEventListener('pointerdown', hold, true);
@@ -132,6 +147,8 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
     window.addEventListener('pointermove', followPointer);
     window.addEventListener('contextmenu', yieldForChrome, true);
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', clearAlt);
     card.addEventListener('focusin', schedule);
     card.addEventListener('focusout', schedule);
     window.addEventListener('scroll', schedule, true);
@@ -144,6 +161,8 @@ export function useTimelineWidgetOverflow(enabled: boolean) {
       window.removeEventListener('pointermove', followPointer);
       window.removeEventListener('contextmenu', yieldForChrome, true);
       window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', clearAlt);
       cancelAnimationFrame(frame);
       resize?.disconnect();
       mutation.disconnect();
