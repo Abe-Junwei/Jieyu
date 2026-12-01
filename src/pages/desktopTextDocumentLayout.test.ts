@@ -42,7 +42,8 @@ it('caps width without shrinking fonts and gives short editors temporary space',
   const full = desktopTextDocumentLayout([tx], new Set(['tx']), 100, measure);
   const compact = desktopTextDocumentLayout([tx], new Set(['tx']), 25, measure);
   expect(full.frames.get('tx\nb')!.width).toBe(480);
-  expect(compact.frames.get('tx\nb')!.width).toBe(120);
+  expect(compact.frames.get('tx\nb')!.width).toBeGreaterThanOrEqual(120);
+  expect(compact.frames.get('tx\nb')!.width).toBeLessThan(160);
   const edit = desktopTextDocumentLayout(
     [tx],
     new Set(['tx']),

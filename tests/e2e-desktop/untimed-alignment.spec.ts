@@ -1504,6 +1504,49 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(textBox!.x).toBeGreaterThanOrEqual(clockBox!.x + clockBox!.width);
       await expect(first.locator('.timeline-annotation-note-icon')).toBeVisible();
       await expect(first.locator('.timeline-annotation-self-certainty')).toBeVisible();
+      const sizes = await first.evaluate((card) => {
+        const original = card.getAttribute('style');
+        const read = () => {
+          const time = card.querySelector('.desktop-tx-retained-time-icon svg')!;
+          const target = card.querySelector('.desktop-tx-retained-time-icon')!;
+          const certainty = card.querySelector('.timeline-annotation-self-certainty')!;
+          const note = card.querySelector('.timeline-annotation-note-icon')!;
+          const text = card.querySelector('.timeline-annotation-text')!;
+          const timeBox = time.getBoundingClientRect(),
+            textBox = text.getBoundingClientRect();
+          return {
+            icon: timeBox.width,
+            certainty: certainty.getBoundingClientRect().width,
+            target: target.getBoundingClientRect().width,
+            note: note.getBoundingClientRect().width,
+            gap: textBox.left - timeBox.right,
+            firstLineCenter: Math.abs(
+              timeBox.y +
+                timeBox.height / 2 -
+                textBox.y -
+                parseFloat(getComputedStyle(text).lineHeight) / 2,
+            ),
+          };
+        };
+        try {
+          card.style.fontSize = '14px';
+          const small = read();
+          card.style.fontSize = '36px';
+          return { small, large: read() };
+        } finally {
+          if (original === null) card.removeAttribute('style');
+          else card.setAttribute('style', original);
+        }
+      });
+      for (const size of [sizes.small, sizes.large]) {
+        expect(size.gap).toBeGreaterThanOrEqual(8);
+        expect(Math.abs(size.icon - size.certainty)).toBeLessThan(1);
+        expect(Math.abs(size.target - size.note)).toBeLessThan(1);
+        expect(size.firstLineCenter).toBeLessThan(2);
+      }
+      expect(sizes.large.icon).toBeGreaterThan(sizes.small.icon);
+      expect(sizes.large.gap).toBeGreaterThan(sizes.small.gap);
+
       await page.screenshot({ path: test.info().outputPath(`text-status-speaker-${locale}.png`) });
 
       await first.click();

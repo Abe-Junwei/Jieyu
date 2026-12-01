@@ -74,6 +74,11 @@ export function prepareDesktopTextDocument(
       'normal 400 14px sans-serif',
     );
     const glyphWidth = measure('汉字宽度', font) - TIMELINE_SEGMENT_TEXT_CHROME_PX;
+    // Match the existing badge scale and targets in desktop-transcription-workspace.css.
+    const scale = Math.max(0.875, Math.min(1.5, 0.75 + (layer.displayFontSize ?? 14) / 52));
+    const target = Math.max(24, 24 * scale);
+    const badgeGutter = target + 10 * scale;
+    const timeSlot = target + 8 * scale;
     for (const unit of layer.units) {
       const range = ranges.get(unit.id);
       if (!range) continue;
@@ -81,9 +86,9 @@ export function prepareDesktopTextDocument(
       const text = unit.text;
       // Speaker strip, leading retained-time slot, and the existing right badge gutter.
       const chrome =
-        16 +
-        24 +
-        (unit.startMs !== null && unit.endMs !== null ? 24 : 0) +
+        8 +
+        badgeGutter +
+        (unit.startMs !== null && unit.endMs !== null ? timeSlot : 0) +
         (unit.speakerId && layer.contentType !== 'translation' ? 40 : 0);
       const minimum = glyphWidth + chrome;
       const natural =

@@ -279,7 +279,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           </span>
         ) : null}
         {retainedTime ? (
-          <span className="desktop-tx-retained-time-slot">
+          <div className="desktop-tx-retained-time-slot">
             {!rendersInlineEditor ? (
               <IconTipButton
                 className="desktop-tx-retained-time-icon"
@@ -289,7 +289,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
                 <JieyuIcon name="ListClock" />
               </IconTipButton>
             ) : null}
-          </span>
+          </div>
         ) : null}
         {skipProcessing ? (
           <span className="timeline-annotation-skipped-label">

@@ -4020,7 +4020,10 @@
   padding-block: 12px;
   font-size: 14px;
   line-height: 1.5;
-  padding-inline: 8px 32px;
+  padding-inline: 8px
+    calc(
+      var(--tx-widget-target) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap)
+    );
   min-width: 0;
   max-height: 108px;
 }
@@ -4063,19 +4066,21 @@
 .desktop-tx-retained-time-slot {
   display: inline-flex;
   align-self: center;
-  flex: 0 0 24px;
-  width: 24px;
+  flex: 0 0 var(--tx-widget-target);
+  width: var(--tx-widget-target);
+  margin-inline-end: calc(var(--tx-widget-gap) * 2);
   height: 1lh;
   align-items: center;
 }
 
 .desktop-tx-retained-time-icon {
-  --tx-widget-icon: var(--jieyu-icon-size-md);
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  width: 24px;
-  height: 24px;
+  justify-content: center;
+  width: var(--tx-widget-target);
+  height: var(--tx-widget-target);
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -4141,7 +4146,10 @@
 .desktop-tx-lane
   [data-text-layout='true']
   .timeline-annotation:has(> .timeline-annotation-speaker-name) {
-  padding-inline: 0 32px;
+  padding-inline: 0
+    calc(
+      var(--tx-widget-target) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap)
+    );
 }
 
 .desktop-tx-lane:has(~ .desktop-tx-lane) [data-text-layout='true'] {
