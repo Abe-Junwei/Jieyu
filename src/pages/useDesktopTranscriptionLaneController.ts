@@ -110,6 +110,14 @@ export function useDesktopTranscriptionLaneController(input: {
     };
   }, [input.desktopCall, input.manuscriptId, input.sessionId, locale, toast]);
 
+  const menu = useMemo(
+    () =>
+      speakerMenuOrder(
+        speakers,
+        (input.layers ?? []).flatMap((layer) => layer.units),
+      ),
+    [speakers, input.layers],
+  );
   const layouts = useMemo(() => {
     const out = new Map<string, SpeakerLaneLayout>();
     for (const layer of input.layers ?? []) {
@@ -210,10 +218,7 @@ export function useDesktopTranscriptionLaneController(input: {
         speakerId === null
           ? ''
           : (speakers.find((speaker) => speaker.id === speakerId)?.name ?? ''),
-      menu: speakerMenuOrder(
-        speakers,
-        (input.layers ?? []).flatMap((layer) => layer.units),
-      ),
+      menu,
       setMode: (layerId: string, mode: SpeakerLaneMode) => {
         const manuscriptId = latest.current.manuscriptId;
         setModes((current) => {
@@ -260,7 +265,7 @@ export function useDesktopTranscriptionLaneController(input: {
         ? createElement(Fragment, null, speaker.dialog, metadata.dialog)
         : null,
     };
-  }, [input.layers, layouts, locale, locks, modes, speakers, toast, speaker, metadata]);
+  }, [menu, input.layers, layouts, locale, locks, modes, speakers, toast, speaker, metadata]);
 }
 
 function readMode(manuscriptId: string): string | null {
