@@ -13,7 +13,7 @@ depends_on:
 
 ## 1. 成熟方案扫描 / Research
 
-- 盘点基线main `97335fd1`；#701需开工重新核对并纳入，不凭本记录推断其当前合并状态。
+- 盘点基线main `97335fd1`；用户于2026-12-01豁免#701基线开工关口（G1），不凭豁免推断其合并/验证状态；1c-2分轨验收仍保留。
 - MediaController已有倍率/音量/循环、playRegion、三态视图；倍率初始1未读默认值；峰值总览强制波形。代码存在不等于完整验收。
 - `settingsHelpers`/`settingsConstants`已有`jieyu:default-playback-rate`；复用key，隔离无旧依赖的读写，不造第二套偏好。
 - `playbackKeys`只派发playPause/playSegment并排除输入/按钮；旧JKL经ReadyWorkspace接入，不能挂第二监听照搬。
@@ -21,7 +21,7 @@ depends_on:
 - [ELAN选区播放](https://www.mpi.nl/corpus/html/elan/ch04s07s02.html)与[Audacity循环](https://manual.audacityteam.org/man/playback.html)：适配明确范围和同一播放时钟，不另造计时器。
 - [Adobe JKL](https://helpx.adobe.com/premiere/desktop/render-and-export/render-sequences-for-playback/play-active-sequence-in-program-monitor.html)供行业对照；用户已选择回听，不照搬倒放/加速。[MDN负倍率限制](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/playbackRate)仅为旧方案背景；倒放spike已撤销。
 - 频谱复用已装wavesurfer的[官方插件](https://wavesurfer.xyz/docs/modules/plugins_spectrogram)与现有视口，拒绝第二FFT/播放器、全量复制长录音PCM、视图各存一份草稿。
-- 结论：适配既有媒体/偏好/身份投影，无新增依赖/schema；既有频谱只验收。规划不授权实现，精稿与G1–G3仍是关口。
+- 结论：适配既有媒体/偏好/身份投影，无新增依赖/schema；既有频谱只验收。用户已明确跳过G1/G2，精稿与G3仍是开工关口；D0仍是4a独立关口。
 
 ## 2. 已确认行为与调用顺序
 
