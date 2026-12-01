@@ -195,6 +195,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
     try {
       await stubFolderDialog(app, copy);
       const page = await app.firstWindow();
+      await page.setViewportSize({ width: 800, height: 573 });
       await rememberChosenSession(app);
       await page.getByRole('button', { name: openFolder }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
@@ -379,8 +380,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await resizeSpeakerLane(page, sessionId, manuscriptId, layerId);
       const createdIds: { id: string; speakerId: string }[] = [];
       for (const [id, from, to, sourceId, speakerId] of [
-        [layerId, 0.9, 1.0, target.id, ada.id],
-        [layerId, 1.2, 1.4, other.id, bai.id],
+        [layerId, 1.0, 1.15, target.id, ada.id],
+        [layerId, 1.3, 1.5, other.id, bai.id],
         [linked.id, 1.6, 1.8, other.id, bai.id],
       ] as const) {
         if (id === linked.id) {
@@ -395,13 +396,20 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           .locator(`[data-layer-id="${id}"] .timeline-annotation[data-unit-id="${sourceId}"]`)
           .first();
         await expect(card).toBeVisible();
+        await card.scrollIntoViewIfNeeded();
+        await page.keyboard.down('Alt');
         const trackBox = await track.boundingBox();
         const cardBox = await card.boundingBox();
         if (!trackBox || !cardBox) throw new Error('speaker track geometry missing');
-        const y = cardBox.y + cardBox.height / 2;
+        const y = Math.floor(cardBox.y + cardBox.height / 2);
         const before = await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId });
-        await page.keyboard.down('Alt');
-        await page.mouse.move(trackBox.x + (trackBox.width * from) / 2, y);
+        const pressX = Math.floor(trackBox.x + (trackBox.width * from) / 2);
+        // Use an actual empty gap, not an existing card's platform-rounded end pixel.
+        await expect.poll(() => track.evaluate((node, point) => {
+          const hit = document.elementFromPoint(point.x, point.y);
+          return hit === node ? 'track' : hit?.outerHTML.slice(0, 300) ?? 'outside viewport';
+        }, { x: pressX, y })).toBe('track');
+        await page.mouse.move(pressX, y);
         await page.mouse.down();
         await page.mouse.move(trackBox.x + (trackBox.width * to) / 2, y, { steps: 8 });
         await page.mouse.up();
