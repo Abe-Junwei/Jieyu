@@ -10,10 +10,10 @@ test('manual: visual guide images open at original pixels offline and keep stati
     await expect.poll(() => app.context().pages().some(page => page.url().startsWith('jieyu-help:'))).toBe(true);
     const help = app.context().pages().find(page => page.url().startsWith('jieyu-help:'))!;
     await help.route(/^https?:/, route => route.abort());
-    await help.goto('jieyu-help://local/recording.html');
+    await help.goto('jieyu-help://local/transcription-workspace.html');
     // desktop-selector-locale: the user guide is intentionally Chinese in both app locales.
-    await expect(help.locator('.vp-doc h1')).toHaveText('录音与转写');
-    await expect(help.locator('.guide-teaching-figure')).toHaveCount(9);
+    await expect(help.locator('.vp-doc h1')).toHaveText('转写工作区');
+    await expect(help.locator('.guide-teaching-figure')).toHaveCount(1);
     expect(await help.locator('.guide-image-frame > img').evaluateAll(images => images.every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
     await help.screenshot({ path: info.outputPath('visual-guide-article.png') });
     // desktop-selector-locale: Chinese teaching image caption and controls.
@@ -57,6 +57,16 @@ test('manual: visual guide images open at original pixels offline and keep stati
     await expect.poll(() => help.evaluate(() => innerWidth)).toBe(480);
     expect(await help.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await help.screenshot({ path: info.outputPath('visual-guide-narrow.png') });
+    for (const page of [
+      { path: 'transcription-segments.html', heading: '句段：调整、拆分与合并', figures: 4 },
+      { path: 'transcription-extended.html', heading: '扩展编辑', figures: 4 },
+    ]) {
+      await help.goto(`jieyu-help://local/${page.path}`);
+      await expect(help.locator('.vp-doc h1')).toHaveText(page.heading);
+      await expect(help.locator('.guide-teaching-figure')).toHaveCount(page.figures);
+      expect(await help.locator('.guide-image-frame > img').evaluateAll(images => images.every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+      expect(await help.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
     await help.goto('jieyu-help://local/save-recovery.html');
     // desktop-selector-locale: accessible name of the static Chinese decision diagram.
     await expect(help.getByRole('img', { name: '根据保存状态选择下一步' })).toBeVisible();
