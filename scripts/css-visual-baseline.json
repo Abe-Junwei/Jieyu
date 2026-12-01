@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T15:17:17.854Z",
-  "aggregate": "db202f6307fb22cc535d583a377a368c47f2d37e6d93d3957a6457e9e43fa86c",
+  "generatedAt": "2026-12-01T16:01:54.270Z",
+  "aggregate": "499b13aa9dc297a2af72c0069197e2e54e1a11e458201be9221e3ec4d360bfa8",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -13,7 +13,7 @@
     "src/styles/foundation/control-primitives.css": "45d9aa8a36195092352e38c42579c6dcc4ec667c7d2557d6176dc0d78a8ee8c4",
     "src/styles/foundation/dialog-shell.css": "003b970a1fc75d9f53fc61bd093770eef68d1b4b222149d4cef7101bde6611f1",
     "src/styles/foundation/global-toast.css": "af53a8828f0faaaba0c0e2fefa1e29589305e65c6990e041b51080c22ef4d71d",
-    "src/styles/foundation/jieyu-icon.css": "8c98bd70c07cde0652c275c43c6639c36e29da612077a7f1aa8ba577a733d3cb",
+    "src/styles/foundation/jieyu-icon.css": "f6d0a4fca837326fd47e6ae731de5848a632061efe2191f2de2b05bd405b17e1",
     "src/styles/foundation/language-asset-section-contract.css": "0a55099469b806e59c9ac92a4395aff1c69a48c20e935241f30e6ba18b0f0ee8",
     "src/styles/foundation/media-controls.css": "b02373b1d053080492a5c88cbdb2290d4111768b7c46d61b41553b308823f048",
     "src/styles/foundation/panel-design-presets.css": "bb838e52dd06701ac0b41f66ea64e39c9a79f200490b5964ed065d10c2e9dba6",

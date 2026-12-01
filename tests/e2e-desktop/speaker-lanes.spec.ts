@@ -342,6 +342,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
       expect(new Set(tops).size).toBeGreaterThan(1);
       await closeMenu(page);
+      await page.mouse.move(0, 0);
+      await expect(page.locator('.jieyu-icon-tip')).toHaveCount(0);
       const mainCard = page
         .locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`)
         .first();
