@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AiPromptContext } from './chatDomain.types';
 import { addAiTraceObserver } from '../../observability/aiTrace';
 import { addMetricObserver } from '../../observability/metrics';
 import {
@@ -2157,6 +2158,9 @@ describe('executeLocalContextToolCall get_unit_linguistic_memory', () => {
     const ref = { current: 0 };
     const context = {
       shortTerm: {
+        workspaceTextId: 'text-1',
+        currentMediaId: 'media-1',
+        selectedLayerId: 'layer-tr',
         localUnitIndex: [
           {
             id: 'utt-1',
@@ -2360,6 +2364,19 @@ describe('executeLocalContextToolCall get_unit_linguistic_memory', () => {
     expect(payload.coverage.tokenWithPosCount).toBe(1);
     expect(payload.coverage.morphemeCount).toBe(1);
     expect(payload._readModel.unitIndexComplete).toBe(true);
+    for (const scope of ['current_track', 'current_scope', 'track', 'current']) {
+      const scoped = await executeLocalContextToolCall(
+        { name: 'get_unit_linguistic_memory', arguments: { unitId: 'utt-1', scope } },
+        context,
+        ref,
+      );
+      expect(scoped.ok).toBe(true);
+      expect(scoped.result).toMatchObject({
+        unit: { id: 'utt-1', notes: [{ id: 'note-u' }] },
+        sentence: { translations: payload.sentence.translations },
+        tokens: payload.tokens,
+      });
+    }
   });
 
   it('reads linguistic memory via Dexie tables even when layer collection adapters are unavailable', async () => {
@@ -2430,52 +2447,89 @@ describe('executeLocalContextToolCall get_unit_linguistic_memory', () => {
     expect((result.result as { unit: { id: string } }).unit.id).toBe('utt-safe');
   });
 
-  it('refuses another project’s unit and a project scope with no text (#648)', async () => {
-    const ref = { current: 0 };
-    const get = vi.fn(async () => ({
-      id: 'utt-other',
-      layerId: 'layer-tr',
-      textId: 'text-2',
-      mediaId: 'media-1',
-      startTime: 0,
-      endTime: 1,
-      unitType: 'unit',
-    }));
-    mockGetDb.mockResolvedValue({
-      dexie: {
-        transaction: vi.fn(async (_mode: unknown, ...args: Array<unknown>) => {
-          const callback = args[args.length - 1];
-          if (typeof callback !== 'function') throw new Error('transaction callback missing');
-          return callback();
-        }),
-        layer_units: { get },
-        unit_tokens: {
-          where: vi.fn(() => ({ equals: vi.fn(() => ({ toArray: vi.fn(async () => []) })) })),
+  it.each(['project', 'current_track', 'current_scope', 'track', 'current'])(
+    'refuses another text’s notes with an omitted or empty index: %s (#648, #668)',
+    async (scope) => {
+      const ref = { current: 0 };
+      const get = vi.fn(async () => ({
+        id: 'utt-other',
+        layerId: 'layer-tr',
+        textId: 'text-2',
+        mediaId: 'media-1',
+        startTime: 0,
+        endTime: 1,
+        unitType: 'unit',
+      }));
+      mockGetDb.mockResolvedValue({
+        dexie: {
+          transaction: vi.fn(async (_mode: unknown, ...args: Array<unknown>) => {
+            const callback = args[args.length - 1];
+            if (typeof callback !== 'function') throw new Error('transaction callback missing');
+            return callback();
+          }),
+          layer_units: { get },
+          unit_tokens: {
+            where: vi.fn(() => ({ equals: vi.fn(() => ({ toArray: vi.fn(async () => []) })) })),
+          },
+          user_notes: {
+            where: vi.fn(() => ({
+              equals: vi.fn(() => ({
+                toArray: vi.fn(async () => [
+                  {
+                    id: 'foreign-note',
+                    content: { eng: 'Another text’s private note' },
+                    updatedAt: '',
+                  },
+                ]),
+              })),
+            })),
+          },
         },
-      },
-      collections: {},
-    });
-    mockListUnitTextsByUnit.mockResolvedValue([]);
-    const call = (context: { shortTerm: { workspaceTextId?: string }; longTerm: object }) =>
-      executeLocalContextToolCall(
-        {
-          name: 'get_unit_linguistic_memory',
-          arguments: { unitId: 'utt-other', includeNotes: false, includeMorphemes: false },
-        },
-        context,
-        ref,
-      );
+        collections: {},
+      });
+      mockListUnitTextsByUnit.mockResolvedValue([]);
+      const call = (context: AiPromptContext) =>
+        executeLocalContextToolCall(
+          {
+            name: 'get_unit_linguistic_memory',
+            arguments: { unitId: 'utt-other', scope, includeNotes: true, includeMorphemes: false },
+          },
+          context,
+          ref,
+        );
 
-    const missing = await call({ shortTerm: {}, longTerm: {} });
-    expect(missing.ok).toBe(false);
-    expect(missing.error).toContain('unit not found');
-    expect(get).not.toHaveBeenCalled();
-
-    const foreign = await call({ shortTerm: { workspaceTextId: 'text-1' }, longTerm: {} });
-    expect(foreign.ok).toBe(false);
-    expect(foreign.result).toBeNull();
-    expect(foreign.error).toContain('unit not found');
-  });
+      const localHit = {
+        id: 'utt-other',
+        kind: 'unit' as const,
+        layerId: 'layer-tr',
+        textId: 'text-1',
+        mediaId: 'media-1',
+        startTime: 0,
+        endTime: 1,
+        text: 'stale current-text row',
+      };
+      for (const localUnitIndex of [undefined, [], [localHit]]) {
+        const foreign = await call({
+          shortTerm: {
+            workspaceTextId: 'text-1',
+            currentMediaId: 'media-1',
+            selectedLayerId: 'layer-tr',
+            ...(localUnitIndex ? { localUnitIndex } : {}),
+          },
+          longTerm: {},
+        });
+        expect(foreign.result).toBeNull();
+        expect(foreign.ok).toBe(false);
+        expect(foreign.error).toContain('unit not found');
+        if (scope !== 'project' && !localUnitIndex?.length) expect(get).not.toHaveBeenCalled();
+      }
+      get.mockClear();
+      const missing = await call({ shortTerm: {}, longTerm: {} });
+      expect(missing.ok).toBe(false);
+      expect(missing.error).toContain('unit not found');
+      expect(get).not.toHaveBeenCalled();
+    },
+  );
 });
 
 function makeLocalUnitIndexRows(count: number) {
