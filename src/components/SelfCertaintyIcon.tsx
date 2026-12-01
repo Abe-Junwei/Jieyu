@@ -11,7 +11,7 @@ interface SelfCertaintyIconProps {
 }
 
 const ICON: Record<UnitSelfCertainty, string> = {
-  certain: 'CircleCheck',
+  certain: 'Check',
   not_understood: 'CircleQuestionMark',
   uncertain: 'CircleDashedCheck',
 };
@@ -41,7 +41,14 @@ export function SelfCertaintyIcon({
       title={title}
       {...certaintyStyleProps}
     >
-      <JieyuIcon name={ICON[certainty]} className="jieyu-icon--certainty" />
+      <JieyuIcon
+        name={ICON[certainty]}
+        className={
+          certainty === 'certain'
+            ? 'jieyu-icon--certainty jieyu-icon--certainty-tick'
+            : 'jieyu-icon--certainty'
+        }
+      />
     </span>
   );
 }

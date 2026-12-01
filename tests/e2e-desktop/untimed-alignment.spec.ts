@@ -2068,6 +2068,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             certainty: certainty.getBoundingClientRect().width,
             target: target.getBoundingClientRect().width,
             note: note.getBoundingClientRect().width,
+            noteIcon:
+              note.getBoundingClientRect().width -
+              parseFloat(getComputedStyle(note).paddingLeft) -
+              parseFloat(getComputedStyle(note).paddingRight),
             gap: textBox.left - timeBox.right,
             firstLineCenter: Math.abs(
               timeBox.y +
@@ -2089,7 +2093,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       for (const size of [sizes.small, sizes.large]) {
         expect(size.gap).toBeGreaterThanOrEqual(8);
-        expect(Math.abs(size.icon - size.certainty)).toBeLessThan(1);
+        expect(size.certainty).toBeLessThan(size.icon);
+        expect(size.certainty).toBeGreaterThanOrEqual(10);
+        expect(size.certainty).toBeLessThanOrEqual(18);
+        expect(Math.abs(size.noteIcon - size.certainty)).toBeLessThan(1);
         expect(Math.abs(size.target - size.note)).toBeLessThan(1);
         expect(size.firstLineCenter).toBeLessThan(2);
       }

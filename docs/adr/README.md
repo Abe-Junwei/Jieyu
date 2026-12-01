@@ -94,6 +94,7 @@ source_of_truth: decision-index
 - [0132：多层正文共享时间语段并恢复旧版拖建路由](./0132-layer-scoped-transcription-and-legacy-create-routing.md)
 - [0146：左轨展开钮与导航同栅格](./0146-left-rail-pane-toggle-matches-nav-grid.md)
 - [0151：左轨功能面板按钮常驻](./0151-left-rail-pane-toggle-stays-visible.md)
+- [0152：语段徽标改为例外优先线框，时间并入说话人胶囊](./0152-segment-badges-exception-first-outlines.md)
 - [0147-toast-design-follows-current-implementation.md：公共 Toast 设计以当前实现反向同步](./0147-toast-design-follows-current-implementation.md)
 - [0145：审过的合成教学图可窄范围进入 user-guide Git](./0145-formal-user-guide-synthetic-images-in-git.md)
 - [0143：命令行只是操作合同的另一个入口](./0143-cli-is-another-door-to-the-operation-contract.md)
@@ -233,6 +234,6 @@ R1 的字段编码留在[执行规格](../execution/specs/annotation-graph-rebui
 
 - [0147-layer-scoped-transcriber-certainty.md：人工确信度按正文层保存](./0147-layer-scoped-transcriber-certainty.md)
 
-- [ADR-0148：人工确信程度采用完整 Lucide 实底徽标](./0148-transcriber-certainty-lucide-solid-badges.md)
+- [ADR-0148：人工确信程度采用完整 Lucide 实底徽标](./0148-transcriber-certainty-lucide-solid-badges.md)（已被 ADR-0152 替代）
 
 - [ADR-0149：正文编辑保留人工确信判断](./0149-text-edits-preserve-transcriber-certainty.md)（承接 `0147-layer-scoped-transcriber-certainty.md`）

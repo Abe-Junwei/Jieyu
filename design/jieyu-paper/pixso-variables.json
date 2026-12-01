@@ -1,6 +1,6 @@
 {
   "$comment": "生成文件，不要手改。改 src/styles/tokens.css 后运行 `npm run build:od-tokens`，再由代理同步到 Pixso（ADR-0118）。",
-  "sourceSha256": "ccc4e0cd4bd329515dbd4ab3455726854ef609d08bd63b33600cbc85505b611f",
+  "sourceSha256": "6a6c72ffcf205d10d2aef54b4d830e542ad460bcac319f3ee1097264a103bc00",
   "bodySha256": "61b116b4f0416858855a8530a03f9dda7c5410542e1e6b7e2488ec817cff8a23",
   "variableSets": {
     "颜色": {

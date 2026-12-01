@@ -3155,8 +3155,9 @@
 }
 
 .desktop-tx-lane .timeline-annotation {
+  --tx-badge-icon: clamp(10px, calc(12px * var(--tx-widget-scale)), min(18px, calc(100cqh - 8px)));
   --tx-widget-cycle: 0px;
-  --timeline-annotation-side-stack-size: var(--tx-widget-icon);
+  --timeline-annotation-side-stack-size: var(--tx-badge-icon);
   --timeline-annotation-side-stack-top: var(--tx-widget-gap);
   --timeline-annotation-side-stack-bottom: max(6px, var(--tx-widget-gap));
   --timeline-annotation-side-stack-right: max(6px, calc(6px * var(--tx-widget-scale)));
@@ -3185,15 +3186,21 @@
   box-sizing: border-box;
   width: var(--tx-widget-target);
   height: var(--tx-widget-target);
-  padding: calc((var(--tx-widget-target) - var(--tx-widget-icon)) / 2);
+  padding: calc((var(--tx-widget-target) - var(--tx-badge-icon)) / 2);
   bottom: var(--timeline-annotation-side-stack-bottom);
   inset-inline-end: var(--timeline-annotation-side-stack-right);
+  color: var(--border-control);
+  filter: none;
+}
+
+.desktop-tx-workspace .desktop-tx-lane .timeline-annotation-note-icon:is(:hover, :focus-visible) {
+  color: var(--secondary);
 }
 
 .desktop-tx-lane .timeline-annotation .timeline-annotation-self-certainty {
-  width: var(--tx-widget-icon);
+  width: var(--tx-badge-icon);
   min-width: 0;
-  height: var(--tx-widget-icon);
+  height: var(--tx-badge-icon);
 }
 
 .desktop-tx-lane
@@ -3201,7 +3208,7 @@
   .timeline-annotation-self-certainty {
   inset-inline-end: calc(
     var(--timeline-annotation-side-stack-right) +
-      (var(--tx-widget-target) - var(--tx-widget-icon)) / 2
+      (var(--tx-widget-target) - var(--tx-badge-icon)) / 2
   );
 }
 
@@ -3255,7 +3262,7 @@
 
 .desktop-tx-lane .timeline-annotation:has(.timeline-annotation-self-certainty) {
   --tx-cycle-inset: calc(
-    var(--timeline-annotation-side-stack-right) + var(--tx-widget-icon) + var(--tx-widget-gap)
+    var(--timeline-annotation-side-stack-right) + var(--tx-badge-icon) + var(--tx-widget-gap)
   );
 }
 
@@ -3274,8 +3281,8 @@
   padding-inline-end: calc(var(--tx-widget-cycle) + 8px);
 }
 
-/* Short cards use one horizontal status row instead of overlapping top/bottom badges. */
-@container tx-card (height < 72px) {
+/* Keep the actual note target and smaller badge apart; larger type needs more stack height. */
+@container tx-card (height < clamp(50px, calc(39px + 0.85em), 72px)) {
   .desktop-tx-lane
     .timeline-annotation:where(
       :has(.timeline-annotation-note-icon).timeline-annotation-has-self-certainty
@@ -3283,7 +3290,7 @@
     .timeline-annotation-overlap-cycle-badge {
     inset-inline-end: calc(
       var(--timeline-annotation-side-stack-right) + var(--tx-widget-target) +
-        var(--tx-widget-icon) + var(--tx-widget-gap) * 2
+        var(--tx-badge-icon) + var(--tx-widget-gap) * 2
     );
   }
 
@@ -3295,7 +3302,7 @@
   .desktop-tx-lane
     .timeline-annotation:where(:has(.timeline-annotation-note-icon))
     .timeline-annotation-self-certainty {
-    top: calc((100cqh - var(--tx-widget-icon)) / 2);
+    top: calc((100cqh - var(--tx-badge-icon)) / 2);
     inset-inline-end: calc(
       var(--timeline-annotation-side-stack-right) + var(--tx-widget-target) + var(--tx-widget-gap)
     );
@@ -3312,7 +3319,7 @@
     )
     .timeline-annotation-input {
     --timeline-segment-annotation-span-pad-end-icon-only: calc(
-      var(--tx-widget-target) + var(--tx-widget-icon) +
+      var(--tx-widget-target) + var(--tx-badge-icon) +
         var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap) * 2 +
         var(--tx-widget-cycle)
     );
@@ -3335,7 +3342,7 @@
   .desktop-tx-lane .timeline-annotation > .timeline-annotation-text,
   .desktop-tx-lane .timeline-annotation .timeline-annotation-input {
     --timeline-segment-annotation-span-pad-end-icon-only: calc(
-      var(--tx-widget-icon) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap)
+      var(--tx-badge-icon) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap)
     );
     --timeline-segment-annotation-input-pad-end-icon-only: var(
       --timeline-segment-annotation-span-pad-end-icon-only

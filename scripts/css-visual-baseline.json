@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-12-01T07:52:31.225Z",
-  "aggregate": "257d3666671427d93582d14f51a2c23eb459f8a76af5c23deead93dbcadcaa8c",
+  "aggregate": "21bc9d21be089cd3ee5acc0a3918a6bfced732dff0989bfeea967ab34e285ca9",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -13,12 +13,12 @@
     "src/styles/foundation/control-primitives.css": "1f131f831c327cb6fb16d41d1881ce2e54edec54503a3f1eb8a61e88897242c8",
     "src/styles/foundation/dialog-shell.css": "003b970a1fc75d9f53fc61bd093770eef68d1b4b222149d4cef7101bde6611f1",
     "src/styles/foundation/global-toast.css": "af53a8828f0faaaba0c0e2fefa1e29589305e65c6990e041b51080c22ef4d71d",
-    "src/styles/foundation/jieyu-icon.css": "a0f0d60ef7e2af2e83b04df0c1e5dfab5e975a15a318bb8ca7663dbdc060fa70",
+    "src/styles/foundation/jieyu-icon.css": "5c21ac2a6d2a5ec44aa454a3564eda8099f092a0f25831255f0a95fae465b905",
     "src/styles/foundation/language-asset-section-contract.css": "0a55099469b806e59c9ac92a4395aff1c69a48c20e935241f30e6ba18b0f0ee8",
     "src/styles/foundation/media-controls.css": "b02373b1d053080492a5c88cbdb2290d4111768b7c46d61b41553b308823f048",
     "src/styles/foundation/panel-design-presets.css": "bb838e52dd06701ac0b41f66ea64e39c9a79f200490b5964ed065d10c2e9dba6",
     "src/styles/foundation/panel-primitives.css": "810eba046a67a2861620d8e32a5c2bafa871c6e6b62cbc43bc2a31608f8a1c03",
-    "src/styles/foundation/self-certainty.css": "f982f87f6e665f8edcc3ae656712dcdecd095e61468a4999e4119d3f9813c76c",
+    "src/styles/foundation/self-certainty.css": "4eb3309d230b6e14cf9fce996873aa7f49382e97be659cc94dbe5f1cab284fed",
     "src/styles/foundation/waveform-display.css": "9739d58d832f258c2d6735f7c5ed63ef29d9774d1679796065fad3f7b40fbe70",
     "src/styles/global.css": "0ee9415e36311ab5f854caade2c7a8e09812e786a637bc4317a3892de8979a21",
     "src/styles/pages/ai-chat-window.css": "ed47e8f8bc75435528f93666eca3e5b1f4cb7658531218ecd60a03de4bf0d494",
@@ -29,7 +29,7 @@
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
-    "src/styles/pages/desktop-transcription-workspace.css": "1d7d82fe887f7be6b1a85294a37cc024157e094771a891550c9163ad7b7141d8",
+    "src/styles/pages/desktop-transcription-workspace.css": "92bab37d491368abc463d57bbe253a4aae0dbf5772649b26f3df227183c6a127",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
     "src/styles/pages/language-metadata-workspace.css": "920a61a590082eeb16c266158d43ed4fb01039e831553bd3d40e6b55547b93ec",
@@ -76,7 +76,7 @@
     "src/styles/panels/shortcuts-panel.css": "2f0a934354c42aa37e8677c8d0d245022cda6161fdd200da2aa6e725eb5f857b",
     "src/styles/panels/undo-history.css": "6649f307ffd35d5bbbda45272e15b73a0b6168fbf2fab8ca59045574a32a5a8d",
     "src/styles/panels/voice-agent.css": "15e942852c49eb7c8b3672b5249c12216235577e7f727ec21a60e7bfddda119b",
-    "src/styles/tokens.css": "ccc4e0cd4bd329515dbd4ab3455726854ef609d08bd63b33600cbc85505b611f",
+    "src/styles/tokens.css": "6a6c72ffcf205d10d2aef54b4d830e542ad460bcac319f3ee1097264a103bc00",
     "src/styles/transcription-entry.css": "07d76256f57fdefa5d7a319b2849a2df26730c6388b3be8363d545bb5f96d3a2",
     "src/styles/transcription-timeline.css": "15b57584ca039026d664457c51b69a6e5449bd6e75a6b6c9a7fcdffa0c9eae9e"
   }
