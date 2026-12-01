@@ -293,7 +293,7 @@ export const zhCNDictionary = {
   'app.desktopTranscription.createNoLayer': '这一层没有可以建语段的宿主层',
   'app.desktopTranscription.layerSwitchPending': '正在切换层，请稍后再建段',
   'app.desktopTranscription.edgeNotTouching': '两条边没有相接',
-  'app.desktopTranscription.edgeOrder': '不能越过相邻段的起点',
+  'app.desktopTranscription.edgeOrder': '时间顺序与文稿顺序不一致，请检查前后语段的开始时间。',
   'app.desktopTranscription.edgeFailed': '没有改成',
   'app.desktopTranscription.edgeRejected': '{reason} · 停在 {time}',
   'app.desktopTranscription.draftSaved': '草稿已保存，尚未生效',

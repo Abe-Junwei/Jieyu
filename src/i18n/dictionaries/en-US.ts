@@ -335,7 +335,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerSwitchPending':
     'Switching layers. Try creating the segment again in a moment.',
   'app.desktopTranscription.edgeNotTouching': 'The two edges do not touch',
-  'app.desktopTranscription.edgeOrder': 'Cannot pass the next segment’s start',
+  'app.desktopTranscription.edgeOrder':
+    'The time order conflicts with the manuscript order. Check the start times of the preceding and following segments.',
   'app.desktopTranscription.edgeFailed': 'The time was not changed',
   'app.desktopTranscription.edgeRejected': '{reason} · stayed at {time}',
   'app.desktopTranscription.draftSaved': 'Draft saved. It is not applied yet.',
