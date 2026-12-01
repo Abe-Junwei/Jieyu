@@ -264,3 +264,9 @@ Research 沿用 design 中 ELAN Text Viewer／WAI Disclosure 结论。正式帮�
 ### 补时间最短时长提示手测修正
 
 用户已逐项通过解除对齐、撤销／重做／重开、取消补时、保存补时及撤销／重做／重开、零时长和 9 毫秒拒绝。9 毫秒提示改为「语段时长不能少于 10 毫秒。」，本地校验复用 toast，输入保留且不调用保存。定向组件验证 5/5 通过；中英文 Electron 定向补时流程 2/2 通过，断言 toast 可见、段内无校验行、输入保留、重新查询时间仍为空，修正后保存成功。typecheck、check:changed（4 文件 37 项，含并行菜单测试）、严格页面 ESLint、workflow guard 和 smoke evals 4/4 均通过。
+
+### 补时间范围提示手测修正（2026-12-01）
+
+用户确认超录音范围拒绝通过，要求提示同样走 toast。补时保存的明确拒绝统一复用错误 toast，未知提交仍保留常驻恢复。组件 5/5、check:changed 37 项（含并行菜单测试）、严格 ESLint、workflow guard 通过；中英 Electron 定向补时流程 2/2 通过，验证范围提示位于 toast、段内无错误行、输入保留、拒绝后重新查询时间仍为空，修正后可保存。
+
+最终 typecheck 与 smoke evals 4/4 通过。

@@ -66,18 +66,19 @@ export function DesktopTranscriptionAssignTimeDialog(props: {
     try {
       await props.onSave(parsed.startMs, parsed.endMs);
     } catch (failure) {
-      setError(
-        viewFailure(
-          failure,
-          failure instanceof Error && failure.message === 'edit outcome is unknown'
-            ? t(props.locale, 'app.desktopTranscription.untimedUnknown')
-            : edgeNotice(
-                props.locale,
-                edgeRejectKind(failure instanceof Error ? failure.message : ''),
-                '',
-              ),
-        ),
+      const message = viewFailure(
+        failure,
+        failure instanceof Error && failure.message === 'edit outcome is unknown'
+          ? t(props.locale, 'app.desktopTranscription.untimedUnknown')
+          : edgeNotice(
+              props.locale,
+              edgeRejectKind(failure instanceof Error ? failure.message : ''),
+              '',
+            ),
       );
+      if (failure instanceof Error && failure.message === 'edit outcome is unknown')
+        setError(message);
+      else toast.showToast(message, 'error');
     } finally {
       setSaving(false);
     }

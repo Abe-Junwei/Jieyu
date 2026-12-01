@@ -366,14 +366,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await mode.getByLabel(/^(End|结束)$/).fill('0.909');
       await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
       await expect(
-        page
-          .locator('.transcription-toast')
-          .filter({
-            hasText:
-              locale === 'en-US'
-                ? 'The segment must be at least 10 milliseconds long.'
-                : '语段时长不能少于 10 毫秒。',
-          }),
+        page.locator('.transcription-toast').filter({
+          hasText:
+            locale === 'en-US'
+              ? 'The segment must be at least 10 milliseconds long.'
+              : '语段时长不能少于 10 毫秒。',
+        }),
       ).toBeVisible();
       await expect(mode.getByRole('alert')).toHaveCount(0);
       await expect(mode.getByLabel(/^(End|结束)$/)).toHaveValue('0.909');
@@ -383,7 +381,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await mode.getByLabel(/^(End|结束)$/).fill('9');
       await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
-      await expect(mode.getByRole('alert')).toBeVisible();
+      await expect(
+        page
+          .locator('.transcription-toast')
+          .filter({ hasText: locale === 'en-US' ? 'recording' : '录音' }),
+      ).toBeVisible();
+      await expect(mode.getByRole('alert')).toHaveCount(0);
       await expect(mode.getByLabel(/^(End|结束)$/)).toHaveValue('9');
       expect(await desktopCall(page, session, 'units.get', { id: pending.id })).toMatchObject({
         startMs: null,
