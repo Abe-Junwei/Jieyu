@@ -1,3 +1,7 @@
+import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
+import { textFrameVisible } from './desktopTextDocumentLayout';
+import type { DesktopTextViewport } from './useDesktopTextLayout';
+import { retainedTimeLabel } from './desktopRetainedTime';
 import type { AlignmentDraft } from './desktopUntimedGroups';
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopRetainedPoints } from './DesktopRetainedPoints';
@@ -16,7 +20,7 @@ import {
   type ReactNode,
 } from 'react';
 import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
-import { desktopAnnotationStyle } from '../utils/layerDisplayStyle';
+import { desktopAnnotationStyle, desktopSegmentMetrics } from '../utils/layerDisplayStyle';
 import {
   layerStyleFields,
   styleMenuProps,
@@ -101,6 +105,7 @@ export interface LayerCardRef {
  */
 export function DesktopTranscriptionLayerRows(props: {
   locale: Locale;
+  textLayout?: DesktopTextViewport | undefined;
   alignmentPreview?: AlignmentDraft | undefined;
   layers: readonly LayerRowLayer[];
   tree: readonly LayerTreeRow[];
@@ -250,7 +255,7 @@ export function DesktopTranscriptionLayerRows(props: {
               onCommand: (command: LayerCommandId) => props.onLayerCommand?.(layer.id, command),
             })}
         {...(props.layerCreate === undefined ? {} : { create: props.layerCreate })}
-        {...laneLabelProps(props.lanes, layer.id)}
+        {...laneLabelProps(props.lanes, layer.id, !props.textLayout)}
       />
     );
     if (row.folded) {
@@ -293,8 +298,10 @@ export function DesktopTranscriptionLayerRows(props: {
       );
     const paintedHeight = pointLane
       ? (layer.laneHeight ?? 36)
-      : (lanePaintHeight(layer.laneHeight, props.lanes?.layoutOf(layer.id)?.rowCount ?? 1) ??
-        layer.laneHeight);
+      : (lanePaintHeight(
+          layer.laneHeight,
+          props.textLayout ? 1 : (props.lanes?.layoutOf(layer.id)?.rowCount ?? 1),
+        ) ?? layer.laneHeight);
     if (groups.length)
       pendingBodies.push(
         <DesktopUntimedGroups
@@ -339,8 +346,12 @@ export function DesktopTranscriptionLayerRows(props: {
           {header}
           <div
             className="desktop-tx-lane__body"
+            data-text-layout={props.textLayout ? 'true' : undefined}
+            data-text-size={
+              props.textLayout && (layer.displayFontSize ?? 14) > 28 ? 'large' : undefined
+            }
             ref={(body) => {
-              if (body) body.scrollLeft = props.scrollLeftPx;
+              if (body) body.scrollLeft = props.textLayout?.scrollLeft ?? props.scrollLeftPx;
             }}
           >
             {pointLane && props.pointsApi !== undefined ? (
@@ -357,23 +368,43 @@ export function DesktopTranscriptionLayerRows(props: {
               <div
                 className="desktop-tx-lane__track"
                 style={
-                  props.zoomPxPerSec > 0 && props.duration > 0
-                    ? { width: props.duration * props.zoomPxPerSec }
-                    : undefined
+                  props.textLayout
+                    ? { width: props.textLayout.contentWidthPx }
+                    : props.zoomPxPerSec > 0 && props.duration > 0
+                      ? { width: props.duration * props.zoomPxPerSec }
+                      : undefined
                 }
-                onPointerDown={(event) => props.onCreate(event, layer.id, timed)}
+                onPointerDown={(event) => {
+                  if (!props.textLayout) props.onCreate(event, layer.id, timed);
+                }}
               >
                 {units
                   .filter((unit) => !groupedIds.has(unit.id))
                   .map((rowUnit, index) => {
                     const unit = playbackWithPreview(rowUnit, props.preview, rowUnit.parentUnitId);
-                    const frame = desktopSegmentFrame(
-                      unit,
-                      props.duration,
-                      index,
-                      units.length,
-                      props.zoomPxPerSec,
+                    const pixelFrame = props.textLayout?.frames.get(
+                      textFlowFrameKey(layer.id, rowUnit.id),
                     );
+                    if (
+                      props.textLayout &&
+                      !textFrameVisible(
+                        pixelFrame,
+                        props.textLayout.scrollLeft,
+                        props.textLayout.viewportWidth,
+                        sameCard(props.editing, { layerId: layer.id, unitId: rowUnit.id }) ||
+                          sameCard(props.focus, { layerId: layer.id, unitId: rowUnit.id }),
+                      )
+                    )
+                      return null;
+                    const frame =
+                      pixelFrame ??
+                      desktopSegmentFrame(
+                        unit,
+                        props.duration,
+                        index,
+                        units.length,
+                        props.zoomPxPerSec,
+                      );
                     const key = textKey(layer.id, unit.id);
                     const card = { layerId: layer.id, unitId: unit.id };
                     const selected =
@@ -383,6 +414,7 @@ export function DesktopTranscriptionLayerRows(props: {
                     return (
                       <DesktopTranscriptionSegmentAdd
                         key={unit.id}
+                        pixelLayout={!!props.textLayout}
                         disabled={props.addDisabled === true}
                         onAdd={
                           props.onAddUntimed &&
@@ -393,6 +425,7 @@ export function DesktopTranscriptionLayerRows(props: {
                         }
                       >
                         <TimelineAnnotationItem
+                          textFlow={props.textLayout ? 'wrap' : undefined}
                           key={unit.id}
                           editorDisabled={props.bodyDisabled === true}
                           unitId={unit.id}
@@ -417,6 +450,8 @@ export function DesktopTranscriptionLayerRows(props: {
                             layer.id,
                             unit.id,
                             layer.contentType !== 'translation',
+                            unit.speakerId ?? null,
+                            props.textLayout ? 'text' : 'time',
                           )}
                           onClick={(event) =>
                             props.onPick(
@@ -434,7 +469,8 @@ export function DesktopTranscriptionLayerRows(props: {
                           }
                           onContextMenu={(event) => props.onRowMenu(card, name, event)}
                           onDoubleClick={ignore}
-                          resizable={unit.timed !== false}
+                          retainedTime={props.textLayout ? retainedTimeLabel(unit) : undefined}
+                          resizable={!props.textLayout && unit.timed !== false}
                           onResizeStartPointerDown={(event) =>
                             props.onRowResize(unit.id, 'start', event)
                           }
@@ -470,7 +506,7 @@ export function DesktopTranscriptionLayerRows(props: {
                   })}
 
                 <DesktopTranscriptionJoins
-                  units={units
+                  units={(props.textLayout ? [] : units)
                     .filter((unit) => !groupedIds.has(unit.id))
                     .map((unit) => playbackWithPreview(unit, props.preview, unit.parentUnitId))}
                   duration={props.duration}
@@ -579,16 +615,9 @@ export function annotationStyle(layer: LayerRowLayer): CSSProperties | undefined
     ...(layer.orthographyScriptTag === undefined ? {} : { scriptTag: layer.orthographyScriptTag }),
     ...(layer.languageId === undefined ? {} : { languageId: layer.languageId }),
   });
-  if (
-    style.fontFamily === undefined &&
-    style.fontSize === undefined &&
-    style.fontWeight === undefined &&
-    style.fontStyle === undefined &&
-    style.direction === undefined
-  ) {
-    return undefined;
-  }
-  return style;
+  if (typeof style.fontSize === 'string')
+    style.fontSize = `var(--tx-widget-preview-font, ${style.fontSize})`;
+  return { ...desktopSegmentMetrics(layer.displayFontSize ?? 14).css, ...style };
 }
 
 export function layerLabel(
@@ -658,6 +687,7 @@ export function DesktopTranscriptionMainHeader(props: {
   input: Pick<
     ComponentProps<typeof DesktopTranscriptionLane>,
     | 'locale'
+    | 'hasAudio'
     | 'layers'
     | 'layerDrag'
     | 'onSelectLayer'
@@ -704,7 +734,7 @@ export function DesktopTranscriptionMainHeader(props: {
           }
         : {})}
       {...(props.create ? { create: props.create } : {})}
-      {...laneLabelProps(input.lanes, props.row.layerId)}
+      {...laneLabelProps(input.lanes, props.row.layerId, input.hasAudio)}
     />
   );
 }

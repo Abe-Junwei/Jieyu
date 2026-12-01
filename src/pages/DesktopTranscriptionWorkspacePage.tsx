@@ -1,11 +1,11 @@
 import { useDesktopRecordingAttach } from './useDesktopRecordingAttach';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
 import { DesktopTranscriptionWaveBand } from './DesktopTranscriptionWaveBand';
-import { useDesktopTranscriptionSpeakerFilterController } from './useDesktopTranscriptionSpeakerFilterController';
+import { segmentFilterBindings, structureFilter } from './DesktopTranscriptionSegmentFilter';
+import { useDesktopSegmentFilterController } from './useDesktopSegmentFilterController';
 import {
   playbackUnits,
   layerPlaybackUnits,
-  textDocumentSpan,
   transcriptionSelectionScope,
   selectionRow,
 } from './desktopTranscriptionSpeakerFilter';
@@ -25,7 +25,6 @@ import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { DesktopTranscriptionSidePane } from './DesktopTranscriptionSidePane';
 import {
   DesktopPlaybackControls,
-  DesktopWorkspaceZoom,
   formatManuscriptDuration,
 } from './DesktopTranscriptionWorkspaceControls';
 import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
@@ -74,7 +73,7 @@ export function DesktopTranscriptionWorkspacePage() {
 
 function DesktopTranscriptionWorkspace() {
   const locale = useLocale();
-  const filter = useDesktopTranscriptionSpeakerFilterController(readDesktopProjectHost());
+  const filter = useDesktopSegmentFilterController(readDesktopProjectHost());
   const host = filter.host;
   const tierRef = useRef<HTMLDivElement | null>(null);
   const textWheelRef = useRef<HTMLDivElement | null>(null);
@@ -83,6 +82,7 @@ function DesktopTranscriptionWorkspace() {
   const waveSkipRef = useRef<WaveSkip | null>(null);
   const waveDeleteRef = useRef<WaveSkip | null>(null);
   const [waveStage, setWaveStage] = useState<HTMLDivElement | null>(null);
+  const [finishBodyEditFor, setFinishBodyEditFor] = useState<readonly string[]>([]);
   const [waveMenu, setWaveMenu] = useState<WaveMenuState | null>(null);
   const [searchParams] = useSearchParams();
   const locate = readDesktopCorpusLocate(searchParams);
@@ -169,7 +169,7 @@ function DesktopTranscriptionWorkspace() {
   const playback = useDesktopTranscriptionMediaController({
     mediaUrl: read.model?.audioUrl ?? null,
     waveformHeight: aligning ? 144 : 224,
-    documentSpanSec: hasAudio ? 0 : textDocumentSpan(shownUnits, viewModel?.layers),
+    documentSpanSec: 0,
     units: storedUnits,
     selectedUnitId: selection.selectedUnitId,
     selectedUnitIds: selection.selectedUnitIds,
@@ -268,6 +268,7 @@ function DesktopTranscriptionWorkspace() {
     textOf: (id) => mergeBody(textLayerId, id, draft.draft, sourceUnits, textKey),
     prepareText: draft.persistForStructure,
     onCommitted: draft.structureCommitted,
+    ...structureFilter(visible.applied, filter.clearForStructure),
     desktopCall: host?.desktopCall,
     reload: () => read.refresh(),
   });
@@ -279,10 +280,12 @@ function DesktopTranscriptionWorkspace() {
     units: splitUnits,
     draft: draft.draft,
     desktopCall: host?.desktopCall,
+    hasAudio,
     playheadSec: getTranscriptionPlaybackClockSnapshot,
     selectedUnitIds: selection.selectedUnitIds,
     prepareText: draft.persistForStructure,
     onCommitted: draft.structureCommitted,
+    ...structureFilter(visible.applied, filter.clearForStructure),
     reload: () => read.refresh(),
   });
   useEffect(() => {
@@ -296,9 +299,6 @@ function DesktopTranscriptionWorkspace() {
     });
   }, [selectedUnit, selection.selectedUnitId, textLayerId]);
 
-  const speakerCount = new Set(
-    (sourceUnits ?? []).map((unit) => unit.speakerId).filter((id) => id !== null),
-  ).size;
   const laneChrome = useDesktopTranscriptionLaneController({
     sessionId: read.sessionId,
     desktopCall: host?.desktopCall,
@@ -306,7 +306,13 @@ function DesktopTranscriptionWorkspace() {
     layers: read.model?.layers,
     selectedUnitId: selection.selectedUnitId,
     selectedUnitIds: selection.selectedUnitIds,
-    filterIds: visible.ids,
+    beforeMetadata: (unitIds, go) =>
+      oral.leave(() =>
+        draft.leave(() => {
+          setFinishBodyEditFor([...unitIds]);
+          go();
+        }),
+      ),
     refresh: () => read.refresh(),
   });
   const layerActions = useDesktopTranscriptionLayerController({
@@ -390,12 +396,12 @@ function DesktopTranscriptionWorkspace() {
     hasAudio,
     ...(read.model?.manuscriptId ? { attachRecording: recordingAttach.ask } : {}),
     ...(hasAudio ? { detachRecording: () => timing.detachMedia(read.model?.manuscriptId) } : {}),
-    filterActive: visible.ids !== null,
+    filterActive: visible.applied,
     revision: visible.revision,
     refresh: read.refresh,
     leave: filter.leaveRef.current,
     restoreAll: () => {
-      if (visible.ids !== null) filter.clearForStructure();
+      if (visible.applied) filter.clearForStructure();
     },
     prepareText: draft.persistForStructure,
     committedText: draft.structureCommitted,
@@ -407,27 +413,45 @@ function DesktopTranscriptionWorkspace() {
   const sideActions = useRef({ draft, read, selection, oral, laneChrome, timing });
   sideActions.current = { draft, read, selection, oral, laneChrome, timing };
   const selectedEditRequest = useRef<string | null>(null);
+  const segmentLocate = useRef<{ unitId: string; layerId: string } | null>(null);
   useEffect(() => {
     const request = untimed.editRequest;
-    if (!request || selectedEditRequest.current === request.nonce) return;
-    const row = selectionRow(request.unitId, units, viewModel?.layers, {
+    if (request && selectedEditRequest.current !== request.nonce) {
+      const row = selectionRow(request.unitId, units, viewModel?.layers, {
+        hasAudio,
+        playbackSeconds: playback.duration,
+      });
+      const unit = row.find((item) => item.id === request.unitId);
+      if (unit) {
+        selectedEditRequest.current = request.nonce;
+        sideActions.current.selection.selectUnit(unit, undefined, row);
+      }
+    }
+    const pending = segmentLocate.current;
+    if (!pending || read.model?.layerId !== pending.layerId) return;
+    const row = selectionRow(pending.unitId, units, viewModel?.layers, {
       hasAudio,
       playbackSeconds: playback.duration,
     });
-    const unit = row.find((item) => item.id === request.unitId);
-    if (unit) {
-      selectedEditRequest.current = request.nonce;
-      sideActions.current.selection.selectUnit(unit, undefined, row);
-    }
-  }, [untimed.editRequest, units, viewModel?.layers, hasAudio, playback.duration]);
+    const unit = row.find((item) => item.id === pending.unitId);
+    if (!unit) return;
+    segmentLocate.current = null;
+    sideActions.current.selection.selectUnit(unit, undefined, row);
+  }, [
+    untimed.editRequest,
+    units,
+    viewModel?.layers,
+    hasAudio,
+    playback.duration,
+    read.model?.layerId,
+  ]);
 
   const playbackDuration = playback.duration;
   const readModel = read.model;
-  const directoryMenu = filter.enabled ? laneChrome.menu : null;
   const selectedUnitId = selection.selectedUnitId;
-  const canNewSpeaker = laneChrome.newSpeaker !== undefined;
+  const { clear, setCriteria, refresh, retryNotes } = filter;
   const manuscriptList = useMemo(() => {
-    const directorySpeakers = directoryMenu ? [...directoryMenu.recent, ...directoryMenu.rest] : [];
+    const filterSpeakers = [...(laneChrome.menu?.recent ?? []), ...(laneChrome.menu?.rest ?? [])];
     return (
       <DesktopTranscriptionSidePane
         locale={locale}
@@ -436,24 +460,12 @@ function DesktopTranscriptionWorkspace() {
         durationLabel={
           hasAudio && playbackDuration > 0 ? formatManuscriptDuration(playbackDuration) : null
         }
-        speakerDirectory={
-          filter.enabled
-            ? {
-                locale,
-                scopeKey: `${read.sessionId}/${readModel?.manuscriptId}`,
-                speakers: directorySpeakers,
-                units: readModel?.layers.flatMap((layer) => layer.units) ?? [],
-                ids: visible.ids,
-                onToggle: filter.toggle,
-                onClear: filter.clear,
-                onCreate:
-                  selectedUnitId && canNewSpeaker
-                    ? () => sideActions.current.laneChrome.newSpeaker?.(selectedUnitId)
-                    : undefined,
-              }
-            : undefined
-        }
-        speakerCount={speakerCount}
+        segmentFilter={segmentFilterBindings(visible, filterSpeakers, {
+          onCriteria: setCriteria,
+          onRefresh: refresh,
+          onClear: clear,
+          onRetryNotes: () => void retryNotes(),
+        })}
         selectedUnitId={selectedUnitId}
         actions={layerActions}
         layerRequest={layerRequest}
@@ -466,7 +478,14 @@ function DesktopTranscriptionWorkspace() {
             }),
           )
         }
-        onSelectUnit={(unitId) => {
+        onSelectUnit={(unitId, layerId) => {
+          if (layerId && readModel?.manuscriptId && layerId !== readModel.layerId) {
+            sideActions.current.draft.leave(() => {
+              segmentLocate.current = { unitId, layerId };
+              sideActions.current.read.selectManuscript(readModel.manuscriptId!, layerId);
+            });
+            return;
+          }
           const unit = units.find((item) => item.id === unitId);
           if (unit) selectPlaybackUnitRef.current(unit);
         }}
@@ -478,8 +497,6 @@ function DesktopTranscriptionWorkspace() {
       />
     );
   }, [
-    read.sessionId,
-    canNewSpeaker,
     hasAudio,
     layerActions,
     layerRequest,
@@ -487,12 +504,12 @@ function DesktopTranscriptionWorkspace() {
     playbackDuration,
     readModel,
     selectedUnitId,
-    speakerCount,
-    directoryMenu,
+    laneChrome.menu,
     visible,
-    filter.toggle,
-    filter.clear,
-    filter.enabled,
+    clear,
+    setCriteria,
+    refresh,
+    retryNotes,
     units,
   ]);
   useRegisterAppSidePane({
@@ -512,9 +529,7 @@ function DesktopTranscriptionWorkspace() {
         <div className="desktop-tx-workspace__main">
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
-          {hasAudio ||
-          (featureFlags.desktopTranscriptionUntimedEnabled &&
-            (read.model?.layers.length ?? 0) > 0) ? (
+          {hasAudio ? (
             <DesktopPlaybackControls
               read={read}
               desktopCall={host?.desktopCall}
@@ -522,9 +537,12 @@ function DesktopTranscriptionWorkspace() {
               playback={playback}
               compact={layerView.compact}
               onToggleCompact={layerView.toggleCompact}
-              noAudio={!hasAudio}
               actions={untimed.controls}
             />
+          ) : featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
+            <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
+              {untimed.controls}
+            </div>
           ) : null}
           <div className="desktop-tx-stage">
             {hasAudio ? (
@@ -590,7 +608,7 @@ function DesktopTranscriptionWorkspace() {
                 layers={viewModel?.layers}
                 allLayers={read.model?.layers}
                 viewRevision={visible.revision}
-                filterActive={visible.ids !== null}
+                filterActive={visible.applied}
                 links={read.model?.links}
                 view={layerView}
                 desktopCall={host?.desktopCall}
@@ -603,21 +621,12 @@ function DesktopTranscriptionWorkspace() {
                 selectedUnitIds={selection.selectedUnitIds}
                 bodyDraft={draft.draft}
                 editRequest={untimed.editRequest}
+                finishBodyEditFor={finishBodyEditFor}
                 bodyDisabled={untimed.bodyDisabled}
                 {...(featureFlags.desktopTranscriptionUntimedEnabled
                   ? { onAddUntimed: untimed.addAfter }
                   : {})}
                 addDisabled={untimed.addDisabled}
-                textZoom={
-                  hasAudio || playback.documentSpanSec <= 0 ? null : (
-                    <DesktopWorkspaceZoom
-                      locale={locale}
-                      zoom={playback}
-                      unit={selectedUnit}
-                      textAxis
-                    />
-                  )
-                }
                 onNextBody={untimed.next}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}

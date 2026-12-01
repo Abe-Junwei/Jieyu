@@ -1,0 +1,458 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { t, tf, type Locale } from '../i18n';
+import type {
+  SegmentCertainty,
+  SegmentFilterCriteria,
+  SegmentFilterResult,
+  SegmentNoteChoice,
+} from './desktopSegmentFilter';
+
+interface FilterLayer {
+  id: string;
+  name: Record<string, string>;
+  contentType: string;
+  sortOrder?: number;
+}
+interface FilterLink {
+  layerId: string;
+  hostLayerId: string;
+  isPreferred: boolean;
+}
+
+export interface SegmentFilterPanelProps {
+  locale: Locale;
+  criteria: SegmentFilterCriteria;
+  result: SegmentFilterResult | null;
+  notesStatus: 'loading' | 'error' | 'ready';
+  layers: readonly FilterLayer[];
+  links: readonly FilterLink[];
+  mainLayerId: string | null;
+  speakers: readonly { id: string; name: string }[];
+  speakerCounts?: ReadonlyMap<string | null, number>;
+  onCriteria: (criteria: SegmentFilterCriteria) => void;
+  onRefresh: () => void;
+  onClear: () => void;
+  onRetryNotes: () => void;
+  onExpand?: () => void;
+}
+
+const CERTAINTY: readonly SegmentCertainty[] = [
+  'certain',
+  'uncertain',
+  'not_understood',
+  'unmarked',
+];
+
+function layerTitle(name: Record<string, string>, id: string): string {
+  return name.und ?? name.zh ?? Object.values(name)[0] ?? id;
+}
+
+function toggleMember<T>(values: readonly T[] | null, value: T): T[] | null {
+  const current = values ?? [];
+  const next = current.includes(value)
+    ? current.filter((item) => item !== value)
+    : [...current, value];
+  return next.length === 0 ? null : next;
+}
+
+export function structureFilter(applied: boolean, clear: () => void) {
+  return { filterActive: applied, clearFilter: clear };
+}
+
+export function segmentFilterBindings(
+  view: Pick<SegmentFilterPanelProps, 'criteria' | 'result' | 'notesStatus' | 'speakerCounts'>,
+  speakers: SegmentFilterPanelProps['speakers'],
+  actions: Pick<SegmentFilterPanelProps, 'onCriteria' | 'onRefresh' | 'onClear' | 'onRetryNotes'>,
+) {
+  return { ...view, speakers, ...actions };
+}
+
+/** Search row, layer menu, filter popover, and criterion chips for one manuscript. */
+export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps) {
+  const [menu, setMenu] = useState<'layers' | 'filters' | null>(null);
+  const [queryDraft, setQueryDraft] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const composing = useRef(false);
+  const pendingFocus = useRef(false);
+  const listId = useId();
+  const notesBlocked = (props.criteria.notes?.length ?? 0) > 0 && props.notesStatus !== 'ready';
+  const filterCount =
+    (props.criteria.speakers?.length ?? 0) +
+    (props.criteria.certainty?.length ?? 0) +
+    (props.criteria.notes?.length ?? 0);
+  const layers = props.layers
+    .filter((layer) => layer.contentType !== 'point')
+    .map((layer) => ({
+      id: layer.id,
+      name: layerTitle(layer.name, layer.id),
+      sortOrder: layer.sortOrder ?? 0,
+      hostLayerId:
+        props.links.find((link) => link.layerId === layer.id && link.isPreferred)?.hostLayerId ??
+        props.links.find((link) => link.layerId === layer.id)?.hostLayerId ??
+        null,
+    }))
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
+  const mainId = props.mainLayerId ?? layers[0]?.id ?? null;
+  const independent = new Set(
+    layers
+      .filter((layer) => layer.hostLayerId === null && layer.id !== mainId)
+      .map((layer) => layer.id),
+  );
+  const selectedIndependent = props.criteria.layers?.find((id) => independent.has(id)) ?? null;
+  const mainName = layers.find((layer) => layer.id === mainId)?.name ?? '';
+  const extra = (props.criteria.layers ?? []).filter(
+    (id) => id !== mainId && !independent.has(id),
+  ).length;
+  const layerLabel =
+    props.criteria.layers === null
+      ? t(props.locale, 'app.desktopTranscription.segmentAllLayers')
+      : selectedIndependent
+        ? (layers.find((layer) => layer.id === selectedIndependent)?.name ?? selectedIndependent)
+        : extra > 0
+          ? tf(props.locale, 'app.desktopTranscription.segmentLayerCount', {
+              name: mainName,
+              count: extra,
+            })
+          : mainName;
+  const { onExpand } = props;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'f' || event.altKey || event.shiftKey) return;
+      if (!event.metaKey && !event.ctrlKey) return;
+      event.preventDefault();
+      onExpand?.();
+      const input = searchRef.current;
+      if (input !== null && input.closest('[hidden]') === null) input.focus();
+      else pendingFocus.current = true;
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setMenu(null);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointer);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointer);
+    };
+  }, [onExpand]);
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    const input = searchRef.current;
+    if (input === null || input.closest('[hidden]') !== null) return;
+    pendingFocus.current = false;
+    input.focus();
+  });
+  useEffect(() => {
+    if (!composing.current) setQueryDraft(null);
+  }, [props.criteria.query]);
+  const patch = (next: Partial<SegmentFilterCriteria>) =>
+    props.onCriteria({ ...props.criteria, ...next });
+  const chooseLayer = (id: string | null) => {
+    if (id === null || (independent.has(id) && selectedIndependent === id)) {
+      patch({ layers: null });
+      setMenu(null);
+      return;
+    }
+    if (independent.has(id)) {
+      patch({ layers: [id] });
+      setMenu(null);
+      return;
+    }
+    const dependents = new Set(
+      layers.filter((layer) => layer.hostLayerId !== null).map((layer) => layer.id),
+    );
+    const base = selectedIndependent ? [] : (props.criteria.layers ?? []);
+    const next = base.includes(id)
+      ? base.filter((item) => item !== id && dependents.has(item))
+      : [...base.filter((item) => dependents.has(item)), id];
+    patch({ layers: next.length === 0 || mainId === null ? null : [mainId, ...next] });
+  };
+
+  return (
+    <div
+      className="desktop-tx-segment panel-design-match-content"
+      ref={rootRef}
+      data-testid="desktop-segment-filter"
+    >
+      <div className="desktop-tx-segment__search">
+        <input
+          ref={searchRef}
+          type="search"
+          className="panel-input"
+          aria-label={t(props.locale, 'app.desktopTranscription.segmentSearch')}
+          placeholder={t(props.locale, 'app.desktopTranscription.segmentSearch')}
+          value={queryDraft ?? props.criteria.query}
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={(event) => {
+            composing.current = false;
+            setQueryDraft(null);
+            patch({ query: event.currentTarget.value });
+          }}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (composing.current) {
+              setQueryDraft(next);
+              return;
+            }
+            setQueryDraft(null);
+            if (next !== props.criteria.query) patch({ query: next });
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.currentTarget.blur();
+          }}
+        />
+        <button
+          type="button"
+          className="desktop-tx-segment__funnel"
+          aria-expanded={menu === 'filters'}
+          aria-controls={listId}
+          data-active={filterCount > 0 || menu === 'filters' ? 'true' : 'false'}
+          onClick={() => setMenu((current) => (current === 'filters' ? null : 'filters'))}
+        >
+          <JieyuIcon name="Funnel" />
+          <span>{t(props.locale, 'app.desktopTranscription.segmentFilters')}</span>
+          {filterCount > 0 ? (
+            <span className="desktop-tx-segment__count">{filterCount}</span>
+          ) : null}
+        </button>
+      </div>
+      <button
+        type="button"
+        className="desktop-tx-segment__layers"
+        aria-expanded={menu === 'layers'}
+        onClick={() => setMenu((current) => (current === 'layers' ? null : 'layers'))}
+      >
+        {layerLabel}
+      </button>
+      {menu === 'layers' ? (
+        <div className="desktop-tx-segment__menu" role="group" aria-label={layerLabel}>
+          <label>
+            <input
+              type="radio"
+              name={`${listId}-layer`}
+              checked={props.criteria.layers === null}
+              onChange={() => chooseLayer(null)}
+            />
+            {t(props.locale, 'app.desktopTranscription.segmentAllLayers')}
+          </label>
+          {layers
+            .filter((layer) => layer.hostLayerId !== null)
+            .map((layer) => (
+              <label key={layer.id}>
+                <input
+                  type="checkbox"
+                  checked={props.criteria.layers?.includes(layer.id) ?? false}
+                  onChange={() => chooseLayer(layer.id)}
+                />
+                {layer.name}
+              </label>
+            ))}
+          {[...independent].map((id) => (
+            <label key={id}>
+              <input
+                type="radio"
+                name={`${listId}-layer`}
+                checked={selectedIndependent === id}
+                onChange={() => chooseLayer(id)}
+              />
+              {layers.find((layer) => layer.id === id)?.name}
+            </label>
+          ))}
+        </div>
+      ) : null}
+      {filterCount > 0 ? (
+        <div className="desktop-tx-segment__chips">
+          {(props.criteria.speakers ?? []).map((id) => (
+            <button
+              key={String(id)}
+              type="button"
+              onClick={() => patch({ speakers: toggleMember(props.criteria.speakers, id) })}
+            >
+              {id === null
+                ? t(props.locale, 'transcription.speaker.common.unassigned')
+                : (props.speakers.find((speaker) => speaker.id === id)?.name ?? id)}
+            </button>
+          ))}
+          {(props.criteria.certainty ?? []).map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => patch({ certainty: toggleMember(props.criteria.certainty, id) })}
+            >
+              {certaintyLabel(props.locale, id)}
+            </button>
+          ))}
+          {(props.criteria.notes ?? []).map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => patch({ notes: toggleMember(props.criteria.notes, id) })}
+            >
+              {t(
+                props.locale,
+                id === 'present'
+                  ? 'app.desktopTranscription.segmentNotesPresent'
+                  : 'app.desktopTranscription.segmentNotesAbsent',
+              )}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {menu === 'filters' ? (
+        <FilterMenu
+          id={listId}
+          locale={props.locale}
+          criteria={props.criteria}
+          speakers={props.speakers}
+          {...(props.speakerCounts === undefined ? {} : { speakerCounts: props.speakerCounts })}
+          hitCount={props.result?.showRatio ? props.result.hitCount : null}
+          onToggleSpeaker={(id) => patch({ speakers: toggleMember(props.criteria.speakers, id) })}
+          onToggleCertainty={(id) =>
+            patch({ certainty: toggleMember(props.criteria.certainty, id) })
+          }
+          onToggleNote={(id) => patch({ notes: toggleMember(props.criteria.notes, id) })}
+          onClear={props.onClear}
+        />
+      ) : null}
+      {props.result?.showRatio ? (
+        <p className="desktop-tx-segment__ratio">
+          <span>{props.result.hitCount}</span>
+          <span>/{props.result.totalCount}</span>
+          {props.result.staleUnitIds.length > 0 ? (
+            <button
+              type="button"
+              aria-label={t(props.locale, 'app.desktopTranscription.segmentRefresh')}
+              onClick={props.onRefresh}
+            >
+              <JieyuIcon name="RefreshCw" />
+            </button>
+          ) : null}
+          <button type="button" onClick={props.onClear}>
+            {t(props.locale, 'app.desktopTranscription.segmentClear')}
+          </button>
+        </p>
+      ) : null}
+      {notesBlocked ? (
+        <p className="desktop-tx-context__empty">
+          {props.notesStatus === 'error'
+            ? t(props.locale, 'app.desktopTranscription.segmentNotesError')
+            : t(props.locale, 'app.desktopTranscription.segmentNotesLoading')}
+          {props.notesStatus === 'error' ? (
+            <button type="button" onClick={props.onRetryNotes}>
+              {t(props.locale, 'app.desktopTranscription.segmentNotesRetry')}
+            </button>
+          ) : null}
+        </p>
+      ) : props.result?.showRatio && props.result.shownUnitIds?.length === 0 ? (
+        <p className="desktop-tx-context__empty">
+          {t(props.locale, 'app.desktopTranscription.segmentEmpty')}
+          <button type="button" onClick={props.onClear}>
+            {t(props.locale, 'app.desktopTranscription.segmentClear')}
+          </button>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function speakerNameMatches(name: string, query: string): boolean {
+  const needle = query.normalize('NFKC').toLowerCase().replaceAll('ς', 'σ').trim();
+  if (needle === '') return true;
+  return name.normalize('NFKC').toLowerCase().replaceAll('ς', 'σ').includes(needle);
+}
+
+function certaintyLabel(locale: Locale, id: SegmentCertainty): string {
+  if (id === 'certain') return t(locale, 'transcription.unit.selfCertainty.certain');
+  if (id === 'uncertain') return t(locale, 'transcription.unit.selfCertainty.uncertain');
+  if (id === 'not_understood') return t(locale, 'transcription.unit.selfCertainty.notUnderstood');
+  return t(locale, 'workspace.annotation.selfCertaintyNone');
+}
+
+function FilterMenu(props: {
+  id: string;
+  locale: Locale;
+  criteria: SegmentFilterCriteria;
+  speakers: readonly { id: string; name: string }[];
+  speakerCounts?: ReadonlyMap<string | null, number>;
+  hitCount: number | null;
+  onToggleSpeaker: (id: string | null) => void;
+  onToggleCertainty: (id: SegmentCertainty) => void;
+  onToggleNote: (id: SegmentNoteChoice) => void;
+  onClear: () => void;
+}) {
+  const [nameQuery, setNameQuery] = useState('');
+  const speakers = [
+    ...props.speakers,
+    { id: '', name: t(props.locale, 'transcription.speaker.common.unassigned') },
+  ].filter((speaker) => speakerNameMatches(speaker.name, nameQuery));
+  const counts = props.speakerCounts;
+  return (
+    <div
+      className="desktop-tx-segment__menu"
+      id={props.id}
+      role="group"
+      aria-label={t(props.locale, 'app.desktopTranscription.segmentFilters')}
+    >
+      <p>{t(props.locale, 'app.desktopTranscription.contextSpeakers')}</p>
+      <input
+        type="search"
+        className="panel-input"
+        aria-label={t(props.locale, 'app.desktopTranscription.speakerDirectorySearch')}
+        placeholder={t(props.locale, 'app.desktopTranscription.speakerDirectorySearch')}
+        value={nameQuery}
+        onChange={(event) => setNameQuery(event.target.value)}
+      />
+      {speakers.map((speaker) => {
+        const id = speaker.id === '' ? null : speaker.id;
+        const count = counts?.get(id) ?? 0;
+        return (
+          <label key={speaker.id || 'unassigned'}>
+            <input
+              type="checkbox"
+              checked={props.criteria.speakers?.includes(id) ?? false}
+              onChange={() => props.onToggleSpeaker(id)}
+            />
+            <span>{speaker.name}</span>
+            <span> {count}</span>
+          </label>
+        );
+      })}
+      <p>{t(props.locale, 'app.desktopTranscription.segmentCertainty')}</p>
+      {CERTAINTY.map((id) => (
+        <label key={id}>
+          <input
+            type="checkbox"
+            checked={props.criteria.certainty?.includes(id) ?? false}
+            onChange={() => props.onToggleCertainty(id)}
+          />
+          {certaintyLabel(props.locale, id)}
+        </label>
+      ))}
+      <p>{t(props.locale, 'app.desktopTranscription.segmentNotes')}</p>
+      {(['present', 'absent'] as const).map((id) => (
+        <label key={id}>
+          <input
+            type="checkbox"
+            checked={props.criteria.notes?.includes(id) ?? false}
+            onChange={() => props.onToggleNote(id)}
+          />
+          {t(
+            props.locale,
+            id === 'present'
+              ? 'app.desktopTranscription.segmentNotesPresent'
+              : 'app.desktopTranscription.segmentNotesAbsent',
+          )}
+        </label>
+      ))}
+      <button type="button" onClick={props.onClear}>
+        {t(props.locale, 'app.desktopTranscription.segmentClear')}
+        {props.hitCount === null ? '' : ` ${props.hitCount}`}
+      </button>
+    </div>
+  );
+}

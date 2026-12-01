@@ -25,6 +25,13 @@ export const enUSDictionary = {
   'app.desktopTranscription.clearExplain':
     'Clear text and drafts in the selected cells of this layer. Keep segments, other layers, recordings and notes.',
   'app.desktopTranscription.clearAction': 'Clear this layer’s text and drafts',
+  'app.desktopTranscription.retainedTime': 'Retained timing',
+  'app.desktopTranscription.textFitCompact':
+    'Using the most compact layout. Scroll horizontally to see the remaining segments.',
+  'app.desktopTranscription.clearSplitTitle': 'Clear timing and split segment?',
+  'app.desktopTranscription.clearSplitAction': 'Clear timing and split',
+  'app.desktopTranscription.clearSplitExplain':
+    'The following intervals will be cleared from this segment and all descendants. Children remain whole and follow the chosen boundary. One undo restores the original structure and timing.',
   'app.desktopTranscription.splitTitle': 'Split shared segment',
   'app.desktopTranscription.childSplitBoundary':
     'Child boundary: first N go left, the rest go right',
@@ -128,17 +135,28 @@ export const enUSDictionary = {
   'app.desktopTranscription.contextManuscripts': 'Manuscripts',
   'app.desktopTranscription.contextLayers': 'Layers',
   'app.desktopTranscription.contextSegments': 'Segments',
+  'app.desktopTranscription.segmentSearch': 'Search segments',
+  'app.desktopTranscription.segmentAllLayers': 'All layers',
+  'app.desktopTranscription.segmentLayerCount': '{name} +{count}',
+  'app.desktopTranscription.segmentFilters': 'Filter',
+  'app.desktopTranscription.segmentCertainty': 'Certainty',
+  'app.desktopTranscription.segmentNotes': 'Notes',
+  'app.desktopTranscription.segmentRefresh': 'Refresh filter',
+  'app.desktopTranscription.segmentClear': 'Clear filters',
+  'app.desktopTranscription.segmentEmpty': 'No matching segments',
+  'app.desktopTranscription.segmentStale': 'No longer matches',
+  'app.desktopTranscription.segmentNotesLoading': 'Reading notes…',
+  'app.desktopTranscription.segmentNotesError': "Couldn't read notes",
+  'app.desktopTranscription.segmentNotesRetry': 'Retry',
+  'app.desktopTranscription.segmentNotesPresent': 'Has notes',
+  'app.desktopTranscription.segmentNotesAbsent': 'No notes',
   'app.desktopTranscription.speakerDirectorySearch': 'Search speakers',
-  'app.desktopTranscription.speakerFilterAll': 'Show all speakers',
-  'app.desktopTranscription.speakerFilterSummary': 'Filtered · {count}',
   'app.desktopTranscription.speakerAllSummary': 'All · {count}',
   'app.desktopTranscription.speakerFilterChanged':
     'The filter changed. This edit was not submitted; try again.',
   'app.desktopTranscription.speakerFilterHidden':
     'This edit would affect hidden segments. Show all speakers and try again.',
   'app.desktopTranscription.speakerFilterRestore': 'Show all speakers before this operation.',
-  'app.desktopTranscription.speakerFilterAssigned':
-    'Assigned. Segments outside this filter are now hidden; you can undo.',
   'app.desktopTranscription.speakerDirectoryEmpty': 'No matching speakers',
   'app.desktopTranscription.speakerCreateNeedsSelection':
     'Select segments before creating and assigning a speaker',

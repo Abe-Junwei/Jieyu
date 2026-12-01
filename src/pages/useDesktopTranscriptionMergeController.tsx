@@ -1,13 +1,17 @@
 import { viewFailure } from './desktopTranscriptionViewHost';
+import { useDesktopMergeStalePreview } from './useDesktopMergeStalePreview';
 import { mergeMenuFailureKey } from './desktopTranscriptionMenuContext';
 import {
   bindMergeShortcut,
   mergeOffer,
+  mergeTargetIds,
   mergeWriteInput,
   frozenText,
   sameText,
   sameEditor,
   samePair,
+  useAfterFullView,
+  type MergeControllerInput,
   type MergeOffer,
 } from './desktopTranscriptionMerge';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -18,7 +22,6 @@ import {
   DesktopTranscriptionMergeDialog,
   type MergePreviewView,
 } from './DesktopTranscriptionMergeDialog';
-import { mergeTargetIds, type MergeControllerInput } from './desktopTranscriptionMerge';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 
 export function useDesktopTranscriptionMergeController(input: MergeControllerInput) {
@@ -29,8 +32,14 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
   const askLatest = useRef<(unitId: string) => void>(() => undefined);
   const flight = useRef(0);
   const submitted = useRef<ReturnType<typeof mergeWriteInput> | null>(null);
-
+  const defer = useAfterFullView({
+    key: `${input.sessionId}/${input.textLayerId}`,
+    active: !!input.filterActive,
+    revision: input.viewRevision ?? 0,
+    restore: input.clearFilter ?? (() => undefined),
+  });
   async function ask(unitId: string) {
+    if (defer(() => void ask(unitId))) return;
     const current = live.current;
     const ids = mergeTargetIds(
       current.units,
@@ -235,39 +244,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
   const stale = offer !== null && seen !== null && !sameText(seen, offer.frozen);
   const seenKeep = seen?.keep;
   const seenRemove = seen?.remove;
-  useEffect(() => {
-    if (!stale || offer === null || seenKeep === undefined || seenRemove === undefined) return;
-    const current = live.current;
-    const desktopCall = current.desktopCall;
-    if (current.sessionId === null || desktopCall === undefined) return;
-    let dead = false;
-    void current
-      .prepareText()
-      .then((saved) => {
-        if (!saved) throw new Error('text save incomplete');
-        if (dead) return null;
-        return desktopCall(current.sessionId!, 'units.mergePreview', {
-          keepId: offer.preview.keepId,
-          removeId: offer.preview.removeId,
-          ...(offer.preview.unitIds === undefined ? {} : { unitIds: offer.preview.unitIds }),
-        });
-      })
-      .then((value) => {
-        if (dead) return;
-        setOffer(mergeOffer(value as MergePreviewView, live.current));
-      })
-      .catch((error) => {
-        if (!dead) {
-          showToast(
-            viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed')),
-            'error',
-          );
-        }
-      });
-    return () => {
-      dead = true;
-    };
-  }, [stale, seenKeep, seenRemove, offer, showToast]);
+  useDesktopMergeStalePreview({ offer, stale, seenKeep, seenRemove, showToast, live, setOffer });
   const dialog =
     offer === null || input.sessionId === null || input.desktopCall === undefined ? null : (
       <DesktopTranscriptionMergeDialog

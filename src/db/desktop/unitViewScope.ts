@@ -117,7 +117,7 @@ export function assertUnitViewEdit(
   if (!scope || method === 'units.undo' || method === 'units.redo') return;
   if (!VIEW_EDIT_METHODS.has(method))
     throw new Error('view scope is not supported for this operation');
-  if (scope.kind === 'speakers' && BLOCKED.has(method))
+  if (scope.kind === 'units' && BLOCKED.has(method))
     throw new Error('restore all speakers before this operation');
   if (BLOCKED.has(method)) {
     const id = typeof input.layerId === 'string' ? input.layerId : undefined;
@@ -154,15 +154,8 @@ export function assertUnitViewEdit(
   }
   const targets = affected(rowsOf(db, scope.manuscriptId), method, input);
   if (scope.kind === 'all') return;
-  if (
-    targets.some(
-      (row) =>
-        row.layerDeletedAt !== null ||
-        (row.speakerId === null
-          ? !scope.includeUnassigned
-          : !scope.speakerIds.includes(row.speakerId)),
-    )
-  )
+  const allowed = new Set(scope.unitIds);
+  if (targets.some((row) => row.layerDeletedAt !== null || !allowed.has(row.id)))
     throw new Error('view excludes hidden unit');
   const actualIds = targets.map((row) => row.id);
   if (

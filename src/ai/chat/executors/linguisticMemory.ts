@@ -181,8 +181,8 @@ export async function getUnitLinguisticMemory(
 
   const includeNotes = normalizeBoolean(args.includeNotes, true);
   const includeMorphemes = normalizeBoolean(args.includeMorphemes, true);
-  const projectTextId = scope === 'project' ? (resolveContextTextId(context) ?? '') : '';
-  if (scope === 'project' && projectTextId.length === 0) {
+  const contextTextId = resolveContextTextId(context) ?? '';
+  if (scope === 'project' && contextTextId.length === 0) {
     return {
       ok: false,
       name: 'get_unit_linguistic_memory',
@@ -192,12 +192,7 @@ export async function getUnitLinguisticMemory(
   }
   const localRows = normalizedUnitRowsFromContext(context);
   const scopedRows = localRows ? filterRowsByScope(context, localRows, scope) : null;
-  if (
-    scope !== 'project' &&
-    localRows &&
-    scopedRows &&
-    !scopedRows.some((row) => row.id === unitId)
-  ) {
+  if (scope !== 'project' && !scopedRows?.some((row) => row.id === unitId)) {
     return {
       ok: false,
       name: 'get_unit_linguistic_memory',
@@ -216,7 +211,7 @@ export async function getUnitLinguisticMemory(
       error: 'database_unavailable',
     };
   }
-  if (scope === 'project' && loaded.layerUnit?.textId !== projectTextId) {
+  if (contextTextId.length > 0 && loaded.layerUnit?.textId !== contextTextId) {
     return {
       ok: false,
       name: 'get_unit_linguistic_memory',

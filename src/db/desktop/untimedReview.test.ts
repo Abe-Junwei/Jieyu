@@ -824,3 +824,90 @@ it('1b7 legacy reorder receipts and undo frames remain readable after removal', 
     result,
   );
 });
+
+it('1b7 clears retained parent and descendant times and splits atomically with one undo and redo', () => {
+  const f = fixture();
+  const parent = f.make(100, 2000, 'abcdef');
+  const childLayer = f.call('layers.create', {
+    manuscriptId: f.manuscript.id,
+    key: 'child',
+    name: { und: 'Child' },
+    tierType: 'time-subdivision',
+    contentType: 'transcription',
+    hosts: [{ hostLayerId: f.layer.id }],
+  }) as { id: string };
+  const first = f.make(100, 500, 'first', childLayer.id, parent.id);
+  const last = f.make(600, 1900, 'last', childLayer.id, parent.id);
+  f.call('manuscripts.detachMedia', { id: f.manuscript.id });
+  const preview = f.call('units.splitPreview', { unitId: parent.id }) as {
+    baseline: string;
+    retainedTimes: unknown[];
+  };
+  expect(preview.retainedTimes).toHaveLength(3);
+  const split = f.call('units.split', {
+    unitId: parent.id,
+    clearAlignment: true,
+    baseline: preview.baseline,
+    formalCuts: [{ layerId: f.layer.id, cutIndex: 3 }],
+    childSplitIndex: 1,
+  }) as { left: Unit; right: Unit };
+  expect(split.left).toMatchObject({ startMs: null, endMs: null });
+  expect(split.right).toMatchObject({ startMs: null, endMs: null });
+  expect(f.call('units.get', { id: first.id })).toMatchObject({
+    startMs: null,
+    endMs: null,
+    parentUnitId: split.left.id,
+  });
+  expect(f.call('units.get', { id: last.id })).toMatchObject({
+    startMs: null,
+    endMs: null,
+    parentUnitId: split.right.id,
+  });
+  f.call('units.undo', { manuscriptId: f.manuscript.id });
+  expect(f.call('units.get', { id: parent.id })).toMatchObject({ startMs: 100, endMs: 2000 });
+  expect(f.call('units.get', { id: first.id })).toMatchObject({
+    startMs: 100,
+    endMs: 500,
+    parentUnitId: parent.id,
+  });
+  expect(f.call('units.get', { id: last.id })).toMatchObject({
+    startMs: 600,
+    endMs: 1900,
+    parentUnitId: parent.id,
+  });
+  f.call('units.redo', { manuscriptId: f.manuscript.id });
+  closeDesktopSession(f.sessionId);
+  const reopened = openDesktopSession(f.dir, [f.dir]);
+  expect(callDesktopSession(reopened.sessionId, 'units.get', { id: first.id })).toMatchObject({
+    startMs: null,
+    endMs: null,
+    parentUnitId: split.left.id,
+  });
+});
+
+it('1b7 rejects a stale or invalid clear-and-split without clearing retained times', () => {
+  const f = fixture(),
+    parent = f.make(100, 2000, 'abcdef');
+  f.call('manuscripts.detachMedia', { id: f.manuscript.id });
+  const preview = f.call('units.splitPreview', { unitId: parent.id }) as { baseline: string };
+  expect(() =>
+    f.call('units.split', {
+      unitId: parent.id,
+      clearAlignment: true,
+      baseline: preview.baseline,
+      cutIndex: 0,
+      rawInput: 'abcdef',
+    }),
+  ).toThrow();
+  expect(f.call('units.get', { id: parent.id })).toMatchObject({ startMs: 100, endMs: 2000 });
+  expect(() =>
+    f.call('units.split', {
+      unitId: parent.id,
+      clearAlignment: true,
+      baseline: 'stale',
+      cutIndex: 3,
+      rawInput: 'abcdef',
+    }),
+  ).toThrow('split base changed');
+  expect(f.call('units.get', { id: parent.id })).toMatchObject({ startMs: 100, endMs: 2000 });
+});

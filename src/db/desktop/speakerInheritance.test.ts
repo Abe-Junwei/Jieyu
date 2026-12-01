@@ -48,17 +48,29 @@ function setup() {
   call('speakers.assign', { unitIds: [a.id], speakerId: speaker.id });
   const db = requireDesktopSession(session).db;
   const scope = {
-    kind: 'speakers' as const,
+    kind: 'units' as const,
     manuscriptId: manuscript.id,
-    speakerIds: [speaker.id],
-    includeUnassigned: false,
+    unitIds: [a.id],
   };
   const guard = (method: string, input: Record<string, unknown>) => ({
     ...input,
     ...(call('units.previewViewEdit', { method, input, scope }) as UnitViewGuard),
   });
   const read = (id: string) => call('units.get', { id }) as Unit;
-  return { session, folder, call, manuscript, layer, a, b, db, scope, guard, read };
+  return {
+    session,
+    folder,
+    call,
+    manuscript,
+    layer,
+    a,
+    b,
+    db,
+    scope,
+    speakerId: speaker.id,
+    guard,
+    read,
+  };
 }
 
 function treeFixture() {
@@ -114,7 +126,7 @@ it('assigns the complete tree, keeps it visible to the new speaker, and undoes/r
   expect(f.speakers()).toEqual(f.ids.map(() => speaker.id));
   expect(f.call('speakers.assign', payload)).toHaveLength(3);
   const input = { unitId: f.a.id, delta: 10 };
-  const scope = { ...f.scope, speakerIds: [speaker.id] };
+  const scope = { kind: 'units' as const, manuscriptId: f.manuscript.id, unitIds: f.ids };
   const guard = f.call('units.previewViewEdit', {
     method: 'units.moveUnit',
     input,
@@ -153,7 +165,7 @@ it('previews all descendants and refuses hidden legacy descendants without parti
   const guarded = f.guard('speakers.assign', input);
   expect(guarded.expectedAffectedUnitIds).toHaveLength(3);
   expect(() => f.call('speakers.assign', guarded)).toThrow('view excludes hidden unit');
-  expect(f.read(f.a.id).speakerId).toBe(f.scope.speakerIds[0]);
+  expect(f.read(f.a.id).speakerId).toBe(f.speakerId);
 });
 it('creates and assigns one speaker to the tree and refuses undo after the tree changes', () => {
   const f = treeFixture();

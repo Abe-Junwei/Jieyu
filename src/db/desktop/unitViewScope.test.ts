@@ -48,18 +48,43 @@ function setup() {
   call('speakers.assign', { unitIds: [a.id], speakerId: speaker.id });
   const db = requireDesktopSession(session).db;
   const scope = {
-    kind: 'speakers' as const,
+    kind: 'units' as const,
     manuscriptId: manuscript.id,
-    speakerIds: [speaker.id],
-    includeUnassigned: false,
+    unitIds: [a.id],
   };
   const guard = (method: string, input: Record<string, unknown>) => ({
     ...input,
     ...(call('units.previewViewEdit', { method, input, scope }) as UnitViewGuard),
   });
   const read = (id: string) => call('units.get', { id }) as Unit;
-  return { session, folder, call, manuscript, layer, a, b, db, scope, guard, read };
+  return {
+    session,
+    folder,
+    call,
+    manuscript,
+    layer,
+    a,
+    b,
+    db,
+    scope,
+    speakerId: speaker.id,
+    guard,
+    read,
+  };
 }
+it('keeps a snapshotted unit writable after its speaker changes', () => {
+  const f = setup();
+  f.call('speakers.clear', { unitIds: [f.a.id] });
+  f.call(
+    'units.setSkipProcessing',
+    f.guard('units.setSkipProcessing', {
+      unitId: f.a.id,
+      skip: true,
+      operationId: 'still-in-snapshot',
+    }),
+  );
+  expect(f.read(f.a.id)).toMatchObject({ speakerId: null, skipProcessing: true });
+});
 it('rejects a hidden target without writing or consuming the preceding undo step', () => {
   const f = setup();
   const before = f.read(f.b.id);
@@ -86,12 +111,12 @@ it('replays an assigned operation after its target leaves the filter, and reject
     }),
   ).toThrow('operation id conflict');
   f.call('units.undo', { manuscriptId: f.manuscript.id, viewScope: f.scope });
-  expect(f.read(f.a.id).speakerId).toBe(f.scope.speakerIds[0]);
+  expect(f.read(f.a.id).speakerId).toBe(f.speakerId);
   f.call('units.redo', { manuscriptId: f.manuscript.id, viewScope: f.scope });
   expect(f.read(f.a.id).speakerId).toBeNull();
   f.call('units.undo', { manuscriptId: f.manuscript.id, viewScope: f.scope });
   f.call('reopen');
-  expect(f.read(f.a.id).speakerId).toBe(f.scope.speakerIds[0]);
+  expect(f.read(f.a.id).speakerId).toBe(f.speakerId);
 });
 it('allows a visible edge that leaves hidden children unchanged, but blocks clamping or moving them', () => {
   const f = setup();
@@ -198,9 +223,9 @@ it('rejects scope from another manuscript and an incomplete scope object', () =>
     f.call('units.setSkipProcessing', {
       unitId: f.a.id,
       skip: true,
-      viewScope: { ...f.scope, includeUnassigned: 'false' },
+      viewScope: { ...f.scope, includeUnassigned: false },
     }),
-  ).toThrow('includeUnassigned must be a boolean');
+  ).toThrow('includeUnassigned is not supported');
 });
 it('keeps scoped text-save retries idempotent and includes note changes in later edit bases', () => {
   const f = setup();
@@ -364,7 +389,7 @@ it('1b7 protects complete clear-alignment descendants and whole-layer reorder im
   expect(f.read(child.id).startMs).toBe(100);
   const a = f.call('units.create', { layerId: f.layer.id, text: 'a' }) as Unit;
   const b = f.call('units.create', { layerId: f.layer.id, text: 'b' }) as Unit;
-  f.call('speakers.assign', { unitIds: [a.id, b.id], speakerId: f.scope.speakerIds[0] });
+  f.call('speakers.assign', { unitIds: [a.id, b.id], speakerId: f.speakerId });
   const order = f.guard('units.reorder', {
     unitIds: [a.id],
     afterId: b.id,

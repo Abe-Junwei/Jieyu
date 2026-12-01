@@ -123,7 +123,7 @@ export function createTranscriptionViewHost(
       if (!seen.scope && !entry) return host.desktopCall(sessionId, method, input);
       if (
         !entry?.dispatched &&
-        seen.scope?.kind === 'speakers' &&
+        seen.scope?.kind === 'units' &&
         (VIEW_BLOCKED_METHODS.has(method) || STRUCTURE.has(method))
       )
         fail(seen.locale, 'restore');

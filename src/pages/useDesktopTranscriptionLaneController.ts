@@ -50,8 +50,8 @@ export function useDesktopTranscriptionLaneController(input: {
   layers: readonly LaneLayer[] | undefined;
   selectedUnitId: string | null;
   selectedUnitIds?: readonly string[];
-  filterIds?: readonly (string | null)[] | null;
   refresh: () => Promise<unknown>;
+  beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
 }) {
   const locale = useLocale();
   const speaker = useDesktopTranscriptionSpeakerController({

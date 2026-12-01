@@ -2,7 +2,15 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import {
@@ -37,6 +45,39 @@ const preview = {
   earlier: [],
   later: [],
 };
+
+it('clears an active filter before opening a merge', async () => {
+  const clearFilter = vi.fn();
+  const rendered = renderHook(
+    (props: { active: boolean; revision: number }) =>
+      useDesktopTranscriptionMergeController({
+        locale: 'zh-CN',
+        sessionId: 's',
+        units: pair,
+        selectedUnitId: 'a',
+        textLayerId: 'layer',
+        viewRevision: props.revision,
+        textOf: () => 'a',
+        prepareText: async () => true,
+        desktopCall: calls,
+        reload: async () => undefined,
+        filterActive: props.active,
+        clearFilter,
+      }),
+    { wrapper: ToastProvider, initialProps: { active: true, revision: 0 } },
+  );
+  await act(async () => {
+    await rendered.result.current.ask('a');
+  });
+  expect(clearFilter).toHaveBeenCalledOnce();
+  expect(calls).not.toHaveBeenCalled();
+  rendered.rerender({ active: false, revision: 1 });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(calls).toHaveBeenCalled();
+  calls.mockClear();
+});
 
 function Host(props: {
   text: string;

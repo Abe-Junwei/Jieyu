@@ -1335,6 +1335,43 @@ export function storedLaneHeightForFontSize(fontSize: number, lineHeightScale = 
   return Math.max(42, Math.min(180, Math.round(raw)));
 }
 
+/** Shared card chrome: numeric widths for text layout and matching live CSS for all desktop cards. */
+export function desktopSegmentMetrics(fontSize: number) {
+  const minScale = 0.875,
+    maxScale = 1.5,
+    baseScale = 0.75,
+    divisor = 52;
+  const iconBase = 16,
+    targetBase = 24,
+    gapBase = 4,
+    speakerMaxBase = 96,
+    speakerFontBase = 12,
+    speakerFontMax = 18,
+    speakerPadBase = 8;
+  const scale = Math.max(minScale, Math.min(maxScale, baseScale + fontSize / divisor));
+  const target = Math.max(targetBase, targetBase * scale);
+  const gap = gapBase * scale;
+  return {
+    scale,
+    target,
+    gap,
+    speakerFont: Math.max(speakerFontBase, Math.min(speakerFontMax, speakerFontBase * scale)),
+    speakerPadding: speakerPadBase * scale,
+    speakerMax: speakerMaxBase * scale,
+    badgeGutter: target + Math.max(14, iconBase * scale) + Math.max(6, 6 * scale) + 2 * gap,
+    timeSlot: target + 2 * gap,
+    css: {
+      '--tx-widget-scale': `clamp(${minScale}, calc(${baseScale} + var(--tx-widget-preview-font, 1em) / ${divisor}px), ${maxScale})`,
+      '--tx-widget-icon': `clamp(14px, calc(${iconBase}px * var(--tx-widget-scale)), min(24px, calc(100cqh - 8px)))`,
+      '--tx-widget-target': `max(${targetBase}px, min(calc(${targetBase}px * var(--tx-widget-scale)), calc(100cqh - 4px)))`,
+      '--tx-widget-gap': `calc(${gapBase}px * var(--tx-widget-scale))`,
+      '--tx-speaker-font': `clamp(${speakerFontBase}px, calc(${speakerFontBase}px * var(--tx-widget-scale)), min(${speakerFontMax}px, calc(100cqh - 4px)))`,
+      '--tx-speaker-padding': `calc(${speakerPadBase}px * var(--tx-widget-scale))`,
+      '--tx-speaker-max': `calc(${speakerMaxBase}px * var(--tx-widget-scale))`,
+    } as CSSProperties,
+  };
+}
+
 /** Desktop menu: no language means Latn and ltr. Exemplars are not on the project row, so coverage is skipped. */
 export function layerStyleMenuContext(input: {
   languageId: string | null;

@@ -253,6 +253,8 @@ export function bindMergeShortcut(input: {
   return () => window.removeEventListener('keydown', onKey);
 }
 
+export { useAfterFullView } from './useDesktopFullViewCommand';
+
 export interface MergeControllerInput {
   locale: Locale;
   viewRevision?: number;
@@ -264,6 +266,8 @@ export interface MergeControllerInput {
   textLayerName?: Record<string, string> | undefined;
   textOf: (unitId: string) => string;
   prepareText: () => Promise<boolean>;
+  filterActive?: boolean;
+  clearFilter?: () => void;
   onCommitted?: () => void;
   desktopCall: ((sessionId: string, method: string, args: unknown) => Promise<unknown>) | undefined;
   reload: () => Promise<unknown>;

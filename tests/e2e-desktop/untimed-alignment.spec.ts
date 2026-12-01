@@ -164,7 +164,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.mouse.move(rect!.x + 180, rect!.y + 60);
       await page.mouse.wheel(900, 0);
       await expect.poll(() => tier.evaluate((node) => node.scrollLeft)).toBeGreaterThan(100);
-      const first = page.locator('.desktop-tx-addable-segment[data-untimed="true"]').first();
+      const firstId = (
+        await desktopCall<Unit[]>(page, session, 'units.list', { layerId: layers[0]!.id })
+      )[0]!.id;
+      const first = page.locator(
+        `.desktop-tx-addable-segment:has(.timeline-annotation[data-unit-id="${firstId}"])`,
+      );
       await tier.evaluate((node) => {
         node.scrollLeft = 0;
       });
@@ -176,10 +181,93 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
       ).toBeVisible();
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).focus();
       await expect(
         page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
       ).toHaveCount(0);
+    });
+  });
+  test(`manuscript toolbar contextual icons before and after audio attachment ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const toolbar = page.locator('.desktop-tx-bar');
+      const actions = toolbar.getByRole('group', { name: /^(Manuscript|文稿)$/ });
+      const attach = /^(Attach recording|关联录音)$/;
+      const change = /^(Change recording|更换录音)$/;
+      const unlink = /^(Unlink recording|解除录音关联)$/;
+      const paste = /^(Paste text|粘贴文字)$/;
+      const reorder = /^(Reorder paragraphs|调整语段顺序)$/;
+      await expect(actions.getByRole('button', { name: change })).toBeVisible();
+      await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await expect(page.locator('.desktop-tx-document-actions')).toHaveCount(0);
+      await page.getByRole('link', { name: transcription }).click();
+      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .fill('Toolbar text');
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await expect(actions.getByRole('button', { name: attach })).toBeVisible();
+      await expect(actions.getByRole('button', { name: change })).toHaveCount(0);
+      await expect(actions.getByRole('button', { name: unlink })).toHaveCount(0);
+      await expect(actions.getByRole('button', { name: paste })).toHaveCount(0);
+      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+      await expect(actions.getByRole('button', { name: paste })).toBeVisible();
+      await expect(actions.getByRole('button', { name: reorder })).toHaveCount(0);
+      await actions.getByRole('button', { name: paste }).focus();
+      await expect(page.locator('.jieyu-icon-tip')).toHaveText(paste);
+      expect(
+        await actions
+          .getByRole('button')
+          .evaluateAll((buttons) =>
+            buttons.every(
+              (button) => button.textContent === '' && button.querySelector('svg') !== null,
+            ),
+          ),
+      ).toBe(true);
+      await actions.getByRole('button', { name: paste }).click();
+      await page.getByRole('dialog').getByRole('textbox').fill('A manuscript starts with text.');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Create 1 paragraphs|新建 1 段)$/ })
+        .click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.locator('.desktop-tx-tiers')).toContainText(
+        'A manuscript starts with text.',
+      );
+      await expect
+        .poll(async () => {
+          const first = await actions.getByRole('button').first().boundingBox();
+          const pane = await page.locator('.app-side-pane').boundingBox();
+          return Boolean(first && pane && first.x >= pane.x + pane.width);
+        })
+        .toBe(true);
+      await page.screenshot({ path: test.info().outputPath(`toolbar-text-${locale}.png`) });
+      await documentAction(page, attach);
+      const media = await desktopCall<{ id: string }[]>(page, session, 'media.list', {});
+      await page.getByRole('dialog').getByRole('combobox').selectOption(media[0]!.id);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Attach recording|关联录音)$/ })
+        .click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
+      await expect(actions.getByRole('button', { name: paste })).toBeVisible();
+      await expect(actions.getByRole('button', { name: change })).toBeVisible();
+      await expect(actions.getByRole('button', { name: unlink })).toBeVisible();
+      await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
+      await page.setViewportSize({ width: 960, height: 800 });
+      expect(
+        await actions.getByRole('button').evaluateAll((buttons) =>
+          buttons.every((button) => {
+            const box = button.getBoundingClientRect();
+            return box.width >= 28 && box.height >= 28 && box.left >= 0 && box.right <= innerWidth;
+          }),
+        ),
+      ).toBe(true);
+      await page.screenshot({ path: test.info().outputPath(`toolbar-audio-narrow-${locale}.png`) });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await page.screenshot({ path: test.info().outputPath(`toolbar-audio-dark-${locale}.png`) });
     });
   });
   test(`1b7 text manuscript paste multiline Enter and reopen ${locale}`, async () => {
@@ -517,7 +605,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
-      await page.getByRole('button', { name: /^(Unlink recording|解除录音关联)$/ }).click();
+      await page
+        .locator('.desktop-tx-context')
+        .getByRole('button', { name: /^(Unlink recording|解除录音关联)$/ })
+        .click();
       await page
         .getByRole('dialog')
         .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
@@ -567,7 +658,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await desktopCall<{ id: string }[]>(page, session, 'manuscripts.list', {}),
       ).toHaveLength(manuscripts.length);
       await expect(page.locator('.desktop-tx-workspace')).not.toHaveClass(/is-no-audio/);
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page
+        .locator('.desktop-tx-bar')
+        .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ })
+        .focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect
         .poll(() =>
@@ -702,7 +796,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(await desktopCall(page, session, 'units.get', { id: child.id })).toMatchObject({
           parentUnitId: split[i]!.id,
         });
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page
+        .locator('.desktop-tx-bar')
+        .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ })
+        .focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect
         .poll(() => desktopCall<Unit[]>(page, session, 'units.list', { layerId: rootLayer.id }))
@@ -855,6 +952,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const empty = page.getByTestId('desktop-no-audio');
       await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
       await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
+      await expect(page.locator('.desktop-tx-document-actions')).toHaveCount(0);
       await expect(
         empty.getByRole('heading', { name: /^(Start transcribing|开始转写)$/ }),
       ).toBeVisible();
@@ -992,12 +1090,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.locator('.timeline-annotation textarea').fill('alpha');
       await page.locator('.timeline-annotation textarea').press('Tab');
       const header = page.getByTestId('desktop-playback-bar');
-      await expect(header.getByRole('button', { name: /^(Play|播放)$/ })).toBeDisabled();
+      await expect(header.getByRole('button', { name: /^(Play|播放)$/ })).toHaveCount(0);
       await expect(header.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toBeVisible();
       await expect(
         header.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }),
       ).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^(Add paragraph|添加语段)$/ })).toHaveCount(0);
+      await expect(
+        header.getByRole('button', { name: /^(Add paragraph|添加语段)$/ }),
+      ).toBeVisible();
       await header.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
       await page.getByRole('dialog').getByRole('textbox').fill('bravo\n\ncharlie');
       await page
@@ -1149,7 +1249,7 @@ test('1b7 Escape discards pending input while saved text is reverted by undo', a
     await editor.press('Escape');
     await expect(card).toHaveText('original automatically saved');
     expect((await units())[0]!.text).toBe('original automatically saved');
-    await page.getByRole('button', { name: 'Manuscript', exact: true }).focus();
+    await page.getByRole('button', { name: 'New text manuscript', exact: true }).focus();
     await page.keyboard.press('ControlOrMeta+z');
     await expect.poll(async () => (await units())[0]?.text).toBe('original');
     expect(await units()).toHaveLength(1);
@@ -1220,7 +1320,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect((await units()).every((row) => row.startMs === null && row.endMs === null)).toBe(true);
       const unchanged = (rows: Unit[]) => rows.map(({ sortOrder: _order, ...row }) => row);
       expect(unchanged((await units()).slice(1))).toEqual(unchanged(before.slice(2)));
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/, exact: true }).focus();
+      await page
+        .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/, exact: true })
+        .focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect.poll(units).toEqual(before);
       await page.keyboard.press('ControlOrMeta+Shift+z');
@@ -1397,7 +1499,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(stored.slice(3).every((unit) => unit.startMs === null && unit.endMs === null)).toBe(
         true,
       );
-      await page.getByRole('button', { name: /^(Manuscript|文稿)$/ }).focus();
+      await page.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect(list.locator('ol > li')).toHaveCount(9);
       await expect(page.locator('.timeline-annotation')).toHaveCount(6);
@@ -1416,6 +1518,769 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .locator('.desktop-tx-workspace')
           .evaluate((node) => node.scrollWidth <= node.clientWidth),
       ).toBe(true);
+    });
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 centered paragraphs show metadata immediately after editing ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const [layer] = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const layerId = layer!.id;
+      const [unit] = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        name: '张三',
+      });
+      await desktopCall(page, session, 'speakers.assign', {
+        unitIds: [unit!.id],
+        speakerId: speaker.id,
+      });
+      await desktopCall(page, session, 'units.updateText', {
+        unitId: unit!.id,
+        textLayerId: layerId,
+        text: '继续测试',
+      });
+      await desktopCall(page, session, 'layers.setHeight', { id: layerId, laneHeight: 150 });
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      const card = page.locator(`.timeline-annotation[data-unit-id="${unit!.id}"]`).first();
+      const centered = async (selector: string) => {
+        await expect
+          .poll(() =>
+            card.evaluate((n, sel) => {
+              const field = n.querySelector(sel)!.getBoundingClientRect(),
+                box = n.getBoundingClientRect();
+              return Math.abs(field.y + field.height / 2 - box.y - box.height / 2);
+            }, selector),
+          )
+          .toBeLessThan(2);
+      };
+      await centered('.timeline-annotation-text');
+      expect(
+        await card.evaluate(
+          (n) =>
+            n.querySelector('[data-testid="speaker-name"]')!.getBoundingClientRect().left -
+            n.getBoundingClientRect().left -
+            parseFloat(getComputedStyle(n).borderLeftWidth),
+        ),
+      ).toBeLessThan(1);
+      await card.dblclick();
+      await centered('textarea');
+      await card.click({ button: 'right', position: { x: 4, y: 4 } });
+      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
+      await expect(card.locator('textarea')).toHaveCount(0);
+      await expect(card.locator('.timeline-annotation-self-certainty--certain')).toBeVisible();
+      await centered('.timeline-annotation-text');
+      await card.dblclick();
+      await card.getByRole('textbox').fill('安全保存后添加备注');
+      await card.click({ button: 'right', position: { x: 4, y: 4 } });
+      await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('textbox', { name: /Content|内容/ }).fill('立即显示备注');
+      await dialog.getByRole('button', { name: /^(Save note|保存备注)$/ }).click();
+      await expect(card.locator('.timeline-annotation-note-icon')).toBeAttached();
+      await expect(card.locator('textarea')).toHaveCount(0);
+      const saved = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      expect(saved.find((u) => u.id === unit!.id)?.text).toBe('安全保存后添加备注');
+      await page.screenshot({ path: test.info().outputPath(`centered-feedback-${locale}.png`) });
+    });
+  });
+
+  test(`1b7 shared paragraph chrome and zoom stay consistent across media modes ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const layerId = layers[0]!.id;
+      const before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const first = before[0]!,
+        second = before[1]!;
+      for (const [index, unit] of [first, second].entries()) {
+        const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+          name: index ? 'A long speaker name with several words' : '张三',
+        });
+        await desktopCall(page, session, 'speakers.assign', {
+          unitIds: [unit.id],
+          speakerId: speaker.id,
+        });
+        await desktopCall(page, session, 'units.updateText', {
+          unitId: unit.id,
+          textLayerId: layerId,
+          text: `paragraph ${index} ${'这是长文测试。'.repeat(30)}`,
+        });
+      }
+      await desktopCall(page, session, 'units.setCertainty', {
+        unitIds: [first.id],
+        textLayerId: layerId,
+        value: 'certain',
+      });
+      await desktopCall(page, session, 'notes.editUnits', {
+        unitIds: [first.id],
+        textLayerId: layerId,
+        action: 'add',
+        content: { und: 'coexisting note' },
+      });
+      const modeKey = `jieyu.desktop.laneMode.${manuscriptId}`;
+      await page.evaluate(
+        ({ key, id }) => localStorage.setItem(key, JSON.stringify({ [id]: 'one-per-speaker' })),
+        { key: modeKey, id: layerId },
+      );
+      const refresh = async () => {
+        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: transcription }).click();
+      };
+      await refresh();
+      const card = (id: string) =>
+        page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
+      const lane = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`);
+      const checkBadges = async () => {
+        const boxes = await card(first.id).evaluate((n) =>
+          [
+            ...n.querySelectorAll(
+              '.timeline-annotation-note-icon,.timeline-annotation-self-certainty',
+            ),
+          ]
+            .filter((e) => getComputedStyle(e).display !== 'none')
+            .map((e) => {
+              const r = e.getBoundingClientRect();
+              return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+            }),
+        );
+        if (boxes.length === 2)
+          expect(
+            boxes[0]!.right <= boxes[1]!.x ||
+              boxes[1]!.right <= boxes[0]!.x ||
+              boxes[0]!.bottom <= boxes[1]!.y ||
+              boxes[1]!.bottom <= boxes[0]!.y,
+          ).toBe(true);
+      };
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await card(first.id).boundingBox())!.y - (await card(second.id).boundingBox())!.y,
+          ),
+        )
+        .toBeGreaterThan(20);
+      await checkBadges();
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      for (const height of [28, 54, 80, 160]) {
+        await desktopCall(page, session, 'layers.setHeight', { id: layerId, laneHeight: height });
+        await refresh();
+        await expect.poll(async () => (await lane.boundingBox())!.height).toBe(height);
+        expect(
+          Math.abs(
+            (await card(first.id).boundingBox())!.y - (await card(second.id).boundingBox())!.y,
+          ),
+        ).toBeLessThan(1);
+        await checkBadges();
+        const strip = card(first.id).getByTestId('speaker-name');
+        const identity = await strip
+          .locator('.timeline-annotation-speaker-name-text')
+          .evaluate((n) => ({ width: n.clientWidth, scroll: n.scrollWidth }));
+        expect(identity.scroll).toBeLessThanOrEqual(identity.width + 1);
+        const longStrip = card(second.id).getByTestId('speaker-name');
+        await expect(longStrip).toContainText('A long speaker name');
+        const textBox = (await card(second.id).locator('.timeline-annotation-text').boundingBox())!;
+        const nameBox = (await longStrip.boundingBox())!;
+        expect(textBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
+        await page.screenshot({
+          path: test.info().outputPath(`shared-badges-${height}-${locale}.png`),
+        });
+      }
+      await page.setViewportSize({ width: 900, height: 900 });
+      await card(second.id).click();
+      const slider = page.getByTestId('desktop-zoom').getByRole('slider');
+      await slider.fill('1000');
+      await page
+        .getByTestId('desktop-zoom')
+        .getByRole('button', { name: /Fit selection|适应选区/ })
+        .click();
+      const viewport = page.locator('.desktop-tx-lane__body').first();
+      const selected = (await card(second.id).boundingBox())!,
+        view = (await viewport.boundingBox())!;
+      expect(selected.x).toBeGreaterThanOrEqual(view.x - 1);
+      expect(selected.x + selected.width).toBeLessThanOrEqual(view.x + view.width + 1);
+      expect(
+        Number(
+          (
+            await page.getByTestId('desktop-zoom').locator('.desktop-tx-zoom-pct').innerText()
+          ).replace('%', ''),
+        ),
+      ).toBeLessThan(200);
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      expect(await page.evaluate((key) => localStorage.getItem(key), modeKey)).toContain(
+        'one-per-speaker',
+      );
+      const after = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      expect(after.map((u) => [u.id, u.startMs, u.endMs])).toEqual(
+        before.map((u) => [u.id, u.startMs, u.endMs]),
+      );
+      await documentAction(page, /^(Attach recording|关联录音)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('combobox')
+        .selectOption(
+          (await desktopCall<{ id: string }[]>(page, session, 'media.list', {}))[0]!.id,
+        );
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Attach recording|关联录音)$/ })
+        .click();
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await card(first.id).boundingBox())!.y - (await card(second.id).boundingBox())!.y,
+          ),
+        )
+        .toBeGreaterThan(20);
+      await checkBadges();
+    });
+  });
+
+  test(`1b7 untimed speaker create assign shows identity and styled focus ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const layerId = layers[0]!.id;
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      const [unit] = await desktopCall<Unit[]>(page, session, 'units.createUntimed', {
+        layerId,
+        texts: ['无时间说话人测试'],
+      });
+      const refresh = async () => {
+        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: transcription }).click();
+      };
+      await refresh();
+      const card = page.locator(`.timeline-annotation[data-unit-id="${unit!.id}"]`).first();
+      await card.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
+      await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
+      const dialog = page.getByRole('dialog');
+      const name = dialog.getByRole('textbox', { name: /Name|姓名/ });
+      await expect(name).toBeFocused();
+      await name.fill('掌声');
+      const geometry = await name.evaluate((n) => {
+        const c = getComputedStyle(n),
+          r = n.getBoundingClientRect(),
+          label = n.closest('label')!.getBoundingClientRect();
+        return {
+          outline: c.outlineStyle,
+          border: c.borderTopWidth,
+          shadow: c.boxShadow,
+          width: r.width,
+          labelWidth: label.width,
+          top: r.y - label.y,
+        };
+      });
+      expect(geometry.outline).toBe('none');
+      expect(geometry.border).toBe('1px');
+      expect(geometry.shadow).not.toBe('none');
+      expect(geometry.width).toBeCloseTo(geometry.labelWidth, 0);
+      expect(geometry.top).toBeGreaterThan(20);
+      await page.screenshot({ path: test.info().outputPath(`speaker-create-focus-${locale}.png`) });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await page.screenshot({
+        path: test.info().outputPath(`speaker-create-focus-dark-${locale}.png`),
+      });
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(card.getByTestId('speaker-name')).toHaveText('掌声');
+      const speakers = await desktopCall<{ id: string; name: string }[]>(
+        page,
+        session,
+        'speakers.list',
+        {},
+      );
+      const saved = (await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).find(
+        (row) => row.id === unit!.id,
+      )!;
+      expect(saved.speakerId).toBe(speakers.find((row) => row.name === '掌声')!.id);
+      expect(saved.startMs).toBeNull();
+      expect(saved.endMs).toBeNull();
+      await refresh();
+      await expect(card.getByTestId('speaker-name')).toHaveText('掌声');
+      for (const height of [28, 80, 150]) {
+        await desktopCall(page, session, 'layers.setHeight', { id: layerId, laneHeight: height });
+        await refresh();
+        const identity = card.getByTestId('speaker-name');
+        const fits = await identity
+          .locator('.timeline-annotation-speaker-name-text')
+          .evaluate((n) => ({ width: n.clientWidth, scroll: n.scrollWidth }));
+        expect(fits.scroll).toBeLessThanOrEqual(fits.width + 1);
+        const nameBox = (await identity.boundingBox())!;
+        const bodyBox = (await card.locator('.timeline-annotation-text').boundingBox())!;
+        expect(bodyBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width + 7);
+      }
+      await page.screenshot({
+        path: test.info().outputPath(`untimed-speaker-assigned-${locale}.png`),
+      });
+    });
+  });
+
+  test(`1b7 text lane resize follows saved height for main and linked layers ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      const linked = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId,
+        key: 'resize-translation',
+        name: { und: 'Resize translation' },
+        tierType: 'symbolic-association',
+        contentType: 'translation',
+        hosts: [{ hostLayerId: layers[0]!.id }],
+      });
+      const [firstUnit] = await desktopCall<Unit[]>(page, session, 'units.list', {
+        layerId: layers[0]!.id,
+      });
+      await desktopCall(page, session, 'units.updateText', {
+        unitId: firstUnit!.id,
+        textLayerId: linked.id,
+        text: 'translation resize sample',
+      });
+      const refresh = async () => {
+        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: transcription }).click();
+      };
+      await refresh();
+      for (const id of [layers[0]!.id, linked.id]) {
+        const lane = page.locator(`.desktop-tx-lane[data-layer-id="${id}"]`);
+        const before = (await lane.boundingBox())!.height;
+        const grip = (await lane.locator('.desktop-tx-lane-resize').boundingBox())!;
+        await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 100, {
+          steps: 4,
+        });
+        await expect.poll(async () => (await lane.boundingBox())!.height).toBe(before + 100);
+        await expect(lane.locator('.timeline-annotation').first()).toHaveCSS('font-size', '36px');
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        await expect.poll(async () => (await lane.boundingBox())!.height).toBe(before);
+        const next = (await lane.locator('.desktop-tx-lane-resize').boundingBox())!;
+        await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2 + 100, {
+          steps: 4,
+        });
+        await page.mouse.up();
+        await expect
+          .poll(async () => {
+            const rows = await desktopCall<{ id: string; laneHeight: number }[]>(
+              page,
+              session,
+              'layers.list',
+              { manuscriptId },
+            );
+            return rows.find((row) => row.id === id)!.laneHeight;
+          })
+          .toBe(before + 100);
+        await refresh();
+        await expect.poll(async () => (await lane.boundingBox())!.height).toBe(before + 100);
+        const card = lane.locator('.timeline-annotation').first();
+        expect((await card.boundingBox())!.height).toBeGreaterThan(108);
+        const savedFont = await card.evaluate((n) => getComputedStyle(n).fontSize);
+        expect(savedFont).toBe('36px');
+        await desktopCall(page, session, 'layers.setHeight', { id, laneHeight: 28 });
+        await refresh();
+        await expect(card).toHaveCSS('font-size', '8px');
+        const line = card.locator('.timeline-annotation-text');
+        const fits = await line.evaluate((n) => ({
+          height: n.getBoundingClientRect().height,
+          line: parseFloat(getComputedStyle(n).lineHeight),
+        }));
+        expect(fits.height).toBeGreaterThanOrEqual(fits.line - 0.1);
+        const tinyGrip = (await lane.locator('.desktop-tx-lane-resize').boundingBox())!;
+        await page.mouse.move(tinyGrip.x + tinyGrip.width / 2, tinyGrip.y + tinyGrip.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(
+          tinyGrip.x + tinyGrip.width / 2,
+          tinyGrip.y + tinyGrip.height / 2 + 52,
+          { steps: 4 },
+        );
+        await expect(card).toHaveCSS('font-size', '19px');
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        await expect(card).toHaveCSS('font-size', '8px');
+      }
+      await page.screenshot({ path: test.info().outputPath(`text-lane-resize-${locale}.png`) });
+    });
+  });
+
+  test(`1b7 pixel text layout retained timing and 500 segment input ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const layerId = layers[0]!.id;
+      const before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      await desktopCall(page, session, 'units.createUntimed', {
+        layerId,
+        texts: Array.from(
+          { length: 510 },
+          (_, i) => `测试 ${i} aku · kami lumampah ka huma. ${'长文'.repeat((i % 7) * 8)}`,
+        ),
+      });
+      for (const [index, size] of [24, 36].entries()) {
+        const linked = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+          manuscriptId,
+          key: `pixel-translation-${index}`,
+          name: { und: `Pixel translation ${index}` },
+          tierType: 'symbolic-association',
+          contentType: 'translation',
+          hosts: [{ hostLayerId: layerId }],
+        });
+        await desktopCall(page, session, 'layers.setStyle', {
+          id: linked.id,
+          orthographyId: null,
+          displayFont: null,
+          displayFontSize: size,
+          displayBold: false,
+          displayItalic: false,
+        });
+        await desktopCall(page, session, 'units.updateText', {
+          unitId: before[0]!.id,
+          textLayerId: linked.id,
+          text: '我沿着小路走回田边。 aku kami lumampah.',
+        });
+      }
+      const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+        name: '阿岚',
+      });
+      await desktopCall(page, session, 'speakers.assign', {
+        unitIds: [before[0]!.id],
+        speakerId: speaker.id,
+      });
+      await desktopCall(page, session, 'units.setCertainty', {
+        unitIds: [before[0]!.id],
+        textLayerId: layerId,
+        value: 'certain',
+      });
+      await desktopCall(page, session, 'notes.editUnits', {
+        unitIds: [before[0]!.id],
+        textLayerId: layerId,
+        action: 'add',
+        content: { und: 'Synthetic retained timing note' },
+      });
+      await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+      await page.getByRole('link', { name: transcription }).click();
+      const tier = page.locator('.desktop-tx-lane__body').first();
+      await expect(page.locator('.desktop-tx-lane').first()).toHaveCSS('height', '96px');
+      const first = page.locator(`.timeline-annotation[data-unit-id="${before[0]!.id}"]`).first();
+      await expect(first.getByRole('button', { name: /Retained timing|保留时间/ })).toBeVisible();
+      await expect.poll(() => page.locator('.timeline-annotation').count()).toBeLessThan(30);
+      const speakerBox = await first.getByTestId('speaker-name').boundingBox();
+      const clock = first.getByRole('button', { name: /Retained timing|保留时间/ });
+      const clockBox = await clock.boundingBox();
+      const textBox = await first.locator('.timeline-annotation-text').boundingBox();
+      expect(clockBox!.x).toBeGreaterThanOrEqual(speakerBox!.x + speakerBox!.width + 8);
+      expect(textBox!.x).toBeGreaterThanOrEqual(clockBox!.x + clockBox!.width);
+      await expect(first.locator('.timeline-annotation-note-icon')).toBeVisible();
+      await expect(first.locator('.timeline-annotation-self-certainty')).toBeVisible();
+      const sizes = await first.evaluate((card) => {
+        const original = card.getAttribute('style');
+        const read = () => {
+          const time = card.querySelector('.desktop-tx-retained-time-icon svg')!;
+          const target = card.querySelector('.desktop-tx-retained-time-icon')!;
+          const certainty = card.querySelector('.timeline-annotation-self-certainty')!;
+          const note = card.querySelector('.timeline-annotation-note-icon')!;
+          const text = card.querySelector('.timeline-annotation-text')!;
+          const timeBox = time.getBoundingClientRect(),
+            textBox = text.getBoundingClientRect();
+          return {
+            icon: timeBox.width,
+            certainty: certainty.getBoundingClientRect().width,
+            target: target.getBoundingClientRect().width,
+            note: note.getBoundingClientRect().width,
+            gap: textBox.left - timeBox.right,
+            firstLineCenter: Math.abs(
+              timeBox.y +
+                timeBox.height / 2 -
+                textBox.y -
+                parseFloat(getComputedStyle(text).lineHeight) / 2,
+            ),
+          };
+        };
+        try {
+          card.style.fontSize = '14px';
+          const small = read();
+          card.style.fontSize = '36px';
+          return { small, large: read() };
+        } finally {
+          if (original === null) card.removeAttribute('style');
+          else card.setAttribute('style', original);
+        }
+      });
+      for (const size of [sizes.small, sizes.large]) {
+        expect(size.gap).toBeGreaterThanOrEqual(8);
+        expect(Math.abs(size.icon - size.certainty)).toBeLessThan(1);
+        expect(Math.abs(size.target - size.note)).toBeLessThan(1);
+        expect(size.firstLineCenter).toBeLessThan(2);
+      }
+      expect(sizes.large.icon).toBeGreaterThan(sizes.small.icon);
+      expect(sizes.large.gap).toBeGreaterThan(sizes.small.gap);
+
+      await page.screenshot({ path: test.info().outputPath(`text-status-speaker-${locale}.png`) });
+
+      await first.click();
+      await first.click();
+      const editor = first.locator('textarea');
+      await expect(editor).toBeFocused();
+      await page.evaluate(() => {
+        const samples: number[] = [];
+        const tasks: number[] = [];
+        (window as unknown as { textPerf: unknown }).textPerf = { samples, tasks };
+        const observer = new PerformanceObserver((list) =>
+          tasks.push(...list.getEntries().map((e) => e.duration)),
+        );
+        observer.observe({ type: 'longtask', buffered: false });
+        let start = performance.now();
+        document.addEventListener(
+          'keydown',
+          () => {
+            start = performance.now();
+          },
+          true,
+        );
+        document.addEventListener('input', () => {
+          const keyStart = start;
+          requestAnimationFrame(() =>
+            setTimeout(() => samples.push(performance.now() - keyStart), 0),
+          );
+        });
+      });
+      await editor.press('End');
+      for (const char of 'abcdefghijklmnopqrstuvwxyz0123456789') await editor.press(char);
+      const perf = await page.evaluate(
+        () => (window as unknown as { textPerf: { samples: number[]; tasks: number[] } }).textPerf,
+      );
+      const sorted = [...perf.samples].sort((a, b) => a - b);
+      console.log(
+        'TEXT-PERF',
+        JSON.stringify({
+          locale,
+          segments: 512,
+          viewport: '1600x1000',
+          layers: 3,
+          font: '14px / 24px / 36px',
+          p50: sorted[Math.floor(sorted.length * 0.5)],
+          p95: sorted[Math.floor(sorted.length * 0.95)],
+          longTasks: perf.tasks,
+          mounted: await page.locator('.timeline-annotation').count(),
+        }),
+      );
+      expect(sorted.length).toBeGreaterThan(20);
+      expect(sorted[Math.floor(sorted.length * 0.95)]).toBeLessThanOrEqual(50);
+      await editor.press('Escape');
+      const after = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      expect(after.slice(0, 2).map((u) => [u.startMs, u.endMs, u.text])).toEqual(
+        before.map((u) => [u.startMs, u.endMs, u.text]),
+      );
+      await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
+      await expect(
+        page.getByText(/Using the most compact layout|已调整为最紧凑布局/),
+      ).toBeVisible();
+      await expect(page.locator('.desktop-tx-text-zoom input')).toHaveAttribute(
+        'aria-label',
+        /25%/,
+      );
+      expect(await first.evaluate((el) => getComputedStyle(el).fontSize)).toBe('14px');
+      await tier.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth;
+      });
+      const last = after.at(-1)!;
+      await expect(
+        page.locator(`.timeline-annotation[data-unit-id="${last.id}"]`).first(),
+      ).toBeVisible();
+      const longText = page
+        .locator(`.timeline-annotation[data-unit-id="${last.id}"]`)
+        .first()
+        .locator('.timeline-annotation-text');
+      expect(await longText.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('pre-wrap');
+      expect(await longText.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+      await longText.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      expect(await longText.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      await page.screenshot({ path: test.info().outputPath(`text-layout-500-${locale}.png`) });
+    });
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 retained timing caret split clears once and restores once ${locale}`, async () => {
+    await fixture(locale, async ({ page, app, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const layerId = layers[0]!.id;
+      const before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      const card = page.locator(`.timeline-annotation[data-unit-id="${before[0]!.id}"]`).first();
+      await card.click();
+      await card.click();
+      const editor = card.locator('textarea');
+      await editor.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(1, 1));
+      await editor.press('ControlOrMeta+Shift+s');
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toContainText(/00:00:00.000/);
+      await expect(dialog).toContainText(/00:00:00.400/);
+      await dialog
+        .getByRole('button', { name: /^(Cancel|取消)$/ })
+        .last()
+        .click();
+      expect(
+        (await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).map((u) => [
+          u.startMs,
+          u.endMs,
+          u.text,
+        ]),
+      ).toEqual(before.map((u) => [u.startMs, u.endMs, u.text]));
+      await card.click();
+      await editor.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(1, 1));
+      await editor.press('ControlOrMeta+Shift+s');
+      await loseReply(app, 'units.split', true);
+      const action = dialog.getByRole('button', {
+        name: /^(Clear timing and split|解除时间并拆分)$/,
+      });
+      await action.click();
+      await expect(dialog.getByRole('alert')).toBeVisible();
+      await faultState(app, true);
+      await action.click();
+      await expect(dialog).toHaveCount(0);
+      const split = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      expect(split.slice(0, 2).map((u) => [u.text, u.startMs, u.endMs])).toEqual([
+        [before[0]!.text.slice(0, 1), null, null],
+        [before[0]!.text.slice(1), null, null],
+      ]);
+      await page.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect
+        .poll(async () =>
+          (await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).map((u) => [
+            u.startMs,
+            u.endMs,
+            u.text,
+          ]),
+        )
+        .toEqual(before.map((u) => [u.startMs, u.endMs, u.text]));
+      await page.screenshot({ path: test.info().outputPath(`text-retained-split-${locale}.png`) });
+    });
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 fresh empty layer attaches text scrolling without reopening ${locale}`, async () => {
+    await fixture(locale, async ({ page }) => {
+      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await page
+        .getByRole('dialog')
+        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .fill('Fresh text scroll');
+      await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
+      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
+      await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog
+        .getByRole('textbox')
+        .fill(
+          Array.from({ length: 40 }, (_, i) => `Fresh paragraph ${i} · 新建文字稿连续排版`).join(
+            '\n\n',
+          ),
+        );
+      await dialog.getByRole('button', { name: /^(Create 40 paragraphs|新建 40 段)$/ }).click();
+      await expect(dialog).toHaveCount(0);
+      const body = page.locator('.desktop-tx-lane__body').first();
+      await expect
+        .poll(() => body.evaluate((el) => el.scrollWidth - el.clientWidth))
+        .toBeGreaterThan(1000);
+      await body.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth;
+      });
+      await expect(
+        page.locator('.timeline-annotation').filter({ hasText: 'Fresh paragraph 39' }),
+      ).toBeVisible();
+      await expect.poll(() => page.locator('.timeline-annotation').count()).toBeLessThan(20);
+      await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
+      await expect(page.locator('.desktop-tx-text-zoom input')).toHaveAttribute(
+        'aria-label',
+        /25%/,
+      );
     });
   });
 }
