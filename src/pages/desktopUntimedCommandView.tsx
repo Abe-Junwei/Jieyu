@@ -70,14 +70,16 @@ export function untimedCommandView({
               >
                 <JieyuIcon name="ClipboardPaste" className={JIEYU_ICON_INLINE} />
               </IconTipButton>
-              <IconTipButton
-                className="desktop-tx-icon"
-                label={t(input.locale, 'app.desktopTranscription.addUntimed')}
-                disabled={busy || frozen}
-                onClick={() => void ask('add')}
-              >
-                <JieyuIcon name="Plus" className={JIEYU_ICON_INLINE} />
-              </IconTipButton>
+              {input.hasAudio ? null : (
+                <IconTipButton
+                  className="desktop-tx-icon"
+                  label={t(input.locale, 'app.desktopTranscription.addUntimed')}
+                  disabled={busy || frozen}
+                  onClick={() => void ask('add')}
+                >
+                  <JieyuIcon name="Plus" className={JIEYU_ICON_INLINE} />
+                </IconTipButton>
+              )}
             </>
           ) : null}
         </div>

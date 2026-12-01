@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { featureFlags } from '../ai/config/featureFlags';
 import { LocaleProvider } from '../i18n';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
 
@@ -202,6 +203,37 @@ describe('DesktopTranscriptionWorkspacePage playback bar', () => {
     ).toBeTruthy();
     expect(readout.querySelector('.desktop-tx-readout__current')?.textContent).toBe('00:00:00.000');
     expect(readout.querySelector('.desktop-tx-readout__total')?.textContent).toMatch(/^\/ /);
+  });
+});
+
+describe('DesktopTranscriptionWorkspacePage segment add-after plus', () => {
+  it('offers the in-place plus only in text mode, never on waveform segments', () => {
+    const flags = featureFlags as { desktopTranscriptionUntimedEnabled: boolean };
+    const flag = flags.desktopTranscriptionUntimedEnabled;
+    flags.desktopTranscriptionUntimedEnabled = true;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const base = readState.base();
+      const textLayer = { ...base.layers[0]!, modality: 'text', units: base.units };
+      readState.model = { ...base, layers: [textLayer] };
+      renderWorkspace();
+      expect(screen.getByText('alpha')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: '在此段后添加语段' })).toBeNull();
+      cleanup();
+      readState.model = { ...base, audioUrl: null, layers: [textLayer] };
+      renderWorkspace();
+      expect(screen.getAllByRole('button', { name: '在此段后添加语段' })).toHaveLength(2);
+    } finally {
+      flags.desktopTranscriptionUntimedEnabled = flag;
+      vi.unstubAllGlobals();
+    }
   });
 });
 
