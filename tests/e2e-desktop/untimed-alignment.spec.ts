@@ -931,6 +931,7 @@ test('1b7 compact editor and wheel reach later text paragraphs', async () => {
     await editor.press('Escape');
     await body.hover();
     await page.mouse.wheel(2000, 0);
+    // desktop-selector-data: pasted paragraph text identifies the last synthetic segment.
     const later = page
       .locator('.desktop-tx-lane .timeline-annotation')
       .filter({ hasText: '最后一段' });
