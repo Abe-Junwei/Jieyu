@@ -3697,10 +3697,14 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
         : page.getByTestId('desktop-waveform');
       const box = await target.boundingBox();
       if (!box) throw new Error(`${surface} missing`);
-      await page.mouse.move(box.x + box.width * 0.55, box.y + 10);
+      // Center Y + Alt: zh-CN lane chrome can make y+10 miss the track; Alt disables snap.
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width * 0.55, y);
+      await page.keyboard.down('Alt');
       await page.mouse.down();
-      await page.mouse.move(box.x + box.width * 0.7, box.y + 10, { steps: 8 });
+      await page.mouse.move(box.x + box.width * 0.7, y, { steps: 8 });
       await page.mouse.up();
+      await page.keyboard.up('Alt');
       const listed = () => desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId });
       await expect.poll(async () => (await listed()).length).toBe(originals.length + 1);
       const added = (await listed()).find(unit => !originals.some(original => original.id === unit.id));
