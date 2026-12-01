@@ -413,6 +413,13 @@
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+@media (forced-colors: active) {
+  .desktop-tx-rate-trigger:focus-visible {
+    outline: 1.5px solid CanvasText;
+    outline-offset: 2px;
+  }
+}
+
 .desktop-tx-rate[open] {
   z-index: var(--z-popover);
 }
@@ -2930,6 +2937,7 @@
   position: absolute;
   bottom: 4px;
   inset-inline-end: 6px;
+  display: block;
   width: 16px;
   height: 16px;
   z-index: calc(var(--z-timeline-seg-resize-handle) + 1);
@@ -2937,6 +2945,12 @@
   background: transparent;
   cursor: pointer;
   pointer-events: auto;
+}
+
+.desktop-tx-workspace .timeline-annotation-note-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .desktop-tx-workspace .timeline-annotation-note-icon:focus-visible {

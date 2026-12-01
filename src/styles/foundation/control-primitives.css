@@ -1,3 +1,18 @@
+/* Explicit focus cues cover both native controls and focusable non-button surfaces. */
+:where(button, a[href], input, textarea, select, summary, [tabindex]) {
+  outline: none;
+}
+
+:where(
+  a[href],
+  summary,
+  [tabindex]:not(input, textarea, select),
+  [role='button']
+):focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
 .select-caret {
   -webkit-appearance: none;
   appearance: none;
