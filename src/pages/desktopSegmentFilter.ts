@@ -322,15 +322,15 @@ function rowOf(
   input: SegmentFilterInput,
   texts: ReadonlySet<string>,
   stale: boolean,
+  previewTexts: ReadonlySet<string> = texts,
 ): SegmentFilterRow {
-  const layers = [...segment.texts.values()]
-    .filter((text) => texts.has(text.layerId))
-    .sort(
-      (a, b) =>
-        (input.layers.find((layer) => layer.id === a.layerId)?.sortOrder ?? 0) -
-          (input.layers.find((layer) => layer.id === b.layerId)?.sortOrder ?? 0) ||
-        a.layerId.localeCompare(b.layerId),
-    );
+  const ordered = [...segment.texts.values()].sort(
+    (a, b) =>
+      (input.layers.find((layer) => layer.id === a.layerId)?.sortOrder ?? 0) -
+        (input.layers.find((layer) => layer.id === b.layerId)?.sortOrder ?? 0) ||
+      a.layerId.localeCompare(b.layerId),
+  );
+  const layers = ordered.filter((text) => texts.has(text.layerId));
   const body = layers[0];
   const query = input.criteria.query.trim();
   const rangesOf = (text: LayerText) => (query === '' ? [] : textMatchRanges(text.text, query));
@@ -360,14 +360,16 @@ function rowOf(
         },
       ];
     }),
-    preview: layers.map((text) => ({
-      layerId: text.layerId,
-      layerName: input.layers.find((layer) => layer.id === text.layerId)?.name ?? '',
-      text: text.text,
-      ranges: rangesOf(text),
-      certainty: text.certainty,
-    })),
-    noteTexts: noteTexts(segment, input, texts),
+    preview: ordered
+      .filter((text) => previewTexts.has(text.layerId))
+      .map((text) => ({
+        layerId: text.layerId,
+        layerName: input.layers.find((layer) => layer.id === text.layerId)?.name ?? '',
+        text: text.text,
+        ranges: rangesOf(text),
+        certainty: text.certainty,
+      })),
+    noteTexts: noteTexts(segment, input, previewTexts),
     stale,
   };
 }
@@ -428,7 +430,9 @@ export function filterSegments(input: SegmentFilterInput): SegmentFilterResult {
   const layers = new Map(input.layers.map((layer) => [layer.id, layer]));
   const active = segmentCriteriaActive(input.criteria);
   const scope = scopeOf(input, layers);
-  const all = segmentsOf(input, scope.roots, active ? scope.texts : new Set([input.mainLayerId]));
+  const all = segmentsOf(input, scope.roots, scope.texts).filter(
+    (segment) => active || segment.texts.has(input.mainLayerId),
+  );
   const matched = all.filter((segment) => !active || matches(segment, input, scope.texts));
   const matchedIds = new Set(matched.map((segment) => segment.unitId));
   const frozenIds = active ? input.snapshot : undefined;
@@ -444,6 +448,7 @@ export function filterSegments(input: SegmentFilterInput): SegmentFilterResult {
       input,
       active ? scope.texts : new Set([input.mainLayerId]),
       stale.has(segment.unitId),
+      scope.texts,
     ),
   );
   const hits = listed.filter((segment) => matchedIds.has(segment.unitId));
