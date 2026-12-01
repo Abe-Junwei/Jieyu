@@ -26,6 +26,8 @@ import { useTimelineWidgetOverflow } from '../hooks/transcription/useTimelineWid
 // ── Types ────────────────────────────────────────────────────
 
 export interface TimelineAnnotationItemProps {
+  /** Content wrapping is independent of time coordinates. */
+  textFlow?: 'wrap' | undefined;
   /** Marks the element with `data-unit-id` and makes it focusable from script (focus return). */
   unitId?: string;
   left: number | string;
@@ -129,6 +131,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   onKeyDown,
   onNoteClick,
   layerStyle,
+  textFlow,
   contentDirection,
 }: TimelineAnnotationItemProps) {
   const locale = useLocale();
@@ -154,6 +157,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
     >
       <div
         ref={cardRef}
+        data-text-flow={textFlow}
         data-untimed={resizable === false ? 'true' : undefined}
         data-overlap-back={overlapCycleIndicator && frameStyle?.zIndex === 1 ? 'true' : undefined}
         className={[
@@ -304,6 +308,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             inputRef={editorRef}
             textareaRef={textareaRef}
             multiline={
+              textFlow === 'wrap' ||
               draft.includes('\n') ||
               (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false)
             }

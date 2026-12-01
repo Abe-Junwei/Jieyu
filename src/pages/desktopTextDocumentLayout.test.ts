@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import { desktopTextDocumentLayout, textFrameVisible } from './desktopTextDocumentLayout';
+import {
+  desktopTextDocumentLayout,
+  textFrameVisible,
+  fitDesktopTextDocument,
+  prepareDesktopTextDocument,
+  layoutDesktopTextDocument,
+} from './desktopTextDocumentLayout';
 import type { LayerRowLayer } from './DesktopTranscriptionLayerRows';
 import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
 import { textKey } from './desktopTranscriptionTextKey';
@@ -72,4 +78,26 @@ it('parents span whole child columns and offscreen cards are omitted except focu
   expect(p).toEqual({ left: c.left, width: d.left + d.width - c.left });
   expect(textFrameVisible(d, 3000, 500, false)).toBe(false);
   expect(textFrameVisible(d, 3000, 500, true)).toBe(true);
+});
+
+it('fits the selected column independently of a document that cannot fit', () => {
+  const prepared = prepareDesktopTextDocument(
+    [
+      layer(
+        'tx',
+        Array.from({ length: 12 }, (_, i) => unit(String(i), 'long text '.repeat(30), i)),
+      ),
+    ],
+    new Set(['tx']),
+    measure,
+  );
+  expect(fitDesktopTextDocument(prepared, 300).compact).toBe(true);
+  const fitted = fitDesktopTextDocument(prepared, 300, '5');
+  expect(fitted.compact).toBe(false);
+  const layout = layoutDesktopTextDocument(prepared, fitted.percent);
+  expect(layout.frames.get('tx\n5')!.width).toBeLessThanOrEqual(300);
+  expect(layout.contentWidthPx).toBeGreaterThan(300);
+  expect(
+    layoutDesktopTextDocument(prepared, fitted.percent + 1).frames.get('tx\n5')!.width,
+  ).toBeGreaterThan(300);
 });

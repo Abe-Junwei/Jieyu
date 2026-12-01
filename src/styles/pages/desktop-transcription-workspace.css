@@ -1578,6 +1578,11 @@
   padding-inline: 0;
 }
 
+.desktop-tx-lane .timeline-annotation > .timeline-annotation-text {
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
 .desktop-tx-lane .timeline-annotation > .timeline-draft-editor-surface {
   position: relative;
   display: flex;
@@ -3169,9 +3174,6 @@
 }
 
 .desktop-tx-lane .timeline-annotation {
-  --tx-widget-icon: clamp(14px, calc(16px * var(--tx-widget-scale)), min(24px, calc(100cqh - 8px)));
-  --tx-widget-target: max(24px, min(calc(24px * var(--tx-widget-scale)), calc(100cqh - 4px)));
-  --tx-widget-gap: calc(4px * var(--tx-widget-scale));
   --tx-widget-cycle: 0px;
   --timeline-annotation-side-stack-size: var(--tx-widget-icon);
   --timeline-annotation-side-stack-top: var(--tx-widget-gap);
@@ -3191,16 +3193,11 @@
   container-type: size;
 }
 
-@supports (width: calc(1em / 13px * 1px)) {
-  .desktop-tx-lane .timeline-annotation {
-    --tx-widget-scale: clamp(0.875, calc(0.75 + var(--tx-widget-preview-font, 1em) / 52px), 1.5);
-  }
-}
 
 .desktop-tx-lane .timeline-annotation > .timeline-annotation-speaker-name {
-  max-width: min(calc(96px * var(--tx-widget-scale)), 40%);
-  padding-inline: calc(8px * var(--tx-widget-scale));
-  font-size: clamp(12px, calc(12px * var(--tx-widget-scale)), min(18px, calc(100cqh - 4px)));
+  max-width: min(var(--tx-speaker-max), 40%);
+  padding-inline: var(--tx-speaker-padding);
+  font-size: var(--tx-speaker-font);
   line-height: min(1.5em, 100cqh);
 }
 
@@ -4027,24 +4024,23 @@
   overscroll-behavior-x: contain;
 }
 
-.desktop-tx-lane [data-text-layout='true'] .timeline-annotation {
+.desktop-tx-lane .timeline-annotation[data-text-flow='wrap'] {
   --tx-text-padding: clamp(2px, calc(var(--lane-height, 96px) / 12), 12px);
   align-items: flex-start;
   padding-block: var(--tx-text-padding);
   font-size: var(--tx-widget-preview-font, 14px);
-  padding-inline: 8px
-    calc(
-      var(--tx-widget-target) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap)
-    );
+  padding-inline: 8px 0;
   min-width: 0;
   max-height: none;
 }
 
-.desktop-tx-lane [data-text-layout='true'] .timeline-annotation > span.timeline-annotation-text {
+.desktop-tx-lane .timeline-annotation[data-text-flow='wrap'] > span.timeline-annotation-text {
   flex: 1;
   min-width: 0;
   max-height: 100%;
   padding: 0;
+  padding-inline-end: var(--timeline-segment-annotation-span-pad-end-icon-only);
+  box-sizing: border-box;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   overflow-y: auto;
@@ -4053,26 +4049,16 @@
   animation: none;
 }
 
-[data-text-layout='true'] .timeline-annotation textarea.timeline-annotation-input {
+.timeline-annotation[data-text-flow='wrap'] textarea.timeline-annotation-input {
   min-width: 0;
   width: 100%;
   padding: 0;
+  padding-inline-end: var(--timeline-segment-annotation-input-pad-end-icon-only);
 }
 
-[data-text-layout='true'] .timeline-annotation[data-untimed='true']:has(textarea),
+.timeline-annotation[data-text-flow='wrap'][data-untimed='true']:has(textarea),
 .desktop-tx-addable-segment.is-text-layout[data-untimed='true']:has(.timeline-annotation-active) {
   min-width: 0;
-}
-
-.desktop-tx-lane
-  [data-text-layout='true']
-  .timeline-annotation
-  > .timeline-annotation-speaker-name {
-  flex: 0 0 auto;
-  width: calc(2em + 16px * var(--tx-widget-scale) + 2px);
-  max-width: none;
-  margin-inline-end: 8px;
-  margin-block: calc(-1 * var(--tx-text-padding));
 }
 
 .desktop-tx-retained-time-slot {
@@ -4099,13 +4085,12 @@
   color: var(--text-secondary);
 }
 
-[data-text-layout='true'] .timeline-annotation:has(.desktop-tx-retained-time-slot) {
+.timeline-annotation[data-text-flow='wrap']:has(.desktop-tx-retained-time-slot) {
   align-items: flex-start;
   padding-block: var(--tx-text-padding);
 }
 
-[data-text-layout='true']
-  .timeline-annotation:has(.desktop-tx-retained-time-slot)
+.timeline-annotation[data-text-flow='wrap']:has(.desktop-tx-retained-time-slot)
   .desktop-tx-retained-time-slot {
   align-self: flex-start;
 }
@@ -4126,22 +4111,6 @@
   overflow-y: auto;
 }
 
-/* Text cards reserve a right gutter even when a short time card would hide its badges. */
-.desktop-tx-workspace .desktop-tx-lane [data-text-layout='true'] .timeline-annotation-note-icon {
-  display: block;
-  top: auto;
-  bottom: 6px;
-}
-
-.desktop-tx-lane
-  [data-text-layout='true']
-  .timeline-annotation
-  .timeline-annotation-self-certainty {
-  display: inline-flex;
-  top: 6px;
-  inset-inline-end: 10px;
-}
-
 [data-text-layout='true'] .desktop-tx-lane__track {
   min-width: 100%;
 }
@@ -4151,15 +4120,12 @@
   min-height: var(--lane-height, 132px);
 }
 
-.desktop-tx-lane
-  [data-text-layout='true']
-  .timeline-annotation:has(> .timeline-annotation-speaker-name) {
-  padding-inline: 0
-    calc(
-      var(--tx-widget-target) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap)
-    );
-}
-
 .desktop-tx-lane:has(~ .desktop-tx-lane) [data-text-layout='true'] {
   scrollbar-width: none;
+}
+
+/* Multiline padding must not inset the shared full-height identity strip. */
+.timeline-annotation[data-text-flow='wrap'] > .timeline-annotation-speaker-name {
+  margin-block: calc(-1 * var(--tx-text-padding));
+  margin-inline-end: 8px;
 }

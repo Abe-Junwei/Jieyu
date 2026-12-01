@@ -50,9 +50,9 @@
     },
     {
       "file": "src/components/TimelineAnnotationItem.tsx",
-      "reason": "Timeline annotation layout uses per-item left/width geometry and speaker color variables.",
-      "reviewer": "Cursor + junwei",
-      "reviewedAt": "2026-11-23",
+      "reason": "Timeline annotation layout uses per-item left/width geometry and speaker color variables. Text geometry ignores time-lane row count; shared content wrapping preserves existing style sites. No new allowance.",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-12-01",
       "snippets": [
         {
           "anchor": "'--speaker-color': speakerColor",
@@ -114,8 +114,8 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionLane.tsx",
-      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance. Approved Pixso 161:1: text mode uses structural pixel frames and content width; real milliseconds remain separate. A 40px trailing add slot participates in total width. Existing style sites only; no additional allowance.",
-      "reviewer": "Codex + junwei",
+      "reason": "Lane height, display-span track width, preview frame and seam use runtime geometry. Untimed display spans remain separate from stored milliseconds. Verified text zoom and linked-row alignment in en-US/zh-CN Electron screenshots; no new inline-style allowance. Empty tracks retain intrinsic width when duration is zero; en-US/zh-CN Electron verifies visible empty tracks and measured text scrolling. The existing preview style site now also handles temporary assignment left/width; en-US/zh-CN Electron verifies that the range stays within the layer and that cancel performs no write. No additional inline-style site or debt allowance. Approved Pixso 161:1: text mode uses structural pixel frames and content width; real milliseconds remain separate. A 40px trailing add slot participates in total width. Existing style sites only; no additional allowance. Text geometry ignores time-lane row count; shared content wrapping preserves existing style sites. No new allowance.",
+      "reviewer": "Codex",
       "reviewedAt": "2026-12-01",
       "snippets": [
         {
@@ -136,7 +136,7 @@
         },
         {
           "anchor": "...dragBits.laneStyle",
-          "reviewedSha256": "af2aca81482240f125c585681b3e0cc5d9d9ec34db2794ea1dfa315bf73bf502"
+          "reviewedSha256": "7c19b66a92532de725d68a43024d40f9353431f8e17d9e19d16c486d2cc453b7"
         }
       ]
     },
@@ -453,18 +453,6 @@
         {
           "anchor": "left: card.left",
           "reviewedSha256": "ceaf1596257cd5c549299588575f141569f4f7e5790ebca6e569f503a99b4336"
-        }
-      ]
-    },
-    {
-      "file": "src/pages/useDesktopTextLayout.tsx",
-      "reason": "Text-width zoom reuses the media slider CSS. Only runtime --zoom-fill percentage depends on the 25–200 range; no static layout styles.",
-      "reviewer": "Codex",
-      "reviewedAt": "2026-12-01",
-      "snippets": [
-        {
-          "anchor": "'--zoom-fill'",
-          "reviewedSha256": "87e28f33c2f1ecc2d905f68ad794f43c1cb615f2c96220423974e489c7e5dced"
         }
       ]
     }

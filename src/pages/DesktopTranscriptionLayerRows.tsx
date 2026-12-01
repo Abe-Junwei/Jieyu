@@ -20,7 +20,7 @@ import {
   type ReactNode,
 } from 'react';
 import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
-import { desktopAnnotationStyle } from '../utils/layerDisplayStyle';
+import { desktopAnnotationStyle, desktopSegmentMetrics } from '../utils/layerDisplayStyle';
 import {
   layerStyleFields,
   styleMenuProps,
@@ -255,7 +255,7 @@ export function DesktopTranscriptionLayerRows(props: {
               onCommand: (command: LayerCommandId) => props.onLayerCommand?.(layer.id, command),
             })}
         {...(props.layerCreate === undefined ? {} : { create: props.layerCreate })}
-        {...laneLabelProps(props.lanes, layer.id)}
+        {...laneLabelProps(props.lanes, layer.id, !props.textLayout)}
       />
     );
     if (row.folded) {
@@ -298,8 +298,10 @@ export function DesktopTranscriptionLayerRows(props: {
       );
     const paintedHeight = pointLane
       ? (layer.laneHeight ?? 36)
-      : (lanePaintHeight(layer.laneHeight, props.lanes?.layoutOf(layer.id)?.rowCount ?? 1) ??
-        layer.laneHeight);
+      : (lanePaintHeight(
+          layer.laneHeight,
+          props.textLayout ? 1 : (props.lanes?.layoutOf(layer.id)?.rowCount ?? 1),
+        ) ?? layer.laneHeight);
     if (groups.length)
       pendingBodies.push(
         <DesktopUntimedGroups
@@ -345,7 +347,9 @@ export function DesktopTranscriptionLayerRows(props: {
           <div
             className="desktop-tx-lane__body"
             data-text-layout={props.textLayout ? 'true' : undefined}
-            data-text-size={props.textLayout?.large ? 'large' : undefined}
+            data-text-size={
+              props.textLayout && (layer.displayFontSize ?? 14) > 28 ? 'large' : undefined
+            }
             ref={(body) => {
               if (body) body.scrollLeft = props.textLayout?.scrollLeft ?? props.scrollLeftPx;
             }}
@@ -421,6 +425,7 @@ export function DesktopTranscriptionLayerRows(props: {
                         }
                       >
                         <TimelineAnnotationItem
+                          textFlow={props.textLayout ? 'wrap' : undefined}
                           key={unit.id}
                           editorDisabled={props.bodyDisabled === true}
                           unitId={unit.id}
@@ -446,6 +451,7 @@ export function DesktopTranscriptionLayerRows(props: {
                             unit.id,
                             layer.contentType !== 'translation',
                             unit.speakerId ?? null,
+                            props.textLayout ? 'text' : 'time',
                           )}
                           onClick={(event) =>
                             props.onPick(
@@ -609,18 +615,9 @@ export function annotationStyle(layer: LayerRowLayer): CSSProperties | undefined
     ...(layer.orthographyScriptTag === undefined ? {} : { scriptTag: layer.orthographyScriptTag }),
     ...(layer.languageId === undefined ? {} : { languageId: layer.languageId }),
   });
-  if (
-    style.fontFamily === undefined &&
-    style.fontSize === undefined &&
-    style.fontWeight === undefined &&
-    style.fontStyle === undefined &&
-    style.direction === undefined
-  ) {
-    return undefined;
-  }
   if (typeof style.fontSize === 'string')
     style.fontSize = `var(--tx-widget-preview-font, ${style.fontSize})`;
-  return style;
+  return { ...desktopSegmentMetrics(layer.displayFontSize ?? 14).css, ...style };
 }
 
 export function layerLabel(
@@ -690,6 +687,7 @@ export function DesktopTranscriptionMainHeader(props: {
   input: Pick<
     ComponentProps<typeof DesktopTranscriptionLane>,
     | 'locale'
+    | 'hasAudio'
     | 'layers'
     | 'layerDrag'
     | 'onSelectLayer'
@@ -736,7 +734,7 @@ export function DesktopTranscriptionMainHeader(props: {
           }
         : {})}
       {...(props.create ? { create: props.create } : {})}
-      {...laneLabelProps(input.lanes, props.row.layerId)}
+      {...laneLabelProps(input.lanes, props.row.layerId, input.hasAudio)}
     />
   );
 }

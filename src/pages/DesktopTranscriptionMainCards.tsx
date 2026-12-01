@@ -111,6 +111,7 @@ export function DesktopTranscriptionMainCards({
               }
             >
               <TimelineAnnotationItem
+                textFlow={textLayout ? 'wrap' : undefined}
                 editorDisabled={props.bodyDisabled === true}
                 key={unit.id}
                 unitId={unit.id}
@@ -132,6 +133,7 @@ export function DesktopTranscriptionMainCards({
                       unit.id,
                       true,
                       unit.speakerId ?? null,
+                      textLayout ? 'text' : 'time',
                     ))}
                 onClick={(event) => {
                   if (

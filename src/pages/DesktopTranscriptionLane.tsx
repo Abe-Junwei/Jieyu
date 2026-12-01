@@ -525,7 +525,7 @@ export function DesktopTranscriptionLane(props: {
             ...(laneHeightStyle(
               lanePaintHeight(
                 props.layers?.find((layer) => layer.id === row.layerId)?.laneHeight,
-                props.lanes?.layoutOf(row.layerId)?.rowCount ?? 1,
+                text.layout ? 1 : (props.lanes?.layoutOf(row.layerId)?.rowCount ?? 1),
               ) ?? props.layers?.find((layer) => layer.id === row.layerId)?.laneHeight,
             ) ?? {}),
             ...dragBits.laneStyle,
@@ -536,7 +536,12 @@ export function DesktopTranscriptionLane(props: {
             ref={props.tierRef}
             className="desktop-tx-lane__body"
             data-text-layout={text.layout ? 'true' : undefined}
-            data-text-size={text.layout?.large ? 'large' : undefined}
+            data-text-size={
+              text.layout &&
+              (props.layers?.find((layer) => layer.id === row.layerId)?.displayFontSize ?? 14) > 28
+                ? 'large'
+                : undefined
+            }
           >
             <div
               className="desktop-tx-lane__track"

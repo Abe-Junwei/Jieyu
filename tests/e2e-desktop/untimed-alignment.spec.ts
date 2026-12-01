@@ -1249,7 +1249,7 @@ test('1b7 Escape discards pending input while saved text is reverted by undo', a
     await editor.press('Escape');
     await expect(card).toHaveText('original automatically saved');
     expect((await units())[0]!.text).toBe('original automatically saved');
-    await page.getByRole('button', { name: 'Manuscript', exact: true }).focus();
+    await page.getByRole('button', { name: 'New text manuscript', exact: true }).focus();
     await page.keyboard.press('ControlOrMeta+z');
     await expect.poll(async () => (await units())[0]?.text).toBe('original');
     expect(await units()).toHaveLength(1);
@@ -1520,6 +1520,168 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 }
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1b7 shared paragraph chrome and zoom stay consistent across media modes ${locale}`, async () => {
+    await fixture(locale, async ({ page, session }) => {
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+        page,
+        session,
+        'manuscripts.list',
+        {},
+      );
+      const manuscriptId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+        manuscriptId,
+      });
+      const layerId = layers[0]!.id;
+      const before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const first = before[0]!,
+        second = before[1]!;
+      for (const [index, unit] of [first, second].entries()) {
+        const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+          name: index ? 'A long speaker name with several words' : '张三',
+        });
+        await desktopCall(page, session, 'speakers.assign', {
+          unitIds: [unit.id],
+          speakerId: speaker.id,
+        });
+        await desktopCall(page, session, 'units.updateText', {
+          unitId: unit.id,
+          textLayerId: layerId,
+          text: `paragraph ${index} ${'这是长文测试。'.repeat(30)}`,
+        });
+      }
+      await desktopCall(page, session, 'units.setCertainty', {
+        unitIds: [first.id],
+        textLayerId: layerId,
+        value: 'certain',
+      });
+      await desktopCall(page, session, 'notes.editUnits', {
+        unitIds: [first.id],
+        textLayerId: layerId,
+        action: 'add',
+        content: { und: 'coexisting note' },
+      });
+      const modeKey = `jieyu.desktop.laneMode.${manuscriptId}`;
+      await page.evaluate(
+        ({ key, id }) => localStorage.setItem(key, JSON.stringify({ [id]: 'one-per-speaker' })),
+        { key: modeKey, id: layerId },
+      );
+      const refresh = async () => {
+        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('link', { name: transcription }).click();
+      };
+      await refresh();
+      const card = (id: string) =>
+        page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
+      const lane = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`);
+      const checkBadges = async () => {
+        const boxes = await card(first.id).evaluate((n) =>
+          [
+            ...n.querySelectorAll(
+              '.timeline-annotation-note-icon,.timeline-annotation-self-certainty',
+            ),
+          ]
+            .filter((e) => getComputedStyle(e).display !== 'none')
+            .map((e) => {
+              const r = e.getBoundingClientRect();
+              return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+            }),
+        );
+        if (boxes.length === 2)
+          expect(
+            boxes[0]!.right <= boxes[1]!.x ||
+              boxes[1]!.right <= boxes[0]!.x ||
+              boxes[0]!.bottom <= boxes[1]!.y ||
+              boxes[1]!.bottom <= boxes[0]!.y,
+          ).toBe(true);
+      };
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await card(first.id).boundingBox())!.y - (await card(second.id).boundingBox())!.y,
+          ),
+        )
+        .toBeGreaterThan(20);
+      await checkBadges();
+      await documentAction(page, /^(Unlink recording|解除录音关联)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
+        .click();
+      for (const height of [28, 54, 80, 160]) {
+        await desktopCall(page, session, 'layers.setHeight', { id: layerId, laneHeight: height });
+        await refresh();
+        await expect.poll(async () => (await lane.boundingBox())!.height).toBe(height);
+        expect(
+          Math.abs(
+            (await card(first.id).boundingBox())!.y - (await card(second.id).boundingBox())!.y,
+          ),
+        ).toBeLessThan(1);
+        await checkBadges();
+        const strip = card(first.id).getByTestId('speaker-name');
+        const identity = await strip
+          .locator('.timeline-annotation-speaker-name-text')
+          .evaluate((n) => ({ width: n.clientWidth, scroll: n.scrollWidth }));
+        expect(identity.scroll).toBeLessThanOrEqual(identity.width + 1);
+        const longStrip = card(second.id).getByTestId('speaker-name');
+        await expect(longStrip).toContainText('A long speaker name');
+        const textBox = (await card(second.id).locator('.timeline-annotation-text').boundingBox())!;
+        const nameBox = (await longStrip.boundingBox())!;
+        expect(textBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
+        await page.screenshot({
+          path: test.info().outputPath(`shared-badges-${height}-${locale}.png`),
+        });
+      }
+      await page.setViewportSize({ width: 900, height: 900 });
+      await card(second.id).click();
+      const slider = page.getByTestId('desktop-zoom').getByRole('slider');
+      await slider.fill('1000');
+      await page
+        .getByTestId('desktop-zoom')
+        .getByRole('button', { name: /Fit selection|适应选区/ })
+        .click();
+      const viewport = page.locator('.desktop-tx-lane__body').first();
+      const selected = (await card(second.id).boundingBox())!,
+        view = (await viewport.boundingBox())!;
+      expect(selected.x).toBeGreaterThanOrEqual(view.x - 1);
+      expect(selected.x + selected.width).toBeLessThanOrEqual(view.x + view.width + 1);
+      expect(
+        Number(
+          (
+            await page.getByTestId('desktop-zoom').locator('.desktop-tx-zoom-pct').innerText()
+          ).replace('%', ''),
+        ),
+      ).toBeLessThan(200);
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      expect(await page.evaluate((key) => localStorage.getItem(key), modeKey)).toContain(
+        'one-per-speaker',
+      );
+      const after = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      expect(after.map((u) => [u.id, u.startMs, u.endMs])).toEqual(
+        before.map((u) => [u.id, u.startMs, u.endMs]),
+      );
+      await documentAction(page, /^(Attach recording|关联录音)$/);
+      await page
+        .getByRole('dialog')
+        .getByRole('combobox')
+        .selectOption(
+          (await desktopCall<{ id: string }[]>(page, session, 'media.list', {}))[0]!.id,
+        );
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Attach recording|关联录音)$/ })
+        .click();
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await card(first.id).boundingBox())!.y - (await card(second.id).boundingBox())!.y,
+          ),
+        )
+        .toBeGreaterThan(20);
+      await checkBadges();
+    });
+  });
+
   test(`1b7 untimed speaker create assign shows identity and styled focus ${locale}`, async () => {
     await fixture(locale, async ({ page, session }) => {
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
@@ -1786,6 +1948,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
       const tier = page.locator('.desktop-tx-lane__body').first();
+      await expect(page.locator('.desktop-tx-lane').first()).toHaveCSS('height', '96px');
       const first = page.locator(`.timeline-annotation[data-unit-id="${before[0]!.id}"]`).first();
       await expect(first.getByRole('button', { name: /Retained timing|保留时间/ })).toBeVisible();
       await expect.poll(() => page.locator('.timeline-annotation').count()).toBeLessThan(30);
@@ -1900,7 +2063,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         page.getByText(/Using the most compact layout|已调整为最紧凑布局/),
       ).toBeVisible();
-      await expect(page.locator('.desktop-tx-text-zoom input')).toHaveValue('25');
+      await expect(page.locator('.desktop-tx-text-zoom input')).toHaveAttribute(
+        'aria-label',
+        /25%/,
+      );
       expect(await first.evaluate((el) => getComputedStyle(el).fontSize)).toBe('14px');
       await tier.evaluate((el) => {
         el.scrollLeft = el.scrollWidth;
@@ -2030,7 +2196,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ).toBeVisible();
       await expect.poll(() => page.locator('.timeline-annotation').count()).toBeLessThan(20);
       await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
-      await expect(page.locator('.desktop-tx-text-zoom input')).toHaveValue('25');
+      await expect(page.locator('.desktop-tx-text-zoom input')).toHaveAttribute(
+        'aria-label',
+        /25%/,
+      );
     });
   });
 }

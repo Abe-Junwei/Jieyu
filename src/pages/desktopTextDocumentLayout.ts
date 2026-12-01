@@ -1,3 +1,4 @@
+import { desktopSegmentMetrics } from '../utils/layerDisplayStyle';
 import { textKey } from './desktopTranscriptionTextKey';
 import type { LayerRowLayer } from './DesktopTranscriptionLayerRows';
 import {
@@ -18,6 +19,8 @@ export function prepareDesktopTextDocument(
   layers: readonly LayerRowLayer[],
   visible: ReadonlySet<string>,
   measure: (text: string, font?: string) => number = measureTimelineTextWidthPx,
+  speakerNames: ReadonlyMap<string, string> = new Map(),
+  fontFamily = 'sans-serif',
 ) {
   const units = new Map(
     layers
@@ -71,21 +74,26 @@ export function prepareDesktopTextDocument(
           italic: layer.displayItalic === true,
         },
       },
-      'normal 400 14px sans-serif',
+      `normal 400 14px ${fontFamily}`,
     );
     const glyphWidth = measure('汉字宽度', font) - TIMELINE_SEGMENT_TEXT_CHROME_PX;
-    // Match the existing badge scale and targets in desktop-transcription-workspace.css.
-    const scale = Math.max(0.875, Math.min(1.5, 0.75 + (layer.displayFontSize ?? 14) / 52));
-    const target = Math.max(24, 24 * scale);
-    const badgeGutter = target + 10 * scale;
-    const timeSlot = target + 8 * scale;
-    const speakerSlot = 2 * Math.max(12, Math.min(18, 12 * scale)) + 16 * scale + 10;
+    const metrics = desktopSegmentMetrics(layer.displayFontSize ?? 14);
+    const { badgeGutter, timeSlot } = metrics;
     for (const unit of layer.units) {
       const range = ranges.get(unit.id);
       if (!range) continue;
       const key = textFlowFrameKey(layer.id, unit.id);
       const text = unit.text;
-      // Speaker strip, leading retained-time slot, and the existing right badge gutter.
+      const speakerText = unit.speakerId ? (speakerNames.get(unit.speakerId) ?? '') : '';
+      const speakerSlot = speakerText
+        ? Math.min(
+            metrics.speakerMax,
+            measure(speakerText, `normal 500 ${metrics.speakerFont}px ${fontFamily}`) -
+              TIMELINE_SEGMENT_TEXT_CHROME_PX +
+              2 * metrics.speakerPadding,
+          ) + 8
+        : 0;
+      // Shared identity and status slots are horizontal occupancy, never time coordinates.
       const chrome =
         8 +
         badgeGutter +
@@ -194,4 +202,30 @@ export function textFrameVisible(
     frame !== undefined &&
     (keep || (frame.left + frame.width >= scroll - 320 && frame.left <= scroll + viewport + 320))
   );
+}
+
+/** Same width fit calculation for the document or a selected structural column. */
+export function fitDesktopTextDocument(
+  prepared: ReturnType<typeof prepareDesktopTextDocument>,
+  viewportWidth: number,
+  selectedId?: string,
+) {
+  const fits = (percent: number) => {
+    const candidate = layoutDesktopTextDocument(prepared, percent);
+    if (!selectedId) return candidate.contentWidthPx <= viewportWidth;
+    const frame = [...candidate.frames].find(([key]) => key.endsWith(`\n${selectedId}`))?.[1];
+    return frame !== undefined && frame.width <= viewportWidth;
+  };
+  const compact = !fits(25);
+  let low = 25,
+    high = 200,
+    percent = 25;
+  while (!compact && low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    if (fits(mid)) {
+      percent = mid;
+      low = mid + 1;
+    } else high = mid - 1;
+  }
+  return { percent, compact };
 }

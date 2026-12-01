@@ -33,6 +33,12 @@ describe('speaker lane paint', () => {
     };
     expect(speakerPaint(chrome, 'translation', 'u')).not.toHaveProperty('speakerName');
     expect(speakerPaint(chrome, 'transcription', 'u')).toHaveProperty('speakerName', '阿达');
+    chrome.layoutOf = () => ({ ...layout, rowCount: 2 });
+    expect(speakerPaint(chrome, 'transcription', 'u')).toHaveProperty('frameStyle');
+    const text = speakerPaint(chrome, 'transcription', 'u', true, 'ada', 'text');
+    expect(text).toHaveProperty('speakerName', '阿达');
+    expect(text).not.toHaveProperty('frameStyle');
+    expect(text).not.toHaveProperty('overlapCycleIndicator');
   });
 
   it('paints an untimed paragraph speaker without a time-lane card', () => {

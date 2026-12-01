@@ -6,24 +6,22 @@ import {
   useRef,
   useState,
   type RefObject,
-  type CSSProperties,
 } from 'react';
 import {
   prepareDesktopTextDocument,
   layoutDesktopTextDocument,
+  fitDesktopTextDocument,
   type DesktopTextLayout,
 } from './desktopTextDocumentLayout';
 import type { LayerCardRef, LayerRowLayer } from './DesktopTranscriptionLayerRows';
 import { measureTimelineTextWidthPx } from '../utils/timelineTextFlowLayout';
-import { IconTipButton } from '../components/ui/IconTip';
-import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { t, tf, type Locale } from '../i18n';
+import { DesktopZoomControls } from './DesktopTranscriptionWorkspaceControls';
+import { t, type Locale } from '../i18n';
 import { useToast } from '../contexts/ToastContext';
 
 export interface DesktopTextViewport extends DesktopTextLayout {
   scrollLeft: number;
   viewportWidth: number;
-  large: boolean;
 }
 export function useDesktopTextLayout(input: {
   enabled: boolean;
@@ -35,6 +33,7 @@ export function useDesktopTextLayout(input: {
   selectedId: string | null;
   editing: LayerCardRef | null;
   draft: { unitId: string; text: string } | null;
+  speakerNameOf?: ((id: string | null) => string) | undefined;
 }) {
   const cache = useRef(new Map<string, number>()).current;
   const [fontRevision, setFontRevision] = useState(0);
@@ -64,9 +63,29 @@ export function useDesktopTextLayout(input: {
   );
   const visibleKey = input.visibleIds.join('\n');
   const visible = useMemo(() => new Set(visibleKey.split('\n')), [visibleKey]);
+  const namesKey = JSON.stringify(
+    [
+      ...new Set(
+        input.layers.flatMap((layer) =>
+          layer.units.map((unit) => unit.speakerId).filter((id): id is string => !!id),
+        ),
+      ),
+    ].map((id) => [id, input.speakerNameOf?.(id) ?? '']),
+  );
+  const speakerNames = useMemo(() => new Map<string, string>(JSON.parse(namesKey)), [namesKey]);
   const prepared = useMemo(
-    () => (input.enabled ? prepareDesktopTextDocument(input.layers, visible, measure) : null),
-    [input.enabled, input.layers, visible, measure],
+    () =>
+      input.enabled
+        ? prepareDesktopTextDocument(
+            input.layers,
+            visible,
+            measure,
+            speakerNames,
+            getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() ||
+              'sans-serif',
+          )
+        : null,
+    [input.enabled, input.layers, visible, measure, speakerNames],
   );
   const layout = useMemo(
     () =>
@@ -173,20 +192,19 @@ export function useDesktopTextLayout(input: {
       root.removeEventListener('wheel', wheel);
     };
   }, [input.enabled, input.bodyRef, input.documentKey, input.layers.length]);
-  const fit = () => {
+  const fit = (selectedId?: string) => {
     if (!prepared) return;
-    const compact = layoutDesktopTextDocument(prepared, 25).contentWidthPx > viewport.width;
-    let low = 25,
-      high = 200,
-      percent = 25;
-    while (!compact && low <= high) {
-      const mid = Math.floor((low + high) / 2);
-      if (layoutDesktopTextDocument(prepared, mid).contentWidthPx <= viewport.width) {
-        percent = mid;
-        low = mid + 1;
-      } else high = mid - 1;
-    }
+    const { percent, compact } = fitDesktopTextDocument(prepared, viewport.width, selectedId);
     setZoom(percent);
+    if (selectedId) {
+      const frame = [...(layout?.frames ?? [])].find(([key]) =>
+        key.endsWith(`\n${selectedId}`),
+      )?.[1];
+      const root = input.bodyRef.current?.closest('.desktop-tx-workspace');
+      if (frame && root)
+        for (const body of root.querySelectorAll<HTMLElement>('.desktop-tx-lane__body'))
+          body.scrollLeft = frame.left;
+    }
     if (compact)
       toast.showToast(t(input.locale, 'app.desktopTranscription.textFitCompact'), 'info');
   };
@@ -196,50 +214,23 @@ export function useDesktopTextLayout(input: {
           ...layout,
           scrollLeft: viewport.left,
           viewportWidth: viewport.width,
-          large:
-            zoom < 100 ||
-            input.layers.some(
-              (layer) => visible.has(layer.id) && (layer.displayFontSize ?? 14) > 28,
-            ),
         }
       : undefined,
     toolbar:
       layout && layout.frames.size ? (
         <div className="desktop-tx-text-zoom">
-          <div className="desktop-tx-zoom">
-            <IconTipButton
-              label={t(input.locale, 'transcription.zoom.fitAll')}
-              className="desktop-tx-icon"
-              onClick={fit}
-            >
-              <JieyuIcon name="Expand" />
-            </IconTipButton>
-            <IconTipButton
-              label={t(input.locale, 'transcription.zoom.fitSelection')}
-              className="desktop-tx-icon"
-              disabled={!input.selectedId}
-              onClick={() => {
-                const key = [...layout.frames.keys()].find((k) =>
-                  k.endsWith(`\n${input.selectedId}`),
-                );
-                const frame = key ? layout.frames.get(key) : undefined;
-                if (frame && input.bodyRef.current) input.bodyRef.current.scrollLeft = frame.left;
-              }}
-            >
-              <JieyuIcon name="Focus" />
-            </IconTipButton>
-            <input
-              type="range"
-              className="desktop-tx-zoom-slider"
-              style={{ '--zoom-fill': `${((zoom - 25) / 175) * 100}%` } as CSSProperties}
-              min={25}
-              max={200}
-              value={zoom}
-              aria-label={tf(input.locale, 'transcription.zoom.scaleAria', { percent: zoom })}
-              onChange={(event) => setZoom(Number(event.target.value))}
-            />
-            <span className="desktop-tx-zoom-pct">{zoom}%</span>
-          </div>
+          <DesktopZoomControls
+            locale={input.locale}
+            zoomPercent={zoom}
+            minZoomPercent={25}
+            maxZoomPercent={200}
+            canFitSelection={!!input.selectedId}
+            onFitAll={() => fit()}
+            onFitSelection={() => {
+              if (input.selectedId) fit(input.selectedId);
+            }}
+            onZoomPercent={setZoom}
+          />
         </div>
       ) : null,
   };
@@ -248,6 +239,7 @@ export function useDesktopTextLayout(input: {
 export function useDesktopLaneTextLayout(
   props: {
     hasAudio: boolean;
+    lanes?: { nameOf: (id: string | null) => string } | undefined;
     sessionId: string | null;
     manuscriptId: string | null;
     locale: Locale;
@@ -270,5 +262,6 @@ export function useDesktopLaneTextLayout(
     selectedId: props.selectedUnitId,
     editing,
     draft: props.bodyDraft,
+    speakerNameOf: props.lanes?.nameOf,
   });
 }

@@ -185,19 +185,28 @@ export function DesktopViewControls(props: {
   );
 }
 
-export function DesktopZoomControls(props: {
-  locale: ReturnType<typeof useLocale>;
-  zoomPercent: number;
-  fitPxPerSec: number;
-  maxZoomPercent: number;
-  canFitSelection: boolean;
-  onFitAll: () => void;
-  onFitSelection: () => void;
-  onZoomPercent: (percent: number) => void;
-}) {
+export function DesktopZoomControls(
+  props: {
+    locale: ReturnType<typeof useLocale>;
+    zoomPercent: number;
+    maxZoomPercent: number;
+    canFitSelection: boolean;
+    onFitAll: () => void;
+    onFitSelection: () => void;
+    onZoomPercent: (percent: number) => void;
+  } & (
+    | { fitPxPerSec: number; minZoomPercent?: never }
+    | { minZoomPercent: number; fitPxPerSec?: never }
+  ),
+) {
   const { locale, zoomPercent, fitPxPerSec, maxZoomPercent, canFitSelection } = props;
   const percent = Math.round(zoomPercent);
-  const sliderPos = timelineZoomSliderPosition(zoomPercent, fitPxPerSec, maxZoomPercent, 100);
+  const sliderPos =
+    props.minZoomPercent === undefined
+      ? timelineZoomSliderPosition(zoomPercent, fitPxPerSec ?? 1, maxZoomPercent, 100)
+      : Math.round(
+          (1000 * (zoomPercent - props.minZoomPercent)) / (maxZoomPercent - props.minZoomPercent),
+        );
   return (
     <div className="desktop-tx-zoom" data-testid="desktop-zoom">
       <IconTipButton
@@ -210,7 +219,7 @@ export function DesktopZoomControls(props: {
       <IconTipButton
         className="desktop-tx-icon"
         label={t(locale, 'transcription.zoom.fitSelection')}
-        aria-disabled={!canFitSelection}
+        disabled={!canFitSelection}
         onClick={props.onFitSelection}
       >
         <JieyuIcon name="Focus" aria-hidden className={JIEYU_ICON_INLINE} />
@@ -227,12 +236,17 @@ export function DesktopZoomControls(props: {
         aria-label={tf(locale, 'transcription.zoom.scaleAria', { percent })}
         onChange={(event) => {
           props.onZoomPercent(
-            timelineZoomPercentFromSlider(
-              Number(event.target.value),
-              fitPxPerSec,
-              maxZoomPercent,
-              100,
-            ),
+            props.minZoomPercent === undefined
+              ? timelineZoomPercentFromSlider(
+                  Number(event.target.value),
+                  fitPxPerSec ?? 1,
+                  maxZoomPercent,
+                  100,
+                )
+              : Math.round(
+                  props.minZoomPercent +
+                    (Number(event.target.value) / 1000) * (maxZoomPercent - props.minZoomPercent),
+                ),
           );
         }}
       />
