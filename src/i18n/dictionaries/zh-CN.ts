@@ -379,7 +379,7 @@ export const zhCNDictionary = {
   'app.transcriptionStatus.saving': '正文保存中…',
   'app.transcriptionStatus.failed': '正文保存失败',
   'app.transcriptionStatus.unknown': '正文保存结果待确认',
-  'app.transcriptionStatus.refresh-failed': '正文已保存，刷新失败',
+  'app.transcriptionStatus.refreshFailed': '正文已保存，刷新失败',
   'app.transcriptionStatus.conflict': '正文有冲突，需处理',
   'app.transcriptionStatus.selection': '已选择 {count} 段',
   'app.transcriptionStatus.total': '共 {total} 段',

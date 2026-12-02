@@ -361,7 +361,7 @@ export const DICT_KEYS = [
   'app.transcriptionStatus.saving',
   'app.transcriptionStatus.failed',
   'app.transcriptionStatus.unknown',
-  'app.transcriptionStatus.refresh-failed',
+  'app.transcriptionStatus.refreshFailed',
   'app.transcriptionStatus.conflict',
   'app.transcriptionStatus.selection',
   'app.transcriptionStatus.total',

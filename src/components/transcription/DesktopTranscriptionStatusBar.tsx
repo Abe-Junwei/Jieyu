@@ -28,13 +28,14 @@ export function DesktopTranscriptionStatusBar(props: {
   onRetry: () => void;
 }) {
   const { locale, status } = props;
+  const statusKey = status === 'refresh-failed' ? 'refreshFailed' : status;
   const host = useContext(DesktopTranscriptionStatusHost);
   return (
     <div className="pnl-transcription-status" data-testid="desktop-transcription-status">
       <div
         className={`pnl-transcription-status__save${status === 'failed' || status === 'unknown' || status === 'conflict' ? ' is-error' : ''}`}
       >
-        <span role="status">{t(locale, `app.transcriptionStatus.${status}`)}</span>
+        <span role="status">{t(locale, `app.transcriptionStatus.${statusKey}`)}</span>
         {status === 'failed' || status === 'unknown' ? (
           <button type="button" className="btn btn-ghost" onClick={props.onRetry}>
             {t(locale, 'transcription.timeline.audio.retrySave')}

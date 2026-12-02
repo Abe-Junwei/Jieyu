@@ -428,7 +428,7 @@ export const enUSDictionary = {
   'app.transcriptionStatus.saving': 'Saving text…',
   'app.transcriptionStatus.failed': 'Text save failed',
   'app.transcriptionStatus.unknown': 'Text save unconfirmed',
-  'app.transcriptionStatus.refresh-failed': 'Text saved; refresh failed',
+  'app.transcriptionStatus.refreshFailed': 'Text saved; refresh failed',
   'app.transcriptionStatus.conflict': 'Text conflict needs resolution',
   'app.transcriptionStatus.selection': '{count} segments selected',
   'app.transcriptionStatus.total': '{total} segments',
