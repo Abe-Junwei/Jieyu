@@ -1,9 +1,4 @@
-import type { Locale } from '../i18n';
-import {
-  formatKeyComboForDisplay,
-  getEffectiveKeymap,
-  matchKeyEvent,
-} from '../services/KeybindingService';
+import { getEffectiveKeymap, matchKeyEvent } from '../services/KeybindingService';
 
 export function playbackKeyAction(event: KeyboardEvent): 'playPause' | 'playSegment' | null {
   if (event.defaultPrevented || event.isComposing) return null;
@@ -20,9 +15,4 @@ export function playbackKeyAction(event: KeyboardEvent): 'playPause' | 'playSegm
   const playSegment = keymap.get('playSegment');
   if (playSegment && matchKeyEvent(event, playSegment)) return 'playSegment';
   return null;
-}
-
-/** The hint and runtime action share the effective user binding. */
-export function playbackKeyLabel(locale: Locale): string {
-  return formatKeyComboForDisplay(getEffectiveKeymap().get('playPause') ?? '', locale);
 }

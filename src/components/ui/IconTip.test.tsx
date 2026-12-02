@@ -25,18 +25,6 @@ describe('IconTip', () => {
     vi.restoreAllMocks();
   });
 
-  it('adds shortcut details without changing the action name', () => {
-    render(
-      <IconTipButton label="Play" tipLabel="Play · P">
-        play
-      </IconTipButton>,
-    );
-    const button = screen.getByRole('button', { name: 'Play' });
-    expect(button.getAttribute('aria-description')).toBe('Play · P');
-    act(() => button.focus());
-    expect(screen.getByText('Play · P')).toBeTruthy();
-  });
-
   it('waits 400ms on hover, shows at once on focus, and Esc leaves focus on the button', () => {
     render(<IconTipButton label="播放">▶</IconTipButton>);
     const button = screen.getByRole('button', { name: '播放' });

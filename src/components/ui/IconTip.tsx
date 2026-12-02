@@ -288,25 +288,12 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
 
 export const IconTipButton = forwardRef<
   HTMLButtonElement,
-  Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'aria-label'> & {
-    label: string;
-    tipLabel?: string;
-  }
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'aria-label'> & { label: string }
 >(function IconTipButton(
-  {
-    label,
-    tipLabel,
-    onPointerEnter,
-    onPointerLeave,
-    onPointerDown,
-    onFocus,
-    onBlur,
-    children,
-    ...rest
-  },
+  { label, onPointerEnter, onPointerLeave, onPointerDown, onFocus, onBlur, children, ...rest },
   ref,
 ) {
-  const tip = useIconTip(tipLabel ?? label, false, false);
+  const tip = useIconTip(label, false, false);
   return (
     <span
       className="jieyu-icon-tip-host"
@@ -319,7 +306,6 @@ export const IconTipButton = forwardRef<
         ref={ref}
         type="button"
         aria-label={label}
-        aria-description={rest['aria-description'] ?? tipLabel}
         onPointerEnter={(event) => {
           onPointerEnter?.(event);
           tip.onPointerEnter(event);
