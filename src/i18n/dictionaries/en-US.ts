@@ -63,6 +63,14 @@ export const enUSDictionary = {
   'app.desktopTranscription.attachOutOfBounds':
     'These units or points exceed the recording. Adjust their times or choose a longer recording.',
   'app.desktopTranscription.assignPreview': 'Dragging previews a range. Confirm to assign it.',
+  'app.desktopTranscription.pairedTranslationSaveFailed': 'Could not save the translation. Your changes were kept.',
+  'app.desktopTranscription.pairedIndependentSources': 'Independent source layers',
+  'app.desktopTranscription.pairedSourceSpellings': 'Spellings of this source',
+  'app.desktopTranscription.pairedSaveFailed': 'Could not save. Your changes were kept.',
+  'app.desktopTranscription.fillPairedTranslation': 'Add translation',
+  'app.desktopTranscription.pauseFollowing': 'Pause playback following',
+  'app.desktopTranscription.resumeFollowing': 'Return to playing segment',
+  'app.desktopTranscription.noPairedTranslation': 'No linked translation layer',
   'app.desktopTranscription.untimedLabel': 'Untimed',
   'app.desktopTranscription.createTranscriptionLayer': 'Create transcription layer',
   'app.desktopTranscription.noTextLayers':

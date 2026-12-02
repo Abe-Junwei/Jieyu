@@ -98,17 +98,20 @@ export function desktopRangeActions(input: {
     stop();
     setRangeMode(null);
   };
+  const playRange = (start: number, end: number) => {
+    if (!input.isReady) return;
+    setRangeMode('once');
+    playRegion(start, end);
+  };
   return {
-    endRange,
+    endRange, playRange,
     togglePlayback: () => {
-      if (scopedControls) setRangeMode(null);
+      setRangeMode(null);
       input.toggle();
     },
     playSegment: () => {
       if (!scopedControls) return input.legacyPlay();
-      if (!selectionRange || !input.isReady) return;
-      setRangeMode('once');
-      playRegion(selectionRange.start, selectionRange.end);
+      if (selectionRange) playRange(selectionRange.start, selectionRange.end);
     },
     toggleRangeLoop: () => {
       if (rangeMode === 'loop') endRange();

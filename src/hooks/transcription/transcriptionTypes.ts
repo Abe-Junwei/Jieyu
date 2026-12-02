@@ -22,7 +22,7 @@ export type SaveState =
   | { kind: 'idle' }
   | { kind: 'saving' }
   | { kind: 'done'; message: string }
-  | { kind: 'error'; message: string; errorMeta?: StructuredErrorMeta }
+  | { kind: 'error'; message: string; errorMeta?: StructuredErrorMeta; actionLabel?: string; onAction?: () => void }
   | { kind: 'viewStale'; message: string; actionLabel: string; onAction: () => void };
 
 export type TimelineUnitKind = 'unit' | 'segment';

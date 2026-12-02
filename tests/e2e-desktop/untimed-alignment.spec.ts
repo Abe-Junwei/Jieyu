@@ -1463,7 +1463,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(list.locator('.desktop-tx-alignment-list__head')).toHaveCount(0);
       await expect(list.getByRole('button', { name: /^(Assign time|补时间)$/ })).toHaveCount(0);
       const wave = page.locator('.desktop-tx-waveband');
-      expect((await wave.boundingBox())!.height).toBe(144);
+      await expect(wave).toHaveCSS('height', '224px');
+      await expect(wave.locator('.desktop-tx-wave-host')).toHaveCSS('height', '224px');
       await list.getByRole('button', { name: 'synthetic paragraph 1', exact: true }).click();
       await expect(
         list.getByRole('button', { name: 'synthetic translation', exact: true }),

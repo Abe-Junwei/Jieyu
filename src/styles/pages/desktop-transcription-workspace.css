@@ -295,6 +295,10 @@
   min-height: 0;
 }
 
+.desktop-tx-tiers[hidden] {
+  display: none;
+}
+
 .desktop-tx-workspace__main {
   flex: 1;
   min-width: 0;
@@ -322,6 +326,10 @@
   width: 1px;
   background: var(--border-strong);
   pointer-events: none;
+}
+
+.desktop-tx-stage.is-paired-reading::before {
+  content: none;
 }
 
 .desktop-tx-workspace.is-header-folded .desktop-tx-stage::before,
@@ -513,6 +521,7 @@
 
 .desktop-tx-waveband {
   display: flex;
+  flex-shrink: 0;
   height: 224px;
 }
 
@@ -3752,12 +3761,6 @@
 
 .desktop-tx-recording-note p {
   margin: 4px 0 0;
-}
-
-.desktop-tx-workspace.is-aligning .desktop-tx-waveband,
-.desktop-tx-workspace.is-aligning .desktop-tx-wave-host {
-  flex-shrink: 0;
-  height: 144px;
 }
 
 .desktop-tx-workspace.is-aligning .desktop-tx-tiers {

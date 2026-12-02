@@ -54,3 +54,5 @@ source_of_truth: desktop-4ws-slice1c-playback-views-spec
 
 - ADR-0100 E01/E02/E04/E06/E13/E14、ADR-0131隔离；不新增schema或依赖，不提高hotspot阈值。
 - 新增行为按design三个独立flag默认false；已有倍率/频谱保持原路径，键位不得污染旧网页/其他工作区。
+
+- 对读与横向共用稿件撤销和重做，关联译文与原文共享删段快捷键，右键清空仅影响当前层正文。对读保留文本稿续写、句段试听和阅读所需状态，横向保留轨道结构操作。

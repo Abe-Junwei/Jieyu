@@ -32,15 +32,13 @@ export function DesktopTranscriptionWaveBand({
   onWaveMenu,
   scopeKey,
   alignment,
-  compact,
   headerFolded,
   onToggleHeader,
   tierRef,
 }: {
   locale: Locale;
-  compact?: boolean;
   headerFolded: boolean;
-  onToggleHeader: () => void;
+  onToggleHeader: (() => void) | undefined;
   tierRef: RefObject<HTMLDivElement | null>;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
   units: readonly DesktopPlaybackUnit[];
@@ -72,7 +70,7 @@ export function DesktopTranscriptionWaveBand({
       begin: alignment.begin,
     }));
   }, [alignment, playback]);
-  const waveHeights = getWaveformDisplayHeights(compact ? 144 : 224, playback.waveformDisplayMode);
+  const waveHeights = getWaveformDisplayHeights(224, playback.waveformDisplayMode);
   return (
     <>
       <div className="desktop-tx-waveband">
@@ -215,7 +213,7 @@ export function DesktopTranscriptionWaveBand({
       </div>
       {playback.duration > 0 ? (
         <div className="desktop-tx-ruler">
-          <IconTipButton
+          {onToggleHeader ? <IconTipButton
             className="desktop-tx-header-fold"
             label={t(
               locale,
@@ -227,7 +225,7 @@ export function DesktopTranscriptionWaveBand({
             onClick={onToggleHeader}
           >
             <span aria-hidden className="desktop-tx-header-fold__mark" />
-          </IconTipButton>
+          </IconTipButton> : null}
           <TimeRuler
             duration={playback.duration}
             rulerView={
@@ -264,7 +262,7 @@ function DesktopRangeControls({ locale, playback }: {
   const left = !geometry ? 12 : Math.max(4, Math.min(
     playback.waveWidth - 80, geometry.leftPx + geometry.widthPx / 2 - 38,
   ));
-  const audition = playback.rangeMode === 'once' && playback.isPlaying;
+  const audition = Boolean(range && playback.isPlaying && playback.auditionRange?.start === range.start && playback.auditionRange.end === range.end);
   const looping = playback.rangeMode === 'loop';
   const invalid = t(locale, 'app.desktopTranscription.rangeInvalid');
   return (

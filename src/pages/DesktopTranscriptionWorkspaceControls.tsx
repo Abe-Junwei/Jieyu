@@ -55,10 +55,10 @@ const DESKTOP_RATES = [
   { value: 2, label: '2.0×' },
 ] as const;
 
-function useDismissDetails(rootRef: RefObject<HTMLDetailsElement | null>) {
+export function useDismissDetails(rootRef: RefObject<HTMLDetailsElement | null>, mounted = true) {
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return undefined;
+    if (!mounted || !root) return undefined;
     const closeOnOutside = (event: PointerEvent) => {
       if (!root.open || !(event.target instanceof Node) || root.contains(event.target)) return;
       root.open = false;
@@ -72,7 +72,7 @@ function useDismissDetails(rootRef: RefObject<HTMLDetailsElement | null>) {
       document.removeEventListener('pointerdown', closeOnOutside);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [rootRef]);
+  }, [mounted, rootRef]);
 }
 
 export function DesktopRateControl(props: {
@@ -356,6 +356,7 @@ export function DesktopPlaybackControls({
   compact,
   onToggleCompact,
   actions,
+  followSlot,
   noAudio = false,
   read,
   desktopCall,
@@ -363,8 +364,9 @@ export function DesktopPlaybackControls({
   locale: Locale;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
   compact: boolean;
-  onToggleCompact: () => void;
+  onToggleCompact: (() => void) | undefined;
   actions?: ReactNode;
+  followSlot?: React.RefCallback<HTMLSpanElement> | undefined;
   noAudio?: boolean;
 }) {
   const fixedSeek = playback.scopedControls && featureFlags.desktopReplayHotkeysV1Enabled;
@@ -468,7 +470,8 @@ export function DesktopPlaybackControls({
           onChange={playback.setWaveformDisplayMode}
         />
       )}
-      <IconTipButton
+      {followSlot ? <span ref={followSlot} className="desktop-paired-follow-slot" /> : null}
+      {onToggleCompact && <IconTipButton
         className="desktop-tx-icon desktop-tx-compact"
         aria-pressed={compact}
         label={t(
@@ -478,7 +481,7 @@ export function DesktopPlaybackControls({
         onClick={onToggleCompact}
       >
         <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
-      </IconTipButton>
+      </IconTipButton>}
       {featureFlags.desktopTranscriptionAutoSegmentEnabled && !noAudio ? (
         <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
       ) : null}

@@ -56,7 +56,7 @@ export function useDesktopTranscriptionMediaController(input: {
   const { defaultRate, playbackRate, setPlaybackRate, saveDefaultRate } = useDesktopPlaybackRate(
     scopedControls, input.manuscriptId, input.mediaUrl,
   );
-  const [rangeMode, setRangeMode] = useState<'once' | 'loop' | null>(null);
+  const [rangeMode, setRangeMode] = useState<'once' | 'loop' | null>(null), [auditionRange, setAuditionRange] = useState<{start: number; end: number} | null>(null);
   const selectionRange = useMemo(() => desktopSelectionRange(input.units,
     input.selectedUnitIds?.length ? input.selectedUnitIds : input.selectedUnitId ? [input.selectedUnitId] : [],
   ), [input.selectedUnitId, input.selectedUnitIds, input.units]);
@@ -180,8 +180,8 @@ export function useDesktopTranscriptionMediaController(input: {
   const playRegionRef = useRef(player.playRegion);
   playRegionRef.current = player.playRegion;
   const { stop, playRegion } = player;
-  const { playSegment, endRange, togglePlayback, toggleRangeLoop } = desktopRangeActions({
-    scopedControls, selectionRange, rangeMode, setRangeMode, stop, playRegion,
+  const { playSegment, playRange, endRange, togglePlayback, toggleRangeLoop } = desktopRangeActions({
+    scopedControls, selectionRange, rangeMode, setRangeMode, stop, playRegion: (start, end) => { setAuditionRange({start, end}); playRegion(start, end); },
     isReady: player.isReady, toggle: player.togglePlayback,
     legacyPlay: () => {
       const selected = unitsRef.current.find(unit => unit.id === selectedRef.current);
@@ -287,11 +287,11 @@ export function useDesktopTranscriptionMediaController(input: {
     scopedControls,
     defaultRate,
     selectionRange,
-    rangeMode,
+    rangeMode, auditionRange: rangeMode === 'once' ? auditionRange : null,
     endRange,
     toggleRangeLoop,
     saveDefaultRate,
-    playSegment, replay,
+    playSegment, playRange, replay,
     seekBySeconds: player.seekBySeconds,
     seekTo: player.seekTo,
     timeAtClientX,

@@ -159,6 +159,8 @@ const aiToolWriteGateDefaultEnabled =
   featureFlagDeploymentEnvironment === 'dogfood' || featureFlagDeploymentEnvironment === 'staging';
 
 export const featureFlags = {
+  desktopPairedReadingV1Enabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PAIRED_READING_V1_ENABLED) ?? false,
   desktopReplayHotkeysV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_REPLAY_HOTKEYS_V1_ENABLED) ?? false,
   desktopPlaybackControlsV1Enabled:
