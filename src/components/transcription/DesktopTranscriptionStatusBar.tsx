@@ -1,5 +1,20 @@
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { t, tf, type Locale } from '../../i18n';
 import '../../styles/panels/desktop-transcription-status.css';
+
+export const DesktopTranscriptionStatusHost = createContext<{
+  target: HTMLDivElement | null;
+  setTarget: (target: HTMLDivElement | null) => void;
+} | null>(null);
+
+export function DesktopTranscriptionStatusProvider({ children }: { children: ReactNode }) {
+  const [target, setTarget] = useState<HTMLDivElement | null>(null);
+  return (
+    <DesktopTranscriptionStatusHost.Provider value={{ target, setTarget }}>
+      {children}
+    </DesktopTranscriptionStatusHost.Provider>
+  );
+}
 
 export type TextSaveStatus =
   'saved' | 'pending' | 'saving' | 'failed' | 'unknown' | 'refresh-failed' | 'conflict';
@@ -13,6 +28,7 @@ export function DesktopTranscriptionStatusBar(props: {
   onRetry: () => void;
 }) {
   const { locale, status } = props;
+  const host = useContext(DesktopTranscriptionStatusHost);
   return (
     <div className="pnl-transcription-status" data-testid="desktop-transcription-status">
       <div
@@ -25,6 +41,7 @@ export function DesktopTranscriptionStatusBar(props: {
           </button>
         ) : null}
       </div>
+      <div className="pnl-transcription-status__controls" ref={host?.setTarget} />
       <span className="pnl-transcription-status__hint" role="status">
         {props.hint ??
           (props.selectedCount > 1

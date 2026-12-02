@@ -11,7 +11,7 @@ last_reviewed: 2026-12-02
 
 ## UI 精稿对照
 
-已通过 Pixso MCP 读取文件 va44BZLBUSYRQ7KoiO3PJw，页 175:899 的 S1 近景 175:4882 / 175:4920 / 175:4963。S1 是旧探索稿，包含用户本轮已决定去掉的播放头、时间、缩放等。按用户刚确认的三分区方案追加 R4 局部精稿：亮色 175:38587、暗色 175:38590，1280×32；仅局部替代底栏，沿用 DESIGN.md 与现行 token。布局不覆盖原 S1。
+已通过 Pixso MCP 读取文件 va44BZLBUSYRQ7KoiO3PJw，页 175:899 的 S1 近景 175:4882 / 175:4920 / 175:4963。S1 是旧探索稿，包含重复的播放头读数、缩放等。按用户刚确认的三分区方案追加并按用户“合并一行”修订为 R5 局部精稿：亮色 175:38587、暗色 175:38590，1280×32；仅局部替代底栏，沿用 DESIGN.md 与现行 token。布局不覆盖原 S1。
 
 # 接线与边界
 
@@ -21,4 +21,4 @@ state/effect/actions：useDesktopTextSaveStatus 只观察现有正文 save 返�
 
 定向组件/保存观察测试、DraftGuard 回归、Workspace 回归；Electron 真实项目保存、位置和亮暗/中英文；typecheck、architecture、CSS、字典与文档门禁。实运行截图不进 git。
 
-正文离开/冲突对话框装配移入 DesktopTranscriptionFeedback，保持原事件绑定，避免工作区超过既有复杂度上限。片段序号只在新常驻底栏显示，原边界条保留时间输入与冲突操作。
+正文离开/冲突对话框装配移入 DesktopTranscriptionFeedback，保持原事件绑定，避免工作区超过既有复杂度上限。片段序号只在新常驻底栏显示，原时间输入、边界反馈与冲突操作通过 React portal 挂入同一底栏中部；context 只传 DOM 宿主，不复制边界状态和写入逻辑。未选中时同一宿主保留原正文工具。小窗口中间区域横向滚动，不换成两行。

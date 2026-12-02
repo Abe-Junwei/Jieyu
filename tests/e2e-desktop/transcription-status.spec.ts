@@ -33,8 +33,50 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(bar).toContainText(
         locale === 'en-US' ? /Segment \d+ \/ \d+/ : /第 \d+ 段 \/ 共 \d+ 段/,
       );
+      const start = page.getByRole('textbox', { name: /^(Start|起点)$/, exact: true });
+      await expect(bar.locator('.desktop-tx-time')).toHaveCount(2);
+      const bounds = await bar.evaluate((el) => {
+        const row = el.getBoundingClientRect();
+        return [...el.querySelectorAll('.desktop-tx-time')].map((input) => {
+          const box = input.getBoundingClientRect();
+          return { inside: box.top >= row.top && box.bottom <= row.bottom, rowHeight: row.height };
+        });
+      });
+      expect(bounds.every((box) => box.inside && box.rowHeight <= 40)).toBe(true);
+      await expect(page.locator('.desktop-tx-stage .desktop-tx-status')).toHaveCount(0);
       const session = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, session);
+      const originalStart = await start.inputValue();
+      await start.fill('00:00:00.410');
+      await start.press('Tab');
+      await expect
+        .poll(
+          async () =>
+            (
+              await desktopCall<Array<{ id: string; startMs: number }>>(
+                page,
+                session,
+                'units.list',
+                { layerId },
+              )
+            ).find((unit) => unit.id === id)?.startMs,
+        )
+        .toBe(410);
+      await start.fill(originalStart);
+      await start.press('Tab');
+      await expect
+        .poll(
+          async () =>
+            (
+              await desktopCall<Array<{ id: string; startMs: number }>>(
+                page,
+                session,
+                'units.list',
+                { layerId },
+              )
+            ).find((unit) => unit.id === id)?.startMs,
+        )
+        .toBe(400);
       const editor = segment.locator('textarea, input.timeline-annotation-input').first();
       if (!(await editor.isVisible())) await segment.getByText('two', { exact: true }).click();
       await expect(editor).toBeVisible();

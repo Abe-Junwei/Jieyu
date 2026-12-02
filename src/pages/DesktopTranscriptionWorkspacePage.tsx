@@ -1,3 +1,4 @@
+import { DesktopTranscriptionStatusProvider } from '../components/transcription/DesktopTranscriptionStatusBar';
 import { useDesktopTextSaveStatus } from '../hooks/desktop/useDesktopTextSaveStatus';
 import { useDesktopRecordingAttach } from './useDesktopRecordingAttach';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
@@ -66,7 +67,9 @@ export { desktopSegmentFrame } from './desktopTranscriptionEdgeView';
 export function DesktopTranscriptionWorkspacePage() {
   return (
     <ToastProvider>
-      <DesktopTranscriptionWorkspace />
+      <DesktopTranscriptionStatusProvider>
+        <DesktopTranscriptionWorkspace />
+      </DesktopTranscriptionStatusProvider>
     </ToastProvider>
   );
 }
