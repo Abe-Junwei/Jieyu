@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T16:01:54.270Z",
-  "aggregate": "be53a3dbc1cd3e7787fdb99817bfcd4fef87cc8a7ac55233233377ca7e9766b1",
+  "generatedAt": "2026-12-02T03:41:33.808Z",
+  "aggregate": "2df272e7d3dc9886ca12ff1e7d9b12c322b4f2d598c64d1af74c872347f290e0",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -29,7 +29,7 @@
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
-    "src/styles/pages/desktop-transcription-workspace.css": "4470d2497e76faa00d5088f02cfd94e3b1608b3a8472e6e9044e430b18ca0128",
+    "src/styles/pages/desktop-transcription-workspace.css": "8b4d1b37a9ae7e19ca3baade0e1e98f00195f91d54b457967bc54157e533ca63",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
     "src/styles/pages/language-metadata-workspace.css": "920a61a590082eeb16c266158d43ed4fb01039e831553bd3d40e6b55547b93ec",
@@ -78,7 +78,7 @@
     "src/styles/panels/shortcuts-panel.css": "2f0a934354c42aa37e8677c8d0d245022cda6161fdd200da2aa6e725eb5f857b",
     "src/styles/panels/undo-history.css": "6649f307ffd35d5bbbda45272e15b73a0b6168fbf2fab8ca59045574a32a5a8d",
     "src/styles/panels/voice-agent.css": "15e942852c49eb7c8b3672b5249c12216235577e7f727ec21a60e7bfddda119b",
-    "src/styles/tokens.css": "6a6c72ffcf205d10d2aef54b4d830e542ad460bcac319f3ee1097264a103bc00",
+    "src/styles/tokens.css": "7bf12d2c364fdd6d3d4c9df11b4bfafecb5afaeda9c53c7daec0fc3d61ba593d",
     "src/styles/transcription-entry.css": "07d76256f57fdefa5d7a319b2849a2df26730c6388b3be8363d545bb5f96d3a2",
     "src/styles/transcription-timeline.css": "15b57584ca039026d664457c51b69a6e5449bd6e75a6b6c9a7fcdffa0c9eae9e"
   }

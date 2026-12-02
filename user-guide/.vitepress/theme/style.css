@@ -46,6 +46,8 @@
 .vp-doc h2 { font-size: 16px; line-height: 24px; margin-top: 40px; padding-top: 24px; }
 .vp-doc h3 { font-size: 14px; }
 .vp-doc p, .vp-doc li { line-height: 1.85; }
+.vp-doc > div > p, .vp-doc > div > ul, .vp-doc > div > ol { color: var(--text-reading); font-size: 16px; line-height: 28px; }
+.vp-doc > div > ul li, .vp-doc > div > ol li { line-height: 28px; }
 .vp-doc a { text-decoration: underline; text-underline-offset: 3px; }
 .vp-doc .custom-block { border: 0; border-radius: 8px; padding: 16px 24px; margin: 24px 0; }
 .vp-doc .custom-block-title { display: flex; align-items: center; gap: 8px; }

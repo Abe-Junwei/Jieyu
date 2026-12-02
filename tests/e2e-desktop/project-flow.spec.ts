@@ -4112,6 +4112,20 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     await page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"] .timeline-annotation-note-icon`).first().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ })).toHaveCount(12);
+    const prose = dialog.locator('.desktop-tx-notes__copy p').first();
+    await expect(prose).toHaveCSS('font-size', '14px');
+    await expect(prose).toHaveCSS('line-height', '24px');
+    await expect(prose).toHaveCSS('color', 'rgb(69, 90, 100)');
+    await page.evaluate(() => document.documentElement.style.setProperty('--ui-font-scale', '1.25'));
+    await expect(prose).toHaveCSS('font-size', '17.5px');
+    await expect(prose).toHaveCSS('line-height', '30px');
+    await page.evaluate(() => {
+      document.documentElement.style.removeProperty('--ui-font-scale');
+      document.documentElement.setAttribute('data-theme', 'dark');
+    });
+    await expect(prose).toHaveCSS('color', 'rgb(200, 196, 186)');
+    await page.screenshot({ path: test.info().outputPath('notes-reading-dark.png') });
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
     await dialog.getByRole('button', { name: /^(Note actions|备注操作)$/ }).last().click();
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();

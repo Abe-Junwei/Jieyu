@@ -13,6 +13,15 @@ test('manual: visual guide images open at original pixels offline and keep stati
     await help.goto('jieyu-help://local/transcription-workspace.html');
     // desktop-selector-locale: the user guide is intentionally Chinese in both app locales.
     await expect(help.locator('.vp-doc h1')).toHaveText('转写工作区');
+    const prose = help.locator('.vp-doc > div > p').first();
+    await expect(prose).toHaveCSS('font-size', '16px');
+    await expect(prose).toHaveCSS('line-height', '28px');
+    await expect(prose).toHaveCSS('color', 'rgb(69, 90, 100)');
+    await expect(help.locator('.vp-doc h1')).toHaveCSS('color', 'rgb(17, 17, 17)');
+    await help.evaluate(() => document.documentElement.classList.add('dark'));
+    await expect(prose).toHaveCSS('color', 'rgb(200, 196, 186)');
+    await help.screenshot({ path: info.outputPath('visual-guide-article-dark.png') });
+    await help.evaluate(() => document.documentElement.classList.remove('dark'));
     await expect(help.locator('.guide-teaching-figure')).toHaveCount(1);
     expect(await help.locator('.guide-image-frame > img').evaluateAll(images => images.every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
     await help.screenshot({ path: info.outputPath('visual-guide-article.png') });
