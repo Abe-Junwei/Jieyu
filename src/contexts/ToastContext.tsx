@@ -293,7 +293,7 @@ function ToastProviderRoot({ children }: Props) {
 
       if (state.kind === 'error') {
         const normalized = normalizeErrorToast(locale, state);
-        if (state.actionLabel && state.onAction) {
+        if (state.actionLabel !== undefined && state.actionLabel !== '' && state.onAction) {
           push({ id: nextId(), key: SAVE_TOAST_KEY, ...normalized, exiting: false,
             actionLabel: state.actionLabel, onAction: state.onAction }, 0);
           return;

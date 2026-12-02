@@ -417,6 +417,7 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
       read.selectManuscript(id, undefined, sessionId);
     },
   });
+  const nextBody = (...args: Parameters<typeof untimed.next>) => void untimed.next(...args);
   const sideActions = useRef({ draft, read, selection, oral, laneChrome, timing, playback });
   sideActions.current = { draft, read, selection, oral, laneChrome, timing, playback };
   const selectedEditRequest = useRef<string | null>(null);
@@ -604,7 +605,7 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
             {paired && read.model?.manuscriptId ? (
               <DesktopPairedReading key={read.model.manuscriptId} locale={locale} model={read.model}
                 visibleLayers={visible.applied ? viewModel?.layers : undefined} selectedIds={selection.selectedUnitIds}
-                edit={{draft, read: read.readTextDraft, leave: filter.leaveRef.current, next: textWorkflow ? untimed.next : undefined, disabled: untimed.bodyDisabled}}
+                edit={{draft, read: read.readTextDraft, leave: filter.leaveRef.current, next: textWorkflow ? nextBody : undefined, disabled: untimed.bodyDisabled}}
                 editRequest={untimed.editRequest} onAdd={featureFlags.desktopTranscriptionUntimedEnabled && textWorkflow ? untimed.addAfter : undefined} addDisabled={untimed.addDisabled} auditionRange={playback.auditionRange} followHost={followHost} speakerName={laneChrome.nameOf} isPlaying={playback.isPlaying} canPlay={playback.isReady}
                 onSelect={(unit, event) => selectPlaybackUnit(unit, event, !playback.isPlaying, false)} menuRef={segmentMenuRef} onLayerStyle={layerActions.setStyle} metadata={laneChrome.metadata}
                 onPlay={(unit, current) => current ? playback.endRange() : playback.playRange(unit.startTime, unit.endTime)} onSwitchSource={id => { const manuscriptId = read.model?.manuscriptId; if (manuscriptId) read.selectManuscript(manuscriptId, id); }} management={{onCommand: runLayerCommand, loadOrthographies: layerActions.orthographies, drag: layerActions.drag, create: {layers: read.model.layers, links: read.model.links, canCreatePoint: false, onCreate: layerActions.create, onCreatePair: (kind, audioName, textName, sourceLayerId) => layerActions.createPair(kind, audioName, textName, sourceLayerId, audioLayerId => { layerView.reveal([audioLayerId]); setPaired(false); })}}}
@@ -639,7 +640,7 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
                   ? { onAddUntimed: untimed.addAfter }
                   : {})}
                 addDisabled={untimed.addDisabled}
-                {...(textWorkflow ? { onNextBody: untimed.next } : {})}
+                {...(textWorkflow ? { onNextBody: nextBody } : {})}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}
                 onCommitBody={() =>
