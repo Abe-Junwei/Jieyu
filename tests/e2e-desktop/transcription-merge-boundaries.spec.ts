@@ -267,6 +267,7 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
           await card(selected[1]!.id).click({ button: 'right' });
           await page.getByRole('menuitem', { name: /^(Delete 3 selected segments|删除所选 3 段)$/ }).click();
           await page.getByRole('dialog').getByRole('button', { name: /^(Delete 3 segments|删除 3 个句段)$/ }).click();
+          await expect(page.getByRole('dialog')).toHaveCount(0);
           await expect.poll(() => call<Unit[]>(page, session, 'units.list', { layerId: menuLayerId })).toHaveLength(0);
           await restore();
           await chooseAll();

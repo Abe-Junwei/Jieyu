@@ -1,0 +1,63 @@
+.pnl-transcription-status {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 32px;
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
+  color: var(--text-tertiary);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+}
+
+.pnl-transcription-status__save {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.pnl-transcription-status__save.is-error {
+  color: var(--state-danger-text);
+}
+
+.pnl-transcription-status__hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pnl-transcription-status__position {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.pnl-transcription-status__controls {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  padding-inline: 3px;
+  margin-inline: -3px;
+}
+
+.pnl-transcription-status__controls:empty {
+  display: none;
+}
+
+.pnl-transcription-status .pnl-transcription-status__controls > .desktop-tx-status {
+  flex-wrap: nowrap;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+.pnl-transcription-status__controls .desktop-tx-time {
+  flex: 0 0 auto;
+}

@@ -161,7 +161,11 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
       if (!node?.isConnected) return false;
       const rect = node.getBoundingClientRect();
       const style = getComputedStyle(node);
-      return (rect.width > 0 || rect.height > 0) && style.opacity !== '0' && style.visibility !== 'hidden';
+      return (
+        (rect.width > 0 || rect.height > 0) &&
+        style.opacity !== '0' &&
+        style.visibility !== 'hidden'
+      );
     };
     const move = () => {
       if (!anchorVisible()) {
@@ -178,8 +182,12 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
         return;
       }
       const tipBox = tipRef.current?.getBoundingClientRect();
-      const overTip = tipBox !== undefined && event.clientX >= tipBox.left &&
-        event.clientX <= tipBox.right && event.clientY >= tipBox.top && event.clientY <= tipBox.bottom;
+      const overTip =
+        tipBox !== undefined &&
+        event.clientX >= tipBox.left &&
+        event.clientX <= tipBox.right &&
+        event.clientY >= tipBox.top &&
+        event.clientY <= tipBox.bottom;
       // The text-only tip passes clicks through; track its rectangle to keep it hoverable.
       if (holds(event.target, hostRef.current) || overTip) {
         clearClose();
@@ -191,7 +199,8 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
     window.addEventListener('scroll', move, true);
     window.addEventListener('resize', move);
     const onFocusIn = (event: globalThis.FocusEvent) => {
-      if (!holds(event.target, hostRef.current) && !holds(event.target, tipRef.current)) api.current.close();
+      if (!holds(event.target, hostRef.current) && !holds(event.target, tipRef.current))
+        api.current.close();
     };
     window.addEventListener('focusin', onFocusIn);
     window.addEventListener('pointermove', onPointer);

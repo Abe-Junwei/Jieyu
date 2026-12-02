@@ -1,3 +1,4 @@
+import { DesktopTranscriptionStatusProvider } from '../components/transcription/DesktopTranscriptionStatusBar';
 import { createPortal } from 'react-dom';
 import { DesktopPairedReading, DesktopPairedReadingToggle } from './DesktopPairedReading';
 import { desktopManuscriptWorkflow } from './desktopUntimedCommandContext';
@@ -14,7 +15,7 @@ import {
 } from './desktopTranscriptionSpeakerFilter';
 import { featureFlags } from '../ai/config/featureFlags';
 import { speakerMenuProps } from './desktopSpeakerLanes';
-import { DesktopTranscriptionDraftConflictDialog } from './DesktopTranscriptionDraftConflictDialog';
+import { DesktopTranscriptionFeedback } from './DesktopTranscriptionFeedback';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { DesktopTranscriptionOralTools } from './DesktopTranscriptionOralTools';
@@ -27,7 +28,6 @@ import { t, useLocale } from '../i18n';
 import { DesktopNoAudioState } from './DesktopNoAudioState';
 import { DesktopTranscriptionSidePane } from './DesktopTranscriptionSidePane';
 import { DesktopPlaybackControls, formatManuscriptDuration } from './DesktopTranscriptionWorkspaceControls';
-import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
 import { DesktopTranscriptionWaveMenu, type WaveMenuState } from './DesktopTranscriptionWaveMenu';
 import { useDesktopTranscriptionSplitController } from './useDesktopTranscriptionSplitController';
 import { mergeBody } from './desktopTranscriptionMerge';
@@ -61,7 +61,13 @@ export { desktopSegmentFrame } from './desktopTranscriptionEdgeView';
 
 type WorkspaceProps = { pairedRail?: HTMLDivElement | null };
 export function DesktopTranscriptionWorkspacePage(props: WorkspaceProps = {}) {
-  return <ToastProvider><DesktopTranscriptionWorkspace {...props} /></ToastProvider>;
+  return (
+    <ToastProvider>
+      <DesktopTranscriptionStatusProvider>
+        <DesktopTranscriptionWorkspace {...props} />
+      </DesktopTranscriptionStatusProvider>
+    </ToastProvider>
+  );
 }
 
 function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
@@ -94,7 +100,7 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
     holding: false,
     leave: (_go: () => void, _cancel?: () => void) => undefined as void,
   });
-  const draft = useDesktopWorkspaceTextDraft(read, oralGate, paired, locale);
+  const { draft, textSave } = useDesktopWorkspaceTextDraft(read, oralGate, paired, locale);
   const timing = useTranscriptionTiming(
     locale,
     {
@@ -732,12 +738,17 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
           </div>
         </div>
       </div>
-
-      <DesktopTranscriptionDraftConflictDialog
+      <DesktopTranscriptionFeedback
         locale={locale}
-        conflict={draft.conflict}
-        onDiscard={draft.discard}
-        onResolve={draft.resolveConflict}
+        draft={draft}
+        outcome={textSave.outcome(draft.draft)}
+        model={viewModel}
+        units={units}
+        selectedUnitId={selectedUnitId}
+        selectedCount={selection.selectedUnitIds.length}
+        hasAudio={hasAudio}
+        playbackSeconds={playback.duration}
+        hint={layerActions.drag.reasonKey ? t(locale, layerActions.drag.reasonKey) : null}
       />
       {split.dialog}
       {merge.dialog}
@@ -784,17 +795,6 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
       ) : null}
       {recordingAttach.dialog}
       {untimed.dialog}
-      {draft.prompt === null ? null : (
-        <DesktopDraftLeaveDialog
-          failed={draft.prompt.failed}
-          unknown={draft.unknown}
-          saving={draft.saving}
-          canRetry={draft.canRetry}
-          onRetry={draft.retry}
-          onDiscard={draft.discard}
-          onStay={draft.stay}
-        />
-      )}
     </section>
   );
 }

@@ -59,6 +59,7 @@
   /* 语义映射 — 文本 */
   --text-primary: #111111;
   --text-secondary: #3a3a3a;
+  --text-reading: #455a64;
   --text-tertiary: #5c5c5c;
   --text-muted: var(--text-tertiary);
   --text-on-solid: #ffffff;
@@ -527,6 +528,7 @@
 
   --text-primary: #f4f2ec;
   --text-secondary: #c8c4ba;
+  --text-reading: var(--text-secondary);
   --text-tertiary: #8e8a82;
   --text-muted: var(--text-tertiary);
 

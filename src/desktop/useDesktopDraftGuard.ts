@@ -15,7 +15,6 @@ import {
   type StoredTextDraft,
   type TextSaveResult,
 } from './desktopTextDraft';
-
 import { useDesktopDraftTimers } from './useDesktopDraftTimers';
 
 /** One unsaved text draft. Leave saves first when submittable; failed save / IME blocks leave. */
@@ -185,6 +184,7 @@ export function useDesktopDraftGuard(
     },
     structureCommitted: () => reset(null),
     saving,
+    pending: draft !== null && !held(draft),
     prompt: leaving.prompt,
     unknown: unresolved.current !== null,
     canRetry: unresolved.current !== null || (draft !== null && !held(draft)),

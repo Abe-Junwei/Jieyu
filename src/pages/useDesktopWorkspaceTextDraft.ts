@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useDesktopTextSaveStatus } from '../hooks/desktop/useDesktopTextSaveStatus';
 import { useToast } from '../contexts/ToastContext';
 import { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import { t, type Locale } from '../i18n';
@@ -13,12 +14,13 @@ export function useDesktopWorkspaceTextDraft(
 ) {
   const toast = useToast();
   const store = layerTextStore(read, !paired);
+  const textSave = useDesktopTextSaveStatus(store.save);
   const latest = useRef<ReturnType<typeof useDesktopDraftGuard> | null>(null);
   const failedKey = useRef<string | null>(null);
   const retryLabel = t(locale, 'transcription.timeline.save.retry');
   const draft = useDesktopDraftGuard(
     async (draft, operationId) => {
-      const outcome = await store.save(draft, operationId);
+      const outcome = await textSave.save(draft, operationId);
       if (paired) {
         if (outcome === 'failed' || outcome === 'unknown') {
           failedKey.current = draft.unitId;
@@ -73,5 +75,5 @@ export function useDesktopWorkspaceTextDraft(
     failedKey.current = null;
     toast.showSaveState({ kind: 'idle' });
   }, [draft.draft?.unitId, toast]);
-  return draft;
+  return { draft, textSave };
 }

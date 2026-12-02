@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { DesktopTranscriptionStatusHost } from '../components/transcription/DesktopTranscriptionStatusBar';
 import { featureFlags } from '../ai/config/featureFlags';
 import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
 import { transcriptionSpeakerMenuItem } from './desktopTranscriptionSpeakerMenuItem';
@@ -86,7 +88,8 @@ export function DesktopTranscriptionEdgeChrome(props: {
 }) {
   const { locale } = props;
 
-  return (
+  const host = useContext(DesktopTranscriptionStatusHost);
+  const controls = (
     <>
       {props.place === null && props.footer ? (
         <div className="desktop-tx-status" data-testid="desktop-text-axis-status">
@@ -98,7 +101,6 @@ export function DesktopTranscriptionEdgeChrome(props: {
       ) : null}
       {props.place === null ? null : (
         <div className="desktop-tx-status" data-testid="desktop-edge-status">
-          <span>{tf(locale, 'app.desktopTranscription.segmentPlace', props.place)}</span>
           {props.hideTimes ? null : (
             <>
               <input
@@ -164,6 +166,11 @@ export function DesktopTranscriptionEdgeChrome(props: {
           {props.footer}
         </div>
       )}
+    </>
+  );
+  return (
+    <>
+      {host === null ? controls : host.target ? createPortal(controls, host.target) : null}
       {props.stale === null ? null : (
         <div className="desktop-tx-stale" role="alert" data-testid="desktop-edge-stale">
           <span>{t(locale, 'app.desktopTranscription.edgeStale')}</span>

@@ -2158,9 +2158,8 @@
   line-height: 18px;
 }
 
-.desktop-tx-time:focus-visible {
-  outline: 1.5px solid var(--text-secondary);
-  outline-offset: 2px;
+.desktop-tx-time:focus {
+  border-color: var(--text-secondary);
 }
 
 .desktop-tx-status__focus {
@@ -3136,8 +3135,9 @@
   margin-bottom: 4px;
 }
 .desktop-tx-notes__copy p {
-  font-size: 14px;
-  line-height: 22px;
+  color: var(--text-reading);
+  font-size: calc(14px * var(--ui-font-scale, 1));
+  line-height: calc(24px * var(--ui-font-scale, 1));
 }
 .desktop-tx-notes__time {
   display: block;
