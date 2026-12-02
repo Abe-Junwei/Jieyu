@@ -9,6 +9,9 @@ import type { AcousticOverlayMode } from '../utils/acousticOverlayTypes';
 import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
 import type { WaveformVisualStyle } from '../utils/waveformVisualStyle';
 
+import { featureFlags } from '../ai/config/featureFlags';
+import { desktopRangeActions, desktopReplayActions, desktopSelectionRange, useDesktopPlaybackRate, useDesktopRangeLoop } from './desktopPlaybackPreferences';
+
 export interface DesktopPlaybackUnit {
   id: string;
   speakerId?: string | null;
@@ -37,6 +40,7 @@ export function formatPlaybackTime(seconds: number): string {
 
 export function useDesktopTranscriptionMediaController(input: {
   mediaUrl: string | null;
+  manuscriptId?: string | undefined;
   waveformHeight?: number;
   documentSpanSec?: number;
   units: readonly DesktopPlaybackUnit[];
@@ -48,7 +52,14 @@ export function useDesktopTranscriptionMediaController(input: {
   onSelectUnit: (unitId: string, event?: MouseEvent) => void;
   onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
 }) {
-  const [playbackRate, setPlaybackRate] = useState(1);
+  const scopedControls = featureFlags.desktopPlaybackControlsV1Enabled;
+  const { defaultRate, playbackRate, setPlaybackRate, saveDefaultRate } = useDesktopPlaybackRate(
+    scopedControls, input.manuscriptId, input.mediaUrl,
+  );
+  const [rangeMode, setRangeMode] = useState<'once' | 'loop' | null>(null);
+  const selectionRange = useMemo(() => desktopSelectionRange(input.units,
+    input.selectedUnitIds?.length ? input.selectedUnitIds : input.selectedUnitId ? [input.selectedUnitId] : [],
+  ), [input.selectedUnitId, input.selectedUnitIds, input.units]);
   const [volume, setVolume] = useState(1);
   const [loop, setLoop] = useState(false);
   const [zoomPercent, setZoomPercent] = useState(100);
@@ -91,7 +102,10 @@ export function useDesktopTranscriptionMediaController(input: {
     mediaUrl: input.mediaUrl ?? undefined,
     regions,
     activeRegionIds,
-    globalLoop: loop,
+    globalLoop: !scopedControls && loop,
+    segmentLoop: scopedControls && rangeMode === 'loop',
+    stopAtSegmentEnd: scopedControls,
+    onSegmentEnd: () => setRangeMode(null),
     waveformHeight: input.waveformHeight ?? 224,
     cursorWidth: 2,
     waveColor: 'color-mix(in srgb, var(--text-secondary) 42%, transparent)',
@@ -165,11 +179,21 @@ export function useDesktopTranscriptionMediaController(input: {
   seekToRef.current = player.seekTo;
   const playRegionRef = useRef(player.playRegion);
   playRegionRef.current = player.playRegion;
-  const playSegment = () => {
-    const selected = unitsRef.current.find((unit) => unit.id === selectedRef.current);
-    if (selected) playRegionRef.current(selected.startTime, selected.endTime, true);
-  };
-  usePlaybackHotkeys({ playPause: player.togglePlayback, playSegment });
+  const { stop, playRegion } = player;
+  const { playSegment, endRange, togglePlayback, toggleRangeLoop } = desktopRangeActions({
+    scopedControls, selectionRange, rangeMode, setRangeMode, stop, playRegion,
+    isReady: player.isReady, toggle: player.togglePlayback,
+    legacyPlay: () => {
+      const selected = unitsRef.current.find(unit => unit.id === selectedRef.current);
+      if (selected) playRegionRef.current(selected.startTime, selected.endTime, true);
+    },
+  });
+  useDesktopRangeLoop({
+    scopedControls, rangeMode, setRangeMode, selectionRange, stop, playRegion,
+    manuscriptId: input.manuscriptId, mediaUrl: input.mediaUrl, selectedUnitId: input.selectedUnitId,
+  });
+  const replay = desktopReplayActions(scopedControls && featureFlags.desktopReplayHotkeysV1Enabled, player.isReady, player.seekWholeRecording, () => setRangeMode(null), endRange);
+  usePlaybackHotkeys({ playPause: togglePlayback, playSegment, replay });
 
   useEffect(() => {
     applyVolume(volume);
@@ -259,8 +283,15 @@ export function useDesktopTranscriptionMediaController(input: {
     setWaveformDisplayMode,
     setWaveformVisualStyle,
     setAcousticOverlayMode,
-    togglePlayback: player.togglePlayback,
-    playSegment,
+    togglePlayback,
+    scopedControls,
+    defaultRate,
+    selectionRange,
+    rangeMode,
+    endRange,
+    toggleRangeLoop,
+    saveDefaultRate,
+    playSegment, replay,
     seekBySeconds: player.seekBySeconds,
     seekTo: player.seekTo,
     timeAtClientX,

@@ -4613,3 +4613,54 @@
   .timeline-annotation-input {
   padding-inline-end: calc(var(--tx-widget-cycle) + 8px);
 }
+
+.desktop-tx-range-controls {
+  position: absolute;
+  left: var(--range-controls-left);
+  z-index: calc(var(--z-header-float) + 1);
+  bottom: 11px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .desktop-tx-wave-host:not(:hover) .desktop-tx-range-controls:not(.is-spectrum, :has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.desktop-tx-wave-host-split .desktop-tx-range-controls {
+  top: max(4px, calc(var(--desktop-wave-primary) - 45px));
+  bottom: auto;
+}
+
+.desktop-tx-range-controls.is-spectrum {
+  color: var(--brand-on);
+}
+
+.desktop-tx-range-controls.is-spectrum .desktop-tx-icon {
+  color: inherit;
+}
+
+.desktop-tx-range-controls .desktop-tx-icon[aria-pressed='true'] {
+  color: var(--brand-on);
+  background: var(--brand-solid);
+}
+
+.desktop-tx-range-controls .desktop-tx-icon:hover:not([aria-disabled='true'], [aria-pressed='true']) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.desktop-tx-range-controls [aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.desktop-tx-rate .desktop-tx-menu small {
+  margin-inline-start: auto;
+  padding-inline-start: 12px;
+  color: var(--text-secondary);
+}

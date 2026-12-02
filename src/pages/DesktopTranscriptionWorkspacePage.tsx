@@ -1,3 +1,4 @@
+import { desktopManuscriptWorkflow } from './desktopUntimedCommandContext';
 import { useDesktopRecordingAttach } from './useDesktopRecordingAttach';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
 import { DesktopTranscriptionWaveBand } from './DesktopTranscriptionWaveBand';
@@ -132,7 +133,7 @@ function DesktopTranscriptionWorkspace() {
   const sourceUnits = read.model?.units;
   const shownUnits = viewModel?.units;
   const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
-  const hasAudio = (read.model?.audioUrl ?? null) !== null;
+  const { hasAudio, recordingLinked, textWorkflow, canUnlinkRecording } = desktopManuscriptWorkflow(read.model);
   const aligning =
     hasAudio &&
     featureFlags.desktopTranscriptionUntimedEnabled &&
@@ -173,6 +174,7 @@ function DesktopTranscriptionWorkspace() {
   );
   const playback = useDesktopTranscriptionMediaController({
     mediaUrl: read.model?.audioUrl ?? null,
+    manuscriptId: read.model?.manuscriptId ?? undefined,
     waveformHeight: aligning ? 144 : 224,
     documentSpanSec: 0,
     units: storedUnits,
@@ -402,9 +404,10 @@ function DesktopTranscriptionWorkspace() {
     model: read.model,
     desktopCall: host?.desktopCall,
     selectedIds: selection.selectedUnitIds,
-    hasAudio,
+    hasAudio: recordingLinked,
+    textWorkflow,
     ...(read.model?.manuscriptId ? { attachRecording: recordingAttach.ask } : {}),
-    ...(hasAudio ? { detachRecording: () => timing.detachMedia(read.model?.manuscriptId) } : {}),
+    ...(canUnlinkRecording ? { detachRecording: () => timing.detachMedia(read.model?.manuscriptId) } : {}),
     filterActive: visible.applied,
     revision: visible.revision,
     refresh: read.refresh,
@@ -499,15 +502,14 @@ function DesktopTranscriptionWorkspace() {
           const unit = units.find((item) => item.id === unitId);
           if (unit) selectPlaybackUnitRef.current(unit, undefined, true);
         }}
-        onDetachRecording={
-          hasAudio
-            ? () => void sideActions.current.timing.detachMedia(readModel?.manuscriptId)
-            : undefined
-        }
+        onDetachRecording={canUnlinkRecording
+          ? () => void sideActions.current.timing.detachMedia(readModel?.manuscriptId)
+          : undefined}
       />
     );
   }, [
     hasAudio,
+    canUnlinkRecording,
     layerActions,
     layerRequest,
     locale,
@@ -633,11 +635,11 @@ function DesktopTranscriptionWorkspace() {
                 editRequest={untimed.editRequest}
                 finishBodyEditFor={finishBodyEditFor}
                 bodyDisabled={untimed.bodyDisabled}
-                {...(featureFlags.desktopTranscriptionUntimedEnabled && !hasAudio
+                {...(featureFlags.desktopTranscriptionUntimedEnabled && textWorkflow
                   ? { onAddUntimed: untimed.addAfter }
                   : {})}
                 addDisabled={untimed.addDisabled}
-                onNextBody={untimed.next}
+                {...(textWorkflow ? { onNextBody: untimed.next } : {})}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}
                 onCommitBody={() =>
@@ -674,7 +676,7 @@ function DesktopTranscriptionWorkspace() {
                 canMerge={merge.canMerge}
                 onMerge={(unitId) => void merge.ask(unitId)}
                 onAssignTime={timing.open}
-                {...(featureFlags.desktopTranscriptionUntimedEnabled
+                {...(featureFlags.desktopTranscriptionUntimedEnabled && textWorkflow
                   ? { onClearTime: timing.clear }
                   : {})}
                 waveStage={waveStage}

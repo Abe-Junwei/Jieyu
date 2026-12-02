@@ -1,3 +1,6 @@
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
+import { docSecRangeToContentPx } from '../utils/viewportFrameToScreenRange';
 import { TimeRuler } from '../components/TimeRuler';
 import { IconTipButton } from '../components/ui/IconTip';
 import { bindAlignmentStage, type AlignmentBegin } from './desktopAlignmentDrag';
@@ -74,7 +77,9 @@ export function DesktopTranscriptionWaveBand({
     <>
       <div className="desktop-tx-waveband">
         <div className="desktop-tx-band-label">
-          {t(locale, 'transcription.wave.toolbar.displayMode.waveform')}
+          {t(locale, playback.scopedControls && playback.waveformDisplayMode === 'spectrogram'
+            ? 'transcription.wave.toolbar.displayMode.spectrogram'
+            : 'transcription.wave.toolbar.displayMode.waveform')}
         </div>
         <div
           ref={waveHostRef}
@@ -175,7 +180,7 @@ export function DesktopTranscriptionWaveBand({
                 }}
               />
             ) : null}
-            {playback.waveformDisplayMode !== 'spectrogram' &&
+            {!playback.scopedControls && playback.waveformDisplayMode !== 'spectrogram' &&
             selectedUnit?.timed !== false &&
             selectedUnit &&
             playback.isReady &&
@@ -202,6 +207,9 @@ export function DesktopTranscriptionWaveBand({
             ) : null}
           </div>
           <div ref={playback.spectrogramRef} className="desktop-tx-spectrogram" />
+          {playback.scopedControls && playback.isReady && selectedUnit && (
+            <DesktopRangeControls locale={locale} playback={playback} />
+          )}
           <DesktopWorkspaceZoom locale={locale} zoom={playback} unit={selectedUnit} />
         </div>
       </div>
@@ -239,5 +247,39 @@ export function DesktopTranscriptionWaveBand({
         </div>
       ) : null}
     </>
+  );
+}
+
+function DesktopRangeControls({ locale, playback }: {
+  locale: Locale;
+  playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
+}) {
+  const range = playback.selectionRange;
+  const spectrum = playback.waveformDisplayMode === 'spectrogram';
+  const geometry = range && docSecRangeToContentPx(range.start, range.end, {
+    pxPerDocSec: playback.zoomPxPerSec,
+    scrollLeftPx: playback.scrollLeftPx,
+  });
+  if (geometry && (geometry.leftPx > playback.waveWidth || geometry.leftPx + geometry.widthPx < 0)) return null;
+  const left = !geometry ? 12 : Math.max(4, Math.min(
+    playback.waveWidth - 80, geometry.leftPx + geometry.widthPx / 2 - 38,
+  ));
+  const audition = playback.rangeMode === 'once' && playback.isPlaying;
+  const looping = playback.rangeMode === 'loop';
+  const invalid = t(locale, 'app.desktopTranscription.rangeInvalid');
+  return (
+    <div className={`desktop-tx-range-controls${spectrum ? ' is-spectrum' : ''}`}
+      style={{ '--range-controls-left': `${left}px` } as CSSProperties} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
+      <IconTipButton className="desktop-tx-icon" aria-disabled={!range}
+        label={range ? t(locale, audition ? 'app.desktopTranscription.rangePause' : 'app.desktopTranscription.rangePlay') : invalid}
+        onClick={() => { if (range) (audition ? playback.endRange : playback.playSegment)(); }}>
+        <JieyuIcon name={audition ? 'Pause' : 'Play'} aria-hidden className={JIEYU_ICON_INLINE} />
+      </IconTipButton>
+      <IconTipButton className="desktop-tx-icon" aria-disabled={!range} aria-pressed={looping}
+        label={range ? t(locale, looping ? 'app.desktopTranscription.rangeLoopOff' : 'app.desktopTranscription.rangeLoopOn') : invalid}
+        onClick={playback.toggleRangeLoop}>
+        <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_INLINE} />
+      </IconTipButton>
+    </div>
   );
 }

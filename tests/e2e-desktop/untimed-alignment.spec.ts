@@ -198,6 +198,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const reorder = /^(Reorder paragraphs|调整语段顺序)$/;
       await expect(actions.getByRole('button', { name: change })).toBeVisible();
       await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
+      const manuscripts = page.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
+      if (await manuscripts.getAttribute('aria-expanded') === 'false') await manuscripts.click();
+      await page.locator('.desktop-tx-context').getByRole('button', { name: /^Take/ }).click();
+      await expect(actions.getByRole('button', { name: change })).toBeVisible();
+      await expect(actions.getByRole('button', { name: paste })).toHaveCount(0);
+      await expect(actions.getByRole('button', { name: unlink })).toHaveCount(0);
+      await expect(page.locator('.desktop-tx-context').getByRole('button', { name: unlink })).toHaveCount(0);
+      await page.locator('.timeline-annotation').filter({ hasText: 'three' }).first().click({ button: 'right' });
+      await expect(page.getByRole('menuitem', { name: /^(Clear time alignment|解除时间对齐)$/ })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await page.locator('.desktop-tx-context').getByRole('button', { name: /^Clip/ }).click();
+
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await expect(page.locator('.desktop-tx-document-actions')).toHaveCount(0);
       await page.getByRole('link', { name: transcription }).click();
@@ -255,6 +267,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(actions.getByRole('button', { name: paste })).toBeVisible();
       await expect(actions.getByRole('button', { name: change })).toBeVisible();
       await expect(actions.getByRole('button', { name: unlink })).toBeVisible();
+      await expect(actions.getByRole('button', { name: /^(Add paragraph|添加语段)$/ })).toBeVisible();
       await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
       await page.setViewportSize({ width: 960, height: 800 });
       expect(
@@ -268,6 +281,29 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.screenshot({ path: test.info().outputPath(`toolbar-audio-narrow-${locale}.png`) });
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await page.screenshot({ path: test.info().outputPath(`toolbar-audio-dark-${locale}.png`) });
+      const all = await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {});
+      const linked = all.find(row => row.title.und === 'Toolbar text')!;
+      const [{ id: layerId }] = await desktopCall<[{ id: string }]>(page, session, 'layers.list', { manuscriptId: linked.id });
+      const linkedUnits = () => desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+      const [first] = await linkedUnits();
+      await actions.getByRole('button', { name: /^(Add paragraph|添加语段)$/ }).click();
+      await expect.poll(async () => (await linkedUnits()).length).toBe(2);
+      const added = (await linkedUnits()).find(row => row.id !== first!.id)!;
+      const editor = page.locator('.desktop-tx-alignment-editor');
+      const addedEditor = page.locator(`.desktop-tx-alignment-list li[data-unit-id="${added.id}"] textarea`);
+      await expect(addedEditor).toBeFocused();
+      await addedEditor.fill('New paragraph while recording is linked.');
+      await expect(addedEditor).toHaveValue('New paragraph while recording is linked.');
+      await addedEditor.press('Enter');
+      await expect.poll(async () => (await linkedUnits()).length).toBe(3);
+      await expect.poll(async () => (await linkedUnits()).some(row => row.text === 'New paragraph while recording is linked.' && row.startMs === null)).toBe(true);
+      await editor.press('Escape');
+      const originalRow = page.locator(`.desktop-tx-alignment-list li[data-unit-id="${first!.id}"]`);
+      await originalRow.locator('.desktop-tx-alignment-content').click();
+      await originalRow.getByRole('button', { name: /^(Add paragraph after this one|在此段后添加语段)$/ }).click();
+      await expect.poll(async () => (await linkedUnits()).length).toBe(4);
+      await editor.press('Escape');
+
     });
   });
   test(`1b7 text manuscript paste multiline Enter and reopen ${locale}`, async () => {

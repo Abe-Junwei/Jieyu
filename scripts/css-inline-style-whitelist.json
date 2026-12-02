@@ -226,9 +226,9 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionWaveBand.tsx",
-      "reason": "Wave height CSS variables moved unchanged from WorkspacePage. Alignment preview left/width follow confirmed display geometry, zoom and scroll; Electron en-US/zh-CN screenshots and bounding-box assertions verify the preview stays inside the wave stage.",
+      "reason": "Wave height CSS variables moved unchanged from WorkspacePage. Alignment preview left/width follow confirmed display geometry, zoom and scroll; Electron en-US/zh-CN screenshots and bounding-box assertions verify the preview stays inside the wave stage. The selection control tracks the visible range center after zoom or horizontal scroll using a CSS custom property.",
       "reviewer": "Codex",
-      "reviewedAt": "2026-11-30",
+      "reviewedAt": "2026-12-02",
       "snippets": [
         {
           "anchor": "'--desktop-wave-primary'",
@@ -237,6 +237,10 @@
         {
           "anchor": "alignment.range.startMs / 1000",
           "reviewedSha256": "e47033d8d12077c573cc0fc6c8e18aca8b8b907b20359ff026792ab85eb4fde3"
+        },
+        {
+          "anchor": "'--range-controls-left'",
+          "reviewedSha256": "86712f348c74a4178d2a59837e787d2fe48fbeba1bc1b2b0c1cf63e8aeee8fd5"
         }
       ]
     },

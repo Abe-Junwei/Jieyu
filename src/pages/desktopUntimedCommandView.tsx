@@ -28,6 +28,7 @@ export function untimedCommandView({
     locale: Locale;
     model: { manuscriptId: string | null } | null;
     hasAudio?: boolean;
+    textWorkflow?: boolean;
     attachRecording?: () => void;
     detachRecording?: () => void;
   };
@@ -60,7 +61,7 @@ export function untimedCommandView({
             {...(input.attachRecording ? { onAttach: input.attachRecording } : {})}
             {...(input.detachRecording ? { onDetach: input.detachRecording } : {})}
           />
-          {owns ? (
+          {owns && input.textWorkflow !== false ? (
             <>
               <IconTipButton
                 className="desktop-tx-icon"
@@ -70,7 +71,7 @@ export function untimedCommandView({
               >
                 <JieyuIcon name="ClipboardPaste" className={JIEYU_ICON_INLINE} />
               </IconTipButton>
-              {input.hasAudio ? null : (
+              {input.hasAudio && input.textWorkflow !== true ? null : (
                 <IconTipButton
                   className="desktop-tx-icon"
                   label={t(input.locale, 'app.desktopTranscription.addUntimed')}

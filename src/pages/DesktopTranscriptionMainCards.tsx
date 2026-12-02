@@ -239,6 +239,7 @@ export function DesktopTranscriptionMainPendingGroups({
       onCommit={onCommit}
       onCompose={source.onComposeBody}
       onNext={source.onNextBody}
+      onAdd={source.onAddUntimed}
       onAssign={source.hasAudio ? source.onAssignTime : undefined}
       onMenu={(id, event) => openMenu(id, event)}
     />
