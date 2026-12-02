@@ -103,6 +103,26 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           ).some((unit) => unit.text === 'two'),
         )
         .toBe(true);
+      const end = bar.getByRole('textbox', { name: /^(End time|结束时间)$/, exact: true });
+      await end.focus();
+      const focusStyle = await end.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const parent = el.closest('.pnl-transcription-status__controls');
+        if (!parent) throw new Error('time controls host missing');
+        const bounds = parent.getBoundingClientRect();
+        const input = el.getBoundingClientRect();
+        return {
+          outline: style.outlineStyle,
+          shadow: style.boxShadow,
+          haloFits:
+            input.right + 3 <= bounds.right &&
+            input.top - 3 >= bounds.top &&
+            input.bottom + 3 <= bounds.bottom,
+        };
+      });
+      expect(focusStyle.outline).toBe('none');
+      expect(focusStyle.shadow).toContain('0px 0px 0px 3px');
+      expect(focusStyle.haloFits).toBe(true);
       const oldHeight = await bar.evaluate((el) => el.getBoundingClientRect().height);
       await page.screenshot({ path: test.info().outputPath(`status-${locale}-light.png`) });
       await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
@@ -110,6 +130,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('button', { name: /^(Close|关闭)$/, exact: true }).click();
       await expect(bar).toBeVisible();
       expect(await bar.evaluate((el) => el.getBoundingClientRect().height)).toBe(oldHeight);
+      await end.focus();
+      expect(await end.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
       await page.screenshot({ path: test.info().outputPath(`status-${locale}-dark.png`) });
     } finally {
       await app.close();

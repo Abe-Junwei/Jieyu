@@ -2149,9 +2149,8 @@
   line-height: 18px;
 }
 
-.desktop-tx-time:focus-visible {
-  outline: 1.5px solid var(--text-secondary);
-  outline-offset: 2px;
+.desktop-tx-time:focus {
+  border-color: var(--text-secondary);
 }
 
 .desktop-tx-status__focus {
