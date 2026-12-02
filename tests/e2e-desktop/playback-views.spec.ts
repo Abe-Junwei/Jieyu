@@ -118,7 +118,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1c-1 audition stops at the endpoint and global playback continues ${locale}`, async () => {
-    test.skip(process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED !== 'true', 'requires 1c-1 preview flag');
+    test.skip(/^(?:0|false)$/i.test(process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED?.trim() ?? ''), 'playback controls explicitly disabled');
     if (!folder) throw new Error('desktop flow fixture missing');
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-1c1-controls-'));
     cpSync(folder, copy, { recursive: true });
@@ -223,9 +223,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1c-2 JKL leaves the audition range and seeks the real audio ${locale}`, async () => {
     test.skip(
-      process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED !== 'true' ||
-        process.env.VITE_DESKTOP_REPLAY_HOTKEYS_V1_ENABLED !== 'true',
-      'requires both preview flags',
+      /^(?:0|false)$/i.test(process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED?.trim() ?? '') ||
+        /^(?:0|false)$/i.test(process.env.VITE_DESKTOP_REPLAY_HOTKEYS_V1_ENABLED?.trim() ?? ''),
+      'playback controls or replay hotkeys explicitly disabled',
     );
     if (!folder) throw new Error('desktop flow fixture missing');
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-1c2-replay-'));
