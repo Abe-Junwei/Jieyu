@@ -3203,7 +3203,10 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     await page.mouse.up();
     for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
     await cards[1]!.click({ button: 'right' });
-    await expect(page.getByText(/^(3 segments selected|已选 3 段)$/)).toHaveCount(0);
+    await expect(page.getByRole('menu').getByText(/^(3 segments selected|已选(?:择)? 3 段)$/)).toHaveCount(0);
+    await expect(page.getByTestId('desktop-transcription-status')).toContainText(
+      /3 segments selected|已选择 3 段/,
+    );
     await expect(page.getByRole('menuitem', { name: /Resume processing for 3 segments|取消所选 3 段的跳过处理/ })).toHaveCount(0);
     const menuStyle = await page.getByRole('menu').first().evaluate((menu) => {
       const shell = getComputedStyle(menu);
@@ -4369,6 +4372,7 @@ test('context menu waveform delete remains a unit delete on an active translatio
     await page.getByTestId('desktop-wave-menu').getByRole('menuitem', { name: 'Delete segment', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Delete segment', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
     await expect.poll(async () => (await desktopCall<Unit[]>(page, session, 'units.list', { layerId })).some(row => row.id === unit.id)).toBe(false);
     expect((await desktopCall<Unit[]>(page, session, 'units.list', { layerId: tr.id })).some(row => row.id === unit.id)).toBe(false);
     await page.keyboard.press('Meta+z');
