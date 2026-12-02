@@ -1,0 +1,31 @@
+.pnl-transcription-toolbar__group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.pnl-transcription-toolbar__group + .desktop-tx-readout,
+.desktop-tx-readout + .pnl-transcription-toolbar__group,
+.pnl-transcription-toolbar__edit {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border-soft);
+}
+
+.pnl-transcription-toolbar__edit {
+  margin-left: auto;
+}
+
+.pnl-transcription-toolbar__edit:empty {
+  display: none;
+}
+
+.pnl-transcription-toolbar__edit .desktop-tx-document-actions {
+  padding: 0;
+  border: 0;
+}
+
+.desktop-tx-bar .desktop-tx-readout {
+  flex-wrap: nowrap;
+}

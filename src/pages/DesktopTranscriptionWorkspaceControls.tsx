@@ -1,3 +1,5 @@
+import { playbackKeyLabel } from '../desktop/playbackKeys';
+import '../styles/panels/desktop-transcription-toolbar.css';
 import {
   getTranscriptionPlaybackClockSnapshot,
   subscribeTranscriptionPlaybackClock,
@@ -87,18 +89,25 @@ export function DesktopRateControl(props: {
   const label = tf(props.locale, 'transcription.wave.segmentSpeed', { rate: props.rate });
   return (
     <details ref={rootRef} className="desktop-tx-rate" data-testid="desktop-rate">
-      <summary
-        className="desktop-tx-rate-trigger"
-        aria-label={label}
-        aria-disabled={props.disabled}
-        tabIndex={props.disabled ? -1 : 0}
-        onClick={(event) => {
-          if (props.disabled) event.preventDefault();
-        }}
+      <IconTipTrigger
+        label={props.disabled ? t(props.locale, 'app.desktopTranscription.noMediaLinked') : label}
       >
-        <span>{currentLabel}</span>
-        <JieyuIcon name="ChevronDown" aria-hidden className={JIEYU_ICON_INLINE} />
-      </summary>
+        <summary
+          className="desktop-tx-rate-trigger"
+          aria-label={label}
+          aria-disabled={props.disabled}
+          aria-description={
+            props.disabled ? t(props.locale, 'app.desktopTranscription.noMediaLinked') : undefined
+          }
+          tabIndex={props.disabled ? -1 : 0}
+          onClick={(event) => {
+            if (props.disabled) event.preventDefault();
+          }}
+        >
+          <span>{currentLabel}</span>
+          <JieyuIcon name="ChevronDown" aria-hidden className={JIEYU_ICON_INLINE} />
+        </summary>
+      </IconTipTrigger>
       <div className="desktop-tx-menu" role="menu" aria-label={label}>
         {DESKTOP_RATES.map((item) => {
           const selected = item.value === props.rate;
@@ -108,6 +117,7 @@ export function DesktopRateControl(props: {
               type="button"
               role="menuitemradio"
               aria-checked={selected}
+              disabled={props.disabled}
               className={selected ? 'is-on' : undefined}
               onClick={() => {
                 props.onChange(item.value);
@@ -146,11 +156,19 @@ export function DesktopViewControls(props: {
       data-testid="desktop-view"
       onToggle={(event) => setMenuOpen(event.currentTarget.open)}
     >
-      <IconTipTrigger label={groupLabel} suspended={menuOpen}>
+      <IconTipTrigger
+        label={
+          props.disabled ? t(props.locale, 'app.desktopTranscription.noMediaLinked') : groupLabel
+        }
+        suspended={menuOpen}
+      >
         <summary
           className="desktop-tx-view-trigger"
           aria-label={`${groupLabel}：${currentLabel}`}
           aria-disabled={props.disabled}
+          aria-description={
+            props.disabled ? t(props.locale, 'app.desktopTranscription.noMediaLinked') : undefined
+          }
           tabIndex={props.disabled ? -1 : 0}
           onClick={(event) => {
             if (props.disabled) event.preventDefault();
@@ -170,6 +188,7 @@ export function DesktopViewControls(props: {
               type="button"
               role="menuitemradio"
               aria-checked={selected}
+              disabled={props.disabled}
               className={selected ? 'is-on' : undefined}
               onClick={() => {
                 props.onChange(item.mode);
@@ -220,6 +239,11 @@ export function DesktopZoomControls(
         className="desktop-tx-icon"
         label={t(locale, 'transcription.zoom.fitSelection')}
         disabled={!canFitSelection}
+        tipLabel={
+          canFitSelection
+            ? t(locale, 'transcription.zoom.fitSelection')
+            : t(locale, 'app.transcriptionToolbar.selectToFit')
+        }
         onClick={props.onFitSelection}
       >
         <JieyuIcon name="Focus" aria-hidden className={JIEYU_ICON_INLINE} />
@@ -354,77 +378,113 @@ export function DesktopPlaybackControls({
   actions?: ReactNode;
   noAudio?: boolean;
 }) {
+  const [playKey, setPlayKey] = useState(() => playbackKeyLabel(locale));
+  const refreshKey = () => setPlayKey(playbackKeyLabel(locale));
+  const playLabel = t(
+    locale,
+    playback.isPlaying ? 'transcription.wave.toolbar.pause' : 'transcription.wave.toolbar.play',
+  );
+  const unavailable = noAudio
+    ? t(locale, 'app.desktopTranscription.noMediaLinked')
+    : playback.loadError
+      ? t(locale, 'app.transcriptionToolbar.audioFailed')
+      : t(locale, 'app.transcriptionToolbar.audioLoading');
   return (
-    <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
-      <IconTipButton
-        className="desktop-tx-play"
-        disabled={!playback.isReady}
-        label={t(
-          locale,
-          playback.isPlaying
-            ? 'transcription.wave.toolbar.pause'
-            : 'transcription.wave.toolbar.play',
-        )}
-        onClick={playback.togglePlayback}
+    <div
+      className="desktop-tx-bar"
+      data-testid="desktop-playback-bar"
+      onPointerEnter={refreshKey}
+      onFocusCapture={refreshKey}
+    >
+      <div
+        className="pnl-transcription-toolbar__group"
+        role="group"
+        aria-label={t(locale, 'app.transcriptionToolbar.playback')}
       >
-        <JieyuIcon
-          name={playback.isPlaying ? 'Pause' : 'Play'}
-          aria-hidden
-          className={JIEYU_ICON_WAVE_PLAY}
-        />
-      </IconTipButton>
-      <IconTipButton
-        className="desktop-tx-icon"
-        label={t(locale, 'transcription.wave.toolbar.rewind10')}
-        disabled={!playback.isReady}
-        onClick={() => playback.seekBySeconds(-10)}
-      >
-        <JieyuIcon name="SkipBack" aria-hidden className={JIEYU_ICON_WAVE} />
-      </IconTipButton>
-      <IconTipButton
-        className="desktop-tx-icon"
-        label={t(locale, 'transcription.wave.toolbar.forward10')}
-        disabled={!playback.isReady}
-        onClick={() => playback.seekBySeconds(10)}
-      >
-        <JieyuIcon name="SkipForward" aria-hidden className={JIEYU_ICON_WAVE} />
-      </IconTipButton>
-      <DesktopRateControl
-        locale={locale}
-        disabled={noAudio}
-        rate={playback.playbackRate}
-        onChange={playback.setPlaybackRate}
-      />
-      <IconTipButton
-        className="desktop-tx-icon"
-        disabled={noAudio}
-        aria-pressed={playback.loop}
-        label={t(
-          locale,
-          playback.loop
-            ? 'transcription.wave.toolbar.globalLoopOff'
-            : 'transcription.wave.toolbar.globalLoopOn',
-        )}
-        onClick={() => playback.setLoop(!playback.loop)}
-      >
-        <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE} />
-      </IconTipButton>
-      <label className="desktop-tx-volume">
-        <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
-        <input
-          type="range"
+        <IconTipButton
+          className="desktop-tx-play"
+          disabled={!playback.isReady}
+          label={t(
+            locale,
+            playback.isPlaying
+              ? 'transcription.wave.toolbar.pause'
+              : 'transcription.wave.toolbar.play',
+          )}
+          tipLabel={
+            playback.isReady ? `${playLabel} · ${playKey}` : `${playLabel} · ${unavailable}`
+          }
+          onClick={playback.togglePlayback}
+        >
+          <JieyuIcon
+            name={playback.isPlaying ? 'Pause' : 'Play'}
+            aria-hidden
+            className={JIEYU_ICON_WAVE_PLAY}
+          />
+        </IconTipButton>
+        <IconTipButton
+          className="desktop-tx-icon"
+          label={t(locale, 'transcription.wave.toolbar.rewind10')}
+          tipLabel={
+            playback.isReady
+              ? t(locale, 'transcription.wave.toolbar.rewind10')
+              : `${t(locale, 'transcription.wave.toolbar.rewind10')} · ${unavailable}`
+          }
+          disabled={!playback.isReady}
+          onClick={() => playback.seekBySeconds(-10)}
+        >
+          <JieyuIcon name="SkipBack" aria-hidden className={JIEYU_ICON_WAVE} />
+        </IconTipButton>
+        <IconTipButton
+          className="desktop-tx-icon"
+          label={t(locale, 'transcription.wave.toolbar.forward10')}
+          tipLabel={
+            playback.isReady
+              ? t(locale, 'transcription.wave.toolbar.forward10')
+              : `${t(locale, 'transcription.wave.toolbar.forward10')} · ${unavailable}`
+          }
+          disabled={!playback.isReady}
+          onClick={() => playback.seekBySeconds(10)}
+        >
+          <JieyuIcon name="SkipForward" aria-hidden className={JIEYU_ICON_WAVE} />
+        </IconTipButton>
+        <DesktopRateControl
+          locale={locale}
           disabled={noAudio}
-          min={0}
-          max={1}
-          step={0.05}
-          value={playback.volume}
-          style={{ '--volume-fill': `${playback.volume * 100}%` } as CSSProperties}
-          aria-label={tf(locale, 'transcription.voiceWidget.signal.volume', {
-            percent: Math.round(playback.volume * 100),
-          })}
-          onChange={(event) => playback.setVolume(Number(event.target.value))}
+          rate={playback.playbackRate}
+          onChange={playback.setPlaybackRate}
         />
-      </label>
+        <IconTipButton
+          className="desktop-tx-icon"
+          disabled={noAudio}
+          {...(noAudio ? { tipLabel: t(locale, 'app.desktopTranscription.noMediaLinked') } : {})}
+          aria-pressed={playback.loop}
+          label={t(
+            locale,
+            playback.loop
+              ? 'transcription.wave.toolbar.globalLoopOff'
+              : 'transcription.wave.toolbar.globalLoopOn',
+          )}
+          onClick={() => playback.setLoop(!playback.loop)}
+        >
+          <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE} />
+        </IconTipButton>
+        <label className="desktop-tx-volume">
+          <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
+          <input
+            type="range"
+            disabled={noAudio}
+            min={0}
+            max={1}
+            step={0.05}
+            value={playback.volume}
+            style={{ '--volume-fill': `${playback.volume * 100}%` } as CSSProperties}
+            aria-label={tf(locale, 'transcription.voiceWidget.signal.volume', {
+              percent: Math.round(playback.volume * 100),
+            })}
+            onChange={(event) => playback.setVolume(Number(event.target.value))}
+          />
+        </label>
+      </div>
       {noAudio ? (
         <span className="desktop-tx-readout" data-testid="desktop-playback-readout">
           {t(locale, 'app.desktopTranscription.noMediaLinked')}
@@ -432,33 +492,45 @@ export function DesktopPlaybackControls({
       ) : (
         <PlaybackReadout duration={playback.duration} noAudio={false} />
       )}
-      {playback.peakOverview ? (
-        playback.loadError != null && (
-          <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
-        )
-      ) : (
-        <DesktopViewControls
-          locale={locale}
-          disabled={noAudio}
-          mode={playback.waveformDisplayMode}
-          onChange={playback.setWaveformDisplayMode}
-        />
-      )}
-      <IconTipButton
-        className="desktop-tx-icon desktop-tx-compact"
-        aria-pressed={compact}
-        label={t(
-          locale,
-          compact ? 'app.desktopTranscription.compactOff' : 'app.desktopTranscription.compactOn',
-        )}
-        onClick={onToggleCompact}
+      <div
+        className="pnl-transcription-toolbar__group"
+        role="group"
+        aria-label={t(locale, 'app.transcriptionToolbar.view')}
       >
-        <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
-      </IconTipButton>
-      {featureFlags.desktopTranscriptionAutoSegmentEnabled && !noAudio ? (
-        <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
-      ) : null}
-      {actions}
+        {playback.peakOverview ? (
+          playback.loadError != null && (
+            <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
+          )
+        ) : (
+          <DesktopViewControls
+            locale={locale}
+            disabled={noAudio}
+            mode={playback.waveformDisplayMode}
+            onChange={playback.setWaveformDisplayMode}
+          />
+        )}
+        <IconTipButton
+          className="desktop-tx-icon desktop-tx-compact"
+          aria-pressed={compact}
+          label={t(
+            locale,
+            compact ? 'app.desktopTranscription.compactOff' : 'app.desktopTranscription.compactOn',
+          )}
+          onClick={onToggleCompact}
+        >
+          <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
+        </IconTipButton>
+      </div>
+      <div
+        className="pnl-transcription-toolbar__group pnl-transcription-toolbar__edit"
+        role="group"
+        aria-label={t(locale, 'app.transcriptionToolbar.edit')}
+      >
+        {featureFlags.desktopTranscriptionAutoSegmentEnabled && !noAudio ? (
+          <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
+        ) : null}
+        {actions}
+      </div>
     </div>
   );
 }
