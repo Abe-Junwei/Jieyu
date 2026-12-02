@@ -1,3 +1,4 @@
+import { replayKeyHint } from '../desktop/playbackKeys';
 import {
   getTranscriptionPlaybackClockSnapshot,
   subscribeTranscriptionPlaybackClock,
@@ -54,10 +55,10 @@ const DESKTOP_RATES = [
   { value: 2, label: '2.0×' },
 ] as const;
 
-function useDismissDetails(rootRef: RefObject<HTMLDetailsElement | null>) {
+export function useDismissDetails(rootRef: RefObject<HTMLDetailsElement | null>, mounted = true) {
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return undefined;
+    if (!mounted || !root) return undefined;
     const closeOnOutside = (event: PointerEvent) => {
       if (!root.open || !(event.target instanceof Node) || root.contains(event.target)) return;
       root.open = false;
@@ -71,7 +72,7 @@ function useDismissDetails(rootRef: RefObject<HTMLDetailsElement | null>) {
       document.removeEventListener('pointerdown', closeOnOutside);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [rootRef]);
+  }, [mounted, rootRef]);
 }
 
 export function DesktopRateControl(props: {
@@ -79,7 +80,10 @@ export function DesktopRateControl(props: {
   rate: number;
   onChange: (rate: number) => void;
   disabled?: boolean;
+  defaultRate?: number | undefined;
+  onSaveDefault?: (() => boolean) | undefined;
 }) {
+  const [saveFailed, setSaveFailed] = useState(false);
   const rootRef = useRef<HTMLDetailsElement>(null);
   useDismissDetails(rootRef);
   const known = DESKTOP_RATES.find((item) => item.value === props.rate);
@@ -111,13 +115,22 @@ export function DesktopRateControl(props: {
               className={selected ? 'is-on' : undefined}
               onClick={() => {
                 props.onChange(item.value);
-                if (rootRef.current) rootRef.current.open = false;
+                setSaveFailed(false);
+                if (!props.onSaveDefault && rootRef.current) rootRef.current.open = false;
               }}
             >
+              {selected && props.onSaveDefault && <JieyuIcon name="Check" aria-hidden className={JIEYU_ICON_INLINE} />}
               {item.label}
+              {item.value === props.defaultRate && <small>{t(props.locale, 'app.desktopTranscription.rateDefault')}</small>}
             </button>
           );
         })}
+        {props.onSaveDefault && <>
+          <button type="button" role="menuitem" disabled={props.rate === props.defaultRate} onClick={() => setSaveFailed(!props.onSaveDefault?.())}>
+            {tf(props.locale, 'app.desktopTranscription.rateSaveDefault', { rate: currentLabel })}
+          </button>
+          {saveFailed && <span role="alert">{t(props.locale, 'app.desktopTranscription.rateSaveFailed')}</span>}
+        </>}
       </div>
     </details>
   );
@@ -343,6 +356,7 @@ export function DesktopPlaybackControls({
   compact,
   onToggleCompact,
   actions,
+  followSlot,
   noAudio = false,
   read,
   desktopCall,
@@ -350,10 +364,20 @@ export function DesktopPlaybackControls({
   locale: Locale;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
   compact: boolean;
-  onToggleCompact: () => void;
+  onToggleCompact: (() => void) | undefined;
   actions?: ReactNode;
+  followSlot?: React.RefCallback<HTMLSpanElement> | undefined;
   noAudio?: boolean;
 }) {
+  const fixedSeek = playback.scopedControls && featureFlags.desktopReplayHotkeysV1Enabled;
+  const seekLabel = (action: 'replayBack' | 'seekForward') => {
+    const label = t(locale, action === 'replayBack'
+      ? 'app.desktopTranscription.replayBack' : 'app.desktopTranscription.seekForward');
+    const shortcut = replayKeyHint(action);
+    return shortcut
+      ? tf(locale, 'app.desktopTranscription.replayHint', { label, shortcut })
+      : tf(locale, 'app.desktopTranscription.replayKeyOccupied', { label });
+  };
   return (
     <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
       <IconTipButton
@@ -375,27 +399,29 @@ export function DesktopPlaybackControls({
       </IconTipButton>
       <IconTipButton
         className="desktop-tx-icon"
-        label={t(locale, 'transcription.wave.toolbar.rewind10')}
+        label={fixedSeek ? seekLabel('replayBack') : t(locale, 'transcription.wave.toolbar.rewind10')}
         disabled={!playback.isReady}
-        onClick={() => playback.seekBySeconds(-10)}
+        onClick={fixedSeek ? playback.replay?.replayBack : () => playback.seekBySeconds(-10)}
       >
-        <JieyuIcon name="SkipBack" aria-hidden className={JIEYU_ICON_WAVE} />
+        <JieyuIcon name={fixedSeek ? "Rewind" : "SkipBack"} aria-hidden className={JIEYU_ICON_WAVE} />
       </IconTipButton>
       <IconTipButton
         className="desktop-tx-icon"
-        label={t(locale, 'transcription.wave.toolbar.forward10')}
+        label={fixedSeek ? seekLabel('seekForward') : t(locale, 'transcription.wave.toolbar.forward10')}
         disabled={!playback.isReady}
-        onClick={() => playback.seekBySeconds(10)}
+        onClick={fixedSeek ? playback.replay?.seekForward : () => playback.seekBySeconds(10)}
       >
-        <JieyuIcon name="SkipForward" aria-hidden className={JIEYU_ICON_WAVE} />
+        <JieyuIcon name={fixedSeek ? "FastForward" : "SkipForward"} aria-hidden className={JIEYU_ICON_WAVE} />
       </IconTipButton>
       <DesktopRateControl
         locale={locale}
         disabled={noAudio}
         rate={playback.playbackRate}
         onChange={playback.setPlaybackRate}
+        defaultRate={playback.scopedControls ? playback.defaultRate : undefined}
+        onSaveDefault={playback.scopedControls ? playback.saveDefaultRate : undefined}
       />
-      <IconTipButton
+      {!playback.scopedControls && <IconTipButton
         className="desktop-tx-icon"
         disabled={noAudio}
         aria-pressed={playback.loop}
@@ -408,7 +434,7 @@ export function DesktopPlaybackControls({
         onClick={() => playback.setLoop(!playback.loop)}
       >
         <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE} />
-      </IconTipButton>
+      </IconTipButton>}
       <label className="desktop-tx-volume">
         <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
         <input
@@ -444,7 +470,8 @@ export function DesktopPlaybackControls({
           onChange={playback.setWaveformDisplayMode}
         />
       )}
-      <IconTipButton
+      {followSlot ? <span ref={followSlot} className="desktop-paired-follow-slot" /> : null}
+      {onToggleCompact && <IconTipButton
         className="desktop-tx-icon desktop-tx-compact"
         aria-pressed={compact}
         label={t(
@@ -454,7 +481,7 @@ export function DesktopPlaybackControls({
         onClick={onToggleCompact}
       >
         <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
-      </IconTipButton>
+      </IconTipButton>}
       {featureFlags.desktopTranscriptionAutoSegmentEnabled && !noAudio ? (
         <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
       ) : null}

@@ -484,8 +484,8 @@ export function DesktopTranscriptionLayerRows(props: {
                               unit,
                               event,
                               props.onStopEdit,
-                              layer.tierType === 'time-subdivision' ||
-                                layer.tierType === 'time-aligned'
+                              props.onNextBody &&
+                                (layer.tierType === 'time-subdivision' || layer.tierType === 'time-aligned')
                                 ? () =>
                                     props.onNextBody?.(
                                       layer.id,

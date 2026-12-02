@@ -1,0 +1,79 @@
+import { useEffect, useRef } from 'react';
+import { useDesktopTextSaveStatus } from '../hooks/desktop/useDesktopTextSaveStatus';
+import { useToast } from '../contexts/ToastContext';
+import { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
+import { t, type Locale } from '../i18n';
+import { layerTextStore, splitTextKey } from './desktopTranscriptionTextKey';
+import type { useDesktopProjectReadController } from './useDesktopProjectReadController';
+
+export function useDesktopWorkspaceTextDraft(
+  read: ReturnType<typeof useDesktopProjectReadController>,
+  navigationGate: Parameters<typeof useDesktopDraftGuard>[2],
+  paired: boolean,
+  locale: Locale,
+) {
+  const toast = useToast();
+  const store = layerTextStore(read, !paired);
+  const textSave = useDesktopTextSaveStatus(store.save);
+  const latest = useRef<ReturnType<typeof useDesktopDraftGuard> | null>(null);
+  const failedKey = useRef<string | null>(null);
+  const retryLabel = t(locale, 'transcription.timeline.save.retry');
+  const draft = useDesktopDraftGuard(
+    async (draft, operationId) => {
+      const outcome = await textSave.save(draft, operationId);
+      if (paired) {
+        if (outcome === 'failed' || outcome === 'unknown') {
+          failedKey.current = draft.unitId;
+          const { textLayerId } = splitTextKey(draft.unitId);
+          const translation = read.model?.layers.some(
+            (layer) => layer.id === textLayerId && layer.contentType === 'translation',
+          );
+          toast.showSaveState({
+            kind: 'error',
+            message: t(
+              locale,
+              outcome === 'failed'
+                ? translation
+                  ? 'app.desktopTranscription.pairedTranslationSaveFailed'
+                  : 'app.desktopTranscription.pairedSaveFailed'
+                : 'app.desktopRead.saveTextUnknown',
+            ),
+            actionLabel: retryLabel,
+            onAction: () => {
+              const current = latest.current;
+              if (current?.draft?.unitId !== draft.unitId) return;
+              void current.commit().then((saved) => {
+                if (!saved) return;
+                failedKey.current = null;
+                if (current.prompt) current.stay();
+                toast.showSaveState({ kind: 'idle' });
+              });
+            },
+          });
+        } else if (outcome === 'refresh-failed') {
+          failedKey.current = null;
+          toast.showSaveState({
+            kind: 'viewStale',
+            message: t(locale, 'app.desktopRead.saveTextUnrefreshed'),
+            actionLabel: t(locale, 'app.errorBoundary.retry'),
+            onAction: () => void read.refresh().then(() => toast.showSaveState({ kind: 'idle' })),
+          });
+        } else {
+          failedKey.current = null;
+          toast.showSaveState({ kind: 'idle' });
+        }
+      }
+      return outcome;
+    },
+    store.store,
+    navigationGate,
+    paired,
+  );
+  latest.current = draft;
+  useEffect(() => {
+    if (failedKey.current === null || draft.draft?.unitId === failedKey.current) return;
+    failedKey.current = null;
+    toast.showSaveState({ kind: 'idle' });
+  }, [draft.draft?.unitId, toast]);
+  return { draft, textSave };
+}

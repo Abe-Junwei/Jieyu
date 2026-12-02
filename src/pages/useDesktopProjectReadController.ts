@@ -101,6 +101,7 @@ export function useDesktopProjectReadController(
     operationId?: string,
     textLayerId?: string,
     resolveDraft?: DraftResolution,
+    notify = true,
   ): Promise<'saved' | 'failed' | 'refresh-failed' | 'unknown'> => {
     if (host === null || sessionId === null) return Promise.resolve('failed');
     const seen = sessionId;
@@ -119,7 +120,7 @@ export function useDesktopProjectReadController(
       () => ({ type: 'unit.textSaved', sessionId: seen, manuscriptId, unitId }),
     )
       .then(({ refreshed }) => {
-        if (!refreshed && shownSession.current === seen) {
+        if (notify && !refreshed && shownSession.current === seen) {
           setError(t(locale, 'app.desktopRead.saveTextUnrefreshed'));
         }
         return refreshed ? 'saved' : 'refresh-failed';
@@ -134,18 +135,18 @@ export function useDesktopProjectReadController(
               text,
             });
             if (found === 'committed') {
-              if (shownSession.current === seen) {
+              if (notify && shownSession.current === seen) {
                 setError(t(locale, 'app.desktopRead.saveTextUnrefreshed'));
               }
               return 'refresh-failed';
             }
           } catch {
-            if (shownSession.current === seen)
+            if (notify && shownSession.current === seen)
               setError(t(locale, 'app.desktopRead.saveTextUnknown'));
             return 'unknown';
           }
         }
-        if (shownSession.current === seen) setError(t(locale, 'app.desktopRead.saveTextFailed'));
+        if (notify && shownSession.current === seen) setError(t(locale, 'app.desktopRead.saveTextFailed'));
         return 'failed';
       });
   };
@@ -179,11 +180,11 @@ export function useDesktopProjectReadController(
       .discardTextDraft(sessionId, unitId, textLayerId)
       .then(() => undefined);
   };
-  const undoText = () => {
+  const undoEdit = (manuscriptId?: string) => {
     if (host === null || sessionId === null) return;
     setError('');
     void createDesktopClient({ desktopCall: host.desktopCall })
-      .undoStep(sessionId)
+      .undoStep(sessionId, manuscriptId)
       .then(() => reload())
       .catch((error: unknown) => {
         if (shownSession.current !== sessionId) return;
@@ -252,7 +253,7 @@ export function useDesktopProjectReadController(
     persistTextDraft,
     readTextDraft,
     discardTextDraft,
-    undoText,
+    undoText: () => undoEdit(),
     refresh: reload,
     adoptOpenedSession,
     splitUnit,

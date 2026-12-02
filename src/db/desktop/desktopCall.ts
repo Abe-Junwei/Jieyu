@@ -1872,7 +1872,7 @@ const operationHandlers = {
       const { operationId, ...payload } = input;
       return withEditReceipt(
         ctx.db,
-        { operationId, kind: 'createText', payload, manuscriptId: (value) => value.id },
+        { operationId: operationId ?? crypto.randomUUID(), kind: 'createText', payload, manuscriptId: (value) => value.id },
         () => createManuscript(ctx.db, { title: input.title, mediaId: null }),
       );
     },

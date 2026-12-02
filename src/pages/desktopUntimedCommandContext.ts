@@ -23,6 +23,7 @@ export interface UntimedCommandInput {
   revision: number;
   filterActive?: boolean;
   hasAudio?: boolean;
+  textWorkflow?: boolean;
   attachRecording?: () => void;
   detachRecording?: () => void;
   refresh: () => Promise<unknown>;
@@ -51,4 +52,12 @@ export function untimedCommandLayer(seen: UntimedCommandInput) {
       ? owners[0]
       : undefined;
   return seen.model?.layers.find((layer) => layer.id === seen.model?.layerId);
+}
+
+export function desktopManuscriptWorkflow(model: DesktopProjectRead | null) {
+  const hasAudio = (model?.audioUrl ?? null) !== null;
+  const manuscript = model?.manuscripts.find(item => item.id === model.manuscriptId);
+  const recordingLinked = manuscript ? manuscript.mediaId !== null : hasAudio;
+  const textWorkflow = !recordingLinked || manuscript?.textOrigin === true;
+  return { hasAudio, recordingLinked, textWorkflow, canUnlinkRecording: recordingLinked && textWorkflow };
 }

@@ -15,7 +15,6 @@ import {
   type StoredTextDraft,
   type TextSaveResult,
 } from './desktopTextDraft';
-
 import { useDesktopDraftTimers } from './useDesktopDraftTimers';
 
 /** One unsaved text draft. Leave saves first when submittable; failed save / IME blocks leave. */
@@ -23,6 +22,7 @@ export function useDesktopDraftGuard(
   save: (draft: DesktopTextDraft, operationId: string) => Promise<boolean | TextSaveResult>,
   store?: DraftStore,
   navigationGate?: RefObject<NavigationLeaveGate>,
+  manualRetry = false,
 ) {
   const conflict = useDesktopDraftConflict();
   const [draft, setDraft] = useState<DesktopTextDraft | null>(null);
@@ -113,6 +113,7 @@ export function useDesktopDraftGuard(
         setSaving(false);
       });
     if (outcome === 'unknown') {
+      if (manualRetry) clearTimers();
       unresolved.current = { draft: current, id };
       return false;
     }
@@ -128,6 +129,7 @@ export function useDesktopDraftGuard(
       return trySave(latest);
     }
     if (outcome === 'failed') {
+      if (manualRetry) clearTimers();
       sent.current = null;
       return false;
     }

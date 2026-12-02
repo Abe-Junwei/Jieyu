@@ -21,10 +21,15 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         sha256: sha256(clip),
         duration: 2,
       }) as { id: string };
-      const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
+      // The Clip fixture exercises text-origin workflows; Take is a plain recording manuscript.
+      const manuscript = callDesktopSession(session.sessionId, 'manuscripts.createText', {
         title: { und: 'Clip' },
-        mediaId: media.id,
       }) as { id: string };
+      const attach = { id: manuscript.id, mediaId: media.id };
+      const preview = callDesktopSession(
+        session.sessionId, 'manuscripts.attachMediaPreview', attach,
+      ) as { baseline: string };
+      callDesktopSession(session.sessionId, 'manuscripts.attachMedia', { ...attach, baseline: preview.baseline });
       const layer = callDesktopSession(session.sessionId, 'layers.create', {
         manuscriptId: manuscript.id,
         key: 'tx',
@@ -69,7 +74,10 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
       });
       const manuscripts = callDesktopSession(session.sessionId, 'manuscripts.list', {}) as Array<{
         title: Record<string, string>;
+        textOrigin?: true;
       }>;
+      expect(manuscripts.find(item => item.title.und === 'Clip')?.textOrigin).toBe(true);
+      expect(manuscripts.find(item => item.title.und === 'Take')?.textOrigin).toBeUndefined();
       expect(manuscripts.map((item) => item.title.und).sort()).toEqual(['Clip', 'Take']);
       expect(existsSync(join(folder, 'clip.wav'))).toBe(true);
       expect(existsSync(join(folder, 'take.wav'))).toBe(true);

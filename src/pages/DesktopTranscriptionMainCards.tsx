@@ -239,6 +239,7 @@ export function DesktopTranscriptionMainPendingGroups({
       onCommit={onCommit}
       onCompose={source.onComposeBody}
       onNext={source.onNextBody}
+      onAdd={source.onAddUntimed}
       onAssign={source.hasAudio ? source.onAssignTime : undefined}
       onMenu={(id, event) => openMenu(id, event)}
     />
@@ -250,9 +251,10 @@ export function alignmentSummary(
   locale: Locale,
   hasAudio: boolean,
   units: readonly DesktopPlaybackUnit[],
+  includeComplete = false,
 ) {
   const pending = units.filter((unit) => unit.timed === false).length;
-  return hasAudio && pending ? (
+  return hasAudio && (pending > 0 || (includeComplete && units.length > 0)) ? (
     <span className="desktop-tx-alignment-summary">
       {tf(locale, 'app.desktopTranscription.alignmentSummary', {
         aligned: units.length - pending,

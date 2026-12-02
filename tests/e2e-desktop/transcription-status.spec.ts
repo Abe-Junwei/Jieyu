@@ -47,6 +47,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const session = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, session);
       const originalStart = await start.inputValue();
+      const originalPosition = await segment.evaluate((el) => el.getBoundingClientRect().left);
       await start.fill('00:00:00.410');
       await start.press('Tab');
       await expect
@@ -62,6 +63,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             ).find((unit) => unit.id === id)?.startMs,
         )
         .toBe(410);
+      await expect
+        .poll(() => segment.evaluate((el) => el.getBoundingClientRect().left))
+        .toBeGreaterThan(originalPosition);
       await start.fill(originalStart);
       await start.press('Tab');
       await expect
@@ -77,6 +81,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             ).find((unit) => unit.id === id)?.startMs,
         )
         .toBe(400);
+      await expect
+        .poll(() => segment.evaluate((el) => el.getBoundingClientRect().left))
+        .toBeCloseTo(originalPosition);
       const editor = segment.locator('textarea, input.timeline-annotation-input').first();
       if (!(await editor.isVisible())) await segment.getByText('two', { exact: true }).click();
       await expect(editor).toBeVisible();

@@ -18,32 +18,45 @@ export function splitTextKey(key: string): { unitId: string; textLayerId?: strin
 type TextSave = 'saved' | 'failed' | 'refresh-failed' | 'unknown';
 
 /** Store adapters for `useDesktopDraftGuard` whose draft ids are `textKey`s. */
-export function layerTextStore(read: {
-  saveText: (
-    unitId: string,
-    text: string,
-    operationId?: string,
-    textLayerId?: string,
-    resolveDraft?: DraftResolution,
-  ) => Promise<TextSave>;
-  persistTextDraft: (
-    unitId: string,
-    text: string,
-    baseBody: string,
-    textLayerId?: string,
-  ) => Promise<unknown>;
-  discardTextDraft: (unitId: string, textLayerId?: string) => Promise<unknown>;
-  inspectTextSave: (
-    draft: { unitId: string; textLayerId?: string; text: string },
-    operationId: string,
-  ) => Promise<'committed' | 'not-submitted' | 'conflict'>;
-}) {
+export function layerTextStore(
+  read: {
+    saveText: (
+      unitId: string,
+      text: string,
+      operationId?: string,
+      textLayerId?: string,
+      resolveDraft?: DraftResolution,
+      notify?: boolean,
+    ) => Promise<TextSave>;
+    persistTextDraft: (
+      unitId: string,
+      text: string,
+      baseBody: string,
+      textLayerId?: string,
+    ) => Promise<unknown>;
+    discardTextDraft: (unitId: string, textLayerId?: string) => Promise<unknown>;
+    inspectTextSave: (
+      draft: { unitId: string; textLayerId?: string; text: string },
+      operationId: string,
+    ) => Promise<'committed' | 'not-submitted' | 'conflict'>;
+  },
+  notify = true,
+) {
   return {
     save: (
       draft: { unitId: string; text: string; resolveDraft?: DraftResolution },
       operationId: string,
     ) => {
       const { unitId, textLayerId } = splitTextKey(draft.unitId);
+      if (!notify)
+        return read.saveText(
+          unitId,
+          draft.text,
+          operationId,
+          textLayerId,
+          draft.resolveDraft,
+          false,
+        );
       if (draft.resolveDraft !== undefined)
         return read.saveText(unitId, draft.text, operationId, textLayerId, draft.resolveDraft);
       return textLayerId === undefined
