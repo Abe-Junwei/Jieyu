@@ -32,6 +32,7 @@ export function bindEdgeKeys(read: {
   redo: () => void;
   remove: (unitId: string) => void;
   cycle: (unitId: string) => void;
+  canCycle?: () => boolean;
   nudge: (edge: EdgeSelection, delta: number) => void;
 }): () => void {
   const onKey = (event: KeyboardEvent) => {
@@ -45,7 +46,7 @@ export function bindEdgeKeys(read: {
     }
     if (action === 'deleteSegment' || action === 'cycleEdge') {
       const id = read.selectedUnitId();
-      if (id === null) return;
+      if (id === null || (action === 'cycleEdge' && read.canCycle?.() === false)) return;
       event.preventDefault();
       if (action === 'cycleEdge') read.cycle(id);
       else read.remove(id);

@@ -43,6 +43,7 @@ export function useDesktopUntimedNext(
     const seen = live.current;
     if (
       !featureFlags.desktopTranscriptionUntimedEnabled ||
+      (seen.textWorkflow === false && !pendingNext.current) ||
       flight.current ||
       (input.blocked && !pendingNext.current) ||
       !seen.sessionId ||

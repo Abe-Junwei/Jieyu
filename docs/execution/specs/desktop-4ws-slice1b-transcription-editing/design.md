@@ -3,7 +3,7 @@ title: desktop-4ws-slice1b-transcription-editing design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-02
 source_of_truth: desktop-4ws-slice1b-transcription-editing-spec
 depends_on:
   - ./requirements.md
@@ -82,6 +82,8 @@ depends_on:
 约束：守卫 `rules.desktop.mjs` 300 行；页面只装配；面板 CSS 最多两层边框。
 
 ## UI 精稿对照
+
+- 2026-12-02，1c-3复验存量播放条：Pixso MCP重读`103:1080`/`103:1081`的32px播放按钮；尺寸、图标和位置沿用既有精稿。按DESIGN.md §2将前景/底色配对为`--text-on-action`/`--action-solid`，修正暗色浅底白图标；新增1c UI仍等其G3精稿确认。
 
 **#604 长录音波形预计算（试用）**：实读 Pixso `81:190`、`81:194`、`81:144`、`81:179`，保留原波形、播放栏及时间轴。峰值流没有真实 PCM 时，频谱切换不显示，加载失败沿用工作区警示。峰值与连续 Silero 共用按媒体时间戳对齐的 PCM，播放器使用原媒体 Range 请求。
 

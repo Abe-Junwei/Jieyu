@@ -10,7 +10,7 @@ type UsePanelAutoCollapseParams = {
   ignoreSelectors?: string[];
   ignoreInteractiveElements?: boolean;
 };
-const DEFAULT_INTERACTIVE_SELECTOR = 'button, input, textarea, select, a, [role="button"]';
+const DEFAULT_INTERACTIVE_SELECTOR = 'button, input, textarea, select, summary, a, [role="button"]';
 
 function matchesClosestSelector(target: Element, selectors: Array<string | undefined>): boolean {
   return selectors.some((selector) => {

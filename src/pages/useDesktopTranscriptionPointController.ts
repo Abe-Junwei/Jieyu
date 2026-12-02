@@ -28,6 +28,7 @@ import {
 /** Point selection/create/label/move/delete; kept apart from unit selection. */
 export function useDesktopTranscriptionPointController(input: {
   locale: Locale;
+  suspended?: boolean;
   sessionId: string | null;
   manuscriptId: string | null;
   desktopCall: DesktopReadHost['desktopCall'] | undefined;
@@ -39,7 +40,7 @@ export function useDesktopTranscriptionPointController(input: {
   reload: () => Promise<unknown>;
 }) {
   const toast = useToast();
-  const scopeKey = `${input.sessionId ?? ''}\0${input.manuscriptId ?? ''}`;
+  const scopeKey = `${input.sessionId ?? ''}\0${input.manuscriptId ?? ''}\0${input.suspended === true}`;
   const live = useRef({ ...input, scopeKey });
   live.current = { ...input, scopeKey };
   const [selected, setSelected] = useState<PointRef | null>(null);
@@ -75,6 +76,7 @@ export function useDesktopTranscriptionPointController(input: {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (live.current.suspended) return;
       onPointKeyDown(event, {
         layers: live.current.layers,
         selected,

@@ -207,7 +207,7 @@ describe('DesktopTranscriptionWorkspacePage playback bar', () => {
 });
 
 describe('DesktopTranscriptionWorkspacePage segment add-after plus', () => {
-  it('offers the in-place plus only in text mode, never on waveform segments', () => {
+  it('offers the in-place plus for text-origin manuscripts, including after linking a recording', () => {
     const flags = featureFlags as { desktopTranscriptionUntimedEnabled: boolean };
     const flag = flags.desktopTranscriptionUntimedEnabled;
     flags.desktopTranscriptionUntimedEnabled = true;
@@ -222,14 +222,25 @@ describe('DesktopTranscriptionWorkspacePage segment add-after plus', () => {
     try {
       const base = readState.base();
       const textLayer = { ...base.layers[0]!, modality: 'text', units: base.units };
-      readState.model = { ...base, layers: [textLayer] };
+      const recording = { ...base.manuscripts[0]!, mediaId: 'media-1' };
+      const unlinkedText = { ...recording, mediaId: null, textOrigin: true };
+      const linkedText = { ...recording, textOrigin: true };
+      const addAfter = { name: '在此段后添加语段' };
+
+      readState.model = { ...base, manuscripts: [recording], layers: [textLayer] };
       renderWorkspace();
       expect(screen.getByText('alpha')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: '在此段后添加语段' })).toBeNull();
+      expect(screen.queryByRole('button', addAfter)).toBeNull();
+
       cleanup();
-      readState.model = { ...base, audioUrl: null, layers: [textLayer] };
+      readState.model = { ...base, audioUrl: null, manuscripts: [unlinkedText], layers: [textLayer] };
       renderWorkspace();
-      expect(screen.getAllByRole('button', { name: '在此段后添加语段' })).toHaveLength(2);
+      expect(screen.getAllByRole('button', addAfter)).toHaveLength(2);
+
+      cleanup();
+      readState.model = { ...base, manuscripts: [linkedText], layers: [textLayer] };
+      renderWorkspace();
+      expect(screen.getAllByRole('button', addAfter)).toHaveLength(2);
     } finally {
       flags.desktopTranscriptionUntimedEnabled = flag;
       vi.unstubAllGlobals();

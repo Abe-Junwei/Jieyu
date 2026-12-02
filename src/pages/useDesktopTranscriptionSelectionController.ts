@@ -18,6 +18,7 @@ export function useDesktopTranscriptionSelectionController(
       unit: SelectableUnit,
       modifiers?: SelectionModifiers,
       ordered: readonly SelectableUnit[] = [],
+      seek = true,
     ) => {
       const rowIds = ordered.length === 0 ? null : new Set(ordered.map((item) => item.id));
       const selected = (selectedUnitId === null ? [] : [selectedUnitId, ...extraIds]).filter(
@@ -40,7 +41,7 @@ export function useDesktopTranscriptionSelectionController(
       setSelectedUnitId(next[0] ?? null);
       setExtraIds(next.slice(1));
       const time = getTranscriptionPlaybackClockSnapshot();
-      if (unit.endTime === undefined || time < unit.startTime || time >= unit.endTime) {
+      if (seek && (unit.endTime === undefined || time < unit.startTime || time >= unit.endTime)) {
         seekToRef.current(unit.startTime);
       }
     },

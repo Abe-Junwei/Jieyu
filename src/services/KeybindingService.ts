@@ -67,6 +67,9 @@ export const DEFAULT_KEYBINDINGS: KeybindingEntry[] = [
     scope: 'waveform',
     category: 'playback',
   },
+  { id: 'replayBack', label: 'app.desktopTranscription.replayBack', defaultKey: 'j', scope: 'waveform', category: 'playback' },
+  { id: 'pausePlayback', label: 'transcription.wave.toolbar.pause', defaultKey: 'k', scope: 'waveform', category: 'playback' },
+  { id: 'seekForward', label: 'app.desktopTranscription.seekForward', defaultKey: 'l', scope: 'waveform', category: 'playback' },
   {
     id: 'markSegment',
     label: '\u6807\u8bb0\u53e5\u6bb5',

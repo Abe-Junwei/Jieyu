@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T16:01:54.270Z",
-  "aggregate": "499b13aa9dc297a2af72c0069197e2e54e1a11e458201be9221e3ec4d360bfa8",
+  "generatedAt": "2026-12-02T09:43:07.833Z",
+  "aggregate": "92b0174d42fe89972cebe4a306ead20bb7cc093a0858f82fdcad4121464036a9",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -25,11 +25,12 @@
     "src/styles/pages/ai-sidebar-shell.css": "2d56d94491ad22b5617d1409fa8c84e67e3dfad980be26f6e9530370db5cc069",
     "src/styles/pages/analysis-workspace.css": "b5f642234a4dedce82b42241ad12b9f1b2785db0380b94740b37e7973a0dc96f",
     "src/styles/pages/annotation-workspace.css": "8be15a6272632bc3c876611ae92a74bdfd54a99c658f408f04988cbd4e5d4947",
-    "src/styles/pages/app-shell-layout.css": "28397b78a2cdc7caef3683e223704320c82366f8811166e373a0fa35f73ff6e9",
+    "src/styles/pages/app-shell-layout.css": "f58799b4b57b0a035078e92dfecaa0bb13088627d173f59406574dd47be8cfa3",
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
+    "src/styles/pages/desktop-paired-reading.css": "6c1a1a6a578b67f7604eb33557c3663d37ad8d28ff7056d1061d1766e208d679",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
-    "src/styles/pages/desktop-transcription-workspace.css": "1a9771e407685edfd7c1cb0fbf2de0fcb67e9db2551edc07e9384f1e7a1949ac",
+    "src/styles/pages/desktop-transcription-workspace.css": "e8b99ee6081524daf3b05e3d079e01019a49156489201516a9d94807b33702c9",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
     "src/styles/pages/language-metadata-workspace.css": "920a61a590082eeb16c266158d43ed4fb01039e831553bd3d40e6b55547b93ec",

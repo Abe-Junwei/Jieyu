@@ -295,6 +295,10 @@
   min-height: 0;
 }
 
+.desktop-tx-tiers[hidden] {
+  display: none;
+}
+
 .desktop-tx-workspace__main {
   flex: 1;
   min-width: 0;
@@ -322,6 +326,10 @@
   width: 1px;
   background: var(--border-strong);
   pointer-events: none;
+}
+
+.desktop-tx-stage.is-paired-reading::before {
+  content: none;
 }
 
 .desktop-tx-workspace.is-header-folded .desktop-tx-stage::before,
@@ -356,8 +364,8 @@
   flex: none;
   border: 0;
   border-radius: 4px;
-  color: var(--brand-on);
-  background: var(--text-primary);
+  color: var(--text-on-action);
+  background: var(--action-solid);
 }
 
 .desktop-tx-play:disabled {
@@ -513,6 +521,7 @@
 
 .desktop-tx-waveband {
   display: flex;
+  flex-shrink: 0;
   height: 224px;
 }
 
@@ -3754,12 +3763,6 @@
   margin: 4px 0 0;
 }
 
-.desktop-tx-workspace.is-aligning .desktop-tx-waveband,
-.desktop-tx-workspace.is-aligning .desktop-tx-wave-host {
-  flex-shrink: 0;
-  height: 144px;
-}
-
 .desktop-tx-workspace.is-aligning .desktop-tx-tiers {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -4612,4 +4615,55 @@
   .timeline-annotation:where(:has(.timeline-annotation-overlap-controls))
   .timeline-annotation-input {
   padding-inline-end: calc(var(--tx-widget-cycle) + 8px);
+}
+
+.desktop-tx-range-controls {
+  position: absolute;
+  left: var(--range-controls-left);
+  z-index: calc(var(--z-header-float) + 1);
+  bottom: 11px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .desktop-tx-wave-host:not(:hover) .desktop-tx-range-controls:not(.is-spectrum, :has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.desktop-tx-wave-host-split .desktop-tx-range-controls {
+  top: max(4px, calc(var(--desktop-wave-primary) - 45px));
+  bottom: auto;
+}
+
+.desktop-tx-range-controls.is-spectrum {
+  color: var(--brand-on);
+}
+
+.desktop-tx-range-controls.is-spectrum .desktop-tx-icon {
+  color: inherit;
+}
+
+.desktop-tx-range-controls .desktop-tx-icon[aria-pressed='true'] {
+  color: var(--brand-on);
+  background: var(--brand-solid);
+}
+
+.desktop-tx-range-controls .desktop-tx-icon:hover:not([aria-disabled='true'], [aria-pressed='true']) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.desktop-tx-range-controls [aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.desktop-tx-rate .desktop-tx-menu small {
+  margin-inline-start: auto;
+  padding-inline-start: 12px;
+  color: var(--text-secondary);
 }

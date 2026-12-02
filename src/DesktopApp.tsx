@@ -3,7 +3,7 @@ import { useDesktopHelpUpdatesController } from './pages/useDesktopHelpUpdatesCo
 import { useDesktopHelpController } from './pages/useDesktopHelpController';
 import { HELP_HOST_ATTRIBUTE } from './pages/helpViewState';
 import { useHelpViewLayout } from './pages/useHelpViewLayout';
-import { lazy, Suspense, useMemo, type SyntheticEvent } from 'react';
+import { lazy, Suspense, useMemo, useState, type SyntheticEvent } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { featureFlags } from './ai/config/featureFlags';
 import { ToastProvider } from './contexts/ToastContext';
@@ -70,6 +70,7 @@ function DesktopNotFound({
 
 export function DesktopApp() {
   const prefs = useDesktopShellPreferences();
+  const [pairedRail, setPairedRail] = useState<HTMLDivElement | null>(null);
   const help = useDesktopHelpController(prefs.locale);
   const updates = useDesktopHelpUpdatesController(featureFlags.desktopHelpEnabled);
   const pane = useDesktopShellSidePane();
@@ -140,21 +141,33 @@ export function DesktopApp() {
                     className="app-left-rail-group app-left-rail-primary"
                     aria-label={t(prefs.locale, 'app.navGroup.core')}
                   >
-                    {primaryNav.map((item) => (
-                      <IconTipTrigger key={item.to} label={item.label} corner>
-                        <NavLink
-                          to={resolveDesktopNavTo(item.to)}
-                          end={item.to === '/'}
-                          className={({ isActive }) =>
-                            isActive ? 'left-rail-btn left-rail-btn-active' : 'left-rail-btn'
-                          }
-                          aria-label={item.label}
-                        >
-                          <JieyuIcon name={item.icon} aria-hidden className={JIEYU_ICON_NAV} />
-                          <span>{item.label}</span>
-                        </NavLink>
-                      </IconTipTrigger>
-                    ))}
+                    {primaryNav.map((item) => {
+                      const link = (
+                        <IconTipTrigger key={item.to} label={item.label} corner>
+                          <NavLink
+                            to={resolveDesktopNavTo(item.to)}
+                            end={item.to === '/'}
+                            className={({ isActive }) =>
+                              isActive ? 'left-rail-btn left-rail-btn-active' : 'left-rail-btn'
+                            }
+                            aria-label={item.label}
+                          >
+                            <JieyuIcon name={item.icon} aria-hidden className={JIEYU_ICON_NAV} />
+                            <span>{item.label}</span>
+                          </NavLink>
+                        </IconTipTrigger>
+                      );
+                      return pane.isTranscriptionRoute &&
+                        item.to === '/transcription' &&
+                        featureFlags.desktopPairedReadingV1Enabled ? (
+                        <div key={item.to} className="desktop-paired-rail">
+                          {link}
+                          <div ref={setPairedRail} className="desktop-paired-rail__slot" />
+                        </div>
+                      ) : (
+                        link
+                      );
+                    })}
                   </nav>
                   <div
                     className="app-left-rail-footer"
@@ -253,7 +266,7 @@ export function DesktopApp() {
                               <DesktopRoute
                                 desktop={() =>
                                   featureFlags.desktopTranscriptionWorkspaceEnabled ? (
-                                    <DesktopTranscriptionWorkspacePage />
+                                    <DesktopTranscriptionWorkspacePage pairedRail={pairedRail} />
                                   ) : (
                                     <DesktopProjectReadPage />
                                   )

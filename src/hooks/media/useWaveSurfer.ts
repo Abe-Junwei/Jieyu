@@ -77,6 +77,8 @@ export interface UseWaveSurferOptions {
   waveformFocused?: boolean;
   /** Whether segment-bounded playback should loop */
   segmentLoop?: boolean;
+  stopAtSegmentEnd?: boolean;
+  onSegmentEnd?: () => void;
   /** Whether full-track playback should loop on finish */
   globalLoop?: boolean;
   /** Playback rate override for segment playback (0.25–2). When set,
@@ -451,6 +453,9 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
           if (restorePlayback.shouldResume) {
             void ws.play();
           }
+        } else {
+          // Loading a new media source can reset the underlying element rate.
+          ws.setPlaybackRate(rateRef.current);
         }
         // WebKit：ready 仍可能对应上一帧的 0 宽内部缓冲；延后 zoom 对齐 Safari 首次刷新空白 | Defer zoom so first paint has non-zero width
         requestAnimationFrame(() => {
@@ -490,10 +495,11 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
               activeSegmentRateRef.current = null;
               ws.setPlaybackRate(rateRef.current);
             }
-            const restartAt = bounds.start;
+            const restartAt = cbRef.current.stopAtSegmentEnd ? bounds.end : bounds.start;
             segmentBoundsRef.current = null; // clear BEFORE setTime to prevent recursive timeupdate
             commitPlaybackVisualRef.current?.(restartAt, true);
             ws.setTime(restartAt);
+            cbRef.current.onSegmentEnd?.();
           }
           return;
         }
@@ -1038,6 +1044,30 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
     }
   }, []);
 
+  /** Fixed seek for the desktop transport; leave any audition boundary before seeking. */
+  const seekWholeRecording = useCallback((delta: number) => {
+    const ws = instanceRef.current;
+    const duration = ws?.getDuration() ?? 0;
+    if (!ws || duration <= 0) return;
+    const playing = ws.isPlaying();
+    const next = clampTimeToMediaDuration(ws.getCurrentTime() + delta, duration);
+    segmentBoundsRef.current = null;
+    segmentSeekGuardRef.current = null;
+    segmentRateActiveRef.current = false;
+    activeSegmentRateRef.current = null;
+    ws.setPlaybackRate(rateRef.current);
+    if (next >= duration && playing) ws.pause();
+    commitPlaybackVisualRef.current?.(next, true);
+    ws.setTime(next);
+    // The library defers seeks below HAVE_FUTURE_DATA; a paused seek at EOF may
+    // never reach that state. With metadata, the element can accept the target now.
+    const media = ws.getMediaElement();
+    if (media && media.readyState >= HTMLMediaElement.HAVE_METADATA && media.currentTime !== next) {
+      media.currentTime = next;
+    }
+    if (!playing && next < duration) void ws.play();
+  }, []);
+
   const seekBySeconds = useCallback((delta: number) => {
     const ws = instanceRef.current;
     if (!ws) return;
@@ -1146,6 +1176,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
     playRegion,
     stop,
     seekBySeconds,
+    seekWholeRecording,
     seekTo,
   };
 }

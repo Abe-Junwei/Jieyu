@@ -48,6 +48,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
     layerName?: string;
     sub?: true;
     canLink: boolean;
+    paired?: boolean;
     skipped: boolean;
     targetCount?: number;
     invalidTargets?: boolean;
@@ -324,19 +325,20 @@ function edgeMenuItems(
       }),
     );
   if (!menu.audio && (menu.layerName === undefined || menu.sub === true)) {
-    if (props.onAskClearTime && !invalid && count === 1)
+    const showAlignment = !menu.paired || menu.layerName === undefined;
+    if (showAlignment && props.onAskClearTime && !invalid && count === 1)
       items.push({
         label: t(locale, 'app.desktopTranscription.clearAlignment'),
         onClick: props.onAskClearTime,
         separatorBefore: true,
       });
-    if (props.onAskAssign && !invalid && count === 1)
+    if (showAlignment && props.onAskAssign && !invalid && count === 1)
       items.push({
         label: t(locale, 'app.desktopTranscription.assignTime'),
         onClick: props.onAskAssign,
         separatorBefore: true,
       });
-    if (props.onAskSplit && !invalid && count === 1 && !props.splitDisabledReason)
+    if (!menu.paired && props.onAskSplit && !invalid && count === 1 && !props.splitDisabledReason)
       items.push({
         label: t(locale, 'app.desktopTranscription.splitSegment'),
         onClick: props.onAskSplit,

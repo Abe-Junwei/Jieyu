@@ -89,7 +89,7 @@ export function useDesktopTranscriptionLayerController(input: {
     ...(input.onLayerMoved === undefined ? {} : { onLayerMoved: input.onLayerMoved }),
   });
   return useMemo(() => {
-    const run = async (method: string, args: unknown) => {
+    const run = async (method: string, args: unknown, onSuccess?: (result: unknown) => void) => {
       const current = latest.current;
       if (
         current.sessionId === null ||
@@ -100,8 +100,9 @@ export function useDesktopTranscriptionLayerController(input: {
       }
       setError('');
       try {
-        await current.desktopCall(current.sessionId, method, args);
+        const result = await current.desktopCall(current.sessionId, method, args);
         await current.refresh();
+        if (latest.current.manuscriptId === current.manuscriptId && latest.current.sessionId === current.sessionId) onSuccess?.(result);
       } catch (caught) {
         const message = caught instanceof Error ? caught.message : '';
         showFailure(layerErrorText(locale, message));
@@ -140,6 +141,7 @@ export function useDesktopTranscriptionLayerController(input: {
       audioName: string,
       textName: string,
       sourceLayerId?: string,
+      onSuccess?: (audioLayerId: string) => void,
     ) => {
       const current = latest.current;
       const host = preferredMenuHost(
@@ -156,6 +158,8 @@ export function useDesktopTranscriptionLayerController(input: {
         kind,
         audioName: { zh: audioName },
         textName: { zh: textName },
+      }, (result) => {
+        if (result && typeof result === 'object' && 'audioLayerId' in result && typeof result.audioLayerId === 'string') onSuccess?.(result.audioLayerId);
       });
     };
     return {

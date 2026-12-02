@@ -60,6 +60,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     const seen = live.current;
     if (
       !featureFlags.desktopTranscriptionUntimedEnabled ||
+      (kind !== 'new' && seen.textWorkflow === false) ||
       (!seen.sessionId && (kind !== 'new' || !seen.startTextProject)) ||
       !seen.desktopCall ||
       busy ||

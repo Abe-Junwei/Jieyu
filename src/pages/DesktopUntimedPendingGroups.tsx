@@ -1,3 +1,4 @@
+import { DesktopAddParagraphButton } from './DesktopTranscriptionSegmentAdd';
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { t, type Locale } from '../i18n';
 import { alignmentEditorSlotId } from './desktopAlignmentDrag';
@@ -27,6 +28,7 @@ export function DesktopUntimedGroups(props: {
   onCommit: () => void;
   onCompose: (value: boolean) => void;
   onNext?: ((layerId: string, id: string, text: string, saved: string) => void) | undefined;
+  onAdd?: ((layerId: string, unitId: string) => void) | undefined;
   onAssign?: ((id: string) => void) | undefined;
   onMenu: (id: string, event: React.MouseEvent<HTMLElement>) => void;
   onRelatedMenu?: (card: LayerCardRef, name: string, event: React.MouseEvent<HTMLElement>) => void;
@@ -166,6 +168,12 @@ export function DesktopUntimedGroups(props: {
                   >
                     {unit.text || t(props.locale, 'app.desktopTranscription.untimedLabel')}
                   </button>
+                )}
+                {props.onAdd && selected && props.selectedIds.length === 1 && (
+                  <DesktopAddParagraphButton
+                    disabled={props.disabled === true}
+                    onAdd={() => props.onAdd?.(card.layerId, card.unitId)}
+                  />
                 )}
                 {selected && props.selectedIds.length === 1 && props.onAssign ? (
                   <button

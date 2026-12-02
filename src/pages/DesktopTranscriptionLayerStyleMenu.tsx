@@ -366,7 +366,7 @@ export function DesktopLayerHeaderMenu(props: {
   locale: Locale;
   x: number;
   y: number;
-  onCollapse: () => void;
+  onCollapse?: () => void;
   collapsed?: boolean;
   lane?: {
     mode: 'single' | 'auto' | 'one-per-speaker';
@@ -415,9 +415,7 @@ export function DesktopLayerHeaderMenu(props: {
     });
   }, [props.x, props.y]);
   const style =
-    props.fields === undefined ||
-    props.onApply === undefined ||
-    props.loadOrthographies === undefined
+    props.fields === undefined || props.onApply === undefined
       ? null
       : {
           fields: props.fields,
@@ -509,14 +507,16 @@ export function DesktopLayerHeaderMenu(props: {
         }
       }}
     >
-      <button type="button" role="menuitem" onClick={props.onCollapse}>
-        {t(
-          props.locale,
-          props.collapsed
-            ? 'app.desktopTranscription.layerExpand'
-            : 'app.desktopTranscription.layerCollapse',
-        )}
-      </button>
+      {props.onCollapse && (
+        <button type="button" role="menuitem" onClick={props.onCollapse}>
+          {t(
+            props.locale,
+            props.collapsed
+              ? 'app.desktopTranscription.layerExpand'
+              : 'app.desktopTranscription.layerCollapse',
+          )}
+        </button>
+      )}
       {props.onCommand === undefined || layerCommands.length === 0 ? null : (
         <LayerCommandMenu
           label={t(props.locale, 'app.desktopTranscription.layerMenu')}
@@ -580,6 +580,7 @@ export function DesktopLayerHeaderMenu(props: {
       )}
       {style === null ||
       styleFields === null ||
+      style.loadOrthographies === undefined ||
       style.fields.orthographyApplicable === false ? null : (
         <SideList
           label={t(props.locale, 'app.desktopTranscription.layerStyleOrthography')}

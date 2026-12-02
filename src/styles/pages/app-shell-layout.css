@@ -717,6 +717,12 @@
   opacity: 1;
 }
 
+.app-left-rail-primary
+  .desktop-paired-rail:has(.desktop-paired-rail__toggle)
+  .left-rail-btn-active {
+  background: transparent;
+}
+
 .app-left-rail-primary .left-rail-btn-active > .jieyu-icon {
   color: var(--brand-on);
   background: transparent;

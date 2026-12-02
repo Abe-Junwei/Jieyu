@@ -87,7 +87,9 @@ export interface EdgeControllerInput {
   viewRevision?: number | undefined;
   createDisabledReason?: string | undefined;
   clearSelection: () => void;
-  selectContextUnit?: (unitId: string) => void;
+  selectContextUnit?: (unitId: string, seek: boolean) => void;
+  boundaryKeys?: boolean | undefined;
+  beforeStack?: (go: () => void) => void;
   playheadMs: () => number | null;
   reload: () => Promise<void> | undefined;
   message: (kind: EdgeNoticeKind, time: string) => string;
@@ -119,6 +121,7 @@ export interface EdgeUi {
     sub?: true;
     /** Hidden when the unit has no touching neighbor to share a boundary with. */
     canLink: boolean;
+    paired?: boolean;
     skipped: boolean;
     targetCount?: number;
     unitIds?: readonly string[];
@@ -138,7 +141,7 @@ export interface EdgeUi {
   } | null;
   raw: { unitId: string } & StoredTimes;
   /** An undo/redo step that later edits made stale; it stays until dropped (ADR-0129 E04). */
-  stale: { action: 'undo' | 'redo' } | null;
+  stale: { action: 'undo' | 'redo'; sessionId: string | null; manuscriptId: string | null } | null;
 }
 
 export const EMPTY_EDGE_UI: EdgeUi = {
@@ -239,7 +242,9 @@ export function createEdgeActions(ctx: {
   async function runStack(action: 'undo' | 'redo') {
     const current = call();
     if (!current) return;
-    const result = await runEdgeStack(current, live.current.manuscriptId, action);
+    const { sessionId, manuscriptId } = live.current;
+    const result = await runEdgeStack(current, manuscriptId, action);
+    if (sessionId !== live.current.sessionId || manuscriptId !== live.current.manuscriptId) return;
     if (result === 'done') {
       edited.current = false;
       setUi((state) => ({ ...state, stale: null }));
@@ -247,7 +252,7 @@ export function createEdgeActions(ctx: {
       return;
     }
     if (result === 'stale') {
-      setUi((state) => ({ ...state, stale: { action } }));
+      setUi((state) => ({ ...state, stale: { action, sessionId, manuscriptId } }));
       live.current.notify(live.current.message('stale', ''));
     }
     if (result === 'unknown') live.current.notify(live.current.message('unknown', ''));
@@ -257,9 +262,10 @@ export function createEdgeActions(ctx: {
   async function dropStale() {
     const stale = uiRef.current.stale;
     const current = call();
-    if (!stale || !current) return;
+    if (!stale || !current || stale.sessionId !== live.current.sessionId || stale.manuscriptId !== live.current.manuscriptId) return;
     try {
-      await dropEdgeStack(current, live.current.manuscriptId, stale.action);
+      await dropEdgeStack(current, stale.manuscriptId, stale.action);
+      if (stale.sessionId !== live.current.sessionId || stale.manuscriptId !== live.current.manuscriptId) return;
       setUi((state) => ({ ...state, stale: null }));
       await live.current.reload();
     } catch {
@@ -555,18 +561,20 @@ export function createEdgeActions(ctx: {
       layerId?: string,
       layerName?: string,
       sub?: boolean,
+      paired = false,
     ) {
       event.preventDefault();
       const selected = contextTargetIds(unitId, live.current.selectedUnitIds);
       const targets = segmentMenuTargets(unitId, selected, menuIds(unitId));
-      if (!live.current.selectedUnitIds.includes(unitId)) live.current.selectContextUnit?.(unitId);
+      if (!live.current.selectedUnitIds.includes(unitId)) live.current.selectContextUnit?.(unitId, !paired);
       setUi((current) => ({
         ...current,
         menu: {
           unitId,
           x: event.clientX,
           y: event.clientY,
-          canLink: sharedEdge(rowOf(unitId), unitId) !== null,
+          canLink: !paired && sharedEdge(rowOf(unitId), unitId) !== null,
+          paired,
           splitTime: (live.current.playheadMs() ?? 0) / 1000,
           audio:
             live.current.createRoute?.layers.find((layer) => layer.id === layerId)?.modality ===

@@ -4625,7 +4625,8 @@ test('segment widgets keep narrow overlap cycling above lane clipping', async ()
     const cycle = controls.locator('.timeline-overlap-cycle');
     await expect(cycle).toBeVisible();
     const card = controls.locator('xpath=..');
-    await card.click({ button: 'right' });
+    // Open the segment menu without hit-testing the overlap buttons inside the narrow card.
+    await card.press('Shift+F10');
     await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
     await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
     await card.evaluate(n => Object.assign((n as HTMLElement).style, { width: '400px', height: '38px', bottom: 'auto' }));

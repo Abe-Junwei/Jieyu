@@ -9,6 +9,8 @@ export interface Manuscript {
   id: string;
   title: Record<string, string>;
   mediaId: string | null;
+  /** Positive creation evidence carried by the project; absence means unknown. */
+  textOrigin?: true;
   exportTimelineMode: 'document' | 'media' | null;
   tierRoles: Record<string, string>;
   lifecycleGeneration: number;
@@ -29,6 +31,7 @@ interface ManuscriptRow {
   id: string;
   title_json: string;
   media_id: string | null;
+  text_origin?: 0 | 1;
   export_timeline_mode: string | null;
   tier_roles_json: string;
   lifecycle_generation: number;
@@ -76,8 +79,9 @@ export function getManuscript(db: SqliteDatabase, id: string): Manuscript | null
 export function listManuscripts(db: SqliteDatabase): Manuscript[] {
   const rows = db
     .prepare(
-      `SELECT ${MANUSCRIPT_COLUMNS} FROM manuscripts
-       WHERE deleted_at IS NULL ORDER BY created_at, id`,
+      `SELECT ${MANUSCRIPT_COLUMNS},
+         id IN (SELECT manuscript_id FROM edit_receipts WHERE kind = 'createText') AS text_origin
+       FROM manuscripts WHERE deleted_at IS NULL ORDER BY created_at, id`,
     )
     .all() as ManuscriptRow[];
   return rows.map(mapManuscript);
@@ -517,6 +521,7 @@ function mapManuscript(row: ManuscriptRow): Manuscript {
     id: row.id,
     title: readStringMap(row.title_json),
     mediaId: row.media_id,
+    ...(row.text_origin === 1 ? { textOrigin: true as const } : {}),
     exportTimelineMode: mode === 'document' || mode === 'media' ? mode : null,
     tierRoles: readStringMap(row.tier_roles_json),
     lifecycleGeneration: row.lifecycle_generation,
