@@ -1,3 +1,4 @@
+import { useDesktopTextSaveStatus } from '../hooks/desktop/useDesktopTextSaveStatus';
 import { useDesktopRecordingAttach } from './useDesktopRecordingAttach';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
 import { DesktopTranscriptionWaveBand } from './DesktopTranscriptionWaveBand';
@@ -11,7 +12,7 @@ import {
 } from './desktopTranscriptionSpeakerFilter';
 import { featureFlags } from '../ai/config/featureFlags';
 import { speakerMenuProps } from './desktopSpeakerLanes';
-import { DesktopTranscriptionDraftConflictDialog } from './DesktopTranscriptionDraftConflictDialog';
+import { DesktopTranscriptionFeedback } from './DesktopTranscriptionFeedback';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { DesktopTranscriptionOralTools } from './DesktopTranscriptionOralTools';
@@ -27,7 +28,6 @@ import {
   DesktopPlaybackControls,
   formatManuscriptDuration,
 } from './DesktopTranscriptionWorkspaceControls';
-import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
 import { DesktopTranscriptionWaveMenu, type WaveMenuState } from './DesktopTranscriptionWaveMenu';
 import { useDesktopTranscriptionSplitController } from './useDesktopTranscriptionSplitController';
 import { mergeBody } from './desktopTranscriptionMerge';
@@ -99,7 +99,8 @@ function DesktopTranscriptionWorkspace() {
     holding: false,
     leave: (_go: () => void, _cancel?: () => void) => undefined as void,
   });
-  const draft = useDesktopDraftGuard(textStore.save, textStore.store, oralGate);
+  const textSave = useDesktopTextSaveStatus(textStore.save);
+  const draft = useDesktopDraftGuard(textSave.save, textStore.store, oralGate);
   const timing = useTranscriptionTiming(
     locale,
     {
@@ -730,11 +731,17 @@ function DesktopTranscriptionWorkspace() {
         </div>
       </div>
 
-      <DesktopTranscriptionDraftConflictDialog
+      <DesktopTranscriptionFeedback
         locale={locale}
-        conflict={draft.conflict}
-        onDiscard={draft.discard}
-        onResolve={draft.resolveConflict}
+        draft={draft}
+        outcome={textSave.outcome(draft.draft)}
+        model={viewModel}
+        units={units}
+        selectedUnitId={selectedUnitId}
+        selectedCount={selection.selectedUnitIds.length}
+        hasAudio={hasAudio}
+        playbackSeconds={playback.duration}
+        hint={layerActions.drag.reasonKey ? t(locale, layerActions.drag.reasonKey) : null}
       />
       {split.dialog}
       {merge.dialog}
@@ -781,17 +788,6 @@ function DesktopTranscriptionWorkspace() {
       ) : null}
       {recordingAttach.dialog}
       {untimed.dialog}
-      {draft.prompt === null ? null : (
-        <DesktopDraftLeaveDialog
-          failed={draft.prompt.failed}
-          unknown={draft.unknown}
-          saving={draft.saving}
-          canRetry={draft.canRetry}
-          onRetry={draft.retry}
-          onDiscard={draft.discard}
-          onStay={draft.stay}
-        />
-      )}
     </section>
   );
 }

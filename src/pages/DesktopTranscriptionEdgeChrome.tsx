@@ -97,7 +97,6 @@ export function DesktopTranscriptionEdgeChrome(props: {
       ) : null}
       {props.place === null ? null : (
         <div className="desktop-tx-status" data-testid="desktop-edge-status">
-          <span>{tf(locale, 'app.desktopTranscription.segmentPlace', props.place)}</span>
           {props.hideTimes ? null : (
             <>
               <input

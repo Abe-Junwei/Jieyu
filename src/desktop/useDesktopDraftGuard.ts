@@ -182,6 +182,7 @@ export function useDesktopDraftGuard(
     },
     structureCommitted: () => reset(null),
     saving,
+    pending: draft !== null && !held(draft),
     prompt: leaving.prompt,
     unknown: unresolved.current !== null,
     canRetry: unresolved.current !== null || (draft !== null && !held(draft)),
