@@ -348,6 +348,7 @@ export const DICT_KEYS = [
   'app.desktopTranscription.edgeFailed',
   'app.desktopTranscription.edgeRejected',
   'app.desktopTranscription.draftSaved',
+  'app.transcriptionToolbar.waveformOnly',
   'app.transcriptionToolbar.playback',
   'app.transcriptionToolbar.view',
   'app.transcriptionToolbar.edit',

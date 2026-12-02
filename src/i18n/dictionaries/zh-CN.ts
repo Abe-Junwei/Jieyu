@@ -366,6 +366,7 @@ export const zhCNDictionary = {
   'app.desktopTranscription.edgeOrder': '时间顺序与文稿顺序不一致，请检查前后语段的开始时间。',
   'app.desktopTranscription.edgeFailed': '没有改成',
   'app.desktopTranscription.edgeRejected': '{reason} · 停在 {time}',
+  'app.transcriptionToolbar.waveformOnly': '当前录音仅支持波形显示，暂不支持语谱和分屏。',
   'app.transcriptionToolbar.playback': '播放',
   'app.transcriptionToolbar.view': '视图',
   'app.transcriptionToolbar.edit': '编辑',

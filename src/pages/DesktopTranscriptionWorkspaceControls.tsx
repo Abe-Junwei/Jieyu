@@ -138,37 +138,59 @@ export function DesktopViewControls(props: {
   mode: WaveformDisplayMode;
   onChange: (mode: WaveformDisplayMode) => void;
   disabled?: boolean;
+  waveformOnly?: boolean;
 }) {
   const rootRef = useRef<HTMLDetailsElement>(null);
   const index = Math.max(
     0,
     DESKTOP_VIEW_MODES.findIndex((item) => item.mode === props.mode),
   );
-  const current = DESKTOP_VIEW_MODES[index] ?? DESKTOP_VIEW_MODES[0];
+  const current = DESKTOP_VIEW_MODES[props.waveformOnly ? 0 : index] ?? DESKTOP_VIEW_MODES[0];
+  const unavailable = props.disabled
+    ? t(props.locale, 'app.desktopTranscription.noMediaLinked')
+    : props.waveformOnly
+      ? t(props.locale, 'app.transcriptionToolbar.waveformOnly')
+      : undefined;
   const groupLabel = t(props.locale, 'transcription.wave.toolbar.displayMode');
   const currentLabel = t(props.locale, current.label);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAlign, setMenuAlign] = useState<'left' | 'right'>('right');
+  useEffect(() => {
+    if (!menuOpen) return;
+    const root = rootRef.current;
+    const surface = root?.closest('.desktop-tx-workspace') ?? root?.closest('.desktop-tx-bar');
+    if (!root || !surface) return;
+    const place = () => {
+      const available = surface.getBoundingClientRect();
+      const width = Math.min(props.waveformOnly ? 256 : 128, available.width);
+      setMenuAlign(root.getBoundingClientRect().right - width >= available.left ? 'right' : 'left');
+    };
+    place();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    observer?.observe(surface);
+    const bar = root.closest('.desktop-tx-bar');
+    if (bar && bar !== surface) observer?.observe(bar);
+    window.addEventListener('resize', place);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }, [menuOpen, props.waveformOnly]);
   useDismissDetails(rootRef);
   return (
     <details
       ref={rootRef}
       className="desktop-tx-view"
       data-testid="desktop-view"
+      data-menu-align={menuAlign}
       onToggle={(event) => setMenuOpen(event.currentTarget.open)}
     >
-      <IconTipTrigger
-        label={
-          props.disabled ? t(props.locale, 'app.desktopTranscription.noMediaLinked') : groupLabel
-        }
-        suspended={menuOpen}
-      >
+      <IconTipTrigger label={unavailable ?? groupLabel} suspended={menuOpen}>
         <summary
           className="desktop-tx-view-trigger"
           aria-label={`${groupLabel}：${currentLabel}`}
           aria-disabled={props.disabled}
-          aria-description={
-            props.disabled ? t(props.locale, 'app.desktopTranscription.noMediaLinked') : undefined
-          }
+          aria-description={unavailable}
           tabIndex={props.disabled ? -1 : 0}
           onClick={(event) => {
             if (props.disabled) event.preventDefault();
@@ -178,27 +200,36 @@ export function DesktopViewControls(props: {
           <JieyuIcon name="ChevronDown" aria-hidden className={JIEYU_ICON_INLINE} />
         </summary>
       </IconTipTrigger>
-      <div className="desktop-tx-menu" role="menu" aria-label={groupLabel}>
-        {DESKTOP_VIEW_MODES.map((item) => {
-          const label = t(props.locale, item.label);
-          const selected = item.mode === current.mode;
-          return (
-            <button
-              key={item.mode}
-              type="button"
-              role="menuitemradio"
-              aria-checked={selected}
-              disabled={props.disabled}
-              className={selected ? 'is-on' : undefined}
-              onClick={() => {
-                props.onChange(item.mode);
-                if (rootRef.current) rootRef.current.open = false;
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
+      <div className="desktop-tx-menu">
+        {props.waveformOnly ? (
+          <p className="pnl-transcription-toolbar__reason">{unavailable}</p>
+        ) : null}
+        <div role="menu" aria-label={groupLabel}>
+          {DESKTOP_VIEW_MODES.map((item) => {
+            const label = t(props.locale, item.label);
+            const selected = item.mode === current.mode;
+            return (
+              <button
+                key={item.mode}
+                type="button"
+                role="menuitemradio"
+                aria-checked={selected}
+                disabled={props.disabled || (props.waveformOnly && item.mode !== 'waveform')}
+                aria-description={
+                  props.waveformOnly && item.mode !== 'waveform' ? unavailable : undefined
+                }
+                className={selected ? 'is-on' : undefined}
+                onClick={() => {
+                  if (props.disabled || (props.waveformOnly && item.mode !== 'waveform')) return;
+                  props.onChange(item.mode);
+                  if (rootRef.current) rootRef.current.open = false;
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </details>
   );
@@ -497,18 +528,16 @@ export function DesktopPlaybackControls({
         role="group"
         aria-label={t(locale, 'app.transcriptionToolbar.view')}
       >
-        {playback.peakOverview ? (
-          playback.loadError != null && (
-            <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
-          )
-        ) : (
-          <DesktopViewControls
-            locale={locale}
-            disabled={noAudio}
-            mode={playback.waveformDisplayMode}
-            onChange={playback.setWaveformDisplayMode}
-          />
-        )}
+        <DesktopViewControls
+          locale={locale}
+          disabled={noAudio}
+          waveformOnly={playback.peakOverview}
+          mode={playback.waveformDisplayMode}
+          onChange={playback.setWaveformDisplayMode}
+        />
+        {playback.peakOverview && playback.loadError != null ? (
+          <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
+        ) : null}
         <IconTipButton
           className="desktop-tx-icon desktop-tx-compact"
           aria-pressed={compact}

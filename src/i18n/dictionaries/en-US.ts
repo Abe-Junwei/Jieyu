@@ -415,6 +415,8 @@ export const enUSDictionary = {
     'The time order conflicts with the manuscript order. Check the start times of the preceding and following segments.',
   'app.desktopTranscription.edgeFailed': 'The time was not changed',
   'app.desktopTranscription.edgeRejected': '{reason} · stayed at {time}',
+  'app.transcriptionToolbar.waveformOnly':
+    'This recording currently supports waveform display only. Spectrogram and split view are unavailable.',
   'app.transcriptionToolbar.playback': 'Playback',
   'app.transcriptionToolbar.view': 'View',
   'app.transcriptionToolbar.edit': 'Editing',

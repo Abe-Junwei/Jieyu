@@ -48,3 +48,28 @@ it('keeps the fit-selection action name and describes why it is disabled', () =>
   fireEvent.click(button);
   expect(action).not.toHaveBeenCalled();
 });
+
+it('keeps the mode menu discoverable for peak waveform recordings and explains unavailable modes', () => {
+  const change = vi.fn();
+  const { container } = render(
+    <DesktopViewControls locale="en-US" mode="waveform" onChange={change} waveformOnly />,
+  );
+  const summary = container.querySelector('summary');
+  if (!summary) throw new Error('mode trigger missing');
+  fireEvent.click(summary);
+  expect(summary.closest('details')?.open).toBe(true);
+  expect(
+    screen.getByText(
+      'This recording currently supports waveform display only. Spectrogram and split view are unavailable.',
+    ),
+  ).toBeTruthy();
+  expect(screen.getByRole('menuitemradio', { name: 'Waveform' }).hasAttribute('disabled')).toBe(
+    false,
+  );
+  for (const name of ['Spectrogram', 'Split view']) {
+    const choice = screen.getByRole('menuitemradio', { name });
+    expect(choice.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(choice);
+  }
+  expect(change).not.toHaveBeenCalled();
+});
