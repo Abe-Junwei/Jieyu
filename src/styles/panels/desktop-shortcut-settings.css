@@ -1,0 +1,142 @@
+.pnl-desktop-settings-dialog .settings-tab-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pnl-desktop-settings-dialog .settings-tab-content:has(.pnl-desktop-shortcuts-panel) {
+  overflow: hidden;
+}
+
+.pnl-desktop-shortcuts-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
+}
+
+.pnl-desktop-shortcuts-panel h3 {
+  margin: 0;
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
+}
+
+.pnl-desktop-shortcuts-panel__search {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.pnl-desktop-shortcuts-panel__search label {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--type-meta-tool-size);
+}
+
+.pnl-desktop-shortcuts-panel__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.pnl-desktop-shortcuts-panel__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(90px, auto) 72px;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+
+.pnl-desktop-shortcuts-panel__row[aria-selected='true'] {
+  background: color-mix(in srgb, var(--text-primary) 8%, var(--surface-panel));
+}
+
+.pnl-desktop-shortcuts-panel__row:hover {
+  background: var(--theme-accent-tint);
+}
+
+.pnl-desktop-shortcuts-panel__row:focus-visible {
+  outline-offset: -2px;
+}
+
+.pnl-desktop-shortcuts-panel kbd {
+  justify-self: start;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--theme-accent-tint);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--type-code-time-size);
+  line-height: var(--type-meta-tool-line);
+}
+
+.pnl-desktop-shortcuts-panel__custom {
+  color: var(--mark-secondary);
+  font-size: var(--type-code-time-size);
+}
+
+.pnl-desktop-shortcuts-panel__selection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pnl-desktop-shortcuts-panel__selection > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.pnl-desktop-shortcuts-panel__selection small {
+  color: var(--text-tertiary);
+  font-size: var(--type-code-time-size);
+}
+
+.pnl-desktop-shortcuts-panel__error,
+.pnl-shortcut-recorder-dialog__error {
+  color: var(--state-danger-text);
+}
+
+.pnl-desktop-shortcuts-panel__empty {
+  padding: var(--space-4);
+}
+
+.pnl-shortcut-recorder-dialog {
+  width: min(600px, 94vw);
+}
+
+.pnl-shortcut-recorder-dialog__current {
+  color: var(--text-tertiary);
+  font-size: var(--type-meta-tool-size);
+}
+
+.pnl-shortcut-recorder-dialog__input {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pnl-shortcut-recorder-dialog__input input {
+  min-height: 64px;
+  font-size: var(--type-sub-h-size);
+}
+
+.pnl-shortcut-recorder-dialog__special {
+  display: grid;
+  gap: var(--space-1);
+  margin-inline-end: auto;
+  font-size: var(--type-code-time-size);
+}

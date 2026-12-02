@@ -2,7 +2,7 @@
  * Declarative keybinding registry with localStorage persistence.
  *
  * Combo format:  "mod+shift+z", "space", "delete|backspace", "mod+m"
- *   - mod  → metaKey (Mac) or ctrlKey
+ *   - mod → legacy primary modifier; ctrl / meta preserve a recorded physical modifier
  *   - shift, alt → modifier flags
  *   - last segment is the key (case-insensitive)
  *   - pipe `|` separates alternatives (matched with OR)
@@ -236,6 +236,8 @@ export const DEFAULT_KEYBINDINGS: KeybindingEntry[] = [
 
 interface ParsedCombo {
   mod: boolean;
+  ctrl: boolean;
+  meta: boolean;
   shift: boolean;
   alt: boolean;
   key: string; // lowercase
@@ -246,6 +248,8 @@ function parseCombo(combo: string): ParsedCombo {
   const key = parts.pop()!;
   return {
     mod: parts.includes('mod'),
+    ctrl: parts.includes('ctrl'),
+    meta: parts.includes('meta'),
     shift: parts.includes('shift'),
     alt: parts.includes('alt'),
     key,
@@ -256,6 +260,8 @@ function normalizeEventKey(key: string): string {
   const k = key.toLowerCase();
   if (k === ' ' || k === 'spacebar' || k === 'space') return 'space';
   if (k === 'esc') return 'escape';
+  if (k === '+') return 'plus';
+  if (k === '|') return 'pipe';
   return k;
 }
 
@@ -266,7 +272,9 @@ export function matchKeyEvent(e: KeyboardEvent | React.KeyboardEvent, combo: Key
   return alternatives.some((alt) => {
     const parsed = parseCombo(alt.trim());
     const hasMod = e.metaKey || e.ctrlKey;
-    if (parsed.mod !== hasMod) return false;
+    if (parsed.mod) {
+      if (!hasMod || (parsed.ctrl && !e.ctrlKey) || (parsed.meta && !e.metaKey)) return false;
+    } else if (parsed.ctrl !== e.ctrlKey || parsed.meta !== e.metaKey) return false;
     if (parsed.shift !== e.shiftKey) return false;
     if (parsed.alt !== e.altKey) return false;
     return eventKey === parsed.key;
@@ -281,8 +289,14 @@ export function loadUserOverrides(): Map<string, KeyCombo> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return new Map();
-    const obj = JSON.parse(raw) as Record<string, string>;
-    return new Map(Object.entries(obj));
+    const obj: unknown = JSON.parse(raw);
+    if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) return new Map();
+    return new Map(
+      Object.entries(obj).filter(
+        (entry): entry is [string, string] =>
+          typeof entry[1] === 'string' && entry[1].trim().length > 0,
+      ),
+    );
   } catch (err) {
     log.warn('loadUserOverrides failed, using empty overrides', { err });
     return new Map();
@@ -320,16 +334,20 @@ export function getEffectiveKeymap(): Map<string, KeyCombo> {
 }
 
 /** Format keyboard combo for display. */
-export function formatKeyComboForDisplay(combo: string): string {
+export function formatKeyComboForDisplay(combo: string, locale?: 'zh-CN' | 'en-US'): string {
   const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform);
   return combo
     .split('|')[0]!
     .split('+')
     .map((part) => {
       if (part === 'mod') return isMac ? '⌘' : 'Ctrl';
+      if (part === 'ctrl') return isMac ? '⌃' : 'Ctrl';
+      if (part === 'meta') return isMac ? '⌘' : 'Win';
       if (part === 'shift') return '⇧';
       if (part === 'alt') return isMac ? '⌥' : 'Alt';
-      if (part === 'space') return '\u7a7a\u683c';
+      if (part === 'plus') return '+';
+      if (part === 'pipe') return '|';
+      if (part === 'space') return locale === 'en-US' ? 'Space' : '\u7a7a\u683c';
       if (part === 'enter') return '↵ Enter';
       if (part === 'escape') return 'Esc';
       if (part === 'tab') return '⇥ Tab';

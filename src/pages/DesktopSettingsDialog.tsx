@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { SettingsAppearanceTab } from '../components/settings/SettingsAppearanceTab';
 import { SettingsLanguageTab } from '../components/settings/SettingsLanguageTab';
+import { SettingsTabBar } from '../components/settingsModalPrimitives';
+import { DesktopShortcutSettings } from '../components/settings/DesktopShortcutSettings';
 import { getSettingsModalMessages } from '../i18n/messages';
-import type { Locale } from '../i18n';
+import { t, type Locale } from '../i18n';
 import type { ThemeMode } from '../components/settings/settingsConstants';
 import type { UiFontScaleMode } from '../utils/panelAdaptiveLayout';
 import '../styles/panels/settings-modal.css';
@@ -21,6 +23,13 @@ export function DesktopSettingsDialog(props: {
   onFontScaleModeChange: (mode: UiFontScaleMode) => void;
 }) {
   const msg = getSettingsModalMessages(props.locale);
+  const [activeTab, setActiveTab] = useState<'appearance' | 'shortcuts' | 'language'>('appearance');
+  const tabId = useId();
+  const tabs = [
+    { id: 'appearance' as const, label: msg.tabAppearance },
+    { id: 'shortcuts' as const, label: msg.tabShortcuts },
+    { id: 'language' as const, label: msg.tabLanguage },
+  ];
   const localeOptions = useMemo(
     () => [
       { value: 'zh-CN' as const, label: msg.localeChinese },
@@ -34,25 +43,53 @@ export function DesktopSettingsDialog(props: {
       isOpen={props.isOpen}
       onClose={props.onClose}
       topmost
-      className="pnl-settings-modal panel-design-match panel-design-match-dialog"
+      className="pnl-settings-modal pnl-desktop-settings-dialog panel-design-match panel-design-match-dialog"
       ariaLabel={msg.title}
       title={msg.title}
+      closeLabel={t(props.locale, 'app.shortcutSettings.close')}
+      headerClassName="settings-modal-header"
+      bodyClassName="settings-modal-body"
+      titleClassName="settings-modal-title"
     >
-      <SettingsAppearanceTab
-        themeMode={props.themeMode}
-        fontScale={props.fontScale}
-        fontScaleMode={props.fontScaleMode}
-        onThemeChange={props.onThemeChange}
-        onFontScaleChange={props.onFontScaleChange}
-        onFontScaleModeChange={props.onFontScaleModeChange}
-        msg={msg}
-      />
-      <SettingsLanguageTab
-        locale={props.locale}
-        localeOptions={localeOptions}
-        onLocaleChange={props.onLocaleChange}
-        msg={msg}
-      />
+      <div className="settings-layout">
+        <SettingsTabBar
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          tabs={tabs}
+          idPrefix={tabId}
+          label={msg.title}
+        />
+        <div
+          className="settings-tab-content"
+          role="tabpanel"
+          id={`${tabId}-panel`}
+          aria-labelledby={`${tabId}-${activeTab}`}
+          tabIndex={0}
+        >
+          {props.isOpen && activeTab === 'appearance' && (
+            <SettingsAppearanceTab
+              themeMode={props.themeMode}
+              fontScale={props.fontScale}
+              fontScaleMode={props.fontScaleMode}
+              onThemeChange={props.onThemeChange}
+              onFontScaleChange={props.onFontScaleChange}
+              onFontScaleModeChange={props.onFontScaleModeChange}
+              msg={msg}
+            />
+          )}
+          {props.isOpen && activeTab === 'shortcuts' && (
+            <DesktopShortcutSettings locale={props.locale} />
+          )}
+          {props.isOpen && activeTab === 'language' && (
+            <SettingsLanguageTab
+              locale={props.locale}
+              localeOptions={localeOptions}
+              onLocaleChange={props.onLocaleChange}
+              msg={msg}
+            />
+          )}
+        </div>
+      </div>
     </ModalPanel>
   );
 }

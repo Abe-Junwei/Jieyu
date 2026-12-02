@@ -22,6 +22,8 @@ function normalizeEventKey(key: string): string {
   const k = key.toLowerCase();
   if (k === ' ' || k === 'spacebar') return 'space';
   if (k === 'esc') return 'escape';
+  if (k === '+') return 'plus';
+  if (k === '|') return 'pipe';
   return k;
 }
 
@@ -30,7 +32,8 @@ export function keyEventToCombo(e: KeyboardEvent): string | null {
   // 忽略单独修饰键 | Ignore standalone modifier keys
   if (['control', 'shift', 'alt', 'meta'].includes(key)) return null;
   const parts: string[] = [];
-  if (e.metaKey || e.ctrlKey) parts.push('mod');
+  if (e.ctrlKey) parts.push('ctrl');
+  if (e.metaKey) parts.push('meta');
   if (e.shiftKey) parts.push('shift');
   if (e.altKey) parts.push('alt');
   parts.push(key);

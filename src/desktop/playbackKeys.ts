@@ -1,8 +1,9 @@
 import { getEffectiveKeymap, matchKeyEvent } from '../services/KeybindingService';
 
 export function playbackKeyAction(event: KeyboardEvent): 'playPause' | 'playSegment' | null {
-  if (event.defaultPrevented) return null;
+  if (event.defaultPrevented || event.isComposing) return null;
   const target = event.target instanceof HTMLElement ? event.target : null;
+  if (target?.closest('[role="dialog"]')) return null;
   if (target?.closest('button, summary, a[href], [role="button"]')) return null;
   const tag = target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {

@@ -22,7 +22,9 @@ const ORDER: readonly EdgeKeyAction[] = [
 ];
 
 export function edgeKeyAction(event: KeyboardEvent): EdgeKeyAction | null {
-  const target = event.target as HTMLElement | null;
+  if (event.defaultPrevented || event.isComposing) return null;
+  const target = event.target instanceof HTMLElement ? event.target : null;
+  if (target?.closest('[role="dialog"]')) return null;
   const tag = target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
     return null;
