@@ -56,6 +56,8 @@ depends_on:
 
 ## 每片门禁（命令须逐项记录退出码）
 
+- PR #702 合并核对：在启用功能开关的当前分支上重跑 1c-1 和 1c-2，Electron 中英文 4/4。PR 正文已记录精稿画板、规范章节和运行截图命令，UI1–UI3 门禁本地退出 0。
+
 - [x] `npm run typecheck`；播放域基线：`npx vitest run src/pages/useDesktopTranscriptionMediaController.test.tsx src/desktop/playbackKeys.test.ts`；新增键位/投影/编辑测试的具体路径在各片落位时补齐，不得只跑基线冒充新增验证。
 - [x] `npm run check:changed -- --base origin/main`；`npm run check:desktop-selectors`；`npm run check:architecture-guard`。
 - [x] `npm run check:docs-governance`；`npm run check:dev-agent-workflow-verify`；`npm run check:agent-evals:smoke`；实际UI截图核对后才更新CSS指纹。
