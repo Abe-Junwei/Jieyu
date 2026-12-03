@@ -161,7 +161,7 @@ export function DesktopWaveformScrollMenu({
 }
 
 export function DesktopWaveformScrollReturn({ locale, follow, ready }: Props) {
-  if (!follow?.enabled) return null;
+  if (!follow?.enabled || !follow.returnAvailable) return null;
   const label = t(
     locale,
     follow.mode === 'off' ? 'app.waveformScroll.returnOnce' : 'app.waveformScroll.returnResume',

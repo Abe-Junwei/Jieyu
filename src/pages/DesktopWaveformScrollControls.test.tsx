@@ -20,6 +20,7 @@ function Menu({ folded = false }: { folded?: boolean }) {
         enabled: true,
         mode,
         suspended: false,
+        returnAvailable: true,
         suspend: vi.fn(),
         returnToPlayhead: vi.fn(),
         revealTime: vi.fn(),
@@ -76,6 +77,7 @@ it('retains one-shot return in off mode, with no action when media is unavailabl
     enabled: true,
     mode: 'off' as const,
     suspended: false,
+    returnAvailable: true,
     suspend: vi.fn(),
     returnToPlayhead,
     revealTime: vi.fn(),
@@ -90,4 +92,19 @@ it('retains one-shot return in off mode, with no action when media is unavailabl
   fireEvent.click(button);
   expect(returnToPlayhead).toHaveBeenCalledOnce();
   expect(button).toBeDisabled();
+});
+
+it('hides the return button while the playhead is in view and following is active', () => {
+  const follow = {
+    enabled: true,
+    mode: 'center' as const,
+    suspended: false,
+    returnAvailable: false,
+    suspend: vi.fn(),
+    returnToPlayhead: vi.fn(),
+    revealTime: vi.fn(),
+    chooseMode: vi.fn(),
+  };
+  render(<DesktopWaveformScrollReturn locale="en-US" follow={follow} ready />);
+  expect(screen.queryByTestId('desktop-wave-scroll-return')).toBeNull();
 });

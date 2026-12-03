@@ -62,6 +62,21 @@ export function useTimelinePlaybackFollow(input: PlaybackFollowInput) {
     [live],
   );
 
+  const [offscreen, setOffscreen] = useState(false);
+  const measure = useCallback(() => {
+    const i = live.current;
+    const ws = i.playerInstanceRef.current;
+    if (!i.playbackScrollEnabled || !i.playerIsReady || !ws || !(i.zoomPxPerSec > 0)) {
+      setOffscreen(false);
+      return;
+    }
+    const tier = i.tierContainerRef.current;
+    const span = i.documentSpanSec ?? i.playerDuration;
+    const left = span > i.playerDuration && tier ? tier.scrollLeft : ws.getScroll();
+    const x = getTranscriptionPlaybackClockSnapshot() * i.zoomPxPerSec;
+    setOffscreen(x < left || x > left + ws.getWidth());
+  }, [live]);
+
   const suspend = useCallback(() => {
     if (
       !live.current.playbackScrollEnabled ||
@@ -137,6 +152,17 @@ export function useTimelinePlaybackFollow(input: PlaybackFollowInput) {
   ]);
 
   useEffect(() => {
+    measure();
+    return subscribeTranscriptionPlaybackClock(measure);
+  }, [
+    measure,
+    input.playbackScrollEnabled,
+    input.playerIsReady,
+    input.zoomPxPerSec,
+    input.selectedMediaUrl,
+  ]);
+
+  useEffect(() => {
     if (!input.playbackScrollEnabled || !input.playerIsReady) return;
     const ws = input.playerInstanceRef.current;
     const scroll = ws?.getWrapper().parentElement;
@@ -158,7 +184,9 @@ export function useTimelinePlaybackFollow(input: PlaybackFollowInput) {
       };
       node.addEventListener('pointerdown', pointer, true);
       node.addEventListener('keydown', key, true);
+      node.addEventListener('scroll', measure, { passive: true });
       cleanups.push(() => {
+        node.removeEventListener('scroll', measure);
         node.removeEventListener('pointerdown', pointer, true);
         node.removeEventListener('keydown', key, true);
       });
@@ -171,12 +199,15 @@ export function useTimelinePlaybackFollow(input: PlaybackFollowInput) {
     input.playerInstanceRef,
     input.tierContainerRef,
     suspend,
+    measure,
   ]);
 
   return {
     enabled: input.playbackScrollEnabled === true,
     mode,
     suspended,
+    /** Shown only when there is something to return to: following paused, or the playhead is off-screen. */
+    returnAvailable: input.playbackScrollEnabled === true && (suspended || offscreen),
     suspend,
     returnToPlayhead,
     chooseMode: writePlaybackScrollMode,
