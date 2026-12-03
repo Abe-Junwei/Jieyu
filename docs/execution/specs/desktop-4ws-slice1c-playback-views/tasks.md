@@ -40,6 +40,8 @@ depends_on:
 - [x] `npm run test:e2e:desktop-project -- --grep "switching to spectrogram or split keeps zoom and wheel scrolling|1c-3"`：3/3通过（21.9s），中英×浅深×宽窄×两模式16截图已实看；实际播放、选择、视口/横滚及正文不变。修复summary误收侧栏和暗色播放图标对比度；16项vitest、typecheck及本片changed/selector/architecture/docs/workflow/smoke门禁均过。
 - [x] 2026-12-02 非静音抽验由实机 Electron 完成。60 秒验收录音，平均 −20.5 dBFS、峰值 −3.5 dBFS；纯频谱与分屏均显示非空时频图，切换后均可播放并推进时间。实看两种截图。既有静音用例继续覆盖视口、缩放和选区。峰值总览限波形、无音频禁用。
 
+- [x] 2026-12-03 用户完成 C 版及本轮波形手测。模式、吸附与增益统一置于波形左侧。长录音继续使用预计算总览，细看波形时读取可见区采样，语谱及分屏按当前缩放分块计算。用户手测范围含长录音语谱、最大缩放滚动与播放头。Pixso 对照见 design 的「UI 精稿对照」。
+
 ## 1c-4a 依赖审查与投影接入
 - [x] **D0独立阻塞/退出点**（智能体产出，审阅后方可写4a代码）：传递依赖图、type-only/运行时区分、Dexie/context/写路径/订阅清单；每项复用/提纯/重写决定；suite-a/b/c/d业务断言→桌面对应测试映射。写入按 layerId+unitId 路由，见 design §7，D0 复核完成。
 - [x] 桌面DTO纯投影接入只读对读；左轨切换、选段和试听、顶栏跟随、译文层菜单按 Pixso 172:86 实施。对读 flag 默认 false，沿用桌面播放头和选区。

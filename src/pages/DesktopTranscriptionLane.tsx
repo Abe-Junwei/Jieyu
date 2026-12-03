@@ -1,3 +1,4 @@
+import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { useDesktopLaneTextLayout } from './useDesktopTextLayout';
 import { DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
 import { groupUntimedUnits, type AlignmentDraft } from './desktopUntimedGroups';
@@ -75,12 +76,10 @@ import {
 import { laneCreateTarget } from './desktopSpeakerLanes';
 import { speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
 export type WaveSkip = (unitId: string, skip?: boolean, unitIds?: readonly string[]) => void;
-
 export type WaveCreate = (
   event: ReactPointerEvent<HTMLElement>,
   msAt: (clientX: number) => number,
 ) => void;
-
 export function DesktopTranscriptionLane(props: {
   locale: Locale;
   alignmentPreview?: AlignmentDraft | undefined;
@@ -186,6 +185,7 @@ export function DesktopTranscriptionLane(props: {
       : subdivisionRow(props.allLayers ?? props.layers, selectedId);
   const child = childRow?.units.find((unit) => unit.id === selectedId);
   const timedUnits = (props.sourceUnits ?? []).flatMap(timedOf);
+  const { snap } = useDesktopWavePreferences();
   const edges = useDesktopTranscriptionEdgeController({
     sessionId: props.sessionId,
     manuscriptId: props.manuscriptId,
@@ -195,7 +195,7 @@ export function DesktopTranscriptionLane(props: {
     otherRowUnits: (props.allLayers ?? props.layers ?? [])
       .filter((layer) => layer.id !== props.layerId)
       .map((layer) => layer.units.flatMap(timedOf)),
-    hasMedia: props.hasAudio, boundaryKeys: !props.paired, beforeStack: props.onLeave,
+    hasMedia: props.hasAudio, snapEnabled: snap, boundaryKeys: !props.paired, beforeStack: props.onLeave,
     zoomPxPerSec: props.zoomPxPerSec,
     selectedUnitId: child?.id ?? props.selectedUnitId,
     selectedUnitIds: props.selectedUnitIds,

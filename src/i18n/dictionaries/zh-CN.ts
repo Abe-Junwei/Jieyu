@@ -302,6 +302,7 @@ export const zhCNDictionary = {
   'app.desktopTranscription.layerStyleFont': '字体',
   'app.desktopTranscription.layerStyleSize': '字号',
   'app.desktopTranscription.layerStyleBold': '粗体',
+  'app.desktopTranscription.spectrogramFailed': '语谱加载失败。',
   'app.desktopTranscription.peakOverviewFailed': '长录音波形加载失败。',
   'app.desktopTranscription.autoSegmentUnavailable': '请选择转写层，并等待录音加载',
   'app.desktopTranscription.autoSegmentTooLong': '自动分段目前支持不超过 {seconds} 秒的录音。',

@@ -1,3 +1,4 @@
+import { DesktopWavePreferences } from './DesktopWavePreferences';
 import { DesktopTranscriptionStatusProvider } from '../components/transcription/DesktopTranscriptionStatusBar';
 import { createPortal } from 'react-dom';
 import { DesktopPairedReading, DesktopPairedReadingToggle } from './DesktopPairedReading';
@@ -64,12 +65,11 @@ export function DesktopTranscriptionWorkspacePage(props: WorkspaceProps = {}) {
   return (
     <ToastProvider>
       <DesktopTranscriptionStatusProvider>
-        <DesktopTranscriptionWorkspace {...props} />
+        <DesktopWavePreferences><DesktopTranscriptionWorkspace {...props} /></DesktopWavePreferences>
       </DesktopTranscriptionStatusProvider>
     </ToastProvider>
   );
 }
-
 function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
   const [paired, setPaired] = useState(false);
   const [followHost, setFollowHost] = useState<HTMLSpanElement | null>(null), [pairedStatusHost, setPairedStatusHost] = useState<HTMLDivElement | null>(null);

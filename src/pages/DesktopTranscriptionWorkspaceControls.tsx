@@ -16,35 +16,16 @@ import {
   type RefObject,
   type ReactNode,
 } from 'react';
-import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
+import { IconTipButton } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale, type Locale } from '../i18n';
 import { JIEYU_ICON_INLINE, JIEYU_ICON_WAVE, JIEYU_ICON_WAVE_PLAY } from '../utils/jieyuIcon';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useDesktopTranscriptionAutoSegmentController } from './useDesktopTranscriptionAutoSegmentController';
-import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
 import {
   timelineZoomPercentFromSlider,
   timelineZoomSliderPosition,
 } from '../utils/timelineZoomPercent';
-
-const DESKTOP_VIEW_MODES = [
-  {
-    mode: 'waveform',
-    icon: 'AudioLines',
-    label: 'transcription.wave.toolbar.displayMode.waveform',
-  },
-  {
-    mode: 'spectrogram',
-    icon: 'ChartNoAxesGantt',
-    label: 'transcription.wave.toolbar.displayMode.spectrogram',
-  },
-  {
-    mode: 'split',
-    icon: 'SquareSplitVertical',
-    label: 'transcription.wave.toolbar.displayMode.split',
-  },
-] as const;
 
 const DESKTOP_RATES = [
   { value: 0.5, label: '0.5×' },
@@ -136,68 +117,6 @@ export function DesktopRateControl(props: {
   );
 }
 
-export function DesktopViewControls(props: {
-  locale: ReturnType<typeof useLocale>;
-  mode: WaveformDisplayMode;
-  onChange: (mode: WaveformDisplayMode) => void;
-  disabled?: boolean;
-}) {
-  const rootRef = useRef<HTMLDetailsElement>(null);
-  const index = Math.max(
-    0,
-    DESKTOP_VIEW_MODES.findIndex((item) => item.mode === props.mode),
-  );
-  const current = DESKTOP_VIEW_MODES[index] ?? DESKTOP_VIEW_MODES[0];
-  const groupLabel = t(props.locale, 'transcription.wave.toolbar.displayMode');
-  const currentLabel = t(props.locale, current.label);
-  const [menuOpen, setMenuOpen] = useState(false);
-  useDismissDetails(rootRef);
-  return (
-    <details
-      ref={rootRef}
-      className="desktop-tx-view"
-      data-testid="desktop-view"
-      onToggle={(event) => setMenuOpen(event.currentTarget.open)}
-    >
-      <IconTipTrigger label={groupLabel} suspended={menuOpen}>
-        <summary
-          className="desktop-tx-view-trigger"
-          aria-label={`${groupLabel}：${currentLabel}`}
-          aria-disabled={props.disabled}
-          tabIndex={props.disabled ? -1 : 0}
-          onClick={(event) => {
-            if (props.disabled) event.preventDefault();
-          }}
-        >
-          <JieyuIcon name={current.icon} aria-hidden className={JIEYU_ICON_INLINE} />
-          <JieyuIcon name="ChevronDown" aria-hidden className={JIEYU_ICON_INLINE} />
-        </summary>
-      </IconTipTrigger>
-      <div className="desktop-tx-menu" role="menu" aria-label={groupLabel}>
-        {DESKTOP_VIEW_MODES.map((item) => {
-          const label = t(props.locale, item.label);
-          const selected = item.mode === current.mode;
-          return (
-            <button
-              key={item.mode}
-              type="button"
-              role="menuitemradio"
-              aria-checked={selected}
-              className={selected ? 'is-on' : undefined}
-              onClick={() => {
-                props.onChange(item.mode);
-                if (rootRef.current) rootRef.current.open = false;
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-    </details>
-  );
-}
-
 export function DesktopZoomControls(
   props: {
     locale: ReturnType<typeof useLocale>;
@@ -239,12 +158,12 @@ export function DesktopZoomControls(
       </IconTipButton>
       <input
         type="range"
-        className="desktop-tx-zoom-slider"
+        className="desktop-tx-range-slider desktop-tx-zoom-slider"
         min={0}
         max={1000}
         step={1}
         value={sliderPos}
-        style={{ '--zoom-fill': `${sliderPos / 10}%` } as CSSProperties}
+        style={{ '--range-fill': `${sliderPos / 10}%` } as CSSProperties}
         title={tf(locale, 'transcription.zoom.scale', { percent })}
         aria-label={tf(locale, 'transcription.zoom.scaleAria', { percent })}
         onChange={(event) => {
@@ -458,18 +377,9 @@ export function DesktopPlaybackControls({
       ) : (
         <PlaybackReadout duration={playback.duration} noAudio={false} />
       )}
-      {playback.peakOverview ? (
-        playback.loadError != null && (
-          <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
-        )
-      ) : (
-        <DesktopViewControls
-          locale={locale}
-          disabled={noAudio}
-          mode={playback.waveformDisplayMode}
-          onChange={playback.setWaveformDisplayMode}
-        />
-      )}
+      {playback.peakOverview && playback.loadError != null ? (
+        <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
+      ) : null}
       {followSlot ? <span ref={followSlot} className="desktop-paired-follow-slot" /> : null}
       {onToggleCompact && <IconTipButton
         className="desktop-tx-icon desktop-tx-compact"

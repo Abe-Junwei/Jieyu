@@ -152,6 +152,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
   const instanceRef = useRef<WaveSurfer | null>(null);
   const regionsRef = useRef<ReturnType<typeof RegionsPlugin.create> | null>(null);
   const mediaUrlRef = useRef<string | undefined>(mediaUrl);
+  const peakCache = useRef<{ mediaUrl: string; peaks: Float32Array; durationSec: number } | null>(null);
   const restorePlaybackRef = useRef<{
     time: number;
     shouldResume: boolean;
@@ -205,6 +206,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
     if (!container) return;
     let disposed = false;
     const peaksAbort = new AbortController();
+    const peakUrl = desktopPeakOverviewUrl(mediaUrl);
     const currentOptions = cbRef.current;
     const visualStylePreset = getWaveformVisualStylePreset(currentOptions.waveformVisualStyle);
     const totalHeight = currentOptions.waveformHeight ?? 180;
@@ -272,7 +274,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       const plugins: GenericPlugin[] = [plugin];
 
       let spectrogramPlugin: GenericPlugin | null = null;
-      if (showSpectrogram && liveSpectrogram) {
+      if (showSpectrogram && liveSpectrogram && peakUrl === null) {
         const { default: SpectrogramPlugin } =
           await import('wavesurfer.js/dist/plugins/spectrogram.esm.js');
         if (disposed) return;
@@ -412,14 +414,20 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
 
       ws.setVolume(volRef.current);
       ws.setPlaybackRate(rateRef.current);
-      const peakUrl = desktopPeakOverviewUrl(mediaUrl);
-      const load =
-        peakUrl === null
-          ? ws.load(mediaUrl)
-          : loadDesktopWaveformPeaks(peakUrl, peaksAbort.signal).then(({ durationSec, peaks }) =>
-              disposed ? undefined : ws.load(mediaUrl, [peaks], durationSec),
-            );
-      void load.catch((err: unknown) => {
+      const load = async () => {
+        if (peakUrl === null) {
+          peakCache.current = null;
+          return ws.load(mediaUrl);
+        }
+        const cached = peakCache.current;
+        const result = cached?.mediaUrl === mediaUrl
+          ? cached
+          : await loadDesktopWaveformPeaks(peakUrl, peaksAbort.signal);
+        if (disposed) return;
+        peakCache.current = { mediaUrl, ...result };
+        return ws.load(mediaUrl, [result.peaks], result.durationSec);
+      };
+      void load().catch((err: unknown) => {
         // v8: a load superseded by a newer load() rejects with AbortError; not a media error.
         if (disposed || (err instanceof Error && err.name === 'AbortError')) return;
         const msg = err instanceof Error ? err.message : String(err);

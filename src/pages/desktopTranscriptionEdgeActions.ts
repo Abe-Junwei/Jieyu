@@ -81,6 +81,7 @@ export interface EdgeControllerInput {
   /** The other rows' timed units (a subdivision layer keeps its own segments); linked text rows reuse `units`. */
   otherRowUnits?: readonly (readonly TimedEdgeUnit[])[];
   hasMedia: boolean;
+  snapEnabled?: boolean;
   zoomPxPerSec: number;
   selectedUnitId: string | null;
   selectedUnitIds: readonly string[];
@@ -379,6 +380,7 @@ export function createEdgeActions(ctx: {
         (unit) => speakerUnits === null || speakerUnits.has(unit.id),
       ),
       playheadMs: () => live.current.playheadMs(),
+      snapEnabled: () => live.current.snapEnabled !== false,
       snapMessage: (kind, time) => live.current.snapMessage(kind, time),
       setPreview,
       minMs: CREATE_MIN_MS,
@@ -499,6 +501,7 @@ export function createEdgeActions(ctx: {
         units: rowOf(unitId),
         readZoom: () => live.current.zoomPxPerSec,
         playheadMs: () => live.current.playheadMs(),
+        snapEnabled: () => live.current.snapEnabled !== false,
         snapMessage: (kind, time) => live.current.snapMessage(kind, time),
         setPreview,
         select: (next) => setUi((current) => ({ ...current, menu: null, edge: next })),
@@ -523,6 +526,7 @@ export function createEdgeActions(ctx: {
         units: rowOf(unitId),
         readZoom: () => live.current.zoomPxPerSec,
         playheadMs: () => live.current.playheadMs(),
+        snapEnabled: () => live.current.snapEnabled !== false,
         snapMessage: (kind, time) => live.current.snapMessage(kind, time),
         setPreview,
         commit: (delta) => {

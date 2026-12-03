@@ -1,3 +1,4 @@
+import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
 import { resolveDesktopFfmpeg } from './desktopFfmpeg';
 import { decodeDesktopWaveform, streamDesktopVadPcm } from './mediaWaveformPeaks';
 import { getHelpUpdates } from './helpUpdates';
@@ -202,6 +203,42 @@ function installMediaProtocol(ffmpeg: string | null): void {
         return new Response(streamDesktopVadPcm(ffmpeg, filePath, durationSec, request.signal), {
           headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/octet-stream' },
         });
+      } catch {
+        return new Response(null, { status: 422 });
+      }
+    }
+    if (url.searchParams.get('waveform-samples') === '1') {
+      const duration = desktopWaveformDuration(path.basename(url.pathname));
+      if (duration === null || ffmpeg === null) return new Response(null, { status: 404 });
+      const start = Number(url.searchParams.get('start'));
+      const length = Number(url.searchParams.get('length'));
+      if (!Number.isSafeInteger(start) || start < 0 || start >= duration ||
+          !Number.isSafeInteger(length) || length < 1 || length > 34) {
+        return new Response(null, { status: 400 });
+      }
+      try {
+        const pcm = await decodeWaveformSamples(ffmpeg, filePath, start, Math.min(length, duration - start), request.signal);
+        return new Response(pcm, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });
+      } catch {
+        return new Response(null, { status: 422 });
+      }
+    }
+    if (url.searchParams.get('spectrogram-tile') === '1') {
+      const duration = desktopWaveformDuration(path.basename(url.pathname));
+      if (duration === null || ffmpeg === null) return new Response(null, { status: 404 });
+      const start = Number(url.searchParams.get('start'));
+      const length = Number(url.searchParams.get('length'));
+      const columns = Number(url.searchParams.get('columns'));
+      if (
+        !Number.isFinite(start) || start < 0 || start >= duration ||
+        !Number.isFinite(length) || length < 0.125 || length > 256 ||
+        !Number.isSafeInteger(columns) || columns < 16 || columns > 4096
+      ) {
+        return new Response(null, { status: 400 });
+      }
+      try {
+        const png = await decodeSpectrogramTile(ffmpeg, filePath, start, Math.min(length, duration - start), columns, request.signal);
+        return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=600' } });
       } catch {
         return new Response(null, { status: 422 });
       }

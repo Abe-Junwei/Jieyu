@@ -87,7 +87,8 @@ describe('DesktopTranscriptionWorkspacePage', () => {
     expect(screen.queryByTestId('desktop-no-audio-bar')).toBeNull();
     expect(screen.queryByTestId('desktop-text-axis-status')).toBeNull();
     expect(screen.getByTestId('desktop-no-audio')).toBeTruthy();
-    expect(screen.getByText('还没有录音')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '开始转写' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '新建文字稿' })).toBeTruthy();
     expect(screen.getByTestId('side-pane-probe').textContent).toBe('absent');
     expect(screen.getByRole('button', { name: '导入录音…' })).toBeTruthy();
     expect(screen.queryByText('转写')).toBeNull();

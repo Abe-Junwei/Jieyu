@@ -16,7 +16,7 @@ function move(clientX: number, altKey = false) {
   window.dispatchEvent(Object.assign(new Event('pointermove'), { clientX, clientY: 0, altKey }));
 }
 
-function begin(clientX: number) {
+function begin(clientX: number, snapEnabled = true) {
   const commit = vi.fn();
   const tooShort = vi.fn();
   const setPreview = vi.fn();
@@ -27,6 +27,7 @@ function begin(clientX: number) {
     zoomPxPerSec: 100,
     units,
     playheadMs: () => null,
+    snapEnabled: () => snapEnabled,
     snapMessage: (kind, time) => `${kind} ${time}`,
     setPreview,
     commit,
@@ -71,6 +72,13 @@ describe('startCreate (waveform and lane drag-to-create)', () => {
   it('does not snap with Alt held', () => {
     const run = begin(150);
     move(297, true);
+    window.dispatchEvent(new Event('pointerup'));
+    expect(run.commit).toHaveBeenCalledWith(1500, 2970);
+  });
+
+  it('commits the pointer position when snapping is disabled', () => {
+    const run = begin(150, false);
+    move(297);
     window.dispatchEvent(new Event('pointerup'));
     expect(run.commit).toHaveBeenCalledWith(1500, 2970);
   });

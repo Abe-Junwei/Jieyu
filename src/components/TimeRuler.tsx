@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type WaveSurfer from 'wavesurfer.js';
 import { useTranscriptionPlaybackClock } from '../hooks/transcription/transcriptionPlaybackClock';
 import { t, useLocale } from '../i18n';
@@ -16,6 +16,7 @@ interface TimeRulerProps {
   duration: number;
   /** 省略时由 `transcriptionPlaybackClock` 驱动游标（与无 `currentTime` state 的波形栈对齐） */
   currentTime?: number;
+  cursorLine?: ReactNode;
   rulerView: { start: number; end: number };
   zoomPxPerSec: number;
   documentSpanSec: number;
@@ -65,6 +66,7 @@ function TimeRulerCursorLine(props: {
 export function TimeRuler({
   duration,
   currentTime,
+  cursorLine,
   rulerView,
   zoomPxPerSec,
   isLaneHeaderCollapsed,
@@ -287,12 +289,12 @@ export function TimeRuler({
       >
         <svg className="time-ruler-overlay" aria-hidden="true">
           {tickMarks}
-          <TimeRulerCursorLine
+          {cursorLine ?? <TimeRulerCursorLine
             {...(currentTime !== undefined ? { currentTime } : {})}
             start={start}
             windowSec={windowSec}
             waveCanvasRef={waveCanvasRef}
-          />
+          />}
         </svg>
         <TimeRulerOverview
           trackSec={timelineSpanSec}

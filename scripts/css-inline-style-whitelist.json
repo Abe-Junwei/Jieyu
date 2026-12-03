@@ -247,12 +247,12 @@
     {
       "file": "src/pages/DesktopTranscriptionWorkspaceControls.tsx",
       "reason": "The zoom slider fill follows the live zoom position. Existing approved volume percentage binding moved unchanged from WorkspacePage into playback controls.",
-      "reviewer": "Cursor + junwei",
-      "reviewedAt": "2026-11-21",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-12-03",
       "snippets": [
         {
-          "anchor": "'--zoom-fill'",
-          "reviewedSha256": "8d9e3589d2c4bcdcb02682dda7ff0fe57d9af9bd2fe28d896c7c167a91b2b94f"
+          "anchor": "'--range-fill'",
+          "reviewedSha256": "7b7e7ab12973d7c87233ae24d5933a126cbdc55b7a77f9e38f9137b8fd528ca2"
         },
         {
           "anchor": "'--volume-fill'",
@@ -457,6 +457,30 @@
         {
           "anchor": "left: card.left",
           "reviewedSha256": "ceaf1596257cd5c549299588575f141569f4f7e5790ebca6e569f503a99b4336"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/DesktopSpectrogramTiles.tsx",
+      "reason": "Spectrogram tile offset and width follow measured scroll, zoom, and the last partial tile duration. Static layout remains in CSS.",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-12-03",
+      "snippets": [
+        {
+          "anchor": "'--spectral-tile-left'",
+          "reviewedSha256": "5265c4d08904dbcb368729707a527f078a7d6f348dee61ec9e756d5cd5acb0ef"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/DesktopWaveLeftControls.tsx",
+      "reason": "Waveform gain slider fill reflects its continuous runtime value, reusing the zoom range track.",
+      "reviewer": "Codex",
+      "reviewedAt": "2026-12-03",
+      "snippets": [
+        {
+          "anchor": "'--range-fill'",
+          "reviewedSha256": "3ab7222b0c9fc7792ac358410b2e77f1a93b8d6ee5705f69c490bb70902ec49b"
         }
       ]
     }
