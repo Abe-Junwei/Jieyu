@@ -289,7 +289,11 @@ export function DesktopTranscriptionWaveBand({
               aria-expanded={!headerFolded}
               onClick={onToggleHeader}
             >
-              <span aria-hidden className="desktop-tx-header-fold__mark" />
+              <JieyuIcon
+                name={headerFolded ? 'PanelLeftOpen' : 'PanelLeftClose'}
+                aria-hidden
+                className={JIEYU_ICON_INLINE}
+              />
             </IconTipButton>
           ) : null}
           <TimeRuler

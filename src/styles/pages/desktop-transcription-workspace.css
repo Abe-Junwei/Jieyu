@@ -713,16 +713,6 @@
   padding: 0;
 }
 
-.is-header-folded .desktop-tx-wave-snap[aria-pressed='true']::after {
-  position: absolute;
-  inset: 4px 4px auto auto;
-  inline-size: 4px;
-  block-size: 4px;
-  border-radius: 50%;
-  background: var(--brand-solid);
-  content: '';
-}
-
 /* Shared popover shell: 16px right of the row, so it clears the column edge by 8px. */
 .desktop-tx-wave-view-options,
 .desktop-tx-wave-gain,
@@ -1103,18 +1093,6 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 
 .desktop-tx-header-fold:hover {
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-}
-
-.desktop-tx-header-fold__mark {
-  width: 6px;
-  height: 6px;
-  border-left: 1.6px solid currentColor;
-  border-bottom: 1.6px solid currentColor;
-  transform: translateX(1px) rotate(45deg);
-}
-
-.is-header-folded .desktop-tx-header-fold__mark {
-  transform: translateX(-1px) rotate(-135deg);
 }
 
 /* 层树：缩进表从属，线表关系，点表节点；其他宿主走最左侧虚线走线槽，宿主端加环。 */
