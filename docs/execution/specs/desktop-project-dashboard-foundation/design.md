@@ -76,7 +76,7 @@ project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去
 
 精确DDL及格式ADR已定并通过SQL探针；创建发布实验已通过，1c基线已按§7核销；Pixso精稿与用户实施Plan确认仍是开工门，status保draft。只读协调D11归查询执行，本片与1d-5均不创建observer。
 创建实验：`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`，32项合成故障／真实SIGKILL通过，仅本机文件协议，不冒充F1或Electron验收；跨平台及设备级故障仍是实施验证。
-UI精稿对照：旧首页任务组织已核；新Dashboard、项目／稿件表单、最近页／恢复失败、长多语／无ISO／缺字段、保存失败／未知／取消焦点尚无新精稿。须按DESIGN／tokens绘制并MCP读结构＋截图审阅后写对照，不能把技术定稿当视觉通过。
+UI精稿对照：旧首页任务组织已核；首轮候选已按用户要求另建Pixso页179:706（本节下方）；尚未采用。布局锁定后补暗色／窄窗／长多语与完整焦点状态，经MCP结构＋截图核对和用户确认后才作为实施精稿，不把候选当通过。
 现有回归：`npx vitest run src/db/desktop/openProject.test.ts src/db/desktop/projectIdentity.test.ts src/db/desktop/projectRead.test.ts src/db/desktop/editReceipts.test.ts src/db/desktop/unitTextUndo.test.ts src/pages/DesktopProjectReadPage.test.tsx`；新增projectMetadata/projectLanguages/layerLanguages/projectCreation/projectOverview/sessionHistory及宿主recentProjects同名测试。
 DDL设计探针：`node scripts/check-desktop-1d1-format-proposal.mjs`，仅SQL设计／原排序循环复现与已知延迟边方案，非产品ZIP往返；实施同步回执助手、JYT作用域过滤、精确包表列校验和跨格式旧备份保留。
 必须测注册业务入口写→undo/redo→关闭重开；两稿共享步骤任一后改拒绝、redo身份不变、旧revision拒绝、分支清理／文件持有、IME跨多次保存；创建同名竞争／发布中断／回执失败／响应丢失，旧格式／旧包原件hash不变及完整交换／备份读回。
@@ -89,3 +89,10 @@ Electron新增1d-1命名用例：多语无ISO填表→取消零提交／重放�
 [PR #710](https://github.com/Abe-Junwei/Jieyu/pull/710)在head `6cf3fd8c`全绿后合并为`da0e342d`，本地main与origin/main已快进到同一提交；本片后续从该基线另分支推进。[完整desktop-flow](https://github.com/Abe-Junwei/Jieyu/actions/runs/47084462283/job/144176674368)207通过／3项条件跳过，`playback-views.spec.ts`的1c-1/2/3和`paired-reading.spec.ts`的1c-4a/4b中英8项实际通过，未以skip冒充覆盖；quality、Chromium、三平台smoke及文档门均过。
 `src/ai/config/featureFlags.ts`中播放控件／JKL／对读按既有用户决定默认开启，新波形滚屏默认关闭；后者一周观察／后续放量、1b观察及旧台账仍独立保留，不据本门关闭。此前用户手测证据沿1c原tasks，本轮新增证据为CI与本机合成Electron，不冒充新增用户验收或Windows完整UI验收。
 运行时`src/db/desktop/schema.ts`仍为36；37及创建恢复／历史基础仍是本片设计与实施任务。此门只解除“核1c基线”，Pixso新精稿和用户实施Plan确认仍未通过，不提前勾产品功能或前移销账。
+
+
+### 首轮界面候选（2026-12-03，未采用）
+
+按用户“开新页面做”在同一Pixso文件新增独立页`179:706`；未改旧精稿。入口`179:707`；首页A任务优先`179:713`、B项目侧栏`179:786`、C全宽列表`179:861`待用户选定；B承接旧HomePage／WorkbenchFilePane的项目→稿件组织，不搬旧ISO准入／单正字法约束。
+共用候选：项目创建`179:926`、最近／打开失败`179:994`、稿件创建`179:1070`、无ISO登记`179:1133`、空项目`179:1154`、创建恢复`179:1205`、信息维护／离开状态`179:1238`。使用现有Button／Input／Select／Radio／InputTag实例及语义变量、Noto Sans SC，合成卡朗语材料；已MCP读取结构和导出审阅，未接原型、未实现，也未完成精稿门。
+复用[VS Code最近工作区入口](https://code.visualstudio.com/docs/editing/getting-started/tips-and-tricks)的本机定位组织，适配本项目ID核对／锁失败回退；按[WAI表单校验](https://www.w3.org/WAI/tutorials/forms/validation/)保留显式标签、错误与输入。不上大指标卡／商业图表，不显示尚未交付的资料总量；未知创建的放弃沿ADR-0157保文件，不能套普通草稿丢弃。
