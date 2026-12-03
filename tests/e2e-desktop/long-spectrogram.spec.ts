@@ -15,7 +15,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     cpSync(folder, copy, { recursive: true });
     rmSync(join(copy, '.jieyu.lock'), { force: true });
     const audio = join(copy, 'clip.wav');
-    const ffmpeg = process.env.JIEYU_DESKTOP_FFMPEG_PATH ?? 'ffmpeg';
+    const ffmpeg = process.env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ??
+      process.env.JIEYU_DESKTOP_FFMPEG_PATH ?? '/usr/bin/ffmpeg';
     execFileSync(
       ffmpeg,
       [

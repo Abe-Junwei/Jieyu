@@ -51,7 +51,13 @@ jobs:
         run: npm run check:user-guide-impact
       - name: Desktop selector labels
         run: npm run check:desktop-selectors
+      - name: Install FFmpeg for long recording tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Electron project flow (tests/e2e-desktop)
+        env:
+          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
         run: npm run test:e2e:desktop-project
       - uses: actions/upload-artifact@v7
         if: always()

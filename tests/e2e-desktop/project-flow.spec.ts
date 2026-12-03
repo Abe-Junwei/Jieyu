@@ -3612,44 +3612,38 @@ test('oral recording safety pauses resumes retries lost receipts and protects co
 });
 
 test('wave segment controls receive pointer actions above drag handles', async () => {
-  await run1b4Window('wave-controls', async ({page}) => {
+  await run1b4Window('wave-controls', async ({ page, session, layerId }) => {
     await open1b4(page);
     await waitForAudio(page);
-    await page.locator('.timeline-annotation',{hasText:'one'}).first().click();
-    const overlay=page.locator('.region-action-overlay');
-    await expect(overlay).toBeVisible();
+    const units = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId });
+    const unit = units.find((row) => row.text === 'one');
+    if (unit?.endMs == null) throw new Error('timed audition fixture segment missing');
+    await page.locator('.timeline-annotation', { hasText: 'one' }).first().click();
+    const host = page.locator('.desktop-tx-wave-host-waveform');
+    await host.hover({ position: { x: 30, y: 30 } });
+    const controls = host.locator('.desktop-tx-range-controls');
+    await expect(controls).toHaveCSS('opacity', '1');
     await page.evaluate(async () => {
       await document.fonts.ready;
-      // A portalled drag layer may mount after the selected segment controls.
-      const handles=document.querySelector('.desktop-tx-wave-edges');
-      if(!handles?.parentElement) throw new Error('drag layer missing');
+      // Drag handles can mount after the selected segment controls.
+      const handles = document.querySelector('.desktop-tx-wave-edges');
+      if (!handles?.parentElement) throw new Error('drag layer missing');
       handles.parentElement.appendChild(handles);
     });
-    const loop=overlay.locator('.region-action-btn').first();
-    await loop.click({timeout:3000});
-    await expect(loop).toHaveClass(/region-action-btn-active/);
+    const loop = controls.getByRole('button', { name: /^(Loop selection|循环选区)$/ });
+    const stopLoop = controls.getByRole('button', { name: /^(Stop looping selection|关闭选区循环)$/ });
+    const audio = page.locator('audio');
     await loop.click();
-    await expect(loop).not.toHaveClass(/region-action-btn-active/);
-    const slider=overlay.locator('.segment-speed-slider');
-    const sliderBox=await slider.boundingBox();
-    if(!sliderBox) throw new Error('speed slider missing');
-    await page.mouse.click(sliderBox.x+sliderBox.width-2,sliderBox.y+sliderBox.height/2);
-    await expect(overlay.locator('.segment-speed-label')).toHaveText('2.0x');
-    await expect.poll(()=>page.locator('audio').evaluate(el=>(el as HTMLAudioElement).playbackRate)).toBe(2);
-    await overlay.locator('.segment-speed-label').click();
-    await expect(overlay.locator('.segment-speed-label')).toHaveText('1x');
-    const play=overlay.locator('.region-action-btn').last();
-    await play.click();
-    await expect.poll(()=>page.locator('audio').evaluate(el=>(el as HTMLAudioElement).paused),{intervals:[10]}).toBe(false);
-    await play.click();
-    await expect.poll(()=>page.locator('audio').evaluate(el=>(el as HTMLAudioElement).paused)).toBe(true);
-    expect(await overlay.evaluate(node=>{
-      const speed=node.querySelector('.segment-speed-control')!.getBoundingClientRect();
-      const button=node.querySelector('button')!.getBoundingClientRect();
-      const hit=document.elementFromPoint((speed.right+button.left)/2,button.top+button.height/2);
-      return hit?.closest('.region-action-overlay')===null;
-    })).toBe(true);
-    await page.screenshot({path:test.info().outputPath('wave-controls.png')});
+    await expect(stopLoop).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(false);
+    await stopLoop.click();
+    await expect(loop).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(true);
+    await controls.getByRole('button', { name: /^(Play selection|试听选区)/ }).click();
+    await expect.poll(() => audio.evaluate((el) => (el as HTMLAudioElement).currentTime))
+      .toBeCloseTo(unit.endMs / 1000, 2);
+    await expect.poll(() => audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(true);
+    await page.screenshot({ path: test.info().outputPath('wave-controls.png') });
   });
 });
 
