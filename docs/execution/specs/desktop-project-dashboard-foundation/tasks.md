@@ -16,7 +16,7 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 - [x] [ADR-0155](../../../adr/0155-dashboard-creation-format.md)定精确DDL、候选版本／完整hash与库／包拒绝矩阵；SQL探针验证约束、循环导入排序方案和SQLite关闭重开，非产品流程验收。
 - [x] 创建故障实验按[ADR-0157](../../../adr/0157-creation-failure-abandonment-and-record-retention.md)修正真实link注错／脏页对照、放弃出口／记录清理和摘要规范；不勾F1产品交付。
 - [x] 核1c实际退出基线：#710全绿合并后本地main／origin/main同为da0e342d；1c中英8项在完整desktop-flow通过，范围与未退出事项见design §7。
-- [ ] 独立Pixso页179:706已有首轮首页三候选及共用创建／恢复状态，均未采用；先选布局，再补暗色／窄窗／长多语和焦点完整精稿，MCP结构与截图对照、用户确认实施Plan后开工。
+- [ ] 独立Pixso页179:706已选B布局；明暗／窄窗／长多语和交互状态见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)。已完成68帧静态导出与审阅，两项material修复复核均resolved；仍待用户确认整套精稿与实施Plan，不因布局已选就开工。
 
 ## 实施单元（各项按半天左右验收，超时再拆）
 

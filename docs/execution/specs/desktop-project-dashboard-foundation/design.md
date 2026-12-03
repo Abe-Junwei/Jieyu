@@ -76,7 +76,7 @@ project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去
 
 精确DDL及格式ADR已定并通过SQL探针；创建发布实验已通过，1c基线已按§7核销；Pixso精稿与用户实施Plan确认仍是开工门，status保draft。只读协调D11归查询执行，本片与1d-5均不创建observer。
 创建实验：`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`，32项合成故障／真实SIGKILL通过，仅本机文件协议，不冒充F1或Electron验收；跨平台及设备级故障仍是实施验证。
-UI精稿对照：旧首页任务组织已核；首轮候选已按用户要求另建Pixso页179:706（本节下方）；尚未采用。布局锁定后补暗色／窄窗／长多语与完整焦点状态，经MCP结构＋截图核对和用户确认后才作为实施精稿，不把候选当通过。
+UI精稿对照：旧首页任务组织已核；用户已选独立Pixso页179:706的B布局；暗色／窄窗／长多语及交互状态详见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)，整套精稿与实施Plan仍待确认，不把布局选择当实施通过。
 现有回归：`npx vitest run src/db/desktop/openProject.test.ts src/db/desktop/projectIdentity.test.ts src/db/desktop/projectRead.test.ts src/db/desktop/editReceipts.test.ts src/db/desktop/unitTextUndo.test.ts src/pages/DesktopProjectReadPage.test.tsx`；新增projectMetadata/projectLanguages/layerLanguages/projectCreation/projectOverview/sessionHistory及宿主recentProjects同名测试。
 DDL设计探针：`node scripts/check-desktop-1d1-format-proposal.mjs`，仅SQL设计／原排序循环复现与已知延迟边方案，非产品ZIP往返；实施同步回执助手、JYT作用域过滤、精确包表列校验和跨格式旧备份保留。
 必须测注册业务入口写→undo/redo→关闭重开；两稿共享步骤任一后改拒绝、redo身份不变、旧revision拒绝、分支清理／文件持有、IME跨多次保存；创建同名竞争／发布中断／回执失败／响应丢失，旧格式／旧包原件hash不变及完整交换／备份读回。
@@ -91,8 +91,10 @@ Electron新增1d-1命名用例：多语无ISO填表→取消零提交／重放�
 运行时`src/db/desktop/schema.ts`仍为36；37及创建恢复／历史基础仍是本片设计与实施任务。此门只解除“核1c基线”，Pixso新精稿和用户实施Plan确认仍未通过，不提前勾产品功能或前移销账。
 
 
-### 首轮界面候选（2026-12-03，未采用）
+### 界面方向与细化（2026-12-03）
 
-按用户“开新页面做”在同一Pixso文件新增独立页`179:706`；未改旧精稿。入口`179:707`；首页A任务优先`179:713`、B项目侧栏`179:786`、C全宽列表`179:861`待用户选定；B承接旧HomePage／WorkbenchFilePane的项目→稿件组织，不搬旧ISO准入／单正字法约束。
-共用候选：项目创建`179:926`、最近／打开失败`179:994`、稿件创建`179:1070`、无ISO登记`179:1133`、空项目`179:1154`、创建恢复`179:1205`、信息维护／离开状态`179:1238`。使用现有Button／Input／Select／Radio／InputTag实例及语义变量、Noto Sans SC，合成卡朗语材料；已MCP读取结构和导出审阅，未接原型、未实现，也未完成精稿门。
+按用户“开新页面做”在同一Pixso文件新增独立页`179:706`；未改旧精稿。入口`179:707`；用户已选B项目侧栏`179:786`并授权暗色／窄窗／交互细化；A`179:713`、C`179:861`退出实施依据。B承接旧HomePage／WorkbenchFilePane的项目→稿件组织，不搬旧ISO准入／单正字法约束。
+共用流程及完整状态节点见requirements §5；首轮空项目／文字状态板仅作参考，不作实施依据。本轮68张现行静态帧已读回与导出；独立审阅指出菜单重复文本与窄窗丢操作入口，两项同批修正、重导出12帧，复核均resolved。此为修复清单的静态结论，未接可点击原型、未实现产品，整套精稿与实施Plan仍待用户确认。
 复用[VS Code最近工作区入口](https://code.visualstudio.com/docs/editing/getting-started/tips-and-tricks)的本机定位组织，适配本项目ID核对／锁失败回退；按[WAI表单校验](https://www.w3.org/WAI/tutorials/forms/validation/)保留显式标签、错误与输入。不上大指标卡／商业图表，不显示尚未交付的资料总量；未知创建的放弃沿ADR-0157保文件，不能套普通草稿丢弃。
+
+方向合同：THESIS本机项目→稿件直接回工作；OWN-WORLD继承52px左轨／纸色墨色与同源亮暗变量；STORY恢复、创建、修改且失败保稿；FIRST VIEWPORT为1280侧栏228＋列表、960侧栏临时覆盖、760窄表单内容滚动＋固定操作栏；FORM为用户明确选B，seed:none(pinned)；FINISH为静态审阅与记录，非产品验收。覆盖层／菜单借鉴[WAI Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)及[Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)，不加依赖、不改既有DESIGN。
