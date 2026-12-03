@@ -40,6 +40,8 @@ depends_on:
 - [x] `npm run test:e2e:desktop-project -- --grep "switching to spectrogram or split keeps zoom and wheel scrolling|1c-3"`：3/3通过（21.9s），中英×浅深×宽窄×两模式16截图已实看；实际播放、选择、视口/横滚及正文不变。修复summary误收侧栏和暗色播放图标对比度；16项vitest、typecheck及本片changed/selector/architecture/docs/workflow/smoke门禁均过。
 - [x] 2026-12-02 非静音抽验由实机 Electron 完成。60 秒验收录音，平均 −20.5 dBFS、峰值 −3.5 dBFS；纯频谱与分屏均显示非空时频图，切换后均可播放并推进时间。实看两种截图。既有静音用例继续覆盖视口、缩放和选区。峰值总览限波形、无音频禁用。
 
+- [x] 2026-12-03 用户完成 C 版及本轮波形手测。模式、吸附与增益统一置于波形左侧。长录音继续使用预计算总览，细看波形时读取可见区采样，语谱及分屏按当前缩放分块计算。用户手测范围含长录音语谱、最大缩放滚动与播放头。Pixso 对照见 design 的「UI 精稿对照」。
+
 ## 1c-4a 依赖审查与投影接入
 - [x] **D0独立阻塞/退出点**（智能体产出，审阅后方可写4a代码）：传递依赖图、type-only/运行时区分、Dexie/context/写路径/订阅清单；每项复用/提纯/重写决定；suite-a/b/c/d业务断言→桌面对应测试映射。写入按 layerId+unitId 路由，见 design §7，D0 复核完成。
 - [x] 桌面DTO纯投影接入只读对读；左轨切换、选段和试听、顶栏跟随、译文层菜单按 Pixso 172:86 实施。对读 flag 默认 false，沿用桌面播放头和选区。
@@ -61,6 +63,6 @@ depends_on:
 - [x] `npm run typecheck`；播放域基线：`npx vitest run src/pages/useDesktopTranscriptionMediaController.test.tsx src/desktop/playbackKeys.test.ts`；新增键位/投影/编辑测试的具体路径在各片落位时补齐，不得只跑基线冒充新增验证。
 - [x] `npm run check:changed -- --base origin/main`；`npm run check:desktop-selectors`；`npm run check:architecture-guard`。
 - [x] `npm run check:docs-governance`；`npm run check:dev-agent-workflow-verify`；`npm run check:agent-evals:smoke`；实际UI截图核对后才更新CSS指纹。
-- [ ] 对应上方grep的Electron中英文/flag开关；旧Space/句段播放、#600/1b7回归按影响选择；完整desktop-flow由CI执行。
-- [x] 手册已按影响更新。仓库指定 Node 22 下 `npm run docs:build:desktop --prefix user-guide` 与 `npm run guide:check --prefix user-guide -- desktop` 均退出 0。各 flag 默认关闭，放量由用户另定。
+- [x] 默认开启配置下，本地 Electron 的 1c-1、1c-2、1c-3、1c-4a/4b、长录音语谱及滚轮缩放回归逐项通过，中英定向用例合计 11 项。另由 CI 执行完整 desktop-flow。
+- [x] 手册已按影响更新。仓库指定 Node 22 下 `npm run docs:build:desktop --prefix user-guide` 与 `npm run guide:check --prefix user-guide -- desktop` 均退出 0。本轮按用户决定默认开启桌面播放控件、JKL、对读和新建文字稿。
 - [ ] 1b观察/旧台账与各片CI独立记账；所有小片最终通过后再进入1d，全部完成按ADR-0051清理规格。

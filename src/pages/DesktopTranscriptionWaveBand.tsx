@@ -1,3 +1,8 @@
+import { DesktopWaveLeftControls } from './DesktopWaveLeftControls';
+import { useDesktopWavePreferences } from './DesktopWavePreferences';
+import { DesktopWaveRulerCursor } from './DesktopWaveRulerCursor';
+import { DesktopWaveformSamples } from './DesktopWaveformSamples';
+import { DesktopSpectrogramTiles } from './DesktopSpectrogramTiles';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { docSecRangeToContentPx } from '../utils/viewportFrameToScreenRange';
@@ -5,7 +10,7 @@ import { TimeRuler } from '../components/TimeRuler';
 import { IconTipButton } from '../components/ui/IconTip';
 import { bindAlignmentStage, type AlignmentBegin } from './desktopAlignmentDrag';
 import { DesktopTranscriptionCreatePreview } from './DesktopTranscriptionCreatePreview';
-import { useEffect, useRef, useCallback, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useRef, useCallback, useMemo, type CSSProperties, type RefObject } from 'react';
 import { RegionActionOverlay } from '../components/transcription/RegionActionOverlay';
 import { t, type Locale } from '../i18n';
 import { getWaveformDisplayHeights } from '../utils/waveformDisplayMode';
@@ -51,6 +56,7 @@ export function DesktopTranscriptionWaveBand({
   scopeKey: string;
   alignment?: { begin: AlignmentBegin; range: { startMs: number; endMs: number } | null };
 }) {
+  const { gain } = useDesktopWavePreferences();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const setStage = useCallback(
     (node: HTMLDivElement | null) => {
@@ -70,15 +76,31 @@ export function DesktopTranscriptionWaveBand({
       begin: alignment.begin,
     }));
   }, [alignment, playback]);
+  const showSamples = playback.zoomPxPerSec >= Math.max(80, playback.waveWidth / 28);
+  const prepareSamples = playback.zoomPxPerSec >= Math.max(60, playback.waveWidth / 28);
+  const waveformData = prepareSamples ? playback.instanceRef.current?.getDecodedData?.() : null;
+  const decoded = playback.peakOverview ? null : waveformData;
+  const amplitudePeak = useMemo(() => {
+    let peak = 0;
+    if (waveformData) {
+      for (let channel = 0; channel < waveformData.numberOfChannels; channel++) {
+        for (const sample of waveformData.getChannelData(channel)) {
+          peak = Math.max(peak, Math.abs(sample));
+        }
+      }
+    }
+    return peak || 1;
+  }, [waveformData]);
   const waveHeights = getWaveformDisplayHeights(224, playback.waveformDisplayMode);
   return (
     <>
       <div className="desktop-tx-waveband">
-        <div className="desktop-tx-band-label">
-          {t(locale, playback.scopedControls && playback.waveformDisplayMode === 'spectrogram'
-            ? 'transcription.wave.toolbar.displayMode.spectrogram'
-            : 'transcription.wave.toolbar.displayMode.waveform')}
-        </div>
+        <DesktopWaveLeftControls
+          locale={locale}
+          folded={headerFolded}
+          mode={playback.waveformDisplayMode}
+          onChangeMode={playback.setWaveformDisplayMode}
+        />
         <div
           ref={waveHostRef}
           onPointerMoveCapture={(event) => {
@@ -163,6 +185,21 @@ export function DesktopTranscriptionWaveBand({
               className="desktop-tx-wave"
               data-testid="desktop-waveform"
             />
+            {(playback.spectrumMediaUrl || decoded) && playback.waveformDisplayMode !== 'spectrogram' &&
+              playback.isReady && playback.waveWidth > 0 && prepareSamples && (
+                <DesktopWaveformSamples
+                  key={playback.spectrumMediaUrl ?? 'decoded'}
+                  mediaUrl={playback.spectrumMediaUrl}
+                  decoded={decoded ?? null}
+                  amplitudePeak={amplitudePeak / gain}
+                  display={showSamples}
+                  scroll={playback.scrollLeftPx}
+                  pixelsPerSecond={playback.zoomPxPerSec}
+                  width={playback.waveWidth}
+                  height={waveHeights.waveformPrimaryHeight}
+                  duration={playback.duration}
+                />
+              )}
             {alignment?.range ? (
               <DesktopTranscriptionCreatePreview
                 className="desktop-tx-alignment-preview"
@@ -204,7 +241,20 @@ export function DesktopTranscriptionWaveBand({
               />
             ) : null}
           </div>
-          <div ref={playback.spectrogramRef} className="desktop-tx-spectrogram" />
+          <div ref={playback.spectrogramRef} className="desktop-tx-spectrogram">
+            {playback.spectrumMediaUrl && playback.waveformDisplayMode !== 'waveform' &&
+              playback.duration > 0 && playback.waveWidth > 0 && playback.zoomPxPerSec > 0 && (
+                <DesktopSpectrogramTiles
+                  key={playback.spectrumMediaUrl}
+                  mediaUrl={playback.spectrumMediaUrl}
+                  locale={locale}
+                  duration={playback.duration}
+                  pixelsPerSecond={playback.zoomPxPerSec}
+                  scroll={playback.scrollLeftPx}
+                  width={playback.waveWidth}
+                />
+              )}
+          </div>
           {playback.scopedControls && playback.isReady && selectedUnit && (
             <DesktopRangeControls locale={locale} playback={playback} />
           )}
@@ -228,6 +278,7 @@ export function DesktopTranscriptionWaveBand({
           </IconTipButton> : null}
           <TimeRuler
             duration={playback.duration}
+            cursorLine={<DesktopWaveRulerCursor wave={playback.waveformRef} />}
             rulerView={
               playback.rulerView && playback.rulerView.end > playback.rulerView.start
                 ? playback.rulerView

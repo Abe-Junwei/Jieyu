@@ -88,12 +88,12 @@ describe('useDesktopTranscriptionMediaController', () => {
     expect(result.current.zoomPercent).toBe(100);
 
     press(' ', { shiftKey: true });
-    expect(player.playRegion).toHaveBeenCalledWith(0.4, 0.8, true);
+    expect(player.playRegion).toHaveBeenCalledWith(0.4, 0.8);
     expect(player.togglePlayback).toHaveBeenCalledOnce();
 
     player.playRegion.mockClear();
     result.current.playSegment();
-    expect(player.playRegion).toHaveBeenCalledWith(0.4, 0.8, true);
+    expect(player.playRegion).toHaveBeenCalledWith(0.4, 0.8);
   });
 
   it('seeks to the start on the first waveform click', () => {

@@ -1,3 +1,4 @@
+import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { applyTimelineViewportScroll } from '../utils/applyTimelineViewportScroll';
 import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -52,6 +53,7 @@ export function useDesktopTranscriptionMediaController(input: {
   onSelectUnit: (unitId: string, event?: MouseEvent) => void;
   onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
 }) {
+  const { gain } = useDesktopWavePreferences();
   const scopedControls = featureFlags.desktopPlaybackControlsV1Enabled;
   const { defaultRate, playbackRate, setPlaybackRate, saveDefaultRate } = useDesktopPlaybackRate(
     scopedControls, input.manuscriptId, input.mediaUrl,
@@ -66,16 +68,14 @@ export function useDesktopTranscriptionMediaController(input: {
   const [, setZoomMode] = useState<'fit-all' | 'fit-selection' | 'custom'>('fit-all');
   const [scrollLeftPx, setScrollLeftPx] = useState(0);
   const [waveWidth, setWaveWidth] = useState(0);
-  const [requestedMode, setWaveformDisplayMode] = useState<WaveformDisplayMode>('waveform');
+  const [waveformDisplayMode, setWaveformDisplayMode] = useState<WaveformDisplayMode>('waveform');
   const peakOverview = desktopPeakOverviewUrl(input.mediaUrl) !== null;
-  const waveformDisplayMode = peakOverview ? 'waveform' : requestedMode;
-  const [waveformVisualStyle, setWaveformVisualStyle] = useState<WaveformVisualStyle>('balanced');
+  const [waveformVisualStyle, setWaveformVisualStyle] = useState<WaveformVisualStyle>('line');
   const [acousticOverlayMode, setAcousticOverlayMode] = useState<AcousticOverlayMode>('none');
   const unitsRef = useRef(input.units);
   const selectedRef = useRef(input.selectedUnitId);
   unitsRef.current = input.units;
   selectedRef.current = input.selectedUnitId;
-
   const regions = useMemo(
     () =>
       input.units.flatMap((unit) =>
@@ -116,7 +116,7 @@ export function useDesktopTranscriptionMediaController(input: {
     regionEdgeColor: 'color-mix(in srgb, var(--text-primary) 22%, transparent)',
     regionsInteractive: false,
     waveformDisplayMode,
-    waveformVisualStyle,
+    waveformVisualStyle, amplitudeScale: gain,
     onRegionClick: (regionId, clickTime, event) => {
       const unit = unitsRef.current.find((item) => item.id === regionId);
       if (unit) {
@@ -231,6 +231,7 @@ export function useDesktopTranscriptionMediaController(input: {
     spectrogramRef: player.spectrogramRef,
     loadError: player.loadError,
     peakOverview,
+    spectrumMediaUrl: peakOverview ? input.mediaUrl : null,
     isReady: player.isReady,
     isPlaying: player.isPlaying,
     duration: player.duration,

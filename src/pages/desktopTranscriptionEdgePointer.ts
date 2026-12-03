@@ -80,6 +80,7 @@ export function startEdgeDrag(input: {
   units: readonly TimedEdgeUnit[];
   readZoom: () => number;
   playheadMs: () => number | null;
+  snapEnabled?: () => boolean;
   snapMessage: (kind: 'neighbor' | 'playhead', time: string) => string;
   setPreview: (preview: ShownPreview | null) => void;
   select: (edge: EdgeSelection) => void;
@@ -116,7 +117,7 @@ export function startEdgeDrag(input: {
         zoomPxPerSec: input.readZoom(),
         units: input.units,
         playheadMs: input.playheadMs(),
-        alt: pointer.altKey,
+        alt: pointer.altKey || input.snapEnabled?.() === false,
       });
       time = next.timeMs;
       const tip =
@@ -139,6 +140,7 @@ export function startMoveDrag(input: {
   units: readonly TimedEdgeUnit[];
   readZoom: () => number;
   playheadMs: () => number | null;
+  snapEnabled?: () => boolean;
   snapMessage: (kind: 'neighbor' | 'playhead', time: string) => string;
   setPreview: (preview: ShownPreview | null) => void;
   commit: (deltaMs: number) => void;
@@ -163,7 +165,7 @@ export function startMoveDrag(input: {
         zoomPxPerSec: input.readZoom(),
         units: input.units,
         playheadMs: input.playheadMs(),
-        alt: pointer.altKey,
+        alt: pointer.altKey || input.snapEnabled?.() === false,
       });
       delta = next.startMs - unit.startMs;
       const tip =
@@ -206,6 +208,7 @@ export function startCreate(input: {
   zoomPxPerSec: number;
   units: readonly TimedEdgeUnit[];
   playheadMs: () => number | null;
+  snapEnabled?: () => boolean;
   snapMessage: (kind: 'neighbor' | 'playhead', time: string) => string;
   setPreview: (preview: ShownPreview | null) => void;
   commit: (startMs: number, endMs: number) => void;
@@ -225,7 +228,7 @@ export function startCreate(input: {
       zoomPxPerSec: zoom,
       neighborMs: neighborTargets(input.units, []),
       playheadMs: input.playheadMs(),
-      alt,
+      alt: alt || input.snapEnabled?.() === false,
     });
   const originX = event.clientX;
   let range: { startMs: number; endMs: number } | null = null;

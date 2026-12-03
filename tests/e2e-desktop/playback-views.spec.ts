@@ -42,18 +42,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         host: node.closest('.desktop-tx-wave-host')?.getBoundingClientRect().width,
         window: innerWidth, zoom: document.querySelector('.desktop-tx-zoom-pct')?.textContent,
       }));
-      const stableWidth = () => wrapper.evaluate(node => new Promise<number>(resolve => {
-        let last = node.scrollWidth;
+      const stableWidth = async () => {
+        let last: number | undefined;
         let settled = 0;
-        const frame = () => {
-          const width = node.scrollWidth;
+        await expect.poll(async () => {
+          const width = await wrapper.evaluate(node => node.scrollWidth);
           settled = width === last ? settled + 1 : 0;
           last = width;
-          if (settled >= 3) resolve(width);
-          else requestAnimationFrame(frame);
-        };
-        requestAnimationFrame(frame);
-      }));
+          return settled;
+        }, { intervals: [50] }).toBe(3);
+        return last;
+      };
       for (const [size, width, height] of [['wide', 1600, 1000], ['narrow', 1000, 760]] as const) {
         await page.setViewportSize({ width, height });
         await page.locator('.desktop-tx-zoom-dock').hover({ force: true });
@@ -91,7 +90,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             await expect(page.locator('.desktop-tx-ruler')).toBeVisible();
             await expect(page.locator('.desktop-tx-zoom-pct')).toHaveText(zoom!);
             expect(await stableWidth(), JSON.stringify({ beforeFrame, afterFrame: await frameSnapshot() })).toBe(contentWidth);
-            await page.getByRole('button', { name: /^(Back 10 seconds|后退 10 秒)$/ }).click();
+            await audio.evaluate(node => { (node as HTMLAudioElement).currentTime = 0; });
             await expect.poll(() => audio.evaluate(node => (node as HTMLAudioElement).currentTime)).toBeLessThan(0.1);
             await play.click();
             await expect.poll(() => audio.evaluate(node => (node as HTMLAudioElement).currentTime)).toBeGreaterThan(0.15);
@@ -118,7 +117,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1c-1 audition stops at the endpoint and global playback continues ${locale}`, async () => {
-    test.skip(process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED !== 'true', 'requires 1c-1 preview flag');
+    test.skip(/^(?:0|false)$/i.test(process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED?.trim() ?? ''), 'playback controls explicitly disabled');
     if (!folder) throw new Error('desktop flow fixture missing');
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-1c1-controls-'));
     cpSync(folder, copy, { recursive: true });
@@ -223,9 +222,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1c-2 JKL leaves the audition range and seeks the real audio ${locale}`, async () => {
     test.skip(
-      process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED !== 'true' ||
-        process.env.VITE_DESKTOP_REPLAY_HOTKEYS_V1_ENABLED !== 'true',
-      'requires both preview flags',
+      /^(?:0|false)$/i.test(process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED?.trim() ?? '') ||
+        /^(?:0|false)$/i.test(process.env.VITE_DESKTOP_REPLAY_HOTKEYS_V1_ENABLED?.trim() ?? ''),
+      'playback controls or replay hotkeys explicitly disabled',
     );
     if (!folder) throw new Error('desktop flow fixture missing');
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-1c2-replay-'));

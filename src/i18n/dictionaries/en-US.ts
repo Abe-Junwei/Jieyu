@@ -336,6 +336,7 @@ export const enUSDictionary = {
   'app.desktopTranscription.layerStyleBold': 'Bold',
   'app.desktopTranscription.layerStyleItalic': 'Italic',
   'app.desktopTranscription.layerStyleReset': 'Reset',
+  'app.desktopTranscription.spectrogramFailed': 'Spectrogram could not be loaded.',
   'app.desktopTranscription.peakOverviewFailed': 'Could not load the long recording waveform.',
   'app.desktopTranscription.autoSegmentUnavailable':
     'Select a transcription layer and wait for the recording to load',

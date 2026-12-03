@@ -26,15 +26,12 @@
   initial-value: 0;
 }
 
-/* 层头折叠：层名列收成 16px 竖条，只放展开钮；波形、时间尺与各层轨道一起从竖条右侧起。 */
 .desktop-tx-workspace.is-header-folded {
-  --lane-label-width: 16px;
+  --lane-label-width: 48px;
 }
 
-.desktop-tx-workspace.is-header-folded .desktop-tx-band-label {
-  overflow: hidden;
-  padding: 0;
-  opacity: 0;
+.desktop-tx-workspace.is-header-folded:has(.desktop-tx-wave-gain-details[open]) {
+  --lane-label-width: 96px;
 }
 
 .desktop-tx-workspace__body {
@@ -548,6 +545,233 @@
   white-space: nowrap;
 }
 
+.desktop-tx-waveband .desktop-tx-wave-controls {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  overflow: visible;
+  z-index: calc(var(--z-header-float) + 2);
+}
+
+.desktop-tx-wave-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  inline-size: 76px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.desktop-tx-wave-view .desktop-tx-wave-control {
+  inline-size: max-content;
+  max-inline-size: calc(var(--lane-label-width) - var(--space-4));
+}
+
+.desktop-tx-wave-control::-webkit-details-marker {
+  display: none;
+}
+
+.desktop-tx-wave-control-icon {
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  block-size: 28px;
+  border-radius: var(--radius-md);
+}
+
+.desktop-tx-wave-control-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desktop-tx-wave-control:hover .desktop-tx-wave-control-icon,
+.desktop-tx-wave-controls details[open] > .desktop-tx-wave-control .desktop-tx-wave-control-icon {
+  background: var(--timeline-selection-bg);
+}
+
+.desktop-tx-wave-control[aria-pressed='true'] {
+  color: var(--mark-secondary);
+}
+
+.desktop-tx-wave-control[aria-pressed='true'] .desktop-tx-wave-control-icon {
+  background: var(--brand-tint);
+}
+
+.desktop-tx-wave-control:focus-visible,
+.desktop-tx-wave-view-options button:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.desktop-tx-wave-control-icon .jieyu-icon {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.desktop-tx-wave-control-chevron {
+  flex: 0 0 12px;
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+.is-header-folded .desktop-tx-waveband .desktop-tx-wave-controls {
+  padding-inline: 10px 0;
+}
+
+.is-header-folded .desktop-tx-wave-controls .desktop-tx-wave-control {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+.desktop-tx-wave-controls details {
+  position: relative;
+}
+
+.desktop-tx-wave-gain,
+.desktop-tx-wave-view-options {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 80px;
+  transform: translateY(-50%);
+}
+
+.desktop-tx-wave-view-options {
+  inset-inline-start: max(80px, calc(100% + var(--space-1)));
+}
+
+.is-header-folded .desktop-tx-wave-gain,
+.is-header-folded .desktop-tx-wave-view-options {
+  inset-inline-start: 36px;
+}
+
+.desktop-tx-wave-view[open],
+.desktop-tx-wave-view-options {
+  z-index: var(--z-popover);
+}
+
+.desktop-tx-wave-view-options {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--popover-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+}
+
+.desktop-tx-wave-view-options button {
+  min-inline-size: 44px;
+  min-block-size: 28px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.desktop-tx-wave-view-options button[aria-checked='true'],
+.desktop-tx-wave-view-options button:hover {
+  background: var(--timeline-selection-bg);
+}
+
+.desktop-tx-wave-gain {
+  display: grid;
+  grid-template-columns: 12px max-content;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.is-header-folded .desktop-tx-wave-gain {
+  gap: var(--space-1);
+}
+
+.desktop-tx-wave-gain output {
+  line-height: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.desktop-tx-wave-gain-track {
+  display: grid;
+  position: relative;
+}
+
+.desktop-tx-wave-gain .desktop-tx-range-slider {
+  --range-direction: to top;
+
+  width: 12px;
+  height: 60px;
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
+
+.desktop-tx-wave-gain .desktop-tx-range-slider::-webkit-slider-runnable-track {
+  width: 4px;
+  height: 100%;
+}
+
+.desktop-tx-wave-gain .desktop-tx-range-slider::-webkit-slider-thumb {
+  margin-top: 0;
+  margin-left: -4px;
+}
+
+.desktop-tx-wave-gain .desktop-tx-range-slider::-moz-range-track {
+  width: 4px;
+  height: 100%;
+}
+
+.desktop-tx-wave-gain-reset {
+  position: absolute;
+  /* 1× is 20% of the travel between the two thumb centers. */
+  inset-block-end: calc(20% + 3.6px);
+  inset-inline-start: 50%;
+  transform: translate(-50%, 50%);
+  inline-size: 20px;
+  block-size: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.desktop-tx-wave-gain-reset::before {
+  display: block;
+  inline-size: 4px;
+  block-size: 1px;
+  margin-inline: auto;
+  background: currentColor;
+  content: '';
+}
+
+.desktop-tx-wave-gain-track[data-tick-filled='true'] .desktop-tx-wave-gain-reset {
+  color: var(--brand-on);
+}
+
+.desktop-tx-wave-gain-track[data-at-default='true'] .desktop-tx-wave-gain-reset {
+  pointer-events: none;
+}
+
+.desktop-tx-wave-gain-track[data-at-default='true'] .desktop-tx-wave-gain-reset::before {
+  visibility: hidden;
+}
+
+.desktop-tx-wave-gain-reset:hover::before {
+  block-size: 2px;
+}
+
 .desktop-tx-wave-host {
   position: relative;
   display: flex;
@@ -568,6 +792,31 @@
   height: 100%;
   overflow: hidden;
   background: var(--surface-bg);
+}
+
+.desktop-tx-wave-samples {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  color: var(--text-primary);
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+
+.desktop-tx-wave-samples[data-ready] {
+  opacity: 1;
+}
+
+.desktop-tx-wave > div::part(canvases),
+.desktop-tx-wave > div::part(progress) {
+  transition: opacity 100ms ease-out;
+}
+
+.desktop-tx-wave-stage:has(.desktop-tx-wave-samples[data-ready]) .desktop-tx-wave > div::part(canvases),
+.desktop-tx-wave-stage:has(.desktop-tx-wave-samples[data-ready]) .desktop-tx-wave > div::part(progress) {
+  opacity: 0;
 }
 
 .desktop-tx-spectrogram {
@@ -596,6 +845,20 @@
 .desktop-tx-wave-host-split .desktop-tx-wave-stage {
   flex: 0 0 var(--desktop-wave-primary, 96px);
   height: var(--desktop-wave-primary, 96px);
+}
+
+.desktop-tx-spectral-tiles {
+  position: relative;
+  height: 100%;
+  pointer-events: none;
+}
+
+.desktop-tx-spectral-tiles img {
+  position: absolute;
+  inset-block-start: 0;
+  left: var(--spectral-tile-left);
+  width: var(--spectral-tile-width);
+  height: 100%;
 }
 
 .desktop-tx-wave-host-split .desktop-tx-spectrogram {
@@ -1308,27 +1571,30 @@
   outline-offset: 2px;
 }
 
-.desktop-tx-zoom-slider {
+.desktop-tx-range-slider {
   -webkit-appearance: none;
   appearance: none;
-  width: 160px;
   height: 12px;
   margin: 0;
   background: transparent;
   cursor: pointer;
 }
 
-.desktop-tx-zoom-slider::-webkit-slider-runnable-track {
+.desktop-tx-zoom-slider {
+  width: 160px;
+}
+
+.desktop-tx-range-slider::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: var(--radius-xs);
   background: linear-gradient(
-    to right,
-    var(--brand-solid) var(--zoom-fill, 0%),
-    var(--border-soft) var(--zoom-fill, 0%)
+    var(--range-direction, to right),
+    var(--brand-solid) var(--range-fill, 0%),
+    var(--border-soft) var(--range-fill, 0%)
   );
 }
 
-.desktop-tx-zoom-slider::-webkit-slider-thumb {
+.desktop-tx-range-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   box-sizing: border-box;
@@ -1341,18 +1607,18 @@
   cursor: pointer;
 }
 
-.desktop-tx-zoom-slider::-moz-range-track {
+.desktop-tx-range-slider::-moz-range-track {
   height: 4px;
   border: 0;
   border-radius: var(--radius-xs);
   background: linear-gradient(
-    to right,
-    var(--brand-solid) var(--zoom-fill, 0%),
-    var(--border-soft) var(--zoom-fill, 0%)
+    var(--range-direction, to right),
+    var(--brand-solid) var(--range-fill, 0%),
+    var(--border-soft) var(--range-fill, 0%)
   );
 }
 
-.desktop-tx-zoom-slider::-moz-range-thumb {
+.desktop-tx-range-slider::-moz-range-thumb {
   box-sizing: border-box;
   width: 12px;
   height: 12px;

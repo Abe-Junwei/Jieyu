@@ -289,6 +289,7 @@ export const DICT_KEYS = [
   'app.desktopTranscription.layerStyleItalic',
   'app.desktopTranscription.layerStyleReset',
   'app.desktopTranscription.layerStyleLocalFonts',
+  'app.desktopTranscription.spectrogramFailed',
   'app.desktopTranscription.peakOverviewFailed',
   'app.desktopTranscription.autoSegmentUnavailable',
   'app.desktopTranscription.autoSegmentTooLong',

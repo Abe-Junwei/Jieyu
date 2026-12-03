@@ -160,11 +160,11 @@ const aiToolWriteGateDefaultEnabled =
 
 export const featureFlags = {
   desktopPairedReadingV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PAIRED_READING_V1_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PAIRED_READING_V1_ENABLED) ?? true,
   desktopReplayHotkeysV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_REPLAY_HOTKEYS_V1_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_REPLAY_HOTKEYS_V1_ENABLED) ?? true,
   desktopPlaybackControlsV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? true,
   desktopHelpEnabled: readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_HELP_ENABLED) ?? true,
   aiChatEnabled: true,
   voiceAgentEnabled: true,
@@ -338,7 +338,7 @@ export const featureFlags = {
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED) ??
     false,
   desktopTranscriptionUntimedEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
   desktopTranscriptionBatchEditingEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED) ??
     false,
