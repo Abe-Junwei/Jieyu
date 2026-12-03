@@ -14,6 +14,7 @@ import {
 
 interface TimeRulerProps {
   duration: number;
+  onViewportBrowse?: (() => void) | undefined;
   /** 省略时由 `transcriptionPlaybackClock` 驱动游标（与无 `currentTime` state 的波形栈对齐） */
   currentTime?: number;
   cursorLine?: ReactNode;
@@ -65,6 +66,7 @@ function TimeRulerCursorLine(props: {
 
 export function TimeRuler({
   duration,
+  onViewportBrowse,
   currentTime,
   cursorLine,
   rulerView,
@@ -261,6 +263,12 @@ export function TimeRuler({
             if (Math.abs(dx) > 3) rulerDragRef.current.dragging = true;
             if (!rulerDragRef.current.dragging) return;
             const target = rulerDragRef.current.startScroll - dx;
+            const current = extendedTimeline && tier ? tier.scrollLeft : (ws?.getScroll() ?? 0);
+            const max = Math.max(
+              0,
+              documentSpanSec * zoomPxPerSec - (ws?.getWidth() ?? el.clientWidth),
+            );
+            if (Math.max(0, Math.min(max, target)) !== current) onViewportBrowse?.();
             applyTimelineViewportScroll({
               tier: tier ?? null,
               ws: ws ?? null,

@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import {
+import { openWaveformZoom,
   launch, stubFolderDialog, rememberChosenSession, chosenSessionId, clipLayer, desktopCall,
 } from './project-flow.fixtures';
 
@@ -55,7 +55,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       };
       for (const [size, width, height] of [['wide', 1600, 1000], ['narrow', 1000, 760]] as const) {
         await page.setViewportSize({ width, height });
-        await page.locator('.desktop-tx-zoom-dock').hover({ force: true });
+        await openWaveformZoom(page);
         const slider = page.locator('.desktop-tx-zoom-slider');
         const sliderBox = await slider.boundingBox();
         if (!sliderBox) throw new Error('zoom control missing');

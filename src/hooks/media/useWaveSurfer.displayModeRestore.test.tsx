@@ -251,3 +251,31 @@ it('aborts a pending desktop wave envelope on media switch and starts the new re
     vi.unstubAllGlobals();
   }
 });
+
+it('publishes the renderer clock without an extra frame when the viewport owns scrolling', async () => {
+  const { getTranscriptionPlaybackClockSnapshot } =
+    await import('../transcription/transcriptionPlaybackClock');
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const { result, unmount } = renderHook(() =>
+    useWaveSurfer({
+      mediaUrl: 'blob:clock-sync',
+      autoScrollDuringPlayback: false,
+      syncPlaybackClock: true,
+    }),
+  );
+  try {
+    act(() => {
+      result.current.waveformRef.current = host;
+    });
+    await flushFrames();
+    const ws = instances.at(-1)!;
+    act(() => ws.emit('timeupdate', 3.25));
+    expect(getTranscriptionPlaybackClockSnapshot()).toBe(3.25);
+    act(() => ws.emit('timeupdate', 3.5));
+    expect(getTranscriptionPlaybackClockSnapshot()).toBe(3.5);
+  } finally {
+    unmount();
+    host.remove();
+  }
+});

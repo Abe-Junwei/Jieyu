@@ -142,3 +142,10 @@ export async function waitForAudio(page: Page): Promise<void> {
 export async function documentAction(page:Page, action:RegExp):Promise<void> {
   await page.locator('.desktop-tx-bar').getByRole('button',{name:action}).click();
 }
+
+export async function openWaveformZoom(page: Page) {
+  const control = page.getByTestId('desktop-wave-zoom');
+  if (await control.count() && await control.getAttribute('open') === null) {
+    await control.locator('summary').click();
+  }
+}

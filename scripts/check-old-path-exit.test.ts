@@ -78,6 +78,15 @@ describe('old path feature ledger', () => {
     expect(legacyRouteGaps(record)).toContain('feature missing src/pages/TranscriptionPage.tsx');
   });
 
+  it('accepts five-slice ownership without treating a planned feature as ported', () => {
+    const subFeatures = ['1d-1', '1d-2', '1d-3', '1d-4', '1d-5'].map((owner) => ({
+      id: owner, name: owner, owner, ref: 'ADR-0154',
+    }));
+    expect(subFeatureViolations([{ id: 'home', subFeatures }], present)).toEqual([]);
+    expect(featureViolations([feature('planned')], present)).toEqual([]);
+    expect(featureViolations([feature('ported')], present)).toContain('sample ported without replacement');
+  });
+
   it('rejects legacy sub-features without an owner or a ref', () => {
     const withSubs = (subFeatures: unknown[]) => [{ id: 'home', subFeatures }];
     expect(subFeatureViolations([{ id: 'home' }], present)).toEqual(['home lists no sub-features']);

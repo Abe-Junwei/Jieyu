@@ -3,7 +3,7 @@ title: execution/governance 文档索引
 doc_type: execution-governance-index
 status: active
 owner: repo
-last_reviewed: 2026-10-14
+last_reviewed: 2026-12-03
 source_of_truth: governance-index
 ---
 
@@ -20,6 +20,7 @@ source_of_truth: governance-index
 
 ## 当前台账
 
+- [项目工作区前移功能销账](./project-workspace-forwarded-scope.md)：五片退出时核对原路线图细项、剩余范围及实际验收证据。
 - [i18n-hardcoded-remediation-ledger-2026-05-08.md](./i18n-hardcoded-remediation-ledger-2026-05-08.md)
 - [knip-exception-ledger-2026-05-08.md](./knip-exception-ledger-2026-05-08.md)
 

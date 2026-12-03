@@ -117,7 +117,10 @@ export function checksFor(files, root = process.cwd()) {
     )
   )
     tests.add('scripts/check-local-gates.test.ts');
-  if (tests.size) checks.push(['exec', 'vitest', 'run', ...[...tests].sort()]);
+  const native = [...tests].filter((file) => /^scripts\/.*\.test\.mjs$/.test(file)).sort();
+  const vitest = [...tests].filter((file) => !native.includes(file)).sort();
+  if (vitest.length) checks.push(['exec', 'vitest', 'run', ...vitest]);
+  if (native.length) checks.push(['node', '--test', ...native]);
   return checks;
 }
 
@@ -159,6 +162,15 @@ export function main(argv = process.argv.slice(2)) {
   reportGuideImpact(root, files, { bases });
   let status = 0;
   for (const check of checks) {
+    if (check[0] === 'node') {
+      console.log(`[check:changed] node ${check.slice(1).join(' ')}`);
+      if (argv.includes('--dry-run')) continue;
+      const started = performance.now();
+      const result = spawnSync(process.execPath, check.slice(1), { cwd: root, stdio: 'inherit' });
+      console.log(`[check:changed] ${check.join(' ')} ${(performance.now() - started).toFixed(0)}ms`);
+      if (result.status !== 0) status = result.status ?? 1;
+      continue;
+    }
     const args = check[0] === 'exec' ? ['exec', '--', ...check.slice(1)] : ['run', ...check];
     console.log(`[check:changed] npm ${args.join(' ')}`);
     if (argv.includes('--dry-run')) continue;

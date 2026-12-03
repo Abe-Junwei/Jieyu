@@ -2,10 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import type WaveSurfer from 'wavesurfer.js';
 import type { TimelineViewportZoomBridge } from '../transcription/timelineViewportTypes';
 import {
-  getTranscriptionPlaybackClockSnapshot,
-  subscribeTranscriptionPlaybackClock,
-} from '../transcription/transcriptionPlaybackClock';
-import {
   applyTimelineViewportScroll,
   applyTimelineViewportWheelPan,
 } from '../../utils/applyTimelineViewportScroll';
@@ -86,6 +82,7 @@ export function resolveTimelineWheelPanDelta(event: Pick<WheelEvent, 'deltaX' | 
 }
 
 export interface UseZoomInput {
+  onManualViewportChange?: (() => void) | undefined;
   waveCanvasRef: React.RefObject<HTMLDivElement | null>;
   /**
    * 可选：包裹波形+频谱的壳层（上下分屏时含下半区）。滚轮用 capture 绑在此节点上，避免只在 `.wave-canvas` 上能横滑、在频谱区无效（尤其 WebKit）。
@@ -130,13 +127,13 @@ export interface UseZoomInput {
 export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
   const {
     waveCanvasRef,
+    onManualViewportChange,
     waveformWheelCaptureRootRef,
     tierWheelCaptureRootRef,
     tierContainerRef,
     playerInstanceRef,
     playerIsReady,
     playerDuration,
-    playerIsPlaying,
     selectedMediaUrl,
     zoomPercent,
     setZoomPercent,
@@ -167,6 +164,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
       anchorFraction?: number,
       nextMode: 'fit-all' | 'fit-selection' | 'custom' = 'custom',
     ) => {
+      onManualViewportChange?.();
       const ws = playerInstanceRef.current;
       const tier = tierContainerRef.current;
       const canvas = waveCanvasRef.current;
@@ -254,6 +252,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
       });
     },
     [
+      onManualViewportChange,
       docSpanSec,
       zoomPxPerSec,
       fitPxPerSec,
@@ -281,6 +280,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
       fillFraction: number,
       minPxPerSec?: number,
     ) => {
+      onManualViewportChange?.();
       const ws = playerInstanceRef.current;
       const uttDur = endTime - startTime;
       if (uttDur <= 0) return;
@@ -418,6 +418,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
       });
     },
     [
+      onManualViewportChange,
       docSpanSec,
       fitPxPerSec,
       maxZoomPercent,
@@ -642,6 +643,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
     /** 缩放锚点仍以波形视口为准（壳层可能比 wave canvas 宽/含 gap）| Zoom anchor uses wave canvas width when available */
     const anchorEl = waveCanvasRef.current ?? wheelRoot;
     const onWheel = (e: WheelEvent) => {
+      if (onManualViewportChange && e.defaultPrevented) return;
       // Alt+滚轮保留给波形振幅调节（由上层波形容器处理）| Reserve Alt+wheel for waveform amplitude adjustment in parent container.
       if (e.altKey) return;
       if (!e.ctrlKey && !e.metaKey && shouldBypassTimelineWheel(e.target, wheelRoot, e)) {
@@ -669,6 +671,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
                 mediaDurSec: mediaDurPan,
                 zoomPxPerSec,
                 deltaPx: resolveTimelineWheelPanDelta(e),
+                beforeScroll: onManualViewportChange,
               });
               onLogicalTimelineScrollSync?.(viewportScrollLeftPx);
             }
@@ -690,6 +693,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
             mediaDurSec: mediaDurPan,
             zoomPxPerSec,
             deltaPx: resolveTimelineWheelPanDelta(e),
+            beforeScroll: onManualViewportChange,
           });
           onLogicalTimelineScrollSync?.(viewportScrollLeftPx);
         }
@@ -714,6 +718,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
           mediaDurSec: 0,
           zoomPxPerSec,
           deltaPx: resolveTimelineWheelPanDelta(e),
+          beforeScroll: onManualViewportChange,
         });
         onLogicalTimelineScrollSync?.(viewportScrollLeftPx);
       }
@@ -722,6 +727,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
     wheelRoot.addEventListener('wheel', onWheel, opts);
     return () => wheelRoot.removeEventListener('wheel', onWheel, opts);
   }, [
+    onManualViewportChange,
     selectedMediaUrl,
     playerIsReady,
     playerDuration,
@@ -741,6 +747,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
     const root = tierWheelCaptureRootRef?.current ?? tierContainerRef.current;
     if (!root) return;
     const onWheel = (e: WheelEvent) => {
+      if (onManualViewportChange && e.defaultPrevented) return;
       const tier = tierContainerRef.current;
       if (!tier) return;
       // Alt+滚轮保留给波形振幅调节（由上层波形容器处理）| Reserve Alt+wheel for waveform amplitude adjustment in parent container.
@@ -767,6 +774,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
               mediaDurSec: mediaDurPan,
               zoomPxPerSec,
               deltaPx: resolveTimelineWheelPanDelta(e),
+              beforeScroll: onManualViewportChange,
             });
             onLogicalTimelineScrollSync?.(viewportScrollLeftPx);
           }
@@ -787,6 +795,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
             mediaDurSec: mediaDurPan,
             zoomPxPerSec,
             deltaPx: resolveTimelineWheelPanDelta(e),
+            beforeScroll: onManualViewportChange,
           });
           onLogicalTimelineScrollSync?.(viewportScrollLeftPx);
         }
@@ -808,6 +817,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
           mediaDurSec: 0,
           zoomPxPerSec,
           deltaPx: resolveTimelineWheelPanDelta(e),
+          beforeScroll: onManualViewportChange,
         });
         onLogicalTimelineScrollSync?.(viewportScrollLeftPx);
       }
@@ -816,6 +826,7 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
     root.addEventListener('wheel', onWheel, opts);
     return () => root.removeEventListener('wheel', onWheel, opts);
   }, [
+    onManualViewportChange,
     selectedMediaUrl,
     playerIsReady,
     playerDuration,
@@ -826,65 +837,6 @@ export function useZoom(input: UseZoomInput): TimelineViewportZoomBridge {
     zoomPercentRef,
     zoomPxPerSec,
     zoomToPercentRef,
-    onLogicalTimelineScrollSync,
-  ]);
-
-  // ---- 播放时视口自动跟随（读 `transcriptionPlaybackClock`，避免依赖上层 `playerCurrentTime` state）----
-  useEffect(() => {
-    if (!playerIsPlaying) return;
-    const mediaDur = playerDuration || 0;
-    const maybeFollow = () => {
-      if (elementUsesTextFlowLayout(tierContainerRef.current)) return;
-      const t = getTranscriptionPlaybackClockSnapshot();
-      if (mediaDur > 0 && docSpanSec > mediaDur) {
-        const ws = playerInstanceRef.current;
-        const tier = tierContainerRef.current;
-        if (!ws || !tier) return;
-        const width = ws.getWidth();
-        const scrollLeft = tier.scrollLeft;
-        const rightEdge = (scrollLeft + width * 0.85) / zoomPxPerSec;
-        if (t > rightEdge) {
-          const target = Math.max(0, t * zoomPxPerSec - width * 0.15);
-          const { viewportScrollLeftPx } = applyTimelineViewportScroll({
-            tier,
-            ws,
-            documentSpanSec: docSpanSec,
-            mediaDurSec: mediaDur,
-            zoomPxPerSec,
-            targetScrollLeftPx: target,
-          });
-          onLogicalTimelineScrollSync?.(viewportScrollLeftPx);
-        }
-        return;
-      }
-      const ws = playerInstanceRef.current;
-      if (!ws) return;
-      const scrollLeft = ws.getScroll();
-      const width = ws.getWidth();
-      const rightEdge = (scrollLeft + width * 0.85) / zoomPxPerSec;
-      if (t > rightEdge) {
-        const target = t * zoomPxPerSec - width * 0.15;
-        const tier = tierContainerRef.current;
-        const { viewportScrollLeftPx } = applyTimelineViewportScroll({
-          tier,
-          ws,
-          documentSpanSec: docSpanSec,
-          mediaDurSec: mediaDur,
-          zoomPxPerSec,
-          targetScrollLeftPx: target,
-        });
-        onLogicalTimelineScrollSync?.(viewportScrollLeftPx);
-      }
-    };
-    maybeFollow();
-    return subscribeTranscriptionPlaybackClock(maybeFollow);
-  }, [
-    playerIsPlaying,
-    zoomPxPerSec,
-    playerInstanceRef,
-    tierContainerRef,
-    playerDuration,
-    docSpanSec,
     onLogicalTimelineScrollSync,
   ]);
 

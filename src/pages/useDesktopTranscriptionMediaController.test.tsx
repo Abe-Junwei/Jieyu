@@ -20,6 +20,8 @@ const player = vi.hoisted(() => ({
 
 const waveOptions = vi.hoisted(() => ({
   current: null as {
+    autoScrollDuringPlayback?: boolean;
+    syncPlaybackClock?: boolean;
     onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
     onRegionClick?: (regionId: string, time: number, event?: MouseEvent) => void;
   } | null,
@@ -27,6 +29,8 @@ const waveOptions = vi.hoisted(() => ({
 
 vi.mock('../hooks/media/useWaveSurfer', () => ({
   useWaveSurfer: (options: {
+    autoScrollDuringPlayback?: boolean;
+    syncPlaybackClock?: boolean;
     onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
     onRegionClick?: (regionId: string, time: number, event?: MouseEvent) => void;
   }) => {
@@ -36,6 +40,7 @@ vi.mock('../hooks/media/useWaveSurfer', () => ({
 }));
 
 import { useDesktopTranscriptionMediaController } from './useDesktopTranscriptionMediaController';
+import { featureFlags } from '../ai/config/featureFlags';
 
 const units = [
   { id: 'u-a', startTime: 0.4, endTime: 0.8, text: 'two' },
@@ -235,4 +240,27 @@ it('does not stretch a short text paragraph to fill the viewport', () => {
     }),
   );
   expect(result.current.zoomPxPerSec * 0.4).toBeLessThan(320);
+});
+
+it('disables both native scrolling options via the shared option and synchronizes its visual clock', () => {
+  const previous = Object.getOwnPropertyDescriptor(
+    featureFlags,
+    'desktopWaveformPlaybackScrollV1Enabled',
+  )!;
+  Object.defineProperty(featureFlags, 'desktopWaveformPlaybackScrollV1Enabled', { value: true });
+  try {
+    renderHook(() =>
+      useDesktopTranscriptionMediaController({
+        mediaUrl: 'blob:scroll-owner',
+        units,
+        selectedUnitId: null,
+        tierContainerRef: { current: null },
+        onSelectUnit: vi.fn(),
+      }),
+    );
+    expect(waveOptions.current?.autoScrollDuringPlayback).toBe(false);
+    expect(waveOptions.current?.syncPlaybackClock).toBe(true);
+  } finally {
+    Object.defineProperty(featureFlags, 'desktopWaveformPlaybackScrollV1Enabled', previous);
+  }
 });

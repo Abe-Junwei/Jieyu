@@ -116,7 +116,7 @@ describe('ZoomControls Component', () => {
     );
     expect(asLabel?.getAttribute('aria-hidden')).toBe('true');
     const button = asLabel?.closest('button');
-    expect(button?.getAttribute('aria-label')).toMatch(/^AS:.*follow-scroll/i);
+    expect(button?.getAttribute('aria-label')).toMatch(/^AS:.*selected segment following/i);
   });
 
   it('has correct button elements for zoom operations', () => {

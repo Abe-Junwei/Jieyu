@@ -1,0 +1,9 @@
+.desktop-wave-scroll {
+  position: relative;
+  color: var(--text-primary);
+}
+
+.desktop-wave-scroll__trigger[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}

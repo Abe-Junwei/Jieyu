@@ -61,3 +61,15 @@
 .pnl-transcription-status__controls .desktop-tx-time {
   flex: 0 0 auto;
 }
+
+.pnl-transcription-status__waveform {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pnl-transcription-status__waveform:empty {
+  display: none;
+}

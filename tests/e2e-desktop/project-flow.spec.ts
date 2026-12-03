@@ -1,4 +1,4 @@
-import {launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
+import { openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import { createHash, randomUUID } from 'node:crypto';
@@ -2554,7 +2554,7 @@ test('drag create keeps native waveform regions aligned with text cards', async 
     };
     for (const [from, to] of [[0.5, 0.65], [0.75, 0.9], [0.3, 0.4], [0.2, 0.25]] as const) {
       if (from === 0.3) {
-        await page.locator('.desktop-tx-zoom-dock').hover({ force: true });
+        await openWaveformZoom(page);
         const slider = page.locator('.desktop-tx-zoom-slider');
         const sliderBox = await slider.boundingBox();
         if (!sliderBox) throw new Error('slider missing');
@@ -2650,7 +2650,7 @@ test('switching to spectrogram or split keeps zoom and wheel scrolling', async (
     await waitForAudio(page);
     await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
     const wave = page.getByTestId('desktop-waveform');
-    await page.locator('.desktop-tx-zoom-dock').hover({ force: true });
+    await openWaveformZoom(page);
     const slider = page.locator('.desktop-tx-zoom-slider');
     const sliderBox = await slider.boundingBox();
     if (!sliderBox) throw new Error('slider missing');
@@ -2678,7 +2678,7 @@ test('switching to spectrogram or split keeps zoom and wheel scrolling', async (
   } finally { await app.close(); }
 });
 
-test('zoom reveal area passes clicks to the waveform segment beneath it', async () => {
+test('left zoom controls preserve waveform clicks and fit all', async () => {
   if (!flowReady(folder)) throw new Error('desktop flow folder missing');
   const app = await launch('zoom-hit-area', undefined, undefined);
   try {
@@ -2693,19 +2693,41 @@ test('zoom reveal area passes clicks to the waveform segment beneath it', async 
     if (!box) throw new Error('wave missing');
     const x = box.x + box.width * 0.35, y = box.y + box.height - 60;
     await page.mouse.move(x, y);
-    await expect.poll(() => page.locator('.desktop-tx-zoom-dock').evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+    await expect(page.getByTestId('desktop-wave-zoom')).not.toHaveAttribute('open', '');
     await page.mouse.click(x, y);
     const card = page.locator('.timeline-annotation', { hasText: 'two' });
     await expect(card).toHaveClass(/timeline-annotation-selected/, { timeout: 3000 });
     await expect.poll(() => page.locator('audio').evaluate(el => (el as HTMLAudioElement).currentTime)).toBeCloseTo(0.4, 2);
+    await openWaveformZoom(page);
     const slider = page.locator('.desktop-tx-zoom-slider');
     const sliderBox = await slider.boundingBox();
     if (!sliderBox) throw new Error('zoom slider missing');
     await page.mouse.move(sliderBox.x + sliderBox.width * 0.6, sliderBox.y + sliderBox.height / 2);
     await slider.click({ position: { x: sliderBox.width * 0.6, y: sliderBox.height / 2 } });
     await expect(page.locator('.desktop-tx-zoom-pct')).not.toHaveText('100%');
+    await openWaveformZoom(page);
     await page.getByRole('button', { name: /^(适应全部|Fit all)$/ }).click();
     await expect(page.locator('.desktop-tx-zoom-pct')).toHaveText('100%');
+    await page.getByRole('button', { name: /^(Fit selection|适应选区)$/ }).click();
+    await expect(page.locator('.desktop-tx-zoom-pct')).not.toHaveText('100%');
+    await slider.press('Escape');
+    await expect(page.getByTestId('desktop-wave-zoom')).not.toHaveAttribute('open', '');
+    await expect(page.getByTestId('desktop-wave-zoom').locator('summary')).toBeFocused();
+    await page.getByTestId('desktop-wave-zoom').locator('summary').click();
+    await page.screenshot({ path: test.info().outputPath('left-zoom-expanded.png') });
+    await page.getByTestId('desktop-wave-zoom').locator('summary').click();
+    await page.locator('.desktop-tx-header-fold').click();
+    await page.getByTestId('desktop-wave-zoom').locator('summary').click();
+    await expect(slider).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('left-zoom-folded.png') });
+    await page.setViewportSize({ width: 1000, height: 760 });
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await expect(slider).toBeVisible();
+    const zoomBox = await page.locator('.desktop-tx-wave-zoom-options').boundingBox();
+    expect(zoomBox).not.toBeNull();
+    expect(zoomBox!.x).toBeGreaterThanOrEqual(0);
+    expect(zoomBox!.x + zoomBox!.width).toBeLessThanOrEqual(1000);
+    await page.screenshot({ path: test.info().outputPath('left-zoom-narrow-dark.png') });
   } finally { await app.close(); }
 });
 
@@ -4077,6 +4099,7 @@ test('segment content cues preserve readable text and distinguish narrow, tiny a
     await expect(card.locator('input')).toHaveCount(0);
     // Escape restores the stored body; a real zoom must also remeasure the label.
     await expect(label).toHaveText('two');
+    await openWaveformZoom(page);
     const slider = page.locator('.desktop-tx-zoom-slider');
     await card.evaluate((node) => { (node as HTMLElement).style.width = '100%'; });
     await slider.focus();
@@ -4720,6 +4743,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await desktopCall(page, session, 'layers.setStyle', { id: layerId, orthographyId: null, displayFont: null, displayFontSize: 13, displayBold: false, displayItalic: false });
       await open1b4(page);
       const card = (index: number) => page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${ids[index]}"]`).first();
+      await openWaveformZoom(page);
       await page.getByTestId('desktop-zoom').getByRole('slider').fill('500');
       await expect.poll(async () => (await card(0).boundingBox())!.width).toBeGreaterThan(200);
       for (const theme of ['light', 'dark']) {
@@ -4820,6 +4844,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('dialog')).toContainText(locale === 'en-US' ? /will be kept/ : /都会保留/);
       await page.getByRole('dialog').getByRole('button', {name:/^(Confirm unlink|确认解除)$/}).click();
       await expect(page.locator('.desktop-tx-workspace')).toHaveClass(/is-no-audio/);
+      await openWaveformZoom(page);
       const slider = page.locator('.desktop-tx-zoom-slider');
       await slider.focus();
       await slider.press('Home');
@@ -4831,6 +4856,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await slider.press('End');
       await expect.poll(() => width(timed.id)).toBeGreaterThan(initialWidth);
       expect(await width(untimed.id, translation.id)).toBeCloseTo(await width(untimed.id), 0);
+      await openWaveformZoom(page);
       await page.getByRole('button', {name:/^(Fit all|适应全部)$/}).click();
       expect(await desktopCall(page, session, 'units.list', {layerId})).toEqual(before);
       expect(await desktopCall(page, session, 'points.get', {id:point.id})).toMatchObject({timeMs:1000});
@@ -5266,6 +5292,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.keyboard.press('Escape');
         await expect(filter).toBeFocused();
         await expect(menu).toHaveCount(0);
+        await openWaveformZoom(page);
         await page.getByTestId('desktop-zoom').getByRole('slider').fill('500');
         const units = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
         const target = units[Math.floor(units.length / 2)]!;

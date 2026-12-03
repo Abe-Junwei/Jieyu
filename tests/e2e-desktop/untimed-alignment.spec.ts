@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import {
+import { openWaveformZoom,
   launch,
   desktopCall,
   stubFolderDialog,
@@ -1757,15 +1757,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(identity.scroll).toBeLessThanOrEqual(identity.width + 1);
         const longStrip = card(second.id).getByTestId('speaker-name');
         await expect(longStrip).toContainText('A long speaker name');
-        const textBox = (await card(second.id).locator('.timeline-annotation-text').boundingBox())!;
-        const nameBox = (await longStrip.boundingBox())!;
-        expect(textBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
+        // Read both boxes in one frame while the lane finishes reflowing.
+        await expect
+          .poll(() =>
+            card(second.id).evaluate((node) => {
+              const text = node.querySelector('.timeline-annotation-text')!.getBoundingClientRect();
+              const name = node
+                .querySelector('[data-testid="speaker-name"]')!
+                .getBoundingClientRect();
+              return text.left - name.right;
+            }),
+          )
+          .toBeGreaterThanOrEqual(0);
         await page.screenshot({
           path: test.info().outputPath(`shared-badges-${height}-${locale}.png`),
         });
       }
       await page.setViewportSize({ width: 900, height: 900 });
       await card(second.id).click();
+      await openWaveformZoom(page);
       const slider = page.getByTestId('desktop-zoom').getByRole('slider');
       await slider.fill('1000');
       await page
@@ -2143,6 +2153,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await first.click();
       const editor = first.locator('textarea');
       await expect(editor).toBeFocused();
+      // Cancel a pending edit separately; sustained typing may legitimately autosave.
+      await editor.fill('cancel this pending edit');
+      await editor.press('Escape');
+      expect(
+        (await desktopCall<Unit[]>(page, session, 'units.list', { layerId }))
+          .slice(0, 2)
+          .map((u) => [u.startMs, u.endMs, u.text]),
+      ).toEqual(before.map((u) => [u.startMs, u.endMs, u.text]));
+      await first.click();
+      await expect(editor).toBeFocused();
       await page.evaluate(() => {
         const samples: number[] = [];
         const tasks: number[] = [];
@@ -2188,11 +2208,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       );
       expect(sorted.length).toBeGreaterThan(20);
       expect(sorted[Math.floor(sorted.length * 0.95)]).toBeLessThanOrEqual(50);
-      await editor.press('Escape');
-      const after = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
-      expect(after.slice(0, 2).map((u) => [u.startMs, u.endMs, u.text])).toEqual(
-        before.map((u) => [u.startMs, u.endMs, u.text]),
-      );
+      // Blur commits the final draft even if the idle/cap timer saved an earlier prefix.
+      await editor.press('Tab');
+      await expect
+        .poll(async () => {
+          const after = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
+          return after.slice(0, 2).map((u) => [u.startMs, u.endMs, u.text]);
+        })
+        .toEqual(
+          before.map((u, index) => [
+            u.startMs,
+            u.endMs,
+            index === 0 ? `${u.text}abcdefghijklmnopqrstuvwxyz0123456789` : u.text,
+          ]),
+        );
+      await openWaveformZoom(page);
       await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
       await expect(
         page.getByText(/Using the most compact layout|已调整为最紧凑布局/),
@@ -2205,6 +2235,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await tier.evaluate((el) => {
         el.scrollLeft = el.scrollWidth;
       });
+      const after = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       const last = after.at(-1)!;
       await expect(
         page.locator(`.timeline-annotation[data-unit-id="${last.id}"]`).first(),
@@ -2329,6 +2360,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         page.locator('.timeline-annotation').filter({ hasText: 'Fresh paragraph 39' }),
       ).toBeVisible();
       await expect.poll(() => page.locator('.timeline-annotation').count()).toBeLessThan(20);
+      await openWaveformZoom(page);
       await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
       await expect(page.locator('.desktop-tx-text-zoom input')).toHaveAttribute(
         'aria-label',

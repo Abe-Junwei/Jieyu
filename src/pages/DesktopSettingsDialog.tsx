@@ -1,3 +1,5 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { SettingsWaveformScrollRow } from '../components/settings/SettingsWaveformScrollRow';
 import { useId, useMemo, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { SettingsAppearanceTab } from '../components/settings/SettingsAppearanceTab';
@@ -23,12 +25,17 @@ export function DesktopSettingsDialog(props: {
   onFontScaleModeChange: (mode: UiFontScaleMode) => void;
 }) {
   const msg = getSettingsModalMessages(props.locale);
-  const [activeTab, setActiveTab] = useState<'appearance' | 'shortcuts' | 'language'>('appearance');
+  const [activeTab, setActiveTab] = useState<'appearance' | 'shortcuts' | 'language' | 'playback'>(
+    'appearance',
+  );
   const tabId = useId();
   const tabs = [
     { id: 'appearance' as const, label: msg.tabAppearance },
     { id: 'shortcuts' as const, label: msg.tabShortcuts },
     { id: 'language' as const, label: msg.tabLanguage },
+    ...(featureFlags.desktopWaveformPlaybackScrollV1Enabled
+      ? [{ id: 'playback' as const, label: msg.tabPlayback }]
+      : []),
   ];
   const localeOptions = useMemo(
     () => [
@@ -80,6 +87,11 @@ export function DesktopSettingsDialog(props: {
           {props.isOpen && activeTab === 'shortcuts' && (
             <DesktopShortcutSettings locale={props.locale} />
           )}
+          {props.isOpen &&
+            activeTab === 'playback' &&
+            featureFlags.desktopWaveformPlaybackScrollV1Enabled && (
+              <SettingsWaveformScrollRow locale={props.locale} />
+            )}
           {props.isOpen && activeTab === 'language' && (
             <SettingsLanguageTab
               locale={props.locale}

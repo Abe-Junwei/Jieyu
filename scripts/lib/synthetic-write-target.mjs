@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -58,4 +59,29 @@ export function syntheticWriteFile(file) {
     if (error.code !== 'ENOENT') throw error;
   }
   return absolute;
+}
+
+/** Explicitly transfer a synthetic fixture to a crash-test child, never a user folder. */
+export function syntheticDirGrant(dir) {
+  assertSyntheticWriteTarget(dir);
+  const file = path.join(dir, '.synthetic-owner');
+  if (!fs.existsSync(file)) fs.writeFileSync(file, randomUUID(), { flag: 'wx', mode: 0o600 });
+  return { dir: fs.realpathSync(dir), token: fs.readFileSync(file, 'utf8') };
+}
+
+export function adoptSyntheticDir({ dir, token }) {
+  const real = fs.realpathSync(dir);
+  if (
+    real !== dir ||
+    !path.basename(real).startsWith('jieyu-') ||
+    path.dirname(real) !== fs.realpathSync(os.tmpdir()) ||
+    typeof token !== 'string' ||
+    !token
+  )
+    throw new Error('invalid synthetic directory grant');
+  const file = path.join(real, '.synthetic-owner');
+  const stat = fs.lstatSync(file);
+  if (!stat.isFile() || stat.isSymbolicLink() || fs.readFileSync(file, 'utf8') !== token)
+    throw new Error('invalid synthetic directory grant');
+  owned.add(real);
 }

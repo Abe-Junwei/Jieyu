@@ -7,7 +7,7 @@ const recordPath = 'scripts/old-path-exit.record.json';
 const surfaces = ['production', 'scripts', 'ci', 'e2e', 'keep'];
 const featureStatuses = ['planned', 'in-progress', 'ported', 'dropped'];
 // ADR-0134 §8: every legacy sub-feature names a slice, #285, C4, a drop, or the desktop file that already took it over.
-const subFeatureOwners = ['1b', '1c', '1d', '2', '3', '3b', '4', '5a', '5b', '6', '7', '#285', 'C4', 'drop', 'ported'];
+const subFeatureOwners = ['1b', '1c', '1d', '1d-1', '1d-2', '1d-3', '1d-4', '1d-5', '2', '3', '3b', '4', '5a', '5b', '6', '7', '#285', 'C4', 'drop', 'ported'];
 const legacyRoutePages = [
   'src/pages/HomePage.tsx',
   'src/pages/TranscriptionPage.tsx',

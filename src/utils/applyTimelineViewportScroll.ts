@@ -89,10 +89,19 @@ export function applyTimelineViewportScroll(
 }
 
 export function applyTimelineViewportWheelPan(
-  input: Omit<ApplyTimelineViewportScrollInput, 'targetScrollLeftPx'> & { deltaPx: number },
+  input: Omit<ApplyTimelineViewportScrollInput, 'targetScrollLeftPx'> & {
+    deltaPx: number;
+    beforeScroll?: (() => void) | undefined;
+  },
 ): ApplyTimelineViewportScrollResult {
   const { tier, ws, documentSpanSec, mediaDurSec, deltaPx } = input;
   const extended = isExtendedDocumentTimeline(documentSpanSec, mediaDurSec);
+
+  const current =
+    extended && tier ? tier.scrollLeft : ws ? ws.getScroll() : (tier?.scrollLeft ?? 0);
+  const width = extended && tier ? tier.clientWidth : ws ? ws.getWidth() : (tier?.clientWidth ?? 0);
+  const maximum = Math.max(0, documentSpanSec * input.zoomPxPerSec - width);
+  if (Math.max(0, Math.min(maximum, current + deltaPx)) !== current) input.beforeScroll?.();
 
   if (extended && tier) {
     return applyTimelineViewportScroll({

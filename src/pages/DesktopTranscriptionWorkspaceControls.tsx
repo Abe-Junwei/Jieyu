@@ -16,7 +16,8 @@ import {
   type RefObject,
   type ReactNode,
 } from 'react';
-import { IconTipButton } from '../components/ui/IconTip';
+import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
+import { DesktopWaveControlFace } from './DesktopWaveControlFace';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale, type Locale } from '../i18n';
 import { JIEYU_ICON_INLINE, JIEYU_ICON_WAVE, JIEYU_ICON_WAVE_PLAY } from '../utils/jieyuIcon';
@@ -100,18 +101,31 @@ export function DesktopRateControl(props: {
                 if (!props.onSaveDefault && rootRef.current) rootRef.current.open = false;
               }}
             >
-              {selected && props.onSaveDefault && <JieyuIcon name="Check" aria-hidden className={JIEYU_ICON_INLINE} />}
+              {selected && props.onSaveDefault && (
+                <JieyuIcon name="Check" aria-hidden className={JIEYU_ICON_INLINE} />
+              )}
               {item.label}
-              {item.value === props.defaultRate && <small>{t(props.locale, 'app.desktopTranscription.rateDefault')}</small>}
+              {item.value === props.defaultRate && (
+                <small>{t(props.locale, 'app.desktopTranscription.rateDefault')}</small>
+              )}
             </button>
           );
         })}
-        {props.onSaveDefault && <>
-          <button type="button" role="menuitem" disabled={props.rate === props.defaultRate} onClick={() => setSaveFailed(!props.onSaveDefault?.())}>
-            {tf(props.locale, 'app.desktopTranscription.rateSaveDefault', { rate: currentLabel })}
-          </button>
-          {saveFailed && <span role="alert">{t(props.locale, 'app.desktopTranscription.rateSaveFailed')}</span>}
-        </>}
+        {props.onSaveDefault && (
+          <>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={props.rate === props.defaultRate}
+              onClick={() => setSaveFailed(!props.onSaveDefault?.())}
+            >
+              {tf(props.locale, 'app.desktopTranscription.rateSaveDefault', { rate: currentLabel })}
+            </button>
+            {saveFailed && (
+              <span role="alert">{t(props.locale, 'app.desktopTranscription.rateSaveFailed')}</span>
+            )}
+          </>
+        )}
       </div>
     </details>
   );
@@ -150,9 +164,16 @@ export function DesktopZoomControls(
       </IconTipButton>
       <IconTipButton
         className="desktop-tx-icon"
-        label={t(locale, 'transcription.zoom.fitSelection')}
-        disabled={!canFitSelection}
-        onClick={props.onFitSelection}
+        label={t(
+          locale,
+          canFitSelection
+            ? 'transcription.zoom.fitSelection'
+            : 'transcription.zoom.fitSelectionNeedsUnit',
+        )}
+        aria-disabled={!canFitSelection || undefined}
+        onClick={() => {
+          if (canFitSelection) props.onFitSelection();
+        }}
       >
         <JieyuIcon name="Focus" aria-hidden className={JIEYU_ICON_INLINE} />
       </IconTipButton>
@@ -290,8 +311,12 @@ export function DesktopPlaybackControls({
 }) {
   const fixedSeek = playback.scopedControls && featureFlags.desktopReplayHotkeysV1Enabled;
   const seekLabel = (action: 'replayBack' | 'seekForward') => {
-    const label = t(locale, action === 'replayBack'
-      ? 'app.desktopTranscription.replayBack' : 'app.desktopTranscription.seekForward');
+    const label = t(
+      locale,
+      action === 'replayBack'
+        ? 'app.desktopTranscription.replayBack'
+        : 'app.desktopTranscription.seekForward',
+    );
     const shortcut = replayKeyHint(action);
     return shortcut
       ? tf(locale, 'app.desktopTranscription.replayHint', { label, shortcut })
@@ -318,19 +343,31 @@ export function DesktopPlaybackControls({
       </IconTipButton>
       <IconTipButton
         className="desktop-tx-icon"
-        label={fixedSeek ? seekLabel('replayBack') : t(locale, 'transcription.wave.toolbar.rewind10')}
+        label={
+          fixedSeek ? seekLabel('replayBack') : t(locale, 'transcription.wave.toolbar.rewind10')
+        }
         disabled={!playback.isReady}
         onClick={fixedSeek ? playback.replay?.replayBack : () => playback.seekBySeconds(-10)}
       >
-        <JieyuIcon name={fixedSeek ? "Rewind" : "SkipBack"} aria-hidden className={JIEYU_ICON_WAVE} />
+        <JieyuIcon
+          name={fixedSeek ? 'Rewind' : 'SkipBack'}
+          aria-hidden
+          className={JIEYU_ICON_WAVE}
+        />
       </IconTipButton>
       <IconTipButton
         className="desktop-tx-icon"
-        label={fixedSeek ? seekLabel('seekForward') : t(locale, 'transcription.wave.toolbar.forward10')}
+        label={
+          fixedSeek ? seekLabel('seekForward') : t(locale, 'transcription.wave.toolbar.forward10')
+        }
         disabled={!playback.isReady}
         onClick={fixedSeek ? playback.replay?.seekForward : () => playback.seekBySeconds(10)}
       >
-        <JieyuIcon name={fixedSeek ? "FastForward" : "SkipForward"} aria-hidden className={JIEYU_ICON_WAVE} />
+        <JieyuIcon
+          name={fixedSeek ? 'FastForward' : 'SkipForward'}
+          aria-hidden
+          className={JIEYU_ICON_WAVE}
+        />
       </IconTipButton>
       <DesktopRateControl
         locale={locale}
@@ -340,20 +377,22 @@ export function DesktopPlaybackControls({
         defaultRate={playback.scopedControls ? playback.defaultRate : undefined}
         onSaveDefault={playback.scopedControls ? playback.saveDefaultRate : undefined}
       />
-      {!playback.scopedControls && <IconTipButton
-        className="desktop-tx-icon"
-        disabled={noAudio}
-        aria-pressed={playback.loop}
-        label={t(
-          locale,
-          playback.loop
-            ? 'transcription.wave.toolbar.globalLoopOff'
-            : 'transcription.wave.toolbar.globalLoopOn',
-        )}
-        onClick={() => playback.setLoop(!playback.loop)}
-      >
-        <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE} />
-      </IconTipButton>}
+      {!playback.scopedControls && (
+        <IconTipButton
+          className="desktop-tx-icon"
+          disabled={noAudio}
+          aria-pressed={playback.loop}
+          label={t(
+            locale,
+            playback.loop
+              ? 'transcription.wave.toolbar.globalLoopOff'
+              : 'transcription.wave.toolbar.globalLoopOn',
+          )}
+          onClick={() => playback.setLoop(!playback.loop)}
+        >
+          <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE} />
+        </IconTipButton>
+      )}
       <label className="desktop-tx-volume">
         <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
         <input
@@ -381,17 +420,19 @@ export function DesktopPlaybackControls({
         <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
       ) : null}
       {followSlot ? <span ref={followSlot} className="desktop-paired-follow-slot" /> : null}
-      {onToggleCompact && <IconTipButton
-        className="desktop-tx-icon desktop-tx-compact"
-        aria-pressed={compact}
-        label={t(
-          locale,
-          compact ? 'app.desktopTranscription.compactOff' : 'app.desktopTranscription.compactOn',
-        )}
-        onClick={onToggleCompact}
-      >
-        <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
-      </IconTipButton>}
+      {onToggleCompact && (
+        <IconTipButton
+          className="desktop-tx-icon desktop-tx-compact"
+          aria-pressed={compact}
+          label={t(
+            locale,
+            compact ? 'app.desktopTranscription.compactOff' : 'app.desktopTranscription.compactOn',
+          )}
+          onClick={onToggleCompact}
+        >
+          <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
+        </IconTipButton>
+      )}
       {featureFlags.desktopTranscriptionAutoSegmentEnabled && !noAudio ? (
         <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
       ) : null}
@@ -404,6 +445,7 @@ export function DesktopPlaybackControls({
 export function DesktopWorkspaceZoom(props: {
   locale: Locale;
   textAxis?: boolean;
+  folded?: boolean;
   zoom: Pick<
     ReturnType<typeof useDesktopTranscriptionMediaController>,
     'zoomPercent' | 'fitPxPerSec' | 'maxZoomPercent' | 'zoomToPercent' | 'zoomToUnit'
@@ -411,21 +453,62 @@ export function DesktopWorkspaceZoom(props: {
   unit: DesktopPlaybackUnit | null;
 }) {
   const { locale, zoom, unit } = props;
+  const root = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useDismissDetails(root, !props.textAxis && zoom.fitPxPerSec > 0);
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      const node = root.current;
+      if (
+        event.key !== 'Escape' ||
+        !node?.open ||
+        !(event.target instanceof Node) ||
+        !node.contains(event.target)
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      node.open = false;
+      node.querySelector('summary')?.focus();
+    };
+    window.addEventListener('keydown', escape, true);
+    return () => window.removeEventListener('keydown', escape, true);
+  }, []);
   if (!(zoom.fitPxPerSec > 0)) return null;
+  const controls = (
+    <DesktopZoomControls
+      locale={locale}
+      zoomPercent={zoom.zoomPercent}
+      fitPxPerSec={zoom.fitPxPerSec}
+      maxZoomPercent={zoom.maxZoomPercent}
+      canFitSelection={unit !== null}
+      onFitAll={() => zoom.zoomToPercent(100, 0.5, 'fit-all')}
+      onFitSelection={() => {
+        if (unit) zoom.zoomToUnit(unit.startTime, unit.endTime);
+      }}
+      onZoomPercent={(percent) => zoom.zoomToPercent(percent, 0.5, 'custom')}
+    />
+  );
+  if (props.textAxis) return <div className="desktop-tx-text-zoom">{controls}</div>;
+  const label = t(locale, 'transcription.statusStrip.zoom');
+  const percent = Math.round(zoom.zoomPercent);
   return (
-    <div className={props.textAxis ? 'desktop-tx-text-zoom' : 'desktop-tx-zoom-dock'}>
-      <DesktopZoomControls
-        locale={locale}
-        zoomPercent={zoom.zoomPercent}
-        fitPxPerSec={zoom.fitPxPerSec}
-        maxZoomPercent={zoom.maxZoomPercent}
-        canFitSelection={unit !== null}
-        onFitAll={() => zoom.zoomToPercent(100, 0.5, 'fit-all')}
-        onFitSelection={() => {
-          if (unit) zoom.zoomToUnit(unit.startTime, unit.endTime);
-        }}
-        onZoomPercent={(percent) => zoom.zoomToPercent(percent, 0.5, 'custom')}
-      />
-    </div>
+    <details
+      ref={root}
+      data-testid="desktop-wave-zoom"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <IconTipTrigger label={`${label} · ${percent}%`} suspended={open} corner>
+        <summary className="desktop-tx-wave-control" aria-label={label}>
+          <DesktopWaveControlFace
+            icon="ZoomIn"
+            label={label}
+            value={`${percent}%`}
+            folded={Boolean(props.folded)}
+          />
+        </summary>
+      </IconTipTrigger>
+      <div className="desktop-tx-wave-zoom-options">{controls}</div>
+    </details>
   );
 }

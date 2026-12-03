@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T03:59:41.307Z",
-  "aggregate": "300a6724b767dbc3970cd31d113dfcb6338f3c2c78a26d59925af712245c1b3f",
+  "generatedAt": "2026-12-03T08:47:05.383Z",
+  "aggregate": "b46d4afb743f730d40b5a13d89affab14e36772eb6f15915b3f0e2be5e09c528",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -30,7 +30,8 @@
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-paired-reading.css": "6c1a1a6a578b67f7604eb33557c3663d37ad8d28ff7056d1061d1766e208d679",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
-    "src/styles/pages/desktop-transcription-workspace.css": "050f53b28b25f189450c757fcbecc34dbf18cf34cf4836bb97fbc98fb8f50e49",
+    "src/styles/pages/desktop-transcription-workspace.css": "d4e1f0597549dac3ff1fe21790d6fd0d8f14ca65cfae532bed95d9e91c2a0d2a",
+    "src/styles/pages/desktop-waveform-scroll.css": "da50c4f813b0dce6a2f6f5c1adf80e911072c4371d4562008922d7f1876b2e79",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
     "src/styles/pages/language-metadata-workspace.css": "920a61a590082eeb16c266158d43ed4fb01039e831553bd3d40e6b55547b93ec",
@@ -64,7 +65,7 @@
     "src/styles/panels/batch-operation.css": "cf7f5fca14a31155e31ff6e0395cdddec0d7ec54b99801f24d2ecee3d3192d55",
     "src/styles/panels/collaboration-conflict-drawer.css": "66f2e2c72d8b04abe69d048b13eb4bdc757373b5328bf989fe98324a2c00530f",
     "src/styles/panels/desktop-shortcut-settings.css": "bea5af2b93033e89cf4afcb326c7f25045cf8493a74f6a474cf430b8371bf78a",
-    "src/styles/panels/desktop-transcription-status.css": "5eb4a69071d9ee293ebff105887a26f112de006e9ba3e1ce97f8388c66b92b4e",
+    "src/styles/panels/desktop-transcription-status.css": "9b52290df381940d44dad32f49764608ecc72be8bb5436895ca0b74f19aa7520",
     "src/styles/panels/dev-error-aggregation.css": "673baa1939dae808b740dfe6a6be90bada1f120d936d4b6a7b29c3fec130103e",
     "src/styles/panels/layer-list.css": "681b05ec39c4afda73770ca07018ebb0315d9819b334c6be4fc16d1722cb6c66",
     "src/styles/panels/left-rail-project-hub.css": "a751274f6b5821b41b91497dcfeb4873c5733b8b635a4da14b0f4ec34e183810",

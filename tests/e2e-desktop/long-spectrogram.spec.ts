@@ -5,7 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { openWaveformZoom, launch, stubFolderDialog } from './project-flow.fixtures';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`long recording loads spectral tiles only in spectrum modes: ${locale}`, async () => {
@@ -15,8 +15,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     cpSync(folder, copy, { recursive: true });
     rmSync(join(copy, '.jieyu.lock'), { force: true });
     const audio = join(copy, 'clip.wav');
-    const ffmpeg = process.env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ??
-      process.env.JIEYU_DESKTOP_FFMPEG_PATH ?? '/usr/bin/ffmpeg';
+    const ffmpeg =
+      process.env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ??
+      process.env.JIEYU_DESKTOP_FFMPEG_PATH ??
+      '/usr/bin/ffmpeg';
     execFileSync(
       ffmpeg,
       [
@@ -62,7 +64,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const controls = page.getByTestId('desktop-wave-left-controls');
       const view = controls.getByTestId('desktop-view');
       const menu = view.locator('summary');
-      const gainTrigger = controls.locator('.desktop-tx-wave-gain-details summary');
+      const gainTrigger = controls.getByTestId('desktop-wave-gain').locator('summary');
       await expect(
         page.getByTestId('desktop-playback-bar').getByTestId('desktop-view'),
       ).toHaveCount(0);
@@ -72,7 +74,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         [/^(Split view|分屏)$/, true],
       ] as const) {
         await menu.click();
-        await expect(view.getByRole('menu')).toHaveCSS('flex-direction', 'row');
+        await expect(view.getByRole('menu')).toHaveCSS('display', 'grid');
         await view.getByRole('menuitemradio', { name: mode }).click();
         await expect(menu).toBeFocused();
         await expect(gainTrigger).toHaveCount(hasGain ? 1 : 0);
@@ -87,7 +89,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           )
           .toBe(true);
       }
-      await page.locator('.desktop-tx-zoom-dock').hover({ force: true });
+      await openWaveformZoom(page);
       const slider = page.locator('.desktop-tx-zoom-slider');
       const zoomBox = await slider.boundingBox();
       if (!zoomBox) throw new Error('zoom slider missing');
@@ -225,10 +227,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ).toHaveAttribute('aria-pressed', 'false');
       await page.locator('.desktop-tx-header-fold').click();
       await expect(controls.locator('.desktop-tx-wave-control-label')).toHaveCount(0);
-      await expect(menu).toHaveCSS('height', '28px');
-      await expect(gainTrigger).toHaveCSS('height', '28px');
+      await expect(menu).toHaveCSS('height', '32px');
+      await expect(gainTrigger).toHaveCSS('height', '32px');
       await gainTrigger.click();
-      await expect(controls).toHaveCSS('width', '96px');
+      await expect(controls).toHaveCSS('width', '48px');
       const band = page.locator('.desktop-tx-wave-host');
       const gainOutput = controls.locator('output');
       const triggerBounds = await gainTrigger.boundingBox();
@@ -239,10 +241,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           outputBounds &&
           bandBounds &&
           triggerBounds.x + triggerBounds.width < outputBounds.x &&
-          outputBounds.x + outputBounds.width < bandBounds.x,
+          outputBounds.x > bandBounds.x,
       ).toBe(true);
       const baseVolume = await audioElement.evaluate((audio) => (audio as HTMLAudioElement).volume);
-      const gain = controls.locator('input[type="range"]');
+      const gain = controls.getByTestId('desktop-wave-gain').locator('input[type="range"]');
       await expect(samples).toHaveAttribute('data-ready', 'true');
       const visibleInUpperBand = () =>
         samples.evaluate((canvas) => {
@@ -253,7 +255,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           return row?.some((alpha, index) => index % 4 === 3 && alpha > 0);
         });
       await expect.poll(visibleInUpperBand).toBe(true);
-      await expect(gain).toHaveCSS('writing-mode', 'vertical-lr');
+      await expect(gain).toHaveCSS('writing-mode', 'horizontal-tb');
       await gain.press('Home');
       await expect(gain).toHaveValue('0.25');
       await expect.poll(visibleInUpperBand).toBe(false);

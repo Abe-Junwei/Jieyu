@@ -1,5 +1,4 @@
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
-import { applyTimelineViewportScroll } from '../utils/applyTimelineViewportScroll';
 import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useWaveSurfer, type UseWaveSurferOptions } from '../hooks/media/useWaveSurfer';
@@ -11,34 +10,16 @@ import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
 import type { WaveformVisualStyle } from '../utils/waveformVisualStyle';
 
 import { featureFlags } from '../ai/config/featureFlags';
-import { desktopRangeActions, desktopReplayActions, desktopSelectionRange, useDesktopPlaybackRate, useDesktopRangeLoop } from './desktopPlaybackPreferences';
-
-export interface DesktopPlaybackUnit {
-  id: string;
-  speakerId?: string | null;
-  startMs?: number | null;
-  endMs?: number | null;
-  startTime: number;
-  endTime: number;
-  text: string;
-  confidence?: number | null;
-  skipProcessing?: boolean;
-  /** False when the unit has no stored interval. Pixel text geometry lives separately. */
-  timed?: boolean;
-  pendingGroup?: string;
-}
-
-export function formatPlaybackTime(seconds: number): string {
-  const totalMs = Math.max(0, Math.round(seconds * 1000));
-  const ms = totalMs % 1000;
-  const totalSec = Math.floor(totalMs / 1000);
-  const s = totalSec % 60;
-  const m = Math.floor(totalSec / 60) % 60;
-  const h = Math.floor(totalSec / 3600);
-  const pad = (n: number, width = 2) => String(n).padStart(width, '0');
-  return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(ms, 3)}`;
-}
-
+import {
+  desktopPlaybackRegions,
+  type DesktopPlaybackUnit,
+  desktopRangeActions,
+  desktopReplayActions,
+  desktopSelectionRange,
+  useDesktopPlaybackRate,
+  useDesktopRangeLoop,
+} from './desktopPlaybackPreferences';
+export { formatPlaybackTime, type DesktopPlaybackUnit } from './desktopPlaybackPreferences';
 export function useDesktopTranscriptionMediaController(input: {
   mediaUrl: string | null;
   manuscriptId?: string | undefined;
@@ -56,12 +37,24 @@ export function useDesktopTranscriptionMediaController(input: {
   const { gain } = useDesktopWavePreferences();
   const scopedControls = featureFlags.desktopPlaybackControlsV1Enabled;
   const { defaultRate, playbackRate, setPlaybackRate, saveDefaultRate } = useDesktopPlaybackRate(
-    scopedControls, input.manuscriptId, input.mediaUrl,
+    scopedControls,
+    input.manuscriptId,
+    input.mediaUrl,
   );
-  const [rangeMode, setRangeMode] = useState<'once' | 'loop' | null>(null), [auditionRange, setAuditionRange] = useState<{start: number; end: number} | null>(null);
-  const selectionRange = useMemo(() => desktopSelectionRange(input.units,
-    input.selectedUnitIds?.length ? input.selectedUnitIds : input.selectedUnitId ? [input.selectedUnitId] : [],
-  ), [input.selectedUnitId, input.selectedUnitIds, input.units]);
+  const [rangeMode, setRangeMode] = useState<'once' | 'loop' | null>(null),
+    [auditionRange, setAuditionRange] = useState<{ start: number; end: number } | null>(null);
+  const selectionRange = useMemo(
+    () =>
+      desktopSelectionRange(
+        input.units,
+        input.selectedUnitIds?.length
+          ? input.selectedUnitIds
+          : input.selectedUnitId
+            ? [input.selectedUnitId]
+            : [],
+      ),
+    [input.selectedUnitId, input.selectedUnitIds, input.units],
+  );
   const [volume, setVolume] = useState(1);
   const [loop, setLoop] = useState(false);
   const [zoomPercent, setZoomPercent] = useState(100);
@@ -76,22 +69,7 @@ export function useDesktopTranscriptionMediaController(input: {
   const selectedRef = useRef(input.selectedUnitId);
   unitsRef.current = input.units;
   selectedRef.current = input.selectedUnitId;
-  const regions = useMemo(
-    () =>
-      input.units.flatMap((unit) =>
-        unit.timed === false
-          ? []
-          : [
-              {
-                id: unit.id,
-                start: unit.startTime,
-                end: unit.endTime,
-                ...(unit.skipProcessing === true ? { skipProcessing: true } : {}),
-              },
-            ],
-      ),
-    [input.units],
-  );
+  const regions = useMemo(() => desktopPlaybackRegions(input.units), [input.units]);
   const activeRegionIds = useMemo(
     () => new Set(input.selectedUnitIds ?? (input.selectedUnitId ? [input.selectedUnitId] : [])),
     [input.selectedUnitId, input.selectedUnitIds],
@@ -102,6 +80,9 @@ export function useDesktopTranscriptionMediaController(input: {
     mediaUrl: input.mediaUrl ?? undefined,
     regions,
     activeRegionIds,
+    ...(featureFlags.desktopWaveformPlaybackScrollV1Enabled
+      ? { autoScrollDuringPlayback: false, syncPlaybackClock: true }
+      : {}),
     globalLoop: !scopedControls && loop,
     segmentLoop: scopedControls && rangeMode === 'loop',
     stopAtSegmentEnd: scopedControls,
@@ -116,7 +97,8 @@ export function useDesktopTranscriptionMediaController(input: {
     regionEdgeColor: 'color-mix(in srgb, var(--text-primary) 22%, transparent)',
     regionsInteractive: false,
     waveformDisplayMode,
-    waveformVisualStyle, amplitudeScale: gain,
+    waveformVisualStyle,
+    amplitudeScale: gain,
     onRegionClick: (regionId, clickTime, event) => {
       const unit = unitsRef.current.find((item) => item.id === regionId);
       if (unit) {
@@ -140,6 +122,8 @@ export function useDesktopTranscriptionMediaController(input: {
     fitPxPerSec > 0 ? Math.max(200, Math.ceil((2000 / fitPxPerSec) * 100)) : 200;
   const zoomPxPerSec = fitPxPerSec > 0 ? Math.max(1e-9, fitPxPerSec * (zoomPercent / 100)) : 0;
   const viewport = useTimelineViewport({
+    playbackScrollEnabled: featureFlags.desktopWaveformPlaybackScrollV1Enabled,
+    playbackScrollScope: `${input.manuscriptId ?? ''}:${input.mediaUrl ?? ''}`,
     waveCanvasRef: viewportRef,
     ...(input.waveformWheelCaptureRootRef
       ? { waveformWheelCaptureRootRef: input.waveformWheelCaptureRootRef }
@@ -175,24 +159,47 @@ export function useDesktopTranscriptionMediaController(input: {
     if (!(duration > 0 && width > 0)) return null;
     return ((clientX - host.getBoundingClientRect().left + ws.getScroll()) / width) * duration;
   };
-  const { setVolume: applyVolume, setPlaybackRate: applyRate } = player;
+  const { setVolume: applyVolume, setPlaybackRate: applyRate, stop, playRegion } = player;
   seekToRef.current = player.seekTo;
   const playRegionRef = useRef(player.playRegion);
   playRegionRef.current = player.playRegion;
-  const { stop, playRegion } = player;
-  const { playSegment, playRange, endRange, togglePlayback, toggleRangeLoop } = desktopRangeActions({
-    scopedControls, selectionRange, rangeMode, setRangeMode, stop, playRegion: (start, end) => { setAuditionRange({start, end}); playRegion(start, end); },
-    isReady: player.isReady, toggle: player.togglePlayback,
-    legacyPlay: () => {
-      const selected = unitsRef.current.find(unit => unit.id === selectedRef.current);
-      if (selected) playRegionRef.current(selected.startTime, selected.endTime, true);
+  const { playSegment, playRange, endRange, togglePlayback, toggleRangeLoop } = desktopRangeActions(
+    {
+      scopedControls,
+      selectionRange,
+      rangeMode,
+      setRangeMode,
+      stop,
+      playRegion: (start, end) => {
+        setAuditionRange({ start, end });
+        playRegion(start, end);
+      },
+      isReady: player.isReady,
+      toggle: player.togglePlayback,
+      legacyPlay: () => {
+        const selected = unitsRef.current.find((unit) => unit.id === selectedRef.current);
+        if (selected) playRegionRef.current(selected.startTime, selected.endTime, true);
+      },
     },
-  });
+  );
   useDesktopRangeLoop({
-    scopedControls, rangeMode, setRangeMode, selectionRange, stop, playRegion,
-    manuscriptId: input.manuscriptId, mediaUrl: input.mediaUrl, selectedUnitId: input.selectedUnitId,
+    scopedControls,
+    rangeMode,
+    setRangeMode,
+    selectionRange,
+    stop,
+    playRegion,
+    manuscriptId: input.manuscriptId,
+    mediaUrl: input.mediaUrl,
+    selectedUnitId: input.selectedUnitId,
   });
-  const replay = desktopReplayActions(scopedControls && featureFlags.desktopReplayHotkeysV1Enabled, player.isReady, player.seekWholeRecording, () => setRangeMode(null), endRange);
+  const replay = desktopReplayActions(
+    scopedControls && featureFlags.desktopReplayHotkeysV1Enabled,
+    player.isReady,
+    player.seekWholeRecording,
+    () => setRangeMode(null),
+    endRange,
+  );
   usePlaybackHotkeys({ playPause: togglePlayback, playSegment, replay });
 
   useEffect(() => {
@@ -226,12 +233,14 @@ export function useDesktopTranscriptionMediaController(input: {
   }, [player.instanceRef, player.isReady, zoomPxPerSec]);
 
   return {
+    playbackScroll: viewport.playbackScroll,
     waveformRef: player.waveformRef,
     instanceRef: player.instanceRef,
     spectrogramRef: player.spectrogramRef,
     loadError: player.loadError,
     peakOverview,
     spectrumMediaUrl: peakOverview ? input.mediaUrl : null,
+    hasAudio: input.mediaUrl !== null,
     isReady: player.isReady,
     isPlaying: player.isPlaying,
     duration: player.duration,
@@ -258,19 +267,7 @@ export function useDesktopTranscriptionMediaController(input: {
     zoomToUnit: viewport.zoomToUnit,
     centerUnit: (unit: DesktopPlaybackUnit) => {
       if (unit.timed === false || !player.isReady || !(zoomPxPerSec > 0)) return;
-      const targetScrollLeftPx = Math.max(
-        0,
-        ((unit.startTime + unit.endTime) / 2) * zoomPxPerSec - waveWidth / 2,
-      );
-      const next = applyTimelineViewportScroll({
-        tier: input.tierContainerRef.current,
-        ws: player.instanceRef.current,
-        documentSpanSec: spanSec,
-        mediaDurSec: player.duration,
-        zoomPxPerSec,
-        targetScrollLeftPx,
-      });
-      setScrollLeftPx(next.viewportScrollLeftPx);
+      viewport.playbackScroll.revealTime((unit.startTime + unit.endTime) / 2);
     },
     playbackRate,
     volume,
@@ -288,11 +285,14 @@ export function useDesktopTranscriptionMediaController(input: {
     scopedControls,
     defaultRate,
     selectionRange,
-    rangeMode, auditionRange: rangeMode === 'once' ? auditionRange : null,
+    rangeMode,
+    auditionRange: rangeMode === 'once' ? auditionRange : null,
     endRange,
     toggleRangeLoop,
     saveDefaultRate,
-    playSegment, playRange, replay,
+    playSegment,
+    playRange,
+    replay,
     seekBySeconds: player.seekBySeconds,
     seekTo: player.seekTo,
     timeAtClientX,

@@ -5,12 +5,17 @@ import '../../styles/panels/desktop-transcription-status.css';
 export const DesktopTranscriptionStatusHost = createContext<{
   target: HTMLDivElement | null;
   setTarget: (target: HTMLDivElement | null) => void;
+  waveformTarget?: HTMLSpanElement | null;
+  setWaveformTarget?: (target: HTMLSpanElement | null) => void;
 } | null>(null);
 
 export function DesktopTranscriptionStatusProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
+  const [waveformTarget, setWaveformTarget] = useState<HTMLSpanElement | null>(null);
   return (
-    <DesktopTranscriptionStatusHost.Provider value={{ target, setTarget }}>
+    <DesktopTranscriptionStatusHost.Provider
+      value={{ target, setTarget, waveformTarget, setWaveformTarget }}
+    >
       {children}
     </DesktopTranscriptionStatusHost.Provider>
   );
@@ -49,6 +54,7 @@ export function DesktopTranscriptionStatusBar(props: {
             ? tf(locale, 'app.transcriptionStatus.selection', { count: props.selectedCount })
             : '')}
       </span>
+      <span className="pnl-transcription-status__waveform" ref={host?.setWaveformTarget} />
       <span className="pnl-transcription-status__position">
         {props.index > 0
           ? tf(locale, 'app.desktopTranscription.segmentPlace', {
