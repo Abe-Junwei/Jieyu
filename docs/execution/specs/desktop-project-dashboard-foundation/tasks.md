@@ -16,7 +16,7 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 - [x] [ADR-0155](../../../adr/0155-dashboard-creation-format.md)定精确DDL、候选版本／完整hash与库／包拒绝矩阵；SQL探针验证约束、循环导入排序方案和SQLite关闭重开，非产品流程验收。
 - [x] 创建故障实验按[ADR-0157](../../../adr/0157-creation-failure-abandonment-and-record-retention.md)修正真实link注错／脏页对照、放弃出口／记录清理和摘要规范；不勾F1产品交付。
 - [x] 核1c实际退出基线：#710全绿合并后本地main／origin/main同为da0e342d；1c中英8项在完整desktop-flow通过，范围与未退出事项见design §7。
-- [ ] 独立Pixso页179:706已选B布局；明暗／窄窗／长多语和交互状态见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)。先前68帧检查遗漏创建外壳；已撤回全页尺寸，16个表单改用Modal实例及Auto Layout，已独立静态复核；另27个状态板已改为25个Modal＋2个Toast，撤回说明板外壳例外并补做复核；仍待用户确认整套精稿及实施Plan。
+- [ ] 独立Pixso页179:706已选B；整页68张已逐图复核，41个Modal内容高度／85vh、表单间距、6菜单、图标热区和关闭／取消／IME合同统一；修正最近页横幅、状态页入口丢失及Toast遮挡，节点见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)。仅静态设计及属性读回，原型／真实焦点与业务行为待实施；整套精稿及实施Plan仍待用户确认。
 
 ## 实施单元（各项按半天左右验收，超时再拆）
 
