@@ -15,7 +15,7 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 - [x] 核现创建／空目录初始化／语言schema／sessionEdit与宿主目录；准确落位、失败协议和验证矩阵写入design。
 - [x] [ADR-0155](../../../adr/0155-dashboard-creation-format.md)定精确DDL、候选版本／完整hash与库／包拒绝矩阵；SQL探针验证约束、循环导入排序方案和SQLite关闭重开，非产品流程验收。
 - [x] 创建故障实验按[ADR-0157](../../../adr/0157-creation-failure-abandonment-and-record-retention.md)修正真实link注错／脏页对照、放弃出口／记录清理和摘要规范；不勾F1产品交付。
-- [ ] 核1c实际退出基线。
+- [x] 核1c实际退出基线：#710全绿合并后本地main／origin/main同为da0e342d；1c中英8项在完整desktop-flow通过，范围与未退出事项见design §7。
 - [ ] 绘Dashboard、最近项目及项目／稿件表单Pixso精稿；MCP结构与截图对照、用户确认实施Plan后开工。
 
 ## 实施单元（各项按半天左右验收，超时再拆）

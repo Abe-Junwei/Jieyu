@@ -74,7 +74,7 @@ project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去
 
 ## 6. UI准入、任务和验证
 
-精确DDL及格式ADR已定并通过SQL探针；创建发布实验已通过，1c基线、Pixso精稿与用户实施Plan确认仍是开工门，status保draft。只读协调D11归查询执行，本片与1d-5均不创建observer。
+精确DDL及格式ADR已定并通过SQL探针；创建发布实验已通过，1c基线已按§7核销；Pixso精稿与用户实施Plan确认仍是开工门，status保draft。只读协调D11归查询执行，本片与1d-5均不创建observer。
 创建实验：`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`，32项合成故障／真实SIGKILL通过，仅本机文件协议，不冒充F1或Electron验收；跨平台及设备级故障仍是实施验证。
 UI精稿对照：旧首页任务组织已核；新Dashboard、项目／稿件表单、最近页／恢复失败、长多语／无ISO／缺字段、保存失败／未知／取消焦点尚无新精稿。须按DESIGN／tokens绘制并MCP读结构＋截图审阅后写对照，不能把技术定稿当视觉通过。
 现有回归：`npx vitest run src/db/desktop/openProject.test.ts src/db/desktop/projectIdentity.test.ts src/db/desktop/projectRead.test.ts src/db/desktop/editReceipts.test.ts src/db/desktop/unitTextUndo.test.ts src/pages/DesktopProjectReadPage.test.tsx`；新增projectMetadata/projectLanguages/layerLanguages/projectCreation/projectOverview/sessionHistory及宿主recentProjects同名测试。
@@ -82,3 +82,10 @@ DDL设计探针：`node scripts/check-desktop-1d1-format-proposal.mjs`，仅SQL�
 必须测注册业务入口写→undo/redo→关闭重开；两稿共享步骤任一后改拒绝、redo身份不变、旧revision拒绝、分支清理／文件持有、IME跨多次保存；创建同名竞争／发布中断／回执失败／响应丢失，旧格式／旧包原件hash不变及完整交换／备份读回。
 Electron新增1d-1命名用例：多语无ISO填表→取消零提交／重放→修改信息→快捷撤销→关会话重开→启动恢复／锁占用回退；原直接建段、1c切稿对读播放回归。仅相关用例本机隐藏运行，全套交CI。
 依赖及D01/D02销账只见[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)／[账本](../../governance/project-workspace-forwarded-scope.md)；本片历史基础退出不勾D10面板完成。
+
+
+## 7. 1c实际基线核销（2026-12-03）
+
+[PR #710](https://github.com/Abe-Junwei/Jieyu/pull/710)在head `6cf3fd8c`全绿后合并为`da0e342d`，本地main与origin/main已快进到同一提交；本片后续从该基线另分支推进。[完整desktop-flow](https://github.com/Abe-Junwei/Jieyu/actions/runs/47084462283/job/144176674368)207通过／3项条件跳过，`playback-views.spec.ts`的1c-1/2/3和`paired-reading.spec.ts`的1c-4a/4b中英8项实际通过，未以skip冒充覆盖；quality、Chromium、三平台smoke及文档门均过。
+`src/ai/config/featureFlags.ts`中播放控件／JKL／对读按既有用户决定默认开启，新波形滚屏默认关闭；后者一周观察／后续放量、1b观察及旧台账仍独立保留，不据本门关闭。此前用户手测证据沿1c原tasks，本轮新增证据为CI与本机合成Electron，不冒充新增用户验收或Windows完整UI验收。
+运行时`src/db/desktop/schema.ts`仍为36；37及创建恢复／历史基础仍是本片设计与实施任务。此门只解除“核1c基线”，Pixso新精稿和用户实施Plan确认仍未通过，不提前勾产品功能或前移销账。

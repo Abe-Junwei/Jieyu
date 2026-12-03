@@ -11,7 +11,7 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 
 ## 1. 范围与状态
 
-产品决定已确认：[ADR-0153](../../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md)；技术形状见design，精确DDL／格式合同已落ADR-0155；创建发布协议／故障实验见ADR-0156，1c基线、精稿及实施Plan确认仍是开工门。顺序只见[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)，本片独立验收，不等其余四片一起关账。
+产品决定已确认：[ADR-0153](../../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md)；技术形状见design，精确DDL／格式合同已落ADR-0155；创建发布协议／故障实验见ADR-0156，1c基线已核销（design §7），精稿及实施Plan确认仍是开工门。顺序只见[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)，本片独立验收，不等其余四片一起关账。
 - 产品首个页面Dashboard，参考旧首页任务组织重新设计；当前项目概览、资料入口、最近项目及继续工作。
 - 启动自动打开上次项目进入Dashboard；失效路径、断卷、写锁占用退回最近列表并说明，不强开、不自动删除记录。
 - 新项目必填名称、保存位置、至少一个对象语言和工作语言，两组均多选；正字法与英文备用名可选，无ISO代码可登记。
