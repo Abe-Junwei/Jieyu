@@ -255,6 +255,26 @@
       "tiers": ["full"],
       "goldenTaskCount": 0,
       "trajectorySignals": []
+    },
+    {
+      "id": "desktop-hour-media-routing",
+      "name": "Review #707: long media route agrees with the decoder duration contract",
+      "command": "npx vitest run src/db/desktop/mediaUrl.test.ts",
+      "category": "workflow",
+      "evalSuite": "regression",
+      "tiers": ["smoke", "full"],
+      "goldenTaskCount": 0,
+      "trajectorySignals": []
+    },
+    {
+      "id": "desktop-replay-shortcut-conflicts",
+      "name": "Review #708: settings reject JKL collisions and preserve effective dispatch",
+      "command": "npx vitest run src/pages/DesktopShortcutSettings.helpers.test.ts src/pages/DesktopShortcutSettings.test.tsx",
+      "category": "workflow",
+      "evalSuite": "regression",
+      "tiers": ["smoke", "full"],
+      "goldenTaskCount": 0,
+      "trajectorySignals": []
     }
   ]
 }

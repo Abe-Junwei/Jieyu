@@ -144,6 +144,30 @@ it('cancels pending input and blocks an overlapping binding without dismissing s
   expect(loadUserOverrides().has('playSegment')).toBe(false);
 });
 
+it.each([
+  ['j', 'replayBack'],
+  ['k', 'pausePlayback'],
+  ['l', 'seekForward'],
+] as const)(
+  'rejects saving %s over replay and preserves dispatch after reopening settings',
+  (key, action) => {
+    const view = openSettings();
+    const original = keyValue('Delete segment');
+    const editor = edit('Delete segment');
+    fireEvent.keyDown(editor.input, { key });
+    expect(within(editor.dialog).getByText(/Already used by/)).toBeVisible();
+    expect(editor.save).toBeDisabled();
+    fireEvent.click(editor.save);
+    expect(loadUserOverrides().has('deleteSegment')).toBe(false);
+    view.unmount();
+    const reopened = openSettings();
+    expect(keyValue('Delete segment')).toBe(original);
+    reopened.unmount();
+    expect(playbackKeyAction(new KeyboardEvent('keydown', { key }), true)).toBe(action);
+    expect(edgeKeyAction(new KeyboardEvent('keydown', { key }))).toBeNull();
+  },
+);
+
 it('keeps failed input and previous binding so saving can be retried', () => {
   openSettings();
   const editor = edit();
