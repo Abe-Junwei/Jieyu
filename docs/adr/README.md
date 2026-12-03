@@ -3,7 +3,7 @@ title: ADR 目录说明
 doc_type: adr-index
 status: accepted
 owner: repo
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-03
 source_of_truth: decision-index
 ---
 
@@ -13,11 +13,21 @@ source_of_truth: decision-index
 
 ## 编号
 
-下一号是 **0152**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+下一号是 **0158**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 `adr-*` 那一组自称 ADR-001–007，序列已关闭。
 
 0058 有两份，文件名不同，不改名：`0058-card-sqlite-file.md` 记卡片语义，`0058-indexeddb-two-layer-placement.md` 记 IndexedDB 归层。引用时写文件名。
+
+[ADR-0157](./0157-creation-failure-abandonment-and-record-retention.md)修正真实link失败点、未知放弃出口／本机记录清理、摘要编码及创建执行进程；不支持硬链接的位置本轮拒绝创建。
+
+[ADR-0156](./0156-project-creation-publication-recovery.md)记录1d-1创建发布／中断恢复／未知结果协议和故障实验，产品入口尚未接入。
+
+[ADR-0155](./0155-dashboard-creation-format.md)固定1d-1候选DDL／格式37、项目回执和交换导入约束；产品尚未切换格式。
+
+[ADR-0154](./0154-workspace-foundation-format-and-coordination.md)明确历史底座归1d-1、逐片格式准入与D11归查询协调。
+
+[ADR-0153](./0153-project-workspace-five-slices-and-multilingual-assets.md)记录项目工作区五片、资料生命周期与句内多语言的局部新决定；原ADR-0134／0095未被替代的条款继续有效。
 
 ## 桌面存储：当前有效条款
 

@@ -84,20 +84,20 @@
         {
           "id": "project-language-lists",
           "name": "项目语言列表",
-          "owner": "3b",
-          "ref": "ADR-0134 §5"
+          "owner": "1d-1",
+          "ref": "ADR-0153 / ADR-0154"
         },
         {
           "id": "project-file-browser",
           "name": "项目文件浏览器",
-          "owner": "1d",
-          "ref": "ADR-0134 §9"
+          "owner": "1d-1",
+          "ref": "ADR-0153 / ADR-0154"
         },
         {
           "id": "project-overview",
           "name": "项目概览（录音数、时长、文稿统计）",
-          "owner": "1d",
-          "ref": "ADR-0134 §9"
+          "owner": "1d-1",
+          "ref": "ADR-0153 / ADR-0154"
         },
         {
           "id": "project-delete",
@@ -251,8 +251,8 @@
         {
           "id": "undo-history-panel",
           "name": "撤销历史面板",
-          "owner": "1d",
-          "ref": "ADR-0134 §9"
+          "owner": "1d-5",
+          "ref": "ADR-0153 / ADR-0154"
         },
         {
           "id": "notes",
@@ -275,14 +275,14 @@
         {
           "id": "layer-metadata",
           "name": "层元数据（治理、互通、结构）",
-          "owner": "1d",
-          "ref": "ADR-0134 §9"
+          "owner": "1d-3",
+          "ref": "ADR-0153 / ADR-0154"
         },
         {
           "id": "unit-record-fields",
           "name": "语段记录字段",
-          "owner": "1d",
-          "ref": "ADR-0134 §9"
+          "owner": "1d-3",
+          "ref": "ADR-0153 / ADR-0154"
         },
         {
           "id": "search-replace",
@@ -510,9 +510,9 @@
         },
         {
           "id": "attachments",
-          "name": "词条附件",
-          "owner": "3",
-          "ref": "docs/execution/specs/desktop-lexicon-complete-editor/requirements.md"
+          "name": "词条资料附件关联／导入预览删除（专用媒体和编辑表单仍归3）",
+          "owner": "1d-2",
+          "ref": "ADR-0153 / ADR-0154"
         },
         {
           "id": "citations-jump",
@@ -523,6 +523,12 @@
         {
           "id": "token-lexeme-link",
           "name": "标注词与词条关联",
+          "owner": "3",
+          "ref": "docs/execution/specs/desktop-lexicon-complete-editor/requirements.md"
+        },
+        {
+          "id": "attachment-editor-integration",
+          "name": "词典专用媒体／发音例句和附件编辑表单融合（不重复1d-2通用资料闭环）",
           "owner": "3",
           "ref": "docs/execution/specs/desktop-lexicon-complete-editor/requirements.md"
         }

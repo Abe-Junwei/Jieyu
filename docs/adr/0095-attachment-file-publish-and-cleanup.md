@@ -12,6 +12,8 @@ depends_on:
 
 # ADR 0095：附件文件发布与最后引用收尾
 
+> 当前修订：见[ADR-0154](./0154-workspace-foundation-format-and-coordination.md)。第2／3条所有者、第6／8条零链接收尾及第4条kind扩展按ADR-0153与后续1d-2格式ADR局部修订；哈希发布、根内校验和未知身份保留继续有效。
+
 ## 状态
 
 accepted。用户 2026-10-27 确认本篇为 M5-H 的 R5 状态机，并确认本域列的空值（R6）。`attachment_files` 与 `attachment_links` 已写入 schema.ts。发布先落哈希文件再提交登记；解除最后一条链接提交 `cleanup_pending`，收尾失败或结果未知保留文件行。旧文件只拒绝。不打开词典附件界面。Dexie 的 `lexeme_assets` 仍是浏览器库里的行内 Blob，不作为桌面项目的附件存储。

@@ -1,0 +1,47 @@
+---
+title: 1d-1 Dashboard与创建流程 tasks
+doc_type: execution-spec-tasks
+status: draft
+owner: repo
+last_reviewed: 2026-12-03
+source_of_truth: desktop-project-dashboard-foundation-spec
+---
+
+# Tasks — 1d-1
+
+## 技术定稿与开工门
+
+- [x] 产品访谈落ADR-0153，按[ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)明确历史底座、格式政策／语言表形状和D11移交。
+- [x] 核现创建／空目录初始化／语言schema／sessionEdit与宿主目录；准确落位、失败协议和验证矩阵写入design。
+- [x] [ADR-0155](../../../adr/0155-dashboard-creation-format.md)定精确DDL、候选版本／完整hash与库／包拒绝矩阵；SQL探针验证约束、循环导入排序方案和SQLite关闭重开，非产品流程验收。
+- [x] 创建故障实验按[ADR-0157](../../../adr/0157-creation-failure-abandonment-and-record-retention.md)修正真实link注错／脏页对照、放弃出口／记录清理和摘要规范；不勾F1产品交付。
+- [ ] 核1c实际退出基线。
+- [ ] 绘Dashboard、最近项目及项目／稿件表单Pixso精稿；MCP结构与截图对照、用户确认实施Plan后开工。
+
+## 实施单元（各项按半天左右验收，超时再拆）
+
+- [ ] A1 按ADR-0155落语言表／默认复合FK、metadata_revision及项目级回执；冻结记录、受控样本、SQL约束反例及独立schema合同同步。
+- [ ] A2 projectLanguages／layerLanguages：双角色列表、无ISO最小登记、每语言正字法／默认一致性；注册入口事务与重开读回。
+- [ ] A3 projectMetadata及稿件信息patch／expectedRevision；回执重放／异载荷拒绝／删除使用中语言阻断。
+- [ ] H1 sessionHistory稳定frameId、scope索引和revision；适配sessionEdit且redo同ID，项目栈及各稿栈独立。
+- [ ] H2 跨对象共享frame／后改拒绝、候选提交发布、共享redo失效与文件持有；事务／回执失败所有栈不动。
+- [ ] H3 正文编辑事件分组／IME／粘贴、基本快捷撤销重做；500ms保存不切组。基础不等面板片。
+- [ ] A4 新稿Configured事务：稿件＋起始层集合＋列表＋回执，已有／导入／无录音三路；撤销创建保后续使用。
+- [ ] F1 按ADR-0156／0157接独立创建执行进程、宿主新项目目录授权／创建协调锁／持久意图／排他发布／恢复状态；取消、同名竞争、发布中断及重放不覆盖已有目录。
+- [ ] F1验证：候选37用真实better-sqlite3＋宿主IPC重跑故障矩阵，核原生模块打包和主窗口响应；不能拿Node实验或36基线替代。
+- [ ] F1记录：未知放弃／90天终态压缩／小墓碑／显式清理代次失效，不删项目或按年龄清未决项。
+- [ ] F2 recentProjects版本化私有文件、损坏保原件／串行发布、重定位身份与隐私；写失败不误报正文失败。
+- [ ] Q1 只读project.overview一致读模型；媒体去重／缺失区别0，现资料导航不伪造新库总量。
+- [ ] U1 Dashboard和创建controller／表单按精稿接线；所有旧生产创建入口统一准入，迟到不切旧项目。
+- [ ] U2 启动恢复／失败回最近页、prepared切项目、离开守卫、字典／键盘／焦点；建段无新增确认。
+- [ ] X1 项目包交换／dailyBackup及层读写适配：延迟边排序、精确表列／业务核验、JYT项目回执过滤、跨格式旧备份保护；语言关联与默认往返／重开读回，旧库和旧包拒绝原字节不变。
+
+## 每片退出门
+
+- [ ] 历史基础H1–H3为本片硬退出：稳定ID、版本、项目栈、共享记录及真实项目／稿件入口undo/redo通过；不以mock次数替业务结果。
+- [ ] `npm run typecheck`及design指定现有／新增定向Vitest；记录实际注册入口、故障注入与关闭重开证据。
+- [ ] `npm run check:changed`、`check:architecture-guard`、`check:desktop-selectors`、`check:docs-governance`、`check:dev-agent-workflow-verify`、`check:agent-evals:smoke`及`check:old-path-exit`。
+- [ ] 中英／明暗／窄窗／键盘／取消失败未知的相关隐藏Electron；CI desktop-flow及仍有效Chromium门，原建段／1c不回退。
+- [ ] 新UI flag默认false且两态可用，领域数据保护与格式不随flag回退旧语义；无observer前锁占用回退。
+- [ ] 按[销账账本](../../governance/project-workspace-forwarded-scope.md)同次更新D01/D02原路线图细项与旧路径ported证据；H基础不冒充D10历史面板完成。
+- [ ] 提交附真实验证；实施全验后按ADR-0051删除本目录，长期决定／证据留ADR／账本，不以规划勾产品完成。

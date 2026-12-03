@@ -3,7 +3,7 @@ title: desktop-query-execution requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-11-01
+last_reviewed: 2026-12-03
 source_of_truth: desktop-query-execution-spec
 ---
 
@@ -17,3 +17,5 @@ source_of_truth: desktop-query-execution-spec
 - [ ] 单写者/只读/worker取消迟到路径与固定答案集通过真实验收。
 
 实现锚点：projectSession.ts、corpusQuery.ts、DesktopCorpusQueryPanel.tsx；拟projectCoordinator.ts、corpusQueryWorker.ts。具体落位在实施Plan确认，任务全完成删除目录。
+
+- [ ] 按[ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)接替D11：真实writer/observer会话、提交项目修订通知、全部写入口服务端拒绝、历史摘要／概览按同版本整体刷新及writer退出；复用1d历史摘要，不从回执重建会话栈。独立验收不阻1d-5，证据回填[销账账本](../../governance/project-workspace-forwarded-scope.md)。
