@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode, type KeyboardEvent } from 'react';
 import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, type Locale } from '../i18n';
@@ -100,11 +100,13 @@ export function DesktopWaveLeftControls({
   folded,
   mode,
   onChangeMode,
+  children,
 }: {
   locale: Locale;
   folded: boolean;
   mode: WaveformDisplayMode;
   onChangeMode: (mode: WaveformDisplayMode) => void;
+  children?: ReactNode;
 }) {
   const { snap, gain, setSnap, setGain } = useDesktopWavePreferences();
   const showGain = mode !== 'spectrogram';
@@ -187,6 +189,7 @@ export function DesktopWaveLeftControls({
           </div>
         </details>
       ) : null}
+      {children}
     </div>
   );
 }

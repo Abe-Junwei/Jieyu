@@ -96,6 +96,8 @@ export interface UseWaveSurferOptions {
   ) => void;
   /** Whether WaveSurfer should auto-scroll/center during playback */
   autoScrollDuringPlayback?: boolean;
+  /** Publish the renderer time in the same frame for a viewport with one scroll owner. */
+  syncPlaybackClock?: boolean;
   /** WaveSurfer 波形区高度（像素）| Waveform canvas height in pixels */
   waveformHeight?: number;
   /** 波形增益倍率（1 = 默认，>1 峰值放大）| Amplitude scale multiplier via barHeight */
@@ -521,8 +523,11 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
           return;
         }
 
-        latestPlaybackTimeRef.current = time;
-        schedulePlaybackVisualRef.current?.();
+        if (cbRef.current.syncPlaybackClock) commitPlaybackVisualRef.current?.(time, true);
+        else {
+          latestPlaybackTimeRef.current = time;
+          schedulePlaybackVisualRef.current?.();
+        }
       });
       ws.on('play', () => {
         if (disposed) return;

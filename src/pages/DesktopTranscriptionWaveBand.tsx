@@ -3,6 +3,10 @@ import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { DesktopWaveRulerCursor } from './DesktopWaveRulerCursor';
 import { DesktopWaveformSamples } from './DesktopWaveformSamples';
 import { DesktopSpectrogramTiles } from './DesktopSpectrogramTiles';
+import {
+  DesktopWaveformScrollMenu,
+  DesktopWaveformScrollReturn,
+} from './DesktopWaveformScrollControls';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { docSecRangeToContentPx } from '../utils/viewportFrameToScreenRange';
@@ -100,7 +104,15 @@ export function DesktopTranscriptionWaveBand({
           folded={headerFolded}
           mode={playback.waveformDisplayMode}
           onChangeMode={playback.setWaveformDisplayMode}
-        />
+        >
+          <DesktopWaveformScrollMenu
+            locale={locale}
+            follow={playback.playbackScroll}
+            ready={playback.isReady}
+            hasAudio={playback.hasAudio}
+            failed={Boolean(playback.loadError)}
+          />
+        </DesktopWaveLeftControls>
         <div
           ref={waveHostRef}
           onPointerMoveCapture={(event) => {
@@ -185,8 +197,11 @@ export function DesktopTranscriptionWaveBand({
               className="desktop-tx-wave"
               data-testid="desktop-waveform"
             />
-            {(playback.spectrumMediaUrl || decoded) && playback.waveformDisplayMode !== 'spectrogram' &&
-              playback.isReady && playback.waveWidth > 0 && prepareSamples && (
+            {(playback.spectrumMediaUrl || decoded) &&
+              playback.waveformDisplayMode !== 'spectrogram' &&
+              playback.isReady &&
+              playback.waveWidth > 0 &&
+              prepareSamples && (
                 <DesktopWaveformSamples
                   key={playback.spectrumMediaUrl ?? 'decoded'}
                   mediaUrl={playback.spectrumMediaUrl}
@@ -215,7 +230,8 @@ export function DesktopTranscriptionWaveBand({
                 }}
               />
             ) : null}
-            {!playback.scopedControls && playback.waveformDisplayMode !== 'spectrogram' &&
+            {!playback.scopedControls &&
+            playback.waveformDisplayMode !== 'spectrogram' &&
             selectedUnit?.timed !== false &&
             selectedUnit &&
             playback.isReady &&
@@ -242,8 +258,11 @@ export function DesktopTranscriptionWaveBand({
             ) : null}
           </div>
           <div ref={playback.spectrogramRef} className="desktop-tx-spectrogram">
-            {playback.spectrumMediaUrl && playback.waveformDisplayMode !== 'waveform' &&
-              playback.duration > 0 && playback.waveWidth > 0 && playback.zoomPxPerSec > 0 && (
+            {playback.spectrumMediaUrl &&
+              playback.waveformDisplayMode !== 'waveform' &&
+              playback.duration > 0 &&
+              playback.waveWidth > 0 &&
+              playback.zoomPxPerSec > 0 && (
                 <DesktopSpectrogramTiles
                   key={playback.spectrumMediaUrl}
                   mediaUrl={playback.spectrumMediaUrl}
@@ -258,24 +277,37 @@ export function DesktopTranscriptionWaveBand({
           {playback.scopedControls && playback.isReady && selectedUnit && (
             <DesktopRangeControls locale={locale} playback={playback} />
           )}
-          <DesktopWorkspaceZoom locale={locale} zoom={playback} unit={selectedUnit} />
+          <DesktopWorkspaceZoom
+            locale={locale}
+            zoom={playback}
+            unit={selectedUnit}
+            beforeZoom={
+              <DesktopWaveformScrollReturn
+                locale={locale}
+                follow={playback.playbackScroll}
+                ready={playback.isReady}
+              />
+            }
+          />
         </div>
       </div>
       {playback.duration > 0 ? (
         <div className="desktop-tx-ruler">
-          {onToggleHeader ? <IconTipButton
-            className="desktop-tx-header-fold"
-            label={t(
-              locale,
-              headerFolded
-                ? 'app.desktopTranscription.layerHeaderExpand'
-                : 'app.desktopTranscription.layerHeaderCollapse',
-            )}
-            aria-expanded={!headerFolded}
-            onClick={onToggleHeader}
-          >
-            <span aria-hidden className="desktop-tx-header-fold__mark" />
-          </IconTipButton> : null}
+          {onToggleHeader ? (
+            <IconTipButton
+              className="desktop-tx-header-fold"
+              label={t(
+                locale,
+                headerFolded
+                  ? 'app.desktopTranscription.layerHeaderExpand'
+                  : 'app.desktopTranscription.layerHeaderCollapse',
+              )}
+              aria-expanded={!headerFolded}
+              onClick={onToggleHeader}
+            >
+              <span aria-hidden className="desktop-tx-header-fold__mark" />
+            </IconTipButton>
+          ) : null}
           <TimeRuler
             duration={playback.duration}
             cursorLine={<DesktopWaveRulerCursor wave={playback.waveformRef} />}
@@ -288,6 +320,7 @@ export function DesktopTranscriptionWaveBand({
             documentSpanSec={playback.duration}
             isLaneHeaderCollapsed={false}
             onToggleLaneHeader={() => undefined}
+            onViewportBrowse={playback.playbackScroll?.suspend}
             seekTo={playback.seekTo}
             instanceRef={playback.instanceRef}
             waveCanvasRef={playback.waveformRef}
@@ -299,34 +332,76 @@ export function DesktopTranscriptionWaveBand({
   );
 }
 
-function DesktopRangeControls({ locale, playback }: {
+function DesktopRangeControls({
+  locale,
+  playback,
+}: {
   locale: Locale;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
 }) {
   const range = playback.selectionRange;
   const spectrum = playback.waveformDisplayMode === 'spectrogram';
-  const geometry = range && docSecRangeToContentPx(range.start, range.end, {
-    pxPerDocSec: playback.zoomPxPerSec,
-    scrollLeftPx: playback.scrollLeftPx,
-  });
-  if (geometry && (geometry.leftPx > playback.waveWidth || geometry.leftPx + geometry.widthPx < 0)) return null;
-  const left = !geometry ? 12 : Math.max(4, Math.min(
-    playback.waveWidth - 80, geometry.leftPx + geometry.widthPx / 2 - 38,
-  ));
-  const audition = Boolean(range && playback.isPlaying && playback.auditionRange?.start === range.start && playback.auditionRange.end === range.end);
+  const geometry =
+    range &&
+    docSecRangeToContentPx(range.start, range.end, {
+      pxPerDocSec: playback.zoomPxPerSec,
+      scrollLeftPx: playback.scrollLeftPx,
+    });
+  if (geometry && (geometry.leftPx > playback.waveWidth || geometry.leftPx + geometry.widthPx < 0))
+    return null;
+  const left = !geometry
+    ? 12
+    : Math.max(4, Math.min(playback.waveWidth - 80, geometry.leftPx + geometry.widthPx / 2 - 38));
+  const audition = Boolean(
+    range &&
+    playback.isPlaying &&
+    playback.auditionRange?.start === range.start &&
+    playback.auditionRange.end === range.end,
+  );
   const looping = playback.rangeMode === 'loop';
   const invalid = t(locale, 'app.desktopTranscription.rangeInvalid');
   return (
-    <div className={`desktop-tx-range-controls${spectrum ? ' is-spectrum' : ''}`}
-      style={{ '--range-controls-left': `${left}px` } as CSSProperties} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-      <IconTipButton className="desktop-tx-icon" aria-disabled={!range}
-        label={range ? t(locale, audition ? 'app.desktopTranscription.rangePause' : 'app.desktopTranscription.rangePlay') : invalid}
-        onClick={() => { if (range) (audition ? playback.endRange : playback.playSegment)(); }}>
+    <div
+      className={`desktop-tx-range-controls${spectrum ? ' is-spectrum' : ''}`}
+      style={{ '--range-controls-left': `${left}px` } as CSSProperties}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <IconTipButton
+        className="desktop-tx-icon"
+        aria-disabled={!range}
+        label={
+          range
+            ? t(
+                locale,
+                audition
+                  ? 'app.desktopTranscription.rangePause'
+                  : 'app.desktopTranscription.rangePlay',
+              )
+            : invalid
+        }
+        onClick={() => {
+          if (range) (audition ? playback.endRange : playback.playSegment)();
+        }}
+      >
         <JieyuIcon name={audition ? 'Pause' : 'Play'} aria-hidden className={JIEYU_ICON_INLINE} />
       </IconTipButton>
-      <IconTipButton className="desktop-tx-icon" aria-disabled={!range} aria-pressed={looping}
-        label={range ? t(locale, looping ? 'app.desktopTranscription.rangeLoopOff' : 'app.desktopTranscription.rangeLoopOn') : invalid}
-        onClick={playback.toggleRangeLoop}>
+      <IconTipButton
+        className="desktop-tx-icon"
+        aria-disabled={!range}
+        aria-pressed={looping}
+        label={
+          range
+            ? t(
+                locale,
+                looping
+                  ? 'app.desktopTranscription.rangeLoopOff'
+                  : 'app.desktopTranscription.rangeLoopOn',
+              )
+            : invalid
+        }
+        onClick={playback.toggleRangeLoop}
+      >
         <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_INLINE} />
       </IconTipButton>
     </div>

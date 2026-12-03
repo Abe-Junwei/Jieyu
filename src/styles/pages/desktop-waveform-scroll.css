@@ -1,0 +1,48 @@
+.desktop-wave-scroll {
+  position: relative;
+  margin-top: var(--space-2);
+  color: var(--text-primary);
+}
+
+.desktop-wave-scroll__trigger {
+  list-style: none;
+  cursor: pointer;
+}
+
+.desktop-wave-scroll__trigger::marker,
+.desktop-wave-scroll__trigger::-webkit-details-marker {
+  display: none;
+}
+
+.desktop-wave-scroll__options {
+  position: absolute;
+  left: calc(100% + var(--space-2));
+  top: 0;
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--surface-panel);
+  z-index: var(--z-popover);
+}
+
+.desktop-wave-scroll__options [aria-checked='true'] {
+  background: var(--brand-tint);
+  color: var(--mark-secondary);
+}
+
+.desktop-wave-scroll__trigger[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.desktop-wave-scroll__trigger:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.desktop-wave-scroll__trigger[data-following='true'] {
+  background: var(--brand-tint);
+  color: var(--mark-secondary);
+}

@@ -47,6 +47,7 @@ export const USER_PREFERENCE_KEYS: readonly string[] = [
   'jieyu:workspace-snap-enabled',
   'jieyu:workspace-default-zoom-mode',
   'jieyu:workspace-auto-scroll-enabled',
+  'jieyu:waveform-playback-scroll-mode',
   'jieyu:workspace-vertical-view',
   'jieyu:new-segment-selection-behavior',
   'jieyu:video-layout-mode',

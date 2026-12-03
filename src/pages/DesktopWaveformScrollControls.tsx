@@ -1,0 +1,164 @@
+import '../styles/pages/desktop-waveform-scroll.css';
+import { useContext, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
+import { DesktopTranscriptionStatusHost } from '../components/transcription/DesktopTranscriptionStatusBar';
+import { useDismissDetails } from './DesktopTranscriptionWorkspaceControls';
+import { PLAYBACK_SCROLL_MODES } from '../utils/timelinePlaybackFollow';
+import type { useTimelinePlaybackFollow } from '../hooks/transcription/useTimelinePlaybackFollow';
+import { t, tf, type Locale } from '../i18n';
+import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
+
+type Props = {
+  locale: Locale;
+  follow: ReturnType<typeof useTimelinePlaybackFollow> | undefined;
+  ready: boolean;
+  hasAudio?: boolean;
+  failed?: boolean;
+};
+const ICONS = { off: 'CircleOff', page: 'ArrowLeftRight', center: 'Focus' } as const;
+
+export function DesktopWaveformScrollMenu({ locale, follow, ready, hasAudio, failed }: Props) {
+  const root = useRef<HTMLDetailsElement>(null);
+  const host = useContext(DesktopTranscriptionStatusHost);
+  useDismissDetails(root, follow?.enabled);
+  useEffect(() => {
+    if (!follow?.enabled) return;
+    // The open menu owns Escape before focused icon tooltips consume it in capture.
+    const escape = (event: KeyboardEvent) => {
+      const node = root.current;
+      if (
+        event.key !== 'Escape' ||
+        !node?.open ||
+        !(event.target instanceof Node) ||
+        !node.contains(event.target)
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      node.open = false;
+      node.querySelector('summary')?.focus();
+    };
+    window.addEventListener('keydown', escape, true);
+    return () => window.removeEventListener('keydown', escape, true);
+  }, [follow?.enabled]);
+  if (!follow?.enabled) return null;
+  const modeLabel = t(locale, `app.waveformScroll.${follow.mode}`);
+  const label = `${t(locale, 'app.waveformScroll.mode')}: ${modeLabel}`;
+  const status = !ready
+    ? t(
+        locale,
+        !hasAudio
+          ? 'app.waveformScroll.noAudio'
+          : failed
+            ? 'app.waveformScroll.failed'
+            : 'app.waveformScroll.loading',
+      )
+    : follow.mode === 'off'
+      ? t(locale, 'app.waveformScroll.statusOff')
+      : tf(locale, 'app.waveformScroll.status', {
+          mode: modeLabel,
+          state: t(
+            locale,
+            follow.suspended ? 'app.waveformScroll.suspended' : 'app.waveformScroll.following',
+          ),
+        });
+  const close = () => {
+    if (!root.current) return;
+    root.current.open = false;
+    root.current.querySelector('summary')?.focus();
+  };
+  return (
+    <>
+      <details
+        ref={root}
+        className="desktop-wave-scroll"
+        data-testid="desktop-wave-scroll"
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+          }
+          if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!root.current) return;
+          root.current.open = true;
+          const items = Array.from(
+            root.current.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'),
+          );
+          const index = items.indexOf(document.activeElement as HTMLButtonElement);
+          const delta = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+          items[(index + delta + items.length) % items.length]?.focus();
+        }}
+      >
+        <IconTipTrigger label={label}>
+          <summary
+            className="desktop-tx-icon desktop-wave-scroll__trigger"
+            aria-label={label}
+            aria-disabled={!ready}
+            data-following={ready && follow.mode !== 'off' && !follow.suspended}
+            tabIndex={ready ? 0 : -1}
+            onClick={(event) => {
+              if (!ready) event.preventDefault();
+            }}
+          >
+            <JieyuIcon name="ArrowLeftRight" className={JIEYU_ICON_INLINE} />
+          </summary>
+        </IconTipTrigger>
+        <div
+          className="desktop-wave-scroll__options"
+          role="menu"
+          aria-label={t(locale, 'app.waveformScroll.mode')}
+        >
+          {PLAYBACK_SCROLL_MODES.map((mode) => (
+            <IconTipButton
+              key={mode}
+              role="menuitemradio"
+              className="desktop-tx-icon"
+              label={t(locale, `app.waveformScroll.${mode}`)}
+              aria-checked={follow.mode === mode}
+              disabled={!ready}
+              onClick={() => {
+                follow.chooseMode(mode);
+                close();
+              }}
+            >
+              <JieyuIcon name={ICONS[mode]} className={JIEYU_ICON_INLINE} />
+            </IconTipButton>
+          ))}
+        </div>
+      </details>
+      {host?.waveformTarget &&
+        createPortal(
+          <span role="status" title={status} data-testid="desktop-wave-scroll-status">
+            {status}
+          </span>,
+          host.waveformTarget,
+        )}
+    </>
+  );
+}
+
+export function DesktopWaveformScrollReturn({ locale, follow, ready }: Props) {
+  if (!follow?.enabled) return null;
+  const label = t(
+    locale,
+    follow.mode === 'off' ? 'app.waveformScroll.returnOnce' : 'app.waveformScroll.returnResume',
+  );
+  return (
+    <IconTipButton
+      className="desktop-tx-icon desktop-wave-scroll-return"
+      label={label}
+      disabled={!ready}
+      onKeyDown={(event) => event.stopPropagation()}
+      data-testid="desktop-wave-scroll-return"
+      onClick={follow.returnToPlayhead}
+    >
+      <JieyuIcon name="ArrowUpToLine" className={JIEYU_ICON_INLINE} />
+    </IconTipButton>
+  );
+}

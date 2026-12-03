@@ -1546,7 +1546,8 @@
   height: 28px;
 }
 
-.desktop-tx-zoom .desktop-tx-icon {
+.desktop-tx-zoom .desktop-tx-icon,
+.desktop-tx-zoom-dock .desktop-wave-scroll-return {
   position: relative;
   border: 1px solid var(--border-control);
   background: var(--surface-panel);
@@ -1557,16 +1558,19 @@
     border-color 0.14s;
 }
 
-.desktop-tx-zoom .desktop-tx-icon:hover:not(:disabled) {
+.desktop-tx-zoom .desktop-tx-icon:hover:not(:disabled),
+.desktop-tx-zoom-dock .desktop-wave-scroll-return:hover:not(:disabled) {
   border-color: var(--text-secondary);
   color: var(--text-primary);
 }
 
-.desktop-tx-zoom .desktop-tx-icon:active:not(:disabled) {
+.desktop-tx-zoom .desktop-tx-icon:active:not(:disabled),
+.desktop-tx-zoom-dock .desktop-wave-scroll-return:active:not(:disabled) {
   background: var(--theme-accent-tint);
 }
 
-.desktop-tx-zoom .desktop-tx-icon:focus-visible {
+.desktop-tx-zoom .desktop-tx-icon:focus-visible,
+.desktop-tx-zoom-dock .desktop-wave-scroll-return:focus-visible {
   outline: 1.5px solid var(--text-secondary);
   outline-offset: 2px;
 }
@@ -4896,7 +4900,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .desktop-tx-wave-host:not(:hover) .desktop-tx-range-controls:not(.is-spectrum, :has(:focus-visible)) {
+  .desktop-tx-wave-host:not(:hover)
+    .desktop-tx-range-controls:not(.is-spectrum, :has(:focus-visible)) {
     opacity: 0;
     pointer-events: none;
   }
@@ -4920,7 +4925,8 @@
   background: var(--brand-solid);
 }
 
-.desktop-tx-range-controls .desktop-tx-icon:hover:not([aria-disabled='true'], [aria-pressed='true']) {
+.desktop-tx-range-controls
+  .desktop-tx-icon:hover:not([aria-disabled='true'], [aria-pressed='true']) {
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
@@ -4932,4 +4938,25 @@
   margin-inline-start: auto;
   padding-inline-start: 12px;
   color: var(--text-secondary);
+}
+
+.desktop-tx-band-label:has(.desktop-wave-scroll) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: visible;
+}
+
+.desktop-tx-zoom-dock .desktop-wave-scroll-return {
+  flex: 0 0 auto;
+  margin-right: var(--space-3);
+  pointer-events: auto;
+}
+
+.desktop-tx-zoom-dock:has(.desktop-wave-scroll-return) {
+  opacity: 1;
+}
+
+.desktop-tx-zoom-dock:has(.desktop-wave-scroll-return) .desktop-tx-zoom :is(button, input) {
+  pointer-events: auto;
 }
