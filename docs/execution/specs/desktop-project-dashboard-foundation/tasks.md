@@ -24,7 +24,7 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 ## 实施单元（各项按半天左右验收，超时再拆）
 
 - [ ] A1 按ADR-0155落语言表／默认复合FK、metadata_revision及项目级回执；冻结记录、受控样本、SQL约束反例及独立schema合同同步。
-- [ ] A2 projectLanguages／layerLanguages：双角色列表、无ISO最小登记、每语言正字法／默认一致性；注册入口事务与重开读回。
+- [ ] A2 projectLanguages／layerLanguages：复用旧目录浏览与language-scope搜索，打包内置目录＋catalog.listLanguages项目条目适配，空搜索分页、多选去重／已加入／键盘IME／无ISO自定义／取消零提交；双角色列表、每语言正字法／默认一致性，注册入口事务与重开读回。旧ISO强制与Dexie缓存不搬入桌面。
 - [ ] A3 projectMetadata及稿件信息patch／expectedRevision；回执重放／异载荷拒绝／删除使用中语言阻断。
 - [ ] H1 sessionHistory稳定frameId、scope索引和revision；适配sessionEdit且redo同ID，项目栈及各稿栈独立。
 - [ ] H2 跨对象共享frame／后改拒绝、候选提交发布、共享redo失效与文件持有；事务／回执失败所有栈不动。
