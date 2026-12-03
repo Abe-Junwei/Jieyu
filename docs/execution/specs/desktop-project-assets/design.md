@@ -3,7 +3,7 @@ title: 1d-2 项目资料库 design
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-04
 source_of_truth: desktop-project-assets-spec
 ---
 
@@ -51,10 +51,10 @@ openProject／importRecordingFile／foreignImport／attachments／projectExchang
 
 ## 5. 落位与UI准入
 
-项目资料集合明确选中“项目资料”标签后，主操作固定“导入资料”，标题搜索限当前项目的资料显示名／多语言标题，卡片列表共享查询；未匹配不改按钮或冒充空库。项目资料的卡片／列表、默认卡片、本机记忆、类型图标与元信息及交互共用[Dashboard design §8](../desktop-project-dashboard-foundation/design.md#8-项目内容双视图规划用户已确认精稿待审)，不另定义第二套；录音修改时间、图片尺寸及资料聚合字段须本片明确来源与格式，未定前只画未知值。用户已确认规划；初稿节点为卡片／列表181:29433/29674、暗181:29911/30152，960亮181:30389/30600、暗181:30807/31018；缺失181:32663/32874；底部宽亮181:33862/34062、暗181:34258/34458，窄181:34654/34825及缺失181:34992/35163。资料视图已随37帧逐图复核；本轮按用户要求同步48px连续列表与独立FileHeadphone类型图标，密度和元信息合同只引用Dashboard §8，修正缺失／损坏时修改时间丢失及语义色点后静态通过，用户视觉确认仍待。本轮仅类型／元信息／布局精稿，不代替本片尚未绘制的资料导入／关联／生命周期完整流程，也不前移实现到1d-1。
+项目资料集合明确选中“项目资料”标签后，主操作固定“导入资料”，标题搜索限当前项目的资料显示名／多语言标题，卡片列表共享查询；未匹配不改按钮或冒充空库；项目概览摘要与文稿页统一在顶部，不在资料列表底部重复。项目资料的卡片／列表、默认卡片、本机记忆、类型图标与元信息及交互共用[Dashboard design §8](../desktop-project-dashboard-foundation/design.md#8-项目内容双视图规划用户已确认精稿待审)，不另定义第二套；录音修改时间、图片尺寸及资料聚合字段须本片明确来源与格式，未定前只画未知值。用户已确认规划；初稿节点为卡片／列表181:29433/29674、暗181:29911/30152，960亮181:30389/30600、暗181:30807/31018；缺失181:32663/32874；卡片底部宽亮181:33862、暗181:34258；两张重复宽列表底部稿已删除，当前宽列表181:29674/30152，窄181:34654/34825及缺失181:34992/35163。资料视图已随37帧逐图复核；本轮按用户要求同步48px连续列表与独立FileHeadphone类型图标，密度和元信息合同只引用Dashboard §8，修正缺失／损坏时修改时间丢失及语义色点后静态通过，用户视觉确认仍待。本轮仅类型／元信息／布局精稿，不代替本片尚未绘制的资料导入／关联／生命周期完整流程，也不前移实现到1d-1。
 
 state/routing：候选useDesktopProjectAssetsController和Dashboard资料区；actions/effect：候选projectAssets.ts领域模块，沿desktopCall/operationContract；已有attachments、mediaCleanup、attachmentHold、foreignImport、projectExchange、dailyBackup维持各自职责。页面不传表名／fs路径，hook<300行／≤12hooks。
-UI需Pixso完整资料列表、四类使用位置、重复内容选择、关联编辑、缺失／不支持预览、删除阻断／保留提醒／恢复、未声明、保存失败／未知及中英明暗窄窗。尚未画新稿；不以旧组件或规范截图声明采用／运行通过。
+UI需Pixso完整资料列表、四类使用位置、重复内容选择、关联编辑、缺失／不支持预览、删除阻断／保留提醒／恢复、未声明、保存失败／未知及中英明暗窄窗。资料导入／关联／生命周期全流程仍待补齐；现有双视图与目录稿不冒充这些流程或运行验收。
 定向：`npx vitest run src/db/desktop/attachments.test.ts src/db/desktop/attachmentHold.test.ts src/db/desktop/mediaCleanup.test.ts src/db/desktop/projectExchange.test.ts src/db/desktop/importRecordingFile.test.ts`；新增资料注册入口与统一引用／保留期／项目历史测试同片补。
 Electron 1d-2：四类关联→重复导入两种选择→解除最后关联仍在→引用中删除阻断→软删恢复／后改拒撤→备份／关项目搬目录重开；注错记录原件hash与DB/文件状态。只读写入拒绝与完整模式归查询协调D11，未交付仍busy，不阻本片或1d-5；本片依1d-1历史／格式底座。
 顺序与D03–D05销账只见[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)／[账本](../../governance/project-workspace-forwarded-scope.md)。
