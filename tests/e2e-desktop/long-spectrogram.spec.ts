@@ -43,7 +43,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const app = await launch(
       `peak-mode-${locale}`,
       undefined,
-      { JIEYU_DESKTOP_FFMPEG_PATH: ffmpeg },
+      { JIEYU_DESKTOP_FFMPEG_PATH: process.env.JIEYU_DESKTOP_FFMPEG_PATH ?? ffmpeg },
       undefined,
       locale,
     );

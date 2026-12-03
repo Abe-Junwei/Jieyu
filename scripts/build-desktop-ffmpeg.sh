@@ -43,15 +43,20 @@ tar -xf "$archive"
 cd ffmpeg-9.1
 ./configure \
   --disable-everything --disable-autodetect --disable-doc --disable-network --disable-debug \
-  --disable-ffplay --disable-ffprobe --disable-avdevice --disable-swscale --disable-sdl2 \
+  --disable-ffplay --disable-ffprobe --disable-avdevice --disable-sdl2 \
+  --enable-swscale --enable-zlib \
   --enable-protocol=file,pipe \
   --enable-demuxer=wav,mp3,mov,aac,flac,ogg,aiff,caf \
   --enable-decoder=aac,alac,flac,mp3,mp3float,opus,vorbis,pcm_alaw,pcm_mulaw,pcm_s8,pcm_u8,pcm_s16be,pcm_s16le,pcm_s24be,pcm_s24le,pcm_s32be,pcm_s32le,pcm_f32be,pcm_f32le,pcm_f64be,pcm_f64le,adpcm_ima_qt,adpcm_ima_wav,adpcm_ms \
-  --enable-muxer=pcm_s16le --enable-encoder=pcm_s16le \
+  --enable-muxer=pcm_s16le,image2pipe --enable-encoder=pcm_s16le,png \
   --enable-parser=aac,aac_latm,flac,mpegaudio,opus,vorbis \
-  --enable-filter=abuffer,abuffersink,aformat,aresample,anull,atrim,asetpts \
+  --enable-filter=abuffer,abuffersink,aformat,aresample,anull,atrim,asetpts,apad,showspectrumpic,crop,format,scale,buffer,buffersink,null \
   "${platform_flags[@]}"
 make -j "$jobs" "$binary"
+filters=$("./$binary" -hide_banner -filters)
+encoders=$("./$binary" -hide_banner -encoders)
+grep -q 'showspectrumpic' <<< "$filters"
+grep -Eq '[[:space:]]png[[:space:]]' <<< "$encoders"
 "./$binary" -hide_banner -L > "$stage/notices/build.txt" 2>&1
 grep -q 'modify it under the terms of the GNU Lesser General Public' "$stage/notices/build.txt"
 "./$binary" -hide_banner -buildconf >> "$stage/notices/build.txt" 2>&1
