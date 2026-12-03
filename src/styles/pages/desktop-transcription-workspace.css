@@ -375,6 +375,19 @@
   background: transparent;
 }
 
+.desktop-wave-scroll-return.desktop-tx-icon {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-3);
+  z-index: calc(var(--z-header-float) + 1);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
 .desktop-tx-icon[aria-pressed='true'] {
   background: var(--timeline-selection-bg);
 }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T08:44:29.685Z",
-  "aggregate": "7d78d5e5a936804c3cbf69d461069f4fa3205948ab80e910ecac0031b4bc7fa8",
+  "generatedAt": "2026-12-03T08:45:55.209Z",
+  "aggregate": "1ef4a8ca7a09541689a6b8f1f92e0583c1cb30ae72c47f662712f9e5afa34313",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -30,8 +30,8 @@
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-paired-reading.css": "6c1a1a6a578b67f7604eb33557c3663d37ad8d28ff7056d1061d1766e208d679",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
-    "src/styles/pages/desktop-transcription-workspace.css": "c8179a002c9540788a48dcdf52e404bfb14a1fe29eeeae64286a4cd81d3330e6",
-    "src/styles/pages/desktop-waveform-scroll.css": "eed79de6af0588d338836c585b956ac0ad00a9a2cea96afa55dfe0f0c40d189c",
+    "src/styles/pages/desktop-transcription-workspace.css": "d7999d7f4eaaf4793ceabbd82c24c553edd7f3df0c542cb18522661659ae03c9",
+    "src/styles/pages/desktop-waveform-scroll.css": "5b8bee5934c966163f7915cb3e45a9e1627b25bf28162c3cc73267c76d25bb60",
     "src/styles/pages/feature-availability.css": "0b1b70d72e9e53b4db43165630b58d3b7c5e44b8440a4d04b4f088327a69463a",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
     "src/styles/pages/language-metadata-workspace.css": "920a61a590082eeb16c266158d43ed4fb01039e831553bd3d40e6b55547b93ec",

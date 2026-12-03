@@ -8,19 +8,6 @@
   cursor: default;
 }
 
-.desktop-wave-scroll-return.desktop-tx-icon {
-  position: absolute;
-  inset-block-start: var(--space-2);
-  inset-inline-end: var(--space-3);
-  z-index: calc(var(--z-header-float) + 1);
-  display: grid;
-  place-items: center;
-  padding: 0;
-  background: var(--surface-panel);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
 .desktop-wave-scroll-return:hover:not(:disabled),
 .desktop-wave-scroll-return:active:not(:disabled) {
   background: var(--timeline-selection-bg);
