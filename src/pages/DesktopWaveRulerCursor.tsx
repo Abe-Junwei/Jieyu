@@ -38,14 +38,14 @@ export function DesktopWaveRulerCursor({ wave }: { wave: RefObject<HTMLDivElemen
     };
     const mount = new MutationObserver(bind);
     mount.observe(host, { childList: true });
-    const resize = new ResizeObserver(paint);
-    resize.observe(host);
-    resize.observe(ruler);
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(paint) : null;
+    resize?.observe(host);
+    resize?.observe(ruler);
     bind();
     return () => {
       mount.disconnect();
       progress.disconnect();
-      resize.disconnect();
+      resize?.disconnect();
       scroll?.removeEventListener('scroll', paint);
     };
   }, [wave]);

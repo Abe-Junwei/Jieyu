@@ -384,7 +384,12 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
   });
 
   it('marks a timed manuscript without audio so the stage rule stays off', () => {
-    readState.model = { ...readState.base(), audioUrl: null };
+    const model = readState.base();
+    readState.model = {
+      ...model,
+      audioUrl: null,
+      layers: model.layers.map((layer) => ({ ...layer, units: model.units })),
+    };
     renderWorkspace();
     expect(document.querySelector('.desktop-tx-no-audio')).toBeNull();
     expect(screen.getByText('alpha')).toBeTruthy();

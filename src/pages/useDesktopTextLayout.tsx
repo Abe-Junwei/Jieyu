@@ -181,15 +181,16 @@ export function useDesktopTextLayout(input: {
         sync(body);
       }
     };
-    const observer = new ResizeObserver(() => {
+    const resize = () => {
       const body = bodies().find((el) => el.clientWidth > 0);
       if (body) sync(body);
-    });
-    observer.observe(root);
+    };
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+    observer?.observe(root);
     root.addEventListener('scroll', onScroll, true);
     root.addEventListener('wheel', wheel, { passive: false });
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       root.removeEventListener('scroll', onScroll, true);
       root.removeEventListener('wheel', wheel);
     };

@@ -551,6 +551,7 @@
   gap: var(--space-2);
   padding: var(--space-3);
   overflow: visible;
+  z-index: calc(var(--z-header-float) + 2);
 }
 
 .desktop-tx-wave-control {
@@ -568,6 +569,11 @@
   font-size: 13px;
   cursor: pointer;
   list-style: none;
+}
+
+.desktop-tx-wave-view .desktop-tx-wave-control {
+  inline-size: max-content;
+  max-inline-size: calc(var(--lane-label-width) - var(--space-4));
 }
 
 .desktop-tx-wave-control::-webkit-details-marker {
@@ -621,7 +627,7 @@
   padding-inline: 10px 0;
 }
 
-.is-header-folded .desktop-tx-wave-control {
+.is-header-folded .desktop-tx-wave-controls .desktop-tx-wave-control {
   inline-size: 28px;
   block-size: 28px;
 }
@@ -636,6 +642,10 @@
   inset-block-start: 50%;
   inset-inline-start: 80px;
   transform: translateY(-50%);
+}
+
+.desktop-tx-wave-view-options {
+  inset-inline-start: max(80px, calc(100% + var(--space-1)));
 }
 
 .is-header-folded .desktop-tx-wave-gain,

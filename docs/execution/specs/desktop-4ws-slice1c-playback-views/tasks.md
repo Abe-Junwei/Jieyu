@@ -63,6 +63,6 @@ depends_on:
 - [x] `npm run typecheck`；播放域基线：`npx vitest run src/pages/useDesktopTranscriptionMediaController.test.tsx src/desktop/playbackKeys.test.ts`；新增键位/投影/编辑测试的具体路径在各片落位时补齐，不得只跑基线冒充新增验证。
 - [x] `npm run check:changed -- --base origin/main`；`npm run check:desktop-selectors`；`npm run check:architecture-guard`。
 - [x] `npm run check:docs-governance`；`npm run check:dev-agent-workflow-verify`；`npm run check:agent-evals:smoke`；实际UI截图核对后才更新CSS指纹。
-- [ ] 对应上方grep的Electron中英文/flag开关；旧Space/句段播放、#600/1b7回归按影响选择；完整desktop-flow由CI执行。
-- [x] 手册已按影响更新。仓库指定 Node 22 下 `npm run docs:build:desktop --prefix user-guide` 与 `npm run guide:check --prefix user-guide -- desktop` 均退出 0。各 flag 默认关闭，放量由用户另定。
+- [x] 默认开启配置下，本地 Electron 的 1c-1、1c-2、1c-3、1c-4a/4b、长录音语谱及滚轮缩放回归逐项通过，中英定向用例合计 11 项。另由 CI 执行完整 desktop-flow。
+- [x] 手册已按影响更新。仓库指定 Node 22 下 `npm run docs:build:desktop --prefix user-guide` 与 `npm run guide:check --prefix user-guide -- desktop` 均退出 0。本轮按用户决定默认开启桌面播放控件、JKL、对读和新建文字稿。
 - [ ] 1b观察/旧台账与各片CI独立记账；所有小片最终通过后再进入1d，全部完成按ADR-0051清理规格。
