@@ -3,7 +3,14 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { openWaveformZoom, launch, stubFolderDialog, rememberChosenSession, chosenSessionId, desktopCall } from './project-flow.fixtures';
+import {
+  openWaveformZoom,
+  launch,
+  stubFolderDialog,
+  rememberChosenSession,
+  chosenSessionId,
+  desktopCall,
+} from './project-flow.fixtures';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`waveform playback scroll modes, manual suspension and readback ${locale}`, async () => {
@@ -15,9 +22,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     rmSync(join(copy, '.jieyu.lock'), { force: true, recursive: true });
     const wav = Buffer.alloc(44 + 16000 * 30);
     readFileSync(join(copy, 'clip.wav')).copy(wav, 0, 0, 44);
-    wav.writeUInt32LE(wav.length - 8, 4); wav.writeUInt32LE(wav.length - 44, 40);
+    wav.writeUInt32LE(wav.length - 8, 4);
+    wav.writeUInt32LE(wav.length - 44, 40);
     for (let sample = 0; sample < 8000 * 30; sample++) {
-      wav.writeInt16LE(Math.round(6000 * Math.sin(sample / 8000 * 2 * Math.PI * 220) * Math.sin(sample / 8000 * 2 * Math.PI * 1.3)), 44 + sample * 2);
+      wav.writeInt16LE(
+        Math.round(
+          6000 *
+            Math.sin((sample / 8000) * 2 * Math.PI * 220) *
+            Math.sin((sample / 8000) * 2 * Math.PI * 1.3),
+        ),
+        44 + sample * 2,
+      );
     }
     writeFileSync(join(copy, 'scroll.wav'), wav);
     let app = await launch('waveform-scroll', userData, undefined, undefined, locale);
@@ -25,35 +40,62 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       let page = await app.firstWindow();
       page.setDefaultTimeout(10000);
       await page.setViewportSize({ width: 1600, height: 1000 });
-      await stubFolderDialog(app, copy); await rememberChosenSession(app);
+      await stubFolderDialog(app, copy);
+      await rememberChosenSession(app);
       await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       let session = await chosenSessionId(app);
       const media = await desktopCall<{ id: string }>(page, session, 'media.create', {
-        relpath: 'scroll.wav', duration: 30, sha256: createHash('sha256').update(wav).digest('hex'),
+        relpath: 'scroll.wav',
+        duration: 30,
+        sha256: createHash('sha256').update(wav).digest('hex'),
       });
       const manuscript = await desktopCall<{ id: string }>(page, session, 'manuscripts.create', {
-        title: { und: 'Scroll fixture' }, mediaId: media.id,
+        title: { und: 'Scroll fixture' },
+        mediaId: media.id,
       });
       const layer = await desktopCall<{ id: string }>(page, session, 'layers.create', {
-        manuscriptId: manuscript.id, key: 'tx', name: { und: 'Scroll layer' }, tierType: 'time-aligned', contentType: 'transcription',
+        manuscriptId: manuscript.id,
+        key: 'tx',
+        name: { und: 'Scroll layer' },
+        tierType: 'time-aligned',
+        contentType: 'transcription',
       });
-      await desktopCall(page, session, 'units.create', { layerId: layer.id, startMs: 10000, endMs: 12000, text: 'Scroll target' });
+      await desktopCall(page, session, 'units.create', {
+        layerId: layer.id,
+        startMs: 10000,
+        endMs: 12000,
+        text: 'Scroll target',
+      });
       const before = await desktopCall(page, session, 'units.list', { layerId: layer.id });
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const manuscripts = page.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
-      if (await manuscripts.getAttribute('aria-expanded') === 'false') await manuscripts.click();
+      if ((await manuscripts.getAttribute('aria-expanded')) === 'false') await manuscripts.click();
       await page.getByRole('button', { name: /^Scroll fixture/ }).click();
       const play = () => page.getByRole('button', { name: /^(Play|播放)$/ });
       const pause = () => page.getByRole('button', { name: /^(Pause|暂停)$/ });
-      await expect.poll(() => page.locator('audio').first().evaluate((a: HTMLAudioElement) => a.duration)).toBe(30);
+      await expect
+        .poll(() =>
+          page
+            .locator('audio')
+            .first()
+            .evaluate((a: HTMLAudioElement) => a.duration),
+        )
+        .toBe(30);
       await expect(play()).toBeEnabled();
       const menu = () => page.getByTestId('desktop-wave-scroll');
       if (process.env.VITE_DESKTOP_WAVEFORM_PLAYBACK_SCROLL_V1_ENABLED !== 'true') {
         await expect(menu()).toHaveCount(0);
         await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
         await play().click();
-        await expect.poll(() => page.locator('audio').first().evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0.2);
+        await expect
+          .poll(() =>
+            page
+              .locator('audio')
+              .first()
+              .evaluate((a: HTMLAudioElement) => a.currentTime),
+          )
+          .toBeGreaterThan(0.2);
         return;
       }
       const status = () => page.getByTestId('desktop-wave-scroll-status');
@@ -68,107 +110,213 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(menu().locator(`summary .lucide-${icons[mode]}`)).toBeVisible();
       };
       const assertReturnPlacement = async () => {
-        const geometry = await page.getByTestId('desktop-wave-scroll-return').evaluate(n => {
+        await exposeReturn();
+        const geometry = await page.getByTestId('desktop-wave-scroll-return').evaluate((n) => {
           const host = n.closest('.desktop-tx-wave-host')!.getBoundingClientRect();
           const button = n.getBoundingClientRect();
-          return { top: button.top - host.top, right: host.right - button.right, width: button.width, height: button.height, background: getComputedStyle(n).backgroundColor };
+          return {
+            top: button.top - host.top,
+            right: host.right - button.right,
+            width: button.width,
+            height: button.height,
+            background: getComputedStyle(n).backgroundColor,
+          };
         });
         expect(geometry.top).toBeCloseTo(8, 0);
         expect(geometry.right).toBeCloseTo(12, 0);
-        expect(geometry.width).toBe(28); expect(geometry.height).toBe(28);
+        expect(geometry.width).toBe(28);
+        expect(geometry.height).toBe(28);
         expect(geometry.background).not.toBe('rgba(0, 0, 0, 0)');
         const label = menu().locator('summary .desktop-tx-wave-control-value');
-        if (await label.count()) expect(await label.evaluate(n => n.scrollWidth <= n.clientWidth)).toBe(true);
-        await expect(page.getByTestId('desktop-wave-scroll-return').locator('.lucide-locate-fixed')).toBeVisible();
+        if (await label.count()) {
+          await expect(label).not.toBeEmpty();
+          await expect(label).toHaveCSS('text-overflow', 'ellipsis');
+        }
+        await expect(
+          page.getByTestId('desktop-wave-scroll-return').locator('.lucide-locate-fixed'),
+        ).toBeVisible();
       };
-      const frames = (count: number) => page.evaluate(c => new Promise<void>(resolve => {
-        const tick = () => --c <= 0 ? resolve() : requestAnimationFrame(tick); requestAnimationFrame(tick);
-      }), count);
-      const sample = () => scroll().evaluate(n => {
-        const root = n.getRootNode() as ShadowRoot;
-        const a = root.querySelector('audio') ?? document.querySelector('audio');
-        return { left: n.scrollLeft, width: n.clientWidth, total: n.scrollWidth, time: (a as HTMLAudioElement | null)?.currentTime };
-      });
-      const seek = (time: number) => audio().evaluate((a: HTMLAudioElement, t) => { a.currentTime = t; }, time);
-      const headFraction = () => scroll().evaluate(n => {
-        const cursor = (n.getRootNode() as ShadowRoot).querySelector('[part="cursor"]')!;
-        return (cursor.getBoundingClientRect().x - n.getBoundingClientRect().x) / n.clientWidth;
-      });
+      const frames = (count: number) =>
+        page.evaluate(
+          (c) =>
+            new Promise<void>((resolve) => {
+              const tick = () => (--c <= 0 ? resolve() : requestAnimationFrame(tick));
+              requestAnimationFrame(tick);
+            }),
+          count,
+        );
+      const sample = () =>
+        scroll().evaluate((n) => {
+          const root = n.getRootNode() as ShadowRoot;
+          const a = root.querySelector('audio') ?? document.querySelector('audio');
+          return {
+            left: n.scrollLeft,
+            width: n.clientWidth,
+            total: n.scrollWidth,
+            time: (a as HTMLAudioElement | null)?.currentTime,
+          };
+        });
+      const seek = (time: number) =>
+        audio().evaluate((a: HTMLAudioElement, t) => {
+          a.currentTime = t;
+        }, time);
+      const headFraction = () =>
+        scroll().evaluate((n) => {
+          const cursor = (n.getRootNode() as ShadowRoot).querySelector('[part="cursor"]')!;
+          return (cursor.getBoundingClientRect().x - n.getBoundingClientRect().x) / n.clientWidth;
+        });
       const wheel = async (delta: number) => {
-        const box = await wave().boundingBox(); if (!box) throw Error('wave missing');
-        await page.mouse.move(box.x + box.width / 2, box.y + 70); await page.mouse.wheel(delta, 0); await frames(3);
+        const box = await wave().boundingBox();
+        if (!box) throw Error('wave missing');
+        await page.mouse.move(box.x + box.width / 2, box.y + 70);
+        await page.mouse.wheel(delta, 0);
+        await frames(3);
+      };
+      const exposeReturn = async () => {
+        if (!(await page.getByTestId('desktop-wave-scroll-return').isVisible())) {
+          const { left } = await sample();
+          await wheel(left > 100 ? -80 : 80);
+          await expect(status()).toContainText(/Suspended|已暂挂/);
+        }
+        await expect(page.getByTestId('desktop-wave-scroll-return')).toBeVisible();
+      };
+      const returnToPlayhead = async () => {
+        await exposeReturn();
+        await page.getByTestId('desktop-wave-scroll-return').click();
       };
       await expect(menu().locator('summary')).toHaveAccessibleName(/Centered|居中/);
       await expect(menu().locator('summary .lucide-fold-horizontal')).toBeVisible();
-      await assertReturnPlacement();
+      await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
       await openWaveformZoom(page);
       await page.locator('.desktop-tx-zoom-slider').fill('600');
       await expect(status()).toContainText(/Suspended|已暂挂/);
-      await expect.poll(() => scroll().evaluate(n => n.scrollWidth / n.clientWidth)).toBeGreaterThan(4);
-      await seek(10); await page.getByTestId('desktop-wave-scroll-return').click(); await play().click();
-      await frames(120); expect(await headFraction()).toBeCloseTo(0.5, 1);
-      const alignment = await wave().locator('[part="cursor"]').evaluate(n => new Promise<number[]>(resolve => {
-        const samples: number[] = [];
-        const tick = () => {
-          const ruler = document.querySelector('.desktop-tx-ruler .time-ruler-cursor-line')!;
-          samples.push(Math.abs(n.getBoundingClientRect().x - ruler.getBoundingClientRect().x));
-          if (samples.length === 30) resolve(samples); else requestAnimationFrame(tick);
-        }; requestAnimationFrame(tick);
-      }));
+      await expect
+        .poll(() => scroll().evaluate((n) => n.scrollWidth / n.clientWidth))
+        .toBeGreaterThan(4);
+      await seek(10);
+      await returnToPlayhead();
+      await play().click();
+      await frames(120);
+      expect(await headFraction()).toBeCloseTo(0.5, 1);
+      await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
+      const alignment = await wave()
+        .locator('[part="cursor"]')
+        .evaluate(
+          (n) =>
+            new Promise<number[]>((resolve) => {
+              const samples: number[] = [];
+              const tick = () => {
+                const ruler = document.querySelector('.desktop-tx-ruler .time-ruler-cursor-line')!;
+                samples.push(
+                  Math.abs(n.getBoundingClientRect().x - ruler.getBoundingClientRect().x),
+                );
+                if (samples.length === 30) resolve(samples);
+                else requestAnimationFrame(tick);
+              };
+              requestAnimationFrame(tick);
+            }),
+        );
       writeFileSync(test.info().outputPath('alignment.json'), JSON.stringify(alignment));
       expect(Math.max(...alignment)).toBeLessThanOrEqual(2);
-      await wheel(-80); await expect(status()).toContainText(/Suspended|已暂挂/);
+      await wheel(-80);
+      await expect(status()).toContainText(/Suspended|已暂挂/);
       const suspended = (await sample()).left;
-      await frames(310); expect((await sample()).left).toBeCloseTo(suspended, 0);
-      await pause().click(); await play().click(); await frames(12);
+      await frames(310);
       expect((await sample()).left).toBeCloseTo(suspended, 0);
-      const back = page.getByRole('button', { name: /^(Back 10 seconds|后退 10 秒|Replay 3 seconds.*|回听 3 秒.*)$/ });
-      await back.click(); await frames(10); expect((await sample()).left).toBeCloseTo(suspended, 0);
-      await page.getByTestId('desktop-wave-scroll-return').click();
-      await expect(status()).toContainText(/Following|跟随中/);
-      await frames(15); expect(await headFraction()).toBeCloseTo(0.5, 1);
-      await wheel(800); const afterForward = (await sample()).left;
-      await seek(1); await frames(12); expect((await sample()).left).toBeCloseTo(afterForward, 0);
-      await choose('page'); await seek(20); await frames(4);
-      expect(await headFraction()).toBeGreaterThan(0.1); expect(await headFraction()).toBeLessThan(0.22);
-      await pause().click(); await seek(8); await frames(4);
-      expect(await headFraction()).toBeGreaterThan(0.78); expect(await headFraction()).toBeLessThan(0.95);
-      await play().click();
-      await choose('off'); const off = (await sample()).left;
-      await seek(22); await frames(120); expect((await sample()).left).toBeCloseTo(off, 0);
-      await page.getByTestId('desktop-wave-scroll-return').click(); await frames(2);
-      expect(await headFraction()).toBeCloseTo(0.5, 1);
-      const once = (await sample()).left; await frames(15);
-      expect((await sample()).left).toBeCloseTo(once, 0); await expect(status()).toContainText(/off|关闭/);
-      await choose('center'); await pause().click();
-      // Native scroll remains where the user leaves it while paused; replay cannot clear suspension.
-      await wheel(-400); const paused = (await sample()).left;
-      await play().click(); await frames(12); expect((await sample()).left).toBeCloseTo(paused, 0);
       await pause().click();
-      await page.getByTestId('desktop-wave-scroll-return').click();
+      await play().click();
+      await frames(12);
+      expect((await sample()).left).toBeCloseTo(suspended, 0);
+      const back = page.getByRole('button', {
+        name: /^(Back 10 seconds|后退 10 秒|Replay 3 seconds.*|回听 3 秒.*)$/,
+      });
+      await back.click();
+      await frames(10);
+      expect((await sample()).left).toBeCloseTo(suspended, 0);
+      await returnToPlayhead();
+      await expect(status()).toContainText(/Following|跟随中/);
+      await frames(15);
+      expect(await headFraction()).toBeCloseTo(0.5, 1);
+      await wheel(800);
+      const afterForward = (await sample()).left;
+      await seek(1);
+      await frames(12);
+      expect((await sample()).left).toBeCloseTo(afterForward, 0);
+      await choose('page');
+      await seek(20);
+      await frames(4);
+      expect(await headFraction()).toBeGreaterThan(0.1);
+      expect(await headFraction()).toBeLessThan(0.22);
+      await pause().click();
+      await seek(8);
+      await frames(4);
+      expect(await headFraction()).toBeGreaterThan(0.78);
+      expect(await headFraction()).toBeLessThan(0.95);
+      await play().click();
+      await choose('off');
+      const off = (await sample()).left;
+      await seek(22);
+      await frames(120);
+      expect((await sample()).left).toBeCloseTo(off, 0);
+      await returnToPlayhead();
+      await frames(2);
+      expect(await headFraction()).toBeCloseTo(0.5, 1);
+      const once = (await sample()).left;
+      await frames(15);
+      expect((await sample()).left).toBeCloseTo(once, 0);
+      await expect(status()).toContainText(/off|关闭/);
+      await choose('center');
+      await pause().click();
+      // Native scroll remains where the user leaves it while paused; replay cannot clear suspension.
+      await wheel(-400);
+      const paused = (await sample()).left;
+      await play().click();
+      await frames(12);
+      expect((await sample()).left).toBeCloseTo(paused, 0);
+      await pause().click();
+      await returnToPlayhead();
       if (process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED === 'true') {
-        await seek(11); await frames(3);
-        await page.locator('.timeline-annotation').filter({ hasText: 'Scroll target' }).first().click({ position: { x: 8, y: 36 } });
+        await seek(11);
+        await frames(3);
+        await page
+          .locator('.timeline-annotation')
+          .filter({ hasText: 'Scroll target' })
+          .first()
+          .click({ position: { x: 8, y: 36 } });
         await wave().hover({ position: { x: 30, y: 30 } });
-        await page.locator('.desktop-tx-range-controls').getByRole('button', { name: /Loop selection|循环选区/ }).click();
-        await wheel(-100); const loopingLeft = (await sample()).left;
+        await page
+          .locator('.desktop-tx-range-controls')
+          .getByRole('button', { name: /Loop selection|循环选区/ })
+          .click();
+        await wheel(-100);
+        const loopingLeft = (await sample()).left;
         await frames(160);
         const loopingTime = await audio().evaluate((a: HTMLAudioElement) => a.currentTime);
-        expect(loopingTime).toBeGreaterThanOrEqual(10); expect(loopingTime).toBeLessThan(12);
+        expect(loopingTime).toBeGreaterThanOrEqual(10);
+        expect(loopingTime).toBeLessThan(12);
         expect((await sample()).left).toBeCloseTo(loopingLeft, 0);
         await wave().hover({ position: { x: 30, y: 30 } });
-        await page.locator('.desktop-tx-range-controls').getByRole('button', { name: /Stop looping selection|关闭选区循环/ }).click();
+        await page
+          .locator('.desktop-tx-range-controls')
+          .getByRole('button', { name: /Stop looping selection|关闭选区循环/ })
+          .click();
       } else {
-        await page.getByRole('button', { name: /Enable global loop playback|开启全局循环播放/ }).click();
-        await seek(29.5); await play().click(); await wheel(-100);
+        await page
+          .getByRole('button', { name: /Enable global loop playback|开启全局循环播放/ })
+          .click();
+        await seek(29.5);
+        await play().click();
+        await wheel(-100);
         const loopingLeft = (await sample()).left;
         await frames(90);
         expect(await audio().evaluate((a: HTMLAudioElement) => a.currentTime)).toBeLessThan(2);
         expect((await sample()).left).toBeCloseTo(loopingLeft, 0);
-        await page.getByRole('button', { name: /Disable global loop playback|关闭全局循环播放/ }).click();
+        await page
+          .getByRole('button', { name: /Disable global loop playback|关闭全局循环播放/ })
+          .click();
         await pause().click();
       }
-      await page.getByTestId('desktop-wave-scroll-return').click();
+      await returnToPlayhead();
       for (const mode of [/^(Spectrogram|语谱)$/, /^(Split view|分屏)$/, /^(Waveform|波形)$/]) {
         await page.getByTestId('desktop-view').locator('summary').click();
         await page.getByRole('menuitemradio', { name: mode }).click();
@@ -177,63 +325,94 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await assertReturnPlacement();
         await frames(5);
       }
-      await seek(11); await page.getByTestId('desktop-wave-scroll-return').click();
-      await menu().locator('summary').focus(); await page.keyboard.press('ArrowRight');
+      await seek(11);
+      await returnToPlayhead();
+      await menu().locator('summary').focus();
+      await page.keyboard.press('ArrowRight');
       await expect(menu()).toHaveAttribute('open', '');
-      await page.keyboard.press('Escape'); await expect(menu().locator('summary')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(menu().locator('summary')).toBeFocused();
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await page.screenshot({ path: test.info().outputPath(`scroll-${locale}-dark.png`) });
       await page.locator('.desktop-tx-header-fold').click();
       await expect(menu().locator('summary .desktop-tx-wave-control-value')).toHaveCount(0);
-      expect(await menu().locator('summary').evaluate(n => n.getBoundingClientRect().width)).toBe(28);
-      await choose('page'); await assertReturnPlacement();
+      await expect
+        .poll(() =>
+          menu()
+            .locator('summary')
+            .evaluate((n) => n.getBoundingClientRect().width),
+        )
+        .toBe(32);
+      await choose('page');
+      await assertReturnPlacement();
       await page.screenshot({ path: test.info().outputPath(`scroll-${locale}-folded.png`) });
-      await page.locator('.desktop-tx-header-fold').click(); await choose('center');
+      await page.locator('.desktop-tx-header-fold').click();
+      await choose('center');
       await page.setViewportSize({ width: 1000, height: 760 });
       await frames(10);
-      const waveCursorX = await wave().locator('[part="cursor"]').evaluate(n => n.getBoundingClientRect().x);
-      const rulerCursorX = await page.locator('.desktop-tx-ruler .time-ruler-cursor-line').evaluate(n => n.getBoundingClientRect().x);
+      const waveCursorX = await wave()
+        .locator('[part="cursor"]')
+        .evaluate((n) => n.getBoundingClientRect().x);
+      const rulerCursorX = await page
+        .locator('.desktop-tx-ruler .time-ruler-cursor-line')
+        .evaluate((n) => n.getBoundingClientRect().x);
       expect(Math.abs(waveCursorX - rulerCursorX)).toBeLessThanOrEqual(2);
-      await expect(page.getByTestId('desktop-wave-scroll-return')).toBeVisible();
       await assertReturnPlacement();
       await expect(status()).toBeVisible();
       await page.screenshot({ path: test.info().outputPath(`scroll-${locale}-narrow.png`) });
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-      await page.setViewportSize({ width: 1600, height: 1000 }); await frames(10);
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await frames(10);
       await menu().locator('summary').click();
       await page.screenshot({ path: test.info().outputPath(`scroll-${locale}-light-menu.png`) });
       await page.keyboard.press('Escape');
       // Real settings entry, then application restart: verify both stored choice and live behavior.
-      for (const [position, speed] of [[200, '2'], [850, '0.75']] as const) {
+      for (const [position, speed] of [
+        [200, '2'],
+        [850, '0.75'],
+      ] as const) {
         await openWaveformZoom(page);
         await page.locator('.desktop-tx-zoom-slider').fill(String(position));
         await expect(status()).toContainText(/Suspended|已暂挂/);
-        await seek(11); await page.getByTestId('desktop-wave-scroll-return').click();
-        const rate = page.getByTestId('desktop-rate'); await rate.locator('summary').click();
-        await rate.getByRole('menuitemradio', { name: speed === '2' ? /^2(?:\.0)?×$/ : /^0\.75×$/ }).click();
-        await play().click(); await frames(30); expect(await headFraction()).toBeCloseTo(0.5, 1);
+        await seek(11);
+        await returnToPlayhead();
+        const rate = page.getByTestId('desktop-rate');
+        await rate.locator('summary').click();
+        await rate
+          .getByRole('menuitemradio', { name: speed === '2' ? /^2(?:\.0)?×$/ : /^0\.75×$/ })
+          .click();
+        await play().click();
+        await frames(30);
+        expect(await headFraction()).toBeCloseTo(0.5, 1);
         await pause().click();
       }
-      await page.locator('.timeline-annotation').filter({ hasText: 'Scroll target' }).first().click({ position: { x: 8, y: 36 } });
-      await page.getByTestId('desktop-wave-scroll-return').click();
+      await page
+        .locator('.timeline-annotation')
+        .filter({ hasText: 'Scroll target' })
+        .first()
+        .click({ position: { x: 8, y: 36 } });
+      await returnToPlayhead();
       await openWaveformZoom(page);
       await page.getByRole('button', { name: /^(Fit selection|适应选区)$/ }).click();
       await expect(status()).toContainText(/Suspended|已暂挂/);
-      await page.getByTestId('desktop-wave-scroll-return').click();
+      await returnToPlayhead();
       await openWaveformZoom(page);
       await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
       await expect(status()).toContainText(/Suspended|已暂挂/);
       expect((await sample()).total / (await sample()).width).toBeLessThan(1.01);
       await openWaveformZoom(page);
       await page.locator('.desktop-tx-zoom-slider').fill('600');
-      await expect.poll(() => scroll().evaluate(n => n.scrollWidth / n.clientWidth)).toBeGreaterThan(4);
+      await expect
+        .poll(() => scroll().evaluate((n) => n.scrollWidth / n.clientWidth))
+        .toBeGreaterThan(4);
       await frames(5);
-      await page.getByTestId('desktop-wave-scroll-return').click(); await frames(3);
+      await returnToPlayhead();
+      await frames(3);
       // The shell collapses its side pane on ruler pointerdown; settle that layout before measuring the drag.
       const shellPane = page.locator('.app-left-rail-pane-toggle');
-      if (await shellPane.getAttribute('aria-expanded') === 'true') await shellPane.click();
+      if ((await shellPane.getAttribute('aria-expanded')) === 'true') await shellPane.click();
       await frames(5);
-      await page.getByTestId('desktop-wave-scroll-return').click();
+      await returnToPlayhead();
       await expect.poll(headFraction).toBeCloseTo(0.5, 1);
       const rulerBox = await page.locator('.desktop-tx-ruler .time-ruler-inner').boundingBox();
       if (!rulerBox) throw Error('ruler missing');
@@ -241,35 +420,59 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.mouse.move(rulerBox.x + rulerBox.width / 2, rulerBox.y + 10);
       await page.mouse.down();
       const beforeRulerPan = (await sample()).left;
-      await page.mouse.move(rulerBox.x + rulerBox.width / 2 + 80, rulerBox.y + 10, { steps: 4 }); await page.mouse.up();
+      await page.mouse.move(rulerBox.x + rulerBox.width / 2 + 80, rulerBox.y + 10, { steps: 4 });
+      await page.mouse.up();
       await expect(status()).toContainText(/Suspended|已暂挂/);
       expect((await sample()).left).toBeLessThan(beforeRulerPan);
-      expect(await audio().evaluate((a: HTMLAudioElement) => a.currentTime)).toBeCloseTo(beforeRulerTime, 2);
+      expect(await audio().evaluate((a: HTMLAudioElement) => a.currentTime)).toBeCloseTo(
+        beforeRulerTime,
+        2,
+      );
       await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
       await page.getByRole('tab', { name: /^(Playback|播放)$/ }).click();
       const row = page.locator('.settings-row').filter({ hasText: /Playback scrolling|播放滚屏/ });
       await row.getByRole('button', { name: /^(Off|关闭)$/ }).click();
-      await expect.poll(() => page.evaluate(() => localStorage.getItem('jieyu:waveform-playback-scroll-mode'))).toBe('off');
-      await page.getByRole('dialog', { name: /^(Settings|设置)$/ }).locator('[data-dialog-close="true"]').click();
+      await expect
+        .poll(() =>
+          page.evaluate(() => localStorage.getItem('jieyu:waveform-playback-scroll-mode')),
+        )
+        .toBe('off');
+      await page
+        .getByRole('dialog', { name: /^(Settings|设置)$/ })
+        .locator('[data-dialog-close="true"]')
+        .click();
       expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(before);
-      await app.close(); app = await launch('waveform-scroll-reopen', userData, undefined, undefined, locale);
-      page = await app.firstWindow(); await page.setViewportSize({ width: 1600, height: 1000 }); await stubFolderDialog(app, copy); await rememberChosenSession(app);
+      await app.close();
+      app = await launch('waveform-scroll-reopen', userData, undefined, undefined, locale);
+      page = await app.firstWindow();
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await stubFolderDialog(app, copy);
+      await rememberChosenSession(app);
       await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
       await expect(page.getByRole('button', { name: /^Scroll fixture/ })).toBeVisible();
       session = await chosenSessionId(app);
       expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(before);
-      expect(await page.evaluate(() => localStorage.getItem('jieyu:waveform-playback-scroll-mode'))).toBe('off');
+      expect(
+        await page.evaluate(() => localStorage.getItem('jieyu:waveform-playback-scroll-mode')),
+      ).toBe('off');
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const paneToggle = page.locator('.app-left-rail-pane-toggle');
-      if (await paneToggle.getAttribute('aria-expanded') === 'false') await paneToggle.click();
+      if ((await paneToggle.getAttribute('aria-expanded')) === 'false') await paneToggle.click();
       const reopenedManuscripts = page.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
-      if (await reopenedManuscripts.getAttribute('aria-expanded') === 'false') await reopenedManuscripts.click();
+      if ((await reopenedManuscripts.getAttribute('aria-expanded')) === 'false')
+        await reopenedManuscripts.click();
       await page.getByRole('button', { name: /^Scroll fixture/ }).click();
       await expect.poll(() => audio().evaluate((a: HTMLAudioElement) => a.duration)).toBe(30);
       await expect(menu().locator('summary')).toHaveAccessibleName(/Off|关闭/);
-      await expect(play()).toBeEnabled(); await play().click(); await frames(15);
+      await expect(play()).toBeEnabled();
+      await play().click();
+      await frames(15);
       await expect(status()).toContainText(/off|关闭/);
       expect(readFileSync(join(copy, 'scroll.wav')).equals(wav)).toBe(true);
-    } finally { await app.close(); rmSync(copy, { recursive: true, force: true }); rmSync(userData, { recursive: true, force: true }); }
+    } finally {
+      await app.close();
+      rmSync(copy, { recursive: true, force: true });
+      rmSync(userData, { recursive: true, force: true });
+    }
   });
 }

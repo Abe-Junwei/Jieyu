@@ -55,7 +55,6 @@ function DesktopViewControls({
   return (
     <details
       ref={rootRef}
-      className="desktop-tx-wave-view"
       data-testid="desktop-view"
       onToggle={(event) => setOpen(event.currentTarget.open)}
       onKeyDown={closeControlOnEscape}
@@ -129,7 +128,7 @@ export function DesktopWaveLeftControls({
       {showGain ? (
         <details
           ref={details}
-          className="desktop-tx-wave-gain-details"
+          data-testid="desktop-wave-gain"
           onToggle={(event) => setOpen(event.currentTarget.open)}
           onKeyDown={closeControlOnEscape}
         >

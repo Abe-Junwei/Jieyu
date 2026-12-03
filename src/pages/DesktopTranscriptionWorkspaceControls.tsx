@@ -495,7 +495,6 @@ export function DesktopWorkspaceZoom(props: {
   return (
     <details
       ref={root}
-      className="desktop-tx-wave-zoom"
       data-testid="desktop-wave-zoom"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
