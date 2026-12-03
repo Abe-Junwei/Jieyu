@@ -5,7 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { openWaveformZoom, launch, stubFolderDialog } from './project-flow.fixtures';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`long recording loads spectral tiles only in spectrum modes: ${locale}`, async () => {
@@ -87,7 +87,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           )
           .toBe(true);
       }
-      await page.locator('.desktop-tx-zoom-dock').hover({ force: true });
+      await openWaveformZoom(page);
       const slider = page.locator('.desktop-tx-zoom-slider');
       const zoomBox = await slider.boundingBox();
       if (!zoomBox) throw new Error('zoom slider missing');

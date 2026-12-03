@@ -43,7 +43,7 @@ depends_on:
 - [x] 旧网页仍走旧构建；Chromium `ws8X1React185Zoom.spec.ts` 1/1，ZoomControls定向8/8；不据此宣称全部旧网页验收。
 - [x] `npm run check:changed -- --base HEAD`、`npm run check:desktop-selectors`、`npm run check:architecture-guard`。
 - [x] `npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify`；flag注册触及src/ai按规则跑 `npm run check:agent-evals:full`。
-- [ ] 用户实际材料抽验；区分Mac开发窗口、Windows CI、发行包证据，不互相替代。
+- [x] 用户Mac实际材料核心手测通过（三模式、暂挂／恢复、首尾、循环、设置及重开）；J键未开、第二稿件／跨窗／对读独立恢复未覆盖；Windows／发行包仍待验证。
 
 ## 本轮文档检查与后续收尾
 
@@ -52,3 +52,9 @@ depends_on:
 - [x] 定向vitest 11文件88项（含快捷键与JYB偏好备份回归）；architecture／selectors／workflow／docs通过，UI截图在git外实看后更新CSS指纹。full evals 21/21；最终命令日志在本机waveform-scroll-acceptance目录，不入git。
 - [x] 本地提交附上述实际验证证据；默认关闭flag，未推送或合并。
 - [ ] 自用至少一周后另行授权flag放量；稳定一个cycle后清flag；所有任务退出后按ADR-0051删除本规格目录。
+
+## R2 外观落地（2026-12-03）
+
+- [x] 用户确认179:1并授权；重读六态精稿，模式入口复用左侧控件、三图标切换、LocateFixed右上定位；保留其他缩放迁移改动。
+- [x] 定向Vitest 4文件21项；中英Electron开态2/2、关态2/2；明暗／折叠／三视图／宽窄截图核对，CSS指纹更新；typecheck、changed、architecture、docs／workflow通过。
+- [x] smoke4/4；R2独立分支18项定向测试及中英Electron开／关各2/2通过，提交2b59fccc只含R2差异；原工作区缩放迁移保留。

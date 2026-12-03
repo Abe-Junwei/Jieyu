@@ -104,34 +104,27 @@ export function DesktopTranscriptionWaveBand({
           folded={headerFolded}
           mode={playback.waveformDisplayMode}
           onChangeMode={playback.setWaveformDisplayMode}
-        >
-          <DesktopWaveformScrollMenu
-            locale={locale}
-            follow={playback.playbackScroll}
-            ready={playback.isReady}
-            hasAudio={playback.hasAudio}
-            failed={Boolean(playback.loadError)}
-          />
-        </DesktopWaveLeftControls>
+          zoom={
+            <DesktopWorkspaceZoom
+              locale={locale}
+              zoom={playback}
+              unit={selectedUnit}
+              folded={headerFolded}
+            />
+          }
+          scroll={
+            <DesktopWaveformScrollMenu
+              locale={locale}
+              follow={playback.playbackScroll}
+              ready={playback.isReady}
+              hasAudio={playback.hasAudio}
+              failed={Boolean(playback.loadError)}
+              folded={headerFolded}
+            />
+          }
+        />
         <div
           ref={waveHostRef}
-          onPointerMoveCapture={(event) => {
-            const dock = event.currentTarget.querySelector('.desktop-tx-zoom-dock');
-            if (!dock) return;
-            const rect = dock.getBoundingClientRect();
-            dock.toggleAttribute(
-              'data-hovered',
-              event.clientX >= rect.left &&
-                event.clientX <= rect.right &&
-                event.clientY >= rect.top &&
-                event.clientY <= rect.bottom,
-            );
-          }}
-          onPointerLeave={(event) => {
-            event.currentTarget
-              .querySelector('.desktop-tx-zoom-dock')
-              ?.removeAttribute('data-hovered');
-          }}
           className={`desktop-tx-wave-host desktop-tx-wave-host-${playback.waveformDisplayMode}`}
           style={
             {
@@ -171,8 +164,6 @@ export function DesktopTranscriptionWaveBand({
                 !(event.target instanceof Node) ||
                 !event.currentTarget.contains(event.target)
               )
-                return;
-              if (event.target instanceof Element && event.target.closest('.desktop-tx-zoom-dock'))
                 return;
               event.preventDefault();
               const time = playback.timeAtClientX(event.clientX);
@@ -277,17 +268,10 @@ export function DesktopTranscriptionWaveBand({
           {playback.scopedControls && playback.isReady && selectedUnit && (
             <DesktopRangeControls locale={locale} playback={playback} />
           )}
-          <DesktopWorkspaceZoom
+          <DesktopWaveformScrollReturn
             locale={locale}
-            zoom={playback}
-            unit={selectedUnit}
-            beforeZoom={
-              <DesktopWaveformScrollReturn
-                locale={locale}
-                follow={playback.playbackScroll}
-                ready={playback.isReady}
-              />
-            }
+            follow={playback.playbackScroll}
+            ready={playback.isReady}
           />
         </div>
       </div>

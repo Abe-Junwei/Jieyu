@@ -30,10 +30,6 @@
   --lane-label-width: 48px;
 }
 
-.desktop-tx-workspace.is-header-folded:has(.desktop-tx-wave-gain-details[open]) {
-  --lane-label-width: 96px;
-}
-
 .desktop-tx-workspace__body {
   display: flex;
   flex: 1;
@@ -546,70 +542,73 @@
 }
 
 .desktop-tx-waveband .desktop-tx-wave-controls {
+  --wave-control-hover: color-mix(in srgb, var(--text-primary) 5%, transparent);
+
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3);
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2);
   overflow: visible;
   z-index: calc(var(--z-header-float) + 2);
 }
 
+.desktop-tx-wave-controls details {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+}
+
+.desktop-tx-wave-controls > * {
+  flex: 0 0 auto;
+}
+
+/* The tooltip host would otherwise shrink the row to its content and strand the switch. */
+.desktop-tx-wave-controls > .jieyu-icon-tip-host {
+  display: contents;
+}
+
+/* One row per control: the whole row is the hit area; the right side reads the live value. */
 .desktop-tx-wave-control {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  inline-size: 76px;
+  gap: var(--space-2);
+  inline-size: 100%;
   block-size: 32px;
-  padding: 0;
+  padding: 0 var(--space-1) 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   font: inherit;
   font-size: 13px;
+  text-align: start;
   cursor: pointer;
   list-style: none;
-}
-
-.desktop-tx-wave-view .desktop-tx-wave-control {
-  inline-size: max-content;
-  max-inline-size: calc(var(--lane-label-width) - var(--space-4));
+  transition:
+    background-color var(--shell-motion-fast) ease,
+    color var(--shell-motion-fast) ease;
 }
 
 .desktop-tx-wave-control::-webkit-details-marker {
   display: none;
 }
 
+.desktop-tx-wave-control:hover {
+  background: var(--wave-control-hover);
+  color: var(--text-primary);
+}
+
+.desktop-tx-wave-controls details[open] > .desktop-tx-wave-control {
+  background: var(--timeline-selection-bg);
+  color: var(--text-primary);
+}
+
 .desktop-tx-wave-control-icon {
   display: grid;
-  flex: 0 0 28px;
+  flex: 0 0 16px;
   place-items: center;
-  block-size: 28px;
-  border-radius: var(--radius-md);
-}
-
-.desktop-tx-wave-control-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.desktop-tx-wave-control:hover .desktop-tx-wave-control-icon,
-.desktop-tx-wave-controls details[open] > .desktop-tx-wave-control .desktop-tx-wave-control-icon {
-  background: var(--timeline-selection-bg);
-}
-
-.desktop-tx-wave-control[aria-pressed='true'] {
-  color: var(--mark-secondary);
-}
-
-.desktop-tx-wave-control[aria-pressed='true'] .desktop-tx-wave-control-icon {
-  background: var(--brand-tint);
-}
-
-.desktop-tx-wave-control:focus-visible,
-.desktop-tx-wave-view-options button:focus-visible {
-  outline: 1.5px solid var(--focus-color);
-  outline-offset: 2px;
+  block-size: 16px;
 }
 
 .desktop-tx-wave-control-icon .jieyu-icon {
@@ -617,58 +616,164 @@
   block-size: 16px;
 }
 
+.desktop-tx-wave-control-label {
+  flex: 1 1 auto;
+  color: var(--text-primary);
+  font-weight: 500;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-tx-wave-control-value {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .desktop-tx-wave-control-chevron {
   flex: 0 0 12px;
   inline-size: 12px;
   block-size: 12px;
+  color: var(--text-tertiary);
+  transition: transform var(--shell-motion-fast) ease;
 }
 
-.is-header-folded .desktop-tx-waveband .desktop-tx-wave-controls {
-  padding-inline: 10px 0;
+.desktop-tx-wave-controls
+  details[open]
+  > .desktop-tx-wave-control
+  .desktop-tx-wave-control-chevron {
+  transform: translateX(2px);
 }
 
-.is-header-folded .desktop-tx-wave-controls .desktop-tx-wave-control {
-  inline-size: 28px;
-  block-size: 28px;
+.desktop-tx-wave-control:focus-visible,
+.desktop-tx-wave-view-options button:focus-visible,
+.desktop-wave-scroll__options button:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
 }
 
-.desktop-tx-wave-controls details {
+/* Snap is a switch: a pill replaces the chevron, a dot marks "on" when folded. */
+.desktop-tx-wave-snap {
   position: relative;
 }
 
-.desktop-tx-wave-gain,
-.desktop-tx-wave-view-options {
+/* DESIGN.md: a pressed toggle is --brand-tint with --mark-secondary foreground, distinct from neutral selection. */
+.desktop-tx-wave-snap[aria-pressed='true'],
+.desktop-tx-wave-snap[aria-pressed='true']:hover {
+  background: var(--brand-tint);
+  color: var(--mark-secondary);
+}
+
+.desktop-tx-wave-snap[aria-pressed='true'] .desktop-tx-wave-control-label {
+  color: var(--mark-secondary);
+}
+
+.desktop-tx-wave-switch {
+  position: relative;
+  flex: 0 0 20px;
+  inline-size: 20px;
+  block-size: 12px;
+  margin-inline-end: var(--space-1);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--border-strong);
+  transition: background-color var(--shell-motion-fast) ease;
+}
+
+.desktop-tx-wave-switch::after {
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 80px;
-  transform: translateY(-50%);
+  inset: 2px auto auto 2px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--surface-panel);
+  content: '';
+  transition: transform var(--shell-motion-fast) ease;
 }
 
-.desktop-tx-wave-view-options {
-  inset-inline-start: max(80px, calc(100% + var(--space-1)));
+.desktop-tx-wave-snap[aria-pressed='true'] .desktop-tx-wave-switch {
+  background: var(--brand-solid);
 }
 
-.is-header-folded .desktop-tx-wave-gain,
-.is-header-folded .desktop-tx-wave-view-options {
-  inset-inline-start: 36px;
+.desktop-tx-wave-snap[aria-pressed='true'] .desktop-tx-wave-switch::after {
+  transform: translateX(8px);
 }
 
-.desktop-tx-wave-view[open],
-.desktop-tx-wave-view-options {
+/* Folded: the 48px column keeps icons only; popovers stay in place and the column never reflows. */
+.is-header-folded .desktop-tx-wave-controls .desktop-tx-wave-control {
+  justify-content: center;
+  padding: 0;
+}
+
+.is-header-folded .desktop-tx-wave-snap[aria-pressed='true']::after {
+  position: absolute;
+  inset: 4px 4px auto auto;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+  background: var(--brand-solid);
+  content: '';
+}
+
+/* Shared popover shell: 16px right of the row, so it clears the column edge by 8px. */
+.desktop-tx-wave-view-options,
+.desktop-tx-wave-gain,
+.desktop-tx-wave-zoom-options,
+.desktop-wave-scroll__options {
+  position: absolute;
+  inset-block-start: calc(var(--space-1) * -1);
+  inset-inline-start: calc(100% + var(--space-4));
   z-index: var(--z-popover);
-}
-
-.desktop-tx-wave-view-options {
-  display: flex;
-  gap: var(--space-1);
+  min-inline-size: 160px;
   padding: var(--space-1);
   border: 1px solid var(--popover-border);
   border-radius: var(--radius-md);
   background: var(--surface-panel);
+  box-shadow: var(--shadow-popover);
+  animation: desktop-tx-wave-popover-in var(--shell-motion-fast) ease both;
 }
 
-.desktop-tx-wave-view-options button {
-  min-inline-size: 44px;
+@keyframes desktop-tx-wave-popover-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-tx-wave-view-options,
+  .desktop-tx-wave-gain,
+  .desktop-tx-wave-zoom-options,
+  .desktop-wave-scroll__options {
+    animation: none;
+  }
+}
+
+.desktop-tx-wave-controls details[open] {
+  z-index: var(--z-popover);
+}
+
+.desktop-tx-wave-view-options,
+.desktop-wave-scroll__options {
+  display: grid;
+  gap: 0;
+}
+
+.desktop-tx-wave-view-options button,
+.desktop-wave-scroll__options button {
+  display: grid;
+  grid-template-columns: 16px 1fr 16px;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
   min-block-size: 28px;
   padding: 0 var(--space-2);
   border: 0;
@@ -677,99 +782,45 @@
   color: var(--text-primary);
   font: inherit;
   font-size: 13px;
+  text-align: start;
   white-space: nowrap;
   cursor: pointer;
 }
 
+.desktop-tx-wave-view-options button:hover:not(:disabled),
+.desktop-wave-scroll__options button:hover:not(:disabled) {
+  background: var(--wave-control-hover);
+}
+
 .desktop-tx-wave-view-options button[aria-checked='true'],
-.desktop-tx-wave-view-options button:hover {
+.desktop-wave-scroll__options button[aria-checked='true'] {
   background: var(--timeline-selection-bg);
+}
+
+/* The selected row also carries a check mark, so hover and selected stay distinguishable. */
+.desktop-tx-wave-menu-check {
+  inline-size: 16px;
+  block-size: 16px;
+  visibility: hidden;
+}
+
+button[aria-checked='true'] > .desktop-tx-wave-menu-check {
+  visibility: visible;
 }
 
 .desktop-tx-wave-gain {
   display: grid;
-  grid-template-columns: 12px max-content;
+  grid-template-columns: 120px 40px 28px;
   align-items: center;
   gap: var(--space-2);
-}
-
-.is-header-folded .desktop-tx-wave-gain {
-  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
 }
 
 .desktop-tx-wave-gain output {
-  line-height: 12px;
-  color: var(--text-secondary);
+  color: var(--text-primary);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-}
-
-.desktop-tx-wave-gain-track {
-  display: grid;
-  position: relative;
-}
-
-.desktop-tx-wave-gain .desktop-tx-range-slider {
-  --range-direction: to top;
-
-  width: 12px;
-  height: 60px;
-  writing-mode: vertical-lr;
-  direction: rtl;
-}
-
-.desktop-tx-wave-gain .desktop-tx-range-slider::-webkit-slider-runnable-track {
-  width: 4px;
-  height: 100%;
-}
-
-.desktop-tx-wave-gain .desktop-tx-range-slider::-webkit-slider-thumb {
-  margin-top: 0;
-  margin-left: -4px;
-}
-
-.desktop-tx-wave-gain .desktop-tx-range-slider::-moz-range-track {
-  width: 4px;
-  height: 100%;
-}
-
-.desktop-tx-wave-gain-reset {
-  position: absolute;
-  /* 1× is 20% of the travel between the two thumb centers. */
-  inset-block-end: calc(20% + 3.6px);
-  inset-inline-start: 50%;
-  transform: translate(-50%, 50%);
-  inline-size: 20px;
-  block-size: 10px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.desktop-tx-wave-gain-reset::before {
-  display: block;
-  inline-size: 4px;
-  block-size: 1px;
-  margin-inline: auto;
-  background: currentColor;
-  content: '';
-}
-
-.desktop-tx-wave-gain-track[data-tick-filled='true'] .desktop-tx-wave-gain-reset {
-  color: var(--brand-on);
-}
-
-.desktop-tx-wave-gain-track[data-at-default='true'] .desktop-tx-wave-gain-reset {
-  pointer-events: none;
-}
-
-.desktop-tx-wave-gain-track[data-at-default='true'] .desktop-tx-wave-gain-reset::before {
-  visibility: hidden;
-}
-
-.desktop-tx-wave-gain-reset:hover::before {
-  block-size: 2px;
+  text-align: end;
 }
 
 .desktop-tx-wave-host {
@@ -814,8 +865,12 @@
   transition: opacity 100ms ease-out;
 }
 
-.desktop-tx-wave-stage:has(.desktop-tx-wave-samples[data-ready]) .desktop-tx-wave > div::part(canvases),
-.desktop-tx-wave-stage:has(.desktop-tx-wave-samples[data-ready]) .desktop-tx-wave > div::part(progress) {
+.desktop-tx-wave-stage:has(.desktop-tx-wave-samples[data-ready])
+  .desktop-tx-wave
+  > div::part(canvases),
+.desktop-tx-wave-stage:has(.desktop-tx-wave-samples[data-ready])
+  .desktop-tx-wave
+  > div::part(progress) {
   opacity: 0;
 }
 
@@ -1505,37 +1560,28 @@
   z-index: var(--z-popover);
 }
 
-.desktop-tx-zoom-dock {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  box-sizing: border-box;
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-end;
-  width: 440px;
-  max-width: 70%;
-  height: 80px;
-  padding: 0 8px 8px 0;
-  z-index: calc(var(--z-header-float) + 1);
-  opacity: 0;
-  transition: opacity 0.14s;
+.desktop-tx-wave-zoom-options {
+  padding: var(--space-2) var(--space-3);
 }
 
-.desktop-tx-zoom-dock[data-hovered],
-.desktop-tx-zoom-dock:focus-within {
-  opacity: 1;
+.desktop-tx-wave-zoom-options .desktop-tx-zoom .desktop-tx-icon {
+  border: 0;
+  background: transparent;
 }
 
-.desktop-tx-zoom-dock,
+.desktop-tx-wave-zoom-options
+  .desktop-tx-zoom
+  .desktop-tx-icon:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--wave-control-hover);
+}
+
 .desktop-tx-zoom {
   pointer-events: none;
 }
 
 .desktop-tx-bar .desktop-tx-zoom :is(button, input),
 .desktop-tx-text-zoom .desktop-tx-zoom :is(button, input),
-.desktop-tx-zoom-dock[data-hovered] .desktop-tx-zoom :is(button, input),
-.desktop-tx-zoom-dock:focus-within .desktop-tx-zoom :is(button, input) {
+.desktop-tx-wave-zoom-options .desktop-tx-zoom :is(button, input) {
   pointer-events: auto;
 }
 
@@ -1546,8 +1592,7 @@
   height: 28px;
 }
 
-.desktop-tx-zoom .desktop-tx-icon,
-.desktop-tx-zoom-dock .desktop-wave-scroll-return {
+.desktop-tx-zoom .desktop-tx-icon {
   position: relative;
   border: 1px solid var(--border-control);
   background: var(--surface-panel);
@@ -1558,23 +1603,26 @@
     border-color 0.14s;
 }
 
-.desktop-tx-zoom .desktop-tx-icon:hover:not(:disabled),
-.desktop-tx-zoom-dock .desktop-wave-scroll-return:hover:not(:disabled) {
+.desktop-tx-zoom .desktop-tx-icon[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.desktop-tx-zoom .desktop-tx-icon:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--text-secondary);
   color: var(--text-primary);
 }
 
-.desktop-tx-zoom .desktop-tx-icon:active:not(:disabled),
-.desktop-tx-zoom-dock .desktop-wave-scroll-return:active:not(:disabled) {
+.desktop-tx-zoom .desktop-tx-icon:active:not(:disabled, [aria-disabled='true']) {
   background: var(--theme-accent-tint);
 }
 
-.desktop-tx-zoom .desktop-tx-icon:focus-visible,
-.desktop-tx-zoom-dock .desktop-wave-scroll-return:focus-visible {
+.desktop-tx-zoom .desktop-tx-icon:focus-visible {
   outline: 1.5px solid var(--text-secondary);
   outline-offset: 2px;
 }
 
+/* Matches the transport volume slider: 2px track, 12px filled thumb with a panel-colored ring. */
 .desktop-tx-range-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -1589,12 +1637,12 @@
 }
 
 .desktop-tx-range-slider::-webkit-slider-runnable-track {
-  height: 4px;
+  height: 2px;
   border-radius: var(--radius-xs);
   background: linear-gradient(
     var(--range-direction, to right),
     var(--brand-solid) var(--range-fill, 0%),
-    var(--border-soft) var(--range-fill, 0%)
+    var(--border-strong) var(--range-fill, 0%)
   );
 }
 
@@ -1604,7 +1652,7 @@
   box-sizing: border-box;
   width: 12px;
   height: 12px;
-  margin-top: -4px;
+  margin-top: -5px;
   border: 2px solid var(--surface-panel);
   border-radius: 50%;
   background: var(--brand-solid);
@@ -1612,13 +1660,13 @@
 }
 
 .desktop-tx-range-slider::-moz-range-track {
-  height: 4px;
+  height: 2px;
   border: 0;
   border-radius: var(--radius-xs);
   background: linear-gradient(
     var(--range-direction, to right),
     var(--brand-solid) var(--range-fill, 0%),
-    var(--border-soft) var(--range-fill, 0%)
+    var(--border-strong) var(--range-fill, 0%)
   );
 }
 
@@ -1630,6 +1678,12 @@
   border-radius: 50%;
   background: var(--brand-solid);
   cursor: pointer;
+}
+
+.desktop-tx-range-slider:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .desktop-tx-zoom-pct {
@@ -4938,25 +4992,4 @@
   margin-inline-start: auto;
   padding-inline-start: 12px;
   color: var(--text-secondary);
-}
-
-.desktop-tx-band-label:has(.desktop-wave-scroll) {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  overflow: visible;
-}
-
-.desktop-tx-zoom-dock .desktop-wave-scroll-return {
-  flex: 0 0 auto;
-  margin-right: var(--space-3);
-  pointer-events: auto;
-}
-
-.desktop-tx-zoom-dock:has(.desktop-wave-scroll-return) {
-  opacity: 1;
-}
-
-.desktop-tx-zoom-dock:has(.desktop-wave-scroll-return) .desktop-tx-zoom :is(button, input) {
-  pointer-events: auto;
 }

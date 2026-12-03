@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { launch, stubFolderDialog, rememberChosenSession, chosenSessionId, desktopCall } from './project-flow.fixtures';
+import { openWaveformZoom, launch, stubFolderDialog, rememberChosenSession, chosenSessionId, desktopCall } from './project-flow.fixtures';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`waveform playback scroll modes, manual suspension and readback ${locale}`, async () => {
@@ -64,6 +64,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await menu().locator('summary').click();
         const names = { off: /^(Off|关闭)$/, page: /^(Page|翻页)$/, center: /^(Centered|居中)$/ };
         await menu().getByRole('menuitemradio', { name: names[mode] }).click();
+        const icons = { off: 'circle-off', page: 'arrow-right-to-line', center: 'fold-horizontal' };
+        await expect(menu().locator(`summary .lucide-${icons[mode]}`)).toBeVisible();
+      };
+      const assertReturnPlacement = async () => {
+        const geometry = await page.getByTestId('desktop-wave-scroll-return').evaluate(n => {
+          const host = n.closest('.desktop-tx-wave-host')!.getBoundingClientRect();
+          const button = n.getBoundingClientRect();
+          return { top: button.top - host.top, right: host.right - button.right, width: button.width, height: button.height, background: getComputedStyle(n).backgroundColor };
+        });
+        expect(geometry.top).toBeCloseTo(8, 0);
+        expect(geometry.right).toBeCloseTo(12, 0);
+        expect(geometry.width).toBe(28); expect(geometry.height).toBe(28);
+        expect(geometry.background).not.toBe('rgba(0, 0, 0, 0)');
+        const label = menu().locator('summary .desktop-tx-wave-control-value');
+        if (await label.count()) expect(await label.evaluate(n => n.scrollWidth <= n.clientWidth)).toBe(true);
+        await expect(page.getByTestId('desktop-wave-scroll-return').locator('.lucide-locate-fixed')).toBeVisible();
       };
       const frames = (count: number) => page.evaluate(c => new Promise<void>(resolve => {
         const tick = () => --c <= 0 ? resolve() : requestAnimationFrame(tick); requestAnimationFrame(tick);
@@ -83,6 +99,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.mouse.move(box.x + box.width / 2, box.y + 70); await page.mouse.wheel(delta, 0); await frames(3);
       };
       await expect(menu().locator('summary')).toHaveAccessibleName(/Centered|居中/);
+      await expect(menu().locator('summary .lucide-fold-horizontal')).toBeVisible();
+      await assertReturnPlacement();
+      await openWaveformZoom(page);
       await page.locator('.desktop-tx-zoom-slider').fill('600');
       await expect(status()).toContainText(/Suspended|已暂挂/);
       await expect.poll(() => scroll().evaluate(n => n.scrollWidth / n.clientWidth)).toBeGreaterThan(4);
@@ -155,6 +174,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.getByRole('menuitemradio', { name: mode }).click();
         await expect(menu()).toBeVisible();
         await expect(menu().locator('summary')).toHaveAttribute('aria-disabled', 'false');
+        await assertReturnPlacement();
         await frames(5);
       }
       await seek(11); await page.getByTestId('desktop-wave-scroll-return').click();
@@ -163,12 +183,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.keyboard.press('Escape'); await expect(menu().locator('summary')).toBeFocused();
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await page.screenshot({ path: test.info().outputPath(`scroll-${locale}-dark.png`) });
+      await page.locator('.desktop-tx-header-fold').click();
+      await expect(menu().locator('summary .desktop-tx-wave-control-value')).toHaveCount(0);
+      expect(await menu().locator('summary').evaluate(n => n.getBoundingClientRect().width)).toBe(28);
+      await choose('page'); await assertReturnPlacement();
+      await page.screenshot({ path: test.info().outputPath(`scroll-${locale}-folded.png`) });
+      await page.locator('.desktop-tx-header-fold').click(); await choose('center');
       await page.setViewportSize({ width: 1000, height: 760 });
       await frames(10);
       const waveCursorX = await wave().locator('[part="cursor"]').evaluate(n => n.getBoundingClientRect().x);
       const rulerCursorX = await page.locator('.desktop-tx-ruler .time-ruler-cursor-line').evaluate(n => n.getBoundingClientRect().x);
       expect(Math.abs(waveCursorX - rulerCursorX)).toBeLessThanOrEqual(2);
       await expect(page.getByTestId('desktop-wave-scroll-return')).toBeVisible();
+      await assertReturnPlacement();
       await expect(status()).toBeVisible();
       await page.screenshot({ path: test.info().outputPath(`scroll-${locale}-narrow.png`) });
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
@@ -178,6 +205,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.keyboard.press('Escape');
       // Real settings entry, then application restart: verify both stored choice and live behavior.
       for (const [position, speed] of [[200, '2'], [850, '0.75']] as const) {
+        await openWaveformZoom(page);
         await page.locator('.desktop-tx-zoom-slider').fill(String(position));
         await expect(status()).toContainText(/Suspended|已暂挂/);
         await seek(11); await page.getByTestId('desktop-wave-scroll-return').click();
@@ -188,12 +216,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }
       await page.locator('.timeline-annotation').filter({ hasText: 'Scroll target' }).first().click({ position: { x: 8, y: 36 } });
       await page.getByTestId('desktop-wave-scroll-return').click();
+      await openWaveformZoom(page);
       await page.getByRole('button', { name: /^(Fit selection|适应选区)$/ }).click();
       await expect(status()).toContainText(/Suspended|已暂挂/);
       await page.getByTestId('desktop-wave-scroll-return').click();
+      await openWaveformZoom(page);
       await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
       await expect(status()).toContainText(/Suspended|已暂挂/);
       expect((await sample()).total / (await sample()).width).toBeLessThan(1.01);
+      await openWaveformZoom(page);
       await page.locator('.desktop-tx-zoom-slider').fill('600');
       await expect.poll(() => scroll().evaluate(n => n.scrollWidth / n.clientWidth)).toBeGreaterThan(4);
       await frames(5);

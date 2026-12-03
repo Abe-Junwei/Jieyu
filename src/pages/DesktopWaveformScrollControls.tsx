@@ -1,9 +1,10 @@
 import '../styles/pages/desktop-waveform-scroll.css';
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
 import { DesktopTranscriptionStatusHost } from '../components/transcription/DesktopTranscriptionStatusBar';
+import { DesktopWaveControlFace } from './DesktopWaveControlFace';
 import { useDismissDetails } from './DesktopTranscriptionWorkspaceControls';
 import { PLAYBACK_SCROLL_MODES } from '../utils/timelinePlaybackFollow';
 import type { useTimelinePlaybackFollow } from '../hooks/transcription/useTimelinePlaybackFollow';
@@ -16,11 +17,20 @@ type Props = {
   ready: boolean;
   hasAudio?: boolean;
   failed?: boolean;
+  folded?: boolean;
 };
-const ICONS = { off: 'CircleOff', page: 'ArrowLeftRight', center: 'Focus' } as const;
+const ICONS = { off: 'CircleOff', page: 'ArrowRightToLine', center: 'FoldHorizontal' } as const;
 
-export function DesktopWaveformScrollMenu({ locale, follow, ready, hasAudio, failed }: Props) {
+export function DesktopWaveformScrollMenu({
+  locale,
+  follow,
+  ready,
+  hasAudio,
+  failed,
+  folded,
+}: Props) {
   const root = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   const host = useContext(DesktopTranscriptionStatusHost);
   useDismissDetails(root, follow?.enabled);
   useEffect(() => {
@@ -75,8 +85,10 @@ export function DesktopWaveformScrollMenu({ locale, follow, ready, hasAudio, fai
         ref={root}
         className="desktop-wave-scroll"
         data-testid="desktop-wave-scroll"
+        onToggle={(event) => setOpen(event.currentTarget.open)}
         onKeyDown={(event) => {
           event.stopPropagation();
+          if (!ready) return;
           if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
@@ -95,18 +107,22 @@ export function DesktopWaveformScrollMenu({ locale, follow, ready, hasAudio, fai
           items[(index + delta + items.length) % items.length]?.focus();
         }}
       >
-        <IconTipTrigger label={label}>
+        <IconTipTrigger label={label} suspended={open} corner>
           <summary
-            className="desktop-tx-icon desktop-wave-scroll__trigger"
+            className="desktop-tx-wave-control desktop-wave-scroll__trigger"
             aria-label={label}
             aria-disabled={!ready}
-            data-following={ready && follow.mode !== 'off' && !follow.suspended}
             tabIndex={ready ? 0 : -1}
             onClick={(event) => {
               if (!ready) event.preventDefault();
             }}
           >
-            <JieyuIcon name="ArrowLeftRight" className={JIEYU_ICON_INLINE} />
+            <DesktopWaveControlFace
+              icon={ICONS[follow.mode]}
+              label={t(locale, 'app.waveformScroll.shortLabel')}
+              value={modeLabel}
+              folded={Boolean(folded)}
+            />
           </summary>
         </IconTipTrigger>
         <div
@@ -115,11 +131,10 @@ export function DesktopWaveformScrollMenu({ locale, follow, ready, hasAudio, fai
           aria-label={t(locale, 'app.waveformScroll.mode')}
         >
           {PLAYBACK_SCROLL_MODES.map((mode) => (
-            <IconTipButton
+            <button
               key={mode}
+              type="button"
               role="menuitemradio"
-              className="desktop-tx-icon"
-              label={t(locale, `app.waveformScroll.${mode}`)}
               aria-checked={follow.mode === mode}
               disabled={!ready}
               onClick={() => {
@@ -128,7 +143,9 @@ export function DesktopWaveformScrollMenu({ locale, follow, ready, hasAudio, fai
               }}
             >
               <JieyuIcon name={ICONS[mode]} className={JIEYU_ICON_INLINE} />
-            </IconTipButton>
+              <span>{t(locale, `app.waveformScroll.${mode}`)}</span>
+              <JieyuIcon name="Check" className="desktop-tx-wave-menu-check" />
+            </button>
           ))}
         </div>
       </details>
@@ -158,7 +175,7 @@ export function DesktopWaveformScrollReturn({ locale, follow, ready }: Props) {
       data-testid="desktop-wave-scroll-return"
       onClick={follow.returnToPlayhead}
     >
-      <JieyuIcon name="ArrowUpToLine" className={JIEYU_ICON_INLINE} />
+      <JieyuIcon name="LocateFixed" className={JIEYU_ICON_INLINE} />
     </IconTipButton>
   );
 }

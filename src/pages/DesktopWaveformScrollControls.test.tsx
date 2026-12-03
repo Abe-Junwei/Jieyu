@@ -2,16 +2,20 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { DesktopWaveformScrollMenu } from './DesktopWaveformScrollControls';
+import {
+  DesktopWaveformScrollMenu,
+  DesktopWaveformScrollReturn,
+} from './DesktopWaveformScrollControls';
 import type { PlaybackScrollMode } from '../utils/timelinePlaybackFollow';
 
-function Menu() {
+function Menu({ folded = false }: { folded?: boolean }) {
   const [mode, setMode] = useState<PlaybackScrollMode>('center');
   return (
     <DesktopWaveformScrollMenu
       locale="en-US"
       ready
       hasAudio
+      folded={folded}
       follow={{
         enabled: true,
         mode,
@@ -34,6 +38,7 @@ it('closes with Escape and returns focus even when the focused option has an ico
   );
   render(<Menu />);
   const summary = screen.getByTestId('desktop-wave-scroll').querySelector('summary')!;
+  expect(summary.querySelector('.lucide-fold-horizontal')).not.toBeNull();
   act(() => summary.focus());
   fireEvent.keyDown(summary, { key: 'ArrowRight' });
   const off = screen.getByRole('menuitemradio', { name: 'Off' });
@@ -44,5 +49,45 @@ it('closes with Escape and returns focus even when the focused option has an ico
   fireEvent.click(summary);
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'Page' }));
   expect(summary.getAttribute('aria-label')).toContain('Page');
+  expect(summary.querySelector('.lucide-arrow-right-to-line')).not.toBeNull();
+  expect(summary.querySelector('.desktop-tx-wave-control-value')?.textContent).toBe('Page');
   expect(document.activeElement).toBe(summary);
+  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Off' }));
+  expect(summary.querySelector('.lucide-circle-off')).not.toBeNull();
+  expect(summary.getAttribute('aria-label')).toContain('Off');
+});
+
+it('keeps the current mode icon and accessible name when the left controls are folded', () => {
+  render(<Menu folded />);
+  const summary = screen.getByTestId('desktop-wave-scroll').querySelector('summary')!;
+  expect(summary.querySelector('.desktop-tx-wave-control-label')).toBeNull();
+  expect(summary.querySelector('.lucide-fold-horizontal')).not.toBeNull();
+  expect(summary.getAttribute('aria-label')).toContain('Centered');
+  fireEvent.click(summary);
+  expect(screen.getByRole('menuitemradio', { name: 'Centered' }).getAttribute('aria-checked')).toBe(
+    'true',
+  );
+});
+
+it('retains one-shot return in off mode, with no action when media is unavailable', () => {
+  const returnToPlayhead = vi.fn();
+  const follow = {
+    enabled: true,
+    mode: 'off' as const,
+    suspended: false,
+    suspend: vi.fn(),
+    returnToPlayhead,
+    revealTime: vi.fn(),
+    chooseMode: vi.fn(),
+  };
+  const { rerender } = render(<DesktopWaveformScrollReturn locale="en-US" follow={follow} ready />);
+  const button = screen.getByTestId('desktop-wave-scroll-return');
+  expect(button.querySelector('.lucide-locate-fixed')).not.toBeNull();
+  fireEvent.click(button);
+  expect(returnToPlayhead).toHaveBeenCalledOnce();
+  rerender(<DesktopWaveformScrollReturn locale="en-US" follow={follow} ready={false} />);
+  fireEvent.click(button);
+  expect(returnToPlayhead).toHaveBeenCalledOnce();
+  expect(button).toBeDisabled();
 });

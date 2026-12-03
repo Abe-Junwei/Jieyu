@@ -16,7 +16,8 @@ import {
   type RefObject,
   type ReactNode,
 } from 'react';
-import { IconTipButton } from '../components/ui/IconTip';
+import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
+import { DesktopWaveControlFace } from './DesktopWaveControlFace';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale, type Locale } from '../i18n';
 import { JIEYU_ICON_INLINE, JIEYU_ICON_WAVE, JIEYU_ICON_WAVE_PLAY } from '../utils/jieyuIcon';
@@ -163,9 +164,16 @@ export function DesktopZoomControls(
       </IconTipButton>
       <IconTipButton
         className="desktop-tx-icon"
-        label={t(locale, 'transcription.zoom.fitSelection')}
-        disabled={!canFitSelection}
-        onClick={props.onFitSelection}
+        label={t(
+          locale,
+          canFitSelection
+            ? 'transcription.zoom.fitSelection'
+            : 'transcription.zoom.fitSelectionNeedsUnit',
+        )}
+        aria-disabled={!canFitSelection || undefined}
+        onClick={() => {
+          if (canFitSelection) props.onFitSelection();
+        }}
       >
         <JieyuIcon name="Focus" aria-hidden className={JIEYU_ICON_INLINE} />
       </IconTipButton>
@@ -437,7 +445,7 @@ export function DesktopPlaybackControls({
 export function DesktopWorkspaceZoom(props: {
   locale: Locale;
   textAxis?: boolean;
-  beforeZoom?: ReactNode;
+  folded?: boolean;
   zoom: Pick<
     ReturnType<typeof useDesktopTranscriptionMediaController>,
     'zoomPercent' | 'fitPxPerSec' | 'maxZoomPercent' | 'zoomToPercent' | 'zoomToUnit'
@@ -445,22 +453,63 @@ export function DesktopWorkspaceZoom(props: {
   unit: DesktopPlaybackUnit | null;
 }) {
   const { locale, zoom, unit } = props;
+  const root = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useDismissDetails(root, !props.textAxis && zoom.fitPxPerSec > 0);
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      const node = root.current;
+      if (
+        event.key !== 'Escape' ||
+        !node?.open ||
+        !(event.target instanceof Node) ||
+        !node.contains(event.target)
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      node.open = false;
+      node.querySelector('summary')?.focus();
+    };
+    window.addEventListener('keydown', escape, true);
+    return () => window.removeEventListener('keydown', escape, true);
+  }, []);
   if (!(zoom.fitPxPerSec > 0)) return null;
+  const controls = (
+    <DesktopZoomControls
+      locale={locale}
+      zoomPercent={zoom.zoomPercent}
+      fitPxPerSec={zoom.fitPxPerSec}
+      maxZoomPercent={zoom.maxZoomPercent}
+      canFitSelection={unit !== null}
+      onFitAll={() => zoom.zoomToPercent(100, 0.5, 'fit-all')}
+      onFitSelection={() => {
+        if (unit) zoom.zoomToUnit(unit.startTime, unit.endTime);
+      }}
+      onZoomPercent={(percent) => zoom.zoomToPercent(percent, 0.5, 'custom')}
+    />
+  );
+  if (props.textAxis) return <div className="desktop-tx-text-zoom">{controls}</div>;
+  const label = t(locale, 'transcription.statusStrip.zoom');
+  const percent = Math.round(zoom.zoomPercent);
   return (
-    <div className={props.textAxis ? 'desktop-tx-text-zoom' : 'desktop-tx-zoom-dock'}>
-      {props.beforeZoom}
-      <DesktopZoomControls
-        locale={locale}
-        zoomPercent={zoom.zoomPercent}
-        fitPxPerSec={zoom.fitPxPerSec}
-        maxZoomPercent={zoom.maxZoomPercent}
-        canFitSelection={unit !== null}
-        onFitAll={() => zoom.zoomToPercent(100, 0.5, 'fit-all')}
-        onFitSelection={() => {
-          if (unit) zoom.zoomToUnit(unit.startTime, unit.endTime);
-        }}
-        onZoomPercent={(percent) => zoom.zoomToPercent(percent, 0.5, 'custom')}
-      />
-    </div>
+    <details
+      ref={root}
+      className="desktop-tx-wave-zoom"
+      data-testid="desktop-wave-zoom"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <IconTipTrigger label={`${label} · ${percent}%`} suspended={open} corner>
+        <summary className="desktop-tx-wave-control" aria-label={label}>
+          <DesktopWaveControlFace
+            icon="ZoomIn"
+            label={label}
+            value={`${percent}%`}
+            folded={Boolean(props.folded)}
+          />
+        </summary>
+      </IconTipTrigger>
+      <div className="desktop-tx-wave-zoom-options">{controls}</div>
+    </details>
   );
 }

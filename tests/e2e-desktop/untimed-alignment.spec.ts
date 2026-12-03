@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import {
+import { openWaveformZoom,
   launch,
   desktopCall,
   stubFolderDialog,
@@ -1766,6 +1766,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }
       await page.setViewportSize({ width: 900, height: 900 });
       await card(second.id).click();
+      await openWaveformZoom(page);
       const slider = page.getByTestId('desktop-zoom').getByRole('slider');
       await slider.fill('1000');
       await page
@@ -2193,6 +2194,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(after.slice(0, 2).map((u) => [u.startMs, u.endMs, u.text])).toEqual(
         before.map((u) => [u.startMs, u.endMs, u.text]),
       );
+      await openWaveformZoom(page);
       await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
       await expect(
         page.getByText(/Using the most compact layout|已调整为最紧凑布局/),
@@ -2329,6 +2331,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         page.locator('.timeline-annotation').filter({ hasText: 'Fresh paragraph 39' }),
       ).toBeVisible();
       await expect.poll(() => page.locator('.timeline-annotation').count()).toBeLessThan(20);
+      await openWaveformZoom(page);
       await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
       await expect(page.locator('.desktop-tx-text-zoom input')).toHaveAttribute(
         'aria-label',

@@ -3,6 +3,7 @@ import { IconTipButton, IconTipTrigger } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, type Locale } from '../i18n';
 import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
+import { DesktopWaveControlFace } from './DesktopWaveControlFace';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { useDismissDetails } from './DesktopTranscriptionWorkspaceControls';
 
@@ -61,15 +62,12 @@ function DesktopViewControls({
     >
       <IconTipTrigger label={label} suspended={open} corner>
         <summary className="desktop-tx-wave-control" aria-label={label}>
-          <span className="desktop-tx-wave-control-icon">
-            <JieyuIcon name={current.icon} />
-          </span>
-          {!folded && (
-            <>
-              <span className="desktop-tx-wave-control-label">{currentLabel}</span>
-              <JieyuIcon name="ChevronDown" className="desktop-tx-wave-control-chevron" />
-            </>
-          )}
+          <DesktopWaveControlFace
+            icon={current.icon}
+            label={t(locale, 'transcription.wave.toolbar.view')}
+            value={currentLabel}
+            folded={folded}
+          />
         </summary>
       </IconTipTrigger>
       <div className="desktop-tx-wave-view-options" role="menu" aria-label={groupLabel}>
@@ -87,7 +85,9 @@ function DesktopViewControls({
               }
             }}
           >
-            {t(locale, item.label)}
+            <JieyuIcon name={item.icon} />
+            <span>{t(locale, item.label)}</span>
+            <JieyuIcon name="Check" className="desktop-tx-wave-menu-check" />
           </button>
         ))}
       </div>
@@ -100,13 +100,15 @@ export function DesktopWaveLeftControls({
   folded,
   mode,
   onChangeMode,
-  children,
+  zoom,
+  scroll,
 }: {
   locale: Locale;
   folded: boolean;
   mode: WaveformDisplayMode;
   onChangeMode: (mode: WaveformDisplayMode) => void;
-  children?: ReactNode;
+  zoom?: ReactNode;
+  scroll?: ReactNode;
 }) {
   const { snap, gain, setSnap, setGain } = useDesktopWavePreferences();
   const showGain = mode !== 'spectrogram';
@@ -116,30 +118,14 @@ export function DesktopWaveLeftControls({
   const minGain = 0.25;
   const maxGain = 4;
   const gainLabel = t(locale, 'transcription.statusStrip.gain');
+  const gainValue = `${Number(gain.toFixed(2))}×`;
+  const snapLabel = t(locale, 'transcription.statusStrip.snap');
   return (
     <div
       className="desktop-tx-band-label desktop-tx-wave-controls"
       data-testid="desktop-wave-left-controls"
     >
       <DesktopViewControls locale={locale} folded={folded} mode={mode} onChange={onChangeMode} />
-      <IconTipButton
-        label={t(
-          locale,
-          snap ? 'transcription.statusStrip.snapDisable' : 'transcription.statusStrip.snapEnable',
-        )}
-        aria-pressed={snap}
-        className="desktop-tx-wave-control"
-        onClick={() => setSnap(!snap)}
-      >
-        <span className="desktop-tx-wave-control-icon">
-          <JieyuIcon name="Magnet" />
-        </span>
-        {!folded && (
-          <span className="desktop-tx-wave-control-label">
-            {t(locale, 'transcription.statusStrip.snap')}
-          </span>
-        )}
-      </IconTipButton>
       {showGain ? (
         <details
           ref={details}
@@ -147,49 +133,65 @@ export function DesktopWaveLeftControls({
           onToggle={(event) => setOpen(event.currentTarget.open)}
           onKeyDown={closeControlOnEscape}
         >
-          <IconTipTrigger label={gainLabel} suspended={open} corner>
-            <summary className="desktop-tx-wave-control" aria-label={gainLabel}>
-              <span className="desktop-tx-wave-control-icon">
-                <JieyuIcon name="MoveVertical" />
-              </span>
-              {!folded && <span className="desktop-tx-wave-control-label">{gainLabel}</span>}
+          <IconTipTrigger label={`${gainLabel} · ${gainValue}`} suspended={open} corner>
+            <summary className="desktop-tx-wave-control" aria-label={`${gainLabel} · ${gainValue}`}>
+              <DesktopWaveControlFace
+                icon="MoveVertical"
+                label={gainLabel}
+                value={gainValue}
+                folded={folded}
+              />
             </summary>
           </IconTipTrigger>
           <div className="desktop-tx-wave-gain">
-            <div
-              className="desktop-tx-wave-gain-track"
-              data-at-default={gain === 1}
-              data-tick-filled={gain > 1}
+            <input
+              type="range"
+              className="desktop-tx-range-slider"
+              min={minGain}
+              max={maxGain}
+              style={
+                {
+                  '--range-fill': `${((gain - minGain) / (maxGain - minGain)) * 100}%`,
+                } as CSSProperties
+              }
+              step={0.05}
+              value={gain}
+              aria-label={tf(locale, 'transcription.statusStrip.gainValue', {
+                value: String(gain),
+              })}
+              onChange={(event) => setGain(Number(event.currentTarget.value))}
+            />
+            <output>{gainValue}</output>
+            <IconTipButton
+              className="desktop-tx-icon"
+              label={t(locale, 'transcription.statusStrip.gainReset')}
+              disabled={gain === 1}
+              onClick={() => setGain(1)}
             >
-              <input
-                type="range"
-                className="desktop-tx-range-slider"
-                min={minGain}
-                max={maxGain}
-                style={
-                  {
-                    '--range-fill': `${((gain - minGain) / (maxGain - minGain)) * 100}%`,
-                  } as CSSProperties
-                }
-                aria-orientation="vertical"
-                step={0.05}
-                value={gain}
-                aria-label={tf(locale, 'transcription.statusStrip.gainValue', {
-                  value: String(gain),
-                })}
-                onChange={(event) => setGain(Number(event.currentTarget.value))}
-              />
-              <IconTipButton
-                className="desktop-tx-wave-gain-reset"
-                label={t(locale, 'transcription.statusStrip.gainReset')}
-                onClick={() => setGain(1)}
-              />
-            </div>
-            <output>{Number(gain.toFixed(2))}×</output>
+              <JieyuIcon name="RotateCcw" />
+            </IconTipButton>
           </div>
         </details>
       ) : null}
-      {children}
+      {zoom}
+      {scroll}
+      <IconTipButton
+        label={t(
+          locale,
+          snap ? 'transcription.statusStrip.snapDisable' : 'transcription.statusStrip.snapEnable',
+        )}
+        aria-pressed={snap}
+        className="desktop-tx-wave-control desktop-tx-wave-snap"
+        onClick={() => setSnap(!snap)}
+      >
+        <DesktopWaveControlFace
+          icon="Magnet"
+          label={snapLabel}
+          folded={folded}
+          chevron={false}
+          trailing={<span className="desktop-tx-wave-switch" aria-hidden />}
+        />
+      </IconTipButton>
     </div>
   );
 }
