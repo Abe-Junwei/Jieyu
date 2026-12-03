@@ -16,7 +16,7 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 - [x] [ADR-0155](../../../adr/0155-dashboard-creation-format.md)定精确DDL、候选版本／完整hash与库／包拒绝矩阵；SQL探针验证约束、循环导入排序方案和SQLite关闭重开，非产品流程验收。
 - [x] 创建故障实验按[ADR-0157](../../../adr/0157-creation-failure-abandonment-and-record-retention.md)修正真实link注错／脏页对照、放弃出口／记录清理和摘要规范；不勾F1产品交付。
 - [x] 核1c实际退出基线：#710全绿合并后本地main／origin/main同为da0e342d；1c中英8项在完整desktop-flow通过，范围与未退出事项见design §7。
-- [ ] 独立Pixso页179:706已选B；现行111张、51个Modal，内容高度／85vh、表单间距、菜单、图标热区和关闭／取消／IME合同统一；已清理被替代稿并统一顶部摘要与语言目录，节点见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)。仅静态设计及属性读回，原型／真实焦点与业务行为待实施；整套精稿及实施Plan仍待用户确认。
+- [ ] 独立Pixso页179:706已选B；现行112张、52个Modal，内容高度／85vh、表单间距、菜单、图标热区和关闭／取消／IME合同统一；已清理被替代稿并统一顶部摘要与语言目录，节点见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)。仅静态设计及属性读回，原型／真实焦点与业务行为待实施；整套精稿及实施Plan仍待用户确认。
 
 - [x] 用户已确认design §8双视图规划：项目内容默认卡片且可切列表，本机记忆，最近侧栏不改；规划／字段合同已同步1d-2。
 - [ ] 新增双视图精稿已绘制，已清理过期稿、补目录列表及顶部概览，现行节点见requirements；独立静态复核通过，待用户视觉确认后进入实施Plan，旧68帧通过不覆盖新布局；核正文活动时间来源，禁止用仅元数据更新时间冒充；稿件类型须核createConfigured媒体模式证据／旧createText回执与缺失录音映射，不能按mediaId为空猜文字稿；转写进度须核统计层识别、宿主去重、无录音／零分母／部分未知、同事务聚合与保存／undo／拆合／删恢复后刷新；标题搜索须核完整集合／分页、IME／清除／空结果与概览不受筛选，主操作只随集合变更，正字法窄控件长名与键盘可读，原有helper测试不冒充SQLite集成通过。
