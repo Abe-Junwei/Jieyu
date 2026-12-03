@@ -94,7 +94,7 @@ Electron新增1d-1命名用例：多语无ISO填表→取消零提交／重放�
 ### 界面方向与细化（2026-12-03）
 
 按用户“开新页面做”在同一Pixso文件新增独立页`179:706`；未改旧精稿。入口`179:707`；用户已选B项目侧栏`179:786`并授权暗色／窄窗／交互细化；A`179:713`、C`179:861`退出实施依据。B承接旧HomePage／WorkbenchFilePane的项目→稿件组织，不搬旧ISO准入／单正字法约束。
-共用流程及完整状态节点见requirements §5；首轮空项目／文字状态板仅作参考，不作实施依据。本轮68张现行静态帧已读回与导出；独立审阅指出菜单重复文本与窄窗丢操作入口，两项同批修正、重导出12帧，复核均resolved。此为修复清单的静态结论，未接可点击原型、未实现产品，整套精稿与实施Plan仍待用户确认。
+共用流程及状态节点见requirements §5。用户指出先前创建稿只复用小控件、未按Modal尺寸／布局，撤回960×1020全页创建及760窄表单依据；上一轮截图审阅未检查容器，不能证明系统合规。本轮16个创建／语言选择／信息面板改用Modal主实例11:29920，默认480宽，1280×800窗内高640、960×720窗内高600，短登记332；正文Auto Layout组距12、字段距8、横排距6，仅正文滚动。16面板及主资产17张原尺寸截图已重新独立审阅，静态容器／表单布局通过；主组件与代码既有padding差异保留说明，不宣称像素一致。正文为领域组合槽而非新增slot组件；仍待用户整体确认，未实现产品。
 复用[VS Code最近工作区入口](https://code.visualstudio.com/docs/editing/getting-started/tips-and-tricks)的本机定位组织，适配本项目ID核对／锁失败回退；按[WAI表单校验](https://www.w3.org/WAI/tutorials/forms/validation/)保留显式标签、错误与输入。不上大指标卡／商业图表，不显示尚未交付的资料总量；未知创建的放弃沿ADR-0157保文件，不能套普通草稿丢弃。
 
-方向合同：THESIS本机项目→稿件直接回工作；OWN-WORLD继承52px左轨／纸色墨色与同源亮暗变量；STORY恢复、创建、修改且失败保稿；FIRST VIEWPORT为1280侧栏228＋列表、960侧栏临时覆盖、760窄表单内容滚动＋固定操作栏；FORM为用户明确选B，seed:none(pinned)；FINISH为静态审阅与记录，非产品验收。覆盖层／菜单借鉴[WAI Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)及[Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)，不加依赖、不改既有DESIGN。
+方向合同：THESIS本机项目→稿件直接回工作；OWN-WORLD继承52px左轨／纸色墨色与同源亮暗变量；STORY恢复、创建、修改且失败保稿；FIRST VIEWPORT为1280侧栏228＋列表、960侧栏临时覆盖、480默认模态≤85vh、正文滚动＋固定操作栏；FORM为用户明确选B，seed:none(pinned)；FINISH为静态审阅与记录，非产品验收。覆盖层／菜单借鉴[WAI Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)及[Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)，不加依赖、不改既有DESIGN。
