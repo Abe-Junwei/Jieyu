@@ -15,13 +15,19 @@ const actions: Record<string, DictKey> = {
   deleteSegment: 'app.desktopTranscription.deleteSegment',
 };
 
+const replayActions: Record<string, DictKey> = {
+  replayBack: 'app.desktopTranscription.replayBack',
+  pausePlayback: 'transcription.wave.toolbar.pause',
+  seekForward: 'app.desktopTranscription.seekForward',
+};
+
 export const desktopShortcutEntries = Object.keys(actions).flatMap((id) => {
   const entry = DEFAULT_KEYBINDINGS.find((item) => item.id === id);
   return entry ? [entry] : [];
 });
 
 export function shortcutLabel(locale: Locale, entry: KeybindingEntry): string {
-  return t(locale, actions[entry.id]!);
+  return t(locale, (actions[entry.id] ?? replayActions[entry.id])!);
 }
 
 function normalizedAlternatives(combo: string): string[] {
@@ -49,8 +55,10 @@ export function shortcutConflict(
   combo: string,
   overrides: ReadonlyMap<string, string>,
 ): KeybindingEntry | undefined {
-  // These ten desktop actions can be active together when a timed unit is selected.
-  return desktopShortcutEntries.find(
+  // Replay is active alongside the configurable actions, even though it is not editable here.
+  return DEFAULT_KEYBINDINGS.filter(
+    (entry) => entry.id in actions || entry.id in replayActions,
+  ).find(
     (entry) => entry.id !== id && sameShortcut(combo, overrides.get(entry.id) ?? entry.defaultKey),
   );
 }
