@@ -388,6 +388,21 @@
   cursor: pointer;
 }
 
+.desktop-wave-scroll-return:hover:not(:disabled),
+.desktop-wave-scroll-return:active:not(:disabled) {
+  background: var(--timeline-selection-bg);
+}
+
+.desktop-wave-scroll-return:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.desktop-wave-scroll-return:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .desktop-tx-icon[aria-pressed='true'] {
   background: var(--timeline-selection-bg);
 }
