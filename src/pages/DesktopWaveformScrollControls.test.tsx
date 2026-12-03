@@ -39,7 +39,7 @@ it('closes with Escape and returns focus even when the focused option has an ico
   );
   render(<Menu />);
   const summary = screen.getByTestId('desktop-wave-scroll').querySelector('summary')!;
-  expect(summary.querySelector('.lucide-fold-horizontal')).not.toBeNull();
+  expect(summary.querySelector('.lucide-arrows-to-axis-dashed-vertical')).not.toBeNull();
   act(() => summary.focus());
   fireEvent.keyDown(summary, { key: 'ArrowRight' });
   const off = screen.getByRole('menuitemradio', { name: 'Off' });
@@ -63,7 +63,7 @@ it('keeps the current mode icon and accessible name when the left controls are f
   render(<Menu folded />);
   const summary = screen.getByTestId('desktop-wave-scroll').querySelector('summary')!;
   expect(summary.querySelector('.desktop-tx-wave-control-label')).toBeNull();
-  expect(summary.querySelector('.lucide-fold-horizontal')).not.toBeNull();
+  expect(summary.querySelector('.lucide-arrows-to-axis-dashed-vertical')).not.toBeNull();
   expect(summary.getAttribute('aria-label')).toContain('Centered');
   fireEvent.click(summary);
   expect(screen.getByRole('menuitemradio', { name: 'Centered' }).getAttribute('aria-checked')).toBe(

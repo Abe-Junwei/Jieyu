@@ -32,6 +32,7 @@ const LUCIDE_NAME_ALIASES: Record<string, keyof typeof icons> = {
   BookMarked: 'BookBookmark',
   FileAudio: 'FileHeadphone',
   FileVideo: 'FilePlay',
+  FoldHorizontal: 'ArrowsToAxisDashedVertical',
   History: 'RotateCcwClock',
   MoreVertical: 'EllipsisVertical',
   Trash2: 'Trash',

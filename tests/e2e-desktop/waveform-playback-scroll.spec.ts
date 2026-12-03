@@ -106,7 +106,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await menu().locator('summary').click();
         const names = { off: /^(Off|关闭)$/, page: /^(Page|翻页)$/, center: /^(Centered|居中)$/ };
         await menu().getByRole('menuitemradio', { name: names[mode] }).click();
-        const icons = { off: 'circle-off', page: 'arrow-right-to-line', center: 'fold-horizontal' };
+        const icons = {
+          off: 'circle-off',
+          page: 'arrow-right-to-line',
+          center: 'arrows-to-axis-dashed-vertical',
+        };
         await expect(menu().locator(`summary .lucide-${icons[mode]}`)).toBeVisible();
       };
       const assertReturnPlacement = async () => {
@@ -185,7 +189,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.getByTestId('desktop-wave-scroll-return').click();
       };
       await expect(menu().locator('summary')).toHaveAccessibleName(/Centered|居中/);
-      await expect(menu().locator('summary .lucide-fold-horizontal')).toBeVisible();
+      await expect(menu().locator('summary .lucide-arrows-to-axis-dashed-vertical')).toBeVisible();
       await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
       await openWaveformZoom(page);
       await page.locator('.desktop-tx-zoom-slider').fill('600');
