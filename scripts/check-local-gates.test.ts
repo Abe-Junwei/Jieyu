@@ -118,6 +118,32 @@ it('finds committed, staged, unstaged, untracked, deleted and renamed paths with
   );
 });
 
+it('dispatches native mjs tests to Node while retaining Vitest for TypeScript', () => {
+  const { root, write } = repo();
+  write('scripts/native.test.mjs');
+  write('scripts/example.test.ts');
+  expect(checksFor(['scripts/native.test.mjs', 'scripts/example.test.ts'], root)).toEqual([
+    ['exec', 'vitest', 'run', 'scripts/example.test.ts'],
+    ['node', '--test', 'scripts/native.test.mjs'],
+  ]);
+});
+
+it('executes native tests through the changed-check CLI and propagates failures', () => {
+  const { root, write } = repo();
+  const file = 'scripts/native test.test.mjs';
+  const run = () => spawnSync(process.execPath, [resolve('scripts/check-changed.mjs'), '--base', 'HEAD'], {
+    cwd: root, encoding: 'utf8',
+  });
+  write(file, "import test from 'node:test'; test('native success', () => {});\n");
+  const passed = run();
+  expect(passed.status).toBe(0);
+  expect(passed.stdout).toContain('native success');
+  write(file, "import test from 'node:test'; test('native failure', () => { throw new Error('expected failure'); });\n");
+  const failed = run();
+  expect(failed.status).not.toBe(0);
+  expect(failed.stdout).toContain('native failure');
+});
+
 it('uses push SHAs, supports new branches and deletion, and rejects mismatched or dirty checkouts', () => {
   const { root, git, write } = repo();
   const before = git('rev-parse', 'HEAD');
