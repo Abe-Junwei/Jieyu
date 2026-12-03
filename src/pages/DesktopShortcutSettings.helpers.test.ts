@@ -36,3 +36,11 @@ it('checks effective overrides and all default alternatives while excluding the 
     shortcutConflict('playPause', 'shift+space', new Map([['playSegment', 'p']])),
   ).toBeUndefined();
 });
+
+it('checks effective replay overrides without adding replay to the editable list', () => {
+  const overrides = new Map([['replayBack', 'x']]);
+  expect(shortcutConflict('deleteSegment', 'x', overrides)?.id).toBe('replayBack');
+  expect(shortcutConflict('deleteSegment', 'j', overrides)).toBeUndefined();
+  expect(shortcutConflict('deleteSegment', 'ctrl+k', overrides)).toBeUndefined();
+  expect(desktopShortcutEntries).toHaveLength(10);
+});
