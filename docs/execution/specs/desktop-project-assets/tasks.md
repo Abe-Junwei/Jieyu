@@ -14,7 +14,7 @@ source_of_truth: desktop-project-assets-spec
 - [x] 四类关联、托管hash、资料统一元数据、重复内容选择、零引用保留和90天＋提醒7天已由用户确认，见[ADR](../../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md)。
 - [ ] 盘所有文件消费者／操作／持有与旧词条入口；先锁资料记录／关联／文件保护载荷和格式策略。
 - [ ] 锁来源／许可／限制未知值、统一显示名与旧link字段映射、删除／恢复与项目历史合同。
-- [ ] Pixso资料流程与异常状态精稿及准确落位Plan确认后实施。
+- [ ] 按[双视图唯一规划](../desktop-project-dashboard-foundation/design.md#8-项目内容双视图规划用户已确认精稿待审)确认卡片／列表字段来源与布局，再出Pixso资料流程、异常状态及准确落位Plan；近期侧栏不改卡片，不以规划销账。
 
 ## 实施与业务证据
 

@@ -51,6 +51,8 @@ openProject／importRecordingFile／foreignImport／attachments／projectExchang
 
 ## 5. 落位与UI准入
 
+项目资料的卡片／列表、默认卡片、本机记忆、类型图标与元信息及交互共用[Dashboard design §8](../desktop-project-dashboard-foundation/design.md#8-项目内容双视图规划用户已确认精稿待审)，不另定义第二套；录音修改时间、图片尺寸及资料聚合字段须本片明确来源与格式，未定前只画未知值。用户已确认规划；初稿节点为卡片／列表181:29433/29674、暗181:29911/30152，960亮181:30389/30600、暗181:30807/31018；缺失181:32663/32874；底部宽亮181:33862/34062、暗181:34258/34458，窄181:34654/34825及缺失181:34992/35163。资料视图已随37帧逐图复核，修正缺失／损坏时修改时间丢失及语义色点后静态通过，用户视觉确认仍待。本轮仅类型／元信息／布局精稿，不代替本片尚未绘制的资料导入／关联／生命周期完整流程，也不前移实现到1d-1。
+
 state/routing：候选useDesktopProjectAssetsController和Dashboard资料区；actions/effect：候选projectAssets.ts领域模块，沿desktopCall/operationContract；已有attachments、mediaCleanup、attachmentHold、foreignImport、projectExchange、dailyBackup维持各自职责。页面不传表名／fs路径，hook<300行／≤12hooks。
 UI需Pixso完整资料列表、四类使用位置、重复内容选择、关联编辑、缺失／不支持预览、删除阻断／保留提醒／恢复、未声明、保存失败／未知及中英明暗窄窗。尚未画新稿；不以旧组件或规范截图声明采用／运行通过。
 定向：`npx vitest run src/db/desktop/attachments.test.ts src/db/desktop/attachmentHold.test.ts src/db/desktop/mediaCleanup.test.ts src/db/desktop/projectExchange.test.ts src/db/desktop/importRecordingFile.test.ts`；新增资料注册入口与统一引用／保留期／项目历史测试同片补。

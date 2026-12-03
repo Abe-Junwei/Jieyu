@@ -52,14 +52,11 @@ UI请求绑定projectId/sessionId/requestEpoch；迟到结果只更新回执状�
 复用sessionEdit领域反向执行，分离出不改栈的DB演算；候选栈／frame载荷／代际／文件持有先隔离准备，业务＋回执事务commit后无await发布候选再通知。失败原栈不动；回执重放不重复移栈；commit后崩溃允许丢会话栈，重开正文正确。禁止原pop/push函数直接嵌外事务。
 E04分组由编辑事件携groupId／IME边界，不用保存计时器推断；同字段停顿>1s、光标／选区变动、失焦或其他操作切组，IME／粘贴／结构明确一步。组保首次前态和最终后态，每次保存仍有独立回执；现有正文入口本片接该基础，不留“一个字一条”到1d-5。
 底座退出须以真实project.metadata.update、稿件信息／创建、已有正文操作验证；跨对象两稿共用一次操作用注册测试入口／领域集成夹具验证索引和后改拒绝，不给产品新增无需求批量按钮。单步快捷undo/redo本片可用，面板／多步跳回留1d-5。
-
 ## 5. Dashboard、最近项目与落位
-
 最近项目主进程存userData/preferences/recent-projects.json，复用userDataLayout目录：schemaVersion=1，entries含projectId、absolutePath、displayTitle、lastOpenedAt；上限20，成功打开后去重／移至首项。身份相同路径不同不得自动吞合，realpath同位置可归一；显式重定位核项目ID，移除只删本机记录。
 串行写、同目录唯一私有临时文件、flush／原子替换、损坏／未知版本保原文件拒写并提示；可继续显式打开，列表写失败是独立警告。断卷／失效／权限不足不自动删记录。路径仅本机定位、完整路径按需展开，不进项目包、遥测或默认日志。
 启动只尝试列表首项一次；先安全验证再开，失败回最近页说明原因；锁busy不强开、不自动只读。已有项目切换用prepared session保留旧会话直到新会话可用，并协调宿主锁／媒体授权／离开守卫；失败不丢旧稿。
 project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去重／已知时长、项目语言及metadataRevision；缺失与0分开，不读页重建业务数据。1d-2资料总量未知则不画假0；本片资料入口接现有可用导航，未来资料库替换。
-
 | 准确落位（新增为计划路径） | 职责 |
 | --- | --- |
 | src/pages/DesktopDashboardPage.tsx；src/pages/useDesktopDashboardController.ts | 页面装配；查询／启动／导航协调，业务写入下沉 |
@@ -68,12 +65,9 @@ project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去
 | src/db/desktop/projectCreation.ts；projectOverview.ts；sessionHistory.ts | 新稿事务、同版本概览、历史记录／索引协调；sessionEdit保留领域反向执行 |
 | src/desktop/skeleton/projectCreation.ts；recentProjects.ts | 宿主新目录创建／恢复身份、本机列表；electron/main.ts只注册委托，preload与projectReadHost同步类型 |
 | 既有接替点 | storagePort客户端／operationContract／desktopCall、projectSession／projectIdentity、layers／projectRead／交换／dailyBackup、桌面入口路由及草稿守卫／i18n |
-
 创建SQLite／fsync在独立执行进程，主进程仅授权／消息协调；真实better-sqlite3、IPC及打包重跑是F1硬退出，不以Promise包装同步I/O。
 每hook≤300行／12 hooks；大文件仅加委托，领域操作不进页面。新增文件同名定向测试，既有结构守卫覆盖新controller；不建features目录或跨片通用框架。
-
 ## 6. UI准入、任务和验证
-
 精确DDL及格式ADR已定并通过SQL探针；创建发布实验已通过，1c基线已按§7核销；Pixso精稿与用户实施Plan确认仍是开工门，status保draft。只读协调D11归查询执行，本片与1d-5均不创建observer。
 创建实验：`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`，32项合成故障／真实SIGKILL通过，仅本机文件协议，不冒充F1或Electron验收；跨平台及设备级故障仍是实施验证。
 UI精稿对照：旧首页任务组织已核；用户已选独立Pixso页179:706的B布局；暗色／窄窗／长多语及交互状态详见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)，整套精稿与实施Plan仍待确认，不把布局选择当实施通过。
@@ -82,19 +76,25 @@ DDL设计探针：`node scripts/check-desktop-1d1-format-proposal.mjs`，仅SQL�
 必须测注册业务入口写→undo/redo→关闭重开；两稿共享步骤任一后改拒绝、redo身份不变、旧revision拒绝、分支清理／文件持有、IME跨多次保存；创建同名竞争／发布中断／回执失败／响应丢失，旧格式／旧包原件hash不变及完整交换／备份读回。
 Electron新增1d-1命名用例：多语无ISO填表→取消零提交／重放→修改信息→快捷撤销→关会话重开→启动恢复／锁占用回退；原直接建段、1c切稿对读播放回归。仅相关用例本机隐藏运行，全套交CI。
 依赖及D01/D02销账只见[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)／[账本](../../governance/project-workspace-forwarded-scope.md)；本片历史基础退出不勾D10面板完成。
-
-
 ## 7. 1c实际基线核销（2026-12-03）
-
 [PR #710](https://github.com/Abe-Junwei/Jieyu/pull/710)在head `6cf3fd8c`全绿后合并为`da0e342d`，本地main与origin/main已快进到同一提交；本片后续从该基线另分支推进。[完整desktop-flow](https://github.com/Abe-Junwei/Jieyu/actions/runs/47084462283/job/144176674368)207通过／3项条件跳过，`playback-views.spec.ts`的1c-1/2/3和`paired-reading.spec.ts`的1c-4a/4b中英8项实际通过，未以skip冒充覆盖；quality、Chromium、三平台smoke及文档门均过。
 `src/ai/config/featureFlags.ts`中播放控件／JKL／对读按既有用户决定默认开启，新波形滚屏默认关闭；后者一周观察／后续放量、1b观察及旧台账仍独立保留，不据本门关闭。此前用户手测证据沿1c原tasks，本轮新增证据为CI与本机合成Electron，不冒充新增用户验收或Windows完整UI验收。
 运行时`src/db/desktop/schema.ts`仍为36；37及创建恢复／历史基础仍是本片设计与实施任务。此门只解除“核1c基线”，Pixso新精稿和用户实施Plan确认仍未通过，不提前勾产品功能或前移销账。
-
-
 ### 界面方向与细化（2026-12-03）
-
 按用户“开新页面做”在同一Pixso文件新增独立页`179:706`；未改旧精稿。入口`179:707`；用户已选B项目侧栏`179:786`并授权暗色／窄窗／交互细化；按用户要求已移除未采用A/C与被替代的三张首轮参考板，现行对照不再指向已删除节点。B承接旧HomePage／WorkbenchFilePane的项目→稿件组织，不搬旧ISO准入／单正字法约束。
 共用流程及状态节点见requirements §5。本轮完整检查独立页68张现行画板（2入口／索引、15Dashboard／最近项目、16表单Modal、25状态Modal、2成功Toast、6菜单、2控件矩阵），不沿用此前局部通过结论。41个Modal均保留11:29920实例，宽480、内容自适应且≤85vh；实例壳外距8、内距16形成总24水平留白，正文上下16，表单组距24、字段／横排8；长正文独立滚动、固定标题与操作栏。短状态也取消固定280高。6菜单改为8内距自动布局；更多／侧栏操作补28热区。主组件与产品CSS的既有差异不在本片顺手改写，正文仍为领域组合槽，未新增组件API。两张最近项目横幅改Toast并保留行内原因／恢复入口；空项目／加载／概览失败保留资料和信息入口，晚到成功提示与常驻入口分开。校验与控件矩阵统一Toast，字段保留错误边；模态正文预留提示空间，Toast离固定操作栏12，不覆盖首个错误字段。全68张原图独立审阅，3类新增缺陷经12张覆盖图及3张坐标修订图复核关闭；属性读回41个Modal及333个28px按钮均通过，无未解决实质布局问题。交互仅完成设计合同，实际Tab／Esc／取消时序／读写须实施验证，未实现产品。
 复用[VS Code最近工作区入口](https://code.visualstudio.com/docs/editing/getting-started/tips-and-tricks)的本机定位组织，适配本项目ID核对／锁失败回退；按[WAI表单校验](https://www.w3.org/WAI/tutorials/forms/validation/)保留显式标签、错误与输入。不上大指标卡／商业图表，不显示尚未交付的资料总量；未知创建的放弃沿ADR-0157保文件，不能套普通草稿丢弃。
-
 方向合同：THESIS本机项目→稿件直接回工作；OWN-WORLD继承52px左轨／纸色墨色与同源亮暗变量；STORY恢复、创建、修改且失败保稿；FIRST VIEWPORT为1280侧栏228＋列表、960侧栏临时覆盖、480默认模态≤85vh、正文滚动＋固定操作栏；FORM为用户明确选B，seed:none(pinned)；FINISH为静态审阅与记录，非产品验收。覆盖层／菜单借鉴[WAI Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)及[Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)，不加依赖、不改既有DESIGN。
+## 8. 项目内容双视图规划（用户已确认，精稿待审）
+用户已确认：项目内文稿、录音、图片、文档及其他附件支持卡片／列表，默认卡片，本机记忆；最近项目侧栏固定列表。此节为新增视图的唯一规划合同；上轮68帧静态通过不包含新卡片方案，禁止据旧精稿直接实施新视图。2026-12-03用户确认本节后已在原独立页新增双视图稿：文稿卡片／列表181:27907/28113，资料181:29433/29674；亮暗1280／960、720单列、长名定位、空／加载／失败、资料缺失／损坏及滚动底部、菜单与交互合同共37帧，完整节点范围见requirements §5。37帧经独立逐图审阅；卡片／列表中性骨架、异常不丢资料修改时间及色点已修并回看通过，切换用181:33137/33162实例，5个缺失类型／视图Lucide图标补在组件区181:27552。图层布局／边界及无投影另有读回，未接可点击原型或产品功能。原列表稿保留作旧对照，首页新表达以本组为准；旧表单／恢复合同继续有效。
+Research：适配[Finder视图与元信息](https://support.apple.com/guide/mac-help/organize-your-files-in-the-finder-mchle9f0a1b2/mac)及[Carbon视图切换](https://www.carbondesignsystem.com/building-blocks/core/components/content-switcher/guidelines)的同内容多呈现，复用本系统分段控件／JieyuIcon／菜单，不引文件浏览框架。旧ProjectFileBrowser提供类型、录音关联和元信息的业务参考；其Dexie合成稿件ID／推算进度不能移入SQLite。本节方案已经用户确认；具体视觉与真实行为分别验收。
+- 组织：主区保留“转写文稿”集合，1d-2的“项目资料”集合按录音／图片／文档／其他分组，避免稿件与它关联的原录音看成同一对象；同组两视图共享数据、稳定ID、排序和动作。默认最近修改降序，同值用ID稳定排序；只在可证明正文与信息变更均覆盖的业务修订时间接入后启用，不拿当前仅元数据updatedAt冒充正文活动。
+- 切换：集合标题右侧“卡片／列表”互斥分段控件（图标＋可理解名称），新建／导入动作独立。只改展示，不重取媒体、不丢筛选排序／当前对象／菜单草稿；切换前后以对象ID保留定位锚点而非滚动像素。布局偏好存userData/preferences/workspace-view.json（schemaVersion=1，projectContentView=cards/list），主进程沿现偏好写入模式；全项目共用本机偏好，不进项目包，损坏回默认且不覆盖原文件；不新增项目schema字段。
+- 类型图标：文稿NotebookPen、录音AudioLines、图片Image、文档FileText、其他File，走现有Lucide／JieyuIcon（具体可用名实施前核对）；类型旁保留文字。图标仅表示对象类型，不用文件后缀伪造类型；稿件关联录音另列文字，不能改成录音图标。此为用户要求的项目条目类型提示，局部替代DESIGN“列表行不用图标”，不推广到菜单／其他列表；异常仍为色点＋文字，不造彩色徽章。
+- 文稿必显：显示名、类型、对象语言、已关联录音名／明确无录音、可验证的最近修改时间；工作语言、正字法、创建时间在信息面板。语言多项换行，不因无ISO而空白；不凭无mediaId推断已保存的“无录音”来源状态。层数／语段数仅作为同事务聚合可证后的次级候选，不画假进度或新增完成状态。
+- 资料必显：显示名、类型／格式、文件大小、资料信息修改时间、可用性；录音另有已知时长，图片另有已知像素尺寸，文档不预设页数解析。许可／访问限制以文本显示“未声明”或实际限制，详细来源／全部使用位置在资料信息。旧media无修改时间、图片尺寸等尚无现成载荷，1d-2读模型／格式Plan逐项定来源，未知写“未提供”，禁止从文件mtime或文件名猜测。
+- 卡片：内容卡而非指标卡；类型＋名称为首层，必要元信息按稳定顺序分组，“更多”独立命中。图片可用已有安全缩略图，录音／稿件默认类型图形，不造波形、封面或录音文字预览。按内容区可用宽度形成多列，960窗可减列，窄至一列仍保留卡片偏好；名称完整换行，高度随内容，同行可等高但不裁切。卡片不嵌卡片、不加投影，沿系统纸色／边／选中与焦点规则。
+- 列表：名称＋类型／语言或媒体特有信息／修改时间／更多，依内容分配列宽；窄窗将次级信息折到名称下，名称与更多始终保留。行高随内容，名称不省略到无法识别；卡片与列表必要元信息相同，不把两种视图变成两套业务功能。
+- 打开：名称是明确可激活入口，单击／Enter打开稿件或支持的资料查看，其他区域仅聚焦该对象；不把整个容器按钮包住内部菜单。Space不偷偷打开文件；更多按钮／右键同一动作，Esc还焦点。图片／音频沿已选轻预览／播放，文档／其他仅基本信息与显式系统打开，不自动执行附件。此次不加批量选中、拖动排序或新导出功能。
+- 状态与验证：明暗、1280／960／更窄及字体放大，0／1／多项、长多语名称、缺失元信息、缺失／损坏文件、局部加载／失败、菜单／焦点、切换定位、偏好损坏重开都出对照；加载失败不变0／不清集合，Toast不遮卡片动作，资料入口继续常驻。规划已确认，两视图与切换状态先精稿再实施；实际偏好写→重开读回、键盘／IME及领域行为随各片验证。
+交付边界：1d-1只实现文稿双视图与本机视图偏好，project.overview沿单读事务补必要投影，页面controller仅持展示态；1d-2按本节接项目资料／缩略图与生命周期，资料字段未定不前移编码。新增布局／图标及完整精稿分别审，不因这次规划勾产品完成或销账。

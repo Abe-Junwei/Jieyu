@@ -18,6 +18,9 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 - [x] 核1c实际退出基线：#710全绿合并后本地main／origin/main同为da0e342d；1c中英8项在完整desktop-flow通过，范围与未退出事项见design §7。
 - [ ] 独立Pixso页179:706已选B；整页68张已逐图复核，41个Modal内容高度／85vh、表单间距、6菜单、图标热区和关闭／取消／IME合同统一；修正最近页横幅、状态页入口丢失及Toast遮挡，节点见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)。仅静态设计及属性读回，原型／真实焦点与业务行为待实施；整套精稿及实施Plan仍待用户确认。
 
+- [x] 用户已确认design §8双视图规划：项目内容默认卡片且可切列表，本机记忆，最近侧栏不改；规划／字段合同已同步1d-2。
+- [ ] 新增37帧双视图精稿已绘制，节点见requirements；独立静态复核通过，待用户视觉确认后进入实施Plan，旧68帧通过不覆盖新布局；核正文活动时间来源，禁止用仅元数据更新时间冒充。
+
 ## 实施单元（各项按半天左右验收，超时再拆）
 
 - [ ] A1 按ADR-0155落语言表／默认复合FK、metadata_revision及项目级回执；冻结记录、受控样本、SQL约束反例及独立schema合同同步。
