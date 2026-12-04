@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ProjectLanguage } from '../../src/db/desktop/catalog';
@@ -51,19 +52,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         input,
       );
       expect(created).toMatchObject({ id: input.id, iso6393: null, glottocode: null });
-      const beforeUnsupported = readFileSync(join(folder, 'project.sqlite'));
-      await expect(
-        desktopCall(page, session, 'manuscripts.createConfigured', {
-          operationId: 'format-not-ready',
-          title: { und: 'Text' },
-          mode: 'text',
-          layerName: { und: 'Transcription' },
-          defaultLanguageId: input.id,
-          objectLanguages: [{ languageId: input.id }],
-          workingLanguages: [{ languageId: input.id }],
-        }),
-      ).rejects.toThrow('configured creation requires format 37');
-      expect(readFileSync(join(folder, 'project.sqlite'))).toEqual(beforeUnsupported);
+      const request = {
+        operationId: randomUUID(),
+        title: { und: 'Text' },
+        mode: 'text',
+        layerName: { und: 'Transcription' },
+        defaultLanguageId: input.id,
+        objectLanguages: [{ languageId: input.id }],
+        workingLanguages: [{ languageId: input.id }],
+      };
+      const manuscript = await desktopCall<{
+        manuscript: { id: string };
+        layer: { languageId: string };
+      }>(page, session, 'manuscripts.createConfigured', request);
+      expect(manuscript.layer.languageId).toBe(input.id);
+      expect(await desktopCall(page, session, 'manuscripts.createConfigured', request)).toEqual(
+        manuscript,
+      );
 
       expect(await desktopCall(page, session, 'catalog.ensureProjectDefinition', input)).toEqual(
         created,
@@ -81,6 +86,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(await desktopCall(page, session, 'catalog.getLanguage', { id: input.id })).toEqual(
         created,
       );
+      expect(
+        await desktopCall(page, session, 'manuscripts.metadata.get', {
+          id: manuscript.manuscript.id,
+        }),
+      ).toMatchObject({
+        objectLanguages: [{ languageId: input.id }],
+        workingLanguages: [{ languageId: input.id }],
+      });
       expect(
         await desktopCall<ProjectLanguage[]>(page, session, 'catalog.listLanguages', {}),
       ).toHaveLength(before.length + 2);

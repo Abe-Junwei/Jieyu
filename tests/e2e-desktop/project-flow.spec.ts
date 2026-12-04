@@ -1,10 +1,14 @@
 import { openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
+import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import Database from 'better-sqlite3';
+import { DESKTOP_PROJECT_USER_VERSION } from '../../src/db/desktop/schema';
+import { completeProjectCreation } from './configured-creation.fixtures';
+import { prepareManuscriptForm } from './project-flow.fixtures';
 import {
   expect,
   test,
@@ -22,7 +26,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
@@ -341,10 +345,42 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
       .toBe(false);
     await stubFolderDialog(app, model.file);
     await grantOralModel(page, sessionId);
+    const manuscripts = await desktopCall<{ id: string }[]>(page, sessionId, 'manuscripts.list', {});
+    const metadata = await desktopCall<MetadataSnapshot>(page, sessionId, 'manuscripts.metadata.get', { id: manuscripts[0]!.id });
+    const multilingual = await desktopCall<MetadataSnapshot>(page, sessionId, 'manuscripts.metadata.update', {
+      id: metadata.id, expectedRevision: metadata.revision, operationId: randomUUID(),
+      patch: { title: metadata.title, objectLanguages: metadata.objectLanguages,
+        workingLanguages: [...metadata.workingLanguages, { languageId: 'oral-language' }],
+        newLanguages: [{ draftId: 'oral-language', definition: { name: { und: 'Oral language' }, sourceType: 'user-custom' } }],
+      },
+    });
+    const required = await desktopCall<{id: string}>(page, sessionId, 'customFields.createDefinition', {
+      targetType: 'layer', fieldType: 'number', name: { und: 'Oral rank' }, required: true,
+    });
+    const audioLayer = (await desktopCall<{id: string; modality: string; contentType: string}[]>(page, sessionId, 'layers.list', {manuscriptId: metadata.id})).find(row => row.modality === 'audio' && row.contentType === 'translation');
+    if (!audioLayer) throw new Error('oral layer missing');
     await oralCardAction(page, page.locator('.timeline-annotation').filter({has: page.locator('.timeline-translation-audio-controls')}).first(), /^(语音转文字（STT）|Transcribe recording \(STT\))$/);
     await chooseOralTarget(page, sessionId);
+    const layerForm = page.getByRole('dialog', { name: /^(New text layer|新建文本层)$/ });
+    await expect(layerForm).toBeVisible();
+    await layerForm.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+    const targetForm = page.getByRole('dialog', { name: /文字写到哪一层|Where should the text go/ });
+    await expect(targetForm.getByRole('textbox')).toHaveValue('Oral target');
+    expect((await desktopCall<{targets: unknown[]}>(page, sessionId, 'recordings.listTargets', {layerId: audioLayer.id})).targets).toEqual([]);
+    await targetForm.getByRole('button', { name: /^(Write|写入)$/ }).click();
+    await layerForm.getByLabel(/^(Default language \(choose one\)|默认语言（必选一种）)$/).selectOption(multilingual.workingLanguages[1]!.languageId);
+    await layerForm.getByLabel('Oral rank (required)').fill('0');
+    await page.screenshot({ path: test.info().outputPath('oral-target-language-required-fields.png') });
+    await layerForm.getByRole('button', { name: /^(Create|创建)$/ }).click();
     await expect(page.getByText(/转写已放进文字层|transcript is in the text layer/)).toBeVisible();
     const pair = await findOralPair(page, sessionId);
+    const targetLayer = (await desktopCall<{id: string; languageId: string}[]>(page, sessionId, 'layers.list', {manuscriptId: metadata.id})).find(row => row.id === pair.textLayerId);
+    expect(targetLayer?.languageId).toBe(multilingual.workingLanguages[1]!.languageId);
+    expect(await desktopCall(page, sessionId, 'customFields.locateValues', {definitionId: required.id})).toMatchObject([{targetId: pair.textLayerId}]);
+    const savedFields = new Database(join(copy, 'project.sqlite'), { readonly: true });
+    try {
+      expect(savedFields.prepare('SELECT value_json FROM custom_field_values WHERE definition_id=? AND target_id=?').get(required.id, pair.textLayerId)).toEqual({ value_json: '0' });
+    } finally { savedFields.close(); }
     const clips = await desktopCall<{ unitId: string }[]>(page, sessionId, 'recordings.list', {
       layerId: pair.audioLayerId,
     });
@@ -1142,10 +1178,10 @@ test('waveform handles resize a segment edge and the grip moves it with its chil
   }
 });
 
-test('importing a recording leaves no transcription layer until the button creates one', async () => {
+test('importing the first recording requires project and manuscript configuration', async () => {
   const stamp = `jieyu-e2e-empty-${Date.now()}`;
   const wavPath = join(tmpdir(), `${stamp}.wav`);
-  const created = join(homedir(), 'Documents', '解语', stamp);
+  const parent = mkdtempSync(join(tmpdir(), 'jieyu-recording-project-'));
   writeFileSync(wavPath, wavSilence(1));
   const app = await launch('empty-import');
   try {
@@ -1153,16 +1189,25 @@ test('importing a recording leaves no transcription layer until the button creat
     const page = await app.firstWindow();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await page.getByRole('button', { name: /^(Import recording…|导入录音…)$/ }).click();
-    await expect(page.getByTestId('desktop-no-layers')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /^(还没有层|No layers yet)$/ })).toBeVisible();
-    await expect(page.locator('.desktop-tx-lane')).toHaveCount(0);
-    await page.getByRole('button', { name: /^(新建转写层|New transcription layer)$/ }).click();
-    await expect(page.getByTestId('desktop-no-layers')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: /^(New project|新建项目)$/ })).toBeVisible();
+    expect(readdirSync(parent)).toEqual([]);
+    const session = await completeProjectCreation(page, app, parent, stamp);
+    await prepareManuscriptForm(page);
+    const form = page.getByRole('dialog', { name: /^(New manuscript|新建文稿)$/ });
+    await form.getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/).fill('Imported recording');
+    await stubFolderDialog(app, wavPath);
+    await form.getByRole('button', { name: /^(Choose recording file…|选择录音文件…)$/ }).click();
+    await expect(form.getByText(`${stamp}.wav`, { exact: true })).toBeVisible();
+    await form.getByRole('button', { name: /^(Create manuscript|创建文稿)$/ }).click();
     await expect(page.locator('.desktop-tx-lane')).toBeVisible();
+    const rows = await desktopCall<{id: string; mediaId: string | null}[]>(page, session, 'manuscripts.list', {});
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.mediaId).not.toBeNull();
+    expect(await desktopCall(page, session, 'layers.list', { manuscriptId: rows[0]!.id })).toHaveLength(1);
   } finally {
     await app.close();
     rmSync(wavPath, { force: true });
-    rmSync(created, { recursive: true, force: true });
+    rmSync(parent, { recursive: true, force: true });
   }
 });
 
@@ -1415,6 +1460,10 @@ test('rejects an old restore grant after switching projects', async () => {
   const nextFolder = join(root, 'next');
   const copy = join(root, 'copy');
   for (const dir of [firstFolder, nextFolder, copy]) mkdirSync(dir);
+  for (const target of [firstFolder, nextFolder]) {
+    cpSync(folder, target, { recursive: true });
+    rmSync(join(target, '.jieyu.lock'), { recursive: true, force: true });
+  }
   const app = await launch('restore-grant');
   try {
     const page = await app.firstWindow();
@@ -1464,22 +1513,26 @@ test('rejects an old restore grant after switching projects', async () => {
 test('opens the actual attachment image from the desktop lexicon', async () => {
   if (!flowReady(folder)) throw new Error('desktop flow folder and app are missing');
   const dir = mkdtempSync(join(tmpdir(), 'jieyu-attachment-flow-'));
+  cpSync(folder, dir, { recursive: true });
+  rmSync(join(dir, '.jieyu.lock'), { recursive: true, force: true });
   const app = await launch('attachment-image');
   try {
     await stubFolderDialog(app, dir);
     const page = await app.firstWindow();
-    await page.evaluate(async () => {
+    await rememberChosenSession(app);
+    await page.getByRole('button', { name: openFolder }).click();
+    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    const session = await chosenSessionId(app);
+    await page.evaluate(async (sessionId) => {
       const host = (window as unknown as FlowWindow).jieyuDesktop;
-      const opened = await host.chooseDesktopFolder();
-      if (!('sessionId' in opened)) throw new Error('missing attachment session');
-      await host.desktopCall(opened.sessionId, 'lexicon.saveEntry', {
+      await host.desktopCall(sessionId, 'lexicon.saveEntry', {
         id: 'image-entry',
         entry: { headword: 'image-entry', senses: [] },
       });
       const png = atob(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aizsAAAAASUVORK5CYII=',
       );
-      await host.desktopCall(opened.sessionId, 'attachments.publish', {
+      await host.desktopCall(sessionId, 'attachments.publish', {
         lexemeId: 'image-entry',
         displayName: 'pixel.png',
         kind: 'image',
@@ -1487,8 +1540,7 @@ test('opens the actual attachment image from the desktop lexicon', async () => {
         bytes: Uint8Array.from(png, (char) => char.charCodeAt(0)),
         operationId: 'flow-image',
       });
-    });
-    await page.getByRole('button', { name: openFolder }).click();
+    }, session);
     await page.locator('a[href="/lexicon"]').first().click();
     await page.getByRole('button', { name: 'image-entry', exact: true }).click();
     await page.getByRole('button', { name: /^(Open attachment|打开附件)$/ }).click();
@@ -1691,6 +1743,11 @@ test('unknown text result blocks close and newer writes until inspection recover
       await again.close();
     }
   } finally {
+    // A failed close assertion must not leave this isolated unknown-result window alive.
+    await app.evaluate((main) => {
+      const host = main as unknown as { BrowserWindow: { getAllWindows(): { destroy(): void }[] } };
+      for (const window of host.BrowserWindow.getAllWindows()) window.destroy();
+    }).catch(() => {});
     await app.close().catch(() => {});
     rmSync(copy, { recursive: true, force: true });
   }
@@ -2194,7 +2251,7 @@ async function stubDialogQueue(
 }
 
 function soleBackup(userData: string, projectFolder: string): string {
-  const dir = join(userData, 'backups', projectBackupKey(projectFolder));
+  const dir = join(userData, 'backups', projectBackupKey(projectFolder), `format-${DESKTOP_PROJECT_USER_VERSION}`);
   const names = readdirSync(dir).filter((name) => /^\d{4}-\d{2}-\d{2}\.jym$/.test(name));
   if (names.length !== 1 || names[0] === undefined) {
     throw new Error(`expected one backup, saw ${names.join(',')}`);
@@ -3686,7 +3743,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     const { layerId } = await clipLayer(page, sessionId);
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
-    await page.locator('.desktop-tx-layer-label').first().click({ button: 'right' });
+    await openLayerHeaderMenu(page);
     await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
     await page.getByRole('menuitem', { name: /^(添加正字法转写|Add orthographic transcription)(?:$| · )/ }).click();
     const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(page, sessionId, 'manuscripts.list', {});

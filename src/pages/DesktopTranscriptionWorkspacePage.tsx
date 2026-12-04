@@ -111,7 +111,7 @@ function DesktopTranscriptionWorkspace() {
     holding: false,
     leave: (_go: () => void, _cancel?: () => void) => undefined as void,
   });
-  const { draft, textSave } = useDesktopWorkspaceTextDraft(read, oralGate, paired, locale);
+  const { draft, textSave } = useDesktopWorkspaceTextDraft(read, oralGate, paired, locale, host);
   const timing = useTranscriptionTiming(
     locale,
     {
@@ -121,24 +121,6 @@ function DesktopTranscriptionWorkspace() {
     host?.desktopCall,
     (go) => filter.leaveRef.current(go),
   );
-  useEffect(() => {
-    const stopFlush = host?.onTextClose?.((token) => {
-      const reportDraft = () =>
-        void draft.flushForClose().then((result) => host.reportTextClose?.(result, token));
-      if (oralGate.current.holding) {
-        oralGate.current.leave(reportDraft, () => host.reportTextClose?.('stay', token));
-        return;
-      }
-      reportDraft();
-    });
-    const stopDiscard = host?.onDiscardClose?.(() => {
-      void draft.discard().then((ok) => host.reportTextClose?.(ok ? 'discarded' : 'unknown'));
-    });
-    return () => {
-      stopFlush?.();
-      stopDiscard?.();
-    };
-  }, [draft, host]);
 
   const sourceUnits = read.model?.units;
   const shownUnits = viewModel?.units;
@@ -365,6 +347,7 @@ function DesktopTranscriptionWorkspace() {
     reload: () => read.refresh(),
   });
   const oral = useDesktopTranscriptionOralController({
+    createLayer: layerActions.createConfigured,
     sessionId: read.sessionId,
     desktopCall: host?.desktopCall,
     audioLayerIds: (read.model?.layers ?? []).flatMap((layer) =>

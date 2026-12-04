@@ -5,6 +5,7 @@ import type { Unit } from '../../src/db/desktop/units';
 import type { UnitViewGuard } from '../../src/db/desktop/operationContract';
 import type { Layer } from '../../src/db/desktop/layers';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
+import { desktopCall } from './project-flow.fixtures';
 
 // Supply a read-only SQLite backup plus its media to replay the same matrix on a real project.
 const source = process.env.JIEYU_MERGE_BOUNDARY_FOLDER ?? process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -21,9 +22,7 @@ const cases = ['prefix-three', 'suffix-three', 'middle-three', 'all-four', 'two-
   'failed-write-retry', 'lost-reply-retry', 'double-confirm', 'repeat-merge', 'unknown-outcome-retry', 'children', 'fields-conflict', 'recordings-cap', 'all-empty-texts', 'adjacent', 'missing-certainty', 'stale-time', 'time-draft-rejected', 'child-layer-disabled'] as const;
 
 async function call<T>(page: Page, session: string, method: string, args: unknown = {}): Promise<T> {
-  return page.evaluate(({ session, method, args }) =>
-    (window as unknown as { jieyuDesktop: Required<DesktopReadHost> }).jieyuDesktop.desktopCall(session, method, args),
-  { session, method, args }) as Promise<T>;
+  return desktopCall<T>(page, session, method, args);
 }
 async function launch(project: string, profile: string, language = locale, extraArgs: string[] = []) {
   const env: Record<string, string> = { JIEYU_DESKTOP_USER_DATA: profile, JIEYU_DESKTOP_HIDE_WINDOW: process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1') };

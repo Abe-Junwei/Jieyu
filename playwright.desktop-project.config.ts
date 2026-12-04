@@ -10,6 +10,6 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   retries: 0,
   workers: 1,
-  reporter: 'list',
+  reporter: process.env.CI === 'true' ? [['list'], ['github']] : 'list',
   use: { screenshot: 'on' },
 });

@@ -37,7 +37,8 @@ jobs:
 
   desktop-flow:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Full native suite plus the enabled Dashboard pass exceeded the old job budget.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:

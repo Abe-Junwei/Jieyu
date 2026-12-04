@@ -247,7 +247,10 @@ export function useDesktopProjectReadController(
     ) => {
       if (host === null || sessionId === null) return Promise.reject(new Error('no session'));
       return createDesktopClient({ desktopCall: host.desktopCall }).inspectTextSave(sessionId, {
-        ...draft,
+        unitId: draft.unitId,
+        text: draft.text,
+        ...(draft.textLayerId === undefined ? {} : { textLayerId: draft.textLayerId }),
+        ...(draft.draftBasis === undefined ? {} : { draftBasis: draft.draftBasis }),
         operationId,
       });
     },

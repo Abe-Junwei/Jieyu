@@ -7,6 +7,7 @@ import { useToast } from '../contexts/ToastContext';
 import { t, useLocale } from '../i18n';
 import { useDesktopTranscriptionLayerDragController } from './useDesktopTranscriptionLayerDragController';
 import { readOrthographyRows, type LayerStyleChange } from './DesktopTranscriptionLayerStyleMenu';
+type CreateLayer = ReturnType<typeof useDesktopLayerCreation>['create'];
 
 interface StructureLayer {
   id: string;
@@ -183,6 +184,8 @@ export function useDesktopTranscriptionLayerController(input: {
     return {
       error,
       dialog: creation.dialog,
+      createConfigured: (...args: Parameters<CreateLayer>) =>
+        latestCreation.current.create(...args),
       create,
       createPair,
       rename: (id: string, name: Record<string, string>) => {

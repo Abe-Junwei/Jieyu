@@ -95,6 +95,7 @@ function setup(multiple = false, lost = false) {
   };
   (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop = host;
   const refresh = vi.fn(async () => undefined);
+  const results: unknown[] = [];
   function Harness() {
     const model = useDesktopLayerCreation({
       sessionId,
@@ -115,6 +116,7 @@ function setup(multiple = false, lost = false) {
                 contentType: 'transcription',
               },
               'object',
+              (result) => results.push(result),
             )
           }
         >
@@ -136,6 +138,7 @@ function setup(multiple = false, lost = false) {
     sessionId,
     field,
     refresh,
+    results,
     allow: () => {
       drop = false;
     },
@@ -146,6 +149,7 @@ it('creates directly when the manuscript has exactly one language and no require
   fireEvent.click(screen.getByRole('button', { name: 'Add layer' }));
   await waitFor(() => expect(f.refresh).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole('dialog')).toBeNull();
+  expect(f.results).toMatchObject([{ languageId: 'a' }]);
   expect(
     requireDesktopSession(f.sessionId)
       .db.prepare("SELECT language_id FROM layers WHERE key='extra'")
@@ -171,6 +175,7 @@ it('requires the default and enabled fields, then resolves a lost reply without 
   fireEvent.change(screen.getByLabelText('Rank (required)'), { target: { value: '0' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create' }));
   const check = await screen.findByRole('button', { name: 'Check save result' });
+  expect(f.results).toEqual([]);
   await waitFor(() => expect((check as HTMLButtonElement).disabled).toBe(false));
   f.allow();
   fireEvent.click(check);
@@ -183,6 +188,18 @@ it('requires the default and enabled fields, then resolves a lost reply without 
   }[];
   expect(rows).toHaveLength(1);
   expect(rows[0]!.language_id).toBe('b');
+  expect(f.results).toMatchObject([{ id: rows[0]!.id, languageId: 'b' }]);
   expect(readFieldValue(project.db, f.field!.id, 'layer', rows[0]!.id)).toBe(0);
   project.close();
+});
+
+it('cancels a dependent creation without publishing a layer or leaving its caller pending', async () => {
+  const f = setup(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Add layer' }));
+  await screen.findByRole('dialog');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(f.results).toEqual([null]);
+  expect(
+    requireDesktopSession(f.sessionId).db.prepare("SELECT id FROM layers WHERE key='extra'").all(),
+  ).toEqual([]);
 });

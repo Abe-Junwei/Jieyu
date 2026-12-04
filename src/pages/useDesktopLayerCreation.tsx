@@ -50,7 +50,12 @@ export function useDesktopLayerCreation(input: {
     flight: boolean;
     live: boolean;
     request: { offer: Offer; params: Params; id: string } | null;
-  }>({ flight: false, live: false, request: null });
+    done: ((result: unknown) => void) | null;
+  }>({ flight: false, live: false, request: null, done: null });
+  const finish = (result: unknown) => {
+    control.current.done?.(result);
+    control.current.done = null;
+  };
   const host = readDesktopProjectHost();
   const current = (seen: Offer) =>
     control.current.live &&
@@ -62,6 +67,8 @@ export function useDesktopLayerCreation(input: {
     state.live = true;
     return () => {
       state.live = false;
+      state.done?.(null);
+      state.done = null;
     };
   }, []);
   useEffect(() => {
@@ -77,11 +84,12 @@ export function useDesktopLayerCreation(input: {
       stop?.();
     };
   }, [busy, unknown, host]);
-  const complete = async (seen: Offer) => {
+  const complete = async (seen: Offer, result: unknown) => {
     if (!current(seen)) return;
     setOffer(null);
     setUnknown(false);
     control.current.request = null;
+    finish(result);
     try {
       await latest.current.refresh();
     } catch {
@@ -95,12 +103,10 @@ export function useDesktopLayerCreation(input: {
     const id = crypto.randomUUID();
     control.current.request = { offer: seen, params: structuredClone(params), id };
     try {
-      await createDesktopClient({ desktopCall: latest.current.desktopCall }).createLayer(
-        seen.sessionId,
-        params,
-        id,
-      );
-      await complete(seen);
+      const result = await createDesktopClient({
+        desktopCall: latest.current.desktopCall,
+      }).createLayer(seen.sessionId, params, id);
+      await complete(seen, result);
     } catch (error) {
       if (current(seen)) {
         setOffer(seen);
@@ -131,7 +137,7 @@ export function useDesktopLayerCreation(input: {
         desktopCall: latest.current.desktopCall,
       }).inspectLayerCreation(saved.offer.sessionId, saved.params, saved.id);
       if (!current(saved.offer)) return;
-      if (found.status === 'committed') await complete(saved.offer);
+      if (found.status === 'committed') await complete(saved.offer, found.result);
       else if (found.status === 'not-submitted') {
         control.current.request = null;
         setUnknown(false);
@@ -143,7 +149,11 @@ export function useDesktopLayerCreation(input: {
       if (control.current.live) setBusy(false);
     }
   };
-  const create = async (params: Params, role: 'object' | 'working') => {
+  const create = async (
+    params: Params,
+    role: 'object' | 'working',
+    done?: (result: unknown) => void,
+  ) => {
     const seen = latest.current;
     if (
       control.current.flight ||
@@ -151,8 +161,11 @@ export function useDesktopLayerCreation(input: {
       seen.sessionId === null ||
       seen.desktopCall === undefined ||
       seen.manuscriptId === null
-    )
+    ) {
+      done?.(null);
       return;
+    }
+    control.current.done = done ?? null;
     control.current.flight = true;
     setBusy(true);
     let next: Offer | undefined;
@@ -179,7 +192,7 @@ export function useDesktopLayerCreation(input: {
         names: new Map(languages.map((item) => [item.id, item.name])),
         definitions: definitions.filter((field) => field.targetType === 'layer' && field.required),
       };
-      if (!current(next)) return;
+      if (!current(next)) return finish(null);
       setDraft({
         name: dashboardTitle(params.name, locale),
         language: defaultId,
@@ -191,6 +204,7 @@ export function useDesktopLayerCreation(input: {
         await submit(next, { ...params, languageId: defaultId || null, languages: members });
       } else setOffer(next);
     } catch {
+      finish(null);
       if (control.current.live && latest.current.sessionId === seen.sessionId)
         showToast(t(locale, 'app.desktopTranscription.layerActionFailed'), 'error');
     } finally {
@@ -242,6 +256,7 @@ export function useDesktopLayerCreation(input: {
             if (!busy && !unknown) {
               setOffer(null);
               control.current.request = null;
+              finish(null);
             }
           }}
         />
