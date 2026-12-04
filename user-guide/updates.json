@@ -225,6 +225,30 @@
           "anchor": "run"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-04-desktop-subpages-guide",
+      "sequence": 6,
+      "version": "1.1.0",
+      "date": "2026-12-04",
+      "changes": [
+        {
+          "id": "paired-rail-subpages",
+          "kind": "improved",
+          "title": "从「时间轴」和「对读」进入对照",
+          "summary": "左侧「转写」下是两个图标按钮，提示为「时间轴」和「对读」，当前项有浅色底。点「对读」看分列对照，点「时间轴」回到多层时间轴。",
+          "articleId": "transcription-workspace",
+          "anchor": "paired"
+        },
+        {
+          "id": "waveform-double-click-fit",
+          "kind": "improved",
+          "title": "双击波形语段即可适配",
+          "summary": "双击波形中的某个语段，可把它放到可视区约七成宽度并居中。再双击仍保持这次适配，不改句段时间。",
+          "articleId": "transcription-workspace",
+          "anchor": "edit"
+        }
+      ]
     }
   ]
 }
