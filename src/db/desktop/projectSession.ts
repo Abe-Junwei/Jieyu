@@ -60,9 +60,10 @@ export function openPreparedDesktopSession(
   folder: string,
   allowed: readonly string[],
   backup?: { dir: string; now?: Date },
+  expectedProjectId?: string,
 ): OpenDesktopSessionResult {
   if (!isAllowedProjectFolder(folder, allowed)) throw new Error('project folder refused');
-  const prepared = openProject(folder);
+  const prepared = openProject(folder, undefined, expectedProjectId);
   try {
     ensureProjectIdentity(prepared.db, folder);
     detachRecordingTextParents(prepared.db);

@@ -7,6 +7,11 @@ import type { RecentProjectsResult } from './recentProjectsHost';
 export interface DesktopReadHost {
   projectReadEnabled: boolean;
   listRecentProjects?(): Promise<RecentProjectsResult>;
+  openRecentProject?(
+    projectId: string,
+    absolutePath: string,
+    expectedSessionId: string | null,
+  ): Promise<{ sessionId: string; recentProjectsUnavailable?: true }>;
   rememberCurrentProject?(sessionId: string): Promise<RecentProjectsResult>;
   removeRecentProject?(projectId: string, absolutePath: string): Promise<RecentProjectsResult>;
   chooseDesktopFolder(): Promise<

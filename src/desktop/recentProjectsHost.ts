@@ -1,6 +1,11 @@
 import { createDesktopClient } from '../db/desktop/client';
 import { callDesktopSession } from '../db/desktop/desktopCall';
-import { desktopSessionFolder } from '../db/desktop/projectSession';
+import {
+  desktopSessionFolder,
+  liveDesktopSession,
+  openPreparedDesktopSession,
+} from '../db/desktop/projectSession';
+import { projectBackupDir } from './skeleton/userDataLayout';
 import { RecentProjectsStore } from './skeleton/recentProjects';
 import type { RecentProject } from './skeleton/recentProjects';
 
@@ -48,7 +53,11 @@ export async function rememberOpenedProject<T extends { sessionId: string }>(
   return unavailable ? { ...opened, recentProjectsUnavailable: true } : opened;
 }
 
-export function registerRecentProjectsHost(handle: Handle, userDataRoot: string) {
+export function registerRecentProjectsHost(
+  handle: Handle,
+  userDataRoot: string,
+  onOpened: (sessionId: string) => void = () => undefined,
+) {
   const store = new RecentProjectsStore(userDataRoot);
   const guarded = async (run: () => Promise<RecentProject[]>): Promise<RecentProjectsResult> => {
     try {
@@ -58,6 +67,38 @@ export function registerRecentProjectsHost(handle: Handle, userDataRoot: string)
     }
   };
   handle('desktop:list-recent-projects', () => guarded(() => store.list()));
+  handle(
+    'desktop:open-recent-project',
+    async (projectId: unknown, absolutePath: unknown, expectedSessionId: unknown) => {
+      if (
+        typeof projectId !== 'string' ||
+        typeof absolutePath !== 'string' ||
+        (expectedSessionId !== null && typeof expectedSessionId !== 'string')
+      ) {
+        throw new Error('invalid recent project');
+      }
+      const assertCurrent = () => {
+        if ((liveDesktopSession()?.sessionId ?? null) !== expectedSessionId)
+          throw new Error('project session changed');
+      };
+      assertCurrent();
+      const entry = (await store.list()).find(
+        (row) => row.projectId === projectId && row.absolutePath === absolutePath,
+      );
+      if (!entry) throw new Error('recent project is missing');
+      assertCurrent();
+      const opened = openPreparedDesktopSession(
+        entry.absolutePath,
+        [entry.absolutePath],
+        {
+          dir: projectBackupDir(userDataRoot, entry.absolutePath),
+        },
+        entry.projectId,
+      );
+      onOpened(opened.sessionId);
+      return rememberOpenedProject(store, opened);
+    },
+  );
   handle('desktop:remember-current-project', async (sessionId: unknown) => {
     if (typeof sessionId !== 'string' || !sessionId) throw new Error('empty session');
     // An expired/unauthorized session is an invocation error, not a preferences warning.

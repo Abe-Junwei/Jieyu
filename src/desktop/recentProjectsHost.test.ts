@@ -102,3 +102,75 @@ it('does not return an expired open after asynchronous preference work', async (
   resetDesktopSessions();
   await expect(remembering).rejects.toThrow('session expired');
 });
+
+async function recentWithAnotherSession() {
+  const source = openDesktopSession(folder, [folder]);
+  const remembered = (await invoke(
+    'remember-current-project',
+    source.sessionId,
+  )) as RecentProjectsResult;
+  if (remembered.status !== 'ok' || !remembered.entries[0]) throw new Error('missing recent');
+  const other = path.join(root, 'other');
+  await fs.mkdir(other);
+  const current = openDesktopSession(other, [other]);
+  return { entry: remembered.entries[0], current };
+}
+
+it('opens an authorized recent project only after checking its identity, then remembers it', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const result = (await invoke(
+    'open-recent-project',
+    entry.projectId,
+    entry.absolutePath,
+    current.sessionId,
+  )) as { sessionId: string };
+  expect(callDesktopSession(result.sessionId, 'project.get', {})).toMatchObject({
+    id: entry.projectId,
+  });
+  expect(() => callDesktopSession(current.sessionId, 'project.get', {})).toThrow('expired');
+});
+
+it('keeps the old session and never recreates a missing recent project', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  await fs.rm(folder, { recursive: true });
+  await expect(
+    invoke('open-recent-project', entry.projectId, entry.absolutePath, current.sessionId),
+  ).rejects.toThrow('missing');
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+  await expect(fs.stat(folder)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+it('refuses identity mismatch without touching project bytes or dropping the current session', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const { openProject } = await import('../db/desktop/openProject');
+  const changed = openProject(folder);
+  changed.db.prepare('UPDATE project SET id=?').run('different-project');
+  changed.close();
+  const file = path.join(folder, 'project.sqlite');
+  const before = await fs.readFile(file);
+  await expect(
+    invoke('open-recent-project', entry.projectId, entry.absolutePath, current.sessionId),
+  ).rejects.toThrow('identity changed');
+  expect(await fs.readFile(file)).toEqual(before);
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+});
+
+it('refuses a busy recent project, forged path and stale caller without replacing the current session', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const { openProject } = await import('../db/desktop/openProject');
+  const held = openProject(folder);
+  try {
+    await expect(
+      invoke('open-recent-project', entry.projectId, entry.absolutePath, current.sessionId),
+    ).rejects.toThrow('busy');
+    await expect(
+      invoke('open-recent-project', entry.projectId, root, current.sessionId),
+    ).rejects.toThrow('missing');
+    await expect(
+      invoke('open-recent-project', entry.projectId, entry.absolutePath, null),
+    ).rejects.toThrow('session changed');
+    expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+  } finally {
+    held.close();
+  }
+});

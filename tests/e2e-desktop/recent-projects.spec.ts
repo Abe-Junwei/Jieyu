@@ -63,6 +63,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       app = await launch(`1d1-recent-reopen-${locale}`, profile, undefined, undefined, locale);
       page = await app.firstWindow();
       expect(await list(page)).toEqual(saved);
+      const openedRecent = await page.evaluate(
+        (entry) =>
+          (
+            window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
+          ).jieyuDesktop.openRecentProject(entry.projectId, entry.absolutePath, null),
+        recent,
+      );
+      const identity = await page.evaluate(
+        (id) =>
+          (
+            window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
+          ).jieyuDesktop.desktopCall(id, 'project.get', {}),
+        openedRecent.sessionId,
+      );
+      expect(identity).toMatchObject({ id: recent.projectId });
       expect(
         await page.evaluate(
           (entry) =>

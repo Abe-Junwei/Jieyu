@@ -46,6 +46,8 @@ const desktop = {
     ipcRenderer.invoke('desktop:cancel-project-transcription', sessionId, requestId),
   projectReadEnabled: true,
   listRecentProjects: () => ipcRenderer.invoke('desktop:list-recent-projects'),
+  openRecentProject: (projectId: string, absolutePath: string, expectedSessionId: string | null) =>
+    ipcRenderer.invoke('desktop:open-recent-project', projectId, absolutePath, expectedSessionId),
   rememberCurrentProject: (sessionId: string) =>
     ipcRenderer.invoke('desktop:remember-current-project', sessionId),
   removeRecentProject: (projectId: string, absolutePath: string) =>
