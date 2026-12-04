@@ -149,3 +149,15 @@ export async function openWaveformZoom(page: Page) {
     await control.locator('summary').click();
   }
 }
+
+export async function openLayerHeaderMenu(page: Page, name?: RegExp) {
+  // Settle the shell layout before right-click; its pointerdown auto-collapse can move the target.
+  const pane = page.locator('.app-left-rail-pane-toggle');
+  if (await pane.getAttribute('aria-expanded') === 'true') await pane.click();
+  await expect(pane).toHaveAttribute('aria-expanded', 'false');
+  const label = page.locator('.desktop-tx-layer-name', name === undefined ? {} : { hasText: name });
+  await label.first().click({ button: 'right' });
+  const menu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
+  await expect(menu).toBeVisible();
+  return menu;
+}
