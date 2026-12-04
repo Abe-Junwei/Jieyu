@@ -57,7 +57,7 @@ UI flag仅控界面，关闭时新格式与文件保护仍生效；用户2026-12
 
 ### UI精稿对照
 
-新流程在Pixso文件va44BZLBUSYRQ7KoiO3PJw、独立页193:1「1d-2 · 项目资料库 · P0待审」；86帧及全部节点、提交／取消／未知与键盘合同见[ui-flow](../../plans/desktop-1d2-project-assets-ui-flow-2026-12-05.md)。DESIGN §4–6／双视图为唯一视觉合同，复用公共组件与语义变量，不改主组件。
+新流程在Pixso文件va44BZLBUSYRQ7KoiO3PJw、独立页193:1「1d-2 · 项目资料库 · P0待审」；86帧及全部节点、提交／取消／未知与键盘合同见[ui-flow](../../plans/desktop-1d2-project-assets-ui-flow-2026-12-05.md)。DESIGN §4–6／双视图为唯一视觉合同，复用公共控件与语义变量；按用户反馈同步公共Modal的高度Hug配置及设计系统示例，表单内容改壳内自动布局。
 覆盖导入／重复选择、四类关联、用途／追加限制、信息／使用位置、软删／实际提醒／恢复／永久清除、图片／音频／不支持预览、缺失／损坏／重连、保存失败／未知／冲突／离开、拆合关系及集合空／加载／失败。主对照中亮1280／英暗960，关键表单交叉主题宽度及720×640滚动另有稿。
 目前是静态设计及代表帧截图检查，70个普通正文视口结构无越界，4个短窗稿有意滚动；用户逐帧视觉确认与真实焦点／业务运行仍待，不将spec升active。
 state/routing：候选useDesktopProjectAssetsController和Dashboard资料区；actions/effect：候选projectAssets.ts领域模块，沿desktopCall/operationContract；已有attachments、mediaCleanup、attachmentHold、foreignImport、projectExchange、dailyBackup维持各自职责。页面不传表名／fs路径，hook<300行／≤12hooks。
@@ -71,3 +71,5 @@ Electron 1d-2：四类关联→重复导入两种选择→解除最后关联仍�
 `node --experimental-sqlite scripts/experiments/1d2/probe.mjs`：12组通过；完整候选DDL hash为e43c53ce7c44b05349c6edf1bc11e0f1e71255782ac76a9a8b32a3b08ee3809d，48表，生产冻结未改。1万资料／4万关联下13条反查均SEARCH相应索引，包括来源provenance表达式索引；无全表SCAN。SQL反例、事务回滚、FK依赖顺序载荷重装／提醒重置、关闭重开、旧partial截断复现、新link发布交错与源变化检测通过。
 这是Node内置SQLite与本机文件原语的设计证据，不是生产领域入口／真实JYM打包／Electron／跨平台验收。A用better-sqlite3及真实操作接替后删实验脚本，不能长期保留第二套领域实现。
 本地`npm run typecheck`通过；schema／formatFreeze／attachments／importRecordingFile四文件23项Vitest通过，仅证明当前37基线未受本轮规划改动影响。
+
+高度修订见UI流程 §6：74个弹窗改内容Hug，短内容不填满预估高度，85vh仅上限；组件主件与设计系统同次更新。
