@@ -428,6 +428,7 @@ export function DesktopTranscriptionLayerRows(props: {
                           left={frame.left ?? 0}
                           width={frame.width ?? 0}
                           isSelected={selected}
+                          isSelectionMember={!sameCard(props.focus, card)}
                           isActive={selected && sameCard(props.editing, card)}
                           isCompact={props.compact}
                           {...metadataPaint(props.lanes, layer.id, unit.id)}

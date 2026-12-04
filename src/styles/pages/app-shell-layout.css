@@ -721,10 +721,60 @@
   opacity: 1;
 }
 
-.app-left-rail-primary
-  .desktop-paired-rail:has(.desktop-paired-rail__toggle)
-  .left-rail-btn-active {
+/* 当前主页的子页项（精稿 184:7516 方案 A）| Sub-page items under the current primary item */
+.desktop-rail-subnav-host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.desktop-rail-subnav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 44px;
+  padding-top: 4px;
+}
+
+.desktop-rail-subnav::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 3px;
+  width: 2px;
+  background: var(--border-soft);
+}
+
+.desktop-rail-subnav__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
+  color: var(--text-muted);
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.desktop-rail-subnav__item:hover {
+  background: var(--overlay-hover-soft);
+  color: var(--text-primary);
+}
+
+.desktop-rail-subnav__item[aria-current='page'] {
+  background: var(--brand-tint);
+  color: var(--mark-secondary);
+}
+
+.desktop-rail-subnav__item:focus-visible {
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: 2px;
 }
 
 .app-left-rail-primary .left-rail-btn-active > .jieyu-icon {

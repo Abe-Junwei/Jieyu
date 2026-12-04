@@ -22,6 +22,7 @@ const waveOptions = vi.hoisted(() => ({
   current: null as {
     autoScrollDuringPlayback?: boolean;
     syncPlaybackClock?: boolean;
+    onRegionDblClick?: (id: string, start: number, end: number) => void;
     onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
     onRegionClick?: (regionId: string, time: number, event?: MouseEvent) => void;
   } | null,
@@ -31,6 +32,7 @@ vi.mock('../hooks/media/useWaveSurfer', () => ({
   useWaveSurfer: (options: {
     autoScrollDuringPlayback?: boolean;
     syncPlaybackClock?: boolean;
+    onRegionDblClick?: (id: string, start: number, end: number) => void;
     onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
     onRegionClick?: (regionId: string, time: number, event?: MouseEvent) => void;
   }) => {
@@ -59,6 +61,19 @@ function press(key: string, init: KeyboardEventInit = {}) {
 }
 
 describe('useDesktopTranscriptionMediaController', () => {
+  it('routes waveform double click and overlay requests through the same callback', () => {
+    const fit = vi.fn();
+    const { result } = renderHook(() => useDesktopTranscriptionMediaController({
+      mediaUrl: 'blob:test-audio', units, selectedUnitId: 'u-a',
+      tierContainerRef: { current: null }, onSelectUnit: vi.fn(), onRegionDblClick: fit,
+    }));
+    act(() => waveOptions.current?.onRegionDblClick?.('u-b', 0, 99));
+    expect(fit).toHaveBeenCalledWith('u-b');
+    fit.mockClear();
+    act(() => result.current.fitWaveUnit('u-a'));
+    expect(fit).toHaveBeenCalledWith('u-a');
+  });
+
   it('forwards waveform Command and Shift modifiers to selection', () => {
     const select = vi.fn();
     renderHook(() =>

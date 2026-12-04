@@ -9,6 +9,7 @@ import {
   rememberChosenSession,
   chosenSessionId,
   clipLayer,
+  openLayerHeaderMenu,
 } from './project-flow.fixtures';
 const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
 const openFolder = /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/;
@@ -19,13 +20,6 @@ type ListedUnit = {
   endMs: number | null;
   speakerId: string | null;
 };
-async function openLayerHeaderMenu(page: Page, name?: RegExp) {
-  await page
-    .locator('.desktop-tx-layer-name', name ? { hasText: name } : {})
-    .first()
-    .click({ button: 'right' });
-  await expect(page.getByRole('dialog', { name: /^(层样式|Layer style)$/ })).toBeVisible();
-}
 async function closeMenu(page: Page) {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');

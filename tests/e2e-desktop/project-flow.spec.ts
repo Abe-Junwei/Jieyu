@@ -1,4 +1,4 @@
-import { openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
+import { openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import { createHash, randomUUID } from 'node:crypto';
@@ -1841,14 +1841,6 @@ type ListedUnit = { id: string; text: string; startMs: number | null; endMs: num
 type TimeDraftRow = { edge: string; rawInput: string; baseMs: number; conflict: boolean };
 
 
-async function openLayerHeaderMenu(page: Page, name?: RegExp) {
-  const label = page.locator('.desktop-tx-layer-name', name === undefined ? {} : { hasText: name });
-  await label.first().click({ button: 'right' });
-  const menu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
-  await expect(menu).toBeVisible();
-  return menu;
-}
-
 async function openLayers(page: Page): Promise<void> {
   const layers = page.getByRole('button', { name: /^(层|Layers)\s*\d*$/ });
   const expand = page.getByRole('button', { name: /^(展开功能面板|Expand feature panel)$/ });
@@ -1873,6 +1865,9 @@ async function assertLayerDragAppearance(page: Page, layerId: string, otherId: s
   for (const theme of ['light', 'dark'] as const) {
     await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
     await expect(sidebar.locator('.desktop-tx-context__kind')).toBeVisible();
+    await expect.poll(() => card.evaluate((el) =>
+      el.getAnimations().some((animation) => animation.pending || animation.playState === 'running'),
+    )).toBe(false);
     const restingStyle = await card.evaluate((el) => {
       const css = getComputedStyle(el);
       return { background: css.backgroundColor, border: css.border, shadow: css.boxShadow };
@@ -1910,11 +1905,13 @@ async function assertLayerDragAppearance(page: Page, layerId: string, otherId: s
             const css = getComputedStyle(node);
             return { background: css.backgroundColor, border: css.border, shadow: css.boxShadow };
           };
-          const result = { actual: read(el), expected: read(expected) };
+          const result = { expected: read(expected) };
           expected.remove();
           return result;
         });
-        expect.soft(actual.actual, `${theme}: dragged card uses paper chrome`).toEqual(actual.expected);
+        await expect(card, `${theme}: dragged card background`).toHaveCSS('background-color', actual.expected.background);
+        await expect(card, `${theme}: dragged card border`).toHaveCSS('border', actual.expected.border);
+        await expect(card, `${theme}: dragged card shadow`).toHaveCSS('box-shadow', actual.expected.shadow);
       }
       await page.screenshot({ path: test.info().outputPath(`layer-drag-${surface}-${theme}.png`) });
       await page.keyboard.press('Escape');
@@ -4187,13 +4184,13 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
     const card = page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"]`).first();
     const speakerLabel = card.getByTestId('speaker-name');
     const text = card.locator('.timeline-annotation-text');
-    const setWidth = async (width: number) => { await card.evaluate((node, value) => { (node as HTMLElement).style.width = `${value}px`; }, width); };
+    const setWidth = async (width: number) => { await card.evaluate((node, value) => { (node as HTMLElement).style.width = `${value}px`; (node as HTMLElement).style.minWidth = `${value}px`; (node as HTMLElement).style.maxWidth = `${value}px`; }, width); };
     await setWidth(260);
     await card.evaluate(n => { (n as HTMLElement).style.fontSize = '13px'; });
     await expect(speakerLabel).toHaveText(speakerName);
     await expect(speakerLabel).toHaveCSS('text-overflow', 'clip');
     const nameText = speakerLabel.locator('.timeline-annotation-speaker-name-text');
-    await expect(nameText).toHaveCSS('--tx-text-fade', '1');
+    await expect(nameText).toHaveCSS('--tx-text-fade', '0');
     await expect(nameText).toHaveCSS('text-overflow', 'clip');
     await expect(text).toHaveCSS('text-overflow', 'clip');
     await expect(speakerLabel).toHaveCSS('font-weight', '500');
@@ -4202,8 +4199,8 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
     const body = await text.boundingBox();
     const box = await card.boundingBox();
     if (!strip || !body || !box) throw new Error('identity strip geometry missing');
-    expect(strip.width).toBe(96);
-    expect(strip.height).toBeGreaterThanOrEqual(box.height - 2);
+    expect(strip.width).toBeGreaterThan(96);
+    expect(strip.height).toBe(20);
     expect(strip.x + strip.width).toBeLessThanOrEqual(body.x);
     await expect(card.locator('.timeline-annotation-note-icon')).toBeVisible();
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-light.png' });
@@ -4217,8 +4214,7 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
     await expect(page.locator('.desktop-tx-text-tip')).toContainText(speakerName);
     await page.keyboard.press('Escape');
     await setWidth(96);
-    await expect(speakerLabel).toBeVisible();
-    expect((await speakerLabel.boundingBox())!.width).toBeLessThanOrEqual(38.5);
+    await expect(speakerLabel).toBeHidden();
     await setWidth(260);
     await card.dblclick();
     const input = card.locator('.timeline-annotation-input');
@@ -4237,7 +4233,7 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
       const strip = node.querySelector('.timeline-annotation-speaker-name')!.getBoundingClientRect();
       const editor = node.querySelector('.timeline-annotation-input')!.getBoundingClientRect();
       const box = node.getBoundingClientRect();
-      return Math.max(Math.abs(strip.left - box.left), Math.abs(editor.left - strip.right));
+      return Math.max(Math.abs(strip.left - box.left - 5), Math.abs(editor.left - strip.right));
     }), { timeout: 5000 }).toBeLessThanOrEqual(2);
     await expect(input).toHaveCSS('--tx-text-fade', '0');
     await expect.poll(() => card.evaluate(node => {
@@ -4261,6 +4257,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await open1b4(page); await waitForAudio(page);
       const card = (id: string, layer = layerId) => page.locator(`[data-layer-id="${layer}"] .timeline-annotation[data-unit-id="${id}"]`).first();
       await card(ids[0]!).click(); await card(ids[1]!).click({ modifiers: ['Shift'] });
+      await expect(card(ids[1]!)).toHaveAttribute('data-selection-member', 'true');
+      await expect(card(ids[1]!)).toHaveCSS('background-color', 'rgb(238, 237, 251)');
+      await expect(card(ids[0]!)).not.toHaveAttribute('data-selection-member', 'true');
+      await page.screenshot({ path: test.info().outputPath(`row-multi-${locale}.png`) });
       await card(ids[2]!).click({ button: 'right' });
       await expect(card(ids[2]!)).toHaveClass(/timeline-annotation-selected/);
       await expect(card(ids[0]!)).not.toHaveClass(/timeline-annotation-selected/);

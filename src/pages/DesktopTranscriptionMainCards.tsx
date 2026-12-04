@@ -118,6 +118,7 @@ export function DesktopTranscriptionMainCards({
                 left={frame.left ?? 0}
                 width={frame.width ?? 0}
                 isSelected={shownSelected}
+                isSelectionMember={!selected}
                 isActive={active}
                 isCompact={props.view.compact}
                 skipProcessing={unit.skipProcessing === true}

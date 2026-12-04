@@ -52,6 +52,10 @@
   /* 控件边界 ≥ 3:1 对纸面 #ffffff（3.03:1，ADR-0108） */
   --border-control: #949494;
   /* 桌面文本卡选中边和轻投影（ADR-0139）。工作面卡片本身仍无投影。 */
+  --tx-selection-anchor: #4338ca;
+  --tx-selection-member-bg: #eeedfb;
+  --tx-edit-border: #4338ca;
+  --tx-edit-halo: color-mix(in srgb, var(--tx-edit-border) 14%, transparent);
   --desktop-tx-card-edge: #dcdcdc;
   --desktop-tx-speaker-bg: #ececec;
   --desktop-tx-card-lift: 0 2px 5px color-mix(in srgb, #3c4043 3.5%, transparent);
@@ -403,6 +407,11 @@
   --btn-h-compact: var(--btn-h-sm);
 
   --lane-label-width: 64px;
+  /* Timed transcription rows only; layer overrides and text layout stay independent. */
+  --type-tx-row-size: calc(13px * var(--ui-font-scale, 1));
+  --type-tx-row-line: calc(18px * var(--ui-font-scale, 1));
+  --type-tx-row-compact-size: calc(12px * var(--ui-font-scale, 1));
+  --type-tx-row-compact-line: calc(16px * var(--ui-font-scale, 1));
   --timeline-lane-height: 54px;
 
   --select-caret-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.25 5 6.25 8 3.25' fill='none' stroke='%23757575' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -522,6 +531,9 @@
   --border-strong: #5c5952;
   /* 控件边界 ≥ 3:1 对纸页 #161614（3.21:1，ADR-0108） */
   --border-control: #6a675f;
+  --tx-selection-anchor: #a5a0ff;
+  --tx-selection-member-bg: #302c4c;
+  --tx-edit-border: #a5a0ff;
   --desktop-tx-card-edge: #393937;
   --desktop-tx-speaker-bg: #2e2d29;
   --desktop-tx-card-lift: 0 2px 5px color-mix(in srgb, #000 6%, transparent);

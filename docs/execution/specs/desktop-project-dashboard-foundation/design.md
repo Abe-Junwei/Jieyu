@@ -231,3 +231,10 @@ Research：适配[Finder视图与元信息](https://support.apple.com/guide/mac-
 最后的UI精稿对照：Pixso MCP再次读取189:256的完整上下文（现有480 Modal、控件／正文／辅助字号与语义token）；沿现行Toast实现权威ADR-0147保持颜色／字重／动画，只将模态内反馈改为不覆盖正文或footer的公共槽。原JYB浏览器回归只保护仍有效的旧Web测试门，不恢复桌面JYB迁入。`useDesktopWorkspaceSidePane.tsx`接出原侧栏装配和选段同步，不改可见布局；避免每次正文输入重建侧栏，工作区经Prettier仍800行，建层controller285行／建层准入273行，架构守卫通过。新稿与必填字段、语言范围不变。
 
 公共Modal反馈槽独立复审：已查看等待动画结束后的最终浏览器运行图，正文／取消／导入均不遮挡，普通20px／创建24px／底12px，空队列零占位；独立Finish-Gate判本范围PASS，无新产品决策。复审后才更新两处CSS hash基线。侧栏装配抽出后关态文字稿创建中英＋片段搜索3项真实Electron通过（15.2s）；此前开态中英表单／宿主／最近／新增引用与建层8项通过（50.7s）。
+
+
+### 最新main整合核验（2026-12-04）
+
+交付分支`codex/1d1-delivery`以ac07a4d5接本片实现a1fd1ae4（原检出617bdc27），排除其他任务f601493f，再合并origin/main的6b14f847。保留main的DesktopRailSubnav、波形双击适配／选择修复、guide补全；项目创建／身份保护／最近标题刷新沿本片较新合同。文档冲突保留实施证据与已交新建准入，不恢复导入录音自动建项目。主检出其他5处波形工作不挪动、不提交。
+
+合并后`typecheck`通过；触及106个测试文件中105通过、1项fixture-only跳过，929项通过；CSS快照先报main的3处已交样式差量，按main已审样式合并并重算基线后`check:all`通过。合并后中英标注字段／引用／建层2项、Dashboard浏览1项、项目创建2项、最近页2项共7项真实Electron通过（49.7s）；guide13项通过。合并前的完整Chromium为123通过／1项Firefox专用条件跳过（5.2m），最终合并提交的Chromium和跨平台／desktop-flow由PR CI验证，不将本地结果冒充CI。

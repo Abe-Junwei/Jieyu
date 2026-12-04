@@ -121,6 +121,134 @@
           "anchor": "zoom"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-04-desktop-playback-guide",
+      "sequence": 5,
+      "version": "1.1.0",
+      "date": "2026-12-04",
+      "changes": [
+        {
+          "id": "playback-bar-defaults",
+          "kind": "improved",
+          "title": "播放栏、回听和波形显示",
+          "summary": "可以把当前倍率存成默认。选区旁可以试听和循环。J 回听 3 秒，K 暂停，L 快进 3 秒。显示模式在「波形」「语谱」「分屏」里选。",
+          "articleId": "transcription-workspace",
+          "anchor": "edit"
+        },
+        {
+          "id": "long-recording-open",
+          "kind": "improved",
+          "title": "超过一小时的录音仍可打开",
+          "summary": "不超过一小时的较长录音，能解码时先显示波形总览。超过一小时改为直接打开原始文件。打不开时播放栏写「长录音波形加载失败。」，语谱失败写「语谱加载失败。」。Windows 安装包里的按需解码尚未单独核对。",
+          "articleId": "transcription-workspace",
+          "anchor": "long-media"
+        },
+        {
+          "id": "paired-columns",
+          "kind": "new",
+          "title": "原文和翻译可以分列对照",
+          "summary": "点「切换到双列对照（按组向下浏览）」。跟随播放可以暂停，再用「回到播放句」对齐。",
+          "articleId": "transcription-workspace",
+          "anchor": "paired"
+        },
+        {
+          "id": "transcription-status-row",
+          "kind": "improved",
+          "title": "底栏同一行看保存、时间和位置",
+          "summary": "正文保存状态、起点和结束时间、当前是第几段，收在转写页底部同一行。失败或结果待确认时可以「重试保存」。",
+          "articleId": "transcription-workspace",
+          "anchor": "status"
+        },
+        {
+          "id": "shortcut-settings",
+          "kind": "new",
+          "title": "在设置里改十个快捷键",
+          "summary": "左侧「设置」→「快捷键」可以搜索、录入和恢复单项。J、K、L 不在这十项里，占用它们时不能保存。",
+          "articleId": "transcription-workspace",
+          "anchor": "shortcuts"
+        },
+        {
+          "id": "waveform-scroll-off",
+          "kind": "improved",
+          "title": "播放滚屏默认关闭",
+          "summary": "当前安装看不到「关闭」「翻页」「居中」，设置里也没有「播放」页。打开该开关后，同一份录音上切换波形、语谱和分屏会保留横向位置。",
+          "articleId": "transcription-workspace",
+          "anchor": "scroll"
+        },
+        {
+          "id": "no-plus-with-recording",
+          "kind": "improved",
+          "title": "有录音时在波形上拖出新段",
+          "summary": "已经关联录音时，不显示段后加号。没有录音时仍用加号添加没有时间的段。",
+          "articleId": "transcription-segments",
+          "anchor": "add"
+        },
+        {
+          "id": "overlap-expand",
+          "kind": "improved",
+          "title": "单轨里的重叠可以暂时展开",
+          "summary": "重叠处点「1/2」这类计数轮换当前句。下箭头只把这一组分行展开，上箭头收起，不改已保存的内容。",
+          "articleId": "transcription-layers",
+          "anchor": "layer-layout"
+        },
+        {
+          "id": "segment-layer-filter",
+          "kind": "improved",
+          "title": "「片段」里的层和筛选",
+          "summary": "层按钮默认「所有层」。独立切分层和依附层不能同时选。筛选含「未标注」「未标记」「不限」「有备注」「无备注」，并显示「命中 N 段」。Ctrl+F（macOS 为 ⌘F）聚焦搜索。",
+          "articleId": "transcription-extended",
+          "anchor": "speakers"
+        },
+        {
+          "id": "speaker-lane-lock",
+          "kind": "improved",
+          "title": "分轨锁定会提示行号",
+          "summary": "「锁定到这一行」成功后提示「已锁定到第 N 行」。不能锁定时，停在该项上可看到原因。",
+          "articleId": "transcription-layers",
+          "anchor": "layer-layout"
+        },
+        {
+          "id": "paired-save-toast",
+          "kind": "fixed",
+          "title": "双列对照里的保存失败提示",
+          "summary": "保存失败时提示「保存失败，修改已保留」或「译文保存失败，修改已保留」。修改留着，可以用「重试保存」。",
+          "articleId": "transcription-workspace",
+          "anchor": "paired"
+        },
+        {
+          "id": "vad-not-default",
+          "kind": "improved",
+          "title": "自动分段按钮默认不显示",
+          "summary": "当前安装的播放栏没有剪刀图标。自动分段的步骤只在该入口出现时适用。",
+          "articleId": "vad",
+          "anchor": "run"
+        }
+      ]
+    },
+    {
+      "id": "dev-2026-12-04-desktop-subpages-guide",
+      "sequence": 6,
+      "version": "1.1.0",
+      "date": "2026-12-04",
+      "changes": [
+        {
+          "id": "paired-rail-subpages",
+          "kind": "improved",
+          "title": "从「时间轴」和「对读」进入对照",
+          "summary": "左侧「转写」下是两个图标按钮，提示为「时间轴」和「对读」，当前项有浅色底。点「对读」看分列对照，点「时间轴」回到多层时间轴。",
+          "articleId": "transcription-workspace",
+          "anchor": "paired"
+        },
+        {
+          "id": "waveform-double-click-fit",
+          "kind": "improved",
+          "title": "双击波形语段即可适配",
+          "summary": "双击波形中的某个语段，可把它放到可视区约七成宽度并居中。再双击仍保持这次适配，不改句段时间。",
+          "articleId": "transcription-workspace",
+          "anchor": "edit"
+        }
+      ]
     }
   ]
 }

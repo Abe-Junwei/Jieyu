@@ -2487,6 +2487,9 @@ export const zhCNDictionary = {
   'transcription.toolbar.horizontalView': '多轨时间轴',
   'transcription.toolbar.switchToVerticalView': '切换到双列对照（按组向下浏览）',
   'transcription.toolbar.switchToHorizontalView': '切换到多轨时间轴编辑',
+  'transcription.subnav.group': '转写视图',
+  'transcription.subnav.timeline': '时间轴',
+  'transcription.subnav.paired': '对读',
   'transcription.toolbar.verticalViewRequiresTranslationLayer':
     '双列对照需要至少一层翻译轨道；请先在项目中添加翻译层。',
   'transcription.pairedReading.sourceHeader': '原文',

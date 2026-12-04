@@ -17,8 +17,8 @@ source_of_truth: project-workspace-forwarded-scope
 
 | 销账 | ID／本次能力 | 原归属／权威来源 | 接替切片 | 明确保留的后续范围 | 完成证据 |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | D01 项目浏览／概览与新Dashboard | ADR-0134 §9、#621；旧台账project-file-browser／project-overview | [1d-1](../specs/desktop-project-dashboard-foundation/tasks.md)，资料深功能另看D03 | 完整度诊断／统计图表不因概览前移 | 部分：Q1的project.overview统一读模型已接desktopCall／client，38项定向Vitest与中英Electron2项覆盖正文修改撤销／拆合／删除恢复／重开及缺失录音；SQL并发快照、36未知关系与候选37语言／字段修订已验证。后续Dashboard复用此入口，不重做聚合；试验Dashboard卡片／列表、标题搜索、正文保存失效及挂载重取、项目侧栏和真实稿件深链已接；隐藏Electron浏览及中英创建／最近项目5项通过，独立UI整改复审ship。新建文稿／信息写入／回收入口及活动排序仍待，D01及旧路径仍不改ported |
-| [ ] | D02 项目对象／工作语言多选、创建＋查看修改 | 旧台账project-language-lists原owner3b；主路线图3b、旧ProjectSetupDialog | 1d-1 | 语言完整元数据、地图、ISO建议、历史、自定义字段仍3b；只有创建填表不能销完整列表管理 | 未实施／未验收 |
+| [ ] | D01 项目浏览／概览与新Dashboard | ADR-0134 §9、#621；旧台账project-file-browser／project-overview | [1d-1](../specs/desktop-project-dashboard-foundation/tasks.md)，资料深功能另看D03 | 完整度诊断／统计图表不因概览前移 | 本地实现已接：同事务概览／活动排序、卡片列表／标题搜索、真实稿件深链、信息／创建／回收恢复及本机最近项。正式37写后重开与中英Electron通过，独立UI Finish-Gate已审范围PASS；a1fd1ae4实现，整合main后929项测试／7项原生通过。CI及最终交付仍待，未改ported |
+| [ ] | D02 项目对象／工作语言多选、创建＋查看修改 | 旧台账project-language-lists原owner3b；主路线图3b、旧ProjectSetupDialog | 1d-1 | 语言完整元数据、地图、ISO建议、历史、自定义字段仍3b；只有创建填表不能销完整列表管理 | 本地创建与创建后维护均已接：项目／稿件双角色、多语言、无ISO登记、逐语言正字法、使用中移除阻断、版本／回执／基础撤销与关闭重开；正式37 SQL及中英Electron通过。实现及CI退出同D01，完整目录管理不前移 |
 | [ ] | D03 托管资料、四类关联、词条附件子闭环 | ADR-0095、ADR-0134词条附件归3；旧台账attachments；四页账本词条附件 | [1d-2](../specs/desktop-project-assets/tasks.md) | 完整词典编辑、发音／例句专用媒体和表单融合未验的部分仍3；不能把共用存储当全部词典媒体完成 | 未实施／未验收 |
 | [ ] | D04 资料统一来源／许可／访问标记与局部更严限制 | 主路线图第二程扩展导出组的版权／访问传播具名能力、#310相关范围 | 1d-2 | 图片版权批量补录、完整传播规约、分受众／网络发布继续第二程；标记非权限系统 | 未实施／未验收 |
 | [ ] | D05 项目资料独立保留、显式删除阻断／90天＋提醒7天恢复 | ADR-0095仅词条／零链接收尾被0153局部替代，ADR-0087、desktop-project-deletion | 1d-2 | 整个项目删除／垃圾箱平台发布终验仍7；项目内基本恢复不能冒充7终验 | 未实施／未验收 |

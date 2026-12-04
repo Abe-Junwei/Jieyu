@@ -1,45 +1,3 @@
-.desktop-paired-rail {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.desktop-paired-rail:has(.desktop-paired-rail__toggle) {
-  height: 80px;
-}
-
-.desktop-paired-rail__backdrop {
-  position: absolute;
-  inset: -48px auto auto -8px;
-  z-index: -1;
-  color: var(--brand-solid);
-  pointer-events: none;
-}
-
-.desktop-paired-rail__slot {
-  position: absolute;
-  top: 48px;
-  left: 8px;
-}
-
-.desktop-paired-rail__toggle {
-  display: grid;
-  place-items: start center;
-  width: 28px;
-  height: 28px;
-  padding: 4px 0 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: var(--brand-on);
-  background: transparent;
-}
-
-.desktop-paired-rail__toggle:hover {
-  background: color-mix(in srgb, var(--brand-on) 16%, transparent);
-}
-
 .desktop-paired-follow-slot {
   display: inline-flex;
 }
@@ -208,7 +166,6 @@
 }
 
 .desktop-paired-reading__cell:focus-visible,
-.desktop-paired-rail__toggle:focus-visible,
 .desktop-paired-follow:focus-visible {
   outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;

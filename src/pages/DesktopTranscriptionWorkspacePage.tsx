@@ -1,8 +1,9 @@
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
+import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
 import { DesktopWavePreferences } from './DesktopWavePreferences';
 import { DesktopTranscriptionStatusProvider } from '../components/transcription/DesktopTranscriptionStatusBar';
-import { createPortal } from 'react-dom';
-import { DesktopPairedReading, DesktopPairedReadingToggle } from './DesktopPairedReading';
+import { DesktopPairedReading } from './DesktopPairedReading';
+import { DesktopRailSubnav } from './DesktopRailSubnav';
 import { desktopManuscriptWorkflow } from './desktopUntimedCommandContext';
 import { useDesktopRecordingAttach } from './useDesktopRecordingAttach';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
@@ -63,19 +64,18 @@ import '../styles/pages/transcription-waveform.css';
 
 export { desktopSegmentFrame } from './desktopTranscriptionEdgeView';
 
-type WorkspaceProps = { pairedRail?: HTMLDivElement | null };
-export function DesktopTranscriptionWorkspacePage(props: WorkspaceProps = {}) {
+export function DesktopTranscriptionWorkspacePage() {
   return (
     <ToastProvider>
       <DesktopTranscriptionStatusProvider>
         <DesktopWavePreferences>
-          <DesktopTranscriptionWorkspace {...props} />
+          <DesktopTranscriptionWorkspace />
         </DesktopWavePreferences>
       </DesktopTranscriptionStatusProvider>
     </ToastProvider>
   );
 }
-function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
+function DesktopTranscriptionWorkspace() {
   const [paired, setPaired] = useState(false);
   const [followHost, setFollowHost] = useState<HTMLSpanElement | null>(null),
     [pairedStatusHost, setPairedStatusHost] = useState<HTMLDivElement | null>(null);
@@ -175,11 +175,8 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
     if (unit.id === selection.selectedUnitId) select();
     else draft.leave(select);
   };
-  const selectPlaybackUnits = (picked: readonly DesktopPlaybackUnit[]) => {
-    const [first] = picked;
-    if (!first) return;
-    draft.leave(() => selection.selectUnits(picked));
-  };
+  const selectPlaybackUnits = (picked: readonly DesktopPlaybackUnit[]) =>
+    selectPlaybackUnitsAfterLeave(picked, draft.leave, selection.selectUnits);
   const selectPlaybackUnitRef = useRef(selectPlaybackUnit);
   selectPlaybackUnitRef.current = selectPlaybackUnit;
   const openWaveRegionMenu = useRef<(unitId: string, x: number, y: number) => void>(
@@ -200,6 +197,7 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
       const unit = units.find((item) => item.id === unitId);
       if (unit) selectPlaybackUnit(unit, event);
     },
+    onRegionDblClick: (id) => fitWaveformUnit(id, units, draft.leave, selectPlaybackUnit, playback),
     onRegionContextMenu: (unitId, x, y) => openWaveRegionMenu.current(unitId, x, y),
   });
   const units = useMemo(
@@ -465,15 +463,17 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
       className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasAudio ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
       data-testid="desktop-transcription-workspace"
     >
-      {pairedRail &&
-        createPortal(
-          <DesktopPairedReadingToggle
-            locale={locale}
-            paired={paired}
-            onToggle={() => filter.leaveRef.current(() => setPaired((value) => !value))}
-          />,
-          pairedRail,
-        )}
+      {featureFlags.desktopPairedReadingV1Enabled ? (
+        <DesktopRailSubnav
+          label={t(locale, 'transcription.subnav.group')}
+          items={[
+            { id: 'timeline', label: t(locale, 'transcription.subnav.timeline'), icon: 'Rows3' },
+            { id: 'paired', label: t(locale, 'transcription.subnav.paired'), icon: 'Columns2' },
+          ]}
+          current={paired ? 'paired' : 'timeline'}
+          onSelect={(id) => filter.leaveRef.current(() => setPaired(id === 'paired'))}
+        />
+      ) : null}
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
           {untimed.notice}

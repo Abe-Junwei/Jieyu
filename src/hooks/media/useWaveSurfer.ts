@@ -154,10 +154,13 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
   const instanceRef = useRef<WaveSurfer | null>(null);
   const regionsRef = useRef<ReturnType<typeof RegionsPlugin.create> | null>(null);
   const mediaUrlRef = useRef<string | undefined>(mediaUrl);
-  const peakCache = useRef<{ mediaUrl: string; peaks: Float32Array; durationSec: number } | null>(null);
+  const peakCache = useRef<{ mediaUrl: string; peaks: Float32Array; durationSec: number } | null>(
+    null,
+  );
   const restorePlaybackRef = useRef<{
     time: number;
     shouldResume: boolean;
+    scrollLeft: number | undefined;
     segmentRateActive: boolean;
     playbackRate: number;
   } | null>(null);
@@ -231,6 +234,8 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       restorePlaybackRef.current = {
         time: existing.getCurrentTime() || 0,
         shouldResume: existing.isPlaying() || false,
+        scrollLeft:
+          currentOptions.autoScrollDuringPlayback === false ? existing.getScroll() : undefined,
         segmentRateActive,
         playbackRate: effectiveRate,
       };
@@ -422,9 +427,10 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
           return ws.load(mediaUrl);
         }
         const cached = peakCache.current;
-        const result = cached?.mediaUrl === mediaUrl
-          ? cached
-          : await loadDesktopWaveformPeaks(peakUrl, peaksAbort.signal);
+        const result =
+          cached?.mediaUrl === mediaUrl
+            ? cached
+            : await loadDesktopWaveformPeaks(peakUrl, peaksAbort.signal);
         if (disposed) return;
         peakCache.current = { mediaUrl, ...result };
         return ws.load(mediaUrl, [result.peaks], result.durationSec);
@@ -470,7 +476,17 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
         // WebKit：ready 仍可能对应上一帧的 0 宽内部缓冲；延后 zoom 对齐 Safari 首次刷新空白 | Defer zoom so first paint has non-zero width
         requestAnimationFrame(() => {
           kickLayoutZoom();
-          requestAnimationFrame(kickLayoutZoom);
+          requestAnimationFrame(() => {
+            kickLayoutZoom();
+            // Restore after caller zoom and layout repair; the native scroller clamps to its new extent.
+            if (
+              !disposed &&
+              instanceRef.current === ws &&
+              restorePlayback?.scrollLeft !== undefined
+            ) {
+              ws.setScroll(restorePlayback.scrollLeft);
+            }
+          });
         });
       });
       // 监听 WaveSurfer 的加载错误事件，将错误暴露给消费方 | Expose media load errors to consumers
@@ -592,6 +608,8 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
         restorePlaybackRef.current = {
           time: previous.getCurrentTime() || 0,
           shouldResume: previous.isPlaying() || false,
+          scrollLeft:
+            currentOptions.autoScrollDuringPlayback === false ? previous.getScroll() : undefined,
           segmentRateActive,
           playbackRate: effectiveRate,
         };
