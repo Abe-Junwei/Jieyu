@@ -16,6 +16,7 @@ import {
 } from '../../db/desktop/projectCreation';
 
 export interface CreationAuthority {
+  generation: string;
   parent: string;
   identity: string;
 }
@@ -34,7 +35,10 @@ export interface CreationRecord {
   publicationFailure?: { code: string; attemptId: string; observedAt: number };
 }
 export type CreationState =
-  | { state: 'not-submitted' | 'incomplete' | 'cancelled' | 'abandoned' }
+  | {
+      state:
+        'not-submitted' | 'incomplete' | 'cancelled' | 'abandoned' | 'closed-committed' | 'expired';
+    }
   | { state: 'staged'; failure?: string }
   | { state: 'committed'; result: ConfiguredProjectResult; needsCleanup: boolean }
   | { state: 'unknown'; reason?: 'creator-busy' | 'unverified' };
@@ -221,19 +225,37 @@ export class CreationFiles {
       releaseProjectLock(loc.folder);
     }
   }
-  terminal(input: ConfiguredProjectInput): boolean {
-    const file = this.locations(input).terminal;
-    if (!existsEntry(file)) return false;
-    regular(file);
-    const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
-    if (
-      saved.schemaVersion !== 1 ||
-      saved.operationId !== input.operationId ||
-      saved.digest !== configuredProjectDigest(input) ||
-      saved.state !== 'abandoned' ||
-      !Number.isSafeInteger(saved.terminalAt)
-    )
-      throw new Error('creation terminal record is unreadable or conflicts');
-    return true;
+  terminal(input: ConfiguredProjectInput): CreationTerminal['state'] | null {
+    const saved = readCreationTerminal(this.locations(input).terminal, input.operationId);
+    if (saved && saved.digest !== null && saved.digest !== configuredProjectDigest(input))
+      throw new Error('creation terminal record conflicts');
+    return saved?.state ?? null;
   }
+}
+export interface CreationTerminal {
+  schemaVersion: 1;
+  operationId: string;
+  digest: string | null;
+  state: 'abandoned' | 'cancelled' | 'closed-committed';
+  terminalAt: number;
+}
+export function readCreationTerminal(file: string, operationId: string): CreationTerminal | null {
+  if (!existsEntry(file)) return null;
+  regular(file);
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as CreationTerminal;
+  if (
+    Object.keys(saved).sort().join(',') !== 'digest,operationId,schemaVersion,state,terminalAt' ||
+    saved.schemaVersion !== 1 ||
+    saved.operationId !== operationId ||
+    !UUID.test(operationId) ||
+    !(
+      (typeof saved.digest === 'string' && /^[0-9a-f]{64}$/.test(saved.digest)) ||
+      (saved.digest === null && saved.state === 'abandoned')
+    ) ||
+    !['abandoned', 'cancelled', 'closed-committed'].includes(saved.state) ||
+    !Number.isSafeInteger(saved.terminalAt) ||
+    saved.terminalAt < 0
+  )
+    throw new Error('creation terminal record is unreadable');
+  return saved;
 }

@@ -1,17 +1,33 @@
 import { utilityProcess } from 'electron';
 import { fileURLToPath } from 'node:url';
+import type { CreationHistorySnapshot } from '../src/desktop/skeleton/projectCreationHistory';
 import type { CreationAuthority, CreationState } from '../src/desktop/skeleton/projectCreation';
 
-export type CreationAction = 'create' | 'resume' | 'inspect' | 'cancel' | 'abandon';
+export type CreationAction =
+  | 'create'
+  | 'resume'
+  | 'inspect'
+  | 'cancel'
+  | 'abandon'
+  | 'prepare-history'
+  | 'list-history'
+  | 'compact-history'
+  | 'abandon-history'
+  | 'clear-history';
 export type CreationReply =
-  CreationState | { state: 'rejected'; code: 'unsupported-format' | 'invalid-request' };
+  | CreationState
+  | { state: 'history-ready'; generation: string }
+  | { state: 'history'; snapshot: CreationHistorySnapshot }
+  | { state: 'history-compacted'; count: number }
+  | { state: 'history-updated' | 'history-cleared' }
+  | { state: 'rejected'; code: 'unsupported-format' | 'invalid-request' };
 
 /** Main-process only; authority must come from a fresh native directory grant. No renderer IPC yet. */
 export function runProjectCreation(
   userDataRoot: string,
   action: CreationAction,
   input: unknown,
-  authority: CreationAuthority,
+  authority?: CreationAuthority,
 ): Promise<CreationReply> {
   return new Promise((resolve) => {
     const child = utilityProcess.fork(

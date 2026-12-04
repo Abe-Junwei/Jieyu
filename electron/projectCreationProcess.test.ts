@@ -10,7 +10,11 @@ beforeEach(() => {
   child = Object.assign(new EventEmitter(), { postMessage: vi.fn(), kill: vi.fn() });
   fork.mockReturnValue(child);
 });
-const authority = { parent: '/native-selected', identity: 'device:inode' };
+const authority = {
+  generation: 'host-generation',
+  parent: '/native-selected',
+  identity: 'device:inode',
+};
 it('sends one trusted command and returns its result before retiring the child', async () => {
   const input = { operationId: 'host-generated' };
   const pending = runProjectCreation('/private-profile', 'inspect', input, authority);

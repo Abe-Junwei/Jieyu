@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ProjectCreation } from './projectCreation';
-import { identity } from './projectCreationFiles';
+import { CreationHistory } from './projectCreationHistory';
+import { identity, CreationFiles } from './projectCreationFiles';
 import { PROJECT_CREATION_MARKER_NAME } from './projectLock';
 import { openProject } from '../../db/desktop/openProject';
 
@@ -40,7 +41,8 @@ function fixture() {
       { draftId: 'karang', definition: { name: { und: 'Karang' }, sourceType: 'user-custom' } },
     ],
   };
-  const authority = { parent, identity: identity(parent) };
+  const generation = new CreationHistory(new CreationFiles(profile)).prepare();
+  const authority = { parent, identity: identity(parent), generation };
   const engine = new ProjectCreation(profile);
   return { profile, parent, input, authority, engine };
 }

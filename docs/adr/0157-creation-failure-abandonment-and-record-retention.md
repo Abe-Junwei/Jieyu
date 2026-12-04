@@ -3,7 +3,7 @@ title: ADR 0157 - 创建发布明确失败、放弃出口与本机记录保留
 doc_type: adr
 status: accepted
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-04
 source_of_truth: decision-record
 depends_on:
   - ./0156-project-creation-publication-recovery.md
@@ -52,3 +52,5 @@ depends_on:
 运行`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`。活动事务SIGKILL用例现在既查hot-journal魔数，又在不带日志的独立副本中断言读到未提交项目行且quick_check含wrong # of entries in index，再验证带日志副本恢复后为空。两次副本检查都不写原件；若SQLite不再提前写脏页，夹具明确失败而非空跑。
 新增覆盖：真实link调用点的ENOTSUP／持久失败后SIGKILL、EIO未知、实际link成功后异常、四类未知放弃且换名重建、90天压缩／去重墓碑、未决记录不超时／清理代次失效、NFC等价和语言顺序／字段键顺序。真实不支持盘、Windows／断电／设备断开仍未验，不以注入结果声称磁盘支持。
 2026-12-03本机darwin/arm64更新后32项全部通过；本轮没有切换运行时schema或接入产品入口。实验完成仍不勾F1／D01／D02产品交付；实施后用生产测试接替实验并更新本篇证据链接。
+
+2026-12-04生产内核局部验证：[记录生命周期测试](../../src/desktop/skeleton/projectCreationHistory.test.ts)覆盖90天边界、坏意图独立放弃、墓碑先于删除、清理代次先于删除及中断续作；[隐藏Electron故障验证](../../tests/e2e-desktop/project-creation-process.spec.ts)使用真实better-sqlite3，候选37生产worker通过12个创建＋3个记录SIGKILL点，核原件字节不变、旧号失效及新号新建。正式格式未切换，原生目录授权／用户入口、打包与跨平台仍未通过，不据此勾F1产品退出。

@@ -7,6 +7,7 @@ import {
   configuredProjectDigest,
   type ConfiguredProjectInput,
 } from '../../db/desktop/projectCreation';
+import { CreationHistory } from './projectCreationHistory';
 import { PROJECT_LOCK_NAME } from './projectLock';
 import {
   CreationFiles,
@@ -32,25 +33,30 @@ const UNSUPPORTED = ['ENOTSUP', 'EOPNOTSUPP', 'EXDEV'];
 /** Trusted host commands only. The caller must renew native directory authorization after restart. */
 export class ProjectCreation {
   private readonly files: CreationFiles;
+  private readonly history: CreationHistory;
   constructor(
     userDataRoot: string,
     private readonly hooks: CreationHooks = {},
   ) {
     this.files = new CreationFiles(userDataRoot);
+    this.history = new CreationHistory(this.files);
   }
-  private input(raw: unknown, authority: CreationAuthority): ConfiguredProjectInput {
+  private input(raw: unknown): ConfiguredProjectInput {
     if (DESKTOP_PROJECT_USER_VERSION < 37)
       throw new Error('configured creation requires format 37');
     const input = checkConfiguredProject(raw);
     this.files.locations(input);
-    this.files.authorize(input, authority);
     return input;
   }
   inspect(raw: unknown, authority: CreationAuthority): CreationState {
     try {
-      const input = this.input(raw, authority);
-      return this.files.locked(() => this.inspectUnlocked(input, authority));
+      const input = this.input(raw);
+      return this.history.authorized(input, authority, () =>
+        this.inspectUnlocked(input, authority),
+      );
     } catch (error) {
+      if (error instanceof Error && error.message === 'creation generation expired')
+        return { state: 'expired' };
       return {
         state: 'unknown',
         reason:
@@ -64,7 +70,8 @@ export class ProjectCreation {
     input: ConfiguredProjectInput,
     authority: CreationAuthority,
   ): CreationState {
-    if (this.files.terminal(input)) return { state: 'abandoned' };
+    const terminal = this.files.terminal(input);
+    if (terminal) return { state: terminal };
     const record = this.files.read(input);
     if (record.parentIdentity !== authority.identity) return { state: 'unknown' };
     if (record.cancelled) return { state: 'cancelled' };
@@ -133,8 +140,8 @@ export class ProjectCreation {
     }
   }
   create(raw: unknown, authority: CreationAuthority, resume = false): CreationState {
-    const input = this.input(raw, authority);
-    return this.files.locked(() => {
+    const input = this.input(raw);
+    return this.history.authorized(input, authority, () => {
       if (this.files.terminal(input)) throw new Error('creation operation is closed');
       const loc = this.files.locations(input);
       let record: CreationRecord;
@@ -245,8 +252,8 @@ export class ProjectCreation {
     return { state: 'committed', result: probe.result, needsCleanup: false };
   }
   cancel(raw: unknown, authority: CreationAuthority): CreationState {
-    const input = this.input(raw, authority);
-    return this.files.locked(() => {
+    const input = this.input(raw);
+    return this.history.authorized(input, authority, () => {
       const state = this.inspectUnlocked(input, authority);
       if (state.state !== 'not-submitted' && state.state !== 'incomplete') return state;
       const record = this.files.read(input);
@@ -270,20 +277,21 @@ export class ProjectCreation {
     });
   }
   abandon(raw: unknown, authority: CreationAuthority): CreationState {
-    const input = this.input(raw, authority);
-    return this.files.locked(() => {
-      if (!this.files.terminal(input))
-        this.files.save(
-          this.files.locations(input).terminal,
-          {
-            schemaVersion: 1,
-            operationId: input.operationId,
-            digest: configuredProjectDigest(input),
-            state: 'abandoned',
-            terminalAt: Date.now(),
-          },
-          true,
-        );
+    const input = this.input(raw);
+    return this.history.authorized(input, authority, () => {
+      const terminal = this.files.terminal(input);
+      if (terminal) return { state: terminal };
+      this.files.save(
+        this.files.locations(input).terminal,
+        {
+          schemaVersion: 1,
+          operationId: input.operationId,
+          digest: configuredProjectDigest(input),
+          state: 'abandoned',
+          terminalAt: Date.now(),
+        },
+        true,
+      );
       return { state: 'abandoned' };
     });
   }

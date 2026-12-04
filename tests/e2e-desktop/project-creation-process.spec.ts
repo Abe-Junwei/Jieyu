@@ -51,7 +51,10 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
       outDir: output,
       emptyOutDir: true,
       rollupOptions: {
-        input: { harness: path.resolve('tests/fixtures/project-creation-worker.ts') },
+        input: {
+          harness: path.resolve('tests/fixtures/project-creation-worker.ts'),
+          worker: path.resolve('electron/projectCreationWorker.ts'),
+        },
         external: [
           'better-sqlite3',
           'electron',
@@ -114,7 +117,14 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
       const parent = path.join(root, step);
       fs.mkdirSync(parent);
       const stat = fs.lstatSync(parent, { bigint: true });
-      const authority = { parent, identity: `${stat.dev}:${stat.ino}` };
+      const worker = path.join(output, 'worker.js');
+      const prepared = await run(profile, { action: 'prepare-history' }, worker);
+      expect(prepared.state).toBe('history-ready');
+      const authority = {
+        parent,
+        identity: `${stat.dev}:${stat.ino}`,
+        generation: prepared.generation,
+      };
       const input = {
         operationId: randomUUID(),
         projectId: randomUUID(),
@@ -160,6 +170,112 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
           false,
         );
       }
+      if (step === 'publishing') {
+        const intent = path.join(
+          profile,
+          'preferences',
+          'project-creations',
+          `${input.operationId}.json`,
+        );
+        fs.writeFileSync(intent, '{broken');
+        const listed = await run(
+          profile,
+          { action: 'list-history', input: { generation: authority.generation } },
+          worker,
+        );
+        expect(
+          await run(
+            profile,
+            {
+              action: 'abandon-history',
+              input: { ...(listed.snapshot as object), operationId: input.operationId },
+            },
+            worker,
+          ),
+        ).toEqual({ state: 'history-updated' });
+        expect(await run(profile, { action: 'inspect', input, authority }, worker)).toEqual({
+          state: 'abandoned',
+        });
+        expect(fs.readFileSync(intent, 'utf8')).toBe('{broken');
+        expect(fs.readFileSync(stage)).toEqual(original);
+      }
+      if (step === 'marker-removed') {
+        const intent = path.join(
+          profile,
+          'preferences',
+          'project-creations',
+          `${input.operationId}.json`,
+        );
+        const record = JSON.parse(fs.readFileSync(intent, 'utf8'));
+        record.terminalAt -= 90 * 24 * 60 * 60 * 1000 + 1000;
+        fs.writeFileSync(intent, JSON.stringify(record));
+        const before = fs.readFileSync(path.join(input.authorizedTarget, 'project.sqlite'));
+        expect(
+          await run(profile, { action: 'compact-history', authority, stopAt: 'history-tombstone' }),
+        ).toMatchObject({ checkpoint: 'history-tombstone', responsive: 'complete' });
+        expect(fs.existsSync(intent)).toBe(true);
+        expect(
+          await run(
+            profile,
+            { action: 'compact-history', input: { generation: authority.generation } },
+            worker,
+          ),
+        ).toEqual({ state: 'history-compacted', count: 1 });
+        expect(await run(profile, { action: 'inspect', input, authority }, worker)).toEqual({
+          state: 'closed-committed',
+        });
+        const listed = await run(
+          profile,
+          { action: 'list-history', input: { generation: authority.generation } },
+          worker,
+        );
+        expect(JSON.stringify(listed)).not.toContain(parent);
+        expect(
+          await run(profile, {
+            action: 'clear-history',
+            authority,
+            review: listed.snapshot,
+            stopAt: 'history-generation-rotated',
+          }),
+        ).toMatchObject({ checkpoint: 'history-generation-rotated', responsive: 'complete' });
+        const moved = path.join(parent, 'moved');
+        fs.renameSync(input.authorizedTarget, moved);
+        expect(await run(profile, { action: 'create', input, authority }, worker)).toEqual({
+          state: 'expired',
+        });
+        expect(fs.existsSync(input.authorizedTarget)).toBe(false);
+        const next = await run(profile, { action: 'prepare-history' }, worker);
+        expect(next.generation).not.toBe(authority.generation);
+        const nextAuthority = { ...authority, generation: next.generation };
+        const fresh = { ...input, operationId: randomUUID(), projectId: randomUUID() };
+        expect(
+          await run(profile, { action: 'create', input: fresh, authority: nextAuthority }, worker),
+        ).toMatchObject({ state: 'committed', needsCleanup: false });
+        expect(fs.readFileSync(path.join(moved, 'project.sqlite'))).toEqual(before);
+        const newList = await run(
+          profile,
+          { action: 'list-history', input: { generation: next.generation } },
+          worker,
+        );
+        expect(
+          await run(profile, {
+            action: 'clear-history',
+            authority: nextAuthority,
+            review: newList.snapshot,
+            stopAt: 'history-entry-removed',
+          }),
+        ).toMatchObject({ checkpoint: 'history-entry-removed', responsive: 'complete' });
+        expect(
+          await run(profile, { action: 'inspect', input: fresh, authority: nextAuthority }, worker),
+        ).toEqual({ state: 'expired' });
+        const last = await run(profile, { action: 'prepare-history' }, worker);
+        const empty = await run(
+          profile,
+          { action: 'list-history', input: { generation: last.generation } },
+          worker,
+        );
+        expect(empty.snapshot).toMatchObject({ entries: [] });
+      }
       // Readback remains responsive after recovery as well.
       expect(await (await app.firstWindow()).evaluate(() => document.readyState)).toBe('complete');
     }
@@ -169,6 +285,13 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
       path.resolve('electron/dist/projectCreationWorker.js'),
     );
     expect(rejected).toEqual({ state: 'rejected', code: 'unsupported-format' });
+    expect(
+      await run(
+        root,
+        { action: 'prepare-history' },
+        path.resolve('electron/dist/projectCreationWorker.js'),
+      ),
+    ).toEqual({ state: 'rejected', code: 'unsupported-format' });
     expect(fs.existsSync(path.join(root, 'preferences'))).toBe(false);
   } finally {
     await app.close();
