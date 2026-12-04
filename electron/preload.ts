@@ -1,5 +1,6 @@
 import type { HelpUpdateSnapshot } from '../src/desktop/helpUpdateState';
 import type { ProjectTranscriptionInput } from '../src/desktop/transcriptionTypes';
+import type { ProjectCreationFields } from '../src/desktop/projectCreationTypes';
 import { contextBridge, ipcRenderer } from 'electron';
 export interface RequestChunkEvent {
   requestId: string;
@@ -45,6 +46,14 @@ const desktop = {
   cancelProjectTranscription: (sessionId: string, requestId: string) =>
     ipcRenderer.invoke('desktop:cancel-project-transcription', sessionId, requestId),
   projectReadEnabled: true,
+  chooseProjectCreationParent: (sessionId: string | null) =>
+    ipcRenderer.invoke('desktop:choose-creation-parent', sessionId),
+  createConfiguredProject: (grantId: string, fields: ProjectCreationFields) =>
+    ipcRenderer.invoke('desktop:create-configured-project', grantId, fields),
+  projectCreationCommand: (grantId: string, action: 'inspect' | 'resume' | 'cancel' | 'abandon') =>
+    ipcRenderer.invoke('desktop:project-creation-command', grantId, action),
+  openCreatedProject: (grantId: string) =>
+    ipcRenderer.invoke('desktop:open-created-project', grantId),
   chooseExistingProject: (expectedSessionId: string | null) => ipcRenderer.invoke('desktop:choose-existing-project', expectedSessionId),
   restoreStartupProject: () => ipcRenderer.invoke('desktop:restore-startup-project'),
   relocateRecentProject: (projectId: string, previousPath: string) =>

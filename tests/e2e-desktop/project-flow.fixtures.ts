@@ -12,6 +12,7 @@ export async function launch(
   extraEnv?: Record<string, string>,
   chromiumArgs?: readonly string[],
   locale: 'en-US' | 'zh-CN' = 'en-US',
+  entryFile?: string,
 ): Promise<ElectronApplication> {
   const userData = keepUserData ?? mkdtempSync(join(tmpdir(), `jieyu-m4c-${name}-`));
   const env: Record<string, string> = {};
@@ -22,12 +23,13 @@ export async function launch(
   delete env.JIEYU_SQLITE_STORAGE_PORT;
   if (extraEnv !== undefined) Object.assign(env, extraEnv);
   env.JIEYU_DESKTOP_HIDE_WINDOW = process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1');
-  if (packagedApp !== undefined) delete env.JIEYU_VITE_DEV_SERVER;
+  const packaged = packagedApp !== undefined && entryFile === undefined;
+  if (packaged) delete env.JIEYU_VITE_DEV_SERVER;
   env.JIEYU_DESKTOP_USER_DATA = userData;
   const args = [...(chromiumArgs ?? [])];
-  if (packagedApp === undefined) args.push(join(process.cwd(), 'electron/dist/main.js'));
+  if (!packaged) args.push(entryFile ?? join(process.cwd(), 'electron/dist/main.js'));
   const app = await electron.launch(
-    packagedApp === undefined
+    !packaged
       ? { args, env, locale, timeout: 60_000 }
       : { executablePath: packagedApp, args, env, locale, timeout: 60_000 },
   );

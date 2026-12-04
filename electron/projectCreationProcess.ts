@@ -1,28 +1,13 @@
 import { utilityProcess } from 'electron';
 import { fileURLToPath } from 'node:url';
-import type { CreationHistorySnapshot } from '../src/desktop/skeleton/projectCreationHistory';
-import type { CreationAuthority, CreationState } from '../src/desktop/skeleton/projectCreation';
+import type {
+  CreationAction,
+  CreationReply,
+  CreationAuthority,
+} from '../src/desktop/projectCreationTypes';
+export type { CreationAction, CreationReply } from '../src/desktop/projectCreationTypes';
 
-export type CreationAction =
-  | 'create'
-  | 'resume'
-  | 'inspect'
-  | 'cancel'
-  | 'abandon'
-  | 'prepare-history'
-  | 'list-history'
-  | 'compact-history'
-  | 'abandon-history'
-  | 'clear-history';
-export type CreationReply =
-  | CreationState
-  | { state: 'history-ready'; generation: string }
-  | { state: 'history'; snapshot: CreationHistorySnapshot }
-  | { state: 'history-compacted'; count: number }
-  | { state: 'history-updated' | 'history-cleared' }
-  | { state: 'rejected'; code: 'unsupported-format' | 'invalid-request' };
-
-/** Main-process only; authority must come from a fresh native directory grant. No renderer IPC yet. */
+/** Main-process only; authority must come from a fresh native directory grant. Renderer calls use the host-held window/session grants. */
 export function runProjectCreation(
   userDataRoot: string,
   action: CreationAction,

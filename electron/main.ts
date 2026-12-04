@@ -1,4 +1,5 @@
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
+import { registerProjectCreationIpc } from './projectCreationIpc';
 import { registerRecentProjectsHost } from '../src/desktop/recentProjectsHost';
 import { resolveDesktopFfmpeg } from './desktopFfmpeg';
 import { decodeDesktopWaveform, streamDesktopVadPcm } from './mediaWaveformPeaks';
@@ -376,15 +377,16 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 const textProjectStarts = new Map<string, { title: string; sessionId: string }>();
 
 function registerIpc(ffmpeg: string | null): void {
+  const onProjectOpened = (sessionId: string) => {
+    resetProjectTranscriptions();
+    void stopLocalWhisper();
+    recoverProjectTranscriptions(sessionId);
+    bindDesktopMediaSession(sessionId);
+  };
   const rememberOpened = registerRecentProjectsHost(
     handle,
     app.getPath('userData'),
-    (sessionId) => {
-      resetProjectTranscriptions();
-      void stopLocalWhisper();
-      recoverProjectTranscriptions(sessionId);
-      bindDesktopMediaSession(sessionId);
-    },
+    onProjectOpened,
     async () => {
       const picked = await dialog.showOpenDialog({ properties: ['openDirectory'] });
       return picked.filePaths[0] ?? null;
@@ -392,6 +394,12 @@ function registerIpc(ffmpeg: string | null): void {
   );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
+  registerProjectCreationIpc(
+    app.getPath('userData'),
+    trustedHelpSender,
+    onProjectOpened,
+    rememberOpened,
+  );
   ipcMain.handle(
     'desktop:open-help',
     (event: IpcMainInvokeEvent, topic: unknown, theme: unknown, bounds: unknown) => {

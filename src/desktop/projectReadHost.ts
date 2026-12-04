@@ -4,7 +4,23 @@ import type {
   ProjectTranscriptionResult,
 } from './transcriptionTypes';
 import type { RecentProjectsResult, RecentProjectStartupResult } from './recentProjectsHost';
+import type {
+  ProjectCreationFields,
+  ProjectCreationLocation,
+  ProjectCreationResult,
+  CreatedProjectOpen,
+} from './projectCreationTypes';
 export interface DesktopReadHost {
+  chooseProjectCreationParent?(expectedSessionId: string | null): Promise<ProjectCreationLocation>;
+  createConfiguredProject?(
+    grantId: string,
+    fields: ProjectCreationFields,
+  ): Promise<ProjectCreationResult>;
+  projectCreationCommand?(
+    grantId: string,
+    action: 'inspect' | 'resume' | 'cancel' | 'abandon',
+  ): Promise<ProjectCreationResult>;
+  openCreatedProject?(grantId: string): Promise<CreatedProjectOpen>;
   projectReadEnabled: boolean;
   restoreStartupProject?(): Promise<RecentProjectStartupResult>;
   relocateRecentProject?(
