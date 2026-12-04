@@ -1,7 +1,7 @@
 {
-  "userVersion": 36,
+  "userVersion": 37,
   "applicationId": 1247367242,
-  "schemaSha256": "9c3e1e3e3024f48fbb808f4f2b0c93d24b1efbd7bdae59a5a752caeacc7a33c7",
+  "schemaSha256": "e3d492bf41e92b9780a0f2de696bb92256b1fe2e69b9333ffdb02d2827dbb50c",
   "journalMode": "delete",
   "migrator": false,
   "rejection": "project.sqlite is not a Jieyu project library",
@@ -48,6 +48,9 @@
     "text_save_receipts",
     "unit_text_drafts",
     "unit_time_drafts",
-    "edit_receipts"
+    "edit_receipts",
+    "project_languages",
+    "manuscript_languages",
+    "layer_languages"
   ]
 }

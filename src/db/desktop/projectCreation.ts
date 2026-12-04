@@ -1,5 +1,4 @@
 import type Database from 'better-sqlite3';
-import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import { checkConfiguredProject, checkConfiguredManuscript } from './operationContract';
 import { getProjectIdentity, type ProjectIdentity } from './projectIdentity';
 import { writeRequiredFieldValues } from './customFields';
@@ -59,7 +58,6 @@ export function configuredProjectDigest(raw: unknown): string {
 
 /** Private staging DB only; filesystem authorization/publication belong to the creation host. */
 export function createConfiguredProject(db: SqliteDatabase, raw: unknown): ConfiguredProjectResult {
-  requireConfiguredFormat();
   const input = checkConfiguredProject(raw);
   const { operationId, ...payload } = input;
   return db.transaction(() => {
@@ -101,7 +99,6 @@ export function createConfiguredManuscript(
   raw: unknown,
   onCreated?: (result: ConfiguredManuscriptResult) => void,
 ): ConfiguredManuscriptResult {
-  requireConfiguredFormat();
   const input = checkConfiguredManuscript(raw);
   const { operationId, ...payload } = input;
   if (operationId === undefined) throw new Error('creation operation id is required');
@@ -148,9 +145,6 @@ export function createConfiguredManuscript(
       return result;
     },
   );
-}
-function requireConfiguredFormat(): void {
-  if (DESKTOP_PROJECT_USER_VERSION < 37) throw new Error('configured creation requires format 37');
 }
 function revisionOf(db: SqliteDatabase, table: 'project' | 'manuscripts', id: string): number {
   const row = db.prepare(`SELECT metadata_revision FROM ${table} WHERE id=?`).get(id) as

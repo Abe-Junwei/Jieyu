@@ -45,6 +45,19 @@ export function useDesktopProjectCreationController(
       epoch.current = seen + 1;
     };
   }, []);
+  useEffect(() => {
+    if (!busy && result === null) return;
+    const unload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', unload);
+    const stop = host.onTextClose?.((token) => host.reportTextClose?.('stay', token));
+    return () => {
+      window.removeEventListener('beforeunload', unload);
+      stop?.();
+    };
+  }, [busy, result, host]);
   const notify = (key: DictKey) => showToast(t(locale, key), 'error');
   const current = (seen: number) =>
     live.current && epoch.current === seen && readOpenProjectSession() === session.current;

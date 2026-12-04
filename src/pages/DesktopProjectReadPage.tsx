@@ -52,8 +52,8 @@ export function DesktopProjectReadPage() {
     },
   );
   useEffect(() => {
-    const stopFlush = host?.onTextClose?.(() => {
-      void draft.flushForClose().then((result) => host.reportTextClose?.(result));
+    const stopFlush = host?.onTextClose?.((token) => {
+      void draft.flushForClose().then((result) => host.reportTextClose?.(result, token));
     });
     const stopDiscard = host?.onDiscardClose?.(() => {
       void draft.discard().then((ok) => host.reportTextClose?.(ok ? 'discarded' : 'unknown'));
@@ -83,6 +83,7 @@ export function DesktopProjectReadPage() {
       host.chooseImportFile === undefined ||
       host.chooseExportFile === undefined ? null : (
         <DesktopExchangePanel
+          host={host}
           sessionId={read.sessionId}
           manuscriptId={read.model?.manuscriptId ?? null}
           desktopCall={host.desktopCall}

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { finishAttachmentCleanup, readAttachmentFile, storeAttachmentFile } from './attachments';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { createDefinition, missingUnitFields, readFieldValue, setFieldValue } from './customFields';
 import { mergeBaseline, mergePreview, mergeUnits, undoMerge } from './unitMerge';
 import { insertTextAudio } from './unitTextAudios';

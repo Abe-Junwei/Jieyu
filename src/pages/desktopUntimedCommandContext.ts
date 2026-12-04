@@ -1,3 +1,4 @@
+import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { DesktopProjectRead, UntimedCreateInput } from '../app/desktopProjectReadPageAccess';
 import type { Locale } from '../i18n';
 type Call = (sessionId: string, method: string, args: unknown) => Promise<unknown>;
@@ -11,12 +12,11 @@ type InsertOffer = {
 export type UntimedCommandOffer =
   | (InsertOffer & { kind: 'paste' })
   | (InsertOffer & { kind: 'add' })
-  | { kind: 'new'; key: string; sessionId: string | null };
+  | { kind: 'new'; key: string; sessionId: string | null; mode: 'none' | 'import' };
 export interface UntimedCommandInput {
   locale: Locale;
+  creationHost?: DesktopReadHost | undefined;
   sessionId: string | null;
-  startTextProject?:
-    ((title: string, operationId: string) => Promise<{ sessionId: string }>) | undefined;
   model: DesktopProjectRead | null;
   desktopCall: Call | undefined;
   selectedIds: readonly string[];
@@ -26,6 +26,7 @@ export interface UntimedCommandInput {
   textWorkflow?: boolean;
   attachRecording?: () => void;
   detachRecording?: () => void;
+  adoptSession?: (sessionId: string) => void;
   refresh: () => Promise<unknown>;
   leave: (go: () => void) => void;
   restoreAll: () => void;
@@ -56,8 +57,13 @@ export function untimedCommandLayer(seen: UntimedCommandInput) {
 
 export function desktopManuscriptWorkflow(model: DesktopProjectRead | null) {
   const hasAudio = (model?.audioUrl ?? null) !== null;
-  const manuscript = model?.manuscripts.find(item => item.id === model.manuscriptId);
+  const manuscript = model?.manuscripts.find((item) => item.id === model.manuscriptId);
   const recordingLinked = manuscript ? manuscript.mediaId !== null : hasAudio;
   const textWorkflow = !recordingLinked || manuscript?.textOrigin === true;
-  return { hasAudio, recordingLinked, textWorkflow, canUnlinkRecording: recordingLinked && textWorkflow };
+  return {
+    hasAudio,
+    recordingLinked,
+    textWorkflow,
+    canUnlinkRecording: recordingLinked && textWorkflow,
+  };
 }

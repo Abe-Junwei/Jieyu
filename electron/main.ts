@@ -1,3 +1,4 @@
+import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
 import { registerProjectCreationIpc } from './projectCreationIpc';
 import { registerWorkspaceViewIpc } from './workspaceViewIpc';
@@ -54,18 +55,15 @@ import {
   readRestoredProjectGrant,
 } from '../src/desktop/restoredProjectGrant';
 import { grantExchangePath } from '../src/desktop/exchangePathGrant';
-import { projectLibraryHeaderMatches } from '../src/db/desktop/openProject';
-import {
-  copyRecordingIntoProject,
-  projectFolderForNewImport,
-} from '../src/db/desktop/importRecordingFile';
+import { readExistingProjectIdentity } from '../src/db/desktop/openProject';
+import { copyRecordingIntoProject } from '../src/db/desktop/importRecordingFile';
 import { desktopMediaPlayUrl } from '../src/db/desktop/mediaUrl';
 import {
   abandonDesktopSession,
   closeDesktopSession,
   desktopSessionFolder,
+  desktopSessionEpoch,
   expireAndSweepAttachments,
-  openDesktopSession,
   openPreparedDesktopSession,
   resetDesktopSessions,
   sweepCurrentAttachments,
@@ -366,16 +364,30 @@ async function settleThenOpen<T>(open: () => T): Promise<T> {
 }
 
 function openUserProjectSession(folder: string): { sessionId: string } {
+  if (!allowedProjectFolders.has(path.resolve(folder))) throw new Error('project folder refused');
+  if (!fs.existsSync(path.join(folder, 'project.sqlite')))
+    throw new Error('recent project file is missing');
+  if (!tryAcquireProjectLock(folder, { createFolder: false }).ok)
+    throw new Error('project folder is busy');
+  let identity: string;
+  try {
+    identity = readExistingProjectIdentity(folder);
+  } finally {
+    releaseProjectLock(folder);
+  }
+  const opened = openPreparedDesktopSession(
+    folder,
+    [...allowedProjectFolders],
+    {
+      dir: projectBackupDir(app.getPath('userData'), folder),
+    },
+    identity,
+  );
   resetProjectTranscriptions();
   void stopLocalWhisper();
-  const opened = openDesktopSession(folder, [...allowedProjectFolders], {
-    dir: projectBackupDir(app.getPath('userData'), folder),
-  });
   recoverProjectTranscriptions(opened.sessionId);
   return opened;
 }
-
-const textProjectStarts = new Map<string, { title: string; sessionId: string }>();
 
 function registerIpc(ffmpeg: string | null): void {
   const onProjectOpened = (sessionId: string) => {
@@ -507,35 +519,9 @@ function registerIpc(ffmpeg: string | null): void {
     }
   });
 
-  handle('desktop:start-text-project', (title: unknown, operationId: unknown) => {
-    if (
-      typeof title !== 'string' ||
-      !title.trim() ||
-      title.length > 1000 ||
-      typeof operationId !== 'string' ||
-      !/^[0-9a-f-]{36}$/i.test(operationId)
-    )
-      throw new Error('invalid text project');
-    const kept = textProjectStarts.get(operationId);
-    if (kept) {
-      if (kept.title !== title) throw new Error('text project operation changed');
-      desktopSessionFolder(kept.sessionId);
-      return { sessionId: kept.sessionId };
-    }
-    const root = path.resolve(app.getPath('documents'), '解语');
-    fs.mkdirSync(root, { recursive: true });
-    const base = projectFolderForNewImport(root, title, () => false);
-    let folder = base;
-    for (let n = 2; fs.existsSync(folder); n += 1) folder = `${base} ${n}`;
-    fs.mkdirSync(folder);
-    allowedProjectFolders.add(folder);
-    const opened = openUserProjectSession(folder);
-    bindDesktopMediaSession(opened.sessionId);
-    textProjectStarts.set(operationId, { title, sessionId: opened.sessionId });
-    return opened;
-  });
-
   handle('desktop:import-recording', async (sessionId: unknown) => {
+    if (typeof sessionId !== 'string') throw new Error('project session required');
+    desktopSessionFolder(sessionId);
     const picked = await dialog.showOpenDialog({
       properties: ['openFile'],
       filters: [
@@ -547,22 +533,9 @@ function registerIpc(ffmpeg: string | null): void {
     });
     const file = picked.filePaths[0];
     if (file === undefined) return { cancelled: true };
-    let session = typeof sessionId === 'string' && sessionId.length > 0 ? sessionId : null;
-    let folder: string;
-    if (session === null) {
-      folder = projectFolderForNewImport(
-        path.resolve(app.getPath('documents'), '解语'),
-        path.basename(file, path.extname(file)),
-        projectLibraryHeaderMatches,
-      );
-      fs.mkdirSync(path.dirname(folder), { recursive: true });
-      allowedProjectFolders.add(folder);
-      const opened = openUserProjectSession(folder);
-      bindDesktopMediaSession(opened.sessionId);
-      session = opened.sessionId;
-    } else {
-      folder = desktopSessionFolder(session);
-    }
+    if (typeof sessionId !== 'string') throw new Error('project session required');
+    const session = sessionId;
+    const folder = desktopSessionFolder(session);
     const copied = await copyRecordingIntoProject(folder, file);
     const absolute = path.resolve(folder, copied.relpath);
     return {
@@ -573,9 +546,10 @@ function registerIpc(ffmpeg: string | null): void {
   });
 
   handle('desktop:choose-folder', async () => {
+    const epoch = desktopSessionEpoch();
     const picked = await dialog.showOpenDialog({ properties: ['openDirectory'] });
     const folder = picked.filePaths[0];
-    if (folder === undefined) return { cancelled: true };
+    if (folder === undefined || desktopSessionEpoch() !== epoch) return { cancelled: true };
     const resolved = path.resolve(folder);
     allowedProjectFolders.add(resolved);
     const opened = openUserProjectSession(resolved);
@@ -591,7 +565,7 @@ function registerIpc(ffmpeg: string | null): void {
       filters: [
         {
           name: 'Annotation',
-          extensions: ['eaf', 'flextext', 'textgrid', 'toolbox', 'lift', 'jyb'],
+          extensions: ['eaf', 'flextext', 'textgrid', 'toolbox', 'lift'],
         },
       ],
     });
@@ -600,17 +574,18 @@ function registerIpc(ffmpeg: string | null): void {
     desktopSessionFolder(sessionId);
     const grantId = grantExchangePath(sessionId, file, 'import');
     const extension = path.extname(file).toLowerCase();
-    // LIFT/JYB need no tier roles; other formats may supply an optional roles list (#429).
-    if (extension === '.lift' || extension === '.jyb') return { grantId };
+    // LIFT needs no tier roles; other formats may supply an optional roles list (#429).
+    if (extension === '.lift') return { grantId, fileName: path.basename(file) };
     const rolesPick = await dialog.showOpenDialog({
       properties: ['openFile'],
       filters: [{ name: 'Tier roles', extensions: ['txt'] }],
     });
     const roles = rolesPick.filePaths[0];
-    if (roles === undefined) return { grantId };
+    if (roles === undefined) return { grantId, fileName: path.basename(file) };
     desktopSessionFolder(sessionId);
     return {
       grantId,
+      fileName: path.basename(file),
       rolesGrantId: grantExchangePath(sessionId, roles, 'import-roles'),
     };
   });

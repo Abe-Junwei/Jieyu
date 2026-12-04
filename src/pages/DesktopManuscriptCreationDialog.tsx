@@ -1,3 +1,4 @@
+import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -16,15 +17,23 @@ export function DesktopManuscriptCreationDialog({
   projectId,
   onCreated,
   onClose,
+  initialMode,
 }: {
   host: DesktopReadHost;
   sessionId: string;
   projectId: string;
   onCreated: (id: string, layerId: string) => void;
   onClose: () => void;
+  initialMode?: 'none' | 'import';
 }) {
   const locale = useLocale();
-  const model = useDesktopManuscriptCreationController(host, sessionId, projectId, onCreated);
+  const model = useDesktopManuscriptCreationController(
+    host,
+    sessionId,
+    projectId,
+    onCreated,
+    initialMode,
+  );
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [languages, setLanguages] = useState(false);
   const focusLanguages = useRef(false);
@@ -82,6 +91,8 @@ export function DesktopManuscriptCreationDialog({
               {t(locale, 'app.dashboard.retry')}
             </PanelButton>
           </>
+        ) : model.busy && model.catalog.length === 0 ? (
+          <p role="status">{t(locale, 'app.workspace.loading')}</p>
         ) : (
           <>
             <FormField label={t(locale, 'app.manuscript.name')} htmlFor="manuscript-name">
@@ -163,6 +174,15 @@ export function DesktopManuscriptCreationDialog({
                 {t(locale, 'app.metadata.modifyLanguages')}
               </PanelButton>
             </div>
+            <DesktopCustomFields
+              host={host}
+              sessionId={sessionId}
+              definitions={model.manuscriptDefinitions}
+              values={model.fieldValues}
+              onChange={model.setFieldValues}
+              disabled={disabled}
+              validationAttempt={model.validationAttempt}
+            />
             <FormField
               label={t(locale, 'app.manuscript.layerName')}
               htmlFor="manuscript-layer-name"
@@ -201,6 +221,15 @@ export function DesktopManuscriptCreationDialog({
               </select>
               <span className="creation-hint">{t(locale, 'app.manuscript.defaultHint')}</span>
             </FormField>
+            <DesktopCustomFields
+              host={host}
+              sessionId={sessionId}
+              definitions={model.layerDefinitions}
+              values={model.layerFieldValues}
+              onChange={model.setLayerFieldValues}
+              disabled={disabled}
+              validationAttempt={model.validationAttempt}
+            />
             {model.busy && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
             {model.unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
           </>

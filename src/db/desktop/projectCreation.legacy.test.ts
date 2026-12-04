@@ -1,36 +1,23 @@
+import Database from 'better-sqlite3';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { createConfiguredProject } from './projectCreation';
-import { callDesktopSession } from './desktopCall';
-import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import { openProject } from './openProject';
 
-it('refuses configured creation on the live format without changing project bytes or installing new tables', () => {
+it('refuses a controlled format-36 project before creation or migration and preserves its bytes', () => {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-configured-legacy-'));
+  const file = join(folder, 'project.sqlite');
   try {
-    const { sessionId } = openDesktopSession(folder, [folder]);
-    const db = requireDesktopSession(sessionId).db;
-    const before = readFileSync(join(folder, 'project.sqlite'));
-    expect(() =>
-      callDesktopSession(sessionId, 'manuscripts.createConfigured', {
-        operationId: 'not-ready',
-        title: { und: 'Text' },
-        mode: 'text',
-        layerName: { und: 'Transcription' },
-        defaultLanguageId: 'a',
-        objectLanguages: [{ languageId: 'a' }],
-        workingLanguages: [{ languageId: 'a' }],
-      }),
-    ).toThrow('configured creation requires format 37');
-    expect(() => createConfiguredProject(db, {})).toThrow('configured creation requires format 37');
-    expect(db.prepare('SELECT id FROM manuscripts').all()).toEqual([]);
-    expect(
-      db.prepare("SELECT name FROM sqlite_master WHERE name='project_languages'").all(),
-    ).toEqual([]);
-    expect(readFileSync(join(folder, 'project.sqlite'))).toEqual(before);
+    const db = new Database(file);
+    db.exec(readFileSync('tests/fixtures/desktop-format/36.sql', 'utf8'));
+    db.exec('PRAGMA application_id = 1247367242');
+    db.exec('PRAGMA user_version = 36');
+    db.close();
+    const before = readFileSync(file);
+    expect(() => openProject(folder)).toThrow('project.sqlite is not a Jieyu project library');
+    expect(readFileSync(file)).toEqual(before);
   } finally {
-    resetDesktopSessions();
     rmSync(folder, { recursive: true, force: true });
   }
 });

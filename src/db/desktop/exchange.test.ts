@@ -1,3 +1,5 @@
+import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
+import { annotationFixtureFields } from '../../test/desktopAnnotationFixture';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -18,10 +20,15 @@ const { JSDOM } = createRequire(import.meta.url)('jsdom') as {
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
 import { grantExchangePath, resetExchangePathGrants } from '../../desktop/exchangePathGrant';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { importForeignFile } from './foreignImport';
-import { openProject } from './openProject';
-import { openDesktopSession, reopenDesktopSession, resetDesktopSessions } from './projectSession';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
+import {
+  requireDesktopSession,
+  openDesktopSession,
+  reopenDesktopSession,
+  resetDesktopSessions,
+} from './projectSession';
 
 const roots: string[] = [];
 
@@ -52,6 +59,7 @@ describe('desktop exchange', () => {
       unitId: seeded.id,
       text: 'after',
     });
+    declareFixtureRoles(requireDesktopSession(session.sessionId).db);
     const exported = join(dir, 'out.jyt');
     callDesktopSession(session.sessionId, 'exchange.exportJyt', {
       grantId: grantExchangePath(session.sessionId, exported, 'export'),
@@ -72,17 +80,28 @@ describe('desktop exchange', () => {
       text: 'later',
     });
     const imported = callDesktopSession(session.sessionId, 'exchange.importFile', {
+      operationId: 'annotation-import',
+      configuration: annotationFixtureFields(
+        requireDesktopSession(session.sessionId).db,
+        'Imported annotation',
+      ),
       grantId: grantExchangePath(session.sessionId, file, 'import'),
     }) as {
       written: number;
     };
     expect(imported.written).toBe(1);
+    const receipt = requireDesktopSession(session.sessionId)
+      .db.prepare('SELECT result_json FROM edit_receipts WHERE operation_id=?')
+      .get('annotation-import') as { result_json: string };
+    expect(receipt.result_json).not.toContain(dir);
+    expect(JSON.parse(receipt.result_json)).toMatchObject({ written: 1 });
+    expect(JSON.parse(receipt.result_json)).not.toHaveProperty('paths');
     expect(() => openProject(dir)).toThrow('project folder is busy');
-    expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
-      'unit text undo is empty',
-    );
+    callDesktopSession(session.sessionId, 'units.undo', {});
+    expect(unitText(session.sessionId, seeded.id)).toBe('before');
+    expect(texts(session.sessionId).sort()).toEqual(['before', 'kept sentence']);
+    callDesktopSession(session.sessionId, 'units.redo', {});
     expect(unitText(session.sessionId, seeded.id)).toBe('later');
-    expect(texts(session.sessionId).sort()).toEqual(['kept sentence', 'later']);
 
     const manuscripts = callDesktopSession(session.sessionId, 'manuscripts.list', {}) as {
       id: string;
@@ -114,6 +133,10 @@ describe('desktop exchange', () => {
     writeFileSync(join(source, 'kept.eaf'), eaf());
     expect(() =>
       callDesktopSession(session.sessionId, 'exchange.importFile', {
+        configuration: annotationFixtureFields(
+          requireDesktopSession(session.sessionId).db,
+          'Imported annotation',
+        ),
         grantId: grantExchangePath(session.sessionId, join(source, 'kept.eaf'), 'import'),
       }),
     ).toThrow('media file is missing');
@@ -138,6 +161,10 @@ describe('desktop exchange', () => {
     writeFileSync(file, 'not a bundle');
     expect(() =>
       callDesktopSession(session.sessionId, 'exchange.importFile', {
+        configuration: annotationFixtureFields(
+          requireDesktopSession(session.sessionId).db,
+          'Imported annotation',
+        ),
         grantId: grantExchangePath(session.sessionId, file, 'import'),
       }),
     ).toThrow('import extension is unsupported');

@@ -1,8 +1,22 @@
-import type Database from 'better-sqlite3';
+import { assertProjectBusinessIntegrity } from './projectIntegrity';
+import Database from 'better-sqlite3';
+import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 type Row = Record<string, unknown>;
 const DEFERRED_COLUMNS = ['deleted_at', 'retain_until', 'reminder_shown_at'] as const;
+
+/** Retention may overwrite only a package accepted by the same SQL/business boundary as restore. */
+export function assertCurrentProjectPayload(tables: Record<string, Row[]>): void {
+  const db = new Database(':memory:');
+  try {
+    db.exec('PRAGMA foreign_keys=ON');
+    db.exec(DESKTOP_PROJECT_SCHEMA_SQL);
+    insertProjectPayload(db, tables);
+  } finally {
+    db.close();
+  }
+}
 
 export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, Row[]>): void {
   const known = new Set(projectTableNames(db));
@@ -62,6 +76,7 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
       // The package keeps the old shown-at. Import clears it, so that showing cannot authorize a purge.
       statement.run(item.row.deleted_at, item.row.retain_until, null, item.row.id);
     }
+    assertProjectBusinessIntegrity(db);
     if (db.prepare('PRAGMA foreign_key_check').all().length !== 0)
       throw new Error('desktop package references are invalid');
   });

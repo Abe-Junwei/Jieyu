@@ -1,7 +1,6 @@
 import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
 import { deleteManuscript, restoreManuscript } from './manuscripts';
-import { usesLayerLanguageRelations } from './layerLanguages';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 export interface ManuscriptCreationUndo {
@@ -40,20 +39,16 @@ function material(db: SqliteDatabase, id: string) {
       `SELECT * FROM custom_field_values WHERE (target_type='manuscript' AND target_id=?) OR (target_type='layer' AND target_id IN (${ownedLayers})) ORDER BY definition_id,target_type,target_id`,
     )
     .all(id, id);
-  const languageLists = usesLayerLanguageRelations
-    ? {
-        manuscript: db
-          .prepare(
-            'SELECT * FROM manuscript_languages WHERE manuscript_id=? ORDER BY role,sort_order',
-          )
-          .all(id),
-        layers: db
-          .prepare(
-            `SELECT * FROM layer_languages WHERE layer_id IN (${ownedLayers}) ORDER BY layer_id,sort_order`,
-          )
-          .all(id),
-      }
-    : null;
+  const languageLists = {
+    manuscript: db
+      .prepare('SELECT * FROM manuscript_languages WHERE manuscript_id=? ORDER BY role,sort_order')
+      .all(id),
+    layers: db
+      .prepare(
+        `SELECT * FROM layer_languages WHERE layer_id IN (${ownedLayers}) ORDER BY layer_id,sort_order`,
+      )
+      .all(id),
+  };
   const media =
     row.media_id === null ? null : db.prepare('SELECT * FROM media WHERE id=?').get(row.media_id);
   return {

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../contexts/ToastContext';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   AppSidePaneProvider,
@@ -69,13 +70,15 @@ describe('DesktopTranscriptionWorkspacePage', () => {
     render(
       <AppSidePaneProvider>
         <LocaleProvider locale="zh-CN">
-          <SidePaneProbe />
-          <DesktopPageRouter initialEntries={['/transcription']}>
-            <Routes>
-              <Route path="/" element={<div>home</div>} />
-              <Route path="/transcription" element={<DesktopTranscriptionWorkspacePage />} />
-            </Routes>
-          </DesktopPageRouter>
+          <ToastProvider>
+            <SidePaneProbe />
+            <DesktopPageRouter initialEntries={['/transcription']}>
+              <Routes>
+                <Route path="/" element={<div>home</div>} />
+                <Route path="/transcription" element={<DesktopTranscriptionWorkspacePage />} />
+              </Routes>
+            </DesktopPageRouter>
+          </ToastProvider>
         </LocaleProvider>
       </AppSidePaneProvider>,
     );
@@ -97,121 +100,42 @@ describe('DesktopTranscriptionWorkspacePage', () => {
     await waitFor(() => expect(openBundledSample).not.toHaveBeenCalled());
   });
 
-  it('registers a picked recording on a manuscript and leaves the layer list empty', async () => {
-    const calls: string[] = [];
-    let registered: unknown;
-    class FakeAudio {
-      duration = 2;
-      preload = '';
-      onloadedmetadata: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      set src(_value: string) {
-        this.onloadedmetadata?.();
-      }
-    }
-    vi.stubGlobal('Audio', FakeAudio);
-    (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop = {
-      projectReadEnabled: true,
-      chooseDesktopFolder: vi.fn(async () => {
-        throw new Error('folder picker');
-      }),
-      importRecording: vi.fn(async (sessionId: string | null) => {
-        expect(sessionId).toBeNull();
-        return {
-          relpath: 'media/abc.wav',
-          sha256: 'abc',
-          filename: 'take.wav',
-          url: 'jieyu-media://local/token',
-          sessionId: 'session-1',
-        };
-      }),
-      desktopCall: vi.fn(async (_session: string, method: string, args: unknown) => {
-        calls.push(method);
-        if (method === 'recordings.register') registered = args;
-        if (method === 'media.list') return [];
-        if (method === 'media.create') {
-          return { id: 'media-1', relpath: 'media/abc.wav', sha256: 'abc', duration: 2 };
-        }
-        if (method === 'manuscripts.create') return { id: 'ms-1', mediaId: 'media-1' };
-        if (method === 'layers.create') return { id: 'layer-1' };
-        if (method === 'manuscripts.list') return [];
-        if (method === 'layers.list') return [];
-        if (method === 'units.list') return [];
-        return null;
-      }),
-      desktopMediaUrl: vi.fn(async () => ({ url: 'jieyu-media://local/played' })),
-    };
-
-    render(
-      <LocaleProvider locale="zh-CN">
-        <DesktopPageRouter initialEntries={['/transcription']}>
-          <Routes>
-            <Route path="/" element={<div>home</div>} />
-            <Route path="/transcription" element={<DesktopTranscriptionWorkspacePage />} />
-          </Routes>
-        </DesktopPageRouter>
-      </LocaleProvider>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: '导入录音…' }));
-    await waitFor(() => {
-      expect(calls).toEqual(['media.list', 'recordings.register']);
-    });
-    expect(registered).toEqual({
-      relpath: 'media/abc.wav',
-      filename: 'take.wav',
-      sha256: 'abc',
-      duration: 2,
-      title: { und: 'take' },
-    });
-  });
-
-  it('selects the manuscript that already hangs the same recording', async () => {
-    const calls: string[] = [];
-    (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop = {
-      projectReadEnabled: true,
-      chooseDesktopFolder: vi.fn(async () => {
-        throw new Error('folder picker');
-      }),
-      importRecording: vi.fn(async () => ({
-        relpath: 'media/abc.wav',
-        sha256: 'abc',
-        filename: 'take.wav',
-        url: 'jieyu-media://local/token',
-        sessionId: 'session-1',
-      })),
-      desktopCall: vi.fn(async (_session: string, method: string) => {
-        calls.push(method);
-        if (method === 'media.list') {
-          return [{ id: 'media-1', relpath: 'media/abc.wav', sha256: 'abc', duration: 2 }];
-        }
-        if (method === 'manuscripts.list') {
-          return [{ id: 'ms-1', title: { und: 'take' }, mediaId: 'media-1' }];
-        }
-        if (method === 'layers.list') return [];
-        if (method === 'units.list') return [];
-        return null;
-      }),
-      desktopMediaUrl: vi.fn(async () => ({ url: 'jieyu-media://local/played' })),
-    };
-
-    render(
-      <LocaleProvider locale="zh-CN">
-        <DesktopPageRouter initialEntries={['/transcription']}>
-          <Routes>
-            <Route path="/" element={<div>home</div>} />
-            <Route path="/transcription" element={<DesktopTranscriptionWorkspacePage />} />
-          </Routes>
-        </DesktopPageRouter>
-      </LocaleProvider>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: '导入录音…' }));
-    await waitFor(() => {
-      expect(calls).toEqual(['media.list', 'recordings.register']);
-    });
-    expect(calls).not.toContain('manuscripts.create');
-  });
+  it.each(['导入录音…', '新建文字稿'])(
+    'requires a configured project before %s can write anything',
+    async (entry) => {
+      const importRecording = vi.fn(async () => ({ cancelled: true }));
+      const desktopCall = vi.fn(async () => {
+        throw new Error('no active session');
+      });
+      (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop = {
+        projectReadEnabled: true,
+        chooseDesktopFolder: async () => ({ cancelled: true }),
+        desktopMediaUrl: async () => ({ url: '' }),
+        desktopCall,
+        importRecording,
+        searchCreationLanguages: async () => ({ entries: [], total: 0, next: null }),
+      };
+      render(
+        <LocaleProvider locale="zh-CN">
+          <ToastProvider>
+            <DesktopPageRouter initialEntries={['/transcription']}>
+              <Routes>
+                <Route path="/transcription" element={<DesktopTranscriptionWorkspacePage />} />
+              </Routes>
+            </DesktopPageRouter>
+          </ToastProvider>
+        </LocaleProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: entry }));
+      const dialog = await screen.findByRole('dialog', { name: '新建项目' });
+      expect(dialog.querySelector('input[aria-invalid]')).toBeTruthy();
+      expect(importRecording).not.toHaveBeenCalled();
+      expect(desktopCall).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: '取消' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(importRecording).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not import Dexie or ReadyWorkspace orchestrator modules', () => {
     const source = readFileSync(

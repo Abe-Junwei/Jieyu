@@ -13,7 +13,7 @@ import {
   listManuscripts,
 } from './manuscripts';
 import { purgeManuscript } from './manuscriptPurge';
-import { openProject } from './openProject';
+import { openConfiguredFixture as openProject } from '../../test/desktopConfiguredFixture';
 import {
   DESKTOP_JYT_FORMAT_VERSION,
   exportDesktopJyt,

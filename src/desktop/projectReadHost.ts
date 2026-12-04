@@ -55,12 +55,11 @@ export interface DesktopReadHost {
     absolutePath: string,
     expectedSessionId: string | null,
   ): Promise<{ sessionId: string; recentProjectsUnavailable?: true }>;
-  rememberCurrentProject?(sessionId: string): Promise<RecentProjectsResult>;
+  rememberCurrentProject?(sessionId: string, refreshOnly?: true): Promise<RecentProjectsResult>;
   removeRecentProject?(projectId: string, absolutePath: string): Promise<RecentProjectsResult>;
   chooseDesktopFolder(): Promise<
     { sessionId: string; recentProjectsUnavailable?: true } | { cancelled: true }
   >;
-  startTextProject?(title: string, operationId: string): Promise<{ sessionId: string }>;
   importRecording?(
     sessionId: string | null,
   ): Promise<
@@ -69,7 +68,7 @@ export interface DesktopReadHost {
   >;
   chooseImportFile?(
     sessionId: string,
-  ): Promise<{ grantId: string; rolesGrantId?: string } | { cancelled: true }>;
+  ): Promise<{ grantId: string; rolesGrantId?: string; fileName: string } | { cancelled: true }>;
   chooseExportFile?(
     sessionId: string,
     name: string,
@@ -88,8 +87,8 @@ export interface DesktopReadHost {
   ): Promise<ProjectTranscriptionResult>;
   cancelProjectTranscription?(sessionId: string, requestId: string): Promise<void>;
   desktopCall(sessionId: string, method: string, args: unknown): Promise<unknown>;
-  onTextClose?(listener: () => void): () => void;
-  reportTextClose?(result: string): void;
+  onTextClose?(listener: (token: string) => void): () => void;
+  reportTextClose?(result: string, token?: string): void;
   onDiscardClose?(listener: () => void): () => void;
   desktopMediaUrl(sessionId: string, mediaId: string): Promise<{ url: string }>;
 }

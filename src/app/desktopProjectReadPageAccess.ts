@@ -32,3 +32,14 @@ export type { DetachMediaPreview } from '../db/desktop/manuscriptMedia';
 
 export type { UntimedCreateInput } from '../db/desktop/unitUntimedCreate';
 export type { UnitNextInput } from '../db/desktop/unitNext';
+
+export {
+  assertCustomFieldValue,
+  parseCustomFieldReferences,
+} from '../db/desktop/customFieldValidation';
+export type { CustomFieldRef, CustomFieldTarget } from '../db/desktop/customFieldValidation';
+export type {
+  CustomReferenceCandidate,
+  CustomReferencePage,
+} from '../db/desktop/customFieldReferences';
+export type { AnnotationImportFields } from '../db/desktop/annotationImportConfiguration';

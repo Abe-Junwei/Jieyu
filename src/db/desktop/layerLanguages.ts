@@ -1,10 +1,6 @@
 import type Database from 'better-sqlite3';
-import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 
 type SqliteDatabase = InstanceType<typeof Database>;
-// shortcut: retain the 36 adapter until the coordinated format-37 cutover; never select by UI flag.
-export const usesLayerLanguageRelations = DESKTOP_PROJECT_USER_VERSION >= 37;
-
 export interface LayerLanguageMember {
   languageId: string;
   orthographyId?: string | null;
@@ -34,10 +30,6 @@ export function setDefaultLayerOrthography(
   layer: { id: string; languageId: string | null },
   orthographyId: string | null,
 ): void {
-  if (!usesLayerLanguageRelations) {
-    db.prepare('UPDATE layers SET orthography_id = ? WHERE id = ?').run(orthographyId, layer.id);
-    return;
-  }
   if (layer.languageId === null) {
     if (orthographyId !== null) throw new Error('layer language is missing');
     return;

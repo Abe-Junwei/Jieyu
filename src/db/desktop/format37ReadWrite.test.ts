@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { callDesktopSession } from './desktopCall';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
@@ -24,17 +24,6 @@ import { purgeManuscript } from './manuscriptPurge';
 import { listDailyBackupDays, restoreDailyBackup, saveDailyProjectBackup } from './dailyBackup';
 import { openProject } from './openProject';
 import { readStoredUnit } from './units';
-
-vi.mock('./schema', async (original) => {
-  const actual = await original<typeof import('./schema')>();
-  const { loadDesktop1d1FormatProposal } =
-    await import('../../../scripts/lib/desktop-1d1-format-proposal.mjs');
-  return {
-    ...actual,
-    DESKTOP_PROJECT_USER_VERSION: 37,
-    DESKTOP_PROJECT_SCHEMA_SQL: loadDesktop1d1FormatProposal().sql,
-  };
-});
 
 const roots: string[] = [];
 afterEach(() => {

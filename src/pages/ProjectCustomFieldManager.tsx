@@ -1,3 +1,4 @@
+import { DESKTOP_FIELD_TARGET_LABEL as TARGET_LABEL } from './desktopCustomFieldDraft';
 import { CUSTOM_FIELD_TARGETS, CUSTOM_FIELD_TYPES } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, tf, type DictKey, type Locale } from '../i18n';
@@ -7,26 +8,6 @@ import {
   type ProjectFieldDangling,
 } from './useProjectCustomFieldController';
 import '../styles/pages/project-custom-fields.css';
-
-const TARGET_LABEL: Record<(typeof CUSTOM_FIELD_TARGETS)[number], DictKey> = {
-  project: 'app.projectFields.target.project',
-  manuscript: 'app.projectFields.target.manuscript',
-  layer: 'app.projectFields.target.layer',
-  unit: 'app.projectFields.target.unit',
-  media: 'app.projectFields.target.media',
-  source: 'app.projectFields.target.source',
-  speaker: 'app.projectFields.target.speaker',
-  note: 'app.projectFields.target.note',
-  conversation: 'app.projectFields.target.conversation',
-  message: 'app.projectFields.target.message',
-  language: 'app.projectFields.target.language',
-  orthography: 'app.projectFields.target.orthography',
-  'orthography-bridge': 'app.projectFields.target.orthographyBridge',
-  lexeme: 'app.projectFields.target.lexeme',
-  'lexeme-sense': 'app.projectFields.target.lexemeSense',
-  'analysis-node': 'app.projectFields.target.analysisNode',
-  'analysis-relation': 'app.projectFields.target.analysisRelation',
-};
 
 function NameList(props: { names: string[] | null; empty: string }) {
   if (props.names === null) return null;

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { ProjectCreationFields } from '../../src/desktop/projectCreationTypes';
-import { buildCreationCandidateApp } from './creation-candidate-app';
+import { buildCreationTestApp } from './creation-test-app';
 
 type HostWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const baseFields: ProjectCreationFields = {
@@ -25,9 +25,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-native-grant-')));
     const parent = path.join(root, 'projects');
     fs.mkdirSync(parent);
-    const profile36 = path.join(root, 'profile36');
+    const validationProfile = path.join(root, 'validationProfile');
     const output = path.resolve('tmp', `creation-host-${randomUUID()}`);
-    let app = await launch('creation-host-36', profile36, undefined, undefined, locale);
+    let app = await launch('creation-host-validation', validationProfile, undefined, undefined, locale);
     try {
       let page = await app.firstWindow();
       await page.waitForLoadState('load');
@@ -42,11 +42,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.evaluate(
           ({ id, fields }) =>
             (window as unknown as HostWindow).jieyuDesktop.createConfiguredProject(id, fields),
-          { id: selected.grantId, fields },
+          { id: selected.grantId, fields: { ...fields, objectLanguages: [] } },
         ),
-      ).toEqual({ state: 'rejected', code: 'unsupported-format' });
+      ).toEqual({ state: 'rejected', code: 'invalid-request' });
       expect(fs.readdirSync(parent)).toEqual([]);
-      expect(fs.existsSync(path.join(profile36, 'preferences', 'project-creations'))).toBe(false);
+      expect(fs.existsSync(path.join(validationProfile, 'preferences', 'project-creations'))).toBe(false);
       await app.evaluate((main) => {
         const host = main as unknown as {
           dialog: { showOpenDialog: () => Promise<{ canceled: boolean; filePaths: string[] }> };
@@ -84,7 +84,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         ),
       ).toEqual({ state: 'rejected', code: 'invalid-request' });
       await app.close();
-      await buildCreationCandidateApp(output);
+      await buildCreationTestApp(output);
       const profile37 = path.join(root, 'profile37');
       const entry = path.join(output, 'main.js');
       app = await launch('creation-host-37', profile37, undefined, undefined, locale, entry);
@@ -94,7 +94,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const grant = await page.evaluate(() =>
         (window as unknown as HostWindow).jieyuDesktop.chooseProjectCreationParent(null),
       );
-      if (grant.status !== 'granted') throw new Error('candidate grant missing');
+      if (grant.status !== 'granted') throw new Error('creation grant missing');
       expect(
         await page.evaluate(
           ({ id, fields }) =>
@@ -118,7 +118,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         (id) => (window as unknown as HostWindow).jieyuDesktop.openCreatedProject(id),
         grant.grantId,
       );
-      if (opened.status !== 'opened') throw new Error('candidate open failed');
+      if (opened.status !== 'opened') throw new Error('creation open failed');
       expect(await desktopCall(page, opened.sessionId, 'project.get', {})).toMatchObject({
         title: fields.title,
       });

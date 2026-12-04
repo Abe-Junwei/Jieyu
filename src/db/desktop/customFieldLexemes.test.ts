@@ -11,9 +11,9 @@ import {
   readFieldValue,
   setFieldValue,
 } from './customFields';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { getLexemeEntry, removeSense, saveLexemeEntry } from './lexicon';
-import { openProject } from './openProject';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, resetDesktopSessions } from './projectSession';
 import { getAnalysisRoot, writeAnalysisRoot } from './units';
 

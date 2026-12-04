@@ -2,7 +2,6 @@ import type Database from 'better-sqlite3';
 import { queueUnreferencedAttachment } from './attachments';
 import { mediaCleanupReady } from './mediaCleanup';
 import { readStringMap } from './stringMap';
-import { usesLayerLanguageRelations } from './layerLanguages';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
@@ -193,12 +192,10 @@ function removeOwnedRows(db: SqliteDatabase, manuscriptId: string): void {
     `DELETE FROM points WHERE layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)`,
   ).run(manuscriptId);
   db.prepare('DELETE FROM layer_links WHERE manuscript_id = ?').run(manuscriptId);
-  if (usesLayerLanguageRelations) {
-    db.prepare(
-      'DELETE FROM layer_languages WHERE layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)',
-    ).run(manuscriptId);
-    db.prepare('DELETE FROM manuscript_languages WHERE manuscript_id = ?').run(manuscriptId);
-  }
+  db.prepare(
+    'DELETE FROM layer_languages WHERE layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)',
+  ).run(manuscriptId);
+  db.prepare('DELETE FROM manuscript_languages WHERE manuscript_id = ?').run(manuscriptId);
   const deleteLeaf = db.prepare(
     `DELETE FROM layers
      WHERE manuscript_id = ?

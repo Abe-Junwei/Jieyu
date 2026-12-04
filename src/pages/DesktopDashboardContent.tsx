@@ -81,7 +81,7 @@ export function DesktopDashboardContent({
                 {view === 'cards' ? dashboardKind(item, locale) : null}
               </span>
             </div>
-            <div className="dashboard-item-name">
+            <div>
               <button
                 className="dashboard-item-title"
                 onClick={() => onOpen(item)}
@@ -104,12 +104,16 @@ export function DesktopDashboardContent({
               </p>
               <p>{dashboardRecording(item, locale)}</p>
             </div>
-            <time className="dashboard-item-date" dateTime={item.createdAt}>
-              {tf(locale, 'app.workspace.created', {
-                date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
-                  new Date(item.createdAt),
-                ),
-              })}
+            <time className="dashboard-item-date" dateTime={item.lastActivityAt ?? item.createdAt}>
+              {tf(
+                locale,
+                item.lastActivityAt === null ? 'app.workspace.created' : 'app.workspace.modified',
+                {
+                  date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+                    new Date(item.lastActivityAt ?? item.createdAt),
+                  ),
+                },
+              )}
             </time>
             <p className="dashboard-item-progress">{dashboardProgress(item.progress, locale)}</p>
             <button

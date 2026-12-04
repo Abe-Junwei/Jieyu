@@ -8,7 +8,7 @@ import { applyAnalysis } from './analysis';
 import { importAnalysis } from './analysisImport';
 import { createDefinition } from './customFields';
 import { saveLexemeEntry } from './lexicon';
-import { openProject } from './openProject';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { getAnalysisRoot, writeAnalysisRoot } from './units';
 
 const roots: string[] = [];

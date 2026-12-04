@@ -6,6 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { featureFlags } from '../ai/config/featureFlags';
 import { LocaleProvider } from '../i18n';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
+import {
+  rememberOpenProjectSession,
+  forgetOpenProjectSession,
+} from '../desktop/openProjectSession';
 
 const saveText = vi.fn(async () => true);
 const persistTextDraft = vi.fn(async () => undefined);
@@ -111,6 +115,7 @@ vi.mock('wavesurfer.js/dist/plugins/regions.esm.js', () => ({
 afterEach(() => {
   readState.model = readState.base();
   resetDesktopPageRouters();
+  forgetOpenProjectSession();
   cleanup();
   saveText.mockClear();
   persistTextDraft.mockClear();
@@ -138,12 +143,22 @@ function renderWorkspace(
     throw new Error('unused');
   },
 ) {
+  rememberOpenProjectSession('session-1');
   (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop = {
     projectReadEnabled: true,
     chooseDesktopFolder: vi.fn(async () => ({ cancelled: true as const })),
-    desktopCall: vi.fn((session: string, method: string, args: unknown) =>
-      method === 'notes.list' ? Promise.resolve([]) : desktopCall(session, method, args),
-    ),
+    desktopCall: vi.fn((session: string, method: string, args: unknown) => {
+      if (method === 'manuscripts.metadata.get')
+        return Promise.resolve({
+          objectLanguages: [{ languageId: 'test-language', orthographyId: null }],
+          workingLanguages: [{ languageId: 'test-language', orthographyId: null }],
+        });
+      if (method === 'catalog.listLanguages')
+        return Promise.resolve([{ id: 'test-language', name: { und: 'Test language' } }]);
+      if (method === 'customFields.listDefinitions' || method === 'notes.list')
+        return Promise.resolve([]);
+      return desktopCall(session, method, args);
+    }),
     desktopMediaUrl: vi.fn(async () => ({ url: '' })),
   };
   render(

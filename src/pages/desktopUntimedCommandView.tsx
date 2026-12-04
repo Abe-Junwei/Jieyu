@@ -3,7 +3,6 @@ import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { DesktopTranscriptionDocumentActions } from './DesktopTranscriptionDocumentMenu';
 import { featureFlags } from '../ai/config/featureFlags';
-import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, type Locale } from '../i18n';
 import { DesktopUntimedPasteDialog } from './DesktopUntimedPasteDialog';
 import type { UntimedCommandOffer } from './desktopUntimedCommandContext';
@@ -16,12 +15,10 @@ export function untimedCommandView({
   frozen,
   error,
   currentOffer,
-  title,
   hasPendingNext,
   ask,
   execute,
   cancel,
-  setTitle,
   retryNext,
 }: {
   input: {
@@ -37,12 +34,10 @@ export function untimedCommandView({
   frozen: boolean;
   error: string;
   currentOffer: Exclude<UntimedCommandOffer, { kind: 'add' }> | null;
-  title: string;
   hasPendingNext: boolean;
   ask: (kind: 'paste' | 'new' | 'add') => Promise<void>;
   execute: (texts?: string[]) => Promise<void>;
   cancel: () => void;
-  setTitle: (value: string) => void;
   retryNext: () => void;
 }) {
   return {
@@ -118,51 +113,6 @@ export function untimedCommandView({
           onCancel={cancel}
           onConfirm={(texts) => void execute(texts)}
         />
-      ) : currentOffer ? (
-        <ModalPanel
-          isOpen
-          closeDisabled={busy || frozen}
-          compact
-          className="desktop-tx-orthography-dialog"
-          bodyClassName="desktop-tx-orthography-form"
-          title={t(input.locale, 'app.desktopTranscription.newTextManuscript')}
-          closeLabel={t(input.locale, 'app.desktopTranscription.cancel')}
-          onClose={cancel}
-          footer={
-            <>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={busy || frozen}
-                onClick={cancel}
-              >
-                {t(input.locale, 'app.desktopTranscription.cancel')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy || !title.trim()}
-                onClick={() => void execute()}
-              >
-                {t(
-                  input.locale,
-                  frozen ? 'app.desktopRead.leaveRetry' : 'app.desktopTranscription.confirmUntimed',
-                )}
-              </button>
-            </>
-          }
-        >
-          <label>
-            {t(input.locale, 'app.desktopTranscription.textManuscriptTitle')}
-            <input
-              autoFocus
-              value={title}
-              disabled={busy || frozen}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </label>
-          {error ? <p role="alert">{error}</p> : null}
-        </ModalPanel>
       ) : null,
   };
 }

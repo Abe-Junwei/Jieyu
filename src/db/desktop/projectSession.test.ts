@@ -1,3 +1,4 @@
+import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,6 +63,7 @@ describe('desktop project session', () => {
 
   it('writes a daily package outside the project when the session opens', () => {
     const dir = folder();
+    openConfiguredFixture(dir).close();
     const backupDir = folder();
     writeFileSync(join(backupDir, 'upgrade.jym'), Buffer.from('keep'));
     const days = ['2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27'];
@@ -79,12 +81,12 @@ describe('desktop project session', () => {
     expect(again.sessionId).not.toBe(sessionId);
     expect(() => requireDesktopSession(sessionId)).toThrow('project session expired');
     expect(requireDesktopSession(again.sessionId).db).toBeDefined();
-    expect(existsSync(join(backupDir, '2026-10-24.jym'))).toBe(false);
+    expect(existsSync(join(backupDir, 'format-37', '2026-10-24.jym'))).toBe(false);
     expect(
-      readdirSync(backupDir)
+      readdirSync(join(backupDir, 'format-37'))
         .filter((name) => name.endsWith('.jym'))
         .sort(),
-    ).toEqual(['2026-10-25.jym', '2026-10-26.jym', '2026-10-27.jym', 'upgrade.jym']);
+    ).toEqual(['2026-10-25.jym', '2026-10-26.jym', '2026-10-27.jym']);
     expect(readFileSync(join(backupDir, 'upgrade.jym'))).toEqual(Buffer.from('keep'));
     expect(existsSync(join(dir, '2026-10-27.jym'))).toBe(false);
 
@@ -110,7 +112,7 @@ describe('desktop project session', () => {
     expect(again.backupSkipped).toMatch(/media file is missing/);
     expect(() => requireDesktopSession(opened.sessionId)).toThrow('project session expired');
     expect(requireDesktopSession(again.sessionId).db).toBeDefined();
-    expect(existsSync(join(backupDir, '2026-10-27.jym'))).toBe(false);
+    expect(existsSync(join(backupDir, 'format-37', '2026-10-27.jym'))).toBe(false);
     expect(readFileSync(join(dir, 'project.sqlite'))).toEqual(before);
 
     const inside = folder();
@@ -130,7 +132,7 @@ describe('desktop project session', () => {
       dir: backupDir,
       now: new Date('2026-10-27T12:00:00.000Z'),
     });
-    const day = join(backupDir, '2026-10-27.jym');
+    const day = join(backupDir, 'format-37', '2026-10-27.jym');
     const packed = readFileSync(day);
     requireDesktopSession(opened.sessionId)
       .db.prepare(
@@ -142,12 +144,12 @@ describe('desktop project session', () => {
       requireDesktopSession(opened.sessionId).db.prepare('SELECT id FROM media').all(),
     ).toEqual([{ id: 'media-live' }]);
     expect(
-      readdirSync(backupDir)
+      readdirSync(join(backupDir, 'format-37'))
         .filter((name) => name.endsWith('.jym'))
         .sort(),
     ).toEqual(['2026-10-27.jym']);
     expect(readFileSync(day)).toEqual(packed);
-    expect(existsSync(join(backupDir, '2026-10-28.jym'))).toBe(false);
+    expect(existsSync(join(backupDir, 'format-37', '2026-10-28.jym'))).toBe(false);
   });
 
   it('opens a project whose daily JYM would exceed the package limit (#405)', () => {
@@ -169,7 +171,7 @@ describe('desktop project session', () => {
     });
     expect(again.backupSkipped).toMatch(/too large/);
     expect(requireDesktopSession(again.sessionId).db).toBeDefined();
-    expect(existsSync(join(backupDir, '2026-10-28.jym'))).toBe(false);
+    expect(existsSync(join(backupDir, 'format-37', '2026-10-28.jym'))).toBe(false);
     expect(
       requireDesktopSession(again.sessionId)
         .db.prepare('SELECT id FROM media WHERE id = ?')

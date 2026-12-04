@@ -40,11 +40,7 @@ export function saveDailyProjectBackup(input: {
   if (!DAY_FILE.test(`${day}.jym`)) throw new Error('backup day is invalid');
   const bytes = exportDesktopJym(input.db, input.folder);
   const target = path.join(backupRoot, `${day}.jym`);
-  if (
-    DESKTOP_PROJECT_USER_VERSION >= 37 &&
-    existsSync(target) &&
-    !isCurrentDesktopBackup(readFileSync(target))
-  )
+  if (existsSync(target) && !isCurrentDesktopBackup(readFileSync(target)))
     throw new Error('backup file format is incompatible');
   const temporary = path.join(backupRoot, `.${day}.${process.pid}.jym.tmp`);
   try {
@@ -86,8 +82,6 @@ export function restoreDailyBackup(input: {
 }
 
 function formatBackupRoot(base: string): string {
-  // Keep existing 36 backups readable until the coordinated format cutover.
-  if (DESKTOP_PROJECT_USER_VERSION < 37) return base;
   const root = path.join(base, `format-${DESKTOP_PROJECT_USER_VERSION}`);
   if (existsSync(root) && (lstatSync(root).isSymbolicLink() || !lstatSync(root).isDirectory()))
     throw new Error('backup format directory is invalid');
@@ -98,11 +92,7 @@ function backupDayFiles(backupRoot: string): string[] {
   if (!existsSync(backupRoot)) return [];
   return readdirSync(backupRoot)
     .filter((name) => DAY_FILE.test(name) && lstatSync(path.join(backupRoot, name)).isFile())
-    .filter(
-      (name) =>
-        DESKTOP_PROJECT_USER_VERSION < 37 ||
-        isCurrentDesktopBackup(readFileSync(path.join(backupRoot, name))),
-    )
+    .filter((name) => isCurrentDesktopBackup(readFileSync(path.join(backupRoot, name))))
     .sort();
 }
 

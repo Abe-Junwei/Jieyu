@@ -9,16 +9,6 @@ import { identity, CreationFiles } from './projectCreationFiles';
 import { PROJECT_CREATION_MARKER_NAME } from './projectLock';
 import { openProject } from '../../db/desktop/openProject';
 
-vi.mock('../../db/desktop/schema', async (original) => {
-  const actual = await original<typeof import('../../db/desktop/schema')>();
-  const { loadDesktop1d1FormatProposal } =
-    await import('../../../scripts/lib/desktop-1d1-format-proposal.mjs');
-  return {
-    ...actual,
-    DESKTOP_PROJECT_USER_VERSION: 37,
-    DESKTOP_PROJECT_SCHEMA_SQL: loadDesktop1d1FormatProposal().sql,
-  };
-});
 const roots: string[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });

@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
+import { ensureProjectLanguage } from './catalog';
 
 const T = '2026-10-25T00:00:00.000Z';
 
@@ -58,11 +59,22 @@ function layer(
   key: string,
   parentId: string | null = null,
 ): void {
-  db.prepare(
-    `INSERT INTO layers (
-      id, manuscript_id, key, name_json, tier_type, content_type, parent_id, sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, '{"zh":"转写"}', 'time-aligned', 'transcription', ?, 0, ?, ?)`,
-  ).run(id, manuscriptId, key, parentId, T, T);
+  const language = ensureProjectLanguage(db, {
+    name: { und: 'Synthetic fixture language' },
+    sourceType: 'user-custom',
+    id: 'fixture-language',
+  });
+  db.transaction(() => {
+    db.prepare(
+      `INSERT INTO layers (
+      id, manuscript_id, key, name_json, tier_type, content_type, parent_id, sort_order, created_at, updated_at, language_id
+    ) VALUES (?, ?, ?, '{"zh":"转写"}', 'time-aligned', 'transcription', ?, 0, ?, ?, ?)`,
+    ).run(id, manuscriptId, key, parentId, T, T, language.id);
+    db.prepare('INSERT INTO layer_languages (layer_id,language_id,sort_order) VALUES (?,?,0)').run(
+      id,
+      language.id,
+    );
+  })();
 }
 
 // ADR-0129 E03: nothing stored today is derived from a unit's time span, so a time edit invalidates nothing.
@@ -146,10 +158,12 @@ describe('desktop project schema', () => {
       { name: 'language_display_names' },
       { name: 'languages' },
       { name: 'layer_lane_locks' },
+      { name: 'layer_languages' },
       { name: 'layer_links' },
       { name: 'layers' },
       { name: 'lexemes' },
       { name: 'local_id_map' },
+      { name: 'manuscript_languages' },
       { name: 'manuscripts' },
       { name: 'media' },
       { name: 'media_cleanups' },
@@ -161,6 +175,7 @@ describe('desktop project schema', () => {
       { name: 'orthography_bridges' },
       { name: 'points' },
       { name: 'project' },
+      { name: 'project_languages' },
       { name: 'reception_batches' },
       { name: 'sources' },
       { name: 'speakers' },

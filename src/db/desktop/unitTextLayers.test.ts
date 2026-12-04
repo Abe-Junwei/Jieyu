@@ -1,9 +1,10 @@
+import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { callDesktopSession } from './desktopCall';
-import { openProject } from './openProject';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import {
   closeDesktopSession,
   openDesktopSession,
@@ -52,6 +53,7 @@ function seed(sessionId: string): Seeded {
       contentType,
       ...extra,
     }).id;
+  declareFixtureRoles(requireDesktopSession(sessionId).db);
   const tx = layer('tx', 'transcription');
   const tr = layer('tr', 'translation', {
     tierType: 'symbolic-association',

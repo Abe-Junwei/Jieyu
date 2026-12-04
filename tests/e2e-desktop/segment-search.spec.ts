@@ -1,7 +1,11 @@
-import { rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { completeProjectCreation } from './configured-creation.fixtures';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import {
   chosenSessionId,
+  prepareManuscriptForm,
   desktopCall,
   launch,
   rememberChosenSession,
@@ -21,22 +25,23 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
   );
   let again: ElectronApplication | undefined;
   try {
-    folder = await rememberTextProject(app, title);
+    folder = join(mkdtempSync(join(tmpdir(), 'jieyu-search-')), title);
     const page = await app.firstWindow();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await page
       .getByTestId('desktop-no-audio')
       .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ })
       .click();
+    await completeProjectCreation(page, app, dirname(folder), title);
+    await prepareManuscriptForm(page);
     await page
       .getByRole('dialog')
-      .getByLabel(/^(Manuscript title|文稿标题)$/)
+      .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
       .fill(title);
     await page
       .getByRole('dialog')
-      .getByRole('button', { name: /^(Confirm|确认)$/ })
+      .getByRole('button', { name: /^(Create manuscript|创建文稿)$/ })
       .click();
-    await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
     await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox').fill('老人一段\n\n另一段');
@@ -46,6 +51,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     const segments = page.locator('[data-section="segments"]');
     const search = page.getByRole('searchbox', { name: /^(Search segments|搜索片段)$/ });
     await expect(segments).toBeVisible();
+    await expect(page.locator('.timeline-annotation textarea').first()).toBeFocused();
     await page.keyboard.press('ControlOrMeta+f');
     await expect(search).toBeFocused();
     await page.keyboard.type('段');
@@ -156,7 +162,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
   } finally {
     await app?.close();
     await again?.close();
-    if (folder) rmSync(folder, { recursive: true, force: true });
+    if (folder) rmSync(dirname(folder), { recursive: true, force: true });
   }
 });
 
@@ -170,21 +176,4 @@ async function layerUnits(page: Page, session: string): Promise<{ id: string; te
   const layer = layers[0];
   if (layer === undefined) return [];
   return desktopCall(page, session, 'units.list', { layerId: layer.id });
-}
-
-async function rememberTextProject(app: ElectronApplication, title: string): Promise<string> {
-  return app.evaluate((main, title) => {
-    const host = main as unknown as {
-      app: { getPath: (name: string) => string };
-      ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> };
-    };
-    const original = host.ipcMain._invokeHandlers.get('desktop:start-text-project');
-    if (!original) throw new Error('text project handler missing');
-    host.ipcMain._invokeHandlers.set('desktop:start-text-project', async (...args) => {
-      const opened = await original(...args);
-      (globalThis as { flowSession?: unknown }).flowSession = opened;
-      return opened;
-    });
-    return `${host.app.getPath('documents')}/解语/${title}`;
-  }, title);
 }

@@ -1,3 +1,5 @@
+import type { CustomReferenceSearch } from './customFieldReferences';
+import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
 import type { MetadataUpdate } from './projectMetadata';
 import type { HistoryRequest, HistoryScope } from './sessionHistory';
@@ -13,7 +15,6 @@ import type { DesktopOperations } from './operationContract';
 import type { LayerCreate } from './layers';
 import type { LexemeLinkWrite, LexemeSave } from './lexicon';
 import type { MediaCreate } from './media';
-import type { RecordingRegistration } from './registerRecording';
 import type { ManuscriptCreate } from './manuscripts';
 import type { AnalysisCredentials } from './analysisRestore';
 import type { SourceCreate, SourcePatch } from './sourceFields';
@@ -30,6 +31,7 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'layers.create'
   | 'manuscripts.delete'
   | 'notes.editUnits'
   | 'units.setCertainty'
@@ -47,6 +49,7 @@ type EditMethod =
   | 'units.deleteMany'
   | 'project.metadata.update'
   | 'manuscripts.metadata.update'
+  | 'exchange.importFile'
   | 'history.undo'
   | 'history.redo'
   | 'units.undo'
@@ -67,6 +70,7 @@ type EditMethod =
   | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'layers.create': 'layerCreate',
   'manuscripts.delete': 'manuscriptDelete',
   'notes.editUnits': 'notes',
   'units.setCertainty': 'certainty',
@@ -84,6 +88,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.deleteMany': 'deleteMany',
   'project.metadata.update': 'projectMetadata',
   'manuscripts.metadata.update': 'manuscriptMetadata',
+  'exchange.importFile': 'annotationImport',
   'history.undo': 'historyUndo',
   'history.redo': 'historyRedo',
   'units.undo': 'undo',
@@ -188,8 +193,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
       receipted(sessionId, 'history.redo', { ...request }, operationId),
 
     createMedia: (sessionId: string, input: MediaCreate) => once(sessionId, 'media.create', input),
-    registerRecording: (sessionId: string, input: RecordingRegistration) =>
-      once(sessionId, 'recordings.register', input),
+
     createConfiguredManuscript: (
       sessionId: string,
       input: Omit<ConfiguredManuscriptInput, 'operationId' | 'encodingVersion'>,
@@ -214,7 +218,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
     ) => receipted(sessionId, 'manuscripts.createText', { title }, operationId),
     createManuscript: (sessionId: string, input: ManuscriptCreate) =>
       once(sessionId, 'manuscripts.create', input),
-    createLayer: (sessionId: string, input: LayerCreate) => once(sessionId, 'layers.create', input),
+    createLayer: (sessionId: string, input: LayerCreate, operationId?: string) =>
+      receipted(sessionId, 'layers.create', { ...input }, operationId),
     createUnit: (sessionId: string, input: UnitCreate) =>
       receipted(sessionId, 'units.create', { ...input }),
     autoSegment: (sessionId: string, input: UnitAutoSegmentInput) =>
@@ -223,8 +228,26 @@ export function createDesktopClient(bridge: DesktopBridge) {
     listManuscripts: (sessionId: string) => once(sessionId, 'manuscripts.list', {}),
     getProject: (sessionId: string) => once(sessionId, 'project.get', {}),
     getProjectOverview: (sessionId: string) => once(sessionId, 'project.overview', {}),
-    importFile: (sessionId: string, input: { grantId: string; rolesGrantId?: string }) =>
-      once(sessionId, 'exchange.importFile', input),
+    importFile: (
+      sessionId: string,
+      input: { grantId: string; rolesGrantId?: string; configuration?: AnnotationImportFields },
+      operationId?: string,
+    ) => receipted(sessionId, 'exchange.importFile', input, operationId),
+    releaseImport: (sessionId: string, input: { grantId: string; rolesGrantId?: string }) =>
+      once(sessionId, 'exchange.releaseImport', {
+        grantId: input.grantId,
+        ...(input.rolesGrantId === undefined ? {} : { rolesGrantId: input.rolesGrantId }),
+      }),
+    inspectImport: (
+      sessionId: string,
+      input: { grantId: string; rolesGrantId?: string; configuration?: AnnotationImportFields },
+      operationId: string,
+    ) =>
+      once(sessionId, 'units.inspectEdit', {
+        operationId,
+        kind: 'annotationImport',
+        payload: input,
+      }),
     exportJyt: (sessionId: string, input: { grantId: string }) =>
       once(sessionId, 'exchange.exportJyt', input),
     exportJym: (sessionId: string, input: { grantId: string }) =>
@@ -265,6 +288,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
     ) => once(sessionId, 'manuscripts.retime', input),
     showRecordingReminder: (sessionId: string, id: string) =>
       once(sessionId, 'media.showReminder', { id }),
+    inspectLayerCreation: (sessionId: string, input: LayerCreate, operationId: string) =>
+      once(sessionId, 'units.inspectEdit', {
+        operationId,
+        kind: 'layerCreate',
+        payload: { ...input },
+      }),
     listLayers: (sessionId: string, manuscriptId: string) =>
       once(sessionId, 'layers.list', { manuscriptId }),
     listLayerLinks: (sessionId: string, manuscriptId: string) =>
@@ -541,6 +570,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
         targetId,
         ...(lexemeId === undefined ? {} : { lexemeId }),
       }),
+    searchCustomReferences: (sessionId: string, input: CustomReferenceSearch) =>
+      once(sessionId, 'customFields.searchReferences', input),
     listCustomFieldDefinitions: (sessionId: string) =>
       once(sessionId, 'customFields.listDefinitions', {}),
     listLexemeLinks: (sessionId: string) => once(sessionId, 'references.listLinks', {}),

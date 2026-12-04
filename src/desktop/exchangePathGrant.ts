@@ -35,3 +35,13 @@ export function consumeExchangePath(
 export function resetExchangePathGrants(): void {
   grants.clear();
 }
+
+/** Forget an unused capability, without touching its file. */
+export function releaseExchangePath(
+  sessionId: string,
+  grantId: string,
+  purpose: ExchangePathPurpose,
+): void {
+  const grant = grants.get(grantId);
+  if (grant?.sessionId === sessionId && grant.purpose === purpose) grants.delete(grantId);
+}

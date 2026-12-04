@@ -21,7 +21,20 @@ describe('desktop operation contract', () => {
   it('stays free of main-process modules, and the client imports only its type', () => {
     const imports = contractSource.split('\n').filter((line) => line.startsWith('import '));
     expect(imports.length).toBeGreaterThan(0);
-    for (const line of imports) expect(line.startsWith('import type ')).toBe(true);
+    for (const line of imports)
+      expect(line.startsWith('import type ') || line.includes("from './desktopInputChecks'")).toBe(
+        true,
+      );
+    const checks = readFileSync(
+      fileURLToPath(new URL('./desktopInputChecks.ts', import.meta.url)),
+      'utf8',
+    );
+    expect(checks).not.toMatch(/node:|better-sqlite3/);
+    expect(
+      checks
+        .split('\n')
+        .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
+    ).toEqual(["import { parseCustomFieldReferences } from './customFieldValidation';"]);
     expect(contractSource).not.toContain('better-sqlite3');
     expect(contractSource).not.toContain('node:fs');
     expect(clientSource).toContain("import type { DesktopOperations } from './operationContract'");
@@ -73,6 +86,8 @@ describe('desktop operation contract', () => {
     expect(unique(contract)).toEqual(contract);
     expect(contract).not.toContain('reopen');
     const addedAfterSnapshot = [
+      'customFields.searchReferences',
+      'exchange.releaseImport',
       'metadata.languageUses',
       'project.location',
       'project.metadata.get',
@@ -93,7 +108,6 @@ describe('desktop operation contract', () => {
       'units.inspectTextSave',
       'units.putTextDraft',
       'units.readTextDraft',
-      'recordings.register',
       'units.moveEdge',
       'units.moveSharedBoundary',
       'units.moveUnit',

@@ -1,3 +1,8 @@
+import {
+  subscribeDesktopTextClose,
+  reportDesktopTextClose,
+  resetDesktopTextClose,
+} from './desktopCloseFlush';
 import type { HelpUpdateSnapshot } from '../src/desktop/helpUpdateState';
 import type { ProjectTranscriptionInput } from '../src/desktop/transcriptionTypes';
 import type { ProjectCreationFields } from '../src/desktop/projectCreationTypes';
@@ -75,13 +80,11 @@ const desktop = {
   listRecentProjects: () => ipcRenderer.invoke('desktop:list-recent-projects'),
   openRecentProject: (projectId: string, absolutePath: string, expectedSessionId: string | null) =>
     ipcRenderer.invoke('desktop:open-recent-project', projectId, absolutePath, expectedSessionId),
-  rememberCurrentProject: (sessionId: string) =>
-    ipcRenderer.invoke('desktop:remember-current-project', sessionId),
+  rememberCurrentProject: (sessionId: string, refreshOnly?: true) =>
+    ipcRenderer.invoke('desktop:remember-current-project', sessionId, refreshOnly),
   removeRecentProject: (projectId: string, absolutePath: string) =>
     ipcRenderer.invoke('desktop:remove-recent-project', projectId, absolutePath),
   chooseDesktopFolder: () => ipcRenderer.invoke('desktop:choose-folder'),
-  startTextProject: (title: string, operationId: string) =>
-    ipcRenderer.invoke('desktop:start-text-project', title, operationId),
   importRecording: (sessionId: string | null) =>
     ipcRenderer.invoke('desktop:import-recording', sessionId),
   chooseImportFile: (sessionId: string) =>
@@ -99,16 +102,13 @@ const desktop = {
   startRequest: (requestId: string, url: string) =>
     ipcRenderer.invoke('skeleton:start-request', requestId, url),
   abortRequest: (requestId: string) => ipcRenderer.invoke('skeleton:abort-request', requestId),
-  onTextClose: (listener: () => void) => {
-    const wrapped = () => listener();
-    ipcRenderer.on('desktop:flush-close', wrapped);
-    return () => {
-      ipcRenderer.removeListener('desktop:flush-close', wrapped);
-    };
-  },
-  reportTextClose: (result: string) => ipcRenderer.send('desktop:flush-close-result', result),
+  onTextClose: subscribeDesktopTextClose,
+  reportTextClose: reportDesktopTextClose,
   onDiscardClose: (listener: () => void) => {
-    const wrapped = () => listener();
+    const wrapped = () => {
+      resetDesktopTextClose();
+      listener();
+    };
     ipcRenderer.on('desktop:discard-close', wrapped);
     return () => {
       ipcRenderer.removeListener('desktop:discard-close', wrapped);

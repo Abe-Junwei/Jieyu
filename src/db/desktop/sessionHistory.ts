@@ -30,6 +30,7 @@ const empty = (): HistoryState => ({
 let committed = empty();
 let candidate: HistoryState | undefined;
 let transactionDepth = 0;
+let activityDatabase: SqliteDatabase | undefined;
 let recordContext: { groupId?: string; operationId?: string } = {};
 export const manuscriptScope = (id: string): HistoryScope => `manuscript/${id}`;
 export const historyInTransaction = () => transactionDepth > 0;
@@ -56,6 +57,7 @@ export function withHistoryTransaction<T>(
   if (transactionDepth > 0) return run();
   const external = db.inTransaction;
   transactionDepth = 1;
+  activityDatabase = db;
   recordContext = context;
   try {
     const result = db.transaction(() => {
@@ -68,6 +70,7 @@ export function withHistoryTransaction<T>(
   } finally {
     candidate = undefined;
     transactionDepth = 0;
+    activityDatabase = undefined;
     recordContext = {};
   }
 }
@@ -103,6 +106,14 @@ function removeFrames(sessionId: string, frames: ReadonlySet<string>): void {
   }
 }
 
+/** Content edits, including undo/redo of deletions, advance activity in the same SQL transaction. */
+function touchActivity(scopes: readonly HistoryScope[]): void {
+  if (!activityDatabase) return;
+  const write = activityDatabase.prepare('UPDATE manuscripts SET updated_at=? WHERE id=?');
+  const now = new Date().toISOString();
+  for (const scope of scopes) if (scope.startsWith('manuscript/')) write.run(now, scope.slice(11));
+}
+
 export function rememberHistoryFrame(
   sessionId: string,
   edit: SessionEdit,
@@ -118,6 +129,7 @@ export function rememberHistoryFrame(
     editHistory().lastManuscript.set(sessionId, scopes[0]!.slice(11));
   const scopeIds = [...new Set(scopes)];
   if (scopeIds.length === 0) throw new Error('history scope is empty');
+  touchActivity(scopeIds);
   const books = scopeIds.map((scope) => historyBook(sessionId, scope));
   removeFrames(
     sessionId,
@@ -193,6 +205,7 @@ export function moveHistoryFrame(
   from: 'undo' | 'redo',
   nextEdit?: SessionEdit,
 ): void {
+  touchActivity(frame.scopeIds);
   if (nextEdit) frame.edit = nextEdit;
   frame.mergeable = false;
   for (const scope of frame.scopeIds) {
@@ -213,7 +226,22 @@ export function dropHistoryFrame(
   removeFrames(sessionId, new Set([frame.frameId]));
   return true;
 }
-export function clearHistory(sessionId?: string): void {
+export function clearHistory(sessionId?: string, scopes?: readonly HistoryScope[]): void {
+  if (scopes !== undefined) {
+    if (sessionId === undefined) throw new Error('scoped history requires a session');
+    const books = readHistory().books.get(sessionId);
+    const frames = new Set(
+      scopes.flatMap((scope) => {
+        const book = books?.get(scope);
+        return [...(book?.undo ?? []), ...(book?.redo ?? [])].map((frame) => frame.frameId);
+      }),
+    );
+    removeFrames(sessionId, frames);
+    const last = readHistory().lastManuscript.get(sessionId);
+    if (last !== undefined && scopes.includes(manuscriptScope(last)))
+      editHistory().lastManuscript.delete(sessionId);
+    return;
+  }
   const state = editHistory();
   for (const [id, session] of state.books) {
     if (sessionId !== undefined && id !== sessionId) continue;

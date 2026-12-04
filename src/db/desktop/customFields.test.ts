@@ -18,8 +18,8 @@ import {
   updateDefinition,
   updateOptionLabel,
 } from './customFields';
-import { callDesktopSession } from './desktopCall';
-import { openProject } from './openProject';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { getAnalysisRoot, updateUnitText, writeAnalysisRoot } from './units';
 

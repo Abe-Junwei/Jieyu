@@ -21,7 +21,7 @@ import {
   submitAnalysis,
   undoUnitText,
 } from './analysisRestore';
-import { openProject } from './openProject';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { getAnalysisRoot, updateUnitText, writeAnalysisRoot, type UnitTextUndo } from './units';
 import { deleteManuscript, restoreManuscript } from './manuscripts';
 

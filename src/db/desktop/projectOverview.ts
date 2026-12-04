@@ -1,10 +1,10 @@
+import { readOverviewActivity } from './projectOverviewActivity';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { getProjectIdentity } from './projectIdentity';
 import { listManuscripts } from './manuscripts';
 import { mediaRelpath } from './media';
 import { readStringMap } from './stringMap';
-import { usesLayerLanguageRelations } from './layerLanguages';
 import {
   readOverviewProgress,
   sumOverviewProgress,
@@ -71,7 +71,6 @@ export interface ProjectOverview {
 }
 
 function languageLists(db: SqliteDatabase): Map<string, LanguageLists> {
-  if (!usesLayerLanguageRelations) return new Map();
   const rows = db
     .prepare(
       `
@@ -142,18 +141,16 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
     const project = getProjectIdentity(db);
     if (project === null) throw new Error('project is missing');
     const languages = languageLists(db);
-    const lists = (owner: string) =>
-      !usesLayerLanguageRelations ? null : (languages.get(owner) ?? { object: [], working: [] });
-    const revisionRows = usesLayerLanguageRelations
-      ? (db
-          .prepare(
-            `SELECT 'project:' || id AS owner, metadata_revision AS revision FROM project
+    const lists = (owner: string) => languages.get(owner) ?? { object: [], working: [] };
+    const revisionRows = db
+      .prepare(
+        `SELECT 'project:' || id AS owner, metadata_revision AS revision FROM project
           UNION ALL SELECT 'manuscript:' || id, metadata_revision FROM manuscripts WHERE deleted_at IS NULL`,
-          )
-          .all() as { owner: string; revision: number }[])
-      : [];
+      )
+      .all() as { owner: string; revision: number }[];
     const revisions = new Map(revisionRows.map((row) => [row.owner, row.revision]));
     const progress = readOverviewProgress(db);
+    const activity = readOverviewActivity(db);
     const media = db
       .prepare(
         `SELECT id, filename, relpath, duration, deleted_at FROM media
@@ -174,8 +171,7 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
       id: item.id,
       title: item.title,
       createdAt: item.createdAt,
-      // Current timestamps do not cover every destructive edit; do not claim recent-activity sorting.
-      lastActivityAt: null,
+      lastActivityAt: activity.get(item.id) ?? null,
       kind:
         item.mediaId !== null
           ? 'recording-transcription'

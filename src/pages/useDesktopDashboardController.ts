@@ -109,6 +109,23 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
       live.current = false;
     };
   }, [host, locale, showToast]);
+  const projectTitle = overview.data?.project.title;
+  useEffect(() => {
+    if (projectTitle === undefined || !host.rememberCurrentProject) return;
+    let active = true;
+    void host
+      .rememberCurrentProject(sessionId, true)
+      .then((result) => {
+        if (active && result.status === 'unavailable')
+          showToast(t(locale, 'app.workspace.recentTitleWarning'), 'warning');
+      })
+      .catch(() => {
+        if (active) showToast(t(locale, 'app.workspace.recentTitleWarning'), 'warning');
+      });
+    return () => {
+      active = false;
+    };
+  }, [host, sessionId, projectTitle, locale, showToast]);
   useEffect(() => {
     if (rememberedSearch.sessionId !== sessionId) {
       rememberedSearch = { sessionId, value: '' };
@@ -167,7 +184,11 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
         showToast(t(locale, 'app.workspace.openFailed'), 'error');
       }
     },
-    items: dashboardSearch(overview.data?.manuscripts ?? [], query),
+    items: dashboardSearch(overview.data?.manuscripts ?? [], query).sort(
+      (a, b) =>
+        (b.lastActivityAt ?? b.createdAt).localeCompare(a.lastActivityAt ?? a.createdAt) ||
+        a.id.localeCompare(b.id),
+    ),
     changeSearch: (value: string) => {
       setInput(value);
       if (!composing.current) commitSearch(value);

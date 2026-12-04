@@ -18,13 +18,7 @@ import {
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
-vi.mock('../db/desktop/schema', async (original) => ({
-  ...(await original<typeof import('../db/desktop/schema')>()),
-  DESKTOP_PROJECT_USER_VERSION: 37,
-  DESKTOP_PROJECT_SCHEMA_SQL: (
-    await import('../../scripts/lib/desktop-1d1-format-proposal.mjs')
-  ).loadDesktop1d1FormatProposal().sql,
-}));
+
 const roots: string[] = [];
 beforeAll(() => preloadLocaleDictionary('en-US'));
 afterEach(() => {

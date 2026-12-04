@@ -17,6 +17,7 @@ import { assertZipBounded } from './zipBounds';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import {
   insertProjectPayload,
+  assertCurrentProjectPayload,
   projectTableNames,
   projectColumnNames,
 } from './projectExchangePayload';
@@ -149,7 +150,10 @@ export function exportDesktopManuscriptJyt(
 /** Fail closed before replacing or pruning a file in the current-format backup group. */
 export function isCurrentDesktopBackup(bytes: Uint8Array): boolean {
   try {
-    return readPackage(bytes).kind === 'jym';
+    const parsed = readPackage(bytes);
+    if (parsed.kind !== 'jym') return false;
+    assertCurrentProjectPayload(parsed.tables);
+    return true;
   } catch {
     return false;
   }

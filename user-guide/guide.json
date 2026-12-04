@@ -381,7 +381,7 @@
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
         "src/pages/DesktopTranscriptionLane.tsx",
         "src/pages/useDesktopProjectReadController.ts",
-        "src/desktop/importDesktopRecording.ts",
+        "src/pages/useDesktopManuscriptCreationController.ts",
         "src/db/desktop/importRecordingFile.ts",
         "electron/main.ts",
         "tests/e2e-desktop/manual-support.ts",

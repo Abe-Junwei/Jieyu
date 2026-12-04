@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { DESKTOP_PROJECT_USER_VERSION } from '../../db/desktop/schema';
 import { checkConfiguredProject } from '../../db/desktop/operationContract';
 import {
   configuredProjectDigest,
@@ -42,8 +41,6 @@ export class ProjectCreation {
     this.history = new CreationHistory(this.files);
   }
   private input(raw: unknown): ConfiguredProjectInput {
-    if (DESKTOP_PROJECT_USER_VERSION < 37)
-      throw new Error('configured creation requires format 37');
     const input = checkConfiguredProject(raw);
     this.files.locations(input);
     return input;

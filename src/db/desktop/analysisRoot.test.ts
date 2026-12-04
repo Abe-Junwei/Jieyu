@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks, PROJECT_LOCK_NAME } from '../../desktop/skeleton/projectLock';
-import { openProject } from './openProject';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { getAnalysisRoot, writeAnalysisRoot } from './units';
 
 const roots: string[] = [];

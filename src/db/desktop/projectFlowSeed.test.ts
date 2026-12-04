@@ -1,4 +1,6 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { createConfiguredProject } from './projectCreation';
+import { openProject } from './openProject';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +17,24 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
     const takeWav = wavSilence(1);
     writeFileSync(join(folder, 'clip.wav'), clip);
     try {
+      const project = openProject(folder);
+      const configured = createConfiguredProject(project.db, {
+        encodingVersion: 1,
+        operationId: randomUUID(),
+        projectId: randomUUID(),
+        authorizedTarget: folder,
+        title: { und: 'Synthetic flow project' },
+        objectLanguages: [{ languageId: 'flow-language' }],
+        workingLanguages: [{ languageId: 'flow-language' }],
+        newLanguages: [
+          {
+            draftId: 'flow-language',
+            definition: { name: { und: 'Synthetic language' }, sourceType: 'user-custom' },
+          },
+        ],
+      });
+      const languageId = configured.objectLanguages[0]!.languageId;
+      project.close();
       const session = openDesktopSession(folder, [folder]);
       const media = callDesktopSession(session.sessionId, 'media.create', {
         relpath: 'clip.wav',
@@ -22,21 +42,27 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         duration: 2,
       }) as { id: string };
       // The Clip fixture exercises text-origin workflows; Take is a plain recording manuscript.
-      const manuscript = callDesktopSession(session.sessionId, 'manuscripts.createText', {
+      const clipResult = callDesktopSession(session.sessionId, 'manuscripts.createConfigured', {
+        operationId: randomUUID(),
         title: { und: 'Clip' },
-      }) as { id: string };
+        mode: 'text',
+        layerName: { und: 'Transcription' },
+        defaultLanguageId: languageId,
+        objectLanguages: [{ languageId }],
+        workingLanguages: [{ languageId }],
+      }) as { manuscript: { id: string }; layer: { id: string } };
+      const manuscript = clipResult.manuscript;
       const attach = { id: manuscript.id, mediaId: media.id };
       const preview = callDesktopSession(
-        session.sessionId, 'manuscripts.attachMediaPreview', attach,
+        session.sessionId,
+        'manuscripts.attachMediaPreview',
+        attach,
       ) as { baseline: string };
-      callDesktopSession(session.sessionId, 'manuscripts.attachMedia', { ...attach, baseline: preview.baseline });
-      const layer = callDesktopSession(session.sessionId, 'layers.create', {
-        manuscriptId: manuscript.id,
-        key: 'tx',
-        name: { und: 'Transcription' },
-        tierType: 'time-aligned',
-        contentType: 'transcription',
-      }) as { id: string };
+      callDesktopSession(session.sessionId, 'manuscripts.attachMedia', {
+        ...attach,
+        baseline: preview.baseline,
+      });
+      const layer = clipResult.layer;
       callDesktopSession(session.sessionId, 'units.create', {
         layerId: layer.id,
         startMs: 0,
@@ -55,17 +81,17 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         sha256: sha256(takeWav),
         duration: 1,
       }) as { id: string };
-      const takeManuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
+      const takeResult = callDesktopSession(session.sessionId, 'manuscripts.createConfigured', {
+        operationId: randomUUID(),
         title: { und: 'Take' },
+        mode: 'recording',
         mediaId: take.id,
-      }) as { id: string };
-      const takeLayer = callDesktopSession(session.sessionId, 'layers.create', {
-        manuscriptId: takeManuscript.id,
-        key: 'tx',
-        name: { und: 'Transcription' },
-        tierType: 'time-aligned',
-        contentType: 'transcription',
-      }) as { id: string };
+        layerName: { und: 'Transcription' },
+        defaultLanguageId: languageId,
+        objectLanguages: [{ languageId }],
+        workingLanguages: [{ languageId }],
+      }) as { layer: { id: string } };
+      const takeLayer = takeResult.layer;
       callDesktopSession(session.sessionId, 'units.create', {
         layerId: takeLayer.id,
         startMs: 300,
@@ -76,8 +102,8 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         title: Record<string, string>;
         textOrigin?: true;
       }>;
-      expect(manuscripts.find(item => item.title.und === 'Clip')?.textOrigin).toBe(true);
-      expect(manuscripts.find(item => item.title.und === 'Take')?.textOrigin).toBeUndefined();
+      expect(manuscripts.find((item) => item.title.und === 'Clip')?.textOrigin).toBe(true);
+      expect(manuscripts.find((item) => item.title.und === 'Take')?.textOrigin).toBeUndefined();
       expect(manuscripts.map((item) => item.title.und).sort()).toEqual(['Clip', 'Take']);
       expect(existsSync(join(folder, 'clip.wav'))).toBe(true);
       expect(existsSync(join(folder, 'take.wav'))).toBe(true);

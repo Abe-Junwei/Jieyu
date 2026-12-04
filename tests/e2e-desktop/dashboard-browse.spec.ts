@@ -30,13 +30,14 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       if (!restored.sessionId) throw new Error('active session missing');
       return restored.sessionId;
     });
-    await desktopCall(page, session, 'manuscripts.createText', { title: { und: 'Field notes' } });
+    const metadata = await desktopCall<{objectLanguages: {languageId:string;orthographyId:null|string}[];workingLanguages:{languageId:string;orthographyId:null|string}[]}>(page,session,'project.metadata.get',{id:(await desktopCall<{id:string}>(page,session,'project.get',{})).id});
+    await desktopCall(page, session, 'manuscripts.createConfigured', {encodingVersion:1, operationId:crypto.randomUUID(), title:{und:'Field notes'},mode:'text',mediaId:null,layerName:{und:'Transcription'},defaultLanguageId:metadata.objectLanguages[0]!.languageId,layerLanguages:metadata.objectLanguages,objectLanguages:metadata.objectLanguages,workingLanguages:metadata.workingLanguages,newLanguages:[],fieldValues:{},layerFieldValues:{}});
     await page.locator('.dashboard-project-more').click();
     await page.getByRole('menuitem', { name: 'Refresh project', exact: true }).click();
     const items = page.locator('.dashboard-item');
     await expect(items).toHaveCount(3);
     await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'cards');
-    await expect(page.getByRole('button', { name: 'New manuscript', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'New manuscript', exact: true })).toBeEnabled();
     await expect(page.locator('.dashboard-projects')).toBeVisible();
     await expect(items.filter({ hasText: 'Field notes' })).toContainText('Text manuscript');
     const metrics = await page.locator('.desktop-dashboard').evaluate((element) => {
@@ -92,12 +93,12 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       path: '/tmp/jieyu-dashboard-runtime-menu.png',
     });
     await info.click();
-    await expect(page.getByRole('dialog')).toContainText('Take');
+    await expect(page.getByRole('dialog').getByLabel('Name (required)')).toHaveValue('Take');
     await page.screenshot({
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-info.png',
     });
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     const takeTitle = page.getByRole('button', { name: 'Take', exact: true });
     await takeTitle.focus();
     await takeTitle.press('Space');

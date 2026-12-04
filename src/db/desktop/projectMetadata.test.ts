@@ -4,7 +4,7 @@ import { createDefinition } from './customFields';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { openProject } from './openProject';
 import { createConfiguredProject } from './projectCreation';
 import { callDesktopSession } from './desktopCall';
@@ -14,13 +14,6 @@ import { editMetadataBatch, metadataScope, type MetadataUpdate } from './project
 import { withHistoryTransaction, rememberHistoryFrame, type historyState } from './sessionHistory';
 import type { ConfiguredManuscriptResult } from './projectCreation';
 
-vi.mock('./schema', async (original) => ({
-  ...(await original<typeof import('./schema')>()),
-  DESKTOP_PROJECT_USER_VERSION: 37,
-  DESKTOP_PROJECT_SCHEMA_SQL: (
-    await import('../../../scripts/lib/desktop-1d1-format-proposal.mjs')
-  ).loadDesktop1d1FormatProposal().sql,
-}));
 const roots: string[] = [];
 afterEach(() => {
   resetDesktopSessions();
@@ -387,4 +380,44 @@ it('checks deletion receipts before clearing history and rejects a stale lifecyc
   ).toThrow('lifecycle changed');
   expect(f.call<{ id: string }[]>('manuscripts.list').some((row) => row.id === id)).toBe(true);
   expect(f.state('project/project')).toEqual(restoredBook);
+});
+
+it('invalidates only the edited manuscript for a non-undoable layer write and never invalidates books on failure or replay', () => {
+  const f = fixture();
+  const a = f.make('A'),
+    b = f.make('B');
+  f.update(f.read('project', 'project'), 'Project title', 'project-title');
+  f.update(f.read('manuscript', b.manuscript.id), 'B title', 'b-title');
+  const project = f.state('project/project'),
+    other = f.state(`manuscript/${b.manuscript.id}`);
+  const create = {
+    manuscriptId: a.manuscript.id,
+    key: 'extra',
+    name: { und: 'Extra' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+    languageId: 'lang',
+    operationId: 'extra-layer',
+  };
+  const layer = f.call('layers.create', create);
+  expect(f.state('project/project')).toEqual(project);
+  expect(f.state(`manuscript/${b.manuscript.id}`)).toEqual(other);
+  expect(f.state(`manuscript/${a.manuscript.id}`).undo).toEqual([]);
+  f.update(f.read('manuscript', a.manuscript.id), 'A title', 'a-title');
+  const own = f.state(`manuscript/${a.manuscript.id}`);
+  expect(f.call('layers.create', create)).toEqual(layer);
+  expect(f.state(`manuscript/${a.manuscript.id}`)).toEqual(own);
+  expect(() =>
+    f.call('layers.create', {
+      ...create,
+      key: 'bad',
+      languageId: 'missing',
+      operationId: 'bad-layer',
+    }),
+  ).toThrow();
+  expect(f.state(`manuscript/${a.manuscript.id}`)).toEqual(own);
+  expect(f.state(`manuscript/${b.manuscript.id}`)).toEqual(other);
+  expect(f.state('project/project')).toEqual(project);
+  f.call('history.undo', f.request('project/project', 'undo', 'undo-project'));
+  expect(f.read('project', 'project').title.und).toBe('Original');
 });

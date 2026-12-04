@@ -4,7 +4,6 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { configuredProjectDigest } from '../db/desktop/projectCreation';
 import type { ConfiguredProjectInput } from '../db/desktop/projectCreation';
-import { DESKTOP_PROJECT_USER_VERSION } from '../db/desktop/schema';
 import {
   desktopSessionEpoch,
   liveDesktopSession,
@@ -121,7 +120,6 @@ export class ProjectCreationHost {
     const grant = this.get(owner, id);
     if (!grant) return invalid();
     if (!this.current(owner, grant)) return { state: 'stale' };
-    if (DESKTOP_PROJECT_USER_VERSION < 37) return { state: 'rejected', code: 'unsupported-format' };
     let input: ConfiguredProjectInput;
     try {
       input = projectCreationRequest(raw, grant);

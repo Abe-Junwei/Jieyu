@@ -3,11 +3,7 @@ import type Database from 'better-sqlite3';
 import { writeRequiredFieldValues } from './customFields';
 import { insertHostLinks } from './layerHosts';
 import { readStringMap } from './stringMap';
-import {
-  insertLayerLanguageMembers,
-  usesLayerLanguageRelations,
-  type LayerLanguageMember,
-} from './layerLanguages';
+import { insertLayerLanguageMembers, type LayerLanguageMember } from './layerLanguages';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
@@ -66,12 +62,9 @@ export interface LayerLink {
   sortOrder: number;
 }
 
-const ORTHOGRAPHY_ID = usesLayerLanguageRelations
-  ? 'layer_languages.orthography_id'
-  : 'layers.orthography_id';
-const LANGUAGE_JOIN = usesLayerLanguageRelations
-  ? 'LEFT JOIN layer_languages ON layer_languages.layer_id = layers.id AND layer_languages.language_id = layers.language_id'
-  : '';
+const ORTHOGRAPHY_ID = 'layer_languages.orthography_id';
+const LANGUAGE_JOIN =
+  'LEFT JOIN layer_languages ON layer_languages.layer_id = layers.id AND layer_languages.language_id = layers.language_id';
 const LAYER_COLUMNS = `layers.id, layers.manuscript_id, layers.key, layers.name_json, layers.tier_type,
               layers.content_type, layers.language_id, ${ORTHOGRAPHY_ID} AS orthography_id, layers.parent_id,
               layers.modality, layers.sort_order, layers.lane_height, layers.display_font,
@@ -111,8 +104,6 @@ export function createLayer(db: SqliteDatabase, input: LayerCreate): Layer {
   ) {
     throw new Error('time-aligned transcription cannot have hosts');
   }
-  if (!usesLayerLanguageRelations && input.languages !== undefined)
-    throw new Error('layer language list requires format 37');
   const members =
     input.languages ??
     (input.languageId == null
@@ -131,8 +122,8 @@ export function createLayer(db: SqliteDatabase, input: LayerCreate): Layer {
     db.prepare(
       `INSERT INTO layers (
         id, manuscript_id, key, name_json, tier_type, content_type,
-        language_id, parent_id, sort_order, created_at, updated_at${usesLayerLanguageRelations ? '' : ', orthography_id'}
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${usesLayerLanguageRelations ? '' : ', ?'})`,
+        language_id, parent_id, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id,
       input.manuscriptId,
@@ -145,10 +136,8 @@ export function createLayer(db: SqliteDatabase, input: LayerCreate): Layer {
       input.sortOrder ?? 0,
       now,
       now,
-      ...(usesLayerLanguageRelations ? [] : [input.orthographyId ?? null]),
     );
-    if (usesLayerLanguageRelations)
-      insertLayerLanguageMembers(db, id, input.languageId ?? null, members);
+    insertLayerLanguageMembers(db, id, input.languageId ?? null, members);
     writeRequiredFieldValues(db, 'layer', id, input.fieldValues);
     insertHostLinks(db, id, input.manuscriptId, input.hosts ?? [], now);
     const layer = getLayer(db, id);

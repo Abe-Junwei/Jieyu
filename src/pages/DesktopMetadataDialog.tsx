@@ -1,3 +1,4 @@
+import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -177,6 +178,15 @@ export function DesktopMetadataDialog({
                 )}
               </>
             )}
+            <DesktopCustomFields
+              host={host}
+              sessionId={sessionId}
+              definitions={model.definitions}
+              values={model.fieldValues}
+              onChange={model.setFieldValues}
+              disabled={disabled}
+              validationAttempt={model.validationAttempt}
+            />
             {model.unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
             {model.conflict && (
               <div className="creation-languages" role="alert">

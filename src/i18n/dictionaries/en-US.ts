@@ -1,6 +1,38 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.customFields.layerName': 'Text layer name (required)',
+  'app.customFields.newLayer': 'New text layer',
+  'app.customFields.createLayer': 'Create',
+  'app.workspace.recentTitleWarning':
+    'Project details are saved, but the recent-project title could not be refreshed.',
+  'app.annotationImport.title': 'Import annotation',
+  'app.annotationImport.objectDefault': 'Default language for transcription layers',
+  'app.annotationImport.workingDefault': 'Default language for translation and note layers',
+  'app.annotationImport.partial':
+    'Some content could not be imported. Review the source before continuing.',
+  'app.annotationImport.reselect': 'Select the source file again to retry. Your form is kept.',
+  'app.annotationImport.reselectAction': 'Select source file again…',
+  'app.customFields.definitionChanged':
+    'The field definition changed. Cancel this picker, then reopen the form to reload its fields before choosing again.',
+  'app.customFields.section': '{name} fields',
+  'app.customFields.requiredName': '{name} (required)',
+  'app.customFields.optionalName': '{name} (optional)',
+  'app.customFields.unset': 'Not set',
+  'app.customFields.no': 'No',
+  'app.customFields.yes': 'Yes',
+  'app.customFields.referenceTitle': 'Choose related objects',
+  'app.customFields.search': 'Search names or content',
+  'app.customFields.selected': '{count} selected',
+  'app.customFields.apply': 'Apply',
+  'app.customFields.unnamedReference': 'Unnamed or unavailable object',
+  'app.customFields.noReferences': 'No matching objects',
+  'app.customFields.clearReferences': 'Clear selection',
+  'app.customFields.previous': 'Previous',
+  'app.customFields.next': 'Next',
+  'app.customFields.chooseReferences': 'Choose related objects…',
+  'app.customFields.editReferences': '{count} selected, change…',
+  'app.customFields.invalid': 'Fill the required fields and check the marked fields.',
   'app.creationHistory.open': 'Creation records…',
   'app.creationHistory.title': 'Creation records',
   'app.creationHistory.description':
@@ -139,6 +171,7 @@ export const enUSDictionary = {
   'app.workspace.refresh': 'Refresh project',
   'app.workspace.tools': 'Project tools and backups',
   'app.workspace.current': 'Current project',
+  'app.workspace.modified': 'Modified {date}',
   'app.workspace.created': 'Created {date}',
   'app.workspace.viewWarning': 'Could not save the view preference. Your selection is kept.',
   'app.workspace.viewReadWarning': 'View preference unavailable. Using the default card view.',

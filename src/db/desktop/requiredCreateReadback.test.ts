@@ -10,7 +10,8 @@ import { createConversation } from './conversations';
 import { saveLexemeEntry } from './lexicon';
 import { appendMessage } from './messages';
 import { createContentNote } from './notes';
-import { openProject, type DesktopProject } from './openProject';
+import type { DesktopProject } from './openProject';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { ensureProjectIdentity } from './projectIdentity';
 import { resetDesktopSessions } from './projectSession';
 

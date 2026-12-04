@@ -1,3 +1,9 @@
+import {
+  prepareAnnotationImport,
+  type AnnotationImportFields,
+  type PreparedAnnotationImport,
+} from './annotationImportConfiguration';
+import { insertManuscriptLanguages } from './projectLanguages';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   existsSync,
@@ -11,7 +17,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import { unzipSync, strFromU8 } from 'fflate';
 import { importFromEaf } from '../../services/eaf/eafImport';
 import { importFromFlextext } from '../../services/FlexService';
 import { importFromTextGrid } from '../../services/TextGridService';
@@ -27,7 +32,6 @@ import { saveLexemeEntry } from './lexicon';
 import { createMedia } from './media';
 import { createManuscript } from './manuscripts';
 import { openProject } from './openProject';
-import { assertZipBounded } from './zipBounds';
 import { createSpeaker } from './speakers';
 import { createUnit } from './units';
 import { secToMs } from './timeMs';
@@ -71,44 +75,27 @@ export interface ImportNotice {
 }
 
 export interface ImportResult {
-  paths: string[];
   written: number;
   unprojected: ImportNotice[];
 }
 
 type Sqlite = ReturnType<typeof openProject>['db'];
 
-const EXTENSIONS = new Set(['.eaf', '.flextext', '.textgrid', '.toolbox', '.lift', '.jyb']);
-const CONTENT_TYPES = new Set(['transcription', 'translation', 'gloss', 'pos', 'note', 'custom']);
-const TIER_TYPES = new Set([
-  'time-aligned',
-  'time-subdivision',
-  'symbolic-subdivision',
-  'symbolic-association',
-]);
-const MEDIA_KEYS = new Set(['id', 'filename', 'duration', 'contentSha256']);
-const TEXT_KEYS = new Set(['id', 'title']);
-const TIER_KEYS = new Set(['id', 'key', 'name', 'contentType', 'tierType', 'textId']);
-const UNIT_KEYS = new Set(['id', 'mediaId', 'layerId', 'startTime', 'endTime', 'text']);
-const JYB_TABLES = new Set(['media_items', 'texts', 'tier_definitions', 'layer_units']);
-
+const EXTENSIONS = new Set(['.eaf', '.flextext', '.textgrid', '.toolbox', '.lift']);
 export function importForeignFile(input: {
   folder: string;
   file: string;
   roles?: string;
+  configuration?: AnnotationImportFields;
   db?: Sqlite;
 }): ImportResult {
   const extension = path.extname(input.file).toLowerCase();
   if (!EXTENSIONS.has(extension)) throw new Error('import extension is unsupported');
-  // XML formats need DOMParser; TextGrid/Toolbox/JYB must not be blocked by it (#452).
+  // XML formats need DOMParser; TextGrid/Toolbox must not be blocked by it (#452).
   if (extension === '.eaf' || extension === '.flextext' || extension === '.lift') {
     ensureDomParser();
   }
   const bytes = readFileSync(input.file);
-  if (extension === '.jyb') {
-    if (input.db !== undefined) throw new Error('import extension is unsupported');
-    return importJyb(input.folder, bytes);
-  }
   if (!existsSync(path.join(input.folder, 'project.sqlite'))) {
     throw new Error('project library is missing');
   }
@@ -134,6 +121,7 @@ export function importForeignFile(input: {
     parsed,
     roles,
     input.db,
+    input.configuration,
   );
 }
 
@@ -180,11 +168,15 @@ function writeAnnotation(
   parsed: { tiers: Tier[]; audio: string[]; unprojected: ImportNotice[] },
   roles: Map<string, Role> | undefined,
   db?: Sqlite,
+  configuration?: AnnotationImportFields,
 ): ImportResult {
   const unprojected = [...parsed.unprojected];
   const created: string[] = [];
   let release = (): void => undefined;
   try {
+    const held = openOrReuse(folder, db);
+    release = held.release;
+    const configurationFields = prepareAnnotationImport(held.db, configuration);
     const source = remember(
       folder,
       `sources/${digestOf(bytes)}${path.extname(file).toLowerCase()}`,
@@ -192,8 +184,6 @@ function writeAnnotation(
       created,
     );
     const chosen = chooseIntervals(parsed.tiers, roles, unprojected);
-    const held = openOrReuse(folder, db);
-    release = held.release;
     let written = 0;
     if (chosen.length > 0) {
       const audio = findAudio(sourceDir, parsed.audio);
@@ -205,12 +195,6 @@ function writeAnnotation(
         ...chosen.flatMap((tier) => tier.intervals.map((row) => row.end)),
       );
       written = held.db.transaction(() => {
-        if (blocked(held.db, 'manuscript')) {
-          for (const tier of chosen) {
-            unprojected.push({ name: tier.name, reason: 'manuscript is missing a required field' });
-          }
-          return 0;
-        }
         const mediaId = readyMedia(
           held.db,
           folder,
@@ -226,12 +210,12 @@ function writeAnnotation(
           }
           return 0;
         }
-        return writeTiers(held.db, mediaId, file, source, chosen, unprojected);
+        return writeTiers(held.db, mediaId, source, chosen, unprojected, configurationFields);
       })();
     }
     release();
     release = () => undefined;
-    return { paths: [folder], written, unprojected };
+    return { written, unprojected };
   } catch (error) {
     release();
     for (const copied of created) rmSync(copied, { force: true });
@@ -271,26 +255,25 @@ function chooseIntervals(
 function writeTiers(
   db: Sqlite,
   mediaId: string,
-  file: string,
   source: SourceFile,
   tiers: Array<Tier & { role: ProjectedRole }>,
   unprojected: ImportNotice[],
+  configuration: PreparedAnnotationImport,
 ): number {
   const manuscript = createManuscript(db, {
-    title: { und: path.basename(file, path.extname(file)) },
+    title: configuration.title,
     mediaId,
+    fieldValues: configuration.fieldValues,
   });
+  insertManuscriptLanguages(db, manuscript.id, configuration);
   const speakers = new Map<string, string>();
   let written = 0;
   tiers.forEach((tier, index) => {
-    if (blocked(db, 'layer')) {
-      unprojected.push({ name: tier.name, reason: 'layer is missing a required field' });
-      return;
-    }
     const spans = tier.intervals.filter((row) => secToMs(row.start) !== secToMs(row.end));
     const marks = tier.intervals.filter((row) => secToMs(row.start) === secToMs(row.end));
     if (spans.length > 0) {
       written += writeIntervals(db, {
+        configuration,
         manuscriptId: manuscript.id,
         key: `tier-${index}`,
         name: tier.name,
@@ -304,6 +287,7 @@ function writeTiers(
     }
     if (marks.length > 0) {
       written += writePoints(db, {
+        configuration,
         manuscriptId: manuscript.id,
         key: spans.length > 0 ? `tier-${index}-point` : `tier-${index}`,
         name: tier.name,
@@ -320,6 +304,7 @@ function writeTiers(
 function writeIntervals(
   db: Sqlite,
   input: {
+    configuration: PreparedAnnotationImport;
     manuscriptId: string;
     key: string;
     name: string;
@@ -338,6 +323,15 @@ function writeIntervals(
     tierType: 'time-aligned',
     contentType: input.role,
     sortOrder: input.sortOrder,
+    languageId:
+      input.role === 'transcription'
+        ? input.configuration.objectLanguageId
+        : input.configuration.workingLanguageId,
+    languages:
+      input.role === 'transcription'
+        ? input.configuration.objectLanguages
+        : input.configuration.workingLanguages,
+    fieldValues: input.configuration.layerFieldValues,
   });
   let written = 0;
   for (const row of input.rows) {
@@ -368,6 +362,7 @@ function writeIntervals(
 function writePoints(
   db: Sqlite,
   input: {
+    configuration: PreparedAnnotationImport;
     manuscriptId: string;
     key: string;
     name: string;
@@ -384,6 +379,7 @@ function writePoints(
     tierType: 'time-aligned',
     contentType: 'point',
     sortOrder: input.sortOrder,
+    fieldValues: input.configuration.layerFieldValues,
   });
   let written = 0;
   const now = new Date().toISOString();
@@ -978,7 +974,7 @@ function importLift(
     })();
     release();
     release = () => undefined;
-    return { paths: [folder], written, unprojected };
+    return { written, unprojected };
   } catch (error) {
     release();
     for (const copied of created) rmSync(copied, { force: true });
@@ -1084,362 +1080,4 @@ function imageMime(file: string): string {
   if (extension === '.gif') return 'image/gif';
   if (extension === '.webp') return 'image/webp';
   return 'application/octet-stream';
-}
-
-const JYB_MIME = 'application/vnd.jieyu.jyb';
-
-function importJyb(parent: string, bytes: Uint8Array): ImportResult {
-  assertZipBounded(bytes);
-  const files = unzipSync(bytes);
-  const mime = files.mimetype === undefined ? '' : strFromU8(files.mimetype).trim();
-  if (mime !== JYB_MIME) throw new Error('desktop package is unreadable');
-  const library = files['data/library.json'];
-  if (library === undefined) throw new Error('desktop package is unreadable');
-  const data = JSON.parse(strFromU8(library)) as {
-    projects?: Array<{ name?: unknown; collections?: Record<string, unknown> }>;
-  };
-  const projects = data.projects ?? [];
-  const names = projects.map((project) => projectName(project.name));
-  if (new Set(names).size !== names.length) throw new Error('project name is already used');
-  for (const name of names) {
-    if (existsSync(path.join(parent, name))) throw new Error('project name is already used');
-  }
-  const plans = projects.map((project, index) =>
-    planJyb(project.collections ?? {}, names[index] ?? '', files),
-  );
-  const created: string[] = [];
-  const unprojected: ImportNotice[] = [];
-  let written = 0;
-  try {
-    const paths = plans.map((plan) => {
-      const folder = path.join(parent, plan.name);
-      mkdirSync(folder);
-      created.push(folder);
-      const stored = writeJybProject(folder, plan, bytes, files);
-      written += stored.written;
-      unprojected.push(
-        ...stored.unprojected.map((notice) => ({ ...notice, name: `${plan.name}/${notice.name}` })),
-      );
-      return folder;
-    });
-    return { paths, written, unprojected };
-  } catch (error) {
-    for (const folder of created) rmSync(folder, { recursive: true, force: true });
-    throw error;
-  }
-}
-
-function projectName(value: unknown): string {
-  if (typeof value !== 'string' || value.length === 0 || value === '.' || value === '..') {
-    throw new Error('project name is invalid');
-  }
-  if (value.includes('/') || value.includes('\\') || value.includes('\0')) {
-    throw new Error('project name is invalid');
-  }
-  return value;
-}
-
-type JybMedia = { sourceId: string; filename: string; duration: number; sha256: string };
-type JybText = { sourceId: string; title: Record<string, string> };
-type JybLayer = {
-  sourceId: string;
-  textId?: string | undefined;
-  key: string;
-  name: Record<string, string>;
-  contentType: string;
-  tierType: string;
-};
-type JybUnit = {
-  sourceLayerId: string;
-  sourceMediaId: string;
-  start: number;
-  end: number;
-  text: string;
-};
-type JybPlan = {
-  name: string;
-  media: JybMedia[];
-  texts: JybText[];
-  layers: JybLayer[];
-  units: JybUnit[];
-  unprojected: ImportNotice[];
-};
-
-function planJyb(
-  collections: Record<string, unknown>,
-  name: string,
-  files: Record<string, Uint8Array>,
-): JybPlan {
-  const unprojected: ImportNotice[] = [];
-  for (const [table, rows] of Object.entries(collections)) {
-    if (!Array.isArray(rows) || rows.length === 0) continue;
-    if (!JYB_TABLES.has(table))
-      unprojected.push({ name: table, reason: 'import field does not fit' });
-  }
-  const media = takeRows(collections.media_items, MEDIA_KEYS, 'media_items', unprojected).flatMap(
-    (row) => {
-      const sourceId = optionalString(row.id);
-      const filename = optionalString(row.filename);
-      const sha = optionalString(row.contentSha256);
-      const duration = optionalNumber(row.duration);
-      if (
-        sourceId === undefined ||
-        filename === undefined ||
-        sha === undefined ||
-        duration === undefined
-      ) {
-        unprojected.push({ name: 'media_items', reason: 'import field does not fit' });
-        return [];
-      }
-      const packed = files[`media/${sourceId}`];
-      if (packed === undefined) throw new Error('media file is missing');
-      if (digestOf(packed) !== sha) throw new Error('media hash does not match');
-      return [{ sourceId, filename, duration, sha256: sha }];
-    },
-  );
-  const texts = takeRows(collections.texts, TEXT_KEYS, 'texts', unprojected).flatMap((row) => {
-    const sourceId = optionalString(row.id) ?? randomUUID();
-    try {
-      return [{ sourceId, title: titleOf(row.title) }];
-    } catch {
-      unprojected.push({ name: sourceId, reason: 'import field does not fit' });
-      return [];
-    }
-  });
-  const layers = takeRows(
-    collections.tier_definitions,
-    TIER_KEYS,
-    'tier_definitions',
-    unprojected,
-  ).flatMap((row) => {
-    const sourceId = optionalString(row.id);
-    const key = optionalString(row.key);
-    const contentType = optionalString(row.contentType);
-    const tierType = optionalString(row.tierType) ?? 'time-aligned';
-    if (
-      sourceId === undefined ||
-      key === undefined ||
-      contentType === undefined ||
-      !CONTENT_TYPES.has(contentType) ||
-      !TIER_TYPES.has(tierType)
-    ) {
-      unprojected.push({ name: key ?? 'tier_definitions', reason: 'import field does not fit' });
-      return [];
-    }
-    try {
-      return [
-        {
-          sourceId,
-          ...(optionalString(row.textId) === undefined
-            ? {}
-            : { textId: optionalString(row.textId) }),
-          key,
-          name: titleOf(row.name),
-          contentType,
-          tierType,
-        },
-      ];
-    } catch {
-      unprojected.push({ name: key, reason: 'import field does not fit' });
-      return [];
-    }
-  });
-  const units = takeRows(collections.layer_units, UNIT_KEYS, 'layer_units', unprojected).flatMap(
-    (row) => {
-      const sourceLayerId = optionalString(row.layerId);
-      const sourceMediaId = optionalString(row.mediaId);
-      const start = optionalNumber(row.startTime);
-      const end = optionalNumber(row.endTime);
-      const text = optionalString(row.text);
-      if (
-        sourceLayerId === undefined ||
-        sourceMediaId === undefined ||
-        start === undefined ||
-        end === undefined ||
-        text === undefined ||
-        end < start
-      ) {
-        unprojected.push({ name: text ?? 'layer_units', reason: 'import field does not fit' });
-        return [];
-      }
-      return [{ sourceLayerId, sourceMediaId, start, end, text }];
-    },
-  );
-  return { name, media, texts, layers, units, unprojected };
-}
-
-function writeJybProject(
-  folder: string,
-  plan: JybPlan,
-  packageBytes: Uint8Array,
-  files: Record<string, Uint8Array>,
-): { written: number; unprojected: ImportNotice[] } {
-  const created: string[] = [];
-  const unprojected = [...plan.unprojected];
-  let project: ReturnType<typeof openProject> | undefined;
-  try {
-    const source = remember(
-      folder,
-      `sources/${digestOf(packageBytes)}.jyb`,
-      Buffer.from(packageBytes),
-      created,
-    );
-    const opened = openProject(folder);
-    project = opened;
-    const written = opened.db.transaction(() => {
-      const mediaIds = new Map<string, string>();
-      for (const media of plan.media) {
-        const ext = extensionOf(media.filename);
-        const relpath = `media/${media.sha256}${ext}`;
-        const packed = files[`media/${media.sourceId}`];
-        if (packed === undefined) throw new Error('media file is missing');
-        const id = readyMedia(
-          opened.db,
-          folder,
-          relpath,
-          Buffer.from(packed),
-          media.sha256,
-          media.duration,
-          created,
-        );
-        if (id === undefined) {
-          unprojected.push({ name: media.filename, reason: 'media is missing a required field' });
-          continue;
-        }
-        mediaIds.set(media.sourceId, id);
-      }
-      const layers = assignLayers(plan, unprojected);
-      const layerIds = new Set(layers.map((layer) => layer.sourceId));
-      for (const unit of plan.units) {
-        if (layerIds.has(unit.sourceLayerId)) continue;
-        unprojected.push({ name: unit.text, reason: 'import field does not fit' });
-      }
-      let count = 0;
-      for (const text of plan.texts) {
-        const textLayers = layers.filter((layer) => layer.textId === text.sourceId);
-        const textUnits = plan.units.filter((unit) =>
-          textLayers.some((layer) => layer.sourceId === unit.sourceLayerId),
-        );
-        const mediaSource = textUnits[0]?.sourceMediaId ?? plan.media[0]?.sourceId;
-        const mediaId = mediaSource === undefined ? undefined : mediaIds.get(mediaSource);
-        if (mediaId === undefined || blocked(opened.db, 'manuscript')) {
-          unprojected.push({
-            name: text.sourceId,
-            reason:
-              mediaId === undefined
-                ? 'media file is missing'
-                : 'manuscript is missing a required field',
-          });
-          continue;
-        }
-        const manuscript = createManuscript(opened.db, { title: text.title, mediaId });
-        textLayers.forEach((layer, index) => {
-          if (blocked(opened.db, 'layer')) {
-            unprojected.push({ name: layer.key, reason: 'layer is missing a required field' });
-            return;
-          }
-          const stored = createLayer(opened.db, {
-            manuscriptId: manuscript.id,
-            key: layer.key,
-            name: layer.name,
-            tierType: layer.tierType,
-            contentType: layer.contentType,
-            sortOrder: index,
-          });
-          for (const unit of textUnits) {
-            if (unit.sourceLayerId !== layer.sourceId) continue;
-            if (mediaIds.get(unit.sourceMediaId) !== mediaId) {
-              unprojected.push({ name: unit.text, reason: 'import field does not fit' });
-              continue;
-            }
-            if (blocked(opened.db, 'unit')) {
-              unprojected.push({ name: unit.text, reason: 'unit is missing a required field' });
-              continue;
-            }
-            const createdUnit = createUnit(opened.db, {
-              layerId: stored.id,
-              startMs: secToMs(unit.start),
-              endMs: secToMs(unit.end),
-              text: unit.text,
-            });
-            stampUnit(opened.db, createdUnit.id, source);
-            count += 1;
-          }
-        });
-      }
-      return count;
-    })();
-    project.close();
-    return { written, unprojected };
-  } catch (error) {
-    project?.close();
-    for (const copied of created) rmSync(copied, { force: true });
-    throw error;
-  }
-}
-
-function assignLayers(plan: JybPlan, unprojected: ImportNotice[]): JybLayer[] {
-  const textIds = new Set(plan.texts.map((text) => text.sourceId));
-  const kept: JybLayer[] = [];
-  for (const layer of plan.layers) {
-    if (layer.textId === undefined && plan.texts.length === 1) {
-      const only = plan.texts[0]?.sourceId;
-      if (only !== undefined) kept.push({ ...layer, textId: only });
-      continue;
-    }
-    if (layer.textId !== undefined && textIds.has(layer.textId)) {
-      kept.push(layer);
-      continue;
-    }
-    unprojected.push({ name: layer.key, reason: 'import field does not fit' });
-  }
-  return kept;
-}
-
-function takeRows(
-  value: unknown,
-  keys: Set<string>,
-  table: string,
-  unprojected: ImportNotice[],
-): Array<Record<string, unknown>> {
-  if (value === undefined) return [];
-  if (!Array.isArray(value)) {
-    unprojected.push({ name: table, reason: 'import field does not fit' });
-    return [];
-  }
-  return value.flatMap((row) => {
-    if (typeof row !== 'object' || row === null || Array.isArray(row)) {
-      unprojected.push({ name: table, reason: 'import field does not fit' });
-      return [];
-    }
-    const record = row as Record<string, unknown>;
-    for (const key of Object.keys(record)) {
-      if (!keys.has(key))
-        unprojected.push({ name: `${table}.${key}`, reason: 'import field does not fit' });
-    }
-    return [record];
-  });
-}
-
-function titleOf(value: unknown): Record<string, string> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error('import field does not fit');
-  }
-  const title: Record<string, string> = {};
-  for (const [key, text] of Object.entries(value)) {
-    if (typeof text !== 'string' || text.length === 0) throw new Error('import field does not fit');
-    title[key] = text;
-  }
-  if (Object.keys(title).length === 0) throw new Error('import field does not fit');
-  return title;
-}
-
-function optionalString(value: unknown): string | undefined {
-  if (typeof value !== 'string' || value.length === 0) return undefined;
-  return value;
-}
-
-function optionalNumber(value: unknown): number | undefined {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
-  return value;
 }

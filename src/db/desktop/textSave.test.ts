@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
-import { callDesktopSession } from './desktopCall';
-import { openProject } from './openProject';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import {
   closeDesktopSession,
   openDesktopSession,

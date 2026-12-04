@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
-import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import { getProjectIdentity } from './projectIdentity';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
 /** Kinds exposed by units.inspectEdit; private host receipt kinds stay outside this union. */
 export type EditReceiptKind =
+  | 'annotationImport'
+  | 'layerCreate'
   | 'manuscriptDelete'
   | 'projectMetadata'
   | 'manuscriptMetadata'
@@ -68,22 +69,18 @@ export function editDigest(kind: string, payload: Record<string, unknown>): stri
 }
 
 interface ReceiptRow {
-  project_id?: string;
+  project_id: string;
   digest: string;
   result_json: string;
 }
 
 function receiptOf(db: SqliteDatabase, operationId: string): ReceiptRow | undefined {
   return db
-    .prepare(
-      `SELECT digest, result_json${DESKTOP_PROJECT_USER_VERSION >= 37 ? ', project_id' : ''} FROM edit_receipts WHERE operation_id = ?`,
-    )
+    .prepare(`SELECT digest, result_json, project_id FROM edit_receipts WHERE operation_id = ?`)
     .get(operationId) as ReceiptRow | undefined;
 }
 
 function receiptContext(db: SqliteDatabase, kind: string, payload: Record<string, unknown>) {
-  if (DESKTOP_PROJECT_USER_VERSION < 37)
-    return { projectId: undefined, digest: editDigest(kind, payload) };
   const projectId = getProjectIdentity(db)?.id;
   if (projectId === undefined) throw new Error('project is missing');
   const { operationId: _ignored, ...request } = payload;
@@ -123,8 +120,8 @@ export function withEditReceipt<T>(
     )
       throw new Error('receipt manuscript is missing');
     db.prepare(
-      `INSERT INTO edit_receipts (operation_id, kind, digest, manuscript_id, result_json, committed_at${DESKTOP_PROJECT_USER_VERSION >= 37 ? ', project_id' : ''})
-       VALUES (?, ?, ?, ?, ?, ?${DESKTOP_PROJECT_USER_VERSION >= 37 ? ', ?' : ''})`,
+      `INSERT INTO edit_receipts (operation_id, kind, digest, manuscript_id, result_json, committed_at, project_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       operationId,
       receipt.kind,
@@ -132,7 +129,7 @@ export function withEditReceipt<T>(
       manuscriptId,
       JSON.stringify(value ?? null),
       new Date().toISOString(),
-      ...(projectId === undefined ? [] : [projectId]),
+      projectId,
     );
     return value;
   });

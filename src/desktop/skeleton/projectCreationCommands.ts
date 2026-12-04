@@ -1,7 +1,6 @@
 import { CreationFiles, UUID } from './projectCreationFiles';
 import { CreationHistory } from './projectCreationHistory';
 import { ProjectCreation } from './projectCreation';
-import { DESKTOP_PROJECT_USER_VERSION } from '../../db/desktop/schema';
 import type { CreationAuthority, CreationAction, CreationReply } from '../projectCreationTypes';
 
 /** Private worker dispatcher, also exercised directly with the production storage driver. */
@@ -11,9 +10,7 @@ export function executeProjectCreation(
 ): CreationReply {
   let reply: CreationReply;
   try {
-    if (DESKTOP_PROJECT_USER_VERSION < 37) {
-      reply = { state: 'rejected', code: 'unsupported-format' };
-    } else {
+    {
       if (!root) throw new Error('missing private root');
       const engine = new ProjectCreation(root);
       const { action, input, authority } = request;

@@ -172,6 +172,7 @@ export function ModalPanel({
     >
       <DialogShell
         containerRef={resolvedRef}
+        feedback={<ModalToastHost />}
         {...(className !== undefined && { className })}
         {...(headerClassName !== undefined && { headerClassName })}
         {...(bodyClassName !== undefined && { bodyClassName })}
@@ -191,7 +192,6 @@ export function ModalPanel({
         onMouseDown={(e) => e.stopPropagation()}
       >
         {children}
-        <ModalToastHost />
       </DialogShell>
     </DialogOverlay>,
     document.body,

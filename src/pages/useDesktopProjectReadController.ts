@@ -2,12 +2,10 @@ import type { DesktopTextDraft } from '../desktop/desktopTextDraft';
 import { useLocation } from 'react-router-dom';
 import { isTranscriptionWorkspacePathname } from '../utils/transcriptionWorkspaceRoute';
 import { readDesktopWorkspaceTarget } from './desktopCorpusLocate';
-import { readRecordingDuration } from '../desktop/recordingDuration';
 import type { DraftResolution } from '../desktop/useDesktopDraftConflict';
 import { useRef, useState } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { emitAfterWrite } from '../desktop/desktopDomainEvents';
-import { registerImportedRecording } from '../desktop/importDesktopRecording';
 import { readOpenProjectSession, rememberOpenProjectSession } from '../desktop/openProjectSession';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
@@ -71,21 +69,6 @@ export function useDesktopProjectReadController(
     if (host === null || (sessionId === null && nextSessionId === undefined)) return;
     setError('');
     reads.selectManuscript(manuscriptId, layerId, nextSessionId);
-  };
-
-  const importRecording = () => {
-    if (host === null || host.importRecording === undefined) return;
-    setError('');
-    void registerImportedRecording({
-      host,
-      sessionId,
-      adopt: adoptOpenedSession,
-      select: selectManuscript,
-      durationOf: readRecordingDuration,
-    }).catch(() => {
-      if (shownSession.current !== sessionId && sessionId !== null) return;
-      setError(t(locale, 'app.desktopRead.loadFailed'));
-    });
   };
 
   const forgetDeletedManuscript = (manuscriptId: string) => {
@@ -250,7 +233,6 @@ export function useDesktopProjectReadController(
     projectTitle: reads.projectTitle,
     error,
     openFolder,
-    importRecording,
     selectManuscript,
     forgetDeletedManuscript,
     saveText,

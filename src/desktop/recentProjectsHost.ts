@@ -39,6 +39,7 @@ export type RecentProjectStartupResult =
 export async function rememberCurrentProject(
   store: RecentProjectsStore,
   sessionId: string,
+  refreshOnly = false,
 ): Promise<RecentProjectsResult> {
   const folder = desktopSessionFolder(sessionId);
   const client = createDesktopClient({
@@ -50,12 +51,14 @@ export async function rememberCurrentProject(
   desktopSessionFolder(sessionId);
   return {
     status: 'ok',
-    entries: await store.remember({
-      projectId: identity.id,
-      absolutePath: folder,
-      displayTitle: identity.title,
-      lastOpenedAt: new Date().toISOString(),
-    }),
+    entries: refreshOnly
+      ? await store.refreshTitle(identity.id, folder, identity.title)
+      : await store.remember({
+          projectId: identity.id,
+          absolutePath: folder,
+          displayTitle: identity.title,
+          lastOpenedAt: new Date().toISOString(),
+        }),
   };
 }
 
@@ -107,7 +110,8 @@ export function registerRecentProjectsHost(
     if (picked === null) return { cancelled: true };
     const folder = await fs.realpath(picked);
     assertCurrent();
-    if (!tryAcquireProjectLock(folder).ok) throw new Error('project folder is busy');
+    if (!tryAcquireProjectLock(folder, { createFolder: false }).ok)
+      throw new Error('project folder is busy');
     let projectId: string;
     try {
       projectId = readExistingProjectIdentity(folder);
@@ -142,7 +146,7 @@ export function registerRecentProjectsHost(
       const liveFolder = live === null ? null : await fs.realpath(live.folder);
       if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
       const alreadyHeld = liveFolder === folder;
-      if (!alreadyHeld && !tryAcquireProjectLock(folder).ok)
+      if (!alreadyHeld && !tryAcquireProjectLock(folder, { createFolder: false }).ok)
         throw new Error('project folder is busy');
       try {
         assertExistingProjectIdentity(folder, projectId);
@@ -259,12 +263,14 @@ export function registerRecentProjectsHost(
     if (result.status === 'failed' && liveDesktopSession() !== null) return skipped();
     return result;
   });
-  handle('desktop:remember-current-project', async (sessionId: unknown) => {
+  handle('desktop:remember-current-project', async (sessionId: unknown, refreshOnly: unknown) => {
+    if (refreshOnly !== undefined && refreshOnly !== true)
+      throw new Error('invalid recent refresh');
     if (typeof sessionId !== 'string' || !sessionId) throw new Error('empty session');
     // An expired/unauthorized session is an invocation error, not a preferences warning.
     desktopSessionFolder(sessionId);
     try {
-      return await rememberCurrentProject(store, sessionId);
+      return await rememberCurrentProject(store, sessionId, refreshOnly === true);
     } catch {
       return { status: 'unavailable' };
     }

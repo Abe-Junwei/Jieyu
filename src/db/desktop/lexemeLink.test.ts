@@ -1,10 +1,11 @@
+import { insertFixtureTranscription } from '../../test/desktopLayerFixture';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
-import { callDesktopSession } from './desktopCall';
-import { openProject } from './openProject';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, resetDesktopSessions } from './projectSession';
 import { writeAnalysisRoot } from './units';
 
@@ -297,11 +298,7 @@ function seed(dir: string): void {
   db.prepare(
     'INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
   ).run('ms1', '{"en":"Clip"}', 'm1', T, T);
-  db.prepare(
-    `INSERT INTO layers (
-      id, manuscript_id, key, name_json, tier_type, content_type, sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, '{"en":"Transcription"}', 'time-aligned', 'transcription', 0, ?, ?)`,
-  ).run('ly1', 'ms1', 'tx', T, T);
+  insertFixtureTranscription(db, 'ly1', 'ms1', T);
   db.prepare(
     'INSERT INTO units (id, layer_id, start_ms, end_ms, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)',
   ).run('u1', 'ly1', 0, 1, T, T);

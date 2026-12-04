@@ -1,10 +1,13 @@
+import { desktopExchangeHandlers } from './exchangeCommands';
+import { invalidatedHistoryScopes } from './historyInvalidation';
+import { searchCustomReferences } from './customFieldReferences';
 import { captureManuscriptCreation } from './manuscriptCreationHistory';
 import { rememberHistoryFrame, manuscriptScope } from './sessionHistory';
 import type { MetadataUpdate } from './projectMetadata';
 import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
 import { updateMetadata } from './projectMetadata';
 import { readSessionHistory, replaySessionHistory } from './historyCommands';
-import { withHistoryTransaction, historyInTransaction } from './sessionHistory';
+import { withHistoryTransaction, historyInTransaction, clearHistory } from './sessionHistory';
 import { createConfiguredManuscript } from './projectCreation';
 import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
@@ -29,17 +32,8 @@ import {
   sweepUnheldAttachments,
 } from './attachments';
 import { applyAnalysis } from './analysis';
-import { importForeignFile } from './foreignImport';
 import { getProjectIdentity } from './projectIdentity';
 import { readProjectOverview } from './projectOverview';
-import {
-  assertExportTarget,
-  exportDesktopJym,
-  exportDesktopJyt,
-  exportDesktopManuscriptJyt,
-  saveDesktopPackage,
-} from './projectExchange';
-import { consumeExchangePath } from '../../desktop/exchangePathGrant';
 import { queryCorpus } from './corpusQuery';
 import { importAnalysis } from './analysisImport';
 import { listAnalysisCandidates } from './analysisCandidates';
@@ -116,7 +110,6 @@ import {
   replaceTokenLexemeLink,
 } from './lexemeLink';
 import { createMedia, listActiveMedia, listDeletedMedia } from './media';
-import { registerRecording } from './registerRecording';
 import {
   attachRecording,
   createRecordingPair,
@@ -195,7 +188,6 @@ import {
   requireDesktopSession,
 } from './projectSession';
 import {
-  clearSessionEdit,
   consumeRedoSweep,
   dropSessionEdit,
   noteLiveUnitAudios,
@@ -284,6 +276,8 @@ const EDIT_METHODS = {
   deleteMany: 'units.deleteMany',
   projectMetadata: 'project.metadata.update',
   manuscriptMetadata: 'manuscripts.metadata.update',
+  layerCreate: 'layers.create',
+  annotationImport: 'exchange.importFile',
   historyUndo: 'history.undo',
   historyRedo: 'history.redo',
   undo: 'units.undo',
@@ -357,7 +351,16 @@ const operationHandlers = {
   },
   'layers.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.create']['check']>) =>
-      createLayer(ctx.db, input),
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'layerCreate',
+          payload: { ...input },
+          manuscriptId: () => input.manuscriptId,
+        },
+        () => createLayer(ctx.db, input),
+      ),
   },
   'layers.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.list']['check']>) =>
@@ -1335,6 +1338,12 @@ const operationHandlers = {
       input: ReturnType<DesktopOperations['customFields.missingFields']['check']>,
     ) => missingFields(ctx.db, input.targetType, input.targetId, input.lexemeId),
   },
+  'customFields.searchReferences': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['customFields.searchReferences']['check']>,
+    ) => searchCustomReferences(ctx.db, input),
+  },
   'customFields.listDefinitions': {
     run: (ctx: ContractCtx) => listDefinitions(ctx.db),
   },
@@ -1580,54 +1589,7 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.merge']['check']>) =>
       mergeAnalysisNodes(ctx.db, input),
   },
-  'exchange.importFile': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['exchange.importFile']['check']>,
-    ) => {
-      const file = consumeExchangePath(ctx.sessionId, input.grantId, 'import');
-      const roles =
-        input.rolesGrantId === undefined
-          ? undefined
-          : consumeExchangePath(ctx.sessionId, input.rolesGrantId, 'import-roles');
-      return importForeignFile({
-        folder: ctx.folder,
-        file,
-        db: ctx.db,
-        ...(roles === undefined ? {} : { roles }),
-      });
-    },
-  },
-  'exchange.exportJyt': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['exchange.exportJyt']['check']>,
-    ) => {
-      const file = consumeExchangePath(ctx.sessionId, input.grantId, 'export');
-      assertExportTarget(ctx.folder, file, mediaRelpaths(ctx.db));
-      return saveDesktopPackage(file, exportDesktopJyt(ctx.db));
-    },
-  },
-  'exchange.exportJym': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['exchange.exportJym']['check']>,
-    ) => {
-      const file = consumeExchangePath(ctx.sessionId, input.grantId, 'export');
-      assertExportTarget(ctx.folder, file, mediaRelpaths(ctx.db));
-      return saveDesktopPackage(file, exportDesktopJym(ctx.db, ctx.folder));
-    },
-  },
-  'exchange.exportManuscript': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['exchange.exportManuscript']['check']>,
-    ) => {
-      const file = consumeExchangePath(ctx.sessionId, input.grantId, 'export');
-      assertExportTarget(ctx.folder, file, mediaRelpaths(ctx.db));
-      return saveDesktopPackage(file, exportDesktopManuscriptJyt(ctx.db, [input.manuscriptId]));
-    },
-  },
+  ...desktopExchangeHandlers,
   'units.setSkipProcessing': {
     run: (
       ctx: ContractCtx,
@@ -1764,10 +1726,7 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.create']['check']>) =>
       createMedia(ctx.db, ctx.folder, input),
   },
-  'recordings.register': {
-    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['recordings.register']['check']>) =>
-      registerRecording(ctx.db, ctx.folder, input),
-  },
+
   'recordings.createPair': {
     run: (
       ctx: ContractCtx,
@@ -2110,7 +2069,6 @@ const externallyCoordinated = {
   'media.finishCleanup': true,
   'attachments.finishCleanup': true,
   'attachments.publish': true,
-  'exchange.importFile': true,
 } satisfies Record<AsyncContractMethod, true> & Partial<Record<keyof DesktopOperations, true>>;
 
 function runContract(
@@ -2148,10 +2106,10 @@ function runContract(
     }
   }
   if (!scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
-    clearSessionEdit(sessionId);
+    clearHistory(sessionId, invalidatedHistoryScopes(project.db, method, input) ?? undefined);
   const execute = () => {
     if (scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
-      clearSessionEdit(sessionId);
+      clearHistory(sessionId, invalidatedHistoryScopes(project.db, method, input) ?? undefined);
     if (method === 'units.updateText') {
       const textInput = desktopOperations['units.updateText'].check(raw);
       const write = () => {
@@ -2222,9 +2180,13 @@ export function callDesktopSession(
 ): unknown {
   if (isDesktopOperation(method)) {
     if (method in externallyCoordinated) {
+      const invalidated = invalidatedHistoryScopes(requireDesktopSession(sessionId).db, method, {
+        ...desktopOperations[method].check(objectArg(args)),
+      });
       const finish = (value: unknown) => {
         if (liveDesktopSession()?.sessionId !== sessionId) return value;
-        if (desktopOperations[method].undo === 'clear') clearSessionEdit(sessionId);
+        if (desktopOperations[method].undo === 'clear')
+          clearHistory(sessionId, invalidated ?? undefined);
         const project = requireDesktopSession(sessionId);
         sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);
         return value;
@@ -2252,12 +2214,6 @@ export function callDesktopSession(
     return { reopened: true };
   }
   throw new Error('unknown desktop call');
-}
-
-function mediaRelpaths(db: { prepare(sql: string): { all(): unknown[] } }): string[] {
-  return (db.prepare('SELECT relpath FROM media').all() as { relpath: string }[]).map(
-    (row) => row.relpath,
-  );
 }
 
 function objectArg(args: unknown): Record<string, unknown> {

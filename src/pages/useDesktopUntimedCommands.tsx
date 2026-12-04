@@ -1,3 +1,4 @@
+import { DesktopWorkspaceCreationDialog } from '../components/desktop/DesktopWorkspaceCreationDialog';
 import { useToast } from '../contexts/ToastContext';
 import { useDesktopFullViewCommand } from './useDesktopFullViewCommand';
 import { useDesktopUntimedNext } from './useDesktopUntimedNext';
@@ -20,7 +21,6 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
   live.current = input;
   const flight = useRef(false);
   const [offer, setOffer] = useState<UntimedCommandOffer | null>(null);
-  const [choice, setChoice] = useState('');
   const toast = useToast();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,12 +56,17 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     setOffer(null);
     setError('');
   }
-  async function ask(kind: 'paste' | 'new' | 'add', target?: { layerId: string; unitId?: string }) {
+  async function ask(
+    kind: 'paste' | 'new' | 'add',
+    target?: { layerId: string; unitId?: string },
+    mode: 'none' | 'import' = 'none',
+  ) {
     const seen = live.current;
     if (
-      !featureFlags.desktopTranscriptionUntimedEnabled ||
+      (!featureFlags.desktopTranscriptionUntimedEnabled && kind !== 'new') ||
       (kind !== 'new' && seen.textWorkflow === false) ||
-      (!seen.sessionId && (kind !== 'new' || !seen.startTextProject)) ||
+      (!seen.sessionId && kind !== 'new') ||
+      (kind === 'new' && !seen.creationHost) ||
       !seen.desktopCall ||
       busy ||
       nextController.busy ||
@@ -74,10 +79,9 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
         void (async () => {
           if (defer(() => void ask(kind, target))) return;
           setError('');
-          setChoice('');
           attempt.current = null;
           if (kind === 'new') {
-            setOffer({ kind, key: keyOf(live.current), sessionId: seen.sessionId });
+            setOffer({ kind, key: keyOf(live.current), sessionId: seen.sessionId, mode });
             return;
           }
           const layer = target
@@ -126,7 +130,13 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
   }
   async function execute(texts?: string[], command = offer) {
     const seen = live.current;
-    if (!command || flight.current || !seen.desktopCall || (!same(command.key) && !attempt.current))
+    if (
+      !command ||
+      command.kind === 'new' ||
+      flight.current ||
+      !seen.desktopCall ||
+      (!same(command.key) && !attempt.current)
+    )
       return;
     flight.current = true;
     setBusy(true);
@@ -135,28 +145,11 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
       if (!attempt.current) {
         const id = crypto.randomUUID(),
           client = createDesktopClient({ desktopCall: seen.desktopCall });
-        if (command.kind === 'paste' || command.kind === 'add')
-          attempt.current = {
-            id,
-            exec: () =>
-              client.createUntimedUnits(command.sessionId, { ...command.input, texts: texts! }, id),
-          };
-        else
-          attempt.current = {
-            id,
-            exec: async () => {
-              let sessionId = command.sessionId;
-              if (sessionId === null) {
-                try {
-                  sessionId = (await seen.startTextProject!(choice, id)).sessionId;
-                } catch {
-                  throw new Error('edit outcome is unknown');
-                }
-              }
-              const row = await client.createTextManuscript(sessionId, { und: choice }, id);
-              return { ...row, ...(command.sessionId === null ? { sessionId } : {}) };
-            },
-          };
+        attempt.current = {
+          id,
+          exec: () =>
+            client.createUntimedUnits(command.sessionId, { ...command.input, texts: texts! }, id),
+        };
       }
       const result = await attempt.current.exec();
       attempt.current = null;
@@ -164,11 +157,6 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
       if (!same(command.key) && !attempt.current) return;
       setOffer(null);
       toast.showToast(t(input.locale, 'app.desktopTranscription.commandSaved'), 'success');
-      if (command.kind === 'new') {
-        const row = result as { id: string; sessionId?: string };
-        seen.selectManuscript(row.id, row.sessionId);
-        return;
-      }
       try {
         await seen.refresh();
       } catch {
@@ -194,8 +182,25 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     ['time-aligned', 'time-subdivision'].includes(layer.tierType) &&
     layer.modality === 'text';
   const currentOffer = offer && same(offer.key) && offer.kind !== 'add' ? offer : null;
+  const presentation = untimedCommandView({
+    input,
+    owns: Boolean(owns),
+    busy: busy || nextController.busy,
+    frozen: frozen || nextController.frozen,
+    error: nextController.error || error,
+    currentOffer,
+    hasPendingNext: nextController.pending || attempt.current !== null,
+    ask,
+    execute,
+    cancel,
+    retryNext: () => {
+      if (nextController.pending) nextController.retry();
+      else void execute();
+    },
+  });
   return {
     ask,
+    newRecording: () => void ask('new', undefined, 'import'),
     addAfter: (layerId: string, unitId?: string) =>
       void ask('add', { layerId, ...(unitId ? { unitId } : {}) }),
     addDisabled: busy || frozen || nextController.busy || nextController.frozen,
@@ -203,23 +208,24 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
     busy: busy || nextController.busy,
     bodyDisabled: nextController.busy || nextController.frozen,
     editRequest,
-    ...untimedCommandView({
-      input,
-      owns: Boolean(owns),
-      busy: busy || nextController.busy,
-      frozen: frozen || nextController.frozen,
-      error: nextController.error || error,
-      currentOffer,
-      title: choice,
-      hasPendingNext: nextController.pending || attempt.current !== null,
-      ask,
-      execute,
-      cancel,
-      setTitle: setChoice,
-      retryNext: () => {
-        if (nextController.pending) nextController.retry();
-        else void execute();
-      },
-    }),
+    ...presentation,
+    dialog:
+      currentOffer?.kind === 'new' && input.creationHost ? (
+        <DesktopWorkspaceCreationDialog
+          host={input.creationHost}
+          sessionId={currentOffer.sessionId}
+          mode={currentOffer.mode}
+          onCreated={(id, sessionId) => {
+            setOffer(null);
+            live.current.selectManuscript(id, sessionId);
+          }}
+          onClose={(createdSession) => {
+            if (createdSession) live.current.adoptSession?.(createdSession);
+            cancel();
+          }}
+        />
+      ) : (
+        presentation.dialog
+      ),
   };
 }

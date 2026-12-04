@@ -6,7 +6,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { loadDesktop1d1FormatProposal } from '../../scripts/lib/desktop-1d1-format-proposal.mjs';
 import { launch } from './project-flow.fixtures';
 
 type NativeHost = {
@@ -24,28 +23,14 @@ type NativeHost = {
   };
 };
 
-// Build only the isolated fault harness with candidate DDL; production still uses its frozen schema.
+// Build the isolated fault harness against the same production DDL and storage driver.
 test('1d-1 native creation process publishes and recovers after SIGKILL', async () => {
   test.setTimeout(150_000);
   const root = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-native-creation-')));
   const output = path.resolve('electron/dist', `.creation-test-${randomUUID()}`);
-  const sql = loadDesktop1d1FormatProposal().sql;
   await build({
     configFile: false,
     logLevel: 'silent',
-    plugins: [
-      {
-        name: 'candidate-37-only',
-        load(id) {
-          if (id.endsWith('/src/db/desktop/schema.ts'))
-            return `
-      export const DESKTOP_PROJECT_APPLICATION_ID=0x4a59504a;
-      export const DESKTOP_PROJECT_USER_VERSION=37;
-      export const DESKTOP_PROJECT_SCHEMA_SQL=${JSON.stringify(sql)};`;
-          return undefined;
-        },
-      },
-    ],
     build: {
       ssr: true,
       outDir: output,
@@ -279,20 +264,6 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
       // Readback remains responsive after recovery as well.
       expect(await (await app.firstWindow()).evaluate(() => document.readyState)).toBe('complete');
     }
-    const rejected = await run(
-      root,
-      { action: 'create', input: {}, authority: { parent: root, identity: '' } },
-      path.resolve('electron/dist/projectCreationWorker.js'),
-    );
-    expect(rejected).toEqual({ state: 'rejected', code: 'unsupported-format' });
-    expect(
-      await run(
-        root,
-        { action: 'prepare-history' },
-        path.resolve('electron/dist/projectCreationWorker.js'),
-      ),
-    ).toEqual({ state: 'rejected', code: 'unsupported-format' });
-    expect(fs.existsSync(path.join(root, 'preferences'))).toBe(false);
   } finally {
     await app.close();
     fs.rmSync(root, { recursive: true, force: true });

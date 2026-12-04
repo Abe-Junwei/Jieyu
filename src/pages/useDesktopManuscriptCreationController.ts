@@ -1,3 +1,5 @@
+import { validDesktopFields } from './desktopCustomFieldDraft';
+import type { CustomFieldDefinition } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useRef, useState } from 'react';
 import { createDesktopClient, EDIT_OUTCOME_UNKNOWN } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -20,9 +22,13 @@ export function useDesktopManuscriptCreationController(
   sessionId: string,
   projectId: string,
   onCreated: (id: string, layerId: string) => void,
+  initialMode: 'none' | 'import' = 'none',
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
+  const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
+  const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
+  const [layerFieldValues, setLayerFieldValues] = useState<Record<string, unknown>>({});
   const [validationAttempt, setValidationAttempt] = useState(0);
   const [name, setName] = useState('');
   const [layerName, setLayerName] = useState('');
@@ -31,7 +37,7 @@ export function useDesktopManuscriptCreationController(
   const [defaultLanguage, setDefaultLanguage] = useState('');
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
   const [media, setMedia] = useState<Media[]>([]);
-  const [mode, setMode] = useState<'existing' | 'import' | 'none'>('none');
+  const [mode, setMode] = useState<'existing' | 'import' | 'none'>(initialMode);
   const [mediaId, setMediaId] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -50,10 +56,11 @@ export function useDesktopManuscriptCreationController(
     setBusy(true);
     setFailed(false);
     try {
-      const [project, languages, files] = await Promise.all([
+      const [project, languages, files, fields] = await Promise.all([
         client.getProjectMetadata(sessionId, projectId),
         client.listLanguages(sessionId),
         client.listMedia(sessionId),
+        client.listCustomFieldDefinitions(sessionId),
       ]);
       const orthographies = (
         await Promise.all(languages.map((entry) => client.listOrthographies(sessionId, entry.id)))
@@ -61,6 +68,9 @@ export function useDesktopManuscriptCreationController(
       if (!current()) return;
       const entries = metadataCatalog(languages, orthographies, locale);
       const initial = metadataLists(project, entries);
+      setDefinitions(
+        fields.filter((field) => field.targetType === 'manuscript' || field.targetType === 'layer'),
+      );
       setCatalog(entries);
       setLists(initial);
       setMembers(initial.object);
@@ -89,8 +99,8 @@ export function useDesktopManuscriptCreationController(
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', unload);
-    const stop = host.onTextClose?.(() =>
-      host.reportTextClose?.(busy || unknown ? 'stay' : 'saved'),
+    const stop = host.onTextClose?.((token) =>
+      host.reportTextClose?.(busy || unknown ? 'stay' : 'saved', token),
     );
     return () => {
       window.removeEventListener('beforeunload', unload);
@@ -157,10 +167,24 @@ export function useDesktopManuscriptCreationController(
       showToast(t(locale, 'app.manuscript.required'), 'error');
       return;
     }
+    if (
+      !validDesktopFields(
+        definitions.filter((field) => field.targetType === 'manuscript'),
+        fieldValues,
+      ) ||
+      !validDesktopFields(
+        definitions.filter((field) => field.targetType === 'layer'),
+        layerFieldValues,
+      )
+    ) {
+      showToast(t(locale, 'app.customFields.invalid'), 'error');
+      return;
+    }
     const fields = existingCreationFields(name, lists, catalog);
     const layerFields = existingCreationFields(name, { object: members, working: [] }, catalog);
     const input = {
       ...fields,
+      fieldValues,
       encodingVersion: 1 as const,
       layerName: { und: layerName.trim().normalize('NFC') },
       mode: mode === 'none' ? ('text' as const) : ('recording' as const),
@@ -175,7 +199,7 @@ export function useDesktopManuscriptCreationController(
           ]),
         ).values(),
       ],
-      layerFieldValues: {},
+      layerFieldValues,
     };
     const operationId = globalThis.crypto.randomUUID();
     attempt.current = { input, operationId };
@@ -223,6 +247,12 @@ export function useDesktopManuscriptCreationController(
   };
   return {
     validationAttempt,
+    manuscriptDefinitions: definitions.filter((field) => field.targetType === 'manuscript'),
+    layerDefinitions: definitions.filter((field) => field.targetType === 'layer'),
+    fieldValues,
+    setFieldValues,
+    layerFieldValues,
+    setLayerFieldValues,
     name,
     setName,
     layerName,

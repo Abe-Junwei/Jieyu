@@ -3,7 +3,7 @@ title: ADR 0155 - 1d-1项目语言关系、默认语言与项目回执格式
 doc_type: adr
 status: accepted
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-04
 source_of_truth: decision-record
 depends_on:
   - ./0154-workspace-foundation-format-and-coordination.md
@@ -12,7 +12,9 @@ depends_on:
 
 # ADR 0155：1d-1精确DDL与格式合同
 
-接受本文的格式设计；尚未切换产品schema、冻结记录或创建／导入实现。用户本轮要求定稿精确DDL和格式ADR，不授权以打开旧文件做迁移。本文由[可运行探针](../../scripts/check-desktop-1d1-format-proposal.mjs)读取，验证完整候选schema和约束；产品业务与Electron交付另按1d-1任务验收。
+格式决定已进入实施：正式`schema.ts`与冻结记录切为37，采用本文唯一DDL和hash，不保留36运行分支或候选schema替换。用户明确没有历史数据、没有向后兼容需求；没有迁移器，固定36样本只用于拒绝／原字节保留反例。桌面旧JYB入口原已拒绝，按ADR-0086清除仅测试调用的批量建库残留；不将它另排为兼容功能。
+
+[可运行探针](../../scripts/check-desktop-1d1-format-proposal.mjs)从受控36夹具重建本文DDL并与正式37逐字核对；这是格式验证，不是打开用户文件的迁移。公开打开在取得身份前核项目唯一、名称、双角色非空、默认／正字法FK与回执项目归属；项目包在插入事务内复用同一业务核验，失败回滚。私有暂存库允许尚未填写的中间态，不从公开打开路径初始化它。完整产品与Electron退出仍按1d-1任务验收。
 
 ## 1. Research与选择
 

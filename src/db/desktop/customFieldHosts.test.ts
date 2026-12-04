@@ -14,8 +14,8 @@ import {
   removeFieldValue,
   setFieldValue,
 } from './customFields';
-import { callDesktopSession } from './desktopCall';
-import { openProject } from './openProject';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { replaceSettings } from './settings';
 
@@ -162,7 +162,9 @@ describe('custom field hosts', () => {
       }),
     ).toThrow('orthography-bridge is missing a required field');
     expect(count(db, 'SELECT COUNT(*) AS n FROM manuscripts')).toBe(1);
-    expect(count(db, 'SELECT COUNT(*) AS n FROM languages')).toBe(1);
+    expect(
+      count(db, "SELECT COUNT(*) AS n FROM languages WHERE id != 'synthetic-fixture-language'"),
+    ).toBe(1);
 
     const manuscriptField = definitions[1];
     const createdManuscript = project.manuscripts.create({

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { ProjectCreationHost } from './projectCreationHost';
 import { ProjectCreation } from './skeleton/projectCreation';
 import { CreationHistory } from './skeleton/projectCreationHistory';
@@ -15,16 +15,6 @@ import { callDesktopSession } from '../db/desktop/desktopCall';
 import { tryAcquireProjectLock, releaseProjectLock } from './skeleton/projectLock';
 import type { CreationAction, CreationReply, CreationAuthority } from './projectCreationTypes';
 
-vi.mock('../db/desktop/schema', async (original) => {
-  const actual = await original<typeof import('../db/desktop/schema')>();
-  const { loadDesktop1d1FormatProposal } =
-    await import('../../scripts/lib/desktop-1d1-format-proposal.mjs');
-  return {
-    ...actual,
-    DESKTOP_PROJECT_USER_VERSION: 37,
-    DESKTOP_PROJECT_SCHEMA_SQL: loadDesktop1d1FormatProposal().sql,
-  };
-});
 const roots: string[] = [];
 afterEach(() => {
   resetDesktopSessions();

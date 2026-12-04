@@ -1,0 +1,273 @@
+import { DesktopLayerCreationDialog } from '../components/desktop/DesktopLayerCreationDialog';
+import { useEffect, useRef, useState } from 'react';
+import {
+  createDesktopClient,
+  EDIT_OUTCOME_UNKNOWN,
+  type CustomFieldDefinition,
+  type MetadataSnapshot,
+} from '../app/desktopProjectReadPageAccess';
+import { readOpenProjectSession } from '../desktop/openProjectSession';
+import { readDesktopProjectHost, type DesktopReadHost } from '../desktop/projectReadHost';
+import { useToast } from '../contexts/ToastContext';
+import { dashboardTitle } from './desktopDashboardDisplay';
+import { validDesktopFields } from './desktopCustomFieldDraft';
+import { t, useLocale } from '../i18n';
+
+type Client = ReturnType<typeof createDesktopClient>;
+type Params = Parameters<Client['createLayer']>[1];
+interface Offer {
+  sessionId: string;
+  params: Params;
+  languages: MetadataSnapshot['objectLanguages'];
+  names: Map<string, Record<string, string>>;
+  definitions: CustomFieldDefinition[];
+}
+
+/** Only the language/required-field format gate; full layer settings remain in 1d-4. */
+export function useDesktopLayerCreation(input: {
+  sessionId: string | null;
+  desktopCall: DesktopReadHost['desktopCall'] | undefined;
+  manuscriptId: string | null;
+  refresh: () => Promise<unknown>;
+}) {
+  const locale = useLocale();
+  const { showToast } = useToast();
+  const latest = useRef(input);
+  latest.current = input;
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const [draft, setDraft] = useState<{
+    name: string;
+    language: string;
+    values: Record<string, unknown>;
+    validation: number;
+  }>({ name: '', language: '', values: {}, validation: 0 });
+  const { name, language, values, validation } = draft;
+  const patchDraft = (patch: Partial<typeof draft>) =>
+    setDraft((previous) => ({ ...previous, ...patch }));
+  const [busy, setBusy] = useState(false),
+    [unknown, setUnknown] = useState(false);
+  const control = useRef<{
+    flight: boolean;
+    live: boolean;
+    request: { offer: Offer; params: Params; id: string } | null;
+  }>({ flight: false, live: false, request: null });
+  const host = readDesktopProjectHost();
+  const current = (seen: Offer) =>
+    control.current.live &&
+    latest.current.sessionId === seen.sessionId &&
+    latest.current.manuscriptId === seen.params.manuscriptId &&
+    readOpenProjectSession() === seen.sessionId;
+  useEffect(() => {
+    const state = control.current;
+    state.live = true;
+    return () => {
+      state.live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!busy && !unknown) return;
+    const unload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', unload);
+    const stop = host?.onTextClose?.((token) => host.reportTextClose?.('stay', token));
+    return () => {
+      window.removeEventListener('beforeunload', unload);
+      stop?.();
+    };
+  }, [busy, unknown, host]);
+  const complete = async (seen: Offer) => {
+    if (!current(seen)) return;
+    setOffer(null);
+    setUnknown(false);
+    control.current.request = null;
+    try {
+      await latest.current.refresh();
+    } catch {
+      if (current(seen)) showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning');
+    }
+  };
+  const submit = async (seen: Offer, params: Params) => {
+    if (control.current.flight || !current(seen) || !latest.current.desktopCall) return;
+    control.current.flight = true;
+    setBusy(true);
+    const id = crypto.randomUUID();
+    control.current.request = { offer: seen, params: structuredClone(params), id };
+    try {
+      await createDesktopClient({ desktopCall: latest.current.desktopCall }).createLayer(
+        seen.sessionId,
+        params,
+        id,
+      );
+      await complete(seen);
+    } catch (error) {
+      if (current(seen)) {
+        setOffer(seen);
+        setUnknown(error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN);
+        showToast(
+          t(
+            locale,
+            error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN
+              ? 'app.metadata.unknown'
+              : 'app.desktopTranscription.layerActionFailed',
+          ),
+          'error',
+        );
+      }
+    } finally {
+      control.current.flight = false;
+      if (control.current.live) setBusy(false);
+    }
+  };
+  const check = async () => {
+    const saved = control.current.request;
+    if (!saved || control.current.flight || !current(saved.offer) || !latest.current.desktopCall)
+      return;
+    control.current.flight = true;
+    setBusy(true);
+    try {
+      const found = await createDesktopClient({
+        desktopCall: latest.current.desktopCall,
+      }).inspectLayerCreation(saved.offer.sessionId, saved.params, saved.id);
+      if (!current(saved.offer)) return;
+      if (found.status === 'committed') await complete(saved.offer);
+      else if (found.status === 'not-submitted') {
+        control.current.request = null;
+        setUnknown(false);
+      } else showToast(t(locale, 'app.metadata.unknown'), 'error');
+    } catch {
+      if (current(saved.offer)) showToast(t(locale, 'app.metadata.unknown'), 'error');
+    } finally {
+      control.current.flight = false;
+      if (control.current.live) setBusy(false);
+    }
+  };
+  const create = async (params: Params, role: 'object' | 'working') => {
+    const seen = latest.current;
+    if (
+      control.current.flight ||
+      offer !== null ||
+      seen.sessionId === null ||
+      seen.desktopCall === undefined ||
+      seen.manuscriptId === null
+    )
+      return;
+    control.current.flight = true;
+    setBusy(true);
+    let next: Offer | undefined;
+    try {
+      const client = createDesktopClient({ desktopCall: seen.desktopCall });
+      const [metadata, languages, definitions] = await Promise.all([
+        client.getManuscriptMetadata(seen.sessionId, seen.manuscriptId),
+        client.listLanguages(seen.sessionId),
+        client.listCustomFieldDefinitions(seen.sessionId),
+      ]);
+      const members =
+        params.contentType === 'point'
+          ? []
+          : role === 'object'
+            ? metadata.objectLanguages
+            : metadata.workingLanguages;
+      if (params.contentType !== 'point' && members.length === 0)
+        throw new Error('layer language is missing');
+      const defaultId = params.languageId ?? (members.length === 1 ? members[0]!.languageId : '');
+      next = {
+        sessionId: seen.sessionId,
+        params,
+        languages: members,
+        names: new Map(languages.map((item) => [item.id, item.name])),
+        definitions: definitions.filter((field) => field.targetType === 'layer' && field.required),
+      };
+      if (!current(next)) return;
+      setDraft({
+        name: dashboardTitle(params.name, locale),
+        language: defaultId,
+        values: params.fieldValues ?? {},
+        validation: 0,
+      });
+      if ((defaultId || params.contentType === 'point') && next.definitions.length === 0) {
+        control.current.flight = false;
+        await submit(next, { ...params, languageId: defaultId || null, languages: members });
+      } else setOffer(next);
+    } catch {
+      if (control.current.live && latest.current.sessionId === seen.sessionId)
+        showToast(t(locale, 'app.desktopTranscription.layerActionFailed'), 'error');
+    } finally {
+      control.current.flight = false;
+      if (control.current.live) setBusy(false);
+    }
+  };
+  const confirm = () => {
+    if (!offer || busy) return;
+    patchDraft({ validation: validation + 1 });
+    if (
+      !name.trim() ||
+      (offer.params.contentType !== 'point' && !language) ||
+      !validDesktopFields(offer.definitions, values)
+    ) {
+      showToast(t(locale, 'app.customFields.invalid'), 'error');
+      return;
+    }
+    void submit(offer, {
+      ...offer.params,
+      name: { und: name.trim().normalize('NFC') },
+      languageId: language || null,
+      languages: offer.languages,
+      fieldValues: values,
+    });
+  };
+  return {
+    create,
+    dialog:
+      offer && latest.current.desktopCall ? (
+        <DesktopLayerCreationDialog
+          host={{ desktopCall: latest.current.desktopCall }}
+          sessionId={offer.sessionId}
+          contentType={offer.params.contentType}
+          name={name}
+          onNameChange={(name) => patchDraft({ name })}
+          language={language}
+          onLanguageChange={(language) => patchDraft({ language })}
+          languages={offer.languages}
+          names={offer.names}
+          definitions={offer.definitions}
+          values={values}
+          onValuesChange={(values) => patchDraft({ values })}
+          busy={busy}
+          unknown={unknown}
+          validation={validation}
+          onSubmit={() => void (unknown ? check() : confirm())}
+          onClose={() => {
+            if (!busy && !unknown) {
+              setOffer(null);
+              control.current.request = null;
+            }
+          }}
+        />
+      ) : null,
+  };
+}
+
+export async function deletedLayerKeys(input: {
+  sessionId: string | null;
+  desktopCall: DesktopReadHost['desktopCall'] | undefined;
+  manuscriptId: string | null;
+}): Promise<string[] | null> {
+  if (input.sessionId === null || input.desktopCall === undefined || input.manuscriptId === null) {
+    return null;
+  }
+  try {
+    const deleted = await input.desktopCall(input.sessionId, 'layers.listDeleted', {});
+    if (!Array.isArray(deleted)) return [];
+    return deleted.flatMap((row) => {
+      if (typeof row !== 'object' || row === null) return [];
+      const item = row as { manuscriptId?: unknown; key?: unknown };
+      return item.manuscriptId === input.manuscriptId && typeof item.key === 'string'
+        ? [item.key]
+        : [];
+    });
+  } catch {
+    return null;
+  }
+}

@@ -1,5 +1,4 @@
 import type Database from 'better-sqlite3';
-import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import { readStringMap } from './stringMap';
 import { listDefinitions, writeRequiredFieldValues } from './customFields';
 import {
@@ -21,8 +20,6 @@ export interface MetadataSnapshot {
   definitionRevisions: Record<string, number>;
 }
 export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string): MetadataSnapshot {
-  if (DESKTOP_PROJECT_USER_VERSION < 37)
-    throw new Error('configured metadata format is unavailable');
   const table = kind === 'project' ? 'project' : 'manuscripts';
   const row = db
     .prepare(

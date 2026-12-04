@@ -225,7 +225,7 @@ function assertRef(
   rule: CustomFieldValueRule,
   exists: (ref: CustomFieldRef) => boolean,
 ): void {
-  const refs = rule.cardinality === 'many' ? refList(value) : [oneRef(value)];
+  const refs = rule.cardinality === 'many' ? parseCustomFieldReferences(value) : [oneRef(value)];
   if (rule.minItems !== null && refs.length < rule.minItems) {
     throw new Error('custom field value is invalid');
   }
@@ -248,7 +248,7 @@ function oneRef(value: unknown): CustomFieldRef {
   return refValue(value);
 }
 
-function refList(value: unknown): CustomFieldRef[] {
+export function parseCustomFieldReferences(value: unknown): CustomFieldRef[] {
   if (!Array.isArray(value)) throw new Error('custom field value is invalid');
   return value.map(refValue);
 }

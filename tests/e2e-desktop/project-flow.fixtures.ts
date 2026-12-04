@@ -52,7 +52,28 @@ export function desktopCall<T>(page: Page, sessionId: string, method: string, ar
   return page.evaluate(
     async (input) => {
       const host = (window as unknown as FlowWindow).jieyuDesktop;
-      return host.desktopCall(input.sessionId, input.method, input.args);
+      // Explicit fixture metadata for tests of older low-level primitives; production never supplies defaults.
+      type Metadata = {id:string;title:Record<string,string>;revision:number;objectLanguages:{languageId:string;orthographyId:string|null}[];workingLanguages:{languageId:string;orthographyId:string|null}[]};
+      let args=input.args;
+      if(input.method==='layers.create' && args && typeof args==='object') {
+        const layer=args as Record<string,unknown>;
+        if(layer.languageId===undefined && layer.contentType!=='point') {
+          const metadata=await host.desktopCall(input.sessionId,'manuscripts.metadata.get',{id:layer.manuscriptId}) as Metadata;
+          const members=layer.contentType==='transcription'?metadata.objectLanguages:metadata.workingLanguages;
+          if(!members[0]) throw new Error('native layer fixture must declare manuscript languages');
+          args={...layer,languageId:members[0].languageId,languages:members};
+        }
+      }
+      const result=await host.desktopCall(input.sessionId, input.method, args);
+      if(input.method==='manuscripts.create' || input.method==='manuscripts.createText') {
+        const manuscript=result as {id:string};
+        const project=await host.desktopCall(input.sessionId,'project.get',{}) as {id:string};
+        const metadata=await host.desktopCall(input.sessionId,'project.metadata.get',{id:project.id}) as Metadata;
+        const created=await host.desktopCall(input.sessionId,'manuscripts.metadata.get',{id:manuscript.id}) as Metadata;
+        if(!created.objectLanguages.length || !created.workingLanguages.length)
+          await host.desktopCall(input.sessionId,'manuscripts.metadata.update',{id:created.id,expectedRevision:created.revision,operationId:crypto.randomUUID(),patch:{title:created.title,objectLanguages:metadata.objectLanguages,workingLanguages:metadata.workingLanguages,newLanguages:[]}});
+      }
+      return result;
     },
     { sessionId, method, args },
   ) as Promise<T>;
@@ -76,18 +97,22 @@ export async function rememberChosenSession(app: ElectronApplication): Promise<v
     const electron = main as unknown as {
       ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> };
     };
-    const original = electron.ipcMain._invokeHandlers.get('desktop:choose-folder');
-    if (original === undefined) throw new Error('choose-folder handler missing');
-    electron.ipcMain._invokeHandlers.set('desktop:choose-folder', async (...args) => {
-      const opened = await original(...args);
-      (globalThis as { flowSession?: unknown }).flowSession = opened;
-      return opened;
-    });
+    for (const channel of ['desktop:choose-folder','desktop:choose-existing-project']) {
+      const original=electron.ipcMain._invokeHandlers.get(channel);
+      if(!original) throw new Error(`${channel} handler missing`);
+      electron.ipcMain._invokeHandlers.set(channel,async(...args)=>{
+        (globalThis as {flowSession?:unknown}).flowSession=undefined;
+        const opened=await original(...args);
+        (globalThis as {flowSession?:unknown}).flowSession=opened;
+        return opened;
+      });
+    }
   });
 }
 
 
-export function chosenSessionId(app: ElectronApplication): Promise<string> {
+export async function chosenSessionId(app: ElectronApplication): Promise<string> {
+  await expect.poll(() => app.evaluate(() => (globalThis as {flowSession?: {sessionId?: string}}).flowSession?.sessionId ?? null)).not.toBeNull();
   return app.evaluate(() => {
     const opened = (globalThis as { flowSession?: { sessionId?: string; cancelled?: boolean } })
       .flowSession;
@@ -143,6 +168,7 @@ export async function waitForAudio(page: Page): Promise<void> {
 
 export async function documentAction(page:Page, action:RegExp):Promise<void> {
   await page.locator('.desktop-tx-bar').getByRole('button',{name:action}).click();
+  if (action.test('New text manuscript') || action.test('新建文字稿')) await prepareManuscriptForm(page);
 }
 
 export async function openWaveformZoom(page: Page) {
@@ -150,4 +176,11 @@ export async function openWaveformZoom(page: Page) {
   if (await control.count() && await control.getAttribute('open') === null) {
     await control.locator('summary').click();
   }
+}
+
+export async function prepareManuscriptForm(page: Page) {
+  const dialog=page.getByRole('dialog', {name: /^(New manuscript|新建文稿)$/});
+  await dialog.getByLabel(/^(Starting text layer name \(required\)|起始文本层名称（必填）)$/).fill('Transcription');
+  const defaults=dialog.getByLabel(/^(Default language \(choose one\)|默认语言（必选一种）)$/);
+  if (await defaults.count() && await defaults.inputValue() === '') await defaults.selectOption({index:1});
 }

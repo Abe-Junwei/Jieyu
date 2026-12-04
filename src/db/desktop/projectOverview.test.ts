@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createDesktopClient } from './client';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import type { ProjectOverview } from './projectOverview';
 
@@ -50,7 +50,10 @@ it('reads an empty project without writing or fabricating configured languages a
   f.db.exec('PRAGMA query_only=ON');
   try {
     const result = await f.read();
-    expect(result.project).toMatchObject({ languages: null, metadataRevision: null });
+    expect(result.project).toMatchObject({
+      languages: { object: [], working: [] },
+      metadataRevision: 0,
+    });
     expect(result.manuscripts).toEqual([]);
     expect(result.recordings).toMatchObject({ count: 0, durationSeconds: 0 });
     expect(result.progress).toEqual({
@@ -84,7 +87,7 @@ it('counts committed Unicode-trimmed text, excludes drafts and sums quantities r
   const result = await f.read();
   expect(row(result, a.manuscript.id)).toMatchObject({
     kind: 'text',
-    lastActivityAt: null,
+    lastActivityAt: expect.any(String),
     progress: { state: 'known', filled: 1, total: 3, percent: 33 },
   });
   expect(row(result, b.manuscript.id).progress).toMatchObject({
@@ -354,4 +357,36 @@ it('rejects unknown payload fields and stale sessions through the registered bou
   ).toThrow();
   resetDesktopSessions();
   expect(() => callDesktopSession(f.sessionId, 'project.overview', {})).toThrow();
+});
+
+it('persists content and destructive undo/redo activity without treating reads or failures as edits', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-04T10:00:00.000Z'));
+    const f = fixture();
+    const a = await text(f);
+    const u = await unit(f, a.layer.id, 'before');
+    const activity = async () => row(await f.read(), a.manuscript.id).lastActivityAt;
+    vi.setSystemTime(new Date('2026-12-04T11:00:00.000Z'));
+    await f.client.updateUnitText(f.sessionId, { unitId: u.id, text: 'after' });
+    expect(await activity()).toBe('2026-12-04T11:00:00.000Z');
+    vi.setSystemTime(new Date('2026-12-04T12:00:00.000Z'));
+    await f.client.deleteUnit(f.sessionId, u.id);
+    expect(await activity()).toBe('2026-12-04T12:00:00.000Z');
+    vi.setSystemTime(new Date('2026-12-04T13:00:00.000Z'));
+    await f.client.undoStep(f.sessionId, a.manuscript.id);
+    expect(await activity()).toBe('2026-12-04T13:00:00.000Z');
+    vi.setSystemTime(new Date('2026-12-04T14:00:00.000Z'));
+    await f.client.redoStep(f.sessionId, a.manuscript.id);
+    expect(await activity()).toBe('2026-12-04T14:00:00.000Z');
+    vi.setSystemTime(new Date('2026-12-04T15:00:00.000Z'));
+    await expect(
+      f.client.updateUnitText(f.sessionId, { unitId: u.id, text: 'must fail' }),
+    ).rejects.toThrow();
+    expect(await activity()).toBe('2026-12-04T14:00:00.000Z');
+    await f.client.reopen(f.sessionId);
+    expect(await activity()).toBe('2026-12-04T14:00:00.000Z');
+  } finally {
+    vi.useRealTimers();
+  }
 });

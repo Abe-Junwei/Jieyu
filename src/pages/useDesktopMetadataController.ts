@@ -1,3 +1,4 @@
+import { validDesktopFields } from './desktopCustomFieldDraft';
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
@@ -116,11 +117,11 @@ export function useDesktopMetadataController(
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', unload);
-    const stop = host.onTextClose?.(() => {
+    const stop = host.onTextClose?.((token) => {
       if (dirty || busy || unknown) {
         if (!unknown) setLeaving(true);
-        host.reportTextClose?.('stay');
-      } else host.reportTextClose?.('saved');
+        host.reportTextClose?.('stay', token);
+      } else host.reportTextClose?.('saved', token);
     });
     return () => {
       window.removeEventListener('beforeunload', unload);
@@ -147,6 +148,11 @@ export function useDesktopMetadataController(
     if (!name.trim() || lists.object.length === 0 || lists.working.length === 0) {
       setLeaving(false);
       showToast(t(locale, 'app.metadata.required'), 'error');
+      return;
+    }
+    if (!validDesktopFields(definitions, fieldValues)) {
+      setLeaving(false);
+      showToast(t(locale, 'app.customFields.invalid'), 'error');
       return;
     }
     const titleKey =

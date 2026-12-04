@@ -4,7 +4,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
-import { buildCreationCandidateApp } from './creation-candidate-app';
+import { buildCreationTestApp } from './creation-test-app';
 const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-1 project creation form ${locale}`, async () => {
@@ -14,7 +14,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const profile = path.join(root, 'profile');
     const parent = path.join(root, 'projects');
     fs.mkdirSync(parent);
-    const entry = enabled ? await buildCreationCandidateApp(output) : undefined;
+    const entry = enabled ? await buildCreationTestApp(output) : undefined;
     let app = await launch('creation-form', profile, undefined, undefined, locale, entry);
     const labels =
       locale === 'zh-CN'
@@ -657,6 +657,32 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         path: path.resolve(`test-results/creation-form-${locale}-unknown-active.png`),
         animations: 'disabled',
       });
+      await app.evaluate((main) => {
+        const { ipcMain } = main as unknown as {
+          ipcMain: {
+            on: (name: string, callback: (event: unknown, result: unknown) => void) => void;
+          };
+        };
+        (globalThis as { creationCloseReports?: string[] }).creationCloseReports = [];
+        ipcMain.on('desktop:flush-close-result', (_event, result) => {
+          (globalThis as { creationCloseReports?: string[] }).creationCloseReports?.push(
+            String(result),
+          );
+        });
+      });
+      const activeWindow = await app.browserWindow(page);
+      await activeWindow.evaluate((win) => win.close());
+      await expect
+        .poll(() =>
+          app.evaluate(
+            () => (globalThis as { creationCloseReports?: string[] }).creationCloseReports ?? [],
+          ),
+        )
+        .toContain('stay');
+      expect(await activeWindow.evaluate((win) => win.isDestroyed())).toBe(false);
+      // This last state is a synthetic active creator with no worker to finish it.
+      // Dispose only the isolated test window after proving the real close guard refused.
+      await activeWindow.evaluate((win) => win.destroy());
     } finally {
       await app.close();
       fs.rmSync(root, { recursive: true, force: true });

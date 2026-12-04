@@ -1,0 +1,178 @@
+import type Database from 'better-sqlite3';
+import { requireDefinition } from './customFields';
+import {
+  CUSTOM_FIELD_TARGETS,
+  type CustomFieldRef,
+  type CustomFieldTarget,
+} from './customFieldValidation';
+
+export interface CustomReferenceCandidate {
+  ref: CustomFieldRef;
+  label: Record<string, string>;
+  context: Record<string, string>;
+}
+export interface CustomReferencePage {
+  definitionRevision: number;
+  entries: CustomReferenceCandidate[];
+  next: number | null;
+  selected: CustomReferenceCandidate[];
+}
+export interface CustomReferenceSearch {
+  definitionId: string;
+  query: string;
+  offset: number;
+  selected?: CustomFieldRef[];
+}
+interface Source {
+  from: string;
+  id?: string;
+  label: string;
+  context?: string;
+  where?: string;
+  unitId?: string;
+  lexemeId?: string;
+}
+const ACTIVE_LAYER = 'a.deleted_at IS NULL AND m.deleted_at IS NULL';
+const UNIT_FROM =
+  'units a JOIN layers l ON l.id=a.layer_id JOIN manuscripts m ON m.id=l.manuscript_id';
+const UNIT_CONTEXT = 'm.title_json';
+const SOURCES: Record<CustomFieldTarget, Source> = {
+  project: { from: 'project a', label: 'a.title_json' },
+  manuscript: { from: 'manuscripts a', label: 'a.title_json', where: 'a.deleted_at IS NULL' },
+  layer: {
+    from: 'layers a JOIN manuscripts m ON m.id=a.manuscript_id',
+    label: 'a.name_json',
+    context: 'm.title_json',
+    where: ACTIVE_LAYER,
+  },
+  unit: {
+    from: UNIT_FROM,
+    label:
+      "COALESCE((SELECT body FROM unit_texts WHERE unit_id=a.id ORDER BY layer_id LIMIT 1),'')",
+    context: UNIT_CONTEXT,
+    where: 'l.deleted_at IS NULL AND m.deleted_at IS NULL',
+  },
+  media: { from: 'media a', label: 'a.filename', where: 'a.deleted_at IS NULL' },
+  source: { from: 'sources a', label: 'a.label', context: 'a.external_id' },
+  speaker: { from: 'speakers a', label: 'a.name' },
+  note: { from: 'notes a', label: 'a.content_json', where: "a.attachment='active'" },
+  conversation: { from: 'conversations a', label: 'a.title', where: 'COALESCE(a.archived,0)=0' },
+  message: {
+    from: 'messages a JOIN conversations c ON c.id=a.conversation_id',
+    label: 'a.body',
+    context: 'c.title',
+    where: 'COALESCE(c.archived,0)=0',
+  },
+  language: { from: 'languages a', label: 'a.name_json' },
+  orthography: {
+    from: 'orthographies a JOIN languages l ON l.id=a.language_id',
+    label: 'a.name_json',
+    context: 'l.name_json',
+  },
+  'orthography-bridge': { from: 'orthography_bridges a', label: "COALESCE(a.name_json,'{}')" },
+  lexeme: {
+    from: 'lexemes a',
+    label: "json_extract(a.entry_json,'$.headword')",
+    where: "a.kind='entry'",
+  },
+  'lexeme-sense': {
+    from: "lexemes a, json_each(a.entry_json,'$.senses') e",
+    id: "json_extract(e.value,'$.id')",
+    label: "json_extract(e.value,'$.definitions[0].text')",
+    context: "json_extract(a.entry_json,'$.headword')",
+    lexemeId: 'a.id',
+    where: "a.kind='entry'",
+  },
+  'analysis-node': {
+    from: `${UNIT_FROM}, json_each(a.analysis_graph_json,'$.nodes') e`,
+    id: "json_extract(e.value,'$.id')",
+    label: "json_extract(e.value,'$.label')",
+    context: UNIT_CONTEXT,
+    unitId: 'a.id',
+    where: 'l.deleted_at IS NULL AND m.deleted_at IS NULL',
+  },
+  'analysis-relation': {
+    from: `${UNIT_FROM}, json_each(a.analysis_graph_json,'$.relations') e`,
+    id: "json_extract(e.value,'$.id')",
+    label: "json_extract(e.value,'$.label')",
+    context: UNIT_CONTEXT,
+    unitId: 'a.id',
+    where: 'l.deleted_at IS NULL AND m.deleted_at IS NULL',
+  },
+};
+function label(value: unknown): Record<string, string> {
+  if (typeof value !== 'string' || value === '') return {};
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (
+      parsed !== null &&
+      typeof parsed === 'object' &&
+      !Array.isArray(parsed) &&
+      Object.values(parsed).every((item) => typeof item === 'string')
+    )
+      return parsed as Record<string, string>;
+  } catch {
+    /* A normal title or transcript is not JSON. */
+  }
+  return { und: value };
+}
+interface ReferenceRow {
+  type: CustomFieldTarget;
+  id: string;
+  label: unknown;
+  context: unknown;
+  unit_id: string | null;
+  lexeme_id: string | null;
+}
+function sourceSql(type: CustomFieldTarget): string {
+  const source = SOURCES[type];
+  return `SELECT '${type}' AS type, ${source.id ?? 'a.id'} AS id, ${source.label} AS label,
+    ${source.context ?? 'NULL'} AS context, ${source.unitId ?? 'NULL'} AS unit_id, ${source.lexemeId ?? 'NULL'} AS lexeme_id
+    FROM ${source.from} WHERE ${source.where ?? '1'}`;
+}
+function candidate(row: ReferenceRow): CustomReferenceCandidate {
+  return {
+    ref: {
+      targetType: row.type,
+      targetId: row.id,
+      ...(row.unit_id === null ? {} : { unitId: row.unit_id }),
+      ...(row.lexeme_id === null ? {} : { lexemeId: row.lexeme_id }),
+    },
+    label: label(row.label),
+    context: label(row.context),
+  };
+}
+/** Only trusted source expressions above enter SQL; renderer supplies a definition, query and page. */
+export function searchCustomReferences(
+  db: InstanceType<typeof Database>,
+  input: CustomReferenceSearch,
+): CustomReferencePage {
+  return db.transaction(() => {
+    const definition = requireDefinition(db, input.definitionId);
+    if (definition.fieldType !== 'ref') throw new Error('field is not a reference');
+    const targets = definition.targetTypes ?? CUSTOM_FIELD_TARGETS;
+    const selected = (input.selected ?? []).map((ref) => {
+      const row = db
+        .prepare(
+          `SELECT * FROM (${sourceSql(ref.targetType)}) WHERE id=? AND unit_id IS ? AND lexeme_id IS ?`,
+        )
+        .get(ref.targetId, ref.unitId ?? null, ref.lexemeId ?? null) as ReferenceRow | undefined;
+      return row === undefined ? { ref, label: {}, context: {} } : candidate(row);
+    });
+    const union = targets.map(sourceSql).join(' UNION ALL ');
+    if (union === '')
+      return { definitionRevision: definition.revision, entries: [], next: null, selected };
+    const term = `%${input.query.trim().replace(/[\\%_]/g, '\\$&')}%`;
+    const rows = db
+      .prepare(
+        `SELECT * FROM (${union}) WHERE id IS NOT NULL AND (COALESCE(label,'') LIKE ? ESCAPE '\\' OR COALESCE(context,'') LIKE ? ESCAPE '\\') ORDER BY type,id,COALESCE(unit_id,''),COALESCE(lexeme_id,'') LIMIT 51 OFFSET ?`,
+      )
+      .all(term, term, input.offset) as ReferenceRow[];
+    return {
+      definitionRevision: definition.revision,
+      next: rows.length > 50 ? input.offset + 50 : null,
+      entries: rows.slice(0, 50).map(candidate),
+      selected,
+    };
+  })();
+}

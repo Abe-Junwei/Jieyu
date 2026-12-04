@@ -7,16 +7,6 @@ import { ProjectCreation } from './projectCreation';
 import { CreationFiles, identity } from './projectCreationFiles';
 import { CreationHistory } from './projectCreationHistory';
 
-vi.mock('../../db/desktop/schema', async (original) => {
-  const actual = await original<typeof import('../../db/desktop/schema')>();
-  const { loadDesktop1d1FormatProposal } =
-    await import('../../../scripts/lib/desktop-1d1-format-proposal.mjs');
-  return {
-    ...actual,
-    DESKTOP_PROJECT_USER_VERSION: 37,
-    DESKTOP_PROJECT_SCHEMA_SQL: loadDesktop1d1FormatProposal().sql,
-  };
-});
 const roots: string[] = [];
 afterEach(() => {
   vi.restoreAllMocks();

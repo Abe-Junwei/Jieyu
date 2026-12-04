@@ -1,3 +1,6 @@
+import { checkCustomReferenceSearch, checkAnnotationImportFields } from './desktopInputChecks';
+import type { CustomReferencePage, CustomReferenceSearch } from './customFieldReferences';
+import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
 import type { MetadataUpdate } from './projectMetadata';
 import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
@@ -88,7 +91,6 @@ import type {
   RecordingDeletion,
 } from './manuscripts';
 import type { DeletedMedia, Media, MediaCreate } from './media';
-import type { RecordingRegistration, RegisteredRecording } from './registerRecording';
 import type {
   RecordingAttach,
   RecordingClipRef,
@@ -462,7 +464,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
   };
 }
 
-function checkLayerCreate(input: Record<string, unknown>): LayerCreate {
+function checkLayerCreate(input: Record<string, unknown>): LayerCreate & { operationId?: string } {
   knownKeys(input, [
     'manuscriptId',
     'key',
@@ -476,6 +478,7 @@ function checkLayerCreate(input: Record<string, unknown>): LayerCreate {
     'sortOrder',
     'fieldValues',
     'hosts',
+    'operationId',
   ]);
   return {
     manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
@@ -1556,6 +1559,8 @@ function historyRequest(input: Record<string, unknown>): HistoryRequest & { oper
 }
 
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'annotationImport',
+  'layerCreate',
   'manuscriptDelete',
   'autoSegment',
   'createUntimed',
@@ -2329,13 +2334,19 @@ function exportManuscript(input: Record<string, unknown>): {
 function exchangeImport(input: Record<string, unknown>): {
   grantId: string;
   rolesGrantId?: string;
+  configuration?: AnnotationImportFields;
+  operationId?: string;
 } {
-  knownKeys(input, ['grantId', 'rolesGrantId']);
+  knownKeys(input, ['grantId', 'rolesGrantId', 'configuration', 'operationId']);
   const rolesGrantId =
     input.rolesGrantId === undefined
       ? undefined
       : requiredString(input.rolesGrantId, 'rolesGrantId');
   return {
+    ...editOperationId(input),
+    ...(input.configuration === undefined
+      ? {}
+      : { configuration: checkAnnotationImportFields(input.configuration) }),
     grantId: requiredString(input.grantId, 'grantId'),
     ...(rolesGrantId === undefined ? {} : { rolesGrantId }),
   };
@@ -2423,7 +2434,10 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {};
   }),
-  'layers.create': spec<'clear', LayerCreate, Layer>('clear', checkLayerCreate),
+  'layers.create': spec<'clear', LayerCreate & { operationId?: string }, Layer>(
+    'clear',
+    checkLayerCreate,
+  ),
   'layers.list': spec<'keep', { manuscriptId: string }, Layer[]>('keep', (input) => ({
     manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
   })),
@@ -2653,44 +2667,7 @@ export const desktopOperations = {
     duration: requiredNumber(input.duration, 'duration'),
     ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
   })),
-  'recordings.register': spec<'clear', RecordingRegistration, RegisteredRecording>(
-    'clear',
-    (input) => {
-      knownKeys(input, [
-        'filename',
-        'relpath',
-        'sha256',
-        'duration',
-        'title',
-        'layerKey',
-        'layerName',
-        'tierType',
-        'contentType',
-      ]);
-      const layer =
-        input.layerKey === undefined &&
-        input.layerName === undefined &&
-        input.tierType === undefined &&
-        input.contentType === undefined
-          ? {}
-          : {
-              layerKey: requiredString(input.layerKey, 'layerKey'),
-              layerName: stringMap(input.layerName, 'layerName'),
-              tierType: requiredString(input.tierType, 'tierType'),
-              contentType: requiredString(input.contentType, 'contentType'),
-            };
-      return {
-        relpath: requiredString(input.relpath, 'relpath'),
-        sha256: requiredString(input.sha256, 'sha256'),
-        duration: requiredNumber(input.duration, 'duration'),
-        title: stringMap(input.title, 'title'),
-        ...(input.filename === undefined
-          ? {}
-          : { filename: requiredString(input.filename, 'filename') }),
-        ...layer,
-      };
-    },
-  ),
+
   'recordings.createPair': spec<'clear', RecordingPairInput, RecordingPair>('clear', (input) => {
     knownKeys(input, ['hostLayerId', 'kind', 'audioName', 'textName']);
     return {
@@ -3623,6 +3600,10 @@ export const desktopOperations = {
         : { lexemeId: requiredString(input.lexemeId, 'lexemeId') }),
     };
   }),
+  'customFields.searchReferences': spec<'keep', CustomReferenceSearch, CustomReferencePage>(
+    'keep',
+    checkCustomReferenceSearch,
+  ),
   'customFields.listDefinitions': spec<'keep', Record<string, never>, CustomFieldDefinition[]>(
     'keep',
     (input) => {
@@ -3799,7 +3780,21 @@ export const desktopOperations = {
     'clear',
     analysisMerge,
   ),
-  'exchange.importFile': spec<'clear', { grantId: string; rolesGrantId?: string }, ImportResult>(
+  'exchange.releaseImport': spec<
+    'keep',
+    { grantId: string; rolesGrantId?: string },
+    { released: true }
+  >('keep', (raw) => {
+    const value = raw;
+    knownKeys(value, ['grantId', 'rolesGrantId']);
+    return {
+      grantId: requiredString(value.grantId, 'grantId'),
+      ...(value.rolesGrantId === undefined
+        ? {}
+        : { rolesGrantId: requiredString(value.rolesGrantId, 'rolesGrantId') }),
+    };
+  }),
+  'exchange.importFile': spec<'clear', ReturnType<typeof exchangeImport>, ImportResult>(
     'clear',
     exchangeImport,
   ),

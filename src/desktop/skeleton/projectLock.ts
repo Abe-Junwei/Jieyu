@@ -20,9 +20,12 @@ type HeldLock = {
 
 const heldByFolder = new Map<string, HeldLock>();
 
-export function tryAcquireProjectLock(projectDir: string): ProjectLockResult {
+export function tryAcquireProjectLock(
+  projectDir: string,
+  options: { createFolder?: boolean } = {},
+): ProjectLockResult {
   const folder = path.resolve(projectDir);
-  fs.mkdirSync(folder, { recursive: true });
+  if (options.createFolder !== false) fs.mkdirSync(folder, { recursive: true });
   if (heldByFolder.has(folder)) return { ok: false, reason: 'busy' };
   const lockDir = path.join(folder, PROJECT_LOCK_NAME);
   for (let attempt = 0; attempt < 3; attempt += 1) {

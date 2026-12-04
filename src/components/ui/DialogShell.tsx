@@ -14,6 +14,7 @@ interface DialogShellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
   titleClassName?: string;
   actions?: ReactNode;
   footer?: ReactNode;
+  feedback?: ReactNode;
   compact?: boolean;
   wide?: boolean;
   children: ReactNode;
@@ -31,6 +32,7 @@ export function DialogShell({
   titleClassName,
   actions,
   footer,
+  feedback,
   compact = false,
   wide = false,
   children,
@@ -84,6 +86,7 @@ export function DialogShell({
         </div>
       ) : null}
       <div className={joinClassNames('dialog-body', bodyClassName)}>{children}</div>
+      {feedback}
       {footer ? (
         <div className={joinClassNames('dialog-footer', footerClassName)}>{footer}</div>
       ) : null}

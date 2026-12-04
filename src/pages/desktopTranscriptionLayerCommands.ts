@@ -186,6 +186,7 @@ export function layerCreateParams(input: {
   links: readonly { layerId: string; hostLayerId: string; isPreferred?: boolean }[];
   deletedKeys: readonly string[];
 }) {
+  if (input.manuscriptId === null) throw new Error('manuscript is missing');
   if (input.kind === 'point') {
     const prefix = 'pt';
     const taken = new Set([

@@ -125,8 +125,8 @@ export function DesktopDashboardDeleteDialog({
       }
     };
     window.addEventListener('beforeunload', unload);
-    const stop = host.onTextClose?.(() =>
-      host.reportTextClose?.(busy || unknown ? 'stay' : 'saved'),
+    const stop = host.onTextClose?.((token) =>
+      host.reportTextClose?.(busy || unknown ? 'stay' : 'saved', token),
     );
     return () => {
       window.removeEventListener('beforeunload', unload);

@@ -12,7 +12,6 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { strToU8, zipSync } from 'fflate';
 
 const { JSDOM } = createRequire(import.meta.url)('jsdom') as {
   JSDOM: new (html: string) => { window: { DOMParser: typeof DOMParser } };
@@ -21,8 +20,8 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
 import { segmentUnitWords } from './analysisRestore';
 import { createDefinition } from './customFields';
-import { importForeignFile } from './foreignImport';
-import { openProject } from './openProject';
+import { importAnnotationFixture as importForeignFile } from '../../test/desktopAnnotationFixture';
+import { openConfiguredFixture as openProject } from '../../test/desktopConfiguredFixture';
 import { exportDesktopJym, importDesktopJym } from './projectExchange';
 import { listUnits } from './units';
 
@@ -39,6 +38,19 @@ afterEach(() => {
 });
 
 describe('foreign file import', () => {
+  it('rejects obsolete JYB without creating project folders or changing the source', () => {
+    const parent = mkdtempSync(join(tmpdir(), 'jieyu-obsolete-jyb-'));
+    roots.push(parent);
+    const file = join(parent, 'sample.jyb');
+    const bytes = Buffer.from('obsolete JYB container');
+    writeFileSync(file, bytes);
+    expect(() => importForeignFile({ folder: parent, file })).toThrow(
+      'import extension is unsupported',
+    );
+    expect(readdirSync(parent)).toEqual(['sample.jyb']);
+    expect(readFileSync(file)).toEqual(bytes);
+  });
+
   it('writes a TextGrid sentence into the open project', () => {
     const project = library();
     const source = join(rootOf(project), 'source');
@@ -51,7 +63,7 @@ describe('foreign file import', () => {
         file: join(source, 'kept.TextGrid'),
         roles: join(source, 'roles.txt'),
       }),
-    ).toMatchObject({ paths: [project], written: 1 });
+    ).toMatchObject({ written: 1 });
     expect(texts(project)).toEqual(['kept sentence']);
     expect(
       existsSync(sourceFile(project, readFileSync(join(source, 'kept.TextGrid')), '.textgrid')),
@@ -72,7 +84,7 @@ describe('foreign file import', () => {
         file: join(source, 'kept.TextGrid'),
         roles: join(source, 'roles.txt'),
       }),
-    ).toMatchObject({ paths: [project], written: 1 });
+    ).toMatchObject({ written: 1 });
     expect(texts(project)).toEqual(['kept sentence']);
   });
 
@@ -256,32 +268,6 @@ describe('foreign file import', () => {
     } finally {
       globalThis.DOMParser = saved;
     }
-  });
-
-  it('creates one folder per JYB project and refuses a field that does not fit', () => {
-    const parent = mkdtempSync(join(tmpdir(), 'jieyu-foreign-jyb-'));
-    roots.push(parent);
-    const audio = Buffer.from('synthetic-chain');
-    const digest = createHash('sha256').update(audio).digest('hex');
-    const packed = jyb({
-      name: 'Sample',
-      digest,
-      audio,
-      extra: false,
-    });
-    expect(importForeignFile({ folder: parent, file: packed }).paths).toEqual([
-      join(parent, 'Sample'),
-    ]);
-    expect(texts(join(parent, 'Sample'))).toEqual(['kept sentence']);
-
-    const bad = jyb({ name: 'Other', digest, audio, extra: true });
-    const extra = importForeignFile({ folder: parent, file: bad });
-    expect(extra.paths).toEqual([join(parent, 'Other')]);
-    expect(extra.unprojected).toContainEqual({
-      name: 'Other/media_items.timelineKind',
-      reason: 'import field does not fit',
-    });
-    expect(texts(join(parent, 'Other'))).toEqual(['kept sentence']);
   });
 
   it('keeps a second copy of the same recording and the first manuscript', () => {
@@ -474,93 +460,6 @@ describe('foreign file import', () => {
     expect(readFileSync(join(project, 'attachments/objects', digest)).equals(picture)).toBe(true);
   });
 
-  it('keeps each JYB sentence on the manuscript named by its layer', () => {
-    const parent = mkdtempSync(join(tmpdir(), 'jieyu-foreign-jyb-'));
-    roots.push(parent);
-    const first = Buffer.from('synthetic-chain');
-    const second = Buffer.from('synthetic-other');
-    const firstDigest = createHash('sha256').update(first).digest('hex');
-    const secondDigest = createHash('sha256').update(second).digest('hex');
-    const library = {
-      projects: [
-        {
-          name: 'Sample',
-          collections: {
-            media_items: [
-              { id: 'media-1', filename: 'a.wav', duration: 1, contentSha256: firstDigest },
-              { id: 'media-2', filename: 'b.wav', duration: 1, contentSha256: secondDigest },
-            ],
-            texts: [
-              { id: 'text-1', title: { und: 'One' } },
-              { id: 'text-2', title: { und: 'Two' } },
-            ],
-            tier_definitions: [
-              {
-                id: 'layer-1',
-                textId: 'text-1',
-                key: 'tx',
-                name: { und: 'A' },
-                contentType: 'transcription',
-                tierType: 'time-aligned',
-              },
-              {
-                id: 'layer-2',
-                textId: 'text-2',
-                key: 'tx',
-                name: { und: 'B' },
-                contentType: 'transcription',
-                tierType: 'time-aligned',
-              },
-            ],
-            layer_units: [
-              {
-                mediaId: 'media-1',
-                layerId: 'layer-1',
-                startTime: 0,
-                endTime: 1,
-                text: 'first sentence',
-              },
-              {
-                mediaId: 'media-2',
-                layerId: 'layer-2',
-                startTime: 0,
-                endTime: 1,
-                text: 'second sentence',
-              },
-            ],
-          },
-        },
-      ],
-    };
-    const packed = join(parent, 'sample.jyb');
-    writeFileSync(
-      packed,
-      zipSync({
-        mimetype: strToU8('application/vnd.jieyu.jyb'),
-        'data/library.json': strToU8(JSON.stringify(library)),
-        'media/media-1': new Uint8Array(first),
-        'media/media-2': new Uint8Array(second),
-      }),
-    );
-    expect(importForeignFile({ folder: parent, file: packed }).written).toBe(2);
-    const opened = openProject(join(parent, 'Sample'));
-    const rows = opened.db
-      .prepare(
-        `SELECT manuscripts.title_json AS title, unit_texts.body AS text
-         FROM manuscripts
-         JOIN layers ON layers.manuscript_id = manuscripts.id
-         JOIN units ON units.layer_id = layers.id
-         JOIN unit_texts ON unit_texts.unit_id = units.id
-         ORDER BY manuscripts.title_json`,
-      )
-      .all() as Array<{ title: string; text: string }>;
-    opened.close();
-    expect(rows).toEqual([
-      { title: JSON.stringify({ und: 'One' }), text: 'first sentence' },
-      { title: JSON.stringify({ und: 'Two' }), text: 'second sentence' },
-    ]);
-  });
-
   it('does not publish imported sources through a symlink outside the project', () => {
     const root = mkdtempSync(join(tmpdir(), 'jieyu-import-sources-'));
     roots.push(root);
@@ -660,42 +559,6 @@ describe('foreign file import', () => {
     } finally {
       project.close();
     }
-  });
-
-  it('reports JYB units whose layer cannot be projected', () => {
-    const folder = mkdtempSync(join(tmpdir(), 'jieyu-import-jyb-'));
-    roots.push(folder);
-    const file = join(folder, 'sample.jyb');
-    writeFileSync(
-      file,
-      zipSync({
-        mimetype: strToU8('application/vnd.jieyu.jyb'),
-        'data/library.json': strToU8(
-          JSON.stringify({
-            projects: [
-              {
-                name: 'imported',
-                collections: {
-                  layer_units: [
-                    {
-                      id: 'u1',
-                      mediaId: 'm1',
-                      layerId: 'missing',
-                      startTime: 0,
-                      endTime: 1,
-                      text: 'orphan sentence',
-                    },
-                  ],
-                },
-              },
-            ],
-          }),
-        ),
-      }),
-    );
-    const result = importForeignFile({ folder, file });
-    expect(result.written).toBe(0);
-    expect(result.unprojected.length).toBeGreaterThan(0);
   });
 });
 
@@ -859,52 +722,4 @@ function flex(): string {
     </phrases></paragraph></paragraphs>
   </interlinear-text>
 </document>`;
-}
-
-function jyb(input: { name: string; digest: string; audio: Buffer; extra: boolean }): string {
-  const media: Record<string, unknown> = {
-    id: 'media-1',
-    filename: 'clip.wav',
-    duration: 1,
-    contentSha256: input.digest,
-  };
-  if (input.extra) media.timelineKind = 'acoustic';
-  const library = {
-    projects: [
-      {
-        name: input.name,
-        collections: {
-          media_items: [media],
-          texts: [{ title: { und: 'Clip' } }],
-          tier_definitions: [
-            {
-              id: 'layer-1',
-              key: 'tx',
-              name: { und: 'Transcription' },
-              contentType: 'transcription',
-              tierType: 'time-aligned',
-            },
-          ],
-          layer_units: [
-            {
-              mediaId: 'media-1',
-              layerId: 'layer-1',
-              startTime: 0,
-              endTime: 1,
-              text: 'kept sentence',
-            },
-          ],
-        },
-      },
-    ],
-  };
-  const bytes = zipSync({
-    mimetype: strToU8('application/vnd.jieyu.jyb'),
-    'data/library.json': strToU8(JSON.stringify(library)),
-    'media/media-1': new Uint8Array(input.audio),
-  });
-  const root = roots[roots.length - 1] ?? tmpdir();
-  const file = join(root, `${input.name}.jyb`);
-  writeFileSync(file, bytes);
-  return file;
 }
