@@ -173,7 +173,9 @@ it('keeps failed input and previous binding so saving can be retried', () => {
   openSettings();
   const editor = edit();
   fireEvent.keyDown(editor.input, { key: 'x' });
-  const fail = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+  // jsdom Storage methods live on its prototype; the Node fallback owns its methods.
+  const storage = localStorage instanceof Storage ? Storage.prototype : localStorage;
+  const fail = vi.spyOn(storage, 'setItem').mockImplementation(() => {
     throw new Error('quota');
   });
   fireEvent.click(editor.save);
