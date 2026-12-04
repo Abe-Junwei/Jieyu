@@ -174,3 +174,75 @@ it('refuses a busy recent project, forged path and stale caller without replacin
     held.close();
   }
 });
+
+it('shares one startup open across concurrent requests and never reopens after a later switch', async () => {
+  const { entry } = await recentWithAnotherSession();
+  resetDesktopSessions();
+  const [first, second] = (await Promise.all([
+    invoke('restore-startup-project'),
+    invoke('restore-startup-project'),
+  ])) as { status: string; sessionId: string }[];
+  expect(first).toEqual(second);
+  expect(first!.status).toBe('opened');
+  expect(callDesktopSession(first!.sessionId, 'project.get', {})).toMatchObject({
+    id: entry.projectId,
+  });
+  const other = path.join(root, 'later');
+  await fs.mkdir(other);
+  const current = openDesktopSession(other, [other]);
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+});
+
+it('tries only the first record and keeps missing entries without falling through or retrying', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  await invoke('remember-current-project', current.sessionId);
+  resetDesktopSessions();
+  const { RecentProjectsStore } = await import('./skeleton/recentProjects');
+  const store = new RecentProjectsStore(path.join(root, 'profile'));
+  await store.remember(entry);
+  await fs.rm(folder, { recursive: true });
+  const before = await store.list();
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'failed', reason: 'missing' });
+  expect(await store.list()).toEqual(before);
+  await fs.mkdir(folder);
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'failed', reason: 'missing' });
+  expect(await fs.readdir(folder)).toEqual([]);
+  const { liveDesktopSession } = await import('../db/desktop/projectSession');
+  expect(liveDesktopSession()).toBeNull();
+});
+
+it('skips startup recovery when a project is already open, even if it later closes', async () => {
+  const { current } = await recentWithAnotherSession();
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+  resetDesktopSessions();
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+});
+
+it('preserves an unreadable recent list and returns an explicit startup failure', async () => {
+  const file = path.join(root, 'profile', 'preferences', 'recent-projects.json');
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, '{broken');
+  expect(await invoke('restore-startup-project')).toEqual({
+    status: 'failed',
+    reason: 'preferences-unavailable',
+  });
+  expect(await fs.readFile(file, 'utf8')).toBe('{broken');
+  await fs.writeFile(file, '{"schemaVersion":1,"entries":[]}');
+  expect(await invoke('restore-startup-project')).toEqual({
+    status: 'failed',
+    reason: 'preferences-unavailable',
+  });
+});
+
+it('does not reopen after a user opens and closes another session during startup I/O', async () => {
+  await recentWithAnotherSession();
+  resetDesktopSessions();
+  const later = path.join(root, 'manual');
+  await fs.mkdir(later);
+  const startup = invoke('restore-startup-project');
+  openDesktopSession(later, [later]);
+  resetDesktopSessions();
+  expect(await startup).toEqual({ status: 'skipped' });
+});

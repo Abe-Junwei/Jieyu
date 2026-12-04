@@ -55,7 +55,7 @@ E04分组由编辑事件携groupId／IME边界，不用保存计时器推断；�
 ## 5. Dashboard、最近项目与落位
 最近项目主进程存userData/preferences/recent-projects.json，复用userDataLayout目录：schemaVersion=1，entries含projectId、absolutePath、displayTitle、lastOpenedAt；上限20，成功打开后去重／移至首项。身份相同路径不同不得自动吞合，realpath同位置可归一；显式重定位核项目ID，移除只删本机记录。
 串行写（复用projectLock目录租约协调同userData的竞争进程，忙碌只报本机偏好失败）、同目录唯一私有临时文件、flush／原子替换、损坏／未知版本保原文件拒写并提示；可继续显式打开，列表写失败是独立警告。断卷／失效／权限不足不自动删记录。路径仅本机定位、完整路径按需展开，不进项目包、遥测或默认日志。
-启动只尝试列表首项一次；先安全验证再开，失败回最近页说明原因；锁busy不强开、不自动只读。已有项目切换用prepared session保留旧会话直到新会话可用，并协调宿主锁／媒体授权／离开守卫；失败不丢旧稿。openRecentProject只从本机记录取目标路径／身份，输入expectedSessionId拒绝迟到切换；openProject在已有文件且持锁后、清理与初始化前以只读连接核身份，拒绝重建失效目录；prepared会话就绪后才替换并重绑定媒体。
+启动只尝试列表首项一次（restoreStartupProject宿主缓存本进程尝试结果，并发共用；sessionEpoch记录开／关周期，已有会话或等待期间发生用户切换则跳过；失败按缺失／busy／身份／格式／偏好读取等原因返回，原记录保留）；先安全验证再开，失败回最近页说明原因；锁busy不强开、不自动只读。已有项目切换用prepared session保留旧会话直到新会话可用，并协调宿主锁／媒体授权／离开守卫；失败不丢旧稿。openRecentProject只从本机记录取目标路径／身份，输入expectedSessionId拒绝迟到切换；openProject在已有文件且持锁后、清理与初始化前以只读连接核身份，拒绝重建失效目录；prepared会话就绪后才替换并重绑定媒体。
 project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去重／已知时长、项目语言及metadataRevision；缺失与0分开，不读页重建业务数据。1d-2资料总量未知则不画假0；本片资料入口接现有可用导航，未来资料库替换。
 | 准确落位（新增为计划路径） | 职责 |
 | --- | --- |

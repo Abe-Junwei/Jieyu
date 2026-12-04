@@ -20,6 +20,12 @@ type Session = {
 };
 
 let current: Session | undefined;
+let sessionEpoch = 0;
+
+/** Includes open/close cycles that return to an empty session while an async request waits. */
+export function desktopSessionEpoch(): number {
+  return sessionEpoch;
+}
 
 export type OpenDesktopSessionResult = {
   sessionId: string;
@@ -35,6 +41,7 @@ export function openDesktopSession(
 ): OpenDesktopSessionResult {
   if (!isAllowedProjectFolder(folder, allowed)) throw new Error('project folder refused');
   const previous = current;
+  sessionEpoch += 1;
   current = undefined;
   previous?.project.close();
   if (previous !== undefined) releaseDesktopMediaSession(previous.id);
@@ -50,6 +57,7 @@ export function openDesktopSession(
   }
   const backupSkipped = skippedBackup(project, folder, backup);
   const id = randomUUID();
+  sessionEpoch += 1;
   current = { id, folder, project };
   bindSessionEdit(id);
   return backupSkipped === undefined ? { sessionId: id } : { sessionId: id, backupSkipped };
@@ -76,6 +84,7 @@ export function openPreparedDesktopSession(
   expireSessionEdit();
   resetRestoredProjectGrant();
   const id = randomUUID();
+  sessionEpoch += 1;
   current = { id, folder, project: prepared };
   bindSessionEdit(id);
   if (previous !== undefined) {
@@ -110,6 +119,7 @@ export function abandonDesktopSession(): string | null {
   const id = current?.id ?? null;
   if (current === undefined) return null;
   current.project.close();
+  sessionEpoch += 1;
   current = undefined;
   expireSessionEdit();
   resetRestoredProjectGrant();
@@ -119,6 +129,7 @@ export function abandonDesktopSession(): string | null {
 export function closeDesktopSession(sessionId: string): void {
   if (current?.id !== sessionId) return;
   current.project.close();
+  sessionEpoch += 1;
   current = undefined;
   expireSessionEdit();
   resetRestoredProjectGrant();
@@ -141,6 +152,7 @@ export function desktopSessionFolder(sessionId: string): string {
 export function reopenDesktopSession(sessionId: string): void {
   const folder = desktopSessionFolder(sessionId);
   requireDesktopSession(sessionId).close();
+  sessionEpoch += 1;
   current = undefined;
   try {
     const project = openProject(folder);
@@ -150,6 +162,7 @@ export function reopenDesktopSession(sessionId: string): void {
       project.close();
       throw error;
     }
+    sessionEpoch += 1;
     current = { id: sessionId, folder, project };
   } catch (error) {
     expireSessionEdit();
@@ -175,6 +188,7 @@ export async function sweepCurrentAttachments(trash: AttachmentTrash): Promise<v
 
 export function resetDesktopSessions(): void {
   current?.project.close();
+  sessionEpoch += 1;
   current = undefined;
   expireSessionEdit();
   resetRestoredProjectGrant();

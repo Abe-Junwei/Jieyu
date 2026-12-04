@@ -3,9 +3,10 @@ import type {
   ProjectTranscriptionInput,
   ProjectTranscriptionResult,
 } from './transcriptionTypes';
-import type { RecentProjectsResult } from './recentProjectsHost';
+import type { RecentProjectsResult, RecentProjectStartupResult } from './recentProjectsHost';
 export interface DesktopReadHost {
   projectReadEnabled: boolean;
+  restoreStartupProject?(): Promise<RecentProjectStartupResult>;
   listRecentProjects?(): Promise<RecentProjectsResult>;
   openRecentProject?(
     projectId: string,

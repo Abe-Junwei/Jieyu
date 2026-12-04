@@ -63,13 +63,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       app = await launch(`1d1-recent-reopen-${locale}`, profile, undefined, undefined, locale);
       page = await app.firstWindow();
       expect(await list(page)).toEqual(saved);
-      const openedRecent = await page.evaluate(
-        (entry) =>
-          (
-            window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
-          ).jieyuDesktop.openRecentProject(entry.projectId, entry.absolutePath, null),
-        recent,
+      const openedRecent = await page.evaluate(() =>
+        (
+          window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
+        ).jieyuDesktop.restoreStartupProject(),
       );
+      expect(openedRecent.status).toBe('opened');
+      if (openedRecent.status !== 'opened') throw new Error('startup did not restore the project');
       const identity = await page.evaluate(
         (id) =>
           (

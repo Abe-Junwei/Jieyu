@@ -2,6 +2,7 @@ import { createDesktopClient } from '../db/desktop/client';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import {
   desktopSessionFolder,
+  desktopSessionEpoch,
   liveDesktopSession,
   openPreparedDesktopSession,
 } from '../db/desktop/projectSession';
@@ -11,6 +12,20 @@ import type { RecentProject } from './skeleton/recentProjects';
 
 export type RecentProjectsResult =
   { status: 'ok'; entries: RecentProject[] } | { status: 'unavailable' };
+
+export type RecentProjectStartupResult =
+  | { status: 'opened'; sessionId: string; recentProjectsUnavailable?: true }
+  | { status: 'skipped' }
+  | {
+      status: 'failed';
+      reason:
+        | 'preferences-unavailable'
+        | 'identity-changed'
+        | 'busy'
+        | 'missing'
+        | 'incompatible'
+        | 'open-failed';
+    };
 
 /** Only the live, authorized session may contribute project identity and paths. */
 export async function rememberCurrentProject(
@@ -67,38 +82,89 @@ export function registerRecentProjectsHost(
     }
   };
   handle('desktop:list-recent-projects', () => guarded(() => store.list()));
-  handle(
-    'desktop:open-recent-project',
-    async (projectId: unknown, absolutePath: unknown, expectedSessionId: unknown) => {
+  const openRecent = async (
+    projectId: unknown,
+    absolutePath: unknown,
+    expectedSessionId: unknown,
+    expectedEpoch = desktopSessionEpoch(),
+  ) => {
+    if (
+      typeof projectId !== 'string' ||
+      typeof absolutePath !== 'string' ||
+      (expectedSessionId !== null && typeof expectedSessionId !== 'string')
+    ) {
+      throw new Error('invalid recent project');
+    }
+    const assertCurrent = () => {
       if (
-        typeof projectId !== 'string' ||
-        typeof absolutePath !== 'string' ||
-        (expectedSessionId !== null && typeof expectedSessionId !== 'string')
-      ) {
-        throw new Error('invalid recent project');
-      }
-      const assertCurrent = () => {
-        if ((liveDesktopSession()?.sessionId ?? null) !== expectedSessionId)
-          throw new Error('project session changed');
-      };
-      assertCurrent();
-      const entry = (await store.list()).find(
-        (row) => row.projectId === projectId && row.absolutePath === absolutePath,
-      );
-      if (!entry) throw new Error('recent project is missing');
-      assertCurrent();
-      const opened = openPreparedDesktopSession(
-        entry.absolutePath,
-        [entry.absolutePath],
-        {
-          dir: projectBackupDir(userDataRoot, entry.absolutePath),
-        },
-        entry.projectId,
-      );
-      onOpened(opened.sessionId);
-      return rememberOpenedProject(store, opened);
-    },
+        desktopSessionEpoch() !== expectedEpoch ||
+        (liveDesktopSession()?.sessionId ?? null) !== expectedSessionId
+      )
+        throw new Error('project session changed');
+    };
+    assertCurrent();
+    const entry = (await store.list()).find(
+      (row) => row.projectId === projectId && row.absolutePath === absolutePath,
+    );
+    if (!entry) throw new Error('recent project is missing');
+    assertCurrent();
+    const opened = openPreparedDesktopSession(
+      entry.absolutePath,
+      [entry.absolutePath],
+      {
+        dir: projectBackupDir(userDataRoot, entry.absolutePath),
+      },
+      entry.projectId,
+    );
+    onOpened(opened.sessionId);
+    return rememberOpenedProject(store, opened);
+  };
+  handle('desktop:open-recent-project', (id, folder, sessionId) =>
+    openRecent(id, folder, sessionId),
   );
+
+  let startup: Promise<RecentProjectStartupResult> | undefined;
+  handle('desktop:restore-startup-project', async () => {
+    if (startup === undefined) {
+      startup = (async (): Promise<RecentProjectStartupResult> => {
+        if (liveDesktopSession() !== null) return { status: 'skipped' };
+        const epoch = desktopSessionEpoch();
+        let first: RecentProject | undefined;
+        try {
+          first = (await store.list())[0];
+        } catch {
+          return { status: 'failed', reason: 'preferences-unavailable' };
+        }
+        if (desktopSessionEpoch() !== epoch || liveDesktopSession() !== null)
+          return { status: 'skipped' };
+        if (first === undefined) return { status: 'skipped' };
+        try {
+          return {
+            status: 'opened',
+            ...(await openRecent(first.projectId, first.absolutePath, null, epoch)),
+          };
+        } catch (error) {
+          const message = error instanceof Error ? error.message : '';
+          const reason = message.includes('identity changed')
+            ? 'identity-changed'
+            : message.includes('busy')
+              ? 'busy'
+              : /missing|ENOENT/.test(message)
+                ? 'missing'
+                : message.includes('not a Jieyu project library')
+                  ? 'incompatible'
+                  : 'open-failed';
+          return { status: 'failed', reason };
+        }
+      })();
+    }
+    const result = await startup;
+    if (result.status === 'opened' && liveDesktopSession()?.sessionId !== result.sessionId) {
+      return { status: 'skipped' };
+    }
+    if (result.status === 'failed' && liveDesktopSession() !== null) return { status: 'skipped' };
+    return result;
+  });
   handle('desktop:remember-current-project', async (sessionId: unknown) => {
     if (typeof sessionId !== 'string' || !sessionId) throw new Error('empty session');
     // An expired/unauthorized session is an invocation error, not a preferences warning.
