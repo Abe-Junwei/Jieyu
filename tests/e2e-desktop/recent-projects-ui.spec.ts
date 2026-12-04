@@ -47,7 +47,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       // desktop-selector-locale: locale-specific approved Dashboard controls.
       const close = locale === 'en-US' ? 'Close' : '关闭';
       // desktop-selector-locale: locale-specific approved Dashboard controls.
-      const more = locale === 'en-US' ? 'Project actions:' : '项目操作:';
+      const more = locale === 'en-US' ? 'Project actions' : '项目操作';
       // desktop-selector-locale: locale-specific approved Dashboard controls.
       const remove = locale === 'en-US' ? 'Remove from recent projects…' : '从最近项目移除…';
       // desktop-selector-locale: locale-specific approved Dashboard controls.

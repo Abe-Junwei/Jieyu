@@ -109,6 +109,22 @@ Electron新增1d-1命名用例：多语无ISO填表→取消零提交／重放�
 [PR #710](https://github.com/Abe-Junwei/Jieyu/pull/710)在head `6cf3fd8c`全绿后合并为`da0e342d`，本地main与origin/main已快进到同一提交；本片后续从该基线另分支推进。[完整desktop-flow](https://github.com/Abe-Junwei/Jieyu/actions/runs/47084462283/job/144176674368)207通过／3项条件跳过，`playback-views.spec.ts`的1c-1/2/3和`paired-reading.spec.ts`的1c-4a/4b中英8项实际通过，未以skip冒充覆盖；quality、Chromium、三平台smoke及文档门均过。
 `src/ai/config/featureFlags.ts`中播放控件／JKL／对读按既有用户决定默认开启，新波形滚屏默认关闭；后者一周观察／后续放量、1b观察及旧台账仍独立保留，不据本门关闭。此前用户手测证据沿1c原tasks，本轮新增证据为CI与本机合成Electron，不冒充新增用户验收或Windows完整UI验收。
 运行时`src/db/desktop/schema.ts`仍为36；37及创建恢复／历史基础仍是本片设计与实施任务。此门只解除“核1c基线”，后续用户已授权按新精稿实施；不据此提前勾产品功能或前移销账。
+## Dashboard 浏览实施批（2026-12-04）
+
+本批按已确认B稿交只读浏览闭环：Q1同版本概览→标题搜索／卡片列表→真实稿件深链，项目侧栏复用AppSidePane注册与当前左轨开关；新建项目复用已交表单，打开／重定位／移除仅本机最近项复用已交宿主。管理及备份保留显式原有工具入口，不撤销尚未替代能力。资料归1d-2不假接导入，新建文稿／信息写入／回收菜单及完整最新活动排序仍待本片其他实施批；只显示真实信息，编辑不可用时明确禁用，不假称只读会话。主操作文稿始终为新建文稿且本批禁用，资料页未开放不切成导入。首次浏览按已建时间稳定显示并明确该口径，lastActivityAt未知不冒充“最近修改”。
+
+Research承接本文件Finder／Carbon及既有TanStack Query用法：复用桌面queryKeys／零自动重试／同会话缓存、统一unit.textSaved失效表与每次挂载重取；不造平行数据缓存或轮询。openProjectSession增加订阅，让已开项目／关闭时壳与首页同步；域写与格式不随UI开关变。视图偏好用原生userData/preferences/workspace-view.json，schemaVersion=1、cards/list，读写仅可信窗口固定路径；同目录排他私有临时文件、fsync及原子替换、竞争锁和串行发布。损坏／未知版本返回默认卡片并保原件拒写，失败保当前内存选择并提示，不进项目包。
+
+落位：DesktopDashboardPage.tsx只装配，useDesktopDashboardController.ts管Query／搜索IME／偏好与导航，DesktopDashboardContent.tsx及DesktopDashboardProjects.tsx渲染内容／侧栏与共用ContextMenu；壳通过现行AppSidePane注册，固定272上下文栏，≤1024展开为覆盖且主区不让位，最左轨顶部44/20开关。Native workspaceView.ts及小IPC适配只存本机视图，无新依赖；稿件深链由既有useDesktopProjectReadController解析，完整语段定位优先，不扩张已到行数上限的转写壳。验证以中英隐藏Electron的1280／960、亮暗、键盘、卡片列表、搜索／清除／IME、进入指定稿件后返首页重取进度、重启记忆、菜单还焦点和失效项目保会话为准；定向Vitest及typecheck／changed／架构／docs／workflow／smoke均跑。UI对照MCP已读181:27907／28113／29081，图标用当前JieyuIcon（FileVolume与FilePenLine分开），不照抄旧字体／侧栏，不以静态源代替实际截图。
+
+方向合同：THESIS项目资料身份与文稿填写进度服务继续工作；OWN-WORLD继承纸本田野笔记的语义token、现行52左轨及灰上下文栏，不改DESIGN；STORY先辨认项目与内容，再筛／切呈现／打开原稿；FIRST VIEWPORT为1280左轨52＋272上下文、主区32内距，标题20/28、正文14/22、卡片16内距／16间距、列表常规48高；FORM用户“B，按项目侧栏＋稿件区继续细化”“默认卡片”，seed:none(pinned)，Operate既有精稿实施；FINISH真实截图、独立Finish-Gate及文档更新，未审未记不完成。本批不宣称整个Dashboard或U1退出。
+
+实施验证（2026-12-04）：Dashboard浏览及原有中英创建／最近项目共5项隐藏Electron通过；1280卡片三列、960收起两列、列表、无匹配、信息Modal、菜单hover及暗色展开／140%均看运行截图。数据预置沿现行36业务IPC生成文字稿；旧库语言／统计层未知如实呈现，不冒充候选37覆盖。原生偏好写入后重启读回列表，指定Take通过真实转写页面显示three而非Clip的one；Space／空白双击不打开，Enter打开。窄侧栏路径弹窗首次Esc只关上层、下一次Esc收栏还焦点；共用焦点钩子排除根外portal事件，避免底层抢键。视图切换按当前首个可见稿件ID保持滚动锚点；该锚点已实现，尚无长列表原生自动断言，不列为本批运行通过项。项目菜单沿已交最近列表宿主，管理／备份继续原路，不假称未实施删除入口已替换。
+
+定向Vitest30项通过；check:changed -- --base HEAD另跑触及测试30项（含原有独立波形改动），typecheck、架构、CSS／a11y／哈希、desktop-selectors、docs／workflow／old-path及smoke evals7/7通过；默认关闭态中英最近页2项Electron另验通过。未跑完整desktop-flow或Chromium，不声称CI已绿。
+
+独立Finish-Gate首次FIX／HOLD：列表缺类型文字、非标题意外打开、暗侧栏旧token、菜单旧对象与140%动画中间态。整改后复审五项均resolved、范围内ship，未作全Dashboard／U1通过结论。保留现行DESIGN与tokens；本批仅按gray-3修局部上下文映射，不重写设计系统。公开帮助保持现行默认关闭入口说明，新Dashboard教程随完整入口另交。
+
 ## UI 精稿对照
 
 ### 创建面板实施对照（2026-12-04）

@@ -3,6 +3,8 @@ export type { Manuscript, ManuscriptDeletePreview } from '../db/desktop/manuscri
 export type { DeletedMedia } from '../db/desktop/media';
 export type { DueDeletionReminder } from '../db/desktop/manuscriptPurge';
 export { createDesktopClient, EDIT_OUTCOME_UNKNOWN } from '../db/desktop/client';
+export type { ProjectOverview, OverviewManuscript } from '../db/desktop/projectOverview';
+export type { OverviewProgress } from '../db/desktop/projectOverviewProgress';
 export type { UnitDeletePreview } from '../db/desktop/unitEdges';
 export type {
   CorpusQueryCursor,

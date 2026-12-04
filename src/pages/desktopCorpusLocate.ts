@@ -20,3 +20,11 @@ export function readDesktopCorpusLocate(search: URLSearchParams): DesktopCorpusL
   if (manuscriptId.length === 0 || layerId.length === 0 || unitId.length === 0) return null;
   return { manuscriptId, layerId, unitId };
 }
+
+/** Dashboard opens a manuscript without inventing a segment selection. */
+export function readDesktopWorkspaceTarget(
+  search: URLSearchParams,
+): Pick<DesktopCorpusLocate, 'manuscriptId' | 'layerId'> | null {
+  const manuscriptId = search.get('manuscriptId')?.trim() ?? '';
+  return manuscriptId ? { manuscriptId, layerId: search.get('layerId')?.trim() ?? '' } : null;
+}

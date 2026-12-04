@@ -20,6 +20,7 @@ function entryKey(entry: RecentProject): string {
 export function useDesktopRecentProjectsController(
   host: DesktopReadHost,
   onOpened: (id: string) => void,
+  startup = true,
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
@@ -66,6 +67,10 @@ export function useDesktopRecentProjectsController(
     pending.current = true;
     setBusy(true);
     void (async () => {
+      if (!startup) {
+        await load();
+        return;
+      }
       let reason: string | undefined;
       let failedEntry: { projectId?: string; absolutePath?: string } | undefined;
       try {
@@ -108,7 +113,7 @@ export function useDesktopRecentProjectsController(
       live.current = false;
       epoch.current += 1;
     };
-  }, [host, load, adopt, notify]);
+  }, [host, load, adopt, notify, startup]);
 
   const run = async (
     action: (isCurrent: () => boolean) => Promise<unknown>,

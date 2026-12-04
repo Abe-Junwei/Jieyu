@@ -1,4 +1,11 @@
-import type { PointerEvent, KeyboardEvent, SyntheticEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  type PointerEvent,
+  type KeyboardEvent,
+  type SyntheticEvent,
+} from 'react';
+import { useFocusTrap } from '../hooks/ui/useFocusTrap';
 import { useAppSidePaneRegistrationSnapshot } from '../contexts/AppSidePaneContext';
 import { IconTipTrigger } from '../components/ui/IconTip';
 import { t, type Locale } from '../i18n';
@@ -16,6 +23,7 @@ export function DesktopShellSidePane({
   handleSidePaneResizeKeyDown,
   handleSidePaneResizeReset,
   handleSidePaneToggle,
+  modal = false,
 }: {
   locale: Locale;
   activeNavItem: DesktopNavItem | undefined;
@@ -28,7 +36,16 @@ export function DesktopShellSidePane({
   handleSidePaneResizeKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   handleSidePaneResizeReset: () => void;
   handleSidePaneToggle: (event?: SyntheticEvent<HTMLElement>) => void;
+  modal?: boolean;
 }) {
+  const paneRef = useRef<HTMLElement>(null);
+  const wasModal = useRef(false);
+  useFocusTrap(paneRef, modal && !isSidePaneCollapsed, handleSidePaneToggle);
+  useEffect(() => {
+    if (wasModal.current && (!modal || isSidePaneCollapsed))
+      document.querySelector<HTMLButtonElement>('.app-left-rail-pane-toggle')?.focus();
+    wasModal.current = modal && !isSidePaneCollapsed;
+  }, [modal, isSidePaneCollapsed]);
   const sidePaneRegistration = useAppSidePaneRegistrationSnapshot();
   const sidePaneTitle =
     sidePaneRegistration?.title ?? activeNavItem?.label ?? t(locale, 'app.sidePane.defaultTitle');
@@ -50,6 +67,10 @@ export function DesktopShellSidePane({
   return (
     <>
       <aside
+        ref={paneRef}
+        role={modal && !isSidePaneCollapsed ? 'dialog' : undefined}
+        aria-modal={modal && !isSidePaneCollapsed ? true : undefined}
+        tabIndex={modal ? -1 : undefined}
         className={`app-side-pane ${isTranscriptionRoute ? 'app-side-pane-transcription' : ''} ${isSidePaneCollapsed ? 'app-side-pane-collapsed' : ''}`}
         aria-label={t(locale, 'app.sidePane.aria.panel')}
       >

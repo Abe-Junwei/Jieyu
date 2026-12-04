@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react';
 import { useLocation } from 'react-router-dom';
 import { featureFlags } from '../ai/config/featureFlags';
+import { readOpenProjectSession, subscribeOpenProjectSession } from '../desktop/openProjectSession';
 import { usePanelAutoCollapse } from '~/hooks/panel/usePanelAutoCollapse';
 import { usePanelResize } from '~/hooks/panel/usePanelResize';
 import { isTranscriptionWorkspacePathname } from '../utils/transcriptionWorkspaceRoute';
@@ -37,8 +45,15 @@ export function isDesktopFolderHomePath(pathname: string): boolean {
 
 export function useDesktopShellSidePane() {
   const location = useLocation();
+  const session = useSyncExternalStore(subscribeOpenProjectSession, readOpenProjectSession);
+  const dashboardContextPane =
+    isDesktopFolderHomePath(location.pathname) &&
+    featureFlags.desktopDashboardV1Enabled &&
+    session !== null &&
+    !new URLSearchParams(location.search).has('manage') &&
+    !new URLSearchParams(location.search).has('unitId');
   // Packaged/dev entry is `/desktop-project`; `/` is the rail Home link. Both must hide the pane.
-  const hideSidePane = isDesktopFolderHomePath(location.pathname);
+  const hideSidePane = isDesktopFolderHomePath(location.pathname) && !dashboardContextPane;
   const isTranscriptionRoute = isTranscriptionWorkspacePathname(location.pathname);
   const desktopContextPane =
     isTranscriptionRoute && featureFlags.desktopTranscriptionWorkspaceEnabled;
@@ -48,8 +63,22 @@ export function useDesktopShellSidePane() {
     () => readLocalStorageValue(SIDE_PANE_COLLAPSED_KEY) === '1',
   );
   const [sidePaneWidth, setSidePaneWidth] = useState(readPersistedSidePaneWidth);
-  const shownPaneWidth =
-    desktopContextPane && sidePaneWidth === SIDE_PANE_DEFAULT_WIDTH
+  const [dashboardNarrow, setDashboardNarrow] = useState(false);
+  useEffect(() => {
+    if (!dashboardContextPane) return;
+    const media = window.matchMedia?.('(max-width: 1024px)');
+    if (!media) return;
+    const update = () => {
+      setDashboardNarrow(media.matches);
+      if (media.matches) setIsSidePaneCollapsed(true);
+    };
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [dashboardContextPane]);
+  const shownPaneWidth = dashboardContextPane
+    ? SIDE_PANE_DEFAULT_WIDTH
+    : desktopContextPane && sidePaneWidth === SIDE_PANE_DEFAULT_WIDTH
       ? DESKTOP_CONTEXT_PANE_WIDTH
       : sidePaneWidth;
 
@@ -121,6 +150,8 @@ export function useDesktopShellSidePane() {
     hideSidePane,
     isTranscriptionRoute,
     desktopContextPane,
+    dashboardContextPane,
+    dashboardNarrow,
     shellBodyRef,
     shellStyle,
     isSidePaneCollapsed,

@@ -1,0 +1,153 @@
+import { test, expect } from '@playwright/test';
+import { cpSync, mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
+
+test('1d-1 Dashboard browse cards list search and stable manuscript opening', async () => {
+  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+  const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+  if (!seed) throw new Error('project fixture missing');
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-dashboard-browse-'));
+  const folder = join(root, 'project');
+  const profile = join(root, 'profile');
+  cpSync(seed, folder, { recursive: true });
+  rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
+  let app = await launch('dashboard-browse', profile);
+  try {
+    let page = await app.firstWindow();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await stubFolderDialog(app, folder);
+    await page.getByRole('button', { name: 'Open project…', exact: true }).click();
+    await expect(page.locator('.dashboard-item')).toHaveCount(2);
+    const session = await page.evaluate(async () => {
+      const host = (
+        window as unknown as {
+          jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId?: string }> };
+        }
+      ).jieyuDesktop;
+      const restored = await host.restoreStartupProject();
+      if (!restored.sessionId) throw new Error('active session missing');
+      return restored.sessionId;
+    });
+    await desktopCall(page, session, 'manuscripts.createText', { title: { und: 'Field notes' } });
+    await page.locator('.dashboard-project-more').click();
+    await page.getByRole('menuitem', { name: 'Refresh project', exact: true }).click();
+    const items = page.locator('.dashboard-item');
+    await expect(items).toHaveCount(3);
+    await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'cards');
+    await expect(page.getByRole('button', { name: 'New manuscript', exact: true })).toBeDisabled();
+    await expect(page.locator('.dashboard-projects')).toBeVisible();
+    await expect(items.filter({ hasText: 'Field notes' })).toContainText('Text manuscript');
+    const metrics = await page.locator('.desktop-dashboard').evaluate((element) => {
+      const cards = element.querySelector('.dashboard-items')!;
+      const title = element.querySelector('h1')!;
+      const label = element.querySelector('.dashboard-tabs span')!;
+      return {
+        left: element.getBoundingClientRect().left,
+        columns: getComputedStyle(cards).gridTemplateColumns.split(' ').length,
+        title: getComputedStyle(title).fontSize,
+        underline: getComputedStyle(label, '::after').width,
+        label: label.getBoundingClientRect().width,
+        overflow: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+    expect(metrics.columns).toBe(3);
+    expect(metrics.title).toBe('20px');
+    expect(metrics.overflow).toBe(false);
+    await page.screenshot({
+      animations: 'disabled',
+      path: '/tmp/jieyu-dashboard-runtime-cards.png',
+    });
+    const search = page.getByRole('textbox', { name: 'Search manuscript titles', exact: true });
+    await search.fill('take');
+    await expect(items).toHaveCount(1);
+    await expect(items).toContainText('Take');
+    await search.fill('no-such-title');
+    await expect(items).toHaveCount(0);
+    await page.screenshot({
+      animations: 'disabled',
+      path: '/tmp/jieyu-dashboard-runtime-empty-search.png',
+    });
+    await search.press('Escape');
+    await expect(items).toHaveCount(3);
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'list');
+    const preference = join(profile, 'preferences/workspace-view.json');
+    await expect.poll(() => existsSync(preference)
+      ? JSON.parse(readFileSync(preference, 'utf8')).projectContentView : null).toBe('list');
+    await page.screenshot({
+      animations: 'disabled',
+      path: '/tmp/jieyu-dashboard-runtime-list.png',
+    });
+    const more = items
+      .filter({ hasText: 'Take' })
+      .getByRole('button', { name: /^Project actions/ });
+    await more.click();
+    const info = page.getByRole('menuitem', { name: 'Manuscript details', exact: true });
+    await info.hover();
+    expect(await info.evaluate((el) => getComputedStyle(el).borderWidth)).toBe('0px');
+    await page.screenshot({
+      animations: 'disabled',
+      path: '/tmp/jieyu-dashboard-runtime-menu.png',
+    });
+    await info.click();
+    await expect(page.getByRole('dialog')).toContainText('Take');
+    await page.screenshot({
+      animations: 'disabled',
+      path: '/tmp/jieyu-dashboard-runtime-info.png',
+    });
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    const takeTitle = page.getByRole('button', { name: 'Take', exact: true });
+    await takeTitle.focus();
+    await takeTitle.press('Space');
+    await expect(page.locator('.dashboard-items')).toBeVisible();
+    await items.filter({ hasText: 'Take' }).locator('.dashboard-item-meta').dblclick();
+    await expect(page.locator('.dashboard-items')).toBeVisible();
+    await takeTitle.press('Enter');
+    await expect(
+      page.locator('.timeline-annotation').filter({ hasText: 'three' }).first(),
+    ).toBeVisible();
+    await expect(page.locator('.timeline-annotation').filter({ hasText: 'one' })).toHaveCount(0);
+    await app.close();
+    app = await launch('dashboard-reopen', profile);
+    page = await app.firstWindow();
+    await page.setViewportSize({ width: 960, height: 720 });
+    await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'list');
+    await page.getByRole('button', { name: 'Cards', exact: true }).click();
+    await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
+    await page.screenshot({
+      animations: 'disabled',
+      path: '/tmp/jieyu-dashboard-runtime-dark.png',
+    });
+    const toggle = page.locator('.app-left-rail-pane-toggle');
+    await toggle.click();
+    await expect(page.locator('.app-side-pane[role="dialog"]')).toBeVisible();
+    await page.screenshot({
+      animations: 'disabled',
+      path: '/tmp/jieyu-dashboard-runtime-dark-pane.png',
+    });
+    await page.locator('.dashboard-project-more').click();
+    await page.getByRole('menuitem', { name: 'View saved location…', exact: true }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'View saved location…', exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(
+      page.getByRole('dialog', { name: 'View saved location…', exact: true }),
+    ).toHaveCount(0);
+    await expect(page.locator('.app-side-pane[role="dialog"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(page.locator('.app-side-pane')).toHaveCSS('width', '0px');
+    await page.mouse.move(600, 700);
+    await page.evaluate(() => document.documentElement.style.setProperty('--ui-font-scale', '1.4'));
+    await page.screenshot({ animations: 'disabled', path: '/tmp/jieyu-dashboard-runtime-140.png' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

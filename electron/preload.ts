@@ -46,6 +46,8 @@ const desktop = {
   cancelProjectTranscription: (sessionId: string, requestId: string) =>
     ipcRenderer.invoke('desktop:cancel-project-transcription', sessionId, requestId),
   projectReadEnabled: true,
+  readWorkspaceView: () => ipcRenderer.invoke('desktop:workspace-view-read'),
+  writeWorkspaceView: (view: 'cards' | 'list') => ipcRenderer.invoke('desktop:workspace-view-write', view),
   searchCreationLanguages: (input: { query: string; locale: string; offset?: number }) =>
     ipcRenderer.invoke('desktop:creation-catalog', input),
   chooseProjectCreationParent: (sessionId: string | null) =>

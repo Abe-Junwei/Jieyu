@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -10,7 +11,9 @@ function wrapper({ children }: { children: React.ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
     <QueryClientProvider client={client}>
-      <LocaleProvider locale="en-US">{children}</LocaleProvider>
+      <MemoryRouter>
+        <LocaleProvider locale="en-US">{children}</LocaleProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }

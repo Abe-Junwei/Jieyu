@@ -44,3 +44,35 @@ describe('useFocusTrap', () => {
     }
   });
 });
+
+function NestedPortalHarness({ outer, inner }: { outer: () => void; inner: () => void }) {
+  const drawer = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  useFocusTrap(drawer, true, outer);
+  useFocusTrap(dialog, true, inner);
+  return (
+    <>
+      <div ref={drawer}>
+        <button>Drawer</button>
+      </div>
+      <div ref={dialog}>
+        <button>Portal dialog</button>
+      </div>
+    </>
+  );
+}
+
+it('lets a portal dialog consume Escape before an underlying drawer', () => {
+  const outer = vi.fn();
+  const inner = vi.fn();
+  render(<NestedPortalHarness outer={outer} inner={inner} />);
+  const dialog = screen.getByRole('button', { name: 'Portal dialog' });
+  dialog.focus();
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  expect(inner).toHaveBeenCalledOnce();
+  expect(outer).not.toHaveBeenCalled();
+  const drawer = screen.getByRole('button', { name: 'Drawer' });
+  drawer.focus();
+  fireEvent.keyDown(drawer, { key: 'Escape' });
+  expect(outer).toHaveBeenCalledOnce();
+});

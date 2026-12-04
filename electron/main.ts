@@ -1,5 +1,6 @@
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
 import { registerProjectCreationIpc } from './projectCreationIpc';
+import { registerWorkspaceViewIpc } from './workspaceViewIpc';
 import { registerRecentProjectsHost } from '../src/desktop/recentProjectsHost';
 import { resolveDesktopFfmpeg } from './desktopFfmpeg';
 import { decodeDesktopWaveform, streamDesktopVadPcm } from './mediaWaveformPeaks';
@@ -394,6 +395,7 @@ function registerIpc(ffmpeg: string | null): void {
   );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
+  registerWorkspaceViewIpc(app.getPath('userData'), trustedHelpSender);
   registerProjectCreationIpc(
     app.getPath('userData'),
     app.isPackaged

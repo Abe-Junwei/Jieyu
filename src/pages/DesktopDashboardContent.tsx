@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react';
+import { ContextMenu } from '../components/ContextMenu';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
+import type { ProjectContentView } from '../desktop/workspaceView';
+import { t, tf, useLocale } from '../i18n';
+import {
+  dashboardKind,
+  dashboardProgress,
+  dashboardRecording,
+  dashboardTitle,
+} from './desktopDashboardDisplay';
+
+export function DesktopDashboardContent({
+  items,
+  view,
+  onOpen,
+  onInfo,
+}: {
+  items: OverviewManuscript[];
+  view: ProjectContentView;
+  onOpen: (item: OverviewManuscript) => void;
+  onInfo: (item: OverviewManuscript) => void;
+}) {
+  const locale = useLocale();
+  const [menu, setMenu] = useState<{ item: OverviewManuscript; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (menu && !items.some((item) => item.id === menu.item.id)) setMenu(null);
+  }, [items, menu]);
+  const menuItem = items.find((item) => item.id === menu?.item.id);
+  const showMenu = (item: OverviewManuscript, target: HTMLElement, x?: number, y?: number) => {
+    target.focus();
+    const rect = target.getBoundingClientRect();
+    setMenu({ item, x: x ?? rect.left, y: y ?? rect.bottom + 4 });
+  };
+  return (
+    <>
+      <ul
+        className="dashboard-items"
+        data-view={view}
+        aria-label={t(locale, 'app.workspace.manuscripts')}
+      >
+        {items.map((item) => (
+          <li
+            key={item.id}
+            data-manuscript-id={item.id}
+            className="dashboard-item"
+            tabIndex={-1}
+            onClick={(event) => {
+              if (!(event.target as Element).closest('button')) event.currentTarget.focus();
+            }}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              showMenu(item, event.currentTarget, event.clientX, event.clientY);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+                event.preventDefault();
+                showMenu(item, (event.target as Element).closest('button') ?? event.currentTarget);
+              }
+            }}
+          >
+            <div className="dashboard-item-heading">
+              <JieyuIcon
+                name={
+                  item.kind === 'text'
+                    ? 'FilePenLine'
+                    : item.kind === 'recording-transcription'
+                      ? 'FileVolume'
+                      : 'FileQuestionMark'
+                }
+              />
+              <span className="dashboard-item-kind">
+                {view === 'cards' ? dashboardKind(item, locale) : null}
+              </span>
+            </div>
+            <div className="dashboard-item-name">
+              <button
+                className="dashboard-item-title"
+                onClick={() => onOpen(item)}
+                onKeyDown={(event) => {
+                  if (event.key === ' ') event.preventDefault();
+                }}
+              >
+                {dashboardTitle(item.title, locale)}
+              </button>
+              {view === 'list' && (
+                <span className="dashboard-item-kind">{dashboardKind(item, locale)}</span>
+              )}
+            </div>
+            <div className="dashboard-item-meta">
+              <p>
+                {t(locale, 'app.workspace.objectLanguages')}：
+                {item.languages?.object
+                  .map((entry) => dashboardTitle(entry.name, locale))
+                  .join('、') || t(locale, 'app.workspace.languageUnknown')}
+              </p>
+              <p>{dashboardRecording(item, locale)}</p>
+            </div>
+            <time className="dashboard-item-date" dateTime={item.createdAt}>
+              {tf(locale, 'app.workspace.created', {
+                date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+                  new Date(item.createdAt),
+                ),
+              })}
+            </time>
+            <p className="dashboard-item-progress">{dashboardProgress(item.progress, locale)}</p>
+            <button
+              className="icon-btn dashboard-item-menu"
+              aria-label={`${t(locale, 'app.dashboard.more')} ${dashboardTitle(item.title, locale)}`}
+              onClick={(event) => showMenu(item, event.currentTarget)}
+            >
+              <JieyuIcon name="EllipsisVertical" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {menu && menuItem && (
+        <ContextMenu
+          appearance="desktop-transcription"
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          items={[
+            { label: t(locale, 'app.workspace.open'), onClick: () => onOpen(menuItem) },
+            { label: t(locale, 'app.workspace.manuscriptInfo'), onClick: () => onInfo(menuItem) },
+          ]}
+        />
+      )}
+    </>
+  );
+}

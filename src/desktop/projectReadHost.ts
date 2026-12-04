@@ -3,6 +3,7 @@ import type {
   ProjectTranscriptionInput,
   ProjectTranscriptionResult,
 } from './transcriptionTypes';
+import type { ProjectContentView, WorkspaceViewResult } from './workspaceView';
 import type { RecentProjectsResult, RecentProjectStartupResult } from './recentProjectsHost';
 import type {
   ProjectCreationFields,
@@ -12,6 +13,8 @@ import type {
 } from './projectCreationTypes';
 import type { CreationCatalogPage } from './creationCatalogTypes';
 export interface DesktopReadHost {
+  readWorkspaceView?(): Promise<WorkspaceViewResult>;
+  writeWorkspaceView?(view: ProjectContentView): Promise<WorkspaceViewResult>;
   searchCreationLanguages?(input: {
     query: string;
     locale: string;

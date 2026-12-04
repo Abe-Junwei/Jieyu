@@ -95,7 +95,7 @@ export function DesktopApp() {
         <ToastProvider>
           <AppSidePaneProvider>
             <div
-              className={`app-shell ${isDesktopFolderHomePath(pane.location.pathname) ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
+              className={`app-shell ${isDesktopFolderHomePath(pane.location.pathname) ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.dashboardContextPane ? 'app-shell-desktop-dashboard' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
               {...shellStyleProps}
             >
               <div role="region" aria-label={t(prefs.locale, 'app.shell.aria.notices')}>
@@ -228,6 +228,7 @@ export function DesktopApp() {
                 </aside>
                 {pane.hideSidePane ? null : (
                   <DesktopShellSidePane
+                    modal={pane.dashboardContextPane && pane.dashboardNarrow}
                     locale={prefs.locale}
                     activeNavItem={activeNavItem}
                     isTranscriptionRoute={pane.isTranscriptionRoute}
@@ -239,6 +240,14 @@ export function DesktopApp() {
                     handleSidePaneResizeKeyDown={pane.handleSidePaneResizeKeyDown}
                     handleSidePaneResizeReset={pane.handleSidePaneResizeReset}
                     handleSidePaneToggle={handleSidePaneToggle}
+                  />
+                )}
+                {pane.dashboardContextPane && pane.dashboardNarrow && !pane.isSidePaneCollapsed && (
+                  <button
+                    className="dashboard-pane-backdrop"
+                    aria-label={t(prefs.locale, 'app.sidePane.collapse')}
+                    onClick={handleSidePaneToggle}
+                    tabIndex={-1}
                   />
                 )}
                 <main

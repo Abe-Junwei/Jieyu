@@ -1,3 +1,6 @@
+import { useLocation } from 'react-router-dom';
+import { isTranscriptionWorkspacePathname } from '../utils/transcriptionWorkspaceRoute';
+import { readDesktopWorkspaceTarget } from './desktopCorpusLocate';
 import { readRecordingDuration } from '../desktop/recordingDuration';
 import type { DraftResolution } from '../desktop/useDesktopDraftConflict';
 import { useRef, useState } from 'react';
@@ -16,12 +19,18 @@ export function useDesktopProjectReadController(
   locate: { manuscriptId: string; layerId: string } | null = null,
 ) {
   const locale = useLocale();
+  const route = useLocation();
+  const target =
+    locate ??
+    (isTranscriptionWorkspacePathname(route.pathname)
+      ? readDesktopWorkspaceTarget(new URLSearchParams(route.search))
+      : null);
   const [sessionId, setSessionId] = useState(readOpenProjectSession);
   const [writeError, setWriteError] = useState('');
   const shownSession = useRef(sessionId);
   const reads = useDesktopProjectReadQueries(host, sessionId, includeMedia, {
-    manuscriptId: locate?.manuscriptId,
-    layerId: locate?.layerId,
+    manuscriptId: target?.manuscriptId,
+    layerId: target?.layerId,
   });
   const model = reads.model;
   const selectionPending = reads.selectionPending;
@@ -146,7 +155,8 @@ export function useDesktopProjectReadController(
             return 'unknown';
           }
         }
-        if (notify && shownSession.current === seen) setError(t(locale, 'app.desktopRead.saveTextFailed'));
+        if (notify && shownSession.current === seen)
+          setError(t(locale, 'app.desktopRead.saveTextFailed'));
         return 'failed';
       });
   };

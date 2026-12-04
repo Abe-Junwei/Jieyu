@@ -228,13 +228,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .locator('select')
         .selectOption({ index: 1 });
       await dialog.getByRole('button', { name: labels.create, exact: true }).click();
-      await expect(page.getByText(name, { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       const folder = path.join(parent, name);
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
       await app.close();
       app = await launch('creation-form-reopen', profile, undefined, undefined, locale, entry);
       page = await app.firstWindow();
-      await expect(page.getByText(name, { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       // Separate synthetic response proves the unknown/active-creator shell without claiming a real crash.
       await app.close();
       app = await launch(

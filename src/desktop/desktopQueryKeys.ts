@@ -6,6 +6,7 @@ export const desktopQueryKeys = {
   session: (sessionId: string) => ['desktop', sessionId] as const,
   projectReads: (sessionId: string) => ['desktop', sessionId, 'projectRead'] as const,
   project: (sessionId: string) => ['desktop', sessionId, 'project'] as const,
+  overview: (sessionId: string) => ['desktop', sessionId, 'overview'] as const,
   projectRead: (
     sessionId: string,
     manuscriptId: string | null,
@@ -33,7 +34,10 @@ const invalidations: {
     event: Extract<DesktopDomainEvent, { type: Type }>,
   ) => QueryKey[];
 } = {
-  'unit.textSaved': (event) => [desktopQueryKeys.projectReads(event.sessionId)],
+  'unit.textSaved': (event) => [
+    desktopQueryKeys.projectReads(event.sessionId),
+    desktopQueryKeys.overview(event.sessionId),
+  ],
 };
 
 export function desktopInvalidationsFor(event: DesktopDomainEvent): QueryKey[] {

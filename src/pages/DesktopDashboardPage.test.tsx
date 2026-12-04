@@ -1,0 +1,213 @@
+// @vitest-environment jsdom
+import { afterEach, beforeAll, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
+import { ToastProvider } from '../contexts/ToastContext';
+import type { ProjectOverview } from '../app/desktopProjectReadPageAccess';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
+import {
+  rememberOpenProjectSession,
+  forgetOpenProjectSession,
+} from '../desktop/openProjectSession';
+import { DesktopDashboardPage } from './DesktopDashboardPage';
+
+beforeAll(() => preloadLocaleDictionary('en-US'));
+afterEach(() => {
+  cleanup();
+  forgetOpenProjectSession();
+});
+const data: ProjectOverview = {
+  revision: 'test',
+  project: {
+    id: 'p',
+    title: { und: 'Synthetic fieldwork' },
+    createdAt: '2026-01-01',
+    metadataRevision: null,
+    languages: null,
+  },
+  manuscripts: [
+    {
+      id: 'a',
+      title: { und: 'Alpha', en: 'Alternate title' },
+      kind: 'text',
+      createdAt: '2026-01-01',
+      lastActivityAt: null,
+      metadataRevision: null,
+      languages: null,
+      recording: null,
+      progress: { state: 'known', layerId: 'tx', filled: 1, total: 2, percent: 50 },
+    },
+    {
+      id: 'b',
+      title: { und: 'Beta' },
+      kind: 'recording-transcription',
+      createdAt: '2026-01-02',
+      lastActivityAt: null,
+      metadataRevision: null,
+      languages: null,
+      recording: { id: 'm', filename: 'take.wav', durationSeconds: 12, availability: 'missing' },
+      progress: { state: 'known', layerId: 'tx-b', filled: 0, total: 0, percent: null },
+    },
+  ],
+  recordings: {
+    count: 1,
+    missing: 1,
+    unavailable: 0,
+    durationSeconds: 12,
+    knownDurationSeconds: 12,
+    unknownDurations: 0,
+  },
+  progress: {
+    state: 'complete',
+    measuredManuscripts: 2,
+    totalManuscripts: 2,
+    counts: { filled: 1, total: 2, percent: 50 },
+  },
+  attachmentCount: null,
+};
+let seq = 0;
+function Location() {
+  const location = useLocation();
+  return (
+    <output>
+      {location.pathname}
+      {location.search}
+    </output>
+  );
+}
+function show(overrides: Partial<DesktopReadHost> = {}) {
+  const sessionId = `dashboard-${++seq}`;
+  rememberOpenProjectSession(sessionId);
+  const host: DesktopReadHost = {
+    projectReadEnabled: true,
+    chooseDesktopFolder: async () => ({ cancelled: true }),
+    desktopMediaUrl: async () => ({ url: '' }),
+    desktopCall: async (_id, method) => (method === 'project.overview' ? data : data.manuscripts),
+    readWorkspaceView: async () => ({ view: 'cards', available: true }),
+    writeWorkspaceView: async (view) => ({ view, available: true }),
+    ...overrides,
+  };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const app = render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider locale="en-US">
+        <ToastProvider>
+          <MemoryRouter>
+            <Location />
+            <DesktopDashboardPage
+              host={host}
+              sessionId={sessionId}
+              onOpened={() => {}}
+              onCreate={() => {}}
+            />
+          </MemoryRouter>
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  return { ...app, client, host, sessionId };
+}
+it('renders truthful types, missing recording and quantity progress from one overview', async () => {
+  show();
+  await screen.findByRole('heading', { name: 'Synthetic fieldwork' });
+  expect(screen.getByText('Text manuscript')).toBeTruthy();
+  expect(screen.getByText('Audio transcription')).toBeTruthy();
+  expect(screen.getByText('take.wav · Recording file missing')).toBeTruthy();
+  expect(
+    screen.getByText('Project overview · 2 manuscripts · 1 recordings', { exact: false }),
+  ).toBeTruthy();
+  expect(screen.getAllByText('Transcribed 50% · 1/2 segments filled')).toHaveLength(2);
+  expect(screen.getByText('No segments yet')).toBeTruthy();
+});
+it('searches every title, preserves IME composition, clears with Escape and keeps the same matches in list view', async () => {
+  show();
+  await screen.findByText('Alpha');
+  const input = screen.getByRole('textbox', { name: 'Search manuscript titles' });
+  fireEvent.change(input, { target: { value: ' ALTERNATE ' } });
+  expect(screen.queryByText('Beta')).toBeNull();
+  expect(screen.getByText('1/2 manuscripts')).toBeTruthy();
+  fireEvent.keyDown(input, { key: 'Escape' });
+  fireEvent.compositionStart(input);
+  fireEvent.change(input, { target: { value: 'Beta' } });
+  expect(screen.getByText('Alpha')).toBeTruthy();
+  fireEvent.compositionEnd(input, { data: 'Beta' });
+  expect(screen.queryByText('Alpha')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'List' }));
+  expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('Beta')).toBeTruthy();
+  expect(
+    screen.getByText('Project overview · 2 manuscripts · 1 recordings', { exact: false }),
+  ).toBeTruthy();
+});
+it('keeps a newer user view choice when a delayed preference read returns', async () => {
+  let finish!: (value: { view: 'cards'; available: boolean }) => void;
+  show({
+    readWorkspaceView: () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    writeWorkspaceView: async (view) => ({ view, available: false }),
+  });
+  await screen.findByText('Alpha');
+  fireEvent.click(screen.getByRole('button', { name: 'List' }));
+  finish({ view: 'cards', available: true });
+  await screen.findByText('Could not save the view preference. Your selection is kept.');
+  expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+});
+it('preserves confirmed content after a refresh failure and retries without manufacturing an empty project', async () => {
+  let fails = false;
+  const app = show({
+    desktopCall: async (_id, method) => {
+      if (method === 'project.overview' && fails) throw new Error('failed');
+      return data;
+    },
+  });
+  await screen.findByText('Alpha');
+  fails = true;
+  await app.client.invalidateQueries();
+  await screen.findByRole('alert');
+  expect(screen.getByText('Alpha')).toBeTruthy();
+  expect(screen.queryByText('No manuscripts yet')).toBeNull();
+  fails = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+});
+it('opens the selected stable manuscript and ignores a late navigation after a project switch', async () => {
+  const app = show();
+  await screen.findByText('Beta');
+  fireEvent.click(screen.getByRole('button', { name: 'Beta' }));
+  await screen.findByText('/transcription?manuscriptId=b&layerId=tx-b');
+  app.unmount();
+  let finish!: (value: unknown) => void;
+  show({
+    desktopCall: async (_id, method) =>
+      method === 'project.overview'
+        ? data
+        : new Promise((resolve) => {
+            finish = resolve;
+          }),
+  });
+  await screen.findByText('Alpha');
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+  rememberOpenProjectSession('different');
+  finish(data.manuscripts);
+  await Promise.resolve();
+  expect(screen.queryByText('/transcription?manuscriptId=a&layerId=tx')).toBeNull();
+});
+
+it('closes a manuscript menu when a refreshed overview removes its target', async () => {
+  let snapshot = data;
+  const app = show({
+    desktopCall: async (_id, method) =>
+      method === 'project.overview' ? snapshot : snapshot.manuscripts,
+  });
+  await screen.findByText('Alpha');
+  fireEvent.click(screen.getByRole('button', { name: 'Project actions Alpha' }));
+  await screen.findByRole('menu');
+  snapshot = { ...data, manuscripts: data.manuscripts.filter((item) => item.id !== 'a') };
+  await app.client.invalidateQueries();
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  expect(screen.queryByText('Alpha')).toBeNull();
+});
