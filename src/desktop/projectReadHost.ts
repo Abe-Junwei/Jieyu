@@ -11,6 +11,9 @@ export interface DesktopReadHost {
     projectId: string,
     previousPath: string,
   ): Promise<RecentProjectsResult | { status: 'cancelled' }>;
+  chooseExistingProject?(
+    expectedSessionId: string | null,
+  ): Promise<{ sessionId: string; recentProjectsUnavailable?: true } | { cancelled: true }>;
   listRecentProjects?(): Promise<RecentProjectsResult>;
   openRecentProject?(
     projectId: string,

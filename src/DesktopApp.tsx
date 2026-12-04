@@ -31,6 +31,9 @@ import {
 import { useDesktopShellPreferences } from './pages/useDesktopShellPreferences';
 import { isDesktopFolderHomePath, useDesktopShellSidePane } from './pages/useDesktopShellSidePane';
 
+const DesktopHomePage = lazy(() =>
+  import('./pages/DesktopHomePage').then((m) => ({ default: m.DesktopHomePage })),
+);
 const DesktopProjectReadPage = lazy(() =>
   import('./pages/DesktopProjectReadPage').then((m) => ({ default: m.DesktopProjectReadPage })),
 );
@@ -250,14 +253,28 @@ export function DesktopApp() {
                         <Routes location={pane.location}>
                           <Route
                             path="/"
-                            element={
-                              <DesktopRoute folder desktop={() => <DesktopProjectReadPage />} />
-                            }
+                            element={<DesktopRoute folder desktop={() => <DesktopHomePage />} />}
                           />
                           <Route
                             path="/desktop-project"
                             element={
-                              <DesktopRoute folder desktop={() => <DesktopProjectReadPage />} />
+                              <DesktopRoute
+                                folder
+                                desktop={() =>
+                                  featureFlags.desktopDashboardV1Enabled ? (
+                                    <Navigate
+                                      to={{
+                                        pathname: '/',
+                                        search: pane.location.search,
+                                        hash: pane.location.hash,
+                                      }}
+                                      replace
+                                    />
+                                  ) : (
+                                    <DesktopHomePage />
+                                  )
+                                }
+                              />
                             }
                           />
                           <Route

@@ -59,6 +59,11 @@ jobs:
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
         run: npm run test:e2e:desktop-project
+      - name: Dashboard recent-project UI (flag enabled)
+        env:
+          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
+          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
+        run: npm run test:e2e:desktop-project -- --grep '1d-1 recent projects page flow'
       - uses: actions/upload-artifact@v7
         if: always()
         with:

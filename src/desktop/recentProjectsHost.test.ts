@@ -190,7 +190,7 @@ it('shares one startup open across concurrent requests and never reopens after a
   const other = path.join(root, 'later');
   await fs.mkdir(other);
   const current = openDesktopSession(other, [other]);
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(await invoke('restore-startup-project')).toMatchObject({ status: 'skipped' });
   expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
 });
 
@@ -203,10 +203,16 @@ it('tries only the first record and keeps missing entries without falling throug
   await store.remember(entry);
   await fs.rm(folder, { recursive: true });
   const before = await store.list();
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'failed', reason: 'missing' });
+  expect(await invoke('restore-startup-project')).toMatchObject({
+    status: 'failed',
+    reason: 'missing',
+  });
   expect(await store.list()).toEqual(before);
   await fs.mkdir(folder);
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'failed', reason: 'missing' });
+  expect(await invoke('restore-startup-project')).toMatchObject({
+    status: 'failed',
+    reason: 'missing',
+  });
   expect(await fs.readdir(folder)).toEqual([]);
   const { liveDesktopSession } = await import('../db/desktop/projectSession');
   expect(liveDesktopSession()).toBeNull();
@@ -214,10 +220,10 @@ it('tries only the first record and keeps missing entries without falling throug
 
 it('skips startup recovery when a project is already open, even if it later closes', async () => {
   const { current } = await recentWithAnotherSession();
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(await invoke('restore-startup-project')).toMatchObject({ status: 'skipped' });
   expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
   resetDesktopSessions();
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(await invoke('restore-startup-project')).toMatchObject({ status: 'skipped' });
 });
 
 it('preserves an unreadable recent list and returns an explicit startup failure', async () => {
@@ -333,4 +339,51 @@ it('does not expose selected filesystem paths in relocation errors', async () =>
   await expect(
     invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
   ).rejects.toThrow(/^recent project relocation failed$/);
+});
+
+it('native existing-project selection rejects an empty folder without creating or replacing anything', async () => {
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  const empty = path.join(root, 'empty');
+  await fs.mkdir(empty);
+  registerRecentProjectsHost(
+    (name, run) => handlers.set(name, run),
+    path.join(root, 'profile'),
+    undefined,
+    async () => empty,
+  );
+  await expect(invoke('choose-existing-project', sessionId)).rejects.toThrow('missing');
+  await expect(fs.stat(path.join(empty, 'project.sqlite'))).rejects.toMatchObject({
+    code: 'ENOENT',
+  });
+  expect(callDesktopSession(sessionId, 'project.get', {})).not.toBeNull();
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+});
+
+it('native existing-project selection opens and remembers an existing library, then exposes the live session on reload', async () => {
+  const original = openDesktopSession(folder, [folder]);
+  const identity = callDesktopSession(original.sessionId, 'project.get', {});
+  resetDesktopSessions();
+  registerRecentProjectsHost(
+    (name, run) => handlers.set(name, run),
+    path.join(root, 'profile'),
+    undefined,
+    async () => folder,
+  );
+  const opened = (await invoke('choose-existing-project', null)) as { sessionId: string };
+  expect(callDesktopSession(opened.sessionId, 'project.get', {})).toEqual(identity);
+  expect(await invoke('list-recent-projects')).toMatchObject({
+    status: 'ok',
+    entries: [{ absolutePath: await fs.realpath(folder) }],
+  });
+  expect(await invoke('restore-startup-project')).toEqual({
+    status: 'skipped',
+    sessionId: opened.sessionId,
+  });
+});
+
+it('native existing-project selection cancellation preserves the live session and recent records', async () => {
+  const opened = openDesktopSession(folder, [folder]);
+  expect(await invoke('choose-existing-project', opened.sessionId)).toEqual({ cancelled: true });
+  expect(callDesktopSession(opened.sessionId, 'project.get', {})).not.toBeNull();
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
 });

@@ -1,6 +1,40 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.dashboard.close': 'Close',
+  'app.dashboard.recentTitle': 'Recent projects',
+  'app.dashboard.subtitle': 'Continue a local project or open a project elsewhere.',
+  'app.dashboard.openFolder': 'Open project…',
+  'app.dashboard.newProject': 'New project',
+  'app.dashboard.open': 'Open',
+  'app.dashboard.retry': 'Retry',
+  'app.dashboard.relocate': 'Relocate…',
+  'app.dashboard.more': 'Project actions',
+  'app.dashboard.path': 'View saved location…',
+  'app.dashboard.remove': 'Remove from recent projects…',
+  'app.dashboard.removeTitle': 'Remove from recent projects?',
+  'app.dashboard.removeBody':
+    'Only removes this computer’s recent record. Project files stay intact and can be opened again.',
+  'app.dashboard.removeConfirm': 'Remove recent record',
+  'app.dashboard.cancel': 'Cancel',
+  'app.dashboard.done': 'Done',
+  'app.dashboard.location': 'Project location',
+  'app.dashboard.empty': 'No recent projects yet. Choose a project folder to get started.',
+  'app.dashboard.opening': 'Working…',
+  'app.dashboard.unavailable':
+    'Recent projects are unavailable. You can still open a project folder.',
+  'app.dashboard.failed': 'Could not confirm the result. Reload the list before trying again.',
+  'app.dashboard.missing': 'The project location or library is missing. Locate it again.',
+  'app.dashboard.busy': 'The project is in use in another window. Try again later.',
+  'app.dashboard.identity':
+    'This location contains a different project. The original record was kept.',
+  'app.dashboard.incompatible': 'The project format is incompatible. The original files were kept.',
+  'app.dashboard.preferencesWarning':
+    'The project opened, but its recent record could not be saved.',
+  'app.dashboard.removed': 'Removed from recent projects. Project files were kept.',
+  'app.dashboard.hint':
+    'Removing a recent record does not delete project files. Full paths are shown on request.',
+
   'app.shortcutSettings.title': 'Shortcuts',
   'app.shortcutSettings.list': 'Keyboard shortcuts',
   'app.shortcutSettings.search': 'Search shortcuts',

@@ -77,11 +77,10 @@ export interface DesktopProject {
 const schemaSignatures = new Map<string, string>();
 
 /** The caller holds the folder lock; validates without initialization, cleanup or migration. */
-export function assertExistingProjectIdentity(
+export function readExistingProjectIdentity(
   folder: string,
-  expectedProjectId: string,
   schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
-): void {
+): string {
   const target = join(folder, 'project.sqlite');
   if (!existsSync(target)) throw new Error('recent project file is missing');
   assertDatabaseInsideFolder(folder, target);
@@ -89,12 +88,22 @@ export function assertExistingProjectIdentity(
   const check = new Database(target, { readonly: true, fileMustExist: true });
   try {
     const rows = check.prepare('SELECT id FROM project').all() as { id: string }[];
-    if (rows.length !== 1 || rows[0]?.id !== expectedProjectId) {
-      throw new Error('recent project identity changed');
+    if (rows.length !== 1 || rows[0]?.id === undefined || rows[0].id === '') {
+      throw new Error('project identity is missing');
     }
+    return rows[0].id;
   } finally {
     check.close();
   }
+}
+
+export function assertExistingProjectIdentity(
+  folder: string,
+  expectedProjectId: string,
+  schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
+): void {
+  if (readExistingProjectIdentity(folder, schemaSql) !== expectedProjectId)
+    throw new Error('recent project identity changed');
 }
 
 export function openProject(
