@@ -566,3 +566,7 @@ Pixso MCP已读并同步组件页 `67:2790` 与 `51:5825`，保留字形、颜�
 用户授权落地Pixso `187:793`，亮 `187:794`／暗 `187:1083`；MCP已读回。五场景采用透明常态、中性悬停、淡靛成员、纸色主项加2px锚线、靛编辑框与3px内绘光圈。极窄保留正文墨条，去锚线并使用靛内边框。编辑不叠卡片焦点环，保存反馈、备注、确信度和重叠行为沿用。复用已有选择集合与主项身份，仅透传展示属性；不新增controller、依赖、schema或flag。局部视觉调整沿用现有测试分支，不扩大全局accent。独立语义token导出至设计体系；定向Electron检查明暗、读写几何、窄卡、菜单与备注。
 
 验证记录：typecheck、check:changed（含组件4项）、docs-governance、workflow verify通过；Electron明暗读写／窄卡双语2项、多选与确信度菜单双语2项、备注面板1项通过，已看实际截图。smoke 5/6，通过项含类型与架构；未触及的DesktopShortcutSettings保存失败断言失败，单独复跑同样失败，未扩大修改范围。沿用既有范围首项为主项的选择语义，不改变快捷键和边界目标。
+
+后续采用确认：用户明确采用v3。快捷键失败用例定位为故障注入拦错对象：测试setup可能安装内存Storage，拦截Storage.prototype不会触及实际setItem。改拦实际localStorage对象，补充旧自定义绑定保留与重试后的读回、按键派发断言；定向17项通过。
+
+修正后验证：smoke 6/6全部通过（含typecheck、架构与快捷键失败重试）；check:changed和docs-governance通过，前述smoke失败已关闭。

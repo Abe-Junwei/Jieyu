@@ -169,19 +169,23 @@ it.each([
 );
 
 it('keeps failed input and previous binding so saving can be retried', () => {
+  saveUserOverride('playPause', 'p');
   openSettings();
   const editor = edit();
   fireEvent.keyDown(editor.input, { key: 'x' });
-  const fail = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+  const fail = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
     throw new Error('quota');
   });
   fireEvent.click(editor.save);
   expect(within(editor.dialog).getByText(/Could not save the shortcut/)).toBeTruthy();
   expect(editor.input).toHaveValue('X');
-  expect(loadUserOverrides().has('playPause')).toBe(false);
+  expect(loadUserOverrides().get('playPause')).toBe('p');
+  expect(playbackKeyAction(new KeyboardEvent('keydown', { key: 'p' }))).toBe('playPause');
   fail.mockRestore();
   fireEvent.click(editor.save);
   expect(keyValue()).toBe('X');
+  expect(loadUserOverrides().get('playPause')).toBe('x');
+  expect(playbackKeyAction(new KeyboardEvent('keydown', { key: 'x' }))).toBe('playPause');
 });
 
 it('keeps Tab for focus, rejects modifier-only and IME input, and explicitly records special keys', () => {
