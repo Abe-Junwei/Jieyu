@@ -4258,6 +4258,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await open1b4(page); await waitForAudio(page);
       const card = (id: string, layer = layerId) => page.locator(`[data-layer-id="${layer}"] .timeline-annotation[data-unit-id="${id}"]`).first();
       await card(ids[0]!).click(); await card(ids[1]!).click({ modifiers: ['Shift'] });
+      await expect(card(ids[1]!)).toHaveAttribute('data-selection-member', 'true');
+      await expect(card(ids[1]!)).toHaveCSS('background-color', 'rgb(238, 237, 251)');
+      await expect(card(ids[0]!)).not.toHaveAttribute('data-selection-member', 'true');
+      await page.screenshot({ path: test.info().outputPath(`row-multi-${locale}.png`) });
       await card(ids[2]!).click({ button: 'right' });
       await expect(card(ids[2]!)).toHaveClass(/timeline-annotation-selected/);
       await expect(card(ids[0]!)).not.toHaveClass(/timeline-annotation-selected/);

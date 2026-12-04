@@ -99,6 +99,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const theme of ['light', 'dark']) {
         await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
         await size(400, 46);
+        await card.click({ button: 'right', position: { x: 100, y: 10 } });
+        await page.keyboard.press('Escape');
+        const selectionColor = theme === 'light' ? 'rgb(67, 56, 202)' : 'rgb(165, 160, 255)';
+        await expect
+          .poll(() => card.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+          .toBe(selectionColor);
+        await expect(card).toHaveCSS('border-top-width', '1px');
         await expect(body).toHaveCSS('font-size', '13px');
         await expect(body).toHaveCSS('line-height', '18px');
         await expect(name).toBeVisible();
@@ -128,6 +135,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await card.dblclick({ position: { x: 10, y: 10 } });
         const editor = card.locator('.timeline-annotation-input');
         await expect(editor).toBeVisible();
+        await expect(card).toHaveCSS('border-top-color', selectionColor);
+        await expect(card).toHaveCSS('outline-style', 'none');
+        await expect
+          .poll(() => card.evaluate((el) => getComputedStyle(el).boxShadow))
+          .toContain('inset');
         await expect(editor).toHaveCSS('font-size', '13px');
         await expect(editor).toHaveCSS('line-height', '18px');
         await expect(note).toHaveCount(0);
@@ -172,6 +184,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
         await size(14, 28, true);
         await expect(card.locator('.timeline-annotation-content-mark')).toBeVisible();
+        await expect(card).toHaveCSS('border-top-color', selectionColor);
+        await expect
+          .poll(() => card.evaluate((el) => getComputedStyle(el, '::after').width))
+          .toBe('0px');
         await size(400, 80, false, 24);
         await expect(body).toHaveCSS('font-size', '24px');
         await expect(name).toBeVisible();

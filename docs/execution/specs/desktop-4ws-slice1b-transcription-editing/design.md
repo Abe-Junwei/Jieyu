@@ -560,3 +560,9 @@ Pixso MCP已读并同步组件页 `67:2790` 与 `51:5825`，保留字形、颜�
 落位：`src/styles/tokens.css` 与导出脚本定义专用token；`desktop-transcription-workspace.css`限定时间轨读写排版，保留预览字号和元数据占位，姓名与正文分开布局；`useTimelineSpeakerVisibility`只测量完整姓名／正文／挂件容量，不读写领域数据。复用原生CSS与ResizeObserver，不新增库、controller/service、schema或flag。整卡提示、备注与重叠操作、保存及结果未知流程沿用，不引入省略号、首字圆章、词级置信下划线或统一流式尾槽。
 
 验证：`transcription-row-polish.spec.ts` 双语验证标准／紧凑、明暗、姓名让位、读写起点／行高／挂件占位、实际保存查询及离开重进回读；已有挂件缩放／窄重叠、分轨重开与文字布局500语段／ListClock用例回归。保存失败／结果未知保稿沿用manual-recovery用例。完整当前外观规则归入DESIGN §7与§10.2；本次独立临时规格完成后删除，确认过程仍可从e7d76aba追溯。
+
+### UI 精稿对照 — HTML状态外观v3（2026-12-04）
+
+用户授权落地Pixso `187:793`，亮 `187:794`／暗 `187:1083`；MCP已读回。五场景采用透明常态、中性悬停、淡靛成员、纸色主项加2px锚线、靛编辑框与3px内绘光圈。极窄保留正文墨条，去锚线并使用靛内边框。编辑不叠卡片焦点环，保存反馈、备注、确信度和重叠行为沿用。复用已有选择集合与主项身份，仅透传展示属性；不新增controller、依赖、schema或flag。局部视觉调整沿用现有测试分支，不扩大全局accent。独立语义token导出至设计体系；定向Electron检查明暗、读写几何、窄卡、菜单与备注。
+
+验证记录：typecheck、check:changed（含组件4项）、docs-governance、workflow verify通过；Electron明暗读写／窄卡双语2项、多选与确信度菜单双语2项、备注面板1项通过，已看实际截图。smoke 5/6，通过项含类型与架构；未触及的DesktopShortcutSettings保存失败断言失败，单独复跑同样失败，未扩大修改范围。沿用既有范围首项为主项的选择语义，不改变快捷键和边界目标。

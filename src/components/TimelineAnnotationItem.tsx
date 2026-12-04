@@ -35,6 +35,7 @@ export interface TimelineAnnotationItemProps {
   left: number | string;
   width: number | string;
   isSelected: boolean;
+  isSelectionMember?: boolean;
   isLayerCurrent?: boolean;
   isActive: boolean;
   isCompact: boolean;
@@ -95,6 +96,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   left,
   width,
   isSelected,
+  isSelectionMember,
   isLayerCurrent,
   isActive,
   isCompact,
@@ -190,6 +192,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
       <div
         ref={cardRef}
         data-text-flow={textFlow}
+        data-selection-member={isSelected && isSelectionMember ? 'true' : undefined}
         data-row-note={noteCount && onNoteClick ? 'true' : undefined}
         data-row-certainty={selfCertainty || selfCertaintyAmbiguous ? 'true' : undefined}
         data-untimed={resizable === false ? 'true' : undefined}

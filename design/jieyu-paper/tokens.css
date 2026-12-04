@@ -1,7 +1,7 @@
 /*
  * 生成文件，不要手改。改 src/styles/tokens.css 后运行 `npm run build:od-tokens`（ADR-0106）。
- * source-sha256: 169344682d72b256b1c939e195c7ad870e9e7fb0e763a24679b6fbc7369daebd
- * body-sha256: c93158b9b249b3156c65e1d3269eb57a807da289b5db6100102d826d4ff8b133
+ * source-sha256: b3ddc80e49b8274fd7f2fa86621e9dfaf5ce10f21d1a8acede460d8fa53133dc
+ * body-sha256: 1ee37f6aa0c7aa656f00214146a27dd7cae280c43bac4552d189bd644704c54b
  */
 :root {
   /* 纸面与文字 */
@@ -32,6 +32,10 @@
   --danger: #dc2626;
   --danger-text: #b91c1c;
   --danger-bg: #fef2f2;
+  --tx-selection-anchor: #4338ca;
+  --tx-selection-member-bg: #eeedfb;
+  --tx-edit-border: #4338ca;
+  --tx-edit-halo: rgb(67 56 202 / 14%);
   --brand: #4338ca;
   --brand-on: #ffffff;
   --brand-tint: #eeedfb;
@@ -145,6 +149,10 @@
   --danger: #f07171;
   --danger-text: #f07171;
   --danger-bg: rgb(240 113 113 / 12%);
+  --tx-selection-anchor: #a5a0ff;
+  --tx-selection-member-bg: #302c4c;
+  --tx-edit-border: #a5a0ff;
+  --tx-edit-halo: rgb(165 160 255 / 14%);
   --brand: #5b5bd6;
   --brand-tint: #222038;
   --secondary: #b6b2f2;
