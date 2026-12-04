@@ -267,6 +267,16 @@
       "trajectorySignals": []
     },
     {
+      "id": "waveform-display-mode-viewport-restore",
+      "name": "Review #711: same-media rebuild preserves externally controlled browsing after layout zoom",
+      "command": "npx vitest run src/hooks/media/useWaveSurfer.displayModeRestore.test.tsx",
+      "category": "workflow",
+      "evalSuite": "regression",
+      "tiers": ["smoke", "full"],
+      "goldenTaskCount": 0,
+      "trajectorySignals": []
+    },
+    {
       "id": "desktop-replay-shortcut-conflicts",
       "name": "Review #708: settings reject JKL collisions and preserve effective dispatch",
       "command": "npx vitest run src/pages/DesktopShortcutSettings.helpers.test.ts src/pages/DesktopShortcutSettings.test.tsx",

@@ -279,3 +279,64 @@ it('publishes the renderer clock without an extra frame when the viewport owns s
     host.remove();
   }
 });
+
+it.each([
+  { playing: true, autoScroll: false, changeMedia: false, expected: 1200 },
+  { playing: false, autoScroll: false, changeMedia: false, expected: 1200 },
+  { playing: true, autoScroll: true, changeMedia: false, expected: 0 },
+  { playing: false, autoScroll: false, changeMedia: true, expected: 0 },
+])(
+  'restores only same-media externally controlled viewports after deferred zoom (#711): %j',
+  async ({ playing, autoScroll, changeMedia, expected }) => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const { result, rerender, unmount } = renderHook(
+      ({ mode, mediaUrl }: { mode: 'waveform' | 'split'; mediaUrl: string }) =>
+        useWaveSurfer({
+          mediaUrl,
+          waveformDisplayMode: mode,
+          autoScrollDuringPlayback: autoScroll,
+        }),
+      { initialProps: { mode: 'waveform', mediaUrl: 'blob:browsed' } },
+    );
+    try {
+      act(() => {
+        result.current.waveformRef.current = host;
+      });
+      await flushFrames();
+      const first = instances.at(-1)!;
+      first.getScroll.mockReturnValue(1200);
+      first.getCurrentTime.mockReturnValue(8);
+      first.isPlaying.mockReturnValue(playing);
+      act(() => first.emit('ready'));
+      rerender({ mode: 'split', mediaUrl: changeMedia ? 'blob:other' : 'blob:browsed' });
+      await flushFrames();
+      const second = instances.at(-1)!;
+      let scrollLeft = 0;
+      Object.assign(second, {
+        getDecodedData: () => ({}),
+        setScroll: (value: number) => {
+          scrollLeft = value;
+        },
+      });
+      second.getScroll.mockImplementation(() => scrollLeft);
+      // Model renderer zoom resetting a rebuilt viewport before restoring its scroll.
+      second.zoom.mockImplementation((value) => {
+        second.options.minPxPerSec = value;
+        scrollLeft = 0;
+      });
+      act(() => {
+        second.emit('ready');
+        second.zoom(100);
+      });
+      await flushFrames();
+      expect(second.getScroll()).toBe(expected);
+      if (changeMedia) expect(second.setTime).not.toHaveBeenCalled();
+      else expect(second.setTime).toHaveBeenCalledWith(8);
+      expect(second.play).toHaveBeenCalledTimes(playing && !changeMedia ? 1 : 0);
+    } finally {
+      unmount();
+      host.remove();
+    }
+  },
+);
