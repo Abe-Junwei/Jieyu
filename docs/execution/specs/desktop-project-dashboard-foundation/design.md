@@ -66,6 +66,9 @@ project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去
 | src/desktop/skeleton/projectCreation.ts；recentProjects.ts；src/desktop/recentProjectsHost.ts | 宿主新目录创建／恢复身份、本机列表；electron/main.ts只注册委托，preload与projectReadHost同步类型 |
 | 既有接替点 | storagePort客户端／operationContract／desktopCall、projectSession／projectIdentity、layers／projectRead／交换／dailyBackup、桌面入口路由及草稿守卫／i18n |
 创建SQLite／fsync在独立执行进程，主进程仅授权／消息协调；真实better-sqlite3、IPC及打包重跑是F1硬退出，不以Promise包装同步I/O。
+执行器现落`src/desktop/skeleton/projectCreation.ts`，私有记录／SQLite协调锁落`projectCreationFiles.ts`，SQL暂存与私有副本回放落`projectCreationDatabase.ts`；`electron/projectCreationProcess.ts`通过utilityProcess启动`projectCreationWorker.ts`，一条命令一个进程，收到结果后回收，意外退出返回unknown且不自动重试。尚未注册renderer创建IPC；原生父目录授权与表单接线仍待实施。普通openProject在锁／初始化之前拒绝任何创建标记目录（含坏符号链接），不把残留当空项目。
+SQLite协调锁覆盖整次文件操作，不靠主进程事件循环计时续租。创建项目租约仅在协调锁内、目录／唯一owner及持久token全部匹配时回收；租约写入后但token未持久的崩溃窗口保持拒绝，不能按10秒超时强认领。marker已写但目录身份未持久的窗口同样保持unknown；显式放弃只记私有终态、不删项目。私有记录排他写用wx及flush，不要求目标卷硬链接；只有正式库发布用link，ENOTSUP／EOPNOTSUPP／EXDEV同步失败且最终文件不存在时持久退回staged并拒绝原位置重试。
+`tests/e2e-desktop/project-creation-process.spec.ts`使用隔离候选DDL构建故障harness，真实Electron utility process／better-sqlite3执行12个SIGKILL点并重启检查；事务中断另核不带日志副本确实损坏，再由私有副本回放恢复，原暂存库和日志字节不变。每个停点保持子进程阻塞时，主进程仍成功调用窗口document.readyState，再SIGKILL；正式36 worker另核unsupported-format及零创建。此为本机开发构建证据，非打包／跨平台、原生授权UI或完整F1验收；90天压缩／代次清理仍待F1记录任务。
 每hook≤300行／12 hooks；大文件仅加委托，领域操作不进页面。新增文件同名定向测试，既有结构守卫覆盖新controller；不建features目录或跨片通用框架。
 ## 6. UI准入、任务和验证
 精确DDL及格式ADR已定并通过SQL探针；`src/db/desktop/projectExchangePayload.ts`接替载荷写入／精确表列校验，只延迟已知默认成员排序边且保留FK与触发器顺序，缺空表同样拒绝；候选37完整DDL经真实better-sqlite3写入／关闭重开及约束失败全回滚验证，单稿导出不携项目级回执。此为A2／X1前置；`format37ReadWrite.test.ts`另在候选37下验证层成员创建／默认正字法投影及样式更新、稿件永久清除成员、项目作用域回执与失败回滚、格式分组备份／真实JYM还原；现行36分支保留，按格式常量选读写而非UI flag，切37同次移除过渡分支／候选mock。现行schema／冻结仍36，配置创建、业务完整性与实际格式切换未交付。创建发布实验已通过，1c基线已按§7核销；2026-12-04用户已授权按现行Pixso与本方案实施，status切active；静态设计不替代真实流程验收。只读协调D11归查询执行，本片与1d-5均不创建observer。

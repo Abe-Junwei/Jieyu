@@ -4,6 +4,7 @@ import {
   copyFileSync,
   existsSync,
   linkSync,
+  lstatSync,
   openSync,
   readSync,
   realpathSync,
@@ -12,7 +13,11 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import Database from 'better-sqlite3';
-import { releaseProjectLock, tryAcquireProjectLock } from '../../desktop/skeleton/projectLock';
+import {
+  PROJECT_CREATION_MARKER_NAME,
+  releaseProjectLock,
+  tryAcquireProjectLock,
+} from '../../desktop/skeleton/projectLock';
 import { sweepAttachmentTmp } from './attachments';
 import { createLayer, getLayer, type Layer, type LayerCreate } from './layers';
 import { createMedia, getMedia, type Media, type MediaCreate } from './media';
@@ -111,6 +116,19 @@ export function openProject(
   schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
   expectedProjectId?: string,
 ): DesktopProject {
+  const marker = join(folder, PROJECT_CREATION_MARKER_NAME);
+  try {
+    lstatSync(marker);
+    throw new Error('project creation is pending');
+  } catch (error) {
+    if (!(
+      error !== null &&
+      typeof error === 'object' &&
+      'code' in error &&
+      error.code === 'ENOENT'
+    ))
+      throw error;
+  }
   if (expectedProjectId !== undefined && !existsSync(join(folder, 'project.sqlite'))) {
     throw new Error('recent project file is missing');
   }

@@ -25,7 +25,11 @@ export default defineConfig({
     // preload.cjs is built by vite.preload.config.ts into this same folder.
     emptyOutDir: false,
     rollupOptions: {
-      input: { main: 'electron/main.ts' },
+      input: {
+        main: 'electron/main.ts',
+        projectCreationWorker: 'electron/projectCreationWorker.ts',
+        projectCreationProcess: 'electron/projectCreationProcess.ts',
+      },
       external,
       output: { entryFileNames: '[name].js', format: 'es' },
     },

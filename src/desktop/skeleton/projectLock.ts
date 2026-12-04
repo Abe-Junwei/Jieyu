@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const PROJECT_LOCK_NAME = '.jieyu.lock';
+export const PROJECT_CREATION_MARKER_NAME = '.jieyu-creation.json';
 
 /** ponytail: mtime refresh, not flock. A holder whose event loop stalls longer than this can be taken over. Upgrade path is LockFileEx / flock when Node exposes both. */
 export const PROJECT_LOCK_STALE_MS = 10_000;
