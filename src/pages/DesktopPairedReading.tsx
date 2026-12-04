@@ -48,46 +48,6 @@ import {
 } from './useDesktopTranscriptionMediaController';
 import '../styles/pages/desktop-paired-reading.css';
 
-export function DesktopPairedReadingToggle({
-  locale,
-  paired,
-  onToggle,
-}: {
-  locale: Locale;
-  paired: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <>
-      <svg
-        className="desktop-paired-rail__backdrop"
-        width="44"
-        height="78"
-        viewBox="0 0 44 78"
-        aria-hidden="true"
-      >
-        <path
-          fill="currentColor"
-          d="M6 0H38Q44 0 44 6V35C44 43 36 49 36 57V72Q36 78 30 78H6Q0 78 0 72V6Q0 0 6 0Z"
-        />
-      </svg>
-      <IconTipButton
-        className="desktop-paired-rail__toggle"
-        aria-pressed={paired}
-        label={t(
-          locale,
-          paired
-            ? 'transcription.toolbar.switchToHorizontalView'
-            : 'transcription.toolbar.switchToVerticalView',
-        )}
-        onClick={onToggle}
-      >
-        <JieyuIcon name={paired ? 'Rows3' : 'Columns2'} />
-      </IconTipButton>
-    </>
-  );
-}
-
 type PairedRow = ReturnType<typeof projectDesktopPairedReading>[number];
 
 function playbackUnit(row: PairedRow): DesktopPlaybackUnit {

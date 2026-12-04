@@ -170,7 +170,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         texts: ['Text first paragraph'],
       });
       const originals = await desktopCall(page, session, 'units.list', { layerId });
-      const toggle = page.locator('.desktop-paired-rail__toggle');
+      const toggle = page.getByRole('button', { name: /^(对读|Side by side|时间轴|Timeline)$/ });
       await expect(toggle).toHaveCount(0);
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const bar = page.getByTestId('desktop-playback-bar');
@@ -511,7 +511,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await reopened.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
       await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-      await reopened.locator('.desktop-paired-rail__toggle').click();
+      await reopened.getByRole('button', { name: /^(对读|Side by side)$/ }).click();
       const reopenedView = reopened.locator('.desktop-paired-reading');
       await reopenedView.locator('.desktop-paired-reading__source-header summary').click();
       await reopenedView.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();

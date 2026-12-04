@@ -1,7 +1,7 @@
 import { DesktopWavePreferences } from './DesktopWavePreferences';
 import { DesktopTranscriptionStatusProvider } from '../components/transcription/DesktopTranscriptionStatusBar';
-import { createPortal } from 'react-dom';
-import { DesktopPairedReading, DesktopPairedReadingToggle } from './DesktopPairedReading';
+import { DesktopPairedReading } from './DesktopPairedReading';
+import { DesktopRailSubnav } from './DesktopRailSubnav';
 import { desktopManuscriptWorkflow } from './desktopUntimedCommandContext';
 import { useDesktopRecordingAttach } from './useDesktopRecordingAttach';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
@@ -60,17 +60,16 @@ import '../styles/pages/transcription-waveform.css';
 
 export { desktopSegmentFrame } from './desktopTranscriptionEdgeView';
 
-type WorkspaceProps = { pairedRail?: HTMLDivElement | null };
-export function DesktopTranscriptionWorkspacePage(props: WorkspaceProps = {}) {
+export function DesktopTranscriptionWorkspacePage() {
   return (
     <ToastProvider>
       <DesktopTranscriptionStatusProvider>
-        <DesktopWavePreferences><DesktopTranscriptionWorkspace {...props} /></DesktopWavePreferences>
+        <DesktopWavePreferences><DesktopTranscriptionWorkspace /></DesktopWavePreferences>
       </DesktopTranscriptionStatusProvider>
     </ToastProvider>
   );
 }
-function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
+function DesktopTranscriptionWorkspace() {
   const [paired, setPaired] = useState(false);
   const [followHost, setFollowHost] = useState<HTMLSpanElement | null>(null), [pairedStatusHost, setPairedStatusHost] = useState<HTMLDivElement | null>(null);
   const locale = useLocale();
@@ -537,7 +536,7 @@ function DesktopTranscriptionWorkspace({ pairedRail }: WorkspaceProps) {
       className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasAudio ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
       data-testid="desktop-transcription-workspace"
     >
-      {pairedRail && createPortal(<DesktopPairedReadingToggle locale={locale} paired={paired} onToggle={() => filter.leaveRef.current(() => setPaired(value => !value))} />, pairedRail)}
+      {featureFlags.desktopPairedReadingV1Enabled ? <DesktopRailSubnav label={t(locale, 'transcription.subnav.group')} items={[{ id: 'timeline', label: t(locale, 'transcription.subnav.timeline'), icon: 'Rows3' }, { id: 'paired', label: t(locale, 'transcription.subnav.paired'), icon: 'Columns2' }]} current={paired ? 'paired' : 'timeline'} onSelect={id => filter.leaveRef.current(() => setPaired(id === 'paired'))} /> : null}
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
           {untimed.notice}

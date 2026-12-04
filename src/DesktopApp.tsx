@@ -21,6 +21,7 @@ import { AssetPanelProvider, type AssetPanelContextValue } from './contexts/Asse
 import { LocaleProvider, t } from './i18n';
 import { JIEYU_ICON_NAV } from './utils/jieyuIcon';
 import { DesktopSettingsDialog } from './pages/DesktopSettingsDialog';
+import { DesktopRailSubnavSlotContext } from './pages/DesktopRailSubnav';
 import { DesktopShellSidePane } from './pages/DesktopShellSidePane';
 import {
   activeDesktopNav,
@@ -70,7 +71,7 @@ function DesktopNotFound({
 
 export function DesktopApp() {
   const prefs = useDesktopShellPreferences();
-  const [pairedRail, setPairedRail] = useState<HTMLDivElement | null>(null);
+  const [railSubnavSlot, setRailSubnavSlot] = useState<HTMLDivElement | null>(null);
   const help = useDesktopHelpController(prefs.locale);
   const updates = useDesktopHelpUpdatesController(featureFlags.desktopHelpEnabled);
   const pane = useDesktopShellSidePane();
@@ -157,12 +158,15 @@ export function DesktopApp() {
                           </NavLink>
                         </IconTipTrigger>
                       );
-                      return pane.isTranscriptionRoute &&
-                        item.to === '/transcription' &&
-                        featureFlags.desktopPairedReadingV1Enabled ? (
-                        <div key={item.to} className="desktop-paired-rail">
+                      const path = pane.location.pathname;
+                      const current =
+                        item.to === '/'
+                          ? path === '/'
+                          : path === item.to || path.startsWith(`${item.to}/`);
+                      return current ? (
+                        <div key={item.to} className="desktop-rail-subnav-host">
                           {link}
-                          <div ref={setPairedRail} className="desktop-paired-rail__slot" />
+                          <div ref={setRailSubnavSlot} />
                         </div>
                       ) : (
                         link
@@ -247,6 +251,7 @@ export function DesktopApp() {
                   <AiPanelProvider>
                     <AssetPanelProvider value={assetPanelCtx}>
                       <Suspense fallback={<div className="app-route-loading" aria-busy="true" />}>
+                        <DesktopRailSubnavSlotContext.Provider value={railSubnavSlot}>
                         <Routes location={pane.location}>
                           <Route
                             path="/"
@@ -266,7 +271,7 @@ export function DesktopApp() {
                               <DesktopRoute
                                 desktop={() =>
                                   featureFlags.desktopTranscriptionWorkspaceEnabled ? (
-                                    <DesktopTranscriptionWorkspacePage pairedRail={pairedRail} />
+                                    <DesktopTranscriptionWorkspacePage />
                                   ) : (
                                     <DesktopProjectReadPage />
                                   )
@@ -345,6 +350,7 @@ export function DesktopApp() {
                           />
                           <Route path="*" element={<DesktopNotFound locale={prefs.locale} />} />
                         </Routes>
+                        </DesktopRailSubnavSlotContext.Provider>
                       </Suspense>
                     </AssetPanelProvider>
                   </AiPanelProvider>
