@@ -167,7 +167,10 @@ export function useDesktopMetadataController(
       patch: {
         ...existingCreationFields(name, lists, catalog),
         title: { [titleKey]: name.trim().normalize('NFC') },
-        fieldValues,
+        fieldValues: {
+          ...Object.fromEntries(Object.keys(snapshot.fieldValues).map((key) => [key, null])),
+          ...fieldValues,
+        },
       },
     };
     const attempt = { ...input, operationId: globalThis.crypto.randomUUID() };

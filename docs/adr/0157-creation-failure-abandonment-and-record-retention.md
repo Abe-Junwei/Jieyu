@@ -3,7 +3,7 @@ title: ADR 0157 - 创建发布明确失败、放弃出口与本机记录保留
 doc_type: adr
 status: accepted
 owner: repo
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-05
 source_of_truth: decision-record
 depends_on:
   - ./0156-project-creation-publication-recovery.md
@@ -56,3 +56,5 @@ depends_on:
 2026-12-04生产内核局部验证：[记录生命周期测试](../../src/desktop/skeleton/projectCreationHistory.test.ts)覆盖90天边界、坏意图独立放弃、墓碑先于删除、清理代次先于删除及中断续作；[隐藏Electron故障验证](../../tests/e2e-desktop/project-creation-process.spec.ts)使用真实better-sqlite3，候选37生产worker通过12个创建＋3个记录SIGKILL点，核原件字节不变、旧号失效及新号新建。正式格式未切换，原生目录授权／用户入口、打包与跨平台仍未通过，不据此勾F1产品退出。
 
 2026-12-05正式37补验：[PR #717原生矩阵](https://github.com/Abe-Junwei/Jieyu/actions/runs/47374866604)在Windows／macOS／Linux各通过中英创建授权／重开和上述15个进程停点，使用正式worker及真实better-sqlite3；macOS arm64未签名目录包另通过中英创建、未知查证与重启读回。临时Node实验及候选DDL加载器已删除，包往返测试直接使用生产schema。设备断电、移动盘实测及Windows／Linux安装包仍未验证，不扩大承诺。
+
+2026-12-05审查修复：放弃仍只关闭未知／未发布操作，不触碰残留文件；协调锁内已核实正式库及本次回执的结果必须保留恢复收尾入口，不能写成abandoned。记录入口无新目录授权，不代替恢复执行收尾，而是拒绝关闭该已提交操作；授权后的结果面板「完成」遇needsCleanup先执行原操作resume。生产回归覆盖linked／unlinked／host-recorded三个停点、两个放弃入口及收尾后普通打开，保留坏记录／未知残留的不删文件出口。

@@ -4,7 +4,7 @@ import { createDefinition } from './customFields';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { openProject } from './openProject';
 import { createConfiguredProject } from './projectCreation';
 import { callDesktopSession } from './desktopCall';
@@ -16,6 +16,7 @@ import type { ConfiguredManuscriptResult } from './projectCreation';
 
 const roots: string[] = [];
 afterEach(() => {
+  vi.useRealTimers();
   resetDesktopSessions();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
@@ -76,7 +77,7 @@ function fixture() {
       `${current.kind === 'project' ? 'project' : 'manuscripts'}.metadata.update`,
       input(current, title, operationId),
     );
-  const make = (name: string) =>
+  const make = (name: string, fieldValues: Record<string, unknown> = {}) =>
     call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
       title: { und: name },
       mode: 'text',
@@ -86,7 +87,7 @@ function fixture() {
       objectLanguages: [{ languageId: 'lang' }],
       workingLanguages: [{ languageId: 'lang' }],
       newLanguages: [],
-      fieldValues: {},
+      fieldValues,
       layerFieldValues: {},
       operationId: name,
     });
@@ -283,6 +284,101 @@ it('refuses creation undo after later use, retaining the manuscript, content and
   expect(f.state(scope)).toEqual(before);
   expect(f.call('units.get', { id: unit.id })).toMatchObject({ text: 'Keep me' });
   expect(getManuscript(f.db, made.manuscript.id)).toMatchObject({ deletedAt: null });
+});
+
+it('undoes creation after a metadata edit and its undo restore the original content', () => {
+  const f = fixture();
+  const field = createDefinition(f.db, {
+    targetType: 'manuscript',
+    name: { und: 'Optional context' },
+    fieldType: 'text',
+  });
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+  const made = f.make('Original manuscript', { [field.id]: 'Preserve this context' });
+  const scope = `manuscript/${made.manuscript.id}`;
+  vi.setSystemTime(new Date('2026-12-02T00:00:00Z'));
+  f.update(f.read('manuscript', made.manuscript.id), 'Renamed', 'rename-before-create-undo');
+  vi.setSystemTime(new Date('2026-12-03T00:00:00Z'));
+  f.call('history.undo', f.request(scope, 'undo', 'undo-rename-before-create'));
+  expect(f.read('manuscript', made.manuscript.id)).toMatchObject({
+    title: { und: 'Original manuscript' },
+    revision: 2,
+  });
+  f.call('history.undo', f.request(scope, 'undo', 'undo-created-after-rename'));
+  expect(f.call<{ id: string }[]>('manuscripts.list')).toEqual([]);
+  f.call('history.redo', f.request(scope, 'redo', 'redo-created-after-rename'));
+  expect(f.read('manuscript', made.manuscript.id).title.und).toBe('Original manuscript');
+  expect(f.read('manuscript', made.manuscript.id).fieldValues).toEqual({
+    [field.id]: 'Preserve this context',
+  });
+});
+
+it('blocks removal of working languages consumed by translation layers, including retained layers', () => {
+  const f = fixture();
+  const made = f.make('Translation consumer');
+  const initial = f.read('manuscript', made.manuscript.id);
+  const working = f.input(initial, 'Translation consumer', 'set-working');
+  working.patch.workingLanguages = [
+    ...initial.workingLanguages,
+    { languageId: 'working', orthographyId: null },
+  ];
+  working.patch.newLanguages = [
+    {
+      draftId: 'working',
+      definition: {
+        name: { und: 'Working language' },
+        sourceType: 'user-custom',
+      },
+    },
+  ];
+  f.call('manuscripts.metadata.update', working);
+  const translation = f.call<{ id: string }>('layers.create', {
+    manuscriptId: made.manuscript.id,
+    key: 'translation',
+    name: { und: 'Translation' },
+    tierType: 'symbolic-association',
+    contentType: 'translation',
+    languageId: 'working',
+    hosts: [{ hostLayerId: made.layer.id }],
+    operationId: 'translation-consumer',
+  });
+  const before = f.read('manuscript', made.manuscript.id);
+  const change = f.input(before, 'Keep title', 'remove-working-consumer');
+  change.patch.workingLanguages = [
+    ...initial.workingLanguages,
+    { languageId: 'replacement', orthographyId: null },
+  ];
+  change.patch.newLanguages = [
+    {
+      draftId: 'replacement',
+      definition: {
+        name: { und: 'Replacement' },
+        sourceType: 'user-custom',
+      },
+    },
+  ];
+  const uses = () =>
+    f.call('metadata.languageUses', {
+      id: before.id,
+      kind: 'manuscript',
+      objectLanguages: change.patch.objectLanguages,
+      workingLanguages: change.patch.workingLanguages,
+    });
+  expect(uses()).toEqual([
+    {
+      role: 'working',
+      languageId: 'working',
+      manuscriptTitle: { und: 'Translation consumer' },
+      layerName: { und: 'Translation' },
+    },
+  ]);
+  expect(() => f.call('manuscripts.metadata.update', change)).toThrow('language is in use');
+  expect(f.read('manuscript', before.id)).toEqual(before);
+  expect(f.db.prepare('SELECT id FROM languages WHERE id=?').get('replacement')).toBeUndefined();
+  f.call('layers.delete', { id: translation.id, mode: 'soft' });
+  expect(uses()).toEqual([expect.objectContaining({ role: 'working', languageId: 'working' })]);
+  expect(() => f.call('manuscripts.metadata.update', change)).toThrow('language is in use');
 });
 
 it('invalidates an open metadata revision when a custom field is changed through its existing entry', () => {

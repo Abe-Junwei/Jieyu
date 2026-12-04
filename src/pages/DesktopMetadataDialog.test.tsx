@@ -8,6 +8,7 @@ import { openProject } from '../db/desktop/openProject';
 import { createConfiguredProject } from '../db/desktop/projectCreation';
 import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
 import { callDesktopSession } from '../db/desktop/desktopCall';
+import { createDefinition } from '../db/desktop/customFields';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { ToastProvider } from '../contexts/ToastContext';
@@ -27,7 +28,7 @@ afterEach(() => {
   forgetOpenProjectSession();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-function fixture(unknown = false) {
+function fixture(unknown = false, optionalField = false) {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-metadata-ui-'));
   roots.push(folder);
   const project = openProject(folder);
@@ -42,6 +43,24 @@ function fixture(unknown = false) {
       { draftId: 'language', definition: { name: { und: 'Karang' }, sourceType: 'user-custom' } },
     ],
   });
+  if (optionalField) {
+    const field = createDefinition(project.db, {
+      targetType: 'project',
+      name: { und: 'Optional note' },
+      fieldType: 'text',
+    });
+    project.db
+      .prepare(
+        'INSERT INTO custom_field_values (definition_id,target_type,target_id,value_json,updated_at) VALUES (?,?,?,?,?)',
+      )
+      .run(
+        field.id,
+        'project',
+        'project',
+        JSON.stringify('Remove this note'),
+        new Date().toISOString(),
+      );
+  }
   project.close();
   const { sessionId } = openDesktopSession(folder, [folder]);
   rememberOpenProjectSession(sessionId);
@@ -127,6 +146,23 @@ it('edits through registered SQL operations, keeps draft on leave, and persists 
       }) as MetadataSnapshot
     ).title.und,
   ).toBe('Revised');
+});
+
+it('clears an existing optional field through the form and preserves the deletion on reopen', async () => {
+  const context = fixture(false, true);
+  fireEvent.change(await screen.findByDisplayValue('Remove this note'), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(context.close).toHaveBeenCalledOnce());
+  expect(context.read().fieldValues).toEqual({});
+  resetDesktopSessions();
+  const reopened = openDesktopSession(context.folder, [context.folder]);
+  expect(
+    (
+      callDesktopSession(reopened.sessionId, 'project.metadata.get', {
+        id: 'project',
+      }) as MetadataSnapshot
+    ).fieldValues,
+  ).toEqual({});
 });
 it('keeps unknown results read-only until the exact receipt is queried, without repeating the edit', async () => {
   const context = fixture(true);

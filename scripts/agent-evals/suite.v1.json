@@ -25,6 +25,15 @@
   },
   "cases": [
     {
+      "id": "desktop-1d1-correctness-regressions",
+      "name": "1d-1 metadata clearing, language consumers, creation undo and recoverable publication",
+      "command": "npx vitest run src/db/desktop/projectMetadata.test.ts src/pages/DesktopMetadataDialog.test.tsx src/desktop/skeleton/projectCreationHistory.test.ts src/components/desktop/DesktopProjectCreationDialog.test.tsx",
+      "category": "policy",
+      "tiers": ["full"],
+      "goldenTaskCount": 0,
+      "trajectorySignals": []
+    },
+    {
       "id": "typecheck",
       "name": "TypeScript typecheck (smoke: catches 错读路径 via broken imports)",
       "command": "npm run typecheck",

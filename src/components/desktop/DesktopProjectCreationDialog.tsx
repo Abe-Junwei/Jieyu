@@ -75,8 +75,10 @@ export function DesktopProjectCreationDialog({
         variant="ghost"
         disabled={active}
         onClick={() => {
-          if (result?.state === 'committed') onClose();
-          else if (result?.state === 'incomplete' || result?.state === 'not-submitted')
+          if (result?.state === 'committed') {
+            if (result.needsCleanup) void model.command('resume');
+            else onClose();
+          } else if (result?.state === 'incomplete' || result?.state === 'not-submitted')
             void model.command('cancel');
           else setConfirmAbandon(true);
         }}

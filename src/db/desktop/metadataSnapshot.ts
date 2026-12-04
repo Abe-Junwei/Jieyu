@@ -81,13 +81,11 @@ export function metadataLanguageRemovalUses(
                 'SELECT m.title_json AS manuscriptTitle, NULL AS layerName FROM manuscript_languages ml JOIN manuscripts m ON m.id=ml.manuscript_id WHERE ml.role=? AND ml.language_id=? ORDER BY m.id LIMIT 1',
               )
               .get(role, removed.languageId)
-          : role === 'object'
-            ? db
-                .prepare(
-                  'SELECT m.title_json AS manuscriptTitle,l.name_json AS layerName FROM layer_languages ll JOIN layers l ON l.id=ll.layer_id JOIN manuscripts m ON m.id=l.manuscript_id WHERE l.manuscript_id=? AND ll.language_id=? ORDER BY l.id LIMIT 1',
-                )
-                .get(before.id, removed.languageId)
-            : undefined;
+          : db
+              .prepare(
+                'SELECT m.title_json AS manuscriptTitle,l.name_json AS layerName FROM layer_languages ll JOIN layers l ON l.id=ll.layer_id JOIN manuscripts m ON m.id=l.manuscript_id WHERE l.manuscript_id=? AND ll.language_id=? ORDER BY l.id LIMIT 1',
+              )
+              .get(before.id, removed.languageId);
       const row = used as { manuscriptTitle: string; layerName: string | null } | undefined;
       if (row !== undefined)
         uses.push({

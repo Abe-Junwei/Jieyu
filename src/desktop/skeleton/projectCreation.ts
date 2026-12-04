@@ -278,6 +278,8 @@ export class ProjectCreation {
     return this.history.authorized(input, authority, () => {
       const terminal = this.files.terminal(input);
       if (terminal) return { state: terminal };
+      const state = this.inspectUnlocked(input, authority);
+      if (state.state === 'committed') return state;
       this.files.save(
         this.files.locations(input).terminal,
         {

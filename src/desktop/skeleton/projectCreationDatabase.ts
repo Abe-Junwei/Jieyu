@@ -10,7 +10,47 @@ import {
   DESKTOP_PROJECT_USER_VERSION,
 } from '../../db/desktop/schema';
 import { createConfiguredProject } from '../../db/desktop/projectCreation';
-import { existsEntry, syncPath, regular, type CreationRecord } from './projectCreationFiles';
+import {
+  existsEntry,
+  syncPath,
+  regular,
+  identity,
+  type CreationFiles,
+  type CreationRecord,
+} from './projectCreationFiles';
+
+/** Read-only proof under the coordinator: a published result must retain its recovery route. */
+export function hasCommittedCreation(files: CreationFiles, record: CreationRecord): boolean {
+  try {
+    const loc = files.locations(record.input);
+    if (
+      record.directoryIdentity === null ||
+      identity(loc.folder) !== record.directoryIdentity ||
+      identity(path.dirname(loc.folder)) !== record.parentIdentity ||
+      !existsEntry(loc.final)
+    )
+      return false;
+    if (existsEntry(loc.marker)) {
+      regular(loc.marker);
+      const marker = JSON.parse(fs.readFileSync(loc.marker, 'utf8'));
+      if (
+        marker.operationId !== record.input.operationId ||
+        marker.projectId !== record.input.projectId ||
+        marker.digest !== record.digest
+      )
+        return false;
+    } else if (!record.published) return false;
+    const final = regular(loc.final);
+    if (existsEntry(loc.stage)) {
+      regular(loc.stage);
+      if (identity(loc.stage) !== identity(loc.final) || final.nlink !== 2) return false;
+    } else if (final.nlink !== 1) return false;
+    return inspectCreationDatabase(loc.final, files.root, record).state === 'committed';
+  } catch {
+    // Unverifiable residual files remain eligible for non-destructive abandonment (ADR-0157).
+    return false;
+  }
+}
 
 /** Journal replay and schema validation happen only in a private copy, never the candidate. */
 export function inspectCreationDatabase(

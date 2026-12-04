@@ -3765,6 +3765,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     expect(await emptyOwner.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     await waitForAudio(page);
     for (const surface of ['spelling', 'waveform']) {
+      await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
       await page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .desktop-tx-layer-name`).click();
       const target = surface === 'spelling'
         ? page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .desktop-tx-lane__track`)
@@ -3812,7 +3813,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     const merge = page.getByRole('dialog', { name: /^(合并下一段|Merge with the next segment)$/ });
     await expect(merge).toBeVisible();
     await expect(merge.locator('input').filter({ visible: true }).first()).toBeVisible();
-    await expect(merge.getByText(/未保存草稿|Unsaved draft/, { exact: true })).toBeVisible();
+    await expect(merge.locator('label').filter({ hasText: /未保存草稿|Unsaved draft/ }).locator('input[value="kaa"]')).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('orthography-merge.png') });
     await merge.locator('.btn-secondary').getByText(/^(取消|Cancel)$/).click();
     expect((await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId })).length).toBe(originals.length);
@@ -3823,15 +3824,19 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await clear.getByRole('button', { name: /^(清空本层正文与草稿|Clear this layer’s text and drafts)$/ }).click();
     await expect.poll(async () => (await desktopCall<{ text: string; draftText: string | null }[]>(page, sessionId, 'units.list', { layerId: spelling.id }))[0]).toMatchObject({ text: '', draftText: null });
     expect((await desktopCall<ListedUnit[]>(page, sessionId, 'units.list', { layerId }))[0]?.text).toBe(first.text);
+    // Prepare the structural fixture off the editor: it must not race its autosave or cached rows.
+    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
     await desktopCall(page, sessionId, 'units.undo', { manuscriptId });
     const splitPreview = await desktopCall<{ baseline: string }>(page, sessionId, 'units.splitPreview', { unitId: first.id });
     await desktopCall(page, sessionId, 'units.split', {
       unitId: first.id, time: 200, textLayerId: layerId, baseline: splitPreview.baseline,
       formalCuts: [{ layerId, cutIndex: first.text.length }, { layerId: spelling.id, cutIndex: 1 }],
     });
-    await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+    const splitRows = await desktopCall<{ id: string; text: string; draftText: string | null }[]>(page, sessionId, 'units.list', { layerId: spelling.id });
+    expect(splitRows[0]).toMatchObject({ text: 'k', draftText: 'kaa' });
+    expect(splitRows[1]).toMatchObject({ text: 'a', draftText: null });
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-    const leftCard = page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .timeline-annotation`).first();
+    const leftCard = page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .timeline-annotation[data-unit-id="${splitRows[0]!.id}"]`);
     await leftCard.click();
     await leftCard.click();
     const conflict = page.getByRole('dialog', { name: /^(未保存草稿|Unsaved draft)$/ });

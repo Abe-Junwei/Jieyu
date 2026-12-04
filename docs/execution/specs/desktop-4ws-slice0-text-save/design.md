@@ -3,7 +3,7 @@ title: desktop-4ws-slice0-text-save design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-10-31
+last_reviewed: 2026-12-05
 source_of_truth: desktop-4ws-slice0-text-save-spec
 depends_on:
   - ./requirements.md
@@ -71,3 +71,7 @@ depends_on:
 ## UI 精稿对照
 
 - 不适用：本规格不改桌面页面或桌面样式。后续切片若改 `src/pages/Desktop*.tsx`、`src/styles/**/desktop*.css` 或新建 `src/components/**`，在那次改动里改写本节。
+
+### UI 精稿对照 — 配置表单与创建恢复的提交边界（2026-12-05）
+
+本轮 MCP 实读 Pixso `188:1`（创建记录），复用既有 ModalPanel、PanelButton、Toast 及创建结果面板外观。修正共享提交／离开语义：项目信息清空已有可选字段时提交显式删除；创建结果 `committed` 但仍待清理时，「完成」先执行原操作的恢复收尾，不直接关闭。已验证提交的创建记录保留「继续核对」入口，不允许「放弃」将其封死；未知残留的放弃仍不改项目文件。没有新增视觉组件、尺寸或文案。组件回归覆盖实际点击，领域回归覆盖正式库读回与恢复后正常打开；真实 Electron 沿创建表单／恢复用例核验。
