@@ -1,7 +1,7 @@
 ---
 title: 1d-1 Dashboard与创建流程 requirements
 doc_type: execution-spec-requirements
-status: draft
+status: active
 owner: repo
 last_reviewed: 2026-12-04
 source_of_truth: desktop-project-dashboard-foundation-spec

@@ -1,0 +1,184 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { releaseProjectLock, tryAcquireProjectLock } from './projectLock';
+
+export interface RecentProject {
+  projectId: string;
+  absolutePath: string;
+  displayTitle: Record<string, string>;
+  lastOpenedAt: string;
+}
+
+interface RecentProjectsFile {
+  schemaVersion: 1;
+  entries: RecentProject[];
+}
+
+const pending = new Map<string, Promise<unknown>>();
+const invalid = () => new Error('recent projects file is invalid or unsupported');
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validEntry(value: unknown): value is RecentProject {
+  if (!record(value)) return false;
+  return (
+    typeof value.projectId === 'string' &&
+    value.projectId.trim().length > 0 &&
+    typeof value.absolutePath === 'string' &&
+    path.isAbsolute(value.absolutePath) &&
+    !value.absolutePath.includes('\0') &&
+    record(value.displayTitle) &&
+    Object.keys(value.displayTitle).length > 0 &&
+    Object.values(value.displayTitle).every((title) => typeof title === 'string') &&
+    Object.values(value.displayTitle).some((title) => typeof title === 'string' && title.trim()) &&
+    typeof value.lastOpenedAt === 'string' &&
+    Number.isFinite(Date.parse(value.lastOpenedAt))
+  );
+}
+
+function parse(raw: string): RecentProjectsFile {
+  const value: unknown = JSON.parse(raw);
+  if (
+    !record(value) ||
+    value.schemaVersion !== 1 ||
+    !Array.isArray(value.entries) ||
+    value.entries.length > 20 ||
+    !value.entries.every(validEntry)
+  )
+    throw invalid();
+  const paths = value.entries.map((entry) => entry.absolutePath);
+  if (new Set(paths).size !== paths.length) throw invalid();
+  return { schemaVersion: 1, entries: value.entries };
+}
+
+function missing(error: unknown): boolean {
+  return record(error) && error.code === 'ENOENT';
+}
+
+function inside(folder: string, file: string): boolean {
+  const relative = path.relative(path.resolve(folder), path.resolve(file));
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+/** Main-process only. Paths stay outside projects and are never probed when listing. */
+export class RecentProjectsStore {
+  private readonly file: string;
+
+  constructor(userDataRoot: string) {
+    this.file = path.join(path.resolve(userDataRoot), 'preferences', 'recent-projects.json');
+  }
+
+  private async read(): Promise<RecentProjectsFile> {
+    try {
+      return parse(await fs.readFile(this.file, 'utf8'));
+    } catch (error) {
+      if (missing(error)) return { schemaVersion: 1, entries: [] };
+      // Do not include paths or file contents in errors crossing IPC.
+      throw invalid();
+    }
+  }
+
+  private serial<T>(run: () => Promise<T>, write = true): Promise<T> {
+    const previous = pending.get(this.file) ?? Promise.resolve();
+    const locked = async () => {
+      if (!write) return run(); // Atomic replacement keeps cross-process reads whole.
+      const folder = path.dirname(this.file);
+      // Reuse the host's cross-process directory lease; contention is a preferences warning.
+      if (!tryAcquireProjectLock(folder).ok) throw new Error('recent projects store is busy');
+      try {
+        return await run();
+      } finally {
+        releaseProjectLock(folder);
+      }
+    };
+    const next = previous.then(locked, locked);
+    pending.set(this.file, next);
+    void next
+      .finally(() => {
+        if (pending.get(this.file) === next) pending.delete(this.file);
+      })
+      .catch(() => undefined);
+    return next;
+  }
+
+  list(): Promise<RecentProject[]> {
+    return this.serial(async () => (await this.read()).entries, false);
+  }
+
+  private async publish(entries: RecentProject[]): Promise<void> {
+    const folder = path.dirname(this.file);
+    await fs.mkdir(folder, { recursive: true });
+    const temporary = path.join(folder, `.recent-projects-${randomUUID()}.tmp`);
+    let owned = false;
+    try {
+      const handle = await fs.open(temporary, 'wx', 0o600);
+      owned = true;
+      try {
+        await handle.writeFile(JSON.stringify({ schemaVersion: 1, entries }) + '\n');
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      await fs.rename(temporary, this.file);
+      // POSIX needs the directory flushed as well; Windows cannot open directories this way.
+      if (process.platform !== 'win32') {
+        const directory = await fs.open(folder, 'r');
+        try {
+          await directory.sync();
+        } finally {
+          await directory.close();
+        }
+      }
+    } finally {
+      if (owned) await fs.rm(temporary, { force: true });
+    }
+  }
+
+  /** Caller supplies identity read from a successfully opened, authorized session. */
+  remember(input: RecentProject): Promise<RecentProject[]> {
+    const captured = structuredClone(input);
+    if (validEntry(captured) && inside(captured.absolutePath, this.file)) {
+      return Promise.reject(new Error('recent projects location is inside project'));
+    }
+    return this.serial(async () => {
+      if (!validEntry(captured)) throw new Error('invalid recent project');
+      const current = await this.read();
+      const absolutePath = await fs.realpath(captured.absolutePath);
+      const actualFile = path.join(
+        await fs.realpath(path.dirname(this.file)),
+        path.basename(this.file),
+      );
+      if (inside(absolutePath, actualFile))
+        throw new Error('recent projects location is inside project');
+      const existing = current.entries.find((entry) => entry.absolutePath === absolutePath);
+      if (existing && existing.projectId !== captured.projectId) {
+        throw new Error('recent project identity changed');
+      }
+      const next = [
+        { ...captured, absolutePath },
+        ...current.entries.filter((entry) => entry.absolutePath !== absolutePath),
+      ].slice(0, 20);
+      await this.publish(next);
+      return next;
+    });
+  }
+
+  remove(projectId: string, absolutePath: string): Promise<RecentProject[]> {
+    return this.serial(async () => {
+      if (typeof projectId !== 'string' || typeof absolutePath !== 'string') {
+        throw new Error('invalid recent project');
+      }
+      const current = await this.read();
+      const entry = current.entries.find((entry) => entry.absolutePath === absolutePath);
+      if (entry && entry.projectId !== projectId)
+        throw new Error('recent project identity changed');
+      if (!entry) return current.entries;
+      const next = current.entries.filter((candidate) => candidate !== entry);
+      await this.publish(next);
+      return next;
+    });
+  }
+}

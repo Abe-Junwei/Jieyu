@@ -45,6 +45,11 @@ const desktop = {
   cancelProjectTranscription: (sessionId: string, requestId: string) =>
     ipcRenderer.invoke('desktop:cancel-project-transcription', sessionId, requestId),
   projectReadEnabled: true,
+  listRecentProjects: () => ipcRenderer.invoke('desktop:list-recent-projects'),
+  rememberCurrentProject: (sessionId: string) =>
+    ipcRenderer.invoke('desktop:remember-current-project', sessionId),
+  removeRecentProject: (projectId: string, absolutePath: string) =>
+    ipcRenderer.invoke('desktop:remove-recent-project', projectId, absolutePath),
   chooseDesktopFolder: () => ipcRenderer.invoke('desktop:choose-folder'),
   startTextProject: (title: string, operationId: string) =>
     ipcRenderer.invoke('desktop:start-text-project', title, operationId),

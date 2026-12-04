@@ -1,4 +1,5 @@
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
+import { registerRecentProjectsHost } from '../src/desktop/recentProjectsHost';
 import { resolveDesktopFfmpeg } from './desktopFfmpeg';
 import { decodeDesktopWaveform, streamDesktopVadPcm } from './mediaWaveformPeaks';
 import { getHelpUpdates } from './helpUpdates';
@@ -375,6 +376,7 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 const textProjectStarts = new Map<string, { title: string; sessionId: string }>();
 
 function registerIpc(ffmpeg: string | null): void {
+  registerRecentProjectsHost(handle, app.getPath('userData'));
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
   ipcMain.handle(

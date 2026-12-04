@@ -1,7 +1,7 @@
 ---
 title: 1d-1 Dashboard与创建流程 design
 doc_type: execution-spec-design
-status: draft
+status: active
 owner: repo
 last_reviewed: 2026-12-04
 source_of_truth: desktop-project-dashboard-foundation-spec
@@ -54,7 +54,7 @@ E04分组由编辑事件携groupId／IME边界，不用保存计时器推断；�
 底座退出须以真实project.metadata.update、稿件信息／创建、已有正文操作验证；跨对象两稿共用一次操作用注册测试入口／领域集成夹具验证索引和后改拒绝，不给产品新增无需求批量按钮。单步快捷undo/redo本片可用，面板／多步跳回留1d-5。
 ## 5. Dashboard、最近项目与落位
 最近项目主进程存userData/preferences/recent-projects.json，复用userDataLayout目录：schemaVersion=1，entries含projectId、absolutePath、displayTitle、lastOpenedAt；上限20，成功打开后去重／移至首项。身份相同路径不同不得自动吞合，realpath同位置可归一；显式重定位核项目ID，移除只删本机记录。
-串行写、同目录唯一私有临时文件、flush／原子替换、损坏／未知版本保原文件拒写并提示；可继续显式打开，列表写失败是独立警告。断卷／失效／权限不足不自动删记录。路径仅本机定位、完整路径按需展开，不进项目包、遥测或默认日志。
+串行写（复用projectLock目录租约协调同userData的竞争进程，忙碌只报本机偏好失败）、同目录唯一私有临时文件、flush／原子替换、损坏／未知版本保原文件拒写并提示；可继续显式打开，列表写失败是独立警告。断卷／失效／权限不足不自动删记录。路径仅本机定位、完整路径按需展开，不进项目包、遥测或默认日志。
 启动只尝试列表首项一次；先安全验证再开，失败回最近页说明原因；锁busy不强开、不自动只读。已有项目切换用prepared session保留旧会话直到新会话可用，并协调宿主锁／媒体授权／离开守卫；失败不丢旧稿。
 project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去重／已知时长、项目语言及metadataRevision；缺失与0分开，不读页重建业务数据。1d-2资料总量未知则不画假0；本片资料入口接现有可用导航，未来资料库替换。
 | 准确落位（新增为计划路径） | 职责 |
@@ -63,14 +63,14 @@ project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去
 | src/pages/useDesktopProjectCreationController.ts；src/components/desktop/DesktopProjectCreationDialog.tsx | 项目／稿件表单草稿、提交状态、错误与焦点；组件只渲染 |
 | src/db/desktop/projectMetadata.ts；projectLanguages.ts；layerLanguages.ts | 项目／稿件信息、规范化列表／默认语言、最小目录登记及后改检查 |
 | src/db/desktop/projectCreation.ts；projectOverview.ts；sessionHistory.ts | 新稿事务、同版本概览、历史记录／索引协调；sessionEdit保留领域反向执行 |
-| src/desktop/skeleton/projectCreation.ts；recentProjects.ts | 宿主新目录创建／恢复身份、本机列表；electron/main.ts只注册委托，preload与projectReadHost同步类型 |
+| src/desktop/skeleton/projectCreation.ts；recentProjects.ts；src/desktop/recentProjectsHost.ts | 宿主新目录创建／恢复身份、本机列表；electron/main.ts只注册委托，preload与projectReadHost同步类型 |
 | 既有接替点 | storagePort客户端／operationContract／desktopCall、projectSession／projectIdentity、layers／projectRead／交换／dailyBackup、桌面入口路由及草稿守卫／i18n |
 创建SQLite／fsync在独立执行进程，主进程仅授权／消息协调；真实better-sqlite3、IPC及打包重跑是F1硬退出，不以Promise包装同步I/O。
 每hook≤300行／12 hooks；大文件仅加委托，领域操作不进页面。新增文件同名定向测试，既有结构守卫覆盖新controller；不建features目录或跨片通用框架。
 ## 6. UI准入、任务和验证
-精确DDL及格式ADR已定并通过SQL探针；创建发布实验已通过，1c基线已按§7核销；Pixso精稿与用户实施Plan确认仍是开工门，status保draft。只读协调D11归查询执行，本片与1d-5均不创建observer。
+精确DDL及格式ADR已定并通过SQL探针；创建发布实验已通过，1c基线已按§7核销；2026-12-04用户已授权按现行Pixso与本方案实施，status切active；静态设计不替代真实流程验收。只读协调D11归查询执行，本片与1d-5均不创建observer。
 创建实验：`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`，32项合成故障／真实SIGKILL通过，仅本机文件协议，不冒充F1或Electron验收；跨平台及设备级故障仍是实施验证。
-UI精稿对照：旧首页任务组织已核；用户已选独立Pixso页179:706的B布局；暗色／窄窗／长多语及交互状态详见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)，整套精稿与实施Plan仍待确认，不把布局选择当实施通过。
+UI精稿对照：旧首页任务组织已核；用户已选独立Pixso页179:706的B布局；暗色／窄窗／长多语及交互状态详见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)，用户已授权开始实施，真实业务与运行状态仍按任务验证。
 现有回归：`npx vitest run src/db/desktop/openProject.test.ts src/db/desktop/projectIdentity.test.ts src/db/desktop/projectRead.test.ts src/db/desktop/editReceipts.test.ts src/db/desktop/unitTextUndo.test.ts src/pages/DesktopProjectReadPage.test.tsx`；新增projectMetadata/projectLanguages/layerLanguages/projectCreation/projectOverview/sessionHistory及宿主recentProjects同名测试。
 DDL设计探针：`node scripts/check-desktop-1d1-format-proposal.mjs`，仅SQL设计／原排序循环复现与已知延迟边方案，非产品ZIP往返；实施同步回执助手、JYT作用域过滤、精确包表列校验和跨格式旧备份保留。
 必须测注册业务入口写→undo/redo→关闭重开；两稿共享步骤任一后改拒绝、redo身份不变、旧revision拒绝、分支清理／文件持有、IME跨多次保存；创建同名竞争／发布中断／回执失败／响应丢失，旧格式／旧包原件hash不变及完整交换／备份读回。
@@ -79,8 +79,8 @@ Electron新增1d-1命名用例：多语无ISO填表→取消零提交／重放�
 ## 7. 1c实际基线核销（2026-12-03）
 [PR #710](https://github.com/Abe-Junwei/Jieyu/pull/710)在head `6cf3fd8c`全绿后合并为`da0e342d`，本地main与origin/main已快进到同一提交；本片后续从该基线另分支推进。[完整desktop-flow](https://github.com/Abe-Junwei/Jieyu/actions/runs/47084462283/job/144176674368)207通过／3项条件跳过，`playback-views.spec.ts`的1c-1/2/3和`paired-reading.spec.ts`的1c-4a/4b中英8项实际通过，未以skip冒充覆盖；quality、Chromium、三平台smoke及文档门均过。
 `src/ai/config/featureFlags.ts`中播放控件／JKL／对读按既有用户决定默认开启，新波形滚屏默认关闭；后者一周观察／后续放量、1b观察及旧台账仍独立保留，不据本门关闭。此前用户手测证据沿1c原tasks，本轮新增证据为CI与本机合成Electron，不冒充新增用户验收或Windows完整UI验收。
-运行时`src/db/desktop/schema.ts`仍为36；37及创建恢复／历史基础仍是本片设计与实施任务。此门只解除“核1c基线”，Pixso新精稿和用户实施Plan确认仍未通过，不提前勾产品功能或前移销账。
-### 界面方向与细化（2026-12-04）
+运行时`src/db/desktop/schema.ts`仍为36；37及创建恢复／历史基础仍是本片设计与实施任务。此门只解除“核1c基线”，后续用户已授权按新精稿实施；不据此提前勾产品功能或前移销账。
+## UI 精稿对照
 独立Pixso页179:706，阅读入口179:707／状态索引180:2656；用户已选项目侧栏＋稿件区。按本轮要求移除11张被替换旧Dashboard／容量／菜单与重复列表底部稿，以及1个失败操作残留按钮；默认首页现为181:27907，列表181:28113。不保留已删节点作现行对照；旧语言短候选稿180:1026/1051原位换为目录列表，创建／登记／恢复等独立状态保留。新建项目全高完整内容183:16867（1280×960，Modal480×701）供完整字段审阅，原窄窗滚动稿保留；对象／工作语言入口改为可搜索多选下拉，展开状态183:17167；完整稿同时呈现两个下拉、全部语言行及footer，生产窗口仍守85vh与正文滚动。
 现行节点只见requirements §5及本节；当前129张、62个Modal关联11:29920；默认480宽、内容自适应≤85vh，标题／底栏固定、正文滚动。默认字级标题16/24、主标题20/28、正文14/22、元信息13/20、辅助12/18；标题距壳顶24／至正文16（正文起点64），组24／字段8，标题宽400给关闭热区留8px。140%面板183:21572按字体与控件内容自然增高（34行高标题、48高控件／动作、正文滚动），仅静态排版样张，不宣称原型或运行字号缩放通过。无动作等待180:1706/1832折叠footer及分隔线，不新增取消，禁用关闭仍跟随标题定位。全页滚动拇指6px、border-strong／悬停border-control、透明无底轨；短语言状态随88高选中项扩容、到85vh才内部滚动，不保留旧48高视口裁掉正字法或新登记条目。菜单与候选浮层绑定亮／暗shadow-popover，Modal绑定shadow-modal，不只切颜色。更多及侧栏底部操作保留28热区；上下文展开／收起另按44/20规范。独立Finish-Gate已逐看117张基线并指出问题，本轮修字体／颜色／箭头／侧栏留位／状态间距／空footer／语境路径／语言漏口／示例身份，独立UI Finish-Gate逐张检查117基线，修后定向复验并检查3新增样张后判静态PASS；菜单穿透、关闭漂移、骨架堆叠、短语言裁切及英文进度溢出均关闭。后续侧栏／下划线差量另对照当前DesktopApp／导航定义／CSS并独立回看8图通过：114侧栏及124文字宽选中线已同步，中英／窄窗／140%无新错位，不扩大为全120重新运行验收；当前无新增必须用户决定项；只作静态设计证据，键盘焦点、原型、草稿、真实保存重开及运行字号缩放仍待实施。
 复用[VS Code最近工作区入口](https://code.visualstudio.com/docs/editing/getting-started/tips-and-tricks)的本机定位组织，适配本项目ID核对／锁失败回退；按[WAI表单校验](https://www.w3.org/WAI/tutorials/forms/validation/)保留显式标签、错误与输入。不上大指标卡／商业图表，不显示尚未交付的资料总量；未知创建的放弃沿ADR-0157保文件，不能套普通草稿丢弃。

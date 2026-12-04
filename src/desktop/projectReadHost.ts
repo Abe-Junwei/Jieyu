@@ -3,8 +3,12 @@ import type {
   ProjectTranscriptionInput,
   ProjectTranscriptionResult,
 } from './transcriptionTypes';
+import type { RecentProjectsResult } from './recentProjectsHost';
 export interface DesktopReadHost {
   projectReadEnabled: boolean;
+  listRecentProjects?(): Promise<RecentProjectsResult>;
+  rememberCurrentProject?(sessionId: string): Promise<RecentProjectsResult>;
+  removeRecentProject?(projectId: string, absolutePath: string): Promise<RecentProjectsResult>;
   chooseDesktopFolder(): Promise<{ sessionId: string } | { cancelled: true }>;
   startTextProject?(title: string, operationId: string): Promise<{ sessionId: string }>;
   importRecording?(
