@@ -6,11 +6,12 @@ export function useTimelineSpeakerVisibility(
   speakerName: string | undefined,
   layerStyle: CSSProperties | undefined,
   editing: boolean,
+  textFlow?: 'wrap',
 ) {
   useLayoutEffect(() => {
     const card = cardRef.current;
     const speaker = card?.querySelector<HTMLElement>('.timeline-annotation-speaker-name');
-    if (!card || !speaker || !card.closest('.desktop-tx-lane')) return;
+    if (!card || !speaker || textFlow === 'wrap' || !card.closest('.desktop-tx-lane')) return;
     const measure = () => {
       const body = card.querySelector<HTMLElement>(
         '.timeline-annotation-text, .timeline-annotation-input',
@@ -46,5 +47,5 @@ export function useTimelineSpeakerVisibility(
       document.fonts?.removeEventListener('loadingdone', measure);
       delete card.dataset.speakerHidden;
     };
-  }, [cardRef, speakerName, layerStyle, editing]);
+  }, [cardRef, speakerName, layerStyle, editing, textFlow]);
 }

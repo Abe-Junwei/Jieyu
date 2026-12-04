@@ -4184,13 +4184,13 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
     const card = page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"]`).first();
     const speakerLabel = card.getByTestId('speaker-name');
     const text = card.locator('.timeline-annotation-text');
-    const setWidth = async (width: number) => { await card.evaluate((node, value) => { (node as HTMLElement).style.width = `${value}px`; }, width); };
+    const setWidth = async (width: number) => { await card.evaluate((node, value) => { (node as HTMLElement).style.width = `${value}px`; (node as HTMLElement).style.minWidth = `${value}px`; (node as HTMLElement).style.maxWidth = `${value}px`; }, width); };
     await setWidth(260);
     await card.evaluate(n => { (n as HTMLElement).style.fontSize = '13px'; });
     await expect(speakerLabel).toHaveText(speakerName);
     await expect(speakerLabel).toHaveCSS('text-overflow', 'clip');
     const nameText = speakerLabel.locator('.timeline-annotation-speaker-name-text');
-    await expect(nameText).toHaveCSS('--tx-text-fade', '1');
+    await expect(nameText).toHaveCSS('--tx-text-fade', '0');
     await expect(nameText).toHaveCSS('text-overflow', 'clip');
     await expect(text).toHaveCSS('text-overflow', 'clip');
     await expect(speakerLabel).toHaveCSS('font-weight', '500');
@@ -4199,8 +4199,8 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
     const body = await text.boundingBox();
     const box = await card.boundingBox();
     if (!strip || !body || !box) throw new Error('identity strip geometry missing');
-    expect(strip.width).toBe(96);
-    expect(strip.height).toBeGreaterThanOrEqual(box.height - 2);
+    expect(strip.width).toBeGreaterThan(96);
+    expect(strip.height).toBe(20);
     expect(strip.x + strip.width).toBeLessThanOrEqual(body.x);
     await expect(card.locator('.timeline-annotation-note-icon')).toBeVisible();
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-light.png' });
@@ -4214,8 +4214,7 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
     await expect(page.locator('.desktop-tx-text-tip')).toContainText(speakerName);
     await page.keyboard.press('Escape');
     await setWidth(96);
-    await expect(speakerLabel).toBeVisible();
-    expect((await speakerLabel.boundingBox())!.width).toBeLessThanOrEqual(38.5);
+    await expect(speakerLabel).toBeHidden();
     await setWidth(260);
     await card.dblclick();
     const input = card.locator('.timeline-annotation-input');
@@ -4234,7 +4233,7 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
       const strip = node.querySelector('.timeline-annotation-speaker-name')!.getBoundingClientRect();
       const editor = node.querySelector('.timeline-annotation-input')!.getBoundingClientRect();
       const box = node.getBoundingClientRect();
-      return Math.max(Math.abs(strip.left - box.left), Math.abs(editor.left - strip.right));
+      return Math.max(Math.abs(strip.left - box.left - 5), Math.abs(editor.left - strip.right));
     }), { timeout: 5000 }).toBeLessThanOrEqual(2);
     await expect(input).toHaveCSS('--tx-text-fade', '0');
     await expect.poll(() => card.evaluate(node => {

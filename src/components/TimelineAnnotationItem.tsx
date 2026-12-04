@@ -151,7 +151,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   const { textRef, collapsed, overflowing } = useTimelineTextVisibility(draft, hasBody, layerStyle);
 
   const rendersInlineEditor = !content && !skipProcessing && isActive;
-  useTimelineSpeakerVisibility(cardRef, speakerName, layerStyle, rendersInlineEditor);
+  useTimelineSpeakerVisibility(cardRef, speakerName, layerStyle, rendersInlineEditor, textFlow);
 
   useLayoutEffect(() => {
     if (!retainedTime) return;
