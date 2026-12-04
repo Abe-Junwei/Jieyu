@@ -76,6 +76,27 @@ export interface DesktopProject {
 
 const schemaSignatures = new Map<string, string>();
 
+/** The caller holds the folder lock; validates without initialization, cleanup or migration. */
+export function assertExistingProjectIdentity(
+  folder: string,
+  expectedProjectId: string,
+  schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
+): void {
+  const target = join(folder, 'project.sqlite');
+  if (!existsSync(target)) throw new Error('recent project file is missing');
+  assertDatabaseInsideFolder(folder, target);
+  assertExistingProject(target, schemaSql);
+  const check = new Database(target, { readonly: true, fileMustExist: true });
+  try {
+    const rows = check.prepare('SELECT id FROM project').all() as { id: string }[];
+    if (rows.length !== 1 || rows[0]?.id !== expectedProjectId) {
+      throw new Error('recent project identity changed');
+    }
+  } finally {
+    check.close();
+  }
+}
+
 export function openProject(
   folder: string,
   schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
@@ -89,18 +110,7 @@ export function openProject(
   try {
     const target = join(folder, 'project.sqlite');
     if (expectedProjectId !== undefined) {
-      if (!existsSync(target)) throw new Error('recent project file is missing');
-      assertDatabaseInsideFolder(folder, target);
-      assertExistingProject(target, schemaSql);
-      const check = new Database(target, { readonly: true, fileMustExist: true });
-      try {
-        const rows = check.prepare('SELECT id FROM project').all() as { id: string }[];
-        if (rows.length !== 1 || rows[0]?.id !== expectedProjectId) {
-          throw new Error('recent project identity changed');
-        }
-      } finally {
-        check.close();
-      }
+      assertExistingProjectIdentity(folder, expectedProjectId, schemaSql);
     }
     if (!existsSync(target)) {
       if (expectedProjectId !== undefined) throw new Error('recent project file is missing');

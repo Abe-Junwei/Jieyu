@@ -166,6 +166,31 @@ export class RecentProjectsStore {
     });
   }
 
+  /** Relocation changes one local locator, never project bytes or the last-opened order. */
+  relocate(projectId: string, previousPath: string, newPath: string): Promise<RecentProject[]> {
+    return this.serial(async () => {
+      const current = await this.read();
+      const entry = current.entries.find(
+        (row) => row.projectId === projectId && row.absolutePath === previousPath,
+      );
+      if (!entry) throw new Error('recent project is missing');
+      const absolutePath = await fs.realpath(newPath);
+      const actualFile = path.join(
+        await fs.realpath(path.dirname(this.file)),
+        path.basename(this.file),
+      );
+      if (inside(absolutePath, actualFile))
+        throw new Error('recent projects location is inside project');
+      if (absolutePath === previousPath) return current.entries;
+      if (current.entries.some((row) => row.absolutePath === absolutePath)) {
+        throw new Error('recent project location is already recorded');
+      }
+      const next = current.entries.map((row) => (row === entry ? { ...entry, absolutePath } : row));
+      await this.publish(next);
+      return next;
+    });
+  }
+
   remove(projectId: string, absolutePath: string): Promise<RecentProject[]> {
     return this.serial(async () => {
       if (typeof projectId !== 'string' || typeof absolutePath !== 'string') {

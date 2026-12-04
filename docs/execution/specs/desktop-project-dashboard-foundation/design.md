@@ -53,7 +53,7 @@ UI请求绑定projectId/sessionId/requestEpoch；迟到结果只更新回执状�
 E04分组由编辑事件携groupId／IME边界，不用保存计时器推断；同字段停顿>1s、光标／选区变动、失焦或其他操作切组，IME／粘贴／结构明确一步。组保首次前态和最终后态，每次保存仍有独立回执；现有正文入口本片接该基础，不留“一个字一条”到1d-5。
 底座退出须以真实project.metadata.update、稿件信息／创建、已有正文操作验证；跨对象两稿共用一次操作用注册测试入口／领域集成夹具验证索引和后改拒绝，不给产品新增无需求批量按钮。单步快捷undo/redo本片可用，面板／多步跳回留1d-5。
 ## 5. Dashboard、最近项目与落位
-最近项目主进程存userData/preferences/recent-projects.json，复用userDataLayout目录：schemaVersion=1，entries含projectId、absolutePath、displayTitle、lastOpenedAt；上限20，成功打开后去重／移至首项。身份相同路径不同不得自动吞合，realpath同位置可归一；显式重定位核项目ID，移除只删本机记录。
+最近项目主进程存userData/preferences/recent-projects.json，复用userDataLayout目录：schemaVersion=1，entries含projectId、absolutePath、displayTitle、lastOpenedAt；上限20，成功打开后去重／移至首项。身份相同路径不同不得自动吞合，realpath同位置可归一；显式重定位由宿主原生选择目录，持锁只读核格式／项目ID，不打开或初始化目标；同次原子发布替换原定位，保持顺序及lastOpenedAt，原记录已移除则不复活，新位置已单独登记则拒绝合并。取消、身份不符、busy及会话epoch变化不发布；发布结果未知先重读列表确认，不盲重试；系统路径错误不透传IPC。移除只删本机记录。
 串行写（复用projectLock目录租约协调同userData的竞争进程，忙碌只报本机偏好失败）、同目录唯一私有临时文件、flush／原子替换、损坏／未知版本保原文件拒写并提示；可继续显式打开，列表写失败是独立警告。断卷／失效／权限不足不自动删记录。路径仅本机定位、完整路径按需展开，不进项目包、遥测或默认日志。
 启动只尝试列表首项一次（restoreStartupProject宿主缓存本进程尝试结果，并发共用；sessionEpoch记录开／关周期，已有会话或等待期间发生用户切换则跳过；失败按缺失／busy／身份／格式／偏好读取等原因返回，原记录保留）；先安全验证再开，失败回最近页说明原因；锁busy不强开、不自动只读。已有项目切换用prepared session保留旧会话直到新会话可用，并协调宿主锁／媒体授权／离开守卫；失败不丢旧稿。openRecentProject只从本机记录取目标路径／身份，输入expectedSessionId拒绝迟到切换；openProject在已有文件且持锁后、清理与初始化前以只读连接核身份，拒绝重建失效目录；prepared会话就绪后才替换并重绑定媒体。
 project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去重／已知时长、项目语言及metadataRevision；缺失与0分开，不读页重建业务数据。1d-2资料总量未知则不画假0；本片资料入口接现有可用导航，未来资料库替换。

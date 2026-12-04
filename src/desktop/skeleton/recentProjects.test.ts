@@ -166,3 +166,15 @@ it('refuses to place local metadata inside a chosen project', async () => {
   await expect(store.remember(entry(projectRoot))).rejects.toThrow('location is inside project');
   expect(await fs.readdir(projectRoot)).toEqual(['project.sqlite']);
 });
+
+it('does not merge independently recorded copies when relocating', async () => {
+  const a = await project('a');
+  const b = await project('b');
+  await store.remember(entry(a));
+  await store.remember(entry(b));
+  const before = await store.list();
+  await expect(store.relocate('project-a', await fs.realpath(a), b)).rejects.toThrow(
+    'already recorded',
+  );
+  expect(await store.list()).toEqual(before);
+});

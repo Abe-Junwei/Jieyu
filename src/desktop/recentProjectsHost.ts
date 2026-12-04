@@ -9,6 +9,9 @@ import {
 import { projectBackupDir } from './skeleton/userDataLayout';
 import { RecentProjectsStore } from './skeleton/recentProjects';
 import type { RecentProject } from './skeleton/recentProjects';
+import fs from 'node:fs/promises';
+import { assertExistingProjectIdentity } from '../db/desktop/openProject';
+import { releaseProjectLock, tryAcquireProjectLock } from './skeleton/projectLock';
 
 export type RecentProjectsResult =
   { status: 'ok'; entries: RecentProject[] } | { status: 'unavailable' };
@@ -72,6 +75,7 @@ export function registerRecentProjectsHost(
   handle: Handle,
   userDataRoot: string,
   onOpened: (sessionId: string) => void = () => undefined,
+  chooseRelocation: () => Promise<string | null> = async () => null,
 ) {
   const store = new RecentProjectsStore(userDataRoot);
   const guarded = async (run: () => Promise<RecentProject[]>): Promise<RecentProjectsResult> => {
@@ -82,6 +86,47 @@ export function registerRecentProjectsHost(
     }
   };
   handle('desktop:list-recent-projects', () => guarded(() => store.list()));
+  handle('desktop:relocate-recent-project', async (projectId: unknown, previousPath: unknown) => {
+    try {
+      if (typeof projectId !== 'string' || typeof previousPath !== 'string')
+        throw new Error('invalid recent project');
+      const epoch = desktopSessionEpoch();
+      const entry = (await store.list()).find(
+        (row) => row.projectId === projectId && row.absolutePath === previousPath,
+      );
+      if (!entry) throw new Error('recent project is missing');
+      if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
+      const picked = await chooseRelocation();
+      if (picked === null) return { status: 'cancelled' };
+      const folder = await fs.realpath(picked);
+      const live = liveDesktopSession();
+      const liveFolder = live === null ? null : await fs.realpath(live.folder);
+      if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
+      const alreadyHeld = liveFolder === folder;
+      if (!alreadyHeld && !tryAcquireProjectLock(folder).ok)
+        throw new Error('project folder is busy');
+      try {
+        assertExistingProjectIdentity(folder, projectId);
+        const entries = await store.relocate(projectId, previousPath, folder);
+        return { status: 'ok', entries };
+      } finally {
+        if (!alreadyHeld) releaseProjectLock(folder);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      const safe = [
+        'invalid recent project',
+        'recent project is missing',
+        'recent project identity changed',
+        'recent project file is missing',
+        'project session changed',
+        'project folder is busy',
+        'recent project location is already recorded',
+        'recent projects location is inside project',
+      ];
+      throw new Error(safe.includes(message) ? message : 'recent project relocation failed');
+    }
+  });
   const openRecent = async (
     projectId: unknown,
     absolutePath: unknown,

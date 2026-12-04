@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
@@ -23,7 +23,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('desktop project fixture missing');
     const root = mkdtempSync(join(tmpdir(), 'jieyu-1d1-recent-'));
-    const project = join(root, 'project');
+    let project = join(root, 'project');
     const profile = join(root, 'profile');
     cpSync(seed, project, { recursive: true });
     rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
@@ -58,18 +58,38 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if (saved.status !== 'ok' || !saved.entries[0]) throw new Error('recent project missing');
       expect(saved.entries[0].displayTitle).not.toEqual({});
       expect(readFileSync(join(project, 'project.sqlite'))).toEqual(before);
-      const recent = saved.entries[0];
+      let recent = saved.entries[0];
       await app.close();
+      const moved = join(root, 'moved-project');
+      renameSync(project, moved);
+      project = moved;
       app = await launch(`1d1-recent-reopen-${locale}`, profile, undefined, undefined, locale);
       page = await app.firstWindow();
       expect(await list(page)).toEqual(saved);
-      const openedRecent = await page.evaluate(() =>
+      const startup = await page.evaluate(() =>
         (
           window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
         ).jieyuDesktop.restoreStartupProject(),
       );
-      expect(openedRecent.status).toBe('opened');
-      if (openedRecent.status !== 'opened') throw new Error('startup did not restore the project');
+      expect(startup).toEqual({ status: 'failed', reason: 'missing' });
+      await stubFolderDialog(app, project);
+      const relocated = await page.evaluate(
+        (entry) =>
+          (
+            window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
+          ).jieyuDesktop.relocateRecentProject(entry.projectId, entry.absolutePath),
+        recent,
+      );
+      if (relocated.status !== 'ok' || !relocated.entries[0]) throw new Error('relocation failed');
+      expect(relocated.entries[0].lastOpenedAt).toBe(recent.lastOpenedAt);
+      recent = relocated.entries[0];
+      const openedRecent = await page.evaluate(
+        (entry) =>
+          (
+            window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
+          ).jieyuDesktop.openRecentProject(entry.projectId, entry.absolutePath, null),
+        recent,
+      );
       const identity = await page.evaluate(
         (id) =>
           (

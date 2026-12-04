@@ -7,6 +7,10 @@ import type { RecentProjectsResult, RecentProjectStartupResult } from './recentP
 export interface DesktopReadHost {
   projectReadEnabled: boolean;
   restoreStartupProject?(): Promise<RecentProjectStartupResult>;
+  relocateRecentProject?(
+    projectId: string,
+    previousPath: string,
+  ): Promise<RecentProjectsResult | { status: 'cancelled' }>;
   listRecentProjects?(): Promise<RecentProjectsResult>;
   openRecentProject?(
     projectId: string,

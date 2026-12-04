@@ -246,3 +246,91 @@ it('does not reopen after a user opens and closes another session during startup
   resetDesktopSessions();
   expect(await startup).toEqual({ status: 'skipped' });
 });
+
+function relocationPicker(pick: () => Promise<string | null>) {
+  registerRecentProjectsHost(
+    (name, run) => handlers.set(name, run),
+    path.join(root, 'profile'),
+    undefined,
+    pick,
+  );
+}
+
+it('relocates a moved project by identity without opening it or changing project bytes', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const moved = path.join(root, 'moved');
+  await fs.rename(folder, moved);
+  const before = await fs.readFile(path.join(moved, 'project.sqlite'));
+  relocationPicker(async () => moved);
+  const result = (await invoke(
+    'relocate-recent-project',
+    entry.projectId,
+    entry.absolutePath,
+  )) as RecentProjectsResult;
+  expect(result.status).toBe('ok');
+  if (result.status !== 'ok') throw new Error('relocation failed');
+  expect(result.entries).toEqual([{ ...entry, absolutePath: await fs.realpath(moved) }]);
+  expect(await fs.readFile(path.join(moved, 'project.sqlite'))).toEqual(before);
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+  handlers.clear();
+  relocationPicker(async () => null);
+  expect(await invoke('list-recent-projects')).toEqual(result);
+});
+
+it('preserves the record on picker cancellation and identity mismatch', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const before = await invoke('list-recent-projects');
+  relocationPicker(async () => null);
+  expect(await invoke('relocate-recent-project', entry.projectId, entry.absolutePath)).toEqual({
+    status: 'cancelled',
+  });
+  relocationPicker(async () => path.join(root, 'other'));
+  await expect(
+    invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+  ).rejects.toThrow('identity changed');
+  expect(await invoke('list-recent-projects')).toEqual(before);
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+});
+
+it('rejects a busy relocation target and an old picker result after a session switch', async () => {
+  const { entry } = await recentWithAnotherSession();
+  const before = await invoke('list-recent-projects');
+  const { openProject } = await import('../db/desktop/openProject');
+  const held = openProject(folder);
+  try {
+    relocationPicker(async () => folder);
+    await expect(
+      invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+    ).rejects.toThrow('busy');
+  } finally {
+    held.close();
+  }
+  relocationPicker(async () => {
+    resetDesktopSessions();
+    return folder;
+  });
+  await expect(
+    invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+  ).rejects.toThrow('session changed');
+  expect(await invoke('list-recent-projects')).toEqual(before);
+});
+
+it('does not resurrect an entry removed while the relocation picker was open', async () => {
+  const { entry } = await recentWithAnotherSession();
+  relocationPicker(async () => {
+    await invoke('remove-recent-project', entry.projectId, entry.absolutePath);
+    return folder;
+  });
+  await expect(
+    invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+  ).rejects.toThrow('missing');
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+});
+
+it('does not expose selected filesystem paths in relocation errors', async () => {
+  const { entry } = await recentWithAnotherSession();
+  relocationPicker(async () => path.join(root, 'private-missing-location'));
+  await expect(
+    invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+  ).rejects.toThrow(/^recent project relocation failed$/);
+});

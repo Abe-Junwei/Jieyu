@@ -376,12 +376,20 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 const textProjectStarts = new Map<string, { title: string; sessionId: string }>();
 
 function registerIpc(ffmpeg: string | null): void {
-  const rememberOpened = registerRecentProjectsHost(handle, app.getPath('userData'), (sessionId) => {
-    resetProjectTranscriptions();
-    void stopLocalWhisper();
-    recoverProjectTranscriptions(sessionId);
-    bindDesktopMediaSession(sessionId);
-  });
+  const rememberOpened = registerRecentProjectsHost(
+    handle,
+    app.getPath('userData'),
+    (sessionId) => {
+      resetProjectTranscriptions();
+      void stopLocalWhisper();
+      recoverProjectTranscriptions(sessionId);
+      bindDesktopMediaSession(sessionId);
+    },
+    async () => {
+      const picked = await dialog.showOpenDialog({ properties: ['openDirectory'] });
+      return picked.filePaths[0] ?? null;
+    },
+  );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
   ipcMain.handle(
