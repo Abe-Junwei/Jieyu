@@ -3836,7 +3836,11 @@ test('point layer create edit move delete undo redo and reopen', async () => {
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+    const paneToggle = page.locator('.app-left-rail-pane-toggle');
+    if (await paneToggle.getAttribute('aria-expanded') === 'false') await paneToggle.click();
+    await expect(paneToggle).toHaveAttribute('aria-expanded', 'true');
     await openLayerHeaderMenu(page);
+    await expect(paneToggle).toHaveAttribute('aria-expanded', 'true');
     await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
     await page.getByRole('menuitem', { name: /^(新建点层|New point layer)$/ }).click();
     const pointLane = page.locator('.desktop-tx-lane.is-point');
