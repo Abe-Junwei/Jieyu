@@ -58,7 +58,9 @@ import { useWaveSurfer } from './useWaveSurfer';
 
 async function flushFrames() {
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
   });
 }
 
