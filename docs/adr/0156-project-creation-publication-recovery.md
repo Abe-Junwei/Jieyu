@@ -3,7 +3,7 @@ title: ADR 0156 - 新项目创建发布、崩溃恢复与未知结果
 doc_type: adr
 status: accepted
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-05
 source_of_truth: decision-record
 depends_on:
   - ./0155-dashboard-creation-format.md
@@ -64,3 +64,10 @@ publishAttempted／published或已知目录身份存在时，正式文件／整�
 2026-12-03本机darwin/arm64：22项通过，其中12个不同边界真实SIGKILL，覆盖意图／mkdir／标记／所有权／schema／活跃事务／私有提交／发布尝试／link／unlink／宿主记录及标记删除的关键状态（以脚本实际参数清单为准）。活跃事务验证了hot-journal魔数并在副本恢复，响应丢失／重复提交验证原项目ID与正式库字节不变；同号换载荷、空目录／外来文件竞争、取消保留未知条目、额外链接、符号链接替换、坏回执／坏记录和发布后丢文件均拒绝破坏性处理。
 不支持硬链接的拒绝是注入ENOTSUP，不声称实际换到不支持的磁盘；SIGKILL不等于断电。未验证Windows／Linux、网络或可移动卷、真实ENOSPC／设备断开、恶意目录交换竞态。目录fsync在本机可用，其他平台须验证原语和失败保留行为，不能以普通复制兜底。主进程授权／项目锁／启动恢复UI尚未接入，实验不替代Electron实际流程。
 实施时把实验合同接入src/desktop/skeleton/projectCreation、注册宿主入口和项目回执，补真实调用的进程退出／权限／空间故障测试；由生产测试接替后删除实验及专用夹具。创建实验完成不勾1c退出、F1产品交付或D01/D02销账。
+
+
+## Windows原语实施适配（2026-12-05）
+
+复用既有RecentProjectsStore对Windows目录同步的处理边界，并核[libuv Windows fsync实现](https://github.com/libuv/libuv/blob/v1.x/src/win/fs.c)与[Microsoft FlushFileBuffers](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers)：文件句柄必须有写权限。创建协议的普通文件在Windows用r+打开后fsync并finally关闭，不吞磁盘／权限／空间错误；POSIX继续原来的r句柄。
+
+Node没有在这里提供受支持的Windows目录刷盘保证，Windows目录不调用fsync；文件内容刷盘、协调锁、排他hardlink／rename发布、持久回执及进程中断后的身份查证保持。该边界不提供整机掉电／内核崩溃的目录持久性保证，实验原本也只验证SIGKILL。目录不是普通文件错误的兜底：lstat失败、符号链接及普通文件fsync失败仍暴露，不把它们当同步成功。模拟Windows句柄限制＋真实文件I/O、内容不变和EIO传播回归已通过；实际三平台创建以PR #717矩阵为准。

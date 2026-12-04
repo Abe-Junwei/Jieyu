@@ -62,7 +62,10 @@ export function identity(file: string): string {
   return `${info.dev}:${info.ino}`;
 }
 export function syncPath(file: string): void {
-  const fd = fs.openSync(file, 'r');
+  const windows = process.platform === 'win32';
+  // ponytail: no Windows directory flush; validate a native protocol before promising power-loss recovery.
+  if (windows && fs.lstatSync(file).isDirectory()) return;
+  const fd = fs.openSync(file, windows ? 'r+' : 'r');
   try {
     fs.fsyncSync(fd);
   } finally {

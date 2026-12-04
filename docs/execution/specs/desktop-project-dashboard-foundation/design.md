@@ -250,3 +250,6 @@ Research：适配[Finder视图与元信息](https://support.apple.com/guide/mac-
 三平台原有Electron smoke不执行完整创建，所以在现有矩阵追加两项`1d-1 native creation host`，不把骨架启动当发布事务证明。macOS本机另外以真实electron-builder产物验证：先`npm run build`（flag默认false），构建main／preload，再`CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --arm64 --dir --publish never -c.electronDist=node_modules/electron/dist -c.directories.output=/tmp/jieyu-1d1-package`；复用已安装的同版本Electron44.10.0分发，避开重复下载校验等待。未签名测试产物不发布。
 
 `JIEYU_PACKAGED_APP=/tmp/jieyu-1d1-package/mac-arm64/解语.app/Contents/MacOS/解语 npm run test:e2e:desktop-project -- --grep '1b7 start empty without a recording'`中英2项通过（13.3s）：实际打包renderer、app.asar内主进程／创建worker和asarUnpack的better-sqlite3执行原生授权→配置项目→未知稿件回执／关闭保护→保存→退出重启读回；窗口隐藏、不使用开发服务器。该证据不冒充Windows／Linux安装包、签名分发或外置盘硬件验证。三平台宿主创建与最终PR CI结果另记。
+
+
+Windows跨平台补验（2026-12-05）：CI第一次在浅克隆缺少教程截图captureRevision处失败，矩阵改完整历史；随后Windows在spawnSync npm.cmd处退出，复用仓库已有npmLaunch（6项node测试通过）并记录spawn错误，本机创建宿主1项通过。静态核对原生刷盘API后，syncPath仅在Windows普通文件请求写权限、目录沿既有平台限制不flush；POSIX保持，文件错误不吞。平台模拟＋创建／恢复37项通过，真实Windows以最新CI结果为准。全量Vitest先前8847通过，新增1项Windows回归另计，不伪称实际Windows已绿。
