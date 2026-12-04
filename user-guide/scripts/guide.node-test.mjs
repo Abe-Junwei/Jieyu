@@ -110,9 +110,11 @@ test('print links and repeated headings point to distinct article-local destinat
 });
 
 test('boundary articles must open with a scope notice', () => {
-  assert.equal(hasScopeNotice('---\ntitle: A\n---\n\n# A\n\n::: info 适用范围\n仅入口。\n:::\n'), true);
-  assert.equal(hasScopeNotice('# A\n\n正文。\n\n::: info 适用范围\n晚了。\n:::\n'), false);
-  assert.equal(hasScopeNotice('# A\n\n::: warning 适用范围\n类型不对。\n:::\n'), false);
+  for (const newline of ['\n', '\r\n', '\r']) {
+    assert.equal(hasScopeNotice('---\ntitle: A\n---\n\n# A\n\n::: info 适用范围\n仅入口。\n:::\n'.replaceAll('\n', newline)), true);
+    assert.equal(hasScopeNotice('# A\n\n正文。\n\n::: info 适用范围\n晚了。\n:::\n'.replaceAll('\n', newline)), false);
+    assert.equal(hasScopeNotice('# A\n\n::: warning 适用范围\n类型不对。\n:::\n'.replaceAll('\n', newline)), false);
+  }
 });
 
 test('screenshots manifest rejects bad links, missing commits, and unregistered png', () => {
