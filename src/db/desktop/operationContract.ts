@@ -236,6 +236,20 @@ function fieldValueMap(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+function layerLanguageMembers(value: unknown): NonNullable<LayerCreate['languages']> {
+  if (!Array.isArray(value)) throw new Error('layer languages must be a list');
+  return value.map((item: unknown) => {
+    const row = objectArg(item);
+    knownKeys(row, ['languageId', 'orthographyId']);
+    return {
+      languageId: requiredString(row.languageId, 'languageId'),
+      ...('orthographyId' in row
+        ? { orthographyId: optionalString(row.orthographyId, 'orthographyId') }
+        : {}),
+    };
+  });
+}
+
 function checkLayerCreate(input: Record<string, unknown>): LayerCreate {
   knownKeys(input, [
     'manuscriptId',
@@ -245,6 +259,7 @@ function checkLayerCreate(input: Record<string, unknown>): LayerCreate {
     'contentType',
     'languageId',
     'orthographyId',
+    'languages',
     'parentId',
     'sortOrder',
     'fieldValues',
@@ -262,6 +277,7 @@ function checkLayerCreate(input: Record<string, unknown>): LayerCreate {
     ...('orthographyId' in input
       ? { orthographyId: optionalString(input.orthographyId, 'orthographyId') }
       : {}),
+    ...('languages' in input ? { languages: layerLanguageMembers(input.languages) } : {}),
     ...('parentId' in input ? { parentId: optionalString(input.parentId, 'parentId') } : {}),
     ...('sortOrder' in input ? { sortOrder: requiredNumber(input.sortOrder, 'sortOrder') } : {}),
     ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),

@@ -7,6 +7,7 @@ import {
 } from '../../utils/layerDisplayStyle';
 import { getLayer, type Layer } from './layers';
 import { readStringMap } from './stringMap';
+import { setDefaultLayerOrthography } from './layerLanguages';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
@@ -102,9 +103,10 @@ export function setLayerStyle(db: SqliteDatabase, input: LayerStyle): Layer {
     const current = activeLayer(db, input.id);
     const now = new Date().toISOString();
     if (input.reset === true) {
+      setDefaultLayerOrthography(db, current, null);
       db.prepare(
         `UPDATE layers
-         SET orthography_id = NULL, display_font = NULL, display_font_size = NULL,
+         SET display_font = NULL, display_font_size = NULL,
              display_bold = NULL, display_italic = NULL, lane_height = ?, updated_at = ?
          WHERE id = ?`,
       ).run(storedLaneHeightForFontSize(BASE_FONT_SIZE), now, current.id);
@@ -131,13 +133,13 @@ export function setLayerStyle(db: SqliteDatabase, input: LayerStyle): Layer {
       fontSize ?? BASE_FONT_SIZE,
       scriptLineHeightScale(scriptTag(db, orthographyId)),
     );
+    setDefaultLayerOrthography(db, current, orthographyId);
     db.prepare(
       `UPDATE layers
-       SET orthography_id = ?, display_font = ?, display_font_size = ?,
+       SET display_font = ?, display_font_size = ?,
            display_bold = ?, display_italic = ?, lane_height = ?, updated_at = ?
        WHERE id = ?`,
     ).run(
-      orthographyId,
       displayFont,
       fontSize,
       input.displayBold ? 1 : null,

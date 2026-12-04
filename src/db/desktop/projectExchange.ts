@@ -146,6 +146,15 @@ export function exportDesktopManuscriptJyt(
   return pack(filterManuscripts(snapshot(db), selected), selected, null, null, null);
 }
 
+/** Fail closed before replacing or pruning a file in the current-format backup group. */
+export function isCurrentDesktopBackup(bytes: Uint8Array): boolean {
+  try {
+    return readPackage(bytes).kind === 'jym';
+  } catch {
+    return false;
+  }
+}
+
 export function importDesktopJyt(folder: string, bytes: Uint8Array): void {
   installPackage(folder, bytes, 'jyt');
 }

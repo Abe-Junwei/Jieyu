@@ -68,7 +68,7 @@ project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去
 创建SQLite／fsync在独立执行进程，主进程仅授权／消息协调；真实better-sqlite3、IPC及打包重跑是F1硬退出，不以Promise包装同步I/O。
 每hook≤300行／12 hooks；大文件仅加委托，领域操作不进页面。新增文件同名定向测试，既有结构守卫覆盖新controller；不建features目录或跨片通用框架。
 ## 6. UI准入、任务和验证
-精确DDL及格式ADR已定并通过SQL探针；`src/db/desktop/projectExchangePayload.ts`接替载荷写入／精确表列校验，只延迟已知默认成员排序边且保留FK与触发器顺序，缺空表同样拒绝；候选37完整DDL经真实better-sqlite3写入／关闭重开及约束失败全回滚验证，单稿导出不携项目级回执。此为A2／X1前置，现行schema／冻结仍36，业务完整性、所有读写和格式切换未交付。创建发布实验已通过，1c基线已按§7核销；2026-12-04用户已授权按现行Pixso与本方案实施，status切active；静态设计不替代真实流程验收。只读协调D11归查询执行，本片与1d-5均不创建observer。
+精确DDL及格式ADR已定并通过SQL探针；`src/db/desktop/projectExchangePayload.ts`接替载荷写入／精确表列校验，只延迟已知默认成员排序边且保留FK与触发器顺序，缺空表同样拒绝；候选37完整DDL经真实better-sqlite3写入／关闭重开及约束失败全回滚验证，单稿导出不携项目级回执。此为A2／X1前置；`format37ReadWrite.test.ts`另在候选37下验证层成员创建／默认正字法投影及样式更新、稿件永久清除成员、项目作用域回执与失败回滚、格式分组备份／真实JYM还原；现行36分支保留，按格式常量选读写而非UI flag，切37同次移除过渡分支／候选mock。现行schema／冻结仍36，配置创建、业务完整性与实际格式切换未交付。创建发布实验已通过，1c基线已按§7核销；2026-12-04用户已授权按现行Pixso与本方案实施，status切active；静态设计不替代真实流程验收。只读协调D11归查询执行，本片与1d-5均不创建observer。
 创建实验：`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`，32项合成故障／真实SIGKILL通过，仅本机文件协议，不冒充F1或Electron验收；跨平台及设备级故障仍是实施验证。
 UI精稿对照：旧首页任务组织已核；用户已选独立Pixso页179:706的B布局；暗色／窄窗／长多语及交互状态详见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)，用户已授权开始实施，真实业务与运行状态仍按任务验证。
 现有回归：`npx vitest run src/db/desktop/openProject.test.ts src/db/desktop/projectIdentity.test.ts src/db/desktop/projectRead.test.ts src/db/desktop/editReceipts.test.ts src/db/desktop/unitTextUndo.test.ts src/pages/DesktopProjectReadPage.test.tsx`；新增projectMetadata/projectLanguages/layerLanguages/projectCreation/projectOverview/sessionHistory及宿主recentProjects同名测试。
