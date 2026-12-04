@@ -170,14 +170,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         texts: ['Text first paragraph'],
       });
       const originals = await desktopCall(page, session, 'units.list', { layerId });
-      const toggle = page.getByRole('button', { name: /^(对读|Side by side|时间轴|Timeline)$/ });
-      await expect(toggle).toHaveCount(0);
+      const pairedButton = page.getByRole('button', { name: /^(对读|Side by side)$/ });
+      const timelineButton = page.getByRole('button', { name: /^(时间轴|Timeline)$/ });
+      await expect(pairedButton).toHaveCount(0);
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const bar = page.getByTestId('desktop-playback-bar');
       await expect(bar.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
       const audio = page.locator('audio').first();
       await audio.evaluate((el) => el.setAttribute('data-paired-same-audio', 'true'));
-      await toggle.click();
+      await pairedButton.click();
       const view = page.locator('.desktop-paired-reading');
       await view.locator('.desktop-paired-reading__source-header summary').click();
       await view.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
@@ -311,7 +312,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(await view.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await page.screenshot({ path: test.info().outputPath('paired-reading-narrow-dark.png') });
-      await toggle.click();
+      await timelineButton.click();
       await expect(view).toHaveCount(0);
       await expect(page.locator('.desktop-tx-tiers')).toBeVisible();
       await expect(audio).toHaveAttribute('data-paired-same-audio', 'true');
@@ -328,7 +329,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const pointPin = page.locator(`[data-point-id="${point.id}"] button[aria-pressed]`);
       await pointPin.click();
       await expect(pointPin).toHaveAttribute('aria-pressed', 'true');
-      await toggle.click();
+      await pairedButton.click();
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('Delete');
       await page.keyboard.press('Control+Enter');
@@ -501,7 +502,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         secondRow.getByRole('button', { name: 'New translation', exact: true }),
       ).toBeVisible();
-      await toggle.click();
+      await timelineButton.click();
       await expect(view).toHaveCount(0);
       await app.close();
 
