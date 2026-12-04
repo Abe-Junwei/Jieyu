@@ -1,7 +1,7 @@
 /*
  * 生成文件，不要手改。改 src/styles/tokens.css 后运行 `npm run build:od-tokens`（ADR-0106）。
- * source-sha256: 7bf12d2c364fdd6d3d4c9df11b4bfafecb5afaeda9c53c7daec0fc3d61ba593d
- * body-sha256: 133577742fc5ece2a65d09aefd79b17f025f22792d7585cfd71f1ac10edfc8ff
+ * source-sha256: b3ddc80e49b8274fd7f2fa86621e9dfaf5ce10f21d1a8acede460d8fa53133dc
+ * body-sha256: 1ee37f6aa0c7aa656f00214146a27dd7cae280c43bac4552d189bd644704c54b
  */
 :root {
   /* 纸面与文字 */
@@ -32,6 +32,10 @@
   --danger: #dc2626;
   --danger-text: #b91c1c;
   --danger-bg: #fef2f2;
+  --tx-selection-anchor: #4338ca;
+  --tx-selection-member-bg: #eeedfb;
+  --tx-edit-border: #4338ca;
+  --tx-edit-halo: rgb(67 56 202 / 14%);
   --brand: #4338ca;
   --brand-on: #ffffff;
   --brand-tint: #eeedfb;
@@ -90,6 +94,10 @@
   --focus-ring: 0 0 0 3px rgb(17 17 17 / 14%);
   --focus-ring-danger: 0 0 0 3px rgb(220 38 38 / 16%);
   /* 时间轴 */
+  --tx-row-size: 13px;
+  --tx-row-line: 18px;
+  --tx-row-compact-size: 12px;
+  --tx-row-compact-line: 16px;
   --desktop-tx-card-edge: #dcdcdc;
   --desktop-tx-card-lift: 0 2px 5px rgb(60 64 67 / 4%);
   --playhead: #111111;
@@ -141,6 +149,10 @@
   --danger: #f07171;
   --danger-text: #f07171;
   --danger-bg: rgb(240 113 113 / 12%);
+  --tx-selection-anchor: #a5a0ff;
+  --tx-selection-member-bg: #302c4c;
+  --tx-edit-border: #a5a0ff;
+  --tx-edit-halo: rgb(165 160 255 / 14%);
   --brand: #5b5bd6;
   --brand-tint: #222038;
   --secondary: #b6b2f2;

@@ -67,7 +67,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         endMs: 12000,
         text: 'Scroll target',
       });
-      const before = await desktopCall(page, session, 'units.list', { layerId: layer.id });
+      const before = await desktopCall<{ id: string; startMs: number; endMs: number }[]>(page, session, 'units.list', { layerId: layer.id });
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const manuscripts = page.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
       if ((await manuscripts.getAttribute('aria-expanded')) === 'false') await manuscripts.click();
@@ -444,6 +444,29 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         beforeRulerTime,
         2,
       );
+      if (await pause().isVisible()) await pause().click();
+      await openWaveformZoom(page);
+      await page.locator('.desktop-tx-zoom-slider').fill('100');
+      await page.mouse.click(10, 500);
+      const target = page.locator(`[data-wave-unit="${before[0]!.id}"]`).first();
+      await target.dblclick({ position: { x: 15, y: 60 } });
+      await expect(status()).toContainText(/Suspended|已暂挂/);
+      await expect.poll(async () => {
+        const unit = await target.boundingBox();
+        const viewport = await scroll().boundingBox();
+        return unit && viewport ? unit.width / viewport.width : 0;
+      }).toBeCloseTo(0.7, 1);
+      const fitted = (await sample()).left;
+      for (const name of [/^(Spectrogram|语谱)$/, /^(Split view|分屏)$/, /^(Waveform|波形)$/]) {
+        await page.getByTestId('desktop-view').locator('summary').click();
+        await page.getByTestId('desktop-view').getByRole('menuitemradio', { name }).click();
+        await expect(status()).toContainText(/Suspended|已暂挂/);
+        await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
+      }
+      await target.dblclick({ position: { x: 100, y: 60 } });
+      await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
+      await expect(play()).toBeVisible();
+      await page.screenshot({ path: test.info().outputPath(`wave-fit-${locale}.png`) });
       await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
       await page.getByRole('tab', { name: /^(Playback|播放)$/ }).click();
       const row = page.locator('.settings-row').filter({ hasText: /Playback scrolling|播放滚屏/ });

@@ -3,7 +3,7 @@ title: desktop-4ws-slice1b-transcription-editing design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-04
 source_of_truth: desktop-4ws-slice1b-transcription-editing-spec
 depends_on:
   - ./requirements.md
@@ -549,3 +549,36 @@ Plan：state/actions落在useDesktopLayerView（临时group选择与关闭，和
 强制配色续核发现倍率 summary 仅靠 box-shadow，系统高对比模式会抑制阴影而丢失焦点提示；在该模式为倍率补系统 CanvasText 细环，普通主题的输入类边框/淡墨晕保持。
 
 2026-12-01 CI（Linux Electron）续修：产品 CSS 仍声明 1.5px `--focus-color`；Linux Electron 可能把 used `outline-width` 收成 `1px`，e2e 用同机 1.5px probe 对齐 used-value，不放宽颜色／solid 断言。`input-focus` 矩阵对原生 `select`／`file` 在 pointer 后跳过 Shift+Tab/Tab 往返（平台原生弹出层会吞焦点），改以程序聚焦核对非 `auto` 焦点样式。HTML host 方案会破坏 24px 命中区尺寸回归，已撤回。
+
+
+## UI 精稿对照 — 转写行局部整理（2026-12-04）
+
+用户逐项确认并授权：保留现有交互，只整理视觉与补齐状态；标准时间轨13px/18px、紧凑12px/16px，使用独立转写token，不动全局字号；层级字号优先，文字布局排版保持。讲述人低矮中性胶囊、不加彩色色点，完整姓名放不下时让位正文，完整信息仍可看既有整卡提示。机器置信度仍整段着色；人工确信度与备注保留右侧挂件区，编辑时隐藏；重叠切换与展开保持独立。
+
+Pixso MCP已读并同步组件页 `67:2790` 与 `51:5825`，保留字形、颜色与纸色选中，仅标准／紧凑专用字号与行高更新；变量 `187:1`–`187:4` 来自代码导出，专用文字样式 `187:5`／`187:7`。精稿「03 转写 · 选择与边界编辑」的局部对照 `187:9`，亮 `187:10`／暗 `187:102`，位于既有窄语段稿 `140:2047` 右侧；不替代原窄段内容提示、保存恢复和拖边界合同。亮暗颜色变量及字号／行高绑定已回读，实际截图已核对。
+
+落位：`src/styles/tokens.css` 与导出脚本定义专用token；`desktop-transcription-workspace.css`限定时间轨读写排版，保留预览字号和元数据占位，姓名与正文分开布局；`useTimelineSpeakerVisibility`只测量完整姓名／正文／挂件容量，不读写领域数据。复用原生CSS与ResizeObserver，不新增库、controller/service、schema或flag。整卡提示、备注与重叠操作、保存及结果未知流程沿用，不引入省略号、首字圆章、词级置信下划线或统一流式尾槽。
+
+验证：`transcription-row-polish.spec.ts` 双语验证标准／紧凑、明暗、姓名让位、读写起点／行高／挂件占位、实际保存查询及离开重进回读；已有挂件缩放／窄重叠、分轨重开与文字布局500语段／ListClock用例回归。保存失败／结果未知保稿沿用manual-recovery用例。完整当前外观规则归入DESIGN §7与§10.2；本次独立临时规格完成后删除，确认过程仍可从e7d76aba追溯。
+
+### UI 精稿对照 — HTML状态外观v3（2026-12-04）
+
+用户授权落地Pixso `187:793`，亮 `187:794`／暗 `187:1083`；MCP已读回。五场景采用透明常态、中性悬停、淡靛成员、纸色主项加2px锚线、靛编辑框与3px内绘光圈。极窄保留正文墨条，去锚线并使用靛内边框。编辑不叠卡片焦点环，保存反馈、备注、确信度和重叠行为沿用。复用已有选择集合与主项身份，仅透传展示属性；不新增controller、依赖、schema或flag。局部视觉调整沿用现有测试分支，不扩大全局accent。独立语义token导出至设计体系；定向Electron检查明暗、读写几何、窄卡、菜单与备注。
+
+验证记录：typecheck、check:changed（含组件4项）、docs-governance、workflow verify通过；Electron明暗读写／窄卡双语2项、多选与确信度菜单双语2项、备注面板1项通过，已看实际截图。smoke 5/6，通过项含类型与架构；未触及的DesktopShortcutSettings保存失败断言失败，单独复跑同样失败，未扩大修改范围。沿用既有范围首项为主项的选择语义，不改变快捷键和边界目标。
+
+后续采用确认：用户明确采用v3。快捷键失败用例定位为故障注入拦错对象：测试setup可能安装内存Storage，拦截Storage.prototype不会触及实际setItem。改拦实际localStorage对象，补充旧自定义绑定保留与重试后的读回、按键派发断言；定向17项通过。
+
+修正后验证：smoke 6/6全部通过（含typecheck、架构与快捷键失败重试）；check:changed和docs-governance通过，前述smoke失败已关闭。
+
+### 波形双击适配（2026-12-04，用户确认实施）
+
+Research：Ardour官方Preferences的Double click zooms to selection与Mixbus手册提供直接先例；适配现有zoomToUnit的70%居中，不采用垂直轨高缩放或集合缩放。双击单段主体只适配该段，重复执行幂等，极短／头尾沿用既有上限与边界处理。原始来源：https://manual.ardour.org/preferences-and-session-properties/preferences-dialog/ 。复用useWaveSurfer既有双击回调，经桌面media controller传递unit身份，页面通过draft.leave保护再选择与缩放；由useTimelineViewport统一暂挂滚屏与同步时间尺、文本轨，不新增controller/service/flag/schema。UI精稿对照：沿用既有波形区域与左侧缩放控件，无新视觉控件；此前已读波形主稿和v3，不改外观。验收为目标语段约70%视口、重复双击、播放状态保持、草稿保护及暂挂后显示模式切换。
+
+实现补记：覆盖层使用Portal，双击用stage原生冒泡监听，排除边界拖柄、移动顶柄、备注和播放按钮；WaveSurfer既有回调保留，两路汇入同一unit适配动作。小型动作模块desktopWaveformFit承接选择／适配与原有单击、批选的动作，避免页面和media controller超过800／300行。同步已有fc15b89f的#711修复及回归登记，不改主目录的并行工作。验证：定向Vitest 38项通过；smoke 7/7（含类型与架构）；check:changed、docs-governance、workflow verify通过；双语Electron滚屏完整用例2项通过，实际截图确认约70%宽度、重复适配和三种显示模式暂挂位置。使用说明已补双击入口。
+
+### UI 精稿对照 — 左轨子页与非1d整合（2026-12-04）
+
+左轨子页已按用户采用的A方案落地：Pixso 184:7516／184:7520，亮暗状态184:11285／184:11427，本轮MCP重读；采用DesktopRailSubnav与当前主页后的portal插槽，只展开当前主页，32px子项／16px图标，aria-current标识当前页，切换沿用离开守卫。替代旧单切换按钮，保留配对编辑、音频实例与选择身份。DESIGN导航规则和使用说明同步。临时规格desktop-rail-subpages实施已完成，按ADR-0051移除；第二主页接入不属本次需求。
+
+整合以origin/main的5c205d9d为基线，仅迁移左轨子页、转写行v3、快捷键故障注入修正与双击波形适配。既有禁用菜单提示和#711均已在main，不重放旧版本；排除1d的Dashboard、创建／目录／格式及操作历史。最终本地检查：typecheck、ESLint、Knip、check:changed（46项Vitest）、smoke 7/7、文档与workflow门禁通过。真实Electron分轮8个不同中英场景通过：配对读写2、行排版与保存回读2、菜单确信度2、滚屏与双击适配2；已查看亮暗截图并更新CSS哈希。CI与审查另在PR核实。

@@ -1,7 +1,7 @@
 {
   "$comment": "生成文件，不要手改。改 src/styles/tokens.css 后运行 `npm run build:od-tokens`，再由代理同步到 Pixso（ADR-0118）。",
-  "sourceSha256": "7bf12d2c364fdd6d3d4c9df11b4bfafecb5afaeda9c53c7daec0fc3d61ba593d",
-  "bodySha256": "61b116b4f0416858855a8530a03f9dda7c5410542e1e6b7e2488ec817cff8a23",
+  "sourceSha256": "b3ddc80e49b8274fd7f2fa86621e9dfaf5ce10f21d1a8acede460d8fa53133dc",
+  "bodySha256": "c8233e3e91e84310fdbd64d7a5e88b88c4fdabf1c25eae2f1021319e884b10d8",
   "variableSets": {
     "颜色": {
       "modes": [
@@ -235,6 +235,38 @@
       "values": {
         "亮色": "#FEF2F2",
         "暗色": "#F071711F"
+      }
+    },
+    "--tx-selection-anchor": {
+      "type": "color",
+      "variableSet": "颜色",
+      "values": {
+        "亮色": "#4338CA",
+        "暗色": "#A5A0FF"
+      }
+    },
+    "--tx-selection-member-bg": {
+      "type": "color",
+      "variableSet": "颜色",
+      "values": {
+        "亮色": "#EEEDFB",
+        "暗色": "#302C4C"
+      }
+    },
+    "--tx-edit-border": {
+      "type": "color",
+      "variableSet": "颜色",
+      "values": {
+        "亮色": "#4338CA",
+        "暗色": "#A5A0FF"
+      }
+    },
+    "--tx-edit-halo": {
+      "type": "color",
+      "variableSet": "颜色",
+      "values": {
+        "亮色": "#4338CA24",
+        "暗色": "#A5A0FF24"
       }
     },
     "--brand": {
@@ -523,6 +555,34 @@
       "values": {
         "亮色": "#11111170",
         "暗色": "#00000070"
+      }
+    },
+    "--tx-row-size": {
+      "type": "number",
+      "variableSet": "尺寸",
+      "values": {
+        "默认": 13
+      }
+    },
+    "--tx-row-line": {
+      "type": "number",
+      "variableSet": "尺寸",
+      "values": {
+        "默认": 18
+      }
+    },
+    "--tx-row-compact-size": {
+      "type": "number",
+      "variableSet": "尺寸",
+      "values": {
+        "默认": 12
+      }
+    },
+    "--tx-row-compact-line": {
+      "type": "number",
+      "variableSet": "尺寸",
+      "values": {
+        "默认": 16
       }
     },
     "--desktop-tx-card-edge": {

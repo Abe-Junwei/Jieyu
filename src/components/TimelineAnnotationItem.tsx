@@ -21,6 +21,7 @@ import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
 import { segmentConfidenceClass } from '../utils/segmentConfidence';
 import { TimelineBadges } from './TimelineBadges';
 import { IconTipButton, IconTipTrigger } from './ui/IconTip';
+import { useTimelineSpeakerVisibility } from '../hooks/transcription/useTimelineSpeakerVisibility';
 import { useTimelineTextVisibility } from '../hooks/transcription/useTimelineTextVisibility';
 import { useTimelineWidgetOverflow } from '../hooks/transcription/useTimelineWidgetOverflow';
 
@@ -34,6 +35,7 @@ export interface TimelineAnnotationItemProps {
   left: number | string;
   width: number | string;
   isSelected: boolean;
+  isSelectionMember?: boolean;
   isLayerCurrent?: boolean;
   isActive: boolean;
   isCompact: boolean;
@@ -94,6 +96,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   left,
   width,
   isSelected,
+  isSelectionMember,
   isLayerCurrent,
   isActive,
   isCompact,
@@ -148,6 +151,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   const { textRef, collapsed, overflowing } = useTimelineTextVisibility(draft, hasBody, layerStyle);
 
   const rendersInlineEditor = !content && !skipProcessing && isActive;
+  useTimelineSpeakerVisibility(cardRef, speakerName, layerStyle, rendersInlineEditor, textFlow);
 
   useLayoutEffect(() => {
     if (!retainedTime) return;
@@ -188,6 +192,9 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
       <div
         ref={cardRef}
         data-text-flow={textFlow}
+        data-selection-member={isSelected && isSelectionMember ? 'true' : undefined}
+        data-row-note={noteCount && onNoteClick ? 'true' : undefined}
+        data-row-certainty={selfCertainty || selfCertaintyAmbiguous ? 'true' : undefined}
         data-untimed={resizable === false ? 'true' : undefined}
         data-overlap-back={overlapCycleIndicator && frameStyle?.zIndex === 1 ? 'true' : undefined}
         className={[

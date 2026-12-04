@@ -2422,6 +2422,9 @@ export const enUSDictionary = {
   'transcription.toolbar.switchToVerticalView':
     'Switch to paired-column layout (scroll groups downward)',
   'transcription.toolbar.switchToHorizontalView': 'Switch to multi-track timeline editing',
+  'transcription.subnav.group': 'Transcription views',
+  'transcription.subnav.timeline': 'Timeline',
+  'transcription.subnav.paired': 'Side by side',
   'transcription.toolbar.verticalViewRequiresTranslationLayer':
     'Paired-column layout needs at least one translation layer. Add a translation layer to the project first.',
   'transcription.pairedReading.sourceHeader': 'Source',

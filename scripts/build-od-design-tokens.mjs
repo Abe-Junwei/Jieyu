@@ -74,6 +74,10 @@ const GROUPS = [
     ['danger', 'color', 'state-danger-solid'],
     ['danger-text', 'color', 'state-danger-text'],
     ['danger-bg', 'color', 'state-danger-bg'],
+    ['tx-selection-anchor', 'color', 'tx-selection-anchor'],
+    ['tx-selection-member-bg', 'color', 'tx-selection-member-bg'],
+    ['tx-edit-border', 'color', 'tx-edit-border'],
+    ['tx-edit-halo', 'color', 'tx-edit-halo'],
     ['brand', 'color', 'brand-solid'],
     ['brand-on', 'color', 'brand-on'],
     ['brand-tint', 'color', 'brand-tint'],
@@ -124,6 +128,7 @@ const GROUPS = [
     ['focus-ring-danger', 'pair', ['0 0 0 3px rgb(220 38 38 / 16%)', '0 0 0 3px rgb(240 113 113 / 22%)']],
   ]],
   ['时间轴', [
+    ...['size', 'line', 'compact-size', 'compact-line'].map((suffix) => [`tx-row-${suffix}`, 'length', `type-tx-row-${suffix}`]),
     ['desktop-tx-card-edge', 'color', 'desktop-tx-card-edge'],
     ['desktop-tx-card-lift', 'shadow', 'var(--desktop-tx-card-lift)'],
     ['playhead', 'color', 'timeline-playhead-color'],
