@@ -11,6 +11,7 @@ import { openDesktopSession, resetDesktopSessions } from './projectSession';
 const outFile = process.env.JIEYU_DESKTOP_FLOW_OUT;
 
 describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
+  // Real SQLite commits and file I/O exceed the unit-test default on Windows runners.
   it('writes a synthetic project and releases the folder lock', () => {
     const folder = mkdtempSync(join(tmpdir(), 'jieyu-m4c-'));
     const clip = wavSilence(2);
@@ -115,7 +116,7 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
       rmSync(folder, { recursive: true, force: true });
       throw error;
     }
-  });
+  }, 30_000);
 });
 
 function sha256(bytes: Buffer): string {
