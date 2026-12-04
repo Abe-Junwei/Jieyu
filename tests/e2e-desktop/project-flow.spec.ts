@@ -366,6 +366,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await layerForm.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
     const targetForm = page.getByRole('dialog', { name: /文字写到哪一层|Where should the text go/ });
     await expect(targetForm.getByRole('textbox')).toHaveValue('Oral target');
+    await expect(targetForm.getByRole('button', { name: /^(Write|写入)$/ })).toBeFocused({ timeout: 2_000 });
     expect((await desktopCall<{targets: unknown[]}>(page, sessionId, 'recordings.listTargets', {layerId: audioLayer.id})).targets).toEqual([]);
     await targetForm.getByRole('button', { name: /^(Write|写入)$/ }).click();
     await layerForm.getByLabel(/^(Default language \(choose one\)|默认语言（必选一种）)$/).selectOption(multilingual.workingLanguages[1]!.languageId);
