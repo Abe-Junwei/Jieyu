@@ -268,9 +268,97 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z');
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
       await app.close();
+      const creationRecords = path.join(profile, 'preferences', 'project-creations');
+      fs.writeFileSync(path.join(creationRecords, 'unverified-a.json'), '{');
+      fs.writeFileSync(path.join(creationRecords, 'unverified-b.json'), '{');
       app = await launch('creation-form-reopen', profile, undefined, undefined, locale, entry);
       page = await app.firstWindow();
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
+      await page
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '创建记录…' : 'Creation records…',
+          exact: true,
+        })
+        .click();
+      const records = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '创建记录' : 'Creation records',
+        exact: true,
+      });
+      await expect(
+        records.getByText(`${name} · ${locale === 'zh-CN' ? '已完成' : 'Completed'}`, {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(records.getByText(folder, { exact: true })).toBeVisible();
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-history-${locale}-light.png`),
+        animations: 'disabled',
+      });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-history-${locale}-dark.png`),
+        animations: 'disabled',
+      });
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      await stubFolderDialog(app, parent);
+      await records
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '核对并打开…' : 'Check and open…',
+          exact: true,
+        })
+        .click();
+      const recovered = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '核对创建结果' : 'Check project creation',
+        exact: true,
+      });
+      await expect(recovered).toBeVisible();
+      await recovered
+        .getByRole('button', { name: locale === 'zh-CN' ? '完成' : 'Done', exact: true })
+        .click();
+      const originalDatabase = fs.readFileSync(path.join(folder, 'project.sqlite'));
+      await records
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '清理记录…' : 'Clear records…',
+          exact: true,
+        })
+        .click();
+      const clearing = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '清理本机创建记录？' : 'Clear local creation records?',
+        exact: true,
+      });
+      await page.keyboard.press('Escape');
+      const clearEntry = records.getByRole('button', {
+        name: locale === 'zh-CN' ? '清理记录…' : 'Clear records…',
+        exact: true,
+      });
+      await expect(clearEntry).toBeFocused();
+      await clearEntry.click();
+      await clearing.getByRole('button', { name: labels.cancel, exact: true }).click();
+      await expect(clearEntry).toBeFocused();
+      await clearEntry.click();
+      const confirmClear = clearing.getByRole('button', {
+        name: locale === 'zh-CN' ? '清理记录' : 'Clear records',
+        exact: true,
+      });
+      await expect(confirmClear).toBeDisabled();
+      const acknowledgements = clearing.getByRole('checkbox');
+      await expect(acknowledgements).toHaveCount(2);
+      await acknowledgements.nth(0).check();
+      await expect(confirmClear).toBeDisabled();
+      await acknowledgements.nth(1).check();
+      await expect(confirmClear).toBeEnabled();
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-history-${locale}-clear.png`),
+        animations: 'disabled',
+      });
+      await confirmClear.click();
+      await expect(records.getByRole('listitem')).toHaveCount(0);
+      expect(fs.readFileSync(path.join(folder, 'project.sqlite')).equals(originalDatabase)).toBe(
+        true,
+      );
+      await records
+        .getByRole('button', { name: locale === 'zh-CN' ? '完成' : 'Done', exact: true })
+        .click();
       await page
         .getByRole('button', {
           name: locale === 'zh-CN' ? '新建文稿' : 'New manuscript',

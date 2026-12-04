@@ -1,8 +1,7 @@
 import fs from 'node:fs/promises';
-import { projectCreationName } from './projectCreationName';
+import { projectCreationRequest } from './projectCreationRequest';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { checkConfiguredProject } from '../db/desktop/operationContract';
 import { configuredProjectDigest } from '../db/desktop/projectCreation';
 import type { ConfiguredProjectInput } from '../db/desktop/projectCreation';
 import { DESKTOP_PROJECT_USER_VERSION } from '../db/desktop/schema';
@@ -19,9 +18,10 @@ import type {
   ProjectCreationResult,
   ProjectCreationLocation,
   CreatedProjectOpen,
+  ProjectCreationRecovery,
 } from './projectCreationTypes';
 
-type Worker = (
+export type ProjectCreationWorker = (
   action: CreationAction,
   input: unknown,
   authority?: CreationAuthority,
@@ -43,6 +43,7 @@ interface Grant {
 const invalid = (): ProjectCreationResult => ({ state: 'rejected', code: 'invalid-request' });
 function creationResult(reply: CreationReply): ProjectCreationResult {
   switch (reply.state) {
+    case 'history-request':
     case 'history-ready':
     case 'history':
     case 'history-compacted':
@@ -53,35 +54,6 @@ function creationResult(reply: CreationReply): ProjectCreationResult {
       return reply;
   }
 }
-function request(raw: unknown, grant: Grant): ConfiguredProjectInput {
-  if (
-    !raw ||
-    typeof raw !== 'object' ||
-    Array.isArray(raw) ||
-    Object.keys(raw).some(
-      (key) =>
-        ![
-          'title',
-          'objectLanguages',
-          'workingLanguages',
-          'newLanguages',
-          'newOrthographies',
-          'fieldValues',
-        ].includes(key),
-    )
-  )
-    throw new Error('invalid creation fields');
-  const input = checkConfiguredProject({
-    ...raw,
-    encodingVersion: 1,
-    operationId: grant.operationId,
-    projectId: grant.projectId,
-    authorizedTarget: grant.parent,
-  });
-  const name = projectCreationName(input.title.und ?? Object.values(input.title)[0]!);
-  return structuredClone({ ...input, authorizedTarget: path.join(grant.parent, name) });
-}
-
 /** One active native grant per trusted window. No result automatically changes the live session. */
 export class ProjectCreationHost {
   private readonly grants = new Map<number, Grant>();
@@ -89,7 +61,7 @@ export class ProjectCreationHost {
   constructor(
     private readonly userDataRoot: string,
     private readonly chooseParent: (owner: number) => Promise<string | null>,
-    private readonly worker: Worker,
+    private readonly worker: ProjectCreationWorker,
     private readonly onOpened: (sessionId: string) => void,
     private readonly rememberOpened: (opened: Opened) => Promise<Opened>,
   ) {}
@@ -152,7 +124,7 @@ export class ProjectCreationHost {
     if (DESKTOP_PROJECT_USER_VERSION < 37) return { state: 'rejected', code: 'unsupported-format' };
     let input: ConfiguredProjectInput;
     try {
-      input = request(raw, grant);
+      input = projectCreationRequest(raw, grant);
     } catch {
       return invalid();
     }
@@ -215,6 +187,41 @@ export class ProjectCreationHost {
         ? { state: 'unknown', reason: 'unverified' }
         : { state: 'stale' };
     }
+  }
+  /** The request comes only from the private worker, never from renderer fields or a path. */
+  async recover(
+    owner: number,
+    expectedSessionId: unknown,
+    saved: { input: ConfiguredProjectInput; parentIdentity: string },
+    generation: string,
+  ): Promise<ProjectCreationRecovery> {
+    const picked = await this.choose(owner, expectedSessionId);
+    if (picked.status !== 'granted') return picked;
+    const grant = this.get(owner, picked.grantId);
+    if (!grant || !this.current(owner, grant)) return { status: 'stale' };
+    if (
+      grant.parent !== path.dirname(saved.input.authorizedTarget) ||
+      grant.identity !== saved.parentIdentity
+    ) {
+      this.grants.delete(owner);
+      return { status: 'unavailable' };
+    }
+    grant.input = structuredClone(saved.input);
+    grant.operationId = saved.input.operationId;
+    grant.projectId = saved.input.projectId;
+    grant.authority = { parent: grant.parent, identity: grant.identity, generation };
+    const result = await this.command(owner, grant.id, 'inspect');
+    if (!this.current(owner, grant) || result.state === 'expired' || result.state === 'stale')
+      return { status: 'stale' };
+    if (['cancelled', 'abandoned', 'closed-committed', 'rejected'].includes(result.state))
+      return { status: 'unavailable' };
+    return {
+      status: 'granted',
+      grantId: grant.id,
+      parentPath: grant.parent,
+      name: path.basename(saved.input.authorizedTarget),
+      result,
+    };
   }
   async open(owner: number, id: unknown): Promise<CreatedProjectOpen> {
     const grant = this.get(owner, id);

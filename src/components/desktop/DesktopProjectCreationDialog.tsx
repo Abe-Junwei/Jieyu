@@ -1,5 +1,6 @@
 import { useFormValidationFocus } from '../../hooks/ui/useFormValidationFocus';
 import { useEffect, useRef, useState } from 'react';
+import type { ProjectCreationRecovery } from '../../desktop/projectCreationTypes';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import { useDesktopProjectCreationController } from '../../pages/useDesktopProjectCreationController';
 import type { CreationRole } from '../../pages/desktopProjectCreationDraft';
@@ -15,15 +16,18 @@ export function DesktopProjectCreationDialog({
   host,
   onOpened,
   onClose,
+  recovery,
 }: {
   host: DesktopReadHost;
   onOpened: (id: string) => void;
   onClose: () => void;
+  recovery?: Extract<ProjectCreationRecovery, { status: 'granted' }>;
 }) {
   const locale = useLocale();
-  const model = useDesktopProjectCreationController(host, onOpened, onClose);
+  const model = useDesktopProjectCreationController(host, onOpened, onClose, recovery);
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [registration, setRegistration] = useState<CreationRole | null>(null);
+  const [confirmAbandon, setConfirmAbandon] = useState(false);
   const composing = useRef(false);
   const focusRole = useRef<CreationRole | null>(null);
   useEffect(() => {
@@ -72,12 +76,9 @@ export function DesktopProjectCreationDialog({
         disabled={active}
         onClick={() => {
           if (result?.state === 'committed') onClose();
-          else
-            void model.command(
-              result?.state === 'incomplete' || result?.state === 'not-submitted'
-                ? 'cancel'
-                : 'abandon',
-            );
+          else if (result?.state === 'incomplete' || result?.state === 'not-submitted')
+            void model.command('cancel');
+          else setConfirmAbandon(true);
         }}
       >
         {t(
@@ -109,7 +110,7 @@ export function DesktopProjectCreationDialog({
     <>
       <ModalPanel
         containerRef={formRoot}
-        isOpen={registration === null}
+        isOpen={registration === null && !confirmAbandon}
         onClose={model.close}
         closeDisabled={model.busy || !form}
         closeLabel={t(locale, 'app.dashboard.close')}
@@ -206,6 +207,43 @@ export function DesktopProjectCreationDialog({
           </>
         )}
       </ModalPanel>
+      {confirmAbandon && (
+        <ModalPanel
+          isOpen
+          onClose={() => setConfirmAbandon(false)}
+          title={t(locale, 'app.creationHistory.abandonTitle')}
+          closeLabel={t(locale, 'app.dashboard.close')}
+          className="desktop-creation-dialog"
+          titleClassName="creation-dialog-title"
+          headerClassName="creation-dialog-header"
+          bodyClassName="creation-dialog-body"
+          footerClassName="creation-dialog-footer"
+          footer={
+            <>
+              <PanelButton
+                onClick={() => {
+                  setConfirmAbandon(false);
+                  void model.command('abandon');
+                }}
+              >
+                {t(locale, 'app.creation.abandon')}
+              </PanelButton>
+              <PanelButton
+                variant="primary"
+                autoFocus
+                onClick={() => {
+                  setConfirmAbandon(false);
+                  void model.command('inspect');
+                }}
+              >
+                {t(locale, 'app.creation.checking')}
+              </PanelButton>
+            </>
+          }
+        >
+          <p>{t(locale, 'app.creationHistory.abandonHint')}</p>
+        </ModalPanel>
+      )}
       {registration && (
         <DesktopCreationLanguageRegistration
           onClose={() => {

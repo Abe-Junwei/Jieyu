@@ -1,5 +1,5 @@
 import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
-import type { OverviewProgress } from '../app/desktopProjectReadPageAccess';
+import type { ProjectOverview, OverviewProgress } from '../app/desktopProjectReadPageAccess';
 import { t, tf, type Locale } from '../i18n';
 
 export function dashboardTitle(title: Record<string, string>, locale: string): string {
@@ -40,4 +40,26 @@ export function dashboardRecording(item: OverviewManuscript, locale: Locale): st
   return state === 'available'
     ? name
     : `${name} · ${t(locale, state === 'missing' ? 'app.workspace.missingRecording' : 'app.workspace.recordingUnavailable')}`;
+}
+
+export function dashboardProjectProgress(
+  summary: ProjectOverview['progress'] | undefined,
+  locale: Locale,
+): string {
+  return !summary?.counts
+    ? t(locale, 'app.workspace.unmeasured')
+    : summary.state === 'partial'
+      ? tf(locale, 'app.workspace.partial', {
+          measured: summary.measuredManuscripts,
+          count: summary.totalManuscripts,
+          filled: summary.counts.filled,
+          total: summary.counts.total,
+        })
+      : summary.counts.total === 0
+        ? t(locale, 'app.workspace.noUnits')
+        : tf(locale, 'app.workspace.progress', {
+            percent: summary.counts.percent ?? 0,
+            filled: summary.counts.filled,
+            total: summary.counts.total,
+          });
 }

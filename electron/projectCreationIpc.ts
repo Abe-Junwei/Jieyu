@@ -1,7 +1,11 @@
 import { BrowserWindow, dialog, ipcMain } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import { CreationCatalog } from '../src/desktop/creationCatalog';
-import { ProjectCreationHost } from '../src/desktop/projectCreationHost';
+import {
+  ProjectCreationHost,
+  type ProjectCreationWorker,
+} from '../src/desktop/projectCreationHost';
+import { ProjectCreationHistoryHost } from '../src/desktop/projectCreationHistoryHost';
 import { runProjectCreation } from './projectCreationProcess';
 
 export function registerProjectCreationIpc(
@@ -13,6 +17,8 @@ export function registerProjectCreationIpc(
     sessionId: string;
   }) => Promise<{ sessionId: string; recentProjectsUnavailable?: true }>,
 ): void {
+  const worker: ProjectCreationWorker = (action, input, authority) =>
+    runProjectCreation(root, action, input, authority);
   const host = new ProjectCreationHost(
     root,
     async (owner) => {
@@ -21,10 +27,11 @@ export function registerProjectCreationIpc(
       const picked = await dialog.showOpenDialog(window, { properties: ['openDirectory'] });
       return picked.canceled ? null : (picked.filePaths[0] ?? null);
     },
-    (action, input, authority) => runProjectCreation(root, action, input, authority),
+    worker,
     onOpened,
     rememberOpened,
   );
+  const history = new ProjectCreationHistoryHost(worker, host);
   const owners = new Set<number>();
   const register = (name: string, run: (owner: number, ...args: unknown[]) => unknown) => {
     ipcMain.handle(`desktop:${name}`, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -33,11 +40,15 @@ export function registerProjectCreationIpc(
       if (!owners.has(owner)) {
         owners.add(owner);
         event.sender.on('did-start-navigation', (details) => {
-          if (details.isMainFrame && !details.isSameDocument) host.revokeOwner(owner);
+          if (details.isMainFrame && !details.isSameDocument) {
+            host.revokeOwner(owner);
+            history.revokeOwner(owner);
+          }
         });
         event.sender.once('destroyed', () => {
           owners.delete(owner);
           host.revokeOwner(owner);
+          history.revokeOwner(owner);
         });
       }
       return run(owner, ...args);
@@ -59,4 +70,9 @@ export function registerProjectCreationIpc(
     host.command(owner, grant, action),
   );
   register('open-created-project', (owner, grant) => host.open(owner, grant));
+  register('list-project-creations', (owner) => history.list(owner));
+  register('change-creation-history', (owner, review, action, value) =>
+    history.change(owner, review, action, value),
+  );
+  register('recover-project-creation', (owner, review, key) => history.recover(owner, review, key));
 }

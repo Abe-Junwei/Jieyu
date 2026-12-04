@@ -1,6 +1,44 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.creationHistory.open': 'Creation records…',
+  'app.creationHistory.title': 'Creation records',
+  'app.creationHistory.description':
+    'Records stay on this computer. Select the original save location again before checking a project. Clearing records does not delete project files.',
+  'app.creationHistory.retention':
+    'Completed records older than 90 days can be compacted to remove names and locations. Unresolved creations are kept.',
+  'app.creationHistory.empty': 'No creation records on this computer.',
+  'app.creationHistory.unavailable': 'Creation records are unavailable. Refresh and try again.',
+  'app.creationHistory.unconfirmed':
+    'The result is unconfirmed. Refresh the creation records before continuing. Project files were not cleared.',
+  'app.creationHistory.locationFailed':
+    'Could not authorize the original location. Refresh the records and select the original parent folder.',
+  'app.creationHistory.updated': 'Done. Project files were not changed.',
+  'app.creationHistory.compact': 'Compact older records',
+  'app.creationHistory.clear': 'Clear records…',
+  'app.creationHistory.clearTitle': 'Clear local creation records?',
+  'app.creationHistory.clearConfirm': 'Clear records',
+  'app.creationHistory.clearHint':
+    'Only local creation records are removed. Projects, recordings and other files are kept. Resolve or abandon unfinished creations first.',
+  'app.creationHistory.acknowledge': 'Confirm each record whose result could not be verified:',
+  'app.creationHistory.expirationHint':
+    'After clearing, these records cannot continue a creation. Select a location again for a new creation.',
+  'app.creationHistory.resolveFirst': 'Check or abandon unresolved creations first.',
+  'app.creationHistory.continue': 'Continue checking…',
+  'app.creationHistory.verifyOpen': 'Check and open…',
+  'app.creationHistory.pending': 'Unresolved',
+  'app.creationHistory.unknown': 'Unverified',
+  'app.creationHistory.completed': 'Completed',
+  'app.creationHistory.cancelled': 'Cancelled',
+  'app.creationHistory.abandoned': 'Abandoned',
+  'app.creationHistory.unknownName': 'Unverified creation {index}',
+  'app.creationHistory.olderName': 'Older completed creation',
+  'app.creationHistory.unknownHint':
+    'The original request could not be verified. Confirm this record individually when clearing local records.',
+  'app.creationHistory.abandonTitle': 'Abandon this creation record?',
+  'app.creationHistory.abandonHint':
+    'Only this creation record is closed. No files are deleted. Use a new name or location for another creation.',
+
   'app.workspace.refreshAfterWrite':
     'The change was saved, but the latest view could not be loaded. Refresh the project.',
 

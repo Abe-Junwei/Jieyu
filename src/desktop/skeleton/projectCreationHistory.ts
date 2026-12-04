@@ -33,6 +33,8 @@ export interface CreationHistoryEntry {
   outcome?: CreationTerminal['state'];
   terminalAt?: number;
   digest?: string | null;
+  title?: Record<string, string>;
+  target?: string;
 }
 export interface CreationHistorySnapshot {
   generation: string;
@@ -159,7 +161,9 @@ export class CreationHistory {
             const raw = JSON.parse(
               fs.readFileSync(path.join(this.files.root, `${entry.operationId}.json`), 'utf8'),
             ) as CreationRecord;
-            fullDigest = this.files.read(raw.input).digest;
+            const full = this.files.read(raw.input);
+            fullDigest = full.digest;
+            Object.assign(entry, { title: full.input.title, target: full.input.authorizedTarget });
           } catch {
             /* An independent terminal can close an unreadable original intent. */
           }
@@ -173,12 +177,8 @@ export class CreationHistory {
           });
           continue;
         }
-        const file = path.join(this.files.root, `${entry.operationId}.json`);
-        regular(file);
-        const candidate = JSON.parse(fs.readFileSync(file, 'utf8')) as CreationRecord;
-        if (candidate.input.operationId !== entry.operationId)
-          throw new Error('creation identity conflicts');
-        const record = this.files.read(candidate.input);
+        const record = this.files.readOperation(entry.operationId);
+        Object.assign(entry, { title: record.input.title, target: record.input.authorizedTarget });
         if (record.published && record.cancelled) throw new Error('creation terminal conflicts');
         if ((record.published || record.cancelled) && record.terminalAt !== undefined)
           Object.assign(entry, {
@@ -202,6 +202,13 @@ export class CreationHistory {
   }
   list(generation: string): CreationHistorySnapshot {
     return this.locked(generation, () => this.inventory(generation));
+  }
+  read(review: CreationHistoryReview, operationId: string): CreationRecord {
+    return this.locked(review.generation, () => {
+      if (!this.reviewed(review).entries.some((entry) => entry.operationId === operationId))
+        throw new Error('creation history item missing');
+      return this.files.readOperation(operationId);
+    });
   }
   private reviewed(review: CreationHistoryReview) {
     const snapshot = this.inventory(review.generation);

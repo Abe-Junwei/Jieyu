@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import type { ProjectCreationResult } from '../desktop/projectCreationTypes';
+import type {
+  ProjectCreationResult,
+  ProjectCreationRecovery,
+} from '../desktop/projectCreationTypes';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import { projectCreationName } from '../desktop/projectCreationName';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
@@ -16,16 +19,19 @@ export function useDesktopProjectCreationController(
   host: DesktopReadHost,
   onOpened: (id: string) => void,
   onClose: () => void,
+  recovery?: Extract<ProjectCreationRecovery, { status: 'granted' }>,
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
   const [validationAttempt, setValidationAttempt] = useState(0);
   const [invalidName, setInvalidName] = useState(false);
-  const [name, setName] = useState('');
-  const [location, setLocation] = useState<{ grantId: string; parentPath: string } | null>(null);
+  const [name, setName] = useState(recovery?.name ?? '');
+  const [location, setLocation] = useState<{ grantId: string; parentPath: string } | null>(
+    recovery ? { grantId: recovery.grantId, parentPath: recovery.parentPath } : null,
+  );
   const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [localLanguages, setLocalLanguages] = useState<CreationCatalogLanguage[]>([]);
-  const [result, setResult] = useState<ProjectCreationResult | null>(null);
+  const [result, setResult] = useState<ProjectCreationResult | null>(recovery?.result ?? null);
   const [busy, setBusy] = useState(false);
   const live = useRef(false);
   const epoch = useRef(0);

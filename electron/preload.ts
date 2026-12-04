@@ -47,7 +47,8 @@ const desktop = {
     ipcRenderer.invoke('desktop:cancel-project-transcription', sessionId, requestId),
   projectReadEnabled: true,
   readWorkspaceView: () => ipcRenderer.invoke('desktop:workspace-view-read'),
-  writeWorkspaceView: (view: 'cards' | 'list') => ipcRenderer.invoke('desktop:workspace-view-write', view),
+  writeWorkspaceView: (view: 'cards' | 'list') =>
+    ipcRenderer.invoke('desktop:workspace-view-write', view),
   searchCreationLanguages: (input: { query: string; locale: string; offset?: number }) =>
     ipcRenderer.invoke('desktop:creation-catalog', input),
   chooseProjectCreationParent: (sessionId: string | null) =>
@@ -58,7 +59,16 @@ const desktop = {
     ipcRenderer.invoke('desktop:project-creation-command', grantId, action),
   openCreatedProject: (grantId: string) =>
     ipcRenderer.invoke('desktop:open-created-project', grantId),
-  chooseExistingProject: (expectedSessionId: string | null) => ipcRenderer.invoke('desktop:choose-existing-project', expectedSessionId),
+  listProjectCreations: () => ipcRenderer.invoke('desktop:list-project-creations'),
+  changeProjectCreationHistory: (
+    reviewId: string,
+    action: 'compact' | 'abandon' | 'clear',
+    value?: string | string[],
+  ) => ipcRenderer.invoke('desktop:change-creation-history', reviewId, action, value),
+  recoverProjectCreation: (reviewId: string, key: string) =>
+    ipcRenderer.invoke('desktop:recover-project-creation', reviewId, key),
+  chooseExistingProject: (expectedSessionId: string | null) =>
+    ipcRenderer.invoke('desktop:choose-existing-project', expectedSessionId),
   restoreStartupProject: () => ipcRenderer.invoke('desktop:restore-startup-project'),
   relocateRecentProject: (projectId: string, previousPath: string) =>
     ipcRenderer.invoke('desktop:relocate-recent-project', projectId, previousPath),

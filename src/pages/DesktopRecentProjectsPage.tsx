@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DesktopCreationHistoryEntry } from '../components/desktop/DesktopCreationHistoryEntry';
 import { ContextMenu } from '../components/ContextMenu';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -143,6 +144,7 @@ export function DesktopRecentProjectsPage({
         ))}
       </ul>
       <p className="desktop-recent-projects__hint">{t(locale, 'app.dashboard.hint')}</p>
+      <DesktopCreationHistoryEntry host={host} onOpened={onOpened} disabled={actions.busy} />
       {menu && (
         <ContextMenu
           appearance="desktop-transcription"

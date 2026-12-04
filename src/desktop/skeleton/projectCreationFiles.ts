@@ -77,6 +77,14 @@ export class CreationFiles {
   constructor(userDataRoot: string) {
     this.root = path.join(fs.realpathSync(userDataRoot), 'preferences', 'project-creations');
   }
+  readOperation(operationId: string): CreationRecord {
+    if (!UUID.test(operationId)) throw new Error('invalid creation operation id');
+    const file = path.join(this.root, `${operationId}.json`);
+    regular(file);
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as CreationRecord;
+    if (raw.input?.operationId !== operationId) throw new Error('creation identity conflicts');
+    return this.read(raw.input);
+  }
   locations(input: ConfiguredProjectInput) {
     if (!UUID.test(input.operationId)) throw new Error('invalid creation operation id');
     const folder = input.authorizedTarget;

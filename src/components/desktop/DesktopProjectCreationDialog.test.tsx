@@ -166,3 +166,32 @@ it('closes an already archived successful creation without offering a new write'
   await waitFor(() => expect(app.onClose).toHaveBeenCalledOnce());
   expect(app.onOpened).not.toHaveBeenCalled();
 });
+
+it('requires a separate abandonment confirmation and keeps checking as the default', async () => {
+  const commands: string[] = [];
+  const app = show({
+    createConfiguredProject: async () => ({ state: 'unknown', reason: 'unverified' }),
+    projectCreationCommand: async (_grant, action) => {
+      commands.push(action);
+      return action === 'abandon' ? { state: 'abandoned' } : { state: 'unknown' };
+    },
+  });
+  await fill();
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Abandon this creation' }));
+  const confirmation = screen.getByRole('dialog', { name: 'Abandon this creation record?' });
+  expect(commands).toEqual([]);
+  expect(within(confirmation).getByRole('button', { name: 'Check creation result' })).toHaveFocus();
+  fireEvent.click(within(confirmation).getByRole('button', { name: 'Check creation result' }));
+  await screen.findByRole('dialog', { name: 'Check project creation' });
+  expect(commands).toEqual(['inspect']);
+  fireEvent.click(screen.getByRole('button', { name: 'Abandon this creation' }));
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: 'Abandon this creation record?' })).getByRole(
+      'button',
+      { name: 'Abandon this creation' },
+    ),
+  );
+  await waitFor(() => expect(app.onClose).toHaveBeenCalledOnce());
+  expect(commands).toEqual(['inspect', 'abandon']);
+});

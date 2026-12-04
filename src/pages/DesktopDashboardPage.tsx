@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { PanelButton } from '../components/ui/PanelButton';
+import { DesktopCreationHistoryEntry } from '../components/desktop/DesktopCreationHistoryEntry';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -12,7 +13,7 @@ import { t, tf, useLocale } from '../i18n';
 import { useDesktopDashboardController } from './useDesktopDashboardController';
 import { DesktopDashboardProjects } from './DesktopDashboardProjects';
 import { DesktopDashboardContent } from './DesktopDashboardContent';
-import { dashboardTitle } from './desktopDashboardDisplay';
+import { dashboardProjectProgress, dashboardTitle } from './desktopDashboardDisplay';
 import '../styles/pages/desktop-dashboard.css';
 
 export function DesktopDashboardPage({
@@ -64,23 +65,7 @@ export function DesktopDashboardPage({
       />
     ),
   });
-  const summary = data?.progress;
-  const progress = !summary?.counts
-    ? t(locale, 'app.workspace.unmeasured')
-    : summary.state === 'partial'
-      ? tf(locale, 'app.workspace.partial', {
-          measured: summary.measuredManuscripts,
-          count: summary.totalManuscripts,
-          filled: summary.counts.filled,
-          total: summary.counts.total,
-        })
-      : summary.counts.total === 0
-        ? t(locale, 'app.workspace.noUnits')
-        : tf(locale, 'app.workspace.progress', {
-            percent: summary.counts.percent ?? 0,
-            filled: summary.counts.filled,
-            total: summary.counts.total,
-          });
+  const progress = dashboardProjectProgress(data?.progress, locale);
   return (
     <section className="desktop-dashboard" aria-busy={model.overview.isFetching}>
       <header className="dashboard-header">
@@ -270,6 +255,7 @@ export function DesktopDashboardPage({
       </div>
       <footer className="dashboard-footer">
         <Link to="/desktop-project?manage=1">{t(locale, 'app.workspace.tools')}</Link>
+        <DesktopCreationHistoryEntry host={host} onOpened={onOpened} />
       </footer>
       {info !== null && data && (
         <DesktopMetadataDialog

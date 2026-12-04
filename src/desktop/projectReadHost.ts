@@ -10,9 +10,19 @@ import type {
   ProjectCreationLocation,
   ProjectCreationResult,
   CreatedProjectOpen,
+  ProjectCreationRecovery,
+  ProjectCreationHistoryResult,
+  ProjectCreationHistoryChange,
 } from './projectCreationTypes';
 import type { CreationCatalogPage } from './creationCatalogTypes';
 export interface DesktopReadHost {
+  listProjectCreations?(): Promise<ProjectCreationHistoryResult>;
+  changeProjectCreationHistory?(
+    reviewId: string,
+    action: 'compact' | 'abandon' | 'clear',
+    value?: string | string[],
+  ): Promise<ProjectCreationHistoryChange>;
+  recoverProjectCreation?(reviewId: string, key: string): Promise<ProjectCreationRecovery>;
   readWorkspaceView?(): Promise<WorkspaceViewResult>;
   writeWorkspaceView?(view: ProjectContentView): Promise<WorkspaceViewResult>;
   searchCreationLanguages?(input: {

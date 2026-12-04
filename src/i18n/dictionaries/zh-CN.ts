@@ -1,6 +1,40 @@
 import type { DictKey } from '../dictKeys';
 
 export const zhCNDictionary = {
+  'app.creationHistory.open': '创建记录…',
+  'app.creationHistory.title': '创建记录',
+  'app.creationHistory.description':
+    '记录只保存在本机。核对项目之前，需重新选择原保存位置；清理记录不删除项目文件。',
+  'app.creationHistory.retention':
+    '满90天的已完成记录可整理，移除名称和位置；尚未确认的创建记录会保留。',
+  'app.creationHistory.empty': '没有本机创建记录。',
+  'app.creationHistory.unavailable': '创建记录暂不可用，请刷新后重试。',
+  'app.creationHistory.unconfirmed': '操作结果尚未确认，请先刷新创建记录；项目文件没有被清理。',
+  'app.creationHistory.locationFailed': '无法重新授权原位置，请刷新记录后重新选择原父目录。',
+  'app.creationHistory.updated': '操作已完成，项目文件未改动。',
+  'app.creationHistory.compact': '整理较早记录',
+  'app.creationHistory.clear': '清理记录…',
+  'app.creationHistory.clearTitle': '清理本机创建记录？',
+  'app.creationHistory.clearConfirm': '清理记录',
+  'app.creationHistory.clearHint':
+    '只删除本机创建记录，不删除项目、录音或其他文件。仍未完成的创建，必须先核对或明确放弃。',
+  'app.creationHistory.acknowledge': '以下记录无法核实，需要分别确认：',
+  'app.creationHistory.expirationHint': '清理后不能通过旧记录继续创建，需要重新选择位置。',
+  'app.creationHistory.resolveFirst': '请先核对或放弃待处理的创建记录。',
+  'app.creationHistory.continue': '继续核对…',
+  'app.creationHistory.verifyOpen': '核对并打开…',
+  'app.creationHistory.pending': '待核对',
+  'app.creationHistory.unknown': '无法核实',
+  'app.creationHistory.completed': '已完成',
+  'app.creationHistory.cancelled': '已取消',
+  'app.creationHistory.abandoned': '已放弃',
+  'app.creationHistory.unknownName': '未知创建记录 {index}',
+  'app.creationHistory.olderName': '较早的已完成创建',
+  'app.creationHistory.unknownHint': '无法核实原请求。清理本机记录时，需要单独确认这条记录。',
+  'app.creationHistory.abandonTitle': '放弃这条创建记录？',
+  'app.creationHistory.abandonHint':
+    '只关闭本次创建记录，不删除任何文件。需要重新创建时，请选择新的名称或位置。',
+
   'app.workspace.refreshAfterWrite': '修改已保存，但最新内容未能载入，请刷新项目。',
 
   'app.metadata.languageInUse': '这些语言仍被使用：{uses}。请先处理对应文稿或文本层，再移除语言。',
