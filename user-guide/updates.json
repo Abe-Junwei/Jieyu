@@ -249,6 +249,62 @@
           "anchor": "edit"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-05-project-creation-guide",
+      "sequence": 7,
+      "version": "1.1.0",
+      "date": "2026-12-05",
+      "changes": [
+        {
+          "id": "project-creation-form",
+          "kind": "new",
+          "title": "新建项目要先填一张表",
+          "summary": "在「转写」点「导入录音…」或「新建文字稿」，会先打开「新建项目」。填写「项目名称（必填）」，用「选择位置…」选定「保存位置（必填）」，并至少各选一种对象语言和工作语言。没有 ISO 代码时，点「登记新语言…」。",
+          "articleId": "getting-started",
+          "anchor": "paths"
+        },
+        {
+          "id": "chosen-save-location",
+          "kind": "improved",
+          "title": "保存位置改由你来选",
+          "summary": "「保存位置（必填）」是你选的父文件夹。项目文件夹按名称建在里面，旁边显示「将新建：」。不再默认放到「文档/解语」。",
+          "articleId": "getting-started",
+          "anchor": "prepare"
+        },
+        {
+          "id": "same-name-folder",
+          "kind": "improved",
+          "title": "同名文件夹不会自动改名",
+          "summary": "所选位置里已有同名文件夹时，不会覆盖，也不会自动改成别的名字。换一个名称或另选保存位置后再创建。",
+          "articleId": "getting-started",
+          "anchor": "paths"
+        },
+        {
+          "id": "manuscript-starting-layer",
+          "kind": "improved",
+          "title": "文稿和起始转写层一起建立",
+          "summary": "「新建文稿」里填写「起始文本层名称（必填）」，点「创建文稿」后起始转写层已经在。需要另一层时才点「新建转写层」。",
+          "articleId": "getting-started",
+          "anchor": "create-layer"
+        },
+        {
+          "id": "unknown-creation-query",
+          "kind": "improved",
+          "title": "创建结果不清楚时先查询",
+          "summary": "对话框写「创建结果尚未确认，请先查询。」时，点「查询创建结果」，不要再创建一次。要放弃时点「放弃本次创建」；这只关闭本次创建记录，不删除文件。",
+          "articleId": "getting-started",
+          "anchor": "paths"
+        },
+        {
+          "id": "format-37-projects",
+          "kind": "improved",
+          "title": "新项目是格式 37",
+          "summary": "现在新建的项目使用格式 37。更早的安装包打不开这些项目。",
+          "articleId": "getting-started",
+          "anchor": "paths"
+        }
+      ]
     }
   ]
 }
