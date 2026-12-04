@@ -376,7 +376,7 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 const textProjectStarts = new Map<string, { title: string; sessionId: string }>();
 
 function registerIpc(ffmpeg: string | null): void {
-  registerRecentProjectsHost(handle, app.getPath('userData'));
+  const rememberOpened = registerRecentProjectsHost(handle, app.getPath('userData'));
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
   ipcMain.handle(
@@ -410,7 +410,7 @@ function registerIpc(ffmpeg: string | null): void {
     if (typeof folder !== 'string' || folder.length === 0) throw new Error('empty folder');
     const opened = await settleThenOpen(() => openUserProjectSession(folder));
     bindDesktopMediaSession(opened.sessionId);
-    return opened;
+    return rememberOpened(opened);
   });
 
   handle('desktop:close-session', async (sessionId: unknown) => {
@@ -554,7 +554,7 @@ function registerIpc(ffmpeg: string | null): void {
     allowedProjectFolders.add(resolved);
     const opened = openUserProjectSession(resolved);
     bindDesktopMediaSession(opened.sessionId);
-    return opened;
+    return rememberOpened(opened);
   });
 
   handle('desktop:choose-import-file', async (sessionId: unknown) => {

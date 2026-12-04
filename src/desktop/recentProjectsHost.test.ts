@@ -5,7 +5,11 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { createDesktopClient } from '../db/desktop/client';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
-import { registerRecentProjectsHost, type RecentProjectsResult } from './recentProjectsHost';
+import {
+  rememberOpenedProject,
+  registerRecentProjectsHost,
+  type RecentProjectsResult,
+} from './recentProjectsHost';
 
 let root: string;
 let folder: string;
@@ -70,4 +74,31 @@ it('reports a preferences failure separately and keeps the opened project usable
   expect(await invoke('list-recent-projects')).toEqual({ status: 'unavailable' });
   expect(callDesktopSession(sessionId, 'project.get', {})).not.toBeNull();
   expect(await fs.readFile(file, 'utf8')).toBe(original);
+});
+
+it('automatically records a successful open and returns a separate preferences warning', async () => {
+  const { RecentProjectsStore } = await import('./skeleton/recentProjects');
+  const store = new RecentProjectsStore(path.join(root, 'profile'));
+  const opened = openDesktopSession(folder, [folder]);
+  expect(await rememberOpenedProject(store, opened)).toEqual(opened);
+  expect(await store.list()).toHaveLength(1);
+  const file = path.join(root, 'profile', 'preferences', 'recent-projects.json');
+  await fs.writeFile(file, '{broken');
+  expect(await rememberOpenedProject(store, opened)).toEqual({
+    ...opened,
+    recentProjectsUnavailable: true,
+  });
+  expect(callDesktopSession(opened.sessionId, 'project.get', {})).not.toBeNull();
+  expect(await fs.readFile(file, 'utf8')).toBe('{broken');
+});
+
+it('does not return an expired open after asynchronous preference work', async () => {
+  const { RecentProjectsStore } = await import('./skeleton/recentProjects');
+  const opened = openDesktopSession(folder, [folder]);
+  const remembering = rememberOpenedProject(
+    new RecentProjectsStore(path.join(root, 'profile')),
+    opened,
+  );
+  resetDesktopSessions();
+  await expect(remembering).rejects.toThrow('session expired');
 });

@@ -9,7 +9,9 @@ export interface DesktopReadHost {
   listRecentProjects?(): Promise<RecentProjectsResult>;
   rememberCurrentProject?(sessionId: string): Promise<RecentProjectsResult>;
   removeRecentProject?(projectId: string, absolutePath: string): Promise<RecentProjectsResult>;
-  chooseDesktopFolder(): Promise<{ sessionId: string } | { cancelled: true }>;
+  chooseDesktopFolder(): Promise<
+    { sessionId: string; recentProjectsUnavailable?: true } | { cancelled: true }
+  >;
   startTextProject?(title: string, operationId: string): Promise<{ sessionId: string }>;
   importRecording?(
     sessionId: string | null,

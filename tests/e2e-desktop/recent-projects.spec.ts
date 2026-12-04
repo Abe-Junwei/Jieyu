@@ -42,6 +42,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const sessionId = await chosenSessionId(app);
+      const automatic = await list(page);
+      expect(automatic.status).toBe('ok');
+      if (automatic.status !== 'ok') throw new Error('automatic recording failed');
+      expect(automatic.entries).toHaveLength(1);
       const before = readFileSync(join(project, 'project.sqlite'));
       const saved = await page.evaluate(
         (id) =>

@@ -33,7 +33,22 @@ export async function rememberCurrentProject(
 
 type Handle = (channel: string, listener: (...args: unknown[]) => unknown) => void;
 
-export function registerRecentProjectsHost(handle: Handle, userDataRoot: string): void {
+export async function rememberOpenedProject<T extends { sessionId: string }>(
+  store: RecentProjectsStore,
+  opened: T,
+): Promise<T & { recentProjectsUnavailable?: true }> {
+  let unavailable = false;
+  try {
+    await rememberCurrentProject(store, opened.sessionId);
+  } catch {
+    unavailable = true;
+  }
+  // Preference I/O must neither fail a valid open nor return an expired session after a switch.
+  desktopSessionFolder(opened.sessionId);
+  return unavailable ? { ...opened, recentProjectsUnavailable: true } : opened;
+}
+
+export function registerRecentProjectsHost(handle: Handle, userDataRoot: string) {
   const store = new RecentProjectsStore(userDataRoot);
   const guarded = async (run: () => Promise<RecentProject[]>): Promise<RecentProjectsResult> => {
     try {
@@ -59,4 +74,5 @@ export function registerRecentProjectsHost(handle: Handle, userDataRoot: string)
     }
     return guarded(() => store.remove(projectId, absolutePath));
   });
+  return <T extends { sessionId: string }>(opened: T) => rememberOpenedProject(store, opened);
 }
