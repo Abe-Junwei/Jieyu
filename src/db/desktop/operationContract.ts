@@ -419,8 +419,13 @@ function aliasInput(value: unknown): { alias: string; aliasType: string } {
 }
 
 function languageEnsure(input: Record<string, unknown>): LanguageEnsure {
+  knownKeys(input, ['id', 'name', 'sourceType', 'iso6393', 'glottocode', 'aliases', 'fieldValues']);
+  for (const key of ['iso6393', 'glottocode'] as const) {
+    if (key in input && typeof input[key] !== 'string') throw new Error(`${key} is invalid`);
+  }
   const aliases = input.aliases;
   return {
+    ...('id' in input ? { id: requiredString(input.id, 'id') } : {}),
     name: stringMap(input.name, 'name'),
     sourceType: requiredString(input.sourceType, 'sourceType'),
     ...(typeof input.iso6393 === 'string' ? { iso6393: input.iso6393 } : {}),

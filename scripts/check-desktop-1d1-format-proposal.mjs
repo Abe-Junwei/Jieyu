@@ -37,19 +37,16 @@ function rejected(db, run, pattern = /constraint|FOREIGN KEY|UNIQUE|CHECK|NOT NU
   db.exec('ROLLBACK');
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
 }
-const exchange = read('src/db/desktop/projectExchange.ts');
+const exchange = read('src/db/desktop/projectExchangePayload.ts');
 const orderFunction = exchange.slice(
   exchange.indexOf('function insertOrder('),
-  exchange.indexOf('function tableNames('),
+  exchange.indexOf('export function projectTableNames('),
 );
 const triggerDependencies = exchange.match(/const TRIGGER_DEPENDENCIES:[^=]+?= ([^;]+);/)[1];
 function orderFor(db, adapted) {
-  const body = adapted
-    ? orderFunction.replace(
-        'for (const key of foreignKeys) {',
-        "for (const key of foreignKeys) { if (name === 'layers' && key.table === 'layer_languages') continue;",
-      )
-    : orderFunction;
+  const body = adapted ? orderFunction : orderFunction.replace(
+    "      if (defaultEdge && key.table === 'layer_languages') continue;", '',
+  );
   const js = ts.transpileModule(
     `const TRIGGER_DEPENDENCIES = ${triggerDependencies};\n${body}\ninsertOrder(db, names);`,
     {},

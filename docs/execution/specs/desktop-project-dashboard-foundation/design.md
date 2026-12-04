@@ -29,7 +29,7 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 | 项目回执 | edit_receipts新增必填project_id，manuscript_id可空表示项目级；不造假稿件ID，operationId全项目唯一；领域验证稿件归属，保留清除后去重身份 |
 | 名称／修订 | 沿title_json表达多语显示名；项目创建／信息表单移除英文备用名独立行，不删除既有多语标题数据；项目、稿件增加metadata_revision非负整数，用于后改保护；JSON仍仅存既定多语名称，不装语言关系 |
 
-每个项目／稿件对象、工作语言均至少一项，由唯一领域写操作检查；关联去重，角色可同时选同一语言。languages.id为稳定身份，不用ISO充主键；名称必填，ISO／canonical_tag可空，不把显示名或und冒充研究代码。
+每个项目／稿件对象、工作语言均至少一项，由唯一领域写操作检查；关联去重，角色可同时选同一语言。languages.id为稳定身份，不用ISO充主键；名称必填，ISO／canonical_tag可空，不把显示名或und冒充研究代码。catalog.ensureProjectDefinition现已允许无ISO／Glottocode的user-custom，必须携表单草稿生成且重试复用的稳定id；同id返回已有条目且不覆盖后改，同名不同id不合并，已有代码身份不允许冒充无代码条目；此调用只供确认提交事务使用，不能选择候选时就落库。
 项目创建／项目信息中的语言选择采用可输入多选ComboBox，统一位于本组全部已选语言／正字法行下方；输入名称、别名或代码即筛，空查询可浏览目录。候选浮层仅有48px语言行（名称14／22、别名12／18、右对齐代码或无ISO）及分隔后的登记入口，不再套第二个搜索框；已选成员从候选隐藏，移除仍在上方标签处理。选择即更新父表单草稿、清查询且留输入焦点；外点／Esc只收起，不回滚已选。按角色独立去重，IME确认不添加；方向键移动候选、Enter添加，Space在输入框正常输入；combobox／listbox关联及aria-activedescendant、读屏数量明确，候选高度受可见区约束并内部滚动，保持在字段下方；短窗底部打开先为候选临时预留滚动空间、将字段滚入可用区，关闭恢复锚点，不遮固定动作；960工作语言183:21308据此验证。183:17167原位改稿，暗183:19052、输入命中183:19338、无匹配183:19624、失败保选择183:19911；加载／错误不伪装成空目录，无匹配才给按查询登记，错误只重读。文稿创建179:1070/180:791/976/2125/2165/2240的“修改语言…”及编辑信息180:2316的同名入口仍打开独立“修改文稿语言”Modal；原12张目录稿恢复为这条现行流程，先前“完全替代／无入口”结论撤回，项目行内选择不替代文稿编辑面板。面板对象／工作语言标签可切、两组分别保草稿；选中语言行88高并附逐语言正字法Select（未选128／长名最多192），未选候选48高，不能只可选语言而漏稿件级正字法；当前勾选可取消，数量表示本角色已选总数，应用时两组一起回父表单，取消不改父草稿、不写DB，实际稿件保存后才持久化，不修改项目或已有层。复用旧LanguageIsoInput的字段内候选／键盘行为、LanguageMetadataWorkspace的目录组织、LanguageCatalogSearchService的language scope排序和去抖；主进程合并内置只读目录与当前项目自定义条目并按稳定ID去重，catalog.listLanguages仅项目登记项、不能冒充内置全量，也不读旧Dexie缓存。新项目候选不注入其他项目语言；对象／工作可查全目录，初始层限稿件对象语言、默认限本层。无ISO可登记但不把输入文字直接当身份；新登记留父表单草稿、随项目／稿件同事务保存，取消不留半条。正字法逐语言可选，默认128px／32高、长名最多192px且焦点／菜单可读全名，无障碍名含语言用途，不撑满行；32个既有选择器不改公共Select主件。目录12状态继续覆盖浏览／搜索／多选／角色／亮暗窄窗／读取失败保选／登记返回／英文，短状态按内容收缩；新稿中的目录变化不改变无ISO、登记与取消合同。删除语言或绑定先核消费者，有使用阻断并指示位置；旧ProjectLanguageListsDialog的强制known-ISO校验不能复用。
 起始层保存对象语言集合及逐语言可选正字法，用户明确默认（仅一种时预填）；不按语言建多个层。1d-4交集合完整设置与正文范围，不回填／重新建模本片列表；项目列表变更不自动同步已建稿／层。
 
@@ -68,7 +68,7 @@ project.overview在同一SQLite读事务取有效稿列表、录音按mediaId去
 创建SQLite／fsync在独立执行进程，主进程仅授权／消息协调；真实better-sqlite3、IPC及打包重跑是F1硬退出，不以Promise包装同步I/O。
 每hook≤300行／12 hooks；大文件仅加委托，领域操作不进页面。新增文件同名定向测试，既有结构守卫覆盖新controller；不建features目录或跨片通用框架。
 ## 6. UI准入、任务和验证
-精确DDL及格式ADR已定并通过SQL探针；创建发布实验已通过，1c基线已按§7核销；2026-12-04用户已授权按现行Pixso与本方案实施，status切active；静态设计不替代真实流程验收。只读协调D11归查询执行，本片与1d-5均不创建observer。
+精确DDL及格式ADR已定并通过SQL探针；`src/db/desktop/projectExchangePayload.ts`接替载荷写入／精确表列校验，只延迟已知默认成员排序边且保留FK与触发器顺序，缺空表同样拒绝；候选37完整DDL经真实better-sqlite3写入／关闭重开及约束失败全回滚验证，单稿导出不携项目级回执。此为A2／X1前置，现行schema／冻结仍36，业务完整性、所有读写和格式切换未交付。创建发布实验已通过，1c基线已按§7核销；2026-12-04用户已授权按现行Pixso与本方案实施，status切active；静态设计不替代真实流程验收。只读协调D11归查询执行，本片与1d-5均不创建observer。
 创建实验：`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`，32项合成故障／真实SIGKILL通过，仅本机文件协议，不冒充F1或Electron验收；跨平台及设备级故障仍是实施验证。
 UI精稿对照：旧首页任务组织已核；用户已选独立Pixso页179:706的B布局；暗色／窄窗／长多语及交互状态详见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)，用户已授权开始实施，真实业务与运行状态仍按任务验证。
 现有回归：`npx vitest run src/db/desktop/openProject.test.ts src/db/desktop/projectIdentity.test.ts src/db/desktop/projectRead.test.ts src/db/desktop/editReceipts.test.ts src/db/desktop/unitTextUndo.test.ts src/pages/DesktopProjectReadPage.test.tsx`；新增projectMetadata/projectLanguages/layerLanguages/projectCreation/projectOverview/sessionHistory及宿主recentProjects同名测试。

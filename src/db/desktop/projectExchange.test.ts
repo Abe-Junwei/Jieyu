@@ -699,3 +699,17 @@ it.each(['jyt', 'jym'] as const)(
     target.close();
   },
 );
+
+it('rejects an omitted empty table through the package importer and removes the failed destination file', () => {
+  const project = openProject(folder());
+  const files = unzipSync(exportDesktopJyt(project.db));
+  project.close();
+  const body = JSON.parse(strFromU8(files['data/project.json']!)) as {
+    tables: Record<string, unknown>;
+  };
+  delete body.tables.layer_links;
+  files['data/project.json'] = strToU8(JSON.stringify(body));
+  const dest = folder();
+  expect(() => importDesktopJyt(dest, zipSync(files))).toThrow('table set is incomplete');
+  expect(existsSync(join(dest, 'project.sqlite'))).toBe(false);
+});

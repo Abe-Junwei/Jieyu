@@ -38,6 +38,8 @@ export interface ProjectLanguage {
 }
 
 export interface LanguageEnsure {
+  /** Stable draft identity for a custom language without external codes. */
+  id?: string;
   name: Record<string, string>;
   sourceType: string;
   iso6393?: string;
@@ -89,12 +91,28 @@ export function ensureProjectLanguage(db: SqliteDatabase, input: LanguageEnsure)
   const sourceType = requiredSource(input.sourceType);
   const iso6393 = optionalCode(input.iso6393, /^[a-z]{3}$/, 'iso6393');
   const glottocode = optionalCode(input.glottocode, /^[a-z]{4}\d{4}$/, 'glottocode');
-  if (iso6393 === null && glottocode === null) throw new Error('language identity is missing');
+  const codeLess = iso6393 === null && glottocode === null;
+  if (codeLess && (sourceType !== 'user-custom' || input.id === undefined))
+    throw new Error('language identity is missing');
+  if (input.id !== undefined && (!codeLess || input.id.trim().length === 0))
+    throw new Error('custom language identity is invalid');
   const aliases = (input.aliases ?? []).map(normalizeAlias);
   const write = db.transaction(() => {
-    const existing = findLanguage(db, iso6393, glottocode);
-    if (existing) return existing;
-    const id = randomUUID();
+    const existing =
+      input.id === undefined
+        ? findLanguage(db, iso6393, glottocode)
+        : getProjectLanguage(db, input.id);
+    if (existing) {
+      if (
+        codeLess &&
+        (existing.sourceType !== 'user-custom' ||
+          existing.iso6393 !== null ||
+          existing.glottocode !== null)
+      )
+        throw new Error('language identity conflicts');
+      return existing;
+    }
+    const id = input.id ?? randomUUID();
     const now = new Date().toISOString();
     db.prepare(
       `INSERT INTO languages (
