@@ -29,6 +29,8 @@ colors:
   chrome-rail-bg-dark: "#0C0C09"
   chrome-context-bg: "#F5F5F5"
   chrome-context-bg-dark: "#121210"
+  context-pane-bg: "#F5F5F5"
+  context-pane-bg-dark: "#161614"
   toast-bg: "#111111"
   toast-bg-dark: "#2C2B28"
   toast-fg: "#FFFFFF"
@@ -126,7 +128,7 @@ components:
     textColor: "{colors.text-on-chrome}"
     width: "52px"
   chrome-context:
-    backgroundColor: "{colors.chrome-context-bg}"
+    backgroundColor: "{colors.context-pane-bg}"
     textColor: "{colors.text-on-chrome}"
   toast:
     backgroundColor: "{colors.toast-bg}"
@@ -169,7 +171,7 @@ components:
 - 正文 / 次级 / 辅助：亮 `#111111` / `#3A3A3A` / `#5C5C5C`，暗 `#F4F2EC` / `#C8C4BA` / `#8E8A82`。
 - 分隔线用 border-subtle / soft；控件可操作边界（输入类控件、复选框、单选框、带边按钮）用 border-control（亮 `#949494`，暗 `#6A675F`；悬停加深到次级文字色，禁用退回 border-soft；转写工具栏与对话框关闭按钮保持无边框，[ADR-0108](../../docs/adr/0108-control-border-contrast-3-to-1.md)）。不拿浅分隔线充当控件边界。
 - 导航轨底色使用 chrome-rail-*，与纸面同色。当前工作区是 44×44、圆角 `--radius-md` 的 `--brand` 实心块，图标 20px、`--brand-on`，项间距 8px（精稿帧 `19:6187`，[ADR-0124](../../docs/adr/0124-left-rail-current-item-matches-pixso-shell.md)）。其余项仍是正文墨色。复选框、单选、开关开态，连续滑块（音量／缩放）填充轨，以及导入、导出、加载进度条统一用 `--brand` 实心（配 `--brand-on` 白字）；工具栏切换按钮 `aria-pressed="true"` 与筛选标签 `aria-checked="true"` 用 `--brand-tint` 底 + `--secondary` 前景，与时间轴／列表对象的中性选中底严格区分。标签页当前项用 2px `--brand` 下划线（文字仍是加粗墨色），路径的可点上级项用 `--secondary` 文字（[ADR-0119](../../docs/adr/0119-theme-accent-for-steps-tabs-paths-and-quiet-indicators.md)）。
-- 上下文栏使用 `--context`（`--chrome-context-bg`）。亮色 `#F5F5F5`，暗色 `#121210`，只比纸面深一档。和主工作区的分界用 `--border`，不靠把整栏涂深。栏内选中行用 `--selection` 并保留左侧墨条，输入框保持纸色。
+- 上下文栏按2026-12-04实际Electron亮／暗运行态反向同步（`desktop-transcription-workspace.css`、`transcription-layout.css`）：底色 `--gray-3`，亮 `#F5F5F5`／暗 `#161614`；Pixso角色 `--context-pane-bg`，不要把旧 `--chrome-context-bg` 暗 `#121210` 当现行栏底。右缘为1px `--divider-base`（border-soft），无投影。选中行是 `--gray-5`（亮 `#E2E2E2`／暗 `#2C2B28`）加左侧2px `--brand-solid` 靛青标记；悬停gray-4（亮 `#EEEEEE`／暗 `#242320`），圆角4，输入框保持纸色。此规则限定上下文列表，不改变其他列表的selection合同。
 - 语义 solid / text 分开：成功 solid `#16A34A`、文字亮色 `#166534`、暗色 `#4ADE80`；警告 solid `#D97706`、文字亮色 `#92400E`、暗色 `#FBBF24`；错误 solid 亮色 `#DC2626`、暗色 `#F07171`。正文不直接使用未达对比度的 solid 色。没有第四种语义蓝色；一般信息提示用中性浅灰底或墨色壳加墨点（[ADR-0109](../../docs/adr/0109-design-system-no-info-blue-noto-ipa-and-menu-target.md)）。
 
 语义状态同时给图形／色点与文字。Toast 使用墨色壳 + 色点（暗色是 `--toast-bg` 暖黑 `#2C2B28` 加 `--toast-border` 发丝边，不反转成米白），Chip 使用中性壳 + 色点；内联反馈可以使用浅语义底。只有这一套外观，设置里只切换亮色、暗色或跟随系统。
@@ -302,7 +304,7 @@ components:
 
 树每级缩进 16px，→ 展开或进子级，← 收起或回父级，行内「⋯」悬停或焦点时出现、内容与右键菜单一致。路径只用在跨层级跳转（引用、查询结果、词条出处），可点的上级项用 `--secondary`、悬停加下划线，末项是当前位置、加粗墨色、不可点，分隔符「/」用淡墨，过长从中间折叠。面板分隔线可视 1px、命中 9px，拖动时墨色 2px。上下文栏收起后宽度为零，不留重开条，也不写当前位置；重开在左轨顶部（[ADR-0142](../../docs/adr/0142-context-pane-reopens-from-the-left-rail.md)）。
 
-线只分三种，不混用。**分界线**是 1px `--border`：两块同色、职责不同的区域贴在一起，空隙和字重仍分不开时才用。一段空隙的两侧不能各画一条，否则变成双线。侧栏和主区之间这一条是分界线。侧栏内部的稿件、层、查找之间加一条分界线，线在空隙中间，上下都留空，不贴着上一块的底，也不贴着下一块的顶。标题下不加线，行与行之间不加线。单个区块的列表高出自己的可用高度时（层超过 5 行，片段或查找结果高出剩余空间），只在该区块右侧出现滚动条：宽 6px、胶囊形、滑块用淡墨，轨道透明，不另加边。上下文栏右缘是宽度把手，可视仍是那条分界线，命中 8px，拖动时线变为 2px 墨色。**控件边**只包住能点或能输入的东西（搜索框、筛选标签），不拿来分区。**状态标记**是选中行左侧 2px 墨条，标的是当前对象，不是分区。
+线只分三种，不混用。**分界线**是 1px `--border`：两块同色、职责不同的区域贴在一起，空隙和字重仍分不开时才用。一段空隙的两侧不能各画一条，否则变成双线。侧栏和主区之间这一条是分界线。转写上下文栏按当前运行态以留白分组，稿件／层／片段区头之间不加分隔线。标题下不加线，行与行之间不加线。单个区块的列表高出自己的可用高度时（层超过 5 行，片段或查找结果高出剩余空间），只在该区块右侧出现滚动条：宽 6px、胶囊形、滑块用淡墨，轨道透明，不另加边。上下文栏右缘是宽度把手，可视仍是那条分界线，命中8px；转写运行态不显示边缘小舌，收起／重开用左轨顶部44×44、20px开关（ADR-0146），旧通用功能面板的外缘把手不作为项目上下文栏的外观模板。**控件边**只包住能点或能输入的东西（搜索框、筛选标签），不拿来分区。**状态标记**标的是当前对象，不是分区；转写／项目上下文列表按上述运行态使用左侧2px品牌靛青，其余已有列表沿各自选中合同，不扩大替换。
 
 ### 向导与长任务
 
