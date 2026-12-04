@@ -3,7 +3,7 @@ title: 1d-2 项目资料库 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-05
 source_of_truth: desktop-project-assets-spec
 ---
 
@@ -38,3 +38,8 @@ source_of_truth: desktop-project-assets-spec
 ## 4. 接替
 
 [销账账本](../../governance/project-workspace-forwarded-scope.md)D03/D04/D05记录词条附件、资料版权基础子项与生命周期接替；实际验收后只销本片已覆盖部分，不勾整个词典／访问传播发布组。
+
+## 5. P0技术与精稿入口
+
+[ADR-0158](../../../adr/0158-project-assets-format-and-file-publication.md)固定精确格式、来源原件登记、名称唯一真源及发布／清理／回执／历史合同；当前只合成探针，不切生产37。导入来源原件的查看、保护与重连覆盖旧ProjectFileBrowser剩余职责，不搬目录或重复字节。
+[UI流程与节点](../../plans/desktop-1d2-project-assets-ui-flow-2026-12-05.md)为86帧待审稿，技术探针与静态检查不勾上文产品验收；UI确认后再将三件套升active并进入A。
