@@ -34,7 +34,6 @@ export function usePanelAutoCollapse({
     if (isCollapsed) return;
 
     const onPointerDown = (event: PointerEvent) => {
-      if (event.button > 0) return;
       const root = boundaryRef.current;
       if (!root) return;
 

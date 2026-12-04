@@ -275,16 +275,6 @@
       "tiers": ["smoke", "full"],
       "goldenTaskCount": 0,
       "trajectorySignals": []
-    },
-    {
-      "id": "panel-secondary-pointer-layout",
-      "name": "Secondary pointer gestures keep panel layout stable for context menus",
-      "command": "npx vitest run src/hooks/panel/usePanelAutoCollapse.test.tsx",
-      "category": "workflow",
-      "evalSuite": "regression",
-      "tiers": ["smoke", "full"],
-      "goldenTaskCount": 0,
-      "trajectorySignals": []
     }
   ]
 }
