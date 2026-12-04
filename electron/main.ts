@@ -1,4 +1,5 @@
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
+import { registerRecentProjectsHost } from '../src/desktop/recentProjectsHost';
 import { resolveDesktopFfmpeg } from './desktopFfmpeg';
 import { decodeDesktopWaveform, streamDesktopVadPcm } from './mediaWaveformPeaks';
 import { getHelpUpdates } from './helpUpdates';
@@ -375,6 +376,20 @@ function openUserProjectSession(folder: string): { sessionId: string } {
 const textProjectStarts = new Map<string, { title: string; sessionId: string }>();
 
 function registerIpc(ffmpeg: string | null): void {
+  const rememberOpened = registerRecentProjectsHost(
+    handle,
+    app.getPath('userData'),
+    (sessionId) => {
+      resetProjectTranscriptions();
+      void stopLocalWhisper();
+      recoverProjectTranscriptions(sessionId);
+      bindDesktopMediaSession(sessionId);
+    },
+    async () => {
+      const picked = await dialog.showOpenDialog({ properties: ['openDirectory'] });
+      return picked.filePaths[0] ?? null;
+    },
+  );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
   ipcMain.handle(
@@ -408,7 +423,7 @@ function registerIpc(ffmpeg: string | null): void {
     if (typeof folder !== 'string' || folder.length === 0) throw new Error('empty folder');
     const opened = await settleThenOpen(() => openUserProjectSession(folder));
     bindDesktopMediaSession(opened.sessionId);
-    return opened;
+    return rememberOpened(opened);
   });
 
   handle('desktop:close-session', async (sessionId: unknown) => {
@@ -552,7 +567,7 @@ function registerIpc(ffmpeg: string | null): void {
     allowedProjectFolders.add(resolved);
     const opened = openUserProjectSession(resolved);
     bindDesktopMediaSession(opened.sessionId);
-    return opened;
+    return rememberOpened(opened);
   });
 
   handle('desktop:choose-import-file', async (sessionId: unknown) => {

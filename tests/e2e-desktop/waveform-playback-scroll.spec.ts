@@ -225,6 +225,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await wheel(-80);
       await expect(status()).toContainText(/Suspended|已暂挂/);
       const suspended = (await sample()).left;
+      // #711: rebuilding the renderer while suspended must preserve browsing, not just playback.
+      expect(suspended).toBeGreaterThan(0);
+      for (const mode of [/^(Spectrogram|语谱)$/, /^(Split view|分屏)$/, /^(Waveform|波形)$/]) {
+        const timeBefore = await audio().evaluate((a: HTMLAudioElement) => a.currentTime);
+        await page.getByTestId('desktop-view').locator('summary').click();
+        await page.getByRole('menuitemradio', { name: mode }).click();
+        await expect(pause()).toBeEnabled();
+        await frames(10);
+        await expect(status()).toContainText(/Suspended|已暂挂/);
+        expect((await sample()).left).toBeCloseTo(suspended, 0);
+        await expect.poll(() => audio().evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(timeBefore);
+      }
       await frames(310);
       expect((await sample()).left).toBeCloseTo(suspended, 0);
       await pause().click();

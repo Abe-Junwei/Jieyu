@@ -1,0 +1,336 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { createDesktopClient } from '../db/desktop/client';
+import { callDesktopSession } from '../db/desktop/desktopCall';
+import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
+import {
+  rememberOpenedProject,
+  registerRecentProjectsHost,
+  type RecentProjectsResult,
+} from './recentProjectsHost';
+
+let root: string;
+let folder: string;
+let handlers: Map<string, (...args: unknown[]) => unknown>;
+const invoke = async (channel: string, ...args: unknown[]) =>
+  handlers.get(`desktop:${channel}`)!(...args);
+
+beforeEach(async () => {
+  root = await fs.mkdtemp(path.join(os.tmpdir(), 'jieyu-recent-host-'));
+  folder = path.join(root, 'project');
+  await fs.mkdir(folder);
+  handlers = new Map();
+  registerRecentProjectsHost((name, run) => handlers.set(name, run), path.join(root, 'profile'));
+});
+afterEach(async () => {
+  resetDesktopSessions();
+  await fs.rm(root, { recursive: true, force: true });
+});
+
+it('records the live business identity, persists across host recreation and removes only local metadata', async () => {
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  const client = createDesktopClient({
+    desktopCall: async (id, method, args) => callDesktopSession(id, method, args),
+  });
+  const identity = await client.getProject(sessionId);
+  const bytes = await fs.readFile(path.join(folder, 'project.sqlite'));
+  const result = (await invoke('remember-current-project', sessionId)) as RecentProjectsResult;
+  expect(result.status).toBe('ok');
+  if (result.status !== 'ok') throw new Error('record was not saved');
+  expect(result.entries[0]).toMatchObject({
+    projectId: identity!.id,
+    displayTitle: identity!.title,
+  });
+  handlers.clear();
+  registerRecentProjectsHost((name, run) => handlers.set(name, run), path.join(root, 'profile'));
+  expect(await invoke('list-recent-projects')).toEqual(result);
+  await invoke('remove-recent-project', identity!.id, result.entries[0]!.absolutePath);
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+  expect(await fs.readFile(path.join(folder, 'project.sqlite'))).toEqual(bytes);
+  expect(await client.getProject(sessionId)).toEqual(identity);
+});
+
+it('refuses expired sessions rather than accepting a renderer identity or path', async () => {
+  const first = openDesktopSession(folder, [folder]);
+  resetDesktopSessions();
+  await expect(invoke('remember-current-project', first.sessionId)).rejects.toThrow(
+    'session expired',
+  );
+  await expect(
+    invoke('remember-current-project', { projectId: 'forged', absolutePath: folder }),
+  ).rejects.toThrow('empty session');
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+});
+
+it('reports a preferences failure separately and keeps the opened project usable', async () => {
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  const file = path.join(root, 'profile', 'preferences', 'recent-projects.json');
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const original = '{"schemaVersion":999,"entries":[]}';
+  await fs.writeFile(file, original);
+  expect(await invoke('remember-current-project', sessionId)).toEqual({ status: 'unavailable' });
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'unavailable' });
+  expect(callDesktopSession(sessionId, 'project.get', {})).not.toBeNull();
+  expect(await fs.readFile(file, 'utf8')).toBe(original);
+});
+
+it('automatically records a successful open and returns a separate preferences warning', async () => {
+  const { RecentProjectsStore } = await import('./skeleton/recentProjects');
+  const store = new RecentProjectsStore(path.join(root, 'profile'));
+  const opened = openDesktopSession(folder, [folder]);
+  expect(await rememberOpenedProject(store, opened)).toEqual(opened);
+  expect(await store.list()).toHaveLength(1);
+  const file = path.join(root, 'profile', 'preferences', 'recent-projects.json');
+  await fs.writeFile(file, '{broken');
+  expect(await rememberOpenedProject(store, opened)).toEqual({
+    ...opened,
+    recentProjectsUnavailable: true,
+  });
+  expect(callDesktopSession(opened.sessionId, 'project.get', {})).not.toBeNull();
+  expect(await fs.readFile(file, 'utf8')).toBe('{broken');
+});
+
+it('does not return an expired open after asynchronous preference work', async () => {
+  const { RecentProjectsStore } = await import('./skeleton/recentProjects');
+  const opened = openDesktopSession(folder, [folder]);
+  const remembering = rememberOpenedProject(
+    new RecentProjectsStore(path.join(root, 'profile')),
+    opened,
+  );
+  resetDesktopSessions();
+  await expect(remembering).rejects.toThrow('session expired');
+});
+
+async function recentWithAnotherSession() {
+  const source = openDesktopSession(folder, [folder]);
+  const remembered = (await invoke(
+    'remember-current-project',
+    source.sessionId,
+  )) as RecentProjectsResult;
+  if (remembered.status !== 'ok' || !remembered.entries[0]) throw new Error('missing recent');
+  const other = path.join(root, 'other');
+  await fs.mkdir(other);
+  const current = openDesktopSession(other, [other]);
+  return { entry: remembered.entries[0], current };
+}
+
+it('opens an authorized recent project only after checking its identity, then remembers it', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const result = (await invoke(
+    'open-recent-project',
+    entry.projectId,
+    entry.absolutePath,
+    current.sessionId,
+  )) as { sessionId: string };
+  expect(callDesktopSession(result.sessionId, 'project.get', {})).toMatchObject({
+    id: entry.projectId,
+  });
+  expect(() => callDesktopSession(current.sessionId, 'project.get', {})).toThrow('expired');
+});
+
+it('keeps the old session and never recreates a missing recent project', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  await fs.rm(folder, { recursive: true });
+  await expect(
+    invoke('open-recent-project', entry.projectId, entry.absolutePath, current.sessionId),
+  ).rejects.toThrow('missing');
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+  await expect(fs.stat(folder)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+it('refuses identity mismatch without touching project bytes or dropping the current session', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const { openProject } = await import('../db/desktop/openProject');
+  const changed = openProject(folder);
+  changed.db.prepare('UPDATE project SET id=?').run('different-project');
+  changed.close();
+  const file = path.join(folder, 'project.sqlite');
+  const before = await fs.readFile(file);
+  await expect(
+    invoke('open-recent-project', entry.projectId, entry.absolutePath, current.sessionId),
+  ).rejects.toThrow('identity changed');
+  expect(await fs.readFile(file)).toEqual(before);
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+});
+
+it('refuses a busy recent project, forged path and stale caller without replacing the current session', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const { openProject } = await import('../db/desktop/openProject');
+  const held = openProject(folder);
+  try {
+    await expect(
+      invoke('open-recent-project', entry.projectId, entry.absolutePath, current.sessionId),
+    ).rejects.toThrow('busy');
+    await expect(
+      invoke('open-recent-project', entry.projectId, root, current.sessionId),
+    ).rejects.toThrow('missing');
+    await expect(
+      invoke('open-recent-project', entry.projectId, entry.absolutePath, null),
+    ).rejects.toThrow('session changed');
+    expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+  } finally {
+    held.close();
+  }
+});
+
+it('shares one startup open across concurrent requests and never reopens after a later switch', async () => {
+  const { entry } = await recentWithAnotherSession();
+  resetDesktopSessions();
+  const [first, second] = (await Promise.all([
+    invoke('restore-startup-project'),
+    invoke('restore-startup-project'),
+  ])) as { status: string; sessionId: string }[];
+  expect(first).toEqual(second);
+  expect(first!.status).toBe('opened');
+  expect(callDesktopSession(first!.sessionId, 'project.get', {})).toMatchObject({
+    id: entry.projectId,
+  });
+  const other = path.join(root, 'later');
+  await fs.mkdir(other);
+  const current = openDesktopSession(other, [other]);
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+});
+
+it('tries only the first record and keeps missing entries without falling through or retrying', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  await invoke('remember-current-project', current.sessionId);
+  resetDesktopSessions();
+  const { RecentProjectsStore } = await import('./skeleton/recentProjects');
+  const store = new RecentProjectsStore(path.join(root, 'profile'));
+  await store.remember(entry);
+  await fs.rm(folder, { recursive: true });
+  const before = await store.list();
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'failed', reason: 'missing' });
+  expect(await store.list()).toEqual(before);
+  await fs.mkdir(folder);
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'failed', reason: 'missing' });
+  expect(await fs.readdir(folder)).toEqual([]);
+  const { liveDesktopSession } = await import('../db/desktop/projectSession');
+  expect(liveDesktopSession()).toBeNull();
+});
+
+it('skips startup recovery when a project is already open, even if it later closes', async () => {
+  const { current } = await recentWithAnotherSession();
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+  resetDesktopSessions();
+  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+});
+
+it('preserves an unreadable recent list and returns an explicit startup failure', async () => {
+  const file = path.join(root, 'profile', 'preferences', 'recent-projects.json');
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, '{broken');
+  expect(await invoke('restore-startup-project')).toEqual({
+    status: 'failed',
+    reason: 'preferences-unavailable',
+  });
+  expect(await fs.readFile(file, 'utf8')).toBe('{broken');
+  await fs.writeFile(file, '{"schemaVersion":1,"entries":[]}');
+  expect(await invoke('restore-startup-project')).toEqual({
+    status: 'failed',
+    reason: 'preferences-unavailable',
+  });
+});
+
+it('does not reopen after a user opens and closes another session during startup I/O', async () => {
+  await recentWithAnotherSession();
+  resetDesktopSessions();
+  const later = path.join(root, 'manual');
+  await fs.mkdir(later);
+  const startup = invoke('restore-startup-project');
+  openDesktopSession(later, [later]);
+  resetDesktopSessions();
+  expect(await startup).toEqual({ status: 'skipped' });
+});
+
+function relocationPicker(pick: () => Promise<string | null>) {
+  registerRecentProjectsHost(
+    (name, run) => handlers.set(name, run),
+    path.join(root, 'profile'),
+    undefined,
+    pick,
+  );
+}
+
+it('relocates a moved project by identity without opening it or changing project bytes', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const moved = path.join(root, 'moved');
+  await fs.rename(folder, moved);
+  const before = await fs.readFile(path.join(moved, 'project.sqlite'));
+  relocationPicker(async () => moved);
+  const result = (await invoke(
+    'relocate-recent-project',
+    entry.projectId,
+    entry.absolutePath,
+  )) as RecentProjectsResult;
+  expect(result.status).toBe('ok');
+  if (result.status !== 'ok') throw new Error('relocation failed');
+  expect(result.entries).toEqual([{ ...entry, absolutePath: await fs.realpath(moved) }]);
+  expect(await fs.readFile(path.join(moved, 'project.sqlite'))).toEqual(before);
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+  handlers.clear();
+  relocationPicker(async () => null);
+  expect(await invoke('list-recent-projects')).toEqual(result);
+});
+
+it('preserves the record on picker cancellation and identity mismatch', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  const before = await invoke('list-recent-projects');
+  relocationPicker(async () => null);
+  expect(await invoke('relocate-recent-project', entry.projectId, entry.absolutePath)).toEqual({
+    status: 'cancelled',
+  });
+  relocationPicker(async () => path.join(root, 'other'));
+  await expect(
+    invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+  ).rejects.toThrow('identity changed');
+  expect(await invoke('list-recent-projects')).toEqual(before);
+  expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
+});
+
+it('rejects a busy relocation target and an old picker result after a session switch', async () => {
+  const { entry } = await recentWithAnotherSession();
+  const before = await invoke('list-recent-projects');
+  const { openProject } = await import('../db/desktop/openProject');
+  const held = openProject(folder);
+  try {
+    relocationPicker(async () => folder);
+    await expect(
+      invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+    ).rejects.toThrow('busy');
+  } finally {
+    held.close();
+  }
+  relocationPicker(async () => {
+    resetDesktopSessions();
+    return folder;
+  });
+  await expect(
+    invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+  ).rejects.toThrow('session changed');
+  expect(await invoke('list-recent-projects')).toEqual(before);
+});
+
+it('does not resurrect an entry removed while the relocation picker was open', async () => {
+  const { entry } = await recentWithAnotherSession();
+  relocationPicker(async () => {
+    await invoke('remove-recent-project', entry.projectId, entry.absolutePath);
+    return folder;
+  });
+  await expect(
+    invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+  ).rejects.toThrow('missing');
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+});
+
+it('does not expose selected filesystem paths in relocation errors', async () => {
+  const { entry } = await recentWithAnotherSession();
+  relocationPicker(async () => path.join(root, 'private-missing-location'));
+  await expect(
+    invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
+  ).rejects.toThrow(/^recent project relocation failed$/);
+});

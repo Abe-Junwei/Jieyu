@@ -76,21 +76,51 @@ export interface DesktopProject {
 
 const schemaSignatures = new Map<string, string>();
 
+/** The caller holds the folder lock; validates without initialization, cleanup or migration. */
+export function assertExistingProjectIdentity(
+  folder: string,
+  expectedProjectId: string,
+  schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
+): void {
+  const target = join(folder, 'project.sqlite');
+  if (!existsSync(target)) throw new Error('recent project file is missing');
+  assertDatabaseInsideFolder(folder, target);
+  assertExistingProject(target, schemaSql);
+  const check = new Database(target, { readonly: true, fileMustExist: true });
+  try {
+    const rows = check.prepare('SELECT id FROM project').all() as { id: string }[];
+    if (rows.length !== 1 || rows[0]?.id !== expectedProjectId) {
+      throw new Error('recent project identity changed');
+    }
+  } finally {
+    check.close();
+  }
+}
+
 export function openProject(
   folder: string,
   schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
+  expectedProjectId?: string,
 ): DesktopProject {
+  if (expectedProjectId !== undefined && !existsSync(join(folder, 'project.sqlite'))) {
+    throw new Error('recent project file is missing');
+  }
   const lock = tryAcquireProjectLock(folder);
   if (!lock.ok) throw new Error('project folder is busy');
   try {
     const target = join(folder, 'project.sqlite');
-    if (!existsSync(target)) publishNewProject(folder, target, schemaSql);
-    else {
+    if (expectedProjectId !== undefined) {
+      assertExistingProjectIdentity(folder, expectedProjectId, schemaSql);
+    }
+    if (!existsSync(target)) {
+      if (expectedProjectId !== undefined) throw new Error('recent project file is missing');
+      publishNewProject(folder, target, schemaSql);
+    } else {
       assertDatabaseInsideFolder(folder, target);
       assertExistingProject(target, schemaSql);
     }
     if (!existsSync(target)) throw new Error('project.sqlite was not created');
-    const db = new Database(target);
+    const db = new Database(target, { fileMustExist: expectedProjectId !== undefined });
     db.exec('PRAGMA foreign_keys = ON');
     db.exec('PRAGMA busy_timeout = 5000');
     try {

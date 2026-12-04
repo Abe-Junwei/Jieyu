@@ -1865,6 +1865,9 @@ async function assertLayerDragAppearance(page: Page, layerId: string, otherId: s
   for (const theme of ['light', 'dark'] as const) {
     await page.evaluate((mode) => { document.documentElement.dataset.theme = mode; }, theme);
     await expect(sidebar.locator('.desktop-tx-context__kind')).toBeVisible();
+    await expect.poll(() => card.evaluate((el) =>
+      el.getAnimations().some((animation) => animation.pending || animation.playState === 'running'),
+    )).toBe(false);
     const restingStyle = await card.evaluate((el) => {
       const css = getComputedStyle(el);
       return { background: css.backgroundColor, border: css.border, shadow: css.boxShadow };
@@ -1902,11 +1905,13 @@ async function assertLayerDragAppearance(page: Page, layerId: string, otherId: s
             const css = getComputedStyle(node);
             return { background: css.backgroundColor, border: css.border, shadow: css.boxShadow };
           };
-          const result = { actual: read(el), expected: read(expected) };
+          const result = { expected: read(expected) };
           expected.remove();
           return result;
         });
-        expect.soft(actual.actual, `${theme}: dragged card uses paper chrome`).toEqual(actual.expected);
+        await expect(card, `${theme}: dragged card background`).toHaveCSS('background-color', actual.expected.background);
+        await expect(card, `${theme}: dragged card border`).toHaveCSS('border', actual.expected.border);
+        await expect(card, `${theme}: dragged card shadow`).toHaveCSS('box-shadow', actual.expected.shadow);
       }
       await page.screenshot({ path: test.info().outputPath(`layer-drag-${surface}-${theme}.png`) });
       await page.keyboard.press('Escape');

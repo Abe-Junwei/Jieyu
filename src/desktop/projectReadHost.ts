@@ -3,9 +3,25 @@ import type {
   ProjectTranscriptionInput,
   ProjectTranscriptionResult,
 } from './transcriptionTypes';
+import type { RecentProjectsResult, RecentProjectStartupResult } from './recentProjectsHost';
 export interface DesktopReadHost {
   projectReadEnabled: boolean;
-  chooseDesktopFolder(): Promise<{ sessionId: string } | { cancelled: true }>;
+  restoreStartupProject?(): Promise<RecentProjectStartupResult>;
+  relocateRecentProject?(
+    projectId: string,
+    previousPath: string,
+  ): Promise<RecentProjectsResult | { status: 'cancelled' }>;
+  listRecentProjects?(): Promise<RecentProjectsResult>;
+  openRecentProject?(
+    projectId: string,
+    absolutePath: string,
+    expectedSessionId: string | null,
+  ): Promise<{ sessionId: string; recentProjectsUnavailable?: true }>;
+  rememberCurrentProject?(sessionId: string): Promise<RecentProjectsResult>;
+  removeRecentProject?(projectId: string, absolutePath: string): Promise<RecentProjectsResult>;
+  chooseDesktopFolder(): Promise<
+    { sessionId: string; recentProjectsUnavailable?: true } | { cancelled: true }
+  >;
   startTextProject?(title: string, operationId: string): Promise<{ sessionId: string }>;
   importRecording?(
     sessionId: string | null,

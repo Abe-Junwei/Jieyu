@@ -1,9 +1,9 @@
 ---
 title: 1d-1 Dashboard与创建流程 tasks
 doc_type: execution-spec-tasks
-status: draft
+status: active
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-04
 source_of_truth: desktop-project-dashboard-foundation-spec
 ---
 
@@ -15,13 +15,16 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 - [x] 核现创建／空目录初始化／语言schema／sessionEdit与宿主目录；准确落位、失败协议和验证矩阵写入design。
 - [x] [ADR-0155](../../../adr/0155-dashboard-creation-format.md)定精确DDL、候选版本／完整hash与库／包拒绝矩阵；SQL探针验证约束、循环导入排序方案和SQLite关闭重开，非产品流程验收。
 - [x] 创建故障实验按[ADR-0157](../../../adr/0157-creation-failure-abandonment-and-record-retention.md)修正真实link注错／脏页对照、放弃出口／记录清理和摘要规范；不勾F1产品交付。
-- [ ] 核1c实际退出基线。
-- [ ] 绘Dashboard、最近项目及项目／稿件表单Pixso精稿；MCP结构与截图对照、用户确认实施Plan后开工。
+- [x] 核1c实际退出基线：#710全绿合并后本地main／origin/main同为da0e342d；1c中英8项在完整desktop-flow通过，范围与未退出事项见design §7。
+- [x] 2026-12-04用户“开始落地吧”确认实施准入；独立Pixso页179:706已选B；现行129张、62个Modal，内容高度／85vh、表单间距、菜单、图标热区和关闭／取消／IME合同统一；已清理被替代稿并统一顶部摘要与语言目录；独立Finish-Gate完成117基线逐图＋修后复验＋3新增样张，静态PASS且无新增必须产品决策，节点见[requirements §5](./requirements.md#5-b界面状态对照静态稿待整体验收)。仅静态设计及属性读回，原型／真实焦点与业务行为待实施；实施已获用户授权，静态通过不替代运行验收。
+
+- [x] 用户已确认design §8双视图规划：项目内容默认卡片且可切列表，本机记忆，最近侧栏不改；规划／字段合同已同步1d-2。
+- [x] 2026-12-04用户授权按现行双视图精稿实施；本轮静态审阅证据见design，运行行为另按U1／U3验证。
 
 ## 实施单元（各项按半天左右验收，超时再拆）
 
 - [ ] A1 按ADR-0155落语言表／默认复合FK、metadata_revision及项目级回执；冻结记录、受控样本、SQL约束反例及独立schema合同同步。
-- [ ] A2 projectLanguages／layerLanguages：双角色列表、无ISO最小登记、每语言正字法／默认一致性；注册入口事务与重开读回。
+- [ ] A2 projectLanguages／layerLanguages：复用旧目录浏览与language-scope搜索，打包内置目录＋catalog.listLanguages项目条目适配，空搜索分页、多选去重／已加入／键盘IME／无ISO自定义／取消零提交；双角色列表、每语言正字法／默认一致性，注册入口事务与重开读回。旧ISO强制与Dexie缓存不搬入桌面。
 - [ ] A3 projectMetadata及稿件信息patch／expectedRevision；回执重放／异载荷拒绝／删除使用中语言阻断。
 - [ ] H1 sessionHistory稳定frameId、scope索引和revision；适配sessionEdit且redo同ID，项目栈及各稿栈独立。
 - [ ] H2 跨对象共享frame／后改拒绝、候选提交发布、共享redo失效与文件持有；事务／回执失败所有栈不动。
@@ -30,9 +33,10 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 - [ ] F1 按ADR-0156／0157接独立创建执行进程、宿主新项目目录授权／创建协调锁／持久意图／排他发布／恢复状态；取消、同名竞争、发布中断及重放不覆盖已有目录。
 - [ ] F1验证：候选37用真实better-sqlite3＋宿主IPC重跑故障矩阵，核原生模块打包和主窗口响应；不能拿Node实验或36基线替代。
 - [ ] F1记录：未知放弃／90天终态压缩／小墓碑／显式清理代次失效，不删项目或按年龄清未决项。
-- [ ] F2 recentProjects版本化私有文件、损坏保原件／串行发布、重定位身份与隐私；写失败不误报正文失败。
+- [ ] F2 本机最近项目：版本化私有文件／串行发布／损坏保原件及可信会话记入桥接已实施；16项定向Vitest及中英Electron桥接重启／移除2项通过；已有项目的选择／显式打开会话已自动记入并返回独立偏好警告，18项定向测试通过；最近记录安全打开已接宿主：持久记录授权＋expectedSessionId＋持锁身份校验，缺失／身份不符／busy保原会话，26项定向测试通过；启动恢复宿主已实施：首项一次／并发共用／不轮询不重试，sessionEpoch阻断开关会话后的迟到恢复，22项定向测试通过；重定位宿主已接原生选择／只读身份验证及原子记录替换，取消／busy／错ID／过期／已移除与重复位置均有保护，42项定向Vitest及中英Electron移动→重定位→打开2项通过；创建／恢复入口、首页初始化调用／重定位UI与警告展示仍待接线，未完成前不勾退出。
 - [ ] Q1 只读project.overview一致读模型；媒体去重／缺失区别0，现资料导航不伪造新库总量。
-- [ ] U1 Dashboard和创建controller／表单按精稿接线；所有旧生产创建入口统一准入，迟到不切旧项目。
+- [ ] U1 Dashboard和创建controller／表单按精稿接线；所有旧生产创建入口统一准入，迟到不切旧项目。核正文活动时间来源，禁止用仅元数据更新时间冒充；稿件类型须核createConfigured媒体模式证据／旧createText回执与缺失录音映射，不能按mediaId为空猜文字稿；转写进度须核统计层识别、宿主去重、无录音／零分母／部分未知、同事务聚合与保存／undo／拆合／删恢复后刷新；标题搜索须核完整集合／分页、IME／清除／空结果与概览不受筛选，主操作只随集合变更，正字法窄控件长名与键盘可读，原有helper测试不冒充SQLite集成通过。
+- [ ] U3 菜单共用对象动作表及右键定位／避让／键盘还焦点；当前／非当前／失效项目和写入／任务状态矩阵、路径展示／最近移除；接既有文稿删除预览／90天回收恢复及管理区入口，未知先核生命周期、失败保条目；中英／窄暗定向验证菜单目标不串、取消零提交、回收→管理区恢复→重开读回。
 - [ ] U2 启动恢复／失败回最近页、prepared切项目、离开守卫、字典／键盘／焦点；建段无新增确认。
 - [ ] X1 项目包交换／dailyBackup及层读写适配：延迟边排序、精确表列／业务核验、JYT项目回执过滤、跨格式旧备份保护；语言关联与默认往返／重开读回，旧库和旧包拒绝原字节不变。
 

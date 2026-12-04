@@ -86,6 +86,12 @@ depends_on:
 
 - 2026-12-03 用户追加并确认局部迁移：缩放入口与完整缩放功能移到波形左侧，采用当前图标键外观，折叠只显图标，向右展开滑条／百分比／适应全稿与选区。复用 `DesktopWorkspaceZoom` 和既有 viewport 动作；替代上文“右侧缩放不动”的局部落位。“回到播放头”继续作为独立画布入口，具体位置沿用并行进行的滚屏控件修订。已通过 Pixso MCP 读取 `178:496`、`178:1914`，以左侧控件尺寸与展开规则对照，设计来源为 DESIGN.md §7 播放与时间轴；实现验证单独记录。
 
+## #711 同媒体重建的浏览位置恢复
+
+- 新滚屏接管视口（`autoScrollDuringPlayback: false`）时，随既有播放快照保存 WaveSurfer 的水平滚动值；只在同媒体重建沿用，换媒体按原规则清空。
+- 恢复在 ready 后既有两帧布局缩放结束时进行，经 WaveSurfer 公共 `setScroll` 写入，由原生滚动容器钳位到新范围。已销毁或被替换实例的回调不得写回；不修改 mode、暂挂、播放时间或倍速语义。
+- 回归补在 `useWaveSurfer.displayModeRestore.test.tsx`（播放／暂停、旧原生滚屏、换媒体）与 `waveform-playback-scroll.spec.ts`（暂挂中连续切三显示模式，断言水平位置及播放时间推进），并登记 `waveform-display-mode-viewport-restore` smoke/full eval。原用例只验证播放恢复，桌面原先在恢复跟随后才切显示模式，遗漏了暂挂浏览位置。
+
 ## 6. 兼容、放量与验证
 
 - 已注册flag `desktopWaveformPlaybackScrollV1Enabled`，默认false；开启后的用户模式默认center。关态保留现有行为，自用至少一周后再授权放量；稳定一个release cycle后清理flag。本轮保留默认关闭。
