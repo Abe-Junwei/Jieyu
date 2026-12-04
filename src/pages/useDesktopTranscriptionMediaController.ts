@@ -1,3 +1,4 @@
+import { waveformRegionActions } from './desktopWaveformFit';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -33,6 +34,7 @@ export function useDesktopTranscriptionMediaController(input: {
   tierWheelCaptureRootRef?: RefObject<HTMLElement | null>;
   onSelectUnit: (unitId: string, event?: MouseEvent) => void;
   onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
+  onRegionDblClick?: (unitId: string) => void;
 }) {
   const { gain } = useDesktopWavePreferences();
   const scopedControls = featureFlags.desktopPlaybackControlsV1Enabled;
@@ -99,13 +101,7 @@ export function useDesktopTranscriptionMediaController(input: {
     waveformDisplayMode,
     waveformVisualStyle,
     amplitudeScale: gain,
-    onRegionClick: (regionId, clickTime, event) => {
-      const unit = unitsRef.current.find((item) => item.id === regionId);
-      if (unit) {
-        seekToRef.current(regionId === selectedRef.current ? clickTime : unit.startTime);
-      }
-      input.onSelectUnit(regionId, event);
-    },
+    ...waveformRegionActions(unitsRef, selectedRef, seekToRef, input),
     ...(input.onRegionContextMenu ? { onRegionContextMenu: input.onRegionContextMenu } : {}),
   };
   if (input.selectedUnitId) waveformOptions.primaryRegionId = input.selectedUnitId;
@@ -265,6 +261,7 @@ export function useDesktopTranscriptionMediaController(input: {
         mode,
       ),
     zoomToUnit: viewport.zoomToUnit,
+    fitWaveUnit: (id: string) => input.onRegionDblClick?.(id),
     centerUnit: (unit: DesktopPlaybackUnit) => {
       if (unit.timed === false || !player.isReady || !(zoomPxPerSec > 0)) return;
       viewport.playbackScroll.revealTime((unit.startTime + unit.endTime) / 2);

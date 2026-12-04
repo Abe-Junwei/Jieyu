@@ -570,3 +570,9 @@ Pixso MCP已读并同步组件页 `67:2790` 与 `51:5825`，保留字形、颜�
 后续采用确认：用户明确采用v3。快捷键失败用例定位为故障注入拦错对象：测试setup可能安装内存Storage，拦截Storage.prototype不会触及实际setItem。改拦实际localStorage对象，补充旧自定义绑定保留与重试后的读回、按键派发断言；定向17项通过。
 
 修正后验证：smoke 6/6全部通过（含typecheck、架构与快捷键失败重试）；check:changed和docs-governance通过，前述smoke失败已关闭。
+
+### 波形双击适配（2026-12-04，用户确认实施）
+
+Research：Ardour官方Preferences的Double click zooms to selection与Mixbus手册提供直接先例；适配现有zoomToUnit的70%居中，不采用垂直轨高缩放或集合缩放。双击单段主体只适配该段，重复执行幂等，极短／头尾沿用既有上限与边界处理。原始来源：https://manual.ardour.org/preferences-and-session-properties/preferences-dialog/ 。复用useWaveSurfer既有双击回调，经桌面media controller传递unit身份，页面通过draft.leave保护再选择与缩放；由useTimelineViewport统一暂挂滚屏与同步时间尺、文本轨，不新增controller/service/flag/schema。UI精稿对照：沿用既有波形区域与左侧缩放控件，无新视觉控件；此前已读波形主稿和v3，不改外观。验收为目标语段约70%视口、重复双击、播放状态保持、草稿保护及暂挂后显示模式切换。
+
+实现补记：覆盖层使用Portal，双击用stage原生冒泡监听，排除边界拖柄、移动顶柄、备注和播放按钮；WaveSurfer既有回调保留，两路汇入同一unit适配动作。小型动作模块desktopWaveformFit承接选择／适配与原有单击、批选的动作，避免页面和media controller超过800／300行。同步已有fc15b89f的#711修复及回归登记，不改主目录的并行工作。验证：定向Vitest 38项通过；smoke 7/7（含类型与架构）；check:changed、docs-governance、workflow verify通过；双语Electron滚屏完整用例2项通过，实际截图确认约70%宽度、重复适配和三种显示模式暂挂位置。使用说明已补双击入口。

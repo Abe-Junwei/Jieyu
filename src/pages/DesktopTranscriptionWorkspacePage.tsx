@@ -1,3 +1,4 @@
+import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
 import { DesktopWavePreferences } from './DesktopWavePreferences';
 import { DesktopTranscriptionStatusProvider } from '../components/transcription/DesktopTranscriptionStatusBar';
 import { DesktopPairedReading } from './DesktopPairedReading';
@@ -162,11 +163,8 @@ function DesktopTranscriptionWorkspace() {
     if (unit.id === selection.selectedUnitId) select();
     else draft.leave(select);
   };
-  const selectPlaybackUnits = (picked: readonly DesktopPlaybackUnit[]) => {
-    const [first] = picked;
-    if (!first) return;
-    draft.leave(() => selection.selectUnits(picked));
-  };
+  const selectPlaybackUnits = (picked: readonly DesktopPlaybackUnit[]) =>
+    selectPlaybackUnitsAfterLeave(picked, draft.leave, selection.selectUnits);
   const selectPlaybackUnitRef = useRef(selectPlaybackUnit);
   selectPlaybackUnitRef.current = selectPlaybackUnit;
   const openWaveRegionMenu = useRef<(unitId: string, x: number, y: number) => void>(
@@ -187,6 +185,7 @@ function DesktopTranscriptionWorkspace() {
       const unit = units.find((item) => item.id === unitId);
       if (unit) selectPlaybackUnit(unit, event);
     },
+    onRegionDblClick: (id) => fitWaveformUnit(id, units, draft.leave, selectPlaybackUnit, playback),
     onRegionContextMenu: (unitId, x, y) => openWaveRegionMenu.current(unitId, x, y),
   });
   const units = useMemo(

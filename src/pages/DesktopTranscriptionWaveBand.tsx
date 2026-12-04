@@ -80,6 +80,21 @@ export function DesktopTranscriptionWaveBand({
       begin: alignment.begin,
     }));
   }, [alignment, playback]);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    // Edge/body overlays are portals: native bubbling reaches the stage, React bubbling does not.
+    const fit = (event: MouseEvent) => {
+      if (!playback.isReady || !(event.target instanceof Element)) return;
+      if (event.target.closest('button, input, .desktop-tx-wave-handle, .desktop-tx-wave-grip')) return;
+      const time = playback.timeAtClientX(event.clientX);
+      if (time === null) return;
+      const id = waveMenuUnitAt(units, time, event.target, selection.selectedUnitId);
+      if (id) playback.fitWaveUnit(id);
+    };
+    stage.addEventListener('dblclick', fit);
+    return () => stage.removeEventListener('dblclick', fit);
+  }, [playback, units, selection.selectedUnitId]);
   const showSamples = playback.zoomPxPerSec >= Math.max(80, playback.waveWidth / 28);
   const prepareSamples = playback.zoomPxPerSec >= Math.max(60, playback.waveWidth / 28);
   const waveformData = prepareSamples ? playback.instanceRef.current?.getDecodedData?.() : null;

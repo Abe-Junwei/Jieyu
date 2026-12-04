@@ -6,10 +6,14 @@ import { LocaleProvider } from '../i18n';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
 
 const mediaInput = vi.hoisted(() => ({
+  onRegionDblClick: undefined as ((unitId: string) => void) | undefined,
   onRegionContextMenu: undefined as ((regionId: string, x: number, y: number) => void) | undefined,
 }));
 
+const saveText = vi.hoisted(() => vi.fn(async () => true));
+
 const playback = vi.hoisted(() => ({
+  zoomToUnit: vi.fn(),
   seekTo: vi.fn(),
   togglePlayback: vi.fn(),
   isPlaying: false,
@@ -46,7 +50,7 @@ vi.mock('./useDesktopProjectReadController', () => ({
     error: '',
     openFolder: vi.fn(),
     selectManuscript: vi.fn(),
-    saveText: vi.fn(async () => true),
+    saveText,
     persistTextDraft: vi.fn(async () => undefined),
     discardTextDraft: vi.fn(async () => undefined),
     inspectTextSave: vi.fn(async () => 'saved'),
@@ -67,9 +71,11 @@ vi.mock('./useDesktopTranscriptionMediaController', async (importOriginal) => {
   return {
     ...actual,
     useDesktopTranscriptionMediaController: (input: {
+      onRegionDblClick?: (unitId: string) => void;
       onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
     }) => {
       mediaInput.onRegionContextMenu = input.onRegionContextMenu;
+      mediaInput.onRegionDblClick = input.onRegionDblClick;
       return {
         waveformRef: playback.waveformRef,
         spectrogramRef: playback.spectrogramRef,
@@ -85,7 +91,7 @@ vi.mock('./useDesktopTranscriptionMediaController', async (importOriginal) => {
         scrollLeftPx: 0,
         rulerView: { start: 0, end: 8 },
         zoomToPercent: vi.fn(),
-        zoomToUnit: vi.fn(),
+        zoomToUnit: playback.zoomToUnit,
         playbackRate: 1,
         volume: 1,
         loop: false,
@@ -115,6 +121,8 @@ afterEach(() => {
   resetDesktopPageRouters();
   cleanup();
   playback.isPlaying = false;
+  saveText.mockReset().mockResolvedValue(true);
+  playback.zoomToUnit.mockClear();
   playback.seekTo.mockClear();
   playback.togglePlayback.mockClear();
   delete (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop;
@@ -160,6 +168,26 @@ describe('DesktopTranscriptionWorkspacePage waveform menu (#602)', () => {
     expect(playback.seekTo).toHaveBeenCalledWith(2.5);
     expect(playback.togglePlayback).toHaveBeenCalledOnce();
     expect(screen.queryByTestId('desktop-wave-menu')).toBeNull();
+  });
+
+  it('keeps a failed body draft and blocks waveform double-click fitting', async () => {
+    saveText.mockResolvedValue(false);
+    renderWorkspace();
+    fireEvent.click(screen.getByText('alpha'));
+    fireEvent.click(screen.getByText('alpha'));
+    const input = screen.getByDisplayValue('alpha');
+    fireEvent.change(input, { target: { value: 'unsaved alpha' } });
+    act(() => mediaInput.onRegionDblClick?.('u-b'));
+    await waitFor(() => expect(saveText).toHaveBeenCalled());
+    expect(playback.zoomToUnit).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('unsaved alpha')).toBeTruthy();
+  });
+
+  it('fits the double-clicked waveform unit without starting playback', () => {
+    renderWorkspace();
+    act(() => mediaInput.onRegionDblClick?.('u-b'));
+    expect(playback.zoomToUnit).toHaveBeenCalledWith(1, 2);
+    expect(playback.togglePlayback).not.toHaveBeenCalled();
   });
 
   it('merges the waveform target even when another segment is selected', async () => {
