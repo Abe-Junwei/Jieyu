@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { projectCreationName } from './projectCreationName';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { checkConfiguredProject } from '../db/desktop/operationContract';
@@ -59,9 +60,14 @@ function request(raw: unknown, grant: Grant): ConfiguredProjectInput {
     Array.isArray(raw) ||
     Object.keys(raw).some(
       (key) =>
-        !['title', 'objectLanguages', 'workingLanguages', 'newLanguages', 'fieldValues'].includes(
-          key,
-        ),
+        ![
+          'title',
+          'objectLanguages',
+          'workingLanguages',
+          'newLanguages',
+          'newOrthographies',
+          'fieldValues',
+        ].includes(key),
     )
   )
     throw new Error('invalid creation fields');
@@ -72,18 +78,7 @@ function request(raw: unknown, grant: Grant): ConfiguredProjectInput {
     projectId: grant.projectId,
     authorizedTarget: grant.parent,
   });
-  const name = input.title.und ?? Object.values(input.title)[0]!;
-  // The old import helper strips names and reuses existing directories; configured creation must refuse both.
-  if (
-    !name ||
-    name === '.' ||
-    name === '..' ||
-    /[<>:"/\\|?*]|\p{Cc}/u.test(name) ||
-    name.endsWith('.') ||
-    Buffer.byteLength(name, 'utf8') > 255 ||
-    /^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)/i.test(name)
-  )
-    throw new Error('invalid creation folder name');
+  const name = projectCreationName(input.title.und ?? Object.values(input.title)[0]!);
   return structuredClone({ ...input, authorizedTarget: path.join(grant.parent, name) });
 }
 

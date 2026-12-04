@@ -396,6 +396,9 @@ function registerIpc(ffmpeg: string | null): void {
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
   registerProjectCreationIpc(
     app.getPath('userData'),
+    app.isPackaged
+      ? path.join(app.getAppPath(), 'dist/data/language-support')
+      : path.join(process.cwd(), 'public/data/language-support'),
     trustedHelpSender,
     onProjectOpened,
     rememberOpened,

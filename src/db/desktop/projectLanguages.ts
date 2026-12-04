@@ -1,5 +1,10 @@
 import type Database from 'better-sqlite3';
-import { ensureProjectLanguage, type LanguageEnsure } from './catalog';
+import {
+  createOrthography,
+  ensureProjectLanguage,
+  type LanguageEnsure,
+  type OrthographyCreate,
+} from './catalog';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 export interface LanguageSelection {
@@ -10,7 +15,12 @@ export interface InlineLanguage {
   draftId: string;
   definition: Omit<LanguageEnsure, 'id'>;
 }
+export interface InlineOrthography {
+  draftId: string;
+  definition: OrthographyCreate;
+}
 export interface CreationLanguages {
+  newOrthographies?: InlineOrthography[];
   objectLanguages: LanguageSelection[];
   workingLanguages: LanguageSelection[];
   newLanguages: InlineLanguage[];
@@ -40,10 +50,27 @@ export function prepareCreationLanguages(db: SqliteDatabase, input: CreationLang
       throw new Error('language draft identity conflicts');
     identities.set(registration.draftId, language.id);
   }
+  const orthographies = new Map<string, string>();
+  const usedOrthographies = new Set(
+    [...input.objectLanguages, ...input.workingLanguages].map((row) => row.orthographyId),
+  );
+  for (const item of input.newOrthographies ?? []) {
+    if (!usedOrthographies.has(item.draftId) || orthographies.has(item.draftId))
+      throw new Error('unused or duplicate orthography registration');
+    const created = createOrthography(db, {
+      ...item.definition,
+      languageId: identities.get(item.definition.languageId) ?? item.definition.languageId,
+    });
+    orthographies.set(item.draftId, created.id);
+  }
   const resolve = (members: LanguageSelection[]) => {
     if (members.length === 0) throw new Error('language role must not be empty');
     const result = members.map((member) => ({
       ...member,
+      orthographyId:
+        member.orthographyId === null
+          ? null
+          : (orthographies.get(member.orthographyId) ?? member.orthographyId),
       languageId: identities.get(member.languageId) ?? member.languageId,
     }));
     if (new Set(result.map((row) => row.languageId)).size !== result.length)

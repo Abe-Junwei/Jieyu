@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { build } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
@@ -7,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { ProjectCreationFields } from '../../src/desktop/projectCreationTypes';
-import { loadDesktop1d1FormatProposal } from '../../scripts/lib/desktop-1d1-format-proposal.mjs';
+import { buildCreationCandidateApp } from './creation-candidate-app';
 
 type HostWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const baseFields: ProjectCreationFields = {
@@ -85,23 +84,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         ),
       ).toEqual({ state: 'rejected', code: 'invalid-request' });
       await app.close();
-      const sql = loadDesktop1d1FormatProposal().sql;
-      await build({
-        configFile: 'electron/vite.config.ts',
-        logLevel: 'silent',
-        plugins: [
-          {
-            name: 'candidate-37-only',
-            load(id) {
-              if (id.endsWith('/src/db/desktop/schema.ts'))
-                return `export const DESKTOP_PROJECT_APPLICATION_ID=0x4a59504a; export const DESKTOP_PROJECT_USER_VERSION=37; export const DESKTOP_PROJECT_SCHEMA_SQL=${JSON.stringify(sql)};`;
-              return undefined;
-            },
-          },
-        ],
-        build: { outDir: output },
-      });
-      fs.copyFileSync(path.resolve('electron/dist/preload.cjs'), path.join(output, 'preload.cjs'));
+      await buildCreationCandidateApp(output);
       const profile37 = path.join(root, 'profile37');
       const entry = path.join(output, 'main.js');
       app = await launch('creation-host-37', profile37, undefined, undefined, locale, entry);

@@ -13,6 +13,8 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 [SQLite外键](https://www.sqlite.org/foreignkeys.html)用于语言身份、复合引用及延迟约束；[原子提交](https://www.sqlite.org/atomiccommit.html)仅覆盖DB，文件和内存采用先准备、提交后发布。[Electron app](https://www.electronjs.org/docs/latest/api/app)的userData承载本机定位；不把系统recentDocuments当项目身份库。[Qt命令栈](https://doc.qt.io/qt-6/qundostack.html)借鉴稳定命令、分组和索引，不引Qt或新撤销依赖。
 旧HomePage→ProjectSetupDialog→TranscriptionAppService→storagePortServiceProjectBootstrap可复用字段组织，不能搬Dexie项目模型／默认1800秒。旧音频入口文件名＋und自动建项目须撤掉；旧AnnotationDocumentDialog建的是标注文稿，不作为转写稿接口。
 现projectIdentity按目录名补身份，manuscripts.create无回执；manuscripts.createText仅写稿件并有createText回执；两者都未完成本表单。project.settings_json有键白名单，languages允许无ISO。sessionEdit仅稿件内存栈、Frame={edit}、redo重建frame；500ms/5s保存不是输入分组。
+创建语言目录复用随包发布的ISO目录、显示名／别名及已审核正字法种子，主进程异步加载、按名称／别名／代码检索并每页最多40项；仅复用LanguageCatalogSearchService的搜索规范化函数，不读取其旧浏览器缓存，也不读取其他项目的自定义语言。新项目没有现存正字法行，故配置创建的封闭载荷可选携带newOrthographies，由同一事务登记并解析draftId，错误语言引用整体回滚；空列表从规范载荷中省略以保持旧encoding-v1摘要不变，无新DDL／依赖。
+
 语言选择对照[React Aria ComboBox](https://react-aria.adobe.com/ComboBox)的输入＋候选一体和[Mantine MultiSelect](https://mantine.dev/core/multi-select/)的searchable／hidePickedOptions：适配为行内可输入多选，不在弹出列表中再放搜索框，已选项在上方保留且从候选排除；只借交互，不新增依赖。采用既有ModalPanel／FormField、主进程领域操作、editReceipts／operationContract及安全媒体发布；不新增表单库。打开／预览不初始化项目，不从Dashboard读路径补数据。
 
 [Electron原生dialog](https://www.electronjs.org/docs/latest/api/dialog)复用现有目录选择器，并按[IPC sender校验](https://www.electronjs.org/docs/latest/tutorial/security#17-validate-the-sender-of-all-ipc-messages)仅接应用窗口主frame；不新增文件选择库。目录授权借既有exchangePathGrant／desktopMediaGrant的不透明令牌模式，打开复用openPreparedDesktopSession及最近记录桥接。旧projectFolderForNewImport会清洗名称、复用已有目录，不能用于本次排他创建；宿主验证必要名称、保留字符／路径分隔／控制符、尾点、保留名与单组件字节上限，不静默改名或拼接renderer路径。
@@ -54,7 +56,7 @@ UI请求绑定projectId/sessionId/requestEpoch；迟到结果只更新回执状�
 E04分组由编辑事件携groupId／IME边界，不用保存计时器推断；同字段停顿>1s、光标／选区变动、失焦或其他操作切组，IME／粘贴／结构明确一步。组保首次前态和最终后态，每次保存仍有独立回执；现有正文入口本片接该基础，不留“一个字一条”到1d-5。
 底座退出须以真实project.metadata.update、稿件信息／创建、已有正文操作验证；跨对象两稿共用一次操作用注册测试入口／领域集成夹具验证索引和后改拒绝，不给产品新增无需求批量按钮。单步快捷undo/redo本片可用，面板／多步跳回留1d-5。
 ## 5. Dashboard、最近项目与落位
-首批运行入口为DesktopHomePage→DesktopRecentProjectsPage／useDesktopRecentProjectsController，开关见featureFlags.desktopDashboardV1Enabled；只替换无会话首页，已开项目暂沿DesktopProjectReadPage，配置创建尚未接入，不以此批替代U1整体退出。新首页chooseExistingProject只选已有库，原生目录授权后持锁只读核格式／唯一身份，再prepared打开；空目录拒绝且不初始化，取消不动原会话。启动跳过时返回现有sessionId供渲染重载接回；失败携带确切projectId＋absolutePath，列表变化不误标其他条目。路径／移除用公共ModalPanel局部适配24px内距、14/22正文及480宽；右键／三点共用ContextMenu，失效条目的首项统一重定位，正常项只显示打开。
+首批运行入口为DesktopHomePage→DesktopRecentProjectsPage／useDesktopRecentProjectsController，开关见featureFlags.desktopDashboardV1Enabled；只替换无会话首页，已开项目暂沿DesktopProjectReadPage，配置创建表单已在同一试验开关下接入，不以此批替代U1整体退出。新首页chooseExistingProject只选已有库，原生目录授权后持锁只读核格式／唯一身份，再prepared打开；空目录拒绝且不初始化，取消不动原会话。启动跳过时返回现有sessionId供渲染重载接回；失败携带确切projectId＋absolutePath，列表变化不误标其他条目。路径／移除用公共ModalPanel局部适配24px内距、14/22正文及480宽；右键／三点共用ContextMenu，失效条目的首项统一重定位，正常项只显示打开。
 最近项目主进程存userData/preferences/recent-projects.json，复用userDataLayout目录：schemaVersion=1，entries含projectId、absolutePath、displayTitle、lastOpenedAt；上限20，成功打开后去重／移至首项。身份相同路径不同不得自动吞合，realpath同位置可归一；显式重定位由宿主原生选择目录，持锁只读核格式／项目ID，不打开或初始化目标；同次原子发布替换原定位，保持顺序及lastOpenedAt，原记录已移除则不复活，新位置已单独登记则拒绝合并。取消、身份不符、busy及会话epoch变化不发布；发布结果未知先重读列表确认，不盲重试；系统路径错误不透传IPC。移除只删本机记录。
 串行写（复用projectLock目录租约协调同userData的竞争进程，忙碌只报本机偏好失败）、同目录唯一私有临时文件、flush／原子替换、损坏／未知版本保原文件拒写并提示；可继续显式打开，列表写失败是独立警告。断卷／失效／权限不足不自动删记录。路径仅本机定位、完整路径按需展开，不进项目包、遥测或默认日志。
 启动只尝试列表首项一次（restoreStartupProject宿主缓存本进程尝试结果，并发共用；sessionEpoch记录开／关周期，已有会话或等待期间发生用户切换则跳过；失败按缺失／busy／身份／格式／偏好读取等原因返回，原记录保留）；先安全验证再开，失败回最近页说明原因；锁busy不强开、不自动只读。已有项目切换用prepared session保留旧会话直到新会话可用，并协调宿主锁／媒体授权／离开守卫；失败不丢旧稿。openRecentProject只从本机记录取目标路径／身份，输入expectedSessionId拒绝迟到切换；openProject在已有文件且持锁后、清理与初始化前以只读连接核身份，拒绝重建失效目录；prepared会话就绪后才替换并重绑定媒体。
@@ -94,6 +96,14 @@ Electron新增1d-1命名用例：多语无ISO填表→取消零提交／重放�
 `src/ai/config/featureFlags.ts`中播放控件／JKL／对读按既有用户决定默认开启，新波形滚屏默认关闭；后者一周观察／后续放量、1b观察及旧台账仍独立保留，不据本门关闭。此前用户手测证据沿1c原tasks，本轮新增证据为CI与本机合成Electron，不冒充新增用户验收或Windows完整UI验收。
 运行时`src/db/desktop/schema.ts`仍为36；37及创建恢复／历史基础仍是本片设计与实施任务。此门只解除“核1c基线”，后续用户已授权按新精稿实施；不据此提前勾产品功能或前移销账。
 ## UI 精稿对照
+
+### 创建面板实施对照（2026-12-04）
+
+本批经Pixso MCP读取完整创建面板183:16867与语言候选183:17167；只实现前景表单，背景仍是现有最近项目页，完整B项目侧栏／稿件区另验收。复用ModalPanel／FormField／PanelButton：480宽、≤85vh、24px内距、固定标题和操作栏、正文按内容增高并滚动；标题16/24、正文14/22、辅助12/18、控件32高，局部适配覆盖公共dialog-field内距，未改全局设计系统层级或控件规范。对象与工作语言各自多选、每种语言正字法可选，已选项在输入框上方；单个可搜索combobox，无列表内第二搜索框。登记无ISO语言仅入表单草稿，取消不写项目或操作记录，登记结束焦点回原角色输入框；IME组词不提交。
+
+提交后等待、暂存、不完整、未知结果仍用同一自适应Modal外壳；校验和失败走Toast。独立复审发现公共Toast在模态遮罩下不可读，因此ModalPanel增加局部Toast呈现宿主：单队列在最新打开面板内呈现，关闭后回前一宿主／全局，不提高全局z-toast、不改变全局层级。候选展开时在正文内滚动留足列表空间，关闭恢复原滚动锚点；操作栏不被候选覆盖。活动创建者未退出时禁止放弃且明确等待；成功但打开失败保留显式重试打开，已结束记录可关闭。控制器按组件存活、请求代次与会话身份拒绝迟到自动切换。正式格式未切换时宿主拒绝配置创建；真实创建／正字法落库／重启验证只在隔离候选37应用进行，不修改产品格式常量。跨重启恢复授权、创建记录管理与全入口准入仍未实现，不勾完整F1／U1。
+
+验证：144项定向Vitest通过，含53项既有Toast队列及嵌套宿主关闭还原、迟到结果不打开、归档成功不重写；中英隔离候选37 Electron各1项通过，覆盖创建→打开→重启读回、正字法、无ISO草稿、取消零写入、短窗候选边界／Enter选择／Esc恢复滚动锚点。创建与登记校验Toast的中英亮暗截图已实际查看，并以elementFromPoint确认可见反馈未被遮挡；未知活动创建者截图使用显式合成IPC响应，仅证明前景状态、不作为真实崩溃恢复证据。独立UI Finish-Gate Reviewer复审将Toast可读、底部候选滚动及前景状态证据三项均判resolved，disposition: ship，结论只覆盖三项整改；未重新宣称整片／全Dashboard完成。CSS哈希只在此轮真实截图及复审后更新两处已变样式。
 独立Pixso页179:706，阅读入口179:707／状态索引180:2656；用户已选项目侧栏＋稿件区。按本轮要求移除11张被替换旧Dashboard／容量／菜单与重复列表底部稿，以及1个失败操作残留按钮；默认首页现为181:27907，列表181:28113。不保留已删节点作现行对照；旧语言短候选稿180:1026/1051原位换为目录列表，创建／登记／恢复等独立状态保留。新建项目全高完整内容183:16867（1280×960，Modal480×701）供完整字段审阅，原窄窗滚动稿保留；对象／工作语言入口改为可搜索多选下拉，展开状态183:17167；完整稿同时呈现两个下拉、全部语言行及footer，生产窗口仍守85vh与正文滚动。
 现行节点只见requirements §5及本节；当前129张、62个Modal关联11:29920；默认480宽、内容自适应≤85vh，标题／底栏固定、正文滚动。默认字级标题16/24、主标题20/28、正文14/22、元信息13/20、辅助12/18；标题距壳顶24／至正文16（正文起点64），组24／字段8，标题宽400给关闭热区留8px。140%面板183:21572按字体与控件内容自然增高（34行高标题、48高控件／动作、正文滚动），仅静态排版样张，不宣称原型或运行字号缩放通过。无动作等待180:1706/1832折叠footer及分隔线，不新增取消，禁用关闭仍跟随标题定位。全页滚动拇指6px、border-strong／悬停border-control、透明无底轨；短语言状态随88高选中项扩容、到85vh才内部滚动，不保留旧48高视口裁掉正字法或新登记条目。菜单与候选浮层绑定亮／暗shadow-popover，Modal绑定shadow-modal，不只切颜色。更多及侧栏底部操作保留28热区；上下文展开／收起另按44/20规范。独立Finish-Gate已逐看117张基线并指出问题，本轮修字体／颜色／箭头／侧栏留位／状态间距／空footer／语境路径／语言漏口／示例身份，独立UI Finish-Gate逐张检查117基线，修后定向复验并检查3新增样张后判静态PASS；菜单穿透、关闭漂移、骨架堆叠、短语言裁切及英文进度溢出均关闭。后续侧栏／下划线差量另对照当前DesktopApp／导航定义／CSS并独立回看8图通过：114侧栏及124文字宽选中线已同步，中英／窄窗／140%无新错位，不扩大为全120重新运行验收；当前无新增必须用户决定项；只作静态设计证据，键盘焦点、原型、草稿、真实保存重开及运行字号缩放仍待实施。
 复用[VS Code最近工作区入口](https://code.visualstudio.com/docs/editing/getting-started/tips-and-tricks)的本机定位组织，适配本项目ID核对／锁失败回退；按[WAI表单校验](https://www.w3.org/WAI/tutorials/forms/validation/)保留显式标签、错误与输入。不上大指标卡／商业图表，不显示尚未交付的资料总量；未知创建的放弃沿ADR-0157保文件，不能套普通草稿丢弃。

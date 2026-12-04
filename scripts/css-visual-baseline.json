@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T03:34:23.495Z",
-  "aggregate": "e7ed9d2507ed62b60b8242edaece501f4151f4c584b6485aaaa3eff9de51f99b",
+  "generatedAt": "2026-12-04T08:33:10.714Z",
+  "aggregate": "2f89d4c89ca7e3319da3b3a32b312d17af3f634927dde6b9774feacd343d3a2e",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -12,7 +12,7 @@
     "src/styles/foundation/context-menu.css": "e71ddffd732a8e7f574c6934b37dbc943d0a20c55002ea523dbd529d90241469",
     "src/styles/foundation/control-primitives.css": "45d9aa8a36195092352e38c42579c6dcc4ec667c7d2557d6176dc0d78a8ee8c4",
     "src/styles/foundation/dialog-shell.css": "003b970a1fc75d9f53fc61bd093770eef68d1b4b222149d4cef7101bde6611f1",
-    "src/styles/foundation/global-toast.css": "af53a8828f0faaaba0c0e2fefa1e29589305e65c6990e041b51080c22ef4d71d",
+    "src/styles/foundation/global-toast.css": "00e7fbca0a0cd044ac6a8ae597288183aac1b00a3fdbf6e75a70e116109195b2",
     "src/styles/foundation/jieyu-icon.css": "f6d0a4fca837326fd47e6ae731de5848a632061efe2191f2de2b05bd405b17e1",
     "src/styles/foundation/language-asset-section-contract.css": "0a55099469b806e59c9ac92a4395aff1c69a48c20e935241f30e6ba18b0f0ee8",
     "src/styles/foundation/media-controls.css": "b02373b1d053080492a5c88cbdb2290d4111768b7c46d61b41553b308823f048",
@@ -29,6 +29,7 @@
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-paired-reading.css": "6c1a1a6a578b67f7604eb33557c3663d37ad8d28ff7056d1061d1766e208d679",
+    "src/styles/pages/desktop-project-creation.css": "8bccb50862b67feb9a31fc83a8e8b1f50f2fa79495ba8f55aaf95ba93a13703d",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
     "src/styles/pages/desktop-recent-projects.css": "400d8027f23219aefb2959961d08a5abb72c2faf2f01facdfb643aac0f235049",
     "src/styles/pages/desktop-transcription-workspace.css": "d4e1f0597549dac3ff1fe21790d6fd0d8f14ca65cfae532bed95d9e91c2a0d2a",

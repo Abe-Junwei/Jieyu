@@ -475,3 +475,63 @@ it('rejects non-JSON custom values before hashing rather than colliding with omi
     );
   expect(count(item.db, 'project')).toBe(0);
 });
+
+it('registers selected orthography drafts atomically and preserves empty-list encoding-v1 digests', () => {
+  const item = empty();
+  const input = projectRequest(item.folder);
+  expect(configuredProjectDigest({ ...input, newOrthographies: [] })).toBe(
+    configuredProjectDigest(input),
+  );
+  const configured = {
+    ...input,
+    objectLanguages: [{ languageId: 'karang', orthographyId: 'spelling' }],
+    newOrthographies: [
+      {
+        draftId: 'spelling',
+        definition: {
+          languageId: 'karang',
+          name: { und: 'Karang spelling' },
+          scriptTag: 'Latn',
+          sourceType: 'user-custom',
+        },
+      },
+    ],
+  };
+  const result = createConfiguredProject(item.db, configured);
+  const id = result.objectLanguages[0]!.orthographyId;
+  expect(id).not.toBe('spelling');
+  expect(
+    item.db.prepare('SELECT language_id,name_json FROM orthographies WHERE id=?').get(id),
+  ).toEqual({ language_id: 'karang', name_json: JSON.stringify({ und: 'Karang spelling' }) });
+  expect(createConfiguredProject(item.db, configured)).toEqual(result);
+  expect(item.db.prepare('SELECT COUNT(*) AS n FROM orthographies').get()).toEqual({ n: 1 });
+});
+it('rolls back all creation rows when a new orthography belongs to another selected language', () => {
+  const item = empty();
+  const input = projectRequest(item.folder);
+  expect(() =>
+    createConfiguredProject(item.db, {
+      ...input,
+      objectLanguages: [{ languageId: 'karang', orthographyId: 'spelling' }],
+      newOrthographies: [
+        {
+          draftId: 'spelling',
+          definition: {
+            languageId: 'english-draft',
+            name: { und: 'Spelling' },
+            scriptTag: 'Latn',
+            sourceType: 'user-custom',
+          },
+        },
+      ],
+    }),
+  ).toThrow('orthography language does not match');
+  for (const table of [
+    'project',
+    'languages',
+    'orthographies',
+    'project_languages',
+    'edit_receipts',
+  ])
+    expect(count(item.db, table)).toBe(0);
+});

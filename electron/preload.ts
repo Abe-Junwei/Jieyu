@@ -46,6 +46,8 @@ const desktop = {
   cancelProjectTranscription: (sessionId: string, requestId: string) =>
     ipcRenderer.invoke('desktop:cancel-project-transcription', sessionId, requestId),
   projectReadEnabled: true,
+  searchCreationLanguages: (input: { query: string; locale: string; offset?: number }) =>
+    ipcRenderer.invoke('desktop:creation-catalog', input),
   chooseProjectCreationParent: (sessionId: string | null) =>
     ipcRenderer.invoke('desktop:choose-creation-parent', sessionId),
   createConfiguredProject: (grantId: string, fields: ProjectCreationFields) =>

@@ -350,7 +350,25 @@ function configuredLanguages(input: Record<string, unknown>): CreationLanguages 
       },
     };
   });
+  const orthographies = input.newOrthographies ?? [];
+  if (!Array.isArray(orthographies)) throw new Error('newOrthographies must be a list');
+  const newOrthographies = orthographies.map((raw: unknown) => {
+    const row = objectArg(raw);
+    knownKeys(row, ['draftId', 'definition']);
+    const definition = objectArg(row.definition);
+    knownKeys(definition, ['languageId', 'name', 'scriptTag', 'sourceType', 'fieldValues']);
+    return {
+      draftId: configuredId(row.draftId, 'orthography draftId'),
+      definition: {
+        ...orthographyCreate(definition),
+        name: configuredName(definition.name, 'orthography name'),
+        fieldValues: creationFieldValues(definition.fieldValues),
+      },
+    };
+  });
   return {
+    // Empty registration lists preserve the accepted encoding-v1 receipt digest.
+    ...(newOrthographies.length > 0 ? { newOrthographies } : {}),
     objectLanguages: configuredMembers(input.objectLanguages),
     workingLanguages: configuredMembers(input.workingLanguages),
     newLanguages,
@@ -372,6 +390,7 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     'objectLanguages',
     'workingLanguages',
     'newLanguages',
+    'newOrthographies',
     'fieldValues',
   ]);
   return {
@@ -397,6 +416,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     'objectLanguages',
     'workingLanguages',
     'newLanguages',
+    'newOrthographies',
     'fieldValues',
     'layerFieldValues',
   ]);

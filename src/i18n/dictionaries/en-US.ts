@@ -1,6 +1,59 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.creation.name': 'Project name (required)',
+  'app.creation.location': 'Save location (required)',
+  'app.creation.choose': 'Choose location…',
+  'app.creation.preview': 'New folder:',
+  'app.creation.object': 'Object languages (at least one)',
+  'app.creation.working': 'Working languages (at least one)',
+  'app.creation.search': 'Search and select a language…',
+  'app.creation.noOrthography': 'No orthography selected',
+  'app.creation.orthography': 'Orthography',
+  'app.creation.noIso': 'No ISO code',
+  'app.creation.register': 'Register a language…',
+  'app.creation.registerTitle': 'Register language',
+  'app.creation.languageName': 'Language name (required)',
+  'app.creation.iso': 'ISO 639-3 code (optional)',
+  'app.creation.registerHint': 'This language stays in the form until the project is created.',
+  'app.creation.hint': 'ISO codes and orthographies are optional.',
+  'app.creation.create': 'Create project',
+  'app.creation.loading': 'Loading languages…',
+  'app.creation.catalogFailed': 'The language list is unavailable. Your selections are kept.',
+  'app.creation.empty': 'No matching languages',
+  'app.creation.more': 'Show more languages',
+  'app.creation.remove': 'Remove language',
+  'app.creation.registerInvalid':
+    'Enter a language name and leave ISO blank or use a three-letter code.',
+  'app.creation.creating': 'Creating project',
+  'app.creation.checking': 'Check creation result',
+  'app.creation.unknown':
+    'The creation result is not yet confirmed. Check before trying again. Abandoning only closes this record; it does not delete any files.',
+  'app.creation.unknownTitle': 'Check project creation',
+  'app.creation.continue': 'Continue creation',
+  'app.creation.abandon': 'Abandon this creation',
+  'app.creation.incomplete':
+    'Preparation did not finish. Continue with the same request, or cancel the uncommitted preparation.',
+  'app.creation.staged':
+    'The project is staged but has not been published. Check the save location before continuing.',
+  'app.creation.unsupportedLocation':
+    'This location does not support safe publication. Abandon this creation and choose a supported location. The staged files are kept.',
+  'app.creation.ready': 'The project was created. You can try opening it again.',
+  'app.creation.opening': 'Open created project',
+  'app.creation.failed':
+    'This action did not finish. Check the creation result before submitting again.',
+  'app.creation.nameInvalid': 'Enter a project name that can be used as a folder name.',
+  'app.creation.required': 'Choose a save location and at least one object and working language.',
+  'app.creation.unsupported':
+    'Configured creation is not enabled for this project format yet. Your form is kept.',
+  'app.creation.invalid':
+    'The form could not be submitted. Check the fields or choose the location again.',
+  'app.creation.expired': 'The save-location authorization expired. Choose the location again.',
+  'app.creation.locationFailed': 'The save location could not be selected.',
+  'app.creation.openFailed':
+    'The project was created but did not open. Your current project is kept.',
+  'app.creation.waiting': 'Please wait. The active creation cannot be abandoned yet.',
+
   'app.dashboard.close': 'Close',
   'app.dashboard.recentTitle': 'Recent projects',
   'app.dashboard.subtitle': 'Continue a local project or open a project elsewhere.',

@@ -26,7 +26,12 @@ export type CreationReply =
   | { state: 'history-updated' | 'history-cleared' };
 export type ProjectCreationFields = Pick<
   ConfiguredProjectInput,
-  'title' | 'objectLanguages' | 'workingLanguages' | 'newLanguages' | 'fieldValues'
+  | 'title'
+  | 'objectLanguages'
+  | 'workingLanguages'
+  | 'newLanguages'
+  | 'newOrthographies'
+  | 'fieldValues'
 >;
 export type ProjectCreationResult = CreationState | CreationRejection | { state: 'stale' };
 export type ProjectCreationLocation =

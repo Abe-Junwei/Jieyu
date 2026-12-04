@@ -1,0 +1,288 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { buildCreationCandidateApp } from './creation-candidate-app';
+const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`1d-1 project creation form ${locale}`, async () => {
+    test.setTimeout(150_000);
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-creation-form-')));
+    const output = path.resolve('tmp', `creation-form-${randomUUID()}`);
+    const profile = path.join(root, 'profile');
+    const parent = path.join(root, 'projects');
+    fs.mkdirSync(parent);
+    const entry = enabled ? await buildCreationCandidateApp(output) : undefined;
+    let app = await launch('creation-form', profile, undefined, undefined, locale, entry);
+    const labels =
+      locale === 'zh-CN'
+        ? {
+            title: '新建项目',
+            cancel: '取消',
+            name: '项目名称（必填）',
+            object: '对象语言（至少一种）',
+            working: '工作语言（至少一种）',
+            choose: '选择位置…',
+            english: '英语',
+            query: '英语',
+            register: '登记新语言…',
+            registerTitle: '登记语言',
+            languageName: '语言名称（必填）',
+            create: '创建项目',
+          }
+        : {
+            title: 'New project',
+            cancel: 'Cancel',
+            name: 'Project name (required)',
+            object: 'Object languages (at least one)',
+            working: 'Working languages (at least one)',
+            choose: 'Choose location…',
+            english: 'English',
+            query: 'English',
+            register: 'Register a language…',
+            registerTitle: 'Register language',
+            languageName: 'Language name (required)',
+            create: 'Create project',
+          };
+    try {
+      let page = await app.firstWindow();
+      const initialWindow = await app.browserWindow(page);
+      await initialWindow.evaluate((win) => win.setContentSize(1280, 960));
+      if (!enabled) {
+        await expect(page.getByRole('button', { name: labels.title, exact: true })).toHaveCount(0);
+        return;
+      }
+      await page.getByRole('button', { name: labels.title, exact: true }).click();
+      let dialog = page.getByRole('dialog', { name: labels.title, exact: true });
+      await expect(dialog.getByLabel(labels.name)).toBeFocused();
+      await dialog.getByRole('button', { name: labels.create, exact: true }).click();
+      await expect(dialog).toBeVisible();
+      const toast = page.locator('.transcription-toast');
+      await expect(toast).toBeVisible();
+      expect(
+        await toast.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return element.contains(
+            document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+          );
+        }),
+      ).toBe(true);
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-form-${locale}-validation.png`),
+        animations: 'disabled',
+      });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-form-${locale}-validation-dark.png`),
+        animations: 'disabled',
+      });
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      await toast.locator('button').last().click();
+      expect(fs.readdirSync(parent)).toEqual([]);
+      await dialog
+        .getByLabel(labels.name)
+        .fill(locale === 'zh-CN' ? '合成田野项目' : 'Synthetic fieldwork');
+      await stubFolderDialog(app, parent);
+      await dialog.getByRole('button', { name: labels.choose, exact: true }).click();
+      const object = dialog.getByRole('combobox', { name: labels.object, exact: true });
+      await object.fill(labels.query);
+      await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+      await object.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
+      await expect(
+        dialog.getByRole('option', { name: locale === 'zh-CN' ? '日语' : 'Japanese', exact: true }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-form-${locale}-languages.png`),
+        animations: 'disabled',
+      });
+      const objectGroup = dialog.getByRole('region', { name: labels.object });
+      const spelling = objectGroup.locator('select');
+      await expect(spelling).toHaveValue('');
+      await spelling.selectOption({ index: 1 });
+      const working = dialog.getByRole('combobox', { name: labels.working, exact: true });
+      await working.fill(labels.query);
+      await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+      await object.fill('synthetic-language-not-in-catalog');
+      await dialog.getByRole('button', { name: labels.register, exact: true }).click();
+      const registration = page.getByRole('dialog', { name: labels.registerTitle, exact: true });
+      await registration.getByRole('button', { name: labels.registerTitle, exact: true }).click();
+      await expect(page.locator('.transcription-toast')).toBeVisible();
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-form-${locale}-registration.png`),
+        animations: 'disabled',
+      });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-form-${locale}-registration-dark.png`),
+        animations: 'disabled',
+      });
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      await page.locator('.transcription-toast button').last().click();
+      await registration
+        .getByLabel(labels.languageName)
+        .fill(locale === 'zh-CN' ? '卡朗语合成示例' : 'Synthetic Karang');
+      await registration.getByRole('button', { name: labels.registerTitle, exact: true }).click();
+      dialog = page.getByRole('dialog', { name: labels.title, exact: true });
+      await expect(
+        dialog.getByRole('combobox', { name: labels.object, exact: true }),
+      ).toBeFocused();
+      await page.keyboard.press('Escape'); // closes only the active language list
+      await expect(dialog).toBeVisible();
+      expect(fs.readdirSync(parent)).toEqual([]);
+      expect(fs.existsSync(path.join(profile, 'preferences', 'project-creations'))).toBe(false);
+      await dialog.locator('.creation-dialog-body').evaluate((body) => {
+        body.scrollTop = 0;
+      });
+      const metrics = await dialog.evaluate((element) => {
+        const header = element.querySelector('.creation-dialog-header')!;
+        const body = element.querySelector('.creation-dialog-body')!;
+        const title = element.querySelector('.dialog-shell__title')!;
+        const input = element.querySelector('input')!;
+        const button = element.querySelector('.creation-dialog-footer button') as HTMLButtonElement;
+        return {
+          width: element.getBoundingClientRect().width,
+          headerPadding: getComputedStyle(header).padding,
+          bodyPadding: getComputedStyle(body).padding,
+          titleSize: getComputedStyle(title).fontSize,
+          titleLine: getComputedStyle(title).lineHeight,
+          inputHeight: input.getBoundingClientRect().height,
+          buttonHeight: button.getBoundingClientRect().height,
+          buttonDisabled: button.disabled,
+          scrollTop: body.scrollTop,
+        };
+      });
+      fs.writeFileSync(
+        path.resolve(`test-results/creation-form-${locale}-metrics.json`),
+        JSON.stringify(metrics, null, 2),
+      );
+      expect(metrics.width).toBe(480);
+      expect(metrics.titleSize).toBe('16px');
+      expect(metrics.titleLine).toBe('24px');
+      expect(metrics.inputHeight).toBe(32);
+      expect(metrics.buttonHeight).toBe(32);
+      expect(metrics.buttonDisabled).toBe(false);
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-form-${locale}-light.png`),
+        animations: 'disabled',
+      });
+      const window = await app.browserWindow(page);
+      await window.evaluate((win) => win.setContentSize(960, 760));
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      const narrowWorking = dialog.getByRole('combobox', { name: labels.working, exact: true });
+      const anchor = await dialog
+        .locator('.creation-dialog-body')
+        .evaluate((body) => body.scrollTop);
+      await narrowWorking.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
+      const candidate = dialog.getByRole('option', {
+        name: locale === 'zh-CN' ? '日语' : 'Japanese',
+        exact: true,
+      });
+      await expect(candidate).toBeInViewport();
+      await expect(
+        dialog.getByRole('button', { name: labels.register, exact: true }),
+      ).toBeInViewport();
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-form-${locale}-working-narrow.png`),
+        animations: 'disabled',
+      });
+      const popupBottom = await dialog
+        .locator('.creation-language-popover')
+        .evaluate((element) => element.getBoundingClientRect().bottom);
+      const footerTop = await dialog
+        .locator('.creation-dialog-footer')
+        .evaluate((element) => element.getBoundingClientRect().top);
+      expect(popupBottom).toBeLessThanOrEqual(footerTop);
+      await narrowWorking.press('Enter');
+      await expect(
+        dialog
+          .getByRole('region', { name: labels.working })
+          .getByText(locale === 'zh-CN' ? '日语' : 'Japanese', { exact: true }),
+      ).toBeVisible();
+      await narrowWorking.press('Escape');
+      await expect
+        .poll(() => dialog.locator('.creation-dialog-body').evaluate((body) => body.scrollTop))
+        .toBe(anchor);
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-form-${locale}-dark-narrow.png`),
+        animations: 'disabled',
+      });
+      const bounds = await dialog.boundingBox();
+      expect(bounds!.height).toBeLessThanOrEqual(760 * 0.85 + 2);
+      await dialog.getByRole('button', { name: labels.cancel, exact: true }).click();
+      expect(fs.readdirSync(parent)).toEqual([]);
+      await page.getByRole('button', { name: labels.title, exact: true }).click();
+      dialog = page.getByRole('dialog', { name: labels.title, exact: true });
+      await expect(dialog.getByLabel(labels.name)).toHaveValue('');
+      // Re-enter the complete form; cancelled language drafts did not become project data.
+      const name = locale === 'zh-CN' ? '已创建的合成项目' : 'Created synthetic project';
+      await dialog.getByLabel(labels.name).fill(name);
+      await dialog.getByRole('button', { name: labels.choose, exact: true }).click();
+      for (const role of [labels.object, labels.working]) {
+        await dialog.getByRole('combobox', { name: role, exact: true }).fill(labels.query);
+        await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+      }
+      await dialog
+        .getByRole('region', { name: labels.object })
+        .locator('select')
+        .selectOption({ index: 1 });
+      await dialog.getByRole('button', { name: labels.create, exact: true }).click();
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
+      const folder = path.join(parent, name);
+      expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
+      await app.close();
+      app = await launch('creation-form-reopen', profile, undefined, undefined, locale, entry);
+      page = await app.firstWindow();
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
+      // Separate synthetic response proves the unknown/active-creator shell without claiming a real crash.
+      await app.close();
+      app = await launch(
+        'creation-form-status',
+        path.join(root, 'status-profile'),
+        undefined,
+        undefined,
+        locale,
+        entry,
+      );
+      page = await app.firstWindow();
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(960, 760));
+      await app.evaluate((main) => {
+        const { ipcMain } = main as unknown as {
+          ipcMain: {
+            removeHandler: (channel: string) => void;
+            handle: (channel: string, reply: () => unknown) => void;
+          };
+        };
+        ipcMain.removeHandler('desktop:create-configured-project');
+        ipcMain.handle('desktop:create-configured-project', () => ({
+          state: 'unknown',
+          reason: 'creator-busy',
+        }));
+      });
+      await page.getByRole('button', { name: labels.title, exact: true }).click();
+      dialog = page.getByRole('dialog', { name: labels.title, exact: true });
+      await dialog.getByLabel(labels.name).fill(name);
+      await stubFolderDialog(app, parent);
+      await dialog.getByRole('button', { name: labels.choose, exact: true }).click();
+      for (const role of [labels.object, labels.working]) {
+        await dialog.getByRole('combobox', { name: role, exact: true }).fill(labels.query);
+        await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+      }
+      await dialog.getByRole('button', { name: labels.create, exact: true }).click();
+      await expect(
+        page.getByRole('button', {
+          name: locale === 'zh-CN' ? '放弃本次创建' : 'Abandon this creation',
+        }),
+      ).toBeDisabled();
+      await page.screenshot({
+        path: path.resolve(`test-results/creation-form-${locale}-unknown-active.png`),
+        animations: 'disabled',
+      });
+    } finally {
+      await app.close();
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(output, { recursive: true, force: true });
+    }
+  });
+}

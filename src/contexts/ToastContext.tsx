@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useRef } from 'react';
 import { ToastStack } from '../components/ToastStack';
+import { ToastPresentation } from './ToastPresentationContext';
 import { useToastQueue } from '../hooks/useToastQueue';
 import type { SaveState } from '../hooks/transcription/transcriptionTypes';
 import type { VoiceAgentMode } from '../services/VoiceAgentService';
@@ -294,8 +295,17 @@ function ToastProviderRoot({ children }: Props) {
       if (state.kind === 'error') {
         const normalized = normalizeErrorToast(locale, state);
         if (state.actionLabel !== undefined && state.actionLabel !== '' && state.onAction) {
-          push({ id: nextId(), key: SAVE_TOAST_KEY, ...normalized, exiting: false,
-            actionLabel: state.actionLabel, onAction: state.onAction }, 0);
+          push(
+            {
+              id: nextId(),
+              key: SAVE_TOAST_KEY,
+              ...normalized,
+              exiting: false,
+              actionLabel: state.actionLabel,
+              onAction: state.onAction,
+            },
+            0,
+          );
           return;
         }
         showToast(normalized.message, normalized.variant, undefined, SAVE_TOAST_KEY);
@@ -329,13 +339,18 @@ function ToastProviderRoot({ children }: Props) {
 
   return (
     <ToastContext.Provider value={value}>
-      {children}
-      <ToastStack
-        items={items}
-        dismissLabel={t(locale, 'transcription.toast.dismiss')}
-        onDismiss={dismiss}
-        onPausedChange={setPaused}
-      />
+      <ToastPresentation
+        feedback={
+          <ToastStack
+            items={items}
+            dismissLabel={t(locale, 'transcription.toast.dismiss')}
+            onDismiss={dismiss}
+            onPausedChange={setPaused}
+          />
+        }
+      >
+        {children}
+      </ToastPresentation>
     </ToastContext.Provider>
   );
 }

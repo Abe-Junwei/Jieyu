@@ -15,6 +15,7 @@ import { DialogOverlay } from './DialogOverlay';
 import { DialogShell } from './DialogShell';
 import { joinClassNames } from './classNames';
 import { useFocusTrap } from '~/hooks/ui/useFocusTrap';
+import { ModalToastHost } from '../../contexts/ToastPresentationContext';
 
 interface ModalPanelProps {
   /** 是否显示 | Whether the modal is open */
@@ -154,6 +155,7 @@ export function ModalPanel({
           onMouseDown={(e) => e.stopPropagation()}
         >
           {children}
+          <ModalToastHost />
         </div>
       </DialogOverlay>,
       document.body,
@@ -189,6 +191,7 @@ export function ModalPanel({
         onMouseDown={(e) => e.stopPropagation()}
       >
         {children}
+        <ModalToastHost />
       </DialogShell>
     </DialogOverlay>,
     document.body,

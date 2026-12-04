@@ -10,7 +10,13 @@ import type {
   ProjectCreationResult,
   CreatedProjectOpen,
 } from './projectCreationTypes';
+import type { CreationCatalogPage } from './creationCatalogTypes';
 export interface DesktopReadHost {
+  searchCreationLanguages?(input: {
+    query: string;
+    locale: string;
+    offset?: number;
+  }): Promise<CreationCatalogPage>;
   chooseProjectCreationParent?(expectedSessionId: string | null): Promise<ProjectCreationLocation>;
   createConfiguredProject?(
     grantId: string,

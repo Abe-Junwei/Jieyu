@@ -1,10 +1,12 @@
 import { BrowserWindow, dialog, ipcMain } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
+import { CreationCatalog } from '../src/desktop/creationCatalog';
 import { ProjectCreationHost } from '../src/desktop/projectCreationHost';
 import { runProjectCreation } from './projectCreationProcess';
 
 export function registerProjectCreationIpc(
   root: string,
+  assetsRoot: string,
   trusted: (event: IpcMainInvokeEvent) => boolean,
   onOpened: (sessionId: string) => void,
   rememberOpened: (opened: {
@@ -41,6 +43,14 @@ export function registerProjectCreationIpc(
       return run(owner, ...args);
     });
   };
+  const catalog = new CreationCatalog(assetsRoot);
+  register('creation-catalog', async (_owner, input) => {
+    try {
+      return await catalog.search(input);
+    } catch {
+      throw new Error('creation catalog unavailable');
+    }
+  });
   register('choose-creation-parent', (owner, sessionId) => host.choose(owner, sessionId));
   register('create-configured-project', (owner, grant, fields) =>
     host.submit(owner, grant, fields),
