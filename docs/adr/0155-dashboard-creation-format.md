@@ -265,4 +265,8 @@ dailyBackup继续走JYM导出／导入，备份在项目外；恢复旧版本包
 
 ## 实施验证补记（2026-12-04）
 
-正式37实现见PR [#717](https://github.com/Abe-Junwei/Jieyu/pull/717)，没有历史迁移。实际better-sqlite3写入／重开、跨对象历史与创建中断恢复均通过；全量Vitest8847项通过（61项既有条件／性能跳过），其中项目seed另在原生harness执行。macOS arm64未签名electron-builder目录产物中，真实app.asar／原生模块的中英配置创建、未知查证与重启读回2项通过；三平台创建宿主由PR矩阵验证。UI flag默认false，数据格式不随flag回退。D01／D02与原路线图在全部CI退出后统一销账。
+正式37已随PR [#717](https://github.com/Abe-Junwei/Jieyu/pull/717)合并（dfa94c2b，最终提交e014a6b2），没有历史迁移。真实better-sqlite3写入／重开、包与备份、跨对象基础历史、创建发布与中断恢复通过；[CI质量门](https://github.com/Abe-Junwei/Jieyu/actions/runs/47394228402)为8848项通过／62项既有条件跳过，项目文件脚本亦通过。本地额外含纵向视图组的全量8894项通过／60项条件跳过；旧网页包体积探针在其legacy产物前提下实测通过，之后恢复默认桌面构建。
+
+[完整Electron CI](https://github.com/Abe-Junwei/Jieyu/actions/runs/47394228391)为223项通过／6项条件跳过，Dashboard开启组7项通过；Windows／macOS／Linux各通过中英创建和15停点进程恢复。[Chromium常规与审计组](https://github.com/Abe-Junwei/Jieyu/actions/runs/47394228413)通过。最终产品代码ab86dfd3的macOS arm64未签名目录包中，真实app.asar／原生模块的中英创建、未知关闭与重开，以及口译目标多工作语言／必填值0／取消还焦点，共3项通过（18.9s）；后续仅调整真实刷盘集成测试预算。没有增加跳过或重试，不承诺断电及Windows／Linux安装包验收。
+
+独立UI Finish-Gate已审范围PASS。D01／D02及旧路径按[销账账本](../execution/governance/project-workspace-forwarded-scope.md)退出，完成SDD依ADR-0051删除；共享双视图规则留在[设计系统](../../design/jieyu-paper/DESIGN.md#项目内容双视图)。UI flag默认false，放量仍按自用观察规则；格式与业务准入不随flag回退。层完整元数据、正文语言范围及历史面板仍属后续片，不以基础表／历史内核冒充交付。
