@@ -135,6 +135,7 @@ describe('desktop operation contract', () => {
       'units.clearAlignmentPreview',
       'units.clearAlignment',
       'manuscripts.createText',
+      'manuscripts.createConfigured',
       'manuscripts.attachMediaPreview',
       'manuscripts.attachMedia',
       'manuscripts.detachMedia',

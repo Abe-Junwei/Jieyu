@@ -1,0 +1,118 @@
+import type Database from 'better-sqlite3';
+import { ensureProjectLanguage, type LanguageEnsure } from './catalog';
+
+type SqliteDatabase = InstanceType<typeof Database>;
+export interface LanguageSelection {
+  languageId: string;
+  orthographyId: string | null;
+}
+export interface InlineLanguage {
+  draftId: string;
+  definition: Omit<LanguageEnsure, 'id'>;
+}
+export interface CreationLanguages {
+  objectLanguages: LanguageSelection[];
+  workingLanguages: LanguageSelection[];
+  newLanguages: InlineLanguage[];
+}
+
+/** Called inside creation's transaction, after receipt replay has been checked. */
+export function prepareCreationLanguages(db: SqliteDatabase, input: CreationLanguages) {
+  const used = new Set(
+    [...input.objectLanguages, ...input.workingLanguages].map((row) => row.languageId),
+  );
+  const identities = new Map<string, string>();
+  for (const registration of input.newLanguages) {
+    if (!used.has(registration.draftId)) throw new Error('unused language registration');
+    if (identities.has(registration.draftId))
+      throw new Error('language draft identity is duplicated');
+    const definition = registration.definition;
+    const language = ensureProjectLanguage(db, {
+      ...definition,
+      ...(definition.iso6393 === undefined && definition.glottocode === undefined
+        ? { id: registration.draftId }
+        : {}),
+    });
+    if (
+      language.id !== registration.draftId &&
+      db.prepare('SELECT id FROM languages WHERE id=?').get(registration.draftId) !== undefined
+    )
+      throw new Error('language draft identity conflicts');
+    identities.set(registration.draftId, language.id);
+  }
+  const resolve = (members: LanguageSelection[]) => {
+    if (members.length === 0) throw new Error('language role must not be empty');
+    const result = members.map((member) => ({
+      ...member,
+      languageId: identities.get(member.languageId) ?? member.languageId,
+    }));
+    if (new Set(result.map((row) => row.languageId)).size !== result.length)
+      throw new Error('language is duplicated in role');
+    for (const member of result) {
+      if (db.prepare('SELECT id FROM languages WHERE id=?').get(member.languageId) === undefined)
+        throw new Error('language is missing');
+      if (
+        member.orthographyId !== null &&
+        db
+          .prepare('SELECT id FROM orthographies WHERE id=? AND language_id=?')
+          .get(member.orthographyId, member.languageId) === undefined
+      )
+        throw new Error('orthography language does not match');
+    }
+    return result;
+  };
+  return {
+    objectLanguages: resolve(input.objectLanguages),
+    workingLanguages: resolve(input.workingLanguages),
+    identities,
+  };
+}
+
+export function insertProjectLanguages(
+  db: SqliteDatabase,
+  id: string,
+  lists: Omit<CreationLanguages, 'newLanguages'>,
+): void {
+  insertLists(db, 'project_languages', 'project_id', id, lists);
+}
+export function insertManuscriptLanguages(
+  db: SqliteDatabase,
+  id: string,
+  lists: Omit<CreationLanguages, 'newLanguages'>,
+): void {
+  insertLists(db, 'manuscript_languages', 'manuscript_id', id, lists);
+}
+function insertLists(
+  db: SqliteDatabase,
+  table: 'project_languages' | 'manuscript_languages',
+  owner: 'project_id' | 'manuscript_id',
+  id: string,
+  lists: Omit<CreationLanguages, 'newLanguages'>,
+) {
+  const insert = db.prepare(
+    `INSERT INTO ${table} (${owner},role,language_id,orthography_id,sort_order) VALUES (?,?,?,?,?)`,
+  );
+  for (const [role, members] of [
+    ['object', lists.objectLanguages],
+    ['working', lists.workingLanguages],
+  ] as const) {
+    if (members.length === 0) throw new Error('language role must not be empty');
+    members.forEach((member, order) =>
+      insert.run(id, role, member.languageId, member.orthographyId, order),
+    );
+    const stored = db
+      .prepare(
+        `SELECT language_id AS languageId,orthography_id AS orthographyId FROM ${table} WHERE ${owner}=? AND role=? ORDER BY sort_order`,
+      )
+      .all(id, role) as LanguageSelection[];
+    if (
+      stored.length !== members.length ||
+      stored.some(
+        (row, index) =>
+          row.languageId !== members[index]?.languageId ||
+          row.orthographyId !== members[index]?.orthographyId,
+      )
+    )
+      throw new Error('language list readback failed');
+  }
+}

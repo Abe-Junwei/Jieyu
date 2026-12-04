@@ -1,3 +1,4 @@
+import { createConfiguredManuscript } from './projectCreation';
 import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
 import { previewAttachMedia, attachManuscriptMedia } from './manuscriptMedia';
@@ -284,6 +285,7 @@ const EDIT_METHODS = {
   createUntimed: 'units.createUntimed',
   saveAndNext: 'units.saveAndNext',
   createText: 'manuscripts.createText',
+  createConfigured: 'manuscripts.createConfigured',
   reorder: 'units.reorder',
   detachMedia: 'manuscripts.detachMedia',
   attachMedia: 'manuscripts.attachMedia',
@@ -1864,6 +1866,12 @@ const operationHandlers = {
   'media.listDeleted': {
     run: (ctx: ContractCtx) => listDeletedMedia(ctx.db),
   },
+  'manuscripts.createConfigured': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.createConfigured']['check']>,
+    ) => createConfiguredManuscript(ctx.db, input),
+  },
   'manuscripts.createText': {
     run: (
       ctx: ContractCtx,
@@ -1872,7 +1880,12 @@ const operationHandlers = {
       const { operationId, ...payload } = input;
       return withEditReceipt(
         ctx.db,
-        { operationId: operationId ?? crypto.randomUUID(), kind: 'createText', payload, manuscriptId: (value) => value.id },
+        {
+          operationId: operationId ?? crypto.randomUUID(),
+          kind: 'createText',
+          payload,
+          manuscriptId: (value) => value.id,
+        },
         () => createManuscript(ctx.db, { title: input.title, mediaId: null }),
       );
     },

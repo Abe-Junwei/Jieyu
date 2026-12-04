@@ -80,7 +80,7 @@ export function listManuscripts(db: SqliteDatabase): Manuscript[] {
   const rows = db
     .prepare(
       `SELECT ${MANUSCRIPT_COLUMNS},
-         id IN (SELECT manuscript_id FROM edit_receipts WHERE kind = 'createText') AS text_origin
+         id IN (SELECT manuscript_id FROM edit_receipts WHERE kind = 'createText' OR (kind = 'createConfigured' AND json_extract(result_json, '$.mode') = 'text')) AS text_origin
        FROM manuscripts WHERE deleted_at IS NULL ORDER BY created_at, id`,
     )
     .all() as ManuscriptRow[];

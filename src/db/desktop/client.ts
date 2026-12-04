@@ -1,3 +1,4 @@
+import type { ConfiguredManuscriptInput } from './projectCreation';
 import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
 import type { UntimedCreateInput } from './unitUntimedCreate';
@@ -54,7 +55,8 @@ type EditMethod =
   | 'units.createUntimed'
   | 'manuscripts.attachMedia'
   | 'units.saveAndNext'
-  | 'manuscripts.createText';
+  | 'manuscripts.createText'
+  | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'notes.editUnits': 'notes',
@@ -85,6 +87,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'manuscripts.attachMedia': 'attachMedia',
   'units.saveAndNext': 'saveAndNext',
   'manuscripts.createText': 'createText',
+  'manuscripts.createConfigured': 'createConfigured',
   'manuscripts.detachMedia': 'detachMedia',
 };
 
@@ -136,6 +139,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
     createMedia: (sessionId: string, input: MediaCreate) => once(sessionId, 'media.create', input),
     registerRecording: (sessionId: string, input: RecordingRegistration) =>
       once(sessionId, 'recordings.register', input),
+    createConfiguredManuscript: (
+      sessionId: string,
+      input: Omit<ConfiguredManuscriptInput, 'operationId' | 'encodingVersion'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.createConfigured', { ...input }, operationId),
     createTextManuscript: (
       sessionId: string,
       title: Record<string, string>,

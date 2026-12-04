@@ -1,3 +1,9 @@
+import type {
+  ConfiguredProjectInput,
+  ConfiguredManuscriptInput,
+  ConfiguredManuscriptResult,
+} from './projectCreation';
+import type { CreationLanguages, InlineLanguage, LanguageSelection } from './projectLanguages';
 import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
 import type { previewAttachMedia } from './manuscriptMedia';
@@ -248,6 +254,174 @@ function layerLanguageMembers(value: unknown): NonNullable<LayerCreate['language
         : {}),
     };
   });
+}
+
+function configuredId(value: unknown, name: string): string {
+  const id = requiredString(value, name);
+  if (id.trim().length === 0) throw new Error(`${name} is empty`);
+  return id;
+}
+function configuredName(value: unknown, name: string): Record<string, string> {
+  const entries = Object.entries(stringMap(value, name))
+    .filter(([, text]) => text.trim().length > 0)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  if (entries.length === 0 || entries.some(([key]) => key.trim().length === 0))
+    throw new Error(`${name} is empty`);
+  return Object.fromEntries(entries.map(([key, text]) => [key, text.trim().normalize('NFC')]));
+}
+function configuredMembers(value: unknown): LanguageSelection[] {
+  const members = layerLanguageMembers(value).map((row) => ({
+    languageId: configuredId(row.languageId, 'languageId'),
+    orthographyId: row.orthographyId ?? null,
+  }));
+  if (members.length === 0) throw new Error('language role must not be empty');
+  if (new Set(members.map((row) => row.languageId)).size !== members.length)
+    throw new Error('language is duplicated in role');
+  return members;
+}
+function configuredCode(value: unknown, name: 'iso6393' | 'glottocode'): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string') throw new Error(`${name} is invalid`);
+  const code = value.trim().toLowerCase();
+  if (code.length === 0) return undefined;
+  if (!(name === 'iso6393' ? /^[a-z]{3}$/ : /^[a-z]{4}\d{4}$/).test(code))
+    throw new Error(`${name} is invalid`);
+  return code;
+}
+function creationFieldValues(value: unknown): Record<string, unknown> {
+  const fields = value === undefined ? {} : fieldValueMap(value);
+  const path = new Set<object>();
+  const visit = (item: unknown): void => {
+    if (item === null || typeof item === 'string' || typeof item === 'boolean') return;
+    if (typeof item === 'number' && Number.isFinite(item)) return;
+    if (typeof item !== 'object' || path.has(item))
+      throw new Error('creation field values must be JSON');
+    if (
+      !Array.isArray(item) &&
+      Object.getPrototypeOf(item) !== Object.prototype &&
+      Object.getPrototypeOf(item) !== null
+    )
+      throw new Error('creation field values must be JSON');
+    path.add(item);
+    for (const child of Array.isArray(item) ? item : Object.values(item)) visit(child);
+    path.delete(item);
+  };
+  visit(fields);
+  return JSON.parse(JSON.stringify(fields)) as Record<string, unknown>;
+}
+
+function configuredLanguages(input: Record<string, unknown>): CreationLanguages {
+  const registrations = input.newLanguages ?? [];
+  if (!Array.isArray(registrations)) throw new Error('newLanguages must be a list');
+  const newLanguages: InlineLanguage[] = registrations.map((item: unknown) => {
+    const row = objectArg(item);
+    knownKeys(row, ['draftId', 'definition']);
+    const definition = objectArg(row.definition);
+    knownKeys(definition, [
+      'name',
+      'sourceType',
+      'iso6393',
+      'glottocode',
+      'aliases',
+      'fieldValues',
+    ]);
+    if ('aliases' in definition && !Array.isArray(definition.aliases))
+      throw new Error('language aliases must be a list');
+    if (Array.isArray(definition.aliases))
+      for (const alias of definition.aliases) knownKeys(objectArg(alias), ['alias', 'aliasType']);
+    const iso6393 = configuredCode(definition.iso6393, 'iso6393');
+    const glottocode = configuredCode(definition.glottocode, 'glottocode');
+    const { iso6393: _rawIso, glottocode: _rawGlottocode, ...fields } = definition;
+    const normalized = languageEnsure({
+      ...fields,
+      ...(iso6393 === undefined ? {} : { iso6393 }),
+      ...(glottocode === undefined ? {} : { glottocode }),
+    });
+    return {
+      draftId: configuredId(row.draftId, 'draftId'),
+      definition: {
+        ...normalized,
+        name: configuredName(definition.name, 'language name'),
+        aliases: (normalized.aliases ?? []).map((alias) => ({
+          ...alias,
+          alias: alias.alias.trim().normalize('NFC'),
+        })),
+        fieldValues: creationFieldValues(definition.fieldValues),
+      },
+    };
+  });
+  return {
+    objectLanguages: configuredMembers(input.objectLanguages),
+    workingLanguages: configuredMembers(input.workingLanguages),
+    newLanguages,
+  };
+}
+function creationEncoding(input: Record<string, unknown>): 1 {
+  if (input.encodingVersion !== undefined && input.encodingVersion !== 1)
+    throw new Error('creation encoding version is unsupported');
+  return 1;
+}
+export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
+  const input = objectArg(raw);
+  knownKeys(input, [
+    'encodingVersion',
+    'projectId',
+    'authorizedTarget',
+    'operationId',
+    'title',
+    'objectLanguages',
+    'workingLanguages',
+    'newLanguages',
+    'fieldValues',
+  ]);
+  return {
+    encodingVersion: creationEncoding(input),
+    projectId: configuredId(input.projectId, 'projectId'),
+    authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
+    operationId: configuredId(input.operationId, 'operationId'),
+    title: configuredName(input.title, 'title'),
+    ...configuredLanguages(input),
+    fieldValues: creationFieldValues(input.fieldValues),
+  };
+}
+export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInput {
+  const input = objectArg(raw);
+  knownKeys(input, [
+    'encodingVersion',
+    'operationId',
+    'title',
+    'mode',
+    'mediaId',
+    'layerName',
+    'defaultLanguageId',
+    'objectLanguages',
+    'workingLanguages',
+    'newLanguages',
+    'fieldValues',
+    'layerFieldValues',
+  ]);
+  if (input.mode !== 'text' && input.mode !== 'recording')
+    throw new Error('creation media mode is invalid');
+  if (input.mode === 'text' && input.mediaId !== undefined && input.mediaId !== null)
+    throw new Error('text manuscript cannot have a recording');
+  const lists = configuredLanguages(input);
+  const defaultLanguageId = configuredId(input.defaultLanguageId, 'defaultLanguageId');
+  if (!lists.objectLanguages.some((row) => row.languageId === defaultLanguageId))
+    throw new Error('default language is not an object language');
+  return {
+    encodingVersion: creationEncoding(input),
+    ...('operationId' in input
+      ? { operationId: configuredId(input.operationId, 'operationId') }
+      : {}),
+    title: configuredName(input.title, 'title'),
+    mode: input.mode,
+    mediaId: input.mode === 'recording' ? configuredId(input.mediaId, 'mediaId') : null,
+    layerName: configuredName(input.layerName, 'layerName'),
+    defaultLanguageId,
+    ...lists,
+    fieldValues: creationFieldValues(input.fieldValues),
+    layerFieldValues: creationFieldValues(input.layerFieldValues),
+  };
 }
 
 function checkLayerCreate(input: Record<string, unknown>): LayerCreate {
@@ -1282,6 +1456,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'createUntimed',
   'saveAndNext',
   'createText',
+  'createConfigured',
   'reorder',
   'assignTime',
   'clearAlignment',
@@ -2482,6 +2657,11 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
+  'manuscripts.createConfigured': spec<
+    'keep',
+    ConfiguredManuscriptInput,
+    ConfiguredManuscriptResult
+  >('keep', checkConfiguredManuscript),
   'manuscripts.createText': spec<
     'keep',
     { title: Record<string, string>; operationId?: string },

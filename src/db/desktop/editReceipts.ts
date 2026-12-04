@@ -5,6 +5,7 @@ import { getProjectIdentity } from './projectIdentity';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
+/** Kinds exposed by units.inspectEdit; private host receipt kinds stay outside this union. */
 export type EditReceiptKind =
   | 'viewText'
   | 'notes'
@@ -36,7 +37,8 @@ export type EditReceiptKind =
   | 'reorder'
   | 'attachMedia'
   | 'saveAndNext'
-  | 'createText';
+  | 'createText'
+  | 'createConfigured';
 
 export type EditInspection =
   { status: 'committed'; result: unknown } | { status: 'not-submitted' } | { status: 'conflict' };
@@ -53,7 +55,7 @@ function stable(value: unknown): string {
 }
 
 /** kind + payload without the operation id. */
-export function editDigest(kind: EditReceiptKind, payload: Record<string, unknown>): string {
+export function editDigest(kind: string, payload: Record<string, unknown>): string {
   const { operationId: _ignored, ...rest } = payload;
   return createHash('sha256')
     .update(`${kind}\n${stable(rest)}`)
@@ -74,11 +76,7 @@ function receiptOf(db: SqliteDatabase, operationId: string): ReceiptRow | undefi
     .get(operationId) as ReceiptRow | undefined;
 }
 
-function receiptContext(
-  db: SqliteDatabase,
-  kind: EditReceiptKind,
-  payload: Record<string, unknown>,
-) {
+function receiptContext(db: SqliteDatabase, kind: string, payload: Record<string, unknown>) {
   if (DESKTOP_PROJECT_USER_VERSION < 37)
     return { projectId: undefined, digest: editDigest(kind, payload) };
   const projectId = getProjectIdentity(db)?.id;
@@ -95,7 +93,7 @@ export function withEditReceipt<T>(
   db: SqliteDatabase,
   receipt: {
     operationId: string | undefined;
-    kind: EditReceiptKind;
+    kind: string;
     payload: Record<string, unknown>;
     manuscriptId: (value: T) => string | null;
   },
@@ -138,7 +136,7 @@ export function withEditReceipt<T>(
 
 export function inspectEditReceipt(
   db: SqliteDatabase,
-  input: { operationId: string; kind: EditReceiptKind; payload: Record<string, unknown> },
+  input: { operationId: string; kind: string; payload: Record<string, unknown> },
 ): EditInspection {
   const row = receiptOf(db, input.operationId);
   if (row === undefined) return { status: 'not-submitted' };
