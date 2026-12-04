@@ -9,7 +9,7 @@ const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-1 project creation form ${locale}`, async () => {
     test.setTimeout(150_000);
-    const root = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-creation-form-')));
+    const root = fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-creation-form-')));
     const output = path.resolve('tmp', `creation-form-${randomUUID()}`);
     const profile = path.join(root, 'profile');
     const parent = path.join(root, 'projects');

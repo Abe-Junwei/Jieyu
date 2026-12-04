@@ -22,7 +22,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-1 native creation host grants, creates and reopens ${locale}`, async () => {
     const fields = { ...baseFields, title: { und: locale === 'zh-CN' ? '田野记录' : 'Fieldwork' } };
     test.setTimeout(150_000);
-    const root = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-native-grant-')));
+    const root = fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-native-grant-')));
     const parent = path.join(root, 'projects');
     fs.mkdirSync(parent);
     const validationProfile = path.join(root, 'validationProfile');

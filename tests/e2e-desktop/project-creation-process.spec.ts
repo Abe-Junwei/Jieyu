@@ -26,7 +26,7 @@ type NativeHost = {
 // Build the isolated fault harness against the same production DDL and storage driver.
 test('1d-1 native creation process publishes and recovers after SIGKILL', async () => {
   test.setTimeout(150_000);
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-native-creation-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-native-creation-')));
   const output = path.resolve('electron/dist', `.creation-test-${randomUUID()}`);
   await build({
     configFile: false,
