@@ -1,3 +1,5 @@
+import { DesktopTextDraftQueue } from './desktopTextDraftQueue';
+import { useDesktopTextInputGroups } from './useDesktopTextInputGroups';
 import { useEffect, useRef } from 'react';
 
 const IDLE_MS = 500;
@@ -5,6 +7,8 @@ const CAP_MS = 5000;
 
 /** Idle and capped save triggers for one dirty draft. `onFire` runs the guard's flush. */
 export function useDesktopDraftTimers(onFire: () => void) {
+  const group = useDesktopTextInputGroups();
+  const queue = useRef(new DesktopTextDraftQueue()).current;
   const dirtySince = useRef<number | null>(null);
   const idleTimer = useRef<number | null>(null);
   const capTimer = useRef<number | null>(null);
@@ -38,5 +42,5 @@ export function useDesktopDraftTimers(onFire: () => void) {
     [],
   );
 
-  return { arm, clear };
+  return { arm, clear, group, queue };
 }

@@ -1,3 +1,19 @@
+import { replayManuscriptCreation, type ManuscriptCreationUndo } from './manuscriptCreationHistory';
+import { replayMetadata, retargetMetadataHistory, type MetadataUndo } from './projectMetadata';
+import type { MetadataSnapshot } from './metadataSnapshot';
+import {
+  readHistory,
+  readCommittedHistory,
+  editHistory,
+  resetHistory,
+  manuscriptScope,
+  rememberHistoryFrame,
+  moveHistoryFrame,
+  dropHistoryFrame,
+  clearHistory,
+  withHistoryTransaction,
+  type HistoryBook as Book,
+} from './sessionHistory';
 import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
 import { replayAttachMedia, type AttachMediaUndo } from './manuscriptMedia';
@@ -66,9 +82,11 @@ import { bindHeldAttachmentIds } from './attachments';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
-export type SessionEditResult = Unit | Unit[] | Point | Point[];
+export type SessionEditResult = Unit | Unit[] | Point | Point[] | MetadataSnapshot[];
 
 export type SessionEdit =
+  | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
+  | { kind: 'metadata'; undo: MetadataUndo }
   | { kind: 'notes'; undo: UnitNotesUndo }
   | { kind: 'certainty'; undo: CertaintyUndo }
   | { kind: 'skip'; undo: ProcessingUndo }
@@ -97,18 +115,11 @@ export type SessionEdit =
   | { kind: 'attachMedia'; undo: AttachMediaUndo }
   | { kind: 'saveAndNext'; undo: UnitNextUndo };
 
-type Frame = { edit: SessionEdit };
-type Book = { undo: Frame[]; redo: Frame[] };
-
-// ponytail: stacks are in memory. A crash drops them, and a step is not atomic with the sqlite commit. No table; this does not change user_version.
+// Session history is memory-only; a restart drops it after committed SQL has survived.
 let activeSessionId: string | undefined;
-const books = new Map<string, Map<string, Book>>();
-const lastManuscript = new Map<string, string>();
-let redoSweepDue = false;
-
 export function sessionHeldFileIds(): ReadonlySet<string> {
   const ids = new Set<string>();
-  for (const session of books.values()) {
+  for (const session of readCommittedHistory().books.values()) {
     for (const book of session.values()) {
       for (const frame of [...book.undo, ...book.redo]) {
         for (const id of fileIdsOf(frame.edit)) ids.add(id);
@@ -123,18 +134,29 @@ bindHeldAttachmentIds(sessionHeldFileIds);
 /** Attach and detach keep this stack. Fold the live clips into snapshots that redo would restore. */
 export function noteLiveUnitAudios(db: SqliteDatabase, unitId: string): void {
   if (activeSessionId === undefined || readStoredUnit(db, unitId) === null) return;
-  const session = books.get(activeSessionId);
+  const session = editHistory().books.get(activeSessionId);
   if (session === undefined) return;
   const live = readRemovedUnit(db, unitId);
+  const changed = new Set<string>();
   for (const book of session.values()) {
     for (const frame of [...book.undo, ...book.redo]) {
-      for (const tree of snapshotTrees(frame.edit)) patchLiveAudios(tree, live);
+      for (const tree of snapshotTrees(frame.edit)) {
+        if (patchLiveAudios(tree, live)) changed.add(frame.frameId);
+      }
     }
+  }
+  for (const book of session.values()) {
+    if ([...book.undo, ...book.redo].some((frame) => changed.has(frame.frameId)))
+      book.revision += 1;
   }
 }
 
 function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
   switch (edit.kind) {
+    case 'manuscriptCreate':
+      return [];
+    case 'metadata':
+      return [];
     case 'saveAndNext':
       return edit.undo.created.trees;
     case 'createUntimed':
@@ -173,8 +195,9 @@ function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
   }
 }
 
-function patchLiveAudios(tree: RemovedUnit, live: RemovedUnit): void {
-  if (tree.unit.id !== live.unit.id) return;
+function patchLiveAudios(tree: RemovedUnit, live: RemovedUnit): boolean {
+  if (tree.unit.id !== live.unit.id) return false;
+  const before = JSON.stringify([tree.texts, tree.audios]);
   const needed = new Set(live.audios.map((row) => row.unit_text_id));
   const have = new Set(tree.texts.map((row) => row.id));
   for (const row of live.texts) {
@@ -186,11 +209,13 @@ function patchLiveAudios(tree: RemovedUnit, live: RemovedUnit): void {
     return !carried || still.has(row.id);
   });
   tree.audios = live.audios.map((row) => ({ ...row }));
+  return before !== JSON.stringify([tree.texts, tree.audios]);
 }
 
 export function consumeRedoSweep(): boolean {
-  const due = redoSweepDue;
-  redoSweepDue = false;
+  const state = editHistory();
+  const due = state.redoSweepDue;
+  state.redoSweepDue = false;
   return due;
 }
 
@@ -200,13 +225,15 @@ export function bindSessionEdit(sessionId: string): void {
 
 export function expireSessionEdit(): void {
   activeSessionId = undefined;
-  books.clear();
-  lastManuscript.clear();
-  redoSweepDue = false;
+  resetHistory();
 }
 
 function fileIdsOf(edit: SessionEdit): string[] {
   switch (edit.kind) {
+    case 'manuscriptCreate':
+      return [];
+    case 'metadata':
+      return [];
     case 'create':
     case 'delete':
       return edit.undo.tree.audios.map((row) => row.file_id);
@@ -248,14 +275,12 @@ function fileIdsOf(edit: SessionEdit): string[] {
   }
 }
 
-function redoFrames(sessionId?: string): Frame[] {
-  const sessions =
-    sessionId === undefined ? [...books.values()] : [books.get(sessionId) ?? new Map()];
-  return sessions.flatMap((session) => [...session.values()].flatMap((book) => book.redo));
-}
-
 function manuscriptOf(edit: SessionEdit): string {
   switch (edit.kind) {
+    case 'manuscriptCreate':
+      return edit.undo.manuscriptId;
+    case 'metadata':
+      return edit.undo.after[0]!.id;
     case 'clearText':
       return edit.undo.manuscriptId;
     case 'text':
@@ -294,52 +319,43 @@ function manuscriptOf(edit: SessionEdit): string {
   }
 }
 
-function bookOf(sessionId: string, manuscriptId: string): Book {
-  let session = books.get(sessionId);
-  if (!session) {
-    session = new Map();
-    books.set(sessionId, session);
-  }
-  let book = session.get(manuscriptId);
-  if (!book) {
-    book = { undo: [], redo: [] };
-    session.set(manuscriptId, book);
-  }
-  return book;
-}
-
 export function rememberSessionEdit(sessionId: string, edit: SessionEdit): void {
   if (activeSessionId !== sessionId) return;
   const manuscriptId = manuscriptOf(edit);
-  const book = bookOf(sessionId, manuscriptId);
-  book.undo.push({ edit });
-  if (book.redo.length > 0) redoSweepDue = true;
-  book.redo = [];
-  lastManuscript.set(sessionId, manuscriptId);
+  rememberHistoryFrame(sessionId, edit, [manuscriptScope(manuscriptId)], {
+    merge: (first, last) =>
+      first.kind === 'text' &&
+      last.kind === 'text' &&
+      first.undo.unitId === last.undo.unitId &&
+      first.undo.textLayerId === last.undo.textLayerId
+        ? {
+            kind: 'text',
+            undo: {
+              ...last.undo,
+              prior: first.undo.prior,
+              analysisAffected: first.undo.analysisAffected || last.undo.analysisAffected,
+            },
+          }
+        : null,
+  });
+  editHistory().lastManuscript.set(sessionId, manuscriptId);
 }
 
 export function clearSessionEdit(sessionId?: string): void {
-  if (redoFrames(sessionId).length > 0) redoSweepDue = true;
-  if (sessionId === undefined) {
-    books.clear();
-    lastManuscript.clear();
-    return;
-  }
-  books.delete(sessionId);
-  lastManuscript.delete(sessionId);
+  clearHistory(sessionId);
 }
 
 export function sessionEditManuscript(
   sessionId: string,
   manuscriptId: string | undefined,
 ): string | undefined {
-  return manuscriptId ?? lastManuscript.get(sessionId);
+  return manuscriptId ?? readHistory().lastManuscript.get(sessionId);
 }
 
 function topBook(sessionId: string, manuscriptId: string | undefined): Book | undefined {
-  const id = manuscriptId ?? lastManuscript.get(sessionId);
+  const id = manuscriptId ?? readHistory().lastManuscript.get(sessionId);
   if (id === undefined) return undefined;
-  return books.get(sessionId)?.get(id);
+  return editHistory().books.get(sessionId)?.get(manuscriptScope(id));
 }
 
 export function undoSessionEdit(
@@ -348,16 +364,18 @@ export function undoSessionEdit(
   only?: 'text',
   manuscriptId?: string,
 ): SessionEditResult {
-  const book = activeSessionId === sessionId ? topBook(sessionId, manuscriptId) : undefined;
-  const frame = book?.undo[book.undo.length - 1];
-  if (!frame || (only === 'text' && frame.edit.kind !== 'text')) {
-    throw new Error('unit text undo is empty');
-  }
-  const undone = guarded(db, () => applyUndo(db, frame.edit));
-  book.undo.pop();
-  book.redo.push(frame);
-  retargetGeneration(db, sessionId, manuscriptOf(frame.edit));
-  return undone;
+  return withHistoryTransaction(db, () => {
+    const book = activeSessionId === sessionId ? topBook(sessionId, manuscriptId) : undefined;
+    const frame = book?.undo[book.undo.length - 1];
+    if (!frame || (only === 'text' && frame.edit.kind !== 'text')) {
+      throw new Error('unit text undo is empty');
+    }
+    const undone = guarded(db, () => applyUndo(db, frame.edit));
+    moveHistoryFrame(sessionId, frame, 'undo');
+    if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
+    retargetGeneration(db, sessionId, manuscriptOf(frame.edit));
+    return undone;
+  });
 }
 
 export function redoSessionEdit(
@@ -365,14 +383,16 @@ export function redoSessionEdit(
   db: SqliteDatabase,
   manuscriptId?: string,
 ): SessionEditResult {
-  const book = activeSessionId === sessionId ? topBook(sessionId, manuscriptId) : undefined;
-  const frame = book?.redo[book.redo.length - 1];
-  if (!frame) throw new Error('unit text redo is empty');
-  const next = guarded(db, () => applyRedo(db, frame.edit));
-  book.redo.pop();
-  book.undo.push({ edit: next.edit });
-  retargetGeneration(db, sessionId, manuscriptOf(next.edit));
-  return next.value;
+  return withHistoryTransaction(db, () => {
+    const book = activeSessionId === sessionId ? topBook(sessionId, manuscriptId) : undefined;
+    const frame = book?.redo[book.redo.length - 1];
+    if (!frame) throw new Error('unit text redo is empty');
+    const next = guarded(db, () => applyRedo(db, frame.edit));
+    moveHistoryFrame(sessionId, frame, 'redo', next.edit);
+    if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
+    retargetGeneration(db, sessionId, manuscriptOf(next.edit));
+    return next.value;
+  });
 }
 
 /** ADR-0129: the step stays on its stack; only an explicit drop removes it. */
@@ -397,23 +417,31 @@ export function dropSessionEdit(
   stack: 'undo' | 'redo',
   manuscriptId?: string,
 ): boolean {
-  const book = activeSessionId === sessionId ? topBook(sessionId, manuscriptId) : undefined;
-  if (!book || book[stack].length === 0) return false;
-  book[stack].pop();
-  return true;
+  const id = manuscriptId ?? readHistory().lastManuscript.get(sessionId);
+  return activeSessionId === sessionId && id !== undefined
+    ? dropHistoryFrame(sessionId, manuscriptScope(id), stack)
+    : false;
 }
 
-function retargetGeneration(db: SqliteDatabase, sessionId: string, manuscriptId: string): void {
+export function retargetGeneration(
+  db: SqliteDatabase,
+  sessionId: string,
+  manuscriptId: string,
+): void {
   const row = db.prepare('SELECT generation FROM manuscripts WHERE id = ?').get(manuscriptId) as
     { generation: number } | undefined;
   if (!row) return;
-  const book = books.get(sessionId)?.get(manuscriptId);
+  const book = editHistory().books.get(sessionId)?.get(manuscriptScope(manuscriptId));
   if (!book) return;
   for (const frame of book.undo) stampGeneration(db, frame.edit, row.generation);
 }
 
 function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: number): void {
   switch (edit.kind) {
+    case 'manuscriptCreate':
+      return;
+    case 'metadata':
+      return;
     case 'clearText':
       return;
     case 'saveAndNext':
@@ -463,8 +491,13 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
   }
 }
 
-function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
+export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
   switch (edit.kind) {
+    case 'manuscriptCreate':
+      replayManuscriptCreation(db, edit.undo, false);
+      return [];
+    case 'metadata':
+      return replayMetadata(db, edit.undo, false);
     case 'clearText':
       return undoTextClear(db, edit.undo);
     case 'text':
@@ -529,11 +562,16 @@ function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
   }
 }
 
-function applyRedo(
+export function applyRedo(
   db: SqliteDatabase,
   edit: SessionEdit,
 ): { value: SessionEditResult; edit: SessionEdit } {
   switch (edit.kind) {
+    case 'manuscriptCreate':
+      replayManuscriptCreation(db, edit.undo, true);
+      return { value: [], edit };
+    case 'metadata':
+      return { value: replayMetadata(db, edit.undo, true), edit };
     case 'clearText': {
       const undo = redoTextClear(db, edit.undo);
       return {

@@ -20,6 +20,7 @@ import {
 } from './analysisCandidates';
 import { assertStoredCustomFields, writeUnitFieldValues } from './customFields';
 import {
+  carryUnitTextDraft,
   claimTextSave,
   finishTextSave,
   textSaveDigest,
@@ -425,6 +426,7 @@ export function updateUnitText(
     operationId?: string;
     provenanceJson?: string | null;
     resolveDraft?: { baseBody: string; currentBody: string; rawInput: string };
+    draftBasis?: { baseBody: string; rawInput?: string };
   },
   afterSnapshot?: () => void,
   remember?: (undo: UnitTextUndo) => void,
@@ -433,7 +435,7 @@ export function updateUnitText(
   const digest =
     input.operationId === undefined
       ? null
-      : textSaveDigest(input.unitId, context.textLayerId, input.text);
+      : textSaveDigest(input.unitId, context.textLayerId, input.text, input.draftBasis);
   const analysisAffected =
     context.textLayerId === context.unitLayerId && context.role === 'transcription';
   let remembered: UnitTextUndo | null = null;
@@ -450,7 +452,18 @@ export function updateUnitText(
     assertManuscriptEditable(db, input.unitId);
     const currentText = readUnitTextBody(db, context);
     const draft = readUnitTextDraft(db, input.unitId, context.textLayerId);
-    const conflict = draft !== null && draft.baseBody !== currentText.body;
+    const basis = input.draftBasis;
+    if (basis && (input.operationId === undefined || basis.baseBody !== currentText.body))
+      throw new Error('queued draft changed');
+    if (
+      basis?.rawInput !== undefined &&
+      draft &&
+      draft.baseBody !== input.text &&
+      (draft.rawInput !== basis.rawInput || draft.baseBody !== basis.baseBody)
+    )
+      throw new Error('queued draft changed');
+    const anticipating = basis !== undefined && draft?.baseBody === input.text;
+    const conflict = draft !== null && draft.baseBody !== currentText.body && !anticipating;
     if (conflict) {
       const resolve = input.resolveDraft;
       if (
@@ -567,6 +580,7 @@ export function updateUnitText(
     }
     if (input.operationId === undefined)
       consumeMatchingTextDraft(db, input.unitId, context.textLayerId, input.text);
+    carryUnitTextDraft(db, input.unitId, context.textLayerId, input.text, input.draftBasis);
     remembered = {
       unitId: input.unitId,
       textLayerId: context.textLayerId,

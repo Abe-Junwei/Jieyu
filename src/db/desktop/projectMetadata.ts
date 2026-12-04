@@ -1,0 +1,138 @@
+import type Database from 'better-sqlite3';
+import { checkMetadataUpdate } from './operationContract';
+import { editDigest, withEditReceipt } from './editReceipts';
+import { prepareCreationLanguages, type CreationLanguages } from './projectLanguages';
+import {
+  readMetadata,
+  writeMetadataSnapshot,
+  type MetadataKind,
+  type MetadataSnapshot,
+} from './metadataSnapshot';
+import { editHistory, rememberHistoryFrame, type HistoryScope } from './sessionHistory';
+
+type SqliteDatabase = InstanceType<typeof Database>;
+export interface MetadataUpdate {
+  id: string;
+  expectedRevision: number;
+  operationId: string;
+  patch: CreationLanguages & {
+    title: Record<string, string>;
+    fieldValues?: Record<string, unknown>;
+  };
+}
+export interface MetadataUndo {
+  before: MetadataSnapshot[];
+  after: MetadataSnapshot[];
+  expectedRevisions: number[];
+}
+export const metadataScope = (value: Pick<MetadataSnapshot, 'kind' | 'id'>): HistoryScope =>
+  `${value.kind}/${value.id}`;
+const content = ({ revision: _revision, ...value }: MetadataSnapshot) => value;
+
+/** Also used by the shared-frame domain fixture. Public product operations edit one object. */
+export function editMetadataBatch(
+  db: SqliteDatabase,
+  changes: { kind: MetadataKind; input: MetadataUpdate }[],
+) {
+  return db.transaction(() => {
+    const before: MetadataSnapshot[] = [];
+    const after: MetadataSnapshot[] = [];
+    const unique = new Set<string>();
+    for (const change of changes) {
+      const input = checkMetadataUpdate(change.input);
+      const current = readMetadata(db, change.kind, input.id);
+      const scope = metadataScope(current);
+      if (unique.has(scope)) throw new Error('metadata target is duplicated');
+      unique.add(scope);
+      if (current.revision !== input.expectedRevision)
+        throw new Error('metadata revision conflict');
+      const prepared = prepareCreationLanguages(db, input.patch);
+      const fields = { ...current.fieldValues, ...input.patch.fieldValues };
+      for (const [id, value] of Object.entries(fields)) if (value === null) delete fields[id];
+      const target = {
+        ...current,
+        title: { ...current.title, ...input.patch.title },
+        ...prepared,
+        fieldValues: fields,
+      };
+      // Registration identity maps are private preparation data, never part of a snapshot.
+      const saved = writeMetadataSnapshot(db, target, current);
+      before.push(current);
+      after.push(saved);
+    }
+    return {
+      before,
+      after,
+      expectedRevisions: after.map((item) => item.revision),
+    } satisfies MetadataUndo;
+  })();
+}
+export function updateMetadata(
+  db: SqliteDatabase,
+  sessionId: string,
+  kind: MetadataKind,
+  raw: unknown,
+): MetadataSnapshot {
+  const input = checkMetadataUpdate(raw);
+  return withEditReceipt(
+    db,
+    {
+      operationId: input.operationId,
+      kind: kind === 'project' ? 'projectMetadata' : 'manuscriptMetadata',
+      payload: { ...input },
+      manuscriptId: () => (kind === 'manuscript' ? input.id : null),
+    },
+    () => {
+      const undo = editMetadataBatch(db, [{ kind, input }]);
+      rememberHistoryFrame(sessionId, { kind: 'metadata', undo }, undo.after.map(metadataScope));
+      return undo.after[0]!;
+    },
+  );
+}
+
+export function replayMetadata(
+  db: SqliteDatabase,
+  undo: MetadataUndo,
+  forward: boolean,
+): MetadataSnapshot[] {
+  const expected = forward ? undo.before : undo.after;
+  const target = forward ? undo.after : undo.before;
+  const current = expected.map((item, index) => {
+    const actual = readMetadata(db, item.kind, item.id);
+    if (
+      actual.revision !== undo.expectedRevisions[index] ||
+      editDigest('metadata', content(actual)) !== editDigest('metadata', content(item))
+    )
+      throw new Error('metadata undo is stale');
+    return actual;
+  });
+  try {
+    const saved = target.map((item, index) => writeMetadataSnapshot(db, item, current[index]!));
+    undo.expectedRevisions = saved.map((item) => item.revision);
+    return saved;
+  } catch (error) {
+    if (error instanceof Error && /in use|missing|revision/.test(error.message))
+      throw new Error('metadata undo is stale');
+    throw error;
+  }
+}
+/** Undo/redo advances revisions; older reachable frames keep semantic baselines, not old counters. */
+export function retargetMetadataHistory(
+  db: SqliteDatabase,
+  sessionId: string,
+  scopes: HistoryScope[],
+): void {
+  const touched = new Set(scopes);
+  const seen = new Set<string>();
+  for (const book of editHistory().books.get(sessionId)?.values() ?? []) {
+    for (const frame of [...book.undo, ...book.redo]) {
+      if (seen.has(frame.frameId) || frame.edit.kind !== 'metadata') continue;
+      seen.add(frame.frameId);
+      const undo = frame.edit.undo;
+      undo.after.forEach((item, index) => {
+        if (touched.has(metadataScope(item)))
+          undo.expectedRevisions[index] = readMetadata(db, item.kind, item.id).revision;
+      });
+    }
+  }
+}

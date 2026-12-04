@@ -1,0 +1,340 @@
+import { withEditReceipt } from './editReceipts';
+import { getManuscript } from './manuscripts';
+import { createDefinition } from './customFields';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, expect, it, vi } from 'vitest';
+import { openProject } from './openProject';
+import { createConfiguredProject } from './projectCreation';
+import { callDesktopSession } from './desktopCall';
+import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import { type MetadataSnapshot } from './metadataSnapshot';
+import { editMetadataBatch, metadataScope, type MetadataUpdate } from './projectMetadata';
+import { withHistoryTransaction, rememberHistoryFrame, type historyState } from './sessionHistory';
+import type { ConfiguredManuscriptResult } from './projectCreation';
+
+vi.mock('./schema', async (original) => ({
+  ...(await original<typeof import('./schema')>()),
+  DESKTOP_PROJECT_USER_VERSION: 37,
+  DESKTOP_PROJECT_SCHEMA_SQL: (
+    await import('../../../scripts/lib/desktop-1d1-format-proposal.mjs')
+  ).loadDesktop1d1FormatProposal().sql,
+}));
+const roots: string[] = [];
+afterEach(() => {
+  resetDesktopSessions();
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+function fixture() {
+  const folder = mkdtempSync(join(tmpdir(), 'jieyu-metadata-'));
+  roots.push(folder);
+  const project = openProject(folder);
+  createConfiguredProject(project.db, {
+    operationId: 'new-project',
+    projectId: 'project',
+    authorizedTarget: folder,
+    title: { und: 'Original', en: 'Alternate' },
+    objectLanguages: [{ languageId: 'lang' }],
+    workingLanguages: [{ languageId: 'lang' }],
+    newLanguages: [
+      {
+        draftId: 'lang',
+        definition: { name: { und: 'Language without ISO' }, sourceType: 'user-custom' },
+      },
+    ],
+  });
+  project.close();
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  const call = <T = unknown>(method: string, args: unknown = {}) =>
+    callDesktopSession(sessionId, method, args) as T;
+  const read = (kind: 'project' | 'manuscript', id: string) =>
+    call<MetadataSnapshot>(`${kind === 'project' ? 'project' : 'manuscripts'}.metadata.get`, {
+      id,
+    });
+  const state = (scopeId: string) =>
+    call<ReturnType<typeof historyState>>('history.state', { scopeId });
+  const request = (scopeId: string, direction: 'undo' | 'redo', operationId: string) => {
+    const frame = state(scopeId)[direction].at(-1)!;
+    return {
+      scopeId,
+      operationId,
+      frameId: frame.frameId,
+      revisions: Object.fromEntries(frame.scopeIds.map((scope) => [scope, state(scope).revision])),
+    };
+  };
+  const input = (
+    current: MetadataSnapshot,
+    title: string,
+    operationId: string,
+  ): MetadataUpdate => ({
+    id: current.id,
+    expectedRevision: current.revision,
+    operationId,
+    patch: {
+      title: { und: title },
+      objectLanguages: current.objectLanguages,
+      workingLanguages: current.workingLanguages,
+      newLanguages: [],
+    },
+  });
+  const update = (current: MetadataSnapshot, title: string, operationId: string) =>
+    call<MetadataSnapshot>(
+      `${current.kind === 'project' ? 'project' : 'manuscripts'}.metadata.update`,
+      input(current, title, operationId),
+    );
+  const make = (name: string) =>
+    call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
+      title: { und: name },
+      mode: 'text',
+      mediaId: null,
+      layerName: { und: 'Text' },
+      defaultLanguageId: 'lang',
+      objectLanguages: [{ languageId: 'lang' }],
+      workingLanguages: [{ languageId: 'lang' }],
+      newLanguages: [],
+      fieldValues: {},
+      layerFieldValues: {},
+      operationId: name,
+    });
+  return {
+    folder,
+    sessionId,
+    call,
+    read,
+    state,
+    request,
+    input,
+    update,
+    make,
+    db: requireDesktopSession(sessionId).db,
+  };
+}
+
+it('edits project metadata with receipt replay, conflict protection, stable undo/redo and monotonic revisions', () => {
+  const f = fixture();
+  const initial = f.read('project', 'project');
+  const input = f.input(initial, ' Cafe\u0301 ', 'rename');
+  const renamed = f.call<MetadataSnapshot>('project.metadata.update', input);
+  expect(renamed).toMatchObject({ title: { und: 'Café', en: 'Alternate' }, revision: 1 });
+  const after = f.state('project/project');
+  expect(f.call('project.metadata.update', input)).toEqual(renamed);
+  expect(f.state('project/project')).toEqual(after);
+  expect(() =>
+    f.call('project.metadata.update', {
+      ...input,
+      patch: { ...input.patch, title: { und: 'Different' } },
+    }),
+  ).toThrow('operation id conflict');
+  expect(() => f.call('project.metadata.update', { ...input, operationId: 'stale' })).toThrow(
+    'revision conflict',
+  );
+  f.call('history.undo', f.request('project/project', 'undo', 'undo'));
+  expect(f.read('project', 'project')).toMatchObject({ title: initial.title, revision: 2 });
+  f.call('history.redo', f.request('project/project', 'redo', 'redo'));
+  expect(f.read('project', 'project')).toMatchObject({ title: renamed.title, revision: 3 });
+  expect(f.state('project/project').undo.at(-1)!.frameId).toBe(after.undo.at(-1)!.frameId);
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(
+    callDesktopSession(reopened.sessionId, 'project.metadata.get', { id: 'project' }),
+  ).toMatchObject({ title: renamed.title, revision: 3 });
+  expect(
+    callDesktopSession(reopened.sessionId, 'history.state', { scopeId: 'project/project' }),
+  ).toMatchObject({ undo: [], redo: [] });
+});
+
+it('keeps manuscript scopes independent and replays successive metadata edits without rewinding revision counters', () => {
+  const f = fixture();
+  const a = f.make('A').manuscript.id,
+    b = f.make('B').manuscript.id;
+  const first = f.update(f.read('manuscript', a), 'A1', 'a1');
+  f.update(first, 'A2', 'a2');
+  f.update(f.read('manuscript', b), 'B1', 'b1');
+  f.call('history.undo', f.request(`manuscript/${a}`, 'undo', 'u2'));
+  f.call('history.undo', f.request(`manuscript/${a}`, 'undo', 'u1'));
+  expect(f.read('manuscript', a)).toMatchObject({ title: { und: 'A' }, revision: 4 });
+  expect(f.read('manuscript', b)).toMatchObject({ title: { und: 'B1' }, revision: 1 });
+  f.call('history.redo', f.request(`manuscript/${a}`, 'redo', 'r1'));
+  f.call('history.redo', f.request(`manuscript/${a}`, 'redo', 'r2'));
+  expect(f.read('manuscript', a)).toMatchObject({ title: { und: 'A2' }, revision: 6 });
+});
+
+it('rejects removal of a language consumed by a manuscript or layer without leaking its inline registration', () => {
+  const f = fixture();
+  const made = f.make('A');
+  for (const current of [f.read('project', 'project'), f.read('manuscript', made.manuscript.id)]) {
+    const input = f.input(current, 'Rejected', `remove-${current.kind}`);
+    input.patch.objectLanguages = [{ languageId: 'replacement', orthographyId: null }];
+    input.patch.newLanguages = [
+      {
+        draftId: 'replacement',
+        definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
+      },
+    ];
+    const before = f.state(metadataScope(current));
+    expect(() =>
+      f.call(`${current.kind === 'project' ? 'project' : 'manuscripts'}.metadata.update`, input),
+    ).toThrow('language is in use');
+    expect(f.read(current.kind, current.id)).toEqual(current);
+    expect(f.state(metadataScope(current))).toEqual(before);
+    expect(f.db.prepare('SELECT id FROM languages WHERE id=?').get('replacement')).toBeUndefined();
+  }
+});
+
+it('rolls back metadata, registration, receipt and history together when receipt publication fails', () => {
+  const f = fixture();
+  const before = f.read('project', 'project');
+  const history = f.state('project/project');
+  f.db.exec(
+    "CREATE TRIGGER receipt_fault BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'receipt fault'); END;",
+  );
+  expect(() => f.update(before, 'Rejected', 'failed')).toThrow('receipt fault');
+  expect(f.read('project', 'project')).toEqual(before);
+  expect(f.state('project/project')).toEqual(history);
+});
+
+it('shares one frame across two real metadata objects, refuses a later edit and invalidates shared redo everywhere', () => {
+  const f = fixture();
+  const a = f.make('A').manuscript.id,
+    b = f.make('B').manuscript.id;
+  withHistoryTransaction(f.db, () => {
+    const undo = editMetadataBatch(
+      f.db,
+      [a, b].map((id) => ({
+        kind: 'manuscript',
+        input: f.input(f.read('manuscript', id), 'Shared', `s-${id}`),
+      })),
+    );
+    rememberHistoryFrame(f.sessionId, { kind: 'metadata', undo }, undo.after.map(metadataScope));
+  });
+  const scopeA = `manuscript/${a}`,
+    scopeB = `manuscript/${b}`;
+  const c = f.make('C').manuscript.id;
+  const scopeC = `manuscript/${c}`;
+  f.update(f.read('manuscript', c), 'C1', 'c1');
+  f.call('history.undo', f.request(scopeC, 'undo', 'undo-c'));
+  const unrelatedRedo = f.state(scopeC).redo;
+  expect(f.state(scopeA).undo.at(-1)!.frameId).toBe(f.state(scopeB).undo.at(-1)!.frameId);
+  f.update(f.read('manuscript', a), 'Later', 'later');
+  expect(() => f.call('history.undo', f.request(scopeB, 'undo', 'blocked'))).toThrow(
+    'revision is stale',
+  );
+  expect(f.read('manuscript', b).title.und).toBe('Shared');
+  f.call('history.undo', f.request(scopeA, 'undo', 'undo-later'));
+  f.call('history.undo', f.request(scopeB, 'undo', 'undo-shared'));
+  expect(f.read('manuscript', a).title.und).toBe('A');
+  expect(f.read('manuscript', b).title.und).toBe('B');
+  expect(f.state(scopeA).redo.some((frame) => frame.scopeIds.length === 2)).toBe(true);
+  f.update(f.read('manuscript', a), 'Branch', 'branch');
+  expect(f.state(scopeB).redo).toEqual([]);
+  expect(f.state(scopeC).redo).toEqual(unrelatedRedo);
+  expect(f.read('manuscript', b).title.und).toBe('B');
+});
+
+it('undoes configured creation through the retained lifecycle and redoes the same manuscript and starting layer', () => {
+  const f = fixture();
+  const made = f.make('Created');
+  const scope = `manuscript/${made.manuscript.id}`;
+  const frame = f.state(scope).undo.at(-1)!;
+  expect(frame.operationIds).toEqual(['Created']);
+  f.call('history.undo', f.request(scope, 'undo', 'undo-create'));
+  expect(getManuscript(f.db, made.manuscript.id)).toMatchObject({
+    id: made.manuscript.id,
+    lifecycleGeneration: 1,
+  });
+  expect(f.call<{ id: string }[]>('manuscripts.list')).not.toContainEqual(
+    expect.objectContaining({ id: made.manuscript.id }),
+  );
+  f.call('history.redo', f.request(scope, 'redo', 'redo-create'));
+  expect(getManuscript(f.db, made.manuscript.id)).toMatchObject({
+    deletedAt: null,
+    lifecycleGeneration: 2,
+  });
+  expect(
+    f
+      .call<{ id: string }[]>('layers.list', { manuscriptId: made.manuscript.id })
+      .map((row) => row.id),
+  ).toContain(made.layer.id);
+  expect(f.state(scope).undo.at(-1)!.frameId).toBe(frame.frameId);
+});
+
+it('refuses creation undo after later use, retaining the manuscript, content and stale step', () => {
+  const f = fixture();
+  const made = f.make('Used');
+  const scope = `manuscript/${made.manuscript.id}`;
+  const unit = f.call<{ id: string }>('units.create', {
+    layerId: made.layer.id,
+    startMs: null,
+    endMs: null,
+    text: 'Keep me',
+  });
+  f.call('units.dropUndo', { manuscriptId: made.manuscript.id });
+  const before = f.state(scope);
+  expect(() => f.call('history.undo', f.request(scope, 'undo', 'refused'))).toThrow('is stale');
+  expect(f.state(scope)).toEqual(before);
+  expect(f.call('units.get', { id: unit.id })).toMatchObject({ text: 'Keep me' });
+  expect(getManuscript(f.db, made.manuscript.id)).toMatchObject({ deletedAt: null });
+});
+
+it('invalidates an open metadata revision when a custom field is changed through its existing entry', () => {
+  const f = fixture();
+  const definition = createDefinition(f.db, {
+    targetType: 'project',
+    name: { und: 'Location' },
+    fieldType: 'text',
+  });
+  const before = f.read('project', 'project');
+  f.call('customFields.setValue', {
+    targetType: 'project',
+    targetId: 'project',
+    definitionId: definition.id,
+    expectedRevision: definition.revision,
+    value: 'Field site',
+  });
+  expect(f.read('project', 'project')).toMatchObject({
+    revision: before.revision + 1,
+    fieldValues: { [definition.id]: 'Field site' },
+  });
+  expect(() => f.update(before, 'Stale draft', 'stale-custom')).toThrow('revision conflict');
+});
+
+it('publishes neither object nor shared indices when the shared receipt fails after both SQL writes', () => {
+  const f = fixture();
+  const ids = [f.make('A').manuscript.id, f.make('B').manuscript.id];
+  const before = ids.map((id) => f.read('manuscript', id));
+  const books = ids.map((id) => f.state(`manuscript/${id}`));
+  f.db.exec(
+    "CREATE TRIGGER receipt_fault BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'shared receipt fault'); END;",
+  );
+  expect(() =>
+    withHistoryTransaction(f.db, () =>
+      withEditReceipt(
+        f.db,
+        {
+          operationId: 'shared-failed',
+          kind: 'shared-fixture',
+          payload: { ids },
+          manuscriptId: () => null,
+        },
+        () => {
+          const undo = editMetadataBatch(
+            f.db,
+            before.map((current) => ({
+              kind: 'manuscript',
+              input: f.input(current, 'Rejected', `shared-${current.id}`),
+            })),
+          );
+          rememberHistoryFrame(
+            f.sessionId,
+            { kind: 'metadata', undo },
+            undo.after.map(metadataScope),
+          );
+          return undo.after;
+        },
+      ),
+    ),
+  ).toThrow('shared receipt fault');
+  expect(ids.map((id) => f.read('manuscript', id))).toEqual(before);
+  expect(ids.map((id) => f.state(`manuscript/${id}`))).toEqual(books);
+});

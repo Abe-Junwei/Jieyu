@@ -7,6 +7,10 @@ type SqliteDatabase = InstanceType<typeof Database>;
 
 /** Kinds exposed by units.inspectEdit; private host receipt kinds stay outside this union. */
 export type EditReceiptKind =
+  | 'projectMetadata'
+  | 'manuscriptMetadata'
+  | 'historyUndo'
+  | 'historyRedo'
   | 'viewText'
   | 'notes'
   | 'certainty'

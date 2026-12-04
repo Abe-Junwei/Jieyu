@@ -43,7 +43,8 @@ export function DesktopProjectReadPage() {
   const [dueReminders, setDueReminders] = useState<DueDeletionReminder[] | null>(null);
   const [deletedReload, setDeletedReload] = useState(0);
   const draft = useDesktopDraftGuard(
-    (current, operationId) => read.saveText(current.unitId, current.text, operationId),
+    (current, operationId) =>
+      read.saveText(current.unitId, current.text, operationId, undefined, undefined, true, current),
     {
       persist: (item) => read.persistTextDraft(item.unitId, item.rawInput, item.baseBody),
       discard: (unitId) => read.discardTextDraft(unitId),

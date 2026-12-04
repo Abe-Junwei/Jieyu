@@ -1,3 +1,8 @@
+import type { TextDraftBasis } from './textSave';
+import type { MetadataUpdate } from './projectMetadata';
+import type { MetadataSnapshot } from './metadataSnapshot';
+import type { HistoryRequest, HistoryScope, historyState } from './sessionHistory';
+import type { replaySessionHistory } from './historyCommands';
 import type {
   ConfiguredProjectInput,
   ConfiguredManuscriptInput,
@@ -1472,6 +1477,72 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
   return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
 }
 
+export function checkMetadataUpdate(raw: unknown): MetadataUpdate {
+  const input = objectArg(raw);
+  knownKeys(input, ['id', 'expectedRevision', 'operationId', 'patch']);
+  const revision = requiredNumber(input.expectedRevision, 'expectedRevision');
+  if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('invalid metadata revision');
+  const patch = objectArg(input.patch);
+  knownKeys(patch, [
+    'title',
+    'objectLanguages',
+    'workingLanguages',
+    'newLanguages',
+    'newOrthographies',
+    'fieldValues',
+  ]);
+  return {
+    id: configuredId(input.id, 'id'),
+    expectedRevision: revision,
+    operationId: configuredId(input.operationId, 'operationId'),
+    patch: {
+      ...configuredLanguages(patch),
+      title: configuredName(patch.title, 'title'),
+      ...(patch.fieldValues === undefined
+        ? {}
+        : { fieldValues: creationFieldValues(patch.fieldValues) }),
+    },
+  };
+}
+
+function carriedTextDraft(input: Record<string, unknown>): { draftBasis?: TextDraftBasis } {
+  if (input.draftBasis === undefined) return {};
+  const basis = objectArg(input.draftBasis);
+  knownKeys(basis, ['baseBody', 'rawInput']);
+  if (
+    typeof basis.baseBody !== 'string' ||
+    (basis.rawInput !== undefined && typeof basis.rawInput !== 'string')
+  )
+    throw new Error('invalid queued draft');
+  return {
+    draftBasis: {
+      baseBody: basis.baseBody,
+      ...(basis.rawInput === undefined ? {} : { rawInput: basis.rawInput }),
+    },
+  };
+}
+
+function historyScope(value: unknown): HistoryScope {
+  if (typeof value !== 'string' || !/^(project|manuscript)\/.+/.test(value))
+    throw new Error('invalid history scope');
+  return value as HistoryScope;
+}
+function historyRequest(input: Record<string, unknown>): HistoryRequest & { operationId: string } {
+  knownKeys(input, ['scopeId', 'frameId', 'revisions', 'operationId']);
+  const revisions = objectArg(input.revisions);
+  for (const [scope, revision] of Object.entries(revisions)) {
+    historyScope(scope);
+    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
+      throw new Error('invalid history revision');
+  }
+  return {
+    scopeId: historyScope(input.scopeId),
+    frameId: requiredString(input.frameId, 'frameId'),
+    revisions: revisions as Record<string, number>,
+    operationId: requiredString(input.operationId, 'operationId'),
+  };
+}
+
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'autoSegment',
   'createUntimed',
@@ -1502,6 +1573,10 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'certainty',
   'notes',
   'viewText',
+  'projectMetadata',
+  'manuscriptMetadata',
+  'historyUndo',
+  'historyRedo',
   'createAndAssign',
   'assign',
   'clearSpeaker',
@@ -2268,6 +2343,41 @@ function clearTextInput(
 }
 
 export const desktopOperations = {
+  'project.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
+    knownKeys(input, ['id']);
+    return { id: requiredString(input.id, 'id') };
+  }),
+  'project.metadata.update': spec<'keep', MetadataUpdate, MetadataSnapshot>(
+    'keep',
+    checkMetadataUpdate,
+  ),
+  'manuscripts.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
+    knownKeys(input, ['id']);
+    return { id: requiredString(input.id, 'id') };
+  }),
+  'manuscripts.metadata.update': spec<'keep', MetadataUpdate, MetadataSnapshot>(
+    'keep',
+    checkMetadataUpdate,
+  ),
+
+  'history.state': spec<'keep', { scopeId: HistoryScope }, ReturnType<typeof historyState>>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['scopeId']);
+      return { scopeId: historyScope(input.scopeId) };
+    },
+  ),
+  'history.undo': spec<
+    'keep',
+    HistoryRequest & { operationId: string },
+    ReturnType<typeof replaySessionHistory>
+  >('keep', historyRequest),
+  'history.redo': spec<
+    'keep',
+    HistoryRequest & { operationId: string },
+    ReturnType<typeof replaySessionHistory>
+  >('keep', historyRequest),
+
   'project.overview': spec<'keep', Record<string, never>, ProjectOverview>('keep', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
@@ -2370,6 +2480,8 @@ export const desktopOperations = {
       textLayerId?: string;
       text: string;
       operationId?: string;
+      groupId?: string;
+      draftBasis?: TextDraftBasis;
       resolveDraft?: { baseBody: string; currentBody: string; rawInput: string };
     },
     Unit
@@ -2384,6 +2496,8 @@ export const desktopOperations = {
     )
       throw new Error('invalid draft resolution');
     const checked = {
+      ...carriedTextDraft(input),
+      ...(input.groupId === undefined ? {} : { groupId: requiredString(input.groupId, 'groupId') }),
       ...(resolution === undefined
         ? {}
         : {
@@ -2450,12 +2564,19 @@ export const desktopOperations = {
   }),
   'units.inspectTextSave': spec<
     'keep',
-    { operationId: string; unitId: string; textLayerId?: string; text: string },
+    {
+      operationId: string;
+      unitId: string;
+      textLayerId?: string;
+      text: string;
+      draftBasis?: TextDraftBasis;
+    },
     'committed' | 'not-submitted' | 'conflict'
   >('keep', (input) => {
-    knownKeys(input, ['operationId', 'unitId', 'textLayerId', 'text']);
+    knownKeys(input, ['operationId', 'unitId', 'textLayerId', 'text', 'draftBasis']);
     if (typeof input.text !== 'string') throw new Error('desktop call text must be a string');
     return {
+      ...carriedTextDraft(input),
       operationId: requiredString(input.operationId, 'operationId'),
       unitId: requiredString(input.unitId, 'unitId'),
       ...(input.textLayerId === undefined
@@ -3058,12 +3179,12 @@ export const desktopOperations = {
   'units.undo': spec<
     'keep',
     { manuscriptId?: string; operationId?: string },
-    Unit | Unit[] | Point | Point[]
+    Unit | Unit[] | Point | Point[] | MetadataSnapshot[]
   >('keep', unitStack),
   'units.redo': spec<
     'keep',
     { manuscriptId?: string; operationId?: string },
-    Unit | Unit[] | Point | Point[]
+    Unit | Unit[] | Point | Point[] | MetadataSnapshot[]
   >('keep', unitStack),
   'units.dropUndo': spec<'keep', { manuscriptId?: string }, { dropped: boolean }>(
     'keep',

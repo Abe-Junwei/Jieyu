@@ -1,5 +1,7 @@
 import type { DraftResolution } from './useDesktopDraftConflict';
 export interface DesktopTextDraft {
+  groupId?: string;
+  draftBasis?: { baseBody: string; rawInput?: string };
   resolveDraft?: DraftResolution;
   unitId: string;
   text: string;

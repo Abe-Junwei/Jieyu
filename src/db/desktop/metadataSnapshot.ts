@@ -1,0 +1,119 @@
+import type Database from 'better-sqlite3';
+import { DESKTOP_PROJECT_USER_VERSION } from './schema';
+import { readStringMap } from './stringMap';
+import { listDefinitions, writeRequiredFieldValues } from './customFields';
+import {
+  insertProjectLanguages,
+  insertManuscriptLanguages,
+  type LanguageSelection,
+} from './projectLanguages';
+
+type SqliteDatabase = InstanceType<typeof Database>;
+export type MetadataKind = 'project' | 'manuscript';
+export interface MetadataSnapshot {
+  kind: MetadataKind;
+  id: string;
+  title: Record<string, string>;
+  revision: number;
+  objectLanguages: LanguageSelection[];
+  workingLanguages: LanguageSelection[];
+  fieldValues: Record<string, unknown>;
+  definitionRevisions: Record<string, number>;
+}
+export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string): MetadataSnapshot {
+  if (DESKTOP_PROJECT_USER_VERSION < 37)
+    throw new Error('configured metadata format is unavailable');
+  const table = kind === 'project' ? 'project' : 'manuscripts';
+  const row = db
+    .prepare(
+      `SELECT title_json,metadata_revision FROM ${table} WHERE id=?${kind === 'manuscript' ? ' AND deleted_at IS NULL' : ''}`,
+    )
+    .get(id) as { title_json: string; metadata_revision: number } | undefined;
+  if (!row) throw new Error('metadata object is missing');
+  const members = db
+    .prepare(
+      `SELECT role,language_id AS languageId,orthography_id AS orthographyId FROM ${kind === 'project' ? 'project_languages WHERE project_id' : 'manuscript_languages WHERE manuscript_id'}=? ORDER BY role,sort_order`,
+    )
+    .all(id) as (LanguageSelection & { role: string })[];
+  const role = (name: string) =>
+    members.filter((member) => member.role === name).map(({ role: _role, ...member }) => member);
+  const values = db
+    .prepare(
+      'SELECT definition_id,value_json FROM custom_field_values WHERE target_type=? AND target_id=?',
+    )
+    .all(kind, id) as { definition_id: string; value_json: string }[];
+  return {
+    kind,
+    id,
+    title: readStringMap(row.title_json),
+    revision: row.metadata_revision,
+    objectLanguages: role('object'),
+    workingLanguages: role('working'),
+    fieldValues: Object.fromEntries(
+      values.map((value) => [value.definition_id, JSON.parse(value.value_json) as unknown]),
+    ),
+    definitionRevisions: Object.fromEntries(
+      listDefinitions(db)
+        .filter((definition) => definition.targetType === kind)
+        .map((definition) => [definition.id, definition.revision]),
+    ),
+  };
+}
+export function assertLanguageRemoval(
+  db: SqliteDatabase,
+  before: MetadataSnapshot,
+  after: MetadataSnapshot,
+): void {
+  for (const role of ['object', 'working'] as const) {
+    const kept = new Set(after[`${role}Languages`].map((member) => member.languageId));
+    for (const removed of before[`${role}Languages`].filter(
+      (member) => !kept.has(member.languageId),
+    )) {
+      const used =
+        before.kind === 'project'
+          ? db
+              .prepare(
+                'SELECT manuscript_id AS id FROM manuscript_languages WHERE role=? AND language_id=? LIMIT 1',
+              )
+              .get(role, removed.languageId)
+          : role === 'object'
+            ? db
+                .prepare(
+                  'SELECT ll.layer_id AS id FROM layer_languages ll JOIN layers l ON l.id=ll.layer_id WHERE l.manuscript_id=? AND ll.language_id=? LIMIT 1',
+                )
+                .get(before.id, removed.languageId)
+            : undefined;
+      if (used !== undefined) throw new Error('metadata language is in use');
+    }
+  }
+}
+export function writeMetadataSnapshot(
+  db: SqliteDatabase,
+  target: MetadataSnapshot,
+  current: MetadataSnapshot,
+): MetadataSnapshot {
+  if (current.revision >= Number.MAX_SAFE_INTEGER)
+    throw new Error('metadata revision is exhausted');
+  assertLanguageRemoval(db, current, target);
+  const table = target.kind === 'project' ? 'project' : 'manuscripts';
+  db.prepare(`UPDATE ${table} SET title_json=?,metadata_revision=?,updated_at=? WHERE id=?`).run(
+    JSON.stringify(target.title),
+    current.revision + 1,
+    new Date().toISOString(),
+    target.id,
+  );
+  db.prepare(
+    `DELETE FROM ${target.kind === 'project' ? 'project_languages WHERE project_id' : 'manuscript_languages WHERE manuscript_id'}=?`,
+  ).run(target.id);
+  (target.kind === 'project' ? insertProjectLanguages : insertManuscriptLanguages)(
+    db,
+    target.id,
+    target,
+  );
+  db.prepare('DELETE FROM custom_field_values WHERE target_type=? AND target_id=?').run(
+    target.kind,
+    target.id,
+  );
+  writeRequiredFieldValues(db, target.kind, target.id, target.fieldValues);
+  return readMetadata(db, target.kind, target.id);
+}

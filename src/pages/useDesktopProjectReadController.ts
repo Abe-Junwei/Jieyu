@@ -1,3 +1,4 @@
+import type { DesktopTextDraft } from '../desktop/desktopTextDraft';
 import { useLocation } from 'react-router-dom';
 import { isTranscriptionWorkspacePathname } from '../utils/transcriptionWorkspaceRoute';
 import { readDesktopWorkspaceTarget } from './desktopCorpusLocate';
@@ -111,6 +112,7 @@ export function useDesktopProjectReadController(
     textLayerId?: string,
     resolveDraft?: DraftResolution,
     notify = true,
+    history?: Pick<DesktopTextDraft, 'groupId' | 'draftBasis'>,
   ): Promise<'saved' | 'failed' | 'refresh-failed' | 'unknown'> => {
     if (host === null || sessionId === null) return Promise.resolve('failed');
     const seen = sessionId;
@@ -123,6 +125,7 @@ export function useDesktopProjectReadController(
         unitId,
         ...layer,
         text,
+        ...history,
         ...(resolveDraft === undefined ? {} : { resolveDraft }),
         ...(operationId === undefined ? {} : { operationId }),
       }),
@@ -142,6 +145,7 @@ export function useDesktopProjectReadController(
               unitId,
               ...layer,
               text,
+              ...(history?.draftBasis ? { draftBasis: history.draftBasis } : {}),
             });
             if (found === 'committed') {
               if (notify && shownSession.current === seen) {
@@ -251,7 +255,12 @@ export function useDesktopProjectReadController(
     forgetDeletedManuscript,
     saveText,
     inspectTextSave: (
-      draft: { unitId: string; textLayerId?: string; text: string },
+      draft: {
+        unitId: string;
+        textLayerId?: string;
+        text: string;
+        draftBasis?: NonNullable<DesktopTextDraft['draftBasis']>;
+      },
       operationId: string,
     ) => {
       if (host === null || sessionId === null) return Promise.reject(new Error('no session'));

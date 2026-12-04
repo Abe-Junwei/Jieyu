@@ -1,0 +1,228 @@
+import { randomUUID } from 'node:crypto';
+import type Database from 'better-sqlite3';
+import type { SessionEdit } from './sessionEdit';
+
+type SqliteDatabase = InstanceType<typeof Database>;
+export type HistoryScope = `project/${string}` | `manuscript/${string}`;
+export interface HistoryFrame {
+  frameId: string;
+  mergeable: boolean;
+  scopeIds: HistoryScope[];
+  edit: SessionEdit;
+  groupId: string | null;
+  operationIds: string[];
+}
+export interface HistoryBook {
+  undo: HistoryFrame[];
+  redo: HistoryFrame[];
+  revision: number;
+}
+interface HistoryState {
+  books: Map<string, Map<HistoryScope, HistoryBook>>;
+  lastManuscript: Map<string, string>;
+  redoSweepDue: boolean;
+}
+const empty = (): HistoryState => ({
+  books: new Map(),
+  lastManuscript: new Map(),
+  redoSweepDue: false,
+});
+let committed = empty();
+let candidate: HistoryState | undefined;
+let transactionDepth = 0;
+let recordContext: { groupId?: string; operationId?: string } = {};
+export const manuscriptScope = (id: string): HistoryScope => `manuscript/${id}`;
+export const historyInTransaction = () => transactionDepth > 0;
+export const readHistory = () => candidate ?? committed;
+export const readCommittedHistory = () => committed;
+
+/** ponytail: first mutation copies the whole session; use touched-frame copies if representative save latency exceeds E04.
+ * Copy on first mutation. Readers and failed operations never clone the session's payloads. */
+export function editHistory(): HistoryState {
+  if (transactionDepth > 0 && candidate === undefined) candidate = structuredClone(committed);
+  return readHistory();
+}
+export function resetHistory(): void {
+  committed = empty();
+  candidate = undefined;
+}
+
+/** The SQL commit happens before the candidate is published, with no await between them. */
+export function withHistoryTransaction<T>(
+  db: SqliteDatabase,
+  run: () => T,
+  context: typeof recordContext = {},
+): T {
+  if (transactionDepth > 0) return run();
+  const external = db.inTransaction;
+  transactionDepth = 1;
+  recordContext = context;
+  try {
+    const result = db.transaction(() => {
+      const result = run();
+      if (external && candidate) throw new Error('history requires the outermost transaction');
+      return result;
+    })();
+    if (candidate) committed = candidate;
+    return result;
+  } finally {
+    candidate = undefined;
+    transactionDepth = 0;
+    recordContext = {};
+  }
+}
+
+export function historyBook(sessionId: string, scope: HistoryScope): HistoryBook {
+  const state = editHistory();
+  let session = state.books.get(sessionId);
+  if (!session) {
+    session = new Map();
+    state.books.set(sessionId, session);
+  }
+  let book = session.get(scope);
+  if (!book) {
+    book = { undo: [], redo: [], revision: 0 };
+    session.set(scope, book);
+  }
+  return book;
+}
+
+/** A shared redo branch is invalidated in every participating scope together. */
+function removeFrames(sessionId: string, frames: ReadonlySet<string>): void {
+  if (frames.size === 0) return;
+  const state = editHistory();
+  for (const book of state.books.get(sessionId)?.values() ?? []) {
+    const undo = book.undo.filter((frame) => !frames.has(frame.frameId));
+    const redo = book.redo.filter((frame) => !frames.has(frame.frameId));
+    if (undo.length !== book.undo.length || redo.length !== book.redo.length) {
+      state.redoSweepDue = true;
+      book.undo = undo;
+      book.redo = redo;
+      book.revision += 1;
+    }
+  }
+}
+
+export function rememberHistoryFrame(
+  sessionId: string,
+  edit: SessionEdit,
+  scopes: HistoryScope[],
+  options: {
+    groupId?: string;
+    operationId?: string;
+    merge?: (before: SessionEdit, after: SessionEdit) => SessionEdit | null;
+  } = {},
+): void {
+  options = { ...recordContext, ...options };
+  if (scopes.length === 1 && scopes[0]!.startsWith('manuscript/'))
+    editHistory().lastManuscript.set(sessionId, scopes[0]!.slice(11));
+  const scopeIds = [...new Set(scopes)];
+  if (scopeIds.length === 0) throw new Error('history scope is empty');
+  const books = scopeIds.map((scope) => historyBook(sessionId, scope));
+  removeFrames(
+    sessionId,
+    new Set(books.flatMap((book) => book.redo.map((frame) => frame.frameId))),
+  );
+  const prior = books[0]!.undo.at(-1);
+  const merged =
+    options.groupId !== undefined &&
+    prior?.groupId === options.groupId &&
+    prior.mergeable &&
+    prior.scopeIds.length === scopeIds.length &&
+    books.every((book) => book.undo.at(-1)?.frameId === prior.frameId)
+      ? options.merge?.(prior.edit, edit)
+      : null;
+  if (merged && prior) {
+    prior.edit = merged;
+    if (options.operationId !== undefined) prior.operationIds.push(options.operationId);
+    for (const book of books) book.revision += 1;
+    return;
+  }
+  const frame: HistoryFrame = {
+    frameId: randomUUID(),
+    mergeable: true,
+    scopeIds,
+    edit,
+    groupId: options.groupId ?? null,
+    operationIds: options.operationId !== undefined ? [options.operationId] : [],
+  };
+  for (const book of books) {
+    book.undo.push(frame);
+    book.revision += 1;
+  }
+}
+
+export interface HistoryRequest {
+  scopeId: HistoryScope;
+  frameId: string;
+  revisions: Record<string, number>;
+}
+export function historyState(sessionId: string, scope: HistoryScope) {
+  const book = readHistory().books.get(sessionId)?.get(scope);
+  const describe = ({ edit: _edit, mergeable: _mergeable, ...frame }: HistoryFrame) => frame;
+  return {
+    scopeId: scope,
+    revision: book?.revision ?? 0,
+    undo: (book?.undo ?? []).map(describe),
+    redo: (book?.redo ?? []).map(describe),
+  };
+}
+export function requireHistoryFrame(
+  sessionId: string,
+  request: HistoryRequest,
+  stack: 'undo' | 'redo',
+): HistoryFrame {
+  const state = editHistory();
+  const frame = state.books.get(sessionId)?.get(request.scopeId)?.[stack].at(-1);
+  if (!frame || frame.frameId !== request.frameId) throw new Error('history step is stale');
+  if (Object.keys(request.revisions).length !== frame.scopeIds.length)
+    throw new Error('history revision is stale');
+  for (const scope of frame.scopeIds) {
+    const book = state.books.get(sessionId)?.get(scope);
+    if (
+      book?.revision !== request.revisions[scope] ||
+      book?.[stack].at(-1)?.frameId !== frame.frameId
+    )
+      throw new Error('history revision is stale');
+  }
+  return frame;
+}
+export function moveHistoryFrame(
+  sessionId: string,
+  frame: HistoryFrame,
+  from: 'undo' | 'redo',
+  nextEdit?: SessionEdit,
+): void {
+  if (nextEdit) frame.edit = nextEdit;
+  frame.mergeable = false;
+  for (const scope of frame.scopeIds) {
+    const book = historyBook(sessionId, scope);
+    if (book[from].at(-1)?.frameId !== frame.frameId) throw new Error('history step is stale');
+    book[from].pop();
+    book[from === 'undo' ? 'redo' : 'undo'].push(frame);
+    book.revision += 1;
+  }
+}
+export function dropHistoryFrame(
+  sessionId: string,
+  scope: HistoryScope,
+  stack: 'undo' | 'redo',
+): boolean {
+  const frame = readHistory().books.get(sessionId)?.get(scope)?.[stack].at(-1);
+  if (!frame) return false;
+  removeFrames(sessionId, new Set([frame.frameId]));
+  return true;
+}
+export function clearHistory(sessionId?: string): void {
+  const state = editHistory();
+  for (const [id, session] of state.books) {
+    if (sessionId !== undefined && id !== sessionId) continue;
+    for (const book of session.values()) {
+      if (book.undo.length > 0 || book.redo.length > 0) state.redoSweepDue = true;
+      book.undo = [];
+      book.redo = [];
+      book.revision += 1;
+    }
+    state.lastManuscript.delete(id);
+  }
+}

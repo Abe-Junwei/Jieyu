@@ -26,6 +26,7 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 - [ ] A1 候选37读写适配已接且保留36兼容分支，切换同次移除过渡分支／候选schema mock；正式schema与冻结尚未切。按ADR-0155落语言表／默认复合FK、metadata_revision及项目级回执；冻结记录、受控样本、SQL约束反例及独立schema合同同步。
 - [ ] A2 目录前置已接：现catalog注册入口支持无ISO自定义条目＋草稿稳定id重试，同名不合并；真实会话关闭重开与类型／身份冲突验证通过，中英隐藏Electron登记→重试→同名分立→重启读回2项通过；本批catalog／交换／冻结／备份41项Vitest、候选SQL探针11组及smoke evals 7/7通过。37层成员创建／默认正字法读写及稿件永久清除适配已接，候选库关闭重开验证通过；完整列表修改／表单仍待实施。projectLanguages／layerLanguages：复用旧目录浏览与language-scope搜索，打包内置目录＋catalog.listLanguages项目条目适配，空搜索分页、多选去重／已加入／键盘IME／无ISO自定义／取消零提交；双角色列表、每语言正字法／默认一致性，注册入口事务与重开读回。旧ISO强制与Dexie缓存不搬入桌面。
 - [ ] A3 projectMetadata及稿件信息patch／expectedRevision；回执重放／异载荷拒绝／删除使用中语言阻断。
+- [x] H0 历史／信息领域底座已接：稳定frameId、scope版本、共享边界与redo联动；SQL／回执提交后发布候选，失败层创建不清历史；异步口述提交段与文件清理分离。history.state/undo/redo、候选37项目信息／稿件信息及Configured创建撤销已注册；实际SQL共享两稿、失败回滚／不重复移栈和后续使用拒绝已测，正式36隐藏Electron验证输入分组／原生快捷键。完整H1–H3、A3与A4仍须正式37和新UI退出，不以此提前勾选。
 - [ ] H1 sessionHistory稳定frameId、scope索引和revision；适配sessionEdit且redo同ID，项目栈及各稿栈独立。
 - [ ] H2 跨对象共享frame／后改拒绝、候选提交发布、共享redo失效与文件持有；事务／回执失败所有栈不动。
 - [ ] H3 正文编辑事件分组／IME／粘贴、基本快捷撤销重做；500ms保存不切组。基础不等面板片。

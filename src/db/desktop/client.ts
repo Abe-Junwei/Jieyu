@@ -1,3 +1,6 @@
+import type { TextDraftBasis } from './textSave';
+import type { MetadataUpdate } from './projectMetadata';
+import type { HistoryRequest, HistoryScope } from './sessionHistory';
 import type { ConfiguredManuscriptInput } from './projectCreation';
 import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
@@ -41,6 +44,10 @@ type EditMethod =
   | 'units.moveUnit'
   | 'units.delete'
   | 'units.deleteMany'
+  | 'project.metadata.update'
+  | 'manuscripts.metadata.update'
+  | 'history.undo'
+  | 'history.redo'
   | 'units.undo'
   | 'units.redo'
   | 'units.split'
@@ -73,6 +80,10 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.moveUnit': 'moveUnit',
   'units.delete': 'delete',
   'units.deleteMany': 'deleteMany',
+  'project.metadata.update': 'projectMetadata',
+  'manuscripts.metadata.update': 'manuscriptMetadata',
+  'history.undo': 'historyUndo',
+  'history.redo': 'historyRedo',
   'units.undo': 'undo',
   'units.redo': 'redo',
   'units.split': 'split',
@@ -136,6 +147,28 @@ export function createDesktopClient(bridge: DesktopBridge) {
     }
   }
   return {
+    getProjectMetadata: (sessionId: string, id: string) =>
+      once(sessionId, 'project.metadata.get', { id }),
+    getManuscriptMetadata: (sessionId: string, id: string) =>
+      once(sessionId, 'manuscripts.metadata.get', { id }),
+    updateProjectMetadata: (
+      sessionId: string,
+      input: Omit<MetadataUpdate, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'project.metadata.update', { ...input }, operationId),
+    updateManuscriptMetadata: (
+      sessionId: string,
+      input: Omit<MetadataUpdate, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.metadata.update', { ...input }, operationId),
+
+    getHistory: (sessionId: string, scopeId: HistoryScope) =>
+      once(sessionId, 'history.state', { scopeId }),
+    undoHistory: (sessionId: string, request: HistoryRequest, operationId?: string) =>
+      receipted(sessionId, 'history.undo', { ...request }, operationId),
+    redoHistory: (sessionId: string, request: HistoryRequest, operationId?: string) =>
+      receipted(sessionId, 'history.redo', { ...request }, operationId),
+
     createMedia: (sessionId: string, input: MediaCreate) => once(sessionId, 'media.create', input),
     registerRecording: (sessionId: string, input: RecordingRegistration) =>
       once(sessionId, 'recordings.register', input),
@@ -264,6 +297,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
         textLayerId?: string;
         text: string;
         operationId?: string;
+        groupId?: string;
+        draftBasis?: TextDraftBasis;
         resolveDraft?: { baseBody: string; currentBody: string; rawInput: string };
       },
     ) => once(sessionId, 'units.updateText', input),
@@ -271,7 +306,13 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'units.readTextDraft', layerScoped(unitId, textLayerId)),
     inspectTextSave: (
       sessionId: string,
-      input: { operationId: string; unitId: string; textLayerId?: string; text: string },
+      input: {
+        operationId: string;
+        unitId: string;
+        textLayerId?: string;
+        text: string;
+        draftBasis?: TextDraftBasis;
+      },
     ) => once(sessionId, 'units.inspectTextSave', input),
     putTextDraft: (
       sessionId: string,

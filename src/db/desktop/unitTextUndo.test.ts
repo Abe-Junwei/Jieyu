@@ -142,7 +142,7 @@ describe('session unit text undo', () => {
     expect(textOf(again.sessionId, unitId)).toBe('ta');
   });
 
-  it('keeps the step across a project read and a failed text write, and drops it when a layer create is refused', () => {
+  it('keeps the step across a project read, failed text write and refused layer create', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
     const unitId = seed(session.sessionId);
@@ -159,9 +159,9 @@ describe('session unit text undo', () => {
     expect(() => callDesktopSession(session.sessionId, 'layers.create', { extra: 1 })).toThrow(
       'desktop call field extra is not supported',
     );
-    expect(() => callDesktopSession(session.sessionId, 'units.undoText', {})).toThrow(
-      'unit text undo is empty',
-    );
+    expect(callDesktopSession(session.sessionId, 'units.undoText', {})).toMatchObject({
+      text: 'ka',
+    });
   });
 
   it('still undoes after a successful reopen', () => {

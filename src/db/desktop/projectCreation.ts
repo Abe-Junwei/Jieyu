@@ -98,6 +98,7 @@ export function createConfiguredProject(db: SqliteDatabase, raw: unknown): Confi
 export function createConfiguredManuscript(
   db: SqliteDatabase,
   raw: unknown,
+  onCreated?: (result: ConfiguredManuscriptResult) => void,
 ): ConfiguredManuscriptResult {
   requireConfiguredFormat();
   const input = checkConfiguredManuscript(raw);
@@ -131,7 +132,7 @@ export function createConfiguredManuscript(
         languages: lists.objectLanguages,
         fieldValues: input.layerFieldValues,
       });
-      return {
+      const result = {
         manuscript,
         layer,
         mode: input.mode,
@@ -139,6 +140,8 @@ export function createConfiguredManuscript(
         objectLanguages: lists.objectLanguages,
         workingLanguages: lists.workingLanguages,
       };
+      onCreated?.(result);
+      return result;
     },
   );
 }

@@ -73,6 +73,13 @@ describe('desktop operation contract', () => {
     expect(unique(contract)).toEqual(contract);
     expect(contract).not.toContain('reopen');
     const addedAfterSnapshot = [
+      'project.metadata.get',
+      'project.metadata.update',
+      'manuscripts.metadata.get',
+      'manuscripts.metadata.update',
+      'history.state',
+      'history.undo',
+      'history.redo',
       'project.overview',
       'layers.listLinks',
       'attachments.finishCleanup',

@@ -233,7 +233,12 @@ describe('DesktopTranscriptionWorkspacePage segment add-after plus', () => {
       expect(screen.queryByRole('button', addAfter)).toBeNull();
 
       cleanup();
-      readState.model = { ...base, audioUrl: null, manuscripts: [unlinkedText], layers: [textLayer] };
+      readState.model = {
+        ...base,
+        audioUrl: null,
+        manuscripts: [unlinkedText],
+        layers: [textLayer],
+      };
       renderWorkspace();
       expect(screen.getAllByRole('button', addAfter)).toHaveLength(2);
 
@@ -455,14 +460,30 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.change(again, { target: { value: '' } });
     fireEvent.blur(again);
     await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith('u-a', '', expect.any(String), 'layer-1');
+      expect(saveText).toHaveBeenCalledWith(
+        'u-a',
+        '',
+        expect.any(String),
+        'layer-1',
+        undefined,
+        true,
+        expect.objectContaining({ groupId: expect.any(String) }),
+      );
     });
     expect(screen.queryByText('草稿已保存，尚未生效')).toBeNull();
 
     fireEvent.change(again, { target: { value: 'alpha beta' } });
     fireEvent.blur(again);
     await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith('u-a', 'alpha beta', expect.any(String), 'layer-1');
+      expect(saveText).toHaveBeenCalledWith(
+        'u-a',
+        'alpha beta',
+        expect.any(String),
+        'layer-1',
+        undefined,
+        true,
+        expect.objectContaining({ groupId: expect.any(String) }),
+      );
     });
   });
 
@@ -480,7 +501,15 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.change(input, { target: { value: '你' }, isComposing: true });
     fireEvent.compositionEnd(input);
     await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith('u-a', '你', expect.any(String), 'layer-1');
+      expect(saveText).toHaveBeenCalledWith(
+        'u-a',
+        '你',
+        expect.any(String),
+        'layer-1',
+        undefined,
+        true,
+        expect.objectContaining({ groupId: expect.any(String) }),
+      );
     });
   });
 
@@ -515,7 +544,15 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.change(input, { target: { value: 'gloss A' } });
     fireEvent.blur(input);
     await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith('u-a', 'gloss A', expect.any(String), 'layer-tl');
+      expect(saveText).toHaveBeenCalledWith(
+        'u-a',
+        'gloss A',
+        expect.any(String),
+        'layer-tl',
+        undefined,
+        true,
+        expect.objectContaining({ groupId: expect.any(String) }),
+      );
     });
     expect(screen.getByText('alpha')).toBeTruthy();
   });
@@ -832,7 +869,7 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
     expect(dialog.textContent).toContain('备注 1');
     expect(dialog.textContent).not.toContain('语素');
     await waitFor(() => {
-      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.keyDown(document.activeElement ?? document, { key: 'Escape' });
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     await waitFor(() => expect(document.activeElement).toBe(annotation('alpha')));
