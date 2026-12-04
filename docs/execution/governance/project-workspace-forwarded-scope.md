@@ -3,7 +3,7 @@ title: 项目工作区五片前移与完成销账账本
 doc_type: execution-governance-ledger
 status: active
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-04
 source_of_truth: project-workspace-forwarded-scope
 ---
 
@@ -11,13 +11,13 @@ source_of_truth: project-workspace-forwarded-scope
 
 范围决定见[ADR-0153](../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md)，排期只见[主路线图](../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)。本账本不是第二张路线图，不写顺序；D编号是语义细项稳定定位，不冒充FR原始编号。
 
-**当前仅规划，全部完成框未勾。** 完成某片必须在同一次关账中写入下表证据、勾原执行队列对应子项／原语义条目，并更新旧路径台账、相关spec与issue。未通过保留未勾；部分完成拆细项，不关闭整个第二程组或整张父单。
+**本表按整项退出销账；已开始实施的子项只记部分证据，不能预勾父项。** 完成某片必须在同一次关账中写入下表证据、勾原执行队列对应子项／原语义条目，并更新旧路径台账、相关spec与issue。未通过保留未勾；部分完成拆细项，不关闭整个第二程组或整张父单。
 
 ## 前移与接替映射
 
 | 销账 | ID／本次能力 | 原归属／权威来源 | 接替切片 | 明确保留的后续范围 | 完成证据 |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | D01 项目浏览／概览与新Dashboard | ADR-0134 §9、#621；旧台账project-file-browser／project-overview | [1d-1](../specs/desktop-project-dashboard-foundation/tasks.md)，资料深功能另看D03 | 完整度诊断／统计图表不因概览前移 | 未实施／未验收 |
+| [ ] | D01 项目浏览／概览与新Dashboard | ADR-0134 §9、#621；旧台账project-file-browser／project-overview | [1d-1](../specs/desktop-project-dashboard-foundation/tasks.md)，资料深功能另看D03 | 完整度诊断／统计图表不因概览前移 | 部分：Q1的project.overview统一读模型已接desktopCall／client，38项定向Vitest与中英Electron2项覆盖正文修改撤销／拆合／删除恢复／重开及缺失录音；SQL并发快照、36未知关系与候选37语言／字段修订已验证。后续Dashboard复用此入口，不重做聚合；卡片列表／订阅刷新／完整浏览未交，D01及旧路径仍不改ported |
 | [ ] | D02 项目对象／工作语言多选、创建＋查看修改 | 旧台账project-language-lists原owner3b；主路线图3b、旧ProjectSetupDialog | 1d-1 | 语言完整元数据、地图、ISO建议、历史、自定义字段仍3b；只有创建填表不能销完整列表管理 | 未实施／未验收 |
 | [ ] | D03 托管资料、四类关联、词条附件子闭环 | ADR-0095、ADR-0134词条附件归3；旧台账attachments；四页账本词条附件 | [1d-2](../specs/desktop-project-assets/tasks.md) | 完整词典编辑、发音／例句专用媒体和表单融合未验的部分仍3；不能把共用存储当全部词典媒体完成 | 未实施／未验收 |
 | [ ] | D04 资料统一来源／许可／访问标记与局部更严限制 | 主路线图第二程扩展导出组的版权／访问传播具名能力、#310相关范围 | 1d-2 | 图片版权批量补录、完整传播规约、分受众／网络发布继续第二程；标记非权限系统 | 未实施／未验收 |

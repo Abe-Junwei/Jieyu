@@ -24,6 +24,7 @@ import {
 import { applyAnalysis } from './analysis';
 import { importForeignFile } from './foreignImport';
 import { getProjectIdentity } from './projectIdentity';
+import { readProjectOverview } from './projectOverview';
 import {
   assertExportTarget,
   exportDesktopJym,
@@ -292,6 +293,9 @@ const EDIT_METHODS = {
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
+  'project.overview': {
+    run: (ctx: ContractCtx) => readProjectOverview(ctx.db, ctx.folder),
+  },
   'project.get': {
     run: (ctx: ContractCtx) => getProjectIdentity(ctx.db),
   },

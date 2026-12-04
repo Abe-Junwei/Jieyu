@@ -19,6 +19,20 @@ source_of_truth: desktop-project-dashboard-foundation-spec
 
 [Electron原生dialog](https://www.electronjs.org/docs/latest/api/dialog)复用现有目录选择器，并按[IPC sender校验](https://www.electronjs.org/docs/latest/tutorial/security#17-validate-the-sender-of-all-ipc-messages)仅接应用窗口主frame；不新增文件选择库。目录授权借既有exchangePathGrant／desktopMediaGrant的不透明令牌模式，打开复用openPreparedDesktopSession及最近记录桥接。旧projectFolderForNewImport会清洗名称、复用已有目录，不能用于本次排他创建；宿主验证必要名称、保留字符／路径分隔／控制符、尾点、保留名与单组件字节上限，不静默改名或拼接renderer路径。
 
+### Q1 统一概览实施批（2026-12-04）
+
+复核[SQLite读事务](https://www.sqlite.org/lang_transaction.html)及[隔离](https://www.sqlite.org/isolation.html)：显式deferred读事务包含身份、有效稿件、语言角色、录音和填写统计，禁止逐卡IPC后拼快照；复用既有project.get／manuscripts.list语义、媒体路径安全检查与注册的desktopCall/client出口，不加依赖、表或observer。现有projectOverviewStats的Dexie句段身份和注释聚合不适合SQLite投影，因此仅沿用“同宿主一次／先加数量再算比例”的口径，在SQLite分组聚合。
+
+落位：src/db/desktop/projectOverview.ts负责统一只读快照／角色语言和录音观察；projectOverviewProgress.ts负责唯一统计层识别与批量数量聚合；operationContract.ts／desktopCall.ts注册project.overview（keep、闭合空载荷），client.ts提供getProjectOverview。无页面／controller／CSS改动，本批UI精稿对照N/A，Dashboard接线仍待后续批次。
+
+仅time-aligned或symbolic-association、非audio的有效transcription层参与候选；time/symbolic-subdivision、词素、定位点与有parent_unit_id的子单元排除。结构parent_id不作为排除条件：现有嵌套／旧录音文本层仍可承载合法宿主正文，未新增统计层选择器，也不将导入tierRoles／tx名称冒充统计选择。唯一候选才统计；symbolic-association按其有效直接宿主取单位并按稳定unitId去重，仅该文本层已保存且trim后非空的transcription正文计分子，草稿／其他语言文本不计。无候选、多候选或无有效宿主明确unknown；项目未知稿不当0，部分可统计不给全项目百分比，D=0百分比为null。
+
+文稿mediaId存在仍归录音转写稿，文件丢失不改文字稿；无mediaId须有现有createText／createConfigured(mode=text)来源回执才归文字稿，否则unknown。录音统计取所有未软删media，以mediaId去重，不按文件哈希或文稿引用数合并；已知元数据时长与文件missing／unavailable状态独立，不伪造0。文件可用性是本次安全路径观察，不宣称文件系统与SQLite原子快照；单个文件观察失败不使其他稿失败，非法路径不透传。
+
+现行格式缺少项目／稿件角色表及metadata_revision时返回null，绝不把全目录当项目语言；候选格式按已有格式常量读取真实关系。现有时间戳不能证明覆盖删除／全部正文活动，lastActivityAt明确null，暂不启用最近修改排序。revision为返回内容的SHA-256变更标识，只供本机读模型比较，不当业务修订／撤销代际／跨会话写授权。字段修订单列metadataRevision。验证：真实36与候选37客户端入口、关闭重开、同事务／只读零写入、保存／undo/redo／拆合／删恢复、空／部分／多层／投影／Unicode空白、录音共享／丢失／越界、语言顺序及非法载荷；相关隐藏Electron只验正式preload→IPC→client概览，不据此声称Dashboard已接。
+
+验证结果：38项定向Vitest通过，包含真实WAL探针连接在读取中途提交后，旧概览仍与原快照完全一致、下一次读取才见新标题和正文；生产日志模式未改。query_only模式下读模型可用且total_changes不变，读取不清空撤销栈。候选37角色顺序／无ISO名称／真实metadataRevision及重开读回通过。中英隐藏Electron各1项经正式preload／IPC读取、正文修改与撤销、同录音多稿／文件丢失、重启相等读回通过；不宣称新Dashboard UI已可用。
+
 ## 2. 格式和语言模型（本片固定形状）
 
 [ADR-0155](../../../adr/0155-dashboard-creation-format.md)已固定精确DDL、候选格式37／完整hash和拒绝矩阵；实施时更新schema／formatFreeze.record及独立schema合同。当前无migrator；不兼容旧库及旧包拒绝且原字节不动，合成样本新目录重建，真实项目转换另定门禁。DDL设计已确定，产品现行格式未切换，运行时冻结仍待实施。

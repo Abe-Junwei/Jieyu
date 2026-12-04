@@ -159,6 +159,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     getUnit: (sessionId: string, id: string) => once(sessionId, 'units.get', { id }),
     listManuscripts: (sessionId: string) => once(sessionId, 'manuscripts.list', {}),
     getProject: (sessionId: string) => once(sessionId, 'project.get', {}),
+    getProjectOverview: (sessionId: string) => once(sessionId, 'project.overview', {}),
     importFile: (sessionId: string, input: { grantId: string; rolesGrantId?: string }) =>
       once(sessionId, 'exchange.importFile', input),
     exportJyt: (sessionId: string, input: { grantId: string }) =>

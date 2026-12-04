@@ -83,6 +83,57 @@ function count(db: ReturnType<typeof openProject>['db'], table: string): number 
   return (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 }
 
+it('reads candidate-37 configured role lists and revisions through the unified overview and after reopen', async () => {
+  const item = openConfigured();
+  const client = createDesktopClient({
+    desktopCall: async (id, method, input) => callDesktopSession(id, method, input),
+  });
+  const request = manuscriptRequest(item);
+  const orthography = await client.createOrthography(item.sessionId, {
+    languageId: 'karang',
+    name: { und: 'Karang spelling' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const made = await client.createConfiguredManuscript(
+    item.sessionId,
+    {
+      ...request,
+      objectLanguages: [...request.objectLanguages]
+        .reverse()
+        .map((entry) =>
+          entry.languageId === 'karang' ? { ...entry, orthographyId: orthography.id } : entry,
+        ),
+    },
+    'overview-configured',
+  );
+  const result = await client.getProjectOverview(item.sessionId);
+  expect(result.project.metadataRevision).toBe(0);
+  expect(result.project.languages?.object.map((entry) => entry.languageId)).toEqual(
+    item.created.objectLanguages.map((entry) => entry.languageId),
+  );
+  expect(result.project.languages?.object[0]).toMatchObject({
+    name: { und: 'Karang' },
+    iso6393: null,
+  });
+  const summary = result.manuscripts.find((entry) => entry.id === made.manuscript.id)!;
+  expect(summary).toMatchObject({
+    kind: 'text',
+    metadataRevision: 0,
+    progress: { state: 'known', layerId: made.layer.id, total: 0, percent: null },
+  });
+  expect(summary.languages?.object.map((entry) => entry.languageId)).toEqual(
+    [...request.objectLanguages].reverse().map((entry) => entry.languageId),
+  );
+  expect(summary.languages?.object.find((entry) => entry.languageId === 'karang')).toMatchObject({
+    orthographyId: orthography.id,
+    orthographyName: { und: 'Karang spelling' },
+  });
+  expect(result.project.languages?.object[0]?.orthographyId).toBeNull();
+  await client.reopen(item.sessionId);
+  expect(await client.getProjectOverview(item.sessionId)).toEqual(result);
+});
+
 it('creates only the configured project and language lists with the host identity and matching receipt digest', () => {
   const item = empty();
   const input = projectRequest(item.folder);

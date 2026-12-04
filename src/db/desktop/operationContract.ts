@@ -3,6 +3,7 @@ import type {
   ConfiguredManuscriptInput,
   ConfiguredManuscriptResult,
 } from './projectCreation';
+import type { ProjectOverview } from './projectOverview';
 import type { CreationLanguages, InlineLanguage, LanguageSelection } from './projectLanguages';
 import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
@@ -2267,6 +2268,10 @@ function clearTextInput(
 }
 
 export const desktopOperations = {
+  'project.overview': spec<'keep', Record<string, never>, ProjectOverview>('keep', (input) => {
+    knownKeys(input, []);
+    return {} as Record<string, never>;
+  }),
   'project.get': spec<'keep', Record<string, never>, ProjectIdentity | null>('keep', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
