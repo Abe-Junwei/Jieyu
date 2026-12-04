@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { DesktopDashboardDeleteDialog } from './DesktopDashboardDeleteDialog';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { ContextMenu } from '../components/ContextMenu';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
@@ -16,13 +18,18 @@ export function DesktopDashboardContent({
   view,
   onOpen,
   onInfo,
+  host,
+  sessionId,
 }: {
   items: OverviewManuscript[];
   view: ProjectContentView;
   onOpen: (item: OverviewManuscript) => void;
   onInfo: (item: OverviewManuscript) => void;
+  host: DesktopReadHost;
+  sessionId: string;
 }) {
   const locale = useLocale();
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ item: OverviewManuscript; x: number; y: number } | null>(null);
   useEffect(() => {
     if (menu && !items.some((item) => item.id === menu.item.id)) setMenu(null);
@@ -124,7 +131,20 @@ export function DesktopDashboardContent({
           items={[
             { label: t(locale, 'app.workspace.open'), onClick: () => onOpen(menuItem) },
             { label: t(locale, 'app.workspace.manuscriptInfo'), onClick: () => onInfo(menuItem) },
+            {
+              label: t(locale, 'app.workspace.recycle'),
+              separatorBefore: true,
+              onClick: () => setDeleting(menuItem.id),
+            },
           ]}
+        />
+      )}
+      {deleting !== null && (
+        <DesktopDashboardDeleteDialog
+          host={host}
+          sessionId={sessionId}
+          id={deleting}
+          onClose={() => setDeleting(null)}
         />
       )}
     </>

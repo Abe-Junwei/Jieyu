@@ -1,7 +1,7 @@
 import { captureManuscriptCreation } from './manuscriptCreationHistory';
 import { rememberHistoryFrame, manuscriptScope } from './sessionHistory';
 import type { MetadataUpdate } from './projectMetadata';
-import { readMetadata } from './metadataSnapshot';
+import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
 import { updateMetadata } from './projectMetadata';
 import { readSessionHistory, replaySessionHistory } from './historyCommands';
 import { withHistoryTransaction, historyInTransaction } from './sessionHistory';
@@ -266,6 +266,7 @@ type ContractHandlers = {
 };
 
 const EDIT_METHODS = {
+  manuscriptDelete: 'manuscripts.delete',
   viewText: 'units.updateText',
   assign: 'speakers.assign',
   clearSpeaker: 'speakers.clear',
@@ -305,6 +306,12 @@ const EDIT_METHODS = {
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
+  'metadata.languageUses': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['metadata.languageUses']['check']>,
+    ) => metadataLanguageRemovalUses(ctx.db, readMetadata(ctx.db, input.kind, input.id), input),
+  },
   'project.metadata.get': {
     run: (
       ctx: ContractCtx,
@@ -344,6 +351,9 @@ const operationHandlers = {
   },
   'project.get': {
     run: (ctx: ContractCtx) => getProjectIdentity(ctx.db),
+  },
+  'project.location': {
+    run: (ctx: ContractCtx) => ctx.folder,
   },
   'layers.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.create']['check']>) =>
@@ -811,7 +821,10 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.inspectEdit']['check']>) => {
       const method = EDIT_METHODS[input.kind];
       const check = desktopOperations[method].check as (raw: Record<string, unknown>) => object;
-      const { operationId: _ignored, ...payload } = check(input.payload) as Record<string, unknown>;
+      const { operationId: _ignored, ...payload } = check({
+        ...input.payload,
+        operationId: input.operationId,
+      }) as Record<string, unknown>;
       return inspectEditReceipt(ctx.db, { ...input, payload });
     },
   },
@@ -1976,7 +1989,16 @@ const operationHandlers = {
   },
   'manuscripts.delete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.delete']['check']>) =>
-      deleteManuscript(ctx.db, input.id),
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'manuscriptDelete',
+          payload: input,
+          manuscriptId: (value) => value.id,
+        },
+        () => deleteManuscript(ctx.db, input.id, input.expectedGeneration),
+      ),
   },
   'manuscripts.previewDelete': {
     run: (
@@ -2100,8 +2122,6 @@ function runContract(
   const project = requireDesktopSession(sessionId);
   const raw = objectArg(args);
   const scoped = raw.viewScope !== undefined;
-  if (!scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
-    clearSessionEdit(sessionId);
   const ctx: ContractCtx = {
     db: project.db,
     folder: desktopSessionFolder(sessionId),
@@ -2113,6 +2133,22 @@ function runContract(
     input: Record<string, unknown>,
   ) => Record<string, unknown> & UnitViewGuard;
   const input = check(raw);
+  if (!scoped && typeof input.operationId === 'string') {
+    const kind = (Object.keys(EDIT_METHODS) as EditReceiptKind[]).find(
+      (kind) => EDIT_METHODS[kind] === method,
+    );
+    if (kind !== undefined) {
+      const receipt = inspectEditReceipt(project.db, {
+        operationId: input.operationId,
+        kind,
+        payload: input,
+      });
+      if (receipt.status === 'conflict') throw new Error('operation id conflict');
+      if (receipt.status === 'committed') return receipt.result;
+    }
+  }
+  if (!scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
+    clearSessionEdit(sessionId);
   const execute = () => {
     if (scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
       clearSessionEdit(sessionId);

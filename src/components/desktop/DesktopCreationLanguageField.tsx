@@ -13,6 +13,7 @@ export function DesktopCreationLanguageField({
   selected,
   local,
   disabled,
+  invalid = false,
   onChange,
   onRegister,
 }: {
@@ -21,8 +22,9 @@ export function DesktopCreationLanguageField({
   selected: SelectedCreationLanguage[];
   local: CreationCatalogLanguage[];
   disabled: boolean;
+  invalid?: boolean;
   onChange: (next: SelectedCreationLanguage[]) => void;
-  onRegister: () => void;
+  onRegister?: () => void;
 }) {
   const locale = useLocale();
   const id = useId();
@@ -132,6 +134,7 @@ export function DesktopCreationLanguageField({
               catalog.open && catalog.entries[active] ? `${id}-option-${active}` : undefined
             }
             disabled={disabled}
+            aria-invalid={invalid}
             value={catalog.query}
             placeholder={t(locale, 'app.creation.search')}
             onFocus={() => catalog.setOpen(true)}
@@ -211,14 +214,16 @@ export function DesktopCreationLanguageField({
                 {t(locale, 'app.creation.more')}
               </PanelButton>
             )}
-            <PanelButton
-              disabled={catalog.failed || catalog.busy}
-              className="creation-register"
-              variant="ghost"
-              onClick={onRegister}
-            >
-              {t(locale, 'app.creation.register')}
-            </PanelButton>
+            {onRegister && (
+              <PanelButton
+                disabled={catalog.failed || catalog.busy}
+                className="creation-register"
+                variant="ghost"
+                onClick={onRegister}
+              >
+                {t(locale, 'app.creation.register')}
+              </PanelButton>
+            )}
           </div>
         )}
       </div>

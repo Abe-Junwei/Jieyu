@@ -19,6 +19,8 @@ export function useDesktopProjectCreationController(
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
+  const [validationAttempt, setValidationAttempt] = useState(0);
+  const [invalidName, setInvalidName] = useState(false);
   const [name, setName] = useState('');
   const [location, setLocation] = useState<{ grantId: string; parentPath: string } | null>(null);
   const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
@@ -109,9 +111,11 @@ export function useDesktopProjectCreationController(
       await adopt(await host.projectCreationCommand(location.grantId, action), isCurrent);
     });
   const submit = () => {
+    setValidationAttempt((value) => value + 1);
     try {
       projectCreationName(name);
     } catch {
+      setInvalidName(true);
       notify('app.creation.nameInvalid');
       return;
     }
@@ -129,8 +133,13 @@ export function useDesktopProjectCreationController(
     });
   };
   return {
+    validationAttempt,
     name,
-    setName,
+    invalidName,
+    setName: (value: string) => {
+      setInvalidName(false);
+      setName(value);
+    },
     location,
     lists,
     setLists,

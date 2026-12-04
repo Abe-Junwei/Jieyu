@@ -17,6 +17,8 @@ export function DesktopDashboardProjects({
   onOpened,
   onCreate,
   onRefresh,
+  onInfo,
+  onRecycle,
 }: {
   host: DesktopReadHost;
   projectId: string;
@@ -24,6 +26,8 @@ export function DesktopDashboardProjects({
   onOpened: (id: string) => void;
   onCreate: () => void;
   onRefresh: () => void;
+  onInfo: () => void;
+  onRecycle: () => void;
 }) {
   const locale = useLocale();
   const actions = useDesktopRecentProjectsController(host, onOpened, false);
@@ -80,7 +84,7 @@ export function DesktopDashboardProjects({
                 }
               }}
             >
-              {dashboardTitle(entry.displayTitle, locale)}
+              {entry.projectId === projectId ? title : dashboardTitle(entry.displayTitle, locale)}
             </button>
             {entry.projectId === projectId && <small>{t(locale, 'app.workspace.current')}</small>}
             {actions.failure(entry) && (
@@ -89,7 +93,7 @@ export function DesktopDashboardProjects({
             <button
               className="icon-btn dashboard-project-more"
               disabled={actions.busy}
-              aria-label={`${t(locale, 'app.dashboard.more')} ${dashboardTitle(entry.displayTitle, locale)}`}
+              aria-label={`${t(locale, 'app.dashboard.more')} ${entry.projectId === projectId ? title : dashboardTitle(entry.displayTitle, locale)}`}
               onClick={(event) => showMenu(entry, event.currentTarget)}
             >
               <JieyuIcon name="EllipsisVertical" />
@@ -131,6 +135,12 @@ export function DesktopDashboardProjects({
           y={menu.y}
           onClose={() => setMenu(null)}
           items={[
+            ...(menu.entry.projectId === projectId
+              ? [
+                  { label: t(locale, 'app.workspace.info'), onClick: onInfo },
+                  { label: t(locale, 'app.workspace.recycleBin'), onClick: onRecycle },
+                ]
+              : []),
             menu.entry.projectId === projectId
               ? { label: t(locale, 'app.workspace.refresh'), onClick: onRefresh }
               : {

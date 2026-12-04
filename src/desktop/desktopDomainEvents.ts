@@ -1,12 +1,14 @@
 import { createLogger } from '../observability/logger';
 
 /** One event per committed single-library write. Add a type only when a write moves onto this path. */
-export type DesktopDomainEvent = {
-  type: 'unit.textSaved';
-  sessionId: string;
-  manuscriptId: string;
-  unitId: string;
-};
+export type DesktopDomainEvent =
+  | {
+      type: 'unit.textSaved';
+      sessionId: string;
+      manuscriptId: string;
+      unitId: string;
+    }
+  | { type: 'project.metadataSaved' | 'history.moved'; sessionId: string };
 
 /** A listener may return a promise; `emitAfterWrite` waits for it (e.g. the refetch after invalidation). */
 type Listener = (event: DesktopDomainEvent) => void | Promise<unknown>;

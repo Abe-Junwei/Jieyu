@@ -1,6 +1,6 @@
 import type { TextDraftBasis } from './textSave';
 import type { MetadataUpdate } from './projectMetadata';
-import type { MetadataSnapshot } from './metadataSnapshot';
+import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
 import type { HistoryRequest, HistoryScope, historyState } from './sessionHistory';
 import type { replaySessionHistory } from './historyCommands';
 import type {
@@ -418,6 +418,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     'mode',
     'mediaId',
     'layerName',
+    'layerLanguages',
     'defaultLanguageId',
     'objectLanguages',
     'workingLanguages',
@@ -434,6 +435,16 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
   const defaultLanguageId = configuredId(input.defaultLanguageId, 'defaultLanguageId');
   if (!lists.objectLanguages.some((row) => row.languageId === defaultLanguageId))
     throw new Error('default language is not an object language');
+  const layerLanguages =
+    input.layerLanguages === undefined ? undefined : configuredMembers(input.layerLanguages);
+  if (
+    layerLanguages !== undefined &&
+    (!layerLanguages.some((row) => row.languageId === defaultLanguageId) ||
+      layerLanguages.some(
+        (row) => !lists.objectLanguages.some((member) => member.languageId === row.languageId),
+      ))
+  )
+    throw new Error('layer language must belong to manuscript object languages');
   return {
     encodingVersion: creationEncoding(input),
     ...('operationId' in input
@@ -443,6 +454,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     mode: input.mode,
     mediaId: input.mode === 'recording' ? configuredId(input.mediaId, 'mediaId') : null,
     layerName: configuredName(input.layerName, 'layerName'),
+    ...(layerLanguages === undefined ? {} : { layerLanguages }),
     defaultLanguageId,
     ...lists,
     fieldValues: creationFieldValues(input.fieldValues),
@@ -1544,6 +1556,7 @@ function historyRequest(input: Record<string, unknown>): HistoryRequest & { oper
 }
 
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'manuscriptDelete',
   'autoSegment',
   'createUntimed',
   'saveAndNext',
@@ -2343,6 +2356,26 @@ function clearTextInput(
 }
 
 export const desktopOperations = {
+  'metadata.languageUses': spec<
+    'keep',
+    {
+      id: string;
+      kind: 'project' | 'manuscript';
+      objectLanguages: LanguageSelection[];
+      workingLanguages: LanguageSelection[];
+    },
+    MetadataLanguageUse[]
+  >('keep', (input) => {
+    knownKeys(input, ['id', 'kind', 'objectLanguages', 'workingLanguages']);
+    if (input.kind !== 'project' && input.kind !== 'manuscript')
+      throw new Error('invalid metadata kind');
+    return {
+      id: configuredId(input.id, 'id'),
+      kind: input.kind,
+      objectLanguages: configuredMembers(input.objectLanguages),
+      workingLanguages: configuredMembers(input.workingLanguages),
+    };
+  }),
   'project.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -2385,6 +2418,10 @@ export const desktopOperations = {
   'project.get': spec<'keep', Record<string, never>, ProjectIdentity | null>('keep', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
+  }),
+  'project.location': spec<'keep', Record<string, never>, string>('keep', (input) => {
+    knownKeys(input, []);
+    return {};
   }),
   'layers.create': spec<'clear', LayerCreate, Layer>('clear', checkLayerCreate),
   'layers.list': spec<'keep', { manuscriptId: string }, Layer[]>('keep', (input) => ({
@@ -2832,9 +2869,24 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'manuscripts.delete': spec<'clear', { id: string }, Manuscript>('clear', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
+  'manuscripts.delete': spec<
+    'clear',
+    { id: string; expectedGeneration?: number; operationId?: string },
+    Manuscript
+  >('clear', (input) => {
+    knownKeys(input, ['id', 'expectedGeneration', 'operationId']);
+    if (
+      input.expectedGeneration !== undefined &&
+      (!Number.isSafeInteger(input.expectedGeneration) || Number(input.expectedGeneration) < 0)
+    )
+      throw new Error('invalid manuscript lifecycle');
+    return {
+      id: requiredString(input.id, 'id'),
+      ...editOperationId(input),
+      ...(input.expectedGeneration === undefined
+        ? {}
+        : { expectedGeneration: Number(input.expectedGeneration) }),
+    };
   }),
   'manuscripts.previewDelete': spec<'keep', { id: string }, ManuscriptDeletePreview>(
     'keep',

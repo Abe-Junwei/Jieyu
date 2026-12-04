@@ -1,3 +1,4 @@
+import { useFormValidationFocus } from '../../hooks/ui/useFormValidationFocus';
 import { useEffect, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import { useDesktopProjectCreationController } from '../../pages/useDesktopProjectCreationController';
@@ -21,6 +22,7 @@ export function DesktopProjectCreationDialog({
 }) {
   const locale = useLocale();
   const model = useDesktopProjectCreationController(host, onOpened, onClose);
+  const formRoot = useFormValidationFocus(model.validationAttempt);
   const [registration, setRegistration] = useState<CreationRole | null>(null);
   const composing = useRef(false);
   const focusRole = useRef<CreationRole | null>(null);
@@ -106,6 +108,7 @@ export function DesktopProjectCreationDialog({
   return (
     <>
       <ModalPanel
+        containerRef={formRoot}
         isOpen={registration === null}
         onClose={model.close}
         closeDisabled={model.busy || !form}
@@ -141,6 +144,9 @@ export function DesktopProjectCreationDialog({
           >
             <FormField label={t(locale, 'app.creation.name')} htmlFor="creation-project-name">
               <input
+                aria-invalid={
+                  model.validationAttempt > 0 && (model.invalidName || !model.name.trim())
+                }
                 id="creation-project-name"
                 autoFocus
                 value={model.name}
@@ -158,7 +164,11 @@ export function DesktopProjectCreationDialog({
                   readOnly
                   value={model.location?.parentPath ?? ''}
                 />
-                <PanelButton disabled={model.busy} onClick={() => void model.choose()}>
+                <PanelButton
+                  aria-invalid={model.validationAttempt > 0 && model.location === null}
+                  disabled={model.busy}
+                  onClick={() => void model.choose()}
+                >
                   {t(locale, 'app.creation.choose')}
                 </PanelButton>
               </div>
@@ -173,6 +183,7 @@ export function DesktopProjectCreationDialog({
               <div key={role} data-creation-role={role}>
                 <DesktopCreationLanguageField
                   host={host}
+                  invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
                   label={t(locale, `app.creation.${role}`)}
                   selected={model.lists[role]}
                   local={model.localLanguages}

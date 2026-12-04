@@ -586,3 +586,48 @@ it('rolls back all creation rows when a new orthography belongs to another selec
   ])
     expect(count(item.db, table)).toBe(0);
 });
+
+it('creates an explicit starting-layer subset with its own orthography and rejects defaults outside that subset', () => {
+  const item = openConfigured();
+  const input = {
+    ...manuscriptRequest(item),
+    operationId: 'subset',
+    layerLanguages: [{ languageId: 'karang', orthographyId: 'spelling' }],
+    newOrthographies: [
+      {
+        draftId: 'spelling',
+        definition: {
+          languageId: 'karang',
+          name: { und: 'Layer spelling' },
+          scriptTag: 'Latn',
+          sourceType: 'user-custom',
+        },
+      },
+    ],
+  };
+  const created = callDesktopSession(
+    item.sessionId,
+    'manuscripts.createConfigured',
+    input,
+  ) as ConfiguredManuscriptResult;
+  const members = item.db
+    .prepare('SELECT language_id,orthography_id FROM layer_languages WHERE layer_id=?')
+    .all(created.layer.id) as { language_id: string; orthography_id: string }[];
+  expect(members).toHaveLength(1);
+  expect(members[0]!.language_id).toBe('karang');
+  expect(
+    item.db
+      .prepare('SELECT name_json FROM orthographies WHERE id=?')
+      .get(members[0]!.orthography_id),
+  ).toEqual({ name_json: '{"und":"Layer spelling"}' });
+  expect(created.objectLanguages).toHaveLength(2);
+  const before = count(item.db, 'manuscripts');
+  expect(() =>
+    callDesktopSession(item.sessionId, 'manuscripts.createConfigured', {
+      ...input,
+      operationId: 'outside',
+      defaultLanguageId: item.created.objectLanguages[1]!.languageId,
+    }),
+  ).toThrow('layer language');
+  expect(count(item.db, 'manuscripts')).toBe(before);
+});

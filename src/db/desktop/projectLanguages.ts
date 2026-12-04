@@ -27,7 +27,11 @@ export interface CreationLanguages {
 }
 
 /** Called inside creation's transaction, after receipt replay has been checked. */
-export function prepareCreationLanguages(db: SqliteDatabase, input: CreationLanguages) {
+export function prepareCreationLanguages(
+  db: SqliteDatabase,
+  input: CreationLanguages,
+  additional: LanguageSelection[] = [],
+) {
   const used = new Set(
     [...input.objectLanguages, ...input.workingLanguages].map((row) => row.languageId),
   );
@@ -52,7 +56,9 @@ export function prepareCreationLanguages(db: SqliteDatabase, input: CreationLang
   }
   const orthographies = new Map<string, string>();
   const usedOrthographies = new Set(
-    [...input.objectLanguages, ...input.workingLanguages].map((row) => row.orthographyId),
+    [...input.objectLanguages, ...input.workingLanguages, ...additional].map(
+      (row) => row.orthographyId,
+    ),
   );
   for (const item of input.newOrthographies ?? []) {
     if (!usedOrthographies.has(item.draftId) || orthographies.has(item.draftId))
@@ -92,6 +98,7 @@ export function prepareCreationLanguages(db: SqliteDatabase, input: CreationLang
     objectLanguages: resolve(input.objectLanguages),
     workingLanguages: resolve(input.workingLanguages),
     identities,
+    resolveMembers: resolve,
   };
 }
 

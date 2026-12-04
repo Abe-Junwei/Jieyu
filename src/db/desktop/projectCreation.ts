@@ -31,6 +31,7 @@ export interface ConfiguredManuscriptInput extends CreationLanguages {
   mode: 'text' | 'recording';
   mediaId: string | null;
   layerName: Record<string, string>;
+  layerLanguages?: LanguageSelection[];
   defaultLanguageId: string;
   fieldValues: Record<string, unknown>;
   layerFieldValues: Record<string, unknown>;
@@ -113,7 +114,7 @@ export function createConfiguredManuscript(
       manuscriptId: (value) => value.manuscript.id,
     },
     () => {
-      const lists = prepareCreationLanguages(db, input);
+      const lists = prepareCreationLanguages(db, input, input.layerLanguages);
       const manuscript = createManuscript(db, {
         title: input.title,
         mediaId: input.mediaId,
@@ -129,7 +130,10 @@ export function createConfiguredManuscript(
         tierType: 'time-aligned',
         contentType: 'transcription',
         languageId: defaultLanguageId,
-        languages: lists.objectLanguages,
+        languages:
+          input.layerLanguages === undefined
+            ? lists.objectLanguages
+            : lists.resolveMembers(input.layerLanguages),
         fieldValues: input.layerFieldValues,
       });
       const result = {

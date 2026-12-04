@@ -59,11 +59,19 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
     ),
   };
 }
-export function assertLanguageRemoval(
+export interface MetadataLanguageUse {
+  role: 'object' | 'working';
+  languageId: string;
+  manuscriptTitle: Record<string, string>;
+  layerName: Record<string, string> | null;
+}
+/** One concrete consumer per removed role/language; the write uses the same dependency query. */
+export function metadataLanguageRemovalUses(
   db: SqliteDatabase,
   before: MetadataSnapshot,
-  after: MetadataSnapshot,
-): void {
+  after: Pick<MetadataSnapshot, 'objectLanguages' | 'workingLanguages'>,
+): MetadataLanguageUse[] {
+  const uses: MetadataLanguageUse[] = [];
   for (const role of ['object', 'working'] as const) {
     const kept = new Set(after[`${role}Languages`].map((member) => member.languageId));
     for (const removed of before[`${role}Languages`].filter(
@@ -73,19 +81,35 @@ export function assertLanguageRemoval(
         before.kind === 'project'
           ? db
               .prepare(
-                'SELECT manuscript_id AS id FROM manuscript_languages WHERE role=? AND language_id=? LIMIT 1',
+                'SELECT m.title_json AS manuscriptTitle, NULL AS layerName FROM manuscript_languages ml JOIN manuscripts m ON m.id=ml.manuscript_id WHERE ml.role=? AND ml.language_id=? ORDER BY m.id LIMIT 1',
               )
               .get(role, removed.languageId)
           : role === 'object'
             ? db
                 .prepare(
-                  'SELECT ll.layer_id AS id FROM layer_languages ll JOIN layers l ON l.id=ll.layer_id WHERE l.manuscript_id=? AND ll.language_id=? LIMIT 1',
+                  'SELECT m.title_json AS manuscriptTitle,l.name_json AS layerName FROM layer_languages ll JOIN layers l ON l.id=ll.layer_id JOIN manuscripts m ON m.id=l.manuscript_id WHERE l.manuscript_id=? AND ll.language_id=? ORDER BY l.id LIMIT 1',
                 )
                 .get(before.id, removed.languageId)
             : undefined;
-      if (used !== undefined) throw new Error('metadata language is in use');
+      const row = used as { manuscriptTitle: string; layerName: string | null } | undefined;
+      if (row !== undefined)
+        uses.push({
+          role,
+          languageId: removed.languageId,
+          manuscriptTitle: readStringMap(row.manuscriptTitle),
+          layerName: row.layerName === null ? null : readStringMap(row.layerName),
+        });
     }
   }
+  return uses;
+}
+export function assertLanguageRemoval(
+  db: SqliteDatabase,
+  before: MetadataSnapshot,
+  after: MetadataSnapshot,
+): void {
+  if (metadataLanguageRemovalUses(db, before, after).length > 0)
+    throw new Error('metadata language is in use');
 }
 export function writeMetadataSnapshot(
   db: SqliteDatabase,

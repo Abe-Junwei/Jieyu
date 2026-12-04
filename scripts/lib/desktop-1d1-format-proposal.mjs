@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export function loadDesktop1d1FormatProposal() {
-  const root = new URL('../../', import.meta.url);
-  const read = (path) => readFileSync(new URL(path, root), 'utf8');
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+  const read = (path) => readFileSync(resolve(root, path), 'utf8');
   const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
   const adr = read('docs/adr/0155-dashboard-creation-format.md');
   const record = JSON.parse(adr.match(/```json\n([\s\S]*?)\n```/)[1]);

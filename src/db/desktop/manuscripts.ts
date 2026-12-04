@@ -118,6 +118,7 @@ function plusUtcDays(iso: string, days: number): string {
 
 export interface ManuscriptDeletePreview {
   id: string;
+  lifecycleGeneration?: number;
   title: Record<string, string>;
   mediaId: string | null;
   mediaRelpath: string | null;
@@ -142,7 +143,7 @@ export function previewManuscriptDelete(db: SqliteDatabase, id: string): Manuscr
   const row = db
     .prepare(
       `SELECT manuscripts.id, manuscripts.title_json AS titleJson, manuscripts.media_id AS mediaId,
-              manuscripts.deleted_at AS deletedAt, media.relpath AS mediaRelpath,
+              manuscripts.deleted_at AS deletedAt, manuscripts.lifecycle_generation AS lifecycleGeneration, media.relpath AS mediaRelpath,
               EXISTS (
                 SELECT 1 FROM model_runs
                 WHERE model_runs.manuscript_id = manuscripts.id AND model_runs.status = 'running'
@@ -153,6 +154,7 @@ export function previewManuscriptDelete(db: SqliteDatabase, id: string): Manuscr
     .get(id) as
     | {
         id: string;
+        lifecycleGeneration: number;
         titleJson: string;
         mediaId: string | null;
         deletedAt: string | null;
@@ -163,6 +165,7 @@ export function previewManuscriptDelete(db: SqliteDatabase, id: string): Manuscr
   if (row === undefined) throw new Error('manuscript is missing');
   return {
     id: row.id,
+    lifecycleGeneration: row.lifecycleGeneration,
     title: readStringMap(row.titleJson),
     mediaId: row.mediaId,
     mediaRelpath: row.mediaRelpath,
@@ -210,10 +213,16 @@ export function previewRecordingDelete(
   };
 }
 
-export function deleteManuscript(db: SqliteDatabase, id: string): Manuscript {
+export function deleteManuscript(
+  db: SqliteDatabase,
+  id: string,
+  expectedGeneration?: number,
+): Manuscript {
   const write = db.transaction(() => {
     const current = getManuscript(db, id);
     if (!current) throw new Error('manuscript is missing');
+    if (expectedGeneration !== undefined && current.lifecycleGeneration !== expectedGeneration)
+      throw new Error('manuscript lifecycle changed');
     if (current.deletedAt !== null) throw new Error('manuscript is deleted');
     const running = db
       .prepare(`SELECT id FROM model_runs WHERE manuscript_id = ? AND status = 'running' LIMIT 1`)

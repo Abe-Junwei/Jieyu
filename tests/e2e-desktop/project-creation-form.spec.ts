@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
 import { buildCreationCandidateApp } from './creation-candidate-app';
 const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
 for (const locale of ['en-US', 'zh-CN'] as const) {
@@ -231,10 +231,300 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       const folder = path.join(parent, name);
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
+      await page
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '查看项目信息' : 'View project details',
+          exact: true,
+        })
+        .click();
+      const details = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '项目信息' : 'Project details',
+        exact: true,
+      });
+      const renamed = `${name} revised`;
+      await details
+        .getByLabel(locale === 'zh-CN' ? '名称（必填）' : 'Name (required)')
+        .fill(renamed);
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+      await page.screenshot({
+        path: path.resolve(`test-results/metadata-${locale}-light.png`),
+        animations: 'disabled',
+      });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await page.screenshot({
+        path: path.resolve(`test-results/metadata-${locale}-dark.png`),
+        animations: 'disabled',
+      });
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      await details
+        .getByRole('button', { name: locale === 'zh-CN' ? '保存' : 'Save', exact: true })
+        .click();
+      await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
+      expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
+      expect(fs.existsSync(path.join(parent, renamed))).toBe(false);
+      await page.locator('.desktop-dashboard h1').click();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z');
+      await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
       await app.close();
       app = await launch('creation-form-reopen', profile, undefined, undefined, locale, entry);
       page = await app.firstWindow();
-      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
+      await page
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '新建文稿' : 'New manuscript',
+          exact: true,
+        })
+        .click();
+      const manuscript = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '新建文稿' : 'New manuscript',
+        exact: true,
+      });
+      await manuscript
+        .getByLabel(locale === 'zh-CN' ? '文稿名称（必填）' : 'Manuscript name (required)')
+        .fill('Synthetic manuscript');
+      await manuscript
+        .getByLabel(
+          locale === 'zh-CN' ? '起始文本层名称（必填）' : 'Starting text layer name (required)',
+        )
+        .fill('Transcription');
+      await manuscript
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '修改语言…' : 'Modify languages…',
+          exact: true,
+        })
+        .click();
+      const languageDialog = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '修改文稿语言' : 'Modify manuscript languages',
+        exact: true,
+      });
+      const selected = languageDialog.getByRole('checkbox', { name: labels.english, exact: true });
+      await selected.focus();
+      await page.keyboard.press('Space');
+      await expect(selected).not.toBeChecked();
+      await expect(selected).toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(selected).toBeChecked();
+      await expect(selected).toBeFocused();
+      const workingTab = languageDialog.getByRole('tab', {
+        name: locale === 'zh-CN' ? '工作语言' : 'Working languages',
+        exact: true,
+      });
+      await workingTab.focus();
+      await page.keyboard.press('Home');
+      await expect(
+        languageDialog.getByRole('tab', {
+          name: locale === 'zh-CN' ? '对象语言' : 'Object languages',
+          exact: true,
+        }),
+      ).toBeFocused();
+      await page.keyboard.press('End');
+      await expect(workingTab).toBeFocused();
+      await expect(workingTab).toHaveAttribute('aria-selected', 'true');
+      await expect(languageDialog.getByRole('status')).toHaveCount(0);
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+      expect(await selected.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+        'rgb(17, 17, 17)',
+      );
+      expect(
+        await selected.evaluate(
+          (element) =>
+            element.closest('.metadata-language-selected')!.getBoundingClientRect().height,
+        ),
+      ).toBe(88);
+      await page.screenshot({
+        path: path.resolve(`test-results/manuscript-languages-${locale}-light.png`),
+        animations: 'disabled',
+      });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await page.screenshot({
+        path: path.resolve(`test-results/manuscript-languages-${locale}-dark.png`),
+        animations: 'disabled',
+      });
+      await languageDialog
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '应用语言选择' : 'Apply language selection',
+          exact: true,
+        })
+        .click();
+      await expect(
+        manuscript.getByRole('button', {
+          name: locale === 'zh-CN' ? '修改语言…' : 'Modify languages…',
+          exact: true,
+        }),
+      ).toBeFocused();
+      await page.screenshot({
+        path: path.resolve(`test-results/manuscript-new-${locale}-dark.png`),
+        animations: 'disabled',
+      });
+      await manuscript
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '创建文稿' : 'Create manuscript',
+          exact: true,
+        })
+        .click();
+      await expect(page).toHaveURL(/\/transcription\?manuscriptId=/);
+      const target = new URL(page.url()).searchParams.get('manuscriptId');
+      const session = await page.evaluate(async () =>
+        (
+          window as unknown as {
+            jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId: string }> };
+          }
+        ).jieyuDesktop.restoreStartupProject(),
+      );
+      expect(
+        await desktopCall(page, session.sessionId, 'manuscripts.metadata.get', { id: target }),
+      ).toMatchObject({ title: { und: 'Synthetic manuscript' } });
+      await expect(page.locator('.desktop-tx-unit')).toHaveCount(0);
+      const home = page.getByRole('link', {
+        name: locale === 'zh-CN' ? '首页' : 'Home',
+        exact: true,
+      });
+      await home.click();
+      await page
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '新建文稿' : 'New manuscript',
+          exact: true,
+        })
+        .click();
+      await manuscript
+        .getByLabel(locale === 'zh-CN' ? '文稿名称（必填）' : 'Manuscript name (required)')
+        .fill('Synthetic audio manuscript');
+      await manuscript
+        .getByLabel(
+          locale === 'zh-CN' ? '起始文本层名称（必填）' : 'Starting text layer name (required)',
+        )
+        .fill('Transcription');
+      await manuscript
+        .getByRole('radio', {
+          name: locale === 'zh-CN' ? '导入录音' : 'Import recording',
+          exact: true,
+        })
+        .check();
+      const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+      if (!seed) throw new Error('missing recording fixture');
+      await stubFolderDialog(app, path.join(seed, 'clip.wav'));
+      await manuscript
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '选择录音文件…' : 'Choose recording file…',
+          exact: true,
+        })
+        .click();
+      await expect(manuscript.getByText('clip.wav', { exact: true })).toBeVisible();
+      await manuscript
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '创建文稿' : 'Create manuscript',
+          exact: true,
+        })
+        .click();
+      await expect(page).toHaveURL(/\/transcription\?manuscriptId=/);
+      const audioTarget = new URL(page.url()).searchParams.get('manuscriptId');
+      await home.click();
+      const card = page
+        .locator('.dashboard-item')
+        .filter({ hasText: 'Synthetic audio manuscript' });
+      await expect(card).toContainText(locale === 'zh-CN' ? '录音转写稿' : 'Audio transcription');
+      await card.click({ button: 'right' });
+      const recycle = locale === 'zh-CN' ? '移入回收站' : 'Move to recycle bin';
+      await page.getByRole('menuitem', { name: recycle, exact: true }).click();
+      let recycleDialog = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '移入回收站？' : 'Move to recycle bin?',
+        exact: true,
+      });
+      await recycleDialog.getByRole('button', { name: labels.cancel, exact: true }).click();
+      await expect(page.locator('.dashboard-item')).toHaveCount(2);
+      await card.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: recycle, exact: true }).click();
+      recycleDialog = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '移入回收站？' : 'Move to recycle bin?',
+        exact: true,
+      });
+      await expect(recycleDialog.getByRole('button', { name: recycle, exact: true })).toBeEnabled();
+      await page.screenshot({
+        path: path.resolve(`test-results/manuscript-recycle-${locale}.png`),
+        animations: 'disabled',
+      });
+      await recycleDialog.getByRole('button', { name: recycle, exact: true }).click();
+      await expect(page.locator('.dashboard-item')).toHaveCount(1);
+      const paneToggle = page.locator('.app-left-rail-pane-toggle');
+      if ((await paneToggle.getAttribute('aria-expanded')) === 'false') await paneToggle.click();
+      await page.locator('.dashboard-project-more').click();
+      await page
+        .getByRole('menuitem', {
+          name: locale === 'zh-CN' ? '回收站…' : 'Recycle bin…',
+          exact: true,
+        })
+        .click();
+      await page
+        .locator('#desktop-recycle')
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '恢复文稿' : 'Restore manuscript',
+          exact: true,
+        })
+        .click();
+      await home.click();
+      await expect(page.locator('.dashboard-item')).toHaveCount(2);
+      await expect(card).toHaveAttribute('data-manuscript-id', audioTarget!);
+      await card.click({ button: 'right' });
+      await page
+        .getByRole('menuitem', {
+          name: locale === 'zh-CN' ? '文稿信息' : 'Manuscript details',
+          exact: true,
+        })
+        .click();
+      const manuscriptInfo = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '文稿信息' : 'Manuscript details',
+        exact: true,
+      });
+      await manuscriptInfo
+        .getByLabel(locale === 'zh-CN' ? '名称（必填）' : 'Name (required)')
+        .fill('Audio manuscript revised');
+      await manuscriptInfo
+        .getByRole('button', { name: locale === 'zh-CN' ? '保存' : 'Save', exact: true })
+        .click();
+      await expect(
+        page.locator('.dashboard-item').filter({ hasText: 'Audio manuscript revised' }),
+      ).toHaveAttribute('data-manuscript-id', audioTarget!);
+      await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
+      await page
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '新建文稿' : 'New manuscript',
+          exact: true,
+        })
+        .click();
+      await manuscript
+        .getByLabel(locale === 'zh-CN' ? '文稿名称（必填）' : 'Manuscript name (required)')
+        .fill('Reuse recording');
+      await manuscript
+        .getByLabel(
+          locale === 'zh-CN' ? '起始文本层名称（必填）' : 'Starting text layer name (required)',
+        )
+        .fill('Transcription');
+      await manuscript
+        .getByRole('radio', {
+          name: locale === 'zh-CN' ? '已有录音' : 'Existing recording',
+          exact: true,
+        })
+        .check();
+      await manuscript
+        .getByRole('combobox', {
+          name: locale === 'zh-CN' ? '选择录音…' : 'Choose recording…',
+          exact: true,
+        })
+        .selectOption({ index: 1 });
+      await manuscript
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '创建文稿' : 'Create manuscript',
+          exact: true,
+        })
+        .click();
+      await expect(page).toHaveURL(/\/transcription\?manuscriptId=/);
+      await home.click();
+      await expect(page.locator('.dashboard-item')).toHaveCount(3);
+      expect(await desktopCall(page, session.sessionId, 'project.overview', {})).toMatchObject({
+        recordings: { count: 1 },
+      });
       // Separate synthetic response proves the unknown/active-creator shell without claiming a real crash.
       await app.close();
       app = await launch(

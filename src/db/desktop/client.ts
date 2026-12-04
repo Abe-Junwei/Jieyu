@@ -1,7 +1,7 @@
 import type { TextDraftBasis } from './textSave';
 import type { MetadataUpdate } from './projectMetadata';
 import type { HistoryRequest, HistoryScope } from './sessionHistory';
-import type { ConfiguredManuscriptInput } from './projectCreation';
+import type { ConfiguredManuscriptInput, ConfiguredManuscriptResult } from './projectCreation';
 import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
 import type { UntimedCreateInput } from './unitUntimedCreate';
@@ -30,6 +30,7 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'manuscripts.delete'
   | 'notes.editUnits'
   | 'units.setCertainty'
   | 'speakers.assign'
@@ -66,6 +67,7 @@ type EditMethod =
   | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'manuscripts.delete': 'manuscriptDelete',
   'notes.editUnits': 'notes',
   'units.setCertainty': 'certainty',
   'speakers.assign': 'assign',
@@ -147,6 +149,22 @@ export function createDesktopClient(bridge: DesktopBridge) {
     }
   }
   return {
+    getMetadataLanguageUses: (
+      sessionId: string,
+      kind: 'project' | 'manuscript',
+      input: { id: string } & Pick<MetadataUpdate['patch'], 'objectLanguages' | 'workingLanguages'>,
+    ) => once(sessionId, 'metadata.languageUses', { ...input, kind }),
+    getProjectLocation: (sessionId: string) => once(sessionId, 'project.location', {}),
+    inspectMetadataUpdate: (
+      sessionId: string,
+      kind: 'project' | 'manuscript',
+      input: MetadataUpdate,
+    ) =>
+      once(sessionId, 'units.inspectEdit', {
+        operationId: input.operationId,
+        kind: kind === 'project' ? 'projectMetadata' : 'manuscriptMetadata',
+        payload: input,
+      }),
     getProjectMetadata: (sessionId: string, id: string) =>
       once(sessionId, 'project.metadata.get', { id }),
     getManuscriptMetadata: (sessionId: string, id: string) =>
@@ -177,6 +195,18 @@ export function createDesktopClient(bridge: DesktopBridge) {
       input: Omit<ConfiguredManuscriptInput, 'operationId' | 'encodingVersion'>,
       operationId?: string,
     ) => receipted(sessionId, 'manuscripts.createConfigured', { ...input }, operationId),
+    inspectConfiguredManuscript: async (
+      sessionId: string,
+      input: Omit<ConfiguredManuscriptInput, 'operationId' | 'encodingVersion'>,
+      operationId: string,
+    ) =>
+      (await once(sessionId, 'units.inspectEdit', {
+        operationId,
+        kind: 'createConfigured',
+        payload: input,
+      })) as
+        | { status: 'committed'; result: ConfiguredManuscriptResult }
+        | { status: 'not-submitted' | 'conflict' },
     createTextManuscript: (
       sessionId: string,
       title: Record<string, string>,
@@ -203,8 +233,29 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'exchange.exportManuscript', input),
     previewManuscriptDelete: (sessionId: string, id: string) =>
       once(sessionId, 'manuscripts.previewDelete', { id }),
-    deleteManuscript: (sessionId: string, id: string) =>
-      once(sessionId, 'manuscripts.delete', { id }),
+    deleteManuscript: (
+      sessionId: string,
+      id: string,
+      expectedGeneration?: number,
+      operationId?: string,
+    ) =>
+      receipted(
+        sessionId,
+        'manuscripts.delete',
+        { id, ...(expectedGeneration === undefined ? {} : { expectedGeneration }) },
+        operationId,
+      ),
+    inspectManuscriptDelete: (
+      sessionId: string,
+      id: string,
+      expectedGeneration: number,
+      operationId: string,
+    ) =>
+      once(sessionId, 'units.inspectEdit', {
+        operationId,
+        kind: 'manuscriptDelete',
+        payload: { id, expectedGeneration },
+      }),
     listDueReminders: (sessionId: string) => once(sessionId, 'deletion.listDue', {}),
     showManuscriptReminder: (sessionId: string, id: string) =>
       once(sessionId, 'manuscripts.showReminder', { id }),

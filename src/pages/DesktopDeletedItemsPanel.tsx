@@ -106,7 +106,7 @@ export function DesktopDeletedItemsPanel(props: {
   };
 
   return (
-    <section aria-labelledby="desktop-deleted-items-title">
+    <section id="desktop-recycle" aria-labelledby="desktop-deleted-items-title">
       <h2 id="desktop-deleted-items-title">{t(locale, 'app.desktopRead.deletedTitle')}</h2>
       {listFailed ? <p role="alert">{t(locale, 'app.desktopRead.deletedListFailed')}</p> : null}
       {!listFailed && manuscripts.length === 0 && recordings.length === 0 && layers.length === 0 ? (

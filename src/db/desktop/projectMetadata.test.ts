@@ -176,6 +176,21 @@ it('rejects removal of a language consumed by a manuscript or layer without leak
     expect(() =>
       f.call(`${current.kind === 'project' ? 'project' : 'manuscripts'}.metadata.update`, input),
     ).toThrow('language is in use');
+    expect(
+      f.call('metadata.languageUses', {
+        id: current.id,
+        kind: current.kind,
+        objectLanguages: input.patch.objectLanguages,
+        workingLanguages: input.patch.workingLanguages,
+      }),
+    ).toEqual([
+      {
+        role: 'object',
+        languageId: 'lang',
+        manuscriptTitle: { und: 'A' },
+        layerName: current.kind === 'project' ? null : { und: 'Text' },
+      },
+    ]);
     expect(f.read(current.kind, current.id)).toEqual(current);
     expect(f.state(metadataScope(current))).toEqual(before);
     expect(f.db.prepare('SELECT id FROM languages WHERE id=?').get('replacement')).toBeUndefined();
@@ -337,4 +352,39 @@ it('publishes neither object nor shared indices when the shared receipt fails af
   ).toThrow('shared receipt fault');
   expect(ids.map((id) => f.read('manuscript', id))).toEqual(before);
   expect(ids.map((id) => f.state(`manuscript/${id}`))).toEqual(books);
+});
+
+it('checks deletion receipts before clearing history and rejects a stale lifecycle after restore', async () => {
+  const f = fixture();
+  const made = f.make('Recycle');
+  const id = made.manuscript.id;
+  const { createDesktopClient } = await import('./client');
+  const client = createDesktopClient({
+    desktopCall: async (_session, method, args) => {
+      const result = f.call(method, args);
+      if (method === 'manuscripts.delete') throw new Error('lost deletion reply');
+      return result;
+    },
+  });
+  const deleted = await client.deleteManuscript(f.sessionId, id, 0, 'delete-once');
+  expect(deleted.lifecycleGeneration).toBe(1);
+  expect(
+    f.call<{ lifecycleGeneration: number }[]>('manuscripts.listDeleted')[0]!.lifecycleGeneration,
+  ).toBe(1);
+  f.update(f.read('project', 'project'), 'Later project change', 'later-project-change');
+  const book = f.state('project/project');
+  const replay = f.call('manuscripts.delete', {
+    id,
+    expectedGeneration: 0,
+    operationId: 'delete-once',
+  });
+  expect(replay).toEqual(deleted);
+  expect(f.state('project/project')).toEqual(book);
+  f.call('manuscripts.restore', { id });
+  const restoredBook = f.state('project/project');
+  expect(() =>
+    f.call('manuscripts.delete', { id, expectedGeneration: 0, operationId: 'stale-delete' }),
+  ).toThrow('lifecycle changed');
+  expect(f.call<{ id: string }[]>('manuscripts.list').some((row) => row.id === id)).toBe(true);
+  expect(f.state('project/project')).toEqual(restoredBook);
 });

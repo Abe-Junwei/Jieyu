@@ -42,8 +42,25 @@ export function useDesktopCreationCatalogController(
   const visible = [
     ...new Map(
       [
-        ...local.filter((item) => normalize(item.label).includes(normalize(query))),
-        ...(!failed && !busy ? page.entries : []),
+        ...local.filter((item) =>
+          [
+            item.label,
+            item.english,
+            item.iso6393 ?? '',
+            ...Object.values(item.definition.name),
+            ...(item.definition.aliases ?? []).map((alias) => alias.alias),
+          ].some((value) => normalize(value).includes(normalize(query))),
+        ),
+        ...(!failed && !busy
+          ? page.entries.map(
+              (item) =>
+                local.find(
+                  (known) =>
+                    known.draftId === item.draftId ||
+                    (item.iso6393 !== null && item.iso6393 === known.iso6393),
+                ) ?? item,
+            )
+          : []),
       ].map((item) => [item.draftId, item] as const),
     ).values(),
   ].filter((item) => !selected.some((row) => row.language.draftId === item.draftId));

@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { PanelButton } from '../components/ui/PanelButton';
-import { DesktopDashboardInfo } from './DesktopDashboardInfo';
+import { DesktopMetadataDialog } from './DesktopMetadataDialog';
+import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { IconTipTrigger } from '../components/ui/IconTip';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -43,6 +44,7 @@ export function DesktopDashboardPage({
     anchor.current = null;
   }, [model.view]);
   const [info, setInfo] = useState<'project' | OverviewManuscript | null>(null);
+  const [creating, setCreating] = useState(false);
   const title = data
     ? dashboardTitle(data.project.title, locale)
     : t(locale, 'app.workspace.projects');
@@ -57,6 +59,8 @@ export function DesktopDashboardPage({
         onOpened={onOpened}
         onCreate={onCreate}
         onRefresh={() => void model.overview.refetch()}
+        onInfo={() => setInfo('project')}
+        onRecycle={model.openRecycle}
       />
     ),
   });
@@ -212,7 +216,7 @@ export function DesktopDashboardPage({
             </button>
           ))}
         </div>
-        <PanelButton variant="primary" disabled title={t(locale, 'app.workspace.notAvailable')}>
+        <PanelButton variant="primary" disabled={!data} onClick={() => setCreating(true)}>
           {t(locale, 'app.workspace.new')}
         </PanelButton>
       </div>
@@ -255,6 +259,7 @@ export function DesktopDashboardPage({
               </p>
             )}
             <DesktopDashboardContent
+              {...{ host, sessionId }}
               items={model.items}
               view={model.view}
               onOpen={(item) => void model.open(item)}
@@ -266,7 +271,29 @@ export function DesktopDashboardPage({
       <footer className="dashboard-footer">
         <Link to="/desktop-project?manage=1">{t(locale, 'app.workspace.tools')}</Link>
       </footer>
-      <DesktopDashboardInfo info={info} project={data?.project} onClose={() => setInfo(null)} />
+      {info !== null && data && (
+        <DesktopMetadataDialog
+          key={info === 'project' ? data.project.id : info.id}
+          host={host}
+          sessionId={sessionId}
+          kind={info === 'project' ? 'project' : 'manuscript'}
+          id={info === 'project' ? data.project.id : info.id}
+          {...(info === 'project' ? {} : { manuscript: info })}
+          onClose={() => setInfo(null)}
+        />
+      )}
+      {creating && data && (
+        <DesktopManuscriptCreationDialog
+          host={host}
+          sessionId={sessionId}
+          projectId={data.project.id}
+          onClose={() => setCreating(false)}
+          onCreated={(id, layerId) => {
+            setCreating(false);
+            void model.openCreated(id, layerId);
+          }}
+        />
+      )}
     </section>
   );
 }

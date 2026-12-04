@@ -1,6 +1,65 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.workspace.refreshAfterWrite':
+    'The change was saved, but the latest view could not be loaded. Refresh the project.',
+
+  'app.metadata.languageInUse':
+    'These languages are still used by: {uses}. Update those manuscripts or layers before removing them.',
+
+  'app.workspace.recycle': 'Move to recycle bin',
+  'app.workspace.recycleTitle': 'Move to recycle bin?',
+  'app.workspace.recycleHint':
+    'Linked recordings are kept. Originals are not deleted. Restore this manuscript from the recycle bin within 90 days.',
+  'app.workspace.recycleBin': 'Recycle bin…',
+
+  'app.manuscript.name': 'Manuscript name (required)',
+  'app.manuscript.layerName': 'Starting text layer name (required)',
+  'app.manuscript.existing': 'Existing recording',
+  'app.manuscript.import': 'Import recording',
+  'app.manuscript.none': 'No recording',
+  'app.manuscript.chooseRecording': 'Choose recording…',
+  'app.manuscript.chooseFile': 'Choose recording file…',
+  'app.manuscript.importHint':
+    'Cancelling the file picker creates no manuscript. Existing recordings are not copied again.',
+  'app.manuscript.languages': 'Manuscript languages (prefilled from project)',
+  'app.manuscript.members': 'Layer languages (required), orthographies (optional)',
+  'app.manuscript.default': 'Default language (choose one)',
+  'app.manuscript.chooseDefault': 'Choose a default language',
+  'app.manuscript.defaultHint':
+    'Unmarked text uses the default language. Languages share one layer.',
+  'app.manuscript.required':
+    'Enter manuscript and layer names, choose languages, a layer default and a recording if needed.',
+  'app.manuscript.failed':
+    'Could not create the manuscript. Your form is kept. Check the fields and recording before retrying.',
+  'app.manuscript.importFailed':
+    'Could not import the recording. Your form is kept; no manuscript was created.',
+  'app.manuscript.create': 'Create manuscript',
+
+  'app.metadata.languages': 'Modify manuscript languages',
+  'app.metadata.apply': 'Apply language selection',
+  'app.metadata.selected': '{count} selected · This manuscript only',
+  'app.metadata.languageHint': 'Languages stay in the manuscript draft until it is saved.',
+  'app.metadata.name': 'Name (required)',
+  'app.metadata.save': 'Save',
+  'app.metadata.saved': 'Details saved. You can undo this in the current session.',
+  'app.metadata.required': 'Enter a name and choose at least one object and working language.',
+  'app.metadata.failed':
+    'Could not save. Your draft is kept. Check for languages in use or changed content.',
+  'app.metadata.unknown': 'The save result is unconfirmed. Check the result before continuing.',
+  'app.metadata.check': 'Check save result',
+  'app.metadata.conflict':
+    'The content has changed. Your draft is kept. Compare the latest name and languages before editing again.',
+  'app.metadata.latest': 'Load latest content',
+  'app.metadata.leave': 'Save your changes?',
+  'app.metadata.stay': 'Keep editing',
+  'app.metadata.discard': 'Discard changes',
+  'app.metadata.modifyLanguages': 'Modify languages…',
+  'app.metadata.independent':
+    'Manuscript languages are independent of the project. Changes do not alter existing text layers.',
+  'app.metadata.recording': 'Recording',
+  'app.metadata.manageRecording': 'Manage recording in transcription',
+
   'app.workspace.objectLanguages': 'Object languages',
   'app.workspace.workingLanguages': 'Working languages',
   'app.workspace.durationUnknown': 'Some durations are unconfirmed',
@@ -65,7 +124,7 @@ export const enUSDictionary = {
   'app.creation.registerTitle': 'Register language',
   'app.creation.languageName': 'Language name (required)',
   'app.creation.iso': 'ISO 639-3 code (optional)',
-  'app.creation.registerHint': 'This language stays in the form until the project is created.',
+  'app.creation.registerHint': 'This language stays in the current form until you save it.',
   'app.creation.hint': 'ISO codes and orthographies are optional.',
   'app.creation.create': 'Create project',
   'app.creation.loading': 'Loading languages…',

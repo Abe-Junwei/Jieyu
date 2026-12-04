@@ -50,8 +50,10 @@
   font: inherit;
   font-weight: 600;
 }
-.desktop-creation-dialog:is(.panel-design-match) input,
-.desktop-creation-dialog:is(.panel-design-match) .dialog-field input,
+.desktop-creation-dialog:is(.panel-design-match) input:not([type='checkbox']):not([type='radio']),
+.desktop-creation-dialog:is(.panel-design-match)
+  .dialog-field
+  input:not([type='checkbox']):not([type='radio']),
 .desktop-creation-dialog:is(.panel-design-match) select {
   box-sizing: border-box;
   min-height: 32px;
@@ -211,4 +213,91 @@
   border: 0;
   background: transparent;
   border-radius: 0;
+}
+.metadata-language-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.metadata-language-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.metadata-language-list label > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.metadata-language-list strong {
+  font-weight: 600;
+}
+.metadata-language-list small {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+.metadata-language-selected {
+  padding: 4px 16px;
+  background: color-mix(in srgb, var(--text-primary) 8%, var(--surface-panel));
+}
+.metadata-language-candidate {
+  min-height: 48px;
+  padding: 4px 16px;
+  cursor: pointer;
+}
+.metadata-language-candidate:hover {
+  background: var(--overlay-hover-soft);
+}
+.metadata-language-list input[type='checkbox'] {
+  min-height: auto;
+  width: 16px;
+  height: 16px;
+}
+.metadata-orthography {
+  margin-top: 8px;
+  padding-inline-start: 24px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+.metadata-orthography select {
+  width: 128px;
+  max-width: 192px;
+}
+.manuscript-recording {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.manuscript-recording legend {
+  padding: 0 0 8px;
+  font-weight: 600;
+}
+.manuscript-recording > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.manuscript-recording label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.manuscript-recording input[type='radio'] {
+  min-height: auto;
+}
+
+.desktop-creation-dialog .dashboard-tabs {
+  margin-bottom: 0;
+}
+.desktop-creation-dialog:is(.panel-design-match) input[aria-invalid='true'],
+.desktop-creation-dialog:is(.panel-design-match) select[aria-invalid='true'] {
+  border-color: var(--state-danger-text);
 }
