@@ -120,6 +120,14 @@
         "transcription.pairedReading.translationHeader",
         "app.desktopTranscription.pauseFollowing",
         "app.desktopTranscription.resumeFollowing",
+        "app.desktopTranscription.pairedSaveFailed",
+        "app.desktopTranscription.pairedTranslationSaveFailed",
+        "app.desktopTranscription.peakOverviewFailed",
+        "app.desktopTranscription.spectrogramFailed",
+        "app.desktopRead.saveTextUnknown",
+        "app.desktopRead.saveTextUnrefreshed",
+        "transcription.timeline.save.retry",
+        "app.errorBoundary.retry",
         "app.waveformScroll.mode",
         "app.waveformScroll.off",
         "app.waveformScroll.page",
@@ -157,7 +165,11 @@
       "dictKeys": [
         "app.desktopTranscription.clearLayerText",
         "app.desktopTranscription.clearAction",
-        "transcription.laneHeader.layer.createTranscription"
+        "transcription.laneHeader.layer.createTranscription",
+        "app.desktopTranscription.laneLock",
+        "app.desktopTranscription.laneLocked",
+        "app.desktopTranscription.laneLockSingle",
+        "app.desktopTranscription.laneLockNeedsSpeaker"
       ]
     },
     {
@@ -235,7 +247,25 @@
         "app.desktopTranscription.mergeSelected",
         "app.desktopTranscription.createAndAssign",
         "app.desktopTranscription.segmentClear",
-        "app.desktopTranscription.contextSpeakers"
+        "app.desktopTranscription.contextSpeakers",
+        "app.desktopTranscription.segmentSearch",
+        "app.desktopTranscription.segmentAllLayers",
+        "app.desktopTranscription.segmentDependentLayers",
+        "app.desktopTranscription.segmentIndependentLayers",
+        "app.desktopTranscription.segmentMainLayer",
+        "app.desktopTranscription.segmentLayerHint",
+        "app.desktopTranscription.segmentNotesAny",
+        "app.desktopTranscription.segmentNotesPresent",
+        "app.desktopTranscription.segmentNotesAbsent",
+        "app.desktopTranscription.segmentMatchCount",
+        "app.desktopTranscription.speakerDirectorySearch",
+        "app.desktopTranscription.segmentTime",
+        "app.desktopTranscription.segmentSpeaker",
+        "app.desktopTranscription.segmentEmptyText",
+        "app.desktopTranscription.segmentCertaintyLabel",
+        "app.desktopTranscription.segmentCertaintyUnset",
+        "transcription.speaker.common.unassigned",
+        "workspace.annotation.selfCertaintyNone"
       ]
     },
     {
@@ -279,7 +309,15 @@
         "app.desktopRead.leaveTitle",
         "app.desktopRead.leaveRetry",
         "app.desktopRead.leaveDiscard",
-        "app.desktopRead.leaveStay"
+        "app.desktopRead.leaveStay",
+        "app.transcriptionStatus.saved",
+        "app.transcriptionStatus.pending",
+        "app.transcriptionStatus.saving",
+        "app.transcriptionStatus.failed",
+        "app.transcriptionStatus.unknown",
+        "app.transcriptionStatus.refreshFailed",
+        "app.transcriptionStatus.conflict",
+        "transcription.timeline.audio.retrySave"
       ]
     },
     {

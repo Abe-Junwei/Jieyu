@@ -15,7 +15,7 @@ title: 解语使用说明
 - **第一次用**：从[快速开始](./getting-started.md)选一条上手路径，做完后关闭再打开，核对文字还在。
 - **已有录音要转写**：按[导入短录音](./getting-started.md#import)建立项目，再到[转写工作区](./transcription-workspace.md)播放并写正文。
 - **没有录音先写稿**：按[先写文稿](./getting-started.md#text-first)建立文字稿，以后再关联录音。
-- **用 VAD 自动分段**：已有录音和转写层时，按[VAD 自动分段](./vad.md#run)在空白时间里划出句段。它不生成正文。
+- **用 VAD 自动分段**：当前默认安装的播放栏没有剪刀按钮。入口出现时，按[VAD 自动分段](./vad.md#run)在空白时间里划出句段。它不生成正文。
 - **找一段文字**：在功能面板「片段」区搜索或筛选，步骤见[扩展编辑](./transcription-extended.md#speakers)。
 - **保存出了问题**：看到保存失败或结果还不能确定时，打开[保存正文与恢复草稿](./save-recovery.md#save-failed)，先留下当前输入。
 - **改快捷键**：左侧「设置」里的「快捷键」，步骤见[转写工作区](./transcription-workspace.md#shortcuts)。
