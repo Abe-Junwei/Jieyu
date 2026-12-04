@@ -12,6 +12,7 @@ source_of_truth: desktop-layer-metadata-records-spec
 ## 开工准入
 
 - [x] 18字段、记录宿主／二态标签、拆合与所有层可逆操作已定，见[ADR](../../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md)；旧1d历史／Dashboard任务已移到各自规格。
+- 1d-1已交最小文本层语言／启用必填字段准入（`src/pages/useDesktopLayerCreation.tsx`，含口译目标层）；本片复用保存、回执与补齐入口，再交完整18字段及层可逆操作，不另造基础创建协议。
 - [ ] 核18字段准确语义与新载荷、清除／不改编码；锁层默认对象和多语默认语言的区分。
 - [ ] 先冻结完整快照／回执／基准／序列化消费者及后改矩阵，Pixso新表单精稿＋技术Plan确认。
 

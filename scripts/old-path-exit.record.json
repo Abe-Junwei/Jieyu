@@ -68,12 +68,12 @@
   "features": [
     {
       "id": "home",
-      "status": "planned",
+      "status": "in-progress",
       "paths": ["src/pages/HomePage.tsx"],
       "oldTests": ["src/pages/HomePage.test.tsx"],
-      "replacement": ["src/pages/DesktopProjectReadPage.tsx"],
-      "desktopTests": [],
-      "decision": "",
+      "replacement": ["src/pages/DesktopProjectReadPage.tsx", "src/pages/DesktopDashboardPage.tsx"],
+      "desktopTests": ["tests/e2e-desktop/dashboard-browse.spec.ts", "tests/e2e-desktop/project-creation-form.spec.ts", "tests/e2e-desktop/recent-projects-ui.spec.ts"],
+      "decision": "D01/D02 delivered in #717; remaining source files/assets, whole-project deletion and cloud items keep their owners.",
       "subFeatures": [
         {
           "id": "project-open",
@@ -84,20 +84,26 @@
         {
           "id": "project-language-lists",
           "name": "项目语言列表",
-          "owner": "1d-1",
-          "ref": "ADR-0153 / ADR-0154"
+          "owner": "ported",
+          "ref": "src/pages/DesktopMetadataDialog.tsx"
         },
         {
           "id": "project-file-browser",
-          "name": "项目文件浏览器",
-          "owner": "1d-1",
+          "name": "项目资料文件浏览器（录音原件、来源文件及关联）",
+          "owner": "1d-2",
           "ref": "ADR-0153 / ADR-0154"
+        },
+        {
+          "id": "project-manuscript-browser",
+          "name": "项目文稿卡片／列表、搜索与导航",
+          "owner": "ported",
+          "ref": "src/pages/DesktopDashboardContent.tsx"
         },
         {
           "id": "project-overview",
           "name": "项目概览（录音数、时长、文稿统计）",
-          "owner": "1d-1",
-          "ref": "ADR-0153 / ADR-0154"
+          "owner": "ported",
+          "ref": "src/pages/DesktopDashboardPage.tsx"
         },
         {
           "id": "project-delete",

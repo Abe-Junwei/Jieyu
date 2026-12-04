@@ -12,6 +12,7 @@ source_of_truth: desktop-multilingual-text-marking-spec
 ## 开工准入
 
 - [x] 多语言层、必选默认、可选每语言正字法、限定层列表、语言移除阻断与范围编辑复核规则已定，见[ADR](../../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md)。
+- 1d-1已按[ADR-0155](../../../adr/0155-dashboard-creation-format.md)交付`layer_languages`及默认成员复合外键；沿用现有集合形状，补完整编辑、移除保护及range／pending，不再重塑单语言字段或重做基础创建。
 - [ ] 先锁层集合／默认／绑定／range及pending的版本化schema、主进程范围与引用校验、所有消费者清单。
 - [ ] 比较复用既有跨度映射与平台字素边界能力，列全部编辑／拆合反例及可运行验证；正文和范围资格同源。
 - [ ] 层设置／范围选择／局部复核精稿与准确技术Plan确认，不能以只加字段开工。

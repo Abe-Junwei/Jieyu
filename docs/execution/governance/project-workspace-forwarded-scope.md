@@ -17,16 +17,16 @@ source_of_truth: project-workspace-forwarded-scope
 
 | 销账 | ID／本次能力 | 原归属／权威来源 | 接替切片 | 明确保留的后续范围 | 完成证据 |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | D01 项目浏览／概览与新Dashboard | ADR-0134 §9、#621；旧台账project-file-browser／project-overview | [1d-1](../specs/desktop-project-dashboard-foundation/tasks.md)，资料深功能另看D03 | 完整度诊断／统计图表不因概览前移 | 本地实现已接：同事务概览／活动排序、卡片列表／标题搜索、真实稿件深链、信息／创建／回收恢复及本机最近项。正式37写后重开与中英Electron通过，独立UI Finish-Gate已审范围PASS；a1fd1ae4实现，整合main后929项测试／7项原生通过。CI及最终交付仍待，未改ported |
-| [ ] | D02 项目对象／工作语言多选、创建＋查看修改 | 旧台账project-language-lists原owner3b；主路线图3b、旧ProjectSetupDialog | 1d-1 | 语言完整元数据、地图、ISO建议、历史、自定义字段仍3b；只有创建填表不能销完整列表管理 | 本地创建与创建后维护均已接：项目／稿件双角色、多语言、无ISO登记、逐语言正字法、使用中移除阻断、版本／回执／基础撤销与关闭重开；正式37 SQL及中英Electron通过。实现及CI退出同D01，完整目录管理不前移 |
-| [ ] | D03 托管资料、四类关联、词条附件子闭环 | ADR-0095、ADR-0134词条附件归3；旧台账attachments；四页账本词条附件 | [1d-2](../specs/desktop-project-assets/tasks.md) | 完整词典编辑、发音／例句专用媒体和表单融合未验的部分仍3；不能把共用存储当全部词典媒体完成 | 未实施／未验收 |
+| [x] | D01 项目浏览／概览与新Dashboard | ADR-0134 §9、#621；旧台账project-manuscript-browser／project-overview | [1d-1退出证据](../../adr/0155-dashboard-creation-format.md#实施验证补记2026-12-04)，资料深功能另看D03 | 完整度诊断／统计图表不因概览前移；旧文件浏览器的录音原件／来源文件仍D03 | [#717](https://github.com/Abe-Junwei/Jieyu/pull/717)，dfa94c2b／e014a6b2：同事务概览／活动排序、卡片列表／标题搜索、稿件深链、信息／创建／回收恢复与本机最近项。正式37写后重开及故障、CI单测8848、完整Electron223＋开态7、三平台创建恢复均通过；macOS目录包3项通过，独立UI已审范围PASS。flag默认false，观察后放量 |
+| [x] | D02 项目对象／工作语言多选、创建＋查看修改 | 旧台账project-language-lists原owner3b；主路线图3b、旧ProjectSetupDialog | 1d-1 | 语言完整元数据、地图、ISO建议、历史、自定义字段仍3b；层完整绑定仍D09 | [#717](https://github.com/Abe-Junwei/Jieyu/pull/717)，证据同D01：项目／稿件双角色、多语言、无ISO登记、逐语言正字法、使用中移除阻断、版本／回执／基础撤销与关闭重开通过。创建后维护已交，完整目录管理不前移 |
+| [ ] | D03 托管资料、四类关联、词条附件子闭环 | ADR-0095、ADR-0134词条附件归3；旧台账attachments及project-file-browser剩余录音原件／来源文件；四页账本词条附件 | [1d-2](../specs/desktop-project-assets/tasks.md) | 完整词典编辑、发音／例句专用媒体和表单融合未验的部分仍3；不能把共用存储当全部词典媒体完成 | 未实施／未验收；已交文稿浏览复用D01，不重做 |
 | [ ] | D04 资料统一来源／许可／访问标记与局部更严限制 | 主路线图第二程扩展导出组的版权／访问传播具名能力、#310相关范围 | 1d-2 | 图片版权批量补录、完整传播规约、分受众／网络发布继续第二程；标记非权限系统 | 未实施／未验收 |
 | [ ] | D05 项目资料独立保留、显式删除阻断／90天＋提醒7天恢复 | ADR-0095仅词条／零链接收尾被0153局部替代，ADR-0087、desktop-project-deletion | 1d-2 | 整个项目删除／垃圾箱平台发布终验仍7；项目内基本恢复不能冒充7终验 | 未实施／未验收 |
 | [ ] | D06 层元数据与批准层操作undo | ADR-0134 §9、#621、旧台账layer-metadata | [1d-3](../specs/desktop-layer-metadata-records/tasks.md) | 全类型自定义字段／定义迁移仍3；多语言集合与范围另看D08/D09 | 未实施／未验收 |
 | [ ] | D07 受话人、按层二态标签、实际／目标形式及拆合 | ADR-0134 §9、旧台账unit-record-fields；已有notes能力不重开 | 1d-3 | 实际／目标话轮配对检索仍第二程，不能用记录字段完成检索组 | 未实施／未验收 |
 | [ ] | D08 层多语言／必选默认、句内语种范围与局部复核 | 主路线图第二程“标注、语音与多模态深化”的“片段级语种／文字标记”语义部分 | [1d-4](../specs/desktop-multilingual-text-marking/tasks.md) | 不顺带勾单词多语音、视频多模态、原貌规范化、出处、个人视图／输入法、词汇假设、覆盖度、只读副本及合并候选等其余能力 | 未实施／未验收 |
 | [ ] | D09 每语言正字法可选绑定与显示持久化 | ADR-0134 §5的3b与旧正字法manage条目相关部分 | 1d-4 | 正字法新建删除、字符变体、转换规则、桥编辑、输入辅助仍3b；绑定不是完整编辑器 | 未实施／未验收 |
-| [ ] | D10 项目／独立稿件历史、跨对象共享、原子跳回 | ADR-0134 §9、#621、旧台账undo-history-panel；ADR-0100 E04 | [1d-5](../specs/desktop-operation-history/tasks.md)整合，1d-1至4各交本域基础 | 分析完整版本／恢复候选／清理仍2/6，AI批量采纳仍5a；不以菜单勾整个E04 | 未实施／未验收 |
+| [ ] | D10 项目／独立稿件历史、跨对象共享、原子跳回 | ADR-0134 §9、#621、旧台账undo-history-panel；ADR-0100 E04 | [1d-5](../specs/desktop-operation-history/tasks.md)整合，1d-1至4各交本域基础 | 分析完整版本／恢复候选／清理仍2/6，AI批量采纳仍5a；不以菜单勾整个E04 | 1d-1已交稳定frameId／revision、项目与稿件栈、共享记录及基础undo（#717）；复用sessionHistory／sessionEdit。面板及原子跳回未实施／未验收 |
 | [ ] | D11 当前写者会话只读历史摘要／一致刷新 | ADR-0100 E08、desktop-query-execution协调合同 | [4查询协调](../specs/desktop-query-execution/tasks.md)；不阻1d-5 | 完整专业查询锁／取消归4、协作观察者归C4；只读格式检查不是本项 | 未实施／未验收 |
 
 ## 证据与同步清单
