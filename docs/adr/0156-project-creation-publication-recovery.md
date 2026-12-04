@@ -14,7 +14,7 @@ depends_on:
 
 > 当前修订：[ADR-0157](./0157-creation-failure-abandonment-and-record-retention.md)替代发布明确失败、未知放弃／记录清理及生产执行位置合同；初版ENOTSUP注入过早，不能据初版22项通过认为真实link失败恢复已验证。
 
-本篇锁定1d-1的创建恢复协议，依据[可重复实验](../../scripts/experiments/desktop-1d1-creation-publication.mjs)，不表示Electron创建入口已接通。只使用新建临时合成目录、候选37 DDL和Node内置SQLite，不读真实项目；不修改当前36 schema／冻结记录。项目库格式仍按ADR-0155，本篇不新增项目表。
+本篇锁定1d-1的创建恢复协议。设计阶段实验只使用临时合成目录、候选37 DDL和Node内置SQLite，不读真实项目；实施后已由正式37、better-sqlite3宿主与原生进程测试接替，临时实验脚本删除，历史实验不冒充产品验收。项目库格式按ADR-0155，本篇不新增项目表。
 
 ## 1. Research与现有缺口
 
@@ -60,7 +60,7 @@ publishAttempted／published或已知目录身份存在时，正式文件／整�
 
 ## 5. 实验结果与可复验范围
 
-命令：`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`。实验直接使用ADR-0155候选完整schema，构造真实文件和SQLite事务，复用killWhenReady杀死写入子进程，并在另一个新进程按磁盘记录恢复；不从被杀进程继承去重Map。
+历史实验命令为`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`，该临时脚本已删除，由生产测试接替。实验直接使用ADR-0155候选完整schema，构造真实文件和SQLite事务，复用killWhenReady杀死写入子进程，并在另一个新进程按磁盘记录恢复；不从被杀进程继承去重Map。
 2026-12-03本机darwin/arm64：22项通过，其中12个不同边界真实SIGKILL，覆盖意图／mkdir／标记／所有权／schema／活跃事务／私有提交／发布尝试／link／unlink／宿主记录及标记删除的关键状态（以脚本实际参数清单为准）。活跃事务验证了hot-journal魔数并在副本恢复，响应丢失／重复提交验证原项目ID与正式库字节不变；同号换载荷、空目录／外来文件竞争、取消保留未知条目、额外链接、符号链接替换、坏回执／坏记录和发布后丢文件均拒绝破坏性处理。
 不支持硬链接的拒绝是注入ENOTSUP，不声称实际换到不支持的磁盘；SIGKILL不等于断电。未验证Windows／Linux、网络或可移动卷、真实ENOSPC／设备断开、恶意目录交换竞态。目录fsync在本机可用，其他平台须验证原语和失败保留行为，不能以普通复制兜底。主进程授权／项目锁／启动恢复UI尚未接入，实验不替代Electron实际流程。
 实施时把实验合同接入src/desktop/skeleton/projectCreation、注册宿主入口和项目回执，补真实调用的进程退出／权限／空间故障测试；由生产测试接替后删除实验及专用夹具。创建实验完成不勾1c退出、F1产品交付或D01/D02销账。

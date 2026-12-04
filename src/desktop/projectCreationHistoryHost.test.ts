@@ -115,7 +115,8 @@ it('reauthorizes the original parent after restart and explicitly opens the orig
   expect((await restarted.creator.open(1, recovered.grantId)).status).toBe('opened');
   expect(fs.readFileSync(file)).toEqual(before);
   expect(fs.readdirSync(f.parent)).toEqual(['Fieldwork']);
-});
+  // Real fsync and repeated recovery checks need an integration budget on CI disks.
+}, 30_000);
 it('requires every unknown acknowledgement, expires old capabilities and clears only private records', async () => {
   const f = fixture();
   const grant = await f.create();

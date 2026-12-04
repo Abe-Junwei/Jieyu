@@ -49,8 +49,10 @@ depends_on:
 
 ## 5. 更新后的证据
 
-运行`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`。活动事务SIGKILL用例现在既查hot-journal魔数，又在不带日志的独立副本中断言读到未提交项目行且quick_check含wrong # of entries in index，再验证带日志副本恢复后为空。两次副本检查都不写原件；若SQLite不再提前写脏页，夹具明确失败而非空跑。
+历史实验命令为`node --test scripts/experiments/desktop-1d1-creation-publication.mjs`，该临时脚本已删除，由生产测试接替。活动事务SIGKILL用例既查hot-journal魔数，又在不带日志的独立副本中断言读到未提交项目行且quick_check含wrong # of entries in index，再验证带日志副本恢复后为空。两次副本检查都不写原件；若SQLite不再提前写脏页，夹具明确失败而非空跑。
 新增覆盖：真实link调用点的ENOTSUP／持久失败后SIGKILL、EIO未知、实际link成功后异常、四类未知放弃且换名重建、90天压缩／去重墓碑、未决记录不超时／清理代次失效、NFC等价和语言顺序／字段键顺序。真实不支持盘、Windows／断电／设备断开仍未验，不以注入结果声称磁盘支持。
 2026-12-03本机darwin/arm64更新后32项全部通过；本轮没有切换运行时schema或接入产品入口。实验完成仍不勾F1／D01／D02产品交付；实施后用生产测试接替实验并更新本篇证据链接。
 
 2026-12-04生产内核局部验证：[记录生命周期测试](../../src/desktop/skeleton/projectCreationHistory.test.ts)覆盖90天边界、坏意图独立放弃、墓碑先于删除、清理代次先于删除及中断续作；[隐藏Electron故障验证](../../tests/e2e-desktop/project-creation-process.spec.ts)使用真实better-sqlite3，候选37生产worker通过12个创建＋3个记录SIGKILL点，核原件字节不变、旧号失效及新号新建。正式格式未切换，原生目录授权／用户入口、打包与跨平台仍未通过，不据此勾F1产品退出。
+
+2026-12-05正式37补验：[PR #717原生矩阵](https://github.com/Abe-Junwei/Jieyu/actions/runs/47374866604)在Windows／macOS／Linux各通过中英创建授权／重开和上述15个进程停点，使用正式worker及真实better-sqlite3；macOS arm64未签名目录包另通过中英创建、未知查证与重启读回。临时Node实验及候选DDL加载器已删除，包往返测试直接使用生产schema。设备断电、移动盘实测及Windows／Linux安装包仍未验证，不扩大承诺。

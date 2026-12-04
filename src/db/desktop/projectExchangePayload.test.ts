@@ -4,13 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
-import { loadDesktop1d1FormatProposal } from '../../../scripts/lib/desktop-1d1-format-proposal.mjs';
+import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
 import { insertProjectPayload, projectTableNames } from './projectExchangePayload';
 import { exportDesktopManuscriptJyt } from './projectExchange';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 type Payload = Record<string, Record<string, unknown>[]>;
-const { sql } = loadDesktop1d1FormatProposal();
 const roots: string[] = [];
 const handles: SqliteDatabase[] = [];
 afterEach(() => {
@@ -21,7 +20,7 @@ function open(file = ':memory:') {
   const db = new Database(file);
   handles.push(db);
   db.exec('PRAGMA foreign_keys = ON');
-  db.exec(sql);
+  db.exec(DESKTOP_PROJECT_SCHEMA_SQL);
   return db;
 }
 function seeded(): SqliteDatabase {
@@ -55,7 +54,7 @@ function expectEmpty(db: SqliteDatabase) {
   expect(db.prepare('PRAGMA foreign_keys').get()).toEqual({ foreign_keys: 1 });
 }
 
-it('restores the accepted multilingual candidate through the production payload writer and reopens it', () => {
+it('restores multilingual data through the production payload writer and reopens it', () => {
   const payload = snapshot(seeded());
   const root = mkdtempSync(join(tmpdir(), 'jieyu-language-payload-'));
   roots.push(root);
