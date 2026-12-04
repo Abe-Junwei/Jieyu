@@ -77,6 +77,7 @@ export async function rememberChosenSession(app: ElectronApplication): Promise<v
     const original = electron.ipcMain._invokeHandlers.get('desktop:choose-folder');
     if (original === undefined) throw new Error('choose-folder handler missing');
     electron.ipcMain._invokeHandlers.set('desktop:choose-folder', async (...args) => {
+      (globalThis as { flowSession?: unknown }).flowSession = undefined;
       const opened = await original(...args);
       (globalThis as { flowSession?: unknown }).flowSession = opened;
       return opened;
@@ -85,15 +86,15 @@ export async function rememberChosenSession(app: ElectronApplication): Promise<v
 }
 
 
-export function chosenSessionId(app: ElectronApplication): Promise<string> {
-  return app.evaluate(() => {
-    const opened = (globalThis as { flowSession?: { sessionId?: string; cancelled?: boolean } })
-      .flowSession;
-    if (opened === undefined || opened.cancelled === true || typeof opened.sessionId !== 'string') {
-      throw new Error('opened session missing');
-    }
-    return opened.sessionId;
-  });
+export async function chosenSessionId(app: ElectronApplication): Promise<string> {
+  let sessionId = '';
+  await expect.poll(async () => {
+    sessionId = await app.evaluate(() =>
+      (globalThis as { flowSession?: { sessionId?: string } }).flowSession?.sessionId ?? '',
+    );
+    return sessionId;
+  }, { message: 'opened session missing' }).not.toBe('');
+  return sessionId;
 }
 
 
@@ -148,4 +149,16 @@ export async function openWaveformZoom(page: Page) {
   if (await control.count() && await control.getAttribute('open') === null) {
     await control.locator('summary').click();
   }
+}
+
+export async function openLayerHeaderMenu(page: Page, name?: RegExp) {
+  // Settle the shell layout before right-click; its pointerdown auto-collapse can move the target.
+  const pane = page.locator('.app-left-rail-pane-toggle');
+  if (await pane.getAttribute('aria-expanded') === 'true') await pane.click();
+  await expect(pane).toHaveAttribute('aria-expanded', 'false');
+  const label = page.locator('.desktop-tx-layer-name', name === undefined ? {} : { hasText: name });
+  await label.first().click({ button: 'right' });
+  const menu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
+  await expect(menu).toBeVisible();
+  return menu;
 }

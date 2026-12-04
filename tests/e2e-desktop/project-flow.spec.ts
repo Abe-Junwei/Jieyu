@@ -1,4 +1,4 @@
-import { openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
+import { openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import { createHash, randomUUID } from 'node:crypto';
@@ -1840,14 +1840,6 @@ function flowReady(value: string | undefined): value is string {
 type ListedUnit = { id: string; text: string; startMs: number | null; endMs: number | null };
 type TimeDraftRow = { edge: string; rawInput: string; baseMs: number; conflict: boolean };
 
-
-async function openLayerHeaderMenu(page: Page, name?: RegExp) {
-  const label = page.locator('.desktop-tx-layer-name', name === undefined ? {} : { hasText: name });
-  await label.first().click({ button: 'right' });
-  const menu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
-  await expect(menu).toBeVisible();
-  return menu;
-}
 
 async function openLayers(page: Page): Promise<void> {
   const layers = page.getByRole('button', { name: /^(层|Layers)\s*\d*$/ });
