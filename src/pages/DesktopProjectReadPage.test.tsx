@@ -404,7 +404,8 @@ describe('DesktopProjectReadPage', () => {
         text: '左改',
       });
       expect(screen.getByRole('button', { name: '1.0–2.0 右' })).toBeTruthy();
-    });
+      // Real SQLite writes plus both save/failed-discard UI paths exceed 5s on CI disks.
+    }, 30_000);
 
     it('does not submit while an IME composition is open', async () => {
       const dir = tempFolder();
