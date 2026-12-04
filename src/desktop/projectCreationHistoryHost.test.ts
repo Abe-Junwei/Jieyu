@@ -12,6 +12,7 @@ import { resetDesktopSessions, liveDesktopSession } from '../db/desktop/projectS
 import type { ProjectCreationHistoryView } from './projectCreationTypes';
 
 const roots: string[] = [];
+// These four integration cases exercise real SQLite and repeated fsync, not mocked I/O.
 afterEach(() => {
   resetDesktopSessions();
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
@@ -139,7 +140,7 @@ it('requires every unknown acknowledgement, expires old capabilities and clears 
   expect(await f.creator.command(1, grant.grantId, 'resume')).toEqual({ state: 'expired' });
   expect((await f.list()).entries).toEqual([]);
   expect(fs.readFileSync(file)).toEqual(before);
-});
+}, 30_000);
 it('rejects changed inventories and changed parent identity instead of claiming another directory', async () => {
   const f = fixture();
   await f.create();
@@ -159,7 +160,7 @@ it('rejects changed inventories and changed parent identity instead of claiming 
     ),
   ).toEqual({ status: 'unavailable' });
   expect(fs.readdirSync(f.parent)).toEqual([]);
-});
+}, 30_000);
 it('does not abandon an active creation while the common coordinator is held', async () => {
   const f = fixture();
   await f.create();
@@ -186,4 +187,4 @@ it('does not abandon an active creation while the common coordinator is held', a
     false,
   );
   expect(core.list(core.prepare()).entries[0]!.state).toBe('unresolved');
-});
+}, 30_000);
