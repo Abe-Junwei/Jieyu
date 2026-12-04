@@ -403,6 +403,11 @@
   --btn-h-compact: var(--btn-h-sm);
 
   --lane-label-width: 64px;
+  /* Timed transcription rows only; layer overrides and text layout stay independent. */
+  --type-tx-row-size: calc(13px * var(--ui-font-scale, 1));
+  --type-tx-row-line: calc(18px * var(--ui-font-scale, 1));
+  --type-tx-row-compact-size: calc(12px * var(--ui-font-scale, 1));
+  --type-tx-row-compact-line: calc(16px * var(--ui-font-scale, 1));
   --timeline-lane-height: 54px;
 
   --select-caret-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.25 5 6.25 8 3.25' fill='none' stroke='%23757575' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");

@@ -3,7 +3,7 @@ title: desktop-4ws-slice1b-transcription-editing design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-04
 source_of_truth: desktop-4ws-slice1b-transcription-editing-spec
 depends_on:
   - ./requirements.md
@@ -549,3 +549,14 @@ Plan：state/actions落在useDesktopLayerView（临时group选择与关闭，和
 强制配色续核发现倍率 summary 仅靠 box-shadow，系统高对比模式会抑制阴影而丢失焦点提示；在该模式为倍率补系统 CanvasText 细环，普通主题的输入类边框/淡墨晕保持。
 
 2026-12-01 CI（Linux Electron）续修：产品 CSS 仍声明 1.5px `--focus-color`；Linux Electron 可能把 used `outline-width` 收成 `1px`，e2e 用同机 1.5px probe 对齐 used-value，不放宽颜色／solid 断言。`input-focus` 矩阵对原生 `select`／`file` 在 pointer 后跳过 Shift+Tab/Tab 往返（平台原生弹出层会吞焦点），改以程序聚焦核对非 `auto` 焦点样式。HTML host 方案会破坏 24px 命中区尺寸回归，已撤回。
+
+
+## UI 精稿对照 — 转写行局部整理（2026-12-04）
+
+用户逐项确认并授权：保留现有交互，只整理视觉与补齐状态；标准时间轨13px/18px、紧凑12px/16px，使用独立转写token，不动全局字号；层级字号优先，文字布局排版保持。讲述人低矮中性胶囊、不加彩色色点，完整姓名放不下时让位正文，完整信息仍可看既有整卡提示。机器置信度仍整段着色；人工确信度与备注保留右侧挂件区，编辑时隐藏；重叠切换与展开保持独立。
+
+Pixso MCP已读并同步组件页 `67:2790` 与 `51:5825`，保留字形、颜色与纸色选中，仅标准／紧凑专用字号与行高更新；变量 `187:1`–`187:4` 来自代码导出，专用文字样式 `187:5`／`187:7`。精稿「03 转写 · 选择与边界编辑」的局部对照 `187:9`，亮 `187:10`／暗 `187:102`，位于既有窄语段稿 `140:2047` 右侧；不替代原窄段内容提示、保存恢复和拖边界合同。亮暗颜色变量及字号／行高绑定已回读，实际截图已核对。
+
+落位：`src/styles/tokens.css` 与导出脚本定义专用token；`desktop-transcription-workspace.css`限定时间轨读写排版，保留预览字号和元数据占位，姓名与正文分开布局；`useTimelineSpeakerVisibility`只测量完整姓名／正文／挂件容量，不读写领域数据。复用原生CSS与ResizeObserver，不新增库、controller/service、schema或flag。整卡提示、备注与重叠操作、保存及结果未知流程沿用，不引入省略号、首字圆章、词级置信下划线或统一流式尾槽。
+
+验证：`transcription-row-polish.spec.ts` 双语验证标准／紧凑、明暗、姓名让位、读写起点／行高／挂件占位、实际保存查询及离开重进回读；已有挂件缩放／窄重叠、分轨重开与文字布局500语段／ListClock用例回归。保存失败／结果未知保稿沿用manual-recovery用例。完整当前外观规则归入DESIGN §7与§10.2；本次独立临时规格完成后删除，确认过程仍可从e7d76aba追溯。

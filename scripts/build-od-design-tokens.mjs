@@ -124,6 +124,7 @@ const GROUPS = [
     ['focus-ring-danger', 'pair', ['0 0 0 3px rgb(220 38 38 / 16%)', '0 0 0 3px rgb(240 113 113 / 22%)']],
   ]],
   ['时间轴', [
+    ...['size', 'line', 'compact-size', 'compact-line'].map((suffix) => [`tx-row-${suffix}`, 'length', `type-tx-row-${suffix}`]),
     ['desktop-tx-card-edge', 'color', 'desktop-tx-card-edge'],
     ['desktop-tx-card-lift', 'shadow', 'var(--desktop-tx-card-lift)'],
     ['playhead', 'color', 'timeline-playhead-color'],

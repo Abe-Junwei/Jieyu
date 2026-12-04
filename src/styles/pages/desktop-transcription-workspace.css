@@ -4999,3 +4999,135 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   padding-inline-start: 12px;
   color: var(--text-secondary);
 }
+
+/* Confirmed row polish: dedicated timed typography; no changes to selection or commands. */
+.desktop-tx-lane .timeline-annotation:not([data-text-flow='wrap']) {
+  --tx-row-size: var(--type-tx-row-size);
+  --tx-row-line: var(--type-tx-row-line);
+  font-size: var(--tx-widget-preview-font, var(--tx-row-size));
+  line-height: calc(1em * var(--tx-row-line) / var(--tx-row-size));
+}
+
+.desktop-tx-lane .timeline-annotation-compact:not([data-text-flow='wrap']) {
+  --tx-row-size: var(--type-tx-row-compact-size);
+  --tx-row-line: var(--type-tx-row-compact-line);
+}
+
+.desktop-tx-workspace
+  .desktop-tx-lane
+  .timeline-annotation[data-unit-id]:not([data-text-flow='wrap'])
+  > span.timeline-annotation-text,
+.desktop-tx-workspace
+  .desktop-tx-lane
+  .timeline-annotation[data-unit-id]:not([data-text-flow='wrap'])
+  .timeline-annotation-input {
+  padding-block: 1px 2px;
+  padding-inline-start: 6px;
+  line-height: inherit;
+}
+
+.desktop-tx-lane .timeline-annotation:not([data-text-flow='wrap']) .timeline-annotation-input {
+  padding-inline-end: var(--timeline-segment-annotation-input-pad-end-icon-only, 6px);
+}
+
+.desktop-tx-lane .timeline-annotation > .timeline-annotation-speaker-name {
+  display: block;
+  align-self: center;
+  align-content: center;
+  flex: none;
+  width: max-content;
+  max-width: none;
+  height: min(max(20px, calc(var(--tx-speaker-font) * 1.5 + 2px)), 100%);
+  padding-inline: 6px;
+  margin-inline-start: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--desktop-tx-speaker-bg);
+}
+
+.desktop-tx-lane .timeline-annotation-speaker-name-text {
+  width: max-content;
+}
+
+.desktop-tx-lane
+  .timeline-annotation[data-speaker-hidden='true']
+  > .timeline-annotation-speaker-name {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Keep the same text width while badges are temporarily hidden during editing. */
+.desktop-tx-lane .timeline-annotation:not([data-text-flow='wrap']) {
+  --tx-row-gutter: calc(8px + var(--tx-widget-cycle));
+}
+
+.desktop-tx-lane .timeline-annotation[data-row-certainty='true']:not([data-text-flow='wrap']) {
+  --tx-row-gutter: calc(
+    var(--tx-badge-icon) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap) +
+      var(--tx-widget-cycle)
+  );
+}
+
+.desktop-tx-lane .timeline-annotation[data-row-note='true']:not([data-text-flow='wrap']) {
+  --tx-row-gutter: calc(
+    var(--tx-widget-target) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap) +
+      var(--tx-widget-cycle)
+  );
+}
+
+@container tx-card (height < clamp(50px, calc(39px + 0.85em), 72px)) {
+  .desktop-tx-lane
+    .timeline-annotation[data-row-note='true'][data-row-certainty='true']:not(
+      [data-text-flow='wrap']
+    )
+    :is(.timeline-annotation-text, .timeline-annotation-input) {
+    --tx-row-gutter: calc(
+      var(--tx-widget-target) + var(--tx-badge-icon) + var(--timeline-annotation-side-stack-right) +
+        var(--tx-widget-gap) * 2 + var(--tx-widget-cycle)
+    );
+  }
+}
+
+.desktop-tx-lane .timeline-annotation-has-tools:not([data-text-flow='wrap']) {
+  --tx-row-gutter: var(--timeline-segment-tools-annotation-span-pad-end);
+}
+
+.desktop-tx-workspace
+  .desktop-tx-lane
+  .timeline-annotation[data-unit-id]:not([data-text-flow='wrap'])
+  > span.timeline-annotation-text,
+.desktop-tx-workspace
+  .desktop-tx-lane
+  .timeline-annotation[data-unit-id]:not([data-text-flow='wrap'])
+  .timeline-annotation-input {
+  padding-inline-end: var(--tx-row-gutter);
+}
+
+@container tx-card (min-width: 220px) {
+  .desktop-tx-lane
+    .timeline-annotation:not([data-text-flow='wrap'])
+    > span.timeline-annotation-text {
+    max-height: min(calc(2em * var(--tx-row-line) / var(--tx-row-size)), 100%);
+  }
+}
+
+@container tx-card (width < 160px) or (height < 28px) {
+  .desktop-tx-workspace
+    .desktop-tx-lane
+    .timeline-annotation[data-unit-id]:not([data-text-flow='wrap'])
+    :is(.timeline-annotation-text, .timeline-annotation-input) {
+    --tx-row-gutter: calc(
+      var(--tx-badge-icon) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap) +
+        var(--tx-widget-cycle)
+    );
+  }
+}
+
+@container tx-card (width < 96px) or (height < 22px) {
+  .desktop-tx-workspace
+    .desktop-tx-lane
+    .timeline-annotation[data-unit-id]:not([data-text-flow='wrap'])
+    :is(.timeline-annotation-text, .timeline-annotation-input) {
+    --tx-row-gutter: calc(8px + var(--tx-widget-cycle));
+  }
+}

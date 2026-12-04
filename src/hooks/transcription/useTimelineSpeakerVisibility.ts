@@ -1,0 +1,50 @@
+import { useLayoutEffect, type CSSProperties, type RefObject } from 'react';
+
+/** A full speaker name yields to readable body text; hidden names remain in the card tip. */
+export function useTimelineSpeakerVisibility(
+  cardRef: RefObject<HTMLDivElement | null>,
+  speakerName: string | undefined,
+  layerStyle: CSSProperties | undefined,
+  editing: boolean,
+) {
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    const speaker = card?.querySelector<HTMLElement>('.timeline-annotation-speaker-name');
+    if (!card || !speaker || !card.closest('.desktop-tx-lane')) return;
+    const measure = () => {
+      const body = card.querySelector<HTMLElement>(
+        '.timeline-annotation-text, .timeline-annotation-input',
+      );
+      if (!body) return;
+      const label = speaker.querySelector<HTMLElement>('.timeline-annotation-speaker-name-text');
+      const textStyle = getComputedStyle(body);
+      const speakerStyle = getComputedStyle(speaker);
+      const number = (value: string) => parseFloat(value) || 0;
+      const nameWidth =
+        (label?.scrollWidth ?? 0) +
+        number(speakerStyle.paddingInlineStart) +
+        number(speakerStyle.paddingInlineEnd);
+      const time = card.querySelector<HTMLElement>('.desktop-tx-retained-time-slot');
+      const needed =
+        nameWidth +
+        number(speakerStyle.marginInlineStart) +
+        number(textStyle.paddingInlineStart) +
+        number(textStyle.paddingInlineEnd) +
+        number(textStyle.fontSize) * 2 +
+        (time?.offsetWidth ?? 0);
+      const hidden = needed > card.clientWidth;
+      const value = String(hidden);
+      if (card.dataset.speakerHidden !== value) card.dataset.speakerHidden = value;
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(card);
+    observer?.observe(speaker);
+    document.fonts?.addEventListener('loadingdone', measure);
+    return () => {
+      observer?.disconnect();
+      document.fonts?.removeEventListener('loadingdone', measure);
+      delete card.dataset.speakerHidden;
+    };
+  }, [cardRef, speakerName, layerStyle, editing]);
+}

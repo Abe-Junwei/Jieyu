@@ -1,7 +1,7 @@
 /*
  * 生成文件，不要手改。改 src/styles/tokens.css 后运行 `npm run build:od-tokens`（ADR-0106）。
- * source-sha256: 7bf12d2c364fdd6d3d4c9df11b4bfafecb5afaeda9c53c7daec0fc3d61ba593d
- * body-sha256: 133577742fc5ece2a65d09aefd79b17f025f22792d7585cfd71f1ac10edfc8ff
+ * source-sha256: 169344682d72b256b1c939e195c7ad870e9e7fb0e763a24679b6fbc7369daebd
+ * body-sha256: c93158b9b249b3156c65e1d3269eb57a807da289b5db6100102d826d4ff8b133
  */
 :root {
   /* 纸面与文字 */
@@ -90,6 +90,10 @@
   --focus-ring: 0 0 0 3px rgb(17 17 17 / 14%);
   --focus-ring-danger: 0 0 0 3px rgb(220 38 38 / 16%);
   /* 时间轴 */
+  --tx-row-size: 13px;
+  --tx-row-line: 18px;
+  --tx-row-compact-size: 12px;
+  --tx-row-compact-line: 16px;
   --desktop-tx-card-edge: #dcdcdc;
   --desktop-tx-card-lift: 0 2px 5px rgb(60 64 67 / 4%);
   --playhead: #111111;
