@@ -241,3 +241,12 @@ Research：适配[Finder视图与元信息](https://support.apple.com/guide/mac-
 
 
 全量Vitest补验发现并修复遗漏：标注／分析／ASR测试夹具缺少显式语言，沿既有测试专用callDesktopFixture声明合成语言；路径哈希备份测试改为实际格式37 JYM写入，不让随机字节被列为有效备份。公共Modal增加tabIndex=-1让只读说明内容亦有初始焦点；focus trap对document级事件使用当前activeElement判断归属，仍拒绝其他portal的键盘事件。时间指定测试按公共反馈槽核Toast，正文内没有行内错误。14文件101项定向补验通过，类型检查通过；全量重跑另记，生产格式约束未放宽。PR #717的三平台Electron smoke已通过，desktop-flow／最终提交其余CI继续等待。
+
+
+### 打包创建与跨平台门补齐（2026-12-04）
+
+全量Vitest重跑：1253文件通过、4文件条件跳过；8847项通过、61项条件／性能测试跳过，无新skip。项目seed在原生harness环境另执行通过。7/7 smoke evals通过，生成机器导出恢复HEAD，不混入提交。
+
+三平台原有Electron smoke不执行完整创建，所以在现有矩阵追加两项`1d-1 native creation host`，不把骨架启动当发布事务证明。macOS本机另外以真实electron-builder产物验证：先`npm run build`（flag默认false），构建main／preload，再`CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --arm64 --dir --publish never -c.electronDist=node_modules/electron/dist -c.directories.output=/tmp/jieyu-1d1-package`；复用已安装的同版本Electron44.10.0分发，避开重复下载校验等待。未签名测试产物不发布。
+
+`JIEYU_PACKAGED_APP=/tmp/jieyu-1d1-package/mac-arm64/解语.app/Contents/MacOS/解语 npm run test:e2e:desktop-project -- --grep '1b7 start empty without a recording'`中英2项通过（13.3s）：实际打包renderer、app.asar内主进程／创建worker和asarUnpack的better-sqlite3执行原生授权→配置项目→未知稿件回执／关闭保护→保存→退出重启读回；窗口隐藏、不使用开发服务器。该证据不冒充Windows／Linux安装包、签名分发或外置盘硬件验证。三平台宿主创建与最终PR CI结果另记。

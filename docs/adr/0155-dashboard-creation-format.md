@@ -263,3 +263,8 @@ dailyBackup继续走JYM导出／导入，备份在项目外；恢复旧版本包
 运行`node scripts/check-desktop-1d1-format-proposal.mjs`：构造完整候选库、枚举表／列、约束反例、提交边界、文件关闭重开、备份到新SQLite读回与原件hash保护。2026-12-03实跑探针11组通过；现行schema／formatFreeze／projectExchange／dailyBackup／editReceipts五文件43项Vitest通过，仅证明现格式基线。Node内置SQLite只作SQL设计探针；不冒充better-sqlite3产品注册入口、真实ZIP往返或Electron验收。
 实施必须另跑schema／formatFreeze／projectExchange／dailyBackup／editReceipts定向Vitest和1d-1真实流程，特别是循环排序、缺表包、项目回执和跨格式备份保留；精稿及创建文件发布／恢复实验仍未通过，不以本文勾掉产品完成。
 探针在1d-1实施时由真实schema与业务合同测试接替并删除；ADR保留决策与DDL，原始hash只定位此设计基线，不作为永久双份运行时schema。
+
+
+## 实施验证补记（2026-12-04）
+
+正式37实现见PR [#717](https://github.com/Abe-Junwei/Jieyu/pull/717)，没有历史迁移。实际better-sqlite3写入／重开、跨对象历史与创建中断恢复均通过；全量Vitest8847项通过（61项既有条件／性能跳过），其中项目seed另在原生harness执行。macOS arm64未签名electron-builder目录产物中，真实app.asar／原生模块的中英配置创建、未知查证与重启读回2项通过；三平台创建宿主由PR矩阵验证。UI flag默认false，数据格式不随flag回退。D01／D02与原路线图在全部CI退出后统一销账。

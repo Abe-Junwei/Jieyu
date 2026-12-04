@@ -28,6 +28,10 @@ jobs:
       - run: npm ci
       - name: Skeleton smoke
         run: npm run desktop:smoke
+      - name: Install offline guide build dependencies
+        run: npm ci --prefix user-guide
+      - name: Project creation host on the native filesystem
+        run: npm run test:e2e:desktop-project -- --grep '1d-1 native creation host'
 
   desktop-flow:
     runs-on: ubuntu-latest
