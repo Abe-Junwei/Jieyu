@@ -6,6 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { featureFlags } from '../ai/config/featureFlags';
 import { LocaleProvider } from '../i18n';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
+import {
+  rememberOpenProjectSession,
+  forgetOpenProjectSession,
+} from '../desktop/openProjectSession';
 
 const saveText = vi.fn(async () => true);
 const persistTextDraft = vi.fn(async () => undefined);
@@ -111,6 +115,7 @@ vi.mock('wavesurfer.js/dist/plugins/regions.esm.js', () => ({
 afterEach(() => {
   readState.model = readState.base();
   resetDesktopPageRouters();
+  forgetOpenProjectSession();
   cleanup();
   saveText.mockClear();
   persistTextDraft.mockClear();
@@ -138,12 +143,22 @@ function renderWorkspace(
     throw new Error('unused');
   },
 ) {
+  rememberOpenProjectSession('session-1');
   (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop = {
     projectReadEnabled: true,
     chooseDesktopFolder: vi.fn(async () => ({ cancelled: true as const })),
-    desktopCall: vi.fn((session: string, method: string, args: unknown) =>
-      method === 'notes.list' ? Promise.resolve([]) : desktopCall(session, method, args),
-    ),
+    desktopCall: vi.fn((session: string, method: string, args: unknown) => {
+      if (method === 'manuscripts.metadata.get')
+        return Promise.resolve({
+          objectLanguages: [{ languageId: 'test-language', orthographyId: null }],
+          workingLanguages: [{ languageId: 'test-language', orthographyId: null }],
+        });
+      if (method === 'catalog.listLanguages')
+        return Promise.resolve([{ id: 'test-language', name: { und: 'Test language' } }]);
+      if (method === 'customFields.listDefinitions' || method === 'notes.list')
+        return Promise.resolve([]);
+      return desktopCall(session, method, args);
+    }),
     desktopMediaUrl: vi.fn(async () => ({ url: '' })),
   };
   render(
@@ -233,7 +248,12 @@ describe('DesktopTranscriptionWorkspacePage segment add-after plus', () => {
       expect(screen.queryByRole('button', addAfter)).toBeNull();
 
       cleanup();
-      readState.model = { ...base, audioUrl: null, manuscripts: [unlinkedText], layers: [textLayer] };
+      readState.model = {
+        ...base,
+        audioUrl: null,
+        manuscripts: [unlinkedText],
+        layers: [textLayer],
+      };
       renderWorkspace();
       expect(screen.getAllByRole('button', addAfter)).toHaveLength(2);
 
@@ -455,14 +475,30 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.change(again, { target: { value: '' } });
     fireEvent.blur(again);
     await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith('u-a', '', expect.any(String), 'layer-1');
+      expect(saveText).toHaveBeenCalledWith(
+        'u-a',
+        '',
+        expect.any(String),
+        'layer-1',
+        undefined,
+        true,
+        expect.objectContaining({ groupId: expect.any(String) }),
+      );
     });
     expect(screen.queryByText('草稿已保存，尚未生效')).toBeNull();
 
     fireEvent.change(again, { target: { value: 'alpha beta' } });
     fireEvent.blur(again);
     await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith('u-a', 'alpha beta', expect.any(String), 'layer-1');
+      expect(saveText).toHaveBeenCalledWith(
+        'u-a',
+        'alpha beta',
+        expect.any(String),
+        'layer-1',
+        undefined,
+        true,
+        expect.objectContaining({ groupId: expect.any(String) }),
+      );
     });
   });
 
@@ -480,7 +516,15 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.change(input, { target: { value: '你' }, isComposing: true });
     fireEvent.compositionEnd(input);
     await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith('u-a', '你', expect.any(String), 'layer-1');
+      expect(saveText).toHaveBeenCalledWith(
+        'u-a',
+        '你',
+        expect.any(String),
+        'layer-1',
+        undefined,
+        true,
+        expect.objectContaining({ groupId: expect.any(String) }),
+      );
     });
   });
 
@@ -515,7 +559,15 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.change(input, { target: { value: 'gloss A' } });
     fireEvent.blur(input);
     await waitFor(() => {
-      expect(saveText).toHaveBeenCalledWith('u-a', 'gloss A', expect.any(String), 'layer-tl');
+      expect(saveText).toHaveBeenCalledWith(
+        'u-a',
+        'gloss A',
+        expect.any(String),
+        'layer-tl',
+        undefined,
+        true,
+        expect.objectContaining({ groupId: expect.any(String) }),
+      );
     });
     expect(screen.getByText('alpha')).toBeTruthy();
   });
@@ -832,7 +884,7 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
     expect(dialog.textContent).toContain('备注 1');
     expect(dialog.textContent).not.toContain('语素');
     await waitFor(() => {
-      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.keyDown(document.activeElement ?? document, { key: 'Escape' });
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     await waitFor(() => expect(document.activeElement).toBe(annotation('alpha')));

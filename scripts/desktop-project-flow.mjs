@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { npmLaunch } from './electron-builder-before-pack.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const node = process.execPath;
@@ -18,14 +19,17 @@ let devServer = '';
 
 function run(command, args, env = process.env) {
   const result = spawnSync(command, args, { cwd: root, stdio: 'inherit', env });
+  if (result.error) console.error(result.error.message);
   return result.status ?? 1;
 }
 
+function runNpm(args) {
+  const launch = npmLaunch(args);
+  return run(launch.command, launch.args);
+}
+
 function rebuildNodeSqlite() {
-  const npmExec = process.env.npm_execpath;
-  return npmExec
-    ? run(node, [npmExec, 'rebuild', 'better-sqlite3'])
-    : run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['rebuild', 'better-sqlite3']);
+  return runNpm(['rebuild', 'better-sqlite3']);
 }
 
 async function freePort() {
@@ -125,16 +129,10 @@ try {
     ]);
   }
   if (status === 0) {
-    status = run(
-      process.platform === 'win32' ? 'npm.cmd' : 'npm',
-      ['--prefix', 'user-guide', 'run', 'docs:build:desktop'],
-    );
+    status = runNpm(['--prefix', 'user-guide', 'run', 'docs:build:desktop']);
   }
   if (status === 0) {
-    status = run(
-      process.platform === 'win32' ? 'npm.cmd' : 'npm',
-      ['--prefix', 'user-guide', 'run', 'guide:check', '--', 'desktop'],
-    );
+    status = runNpm(['--prefix', 'user-guide', 'run', 'guide:check', '--', 'desktop']);
   }
   if (status === 0) {
     const playwright = [

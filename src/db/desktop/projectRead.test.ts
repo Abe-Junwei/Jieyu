@@ -9,7 +9,7 @@ import {
   resolveDesktopMedia,
 } from '../../desktop/skeleton/desktopMediaGrant';
 import { createDesktopClient } from './client';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { desktopMediaPlayUrl } from './mediaUrl';
 import { loadDesktopProjectRead } from './projectRead';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';

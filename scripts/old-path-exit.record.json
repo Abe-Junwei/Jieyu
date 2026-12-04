@@ -126,7 +126,7 @@
           "id": "audio-import",
           "name": "导入录音",
           "owner": "ported",
-          "ref": "src/desktop/importDesktopRecording.ts"
+          "ref": "src/pages/useDesktopManuscriptCreationController.ts"
         },
         {
           "id": "main-recording",

@@ -1,12 +1,13 @@
+import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { listDailyBackupDays, restoreDailyBackup } from './dailyBackup';
-import { openProject } from './openProject';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { exportDesktopJyt, importDesktopJyt } from './projectExchange';
 import {
   openDesktopSession,
@@ -47,6 +48,7 @@ describe('single library release chain', () => {
       title: { und: 'Clip' },
       mediaId: media.id,
     }) as { id: string };
+    declareFixtureRoles(requireDesktopSession(session.sessionId).db);
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
       manuscriptId: manuscript.id,
       key: 'tx',

@@ -10,7 +10,10 @@ import { projectBackupDir } from './skeleton/userDataLayout';
 import { RecentProjectsStore } from './skeleton/recentProjects';
 import type { RecentProject } from './skeleton/recentProjects';
 import fs from 'node:fs/promises';
-import { assertExistingProjectIdentity } from '../db/desktop/openProject';
+import {
+  assertExistingProjectIdentity,
+  readExistingProjectIdentity,
+} from '../db/desktop/openProject';
 import { releaseProjectLock, tryAcquireProjectLock } from './skeleton/projectLock';
 
 export type RecentProjectsResult =
@@ -18,9 +21,11 @@ export type RecentProjectsResult =
 
 export type RecentProjectStartupResult =
   | { status: 'opened'; sessionId: string; recentProjectsUnavailable?: true }
-  | { status: 'skipped' }
+  | { status: 'skipped'; sessionId?: string }
   | {
       status: 'failed';
+      projectId?: string;
+      absolutePath?: string;
       reason:
         | 'preferences-unavailable'
         | 'identity-changed'
@@ -34,6 +39,7 @@ export type RecentProjectStartupResult =
 export async function rememberCurrentProject(
   store: RecentProjectsStore,
   sessionId: string,
+  refreshOnly = false,
 ): Promise<RecentProjectsResult> {
   const folder = desktopSessionFolder(sessionId);
   const client = createDesktopClient({
@@ -45,12 +51,14 @@ export async function rememberCurrentProject(
   desktopSessionFolder(sessionId);
   return {
     status: 'ok',
-    entries: await store.remember({
-      projectId: identity.id,
-      absolutePath: folder,
-      displayTitle: identity.title,
-      lastOpenedAt: new Date().toISOString(),
-    }),
+    entries: refreshOnly
+      ? await store.refreshTitle(identity.id, folder, identity.title)
+      : await store.remember({
+          projectId: identity.id,
+          absolutePath: folder,
+          displayTitle: identity.title,
+          lastOpenedAt: new Date().toISOString(),
+        }),
   };
 }
 
@@ -86,6 +94,41 @@ export function registerRecentProjectsHost(
     }
   };
   handle('desktop:list-recent-projects', () => guarded(() => store.list()));
+  handle('desktop:choose-existing-project', async (expectedSessionId: unknown) => {
+    if (expectedSessionId !== null && typeof expectedSessionId !== 'string')
+      throw new Error('invalid session');
+    const epoch = desktopSessionEpoch();
+    const assertCurrent = () => {
+      if (
+        desktopSessionEpoch() !== epoch ||
+        (liveDesktopSession()?.sessionId ?? null) !== expectedSessionId
+      )
+        throw new Error('project session changed');
+    };
+    assertCurrent();
+    const picked = await chooseRelocation();
+    if (picked === null) return { cancelled: true };
+    const folder = await fs.realpath(picked);
+    assertCurrent();
+    if (!tryAcquireProjectLock(folder, { createFolder: false }).ok)
+      throw new Error('project folder is busy');
+    let projectId: string;
+    try {
+      projectId = readExistingProjectIdentity(folder);
+    } finally {
+      releaseProjectLock(folder);
+    }
+    assertCurrent();
+    const opened = openPreparedDesktopSession(
+      folder,
+      [folder],
+      { dir: projectBackupDir(userDataRoot, folder) },
+      projectId,
+    );
+    onOpened(opened.sessionId);
+    return rememberOpenedProject(store, opened);
+  });
+
   handle('desktop:relocate-recent-project', async (projectId: unknown, previousPath: unknown) => {
     try {
       if (typeof projectId !== 'string' || typeof previousPath !== 'string')
@@ -103,7 +146,7 @@ export function registerRecentProjectsHost(
       const liveFolder = live === null ? null : await fs.realpath(live.folder);
       if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
       const alreadyHeld = liveFolder === folder;
-      if (!alreadyHeld && !tryAcquireProjectLock(folder).ok)
+      if (!alreadyHeld && !tryAcquireProjectLock(folder, { createFolder: false }).ok)
         throw new Error('project folder is busy');
       try {
         assertExistingProjectIdentity(folder, projectId);
@@ -169,6 +212,10 @@ export function registerRecentProjectsHost(
   );
 
   let startup: Promise<RecentProjectStartupResult> | undefined;
+  const skipped = (): RecentProjectStartupResult => {
+    const current = liveDesktopSession();
+    return current ? { status: 'skipped', sessionId: current.sessionId } : { status: 'skipped' };
+  };
   handle('desktop:restore-startup-project', async () => {
     if (startup === undefined) {
       startup = (async (): Promise<RecentProjectStartupResult> => {
@@ -199,23 +246,31 @@ export function registerRecentProjectsHost(
                 : message.includes('not a Jieyu project library')
                   ? 'incompatible'
                   : 'open-failed';
-          return { status: 'failed', reason };
+          return {
+            status: 'failed',
+            reason,
+            projectId: first.projectId,
+            absolutePath: first.absolutePath,
+          };
         }
       })();
     }
     const result = await startup;
+    if (result.status === 'skipped') return skipped();
     if (result.status === 'opened' && liveDesktopSession()?.sessionId !== result.sessionId) {
-      return { status: 'skipped' };
+      return skipped();
     }
-    if (result.status === 'failed' && liveDesktopSession() !== null) return { status: 'skipped' };
+    if (result.status === 'failed' && liveDesktopSession() !== null) return skipped();
     return result;
   });
-  handle('desktop:remember-current-project', async (sessionId: unknown) => {
+  handle('desktop:remember-current-project', async (sessionId: unknown, refreshOnly: unknown) => {
+    if (refreshOnly !== undefined && refreshOnly !== true)
+      throw new Error('invalid recent refresh');
     if (typeof sessionId !== 'string' || !sessionId) throw new Error('empty session');
     // An expired/unauthorized session is an invocation error, not a preferences warning.
     desktopSessionFolder(sessionId);
     try {
-      return await rememberCurrentProject(store, sessionId);
+      return await rememberCurrentProject(store, sessionId, refreshOnly === true);
     } catch {
       return { status: 'unavailable' };
     }

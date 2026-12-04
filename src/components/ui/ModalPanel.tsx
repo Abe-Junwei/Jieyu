@@ -15,6 +15,7 @@ import { DialogOverlay } from './DialogOverlay';
 import { DialogShell } from './DialogShell';
 import { joinClassNames } from './classNames';
 import { useFocusTrap } from '~/hooks/ui/useFocusTrap';
+import { ModalToastHost } from '../../contexts/ToastPresentationContext';
 
 interface ModalPanelProps {
   /** 是否显示 | Whether the modal is open */
@@ -150,10 +151,12 @@ export function ModalPanel({
           {...(ariaLabel !== undefined && { 'aria-label': ariaLabel })}
           {...(ariaLabelledBy !== undefined && { 'aria-labelledby': ariaLabelledBy })}
           role="dialog"
+          tabIndex={-1}
           aria-modal="true"
           onMouseDown={(e) => e.stopPropagation()}
         >
           {children}
+          <ModalToastHost />
         </div>
       </DialogOverlay>,
       document.body,
@@ -170,6 +173,7 @@ export function ModalPanel({
     >
       <DialogShell
         containerRef={resolvedRef}
+        feedback={<ModalToastHost />}
         {...(className !== undefined && { className })}
         {...(headerClassName !== undefined && { headerClassName })}
         {...(bodyClassName !== undefined && { bodyClassName })}
@@ -185,6 +189,7 @@ export function ModalPanel({
         {...(ariaLabel !== undefined && { 'aria-label': ariaLabel })}
         {...(ariaLabelledBy !== undefined && { 'aria-labelledby': ariaLabelledBy })}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
       >

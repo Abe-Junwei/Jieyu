@@ -12,7 +12,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { callDesktopSession } from '../db/desktop/desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../test/desktopLayerFixture';
 import {
   closeDesktopSession,
   openDesktopSession,

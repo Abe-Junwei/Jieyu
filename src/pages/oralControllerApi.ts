@@ -1,4 +1,5 @@
 import { t, type Locale } from '../i18n';
+import type { useDesktopLayerCreation } from './useDesktopLayerCreation';
 import {
   clipKey,
   dropFailedTake,
@@ -31,6 +32,7 @@ export type OralBag = {
     desktopCall: OralPinned['call'] | undefined;
     audioLayerIds: readonly string[];
     refresh: () => Promise<unknown>;
+    createLayer?: ReturnType<typeof useDesktopLayerCreation>['create'];
   };
   alive: boolean;
   load: number;
@@ -460,17 +462,22 @@ export function oralControllerApi(ctx: {
     },
     createTranslationLayer: async (manuscriptId: string, hostLayerId: string, name: string) => {
       const current = bag.current.latest;
-      if (current.sessionId === null || current.desktopCall === undefined) return null;
-      const created = await current.desktopCall(current.sessionId, 'layers.create', {
-        manuscriptId,
-        key: `tl-${crypto.randomUUID().slice(0, 8)}`,
-        name: { zh: name },
-        tierType: 'symbolic-association',
-        contentType: 'translation',
-        hosts: [{ hostLayerId, preferred: true }],
+      const create = current.createLayer;
+      if (current.sessionId === null || !create) return null;
+      return new Promise<unknown>((resolve) => {
+        void create(
+          {
+            manuscriptId,
+            key: `tl-${crypto.randomUUID().slice(0, 8)}`,
+            name: { zh: name },
+            tierType: 'symbolic-association',
+            contentType: 'translation',
+            hosts: [{ hostLayerId, preferred: true }],
+          },
+          'working',
+          resolve,
+        );
       });
-      await current.refresh();
-      return created;
     },
     transcribe: async (
       layerId: string,

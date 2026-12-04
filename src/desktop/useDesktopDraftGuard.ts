@@ -1,3 +1,4 @@
+import { writeDesktopTextDraft } from './desktopTextDraftWriter';
 import { useDesktopDraftConflict } from './useDesktopDraftConflict';
 import { useRef, useState, type RefObject } from 'react';
 import {
@@ -9,7 +10,6 @@ import {
   textDraftRow,
   claimTextSave,
   isSameTextDraft,
-  normalizeSave,
   type DesktopTextDraft,
   type DraftStore,
   type StoredTextDraft,
@@ -62,6 +62,7 @@ export function useDesktopDraftGuard(
     used.current = null;
     if (unitId === null || heldDraft.current?.unitId === unitId) markHeld(null);
     clearTimers();
+    timers.queue.clear();
     conflict.clear();
     show(null);
   };
@@ -73,78 +74,31 @@ export function useDesktopDraftGuard(
   };
 
   const trySave = (current: DesktopTextDraft): Promise<boolean> =>
-    claimTextSave(flight, held(current), () => attempt(current));
+    claimTextSave(flight, held(current), () => attempt(timers.queue.first(current)!));
 
-  const attempt = async (current: DesktopTextDraft): Promise<boolean> => {
-    if (unresolved.current !== null) {
-      const previous = unresolved.current;
-      flying.current = true;
-      setSaving(true);
-      try {
-        const result = await storeRef.current?.inspect?.(previous.draft, previous.id);
-        if (result !== 'committed' && result !== 'not-submitted') return false;
-        unresolved.current = null;
-        current = draftRef.current ?? current;
-        if (result === 'committed' && isSameTextDraft(current, previous.draft)) {
-          operationId.current = null;
-          markHeld(current);
-          return true;
-        }
-        if (result === 'committed') markHeld(previous.draft);
-      } catch {
-        return false;
-      } finally {
-        flying.current = false;
-        setSaving(false);
-      }
-    }
-    if (!submittable(current)) return false;
-    const id = operationId.current ?? crypto.randomUUID();
-    operationId.current = id;
-    sent.current = { id, text: current.text, unitId: current.unitId };
-    used.current = sent.current;
-    flying.current = true;
-    setSaving(true);
-    const outcome = await saveRef
-      .current(current, id)
-      .then(normalizeSave)
-      .finally(() => {
-        flying.current = false;
-        setSaving(false);
-      });
-    if (outcome === 'unknown') {
-      if (manualRetry) clearTimers();
-      unresolved.current = { draft: current, id };
-      return false;
-    }
-    const latest = draftRef.current;
-    if (!isSameTextDraft(latest, current)) {
-      if (outcome === 'refresh-failed') markHeld(current);
-      sent.current = null;
-      if (outcome === 'failed') return false;
-      if (latest === null || held(latest)) return true;
-      if (!submittable(latest)) return false;
-      // Callers still await this attempt. Free the slot so the newer text is its own flight.
-      flight.current = null;
-      return trySave(latest);
-    }
-    if (outcome === 'failed') {
-      if (manualRetry) clearTimers();
-      sent.current = null;
-      return false;
-    }
-    operationId.current = null;
-    sent.current = null;
-    used.current = null;
-    clearTimers();
-    if (outcome === 'refresh-failed') {
-      markHeld(current);
-      return true;
-    }
-    if (heldDraft.current?.unitId === current.unitId) markHeld(null);
-    show(null);
-    return true;
-  };
+  const attempt = (current: DesktopTextDraft): Promise<boolean> =>
+    writeDesktopTextDraft(
+      { draft: draftRef, operationId, sent, used, flight, unresolved, heldDraft },
+      {
+        queue: timers.queue,
+        manualRetry,
+        save: (draft, id) => saveRef.current(draft, id),
+        stage: (row) => storeRef.current?.persist(row) ?? Promise.resolve(),
+        inspect: (draft, id) =>
+          storeRef.current?.inspect?.(draft, id) ?? Promise.resolve('conflict'),
+        submittable,
+        held,
+        markHeld,
+        show,
+        clearTimers,
+        next: trySave,
+        busy: (value) => {
+          flying.current = value;
+          setSaving(value);
+        },
+      },
+      current,
+    );
 
   const flush = () => {
     const current = draftRef.current;
@@ -189,6 +143,8 @@ export function useDesktopDraftGuard(
     unknown: unresolved.current !== null,
     canRetry: unresolved.current !== null || (draft !== null && !held(draft)),
     edit: (unitId: string, text: string, savedText: string) => {
+      const next = { unitId, text, ...timers.group(unitId) };
+      if (timers.queue.boundary(draftRef.current, next, savedText)) void trySave(draftRef.current!);
       const committed = heldDraft.current?.unitId === unitId ? heldDraft.current.text : null;
       const queryStale = committed !== null && committed !== savedText;
       baseText.current =
@@ -206,7 +162,8 @@ export function useDesktopDraftGuard(
         conflict.current.current === null &&
         !queryStale &&
         !awaitingDifferent &&
-        unresolved.current === null
+        unresolved.current === null &&
+        !timers.queue.hasPending
       ) {
         reset(unitId);
         void storeRef.current?.discard(unitId);
@@ -228,7 +185,6 @@ export function useDesktopDraftGuard(
       }
       if (conflict.current.current?.unitId === unitId)
         conflict.show({ ...conflict.current.current, rawInput: text });
-      const next = { unitId, text };
       show(next);
       persist(next);
       arm();
@@ -247,6 +203,7 @@ export function useDesktopDraftGuard(
     syncSaved: (unitId: string, savedText: string) => {
       const current = draftRef.current;
       if (
+        timers.queue.hasPending ||
         unresolved.current !== null ||
         current === null ||
         current.unitId !== unitId ||

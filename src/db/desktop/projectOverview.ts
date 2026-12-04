@@ -1,0 +1,219 @@
+import { readOverviewActivity } from './projectOverviewActivity';
+import { createHash } from 'node:crypto';
+import type Database from 'better-sqlite3';
+import { getProjectIdentity } from './projectIdentity';
+import { listManuscripts } from './manuscripts';
+import { mediaRelpath } from './media';
+import { readStringMap } from './stringMap';
+import {
+  readOverviewProgress,
+  sumOverviewProgress,
+  type OverviewProgress,
+} from './projectOverviewProgress';
+
+type SqliteDatabase = InstanceType<typeof Database>;
+interface OverviewLanguage {
+  languageId: string;
+  name: Record<string, string>;
+  iso6393: string | null;
+  orthographyId: string | null;
+  orthographyName: Record<string, string> | null;
+}
+interface LanguageLists {
+  object: OverviewLanguage[];
+  working: OverviewLanguage[];
+}
+interface RecordingRow {
+  id: string;
+  filename: string;
+  relpath: string;
+  duration: number;
+  deleted_at: string | null;
+}
+export interface OverviewRecording {
+  id: string;
+  filename: string | null;
+  durationSeconds: number | null;
+  availability: 'available' | 'missing' | 'unavailable' | 'deleted';
+}
+export interface OverviewManuscript {
+  id: string;
+  title: Record<string, string>;
+  kind: 'recording-transcription' | 'text' | 'unknown';
+  createdAt: string;
+  lastActivityAt: string | null;
+  metadataRevision: number | null;
+  languages: LanguageLists | null;
+  recording: OverviewRecording | null;
+  progress: OverviewProgress;
+}
+export interface ProjectOverview {
+  /** Content comparison only, never a write/undo authority or a monotonic database generation. */
+  revision: string;
+  project: {
+    id: string;
+    title: Record<string, string>;
+    createdAt: string;
+    metadataRevision: number | null;
+    languages: LanguageLists | null;
+  };
+  manuscripts: OverviewManuscript[];
+  recordings: {
+    count: number;
+    missing: number;
+    unavailable: number;
+    knownDurationSeconds: number;
+    unknownDurations: number;
+    durationSeconds: number | null;
+  };
+  progress: ReturnType<typeof sumOverviewProgress>;
+  attachmentCount: null;
+}
+
+function languageLists(db: SqliteDatabase): Map<string, LanguageLists> {
+  const rows = db
+    .prepare(
+      `
+    WITH members AS (
+      SELECT 'project:' || project_id AS owner, role, language_id, orthography_id, sort_order
+      FROM project_languages
+      UNION ALL
+      SELECT 'manuscript:' || ml.manuscript_id, ml.role, ml.language_id, ml.orthography_id, ml.sort_order
+      FROM manuscript_languages ml JOIN manuscripts m ON m.id = ml.manuscript_id
+      WHERE m.deleted_at IS NULL
+    )
+    SELECT members.*, l.name_json AS nameJson, l.iso6393,
+      o.name_json AS orthographyNameJson
+    FROM members JOIN languages l ON l.id = members.language_id
+    LEFT JOIN orthographies o ON o.id = members.orthography_id
+    ORDER BY owner, role, sort_order
+  `,
+    )
+    .all() as {
+    owner: string;
+    role: 'object' | 'working';
+    language_id: string;
+    orthography_id: string | null;
+    nameJson: string;
+    iso6393: string | null;
+    orthographyNameJson: string | null;
+  }[];
+  const result = new Map<string, LanguageLists>();
+  for (const row of rows) {
+    const lists = result.get(row.owner) ?? { object: [], working: [] };
+    lists[row.role].push({
+      languageId: row.language_id,
+      name: readStringMap(row.nameJson),
+      iso6393: row.iso6393,
+      orthographyId: row.orthography_id,
+      orthographyName:
+        row.orthographyNameJson === null ? null : readStringMap(row.orthographyNameJson),
+    });
+    result.set(row.owner, lists);
+  }
+  return result;
+}
+
+function recording(folder: string, row: RecordingRow): OverviewRecording {
+  let availability: OverviewRecording['availability'] =
+    row.deleted_at === null ? 'available' : 'deleted';
+  if (availability === 'available') {
+    try {
+      mediaRelpath(folder, row.relpath);
+    } catch (error) {
+      availability =
+        error instanceof Error && error.message === 'media file is missing'
+          ? 'missing'
+          : 'unavailable';
+    }
+  }
+  return {
+    id: row.id,
+    filename: row.filename,
+    availability,
+    durationSeconds: Number.isFinite(row.duration) && row.duration >= 0 ? row.duration : null,
+  };
+}
+
+/** SQLite metadata shares one read transaction; filesystem availability is a separate observation. */
+export function readProjectOverview(db: SqliteDatabase, folder: string): ProjectOverview {
+  return db.transaction(() => {
+    const project = getProjectIdentity(db);
+    if (project === null) throw new Error('project is missing');
+    const languages = languageLists(db);
+    const lists = (owner: string) => languages.get(owner) ?? { object: [], working: [] };
+    const revisionRows = db
+      .prepare(
+        `SELECT 'project:' || id AS owner, metadata_revision AS revision FROM project
+          UNION ALL SELECT 'manuscript:' || id, metadata_revision FROM manuscripts WHERE deleted_at IS NULL`,
+      )
+      .all() as { owner: string; revision: number }[];
+    const revisions = new Map(revisionRows.map((row) => [row.owner, row.revision]));
+    const progress = readOverviewProgress(db);
+    const activity = readOverviewActivity(db);
+    const media = db
+      .prepare(
+        `SELECT id, filename, relpath, duration, deleted_at FROM media
+      WHERE deleted_at IS NULL OR id IN (SELECT media_id FROM manuscripts WHERE deleted_at IS NULL)
+      ORDER BY id`,
+      )
+      .all() as RecordingRow[];
+    const recordings = new Map(media.map((row) => [row.id, recording(folder, row)]));
+    const active = media
+      .filter((row) => row.deleted_at === null)
+      .map((row) => recordings.get(row.id)!);
+    const unknownDurations = active.filter((row) => row.durationSeconds === null).length;
+    const knownDurationSeconds = active.reduce(
+      (total, row) => total + (row.durationSeconds ?? 0),
+      0,
+    );
+    const manuscripts: OverviewManuscript[] = listManuscripts(db).map((item) => ({
+      id: item.id,
+      title: item.title,
+      createdAt: item.createdAt,
+      lastActivityAt: activity.get(item.id) ?? null,
+      kind:
+        item.mediaId !== null
+          ? 'recording-transcription'
+          : item.textOrigin === true
+            ? 'text'
+            : 'unknown',
+      metadataRevision: revisions.get(`manuscript:${item.id}`) ?? null,
+      languages: lists(`manuscript:${item.id}`),
+      recording:
+        item.mediaId === null
+          ? null
+          : (recordings.get(item.mediaId) ?? {
+              id: item.mediaId,
+              filename: null,
+              durationSeconds: null,
+              availability: 'unavailable',
+            }),
+      progress: progress.get(item.id) ?? { state: 'unknown', reason: 'no-transcription-layer' },
+    }));
+    const snapshot = {
+      project: {
+        id: project.id,
+        title: project.title,
+        createdAt: project.createdAt,
+        metadataRevision: revisions.get(`project:${project.id}`) ?? null,
+        languages: lists(`project:${project.id}`),
+      },
+      manuscripts,
+      recordings: {
+        count: active.length,
+        missing: active.filter((row) => row.availability === 'missing').length,
+        unavailable: active.filter((row) => row.availability === 'unavailable').length,
+        knownDurationSeconds,
+        unknownDurations,
+        durationSeconds: unknownDurations > 0 ? null : knownDurationSeconds,
+      },
+      progress: sumOverviewProgress(manuscripts.map((row) => row.progress)),
+      attachmentCount: null,
+    };
+    return {
+      ...snapshot,
+      revision: createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),
+    };
+  })();
+}

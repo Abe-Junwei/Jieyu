@@ -1,9 +1,18 @@
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
+import { getProjectIdentity } from './projectIdentity';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
+/** Kinds exposed by units.inspectEdit; private host receipt kinds stay outside this union. */
 export type EditReceiptKind =
+  | 'annotationImport'
+  | 'layerCreate'
+  | 'manuscriptDelete'
+  | 'projectMetadata'
+  | 'manuscriptMetadata'
+  | 'historyUndo'
+  | 'historyRedo'
   | 'viewText'
   | 'notes'
   | 'certainty'
@@ -34,7 +43,8 @@ export type EditReceiptKind =
   | 'reorder'
   | 'attachMedia'
   | 'saveAndNext'
-  | 'createText';
+  | 'createText'
+  | 'createConfigured';
 
 export type EditInspection =
   { status: 'committed'; result: unknown } | { status: 'not-submitted' } | { status: 'conflict' };
@@ -51,7 +61,7 @@ function stable(value: unknown): string {
 }
 
 /** kind + payload without the operation id. */
-export function editDigest(kind: EditReceiptKind, payload: Record<string, unknown>): string {
+export function editDigest(kind: string, payload: Record<string, unknown>): string {
   const { operationId: _ignored, ...rest } = payload;
   return createHash('sha256')
     .update(`${kind}\n${stable(rest)}`)
@@ -59,14 +69,22 @@ export function editDigest(kind: EditReceiptKind, payload: Record<string, unknow
 }
 
 interface ReceiptRow {
+  project_id: string;
   digest: string;
   result_json: string;
 }
 
 function receiptOf(db: SqliteDatabase, operationId: string): ReceiptRow | undefined {
   return db
-    .prepare('SELECT digest, result_json FROM edit_receipts WHERE operation_id = ?')
+    .prepare(`SELECT digest, result_json, project_id FROM edit_receipts WHERE operation_id = ?`)
     .get(operationId) as ReceiptRow | undefined;
+}
+
+function receiptContext(db: SqliteDatabase, kind: string, payload: Record<string, unknown>) {
+  const projectId = getProjectIdentity(db)?.id;
+  if (projectId === undefined) throw new Error('project is missing');
+  const { operationId: _ignored, ...request } = payload;
+  return { projectId, digest: editDigest(kind, { projectId, request }) };
 }
 
 /**
@@ -77,26 +95,33 @@ export function withEditReceipt<T>(
   db: SqliteDatabase,
   receipt: {
     operationId: string | undefined;
-    kind: EditReceiptKind;
+    kind: string;
     payload: Record<string, unknown>;
-    manuscriptId: (value: T) => string;
+    manuscriptId: (value: T) => string | null;
   },
   exec: () => T,
 ): T {
   const { operationId } = receipt;
   if (operationId === undefined) return exec();
-  const digest = editDigest(receipt.kind, receipt.payload);
   const run = db.transaction((): T => {
+    const { projectId, digest } = receiptContext(db, receipt.kind, receipt.payload);
     const row = receiptOf(db, operationId);
     if (row !== undefined) {
-      if (row.digest !== digest) throw new Error('operation id conflict');
+      if (row.digest !== digest || row.project_id !== projectId)
+        throw new Error('operation id conflict');
       return JSON.parse(row.result_json) as T;
     }
     const value = exec();
     const manuscriptId = receipt.manuscriptId(value);
+    if (
+      projectId !== undefined &&
+      manuscriptId !== null &&
+      db.prepare('SELECT id FROM manuscripts WHERE id = ?').get(manuscriptId) === undefined
+    )
+      throw new Error('receipt manuscript is missing');
     db.prepare(
-      `INSERT INTO edit_receipts (operation_id, kind, digest, manuscript_id, result_json, committed_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO edit_receipts (operation_id, kind, digest, manuscript_id, result_json, committed_at, project_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       operationId,
       receipt.kind,
@@ -104,6 +129,7 @@ export function withEditReceipt<T>(
       manuscriptId,
       JSON.stringify(value ?? null),
       new Date().toISOString(),
+      projectId,
     );
     return value;
   });
@@ -112,10 +138,11 @@ export function withEditReceipt<T>(
 
 export function inspectEditReceipt(
   db: SqliteDatabase,
-  input: { operationId: string; kind: EditReceiptKind; payload: Record<string, unknown> },
+  input: { operationId: string; kind: string; payload: Record<string, unknown> },
 ): EditInspection {
   const row = receiptOf(db, input.operationId);
   if (row === undefined) return { status: 'not-submitted' };
-  if (row.digest !== editDigest(input.kind, input.payload)) return { status: 'conflict' };
+  const { projectId, digest } = receiptContext(db, input.kind, input.payload);
+  if (row.digest !== digest || row.project_id !== projectId) return { status: 'conflict' };
   return { status: 'committed', result: JSON.parse(row.result_json) as unknown };
 }

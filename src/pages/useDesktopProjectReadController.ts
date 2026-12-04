@@ -1,9 +1,11 @@
-import { readRecordingDuration } from '../desktop/recordingDuration';
+import type { DesktopTextDraft } from '../desktop/desktopTextDraft';
+import { useLocation } from 'react-router-dom';
+import { isTranscriptionWorkspacePathname } from '../utils/transcriptionWorkspaceRoute';
+import { readDesktopWorkspaceTarget } from './desktopCorpusLocate';
 import type { DraftResolution } from '../desktop/useDesktopDraftConflict';
 import { useRef, useState } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { emitAfterWrite } from '../desktop/desktopDomainEvents';
-import { registerImportedRecording } from '../desktop/importDesktopRecording';
 import { readOpenProjectSession, rememberOpenProjectSession } from '../desktop/openProjectSession';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
@@ -16,12 +18,18 @@ export function useDesktopProjectReadController(
   locate: { manuscriptId: string; layerId: string } | null = null,
 ) {
   const locale = useLocale();
+  const route = useLocation();
+  const target =
+    locate ??
+    (isTranscriptionWorkspacePathname(route.pathname)
+      ? readDesktopWorkspaceTarget(new URLSearchParams(route.search))
+      : null);
   const [sessionId, setSessionId] = useState(readOpenProjectSession);
   const [writeError, setWriteError] = useState('');
   const shownSession = useRef(sessionId);
   const reads = useDesktopProjectReadQueries(host, sessionId, includeMedia, {
-    manuscriptId: locate?.manuscriptId,
-    layerId: locate?.layerId,
+    manuscriptId: target?.manuscriptId,
+    layerId: target?.layerId,
   });
   const model = reads.model;
   const selectionPending = reads.selectionPending;
@@ -63,21 +71,6 @@ export function useDesktopProjectReadController(
     reads.selectManuscript(manuscriptId, layerId, nextSessionId);
   };
 
-  const importRecording = () => {
-    if (host === null || host.importRecording === undefined) return;
-    setError('');
-    void registerImportedRecording({
-      host,
-      sessionId,
-      adopt: adoptOpenedSession,
-      select: selectManuscript,
-      durationOf: readRecordingDuration,
-    }).catch(() => {
-      if (shownSession.current !== sessionId && sessionId !== null) return;
-      setError(t(locale, 'app.desktopRead.loadFailed'));
-    });
-  };
-
   const forgetDeletedManuscript = (manuscriptId: string) => {
     if (host === null || sessionId === null) return;
     setError('');
@@ -102,6 +95,7 @@ export function useDesktopProjectReadController(
     textLayerId?: string,
     resolveDraft?: DraftResolution,
     notify = true,
+    history?: Pick<DesktopTextDraft, 'groupId' | 'draftBasis'>,
   ): Promise<'saved' | 'failed' | 'refresh-failed' | 'unknown'> => {
     if (host === null || sessionId === null) return Promise.resolve('failed');
     const seen = sessionId;
@@ -114,6 +108,7 @@ export function useDesktopProjectReadController(
         unitId,
         ...layer,
         text,
+        ...history,
         ...(resolveDraft === undefined ? {} : { resolveDraft }),
         ...(operationId === undefined ? {} : { operationId }),
       }),
@@ -133,6 +128,7 @@ export function useDesktopProjectReadController(
               unitId,
               ...layer,
               text,
+              ...(history?.draftBasis ? { draftBasis: history.draftBasis } : {}),
             });
             if (found === 'committed') {
               if (notify && shownSession.current === seen) {
@@ -146,7 +142,8 @@ export function useDesktopProjectReadController(
             return 'unknown';
           }
         }
-        if (notify && shownSession.current === seen) setError(t(locale, 'app.desktopRead.saveTextFailed'));
+        if (notify && shownSession.current === seen)
+          setError(t(locale, 'app.desktopRead.saveTextFailed'));
         return 'failed';
       });
   };
@@ -236,17 +233,24 @@ export function useDesktopProjectReadController(
     projectTitle: reads.projectTitle,
     error,
     openFolder,
-    importRecording,
     selectManuscript,
     forgetDeletedManuscript,
     saveText,
     inspectTextSave: (
-      draft: { unitId: string; textLayerId?: string; text: string },
+      draft: {
+        unitId: string;
+        textLayerId?: string;
+        text: string;
+        draftBasis?: NonNullable<DesktopTextDraft['draftBasis']>;
+      },
       operationId: string,
     ) => {
       if (host === null || sessionId === null) return Promise.reject(new Error('no session'));
       return createDesktopClient({ desktopCall: host.desktopCall }).inspectTextSave(sessionId, {
-        ...draft,
+        unitId: draft.unitId,
+        text: draft.text,
+        ...(draft.textLayerId === undefined ? {} : { textLayerId: draft.textLayerId }),
+        ...(draft.draftBasis === undefined ? {} : { draftBasis: draft.draftBasis }),
         operationId,
       });
     },

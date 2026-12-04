@@ -2,14 +2,17 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** SQLite header offset 60. ADR-0140 moved this to 35. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 36;
+/** SQLite header offset 60. ADR-0155 defines the format-37 language relations and creation receipts. A later table change needs a new decision and a new freeze record. */
+export const DESKTOP_PROJECT_USER_VERSION = 37;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   title_json TEXT NOT NULL CHECK (json_valid(title_json) AND json_type(title_json) = 'object'),
   settings_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(settings_json) AND json_type(settings_json) = 'object'),
+  metadata_revision INTEGER NOT NULL DEFAULT 0 CHECK (
+    typeof(metadata_revision) = 'integer' AND metadata_revision BETWEEN 0 AND 9007199254740991
+  ),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -68,7 +71,7 @@ CREATE TABLE speakers (
 );
 
 CREATE TABLE manuscripts (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   title_json TEXT NOT NULL,
   media_id TEXT REFERENCES media(id),
   export_timeline_mode TEXT CHECK (
@@ -82,6 +85,9 @@ CREATE TABLE manuscripts (
   deleted_at TEXT CHECK (deleted_at IS NULL OR length(deleted_at) > 0),
   retain_until TEXT CHECK (retain_until IS NULL OR length(retain_until) > 0),
   reminder_shown_at TEXT CHECK (reminder_shown_at IS NULL OR length(reminder_shown_at) > 0),
+  metadata_revision INTEGER NOT NULL DEFAULT 0 CHECK (
+    typeof(metadata_revision) = 'integer' AND metadata_revision BETWEEN 0 AND 9007199254740991
+  ),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   CHECK ((retain_until IS NULL) = (deleted_at IS NULL)),
@@ -287,7 +293,7 @@ CREATE TABLE orthography_bridges (
 );
 
 CREATE TABLE layers (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   manuscript_id TEXT NOT NULL REFERENCES manuscripts(id),
   key TEXT NOT NULL,
   name_json TEXT NOT NULL,
@@ -298,7 +304,6 @@ CREATE TABLE layers (
     'transcription', 'translation', 'gloss', 'pos', 'note', 'custom', 'point'
   )),
   language_id TEXT REFERENCES languages(id),
-  orthography_id TEXT REFERENCES orthographies(id),
   parent_id TEXT,
   sort_order INTEGER NOT NULL,
   modality TEXT NOT NULL DEFAULT 'text' CHECK (modality IN ('text', 'audio', 'mixed')),
@@ -322,6 +327,9 @@ CREATE TABLE layers (
   UNIQUE (manuscript_id, key),
   UNIQUE (id, manuscript_id),
   FOREIGN KEY (parent_id, manuscript_id) REFERENCES layers (id, manuscript_id),
+  FOREIGN KEY (id, language_id) REFERENCES layer_languages (layer_id, language_id)
+    DEFERRABLE INITIALLY DEFERRED,
+  CHECK (modality = 'audio' OR content_type = 'point' OR language_id IS NOT NULL),
   CHECK ((retain_until IS NULL) = (deleted_at IS NULL)),
   CHECK (reminder_shown_at IS NULL OR deleted_at IS NOT NULL)
 );
@@ -1455,10 +1463,11 @@ CREATE TABLE unit_time_drafts (
 );
 
 CREATE TABLE edit_receipts (
-  operation_id TEXT PRIMARY KEY CHECK (length(operation_id) > 0),
+  operation_id TEXT PRIMARY KEY NOT NULL CHECK (length(operation_id) > 0),
   kind TEXT NOT NULL CHECK (length(kind) > 0),
   digest TEXT NOT NULL CHECK (length(digest) = 64),
-  manuscript_id TEXT NOT NULL CHECK (length(manuscript_id) > 0),
+  project_id TEXT NOT NULL REFERENCES project(id),
+  manuscript_id TEXT CHECK (manuscript_id IS NULL OR length(manuscript_id) > 0),
   result_json TEXT NOT NULL CHECK (json_valid(result_json)),
   committed_at TEXT NOT NULL
 );
@@ -1475,4 +1484,58 @@ WHEN EXISTS (
 BEGIN
   SELECT RAISE(ABORT, 'manuscript is deleted');
 END;
+
+CREATE UNIQUE INDEX orthographies_id_language ON orthographies (id, language_id);
+
+CREATE TABLE project_languages (
+  project_id TEXT NOT NULL REFERENCES project(id),
+  role TEXT NOT NULL CHECK (role IN ('object', 'working')),
+  language_id TEXT NOT NULL REFERENCES languages(id),
+  orthography_id TEXT,
+  sort_order INTEGER NOT NULL CHECK (
+    typeof(sort_order) = 'integer' AND sort_order BETWEEN 0 AND 9007199254740991
+  ),
+  PRIMARY KEY (project_id, role, language_id),
+  UNIQUE (project_id, role, sort_order),
+  FOREIGN KEY (orthography_id, language_id) REFERENCES orthographies (id, language_id)
+);
+
+CREATE INDEX project_languages_language ON project_languages (language_id);
+
+CREATE INDEX project_languages_orthography ON project_languages (orthography_id, language_id);
+
+CREATE TABLE manuscript_languages (
+  manuscript_id TEXT NOT NULL REFERENCES manuscripts(id),
+  role TEXT NOT NULL CHECK (role IN ('object', 'working')),
+  language_id TEXT NOT NULL REFERENCES languages(id),
+  orthography_id TEXT,
+  sort_order INTEGER NOT NULL CHECK (
+    typeof(sort_order) = 'integer' AND sort_order BETWEEN 0 AND 9007199254740991
+  ),
+  PRIMARY KEY (manuscript_id, role, language_id),
+  UNIQUE (manuscript_id, role, sort_order),
+  FOREIGN KEY (orthography_id, language_id) REFERENCES orthographies (id, language_id)
+);
+
+CREATE INDEX manuscript_languages_language ON manuscript_languages (language_id);
+
+CREATE INDEX manuscript_languages_orthography ON manuscript_languages (orthography_id, language_id);
+
+CREATE TABLE layer_languages (
+  layer_id TEXT NOT NULL REFERENCES layers(id),
+  language_id TEXT NOT NULL REFERENCES languages(id),
+  orthography_id TEXT,
+  sort_order INTEGER NOT NULL CHECK (
+    typeof(sort_order) = 'integer' AND sort_order BETWEEN 0 AND 9007199254740991
+  ),
+  PRIMARY KEY (layer_id, language_id),
+  UNIQUE (layer_id, sort_order),
+  FOREIGN KEY (orthography_id, language_id) REFERENCES orthographies (id, language_id)
+);
+
+CREATE INDEX layer_languages_language ON layer_languages (language_id);
+
+CREATE INDEX layer_languages_orthography ON layer_languages (orthography_id, language_id);
+
+CREATE INDEX edit_receipts_scope ON edit_receipts (project_id, manuscript_id);
 `;

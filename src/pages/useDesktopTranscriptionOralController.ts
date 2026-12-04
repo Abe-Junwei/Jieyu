@@ -11,6 +11,7 @@ import {
   type OralPinned,
 } from './oralTake';
 import { oralControllerApi, type OralBag, type OralUi } from './oralControllerApi';
+import type { useDesktopLayerCreation } from './useDesktopLayerCreation';
 
 const empty: OralUi = { live: null, save: null, level: 0, elapsed: 0 };
 
@@ -22,6 +23,7 @@ export function useDesktopTranscriptionOralController(input: {
   /** Unit ids. A merge, undo, or redo changes them and the clip cache must follow. */
   structureKey?: string;
   refresh: () => Promise<unknown>;
+  createLayer?: ReturnType<typeof useDesktopLayerCreation>['create'];
 }) {
   const locale = useLocale();
   const toast = useToast();

@@ -1,3 +1,4 @@
+import { touchMetadataRevision } from './metadataRevision';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import type { AnalysisGraphPayload } from '../../annotation/analysisGraphDomain';
@@ -467,6 +468,7 @@ export function removeFieldValue(db: SqliteDatabase, input: unknown): void {
       throw new Error('custom field value is missing');
     }
     clearFieldValue(db, definitionId, targetType, targetId, lexemeId);
+    touchMetadataRevision(db, targetType, targetId);
     if (readStoredFieldValue(db, definitionId, targetType, targetId, lexemeId) !== null) {
       throw new Error('custom field readback failed');
     }
@@ -890,6 +892,7 @@ function writeFieldValue(
     if (definition.revision !== expectedRevision)
       throw new Error('custom field revision does not match');
     storeFieldValue(db, definition, targetType, targetId, value, lexemeId);
+    touchMetadataRevision(db, targetType, targetId);
     afterWrite?.();
     const stored = readStoredFieldValue(db, definitionId, targetType, targetId, lexemeId);
     if (canonicalJson(stored) !== canonicalJson(value))

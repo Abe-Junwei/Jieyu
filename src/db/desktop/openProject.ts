@@ -1,9 +1,11 @@
+import { assertProjectBusinessIntegrity } from './projectIntegrity';
 import { randomUUID } from 'node:crypto';
 import {
   closeSync,
   copyFileSync,
   existsSync,
   linkSync,
+  lstatSync,
   openSync,
   readSync,
   realpathSync,
@@ -12,7 +14,11 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import Database from 'better-sqlite3';
-import { releaseProjectLock, tryAcquireProjectLock } from '../../desktop/skeleton/projectLock';
+import {
+  PROJECT_CREATION_MARKER_NAME,
+  releaseProjectLock,
+  tryAcquireProjectLock,
+} from '../../desktop/skeleton/projectLock';
 import { sweepAttachmentTmp } from './attachments';
 import { createLayer, getLayer, type Layer, type LayerCreate } from './layers';
 import { createMedia, getMedia, type Media, type MediaCreate } from './media';
@@ -77,24 +83,34 @@ export interface DesktopProject {
 const schemaSignatures = new Map<string, string>();
 
 /** The caller holds the folder lock; validates without initialization, cleanup or migration. */
+export function readExistingProjectIdentity(
+  folder: string,
+  schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
+): string {
+  assertNoCreationMarker(folder);
+  const target = join(folder, 'project.sqlite');
+  if (!existsSync(target)) throw new Error('recent project file is missing');
+  assertDatabaseInsideFolder(folder, target);
+  assertExistingProject(target, schemaSql, true);
+  const check = new Database(target, { readonly: true, fileMustExist: true });
+  try {
+    const rows = check.prepare('SELECT id FROM project').all() as { id: string }[];
+    if (rows.length !== 1 || rows[0]?.id === undefined || rows[0].id === '') {
+      throw new Error('project identity is missing');
+    }
+    return rows[0].id;
+  } finally {
+    check.close();
+  }
+}
+
 export function assertExistingProjectIdentity(
   folder: string,
   expectedProjectId: string,
   schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
 ): void {
-  const target = join(folder, 'project.sqlite');
-  if (!existsSync(target)) throw new Error('recent project file is missing');
-  assertDatabaseInsideFolder(folder, target);
-  assertExistingProject(target, schemaSql);
-  const check = new Database(target, { readonly: true, fileMustExist: true });
-  try {
-    const rows = check.prepare('SELECT id FROM project').all() as { id: string }[];
-    if (rows.length !== 1 || rows[0]?.id !== expectedProjectId) {
-      throw new Error('recent project identity changed');
-    }
-  } finally {
-    check.close();
-  }
+  if (readExistingProjectIdentity(folder, schemaSql) !== expectedProjectId)
+    throw new Error('recent project identity changed');
 }
 
 export function openProject(
@@ -102,10 +118,11 @@ export function openProject(
   schemaSql = DESKTOP_PROJECT_SCHEMA_SQL,
   expectedProjectId?: string,
 ): DesktopProject {
+  assertNoCreationMarker(folder);
   if (expectedProjectId !== undefined && !existsSync(join(folder, 'project.sqlite'))) {
     throw new Error('recent project file is missing');
   }
-  const lock = tryAcquireProjectLock(folder);
+  const lock = tryAcquireProjectLock(folder, { createFolder: expectedProjectId === undefined });
   if (!lock.ok) throw new Error('project folder is busy');
   try {
     const target = join(folder, 'project.sqlite');
@@ -136,6 +153,22 @@ export function openProject(
   } catch (error) {
     releaseProjectLock(folder);
     throw error;
+  }
+}
+
+function assertNoCreationMarker(folder: string): void {
+  const marker = join(folder, PROJECT_CREATION_MARKER_NAME);
+  try {
+    lstatSync(marker);
+    throw new Error('project creation is pending');
+  } catch (error) {
+    if (!(
+      error !== null &&
+      typeof error === 'object' &&
+      'code' in error &&
+      error.code === 'ENOENT'
+    ))
+      throw error;
   }
 }
 
@@ -209,10 +242,10 @@ function assertDatabaseInsideFolder(folder: string, target: string): void {
   }
 }
 
-function assertExistingProject(file: string, schemaSql: string): void {
+function assertExistingProject(file: string, schemaSql: string, business = false): void {
   assertProjectHeader(file);
   if (journalIsHot(file)) {
-    assertRecoverableSchema(file, schemaSql);
+    assertRecoverableSchema(file, schemaSql, business);
     replayJournal(file);
   }
   const db = new Database(file, { readonly: true, fileMustExist: true });
@@ -220,6 +253,7 @@ function assertExistingProject(file: string, schemaSql: string): void {
     if (!acceptedSchema(db, schemaSql)) {
       throw new Error('project.sqlite is not a Jieyu project library');
     }
+    if (business) assertProjectBusinessIntegrity(db);
   } finally {
     db.close();
   }
@@ -239,7 +273,7 @@ function journalIsHot(file: string): boolean {
 }
 
 // Copy first: replaying a hot journal writes. An incompatible file must stay byte-for-byte.
-function assertRecoverableSchema(file: string, schemaSql: string): void {
+function assertRecoverableSchema(file: string, schemaSql: string, business: boolean): void {
   const temp = join(dirname(file), `.${randomUUID()}.recover.sqlite`);
   try {
     copyFileSync(file, temp);
@@ -250,6 +284,7 @@ function assertRecoverableSchema(file: string, schemaSql: string): void {
       if (!acceptedSchema(db, schemaSql)) {
         throw new Error('project.sqlite is not a Jieyu project library');
       }
+      if (business) assertProjectBusinessIntegrity(db);
     } finally {
       db.close();
     }

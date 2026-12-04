@@ -1,0 +1,67 @@
+import type Database from 'better-sqlite3';
+import { ensureProjectLanguage } from '../db/desktop/catalog';
+import { callDesktopSession } from '../db/desktop/desktopCall';
+import { openProject } from '../db/desktop/openProject';
+import { requireDesktopSession } from '../db/desktop/projectSession';
+import type { LayerCreate } from '../db/desktop/layers';
+
+/** Explicit synthetic language for older unit/layer fixtures, using the real format-37 writer. */
+export function fixtureLayerInput(
+  db: InstanceType<typeof Database>,
+  input: LayerCreate,
+): LayerCreate {
+  if (input.languageId !== undefined || input.contentType === 'point') return input;
+  const language = ensureProjectLanguage(db, {
+    id: 'synthetic-fixture-language',
+    name: { und: 'Synthetic fixture language' },
+    sourceType: 'user-custom',
+  });
+  return { ...input, languageId: language.id };
+}
+export function callDesktopFixture(...args: Parameters<typeof callDesktopSession>) {
+  const [sessionId, method, input] = args;
+  return callDesktopSession(
+    sessionId,
+    method,
+    method === 'layers.create'
+      ? fixtureLayerInput(requireDesktopSession(sessionId).db, input as LayerCreate)
+      : input,
+    args[3],
+  );
+}
+export function openDesktopFixture(...args: Parameters<typeof openProject>) {
+  const project = openProject(...args);
+  return {
+    ...project,
+    layers: {
+      ...project.layers,
+      create: (input: LayerCreate) => project.layers.create(fixtureLayerInput(project.db, input)),
+    },
+  };
+}
+
+/** Raw SQL fixtures retain stable IDs needed by token/graph foreign keys. */
+export function insertFixtureTranscription(
+  db: InstanceType<typeof Database>,
+  id: string,
+  manuscriptId: string,
+  now: string,
+) {
+  const input = fixtureLayerInput(db, {
+    manuscriptId,
+    key: 'tx',
+    name: { und: 'Synthetic transcription' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+  });
+  db.transaction(() => {
+    db.prepare(
+      `INSERT INTO layers (id,manuscript_id,key,name_json,tier_type,content_type,language_id,sort_order,created_at,updated_at)
+      VALUES (?,?,'tx',?,'time-aligned','transcription',?,0,?,?)`,
+    ).run(id, manuscriptId, JSON.stringify(input.name), input.languageId, now, now);
+    db.prepare('INSERT INTO layer_languages (layer_id,language_id,sort_order) VALUES (?,?,0)').run(
+      id,
+      input.languageId,
+    );
+  })();
+}

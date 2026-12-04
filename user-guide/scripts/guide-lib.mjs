@@ -32,7 +32,7 @@ export function filesBelow(root) {
   }).sort();
 }
 export function hasScopeNotice(source) {
-  const lines = source.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = source.replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '').split('\n').map((l) => l.trim()).filter(Boolean);
   return /^# /.test(lines[0] ?? '') && /^::: info (适用范围|Scope)$/.test(lines[1] ?? '');
 }
 export function pagePath(source) {

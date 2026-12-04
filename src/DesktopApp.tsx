@@ -32,6 +32,9 @@ import {
 import { useDesktopShellPreferences } from './pages/useDesktopShellPreferences';
 import { isDesktopFolderHomePath, useDesktopShellSidePane } from './pages/useDesktopShellSidePane';
 
+const DesktopHomePage = lazy(() =>
+  import('./pages/DesktopHomePage').then((m) => ({ default: m.DesktopHomePage })),
+);
 const DesktopProjectReadPage = lazy(() =>
   import('./pages/DesktopProjectReadPage').then((m) => ({ default: m.DesktopProjectReadPage })),
 );
@@ -93,7 +96,7 @@ export function DesktopApp() {
         <ToastProvider>
           <AppSidePaneProvider>
             <div
-              className={`app-shell ${isDesktopFolderHomePath(pane.location.pathname) ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
+              className={`app-shell ${isDesktopFolderHomePath(pane.location.pathname) ? 'app-shell-home' : ''} ${pane.isTranscriptionRoute ? 'app-shell-transcription' : ''} ${pane.desktopContextPane ? 'app-shell-desktop-transcription' : ''} ${pane.dashboardContextPane ? 'app-shell-desktop-dashboard' : ''} ${pane.isSidePaneCollapsed ? 'app-shell-side-pane-collapsed' : ''}`}
               {...shellStyleProps}
             >
               <div role="region" aria-label={t(prefs.locale, 'app.shell.aria.notices')}>
@@ -229,6 +232,7 @@ export function DesktopApp() {
                 </aside>
                 {pane.hideSidePane ? null : (
                   <DesktopShellSidePane
+                    modal={pane.dashboardContextPane && pane.dashboardNarrow}
                     locale={prefs.locale}
                     activeNavItem={activeNavItem}
                     isTranscriptionRoute={pane.isTranscriptionRoute}
@@ -240,6 +244,14 @@ export function DesktopApp() {
                     handleSidePaneResizeKeyDown={pane.handleSidePaneResizeKeyDown}
                     handleSidePaneResizeReset={pane.handleSidePaneResizeReset}
                     handleSidePaneToggle={handleSidePaneToggle}
+                  />
+                )}
+                {pane.dashboardContextPane && pane.dashboardNarrow && !pane.isSidePaneCollapsed && (
+                  <button
+                    className="dashboard-pane-backdrop"
+                    aria-label={t(prefs.locale, 'app.sidePane.collapse')}
+                    onClick={handleSidePaneToggle}
+                    tabIndex={-1}
                   />
                 )}
                 <main
@@ -255,14 +267,28 @@ export function DesktopApp() {
                         <Routes location={pane.location}>
                           <Route
                             path="/"
-                            element={
-                              <DesktopRoute folder desktop={() => <DesktopProjectReadPage />} />
-                            }
+                            element={<DesktopRoute folder desktop={() => <DesktopHomePage />} />}
                           />
                           <Route
                             path="/desktop-project"
                             element={
-                              <DesktopRoute folder desktop={() => <DesktopProjectReadPage />} />
+                              <DesktopRoute
+                                folder
+                                desktop={() =>
+                                  featureFlags.desktopDashboardV1Enabled ? (
+                                    <Navigate
+                                      to={{
+                                        pathname: '/',
+                                        search: pane.location.search,
+                                        hash: pane.location.hash,
+                                      }}
+                                      replace
+                                    />
+                                  ) : (
+                                    <DesktopHomePage />
+                                  )
+                                }
+                              />
                             }
                           />
                           <Route

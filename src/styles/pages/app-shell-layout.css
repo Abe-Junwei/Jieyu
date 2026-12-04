@@ -97,6 +97,10 @@
   padding-left: calc(var(--left-rail-offset) + var(--side-pane-width));
 }
 
+.app-shell-home .app-main:has(.desktop-recent-projects) {
+  padding-left: 0;
+}
+
 .app-left-rail {
   grid-column: 1;
   position: relative;

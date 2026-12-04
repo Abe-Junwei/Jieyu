@@ -166,6 +166,29 @@ export class RecentProjectsStore {
     });
   }
 
+  /** Refresh an existing title without re-adding a removed record or changing recent order. */
+  refreshTitle(
+    projectId: string,
+    absolutePath: string,
+    displayTitle: Record<string, string>,
+  ): Promise<RecentProject[]> {
+    const captured = structuredClone(displayTitle);
+    return this.serial(async () => {
+      const current = await this.read();
+      const canonicalPath = await fs.realpath(absolutePath);
+      const entry = current.entries.find(
+        (row) => row.projectId === projectId && row.absolutePath === canonicalPath,
+      );
+      if (!entry || JSON.stringify(entry.displayTitle) === JSON.stringify(captured))
+        return current.entries;
+      const updated = { ...entry, displayTitle: captured };
+      if (!validEntry(updated)) throw invalid();
+      const next = current.entries.map((row) => (row === entry ? updated : row));
+      await this.publish(next);
+      return next;
+    });
+  }
+
   /** Relocation changes one local locator, never project bytes or the last-opened order. */
   relocate(projectId: string, previousPath: string, newPath: string): Promise<RecentProject[]> {
     return this.serial(async () => {

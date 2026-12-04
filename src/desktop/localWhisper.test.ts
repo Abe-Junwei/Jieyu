@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { startLocalWhisper, stopLocalWhisper } from './localWhisper';
 import { transcribeProject } from './projectTranscription';
 import { seed, disposeModelFixtures } from '../test/desktopModelFixture';
-import { callDesktopSession } from '../db/desktop/desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../test/desktopLayerFixture';
 
 vi.mock('../tools/whisper-server/desktopWhisperModels.json', () => ({
   default: [

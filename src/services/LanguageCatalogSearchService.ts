@@ -1,3 +1,4 @@
+import { normalizeLanguageCatalogQuery as normalizeSearchKey } from '../utils/languageCatalogQuery';
 import {
   LANGUAGE_NAME_QUERY_LOCALES,
   type LanguageDisplayCoreEntry,
@@ -125,10 +126,6 @@ const queryIndexPromiseByLocale = new Map<
   LanguageNameQueryLocale,
   Promise<LanguageQueryIndexPayload>
 >();
-
-function normalizeSearchKey(value: string | undefined): string {
-  return value?.normalize('NFKC').trim().toLowerCase() ?? '';
-}
 
 function sanitizeLocaleMap(
   value: unknown,

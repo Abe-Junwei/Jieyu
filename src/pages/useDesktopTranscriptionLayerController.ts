@@ -1,3 +1,4 @@
+import { useDesktopLayerCreation, deletedLayerKeys } from './useDesktopLayerCreation';
 import { preferredMenuHost } from './desktopTranscriptionMenuContext';
 import { layerCreateParams, type LayerCreateKind } from './desktopTranscriptionLayerCommands';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -6,6 +7,7 @@ import { useToast } from '../contexts/ToastContext';
 import { t, useLocale } from '../i18n';
 import { useDesktopTranscriptionLayerDragController } from './useDesktopTranscriptionLayerDragController';
 import { readOrthographyRows, type LayerStyleChange } from './DesktopTranscriptionLayerStyleMenu';
+type CreateLayer = ReturnType<typeof useDesktopLayerCreation>['create'];
 
 interface StructureLayer {
   id: string;
@@ -38,6 +40,9 @@ export function useDesktopTranscriptionLayerController(input: {
   onLayerMoved?: (layerId: string, hostIds: readonly string[]) => void;
 }) {
   const locale = useLocale();
+  const creation = useDesktopLayerCreation(input);
+  const latestCreation = useRef(creation);
+  latestCreation.current = creation;
   const toast = useToast();
   const [error, setError] = useState('');
   const showFailure = useCallback(
@@ -102,7 +107,11 @@ export function useDesktopTranscriptionLayerController(input: {
       try {
         const result = await current.desktopCall(current.sessionId, method, args);
         await current.refresh();
-        if (latest.current.manuscriptId === current.manuscriptId && latest.current.sessionId === current.sessionId) onSuccess?.(result);
+        if (
+          latest.current.manuscriptId === current.manuscriptId &&
+          latest.current.sessionId === current.sessionId
+        )
+          onSuccess?.(result);
       } catch (caught) {
         const message = caught instanceof Error ? caught.message : '';
         showFailure(layerErrorText(locale, message));
@@ -112,15 +121,14 @@ export function useDesktopTranscriptionLayerController(input: {
       const current = latest.current;
       void (async () => {
         try {
-          const taken = await deletedKeys(current);
+          const taken = await deletedLayerKeys(current);
           if (
             latest.current.sessionId !== current.sessionId ||
             latest.current.manuscriptId !== current.manuscriptId
           )
             return;
           if (taken === null) throw new Error('layer is missing');
-          await run(
-            'layers.create',
+          await latestCreation.current.create(
             layerCreateParams({
               ...current,
               layers: current.layers ?? [],
@@ -130,6 +138,7 @@ export function useDesktopTranscriptionLayerController(input: {
               label,
               deletedKeys: taken,
             }),
+            kind === 'translation' ? 'working' : 'object',
           );
         } catch (caught) {
           showFailure(layerErrorText(locale, caught instanceof Error ? caught.message : ''));
@@ -153,17 +162,30 @@ export function useDesktopTranscriptionLayerController(input: {
         showFailure(t(locale, 'app.desktopTranscription.layerActionFailed'));
         return;
       }
-      void run('recordings.createPair', {
-        hostLayerId: host.id,
-        kind,
-        audioName: { zh: audioName },
-        textName: { zh: textName },
-      }, (result) => {
-        if (result && typeof result === 'object' && 'audioLayerId' in result && typeof result.audioLayerId === 'string') onSuccess?.(result.audioLayerId);
-      });
+      void run(
+        'recordings.createPair',
+        {
+          hostLayerId: host.id,
+          kind,
+          audioName: { zh: audioName },
+          textName: { zh: textName },
+        },
+        (result) => {
+          if (
+            result &&
+            typeof result === 'object' &&
+            'audioLayerId' in result &&
+            typeof result.audioLayerId === 'string'
+          )
+            onSuccess?.(result.audioLayerId);
+        },
+      );
     };
     return {
       error,
+      dialog: creation.dialog,
+      createConfigured: (...args: Parameters<CreateLayer>) =>
+        latestCreation.current.create(...args),
       create,
       createPair,
       rename: (id: string, name: Record<string, string>) => {
@@ -211,7 +233,7 @@ export function useDesktopTranscriptionLayerController(input: {
         }
       },
     };
-  }, [drag, error, locale, showFailure]);
+  }, [creation.dialog, drag, error, locale, showFailure]);
 }
 
 interface HostsInput {
@@ -263,27 +285,4 @@ function layerErrorText(locale: Parameters<typeof t>[0], message: string): strin
     return t(locale, 'app.desktopTranscription.layerHostsRefused');
   }
   return t(locale, 'app.desktopTranscription.layerActionFailed');
-}
-
-async function deletedKeys(input: {
-  sessionId: string | null;
-  desktopCall: DesktopReadHost['desktopCall'] | undefined;
-  manuscriptId: string | null;
-}): Promise<string[] | null> {
-  if (input.sessionId === null || input.desktopCall === undefined || input.manuscriptId === null) {
-    return null;
-  }
-  try {
-    const deleted = await input.desktopCall(input.sessionId, 'layers.listDeleted', {});
-    if (!Array.isArray(deleted)) return [];
-    return deleted.flatMap((row) => {
-      if (typeof row !== 'object' || row === null) return [];
-      const item = row as { manuscriptId?: unknown; key?: unknown };
-      return item.manuscriptId === input.manuscriptId && typeof item.key === 'string'
-        ? [item.key]
-        : [];
-    });
-  } catch {
-    return null;
-  }
 }

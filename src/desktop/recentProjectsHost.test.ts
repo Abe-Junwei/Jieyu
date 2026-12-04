@@ -1,16 +1,25 @@
+import { existsSync } from 'node:fs';
+import { openConfiguredFixture } from '../test/desktopConfiguredFixture';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { createDesktopClient } from '../db/desktop/client';
 import { callDesktopSession } from '../db/desktop/desktopCall';
-import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
+import {
+  openDesktopSession as openProductionSession,
+  resetDesktopSessions,
+} from '../db/desktop/projectSession';
 import {
   rememberOpenedProject,
   registerRecentProjectsHost,
   type RecentProjectsResult,
 } from './recentProjectsHost';
 
+function openDesktopSession(...args: Parameters<typeof openProductionSession>) {
+  if (!existsSync(path.join(args[0], 'project.sqlite'))) openConfiguredFixture(args[0]).close();
+  return openProductionSession(...args);
+}
 let root: string;
 let folder: string;
 let handlers: Map<string, (...args: unknown[]) => unknown>;
@@ -144,7 +153,11 @@ it('refuses identity mismatch without touching project bytes or dropping the cur
   const { entry, current } = await recentWithAnotherSession();
   const { openProject } = await import('../db/desktop/openProject');
   const changed = openProject(folder);
-  changed.db.prepare('UPDATE project SET id=?').run('different-project');
+  changed.db.transaction(() => {
+    changed.db.exec('PRAGMA defer_foreign_keys=ON');
+    changed.db.prepare('UPDATE project SET id=?').run('different-project');
+    changed.db.prepare('UPDATE project_languages SET project_id=?').run('different-project');
+  })();
   changed.close();
   const file = path.join(folder, 'project.sqlite');
   const before = await fs.readFile(file);
@@ -190,7 +203,7 @@ it('shares one startup open across concurrent requests and never reopens after a
   const other = path.join(root, 'later');
   await fs.mkdir(other);
   const current = openDesktopSession(other, [other]);
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(await invoke('restore-startup-project')).toMatchObject({ status: 'skipped' });
   expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
 });
 
@@ -203,10 +216,16 @@ it('tries only the first record and keeps missing entries without falling throug
   await store.remember(entry);
   await fs.rm(folder, { recursive: true });
   const before = await store.list();
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'failed', reason: 'missing' });
+  expect(await invoke('restore-startup-project')).toMatchObject({
+    status: 'failed',
+    reason: 'missing',
+  });
   expect(await store.list()).toEqual(before);
   await fs.mkdir(folder);
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'failed', reason: 'missing' });
+  expect(await invoke('restore-startup-project')).toMatchObject({
+    status: 'failed',
+    reason: 'missing',
+  });
   expect(await fs.readdir(folder)).toEqual([]);
   const { liveDesktopSession } = await import('../db/desktop/projectSession');
   expect(liveDesktopSession()).toBeNull();
@@ -214,10 +233,10 @@ it('tries only the first record and keeps missing entries without falling throug
 
 it('skips startup recovery when a project is already open, even if it later closes', async () => {
   const { current } = await recentWithAnotherSession();
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(await invoke('restore-startup-project')).toMatchObject({ status: 'skipped' });
   expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
   resetDesktopSessions();
-  expect(await invoke('restore-startup-project')).toEqual({ status: 'skipped' });
+  expect(await invoke('restore-startup-project')).toMatchObject({ status: 'skipped' });
 });
 
 it('preserves an unreadable recent list and returns an explicit startup failure', async () => {
@@ -333,4 +352,90 @@ it('does not expose selected filesystem paths in relocation errors', async () =>
   await expect(
     invoke('relocate-recent-project', entry.projectId, entry.absolutePath),
   ).rejects.toThrow(/^recent project relocation failed$/);
+});
+
+it('native existing-project selection rejects an empty folder without creating or replacing anything', async () => {
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  const empty = path.join(root, 'empty');
+  await fs.mkdir(empty);
+  registerRecentProjectsHost(
+    (name, run) => handlers.set(name, run),
+    path.join(root, 'profile'),
+    undefined,
+    async () => empty,
+  );
+  await expect(invoke('choose-existing-project', sessionId)).rejects.toThrow('missing');
+  await expect(fs.stat(path.join(empty, 'project.sqlite'))).rejects.toMatchObject({
+    code: 'ENOENT',
+  });
+  expect(callDesktopSession(sessionId, 'project.get', {})).not.toBeNull();
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+});
+
+it('native existing-project selection opens and remembers an existing library, then exposes the live session on reload', async () => {
+  const original = openDesktopSession(folder, [folder]);
+  const identity = callDesktopSession(original.sessionId, 'project.get', {});
+  resetDesktopSessions();
+  registerRecentProjectsHost(
+    (name, run) => handlers.set(name, run),
+    path.join(root, 'profile'),
+    undefined,
+    async () => folder,
+  );
+  const opened = (await invoke('choose-existing-project', null)) as { sessionId: string };
+  expect(callDesktopSession(opened.sessionId, 'project.get', {})).toEqual(identity);
+  expect(await invoke('list-recent-projects')).toMatchObject({
+    status: 'ok',
+    entries: [{ absolutePath: await fs.realpath(folder) }],
+  });
+  expect(await invoke('restore-startup-project')).toEqual({
+    status: 'skipped',
+    sessionId: opened.sessionId,
+  });
+});
+
+it('native existing-project selection cancellation preserves the live session and recent records', async () => {
+  const opened = openDesktopSession(folder, [folder]);
+  expect(await invoke('choose-existing-project', opened.sessionId)).toEqual({ cancelled: true });
+  expect(callDesktopSession(opened.sessionId, 'project.get', {})).not.toBeNull();
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+});
+
+it('refreshes a saved title without changing order or resurrecting a removed recent entry', async () => {
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  const client = createDesktopClient({
+    desktopCall: async (id, method, args) => callDesktopSession(id, method, args),
+  });
+  const identity = (await client.getProject(sessionId))!;
+  const original = (await invoke('remember-current-project', sessionId)) as Extract<
+    RecentProjectsResult,
+    { status: 'ok' }
+  >;
+  const metadata = await client.getProjectMetadata(sessionId, identity.id);
+  await client.updateProjectMetadata(sessionId, {
+    id: identity.id,
+    expectedRevision: metadata.revision,
+    patch: {
+      title: { und: 'Renamed' },
+      objectLanguages: metadata.objectLanguages,
+      workingLanguages: metadata.workingLanguages,
+      newLanguages: [],
+      fieldValues: metadata.fieldValues,
+    },
+  });
+  const refreshed = (await invoke('remember-current-project', sessionId, true)) as Extract<
+    RecentProjectsResult,
+    { status: 'ok' }
+  >;
+  expect(refreshed.entries).toEqual([
+    { ...original.entries[0]!, displayTitle: { und: 'Renamed' } },
+  ]);
+  await invoke('remove-recent-project', identity.id, refreshed.entries[0]!.absolutePath);
+  expect(await invoke('remember-current-project', sessionId, true)).toEqual({
+    status: 'ok',
+    entries: [],
+  });
+  await expect(invoke('remember-current-project', sessionId, false)).rejects.toThrow(
+    'invalid recent refresh',
+  );
 });

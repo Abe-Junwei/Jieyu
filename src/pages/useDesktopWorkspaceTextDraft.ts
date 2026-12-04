@@ -5,12 +5,14 @@ import { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import { t, type Locale } from '../i18n';
 import { layerTextStore, splitTextKey } from './desktopTranscriptionTextKey';
 import type { useDesktopProjectReadController } from './useDesktopProjectReadController';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
 
 export function useDesktopWorkspaceTextDraft(
   read: ReturnType<typeof useDesktopProjectReadController>,
   navigationGate: Parameters<typeof useDesktopDraftGuard>[2],
   paired: boolean,
   locale: Locale,
+  host: DesktopReadHost | null,
 ) {
   const toast = useToast();
   const store = layerTextStore(read, !paired);
@@ -70,6 +72,24 @@ export function useDesktopWorkspaceTextDraft(
     paired,
   );
   latest.current = draft;
+  useEffect(() => {
+    const stopFlush = host?.onTextClose?.((token) => {
+      const reportDraft = () =>
+        void draft.flushForClose().then((result) => host.reportTextClose?.(result, token));
+      if (navigationGate?.current.holding) {
+        navigationGate.current.leave(reportDraft, () => host.reportTextClose?.('stay', token));
+        return;
+      }
+      reportDraft();
+    });
+    const stopDiscard = host?.onDiscardClose?.(() => {
+      void draft.discard().then((ok) => host.reportTextClose?.(ok ? 'discarded' : 'unknown'));
+    });
+    return () => {
+      stopFlush?.();
+      stopDiscard?.();
+    };
+  }, [draft, host, navigationGate]);
   useEffect(() => {
     if (failedKey.current === null || draft.draft?.unitId === failedKey.current) return;
     failedKey.current = null;

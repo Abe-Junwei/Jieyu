@@ -1,3 +1,5 @@
+import { annotationFixtureFields } from '../test/desktopAnnotationFixture';
+import { ToastProvider } from '../contexts/ToastContext';
 // @vitest-environment jsdom
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +10,7 @@ import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
 import { afterEach, describe, expect, it } from 'vitest';
 import { grantExchangePath, resetExchangePathGrants } from '../desktop/exchangePathGrant';
-import { callDesktopSession } from '../db/desktop/desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../test/desktopLayerFixture';
 import { readUnitTextDraft } from '../db/desktop/textSave';
 import {
   openDesktopSession,
@@ -47,21 +49,23 @@ afterEach(() => {
 function renderPage() {
   return render(
     <LocaleProvider locale="en-US">
-      <DesktopPageRouter initialEntries={['/desktop-project']}>
-        <Routes>
-          <Route path="/" element={<div>home</div>} />
-          <Route path="/elsewhere" element={<div>elsewhere</div>} />
-          <Route
-            path="/desktop-project"
-            element={
-              <>
-                <LeaveProbe />
-                <DesktopProjectReadPage />
-              </>
-            }
-          />
-        </Routes>
-      </DesktopPageRouter>
+      <ToastProvider>
+        <DesktopPageRouter initialEntries={['/desktop-project']}>
+          <Routes>
+            <Route path="/" element={<div>home</div>} />
+            <Route path="/elsewhere" element={<div>elsewhere</div>} />
+            <Route
+              path="/desktop-project"
+              element={
+                <>
+                  <LeaveProbe />
+                  <DesktopProjectReadPage />
+                </>
+              }
+            />
+          </Routes>
+        </DesktopPageRouter>
+      </ToastProvider>
     </LocaleProvider>,
   );
 }
@@ -400,7 +404,8 @@ describe('DesktopProjectReadPage', () => {
         text: '左改',
       });
       expect(screen.getByRole('button', { name: '1.0–2.0 右' })).toBeTruthy();
-    });
+      // Real SQLite writes plus both save/failed-discard UI paths exceed 5s on CI disks.
+    }, 30_000);
 
     it('does not submit while an IME composition is open', async () => {
       const dir = tempFolder();
@@ -841,13 +846,15 @@ describe('DesktopProjectReadPage', () => {
     (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop = host;
     render(
       <LocaleProvider locale="en-US">
-        <DesktopPageRouter initialEntries={['/corpus']}>
-          <LocationProbe />
-          <Routes>
-            <Route path="/corpus" element={<DesktopCorpusPage />} />
-            <Route path="/desktop-project" element={<DesktopProjectReadPage />} />
-          </Routes>
-        </DesktopPageRouter>
+        <ToastProvider>
+          <DesktopPageRouter initialEntries={['/corpus']}>
+            <LocationProbe />
+            <Routes>
+              <Route path="/corpus" element={<DesktopCorpusPage />} />
+              <Route path="/desktop-project" element={<DesktopProjectReadPage />} />
+            </Routes>
+          </DesktopPageRouter>
+        </ToastProvider>
       </LocaleProvider>,
     );
     fireEvent.change(await screen.findByRole('textbox', { name: 'Query text' }), {
@@ -1139,11 +1146,15 @@ describe('DesktopProjectReadPage', () => {
   </interlinear-text>
 </document>`,
     );
+    annotationFixtureFields(requireDesktopSession(session.sessionId).db, 'Source');
     const host: DesktopReadHost = {
       projectReadEnabled: true,
       chooseDesktopFolder: () => Promise.resolve({ sessionId: session.sessionId }),
       chooseImportFile: (sessionId) =>
-        Promise.resolve({ grantId: grantExchangePath(sessionId, file, 'import') }),
+        Promise.resolve({
+          fileName: file.split('/').pop()!,
+          grantId: grantExchangePath(sessionId, file, 'import'),
+        }),
       chooseExportFile: () => Promise.resolve({ cancelled: true }),
       desktopCall: (id, method, args) => Promise.resolve(callDesktopSession(id, method, args)),
       desktopMediaUrl: () => Promise.resolve({ url: 'jieyu-media://local/token' }),
@@ -1152,6 +1163,17 @@ describe('DesktopProjectReadPage', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Import file' }));
+    const importDialog = await screen.findByRole('dialog', { name: 'Import annotation' });
+    await waitFor(() =>
+      expect((importDialog.querySelector('select') as HTMLSelectElement)?.value).toBe(
+        'synthetic-fixture-language',
+      ),
+    );
+    fireEvent.click(
+      Array.from(importDialog.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Import file',
+      )!,
+    );
     expect(await screen.findByRole('button', { name: /kept sentence/ })).toBeTruthy();
   });
 
@@ -1164,11 +1186,15 @@ describe('DesktopProjectReadPage', () => {
     const file = join(source, 'kept.eaf');
     writeFileSync(file, keptEaf());
     const exported = join(dir, 'out.jyt');
+    annotationFixtureFields(requireDesktopSession(session.sessionId).db, 'Source');
     const host: DesktopReadHost = {
       projectReadEnabled: true,
       chooseDesktopFolder: () => Promise.resolve({ sessionId: session.sessionId }),
       chooseImportFile: (sessionId) =>
-        Promise.resolve({ grantId: grantExchangePath(sessionId, file, 'import') }),
+        Promise.resolve({
+          fileName: file.split('/').pop()!,
+          grantId: grantExchangePath(sessionId, file, 'import'),
+        }),
       chooseExportFile: (sessionId) =>
         Promise.resolve({ grantId: grantExchangePath(sessionId, exported, 'export') }),
       desktopCall: (id, method, args) => Promise.resolve(callDesktopSession(id, method, args)),
@@ -1178,6 +1204,17 @@ describe('DesktopProjectReadPage', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Import file' }));
+    const importDialog = await screen.findByRole('dialog', { name: 'Import annotation' });
+    await waitFor(() =>
+      expect((importDialog.querySelector('select') as HTMLSelectElement)?.value).toBe(
+        'synthetic-fixture-language',
+      ),
+    );
+    fireEvent.click(
+      Array.from(importDialog.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Import file',
+      )!,
+    );
     expect(await screen.findByRole('button', { name: /kept sentence/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Export JYT' }));
     await waitFor(() => {
@@ -1746,11 +1783,13 @@ describe('DesktopProjectReadPage', () => {
     writeFileSync(join(source, 'roles.txt'), 'tx 转写\n');
     const file = join(source, 'kept.TextGrid');
     writeFileSync(file, textGrid('kept sentence'));
+    annotationFixtureFields(requireDesktopSession(session.sessionId).db, 'Source');
     const host: DesktopReadHost = {
       projectReadEnabled: true,
       chooseDesktopFolder: () => Promise.resolve({ sessionId: session.sessionId }),
       chooseImportFile: (sessionId) =>
         Promise.resolve({
+          fileName: file.split('/').pop()!,
           grantId: grantExchangePath(sessionId, file, 'import'),
           rolesGrantId: grantExchangePath(sessionId, join(source, 'roles.txt'), 'import-roles'),
         }),
@@ -1765,6 +1804,17 @@ describe('DesktopProjectReadPage', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Import file' }));
+    const importDialog = await screen.findByRole('dialog', { name: 'Import annotation' });
+    await waitFor(() =>
+      expect((importDialog.querySelector('select') as HTMLSelectElement)?.value).toBe(
+        'synthetic-fixture-language',
+      ),
+    );
+    fireEvent.click(
+      Array.from(importDialog.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Import file',
+      )!,
+    );
     expect(await screen.findByRole('button', { name: /kept sentence/ })).toBeTruthy();
     cleanup();
     resetDesktopSessions();

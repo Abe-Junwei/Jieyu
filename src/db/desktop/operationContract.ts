@@ -1,3 +1,18 @@
+import { checkCustomReferenceSearch, checkAnnotationImportFields } from './desktopInputChecks';
+import type { CustomReferencePage, CustomReferenceSearch } from './customFieldReferences';
+import type { AnnotationImportFields } from './annotationImportConfiguration';
+import type { TextDraftBasis } from './textSave';
+import type { MetadataUpdate } from './projectMetadata';
+import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
+import type { HistoryRequest, HistoryScope, historyState } from './sessionHistory';
+import type { replaySessionHistory } from './historyCommands';
+import type {
+  ConfiguredProjectInput,
+  ConfiguredManuscriptInput,
+  ConfiguredManuscriptResult,
+} from './projectCreation';
+import type { ProjectOverview } from './projectOverview';
+import type { CreationLanguages, InlineLanguage, LanguageSelection } from './projectLanguages';
 import type { UnitAutoSegmentInput } from './unitAutoSegment';
 import type { UnitNextInput } from './unitNext';
 import type { previewAttachMedia } from './manuscriptMedia';
@@ -76,7 +91,6 @@ import type {
   RecordingDeletion,
 } from './manuscripts';
 import type { DeletedMedia, Media, MediaCreate } from './media';
-import type { RecordingRegistration, RegisteredRecording } from './registerRecording';
 import type {
   RecordingAttach,
   RecordingClipRef,
@@ -236,7 +250,221 @@ function fieldValueMap(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function checkLayerCreate(input: Record<string, unknown>): LayerCreate {
+function layerLanguageMembers(value: unknown): NonNullable<LayerCreate['languages']> {
+  if (!Array.isArray(value)) throw new Error('layer languages must be a list');
+  return value.map((item: unknown) => {
+    const row = objectArg(item);
+    knownKeys(row, ['languageId', 'orthographyId']);
+    return {
+      languageId: requiredString(row.languageId, 'languageId'),
+      ...('orthographyId' in row
+        ? { orthographyId: optionalString(row.orthographyId, 'orthographyId') }
+        : {}),
+    };
+  });
+}
+
+function configuredId(value: unknown, name: string): string {
+  const id = requiredString(value, name);
+  if (id.trim().length === 0) throw new Error(`${name} is empty`);
+  return id;
+}
+function configuredName(value: unknown, name: string): Record<string, string> {
+  const entries = Object.entries(stringMap(value, name))
+    .filter(([, text]) => text.trim().length > 0)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  if (entries.length === 0 || entries.some(([key]) => key.trim().length === 0))
+    throw new Error(`${name} is empty`);
+  return Object.fromEntries(entries.map(([key, text]) => [key, text.trim().normalize('NFC')]));
+}
+function configuredMembers(value: unknown): LanguageSelection[] {
+  const members = layerLanguageMembers(value).map((row) => ({
+    languageId: configuredId(row.languageId, 'languageId'),
+    orthographyId: row.orthographyId ?? null,
+  }));
+  if (members.length === 0) throw new Error('language role must not be empty');
+  if (new Set(members.map((row) => row.languageId)).size !== members.length)
+    throw new Error('language is duplicated in role');
+  return members;
+}
+function configuredCode(value: unknown, name: 'iso6393' | 'glottocode'): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string') throw new Error(`${name} is invalid`);
+  const code = value.trim().toLowerCase();
+  if (code.length === 0) return undefined;
+  if (!(name === 'iso6393' ? /^[a-z]{3}$/ : /^[a-z]{4}\d{4}$/).test(code))
+    throw new Error(`${name} is invalid`);
+  return code;
+}
+function creationFieldValues(value: unknown): Record<string, unknown> {
+  const fields = value === undefined ? {} : fieldValueMap(value);
+  const path = new Set<object>();
+  const visit = (item: unknown): void => {
+    if (item === null || typeof item === 'string' || typeof item === 'boolean') return;
+    if (typeof item === 'number' && Number.isFinite(item)) return;
+    if (typeof item !== 'object' || path.has(item))
+      throw new Error('creation field values must be JSON');
+    if (
+      !Array.isArray(item) &&
+      Object.getPrototypeOf(item) !== Object.prototype &&
+      Object.getPrototypeOf(item) !== null
+    )
+      throw new Error('creation field values must be JSON');
+    path.add(item);
+    for (const child of Array.isArray(item) ? item : Object.values(item)) visit(child);
+    path.delete(item);
+  };
+  visit(fields);
+  return JSON.parse(JSON.stringify(fields)) as Record<string, unknown>;
+}
+
+function configuredLanguages(input: Record<string, unknown>): CreationLanguages {
+  const registrations = input.newLanguages ?? [];
+  if (!Array.isArray(registrations)) throw new Error('newLanguages must be a list');
+  const newLanguages: InlineLanguage[] = registrations.map((item: unknown) => {
+    const row = objectArg(item);
+    knownKeys(row, ['draftId', 'definition']);
+    const definition = objectArg(row.definition);
+    knownKeys(definition, [
+      'name',
+      'sourceType',
+      'iso6393',
+      'glottocode',
+      'aliases',
+      'fieldValues',
+    ]);
+    if ('aliases' in definition && !Array.isArray(definition.aliases))
+      throw new Error('language aliases must be a list');
+    if (Array.isArray(definition.aliases))
+      for (const alias of definition.aliases) knownKeys(objectArg(alias), ['alias', 'aliasType']);
+    const iso6393 = configuredCode(definition.iso6393, 'iso6393');
+    const glottocode = configuredCode(definition.glottocode, 'glottocode');
+    const { iso6393: _rawIso, glottocode: _rawGlottocode, ...fields } = definition;
+    const normalized = languageEnsure({
+      ...fields,
+      ...(iso6393 === undefined ? {} : { iso6393 }),
+      ...(glottocode === undefined ? {} : { glottocode }),
+    });
+    return {
+      draftId: configuredId(row.draftId, 'draftId'),
+      definition: {
+        ...normalized,
+        name: configuredName(definition.name, 'language name'),
+        aliases: (normalized.aliases ?? []).map((alias) => ({
+          ...alias,
+          alias: alias.alias.trim().normalize('NFC'),
+        })),
+        fieldValues: creationFieldValues(definition.fieldValues),
+      },
+    };
+  });
+  const orthographies = input.newOrthographies ?? [];
+  if (!Array.isArray(orthographies)) throw new Error('newOrthographies must be a list');
+  const newOrthographies = orthographies.map((raw: unknown) => {
+    const row = objectArg(raw);
+    knownKeys(row, ['draftId', 'definition']);
+    const definition = objectArg(row.definition);
+    knownKeys(definition, ['languageId', 'name', 'scriptTag', 'sourceType', 'fieldValues']);
+    return {
+      draftId: configuredId(row.draftId, 'orthography draftId'),
+      definition: {
+        ...orthographyCreate(definition),
+        name: configuredName(definition.name, 'orthography name'),
+        fieldValues: creationFieldValues(definition.fieldValues),
+      },
+    };
+  });
+  return {
+    // Empty registration lists preserve the accepted encoding-v1 receipt digest.
+    ...(newOrthographies.length > 0 ? { newOrthographies } : {}),
+    objectLanguages: configuredMembers(input.objectLanguages),
+    workingLanguages: configuredMembers(input.workingLanguages),
+    newLanguages,
+  };
+}
+function creationEncoding(input: Record<string, unknown>): 1 {
+  if (input.encodingVersion !== undefined && input.encodingVersion !== 1)
+    throw new Error('creation encoding version is unsupported');
+  return 1;
+}
+export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
+  const input = objectArg(raw);
+  knownKeys(input, [
+    'encodingVersion',
+    'projectId',
+    'authorizedTarget',
+    'operationId',
+    'title',
+    'objectLanguages',
+    'workingLanguages',
+    'newLanguages',
+    'newOrthographies',
+    'fieldValues',
+  ]);
+  return {
+    encodingVersion: creationEncoding(input),
+    projectId: configuredId(input.projectId, 'projectId'),
+    authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
+    operationId: configuredId(input.operationId, 'operationId'),
+    title: configuredName(input.title, 'title'),
+    ...configuredLanguages(input),
+    fieldValues: creationFieldValues(input.fieldValues),
+  };
+}
+export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInput {
+  const input = objectArg(raw);
+  knownKeys(input, [
+    'encodingVersion',
+    'operationId',
+    'title',
+    'mode',
+    'mediaId',
+    'layerName',
+    'layerLanguages',
+    'defaultLanguageId',
+    'objectLanguages',
+    'workingLanguages',
+    'newLanguages',
+    'newOrthographies',
+    'fieldValues',
+    'layerFieldValues',
+  ]);
+  if (input.mode !== 'text' && input.mode !== 'recording')
+    throw new Error('creation media mode is invalid');
+  if (input.mode === 'text' && input.mediaId !== undefined && input.mediaId !== null)
+    throw new Error('text manuscript cannot have a recording');
+  const lists = configuredLanguages(input);
+  const defaultLanguageId = configuredId(input.defaultLanguageId, 'defaultLanguageId');
+  if (!lists.objectLanguages.some((row) => row.languageId === defaultLanguageId))
+    throw new Error('default language is not an object language');
+  const layerLanguages =
+    input.layerLanguages === undefined ? undefined : configuredMembers(input.layerLanguages);
+  if (
+    layerLanguages !== undefined &&
+    (!layerLanguages.some((row) => row.languageId === defaultLanguageId) ||
+      layerLanguages.some(
+        (row) => !lists.objectLanguages.some((member) => member.languageId === row.languageId),
+      ))
+  )
+    throw new Error('layer language must belong to manuscript object languages');
+  return {
+    encodingVersion: creationEncoding(input),
+    ...('operationId' in input
+      ? { operationId: configuredId(input.operationId, 'operationId') }
+      : {}),
+    title: configuredName(input.title, 'title'),
+    mode: input.mode,
+    mediaId: input.mode === 'recording' ? configuredId(input.mediaId, 'mediaId') : null,
+    layerName: configuredName(input.layerName, 'layerName'),
+    ...(layerLanguages === undefined ? {} : { layerLanguages }),
+    defaultLanguageId,
+    ...lists,
+    fieldValues: creationFieldValues(input.fieldValues),
+    layerFieldValues: creationFieldValues(input.layerFieldValues),
+  };
+}
+
+function checkLayerCreate(input: Record<string, unknown>): LayerCreate & { operationId?: string } {
   knownKeys(input, [
     'manuscriptId',
     'key',
@@ -245,10 +473,12 @@ function checkLayerCreate(input: Record<string, unknown>): LayerCreate {
     'contentType',
     'languageId',
     'orthographyId',
+    'languages',
     'parentId',
     'sortOrder',
     'fieldValues',
     'hosts',
+    'operationId',
   ]);
   return {
     manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
@@ -262,6 +492,7 @@ function checkLayerCreate(input: Record<string, unknown>): LayerCreate {
     ...('orthographyId' in input
       ? { orthographyId: optionalString(input.orthographyId, 'orthographyId') }
       : {}),
+    ...('languages' in input ? { languages: layerLanguageMembers(input.languages) } : {}),
     ...('parentId' in input ? { parentId: optionalString(input.parentId, 'parentId') } : {}),
     ...('sortOrder' in input ? { sortOrder: requiredNumber(input.sortOrder, 'sortOrder') } : {}),
     ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
@@ -419,8 +650,13 @@ function aliasInput(value: unknown): { alias: string; aliasType: string } {
 }
 
 function languageEnsure(input: Record<string, unknown>): LanguageEnsure {
+  knownKeys(input, ['id', 'name', 'sourceType', 'iso6393', 'glottocode', 'aliases', 'fieldValues']);
+  for (const key of ['iso6393', 'glottocode'] as const) {
+    if (key in input && typeof input[key] !== 'string') throw new Error(`${key} is invalid`);
+  }
   const aliases = input.aliases;
   return {
+    ...('id' in input ? { id: requiredString(input.id, 'id') } : {}),
     name: stringMap(input.name, 'name'),
     sourceType: requiredString(input.sourceType, 'sourceType'),
     ...(typeof input.iso6393 === 'string' ? { iso6393: input.iso6393 } : {}),
@@ -1256,11 +1492,81 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
   return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
 }
 
+export function checkMetadataUpdate(raw: unknown): MetadataUpdate {
+  const input = objectArg(raw);
+  knownKeys(input, ['id', 'expectedRevision', 'operationId', 'patch']);
+  const revision = requiredNumber(input.expectedRevision, 'expectedRevision');
+  if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('invalid metadata revision');
+  const patch = objectArg(input.patch);
+  knownKeys(patch, [
+    'title',
+    'objectLanguages',
+    'workingLanguages',
+    'newLanguages',
+    'newOrthographies',
+    'fieldValues',
+  ]);
+  return {
+    id: configuredId(input.id, 'id'),
+    expectedRevision: revision,
+    operationId: configuredId(input.operationId, 'operationId'),
+    patch: {
+      ...configuredLanguages(patch),
+      title: configuredName(patch.title, 'title'),
+      ...(patch.fieldValues === undefined
+        ? {}
+        : { fieldValues: creationFieldValues(patch.fieldValues) }),
+    },
+  };
+}
+
+function carriedTextDraft(input: Record<string, unknown>): { draftBasis?: TextDraftBasis } {
+  if (input.draftBasis === undefined) return {};
+  const basis = objectArg(input.draftBasis);
+  knownKeys(basis, ['baseBody', 'rawInput']);
+  if (
+    typeof basis.baseBody !== 'string' ||
+    (basis.rawInput !== undefined && typeof basis.rawInput !== 'string')
+  )
+    throw new Error('invalid queued draft');
+  return {
+    draftBasis: {
+      baseBody: basis.baseBody,
+      ...(basis.rawInput === undefined ? {} : { rawInput: basis.rawInput }),
+    },
+  };
+}
+
+function historyScope(value: unknown): HistoryScope {
+  if (typeof value !== 'string' || !/^(project|manuscript)\/.+/.test(value))
+    throw new Error('invalid history scope');
+  return value as HistoryScope;
+}
+function historyRequest(input: Record<string, unknown>): HistoryRequest & { operationId: string } {
+  knownKeys(input, ['scopeId', 'frameId', 'revisions', 'operationId']);
+  const revisions = objectArg(input.revisions);
+  for (const [scope, revision] of Object.entries(revisions)) {
+    historyScope(scope);
+    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
+      throw new Error('invalid history revision');
+  }
+  return {
+    scopeId: historyScope(input.scopeId),
+    frameId: requiredString(input.frameId, 'frameId'),
+    revisions: revisions as Record<string, number>,
+    operationId: requiredString(input.operationId, 'operationId'),
+  };
+}
+
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'annotationImport',
+  'layerCreate',
+  'manuscriptDelete',
   'autoSegment',
   'createUntimed',
   'saveAndNext',
   'createText',
+  'createConfigured',
   'reorder',
   'assignTime',
   'clearAlignment',
@@ -1285,6 +1591,10 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'certainty',
   'notes',
   'viewText',
+  'projectMetadata',
+  'manuscriptMetadata',
+  'historyUndo',
+  'historyRedo',
   'createAndAssign',
   'assign',
   'clearSpeaker',
@@ -2024,13 +2334,19 @@ function exportManuscript(input: Record<string, unknown>): {
 function exchangeImport(input: Record<string, unknown>): {
   grantId: string;
   rolesGrantId?: string;
+  configuration?: AnnotationImportFields;
+  operationId?: string;
 } {
-  knownKeys(input, ['grantId', 'rolesGrantId']);
+  knownKeys(input, ['grantId', 'rolesGrantId', 'configuration', 'operationId']);
   const rolesGrantId =
     input.rolesGrantId === undefined
       ? undefined
       : requiredString(input.rolesGrantId, 'rolesGrantId');
   return {
+    ...editOperationId(input),
+    ...(input.configuration === undefined
+      ? {}
+      : { configuration: checkAnnotationImportFields(input.configuration) }),
     grantId: requiredString(input.grantId, 'grantId'),
     ...(rolesGrantId === undefined ? {} : { rolesGrantId }),
   };
@@ -2051,11 +2367,77 @@ function clearTextInput(
 }
 
 export const desktopOperations = {
+  'metadata.languageUses': spec<
+    'keep',
+    {
+      id: string;
+      kind: 'project' | 'manuscript';
+      objectLanguages: LanguageSelection[];
+      workingLanguages: LanguageSelection[];
+    },
+    MetadataLanguageUse[]
+  >('keep', (input) => {
+    knownKeys(input, ['id', 'kind', 'objectLanguages', 'workingLanguages']);
+    if (input.kind !== 'project' && input.kind !== 'manuscript')
+      throw new Error('invalid metadata kind');
+    return {
+      id: configuredId(input.id, 'id'),
+      kind: input.kind,
+      objectLanguages: configuredMembers(input.objectLanguages),
+      workingLanguages: configuredMembers(input.workingLanguages),
+    };
+  }),
+  'project.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
+    knownKeys(input, ['id']);
+    return { id: requiredString(input.id, 'id') };
+  }),
+  'project.metadata.update': spec<'keep', MetadataUpdate, MetadataSnapshot>(
+    'keep',
+    checkMetadataUpdate,
+  ),
+  'manuscripts.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
+    knownKeys(input, ['id']);
+    return { id: requiredString(input.id, 'id') };
+  }),
+  'manuscripts.metadata.update': spec<'keep', MetadataUpdate, MetadataSnapshot>(
+    'keep',
+    checkMetadataUpdate,
+  ),
+
+  'history.state': spec<'keep', { scopeId: HistoryScope }, ReturnType<typeof historyState>>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['scopeId']);
+      return { scopeId: historyScope(input.scopeId) };
+    },
+  ),
+  'history.undo': spec<
+    'keep',
+    HistoryRequest & { operationId: string },
+    ReturnType<typeof replaySessionHistory>
+  >('keep', historyRequest),
+  'history.redo': spec<
+    'keep',
+    HistoryRequest & { operationId: string },
+    ReturnType<typeof replaySessionHistory>
+  >('keep', historyRequest),
+
+  'project.overview': spec<'keep', Record<string, never>, ProjectOverview>('keep', (input) => {
+    knownKeys(input, []);
+    return {} as Record<string, never>;
+  }),
   'project.get': spec<'keep', Record<string, never>, ProjectIdentity | null>('keep', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'layers.create': spec<'clear', LayerCreate, Layer>('clear', checkLayerCreate),
+  'project.location': spec<'keep', Record<string, never>, string>('keep', (input) => {
+    knownKeys(input, []);
+    return {};
+  }),
+  'layers.create': spec<'clear', LayerCreate & { operationId?: string }, Layer>(
+    'clear',
+    checkLayerCreate,
+  ),
   'layers.list': spec<'keep', { manuscriptId: string }, Layer[]>('keep', (input) => ({
     manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
   })),
@@ -2149,6 +2531,8 @@ export const desktopOperations = {
       textLayerId?: string;
       text: string;
       operationId?: string;
+      groupId?: string;
+      draftBasis?: TextDraftBasis;
       resolveDraft?: { baseBody: string; currentBody: string; rawInput: string };
     },
     Unit
@@ -2163,6 +2547,8 @@ export const desktopOperations = {
     )
       throw new Error('invalid draft resolution');
     const checked = {
+      ...carriedTextDraft(input),
+      ...(input.groupId === undefined ? {} : { groupId: requiredString(input.groupId, 'groupId') }),
       ...(resolution === undefined
         ? {}
         : {
@@ -2229,12 +2615,19 @@ export const desktopOperations = {
   }),
   'units.inspectTextSave': spec<
     'keep',
-    { operationId: string; unitId: string; textLayerId?: string; text: string },
+    {
+      operationId: string;
+      unitId: string;
+      textLayerId?: string;
+      text: string;
+      draftBasis?: TextDraftBasis;
+    },
     'committed' | 'not-submitted' | 'conflict'
   >('keep', (input) => {
-    knownKeys(input, ['operationId', 'unitId', 'textLayerId', 'text']);
+    knownKeys(input, ['operationId', 'unitId', 'textLayerId', 'text', 'draftBasis']);
     if (typeof input.text !== 'string') throw new Error('desktop call text must be a string');
     return {
+      ...carriedTextDraft(input),
       operationId: requiredString(input.operationId, 'operationId'),
       unitId: requiredString(input.unitId, 'unitId'),
       ...(input.textLayerId === undefined
@@ -2274,44 +2667,7 @@ export const desktopOperations = {
     duration: requiredNumber(input.duration, 'duration'),
     ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
   })),
-  'recordings.register': spec<'clear', RecordingRegistration, RegisteredRecording>(
-    'clear',
-    (input) => {
-      knownKeys(input, [
-        'filename',
-        'relpath',
-        'sha256',
-        'duration',
-        'title',
-        'layerKey',
-        'layerName',
-        'tierType',
-        'contentType',
-      ]);
-      const layer =
-        input.layerKey === undefined &&
-        input.layerName === undefined &&
-        input.tierType === undefined &&
-        input.contentType === undefined
-          ? {}
-          : {
-              layerKey: requiredString(input.layerKey, 'layerKey'),
-              layerName: stringMap(input.layerName, 'layerName'),
-              tierType: requiredString(input.tierType, 'tierType'),
-              contentType: requiredString(input.contentType, 'contentType'),
-            };
-      return {
-        relpath: requiredString(input.relpath, 'relpath'),
-        sha256: requiredString(input.sha256, 'sha256'),
-        duration: requiredNumber(input.duration, 'duration'),
-        title: stringMap(input.title, 'title'),
-        ...(input.filename === undefined
-          ? {}
-          : { filename: requiredString(input.filename, 'filename') }),
-        ...layer,
-      };
-    },
-  ),
+
   'recordings.createPair': spec<'clear', RecordingPairInput, RecordingPair>('clear', (input) => {
     knownKeys(input, ['hostLayerId', 'kind', 'audioName', 'textName']);
     return {
@@ -2461,6 +2817,11 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
+  'manuscripts.createConfigured': spec<
+    'keep',
+    ConfiguredManuscriptInput,
+    ConfiguredManuscriptResult
+  >('keep', checkConfiguredManuscript),
   'manuscripts.createText': spec<
     'keep',
     { title: Record<string, string>; operationId?: string },
@@ -2485,9 +2846,24 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'manuscripts.delete': spec<'clear', { id: string }, Manuscript>('clear', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
+  'manuscripts.delete': spec<
+    'clear',
+    { id: string; expectedGeneration?: number; operationId?: string },
+    Manuscript
+  >('clear', (input) => {
+    knownKeys(input, ['id', 'expectedGeneration', 'operationId']);
+    if (
+      input.expectedGeneration !== undefined &&
+      (!Number.isSafeInteger(input.expectedGeneration) || Number(input.expectedGeneration) < 0)
+    )
+      throw new Error('invalid manuscript lifecycle');
+    return {
+      id: requiredString(input.id, 'id'),
+      ...editOperationId(input),
+      ...(input.expectedGeneration === undefined
+        ? {}
+        : { expectedGeneration: Number(input.expectedGeneration) }),
+    };
   }),
   'manuscripts.previewDelete': spec<'keep', { id: string }, ManuscriptDeletePreview>(
     'keep',
@@ -2832,12 +3208,12 @@ export const desktopOperations = {
   'units.undo': spec<
     'keep',
     { manuscriptId?: string; operationId?: string },
-    Unit | Unit[] | Point | Point[]
+    Unit | Unit[] | Point | Point[] | MetadataSnapshot[]
   >('keep', unitStack),
   'units.redo': spec<
     'keep',
     { manuscriptId?: string; operationId?: string },
-    Unit | Unit[] | Point | Point[]
+    Unit | Unit[] | Point | Point[] | MetadataSnapshot[]
   >('keep', unitStack),
   'units.dropUndo': spec<'keep', { manuscriptId?: string }, { dropped: boolean }>(
     'keep',
@@ -3224,6 +3600,10 @@ export const desktopOperations = {
         : { lexemeId: requiredString(input.lexemeId, 'lexemeId') }),
     };
   }),
+  'customFields.searchReferences': spec<'keep', CustomReferenceSearch, CustomReferencePage>(
+    'keep',
+    checkCustomReferenceSearch,
+  ),
   'customFields.listDefinitions': spec<'keep', Record<string, never>, CustomFieldDefinition[]>(
     'keep',
     (input) => {
@@ -3400,7 +3780,21 @@ export const desktopOperations = {
     'clear',
     analysisMerge,
   ),
-  'exchange.importFile': spec<'clear', { grantId: string; rolesGrantId?: string }, ImportResult>(
+  'exchange.releaseImport': spec<
+    'keep',
+    { grantId: string; rolesGrantId?: string },
+    { released: true }
+  >('keep', (raw) => {
+    const value = raw;
+    knownKeys(value, ['grantId', 'rolesGrantId']);
+    return {
+      grantId: requiredString(value.grantId, 'grantId'),
+      ...(value.rolesGrantId === undefined
+        ? {}
+        : { rolesGrantId: requiredString(value.rolesGrantId, 'rolesGrantId') }),
+    };
+  }),
+  'exchange.importFile': spec<'clear', ReturnType<typeof exchangeImport>, ImportResult>(
     'clear',
     exchangeImport,
   ),

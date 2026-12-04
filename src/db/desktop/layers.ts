@@ -3,6 +3,7 @@ import type Database from 'better-sqlite3';
 import { writeRequiredFieldValues } from './customFields';
 import { insertHostLinks } from './layerHosts';
 import { readStringMap } from './stringMap';
+import { insertLayerLanguageMembers, type LayerLanguageMember } from './layerLanguages';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
@@ -37,6 +38,7 @@ export interface LayerCreate {
   contentType: string;
   languageId?: string | null;
   orthographyId?: string | null;
+  languages?: LayerLanguageMember[];
   parentId?: string | null;
   sortOrder?: number;
   fieldValues?: Record<string, unknown>;
@@ -60,8 +62,11 @@ export interface LayerLink {
   sortOrder: number;
 }
 
+const ORTHOGRAPHY_ID = 'layer_languages.orthography_id';
+const LANGUAGE_JOIN =
+  'LEFT JOIN layer_languages ON layer_languages.layer_id = layers.id AND layer_languages.language_id = layers.language_id';
 const LAYER_COLUMNS = `layers.id, layers.manuscript_id, layers.key, layers.name_json, layers.tier_type,
-              layers.content_type, layers.language_id, layers.orthography_id, layers.parent_id,
+              layers.content_type, layers.language_id, ${ORTHOGRAPHY_ID} AS orthography_id, layers.parent_id,
               layers.modality, layers.sort_order, layers.lane_height, layers.display_font,
               layers.display_font_size, layers.display_bold, layers.display_italic,
               orthographies.name_json AS orthography_name_json,
@@ -99,14 +104,26 @@ export function createLayer(db: SqliteDatabase, input: LayerCreate): Layer {
   ) {
     throw new Error('time-aligned transcription cannot have hosts');
   }
+  const members =
+    input.languages ??
+    (input.languageId == null
+      ? []
+      : [{ languageId: input.languageId, orthographyId: input.orthographyId ?? null }]);
+  if (
+    input.languages !== undefined &&
+    input.orthographyId !== undefined &&
+    (members.find((member) => member.languageId === input.languageId)?.orthographyId ?? null) !==
+      input.orthographyId
+  )
+    throw new Error('default orthography conflicts with layer member');
   const id = randomUUID();
   const now = new Date().toISOString();
   const write = db.transaction(() => {
     db.prepare(
       `INSERT INTO layers (
         id, manuscript_id, key, name_json, tier_type, content_type,
-        language_id, orthography_id, parent_id, sort_order, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        language_id, parent_id, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id,
       input.manuscriptId,
@@ -115,12 +132,12 @@ export function createLayer(db: SqliteDatabase, input: LayerCreate): Layer {
       input.tierType,
       input.contentType,
       input.languageId ?? null,
-      input.orthographyId ?? null,
       input.parentId ?? null,
       input.sortOrder ?? 0,
       now,
       now,
     );
+    insertLayerLanguageMembers(db, id, input.languageId ?? null, members);
     writeRequiredFieldValues(db, 'layer', id, input.fieldValues);
     insertHostLinks(db, id, input.manuscriptId, input.hosts ?? [], now);
     const layer = getLayer(db, id);
@@ -135,7 +152,8 @@ export function listLayers(db: SqliteDatabase, manuscriptId: string): Layer[] {
     .prepare(
       `SELECT ${LAYER_COLUMNS}
        FROM layers
-       LEFT JOIN orthographies ON orthographies.id = layers.orthography_id
+       ${LANGUAGE_JOIN}
+       LEFT JOIN orthographies ON orthographies.id = ${ORTHOGRAPHY_ID}
        JOIN manuscripts ON manuscripts.id = layers.manuscript_id
        WHERE layers.manuscript_id = ? AND manuscripts.deleted_at IS NULL
          AND layers.deleted_at IS NULL
@@ -150,7 +168,8 @@ export function getLayer(db: SqliteDatabase, id: string): Layer | null {
     .prepare(
       `SELECT ${LAYER_COLUMNS}
        FROM layers
-       LEFT JOIN orthographies ON orthographies.id = layers.orthography_id
+       ${LANGUAGE_JOIN}
+       LEFT JOIN orthographies ON orthographies.id = ${ORTHOGRAPHY_ID}
        JOIN manuscripts ON manuscripts.id = layers.manuscript_id
        WHERE layers.id = ? AND manuscripts.deleted_at IS NULL`,
     )

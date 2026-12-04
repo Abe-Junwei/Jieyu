@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, extname, join, sep } from 'node:path';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   bindDesktopMediaSession,
@@ -8,8 +8,8 @@ import {
   resolveDesktopMedia,
 } from '../../desktop/skeleton/desktopMediaGrant';
 import { createDesktopClient } from './client';
-import { callDesktopSession } from './desktopCall';
-import { copyRecordingIntoProject, projectFolderForNewImport } from './importRecordingFile';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { copyRecordingIntoProject } from './importRecordingFile';
 import { desktopMediaPlayUrl } from './mediaUrl';
 import { loadDesktopProjectRead } from './projectRead';
 import { openDesktopSession, resetDesktopSessions } from './projectSession';
@@ -76,26 +76,6 @@ describe('copyRecordingIntoProject', () => {
     const token = model.audioUrl?.slice('jieyu-media://local/'.length) ?? '';
     expect(resolveDesktopMedia(token)?.endsWith(copied.relpath)).toBe(true);
     expect(readFileSync(resolveDesktopMedia(token) ?? '').toString()).toBe('wav-bytes');
-  });
-
-  it('leaves an older library untouched and picks the next folder', () => {
-    const root = folder();
-    const older = join(root, 'take');
-    mkdirSync(older);
-    writeFileSync(join(older, 'project.sqlite'), 'old');
-    expect(projectFolderForNewImport(root, 'take', () => false)).toBe(join(root, 'take 2'));
-    expect(readFileSync(join(older, 'project.sqlite')).toString()).toBe('old');
-    expect(projectFolderForNewImport(root, 'take', () => true)).toBe(older);
-  });
-
-  it('keeps a dot-dot audio stem inside the workspace root', () => {
-    const root = folder();
-    for (const file of ['...wav', '.. .wav', '..wav']) {
-      const created = projectFolderForNewImport(root, basename(file, extname(file)), () => true);
-      expect(created === root || created.startsWith(`${root}${sep}`)).toBe(true);
-      expect(basename(created)).not.toBe('..');
-      expect(basename(created)).not.toBe('.');
-    }
   });
 
   it('refuses a file that is not audio', async () => {

@@ -11,7 +11,8 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
-import { exportDesktopJym, importDesktopJym } from './projectExchange';
+import { exportDesktopJym, importDesktopJym, isCurrentDesktopBackup } from './projectExchange';
+import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
@@ -29,12 +30,18 @@ export function saveDailyProjectBackup(input: {
   const requested = canonicalPath(input.backupDir);
   if (isInside(folderRoot, requested)) throw new Error('backup directory is inside the project');
   mkdirSync(requested, { recursive: true });
-  const backupRoot = realpathSync(requested);
+  const baseRoot = realpathSync(requested);
+  if (isInside(folderRoot, baseRoot)) throw new Error('backup directory is inside the project');
+  const grouped = formatBackupRoot(baseRoot);
+  mkdirSync(grouped, { recursive: true });
+  const backupRoot = realpathSync(grouped);
   if (isInside(folderRoot, backupRoot)) throw new Error('backup directory is inside the project');
   const day = localDay(input.now ?? new Date());
   if (!DAY_FILE.test(`${day}.jym`)) throw new Error('backup day is invalid');
   const bytes = exportDesktopJym(input.db, input.folder);
   const target = path.join(backupRoot, `${day}.jym`);
+  if (existsSync(target) && !isCurrentDesktopBackup(readFileSync(target)))
+    throw new Error('backup file format is incompatible');
   const temporary = path.join(backupRoot, `.${day}.${process.pid}.jym.tmp`);
   try {
     writeFileSync(temporary, bytes);
@@ -56,7 +63,7 @@ export function saveDailyProjectBackup(input: {
 
 export function listDailyBackupDays(backupDir: string): string[] {
   if (!existsSync(backupDir)) return [];
-  return backupDayFiles(backupDir)
+  return backupDayFiles(formatBackupRoot(backupDir))
     .map((name) => DAY_FILE.exec(name)?.[1])
     .filter((day): day is string => day !== undefined)
     .sort((left, right) => right.localeCompare(left))
@@ -69,15 +76,23 @@ export function restoreDailyBackup(input: {
   destination: string;
 }): void {
   if (!DAY_FILE.test(`${input.day}.jym`)) throw new Error('backup day is invalid');
-  const file = path.join(input.backupDir, `${input.day}.jym`);
+  const file = path.join(formatBackupRoot(input.backupDir), `${input.day}.jym`);
   if (!existsSync(file)) throw new Error('backup file is missing');
   importDesktopJym(input.destination, readFileSync(file));
+}
+
+function formatBackupRoot(base: string): string {
+  const root = path.join(base, `format-${DESKTOP_PROJECT_USER_VERSION}`);
+  if (existsSync(root) && (lstatSync(root).isSymbolicLink() || !lstatSync(root).isDirectory()))
+    throw new Error('backup format directory is invalid');
+  return root;
 }
 
 function backupDayFiles(backupRoot: string): string[] {
   if (!existsSync(backupRoot)) return [];
   return readdirSync(backupRoot)
     .filter((name) => DAY_FILE.test(name) && lstatSync(path.join(backupRoot, name)).isFile())
+    .filter((name) => isCurrentDesktopBackup(readFileSync(path.join(backupRoot, name))))
     .sort();
 }
 

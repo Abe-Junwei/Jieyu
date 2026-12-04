@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, resetDesktopSessions } from './projectSession';
 
 const roots: string[] = [];
@@ -428,7 +428,7 @@ describe('layer structure', () => {
         displayBold: false,
         displayItalic: false,
       }),
-    ).toThrow('layer language is missing');
+    ).toThrow('orthography language does not match');
     const fontOnly = callDesktopSession(sessionId, 'layers.setStyle', {
       id: bare.id,
       orthographyId: null,

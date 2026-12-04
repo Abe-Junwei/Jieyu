@@ -60,6 +60,14 @@ export function TranscriptionTargetDialog(props: {
   const [targetId, setTargetId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const createButton = useRef<HTMLButtonElement>(null);
+  const returnToCreate = useRef(false);
+  useEffect(() => {
+    if (!busy && returnToCreate.current) {
+      returnToCreate.current = false;
+      createButton.current?.focus();
+    }
+  }, [busy]);
   const request = useRef(0);
   const close = () => {
     request.current++;
@@ -174,6 +182,7 @@ export function TranscriptionTargetDialog(props: {
             ? String((created as { id: unknown }).id)
             : '';
         if (id.length === 0) {
+          returnToCreate.current = true;
           setBusy(false);
           return;
         }
@@ -197,7 +206,13 @@ export function TranscriptionTargetDialog(props: {
       onClose={close}
       footer={
         needsName ? (
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={makeLayer}>
+          <button
+            ref={createButton}
+            type="button"
+            className="btn btn-primary"
+            disabled={busy}
+            onClick={makeLayer}
+          >
             {t(locale, 'app.desktopTranscription.oralTargetWrite')}
           </button>
         ) : note !== null && pending !== null && choices === null ? (

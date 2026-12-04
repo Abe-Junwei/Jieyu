@@ -6,6 +6,7 @@ export const desktopQueryKeys = {
   session: (sessionId: string) => ['desktop', sessionId] as const,
   projectReads: (sessionId: string) => ['desktop', sessionId, 'projectRead'] as const,
   project: (sessionId: string) => ['desktop', sessionId, 'project'] as const,
+  overview: (sessionId: string) => ['desktop', sessionId, 'overview'] as const,
   projectRead: (
     sessionId: string,
     manuscriptId: string | null,
@@ -29,11 +30,14 @@ export const desktopQueryKeys = {
  * Saving text also clears analysis inside the same transaction; analysis keys join here when a page reads them through Query.
  */
 const invalidations: {
-  [Type in DesktopDomainEvent['type']]: (
-    event: Extract<DesktopDomainEvent, { type: Type }>,
-  ) => QueryKey[];
+  [Type in DesktopDomainEvent['type']]: (event: DesktopDomainEvent) => QueryKey[];
 } = {
-  'unit.textSaved': (event) => [desktopQueryKeys.projectReads(event.sessionId)],
+  'unit.textSaved': (event) => [
+    desktopQueryKeys.projectReads(event.sessionId),
+    desktopQueryKeys.overview(event.sessionId),
+  ],
+  'project.metadataSaved': (event) => [desktopQueryKeys.session(event.sessionId)],
+  'history.moved': (event) => [desktopQueryKeys.session(event.sessionId)],
 };
 
 export function desktopInvalidationsFor(event: DesktopDomainEvent): QueryKey[] {

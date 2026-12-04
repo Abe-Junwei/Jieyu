@@ -192,6 +192,10 @@ function removeOwnedRows(db: SqliteDatabase, manuscriptId: string): void {
     `DELETE FROM points WHERE layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)`,
   ).run(manuscriptId);
   db.prepare('DELETE FROM layer_links WHERE manuscript_id = ?').run(manuscriptId);
+  db.prepare(
+    'DELETE FROM layer_languages WHERE layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)',
+  ).run(manuscriptId);
+  db.prepare('DELETE FROM manuscript_languages WHERE manuscript_id = ?').run(manuscriptId);
   const deleteLeaf = db.prepare(
     `DELETE FROM layers
      WHERE manuscript_id = ?

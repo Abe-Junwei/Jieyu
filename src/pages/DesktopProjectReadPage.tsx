@@ -43,7 +43,8 @@ export function DesktopProjectReadPage() {
   const [dueReminders, setDueReminders] = useState<DueDeletionReminder[] | null>(null);
   const [deletedReload, setDeletedReload] = useState(0);
   const draft = useDesktopDraftGuard(
-    (current, operationId) => read.saveText(current.unitId, current.text, operationId),
+    (current, operationId) =>
+      read.saveText(current.unitId, current.text, operationId, undefined, undefined, true, current),
     {
       persist: (item) => read.persistTextDraft(item.unitId, item.rawInput, item.baseBody),
       discard: (unitId) => read.discardTextDraft(unitId),
@@ -51,8 +52,8 @@ export function DesktopProjectReadPage() {
     },
   );
   useEffect(() => {
-    const stopFlush = host?.onTextClose?.(() => {
-      void draft.flushForClose().then((result) => host.reportTextClose?.(result));
+    const stopFlush = host?.onTextClose?.((token) => {
+      void draft.flushForClose().then((result) => host.reportTextClose?.(result, token));
     });
     const stopDiscard = host?.onDiscardClose?.(() => {
       void draft.discard().then((ok) => host.reportTextClose?.(ok ? 'discarded' : 'unknown'));
@@ -82,6 +83,7 @@ export function DesktopProjectReadPage() {
       host.chooseImportFile === undefined ||
       host.chooseExportFile === undefined ? null : (
         <DesktopExchangePanel
+          host={host}
           sessionId={read.sessionId}
           manuscriptId={read.model?.manuscriptId ?? null}
           desktopCall={host.desktopCall}

@@ -1,17 +1,23 @@
-import {_electron as electron,expect,type ElectronApplication,type Page} from '@playwright/test';
-import {mkdtempSync,rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-import type {DesktopReadHost} from '../../src/desktop/projectReadHost';
-type FlowWindow=Window&{jieyuDesktop:Required<DesktopReadHost>};
-const packagedApp=process.env.JIEYU_PACKAGED_APP;
-export const userDataOf=new WeakMap<ElectronApplication,string>();
+import {
+  _electron as electron,
+  expect,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
+type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
+const packagedApp = process.env.JIEYU_PACKAGED_APP;
+export const userDataOf = new WeakMap<ElectronApplication, string>();
 export async function launch(
   name: string,
   keepUserData?: string,
   extraEnv?: Record<string, string>,
   chromiumArgs?: readonly string[],
   locale: 'en-US' | 'zh-CN' = 'en-US',
+  entryFile?: string,
 ): Promise<ElectronApplication> {
   const userData = keepUserData ?? mkdtempSync(join(tmpdir(), `jieyu-m4c-${name}-`));
   const env: Record<string, string> = {};
@@ -21,20 +27,23 @@ export async function launch(
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.JIEYU_SQLITE_STORAGE_PORT;
   if (extraEnv !== undefined) Object.assign(env, extraEnv);
-  env.JIEYU_DESKTOP_HIDE_WINDOW = process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1');
-  if (packagedApp !== undefined) delete env.JIEYU_VITE_DEV_SERVER;
+  env.JIEYU_DESKTOP_HIDE_WINDOW =
+    process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1');
+  const packaged = packagedApp !== undefined && entryFile === undefined;
+  if (packaged) delete env.JIEYU_VITE_DEV_SERVER;
   env.JIEYU_DESKTOP_USER_DATA = userData;
   const args = [...(chromiumArgs ?? [])];
-  if (packagedApp === undefined) args.push(join(process.cwd(), 'electron/dist/main.js'));
+  if (!packaged) args.push(entryFile ?? join(process.cwd(), 'electron/dist/main.js'));
   const app = await electron.launch(
-    packagedApp === undefined
+    !packaged
       ? { args, env, locale, timeout: 60_000 }
       : { executablePath: packagedApp, args, env, locale, timeout: 60_000 },
   );
   if (env.JIEYU_DESKTOP_HIDE_WINDOW === '1') {
     const window = await app.browserWindow(await app.firstWindow());
-    expect(await window.evaluate(win => ({ visible: win.isVisible(), focused: win.isFocused() })))
-      .toEqual({ visible: false, focused: false });
+    expect(
+      await window.evaluate((win) => ({ visible: win.isVisible(), focused: win.isFocused() })),
+    ).toEqual({ visible: false, focused: false });
   }
   userDataOf.set(app, userData);
   if (keepUserData === undefined) {
@@ -45,19 +54,74 @@ export async function launch(
   return app;
 }
 
-
-export function desktopCall<T>(page: Page, sessionId: string, method: string, args: unknown): Promise<T> {
+export function desktopCall<T>(
+  page: Page,
+  sessionId: string,
+  method: string,
+  args: unknown,
+): Promise<T> {
   return page.evaluate(
     async (input) => {
       const host = (window as unknown as FlowWindow).jieyuDesktop;
-      return host.desktopCall(input.sessionId, input.method, input.args);
+      // Explicit fixture metadata for tests of older low-level primitives; production never supplies defaults.
+      type Metadata = {
+        id: string;
+        title: Record<string, string>;
+        revision: number;
+        objectLanguages: { languageId: string; orthographyId: string | null }[];
+        workingLanguages: { languageId: string; orthographyId: string | null }[];
+      };
+      let args = input.args;
+      if (input.method === 'layers.create' && args && typeof args === 'object') {
+        const layer = args as Record<string, unknown>;
+        if (layer.languageId === undefined && layer.contentType !== 'point') {
+          const metadata = (await host.desktopCall(input.sessionId, 'manuscripts.metadata.get', {
+            id: layer.manuscriptId,
+          })) as Metadata;
+          const members =
+            layer.contentType === 'transcription'
+              ? metadata.objectLanguages
+              : metadata.workingLanguages;
+          if (!members[0])
+            throw new Error('native layer fixture must declare manuscript languages');
+          args = { ...layer, languageId: members[0].languageId, languages: members };
+        }
+      }
+      const result = await host.desktopCall(input.sessionId, input.method, args);
+      if (input.method === 'manuscripts.create' || input.method === 'manuscripts.createText') {
+        const manuscript = result as { id: string };
+        const project = (await host.desktopCall(input.sessionId, 'project.get', {})) as {
+          id: string;
+        };
+        const metadata = (await host.desktopCall(input.sessionId, 'project.metadata.get', {
+          id: project.id,
+        })) as Metadata;
+        const created = (await host.desktopCall(input.sessionId, 'manuscripts.metadata.get', {
+          id: manuscript.id,
+        })) as Metadata;
+        if (!created.objectLanguages.length || !created.workingLanguages.length)
+          await host.desktopCall(input.sessionId, 'manuscripts.metadata.update', {
+            id: created.id,
+            expectedRevision: created.revision,
+            operationId: crypto.randomUUID(),
+            patch: {
+              title: created.title,
+              objectLanguages: metadata.objectLanguages,
+              workingLanguages: metadata.workingLanguages,
+              newLanguages: [],
+            },
+          });
+      }
+      return result;
     },
     { sessionId, method, args },
   ) as Promise<T>;
 }
 
-
-export async function stubFolderDialog(app: ElectronApplication, projectFolder: string): Promise<void> {
+export async function stubFolderDialog(
+  app: ElectronApplication,
+  projectFolder: string,
+): Promise<void> {
   await app.evaluate((main, picked) => {
     const host = main as unknown as {
       dialog: {
@@ -68,35 +132,42 @@ export async function stubFolderDialog(app: ElectronApplication, projectFolder: 
   }, projectFolder);
 }
 
-
 export async function rememberChosenSession(app: ElectronApplication): Promise<void> {
   await app.evaluate((main) => {
     const electron = main as unknown as {
       ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> };
     };
-    const original = electron.ipcMain._invokeHandlers.get('desktop:choose-folder');
-    if (original === undefined) throw new Error('choose-folder handler missing');
-    electron.ipcMain._invokeHandlers.set('desktop:choose-folder', async (...args) => {
-      (globalThis as { flowSession?: unknown }).flowSession = undefined;
-      const opened = await original(...args);
-      (globalThis as { flowSession?: unknown }).flowSession = opened;
-      return opened;
-    });
+    for (const channel of ['desktop:choose-folder', 'desktop:choose-existing-project']) {
+      const original = electron.ipcMain._invokeHandlers.get(channel);
+      if (!original) throw new Error(`${channel} handler missing`);
+      electron.ipcMain._invokeHandlers.set(channel, async (...args) => {
+        (globalThis as { flowSession?: unknown }).flowSession = undefined;
+        const opened = await original(...args);
+        (globalThis as { flowSession?: unknown }).flowSession = opened;
+        return opened;
+      });
+    }
   });
 }
 
-
 export async function chosenSessionId(app: ElectronApplication): Promise<string> {
-  let sessionId = '';
-  await expect.poll(async () => {
-    sessionId = await app.evaluate(() =>
-      (globalThis as { flowSession?: { sessionId?: string } }).flowSession?.sessionId ?? '',
-    );
-    return sessionId;
-  }, { message: 'opened session missing' }).not.toBe('');
-  return sessionId;
+  await expect
+    .poll(() =>
+      app.evaluate(
+        () =>
+          (globalThis as { flowSession?: { sessionId?: string } }).flowSession?.sessionId ?? null,
+      ),
+    )
+    .not.toBeNull();
+  return app.evaluate(() => {
+    const opened = (globalThis as { flowSession?: { sessionId?: string; cancelled?: boolean } })
+      .flowSession;
+    if (opened === undefined || opened.cancelled === true || typeof opened.sessionId !== 'string') {
+      throw new Error('opened session missing');
+    }
+    return opened.sessionId;
+  });
 }
-
 
 export async function clipLayer(page: Page, sessionId: string): Promise<{ layerId: string }> {
   const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
@@ -114,7 +185,6 @@ export async function clipLayer(page: Page, sessionId: string): Promise<{ layerI
   if (layer === undefined) throw new Error('clip layer missing');
   return { layerId: layer.id };
 }
-
 
 export async function waitForAudio(page: Page): Promise<void> {
   const audio = page.locator('audio');
@@ -140,21 +210,33 @@ export async function waitForAudio(page: Page): Promise<void> {
   expect(ranged).toEqual({ status: 206, body: 'RIFF' });
 }
 
-export async function documentAction(page:Page, action:RegExp):Promise<void> {
-  await page.locator('.desktop-tx-bar').getByRole('button',{name:action}).click();
+export async function documentAction(page: Page, action: RegExp): Promise<void> {
+  await page.locator('.desktop-tx-bar').getByRole('button', { name: action }).click();
+  if (action.test('New text manuscript') || action.test('新建文字稿'))
+    await prepareManuscriptForm(page);
 }
 
 export async function openWaveformZoom(page: Page) {
   const control = page.getByTestId('desktop-wave-zoom');
-  if (await control.count() && await control.getAttribute('open') === null) {
+  if ((await control.count()) && (await control.getAttribute('open')) === null) {
     await control.locator('summary').click();
   }
+}
+
+export async function prepareManuscriptForm(page: Page) {
+  const dialog = page.getByRole('dialog', { name: /^(New manuscript|新建文稿)$/ });
+  await dialog
+    .getByLabel(/^(Starting text layer name \(required\)|起始文本层名称（必填）)$/)
+    .fill('Transcription');
+  const defaults = dialog.getByLabel(/^(Default language \(choose one\)|默认语言（必选一种）)$/);
+  if ((await defaults.count()) && (await defaults.inputValue()) === '')
+    await defaults.selectOption({ index: 1 });
 }
 
 export async function openLayerHeaderMenu(page: Page, name?: RegExp) {
   // Settle the shell layout before right-click; its pointerdown auto-collapse can move the target.
   const pane = page.locator('.app-left-rail-pane-toggle');
-  if (await pane.getAttribute('aria-expanded') === 'true') await pane.click();
+  if ((await pane.getAttribute('aria-expanded')) === 'true') await pane.click();
   await expect(pane).toHaveAttribute('aria-expanded', 'false');
   const label = page.locator('.desktop-tx-layer-name', name === undefined ? {} : { hasText: name });
   await label.first().click({ button: 'right' });

@@ -1,0 +1,262 @@
+import { useFormValidationFocus } from '../../hooks/ui/useFormValidationFocus';
+import { useEffect, useRef, useState } from 'react';
+import type { ProjectCreationRecovery } from '../../desktop/projectCreationTypes';
+import type { DesktopReadHost } from '../../desktop/projectReadHost';
+import { useDesktopProjectCreationController } from '../../pages/useDesktopProjectCreationController';
+import type { CreationRole } from '../../pages/desktopProjectCreationDraft';
+import { ModalPanel } from '../ui/ModalPanel';
+import { PanelButton } from '../ui/PanelButton';
+import { FormField } from '../ui/FormField';
+import { DesktopCreationLanguageField } from './DesktopCreationLanguageField';
+import { DesktopCreationLanguageRegistration } from './DesktopCreationLanguageRegistration';
+import { t, useLocale } from '../../i18n';
+import '../../styles/pages/desktop-project-creation.css';
+
+export function DesktopProjectCreationDialog({
+  host,
+  onOpened,
+  onClose,
+  recovery,
+}: {
+  host: DesktopReadHost;
+  onOpened: (id: string) => void;
+  onClose: () => void;
+  recovery?: Extract<ProjectCreationRecovery, { status: 'granted' }>;
+}) {
+  const locale = useLocale();
+  const model = useDesktopProjectCreationController(host, onOpened, onClose, recovery);
+  const formRoot = useFormValidationFocus(model.validationAttempt);
+  const [registration, setRegistration] = useState<CreationRole | null>(null);
+  const [confirmAbandon, setConfirmAbandon] = useState(false);
+  const composing = useRef(false);
+  const focusRole = useRef<CreationRole | null>(null);
+  useEffect(() => {
+    if (!registration && focusRole.current) {
+      const role = focusRole.current;
+      focusRole.current = null;
+      const frame = requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLInputElement>(`[data-creation-role="${role}"] input[role="combobox"]`)
+          ?.focus(),
+      );
+      return () => cancelAnimationFrame(frame);
+    }
+    return undefined;
+  }, [registration]);
+  const result = model.result;
+  const form = result === null;
+  const unsupported =
+    result?.state === 'staged' && ['ENOTSUP', 'EOPNOTSUPP', 'EXDEV'].includes(result.failure ?? '');
+  const active = result?.state === 'unknown' && result.reason === 'creator-busy';
+  const message =
+    model.busy || active
+      ? 'app.creation.waiting'
+      : result?.state === 'committed'
+        ? 'app.creation.ready'
+        : unsupported
+          ? 'app.creation.unsupportedLocation'
+          : result?.state === 'staged'
+            ? 'app.creation.staged'
+            : result?.state === 'incomplete' || result?.state === 'not-submitted'
+              ? 'app.creation.incomplete'
+              : 'app.creation.unknown';
+  const footer = form ? (
+    <>
+      <PanelButton variant="ghost" disabled={model.busy} onClick={model.close}>
+        {t(locale, 'app.dashboard.cancel')}
+      </PanelButton>
+      <PanelButton variant="primary" disabled={model.busy} onClick={model.submit}>
+        {t(locale, 'app.creation.create')}
+      </PanelButton>
+    </>
+  ) : model.busy ? undefined : (
+    <>
+      <PanelButton
+        variant="ghost"
+        disabled={active}
+        onClick={() => {
+          if (result?.state === 'committed') onClose();
+          else if (result?.state === 'incomplete' || result?.state === 'not-submitted')
+            void model.command('cancel');
+          else setConfirmAbandon(true);
+        }}
+      >
+        {t(
+          locale,
+          result?.state === 'committed'
+            ? 'app.dashboard.done'
+            : result?.state === 'incomplete' || result?.state === 'not-submitted'
+              ? 'app.dashboard.cancel'
+              : 'app.creation.abandon',
+        )}
+      </PanelButton>
+      {!unsupported &&
+      !active &&
+      ['staged', 'incomplete', 'not-submitted', 'committed'].includes(result?.state ?? '') ? (
+        <PanelButton variant="primary" onClick={() => void model.command('resume')}>
+          {t(
+            locale,
+            result?.state === 'committed' ? 'app.creation.opening' : 'app.creation.continue',
+          )}
+        </PanelButton>
+      ) : (
+        <PanelButton variant="primary" onClick={() => void model.command('inspect')}>
+          {t(locale, 'app.creation.checking')}
+        </PanelButton>
+      )}
+    </>
+  );
+  return (
+    <>
+      <ModalPanel
+        containerRef={formRoot}
+        isOpen={registration === null && !confirmAbandon}
+        onClose={model.close}
+        closeDisabled={model.busy || !form}
+        closeLabel={t(locale, 'app.dashboard.close')}
+        title={t(
+          locale,
+          form
+            ? 'app.dashboard.newProject'
+            : model.busy
+              ? 'app.creation.creating'
+              : 'app.creation.unknownTitle',
+        )}
+        className="desktop-creation-dialog"
+        titleClassName="creation-dialog-title"
+        headerClassName="creation-dialog-header"
+        bodyClassName="creation-dialog-body"
+        footerClassName="creation-dialog-footer"
+        footer={footer}
+      >
+        {form ? (
+          <form
+            noValidate
+            onCompositionStart={() => {
+              composing.current = true;
+            }}
+            onCompositionEnd={() => {
+              composing.current = false;
+            }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!composing.current) model.submit();
+            }}
+          >
+            <FormField label={t(locale, 'app.creation.name')} htmlFor="creation-project-name">
+              <input
+                aria-invalid={
+                  model.validationAttempt > 0 && (model.invalidName || !model.name.trim())
+                }
+                id="creation-project-name"
+                autoFocus
+                value={model.name}
+                disabled={model.busy}
+                onChange={(event) => model.setName(event.target.value)}
+              />
+            </FormField>
+            <FormField
+              label={t(locale, 'app.creation.location')}
+              htmlFor="creation-project-location"
+            >
+              <div className="creation-location">
+                <input
+                  id="creation-project-location"
+                  readOnly
+                  value={model.location?.parentPath ?? ''}
+                />
+                <PanelButton
+                  aria-invalid={model.validationAttempt > 0 && model.location === null}
+                  disabled={model.busy}
+                  onClick={() => void model.choose()}
+                >
+                  {t(locale, 'app.creation.choose')}
+                </PanelButton>
+              </div>
+              {model.location && (
+                <span className="creation-hint">
+                  {t(locale, 'app.creation.preview')} {model.location.parentPath}/
+                  {model.name.trim().normalize('NFC')}
+                </span>
+              )}
+            </FormField>
+            {(['object', 'working'] as const).map((role) => (
+              <div key={role} data-creation-role={role}>
+                <DesktopCreationLanguageField
+                  host={host}
+                  invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
+                  label={t(locale, `app.creation.${role}`)}
+                  selected={model.lists[role]}
+                  local={model.localLanguages}
+                  disabled={model.busy}
+                  onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
+                  onRegister={() => setRegistration(role)}
+                />
+              </div>
+            ))}
+            <p className="creation-hint">{t(locale, 'app.creation.hint')}</p>
+          </form>
+        ) : (
+          <>
+            <p role="status">{t(locale, message)}</p>
+            {model.location && (
+              <p className="creation-full-path">
+                {model.location.parentPath}/{model.name.trim().normalize('NFC')}
+              </p>
+            )}
+          </>
+        )}
+      </ModalPanel>
+      {confirmAbandon && (
+        <ModalPanel
+          isOpen
+          onClose={() => setConfirmAbandon(false)}
+          title={t(locale, 'app.creationHistory.abandonTitle')}
+          closeLabel={t(locale, 'app.dashboard.close')}
+          className="desktop-creation-dialog"
+          titleClassName="creation-dialog-title"
+          headerClassName="creation-dialog-header"
+          bodyClassName="creation-dialog-body"
+          footerClassName="creation-dialog-footer"
+          footer={
+            <>
+              <PanelButton
+                onClick={() => {
+                  setConfirmAbandon(false);
+                  void model.command('abandon');
+                }}
+              >
+                {t(locale, 'app.creation.abandon')}
+              </PanelButton>
+              <PanelButton
+                variant="primary"
+                autoFocus
+                onClick={() => {
+                  setConfirmAbandon(false);
+                  void model.command('inspect');
+                }}
+              >
+                {t(locale, 'app.creation.checking')}
+              </PanelButton>
+            </>
+          }
+        >
+          <p>{t(locale, 'app.creationHistory.abandonHint')}</p>
+        </ModalPanel>
+      )}
+      {registration && (
+        <DesktopCreationLanguageRegistration
+          onClose={() => {
+            focusRole.current = registration;
+            setRegistration(null);
+          }}
+          onSave={(language) => {
+            model.register(registration, language);
+            focusRole.current = registration;
+            setRegistration(null);
+          }}
+        />
+      )}
+    </>
+  );
+}

@@ -1,0 +1,201 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  createDesktopClient,
+  type CustomFieldDefinition,
+  type CustomReferenceCandidate,
+} from '../../app/desktopProjectReadPageAccess';
+import type { DesktopReadHost } from '../../desktop/projectReadHost';
+import {
+  DESKTOP_FIELD_TARGET_LABEL,
+  desktopReferenceDraft,
+  desktopReferenceKey,
+  validDesktopField,
+} from '../../pages/desktopCustomFieldDraft';
+import { dashboardTitle } from '../../pages/desktopDashboardDisplay';
+import { ModalPanel } from '../ui/ModalPanel';
+import { FormField } from '../ui/FormField';
+import { PanelButton } from '../ui/PanelButton';
+import { t, tf, useLocale } from '../../i18n';
+
+export function DesktopCustomReferenceDialog({
+  host,
+  sessionId,
+  definition,
+  value,
+  onChange,
+  onClose,
+}: {
+  host: Pick<DesktopReadHost, 'desktopCall'>;
+  sessionId: string;
+  definition: CustomFieldDefinition;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  onClose: () => void;
+}) {
+  const locale = useLocale();
+  const [draft, setDraft] = useState(() => desktopReferenceDraft(value));
+  const [query, setQuery] = useState('');
+  const [offset, setOffset] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  const focused = useRef<string | null>(null);
+  const page = useQuery({
+    queryKey: ['desktop-custom-reference', sessionId, definition.id, query, offset, draft],
+    retry: false,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      createDesktopClient({ desktopCall: host.desktopCall }).searchCustomReferences(sessionId, {
+        definitionId: definition.id,
+        query,
+        offset,
+        selected: draft,
+      }),
+  });
+  const available = new Map(
+    (page.data?.entries ?? [])
+      .concat(page.data?.selected ?? [])
+      .map((item) => [desktopReferenceKey(item.ref), item]),
+  );
+  const checked = new Set(draft.map(desktopReferenceKey));
+  const rows = new Map<string, CustomReferenceCandidate>();
+  for (const ref of draft) {
+    const key = desktopReferenceKey(ref);
+    rows.set(key, available.get(key) ?? { ref, label: {}, context: {} });
+  }
+  for (const row of page.data?.entries ?? []) rows.set(desktopReferenceKey(row.ref), row);
+  useLayoutEffect(() => {
+    const key = focused.current;
+    if (key === null) return;
+    focused.current = null;
+    const target = Array.from(
+      root.current?.querySelectorAll<HTMLInputElement>('[data-reference-key]') ?? [],
+    ).find((element) => element.dataset.referenceKey === key);
+    target?.focus();
+  }, [draft]);
+  const nextValue =
+    definition.cardinality === 'many' ? (draft.length ? draft : undefined) : draft[0];
+  const stale = page.data !== undefined && page.data.definitionRevision !== definition.revision;
+  return (
+    <ModalPanel
+      isOpen
+      containerRef={root}
+      onClose={onClose}
+      title={t(locale, 'app.customFields.referenceTitle')}
+      closeLabel={t(locale, 'app.dashboard.close')}
+      className="desktop-creation-dialog"
+      titleClassName="creation-dialog-title"
+      headerClassName="creation-dialog-header"
+      bodyClassName="creation-dialog-body"
+      footerClassName="creation-dialog-footer"
+      footer={
+        <>
+          <PanelButton onClick={onClose}>{t(locale, 'app.dashboard.cancel')}</PanelButton>
+          <PanelButton
+            variant="primary"
+            disabled={
+              page.isFetching || page.isError || stale || !validDesktopField(definition, nextValue)
+            }
+            onClick={() => {
+              onChange(nextValue);
+              onClose();
+            }}
+          >
+            {t(locale, 'app.customFields.apply')}
+          </PanelButton>
+        </>
+      }
+    >
+      <FormField label={t(locale, 'app.customFields.search')} htmlFor="custom-reference-search">
+        <input
+          id="custom-reference-search"
+          autoFocus
+          value={query}
+          maxLength={256}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setOffset(0);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
+        />
+      </FormField>
+      <p className="creation-hint">
+        {tf(locale, 'app.customFields.selected', { count: draft.length })}
+      </p>
+      {page.isError || stale ? (
+        <>
+          <p role="alert">
+            {t(locale, stale ? 'app.customFields.definitionChanged' : 'app.workspace.loadFailed')}
+          </p>
+          {!stale && (
+            <PanelButton onClick={() => void page.refetch()}>
+              {t(locale, 'app.dashboard.retry')}
+            </PanelButton>
+          )}
+        </>
+      ) : null}
+      {page.isFetching && (
+        <p role="status" className="creation-hint">
+          {t(locale, 'app.workspace.loading')}
+        </p>
+      )}
+      <ul className="creation-reference-list">
+        {[...rows].map(([key, row]) => (
+          <li key={key}>
+            <label className="creation-reference-choice">
+              <input
+                type={definition.cardinality === 'many' ? 'checkbox' : 'radio'}
+                name="custom-reference"
+                data-reference-key={key}
+                checked={checked.has(key)}
+                disabled={stale || (page.isFetching && !checked.has(key))}
+                onChange={() => {
+                  focused.current = key;
+                  setDraft((previous) =>
+                    definition.cardinality === 'many'
+                      ? checked.has(key)
+                        ? previous.filter((ref) => desktopReferenceKey(ref) !== key)
+                        : [...previous, row.ref]
+                      : [row.ref],
+                  );
+                }}
+              />
+              <span>
+                {dashboardTitle(row.label, locale) ||
+                  t(locale, 'app.customFields.unnamedReference')}
+              </span>
+            </label>
+            <p className="creation-hint">
+              {t(locale, DESKTOP_FIELD_TARGET_LABEL[row.ref.targetType])}
+              {Object.keys(row.context).length ? ` · ${dashboardTitle(row.context, locale)}` : ''}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {!page.isFetching && !page.isError && rows.size === 0 && (
+        <p>{t(locale, 'app.customFields.noReferences')}</p>
+      )}
+      <div className="creation-history-actions">
+        <PanelButton disabled={draft.length === 0} onClick={() => setDraft([])}>
+          {t(locale, 'app.customFields.clearReferences')}
+        </PanelButton>
+        <PanelButton
+          disabled={offset === 0 || page.isFetching}
+          onClick={() => setOffset(Math.max(0, offset - 50))}
+        >
+          {t(locale, 'app.customFields.previous')}
+        </PanelButton>
+        <PanelButton
+          disabled={page.data?.next == null || page.isFetching}
+          onClick={() => setOffset(page.data?.next ?? offset)}
+        >
+          {t(locale, 'app.customFields.next')}
+        </PanelButton>
+      </div>
+    </ModalPanel>
+  );
+}

@@ -327,3 +327,68 @@ function failHistory(db: ReturnType<typeof openProject>['db']): void {
     iso6393: 'eng',
   });
 }
+
+it('registers a code-less custom language with a stable draft id and reads it after reopening', () => {
+  const dir = folder();
+  const session = openDesktopSession(dir, [dir]);
+  const input = {
+    id: 'local-karang',
+    name: { zh: '卡朗语' },
+    sourceType: 'user-custom',
+    aliases: [{ alias: 'Karang', aliasType: 'search' }],
+  };
+  const created = language(session.sessionId, input);
+  expect(created).toMatchObject({
+    id: input.id,
+    iso6393: null,
+    glottocode: null,
+    sourceType: 'user-custom',
+  });
+  expect(language(session.sessionId, input)).toEqual(created);
+  const separate = language(session.sessionId, { ...input, id: 'local-karang-variant' });
+  expect(separate.id).not.toBe(created.id);
+  resetDesktopSessions();
+  const reopened = openDesktopSession(dir, [dir]);
+  expect(languageById(reopened.sessionId, input.id)).toEqual(created);
+  expect(callDesktopSession(reopened.sessionId, 'catalog.listLanguages', {})).toHaveLength(2);
+});
+
+it('rejects missing or forged code-less identities and malformed external codes without keeping rows', () => {
+  const dir = folder();
+  const session = openDesktopSession(dir, [dir]);
+  const base = { name: { en: 'Local language' }, sourceType: 'user-custom' };
+  for (const patch of [
+    {},
+    { id: '' },
+    { id: 'local', sourceType: 'built-in-reviewed' },
+    { id: 'local', iso6393: null },
+    { id: 'local', iso6393: 'eng' },
+    { id: 1 },
+  ]) {
+    expect(() =>
+      callDesktopSession(session.sessionId, 'catalog.ensureProjectDefinition', {
+        ...base,
+        ...patch,
+      }),
+    ).toThrow();
+  }
+  expect(callDesktopSession(session.sessionId, 'catalog.listLanguages', {})).toEqual([]);
+});
+
+it('does not reinterpret an existing coded language id as a new code-less language', () => {
+  const dir = folder();
+  const session = openDesktopSession(dir, [dir]);
+  const existing = language(session.sessionId, {
+    name: { en: 'English' },
+    sourceType: 'built-in-reviewed',
+    iso6393: 'eng',
+  });
+  expect(() =>
+    language(session.sessionId, {
+      id: existing.id,
+      name: { en: 'Local' },
+      sourceType: 'user-custom',
+    }),
+  ).toThrow('language identity conflicts');
+  expect(languageById(session.sessionId, existing.id)).toEqual(existing);
+});

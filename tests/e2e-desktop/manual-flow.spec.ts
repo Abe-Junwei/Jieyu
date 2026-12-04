@@ -1,3 +1,5 @@
+import { completeProjectCreation } from './configured-creation.fixtures';
+import { prepareManuscriptForm } from './project-flow.fixtures';
 import {
   launchManualApp as launch,
   openImportedPracticeWorkspace,
@@ -543,7 +545,7 @@ test('manual: from-empty import creates a practice project you can edit and reop
   const app = await launch('zh-CN');
   const documents = mkdtempSync(join(tmpdir(), 'jieyu-practice-documents-'));
   await app.evaluate((main, folder) => (main as unknown as { app: { setPath(name: string, path: string): void } }).app.setPath('documents', folder), documents);
-  const projectFolder = join(documents, '解语', stamp);
+  const projectFolder = join(documents, stamp);
   let closed = false;
   let unitId = '';
   try {
@@ -551,9 +553,14 @@ test('manual: from-empty import creates a practice project you can edit and reop
     const page = await app.firstWindow();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await page.getByRole('button', { name: /^(Import recording…|导入录音…)$/ }).click();
-    await expect(page.getByTestId('desktop-no-layers')).toBeVisible();
-    await page.getByRole('button', { name: /^(新建转写层|New transcription layer)$/ }).click();
-    await expect(page.getByTestId('desktop-no-layers')).toHaveCount(0);
+    await completeProjectCreation(page, app, documents, stamp);
+    await prepareManuscriptForm(page);
+    const manuscriptForm=page.getByRole('dialog');
+    await manuscriptForm.getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/).fill(stamp);
+    await stubOpenDialog(app, wavPath);
+    await manuscriptForm.getByRole('button',{name:/^(Choose recording file…|选择录音文件…)$/}).click();
+    await manuscriptForm.getByRole('button',{name:/^(Create manuscript|创建文稿)$/}).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     const wave = page.getByTestId('desktop-waveform');
     await expect.poll(async () => (await wave.boundingBox())?.width ?? 0).toBeGreaterThan(100);
     await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();

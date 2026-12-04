@@ -1,0 +1,155 @@
+import { test, expect } from '@playwright/test';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { launch, stubFolderDialog, desktopCall, clipLayer } from './project-flow.fixtures';
+import type { historyState } from '../../src/db/desktop/sessionHistory';
+
+test('1d-1 input history grouping survives idle saves and native undo redo', async () => {
+  const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+  if (!seed) throw new Error('project fixture missing');
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-input-history-'));
+  const folder = join(root, 'project');
+  cpSync(seed, folder, { recursive: true });
+  rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
+  const app = await launch('input-history');
+  try {
+    const page = await app.firstWindow();
+    await stubFolderDialog(app, folder);
+    await page.getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
+    await page.getByRole('button', { name: 'Clip', exact: true }).click();
+    if (!page.url().includes('/transcription'))
+      await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    await expect(
+      page.locator('.timeline-annotation').filter({ hasText: 'one' }).first(),
+    ).toBeVisible();
+    const sessionId = await page.evaluate(async () => {
+      const host = (
+        window as unknown as {
+          jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId?: string }> };
+        }
+      ).jieyuDesktop;
+      const result = await host.restoreStartupProject();
+      if (!result.sessionId) throw new Error('active session missing');
+      return result.sessionId;
+    });
+    const { layerId } = await clipLayer(page, sessionId);
+    const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
+      page,
+      sessionId,
+      'manuscripts.list',
+      {},
+    );
+    const manuscriptId = manuscripts.find((item) => item.title.und === 'Clip')!.id;
+    const units = await desktopCall<{ id: string; text: string }[]>(page, sessionId, 'units.list', {
+      layerId,
+    });
+    const unitId = units.find((unit) => unit.text === 'one')!.id;
+    const annotation = page.locator(`.timeline-annotation[data-unit-id="${unitId}"]`).first();
+    await annotation.click();
+    const editor = annotation.locator('textarea,input.timeline-annotation-input').first();
+    if (!(await editor.isVisible())) await annotation.getByText('one', { exact: true }).click();
+    await expect(editor).toBeVisible();
+    // Virtualize renderer time only: IPC, better-sqlite3 commits and UI remain real Electron.
+    await page.clock.install();
+    const body = async () =>
+      (await desktopCall<{ text: string }>(page, sessionId, 'units.get', { id: unitId })).text;
+    const state = () =>
+      desktopCall<ReturnType<typeof historyState>>(page, sessionId, 'history.state', {
+        scopeId: `manuscript/${manuscriptId}`,
+      });
+    await editor.fill('alpha');
+    await page.clock.runFor(600);
+    await expect.poll(body).toBe('alpha');
+    const first = await state();
+    await editor.pressSequentially('b');
+    await page.clock.runFor(600);
+    await expect.poll(body).toBe('alphab');
+    const grouped = await state();
+    expect(grouped.undo.length).toBe(first.undo.length);
+    expect(grouped.undo.at(-1)!.frameId).toBe(first.undo.at(-1)!.frameId);
+    expect(grouped.undo.at(-1)!.operationIds).toHaveLength(2);
+    await page.clock.runFor(1101);
+    await editor.pressSequentially('c');
+    await page.clock.runFor(600);
+    await expect.poll(body).toBe('alphabc');
+    const paused = await state();
+    expect(paused.undo.length).toBe(grouped.undo.length + 1);
+    await editor.blur();
+    const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
+    await page.keyboard.press(`${modifier}+z`);
+    await expect.poll(body).toBe('alphab');
+    await page.keyboard.press(`${modifier}+z`);
+    await expect.poll(body).toBe('one');
+    await page.keyboard.press(`${modifier}+Shift+z`);
+    await expect.poll(body).toBe('alphab');
+    await page.keyboard.press(`${modifier}+Shift+z`);
+    await expect.poll(body).toBe('alphabc');
+    expect((await state()).undo.at(-1)!.frameId).toBe(paused.undo.at(-1)!.frameId);
+    if (!(await editor.isVisible())) await annotation.click();
+    await editor.focus();
+    await expect(editor).toBeVisible();
+    await editor.dispatchEvent('compositionstart');
+    await editor.fill('你');
+    await page.clock.runFor(2000);
+    expect(await body()).toBe('alphabc');
+    await editor.fill('你好');
+    await editor.dispatchEvent('compositionend');
+    await page.clock.runFor(600);
+    await expect.poll(body).toBe('你好');
+    expect((await state()).undo.length).toBe(paused.undo.length + 1);
+    await app.evaluate((electron) => {
+      const ipc = (
+        electron as unknown as {
+          ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> };
+        }
+      ).ipcMain;
+      const original = ipc._invokeHandlers.get('desktop:call')!;
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply = release;
+      ipc._invokeHandlers.set('desktop:call', async (...args) => {
+        const value = await original(...args);
+        if (args[2] === 'units.updateText' && (args[3] as { text?: string }).text === 'draft') {
+          await held;
+          throw new Error('synthetic lost reply after SQL commit');
+        }
+        return value;
+      });
+    });
+    const beforeQueued = await state();
+    await editor.fill('draft');
+    await editor.press('Home');
+    await editor.pressSequentially('A');
+    await editor.press('End');
+    await editor.pressSequentially('B');
+    await expect.poll(body).toBe('draft');
+    await app.evaluate(() =>
+      (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.(),
+    );
+    await page.clock.runFor(600);
+    await expect.poll(body).toBe('AdraftB');
+    expect((await state()).undo.length).toBe(beforeQueued.undo.length + 3);
+    await editor.blur();
+    for (const text of ['Adraft', 'draft', '你好']) {
+      await page.keyboard.press(`${modifier}+z`);
+      await expect.poll(body).toBe(text);
+    }
+    await expect(editor).toBeVisible();
+    await expect(editor).toHaveValue('你好');
+    const beforeCancel = await state();
+    await editor.fill('cancelled before autosave');
+    await editor.press('Escape');
+    await page.clock.runFor(600);
+    expect(await body()).toBe('你好');
+    expect(await state()).toEqual(beforeCancel);
+  } finally {
+    await app.evaluate(() =>
+      (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.(),
+    );
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -3,7 +3,7 @@ title: ADR 0155 - 1d-1项目语言关系、默认语言与项目回执格式
 doc_type: adr
 status: accepted
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-04
 source_of_truth: decision-record
 depends_on:
   - ./0154-workspace-foundation-format-and-coordination.md
@@ -12,7 +12,9 @@ depends_on:
 
 # ADR 0155：1d-1精确DDL与格式合同
 
-接受本文的格式设计；尚未切换产品schema、冻结记录或创建／导入实现。用户本轮要求定稿精确DDL和格式ADR，不授权以打开旧文件做迁移。本文由[可运行探针](../../scripts/check-desktop-1d1-format-proposal.mjs)读取，验证完整候选schema和约束；产品业务与Electron交付另按1d-1任务验收。
+格式决定已进入实施：正式`schema.ts`与冻结记录切为37，采用本文唯一DDL和hash，不保留36运行分支或候选schema替换。用户明确没有历史数据、没有向后兼容需求；没有迁移器，固定36样本只用于拒绝／原字节保留反例。桌面旧JYB入口原已拒绝，按ADR-0086清除仅测试调用的批量建库残留；不将它另排为兼容功能。
+
+设计阶段的SQL探针已由正式schema／formatFreeze及业务合同测试接替并删除，原实验可从git历史读取，不保留第二份运行时DDL。公开打开在取得身份前核项目唯一、名称、双角色非空、默认／正字法FK与回执项目归属；项目包在插入事务内复用同一业务核验，失败回滚。私有暂存库允许尚未填写的中间态，不从公开打开路径初始化它。产品退出证据见本文实施补记与前移销账账本。
 
 ## 1. Research与选择
 
@@ -195,7 +197,7 @@ dailyBackup继续走JYM导出／导入，备份在项目外；恢复旧版本包
 | 实施后的37构建 | 精确37、数据和字节完整 | 读取／交换／恢复；新会话不恢复旧撤销栈 |
 
 当前next版本定37；若其他切片先占版本，必须重基线、重算完整hash并补新的修订决定，不静默复用37。application_id、journal_mode=delete、migrator=false及既有拒绝字符串保持；界面另以字典解释格式不兼容。开发仅新目录重建合成样本，真实项目升级仍按ADR-0154另开迁移门。
-以下json为**候选冻结记录**，不是src内现行记录；实施同次更新schema.ts、formatFreeze.record.json、人工审阅schema.test清单、交换／备份和所有读写入口。前述合成SQL一字变化须重算记录并重验。
+以下json为本次格式决定的冻结记录；实施已同步schema.ts、formatFreeze.record.json、人工审阅schema.test清单、交换／备份和所有读写入口。后续格式按ADR-0154另立决定，不将本历史记录当运行时配置。前述合成SQL一字变化须重算记录并重验。
 
 ```json
 {
@@ -258,6 +260,9 @@ dailyBackup继续走JYM导出／导入，备份在项目外；恢复旧版本包
 
 ## 6. 验证边界与后续
 
-运行`node scripts/check-desktop-1d1-format-proposal.mjs`：构造完整候选库、枚举表／列、约束反例、提交边界、文件关闭重开、备份到新SQLite读回与原件hash保护。2026-12-03实跑探针11组通过；现行schema／formatFreeze／projectExchange／dailyBackup／editReceipts五文件43项Vitest通过，仅证明现格式基线。Node内置SQLite只作SQL设计探针；不冒充better-sqlite3产品注册入口、真实ZIP往返或Electron验收。
-实施必须另跑schema／formatFreeze／projectExchange／dailyBackup／editReceipts定向Vitest和1d-1真实流程，特别是循环排序、缺表包、项目回执和跨格式备份保留；精稿及创建文件发布／恢复实验仍未通过，不以本文勾掉产品完成。
-探针在1d-1实施时由真实schema与业务合同测试接替并删除；ADR保留决策与DDL，原始hash只定位此设计基线，不作为永久双份运行时schema。
+2026-12-03设计探针11组验证完整DDL、约束反例、提交边界、关闭重开、SQLite快照与原件hash保护。Node内置SQLite只作设计证据，不冒充产品入口。实施后临时探针及创建协议实验均删除，由真实better-sqlite3合同测试与原生进程故障测试接替；包往返测试直接使用生产schema，不再从ADR重建候选版本。ADR保留决策与DDL，原始hash只定位本设计基线。
+
+
+## 实施验证补记（2026-12-04）
+
+正式37实现见PR [#717](https://github.com/Abe-Junwei/Jieyu/pull/717)，没有历史迁移。实际better-sqlite3写入／重开、跨对象历史与创建中断恢复均通过；全量Vitest8847项通过（61项既有条件／性能跳过），其中项目seed另在原生harness执行。macOS arm64未签名electron-builder目录产物中，真实app.asar／原生模块的中英配置创建、未知查证与重启读回2项通过；三平台创建宿主由PR矩阵验证。UI flag默认false，数据格式不随flag回退。D01／D02与原路线图在全部CI退出后统一销账。

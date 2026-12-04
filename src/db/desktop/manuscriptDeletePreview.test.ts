@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { createManuscript } from './manuscripts';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 
@@ -48,6 +48,7 @@ describe('delete impact preview', () => {
       title: { zh: '当前' },
       mediaId: early.mediaId,
       mediaRelpath: 'a.wav',
+      lifecycleGeneration: 0,
       alreadyDeleted: false,
       running: false,
     });
@@ -146,6 +147,7 @@ describe('delete impact preview', () => {
       title: { zh: '无录音' },
       mediaId: null,
       mediaRelpath: null,
+      lifecycleGeneration: 0,
       alreadyDeleted: false,
       running: false,
     });

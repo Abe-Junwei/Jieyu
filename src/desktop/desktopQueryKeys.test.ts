@@ -28,7 +28,10 @@ const saved = {
 
 describe('desktopQueryKeys', () => {
   it('maps a saved text to the project reads of that session only', () => {
-    expect(desktopInvalidationsFor(saved)).toEqual([['desktop', 's1', 'projectRead']]);
+    expect(desktopInvalidationsFor(saved)).toEqual([
+      ['desktop', 's1', 'projectRead'],
+      ['desktop', 's1', 'overview'],
+    ]);
   });
 
   it('marks every manuscript read of the session stale and leaves other sessions alone', async () => {
@@ -36,6 +39,8 @@ describe('desktopQueryKeys', () => {
     client.setQueryData(desktopQueryKeys.projectRead('s1', 'm1'), 'a');
     client.setQueryData(desktopQueryKeys.projectRead('s1', 'm2'), 'b');
     client.setQueryData(desktopQueryKeys.projectRead('s2', 'm1'), 'c');
+    client.setQueryData(desktopQueryKeys.overview('s1'), 'overview-a');
+    client.setQueryData(desktopQueryKeys.overview('s2'), 'overview-b');
 
     await emitDesktopDomainEvent(saved);
 
@@ -43,6 +48,8 @@ describe('desktopQueryKeys', () => {
     expect(stale(desktopQueryKeys.projectRead('s1', 'm1'))).toBe(true);
     expect(stale(desktopQueryKeys.projectRead('s1', 'm2'))).toBe(true);
     expect(stale(desktopQueryKeys.projectRead('s2', 'm1'))).toBe(false);
+    expect(stale(desktopQueryKeys.overview('s1'))).toBe(true);
+    expect(stale(desktopQueryKeys.overview('s2'))).toBe(false);
   });
 
   it('stops invalidating after disconnect', async () => {

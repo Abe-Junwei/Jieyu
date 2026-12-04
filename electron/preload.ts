@@ -1,5 +1,11 @@
+import {
+  subscribeDesktopTextClose,
+  reportDesktopTextClose,
+  resetDesktopTextClose,
+} from './desktopCloseFlush';
 import type { HelpUpdateSnapshot } from '../src/desktop/helpUpdateState';
 import type { ProjectTranscriptionInput } from '../src/desktop/transcriptionTypes';
+import type { ProjectCreationFields } from '../src/desktop/projectCreationTypes';
 import { contextBridge, ipcRenderer } from 'electron';
 export interface RequestChunkEvent {
   requestId: string;
@@ -45,19 +51,40 @@ const desktop = {
   cancelProjectTranscription: (sessionId: string, requestId: string) =>
     ipcRenderer.invoke('desktop:cancel-project-transcription', sessionId, requestId),
   projectReadEnabled: true,
+  readWorkspaceView: () => ipcRenderer.invoke('desktop:workspace-view-read'),
+  writeWorkspaceView: (view: 'cards' | 'list') =>
+    ipcRenderer.invoke('desktop:workspace-view-write', view),
+  searchCreationLanguages: (input: { query: string; locale: string; offset?: number }) =>
+    ipcRenderer.invoke('desktop:creation-catalog', input),
+  chooseProjectCreationParent: (sessionId: string | null) =>
+    ipcRenderer.invoke('desktop:choose-creation-parent', sessionId),
+  createConfiguredProject: (grantId: string, fields: ProjectCreationFields) =>
+    ipcRenderer.invoke('desktop:create-configured-project', grantId, fields),
+  projectCreationCommand: (grantId: string, action: 'inspect' | 'resume' | 'cancel' | 'abandon') =>
+    ipcRenderer.invoke('desktop:project-creation-command', grantId, action),
+  openCreatedProject: (grantId: string) =>
+    ipcRenderer.invoke('desktop:open-created-project', grantId),
+  listProjectCreations: () => ipcRenderer.invoke('desktop:list-project-creations'),
+  changeProjectCreationHistory: (
+    reviewId: string,
+    action: 'compact' | 'abandon' | 'clear',
+    value?: string | string[],
+  ) => ipcRenderer.invoke('desktop:change-creation-history', reviewId, action, value),
+  recoverProjectCreation: (reviewId: string, key: string) =>
+    ipcRenderer.invoke('desktop:recover-project-creation', reviewId, key),
+  chooseExistingProject: (expectedSessionId: string | null) =>
+    ipcRenderer.invoke('desktop:choose-existing-project', expectedSessionId),
   restoreStartupProject: () => ipcRenderer.invoke('desktop:restore-startup-project'),
   relocateRecentProject: (projectId: string, previousPath: string) =>
     ipcRenderer.invoke('desktop:relocate-recent-project', projectId, previousPath),
   listRecentProjects: () => ipcRenderer.invoke('desktop:list-recent-projects'),
   openRecentProject: (projectId: string, absolutePath: string, expectedSessionId: string | null) =>
     ipcRenderer.invoke('desktop:open-recent-project', projectId, absolutePath, expectedSessionId),
-  rememberCurrentProject: (sessionId: string) =>
-    ipcRenderer.invoke('desktop:remember-current-project', sessionId),
+  rememberCurrentProject: (sessionId: string, refreshOnly?: true) =>
+    ipcRenderer.invoke('desktop:remember-current-project', sessionId, refreshOnly),
   removeRecentProject: (projectId: string, absolutePath: string) =>
     ipcRenderer.invoke('desktop:remove-recent-project', projectId, absolutePath),
   chooseDesktopFolder: () => ipcRenderer.invoke('desktop:choose-folder'),
-  startTextProject: (title: string, operationId: string) =>
-    ipcRenderer.invoke('desktop:start-text-project', title, operationId),
   importRecording: (sessionId: string | null) =>
     ipcRenderer.invoke('desktop:import-recording', sessionId),
   chooseImportFile: (sessionId: string) =>
@@ -75,16 +102,13 @@ const desktop = {
   startRequest: (requestId: string, url: string) =>
     ipcRenderer.invoke('skeleton:start-request', requestId, url),
   abortRequest: (requestId: string) => ipcRenderer.invoke('skeleton:abort-request', requestId),
-  onTextClose: (listener: () => void) => {
-    const wrapped = () => listener();
-    ipcRenderer.on('desktop:flush-close', wrapped);
-    return () => {
-      ipcRenderer.removeListener('desktop:flush-close', wrapped);
-    };
-  },
-  reportTextClose: (result: string) => ipcRenderer.send('desktop:flush-close-result', result),
+  onTextClose: subscribeDesktopTextClose,
+  reportTextClose: reportDesktopTextClose,
   onDiscardClose: (listener: () => void) => {
-    const wrapped = () => listener();
+    const wrapped = () => {
+      resetDesktopTextClose();
+      listener();
+    };
     ipcRenderer.on('desktop:discard-close', wrapped);
     return () => {
       ipcRenderer.removeListener('desktop:discard-close', wrapped);

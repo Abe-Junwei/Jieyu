@@ -14,8 +14,8 @@ import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
 import { finishAttachmentCleanup } from './attachments';
-import { callDesktopSession } from './desktopCall';
-import { openProject } from './openProject';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 
 const roots: string[] = [];

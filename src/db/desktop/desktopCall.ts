@@ -1,3 +1,14 @@
+import { desktopExchangeHandlers } from './exchangeCommands';
+import { invalidatedHistoryScopes } from './historyInvalidation';
+import { searchCustomReferences } from './customFieldReferences';
+import { captureManuscriptCreation } from './manuscriptCreationHistory';
+import { rememberHistoryFrame, manuscriptScope } from './sessionHistory';
+import type { MetadataUpdate } from './projectMetadata';
+import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
+import { updateMetadata } from './projectMetadata';
+import { readSessionHistory, replaySessionHistory } from './historyCommands';
+import { withHistoryTransaction, historyInTransaction, clearHistory } from './sessionHistory';
+import { createConfiguredManuscript } from './projectCreation';
 import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
 import { previewAttachMedia, attachManuscriptMedia } from './manuscriptMedia';
@@ -21,16 +32,8 @@ import {
   sweepUnheldAttachments,
 } from './attachments';
 import { applyAnalysis } from './analysis';
-import { importForeignFile } from './foreignImport';
 import { getProjectIdentity } from './projectIdentity';
-import {
-  assertExportTarget,
-  exportDesktopJym,
-  exportDesktopJyt,
-  exportDesktopManuscriptJyt,
-  saveDesktopPackage,
-} from './projectExchange';
-import { consumeExchangePath } from '../../desktop/exchangePathGrant';
+import { readProjectOverview } from './projectOverview';
 import { queryCorpus } from './corpusQuery';
 import { importAnalysis } from './analysisImport';
 import { listAnalysisCandidates } from './analysisCandidates';
@@ -107,7 +110,6 @@ import {
   replaceTokenLexemeLink,
 } from './lexemeLink';
 import { createMedia, listActiveMedia, listDeletedMedia } from './media';
-import { registerRecording } from './registerRecording';
 import {
   attachRecording,
   createRecordingPair,
@@ -181,11 +183,11 @@ import {
 } from './manuscripts';
 import {
   desktopSessionFolder,
+  liveDesktopSession,
   reopenDesktopSession,
   requireDesktopSession,
 } from './projectSession';
 import {
-  clearSessionEdit,
   consumeRedoSweep,
   dropSessionEdit,
   noteLiveUnitAudios,
@@ -256,6 +258,7 @@ type ContractHandlers = {
 };
 
 const EDIT_METHODS = {
+  manuscriptDelete: 'manuscripts.delete',
   viewText: 'units.updateText',
   assign: 'speakers.assign',
   clearSpeaker: 'speakers.clear',
@@ -271,6 +274,12 @@ const EDIT_METHODS = {
   moveUnit: 'units.moveUnit',
   delete: 'units.delete',
   deleteMany: 'units.deleteMany',
+  projectMetadata: 'project.metadata.update',
+  manuscriptMetadata: 'manuscripts.metadata.update',
+  layerCreate: 'layers.create',
+  annotationImport: 'exchange.importFile',
+  historyUndo: 'history.undo',
+  historyRedo: 'history.redo',
   undo: 'units.undo',
   redo: 'units.redo',
   split: 'units.split',
@@ -284,18 +293,74 @@ const EDIT_METHODS = {
   createUntimed: 'units.createUntimed',
   saveAndNext: 'units.saveAndNext',
   createText: 'manuscripts.createText',
+  createConfigured: 'manuscripts.createConfigured',
   reorder: 'units.reorder',
   detachMedia: 'manuscripts.detachMedia',
   attachMedia: 'manuscripts.attachMedia',
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
+  'metadata.languageUses': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['metadata.languageUses']['check']>,
+    ) => metadataLanguageRemovalUses(ctx.db, readMetadata(ctx.db, input.kind, input.id), input),
+  },
+  'project.metadata.get': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['project.metadata.get']['check']>,
+    ) => readMetadata(ctx.db, 'project', input.id),
+  },
+  'project.metadata.update': {
+    run: (ctx: ContractCtx, input: MetadataUpdate) =>
+      updateMetadata(ctx.db, ctx.sessionId, 'project', input),
+  },
+  'manuscripts.metadata.get': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.metadata.get']['check']>,
+    ) => readMetadata(ctx.db, 'manuscript', input.id),
+  },
+  'manuscripts.metadata.update': {
+    run: (ctx: ContractCtx, input: MetadataUpdate) =>
+      updateMetadata(ctx.db, ctx.sessionId, 'manuscript', input),
+  },
+
+  'history.state': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.state']['check']>) =>
+      readSessionHistory(ctx.db, ctx.sessionId, input.scopeId),
+  },
+  'history.undo': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.undo']['check']>) =>
+      replaySessionHistory(ctx.db, ctx.sessionId, input, 'undo'),
+  },
+  'history.redo': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.redo']['check']>) =>
+      replaySessionHistory(ctx.db, ctx.sessionId, input, 'redo'),
+  },
+
+  'project.overview': {
+    run: (ctx: ContractCtx) => readProjectOverview(ctx.db, ctx.folder),
+  },
   'project.get': {
     run: (ctx: ContractCtx) => getProjectIdentity(ctx.db),
   },
+  'project.location': {
+    run: (ctx: ContractCtx) => ctx.folder,
+  },
   'layers.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.create']['check']>) =>
-      createLayer(ctx.db, input),
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'layerCreate',
+          payload: { ...input },
+          manuscriptId: () => input.manuscriptId,
+        },
+        () => createLayer(ctx.db, input),
+      ),
   },
   'layers.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.list']['check']>) =>
@@ -759,7 +824,10 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.inspectEdit']['check']>) => {
       const method = EDIT_METHODS[input.kind];
       const check = desktopOperations[method].check as (raw: Record<string, unknown>) => object;
-      const { operationId: _ignored, ...payload } = check(input.payload) as Record<string, unknown>;
+      const { operationId: _ignored, ...payload } = check({
+        ...input.payload,
+        operationId: input.operationId,
+      }) as Record<string, unknown>;
       return inspectEditReceipt(ctx.db, { ...input, payload });
     },
   },
@@ -1270,6 +1338,12 @@ const operationHandlers = {
       input: ReturnType<DesktopOperations['customFields.missingFields']['check']>,
     ) => missingFields(ctx.db, input.targetType, input.targetId, input.lexemeId),
   },
+  'customFields.searchReferences': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['customFields.searchReferences']['check']>,
+    ) => searchCustomReferences(ctx.db, input),
+  },
   'customFields.listDefinitions': {
     run: (ctx: ContractCtx) => listDefinitions(ctx.db),
   },
@@ -1515,54 +1589,7 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.merge']['check']>) =>
       mergeAnalysisNodes(ctx.db, input),
   },
-  'exchange.importFile': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['exchange.importFile']['check']>,
-    ) => {
-      const file = consumeExchangePath(ctx.sessionId, input.grantId, 'import');
-      const roles =
-        input.rolesGrantId === undefined
-          ? undefined
-          : consumeExchangePath(ctx.sessionId, input.rolesGrantId, 'import-roles');
-      return importForeignFile({
-        folder: ctx.folder,
-        file,
-        db: ctx.db,
-        ...(roles === undefined ? {} : { roles }),
-      });
-    },
-  },
-  'exchange.exportJyt': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['exchange.exportJyt']['check']>,
-    ) => {
-      const file = consumeExchangePath(ctx.sessionId, input.grantId, 'export');
-      assertExportTarget(ctx.folder, file, mediaRelpaths(ctx.db));
-      return saveDesktopPackage(file, exportDesktopJyt(ctx.db));
-    },
-  },
-  'exchange.exportJym': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['exchange.exportJym']['check']>,
-    ) => {
-      const file = consumeExchangePath(ctx.sessionId, input.grantId, 'export');
-      assertExportTarget(ctx.folder, file, mediaRelpaths(ctx.db));
-      return saveDesktopPackage(file, exportDesktopJym(ctx.db, ctx.folder));
-    },
-  },
-  'exchange.exportManuscript': {
-    run: (
-      ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['exchange.exportManuscript']['check']>,
-    ) => {
-      const file = consumeExchangePath(ctx.sessionId, input.grantId, 'export');
-      assertExportTarget(ctx.folder, file, mediaRelpaths(ctx.db));
-      return saveDesktopPackage(file, exportDesktopManuscriptJyt(ctx.db, [input.manuscriptId]));
-    },
-  },
+  ...desktopExchangeHandlers,
   'units.setSkipProcessing': {
     run: (
       ctx: ContractCtx,
@@ -1664,7 +1691,7 @@ const operationHandlers = {
       return inspectUnitTextSave(
         ctx.db,
         input.operationId,
-        textSaveDigest(input.unitId, context.textLayerId, input.text),
+        textSaveDigest(input.unitId, context.textLayerId, input.text, input.draftBasis),
       );
     },
   },
@@ -1699,10 +1726,7 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.create']['check']>) =>
       createMedia(ctx.db, ctx.folder, input),
   },
-  'recordings.register': {
-    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['recordings.register']['check']>) =>
-      registerRecording(ctx.db, ctx.folder, input),
-  },
+
   'recordings.createPair': {
     run: (
       ctx: ContractCtx,
@@ -1714,8 +1738,15 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['recordings.attach']['check']>,
     ) => {
-      const stored = attachRecording(ctx.db, ctx.folder, input);
-      noteLiveUnitAudios(ctx.db, input.unitId);
+      const stored = withHistoryTransaction(
+        ctx.db,
+        () => {
+          const stored = attachRecording(ctx.db, ctx.folder, input);
+          noteLiveUnitAudios(ctx.db, input.unitId);
+          return stored;
+        },
+        { operationId: input.operationId },
+      );
       if (ctx.trash !== undefined && stored.replacedFileId !== null) {
         await finishAttachmentCleanup(ctx.db, ctx.folder, stored.replacedFileId, ctx.trash);
       }
@@ -1727,8 +1758,11 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['recordings.detach']['check']>,
     ) => {
-      const removed = detachRecording(ctx.db, input);
-      noteLiveUnitAudios(ctx.db, input.unitId);
+      const removed = withHistoryTransaction(ctx.db, () => {
+        const removed = detachRecording(ctx.db, input);
+        noteLiveUnitAudios(ctx.db, input.unitId);
+        return removed;
+      });
       if (ctx.trash !== undefined) {
         await finishAttachmentCleanup(ctx.db, ctx.folder, removed.fileId, ctx.trash);
       }
@@ -1794,46 +1828,53 @@ const operationHandlers = {
           (row) => row.unitId === input.unitId && row.fileId === fileId,
         )?.id;
       const heard = await transcribeWavClip(ctx.sessionId, clip.bytes);
-      const again = assertTranscriptionWrite(ctx.db, {
-        unitId: input.unitId,
-        audioLayerId: input.layerId,
-        targetLayerId: input.targetLayerId,
-        ...choice,
-      });
-      if (again.kind !== plan.kind || again.textLayerId !== plan.textLayerId) {
-        throw new Error('oral text changed');
-      }
-      const commit = (destUnitId: string) =>
-        commitOralTranscript(ctx.db, {
-          unitId: input.unitId,
-          destUnitId,
-          audioLayerId: input.layerId,
-          textLayerId: again.textLayerId,
-          fileId,
-          ...(audioId === undefined ? {} : { audioId }),
-          baseline,
-          text: heard.text,
-          model: heard.model,
-          modelVersion: heard.modelVersion,
-        });
-      if (again.kind === 'create') {
-        recordTranscriptionUnit(
-          ctx.db,
-          ctx.sessionId,
-          {
-            layerId: again.textLayerId,
-            startMs: again.startMs,
-            endMs: again.endMs,
-            speakerId: again.speakerId,
-            ...(input.operationId === undefined ? {} : { operationId: input.operationId }),
-          },
-          commit,
-        );
-        return { textLayerId: again.textLayerId };
-      }
-      if (plan.kind === 'write' && again.unitId !== plan.unitId)
-        throw new Error('oral text changed');
-      return commit(again.unitId);
+      return withHistoryTransaction(
+        ctx.db,
+        () => {
+          requireDesktopSession(ctx.sessionId);
+          const again = assertTranscriptionWrite(ctx.db, {
+            unitId: input.unitId,
+            audioLayerId: input.layerId,
+            targetLayerId: input.targetLayerId,
+            ...choice,
+          });
+          if (again.kind !== plan.kind || again.textLayerId !== plan.textLayerId) {
+            throw new Error('oral text changed');
+          }
+          const commit = (destUnitId: string) =>
+            commitOralTranscript(ctx.db, {
+              unitId: input.unitId,
+              destUnitId,
+              audioLayerId: input.layerId,
+              textLayerId: again.textLayerId,
+              fileId,
+              ...(audioId === undefined ? {} : { audioId }),
+              baseline,
+              text: heard.text,
+              model: heard.model,
+              modelVersion: heard.modelVersion,
+            });
+          if (again.kind === 'create') {
+            recordTranscriptionUnit(
+              ctx.db,
+              ctx.sessionId,
+              {
+                layerId: again.textLayerId,
+                startMs: again.startMs,
+                endMs: again.endMs,
+                speakerId: again.speakerId,
+                ...(input.operationId === undefined ? {} : { operationId: input.operationId }),
+              },
+              commit,
+            );
+            return { textLayerId: again.textLayerId };
+          }
+          if (plan.kind === 'write' && again.unitId !== plan.unitId)
+            throw new Error('oral text changed');
+          return commit(again.unitId);
+        },
+        { ...(input.operationId === undefined ? {} : { operationId: input.operationId }) },
+      );
     },
   },
   'media.delete': {
@@ -1864,6 +1905,19 @@ const operationHandlers = {
   'media.listDeleted': {
     run: (ctx: ContractCtx) => listDeletedMedia(ctx.db),
   },
+  'manuscripts.createConfigured': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.createConfigured']['check']>,
+    ) =>
+      createConfiguredManuscript(ctx.db, input, (made) =>
+        rememberHistoryFrame(
+          ctx.sessionId,
+          { kind: 'manuscriptCreate', undo: captureManuscriptCreation(ctx.db, made.manuscript.id) },
+          [manuscriptScope(made.manuscript.id)],
+        ),
+      ),
+  },
   'manuscripts.createText': {
     run: (
       ctx: ContractCtx,
@@ -1872,7 +1926,12 @@ const operationHandlers = {
       const { operationId, ...payload } = input;
       return withEditReceipt(
         ctx.db,
-        { operationId: operationId ?? crypto.randomUUID(), kind: 'createText', payload, manuscriptId: (value) => value.id },
+        {
+          operationId: operationId ?? crypto.randomUUID(),
+          kind: 'createText',
+          payload,
+          manuscriptId: (value) => value.id,
+        },
         () => createManuscript(ctx.db, { title: input.title, mediaId: null }),
       );
     },
@@ -1889,7 +1948,16 @@ const operationHandlers = {
   },
   'manuscripts.delete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.delete']['check']>) =>
-      deleteManuscript(ctx.db, input.id),
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'manuscriptDelete',
+          payload: input,
+          manuscriptId: (value) => value.id,
+        },
+        () => deleteManuscript(ctx.db, input.id, input.expectedGeneration),
+      ),
   },
   'manuscripts.previewDelete': {
     run: (
@@ -1985,6 +2053,24 @@ const operationHandlers = {
   },
 } satisfies ContractHandlers;
 
+// Promise-returning handlers must declare their external boundary at compile time.
+type AsyncContractMethod = {
+  [K in keyof typeof operationHandlers]: Extract<
+    ReturnType<(typeof operationHandlers)[K]['run']>,
+    Promise<unknown>
+  > extends never
+    ? never
+    : K;
+}[keyof typeof operationHandlers];
+const externallyCoordinated = {
+  'recordings.attach': true,
+  'recordings.detach': true,
+  'recordings.transcribe': true,
+  'media.finishCleanup': true,
+  'attachments.finishCleanup': true,
+  'attachments.publish': true,
+} satisfies Record<AsyncContractMethod, true> & Partial<Record<keyof DesktopOperations, true>>;
+
 function runContract(
   method: keyof DesktopOperations,
   sessionId: string,
@@ -1994,7 +2080,6 @@ function runContract(
   const project = requireDesktopSession(sessionId);
   const raw = objectArg(args);
   const scoped = raw.viewScope !== undefined;
-  if (!scoped && desktopOperations[method].undo === 'clear') clearSessionEdit(sessionId);
   const ctx: ContractCtx = {
     db: project.db,
     folder: desktopSessionFolder(sessionId),
@@ -2006,8 +2091,25 @@ function runContract(
     input: Record<string, unknown>,
   ) => Record<string, unknown> & UnitViewGuard;
   const input = check(raw);
+  if (!scoped && typeof input.operationId === 'string') {
+    const kind = (Object.keys(EDIT_METHODS) as EditReceiptKind[]).find(
+      (kind) => EDIT_METHODS[kind] === method,
+    );
+    if (kind !== undefined) {
+      const receipt = inspectEditReceipt(project.db, {
+        operationId: input.operationId,
+        kind,
+        payload: input,
+      });
+      if (receipt.status === 'conflict') throw new Error('operation id conflict');
+      if (receipt.status === 'committed') return receipt.result;
+    }
+  }
+  if (!scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
+    clearHistory(sessionId, invalidatedHistoryScopes(project.db, method, input) ?? undefined);
   const execute = () => {
-    if (scoped && desktopOperations[method].undo === 'clear') clearSessionEdit(sessionId);
+    if (scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
+      clearHistory(sessionId, invalidatedHistoryScopes(project.db, method, input) ?? undefined);
     if (method === 'units.updateText') {
       const textInput = desktopOperations['units.updateText'].check(raw);
       const write = () => {
@@ -2066,7 +2168,7 @@ function sweepClearedRedo(
   folder: string,
   trash: MediaTrash | undefined,
 ): void {
-  if (trash === undefined || !consumeRedoSweep()) return;
+  if (historyInTransaction() || trash === undefined || !consumeRedoSweep()) return;
   queueAttachmentSweep(sweepUnheldAttachments(db, folder, trash));
 }
 
@@ -2076,18 +2178,42 @@ export function callDesktopSession(
   args: unknown,
   trash?: MediaTrash,
 ): unknown {
-  if (isDesktopOperation(method)) return runContract(method, sessionId, args, trash);
+  if (isDesktopOperation(method)) {
+    if (method in externallyCoordinated) {
+      const invalidated = invalidatedHistoryScopes(requireDesktopSession(sessionId).db, method, {
+        ...desktopOperations[method].check(objectArg(args)),
+      });
+      const finish = (value: unknown) => {
+        if (liveDesktopSession()?.sessionId !== sessionId) return value;
+        if (desktopOperations[method].undo === 'clear')
+          clearHistory(sessionId, invalidated ?? undefined);
+        const project = requireDesktopSession(sessionId);
+        sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);
+        return value;
+      };
+      const value = runContract(method, sessionId, args, trash);
+      return value instanceof Promise ? value.then(finish) : finish(value);
+    }
+    const project = requireDesktopSession(sessionId);
+    const raw = objectArg(args);
+    const result = withHistoryTransaction(
+      project.db,
+      () => runContract(method, sessionId, args, trash),
+      {
+        ...(typeof raw.operationId === 'string' ? { operationId: raw.operationId } : {}),
+        ...(method === 'units.updateText' && typeof raw.groupId === 'string'
+          ? { groupId: raw.groupId }
+          : {}),
+      },
+    );
+    sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);
+    return result;
+  }
   if (method === 'reopen') {
     reopenDesktopSession(sessionId);
     return { reopened: true };
   }
   throw new Error('unknown desktop call');
-}
-
-function mediaRelpaths(db: { prepare(sql: string): { all(): unknown[] } }): string[] {
-  return (db.prepare('SELECT relpath FROM media').all() as { relpath: string }[]).map(
-    (row) => row.relpath,
-  );
 }
 
 function objectArg(args: unknown): Record<string, unknown> {

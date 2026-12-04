@@ -16,8 +16,42 @@ export interface UnitTextDraft {
 export type TextSaveInspection = 'committed' | 'not-submitted' | 'conflict';
 
 /** kind + unit/text-layer identity + payload. Field revisions are not part of this digest yet. */
-export function textSaveDigest(unitId: string, textLayerId: string, text: string): string {
-  return createHash('sha256').update(`text\n${unitId}\n${textLayerId}\n${text}`).digest('hex');
+export interface TextDraftBasis {
+  baseBody: string;
+  rawInput?: string;
+}
+export function textSaveDigest(
+  unitId: string,
+  textLayerId: string,
+  text: string,
+  carry?: TextDraftBasis,
+): string {
+  const suffix =
+    carry === undefined
+      ? ''
+      : `\ncarry\n${JSON.stringify([carry.baseBody, carry.rawInput ?? null])}`;
+  return createHash('sha256')
+    .update(`text\n${unitId}\n${textLayerId}\n${text}${suffix}`)
+    .digest('hex');
+}
+
+/** Advance only the exact newer local draft declared by this queued save; never rebase other writers. */
+export function carryUnitTextDraft(
+  db: SqliteDatabase,
+  unitId: string,
+  layerId: string,
+  text: string,
+  carry: TextDraftBasis | undefined,
+): void {
+  if (carry?.rawInput === undefined) return;
+  const current = readUnitTextDraft(db, unitId, layerId);
+  if (current === null || current.baseBody === text) return;
+  db.prepare(
+    'UPDATE unit_text_drafts SET base_body=? WHERE unit_id=? AND layer_id=? AND base_body=? AND raw_input=?',
+  ).run(text, unitId, layerId, carry.baseBody, carry.rawInput);
+  const kept = readUnitTextDraft(db, unitId, layerId);
+  if (kept?.rawInput !== carry.rawInput || kept.baseBody !== text)
+    throw new Error('queued draft changed');
 }
 
 /** Call inside the text-save transaction. A matching receipt is a replay; a different digest conflicts. */

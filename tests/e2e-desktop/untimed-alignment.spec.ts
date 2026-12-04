@@ -1,3 +1,4 @@
+import { completeProjectCreation } from './configured-creation.fixtures';
 import { test, expect, type Page, type ElectronApplication } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,11 +11,12 @@ import { openWaveformZoom,
   rememberChosenSession,
   chosenSessionId,
   documentAction,
+  prepareManuscriptForm,
 } from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 const openFolder = /^(Open folder|打开文件夹)$/;
 const transcription = /^(Transcription|转写)$/;
-const confirm = /^(Confirm|确认)$/;
+const confirm = /^(Confirm|确认|Create manuscript|创建文稿)$/;
 async function fixture(
   locale: 'en-US' | 'zh-CN',
   run: (ctx: {
@@ -216,14 +218,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await documentAction(page, /^(New text manuscript|新建文字稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
         .fill('Toolbar text');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
       await expect(actions.getByRole('button', { name: attach })).toBeVisible();
       await expect(actions.getByRole('button', { name: change })).toHaveCount(0);
       await expect(actions.getByRole('button', { name: unlink })).toHaveCount(0);
-      await expect(actions.getByRole('button', { name: paste })).toHaveCount(0);
-      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
       await expect(actions.getByRole('button', { name: paste })).toBeVisible();
       await expect(actions.getByRole('button', { name: reorder })).toHaveCount(0);
       await actions.getByRole('button', { name: paste }).focus();
@@ -311,10 +311,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await documentAction(page, /^(New text manuscript|新建文字稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
         .fill('1b7 writing');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
       await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
         page,
@@ -918,10 +917,9 @@ test('1b7 compact editor and wheel reach later text paragraphs', async () => {
     await documentAction(page, /^(New text manuscript|新建文字稿)$/);
     await page
       .getByRole('dialog')
-      .getByLabel(/^(Manuscript title|文稿标题)$/)
+      .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
       .fill('scroll draft');
     await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-    await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
     await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
     await page
       .locator('.timeline-annotation textarea')
@@ -985,11 +983,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     let folder = '';
     let app = await launch('1b7-empty', undefined, undefined, [], locale);
     try {
-      folder = await app.evaluate(
-        (main, title) =>
-          `${(main as unknown as { app: { getPath: (name: string) => string } }).app.getPath('documents')}/解语/${title}`,
-        title,
-      );
+      const parent = mkdtempSync(join(tmpdir(), 'jieyu-1b7-empty-'));
+      folder = join(parent, title);
       let page = await app.firstWindow();
       await page.setViewportSize({ width: 1600, height: 1000 });
       await page.getByRole('link', { name: transcription }).click();
@@ -1003,27 +998,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         empty.getByRole('button', { name: /^(Import recording…|导入录音…)$/ }),
       ).toBeVisible();
-      await app.evaluate((main) => {
-        const { dialog, ipcMain } = main as unknown as {
-          dialog: { showOpenDialog: () => Promise<unknown> };
-          ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> };
-        };
-        dialog.showOpenDialog = async () => {
-          throw new Error('new text must not open a folder picker');
-        };
-        const original = ipcMain._invokeHandlers.get('desktop:start-text-project');
-        if (!original) throw new Error('text project handler missing');
-        let dropped = false;
-        ipcMain._invokeHandlers.set('desktop:start-text-project', async (...args) => {
-          const result = await original(...args);
-          (globalThis as { flowSession?: unknown }).flowSession = result;
-          if (!dropped) {
-            dropped = true;
-            throw new Error('lost project-start reply');
-          }
-          return result;
-        });
-      });
       await empty.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).click();
       await page
         .getByRole('dialog')
@@ -1032,13 +1006,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .click();
       await expect(empty).toBeVisible();
       await empty.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).click();
+      await completeProjectCreation(page, app, folder.slice(0, folder.lastIndexOf('/')), title);
+      await prepareManuscriptForm(page);
+      await loseReply(app, 'manuscripts.createConfigured', true);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
         .fill(title);
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-      await expect(page.getByRole('alert')).toBeVisible();
-      await page.getByRole('button', { name: /^(Retry save|重试保存)$/ }).click();
+      const checkCreation=page.getByRole('button',{name:/^(Check save result|查询保存结果)$/});
+      await expect(checkCreation).toBeEnabled();
+      await app.evaluate(main=>{
+        const host=main as unknown as {ipcMain:{on(name:string,callback:(event:unknown,result:unknown)=>void):void}};
+        (globalThis as {unknownCreationClose?:string[]}).unknownCreationClose=[];
+        host.ipcMain.on('desktop:flush-close-result',(_event,result)=>(globalThis as {unknownCreationClose?:string[]}).unknownCreationClose?.push(String(result)));
+      });
+      const window=await app.browserWindow(page);
+      await window.evaluate(win=>win.close());
+      await expect.poll(()=>app.evaluate(()=>(globalThis as {unknownCreationClose?:string[]}).unknownCreationClose ?? [])).toContain('stay');
+      expect(await window.evaluate(win=>win.isDestroyed())).toBe(false);
+      await expect(checkCreation).toBeEnabled();
+      await faultState(app,true);
+      await checkCreation.click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       const session = await chosenSessionId(app);
       const manuscripts = await desktopCall<{ id: string; mediaId: string | null }[]>(
@@ -1049,18 +1038,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       );
       expect(manuscripts).toHaveLength(1);
       expect(manuscripts[0]!.mediaId).toBeNull();
-      expect(
-        await desktopCall(page, session, 'layers.list', { manuscriptId: manuscripts[0]!.id }),
-      ).toEqual([]);
+      expect(await desktopCall(page, session, 'layers.list', {manuscriptId: manuscripts[0]!.id})).toHaveLength(1);
       expect(await desktopCall(page, session, 'media.list', {})).toEqual([]);
-      await expect(
-        page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }),
-      ).toBeVisible();
       await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
       await expect(page.getByTestId('desktop-text-axis-status')).toHaveCount(0);
       await expect(page.getByTestId('desktop-zoom')).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath(`1b7-empty-start-${locale}.png`) });
-      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
       const emptyText = page.getByTestId('desktop-empty-text');
       await expect(emptyText).toBeVisible();
       await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
@@ -1124,10 +1107,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await documentAction(page, /^(New text manuscript|新建文字稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
         .fill('outside add');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
       await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
       await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -1263,9 +1245,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 test('1b7 Escape discards pending input while saved text is reverted by undo', async () => {
   await fixture('en-US', async ({ page, session }) => {
     await documentAction(page, /^(New text manuscript|新建文字稿)$/);
-    await page.getByRole('dialog').getByLabel('Manuscript title').fill('Escape save boundary');
+    await page.getByRole('dialog').getByLabel('Manuscript name (required)').fill('Escape save boundary');
     await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-    await page.getByRole('button', { name: 'Create transcription layer' }).click();
     await page.getByRole('button', { name: 'Add first paragraph' }).click();
     const editor = page.locator('.timeline-annotation textarea');
     await editor.fill('original');
@@ -1312,10 +1293,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await documentAction(page, /^(New text manuscript|新建文字稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
         .fill('selected untimed merge');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
       await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
       await page.getByRole('dialog').getByRole('textbox').fill('left\n\nmiddle\n\nright\n\ntail');
       await page
@@ -1389,10 +1369,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await documentAction(page, /^(New text manuscript|新建文字稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
         .fill('Mixed alignment layout');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
       const manuscript = (
         await desktopCall<{ id: string; title: Record<string, string> }[]>(
           page,
@@ -2334,10 +2313,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await documentAction(page, /^(New text manuscript|新建文字稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript title|文稿标题)$/)
+        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
         .fill('Fresh text scroll');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
-      await page.getByRole('button', { name: /^(Create transcription layer|新建转写层)$/ }).click();
       await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
       const dialog = page.getByRole('dialog');
       await dialog

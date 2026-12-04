@@ -1,9 +1,10 @@
+import { insertFixtureTranscription } from '../../test/desktopLayerFixture';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
-import { openProject } from './openProject';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { msToSec, secToMs } from './timeMs';
 
 const roots: string[] = [];
@@ -39,13 +40,7 @@ describe('timeMs', () => {
         'INSERT INTO manuscripts (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)',
       )
       .run('ms', '{"zh":"文稿"}', now, now);
-    opened.db
-      .prepare(
-        `INSERT INTO layers (
-          id, manuscript_id, key, name_json, tier_type, content_type, sort_order, created_at, updated_at
-        ) VALUES ('ly', 'ms', 'tx', '{}', 'time-aligned', 'transcription', 0, ?, ?)`,
-      )
-      .run(now, now);
+    insertFixtureTranscription(opened.db, 'ly', 'ms', now);
     opened.db
       .prepare(
         `INSERT INTO units (

@@ -19,8 +19,8 @@ import {
 import { createDesktopClient } from './client';
 import { createDefinition, readUnitValue, setUnitValue, updateDefinition } from './customFields';
 import { migrateDefinition, previewMigration } from './customFieldMigration';
-import { callDesktopSession } from './desktopCall';
-import { openProject } from './openProject';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { getAnalysisRoot, writeAnalysisRoot } from './units';
 

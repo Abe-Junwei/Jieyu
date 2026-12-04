@@ -1,3 +1,4 @@
+import { insertFixtureTranscription } from '../test/desktopLayerFixture';
 // @vitest-environment jsdom
 
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -199,11 +200,7 @@ function seedHost(dir: string): void {
   db.prepare(
     'INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
   ).run('ms1', '{"en":"Clip"}', 'm1', T, T);
-  db.prepare(
-    `INSERT INTO layers (
-      id, manuscript_id, key, name_json, tier_type, content_type, sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, '{"en":"Transcription"}', 'time-aligned', 'transcription', 0, ?, ?)`,
-  ).run('ly1', 'ms1', 'tx', T, T);
+  insertFixtureTranscription(db, 'ly1', 'ms1', T);
   db.prepare(
     'INSERT INTO units (id, layer_id, start_ms, end_ms, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
   ).run('u1', 'ly1', 0, 1000, 0, T, T);

@@ -1,3 +1,4 @@
+import type { DesktopTextDraft } from '../desktop/desktopTextDraft';
 import type { DraftResolution } from '../desktop/useDesktopDraftConflict';
 /**
  * The text draft guard tracks one opaque draft id. On the transcription page one unit shows a body
@@ -27,6 +28,7 @@ export function layerTextStore(
       textLayerId?: string,
       resolveDraft?: DraftResolution,
       notify?: boolean,
+      history?: Pick<DesktopTextDraft, 'groupId' | 'draftBasis'>,
     ) => Promise<TextSave>;
     persistTextDraft: (
       unitId: string,
@@ -36,18 +38,33 @@ export function layerTextStore(
     ) => Promise<unknown>;
     discardTextDraft: (unitId: string, textLayerId?: string) => Promise<unknown>;
     inspectTextSave: (
-      draft: { unitId: string; textLayerId?: string; text: string },
+      draft: {
+        unitId: string;
+        textLayerId?: string;
+        text: string;
+        draftBasis?: NonNullable<DesktopTextDraft['draftBasis']>;
+      },
       operationId: string,
     ) => Promise<'committed' | 'not-submitted' | 'conflict'>;
   },
   notify = true,
 ) {
   return {
-    save: (
-      draft: { unitId: string; text: string; resolveDraft?: DraftResolution },
-      operationId: string,
-    ) => {
+    save: (draft: DesktopTextDraft, operationId: string) => {
       const { unitId, textLayerId } = splitTextKey(draft.unitId);
+      if (draft.groupId !== undefined || draft.draftBasis !== undefined)
+        return read.saveText(
+          unitId,
+          draft.text,
+          operationId,
+          textLayerId,
+          draft.resolveDraft,
+          notify,
+          {
+            ...(draft.groupId ? { groupId: draft.groupId } : {}),
+            ...(draft.draftBasis ? { draftBasis: draft.draftBasis } : {}),
+          },
+        );
       if (!notify)
         return read.saveText(
           unitId,
@@ -76,8 +93,15 @@ export function layerTextStore(
           ? read.discardTextDraft(unitId)
           : read.discardTextDraft(unitId, textLayerId);
       },
-      inspect: (draft: { unitId: string; text: string }, operationId: string) =>
-        read.inspectTextSave({ ...splitTextKey(draft.unitId), text: draft.text }, operationId),
+      inspect: (draft: DesktopTextDraft, operationId: string) =>
+        read.inspectTextSave(
+          {
+            ...splitTextKey(draft.unitId),
+            text: draft.text,
+            ...(draft.draftBasis ? { draftBasis: draft.draftBasis } : {}),
+          },
+          operationId,
+        ),
     },
   };
 }

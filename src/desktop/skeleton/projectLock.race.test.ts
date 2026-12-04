@@ -10,6 +10,24 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('does not recreate a missing project folder when opening an existing project', () => {
+  const parent = mkdtempSync(join(tmpdir(), 'jieyu-existing-lock-'));
+  const folder = join(parent, 'missing');
+  try {
+    expect(() => tryAcquireProjectLock(folder, { createFolder: false })).toThrow();
+    expect(fs.existsSync(folder)).toBe(false);
+    fs.mkdirSync(folder);
+    expect(tryAcquireProjectLock(folder, { createFolder: false })).toEqual({ ok: true });
+    expect(tryAcquireProjectLock(folder, { createFolder: false })).toEqual({
+      ok: false,
+      reason: 'busy',
+    });
+  } finally {
+    releaseAllProjectLocks();
+    rmSync(parent, { recursive: true, force: true });
+  }
+});
+
 it('does not take a lock that is still waiting for its owner file', () => {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-fix-owner-'));
   const mkdir = fs.mkdirSync.bind(fs);

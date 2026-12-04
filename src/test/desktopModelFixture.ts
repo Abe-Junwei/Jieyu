@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { callDesktopSession } from '../db/desktop/desktopCall';
+import { callDesktopFixture as callDesktopSession } from './desktopLayerFixture';
 import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
 import { grantTranscriptionModel } from '../desktop/projectTranscription';
 const roots: string[] = [];

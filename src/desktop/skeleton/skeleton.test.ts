@@ -13,7 +13,12 @@ import { sliceForRange } from './mediaRange';
 import { packagedPageFile } from './packagedPage';
 import { openProjectFolder } from './openProject';
 import { writeProbeAndReadBack } from './probeStore';
-import { PROJECT_LOCK_NAME, PROJECT_LOCK_STALE_MS, releaseAllProjectLocks } from './projectLock';
+import {
+  PROJECT_LOCK_NAME,
+  PROJECT_LOCK_STALE_MS,
+  releaseAllProjectLocks,
+  releaseProjectLock,
+} from './projectLock';
 import { syncFolderWarning } from './syncFolder';
 import {
   USER_DATA_DIRS,
@@ -21,7 +26,8 @@ import {
   projectBackupDir,
   projectBackupKey,
 } from './userDataLayout';
-import { listDailyBackupDays } from '../../db/desktop/dailyBackup';
+import { listDailyBackupDays, saveDailyProjectBackup } from '../../db/desktop/dailyBackup';
+import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
 
 const temps: string[] = [];
 
@@ -178,7 +184,18 @@ describe('desktop skeleton', () => {
     expect(opened.backupDir).toBe(projectBackupDir(userData, folder));
     expect(path.basename(opened.backupDir!)).toBe(projectBackupKey(folder));
     expect(path.basename(opened.backupDir!)).not.toBe('shared-name');
-    fs.writeFileSync(path.join(opened.backupDir!, '2026-10-29.jym'), Buffer.from('day'));
+    releaseProjectLock(folder);
+    const project = openConfiguredFixture(folder);
+    try {
+      saveDailyProjectBackup({
+        db: project.db,
+        folder,
+        backupDir: opened.backupDir!,
+        now: new Date(2026, 9, 29, 12),
+      });
+    } finally {
+      project.close();
+    }
     expect(listDailyBackupDays(projectBackupDir(userData, folder))).toEqual(['2026-10-29']);
     expect(listDailyBackupDays(path.join(userData, 'backups', path.basename(folder)))).toEqual([]);
   });

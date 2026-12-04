@@ -1,0 +1,623 @@
+/** Full candidate-37 domain transactions; no format cutover or filesystem publication is claimed. */
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, expect, it } from 'vitest';
+import { createConfiguredProject, configuredProjectDigest } from './projectCreation';
+import { openProject } from './openProject';
+import { getProjectIdentity } from './projectIdentity';
+import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import { callDesktopSession } from './desktopCall';
+import { createDesktopClient } from './client';
+import { createOrthography } from './catalog';
+import { listManuscripts } from './manuscripts';
+import type { ConfiguredManuscriptInput, ConfiguredManuscriptResult } from './projectCreation';
+
+const roots: string[] = [];
+const projects: ReturnType<typeof openProject>[] = [];
+afterEach(() => {
+  resetDesktopSessions();
+  for (const project of projects.splice(0)) project.close();
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+function empty() {
+  const folder = mkdtempSync(join(tmpdir(), 'jieyu-configured-'));
+  roots.push(folder);
+  const project = openProject(folder);
+  projects.push(project);
+  return { folder, project, db: project.db };
+}
+function projectRequest(folder: string) {
+  return {
+    operationId: 'project-create',
+    projectId: 'host-project-id',
+    authorizedTarget: folder,
+    title: { und: ' Cafe\u0301 ' },
+    objectLanguages: [{ languageId: 'karang' }, { languageId: 'english-draft' }],
+    workingLanguages: [{ languageId: 'english-draft' }],
+    newLanguages: [
+      { draftId: 'karang', definition: { name: { und: 'Karang' }, sourceType: 'user-custom' } },
+      {
+        draftId: 'english-draft',
+        definition: { name: { en: 'English' }, sourceType: 'built-in-reviewed', iso6393: ' ENG ' },
+      },
+    ],
+  };
+}
+function openConfigured() {
+  const item = empty();
+  const request = projectRequest(item.folder);
+  const created = createConfiguredProject(item.db, request);
+  item.project.close();
+  projects.splice(projects.indexOf(item.project), 1);
+  const { sessionId } = openDesktopSession(item.folder, [item.folder]);
+  return { folder: item.folder, sessionId, db: requireDesktopSession(sessionId).db, created };
+}
+function manuscriptRequest(
+  item: ReturnType<typeof openConfigured>,
+): Omit<ConfiguredManuscriptInput, 'operationId' | 'encodingVersion'> {
+  return {
+    title: { und: ' Text ' },
+    mode: 'text',
+    mediaId: null,
+    layerName: { und: 'Transcription' },
+    defaultLanguageId: 'karang',
+    objectLanguages: item.created.objectLanguages,
+    workingLanguages: item.created.workingLanguages,
+    newLanguages: [],
+    fieldValues: {},
+    layerFieldValues: {},
+  };
+}
+function count(db: ReturnType<typeof openProject>['db'], table: string): number {
+  return (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
+}
+
+it('reads candidate-37 configured role lists and revisions through the unified overview and after reopen', async () => {
+  const item = openConfigured();
+  const client = createDesktopClient({
+    desktopCall: async (id, method, input) => callDesktopSession(id, method, input),
+  });
+  const request = manuscriptRequest(item);
+  const orthography = await client.createOrthography(item.sessionId, {
+    languageId: 'karang',
+    name: { und: 'Karang spelling' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const made = await client.createConfiguredManuscript(
+    item.sessionId,
+    {
+      ...request,
+      objectLanguages: [...request.objectLanguages]
+        .reverse()
+        .map((entry) =>
+          entry.languageId === 'karang' ? { ...entry, orthographyId: orthography.id } : entry,
+        ),
+    },
+    'overview-configured',
+  );
+  const result = await client.getProjectOverview(item.sessionId);
+  expect(result.project.metadataRevision).toBe(0);
+  expect(result.project.languages?.object.map((entry) => entry.languageId)).toEqual(
+    item.created.objectLanguages.map((entry) => entry.languageId),
+  );
+  expect(result.project.languages?.object[0]).toMatchObject({
+    name: { und: 'Karang' },
+    iso6393: null,
+  });
+  const summary = result.manuscripts.find((entry) => entry.id === made.manuscript.id)!;
+  expect(summary).toMatchObject({
+    kind: 'text',
+    metadataRevision: 0,
+    progress: { state: 'known', layerId: made.layer.id, total: 0, percent: null },
+  });
+  expect(summary.languages?.object.map((entry) => entry.languageId)).toEqual(
+    [...request.objectLanguages].reverse().map((entry) => entry.languageId),
+  );
+  expect(summary.languages?.object.find((entry) => entry.languageId === 'karang')).toMatchObject({
+    orthographyId: orthography.id,
+    orthographyName: { und: 'Karang spelling' },
+  });
+  expect(result.project.languages?.object[0]?.orthographyId).toBeNull();
+  await client.reopen(item.sessionId);
+  expect(await client.getProjectOverview(item.sessionId)).toEqual(result);
+});
+
+it('creates only the configured project and language lists with the host identity and matching receipt digest', () => {
+  const item = empty();
+  const input = projectRequest(item.folder);
+  const result = createConfiguredProject(item.db, input);
+  expect(result.project).toMatchObject({ id: input.projectId, title: { und: 'Café' } });
+  expect(result.metadataRevision).toBe(0);
+  expect(result.objectLanguages.map((row) => row.languageId)).toEqual([
+    'karang',
+    result.workingLanguages[0]!.languageId,
+  ]);
+  expect(result.workingLanguages[0]?.languageId).not.toBe('english-draft');
+  expect(count(item.db, 'manuscripts')).toBe(0);
+  expect(readFileSync(join(item.folder, 'project.sqlite')).includes(Buffer.from(item.folder))).toBe(
+    false,
+  );
+  expect(
+    item.db.prepare('SELECT project_id,manuscript_id,digest,result_json FROM edit_receipts').get(),
+  ).toEqual({
+    project_id: input.projectId,
+    manuscript_id: null,
+    digest: configuredProjectDigest(input),
+    result_json: JSON.stringify(result),
+  });
+  expect(
+    JSON.stringify(item.db.prepare('SELECT result_json FROM edit_receipts').all()),
+  ).not.toContain(item.folder);
+  expect(createConfiguredProject(item.db, { ...input, title: { und: 'Café' } })).toEqual(result);
+  expect(createConfiguredProject(item.db, { ...input, title: { en: '  ', und: 'Café' } })).toEqual(
+    result,
+  );
+  expect(() =>
+    createConfiguredProject(item.db, {
+      ...input,
+      objectLanguages: [...input.objectLanguages].reverse(),
+    }),
+  ).toThrow('operation id conflict');
+  expect(() => createConfiguredProject(item.db, { ...input, title: { und: 'Changed' } })).toThrow(
+    'operation id conflict',
+  );
+  expect(() =>
+    createConfiguredProject(item.db, { ...input, authorizedTarget: `${item.folder}-other` }),
+  ).toThrow('operation id conflict');
+  expect(() => createConfiguredProject(item.db, { ...input, projectId: 'other-project' })).toThrow(
+    'operation id conflict',
+  );
+  expect(
+    createConfiguredProject(item.db, Object.fromEntries(Object.entries(input).reverse())),
+  ).toEqual(result);
+  expect(() => createConfiguredProject(item.db, { ...input, operationId: 'another' })).toThrow(
+    'already initialized',
+  );
+  item.project.close();
+  projects.splice(projects.indexOf(item.project), 1);
+  const reopened = openProject(item.folder);
+  projects.push(reopened);
+  expect(getProjectIdentity(reopened.db)).toEqual(result.project);
+  expect(createConfiguredProject(reopened.db, input)).toEqual(result);
+  expect(count(reopened.db, 'languages')).toBe(2);
+  reopened.db
+    .prepare('UPDATE project SET title_json=?,metadata_revision=metadata_revision+1')
+    .run(JSON.stringify({ und: 'Later name' }));
+  expect(createConfiguredProject(reopened.db, input)).toEqual(result);
+  expect(getProjectIdentity(reopened.db)?.title).toEqual({ und: 'Later name' });
+  expect(reopened.db.prepare('SELECT metadata_revision FROM project').get()).toEqual({
+    metadata_revision: 1,
+  });
+});
+
+it('rolls back identity, inline catalog, both lists and receipt together after a late failure', () => {
+  const item = empty();
+  const input = projectRequest(item.folder);
+  item.db.exec(
+    "CREATE TRIGGER fail_creation BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'late receipt failure'); END;",
+  );
+  expect(() => createConfiguredProject(item.db, input)).toThrow('late receipt failure');
+  for (const table of [
+    'project',
+    'languages',
+    'language_display_names',
+    'language_catalog_history',
+    'project_languages',
+    'edit_receipts',
+  ])
+    expect(count(item.db, table)).toBe(0);
+  item.db.exec('DROP TRIGGER fail_creation');
+  expect(createConfiguredProject(item.db, input).project.id).toBe(input.projectId);
+});
+
+it('requires nonempty names and both roles, rejects duplicate or unresolved choices and keeps an empty staging DB', () => {
+  const item = empty();
+  const input = projectRequest(item.folder);
+  for (const patch of [
+    { title: {} },
+    { title: { und: ' ' } },
+    { objectLanguages: [] },
+    { workingLanguages: [] },
+    { objectLanguages: [{ languageId: 'karang' }, { languageId: 'karang' }] },
+    { workingLanguages: [{ languageId: 'missing' }] },
+    {
+      newLanguages: [
+        ...input.newLanguages,
+        { draftId: 'unused', definition: { name: { und: 'Unused' }, sourceType: 'user-custom' } },
+      ],
+    },
+    { newLanguages: [input.newLanguages[0], input.newLanguages[0]] },
+    { projectId: '' },
+    { authorizedTarget: '' },
+    { unexpected: true },
+  ]) {
+    expect(() => createConfiguredProject(item.db, { ...input, ...patch })).toThrow();
+    expect(count(item.db, 'project')).toBe(0);
+    expect(count(item.db, 'languages')).toBe(0);
+  }
+});
+
+it('creates text manuscripts through the registered operation, with one multilingual layer and no invented segments', async () => {
+  const item = openConfigured();
+  const api = createDesktopClient({
+    desktopCall: async (id, method, args) => callDesktopSession(id, method, args),
+  });
+  const input = manuscriptRequest(item);
+  const result = await api.createConfiguredManuscript(item.sessionId, input, 'text-create');
+  expect(result.mode).toBe('text');
+  expect(result.manuscript).toMatchObject({ title: { und: 'Text' }, mediaId: null });
+  expect(result.layer).toMatchObject({ languageId: 'karang', contentType: 'transcription' });
+  expect(result.metadataRevision).toBe(0);
+  expect(count(item.db, 'layers')).toBe(1);
+  expect(count(item.db, 'units')).toBe(0);
+  expect(
+    item.db.prepare('SELECT language_id FROM layer_languages ORDER BY sort_order').all(),
+  ).toEqual(input.objectLanguages.map((row) => ({ language_id: row.languageId })));
+  expect(listManuscripts(item.db)).toEqual([
+    expect.objectContaining({ id: result.manuscript.id, textOrigin: true }),
+  ]);
+  expect(await api.createConfiguredManuscript(item.sessionId, input, 'text-create')).toEqual(
+    result,
+  );
+  expect(() =>
+    callDesktopSession(item.sessionId, 'manuscripts.createConfigured', {
+      ...input,
+      operationId: 'text-create',
+      title: { und: 'Other' },
+    }),
+  ).toThrow('operation id conflict');
+  resetDesktopSessions();
+  const again = openDesktopSession(item.folder, [item.folder]);
+  expect(await api.createConfiguredManuscript(again.sessionId, input, 'text-create')).toEqual(
+    result,
+  );
+  expect(listManuscripts(requireDesktopSession(again.sessionId).db)[0]?.textOrigin).toBe(true);
+});
+
+it('recovers a lost response through inspection without registering the inline language or creating the manuscript twice', async () => {
+  const item = openConfigured();
+  let lose = true;
+  const api = createDesktopClient({
+    desktopCall: async (id, method, args) => {
+      const result = callDesktopSession(id, method, args);
+      if (method === 'manuscripts.createConfigured' && lose) {
+        lose = false;
+        throw new Error('lost reply');
+      }
+      return result;
+    },
+  });
+  const input = {
+    ...manuscriptRequest(item),
+    objectLanguages: [{ languageId: 'local-new', orthographyId: null }],
+    defaultLanguageId: 'local-new',
+    newLanguages: [
+      {
+        draftId: 'local-new',
+        definition: { name: { und: 'New' }, sourceType: 'user-custom', glottocode: 'newl1234' },
+      },
+    ],
+  };
+  const result = await api.createConfiguredManuscript(item.sessionId, input, 'lost-response');
+  expect(result.layer.languageId).toBe(result.objectLanguages[0]?.languageId);
+  expect(result.layer.languageId).not.toBe('local-new');
+  expect(count(item.db, 'languages')).toBe(3);
+  expect(count(item.db, 'manuscripts')).toBe(1);
+  expect(count(item.db, 'language_catalog_history')).toBe(3);
+});
+
+it('reuses a registered recording without copying it and rolls back all rows for a missing recording', () => {
+  const item = openConfigured();
+  const body = Buffer.from('existing recording');
+  writeFileSync(join(item.folder, 'recording.wav'), body);
+  item.db
+    .prepare(
+      'INSERT INTO media (id,relpath,sha256,filename,duration,created_at) VALUES (?,?,?,?,?,?)',
+    )
+    .run('recording', 'recording.wav', 'aa', 'recording.wav', 1, 't');
+  const input = {
+    ...manuscriptRequest(item),
+    mode: 'recording',
+    mediaId: 'recording',
+    operationId: 'recording-create',
+  };
+  const result = callDesktopSession(
+    item.sessionId,
+    'manuscripts.createConfigured',
+    input,
+  ) as ConfiguredManuscriptResult;
+  expect(result.mode).toBe('recording');
+  expect(result.manuscript.mediaId).toBe('recording');
+  expect(listManuscripts(item.db)[0]?.textOrigin).toBeUndefined();
+  expect(count(item.db, 'media')).toBe(1);
+  expect(readFileSync(join(item.folder, 'recording.wav'))).toEqual(body);
+  expect(() =>
+    callDesktopSession(item.sessionId, 'manuscripts.createConfigured', {
+      ...input,
+      operationId: 'missing',
+      mediaId: 'missing',
+      objectLanguages: [{ languageId: 'new-failure' }],
+      defaultLanguageId: 'new-failure',
+      newLanguages: [
+        {
+          draftId: 'new-failure',
+          definition: { name: { und: 'Fail' }, sourceType: 'user-custom' },
+        },
+      ],
+    }),
+  ).toThrow('media is missing');
+  expect(count(item.db, 'languages')).toBe(2);
+  expect(count(item.db, 'manuscripts')).toBe(1);
+  expect(count(item.db, 'layers')).toBe(1);
+});
+
+it('validates orthography ownership per role and keeps the layer copy independent of project and working choices', () => {
+  const item = openConfigured();
+  const first = createOrthography(item.db, {
+    languageId: 'karang',
+    name: { und: 'First' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const second = createOrthography(item.db, {
+    languageId: 'karang',
+    name: { und: 'Second' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  });
+  const input = {
+    ...manuscriptRequest(item),
+    objectLanguages: [{ languageId: 'karang', orthographyId: first.id }],
+    workingLanguages: [{ languageId: 'karang', orthographyId: second.id }],
+    operationId: 'orthographies',
+  };
+  const result = callDesktopSession(
+    item.sessionId,
+    'manuscripts.createConfigured',
+    input,
+  ) as ConfiguredManuscriptResult;
+  expect(result.layer.orthographyId).toBe(first.id);
+  expect(result.workingLanguages[0]?.orthographyId).toBe(second.id);
+  expect(
+    item.db
+      .prepare(
+        "SELECT orthography_id FROM project_languages WHERE role='object' AND language_id='karang'",
+      )
+      .get(),
+  ).toEqual({ orthography_id: null });
+  expect(() =>
+    callDesktopSession(item.sessionId, 'manuscripts.createConfigured', {
+      ...input,
+      operationId: 'wrong-orthography',
+      workingLanguages: [
+        { languageId: item.created.workingLanguages[0]!.languageId, orthographyId: first.id },
+      ],
+    }),
+  ).toThrow('orthography language does not match');
+  expect(count(item.db, 'manuscripts')).toBe(1);
+});
+
+it('rolls back new catalog and manuscript rows when layer or receipt persistence fails', () => {
+  const item = openConfigured();
+  const input = {
+    ...manuscriptRequest(item),
+    objectLanguages: [{ languageId: 'new-language', orthographyId: null }],
+    defaultLanguageId: 'new-language',
+    newLanguages: [
+      { draftId: 'new-language', definition: { name: { und: 'New' }, sourceType: 'user-custom' } },
+    ],
+    operationId: 'failure',
+  };
+  for (const table of ['layers', 'edit_receipts']) {
+    item.db.exec(
+      `CREATE TRIGGER fail_write BEFORE INSERT ON ${table} BEGIN SELECT RAISE(ABORT,'write failed'); END;`,
+    );
+    expect(() => callDesktopSession(item.sessionId, 'manuscripts.createConfigured', input)).toThrow(
+      'write failed',
+    );
+    expect(count(item.db, 'manuscripts')).toBe(0);
+    expect(count(item.db, 'manuscript_languages')).toBe(0);
+    expect(count(item.db, 'layers')).toBe(0);
+    expect(count(item.db, 'languages')).toBe(2);
+    expect(count(item.db, 'edit_receipts')).toBe(1);
+    item.db.exec('DROP TRIGGER fail_write');
+  }
+});
+
+it('rejects invalid default/mode/name/missing operation id and does not leak a draft into the project', () => {
+  const item = openConfigured();
+  const input = manuscriptRequest(item);
+  for (const patch of [
+    { defaultLanguageId: 'missing' },
+    { mode: 'text', mediaId: 'recording' },
+    { mode: 'recording', mediaId: null },
+    { layerName: {} },
+    { title: {} },
+    { objectLanguages: [] },
+    { workingLanguages: [] },
+    { unexpected: true },
+    { encodingVersion: 2 },
+  ])
+    expect(() =>
+      callDesktopSession(item.sessionId, 'manuscripts.createConfigured', {
+        ...input,
+        operationId: 'bad',
+        ...patch,
+      }),
+    ).toThrow();
+  expect(() => callDesktopSession(item.sessionId, 'manuscripts.createConfigured', input)).toThrow(
+    'operation id is required',
+  );
+  expect(count(item.db, 'manuscripts')).toBe(0);
+  expect(count(item.db, 'layers')).toBe(0);
+});
+
+it('rejects two draft identities resolving to the same catalog language instead of silently merging role members', () => {
+  const item = openConfigured();
+  const input = {
+    ...manuscriptRequest(item),
+    objectLanguages: [
+      { languageId: 'a', orthographyId: null },
+      { languageId: 'b', orthographyId: null },
+    ],
+    defaultLanguageId: 'a',
+    newLanguages: ['a', 'b'].map((draftId) => ({
+      draftId,
+      definition: { name: { und: 'English' }, sourceType: 'built-in-reviewed', iso6393: 'eng' },
+    })),
+    operationId: 'duplicate-resolution',
+  };
+  expect(() => callDesktopSession(item.sessionId, 'manuscripts.createConfigured', input)).toThrow(
+    'language is duplicated in role',
+  );
+  expect(count(item.db, 'languages')).toBe(2);
+  expect(count(item.db, 'manuscripts')).toBe(0);
+});
+
+it('keeps same-name code-less registrations distinct through manuscript and layer creation', () => {
+  const item = openConfigured();
+  const input = {
+    ...manuscriptRequest(item),
+    objectLanguages: ['x', 'y'].map((languageId) => ({ languageId, orthographyId: null })),
+    defaultLanguageId: 'x',
+    newLanguages: ['x', 'y'].map((draftId) => ({
+      draftId,
+      definition: { name: { und: 'Same name' }, sourceType: 'user-custom' },
+    })),
+    operationId: 'distinct-identities',
+  };
+  const result = callDesktopSession(
+    item.sessionId,
+    'manuscripts.createConfigured',
+    input,
+  ) as ConfiguredManuscriptResult;
+  expect(result.objectLanguages.map((row) => row.languageId)).toEqual(['x', 'y']);
+  expect(result.layer.languageId).toBe('x');
+  expect(count(item.db, 'languages')).toBe(4);
+});
+
+it('rejects non-JSON custom values before hashing rather than colliding with omitted fields', () => {
+  const item = empty();
+  const input = projectRequest(item.folder);
+  const cycle: Record<string, unknown> = {};
+  cycle.self = cycle;
+  for (const value of [
+    undefined,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    new Date(),
+    [undefined],
+    cycle,
+  ])
+    expect(() => configuredProjectDigest({ ...input, fieldValues: { value } })).toThrow(
+      'creation field values must be JSON',
+    );
+  expect(count(item.db, 'project')).toBe(0);
+});
+
+it('registers selected orthography drafts atomically and preserves empty-list encoding-v1 digests', () => {
+  const item = empty();
+  const input = projectRequest(item.folder);
+  expect(configuredProjectDigest({ ...input, newOrthographies: [] })).toBe(
+    configuredProjectDigest(input),
+  );
+  const configured = {
+    ...input,
+    objectLanguages: [{ languageId: 'karang', orthographyId: 'spelling' }],
+    newOrthographies: [
+      {
+        draftId: 'spelling',
+        definition: {
+          languageId: 'karang',
+          name: { und: 'Karang spelling' },
+          scriptTag: 'Latn',
+          sourceType: 'user-custom',
+        },
+      },
+    ],
+  };
+  const result = createConfiguredProject(item.db, configured);
+  const id = result.objectLanguages[0]!.orthographyId;
+  expect(id).not.toBe('spelling');
+  expect(
+    item.db.prepare('SELECT language_id,name_json FROM orthographies WHERE id=?').get(id),
+  ).toEqual({ language_id: 'karang', name_json: JSON.stringify({ und: 'Karang spelling' }) });
+  expect(createConfiguredProject(item.db, configured)).toEqual(result);
+  expect(item.db.prepare('SELECT COUNT(*) AS n FROM orthographies').get()).toEqual({ n: 1 });
+});
+it('rolls back all creation rows when a new orthography belongs to another selected language', () => {
+  const item = empty();
+  const input = projectRequest(item.folder);
+  expect(() =>
+    createConfiguredProject(item.db, {
+      ...input,
+      objectLanguages: [{ languageId: 'karang', orthographyId: 'spelling' }],
+      newOrthographies: [
+        {
+          draftId: 'spelling',
+          definition: {
+            languageId: 'english-draft',
+            name: { und: 'Spelling' },
+            scriptTag: 'Latn',
+            sourceType: 'user-custom',
+          },
+        },
+      ],
+    }),
+  ).toThrow('orthography language does not match');
+  for (const table of [
+    'project',
+    'languages',
+    'orthographies',
+    'project_languages',
+    'edit_receipts',
+  ])
+    expect(count(item.db, table)).toBe(0);
+});
+
+it('creates an explicit starting-layer subset with its own orthography and rejects defaults outside that subset', () => {
+  const item = openConfigured();
+  const input = {
+    ...manuscriptRequest(item),
+    operationId: 'subset',
+    layerLanguages: [{ languageId: 'karang', orthographyId: 'spelling' }],
+    newOrthographies: [
+      {
+        draftId: 'spelling',
+        definition: {
+          languageId: 'karang',
+          name: { und: 'Layer spelling' },
+          scriptTag: 'Latn',
+          sourceType: 'user-custom',
+        },
+      },
+    ],
+  };
+  const created = callDesktopSession(
+    item.sessionId,
+    'manuscripts.createConfigured',
+    input,
+  ) as ConfiguredManuscriptResult;
+  const members = item.db
+    .prepare('SELECT language_id,orthography_id FROM layer_languages WHERE layer_id=?')
+    .all(created.layer.id) as { language_id: string; orthography_id: string }[];
+  expect(members).toHaveLength(1);
+  expect(members[0]!.language_id).toBe('karang');
+  expect(
+    item.db
+      .prepare('SELECT name_json FROM orthographies WHERE id=?')
+      .get(members[0]!.orthography_id),
+  ).toEqual({ name_json: '{"und":"Layer spelling"}' });
+  expect(created.objectLanguages).toHaveLength(2);
+  const before = count(item.db, 'manuscripts');
+  expect(() =>
+    callDesktopSession(item.sessionId, 'manuscripts.createConfigured', {
+      ...input,
+      operationId: 'outside',
+      defaultLanguageId: item.created.objectLanguages[1]!.languageId,
+    }),
+  ).toThrow('layer language');
+  expect(count(item.db, 'manuscripts')).toBe(before);
+});

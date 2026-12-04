@@ -36,12 +36,12 @@ it('keeps rejected input, explains media bounds and allows a corrected retry', a
   const notice = await screen.findByRole('alert');
   expect(notice.textContent).toMatch(/recording/);
   expect(notice.closest('.transcription-toast')).toBeTruthy();
-  expect(screen.getByRole('dialog').contains(notice)).toBe(false);
+  expect(screen.getByRole('dialog').contains(notice)).toBe(true);
   expect((screen.getByLabelText('End') as HTMLInputElement).value).toBe('99');
   fireEvent.change(screen.getByLabelText('End'), { target: { value: '2' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save time' }));
   await waitFor(() => expect(save).toHaveBeenLastCalledWith(1000, 2000));
-  expect(screen.getByRole('dialog').querySelector('[role=alert]')).toBeNull();
+  expect(screen.getByRole('dialog').querySelector('.dialog-body [role=alert]')).toBeNull();
 });
 
 it('reports a committed save separately when refresh fails', async () => {

@@ -171,7 +171,17 @@ test.describe('Batch 3 JYB | 第三批 JYB 整库备份', () => {
 
     const dialog = await openJybImportDialog(page, jyb);
     await expect(dialog.getByTestId('jyb-media-chip')).toContainText(/不含音频|without audio/i);
-    await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+    const cancel = dialog.getByRole('button', { name: /^(Cancel|取消)$/ });
+    await dialog.locator('.transcription-toast').evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished));
+    });
+    const toast = await dialog.locator('.transcription-toast').boundingBox();
+    const action = await cancel.boundingBox();
+    expect(toast).not.toBeNull();
+    expect(action).not.toBeNull();
+    expect(toast!.y + toast!.height).toBeLessThanOrEqual(action!.y);
+    await page.screenshot({ path: test.info().outputPath('modal-toast-above-actions.png') });
+    await cancel.click();
     await expect(dialog).toBeHidden();
   });
 

@@ -1,3 +1,4 @@
+import { insertFixtureTranscription } from '../../test/desktopLayerFixture';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PROJECT_LOCK_NAME, releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
 import { applyAnalysis } from './analysis';
 import { saveLexemeEntry, linkSense, removeSense } from './lexicon';
-import { openProject } from './openProject';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { resetDesktopSessions } from './projectSession';
 import { countActiveLexemeLinks, readGraphReferences, readLexemeLinks } from './referenceState';
 import { getAnalysisRoot, updateUnitText, writeAnalysisRoot } from './units';
@@ -241,11 +242,7 @@ function seedUnit(db: InstanceType<typeof Database>): void {
   db.prepare(
     'INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
   ).run('ms1', '{"en":"Clip"}', 'm1', T, T);
-  db.prepare(
-    `INSERT INTO layers (
-      id, manuscript_id, key, name_json, tier_type, content_type, sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, '{"en":"Transcription"}', 'time-aligned', 'transcription', 0, ?, ?)`,
-  ).run('ly1', 'ms1', 'tx', T, T);
+  insertFixtureTranscription(db, 'ly1', 'ms1', T);
   db.prepare(
     'INSERT INTO units (id, layer_id, start_ms, end_ms, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)',
   ).run('u1', 'ly1', 0, 1, T, T);

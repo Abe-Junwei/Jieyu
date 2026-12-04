@@ -54,6 +54,9 @@ export function useFocusTrap(
     (e: KeyboardEvent) => {
       if (!active || !containerRef.current) return;
       if (e.defaultPrevented || e.isComposing) return;
+      // A portal dialog/menu owns its keys; an underlying drawer must not consume them.
+      const target = e.target === document ? document.activeElement : e.target;
+      if (target instanceof Node && !containerRef.current.contains(target)) return;
 
       // Escape to close. Read the latest callback so typing in the dialog
       // does not rebuild this listener and re-run the initial focus effect.

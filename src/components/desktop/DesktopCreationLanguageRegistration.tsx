@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import { newCatalogUuid as uuid } from '../../services/projectCatalogScope';
+import { ModalPanel } from '../ui/ModalPanel';
+import { FormField } from '../ui/FormField';
+import { PanelButton } from '../ui/PanelButton';
+import { useToast } from '../../contexts/ToastContext';
+import { t, useLocale } from '../../i18n';
+import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
+export function DesktopCreationLanguageRegistration({
+  onClose,
+  onSave,
+}: {
+  onClose: () => void;
+  onSave: (language: CreationCatalogLanguage) => void;
+}) {
+  const locale = useLocale();
+  const { showToast } = useToast();
+  const [name, setName] = useState('');
+  const [iso, setIso] = useState('');
+  const save = () => {
+    const label = name.trim().normalize('NFC');
+    const code = iso.trim().toLowerCase();
+    if (!label || (code && !/^[a-z]{3}$/.test(code))) {
+      showToast(t(locale, 'app.creation.registerInvalid'), 'error');
+      return;
+    }
+    onSave({
+      draftId: code ? `catalog:${code}` : uuid(),
+      label,
+      english: label,
+      iso6393: code || null,
+      orthographies: [],
+      definition: {
+        name: { und: label },
+        ...(code ? { iso6393: code } : {}),
+        sourceType: 'user-custom',
+      },
+    });
+  };
+  return (
+    <ModalPanel
+      isOpen
+      onClose={onClose}
+      title={t(locale, 'app.creation.registerTitle')}
+      closeLabel={t(locale, 'app.dashboard.close')}
+      className="desktop-creation-dialog"
+      titleClassName="creation-dialog-title"
+      headerClassName="creation-dialog-header"
+      bodyClassName="creation-dialog-body"
+      footerClassName="creation-dialog-footer"
+      footer={
+        <>
+          <PanelButton variant="ghost" onClick={onClose}>
+            {t(locale, 'app.dashboard.cancel')}
+          </PanelButton>
+          <PanelButton variant="primary" onClick={save}>
+            {t(locale, 'app.creation.registerTitle')}
+          </PanelButton>
+        </>
+      }
+    >
+      <FormField label={t(locale, 'app.creation.languageName')} htmlFor="creation-language-name">
+        <input
+          id="creation-language-name"
+          autoFocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </FormField>
+      <FormField label={t(locale, 'app.creation.iso')} htmlFor="creation-language-iso">
+        <input
+          id="creation-language-iso"
+          value={iso}
+          onChange={(event) => setIso(event.target.value)}
+        />
+      </FormField>
+      <p className="creation-hint">{t(locale, 'app.creation.registerHint')}</p>
+    </ModalPanel>
+  );
+}

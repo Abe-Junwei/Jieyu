@@ -10,6 +10,7 @@ declare module 'better-sqlite3' {
   }
 
   export interface Database {
+    readonly inTransaction: boolean;
     exec(source: string): this;
     prepare(source: string): Statement;
     transaction<F extends (...args: never[]) => unknown>(fn: F): F;

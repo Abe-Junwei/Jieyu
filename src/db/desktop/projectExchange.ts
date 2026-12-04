@@ -15,6 +15,12 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { openProject } from './openProject';
 import { assertZipBounded } from './zipBounds';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
+import {
+  insertProjectPayload,
+  assertCurrentProjectPayload,
+  projectTableNames,
+  projectColumnNames,
+} from './projectExchangePayload';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 type Row = Record<string, unknown>;
@@ -44,7 +50,6 @@ const SHARED_FIELD_TARGETS = new Set([
   'orthography',
   'orthography-bridge',
 ]);
-const DEFERRED_COLUMNS = ['deleted_at', 'retain_until', 'reminder_shown_at'] as const;
 
 interface Scope {
   wanted: Set<string>;
@@ -142,6 +147,18 @@ export function exportDesktopManuscriptJyt(
   return pack(filterManuscripts(snapshot(db), selected), selected, null, null, null);
 }
 
+/** Fail closed before replacing or pruning a file in the current-format backup group. */
+export function isCurrentDesktopBackup(bytes: Uint8Array): boolean {
+  try {
+    const parsed = readPackage(bytes);
+    if (parsed.kind !== 'jym') return false;
+    assertCurrentProjectPayload(parsed.tables);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function importDesktopJyt(folder: string, bytes: Uint8Array): void {
   installPackage(folder, bytes, 'jyt');
 }
@@ -180,7 +197,7 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
     }
     const project = openProject(folder);
     try {
-      insertPayload(project.db, parsed.tables);
+      insertProjectPayload(project.db, parsed.tables);
     } catch (error) {
       try {
         project.close();
@@ -200,7 +217,7 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
 
 function snapshot(db: SqliteDatabase): Record<string, Row[]> {
   const tables: Record<string, Row[]> = {};
-  for (const name of tableNames(db)) tables[name] = selectAll(db, name);
+  for (const name of projectTableNames(db)) tables[name] = selectAll(db, name);
   return tables;
 }
 
@@ -240,6 +257,8 @@ function filterManuscripts(
 }
 
 function keepRow(name: string, row: Row, scope: Scope): boolean {
+  if (name === 'edit_receipts')
+    return row.manuscript_id != null && scope.wanted.has(String(row.manuscript_id));
   if (name === 'manuscripts') return scope.wanted.has(String(row.id));
   if (name === 'media') return scope.mediaIds.has(String(row.id));
   if (name === 'token_lexeme_links') {
@@ -433,115 +452,8 @@ function checkMediaBytes(rows: Row[], media: Map<string, Uint8Array>): void {
   if (seen.size !== media.size) throw new Error('desktop package is unreadable');
 }
 
-function insertPayload(db: SqliteDatabase, tables: Record<string, Row[]>): void {
-  const known = new Set(tableNames(db));
-  for (const name of Object.keys(tables)) {
-    if (!known.has(name)) throw new Error('desktop package table is unsupported');
-  }
-  const order = insertOrder(db, Object.keys(tables));
-  const write = db.transaction(() => {
-    db.exec('PRAGMA defer_foreign_keys = ON');
-    const deferred: Array<{ table: string; row: Row }> = [];
-    for (const name of order) {
-      const cols = columnNames(db, name);
-      for (const row of tables[name] ?? []) {
-        if (
-          Object.keys(row).length !== cols.length ||
-          cols.some((col) => !Object.prototype.hasOwnProperty.call(row, col))
-        ) {
-          throw new Error('desktop package table shape is unsupported');
-        }
-        const storing = { ...row };
-        if (name === 'unit_texts') {
-          const unitId = storing.unit_id;
-          const layerId = storing.layer_id;
-          const role = storing.role;
-          if (
-            typeof unitId !== 'string' ||
-            typeof layerId !== 'string' ||
-            typeof role !== 'string'
-          ) {
-            throw new Error('desktop package is unreadable');
-          }
-          const existing = db
-            .prepare(
-              'SELECT COUNT(*) AS n FROM unit_texts WHERE unit_id = ? AND layer_id = ? AND role = ?',
-            )
-            .get(unitId, layerId, role) as { n: number };
-          if (existing.n !== 0) throw new Error('unit text role is duplicated');
-        }
-        if (name === 'manuscripts' || name === 'media') {
-          deferred.push({ table: name, row });
-          for (const col of DEFERRED_COLUMNS) storing[col] = null;
-        }
-        const sql = `INSERT INTO ${name} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`;
-        db.prepare(sql).run(...cols.map((col) => storing[col]));
-      }
-    }
-    const restore = db.prepare(
-      `UPDATE manuscripts SET deleted_at = ?, retain_until = ?, reminder_shown_at = ? WHERE id = ?`,
-    );
-    const restoreMedia = db.prepare(
-      `UPDATE media SET deleted_at = ?, retain_until = ?, reminder_shown_at = ? WHERE id = ?`,
-    );
-    for (const item of deferred) {
-      const statement = item.table === 'manuscripts' ? restore : restoreMedia;
-      // The package keeps the old shown-at. Import clears it, so that showing cannot authorize a purge.
-      statement.run(item.row.deleted_at, item.row.retain_until, null, item.row.id);
-    }
-  });
-  write();
-}
-
-// Trigger checks that read another table, not visible through foreign keys.
-const TRIGGER_DEPENDENCIES: Record<string, string[]> = { unit_texts: ['layer_links'] };
-
-function insertOrder(db: SqliteDatabase, names: string[]): string[] {
-  const pending = new Map<string, Set<string>>();
-  for (const name of names) {
-    const deps = new Set<string>(
-      (TRIGGER_DEPENDENCIES[name] ?? []).filter((table) => names.includes(table)),
-    );
-    const foreignKeys = db.prepare(`PRAGMA foreign_key_list(${name})`).all() as Array<{
-      table: string;
-    }>;
-    for (const key of foreignKeys) {
-      if (key.table !== name && names.includes(key.table)) deps.add(key.table);
-    }
-    pending.set(name, deps);
-  }
-  const ready = names.filter((name) => pending.get(name)?.size === 0);
-  const ordered: string[] = [];
-  while (ready.length > 0) {
-    const next = ready.shift();
-    if (next === undefined) break;
-    ordered.push(next);
-    for (const [name, deps] of pending) {
-      if (deps.delete(next) && deps.size === 0) ready.push(name);
-    }
-  }
-  if (ordered.length !== names.length) throw new Error('desktop package table order is cyclic');
-  return ordered;
-}
-
-function tableNames(db: SqliteDatabase): string[] {
-  return (
-    db
-      .prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
-      )
-      .all() as Array<{ name: string }>
-  ).map((row) => row.name);
-}
-
-function columnNames(db: SqliteDatabase, table: string): string[] {
-  return (db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map(
-    (column) => column.name,
-  );
-}
-
 function selectAll(db: SqliteDatabase, table: string): Row[] {
-  const cols = columnNames(db, table);
+  const cols = projectColumnNames(db, table);
   const rows = db.prepare(`SELECT * FROM ${table}`).all() as Row[];
   return rows.map((row) => {
     const ordered: Row = {};

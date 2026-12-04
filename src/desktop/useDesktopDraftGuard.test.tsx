@@ -562,7 +562,7 @@ describe('useDesktopDraftGuard', () => {
       await act(() => view.guard().commit());
       act(() => view.guard().edit('u1', 'B', 'O'));
       expect(await act(() => view.guard().flushForClose())).toBe('saved');
-      expect(writes).toEqual(['A', 'B']);
+      expect(writes).toEqual(inspection === 'committed' ? ['A', 'B'] : ['A', 'A', 'B']);
       expect(view.guard().draft).toBeNull();
     });
   }
@@ -1135,4 +1135,43 @@ describe('one navigation blocker for recording and text', () => {
     });
     await waitFor(() => expect(router.state.location.pathname).toBe('/other'));
   });
+});
+
+it('drains three input groups in order even when the latest value equals an in-flight saved value', async () => {
+  const writes: { draft: DesktopTextDraft; id: string }[] = [];
+  let release!: (saved: boolean) => void;
+  const first = new Promise<boolean>((resolve) => {
+    release = resolve;
+  });
+  const view = mount((draft, id) => {
+    writes.push({ draft, id });
+    return writes.length === 1 ? first : Promise.resolve(true);
+  });
+  const field = document.createElement('textarea');
+  document.body.append(field);
+  field.focus();
+  const change = (text: string, inputType: string, savedText: string) => {
+    field.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, inputType }));
+    field.value = text;
+    field.setSelectionRange(text.length, text.length);
+    act(() => view.guard().edit('u1', text, savedText));
+  };
+  try {
+    change('a', 'insertText', 'O');
+    change('b', 'insertFromPaste', 'O');
+    change('a', 'insertText', 'a');
+    act(() => view.guard().syncSaved('u1', 'a'));
+    expect(view.guard().draft?.text).toBe('a');
+    await act(async () => {
+      release(true);
+      await first;
+    });
+    await waitFor(() => expect(view.guard().draft).toBeNull());
+    expect(writes.map((item) => item.draft.text)).toEqual(['a', 'b', 'a']);
+    expect(new Set(writes.map((item) => item.id)).size).toBe(3);
+    expect(new Set(writes.map((item) => item.draft.groupId)).size).toBe(3);
+    expect(writes[1]!.draft.draftBasis).toEqual({ baseBody: 'a', rawInput: 'a' });
+  } finally {
+    field.remove();
+  }
 });

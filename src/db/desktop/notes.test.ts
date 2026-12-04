@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { projectAnalysisGraph } from '../../annotation/analysisGraphDomainProjection';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
 import { replaceProjection } from './analysis';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { saveLexemeEntry } from './lexicon';
 import {
   createContentNote,
@@ -19,7 +19,7 @@ import {
   restoreAnalysisNote,
   saveLexemeNote,
 } from './notes';
-import { openProject } from './openProject';
+import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, resetDesktopSessions } from './projectSession';
 import { writeAnalysisRoot } from './units';
 

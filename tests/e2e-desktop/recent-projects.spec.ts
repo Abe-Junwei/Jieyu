@@ -36,7 +36,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       // desktop-selector-locale: exercise the existing open-folder action in both supported locales.
       await page
         .getByRole('button', {
-          name: locale === 'en-US' ? 'Open folder' : '打开文件夹',
+          name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/,
           exact: true,
         })
         .click();
@@ -71,7 +71,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
         ).jieyuDesktop.restoreStartupProject(),
       );
-      expect(startup).toEqual({ status: 'failed', reason: 'missing' });
+      expect(startup).toMatchObject({
+        status: 'failed',
+        reason: 'missing',
+        projectId: recent.projectId,
+        absolutePath: recent.absolutePath,
+      });
       await stubFolderDialog(app, project);
       const relocated = await page.evaluate(
         (entry) =>

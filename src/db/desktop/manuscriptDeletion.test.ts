@@ -19,7 +19,7 @@ import { readFieldValue, readStoredFieldValue } from './customFields';
 import { getLayer } from './layers';
 import { readLexemeLinks } from './referenceState';
 import { listAcceptableRuns, startModelRun } from './modelRuns';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { createUnit, getUnit, readStoredUnit, updateBoundary, updateUnitText } from './units';
 import { splitUnit } from './unitSplit';

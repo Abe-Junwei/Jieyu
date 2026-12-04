@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { DesktopAnnotationImportDialog } from './DesktopAnnotationImportDialog';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
@@ -23,32 +24,33 @@ function exportName(kind: ExportKind): string {
 export function DesktopExchangePanel(props: {
   sessionId: string;
   manuscriptId: string | null;
+  host: DesktopReadHost;
   desktopCall: DesktopReadHost['desktopCall'];
   chooseImportFile: NonNullable<DesktopReadHost['chooseImportFile']>;
   chooseExportFile: NonNullable<DesktopReadHost['chooseExportFile']>;
   onImported: () => Promise<unknown>;
 }) {
   const locale = useLocale();
+  const [picked, setPicked] = useState<Exclude<
+    Awaited<ReturnType<typeof props.chooseImportFile>>,
+    { cancelled: true }
+  > | null>(null);
+  const flight = useRef(false);
   const [status, setStatus] = useState<'failed' | 'saved' | null>(null);
   const client = createDesktopClient({ desktopCall: props.desktopCall });
 
-  const importFile = () => {
+  const importFile = async () => {
+    if (flight.current || picked) return;
+    flight.current = true;
     setStatus(null);
-    void props
-      .chooseImportFile(props.sessionId)
-      .then(async (picked) => {
-        if ('cancelled' in picked) return;
-        const result = await client.importFile(props.sessionId, {
-          grantId: picked.grantId,
-          ...(picked.rolesGrantId === undefined ? {} : { rolesGrantId: picked.rolesGrantId }),
-        });
-        if (result.written === 0) {
-          setStatus('failed');
-          return;
-        }
-        await props.onImported();
-      })
-      .catch(() => setStatus('failed'));
+    try {
+      const selection = await props.chooseImportFile(props.sessionId);
+      if (!('cancelled' in selection)) setPicked(selection);
+    } catch {
+      setStatus('failed');
+    } finally {
+      flight.current = false;
+    }
   };
 
   const exportPackage = (kind: ExportKind) => {
@@ -84,7 +86,17 @@ export function DesktopExchangePanel(props: {
 
   return (
     <div className="desktop-project-read-units">
-      <button type="button" onClick={importFile}>
+      {picked && (
+        <DesktopAnnotationImportDialog
+          key={picked.grantId}
+          host={props.host}
+          sessionId={props.sessionId}
+          picked={picked}
+          onImported={props.onImported}
+          onClose={() => setPicked(null)}
+        />
+      )}
+      <button type="button" onClick={() => void importFile()}>
         {t(locale, 'app.desktopRead.importFile')}
       </button>
       <button type="button" onClick={() => exportPackage('jyt')}>
