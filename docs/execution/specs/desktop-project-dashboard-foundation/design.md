@@ -238,3 +238,6 @@ Research：适配[Finder视图与元信息](https://support.apple.com/guide/mac-
 交付分支`codex/1d1-delivery`以ac07a4d5接本片实现a1fd1ae4（原检出617bdc27），排除其他任务f601493f，再合并origin/main的6b14f847。保留main的DesktopRailSubnav、波形双击适配／选择修复、guide补全；项目创建／身份保护／最近标题刷新沿本片较新合同。文档冲突保留实施证据与已交新建准入，不恢复导入录音自动建项目。主检出其他5处波形工作不挪动、不提交。
 
 合并后`typecheck`通过；触及106个测试文件中105通过、1项fixture-only跳过，929项通过；CSS快照先报main的3处已交样式差量，按main已审样式合并并重算基线后`check:all`通过。合并后中英标注字段／引用／建层2项、Dashboard浏览1项、项目创建2项、最近页2项共7项真实Electron通过（49.7s）；guide13项通过。合并前的完整Chromium为123通过／1项Firefox专用条件跳过（5.2m），最终合并提交的Chromium和跨平台／desktop-flow由PR CI验证，不将本地结果冒充CI。
+
+
+全量Vitest补验发现并修复遗漏：标注／分析／ASR测试夹具缺少显式语言，沿既有测试专用callDesktopFixture声明合成语言；路径哈希备份测试改为实际格式37 JYM写入，不让随机字节被列为有效备份。公共Modal增加tabIndex=-1让只读说明内容亦有初始焦点；focus trap对document级事件使用当前activeElement判断归属，仍拒绝其他portal的键盘事件。时间指定测试按公共反馈槽核Toast，正文内没有行内错误。14文件101项定向补验通过，类型检查通过；全量重跑另记，生产格式约束未放宽。PR #717的三平台Electron smoke已通过，desktop-flow／最终提交其余CI继续等待。

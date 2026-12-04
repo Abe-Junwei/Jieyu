@@ -151,6 +151,7 @@ export function ModalPanel({
           {...(ariaLabel !== undefined && { 'aria-label': ariaLabel })}
           {...(ariaLabelledBy !== undefined && { 'aria-labelledby': ariaLabelledBy })}
           role="dialog"
+          tabIndex={-1}
           aria-modal="true"
           onMouseDown={(e) => e.stopPropagation()}
         >
@@ -188,6 +189,7 @@ export function ModalPanel({
         {...(ariaLabel !== undefined && { 'aria-label': ariaLabel })}
         {...(ariaLabelledBy !== undefined && { 'aria-labelledby': ariaLabelledBy })}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
       >

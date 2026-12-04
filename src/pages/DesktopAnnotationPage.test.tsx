@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
 import { afterEach, describe, expect, it } from 'vitest';
-import { callDesktopSession } from '../db/desktop/desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../test/desktopLayerFixture';
 import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
 import {
   forgetOpenProjectSession,
