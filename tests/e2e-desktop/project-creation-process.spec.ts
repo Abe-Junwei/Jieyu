@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { launch } from './project-flow.fixtures';
+import { launch, stubFolderDialog } from './project-flow.fixtures';
 
 type NativeHost = {
   utilityProcess: {
@@ -26,7 +26,9 @@ type NativeHost = {
 // Build the isolated fault harness against the same production DDL and storage driver.
 test('1d-1 native creation process publishes and recovers after SIGKILL', async () => {
   test.setTimeout(150_000);
-  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-native-creation-')));
+  const root = fs.realpathSync.native(
+    fs.mkdtempSync(path.join(tmpdir(), 'jieyu-native-creation-')),
+  );
   const output = path.resolve('electron/dist', `.creation-test-${randomUUID()}`);
   await build({
     configFile: false,
@@ -50,7 +52,7 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
       },
     },
   });
-  const app = await launch('creation-process');
+  let app = await launch('creation-process');
   try {
     await (await app.firstWindow()).waitForLoadState('load');
     const worker = path.join(output, 'harness.js');
@@ -114,7 +116,7 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
         operationId: randomUUID(),
         projectId: randomUUID(),
         authorizedTarget: path.join(parent, 'project'),
-        title: { und: 'Fieldwork'.repeat(4000) },
+        title: { und: step === 'linked' ? 'Recoverable fieldwork' : 'Fieldwork'.repeat(4000) },
         objectLanguages: [{ languageId: 'karang' }],
         workingLanguages: [{ languageId: 'karang' }],
         newLanguages: [
@@ -145,7 +147,56 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
       expect(await run(profile, { action: 'inspect', input, authority })).toMatchObject({ state });
       if (original) expect(fs.readFileSync(stage)).toEqual(original);
       if (journal) expect(fs.readFileSync(`${stage}-journal`)).toEqual(journal);
-      if (state !== 'unknown') {
+      if (['linked', 'unlinked', 'host-recorded'].includes(step)) {
+        expect(await run(profile, { action: 'abandon', input, authority }, worker)).toMatchObject({
+          state: 'committed',
+          needsCleanup: true,
+        });
+        const listed = await run(
+          profile,
+          { action: 'list-history', input: { generation: authority.generation } },
+          worker,
+        );
+        expect(
+          await run(
+            profile,
+            {
+              action: 'abandon-history',
+              input: {
+                ...(listed.snapshot as object),
+                operationId: input.operationId,
+              },
+            },
+            worker,
+          ),
+        ).toMatchObject({ state: 'unknown' });
+        expect(await run(profile, { action: 'inspect', input, authority }, worker)).toMatchObject({
+          state: 'committed',
+          needsCleanup: true,
+        });
+      }
+      if (step === 'linked' && process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+        await app.close();
+        app = await launch('creation-cleanup-ui', profile);
+        const page = await app.firstWindow();
+        await page.getByRole('button', { name: 'Creation records…', exact: true }).click();
+        await stubFolderDialog(app, parent);
+        await page.getByRole('button', { name: 'Continue checking…', exact: true }).click();
+        const recovered = page.getByRole('dialog', { name: 'Check project creation', exact: true });
+        await expect(recovered).toBeVisible();
+        await page.screenshot({
+          path: path.resolve('test-results/creation-pending-cleanup.png'),
+          animations: 'disabled',
+        });
+        await recovered.getByRole('button', { name: 'Done', exact: true }).click();
+        await expect(
+          page.getByRole('heading', { name: 'Recoverable fieldwork', exact: true }),
+        ).toBeVisible();
+        expect(fs.existsSync(path.join(input.authorizedTarget, '.jieyu-creation.json'))).toBe(
+          false,
+        );
+        expect(fs.statSync(path.join(input.authorizedTarget, 'project.sqlite')).nlink).toBe(1);
+      } else if (state !== 'unknown') {
         expect(await run(profile, { action: 'create', input, authority })).toMatchObject({
           state: 'committed',
           needsCleanup: false,

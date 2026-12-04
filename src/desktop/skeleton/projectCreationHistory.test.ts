@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ProjectCreation } from './projectCreation';
 import { CreationFiles, identity } from './projectCreationFiles';
 import { CreationHistory } from './projectCreationHistory';
+import { openProject } from '../../db/desktop/openProject';
 
 const roots: string[] = [];
 afterEach(() => {
@@ -57,6 +58,55 @@ function stopAt(step: string) {
   };
 }
 const NINETY_DAYS = 90 * 24 * 60 * 60 * 1000;
+
+it.each(['extra-alias', 'marker-mismatch'])(
+  'still abandons unverified %s without changing project files',
+  (fault) => {
+    const f = fixture();
+    expect(() =>
+      new ProjectCreation(f.profile, { checkpoint: stopAt('linked') }).create(f.input, f.authority),
+    ).toThrow('interrupted');
+    const final = path.join(f.input.authorizedTarget, 'project.sqlite');
+    if (fault === 'extra-alias') fs.linkSync(final, path.join(f.parent, 'extra.sqlite'));
+    else fs.writeFileSync(path.join(f.input.authorizedTarget, '.jieyu-creation.json'), '{}');
+    expect(f.engine.inspect(f.input, f.authority)).toMatchObject({ state: 'unknown' });
+    const before = fs.readFileSync(final);
+    const names = fs.readdirSync(f.input.authorizedTarget);
+    f.history.abandon(f.history.list(f.generation), f.input.operationId);
+    expect(f.engine.inspect(f.input, f.authority)).toEqual({ state: 'abandoned' });
+    expect(fs.readdirSync(f.input.authorizedTarget)).toEqual(names);
+    expect(fs.readFileSync(final)).toEqual(before);
+  },
+);
+
+it.each(['linked', 'unlinked', 'host-recorded'])(
+  'keeps %s committed creation recoverable when abandonment is requested',
+  (step) => {
+    const f = fixture();
+    expect(() =>
+      new ProjectCreation(f.profile, { checkpoint: stopAt(step) }).create(f.input, f.authority),
+    ).toThrow('interrupted');
+    expect(f.engine.inspect(f.input, f.authority)).toMatchObject({
+      state: 'committed',
+      needsCleanup: true,
+    });
+    expect(() => f.history.abandon(f.history.list(f.generation), f.input.operationId)).toThrow(
+      'committed',
+    );
+    expect(f.engine.abandon(f.input, f.authority)).toMatchObject({
+      state: 'committed',
+      needsCleanup: true,
+    });
+    expect(fs.existsSync(f.terminal)).toBe(false);
+    expect(f.engine.create(f.input, f.authority, true)).toMatchObject({
+      state: 'committed',
+      needsCleanup: false,
+    });
+    const opened = openProject(f.input.authorizedTarget);
+    expect(opened.db.prepare('SELECT id FROM project').get()).toEqual({ id: f.input.projectId });
+    opened.close();
+  },
+);
 
 it('compresses only after 90 days, preserves deduplication and never reads or changes the project', () => {
   const f = fixture();

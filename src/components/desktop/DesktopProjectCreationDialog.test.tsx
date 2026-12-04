@@ -195,3 +195,51 @@ it('requires a separate abandonment confirmation and keeps checking as the defau
   await waitFor(() => expect(app.onClose).toHaveBeenCalledOnce());
   expect(commands).toEqual(['inspect', 'abandon']);
 });
+
+it('finishes a recovered committed result before Done can close it', async () => {
+  const onClose = vi.fn();
+  const command = vi.fn(async () => ({ state: 'unknown' as const }));
+  const host: DesktopReadHost = {
+    projectReadEnabled: true,
+    desktopCall: async () => null,
+    chooseDesktopFolder: async () => ({ cancelled: true }),
+    desktopMediaUrl: async () => ({ url: '' }),
+    projectCreationCommand: command,
+  };
+  const project = {
+    id: 'project',
+    title: { und: 'Recovered project' },
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  render(
+    <LocaleProvider locale="en-US">
+      <ToastProvider>
+        <DesktopProjectCreationDialog
+          host={host}
+          onOpened={vi.fn()}
+          onClose={onClose}
+          recovery={{
+            status: 'granted',
+            grantId: 'recovered',
+            parentPath: '/fieldwork',
+            name: 'Recovered project',
+            result: {
+              state: 'committed',
+              needsCleanup: true,
+              result: {
+                project,
+                metadataRevision: 0,
+                objectLanguages: [],
+                workingLanguages: [],
+              },
+            },
+          }}
+        />
+      </ToastProvider>
+    </LocaleProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith('recovered', 'resume'));
+  expect(onClose).not.toHaveBeenCalled();
+});

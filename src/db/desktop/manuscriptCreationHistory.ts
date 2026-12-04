@@ -17,6 +17,8 @@ function material(db: SqliteDatabase, id: string) {
     retain_until: _retain,
     reminder_shown_at: _reminder,
     lifecycle_generation: _lifecycle,
+    metadata_revision: _metadataRevision,
+    generation: _generation,
     updated_at: _updated,
     ...manuscript
   } = row;
@@ -36,7 +38,7 @@ function material(db: SqliteDatabase, id: string) {
     .all(id, id);
   const values = db
     .prepare(
-      `SELECT * FROM custom_field_values WHERE (target_type='manuscript' AND target_id=?) OR (target_type='layer' AND target_id IN (${ownedLayers})) ORDER BY definition_id,target_type,target_id`,
+      `SELECT definition_id,target_type,target_id,value_json FROM custom_field_values WHERE (target_type='manuscript' AND target_id=?) OR (target_type='layer' AND target_id IN (${ownedLayers})) ORDER BY definition_id,target_type,target_id`,
     )
     .all(id, id);
   const languageLists = {

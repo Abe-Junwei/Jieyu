@@ -11,6 +11,7 @@ import {
 } from './projectCreationFiles';
 import type { ConfiguredProjectInput } from '../../db/desktop/projectCreation';
 import type { CreationAuthority, CreationRecord, CreationTerminal } from './projectCreationFiles';
+import { hasCommittedCreation } from './projectCreationDatabase';
 
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const RESERVED = new Set([
@@ -222,15 +223,20 @@ export class CreationHistory {
       if (entry.state === 'terminal') return;
       // Null digest explicitly means the original request is unreadable; close this ID for all payloads.
       let digest: string | null = null;
+      let committed = false;
       try {
         const candidate = JSON.parse(
           fs.readFileSync(path.join(this.files.root, `${operationId}.json`), 'utf8'),
         ) as CreationRecord;
-        if (candidate.input.operationId === operationId)
-          digest = this.files.read(candidate.input).digest;
+        if (candidate.input.operationId === operationId) {
+          const record = this.files.read(candidate.input);
+          digest = record.digest;
+          committed = hasCommittedCreation(this.files, record);
+        }
       } catch {
         /* Never guess a target or overwrite a damaged intent. */
       }
+      if (committed) throw new Error('creation is committed; resume its cleanup');
       this.files.save(
         path.join(this.files.root, `${operationId}.terminal.json`),
         {
