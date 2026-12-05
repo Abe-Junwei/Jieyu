@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreationDraft';
 import { useDesktopCreationCatalogController } from '../../pages/useDesktopCreationCatalogController';
 import { JieyuIcon } from '../ui/JieyuIcon';
 import { PanelButton } from '../ui/PanelButton';
+import { DesktopCreationVarieties, varietyKinds } from './DesktopCreationVarieties';
 import { t, useLocale } from '../../i18n';
 
 export function DesktopCreationLanguageField({
@@ -14,6 +15,7 @@ export function DesktopCreationLanguageField({
   local,
   disabled,
   invalid = false,
+  withVarieties = false,
   onChange,
   onRegister,
 }: {
@@ -23,6 +25,7 @@ export function DesktopCreationLanguageField({
   local: CreationCatalogLanguage[];
   disabled: boolean;
   invalid?: boolean;
+  withVarieties?: boolean;
   onChange: (next: SelectedCreationLanguage[]) => void;
   onRegister?: () => void;
 }) {
@@ -32,26 +35,14 @@ export function DesktopCreationLanguageField({
   const popover = useRef<HTMLDivElement>(null);
   const catalog = useDesktopCreationCatalogController(host, locale, selected, local);
   const [active, setActive] = useState(0);
+  const nativePopover =
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('anchor-scope: --creation-language-anchor') &&
+    'showPopover' in HTMLElement.prototype;
   useEffect(() => {
-    if (!catalog.open) return;
-    const body = input.current?.closest('.creation-dialog-body');
-    if (!body) return;
-    const previous = body.scrollTop;
-    return () => {
-      body.scrollTop = previous;
-    };
-  }, [catalog.open]);
-  useEffect(() => {
-    if (!catalog.open) return;
-    const frame = requestAnimationFrame(() => {
-      const body = input.current?.closest('.creation-dialog-body');
-      if (!body || !popover.current) return;
-      const bottom = body.getBoundingClientRect().bottom;
-      const popupBottom = popover.current.getBoundingClientRect().bottom;
-      if (popupBottom > bottom) body.scrollTop += popupBottom - bottom;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [catalog.open, catalog.busy, catalog.failed, catalog.entries.length]);
+    if (catalog.open && nativePopover) popover.current?.showPopover();
+  }, [catalog.open, nativePopover]);
   useEffect(() => {
     if (!catalog.open) return;
     const row = document.getElementById(`${id}-option-${active}`);
@@ -75,12 +66,48 @@ export function DesktopCreationLanguageField({
         {label}
       </label>
       {selected.map((row, index) => (
-        <div className="creation-language-row" key={row.language.draftId}>
-          <div className="creation-language-tag">
-            <span>
-              {row.language.label}
-              {!row.language.iso6393 ? ` · ${t(locale, 'app.creation.noIso')}` : ''}
-            </span>
+        <Fragment key={row.language.draftId}>
+          <div className="creation-language-row">
+            <div className="creation-language-description">
+              <span>
+                {row.language.label}
+                {withVarieties &&
+                  varietyKinds.map((kind) => {
+                    const names = row[kind];
+                    return names?.length ? (
+                      <span className="creation-variety-preview" key={kind}>
+                        {t(locale, `app.creation.${kind}`)}
+                        {locale === 'zh-CN' ? '：' : ': '}
+                        {names.join(locale === 'zh-CN' ? '、' : ', ')}
+                      </span>
+                    ) : null;
+                  })}
+              </span>
+              <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
+            </div>
+            <select
+              value={row.orthographyId ?? ''}
+              disabled={disabled || row.language.orthographies.length === 0}
+              aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
+              title={
+                row.language.orthographies.find((item) => item.draftId === row.orthographyId)
+                  ?.label ?? t(locale, 'app.creation.noOrthography')
+              }
+              onChange={(event) =>
+                onChange(
+                  selected.map((value, at) =>
+                    at === index ? { ...value, orthographyId: event.target.value || null } : value,
+                  ),
+                )
+              }
+            >
+              <option value="">{t(locale, 'app.creation.noOrthography')}</option>
+              {row.language.orthographies.map((item) => (
+                <option key={item.draftId} value={item.draftId}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               className="icon-btn"
@@ -91,30 +118,16 @@ export function DesktopCreationLanguageField({
               <JieyuIcon name="X" />
             </button>
           </div>
-          <select
-            value={row.orthographyId ?? ''}
-            disabled={disabled || row.language.orthographies.length === 0}
-            aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
-            title={
-              row.language.orthographies.find((item) => item.draftId === row.orthographyId)
-                ?.label ?? t(locale, 'app.creation.noOrthography')
-            }
-            onChange={(event) =>
-              onChange(
-                selected.map((value, at) =>
-                  at === index ? { ...value, orthographyId: event.target.value || null } : value,
-                ),
-              )
-            }
-          >
-            <option value="">{t(locale, 'app.creation.noOrthography')}</option>
-            {row.language.orthographies.map((item) => (
-              <option key={item.draftId} value={item.draftId}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </div>
+          {withVarieties && (
+            <DesktopCreationVarieties
+              row={row}
+              disabled={disabled}
+              onChange={(next) =>
+                onChange(selected.map((value, at) => (at === index ? next : value)))
+              }
+            />
+          )}
+        </Fragment>
       ))}
       <div
         className="creation-combobox"
@@ -172,7 +185,11 @@ export function DesktopCreationLanguageField({
           <JieyuIcon name="ChevronDown" />
         </div>
         {catalog.open && (
-          <div className="creation-language-popover" ref={popover}>
+          <div
+            className="creation-language-popover"
+            ref={popover}
+            popover={nativePopover ? 'manual' : undefined}
+          >
             <div
               className="creation-language-options"
               id={`${id}-list`}
@@ -209,21 +226,18 @@ export function DesktopCreationLanguageField({
             ) : !catalog.busy && catalog.entries.length === 0 ? (
               <p role="status">{t(locale, 'app.creation.empty')}</p>
             ) : null}
-            {!catalog.busy && !catalog.failed && catalog.next !== null && (
-              <PanelButton onClick={() => void catalog.more()}>
-                {t(locale, 'app.creation.more')}
-              </PanelButton>
-            )}
-            {onRegister && (
-              <PanelButton
-                disabled={catalog.failed || catalog.busy}
-                className="creation-register"
-                variant="ghost"
-                onClick={onRegister}
-              >
-                {t(locale, 'app.creation.register')}
-              </PanelButton>
-            )}
+            <div className="creation-candidate-actions">
+              {onRegister && (
+                <PanelButton disabled={catalog.failed || catalog.busy} onClick={onRegister}>
+                  {t(locale, 'app.creation.register')}
+                </PanelButton>
+              )}
+              {!catalog.busy && !catalog.failed && catalog.next !== null && (
+                <PanelButton variant="primary" onClick={() => void catalog.more()}>
+                  {t(locale, 'app.creation.more')}
+                </PanelButton>
+              )}
+            </div>
           </div>
         )}
       </div>

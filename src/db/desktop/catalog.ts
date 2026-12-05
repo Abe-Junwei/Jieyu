@@ -35,6 +35,8 @@ export interface ProjectLanguage {
   names: ProjectLanguageName[];
   aliases: ProjectLanguageAlias[];
   history: string[];
+  dialects?: string[];
+  vernaculars?: string[];
 }
 
 export interface LanguageEnsure {
@@ -157,7 +159,9 @@ export function ensureProjectLanguage(db: SqliteDatabase, input: LanguageEnsure)
 
 export function getProjectLanguage(db: SqliteDatabase, id: string): ProjectLanguage | null {
   const row = db
-    .prepare('SELECT id, name_json, iso6393, glottocode, source_type FROM languages WHERE id = ?')
+    .prepare(
+      'SELECT id, name_json, iso6393, glottocode, source_type, dialects_json, vernaculars_json FROM languages WHERE id = ?',
+    )
     .get(id) as
     | {
         id: string;
@@ -165,6 +169,8 @@ export function getProjectLanguage(db: SqliteDatabase, id: string): ProjectLangu
         iso6393: string | null;
         glottocode: string | null;
         source_type: string;
+        dialects_json: string;
+        vernaculars_json: string;
       }
     | undefined;
   if (!row) return null;
@@ -185,8 +191,16 @@ export function getProjectLanguage(db: SqliteDatabase, id: string): ProjectLangu
       'SELECT action FROM language_catalog_history WHERE language_id = ? ORDER BY created_at, id',
     )
     .all(id) as { action: string }[];
+  const dialects = (JSON.parse(row.dialects_json) as unknown[]).filter(
+    (name): name is string => typeof name === 'string',
+  );
+  const vernaculars = (JSON.parse(row.vernaculars_json) as unknown[]).filter(
+    (name): name is string => typeof name === 'string',
+  );
   return {
     id: row.id,
+    ...(dialects.length > 0 ? { dialects } : {}),
+    ...(vernaculars.length > 0 ? { vernaculars } : {}),
     name: readStringMap(row.name_json),
     iso6393: row.iso6393,
     glottocode: row.glottocode,

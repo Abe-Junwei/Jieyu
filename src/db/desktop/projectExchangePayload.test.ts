@@ -30,7 +30,7 @@ function seeded(): SqliteDatabase {
       INSERT INTO languages (id,name_json,source_type,created_at,updated_at) VALUES
         ('a','{"und":"Karang"}','user-custom','t','t'),('b','{"und":"Other"}','user-custom','t','t');
       INSERT INTO orthographies (id,language_id,name_json,created_at,updated_at) VALUES ('oa','a','{"und":"A"}','t','t');
-      INSERT INTO project_languages VALUES ('p','object','a','oa',0),('p','object','b',NULL,1),('p','working','b',NULL,0);
+      INSERT INTO project_languages (project_id,role,language_id,orthography_id,sort_order) VALUES ('p','object','a','oa',0),('p','object','b',NULL,1),('p','working','b',NULL,0);
       INSERT INTO manuscripts (id,title_json,created_at,updated_at) VALUES ('m','{"und":"Clip"}','t','t'),('other','{"und":"Other"}','t','t');
       INSERT INTO manuscript_languages VALUES ('m','object','a',NULL,0),('m','working','b',NULL,0),('other','object','b',NULL,0),('other','working','b',NULL,0);
       INSERT INTO layers (id,manuscript_id,key,name_json,tier_type,content_type,language_id,sort_order,created_at,updated_at)

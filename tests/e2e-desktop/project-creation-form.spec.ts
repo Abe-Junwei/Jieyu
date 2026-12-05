@@ -9,7 +9,9 @@ const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-1 project creation form ${locale}`, async () => {
     test.setTimeout(150_000);
-    const root = fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-creation-form-')));
+    const root = fs.realpathSync.native(
+      fs.mkdtempSync(path.join(tmpdir(), 'jieyu-creation-form-')),
+    );
     const output = path.resolve('tmp', `creation-form-${randomUUID()}`);
     const profile = path.join(root, 'profile');
     const parent = path.join(root, 'projects');
@@ -374,7 +376,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill('Synthetic manuscript');
       await manuscript
         .getByLabel(
-          locale === 'zh-CN' ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)',
+          locale === 'zh-CN'
+            ? '起始转写层名称（必填）'
+            : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
       await manuscript
@@ -481,7 +485,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill('Synthetic audio manuscript');
       await manuscript
         .getByLabel(
-          locale === 'zh-CN' ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)',
+          locale === 'zh-CN'
+            ? '起始转写层名称（必填）'
+            : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
       await manuscript
@@ -586,7 +592,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill('Reuse recording');
       await manuscript
         .getByLabel(
-          locale === 'zh-CN' ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)',
+          locale === 'zh-CN'
+            ? '起始转写层名称（必填）'
+            : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
       await manuscript
@@ -683,6 +691,129 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       // This last state is a synthetic active creator with no worker to finish it.
       // Dispose only the isolated test window after proving the real close guard refused.
       await activeWindow.evaluate((win) => win.destroy());
+    } finally {
+      await app.close();
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(output, { recursive: true, force: true });
+    }
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`project language varieties stay aligned and persist by role after reopening ${locale}`, async () => {
+    const labels =
+      locale === 'zh-CN'
+        ? {
+            create: '创建项目',
+            newProject: '新建项目',
+            name: '项目名称（必填）',
+            choose: '选择位置…',
+            object: '对象语言（至少一种）',
+            working: '工作语言（至少一种）',
+            language: '英语',
+            dialect: '方言（可选）',
+            vernacular: '土语（可选）',
+            detailsButton: '查看项目信息',
+            details: '项目信息',
+            save: '保存',
+            remove: '移除 Northern English',
+            dialects: '方言：Northern English、Southern English',
+            remaining: '方言：Southern English',
+            vernaculars: '土语：Local English',
+          }
+        : {
+            create: 'Create project',
+            newProject: 'New project',
+            name: 'Project name (required)',
+            choose: 'Choose location…',
+            object: 'Object languages (at least one)',
+            working: 'Working languages (at least one)',
+            language: 'English',
+            dialect: 'Dialects (optional)',
+            vernacular: 'Vernaculars (optional)',
+            detailsButton: 'View project details',
+            details: 'Project details',
+            save: 'Save',
+            remove: 'Remove Northern English',
+            dialects: 'Dialects: Northern English, Southern English',
+            remaining: 'Dialects: Southern English',
+            vernaculars: 'Vernaculars: Local English',
+          };
+    test.skip(!enabled, 'Dashboard feature is disabled');
+    test.setTimeout(120_000);
+    const root = fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-varieties-')));
+    const output = path.resolve('tmp', `creation-varieties-${randomUUID()}`);
+    const profile = path.join(root, 'profile');
+    const parent = path.join(root, 'projects');
+    fs.mkdirSync(parent);
+    const entry = await buildCreationTestApp(output);
+    let app = await launch('creation-varieties', profile, undefined, undefined, locale, entry);
+    try {
+      let page = await app.firstWindow();
+      const window = await app.browserWindow(page);
+      await window.evaluate((win) => win.setContentSize(1280, 960));
+      await page.getByRole('button', { name: labels.newProject, exact: true }).click();
+      const form = page.getByRole('dialog', { name: labels.newProject });
+      await form.getByLabel(labels.name).fill('Language varieties fixture');
+      await stubFolderDialog(app, parent);
+      await form.getByRole('button', { name: labels.choose }).click();
+      for (const role of [labels.object, labels.working]) {
+        const picker = form.getByRole('combobox', { name: role, exact: true });
+        await picker.fill(labels.language);
+        await form.getByRole('option', { name: labels.language, exact: true }).click();
+        await picker.press('Escape');
+      }
+      const object = form.getByRole('region', { name: labels.object });
+      const working = form.getByRole('region', { name: labels.working });
+      const disclosure = object.locator('summary');
+      await disclosure.click();
+      const dialect = object.getByLabel(labels.dialect, { exact: true });
+      const vernacular = object.getByLabel(labels.vernacular, { exact: true });
+      const left = await object
+        .locator('.creation-label')
+        .evaluate((node) => node.getBoundingClientRect().left);
+      expect((await dialect.boundingBox())?.x).toBeCloseTo(left);
+      expect((await vernacular.boundingBox())?.x).toBeCloseTo(left);
+      expect((await object.locator('select').boundingBox())?.x).toBeCloseTo(
+        (await form.getByRole('button', { name: labels.choose }).boundingBox())!.x,
+      );
+      for (const value of ['Northern English', 'Southern English']) {
+        await dialect.fill(value);
+        await dialect.press('Enter');
+      }
+      await expect(object.getByText(labels.dialects)).toBeVisible();
+      await page.screenshot({
+        path: `test-results/project-language-varieties-${locale}.png`,
+        animations: 'disabled',
+      });
+      await disclosure.click();
+      await working.locator('summary').click();
+      const workingVernacular = working.getByLabel(labels.vernacular, { exact: true });
+      await workingVernacular.fill('Local English');
+      await workingVernacular.press('Enter');
+      await form.getByRole('button', { name: labels.create, exact: true }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Language varieties fixture', exact: true }),
+      ).toBeVisible();
+
+      await app.close();
+      app = await launch('creation-varieties-reopen', profile, undefined, undefined, locale, entry);
+      page = await app.firstWindow();
+      await page.getByRole('button', { name: labels.detailsButton }).click();
+      const details = page.getByRole('dialog', { name: labels.details });
+      const reopenedObject = details.getByRole('region', { name: labels.object });
+      const reopenedWorking = details.getByRole('region', {
+        name: labels.working,
+      });
+      await expect(reopenedObject.getByText(labels.dialects)).toBeVisible();
+      await expect(reopenedWorking.getByText(labels.vernaculars)).toBeVisible();
+      await reopenedObject.locator('summary').click();
+      await reopenedObject.getByRole('button', { name: labels.remove }).click();
+      await details.getByRole('button', { name: labels.save, exact: true }).click();
+      await expect(details).toBeHidden();
+      await page.getByRole('button', { name: labels.detailsButton }).click();
+      await expect(reopenedObject.getByText(labels.remaining)).toBeVisible();
+      await expect(reopenedWorking.getByText(labels.vernaculars)).toBeVisible();
     } finally {
       await app.close();
       fs.rmSync(root, { recursive: true, force: true });

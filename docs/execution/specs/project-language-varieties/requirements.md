@@ -1,0 +1,14 @@
+---
+title: 项目方言与土语 requirements
+doc_type: execution-spec-requirements
+status: active
+owner: repo
+last_reviewed: 2026-12-05
+source_of_truth: project-language-varieties-spec
+---
+
+# 项目方言与土语
+
+- 新建项目和编辑项目信息中的每条对象语言、工作语言都可独立填写多个方言、多个土语。均可留空，支持已有候选及手输。
+- 默认收起，已填值在语言名称后预览。展开后标签、输入与上方表单左对齐。
+- 创建、关闭重开、编辑、撤销及完整项目备份保留各角色的取值。格式政策见 ADR-0161。

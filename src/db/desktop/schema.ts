@@ -2,8 +2,8 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** SQLite header offset 60. ADR-0158 defines the format-38 project assets and file protection. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 38;
+/** SQLite header offset 60. ADR-0161 defines the format-39 project language varieties. A later table change needs a new decision and a new freeze record. */
+export const DESKTOP_PROJECT_USER_VERSION = 39;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -1484,6 +1484,8 @@ CREATE TABLE project_languages (
   role TEXT NOT NULL CHECK (role IN ('object', 'working')),
   language_id TEXT NOT NULL REFERENCES languages(id),
   orthography_id TEXT,
+  dialects_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(dialects_json) AND json_type(dialects_json) = 'array'),
+  vernaculars_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(vernaculars_json) AND json_type(vernaculars_json) = 'array'),
   sort_order INTEGER NOT NULL CHECK (
     typeof(sort_order) = 'integer' AND sort_order BETWEEN 0 AND 9007199254740991
   ),

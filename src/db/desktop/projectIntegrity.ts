@@ -37,6 +37,21 @@ export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>
     .get();
   if (missingRoles !== undefined)
     throw new Error('project or manuscript language roles are incomplete');
+  if (
+    db
+      .prepare(
+        `
+      SELECT 1 FROM project_languages, json_each(dialects_json)
+      WHERE json_each.type <> 'text' OR trim(json_each.value) = ''
+      UNION ALL
+      SELECT 1 FROM project_languages, json_each(vernaculars_json)
+      WHERE json_each.type <> 'text' OR trim(json_each.value) = ''
+      LIMIT 1
+    `,
+      )
+      .get() !== undefined
+  )
+    throw new Error('project language variety names are invalid');
   const manuscripts = db.prepare('SELECT title_json FROM manuscripts').all() as {
     title_json: string;
   }[];

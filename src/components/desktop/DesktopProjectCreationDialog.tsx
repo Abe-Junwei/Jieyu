@@ -185,6 +185,7 @@ export function DesktopProjectCreationDialog({
             {(['object', 'working'] as const).map((role) => (
               <div key={role} data-creation-role={role}>
                 <DesktopCreationLanguageField
+                  withVarieties
                   host={host}
                   invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
                   label={t(locale, `app.creation.${role}`)}

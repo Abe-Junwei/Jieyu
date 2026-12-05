@@ -39,7 +39,7 @@ export function editMetadataBatch(
     const after: MetadataSnapshot[] = [];
     const unique = new Set<string>();
     for (const change of changes) {
-      const input = checkMetadataUpdate(change.input);
+      const input = checkMetadataUpdate(change.input, change.kind === 'project');
       const current = readMetadata(db, change.kind, input.id);
       const scope = metadataScope(current);
       if (unique.has(scope)) throw new Error('metadata target is duplicated');
@@ -73,7 +73,7 @@ export function updateMetadata(
   kind: MetadataKind,
   raw: unknown,
 ): MetadataSnapshot {
-  const input = checkMetadataUpdate(raw);
+  const input = checkMetadataUpdate(raw, kind === 'project');
   return withEditReceipt(
     db,
     {

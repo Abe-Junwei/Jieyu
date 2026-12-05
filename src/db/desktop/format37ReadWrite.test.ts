@@ -272,7 +272,7 @@ it('purges all language members together with their manuscript while keeping the
   expect(item.db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
 });
 
-it('keeps three format-38 backups, restores the multilingual project and preserves other-format files', () => {
+it('keeps three format-39 backups, restores the multilingual project and preserves other-format files', () => {
   const item = fresh();
   const created = callDesktopSession(item.sessionId, 'units.create', {
     layerId: item.layer.id,
@@ -284,16 +284,19 @@ it('keeps three format-38 backups, restores the multilingual project and preserv
   const receipt = item.db
     .prepare('SELECT project_id,manuscript_id,result_json FROM edit_receipts')
     .get();
+  item.db
+    .prepare("UPDATE project_languages SET dialects_json=? WHERE role='object'")
+    .run(JSON.stringify(['Field variety']));
   const backupDir = directory();
   const originals = [
     join(backupDir, '2026-12-04.jym'),
     join(backupDir, 'format-36', '2026-12-04.jym'),
     join(backupDir, 'format-37', '2026-12-04.jym'),
-    join(backupDir, 'format-39', '2026-12-04.jym'),
+    join(backupDir, 'format-38', '2026-12-04.jym'),
   ];
   mkdirSync(join(backupDir, 'format-36'));
   mkdirSync(join(backupDir, 'format-37'));
-  mkdirSync(join(backupDir, 'format-39'));
+  mkdirSync(join(backupDir, 'format-38'));
   for (const file of originals) writeFileSync(file, 'preserve original');
   let saved = '';
   for (let day = 1; day <= 4; day++)
@@ -303,8 +306,8 @@ it('keeps three format-38 backups, restores the multilingual project and preserv
       backupDir,
       now: new Date(2026, 11, day, 12),
     });
-  expect(saved).toBe(join(realpathSync(backupDir), 'format-38', '2026-12-04.jym'));
-  expect(readdirSync(join(backupDir, 'format-38'))).toEqual([
+  expect(saved).toBe(join(realpathSync(backupDir), 'format-39', '2026-12-04.jym'));
+  expect(readdirSync(join(backupDir, 'format-39'))).toEqual([
     '2026-12-02.jym',
     '2026-12-03.jym',
     '2026-12-04.jym',
@@ -316,6 +319,11 @@ it('keeps three format-38 backups, restores the multilingual project and preserv
   const restored = openProject(destination);
   try {
     expect(getLayer(restored.db, item.layer.id)?.orthographyId).toBe(item.oa);
+    expect(
+      restored.db
+        .prepare("SELECT DISTINCT dialects_json FROM project_languages WHERE role='object'")
+        .all(),
+    ).toEqual([{ dialects_json: '["Field variety"]' }]);
     expect(readStoredUnit(restored.db, created.id)?.text).toBe('backed-up body');
     expect(
       restored.db.prepare('SELECT project_id,manuscript_id,result_json FROM edit_receipts').get(),
@@ -340,7 +348,7 @@ it('does not overwrite or prune an unknown package placed inside the current-for
   const files = unzipSync(readFileSync(saved));
   for (const file of ['META-INF/manifest.json', 'data/project.json']) {
     const data = JSON.parse(strFromU8(files[file]!)) as { userVersion: number };
-    data.userVersion = 39;
+    data.userVersion = 40;
     files[file] = strToU8(JSON.stringify(data));
   }
   const unknown = zipSync(files);
@@ -375,7 +383,7 @@ it('refuses a format-group symlink instead of writing into another format direct
   writeFileSync(join(older, '2026-12-04.jym'), 'keep');
   symlinkSync(
     older,
-    join(backupDir, 'format-38'),
+    join(backupDir, 'format-39'),
     process.platform === 'win32' ? 'junction' : 'dir',
   );
   expect(() => saveDailyProjectBackup({ db: item.db, folder: item.folder, backupDir })).toThrow(

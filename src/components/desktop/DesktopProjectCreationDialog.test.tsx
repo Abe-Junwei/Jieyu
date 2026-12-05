@@ -13,6 +13,7 @@ const english: CreationCatalogLanguage = {
   english: 'English',
   iso6393: 'eng',
   orthographies: [],
+  dialects: ['Scots English'],
   definition: { name: { und: 'English' }, iso6393: 'eng', sourceType: 'built-in-reviewed' },
 };
 beforeAll(() => preloadLocaleDictionary('en-US'));
@@ -80,10 +81,10 @@ it('registers a code-less language only in the form, independently of role membe
     target: { value: 'Karang draft' },
   });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Register language' }));
-  expect(await screen.findByText('Karang draft · No ISO code')).toBeTruthy();
+  expect(await screen.findByText('Karang draft')).toBeTruthy();
   expect(
     within(screen.getByRole('region', { name: 'Working languages (at least one)' })).queryByText(
-      /Karang draft ·/,
+      'Karang draft',
     ),
   ).toBe(null);
   expect(app.submitted()).toBe(null);
@@ -242,4 +243,31 @@ it('finishes a recovered committed result before Done can close it', async () =>
   fireEvent.click(screen.getByRole('button', { name: 'Done' }));
   await waitFor(() => expect(command).toHaveBeenCalledWith('recovered', 'resume'));
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it('previews multiple varieties next to each role’s language and submits them independently', async () => {
+  const app = show();
+  await fill();
+  const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
+  const working = within(screen.getByRole('region', { name: 'Working languages (at least one)' }));
+  for (const [role, label, value] of [
+    [object, 'Dialects', 'Scots English'],
+    [object, 'Dialects', 'Northern English'],
+    [working, 'Vernaculars', 'Local English'],
+  ] as const) {
+    const summary = role.getByLabelText('English Dialects and vernaculars');
+    summary.closest('details')!.open = true;
+    const input = role.getByLabelText(`${label} (optional)`);
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    summary.closest('details')!.open = false;
+  }
+  expect(object.getByText('Dialects: Scots English, Northern English')).toBeVisible();
+  expect(working.getByText('Vernaculars: Local English')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  await screen.findByRole('button', { name: 'Check creation result' });
+  expect(app.submitted()?.objectLanguages[0]).toMatchObject({
+    dialects: ['Scots English', 'Northern English'],
+  });
+  expect(app.submitted()?.workingLanguages[0]).toMatchObject({ vernaculars: ['Local English'] });
 });

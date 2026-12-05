@@ -337,6 +337,13 @@ export const enUSDictionary = {
   'app.creation.catalogFailed': 'The language list is unavailable. Your selections are kept.',
   'app.creation.empty': 'No matching languages',
   'app.creation.more': 'Show more languages',
+  'app.creation.varieties': 'Dialects and vernaculars',
+  'app.creation.dialects': 'Dialects',
+  'app.creation.vernaculars': 'Vernaculars',
+  'app.creation.varietyInput': 'Search or enter a name…',
+  'app.creation.removeVariety': 'Remove',
+  'app.creation.varietyOptional': ' (optional)',
+  'app.creation.addVariety': 'Add',
   'app.creation.remove': 'Remove language',
   'app.creation.registerInvalid':
     'Enter a language name and leave ISO blank or use a three-letter code.',

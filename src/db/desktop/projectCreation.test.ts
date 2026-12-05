@@ -621,3 +621,55 @@ it('creates an explicit starting-layer subset with its own orthography and rejec
   ).toThrow('layer language');
   expect(count(item.db, 'manuscripts')).toBe(before);
 });
+
+it('preserves role-specific varieties through project creation, edit, undo, and reopen', () => {
+  const item = empty();
+  const request = projectRequest(item.folder);
+  const created = createConfiguredProject(item.db, {
+    ...request,
+    objectLanguages: [
+      request.objectLanguages[0],
+      { languageId: 'english-draft', dialects: ['Scots English', 'Northern English'] },
+    ],
+    workingLanguages: [{ languageId: 'english-draft', vernaculars: ['Local English'] }],
+  });
+  item.project.close();
+  projects.splice(projects.indexOf(item.project), 1);
+  const session = () => openDesktopSession(item.folder, [item.folder]).sessionId;
+  let sessionId = session();
+  const read = () =>
+    callDesktopSession(sessionId, 'project.metadata.get', {
+      id: created.project.id,
+    }) as import('./metadataSnapshot').MetadataSnapshot;
+  const before = read();
+  expect(before.objectLanguages[1]?.dialects).toEqual(['Scots English', 'Northern English']);
+  expect(before.workingLanguages[0]?.vernaculars).toEqual(['Local English']);
+  const { dialects: _dialects, ...selection } = before.objectLanguages[1]!;
+  callDesktopSession(sessionId, 'project.metadata.update', {
+    id: created.project.id,
+    expectedRevision: before.revision,
+    operationId: 'remove-dialects',
+    patch: {
+      title: before.title,
+      objectLanguages: [before.objectLanguages[0], selection],
+      workingLanguages: before.workingLanguages,
+      newLanguages: [],
+    },
+  });
+  expect(read().objectLanguages[1]?.dialects).toBeUndefined();
+  const scopeId = `project/${created.project.id}`;
+  const state = callDesktopSession(sessionId, 'history.state', { scopeId }) as {
+    revision: number;
+    undo: { frameId: string }[];
+  };
+  callDesktopSession(sessionId, 'history.undo', {
+    scopeId,
+    frameId: state.undo.at(-1)!.frameId,
+    revisions: { [scopeId]: state.revision },
+    operationId: 'undo-remove-dialects',
+  });
+  resetDesktopSessions();
+  sessionId = session();
+  expect(read().objectLanguages).toEqual(before.objectLanguages);
+  expect(read().workingLanguages).toEqual(before.workingLanguages);
+});

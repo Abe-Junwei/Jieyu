@@ -17,6 +17,8 @@ export function metadataCatalog(
     label: dashboardTitle(language.name, locale),
     english: language.name.en ?? language.name['en-US'] ?? dashboardTitle(language.name, locale),
     iso6393: language.iso6393,
+    ...(language.dialects?.length ? { dialects: language.dialects } : {}),
+    ...(language.vernaculars?.length ? { vernaculars: language.vernaculars } : {}),
     definition: {
       name: language.name,
       sourceType: language.sourceType,
@@ -46,7 +48,8 @@ export function metadataLists(
     members.map((member) => {
       const language = catalog.find((entry) => entry.draftId === member.languageId);
       if (!language) throw new Error('metadata language missing');
-      return { language, orthographyId: member.orthographyId };
+      const { languageId: _languageId, ...metadata } = member;
+      return { language, ...metadata };
     });
   return { object: role(snapshot.objectLanguages), working: role(snapshot.workingLanguages) };
 }

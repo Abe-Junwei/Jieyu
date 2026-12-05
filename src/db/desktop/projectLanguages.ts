@@ -10,6 +10,8 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export interface LanguageSelection {
   languageId: string;
   orthographyId: string | null;
+  dialects?: string[];
+  vernaculars?: string[];
 }
 export interface InlineLanguage {
   draftId: string;
@@ -123,8 +125,9 @@ function insertLists(
   id: string,
   lists: Omit<CreationLanguages, 'newLanguages'>,
 ) {
+  const project = table === 'project_languages';
   const insert = db.prepare(
-    `INSERT INTO ${table} (${owner},role,language_id,orthography_id,sort_order) VALUES (?,?,?,?,?)`,
+    `INSERT INTO ${table} (${owner},role,language_id,orthography_id,sort_order${project ? ',dialects_json,vernaculars_json' : ''}) VALUES (?,?,?,?,?${project ? ',?,?' : ''})`,
   );
   for (const [role, members] of [
     ['object', lists.objectLanguages],
@@ -132,19 +135,31 @@ function insertLists(
   ] as const) {
     if (members.length === 0) throw new Error('language role must not be empty');
     members.forEach((member, order) =>
-      insert.run(id, role, member.languageId, member.orthographyId, order),
+      insert.run(
+        id,
+        role,
+        member.languageId,
+        member.orthographyId,
+        order,
+        ...(project
+          ? [JSON.stringify(member.dialects ?? []), JSON.stringify(member.vernaculars ?? [])]
+          : []),
+      ),
     );
     const stored = db
       .prepare(
-        `SELECT language_id AS languageId,orthography_id AS orthographyId FROM ${table} WHERE ${owner}=? AND role=? ORDER BY sort_order`,
+        `SELECT language_id AS languageId,orthography_id AS orthographyId${project ? ',dialects_json AS dialectsJson,vernaculars_json AS vernacularsJson' : ''} FROM ${table} WHERE ${owner}=? AND role=? ORDER BY sort_order`,
       )
-      .all(id, role) as LanguageSelection[];
+      .all(id, role) as (LanguageSelection & { dialectsJson?: string; vernacularsJson?: string })[];
     if (
       stored.length !== members.length ||
       stored.some(
         (row, index) =>
           row.languageId !== members[index]?.languageId ||
-          row.orthographyId !== members[index]?.orthographyId,
+          row.orthographyId !== members[index]?.orthographyId ||
+          (project &&
+            (row.dialectsJson !== JSON.stringify(members[index]?.dialects ?? []) ||
+              row.vernacularsJson !== JSON.stringify(members[index]?.vernaculars ?? []))),
       )
     )
       throw new Error('language list readback failed');
