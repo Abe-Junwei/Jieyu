@@ -1,0 +1,112 @@
+import { ModalPanel } from '../components/ui/ModalPanel';
+import { PanelButton } from '../components/ui/PanelButton';
+import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
+import { t, useLocale } from '../i18n';
+import { assetMetadata } from './desktopAssetDisplay';
+import { useDesktopAssetPreviewController } from './useDesktopAssetPreviewController';
+import '../styles/pages/desktop-project-creation.css';
+
+export const assetDialogClasses = {
+  className: 'desktop-creation-dialog desktop-asset-dialog',
+  titleClassName: 'creation-dialog-title',
+  headerClassName: 'creation-dialog-header',
+  bodyClassName: 'creation-dialog-body',
+  footerClassName: 'creation-dialog-footer',
+};
+export function DesktopAssetPreview({
+  host,
+  sessionId,
+  item,
+  onClose,
+  onInfo,
+  onReconnect,
+}: {
+  host: DesktopReadHost;
+  sessionId: string;
+  item: AssetCatalogItem;
+  onClose: () => void;
+  onInfo: () => void;
+  onReconnect?: () => void;
+}) {
+  const locale = useLocale();
+  const model = useDesktopAssetPreviewController(host, sessionId, item.asset.id);
+  const content = model.preview;
+  const metadata =
+    content?.previewKind === 'audio'
+      ? { ...content, durationSec: null }
+      : (content ?? item.content);
+  return (
+    <ModalPanel
+      {...assetDialogClasses}
+      isOpen
+      onClose={onClose}
+      closeLabel={t(locale, 'app.dashboard.close')}
+      title={t(
+        locale,
+        content?.previewKind === 'image'
+          ? 'app.assets.imagePreview'
+          : content?.previewKind === 'audio'
+            ? 'app.assets.audioPreview'
+            : 'app.assets.preview',
+      )}
+      footer={
+        <>
+          <PanelButton onClick={onClose}>{t(locale, 'app.dashboard.close')}</PanelButton>
+          {onReconnect && (content?.status === 'missing' || content?.status === 'corrupt') && (
+            <PanelButton onClick={onReconnect}>{t(locale, 'app.assets.reconnect')}</PanelButton>
+          )}
+          <PanelButton variant="primary" onClick={onInfo}>
+            {t(locale, 'app.assets.info')}
+          </PanelButton>
+        </>
+      }
+    >
+      <p className="dashboard-info-name">
+        {item.asset.display_name} · {assetMetadata(metadata, locale)}
+        {model.measured && ` · ${model.measured}`}
+      </p>
+      {!content && !model.failed && <p role="status">{t(locale, 'app.assets.checking')}</p>}
+      {model.failed && (
+        <>
+          <p role="alert">{t(locale, 'app.assets.previewFailed')}</p>
+          <PanelButton onClick={model.retry}>{t(locale, 'app.dashboard.retry')}</PanelButton>
+        </>
+      )}
+      {content && content.status !== 'ready' && (
+        <p role="alert">{t(locale, `app.assets.${content.status}`)}</p>
+      )}
+      {content?.status === 'ready' && !content.url && <p>{t(locale, 'app.assets.unsupported')}</p>}
+      {content?.url && content.previewKind === 'image' && (
+        <img
+          className="desktop-asset-image"
+          src={content.url}
+          alt={item.asset.display_name}
+          onLoad={(event) =>
+            model.setMeasured(
+              `${event.currentTarget.naturalWidth} × ${event.currentTarget.naturalHeight}`,
+            )
+          }
+          onError={() => model.setMeasured(t(locale, 'app.assets.decodeFailed'))}
+        />
+      )}
+      {content?.url && content.previewKind === 'audio' && (
+        <audio
+          className="desktop-asset-audio"
+          controls
+          preload="metadata"
+          src={content.url}
+          aria-label={item.asset.display_name}
+          onLoadedMetadata={(event) => {
+            const duration = event.currentTarget.duration;
+            if (Number.isFinite(duration))
+              model.setMeasured(
+                `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}`,
+              );
+          }}
+          onError={() => model.setMeasured(t(locale, 'app.assets.decodeFailed'))}
+        />
+      )}
+    </ModalPanel>
+  );
+}

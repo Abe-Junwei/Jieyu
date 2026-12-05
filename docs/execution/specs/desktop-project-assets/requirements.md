@@ -1,9 +1,9 @@
 ---
 title: 1d-2 项目资料库 requirements
 doc_type: execution-spec-requirements
-status: draft
+status: active
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-05
 source_of_truth: desktop-project-assets-spec
 ---
 
@@ -38,3 +38,18 @@ source_of_truth: desktop-project-assets-spec
 ## 4. 接替
 
 [销账账本](../../governance/project-workspace-forwarded-scope.md)D03/D04/D05记录词条附件、资料版权基础子项与生命周期接替；实际验收后只销本片已覆盖部分，不勾整个词典／访问传播发布组。
+
+## 5. P0技术与精稿入口
+
+[ADR-0158](../../../adr/0158-project-assets-format-and-file-publication.md)固定精确格式、来源原件登记、名称唯一真源及发布／清理／回执／历史合同；A已按冻结格式启用资料及保护；B补公开信息／关联操作，证据见design §8–9。导入来源原件的查看、保护与重连覆盖旧ProjectFileBrowser剩余职责，不搬目录或重复字节。
+[UI流程与节点](../../plans/desktop-1d2-project-assets-ui-flow-2026-12-05.md)为86帧已确认精稿，技术探针与静态检查不勾上文产品验收；用户2026-12-05已确认UI并授权继续，三件套保持active，按已确认顺序推进。
+
+
+## 6. U1已实现边界
+
+项目资料入口已在既定UI开关下接入，支持分组卡片／列表、IME搜索、文件选择与复用／独立记录、资料信息修订、图片／音频轻预览和文档不支持状态。20项定向回归及中英文资料库／既有Dashboard共3项隐藏Electron通过，证据见design §15。上文跨四类目标、生命周期、重连及完整故障／跨平台验收仍保留未勾选，不以U1局部证据替代整片退出。
+
+
+## 7. 资料库侧关联管理证据
+
+已从资料库真实入口选择项目／文稿／语段／词条建立关联，修订用途和追加限制，查看直接关联及文件实际消费者，定位文稿／语段／词条并解除到零后重开。目标只读分页、保留对象与共享／历史保护、未知原号及已知未提交恢复见design §16；64项改动回归与5项隐藏Electron整合通过。对象页面内的选择已有资料入口、生命周期和重连等仍待，整体验收框保持未勾选。

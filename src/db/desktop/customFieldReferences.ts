@@ -48,7 +48,7 @@ const SOURCES: Record<CustomFieldTarget, Source> = {
   unit: {
     from: UNIT_FROM,
     label:
-      "COALESCE((SELECT body FROM unit_texts WHERE unit_id=a.id ORDER BY layer_id LIMIT 1),'')",
+      "COALESCE((SELECT body FROM unit_texts WHERE unit_id=a.id AND layer_id=a.layer_id),(SELECT body FROM unit_texts WHERE unit_id=a.id ORDER BY layer_id LIMIT 1),'')",
     context: UNIT_CONTEXT,
     where: 'l.deleted_at IS NULL AND m.deleted_at IS NULL',
   },
@@ -151,28 +151,38 @@ export function searchCustomReferences(
     const definition = requireDefinition(db, input.definitionId);
     if (definition.fieldType !== 'ref') throw new Error('field is not a reference');
     const targets = definition.targetTypes ?? CUSTOM_FIELD_TARGETS;
-    const selected = (input.selected ?? []).map((ref) => {
-      const row = db
-        .prepare(
-          `SELECT * FROM (${sourceSql(ref.targetType)}) WHERE id=? AND unit_id IS ? AND lexeme_id IS ?`,
-        )
-        .get(ref.targetId, ref.unitId ?? null, ref.lexemeId ?? null) as ReferenceRow | undefined;
-      return row === undefined ? { ref, label: {}, context: {} } : candidate(row);
-    });
-    const union = targets.map(sourceSql).join(' UNION ALL ');
-    if (union === '')
-      return { definitionRevision: definition.revision, entries: [], next: null, selected };
-    const term = `%${input.query.trim().replace(/[\\%_]/g, '\\$&')}%`;
-    const rows = db
-      .prepare(
-        `SELECT * FROM (${union}) WHERE id IS NOT NULL AND (COALESCE(label,'') LIKE ? ESCAPE '\\' OR COALESCE(context,'') LIKE ? ESCAPE '\\') ORDER BY type,id,COALESCE(unit_id,''),COALESCE(lexeme_id,'') LIMIT 51 OFFSET ?`,
-      )
-      .all(term, term, input.offset) as ReferenceRow[];
     return {
       definitionRevision: definition.revision,
-      next: rows.length > 50 ? input.offset + 50 : null,
-      entries: rows.slice(0, 50).map(candidate),
-      selected,
+      ...searchReferenceCandidates(db, targets, input),
     };
   })();
+}
+
+/** Shared bounded read projection; callers choose trusted target types, never SQL expressions. */
+export function searchReferenceCandidates(
+  db: InstanceType<typeof Database>,
+  targets: readonly CustomFieldTarget[],
+  input: Pick<CustomReferenceSearch, 'query' | 'offset' | 'selected'>,
+): Omit<CustomReferencePage, 'definitionRevision'> {
+  const selected = (input.selected ?? []).map((ref) => {
+    const row = db
+      .prepare(
+        `SELECT * FROM (${sourceSql(ref.targetType)}) WHERE id=? AND unit_id IS ? AND lexeme_id IS ?`,
+      )
+      .get(ref.targetId, ref.unitId ?? null, ref.lexemeId ?? null) as ReferenceRow | undefined;
+    return row === undefined ? { ref, label: {}, context: {} } : candidate(row);
+  });
+  const union = targets.map(sourceSql).join(' UNION ALL ');
+  if (union === '') return { entries: [], next: null, selected };
+  const term = `%${input.query.trim().replace(/[\\%_]/g, '\\$&')}%`;
+  const rows = db
+    .prepare(
+      `SELECT * FROM (${union}) WHERE id IS NOT NULL AND (COALESCE(label,'') LIKE ? ESCAPE '\\' OR COALESCE(context,'') LIKE ? ESCAPE '\\') ORDER BY type,id,COALESCE(unit_id,''),COALESCE(lexeme_id,'') LIMIT 51 OFFSET ?`,
+    )
+    .all(term, term, input.offset) as ReferenceRow[];
+  return {
+    next: rows.length > 50 ? input.offset + 50 : null,
+    entries: rows.slice(0, 50).map(candidate),
+    selected,
+  };
 }

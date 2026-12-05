@@ -170,6 +170,9 @@ export const featureFlags = {
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_REPLAY_HOTKEYS_V1_ENABLED) ?? true,
   desktopPlaybackControlsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? true,
+  // UI only. Format and file protection remain active when this flag is off.
+  desktopProjectAssetsV1Enabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED) ?? false,
   desktopHelpEnabled: readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_HELP_ENABLED) ?? true,
   aiChatEnabled: true,
   voiceAgentEnabled: true,

@@ -2,8 +2,8 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** SQLite header offset 60. ADR-0155 defines the format-37 language relations and creation receipts. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 37;
+/** SQLite header offset 60. ADR-0158 defines the format-38 project assets and file protection. A later table change needs a new decision and a new freeze record. */
+export const DESKTOP_PROJECT_USER_VERSION = 38;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -628,7 +628,7 @@ CREATE TABLE attachment_files (
   sha256 TEXT NOT NULL UNIQUE CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
   relpath TEXT NOT NULL UNIQUE CHECK (relpath = 'attachments/objects/' || sha256),
   byte_size INTEGER NOT NULL CHECK (byte_size >= 0),
-  kind TEXT NOT NULL CHECK (kind IN ('image', 'audio', 'document')),
+  kind TEXT NOT NULL CHECK (kind IN ('image', 'audio', 'document', 'other')),
   mime_type TEXT NOT NULL CHECK (length(mime_type) > 0),
   state TEXT NOT NULL CHECK (state IN ('ready', 'cleanup_pending', 'cleanup_unknown')),
   created_at TEXT NOT NULL
@@ -656,14 +656,6 @@ BEGIN
   ) >= 5;
 END;
 
-CREATE TABLE attachment_links (
-  id TEXT PRIMARY KEY,
-  file_id TEXT NOT NULL REFERENCES attachment_files(id),
-  lexeme_id TEXT NOT NULL REFERENCES lexemes(id),
-  display_name TEXT NOT NULL CHECK (length(display_name) > 0),
-  created_at TEXT NOT NULL,
-  UNIQUE (file_id, lexeme_id)
-);
 
 CREATE TABLE token_lexeme_links (
   id TEXT PRIMARY KEY,
@@ -1538,4 +1530,96 @@ CREATE INDEX layer_languages_language ON layer_languages (language_id);
 CREATE INDEX layer_languages_orthography ON layer_languages (orthography_id, language_id);
 
 CREATE INDEX edit_receipts_scope ON edit_receipts (project_id, manuscript_id);
+
+CREATE TABLE project_source_files (
+  id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
+  sha256 TEXT NOT NULL CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+  extension TEXT NOT NULL CHECK (length(extension) BETWEEN 1 AND 16 AND extension NOT GLOB '*[^a-z0-9]*'),
+  relpath TEXT NOT NULL UNIQUE CHECK (relpath = 'sources/' || sha256 || '.' || extension),
+  byte_size INTEGER NOT NULL CHECK (typeof(byte_size) = 'integer' AND byte_size >= 0),
+  mime_type TEXT NOT NULL CHECK (length(trim(mime_type)) > 0),
+  state TEXT NOT NULL CHECK (state IN ('ready', 'cleanup_pending', 'cleanup_unknown')),
+  created_at TEXT NOT NULL,
+  UNIQUE (sha256, extension)
+);
+
+CREATE TABLE project_assets (
+  id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
+  media_id TEXT REFERENCES media(id),
+  file_id TEXT REFERENCES attachment_files(id),
+  source_file_id TEXT REFERENCES project_source_files(id),
+  display_name TEXT NOT NULL CHECK (length(trim(display_name)) > 0),
+  description TEXT CHECK (description IS NULL OR length(trim(description)) > 0),
+  source_text TEXT CHECK (source_text IS NULL OR length(trim(source_text)) > 0),
+  license_text TEXT CHECK (license_text IS NULL OR length(trim(license_text)) > 0),
+  access_text TEXT CHECK (access_text IS NULL OR length(trim(access_text)) > 0),
+  metadata_revision INTEGER NOT NULL DEFAULT 0 CHECK (
+    typeof(metadata_revision) = 'integer' AND metadata_revision BETWEEN 0 AND 9007199254740991
+  ),
+  lifecycle_generation INTEGER NOT NULL DEFAULT 0 CHECK (
+    typeof(lifecycle_generation) = 'integer' AND lifecycle_generation BETWEEN 0 AND 9007199254740991
+  ),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  retain_until TEXT,
+  reminder_shown_at TEXT,
+  CHECK ((media_id IS NOT NULL) + (file_id IS NOT NULL) + (source_file_id IS NOT NULL) = 1),
+  CHECK ((deleted_at IS NULL) = (retain_until IS NULL)),
+  CHECK (deleted_at IS NULL OR (length(deleted_at) = 24 AND length(retain_until) = 24 AND retain_until >= deleted_at)),
+  CHECK (reminder_shown_at IS NULL OR (deleted_at IS NOT NULL AND length(reminder_shown_at) = 24 AND reminder_shown_at >= deleted_at))
+);
+
+CREATE INDEX project_assets_media ON project_assets(media_id) WHERE media_id IS NOT NULL;
+CREATE INDEX project_assets_file ON project_assets(file_id) WHERE file_id IS NOT NULL;
+CREATE INDEX project_assets_source ON project_assets(source_file_id) WHERE source_file_id IS NOT NULL;
+CREATE INDEX project_assets_listing ON project_assets(deleted_at, updated_at DESC, id);
+
+CREATE TABLE project_asset_links (
+  id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
+  asset_id TEXT NOT NULL REFERENCES project_assets(id),
+  project_id TEXT REFERENCES project(id),
+  manuscript_id TEXT REFERENCES manuscripts(id),
+  unit_id TEXT REFERENCES units(id),
+  lexeme_id TEXT REFERENCES lexemes(id),
+  purpose_note TEXT CHECK (purpose_note IS NULL OR length(trim(purpose_note)) > 0),
+  additional_restriction TEXT CHECK (additional_restriction IS NULL OR length(trim(additional_restriction)) > 0),
+  revision INTEGER NOT NULL DEFAULT 0 CHECK (
+    typeof(revision) = 'integer' AND revision BETWEEN 0 AND 9007199254740991
+  ),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  CHECK ((project_id IS NOT NULL) + (manuscript_id IS NOT NULL) + (unit_id IS NOT NULL) + (lexeme_id IS NOT NULL) = 1)
+);
+
+CREATE UNIQUE INDEX project_asset_links_project ON project_asset_links(project_id, asset_id) WHERE project_id IS NOT NULL;
+CREATE UNIQUE INDEX project_asset_links_manuscript ON project_asset_links(manuscript_id, asset_id) WHERE manuscript_id IS NOT NULL;
+CREATE UNIQUE INDEX project_asset_links_unit ON project_asset_links(unit_id, asset_id) WHERE unit_id IS NOT NULL;
+CREATE UNIQUE INDEX project_asset_links_lexeme ON project_asset_links(lexeme_id, asset_id) WHERE lexeme_id IS NOT NULL;
+CREATE INDEX project_asset_links_asset ON project_asset_links(asset_id);
+CREATE INDEX unit_text_audios_file ON unit_text_audios(file_id);
+CREATE INDEX manuscripts_media ON manuscripts(media_id) WHERE media_id IS NOT NULL;
+CREATE INDEX sources_media ON sources(media_id) WHERE media_id IS NOT NULL;
+CREATE INDEX unit_texts_source_relpath ON unit_texts(json_extract(provenance_json, '$.relpath'));
+CREATE INDEX lexemes_source_relpath ON lexemes(json_extract(provenance_json, '$.relpath'));
+
+CREATE TRIGGER project_asset_links_active_insert
+BEFORE INSERT ON project_asset_links
+BEGIN
+  SELECT RAISE(ABORT, 'asset is missing or deleted')
+  WHERE NOT EXISTS (SELECT 1 FROM project_assets WHERE id = NEW.asset_id AND deleted_at IS NULL);
+END;
+CREATE TRIGGER project_asset_links_active_update
+BEFORE UPDATE ON project_asset_links
+BEGIN
+  SELECT RAISE(ABORT, 'asset is missing or deleted')
+  WHERE NOT EXISTS (SELECT 1 FROM project_assets WHERE id = NEW.asset_id AND deleted_at IS NULL);
+END;
+CREATE TRIGGER project_assets_delete_blocked
+BEFORE UPDATE OF deleted_at ON project_assets
+WHEN NEW.deleted_at IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'asset is still linked')
+  WHERE EXISTS (SELECT 1 FROM project_asset_links WHERE asset_id = NEW.id);
+END;
 `;

@@ -1,4 +1,25 @@
-import { checkCustomReferenceSearch, checkAnnotationImportFields } from './desktopInputChecks';
+import type { AssetAllocation, UnitAssetUse } from './projectAssetAllocation';
+import type {
+  AssetTargetSearch,
+  searchAssetTargets,
+  readAssetUses,
+} from './projectAssetAssociations';
+import type { AssetPurgeResult, previewAssetPurge } from './projectAssetPurge';
+import type { AssetLifecycleEdit, previewAssetDeletion } from './projectAssetLifecycle';
+import type { AssetReconnect } from './projectAssetReconnect';
+import type { AssetContentInfo, AssetCatalogItem } from './projectAssetContent';
+import type { previewProjectAsset } from './projectAssetPreviews';
+import type { AssetImport } from './projectAssetImport';
+import type { AssetCandidateView } from './projectAssetCandidates';
+import type {
+  AssetSnapshot,
+  ProjectAssetRow,
+  AssetPatch,
+  AssetLinkCreate,
+  AssetLinkEdit,
+  AssetLinkPatch,
+} from './projectAssets';
+import * as inputChecks from './desktopInputChecks';
 import type { CustomReferencePage, CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
@@ -1239,6 +1260,7 @@ function unitCreate(input: Record<string, unknown>): UnitCreate & { operationId?
 }
 
 function unitSplit(input: Record<string, unknown>): {
+  assetAllocations?: AssetAllocation[];
   clearAlignment?: boolean;
   childSplitIndex?: number;
   baseline?: string;
@@ -1261,6 +1283,7 @@ function unitSplit(input: Record<string, unknown>): {
     'formalCuts',
     'childSplitIndex',
     'clearAlignment',
+    'assetAllocations',
   ]);
   if (input.rawInput !== undefined && typeof input.rawInput !== 'string') {
     throw new Error('desktop call rawInput must be a string');
@@ -1280,6 +1303,9 @@ function unitSplit(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.assetAllocations === undefined
+      ? {}
+      : { assetAllocations: inputChecks.checkAssetAllocations(input.assetAllocations) }),
     ...(input.clearAlignment === undefined
       ? {}
       : { clearAlignment: requiredFlag(input.clearAlignment, 'clearAlignment') }),
@@ -1333,6 +1359,7 @@ function unitMergeText(value: unknown, name: string): string {
 }
 
 function unitMerge(input: Record<string, unknown>): {
+  assetAllocations?: AssetAllocation[];
   textOverrides?: { layerId: string; text: string }[];
   unitIds?: string[];
   keepId: string;
@@ -1364,6 +1391,9 @@ function unitMerge(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.assetAllocations === undefined
+      ? {}
+      : { assetAllocations: inputChecks.checkAssetAllocations(input.assetAllocations) }),
     ...(textOverrides === undefined ? {} : { textOverrides }),
     ...(input.unitIds === undefined ? {} : { unitIds: stringIds(input.unitIds, 'unitIds') }),
     keepId: requiredString(input.keepId, 'keepId'),
@@ -1559,6 +1589,14 @@ function historyRequest(input: Record<string, unknown>): HistoryRequest & { oper
 }
 
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'assets.purge',
+  'assets.delete',
+  'assets.restore',
+  'assets.reminder',
+  'assets.patch',
+  'assets.link',
+  'assets.import',
+  'assets.unlink',
   'annotationImport',
   'layerCreate',
   'manuscriptDelete',
@@ -1639,7 +1677,8 @@ function recordingKind(value: unknown): RecordingKind {
 }
 
 function attachmentKind(value: unknown): AttachmentKind {
-  if (value === 'image' || value === 'audio' || value === 'document') return value;
+  if (value === 'image' || value === 'audio' || value === 'document' || value === 'other')
+    return value;
   throw new Error('attachment kind is invalid');
 }
 
@@ -2346,7 +2385,7 @@ function exchangeImport(input: Record<string, unknown>): {
     ...editOperationId(input),
     ...(input.configuration === undefined
       ? {}
-      : { configuration: checkAnnotationImportFields(input.configuration) }),
+      : { configuration: inputChecks.checkAnnotationImportFields(input.configuration) }),
     grantId: requiredString(input.grantId, 'grantId'),
     ...(rolesGrantId === undefined ? {} : { rolesGrantId }),
   };
@@ -2387,6 +2426,85 @@ export const desktopOperations = {
       workingLanguages: configuredMembers(input.workingLanguages),
     };
   }),
+  'assets.previewPurge': spec<'keep', { assetId: string }, ReturnType<typeof previewAssetPurge>>(
+    'keep',
+    inputChecks.checkAssetId,
+  ),
+  'assets.purge': spec<'keep', AssetLifecycleEdit, AssetPurgeResult>(
+    'keep',
+    inputChecks.checkAssetLifecycle,
+  ),
+  'assets.previewDelete': spec<
+    'keep',
+    { assetId: string },
+    ReturnType<typeof previewAssetDeletion>
+  >('keep', inputChecks.checkAssetId),
+  'assets.delete': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
+    'keep',
+    inputChecks.checkAssetLifecycle,
+  ),
+  'assets.restore': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
+    'keep',
+    inputChecks.checkAssetLifecycle,
+  ),
+  'assets.reminder': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
+    'keep',
+    inputChecks.checkAssetLifecycle,
+  ),
+  'assets.reminders': spec<'keep', Record<string, never>, ProjectAssetRow[]>(
+    'keep',
+    inputChecks.checkAssetReminders,
+  ),
+  'assets.inspect': spec<'keep', { assetId: string }, AssetContentInfo>(
+    'keep',
+    inputChecks.checkAssetId,
+  ),
+  'assets.preview': spec<
+    'keep',
+    { assetId: string },
+    Awaited<ReturnType<typeof previewProjectAsset>>
+  >('keep', inputChecks.checkAssetId),
+  'assets.releasePreview': spec<'keep', { previewId: string }, { released: true }>(
+    'keep',
+    inputChecks.checkAssetPreviewRelease,
+  ),
+  'assets.reconnect': spec<'keep', AssetReconnect, { assetId: string; status: 'ready' }>(
+    'keep',
+    inputChecks.checkAssetReconnect,
+  ),
+  'assets.import': spec<'keep', AssetImport, AssetSnapshot>('keep', inputChecks.checkAssetImport),
+  'assets.candidate': spec<'keep', { candidateId: string }, AssetCandidateView>(
+    'keep',
+    inputChecks.checkAssetCandidate,
+  ),
+  'assets.cancelImport': spec<'keep', { candidateId: string }, { cancelled: true }>(
+    'keep',
+    inputChecks.checkAssetCandidate,
+  ),
+  'assets.get': spec<'keep', { assetId: string }, AssetSnapshot>('keep', inputChecks.checkAssetId),
+  'assets.targets': spec<'keep', AssetTargetSearch, ReturnType<typeof searchAssetTargets>>(
+    'keep',
+    inputChecks.checkAssetTargetSearch,
+  ),
+  'assets.uses': spec<'keep', { assetId: string }, ReturnType<typeof readAssetUses>>(
+    'keep',
+    inputChecks.checkAssetId,
+  ),
+  'assets.catalog': spec<'keep', { query: string; deleted: boolean }, AssetCatalogItem[]>(
+    'keep',
+    inputChecks.checkAssetList,
+  ),
+  'assets.list': spec<'keep', { query: string; deleted: boolean }, ProjectAssetRow[]>(
+    'keep',
+    inputChecks.checkAssetList,
+  ),
+  'assets.patch': spec<'keep', AssetPatch, AssetSnapshot>('keep', inputChecks.checkAssetPatch),
+  'assets.link': spec<'keep', AssetLinkCreate, AssetSnapshot>('keep', inputChecks.checkAssetLink),
+  'assets.linkPatch': spec<'keep', AssetLinkPatch, AssetSnapshot>(
+    'keep',
+    inputChecks.checkAssetLinkPatch,
+  ),
+  'assets.unlink': spec<'keep', AssetLinkEdit, AssetSnapshot>('keep', inputChecks.checkAssetUnlink),
   'project.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -3247,6 +3365,7 @@ export const desktopOperations = {
   'units.split': spec<
     'keep',
     {
+      assetAllocations?: AssetAllocation[];
       clearAlignment?: boolean;
       childSplitIndex?: number;
       baseline?: string;
@@ -3263,6 +3382,7 @@ export const desktopOperations = {
   'units.merge': spec<
     'keep',
     {
+      assetAllocations?: AssetAllocation[];
       textOverrides?: { layerId: string; text: string }[];
       unitIds?: string[];
       keepId: string;
@@ -3281,6 +3401,7 @@ export const desktopOperations = {
     'keep',
     { unitIds?: string[]; keepId: string; removeId: string; discardAudioIds?: string[] },
     {
+      assetUses?: UnitAssetUse[];
       unitIds?: string[];
       keepId: string;
       removeId: string;
@@ -3506,17 +3627,39 @@ export const desktopOperations = {
       return {} as Record<string, never>;
     },
   ),
-  'attachments.publish': spec<'clear', AttachmentPublish, AttachmentPublication>(
-    'clear',
+  'attachments.publish': spec<'keep', AttachmentPublish, AttachmentPublication>(
+    'keep',
     attachmentPublish,
   ),
-  'attachments.removeLink': spec<'clear', { linkId: string }, AttachmentLinkRemoval>(
-    'clear',
-    (input) => {
-      knownKeys(input, ['linkId']);
-      return { linkId: requiredString(input.linkId, 'linkId') };
+  'attachments.removeLink': spec<
+    'keep',
+    {
+      linkId: string;
+      operationId: string;
+      assetExpectedRevision: number;
+      linkExpectedRevision: number;
     },
-  ),
+    AttachmentLinkRemoval
+  >('keep', (input) => {
+    knownKeys(input, ['linkId', 'operationId', 'assetExpectedRevision', 'linkExpectedRevision']);
+    const assetExpectedRevision = requiredNumber(
+      input.assetExpectedRevision,
+      'assetExpectedRevision',
+    );
+    const linkExpectedRevision = requiredNumber(input.linkExpectedRevision, 'linkExpectedRevision');
+    if (
+      ![assetExpectedRevision, linkExpectedRevision].every(
+        (value) => Number.isSafeInteger(value) && value >= 0,
+      )
+    )
+      throw new Error('asset revision is invalid');
+    return {
+      linkId: requiredString(input.linkId, 'linkId'),
+      operationId: requiredString(input.operationId, 'operationId'),
+      assetExpectedRevision,
+      linkExpectedRevision,
+    };
+  }),
   'attachments.list': spec<'keep', { lexemeId: string }, AttachmentLinkView[]>('keep', (input) => {
     knownKeys(input, ['lexemeId']);
     return { lexemeId: requiredString(input.lexemeId, 'lexemeId') };
@@ -3602,7 +3745,7 @@ export const desktopOperations = {
   }),
   'customFields.searchReferences': spec<'keep', CustomReferenceSearch, CustomReferencePage>(
     'keep',
-    checkCustomReferenceSearch,
+    inputChecks.checkCustomReferenceSearch,
   ),
   'customFields.listDefinitions': spec<'keep', Record<string, never>, CustomFieldDefinition[]>(
     'keep',

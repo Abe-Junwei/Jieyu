@@ -1554,6 +1554,23 @@ test('opens the actual attachment image from the desktop lexicon', async () => {
       'download',
       'pixel.png',
     );
+    await page.getByRole('button', {name:/^(Remove attachment|移除附件)$/}).click();
+    await page.getByRole('button', {name:/^(Confirm removal|确认解除)$/}).click();
+    await expect(page.getByText(/^(The link was removed\. The asset remains in the project library\.|已解除关联，资料仍保留在项目资料库。)$/)).toBeVisible();
+    await expect(page.getByRole('button', {name:/^(Open attachment|打开附件)$/})).toHaveCount(0);
+    const check=new Database(join(dir,'project.sqlite'),{readonly:true});
+    try {
+      const asset=check.prepare("SELECT a.id,f.relpath FROM project_assets a JOIN attachment_files f ON f.id=a.file_id WHERE a.display_name='pixel.png'").get() as {id:string;relpath:string};
+      expect(asset.id).toBeTruthy();
+      expect(existsSync(join(dir,asset.relpath))).toBe(true);
+      expect(check.prepare('SELECT COUNT(*) AS n FROM project_asset_links WHERE asset_id=?').get(asset.id)).toEqual({n:0});
+    } finally {check.close();}
+    await page.evaluate(async(sessionId)=>{
+      const host=(window as unknown as FlowWindow).jieyuDesktop;
+      await host.desktopCall(sessionId,'reopen',{});
+      const links=await host.desktopCall(sessionId,'attachments.list',{lexemeId:'image-entry'});
+      if (!Array.isArray(links) || links.length!==0) throw new Error('Unlinked asset regained its lexeme link');
+    },session);
   } finally {
     await app.close();
     rmSync(dir, { recursive: true, force: true });

@@ -1,3 +1,5 @@
+import { registerMediaAsset, registerSourceAsset } from './projectAssets';
+import { assertAssetFileReady } from './projectAssetReferences';
 import {
   prepareAnnotationImport,
   type AnnotationImportFields,
@@ -5,17 +7,7 @@ import {
 } from './annotationImportConfiguration';
 import { insertManuscriptLanguages } from './projectLanguages';
 import { createHash, randomUUID } from 'node:crypto';
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { importFromEaf } from '../../services/eaf/eafImport';
 import { importFromFlextext } from '../../services/FlexService';
@@ -26,6 +18,7 @@ import { parseLiftXml } from '../../utils/lexiconLiftParse';
 import { readAnalysisMaterial } from './analysisCandidates';
 import { writeGraph } from './analysisRestore';
 import { publishAttachment } from './attachments';
+import { managedAssetPath, publishManagedBytes } from './projectAssetFiles';
 import { listDefinitions } from './customFields';
 import { createLayer } from './layers';
 import { saveLexemeEntry } from './lexicon';
@@ -171,7 +164,6 @@ function writeAnnotation(
   configuration?: AnnotationImportFields,
 ): ImportResult {
   const unprojected = [...parsed.unprojected];
-  const created: string[] = [];
   let release = (): void => undefined;
   try {
     const held = openOrReuse(folder, db);
@@ -181,7 +173,6 @@ function writeAnnotation(
       folder,
       `sources/${digestOf(bytes)}${path.extname(file).toLowerCase()}`,
       bytes,
-      created,
     );
     const chosen = chooseIntervals(parsed.tiers, roles, unprojected);
     let written = 0;
@@ -195,6 +186,7 @@ function writeAnnotation(
         ...chosen.flatMap((tier) => tier.intervals.map((row) => row.end)),
       );
       written = held.db.transaction(() => {
+        registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength);
         const mediaId = readyMedia(
           held.db,
           folder,
@@ -202,7 +194,7 @@ function writeAnnotation(
           audio.bytes,
           audioDigest,
           duration,
-          created,
+          audio.name,
         );
         if (mediaId === undefined) {
           for (const tier of chosen) {
@@ -212,13 +204,16 @@ function writeAnnotation(
         }
         return writeTiers(held.db, mediaId, source, chosen, unprojected, configurationFields);
       })();
+    } else {
+      held.db.transaction(() =>
+        registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength),
+      )();
     }
     release();
     release = () => undefined;
     return { written, unprojected };
   } catch (error) {
     release();
-    for (const copied of created) rmSync(copied, { force: true });
     throw error;
   }
 }
@@ -400,23 +395,26 @@ function readyMedia(
   bytes: Buffer,
   digest: string,
   duration: number,
-  created: string[],
+  filename: string,
 ): string | undefined {
-  const absolute = path.join(folder, relpath);
+  const absolute = managedAssetPath(folder, relpath, true);
   const row = db
-    .prepare('SELECT id, sha256, deleted_at FROM media WHERE relpath = ?')
-    .get(relpath) as { id: string; sha256: string; deleted_at: string | null } | undefined;
+    .prepare('SELECT id, sha256, deleted_at, filename FROM media WHERE relpath = ?')
+    .get(relpath) as
+    { id: string; sha256: string; deleted_at: string | null; filename: string } | undefined;
   if (row !== undefined) {
     if (!existsSync(absolute)) throw new Error('media file is missing');
     if (row.sha256 !== digest || digestOf(readFileSync(absolute)) !== digest) {
       throw new Error('media hash does not match');
     }
     if (row.deleted_at !== null) throw new Error('media file is missing');
+    assertAssetFileReady(db, { kind: 'media', id: row.id });
+    registerMediaAsset(db, row.id, row.filename);
     return row.id;
   }
   if (blocked(db, 'media')) return undefined;
-  remember(folder, relpath, bytes, created);
-  return createMedia(db, folder, { relpath, sha256: digest, duration }).id;
+  remember(folder, relpath, bytes);
+  return createMedia(db, folder, { relpath, sha256: digest, duration, filename }).id;
 }
 
 function projectWords(
@@ -528,46 +526,11 @@ function blocked(db: Sqlite, targetType: string): boolean {
   );
 }
 
-function remember(folder: string, relpath: string, bytes: Buffer, created: string[]): SourceFile {
+function remember(folder: string, relpath: string, bytes: Buffer): SourceFile {
   const digest = digestOf(bytes);
-  const absolute = insideProject(folder, relpath);
-  if (existsSync(absolute)) {
-    if (!statSync(absolute).isFile() || digestOf(readFileSync(absolute)) !== digest) {
-      throw new Error('media hash does not match');
-    }
-    return { relpath, sha256: digest, format: path.extname(relpath).slice(1) };
-  }
-  mkdirSync(path.dirname(absolute), { recursive: true });
-  const partial = `${absolute}.partial`;
-  created.push(partial);
-  writeFileSync(partial, bytes);
-  if (digestOf(readFileSync(partial)) !== digest) throw new Error('media hash does not match');
-  renameSync(partial, absolute);
-  created.splice(created.indexOf(partial), 1);
-  created.push(absolute);
+  // Published content may already have another consumer; rollback only owns private temp files.
+  publishManagedBytes(folder, relpath, bytes);
   return { relpath, sha256: digest, format: path.extname(relpath).slice(1) };
-}
-
-function insideProject(folder: string, relpath: string): string {
-  if (relpath.length === 0 || relpath.includes('\0') || path.isAbsolute(relpath)) {
-    throw new Error('media path escapes the project folder');
-  }
-  const parts = relpath.split('\\').join('/').split('/');
-  if (parts.some((part) => part.length === 0 || part === '.' || part === '..')) {
-    throw new Error('media path escapes the project folder');
-  }
-  const root = realpathSync(path.resolve(folder));
-  const parent = path.resolve(root, ...parts.slice(0, -1));
-  mkdirSync(parent, { recursive: true });
-  const realParent = realpathSync(parent);
-  if (realParent !== root && !realParent.startsWith(`${root}${path.sep}`)) {
-    throw new Error('media path escapes the project folder');
-  }
-  const target = path.join(realParent, parts[parts.length - 1] ?? '');
-  if (existsSync(target) && (lstatSync(target).isSymbolicLink() || !statSync(target).isFile())) {
-    throw new Error('media path escapes the project folder');
-  }
-  return target;
 }
 
 function named(text: string, fallback: string): string {
@@ -925,14 +888,14 @@ function importLift(
     ...parsed.diagnostics.map((row) => ({ name: row.entryId, reason: row.code })),
     ...lossNotices(parsed.losses),
   ];
-  const created: string[] = [];
   let release = (): void => undefined;
   try {
-    const source = remember(folder, `sources/${digestOf(bytes)}.lift`, bytes, created);
+    const source = remember(folder, `sources/${digestOf(bytes)}.lift`, bytes);
     const images = liftImages(path.dirname(file), xml);
     const held = openOrReuse(folder, db);
     release = held.release;
     const written = held.db.transaction(() => {
+      registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength);
       if (blocked(held.db, 'lexeme') || blocked(held.db, 'lexeme-sense')) {
         for (const lexeme of parsed.lexemes) {
           unprojected.push({
@@ -958,7 +921,6 @@ function importLift(
         for (const href of images.get(sourceEntryId) ?? []) {
           const image = readFileSync(href.absolute);
           const digest = digestOf(image);
-          remember(folder, `attachments/objects/${digest}`, image, created);
           publishAttachment(held.db, folder, {
             operationId: `img${digest.slice(0, 16)}${count}`,
             lexemeId: saved.id,
@@ -977,7 +939,6 @@ function importLift(
     return { written, unprojected };
   } catch (error) {
     release();
-    for (const copied of created) rmSync(copied, { force: true });
     throw error;
   }
 }

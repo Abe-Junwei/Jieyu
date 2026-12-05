@@ -1,7 +1,9 @@
+import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import type Database from 'better-sqlite3';
 
 /** Public open/package boundary only: private staging databases may still be incomplete. */
 export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>): void {
+  assertProjectAssetIntegrity(db);
   const rows = db.prepare('SELECT id,title_json FROM project').all() as {
     id: string;
     title_json: string;

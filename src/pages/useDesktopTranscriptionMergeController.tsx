@@ -1,3 +1,4 @@
+import type { AssetAllocation } from '../app/desktopProjectReadPageAccess';
 import { viewFailure } from './desktopTranscriptionViewHost';
 import { useDesktopMergeStalePreview } from './useDesktopMergeStalePreview';
 import { mergeMenuFailureKey } from './desktopTranscriptionMenuContext';
@@ -23,11 +24,13 @@ import {
   type MergePreviewView,
 } from './DesktopTranscriptionMergeDialog';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
-
 export function useDesktopTranscriptionMergeController(input: MergeControllerInput) {
   const { showToast } = useToast();
   const live = useRef(input);
   live.current = input;
+  const [busy, setBusy] = useState(false);
+  const [unknown, setUnknown] = useState(false);
+  const pendingWrite = useRef(false);
   const [offer, setOffer] = useState<MergeOffer | null>(null);
   const askLatest = useRef<(unitId: string) => void>(() => undefined);
   const flight = useRef(0);
@@ -39,6 +42,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     restore: input.clearFilter ?? (() => undefined),
   });
   async function ask(unitId: string) {
+    if (pendingWrite.current || submitted.current) return;
     if (defer(() => void ask(unitId))) return;
     const current = live.current;
     const ids = mergeTargetIds(
@@ -71,7 +75,8 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         preview.earlier.length ||
         preview.later.length ||
         preview.droppedTimes?.length ||
-        preview.noteCount
+        preview.noteCount ||
+        preview.assetUses?.length
       )
         setOffer(open);
       else await confirm([], [], open);
@@ -82,11 +87,22 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
   askLatest.current = (unitId) => {
     void ask(unitId);
   };
-
-  async function confirm(
+  async function confirm(...args: Parameters<typeof submit>) {
+    if (pendingWrite.current) return;
+    pendingWrite.current = true;
+    try {
+      await submit(...args);
+    } finally {
+      pendingWrite.current = false;
+      setBusy(false);
+      setUnknown(submitted.current !== null);
+    }
+  }
+  async function submit(
     discardAudioIds: string[],
     textOverrides: { layerId: string; text: string }[],
     open = offer,
+    assetAllocations?: AssetAllocation[],
   ) {
     const current = live.current;
     const desktopCall = current.desktopCall;
@@ -117,6 +133,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         live.current.textLayerId !== current.textLayerId
       )
         return;
+      if (found.status === 'not-submitted') submitted.current = null;
       if (found.status === 'committed') {
         submitted.current = null;
         setOffer(null);
@@ -198,13 +215,17 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         baseline,
         discard,
         textOverrides,
+        assetAllocations,
       );
+      setBusy(true);
       await createDesktopClient({ desktopCall: now.desktopCall }).mergeUnits(
         now.sessionId,
         submitted.current,
       );
     } catch (error) {
       if (mine !== flight.current) return;
+      if (!(error instanceof Error && error.message === 'edit outcome is unknown'))
+        submitted.current = null;
       showToast(
         viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed')),
         'error',
@@ -216,7 +237,6 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     current.onCommitted?.();
     await current.reload();
   }
-
   useEffect(
     () =>
       bindMergeShortcut({
@@ -226,12 +246,11 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
       }),
     [offer],
   );
-
   useEffect(() => {
+    if (submitted.current) return;
     flight.current += 1;
     setOffer(null);
   }, [input.sessionId, input.textLayerId, input.viewRevision]);
-
   const seen =
     offer === null
       ? null
@@ -252,19 +271,24 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         sessionId={input.sessionId}
         preview={offer.preview}
         stale={stale}
+        busy={busy}
+        unknown={unknown}
         desktopCall={input.desktopCall}
         onCancel={() => {
+          if (submitted.current) return;
           flight.current += 1;
           setOffer(null);
         }}
-        onConfirm={(discardAudioIds, textOverrides) => {
-          void confirm(discardAudioIds, textOverrides);
+        onConfirm={(discardAudioIds, textOverrides, assets) => {
+          void confirm(discardAudioIds, textOverrides, offer, assets);
         }}
       />
     );
-
   return {
     dialog,
+    get blocked() {
+      return submitted.current !== null;
+    },
     canMerge: (unitId: string) =>
       mergeTargetIds(
         live.current.units,

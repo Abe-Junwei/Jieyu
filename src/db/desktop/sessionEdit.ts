@@ -1,3 +1,7 @@
+import { redoAssetAllocationPlan } from './projectAssetAllocation';
+import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './projectAssetHistory';
+import { bindAssetHistoryHolds } from './projectAssetReferences';
+import { assetFileOf } from './projectAssets';
 import { replayManuscriptCreation, type ManuscriptCreationUndo } from './manuscriptCreationHistory';
 import { replayMetadata, retargetMetadataHistory, type MetadataUndo } from './projectMetadata';
 import type { MetadataSnapshot } from './metadataSnapshot';
@@ -13,6 +17,7 @@ import {
   clearHistory,
   withHistoryTransaction,
   type HistoryBook as Book,
+  type HistoryScope,
 } from './sessionHistory';
 import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
@@ -78,13 +83,13 @@ import {
   type UnitTextUndo,
 } from './units';
 import { redoDetachMedia, undoDetachMedia, type DetachMediaUndo } from './manuscripts';
-import { bindHeldAttachmentIds } from './attachments';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export type SessionEditResult = Unit | Unit[] | Point | Point[] | MetadataSnapshot[];
 
 export type SessionEdit =
+  | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
   | { kind: 'metadata'; undo: MetadataUndo }
   | { kind: 'notes'; undo: UnitNotesUndo }
@@ -129,7 +134,36 @@ export function sessionHeldFileIds(): ReadonlySet<string> {
   return ids;
 }
 
-bindHeldAttachmentIds(sessionHeldFileIds);
+bindAssetHistoryHolds((file) => {
+  if (file.kind === 'attachment' && sessionHeldFileIds().has(file.id)) return true;
+  for (const books of readCommittedHistory().books.values())
+    for (const book of books.values())
+      for (const frame of [...book.undo, ...book.redo]) {
+        if (file.kind === 'media') {
+          if (frame.edit.kind === 'detachMedia' && frame.edit.undo.mediaId === file.id) return true;
+          if (
+            frame.edit.kind === 'attachMedia' &&
+            [frame.edit.undo.beforeMediaId, frame.edit.undo.afterMediaId].includes(file.id)
+          )
+            return true;
+        }
+        const assets =
+          frame.edit.kind === 'projectAsset'
+            ? [frame.edit.undo.before, frame.edit.undo.after]
+            : frame.edit.kind === 'split' || frame.edit.kind === 'merge'
+              ? (frame.edit.undo.assetAllocations ?? []).flatMap((item) => [
+                  item.before,
+                  item.after,
+                ])
+              : [];
+        for (const value of assets) {
+          if (!value) continue;
+          const held = assetFileOf(value.asset);
+          if (held.kind === file.kind && held.id === file.id) return true;
+        }
+      }
+  return false;
+});
 
 /** Attach and detach keep this stack. Fold the live clips into snapshots that redo would restore. */
 export function noteLiveUnitAudios(db: SqliteDatabase, unitId: string): void {
@@ -153,6 +187,8 @@ export function noteLiveUnitAudios(db: SqliteDatabase, unitId: string): void {
 
 function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
   switch (edit.kind) {
+    case 'projectAsset':
+      return [];
     case 'manuscriptCreate':
       return [];
     case 'metadata':
@@ -230,6 +266,10 @@ export function expireSessionEdit(): void {
 
 function fileIdsOf(edit: SessionEdit): string[] {
   switch (edit.kind) {
+    case 'projectAsset':
+      return [edit.undo.before, edit.undo.after].flatMap((value) =>
+        value?.asset.file_id != null ? [value.asset.file_id] : [],
+      );
     case 'manuscriptCreate':
       return [];
     case 'metadata':
@@ -277,6 +317,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
 
 function manuscriptOf(edit: SessionEdit): string {
   switch (edit.kind) {
+    case 'projectAsset':
+      return edit.undo.id;
     case 'manuscriptCreate':
       return edit.undo.manuscriptId;
     case 'metadata':
@@ -322,7 +364,14 @@ function manuscriptOf(edit: SessionEdit): string {
 export function rememberSessionEdit(sessionId: string, edit: SessionEdit): void {
   if (activeSessionId !== sessionId) return;
   const manuscriptId = manuscriptOf(edit);
-  rememberHistoryFrame(sessionId, edit, [manuscriptScope(manuscriptId)], {
+  const scopes: HistoryScope[] = [manuscriptScope(manuscriptId)];
+  if (
+    (edit.kind === 'split' || edit.kind === 'merge') &&
+    (edit.undo.assetAllocations?.length ?? 0) > 0
+  ) {
+    scopes.push(...(edit.undo.assetAllocations ?? []).flatMap((item) => item.scopeIds));
+  }
+  rememberHistoryFrame(sessionId, edit, scopes, {
     merge: (first, last) =>
       first.kind === 'text' &&
       last.kind === 'text' &&
@@ -373,6 +422,7 @@ export function undoSessionEdit(
     const undone = guarded(db, () => applyUndo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'undo');
     if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
+    retargetEditAssetHistory(db, sessionId, frame.edit);
     retargetGeneration(db, sessionId, manuscriptOf(frame.edit));
     return undone;
   });
@@ -390,6 +440,7 @@ export function redoSessionEdit(
     const next = guarded(db, () => applyRedo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'redo', next.edit);
     if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
+    retargetEditAssetHistory(db, sessionId, frame.edit);
     retargetGeneration(db, sessionId, manuscriptOf(next.edit));
     return next.value;
   });
@@ -438,6 +489,8 @@ export function retargetGeneration(
 
 function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: number): void {
   switch (edit.kind) {
+    case 'projectAsset':
+      return;
     case 'manuscriptCreate':
       return;
     case 'metadata':
@@ -493,6 +546,9 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
 
 export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
   switch (edit.kind) {
+    case 'projectAsset':
+      replayAssetChange(db, edit.undo, false);
+      return [];
     case 'manuscriptCreate':
       replayManuscriptCreation(db, edit.undo, false);
       return [];
@@ -567,6 +623,9 @@ export function applyRedo(
   edit: SessionEdit,
 ): { value: SessionEditResult; edit: SessionEdit } {
   switch (edit.kind) {
+    case 'projectAsset':
+      replayAssetChange(db, edit.undo, true);
+      return { value: [], edit };
     case 'manuscriptCreate':
       replayManuscriptCreation(db, edit.undo, true);
       return { value: [], edit };
@@ -823,6 +882,8 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
   try {
     const split = splitUnit(db, {
       unitId: undo.rootId,
+      assetAllocations: redoAssetAllocationPlan(db, undo.assetAllocations ?? []),
+      priorAssetAllocations: undo.assetAllocations ?? [],
       ...(undo.clearedAlignment
         ? { clearAlignment: true, baseline: splitTextPreview(db, undo.rootId).baseline }
         : {}),
@@ -853,6 +914,8 @@ function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit
   try {
     const merged = mergeUnits(db, {
       unitIds: undo.sources.map((side) => side.unit.id),
+      assetAllocations: redoAssetAllocationPlan(db, undo.assetAllocations ?? []),
+      priorAssetAllocations: undo.assetAllocations ?? [],
       keepId: undo.earlier.unit.id,
       removeId: undo.later.unit.id,
       operationId: undo.operationId,

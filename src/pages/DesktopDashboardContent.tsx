@@ -1,3 +1,5 @@
+import { ObjectAssetPicker } from './DesktopObjectAssets';
+import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useState } from 'react';
 import { DesktopDashboardDeleteDialog } from './DesktopDashboardDeleteDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -29,6 +31,7 @@ export function DesktopDashboardContent({
   sessionId: string;
 }) {
   const locale = useLocale();
+  const [associating, setAssociating] = useState<OverviewManuscript | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ item: OverviewManuscript; x: number; y: number } | null>(null);
   useEffect(() => {
@@ -135,12 +138,36 @@ export function DesktopDashboardContent({
           items={[
             { label: t(locale, 'app.workspace.open'), onClick: () => onOpen(menuItem) },
             { label: t(locale, 'app.workspace.manuscriptInfo'), onClick: () => onInfo(menuItem) },
+            ...(featureFlags.desktopProjectAssetsV1Enabled
+              ? [
+                  {
+                    label: t(locale, 'app.assets.selectExisting'),
+                    onClick: () => setAssociating(menuItem),
+                  },
+                ]
+              : []),
             {
               label: t(locale, 'app.workspace.recycle'),
               separatorBefore: true,
               onClick: () => setDeleting(menuItem.id),
             },
           ]}
+        />
+      )}
+      {associating && (
+        <ObjectAssetPicker
+          {...{ host, sessionId }}
+          target={{
+            target: { kind: 'manuscript', id: associating.id },
+            label: associating.title,
+            context: {},
+            available: true,
+            manuscriptId: associating.id,
+            layerId: null,
+            startMs: null,
+            endMs: null,
+          }}
+          onClose={() => setAssociating(null)}
         />
       )}
       {deleting !== null && (

@@ -22,7 +22,7 @@ const folder = () => {
 afterEach(() => {
   for (const path of roots.splice(0)) rmSync(path, { recursive: true, force: true });
 });
-it('rejects incomplete formal-37 public libraries without changing their bytes', () => {
+it('rejects incomplete formal-38 public libraries without changing their bytes', () => {
   const path = folder();
   const project = openConfiguredFixture(path);
   const id = (project.db.prepare('SELECT id FROM project').get() as { id: string }).id;
@@ -53,7 +53,7 @@ it('rolls back a package with SQL-valid but empty manuscript language roles', ()
   expect(() => readFileSync(join(target, 'project.sqlite'))).toThrow();
 });
 
-it('does not overwrite or prune a format-37 backup whose required language roles are missing', () => {
+it('does not overwrite or prune a format-38 backup whose required language roles are missing', () => {
   const root = folder(),
     backup = folder();
   const source = openConfiguredFixture(root);
@@ -66,7 +66,7 @@ it('does not overwrite or prune a format-37 backup whose required language roles
   archive['data/project.json'] = strToU8(JSON.stringify(payload));
   const bad = zipSync(archive);
   expect(isCurrentDesktopBackup(bad)).toBe(false);
-  const group = join(backup, 'format-37');
+  const group = join(backup, 'format-38');
   mkdirSync(group);
   const file = join(group, '2026-12-01.jym');
   writeFileSync(file, bad);

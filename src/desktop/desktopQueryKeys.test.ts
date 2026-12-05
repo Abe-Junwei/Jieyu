@@ -52,6 +52,18 @@ describe('desktopQueryKeys', () => {
     expect(stale(desktopQueryKeys.overview('s2'))).toBe(false);
   });
 
+  it.each(['project.metadataSaved', 'history.moved'] as const)(
+    'refreshes the asset catalog after %s in its own session only',
+    async (type) => {
+      const client = connectedClient();
+      client.setQueryData(desktopQueryKeys.assets('s1'), ['old']);
+      client.setQueryData(desktopQueryKeys.assets('s2'), ['other']);
+      await emitDesktopDomainEvent({ type, sessionId: 's1' });
+      expect(client.getQueryState(desktopQueryKeys.assets('s1'))?.isInvalidated).toBe(true);
+      expect(client.getQueryState(desktopQueryKeys.assets('s2'))?.isInvalidated).toBe(false);
+    },
+  );
+
   it('stops invalidating after disconnect', async () => {
     const client = new QueryClient();
     const disconnect = connectDesktopInvalidation(client);

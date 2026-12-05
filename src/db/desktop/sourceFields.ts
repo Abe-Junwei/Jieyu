@@ -1,3 +1,4 @@
+import { assertAssetFileReady } from './projectAssetReferences';
 import { createHash, randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { writeRequiredFieldValues } from './customFields';
@@ -92,6 +93,7 @@ function assertCurrentMedia(db: SqliteDatabase, mediaId: string): void {
     { deleted_at: string | null } | undefined;
   if (row === undefined) throw new Error('media is missing');
   if (row.deleted_at !== null) throw new Error('media is deleted');
+  assertAssetFileReady(db, { kind: 'media', id: mediaId });
 }
 
 export function patchSource(db: SqliteDatabase, input: SourcePatch): SourceReading {

@@ -1,20 +1,21 @@
 import { createHash, randomUUID } from 'node:crypto';
-import {
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { lstatSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { managedAssetPath, publishManagedBytes } from './projectAssetFiles';
+import { withEditReceipt } from './editReceipts';
+import { registerProjectAsset, readAssetSnapshot } from './projectAssets';
+import { rememberAssetChange } from './projectAssetHistory';
+import {
+  assetFileProtected,
+  assetFileHeld,
+  assetFileRegistered,
+  assetFileUsed,
+} from './projectAssetReferences';
 import type Database from 'better-sqlite3';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
-export type AttachmentKind = 'image' | 'audio' | 'document';
+export type AttachmentKind = 'image' | 'audio' | 'document' | 'other';
 export type AttachmentState = 'ready' | 'cleanup_pending' | 'cleanup_unknown';
 export type AttachmentTrash = (absolutePath: string) => Promise<'moved' | 'unknown'>;
 
@@ -77,6 +78,8 @@ export function sweepAttachmentTmp(folder: string): void {
 }
 
 export interface AttachmentLinkView {
+  assetExpectedRevision: number;
+  linkExpectedRevision: number;
   id: string;
   displayName: string;
   kind: AttachmentKind;
@@ -91,11 +94,12 @@ export interface AttachmentBytes {
 export function listAttachmentLinks(db: SqliteDatabase, lexemeId: string): AttachmentLinkView[] {
   return db
     .prepare(
-      `SELECT links.id AS id, links.display_name AS displayName, files.kind AS kind,
+      `SELECT assets.metadata_revision AS assetExpectedRevision, links.revision AS linkExpectedRevision, links.id AS id, assets.display_name AS displayName, files.kind AS kind,
               files.mime_type AS mimeType
-       FROM attachment_links links
-       JOIN attachment_files files ON files.id = links.file_id
-       WHERE links.lexeme_id = ? AND files.state = 'ready'
+       FROM project_asset_links links
+       JOIN project_assets assets ON assets.id = links.asset_id
+       JOIN attachment_files files ON files.id = assets.file_id
+       WHERE links.lexeme_id = ? AND files.state = 'ready' AND assets.deleted_at IS NULL
        ORDER BY links.created_at, links.id`,
     )
     .all(lexemeId) as AttachmentLinkView[];
@@ -110,9 +114,10 @@ export function readAttachmentLink(
     .prepare(
       `SELECT files.sha256 AS sha256, files.relpath AS relpath, files.state AS state,
               files.mime_type AS mimeType
-       FROM attachment_links links
-       JOIN attachment_files files ON files.id = links.file_id
-       WHERE links.id = ?`,
+       FROM project_asset_links links
+       JOIN project_assets assets ON assets.id = links.asset_id
+       JOIN attachment_files files ON files.id = assets.file_id
+       WHERE links.id = ? AND links.lexeme_id IS NOT NULL AND assets.deleted_at IS NULL`,
     )
     .get(linkId) as
     { sha256: string; relpath: string; state: string; mimeType: string } | undefined;
@@ -137,77 +142,67 @@ function assertAttachmentBytesReady(db: SqliteDatabase, digest: string): void {
   if (unresolved?.state === 'cleanup_unknown') throw new Error('attachment file is unresolved');
 }
 
-function placeAttachmentBytes(
-  folder: string,
-  operationId: string,
-  bytes: Uint8Array,
-  digest: string,
-): void {
-  const tempFile = path.join(attachmentDir(folder, 'tmp'), operationId);
-  const stored = path.join(attachmentDir(folder, 'objects'), digest);
-  writeFileSync(tempFile, bytes, { flag: 'wx' });
-  try {
-    if (sha256(readFileSync(tempFile)) !== digest) throw new Error('attachment hash conflicts');
-    placeObject(tempFile, stored, digest);
-    if (sha256(readFileSync(stored)) !== digest) throw new Error('attachment hash conflicts');
-  } finally {
-    rmSync(tempFile, { force: true });
-  }
+function placeAttachmentBytes(folder: string, bytes: Uint8Array, digest: string): void {
+  publishManagedBytes(folder, `attachments/objects/${digest}`, bytes);
 }
 
 export function publishAttachment(
   db: SqliteDatabase,
   folder: string,
   input: AttachmentPublish,
+  sessionId?: string,
 ): AttachmentPublication {
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(input.operationId)) {
-    throw new Error('attachment operation id is invalid');
-  }
-  if (input.kind !== 'image' && input.kind !== 'audio' && input.kind !== 'document') {
-    throw new Error('attachment kind is invalid');
-  }
-  if (input.mimeType.length === 0 || input.mimeType.includes('\0')) {
-    throw new Error('attachment mime type is invalid');
-  }
-  if (input.displayName.length === 0 || input.displayName.includes('\0')) {
-    throw new Error('attachment display name is invalid');
-  }
-  const digest = sha256(input.bytes);
-  assertAttachmentBytesReady(db, digest);
-  const relpath = `attachments/objects/${digest}`;
-  placeAttachmentBytes(folder, input.operationId, input.bytes, digest);
-  return db.transaction(() => {
-    const lexeme = db.prepare('SELECT kind FROM lexemes WHERE id = ?').get(input.lexemeId) as
-      { kind: string } | undefined;
-    if (lexeme?.kind !== 'entry') throw new Error('lexeme is missing');
-    const existing = db
-      .prepare('SELECT id, state FROM attachment_files WHERE sha256 = ?')
-      .get(digest) as { id: string; state: string } | undefined;
-    const now = new Date().toISOString();
-    const fileId = existing?.id ?? randomUUID();
-    if (existing === undefined) {
+  return withEditReceipt(
+    db,
+    {
+      operationId: sessionId === undefined ? undefined : input.operationId,
+      kind: 'assets.import',
+      payload: { ...input },
+      manuscriptId: () => null,
+    },
+    () => {
+      if (input.displayName.trim() === '' || input.displayName.includes('\0'))
+        throw new Error('attachment display name is invalid');
+      const lexeme = db.prepare('SELECT kind FROM lexemes WHERE id=?').get(input.lexemeId) as
+        { kind: string } | undefined;
+      if (lexeme?.kind !== 'entry') throw new Error('lexeme is missing');
+      const file = storeAttachmentFile(db, folder, input);
+      const existing = db
+        .prepare(
+          `SELECT links.id, assets.id AS asset_id FROM project_asset_links links
+      JOIN project_assets assets ON assets.id=links.asset_id
+      WHERE assets.file_id=? AND links.lexeme_id=? AND assets.deleted_at IS NULL ORDER BY links.id LIMIT 1`,
+        )
+        .get(file.fileId, input.lexemeId) as { id: string; asset_id: string } | undefined;
+      if (existing)
+        return {
+          ...file,
+          linkId: existing.id,
+          relpath: `attachments/objects/${file.sha256}`,
+          state: 'ready' as const,
+        };
+      const assetId = registerProjectAsset(
+        db,
+        { kind: 'attachment', id: file.fileId },
+        input.displayName,
+      );
+      const linkId = randomUUID(),
+        now = new Date().toISOString();
       db.prepare(
-        `INSERT INTO attachment_files (
-            id, sha256, relpath, byte_size, kind, mime_type, state, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, 'ready', ?)`,
-      ).run(fileId, digest, relpath, input.bytes.byteLength, input.kind, input.mimeType, now);
-    } else if (existing.state === 'cleanup_pending') {
-      db.prepare(`UPDATE attachment_files SET state = 'ready' WHERE id = ?`).run(fileId);
-    } else if (existing.state !== 'ready') {
-      throw new Error('attachment file is unresolved');
-    }
-    const link = db
-      .prepare('SELECT id FROM attachment_links WHERE file_id = ? AND lexeme_id = ?')
-      .get(fileId, input.lexemeId) as { id: string } | undefined;
-    const linkId = link?.id ?? randomUUID();
-    if (link === undefined) {
-      db.prepare(
-        `INSERT INTO attachment_links (id, file_id, lexeme_id, display_name, created_at)
-           VALUES (?, ?, ?, ?, ?)`,
-      ).run(linkId, fileId, input.lexemeId, input.displayName, now);
-    }
-    return { fileId, linkId, sha256: digest, relpath, state: 'ready' as const };
-  })();
+        `INSERT INTO project_asset_links(id,asset_id,lexeme_id,created_at,updated_at) VALUES (?,?,?,?,?)`,
+      ).run(linkId, assetId, input.lexemeId, now, now);
+      db.prepare('UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=?').run(
+        assetId,
+      );
+      if (sessionId !== undefined) rememberAssetChange(db, sessionId, null, assetId);
+      return {
+        ...file,
+        linkId,
+        relpath: `attachments/objects/${file.sha256}`,
+        state: 'ready' as const,
+      };
+    },
+  );
 }
 
 /** File row only. A lexeme link stays in `publishAttachment`. */
@@ -219,7 +214,12 @@ export function storeAttachmentFile(
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(input.operationId)) {
     throw new Error('attachment operation id is invalid');
   }
-  if (input.kind !== 'image' && input.kind !== 'audio' && input.kind !== 'document') {
+  if (
+    input.kind !== 'image' &&
+    input.kind !== 'audio' &&
+    input.kind !== 'document' &&
+    input.kind !== 'other'
+  ) {
     throw new Error('attachment kind is invalid');
   }
   if (input.mimeType.length === 0 || input.mimeType.includes('\0')) {
@@ -227,7 +227,7 @@ export function storeAttachmentFile(
   }
   const digest = sha256(input.bytes);
   assertAttachmentBytesReady(db, digest);
-  placeAttachmentBytes(folder, input.operationId, input.bytes, digest);
+  placeAttachmentBytes(folder, input.bytes, digest);
   const relpath = `attachments/objects/${digest}`;
   return db.transaction(() => {
     const existing = db
@@ -296,32 +296,53 @@ export function retainReferencedAttachment(db: SqliteDatabase, fileId: string): 
   ).run(fileId);
 }
 
-export function removeAttachmentLink(db: SqliteDatabase, linkId: string): AttachmentLinkRemoval {
-  const removed = db.transaction(() => {
-    const link = db.prepare('SELECT file_id FROM attachment_links WHERE id = ?').get(linkId) as
-      { file_id: string } | undefined;
-    if (link === undefined) throw new Error('attachment link is missing');
-    db.prepare('DELETE FROM attachment_links WHERE id = ?').run(linkId);
-    if (!attachmentReferenced(db, link.file_id)) {
-      db.prepare(
-        `UPDATE attachment_files SET state = 'cleanup_pending'
-         WHERE id = ? AND state = 'ready'`,
-      ).run(link.file_id);
-    }
-    const row = readFile(db, link.file_id);
-    if (row === undefined || !isState(row.state)) throw new Error('attachment file is missing');
-    return { fileId: row.id, state: row.state };
-  });
-  return removed();
+export function removeAttachmentLink(
+  db: SqliteDatabase,
+  input: {
+    linkId: string;
+    operationId: string;
+    assetExpectedRevision: number;
+    linkExpectedRevision: number;
+  },
+  sessionId: string,
+): AttachmentLinkRemoval {
+  return withEditReceipt(
+    db,
+    {
+      operationId: input.operationId,
+      kind: 'assets.unlink',
+      payload: { ...input },
+      manuscriptId: () => null,
+    },
+    () => {
+      const link = db
+        .prepare(
+          `SELECT assets.id AS asset_id,assets.file_id,assets.metadata_revision,links.revision FROM project_asset_links links
+      JOIN project_assets assets ON assets.id=links.asset_id WHERE links.id=? AND links.lexeme_id IS NOT NULL`,
+        )
+        .get(input.linkId) as
+        | { asset_id: string; file_id: string; metadata_revision: number; revision: number }
+        | undefined;
+      if (!link) throw new Error('attachment link is missing');
+      if (
+        link.metadata_revision !== input.assetExpectedRevision ||
+        link.revision !== input.linkExpectedRevision
+      )
+        throw new Error('asset revision conflict');
+      const before = readAssetSnapshot(db, link.asset_id);
+      db.prepare('DELETE FROM project_asset_links WHERE id=?').run(input.linkId);
+      db.prepare('UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=?').run(
+        link.asset_id,
+      );
+      rememberAssetChange(db, sessionId, before, link.asset_id);
+      const row = readFile(db, link.file_id);
+      if (!row || !isState(row.state)) throw new Error('attachment file is missing');
+      return { fileId: row.id, state: row.state };
+    },
+  );
 }
 
-let heldAttachmentIds: () => ReadonlySet<string> = () => new Set();
 let sweepTail: Promise<void> = Promise.resolve();
-
-/** The undo book is in memory, so the SQL reference count cannot see it. */
-export function bindHeldAttachmentIds(read: () => ReadonlySet<string>): void {
-  heldAttachmentIds = read;
-}
 
 export function queueAttachmentSweep(work: Promise<void>): void {
   sweepTail = sweepTail.catch(() => undefined).then(() => work);
@@ -360,7 +381,8 @@ export async function finishAttachmentCleanup(
     markState(db, fileId, 'ready');
     return { fileId, state: 'ready' };
   }
-  if (heldAttachmentIds().has(fileId)) return { fileId, state: 'cleanup_pending' };
+  if (assetFileHeld(db, { kind: 'attachment', id: fileId }))
+    return { fileId, state: 'cleanup_pending' };
   const absolute = objectFile(folder, row);
   if (absolute === undefined || sha256(readFileSync(absolute)) !== row.sha256) {
     markState(db, fileId, 'cleanup_unknown');
@@ -381,7 +403,11 @@ export async function finishAttachmentCleanup(
   }
   const deleted = db.transaction(() => {
     const current = readFile(db, fileId);
-    if (current?.state !== 'cleanup_unknown' || attachmentReferenced(db, fileId)) return false;
+    if (
+      current?.state !== 'cleanup_unknown' ||
+      assetFileProtected(db, { kind: 'attachment', id: fileId })
+    )
+      return false;
     db.prepare('DELETE FROM attachment_files WHERE id = ?').run(fileId);
     return true;
   })();
@@ -393,70 +419,22 @@ export async function finishAttachmentCleanup(
   return { fileId, state: 'removed' };
 }
 
-function placeObject(tempFile: string, objectFile: string, digest: string): void {
-  let stat;
-  try {
-    stat = lstatSync(objectFile);
-  } catch (error) {
-    if (errorCode(error) !== 'ENOENT') throw error;
-  }
-  if (stat !== undefined && stat.isSymbolicLink()) throw new Error(ESCAPE);
-  if (stat !== undefined && stat.isFile()) {
-    if (sha256(readFileSync(objectFile)) !== digest) throw new Error('attachment hash conflicts');
-    return;
-  }
-  if (stat !== undefined) throw new Error('attachment hash conflicts');
-  renameSync(tempFile, objectFile);
-}
-
 function objectFile(folder: string, row: FileRow): string | undefined {
   if (row.relpath !== `attachments/objects/${row.sha256}`) throw new Error(ESCAPE);
-  const dir = attachmentDir(folder, 'objects');
-  const candidate = path.join(dir, row.sha256);
-  let stat;
+  const candidate = managedAssetPath(folder, row.relpath, true);
   try {
-    stat = lstatSync(candidate);
+    return lstatSync(candidate).isFile() ? candidate : undefined;
   } catch (error) {
     if (errorCode(error) === 'ENOENT') return undefined;
     throw error;
   }
-  if (stat.isSymbolicLink() || !stat.isFile()) throw new Error(ESCAPE);
-  const real = realpathSync(candidate);
-  if (!isInside(dir, real)) throw new Error(ESCAPE);
-  return real;
-}
-
-function attachmentDir(folder: string, leaf: 'tmp' | 'objects'): string {
-  const root = realpathSync(folder);
-  const parent = containedDir(root, path.join(root, 'attachments'));
-  return containedDir(root, path.join(parent, leaf));
-}
-
-function containedDir(root: string, dir: string): string {
-  let stat;
-  try {
-    stat = lstatSync(dir);
-  } catch (error) {
-    if (errorCode(error) !== 'ENOENT') throw error;
-  }
-  if (stat !== undefined && (stat.isSymbolicLink() || !stat.isDirectory())) {
-    throw new Error(ESCAPE);
-  }
-  if (stat === undefined) mkdirSync(dir);
-  const real = realpathSync(dir);
-  if (!isInside(root, real)) throw new Error(ESCAPE);
-  return real;
 }
 
 function attachmentReferenced(db: SqliteDatabase, fileId: string): boolean {
-  const links = db
-    .prepare('SELECT COUNT(*) AS n FROM attachment_links WHERE file_id = ?')
-    .get(fileId) as { n: number };
-  if (links.n > 0) return true;
-  const texts = db
-    .prepare('SELECT COUNT(*) AS n FROM unit_text_audios WHERE file_id = ?')
-    .get(fileId) as { n: number };
-  return texts.n > 0;
+  return (
+    assetFileRegistered(db, { kind: 'attachment', id: fileId }) ||
+    assetFileUsed(db, { kind: 'attachment', id: fileId })
+  );
 }
 
 function readFile(db: SqliteDatabase, fileId: string): FileRow | undefined {

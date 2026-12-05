@@ -1,3 +1,4 @@
+import { assertUnitAssetsAllocated } from './projectAssets';
 import { temporaryOrder } from './unitOrder';
 import type Database from 'better-sqlite3';
 import { queueUnreferencedAttachment, retainReferencedAttachment } from './attachments';
@@ -463,6 +464,7 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
 }
 
 export function deleteUnitTree(db: SqliteDatabase, unitId: string): void {
+  assertUnitAssetsAllocated(db, [unitId]);
   const tokenIds = idsOf(db, 'SELECT id FROM tokens WHERE unit_id = ?', unitId);
   const morphemeIds = morphemeIdsOf(db, tokenIds);
   const noteIds = idsOf(db, 'SELECT id FROM notes WHERE unit_id = ?', unitId);

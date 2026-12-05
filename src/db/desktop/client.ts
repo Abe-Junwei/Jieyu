@@ -1,3 +1,9 @@
+import type { AssetAllocation } from './projectAssetAllocation';
+import type { AssetTargetSearch } from './projectAssetAssociations';
+import type { AssetLifecycleEdit } from './projectAssetLifecycle';
+import type { AssetReconnect } from './projectAssetReconnect';
+import type { AssetImport } from './projectAssetImport';
+import type { AssetPatch, AssetLinkCreate, AssetLinkEdit, AssetLinkPatch } from './projectAssets';
 import type { CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
@@ -31,6 +37,18 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'assets.purge'
+  | 'assets.delete'
+  | 'assets.restore'
+  | 'assets.reminder'
+  | 'assets.reconnect'
+  | 'assets.import'
+  | 'assets.patch'
+  | 'assets.link'
+  | 'assets.linkPatch'
+  | 'assets.unlink'
+  | 'attachments.publish'
+  | 'attachments.removeLink'
   | 'layers.create'
   | 'manuscripts.delete'
   | 'notes.editUnits'
@@ -70,6 +88,16 @@ type EditMethod =
   | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'assets.purge': 'assets.purge',
+  'assets.delete': 'assets.delete',
+  'assets.restore': 'assets.restore',
+  'assets.reminder': 'assets.reminder',
+  'assets.reconnect': 'assets.import',
+  'assets.import': 'assets.import',
+  'assets.patch': 'assets.patch',
+  'assets.link': 'assets.link',
+  'assets.linkPatch': 'assets.link',
+  'assets.unlink': 'assets.unlink',
   'layers.create': 'layerCreate',
   'manuscripts.delete': 'manuscriptDelete',
   'notes.editUnits': 'notes',
@@ -83,6 +111,8 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.autoSegment': 'autoSegment',
   'units.moveEdge': 'moveEdge',
   'units.moveSharedBoundary': 'moveSharedBoundary',
+  'attachments.publish': 'assets.import',
+  'attachments.removeLink': 'assets.unlink',
   'units.moveUnit': 'moveUnit',
   'units.delete': 'delete',
   'units.deleteMany': 'deleteMany',
@@ -154,6 +184,104 @@ export function createDesktopClient(bridge: DesktopBridge) {
     }
   }
   return {
+    inspectAssetEdit: (
+      sessionId: string,
+      input: {
+        operationId: string;
+        kind: 'assets.import' | 'assets.patch' | 'assets.link' | 'assets.unlink';
+        payload:
+          | Omit<AssetReconnect, 'operationId'>
+          | Omit<AssetImport, 'operationId'>
+          | Omit<AssetPatch, 'operationId'>
+          | Omit<AssetLinkCreate, 'operationId'>
+          | Omit<AssetLinkEdit, 'operationId'>
+          | Omit<AssetLinkPatch, 'operationId'>;
+      },
+    ) => once(sessionId, 'units.inspectEdit', input),
+    inspectAssetLifecycle: (
+      sessionId: string,
+      input: {
+        operationId: string;
+        kind: 'assets.delete' | 'assets.restore' | 'assets.purge' | 'assets.reminder';
+        payload: Omit<AssetLifecycleEdit, 'operationId'>;
+      },
+    ) => once(sessionId, 'units.inspectEdit', input),
+    searchAssetTargets: (sessionId: string, input: AssetTargetSearch) =>
+      once(sessionId, 'assets.targets', input),
+    readAssetUses: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.uses', { assetId }),
+    previewAssetPurge: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.previewPurge', { assetId }),
+    purgeProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLifecycleEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.purge', { ...input }, operationId),
+    previewAssetDeletion: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.previewDelete', { assetId }),
+    deleteProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLifecycleEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.delete', { ...input }, operationId),
+    restoreProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLifecycleEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.restore', { ...input }, operationId),
+    showAssetReminder: (
+      sessionId: string,
+      input: Omit<AssetLifecycleEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.reminder', { ...input }, operationId),
+    listAssetReminders: (sessionId: string) => once(sessionId, 'assets.reminders', {}),
+    inspectProjectAsset: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.inspect', { assetId }),
+    previewProjectAsset: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.preview', { assetId }),
+    releaseAssetPreview: (sessionId: string, previewId: string) =>
+      once(sessionId, 'assets.releasePreview', { previewId }),
+    reconnectProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetReconnect, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.reconnect', { ...input }, operationId),
+    importProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetImport, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.import', { ...input }, operationId),
+    getAssetCandidate: (sessionId: string, candidateId: string) =>
+      once(sessionId, 'assets.candidate', { candidateId }),
+    cancelAssetImport: (sessionId: string, candidateId: string) =>
+      once(sessionId, 'assets.cancelImport', { candidateId }),
+    getProjectAsset: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.get', { assetId }),
+    readAssetCatalog: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
+      once(sessionId, 'assets.catalog', input),
+    listProjectAssets: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
+      once(sessionId, 'assets.list', input),
+    patchProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetPatch, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.patch', { ...input }, operationId),
+    linkProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLinkCreate, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.link', { ...input }, operationId),
+    patchProjectAssetLink: (
+      sessionId: string,
+      input: Omit<AssetLinkPatch, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.linkPatch', { ...input }, operationId),
+    unlinkProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLinkEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.unlink', { ...input }, operationId),
+
     getMetadataLanguageUses: (
       sessionId: string,
       kind: 'project' | 'manuscript',
@@ -456,6 +584,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     splitUnit: (
       sessionId: string,
       input: {
+        assetAllocations?: AssetAllocation[];
         clearAlignment?: boolean;
         childSplitIndex?: number;
         baseline?: string;
@@ -481,6 +610,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     mergeUnits: (
       sessionId: string,
       input: {
+        assetAllocations?: AssetAllocation[];
         operationId?: string;
         unitIds?: string[];
         keepId: string;
@@ -835,9 +965,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
         bytes: Uint8Array;
         operationId: string;
       },
-    ) => once(sessionId, 'attachments.publish', input),
-    removeAttachmentLink: (sessionId: string, linkId: string) =>
-      once(sessionId, 'attachments.removeLink', { linkId }),
+    ) => receipted(sessionId, 'attachments.publish', input, input.operationId),
+    removeAttachmentLink: (
+      sessionId: string,
+      linkId: string,
+      expected: { assetExpectedRevision: number; linkExpectedRevision: number },
+    ) => receipted(sessionId, 'attachments.removeLink', { linkId, ...expected }),
   };
 }
 

@@ -1,0 +1,496 @@
+import {
+  exportDesktopJym,
+  exportDesktopManuscriptJyt,
+  importDesktopJym,
+  importDesktopJyt,
+} from './projectExchange';
+import { openProject } from './openProject';
+import { createDesktopClient } from './client';
+import type { historyState } from './sessionHistory';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, expect, it, vi } from 'vitest';
+import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import type { AssetSnapshot } from './projectAssets';
+const roots: string[] = [];
+afterEach(() => {
+  vi.useRealTimers();
+  resetDesktopSessions();
+  for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+function fixture() {
+  const dir = mkdtempSync(join(tmpdir(), 'jieyu-asset-operations-'));
+  roots.push(dir);
+  const { sessionId } = openDesktopSession(dir, [dir]);
+  const call = <T = unknown>(method: string, input: unknown = {}) =>
+    callDesktopSession(sessionId, method, input) as T;
+  const db = requireDesktopSession(sessionId).db;
+  declareFixtureRoles(db);
+  call('lexicon.saveEntry', { id: 'entry', entry: { headword: 'entry', senses: [] } });
+  const manuscripts = ['first', 'second'].map((name) =>
+    call<{ id: string }>('manuscripts.create', { title: { und: name } }),
+  );
+  const layer = call<{ id: string }>('layers.create', {
+    manuscriptId: manuscripts[1]!.id,
+    key: 'text',
+    name: { und: 'Text' },
+    tierType: 'symbolic-association',
+    contentType: 'transcription',
+  });
+  const unit = call<{ id: string }>('units.create', { layerId: layer.id, text: 'unit' });
+  declareFixtureRoles(db);
+  call('attachments.publish', {
+    lexemeId: 'entry',
+    displayName: 'Original',
+    kind: 'document',
+    mimeType: 'text/plain',
+    bytes: Buffer.from('original'),
+    operationId: 'import',
+  });
+  const asset = db.prepare('SELECT id FROM project_assets').get() as { id: string };
+  const project = db.prepare('SELECT id FROM project').get() as { id: string };
+  const get = () => call<AssetSnapshot>('assets.get', { assetId: asset.id });
+  const input = () => ({
+    assetId: asset.id,
+    assetExpectedRevision: get().asset.metadata_revision,
+    operationId: randomUUID(),
+  });
+  const scope = `project/${project.id}` as const;
+  const state = (scopeId: string = scope) =>
+    call<ReturnType<typeof historyState>>('history.state', { scopeId });
+  const request = (direction: 'undo' | 'redo', scopeId = scope) => {
+    const frame = state(scopeId)[direction].at(-1)!;
+    return {
+      scopeId,
+      frameId: frame.frameId,
+      revisions: Object.fromEntries(frame.scopeIds.map((id) => [id, state(id).revision])),
+      operationId: randomUUID(),
+    };
+  };
+  const link = (kind: 'project' | 'manuscript' | 'unit' | 'lexeme', id: string) =>
+    call<AssetSnapshot>('assets.link', { ...input(), target: { kind, id } });
+  const linkInput = (id: string) => {
+    const current = get(),
+      row = current.links.find((link) => link.id === id)!;
+    return { ...input(), linkId: id, linkExpectedRevision: row.revision };
+  };
+  return {
+    dir,
+    sessionId,
+    db,
+    call,
+    get,
+    input,
+    manuscripts,
+    unit,
+    layer,
+    project,
+    scope,
+    state,
+    request,
+    link,
+    linkInput,
+  };
+}
+it('patches only editable information and reads it back after reopen', () => {
+  const f = fixture();
+  f.call('assets.patch', {
+    assetId: (f.db.prepare('SELECT id FROM project_assets').get() as { id: string }).id,
+    assetExpectedRevision: 1,
+    operationId: 'patch',
+    patch: { displayName: 'New name', sourceText: 'Source', licenseText: '   ' },
+  });
+  expect(f.get().asset).toMatchObject({
+    display_name: 'New name',
+    source_text: 'Source',
+    license_text: null,
+    metadata_revision: 2,
+  });
+  f.call('reopen');
+  expect(f.get().asset.display_name).toBe('New name');
+});
+
+it('creates all four target kinds, patches link notes and retains a zero-link asset after reopen', () => {
+  const f = fixture();
+  f.link('project', f.project.id);
+  f.link('manuscript', f.manuscripts[0]!.id);
+  f.link('unit', f.unit.id);
+  let current = f.get();
+  expect(current.links).toHaveLength(4);
+  const row = current.links.find((link) => link.unit_id === f.unit.id)!;
+  current = f.call<AssetSnapshot>('assets.linkPatch', {
+    ...f.linkInput(row.id),
+    patch: { purposeNote: 'Context', additionalRestriction: 'Ask before sharing' },
+  });
+  expect(current.links.find((link) => link.id === row.id)).toMatchObject({
+    purpose_note: 'Context',
+    additional_restriction: 'Ask before sharing',
+    revision: 1,
+  });
+  for (const link of current.links) f.call('assets.unlink', f.linkInput(link.id));
+  expect(f.get().links).toEqual([]);
+  expect(f.call<AssetSnapshot['asset'][]>('assets.list', {}).map((asset) => asset.id)).toContain(
+    current.asset.id,
+  );
+  f.call('reopen');
+  expect(f.get().links).toEqual([]);
+});
+
+it('uses one stable frame across every affected manuscript and rejects undo across a later manuscript edit', () => {
+  const f = fixture();
+  f.link('manuscript', f.manuscripts[0]!.id);
+  f.link('unit', f.unit.id);
+  const patched = f.call<AssetSnapshot>('assets.patch', {
+    ...f.input(),
+    patch: { displayName: 'Shared' },
+  });
+  const frame = f.state().undo.at(-1)!;
+  expect([...frame.scopeIds].sort()).toEqual(
+    [f.scope, ...f.manuscripts.map((item) => `manuscript/${item.id}`)].sort(),
+  );
+  f.call('history.undo', f.request('undo'));
+  expect(f.get().asset.display_name).toBe('Original');
+  expect(f.get().asset.metadata_revision).toBeGreaterThan(patched.asset.metadata_revision);
+  expect(f.state().redo.at(-1)!.frameId).toBe(frame.frameId);
+  f.call('history.redo', f.request('redo'));
+  expect(f.get().asset.display_name).toBe('Shared');
+  f.call('units.updateText', {
+    unitId: f.unit.id,
+    text: 'Later manuscript edit',
+    operationId: 'later',
+  });
+  expect(() => f.call('history.undo', f.request('undo'))).toThrow('history revision is stale');
+  expect(f.get().asset.display_name).toBe('Shared');
+});
+
+it('keeps base restrictions when an additional restriction is cleared, including undo and redo', () => {
+  const f = fixture();
+  f.call('assets.patch', {
+    ...f.input(),
+    patch: { accessText: 'Project only', licenseText: 'Ask permission' },
+  });
+  f.link('project', f.project.id);
+  let link = f.get().links.find((row) => row.project_id !== null)!;
+  f.call('assets.linkPatch', {
+    ...f.linkInput(link.id),
+    patch: { additionalRestriction: 'Anonymize first' },
+  });
+  f.call('assets.linkPatch', { ...f.linkInput(link.id), patch: { additionalRestriction: '  ' } });
+  expect(f.get().asset.access_text).toBe('Project only');
+  expect(f.get().links.find((row) => row.id === link.id)!.additional_restriction).toBe(null);
+  f.call('history.undo', f.request('undo'));
+  expect(f.get().links.find((row) => row.id === link.id)!.additional_restriction).toBe(
+    'Anonymize first',
+  );
+  f.call('history.redo', f.request('redo'));
+  expect(f.get().asset.license_text).toBe('Ask permission');
+});
+
+it('rejects stale parent/link revisions, duplicate targets, cross-asset links and unavailable targets without mutation', () => {
+  const f = fixture(),
+    initial = f.get();
+  expect(() =>
+    f.call('assets.patch', {
+      ...f.input(),
+      assetExpectedRevision: 0,
+      patch: { description: 'stale' },
+    }),
+  ).toThrow('asset revision conflict');
+  expect(() => f.link('lexeme', 'entry')).toThrow('already linked');
+  for (const kind of ['project', 'manuscript', 'unit', 'lexeme'] as const)
+    expect(() => f.link(kind, 'foreign-project-id')).toThrow('target is missing');
+  const row = initial.links[0]!;
+  expect(() =>
+    f.call('assets.linkPatch', {
+      ...f.linkInput(row.id),
+      linkExpectedRevision: 100,
+      patch: { purposeNote: 'stale' },
+    }),
+  ).toThrow('link revision conflict');
+  expect(() =>
+    f.call('assets.unlink', { ...f.input(), linkId: 'unrelated-link', linkExpectedRevision: 0 }),
+  ).toThrow('link is missing');
+  f.db
+    .prepare('UPDATE layers SET deleted_at=?,retain_until=? WHERE id=?')
+    .run('2020-01-01', '2020-04-01', f.layer.id);
+  expect(() => f.link('unit', f.unit.id)).toThrow('target is missing');
+  f.db
+    .prepare('UPDATE manuscripts SET deleted_at=?,retain_until=? WHERE id=?')
+    .run('2020-01-01', '2020-04-01', f.manuscripts[0]!.id);
+  expect(() => f.link('manuscript', f.manuscripts[0]!.id)).toThrow('target is missing');
+  expect(f.get()).toEqual(initial);
+});
+
+it('restores the same link ID with higher versions and rejects an ABA request', () => {
+  const f = fixture();
+  f.link('project', f.project.id);
+  const row = f.get().links.find((link) => link.project_id !== null)!,
+    old = f.linkInput(row.id);
+  f.call('assets.unlink', old);
+  f.call('history.undo', f.request('undo'));
+  expect(f.get().links.find((link) => link.id === row.id)!.revision).toBeGreaterThan(
+    old.linkExpectedRevision,
+  );
+  expect(() => f.call('assets.unlink', { ...old, operationId: randomUUID() })).toThrow(
+    'asset revision conflict',
+  );
+  f.call('assets.unlink', old);
+  expect(f.get().links.find((link) => link.id === row.id)).toBeDefined();
+});
+
+it('records a no-op receipt without advancing versions or adding history', () => {
+  const f = fixture(),
+    before = f.get(),
+    book = f.state(),
+    input = { ...f.input(), patch: { displayName: 'Original', description: '  ' } };
+  expect(f.call('assets.patch', input)).toEqual(before);
+  expect(f.state()).toEqual(book);
+  expect(f.call('assets.patch', input)).toEqual(before);
+});
+
+it('rolls back a failed receipt with all shared books and resolves a lost response through the client', async () => {
+  const f = fixture();
+  f.link('unit', f.unit.id);
+  const before = f.get(),
+    book = f.state();
+  f.db.exec(
+    "CREATE TEMP TRIGGER abort_asset_write BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'injected'); END",
+  );
+  expect(() => f.call('assets.patch', { ...f.input(), patch: { displayName: 'Failed' } })).toThrow(
+    'injected',
+  );
+  expect(f.get()).toEqual(before);
+  expect(f.state()).toEqual(book);
+  f.db.exec('DROP TRIGGER abort_asset_write');
+  let lose = true;
+  const client = createDesktopClient({
+    desktopCall: async (sessionId, method, args) => {
+      const result = callDesktopSession(sessionId, method, args);
+      if (lose && (method === 'assets.linkPatch' || method === 'assets.unlink')) {
+        lose = false;
+        throw new Error('lost reply');
+      }
+      return result;
+    },
+  });
+  const row = f.get().links.find((link) => link.unit_id === f.unit.id)!;
+  const { operationId, ...input } = f.linkInput(row.id);
+  const changed = await client.patchProjectAssetLink(
+    f.sessionId,
+    { ...input, patch: { purposeNote: 'Recovered' } },
+    operationId,
+  );
+  expect(changed.links.find((link) => link.id === row.id)!.purpose_note).toBe('Recovered');
+  expect(f.get().asset.metadata_revision).toBe(before.asset.metadata_revision + 1);
+  lose = true;
+  const { operationId: unlinkId, ...unlink } = f.linkInput(row.id);
+  await client.unlinkProjectAsset(f.sessionId, unlink, unlinkId);
+  expect(f.get().links.find((link) => link.id === row.id)).toBeUndefined();
+  expect(() =>
+    f.call('assets.linkPatch', { ...input, operationId, patch: { purposeNote: 'Different' } }),
+  ).toThrow('operation id conflict');
+});
+
+it.each([
+  { patch: { fileId: 'change' } },
+  { patch: { displayName: '  ' } },
+  { patch: { description: 3 } },
+  { patch: {} },
+  { patch: { displayName: 'valid' }, assetExpectedRevision: 1.1 },
+  { patch: { displayName: 'valid' }, assetExpectedRevision: -1 },
+])('rejects invalid patch payloads at the public boundary: %j', (invalid) => {
+  const f = fixture(),
+    before = f.get();
+  expect(() => f.call('assets.patch', { ...f.input(), ...invalid })).toThrow();
+  expect(f.get()).toEqual(before);
+});
+
+it('preserves information and selected association closure through full and manuscript exchange', () => {
+  const f = fixture();
+  f.link('manuscript', f.manuscripts[0]!.id);
+  f.link('unit', f.unit.id);
+  f.call('assets.patch', {
+    ...f.input(),
+    patch: {
+      displayName: '独立资料',
+      description: 'Context',
+      sourceText: 'Synthetic source',
+      licenseText: 'Ask first',
+      accessText: 'Project only',
+    },
+  });
+  const current = f.get();
+  const full = mkdtempSync(join(tmpdir(), 'jieyu-assets-full-'));
+  roots.push(full);
+  importDesktopJym(full, exportDesktopJym(f.db, f.dir));
+  const restored = openProject(full);
+  expect(
+    restored.db.prepare('SELECT * FROM project_assets WHERE id=?').get(current.asset.id),
+  ).toEqual(current.asset);
+  expect(
+    restored.db
+      .prepare('SELECT * FROM project_asset_links WHERE asset_id=? ORDER BY id')
+      .all(current.asset.id),
+  ).toEqual(current.links);
+  restored.close();
+  const subset = mkdtempSync(join(tmpdir(), 'jieyu-assets-subset-'));
+  roots.push(subset);
+  importDesktopJyt(subset, exportDesktopManuscriptJyt(f.db, [f.manuscripts[0]!.id]));
+  const selected = openProject(subset);
+  expect(selected.db.prepare('SELECT display_name,license_text FROM project_assets').get()).toEqual(
+    { display_name: '独立资料', license_text: 'Ask first' },
+  );
+  expect(selected.db.prepare('SELECT COUNT(*) AS n FROM project_asset_links').get()).toEqual({
+    n: 2,
+  });
+  selected.close();
+});
+
+it('rejects new links to resource lexemes and link restoration after a target becomes unavailable', () => {
+  const f = fixture(),
+    now = new Date().toISOString();
+  f.db
+    .prepare(
+      "INSERT INTO lexemes(id,kind,resource_json,created_at,updated_at) VALUES ('resource','resource','{}',?,?)",
+    )
+    .run(now, now);
+  expect(() => f.link('lexeme', 'resource')).toThrow('target is missing');
+  f.link('unit', f.unit.id);
+  const row = f.get().links.find((link) => link.unit_id !== null)!;
+  f.call('assets.unlink', f.linkInput(row.id));
+  f.db
+    .prepare('UPDATE layers SET deleted_at=?,retain_until=? WHERE id=?')
+    .run('2020-01-01', '2020-04-01', f.layer.id);
+  const before = f.get(),
+    history = f.state();
+  expect(() => f.call('history.undo', f.request('undo'))).toThrow('target is missing');
+  expect(f.get()).toEqual(before);
+  expect(f.state()).toEqual(history);
+});
+
+it('refuses editing deleted records and lists them only when explicitly requested', () => {
+  const f = fixture();
+  for (const link of f.get().links) f.call('assets.unlink', f.linkInput(link.id));
+  f.db
+    .prepare(
+      "UPDATE project_assets SET deleted_at='2020-01-01T00:00:00.000Z',retain_until='2020-03-31T00:00:00.000Z'",
+    )
+    .run();
+  expect(f.call('assets.list', {})).toEqual([]);
+  expect(
+    f.call<AssetSnapshot['asset'][]>('assets.list', { deleted: true, query: 'Orig' }),
+  ).toHaveLength(1);
+  expect(() =>
+    f.call('assets.patch', { ...f.input(), patch: { description: 'Not allowed' } }),
+  ).toThrow('asset is deleted');
+});
+
+it('can undo an information edit while preserving an already retained manuscript association', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-05T00:00:00.000Z'));
+  const f = fixture();
+  f.link('manuscript', f.manuscripts[0]!.id);
+  f.db
+    .prepare('UPDATE manuscripts SET deleted_at=?,retain_until=? WHERE id=?')
+    .run('2020-01-01', '2020-04-01', f.manuscripts[0]!.id);
+  const linksBefore = f.get().links;
+  vi.advanceTimersByTime(2000);
+  f.call('assets.patch', { ...f.input(), patch: { displayName: 'Retained association' } });
+  f.call('history.undo', f.request('undo'));
+  expect(f.get().asset.display_name).toBe('Original');
+  expect(f.get().links).toEqual(linksBefore);
+  expect(f.get().links.some((row) => row.manuscript_id === f.manuscripts[0]!.id)).toBe(true);
+});
+
+it('searches four asset target types read-only and paginates without creating field definitions', () => {
+  const f = fixture();
+  for (let index = 0; index < 54; index++)
+    f.call('lexicon.saveEntry', {
+      id: `choice-${String(index).padStart(2, '0')}`,
+      entry: { headword: `Candidate ${index}`, senses: [] },
+    });
+  const changes = () => (f.db.prepare('SELECT total_changes() AS n').get() as { n: number }).n;
+  const before = changes();
+  f.db.exec('PRAGMA query_only=ON');
+  try {
+    for (const kind of ['project', 'manuscript', 'unit', 'lexeme']) {
+      const page = f.call<{ entries: { target: { kind: string }; available: boolean }[] }>(
+        'assets.targets',
+        { kind, query: '', offset: 0 },
+      );
+      expect(page.entries.length).toBeGreaterThan(0);
+      expect(page.entries.every((entry) => entry.target.kind === kind && entry.available)).toBe(
+        true,
+      );
+    }
+    const first = f.call<{ entries: { target: { id: string } }[]; next: number }>(
+      'assets.targets',
+      { kind: 'lexeme', query: 'Candidate', offset: 0 },
+    );
+    const second = f.call<{ entries: { target: { id: string } }[]; next: null }>('assets.targets', {
+      kind: 'lexeme',
+      query: 'Candidate',
+      offset: first.next,
+    });
+    expect(first.entries).toHaveLength(50);
+    expect(first.next).toBe(50);
+    expect(second.entries).toHaveLength(4);
+    expect(second.next).toBeNull();
+    expect(
+      new Set([...first.entries, ...second.entries].map((entry) => entry.target.id)).size,
+    ).toBe(54);
+    expect(changes()).toBe(before);
+    expect(f.db.prepare('SELECT count(*) AS n FROM custom_field_definitions').get()).toEqual({
+      n: 0,
+    });
+    for (const bad of [
+      { kind: 'speaker', query: '', offset: 0 },
+      { kind: 'unit', query: '', offset: -1 },
+      { kind: 'unit', query: '', offset: 0, sql: 'anything' },
+    ])
+      expect(() => f.call('assets.targets', bad)).toThrow();
+  } finally {
+    f.db.exec('PRAGMA query_only=OFF');
+  }
+});
+it('resolves named association locations, marks retained targets and reads unlink-to-zero back after reopen', () => {
+  const f = fixture();
+  f.link('project', f.project.id);
+  f.link('manuscript', f.manuscripts[1]!.id);
+  f.link('unit', f.unit.id);
+  const uses = () =>
+    f.call<ReturnType<typeof import('./projectAssetAssociations').readAssetUses>>('assets.uses', {
+      assetId: f.get().asset.id,
+    });
+  expect(uses().entries).toHaveLength(4);
+  expect(
+    uses().entries.find((entry) => entry.location?.target.kind === 'unit')?.location,
+  ).toMatchObject({
+    label: { und: 'unit' },
+    context: { und: 'second' },
+    manuscriptId: f.manuscripts[1]!.id,
+    layerId: f.layer.id,
+    available: true,
+  });
+  f.db
+    .prepare('UPDATE manuscripts SET deleted_at=?,retain_until=? WHERE id=?')
+    .run('2026-12-05T00:00:00.000Z', '2027-03-05T00:00:00.000Z', f.manuscripts[1]!.id);
+  expect(
+    uses().entries.find((entry) => entry.location?.target.kind === 'manuscript')?.location,
+  ).toMatchObject({ label: { und: 'second' }, available: false });
+  const matches = f.call<{ entries: { target: { id: string } }[] }>('assets.targets', {
+    kind: 'manuscript',
+    query: '',
+    offset: 0,
+  });
+  expect(matches.entries.some((entry) => entry.target.id === f.manuscripts[1]!.id)).toBe(false);
+  for (const link of f.get().links) f.call('assets.unlink', f.linkInput(link.id));
+  f.call('reopen');
+  expect(uses().entries).toEqual([]);
+  expect(f.get().asset.display_name).toBe('Original');
+  expect(JSON.stringify(uses())).not.toContain('relpath');
+});

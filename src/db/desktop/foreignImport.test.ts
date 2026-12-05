@@ -51,6 +51,47 @@ describe('foreign file import', () => {
     expect(readFileSync(file)).toEqual(bytes);
   });
 
+  it('keeps an explicitly imported source with zero projected rows and restores its retention without an old reminder', () => {
+    const project = library(),
+      source = join(rootOf(project), 'source');
+    const grid = textGrid('empty source').replace(
+      /intervals: size = 1[\s\S]*$/,
+      'intervals: size = 0\n',
+    );
+    writeFileSync(join(source, 'kept.TextGrid'), grid);
+    expect(
+      importForeignFile({ folder: project, file: join(source, 'kept.TextGrid') }),
+    ).toMatchObject({ written: 0 });
+    const opened = openProject(project);
+    const original = opened.db
+      .prepare('SELECT id,relpath,sha256 FROM project_source_files')
+      .get() as { id: string; relpath: string; sha256: string };
+    const asset = opened.db.prepare('SELECT id,source_file_id FROM project_assets').get() as {
+      id: string;
+      source_file_id: string;
+    };
+    expect(asset.source_file_id).toBe(original.id);
+    const deleted = '2020-01-01T00:00:00.000Z',
+      retained = '2020-03-31T00:00:00.000Z';
+    opened.db
+      .prepare(
+        'UPDATE project_assets SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?',
+      )
+      .run(deleted, retained, retained, asset.id);
+    const bytes = exportDesktopJym(opened.db, project);
+    opened.close();
+    const dest = join(rootOf(project), 'restored-empty');
+    importDesktopJym(dest, bytes);
+    const restored = openProject(dest);
+    expect(
+      restored.db
+        .prepare('SELECT deleted_at,retain_until,reminder_shown_at FROM project_assets WHERE id=?')
+        .get(asset.id),
+    ).toEqual({ deleted_at: deleted, retain_until: retained, reminder_shown_at: null });
+    expect(readFileSync(join(dest, original.relpath), 'utf8')).toBe(grid);
+    restored.close();
+  });
+
   it('writes a TextGrid sentence into the open project', () => {
     const project = library();
     const source = join(rootOf(project), 'source');
@@ -65,6 +106,12 @@ describe('foreign file import', () => {
       }),
     ).toMatchObject({ written: 1 });
     expect(texts(project)).toEqual(['kept sentence']);
+    const named = openProject(project);
+    expect(named.db.prepare('SELECT filename FROM media').get()).toEqual({ filename: 'kept.wav' });
+    expect(
+      named.db.prepare('SELECT display_name FROM project_assets WHERE media_id IS NOT NULL').get(),
+    ).toEqual({ display_name: 'kept.wav' });
+    named.close();
     expect(
       existsSync(sourceFile(project, readFileSync(join(source, 'kept.TextGrid')), '.textgrid')),
     ).toBe(true);
@@ -319,7 +366,7 @@ describe('foreign file import', () => {
     expect(texts(project)).toEqual(['kept sentence']);
   });
 
-  it('deletes only the files this import created when a later write fails', () => {
+  it('rolls back rows but preserves published bytes and allows retry after a later write fails', () => {
     const project = library();
     const source = join(rootOf(project), 'source');
     const audio = Buffer.from('synthetic-chain');
@@ -346,14 +393,32 @@ describe('foreign file import', () => {
     expect(existsSync(join(source, 'kept.wav'))).toBe(true);
     expect(existsSync(join(source, 'kept.TextGrid'))).toBe(true);
     expect(readFileSync(kept, 'utf8')).toBe('stay');
-    expect(existsSync(sourceFile(project, Buffer.from(grid), '.textgrid'))).toBe(false);
-    expect(
-      existsSync(join(project, 'media', `${createHash('sha256').update(audio).digest('hex')}.wav`)),
-    ).toBe(false);
+    expect(readFileSync(sourceFile(project, Buffer.from(grid), '.textgrid'), 'utf8')).toBe(grid);
+    const recording = join(
+      project,
+      'media',
+      `${createHash('sha256').update(audio).digest('hex')}.wav`,
+    );
+    expect(readFileSync(recording)).toEqual(audio);
+    expect(readdirSync(join(project, 'sources')).some((name) => name.endsWith('.partial'))).toBe(
+      false,
+    );
+    expect(readdirSync(join(project, 'media')).some((name) => name.endsWith('.partial'))).toBe(
+      false,
+    );
     const again = openProject(project);
     expect(again.db.prepare('SELECT COUNT(*) AS n FROM manuscripts').get()).toEqual({ n: 0 });
     expect(again.db.prepare('SELECT COUNT(*) AS n FROM media').get()).toEqual({ n: 0 });
     again.close();
+    expect(
+      importForeignFile({
+        folder: project,
+        file: join(source, 'kept.TextGrid'),
+        roles: join(source, 'roles.txt'),
+      }),
+    ).toMatchObject({ written: 1 });
+    expect(texts(project)).toEqual(['kept sentence']);
+    expect(readFileSync(recording)).toEqual(audio);
   });
 
   it('projects a legal interval and reports the one that does not fit', () => {

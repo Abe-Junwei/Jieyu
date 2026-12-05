@@ -1,0 +1,484 @@
+import { desktopMediaPlayUrl, desktopRecordingImportUrl } from './mediaUrl';
+import {
+  bindDesktopMediaSession,
+  releaseDesktopMediaSession,
+  resetDesktopMediaGrants,
+} from '../../desktop/skeleton/desktopMediaGrant';
+import { readExistingProjectIdentity } from './openProject';
+import { randomUUID } from 'node:crypto';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  renameSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, expect, it, vi } from 'vitest';
+import { callDesktopSession } from './desktopCall';
+import {
+  desktopSessionEpoch,
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+  closeDesktopSession,
+} from './projectSession';
+import { prepareAssetCandidate } from './projectAssetCandidates';
+import type { AssetSnapshot } from './projectAssets';
+import type { AssetLifecycleEdit } from './projectAssetLifecycle';
+import type { AssetPurgeResult, previewAssetPurge } from './projectAssetPurge';
+import type { MediaTrash } from './mediaCleanup';
+import { holdAssetFile } from './projectAssetReferences';
+import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
+import { exportDesktopJym } from './projectExchange';
+import { createDesktopClient } from './client';
+import { assetBytesHash, publishManagedBytes } from './projectAssetFiles';
+import { createMedia } from './media';
+import { registerSourceAsset } from './projectAssets';
+const roots: string[] = [];
+const start = '2026-01-01T00:00:00.000Z';
+const day = (n: number) => new Date(Date.parse(start) + n * 86400000).toISOString();
+afterEach(() => {
+  resetDesktopSessions();
+  resetDesktopMediaGrants();
+  vi.useRealTimers();
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+async function fixture(
+  clearHistory = true,
+  kind: 'attachment' | 'source' | 'media' = 'attachment',
+) {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(start);
+  const folder = mkdtempSync(join(tmpdir(), 'jieyu-purge-'));
+  roots.push(folder);
+  let { sessionId } = openDesktopSession(folder, [folder]);
+  const db = () => requireDesktopSession(sessionId).db;
+  declareFixtureRoles(db());
+  const source = join(folder, 'original.txt'),
+    bytes = Buffer.from('original bytes'),
+    digest = assetBytesHash(bytes);
+  writeFileSync(source, bytes);
+  const call = <T = unknown>(method: string, input: unknown = {}, trash?: MediaTrash) =>
+    callDesktopSession(sessionId, method, input, trash) as T;
+  let saved: AssetSnapshot;
+  const prepare = () =>
+    prepareAssetCandidate(
+      { sessionId, epoch: desktopSessionEpoch(), ownerId: 0, folder },
+      source,
+      () => true,
+    );
+  if (kind === 'attachment') {
+    const candidateId = await prepare();
+    saved = call<AssetSnapshot>('assets.import', {
+      candidateId,
+      operationId: randomUUID(),
+      choice: { kind: 'new', information: { displayName: 'Retained original' } },
+    });
+  } else {
+    const relpath = kind === 'media' ? `media/${digest}.wav` : `sources/${digest}.eaf`;
+    publishManagedBytes(folder, relpath, bytes);
+    if (kind === 'media')
+      createMedia(db(), folder, {
+        relpath,
+        sha256: digest,
+        duration: 1,
+        filename: 'Retained original',
+      });
+    else
+      registerSourceAsset(
+        db(),
+        { relpath, sha256: digest, format: 'eaf' },
+        'Retained original',
+        bytes.length,
+      );
+    const row = db().prepare('SELECT id FROM project_assets').get() as { id: string };
+    saved = call<AssetSnapshot>('assets.get', { assetId: row.id });
+  }
+  const get = () => call<AssetSnapshot>('assets.get', { assetId: saved.asset.id });
+  const input = (): AssetLifecycleEdit => ({
+    assetId: saved.asset.id,
+    assetExpectedRevision: get().asset.metadata_revision,
+    assetExpectedGeneration: get().asset.lifecycle_generation,
+    operationId: randomUUID(),
+  });
+  call('assets.delete', input());
+  vi.setSystemTime(day(90));
+  call('assets.reminder', input());
+  vi.setSystemTime(day(97));
+  const restart = () => {
+    closeDesktopSession(sessionId);
+    readExistingProjectIdentity(folder);
+    sessionId = openDesktopSession(folder, [folder]).sessionId;
+  };
+  if (clearHistory) restart();
+  const absolute = join(
+    folder,
+    kind === 'attachment'
+      ? `attachments/objects/${digest}`
+      : kind === 'media'
+        ? `media/${digest}.wav`
+        : `sources/${digest}.eaf`,
+  );
+  const purge = (request = input(), trash?: MediaTrash) =>
+    call<Promise<AssetPurgeResult>>('assets.purge', request, trash);
+  const preview = () =>
+    call<ReturnType<typeof previewAssetPurge>>('assets.previewPurge', { assetId: saved.asset.id });
+  return {
+    folder,
+    get sessionId() {
+      return sessionId;
+    },
+    restart,
+    source,
+    bytes,
+    digest,
+    saved,
+    db,
+    get,
+    call,
+    input,
+    purge,
+    preview,
+    absolute,
+    prepare,
+  };
+}
+it('rejects unexpired retention, missing reminder, own undo history and in-flight file pins', async () => {
+  const f = await fixture(false),
+    trash = vi.fn<MediaTrash>();
+  expect(f.preview().blocker).toBe('history');
+  await expect(f.purge(f.input(), trash)).rejects.toThrow('history');
+  f.restart();
+  vi.setSystemTime(day(96));
+  expect(f.preview().blocker).toBe('retention');
+  vi.setSystemTime(day(97));
+  const release = holdAssetFile(f.db(), { kind: 'attachment', id: f.saved.asset.file_id! });
+  expect(f.preview().blocker).toBe('pinned');
+  await expect(f.purge(f.input(), trash)).rejects.toThrow('pinned');
+  release();
+  f.db()
+    .prepare('UPDATE project_assets SET reminder_shown_at=NULL WHERE id=?')
+    .run(f.saved.asset.id);
+  expect(f.preview().blocker).toBe('unreminded');
+  await expect(f.purge(f.input(), trash)).rejects.toThrow('unreminded');
+  expect(trash).not.toHaveBeenCalled();
+});
+it.each(['attachment', 'source', 'media'] as const)(
+  'confirms %s trash removal before deleting identities and returns the original receipt after reopen',
+  async (kind) => {
+    const f = await fixture(true, kind),
+      request = f.input(),
+      trash = vi.fn<MediaTrash>(async (file) => {
+        unlinkSync(file);
+        return 'moved';
+      });
+    expect(f.preview()).toMatchObject({ canPurge: true, removesFile: true });
+    const result = await f.purge(request, trash);
+    expect(result).toEqual({ assetId: f.saved.asset.id, state: 'purged', fileRemoved: true });
+    expect(() => f.get()).toThrow('missing');
+    expect(existsSync(f.absolute)).toBe(false);
+    expect(readFileSync(f.source)).toEqual(f.bytes);
+    f.call('reopen');
+    expect(await f.purge(request, trash)).toEqual(result);
+    expect(trash).toHaveBeenCalledTimes(1);
+    expect(
+      f.call('units.inspectEdit', {
+        operationId: request.operationId,
+        kind: 'assets.purge',
+        payload: request,
+      }),
+    ).toEqual({ status: 'committed', result });
+  },
+);
+it.each([false, true])(
+  'purges only the independent logical record when another owner shares the file (retained=%s)',
+  async (retained) => {
+    const f = await fixture(),
+      candidateId = await f.prepare();
+    const second = f.call<AssetSnapshot>('assets.import', {
+      candidateId,
+      operationId: randomUUID(),
+      choice: { kind: 'new', information: { displayName: 'Independent other owner' } },
+    });
+    if (retained)
+      f.call('assets.delete', {
+        assetId: second.asset.id,
+        assetExpectedRevision: second.asset.metadata_revision,
+        assetExpectedGeneration: second.asset.lifecycle_generation,
+        operationId: randomUUID(),
+      });
+    expect(f.preview()).toMatchObject({ canPurge: true, removesFile: false });
+    expect(await f.purge()).toEqual({
+      assetId: f.saved.asset.id,
+      state: 'purged',
+      fileRemoved: false,
+    });
+    expect(readFileSync(f.absolute)).toEqual(f.bytes);
+    expect(
+      f.call<AssetSnapshot>('assets.get', { assetId: second.asset.id }).asset.display_name,
+    ).toBe('Independent other owner');
+  },
+);
+it.each(['attachment', 'source', 'media'] as const)(
+  'persists unknown %s outcomes across reopen, blocks restore and backup, and never repeats trash',
+  async (kind) => {
+    const f = await fixture(true, kind),
+      request = f.input(),
+      trash = vi.fn<MediaTrash>(async () => 'unknown');
+    expect((await f.purge(request, trash)).state).toBe('unknown');
+    expect(f.get().asset.deleted_at).not.toBeNull();
+    expect(() => f.call('assets.restore', f.input())).toThrow('unresolved');
+    expect(() => exportDesktopJym(f.db(), f.folder)).toThrow('unresolved');
+    f.restart();
+    expect(f.preview().blocker).toBe('unresolved');
+    expect((await f.purge(request, trash)).state).toBe('unknown');
+    await expect(f.purge(f.input(), trash)).rejects.toThrow('unresolved');
+    expect(trash).toHaveBeenCalledTimes(1);
+  },
+);
+it('treats moved-with-file-still-present as unknown, never successful deletion', async () => {
+  const f = await fixture(),
+    trash = vi.fn<MediaTrash>(async () => 'moved');
+  expect((await f.purge(f.input(), trash)).state).toBe('unknown');
+  expect(f.get()).toBeDefined();
+  f.call('reopen');
+  expect(readFileSync(f.absolute)).toEqual(f.bytes);
+});
+it('does not call trash when the original is already missing', async () => {
+  const f = await fixture(),
+    trash = vi.fn<MediaTrash>(async () => 'moved');
+  unlinkSync(f.absolute);
+  expect((await f.purge(f.input(), trash)).state).toBe('unknown');
+  expect(trash).not.toHaveBeenCalled();
+  f.call('reopen');
+  expect(f.get()).toBeDefined();
+});
+it('records a known failure only when the original bytes stayed intact and requires a fresh explicit operation to retry', async () => {
+  const f = await fixture(),
+    request = f.input(),
+    trash = vi.fn<MediaTrash>(async () => {
+      throw new Error('trash denied');
+    });
+  expect((await f.purge(request, trash)).state).toBe('failed');
+  f.call('reopen');
+  expect(f.preview().canPurge).toBe(true);
+  expect((await f.purge(request, trash)).state).toBe('failed');
+  expect(trash).toHaveBeenCalledTimes(1);
+  const moved = await f.purge(f.input(), async (file) => {
+    unlinkSync(file);
+    return 'moved';
+  });
+  expect(moved.state).toBe('purged');
+});
+it('keeps unknown registration when trash throws after moving bytes', async () => {
+  const f = await fixture();
+  expect(
+    (
+      await f.purge(f.input(), async (file) => {
+        unlinkSync(file);
+        throw new Error('reply lost');
+      })
+    ).state,
+  ).toBe('unknown');
+  f.call('reopen');
+  expect(f.get()).toBeDefined();
+  expect(existsSync(f.absolute)).toBe(false);
+});
+it('rolls back the intent if receipt persistence fails before trash is invoked', async () => {
+  const f = await fixture(),
+    trash = vi.fn<MediaTrash>(async () => 'moved');
+  f.db().exec(
+    "CREATE TEMP TRIGGER fail_purge BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'receipt failed'); END",
+  );
+  await expect(f.purge(f.input(), trash)).rejects.toThrow('receipt failed');
+  expect(trash).not.toHaveBeenCalled();
+  expect(f.preview().canPurge).toBe(true);
+  expect(readFileSync(f.absolute)).toEqual(f.bytes);
+});
+it('retains unknown identities if the final receipt commit fails after a confirmed move', async () => {
+  const f = await fixture(),
+    request = f.input();
+  f.db().exec(
+    "CREATE TEMP TRIGGER fail_purge_finish BEFORE UPDATE ON edit_receipts BEGIN SELECT RAISE(ABORT,'final commit failed'); END",
+  );
+  expect(
+    (
+      await f.purge(request, async (file) => {
+        unlinkSync(file);
+        return 'moved';
+      })
+    ).state,
+  ).toBe('unknown');
+  expect(f.get()).toBeDefined();
+  f.call('reopen');
+  expect((await f.purge(request)).state).toBe('unknown');
+  expect(existsSync(f.absolute)).toBe(false);
+});
+it('blocks reference creation and restore while trash waits', async () => {
+  const f = await fixture(true, 'media'),
+    request = f.input();
+  let finish!: (result: 'moved' | 'unknown') => void;
+  const pending = f.purge(
+    request,
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  expect(() =>
+    f.call('sources.create', {
+      label: 'New source',
+      externalId: 'new-source',
+      mediaId: f.saved.asset.media_id,
+    }),
+  ).toThrow('unresolved');
+  expect(() => f.call('assets.restore', f.input())).toThrow('unresolved');
+  expect(() => desktopMediaPlayUrl(f.sessionId, f.saved.asset.media_id!)).toThrow('unresolved');
+  expect(() =>
+    desktopRecordingImportUrl(f.sessionId, { relpath: `media/${f.digest}.wav`, sha256: f.digest }),
+  ).toThrow('unresolved');
+  expect((await f.purge(request)).state).toBe('unknown');
+  finish('unknown');
+  expect((await pending).state).toBe('unknown');
+});
+it('does not access a closed database or retry trash if the project reopens during the external move', async () => {
+  const f = await fixture(),
+    request = f.input();
+  let finish!: (result: 'moved' | 'unknown') => void;
+  const pending = f.purge(
+    request,
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  f.call('reopen');
+  unlinkSync(f.absolute);
+  finish('moved');
+  expect((await pending).state).toBe('unknown');
+  expect(f.get()).toBeDefined();
+  expect((await f.purge(request)).state).toBe('unknown');
+});
+it('recovers a lost purge reply from the durable receipt without another trash call', async () => {
+  const f = await fixture(),
+    trash = vi.fn<MediaTrash>(async (file) => {
+      unlinkSync(file);
+      return 'moved';
+    });
+  let lost = true;
+  const client = createDesktopClient({
+    desktopCall: async (sessionId, method, args) => {
+      const result = await callDesktopSession(sessionId, method, args, trash);
+      if (method === 'assets.purge' && lost) {
+        lost = false;
+        throw new Error('reply lost');
+      }
+      return result;
+    },
+  });
+  const { operationId, ...input } = f.input();
+  expect((await client.purgeProjectAsset(f.sessionId, input, operationId)).state).toBe('purged');
+  expect(trash).toHaveBeenCalledTimes(1);
+});
+
+it('rechecks actual consumers after trash reports a move and keeps registration when an unexpected consumer appeared', async () => {
+  const f = await fixture(true, 'media');
+  const result = await f.purge(f.input(), async (file) => {
+    f.db()
+      .prepare(
+        'INSERT INTO sources(id,media_id,label,external_id,created_at,updated_at) VALUES (?,?,?,?,?,?)',
+      )
+      .run('late-source', f.saved.asset.media_id, 'Late consumer', 'late', day(97), day(97));
+    unlinkSync(file);
+    return 'moved';
+  });
+  expect(result.state).toBe('unknown');
+  expect(f.get()).toBeDefined();
+  expect(
+    f.db().prepare('SELECT id FROM media WHERE id=?').get(f.saved.asset.media_id),
+  ).toBeDefined();
+});
+it('does not accept a stale purge receipt as permission to reopen an unrelated cleanup state', async () => {
+  const f = await fixture();
+  await f.purge(f.input(), async () => 'unknown');
+  f.db()
+    .prepare('UPDATE project_assets SET lifecycle_generation=lifecycle_generation+1 WHERE id=?')
+    .run(f.saved.asset.id);
+  expect(() => readExistingProjectIdentity(f.folder)).toThrow('asset reference is invalid');
+});
+
+it('refuses corrupt original bytes without invoking trash or removing identity', async () => {
+  const f = await fixture(),
+    trash = vi.fn<MediaTrash>(async () => 'moved');
+  writeFileSync(f.absolute, 'corrupt original');
+  expect((await f.purge(f.input(), trash)).state).toBe('unknown');
+  expect(trash).not.toHaveBeenCalled();
+  expect(f.get()).toBeDefined();
+  expect(readFileSync(f.absolute, 'utf8')).toBe('corrupt original');
+});
+it('retains unknown registration if the managed parent changes during the trash call', async () => {
+  const f = await fixture();
+  const result = await f.purge(f.input(), async (file) => {
+    unlinkSync(file);
+    renameSync(join(f.folder, 'attachments/objects'), join(f.folder, 'attachments/previous'));
+    mkdirSync(join(f.folder, 'attachments/objects'));
+    return 'moved';
+  });
+  expect(existsSync(join(f.folder, 'attachments/previous'))).toBe(true);
+  expect(existsSync(join(f.folder, 'attachments/objects'))).toBe(true);
+  expect(result.state).toBe('unknown');
+  expect(f.get()).toBeDefined();
+  f.restart();
+  expect(f.preview().blocker).toBe('unresolved');
+});
+it('blocks a retained asset held only by redo history as well as undo history', async () => {
+  const f = await fixture();
+  f.call('assets.restore', f.input());
+  const project = f.db().prepare('SELECT id FROM project').get() as { id: string },
+    scopeId = `project/${project.id}`;
+  const book = f.call<{ undo: { frameId: string }[]; revision: number }>('history.state', {
+    scopeId,
+  });
+  f.call('history.undo', {
+    scopeId,
+    frameId: book.undo.at(-1)!.frameId,
+    revisions: { [scopeId]: book.revision },
+    operationId: randomUUID(),
+  });
+  vi.setSystemTime(day(187));
+  f.call('assets.reminder', f.input());
+  vi.setSystemTime(day(194));
+  expect(f.preview().blocker).toBe('history');
+  await expect(f.purge(f.input(), async () => 'moved')).rejects.toThrow('history');
+});
+
+it('holds a primary playback grant until session release and does not accumulate leases on URL rereads', async () => {
+  const f = await fixture(true, 'media');
+  bindDesktopMediaSession(f.sessionId);
+  f.call('media.delete', { id: f.saved.asset.media_id });
+  const first = desktopMediaPlayUrl(f.sessionId, f.saved.asset.media_id!);
+  expect(
+    desktopRecordingImportUrl(f.sessionId, { relpath: `media/${f.digest}.wav`, sha256: f.digest }),
+  ).toBe(first.url);
+  expect(desktopMediaPlayUrl(f.sessionId, f.saved.asset.media_id!)).toEqual(first);
+  expect(f.preview().blocker).toBe('pinned');
+  await expect(f.purge(f.input(), async () => 'moved')).rejects.toThrow('pinned');
+  f.call('reopen');
+  expect(f.preview().blocker).toBe('pinned');
+  expect(desktopMediaPlayUrl(f.sessionId, f.saved.asset.media_id!)).toEqual(first);
+  releaseDesktopMediaSession(f.sessionId);
+  expect(f.preview().canPurge).toBe(true);
+  expect(
+    (
+      await f.purge(f.input(), async (file) => {
+        unlinkSync(file);
+        return 'moved';
+      })
+    ).state,
+  ).toBe('purged');
+});

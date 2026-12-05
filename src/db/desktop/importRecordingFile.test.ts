@@ -78,6 +78,19 @@ describe('copyRecordingIntoProject', () => {
     expect(readFileSync(resolveDesktopMedia(token) ?? '').toString()).toBe('wav-bytes');
   });
 
+  it('publishes complete bytes for concurrent imports of the same hash', async () => {
+    const dir = folder();
+    const source = join(folder(), 'concurrent.wav');
+    const bytes = Buffer.alloc(256 * 1024, 7);
+    writeFileSync(source, bytes);
+    const copies = await Promise.all(
+      Array.from({ length: 12 }, () => copyRecordingIntoProject(dir, source)),
+    );
+    expect(new Set(copies.map((item) => item.relpath)).size).toBe(1);
+    expect(readFileSync(join(dir, copies[0]!.relpath))).toEqual(bytes);
+    expect(readFileSync(source)).toEqual(bytes);
+  });
+
   it('refuses a file that is not audio', async () => {
     const dir = folder();
     const source = join(folder(), 'notes.txt');

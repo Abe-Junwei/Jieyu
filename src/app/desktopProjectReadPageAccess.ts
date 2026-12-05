@@ -43,3 +43,31 @@ export type {
   CustomReferencePage,
 } from '../db/desktop/customFieldReferences';
 export type { AnnotationImportFields } from '../db/desktop/annotationImportConfiguration';
+
+export type { AssetCatalogItem, AssetContentInfo } from '../db/desktop/projectAssetContent';
+export type {
+  AssetInformation,
+  AssetSnapshot,
+  ProjectAssetRow,
+  AssetPatch,
+} from '../db/desktop/projectAssets';
+export type { AssetCandidateView } from '../db/desktop/projectAssetCandidates';
+export type { AssetImport } from '../db/desktop/projectAssetImport';
+
+export type {
+  AssetTargetView,
+  AssetTargetSearch,
+  AssetUseView,
+  readAssetUses,
+} from '../db/desktop/projectAssetAssociations';
+export type {
+  AssetTarget,
+  ProjectAssetLinkRow,
+  AssetLinkCreate,
+  AssetLinkEdit,
+  AssetLinkPatch,
+} from '../db/desktop/projectAssets';
+
+export type { AssetReconnect } from '../db/desktop/projectAssetReconnect';
+
+export type { AssetAllocation, UnitAssetUse } from '../db/desktop/projectAssetAllocation';
