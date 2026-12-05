@@ -298,11 +298,33 @@ function configuredName(value: unknown, name: string): Record<string, string> {
     throw new Error(`${name} is empty`);
   return Object.fromEntries(entries.map(([key, text]) => [key, text.trim().normalize('NFC')]));
 }
-function configuredMembers(value: unknown): LanguageSelection[] {
-  const members = layerLanguageMembers(value).map((row) => ({
-    languageId: configuredId(row.languageId, 'languageId'),
-    orthographyId: row.orthographyId ?? null,
-  }));
+function varietyNames(value: unknown): string[] {
+  if (!Array.isArray(value)) throw new Error('language variety names must be a list');
+  const names = value.map((item) =>
+    requiredString(item, 'language variety').trim().normalize('NFC'),
+  );
+  if (names.some((name) => name.length === 0)) throw new Error('language variety name is empty');
+  return [...new Set(names)];
+}
+function configuredMembers(value: unknown, varieties = false): LanguageSelection[] {
+  if (!Array.isArray(value)) throw new Error('languages must be a list');
+  const members = value.map((item: unknown): LanguageSelection => {
+    const row = objectArg(item);
+    knownKeys(
+      row,
+      varieties
+        ? ['languageId', 'orthographyId', 'dialects', 'vernaculars']
+        : ['languageId', 'orthographyId'],
+    );
+    return {
+      languageId: configuredId(row.languageId, 'languageId'),
+      orthographyId:
+        ('orthographyId' in row ? optionalString(row.orthographyId, 'orthographyId') : null) ??
+        null,
+      ...('dialects' in row ? { dialects: varietyNames(row.dialects) } : {}),
+      ...('vernaculars' in row ? { vernaculars: varietyNames(row.vernaculars) } : {}),
+    };
+  });
   if (members.length === 0) throw new Error('language role must not be empty');
   if (new Set(members.map((row) => row.languageId)).size !== members.length)
     throw new Error('language is duplicated in role');
@@ -339,7 +361,7 @@ function creationFieldValues(value: unknown): Record<string, unknown> {
   return JSON.parse(JSON.stringify(fields)) as Record<string, unknown>;
 }
 
-function configuredLanguages(input: Record<string, unknown>): CreationLanguages {
+function configuredLanguages(input: Record<string, unknown>, varieties = false): CreationLanguages {
   const registrations = input.newLanguages ?? [];
   if (!Array.isArray(registrations)) throw new Error('newLanguages must be a list');
   const newLanguages: InlineLanguage[] = registrations.map((item: unknown) => {
@@ -398,8 +420,8 @@ function configuredLanguages(input: Record<string, unknown>): CreationLanguages 
   return {
     // Empty registration lists preserve the accepted encoding-v1 receipt digest.
     ...(newOrthographies.length > 0 ? { newOrthographies } : {}),
-    objectLanguages: configuredMembers(input.objectLanguages),
-    workingLanguages: configuredMembers(input.workingLanguages),
+    objectLanguages: configuredMembers(input.objectLanguages, varieties),
+    workingLanguages: configuredMembers(input.workingLanguages, varieties),
     newLanguages,
   };
 }
@@ -428,7 +450,7 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
     operationId: configuredId(input.operationId, 'operationId'),
     title: configuredName(input.title, 'title'),
-    ...configuredLanguages(input),
+    ...configuredLanguages(input, true),
     fieldValues: creationFieldValues(input.fieldValues),
   };
 }
@@ -1522,7 +1544,7 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
   return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
 }
 
-export function checkMetadataUpdate(raw: unknown): MetadataUpdate {
+export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUpdate {
   const input = objectArg(raw);
   knownKeys(input, ['id', 'expectedRevision', 'operationId', 'patch']);
   const revision = requiredNumber(input.expectedRevision, 'expectedRevision');
@@ -1541,7 +1563,7 @@ export function checkMetadataUpdate(raw: unknown): MetadataUpdate {
     expectedRevision: revision,
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
-      ...configuredLanguages(patch),
+      ...configuredLanguages(patch, varieties),
       title: configuredName(patch.title, 'title'),
       ...(patch.fieldValues === undefined
         ? {}
@@ -2422,8 +2444,8 @@ export const desktopOperations = {
     return {
       id: configuredId(input.id, 'id'),
       kind: input.kind,
-      objectLanguages: configuredMembers(input.objectLanguages),
-      workingLanguages: configuredMembers(input.workingLanguages),
+      objectLanguages: configuredMembers(input.objectLanguages, input.kind === 'project'),
+      workingLanguages: configuredMembers(input.workingLanguages, input.kind === 'project'),
     };
   }),
   'assets.previewPurge': spec<'keep', { assetId: string }, ReturnType<typeof previewAssetPurge>>(
@@ -2509,9 +2531,8 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'project.metadata.update': spec<'keep', MetadataUpdate, MetadataSnapshot>(
-    'keep',
-    checkMetadataUpdate,
+  'project.metadata.update': spec<'keep', MetadataUpdate, MetadataSnapshot>('keep', (input) =>
+    checkMetadataUpdate(input, true),
   ),
   'manuscripts.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
     knownKeys(input, ['id']);

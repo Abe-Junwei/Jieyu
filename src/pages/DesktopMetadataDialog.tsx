@@ -132,6 +132,7 @@ export function DesktopMetadataDialog({
             {(['object', 'working'] as const).map((role) => (
               <div key={role} data-metadata-role={role}>
                 <DesktopCreationLanguageField
+                  withVarieties={kind === 'project'}
                   host={host}
                   invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
                   label={t(locale, `app.creation.${role}`)}

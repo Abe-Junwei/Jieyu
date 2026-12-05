@@ -29,11 +29,25 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
   if (!row) throw new Error('metadata object is missing');
   const members = db
     .prepare(
-      `SELECT role,language_id AS languageId,orthography_id AS orthographyId FROM ${kind === 'project' ? 'project_languages WHERE project_id' : 'manuscript_languages WHERE manuscript_id'}=? ORDER BY role,sort_order`,
+      `SELECT role,language_id AS languageId,orthography_id AS orthographyId${kind === 'project' ? ',dialects_json AS dialectsJson,vernaculars_json AS vernacularsJson' : ''} FROM ${kind === 'project' ? 'project_languages WHERE project_id' : 'manuscript_languages WHERE manuscript_id'}=? ORDER BY role,sort_order`,
     )
-    .all(id) as (LanguageSelection & { role: string })[];
+    .all(id) as (LanguageSelection & {
+    role: string;
+    dialectsJson?: string;
+    vernacularsJson?: string;
+  })[];
   const role = (name: string) =>
-    members.filter((member) => member.role === name).map(({ role: _role, ...member }) => member);
+    members
+      .filter((member) => member.role === name)
+      .map(({ role: _role, dialectsJson, vernacularsJson, ...member }) => {
+        const dialects = JSON.parse(dialectsJson ?? '[]') as string[];
+        const vernaculars = JSON.parse(vernacularsJson ?? '[]') as string[];
+        return {
+          ...member,
+          ...(dialects.length > 0 ? { dialects } : {}),
+          ...(vernaculars.length > 0 ? { vernaculars } : {}),
+        };
+      });
   const values = db
     .prepare(
       'SELECT definition_id,value_json FROM custom_field_values WHERE target_type=? AND target_id=?',

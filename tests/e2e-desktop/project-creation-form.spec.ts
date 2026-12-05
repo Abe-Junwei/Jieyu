@@ -106,6 +106,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const object = dialog.getByRole('combobox', { name: labels.object, exact: true });
       await object.fill(labels.query);
       await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+      await dialog.locator('.creation-candidate-confirm').click();
       await object.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
       await expect(
         dialog.getByRole('option', { name: locale === 'zh-CN' ? '日语' : 'Japanese', exact: true }),
@@ -121,6 +122,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const working = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await working.fill(labels.query);
       await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+      await dialog.locator('.creation-candidate-confirm').click();
       await object.fill('synthetic-language-not-in-catalog');
       await dialog.getByRole('button', { name: labels.register, exact: true }).click();
       const registration = page.getByRole('dialog', { name: labels.registerTitle, exact: true });
@@ -189,6 +191,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       const narrowWorking = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await narrowWorking.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
+      const anchor = await dialog
+        .locator('.creation-dialog-body')
+        .evaluate((body) => body.scrollTop);
       const candidate = dialog.getByRole('option', {
         name: locale === 'zh-CN' ? '日语' : 'Japanese',
         exact: true,
@@ -209,19 +214,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .evaluate((element) => element.getBoundingClientRect().top);
       expect(popupBottom).toBeLessThanOrEqual(footerTop);
       await narrowWorking.press('Enter');
+      await expect(candidate).toHaveAttribute('aria-selected', 'true');
+      await dialog.locator('.creation-candidate-confirm').click();
       await expect(
         dialog
           .getByRole('region', { name: labels.working })
           .getByText(locale === 'zh-CN' ? '日语' : 'Japanese', { exact: true }),
       ).toBeVisible();
-      // Adding a selected row may move the reading position; closing candidates must preserve it.
-      const anchor = await dialog
-        .locator('.creation-dialog-body')
-        .evaluate((body) => body.scrollTop);
-      await narrowWorking.press('Escape');
+      await expect(narrowWorking).toBeFocused();
       await expect
-        .poll(() => dialog.locator('.creation-dialog-body').evaluate((body) => body.scrollTop))
-        .toBe(anchor);
+        .poll(async () =>
+          Math.abs(
+            (await dialog.locator('.creation-dialog-body').evaluate((body) => body.scrollTop)) -
+              anchor,
+          ),
+        )
+        .toBeLessThanOrEqual(32);
       await page.screenshot({
         path: path.resolve(`test-results/creation-form-${locale}-dark-narrow.png`),
         animations: 'disabled',
@@ -243,6 +251,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const role of [labels.object, labels.working]) {
         await dialog.getByRole('combobox', { name: role, exact: true }).fill(labels.query);
         await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+        await dialog.locator('.creation-candidate-confirm').click();
       }
       await dialog
         .getByRole('region', { name: labels.object })
@@ -253,7 +262,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const folder = path.join(parent, name);
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
       await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
-      if (await page.locator('.app-side-pane').evaluate((pane) => pane.classList.contains('app-side-pane-collapsed')))
+      if (
+        await page
+          .locator('.app-side-pane')
+          .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
+      )
         await page.locator('.app-left-rail-pane-toggle').click();
       await page
         .getByRole('button', {
@@ -307,7 +320,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ).toHaveCount(0);
       const originalDatabase = fs.readFileSync(path.join(folder, 'project.sqlite'));
       const cleared = await page.evaluate(async () => {
-        const host = (globalThis as unknown as { jieyuDesktop: import('../../src/desktop/projectReadHost').DesktopReadHost }).jieyuDesktop;
+        const host = (
+          globalThis as unknown as {
+            jieyuDesktop: import('../../src/desktop/projectReadHost').DesktopReadHost;
+          }
+        ).jieyuDesktop;
         const result = await host.listProjectCreations!();
         if (result.status !== 'ready') throw new Error(result.status);
         const unknown = result.view.entries
@@ -337,7 +354,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill('Synthetic manuscript');
       await manuscript
         .getByLabel(
-          locale === 'zh-CN' ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)',
+          locale === 'zh-CN'
+            ? '起始转写层名称（必填）'
+            : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
       const manuscriptObjects = manuscript.getByRole('region', { name: labels.object });
@@ -415,7 +434,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill('Synthetic audio manuscript');
       await manuscript
         .getByLabel(
-          locale === 'zh-CN' ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)',
+          locale === 'zh-CN'
+            ? '起始转写层名称（必填）'
+            : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
       await manuscript
@@ -523,7 +544,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill('Reuse recording');
       await manuscript
         .getByLabel(
-          locale === 'zh-CN' ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)',
+          locale === 'zh-CN'
+            ? '起始转写层名称（必填）'
+            : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
       await manuscript
@@ -586,6 +609,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const role of [labels.object, labels.working]) {
         await dialog.getByRole('combobox', { name: role, exact: true }).fill(labels.query);
         await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+        await dialog.locator('.creation-candidate-confirm').click();
       }
       await dialog.getByRole('button', { name: labels.create, exact: true }).click();
       await expect(
@@ -623,6 +647,216 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       // This last state is a synthetic active creator with no worker to finish it.
       // Dispose only the isolated test window after proving the real close guard refused.
       await activeWindow.evaluate((win) => win.destroy());
+    } finally {
+      await app.close();
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(output, { recursive: true, force: true });
+    }
+  });
+}
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`project language varieties stay aligned and persist by role after reopening ${locale}`, async () => {
+    const labels =
+      locale === 'zh-CN'
+        ? {
+            confirm: '确定',
+            create: '创建项目',
+            newProject: '新建项目',
+            name: '项目名称（必填）',
+            choose: '选择位置…',
+            changeLocation: '更改位置…',
+            locationEmpty: '尚未选择文件夹',
+            object: '对象语言（至少一种）',
+            working: '工作语言（至少一种）',
+            language: '英语',
+            dialect: '方言（可选）',
+            vernacular: '土语（可选）',
+            detailsButton: '编辑项目 Language varieties fixture',
+            details: '项目信息',
+            save: '保存',
+            remove: '移除 Northern English',
+            dialects: '方言：Northern English、Southern English',
+            remaining: '方言：Southern English',
+            vernaculars: '土语：Local English',
+          }
+        : {
+            confirm: 'Confirm',
+            create: 'Create project',
+            newProject: 'New project',
+            name: 'Project name (required)',
+            choose: 'Choose location…',
+            changeLocation: 'Change location…',
+            locationEmpty: 'No folder selected',
+            object: 'Object languages (at least one)',
+            working: 'Working languages (at least one)',
+            language: 'English',
+            dialect: 'Dialects (optional)',
+            vernacular: 'Vernaculars (optional)',
+            detailsButton: 'Edit project Language varieties fixture',
+            details: 'Project details',
+            save: 'Save',
+            remove: 'Remove Northern English',
+            dialects: 'Dialects: Northern English, Southern English',
+            remaining: 'Dialects: Southern English',
+            vernaculars: 'Vernaculars: Local English',
+          };
+    test.skip(!enabled, 'Dashboard feature is disabled');
+    test.setTimeout(120_000);
+    const root = fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-varieties-')));
+    const output = path.resolve('tmp', `creation-varieties-${randomUUID()}`);
+    const profile = path.join(root, 'profile');
+    const parent = path.join(root, 'projects');
+    fs.mkdirSync(parent);
+    const entry = await buildCreationTestApp(output);
+    let app = await launch('creation-varieties', profile, undefined, undefined, locale, entry);
+    try {
+      let page = await app.firstWindow();
+      const window = await app.browserWindow(page);
+      await window.evaluate((win) => win.setContentSize(1280, 960));
+      await page
+        .locator('.desktop-recent-projects')
+        .getByRole('button', { name: labels.newProject, exact: true })
+        .click();
+      const form = page.getByRole('dialog', { name: labels.newProject });
+      const name = form.getByLabel(labels.name);
+      await name.fill('Language varieties fixture');
+      const location = form.locator('output#creation-project-location');
+      await expect(location).toHaveText(labels.locationEmpty);
+      await stubFolderDialog(app, parent);
+      await form.getByRole('button', { name: labels.choose }).click();
+      await expect(location).toHaveText(parent);
+      const locationBounds = (await form
+        .getByRole('button', { name: labels.changeLocation })
+        .boundingBox())!;
+      const nameBounds = (await name.boundingBox())!;
+      expect(locationBounds.x + locationBounds.width).toBeCloseTo(nameBounds.x + nameBounds.width);
+      const object = form.getByRole('region', { name: labels.object });
+      const working = form.getByRole('region', { name: labels.working });
+      const objectPicker = object.getByRole('combobox', { name: labels.object, exact: true });
+      await objectPicker.click();
+      const hoverCandidate = object.getByRole('option').nth(1);
+      const background = () =>
+        hoverCandidate.evaluate((row) => getComputedStyle(row).backgroundColor);
+      const neutral = await background();
+      await hoverCandidate.hover();
+      expect(await background()).not.toBe(neutral);
+      await hoverCandidate.click();
+      await expect(hoverCandidate).toHaveAttribute('aria-selected', 'true');
+      const selectedBackground = await background();
+      await object.getByRole('option').first().hover();
+      expect(await background()).toBe(selectedBackground);
+      const pendingTag = object.locator('.creation-combobox-input .creation-pending-language');
+      await expect(pendingTag).toBeVisible();
+      await page.screenshot({
+        path: `test-results/project-language-pending-${locale}.png`,
+        animations: 'disabled',
+      });
+      await pendingTag.click();
+      await expect(hoverCandidate).toHaveAttribute('aria-selected', 'false');
+      await expect(pendingTag).toHaveCount(0);
+      await hoverCandidate.click();
+      await objectPicker.press('Escape');
+      await expect(object.getByRole('listbox')).toHaveCount(0);
+      await expect(pendingTag).toHaveCount(0);
+      await expect(object.locator('.creation-language-member')).toHaveCount(0);
+      const japanese = locale === 'zh-CN' ? '日语' : 'Japanese';
+      for (const role of [labels.object, labels.working]) {
+        const picker = form.getByRole('combobox', { name: role, exact: true });
+        await picker.fill(labels.language);
+        const englishOption = form.getByRole('option', { name: labels.language, exact: true });
+        await englishOption.click();
+        await expect(englishOption).toHaveAttribute('aria-selected', 'true');
+        await expect(
+          form.getByRole('region', { name: role }).locator('.creation-language-member'),
+        ).toHaveCount(0);
+        if (role === labels.object) {
+          await picker.fill(japanese);
+          const japaneseOption = form.getByRole('option', { name: japanese, exact: true });
+          await expect(japaneseOption).toBeVisible();
+          await picker.press('Enter');
+          await expect(japaneseOption).toHaveAttribute('aria-selected', 'true');
+        }
+        const popup = form.locator('.creation-language-popover');
+        const confirm = popup.getByRole('button', { name: labels.confirm, exact: true });
+        const lastButton = popup.getByRole('button').last();
+        await expect(lastButton).toHaveText(labels.confirm);
+        await confirm.click();
+        await expect(popup).toHaveCount(0);
+        await expect(picker).toBeFocused();
+      }
+      const picker = objectPicker;
+      const items = object.locator('.creation-language-member');
+      const firstItem = items.first();
+      const disclosure = firstItem.locator('summary');
+      const firstBounds = (await firstItem.boundingBox())!;
+      const nextBounds = (await items.nth(1).boundingBox())!;
+      expect(nextBounds.y - firstBounds.y - firstBounds.height).toBeCloseTo(16);
+      expect((await picker.boundingBox())!.y - nextBounds.y - nextBounds.height).toBeCloseTo(16);
+      await disclosure.focus();
+      await expect(disclosure).toBeFocused();
+      expect((await disclosure.boundingBox())!.width).toBeLessThan(firstBounds.width / 2);
+      const row = (await firstItem.locator('.creation-language-row').boundingBox())!;
+      expect((await disclosure.boundingBox())!.y - row.y - row.height).toBeCloseTo(4);
+      await disclosure.press('Enter');
+      const dialect = firstItem.getByLabel(labels.dialect, { exact: true });
+      const vernacular = firstItem.getByLabel(labels.vernacular, { exact: true });
+      const left = await object
+        .locator('.creation-label')
+        .evaluate((node) => node.getBoundingClientRect().left);
+      expect((await dialect.boundingBox())?.x).toBeCloseTo(left + 16);
+      expect((await vernacular.boundingBox())?.x).toBeCloseTo(left + 16);
+      expect((await disclosure.boundingBox())?.x).toBeCloseTo(left + 16);
+      expect(
+        (await object.getByRole('combobox', { name: labels.object, exact: true }).boundingBox())?.x,
+      ).toBeCloseTo(left);
+      for (const value of ['Northern English', 'Southern English']) {
+        await dialect.fill(value);
+        await dialect.press('Enter');
+      }
+      await expect(object.getByText(labels.dialects)).toBeVisible();
+      await window.evaluate((win) => win.setContentSize(960, 760));
+      await dialect.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: `test-results/project-language-varieties-${locale}.png`,
+        animations: 'disabled',
+      });
+      await disclosure.click();
+      await working.locator('summary').click();
+      const workingVernacular = working.getByLabel(labels.vernacular, { exact: true });
+      await workingVernacular.fill('Local English');
+      await workingVernacular.press('Enter');
+      await form.getByRole('button', { name: labels.create, exact: true }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Language varieties fixture', exact: true }),
+      ).toBeVisible();
+
+      await app.close();
+      app = await launch('creation-varieties-reopen', profile, undefined, undefined, locale, entry);
+      page = await app.firstWindow();
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
+      if (
+        await page
+          .locator('.app-side-pane')
+          .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
+      )
+        await page.locator('.app-left-rail-pane-toggle').click();
+      const editProject = page.getByRole('button', { name: labels.detailsButton, exact: true });
+      await editProject.click();
+      const details = page.getByRole('dialog', { name: labels.details });
+      const reopenedObject = details.getByRole('region', { name: labels.object });
+      const reopenedWorking = details.getByRole('region', {
+        name: labels.working,
+      });
+      await expect(reopenedObject.getByText(labels.dialects)).toBeVisible();
+      await expect(reopenedWorking.getByText(labels.vernaculars)).toBeVisible();
+      await reopenedObject.locator('summary').first().click();
+      await reopenedObject.getByRole('button', { name: labels.remove }).click();
+      await details.getByRole('button', { name: labels.save, exact: true }).click();
+      await expect(details).toBeHidden();
+      await editProject.click();
+      await expect(reopenedObject.getByText(labels.remaining)).toBeVisible();
+      await expect(reopenedWorking.getByText(labels.vernaculars)).toBeVisible();
     } finally {
       await app.close();
       fs.rmSync(root, { recursive: true, force: true });

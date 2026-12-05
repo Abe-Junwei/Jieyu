@@ -13,6 +13,7 @@ const english: CreationCatalogLanguage = {
   english: 'English',
   iso6393: 'eng',
   orthographies: [],
+  dialects: ['Scots English'],
   definition: { name: { und: 'English' }, iso6393: 'eng', sourceType: 'built-in-reviewed' },
 };
 beforeAll(() => preloadLocaleDictionary('en-US'));
@@ -52,12 +53,18 @@ async function fill() {
     target: { value: 'Fieldwork' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Choose location…' }));
-  await screen.findByDisplayValue('/fieldwork');
+  await screen.findByText('/fieldwork', { exact: true });
   for (const role of ['Object languages (at least one)', 'Working languages (at least one)']) {
     const input = screen.getByRole('combobox', { name: role });
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: 'English' } });
     fireEvent.click(await screen.findByRole('option', { name: 'English' }));
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Deselect English' })).toBeVisible();
+    expect(
+      within(input.closest('section')!).queryByRole('button', { name: 'Remove language English' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     fireEvent.blur(input);
   }
 }
@@ -67,6 +74,24 @@ it('requires the minimum fields and keeps validation in toast without submitting
   await screen.findByText('Enter a project name that can be used as a folder name.');
   expect(app.submitted()).toBe(null);
   expect(screen.getByRole('dialog', { name: 'New project' })).toBeTruthy();
+});
+it('keeps the chosen location and full preview when a replacement is cancelled', async () => {
+  const parentPath = `/fieldwork/${'research-archive/'.repeat(10)}projects`;
+  show({
+    chooseProjectCreationParent: vi
+      .fn<NonNullable<DesktopReadHost['chooseProjectCreationParent']>>()
+      .mockResolvedValueOnce({ status: 'granted', grantId: 'native', parentPath })
+      .mockResolvedValueOnce({ status: 'cancelled' }),
+  });
+  fireEvent.change(screen.getByLabelText('Project name (required)'), {
+    target: { value: 'Fieldwork' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Choose location…' }));
+  const change = await screen.findByRole('button', { name: 'Change location…' });
+  fireEvent.click(change);
+  await waitFor(() => expect(change).toBeEnabled());
+  expect(screen.getByText(parentPath, { exact: true })).toHaveAttribute('title', parentPath);
+  expect(screen.getByText(`New folder: ${parentPath}/Fieldwork`)).toBeVisible();
 });
 it('registers a code-less language only in the form, independently of role membership', async () => {
   const app = show();
@@ -83,7 +108,7 @@ it('registers a code-less language only in the form, independently of role membe
   expect(await screen.findByText('Karang draft')).toBeTruthy();
   expect(
     within(screen.getByRole('region', { name: 'Working languages (at least one)' })).queryByText(
-      /Karang draft/,
+      'Karang draft',
     ),
   ).toBe(null);
   expect(app.submitted()).toBe(null);
@@ -244,6 +269,33 @@ it('finishes a recovered committed result before Done can close it', async () =>
   expect(onClose).not.toHaveBeenCalled();
 });
 
+it('previews multiple varieties next to each role’s language and submits them independently', async () => {
+  const app = show();
+  await fill();
+  const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
+  const working = within(screen.getByRole('region', { name: 'Working languages (at least one)' }));
+  for (const [role, label, value] of [
+    [object, 'Dialects', 'Scots English'],
+    [object, 'Dialects', 'Northern English'],
+    [working, 'Vernaculars', 'Local English'],
+  ] as const) {
+    const summary = role.getByLabelText('English Dialects and vernaculars');
+    summary.closest('details')!.open = true;
+    const input = role.getByLabelText(`${label} (optional)`);
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    summary.closest('details')!.open = false;
+  }
+  expect(object.getByText('Dialects: Scots English, Northern English')).toBeVisible();
+  expect(working.getByText('Vernaculars: Local English')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  await screen.findByRole('button', { name: 'Check creation result' });
+  expect(app.submitted()?.objectLanguages[0]).toMatchObject({
+    dialects: ['Scots English', 'Northern English'],
+  });
+  expect(app.submitted()?.workingLanguages[0]).toMatchObject({ vernaculars: ['Local English'] });
+});
+
 it('removes the name validation toast when its field is corrected', async () => {
   show();
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
@@ -266,6 +318,6 @@ it('keeps an occupied target in the editable creation form with a specific corre
     'A file or folder already exists here. Change the project name or choose another location.',
   );
   expect(screen.getByDisplayValue('Fieldwork')).toBeVisible();
-  expect(screen.getByDisplayValue('/fieldwork')).toBeVisible();
+  expect(screen.getByText('/fieldwork', { exact: true })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Check creation result' })).toBeNull();
 });
