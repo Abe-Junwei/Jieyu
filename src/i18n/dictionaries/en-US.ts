@@ -33,6 +33,7 @@ export const enUSDictionary = {
   'app.center.confirmBackup': 'Restore this backup?',
   'app.assets.splitAllocation': 'Allocate asset associations',
   'app.assets.mergeAllocation': 'Reconcile asset association notes',
+  'app.assets.confirmMergeAssociation': 'Confirm these association details',
   'app.assets.allocationHint':
     'Confirm where each association belongs. Descendants that keep their identity retain their associations. Cancelling leaves the units unchanged.',
   'app.assets.allocate.left': 'Associate with left part',

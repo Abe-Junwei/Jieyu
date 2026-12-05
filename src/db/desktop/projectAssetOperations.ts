@@ -6,6 +6,7 @@ import { assertAssetFileReady } from './projectAssetReferences';
 import {
   getProjectAsset,
   assetFileOf,
+  assetReceiptManuscript,
   assertAssetTarget,
   assetLinkTarget,
   type AssetEdit,
@@ -25,11 +26,18 @@ function edit(
   input: AssetEdit,
   apply: (before: AssetSnapshot) => boolean,
 ): AssetSnapshot {
-  return withEditReceipt(
+  let priorLinks: AssetSnapshot['links'] = [];
+  return withEditReceipt<AssetSnapshot>(
     db,
-    { operationId: input.operationId, kind, payload: { ...input }, manuscriptId: () => null },
+    {
+      operationId: input.operationId,
+      kind,
+      payload: { ...input },
+      manuscriptId: (result) => assetReceiptManuscript(db, [...priorLinks, ...result.links]),
+    },
     () => {
       const before = getProjectAsset(db, input.assetId);
+      priorLinks = before.links;
       if (before.asset.deleted_at !== null) throw new Error('asset is deleted');
       if (before.asset.metadata_revision !== input.assetExpectedRevision)
         throw new Error('asset revision conflict');

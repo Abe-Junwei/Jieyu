@@ -1,0 +1,20 @@
+---
+title: 1d-2 独立复审修正设计
+doc_type: execution-spec-design
+status: active
+owner: repo
+last_reviewed: 2026-12-05
+source_of_truth: desktop-project-assets-review-fixes-spec
+depends_on:
+  - ./requirements.md
+---
+
+# 1d-2 独立复审修正
+
+## 1. 成熟方案扫描 / Research
+
+本次修复既有行为。沿用共享 SQLite 事务、编辑回执、系统垃圾箱、现有 Modal 和原生复选框。结构预览与写入复用同一关联查询。文件预检完成后才落清除意图，真正的垃圾箱未知仍保留。
+
+## UI 精稿对照
+
+Pixso `va44BZLBUSYRQ7KoiO3PJw` 的「1d-2 · 项目资料库」画板中，实读拆分 `194:722`、合并 `194:754`、固定对象选择器 `194:970` 和公共 Modal `11:29920`。沿用 [DESIGN.md 的浮层合同](../../../../design/jieyu-paper/DESIGN.md#浮层与贴边抽屉)。拆分只显示实际拆开的关联，合并在原有用途与限制字段后添加冲突确认。选择器沿用按钮禁用态，长名称在正文视口内换行。

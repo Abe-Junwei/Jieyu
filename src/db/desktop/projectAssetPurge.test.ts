@@ -249,14 +249,25 @@ it('treats moved-with-file-still-present as unknown, never successful deletion',
   f.call('reopen');
   expect(readFileSync(f.absolute)).toEqual(f.bytes);
 });
-it('does not call trash when the original is already missing', async () => {
-  const f = await fixture(),
-    trash = vi.fn<MediaTrash>(async () => 'moved');
+it('reconnects and backs up a missing original after purge preflight fails', async () => {
+  const f = await fixture();
+  const trash = vi.fn<MediaTrash>(async () => 'moved');
   unlinkSync(f.absolute);
-  expect((await f.purge(f.input(), trash)).state).toBe('unknown');
+  expect((await f.purge(f.input(), trash)).state).toBe('failed');
   expect(trash).not.toHaveBeenCalled();
-  f.call('reopen');
-  expect(f.get()).toBeDefined();
+  f.restart();
+  const candidateId = await f.prepare();
+  f.call('assets.reconnect', {
+    assetId: f.saved.asset.id,
+    assetExpectedRevision: f.get().asset.metadata_revision,
+    operationId: randomUUID(),
+    candidateId,
+  });
+  f.call('assets.restore', f.input());
+  f.restart();
+  expect(f.get().asset.deleted_at).toBeNull();
+  expect(readFileSync(f.absolute)).toEqual(f.bytes);
+  expect(exportDesktopJym(f.db(), f.folder).byteLength).toBeGreaterThan(0);
 });
 it('records a known failure only when the original bytes stayed intact and requires a fresh explicit operation to retry', async () => {
   const f = await fixture(),
@@ -416,7 +427,7 @@ it('refuses corrupt original bytes without invoking trash or removing identity',
   const f = await fixture(),
     trash = vi.fn<MediaTrash>(async () => 'moved');
   writeFileSync(f.absolute, 'corrupt original');
-  expect((await f.purge(f.input(), trash)).state).toBe('unknown');
+  expect((await f.purge(f.input(), trash)).state).toBe('failed');
   expect(trash).not.toHaveBeenCalled();
   expect(f.get()).toBeDefined();
   expect(readFileSync(f.absolute, 'utf8')).toBe('corrupt original');

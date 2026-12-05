@@ -15,6 +15,7 @@ import { insertProjectAssetLink } from './projectAssetOperations';
 import { assertAssetFileReady, type AssetFile } from './projectAssetReferences';
 import {
   assetFileOf,
+  assetReceiptManuscript,
   getProjectAsset,
   registerProjectAsset,
   type AssetInformation,
@@ -76,13 +77,13 @@ export function importProjectAsset(
   const result = withHistoryTransaction(
     db,
     () =>
-      withEditReceipt(
+      withEditReceipt<AssetSnapshot>(
         db,
         {
           operationId: input.operationId,
           kind: 'assets.import',
           payload: { ...input, ownerWindowId: scope.ownerId },
-          manuscriptId: () => null,
+          manuscriptId: (result) => assetReceiptManuscript(db, result.links),
         },
         () => {
           const candidate = requireAssetCandidate(scope, input.candidateId);

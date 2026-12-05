@@ -130,7 +130,9 @@ export function ObjectAssetPicker({
           </PanelButton>
           <PanelButton
             variant="primary"
-            disabled={!selected || !model.items.some((item) => item.asset.id === selected)}
+            disabled={
+              model.choosing || !selected || !model.items.some((item) => item.asset.id === selected)
+            }
             onClick={() => setEditing(true)}
           >
             {t(locale, 'app.assets.createAssociation')}

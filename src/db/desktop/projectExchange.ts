@@ -314,8 +314,20 @@ function keepRow(name: string, row: Row, scope: Scope): boolean {
   if (name === 'project_assets') return scope.assetIds.has(String(row.id));
   if (name === 'attachment_files') return scope.fileIds.has(String(row.id));
   if (name === 'project_source_files') return scope.sourceFileIds.has(String(row.id));
-  if (name === 'edit_receipts')
-    return row.manuscript_id != null && scope.wanted.has(String(row.manuscript_id));
+  if (name === 'edit_receipts') {
+    if (row.manuscript_id == null || !scope.wanted.has(String(row.manuscript_id))) return false;
+    if (typeof row.kind !== 'string' || !row.kind.startsWith('assets.')) return true;
+    const result: unknown = JSON.parse(String(row.result_json));
+    return (
+      isRecord(result) &&
+      isRecord(result.asset) &&
+      scope.assetIds.has(String(result.asset.id)) &&
+      Array.isArray(result.links) &&
+      result.links.every(
+        (link: unknown) => isRecord(link) && scope.assetLinkIds.has(String(link.id)),
+      )
+    );
+  }
   if (name === 'manuscripts') return scope.wanted.has(String(row.id));
   if (name === 'media') return scope.mediaIds.has(String(row.id));
   if (name === 'token_lexeme_links') {
