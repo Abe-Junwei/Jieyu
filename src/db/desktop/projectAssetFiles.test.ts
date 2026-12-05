@@ -1,5 +1,6 @@
 import {
   existsSync,
+  fsyncSync,
   linkSync,
   mkdirSync,
   mkdtempSync,
@@ -26,7 +27,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 });
 vi.mock('node:fs', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:fs')>();
-  return { ...original, linkSync: vi.fn(original.linkSync) };
+  return { ...original, linkSync: vi.fn(original.linkSync), fsyncSync: vi.fn(original.fsyncSync) };
 });
 
 const roots: string[] = [];
@@ -38,6 +39,7 @@ function folder() {
 afterEach(() => {
   vi.mocked(copyFile).mockReset();
   vi.mocked(linkSync).mockReset();
+  vi.mocked(fsyncSync).mockReset();
   for (const root of roots) rmSync(root, { recursive: true, force: true });
   roots.length = 0;
 });
@@ -243,4 +245,21 @@ it('rejects mixed bytes when the source changes during candidate copying', async
   expect(readdirSync(join(root, 'attachments/objects'))).toEqual([]);
   expect(readdirSync(join(root, 'attachments/tmp'))).toEqual([]);
   expect(readFileSync(source)).toEqual(Buffer.alloc(original.length, 22));
+});
+
+it('refuses a candidate when disk flush fails and preserves the user source without publishing partial bytes', async () => {
+  const root = folder(),
+    source = join(folder(), 'input.wav'),
+    bytes = Buffer.from('original');
+  writeFileSync(source, bytes);
+  const digest = assetBytesHash(bytes);
+  vi.mocked(fsyncSync).mockImplementationOnce(() => {
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+  });
+  await expect(
+    stageManagedAsset(root, `attachments/objects/${digest}`, source, digest),
+  ).rejects.toThrow('disk full');
+  expect(readFileSync(source)).toEqual(bytes);
+  expect(readdirSync(join(root, 'attachments/objects'))).toEqual([]);
+  expect(readdirSync(join(root, 'attachments/tmp'))).toEqual([]);
 });

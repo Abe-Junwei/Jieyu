@@ -1,3 +1,4 @@
+import { resetAssetPreviews } from '../src/db/desktop/projectAssetPreviews';
 import { dialog, ipcMain, type WebContents } from 'electron';
 import {
   prepareAssetCandidate,
@@ -17,7 +18,10 @@ export function trackAssetWindow(sender: WebContents): void {
   if (tracked.has(sender)) return;
   const ownerId = sender.id;
   tracked.add(sender);
-  sender.once('destroyed', () => resetAssetCandidates(ownerId));
+  sender.once('destroyed', () => {
+    resetAssetPreviews(ownerId);
+    resetAssetCandidates(ownerId);
+  });
 }
 export function registerProjectAssetIpc(): void {
   ipcMain.handle('desktop:choose-project-asset', async (event, sessionId: unknown) => {

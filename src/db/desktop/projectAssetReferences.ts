@@ -6,8 +6,26 @@ const snapshots = new WeakSet<Sqlite>();
 export function bindAssetHistoryHolds(read: typeof historyHolds): void {
   historyHolds = read;
 }
+const leases = new WeakMap<Sqlite, Map<string, number>>();
+export function assetFileLeased(db: Sqlite, file: AssetFile): boolean {
+  return (leases.get(db)?.get(`${file.kind}/${file.id}`) ?? 0) > 0;
+}
+export function holdAssetFile(db: Sqlite, file: AssetFile): () => void {
+  const held = leases.get(db) ?? new Map<string, number>();
+  leases.set(db, held);
+  const key = `${file.kind}/${file.id}`;
+  held.set(key, (held.get(key) ?? 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const count = held.get(key) ?? 0;
+    if (count <= 1) held.delete(key);
+    else held.set(key, count - 1);
+  };
+}
 export function assetFileHeld(db: Sqlite, file: AssetFile): boolean {
-  return snapshots.has(db) || historyHolds(file);
+  return snapshots.has(db) || historyHolds(file) || assetFileLeased(db, file);
 }
 export function assetFileRegistered(db: Sqlite, file: AssetFile): boolean {
   const column = { attachment: 'file_id', media: 'media_id', source: 'source_file_id' }[file.kind];

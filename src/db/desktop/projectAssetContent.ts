@@ -1,0 +1,186 @@
+import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
+import type Database from 'better-sqlite3';
+import { assetFileOf, getProjectAsset } from './projectAssets';
+import { hashAssetFile, managedAssetPath } from './projectAssetFiles';
+import { holdAssetFile, type AssetFile } from './projectAssetReferences';
+type Sqlite = InstanceType<typeof Database>;
+export interface AssetContentInfo {
+  assetId: string;
+  status: 'ready' | 'missing' | 'corrupt' | 'unsafe' | 'unresolved';
+  kind: 'image' | 'audio' | 'document' | 'other';
+  mimeType: string;
+  byteSize: number | null;
+  durationSec: number | null;
+  dimensions: null;
+  previewKind: 'image' | 'audio' | null;
+}
+export interface AssetContentFile {
+  file: AssetFile;
+  relpath: string;
+  sha256: string;
+  mimeType: string;
+  kind: AssetContentInfo['kind'];
+  durationSec: number | null;
+  ready: boolean;
+}
+export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile {
+  const file = assetFileOf(getProjectAsset(db, assetId).asset);
+  if (file.kind === 'media') {
+    const row = db
+      .prepare(
+        `SELECT relpath,sha256,duration,EXISTS(SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')) AS unresolved FROM media WHERE id=?`,
+      )
+      .get(file.id, file.id) as
+      { relpath: string; sha256: string; duration: number; unresolved: number } | undefined;
+    if (!row) throw new Error('asset file is missing');
+    return {
+      file,
+      relpath: row.relpath,
+      sha256: row.sha256,
+      mimeType: 'application/octet-stream',
+      kind: 'audio',
+      durationSec: row.duration > 0 ? row.duration : null,
+      ready: row.unresolved === 0,
+    };
+  }
+  const table = file.kind === 'source' ? 'project_source_files' : 'attachment_files';
+  const row = db
+    .prepare(
+      `SELECT relpath,sha256,mime_type,state${file.kind === 'attachment' ? ',kind' : ''} FROM ${table} WHERE id=?`,
+    )
+    .get(file.id) as
+    | {
+        relpath: string;
+        sha256: string;
+        mime_type: string;
+        state: string;
+        kind?: AssetContentInfo['kind'];
+      }
+    | undefined;
+  if (!row) throw new Error('asset file is missing');
+  return {
+    file,
+    relpath: row.relpath,
+    sha256: row.sha256,
+    mimeType: row.mime_type,
+    kind: row.kind ?? 'document',
+    durationSec: null,
+    ready: row.state === 'ready',
+  };
+}
+export function assetFileStamp(absolute: string): string {
+  const stat = lstatSync(absolute, { bigint: true });
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1n)
+    throw new Error('unsafe asset path');
+  return `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
+}
+/** Only recognized raster/audio signatures can receive a serving capability. */
+function previewFormat(absolute: string): {
+  previewKind: 'image' | 'audio' | null;
+  mimeType: string | null;
+} {
+  const fd = openSync(absolute, 'r'),
+    bytes = Buffer.alloc(16);
+  try {
+    readSync(fd, bytes, 0, bytes.length, 0);
+  } finally {
+    closeSync(fd);
+  }
+  const ascii = bytes.toString('ascii');
+  let mimeType: string | null = null;
+  if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
+    mimeType = 'image/png';
+  else if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) mimeType = 'image/jpeg';
+  else if (ascii.startsWith('GIF87a') || ascii.startsWith('GIF89a')) mimeType = 'image/gif';
+  else if (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP') mimeType = 'image/webp';
+  else if (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WAVE') mimeType = 'audio/wav';
+  else if (ascii.startsWith('fLaC')) mimeType = 'audio/flac';
+  else if (ascii.startsWith('OggS')) mimeType = 'audio/ogg';
+  else if (ascii.startsWith('ID3') || (bytes[0] === 255 && ((bytes[1] ?? 0) & 0xe0) === 0xe0))
+    mimeType = 'audio/mpeg';
+  else if (ascii.startsWith('FORM') && ['AIFF', 'AIFC'].includes(ascii.slice(8, 12)))
+    mimeType = 'audio/aiff';
+  else if (ascii.slice(4, 8) === 'ftyp') mimeType = 'audio/mp4';
+  return {
+    mimeType,
+    previewKind:
+      mimeType !== null && mimeType.startsWith('image/')
+        ? 'image'
+        : mimeType !== null
+          ? 'audio'
+          : null,
+  };
+}
+function failureStatus(error: unknown): 'missing' | 'unsafe' {
+  return error !== null && typeof error === 'object' && 'code' in error && error.code === 'ENOENT'
+    ? 'missing'
+    : 'unsafe';
+}
+export async function inspectAssetContent(
+  db: Sqlite,
+  folder: string,
+  assetId: string,
+  isCurrent: () => boolean,
+): Promise<AssetContentInfo> {
+  const descriptor = assetContentFile(db, assetId),
+    release = holdAssetFile(db, descriptor.file);
+  const info: AssetContentInfo = {
+    assetId,
+    status: 'unresolved',
+    kind: descriptor.kind,
+    mimeType: descriptor.mimeType,
+    byteSize: null,
+    durationSec: descriptor.durationSec,
+    dimensions: null,
+    previewKind: null,
+  };
+  try {
+    if (!descriptor.ready) return info;
+    let absolute: string;
+    try {
+      absolute = managedAssetPath(folder, descriptor.relpath);
+    } catch (error) {
+      return { ...info, status: failureStatus(error) };
+    }
+    let stamp: string;
+    try {
+      stamp = assetFileStamp(absolute);
+    } catch (error) {
+      return {
+        ...info,
+        status: failureStatus(error),
+      };
+    }
+    let digest: string;
+    try {
+      digest = await hashAssetFile(absolute);
+    } catch (error) {
+      if (!isCurrent()) throw new Error('asset session expired');
+      return {
+        ...info,
+        status: failureStatus(error),
+      };
+    }
+    if (!isCurrent()) throw new Error('asset session expired');
+    if (!assetContentFile(db, assetId).ready) return info;
+    try {
+      if (managedAssetPath(folder, descriptor.relpath) !== absolute)
+        return { ...info, status: 'unsafe' };
+      if (assetFileStamp(absolute) !== stamp) return { ...info, status: 'corrupt' };
+    } catch (error) {
+      return { ...info, status: failureStatus(error) };
+    }
+    const byteSize = Number(lstatSync(absolute).size);
+    if (digest !== descriptor.sha256) return { ...info, status: 'corrupt', byteSize };
+    const format = previewFormat(absolute);
+    return {
+      ...info,
+      status: 'ready',
+      byteSize,
+      previewKind: format.previewKind,
+      mimeType: format.mimeType ?? info.mimeType,
+    };
+  } finally {
+    release();
+  }
+}

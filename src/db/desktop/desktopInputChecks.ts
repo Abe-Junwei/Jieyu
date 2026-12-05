@@ -1,3 +1,4 @@
+import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetImport } from './projectAssetImport';
 import type {
   AssetPatch,
@@ -239,4 +240,13 @@ export function checkAssetImport(raw: Record<string, unknown>): AssetImport {
     choice: parsed,
     association,
   };
+}
+
+export function checkAssetReconnect(raw: Record<string, unknown>): AssetReconnect {
+  assetKeys(raw, ['assetId', 'assetExpectedRevision', 'operationId', 'candidateId']);
+  return { ...assetBase(raw), candidateId: assetString(raw.candidateId) };
+}
+export function checkAssetPreviewRelease(raw: Record<string, unknown>): { previewId: string } {
+  assetKeys(raw, ['previewId']);
+  return { previewId: assetString(raw.previewId) };
 }

@@ -278,3 +278,202 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+for (const locale of ['en-US', 'zh-CN'] as const)
+  test(`1d2 managed image audio preview diagnosis and identical reconnect ${locale}`, async () => {
+    const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+    if (!seed) throw new Error('desktop flow seed missing');
+    const root = mkdtempSync(join(tmpdir(), 'jieyu-asset-preview-flow-')),
+      project = join(root, 'project'),
+      source = join(root, 'photo.png');
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aizsAAAAASUVORK5CYII=',
+      'base64',
+    );
+    cpSync(seed, project, { recursive: true });
+    rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
+    writeFileSync(source, png);
+    const app = await launch('asset-preview', join(root, 'profile'), undefined, undefined, locale);
+    try {
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      const page = await app.firstWindow();
+      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      const sessionId = await chosenSessionId(app);
+      await stubFolderDialog(app, source);
+      const image = await page.evaluate(async (sessionId) => {
+        const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
+          .jieyuDesktop;
+        const candidate = await host.chooseProjectAsset(sessionId);
+        if ('cancelled' in candidate) throw new Error('cancelled');
+        const asset = (await host.desktopCall(sessionId, 'assets.import', {
+          candidateId: candidate.candidateId,
+          operationId: crypto.randomUUID(),
+          choice: {
+            kind: 'new',
+            information: { displayName: 'Preview original', sourceText: 'Synthetic source' },
+          },
+        })) as AssetSnapshot;
+        const view = (await host.desktopCall(sessionId, 'assets.preview', {
+          assetId: asset.asset.id,
+        })) as { url: string; previewId: string; status: string; previewKind: string };
+        const img = new Image();
+        img.src = view.url;
+        await img.decode();
+        const width = img.naturalWidth;
+        const size = (await (await fetch(view.url)).arrayBuffer()).byteLength;
+        await host.desktopCall(sessionId, 'assets.releasePreview', { previewId: view.previewId });
+        const releasedStatus = (await fetch(view.url)).status;
+        return {
+          asset,
+          digest: candidate.sha256,
+          width,
+          size,
+          releasedStatus,
+          previewKind: view.previewKind,
+        };
+      }, sessionId);
+      expect(image.width).toBe(1);
+      expect(image.size).toBe(png.length);
+      expect(image.previewKind).toBe('image');
+      expect(image.releasedStatus).toBe(404);
+      const target = join(project, 'attachments/objects', image.digest);
+      rmSync(target);
+      const missing = await page.evaluate(
+        async ({ sessionId, assetId }) => {
+          const host = (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop;
+          return host.desktopCall(sessionId, 'assets.inspect', { assetId }) as Promise<{
+            status: string;
+          }>;
+        },
+        { sessionId, assetId: image.asset.asset.id },
+      );
+      expect(missing.status).toBe('missing');
+      const repair = async () =>
+        page.evaluate(
+          async ({ sessionId, assetId, revision }) => {
+            const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
+              .jieyuDesktop;
+            const candidate = await host.chooseProjectAsset(sessionId);
+            if ('cancelled' in candidate) throw new Error('cancelled');
+            return host.desktopCall(sessionId, 'assets.reconnect', {
+              assetId,
+              assetExpectedRevision: revision,
+              candidateId: candidate.candidateId,
+              operationId: crypto.randomUUID(),
+            });
+          },
+          {
+            sessionId,
+            assetId: image.asset.asset.id,
+            revision: image.asset.asset.metadata_revision,
+          },
+        );
+      await repair();
+      expect(readFileSync(target)).toEqual(png);
+      writeFileSync(target, 'damaged original');
+      await repair();
+      expect(readFileSync(target)).toEqual(png);
+      const preserved = readdirSync(join(project, 'attachments/objects')).find((name) =>
+        name.startsWith(image.digest + '.corrupt-'),
+      )!;
+      expect(readFileSync(join(project, 'attachments/objects', preserved), 'utf8')).toBe(
+        'damaged original',
+      );
+      const readback = await page.evaluate(
+        async ({ sessionId, assetId }) => {
+          const host = (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop;
+          const view = (await host.desktopCall(sessionId, 'assets.preview', { assetId })) as {
+            url: string;
+          };
+          await host.desktopCall(sessionId, 'reopen', {});
+          const oldStatus = (await fetch(view.url)).status;
+          const asset = await host.desktopCall(sessionId, 'assets.get', { assetId });
+          return { asset, oldStatus };
+        },
+        { sessionId, assetId: image.asset.asset.id },
+      );
+      expect(readback.asset).toEqual(image.asset);
+      expect(readback.oldStatus).toBe(404);
+      const closedPreview = await app.evaluate(
+        async (main, input) => {
+          const electron = main as unknown as {
+            BrowserWindow: new (options: { show: boolean }) => {
+              webContents: unknown;
+              destroy(): void;
+            };
+            ipcMain: {
+              _invokeHandlers: Map<string, (...args: unknown[]) => Promise<{ url: string }>>;
+            };
+          };
+          const secondary = new electron.BrowserWindow({ show: false });
+          const handler = electron.ipcMain._invokeHandlers.get('desktop:call');
+          if (!handler) throw new Error('desktop handler missing');
+          const preview = await handler(
+            { sender: secondary.webContents },
+            input.sessionId,
+            'assets.preview',
+            { assetId: input.assetId },
+          );
+          secondary.destroy();
+          return preview.url;
+        },
+        { sessionId, assetId: image.asset.asset.id },
+      );
+      expect(await page.evaluate(async (url) => (await fetch(url)).status, closedPreview)).toBe(
+        404,
+      );
+      // Repair succeeds only if destroying that window also released its file hold.
+      await repair();
+      const audioSource = join(root, 'clip.wav'),
+        wav = Buffer.alloc(1644);
+      wav.write('RIFF');
+      wav.writeUInt32LE(wav.length - 8, 4);
+      wav.write('WAVEfmt ', 8);
+      wav.writeUInt32LE(16, 16);
+      wav.writeUInt16LE(1, 20);
+      wav.writeUInt16LE(1, 22);
+      wav.writeUInt32LE(8000, 24);
+      wav.writeUInt32LE(16000, 28);
+      wav.writeUInt16LE(2, 32);
+      wav.writeUInt16LE(16, 34);
+      wav.write('data', 36);
+      wav.writeUInt32LE(1600, 40);
+      writeFileSync(audioSource, wav);
+      await stubFolderDialog(app, audioSource);
+      const audio = await page.evaluate(async (sessionId) => {
+        const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
+          .jieyuDesktop;
+        const candidate = await host.chooseProjectAsset(sessionId);
+        if ('cancelled' in candidate) throw new Error('cancelled');
+        const asset = (await host.desktopCall(sessionId, 'assets.import', {
+          candidateId: candidate.candidateId,
+          operationId: crypto.randomUUID(),
+          choice: { kind: 'new', information: { displayName: 'Audio sample' } },
+        })) as AssetSnapshot;
+        const view = (await host.desktopCall(sessionId, 'assets.preview', {
+          assetId: asset.asset.id,
+        })) as { url: string; previewId: string; previewKind: string; durationSec: null };
+        const audio = document.createElement('audio');
+        const loaded = new Promise<void>((resolve, reject) => {
+          audio.onloadedmetadata = () => resolve();
+          audio.onerror = () => reject(new Error('audio decode failed'));
+        });
+        audio.src = view.url;
+        audio.load();
+        await loaded;
+        const duration = audio.duration;
+        audio.removeAttribute('src');
+        audio.load();
+        await host.desktopCall(sessionId, 'assets.releasePreview', { previewId: view.previewId });
+        return { duration, previewKind: view.previewKind, unmeasured: view.durationSec };
+      }, sessionId);
+      expect(audio.previewKind).toBe('audio');
+      expect(audio.duration).toBeCloseTo(0.1);
+      expect(audio.unmeasured).toBeNull();
+      expect(readdirSync(join(project, 'attachments/tmp'))).toEqual([]);
+    } finally {
+      await app.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });

@@ -15,7 +15,10 @@ export const assetBytesHash = (bytes: Uint8Array) =>
 
 /** Every managed parent is checked, including paths which already exist. */
 export function managedAssetPath(folder: string, relpath: string, createParents = false): string {
-  if (!/^(media|sources|attachments\/(objects|tmp))\/[A-Za-z0-9_.-]+$/.test(relpath))
+  if (
+    !/^(media|sources|attachments\/(objects|tmp))\/[A-Za-z0-9_.-]+$/.test(relpath) &&
+    !/^[^/\\\0]+\.(wav|mp3|m4a|aac|flac|ogg|aiff|aif|caf|mp4)$/i.test(relpath)
+  )
     throw new Error(ESCAPE);
   const parts = relpath.split('/');
   if (parts.some((part) => part === '.' || part === '..')) throw new Error(ESCAPE);
@@ -141,7 +144,7 @@ export interface StagedAssetFile {
   byteSize: number;
   verify(): void;
   publish(): void;
-  reconnect(): boolean;
+  reconnect(targetRelpath?: string): boolean;
   discard(): void;
 }
 export async function stageManagedAsset(
@@ -179,22 +182,36 @@ export async function stageManagedAsset(
           published = true;
         }
       },
-      reconnect() {
+      reconnect(targetRelpath = relpath) {
         verify();
-        if (published) return false;
-        let preserved = false;
-        if (fs.existsSync(prepared.target) && hashAssetFileSync(prepared.target) !== digest) {
-          const previous = identity(prepared.target),
-            quarantine = `${prepared.target}.corrupt-${randomUUID()}`;
-          fs.linkSync(prepared.target, quarantine);
-          if (identity(prepared.target) !== previous || identity(quarantine) !== previous)
-            throw new Error(ESCAPE);
-          fs.unlinkSync(prepared.target);
-          preserved = true;
+        const repair = prepare(folder, targetRelpath);
+        fs.copyFileSync(
+          published ? prepared.target : prepared.temp,
+          repair.temp,
+          fs.constants.COPYFILE_EXCL,
+        );
+        const repairOwner = identity(repair.temp);
+        try {
+          syncFile(repair.temp);
+          if (hashAssetFileSync(repair.temp) !== digest)
+            throw new Error('media hash does not match');
+          repair.recheck();
+          let preserved = false;
+          if (fs.existsSync(repair.target) && hashAssetFileSync(repair.target) !== digest) {
+            const previous = identity(repair.target),
+              quarantine = `${repair.target}.corrupt-${randomUUID()}`;
+            fs.linkSync(repair.target, quarantine);
+            if (identity(repair.target) !== previous || identity(quarantine) !== previous)
+              throw new Error(ESCAPE);
+            fs.unlinkSync(repair.target);
+            preserved = true;
+          }
+          publish(repair, digest);
+          if (targetRelpath === relpath) published = true;
+          return preserved;
+        } finally {
+          removeOwnTemp(repair.temp, repairOwner);
         }
-        publish(prepared, digest);
-        published = true;
-        return preserved;
       },
       discard() {
         removeOwnTemp(prepared.temp, tempOwner);

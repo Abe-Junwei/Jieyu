@@ -1,3 +1,4 @@
+import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetImport } from './projectAssetImport';
 import type { AssetPatch, AssetLinkCreate, AssetLinkEdit, AssetLinkPatch } from './projectAssets';
 import type { CustomReferenceSearch } from './customFieldReferences';
@@ -33,6 +34,7 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'assets.reconnect'
   | 'assets.import'
   | 'assets.patch'
   | 'assets.link'
@@ -79,6 +81,7 @@ type EditMethod =
   | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'assets.reconnect': 'assets.import',
   'assets.import': 'assets.import',
   'assets.patch': 'assets.patch',
   'assets.link': 'assets.link',
@@ -170,6 +173,17 @@ export function createDesktopClient(bridge: DesktopBridge) {
     }
   }
   return {
+    inspectProjectAsset: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.inspect', { assetId }),
+    previewProjectAsset: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.preview', { assetId }),
+    releaseAssetPreview: (sessionId: string, previewId: string) =>
+      once(sessionId, 'assets.releasePreview', { previewId }),
+    reconnectProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetReconnect, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.reconnect', { ...input }, operationId),
     importProjectAsset: (
       sessionId: string,
       input: Omit<AssetImport, 'operationId'>,

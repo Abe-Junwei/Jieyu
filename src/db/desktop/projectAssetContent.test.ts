@@ -1,0 +1,292 @@
+import { createMedia } from './media';
+import { registerSourceAsset } from './projectAssets';
+import { assetBytesHash, publishManagedBytes } from './projectAssetFiles';
+import { randomUUID } from 'node:crypto';
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, expect, it } from 'vitest';
+import { callDesktopSession } from './desktopCall';
+import {
+  desktopSessionEpoch,
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+} from './projectSession';
+import { prepareAssetCandidate } from './projectAssetCandidates';
+import type { AssetSnapshot } from './projectAssets';
+import type { AssetContentInfo } from './projectAssetContent';
+import type { previewProjectAsset } from './projectAssetPreviews';
+import { assetFileLeased } from './projectAssetReferences';
+import { assetFileOf } from './projectAssets';
+import {
+  bindDesktopMediaSession,
+  grantDesktopMedia,
+  resolveDesktopMedia,
+  resetDesktopMediaGrants,
+} from '../../desktop/skeleton/desktopMediaGrant';
+const roots: string[] = [];
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aizsAAAAASUVORK5CYII=',
+  'base64',
+);
+afterEach(() => {
+  resetDesktopSessions();
+  resetDesktopMediaGrants();
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+async function fixture(bytes: Buffer = png, name = 'image.png') {
+  const folder = mkdtempSync(join(tmpdir(), 'jieyu-content-'));
+  roots.push(folder);
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  bindDesktopMediaSession(sessionId);
+  const db = requireDesktopSession(sessionId).db,
+    source = join(folder, name);
+  writeFileSync(source, bytes);
+  const scope = { sessionId, epoch: desktopSessionEpoch(), ownerId: 0, folder };
+  const candidateId = await prepareAssetCandidate(scope, source, () => true);
+  const saved = callDesktopSession(sessionId, 'assets.import', {
+    candidateId,
+    operationId: randomUUID(),
+    choice: { kind: 'new', information: { displayName: 'Original' } },
+    association: null,
+  }) as AssetSnapshot;
+  const file = db
+    .prepare('SELECT relpath FROM attachment_files WHERE id=?')
+    .get(saved.asset.file_id) as { relpath: string };
+  const absolute = realpathSync(join(folder, file.relpath));
+  const call = <T = unknown>(method: string, input: unknown = {}) =>
+    callDesktopSession(sessionId, method, input) as T;
+  const inspect = () =>
+    call<Promise<AssetContentInfo>>('assets.inspect', { assetId: saved.asset.id });
+  const preview = () =>
+    call<ReturnType<typeof previewProjectAsset>>('assets.preview', { assetId: saved.asset.id });
+  const prepare = () => prepareAssetCandidate(scope, source, () => true);
+  const repair = (candidateId: string) => ({
+    assetId: saved.asset.id,
+    assetExpectedRevision: saved.asset.metadata_revision,
+    candidateId,
+    operationId: randomUUID(),
+  });
+  return {
+    folder,
+    sessionId,
+    db,
+    source,
+    scope,
+    saved,
+    absolute,
+    call,
+    inspect,
+    preview,
+    prepare,
+    repair,
+  };
+}
+it('inspects verified bytes without disclosing paths and reports unmeasured metadata as unknown', async () => {
+  const f = await fixture();
+  const info = await f.inspect();
+  expect(info).toMatchObject({
+    status: 'ready',
+    byteSize: png.length,
+    kind: 'image',
+    mimeType: 'image/png',
+    previewKind: 'image',
+    dimensions: null,
+    durationSec: null,
+  });
+  expect(JSON.stringify(info)).not.toContain(f.folder);
+  expect(assetFileLeased(f.db, assetFileOf(f.saved.asset))).toBe(false);
+});
+it.each([
+  ['<svg onload="alert(1)"></svg>', 'image.svg'],
+  ['<html>active</html>', 'forged.png'],
+  ['PDF bytes', 'paper.pdf'],
+])('does not grant a serving URL for unsupported or forged content %s', async (text, name) => {
+  const f = await fixture(Buffer.from(text!), name);
+  const view = await f.preview();
+  expect(view.status).toBe('ready');
+  expect(view.previewKind).toBeNull();
+  expect(view.url).toBeNull();
+  expect(view.previewId).toBeNull();
+  expect(assetFileLeased(f.db, assetFileOf(f.saved.asset))).toBe(false);
+});
+it('diagnoses missing, corrupt and linked paths without reading an outside file', async () => {
+  const f = await fixture();
+  unlinkSync(f.absolute);
+  expect((await f.inspect()).status).toBe('missing');
+  writeFileSync(f.absolute, 'damaged');
+  expect((await f.inspect()).status).toBe('corrupt');
+  unlinkSync(f.absolute);
+  symlinkSync(f.source, f.absolute);
+  expect((await f.inspect()).status).toBe('unsafe');
+  expect(readFileSync(f.source)).toEqual(png);
+});
+it('keeps independent preview leases and tokens and never revokes the main playback token', async () => {
+  const f = await fixture(),
+    file = assetFileOf(f.saved.asset);
+  const playback = grantDesktopMedia(f.sessionId, f.absolute);
+  const a = await f.preview(),
+    b = await f.preview();
+  expect(a.previewId).not.toBe(b.previewId);
+  expect(a.url).not.toBe(b.url);
+  expect(assetFileLeased(f.db, file)).toBe(true);
+  f.call('assets.releasePreview', { previewId: a.previewId });
+  expect(resolveDesktopMedia(a.url!.split('/').at(-1)!)).toBeNull();
+  expect(resolveDesktopMedia(b.url!.split('/').at(-1)!)).toBe(f.absolute);
+  expect(resolveDesktopMedia(playback)).toBe(f.absolute);
+  f.call('assets.releasePreview', { previewId: b.previewId });
+  f.call('assets.releasePreview', { previewId: b.previewId });
+  expect(assetFileLeased(f.db, file)).toBe(false);
+});
+it('rejects cross-window release and revokes previews on project reopen', async () => {
+  const f = await fixture(),
+    view = await f.preview();
+  expect(() =>
+    callDesktopSession(
+      f.sessionId,
+      'assets.releasePreview',
+      { previewId: view.previewId },
+      undefined,
+      9,
+    ),
+  ).toThrow('expired');
+  f.call('reopen');
+  expect(resolveDesktopMedia(view.url!.split('/').at(-1)!)).toBeNull();
+});
+it('revokes a URL when its underlying file changes after verification', async () => {
+  const f = await fixture(),
+    view = await f.preview();
+  writeFileSync(f.absolute, 'modified');
+  expect(resolveDesktopMedia(view.url!.split('/').at(-1)!)).toBeNull();
+  f.call('assets.releasePreview', { previewId: view.previewId });
+});
+it('expires an in-flight inspection on reopen without accessing the closed database', async () => {
+  const f = await fixture(),
+    pending = f.inspect();
+  f.call('reopen');
+  await expect(pending).rejects.toThrow('expired');
+});
+it('rejects a preview when the originating window dies during verification and drops its lease', async () => {
+  const f = await fixture();
+  let alive = true;
+  const pending = callDesktopSession(
+    f.sessionId,
+    'assets.preview',
+    { assetId: f.saved.asset.id },
+    undefined,
+    0,
+    () => alive,
+  ) as Promise<unknown>;
+  alive = false;
+  await expect(pending).rejects.toThrow('expired');
+  expect(assetFileLeased(f.db, assetFileOf(f.saved.asset))).toBe(false);
+});
+it('reconnects only identical bytes, preserves corrupt bytes and all logical information, and returns the old receipt', async () => {
+  const f = await fixture(),
+    candidateId = await f.prepare();
+  writeFileSync(f.absolute, 'damaged');
+  const input = f.repair(candidateId);
+  expect(f.call('assets.reconnect', input)).toEqual({ assetId: f.saved.asset.id, status: 'ready' });
+  expect(readFileSync(f.absolute)).toEqual(png);
+  const preserved = readdirSync(join(f.folder, 'attachments/objects')).find((name) =>
+    name.includes('.corrupt-'),
+  )!;
+  expect(readFileSync(join(f.folder, 'attachments/objects', preserved), 'utf8')).toBe('damaged');
+  expect(f.call('assets.get', { assetId: f.saved.asset.id })).toEqual(f.saved);
+  f.call('reopen');
+  expect(f.call('assets.reconnect', input)).toEqual({ assetId: f.saved.asset.id, status: 'ready' });
+  expect(
+    f.call('units.inspectEdit', {
+      kind: 'assets.import',
+      operationId: input.operationId,
+      payload: input,
+    }),
+  ).toMatchObject({ status: 'committed' });
+});
+it('blocks reconnect while previewing or unresolved, keeps candidates retryable and never accepts different bytes', async () => {
+  const f = await fixture(),
+    candidateId = await f.prepare(),
+    view = await f.preview(),
+    input = f.repair(candidateId);
+  expect(() => f.call('assets.reconnect', input)).toThrow('in use');
+  f.call('assets.releasePreview', { previewId: view.previewId });
+  f.db
+    .prepare("UPDATE attachment_files SET state='cleanup_unknown' WHERE id=?")
+    .run(f.saved.asset.file_id);
+  expect(() => f.call('assets.reconnect', input)).toThrow('unresolved');
+  f.db.prepare("UPDATE attachment_files SET state='ready' WHERE id=?").run(f.saved.asset.file_id);
+  writeFileSync(f.source, 'different');
+  const different = await f.prepare();
+  expect(() => f.call('assets.reconnect', f.repair(different))).toThrow('differs');
+  expect(readFileSync(f.absolute)).toEqual(png);
+  expect(f.call('assets.reconnect', input)).toMatchObject({ status: 'ready' });
+});
+it('keeps correct bytes and the candidate when receipt commit fails after reconnect', async () => {
+  const f = await fixture(),
+    candidateId = await f.prepare(),
+    input = f.repair(candidateId);
+  unlinkSync(f.absolute);
+  f.db.exec(
+    "CREATE TEMP TRIGGER fail_reconnect BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'receipt failed'); END",
+  );
+  expect(() => f.call('assets.reconnect', input)).toThrow('receipt failed');
+  expect(readFileSync(f.absolute)).toEqual(png);
+  expect(f.call('assets.candidate', { candidateId })).toMatchObject({ candidateId });
+  f.db.exec('DROP TRIGGER fail_reconnect');
+  expect(f.call('assets.reconnect', input)).toMatchObject({ status: 'ready' });
+});
+
+it.each(['media', 'source'] as const)(
+  'reconnects the original %s location without changing file or asset identity',
+  async (kind) => {
+    const f = await fixture(),
+      digest = assetBytesHash(png),
+      relpath = kind === 'media' ? `${digest}.wav` : `sources/${digest}.eaf`;
+    publishManagedBytes(f.folder, relpath, png);
+    if (kind === 'media')
+      createMedia(f.db, f.folder, {
+        relpath,
+        sha256: digest,
+        duration: 1,
+        filename: 'Recording source',
+      });
+    else
+      registerSourceAsset(
+        f.db,
+        { relpath, sha256: digest, format: 'eaf' },
+        'Annotation source',
+        png.length,
+      );
+    const asset = f.db
+      .prepare(
+        `SELECT * FROM project_assets WHERE ${kind === 'media' ? 'media_id' : 'source_file_id'} IS NOT NULL`,
+      )
+      .get() as AssetSnapshot['asset'];
+    const candidateId = await f.prepare();
+    unlinkSync(join(f.folder, relpath));
+    expect(
+      await f.call<Promise<AssetContentInfo>>('assets.inspect', { assetId: asset.id }),
+    ).toMatchObject({ status: 'missing' });
+    f.call('assets.reconnect', {
+      assetId: asset.id,
+      assetExpectedRevision: asset.metadata_revision,
+      candidateId,
+      operationId: randomUUID(),
+    });
+    expect(readFileSync(join(f.folder, relpath))).toEqual(png);
+    expect(f.call<AssetSnapshot>('assets.get', { assetId: asset.id }).asset).toEqual(asset);
+    expect(
+      await f.call<Promise<AssetContentInfo>>('assets.inspect', { assetId: asset.id }),
+    ).toMatchObject({ status: 'ready', durationSec: kind === 'media' ? 1 : null });
+  },
+);

@@ -1,3 +1,4 @@
+import { resetAssetPreviews } from './projectAssetPreviews';
 import { randomUUID } from 'node:crypto';
 import { resetAssetCandidates } from './projectAssetCandidates';
 import { resetRestoredProjectGrant } from '../../desktop/restoredProjectGrant';
@@ -42,6 +43,7 @@ export function openDesktopSession(
 ): OpenDesktopSessionResult {
   if (!isAllowedProjectFolder(folder, allowed)) throw new Error('project folder refused');
   const previous = current;
+  resetAssetPreviews();
   resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;
@@ -86,6 +88,7 @@ export function openPreparedDesktopSession(
   expireSessionEdit();
   resetRestoredProjectGrant();
   const id = randomUUID();
+  resetAssetPreviews();
   resetAssetCandidates();
   sessionEpoch += 1;
   current = { id, folder, project: prepared };
@@ -122,6 +125,7 @@ export function abandonDesktopSession(): string | null {
   const id = current?.id ?? null;
   if (current === undefined) return null;
   current.project.close();
+  resetAssetPreviews();
   resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;
@@ -133,6 +137,7 @@ export function abandonDesktopSession(): string | null {
 export function closeDesktopSession(sessionId: string): void {
   if (current?.id !== sessionId) return;
   current.project.close();
+  resetAssetPreviews();
   resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;
@@ -157,6 +162,7 @@ export function desktopSessionFolder(sessionId: string): string {
 export function reopenDesktopSession(sessionId: string): void {
   const folder = desktopSessionFolder(sessionId);
   requireDesktopSession(sessionId).close();
+  resetAssetPreviews();
   resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;
@@ -194,6 +200,7 @@ export async function sweepCurrentAttachments(trash: AttachmentTrash): Promise<v
 
 export function resetDesktopSessions(): void {
   current?.project.close();
+  resetAssetPreviews();
   resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;

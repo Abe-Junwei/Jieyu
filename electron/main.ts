@@ -650,7 +650,10 @@ function registerIpc(ffmpeg: string | null): void {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof method !== 'string' || method.length === 0) throw new Error('empty desktop call');
     trackAssetWindow(event.sender);
-    return callDesktopSession(sessionId, method, args, trashFile, event.sender.id);
+    return callDesktopSession(
+      sessionId, method, args, trashFile, event.sender.id,
+      () => !event.sender.isDestroyed(),
+    );
   });
 
   handle('skeleton:open-project', (folder: unknown) => {

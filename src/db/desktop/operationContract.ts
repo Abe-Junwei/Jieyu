@@ -1,3 +1,6 @@
+import type { AssetReconnect } from './projectAssetReconnect';
+import type { AssetContentInfo } from './projectAssetContent';
+import type { previewProjectAsset } from './projectAssetPreviews';
 import type { AssetImport } from './projectAssetImport';
 import type { AssetCandidateView } from './projectAssetCandidates';
 import type {
@@ -2402,6 +2405,23 @@ export const desktopOperations = {
       workingLanguages: configuredMembers(input.workingLanguages),
     };
   }),
+  'assets.inspect': spec<'keep', { assetId: string }, AssetContentInfo>(
+    'keep',
+    inputChecks.checkAssetId,
+  ),
+  'assets.preview': spec<
+    'keep',
+    { assetId: string },
+    Awaited<ReturnType<typeof previewProjectAsset>>
+  >('keep', inputChecks.checkAssetId),
+  'assets.releasePreview': spec<'keep', { previewId: string }, { released: true }>(
+    'keep',
+    inputChecks.checkAssetPreviewRelease,
+  ),
+  'assets.reconnect': spec<'keep', AssetReconnect, { assetId: string; status: 'ready' }>(
+    'keep',
+    inputChecks.checkAssetReconnect,
+  ),
   'assets.import': spec<'keep', AssetImport, AssetSnapshot>('keep', inputChecks.checkAssetImport),
   'assets.candidate': spec<'keep', { candidateId: string }, AssetCandidateView>(
     'keep',
