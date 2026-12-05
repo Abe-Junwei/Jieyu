@@ -35,6 +35,7 @@ export function DesktopCreationLanguageField({
   const popover = useRef<HTMLDivElement>(null);
   const catalog = useDesktopCreationCatalogController(host, locale, selected, local);
   const [active, setActive] = useState(0);
+  const [pending, setPending] = useState<CreationCatalogLanguage[]>([]);
   const nativePopover =
     typeof CSS !== 'undefined' &&
     typeof CSS.supports === 'function' &&
@@ -54,11 +55,25 @@ export function DesktopCreationLanguageField({
       else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
     }
   }, [active, catalog.open, catalog.entries, id]);
-  const add = (language: CreationCatalogLanguage) => {
-    onChange([...selected, { language, orthographyId: null }]);
-    catalog.setQuery('');
+  const toggle = (language: CreationCatalogLanguage) => {
+    setPending((current) =>
+      current.some((item) => item.draftId === language.draftId)
+        ? current.filter((item) => item.draftId !== language.draftId)
+        : [...current, language],
+    );
+  };
+  const close = () => {
+    catalog.setOpen(false);
+    setPending([]);
     setActive(0);
-    input.current?.focus();
+  };
+  const confirm = () => {
+    if (pending.length > 0) {
+      onChange([...selected, ...pending.map((language) => ({ language, orthographyId: null }))]);
+      catalog.setQuery('');
+    }
+    input.current?.focus({ preventScroll: true });
+    close();
   };
   return (
     <section
@@ -139,10 +154,33 @@ export function DesktopCreationLanguageField({
       <div
         className="creation-combobox"
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) catalog.setOpen(false);
+          if (!event.currentTarget.contains(event.relatedTarget)) close();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !catalog.open || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          event.stopPropagation();
+          input.current?.focus({ preventScroll: true });
+          close();
         }}
       >
         <div className="creation-combobox-input">
+          {pending.map((language) => (
+            <button
+              key={language.draftId}
+              type="button"
+              className="creation-pending-language"
+              disabled={disabled}
+              aria-label={`${t(locale, 'app.creation.deselectLanguage')} ${language.label}`}
+              onClick={() => {
+                toggle(language);
+                input.current?.focus({ preventScroll: true });
+              }}
+            >
+              <span>{language.label}</span>
+              <JieyuIcon name="X" />
+            </button>
+          ))}
           <input
             ref={input}
             id={`${id}-input`}
@@ -169,10 +207,6 @@ export function DesktopCreationLanguageField({
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
-              if (event.key === 'Escape' && catalog.open) {
-                event.preventDefault();
-                catalog.setOpen(false);
-              }
               if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
                 catalog.setOpen(true);
@@ -188,7 +222,7 @@ export function DesktopCreationLanguageField({
               }
               if (event.key === 'Enter') {
                 event.preventDefault();
-                if (catalog.open && catalog.entries[active]) add(catalog.entries[active]);
+                if (catalog.open && catalog.entries[active]) toggle(catalog.entries[active]);
               }
             }}
           />
@@ -204,6 +238,7 @@ export function DesktopCreationLanguageField({
               className="creation-language-options"
               id={`${id}-list`}
               role="listbox"
+              aria-multiselectable="true"
               aria-label={label}
             >
               {catalog.entries.map((item, index) => (
@@ -212,10 +247,14 @@ export function DesktopCreationLanguageField({
                   id={`${id}-option-${index}`}
                   role="option"
                   aria-label={item.label}
-                  aria-selected={active === index}
+                  aria-selected={pending.some((language) => language.draftId === item.draftId)}
+                  data-active={active === index}
                   className="creation-language-option"
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => add(item)}
+                  onClick={() => {
+                    setActive(index);
+                    toggle(item);
+                  }}
                 >
                   <div>
                     <span>{item.label}</span>
@@ -250,10 +289,7 @@ export function DesktopCreationLanguageField({
               <PanelButton
                 className="creation-candidate-confirm"
                 variant="primary"
-                onClick={() => {
-                  input.current?.focus({ preventScroll: true });
-                  catalog.setOpen(false);
-                }}
+                onClick={confirm}
               >
                 {t(locale, 'app.creation.confirmLanguages')}
               </PanelButton>

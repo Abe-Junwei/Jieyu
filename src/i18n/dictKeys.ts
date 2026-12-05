@@ -298,6 +298,7 @@ export const DICT_KEYS = [
   'app.creation.loading',
   'app.creation.catalogFailed',
   'app.creation.empty',
+  'app.creation.deselectLanguage',
   'app.creation.confirmLanguages',
   'app.creation.more',
   'app.creation.varieties',

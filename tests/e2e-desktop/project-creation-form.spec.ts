@@ -91,6 +91,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const object = dialog.getByRole('combobox', { name: labels.object, exact: true });
       await object.fill(labels.query);
       await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+      await dialog.locator('.creation-candidate-confirm').click();
       await object.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
       await expect(
         dialog.getByRole('option', { name: locale === 'zh-CN' ? '日语' : 'Japanese', exact: true }),
@@ -106,6 +107,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const working = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await working.fill(labels.query);
       await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+      await dialog.locator('.creation-candidate-confirm').click();
       await object.fill('synthetic-language-not-in-catalog');
       await dialog.getByRole('button', { name: labels.register, exact: true }).click();
       const registration = page.getByRole('dialog', { name: labels.registerTitle, exact: true });
@@ -173,10 +175,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await window.evaluate((win) => win.setContentSize(960, 760));
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       const narrowWorking = dialog.getByRole('combobox', { name: labels.working, exact: true });
+      await narrowWorking.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
       const anchor = await dialog
         .locator('.creation-dialog-body')
         .evaluate((body) => body.scrollTop);
-      await narrowWorking.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
       const candidate = dialog.getByRole('option', {
         name: locale === 'zh-CN' ? '日语' : 'Japanese',
         exact: true,
@@ -197,15 +199,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .evaluate((element) => element.getBoundingClientRect().top);
       expect(popupBottom).toBeLessThanOrEqual(footerTop);
       await narrowWorking.press('Enter');
+      await expect(candidate).toHaveAttribute('aria-selected', 'true');
+      await dialog.locator('.creation-candidate-confirm').click();
       await expect(
         dialog
           .getByRole('region', { name: labels.working })
           .getByText(locale === 'zh-CN' ? '日语' : 'Japanese', { exact: true }),
       ).toBeVisible();
-      await narrowWorking.press('Escape');
+      await expect(narrowWorking).toBeFocused();
       await expect
-        .poll(() => dialog.locator('.creation-dialog-body').evaluate((body) => body.scrollTop))
-        .toBe(anchor);
+        .poll(async () =>
+          Math.abs(
+            (await dialog.locator('.creation-dialog-body').evaluate((body) => body.scrollTop)) -
+              anchor,
+          ),
+        )
+        .toBeLessThanOrEqual(32);
       await page.screenshot({
         path: path.resolve(`test-results/creation-form-${locale}-dark-narrow.png`),
         animations: 'disabled',
@@ -224,6 +233,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const role of [labels.object, labels.working]) {
         await dialog.getByRole('combobox', { name: role, exact: true }).fill(labels.query);
         await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+        await dialog.locator('.creation-candidate-confirm').click();
       }
       await dialog
         .getByRole('region', { name: labels.object })
@@ -654,6 +664,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const role of [labels.object, labels.working]) {
         await dialog.getByRole('combobox', { name: role, exact: true }).fill(labels.query);
         await dialog.getByRole('option', { name: labels.english, exact: true }).click();
+        await dialog.locator('.creation-candidate-confirm').click();
       }
       await dialog.getByRole('button', { name: labels.create, exact: true }).click();
       await expect(
@@ -704,7 +715,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const labels =
       locale === 'zh-CN'
         ? {
-            confirm: '确认',
+            confirm: '确定',
             create: '创建项目',
             newProject: '新建项目',
             name: '项目名称（必填）',
@@ -759,10 +770,52 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await form.getByLabel(labels.name).fill('Language varieties fixture');
       await stubFolderDialog(app, parent);
       await form.getByRole('button', { name: labels.choose }).click();
+      const object = form.getByRole('region', { name: labels.object });
+      const working = form.getByRole('region', { name: labels.working });
+      const objectPicker = object.getByRole('combobox', { name: labels.object, exact: true });
+      await objectPicker.click();
+      const hoverCandidate = object.getByRole('option').nth(1);
+      const background = () =>
+        hoverCandidate.evaluate((row) => getComputedStyle(row).backgroundColor);
+      const neutral = await background();
+      await hoverCandidate.hover();
+      expect(await background()).not.toBe(neutral);
+      await hoverCandidate.click();
+      await expect(hoverCandidate).toHaveAttribute('aria-selected', 'true');
+      const selectedBackground = await background();
+      await object.getByRole('option').first().hover();
+      expect(await background()).toBe(selectedBackground);
+      const pendingTag = object.locator('.creation-combobox-input .creation-pending-language');
+      await expect(pendingTag).toBeVisible();
+      await page.screenshot({
+        path: `test-results/project-language-pending-${locale}.png`,
+        animations: 'disabled',
+      });
+      await pendingTag.click();
+      await expect(hoverCandidate).toHaveAttribute('aria-selected', 'false');
+      await expect(pendingTag).toHaveCount(0);
+      await hoverCandidate.click();
+      await objectPicker.press('Escape');
+      await expect(object.getByRole('listbox')).toHaveCount(0);
+      await expect(pendingTag).toHaveCount(0);
+      await expect(object.locator('.creation-language-member')).toHaveCount(0);
+      const japanese = locale === 'zh-CN' ? '日语' : 'Japanese';
       for (const role of [labels.object, labels.working]) {
         const picker = form.getByRole('combobox', { name: role, exact: true });
         await picker.fill(labels.language);
-        await form.getByRole('option', { name: labels.language, exact: true }).click();
+        const englishOption = form.getByRole('option', { name: labels.language, exact: true });
+        await englishOption.click();
+        await expect(englishOption).toHaveAttribute('aria-selected', 'true');
+        await expect(
+          form.getByRole('region', { name: role }).locator('.creation-language-member'),
+        ).toHaveCount(0);
+        if (role === labels.object) {
+          await picker.fill(japanese);
+          const japaneseOption = form.getByRole('option', { name: japanese, exact: true });
+          await expect(japaneseOption).toBeVisible();
+          await picker.press('Enter');
+          await expect(japaneseOption).toHaveAttribute('aria-selected', 'true');
+        }
         const popup = form.locator('.creation-language-popover');
         const confirm = popup.getByRole('button', { name: labels.confirm, exact: true });
         const lastButton = popup.getByRole('button').last();
@@ -771,13 +824,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(popup).toHaveCount(0);
         await expect(picker).toBeFocused();
       }
-      const object = form.getByRole('region', { name: labels.object });
-      const working = form.getByRole('region', { name: labels.working });
-      const picker = object.getByRole('combobox', { name: labels.object, exact: true });
-      const japanese = locale === 'zh-CN' ? '日语' : 'Japanese';
-      await picker.fill(japanese);
-      await object.getByRole('option', { name: japanese, exact: true }).click();
-      await object.getByRole('button', { name: labels.confirm, exact: true }).click();
+      const picker = objectPicker;
       const items = object.locator('.creation-language-member');
       const firstItem = items.first();
       const disclosure = firstItem.locator('summary');

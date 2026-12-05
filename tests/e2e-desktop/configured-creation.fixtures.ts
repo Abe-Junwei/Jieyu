@@ -19,7 +19,7 @@ export async function completeProjectCreation(
     const input = dialog.getByRole('combobox', { name: role });
     await input.fill('English');
     await dialog.getByRole('option', { name: /^(English|英语)$/, exact: true }).click();
-    await input.press('Escape');
+    await dialog.getByRole('button', { name: /^(Confirm|确定)$/ }).click();
   }
   await dialog.getByRole('button', { name: /^(Create project|创建项目)$/ }).click();
   await expect(page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ })).toBeVisible();

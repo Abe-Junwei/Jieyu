@@ -59,6 +59,12 @@ async function fill() {
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: 'English' } });
     fireEvent.click(await screen.findByRole('option', { name: 'English' }));
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Deselect English' })).toBeVisible();
+    expect(
+      within(input.closest('section')!).queryByRole('button', { name: 'Remove language English' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     fireEvent.blur(input);
   }
 }
