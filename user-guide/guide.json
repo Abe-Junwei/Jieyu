@@ -37,7 +37,8 @@
         "app.help.open",
         "app.help.opening",
         "transcription.voiceWidget.settings.button",
-        "app.desktopRead.openFolder"
+        "app.dashboard.newProject",
+        "app.dashboard.openFolder"
       ]
     },
     {
@@ -58,7 +59,16 @@
         "transcription.laneHeader.layer.createTranscription",
         "transcription.wave.toolbar.play",
         "transcription.wave.toolbar.pause",
-        "app.desktopRead.openFolder",
+        "app.dashboard.newProject",
+        "app.dashboard.openFolder",
+        "app.center.openedProjects",
+        "app.dashboard.recentTitle",
+        "app.center.editProject",
+        "app.dashboard.more",
+        "app.dashboard.relocate",
+        "app.dashboard.remove",
+        "app.center.recycle",
+        "app.center.backups",
         "app.nav.transcription",
         "app.help.new",
         "app.desktopTranscription.newTextManuscript",
@@ -68,7 +78,6 @@
         "app.desktopTranscription.confirmUntimed",
         "app.desktopTranscription.addFirstParagraph",
         "app.desktopTranscription.noMediaLinked",
-        "app.desktopRead.loadFailed",
         "app.dashboard.incompatible",
         "app.desktopRead.backupTitle",
         "app.desktopRead.backupFailed"
@@ -88,6 +97,7 @@
       ],
       "dictKeys": [
         "app.nav.transcription",
+        "app.dashboard.openFolder",
         "app.desktopTranscription.newTextManuscript",
         "app.desktopTranscription.pasteText",
         "app.desktopTranscription.pasteRule",
@@ -323,9 +333,22 @@
         "app.transcriptionStatus.refreshFailed",
         "app.transcriptionStatus.conflict",
         "transcription.timeline.audio.retrySave",
-        "app.desktopRead.openFolder",
-        "app.desktopRead.loadFailed",
+        "app.dashboard.openFolder",
         "app.dashboard.incompatible",
+        "app.center.recycle",
+        "app.center.backups",
+        "app.center.scope",
+        "app.center.recycleHint",
+        "app.center.backupHint",
+        "app.center.recycleEmpty",
+        "app.center.recycleEmptyHint",
+        "app.center.backupEmpty",
+        "app.center.backupEmptyHint",
+        "app.center.destinationNotEmpty",
+        "app.center.restoreNotStarted",
+        "app.center.chooseEmptyHint",
+        "app.center.back",
+        "transcription.projectHub.title",
         "app.desktopRead.backupTitle",
         "app.desktopRead.backupFailed"
       ]
