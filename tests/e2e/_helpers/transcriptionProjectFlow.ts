@@ -5,6 +5,15 @@ import { buildMinimalWavFile } from './minimalWav';
 
 const NOW = '2099-06-10T00:00:00.000Z';
 
+/** Acknowledge existing notices before the next dialog's footer action. */
+export async function dismissToasts(page: Page): Promise<void> {
+  const close = page.locator('.transcription-toast-close');
+  await close.evaluateAll((buttons) => {
+    buttons.forEach((button) => (button as HTMLButtonElement).click());
+  });
+  await expect(close).toHaveCount(0);
+}
+
 export async function waitForDexie(page: Page): Promise<void> {
   await page.waitForFunction(
     () => Boolean((globalThis as unknown as { __jieyuDexie__?: { open: () => Promise<unknown> } }).__jieyuDexie__),
@@ -135,7 +144,9 @@ export async function setupFieldProjectWithMediaAndSegments(page: Page): Promise
     },
   });
 
-  return seedThreeSegmentsOnCurrentProject(page);
+  const project = await seedThreeSegmentsOnCurrentProject(page);
+  await dismissToasts(page);
+  return project;
 }
 
 export function acceptArchiveExportDialogs(page: Page): void {

@@ -92,7 +92,8 @@ try {
       node,
       [
         path.join(root, 'node_modules/vite/bin/vite.js'),
-        ...(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' ? [] : ['--config', 'tests/e2e-desktop/vite.legacy.config.ts']),
+        '--config',
+        'tests/e2e-desktop/vite.legacy.config.ts',
         '--host',
         '127.0.0.1',
         '--port',

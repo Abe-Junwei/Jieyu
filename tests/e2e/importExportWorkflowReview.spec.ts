@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { readFile } from 'node:fs/promises';
 import {
+  dismissToasts,
   setupFieldProjectWithMediaAndSegments,
   waitForDexie,
 } from './_helpers/transcriptionProjectFlow';
@@ -229,6 +230,7 @@ test('annotation import cancellation and malformed input preserve the isolated p
   const file = { name: 'broken.eaf', mimeType: 'text/xml', buffer: Buffer.from('<broken>') };
   await input.setInputFiles(file);
   await expect(dialog).toBeVisible();
+  await dismissToasts(page);
   await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
   await expect(dialog).toBeHidden();
   expect(await readProjectData(page)).toBe(before);
@@ -241,6 +243,7 @@ test('annotation import cancellation and malformed input preserve the isolated p
   await dialog.getByRole('button', { name: /开始导入标注|Start annotation import/ }).click();
   await expect(page.getByText(/导入失败|Import failed/).first()).toBeVisible();
   await expect(dialog.getByRole('button', { name: /^(Cancel|取消)$/ })).toBeEnabled();
+  await dismissToasts(page);
   await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
   await page.reload();
   await waitForDexie(page);
@@ -261,6 +264,7 @@ test('annotation import cancellation and malformed input preserve the isolated p
     dialog.getByRole('radio', { name: /仅写入目标表示|Target representation only/i }),
   ).toBeChecked();
   expect(await readProjectData(page)).toBe(before);
+  await dismissToasts(page);
   await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
   await expect(dialog).toBeHidden();
   await page.reload();

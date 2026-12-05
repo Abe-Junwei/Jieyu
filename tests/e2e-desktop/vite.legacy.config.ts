@@ -9,7 +9,12 @@ export default mergeConfig(config, {
       {
         find: /^\.\/pages\/DesktopHomePage$/,
         replacement: fileURLToPath(
-          new URL('../../src/test/LegacyProjectReadHarness.tsx', import.meta.url),
+          new URL(
+            process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1'
+              ? './project-home-harness.tsx'
+              : '../../src/test/LegacyProjectReadHarness.tsx',
+            import.meta.url,
+          ),
         ),
       },
     ],

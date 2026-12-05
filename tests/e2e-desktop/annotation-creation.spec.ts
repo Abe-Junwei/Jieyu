@@ -100,16 +100,13 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
         name: 'Synthetic field speaker',
       });
-      if (
-        await page
-          .locator('.app-side-pane')
-          .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
-      )
-        await page.locator('.app-left-rail-pane-toggle').click();
-      await page.locator('.dashboard-current-project .dashboard-project-more').click();
-      await page
-        .getByRole('menuitem', { name: /^(Other project tools…|其他项目工具…)$/, exact: true })
-        .click();
+      // Explicit test-only route retains native import/dialog coverage after menu retirement.
+      await expect(page.locator('.dashboard-projects')).toHaveAttribute('aria-busy', 'false');
+      await expect(page.locator('main').getByRole('heading', { name: 'Synthetic flow project', exact: true })).toBeVisible();
+      await page.evaluate(() => {
+        history.pushState(null, '', '/?legacy-test-tools=1');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
       await app.evaluate((main, chosen) => {
         const host = main as unknown as { dialog: { showOpenDialog(): Promise<unknown> } };
         let first = true;

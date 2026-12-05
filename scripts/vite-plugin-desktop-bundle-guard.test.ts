@@ -12,7 +12,7 @@ const roots = ['dexie', 'src/db/engine.ts', 'src/App.tsx'] as const;
 
 describe('desktop bundle guard', () => {
   it('excludes the retired management fixture from the production bundle', () => {
-    expect(desktopBundleViolations(['/repo/src/test/LegacyProjectReadHarness.tsx'], [], legacyZoneRoots())).toHaveLength(1);
+    expect(desktopBundleViolations(['/repo/src/test/LegacyProjectReadHarness.tsx', '/repo/tests/e2e-desktop/project-home-harness.tsx'], [], legacyZoneRoots())).toHaveLength(2);
   });
   it('rejects legacy roots and service worker files', () => {
     expect(
