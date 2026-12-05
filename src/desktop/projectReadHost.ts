@@ -1,3 +1,4 @@
+import type { AssetCandidateView } from '../db/desktop/projectAssetCandidates';
 import type {
   TranscriptionModel,
   ProjectTranscriptionInput,
@@ -69,6 +70,7 @@ export interface DesktopReadHost {
     | { cancelled: true }
     | { relpath: string; sha256: string; filename: string; url: string; sessionId: string }
   >;
+  chooseProjectAsset?(sessionId: string): Promise<AssetCandidateView | { cancelled: true }>;
   chooseImportFile?(
     sessionId: string,
   ): Promise<{ grantId: string; rolesGrantId?: string; fileName: string } | { cancelled: true }>;

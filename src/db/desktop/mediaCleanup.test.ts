@@ -79,6 +79,15 @@ describe('media file cleanup', () => {
          VALUES (?, ?, ?, ?, ?, ?)`,
       )
       .run('source-1', 'media-1', '来源', 'ext-1', PAST, PAST);
+    await expect(
+      finishMediaCleanup(project.db, dir, 'media-1', 'blocked-source', async () => {
+        throw new Error('moved a source');
+      }),
+    ).rejects.toThrow('media is still referenced');
+    expect(project.db.prepare('SELECT media_id FROM sources WHERE id=?').get('source-1')).toEqual({
+      media_id: 'media-1',
+    });
+    project.db.prepare('UPDATE sources SET media_id=NULL WHERE id=?').run('source-1');
     const moved = await finishMediaCleanup(project.db, dir, 'media-1', 'op-1', async (file) => {
       rmSync(file);
       return 'moved';
@@ -228,7 +237,7 @@ describe('media file cleanup', () => {
     project.close();
   });
 
-  it('cancels a stored cleanup intent when the recording is restored before trash', async () => {
+  it('refuses restore and repeated trash for a persisted unresolved cleanup intent', async () => {
     const dir = folder();
     const project = openProject(dir);
     writeReady(project.db, dir, 'gone.wav', 'gone-wav');
@@ -245,16 +254,15 @@ describe('media file cleanup', () => {
          VALUES (?, ?, ?, ?, 'intent')`,
       )
       .run('op', 'media-1', media.relpath, media.sha256);
-    expect(restoreRegisteredMedia(project.db, 'media-1')).toEqual({ id: 'media-1' });
-    expect(count(project.db, 'media_cleanups')).toBe(0);
-    let called = false;
+    expect(() => restoreRegisteredMedia(project.db, 'media-1')).toThrow(
+      'media cleanup is unresolved',
+    );
+    expect(count(project.db, 'media_cleanups')).toBe(1);
     await expect(
       finishMediaCleanup(project.db, dir, 'media-1', 'op', async () => {
-        called = true;
-        return 'moved';
+        throw new Error('repeated uncertain move');
       }),
-    ).rejects.toThrow('media is active');
-    expect(called).toBe(false);
+    ).resolves.toEqual({ id: 'op', state: 'unknown' });
     expect(existsSync(join(dir, 'gone.wav'))).toBe(true);
     project.close();
   });

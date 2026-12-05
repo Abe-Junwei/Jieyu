@@ -7,6 +7,7 @@ export const desktopQueryKeys = {
   projectReads: (sessionId: string) => ['desktop', sessionId, 'projectRead'] as const,
   project: (sessionId: string) => ['desktop', sessionId, 'project'] as const,
   location: (sessionId: string) => ['desktop', sessionId, 'location'] as const,
+  assets: (sessionId: string) => ['desktop', sessionId, 'assets'] as const,
   overview: (sessionId: string) => ['desktop', sessionId, 'overview'] as const,
   projectRead: (
     sessionId: string,

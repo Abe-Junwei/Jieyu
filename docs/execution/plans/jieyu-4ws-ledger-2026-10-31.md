@@ -3,7 +3,7 @@ title: 解语四页工作区 · 功能对账账本
 doc_type: execution-plan
 status: active
 owner: repo
-last_reviewed: 2026-11-17
+last_reviewed: 2026-12-05
 source_of_truth: execution-plan
 depends_on:
   - ./解语-主路线图-master-roadmap-2026-06-01.md
@@ -222,7 +222,7 @@ Figma（只读）约束后续设计规范，**不是**四页定稿：
 | 多义项 / 子义项编辑 | **完整**：`LexiconSenseList`、add/remove/move | **缺失** UI（存储仍 DMLex JSON） | 旧 `useLexiconEntryEditController`；桌面无 senses 编辑器 | **复用接入**义项表单+换接口（迁移，非新增） | 两义项重开皆在 |
 | 从转写/标注命中回链跳转 | **完整**（指南 §5） | **缺失** 明确回链 UI | 旧页有 occurrence citation | **复用接入**（引用/回链属完整编辑边界） | 从词条到语段 |
 | 查看词条被哪些语段引用 | **部分～完整**：citations | **缺失** | `LexiconSenseCitations` | **复用接入** | 引用列表与标注链接一致（流程验收） |
-| 词条附件上传/预览/删除 | **部分**（指南：默认关） | **已有 UI**：`DesktopLexiconPage` 挂 `DesktopLexiconAttachments`（无 flag）；已测：共享附件解除后另一词条仍可打开、清理状态不明时保留文件且不重试（`DesktopLexiconPage.test.tsx`）；未测：真机上传/预览/删→重开 | 旧「无 UI / R5 未收口」基线已过时 | **复用接入**：迁入完整词典工作区并保留现有安全行为；不从零重做，不改回默认关 | 上传/预览/删→重开；上述两项安全行为回归不退 |
+| 词条附件上传/预览/删除 | **部分**（指南：旧网页默认关） | **1d-2通用资料子闭环已交**：旧附件入口保留，统一资料名称／来源／许可，零关联保留；资料库及词条对象入口导入／预览／关联／解除，真实Electron中英写后重开；跨入口改名与预览失效同步有回归 | [#721](https://github.com/Abe-Junwei/Jieyu/pull/721)；D03–D05证据见[ADR-0158 §8](../../adr/0158-project-assets-format-and-file-publication.md#8-实施验证补记2026-12-05) | **通用资料子项已销账**；完整词典工作区、发音／例句专用媒体与表单融合仍归3，不重做已交存储和生命周期 | 原生候选、图片、关联到零、改名同步、损坏重连与删除恢复已验；完整编辑器融合另验 |
 | 导入 LIFT / 导出 DMLex | **完整**（指南 §6–7） | **缺失**（项目级 exchange 不等于词表 LIFT） | — | **按主路线图队列 6 交付受限往返**：ADR-0100 E12/V17 与 #311 要求 DMLex 1.0 JSON 与面向 FLEx 的 LIFT 0.13 固定受限子集导出及往返核验；EF-019 外部异构词典语言/字段映射导入向导**无规划**（不恢复 #537）；延期期间桌面未接前标暂不可用 | 队列 6 外部工具往返与损失报告 |
 | 删除词条（仍有链接则拒绝） | **完整**（ADR-0088§9） | **缺失** UI | deleteLexiconEntry 旧路径 | **复用接入** | 有链接删除失败；无链接可删→重开 |
 

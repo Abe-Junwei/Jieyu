@@ -1,3 +1,8 @@
+import {
+  DesktopAssetAllocationFields,
+  initialAssetAllocations,
+} from './DesktopAssetAllocationFields';
+import type { AssetAllocation, UnitAssetUse } from '../app/desktopProjectReadPageAccess';
 import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 import { useEffect, useRef, useState } from 'react';
@@ -34,6 +39,7 @@ export function keptOnFullestRow(
 }
 
 export interface MergePreviewView {
+  assetUses?: UnitAssetUse[];
   unitIds?: string[];
   texts?: {
     layerId: string;
@@ -66,14 +72,20 @@ export function DesktopTranscriptionMergeDialog(props: {
   sessionId: string;
   preview: MergePreviewView;
   stale: boolean;
+  busy?: boolean;
+  unknown?: boolean;
   desktopCall: (sessionId: string, method: string, args: unknown) => Promise<unknown>;
   onCancel: () => void;
   onConfirm: (
     discardAudioIds: string[],
     textOverrides: { layerId: string; text: string }[],
+    assetAllocations?: AssetAllocation[],
   ) => void;
 }) {
   const { locale, preview } = props;
+  const [assetAllocations, setAssetAllocations] = useState(() =>
+    initialAssetAllocations(preview.assetUses ?? [], false),
+  );
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [discard, setDiscard] = useState<string[]>([]);
   const [seconds, setSeconds] = useState<Record<string, number>>({});
@@ -82,7 +94,10 @@ export function DesktopTranscriptionMergeDialog(props: {
   const clips = [...preview.earlier, ...preview.later];
   const fullest = keptOnFullestRow(preview.earlier, preview.later, []);
   const tooMany = fullest > CAP;
-  const blocked = props.stale || keptOnFullestRow(preview.earlier, preview.later, discard) > CAP;
+  const blocked =
+    props.busy ||
+    (!props.unknown && props.stale) ||
+    keptOnFullestRow(preview.earlier, preview.later, discard) > CAP;
   const gap = (preview.gapMs / 1000).toFixed(3);
   const batch = (preview.unitIds?.length ?? 2) > 2;
   const detail =
@@ -154,6 +169,7 @@ export function DesktopTranscriptionMergeDialog(props: {
       titleClassName="desktop-tx-merge__title"
       closeLabel={t(locale, 'app.desktopTranscription.cancel')}
       onClose={props.onCancel}
+      closeDisabled={props.busy || props.unknown}
       title={
         (preview.unitIds?.length ?? 2) > 2
           ? tf(locale, 'app.desktopTranscription.mergeSelectedTitle', {
@@ -163,7 +179,13 @@ export function DesktopTranscriptionMergeDialog(props: {
       }
       footer={
         <>
-          <button autoFocus type="button" className="btn btn-secondary" onClick={props.onCancel}>
+          <button
+            autoFocus
+            disabled={props.busy || props.unknown}
+            type="button"
+            className="btn btn-secondary"
+            onClick={props.onCancel}
+          >
             {t(locale, 'app.desktopTranscription.cancel')}
           </button>
           <button
@@ -174,19 +196,29 @@ export function DesktopTranscriptionMergeDialog(props: {
               props.onConfirm(
                 discard,
                 Object.entries(texts).map(([layerId, text]) => ({ layerId, text })),
+                assetAllocations,
               )
             }
           >
             {t(
               locale,
-              preview.texts?.some((row) => row.draft !== null)
-                ? 'app.desktopTranscription.mergeDraftConfirm'
-                : 'app.desktopTranscription.mergeConfirm',
+              props.unknown
+                ? 'app.metadata.check'
+                : preview.texts?.some((row) => row.draft !== null)
+                  ? 'app.desktopTranscription.mergeDraftConfirm'
+                  : 'app.desktopTranscription.mergeConfirm',
             )}
           </button>
         </>
       }
     >
+      <DesktopAssetAllocationFields
+        {...{ locale }}
+        uses={preview.assetUses ?? []}
+        plan={assetAllocations}
+        onChange={setAssetAllocations}
+        disabled={props.stale || props.busy || props.unknown}
+      />
       {batch ? <p>{t(locale, 'app.desktopTranscription.mergeSummary')}</p> : null}
       {preview.gapMs > 0 ? <p>{tf(locale, 'app.desktopTranscription.mergeGap', { gap })}</p> : null}
       {preview.droppedTimes?.map((row) => (

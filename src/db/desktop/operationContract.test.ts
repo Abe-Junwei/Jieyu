@@ -18,6 +18,34 @@ describe('desktop operation contract', () => {
     expect(() => check({ unitId: 'u', time: 500, rawInput: 0 })).toThrow();
   });
 
+  it('checks structural allocation versions and normalizes association text through the shared field validator', () => {
+    const allocation = {
+      linkId: 'link',
+      assetExpectedRevision: 1,
+      linkExpectedRevision: 2,
+      choice: 'merged',
+      information: { purposeNote: '  ', additionalRestriction: 'Ask first' },
+    };
+    const input = { keepId: 'left', removeId: 'right', assetAllocations: [allocation] };
+    expect(
+      desktopOperations['units.merge'].check(input).assetAllocations?.[0]?.information,
+    ).toEqual({ purposeNote: null, additionalRestriction: 'Ask first' });
+    expect(() =>
+      desktopOperations['units.merge'].check({
+        ...input,
+        assetAllocations: [{ ...allocation, assetExpectedRevision: '1' }],
+      }),
+    ).toThrow('allocation');
+    expect(() =>
+      desktopOperations['units.merge'].check({
+        ...input,
+        assetAllocations: [
+          { ...allocation, information: { purposeNote: 'bad\0text', additionalRestriction: null } },
+        ],
+      }),
+    ).toThrow('asset text');
+  });
+
   it('stays free of main-process modules, and the client imports only its type', () => {
     const imports = contractSource.split('\n').filter((line) => line.startsWith('import '));
     expect(imports.length).toBeGreaterThan(0);
@@ -86,6 +114,29 @@ describe('desktop operation contract', () => {
     expect(unique(contract)).toEqual(contract);
     expect(contract).not.toContain('reopen');
     const addedAfterSnapshot = [
+      'assets.previewPurge',
+      'assets.purge',
+      'assets.previewDelete',
+      'assets.delete',
+      'assets.restore',
+      'assets.reminder',
+      'assets.reminders',
+      'assets.inspect',
+      'assets.preview',
+      'assets.releasePreview',
+      'assets.reconnect',
+      'assets.import',
+      'assets.candidate',
+      'assets.cancelImport',
+      'assets.get',
+      'assets.targets',
+      'assets.uses',
+      'assets.catalog',
+      'assets.list',
+      'assets.patch',
+      'assets.link',
+      'assets.linkPatch',
+      'assets.unlink',
       'customFields.searchReferences',
       'exchange.releaseImport',
       'metadata.languageUses',

@@ -1,15 +1,37 @@
 // @vitest-environment jsdom
+import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
+import type { AssetSnapshot } from '../app/desktopProjectReadPageAccess';
+import type { ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { connectDesktopInvalidation } from '../desktop/desktopQueryKeys';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
+import {
+  render as renderBase,
+  screen,
+  fireEvent,
+  waitFor,
+  cleanup,
+  act,
+} from '@testing-library/react';
 import { LocaleProvider } from '../i18n';
 import { DesktopLexiconAttachments } from './DesktopLexiconAttachments';
 import { DesktopDailyBackupPanel } from './DesktopDailyBackupPanel';
 import { DesktopDeletionReminderDialog } from './DesktopDeletionReminderDialog';
 import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
 import { callDesktopSession } from '../db/desktop/desktopCall';
+const queryStops: (() => void)[] = [];
+function render(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryStops.push(connectDesktopInvalidation(client), () => client.clear());
+  return renderBase(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
 const roots: string[] = [];
 beforeEach(() => {
   vi.stubGlobal(
@@ -24,6 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  queryStops.splice(0).forEach((stop) => stop());
   vi.unstubAllGlobals();
   resetDesktopSessions();
   for (const d of roots.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -143,4 +166,32 @@ it('a normal und manuscript title is visible before destructive purge confirmati
     </LocaleProvider>,
   );
   expect(screen.getByText(/Clip/)).toBeTruthy();
+});
+
+it('refreshes the legacy lexeme attachment projection after an asset information edit', async () => {
+  const id = seed();
+  const desktopCall = async (s: string, method: string, args: unknown) =>
+    callDesktopSession(s, method, args);
+  render(
+    <LocaleProvider locale="en-US">
+      <DesktopLexiconAttachments sessionId={id} lexemeId="a" desktopCall={desktopCall} />
+    </LocaleProvider>,
+  );
+  await screen.findByText('old.png');
+  const asset = (callDesktopSession(id, 'assets.list', {}) as AssetSnapshot['asset'][])[0]!;
+  callDesktopSession(id, 'assets.patch', {
+    assetId: asset.id,
+    assetExpectedRevision: asset.metadata_revision,
+    patch: { displayName: 'renamed.png' },
+    operationId: crypto.randomUUID(),
+  });
+  await act(async () => {
+    await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId: id });
+  });
+  await screen.findByText('renamed.png');
+  expect(screen.queryByText('old.png')).toBeNull();
+  expect(
+    (callDesktopSession(id, 'attachments.list', { lexemeId: 'a' }) as { displayName: string }[])[0]!
+      .displayName,
+  ).toBe('renamed.png');
 });

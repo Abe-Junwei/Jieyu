@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -125,7 +126,7 @@ describe('desktop exchange', () => {
     expect(texts(session.sessionId).sort()).toEqual(['kept sentence', 'later']);
   });
 
-  it('removes the copied source when the audio is missing and keeps the session', () => {
+  it('preserves published source bytes when audio is missing and keeps the session', () => {
     const dir = tempFolder();
     const session = openDesktopSession(dir, [dir]);
     const source = join(dir, 'source');
@@ -140,7 +141,9 @@ describe('desktop exchange', () => {
         grantId: grantExchangePath(session.sessionId, join(source, 'kept.eaf'), 'import'),
       }),
     ).toThrow('media file is missing');
-    expect(listed(join(dir, 'sources'))).toEqual([]);
+    expect(listed(join(dir, 'sources'))).toHaveLength(1);
+    const retained = listed(join(dir, 'sources'))[0]!;
+    expect(readFileSync(join(dir, 'sources', retained), 'utf8')).toBe(eaf());
     expect(callDesktopSession(session.sessionId, 'manuscripts.list', {})).toEqual([]);
   });
 

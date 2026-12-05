@@ -157,7 +157,8 @@ export function useDesktopTranscriptionSplitController(input: {
         preview?.layers?.some(
           (row) => row.body !== '' || (row.draft !== null && row.draft !== ''),
         ) ||
-        plan.source !== ''
+        plan.source !== '' ||
+        (preview?.assetUses?.length ?? 0) > 0
       ) {
         if (!preview) throw new Error('split preview missing');
         const source = preview.layers.find((row) => row.layerId === plan.textLayerId)?.body ?? '';
@@ -276,5 +277,12 @@ export function useDesktopTranscriptionSplitController(input: {
     reload: input.reload,
     reportRecordings,
   });
-  return { reason, ask, dialog: confirmation.dialog };
+  return {
+    reason,
+    ask,
+    get blocked() {
+      return confirmation.blocked;
+    },
+    dialog: confirmation.dialog,
+  };
 }

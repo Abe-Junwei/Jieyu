@@ -1,4 +1,5 @@
 import { registerProjectCentersIpc } from './projectCentersIpc';
+import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
 import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
 import { registerProjectCreationIpc } from './projectCreationIpc';
@@ -58,7 +59,7 @@ import {
 import { grantExchangePath } from '../src/desktop/exchangePathGrant';
 import { readExistingProjectIdentity } from '../src/db/desktop/openProject';
 import { copyRecordingIntoProject } from '../src/db/desktop/importRecordingFile';
-import { desktopMediaPlayUrl } from '../src/db/desktop/mediaUrl';
+import { desktopMediaPlayUrl, desktopRecordingImportUrl } from '../src/db/desktop/mediaUrl';
 import {
   abandonDesktopSession,
   closeDesktopSession,
@@ -550,11 +551,10 @@ function registerIpc(ffmpeg: string | null): void {
     const session = sessionId;
     const folder = desktopSessionFolder(session);
     const copied = await copyRecordingIntoProject(folder, file);
-    const absolute = path.resolve(folder, copied.relpath);
     return {
       ...copied,
       sessionId: session,
-      url: `jieyu-media://local/${grantDesktopMedia(session, absolute)}`,
+      url: desktopRecordingImportUrl(session, copied),
     };
   });
 
@@ -657,10 +657,15 @@ function registerIpc(ffmpeg: string | null): void {
     cancelProjectTranscription(sessionId, requestId);
   });
 
-  handle('desktop:call', (sessionId: unknown, method: unknown, args: unknown) => {
+  registerProjectAssetIpc();
+  ipcMain.handle('desktop:call', (event, sessionId: unknown, method: unknown, args: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof method !== 'string' || method.length === 0) throw new Error('empty desktop call');
-    return callDesktopSession(sessionId, method, args, trashFile);
+    trackAssetWindow(event.sender);
+    return callDesktopSession(
+      sessionId, method, args, trashFile, event.sender.id,
+      () => !event.sender.isDestroyed(),
+    );
   });
 
   handle('skeleton:open-project', (folder: unknown) => {

@@ -1,3 +1,23 @@
+import { searchAssetTargets, readAssetUses } from './projectAssetAssociations';
+import { purgeProjectAsset, previewAssetPurge } from './projectAssetPurge';
+import {
+  changeAssetLifecycle,
+  showAssetReminder,
+  listAssetReminders,
+  previewAssetDeletion,
+} from './projectAssetLifecycle';
+import { inspectAssetContent, readAssetCatalog } from './projectAssetContent';
+import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews';
+import { reconnectProjectAsset } from './projectAssetReconnect';
+import { importProjectAsset } from './projectAssetImport';
+import { describeAssetCandidate, cancelAssetCandidate } from './projectAssetCandidates';
+import { getProjectAsset, listProjectAssets } from './projectAssets';
+import {
+  patchProjectAsset,
+  linkProjectAsset,
+  patchProjectAssetLink,
+  unlinkProjectAsset,
+} from './projectAssetOperations';
 import { desktopExchangeHandlers } from './exchangeCommands';
 import { invalidatedHistoryScopes } from './historyInvalidation';
 import { searchCustomReferences } from './customFieldReferences';
@@ -182,6 +202,7 @@ import {
   restoreManuscript,
 } from './manuscripts';
 import {
+  desktopSessionEpoch,
   desktopSessionFolder,
   liveDesktopSession,
   reopenDesktopSession,
@@ -238,7 +259,18 @@ type ContractCtx = {
   folder: string;
   sessionId: string;
   trash?: MediaTrash;
+  ownerWindowId: number;
+  isCurrent: () => boolean;
 };
+
+function assetScope(ctx: ContractCtx) {
+  return {
+    sessionId: ctx.sessionId,
+    epoch: desktopSessionEpoch(),
+    folder: ctx.folder,
+    ownerId: ctx.ownerWindowId,
+  };
+}
 
 type ContractHandlers = {
   [K in keyof DesktopOperations]: DesktopOperations[K]['undo'] extends 'replace-on-success'
@@ -258,6 +290,14 @@ type ContractHandlers = {
 };
 
 const EDIT_METHODS = {
+  'assets.purge': 'assets.purge',
+  'assets.delete': 'assets.delete',
+  'assets.restore': 'assets.restore',
+  'assets.reminder': 'assets.reminder',
+  'assets.patch': 'assets.patch',
+  'assets.link': 'assets.link',
+  'assets.import': 'attachments.publish',
+  'assets.unlink': 'attachments.removeLink',
   manuscriptDelete: 'manuscripts.delete',
   viewText: 'units.updateText',
   assign: 'speakers.assign',
@@ -300,6 +340,100 @@ const EDIT_METHODS = {
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
+  'assets.previewPurge': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.previewPurge']['check']>) =>
+      previewAssetPurge(ctx.db, ctx.sessionId, input.assetId),
+  },
+  'assets.purge': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.purge']['check']>) =>
+      purgeProjectAsset(ctx.db, ctx.folder, ctx.sessionId, input, ctx.trash, ctx.isCurrent),
+  },
+  'assets.previewDelete': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['assets.previewDelete']['check']>,
+    ) => previewAssetDeletion(ctx.db, input.assetId),
+  },
+  'assets.delete': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.delete']['check']>) =>
+      changeAssetLifecycle(ctx.db, ctx.sessionId, input, 'delete'),
+  },
+  'assets.restore': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.restore']['check']>) =>
+      changeAssetLifecycle(ctx.db, ctx.sessionId, input, 'restore'),
+  },
+  'assets.reminder': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.reminder']['check']>) =>
+      showAssetReminder(ctx.db, input),
+  },
+  'assets.reminders': { run: (ctx: ContractCtx) => listAssetReminders(ctx.db) },
+  'assets.inspect': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.inspect']['check']>) =>
+      inspectAssetContent(ctx.db, ctx.folder, input.assetId, ctx.isCurrent),
+  },
+  'assets.preview': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.preview']['check']>) =>
+      previewProjectAsset(ctx.db, assetScope(ctx), input.assetId, ctx.isCurrent),
+  },
+  'assets.releasePreview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['assets.releasePreview']['check']>,
+    ) => releaseAssetPreview(assetScope(ctx), input.previewId),
+  },
+  'assets.reconnect': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.reconnect']['check']>) =>
+      reconnectProjectAsset(ctx.db, assetScope(ctx), input),
+  },
+  'assets.import': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.import']['check']>) =>
+      importProjectAsset(ctx.db, assetScope(ctx), input),
+  },
+  'assets.candidate': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.candidate']['check']>) =>
+      describeAssetCandidate(ctx.db, assetScope(ctx), input.candidateId),
+  },
+  'assets.cancelImport': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.cancelImport']['check']>) =>
+      cancelAssetCandidate(assetScope(ctx), input.candidateId),
+  },
+  'assets.get': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.get']['check']>) =>
+      getProjectAsset(ctx.db, input.assetId),
+  },
+  'assets.targets': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.targets']['check']>) =>
+      searchAssetTargets(ctx.db, input),
+  },
+  'assets.uses': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.uses']['check']>) =>
+      readAssetUses(ctx.db, input.assetId),
+  },
+  'assets.catalog': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.catalog']['check']>) =>
+      readAssetCatalog(ctx.db, ctx.folder, input),
+  },
+  'assets.list': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.list']['check']>) =>
+      listProjectAssets(ctx.db, input),
+  },
+  'assets.patch': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.patch']['check']>) =>
+      patchProjectAsset(ctx.db, ctx.sessionId, input),
+  },
+  'assets.link': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.link']['check']>) =>
+      linkProjectAsset(ctx.db, ctx.sessionId, input),
+  },
+  'assets.linkPatch': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.linkPatch']['check']>) =>
+      patchProjectAssetLink(ctx.db, ctx.sessionId, input),
+  },
+  'assets.unlink': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.unlink']['check']>) =>
+      unlinkProjectAsset(ctx.db, ctx.sessionId, input),
+  },
+
   'metadata.languageUses': {
     run: (
       ctx: ContractCtx,
@@ -822,13 +956,28 @@ const operationHandlers = {
   },
   'units.inspectEdit': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.inspectEdit']['check']>) => {
-      const method = EDIT_METHODS[input.kind];
+      const method =
+        input.kind === 'assets.import' && 'candidateId' in input.payload
+          ? 'choice' in input.payload
+            ? 'assets.import'
+            : 'assets.reconnect'
+          : input.kind === 'assets.link' && 'linkId' in input.payload
+            ? 'assets.linkPatch'
+            : input.kind === 'assets.unlink' && 'assetId' in input.payload
+              ? 'assets.unlink'
+              : EDIT_METHODS[input.kind];
       const check = desktopOperations[method].check as (raw: Record<string, unknown>) => object;
       const { operationId: _ignored, ...payload } = check({
         ...input.payload,
         operationId: input.operationId,
       }) as Record<string, unknown>;
-      return inspectEditReceipt(ctx.db, { ...input, payload });
+      return inspectEditReceipt(ctx.db, {
+        ...input,
+        payload:
+          method === 'assets.import' || method === 'assets.reconnect'
+            ? { ...payload, ownerWindowId: ctx.ownerWindowId }
+            : payload,
+      });
     },
   },
   'units.previewViewEdit': {
@@ -1235,13 +1384,13 @@ const operationHandlers = {
   },
   'attachments.publish': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['attachments.publish']['check']>) =>
-      publishAttachment(ctx.db, ctx.folder, input),
+      publishAttachment(ctx.db, ctx.folder, input, ctx.sessionId),
   },
   'attachments.removeLink': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['attachments.removeLink']['check']>,
-    ) => removeAttachmentLink(ctx.db, input.linkId),
+    ) => removeAttachmentLink(ctx.db, input, ctx.sessionId),
   },
   'attachments.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['attachments.list']['check']>) =>
@@ -2063,12 +2212,16 @@ type AsyncContractMethod = {
     : K;
 }[keyof typeof operationHandlers];
 const externallyCoordinated = {
+  'assets.purge': true,
+  'assets.inspect': true,
+  'assets.preview': true,
+  'assets.reconnect': true,
+  'assets.import': true,
   'recordings.attach': true,
   'recordings.detach': true,
   'recordings.transcribe': true,
   'media.finishCleanup': true,
   'attachments.finishCleanup': true,
-  'attachments.publish': true,
 } satisfies Record<AsyncContractMethod, true> & Partial<Record<keyof DesktopOperations, true>>;
 
 function runContract(
@@ -2076,12 +2229,20 @@ function runContract(
   sessionId: string,
   args: unknown,
   trash?: MediaTrash,
+  ownerWindowId = 0,
+  isOwnerAlive: () => boolean = () => true,
 ): unknown {
   const project = requireDesktopSession(sessionId);
+  const epoch = desktopSessionEpoch();
   const raw = objectArg(args);
   const scoped = raw.viewScope !== undefined;
   const ctx: ContractCtx = {
     db: project.db,
+    ownerWindowId,
+    isCurrent: () =>
+      isOwnerAlive() &&
+      desktopSessionEpoch() === epoch &&
+      liveDesktopSession()?.sessionId === sessionId,
     folder: desktopSessionFolder(sessionId),
     sessionId,
     ...(trash === undefined ? {} : { trash }),
@@ -2177,6 +2338,8 @@ export function callDesktopSession(
   method: string,
   args: unknown,
   trash?: MediaTrash,
+  ownerWindowId = 0,
+  isOwnerAlive: () => boolean = () => true,
 ): unknown {
   if (isDesktopOperation(method)) {
     if (method in externallyCoordinated) {
@@ -2191,14 +2354,14 @@ export function callDesktopSession(
         sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);
         return value;
       };
-      const value = runContract(method, sessionId, args, trash);
+      const value = runContract(method, sessionId, args, trash, ownerWindowId, isOwnerAlive);
       return value instanceof Promise ? value.then(finish) : finish(value);
     }
     const project = requireDesktopSession(sessionId);
     const raw = objectArg(args);
     const result = withHistoryTransaction(
       project.db,
-      () => runContract(method, sessionId, args, trash),
+      () => runContract(method, sessionId, args, trash, ownerWindowId, isOwnerAlive),
       {
         ...(typeof raw.operationId === 'string' ? { operationId: raw.operationId } : {}),
         ...(method === 'units.updateText' && typeof raw.groupId === 'string'

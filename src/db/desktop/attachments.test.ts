@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
-import { finishAttachmentCleanup } from './attachments';
+import { finishAttachmentCleanup, storeAttachmentFile } from './attachments';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
@@ -68,7 +68,7 @@ describe('lexeme attachments', () => {
       'lexeme is missing',
     );
     const object = join(dir, 'attachments', 'objects', sha256(bytes));
-    expect(readFileSync(object)).toEqual(bytes);
+    expect(existsSync(object)).toBe(false);
     expect(count(session.sessionId, 'attachment_files')).toBe(0);
 
     entry(session.sessionId, 'one');
@@ -78,14 +78,18 @@ describe('lexeme attachments', () => {
     expect(second.fileId).toBe(first.fileId);
     expect(second.linkId).not.toBe(first.linkId);
     expect(count(session.sessionId, 'attachment_files')).toBe(1);
-    expect(count(session.sessionId, 'attachment_links')).toBe(2);
+    expect(count(session.sessionId, 'project_asset_links')).toBe(2);
 
     callDesktopSession(session.sessionId, 'reopen', {});
     expect(readFileSync(object)).toEqual(bytes);
     expect(state(session.sessionId, first.fileId)).toBe('ready');
-    expect(count(session.sessionId, 'attachment_links')).toBe(2);
+    expect(count(session.sessionId, 'project_asset_links')).toBe(2);
     expect(() =>
-      callDesktopSession(session.sessionId, 'attachments.removeLink', { linkId: 'missing' }),
+      callDesktopSession(
+        session.sessionId,
+        'attachments.removeLink',
+        unlinkInput(session.sessionId, 'missing'),
+      ),
     ).toThrow('attachment link is missing');
   });
 
@@ -118,9 +122,11 @@ describe('lexeme attachments', () => {
     ).run(randomUUID(), text.id, published.fileId);
     const object = join(dir, 'attachments', 'objects', sha256(bytes));
 
-    const removed = callDesktopSession(session.sessionId, 'attachments.removeLink', {
-      linkId: published.linkId,
-    }) as { state: string };
+    const removed = callDesktopSession(
+      session.sessionId,
+      'attachments.removeLink',
+      unlinkInput(session.sessionId, published.linkId),
+    ) as { state: string };
     expect(removed.state).toBe('ready');
     expect(existsSync(object)).toBe(true);
 
@@ -140,8 +146,9 @@ describe('lexeme attachments', () => {
     db.prepare(`UPDATE attachment_files SET state = 'cleanup_pending' WHERE id = ?`).run(
       published.fileId,
     );
-    expect((await finishAttachmentCleanup(db, dir, published.fileId, moved)).state).toBe('removed');
-    expect(existsSync(object)).toBe(false);
+    expect((await finishAttachmentCleanup(db, dir, published.fileId, moved)).state).toBe('ready');
+    expect(existsSync(object)).toBe(true);
+    expect(count(session.sessionId, 'project_assets')).toBe(1);
   });
 
   it('keeps the file when one link remains and returns it to ready if linked again', async () => {
@@ -154,17 +161,21 @@ describe('lexeme attachments', () => {
     const second = publish(session.sessionId, 'two', bytes, 'op-2');
     const object = join(dir, 'attachments', 'objects', sha256(bytes));
 
-    const kept = callDesktopSession(session.sessionId, 'attachments.removeLink', {
-      linkId: first.linkId,
-    }) as { state: string };
+    const kept = callDesktopSession(
+      session.sessionId,
+      'attachments.removeLink',
+      unlinkInput(session.sessionId, first.linkId),
+    ) as { state: string };
     expect(kept.state).toBe('ready');
     expect(existsSync(object)).toBe(true);
-    expect(count(session.sessionId, 'attachment_links')).toBe(1);
+    expect(count(session.sessionId, 'project_asset_links')).toBe(1);
 
-    const pending = callDesktopSession(session.sessionId, 'attachments.removeLink', {
-      linkId: second.linkId,
-    }) as { fileId: string; state: string };
-    expect(pending).toEqual({ fileId: first.fileId, state: 'cleanup_pending' });
+    const pending = callDesktopSession(
+      session.sessionId,
+      'attachments.removeLink',
+      unlinkInput(session.sessionId, second.linkId),
+    ) as { fileId: string; state: string };
+    expect(pending).toEqual({ fileId: first.fileId, state: 'ready' });
     expect(existsSync(object)).toBe(true);
 
     const again = publish(session.sessionId, 'one', bytes, 'op-3');
@@ -238,7 +249,7 @@ describe('lexeme attachments', () => {
     expect(() => publish(thrown.sessionId, 'one', thrown.bytes, 'op-again')).toThrow(
       'attachment file is unresolved',
     );
-    expect(count(thrown.sessionId, 'attachment_links')).toBe(0);
+    expect(count(thrown.sessionId, 'project_asset_links')).toBe(0);
 
     const missing = await pending();
     rmSync(missing.object);
@@ -294,7 +305,7 @@ describe('lexeme attachments', () => {
     const linked = openDesktopSession(dir, [dir]);
     entry(linked.sessionId, 'one');
     expect(() => publish(linked.sessionId, 'one', Buffer.from('no'), 'op-link')).toThrow(
-      'attachment path escapes the project folder',
+      'media path escapes the project folder',
     );
     expect(readFileSync(join(outside, 'secret'))).toEqual(Buffer.from('keep'));
     expect(count(linked.sessionId, 'attachment_files')).toBe(0);
@@ -376,7 +387,10 @@ function publish(
   }) as { fileId: string; linkId: string; state: string };
 }
 
-function count(sessionId: string, table: 'attachment_files' | 'attachment_links'): number {
+function count(
+  sessionId: string,
+  table: 'attachment_files' | 'project_asset_links' | 'project_assets',
+): number {
   const row = requireDesktopSession(sessionId)
     .db.prepare(`SELECT COUNT(*) AS n FROM ${table}`)
     .get() as { n: number };
@@ -402,8 +416,16 @@ function pending(): {
   const session = openDesktopSession(dir, [dir]);
   const bytes = Buffer.from(`byte-${dir}`);
   entry(session.sessionId, 'one');
-  const published = publish(session.sessionId, 'one', bytes, 'op-1');
-  callDesktopSession(session.sessionId, 'attachments.removeLink', { linkId: published.linkId });
+  const db = requireDesktopSession(session.sessionId).db;
+  const published = storeAttachmentFile(db, dir, {
+    kind: 'audio',
+    mimeType: 'audio/wav',
+    bytes,
+    operationId: 'clip',
+  });
+  db.prepare("UPDATE attachment_files SET state='cleanup_pending' WHERE id=?").run(
+    published.fileId,
+  );
   return {
     dir,
     sessionId: session.sessionId,
@@ -421,4 +443,19 @@ async function moved(absolute: string): Promise<'moved'> {
 
 function sha256(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');
+}
+
+function unlinkInput(sessionId: string, linkId: string) {
+  const row = requireDesktopSession(sessionId)
+    .db.prepare(
+      `SELECT a.metadata_revision AS assetExpectedRevision,l.revision AS linkExpectedRevision
+    FROM project_asset_links l JOIN project_assets a ON a.id=l.asset_id WHERE l.id=?`,
+    )
+    .get(linkId) as { assetExpectedRevision: number; linkExpectedRevision: number } | undefined;
+  return {
+    linkId,
+    operationId: randomUUID(),
+    assetExpectedRevision: row?.assetExpectedRevision ?? 0,
+    linkExpectedRevision: row?.linkExpectedRevision ?? 0,
+  };
 }

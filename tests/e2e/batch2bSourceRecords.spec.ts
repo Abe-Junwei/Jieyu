@@ -79,6 +79,9 @@ async function importAnnotationFile(
     if (expectPlan.text) await expect(plan).toContainText(expectPlan.text);
   }
   await start.click();
+  await expect(
+    page.getByRole('dialog', { name: /Import annotation files|导入标注文件/i }),
+  ).toBeHidden({ timeout: 60_000 });
 }
 
 test.describe('Slice 2B-D: source record identity', () => {

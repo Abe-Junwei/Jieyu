@@ -1,3 +1,4 @@
+import { registerMediaAsset } from './projectAssets';
 import { randomUUID } from 'node:crypto';
 import { realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -74,6 +75,7 @@ export function createMedia(db: SqliteDatabase, folder: string, input: MediaCrea
     writeRequiredFieldValues(db, 'media', id, input.fieldValues);
     const media = getMedia(db, id);
     if (!media) throw new Error('media readback failed');
+    registerMediaAsset(db, id, media.filename);
     return media;
   });
   return write();

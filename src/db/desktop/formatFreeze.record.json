@@ -1,7 +1,7 @@
 {
-  "userVersion": 37,
+  "userVersion": 38,
   "applicationId": 1247367242,
-  "schemaSha256": "e3d492bf41e92b9780a0f2de696bb92256b1fe2e69b9333ffdb02d2827dbb50c",
+  "schemaSha256": "e43c53ce7c44b05349c6edf1bc11e0f1e71255782ac76a9a8b32a3b08ee3809d",
   "journalMode": "delete",
   "migrator": false,
   "rejection": "project.sqlite is not a Jieyu project library",
@@ -29,7 +29,6 @@
     "lexemes",
     "attachment_files",
     "unit_text_audios",
-    "attachment_links",
     "token_lexeme_links",
     "notes",
     "analysis_candidates",
@@ -51,6 +50,9 @@
     "edit_receipts",
     "project_languages",
     "manuscript_languages",
-    "layer_languages"
+    "layer_languages",
+    "project_source_files",
+    "project_assets",
+    "project_asset_links"
   ]
 }

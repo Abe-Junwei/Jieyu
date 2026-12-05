@@ -1411,6 +1411,35 @@ describe('DesktopProjectReadPage', () => {
     expect(existsSync(join(dir, 'b.wav'))).toBe(true);
   });
 
+  it('keeps an unlinked recording asset protected after deletion and reopen', async () => {
+    const dir = tempFolder();
+    const bytes = Buffer.from('retained asset');
+    writeFileSync(join(dir, 'retained.wav'), bytes);
+    const session = openDesktopSession(dir, [dir]);
+    const recording = callDesktopSession(session.sessionId, 'media.create', {
+      relpath: 'retained.wav',
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      duration: 8,
+    }) as { id: string };
+    callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
+    requireDesktopSession(session.sessionId)
+      .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
+      .run(PAST, PAST, recording.id);
+    for (const id of [session.sessionId, null]) {
+      const current = id ?? openDesktopSession(dir, [dir]).sessionId;
+      mount(current);
+      fireEvent.click(await screen.findByRole('button', { name: 'Deletion reminders' }));
+      expect(await screen.findByText(/Recording retained\.wav, kept until /)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Remove recording file' })).toBeNull();
+      expect(callDesktopSession(current, 'assets.list', {})).toEqual([
+        expect.objectContaining({ media_id: recording.id, display_name: 'retained.wav' }),
+      ]);
+      expect(readFileSync(join(dir, 'retained.wav'))).toEqual(bytes);
+      cleanup();
+      resetDesktopSessions();
+    }
+  });
+
   it('removes a reminded recording file and leaves it gone after reopen', async () => {
     const dir = tempFolder();
     const bytes = Buffer.from('keep-me');
@@ -1426,11 +1455,7 @@ describe('DesktopProjectReadPage', () => {
       title: { zh: '文稿' },
       mediaId: media.id,
     });
-    const recording = callDesktopSession(session.sessionId, 'media.create', {
-      relpath: 'b.wav',
-      sha256: createHash('sha256').update(bytes).digest('hex'),
-      duration: 8,
-    }) as { id: string };
+    const recording = seedUnownedRecording(session.sessionId, 'b.wav', bytes);
     callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
     requireDesktopSession(session.sessionId)
       .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
@@ -1481,11 +1506,7 @@ describe('DesktopProjectReadPage', () => {
     const bytes = Buffer.from('keep-me');
     writeFileSync(join(dir, 'b.wav'), bytes);
     const session = openDesktopSession(dir, [dir]);
-    const recording = callDesktopSession(session.sessionId, 'media.create', {
-      relpath: 'b.wav',
-      sha256: createHash('sha256').update(bytes).digest('hex'),
-      duration: 8,
-    }) as { id: string };
+    const recording = seedUnownedRecording(session.sessionId, 'b.wav', bytes);
     callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
     requireDesktopSession(session.sessionId)
       .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
@@ -1545,11 +1566,7 @@ describe('DesktopProjectReadPage', () => {
     const bytes = Buffer.from('keep-me');
     writeFileSync(join(dir, 'b.wav'), bytes);
     const session = openDesktopSession(dir, [dir]);
-    const recording = callDesktopSession(session.sessionId, 'media.create', {
-      relpath: 'b.wav',
-      sha256: createHash('sha256').update(bytes).digest('hex'),
-      duration: 8,
-    }) as { id: string };
+    const recording = seedUnownedRecording(session.sessionId, 'b.wav', bytes);
     callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
     requireDesktopSession(session.sessionId)
       .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
@@ -1855,6 +1872,17 @@ function tempFolder(): string {
   const root = mkdtempSync(join(tmpdir(), 'jieyu-desktop-read-'));
   roots.push(root);
   return root;
+}
+
+/** Legacy cleanup applies only to media with no independently retained asset. */
+function seedUnownedRecording(sessionId: string, relpath: string, bytes: Buffer): { id: string } {
+  const id = 'unowned-recording';
+  requireDesktopSession(sessionId)
+    .db.prepare(
+      'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    .run(id, relpath, createHash('sha256').update(bytes).digest('hex'), relpath, 8, PAST);
+  return { id };
 }
 
 function seedReadUnit(

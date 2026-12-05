@@ -1,3 +1,6 @@
+import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
+import { withAssetFileSnapshot } from './projectAssetReferences';
+import { managedAssetPath } from './projectAssetFiles';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -61,6 +64,10 @@ interface Scope {
   noteIds: Set<string>;
   batchIds: Set<string>;
   textIds: Set<string>;
+  assetIds: Set<string>;
+  fileIds: Set<string>;
+  sourceFileIds: Set<string>;
+  assetLinkIds: Set<string>;
 }
 
 export function saveDesktopPackage(file: string, bytes: Uint8Array): { file: string } {
@@ -122,14 +129,20 @@ export function exportDesktopJyt(db: SqliteDatabase): Uint8Array {
 }
 
 export function exportDesktopJym(db: SqliteDatabase, folder: string): Uint8Array {
-  const tables = snapshot(db);
-  return pack(
-    tables,
-    null,
-    readMediaFiles(folder, tables.media ?? []),
-    readAttachmentFiles(folder, tables.attachment_files ?? []),
-    readSourceFiles(folder, [...(tables.unit_texts ?? []), ...(tables.lexemes ?? [])]),
-  );
+  return withAssetFileSnapshot(db, () => {
+    const tables = snapshot(db);
+    return pack(
+      tables,
+      null,
+      readMediaFiles(folder, tables.media ?? []),
+      readAttachmentFiles(folder, tables.attachment_files ?? []),
+      readSourceFiles(folder, [
+        ...(tables.project_source_files ?? []),
+        ...(tables.unit_texts ?? []),
+        ...(tables.lexemes ?? []),
+      ]),
+    );
+  });
 }
 
 export function exportDesktopManuscriptJyt(
@@ -227,6 +240,7 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
 }
 
 function snapshot(db: SqliteDatabase): Record<string, Row[]> {
+  assertProjectAssetIntegrity(db);
   const tables: Record<string, Row[]> = {};
   for (const name of projectTableNames(db)) tables[name] = selectAll(db, name);
   return tables;
@@ -249,8 +263,36 @@ function filterManuscripts(
   );
   const textIds = idsWhere(tables.unit_texts, (row) => unitIds.has(String(row.unit_id)));
   const batchIds = idsWhere(tables.reception_batches, (row) => unitIds.has(String(row.unit_id)));
+  const links = (tables.project_asset_links ?? []).filter(
+    (row) =>
+      (row.manuscript_id != null && wanted.has(String(row.manuscript_id))) ||
+      (row.unit_id != null && unitIds.has(String(row.unit_id))) ||
+      row.lexeme_id != null,
+  );
+  const assetLinkIds = new Set(links.map((row) => String(row.id)));
+  const assetIds = new Set(links.map((row) => String(row.asset_id)));
+  const assets = (tables.project_assets ?? []).filter((row) => assetIds.has(String(row.id)));
+  for (const asset of assets) if (asset.media_id != null) mediaIds.add(String(asset.media_id));
+  const fileIds = new Set(
+    assets.filter((row) => row.file_id != null).map((row) => String(row.file_id)),
+  );
+  for (const row of tables.unit_text_audios ?? [])
+    if (textIds.has(String(row.unit_text_id))) fileIds.add(String(row.file_id));
+  const sourcePaths = sourceReferences([
+    ...(tables.unit_texts ?? []).filter((row) => unitIds.has(String(row.unit_id))),
+    ...(tables.lexemes ?? []),
+  ]);
+  const sourceFileIds = new Set(
+    assets.filter((row) => row.source_file_id != null).map((row) => String(row.source_file_id)),
+  );
+  for (const row of tables.project_source_files ?? [])
+    if (sourcePaths.has(String(row.relpath))) sourceFileIds.add(String(row.id));
   const scope: Scope = {
     wanted,
+    assetIds,
+    fileIds,
+    sourceFileIds,
+    assetLinkIds,
     mediaIds,
     layerIds,
     unitIds,
@@ -268,6 +310,10 @@ function filterManuscripts(
 }
 
 function keepRow(name: string, row: Row, scope: Scope): boolean {
+  if (name === 'project_asset_links') return scope.assetLinkIds.has(String(row.id));
+  if (name === 'project_assets') return scope.assetIds.has(String(row.id));
+  if (name === 'attachment_files') return scope.fileIds.has(String(row.id));
+  if (name === 'project_source_files') return scope.sourceFileIds.has(String(row.id));
   if (name === 'edit_receipts')
     return row.manuscript_id != null && scope.wanted.has(String(row.manuscript_id));
   if (name === 'manuscripts') return scope.wanted.has(String(row.id));
@@ -425,6 +471,17 @@ function readPackage(bytes: Uint8Array): {
   if (kind === 'jym') {
     checkMediaBytes(tables.media ?? [], media);
     checkAttachmentBytes(tables.attachment_files ?? [], attachments);
+    const required = sourceReferences([
+      ...(tables.project_source_files ?? []),
+      ...(tables.unit_texts ?? []),
+      ...(tables.lexemes ?? []),
+    ]);
+    for (const [relpath, digest] of required) {
+      const original = sources.get(relpath);
+      if (!original) throw new Error('source file is missing');
+      if (sha256(original) !== digest) throw new Error('source hash does not match');
+    }
+    if (required.size !== sources.size) throw new Error('desktop package is unreadable');
   }
   return { kind, tables, media, attachments, sources };
 }
@@ -509,7 +566,12 @@ function readAttachmentFiles(folder: string, rows: Row[]): Map<string, Uint8Arra
     if (!SHA256_HEX.test(digest) || relpath !== `${ATTACHMENT_PREFIX}${digest}`) {
       throw new Error('desktop package is unreadable');
     }
-    const target = containedMediaPath(folder, relpath);
+    let target: string;
+    try {
+      target = managedAssetPath(folder, relpath);
+    } catch {
+      throw new Error('attachment file is missing');
+    }
     const root = realpathSync(path.resolve(folder));
     let bytes: Uint8Array;
     try {
@@ -549,36 +611,42 @@ function attachmentWrites(
   });
 }
 
-function readSourceFiles(folder: string, rows: Row[]): Map<string, Uint8Array> {
-  const out = new Map<string, Uint8Array>();
+function sourceReferences(rows: Row[]): Map<string, string> {
+  const references = new Map<string, string>();
   for (const row of rows) {
-    if (typeof row.provenance_json !== 'string' || row.provenance_json.length === 0) continue;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(row.provenance_json);
-    } catch {
-      continue;
-    }
+    const parsed: unknown =
+      typeof row.provenance_json === 'string' ? JSON.parse(row.provenance_json) : row;
     if (
       !isRecord(parsed) ||
       typeof parsed.relpath !== 'string' ||
-      !SOURCE_PATH.test(parsed.relpath)
-    ) {
+      !parsed.relpath.startsWith(SOURCE_PREFIX)
+    )
       continue;
-    }
-    if (out.has(parsed.relpath)) continue;
-    const target = containedMediaPath(folder, parsed.relpath);
-    const root = realpathSync(path.resolve(folder));
-    let real: string;
+    if (
+      !SOURCE_PATH.test(parsed.relpath) ||
+      typeof parsed.sha256 !== 'string' ||
+      !SHA256_HEX.test(parsed.sha256) ||
+      !parsed.relpath.startsWith(`sources/${parsed.sha256}.`)
+    )
+      throw new Error('source file registration is invalid');
+    const prior = references.get(parsed.relpath);
+    if (prior !== undefined && prior !== parsed.sha256)
+      throw new Error('source file registration is invalid');
+    references.set(parsed.relpath, parsed.sha256);
+  }
+  return references;
+}
+function readSourceFiles(folder: string, rows: Row[]): Map<string, Uint8Array> {
+  const out = new Map<string, Uint8Array>();
+  for (const [relpath, digest] of sourceReferences(rows)) {
+    let bytes: Uint8Array;
     try {
-      real = realpathSync(target);
+      bytes = readFileSync(managedAssetPath(folder, relpath));
     } catch {
       throw new Error('source file is missing');
     }
-    if ((real !== root && !real.startsWith(`${root}${path.sep}`)) || !statSync(real).isFile()) {
-      throw new Error('source file is missing');
-    }
-    out.set(parsed.relpath, readFileSync(real));
+    if (sha256(bytes) !== digest) throw new Error('source hash does not match');
+    out.set(relpath, bytes);
   }
   return out;
 }

@@ -1,15 +1,6 @@
-import { createHash } from 'node:crypto';
-import {
-  createReadStream,
-  existsSync,
-  mkdirSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-  statSync,
-} from 'node:fs';
-import { copyFile } from 'node:fs/promises';
+import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { copyManagedAsset, hashAssetFile } from './projectAssetFiles';
 
 const AUDIO_EXTENSIONS = new Set([
   '.wav',
@@ -35,41 +26,14 @@ export async function copyRecordingIntoProject(
   folder: string,
   sourcePath: string,
 ): Promise<CopiedRecording> {
+  const info = lstatSync(sourcePath);
+  if (!info.isFile() || info.isSymbolicLink()) throw new Error('media file is missing');
   const source = realpathSync(sourcePath);
-  if (!statSync(source).isFile()) throw new Error('media file is missing');
   const ext = path.extname(source).toLowerCase();
   if (!AUDIO_EXTENSIONS.has(ext)) throw new Error('media file is missing');
-  const sha256 = await hashFile(source);
+  const sha256 = await hashAssetFile(source);
   const filename = path.basename(source);
   const relpath = `media/${sha256}${ext}`;
-  const root = realpathSync(path.resolve(folder));
-  const target = path.join(root, 'media', `${sha256}${ext}`);
-  if (!target.startsWith(`${root}${path.sep}`)) {
-    throw new Error('media path escapes the project folder');
-  }
-  mkdirSync(path.dirname(target), { recursive: true });
-  if (existsSync(target)) {
-    if ((await hashFile(target)) !== sha256) throw new Error('media hash does not match');
-    return { relpath, sha256, filename };
-  }
-  const partial = `${target}.partial`;
-  await copyFile(source, partial);
-  if ((await hashFile(partial)) !== sha256) {
-    rmSync(partial, { force: true });
-    throw new Error('media hash does not match');
-  }
-  renameSync(partial, target);
+  await copyManagedAsset(folder, relpath, source, sha256);
   return { relpath, sha256, filename };
-}
-
-function hashFile(file: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const hash = createHash('sha256');
-    createReadStream(file)
-      .on('data', (chunk) => {
-        hash.update(chunk);
-      })
-      .on('error', reject)
-      .on('end', () => resolve(hash.digest('hex')));
-  });
 }

@@ -1,3 +1,4 @@
+import { DesktopObjectAssets } from './DesktopObjectAssets';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -65,11 +66,28 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
               : t(locale, 'workspace.lexicon.edit.save')}
           </button>
           {lexicon.sessionId !== null && !lexicon.creating && lexicon.selectedId.length > 0 ? (
-            <DesktopLexiconAttachments
-              sessionId={lexicon.sessionId}
-              lexemeId={lexicon.selectedId}
-              desktopCall={host.desktopCall}
-            />
+            <>
+              <DesktopObjectAssets
+                host={host}
+                sessionId={lexicon.sessionId}
+                key={lexicon.selectedId}
+                target={{
+                  target: { kind: 'lexeme', id: lexicon.selectedId },
+                  label: { und: lexicon.headword },
+                  context: {},
+                  available: true,
+                  manuscriptId: null,
+                  layerId: null,
+                  startMs: null,
+                  endMs: null,
+                }}
+              />
+              <DesktopLexiconAttachments
+                sessionId={lexicon.sessionId}
+                lexemeId={lexicon.selectedId}
+                desktopCall={host.desktopCall}
+              />
+            </>
           ) : null}
         </>
       ) : null}
