@@ -383,6 +383,10 @@
   font-size: var(--type-code-time-size);
 }
 
+.creation-varieties {
+  margin-inline-start: 16px;
+}
+
 .creation-varieties > summary {
   cursor: pointer;
 }

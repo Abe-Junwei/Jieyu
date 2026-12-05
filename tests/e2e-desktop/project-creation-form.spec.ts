@@ -772,8 +772,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const left = await object
         .locator('.creation-label')
         .evaluate((node) => node.getBoundingClientRect().left);
-      expect((await dialect.boundingBox())?.x).toBeCloseTo(left);
-      expect((await vernacular.boundingBox())?.x).toBeCloseTo(left);
+      expect((await dialect.boundingBox())?.x).toBeCloseTo(left + 16);
+      expect((await vernacular.boundingBox())?.x).toBeCloseTo(left + 16);
+      expect((await disclosure.boundingBox())?.x).toBeCloseTo(left + 16);
+      expect(
+        (await object.getByRole('combobox', { name: labels.object, exact: true }).boundingBox())?.x,
+      ).toBeCloseTo(left);
       expect((await object.locator('select').boundingBox())?.x).toBeCloseTo(
         (await form.getByRole('button', { name: labels.choose }).boundingBox())!.x,
       );
