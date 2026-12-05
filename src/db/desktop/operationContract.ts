@@ -1,3 +1,4 @@
+import type { AssetAllocation, UnitAssetUse } from './projectAssetAllocation';
 import type {
   AssetTargetSearch,
   searchAssetTargets,
@@ -1259,6 +1260,7 @@ function unitCreate(input: Record<string, unknown>): UnitCreate & { operationId?
 }
 
 function unitSplit(input: Record<string, unknown>): {
+  assetAllocations?: AssetAllocation[];
   clearAlignment?: boolean;
   childSplitIndex?: number;
   baseline?: string;
@@ -1281,6 +1283,7 @@ function unitSplit(input: Record<string, unknown>): {
     'formalCuts',
     'childSplitIndex',
     'clearAlignment',
+    'assetAllocations',
   ]);
   if (input.rawInput !== undefined && typeof input.rawInput !== 'string') {
     throw new Error('desktop call rawInput must be a string');
@@ -1300,6 +1303,9 @@ function unitSplit(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.assetAllocations === undefined
+      ? {}
+      : { assetAllocations: inputChecks.checkAssetAllocations(input.assetAllocations) }),
     ...(input.clearAlignment === undefined
       ? {}
       : { clearAlignment: requiredFlag(input.clearAlignment, 'clearAlignment') }),
@@ -1353,6 +1359,7 @@ function unitMergeText(value: unknown, name: string): string {
 }
 
 function unitMerge(input: Record<string, unknown>): {
+  assetAllocations?: AssetAllocation[];
   textOverrides?: { layerId: string; text: string }[];
   unitIds?: string[];
   keepId: string;
@@ -1384,6 +1391,9 @@ function unitMerge(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.assetAllocations === undefined
+      ? {}
+      : { assetAllocations: inputChecks.checkAssetAllocations(input.assetAllocations) }),
     ...(textOverrides === undefined ? {} : { textOverrides }),
     ...(input.unitIds === undefined ? {} : { unitIds: stringIds(input.unitIds, 'unitIds') }),
     keepId: requiredString(input.keepId, 'keepId'),
@@ -3355,6 +3365,7 @@ export const desktopOperations = {
   'units.split': spec<
     'keep',
     {
+      assetAllocations?: AssetAllocation[];
       clearAlignment?: boolean;
       childSplitIndex?: number;
       baseline?: string;
@@ -3371,6 +3382,7 @@ export const desktopOperations = {
   'units.merge': spec<
     'keep',
     {
+      assetAllocations?: AssetAllocation[];
       textOverrides?: { layerId: string; text: string }[];
       unitIds?: string[];
       keepId: string;
@@ -3389,6 +3401,7 @@ export const desktopOperations = {
     'keep',
     { unitIds?: string[]; keepId: string; removeId: string; discardAudioIds?: string[] },
     {
+      assetUses?: UnitAssetUse[];
       unitIds?: string[];
       keepId: string;
       removeId: string;

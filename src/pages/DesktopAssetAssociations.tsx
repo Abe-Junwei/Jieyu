@@ -24,6 +24,7 @@ export function DesktopAssetAssociations({
   onClose: () => void;
 }) {
   const locale = useLocale();
+  const [limit, setLimit] = useState(100);
   const model = useDesktopAssetUsesController(host, sessionId, assetId, onClose);
   const [managing, setManaging] = useState(initialCreate || initialManage);
   const [editor, setEditor] = useState<AssociationSource | null>(
@@ -69,7 +70,7 @@ export function DesktopAssetAssociations({
             </p>
             {data.entries.length === 0 && <p>{t(locale, 'app.assets.noUses')}</p>}
             <ul className="desktop-asset-use-list">
-              {data.entries.map((entry) => (
+              {data.entries.slice(0, limit).map((entry) => (
                 <li key={`${entry.origin}/${entry.id}`}>
                   <div className="desktop-asset-use-heading">
                     <p className="dashboard-info-note">
@@ -121,6 +122,11 @@ export function DesktopAssetAssociations({
                 </li>
               ))}
             </ul>
+            {data.entries.length > limit && (
+              <PanelButton onClick={() => setLimit(limit + 100)}>
+                {t(locale, 'app.assets.showMore')}
+              </PanelButton>
+            )}
             {data.protection.otherAssets > 0 && (
               <p className="dashboard-info-note">
                 {tf(locale, 'app.assets.sharedProtection', { count: data.protection.otherAssets })}

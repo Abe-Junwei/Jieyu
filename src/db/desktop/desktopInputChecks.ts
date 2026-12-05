@@ -1,3 +1,4 @@
+import type { AssetAllocation } from './projectAssetAllocation';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetImport } from './projectAssetImport';
@@ -264,7 +265,15 @@ export function checkAssetReminders(raw: Record<string, unknown>): Record<string
 export function checkAssetTargetSearch(
   raw: Record<string, unknown>,
 ): import('./projectAssetAssociations').AssetTargetSearch {
-  assetKeys(raw, ['kind', 'query', 'offset']);
+  assetKeys(raw, ['kind', 'query', 'offset', 'targetId']);
+  if (
+    raw.targetId !== undefined &&
+    (typeof raw.targetId !== 'string' ||
+      raw.targetId.trim() === '' ||
+      raw.targetId.length > 500 ||
+      raw.targetId.includes('\0'))
+  )
+    throw new Error('asset target id is invalid');
   if (
     raw.kind !== 'project' &&
     raw.kind !== 'manuscript' &&
@@ -277,8 +286,52 @@ export function checkAssetTargetSearch(
   if (typeof raw.offset !== 'number' || !Number.isSafeInteger(raw.offset) || raw.offset < 0)
     throw new Error('asset offset is invalid');
   return {
+    ...(typeof raw.targetId === 'string' ? { targetId: raw.targetId } : {}),
     kind: raw.kind,
     query: raw.query,
     offset: raw.offset,
   };
+}
+
+export function checkAssetAllocations(raw: unknown): AssetAllocation[] {
+  if (!Array.isArray(raw) || raw.length > 10000) throw new Error('invalid asset allocations');
+  return raw.map((value: unknown) => {
+    if (value === null || typeof value !== 'object' || Array.isArray(value))
+      throw new Error('invalid asset allocation');
+    const row = value as Record<string, unknown>;
+    if (
+      Object.keys(row).some(
+        (key) =>
+          ![
+            'linkId',
+            'assetExpectedRevision',
+            'linkExpectedRevision',
+            'choice',
+            'information',
+          ].includes(key),
+      ) ||
+      typeof row.linkId !== 'string' ||
+      row.linkId.trim() === '' ||
+      !Number.isSafeInteger(row.assetExpectedRevision) ||
+      Number(row.assetExpectedRevision) < 0 ||
+      !Number.isSafeInteger(row.linkExpectedRevision) ||
+      Number(row.linkExpectedRevision) < 0 ||
+      !['left', 'right', 'both', 'merged'].includes(String(row.choice))
+    )
+      throw new Error('invalid asset allocation');
+    const result: AssetAllocation = {
+      linkId: row.linkId,
+      assetExpectedRevision: Number(row.assetExpectedRevision),
+      linkExpectedRevision: Number(row.linkExpectedRevision),
+      choice: row.choice as AssetAllocation['choice'],
+    };
+    if (row.information !== undefined) {
+      const information = assetLinkInformation(row.information, false);
+      result.information = {
+        purposeNote: information.purposeNote ?? null,
+        additionalRestriction: information.additionalRestriction ?? null,
+      };
+    }
+    return result;
+  });
 }

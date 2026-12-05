@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
+import type { ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { connectDesktopInvalidation } from '../desktop/desktopQueryKeys';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render as renderBase, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callDesktopSession } from '../db/desktop/desktopCall';
@@ -20,6 +23,16 @@ import { readDesktopProjectHost, type DesktopReadHost } from '../desktop/project
 import { LocaleProvider } from '../i18n';
 import { DesktopLexiconPage } from './DesktopLexiconPage';
 
+const queryStops: (() => void)[] = [];
+function render(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryStops.push(connectDesktopInvalidation(client), () => client.clear());
+  return renderBase(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
 const roots: string[] = [];
 
 beforeEach(() => {
@@ -36,6 +49,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  queryStops.splice(0).forEach((stop) => stop());
   vi.unstubAllGlobals();
   delete (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop;
   forgetOpenProjectSession();

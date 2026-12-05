@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import type { ProjectContentView } from '../desktop/workspaceView';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
@@ -16,6 +18,7 @@ export function DesktopAssetCollection({
   showMenu: (item: AssetCatalogItem, target: HTMLElement, x?: number, y?: number) => void;
 }) {
   const locale = useLocale();
+  const [limits, setLimits] = useState<Record<string, number>>({});
   return (
     <>
       {assetKinds.map((kind) => {
@@ -26,7 +29,7 @@ export function DesktopAssetCollection({
               {t(locale, `app.assets.${kind}`)} · {groupItems.length}
             </h2>
             <ul className="desktop-asset-items" data-view={view}>
-              {groupItems.map((item) => (
+              {groupItems.slice(0, limits[kind] ?? 100).map((item) => (
                 <li
                   key={item.asset.id}
                   className="desktop-asset-item"
@@ -78,6 +81,13 @@ export function DesktopAssetCollection({
                 </li>
               ))}
             </ul>
+            {groupItems.length > (limits[kind] ?? 100) && (
+              <PanelButton
+                onClick={() => setLimits({ ...limits, [kind]: (limits[kind] ?? 100) + 100 })}
+              >
+                {t(locale, 'app.assets.showMore')}
+              </PanelButton>
+            )}
           </section>
         );
       })}

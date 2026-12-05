@@ -35,6 +35,23 @@ jobs:
       - name: Project creation and process recovery on the native filesystem
         run: npm run test:e2e:desktop-project -- --grep '1d-1 native creation'
 
+      - name: Project asset domain and file lifecycle on the native filesystem
+        run: npm run test:e2e:desktop-project -- --grep '1d2 asset information|1d2 native asset|1d2 managed|1d2 asset lifecycle|1d2 native permanent'
+      - name: Project asset UI on the native filesystem
+        env:
+          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
+          VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED: '1'
+        run: npm run test:e2e:desktop-project -- --grep '1d2 asset library UI|1d2 asset associations UI'
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: project-assets-${{ matrix.os }}
+          path: |
+            test-results/**/*.png
+            test-results/**/*-candidate.json
+          if-no-files-found: ignore
+
   desktop-flow:
     runs-on: ubuntu-latest
     # Full native suite plus the enabled Dashboard pass exceeded the old job budget.

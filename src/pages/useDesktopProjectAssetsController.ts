@@ -5,7 +5,11 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 
-export function useDesktopProjectAssetsController(host: DesktopReadHost, sessionId: string) {
+export function useDesktopProjectAssetsController(
+  host: DesktopReadHost,
+  sessionId: string,
+  deleted = false,
+) {
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const [candidate, setCandidate] = useState<AssetCandidateView | null>(null);
@@ -15,13 +19,24 @@ export function useDesktopProjectAssetsController(host: DesktopReadHost, session
   const pending = useRef(false);
   const live = useRef(false);
   const catalog = useQuery({
-    queryKey: desktopQueryKeys.assets(sessionId),
+    queryKey: [...desktopQueryKeys.assets(sessionId), 'catalog', deleted],
     retry: false,
     staleTime: 0,
     refetchOnMount: 'always',
     refetchOnWindowFocus: false,
     queryFn: () =>
-      createDesktopClient({ desktopCall: host.desktopCall }).readAssetCatalog(sessionId),
+      createDesktopClient({ desktopCall: host.desktopCall }).readAssetCatalog(sessionId, {
+        deleted,
+      }),
+  });
+  const reminders = useQuery({
+    queryKey: [...desktopQueryKeys.assets(sessionId), 'reminders'],
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    queryFn: () =>
+      createDesktopClient({ desktopCall: host.desktopCall }).listAssetReminders(sessionId),
   });
   useEffect(() => {
     live.current = true;
@@ -58,6 +73,7 @@ export function useDesktopProjectAssetsController(host: DesktopReadHost, session
   );
   return {
     catalog,
+    reminders,
     items,
     input,
     candidate,

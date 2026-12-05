@@ -4,14 +4,18 @@ import type {
   AssetSnapshot,
   AssetImport,
   AssetPatch,
+  AssetReconnect,
 } from '../app/desktopProjectReadPageAccess';
 
 export type AssetFormAttempt = { operationId: string } & (
   | { kind: 'assets.import'; payload: Omit<AssetImport, 'operationId'> }
   | { kind: 'assets.patch'; payload: Omit<AssetPatch, 'operationId'> }
+  | { kind: 'assets.reconnect'; payload: Omit<AssetReconnect, 'operationId'> }
 );
 export type AssetFormSource =
-  { kind: 'import'; candidate: AssetCandidateView } | { kind: 'edit'; assetId: string };
+  | { kind: 'import'; candidate: AssetCandidateView; association?: AssetImport['association'] }
+  | { kind: 'reconnect'; candidate: AssetCandidateView; assetId: string }
+  | { kind: 'edit'; assetId: string };
 
 export function buildAssetFormAttempt(
   source: AssetFormSource,
@@ -19,6 +23,16 @@ export function buildAssetFormAttempt(
   fields: AssetInformation,
   reuse: string | null,
 ): AssetFormAttempt {
+  if (source.kind === 'reconnect')
+    return {
+      kind: 'assets.reconnect',
+      operationId: crypto.randomUUID(),
+      payload: {
+        assetId: source.assetId,
+        assetExpectedRevision: snapshot!.asset.metadata_revision,
+        candidateId: source.candidate.candidateId,
+      },
+    };
   const information = { ...fields, displayName: fields.displayName.trim() };
   const existing =
     source.kind === 'import'
@@ -31,7 +45,7 @@ export function buildAssetFormAttempt(
           operationId: crypto.randomUUID(),
           payload: {
             candidateId: source.candidate.candidateId,
-            association: null,
+            association: source.association ?? null,
             choice: existing
               ? {
                   kind: 'reuse',

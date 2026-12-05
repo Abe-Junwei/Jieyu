@@ -1,3 +1,4 @@
+import { DesktopUnitAssetLink } from './DesktopAssetTargetRoute';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
 import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
 import { DesktopWavePreferences } from './DesktopWavePreferences';
@@ -356,7 +357,15 @@ function DesktopTranscriptionWorkspace() {
     structureKey: (sourceUnits ?? []).map((unit) => unit.id).join('\n'),
     refresh: () => read.refresh(),
   });
-  oralGate.current = { holding: oral.holding, leave: oral.leave };
+  oralGate.current = {
+    get holding() {
+      return oral.holding || split.blocked || merge.blocked;
+    },
+    leave: (go, cancel) => {
+      if (split.blocked || merge.blocked) cancel?.();
+      else oral.leave(go, cancel);
+    },
+  };
   filter.leaveRef.current = (go) =>
     oral.leave(() =>
       draft.leave(() => {
@@ -459,6 +468,9 @@ function DesktopTranscriptionWorkspace() {
       ) : null}
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
+          {featureFlags.desktopProjectAssetsV1Enabled &&
+            featureFlags.desktopDashboardV1Enabled &&
+            selection.selectedUnitId && <DesktopUnitAssetLink unitId={selection.selectedUnitId} />}
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           {hasAudio ? (

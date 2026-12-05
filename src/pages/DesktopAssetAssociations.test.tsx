@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { ObjectAssetPicker } from './DesktopObjectAssets';
+import type { AssetTarget } from '../app/desktopProjectReadPageAccess';
 import { StrictMode } from 'react';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -34,7 +36,7 @@ afterEach(() => {
   forgetOpenProjectSession();
   roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
 });
-function fixture() {
+function fixture(objectKind?: AssetTarget['kind']) {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-assoc-ui-'));
   roots.push(folder);
   const { sessionId } = openDesktopSession(folder, [folder]);
@@ -62,7 +64,19 @@ function fixture() {
     tierType: 'symbolic-association',
     contentType: 'transcription',
   });
-  call('units.create', { layerId: layer.id, text: 'Target segment' });
+  const unit = call<{ id: string }>('units.create', { layerId: layer.id, text: 'Target segment' });
+  const project = call<{ id: string }>('project.get');
+  const targetId = objectKind
+    ? { project: project.id, manuscript: manuscript.id, unit: unit.id, lexeme: 'target' }[
+        objectKind
+      ]
+    : null;
+  const target = objectKind
+    ? call<{ entries: import('../app/desktopProjectReadPageAccess').AssetTargetView[] }>(
+        'assets.targets',
+        { kind: objectKind, query: '', offset: 0, targetId },
+      ).entries[0]!
+    : null;
   let drop = false;
   let reject = false;
   const host: DesktopReadHost = {
@@ -91,13 +105,17 @@ function fixture() {
         <LocaleProvider locale="en-US">
           <ToastProvider>
             <QueryClientProvider client={client}>
-              <DesktopAssetAssociations
-                host={host}
-                sessionId={sessionId}
-                assetId={asset.id}
-                initialCreate
-                onClose={() => {}}
-              />
+              {target ? (
+                <ObjectAssetPicker {...{ host, sessionId, target }} onClose={() => {}} />
+              ) : (
+                <DesktopAssetAssociations
+                  host={host}
+                  sessionId={sessionId}
+                  assetId={asset.id}
+                  initialCreate
+                  onClose={() => {}}
+                />
+              )}
             </QueryClientProvider>
           </ToastProvider>
         </LocaleProvider>
@@ -111,6 +129,7 @@ function fixture() {
   );
   return {
     call,
+    target,
     setReject: (value: boolean) => {
       reject = value;
     },
@@ -201,3 +220,37 @@ it('keeps a proven unsubmitted association retryable when the conflict refresh a
   await screen.findByRole('dialog', { name: 'Usage locations' });
   expect(f.get().links).toHaveLength(2);
 });
+
+it.each(['project', 'manuscript', 'unit', 'lexeme'] as const)(
+  'selects an existing asset from the %s object picker without copying content',
+  async (kind) => {
+    const f = fixture(kind);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Field asset' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create association' }));
+    await screen.findByText('Field asset', { selector: 'p' });
+    expect(
+      screen.queryByRole('textbox', { name: 'Search names or text in this target type' }),
+    ).toBeNull();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Purpose note (optional)' }), {
+      target: { value: 'Object context' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create association' }));
+    await waitFor(() =>
+      expect(f.get().links.some((link) => link.purpose_note === 'Object context')).toBe(true),
+    );
+    const saved = f.get();
+    f.call('reopen');
+    expect(f.get()).toEqual(saved);
+    expect(
+      saved.links.some(
+        (link) =>
+          ({
+            project: link.project_id,
+            manuscript: link.manuscript_id,
+            unit: link.unit_id,
+            lexeme: link.lexeme_id,
+          })[kind] === f.target!.target.id,
+      ),
+    ).toBe(true);
+  },
+);

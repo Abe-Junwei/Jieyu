@@ -371,6 +371,23 @@
       "dictKeys": [
         "app.help.open"
       ]
+    },
+    {
+      "id": "project-assets",
+      "source": "project-assets.md",
+      "state": "boundary",
+      "scenarios": [
+        "project-assets-library",
+        "project-assets-associations"
+      ],
+      "dictKeys": [
+        "app.workspace.assets",
+        "app.assets.import",
+        "app.assets.selectExisting",
+        "app.assets.reconnect",
+        "app.assets.life.delete",
+        "app.assets.life.restore"
+      ]
     }
   ],
   "scenarios": [
@@ -802,6 +819,33 @@
         "src/pages/desktopTranscriptionMerge.ts",
         "src/pages/useDesktopTranscriptionMergeController.tsx"
       ]
+    },
+    {
+      "id": "project-assets-library",
+      "testFile": "tests/e2e-desktop/project-assets-ui.spec.ts",
+      "testTitle": "1d2 asset library UI import duplicate edit preview and reopen",
+      "sourcePaths": [
+        "src/pages/DesktopProjectAssets.tsx",
+        "src/pages/DesktopAssetForm.tsx",
+        "src/pages/DesktopAssetReconnect.tsx",
+        "src/pages/DesktopAssetLifecycleDialog.tsx",
+        "src/db/desktop/projectAssetImport.ts",
+        "src/db/desktop/projectAssetLifecycle.ts",
+        "src/db/desktop/projectAssetPurge.ts"
+      ]
+    },
+    {
+      "id": "project-assets-associations",
+      "testFile": "tests/e2e-desktop/project-asset-associations-ui.spec.ts",
+      "testTitle": "1d2 asset associations UI four targets notes unlink locate and reopen",
+      "sourcePaths": [
+        "src/pages/DesktopAssetAssociations.tsx",
+        "src/pages/DesktopObjectAssets.tsx",
+        "src/pages/DesktopAssetTargetRoute.tsx",
+        "src/pages/DesktopAssetAllocationFields.tsx",
+        "src/db/desktop/projectAssetAllocation.ts",
+        "src/db/desktop/projectAssetAssociations.ts"
+      ]
     }
   ],
   "navigation": [
@@ -837,7 +881,8 @@
       "id": "save",
       "label": "保存与数据",
       "articles": [
-        "save-recovery"
+        "save-recovery",
+        "project-assets"
       ]
     }
   ]

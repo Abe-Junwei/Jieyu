@@ -1,3 +1,4 @@
+import type { AssetAllocation } from './projectAssetAllocation';
 import type { AssetTargetSearch } from './projectAssetAssociations';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
@@ -189,11 +190,20 @@ export function createDesktopClient(bridge: DesktopBridge) {
         operationId: string;
         kind: 'assets.import' | 'assets.patch' | 'assets.link' | 'assets.unlink';
         payload:
+          | Omit<AssetReconnect, 'operationId'>
           | Omit<AssetImport, 'operationId'>
           | Omit<AssetPatch, 'operationId'>
           | Omit<AssetLinkCreate, 'operationId'>
           | Omit<AssetLinkEdit, 'operationId'>
           | Omit<AssetLinkPatch, 'operationId'>;
+      },
+    ) => once(sessionId, 'units.inspectEdit', input),
+    inspectAssetLifecycle: (
+      sessionId: string,
+      input: {
+        operationId: string;
+        kind: 'assets.delete' | 'assets.restore' | 'assets.purge' | 'assets.reminder';
+        payload: Omit<AssetLifecycleEdit, 'operationId'>;
       },
     ) => once(sessionId, 'units.inspectEdit', input),
     searchAssetTargets: (sessionId: string, input: AssetTargetSearch) =>
@@ -574,6 +584,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     splitUnit: (
       sessionId: string,
       input: {
+        assetAllocations?: AssetAllocation[];
         clearAlignment?: boolean;
         childSplitIndex?: number;
         baseline?: string;
@@ -599,6 +610,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     mergeUnits: (
       sessionId: string,
       input: {
+        assetAllocations?: AssetAllocation[];
         operationId?: string;
         unitIds?: string[];
         keepId: string;

@@ -1,3 +1,4 @@
+import type { SessionEdit } from './sessionEdit';
 import { assetContentFile } from './projectAssetContent';
 import { plusUtcDays } from './retention';
 import type Database from 'better-sqlite3';
@@ -199,6 +200,24 @@ export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: str
   const seen = new Set<string>();
   for (const book of editHistory().books.get(sessionId)?.values() ?? [])
     for (const frame of [...book.undo, ...book.redo]) {
+      if (frame.edit.kind === 'split' || frame.edit.kind === 'merge') {
+        const row = readAssetSnapshot(db, assetId);
+        if (row)
+          for (const item of frame.edit.undo.assetAllocations ?? []) {
+            if (item.before.asset.id !== assetId) continue;
+            if (
+              [item.before, item.after].some(
+                (value) =>
+                  editDigest('asset', { value: sameCycleContent(value) }) ===
+                  editDigest('asset', { value: sameCycleContent(row) }),
+              )
+            ) {
+              item.expectedRevision = row.asset.metadata_revision;
+              item.before.asset.lifecycle_generation = row.asset.lifecycle_generation;
+              item.after.asset.lifecycle_generation = row.asset.lifecycle_generation;
+            }
+          }
+      }
       if (
         frame.edit.kind !== 'projectAsset' ||
         frame.edit.undo.id !== assetId ||
@@ -231,4 +250,14 @@ export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: str
         row?.asset.metadata_revision ?? 0,
       );
     }
+}
+
+export function retargetEditAssetHistory(db: Sqlite, sessionId: string, edit: SessionEdit): void {
+  const ids =
+    edit.kind === 'projectAsset'
+      ? [edit.undo.id]
+      : edit.kind === 'split' || edit.kind === 'merge'
+        ? (edit.undo.assetAllocations ?? []).map((item) => item.before.asset.id)
+        : [];
+  for (const id of new Set(ids)) retargetAssetHistory(db, sessionId, id);
 }

@@ -15,28 +15,35 @@ export function DesktopAssetAssociationEditor({
   assetId,
   source,
   onClose,
+  fixedTarget,
 }: {
   host: DesktopReadHost;
   sessionId: string;
   assetId: string;
   source: AssociationSource;
   onClose: () => void;
+  fixedTarget?: import('../app/desktopProjectReadPageAccess').AssetTargetView;
 }) {
   const locale = useLocale();
-  const targets = useDesktopAssetTargetsController(host, sessionId, source.kind === 'create');
+  const targets = useDesktopAssetTargetsController(
+    host,
+    sessionId,
+    source.kind === 'create' && !fixedTarget,
+  );
+  const selected = fixedTarget ?? targets.selected;
   const model = useDesktopAssetAssociationController(
     host,
     sessionId,
     assetId,
     source,
     onClose,
-    targets.selected !== null,
+    selected !== null,
   );
   const disabled = model.busy || model.unknown || model.conflict;
   const existing =
     source.kind === 'create' &&
-    targets.selected &&
-    model.uses?.snapshot.links.some((link) => sameAssetTarget(link, targets.selected!.target));
+    selected &&
+    model.uses?.snapshot.links.some((link) => sameAssetTarget(link, selected.target));
   const missing = source.kind !== 'create' && model.uses && !model.link;
   const title =
     source.kind === 'unlink'
@@ -79,9 +86,9 @@ export function DesktopAssetAssociationEditor({
                 model.conflict ||
                 Boolean(missing) ||
                 Boolean(existing) ||
-                (!model.unknown && source.kind === 'create' && !targets.selected)
+                (!model.unknown && source.kind === 'create' && !selected)
               }
-              onClick={() => void (model.unknown ? model.check() : model.save(targets.selected))}
+              onClick={() => void (model.unknown ? model.check() : model.save(selected))}
             >
               {t(locale, model.unknown ? 'app.metadata.check' : saveKey)}
             </PanelButton>
@@ -92,7 +99,7 @@ export function DesktopAssetAssociationEditor({
         {model.uses && (
           <>
             <p className="dashboard-info-name">{model.uses.snapshot.asset.display_name}</p>
-            {source.kind === 'create' && (
+            {source.kind === 'create' && !fixedTarget && (
               <>
                 <DesktopAssetTargetPicker
                   targets={targets}
@@ -101,6 +108,7 @@ export function DesktopAssetAssociationEditor({
                 />
               </>
             )}
+            {fixedTarget && <p>{assetTargetLabel(fixedTarget, locale)}</p>}
             {location && (
               <p>
                 {t(locale, `app.assets.target.${location.target.kind}`)} ·{' '}
@@ -173,8 +181,8 @@ export function DesktopAssetAssociationEditor({
               <PanelButton onClick={model.discard}>{t(locale, 'app.metadata.discard')}</PanelButton>
               <PanelButton
                 variant="primary"
-                disabled={model.conflict || (source.kind === 'create' && !targets.selected)}
-                onClick={() => void model.save(targets.selected)}
+                disabled={model.conflict || (source.kind === 'create' && !selected)}
+                onClick={() => void model.save(selected)}
               >
                 {t(locale, saveKey)}
               </PanelButton>

@@ -1,4 +1,11 @@
-import { assertUnitAssetsAllocated } from './projectAssets';
+import {
+  prepareAssetAllocation,
+  finishAssetAllocation,
+  detachAllocatedLinks,
+  undoAssetAllocation,
+  type AssetAllocation,
+  type AssetAllocationUndo,
+} from './projectAssetAllocation';
 import {
   clearAlignment,
   clearAlignmentPreview,
@@ -40,6 +47,7 @@ export interface UnitSplitPreset {
 }
 
 export interface UnitSplitUndo {
+  assetAllocations?: AssetAllocationUndo[];
   clearedAlignment?: ClearAlignmentUndo;
   operationId: string;
   manuscriptId: string;
@@ -105,6 +113,8 @@ interface TextRow {
 }
 
 export interface UnitSplitInput {
+  assetAllocations?: AssetAllocation[];
+  priorAssetAllocations?: AssetAllocationUndo[];
   clearAlignment?: boolean;
   baseline?: string;
   childSplitIndex?: number;
@@ -144,8 +154,6 @@ export function splitUnit(
     throw new Error('split point is outside the unit');
   }
   const write = db.transaction(() => {
-    assertUnitAssetsAllocated(db, [input.unitId]);
-
     let root = liveUnit(db, input.unitId);
     let clearedAlignment: ClearAlignmentUndo | undefined;
     if (input.clearAlignment === true) {
@@ -235,6 +243,13 @@ export function splitUnit(
       textDrafts: [],
       saveReceipts: [],
     };
+    const assetPlan = prepareAssetAllocation(
+      db,
+      [input.unitId],
+      input.assetAllocations,
+      'split',
+      input.priorAssetAllocations,
+    );
     const split = splitOne(db, accum, root, {
       textLayerId,
       cutIndex,
@@ -243,6 +258,7 @@ export function splitUnit(
       parentLeft: root.parent_unit_id,
       parentRight: root.parent_unit_id,
     });
+    const assetAllocations = finishAssetAllocation(db, assetPlan, accum.presets);
     const now = new Date().toISOString();
     bumpGeneration(db, place.manuscriptId, now);
     afterWrite?.();
@@ -265,6 +281,7 @@ export function splitUnit(
       left,
       right,
       undo: {
+        assetAllocations,
         ...(clearedAlignment ? { clearedAlignment } : {}),
         operationId,
         manuscriptId: place.manuscriptId,
@@ -294,6 +311,7 @@ export function splitUnit(
 export function undoSplit(db: SqliteDatabase, undo: UnitSplitUndo, afterWrite?: () => void): Unit {
   const write = db.transaction(() => {
     if (!splitStillAfter(db, undo)) throw new Error('unit split undo is stale');
+    detachAllocatedLinks(db, undo.assetAllocations ?? []);
     const now = new Date().toISOString();
     for (const id of undo.createdIds) parkUnit(db, id);
     for (const removed of undo.removed) insertUnitRow(db, removed);
@@ -305,6 +323,7 @@ export function undoSplit(db: SqliteDatabase, undo: UnitSplitUndo, afterWrite?: 
     for (const removed of [...undo.removed].sort((a, b) => b.unit.sort_order - a.unit.sort_order)) {
       shiftSortOrders(db, removed.unit.layer_id, removed.unit.sort_order, 'down', [], 'gt');
     }
+    undoAssetAllocation(db, undo.assetAllocations ?? []);
     restoreDrafts(db, undo);
     db.prepare('DELETE FROM unit_span_maps WHERE operation_id = ?').run(undo.operationId);
     if (undo.clearedAlignment) replayClearAlignment(db, undo.clearedAlignment, false);

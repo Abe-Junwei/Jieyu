@@ -34,7 +34,11 @@ function hasHistory(sessionId: string, assetId: string): boolean {
   for (const book of readCommittedHistory().books.get(sessionId)?.values() ?? [])
     if (
       [...book.undo, ...book.redo].some(
-        (frame) => frame.edit.kind === 'projectAsset' && frame.edit.undo.id === assetId,
+        (frame) =>
+          (frame.edit.kind === 'projectAsset' && frame.edit.undo.id === assetId) ||
+          ((frame.edit.kind === 'split' || frame.edit.kind === 'merge') &&
+            frame.edit.undo.assetAllocations?.some((item) => item.before.asset.id === assetId) ===
+              true),
       )
     )
       return true;

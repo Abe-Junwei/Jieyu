@@ -67,3 +67,7 @@ export type {
   AssetLinkEdit,
   AssetLinkPatch,
 } from '../db/desktop/projectAssets';
+
+export type { AssetReconnect } from '../db/desktop/projectAssetReconnect';
+
+export type { AssetAllocation, UnitAssetUse } from '../db/desktop/projectAssetAllocation';

@@ -1,12 +1,15 @@
+import { callDesktopFixture } from '../test/desktopLayerFixture';
+import { declareFixtureRoles } from '../test/desktopConfiguredFixture';
 // @vitest-environment jsdom
 import { StrictMode } from 'react';
 import { ToastProvider } from '../contexts/ToastContext';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { beforeAll, afterEach, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { DesktopAssetReconnect } from './DesktopAssetReconnect';
 import { DesktopAssetForm } from './DesktopAssetForm';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import {
@@ -57,7 +60,10 @@ async function fixture() {
       const result = await callDesktopSession(session, method, args);
       if (
         drop &&
-        (method === 'assets.import' || method === 'assets.patch' || method === 'units.inspectEdit')
+        (method === 'assets.reconnect' ||
+          method === 'assets.import' ||
+          method === 'assets.patch' ||
+          method === 'units.inspectEdit')
       )
         throw new Error('lost response');
       return result;
@@ -86,14 +92,25 @@ function show(f: Awaited<ReturnType<typeof fixture>>, source: AssetFormSource) {
       element: (
         <LocaleProvider locale="en-US">
           <ToastProvider>
-            <DesktopAssetForm
-              host={f.host}
-              sessionId={f.sessionId}
-              source={source}
-              onClose={() => {
-                closed = true;
-              }}
-            />
+            {source.kind === 'reconnect' ? (
+              <DesktopAssetReconnect
+                host={f.host}
+                sessionId={f.sessionId}
+                source={source}
+                onClose={() => {
+                  closed = true;
+                }}
+              />
+            ) : (
+              <DesktopAssetForm
+                host={f.host}
+                sessionId={f.sessionId}
+                source={source}
+                onClose={() => {
+                  closed = true;
+                }}
+              />
+            )}
           </ToastProvider>
         </LocaleProvider>
       ),
@@ -255,3 +272,96 @@ it('keeps a proven unsubmitted metadata edit retryable when its conflict refresh
     'Retryable edit',
   );
 });
+
+it('reconnects identical content through the confirmation and recovers a lost reply without changing asset identity', async () => {
+  const f = await fixture();
+  const saved = f.call<AssetSnapshot>('assets.import', {
+    candidateId: f.candidate.candidateId,
+    operationId: crypto.randomUUID(),
+    choice: { kind: 'new', information: { displayName: 'Original' } },
+    association: null,
+  });
+  const db = requireDesktopSession(f.sessionId).db;
+  const file = db
+    .prepare('SELECT relpath FROM attachment_files WHERE id=?')
+    .get(saved.asset.file_id) as { relpath: string };
+  writeFileSync(join(dirname(f.sourcePath), file.relpath), 'damaged bytes');
+  const scope = {
+    sessionId: f.sessionId,
+    epoch: desktopSessionEpoch(),
+    ownerId: 0,
+    folder: dirname(f.sourcePath),
+  };
+  const candidateId = await prepareAssetCandidate(scope, f.sourcePath, () => true);
+  const candidate = describeAssetCandidate(db, scope, candidateId);
+  f.setDrop(true);
+  const app = show(f, { kind: 'reconnect', assetId: saved.asset.id, candidate });
+  await screen.findByText('Original');
+  fireEvent.click(screen.getByRole('button', { name: 'Reconnect original file' }));
+  const check = await screen.findByRole('button', { name: 'Check save result' });
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  f.setDrop(false);
+  fireEvent.click(check);
+  await waitFor(() => expect(app.closed()).toBe(true));
+  app.unmount();
+  f.call('reopen');
+  expect(f.call<AssetSnapshot>('assets.get', { assetId: saved.asset.id })).toEqual(saved);
+  expect(readFileSync(join(dirname(f.sourcePath), file.relpath), 'utf8')).toBe('synthetic asset');
+});
+
+it.each(['project', 'manuscript', 'unit', 'lexeme'] as const)(
+  'imports from the %s object with purpose and restriction atomically and reads back after reopen',
+  async (kind) => {
+    const f = await fixture();
+    const project = f.call<{ id: string }>('project.get');
+    let target: import('../app/desktopProjectReadPageAccess').AssetTarget = {
+      kind: 'project',
+      id: project.id,
+    };
+    if (kind === 'lexeme') {
+      f.call('lexicon.saveEntry', { id: 'target', entry: { headword: 'Target', senses: [] } });
+      target = { kind, id: 'target' };
+    } else if (kind === 'manuscript' || kind === 'unit') {
+      declareFixtureRoles(requireDesktopSession(f.sessionId).db);
+      const manuscript = f.call<{ id: string }>('manuscripts.create', { title: { und: 'Target' } });
+      target = { kind: 'manuscript', id: manuscript.id };
+      if (kind === 'unit') {
+        const layer = callDesktopFixture(f.sessionId, 'layers.create', {
+          manuscriptId: manuscript.id,
+          key: 'tx',
+          name: { und: 'Text' },
+          tierType: 'time-aligned',
+          contentType: 'transcription',
+        }) as { id: string };
+        const unit = f.call<{ id: string }>('units.create', { layerId: layer.id, text: 'Target' });
+        target = { kind, id: unit.id };
+      }
+    }
+    const app = show(f, {
+      kind: 'import',
+      candidate: f.candidate,
+      association: {
+        target,
+        information: { purposeNote: null, additionalRestriction: null },
+      },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Purpose note (optional)' }), {
+      target: { value: 'Field visit evidence' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Additional restriction (optional)' }), {
+      target: { value: 'No redistribution' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+    await waitFor(() => expect(app.closed()).toBe(true));
+    app.unmount();
+    f.call('reopen');
+    const asset = f.call<AssetSnapshot['asset'][]>('assets.list')[0]!;
+    expect(f.call<AssetSnapshot>('assets.get', { assetId: asset.id }).links).toMatchObject([
+      {
+        [`${kind}_id`]: target.id,
+        purpose_note: 'Field visit evidence',
+        additional_restriction: 'No redistribution',
+      },
+    ]);
+  },
+);

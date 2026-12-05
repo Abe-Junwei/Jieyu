@@ -1,4 +1,4 @@
-import { retargetAssetHistory } from './projectAssetHistory';
+import { retargetEditAssetHistory } from './projectAssetHistory';
 import { retargetMetadataHistory } from './projectMetadata';
 import type Database from 'better-sqlite3';
 import { getProjectIdentity } from './projectIdentity';
@@ -51,8 +51,7 @@ export function replaySessionHistory(
             : applyRedo(db, frame.edit);
         moveHistoryFrame(sessionId, frame, direction, next.edit);
         if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
-        if (frame.edit.kind === 'projectAsset')
-          retargetAssetHistory(db, sessionId, frame.edit.undo.id);
+        retargetEditAssetHistory(db, sessionId, next.edit);
         for (const scope of frame.scopeIds) {
           if (scope.startsWith('manuscript/')) retargetGeneration(db, sessionId, scope.slice(11));
         }

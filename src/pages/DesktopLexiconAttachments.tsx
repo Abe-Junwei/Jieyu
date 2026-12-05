@@ -1,3 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
+import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
+import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { useEffect, useRef, useState } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -23,7 +26,6 @@ export function DesktopLexiconAttachments(props: AttachmentProps) {
 
 function EntryAttachments(props: AttachmentProps) {
   const locale = useLocale();
-  const [rows, setRows] = useState<AttachmentRow[]>([]);
   const [error, setError] = useState(false);
   const [opened, setOpened] = useState<{ url: string; mime: string; name: string } | null>(null);
   const openRequest = useRef(0);
@@ -31,7 +33,6 @@ function EntryAttachments(props: AttachmentProps) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removal, setRemoval] = useState<'unknown' | 'removed' | null>(null);
-  const [revision, setRevision] = useState(0);
   const removingRef = useRef(false);
   const { sessionId, lexemeId, desktopCall } = props;
 
@@ -40,32 +41,20 @@ function EntryAttachments(props: AttachmentProps) {
     setRemoval(null);
   }, [lexemeId, sessionId]);
 
+  const listed = useQuery({
+    queryKey: [...desktopQueryKeys.assets(sessionId), 'lexemeAttachments', lexemeId],
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    queryFn: () => createDesktopClient({ desktopCall }).listAttachments(sessionId, lexemeId),
+  });
+  const rows: AttachmentRow[] = listed.data ?? [];
   useEffect(() => {
-    let cancelled = false;
+    openRequest.current += 1;
     setOpened(null);
     setOpenFailed(false);
-    void createDesktopClient({ desktopCall })
-      .listAttachments(sessionId, lexemeId)
-      .then((listed) => {
-        if (!cancelled) {
-          setRows(
-            listed.map((row) => ({
-              id: row.id,
-              assetExpectedRevision: row.assetExpectedRevision,
-              linkExpectedRevision: row.linkExpectedRevision,
-              displayName: row.displayName,
-              mimeType: row.mimeType,
-            })),
-          );
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [desktopCall, lexemeId, revision, sessionId]);
+  }, [listed.dataUpdatedAt]);
 
   useEffect(
     () => () => {
@@ -115,16 +104,16 @@ function EntryAttachments(props: AttachmentProps) {
         assetExpectedRevision: expected.assetExpectedRevision,
         linkExpectedRevision: expected.linkExpectedRevision,
       })
-      .then(() => {
+      .then(async () => {
         setPendingId(null);
         setRemoval('removed');
-        setRevision((current) => current + 1);
+        await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
       })
       .catch(() => {
         setPendingId(null);
         setRemoval(null);
         setError(true);
-        setRevision((current) => current + 1);
+        void listed.refetch();
       })
       .finally(() => {
         removingRef.current = false;
@@ -147,14 +136,14 @@ function EntryAttachments(props: AttachmentProps) {
           operationId: crypto.randomUUID(),
         }),
       )
-      .then(() => setRevision((current) => current + 1))
+      .then(() => emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId }))
       .catch(() => setError(true));
   };
 
   return (
     <section aria-label={t(locale, 'workspace.lexicon.attachments.title')}>
       <h2>{t(locale, 'workspace.lexicon.attachments.title')}</h2>
-      {error ? (
+      {error || listed.isError ? (
         <p role="alert">{t(locale, 'workspace.lexicon.attachments.error.generic')}</p>
       ) : null}
       {openFailed ? (

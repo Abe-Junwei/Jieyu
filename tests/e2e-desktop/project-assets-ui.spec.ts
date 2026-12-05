@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
@@ -217,11 +218,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(info).toBeVisible();
       const bounds = await info.boundingBox();
       expect(bounds!.height).toBeLessThanOrEqual(640 * 0.85 + 1);
-      expect(
-        await info
-          .locator('.dialog-body')
-          .evaluate((body) => body.scrollHeight > body.clientHeight),
-      ).toBe(true);
+      await expect(
+        info.getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ }),
+      ).toHaveValue('Reviewed plate');
+      await expect
+        .poll(() =>
+          info.locator('.dialog-body').evaluate((body) => body.scrollHeight > body.clientHeight),
+        )
+        .toBe(true);
       const footer = await info.locator('.dialog-footer').boundingBox();
       expect(footer!.y + footer!.height).toBeLessThanOrEqual(640);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -282,6 +286,74 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .getByRole('button', { name: /^(Close|关闭)$/ })
         .last()
         .click();
+      const documentAsset = (
+        await desktopCall<AssetSnapshot['asset'][]>(page, sessionAfter, 'assets.list', {
+          query: 'Synthetic document',
+        })
+      )[0]!;
+      const managed = join(
+        folder,
+        'attachments',
+        'objects',
+        createHash('sha256').update('Synthetic document content').digest('hex'),
+      );
+      rmSync(managed);
+      await page.getByRole('button', { name: 'Synthetic document', exact: true }).click();
+      await stubFolderDialog(app, note);
+      await documentPreview
+        .getByRole('button', { name: /^(Reconnect original file|重连原内容文件)$/ })
+        .click();
+      const reconnect = page.getByRole('dialog', {
+        name: /^(Reconnect original file|重连原内容文件)$/,
+      });
+      await expect(reconnect.getByText('Synthetic document', { exact: true })).toBeVisible();
+      await dismissNotices();
+      await page.screenshot({
+        path: test.info().outputPath(`${locale}-reconnect.png`),
+        animations: 'disabled',
+      });
+      await reconnect
+        .getByRole('button', { name: /^(Reconnect original file|重连原内容文件)$/ })
+        .click();
+      await expect(reconnect).toHaveCount(0);
+      expect(readFileSync(managed, 'utf8')).toBe('Synthetic document content');
+      const documentCard = () =>
+        page
+          .locator('.desktop-asset-item')
+          .filter({ has: page.getByRole('button', { name: 'Synthetic document', exact: true }) });
+      const menu = async (name: RegExp) => {
+        await documentCard()
+          .getByRole('button', { name: /^(Asset actions:|资料操作：)/ })
+          .click();
+        await page.getByRole('menuitem', { name }).click();
+      };
+      await menu(/^(Move to deleted|移入已删除)$/);
+      const deletion = page.getByRole('dialog', { name: /^(Move to deleted|移入已删除)$/ });
+      await expect(deletion.getByText('Synthetic document', { exact: true })).toBeVisible();
+      await dismissNotices();
+      await page.screenshot({
+        path: test.info().outputPath(`${locale}-delete.png`),
+        animations: 'disabled',
+      });
+      await deletion.getByRole('button', { name: /^(Move to deleted|移入已删除)$/ }).click();
+      await expect(deletion).toHaveCount(0);
+      await expect(documentCard()).toHaveCount(0);
+      await page.getByRole('button', { name: /^(Deleted assets|已删除资料)$/ }).click();
+      await expect(documentCard()).toBeVisible();
+      await menu(/^(Restore asset|恢复资料)$/);
+      const restore = page.getByRole('dialog', { name: /^(Restore asset|恢复资料)$/ });
+      await restore.getByRole('button', { name: /^(Restore asset|恢复资料)$/ }).click();
+      await expect(restore).toHaveCount(0);
+      await expect(documentCard()).toHaveCount(0);
+      await page.getByRole('button', { name: /^(Back to active assets|返回现有资料)$/ }).click();
+      await expect(documentCard()).toBeVisible();
+      expect(
+        (
+          await desktopCall<AssetSnapshot>(page, sessionAfter, 'assets.get', {
+            assetId: documentAsset.id,
+          })
+        ).asset.deleted_at,
+      ).toBeNull();
     } finally {
       await app.close();
       rmSync(root, { recursive: true, force: true });

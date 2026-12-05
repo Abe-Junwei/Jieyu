@@ -21,6 +21,7 @@ export interface AssetTargetView {
   endMs: number | null;
 }
 export interface AssetTargetSearch {
+  targetId?: string;
   kind: AssetTarget['kind'];
   query: string;
   offset: number;
@@ -85,6 +86,13 @@ export function resolveAssetTarget(db: Sqlite, target: AssetTarget): AssetTarget
 }
 export function searchAssetTargets(db: Sqlite, input: AssetTargetSearch) {
   return db.transaction(() => {
+    if (input.targetId !== undefined)
+      return {
+        next: null,
+        entries: [resolveAssetTarget(db, { kind: input.kind, id: input.targetId })].filter(
+          (row) => row.available,
+        ),
+      };
     const page = searchReferenceCandidates(db, [input.kind], input);
     return {
       next: page.next,

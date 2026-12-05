@@ -1,6 +1,50 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.assets.splitAllocation': 'Allocate asset associations',
+  'app.assets.mergeAllocation': 'Reconcile asset association notes',
+  'app.assets.allocationHint':
+    'Confirm where each association belongs. Descendants that keep their identity retain their associations. Cancelling leaves the units unchanged.',
+  'app.assets.allocate.left': 'Associate with left part',
+  'app.assets.allocate.right': 'Associate with right part',
+  'app.assets.allocate.both': 'Associate with both parts',
+  'app.assets.showMore': 'Show more',
+  'app.assets.reconnected': 'File reconnected. Asset information and associations are kept.',
+  'app.assets.reconnect': 'Reconnect original file',
+  'app.assets.reconnectHint':
+    'Only identical content can restore the managed copy. Asset information and associations are kept. Different content must be imported separately.',
+  'app.assets.reconnectFailed':
+    'The file could not be reconnected. Verify identical content and that the asset has not changed. The original record is kept.',
+  'app.assets.selectExisting': 'Select existing asset',
+  'app.assets.cleanupUnknown':
+    'Cleanup is unresolved and the asset identity is retained. You may close this dialog. Do not restore or purge again until the recorded operation is resolved.',
+  'app.assets.acknowledgeReminder': 'Acknowledge reminder',
+  'app.assets.activeAssets': 'Back to active assets',
+  'app.assets.deletedAssets': 'Deleted assets',
+  'app.assets.retainUntil': 'Retained until',
+  'app.assets.purgeAfter': 'Earliest purge time',
+  'app.assets.deleteReferenced':
+    'Usage remains. Unlink or replace it first; the asset and file are kept.',
+  'app.assets.life.delete': 'Move to deleted',
+  'app.assets.life.restore': 'Restore asset',
+  'app.assets.life.purge': 'Permanently purge',
+  'app.assets.life.reminder': 'Review retention reminder',
+  'app.assets.life.deleteHint':
+    'The asset is retained for at least 90 days. Purging also requires at least seven days after an actual reminder and all file protection checks.',
+  'app.assets.life.restoreHint': 'Restore the asset with its file and information.',
+  'app.assets.life.purgeHint':
+    'This cannot be undone. Content shared with other assets is kept; only this asset record is removed.',
+  'app.assets.life.reminderHint':
+    'This asset is in its retention reminder window. Acknowledging records the actual reminder time; purging can only be requested at least seven days later.',
+  'app.assets.block.active': 'The asset is active.',
+  'app.assets.block.unreminded': 'A retention reminder has not been acknowledged.',
+  'app.assets.block.retention': 'The retention or reminder waiting period has not ended.',
+  'app.assets.block.referenced': 'Actual usage remains.',
+  'app.assets.block.history': 'Undo or redo history holds this asset.',
+  'app.assets.block.pinned': 'A read or preview holds this file.',
+  'app.assets.block.unresolved': 'File cleanup is unresolved.',
+  'app.assets.block.held': 'The shared file remains protected.',
+
   'app.assets.associateMenu': 'Associate with object…',
   'app.assets.editAssociations': 'Edit associations…',
   'app.assets.associate': 'Associate asset',

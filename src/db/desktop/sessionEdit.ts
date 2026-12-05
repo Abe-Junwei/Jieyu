@@ -1,4 +1,5 @@
-import { replayAssetChange, retargetAssetHistory, type AssetUndo } from './projectAssetHistory';
+import { redoAssetAllocationPlan } from './projectAssetAllocation';
+import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './projectAssetHistory';
 import { bindAssetHistoryHolds } from './projectAssetReferences';
 import { assetFileOf } from './projectAssets';
 import { replayManuscriptCreation, type ManuscriptCreationUndo } from './manuscriptCreationHistory';
@@ -16,6 +17,7 @@ import {
   clearHistory,
   withHistoryTransaction,
   type HistoryBook as Book,
+  type HistoryScope,
 } from './sessionHistory';
 import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
@@ -145,8 +147,16 @@ bindAssetHistoryHolds((file) => {
           )
             return true;
         }
-        if (frame.edit.kind !== 'projectAsset') continue;
-        for (const value of [frame.edit.undo.before, frame.edit.undo.after]) {
+        const assets =
+          frame.edit.kind === 'projectAsset'
+            ? [frame.edit.undo.before, frame.edit.undo.after]
+            : frame.edit.kind === 'split' || frame.edit.kind === 'merge'
+              ? (frame.edit.undo.assetAllocations ?? []).flatMap((item) => [
+                  item.before,
+                  item.after,
+                ])
+              : [];
+        for (const value of assets) {
           if (!value) continue;
           const held = assetFileOf(value.asset);
           if (held.kind === file.kind && held.id === file.id) return true;
@@ -354,7 +364,14 @@ function manuscriptOf(edit: SessionEdit): string {
 export function rememberSessionEdit(sessionId: string, edit: SessionEdit): void {
   if (activeSessionId !== sessionId) return;
   const manuscriptId = manuscriptOf(edit);
-  rememberHistoryFrame(sessionId, edit, [manuscriptScope(manuscriptId)], {
+  const scopes: HistoryScope[] = [manuscriptScope(manuscriptId)];
+  if (
+    (edit.kind === 'split' || edit.kind === 'merge') &&
+    (edit.undo.assetAllocations?.length ?? 0) > 0
+  ) {
+    scopes.push(...(edit.undo.assetAllocations ?? []).flatMap((item) => item.scopeIds));
+  }
+  rememberHistoryFrame(sessionId, edit, scopes, {
     merge: (first, last) =>
       first.kind === 'text' &&
       last.kind === 'text' &&
@@ -405,7 +422,7 @@ export function undoSessionEdit(
     const undone = guarded(db, () => applyUndo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'undo');
     if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
-    if (frame.edit.kind === 'projectAsset') retargetAssetHistory(db, sessionId, frame.edit.undo.id);
+    retargetEditAssetHistory(db, sessionId, frame.edit);
     retargetGeneration(db, sessionId, manuscriptOf(frame.edit));
     return undone;
   });
@@ -423,7 +440,7 @@ export function redoSessionEdit(
     const next = guarded(db, () => applyRedo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'redo', next.edit);
     if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
-    if (frame.edit.kind === 'projectAsset') retargetAssetHistory(db, sessionId, frame.edit.undo.id);
+    retargetEditAssetHistory(db, sessionId, frame.edit);
     retargetGeneration(db, sessionId, manuscriptOf(next.edit));
     return next.value;
   });
@@ -865,6 +882,8 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
   try {
     const split = splitUnit(db, {
       unitId: undo.rootId,
+      assetAllocations: redoAssetAllocationPlan(db, undo.assetAllocations ?? []),
+      priorAssetAllocations: undo.assetAllocations ?? [],
       ...(undo.clearedAlignment
         ? { clearAlignment: true, baseline: splitTextPreview(db, undo.rootId).baseline }
         : {}),
@@ -895,6 +914,8 @@ function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit
   try {
     const merged = mergeUnits(db, {
       unitIds: undo.sources.map((side) => side.unit.id),
+      assetAllocations: redoAssetAllocationPlan(db, undo.assetAllocations ?? []),
+      priorAssetAllocations: undo.assetAllocations ?? [],
       keepId: undo.earlier.unit.id,
       removeId: undo.later.unit.id,
       operationId: undo.operationId,

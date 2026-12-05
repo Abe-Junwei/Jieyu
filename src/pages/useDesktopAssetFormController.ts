@@ -34,6 +34,9 @@ export function useDesktopAssetFormController(
     accessText: null,
   };
   const [fields, setFields] = useState(initial);
+  const [association, setAssociation] = useState(
+    source.kind === 'import' ? (source.association ?? null) : null,
+  );
   const [baseline, setBaseline] = useState(initial);
   const [snapshot, setSnapshot] = useState<AssetSnapshot | null>(null);
   const [reuse, setReuse] = useState<string | null>(
@@ -61,7 +64,7 @@ export function useDesktopAssetFormController(
     setFailed(false);
   };
   const load = async () => {
-    if (source.kind !== 'edit' || pending.current) return;
+    if (source.kind === 'import' || pending.current) return;
     pending.current = true;
     setBusy(true);
     setLoadFailed(false);
@@ -82,7 +85,7 @@ export function useDesktopAssetFormController(
       live.current = false;
       // StrictMode replays setup/cleanup before the component really leaves.
       queueMicrotask(() => {
-        if (!live.current && source.kind === 'import' && !keepCandidate.current)
+        if (!live.current && source.kind !== 'edit' && !keepCandidate.current)
           void client.cancelAssetImport(sessionId, source.candidate.candidateId).catch(() => {
             /* Session cleanup removes stale candidates. */
           });
@@ -91,7 +94,7 @@ export function useDesktopAssetFormController(
     // Keyed by session and candidate/asset; refresh never replaces an unsaved draft.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const dirty = source.kind === 'import' || JSON.stringify(fields) !== JSON.stringify(baseline);
+  const dirty = source.kind !== 'edit' || JSON.stringify(fields) !== JSON.stringify(baseline);
   const blocker = useBlocker(dirty || busy || unknown);
   useEffect(() => {
     if (blocker.state === 'blocked' && !unknown && !busy) setLeaving(true);
@@ -122,16 +125,21 @@ export function useDesktopAssetFormController(
     if (blocker.state === 'blocked') blocker.proceed();
     const saved = attempt.current;
     const successKey =
-      saved?.kind === 'assets.import' && saved.payload.choice.kind === 'reuse'
-        ? 'app.assets.reused'
-        : 'app.metadata.saved';
+      saved?.kind === 'assets.reconnect'
+        ? 'app.assets.reconnected'
+        : saved?.kind === 'assets.import' && saved.payload.choice.kind === 'reuse'
+          ? 'app.assets.reused'
+          : 'app.metadata.saved';
     showToast(
       t(locale, refreshed ? successKey : 'app.workspace.refreshAfterWrite'),
       refreshed ? 'success' : 'warning',
     );
   };
   const inspect = async (saved: AssetFormAttempt) => {
-    const result = await client.inspectAssetEdit(sessionId, saved);
+    const result = await client.inspectAssetEdit(sessionId, {
+      ...saved,
+      kind: saved.kind === 'assets.reconnect' ? 'assets.import' : saved.kind,
+    });
     if (!current()) return;
     if (result.status === 'committed') await complete();
     else if (result.status === 'not-submitted') {
@@ -152,8 +160,8 @@ export function useDesktopAssetFormController(
     } else setUnknown(true);
   };
   const save = async () => {
-    if (pending.current || unknown || conflict || (source.kind === 'edit' && !snapshot)) return;
-    if (!reuse && !fields.displayName.trim()) {
+    if (pending.current || unknown || conflict || (source.kind !== 'import' && !snapshot)) return;
+    if (source.kind !== 'reconnect' && !reuse && !fields.displayName.trim()) {
       setValidationAttempt((value) => value + 1);
       setLeaving(false);
       return;
@@ -162,7 +170,12 @@ export function useDesktopAssetFormController(
       onClose();
       return;
     }
-    const saved = buildAssetFormAttempt(source, snapshot, fields, reuse);
+    const saved = buildAssetFormAttempt(
+      source.kind === 'import' ? { ...source, association } : source,
+      snapshot,
+      fields,
+      reuse,
+    );
     attempt.current = saved;
     keepCandidate.current = true;
     pending.current = true;
@@ -172,6 +185,8 @@ export function useDesktopAssetFormController(
     try {
       if (saved.kind === 'assets.import')
         await client.importProjectAsset(sessionId, saved.payload, saved.operationId);
+      else if (saved.kind === 'assets.reconnect')
+        await client.reconnectProjectAsset(sessionId, saved.payload, saved.operationId);
       else await client.patchProjectAsset(sessionId, saved.payload, saved.operationId);
       if (current()) await complete();
     } catch {
@@ -203,6 +218,8 @@ export function useDesktopAssetFormController(
   return {
     fields,
     setFields,
+    association,
+    setAssociation,
     snapshot,
     reuse,
     setReuse,

@@ -23,6 +23,8 @@ import {
 import { openProject, readExistingProjectIdentity } from './openProject';
 import { assetFileProtected, withAssetFileSnapshot } from './projectAssetReferences';
 import { finishMediaCleanup } from './mediaCleanup';
+import type { AssetCatalogItem } from './projectAssetContent';
+import type { readAssetUses } from './projectAssetAssociations';
 import type { historyState } from './sessionHistory';
 
 const roots: string[] = [];
@@ -379,7 +381,37 @@ it('uses all 13 reviewed reverse indexes with 10000 assets and 40000 links', () 
       .prepare("SELECT COUNT(*) AS n FROM project_asset_links WHERE asset_id LIKE 'bulk-%'")
       .get(),
   ).toEqual({ n: 40000 });
-});
+  const timings: Record<string, number[]> = { catalog: [], uses: [] };
+  for (let run = 0; run < 5; run++) {
+    const started = performance.now();
+    const rows = f.call<AssetCatalogItem[]>('assets.catalog', { query: 'bulk-' });
+    timings.catalog!.push(performance.now() - started);
+    expect(rows).toHaveLength(10000);
+    expect(rows.every((row) => row.content.status === 'present')).toBe(true);
+  }
+  const insertUnit = f.db.prepare(
+    'INSERT INTO units(id,layer_id,sort_order,created_at,updated_at) VALUES (?,?,?,?,?)',
+  );
+  const insertText = f.db.prepare(
+    "INSERT INTO unit_texts(id,unit_id,layer_id,role,body,updated_at) VALUES (?,?,?,'transcription',?,?)",
+  );
+  f.db.transaction(() => {
+    for (let i = 0; i < 1000; i++) {
+      const id = `fanout-unit-${i}`;
+      insertUnit.run(id, layer.id, i + 1, now, now);
+      insertText.run(`${id}-text`, id, layer.id, `Fanout ${i}`, now);
+      inserts[2]!.run(`fanout-link-${i}`, 'bulk-9999', id, now, now);
+    }
+  })();
+  for (let run = 0; run < 5; run++) {
+    const started = performance.now();
+    const uses = f.call<ReturnType<typeof readAssetUses>>('assets.uses', { assetId: 'bulk-9999' });
+    timings.uses!.push(performance.now() - started);
+    expect(uses.entries).toHaveLength(1004);
+    expect(uses.protection.otherAssets).toBe(10000);
+  }
+  process.stdout.write(`project assets scale timings ms ${JSON.stringify(timings)}\n`);
+}, 30_000);
 
 it.each([
   [

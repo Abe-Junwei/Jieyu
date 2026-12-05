@@ -20,12 +20,14 @@ export function DesktopAssetPreview({
   item,
   onClose,
   onInfo,
+  onReconnect,
 }: {
   host: DesktopReadHost;
   sessionId: string;
   item: AssetCatalogItem;
   onClose: () => void;
   onInfo: () => void;
+  onReconnect?: () => void;
 }) {
   const locale = useLocale();
   const model = useDesktopAssetPreviewController(host, sessionId, item.asset.id);
@@ -51,6 +53,9 @@ export function DesktopAssetPreview({
       footer={
         <>
           <PanelButton onClick={onClose}>{t(locale, 'app.dashboard.close')}</PanelButton>
+          {onReconnect && (content?.status === 'missing' || content?.status === 'corrupt') && (
+            <PanelButton onClick={onReconnect}>{t(locale, 'app.assets.reconnect')}</PanelButton>
+          )}
           <PanelButton variant="primary" onClick={onInfo}>
             {t(locale, 'app.assets.info')}
           </PanelButton>

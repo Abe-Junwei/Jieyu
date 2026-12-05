@@ -1,3 +1,7 @@
+import { DesktopAssetReconnect } from './DesktopAssetReconnect';
+import { assetMenuItems } from './desktopAssetMenu';
+import { DesktopAssetLifecycleDialog } from './DesktopAssetLifecycleDialog';
+import type { AssetLifecycleAction } from './useDesktopAssetLifecycleController';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -25,7 +29,13 @@ export function DesktopProjectAssets({
   onView: (value: ProjectContentView) => void;
 }) {
   const locale = useLocale();
-  const model = useDesktopProjectAssetsController(host, sessionId);
+  const [repair, setRepair] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState(false);
+  const [lifecycle, setLifecycle] = useState<{
+    assetId: string;
+    action: AssetLifecycleAction;
+  } | null>(null);
+  const model = useDesktopProjectAssetsController(host, sessionId, deleted);
   const search = useRef<HTMLInputElement>(null);
   const collection = useRef<HTMLDivElement>(null);
   const anchor = useRef<string | null>(null);
@@ -53,7 +63,20 @@ export function DesktopProjectAssets({
   };
   return (
     <>
+      {model.reminders.data
+        ?.filter((asset) => asset.reminder_shown_at === null)
+        .map((asset) => (
+          <PanelButton
+            key={asset.id}
+            onClick={() => setLifecycle({ assetId: asset.id, action: 'reminder' })}
+          >
+            {t(locale, 'app.assets.life.reminder')} · {asset.display_name}
+          </PanelButton>
+        ))}
       <div className="dashboard-toolbar">
+        <PanelButton onClick={() => setDeleted(!deleted)}>
+          {t(locale, deleted ? 'app.assets.activeAssets' : 'app.assets.deletedAssets')}
+        </PanelButton>
         <div className="dashboard-search">
           <JieyuIcon name="Search" />
           <input
@@ -112,8 +135,11 @@ export function DesktopProjectAssets({
         </div>
         <PanelButton
           variant="primary"
-          disabled={model.choosing || !host.chooseProjectAsset}
-          onClick={() => void model.choose()}
+          disabled={deleted || model.choosing || !host.chooseProjectAsset}
+          onClick={() => {
+            setRepair(null);
+            void model.choose();
+          }}
         >
           {t(locale, model.choosing ? 'app.assets.copying' : 'app.assets.import')}
         </PanelButton>
@@ -169,28 +195,15 @@ export function DesktopProjectAssets({
           x={menu.x}
           y={menu.y}
           onClose={() => setMenu(null)}
-          items={[
-            {
-              label: t(locale, 'app.assets.preview'),
-              onClick: () => setOpened({ item: menuItem, mode: 'preview' }),
-            },
-            {
-              label: t(locale, 'app.assets.info'),
-              onClick: () => setOpened({ item: menuItem, mode: 'info' }),
-            },
-            {
-              label: t(locale, 'app.assets.uses'),
-              onClick: () => setOpened({ item: menuItem, mode: 'uses' }),
-            },
-            {
-              label: t(locale, 'app.assets.associateMenu'),
-              onClick: () => setOpened({ item: menuItem, mode: 'associate' }),
-            },
-            {
-              label: t(locale, 'app.assets.editAssociations'),
-              onClick: () => setOpened({ item: menuItem, mode: 'manage' }),
-            },
-          ]}
+          items={assetMenuItems(
+            deleted,
+            locale,
+            (mode) => setOpened({ item: menuItem, mode }),
+            (action) => setLifecycle({ assetId: menuItem.asset.id, action }),
+            menuItem.asset.retain_until !== null &&
+              Date.parse(menuItem.asset.retain_until) <= Date.now() + 7 * 86400000,
+            menuItem.content.status === 'unresolved',
+          )}
         />
       )}
       {opened?.mode === 'preview' && (
@@ -200,6 +213,11 @@ export function DesktopProjectAssets({
           item={opened.item}
           onClose={() => setOpened(null)}
           onInfo={() => setOpened({ ...opened, mode: 'info' })}
+          onReconnect={() => {
+            setRepair(opened.item.asset.id);
+            setOpened(null);
+            void model.choose();
+          }}
         />
       )}
       {opened?.mode === 'info' && (
@@ -221,7 +239,27 @@ export function DesktopProjectAssets({
           onClose={() => setOpened(null)}
         />
       )}
-      {model.candidate && (
+      {lifecycle && (
+        <DesktopAssetLifecycleDialog
+          key={`${lifecycle.assetId}/${lifecycle.action}`}
+          {...{ host, sessionId }}
+          {...lifecycle}
+          onClose={() => setLifecycle(null)}
+          onUses={() => {
+            const item = model.items.find((row) => row.asset.id === lifecycle.assetId);
+            setLifecycle(null);
+            if (item) setOpened({ item, mode: 'uses' });
+          }}
+        />
+      )}
+      {model.candidate && repair && (
+        <DesktopAssetReconnect
+          {...{ host, sessionId }}
+          source={{ kind: 'reconnect', candidate: model.candidate, assetId: repair }}
+          onClose={model.closeImport}
+        />
+      )}
+      {model.candidate && !repair && (
         <DesktopAssetForm
           key={model.candidate.candidateId}
           {...{ host, sessionId }}

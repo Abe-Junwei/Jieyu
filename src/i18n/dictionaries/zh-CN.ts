@@ -1,6 +1,48 @@
 import type { DictKey } from '../dictKeys';
 
 export const zhCNDictionary = {
+  'app.assets.splitAllocation': '分配资料关联',
+  'app.assets.mergeAllocation': '合并资料关联备注',
+  'app.assets.allocationHint':
+    '请确认每条关联的去向。身份未变的子段保留原关联；取消不会拆分或合并语段。',
+  'app.assets.allocate.left': '关联到左段',
+  'app.assets.allocate.right': '关联到右段',
+  'app.assets.allocate.both': '关联到两段',
+  'app.assets.showMore': '显示更多',
+  'app.assets.reconnected': '文件已重连，资料信息与关联保留。',
+  'app.assets.reconnect': '重连原内容文件',
+  'app.assets.reconnectHint':
+    '仅内容完全相同的文件可恢复托管副本，资料信息与关联保留。不同内容请另行导入。',
+  'app.assets.reconnectFailed':
+    '重连未成功。请确认文件内容完全相同、资料未被修改；原资料记录保留。',
+  'app.assets.selectExisting': '选择已有资料',
+  'app.assets.cleanupUnknown':
+    '清除结果尚未确认，资料身份已保留。可以关闭此提示；核查原操作前不能恢复或再次清除。',
+  'app.assets.acknowledgeReminder': '确认已阅提醒',
+  'app.assets.activeAssets': '返回现有资料',
+  'app.assets.deletedAssets': '已删除资料',
+  'app.assets.retainUntil': '保留至',
+  'app.assets.purgeAfter': '最早可清除时间',
+  'app.assets.deleteReferenced': '仍有使用位置，请先解除或替换；资料与文件未删除。',
+  'app.assets.life.delete': '移入已删除',
+  'app.assets.life.restore': '恢复资料',
+  'app.assets.life.purge': '永久清除',
+  'app.assets.life.reminder': '查看保留期提醒',
+  'app.assets.life.deleteHint':
+    '资料至少保留90天；永久清除还需实际提醒后至少7天，并核查全部文件保护。',
+  'app.assets.life.restoreHint': '恢复资料并保留文件及原有信息。',
+  'app.assets.life.purgeHint': '此操作不可撤销。共享内容仍被其他资料使用时，只移除此资料记录。',
+  'app.assets.life.reminderHint':
+    '此资料已进入保留期提醒窗口。确认已阅会记录本次实际提醒时间；至少7天后才可申请永久清除。',
+  'app.assets.block.active': '资料尚未删除。',
+  'app.assets.block.unreminded': '尚未实际展示并确认保留期提醒。',
+  'app.assets.block.retention': '保留或提醒等待期尚未结束。',
+  'app.assets.block.referenced': '仍有实际使用位置。',
+  'app.assets.block.history': '撤销或重做历史仍持有此资料。',
+  'app.assets.block.pinned': '读取或预览仍持有此文件。',
+  'app.assets.block.unresolved': '文件清理结果尚未确定。',
+  'app.assets.block.held': '共享文件仍受保护。',
+
   'app.assets.associateMenu': '关联到对象…',
   'app.assets.editAssociations': '编辑关联…',
   'app.assets.associate': '关联资料',

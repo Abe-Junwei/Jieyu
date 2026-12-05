@@ -28,14 +28,15 @@ export function DesktopAssetForm({
 }: {
   host: DesktopReadHost;
   sessionId: string;
-  source: AssetFormSource;
+  source: Exclude<AssetFormSource, { kind: 'reconnect' }>;
   item?: AssetCatalogItem;
   onClose: () => void;
 }) {
   const locale = useLocale();
   const model = useDesktopAssetFormController(host, sessionId, source, onClose);
   const formRoot = useFormValidationFocus(model.validationAttempt);
-  const disabled = model.busy || model.unknown || model.conflict !== null;
+  const retained = model.snapshot !== null && model.snapshot.asset.deleted_at !== null;
+  const disabled = retained || model.busy || model.unknown || model.conflict !== null;
   const ready = source.kind === 'import' || model.snapshot !== null;
   return (
     <>
@@ -58,7 +59,7 @@ export function DesktopAssetForm({
             </PanelButton>
             <PanelButton
               variant="primary"
-              disabled={model.busy || !ready || model.conflict !== null}
+              disabled={retained || model.busy || !ready || model.conflict !== null}
               onClick={() => void (model.unknown ? model.check() : model.save())}
             >
               {t(
@@ -149,6 +150,34 @@ export function DesktopAssetForm({
         {model.invalid && !model.fields.displayName.trim() && (
           <p role="alert">{t(locale, 'app.assets.nameRequired')}</p>
         )}
+        {source.kind === 'import' &&
+          model.association &&
+          (['purposeNote', 'additionalRestriction'] as const).map((field) => (
+            <FormField
+              key={field}
+              label={t(locale, `app.assets.${field}`)}
+              htmlFor={`import-${field}`}
+            >
+              <input
+                id={`import-${field}`}
+                disabled={model.busy || model.unknown}
+                value={model.association?.information[field] ?? ''}
+                onChange={(event) =>
+                  model.setAssociation((current) =>
+                    current
+                      ? {
+                          ...current,
+                          information: {
+                            ...current.information,
+                            [field]: event.target.value.trim() ? event.target.value : null,
+                          },
+                        }
+                      : null,
+                  )
+                }
+              />
+            </FormField>
+          ))}
         {model.failed && <p role="alert">{t(locale, 'app.assets.saveFailed')}</p>}
         {model.unknown && <p role="alert">{t(locale, 'app.metadata.unknown')}</p>}
         {model.conflict && (

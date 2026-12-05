@@ -1,5 +1,7 @@
+import { DesktopAssetTargetRoute } from './DesktopAssetTargetRoute';
+import { DesktopObjectAssets } from './DesktopObjectAssets';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { DesktopCreationHistoryEntry } from '../components/desktop/DesktopCreationHistoryEntry';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
@@ -31,7 +33,12 @@ export function DesktopDashboardPage({
   const locale = useLocale();
   const model = useDesktopDashboardController(host, sessionId);
   const data = model.overview.data;
-  const [tab, setTab] = useState<'manuscripts' | 'assets'>('manuscripts');
+  const [search] = useSearchParams();
+  const [tab, setTab] = useState<'manuscripts' | 'assets'>(
+    search.has('assetTarget') && featureFlags.desktopProjectAssetsV1Enabled
+      ? 'assets'
+      : 'manuscripts',
+  );
   const [info, setInfo] = useState<'project' | OverviewManuscript | null>(null);
   const [creating, setCreating] = useState(false);
   const title = data
@@ -59,6 +66,22 @@ export function DesktopDashboardPage({
       <header className="dashboard-header">
         <div className="dashboard-title-line">
           <h1>{title}</h1>
+          {data && (
+            <DesktopObjectAssets
+              compact
+              {...{ host, sessionId }}
+              target={{
+                target: { kind: 'project', id: data.project.id },
+                label: data.project.title,
+                context: {},
+                available: true,
+                manuscriptId: null,
+                layerId: null,
+                startMs: null,
+                endMs: null,
+              }}
+            />
+          )}
           <IconTipTrigger label={t(locale, 'app.workspace.details')}>
             <button
               className="icon-btn"
@@ -164,6 +187,14 @@ export function DesktopDashboardPage({
         <Link to="/desktop-project?manage=1">{t(locale, 'app.workspace.tools')}</Link>
         <DesktopCreationHistoryEntry host={host} onOpened={onOpened} />
       </footer>
+      {featureFlags.desktopProjectAssetsV1Enabled &&
+        search.get('assetTarget') === 'unit' &&
+        search.get('assetTargetId') && (
+          <DesktopAssetTargetRoute
+            {...{ host, sessionId }}
+            targetId={search.get('assetTargetId')!}
+          />
+        )}
       {info !== null && data && (
         <DesktopMetadataDialog
           key={info === 'project' ? data.project.id : info.id}
