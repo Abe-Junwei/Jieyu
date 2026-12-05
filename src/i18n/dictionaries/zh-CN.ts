@@ -311,6 +311,7 @@ export const zhCNDictionary = {
   'app.creation.loading': '正在读取语言目录…',
   'app.creation.catalogFailed': '语言目录暂不可用，已选语言保留。',
   'app.creation.empty': '未找到匹配语言',
+  'app.creation.confirmLanguages': '确认',
   'app.creation.more': '加载更多语言',
   'app.creation.varieties': '方言和土语',
   'app.creation.dialects': '方言',

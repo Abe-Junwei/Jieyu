@@ -704,6 +704,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const labels =
       locale === 'zh-CN'
         ? {
+            confirm: '确认',
             create: '创建项目',
             newProject: '新建项目',
             name: '项目名称（必填）',
@@ -722,6 +723,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             vernaculars: '土语：Local English',
           }
         : {
+            confirm: 'Confirm',
             create: 'Create project',
             newProject: 'New project',
             name: 'Project name (required)',
@@ -761,7 +763,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const picker = form.getByRole('combobox', { name: role, exact: true });
         await picker.fill(labels.language);
         await form.getByRole('option', { name: labels.language, exact: true }).click();
-        await picker.press('Escape');
+        const popup = form.locator('.creation-language-popover');
+        const confirm = popup.getByRole('button', { name: labels.confirm, exact: true });
+        const lastButton = popup.getByRole('button').last();
+        await expect(lastButton).toHaveText(labels.confirm);
+        await confirm.click();
+        await expect(popup).toHaveCount(0);
+        await expect(picker).toBeFocused();
       }
       const object = form.getByRole('region', { name: labels.object });
       const working = form.getByRole('region', { name: labels.working });

@@ -336,6 +336,7 @@ export const enUSDictionary = {
   'app.creation.loading': 'Loading languages…',
   'app.creation.catalogFailed': 'The language list is unavailable. Your selections are kept.',
   'app.creation.empty': 'No matching languages',
+  'app.creation.confirmLanguages': 'Confirm',
   'app.creation.more': 'Show more languages',
   'app.creation.varieties': 'Dialects and vernaculars',
   'app.creation.dialects': 'Dialects',

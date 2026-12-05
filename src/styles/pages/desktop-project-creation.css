@@ -197,13 +197,12 @@
 .creation-candidate-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
   padding: 8px 16px;
   border-top: 1px solid var(--border-soft);
 }
-.creation-candidate-actions > .panel-button--primary {
+.creation-candidate-confirm {
   margin-inline-start: auto;
 }
 .creation-full-path {

@@ -233,10 +233,20 @@ export function DesktopCreationLanguageField({
                 </PanelButton>
               )}
               {!catalog.busy && !catalog.failed && catalog.next !== null && (
-                <PanelButton variant="primary" onClick={() => void catalog.more()}>
+                <PanelButton onClick={() => void catalog.more()}>
                   {t(locale, 'app.creation.more')}
                 </PanelButton>
               )}
+              <PanelButton
+                className="creation-candidate-confirm"
+                variant="primary"
+                onClick={() => {
+                  input.current?.focus({ preventScroll: true });
+                  catalog.setOpen(false);
+                }}
+              >
+                {t(locale, 'app.creation.confirmLanguages')}
+              </PanelButton>
             </div>
           </div>
         )}
