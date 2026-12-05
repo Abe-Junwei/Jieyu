@@ -122,6 +122,7 @@ source_of_truth: decision-index
 - [0103：纸本田野笔记是唯一默认外观](./0103-paper-field-notes-is-the-only-appearance.md)
 - [0105：遮罩、暗色状态色点与系列墨色第 4 档](./0105-scrim-dark-status-dots-and-series-ink.md)
 - [0106：设计系统包放在仓库，Open Design 软链接读取](./0106-design-system-package-lives-in-repo.md)
+- [0162：根设计文件作为索引](./0162-compact-design-index.md)
 - [0107：动效时长、紧凑高度、时间轴选中底与 ⌘M](./0107-motion-compact-height-selection-and-shortcuts.md)
 - [0108：控件边界统一走 border-control 并守住 3:1 对比度](./0108-control-border-contrast-3-to-1.md)
 - [0104：字号、间距、阴影收敛，系列区分只用墨色](./0104-type-space-shadow-and-ink-only-series.md)
