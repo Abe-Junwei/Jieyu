@@ -1,7 +1,14 @@
 import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
 import { editHistory, rememberHistoryFrame, type HistoryScope } from './sessionHistory';
-import { assetFileOf, readAssetSnapshot, type AssetSnapshot } from './projectAssets';
+import {
+  assertAssetTarget,
+  assetLinkTarget,
+  assetFileOf,
+  readAssetSnapshot,
+  type AssetSnapshot,
+  type ProjectAssetLinkRow,
+} from './projectAssets';
 import { assertAssetFileReady, assetFileUsed } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetUndo {
@@ -12,10 +19,13 @@ export interface AssetUndo {
   lastRevision: number;
   affectsInformation: boolean;
 }
+function linkContent({ revision: _revision, updated_at: _time, ...link }: ProjectAssetLinkRow) {
+  return link;
+}
 function content(value: AssetSnapshot | null) {
   if (!value) return null;
   const { metadata_revision: _revision, updated_at: _time, ...asset } = value.asset;
-  return { asset, links: value.links.map(({ revision: _r, updated_at: _t, ...link }) => link) };
+  return { asset, links: value.links.map(linkContent) };
 }
 export function rememberAssetChange(
   db: Sqlite,
@@ -77,6 +87,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       editDigest('asset', { value: content(expected) })
   )
     throw new Error('asset undo is stale');
+  const liveLinks = new Map(current?.links.map((link) => [link.id, link]) ?? []);
   if (target) {
     const file = assetFileOf(target.asset);
     if (file.kind !== 'media') {
@@ -86,6 +97,12 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       );
     }
     assertAssetFileReady(db, file);
+    for (const link of target.links) {
+      const live = liveLinks.get(link.id),
+        desired = assetLinkTarget(link);
+      const prior = live === undefined ? undefined : assetLinkTarget(live);
+      if (prior?.kind !== desired.kind || prior?.id !== desired.id) assertAssetTarget(db, desired);
+    }
   }
   if (!target && current && assetFileUsed(db, assetFileOf(current.asset)))
     throw new Error('asset undo is stale');
@@ -109,7 +126,17 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
         ...keys.map((k) => row[k]),
       );
     for (const link of target.links) {
-      const saved = { ...link, revision, updated_at: now };
+      const live = liveLinks.get(link.id);
+      const unchanged =
+        live !== undefined &&
+        editDigest('assetLink', linkContent(live)) === editDigest('assetLink', linkContent(link));
+      const saved = {
+        ...link,
+        revision: unchanged
+          ? live.revision
+          : Math.max(revision, (live?.revision ?? -1) + 1, link.revision + 1),
+        updated_at: unchanged ? live.updated_at : now,
+      };
       const cols = Object.keys(saved) as (keyof typeof saved)[];
       db.prepare(`INSERT INTO project_asset_links (${cols}) VALUES (${cols.map(() => '?')})`).run(
         ...cols.map((k) => saved[k]),

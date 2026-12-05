@@ -112,3 +112,76 @@ export function assertUnitAssetsAllocated(db: Sqlite, unitIds: readonly string[]
     .get(...unitIds);
   if (linked !== undefined) throw new Error('unit asset links require allocation');
 }
+
+export type AssetTarget = { kind: 'project' | 'manuscript' | 'unit' | 'lexeme'; id: string };
+export interface AssetEdit {
+  assetId: string;
+  assetExpectedRevision: number;
+  operationId: string;
+}
+export interface AssetInformation {
+  displayName: string;
+  description: string | null;
+  sourceText: string | null;
+  licenseText: string | null;
+  accessText: string | null;
+}
+export interface AssetLinkInformation {
+  purposeNote: string | null;
+  additionalRestriction: string | null;
+}
+export type AssetPatch = AssetEdit & { patch: Partial<AssetInformation> };
+export type AssetLinkCreate = AssetEdit & {
+  target: AssetTarget;
+  information: AssetLinkInformation;
+};
+export type AssetLinkEdit = AssetEdit & { linkId: string; linkExpectedRevision: number };
+export type AssetLinkPatch = AssetLinkEdit & { patch: Partial<AssetLinkInformation> };
+export function getProjectAsset(db: Sqlite, assetId: string): AssetSnapshot {
+  const value = readAssetSnapshot(db, assetId);
+  if (!value) throw new Error('asset is missing');
+  return value;
+}
+export function listProjectAssets(
+  db: Sqlite,
+  input: { query: string; deleted: boolean },
+): ProjectAssetRow[] {
+  return db
+    .prepare(
+      `SELECT * FROM project_assets WHERE ${input.deleted ? 'deleted_at IS NOT NULL' : 'deleted_at IS NULL'}
+    AND instr(lower(display_name),lower(?))>0 ORDER BY updated_at DESC,id`,
+    )
+    .all(input.query) as ProjectAssetRow[];
+}
+export function assertAssetTarget(db: Sqlite, target: AssetTarget): void {
+  let row: unknown;
+  switch (target.kind) {
+    case 'project':
+      row = db.prepare('SELECT 1 FROM project WHERE id=?').get(target.id);
+      break;
+    case 'manuscript':
+      row = db
+        .prepare('SELECT 1 FROM manuscripts WHERE id=? AND deleted_at IS NULL')
+        .get(target.id);
+      break;
+    case 'unit':
+      row = db
+        .prepare(
+          `SELECT 1 FROM units u JOIN layers l ON l.id=u.layer_id JOIN manuscripts m ON m.id=l.manuscript_id
+      WHERE u.id=? AND l.deleted_at IS NULL AND m.deleted_at IS NULL`,
+        )
+        .get(target.id);
+      break;
+    case 'lexeme':
+      row = db.prepare("SELECT 1 FROM lexemes WHERE id=? AND kind='entry'").get(target.id);
+      break;
+  }
+  if (row === undefined) throw new Error('asset target is missing or unavailable');
+}
+export function assetLinkTarget(link: ProjectAssetLinkRow): AssetTarget {
+  if (link.project_id !== null) return { kind: 'project', id: link.project_id };
+  if (link.manuscript_id !== null) return { kind: 'manuscript', id: link.manuscript_id };
+  if (link.unit_id !== null) return { kind: 'unit', id: link.unit_id };
+  if (link.lexeme_id !== null) return { kind: 'lexeme', id: link.lexeme_id };
+  throw new Error('asset target is missing');
+}

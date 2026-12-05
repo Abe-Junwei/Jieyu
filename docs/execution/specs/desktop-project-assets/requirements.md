@@ -41,5 +41,5 @@ source_of_truth: desktop-project-assets-spec
 
 ## 5. P0技术与精稿入口
 
-[ADR-0158](../../../adr/0158-project-assets-format-and-file-publication.md)固定精确格式、来源原件登记、名称唯一真源及发布／清理／回执／历史合同；格式仍未切换；共享文件发布子步的产品实现与验证见design §7。导入来源原件的查看、保护与重连覆盖旧ProjectFileBrowser剩余职责，不搬目录或重复字节。
-[UI流程与节点](../../plans/desktop-1d2-project-assets-ui-flow-2026-12-05.md)为86帧已确认精稿，技术探针与静态检查不勾上文产品验收；用户2026-12-05已确认UI并授权继续，三件套升active进入A。
+[ADR-0158](../../../adr/0158-project-assets-format-and-file-publication.md)固定精确格式、来源原件登记、名称唯一真源及发布／清理／回执／历史合同；A已按冻结格式启用资料及保护；B补公开信息／关联操作，证据见design §8–9。导入来源原件的查看、保护与重连覆盖旧ProjectFileBrowser剩余职责，不搬目录或重复字节。
+[UI流程与节点](../../plans/desktop-1d2-project-assets-ui-flow-2026-12-05.md)为86帧已确认精稿，技术探针与静态检查不勾上文产品验收；用户2026-12-05已确认UI并授权继续，三件套保持active，按已确认顺序推进。

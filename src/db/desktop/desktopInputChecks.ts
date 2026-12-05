@@ -1,3 +1,10 @@
+import type {
+  AssetPatch,
+  AssetLinkInformation,
+  AssetLinkCreate,
+  AssetLinkEdit,
+  AssetLinkPatch,
+} from './projectAssets';
 import { parseCustomFieldReferences } from './customFieldValidation';
 import type { CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
@@ -63,4 +70,117 @@ export function checkCustomReferenceSearch(raw: Record<string, unknown>): Custom
     query: raw.query,
     offset: raw.offset === undefined ? 0 : Number(raw.offset),
   };
+}
+
+export function checkAssetId(raw: Record<string, unknown>): { assetId: string } {
+  assetKeys(raw, ['assetId']);
+  return { assetId: assetString(raw.assetId) };
+}
+function assetKeys(raw: Record<string, unknown>, allowed: readonly string[]): void {
+  if (Object.keys(raw).some((key) => !allowed.includes(key)))
+    throw new Error('unknown asset field');
+}
+function assetString(value: unknown): string {
+  if (typeof value !== 'string' || value.trim() === '' || value.includes('\0'))
+    throw new Error('asset string is invalid');
+  return value;
+}
+function assetRevision(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+    throw new Error('asset revision is invalid');
+  return value;
+}
+function assetBase(raw: Record<string, unknown>) {
+  return {
+    assetId: assetString(raw.assetId),
+    operationId: assetString(raw.operationId),
+    assetExpectedRevision: assetRevision(raw.assetExpectedRevision),
+  };
+}
+function assetObject(value: unknown): Record<string, unknown> {
+  if (!object(value)) throw new Error('asset object is invalid');
+  return value;
+}
+function assetText(value: unknown): string | null {
+  if (value === null) return null;
+  if (typeof value !== 'string' || value.includes('\0')) throw new Error('asset text is invalid');
+  return value.trim() === '' ? null : value;
+}
+export function checkAssetList(raw: Record<string, unknown>) {
+  assetKeys(raw, ['query', 'deleted']);
+  if (raw.query !== undefined && (typeof raw.query !== 'string' || raw.query.includes('\0')))
+    throw new Error('asset query is invalid');
+  if (raw.deleted !== undefined && typeof raw.deleted !== 'boolean')
+    throw new Error('asset deleted filter is invalid');
+  return { query: typeof raw.query === 'string' ? raw.query : '', deleted: raw.deleted === true };
+}
+export function checkAssetPatch(raw: Record<string, unknown>): AssetPatch {
+  assetKeys(raw, ['assetId', 'operationId', 'assetExpectedRevision', 'patch']);
+  const patch = assetObject(raw.patch);
+  assetKeys(patch, ['displayName', 'description', 'sourceText', 'licenseText', 'accessText']);
+  if (Object.keys(patch).length === 0) throw new Error('asset patch is empty');
+  const parsed: AssetPatch['patch'] = {};
+  if ('displayName' in patch) parsed.displayName = assetString(patch.displayName);
+  for (const key of ['description', 'sourceText', 'licenseText', 'accessText'] as const)
+    if (key in patch) parsed[key] = assetText(patch[key]);
+  return { ...assetBase(raw), patch: parsed };
+}
+function assetLinkInformation(value: unknown, partial: boolean): Partial<AssetLinkInformation> {
+  const raw = assetObject(value);
+  assetKeys(raw, ['purposeNote', 'additionalRestriction']);
+  if (partial && Object.keys(raw).length === 0) throw new Error('asset patch is empty');
+  const parsed: Partial<AssetLinkInformation> = {};
+  for (const key of ['purposeNote', 'additionalRestriction'] as const)
+    if (key in raw) parsed[key] = assetText(raw[key]);
+  return parsed;
+}
+export function checkAssetLink(raw: Record<string, unknown>): AssetLinkCreate {
+  assetKeys(raw, ['assetId', 'operationId', 'assetExpectedRevision', 'target', 'information']);
+  const target = assetObject(raw.target);
+  assetKeys(target, ['kind', 'id']);
+  if (
+    target.kind !== 'project' &&
+    target.kind !== 'manuscript' &&
+    target.kind !== 'unit' &&
+    target.kind !== 'lexeme'
+  )
+    throw new Error('asset target kind is invalid');
+  const information = assetLinkInformation(
+    raw.information === undefined ? {} : raw.information,
+    false,
+  );
+  return {
+    ...assetBase(raw),
+    target: { kind: target.kind, id: assetString(target.id) },
+    information: {
+      purposeNote: information.purposeNote ?? null,
+      additionalRestriction: information.additionalRestriction ?? null,
+    },
+  };
+}
+export function checkAssetUnlink(raw: Record<string, unknown>): AssetLinkEdit {
+  assetKeys(raw, [
+    'assetId',
+    'operationId',
+    'assetExpectedRevision',
+    'linkId',
+    'linkExpectedRevision',
+  ]);
+  return {
+    ...assetBase(raw),
+    linkId: assetString(raw.linkId),
+    linkExpectedRevision: assetRevision(raw.linkExpectedRevision),
+  };
+}
+export function checkAssetLinkPatch(raw: Record<string, unknown>): AssetLinkPatch {
+  assetKeys(raw, [
+    'assetId',
+    'operationId',
+    'assetExpectedRevision',
+    'linkId',
+    'linkExpectedRevision',
+    'patch',
+  ]);
+  const { patch, ...base } = raw;
+  return { ...checkAssetUnlink(base), patch: assetLinkInformation(patch, true) };
 }

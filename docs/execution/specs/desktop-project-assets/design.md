@@ -7,7 +7,7 @@ last_reviewed: 2026-12-05
 source_of_truth: desktop-project-assets-spec
 ---
 
-# Design — 1d-2（技术合同与流程精稿已确认，A实施中）
+# Design — 1d-2（技术合同与流程精稿已确认，A/B领域底座已交付，C待实施）
 
 ## 1. Research
 
@@ -26,7 +26,7 @@ source_of_truth: desktop-project-assets-spec
     objects/<sha256>          # 图片／文档／短录音等托管内容
     tmp/<随机UUID>         # 私有发布临时字节
 ```
-openProject／importRecordingFile／foreignImport／attachments／projectExchange／dailyBackup已有上述基础；sources来源身份行不等于每行一原件；unit_text_audios也是附件消费者。A批文件发布子步已将录音、来源文件与附件接到projectAssetFiles，使用唯一独占临时文件、完整hash校验及link不覆盖发布，失败只清理本次私有临时文件。后续格式／词条及保护切换仍待成组完成；已有复制后hash检测源变化，C批补完整回归，详见[实施方案](../../plans/desktop-1d2-project-assets-implementation-2026-12-05.md)。
+openProject／importRecordingFile／foreignImport／attachments／projectExchange／dailyBackup已有上述基础；sources来源身份行不等于每行一原件；unit_text_audios也是附件消费者。A批文件发布子步已将录音、来源文件与附件接到projectAssetFiles，使用唯一独占临时文件、完整hash校验及link不覆盖发布，失败只清理本次私有临时文件。格式／词条及保护已由A成组交付，见§8；已有复制后hash检测源变化，C批补完整回归，详见[实施方案](../../plans/desktop-1d2-project-assets-implementation-2026-12-05.md)。
 哈希物理布局是已选方案，不新增images/docs副本目录；文件类型展示由MIME/kind。波形／缩略图缓存按项目＋hash＋生成器版本放本机cache候选，不进必要项目载荷；导出显式外部位置，备份必须项目外。原EXIF等不静默修改；转码／裁剪等若将来做，另存派生及来源，不能覆盖原件。
 
 ## 3. 身份与关联合同
@@ -95,3 +95,15 @@ P0设计探针（规划提交55c8f82d）：12组通过；完整候选DDL hash为
 验证：桌面领域全套86文件／668项通过，保留1项仓库既有skip；最新资料／拆分／合并专项71项、来源／交换28项通过，包含13条索引SEARCH（1万资料／4万关联）、回执失败原子回滚、丢回复查证、后改／ABA拒绝、真实消费者阻断撤销、公开打开拒绝坏日期／保留状态且不改库。隐藏Electron默认关态3/3（口译录制清理、首次录音配置、词条真实图片打开→解除→字节留存→重开）；新UI门开启态词条同流程1/1。typecheck、定向ESLint、check:changed、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify通过；agent-evals:full 25/25。现有热点／规划路径WARN未扩白名单。未跑Windows／完整CI desktop-flow，B–E不销账。
 
 最后时间语义回归：解除／恢复关联只递增版本与关联时间，不改资料信息修改时间；资料／共享历史／口译持有26项专项通过，最新typecheck与定向ESLint通过。
+
+## 9. B批资料及关联操作
+
+复用A的SQLite事务、edit_receipts与projectAssetHistory，不增格式、依赖或历史栈。领域写入落projectAssetOperations.ts，资料与封闭目标读写类型沿projectAssets.ts，边界校验沿desktopInputChecks.ts；operationContract／desktopCall／client只注册及透传。此批不改界面，继续使用已确认的UI合同，资料库工作区留U。
+
+公开assets.get/list/patch/link/linkPatch/unlink：资料仅编辑显示名／说明／来源／许可／访问文本，关联仅编辑用途及追加限制，不能修改文件身份或既有关联目标。空白可选文本归NULL，非空内容保留原文。新增／修改关联检查当前项目目标、宿主层与文稿生命周期、词条entry类型及文件可用状态；解除只移链接。父资料版本与现存关联版本须同时匹配，已知操作号先返回原结果；与旧词条适配器共用assets.link／unlink回执语义，检查载荷时选择对应封闭验证器。
+
+修改同一资料影响的所有关联稿件共享项目／稿件frame；重放前再核新恢复的目标可用性；未改变的既有保留关系不视为新增。资料信息时间只随信息提交／撤销变化，关联改变只推进父版本及关联时间。无变化的提交保回执但不推进版本／历史；取消只读或不发请求，没有写入。字段基础限制与追加限制分别保留，清空追加不清基础，不推断自然语言许可宽严。
+
+B历史补充：信息编辑／撤销保留未改变关联的版本与时间，已有保留稿件关联也能撤销信息修改；新恢复关联则重新校验目标。发生关联内容变化时版本取大于当前／快照版本的值，不倒拨。
+
+B验证：先加真实入口回归确认缺少assets.patch时失败，再接公开操作；B专项18项、与共享历史及A资料回归合计38项通过，check:changed所选52项通过。桌面领域全套87文件／686项通过（1项仓库既有skip；其后新增保留关系回归及历史修订由最新专项覆盖）。隐藏Electron中英文真实预加载／IPC路径2/2：四目标建立、信息／关系修改、共享撤销、解除到零关联、重开信息保留。typecheck、定向ESLint、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify与agent-evals:smoke 7/7通过；格式保持A冻结记录，未加依赖、未开放新资料UI。

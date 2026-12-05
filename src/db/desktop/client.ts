@@ -1,3 +1,4 @@
+import type { AssetPatch, AssetLinkCreate, AssetLinkEdit, AssetLinkPatch } from './projectAssets';
 import type { CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
@@ -31,6 +32,10 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'assets.patch'
+  | 'assets.link'
+  | 'assets.linkPatch'
+  | 'assets.unlink'
   | 'attachments.publish'
   | 'attachments.removeLink'
   | 'layers.create'
@@ -72,6 +77,10 @@ type EditMethod =
   | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'assets.patch': 'assets.patch',
+  'assets.link': 'assets.link',
+  'assets.linkPatch': 'assets.link',
+  'assets.unlink': 'assets.unlink',
   'layers.create': 'layerCreate',
   'manuscripts.delete': 'manuscriptDelete',
   'notes.editUnits': 'notes',
@@ -158,6 +167,31 @@ export function createDesktopClient(bridge: DesktopBridge) {
     }
   }
   return {
+    getProjectAsset: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.get', { assetId }),
+    listProjectAssets: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
+      once(sessionId, 'assets.list', input),
+    patchProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetPatch, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.patch', { ...input }, operationId),
+    linkProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLinkCreate, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.link', { ...input }, operationId),
+    patchProjectAssetLink: (
+      sessionId: string,
+      input: Omit<AssetLinkPatch, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.linkPatch', { ...input }, operationId),
+    unlinkProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLinkEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.unlink', { ...input }, operationId),
+
     getMetadataLanguageUses: (
       sessionId: string,
       kind: 'project' | 'manuscript',

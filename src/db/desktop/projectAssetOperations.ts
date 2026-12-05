@@ -1,0 +1,140 @@
+import { randomUUID } from 'node:crypto';
+import type Database from 'better-sqlite3';
+import { withEditReceipt } from './editReceipts';
+import { rememberAssetChange } from './projectAssetHistory';
+import { assertAssetFileReady } from './projectAssetReferences';
+import {
+  getProjectAsset,
+  assetFileOf,
+  assertAssetTarget,
+  assetLinkTarget,
+  type AssetEdit,
+  type AssetPatch,
+  type AssetLinkCreate,
+  type AssetLinkEdit,
+  type AssetLinkPatch,
+  type AssetSnapshot,
+} from './projectAssets';
+type Sqlite = InstanceType<typeof Database>;
+function edit(
+  db: Sqlite,
+  sessionId: string,
+  kind: string,
+  input: AssetEdit,
+  apply: (before: AssetSnapshot) => boolean,
+): AssetSnapshot {
+  return withEditReceipt(
+    db,
+    { operationId: input.operationId, kind, payload: { ...input }, manuscriptId: () => null },
+    () => {
+      const before = getProjectAsset(db, input.assetId);
+      if (before.asset.deleted_at !== null) throw new Error('asset is deleted');
+      if (before.asset.metadata_revision !== input.assetExpectedRevision)
+        throw new Error('asset revision conflict');
+      if (apply(before)) {
+        db.prepare(
+          `UPDATE project_assets SET metadata_revision=metadata_revision+1,
+        updated_at=CASE WHEN ? THEN ? ELSE updated_at END WHERE id=?`,
+        ).run(kind === 'assets.patch' ? 1 : 0, new Date().toISOString(), input.assetId);
+        rememberAssetChange(db, sessionId, before, input.assetId);
+      }
+      return getProjectAsset(db, input.assetId);
+    },
+  );
+}
+export function patchProjectAsset(db: Sqlite, sessionId: string, input: AssetPatch): AssetSnapshot {
+  return edit(db, sessionId, 'assets.patch', input, (before) => {
+    assertAssetFileReady(db, assetFileOf(before.asset));
+    const fields = {
+      displayName: 'display_name',
+      description: 'description',
+      sourceText: 'source_text',
+      licenseText: 'license_text',
+      accessText: 'access_text',
+    } as const;
+    const keys = (Object.keys(input.patch) as (keyof typeof fields)[]).filter(
+      (key) => before.asset[fields[key]] !== input.patch[key],
+    );
+    if (keys.length === 0) return false;
+    db.prepare(`UPDATE project_assets SET ${keys.map((key) => `${fields[key]}=?`)} WHERE id=?`).run(
+      ...keys.map((key) => input.patch[key]!),
+      input.assetId,
+    );
+    return true;
+  });
+}
+export function linkProjectAsset(
+  db: Sqlite,
+  sessionId: string,
+  input: AssetLinkCreate,
+): AssetSnapshot {
+  return edit(db, sessionId, 'assets.link', input, (before) => {
+    assertAssetFileReady(db, assetFileOf(before.asset));
+    assertAssetTarget(db, input.target);
+    const column = {
+      project: 'project_id',
+      manuscript: 'manuscript_id',
+      unit: 'unit_id',
+      lexeme: 'lexeme_id',
+    }[input.target.kind];
+    if (
+      db
+        .prepare(`SELECT 1 FROM project_asset_links WHERE asset_id=? AND ${column}=?`)
+        .get(input.assetId, input.target.id) !== undefined
+    )
+      throw new Error('asset target is already linked');
+    const now = new Date().toISOString();
+    db.prepare(
+      `INSERT INTO project_asset_links(id,asset_id,${column},purpose_note,additional_restriction,created_at,updated_at) VALUES (?,?,?,?,?,?,?)`,
+    ).run(
+      randomUUID(),
+      input.assetId,
+      input.target.id,
+      input.information.purposeNote,
+      input.information.additionalRestriction,
+      now,
+      now,
+    );
+    return true;
+  });
+}
+function existingLink(before: AssetSnapshot, input: AssetLinkEdit) {
+  const link = before.links.find((row) => row.id === input.linkId);
+  if (!link) throw new Error('asset link is missing');
+  if (link.revision !== input.linkExpectedRevision) throw new Error('asset link revision conflict');
+  return link;
+}
+export function patchProjectAssetLink(
+  db: Sqlite,
+  sessionId: string,
+  input: AssetLinkPatch,
+): AssetSnapshot {
+  return edit(db, sessionId, 'assets.link', input, (before) => {
+    assertAssetFileReady(db, assetFileOf(before.asset));
+    const link = existingLink(before, input);
+    assertAssetTarget(db, assetLinkTarget(link));
+    const fields = {
+      purposeNote: 'purpose_note',
+      additionalRestriction: 'additional_restriction',
+    } as const;
+    const keys = (Object.keys(input.patch) as (keyof typeof fields)[]).filter(
+      (key) => link[fields[key]] !== input.patch[key],
+    );
+    if (keys.length === 0) return false;
+    db.prepare(
+      `UPDATE project_asset_links SET ${keys.map((key) => `${fields[key]}=?`)},revision=revision+1,updated_at=? WHERE id=?`,
+    ).run(...keys.map((key) => input.patch[key]!), new Date().toISOString(), input.linkId);
+    return true;
+  });
+}
+export function unlinkProjectAsset(
+  db: Sqlite,
+  sessionId: string,
+  input: AssetLinkEdit,
+): AssetSnapshot {
+  return edit(db, sessionId, 'assets.unlink', input, (before) => {
+    existingLink(before, input);
+    db.prepare('DELETE FROM project_asset_links WHERE id=?').run(input.linkId);
+    return true;
+  });
+}

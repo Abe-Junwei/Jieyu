@@ -1,4 +1,12 @@
-import { checkCustomReferenceSearch, checkAnnotationImportFields } from './desktopInputChecks';
+import type {
+  AssetSnapshot,
+  ProjectAssetRow,
+  AssetPatch,
+  AssetLinkCreate,
+  AssetLinkEdit,
+  AssetLinkPatch,
+} from './projectAssets';
+import * as inputChecks from './desktopInputChecks';
 import type { CustomReferencePage, CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
@@ -1559,6 +1567,8 @@ function historyRequest(input: Record<string, unknown>): HistoryRequest & { oper
 }
 
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'assets.patch',
+  'assets.link',
   'assets.import',
   'assets.unlink',
   'annotationImport',
@@ -2349,7 +2359,7 @@ function exchangeImport(input: Record<string, unknown>): {
     ...editOperationId(input),
     ...(input.configuration === undefined
       ? {}
-      : { configuration: checkAnnotationImportFields(input.configuration) }),
+      : { configuration: inputChecks.checkAnnotationImportFields(input.configuration) }),
     grantId: requiredString(input.grantId, 'grantId'),
     ...(rolesGrantId === undefined ? {} : { rolesGrantId }),
   };
@@ -2390,6 +2400,18 @@ export const desktopOperations = {
       workingLanguages: configuredMembers(input.workingLanguages),
     };
   }),
+  'assets.get': spec<'keep', { assetId: string }, AssetSnapshot>('keep', inputChecks.checkAssetId),
+  'assets.list': spec<'keep', { query: string; deleted: boolean }, ProjectAssetRow[]>(
+    'keep',
+    inputChecks.checkAssetList,
+  ),
+  'assets.patch': spec<'keep', AssetPatch, AssetSnapshot>('keep', inputChecks.checkAssetPatch),
+  'assets.link': spec<'keep', AssetLinkCreate, AssetSnapshot>('keep', inputChecks.checkAssetLink),
+  'assets.linkPatch': spec<'keep', AssetLinkPatch, AssetSnapshot>(
+    'keep',
+    inputChecks.checkAssetLinkPatch,
+  ),
+  'assets.unlink': spec<'keep', AssetLinkEdit, AssetSnapshot>('keep', inputChecks.checkAssetUnlink),
   'project.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -3627,7 +3649,7 @@ export const desktopOperations = {
   }),
   'customFields.searchReferences': spec<'keep', CustomReferenceSearch, CustomReferencePage>(
     'keep',
-    checkCustomReferenceSearch,
+    inputChecks.checkCustomReferenceSearch,
   ),
   'customFields.listDefinitions': spec<'keep', Record<string, never>, CustomFieldDefinition[]>(
     'keep',

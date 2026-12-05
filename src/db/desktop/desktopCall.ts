@@ -1,3 +1,10 @@
+import { getProjectAsset, listProjectAssets } from './projectAssets';
+import {
+  patchProjectAsset,
+  linkProjectAsset,
+  patchProjectAssetLink,
+  unlinkProjectAsset,
+} from './projectAssetOperations';
 import { desktopExchangeHandlers } from './exchangeCommands';
 import { invalidatedHistoryScopes } from './historyInvalidation';
 import { searchCustomReferences } from './customFieldReferences';
@@ -258,6 +265,8 @@ type ContractHandlers = {
 };
 
 const EDIT_METHODS = {
+  'assets.patch': 'assets.patch',
+  'assets.link': 'assets.link',
   'assets.import': 'attachments.publish',
   'assets.unlink': 'attachments.removeLink',
   manuscriptDelete: 'manuscripts.delete',
@@ -302,6 +311,31 @@ const EDIT_METHODS = {
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
+  'assets.get': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.get']['check']>) =>
+      getProjectAsset(ctx.db, input.assetId),
+  },
+  'assets.list': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.list']['check']>) =>
+      listProjectAssets(ctx.db, input),
+  },
+  'assets.patch': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.patch']['check']>) =>
+      patchProjectAsset(ctx.db, ctx.sessionId, input),
+  },
+  'assets.link': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.link']['check']>) =>
+      linkProjectAsset(ctx.db, ctx.sessionId, input),
+  },
+  'assets.linkPatch': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.linkPatch']['check']>) =>
+      patchProjectAssetLink(ctx.db, ctx.sessionId, input),
+  },
+  'assets.unlink': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.unlink']['check']>) =>
+      unlinkProjectAsset(ctx.db, ctx.sessionId, input),
+  },
+
   'metadata.languageUses': {
     run: (
       ctx: ContractCtx,
@@ -824,7 +858,12 @@ const operationHandlers = {
   },
   'units.inspectEdit': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.inspectEdit']['check']>) => {
-      const method = EDIT_METHODS[input.kind];
+      const method =
+        input.kind === 'assets.link' && 'linkId' in input.payload
+          ? 'assets.linkPatch'
+          : input.kind === 'assets.unlink' && 'assetId' in input.payload
+            ? 'assets.unlink'
+            : EDIT_METHODS[input.kind];
       const check = desktopOperations[method].check as (raw: Record<string, unknown>) => object;
       const { operationId: _ignored, ...payload } = check({
         ...input.payload,
