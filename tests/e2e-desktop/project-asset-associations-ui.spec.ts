@@ -61,8 +61,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       let uses = page.getByRole('dialog', { name: /^(Usage locations|使用位置)$/ });
       const kinds = [
         /^(Project|项目)$/,
-        /^(Transcript|文稿)$/,
-        /^(Segment|语段)$/,
+        /^(Transcript|转写稿)$/,
+        /^(Segment|句段)$/,
         /^(Lexeme|词条)$/,
       ];
       for (const [index, kind] of kinds.entries()) {
@@ -212,7 +212,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         uses.getByRole('button', { name: /^(Manage associations|管理关联)$/ }),
       ).toBeVisible();
       await expect(uses.getByText(/0 asset associations|0 处资料关联/)).toBeVisible();
-      await expect(uses.getByText(/^(Transcript recording|文稿原录音)$/)).toBeVisible();
+      await expect(uses.getByText(/^(Transcript recording|转写稿原录音)$/)).toBeVisible();
       await uses
         .getByRole('button', { name: /^(Close|关闭)$/ })
         .last()
@@ -289,7 +289,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       expect(importedReadback.links).toMatchObject([
         { purpose_note: 'Atomic object import', additional_restriction: 'No redistribution' },
       ]);
-      await page.getByRole('tab', { name: /^(Transcripts|文稿)$/ }).click();
+      await page.getByRole('tab', { name: /^(Transcripts|转写稿)$/ }).click();
       await page
         .locator('.dashboard-item')
         .first()

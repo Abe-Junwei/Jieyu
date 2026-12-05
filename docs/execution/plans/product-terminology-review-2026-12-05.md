@@ -623,7 +623,7 @@ source_of_truth: execution-plan
 
 ## 12. 实施前复核（ad5292ca）
 
-- **桌面范围证据：** 从 `src/main.desktop.tsx` 跟随非 type import、export 和动态 import，静态覆盖 463 个文件、1,675 个字面量字典键；动态 catalog 按桌面实际 leaf 引用补查。这是静态范围证据，不等于运行验收。当前保留 270 项桌面字典调整，201 项旧网页专用变更已撤回。逐键归属以实际 owning 文件为准，不依赖仓库外 TSV。
+- **桌面范围证据：** 从 `src/main.desktop.tsx` 跟随非 type import、export 和动态 import，静态覆盖 463 个文件、1,675 个字面量字典键；动态 catalog 按桌面实际 leaf 引用补查。这是静态范围证据，不等于运行验收。静态范围初轮保留 270 项桌面字典调整；随后补齐资料动态键 7 项，201 项旧网页专用变更已撤回。逐键归属以实际 owning 文件为准，不依赖仓库外 TSV。
 - **显示模式：** `DesktopTranscriptionWorkspacePage` 使用 `transcription.subnav.timeline/paired`；`TranscriptionLeftRailLayerActions`、`TranscriptionTimelineVerticalView` 使用的旧 toolbar 视图键排除。
 - **入口：** `app.desktopRead.entry` 属于旧 `HomePage` 的 `/desktop-project` 导航链接，并不执行文件夹选择；本轮不改。桌面首页“打开文件夹”实际调用项目打开流程，保留该动作名。
 - **类型与录音状态：** `desktopDashboardDisplay.ts` 的 `dashboardKind` 对 text / recording-transcription / unknown 三分支均显示“转写稿 / Transcript”（含 `app.workspace.unknownType`）；`dashboardRecording` 独立显示文件名、未关联录音 / No recording attached、录音关联状态待确认 / Recording status unconfirmed、文件缺失或不可用。unknown 不转为未关联。同一行不会在类型列重复录音状态。接受 Transcript 作为产品对象名，覆盖原生文字内容；它不承诺文字来自录音。
@@ -648,3 +648,7 @@ source_of_truth: execution-plan
 ### 正式教学图批准与替换
 
 2026-12-05 用户明确批准替换这 10 张候选图。9 张转写教程图采自干净提交 9042964e，快速开始图采自干净提交 4abfd084，metadata 均为 dirty=false，真实保存及新进程读回通过。全部按原始 PNG 提升，登记 captureRevision、clip、viewport、SHA-256、字节数与批准日期；其中 3 张像素与原图相同，仍更新采集来源及审阅记录。web / desktop build + guide:check、print HTML build 均通过。PR #724 保持未合并，最终 CI 与评论状态以 GitHub 当次检查为准。
+
+### CI 回归补齐
+
+Ubuntu 资料 UI 失败日志揭示动态 `app.assets.target.*` / `origin.*` 未进入字面量清单：补齐转写稿、句段及对应录音/来源称呼；资料恢复仍用 Restore asset，区别于备份恢复副本。共享创建辅助函数改为识别 New transcript / 新建转写稿，补齐中文句段搜索、补时间及录音关联选择器。测试数据中的自定义对象名不随产品术语替换。

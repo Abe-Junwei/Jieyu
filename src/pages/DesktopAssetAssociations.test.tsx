@@ -141,7 +141,7 @@ function fixture(objectKind?: AssetTarget['kind']) {
 }
 it('creates four target associations, edits notes, unlinks to zero and reads the asset back after reopen', async () => {
   const f = fixture();
-  for (const kind of ['Project', 'Manuscript', 'Segment', 'Lexeme']) {
+  for (const kind of ['Project', 'Transcript', 'Segment', 'Lexeme']) {
     if (kind !== 'Project')
       fireEvent.click(screen.getByRole('button', { name: 'Associate asset' }));
     fireEvent.click(await screen.findByRole('button', { name: kind }));

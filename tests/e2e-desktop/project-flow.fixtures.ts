@@ -213,7 +213,7 @@ export async function waitForAudio(page: Page): Promise<void> {
 
 export async function documentAction(page: Page, action: RegExp): Promise<void> {
   await page.locator('.desktop-tx-bar').getByRole('button', { name: action }).click();
-  if (action.test('New text manuscript') || action.test('新建文字稿'))
+  if (action.test('New transcript') || action.test('新建转写稿'))
     await prepareManuscriptForm(page);
 }
 

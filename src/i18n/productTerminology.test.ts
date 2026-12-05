@@ -26,6 +26,7 @@ describe('confirmed product terminology', () => {
       expect(t(locale, 'app.workspace.recordingType')).toBe(attached);
       expect(t(locale, 'app.workspace.textType')).toBe(attached);
       expect(t(locale, 'app.workspace.unknownType')).toBe(attached);
+      expect(t(locale, 'app.assets.target.manuscript')).toBe(attached);
       expect(t(locale, 'app.workspace.noRecording')).toBe(detached);
       expect(t(locale, 'app.workspace.unknown')).not.toBe(detached);
       expect(t(locale, 'app.workspace.missingRecording')).not.toBe(detached);

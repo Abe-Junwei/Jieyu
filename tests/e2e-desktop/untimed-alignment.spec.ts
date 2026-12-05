@@ -16,7 +16,7 @@ import { openWaveformZoom,
 import type { Unit } from '../../src/db/desktop/units';
 const openFolder = /^(Open folder|打开文件夹)$/;
 const transcription = /^(Transcription|转写)$/;
-const confirm = /^(Confirm|确认|Create transcript|创建文稿)$/;
+const confirm = /^(Confirm|确认|Create transcript|创建转写稿)$/;
 async function fixture(
   locale: 'en-US' | 'zh-CN',
   run: (ctx: {
@@ -192,7 +192,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`manuscript toolbar contextual icons before and after audio attachment ${locale}`, async () => {
     await fixture(locale, async ({ page, session }) => {
       const toolbar = page.locator('.desktop-tx-bar');
-      const actions = toolbar.getByRole('group', { name: /^(Transcript|文稿)$/ });
+      const actions = toolbar.getByRole('group', { name: /^(Transcript|转写稿)$/ });
       const attach = /^(Attach recording|关联录音)$/;
       const change = /^(Change recording|更换录音)$/;
       const unlink = /^(Unlink recording|解除录音关联)$/;
@@ -267,7 +267,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(actions.getByRole('button', { name: paste })).toBeVisible();
       await expect(actions.getByRole('button', { name: change })).toBeVisible();
       await expect(actions.getByRole('button', { name: unlink })).toBeVisible();
-      await expect(actions.getByRole('button', { name: /^(Add paragraph|添加语段)$/ })).toBeVisible();
+      await expect(actions.getByRole('button', { name: /^(Add paragraph|添加句段)$/ })).toBeVisible();
       await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
       await page.setViewportSize({ width: 960, height: 800 });
       expect(
@@ -286,7 +286,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const [{ id: layerId }] = await desktopCall<[{ id: string }]>(page, session, 'layers.list', { manuscriptId: linked.id });
       const linkedUnits = () => desktopCall<Unit[]>(page, session, 'units.list', { layerId });
       const [first] = await linkedUnits();
-      await actions.getByRole('button', { name: /^(Add paragraph|添加语段)$/ }).click();
+      await actions.getByRole('button', { name: /^(Add paragraph|添加句段)$/ }).click();
       await expect.poll(async () => (await linkedUnits()).length).toBe(2);
       const added = (await linkedUnits()).find(row => row.id !== first!.id)!;
       const editor = page.locator('.desktop-tx-alignment-editor');
@@ -546,7 +546,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           hasText:
             locale === 'en-US'
               ? 'The segment must be at least 10 milliseconds long.'
-              : '语段时长不能少于 10 毫秒。',
+              : '句段时长不能少于 10 毫秒。',
         }),
       ).toBeVisible();
       await expect(mode.getByRole('alert')).toHaveCount(0);
@@ -730,7 +730,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }, '/src/ai/config/featureFlags.ts');
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
-      await expect(page.getByRole('button', { name: /^(Transcript|文稿)$/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^(Transcript|转写稿)$/ })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
@@ -1125,7 +1125,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         header.getByRole('button', { name: /^(Reorder paragraphs|调整语段顺序)$/ }),
       ).toHaveCount(0);
       await expect(
-        header.getByRole('button', { name: /^(Add paragraph|添加语段)$/ }),
+        header.getByRole('button', { name: /^(Add paragraph|添加句段)$/ }),
       ).toBeVisible();
       await header.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
       await page.getByRole('dialog').getByRole('textbox').fill('bravo\n\ncharlie');
