@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { RecentProject } from '../desktop/skeleton/recentProjects';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
-import { useToast } from '../contexts/ToastContext';
+import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale, type DictKey } from '../i18n';
 
 function failureKey(reason: string): DictKey {
@@ -23,7 +23,7 @@ export function useDesktopRecentProjectsController(
   startup = true,
 ) {
   const locale = useLocale();
-  const { showToast } = useToast();
+  const { showToast, clearToast } = useDesktopFormToast();
   const [entries, setEntries] = useState<RecentProject[]>([]);
   const [busy, setBusy] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
@@ -63,6 +63,7 @@ export function useDesktopRecentProjectsController(
 
   useEffect(() => {
     live.current = true;
+    clearToast();
     const seen = ++epoch.current;
     pending.current = true;
     setBusy(true);
@@ -113,13 +114,14 @@ export function useDesktopRecentProjectsController(
       live.current = false;
       epoch.current += 1;
     };
-  }, [host, load, adopt, notify, startup]);
+  }, [host, load, adopt, notify, startup, clearToast]);
 
   const run = async (
     action: (isCurrent: () => boolean) => Promise<unknown>,
     entry?: RecentProject,
   ) => {
     if (pending.current) return false;
+    clearToast();
     const seen = epoch.current;
     pending.current = true;
     setBusy(true);

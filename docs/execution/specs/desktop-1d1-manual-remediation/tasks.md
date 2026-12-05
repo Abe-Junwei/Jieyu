@@ -48,7 +48,7 @@ depends_on:
 - A批：项目创建／信息的语言紧凑行与152px对齐列、原生候选不挤表单。Vitest 17项通过；英文整改Electron与中文创建表单各1项通过，含960暗色、140%对齐与加载／关闭滚动稳定；smoke 7/7及相关检查通过。
 - 用户澄清“按这版落地”仅指修改精稿，未批准整页代码。未提交接线另存后撤出；继续画卡片／列表、公共Modal与侧栏下半区最近项目，精稿未完。
 
-- 最新实施：全局中心独立登记及锁内恢复，最近移除不丢登记、历史路径保留备份；定向Vitest 160项、相关Electron 4项、flagoff 4项、smoke 7/7通过。语言／窄窗／12px槽位／模态焦点已回归，人工及完整CI待测。
+- 最新实施：全局中心独立登记及锁内恢复，最近移除不丢登记、历史路径保留备份；定向Vitest 160项、相关Electron 4项、flagoff 4项、smoke 7/7通过。语言／窄窗／12px槽位／模态焦点已回归，自行复测19项原生桌面全过；模态槽位与最近错误残留已补先红后绿回归；人工及完整CI待测。
 
 ## 退出
 - [x] npm run typecheck及各批触及域Vitest。
@@ -56,5 +56,5 @@ depends_on:
 - [x] npm run check:docs-governance、check:dev-agent-workflow-verify、check:agent-evals:smoke、check:old-path-exit。
 - [ ] 每批只跑相关隐藏Electron --grep；全desktop-flow及有效Chromium门CI通过，flagoff回归。
 - [ ] 逐项问题卡复测I01–I15；I15按受控回归结果决定是否有代码修复。
-- [ ] 真SIGKILL、磁盘／断卷、跨平台打包及真实IME／粘贴另交真实证据；未测不勾。
+- [ ] 创建进程SIGKILL自行复测已过；整机断电／磁盘断卷、跨平台打包及真实IME／粘贴仍待真实证据，不合并记通过。
 - [ ] 提交附实际验证证据；全部关账后按ADR-0051删除本spec，长期决定回ADR／账本。

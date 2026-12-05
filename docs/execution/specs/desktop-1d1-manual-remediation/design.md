@@ -27,7 +27,7 @@ depends_on:
 | 记录 | 代码事实／证据 | 计划 |
 | --- | --- | --- |
 | I02 | DesktopCreationLanguageField在打开、busy及候选数变化时改父body.scrollTop，关闭又恢复旧值。 | 在同一打开周期稳定候选视口；只在确有越界时一次避让，候选内部滚动，测加载／失败／添加／140%。根因仍以受控复现确认。 |
-| I03/I10 | Toast错误默认常驻，队列全局共享；ModalToastHost只迁移展示位置，无表单归属。 | 复用队列已有key和dismissWhere；对表单反馈暴露最小的按key更新／清除能力。纠正、成功、明确放弃时只清对应反馈；保独立操作错误与草稿状态。 |
+| I03/I10 | Toast错误默认常驻，队列全局共享；ModalToastHost只迁移展示位置，无表单归属。 | 复用队列已有key和dismissWhere；对表单反馈暴露最小的按key更新／清除能力。纠正、成功、明确放弃时只清对应反馈；最近项目按控制器归属清旧错误，不清其他表单提示；保独立操作错误与草稿状态。 |
 | I09 | useDesktopUntimedCommands和useDesktopUntimedNext在成功路径直接发commandSaved。 | 去掉这两类常规建段成功提示，先grep所有同类调用；失败／未知／刷新失败和保存底栏不变。 |
 | I13 | metadata save识别revision冲突后仍落到通用失败Toast；discard只关窗，不刷新最新读模型。 | 冲突分支结束通用失败路径；用已读latest及desktopQueryKeys.overview(sessionId)刷新相关查询，discard不伪造新写事件，不覆盖草稿；成功／unknown查证转换清旧反馈。 |
 | I14 | metadata load只组装本库languages与orthographies；creationFields只落库已选正字法。 | 用CreationCatalog按已存语言身份补可选项，保现有ID与选中值；候选携带已存languageId，选后保存走既有newOrthographies事务。自定义无ISO语言不猜目录匹配。 |
@@ -37,7 +37,7 @@ depends_on:
 
 ## UI 精稿对照
 
-- 权威文件：Pixso `va44BZLBUSYRQ7KoiO3PJw`；已读1d-1页及初始空态、项目表单、冲突／创建记录节点，导出查看原空态与表单。沿DESIGN.md表单、菜单、Toast与项目内容双视图；延续纸本／靛青系统。
+- 权威文件：Pixso `va44BZLBUSYRQ7KoiO3PJw`；已读1d-1页及初始空态、项目表单、冲突／创建记录节点，导出查看原空态与表单。沿DESIGN.md表单、菜单、Toast与项目内容双视图；延续纸本／靛青系统。 自测复核公共Modal实例196:3020：header24/24/0、body16/24/24、footer16/24/24；Dashboard局部样式直接命中公共DialogShell槽位，避免旧私有类失联。
 - 本轮已画对比板196:1：用户选定A紧凑行196:5，选择位置与四个正字法选择框左侧同列，已按绝对坐标读回；B摘要196:359与展开196:668保留对比。均1280×960，复用公共Modal和控件实例；A方向与对齐经用户选择并两次“推进”授权，当前落地局部语言控件；用户最新明确“开始执行”，已授权按最新全局精稿实施。
 - 待出并确认：居中首次空态；最近项目更多菜单；项目信息／回收站／备份恢复独立入口及各完整状态；A语言行的960、暗色、140%、长名／多选及错误；回收目标、恢复入口；同名可纠正失败与未知；窄窗切换；阻断文案及12px反馈槽。
 - 最新范围：回收站／备份中心跨所有已登记项目汇总，侧栏底部仅图标常驻（回收站trash、备份中心archive-restore），无项目打开时可进入；项目菜单移除这两类入口。“从最近项目移除”仅在最近项目条目的右键／三点折叠菜单；不在当前项目菜单或最近项目区块更多菜单。本机创建记录仍归最近项目区块更多菜单。

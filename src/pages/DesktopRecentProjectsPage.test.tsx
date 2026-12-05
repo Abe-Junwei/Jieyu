@@ -125,7 +125,11 @@ it('shows startup failure, relocates through the row action and refreshes the pe
     }),
   );
   const action = await screen.findByRole('button', { name: 'Relocate…' });
+  expect(document.querySelector('.transcription-toast')).toHaveTextContent(
+    'The project location or library is missing.',
+  );
   fireEvent.click(action);
+  await waitFor(() => expect(document.querySelector('.transcription-toast')).toBeNull());
   await waitFor(async () =>
     expect((await store.list())[0]?.absolutePath).toBe(await fs.realpath(moved)),
   );

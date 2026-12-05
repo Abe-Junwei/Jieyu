@@ -35,6 +35,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(await list(page)).toEqual({ status: 'ok', entries: [] });
       // desktop-selector-locale: exercise the existing open-folder action in both supported locales.
       await page
+        .locator('main')
         .getByRole('button', {
           name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/,
           exact: true,

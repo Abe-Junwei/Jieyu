@@ -29,7 +29,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const win = await app.browserWindow(page);
       await win.evaluate((w) => w.setContentSize(1280, 960));
       await stubFolderDialog(app, folder);
-      await page.getByRole('button', { name: /^(Open project…|打开项目…)$/, exact: true }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…)$/, exact: true })
+        .click();
       const session = await page.evaluate(async () => {
         const host = (
           window as unknown as {
@@ -97,8 +100,15 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
         name: 'Synthetic field speaker',
       });
+      if (
+        await page
+          .locator('.app-side-pane')
+          .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
+      )
+        await page.locator('.app-left-rail-pane-toggle').click();
+      await page.locator('.dashboard-current-project .dashboard-project-more').click();
       await page
-        .getByRole('link', { name: /^(Project tools and backups|项目管理与备份)$/ })
+        .getByRole('menuitem', { name: /^(Other project tools…|其他项目工具…)$/, exact: true })
         .click();
       await app.evaluate((main, chosen) => {
         const host = main as unknown as { dialog: { showOpenDialog(): Promise<unknown> } };

@@ -342,16 +342,16 @@
   font-size: calc(14px * var(--ui-font-scale, 1));
   line-height: calc(22px * var(--ui-font-scale, 1));
 }
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-header,
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-body,
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-footer {
+.dashboard-dialog:is(.panel-design-match) > .dialog-header,
+.dashboard-dialog:is(.panel-design-match) > .dialog-body,
+.dashboard-dialog:is(.panel-design-match) > .dialog-footer {
   padding: 16px 24px 24px;
 }
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-header {
+.dashboard-dialog:is(.panel-design-match) > .dialog-header {
   padding: 24px 24px 0;
   border-bottom: 0;
 }
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-title {
+.dashboard-dialog:is(.panel-design-match) > .dialog-header > .dialog-shell__title {
   font-size: calc(16px * var(--ui-font-scale, 1));
   line-height: calc(24px * var(--ui-font-scale, 1));
 }

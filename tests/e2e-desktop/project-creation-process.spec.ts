@@ -179,7 +179,15 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
         await app.close();
         app = await launch('creation-cleanup-ui', profile);
         const page = await app.firstWindow();
-        await page.getByRole('button', { name: 'Creation records…', exact: true }).click();
+        await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 900));
+        if (
+          await page
+            .locator('.app-side-pane')
+            .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
+        )
+          await page.locator('.app-left-rail-pane-toggle').click();
+        await page.getByRole('button', { name: 'Recent projects actions', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Creation records…', exact: true }).click();
         await stubFolderDialog(app, parent);
         await page.getByRole('button', { name: 'Continue checking…', exact: true }).click();
         const recovered = page.getByRole('dialog', { name: 'Check project creation', exact: true });
