@@ -145,7 +145,6 @@ describe('desktop project schema', () => {
     expect(names).toEqual([
       { name: 'analysis_candidates' },
       { name: 'attachment_files' },
-      { name: 'attachment_links' },
       { name: 'bibliography' },
       { name: 'conversations' },
       { name: 'custom_field_definitions' },
@@ -175,7 +174,10 @@ describe('desktop project schema', () => {
       { name: 'orthography_bridges' },
       { name: 'points' },
       { name: 'project' },
+      { name: 'project_asset_links' },
+      { name: 'project_assets' },
       { name: 'project_languages' },
+      { name: 'project_source_files' },
       { name: 'reception_batches' },
       { name: 'sources' },
       { name: 'speakers' },
@@ -403,17 +405,14 @@ describe('desktop project schema', () => {
       constraintCode(() => file.run('bad', sha, `attachments/objects/${sha}`, 'gone', T)),
     ).toBe('SQLITE_CONSTRAINT_CHECK');
     file.run('f', sha, `attachments/objects/${sha}`, 'ready', T);
-    const link = db.prepare(
-      `INSERT INTO attachment_links (id, file_id, lexeme_id, display_name, created_at)
-       VALUES (?, ?, ?, ?, ?)`,
-    );
-    expect(constraintCode(() => link.run('empty', 'f', 'entry', '', T))).toBe(
-      'SQLITE_CONSTRAINT_CHECK',
-    );
-    link.run('l1', 'f', 'entry', 'a.png', T);
-    expect(constraintCode(() => link.run('l2', 'f', 'entry', 'b.png', T))).toBe(
-      'SQLITE_CONSTRAINT_UNIQUE',
-    );
+    const asset=db.prepare('INSERT INTO project_assets(id,file_id,display_name,created_at,updated_at) VALUES (?,?,?,?,?)');
+    expect(constraintCode(()=>asset.run('empty','f','',T,T))).toBe('SQLITE_CONSTRAINT_CHECK');
+    asset.run('a1','f','a.png',T,T);
+    asset.run('a2','f','b.png',T,T);
+    const link=db.prepare('INSERT INTO project_asset_links(id,asset_id,lexeme_id,created_at,updated_at) VALUES (?,?,?,?,?)');
+    link.run('l1','a1','entry',T,T);
+    expect(constraintCode(()=>link.run('l2','a1','entry',T,T))).toBe('SQLITE_CONSTRAINT_UNIQUE');
+    link.run('l3','a2','entry',T,T);
     db.close();
   });
 });

@@ -1531,7 +1531,7 @@ export const zhCNDictionary = {
   'workspace.lexicon.attachments.removeConfirm': '确认解除',
   'workspace.lexicon.attachments.removeCancel': '取消',
   'workspace.lexicon.attachments.removeUnknown': '不确定这份附件有没有移走',
-  'workspace.lexicon.attachments.removeRemoved': '附件已从当前项目移走',
+  'workspace.lexicon.attachments.removeRemoved': '已解除关联，资料仍保留在项目资料库。',
   'workspace.lexicon.attachments.languageCode': '语言代码',
   'workspace.lexicon.attachments.languageCodePlaceholder': '可选，如 yue',
   'workspace.lexicon.attachments.empty': '当前词条还没有附件。',

@@ -57,7 +57,7 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
             .get(unitId, layerId, role) as { n: number };
           if (existing.n !== 0) throw new Error('unit text role is duplicated');
         }
-        if (name === 'manuscripts' || name === 'media') {
+        if (name === 'manuscripts' || name === 'media' || name === 'project_assets') {
           deferred.push({ table: name, row });
           for (const col of DEFERRED_COLUMNS) storing[col] = null;
         }
@@ -65,14 +65,10 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
         db.prepare(sql).run(...cols.map((col) => storing[col]));
       }
     }
-    const restore = db.prepare(
-      `UPDATE manuscripts SET deleted_at = ?, retain_until = ?, reminder_shown_at = ? WHERE id = ?`,
-    );
-    const restoreMedia = db.prepare(
-      `UPDATE media SET deleted_at = ?, retain_until = ?, reminder_shown_at = ? WHERE id = ?`,
-    );
     for (const item of deferred) {
-      const statement = item.table === 'manuscripts' ? restore : restoreMedia;
+      const statement = db.prepare(
+        `UPDATE ${item.table} SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?`,
+      );
       // The package keeps the old shown-at. Import clears it, so that showing cannot authorize a purge.
       statement.run(item.row.deleted_at, item.row.retain_until, null, item.row.id);
     }

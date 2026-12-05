@@ -1,3 +1,4 @@
+import { assertUnitAssetsAllocated } from './projectAssets';
 import {
   clearAlignment,
   clearAlignmentPreview,
@@ -143,6 +144,8 @@ export function splitUnit(
     throw new Error('split point is outside the unit');
   }
   const write = db.transaction(() => {
+    assertUnitAssetsAllocated(db, [input.unitId]);
+
     let root = liveUnit(db, input.unitId);
     let clearedAlignment: ClearAlignmentUndo | undefined;
     if (input.clearAlignment === true) {

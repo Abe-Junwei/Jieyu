@@ -38,7 +38,7 @@ openProject／importRecordingFile／foreignImport／attachments／projectExchang
 | 对象关联 | 封闭project/manuscript/unit/lexeme目标，主进程校验同项目存在与生命周期；用途备注、不可放宽的限制独立，移除关联不删资料 |
 | 文件引用保护 | 统一枚举所有资料记录、词条、unit_text_audios、新关联及undo／snapshot pin；不存可能漂移的ref_count，不只看Dashboard当前列表 |
 
-精确DDL／索引／触发器、候选38全量hash／表清单、版本拒绝矩阵见ADR-0158；生产仍37，不给真实库补列。A批格式启用时同步切词条全部读写及必要回执／历史，统一资料名为唯一真源，不留旧attachment_links.display_name继续写的过渡期。P0一并冻结反查索引及查询计划。
+精确DDL／索引／触发器、候选38全量hash／表清单、版本拒绝矩阵见ADR-0158；A批按该冻结记录启用新格式，不给旧库补列。A批格式启用时同步切词条全部读写及必要回执／历史，统一资料名为唯一真源，不留旧attachment_links.display_name继续写的过渡期。P0一并冻结反查索引及查询计划。
 软删除／保留复用manuscripts已有deleted_at、retain_until、reminder_shown_at及二者同空／提醒只属已删记录的CHECK模式；清理还须实际提醒后7天与全部持有保护，不能只复用日期列。other扩展及所有交换消费者按ADR-0158同片切换。
 资料库持有独立存在权：零对象关联仍有效，显式软删也保留期内文件保护。资料基础限制＋关联追加限制均保留，不对自由文本比较宽严，未声明不能当open；访问标记不是本机安全边界。
 
@@ -68,8 +68,8 @@ Electron 1d-2：四类关联→重复导入两种选择→解除最后关联仍�
 
 ## 6. P0技术证据（2026-12-05）
 
-`node --experimental-sqlite scripts/experiments/1d2/probe.mjs`：12组通过；完整候选DDL hash为e43c53ce7c44b05349c6edf1bc11e0f1e71255782ac76a9a8b32a3b08ee3809d，48表，生产冻结未改。1万资料／4万关联下13条反查均SEARCH相应索引，包括来源provenance表达式索引；无全表SCAN。SQL反例、事务回滚、FK依赖顺序载荷重装／提醒重置、关闭重开、旧partial截断复现、新link发布交错与源变化检测通过。
-这是Node内置SQLite与本机文件原语的设计证据，不是生产领域入口／真实JYM打包／Electron／跨平台验收。A用better-sqlite3及真实操作接替后删实验脚本，不能长期保留第二套领域实现。
+P0设计探针（规划提交55c8f82d）：12组通过；完整候选DDL hash为e43c53ce7c44b05349c6edf1bc11e0f1e71255782ac76a9a8b32a3b08ee3809d，48表；这是P0时的证据，A批实现已同步生产冻结。1万资料／4万关联下13条反查均SEARCH相应索引，包括来源provenance表达式索引；无全表SCAN。SQL反例、事务回滚、FK依赖顺序载荷重装／提醒重置、关闭重开、旧partial截断复现、新link发布交错与源变化检测通过。
+这是Node内置SQLite与本机文件原语的设计证据，不是生产领域入口／真实JYM打包／Electron／跨平台验收。A批已由better-sqlite3与真实操作测试接替，实验脚本删除，不长期保留第二套领域实现。
 本地`npm run typecheck`通过；schema／formatFreeze／attachments／importRecordingFile四文件23项Vitest通过，仅证明当前37基线未受本轮规划改动影响。
 
 高度修订见UI流程 §6：74个弹窗改内容Hug，短内容不填满预估高度，85vh仅上限；组件主件与设计系统同次更新。
@@ -81,3 +81,17 @@ Electron 1d-2：四类关联→重复导入两种选择→解除最后关联仍�
 回归包含真实录音入口12路同hash并发，以及在共享文件模块强制暂停B半份复制、让A发布后再继续B的交错；检查正式字节、两路结果、源文件不变及无私有临时残留。来源导入通过SQL注错验证事务回滚、正式字节保留、关闭重开及重试成功。此子步不启用候选格式：格式、词条新投影、历史及载荷保护仍须同组交付；本片及A批未销账。用户手册操作入口与步骤不变，无须新增说明或截图。
 
 验证：projectAssetFiles／importRecordingFile／attachments／foreignImport／recordingClips／projectExchange共70项Vitest通过；typecheck与定向ESLint通过。隐藏Electron定向2/2通过（首次录音须配置、词条真实附件图片打开）。check:changed、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify与agent-evals:smoke 7/7通过；既有热点及规划路径WARN保留，不改基线。尚未验证Windows文件系统与完整desktop-flow。
+
+## 8. A批格式与旧词条入口
+
+2026-12-05实施继续复用精稿：本次MCP重读解除关联帧193:16909／193:17166（中文亮1280／英文暗960），合同为只解除当前关联、资料保留。旧DesktopLexiconAttachments本次只补父资料／关联版本透传与解除后保留的字典反馈，移除解除后直接调用物理清理的链；新资料工作区与选择流程留U，现有按钮布局不扩展。关联ABA或后改由事务内版本重查拒绝，界面只刷新真实结果，不凭旧列表授权清理。
+
+格式与保护实现：冻结记录与人工schema合同同次切换；旧词条publish/list/read/remove只读写project_assets／project_asset_links，原attachment_links不存在。导入及解除通过edit_receipts与候选历史同事务提交；父资料版本、关联版本及稳定frameId保护ABA／后改，重开不重建会话栈。录音与来源文件同事务登记资料，普通口译仅文件登记；清理分别查真实消费者、全部保留资料、undo／redo与快照hold。媒体来源身份不再静默断开；持久intent／unknown阻断新引用、恢复及完整备份，重启后不重复发起不确定垃圾箱调用。
+
+完整JYM与dailyBackup同一同步读事务／字节持有窗口读取所有新表及三类文件，来源文件取登记与provenance并集并核hash；文稿JYT只取所选稿／段及保留词条的资料闭包。恢复清旧提醒；日期／90天保留、文件身份及来源登记由公开打开／载荷完整性门核验。新UI门已注册、默认关闭，领域与格式不受它控制。B–E的四类关联公开操作、元数据patch、完整生命周期与资料库UI仍待实施。
+
+结构写入暂以共享守卫阻断仍带资料关联的语段／子树拆分、合并与删除，防止静默把关联留左边或遗漏子树。显式分配及同一步跨对象撤销在B/U实现后再开放，当前不是完整分配交互。
+
+验证：桌面领域全套86文件／668项通过，保留1项仓库既有skip；最新资料／拆分／合并专项71项、来源／交换28项通过，包含13条索引SEARCH（1万资料／4万关联）、回执失败原子回滚、丢回复查证、后改／ABA拒绝、真实消费者阻断撤销、公开打开拒绝坏日期／保留状态且不改库。隐藏Electron默认关态3/3（口译录制清理、首次录音配置、词条真实图片打开→解除→字节留存→重开）；新UI门开启态词条同流程1/1。typecheck、定向ESLint、check:changed、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify通过；agent-evals:full 25/25。现有热点／规划路径WARN未扩白名单。未跑Windows／完整CI desktop-flow，B–E不销账。
+
+最后时间语义回归：解除／恢复关联只递增版本与关联时间，不改资料信息修改时间；资料／共享历史／口译持有26项专项通过，最新typecheck与定向ESLint通过。

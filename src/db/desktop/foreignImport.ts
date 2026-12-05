@@ -1,3 +1,5 @@
+import { registerMediaAsset, registerSourceAsset } from './projectAssets';
+import { assertAssetFileReady } from './projectAssetReferences';
 import {
   prepareAnnotationImport,
   type AnnotationImportFields,
@@ -184,7 +186,16 @@ function writeAnnotation(
         ...chosen.flatMap((tier) => tier.intervals.map((row) => row.end)),
       );
       written = held.db.transaction(() => {
-        const mediaId = readyMedia(held.db, folder, relpath, audio.bytes, audioDigest, duration);
+        registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength);
+        const mediaId = readyMedia(
+          held.db,
+          folder,
+          relpath,
+          audio.bytes,
+          audioDigest,
+          duration,
+          audio.name,
+        );
         if (mediaId === undefined) {
           for (const tier of chosen) {
             unprojected.push({ name: tier.name, reason: 'media is missing a required field' });
@@ -193,6 +204,10 @@ function writeAnnotation(
         }
         return writeTiers(held.db, mediaId, source, chosen, unprojected, configurationFields);
       })();
+    } else {
+      held.db.transaction(() =>
+        registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength),
+      )();
     }
     release();
     release = () => undefined;
@@ -380,22 +395,26 @@ function readyMedia(
   bytes: Buffer,
   digest: string,
   duration: number,
+  filename: string,
 ): string | undefined {
   const absolute = managedAssetPath(folder, relpath, true);
   const row = db
-    .prepare('SELECT id, sha256, deleted_at FROM media WHERE relpath = ?')
-    .get(relpath) as { id: string; sha256: string; deleted_at: string | null } | undefined;
+    .prepare('SELECT id, sha256, deleted_at, filename FROM media WHERE relpath = ?')
+    .get(relpath) as
+    { id: string; sha256: string; deleted_at: string | null; filename: string } | undefined;
   if (row !== undefined) {
     if (!existsSync(absolute)) throw new Error('media file is missing');
     if (row.sha256 !== digest || digestOf(readFileSync(absolute)) !== digest) {
       throw new Error('media hash does not match');
     }
     if (row.deleted_at !== null) throw new Error('media file is missing');
+    assertAssetFileReady(db, { kind: 'media', id: row.id });
+    registerMediaAsset(db, row.id, row.filename);
     return row.id;
   }
   if (blocked(db, 'media')) return undefined;
   remember(folder, relpath, bytes);
-  return createMedia(db, folder, { relpath, sha256: digest, duration }).id;
+  return createMedia(db, folder, { relpath, sha256: digest, duration, filename }).id;
 }
 
 function projectWords(
@@ -876,6 +895,7 @@ function importLift(
     const held = openOrReuse(folder, db);
     release = held.release;
     const written = held.db.transaction(() => {
+      registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength);
       if (blocked(held.db, 'lexeme') || blocked(held.db, 'lexeme-sense')) {
         for (const lexeme of parsed.lexemes) {
           unprojected.push({

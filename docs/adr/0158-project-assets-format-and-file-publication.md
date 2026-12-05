@@ -242,4 +242,4 @@ A批切换生产schema时逐项同步此记录及人工审阅表列清单；当�
 
 ## 7. P0证据与边界
 
-探针：`node --experimental-sqlite scripts/experiments/1d2/probe.mjs`，仅在自身创建的临时合成目录写入，读取本ADR候选与正式37基线，不改运行时。结果和精确hash在spec design记录；A批必须用真实better-sqlite3、公开领域入口及Electron补验，不把设计探针当产品修复。全部实施验证接替后删除实验脚本。
+P0探针在规划提交55c8f82d中留有设计证据。A批由真实better-sqlite3及公开入口回归接替后删除脚本；生产实现与检查证据见spec design §8，原P0结果不作为产品验收替代。

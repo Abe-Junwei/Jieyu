@@ -1,0 +1,83 @@
+import type Database from 'better-sqlite3';
+type Sqlite = InstanceType<typeof Database>;
+export type AssetFile = { kind: 'attachment' | 'media' | 'source'; id: string };
+let historyHolds: (file: AssetFile) => boolean = () => false;
+const snapshots = new WeakSet<Sqlite>();
+export function bindAssetHistoryHolds(read: typeof historyHolds): void {
+  historyHolds = read;
+}
+export function assetFileHeld(db: Sqlite, file: AssetFile): boolean {
+  return snapshots.has(db) || historyHolds(file);
+}
+export function assetFileRegistered(db: Sqlite, file: AssetFile): boolean {
+  const column = { attachment: 'file_id', media: 'media_id', source: 'source_file_id' }[file.kind];
+  return (
+    db.prepare(`SELECT 1 FROM project_assets WHERE ${column}=? LIMIT 1`).get(file.id) !== undefined
+  );
+}
+export function assetFileUsed(db: Sqlite, file: AssetFile): boolean {
+  if (file.kind === 'attachment')
+    return (
+      db.prepare('SELECT 1 FROM unit_text_audios WHERE file_id=? LIMIT 1').get(file.id) !==
+      undefined
+    );
+  if (file.kind === 'media')
+    return (
+      db
+        .prepare(
+          'SELECT 1 FROM manuscripts WHERE media_id=? UNION ALL SELECT 1 FROM sources WHERE media_id=? LIMIT 1',
+        )
+        .get(file.id, file.id) !== undefined
+    );
+  const row = db.prepare('SELECT relpath FROM project_source_files WHERE id=?').get(file.id) as
+    { relpath: string } | undefined;
+  return (
+    row !== undefined &&
+    db
+      .prepare(
+        `SELECT 1 FROM unit_texts WHERE json_extract(provenance_json,'$.relpath')=?
+    UNION ALL SELECT 1 FROM lexemes WHERE json_extract(provenance_json,'$.relpath')=? LIMIT 1`,
+      )
+      .get(row.relpath, row.relpath) !== undefined
+  );
+}
+export function assetFileProtected(db: Sqlite, file: AssetFile): boolean {
+  return assetFileRegistered(db, file) || assetFileUsed(db, file) || assetFileHeld(db, file);
+}
+export function assertAssetFileReady(db: Sqlite, file: AssetFile): void {
+  if (file.kind === 'media') {
+    const media = db.prepare('SELECT deleted_at FROM media WHERE id=?').get(file.id) as
+      { deleted_at: string | null } | undefined;
+    if (
+      !media ||
+      media.deleted_at !== null ||
+      db
+        .prepare("SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')")
+        .get(file.id) !== undefined
+    )
+      throw new Error('media file is unresolved');
+  } else {
+    const table = file.kind === 'source' ? 'project_source_files' : 'attachment_files';
+    const row = db.prepare(`SELECT state FROM ${table} WHERE id=?`).get(file.id) as
+      { state: string } | undefined;
+    if (row?.state !== 'ready') throw new Error('attachment file is unresolved');
+  }
+}
+/** Packaging stays synchronous: the lease and SQL snapshot cover every table and byte read. */
+export function withAssetFileSnapshot<T>(db: Sqlite, run: () => T): T {
+  if (snapshots.has(db)) return run();
+  if (
+    db
+      .prepare(
+        "SELECT 1 FROM attachment_files WHERE state='cleanup_unknown' UNION ALL SELECT 1 FROM project_source_files WHERE state='cleanup_unknown' UNION ALL SELECT 1 FROM media_cleanups WHERE state IN ('intent','unknown') LIMIT 1",
+      )
+      .get() !== undefined
+  )
+    throw new Error('project file cleanup is unresolved');
+  snapshots.add(db);
+  try {
+    return db.transaction(run)();
+  } finally {
+    snapshots.delete(db);
+  }
+}

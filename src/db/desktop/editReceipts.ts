@@ -6,6 +6,8 @@ type SqliteDatabase = InstanceType<typeof Database>;
 
 /** Kinds exposed by units.inspectEdit; private host receipt kinds stay outside this union. */
 export type EditReceiptKind =
+  | 'assets.import'
+  | 'assets.unlink'
   | 'annotationImport'
   | 'layerCreate'
   | 'manuscriptDelete'
@@ -50,6 +52,11 @@ export type EditInspection =
   { status: 'committed'; result: unknown } | { status: 'not-submitted' } | { status: 'conflict' };
 
 function stable(value: unknown): string {
+  if (value instanceof Uint8Array)
+    return JSON.stringify({
+      byteSize: value.byteLength,
+      byteSha256: createHash('sha256').update(value).digest('hex'),
+    });
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
   if (value !== null && typeof value === 'object') {
     const entries = Object.entries(value as Record<string, unknown>)

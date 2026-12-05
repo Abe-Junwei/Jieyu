@@ -1,3 +1,4 @@
+import { assertAssetFileReady } from './projectAssetReferences';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { writeRequiredFieldValues } from './customFields';
@@ -56,6 +57,7 @@ export function createManuscript(db: SqliteDatabase, input: ManuscriptCreate): M
         .get(mediaId) as { deletedAt: string | null } | undefined;
       if (media === undefined) throw new Error('media is missing');
       if (media.deletedAt !== null) throw new Error('media is deleted');
+      assertAssetFileReady(db, { kind: 'media', id: mediaId });
     }
     db.prepare(
       `INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at)

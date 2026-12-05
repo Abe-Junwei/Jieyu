@@ -3,7 +3,13 @@ import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { tf, t, useLocale } from '../i18n';
 
-type AttachmentRow = { id: string; displayName: string; mimeType: string };
+type AttachmentRow = {
+  assetExpectedRevision: number;
+  linkExpectedRevision: number;
+  id: string;
+  displayName: string;
+  mimeType: string;
+};
 
 type AttachmentProps = {
   sessionId: string;
@@ -45,6 +51,8 @@ function EntryAttachments(props: AttachmentProps) {
           setRows(
             listed.map((row) => ({
               id: row.id,
+              assetExpectedRevision: row.assetExpectedRevision,
+              linkExpectedRevision: row.linkExpectedRevision,
               displayName: row.displayName,
               mimeType: row.mimeType,
             })),
@@ -96,27 +104,27 @@ function EntryAttachments(props: AttachmentProps) {
   const confirmRemove = () => {
     if (pendingId === null || removingRef.current) return;
     const linkId = pendingId;
+    const expected = rows.find((row) => row.id === linkId);
+    if (!expected) return;
     removingRef.current = true;
     setRemoving(true);
     setError(false);
     const client = createDesktopClient({ desktopCall });
     void client
-      .removeAttachmentLink(sessionId, linkId)
-      .then((result) => {
-        if (result.state !== 'cleanup_pending') return null;
-        return client.finishAttachmentCleanup(sessionId, result.fileId);
+      .removeAttachmentLink(sessionId, linkId, {
+        assetExpectedRevision: expected.assetExpectedRevision,
+        linkExpectedRevision: expected.linkExpectedRevision,
       })
-      .then((finished) => {
+      .then(() => {
         setPendingId(null);
-        if (finished?.state === 'cleanup_unknown') setRemoval('unknown');
-        else if (finished?.state === 'removed') setRemoval('removed');
-        else setRemoval(null);
+        setRemoval('removed');
         setRevision((current) => current + 1);
       })
       .catch(() => {
         setPendingId(null);
         setRemoval(null);
         setError(true);
+        setRevision((current) => current + 1);
       })
       .finally(() => {
         removingRef.current = false;

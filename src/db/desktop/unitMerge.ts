@@ -1,3 +1,4 @@
+import { assertUnitAssetsAllocated } from './projectAssets';
 import { temporaryOrder } from './unitOrder';
 import { unitTreeTimes, descendantTimes, type DescendantTime } from './unitTimeTree';
 import { resolveUnitTextContext } from './unitTextLayers';
@@ -279,6 +280,7 @@ export function mergeUnits(
     const earlier = sources[0]!;
     const later = sources.at(-1)!;
     const ids = sources.map((side) => side.unit.id);
+    assertUnitAssetsAllocated(db, ids);
     const children = childrenOf(db, ...ids);
     const timed = sources.every((side) => side.unit.start_ms !== null && side.unit.end_ms !== null);
     const start = timed ? earlier.unit.start_ms : null;

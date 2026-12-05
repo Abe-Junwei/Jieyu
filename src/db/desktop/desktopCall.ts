@@ -258,6 +258,8 @@ type ContractHandlers = {
 };
 
 const EDIT_METHODS = {
+  'assets.import': 'attachments.publish',
+  'assets.unlink': 'attachments.removeLink',
   manuscriptDelete: 'manuscripts.delete',
   viewText: 'units.updateText',
   assign: 'speakers.assign',
@@ -1235,13 +1237,13 @@ const operationHandlers = {
   },
   'attachments.publish': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['attachments.publish']['check']>) =>
-      publishAttachment(ctx.db, ctx.folder, input),
+      publishAttachment(ctx.db, ctx.folder, input, ctx.sessionId),
   },
   'attachments.removeLink': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['attachments.removeLink']['check']>,
-    ) => removeAttachmentLink(ctx.db, input.linkId),
+    ) => removeAttachmentLink(ctx.db, input, ctx.sessionId),
   },
   'attachments.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['attachments.list']['check']>) =>
@@ -2068,7 +2070,6 @@ const externallyCoordinated = {
   'recordings.transcribe': true,
   'media.finishCleanup': true,
   'attachments.finishCleanup': true,
-  'attachments.publish': true,
 } satisfies Record<AsyncContractMethod, true> & Partial<Record<keyof DesktopOperations, true>>;
 
 function runContract(

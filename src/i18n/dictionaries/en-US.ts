@@ -1659,7 +1659,7 @@ export const enUSDictionary = {
   'workspace.lexicon.attachments.removeCancel': 'Cancel',
   'workspace.lexicon.attachments.removeUnknown':
     'It is unknown whether this attachment was removed',
-  'workspace.lexicon.attachments.removeRemoved': 'The attachment was removed from this project',
+  'workspace.lexicon.attachments.removeRemoved': 'The link was removed. The asset remains in the project library.',
   'workspace.lexicon.attachments.languageCode': 'Language code',
   'workspace.lexicon.attachments.languageCodePlaceholder': 'Optional, e.g. yue',
   'workspace.lexicon.attachments.empty': 'This entry has no attachments yet.',

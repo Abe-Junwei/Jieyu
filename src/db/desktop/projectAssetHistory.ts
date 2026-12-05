@@ -1,0 +1,141 @@
+import type Database from 'better-sqlite3';
+import { editDigest } from './editReceipts';
+import { editHistory, rememberHistoryFrame, type HistoryScope } from './sessionHistory';
+import { assetFileOf, readAssetSnapshot, type AssetSnapshot } from './projectAssets';
+import { assertAssetFileReady, assetFileUsed } from './projectAssetReferences';
+type Sqlite = InstanceType<typeof Database>;
+export interface AssetUndo {
+  id: string;
+  before: AssetSnapshot | null;
+  after: AssetSnapshot | null;
+  expectedRevision: number | null;
+  lastRevision: number;
+  affectsInformation: boolean;
+}
+function content(value: AssetSnapshot | null) {
+  if (!value) return null;
+  const { metadata_revision: _revision, updated_at: _time, ...asset } = value.asset;
+  return { asset, links: value.links.map(({ revision: _r, updated_at: _t, ...link }) => link) };
+}
+export function rememberAssetChange(
+  db: Sqlite,
+  sessionId: string,
+  before: AssetSnapshot | null,
+  id: string,
+): void {
+  const after = readAssetSnapshot(db, id);
+  if (
+    editDigest('asset', { value: content(before) }) ===
+    editDigest('asset', { value: content(after) })
+  )
+    return;
+  const project = db.prepare('SELECT id FROM project').get() as { id: string };
+  const scopes: HistoryScope[] = [`project/${project.id}`];
+  for (const link of [...(before?.links ?? []), ...(after?.links ?? [])]) {
+    const manuscriptId =
+      link.manuscript_id ??
+      (link.unit_id !== null
+        ? (
+            db
+              .prepare(
+                'SELECT manuscript_id FROM layers JOIN units ON units.layer_id=layers.id WHERE units.id=?',
+              )
+              .get(link.unit_id) as { manuscript_id: string } | undefined
+          )?.manuscript_id
+        : null);
+    if (manuscriptId !== null && manuscriptId !== undefined)
+      scopes.push(`manuscript/${manuscriptId}`);
+  }
+  rememberHistoryFrame(
+    sessionId,
+    {
+      kind: 'projectAsset',
+      undo: {
+        id,
+        before,
+        after,
+        expectedRevision: after?.asset.metadata_revision ?? null,
+        lastRevision: after?.asset.metadata_revision ?? 0,
+        affectsInformation:
+          before === null ||
+          after === null ||
+          (
+            ['display_name', 'description', 'source_text', 'license_text', 'access_text'] as const
+          ).some((field) => before.asset[field] !== after.asset[field]),
+      },
+    },
+    scopes,
+  );
+}
+export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean): void {
+  const current = readAssetSnapshot(db, undo.id),
+    expected = forward ? undo.before : undo.after,
+    target = forward ? undo.after : undo.before;
+  if (
+    (current?.asset.metadata_revision ?? null) !== undo.expectedRevision ||
+    editDigest('asset', { value: content(current) }) !==
+      editDigest('asset', { value: content(expected) })
+  )
+    throw new Error('asset undo is stale');
+  if (target) {
+    const file = assetFileOf(target.asset);
+    if (file.kind !== 'media') {
+      const table = file.kind === 'attachment' ? 'attachment_files' : 'project_source_files';
+      db.prepare(`UPDATE ${table} SET state='ready' WHERE id=? AND state='cleanup_pending'`).run(
+        file.id,
+      );
+    }
+    assertAssetFileReady(db, file);
+  }
+  if (!target && current && assetFileUsed(db, assetFileOf(current.asset)))
+    throw new Error('asset undo is stale');
+  db.prepare('DELETE FROM project_asset_links WHERE asset_id=?').run(undo.id);
+  const revision = undo.lastRevision + 1;
+  const now = new Date().toISOString();
+  if (!target) db.prepare('DELETE FROM project_assets WHERE id=?').run(undo.id);
+  else {
+    const row = {
+      ...target.asset,
+      metadata_revision: revision,
+      updated_at: undo.affectsInformation ? now : target.asset.updated_at,
+    };
+    const keys = Object.keys(row) as (keyof typeof row)[];
+    if (current)
+      db.prepare(
+        `UPDATE project_assets SET ${keys.filter((k) => k !== 'id').map((k) => `${k}=?`)} WHERE id=?`,
+      ).run(...keys.filter((k) => k !== 'id').map((k) => row[k]), row.id);
+    else
+      db.prepare(`INSERT INTO project_assets (${keys}) VALUES (${keys.map(() => '?')})`).run(
+        ...keys.map((k) => row[k]),
+      );
+    for (const link of target.links) {
+      const saved = { ...link, revision, updated_at: now };
+      const cols = Object.keys(saved) as (keyof typeof saved)[];
+      db.prepare(`INSERT INTO project_asset_links (${cols}) VALUES (${cols.map(() => '?')})`).run(
+        ...cols.map((k) => saved[k]),
+      );
+    }
+  }
+  undo.expectedRevision = target ? revision : null;
+  undo.lastRevision = revision;
+}
+/** Retarget only after a successful history replay; content fingerprints still reject later edits. */
+export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: string): void {
+  const seen = new Set<string>();
+  for (const book of editHistory().books.get(sessionId)?.values() ?? [])
+    for (const frame of [...book.undo, ...book.redo]) {
+      if (
+        frame.edit.kind !== 'projectAsset' ||
+        frame.edit.undo.id !== assetId ||
+        seen.has(frame.frameId)
+      )
+        continue;
+      seen.add(frame.frameId);
+      const row = readAssetSnapshot(db, frame.edit.undo.id);
+      frame.edit.undo.expectedRevision = row?.asset.metadata_revision ?? null;
+      frame.edit.undo.lastRevision = Math.max(
+        frame.edit.undo.lastRevision,
+        row?.asset.metadata_revision ?? 0,
+      );
+    }
+}

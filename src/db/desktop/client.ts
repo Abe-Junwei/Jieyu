@@ -31,6 +31,8 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'attachments.publish'
+  | 'attachments.removeLink'
   | 'layers.create'
   | 'manuscripts.delete'
   | 'notes.editUnits'
@@ -83,6 +85,8 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.autoSegment': 'autoSegment',
   'units.moveEdge': 'moveEdge',
   'units.moveSharedBoundary': 'moveSharedBoundary',
+  'attachments.publish': 'assets.import',
+  'attachments.removeLink': 'assets.unlink',
   'units.moveUnit': 'moveUnit',
   'units.delete': 'delete',
   'units.deleteMany': 'deleteMany',
@@ -835,9 +839,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
         bytes: Uint8Array;
         operationId: string;
       },
-    ) => once(sessionId, 'attachments.publish', input),
-    removeAttachmentLink: (sessionId: string, linkId: string) =>
-      once(sessionId, 'attachments.removeLink', { linkId }),
+    ) => receipted(sessionId, 'attachments.publish', input, input.operationId),
+    removeAttachmentLink: (
+      sessionId: string,
+      linkId: string,
+      expected: { assetExpectedRevision: number; linkExpectedRevision: number },
+    ) => receipted(sessionId, 'attachments.removeLink', { linkId, ...expected }),
   };
 }
 

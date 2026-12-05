@@ -1,3 +1,4 @@
+import { assetFileProtected } from './projectAssetReferences';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -43,6 +44,13 @@ export async function finishMediaCleanup(
   if (existing?.state === 'confirmed') {
     if (existing.media_id !== mediaId) throw new Error('media cleanup conflict');
     return { id: operationId, state: 'confirmed' };
+  }
+  if (existing?.state === 'intent') {
+    if (trashInFlight.get(db)?.has(mediaId) === true)
+      throw new Error('media cleanup is in progress');
+    if (existing.media_id !== mediaId) throw new Error('media cleanup conflict');
+    mark(db, operationId, 'unknown');
+    return { id: operationId, state: 'unknown' };
   }
   const media = readMedia(db, mediaId);
   if (media === undefined) throw new Error('media is missing');
@@ -154,10 +162,8 @@ function assertReady(db: SqliteDatabase, media: MediaCycle): void {
   if (now < earliestPurgeAt(media.retainUntil, media.reminderShownAt)) {
     throw new Error('media is inside its retention window');
   }
-  const refs = db
-    .prepare('SELECT COUNT(*) AS n FROM manuscripts WHERE media_id = ?')
-    .get(media.id) as { n: number };
-  if (refs.n > 0) throw new Error('media is still referenced');
+  if (assetFileProtected(db, { kind: 'media', id: media.id }))
+    throw new Error('media is still referenced');
 }
 
 function earliestPurgeAt(retainUntil: string, reminderShownAt: string): string {
@@ -176,7 +182,15 @@ const trashInFlight = new WeakMap<SqliteDatabase, Map<string, { restoreAttempted
 /** A trash call has started. Restore must not report success until it finishes. */
 export function blockMediaRestore(db: SqliteDatabase, mediaId: string): void {
   const entry = trashInFlight.get(db)?.get(mediaId);
-  if (entry === undefined) return;
+  if (entry === undefined) {
+    if (
+      db
+        .prepare("SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')")
+        .get(mediaId) !== undefined
+    )
+      throw new Error('media cleanup is unresolved');
+    return;
+  }
   entry.restoreAttempted = true;
   throw new Error('media cleanup is in progress');
 }
@@ -202,9 +216,6 @@ function clearRegistration(db: SqliteDatabase, mediaId: string, operationId: str
   const write = db.transaction(() => {
     const current = readMedia(db, mediaId);
     const operation = readCleanup(db, operationId);
-    const refs = db
-      .prepare('SELECT COUNT(*) AS n FROM manuscripts WHERE media_id = ?')
-      .get(mediaId) as { n: number };
     if (
       current === undefined ||
       current.deletedAt === null ||
@@ -216,11 +227,10 @@ function clearRegistration(db: SqliteDatabase, mediaId: string, operationId: str
       operation.relpath !== current.relpath ||
       operation.sha256 !== current.sha256 ||
       new Date().toISOString() < earliestPurgeAt(current.retainUntil, current.reminderShownAt) ||
-      refs.n > 0
+      assetFileProtected(db, { kind: 'media', id: mediaId })
     ) {
       return false;
     }
-    db.prepare('UPDATE sources SET media_id = NULL WHERE media_id = ?').run(mediaId);
     db.prepare('DELETE FROM media WHERE id = ?').run(mediaId);
     mark(db, operationId, 'confirmed');
     return readMedia(db, mediaId) === undefined;

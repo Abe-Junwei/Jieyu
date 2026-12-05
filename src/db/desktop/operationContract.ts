@@ -1559,6 +1559,8 @@ function historyRequest(input: Record<string, unknown>): HistoryRequest & { oper
 }
 
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'assets.import',
+  'assets.unlink',
   'annotationImport',
   'layerCreate',
   'manuscriptDelete',
@@ -1639,7 +1641,8 @@ function recordingKind(value: unknown): RecordingKind {
 }
 
 function attachmentKind(value: unknown): AttachmentKind {
-  if (value === 'image' || value === 'audio' || value === 'document') return value;
+  if (value === 'image' || value === 'audio' || value === 'document' || value === 'other')
+    return value;
   throw new Error('attachment kind is invalid');
 }
 
@@ -3506,17 +3509,39 @@ export const desktopOperations = {
       return {} as Record<string, never>;
     },
   ),
-  'attachments.publish': spec<'clear', AttachmentPublish, AttachmentPublication>(
-    'clear',
+  'attachments.publish': spec<'keep', AttachmentPublish, AttachmentPublication>(
+    'keep',
     attachmentPublish,
   ),
-  'attachments.removeLink': spec<'clear', { linkId: string }, AttachmentLinkRemoval>(
-    'clear',
-    (input) => {
-      knownKeys(input, ['linkId']);
-      return { linkId: requiredString(input.linkId, 'linkId') };
+  'attachments.removeLink': spec<
+    'keep',
+    {
+      linkId: string;
+      operationId: string;
+      assetExpectedRevision: number;
+      linkExpectedRevision: number;
     },
-  ),
+    AttachmentLinkRemoval
+  >('keep', (input) => {
+    knownKeys(input, ['linkId', 'operationId', 'assetExpectedRevision', 'linkExpectedRevision']);
+    const assetExpectedRevision = requiredNumber(
+      input.assetExpectedRevision,
+      'assetExpectedRevision',
+    );
+    const linkExpectedRevision = requiredNumber(input.linkExpectedRevision, 'linkExpectedRevision');
+    if (
+      ![assetExpectedRevision, linkExpectedRevision].every(
+        (value) => Number.isSafeInteger(value) && value >= 0,
+      )
+    )
+      throw new Error('asset revision is invalid');
+    return {
+      linkId: requiredString(input.linkId, 'linkId'),
+      operationId: requiredString(input.operationId, 'operationId'),
+      assetExpectedRevision,
+      linkExpectedRevision,
+    };
+  }),
   'attachments.list': spec<'keep', { lexemeId: string }, AttachmentLinkView[]>('keep', (input) => {
     knownKeys(input, ['lexemeId']);
     return { lexemeId: requiredString(input.lexemeId, 'lexemeId') };

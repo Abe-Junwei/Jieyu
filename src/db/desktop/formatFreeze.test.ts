@@ -75,6 +75,17 @@ describe('desktop format freeze', () => {
     expect(readFileSync(bumpedFile)).toEqual(bumpedBefore);
     expect(readdirSync(bumped).includes(PROJECT_LOCK_NAME)).toBe(false);
 
+    const previous = folder();
+    openProject(previous).close();
+    const previousFile = join(previous, 'project.sqlite'),
+      previousDb = new Database(previousFile);
+    previousDb.exec('PRAGMA user_version=37');
+    previousDb.close();
+    const previousBytes = readFileSync(previousFile);
+    expect(() => openProject(previous)).toThrow(record.rejection);
+    expect(readFileSync(previousFile)).toEqual(previousBytes);
+    expect(readdirSync(previous).includes(PROJECT_LOCK_NAME)).toBe(false);
+
     const added = folder();
     openProject(added).close();
     const addedFile = join(added, 'project.sqlite');

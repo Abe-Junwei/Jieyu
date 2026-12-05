@@ -1,3 +1,4 @@
+import { assertAssetFileReady } from './projectAssetReferences';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { getManuscript, type Manuscript } from './manuscripts';
@@ -76,6 +77,7 @@ export function undoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
       .prepare('SELECT duration FROM media WHERE id = ? AND deleted_at IS NULL')
       .get(undo.mediaId) as { duration: number } | undefined;
     if (!media) throw new Error('manuscript detach undo is stale');
+    assertAssetFileReady(db, { kind: 'media', id: undo.mediaId });
     const end = secToMs(media.duration);
     const outside = db
       .prepare(
@@ -122,6 +124,7 @@ export function previewAttachMedia(db: Db, id: string, mediaId: string) {
     .prepare('SELECT duration FROM media WHERE id = ? AND deleted_at IS NULL')
     .get(mediaId) as { duration: number } | undefined;
   if (!media) throw new Error('recording is missing');
+  assertAssetFileReady(db, { kind: 'media', id: mediaId });
   const durationMs = secToMs(media.duration);
   const units = db
     .prepare(
