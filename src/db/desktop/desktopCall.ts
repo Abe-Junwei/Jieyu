@@ -5,7 +5,7 @@ import {
   listAssetReminders,
   previewAssetDeletion,
 } from './projectAssetLifecycle';
-import { inspectAssetContent } from './projectAssetContent';
+import { inspectAssetContent, readAssetCatalog } from './projectAssetContent';
 import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews';
 import { reconnectProjectAsset } from './projectAssetReconnect';
 import { importProjectAsset } from './projectAssetImport';
@@ -399,6 +399,10 @@ const operationHandlers = {
   'assets.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.get']['check']>) =>
       getProjectAsset(ctx.db, input.assetId),
+  },
+  'assets.catalog': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.catalog']['check']>) =>
+      readAssetCatalog(ctx.db, ctx.folder, input),
   },
   'assets.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.list']['check']>) =>

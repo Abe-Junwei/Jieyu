@@ -1,7 +1,7 @@
 import type { AssetPurgeResult, previewAssetPurge } from './projectAssetPurge';
 import type { AssetLifecycleEdit, previewAssetDeletion } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
-import type { AssetContentInfo } from './projectAssetContent';
+import type { AssetContentInfo, AssetCatalogItem } from './projectAssetContent';
 import type { previewProjectAsset } from './projectAssetPreviews';
 import type { AssetImport } from './projectAssetImport';
 import type { AssetCandidateView } from './projectAssetCandidates';
@@ -2467,6 +2467,10 @@ export const desktopOperations = {
     inputChecks.checkAssetCandidate,
   ),
   'assets.get': spec<'keep', { assetId: string }, AssetSnapshot>('keep', inputChecks.checkAssetId),
+  'assets.catalog': spec<'keep', { query: string; deleted: boolean }, AssetCatalogItem[]>(
+    'keep',
+    inputChecks.checkAssetList,
+  ),
   'assets.list': spec<'keep', { query: string; deleted: boolean }, ProjectAssetRow[]>(
     'keep',
     inputChecks.checkAssetList,

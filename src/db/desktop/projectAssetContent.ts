@@ -1,6 +1,11 @@
 import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
 import type Database from 'better-sqlite3';
-import { assetFileOf, getProjectAsset } from './projectAssets';
+import {
+  assetFileOf,
+  getProjectAsset,
+  listProjectAssets,
+  type ProjectAssetRow,
+} from './projectAssets';
 import { hashAssetFile, managedAssetPath } from './projectAssetFiles';
 import { holdAssetFile, type AssetFile } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
@@ -183,4 +188,43 @@ export async function inspectAssetContent(
   } finally {
     release();
   }
+}
+
+export interface AssetCatalogItem {
+  asset: ProjectAssetRow;
+  content: {
+    status: 'present' | 'missing' | 'unsafe' | 'unresolved';
+    kind: AssetContentInfo['kind'];
+    mimeType: string;
+    byteSize: number | null;
+    durationSec: number | null;
+  };
+}
+/** Listing checks file presence only; opening a preview verifies the full digest. */
+export function readAssetCatalog(
+  db: Sqlite,
+  folder: string,
+  input: { query: string; deleted: boolean },
+): AssetCatalogItem[] {
+  return listProjectAssets(db, input).map((asset) => {
+    const file = assetContentFile(db, asset.id);
+    const content: AssetCatalogItem['content'] = {
+      status: 'unresolved',
+      kind: file.kind,
+      mimeType: file.mimeType,
+      byteSize: null,
+      durationSec: file.durationSec,
+    };
+    if (file.ready) {
+      try {
+        const absolute = managedAssetPath(folder, file.relpath);
+        assetFileStamp(absolute);
+        content.byteSize = lstatSync(absolute).size;
+        content.status = 'present';
+      } catch (error) {
+        content.status = failureStatus(error);
+      }
+    }
+    return { asset, content };
+  });
 }

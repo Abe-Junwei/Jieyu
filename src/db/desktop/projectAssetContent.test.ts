@@ -24,7 +24,7 @@ import {
 } from './projectSession';
 import { prepareAssetCandidate } from './projectAssetCandidates';
 import type { AssetSnapshot } from './projectAssets';
-import type { AssetContentInfo } from './projectAssetContent';
+import type { AssetContentInfo, AssetCatalogItem } from './projectAssetContent';
 import type { previewProjectAsset } from './projectAssetPreviews';
 import { assetFileLeased } from './projectAssetReferences';
 import { assetFileOf } from './projectAssets';
@@ -272,6 +272,14 @@ it.each(['media', 'source'] as const)(
         `SELECT * FROM project_assets WHERE ${kind === 'media' ? 'media_id' : 'source_file_id'} IS NOT NULL`,
       )
       .get() as AssetSnapshot['asset'];
+    expect(
+      f.call<AssetCatalogItem[]>('assets.catalog').find((item) => item.asset.id === asset.id)
+        ?.content,
+    ).toMatchObject({
+      status: 'present',
+      byteSize: png.length,
+      durationSec: kind === 'media' ? 1 : null,
+    });
     const candidateId = await f.prepare();
     unlinkSync(join(f.folder, relpath));
     expect(
@@ -290,3 +298,39 @@ it.each(['media', 'source'] as const)(
     ).toMatchObject({ status: 'ready', durationSec: kind === 'media' ? 1 : null });
   },
 );
+
+it('lists safe metadata without claiming digest verification, and refreshes file availability', async () => {
+  const f = await fixture();
+  const catalog = () => f.call<AssetCatalogItem[]>('assets.catalog');
+  expect(catalog()).toEqual([
+    {
+      asset: f.saved.asset,
+      content: {
+        status: 'present',
+        kind: 'image',
+        mimeType: 'image/png',
+        byteSize: png.length,
+        durationSec: null,
+      },
+    },
+  ]);
+  expect(JSON.stringify(catalog())).not.toContain(f.folder);
+  expect(JSON.stringify(catalog())).not.toContain('sha256');
+  expect(f.call('assets.catalog', { query: 'absent' })).toEqual([]);
+  expect(f.call('assets.catalog', { query: 'original' })).toEqual(catalog());
+  expect(f.call('assets.catalog', { deleted: true })).toEqual([]);
+  expect(assetFileLeased(f.db, assetFileOf(f.saved.asset))).toBe(false);
+  writeFileSync(f.absolute, 'changed');
+  expect(catalog()[0]?.content).toMatchObject({ status: 'present', byteSize: 7 });
+  expect((await f.inspect()).status).toBe('corrupt');
+  unlinkSync(f.absolute);
+  expect(catalog()[0]?.content).toMatchObject({ status: 'missing', byteSize: null });
+  symlinkSync(f.source, f.absolute);
+  expect(catalog()[0]?.content).toMatchObject({ status: 'unsafe', byteSize: null });
+  unlinkSync(f.absolute);
+  writeFileSync(f.absolute, png);
+  f.db
+    .prepare("UPDATE attachment_files SET state='cleanup_unknown' WHERE id=?")
+    .run(f.saved.asset.file_id);
+  expect(catalog()[0]?.content).toMatchObject({ status: 'unresolved', byteSize: null });
+});

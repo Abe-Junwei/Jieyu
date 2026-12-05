@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
+import type { AssetCatalogItem } from '../../src/db/desktop/projectAssetContent';
 import type { AssetCandidateView } from '../../src/db/desktop/projectAssetCandidates';
 import { test, expect } from '@playwright/test';
 import {
@@ -117,6 +118,16 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           });
         await call('reopen');
         current = await call<AssetSnapshot>('assets.get', { assetId: current.asset.id });
+        const catalog = await call<AssetCatalogItem[]>('assets.catalog', { query: 'Field note' });
+        if (
+          catalog.length !== 1 ||
+          catalog[0]?.asset.id !== current.asset.id ||
+          catalog[0]?.content.status !== 'present' ||
+          catalog[0]?.content.byteSize !== 15 ||
+          JSON.stringify(catalog).includes('relpath') ||
+          JSON.stringify(catalog).includes('sha256')
+        )
+          throw new Error('asset catalog did not read back safe file metadata after reopen');
         return { targetCount, noteAfterUndo, asset: current.asset, links: current.links };
       }, session);
       expect(result.targetCount).toBe(5);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T10:54:10.200Z",
+  "generatedAt": "2026-12-05T03:37:18.861Z",
   "mode": "enforce",
   "suite": {
     "suiteId": "jieyu-agent-evals-v1",
@@ -25,8 +25,8 @@
     "missingTrajectorySignals": [],
     "auditTracePassed": true,
     "thresholdPassed": true,
-    "startedAt": "2026-12-04T10:53:29.750Z",
-    "endedAt": "2026-12-04T10:54:10.200Z"
+    "startedAt": "2026-12-05T03:36:24.308Z",
+    "endedAt": "2026-12-05T03:37:18.861Z"
   },
   "cases": [
     {
@@ -38,9 +38,9 @@
       "command": "npm run typecheck",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-04T10:53:29.751Z",
-      "endedAt": "2026-12-04T10:54:01.087Z",
-      "elapsedMs": 31336,
+      "startedAt": "2026-12-05T03:36:24.309Z",
+      "endedAt": "2026-12-05T03:37:06.788Z",
+      "elapsedMs": 42479,
       "stdout": "\n> jieyu@1.1.0 typecheck\n> node --max-old-space-size=4096 ./node_modules/typescript/lib/tsc.js --noEmit && node --max-old-space-size=4096 ./node_modules/typescript/lib/tsc.js -p electron --noEmit\n\n",
       "stderr": ""
     },
@@ -53,11 +53,11 @@
       "command": "npm run check:architecture-guard:core",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-04T10:54:01.087Z",
-      "endedAt": "2026-12-04T10:54:01.986Z",
-      "elapsedMs": 899,
+      "startedAt": "2026-12-05T03:37:06.788Z",
+      "endedAt": "2026-12-05T03:37:08.116Z",
+      "elapsedMs": 1328,
       "stdout": "\n> jieyu@1.1.0 check:architecture-guard:core\n> node scripts/check-architecture-guard.mjs\n\n[check-architecture-guard] OK: guarded files stayed within architecture ceilings.\n",
-      "stderr": "[check-architecture-guard] WARN: 49 hotspot(s) approaching ceilings.\n- src/hooks/voice/useVoiceInteractionSummaries.ts: line count 182/200 reached 91% of ceiling\n- src/hooks/voice/useVoiceInteractionSummaries.ts: useMemo declarations 5/5 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionSummaries.ts: useEffect count 2/2 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: line count 115/120 reached 96% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: useMemo declarations 1/1 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: useEffect count 3/3 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionCommercialSync.ts: useCallback declarations 1/1 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionCommercialSync.ts: useEffect count 2/2 reached 100% of ceiling\n- src/hooks/transcription/useSegmentRangeGesturePreviewWriter.ts: ratchet floor unchanged for 141d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useSpeakerActionRoutingController.ts: line count 416/420 reached 99% of ceiling\n- src/pages/useSpeakerActionRoutingController.ts: useEffect count 1/1 reached 100% of ceiling\n- src/pages/useSpeakerActionMixedSelectionMutationCluster.ts: line count 271/280 reached 97% of ceiling\n- src/pages/useSpeakerActionSelectionRoutingHandlers.ts: line count 190/220 reached 86% of ceiling\n- src/pages/useSpeakerActionFilterRoutingHandlers.ts: line count 216/240 reached 90% of ceiling\n- src/pages/useSpeakerActionRoutingHandlers.ts: line count 248/280 reached 89% of ceiling\n- src/pages/useTranscriptionProjectMediaController.ts: ratchet floor unchanged for 141d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useTranscriptionTimelineInteractionController.ts: ratchet floor unchanged for 141d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useTranscriptionChatWindowLayout.ts: line count 280/300 reached 93% of ceiling\n- src/pages/useTranscriptionChatWindowLayout.ts: useEffect count 7/8 reached 88% of ceiling\n- src/hooks/importExport/useImportExport.importHandlers.ts: line count 1316/1500 reached 88% of ceiling\n- src/hooks/importExport/useImportExport.ts: line count 1280/1500 reached 85% of ceiling\n- src/pages/DesktopTranscriptionLane.tsx: line count 800/800 reached 100% of ceiling\n- src/pages/DesktopTranscriptionLayerRows.tsx: line count 741/800 reached 93% of ceiling\n- src/pages/DesktopTranscriptionLayerStyleMenu.tsx: line count 789/800 reached 99% of ceiling\n- src/pages/DesktopTranscriptionWorkspacePage.tsx: line count 798/800 reached 100% of ceiling\n- src/pages/LanguageMetadataWorkspacePage.tsx: line count 697/800 reached 87% of ceiling\n- src/pages/LexiconPage.tsx: line count 706/800 reached 88% of ceiling\n- src/pages/OrchestratorWaveformContent.tsx: line count 706/800 reached 88% of ceiling\n- src/pages/annotation/AnnotationIgtRow.tsx: line count 745/800 reached 93% of ceiling\n- src/pages/annotation/annotationRetokenize.ts: line count 785/800 reached 98% of ceiling\n- src/pages/useDesktopLayerView.ts: useCallback declarations 6/6 reached 100% of ceiling\n- src/pages/useDesktopTextLayout.tsx: line count 270/300 reached 90% of ceiling\n- src/pages/useDesktopTranscriptionMergeController.tsx: line count 276/300 reached 92% of ceiling\n- src/pages/useDesktopTranscriptionMetadataController.tsx: line count 300/300 reached 100% of ceiling\n- src/pages/useDesktopTranscriptionSplitController.tsx: line count 280/300 reached 93% of ceiling\n- src/pages/useHelpViewLayout.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useOrchestratorViewModels.ts: line count 272/300 reached 91% of ceiling\n- src/pages/useTranscriptionSegmentBatchMerge.ts: line count 259/300 reached 86% of ceiling\n- src/pages/useDesktopLayerView.ts: useCallback declarations 6/6 reached 100% of ceiling\n- src/pages/useDesktopProjectReadController.ts: line count 263/300 reached 88% of ceiling\n- src/pages/useDesktopSegmentFilterController.ts: line count 263/300 reached 88% of ceiling\n- src/pages/useDesktopTextLayout.tsx: line count 270/300 reached 90% of ceiling\n- src/pages/useDesktopTranscriptionLayerController.ts: line count 289/300 reached 96% of ceiling\n- src/pages/useDesktopTranscriptionMediaController.ts: line count 297/300 reached 99% of ceiling\n- src/pages/useDesktopTranscriptionMergeController.tsx: line count 276/300 reached 92% of ceiling\n- src/pages/useDesktopTranscriptionMetadataController.tsx: line count 300/300 reached 100% of ceiling\n- src/pages/useDesktopTranscriptionPointController.ts: line count 300/300 reached 100% of ceiling\n- src/pages/useDesktopTranscriptionSplitController.tsx: line count 280/300 reached 93% of ceiling\n- src/desktop/useDesktopDraftGuard.ts: line count 300/300 reached 100% of ceiling\n"
+      "stderr": "[check-architecture-guard] WARN: 56 hotspot(s) approaching ceilings.\n- src/hooks/voice/useVoiceInteractionSummaries.ts: line count 182/200 reached 91% of ceiling\n- src/hooks/voice/useVoiceInteractionSummaries.ts: useMemo declarations 5/5 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionSummaries.ts: useEffect count 2/2 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: line count 115/120 reached 96% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: useMemo declarations 1/1 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: useEffect count 3/3 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionCommercialSync.ts: useCallback declarations 1/1 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionCommercialSync.ts: useEffect count 2/2 reached 100% of ceiling\n- src/hooks/transcription/useSegmentRangeGesturePreviewWriter.ts: ratchet floor unchanged for 142d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useSpeakerActionRoutingController.ts: line count 416/420 reached 99% of ceiling\n- src/pages/useSpeakerActionRoutingController.ts: useEffect count 1/1 reached 100% of ceiling\n- src/pages/useSpeakerActionMixedSelectionMutationCluster.ts: line count 271/280 reached 97% of ceiling\n- src/pages/useSpeakerActionSelectionRoutingHandlers.ts: line count 190/220 reached 86% of ceiling\n- src/pages/useSpeakerActionFilterRoutingHandlers.ts: line count 216/240 reached 90% of ceiling\n- src/pages/useSpeakerActionRoutingHandlers.ts: line count 248/280 reached 89% of ceiling\n- src/pages/useTranscriptionProjectMediaController.ts: ratchet floor unchanged for 142d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useTranscriptionTimelineInteractionController.ts: ratchet floor unchanged for 142d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useTranscriptionChatWindowLayout.ts: line count 280/300 reached 93% of ceiling\n- src/pages/useTranscriptionChatWindowLayout.ts: useEffect count 7/8 reached 88% of ceiling\n- src/hooks/importExport/useImportExport.importHandlers.ts: line count 1316/1500 reached 88% of ceiling\n- src/hooks/importExport/useImportExport.ts: line count 1280/1500 reached 85% of ceiling\n- src/pages/DesktopTranscriptionLane.tsx: line count 800/800 reached 100% of ceiling\n- src/pages/DesktopTranscriptionLayerRows.tsx: line count 741/800 reached 93% of ceiling\n- src/pages/DesktopTranscriptionLayerStyleMenu.tsx: line count 789/800 reached 99% of ceiling\n- src/pages/DesktopTranscriptionWorkspacePage.tsx: line count 783/800 reached 98% of ceiling\n- src/pages/LanguageMetadataWorkspacePage.tsx: line count 697/800 reached 87% of ceiling\n- src/pages/LexiconPage.tsx: line count 706/800 reached 88% of ceiling\n- src/pages/OrchestratorWaveformContent.tsx: line count 706/800 reached 88% of ceiling\n- src/pages/annotation/AnnotationIgtRow.tsx: line count 745/800 reached 93% of ceiling\n- src/pages/annotation/annotationRetokenize.ts: line count 785/800 reached 98% of ceiling\n- src/pages/useDesktopLayerCreation.tsx: line count 288/300 reached 96% of ceiling\n- src/pages/useDesktopLayerView.ts: useCallback declarations 6/6 reached 100% of ceiling\n- src/pages/useDesktopShellSidePane.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useDesktopTextLayout.tsx: line count 270/300 reached 90% of ceiling\n- src/pages/useDesktopTranscriptionMergeController.tsx: line count 276/300 reached 92% of ceiling\n- src/pages/useDesktopTranscriptionMetadataController.tsx: line count 300/300 reached 100% of ceiling\n- src/pages/useDesktopTranscriptionSplitController.tsx: line count 280/300 reached 93% of ceiling\n- src/pages/useHelpViewLayout.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useOrchestratorViewModels.ts: line count 272/300 reached 91% of ceiling\n- src/pages/useTranscriptionSegmentBatchMerge.ts: line count 259/300 reached 86% of ceiling\n- src/pages/useDesktopDashboardController.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useDesktopLayerCreation.tsx: line count 288/300 reached 96% of ceiling\n- src/pages/useDesktopLayerView.ts: useCallback declarations 6/6 reached 100% of ceiling\n- src/pages/useDesktopManuscriptCreationController.ts: line count 280/300 reached 93% of ceiling\n- src/pages/useDesktopMetadataController.ts: line count 290/300 reached 97% of ceiling\n- src/pages/useDesktopProjectReadController.ts: line count 267/300 reached 89% of ceiling\n- src/pages/useDesktopSegmentFilterController.ts: line count 263/300 reached 88% of ceiling\n- src/pages/useDesktopShellSidePane.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useDesktopTextLayout.tsx: line count 270/300 reached 90% of ceiling\n- src/pages/useDesktopTranscriptionLayerController.ts: line count 288/300 reached 96% of ceiling\n- src/pages/useDesktopTranscriptionMediaController.ts: line count 297/300 reached 99% of ceiling\n- src/pages/useDesktopT\n...[truncated]"
     },
     {
       "id": "ai-messages-isolation",
@@ -68,9 +68,9 @@
       "command": "node scripts/check-ai-messages-isolation.mjs",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-04T10:54:01.986Z",
-      "endedAt": "2026-12-04T10:54:02.113Z",
-      "elapsedMs": 127,
+      "startedAt": "2026-12-05T03:37:08.116Z",
+      "endedAt": "2026-12-05T03:37:08.258Z",
+      "elapsedMs": 142,
       "stdout": "[check-ai-messages-isolation] OK: src/ai/messages/ keeps formatter copy isolated from UI i18n.\n",
       "stderr": ""
     },
@@ -86,10 +86,10 @@
       "command": "npx vitest run scripts/agent-evals/cases/semantic-cases.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-04T10:54:02.113Z",
-      "endedAt": "2026-12-04T10:54:03.474Z",
-      "elapsedMs": 1361,
-      "stdout": "\n RUN  v4.1.12 /private/tmp/jieyu-non-1d-ready\n\n ✓ scripts/agent-evals/cases/semantic-cases.test.ts (63 tests) 9ms\n\n Test Files  1 passed (1)\n      Tests  63 passed (63)\n   Start at  18:54:02\n   Duration  574ms (transform 313ms, setup 433ms, import 75ms, tests 9ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-05T03:37:08.258Z",
+      "endedAt": "2026-12-05T03:37:10.397Z",
+      "elapsedMs": 2139,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu-worktrees/1d2-project-assets-plan\n\n ✓ scripts/agent-evals/cases/semantic-cases.test.ts (63 tests) 11ms\n\n Test Files  1 passed (1)\n      Tests  63 passed (63)\n   Start at  11:37:09\n   Duration  1.01s (transform 585ms, setup 805ms, import 117ms, tests 11ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -101,10 +101,10 @@
       "command": "npx vitest run src/db/desktop/mediaUrl.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-04T10:54:03.474Z",
-      "endedAt": "2026-12-04T10:54:05.335Z",
-      "elapsedMs": 1861,
-      "stdout": "\n RUN  v4.1.12 /private/tmp/jieyu-non-1d-ready\n\n ✓ src/db/desktop/mediaUrl.test.ts (8 tests) 366ms\n\n Test Files  1 passed (1)\n      Tests  8 passed (8)\n   Start at  18:54:04\n   Duration  1.19s (transform 551ms, setup 401ms, import 373ms, tests 366ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-05T03:37:10.398Z",
+      "endedAt": "2026-12-05T03:37:13.101Z",
+      "elapsedMs": 2703,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu-worktrees/1d2-project-assets-plan\n\n ✓ src/db/desktop/mediaUrl.test.ts (8 tests) 520ms\n\n Test Files  1 passed (1)\n      Tests  8 passed (8)\n   Start at  11:37:11\n   Duration  1.84s (transform 897ms, setup 601ms, import 645ms, tests 520ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -116,11 +116,11 @@
       "command": "npx vitest run src/hooks/media/useWaveSurfer.displayModeRestore.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-04T10:54:05.335Z",
-      "endedAt": "2026-12-04T10:54:07.948Z",
-      "elapsedMs": 2613,
-      "stdout": "\n RUN  v4.1.12 /private/tmp/jieyu-non-1d-ready\n\n ✓ src/hooks/media/useWaveSurfer.displayModeRestore.test.tsx (11 tests) 912ms\n\n Test Files  1 passed (1)\n      Tests  11 passed (11)\n   Start at  18:54:05\n   Duration  1.94s (transform 312ms, setup 437ms, import 68ms, tests 912ms, environment 464ms)\n\n",
-      "stderr": "(node:34658) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+      "startedAt": "2026-12-05T03:37:13.101Z",
+      "endedAt": "2026-12-05T03:37:16.246Z",
+      "elapsedMs": 3145,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu-worktrees/1d2-project-assets-plan\n\n ✓ src/hooks/media/useWaveSurfer.displayModeRestore.test.tsx (11 tests) 882ms\n\n Test Files  1 passed (1)\n      Tests  11 passed (11)\n   Start at  11:37:13\n   Duration  2.35s (transform 425ms, setup 613ms, import 86ms, tests 882ms, environment 697ms)\n\n",
+      "stderr": "(node:67950) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
     },
     {
       "id": "desktop-replay-shortcut-conflicts",
@@ -131,11 +131,11 @@
       "command": "npx vitest run src/pages/DesktopShortcutSettings.helpers.test.ts src/pages/DesktopShortcutSettings.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-04T10:54:07.948Z",
-      "endedAt": "2026-12-04T10:54:10.200Z",
-      "elapsedMs": 2252,
-      "stdout": "\n RUN  v4.1.12 /private/tmp/jieyu-non-1d-ready\n\n ✓ src/pages/DesktopShortcutSettings.helpers.test.ts (4 tests) 3ms\n ✓ src/pages/DesktopShortcutSettings.test.tsx (13 tests) 538ms\n\n Test Files  2 passed (2)\n      Tests  17 passed (17)\n   Start at  18:54:08\n   Duration  1.59s (transform 658ms, setup 861ms, import 257ms, tests 542ms, environment 631ms)\n\n",
-      "stderr": "(node:34715) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:34715) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+      "startedAt": "2026-12-05T03:37:16.247Z",
+      "endedAt": "2026-12-05T03:37:18.861Z",
+      "elapsedMs": 2614,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu-worktrees/1d2-project-assets-plan\n\n ✓ src/pages/DesktopShortcutSettings.helpers.test.ts (4 tests) 3ms\n ✓ src/pages/DesktopShortcutSettings.test.tsx (13 tests) 623ms\n\n Test Files  2 passed (2)\n      Tests  17 passed (17)\n   Start at  11:37:16\n   Duration  1.84s (transform 789ms, setup 1.03s, import 295ms, tests 627ms, environment 713ms)\n\n",
+      "stderr": "(node:67987) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:67987) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
     }
   ]
 }

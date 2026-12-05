@@ -171,3 +171,15 @@ assets.previewPurge只读给出期限、阻断原因和是否需要移文件；a
 不新增页面／组件或用户可见入口，生命周期界面及错误反馈沿U精稿；D领域接口已接通，整片产品与跨平台退出仍在U/E，不将真实IPC回归当资料库界面验收。
 
 D清除验证：永久清除专项24项通过，覆盖undo及仅redo持有、期限／未提醒／pin、活跃与保留态共享所有者仅逻辑清除、三类文件明确移走后才删身份、已缺失／损坏不调用垃圾箱、假moved原文件仍在、异常前后原件核验、初始及最终回执SQL失败、处理中引用／恢复拒绝和结束时突增消费者再查、项目过期、重开原号及丢回复、旧周期回执不能解释未决状态，以及主播放／重复录音授权跨内部DB重开的持有及释放。目录变化测试同时断言真实替换目录已发生，避免提前异常伪装目标分支。与播放／内容专项共48项通过；桌面领域全套92文件／767项通过（1文件／1项仓库既有skip），check:changed所选61项通过。隐藏Electron中英文1d2全流程及首次录音配置／导入11/11通过：实际系统垃圾箱移走合成原件；注入失败保持完整原件、unknown保记录，完整应用进程重启后仍能公开打开查原号且不重复移动。typecheck、领域ESLint、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify及agent-evals:smoke 7/7通过。既有WARN保留，无Windows／完整CI desktop-flow或U资料库界面验收声明。
+
+
+## 15. U批资料库接入与UI精稿对照
+
+本批沿已确认的Pixso文件va44BZLBUSYRQ7KoiO3PJw：资料卡181:29433、列表181:29674、导入193:13861、重复193:14367、信息193:14869／193:15142及图片预览193:27283；当次MCP实际读取精稿和截图成功。入口沿Dashboard装配，UI仅在desktopProjectAssetsV1Enabled开启时开放。对话框480px、最大85vh，内容自然高度，达到上限后仅正文滚动；沿共享ModalPanel，不重新引入固定内容高度。
+
+列表读取复用既有资料筛选、文件身份和托管路径守卫，新增只读assets.catalog投影，不改assets.list合同或格式38。投影提供真实文件大小、已有时长及present／missing／unsafe／unresolved；present仅表示路径与普通文件身份当前可读，不表示摘要已校验。列表不读取文件内容，不签发预览URL、不持有预览租约；打开预览继续走完整hash与授权校验。不存在的测量值保持null，不猜测尺寸或时长。公开返回不含本地路径或摘要。后续UI使用该投影，不在列表遍历调用assets.inspect。
+
+验证先经公开desktopCall写入→catalog读回→文件变化→重新读取，并验证内容损坏仍由inspect诊断、列表不冒充完整性证明。UI真实操作和跨主题／窄窗验收另记，当前读取接口通过不代表U产品退出。
+
+
+U读取接口验证：公开入口专项20/20通过，覆盖附件、原录音与来源文件的真实大小／时长、筛选与保留态分流、不泄露路径与摘要、不占预览租约、外部改字节后列表不冒充校验结果，以及缺失／符号链接／未决状态刷新。check:changed所选31文件341项通过；typecheck、领域ESLint、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify及agent-evals:smoke 7/7通过。隐藏Electron英文／中文2/2通过，实际经历写入、编辑、解除关联、项目重开及IPC catalog读回。保留仓库既有WARN；测试文件不在ESLint配置匹配范围，由桌面selector检查与真实Electron执行验证。未修改页面与样式，本步不构成U资料库界面或跨平台验收。

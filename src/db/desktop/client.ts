@@ -229,6 +229,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'assets.cancelImport', { candidateId }),
     getProjectAsset: (sessionId: string, assetId: string) =>
       once(sessionId, 'assets.get', { assetId }),
+    readAssetCatalog: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
+      once(sessionId, 'assets.catalog', input),
     listProjectAssets: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
       once(sessionId, 'assets.list', input),
     patchProjectAsset: (
