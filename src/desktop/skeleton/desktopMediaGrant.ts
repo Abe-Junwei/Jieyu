@@ -5,6 +5,7 @@ type Grant = {
   filePath: string;
   waveformDurationSec: number | null;
   validate?: () => boolean;
+  mediaId?: string;
 };
 
 const grants = new Map<string, Grant>();
@@ -26,16 +27,23 @@ export function grantDesktopMedia(
   sessionId: string,
   filePath: string,
   waveformDurationSec?: number | null,
+  mediaId?: string,
 ): string {
   if (bound !== sessionId) throw new Error('project session expired');
   // Same file keeps one token so re-reads after a save do not change the media URL and reload the waveform.
   for (const [existing, grant] of grants) {
     if (grant.validate !== undefined || grant.filePath !== filePath) continue;
     if (waveformDurationSec !== undefined) grant.waveformDurationSec = waveformDurationSec;
+    if (mediaId !== undefined) grant.mediaId = mediaId;
     return existing;
   }
   const token = randomUUID();
-  grants.set(token, { sessionId, filePath, waveformDurationSec: waveformDurationSec ?? null });
+  grants.set(token, {
+    sessionId,
+    filePath,
+    waveformDurationSec: waveformDurationSec ?? null,
+    ...(mediaId === undefined ? {} : { mediaId }),
+  });
   return token;
 }
 
@@ -71,4 +79,10 @@ export function grantDesktopMediaPreview(
 }
 export function revokeDesktopMediaToken(sessionId: string, token: string): void {
   if (grants.get(token)?.sessionId === sessionId) grants.delete(token);
+}
+
+export function desktopMediaFileHeld(mediaId: string): boolean {
+  return [...grants.values()].some(
+    (grant) => grant.sessionId === bound && grant.mediaId === mediaId,
+  );
 }

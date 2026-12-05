@@ -1,3 +1,4 @@
+import { desktopMediaFileHeld } from '../../desktop/skeleton/desktopMediaGrant';
 import type Database from 'better-sqlite3';
 type Sqlite = InstanceType<typeof Database>;
 export type AssetFile = { kind: 'attachment' | 'media' | 'source'; id: string };
@@ -24,8 +25,15 @@ export function holdAssetFile(db: Sqlite, file: AssetFile): () => void {
     else held.set(key, count - 1);
   };
 }
+export function assetFilePinned(db: Sqlite, file: AssetFile): boolean {
+  return (
+    snapshots.has(db) ||
+    assetFileLeased(db, file) ||
+    (file.kind === 'media' && desktopMediaFileHeld(file.id))
+  );
+}
 export function assetFileHeld(db: Sqlite, file: AssetFile): boolean {
-  return snapshots.has(db) || historyHolds(file) || assetFileLeased(db, file);
+  return assetFilePinned(db, file) || historyHolds(file);
 }
 export function assetFileRegistered(db: Sqlite, file: AssetFile): boolean {
   const column = { attachment: 'file_id', media: 'media_id', source: 'source_file_id' }[file.kind];
@@ -62,13 +70,13 @@ export function assetFileUsed(db: Sqlite, file: AssetFile): boolean {
 export function assetFileProtected(db: Sqlite, file: AssetFile): boolean {
   return assetFileRegistered(db, file) || assetFileUsed(db, file) || assetFileHeld(db, file);
 }
-export function assertAssetFileReady(db: Sqlite, file: AssetFile): void {
+export function assertAssetFileReady(db: Sqlite, file: AssetFile, allowDeletedMedia = false): void {
   if (file.kind === 'media') {
     const media = db.prepare('SELECT deleted_at FROM media WHERE id=?').get(file.id) as
       { deleted_at: string | null } | undefined;
     if (
       !media ||
-      media.deleted_at !== null ||
+      (media.deleted_at !== null && !allowDeletedMedia) ||
       db
         .prepare("SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')")
         .get(file.id) !== undefined

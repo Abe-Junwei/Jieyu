@@ -1,3 +1,4 @@
+import type { AssetPurgeResult, previewAssetPurge } from './projectAssetPurge';
 import type { AssetLifecycleEdit, previewAssetDeletion } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetContentInfo } from './projectAssetContent';
@@ -1573,6 +1574,7 @@ function historyRequest(input: Record<string, unknown>): HistoryRequest & { oper
 }
 
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'assets.purge',
   'assets.delete',
   'assets.restore',
   'assets.reminder',
@@ -2409,6 +2411,14 @@ export const desktopOperations = {
       workingLanguages: configuredMembers(input.workingLanguages),
     };
   }),
+  'assets.previewPurge': spec<'keep', { assetId: string }, ReturnType<typeof previewAssetPurge>>(
+    'keep',
+    inputChecks.checkAssetId,
+  ),
+  'assets.purge': spec<'keep', AssetLifecycleEdit, AssetPurgeResult>(
+    'keep',
+    inputChecks.checkAssetLifecycle,
+  ),
   'assets.previewDelete': spec<
     'keep',
     { assetId: string },

@@ -1,3 +1,4 @@
+import { purgeProjectAsset, previewAssetPurge } from './projectAssetPurge';
 import {
   changeAssetLifecycle,
   showAssetReminder,
@@ -288,6 +289,7 @@ type ContractHandlers = {
 };
 
 const EDIT_METHODS = {
+  'assets.purge': 'assets.purge',
   'assets.delete': 'assets.delete',
   'assets.restore': 'assets.restore',
   'assets.reminder': 'assets.reminder',
@@ -337,6 +339,14 @@ const EDIT_METHODS = {
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
+  'assets.previewPurge': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.previewPurge']['check']>) =>
+      previewAssetPurge(ctx.db, ctx.sessionId, input.assetId),
+  },
+  'assets.purge': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.purge']['check']>) =>
+      purgeProjectAsset(ctx.db, ctx.folder, ctx.sessionId, input, ctx.trash, ctx.isCurrent),
+  },
   'assets.previewDelete': {
     run: (
       ctx: ContractCtx,
@@ -2189,6 +2199,7 @@ type AsyncContractMethod = {
     : K;
 }[keyof typeof operationHandlers];
 const externallyCoordinated = {
+  'assets.purge': true,
   'assets.inspect': true,
   'assets.preview': true,
   'assets.reconnect': true,

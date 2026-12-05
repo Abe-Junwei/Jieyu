@@ -58,7 +58,7 @@ import {
 import { grantExchangePath } from '../src/desktop/exchangePathGrant';
 import { readExistingProjectIdentity } from '../src/db/desktop/openProject';
 import { copyRecordingIntoProject } from '../src/db/desktop/importRecordingFile';
-import { desktopMediaPlayUrl } from '../src/db/desktop/mediaUrl';
+import { desktopMediaPlayUrl, desktopRecordingImportUrl } from '../src/db/desktop/mediaUrl';
 import {
   abandonDesktopSession,
   closeDesktopSession,
@@ -538,11 +538,10 @@ function registerIpc(ffmpeg: string | null): void {
     const session = sessionId;
     const folder = desktopSessionFolder(session);
     const copied = await copyRecordingIntoProject(folder, file);
-    const absolute = path.resolve(folder, copied.relpath);
     return {
       ...copied,
       sessionId: session,
-      url: `jieyu-media://local/${grantDesktopMedia(session, absolute)}`,
+      url: desktopRecordingImportUrl(session, copied),
     };
   });
 

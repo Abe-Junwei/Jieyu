@@ -1,6 +1,17 @@
+import Database from 'better-sqlite3';
+import { createHash } from 'node:crypto';
 import type { AssetCandidateView } from '../../src/db/desktop/projectAssetCandidates';
 import { test, expect } from '@playwright/test';
-import { cpSync, mkdtempSync, rmSync, writeFileSync, readdirSync, readFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+  readdirSync,
+  readFileSync,
+  mkdirSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -639,6 +650,157 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       expect(result.final).toEqual(result.restored);
       expect(readFileSync(join(project, 'attachments/objects', result.digest), 'utf8')).toBe(
         'Synthetic retained original',
+      );
+    } finally {
+      await app.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+for (const locale of ['en-US', 'zh-CN'] as const)
+  test(`1d2 native permanent purge confirms trash and preserves failed unknown outcomes ${locale}`, async () => {
+    const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+    if (!seed) throw new Error('desktop flow seed missing');
+    const root = mkdtempSync(join(tmpdir(), 'jieyu-asset-purge-flow-')),
+      project = join(root, 'project');
+    cpSync(seed, project, { recursive: true });
+    rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
+    mkdirSync(join(project, 'attachments/objects'), { recursive: true });
+    const deletedAt = new Date(Date.now() - 120 * 86400000).toISOString(),
+      retainUntil = new Date(Date.parse(deletedAt) + 90 * 86400000).toISOString(),
+      reminderAt = new Date(Date.now() - 8 * 86400000).toISOString();
+    const db = new Database(join(project, 'project.sqlite'));
+    const records = ['success', 'failed', 'unknown'].map((kind) => {
+      const bytes = Buffer.from(`Synthetic purge ${kind}`),
+        digest = createHash('sha256').update(bytes).digest('hex'),
+        id = `purge-${kind}`,
+        fileId = `file-${kind}`;
+      writeFileSync(join(project, 'attachments/objects', digest), bytes);
+      db.prepare(
+        "INSERT INTO attachment_files(id,sha256,relpath,byte_size,kind,mime_type,state,created_at) VALUES (?,?,?,?,'document','text/plain','ready',?)",
+      ).run(fileId, digest, `attachments/objects/${digest}`, bytes.length, deletedAt);
+      db.prepare(
+        'INSERT INTO project_assets(id,file_id,display_name,metadata_revision,lifecycle_generation,created_at,updated_at,deleted_at,retain_until,reminder_shown_at) VALUES (?,?,?,2,1,?,?,?,?,?)',
+      ).run(
+        id,
+        fileId,
+        `Synthetic ${kind}`,
+        deletedAt,
+        deletedAt,
+        deletedAt,
+        retainUntil,
+        reminderAt,
+      );
+      return { id, digest };
+    });
+    db.close();
+    let app = await launch('asset-purge', join(root, 'profile'), undefined, undefined, locale);
+    try {
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      let page = await app.firstWindow();
+      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      let sessionId = await chosenSessionId(app);
+      const request = (assetId: string) => ({
+        assetId,
+        assetExpectedRevision: 2,
+        assetExpectedGeneration: 1,
+        operationId: `operation-${assetId}`,
+      });
+      const success = await page.evaluate(
+        async ({ sessionId, input }) => {
+          const host = (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop;
+          const before = await host.desktopCall(sessionId, 'assets.previewPurge', {
+            assetId: input.assetId,
+          });
+          const result = await host.desktopCall(sessionId, 'assets.purge', input);
+          return { before, result };
+        },
+        { sessionId, input: request(records[0]!.id) },
+      );
+      expect(success.before).toMatchObject({ canPurge: true, removesFile: true });
+      expect(success.result).toMatchObject({ state: 'purged', fileRemoved: true });
+      expect(existsSync(join(project, 'attachments/objects', records[0]!.digest))).toBe(false);
+      await app.evaluate((main) => {
+        const electron = main as unknown as {
+          shell: { trashItem: (file: string) => Promise<void> };
+        };
+        (globalThis as { assetFlowTrash?: typeof electron.shell.trashItem }).assetFlowTrash =
+          electron.shell.trashItem;
+        electron.shell.trashItem = async () => {
+          throw new Error('synthetic trash failure');
+        };
+      });
+      const failed = await page.evaluate(
+        async ({ sessionId, input }) =>
+          (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop.desktopCall(
+            sessionId,
+            'assets.purge',
+            input,
+          ),
+        { sessionId, input: request(records[1]!.id) },
+      );
+      expect(failed).toMatchObject({ state: 'failed', fileRemoved: false });
+      expect(existsSync(join(project, 'attachments/objects', records[1]!.digest))).toBe(true);
+      await app.evaluate((main) => {
+        (
+          main as unknown as { shell: { trashItem: (file: string) => Promise<void> } }
+        ).shell.trashItem = async () => {};
+      });
+      const unknown = await page.evaluate(
+        async ({ sessionId, input }) =>
+          (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop.desktopCall(
+            sessionId,
+            'assets.purge',
+            input,
+          ),
+        { sessionId, input: request(records[2]!.id) },
+      );
+      expect(unknown).toMatchObject({ state: 'unknown', fileRemoved: false });
+      await app.evaluate((main) => {
+        const original = (globalThis as { assetFlowTrash?: (file: string) => Promise<void> })
+          .assetFlowTrash;
+        if (original)
+          (main as unknown as { shell: { trashItem: typeof original } }).shell.trashItem = original;
+      });
+      await app.close();
+      app = await launch(
+        'asset-purge-reopen',
+        join(root, 'reopened-profile'),
+        undefined,
+        undefined,
+        locale,
+      );
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      page = await app.firstWindow();
+      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      sessionId = await chosenSessionId(app);
+      const reopened = await page.evaluate(
+        async ({ sessionId, input }) => {
+          const host = (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop;
+          const view = await host.desktopCall(sessionId, 'assets.previewPurge', {
+            assetId: input.assetId,
+          });
+          const original = await host.desktopCall(sessionId, 'assets.purge', input);
+          let blocked = false;
+          try {
+            await host.desktopCall(sessionId, 'assets.restore', {
+              ...input,
+              operationId: 'restore-unknown',
+            });
+          } catch {
+            blocked = true;
+          }
+          return { view, original, blocked };
+        },
+        { sessionId, input: request(records[2]!.id) },
+      );
+      expect(reopened.view).toMatchObject({ canPurge: false, blocker: 'unresolved' });
+      expect(reopened.original).toEqual(unknown);
+      expect(reopened.blocked).toBe(true);
+      expect(readFileSync(join(project, 'attachments/objects', records[2]!.digest), 'utf8')).toBe(
+        'Synthetic purge unknown',
       );
     } finally {
       await app.close();

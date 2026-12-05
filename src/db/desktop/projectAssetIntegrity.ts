@@ -1,3 +1,4 @@
+import { assetPurgePending } from './projectAssetPurgeReceipt';
 import type Database from 'better-sqlite3';
 import type { ProjectAssetRow } from './projectAssets';
 type Sqlite = InstanceType<typeof Database>;
@@ -27,14 +28,26 @@ export function assertProjectAssetIntegrity(db: Sqlite): void {
     db
       .prepare(
         `SELECT 1 FROM project_asset_links l JOIN lexemes x ON x.id=l.lexeme_id WHERE x.kind<>'entry'
-    UNION ALL SELECT 1 FROM project_assets a JOIN attachment_files f ON f.id=a.file_id WHERE f.state<>'ready'
-    UNION ALL SELECT 1 FROM project_assets a JOIN project_source_files f ON f.id=a.source_file_id WHERE f.state<>'ready'
-    UNION ALL SELECT 1 FROM project_assets a JOIN media_cleanups c ON c.media_id=a.media_id WHERE c.state IN ('intent','unknown')
     LIMIT 1`,
       )
       .get() !== undefined
   )
     throw new Error('asset reference is invalid');
+  const unavailable = db
+    .prepare(
+      `SELECT a.*,f.state AS cleanup_state,NULL AS cleanup_id FROM project_assets a JOIN attachment_files f ON f.id=a.file_id WHERE f.state<>'ready'
+    UNION ALL SELECT a.*,f.state,NULL FROM project_assets a JOIN project_source_files f ON f.id=a.source_file_id WHERE f.state<>'ready'
+    UNION ALL SELECT a.*,c.state,c.id FROM project_assets a JOIN media_cleanups c ON c.media_id=a.media_id WHERE c.state IN ('intent','unknown')`,
+    )
+    .all() as (ProjectAssetRow & { cleanup_state: string; cleanup_id: string | null })[];
+  for (const row of unavailable)
+    if (
+      !['cleanup_unknown', 'unknown'].includes(row.cleanup_state) ||
+      !assetPurgePending(db, row, row.cleanup_id ?? undefined) ||
+      db.prepare('SELECT 1 FROM project_asset_links WHERE asset_id=? LIMIT 1').get(row.id) !==
+        undefined
+    )
+      throw new Error('asset reference is invalid');
   const provenance = db
     .prepare(
       `SELECT provenance_json FROM unit_texts WHERE json_extract(provenance_json,'$.relpath') LIKE 'sources/%'

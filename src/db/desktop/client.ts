@@ -35,6 +35,7 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'assets.purge'
   | 'assets.delete'
   | 'assets.restore'
   | 'assets.reminder'
@@ -85,6 +86,7 @@ type EditMethod =
   | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'assets.purge': 'assets.purge',
   'assets.delete': 'assets.delete',
   'assets.restore': 'assets.restore',
   'assets.reminder': 'assets.reminder',
@@ -180,6 +182,13 @@ export function createDesktopClient(bridge: DesktopBridge) {
     }
   }
   return {
+    previewAssetPurge: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.previewPurge', { assetId }),
+    purgeProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLifecycleEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.purge', { ...input }, operationId),
     previewAssetDeletion: (sessionId: string, assetId: string) =>
       once(sessionId, 'assets.previewDelete', { assetId }),
     deleteProjectAsset: (
