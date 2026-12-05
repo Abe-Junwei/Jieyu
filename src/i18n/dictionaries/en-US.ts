@@ -75,8 +75,9 @@ export const enUSDictionary = {
     'The change was saved, but the latest view could not be loaded. Refresh the project.',
 
   'app.metadata.languageInUse':
-    'These languages are still used by: {uses}. Update those manuscripts or layers before removing them.',
-
+    'Cannot remove languages still in use: {uses}. Update the language settings of these manuscripts or layers first.',
+  'app.metadata.languageUseManuscript': '"{language}" in manuscript "{manuscript}"',
+  'app.metadata.languageUseLayer': '"{language}" in layer "{layer}" of manuscript "{manuscript}"',
   'app.workspace.recycle': 'Move to recycle bin',
   'app.workspace.recycleTitle': 'Move to recycle bin?',
   'app.workspace.recycleHint':
@@ -226,6 +227,8 @@ export const enUSDictionary = {
   'app.creation.required': 'Choose a save location and at least one object and working language.',
   'app.creation.unsupported':
     'Configured creation is not enabled for this project format yet. Your form is kept.',
+  'app.creation.targetExists':
+    'A file or folder already exists here. Change the project name or choose another location.',
   'app.creation.invalid':
     'The form could not be submitted. Check the fields or choose the location again.',
   'app.creation.expired': 'The save-location authorization expired. Choose the location again.',

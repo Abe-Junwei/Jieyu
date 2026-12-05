@@ -34,7 +34,13 @@ export interface ToastItem {
 
 export interface ToastContextValue {
   /** Show a simple toast message. Pass autoDismissMs=0 to persist until dismiss(). */
-  showToast: (message: string, variant?: ToastVariant, autoDismissMs?: number) => void;
+  showToast: (
+    message: string,
+    variant?: ToastVariant,
+    autoDismissMs?: number,
+    key?: string,
+  ) => void;
+  dismissToast: (key: string) => void;
   /** Map a SaveState (from transcription hooks) to a toast. */
   showSaveState: (state: SaveState) => void;
   /** Map a voice agent state to a toast. Pass null to clear voice toasts. */
@@ -46,6 +52,7 @@ export interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 const NOOP_TOAST_CONTEXT: ToastContextValue = {
   showToast: () => undefined,
+  dismissToast: () => undefined,
   showSaveState: () => undefined,
   showVoiceState: () => undefined,
   dismiss: () => undefined,
@@ -197,9 +204,12 @@ function ToastProviderRoot({ children }: Props) {
   const locale = useLocale();
   const queue = useToastQueue();
   const { items, push, dismiss, dismissWhere, dismissAll, setPaused } = queue;
-  const lastToastRef = useRef<{ message: string; variant: ToastVariant; timestamp: number } | null>(
-    null,
-  );
+  const lastToastRef = useRef<{
+    message: string;
+    variant: ToastVariant;
+    timestamp: number;
+    key?: string;
+  } | null>(null);
   const lastSaveDoneToastAtRef = useRef<number>(0);
 
   const showToast = useCallback(
@@ -215,6 +225,7 @@ function ToastProviderRoot({ children }: Props) {
         previousToast &&
         previousToast.message === message &&
         previousToast.variant === variant &&
+        previousToast.key === key &&
         now - previousToast.timestamp < TOAST_DEDUP_WINDOW_MS
       ) {
         return;
@@ -229,7 +240,7 @@ function ToastProviderRoot({ children }: Props) {
         variant === 'ai-thinking';
       const totalDelay = autoDismissMs ?? (persistent ? 0 : DISMISS_DELAY_MS);
 
-      lastToastRef.current = { message, variant, timestamp: now };
+      lastToastRef.current = { message, variant, timestamp: now, ...(key ? { key } : {}) };
       push(
         {
           id: nextId(),
@@ -242,6 +253,14 @@ function ToastProviderRoot({ children }: Props) {
       );
     },
     [push],
+  );
+
+  const dismissToast = useCallback(
+    (key: string) => {
+      dismissWhere((item) => item.key === key);
+      if (lastToastRef.current?.key === key) lastToastRef.current = null;
+    },
+    [dismissWhere],
   );
 
   const showSaveState = useCallback(
@@ -332,6 +351,7 @@ function ToastProviderRoot({ children }: Props) {
 
   const value: ToastContextValue = {
     showToast,
+    dismissToast,
     showSaveState,
     showVoiceState,
     dismiss: dismissAll,

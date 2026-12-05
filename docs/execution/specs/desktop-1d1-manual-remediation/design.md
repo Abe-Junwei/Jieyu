@@ -1,0 +1,82 @@
+---
+title: 1d-1 手测整改 design
+doc_type: execution-spec-design
+status: active
+owner: repo
+last_reviewed: 2026-12-05
+source_of_truth: desktop-1d1-manual-remediation-spec
+depends_on:
+  - ./requirements.md
+---
+
+# Design — 1d-1 手测整改方案
+
+## 1. 成熟方案扫描 / Research
+
+- 复用现有Toast队列、ModalPanel、CreationCatalog、正字法登记事务、原生目录授权、项目会话与React Query；不新建通知总线／状态机框架，不加依赖。
+- [WAI-ARIA Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)用于单个搜索候选的活动项；独立多选采用现有复选列表。已选行里的正字法控件不塞进listbox option，避免违反[APG Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)的交互语义。
+- [GOV.UK通知指南](https://design-system.service.gov.uk/components/notification-banner/)区分操作相关校验和广域通知；只借鉴范围与纠错可达性，不引入其横幅外观，Jieyu仍沿公共模态反馈槽。
+- [Node文件系统指南](https://nodejs.org/api/fs.html)要求直接处理排他文件操作错误，拒绝“先exists再普通写”式竞态修复。同名失败必须结合本操作持久记录判断，不将所有EEXIST降为可重试。
+- 方案比较：复用并适配共享模块优于逐页dismissAll／新增组件库；目录候选按稳定身份补齐优于把所有候选预写本库；独立任务入口优于继续给旧长页堆分区。
+- 已知坑：错误静默丢失、父子模态作用域、IME确认误选、无ISO身份误合并、目录候选与已存正字法双身份、创建结果不明时换号重写、窄窗浮层遮住新会话。
+
+## 2. 已读事实与修复边界
+
+| 记录 | 代码事实／证据 | 计划 |
+| --- | --- | --- |
+| I02 | DesktopCreationLanguageField在打开、busy及候选数变化时改父body.scrollTop，关闭又恢复旧值。 | 在同一打开周期稳定候选视口；只在确有越界时一次避让，候选内部滚动，测加载／失败／添加／140%。根因仍以受控复现确认。 |
+| I03/I10 | Toast错误默认常驻，队列全局共享；ModalToastHost只迁移展示位置，无表单归属。 | 复用队列已有key和dismissWhere；对表单反馈暴露最小的按key更新／清除能力。纠正、成功、明确放弃时只清对应反馈；保独立操作错误与草稿状态。 |
+| I09 | useDesktopUntimedCommands和useDesktopUntimedNext在成功路径直接发commandSaved。 | 去掉这两类常规建段成功提示，先grep所有同类调用；失败／未知／刷新失败和保存底栏不变。 |
+| I13 | metadata save识别revision冲突后仍落到通用失败Toast；discard只关窗，不刷新最新读模型。 | 冲突分支结束通用失败路径；用已读latest及desktopQueryKeys.overview(sessionId)刷新相关查询，discard不伪造新写事件，不覆盖草稿；成功／unknown查证转换清旧反馈。 |
+| I14 | metadata load只组装本库languages与orthographies；creationFields只落库已选正字法。 | 用CreationCatalog按已存语言身份补可选项，保现有ID与选中值；候选携带已存languageId，选后保存走既有newOrthographies事务。自定义无ISO语言不猜目录匹配。 |
+| I11 | create先写意图，再mkdir；外层未分类异常返回unknown。 | 捕获mkdir阶段目标已存在且本操作从未占有／发布的确定冲突，给窄型拒绝原因；同一结果贯穿worker／host／UI。旧已未知记录仍核对／放弃，不靠目录内容猜成功。 |
+| I12 | 项目名按钮已绑open；<=1024侧栏为modal，成功session改变并不必然改变路由。 | 先原生宽窄双项目复现，观测点击→host→session→读回→浮层；成功提交新会话后收窄窗浮层及还焦点，失败保旧会话。不能用强制刷新、延迟或双击掩盖。 |
+| I15 | TextInputGroups明确>1000ms切组，已有测试覆盖700ms同组及1701ms新组。 | 先跑受控时间与焦点回归；手测跨工具停顿不作失败证据，不直接修改分组阈值。现测试1项已通过。 |
+
+## UI 精稿对照
+
+- 权威文件：Pixso `va44BZLBUSYRQ7KoiO3PJw`；已读1d-1页及初始空态、项目表单、冲突／创建记录节点，导出查看原空态与表单。沿DESIGN.md表单、菜单、Toast与项目内容双视图；延续纸本／靛青系统。
+- 本轮已画对比板196:1：用户选定A紧凑行196:5，选择位置与四个正字法选择框左侧同列，已按绝对坐标读回；B摘要196:359与展开196:668保留对比。均1280×960，复用公共Modal和控件实例；仅A方向与对齐已确认，完整状态及原型未验，不据此开UI实施。
+- 待出并确认：居中首次空态；最近项目更多菜单；项目信息／回收站／备份恢复独立入口及各完整状态；A语言行的960、暗色、140%、长名／多选及错误；回收目标、恢复入口；同名可纠正失败与未知；窄窗切换；阻断文案及12px反馈槽。
+- 入口已确认：项目信息保标题旁入口；项目更多菜单提供回收站、备份恢复；本机创建记录归最近项目更多菜单。首页底部不再挂旧长页／创建记录按钮。
+- 先盘点旧manage页的交换、备份、回收、人物、语言、备注、自定义字段、查询与对话：标已有入口／本次迁入入口／原owner，不静默删除或前移其他切片功能；未知归属先补合同。
+- A方向及右侧控件列对齐已由用户确认；完整状态与其他新整页精稿仍须确认。只改候选，不覆盖已接受旧稿；设计截图与真实语料不进git。
+
+## 3. 落位与拆分
+
+| 类别／批次 | 文件 | 职责 |
+| --- | --- | --- |
+| state/effect · P1 | src/contexts/ToastContext.tsx、src/hooks/useToastQueue.ts、src/contexts/ToastPresentationContext.tsx | 既有队列最小按key反馈生命周期；不造全局路由清空器。 |
+| actions/derived · P1 | src/pages/useDesktopMetadataController.ts、DesktopMetadataDialog.tsx、useDesktopProjectCreationController.ts、useDesktopManuscriptCreationController.ts | 表单纠正／冲突／未知／关闭反馈及读模型刷新；控制器接近300行则先提纯格式化函数。 |
+| actions · P1 | src/pages/useDesktopUntimedCommands.tsx、useDesktopUntimedNext.ts、src/i18n/dictionaries/{zh-CN,en-US}.ts | 常规建段静默成功、阻断文案双语；不清失效状态。 |
+| actions · P2 | src/desktop/skeleton/projectCreation.ts、projectCreationCommands.ts、src/desktop/projectCreationTypes.ts、projectCreationHost.ts、src/pages/useDesktopProjectCreationController.ts | 精确同名拒绝、回执身份及UI纠正，排他发布不放宽。 |
+| derived/actions · P3 | src/pages/desktopMetadataDraft.ts、useDesktopMetadataController.ts、useDesktopCreationCatalogController.ts、src/desktop/creationCatalog.ts | 已有语言＋候选正字法映射及按选择登记。 |
+| state/routing · P4 | src/pages/DesktopDashboardProjects.tsx、useDesktopRecentProjectsController.ts、useDesktopShellSidePane.ts、DesktopShellSidePane.tsx | 真实会话切换及窄窗浮层成功收起、失败说明、焦点归还。 |
+| routing/render · P5 | src/pages/DesktopHomePage.tsx、DesktopRecentProjectsPage.tsx、DesktopDashboardPage.tsx、useDesktopDashboardController.ts | 入口分流与居中空态；优先沿现有首页参数分发，不新造路由框架。 |
+| actions/render · P5 | src/pages/DesktopDeletedItemsPanel.tsx、DesktopDailyBackupPanel.tsx；拟建DesktopRecycleBinPage.tsx、DesktopBackupPage.tsx | 复用已有回收／备份业务；若须抽控制器，用useDesktopDeletedItemsController.ts／useDesktopBackupController.ts承接现有动作，页面只装配。 |
+| render/state · P5 | src/components/desktop/DesktopCreationLanguageField.tsx、src/components/desktop/DesktopManuscriptLanguages.tsx、src/styles/pages/desktop-{dashboard,project-creation,recent-projects}.css | 依选型统一语言呈现／稳定浮层，不换整个设计系统。沿现有语言面板接线。 |
+
+## 4. 顺序、兼容与准入
+
+- R0受控复现／校准 → R1精稿与旧能力去向冻结 → R2依次P1反馈、P2同名、P3正字法、P4切换 → R3按批准精稿P5接线 → R4自动化和问题卡复测。
+- 新整页UI实施须等完整精稿确认；总体实施Plan已由用户“推进”确认，当前可修已确认故障。跨>=3 controller与新页面控制器触发SDD，本目录承接；任何新服务／协议／schema须先回规格，不顺便新增。
+- 不改项目格式37、不迁移真实库、不加依赖。沿现有desktopDashboardV1Enabled默认false控制新首页；关态创建／信息合同亦回归，flagoff与unitId深链不被粗暴改成全局重定向。
+- 同名错误语义若超ADR-0156现有合同，先补窄ADR再实施；不能修改已接受ADR结论或让未知直接重试。
+- 发布按批提交，每批验证后再叠下一批；保用户原有未提交改动，本规划不提交／push。
+
+## 5. 验证矩阵
+
+| 批次 | 自动化与运行证据 |
+| --- | --- |
+| R0/I15 | npx vitest run src/desktop/useDesktopTextInputGroups.test.ts（本次1/1通过）；新增700ms/1001ms及跨保存的真实输入用例，不用跨工具延迟代替计时。 |
+| P1 | ToastContext／ToastPresentationContext及DesktopMetadataDialog既有Vitest；补字段纠正、子模态、放弃冲突、未知查证、独立错误不被清；UntimedCommands/Next业务结果与静默成功。 |
+| P2 | projectCreation／projectCreationHost及Files测试：现有目录／文件／符号链接、同号重放、意图后崩溃、mkdir竞态、发布前后未知；原件hash和正式37重开。 |
+| P3 | metadata／catalog定向测试：未选英语正字法重开补选、稳定ID、逐角色独立、无ISO、仅选中候选入库；保存→关闭重开→读回。 |
+| P4/P5 | 中英Electron：800/960/1280、明暗／140%、双项目单击/Enter、真实目标正文、取消／busy／锁占／迟到、回收同ID与备份恢复新目录、旧能力入口与flagoff。 |
+| 门禁 | npm run typecheck；触及域Vitest；npm run check:changed；check:architecture-guard；check:desktop-selectors；check:docs-governance；check:dev-agent-workflow-verify；check:agent-evals:smoke；check:old-path-exit。 |
+| 本机/CI | 本机仅npm run test:e2e:desktop-project -- --grep "<当批用例名>"，隐藏窗口；完整desktop-flow与仍有效Chromium门交CI。 |
+| 人工 | I01–I15逐项问题卡复测；失败记录不自动改通过，受控夹具与原生真实流程分列。 |
+
+## 6. 本次验证限度
+
+P1–P4已落代码：作用域错误清理、冲突外部读回事件、建段静默成功、同名未提交拒绝、正字法按选择登记、窄窗会话切换收起。定向Vitest曾通过96项及后续62项；typecheck通过。新增真实Electron先复现切换后浮层残留，修复后1项通过（7秒），覆盖校验纠正、正字法重开补选、同名更名重试和800宽单击切回／焦点。新整页精稿与人工复测、CI仍未完成，不将本批通过扩大为整轮通过。

@@ -3,7 +3,7 @@ export interface CreationCatalogLanguage extends InlineLanguage {
   label: string;
   english: string;
   iso6393: string | null;
-  orthographies: (InlineOrthography & { label: string })[];
+  orthographies: (InlineOrthography & { label: string; persisted?: true })[];
 }
 export interface CreationCatalogPage {
   entries: CreationCatalogLanguage[];

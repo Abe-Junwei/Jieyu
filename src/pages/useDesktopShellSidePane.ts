@@ -75,7 +75,7 @@ export function useDesktopShellSidePane() {
     update();
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
-  }, [dashboardContextPane]);
+  }, [dashboardContextPane, session]);
   const shownPaneWidth = dashboardContextPane
     ? SIDE_PANE_DEFAULT_WIDTH
     : desktopContextPane && sidePaneWidth === SIDE_PANE_DEFAULT_WIDTH

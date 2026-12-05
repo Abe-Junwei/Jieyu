@@ -64,6 +64,8 @@ export const DICT_KEYS = [
 
   'app.workspace.refreshAfterWrite',
   'app.metadata.languageInUse',
+  'app.metadata.languageUseManuscript',
+  'app.metadata.languageUseLayer',
   'app.workspace.recycle',
   'app.workspace.recycleTitle',
   'app.workspace.recycleHint',
@@ -197,6 +199,7 @@ export const DICT_KEYS = [
   'app.creation.required',
   'app.creation.unsupported',
   'app.creation.invalid',
+  'app.creation.targetExists',
   'app.creation.expired',
   'app.creation.locationFailed',
   'app.creation.openFailed',

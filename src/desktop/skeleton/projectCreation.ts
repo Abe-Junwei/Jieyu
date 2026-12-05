@@ -28,6 +28,11 @@ interface CreationHooks {
 }
 const DEFINITE = ['ENOTSUP', 'EOPNOTSUPP', 'EXDEV', 'EPERM', 'EACCES', 'EROFS', 'ENOSPC', 'EDQUOT'];
 const UNSUPPORTED = ['ENOTSUP', 'EOPNOTSUPP', 'EXDEV'];
+export class CreationTargetExistsError extends Error {
+  constructor() {
+    super('creation target already exists');
+  }
+}
 
 /** Trusted host commands only. The caller must renew native directory authorization after restart. */
 export class ProjectCreation {
@@ -141,8 +146,9 @@ export class ProjectCreation {
     return this.history.authorized(input, authority, () => {
       if (this.files.terminal(input)) throw new Error('creation operation is closed');
       const loc = this.files.locations(input);
+      const fresh = !existsEntry(loc.intent);
       let record: CreationRecord;
-      if (existsEntry(loc.intent)) record = this.files.read(input);
+      if (!fresh) record = this.files.read(input);
       else {
         if (resume) return { state: 'unknown' };
         record = {
@@ -160,7 +166,16 @@ export class ProjectCreation {
         throw new Error('creation operation is closed or authorization changed');
       this.hooks.checkpoint?.('intent');
       if (record.directoryIdentity === null) {
-        fs.mkdirSync(loc.folder, { mode: 0o700 });
+        try {
+          fs.mkdirSync(loc.folder, { mode: 0o700 });
+        } catch (error) {
+          // Only this first mkdir proves no target was created; a resumed intent may own unrecorded files.
+          if (!fresh || errorCode(error) !== 'EEXIST') throw error;
+          record.cancelled = true;
+          record.terminalAt = Date.now();
+          this.files.save(loc.intent, record);
+          throw new CreationTargetExistsError();
+        }
         syncPath(authority.parent);
         this.hooks.checkpoint?.('mkdir');
         this.files.save(

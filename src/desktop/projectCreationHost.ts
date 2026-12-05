@@ -133,7 +133,17 @@ export class ProjectCreationHost {
     const pending = this.create(owner, grant);
     grant.pending = pending;
     try {
-      return await pending;
+      const result = await pending;
+      if (
+        result.state === 'rejected' &&
+        result.code === 'target-exists' &&
+        this.current(owner, grant)
+      ) {
+        delete grant.input;
+        grant.operationId = randomUUID();
+        grant.projectId = randomUUID();
+      }
+      return result;
     } finally {
       if (grant.pending === pending) delete grant.pending;
     }

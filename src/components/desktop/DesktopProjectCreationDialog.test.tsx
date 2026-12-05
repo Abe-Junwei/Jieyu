@@ -243,3 +243,29 @@ it('finishes a recovered committed result before Done can close it', async () =>
   await waitFor(() => expect(command).toHaveBeenCalledWith('recovered', 'resume'));
   expect(onClose).not.toHaveBeenCalled();
 });
+
+it('removes the name validation toast when its field is corrected', async () => {
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  await screen.findByText('Enter a project name that can be used as a folder name.');
+  fireEvent.change(screen.getByLabelText('Project name (required)'), {
+    target: { value: 'Corrected project' },
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryByText('Enter a project name that can be used as a folder name.'),
+    ).toBeNull(),
+  );
+});
+
+it('keeps an occupied target in the editable creation form with a specific correction', async () => {
+  show({ createConfiguredProject: async () => ({ state: 'rejected', code: 'target-exists' }) });
+  await fill();
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  await screen.findByText(
+    'A file or folder already exists here. Change the project name or choose another location.',
+  );
+  expect(screen.getByDisplayValue('Fieldwork')).toBeVisible();
+  expect(screen.getByDisplayValue('/fieldwork')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Check creation result' })).toBeNull();
+});

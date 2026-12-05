@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { CreationCatalogLanguage, CreationCatalogPage } from '../desktop/creationCatalogTypes';
 import { normalizeLanguageCatalogQuery as normalize } from '../utils/languageCatalogQuery';
+import { mergeCreationCatalogLanguage } from '../desktop/creationCatalogSelection';
 import type { SelectedCreationLanguage } from './desktopProjectCreationDraft';
 export function useDesktopCreationCatalogController(
   host: DesktopReadHost,
@@ -52,14 +53,14 @@ export function useDesktopCreationCatalogController(
           ].some((value) => normalize(value).includes(normalize(query))),
         ),
         ...(!failed && !busy
-          ? page.entries.map(
-              (item) =>
-                local.find(
-                  (known) =>
-                    known.draftId === item.draftId ||
-                    (item.iso6393 !== null && item.iso6393 === known.iso6393),
-                ) ?? item,
-            )
+          ? page.entries.map((item) => {
+              const known = local.find(
+                (row) =>
+                  row.draftId === item.draftId ||
+                  (item.iso6393 !== null && item.iso6393 === row.iso6393),
+              );
+              return known ? mergeCreationCatalogLanguage(known, item) : item;
+            })
           : []),
       ].map((item) => [item.draftId, item] as const),
     ).values(),

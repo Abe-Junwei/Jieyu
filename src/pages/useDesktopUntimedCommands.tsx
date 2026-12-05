@@ -1,5 +1,4 @@
 import { DesktopWorkspaceCreationDialog } from '../components/desktop/DesktopWorkspaceCreationDialog';
-import { useToast } from '../contexts/ToastContext';
 import { useDesktopFullViewCommand } from './useDesktopFullViewCommand';
 import { useDesktopUntimedNext } from './useDesktopUntimedNext';
 import {
@@ -21,7 +20,6 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
   live.current = input;
   const flight = useRef(false);
   const [offer, setOffer] = useState<UntimedCommandOffer | null>(null);
-  const toast = useToast();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [frozen, setFrozen] = useState(false);
@@ -156,7 +154,6 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
       setFrozen(false);
       if (!same(command.key) && !attempt.current) return;
       setOffer(null);
-      toast.showToast(t(input.locale, 'app.desktopTranscription.commandSaved'), 'success');
       try {
         await seen.refresh();
       } catch {

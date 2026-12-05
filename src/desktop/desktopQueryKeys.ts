@@ -37,6 +37,7 @@ const invalidations: {
     desktopQueryKeys.overview(event.sessionId),
   ],
   'project.metadataSaved': (event) => [desktopQueryKeys.session(event.sessionId)],
+  'project.metadataObserved': (event) => [desktopQueryKeys.session(event.sessionId)],
   'history.moved': (event) => [desktopQueryKeys.session(event.sessionId)],
 };
 

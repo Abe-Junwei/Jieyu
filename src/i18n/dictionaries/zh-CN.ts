@@ -67,8 +67,10 @@ export const zhCNDictionary = {
 
   'app.workspace.refreshAfterWrite': '修改已保存，但最新内容未能载入，请刷新项目。',
 
-  'app.metadata.languageInUse': '这些语言仍被使用：{uses}。请先处理对应文稿或文本层，再移除语言。',
-
+  'app.metadata.languageInUse':
+    '这些语言仍在使用，暂时无法移除：{uses}。请先调整对应文稿或文本层的语言设置。',
+  'app.metadata.languageUseManuscript': '语言“{language}”：文稿“{manuscript}”',
+  'app.metadata.languageUseLayer': '语言“{language}”：文稿“{manuscript}”的“{layer}”层',
   'app.workspace.recycle': '移入回收站',
   'app.workspace.recycleTitle': '移入回收站？',
   'app.workspace.recycleHint': '关联录音保留，不删除原件。保留期90天，可在回收站恢复。',
@@ -202,6 +204,7 @@ export const zhCNDictionary = {
   'app.creation.nameInvalid': '请填写可用作文件夹名称的项目名称。',
   'app.creation.required': '请选择保存位置，并至少选择一种对象语言和工作语言。',
   'app.creation.unsupported': '当前项目格式尚未开放配置创建，表单内容已保留。',
+  'app.creation.targetExists': '此位置已存在同名文件或文件夹。请修改项目名称或选择其他保存位置。',
   'app.creation.invalid': '表单未能提交，请检查字段或重新选择保存位置。',
   'app.creation.expired': '保存位置授权已过期，请重新选择。',
   'app.creation.locationFailed': '未能选择保存位置。',
