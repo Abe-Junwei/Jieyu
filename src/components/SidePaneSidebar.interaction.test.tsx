@@ -106,11 +106,7 @@ function renderSidebar(input?: {
 
   const layerAction = createLayerActionStub();
   let actionPanel:
-    | 'speaker-management'
-    | 'create-transcription'
-    | 'create-translation'
-    | 'delete'
-    | null = null;
+    'speaker-management' | 'create-transcription' | 'create-translation' | 'delete' | null = null;
   layerAction.setLayerActionPanel.mockImplementation((updater: unknown) => {
     actionPanel =
       typeof updater === 'function'
@@ -523,7 +519,7 @@ describe('SidePaneSidebar speaker actions interaction', () => {
 
     expect(screen.getByText('统计范围内已引用说话人：1')).toBeTruthy();
     expect(screen.getByText('统计范围内引用：5')).toBeTruthy();
-    expect(screen.getByText('转写语段：2 / 层片段：3')).toBeTruthy();
+    expect(screen.getByText('转写句段：2 / 层内句段：3')).toBeTruthy();
   });
 
   it('calls cleanup action for unused speaker entities', async () => {
