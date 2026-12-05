@@ -1,3 +1,5 @@
+import { importProjectAsset } from './projectAssetImport';
+import { describeAssetCandidate, cancelAssetCandidate } from './projectAssetCandidates';
 import { getProjectAsset, listProjectAssets } from './projectAssets';
 import {
   patchProjectAsset,
@@ -189,6 +191,7 @@ import {
   restoreManuscript,
 } from './manuscripts';
 import {
+  desktopSessionEpoch,
   desktopSessionFolder,
   liveDesktopSession,
   reopenDesktopSession,
@@ -245,7 +248,17 @@ type ContractCtx = {
   folder: string;
   sessionId: string;
   trash?: MediaTrash;
+  ownerWindowId: number;
 };
+
+function assetScope(ctx: ContractCtx) {
+  return {
+    sessionId: ctx.sessionId,
+    epoch: desktopSessionEpoch(),
+    folder: ctx.folder,
+    ownerId: ctx.ownerWindowId,
+  };
+}
 
 type ContractHandlers = {
   [K in keyof DesktopOperations]: DesktopOperations[K]['undo'] extends 'replace-on-success'
@@ -311,6 +324,18 @@ const EDIT_METHODS = {
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
+  'assets.import': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.import']['check']>) =>
+      importProjectAsset(ctx.db, assetScope(ctx), input),
+  },
+  'assets.candidate': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.candidate']['check']>) =>
+      describeAssetCandidate(ctx.db, assetScope(ctx), input.candidateId),
+  },
+  'assets.cancelImport': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.cancelImport']['check']>) =>
+      cancelAssetCandidate(assetScope(ctx), input.candidateId),
+  },
   'assets.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.get']['check']>) =>
       getProjectAsset(ctx.db, input.assetId),
@@ -859,17 +884,23 @@ const operationHandlers = {
   'units.inspectEdit': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.inspectEdit']['check']>) => {
       const method =
-        input.kind === 'assets.link' && 'linkId' in input.payload
-          ? 'assets.linkPatch'
-          : input.kind === 'assets.unlink' && 'assetId' in input.payload
-            ? 'assets.unlink'
-            : EDIT_METHODS[input.kind];
+        input.kind === 'assets.import' && 'candidateId' in input.payload
+          ? 'assets.import'
+          : input.kind === 'assets.link' && 'linkId' in input.payload
+            ? 'assets.linkPatch'
+            : input.kind === 'assets.unlink' && 'assetId' in input.payload
+              ? 'assets.unlink'
+              : EDIT_METHODS[input.kind];
       const check = desktopOperations[method].check as (raw: Record<string, unknown>) => object;
       const { operationId: _ignored, ...payload } = check({
         ...input.payload,
         operationId: input.operationId,
       }) as Record<string, unknown>;
-      return inspectEditReceipt(ctx.db, { ...input, payload });
+      return inspectEditReceipt(ctx.db, {
+        ...input,
+        payload:
+          method === 'assets.import' ? { ...payload, ownerWindowId: ctx.ownerWindowId } : payload,
+      });
     },
   },
   'units.previewViewEdit': {
@@ -2104,6 +2135,7 @@ type AsyncContractMethod = {
     : K;
 }[keyof typeof operationHandlers];
 const externallyCoordinated = {
+  'assets.import': true,
   'recordings.attach': true,
   'recordings.detach': true,
   'recordings.transcribe': true,
@@ -2116,12 +2148,14 @@ function runContract(
   sessionId: string,
   args: unknown,
   trash?: MediaTrash,
+  ownerWindowId = 0,
 ): unknown {
   const project = requireDesktopSession(sessionId);
   const raw = objectArg(args);
   const scoped = raw.viewScope !== undefined;
   const ctx: ContractCtx = {
     db: project.db,
+    ownerWindowId,
     folder: desktopSessionFolder(sessionId),
     sessionId,
     ...(trash === undefined ? {} : { trash }),
@@ -2217,6 +2251,7 @@ export function callDesktopSession(
   method: string,
   args: unknown,
   trash?: MediaTrash,
+  ownerWindowId = 0,
 ): unknown {
   if (isDesktopOperation(method)) {
     if (method in externallyCoordinated) {
@@ -2231,14 +2266,14 @@ export function callDesktopSession(
         sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);
         return value;
       };
-      const value = runContract(method, sessionId, args, trash);
+      const value = runContract(method, sessionId, args, trash, ownerWindowId);
       return value instanceof Promise ? value.then(finish) : finish(value);
     }
     const project = requireDesktopSession(sessionId);
     const raw = objectArg(args);
     const result = withHistoryTransaction(
       project.db,
-      () => runContract(method, sessionId, args, trash),
+      () => runContract(method, sessionId, args, trash, ownerWindowId),
       {
         ...(typeof raw.operationId === 'string' ? { operationId: raw.operationId } : {}),
         ...(method === 'units.updateText' && typeof raw.groupId === 'string'

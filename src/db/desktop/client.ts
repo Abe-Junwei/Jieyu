@@ -1,3 +1,4 @@
+import type { AssetImport } from './projectAssetImport';
 import type { AssetPatch, AssetLinkCreate, AssetLinkEdit, AssetLinkPatch } from './projectAssets';
 import type { CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
@@ -32,6 +33,7 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'assets.import'
   | 'assets.patch'
   | 'assets.link'
   | 'assets.linkPatch'
@@ -77,6 +79,7 @@ type EditMethod =
   | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'assets.import': 'assets.import',
   'assets.patch': 'assets.patch',
   'assets.link': 'assets.link',
   'assets.linkPatch': 'assets.link',
@@ -167,6 +170,15 @@ export function createDesktopClient(bridge: DesktopBridge) {
     }
   }
   return {
+    importProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetImport, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.import', { ...input }, operationId),
+    getAssetCandidate: (sessionId: string, candidateId: string) =>
+      once(sessionId, 'assets.candidate', { candidateId }),
+    cancelAssetImport: (sessionId: string, candidateId: string) =>
+      once(sessionId, 'assets.cancelImport', { candidateId }),
     getProjectAsset: (sessionId: string, assetId: string) =>
       once(sessionId, 'assets.get', { assetId }),
     listProjectAssets: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>

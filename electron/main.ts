@@ -1,3 +1,4 @@
+import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
 import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
 import { registerProjectCreationIpc } from './projectCreationIpc';
@@ -644,10 +645,12 @@ function registerIpc(ffmpeg: string | null): void {
     cancelProjectTranscription(sessionId, requestId);
   });
 
-  handle('desktop:call', (sessionId: unknown, method: unknown, args: unknown) => {
+  registerProjectAssetIpc();
+  ipcMain.handle('desktop:call', (event, sessionId: unknown, method: unknown, args: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof method !== 'string' || method.length === 0) throw new Error('empty desktop call');
-    return callDesktopSession(sessionId, method, args, trashFile);
+    trackAssetWindow(event.sender);
+    return callDesktopSession(sessionId, method, args, trashFile, event.sender.id);
   });
 
   handle('skeleton:open-project', (folder: unknown) => {

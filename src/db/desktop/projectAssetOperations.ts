@@ -14,6 +14,8 @@ import {
   type AssetLinkEdit,
   type AssetLinkPatch,
   type AssetSnapshot,
+  type AssetTarget,
+  type AssetLinkInformation,
 } from './projectAssets';
 type Sqlite = InstanceType<typeof Database>;
 function edit(
@@ -70,33 +72,41 @@ export function linkProjectAsset(
 ): AssetSnapshot {
   return edit(db, sessionId, 'assets.link', input, (before) => {
     assertAssetFileReady(db, assetFileOf(before.asset));
-    assertAssetTarget(db, input.target);
-    const column = {
-      project: 'project_id',
-      manuscript: 'manuscript_id',
-      unit: 'unit_id',
-      lexeme: 'lexeme_id',
-    }[input.target.kind];
-    if (
-      db
-        .prepare(`SELECT 1 FROM project_asset_links WHERE asset_id=? AND ${column}=?`)
-        .get(input.assetId, input.target.id) !== undefined
-    )
-      throw new Error('asset target is already linked');
-    const now = new Date().toISOString();
-    db.prepare(
-      `INSERT INTO project_asset_links(id,asset_id,${column},purpose_note,additional_restriction,created_at,updated_at) VALUES (?,?,?,?,?,?,?)`,
-    ).run(
-      randomUUID(),
-      input.assetId,
-      input.target.id,
-      input.information.purposeNote,
-      input.information.additionalRestriction,
-      now,
-      now,
-    );
+    insertProjectAssetLink(db, input.assetId, input.target, input.information);
     return true;
   });
+}
+export function insertProjectAssetLink(
+  db: Sqlite,
+  assetId: string,
+  target: AssetTarget,
+  information: AssetLinkInformation,
+): void {
+  assertAssetTarget(db, target);
+  const column = {
+    project: 'project_id',
+    manuscript: 'manuscript_id',
+    unit: 'unit_id',
+    lexeme: 'lexeme_id',
+  }[target.kind];
+  if (
+    db
+      .prepare(`SELECT 1 FROM project_asset_links WHERE asset_id=? AND ${column}=?`)
+      .get(assetId, target.id) !== undefined
+  )
+    throw new Error('asset target is already linked');
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO project_asset_links(id,asset_id,${column},purpose_note,additional_restriction,created_at,updated_at) VALUES (?,?,?,?,?,?,?)`,
+  ).run(
+    randomUUID(),
+    assetId,
+    target.id,
+    information.purposeNote,
+    information.additionalRestriction,
+    now,
+    now,
+  );
 }
 function existingLink(before: AssetSnapshot, input: AssetLinkEdit) {
   const link = before.links.find((row) => row.id === input.linkId);

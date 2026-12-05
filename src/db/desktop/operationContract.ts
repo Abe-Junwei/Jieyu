@@ -1,3 +1,5 @@
+import type { AssetImport } from './projectAssetImport';
+import type { AssetCandidateView } from './projectAssetCandidates';
 import type {
   AssetSnapshot,
   ProjectAssetRow,
@@ -2400,6 +2402,15 @@ export const desktopOperations = {
       workingLanguages: configuredMembers(input.workingLanguages),
     };
   }),
+  'assets.import': spec<'keep', AssetImport, AssetSnapshot>('keep', inputChecks.checkAssetImport),
+  'assets.candidate': spec<'keep', { candidateId: string }, AssetCandidateView>(
+    'keep',
+    inputChecks.checkAssetCandidate,
+  ),
+  'assets.cancelImport': spec<'keep', { candidateId: string }, { cancelled: true }>(
+    'keep',
+    inputChecks.checkAssetCandidate,
+  ),
   'assets.get': spec<'keep', { assetId: string }, AssetSnapshot>('keep', inputChecks.checkAssetId),
   'assets.list': spec<'keep', { query: string; deleted: boolean }, ProjectAssetRow[]>(
     'keep',

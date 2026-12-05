@@ -1,5 +1,6 @@
+import type { AssetCandidateView } from '../../src/db/desktop/projectAssetCandidates';
 import { test, expect } from '@playwright/test';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, writeFileSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -116,6 +117,162 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         access_text: 'Project only',
       });
       expect(result.links).toEqual([]);
+    } finally {
+      await app.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+for (const locale of ['en-US', 'zh-CN'] as const)
+  test(`1d2 native asset candidate confirmation reuse new and cancellation ${locale}`, async () => {
+    const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+    if (!seed) throw new Error('desktop flow seed missing');
+    const root = mkdtempSync(join(tmpdir(), 'jieyu-asset-import-flow-')),
+      project = join(root, 'project'),
+      source = join(root, 'field-note.txt');
+    cpSync(seed, project, { recursive: true });
+    rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
+    writeFileSync(source, 'Synthetic candidate content');
+    const app = await launch(
+      'asset-confirmation',
+      join(root, 'profile'),
+      undefined,
+      undefined,
+      locale,
+    );
+    try {
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      const page = await app.firstWindow();
+      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      const sessionId = await chosenSessionId(app);
+      await stubFolderDialog(app, source);
+      const result = await page.evaluate(async (sessionId) => {
+        const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
+          .jieyuDesktop;
+        const call = <T = unknown>(method: string, input: Record<string, unknown> = {}) =>
+          host.desktopCall(sessionId, method, input) as Promise<T>;
+        const choose = async () => {
+          const picked = await host.chooseProjectAsset(sessionId);
+          if ('cancelled' in picked) throw new Error('candidate cancelled unexpectedly');
+          return picked;
+        };
+        const information = {
+          displayName: 'Independent field note',
+          sourceText: 'Synthetic source',
+          licenseText: 'Ask before sharing',
+        };
+        const firstCandidate = await choose();
+        const countBefore = (await call<AssetSnapshot['asset'][]>('assets.list')).length;
+        const ownProject = await call<{ id: string }>('project.get');
+        const input = {
+          candidateId: firstCandidate.candidateId,
+          operationId: crypto.randomUUID(),
+          choice: { kind: 'new', information },
+          association: {
+            target: { kind: 'project', id: ownProject.id },
+            information: { purposeNote: 'Context' },
+          },
+        };
+        const first = await call<AssetSnapshot>('assets.import', input);
+        const repeated = await call<AssetSnapshot>('assets.import', input);
+        const duplicate = await choose();
+        const second = await call<AssetSnapshot>('assets.import', {
+          candidateId: duplicate.candidateId,
+          operationId: crypto.randomUUID(),
+          choice: {
+            kind: 'new',
+            information: { displayName: 'Separate provenance', sourceText: 'Second context' },
+          },
+          association: null,
+        });
+        const reuseCandidate = await choose();
+        const reused = await call<AssetSnapshot>('assets.import', {
+          candidateId: reuseCandidate.candidateId,
+          operationId: crypto.randomUUID(),
+          choice: {
+            kind: 'reuse',
+            assetId: first.asset.id,
+            assetExpectedRevision: first.asset.metadata_revision,
+          },
+          association: null,
+        });
+        const cancelled = await choose();
+        await call('assets.cancelImport', { candidateId: cancelled.candidateId });
+        let rejected = false;
+        try {
+          await call('assets.import', {
+            ...input,
+            operationId: crypto.randomUUID(),
+            candidateId: cancelled.candidateId,
+          });
+        } catch {
+          rejected = true;
+        }
+        const countAfter = (await call<AssetSnapshot['asset'][]>('assets.list')).length;
+        await call('reopen');
+        const readback = await call<AssetSnapshot>('assets.get', { assetId: first.asset.id });
+        const receiptAfterReopen = await call<AssetSnapshot>('assets.import', input);
+        return {
+          countBefore,
+          countAfter,
+          first,
+          second,
+          reused,
+          repeated,
+          readback,
+          receiptAfterReopen,
+          rejected,
+          duplicate,
+          firstCandidate,
+        };
+      }, sessionId);
+      expect(result.countAfter - result.countBefore).toBe(2);
+      expect(result.second.asset.file_id).toBe(result.first.asset.file_id);
+      expect(result.second.asset.id).not.toBe(result.first.asset.id);
+      expect(result.second.asset.source_text).toBe('Second context');
+      expect(result.reused).toEqual(result.first);
+      expect(result.repeated).toEqual(result.first);
+      expect(result.readback).toEqual(result.first);
+      expect(result.receiptAfterReopen).toEqual(result.first);
+      expect(result.rejected).toBe(true);
+      expect(result.duplicate.duplicates.some((row) => row.id === result.first.asset.id)).toBe(
+        true,
+      );
+      expect(JSON.stringify(result.firstCandidate)).not.toContain(root);
+      // A real second window gets its own candidate; destruction revokes and discards it.
+      const expired = await app.evaluate(async (main, sessionId) => {
+        const electron = main as unknown as {
+          BrowserWindow: new (options: { show: boolean }) => {
+            webContents: unknown;
+            destroy(): void;
+          };
+          ipcMain: {
+            _invokeHandlers: Map<string, (...args: unknown[]) => Promise<AssetCandidateView>>;
+          };
+        };
+        const secondary = new electron.BrowserWindow({ show: false });
+        const handler = electron.ipcMain._invokeHandlers.get('desktop:choose-project-asset');
+        if (!handler) throw new Error('asset chooser handler missing');
+        const value = await handler({ sender: secondary.webContents }, sessionId);
+        secondary.destroy();
+        return value.candidateId;
+      }, sessionId);
+      const rejected = await page.evaluate(
+        async ({ sessionId, candidateId }) => {
+          const host = (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop;
+          try {
+            await host.desktopCall(sessionId, 'assets.candidate', { candidateId });
+            return false;
+          } catch {
+            return true;
+          }
+        },
+        { sessionId, candidateId: expired },
+      );
+      expect(rejected).toBe(true);
+      expect(readdirSync(join(project, 'attachments/tmp'))).toEqual([]);
+      expect(readFileSync(source, 'utf8')).toBe('Synthetic candidate content');
     } finally {
       await app.close();
       rmSync(root, { recursive: true, force: true });

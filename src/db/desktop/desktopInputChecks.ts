@@ -1,3 +1,4 @@
+import type { AssetImport } from './projectAssetImport';
 import type {
   AssetPatch,
   AssetLinkInformation,
@@ -183,4 +184,59 @@ export function checkAssetLinkPatch(raw: Record<string, unknown>): AssetLinkPatc
   ]);
   const { patch, ...base } = raw;
   return { ...checkAssetUnlink(base), patch: assetLinkInformation(patch, true) };
+}
+
+export function checkAssetCandidate(raw: Record<string, unknown>): { candidateId: string } {
+  assetKeys(raw, ['candidateId']);
+  return { candidateId: assetString(raw.candidateId) };
+}
+export function checkAssetImport(raw: Record<string, unknown>): AssetImport {
+  assetKeys(raw, ['candidateId', 'operationId', 'choice', 'association']);
+  const choice = assetObject(raw.choice);
+  let parsed: AssetImport['choice'];
+  if (choice.kind === 'new') {
+    assetKeys(choice, ['kind', 'information']);
+    const patch = checkAssetPatch({
+      assetId: 'candidate',
+      operationId: 'candidate',
+      assetExpectedRevision: 0,
+      patch: choice.information,
+    }).patch;
+    if (patch.displayName === undefined) throw new Error('asset display name is required');
+    parsed = {
+      kind: 'new',
+      information: {
+        displayName: patch.displayName,
+        description: patch.description ?? null,
+        sourceText: patch.sourceText ?? null,
+        licenseText: patch.licenseText ?? null,
+        accessText: patch.accessText ?? null,
+      },
+    };
+  } else if (choice.kind === 'reuse') {
+    assetKeys(choice, ['kind', 'assetId', 'assetExpectedRevision']);
+    parsed = {
+      kind: 'reuse',
+      assetId: assetString(choice.assetId),
+      assetExpectedRevision: assetRevision(choice.assetExpectedRevision),
+    };
+  } else throw new Error('asset import choice is invalid');
+  let association: AssetImport['association'] = null;
+  if (raw.association !== null && raw.association !== undefined) {
+    const value = assetObject(raw.association);
+    assetKeys(value, ['target', 'information']);
+    const link = checkAssetLink({
+      assetId: 'candidate',
+      operationId: 'candidate',
+      assetExpectedRevision: 0,
+      ...value,
+    });
+    association = { target: link.target, information: link.information };
+  }
+  return {
+    candidateId: assetString(raw.candidateId),
+    operationId: assetString(raw.operationId),
+    choice: parsed,
+    association,
+  };
 }
