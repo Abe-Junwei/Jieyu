@@ -375,10 +375,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(editor).toHaveValue('first paragraph\nchanged line\nQ');
       await loseReply(app, 'units.saveAndNext', true);
       await editor.press('Enter');
-      await expect(page.getByRole('alert')).toBeVisible();
+      const nextNotice = page.getByRole('alert').filter({
+        hasText: locale === 'en-US' ? 'The result is unknown.' : '提交结果待确认',
+      });
+      await expect(nextNotice).toBeVisible();
       await expect(editor).toBeDisabled();
       await faultState(app, true);
-      await page.getByRole('button', { name: /^(Retry save|重试保存)$/ }).click();
+      await nextNotice.getByRole('button', { name: /^(Retry save|重试保存)$/ }).click();
       await expect.poll(async () => (await units()).length).toBe(4);
       const fault = await faultState(app);
       expect(fault.ids).toHaveLength(2);

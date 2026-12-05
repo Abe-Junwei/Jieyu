@@ -3116,7 +3116,7 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   line-height: 22px;
 }
 
-.desktop-tx-orthography-form input:not([type='radio']):not([type='checkbox']) {
+.desktop-tx-orthography-form input:where(:not([type='radio'], [type='checkbox'])) {
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--border-control);
