@@ -328,6 +328,19 @@ it('lists oral-recording consumers and blocks both deletion and undo of restore 
     assetId: f.saved.asset.id,
   });
   expect(preview.usage.unitTextAudioIds).toEqual(['oral-consumer']);
+  expect(
+    f.call<ReturnType<typeof import('./projectAssetAssociations').readAssetUses>>('assets.uses', {
+      assetId: f.saved.asset.id,
+    }).entries,
+  ).toEqual([
+    expect.objectContaining({
+      origin: 'unitAudio',
+      location: expect.objectContaining({
+        target: expect.objectContaining({ kind: 'unit' }),
+        available: true,
+      }),
+    }),
+  ]);
   expect(preview.canDelete).toBe(false);
   expect(() => f.call('assets.delete', f.input())).toThrow('referenced');
   expect(() => f.call('history.undo', f.request('undo'))).toThrow('stale');
@@ -357,6 +370,16 @@ it('lists source provenance consumers and blocks deletion of their source asset'
     assetId: asset.id,
   });
   expect(preview.usage.lexemeIds).toEqual(['provenance']);
+  expect(
+    f.call<ReturnType<typeof import('./projectAssetAssociations').readAssetUses>>('assets.uses', {
+      assetId: asset.id,
+    }).entries,
+  ).toEqual([
+    expect.objectContaining({
+      origin: 'lexemeSource',
+      location: expect.objectContaining({ label: { und: 'Source' } }),
+    }),
+  ]);
   expect(preview.canDelete).toBe(false);
   expect(() =>
     f.call('assets.delete', {
@@ -399,6 +422,13 @@ it('lists media manuscripts and sources even when no direct asset association ex
   expect(preview.usage.links).toEqual([]);
   expect(preview.usage.manuscriptIds).toEqual([manuscript.id]);
   expect(preview.usage.sourceIds).toEqual(['media-source']);
+  const uses = f.call<ReturnType<typeof import('./projectAssetAssociations').readAssetUses>>(
+    'assets.uses',
+    { assetId: asset.id },
+  );
+  expect(uses.entries.map((entry) => entry.origin)).toEqual(['recording', 'source']);
+  expect(uses.entries[0]?.location?.label).toEqual({ und: 'Recording host' });
+  expect(uses.entries[1]?.sourceLabel).toBe('Host');
   expect(() =>
     f.call('assets.delete', {
       assetId: asset.id,
@@ -416,4 +446,79 @@ it('keeps exact retention fingerprints so a non-versioned external date change s
     .prepare('UPDATE project_assets SET deleted_at=?,retain_until=? WHERE id=?')
     .run(day(1), day(91), f.saved.asset.id);
   expect(() => f.call('history.undo', f.request('undo'))).toThrow('stale');
+});
+
+it('locates source and oral consumers on their actual text layer while target search keeps the host text', async () => {
+  const f = await fixture();
+  declareFixtureRoles(f.db);
+  const manuscript = callDesktopFixture(f.sessionId, 'manuscripts.create', {
+    title: { und: 'Imported host' },
+  }) as { id: string };
+  const host = callDesktopFixture(f.sessionId, 'layers.create', {
+    manuscriptId: manuscript.id,
+    key: 'host',
+    name: { und: 'Host' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+  }) as { id: string };
+  const unit = callDesktopFixture(f.sessionId, 'units.create', {
+    layerId: host.id,
+    text: 'Host text',
+  }) as { id: string };
+  const translation = callDesktopFixture(f.sessionId, 'layers.create', {
+    manuscriptId: manuscript.id,
+    key: 'translation',
+    name: { und: 'Translation' },
+    tierType: 'symbolic-association',
+    contentType: 'translation',
+    hosts: [{ hostLayerId: host.id }],
+  }) as { id: string };
+  const bytes = Buffer.from('translation source'),
+    digest = assetBytesHash(bytes),
+    relpath = `sources/${digest}.eaf`;
+  publishManagedBytes(f.folder, relpath, bytes);
+  registerSourceAsset(
+    f.db,
+    { relpath, sha256: digest, format: 'eaf' },
+    'Translation source',
+    bytes.length,
+  );
+  f.db
+    .prepare(
+      'INSERT INTO unit_texts(id,unit_id,layer_id,body,provenance_json,role,updated_at) VALUES (?,?,?,?,?,?,?)',
+    )
+    .run(
+      'aaa-translation',
+      unit.id,
+      translation.id,
+      'Translated text',
+      JSON.stringify({ relpath, sha256: digest }),
+      'translation',
+      start,
+    );
+  f.db
+    .prepare('INSERT INTO unit_text_audios(id,unit_text_id,file_id,position) VALUES (?,?,?,1)')
+    .run('translated-audio', 'aaa-translation', f.saved.asset.file_id);
+  const source = f.db
+    .prepare('SELECT id FROM project_assets WHERE source_file_id IS NOT NULL')
+    .get() as { id: string };
+  const uses = (assetId: string) =>
+    f.call<ReturnType<typeof import('./projectAssetAssociations').readAssetUses>>('assets.uses', {
+      assetId,
+    });
+  for (const assetId of [source.id, f.saved.asset.id])
+    expect(uses(assetId).entries[0]?.location).toMatchObject({
+      layerId: translation.id,
+      label: { und: 'Translated text' },
+      available: true,
+    });
+  expect(
+    f.call<{ id: string; text: string }[]>('units.list', { layerId: translation.id }),
+  ).toContainEqual(expect.objectContaining({ id: unit.id, text: 'Translated text' }));
+  const targets = f.call<
+    ReturnType<typeof import('./projectAssetAssociations').searchAssetTargets>
+  >('assets.targets', { kind: 'unit', query: 'Host text', offset: 0 });
+  expect(targets.entries.find((entry) => entry.target.id === unit.id)?.label).toEqual({
+    und: 'Host text',
+  });
 });

@@ -48,8 +48,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       });
       writeFileSync(source, Buffer.from(syntheticImage, 'base64'));
       const dismissNotices = async () => {
-        for (const button of await page.locator('.transcription-toast-close').all())
-          await button.click();
+        // Toasts may expire while Playwright waits for a moving close button.
+        await page.locator('.transcription-toast-close').evaluateAll((buttons) => {
+          for (const button of buttons) (button as HTMLButtonElement).click();
+        });
+        await expect(page.locator('.transcription-toast-close')).toHaveCount(0);
       };
 
       await page.setViewportSize({ width: 1280, height: 800 });

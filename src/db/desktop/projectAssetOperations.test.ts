@@ -405,3 +405,92 @@ it('can undo an information edit while preserving an already retained manuscript
   expect(f.get().links).toEqual(linksBefore);
   expect(f.get().links.some((row) => row.manuscript_id === f.manuscripts[0]!.id)).toBe(true);
 });
+
+it('searches four asset target types read-only and paginates without creating field definitions', () => {
+  const f = fixture();
+  for (let index = 0; index < 54; index++)
+    f.call('lexicon.saveEntry', {
+      id: `choice-${String(index).padStart(2, '0')}`,
+      entry: { headword: `Candidate ${index}`, senses: [] },
+    });
+  const changes = () => (f.db.prepare('SELECT total_changes() AS n').get() as { n: number }).n;
+  const before = changes();
+  f.db.exec('PRAGMA query_only=ON');
+  try {
+    for (const kind of ['project', 'manuscript', 'unit', 'lexeme']) {
+      const page = f.call<{ entries: { target: { kind: string }; available: boolean }[] }>(
+        'assets.targets',
+        { kind, query: '', offset: 0 },
+      );
+      expect(page.entries.length).toBeGreaterThan(0);
+      expect(page.entries.every((entry) => entry.target.kind === kind && entry.available)).toBe(
+        true,
+      );
+    }
+    const first = f.call<{ entries: { target: { id: string } }[]; next: number }>(
+      'assets.targets',
+      { kind: 'lexeme', query: 'Candidate', offset: 0 },
+    );
+    const second = f.call<{ entries: { target: { id: string } }[]; next: null }>('assets.targets', {
+      kind: 'lexeme',
+      query: 'Candidate',
+      offset: first.next,
+    });
+    expect(first.entries).toHaveLength(50);
+    expect(first.next).toBe(50);
+    expect(second.entries).toHaveLength(4);
+    expect(second.next).toBeNull();
+    expect(
+      new Set([...first.entries, ...second.entries].map((entry) => entry.target.id)).size,
+    ).toBe(54);
+    expect(changes()).toBe(before);
+    expect(f.db.prepare('SELECT count(*) AS n FROM custom_field_definitions').get()).toEqual({
+      n: 0,
+    });
+    for (const bad of [
+      { kind: 'speaker', query: '', offset: 0 },
+      { kind: 'unit', query: '', offset: -1 },
+      { kind: 'unit', query: '', offset: 0, sql: 'anything' },
+    ])
+      expect(() => f.call('assets.targets', bad)).toThrow();
+  } finally {
+    f.db.exec('PRAGMA query_only=OFF');
+  }
+});
+it('resolves named association locations, marks retained targets and reads unlink-to-zero back after reopen', () => {
+  const f = fixture();
+  f.link('project', f.project.id);
+  f.link('manuscript', f.manuscripts[1]!.id);
+  f.link('unit', f.unit.id);
+  const uses = () =>
+    f.call<ReturnType<typeof import('./projectAssetAssociations').readAssetUses>>('assets.uses', {
+      assetId: f.get().asset.id,
+    });
+  expect(uses().entries).toHaveLength(4);
+  expect(
+    uses().entries.find((entry) => entry.location?.target.kind === 'unit')?.location,
+  ).toMatchObject({
+    label: { und: 'unit' },
+    context: { und: 'second' },
+    manuscriptId: f.manuscripts[1]!.id,
+    layerId: f.layer.id,
+    available: true,
+  });
+  f.db
+    .prepare('UPDATE manuscripts SET deleted_at=?,retain_until=? WHERE id=?')
+    .run('2026-12-05T00:00:00.000Z', '2027-03-05T00:00:00.000Z', f.manuscripts[1]!.id);
+  expect(
+    uses().entries.find((entry) => entry.location?.target.kind === 'manuscript')?.location,
+  ).toMatchObject({ label: { und: 'second' }, available: false });
+  const matches = f.call<{ entries: { target: { id: string } }[] }>('assets.targets', {
+    kind: 'manuscript',
+    query: '',
+    offset: 0,
+  });
+  expect(matches.entries.some((entry) => entry.target.id === f.manuscripts[1]!.id)).toBe(false);
+  for (const link of f.get().links) f.call('assets.unlink', f.linkInput(link.id));
+  f.call('reopen');
+  expect(uses().entries).toEqual([]);
+  expect(f.get().asset.display_name).toBe('Original');
+  expect(JSON.stringify(uses())).not.toContain('relpath');
+});

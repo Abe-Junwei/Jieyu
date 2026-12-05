@@ -138,3 +138,33 @@
     grid-column: 2;
   }
 }
+.desktop-asset-use-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.desktop-asset-use-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desktop-asset-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.desktop-asset-target-kinds {
+  flex-wrap: wrap;
+}
+
+.desktop-asset-use-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}

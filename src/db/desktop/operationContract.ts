@@ -1,3 +1,8 @@
+import type {
+  AssetTargetSearch,
+  searchAssetTargets,
+  readAssetUses,
+} from './projectAssetAssociations';
 import type { AssetPurgeResult, previewAssetPurge } from './projectAssetPurge';
 import type { AssetLifecycleEdit, previewAssetDeletion } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
@@ -2467,6 +2472,14 @@ export const desktopOperations = {
     inputChecks.checkAssetCandidate,
   ),
   'assets.get': spec<'keep', { assetId: string }, AssetSnapshot>('keep', inputChecks.checkAssetId),
+  'assets.targets': spec<'keep', AssetTargetSearch, ReturnType<typeof searchAssetTargets>>(
+    'keep',
+    inputChecks.checkAssetTargetSearch,
+  ),
+  'assets.uses': spec<'keep', { assetId: string }, ReturnType<typeof readAssetUses>>(
+    'keep',
+    inputChecks.checkAssetId,
+  ),
   'assets.catalog': spec<'keep', { query: string; deleted: boolean }, AssetCatalogItem[]>(
     'keep',
     inputChecks.checkAssetList,

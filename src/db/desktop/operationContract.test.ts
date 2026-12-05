@@ -101,6 +101,8 @@ describe('desktop operation contract', () => {
       'assets.candidate',
       'assets.cancelImport',
       'assets.get',
+      'assets.targets',
+      'assets.uses',
       'assets.catalog',
       'assets.list',
       'assets.patch',

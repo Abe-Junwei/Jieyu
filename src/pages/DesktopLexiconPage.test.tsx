@@ -54,12 +54,12 @@ function hostFor(): DesktopReadHost {
   };
 }
 
-function renderPage() {
+function renderPage(initialEntries: string[] = ['/']) {
   const host = readDesktopProjectHost();
   if (host === null) throw new Error('desktop host is missing');
   return render(
     <LocaleProvider locale="en-US">
-      <MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
         <DesktopLexiconPage host={host} />
       </MemoryRouter>
     </LocaleProvider>,
@@ -324,7 +324,7 @@ describe('DesktopLexiconPage', () => {
     expect(await screen.findByText('Opened image/png')).toBeTruthy();
   });
 
-  it('keeps an attachment when cleanup is unknown and does not try again', async () => {
+  it('keeps the registered asset and never cleans up bytes after its last lexeme association is removed', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'jieyu-desktop-lexicon-unknown-'));
     roots.push(folder);
     const session = openDesktopSession(folder, [folder]);
@@ -363,15 +363,15 @@ describe('DesktopLexiconPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove attachment' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm removal' }));
     expect(
-      await screen.findByText('It is unknown whether this attachment was removed'),
+      await screen.findByText('The link was removed. The asset remains in the project library.'),
     ).toBeTruthy();
     expect(screen.queryByText('The attachment was removed from this project')).toBeNull();
-    expect(calls).toBe(1);
+    expect(calls).toBe(0);
     expect(readdirSync(join(folder, 'attachments', 'objects'))).toHaveLength(1);
     const file = requireDesktopSession(session.sessionId)
       .db.prepare('SELECT id, state FROM attachment_files')
       .get() as { id: string; state: string };
-    expect(file.state).toBe('cleanup_unknown');
+    expect(file.state).toBe('ready');
     callDesktopSession(session.sessionId, 'reopen', {});
     const again = await callDesktopSession(
       session.sessionId,
@@ -382,8 +382,14 @@ describe('DesktopLexiconPage', () => {
         return 'moved';
       },
     );
-    expect(again).toEqual({ fileId: file.id, state: 'cleanup_unknown' });
-    expect(calls).toBe(1);
+    expect(again).toEqual({ fileId: file.id, state: 'ready' });
+    expect(callDesktopSession(session.sessionId, 'attachments.list', { lexemeId: 'one' })).toEqual(
+      [],
+    );
+    expect(callDesktopSession(session.sessionId, 'assets.list', {})).toEqual([
+      expect.objectContaining({ display_name: 'plate.png', deleted_at: null }),
+    ]);
+    expect(calls).toBe(0);
     expect(
       existsSync(
         join(
@@ -406,3 +412,17 @@ function saveLexeme(sessionId: string, id: string): void {
     },
   });
 }
+
+it('opens the requested desktop lexeme identity from an asset usage link', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'jieyu-lexeme-asset-location-'));
+  roots.push(folder);
+  const session = openDesktopSession(folder, [folder]);
+  saveLexeme(session.sessionId, 'first');
+  saveLexeme(session.sessionId, 'requested');
+  rememberOpenProjectSession(session.sessionId);
+  (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop = hostFor();
+  renderPage(['/?lexemeId=requested']);
+  await waitFor(() =>
+    expect(screen.getByRole('textbox', { name: 'Headword' })).toHaveValue('requested'),
+  );
+});

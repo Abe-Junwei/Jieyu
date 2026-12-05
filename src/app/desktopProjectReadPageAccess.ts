@@ -53,3 +53,17 @@ export type {
 } from '../db/desktop/projectAssets';
 export type { AssetCandidateView } from '../db/desktop/projectAssetCandidates';
 export type { AssetImport } from '../db/desktop/projectAssetImport';
+
+export type {
+  AssetTargetView,
+  AssetTargetSearch,
+  AssetUseView,
+  readAssetUses,
+} from '../db/desktop/projectAssetAssociations';
+export type {
+  AssetTarget,
+  ProjectAssetLinkRow,
+  AssetLinkCreate,
+  AssetLinkEdit,
+  AssetLinkPatch,
+} from '../db/desktop/projectAssets';

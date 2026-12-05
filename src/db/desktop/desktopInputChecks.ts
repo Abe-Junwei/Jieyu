@@ -260,3 +260,25 @@ export function checkAssetReminders(raw: Record<string, unknown>): Record<string
   assetKeys(raw, []);
   return {};
 }
+
+export function checkAssetTargetSearch(
+  raw: Record<string, unknown>,
+): import('./projectAssetAssociations').AssetTargetSearch {
+  assetKeys(raw, ['kind', 'query', 'offset']);
+  if (
+    raw.kind !== 'project' &&
+    raw.kind !== 'manuscript' &&
+    raw.kind !== 'unit' &&
+    raw.kind !== 'lexeme'
+  )
+    throw new Error('asset target kind is invalid');
+  if (typeof raw.query !== 'string' || raw.query.includes('\0') || raw.query.length > 500)
+    throw new Error('asset query is invalid');
+  if (typeof raw.offset !== 'number' || !Number.isSafeInteger(raw.offset) || raw.offset < 0)
+    throw new Error('asset offset is invalid');
+  return {
+    kind: raw.kind,
+    query: raw.query,
+    offset: raw.offset,
+  };
+}

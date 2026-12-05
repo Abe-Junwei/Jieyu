@@ -9,6 +9,7 @@ import { t, tf, useLocale } from '../i18n';
 import { useDesktopProjectAssetsController } from './useDesktopProjectAssetsController';
 import { DesktopAssetCollection } from './DesktopAssetCollection';
 import { DesktopAssetPreview } from './DesktopAssetPreview';
+import { DesktopAssetAssociations } from './DesktopAssetAssociations';
 import { DesktopAssetForm } from './DesktopAssetForm';
 import '../styles/pages/desktop-project-assets.css';
 
@@ -28,9 +29,10 @@ export function DesktopProjectAssets({
   const search = useRef<HTMLInputElement>(null);
   const collection = useRef<HTMLDivElement>(null);
   const anchor = useRef<string | null>(null);
-  const [opened, setOpened] = useState<{ item: AssetCatalogItem; mode: 'preview' | 'info' } | null>(
-    null,
-  );
+  const [opened, setOpened] = useState<{
+    item: AssetCatalogItem;
+    mode: 'preview' | 'info' | 'associate' | 'uses' | 'manage';
+  } | null>(null);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const menuItem = model.items.find((item) => item.asset.id === menu?.id);
   useLayoutEffect(() => {
@@ -176,6 +178,18 @@ export function DesktopProjectAssets({
               label: t(locale, 'app.assets.info'),
               onClick: () => setOpened({ item: menuItem, mode: 'info' }),
             },
+            {
+              label: t(locale, 'app.assets.uses'),
+              onClick: () => setOpened({ item: menuItem, mode: 'uses' }),
+            },
+            {
+              label: t(locale, 'app.assets.associateMenu'),
+              onClick: () => setOpened({ item: menuItem, mode: 'associate' }),
+            },
+            {
+              label: t(locale, 'app.assets.editAssociations'),
+              onClick: () => setOpened({ item: menuItem, mode: 'manage' }),
+            },
           ]}
         />
       )}
@@ -194,6 +208,16 @@ export function DesktopProjectAssets({
           {...{ host, sessionId }}
           source={{ kind: 'edit', assetId: opened.item.asset.id }}
           item={opened.item}
+          onClose={() => setOpened(null)}
+        />
+      )}
+      {(opened?.mode === 'associate' || opened?.mode === 'uses' || opened?.mode === 'manage') && (
+        <DesktopAssetAssociations
+          key={opened.item.asset.id}
+          {...{ host, sessionId }}
+          assetId={opened.item.asset.id}
+          initialCreate={opened.mode === 'associate'}
+          initialManage={opened.mode === 'manage'}
           onClose={() => setOpened(null)}
         />
       )}

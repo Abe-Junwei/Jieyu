@@ -1,3 +1,4 @@
+import type { AssetTargetSearch } from './projectAssetAssociations';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetImport } from './projectAssetImport';
@@ -186,10 +187,19 @@ export function createDesktopClient(bridge: DesktopBridge) {
       sessionId: string,
       input: {
         operationId: string;
-        kind: 'assets.import' | 'assets.patch';
-        payload: Omit<AssetImport, 'operationId'> | Omit<AssetPatch, 'operationId'>;
+        kind: 'assets.import' | 'assets.patch' | 'assets.link' | 'assets.unlink';
+        payload:
+          | Omit<AssetImport, 'operationId'>
+          | Omit<AssetPatch, 'operationId'>
+          | Omit<AssetLinkCreate, 'operationId'>
+          | Omit<AssetLinkEdit, 'operationId'>
+          | Omit<AssetLinkPatch, 'operationId'>;
       },
     ) => once(sessionId, 'units.inspectEdit', input),
+    searchAssetTargets: (sessionId: string, input: AssetTargetSearch) =>
+      once(sessionId, 'assets.targets', input),
+    readAssetUses: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.uses', { assetId }),
     previewAssetPurge: (sessionId: string, assetId: string) =>
       once(sessionId, 'assets.previewPurge', { assetId }),
     purgeProjectAsset: (

@@ -1,6 +1,47 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.assets.associateMenu': 'Associate with object…',
+  'app.assets.editAssociations': 'Edit associations…',
+  'app.assets.associate': 'Associate asset',
+  'app.assets.uses': 'Usage locations',
+  'app.assets.manageAssociations': 'Manage associations',
+  'app.assets.editAssociation': 'Edit association',
+  'app.assets.createAssociation': 'Create association',
+  'app.assets.unlink': 'Unlink',
+  'app.assets.unlinkTitle': 'Unlink this location?',
+  'app.assets.unlinkKept':
+    'Only this association is removed. The asset and file stay in the project library.',
+  'app.assets.associationSaved': 'Association updated. You can undo this in the current session.',
+  'app.assets.purposeNote': 'Purpose note (optional)',
+  'app.assets.additionalRestriction': 'Additional restriction (optional)',
+  'app.assets.restrictionHint':
+    'This location keeps the asset’s license and access restrictions alongside its additional restriction. Clearing this field keeps the asset’s restrictions.',
+  'app.assets.chooseTarget': 'Choose a target',
+  'app.assets.targetKind': 'Target type',
+  'app.assets.searchTargets': 'Search names or text in this target type',
+  'app.assets.alreadyAssociated': 'Already associated',
+  'app.assets.linkMissing':
+    'This association no longer exists. Close this dialog and reload usage locations.',
+  'app.assets.unnamedTarget': 'Unnamed object',
+  'app.assets.targetUnavailable': 'Retained or unavailable object',
+  'app.assets.locateFailed':
+    'Could not locate the target. It may have changed. Reload usage locations and try again.',
+  'app.assets.associationCount': '{count} asset associations',
+  'app.assets.noUses': 'There are no asset associations or direct file consumers.',
+  'app.assets.sharedProtection': '{count} other assets share this file.',
+  'app.assets.heldProtection': 'This file is held by undo history or a read operation.',
+  'app.assets.target.project': 'Project',
+  'app.assets.target.manuscript': 'Manuscript',
+  'app.assets.target.unit': 'Segment',
+  'app.assets.target.lexeme': 'Lexeme',
+  'app.assets.origin.link': 'Asset association',
+  'app.assets.origin.recording': 'Manuscript recording',
+  'app.assets.origin.source': 'Recording source record',
+  'app.assets.origin.unitAudio': 'Segment audio',
+  'app.assets.origin.unitText': 'Segment import source',
+  'app.assets.origin.lexemeSource': 'Lexeme import source',
+
   'app.assets.reused': 'Reused the existing asset and kept its information.',
   'app.assets.matches': '{matches}/{count} assets',
   'app.assets.search': 'Search asset names',

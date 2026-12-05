@@ -46,11 +46,14 @@ async function fixture() {
   const candidateId = await prepareAssetCandidate(scope, sourcePath, () => true);
   const candidate = describeAssetCandidate(requireDesktopSession(sessionId).db, scope, candidateId);
   let drop = false;
+  let reject = false;
   const host: DesktopReadHost = {
     projectReadEnabled: true,
     chooseDesktopFolder: async () => ({ cancelled: true }),
     desktopMediaUrl: async () => ({ url: '' }),
     desktopCall: async (session, method, args) => {
+      if (reject && (method === 'assets.patch' || method === 'assets.get'))
+        throw new Error('unsubmitted and recovery read failed');
       const result = await callDesktopSession(session, method, args);
       if (
         drop &&
@@ -65,6 +68,9 @@ async function fixture() {
     sessionId,
     sourcePath,
     candidate,
+    setReject: (value: boolean) => {
+      reject = value;
+    },
     setDrop: (value: boolean) => {
       drop = value;
     },
@@ -224,4 +230,28 @@ it('focuses the required name and never imports an unnamed asset', async () => {
   await screen.findByText('Enter an asset name.');
   await waitFor(() => expect(name).toHaveFocus());
   expect(f.call<AssetSnapshot['asset'][]>('assets.list')).toHaveLength(0);
+});
+it('keeps a proven unsubmitted metadata edit retryable when its conflict refresh fails', async () => {
+  const f = await fixture();
+  const saved = f.call<AssetSnapshot>('assets.import', {
+    candidateId: f.candidate.candidateId,
+    operationId: crypto.randomUUID(),
+    choice: { kind: 'new', information: { displayName: 'Original' } },
+    association: null,
+  });
+  const app = show(f, { kind: 'edit', assetId: saved.asset.id });
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Asset name (required)' }), {
+    target: { value: 'Retryable edit' },
+  });
+  f.setReject(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await screen.findByText('Could not save. Your input is kept. Review it and try again.');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled());
+  expect(screen.queryByRole('button', { name: 'Check save result' })).toBeNull();
+  f.setReject(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(app.closed()).toBe(true));
+  expect(f.call<AssetSnapshot>('assets.get', { assetId: saved.asset.id }).asset.display_name).toBe(
+    'Retryable edit',
+  );
 });

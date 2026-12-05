@@ -1,3 +1,4 @@
+import { searchAssetTargets, readAssetUses } from './projectAssetAssociations';
 import { purgeProjectAsset, previewAssetPurge } from './projectAssetPurge';
 import {
   changeAssetLifecycle,
@@ -399,6 +400,14 @@ const operationHandlers = {
   'assets.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.get']['check']>) =>
       getProjectAsset(ctx.db, input.assetId),
+  },
+  'assets.targets': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.targets']['check']>) =>
+      searchAssetTargets(ctx.db, input),
+  },
+  'assets.uses': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.uses']['check']>) =>
+      readAssetUses(ctx.db, input.assetId),
   },
   'assets.catalog': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.catalog']['check']>) =>

@@ -140,8 +140,13 @@ export function useDesktopAssetFormController(
       attempt.current = null;
       setFailed(true);
       if (source.kind === 'edit' && snapshot) {
-        const latest = await client.getProjectAsset(sessionId, source.assetId);
-        if (current() && latest.asset.metadata_revision !== snapshot.asset.metadata_revision)
+        // The receipt already proves no write; a failed advisory refresh cannot make it unknown.
+        const latest = await client.getProjectAsset(sessionId, source.assetId).catch(() => null);
+        if (
+          current() &&
+          latest !== null &&
+          latest.asset.metadata_revision !== snapshot.asset.metadata_revision
+        )
           setConflict(latest);
       }
     } else setUnknown(true);

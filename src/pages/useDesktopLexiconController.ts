@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -11,6 +12,7 @@ import {
 
 export function useDesktopLexiconController(host: DesktopReadHost) {
   const locale = useLocale();
+  const [search, setSearch] = useSearchParams();
   const [sessionId] = useState(readOpenProjectSession);
   const [entries, setEntries] = useState<DesktopLexemeListItem[]>([]);
   const [selectedId, setSelectedId] = useState('');
@@ -41,38 +43,55 @@ export function useDesktopLexiconController(host: DesktopReadHost) {
     };
   }, [host, locale, revision, sessionId]);
 
-  const select = (id: string) => {
-    if (sessionId === null) return;
-    setError('');
-    setCreating(false);
-    setSelectedId(id);
-    // Drop the previous entry immediately so Save cannot retarget it (#430).
-    stored.current = null;
-    loadedId.current = null;
-    setReady(false);
-    setHeadword('');
-    setTranslation('');
-    const seq = ++loadSeq.current;
-    void createDesktopClient({ desktopCall: host.desktopCall })
-      .getLexemeEntry(sessionId, id)
-      .then((entry) => {
-        if (seq !== loadSeq.current) return;
-        if (entry === null) {
+  const select = useCallback(
+    (id: string) => {
+      if (sessionId === null) return;
+      setError('');
+      setCreating(false);
+      setSelectedId(id);
+      // Drop the previous entry immediately so Save cannot retarget it (#430).
+      stored.current = null;
+      loadedId.current = null;
+      setReady(false);
+      setHeadword('');
+      setTranslation('');
+      const seq = ++loadSeq.current;
+      void createDesktopClient({ desktopCall: host.desktopCall })
+        .getLexemeEntry(sessionId, id)
+        .then((entry) => {
+          if (seq !== loadSeq.current) return;
+          if (entry === null) {
+            setError(t(locale, 'app.desktopRead.loadFailed'));
+            return;
+          }
+          stored.current = entry.entry;
+          loadedId.current = id;
+          const draft = readDesktopLexemeDraft(entry.entry);
+          setHeadword(draft.headword);
+          setTranslation(draft.translation);
+          setReady(true);
+        })
+        .catch(() => {
+          if (seq !== loadSeq.current) return;
           setError(t(locale, 'app.desktopRead.loadFailed'));
-          return;
-        }
-        stored.current = entry.entry;
-        loadedId.current = id;
-        const draft = readDesktopLexemeDraft(entry.entry);
-        setHeadword(draft.headword);
-        setTranslation(draft.translation);
-        setReady(true);
-      })
-      .catch(() => {
-        if (seq !== loadSeq.current) return;
-        setError(t(locale, 'app.desktopRead.loadFailed'));
-      });
-  };
+        });
+    },
+    [host, locale, sessionId],
+  );
+
+  const requestedId = search.get('lexemeId');
+  useEffect(() => {
+    if (!sessionId || !requestedId) return;
+    select(requestedId);
+    setSearch(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete('lexemeId');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [requestedId, sessionId, select, setSearch]);
 
   const beginCreate = () => {
     setError('');
