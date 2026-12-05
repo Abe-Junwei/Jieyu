@@ -42,9 +42,12 @@ depends_on:
 
 ## 首批验证记录
 
-- 已落P1反馈、P2同名、P3正字法、P4窄窗切换；未完成矩阵的项目保持未勾，P5仍未实施。
+- 已落P1反馈、P2同名、P3正字法、P4窄窗切换；未完成矩阵的项目保持未勾，P5语言A局部已实施，其余入口待接线。
 - 2026-12-05：typecheck通过；check:changed定向8文件85项通过；额外输入分组回归通过。Electron用例manual remediation先红后绿，1项通过（7秒），覆盖纠正／重开补选／碰撞重试／800宽切换焦点。
 - architecture-guard、docs-governance、desktop-selectors、dev-agent-workflow-verify、old-path-exit、agent-evals:smoke 7/7通过；CI及用户复测未跑。
+
+- A批：项目创建／信息的语言紧凑行与152px对齐列、原生候选不挤表单。Vitest 17项通过；英文整改Electron与中文创建表单各1项通过，含960暗色、140%对齐与加载／关闭滚动稳定；smoke 7/7及相关检查通过。
+- 新整页稿已展示，用户选择“按这版落地”；底部回收站文字入口作为本轮评估后的补充，其他能力通过菜单保留。
 
 ## 退出
 

@@ -80,10 +80,10 @@ it('registers a code-less language only in the form, independently of role membe
     target: { value: 'Karang draft' },
   });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Register language' }));
-  expect(await screen.findByText('Karang draft · No ISO code')).toBeTruthy();
+  expect(await screen.findByText('Karang draft')).toBeTruthy();
   expect(
     within(screen.getByRole('region', { name: 'Working languages (at least one)' })).queryByText(
-      /Karang draft ·/,
+      /Karang draft/,
     ),
   ).toBe(null);
   expect(app.submitted()).toBe(null);

@@ -9,7 +9,9 @@ const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-1 project creation form ${locale}`, async () => {
     test.setTimeout(150_000);
-    const root = fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-creation-form-')));
+    const root = fs.realpathSync.native(
+      fs.mkdtempSync(path.join(tmpdir(), 'jieyu-creation-form-')),
+    );
     const output = path.resolve('tmp', `creation-form-${randomUUID()}`);
     const profile = path.join(root, 'profile');
     const parent = path.join(root, 'projects');
@@ -171,9 +173,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await window.evaluate((win) => win.setContentSize(960, 760));
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       const narrowWorking = dialog.getByRole('combobox', { name: labels.working, exact: true });
-      const anchor = await dialog
-        .locator('.creation-dialog-body')
-        .evaluate((body) => body.scrollTop);
       await narrowWorking.fill(locale === 'zh-CN' ? '日语' : 'Japanese');
       const candidate = dialog.getByRole('option', {
         name: locale === 'zh-CN' ? '日语' : 'Japanese',
@@ -200,6 +199,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .getByRole('region', { name: labels.working })
           .getByText(locale === 'zh-CN' ? '日语' : 'Japanese', { exact: true }),
       ).toBeVisible();
+      // Adding a selected row may move the reading position; closing candidates must preserve it.
+      const anchor = await dialog
+        .locator('.creation-dialog-body')
+        .evaluate((body) => body.scrollTop);
       await narrowWorking.press('Escape');
       await expect
         .poll(() => dialog.locator('.creation-dialog-body').evaluate((body) => body.scrollTop))

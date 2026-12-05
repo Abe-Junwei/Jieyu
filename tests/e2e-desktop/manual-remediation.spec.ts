@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
 
-test('1d-1 manual remediation validation collision orthography and narrow project switch', async () => {
+test('1d-1 manual remediation validation collision orthography and narrow project switch', async ({}, testInfo) => {
   test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
   test.setTimeout(120_000);
   const root = mkdtempSync(join(tmpdir(), 'jieyu-manual-remediation-'));
@@ -30,6 +30,56 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
       await page.getByRole('option', { name: 'English', exact: true }).click();
     }
     await page.getByRole('heading', { name: 'New project', exact: true }).click();
+    for (const variant of [
+      { width: 1280, scale: '1', theme: 'light' },
+      { width: 960, scale: '1', theme: 'light' },
+      { width: 960, scale: '1.4', theme: 'dark' },
+    ]) {
+      await (
+        await app.browserWindow(page)
+      ).evaluate((win, width) => win.setContentSize(width, 800), variant.width);
+      await page.evaluate(({ scale, theme }) => {
+        document.documentElement.style.setProperty('--ui-font-scale', scale);
+        document.documentElement.setAttribute('data-theme', theme);
+      }, variant);
+      const geometry = await page.getByRole('dialog').evaluate((dialog) => {
+        const location = dialog.querySelector('.creation-location button')!.getBoundingClientRect();
+        const rows = [...dialog.querySelectorAll('.creation-language-row')];
+        const body = dialog.querySelector('.creation-dialog-body')!;
+        return {
+          aligned: rows.every(
+            (row) =>
+              Math.abs(row.querySelector('select')!.getBoundingClientRect().left - location.left) <
+              1,
+          ),
+          noOverflow: body.scrollWidth <= body.clientWidth,
+          codes: rows.map((row) => row.querySelector('small')?.textContent),
+        };
+      });
+      expect(geometry).toEqual({ aligned: true, noOverflow: true, codes: ['eng', 'eng'] });
+      await page.screenshot({
+        path: testInfo.outputPath(
+          `language-A-${variant.width}-${variant.theme}-${variant.scale}.png`,
+        ),
+      });
+    }
+    const languageSearch = page.getByRole('combobox', {
+      name: 'Object languages (at least one)',
+      exact: true,
+    });
+    await languageSearch.fill('deu');
+    await expect(page.getByRole('option', { name: 'German', exact: true })).toBeVisible();
+    const body = page.locator('.creation-dialog-body');
+    const scrollBefore = await body.evaluate((element) => element.scrollTop);
+    await languageSearch.fill('fra');
+    await expect(page.getByRole('option', { name: 'French', exact: true })).toBeVisible();
+    expect(await body.evaluate((element) => element.scrollTop)).toBe(scrollBefore);
+    await languageSearch.press('Escape');
+    expect(await body.evaluate((element) => element.scrollTop)).toBe(scrollBefore);
+    await page.evaluate(() => {
+      document.documentElement.style.removeProperty('--ui-font-scale');
+      document.documentElement.removeAttribute('data-theme');
+    });
     await page.getByRole('button', { name: 'Create project', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Karang original', exact: true })).toBeVisible();
     await app.close();
@@ -44,6 +94,8 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     await orthography.selectOption({ index: 1 });
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    const expand = page.getByRole('button', { name: 'Expand feature panel', exact: true });
+    if (await expand.isVisible()) await expand.click();
     await page.getByRole('button', { name: 'New project', exact: true }).click();
     const occupied = join(parent, 'Occupied');
     mkdirSync(occupied);
