@@ -12,7 +12,7 @@ import { AppOfflineStatusBanner } from './components/AppOfflineStatusBanner';
 import { WorkspaceReturnBanner } from './components/WorkspaceReturnBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DevErrorAggregationPanel } from './components/DevErrorAggregationPanel';
-import { DesktopRoute } from './components/DesktopRoute';
+import { DesktopRoute, DesktopUnavailable } from './components/DesktopRoute';
 import { JieyuIcon } from './components/ui/JieyuIcon';
 import { IconTipTrigger } from './components/ui/IconTip';
 import { AiPanelProvider } from './contexts/AiPanelContext';
@@ -34,9 +34,6 @@ import { isDesktopFolderHomePath, useDesktopShellSidePane } from './pages/useDes
 
 const DesktopHomePage = lazy(() =>
   import('./pages/DesktopHomePage').then((m) => ({ default: m.DesktopHomePage })),
-);
-const DesktopProjectReadPage = lazy(() =>
-  import('./pages/DesktopProjectReadPage').then((m) => ({ default: m.DesktopProjectReadPage })),
 );
 const DesktopTranscriptionWorkspacePage = lazy(() =>
   import('./pages/DesktopTranscriptionWorkspacePage').then((m) => ({
@@ -275,7 +272,7 @@ export function DesktopApp() {
                               <DesktopRoute
                                 folder
                                 desktop={() =>
-                                  featureFlags.desktopDashboardV1Enabled ? (
+                                  (
                                     <Navigate
                                       to={{
                                         pathname: '/',
@@ -284,8 +281,6 @@ export function DesktopApp() {
                                       }}
                                       replace
                                     />
-                                  ) : (
-                                    <DesktopHomePage />
                                   )
                                 }
                               />
@@ -299,7 +294,7 @@ export function DesktopApp() {
                                   featureFlags.desktopTranscriptionWorkspaceEnabled ? (
                                     <DesktopTranscriptionWorkspacePage />
                                   ) : (
-                                    <DesktopProjectReadPage />
+                                    <DesktopUnavailable />
                                   )
                                 }
                               />

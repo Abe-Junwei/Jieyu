@@ -50,9 +50,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       // desktop-selector-locale: locale-specific approved Dashboard controls.
       const relocate = locale === 'en-US' ? 'Relocate…' : '重新定位…';
       // desktop-selector-locale: locale-specific approved Dashboard controls.
-      const viewPath = locale === 'en-US' ? 'View saved location…' : '查看保存位置…';
       // desktop-selector-locale: locale-specific approved Dashboard controls.
-      const close = locale === 'en-US' ? 'Close' : '关闭';
       // desktop-selector-locale: locale-specific approved Dashboard controls.
       const more = locale === 'en-US' ? 'Project actions' : '项目操作';
       // desktop-selector-locale: locale-specific approved Dashboard controls.
@@ -124,34 +122,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .locator('.dashboard-project-list')
         .getByRole('button', { name: new RegExp(`^${more}`) });
       await recentMore.click();
-      await page.getByRole('menuitem', { name: viewPath, exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: viewPath, exact: true });
-      await expect(dialog).toBeVisible();
-      expect((await dialog.boundingBox())?.width).toBe(480);
-      const modalStyle = await dialog.evaluate((element) => {
-        const header = getComputedStyle(element.querySelector('.dialog-header')!);
-        const body = getComputedStyle(element.querySelector('.dialog-body')!);
-        const text = getComputedStyle(element.querySelector('.dialog-body p')!);
-        return {
-          top: header.paddingTop,
-          side: body.paddingLeft,
-          border: header.borderBottomWidth,
-          font: text.fontSize,
-          line: text.lineHeight,
-        };
-      });
-      expect(modalStyle).toEqual({
-        top: '24px',
-        side: '24px',
-        border: '0px',
-        font: '14px',
-        line: '22px',
-      });
-      await page.screenshot({
-        animations: 'disabled',
-        path: `/tmp/jieyu-recent-path-${locale}.png`,
-      });
-      await dialog.getByRole('button', { name: close, exact: true }).click();
+      await expect(page.getByRole('menuitem')).toHaveText([relocate, remove]);
+      await page.keyboard.press('Escape');
       await stubFolderDialog(app, folder);
       await page.getByRole('button', { name: relocate, exact: true }).click();
       await expect(page.getByRole('button', { name: relocate, exact: true })).toHaveCount(0);

@@ -22,8 +22,8 @@ vi.mock('./pages/DesktopCatalogPage', () => ({
 vi.mock('./pages/DesktopAnnotationPage', () => ({
   DesktopAnnotationPage: () => <div data-testid="desktop-annotation-page">desktop-annotation</div>,
 }));
-vi.mock('./pages/DesktopProjectReadPage', () => ({
-  DesktopProjectReadPage: () => <div data-testid="desktop-folder-page">folder</div>,
+vi.mock('./pages/DesktopHomePage', () => ({
+  DesktopHomePage: () => <div data-testid="desktop-folder-page">folder</div>,
 }));
 vi.mock('./pages/DesktopTranscriptionWorkspacePage', () => ({
   DesktopTranscriptionWorkspacePage: () => (
@@ -107,7 +107,7 @@ describe('DesktopApp', () => {
     );
   });
 
-  it('leaves out the left side pane on home and the folder entry page', async () => {
+  it('shows the project side pane on home and the folder entry page', async () => {
     installDesktopHost(() => Promise.resolve([]));
     for (const entry of ['/', '/desktop-project'] as const) {
       const { container, unmount } = render(
@@ -117,13 +117,13 @@ describe('DesktopApp', () => {
       );
 
       expect(await screen.findByTestId('desktop-folder-page')).toBeTruthy();
-      expect(container.querySelector('.app-side-pane')).toBeNull();
-      expect(container.querySelector('.app-left-rail-pane-toggle')).toBeNull();
+      expect(container.querySelector('.app-side-pane')).not.toBeNull();
+      expect(container.querySelector('.app-left-rail-pane-toggle')).not.toBeNull();
       expect(
         (container.querySelector('.app-shell') as HTMLElement).style.getPropertyValue(
           '--side-pane-width',
         ),
-      ).toBe('0px');
+      ).toBe('272px');
       expect(container.querySelector('.app-shell-home')).not.toBeNull();
       unmount();
     }
@@ -143,7 +143,7 @@ describe('DesktopApp', () => {
     ).toBe('272px');
   });
 
-  it('does not keep Home highlighted on the folder page', async () => {
+  it('canonicalizes the folder page to Home', async () => {
     installDesktopHost(() => Promise.resolve([]));
     render(
       <MemoryRouter initialEntries={['/desktop-project']}>
@@ -152,7 +152,7 @@ describe('DesktopApp', () => {
     );
 
     expect(await screen.findByTestId('desktop-folder-page')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /首页|Home/ }).className).not.toContain(
+    expect(screen.getByRole('link', { name: /首页|Home/ }).className).toContain(
       'left-rail-btn-active',
     );
   });

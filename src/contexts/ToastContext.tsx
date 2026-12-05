@@ -240,7 +240,7 @@ function ToastProviderRoot({ children }: Props) {
         variant === 'ai-thinking';
       const totalDelay = autoDismissMs ?? (persistent ? 0 : DISMISS_DELAY_MS);
 
-      lastToastRef.current = { message, variant, timestamp: now, ...(key ? { key } : {}) };
+      lastToastRef.current = { message, variant, timestamp: now, ...(key !== undefined && key.length > 0 ? { key } : {}) };
       push(
         {
           id: nextId(),

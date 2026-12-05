@@ -1,6 +1,6 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { featureFlags } from '../ai/config/featureFlags';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { DesktopUnavailable } from '../components/DesktopRoute';
 import { readDesktopProjectHost, type DesktopReadHost } from '../desktop/projectReadHost';
 import {
   readOpenProjectSession,
@@ -8,7 +8,6 @@ import {
   subscribeOpenProjectSession,
 } from '../desktop/openProjectSession';
 import { DesktopProjectCreationDialog } from '../components/desktop/DesktopProjectCreationDialog';
-import { DesktopProjectReadPage } from './DesktopProjectReadPage';
 import { DesktopRecentProjectsPage } from './DesktopRecentProjectsPage';
 import { DesktopDashboardPage } from './DesktopDashboardPage';
 import { DesktopProjectCenterPage } from './DesktopProjectCenterPage';
@@ -17,13 +16,9 @@ import { useDesktopProjectSidebarController } from './useDesktopProjectSidebarCo
 export function DesktopHomePage() {
   const [search] = useSearchParams();
   const host = readDesktopProjectHost();
-  if (
-    !featureFlags.desktopDashboardV1Enabled ||
-    !host ||
-    search.has('manage') ||
-    search.has('unitId')
-  )
-    return <DesktopProjectReadPage />;
+  if (!host) return <DesktopUnavailable />;
+  if (search.has('unitId')) return <Navigate replace to={`/transcription?${search.toString()}`} />;
+  if (search.has('manage')) return <Navigate replace to="/" />;
   return <DashboardHome host={host} />;
 }
 function DashboardHome({ host }: { host: DesktopReadHost }) {
@@ -48,7 +43,6 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
         host={host}
         sessionId={session}
         model={sidebar}
-        onOpened={sidebar.adopt}
         onCreate={() => setCreating(true)}
       />
       {tool === 'recycle' || tool === 'backups' ? (

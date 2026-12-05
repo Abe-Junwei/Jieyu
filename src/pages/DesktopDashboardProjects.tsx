@@ -5,8 +5,6 @@ import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { IconTipTrigger } from '../components/ui/IconTip';
-import { DesktopCreationHistoryEntry } from '../components/desktop/DesktopCreationHistoryEntry';
-import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { OpenedProject } from '../desktop/openProjectSession';
 import type { RecentProject } from '../desktop/skeleton/recentProjects';
 import type { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
@@ -15,26 +13,20 @@ import { DesktopProjectRow } from './DesktopProjectRow';
 
 type Actions = ReturnType<typeof useDesktopRecentProjectsController>;
 export function DesktopDashboardProjects({
-  host,
   actions,
   projectId,
   currentPath,
   openedProjects = [],
-  onOpened,
   onCreate,
   onInfo,
-  onPath,
 }: {
-  host: DesktopReadHost;
   actions: Actions;
   projectId: string;
   currentPath: string | null;
   openedProjects?: OpenedProject[];
   title: string;
-  onOpened: (id: string) => void;
   onCreate: () => void;
   onInfo: (entry?: RecentProject) => void;
-  onPath: () => void;
 }) {
   const locale = useLocale();
   const locations = [...openedProjects, ...actions.entries].map((p) => p.absolutePath);
@@ -42,22 +34,14 @@ export function DesktopDashboardProjects({
   const root = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{
     entry: RecentProject;
-    scope: 'recent' | 'opened';
     x: number;
     y: number;
   } | null>(null);
-  const [path, setPath] = useState<RecentProject | null>(null);
   const [remove, setRemove] = useState<RecentProject | null>(null);
-  const showMenu = (
-    entry: RecentProject,
-    target: HTMLElement,
-    x?: number,
-    y?: number,
-    scope: 'recent' | 'opened' = 'recent',
-  ) => {
+  const showMenu = (entry: RecentProject, target: HTMLElement, x?: number, y?: number) => {
     target.focus();
     const r = target.getBoundingClientRect();
-    setMenu({ entry, scope, x: x ?? r.left, y: y ?? r.bottom + 4 });
+    setMenu({ entry, x: x ?? r.left, y: y ?? r.bottom + 4 });
   };
   return (
     <div className="dashboard-projects" ref={root} aria-busy={actions.busy}>
@@ -88,7 +72,7 @@ export function DesktopDashboardProjects({
                 if (entry.absolutePath === currentPath) void navigate('/');
                 else void actions.open(entry);
               }}
-              onMenu={(target, x, y) => showMenu(entry, target, x, y, 'opened')}
+              onEdit={() => onInfo(entry)}
               onRecover={() => void actions.open(entry)}
             />
           ))}
@@ -103,7 +87,6 @@ export function DesktopDashboardProjects({
       >
         <header className="dashboard-recent-heading">
           <h2>{t(locale, 'app.dashboard.recentTitle')}</h2>
-          <DesktopCreationHistoryEntry host={host} disabled={actions.busy} onOpened={onOpened} />
         </header>
         <div className="dashboard-project-list">
           {actions.entries.map((entry) => (
@@ -184,52 +167,17 @@ export function DesktopDashboardProjects({
           onClose={() => setMenu(null)}
           items={[
             {
-              label: t(locale, 'app.dashboard.open'),
-              onClick: () => {
-                if (menu.entry.absolutePath === currentPath) void navigate('/');
-                else void actions.open(menu.entry);
-              },
+              label: t(locale, 'app.dashboard.relocate'),
+              onClick: () => void actions.relocate(menu.entry),
             },
-            ...(menu.scope === 'opened'
-              ? [{ label: t(locale, 'app.workspace.info'), onClick: () => onInfo(menu.entry) }]
-              : [
-                  {
-                    label: t(locale, 'app.dashboard.relocate'),
-                    onClick: () => void actions.relocate(menu.entry),
-                  },
-                ]),
             {
-              label: t(locale, 'app.dashboard.path'),
-              onClick: () => {
-                if (menu.entry.absolutePath === currentPath) onPath();
-                else setPath(menu.entry);
-              },
+              label: t(locale, 'app.dashboard.remove'),
+              separatorBefore: true,
+              onClick: () => setRemove(menu.entry),
             },
-            ...(menu.scope === 'recent'
-              ? [
-                  {
-                    label: t(locale, 'app.dashboard.remove'),
-                    separatorBefore: true,
-                    onClick: () => setRemove(menu.entry),
-                  },
-                ]
-              : []),
           ]}
         />
       )}
-      <ModalPanel
-        isOpen={path !== null}
-        onClose={() => setPath(null)}
-        title={t(locale, 'app.dashboard.path')}
-        closeLabel={t(locale, 'app.dashboard.close')}
-        className="dashboard-dialog"
-        titleClassName="dashboard-dialog-title"
-        footer={
-          <PanelButton onClick={() => setPath(null)}>{t(locale, 'app.dashboard.done')}</PanelButton>
-        }
-      >
-        <p className="dashboard-path">{path?.absolutePath}</p>
-      </ModalPanel>
       <ModalPanel
         isOpen={remove !== null}
         onClose={() => {

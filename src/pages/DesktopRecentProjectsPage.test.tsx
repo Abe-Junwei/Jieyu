@@ -55,15 +55,12 @@ function Harness({ api, opened }: { api: DesktopReadHost; opened: (id: string) =
   const actions = useDesktopRecentProjectsController(api, opened);
   return (
     <DesktopDashboardProjects
-      host={api}
       actions={actions}
       currentPath={null}
       projectId=""
       title=""
-      onOpened={opened}
       onCreate={() => undefined}
       onInfo={() => undefined}
-      onPath={() => undefined}
     />
   );
 }
@@ -79,13 +76,9 @@ function show(api: DesktopReadHost, opened: (id: string) => void = () => undefin
   );
 }
 
-it('opens the shared location modal and cancels removal without changing the stored list', async () => {
+it('cancels removal without changing the stored list', async () => {
   show(host());
   await screen.findByRole('button', { name: 'Field notes' });
-  fireEvent.click(screen.getByRole('button', { name: 'Project actions Field notes' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'View saved location…' }));
-  expect(within(screen.getByRole('dialog')).getByText(entry.absolutePath)).toBeTruthy();
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Done' }));
   fireEvent.click(screen.getByRole('button', { name: 'Project actions Field notes' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from recent projects…' }));
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
@@ -135,8 +128,8 @@ it('shows startup failure, relocates through the row action and refreshes the pe
   );
   await screen.findByRole('button', { name: 'Field notes' });
   fireEvent.click(screen.getByRole('button', { name: 'Project actions Field notes' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'View saved location…' }));
-  expect(within(screen.getByRole('dialog')).getByText(await fs.realpath(moved))).toBeTruthy();
+  expect(screen.queryByRole('menuitem', { name: 'View saved location…' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Field notes' })).toHaveAttribute('title', await fs.realpath(moved));
 });
 
 it('does not adopt a late open result after the page unmounts', async () => {
@@ -168,7 +161,7 @@ it('does not attribute an obsolete startup failure to another recent entry', asy
   await screen.findByRole('button', { name: 'Field notes' });
   expect(screen.queryByRole('button', { name: 'Relocate…' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Project actions Field notes' }));
-  expect(screen.getByRole('menuitem', { name: 'Open' })).toBeTruthy();
+  expect(screen.queryByRole('menuitem', { name: 'Open' })).toBeNull();
   expect(screen.getByRole('menuitem', { name: 'Relocate…' })).toBeTruthy();
 });
 
@@ -181,30 +174,26 @@ it('adopts the existing host session on renderer reload', async () => {
   await waitFor(() => expect(adopted).toEqual(['live']));
 });
 
-it('uses one opened-project menu for current and other projects and targets information correctly', async () => {
+it('edits a project from its row and leaves only record management in recent menus', async () => {
   const other = {
     ...entry,
-    projectId: 'other',
     absolutePath: path.join(root, 'other'),
     displayTitle: { und: 'Other project' },
   };
   const api = host();
-  const onInfo = vi.fn();
+  const onEdit = vi.fn();
   const opened = () => undefined;
   function OpenedProjects() {
     const actions = useDesktopRecentProjectsController(api, opened, false);
     return (
       <DesktopDashboardProjects
-        host={api}
         actions={actions}
         projectId={entry.projectId}
         currentPath={entry.absolutePath}
         openedProjects={[entry, other]}
         title="Field notes"
-        onOpened={() => undefined}
         onCreate={() => undefined}
-        onInfo={onInfo}
-        onPath={() => undefined}
+        onInfo={onEdit}
       />
     );
   }
@@ -217,18 +206,15 @@ it('uses one opened-project menu for current and other projects and targets info
       </ToastProvider>
     </LocaleProvider>,
   );
-  const current = await screen.findByRole('button', {
-    name: 'Current project actions Field notes',
-  });
-  await waitFor(() => expect(current).toBeEnabled());
-  fireEvent.click(current);
-  const expected = ['Open', 'Project details', 'View saved location…'];
-  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(expected);
-  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-  fireEvent.contextMenu(
-    screen.getByRole('button', { name: 'Other project' }).closest('.dashboard-project-row')!,
-  );
-  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(expected);
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Project details' }));
-  expect(onInfo).toHaveBeenCalledWith(other);
+  const edit = await screen.findByRole('button', { name: 'Edit project Other project' });
+  await waitFor(() => expect(edit).toBeEnabled());
+  fireEvent.click(edit);
+  expect(onEdit).toHaveBeenCalledWith(other);
+  expect(screen.queryByRole('button', { name: 'Current project actions Field notes' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Recent projects actions' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Project actions Field notes' }));
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+    'Relocate…',
+    'Remove from recent projects…',
+  ]);
 });

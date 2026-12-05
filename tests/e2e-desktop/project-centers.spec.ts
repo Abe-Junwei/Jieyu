@@ -70,20 +70,13 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     await addThenDelete(page, 'Deleted from A');
     await createProject(page, app, parent, 'Center B');
     await expect(page.locator('.dashboard-current-project .dashboard-project-row')).toHaveCount(2);
-    await page
-      .getByRole('button', { name: 'Current project actions Center B', exact: true })
-      .click();
-    const openedMenu = ['Open', 'Project details', 'View saved location…'];
-    await expect(page.getByRole('menuitem')).toHaveText(openedMenu);
-    await page.screenshot({ path: info.outputPath('current-project-menu.png') });
-    await page.keyboard.press('Escape');
-    const otherRow = page
-      .locator('.dashboard-current-project .dashboard-project-row')
-      .filter({ has: page.getByRole('button', { name: 'Center A', exact: true }) });
-    await otherRow.click({ button: 'right' });
-    await expect(page.getByRole('menuitem')).toHaveText(openedMenu);
-    await page.screenshot({ path: info.outputPath('other-project-menu.png') });
-    await page.getByRole('menuitem', { name: 'Project details', exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: 'Recent projects actions', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Current project actions Center B', exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit project Center A', exact: true }).click();
     const projectInfo = page.getByRole('dialog');
     await expect(projectInfo.getByLabel('Name (required)', { exact: true })).toHaveValue(
       'Center A',
@@ -119,14 +112,10 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
         .locator('.dashboard-recent-section .dashboard-project-list')
         .getByRole('button', { name: 'Center B', exact: true }),
     ).toHaveCount(0);
-    await page
-      .getByRole('button', { name: 'Current project actions Center A', exact: true })
-      .click();
     await expect(
-      page.getByRole('menuitem', { name: 'Remove from recent projects…', exact: true }),
-    ).toHaveCount(0);
-    await expect(page.getByRole('menuitem', { name: 'Recycle bin', exact: true })).toHaveCount(0);
-    await page.keyboard.press('Escape');
+      page.getByRole('button', { name: 'Edit project Center A', exact: true }),
+    ).toBeVisible();
+    await page.screenshot({ path: info.outputPath('sidebar-edit-actions.png') });
     await page
       .locator('.dashboard-project-actions')
       .getByRole('button', { name: 'Recycle bin', exact: true })

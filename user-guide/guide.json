@@ -430,7 +430,7 @@
       "testTitle": "saves a text draft when the window closes",
       "sourcePaths": [
         "src/desktop/useDesktopDraftGuard.ts",
-        "src/pages/DesktopProjectReadPage.tsx",
+        "src/test/LegacyProjectReadHarness.tsx",
         "src/db/desktop/unitTextLayers.ts",
         "electron/main.ts"
       ]
@@ -440,7 +440,7 @@
       "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
       "testTitle": "manual: saved text is read back after closing and reopening (en-US)",
       "sourcePaths": [
-        "src/pages/DesktopProjectReadPage.tsx",
+        "src/test/LegacyProjectReadHarness.tsx",
         "src/pages/DesktopProjectReadView.tsx",
         "src/desktop/useDesktopDraftGuard.ts",
         "src/db/desktop/unitTextLayers.ts",
@@ -453,7 +453,7 @@
       "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
       "testTitle": "manual: saved text is read back after closing and reopening (zh-CN)",
       "sourcePaths": [
-        "src/pages/DesktopProjectReadPage.tsx",
+        "src/test/LegacyProjectReadHarness.tsx",
         "src/pages/DesktopProjectReadView.tsx",
         "src/desktop/useDesktopDraftGuard.ts",
         "src/db/desktop/unitTextLayers.ts",

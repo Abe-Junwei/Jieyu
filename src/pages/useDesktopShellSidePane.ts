@@ -48,7 +48,6 @@ export function useDesktopShellSidePane() {
   const session = useSyncExternalStore(subscribeOpenProjectSession, readOpenProjectSession);
   const dashboardContextPane =
     isDesktopFolderHomePath(location.pathname) &&
-    featureFlags.desktopDashboardV1Enabled &&
     !new URLSearchParams(location.search).has('manage') &&
     !new URLSearchParams(location.search).has('unitId');
   // Packaged/dev entry is `/desktop-project`; `/` is the rail Home link. Both must hide the pane.

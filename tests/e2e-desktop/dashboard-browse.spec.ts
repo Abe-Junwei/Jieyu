@@ -159,17 +159,11 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-dark-pane.png',
     });
-    await page
-      .getByRole('button', { name: 'Current project actions Synthetic flow project', exact: true })
-      .click();
-    await page.getByRole('menuitem', { name: 'View saved location…', exact: true }).click();
-    await expect(
-      page.getByRole('dialog', { name: 'View saved location…', exact: true }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(
-      page.getByRole('dialog', { name: 'View saved location…', exact: true }),
-    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Project details', exact: true }).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true })).toBeFocused();
     await expect(page.locator('.app-side-pane[role="dialog"]')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(toggle).toBeFocused();

@@ -26,7 +26,7 @@ import {
 } from '../desktop/openProjectSession';
 import { LocaleProvider } from '../i18n';
 import { DesktopCorpusPage } from './DesktopCorpusPage';
-import { DesktopProjectReadPage } from './DesktopProjectReadPage';
+import { DesktopProjectReadPage } from '../test/LegacyProjectReadHarness';
 import {
   subscribeDesktopDomainEvents,
   type DesktopDomainEvent,
@@ -81,7 +81,7 @@ function LeaveProbe() {
 
 describe('DesktopProjectReadPage', () => {
   it('does not read the folder library through Dexie', () => {
-    const page = readFileSync(join(process.cwd(), 'src/pages/DesktopProjectReadPage.tsx'), 'utf8');
+    const page = readFileSync(join(process.cwd(), 'src/test/LegacyProjectReadHarness.tsx'), 'utf8');
     const view = readFileSync(join(process.cwd(), 'src/pages/DesktopProjectReadView.tsx'), 'utf8');
     const controller = readFileSync(
       join(process.cwd(), 'src/pages/useDesktopProjectReadController.ts'),
@@ -851,7 +851,7 @@ describe('DesktopProjectReadPage', () => {
             <LocationProbe />
             <Routes>
               <Route path="/corpus" element={<DesktopCorpusPage />} />
-              <Route path="/desktop-project" element={<DesktopProjectReadPage />} />
+              <Route path="/transcription" element={<DesktopProjectReadPage />} />
             </Routes>
           </DesktopPageRouter>
         </ToastProvider>
@@ -863,7 +863,7 @@ describe('DesktopProjectReadPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Search corpus' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Result 4.0–5.0 jump' }));
     const location = screen.getByTestId('location').textContent ?? '';
-    expect(location).toContain('/desktop-project?');
+    expect(location).toContain('/transcription?');
     expect(location).toContain(`manuscriptId=${second.id}`);
     expect(location).toContain(`layerId=${secondLayer.id}`);
     expect(location).toContain(`unitId=${unit.id}`);

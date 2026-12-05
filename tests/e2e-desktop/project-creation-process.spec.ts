@@ -186,20 +186,21 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
             .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
         )
           await page.locator('.app-left-rail-pane-toggle').click();
-        await page.getByRole('button', { name: 'Recent projects actions', exact: true }).click();
-        await page.getByRole('menuitem', { name: 'Creation records…', exact: true }).click();
+        // The retired records UI no longer navigates here; exercise the retained recovery host.
         await stubFolderDialog(app, parent);
-        await page.getByRole('button', { name: 'Continue checking…', exact: true }).click();
-        const recovered = page.getByRole('dialog', { name: 'Check project creation', exact: true });
-        await expect(recovered).toBeVisible();
-        await page.screenshot({
-          path: path.resolve('test-results/creation-pending-cleanup.png'),
-          animations: 'disabled',
+        const recovery = await page.evaluate(async () => {
+          const host = (globalThis as unknown as { jieyuDesktop: import('../../src/desktop/projectReadHost').DesktopReadHost }).jieyuDesktop;
+          const review = await host.listProjectCreations!();
+          if (review.status !== 'ready') throw new Error(review.status);
+          const record = review.view.entries.find((item) => item.state === 'unresolved');
+          if (!record) throw new Error('missing recoverable record');
+          const grant = await host.recoverProjectCreation!(review.view.reviewId, record.key);
+          if (grant.status !== 'granted') throw new Error(grant.status);
+          const result = await host.projectCreationCommand!(grant.grantId, 'resume');
+          return { result, opened: await host.openCreatedProject!(grant.grantId) };
         });
-        await recovered.getByRole('button', { name: 'Done', exact: true }).click();
-        await expect(
-          page.getByRole('heading', { name: 'Recoverable fieldwork', exact: true }),
-        ).toBeVisible();
+        expect(recovery.result).toMatchObject({ state: 'committed', needsCleanup: false });
+        expect(recovery.opened.status).toBe('opened');
         expect(fs.existsSync(path.join(input.authorizedTarget, '.jieyu-creation.json'))).toBe(
           false,
         );

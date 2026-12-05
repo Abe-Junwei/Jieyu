@@ -4,7 +4,7 @@ import {
   rememberOpenedProject,
 } from '../desktop/openProjectSession';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
@@ -71,16 +71,8 @@ export function useDesktopProjectSidebarController(
     });
   }, [overview.data?.project, location.data, recent.entries]);
   const [infoSession, setInfoSession] = useState<string | null>(null);
-  const [path, setPath] = useState<string | null>(null);
-  const [pathFailed, setPathFailed] = useState(false);
-  const live = useRef(sessionId);
   useEffect(() => {
-    live.current = sessionId;
     setInfoSession((id) => (id === sessionId ? id : null));
-    setPath(null);
-    return () => {
-      live.current = null;
-    };
   }, [sessionId]);
   return {
     adopt,
@@ -94,25 +86,6 @@ export function useDesktopProjectSidebarController(
     openInfo: (entry?: RecentProject) => {
       if (!entry || entry.absolutePath === location.data) setInfoSession(sessionId);
       else void recent.open(entry, setInfoSession);
-    },
-    path,
-    setPath,
-    pathFailed,
-    closePath: () => {
-      setPath(null);
-      setPathFailed(false);
-    },
-    openPath: async () => {
-      if (!sessionId) return;
-      setPathFailed(false);
-      try {
-        const next = await createDesktopClient({
-          desktopCall: host.desktopCall,
-        }).getProjectLocation(sessionId);
-        if (live.current === sessionId) setPath(next);
-      } catch {
-        if (live.current === sessionId) setPathFailed(true);
-      }
     },
   };
 }

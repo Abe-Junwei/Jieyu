@@ -2,6 +2,7 @@ import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
   'app.center.restoredCopy': 'Restored copy',
+  'app.center.editProject': 'Edit project',
   'app.center.openedProjects': 'Opened projects',
   'app.center.openedMore': 'Opened project actions',
   'app.center.columnProject': 'Project',

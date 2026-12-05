@@ -10,7 +10,7 @@ import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectS
 import { forgetOpenProjectSession } from '../desktop/openProjectSession';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { LocaleProvider } from '../i18n';
-import { DesktopProjectReadPage } from './DesktopProjectReadPage';
+import { DesktopProjectReadPage } from '../test/LegacyProjectReadHarness';
 
 const roots: string[] = [];
 

@@ -4,6 +4,7 @@
 // 3) Transcription page keys must be under `transcription.*`
 export const DICT_KEYS = [
   'app.center.restoredCopy',
+  'app.center.editProject',
   'app.center.openedProjects',
   'app.center.openedMore',
   'app.center.columnProject',

@@ -13,6 +13,7 @@ export function DesktopProjectRow({
   failure,
   onOpen,
   onMenu,
+  onEdit,
   onRecover,
   menuLabel,
 }: {
@@ -23,7 +24,8 @@ export function DesktopProjectRow({
   busy: boolean;
   failure?: DictKey | undefined;
   onOpen: () => void;
-  onMenu: (target: HTMLElement, x?: number, y?: number) => void;
+  onMenu?: (target: HTMLElement, x?: number, y?: number) => void;
+  onEdit?: () => void;
   onRecover: () => void;
   menuLabel: string;
 }) {
@@ -35,12 +37,12 @@ export function DesktopProjectRow({
       tabIndex={-1}
       onContextMenu={(e) => {
         e.preventDefault();
-        onMenu(e.currentTarget, e.clientX, e.clientY);
+        onMenu?.(e.currentTarget, e.clientX, e.clientY);
       }}
       onKeyDown={(e) => {
         if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
           e.preventDefault();
-          onMenu(e.currentTarget);
+          onMenu?.(e.currentTarget);
         }
       }}
     >
@@ -69,15 +71,27 @@ export function DesktopProjectRow({
           </PanelButton>
         </div>
       )}
-      <button
-        className="icon-btn dashboard-project-more"
-        disabled={busy}
-        aria-label={`${menuLabel} ${title}`}
-        aria-haspopup="menu"
-        onClick={(e) => onMenu(e.currentTarget)}
-      >
-        <JieyuIcon name="EllipsisVertical" />
-      </button>
+      {onEdit && (
+        <button
+          className="icon-btn dashboard-project-more"
+          disabled={busy}
+          aria-label={`${t(locale, 'app.center.editProject')} ${title}`}
+          onClick={onEdit}
+        >
+          <JieyuIcon name="SquarePen" />
+        </button>
+      )}
+      {onMenu && (
+        <button
+          className="icon-btn dashboard-project-more"
+          disabled={busy}
+          aria-label={`${menuLabel} ${title}`}
+          aria-haspopup="menu"
+          onClick={(e) => onMenu?.(e.currentTarget)}
+        >
+          <JieyuIcon name="EllipsisVertical" />
+        </button>
+      )}
     </div>
   );
 }

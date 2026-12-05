@@ -11,7 +11,7 @@ export function legacyZoneRoots(): string[] {
   const parsed = JSON.parse(readFileSync(join(repoRoot, 'scripts/legacy-zone.json'), 'utf8')) as {
     roots: string[];
   };
-  return parsed.roots;
+  return [...parsed.roots, 'src/test/LegacyProjectReadHarness.tsx'];
 }
 
 function cleanId(id: string): string {

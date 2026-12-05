@@ -469,7 +469,6 @@ function DesktopTranscriptionWorkspace() {
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
           {featureFlags.desktopProjectAssetsV1Enabled &&
-            featureFlags.desktopDashboardV1Enabled &&
             selection.selectedUnitId && <DesktopUnitAssetLink unitId={selection.selectedUnitId} />}
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}

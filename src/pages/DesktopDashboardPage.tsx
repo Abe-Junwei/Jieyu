@@ -4,8 +4,6 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
-import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { IconTipTrigger } from '../components/ui/IconTip';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
 import { t, tf, useLocale } from '../i18n';
@@ -34,7 +32,7 @@ export function DesktopDashboardPage({
       ? 'assets'
       : 'manuscripts',
   );
-  const [info, setInfo] = useState<'project' | OverviewManuscript | null>(null);
+  const [info, setInfo] = useState<OverviewManuscript | null>(null);
   const [creating, setCreating] = useState(false);
   const title = data
     ? dashboardTitle(data.project.title, locale)
@@ -65,16 +63,6 @@ export function DesktopDashboardPage({
               }}
             />
           )}
-          <IconTipTrigger label={t(locale, 'app.workspace.details')}>
-            <button
-              className="icon-btn"
-              disabled={!data}
-              aria-label={t(locale, 'app.workspace.details')}
-              onClick={() => setInfo('project')}
-            >
-              <JieyuIcon name="SquarePen" />
-            </button>
-          </IconTipTrigger>
         </div>
         {data && (
           <>
@@ -176,12 +164,12 @@ export function DesktopDashboardPage({
         )}
       {info !== null && data && (
         <DesktopMetadataDialog
-          key={info === 'project' ? data.project.id : info.id}
+          key={info.id}
           host={host}
           sessionId={sessionId}
-          kind={info === 'project' ? 'project' : 'manuscript'}
-          id={info === 'project' ? data.project.id : info.id}
-          {...(info === 'project' ? {} : { manuscript: info })}
+          kind="manuscript"
+          id={info.id}
+          manuscript={info}
           onClose={() => setInfo(null)}
         />
       )}

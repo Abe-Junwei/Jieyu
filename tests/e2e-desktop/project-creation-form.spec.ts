@@ -252,9 +252,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       const folder = path.join(parent, name);
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
+      if (await page.locator('.app-side-pane').evaluate((pane) => pane.classList.contains('app-side-pane-collapsed')))
+        await page.locator('.app-left-rail-pane-toggle').click();
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '查看项目信息' : 'View project details',
+          name: `${locale === 'zh-CN' ? '编辑项目' : 'Edit project'} ${name}`,
           exact: true,
         })
         .click();
@@ -295,103 +298,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       app = await launch('creation-form-reopen', profile, undefined, undefined, locale, entry);
       page = await app.firstWindow();
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
-      if (
-        await page
-          .locator('.app-side-pane')
-          .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
-      )
-        await page.locator('.app-left-rail-pane-toggle').click();
-      await page
-        .getByRole('button', {
+      // Creation history remains a recovery API, without a product navigation entry.
+      await expect(
+        page.getByRole('button', {
           name: locale === 'zh-CN' ? '最近项目更多操作' : 'Recent projects actions',
           exact: true,
-        })
-        .click();
-      await page
-        .getByRole('menuitem', {
-          name: locale === 'zh-CN' ? '创建记录…' : 'Creation records…',
-          exact: true,
-        })
-        .click();
-      const records = page.getByRole('dialog', {
-        name: locale === 'zh-CN' ? '创建记录' : 'Creation records',
-        exact: true,
-      });
-      await expect(
-        records.getByText(`${name} · ${locale === 'zh-CN' ? '已完成' : 'Completed'}`, {
-          exact: true,
         }),
-      ).toBeVisible();
-      await expect(records.getByText(folder, { exact: true })).toBeVisible();
-      await page.screenshot({
-        path: path.resolve(`test-results/creation-history-${locale}-light.png`),
-        animations: 'disabled',
-      });
-      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-      await page.screenshot({
-        path: path.resolve(`test-results/creation-history-${locale}-dark.png`),
-        animations: 'disabled',
-      });
-      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
-      await stubFolderDialog(app, parent);
-      await records
-        .getByRole('button', {
-          name: locale === 'zh-CN' ? '核对并打开…' : 'Check and open…',
-          exact: true,
-        })
-        .click();
-      const recovered = page.getByRole('dialog', {
-        name: locale === 'zh-CN' ? '核对创建结果' : 'Check project creation',
-        exact: true,
-      });
-      await expect(recovered).toBeVisible();
-      await recovered
-        .getByRole('button', { name: locale === 'zh-CN' ? '完成' : 'Done', exact: true })
-        .click();
+      ).toHaveCount(0);
       const originalDatabase = fs.readFileSync(path.join(folder, 'project.sqlite'));
-      await records
-        .getByRole('button', {
-          name: locale === 'zh-CN' ? '清理记录…' : 'Clear records…',
-          exact: true,
-        })
-        .click();
-      const clearing = page.getByRole('dialog', {
-        name: locale === 'zh-CN' ? '清理本机创建记录？' : 'Clear local creation records?',
-        exact: true,
+      const cleared = await page.evaluate(async () => {
+        const host = (globalThis as unknown as { jieyuDesktop: import('../../src/desktop/projectReadHost').DesktopReadHost }).jieyuDesktop;
+        const result = await host.listProjectCreations!();
+        if (result.status !== 'ready') throw new Error(result.status);
+        const unknown = result.view.entries
+          .filter((entry) => entry.state === 'unknown')
+          .map((entry) => entry.key);
+        if (unknown.length !== 2) throw new Error('missing unknown records');
+        return host.changeProjectCreationHistory!(result.view.reviewId, 'clear', unknown);
       });
-      await page.keyboard.press('Escape');
-      const clearEntry = records.getByRole('button', {
-        name: locale === 'zh-CN' ? '清理记录…' : 'Clear records…',
-        exact: true,
-      });
-      await expect(clearEntry).toBeFocused();
-      await clearEntry.click();
-      await clearing.getByRole('button', { name: labels.cancel, exact: true }).click();
-      await expect(clearEntry).toBeFocused();
-      await clearEntry.click();
-      const confirmClear = clearing.getByRole('button', {
-        name: locale === 'zh-CN' ? '清理记录' : 'Clear records',
-        exact: true,
-      });
-      await expect(confirmClear).toBeDisabled();
-      const acknowledgements = clearing.getByRole('checkbox');
-      await expect(acknowledgements).toHaveCount(2);
-      await acknowledgements.nth(0).check();
-      await expect(confirmClear).toBeDisabled();
-      await acknowledgements.nth(1).check();
-      await expect(confirmClear).toBeEnabled();
-      await page.screenshot({
-        path: path.resolve(`test-results/creation-history-${locale}-clear.png`),
-        animations: 'disabled',
-      });
-      await confirmClear.click();
-      await expect(records.getByRole('listitem')).toHaveCount(0);
+      expect(cleared.status).toBe('updated');
       expect(fs.readFileSync(path.join(folder, 'project.sqlite')).equals(originalDatabase)).toBe(
         true,
       );
-      await records
-        .getByRole('button', { name: locale === 'zh-CN' ? '完成' : 'Done', exact: true })
-        .click();
       if (await page.locator('.dashboard-pane-backdrop').count())
         await page.keyboard.press('Escape');
       await page

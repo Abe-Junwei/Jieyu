@@ -73,7 +73,7 @@ export function restoreProjectCenterItem(
   id: string,
 ): string | null {
   return access(entry, true, (db, sessionId) => {
-    if (sessionId) {
+    if (sessionId !== null) {
       const method =
         kind === 'manuscript'
           ? 'manuscripts.restore'

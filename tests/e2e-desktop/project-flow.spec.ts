@@ -1340,7 +1340,7 @@ test('transcription edge writes survive close and reopen', async () => {
 
 test('the read page does not call the old storage port', () => {
   const sources = [
-    'src/pages/DesktopProjectReadPage.tsx',
+    'src/pages/DesktopHomePage.tsx',
     'src/pages/DesktopProjectReadView.tsx',
     'src/db/desktop/client.ts',
     'src/db/desktop/projectRead.ts',

@@ -86,7 +86,7 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     app = await launch('manual-remediation-reopened', profile);
     page = await app.firstWindow();
     await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
-    await page.getByRole('button', { name: 'View project details', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit project Karang original', exact: true }).click();
     const orthography = page
       .getByRole('combobox', { name: 'English Orthography', exact: true })
       .first();

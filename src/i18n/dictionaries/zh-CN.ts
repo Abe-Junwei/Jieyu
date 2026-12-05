@@ -2,6 +2,7 @@ import type { DictKey } from '../dictKeys';
 
 export const zhCNDictionary = {
   'app.center.restoredCopy': '恢复副本',
+  'app.center.editProject': '编辑项目',
   'app.center.openedProjects': '已打开项目',
   'app.center.openedMore': '已打开项目操作',
   'app.center.columnProject': '项目',

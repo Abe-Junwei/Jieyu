@@ -18,7 +18,7 @@
       ],
       "replacement": [
         "src/DesktopApp.tsx",
-        "src/pages/DesktopProjectReadPage.tsx",
+        "src/pages/DesktopHomePage.tsx",
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
         "src/pages/DesktopAnnotationPage.tsx",
         "src/pages/DesktopAnalysisPage.tsx",
@@ -71,7 +71,7 @@
       "status": "in-progress",
       "paths": ["src/pages/HomePage.tsx"],
       "oldTests": ["src/pages/HomePage.test.tsx"],
-      "replacement": ["src/pages/DesktopProjectReadPage.tsx", "src/pages/DesktopDashboardPage.tsx"],
+      "replacement": ["src/pages/DesktopHomePage.tsx", "src/pages/DesktopDashboardPage.tsx"],
       "desktopTests": ["tests/e2e-desktop/dashboard-browse.spec.ts", "tests/e2e-desktop/project-creation-form.spec.ts", "tests/e2e-desktop/recent-projects-ui.spec.ts"],
       "decision": "D01/D02 delivered in #717; D03-D05 source files/assets delivered in #721; whole-project deletion and cloud items keep their owners.",
       "subFeatures": [
@@ -79,7 +79,7 @@
           "id": "project-open",
           "name": "打开项目并选择文稿",
           "owner": "ported",
-          "ref": "src/pages/DesktopProjectReadPage.tsx"
+          "ref": "src/pages/DesktopHomePage.tsx"
         },
         {
           "id": "project-language-lists",
