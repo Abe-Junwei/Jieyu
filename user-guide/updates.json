@@ -361,6 +361,38 @@
           "anchor": "paired"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-05-unified-dashboard-home-guide",
+      "sequence": 10,
+      "version": "1.1.0",
+      "date": "2026-12-05",
+      "changes": [
+        {
+          "id": "home-open-project-path",
+          "kind": "fixed",
+          "title": "打开已有项目改为「打开项目…」",
+          "summary": "首页用「新建项目」和「打开项目…」。打开已有项目不再从「打开文件夹」进入。格式不兼容时，界面写「项目格式不兼容，原文件已保留。」",
+          "articleId": "getting-started",
+          "anchor": "format"
+        },
+        {
+          "id": "restore-last-usable-project",
+          "kind": "improved",
+          "title": "启动时恢复上次还能用的项目",
+          "summary": "启动会尝试打开上次还能用的项目。恢复不了时会说明原因，不会自动打开。已经恢复时，不必再点「打开项目…」。",
+          "articleId": "getting-started",
+          "anchor": "check"
+        },
+        {
+          "id": "sidebar-recycle-and-backups",
+          "kind": "improved",
+          "title": "侧栏底部有回收站和备份中心",
+          "summary": "首页侧栏底部是「回收站」和「备份中心」，范围是「所有已登记项目」。回收站写着「恢复回条目所属项目，不切换当前项目。」备份中心写着「恢复到另一个空文件夹，原项目和快照保持不变。」所选文件夹不是空文件夹时会拒绝。这不是转写里的「项目中心」。",
+          "articleId": "save-recovery",
+          "anchor": "recycle-backups"
+        }
+      ]
     }
   ]
 }
