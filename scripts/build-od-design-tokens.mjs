@@ -14,8 +14,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourcePath = path.join(root, 'src/styles/tokens.css');
 const outPath = path.join(root, 'design/jieyu-paper/tokens.css');
-const designLink = path.join(root, 'DESIGN.md');
-const designTarget = 'design/jieyu-paper/DESIGN.md';
+const designIndex = path.join(root, 'DESIGN.md');
+const designTarget = path.join(root, 'design/jieyu-paper/DESIGN.md');
+const designFullLink = path.join(root, '.impeccable/design-full.md');
+const designFullTarget = '../design/jieyu-paper/DESIGN.md';
 const pixsoPath = path.join(root, 'design/jieyu-paper/pixso-variables.json');
 
 // Open Design page-layout and Tailwind helpers that DESIGN.md does not name; Pixso does not get them (ADR-0118).
@@ -306,8 +308,26 @@ function check() {
       );
     }
   }
-  if (!lstatSync(designLink).isSymbolicLink() || readlinkSync(designLink) !== designTarget) {
-    errors.push(`DESIGN.md must be a symlink to ${designTarget}.`);
+  if (!lstatSync(designIndex, { throwIfNoEntry: false })?.isFile()) {
+    errors.push('DESIGN.md must be a regular file containing the compact design index.');
+  } else {
+    const index = readFileSync(designIndex, 'utf8');
+    const full = readFileSync(designTarget, 'utf8');
+    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+    const indexHeader = index.match(frontmatter)?.[1]?.replaceAll('\r\n', '\n');
+    const fullHeader = full.match(frontmatter)?.[1]?.replaceAll('\r\n', '\n');
+    if (!indexHeader || indexHeader !== fullHeader) {
+      errors.push('DESIGN.md frontmatter must match the complete design reference.');
+    }
+    if (!/^Full: \.impeccable\/design-full\.md(?: |\r?$)/m.test(index)) {
+      errors.push('DESIGN.md must link to the complete design reference.');
+    }
+  }
+  if (
+    !lstatSync(designFullLink, { throwIfNoEntry: false })?.isSymbolicLink() ||
+    readlinkSync(designFullLink) !== designFullTarget
+  ) {
+    errors.push(`The complete design reference must link to ${designFullTarget}.`);
   }
   if (errors.length) {
     for (const e of errors) console.error(`[check:od-design-tokens] ${e}`);
