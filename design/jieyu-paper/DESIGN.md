@@ -143,7 +143,7 @@ components:
 
 > 2026-11-16 起，默认外观是 Open Design 里定下的「纸本田野笔记」（[ADR-0103](../../docs/adr/0103-paper-field-notes-is-the-only-appearance.md)）。旧的多套配色不再可用。与风格无关的工程规则（ADR-0101 第 4 条）保留。
 
-设计系统只有一套，在 `design/jieyu-paper/`：本文件是正文（根目录 `DESIGN.md` 是指向它的软链接），`tokens.css` 由 `npm run build:od-tokens` 从 `src/styles/tokens.css` 生成、不手改。页面精稿在 Pixso（[ADR-0118](../../docs/adr/0118-pixso-is-the-design-draft-workspace.md)）。
+设计系统只有一套，在 `design/jieyu-paper/`：本文件是正文（根目录 `DESIGN.md` 是简明索引，`.impeccable/design-full.md` 指向本文），`tokens.css` 由 `npm run build:od-tokens` 从 `src/styles/tokens.css` 生成、不手改。页面精稿在 Pixso（[ADR-0118](../../docs/adr/0118-pixso-is-the-design-draft-workspace.md)）。
 
 颜色与尺寸以 `src/styles/tokens.css` 为准。UI 规范描述目标表达，不声明现有组件或运行行为已全部实现。
 
