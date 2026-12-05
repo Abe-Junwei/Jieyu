@@ -1,3 +1,4 @@
+import { earliestPurgeAt, plusUtcDays } from './retention';
 import type Database from 'better-sqlite3';
 import { queueUnreferencedAttachment } from './attachments';
 import { mediaCleanupReady } from './mediaCleanup';
@@ -113,11 +114,6 @@ export function purgeManuscript(db: SqliteDatabase, id: string): { id: string } 
     return { id };
   });
   return write();
-}
-
-function earliestPurgeAt(retainUntil: string, reminderShownAt: string): string {
-  const afterReminder = plusUtcDays(reminderShownAt, 7);
-  return retainUntil > afterReminder ? retainUntil : afterReminder;
 }
 
 function removeOwnedRows(db: SqliteDatabase, manuscriptId: string): void {
@@ -242,10 +238,4 @@ function readCycle(
   return db.prepare(sql).get(id) as
     | { deletedAt: string | null; retainUntil: string | null; reminderShownAt: string | null }
     | undefined;
-}
-
-function plusUtcDays(iso: string, days: number): string {
-  const date = new Date(iso);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString();
 }

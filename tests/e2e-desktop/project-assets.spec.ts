@@ -477,3 +477,171 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+for (const locale of ['en-US', 'zh-CN'] as const)
+  test(`1d2 asset lifecycle reference guard retention undo and reopen ${locale}`, async () => {
+    const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+    if (!seed) throw new Error('desktop flow seed missing');
+    const root = mkdtempSync(join(tmpdir(), 'jieyu-asset-retention-flow-')),
+      project = join(root, 'project'),
+      source = join(root, 'retained.txt');
+    cpSync(seed, project, { recursive: true });
+    rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
+    writeFileSync(source, 'Synthetic retained original');
+    const app = await launch(
+      'asset-retention',
+      join(root, 'profile'),
+      undefined,
+      undefined,
+      locale,
+    );
+    try {
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      const page = await app.firstWindow();
+      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      const sessionId = await chosenSessionId(app);
+      await stubFolderDialog(app, source);
+      const result = await page.evaluate(async (sessionId) => {
+        const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
+          .jieyuDesktop;
+        const call = <T = unknown>(method: string, input: Record<string, unknown> = {}) =>
+          host.desktopCall(sessionId, method, input) as Promise<T>;
+        const candidate = await host.chooseProjectAsset(sessionId);
+        if ('cancelled' in candidate) throw new Error('cancelled');
+        let asset = await call<AssetSnapshot>('assets.import', {
+          candidateId: candidate.candidateId,
+          operationId: crypto.randomUUID(),
+          choice: {
+            kind: 'new',
+            information: {
+              displayName: 'Retained original',
+              sourceText: 'Origin',
+              licenseText: 'Ask before sharing',
+            },
+          },
+        });
+        const original = asset;
+        const ownProject = await call<{ id: string }>('project.get');
+        const input = () => ({
+          assetId: asset.asset.id,
+          assetExpectedRevision: asset.asset.metadata_revision,
+          assetExpectedGeneration: asset.asset.lifecycle_generation,
+          operationId: crypto.randomUUID(),
+        });
+        asset = await call<AssetSnapshot>('assets.link', {
+          assetId: asset.asset.id,
+          assetExpectedRevision: asset.asset.metadata_revision,
+          operationId: crypto.randomUUID(),
+          target: { kind: 'project', id: ownProject.id },
+        });
+        const preview = await call<{ canDelete: boolean; usage: { links: unknown[] } }>(
+          'assets.previewDelete',
+          { assetId: asset.asset.id },
+        );
+        let blocked = false;
+        try {
+          await call('assets.delete', input());
+        } catch {
+          blocked = true;
+        }
+        const link = asset.links[0]!;
+        asset = await call<AssetSnapshot>('assets.unlink', {
+          assetId: asset.asset.id,
+          assetExpectedRevision: asset.asset.metadata_revision,
+          operationId: crypto.randomUUID(),
+          linkId: link.id,
+          linkExpectedRevision: link.revision,
+        });
+        const deletionInput = input();
+        asset = await call<AssetSnapshot>('assets.delete', deletionInput);
+        const deleted = asset;
+        const active = await call<AssetSnapshot['asset'][]>('assets.list'),
+          retained = await call<AssetSnapshot['asset'][]>('assets.list', { deleted: true });
+        let editBlocked = false;
+        try {
+          await call('assets.patch', {
+            assetId: asset.asset.id,
+            assetExpectedRevision: asset.asset.metadata_revision,
+            operationId: crypto.randomUUID(),
+            patch: { displayName: 'Invalid' },
+          });
+        } catch {
+          editBlocked = true;
+        }
+        const scopeId = `project/${ownProject.id}`;
+        const replay = async (direction: 'undo' | 'redo') => {
+          const book = await call<ReturnType<typeof historyState>>('history.state', { scopeId }),
+            frame = book[direction].at(-1)!;
+          await call(`history.${direction}`, {
+            scopeId,
+            frameId: frame.frameId,
+            revisions: { [scopeId]: book.revision },
+            operationId: crypto.randomUUID(),
+          });
+          asset = await call<AssetSnapshot>('assets.get', { assetId: asset.asset.id });
+        };
+        await replay('undo');
+        const undone = asset;
+        await replay('redo');
+        const redone = asset;
+        await call('reopen');
+        asset = await call<AssetSnapshot>('assets.get', { assetId: asset.asset.id });
+        const reopened = asset;
+        const reminders = await call<AssetSnapshot['asset'][]>('assets.reminders');
+        asset = await call<AssetSnapshot>('assets.restore', input());
+        const restored = asset;
+        const oldReceipt = await call('assets.delete', deletionInput);
+        const final = await call<AssetSnapshot>('assets.get', { assetId: asset.asset.id });
+        return {
+          digest: candidate.sha256,
+          original,
+          preview,
+          blocked,
+          deleted,
+          active,
+          retained,
+          editBlocked,
+          undone,
+          redone,
+          reopened,
+          reminders,
+          restored,
+          oldReceipt,
+          final,
+        };
+      }, sessionId);
+      expect(result.blocked).toBe(true);
+      expect(result.preview.canDelete).toBe(false);
+      expect(result.preview.usage.links).toHaveLength(1);
+      expect(result.editBlocked).toBe(true);
+      expect(result.active.some((row) => row.id === result.deleted.asset.id)).toBe(false);
+      expect(result.retained.some((row) => row.id === result.deleted.asset.id)).toBe(true);
+      expect(
+        Date.parse(result.deleted.asset.retain_until!) -
+          Date.parse(result.deleted.asset.deleted_at!),
+      ).toBe(90 * 86400000);
+      expect(result.deleted.asset.updated_at).toBe(result.original.asset.updated_at);
+      expect(result.undone.asset.deleted_at).toBeNull();
+      expect(result.redone.asset.lifecycle_generation).toBeGreaterThan(
+        result.undone.asset.lifecycle_generation,
+      );
+      expect(result.reopened).toEqual(result.redone);
+      expect(result.reminders.some((row) => row.id === result.deleted.asset.id)).toBe(false);
+      expect(result.restored.asset).toMatchObject({
+        deleted_at: null,
+        retain_until: null,
+        reminder_shown_at: null,
+        source_text: 'Origin',
+        license_text: 'Ask before sharing',
+      });
+      expect(result.oldReceipt).toEqual(result.deleted);
+      expect(result.final).toEqual(result.restored);
+      expect(readFileSync(join(project, 'attachments/objects', result.digest), 'utf8')).toBe(
+        'Synthetic retained original',
+      );
+    } finally {
+      await app.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });

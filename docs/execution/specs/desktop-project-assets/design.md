@@ -143,3 +143,17 @@ assets.reconnect只接受同hash候选、当前资料版本与可用清理状态
 此批仍只接领域／原生桥接，无页面或共享组件改动；资料库图片／音频面板、尺寸展示及错误反馈在U按已确认精稿接线。C的完整故障矩阵与整片退出仍随E核验，不把接口通过当资料库UI验收。
 
 C读取验证：桌面领域全套90文件／725项通过（1文件／1项仓库既有skip）；其后补三类原位置重连及ENOSPC flush失败，最新内容／发布专项29项通过，check:changed所选48项通过。专项覆盖missing／corrupt／链接路径、伪装及不支持类型无URL、独立授权及主播放不受影响、过期读取不碰关闭DB、窗口死亡清hold、文件变化令token失效、预览／unknown／异hash阻断重连、回执失败后保字节重试与原号查证；恢复不改资料、关联或信息版本。隐藏Electron中英文全1d2流程6/6通过，最新真实窗口销毁扩展2/2通过：原生图片解码1px、WAV元数据解码0.1s、释放／重开／关窗后URL为404、关闭窗口释放hold后可重连、缺失恢复及错误原字节保留；未测的接口尺寸／时长仍为null。typecheck、领域ESLint、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify与agent-evals:smoke 7/7通过。既有WARN保留，未跑Windows、完整CI desktop-flow或U资料库界面验收。
+
+## 13. D批软删、恢复与实际提醒（部分实现）
+
+复用既有90天／实际提醒后7天口径、edit_receipts与资料共享历史；将manuscriptPurge已有UTC日期函数移为retention.ts纯函数供两域复用，避免历史模块绕经附件模块形成循环依赖。不增格式或依赖，不改页面／共享组件，U仍按已确认精稿接线。
+
+assets.previewDelete返回直接关联及media文稿／sources、附件口译、来源provenance文本／词条的真实消费者ID，canDelete仅为预览；assets.delete确认带资料revision及lifecycle generation，并在事务重查，存在任何本资料关联或原件消费者则拒绝。不因其他同hash资料的独立存在权而合并信息或删除字节。软删保记录与文件，设置当前UTC时间＋90天、清提醒；恢复清三列，遇清理pending／在途／unknown拒绝。两者都递增资料版本和生命周期代数，不改资料信息时间、来源许可或文件身份，已删资料沿B禁编辑。
+
+delete／restore与回执、历史同一外层提交；输入封闭，原号查证、异载荷拒绝、失回复恢复沿已有客户端。生命周期undo／redo重查实际使用与文件状态，revision／generation单调；每次从活跃重新进入删除态都按当前时间开启90天周期并清提醒，不恢复已过期期限。仅在成功重放后重定向内容相同的历史边界的周期日期，保留精确内容／实际提醒指纹；外部未推进版本而改日期仍拒撤，不用忽略日期来绕过后改保护。导入撤销／重做也保此前较高代数。
+
+assets.reminders只读列出保留截止前7天及已到期的资料，不写提醒；assets.reminder只在实际展示后由UI调用，须带当前版本和代数。首次记录真实时间并推进资料revision，不新增可撤销步骤，刷新／重复展示不推后日期。实际提醒构成旧历史的后改边界，不能通过旧undo静默抹掉；用户可明确恢复进入新周期。purgeAfter只展示max(90天截止,实际提醒＋7天)，未提醒时为null，不代表获得永久清除授权。完整包恢复仍清实际提醒、保原删除期限。
+
+本子步未开放assets.purge或物理垃圾箱动作；D的永久清除、undo／pin准入及失败／未知收尾留下一子步，不能以软删接口通过销账。此时无新增用户入口或教学步骤，手册待U真实界面。
+
+D生命周期验证：新增15项真实公开入口回归，覆盖预览后引用变化／generation拒绝、口译／媒体文稿与sources／来源provenance消费者、删除及撤销恢复重查使用、90天精确UTC周期、信息时间不变、已删禁编辑、重开恢复、稳定frame及连续undo／redo代数单调、外部日期后改拒撤、实际提醒前7天边界／迟到7天／重复不推后、提醒后旧undo拒绝、unknown恢复与撤销拒绝、回执失败原子回滚、失回复与重开原号、完整包保原删除期并清提醒。与A/B及文稿清理专项合计57项通过；桌面领域全套91文件／743项通过（1文件／1项仓库既有skip）。隐藏Electron中英文1d2全部8/8：新生命周期流程实际经历引用阻断→解除→软删→列表分流→禁编辑→undo/redo→重开→恢复→查原删除回执，最终托管原字节仍在；既有导入／关联／预览／重连继续通过。typecheck、领域ESLint、check:changed所选43项、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify及agent-evals:smoke 7/7通过。既有WARN保留；无资料库UI、Windows或永久垃圾箱动作的验收声明。

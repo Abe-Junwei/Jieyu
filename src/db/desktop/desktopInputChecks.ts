@@ -1,3 +1,4 @@
+import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetImport } from './projectAssetImport';
 import type {
@@ -249,4 +250,13 @@ export function checkAssetReconnect(raw: Record<string, unknown>): AssetReconnec
 export function checkAssetPreviewRelease(raw: Record<string, unknown>): { previewId: string } {
   assetKeys(raw, ['previewId']);
   return { previewId: assetString(raw.previewId) };
+}
+
+export function checkAssetLifecycle(raw: Record<string, unknown>): AssetLifecycleEdit {
+  assetKeys(raw, ['assetId', 'assetExpectedRevision', 'assetExpectedGeneration', 'operationId']);
+  return { ...assetBase(raw), assetExpectedGeneration: assetRevision(raw.assetExpectedGeneration) };
+}
+export function checkAssetReminders(raw: Record<string, unknown>): Record<string, never> {
+  assetKeys(raw, []);
+  return {};
 }

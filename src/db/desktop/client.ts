@@ -1,3 +1,4 @@
+import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetImport } from './projectAssetImport';
 import type { AssetPatch, AssetLinkCreate, AssetLinkEdit, AssetLinkPatch } from './projectAssets';
@@ -34,6 +35,9 @@ export interface DesktopBridge {
 }
 
 type EditMethod =
+  | 'assets.delete'
+  | 'assets.restore'
+  | 'assets.reminder'
   | 'assets.reconnect'
   | 'assets.import'
   | 'assets.patch'
@@ -81,6 +85,9 @@ type EditMethod =
   | 'manuscripts.createConfigured';
 
 const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
+  'assets.delete': 'assets.delete',
+  'assets.restore': 'assets.restore',
+  'assets.reminder': 'assets.reminder',
   'assets.reconnect': 'assets.import',
   'assets.import': 'assets.import',
   'assets.patch': 'assets.patch',
@@ -173,6 +180,24 @@ export function createDesktopClient(bridge: DesktopBridge) {
     }
   }
   return {
+    previewAssetDeletion: (sessionId: string, assetId: string) =>
+      once(sessionId, 'assets.previewDelete', { assetId }),
+    deleteProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLifecycleEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.delete', { ...input }, operationId),
+    restoreProjectAsset: (
+      sessionId: string,
+      input: Omit<AssetLifecycleEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.restore', { ...input }, operationId),
+    showAssetReminder: (
+      sessionId: string,
+      input: Omit<AssetLifecycleEdit, 'operationId'>,
+      operationId?: string,
+    ) => receipted(sessionId, 'assets.reminder', { ...input }, operationId),
+    listAssetReminders: (sessionId: string) => once(sessionId, 'assets.reminders', {}),
     inspectProjectAsset: (sessionId: string, assetId: string) =>
       once(sessionId, 'assets.inspect', { assetId }),
     previewProjectAsset: (sessionId: string, assetId: string) =>

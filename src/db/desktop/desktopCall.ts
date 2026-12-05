@@ -1,3 +1,9 @@
+import {
+  changeAssetLifecycle,
+  showAssetReminder,
+  listAssetReminders,
+  previewAssetDeletion,
+} from './projectAssetLifecycle';
 import { inspectAssetContent } from './projectAssetContent';
 import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews';
 import { reconnectProjectAsset } from './projectAssetReconnect';
@@ -282,6 +288,9 @@ type ContractHandlers = {
 };
 
 const EDIT_METHODS = {
+  'assets.delete': 'assets.delete',
+  'assets.restore': 'assets.restore',
+  'assets.reminder': 'assets.reminder',
   'assets.patch': 'assets.patch',
   'assets.link': 'assets.link',
   'assets.import': 'attachments.publish',
@@ -328,6 +337,25 @@ const EDIT_METHODS = {
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
+  'assets.previewDelete': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['assets.previewDelete']['check']>,
+    ) => previewAssetDeletion(ctx.db, input.assetId),
+  },
+  'assets.delete': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.delete']['check']>) =>
+      changeAssetLifecycle(ctx.db, ctx.sessionId, input, 'delete'),
+  },
+  'assets.restore': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.restore']['check']>) =>
+      changeAssetLifecycle(ctx.db, ctx.sessionId, input, 'restore'),
+  },
+  'assets.reminder': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.reminder']['check']>) =>
+      showAssetReminder(ctx.db, input),
+  },
+  'assets.reminders': { run: (ctx: ContractCtx) => listAssetReminders(ctx.db) },
   'assets.inspect': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.inspect']['check']>) =>
       inspectAssetContent(ctx.db, ctx.folder, input.assetId, ctx.isCurrent),

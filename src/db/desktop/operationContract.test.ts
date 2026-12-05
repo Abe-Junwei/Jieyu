@@ -86,6 +86,11 @@ describe('desktop operation contract', () => {
     expect(unique(contract)).toEqual(contract);
     expect(contract).not.toContain('reopen');
     const addedAfterSnapshot = [
+      'assets.previewDelete',
+      'assets.delete',
+      'assets.restore',
+      'assets.reminder',
+      'assets.reminders',
       'assets.inspect',
       'assets.preview',
       'assets.releasePreview',

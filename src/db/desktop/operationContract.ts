@@ -1,3 +1,4 @@
+import type { AssetLifecycleEdit, previewAssetDeletion } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetContentInfo } from './projectAssetContent';
 import type { previewProjectAsset } from './projectAssetPreviews';
@@ -1572,6 +1573,9 @@ function historyRequest(input: Record<string, unknown>): HistoryRequest & { oper
 }
 
 const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
+  'assets.delete',
+  'assets.restore',
+  'assets.reminder',
   'assets.patch',
   'assets.link',
   'assets.import',
@@ -2405,6 +2409,27 @@ export const desktopOperations = {
       workingLanguages: configuredMembers(input.workingLanguages),
     };
   }),
+  'assets.previewDelete': spec<
+    'keep',
+    { assetId: string },
+    ReturnType<typeof previewAssetDeletion>
+  >('keep', inputChecks.checkAssetId),
+  'assets.delete': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
+    'keep',
+    inputChecks.checkAssetLifecycle,
+  ),
+  'assets.restore': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
+    'keep',
+    inputChecks.checkAssetLifecycle,
+  ),
+  'assets.reminder': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
+    'keep',
+    inputChecks.checkAssetLifecycle,
+  ),
+  'assets.reminders': spec<'keep', Record<string, never>, ProjectAssetRow[]>(
+    'keep',
+    inputChecks.checkAssetReminders,
+  ),
   'assets.inspect': spec<'keep', { assetId: string }, AssetContentInfo>(
     'keep',
     inputChecks.checkAssetId,
