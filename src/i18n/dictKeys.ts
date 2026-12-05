@@ -10,6 +10,8 @@ export const DICT_KEYS = [
   'app.center.columnItem',
   'app.center.columnSource',
   'app.center.columnTime',
+  'app.center.snapshotCreated',
+  'app.center.snapshotTimeUnknown',
   'app.center.columnKind',
   'app.center.columnRetention',
   'app.center.recycleCount',

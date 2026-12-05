@@ -6,6 +6,7 @@ import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { CenterSnapshot } from '../desktop/projectCenterTypes';
 import { DesktopProjectCenterPage } from './DesktopProjectCenterPage';
+import { centerBackupTime } from './DesktopProjectCenterItems';
 beforeAll(() => preloadLocaleDictionary('en-US'));
 afterEach(cleanup);
 it('keeps the source confirmation after a nonempty target and exposes the corrected restored copy', async () => {
@@ -84,4 +85,19 @@ it('keeps the source confirmation after a nonempty target and exposes the correc
     'panel-button--primary',
   );
   expect(screen.getAllByRole('heading', { name: 'Field project' }).length).toBeGreaterThan(0);
+});
+
+it('labels actual snapshot generation time with seconds and explains old missing timestamps', () => {
+  const item = {
+    id: 'b',
+    kind: 'backup' as const,
+    title: { und: '2026-12-05' },
+    retainUntil: null,
+    createdAt: '2026-12-05T01:42:18Z',
+  };
+  expect(centerBackupTime(item, 'en-US')).toContain('Snapshot created:');
+  expect(centerBackupTime(item, 'en-US')).toMatch(/\d{2}:\d{2}:18/);
+  expect(centerBackupTime({ ...item, createdAt: null }, 'en-US')).toBe(
+    '2026-12-05 · Exact creation time unavailable',
+  );
 });

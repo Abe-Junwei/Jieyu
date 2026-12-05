@@ -47,20 +47,25 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
         host={host}
         sessionId={session}
         model={sidebar}
-        onOpened={opened}
+        onOpened={sidebar.adopt}
         onCreate={() => setCreating(true)}
       />
       {tool === 'recycle' || tool === 'backups' ? (
-        <DesktopProjectCenterPage key={tool} host={host} tool={tool} onOpened={opened} />
+        <DesktopProjectCenterPage key={tool} host={host} tool={tool} onOpened={sidebar.adopt} />
       ) : session === null ? (
         <DesktopRecentProjectsPage actions={sidebar.recent} onCreate={() => setCreating(true)} />
       ) : (
-        <DesktopDashboardPage key={session} host={host} sessionId={session} />
+        <DesktopDashboardPage
+          key={session}
+          host={host}
+          sessionId={session}
+          switching={sidebar.switching || sidebar.recent.busy}
+        />
       )}
       {creating && (
         <DesktopProjectCreationDialog
           host={host}
-          onOpened={opened}
+          onOpened={sidebar.adopt}
           onClose={() => setCreating(false)}
         />
       )}

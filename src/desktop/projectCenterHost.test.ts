@@ -6,6 +6,8 @@ import {
   mkdirSync,
   renameSync,
   copyFileSync,
+  writeFileSync,
+  utimesSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -265,4 +267,58 @@ it('rejects a nonempty restore target before writing and allows a corrected targ
   resetDesktopSessions();
   const session = openPreparedDesktopSession(empty, [empty]);
   expect(requireDesktopSession(session.sessionId).manuscripts.get(b.manuscriptId)).not.toBeNull();
+});
+
+it('rejects even a hidden-file destination before a changed package can mask the input error', async () => {
+  const x = await setup();
+  const b = x.entries[1]!;
+  const backup = (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(b))!
+    .backups[0]!;
+  const occupied = join(x.root, 'hidden-only');
+  mkdirSync(occupied);
+  const marker = join(occupied, '.DS_Store');
+  writeFileSync(marker, 'keep');
+  // A file-picker round trip may outlive the verified catalog snapshot.
+  const host = new ProjectCenterHost(
+    x.profile,
+    async () => {
+      writeFileSync(
+        join(projectBackupDir(x.profile, b.absolutePath), 'format-37', '2026-12-05.jym'),
+        'changed package',
+      );
+      return occupied;
+    },
+    async (folder) => openPreparedDesktopSession(folder, [folder]),
+  );
+  await expect(
+    host.run(1, { action: 'restore-backup', projectKey: centerProjectKey(b), backupId: backup.id }),
+  ).resolves.toEqual({
+    status: 'rejected',
+    reason: 'destination-not-empty',
+    folder: occupied,
+  });
+  expect(readFileSync(marker, 'utf8')).toBe('keep');
+});
+
+it('reads the package creation time after reopening the catalog, independent of filesystem time', async () => {
+  const x = await setup();
+  const b = x.entries[1]!;
+  const backup = (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(b))!
+    .backups[0]!;
+  expect(Number.isFinite(Date.parse(backup.createdAt!))).toBe(true);
+  utimesSync(
+    join(projectBackupDir(x.profile, b.absolutePath), 'format-37', '2026-12-05.jym'),
+    new Date(0),
+    new Date(0),
+  );
+  const reopened = new ProjectCenterHost(
+    x.profile,
+    async () => null,
+    async (folder) => openPreparedDesktopSession(folder, [folder]),
+  );
+  const result = await reopened.run(1, { action: 'list' });
+  if (result.status !== 'listed') throw new Error('no catalog');
+  expect(
+    result.snapshot.projects.find((p) => p.key === centerProjectKey(b))!.backups[0]!.createdAt,
+  ).toBe(backup.createdAt);
 });

@@ -196,10 +196,15 @@
 }
 .creation-candidate-actions {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
   padding: 8px;
   border-top: 1px solid var(--border-soft);
+}
+.creation-candidate-actions > .panel-button--primary {
+  margin-inline-start: auto;
 }
 .creation-full-path {
   overflow-wrap: anywhere;

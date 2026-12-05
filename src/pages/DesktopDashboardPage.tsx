@@ -15,9 +15,11 @@ import '../styles/pages/desktop-dashboard.css';
 export function DesktopDashboardPage({
   host,
   sessionId,
+  switching = false,
 }: {
   host: DesktopReadHost;
   sessionId: string;
+  switching?: boolean;
 }) {
   const locale = useLocale();
   const model = useDesktopDashboardController(host, sessionId);
@@ -43,7 +45,11 @@ export function DesktopDashboardPage({
     : t(locale, 'app.workspace.projects');
   const progress = dashboardProjectProgress(data?.progress, locale);
   return (
-    <section className="desktop-dashboard" aria-busy={model.overview.isFetching}>
+    <section
+      className="desktop-dashboard"
+      inert={switching}
+      aria-busy={switching || model.overview.isFetching}
+    >
       <header className="dashboard-header">
         <div className="dashboard-title-line">
           <h1>{title}</h1>

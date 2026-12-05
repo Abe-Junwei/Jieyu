@@ -3,8 +3,8 @@ import {
   subscribeOpenedProjects,
   rememberOpenedProject,
 } from '../desktop/openProjectSession';
-import { useQuery } from '@tanstack/react-query';
-import { useRef, useEffect, useState, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useRef, useEffect, useState, useSyncExternalStore } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
@@ -14,7 +14,32 @@ export function useDesktopProjectSidebarController(
   sessionId: string | null,
   onOpened: (id: string) => void,
 ) {
-  const recent = useDesktopRecentProjectsController(host, onOpened, sessionId === null);
+  const queryClient = useQueryClient();
+  const [switching, setSwitching] = useState(false);
+  const adopt = useCallback(
+    async (id: string) => {
+      setSwitching(true);
+      const client = createDesktopClient({ desktopCall: host.desktopCall });
+      // Keep the current frame until both target reads settle. Failed reads still
+      // adopt the authoritative host session and use the normal query error UI.
+      await Promise.allSettled([
+        queryClient.fetchQuery({
+          queryKey: desktopQueryKeys.overview(id),
+          queryFn: () => client.getProjectOverview(id),
+          retry: false,
+        }),
+        queryClient.fetchQuery({
+          queryKey: desktopQueryKeys.location(id),
+          queryFn: () => client.getProjectLocation(id),
+          retry: false,
+        }),
+      ]);
+      onOpened(id);
+      setSwitching(false);
+    },
+    [host, onOpened, queryClient],
+  );
+  const recent = useDesktopRecentProjectsController(host, adopt, sessionId === null);
   const overview = useQuery({
     queryKey: desktopQueryKeys.overview(sessionId ?? ''),
     enabled: sessionId !== null,
@@ -57,6 +82,8 @@ export function useDesktopProjectSidebarController(
     };
   }, [sessionId]);
   return {
+    adopt,
+    switching,
     recent,
     openedProjects,
     currentPath: location.data ?? null,

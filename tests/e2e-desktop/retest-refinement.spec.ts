@@ -82,12 +82,22 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
       const register = actions.getByRole('button', { name: '登记新语言…', exact: true });
       // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
       const more = actions.getByRole('button', { name: /加载更多/ });
+      await expect(more).toBeVisible();
       if (await more.count()) {
         const a = await register.boundingBox();
         const b = await more.boundingBox();
         expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
-        expect(await register.getAttribute('class')).toBe(await more.getAttribute('class'));
+        expect(await more.getAttribute('class')).toContain('panel-button--primary');
+        const container = await actions.boundingBox();
+        expect(a!.x - container!.x).toBeGreaterThanOrEqual(8);
+        expect(b!.x - (a!.x + a!.width)).toBeGreaterThan(8);
+        expect(container!.x + container!.width - b!.x - b!.width).toBeGreaterThanOrEqual(8);
       }
+      await page.screenshot({
+        path: info.outputPath(
+          `language-actions-${name.startsWith('对象') ? 'object' : 'working'}-zh.png`,
+        ),
+      });
       await input.fill('eng');
       // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
       await page.getByRole('option', { name: '英语', exact: true }).click();
@@ -115,6 +125,8 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     await expect(page.locator('.project-center-item h2')).toHaveText('Karang retest');
     const originalTime = await page.locator('.project-center-card-meta').innerText();
     expect(originalTime).toMatch(/\d{1,2}:\d{2}:\d{2}/);
+    // desktop-selector-locale: snapshot generation label must be explicit in zh-CN.
+    expect(originalTime).toContain('快照产生时间：');
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page
       .locator('.project-center-item')
@@ -140,10 +152,50 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     const original = page
       .locator('.dashboard-current-project .dashboard-project-row')
       .filter({ hasText: 'projects / Karang retest' });
-    await original.getByRole('button', { name: 'Karang retest', exact: true }).press('Enter');
+    const sidebarNode = await page.locator('.dashboard-projects').elementHandle();
+    await page.evaluate(() => {
+      const side = document.querySelector('.dashboard-projects')!;
+      const rows = [...side.querySelectorAll('.dashboard-current-project .dashboard-project-row')];
+      const main = document.querySelector('.desktop-dashboard')!;
+      const selected: number[] = [];
+      const missing: number[] = [];
+      const observer = new MutationObserver(() => {
+        if (!side.isConnected || rows.some((row) => !row.isConnected)) missing.push(1);
+        selected.push(side.querySelectorAll('.dashboard-current-project .is-current').length);
+        if (!document.querySelector('.desktop-dashboard .dashboard-summary')) missing.push(1);
+      });
+      observer.observe(document.querySelector('.app-shell') ?? document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+      });
+      Object.assign(window, { switchProbe: { observer, selected, missing, main } });
+    });
+    await original.getByRole('button', { name: 'Karang retest', exact: true }).click();
     await expect(page.locator('.dashboard-current-project .is-current')).toContainText(
       'projects / Karang retest',
     );
+    expect(await sidebarNode!.evaluate((node) => node.isConnected)).toBe(true);
+    const stable = await page.evaluate(() => {
+      const probe = (
+        window as unknown as {
+          switchProbe: { observer: MutationObserver; selected: number[]; missing: number[] };
+        }
+      ).switchProbe;
+      probe.observer.disconnect();
+      return probe.missing.length === 0 && probe.selected.every((count) => count === 1);
+    });
+    expect(stable).toBe(true);
+    const sectionTitles = await page
+      .locator('.dashboard-current-project > h2, .dashboard-recent-heading h2')
+      .evaluateAll((nodes) =>
+        nodes.map((n) => {
+          const style = getComputedStyle(n);
+          return [style.fontSize, style.lineHeight, style.fontWeight, style.color];
+        }),
+      );
+    expect(sectionTitles[0]).toEqual(sectionTitles[1]);
+    await page.screenshot({ path: info.outputPath('sidebar-stable-sections-zh.png') });
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page.getByRole('button', { name: '回收站', exact: true }).click();
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.

@@ -219,17 +219,17 @@ export function DesktopManuscriptLanguages({
             <p className="creation-hint">{t(locale, 'app.creation.empty')}</p>
           )}
           <div className="creation-candidate-actions">
-            {!search.busy && !search.failed && search.next !== null && (
-              <PanelButton onClick={() => void search.more()}>
-                {t(locale, 'app.creation.more')}
-              </PanelButton>
-            )}
             <PanelButton
               disabled={search.busy || search.failed}
               onClick={() => setRegistering(true)}
             >
               {t(locale, 'app.creation.register')}
             </PanelButton>
+            {!search.busy && !search.failed && search.next !== null && (
+              <PanelButton variant="primary" onClick={() => void search.more()}>
+                {t(locale, 'app.creation.more')}
+              </PanelButton>
+            )}
           </div>
           <p className="creation-hint">{t(locale, 'app.metadata.languageHint')}</p>
         </div>

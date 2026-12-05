@@ -19,7 +19,7 @@ function entryKey(entry: RecentProject): string {
 
 export function useDesktopRecentProjectsController(
   host: DesktopReadHost,
-  onOpened: (id: string) => void,
+  onOpened: (id: string) => void | Promise<void>,
   startup = true,
 ) {
   const locale = useLocale();
@@ -54,9 +54,9 @@ export function useDesktopRecentProjectsController(
   }, [host]);
 
   const adopt = useCallback(
-    (result: { sessionId: string; recentProjectsUnavailable?: true }) => {
+    async (result: { sessionId: string; recentProjectsUnavailable?: true }) => {
       if (result.recentProjectsUnavailable) notify('app.dashboard.preferencesWarning', 'warning');
-      onOpened(result.sessionId);
+      await onOpened(result.sessionId);
     },
     [notify, onOpened],
   );
@@ -78,11 +78,11 @@ export function useDesktopRecentProjectsController(
         const startup = await host.restoreStartupProject?.();
         if (!live.current || epoch.current !== seen) return;
         if (startup?.status === 'opened') {
-          adopt(startup);
+          await adopt(startup);
           return;
         }
         if (startup?.status === 'skipped' && startup.sessionId) {
-          adopt({ sessionId: startup.sessionId });
+          await adopt({ sessionId: startup.sessionId });
           return;
         }
         if (startup?.status === 'failed') {
@@ -154,7 +154,7 @@ export function useDesktopRecentProjectsController(
       run(async (isCurrent) => {
         if (!host.chooseExistingProject) throw new Error('unavailable');
         const result = await host.chooseExistingProject(readOpenProjectSession());
-        if (isCurrent() && 'sessionId' in result) adopt(result);
+        if (isCurrent() && 'sessionId' in result) await adopt(result);
       }),
     open: (entry: RecentProject) =>
       run(async (isCurrent) => {
@@ -164,7 +164,7 @@ export function useDesktopRecentProjectsController(
           entry.absolutePath,
           readOpenProjectSession(),
         );
-        if (isCurrent()) adopt(result);
+        if (isCurrent()) await adopt(result);
       }, entry),
     relocate: (entry: RecentProject) =>
       run(async (isCurrent) => {

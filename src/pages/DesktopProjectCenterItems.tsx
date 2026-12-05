@@ -1,12 +1,22 @@
 import type { CenterItem, CenterProject } from '../desktop/projectCenterTypes';
 import { PanelButton } from '../components/ui/PanelButton';
-import { t, tf, useLocale } from '../i18n';
+import { t, tf, useLocale, type Locale } from '../i18n';
 import { dashboardTitle, projectPathLabel } from './desktopDashboardDisplay';
 
-export function centerBackupTime(item: CenterItem, locale: string): string {
+export function centerBackupTime(item: CenterItem, locale: Locale): string {
   return item.createdAt
-    ? new Date(item.createdAt).toLocaleString(locale, { hour12: false })
-    : dashboardTitle(item.title, locale);
+    ? tf(locale, 'app.center.snapshotCreated', {
+        time: new Date(item.createdAt).toLocaleString(locale, {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }),
+      })
+    : `${dashboardTitle(item.title, locale)} · ${t(locale, 'app.center.snapshotTimeUnknown')}`;
 }
 export function DesktopProjectCenterItems({
   items,

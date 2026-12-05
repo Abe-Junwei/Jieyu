@@ -16,8 +16,8 @@
   background: transparent;
 }
 .app-shell-desktop-dashboard .app-side-pane-title {
-  font-size: calc(14px * var(--ui-font-scale, 1));
-  line-height: calc(22px * var(--ui-font-scale, 1));
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
   font-weight: 600;
 }
 .app-shell-desktop-dashboard .app-side-pane-body {
@@ -447,10 +447,13 @@
   gap: 8px;
   padding: 4px 8px;
 }
-.dashboard-recent-heading h2 {
+.dashboard-recent-heading h2,
+.dashboard-current-project > h2 {
   margin: 0;
-  font-size: var(--type-body-reg-size);
-  line-height: var(--type-body-reg-line);
+  color: var(--text-muted);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  font-weight: 600;
 }
 .dashboard-project-action-spacer {
   flex: 1;
@@ -464,10 +467,7 @@
 }
 
 .dashboard-current-project > h2 {
-  margin: 4px 12px 12px;
-  color: var(--text-muted);
-  font-size: var(--type-code-time-size);
-  line-height: var(--type-code-time-line);
+  margin: 4px 8px 12px;
 }
 .dashboard-project-list:has(> .dashboard-project-empty) {
   display: grid;

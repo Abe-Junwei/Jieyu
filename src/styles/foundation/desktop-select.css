@@ -5,6 +5,8 @@
     appearance: base-select;
   }
   select:not([multiple]):not([size]) {
+    display: inline-flex;
+    align-items: center;
     justify-content: space-between;
   }
   select:not([multiple]):not([size])::picker(select) {
@@ -41,7 +43,8 @@
     height: 8px;
     border: solid currentColor;
     border-width: 0 1.5px 1.5px 0;
-    transform: rotate(45deg);
+    flex-shrink: 0;
+    transform: translateY(-2px) rotate(45deg);
     align-self: center;
     margin-inline-start: auto;
     margin-inline-end: 2px;

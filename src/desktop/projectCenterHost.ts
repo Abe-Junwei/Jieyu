@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { realpathSync } from 'node:fs';
+import { realpathSync, readdirSync } from 'node:fs';
 import { RecentProjectsStore, type RecentProject } from './skeleton/recentProjects';
 import { projectBackupDir, projectBackupKey } from './skeleton/userDataLayout';
 import {
@@ -180,6 +180,9 @@ export class ProjectCenterHost {
     const selectedDestination = await this.chooseFolder();
     if (!selectedDestination) return { status: 'cancelled' };
     const destination = realpathSync(selectedDestination);
+    // Reject the chosen input before package parsing; keep the importer check for races.
+    if (readdirSync(destination).length > 0)
+      return { status: 'rejected', reason: 'destination-not-empty', folder: destination };
     try {
       restoreDailyBackup({
         backupDir: projectBackupDir(this.root, folder),
