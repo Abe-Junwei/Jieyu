@@ -65,12 +65,10 @@ it('shows only current manuscript actions, retaining them after recording attach
   const attach = vi.fn();
   const detach = vi.fn();
   const view = render(<Harness model={null} attachRecording={attach} detachRecording={detach} />);
-  expect(screen.queryByRole('group', { name: 'Manuscript' })).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Transcript' })).toBeNull();
   view.rerender(<Harness hasAudio={false} attachRecording={attach} detachRecording={detach} />);
-  expect(
-    screen.getByRole('button', { name: 'New text manuscript' }).querySelector('svg'),
-  ).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Manuscript' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'New transcript' }).querySelector('svg')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Transcript' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Attach recording' }));
   expect(attach).toHaveBeenCalledOnce();
   expect(screen.queryByRole('button', { name: 'Change recording' })).toBeNull();
@@ -79,7 +77,7 @@ it('shows only current manuscript actions, retaining them after recording attach
   expect(screen.getByRole('button', { name: 'Add paragraph' })).toBeEnabled();
   expect(screen.queryByRole('button', { name: 'Reorder paragraphs' })).toBeNull();
   view.rerender(<Harness hasAudio attachRecording={attach} detachRecording={detach} />);
-  expect(screen.getByRole('group', { name: 'Manuscript' })).toBeTruthy();
+  expect(screen.getByRole('group', { name: 'Transcript' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Attach recording' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Change recording' })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Paste text' })).toBeEnabled();

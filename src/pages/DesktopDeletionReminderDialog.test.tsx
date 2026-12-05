@@ -51,16 +51,16 @@ describe('DesktopDeletionReminderDialog', () => {
         />
       </LocaleProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Purge manuscript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Purge transcript' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onPurge).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Purge manuscript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Purge transcript' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm purge' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm purge' }));
     expect(onPurge).toHaveBeenCalledTimes(1);
     release();
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Purge this manuscript' })).toBeNull();
+      expect(screen.queryByRole('dialog', { name: 'Purge this transcript' })).toBeNull();
     });
   });
 });

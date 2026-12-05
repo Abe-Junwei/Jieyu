@@ -85,13 +85,13 @@ describe('DesktopTranscriptionWorkspacePage', () => {
 
     expect(screen.getByTestId('desktop-transcription-workspace')).toBeTruthy();
     expect(screen.queryByText('稿件与层')).toBeNull();
-    expect(screen.queryByText('这个文件夹里还没有文稿')).toBeNull();
+    expect(screen.queryByText('这个文件夹里还没有转写稿')).toBeNull();
     expect(screen.queryByRole('button', { name: '打开文件夹' })).toBeNull();
     expect(screen.queryByTestId('desktop-no-audio-bar')).toBeNull();
     expect(screen.queryByTestId('desktop-text-axis-status')).toBeNull();
     expect(screen.getByTestId('desktop-no-audio')).toBeTruthy();
     expect(screen.getByRole('heading', { name: '开始转写' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '新建文字稿' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '新建转写稿' })).toBeTruthy();
     expect(screen.getByTestId('side-pane-probe').textContent).toBe('absent');
     expect(screen.getByRole('button', { name: '导入录音…' })).toBeTruthy();
     expect(screen.queryByText('转写')).toBeNull();
@@ -100,7 +100,7 @@ describe('DesktopTranscriptionWorkspacePage', () => {
     await waitFor(() => expect(openBundledSample).not.toHaveBeenCalled());
   });
 
-  it.each(['导入录音…', '新建文字稿'])(
+  it.each(['导入录音…', '新建转写稿'])(
     'requires a configured project before %s can write anything',
     async (entry) => {
       const importRecording = vi.fn(async () => ({ cancelled: true }));

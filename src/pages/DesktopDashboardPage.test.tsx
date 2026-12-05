@@ -113,11 +113,11 @@ it('renders truthful types, missing recording and quantity progress from one ove
   show();
   await screen.findByRole('heading', { name: 'Synthetic fieldwork' });
   expect(screen.getByRole('tab', { name: 'Project materials' })).toBeDisabled();
-  expect(screen.getByText('Text manuscript')).toBeTruthy();
-  expect(screen.getByText('Audio transcription')).toBeTruthy();
+  expect(screen.getAllByText('Transcript')).toHaveLength(2);
+  expect(screen.getByText('No recording attached')).toBeTruthy();
   expect(screen.getByText('take.wav · Recording file missing')).toBeTruthy();
   expect(
-    screen.getByText('Project overview · 2 manuscripts · 1 recordings', { exact: false }),
+    screen.getByText('Project overview · 2 transcripts · 1 recordings', { exact: false }),
   ).toBeTruthy();
   expect(screen.getAllByText('Transcribed 50% · 1/2 segments filled')).toHaveLength(2);
   expect(screen.getByText('No segments yet')).toBeTruthy();
@@ -125,10 +125,10 @@ it('renders truthful types, missing recording and quantity progress from one ove
 it('searches every title, preserves IME composition, clears with Escape and keeps the same matches in list view', async () => {
   show();
   await screen.findByText('Alpha');
-  const input = screen.getByRole('textbox', { name: 'Search manuscript titles' });
+  const input = screen.getByRole('textbox', { name: 'Search transcript titles' });
   fireEvent.change(input, { target: { value: ' ALTERNATE ' } });
   expect(screen.queryByText('Beta')).toBeNull();
-  expect(screen.getByText('1/2 manuscripts')).toBeTruthy();
+  expect(screen.getByText('1/2 transcripts')).toBeTruthy();
   fireEvent.keyDown(input, { key: 'Escape' });
   fireEvent.compositionStart(input);
   fireEvent.change(input, { target: { value: 'Beta' } });
@@ -139,7 +139,7 @@ it('searches every title, preserves IME composition, clears with Escape and keep
   expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText('Beta')).toBeTruthy();
   expect(
-    screen.getByText('Project overview · 2 manuscripts · 1 recordings', { exact: false }),
+    screen.getByText('Project overview · 2 transcripts · 1 recordings', { exact: false }),
   ).toBeTruthy();
 });
 it('keeps a newer user view choice when a delayed preference read returns', async () => {
@@ -170,7 +170,7 @@ it('preserves confirmed content after a refresh failure and retries without manu
   await app.client.invalidateQueries();
   await screen.findByRole('alert');
   expect(screen.getByText('Alpha')).toBeTruthy();
-  expect(screen.queryByText('No manuscripts yet')).toBeNull();
+  expect(screen.queryByText('No transcripts yet')).toBeNull();
   fails = false;
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());

@@ -102,7 +102,7 @@ it('wave metadata has no certainty while an empty translation writes only its ow
       onClose={() => undefined}
     />,
   );
-  fireEvent.mouseEnter(screen.getByRole('menuitem', { name: 'Self-certainty' }));
+  fireEvent.mouseEnter(screen.getByRole('menuitem', { name: 'Certainty' }));
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'Certain' }));
   await waitFor(() =>
     expect(getUnit(requireDesktopSession(s.sessionId).db, s.unit.id, s.tr.id)?.selfCertainty).toBe(
@@ -165,7 +165,7 @@ it('holds metadata changes behind the existing draft leave gate', async () => {
       onClose={() => undefined}
     />,
   );
-  fireEvent.mouseEnter(screen.getByRole('menuitem', { name: 'Self-certainty' }));
+  fireEvent.mouseEnter(screen.getByRole('menuitem', { name: 'Certainty' }));
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'Certain' }));
   expect(
     getUnit(requireDesktopSession(s.sessionId).db, s.unit.id, s.tx.id)?.selfCertainty,

@@ -17,9 +17,9 @@ const zhCN: LayerActionLabels = {
 };
 
 const enUS: LayerActionLabels = {
-  createTranscriptionLayer: 'New Transcription Layer',
-  createTranslationLayer: 'New Translation Layer',
-  deleteLayer: 'Delete Layer',
+  createTranscriptionLayer: 'Create transcription layer',
+  createTranslationLayer: 'Create translation layer',
+  deleteLayer: 'Delete layer',
   transcriptionLayerType: 'Transcription',
   translationLayerType: 'Translation',
 };

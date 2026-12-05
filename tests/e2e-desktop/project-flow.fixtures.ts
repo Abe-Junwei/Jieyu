@@ -213,7 +213,7 @@ export async function waitForAudio(page: Page): Promise<void> {
 
 export async function documentAction(page: Page, action: RegExp): Promise<void> {
   await page.locator('.desktop-tx-bar').getByRole('button', { name: action }).click();
-  if (action.test('New text manuscript') || action.test('新建文字稿'))
+  if (action.test('New transcript') || action.test('新建转写稿'))
     await prepareManuscriptForm(page);
 }
 
@@ -225,9 +225,9 @@ export async function openWaveformZoom(page: Page) {
 }
 
 export async function prepareManuscriptForm(page: Page) {
-  const dialog = page.getByRole('dialog', { name: /^(New manuscript|新建文稿)$/ });
+  const dialog = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
   await dialog
-    .getByLabel(/^(Starting text layer name \(required\)|起始文本层名称（必填）)$/)
+    .getByLabel(/^(Initial transcription layer name \(required\)|起始转写层名称（必填）)$/)
     .fill('Transcription');
   const defaults = dialog.getByLabel(/^(Default language \(choose one\)|默认语言（必选一种）)$/);
   if ((await defaults.count()) && (await defaults.inputValue()) === '')

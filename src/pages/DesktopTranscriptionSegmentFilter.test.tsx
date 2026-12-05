@@ -55,7 +55,7 @@ it('edits the query, keeps it on Escape, and focuses from ⌘F', () => {
   const onCriteria = vi.fn();
   const onClear = vi.fn();
   render(<DesktopTranscriptionSegmentFilter {...props({ onCriteria, onClear })} />);
-  const search = screen.getByRole('searchbox', { name: '搜索片段' });
+  const search = screen.getByRole('searchbox', { name: '搜索句段' });
   fireEvent.change(search, { target: { value: 'ka' } });
   expect(onCriteria).toHaveBeenCalledWith({ ...criteria, query: 'ka' });
   search.focus();
@@ -88,7 +88,7 @@ it('focuses the search box after ⌘F expands a hidden section, then takes typed
   }
   render(<Harness />);
   fireEvent.keyDown(window, { key: 'f', metaKey: true });
-  const search = screen.getByRole('searchbox', { name: '搜索片段' });
+  const search = screen.getByRole('searchbox', { name: '搜索句段' });
   expect(document.activeElement).toBe(search);
   fireEvent.change(document.activeElement as HTMLInputElement, { target: { value: 'ka' } });
   expect(onCriteria).toHaveBeenCalledWith({ ...criteria, query: 'ka' });
@@ -98,7 +98,7 @@ it('focuses the search box after ⌘F expands a hidden section, then takes typed
 it('keeps an IME composition local until it ends', () => {
   const onCriteria = vi.fn();
   render(<DesktopTranscriptionSegmentFilter {...props({ onCriteria })} />);
-  const search = screen.getByRole('searchbox', { name: '搜索片段' });
+  const search = screen.getByRole('searchbox', { name: '搜索句段' });
   fireEvent.compositionStart(search);
   fireEvent.change(search, { target: { value: 'laoren' } });
   expect(onCriteria).not.toHaveBeenCalled();
@@ -126,7 +126,7 @@ it('searches speaker names and shows a count that the caller already deduped', (
   );
   fireEvent.click(screen.getByRole('button', { name: '筛选' }));
   expect(screen.getByRole('checkbox', { name: 'Ａda2' })).toBeTruthy();
-  expect(screen.getByRole('checkbox', { name: '未标注3' })).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: '说话人未指定3' })).toBeTruthy();
   fireEvent.change(screen.getByRole('searchbox', { name: '搜索说话人' }), {
     target: { value: 'ada' },
   });
@@ -207,7 +207,7 @@ it('shows a speaker chip, the hit ratio, refresh, and the empty state', () => {
       })}
     />,
   );
-  expect(screen.queryByText('没有符合条件的片段')).toBeNull();
+  expect(screen.queryByText('没有符合条件的句段')).toBeNull();
   rerender(
     <DesktopTranscriptionSegmentFilter
       {...props({
@@ -227,7 +227,7 @@ it('shows a speaker chip, the hit ratio, refresh, and the empty state', () => {
       })}
     />,
   );
-  expect(screen.getByText('没有符合条件的片段')).toBeTruthy();
+  expect(screen.getByText('没有符合条件的句段')).toBeTruthy();
   fireEvent.click(screen.getAllByRole('button', { name: '清除条件' })[0]!);
   expect(onClear).toHaveBeenCalled();
 });
@@ -246,7 +246,7 @@ it('keeps a failed note read retryable without treating it as no notes', () => {
   expect(screen.getByText('备注读取失败')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: '重试' }));
   expect(onRetryNotes).toHaveBeenCalledOnce();
-  expect(screen.queryByText('没有符合条件的片段')).toBeNull();
+  expect(screen.queryByText('没有符合条件的句段')).toBeNull();
 });
 
 it('clears both note choices with Any and returns focus when the popover closes', () => {

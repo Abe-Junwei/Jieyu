@@ -772,14 +772,14 @@ describe('DesktopProjectReadPage', () => {
     });
     mount(session.sessionId);
     await screen.findByRole('button', { name: '0.0–1.0 Alpha beta' });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Query lexeme' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Query entry ID' }), {
       target: { value: 'lex' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Search corpus' }));
     expect(screen.getByRole('alert').textContent).toBe(
       'A sense query needs both a lexeme and a sense',
     );
-    fireEvent.change(screen.getByRole('textbox', { name: 'Query lexeme' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Query entry ID' }), {
       target: { value: '' },
     });
     fireEvent.change(screen.getByRole('textbox', { name: 'Query text' }), {
@@ -944,13 +944,13 @@ describe('DesktopProjectReadPage', () => {
     });
     mount(session.sessionId);
     expect(await screen.findByRole('button', { name: '文稿' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete manuscript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete transcript' }));
     expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(screen.getByText('Recording a.wav')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(callDesktopSession(session.sessionId, 'manuscripts.list', {})).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete manuscript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete transcript' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm delete' }));
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: '文稿' })).toBeNull();
@@ -995,11 +995,11 @@ describe('DesktopProjectReadPage', () => {
     callDesktopSession(session.sessionId, 'manuscripts.delete', { id: manuscript.id });
     callDesktopSession(session.sessionId, 'media.delete', { id: media.id });
     mount(session.sessionId);
-    expect(await screen.findByText(/Manuscript 文稿, kept until /)).toBeTruthy();
+    expect(await screen.findByText(/Transcript 文稿, kept until /)).toBeTruthy();
     expect(screen.getByText(/Recording a\.wav, kept until /)).toBeTruthy();
     expect(screen.queryByText('secret-body')).toBeNull();
     expect(screen.queryByRole('button', { name: '文稿' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Restore manuscript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore transcript' }));
     expect(await screen.findByText('Restored 文稿')).toBeTruthy();
     expect(await screen.findByRole('button', { name: '文稿' })).toBeTruthy();
     expect(screen.queryByText(/Recording a\.wav, kept until /)).toBeNull();
@@ -1010,7 +1010,7 @@ describe('DesktopProjectReadPage', () => {
     const again = openDesktopSession(dir, [dir]);
     mount(again.sessionId);
     expect(await screen.findByRole('button', { name: '文稿' })).toBeTruthy();
-    expect(screen.queryByText(/Manuscript 文稿, kept until /)).toBeNull();
+    expect(screen.queryByText(/Transcript 文稿, kept until /)).toBeNull();
     expect(callDesktopSession(again.sessionId, 'units.list', { layerId: layer.id })).toEqual([
       expect.objectContaining({ text: 'secret-body' }),
     ]);
@@ -1049,7 +1049,7 @@ describe('DesktopProjectReadPage', () => {
     mount(session.sessionId);
     expect(await screen.findByRole('button', { name: '文稿' })).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Transcript' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete manuscript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete transcript' }));
     const confirm = await screen.findByRole('button', { name: 'Confirm delete' });
     expect((confirm as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(confirm);
@@ -1103,12 +1103,12 @@ describe('DesktopProjectReadPage', () => {
       .run(until, recording.id);
     fireEvent.click(screen.getByRole('button', { name: 'Deletion reminders' }));
     const reminder = await screen.findByRole('dialog');
-    expect(reminder).toHaveTextContent(`Manuscript 到期, kept until ${until}`);
+    expect(reminder).toHaveTextContent(`Transcript 到期, kept until ${until}`);
     expect(reminder).toHaveTextContent(`Recording b.wav, kept until ${until}`);
     expect(reminder).not.toHaveTextContent('留下');
     expect(reminder).not.toHaveTextContent('录音文稿');
-    expect(screen.getByText(/Manuscript 留下, kept until /)).toBeTruthy();
-    expect(screen.getByText(/Manuscript 录音文稿, kept until /)).toBeTruthy();
+    expect(screen.getByText(/Transcript 留下, kept until /)).toBeTruthy();
+    expect(screen.getByText(/Transcript 录音文稿, kept until /)).toBeTruthy();
     await waitFor(() => {
       expect(reminderAt(session.sessionId, 'manuscripts', due.id)).not.toBeNull();
       expect(reminderAt(session.sessionId, 'media', recording.id)).not.toBeNull();
@@ -1119,7 +1119,7 @@ describe('DesktopProjectReadPage', () => {
     expect(reminderAt(session.sessionId, 'manuscripts', onRecording.id)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Deletion reminders' }));
-    expect(await screen.findByText(`Manuscript 到期, kept until ${until}`)).toBeTruthy();
+    expect(await screen.findByText(`Transcript 到期, kept until ${until}`)).toBeTruthy();
     await waitFor(() => {
       expect(reminderAt(session.sessionId, 'manuscripts', due.id)).toBe(manuscriptShown);
       expect(reminderAt(session.sessionId, 'media', recording.id)).toBe(recordingShown);
@@ -1249,11 +1249,11 @@ describe('DesktopProjectReadPage', () => {
       .run(PAST, PAST, due.id);
     mount(session.sessionId);
     fireEvent.click(await screen.findByRole('button', { name: 'Deletion reminders' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Purge manuscript' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Purge transcript' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm purge' }));
     await waitFor(() => {
       expect(callDesktopSession(session.sessionId, 'manuscripts.listDeleted', {})).toEqual([]);
-      expect(screen.queryByText(/Manuscript 到期/)).toBeNull();
+      expect(screen.queryByText(/Transcript 到期/)).toBeNull();
     });
     expect(callDesktopSession(session.sessionId, 'manuscripts.list', {})).toEqual([
       expect.objectContaining({ id: live.id }),
@@ -1303,15 +1303,15 @@ describe('DesktopProjectReadPage', () => {
       expect(reminderAt(session.sessionId, 'manuscripts', due.id)).not.toBeNull();
     });
     const shown = reminderAt(session.sessionId, 'manuscripts', due.id);
-    fireEvent.click(screen.getByRole('button', { name: 'Purge manuscript' }));
-    expect(screen.getByRole('dialog', { name: 'Purge this manuscript' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Purge transcript' }));
+    expect(screen.getByRole('dialog', { name: 'Purge this transcript' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('dialog', { name: 'Purge this manuscript' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Purge this transcript' })).toBeNull();
     expect(reminderAt(session.sessionId, 'manuscripts', due.id)).toBe(shown);
     expect(callDesktopSession(session.sessionId, 'manuscripts.listDeleted', {})).toHaveLength(1);
     expect(unitBody(session.sessionId, layer.id)).toBe('secret-body');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Purge manuscript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Purge transcript' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm purge' }));
     expect(await screen.findByText('The purge did not finish')).toBeTruthy();
     expect(callDesktopSession(session.sessionId, 'manuscripts.listDeleted', {})).toHaveLength(1);
@@ -1320,7 +1320,7 @@ describe('DesktopProjectReadPage', () => {
     requireDesktopSession(session.sessionId)
       .db.prepare('UPDATE manuscripts SET retain_until = ?, reminder_shown_at = NULL WHERE id = ?')
       .run(PAST, due.id);
-    fireEvent.click(screen.getByRole('button', { name: 'Purge manuscript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Purge transcript' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm purge' }));
     expect(await screen.findByText('The purge did not finish')).toBeTruthy();
     expect(reminderAt(session.sessionId, 'manuscripts', due.id)).toBeNull();
@@ -1329,7 +1329,7 @@ describe('DesktopProjectReadPage', () => {
     requireDesktopSession(session.sessionId)
       .db.prepare('UPDATE manuscripts SET reminder_shown_at = ? WHERE id = ?')
       .run(PAST, due.id);
-    fireEvent.click(screen.getByRole('button', { name: 'Purge manuscript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Purge transcript' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm purge' }));
     await waitFor(() => {
       expect(callDesktopSession(session.sessionId, 'manuscripts.listDeleted', {})).toEqual([]);
@@ -1730,10 +1730,10 @@ describe('DesktopProjectReadPage', () => {
       target: { value: 'project-note' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save project note' }));
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Manuscript note: 文稿' }), {
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Transcript note: 文稿' }), {
       target: { value: 'manuscript-note' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save manuscript note: 文稿' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save transcript note: 文稿' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Layer note' }), {
       target: { value: 'layer-note' },
     });

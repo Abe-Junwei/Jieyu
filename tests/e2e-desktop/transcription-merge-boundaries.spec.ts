@@ -250,7 +250,7 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
           await restore();
           await chooseAll();
           await card(selected[1]!.id).click({ button: 'right' });
-          await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+          await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
           await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
           await expect.poll(async () => (await call<Unit[]>(page, session, 'units.list', { layerId: menuLayerId })).every(unit => unit.selfCertainty === 'certain')).toBe(true);
           await restore();

@@ -46,7 +46,7 @@ for(const locale of ['en-US','zh-CN'] as const){
         await page.screenshot({path:test.info().outputPath(`1b7-project-copy-${locale}-${theme}.png`)});
       }
       await page.setViewportSize({width:1600,height:1000});
-      await page.getByRole('button',{name:/^(Manuscripts|稿件)$/}).click();
+      await page.getByRole('button',{name:/^(Transcripts|转写稿)$/}).click();
       await page.locator('.desktop-tx-context').getByRole('button',{name:/^(Unlink recording|解除录音关联)$/}).click();
       await page.getByRole('dialog').getByRole('button',{name:/^(Confirm unlink|确认解除)$/}).click();
       await expect(page.locator('.desktop-tx-workspace')).toHaveClass(/is-no-audio/);

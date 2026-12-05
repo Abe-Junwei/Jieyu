@@ -114,7 +114,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.getByRole('button', { name: /^(Import file|导入文件)$/ }).click();
       const dialog = page.getByRole('dialog', { name: /^(Import annotation|导入标注)$/ });
       await expect(
-        dialog.getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/),
+        dialog.getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/),
       ).toBeFocused();
       await expect(dialog.getByLabel(/^Source note/)).toBeVisible();
       await dialog.getByRole('button', { name: /^(Import file|导入文件)$/ }).click();

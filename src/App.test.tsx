@@ -143,9 +143,7 @@ describe('App shell', () => {
     expect(transcriptionLinks.length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /Annotation|标注/ }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /Analysis|分析/ }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: /Corpus library|语料库/ }).length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByRole('link', { name: /Corpus|语料库/ }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /Lexicon|词典/ }).length).toBeGreaterThan(0);
     expect(
       screen.getAllByLabelText(/功能面板内容区|Feature panel content area/).length,

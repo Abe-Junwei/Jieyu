@@ -69,7 +69,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       const before = await desktopCall<{ id: string; startMs: number; endMs: number }[]>(page, session, 'units.list', { layerId: layer.id });
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-      const manuscripts = page.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
+      const manuscripts = page.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if ((await manuscripts.getAttribute('aria-expanded')) === 'false') await manuscripts.click();
       await page.getByRole('button', { name: /^Scroll fixture/ }).click();
       const play = () => page.getByRole('button', { name: /^(Play|播放)$/ });
@@ -497,7 +497,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const paneToggle = page.locator('.app-left-rail-pane-toggle');
       if ((await paneToggle.getAttribute('aria-expanded')) === 'false') await paneToggle.click();
-      const reopenedManuscripts = page.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
+      const reopenedManuscripts = page.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if ((await reopenedManuscripts.getAttribute('aria-expanded')) === 'false')
         await reopenedManuscripts.click();
       await page.getByRole('button', { name: /^Scroll fixture/ }).click();

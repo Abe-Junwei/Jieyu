@@ -30,17 +30,17 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await page
       .getByTestId('desktop-no-audio')
-      .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ })
+      .getByRole('button', { name: /^(New transcript|新建转写稿)$/ })
       .click();
     await completeProjectCreation(page, app, dirname(folder), title);
     await prepareManuscriptForm(page);
     await page
       .getByRole('dialog')
-      .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
+      .getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/)
       .fill(title);
     await page
       .getByRole('dialog')
-      .getByRole('button', { name: /^(Create manuscript|创建文稿)$/ })
+      .getByRole('button', { name: /^(Create transcript|创建转写稿)$/ })
       .click();
     await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
     const dialog = page.getByRole('dialog');
@@ -49,7 +49,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await expect(dialog).toHaveCount(0);
     const session = await chosenSessionId(app);
     const segments = page.locator('[data-section="segments"]');
-    const search = page.getByRole('searchbox', { name: /^(Search segments|搜索片段)$/ });
+    const search = page.getByRole('searchbox', { name: /^(Search segments|搜索句段)$/ });
     await expect(segments).toBeVisible();
     await expect(page.locator('.timeline-annotation textarea').first()).toBeFocused();
     await page.keyboard.press('ControlOrMeta+f');
@@ -75,7 +75,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await expect(
       page.getByRole('heading', { name: /^(Start transcribing|开始转写)$/ }),
     ).toHaveCount(0);
-    await expect(segments.getByText(/No matching segments|没有符合条件的片段/)).toBeVisible();
+    await expect(segments.getByText(/No matching segments|没有符合条件的句段/)).toBeVisible();
     await segments
       .getByRole('button', { name: /^(Clear filters|清除条件)$/ })
       .first()
@@ -127,7 +127,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await expect(reopened.getByTestId('desktop-transcription-workspace')).toBeVisible();
     await expect(reopened.locator('[data-section="segments"]')).toBeVisible();
     await reopened.keyboard.press('ControlOrMeta+f');
-    const nextSearch = reopened.getByRole('searchbox', { name: /^(Search segments|搜索片段)$/ });
+    const nextSearch = reopened.getByRole('searchbox', { name: /^(Search segments|搜索句段)$/ });
     await expect(nextSearch).toBeFocused();
     await reopened.keyboard.type('独立核对');
     await reopened.getByRole('button', { name: /^(All layers|所有层)$/ }).click();

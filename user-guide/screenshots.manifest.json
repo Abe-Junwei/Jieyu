@@ -6,7 +6,7 @@
       "articleId": "getting-started",
       "scenarioId": "from-empty-practice-import-reopen",
       "file": "images/getting-started-practice-edit.png",
-      "captureRevision": "ffd23f194f38d85d6738f51bc18fec3d8221ee60",
+      "captureRevision": "4abfd084bb31a0c8572d8942d6816d3385b4ceb1",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -14,21 +14,21 @@
         "height": 960
       },
       "clip": {
-        "x": 52,
+        "x": 284,
         "y": 0,
-        "width": 1388,
+        "width": 1156,
         "height": 386
       },
-      "sha256": "0b9333178d422d17d8043415254b9fb275fe1407c7c1f6cde73461ff13c5bdc6",
-      "bytes": 15033,
-      "reviewNote": "Clean-revision from-empty practice workspace after idle save and reopen; shows playback bar, waveform segment, and inline text practice. Synthetic silence wav; suitable as orientation still for play-edit."
+      "sha256": "4b85e21d34d500bba9ac29086cb90a660c639892390fcf3afdf4a16fac9f1a84",
+      "bytes": 21035,
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; from-empty import practice workspace."
     },
     {
       "imageId": "transcription-workspace",
       "articleId": "transcription-workspace",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-workspace.png",
-      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -41,16 +41,16 @@
         "width": 1228,
         "height": 386
       },
-      "sha256": "ee095e2405069e089a539c39753409b707b777638eb757433d7cb5903c2a887f",
-      "bytes": 47671,
-      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 2456x772 px. Exact composite content region without outer padding."
+      "sha256": "5f0f480a86e6e312790ebe9e46e9f20ad8bfe7f320d40a94a556b507e42ff184",
+      "bytes": 57908,
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     },
     {
       "imageId": "transcription-split-before",
       "articleId": "transcription-segments",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-split-before.png",
-      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -60,19 +60,19 @@
       "clip": {
         "x": 432,
         "y": 316,
-        "width": 170,
+        "width": 130,
         "height": 46
       },
-      "sha256": "a771cde5019be88a9d3bcae63e07a8afe1312a2ad7d63d9a64e1747f4c468421",
-      "bytes": 2485,
-      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 340x92 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+      "sha256": "4bdfc25e3e71ee56fc153038908eb85923633f693e387a8f2a50e64725ab9832",
+      "bytes": 2599,
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     },
     {
       "imageId": "transcription-text-menu",
       "articleId": "transcription-extended",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-text-menu.png",
-      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -80,21 +80,21 @@
         "height": 900
       },
       "clip": {
-        "x": 516,
+        "x": 496,
         "y": 339,
         "width": 264,
-        "height": 261
+        "height": 302
       },
-      "sha256": "4b95ec7382d3aff50378992c74ab8443880d776a7bb5f7f2414c0fb7f1c202ac",
-      "bytes": 27351,
-      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 528x522 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+      "sha256": "b541e6a9b340d8748d73aa0e7b24ee47ef9eaf74607807a2fa29e907b072fcab",
+      "bytes": 31804,
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     },
     {
       "imageId": "transcription-wave-menu",
       "articleId": "transcription-segments",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-wave-menu.png",
-      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -109,14 +109,14 @@
       },
       "sha256": "058351f21020c52db331ff8d178a9b7e575bde5311baf43b19b069d1ed9b12cf",
       "bytes": 27191,
-      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 528x540 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     },
     {
       "imageId": "transcription-split-preview",
       "articleId": "transcription-segments",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-split-preview.png",
-      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -129,16 +129,16 @@
         "width": 560,
         "height": 356
       },
-      "sha256": "2f4d67bb2119e5606d319eb4fce033d91572c46cd7d434666e55387ae9ee8f49",
-      "bytes": 46237,
-      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 1120x712 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+      "sha256": "0552dda1bf7e57253d423b25409786827dfaadb88151a5f0b1f4a06ad5328e4d",
+      "bytes": 46349,
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     },
     {
       "imageId": "transcription-split-result",
       "articleId": "transcription-segments",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-split-result.png",
-      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -151,16 +151,16 @@
         "width": 170,
         "height": 46
       },
-      "sha256": "6097d010db6a4d17ce0b3f5e2cf1ff5fbf40e025b4d9b6de2a3b2b07c7a2769c",
-      "bytes": 2037,
-      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 340x92 px. Exact composite content region without outer padding."
+      "sha256": "2c336ef0f6cf84e06100e6365f75aa43cc38b32063bd212ca296777bcdafe9a8",
+      "bytes": 2143,
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     },
     {
       "imageId": "transcription-selection-menu",
       "articleId": "transcription-extended",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-selection-menu.png",
-      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -175,14 +175,14 @@
       },
       "sha256": "c266e80757ab59ccd04d743f2a927f25c116c705671fc3bfa8838f12b294ebf1",
       "bytes": 27209,
-      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 528x458 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     },
     {
       "imageId": "transcription-merge-preview",
       "articleId": "transcription-extended",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-merge-preview.png",
-      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -197,14 +197,14 @@
       },
       "sha256": "c3e7af60fd8327a7120237b2c5bbb631269454b55f42780e0ca5af194853a171",
       "bytes": 57832,
-      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 1120x736 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     },
     {
       "imageId": "transcription-merge-result",
       "articleId": "transcription-extended",
       "scenarioId": "transcription-visual-capture",
       "file": "images/transcription-merge-result.png",
-      "captureRevision": "974acdc77a4525dca830fb6ff4cd30aaddfe1b27",
+      "captureRevision": "9042964e252ce2e7c3dcb88340aa946d7364d4fc",
       "locale": "zh-CN",
       "theme": "light",
       "viewport": {
@@ -217,9 +217,9 @@
         "width": 636,
         "height": 46
       },
-      "sha256": "114e6e5f2bfa355b6acdbb00361fc85189543e5d141157c6f6cd2748a09739b6",
-      "bytes": 7330,
-      "reviewNote": "Candidate awaiting maintainer approval; AI review and real action/readback passed. Clean synthetic fixture, batch editing explicitly enabled. Native 2x 1272x92 px. DOM-isolated transparent component capture, clipped to actual border radius; decoded corner alpha checked."
+      "sha256": "f5284fcfcaeecb14f1d924463ff2201c727b1f371c3f5411e8434f4afdc512ef",
+      "bytes": 7906,
+      "reviewNote": "Approved by Junwei on 2026-12-05 in terminology review. Clean synthetic capture; real action, save and fresh-process readback passed. Original pixels preserved; batch editing explicitly enabled; native 2x capture."
     }
   ]
 }
