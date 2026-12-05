@@ -94,6 +94,7 @@ test('manual: guide is embedded in the main window, keeps the left rail and retu
   const app = await launch();
   try {
     const main = await app.firstWindow();
+    await expect.poll(() => new URL(main.url()).pathname).toBe('/');
     const originalUrl = main.url();
     const closedListeners = () => app.evaluate((electron) =>
       (electron as unknown as { BrowserWindow: { getAllWindows(): { listenerCount(event: string): number }[] } })

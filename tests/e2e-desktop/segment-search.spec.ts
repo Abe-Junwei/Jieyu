@@ -5,6 +5,7 @@ import { completeProjectCreation } from './configured-creation.fixtures';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import {
   chosenSessionId,
+  expandContextPane,
   prepareManuscriptForm,
   desktopCall,
   launch,
@@ -42,6 +43,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
       .getByRole('dialog')
       .getByRole('button', { name: /^(Create manuscript|创建文稿)$/ })
       .click();
+    await expandContextPane(page);
     await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox').fill('老人一段\n\n另一段');
@@ -125,6 +127,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await reopened.getByRole('link', { name: /^(Lexicon|词典)$/ }).click();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(reopened.getByTestId('desktop-transcription-workspace')).toBeVisible();
+    await expandContextPane(reopened);
     await expect(reopened.locator('[data-section="segments"]')).toBeVisible();
     await reopened.keyboard.press('ControlOrMeta+f');
     const nextSearch = reopened.getByRole('searchbox', { name: /^(Search segments|搜索片段)$/ });
