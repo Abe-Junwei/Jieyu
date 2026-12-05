@@ -73,7 +73,7 @@
       "oldTests": ["src/pages/HomePage.test.tsx"],
       "replacement": ["src/pages/DesktopProjectReadPage.tsx", "src/pages/DesktopDashboardPage.tsx"],
       "desktopTests": ["tests/e2e-desktop/dashboard-browse.spec.ts", "tests/e2e-desktop/project-creation-form.spec.ts", "tests/e2e-desktop/recent-projects-ui.spec.ts"],
-      "decision": "D01/D02 delivered in #717; remaining source files/assets, whole-project deletion and cloud items keep their owners.",
+      "decision": "D01/D02 delivered in #717; D03-D05 source files/assets delivered in #721; whole-project deletion and cloud items keep their owners.",
       "subFeatures": [
         {
           "id": "project-open",
@@ -90,8 +90,8 @@
         {
           "id": "project-file-browser",
           "name": "项目资料文件浏览器（录音原件、来源文件及关联）",
-          "owner": "1d-2",
-          "ref": "ADR-0153 / ADR-0154"
+          "owner": "ported",
+          "ref": "src/pages/DesktopProjectAssets.tsx"
         },
         {
           "id": "project-manuscript-browser",
@@ -517,8 +517,8 @@
         {
           "id": "attachments",
           "name": "词条资料附件关联／导入预览删除（专用媒体和编辑表单仍归3）",
-          "owner": "1d-2",
-          "ref": "ADR-0153 / ADR-0154"
+          "owner": "ported",
+          "ref": "src/pages/DesktopObjectAssets.tsx"
         },
         {
           "id": "citations-jump",
