@@ -67,7 +67,11 @@
         "app.desktopTranscription.textManuscriptTitle",
         "app.desktopTranscription.confirmUntimed",
         "app.desktopTranscription.addFirstParagraph",
-        "app.desktopTranscription.noMediaLinked"
+        "app.desktopTranscription.noMediaLinked",
+        "app.desktopRead.loadFailed",
+        "app.dashboard.incompatible",
+        "app.desktopRead.backupTitle",
+        "app.desktopRead.backupFailed"
       ]
     },
     {
@@ -318,7 +322,12 @@
         "app.transcriptionStatus.unknown",
         "app.transcriptionStatus.refreshFailed",
         "app.transcriptionStatus.conflict",
-        "transcription.timeline.audio.retrySave"
+        "transcription.timeline.audio.retrySave",
+        "app.desktopRead.openFolder",
+        "app.desktopRead.loadFailed",
+        "app.dashboard.incompatible",
+        "app.desktopRead.backupTitle",
+        "app.desktopRead.backupFailed"
       ]
     },
     {
