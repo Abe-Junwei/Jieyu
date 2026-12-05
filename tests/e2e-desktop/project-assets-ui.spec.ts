@@ -1,0 +1,286 @@
+import { test, expect } from '@playwright/test';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import {
+  launch,
+  stubFolderDialog,
+  rememberChosenSession,
+  chosenSessionId,
+  desktopCall,
+} from './project-flow.fixtures';
+import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
+
+for (const locale of ['en-US', 'zh-CN'] as const)
+  test(`1d2 asset library UI import duplicate edit preview and reopen ${locale}`, async () => {
+    test.skip(
+      process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1' ||
+        process.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED !== '1',
+      'Asset UI defaults off',
+    );
+    const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+    if (!seed) throw new Error('project seed missing');
+    const root = mkdtempSync(join(tmpdir(), 'jieyu-assets-ui-flow-')),
+      folder = join(root, 'project'),
+      profile = join(root, 'profile'),
+      source = join(root, 'synthetic.png');
+    cpSync(seed, folder, { recursive: true });
+    rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
+    let app = await launch('assets-ui', profile, undefined, undefined, locale);
+    try {
+      let page = await app.firstWindow();
+      const syntheticImage = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 256;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('fixture canvas unavailable');
+        context.fillStyle = '#eeeeee';
+        context.fillRect(0, 0, 512, 256);
+        context.fillStyle = '#111111';
+        context.fillRect(0, 0, 256, 128);
+        context.fillStyle = '#777777';
+        context.fillRect(256, 0, 256, 128);
+        context.fillStyle = '#111111';
+        context.font = '24px sans-serif';
+        context.fillText('Synthetic preview fixture', 28, 200);
+        return canvas.toDataURL('image/png').split(',')[1]!;
+      });
+      writeFileSync(source, Buffer.from(syntheticImage, 'base64'));
+      const dismissNotices = async () => {
+        for (const button of await page.locator('.transcription-toast-close').all())
+          await button.click();
+      };
+
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await stubFolderDialog(app, folder);
+      await rememberChosenSession(app);
+      await page.getByRole('button', { name: /^(Open project…|打开项目…)$/ }).click();
+      const sessionId = await chosenSessionId(app);
+      const assetsTab = page.getByRole('tab', { name: /^(Project materials|项目资料)$/ });
+      await assetsTab.click();
+      const initial = await desktopCall<AssetSnapshot['asset'][]>(
+        page,
+        sessionId,
+        'assets.list',
+        {},
+      );
+      await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length);
+      const recording = initial.find((asset) => asset.media_id !== null)!;
+      await page.getByRole('button', { name: recording.display_name, exact: true }).click();
+      const audioPreview = page.getByRole('dialog', { name: /^(Audio preview|录音预览)$/ });
+      await expect(audioPreview.locator('audio')).toBeVisible();
+      await expect
+        .poll(() =>
+          audioPreview
+            .locator('audio')
+            .evaluate((audio: HTMLAudioElement) => audio.readyState >= 1 && audio.duration > 0),
+        )
+        .toBe(true);
+      await audioPreview.locator('audio').evaluate((audio: HTMLAudioElement) => {
+        audio.muted = true;
+      });
+      await audioPreview.locator('audio').click({ position: { x: 25, y: 27 } });
+      await expect
+        .poll(() =>
+          audioPreview.locator('audio').evaluate((audio: HTMLAudioElement) => !audio.paused),
+        )
+        .toBe(true);
+      await audioPreview.locator('audio').evaluate((audio: HTMLAudioElement) => audio.pause());
+      await page.screenshot({
+        path: `/tmp/jieyu-assets-${locale}-audio.png`,
+        animations: 'disabled',
+      });
+      await audioPreview
+        .getByRole('button', { name: /^(Close|关闭)$/ })
+        .last()
+        .click();
+
+      const importFile = async () => {
+        await stubFolderDialog(app, source);
+        await page.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+        return page.getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ });
+      };
+      let dialog = await importFile();
+      await dialog
+        .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
+        .fill('Synthetic plate');
+      await dialog
+        .getByRole('textbox', { name: /^(Source \(optional\)|来源（可选）)$/ })
+        .fill('Synthetic field visit');
+      await dialog
+        .getByRole('textbox', { name: /^(License \(optional\)|许可（可选）)$/ })
+        .fill('Research example');
+      await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: 'Synthetic plate', exact: true }),
+      ).toBeVisible();
+      await dismissNotices();
+      await page.screenshot({
+        path: `/tmp/jieyu-assets-${locale}-cards.png`,
+        animations: 'disabled',
+      });
+      const original = (
+        await desktopCall<AssetSnapshot['asset'][]>(page, sessionId, 'assets.list', {})
+      ).find((asset) => asset.display_name === 'Synthetic plate')!;
+      expect(original.source_text).toBe('Synthetic field visit');
+      expect(original.access_text).toBeNull();
+      dialog = await importFile();
+      await expect(
+        dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }),
+      ).toBeChecked();
+      await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(
+        await desktopCall<AssetSnapshot['asset'][]>(page, sessionId, 'assets.list', {}),
+      ).toHaveLength(initial.length + 1);
+      await expect(
+        page.getByText(
+          /^(Reused the existing asset and kept its information\.|已复用已有资料，保留原有信息。)$/,
+        ),
+      ).toBeVisible();
+      expect(
+        (await desktopCall<AssetSnapshot>(page, sessionId, 'assets.get', { assetId: original.id }))
+          .asset,
+      ).toEqual(original);
+
+      dialog = await importFile();
+      await dialog
+        .getByRole('radio', { name: /^(Create an independent asset record|建立独立资料记录)$/ })
+        .check();
+      await dialog
+        .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
+        .fill('Independent provenance');
+      await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
+      await page.getByRole('button', { name: /^(List|列表)$/ }).click();
+      await expect(page.locator('.desktop-asset-items').first()).toHaveAttribute(
+        'data-view',
+        'list',
+      );
+      const search = page.getByRole('textbox', { name: /^(Search asset names|搜索资料名称)$/ });
+      await search.dispatchEvent('compositionstart');
+      await search.fill('Synthetic plate');
+      await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
+      await search.dispatchEvent('compositionend', { data: 'Synthetic plate' });
+      await expect(page.locator('.desktop-asset-item')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
+      await page.getByRole('button', { name: 'Synthetic plate', exact: true }).click();
+      const preview = page.getByRole('dialog', { name: /^(Image preview|图片预览)$/ });
+      await expect(preview.getByRole('img')).toBeVisible();
+      expect(
+        await preview
+          .getByRole('img')
+          .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 512),
+      ).toBe(true);
+      await dismissNotices();
+      await page.screenshot({
+        path: `/tmp/jieyu-assets-${locale}-preview.png`,
+        animations: 'disabled',
+      });
+      await preview.getByRole('button', { name: /^(Asset information|资料信息)$/ }).click();
+      const info = page.getByRole('dialog', { name: /^(Asset information|资料信息)$/ });
+      await info
+        .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
+        .fill('Reviewed plate');
+      await info
+        .getByRole('textbox', { name: /^(Access restriction \(optional\)|访问限制（可选）)$/ })
+        .fill('Project only');
+      await info.getByRole('button', { name: /^(Save|保存)$/ }).click();
+      await expect(info).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Reviewed plate', exact: true })).toBeVisible();
+      await page.setViewportSize({ width: 960, height: 720 });
+      await page.evaluate(() => {
+        document.documentElement.dataset.theme = 'dark';
+      });
+      await page.getByRole('button', { name: /^(Cards|卡片)$/ }).click();
+      await dismissNotices();
+      await page.screenshot({
+        path: `/tmp/jieyu-assets-${locale}-dark.png`,
+        animations: 'disabled',
+      });
+      await page.setViewportSize({ width: 720, height: 640 });
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty('--ui-font-scale', '1.4'),
+      );
+      await page.getByRole('button', { name: 'Reviewed plate', exact: true }).click();
+      await page
+        .getByRole('dialog', { name: /^(Image preview|图片预览)$/ })
+        .getByRole('button', { name: /^(Asset information|资料信息)$/ })
+        .click();
+      await expect(info).toBeVisible();
+      const bounds = await info.boundingBox();
+      expect(bounds!.height).toBeLessThanOrEqual(640 * 0.85 + 1);
+      expect(
+        await info
+          .locator('.dialog-body')
+          .evaluate((body) => body.scrollHeight > body.clientHeight),
+      ).toBe(true);
+      const footer = await info.locator('.dialog-footer').boundingBox();
+      expect(footer!.y + footer!.height).toBeLessThanOrEqual(640);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await dismissNotices();
+      await page.screenshot({
+        path: `/tmp/jieyu-assets-${locale}-narrow-140.png`,
+        animations: 'disabled',
+      });
+      await info.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+      await expect(info).toHaveCount(0);
+      await app.close();
+      app = await launch('assets-ui-reopen', profile, undefined, undefined, locale);
+      page = await app.firstWindow();
+      await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
+      await expect(page.getByRole('button', { name: 'Reviewed plate', exact: true })).toBeVisible();
+      const sessionAfter = await page.evaluate(async () => {
+        const host = (
+          window as unknown as {
+            jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId?: string }> };
+          }
+        ).jieyuDesktop;
+        const result = await host.restoreStartupProject();
+        if (!result.sessionId) throw new Error('missing reopened session');
+        return result.sessionId;
+      });
+      const readback = await desktopCall<AssetSnapshot>(page, sessionAfter, 'assets.get', {
+        assetId: original.id,
+      });
+      expect(readback.asset).toMatchObject({
+        display_name: 'Reviewed plate',
+        source_text: 'Synthetic field visit',
+        license_text: 'Research example',
+        access_text: 'Project only',
+      });
+      const note = join(root, 'synthetic.txt');
+      writeFileSync(note, 'Synthetic document content');
+      await stubFolderDialog(app, note);
+      await page.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      const documentImport = page.getByRole('dialog', {
+        name: /^(Import project asset|导入项目资料)$/,
+      });
+      await documentImport
+        .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
+        .fill('Synthetic document');
+      await documentImport.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      await expect(documentImport).toHaveCount(0);
+      await page.getByRole('button', { name: 'Synthetic document', exact: true }).click();
+      const documentPreview = page.getByRole('dialog', { name: /^(Preview asset|预览资料)$/ });
+      await expect(
+        documentPreview.getByText(
+          /^(This file type has no embedded preview\.|此文件类型不支持内嵌预览)/,
+        ),
+      ).toBeVisible();
+      await expect(documentPreview.locator('img, audio, iframe, embed')).toHaveCount(0);
+      await documentPreview
+        .getByRole('button', { name: /^(Close|关闭)$/ })
+        .last()
+        .click();
+    } finally {
+      await app.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });

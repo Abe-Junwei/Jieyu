@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState } from 'react';
+import { useToast } from '../contexts/ToastContext';
+import { t, useLocale } from '../i18n';
+import { useBlocker } from 'react-router-dom';
+import {
+  createDesktopClient,
+  type AssetInformation,
+  type AssetSnapshot,
+} from '../app/desktopProjectReadPageAccess';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
+import { readOpenProjectSession } from '../desktop/openProjectSession';
+import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
+import { assetInformation } from './desktopAssetDisplay';
+
+import {
+  buildAssetFormAttempt,
+  type AssetFormAttempt,
+  type AssetFormSource,
+} from './desktopAssetFormDraft';
+export type { AssetFormSource } from './desktopAssetFormDraft';
+export function useDesktopAssetFormController(
+  host: DesktopReadHost,
+  sessionId: string,
+  source: AssetFormSource,
+  onClose: () => void,
+) {
+  const locale = useLocale();
+  const { showToast } = useToast();
+  const initial: AssetInformation = {
+    displayName: source.kind === 'import' ? source.candidate.filename : '',
+    description: null,
+    sourceText: null,
+    licenseText: null,
+    accessText: null,
+  };
+  const [fields, setFields] = useState(initial);
+  const [baseline, setBaseline] = useState(initial);
+  const [snapshot, setSnapshot] = useState<AssetSnapshot | null>(null);
+  const [reuse, setReuse] = useState<string | null>(
+    source.kind === 'import' ? (source.candidate.duplicates[0]?.id ?? null) : null,
+  );
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [unknown, setUnknown] = useState(false);
+  const [conflict, setConflict] = useState<AssetSnapshot | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [validationAttempt, setValidationAttempt] = useState(0);
+  const live = useRef(false),
+    pending = useRef(false),
+    keepCandidate = useRef(false);
+  const attempt = useRef<AssetFormAttempt | null>(null);
+  const client = createDesktopClient({ desktopCall: host.desktopCall });
+  const current = () => live.current && readOpenProjectSession() === sessionId;
+  const adopt = (value: AssetSnapshot) => {
+    const next = assetInformation(value.asset);
+    setSnapshot(value);
+    setFields(next);
+    setBaseline(next);
+    setConflict(null);
+    setFailed(false);
+  };
+  const load = async () => {
+    if (source.kind !== 'edit' || pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setLoadFailed(false);
+    try {
+      const value = await client.getProjectAsset(sessionId, source.assetId);
+      if (current()) adopt(value);
+    } catch {
+      if (current()) setLoadFailed(true);
+    } finally {
+      pending.current = false;
+      if (live.current) setBusy(false);
+    }
+  };
+  useEffect(() => {
+    live.current = true;
+    void load();
+    return () => {
+      live.current = false;
+      // StrictMode replays setup/cleanup before the component really leaves.
+      queueMicrotask(() => {
+        if (!live.current && source.kind === 'import' && !keepCandidate.current)
+          void client.cancelAssetImport(sessionId, source.candidate.candidateId).catch(() => {
+            /* Session cleanup removes stale candidates. */
+          });
+      });
+    };
+    // Keyed by session and candidate/asset; refresh never replaces an unsaved draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const dirty = source.kind === 'import' || JSON.stringify(fields) !== JSON.stringify(baseline);
+  const blocker = useBlocker(dirty || busy || unknown);
+  useEffect(() => {
+    if (blocker.state === 'blocked' && !unknown && !busy) setLeaving(true);
+  }, [blocker.state, unknown, busy]);
+  useEffect(() => {
+    const unload = (event: BeforeUnloadEvent) => {
+      if (dirty || busy || unknown) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', unload);
+    const stop = host.onTextClose?.((token) => {
+      if (dirty || busy || unknown) {
+        if (!unknown && !busy) setLeaving(true);
+        host.reportTextClose?.('stay', token);
+      } else host.reportTextClose?.('saved', token);
+    });
+    return () => {
+      window.removeEventListener('beforeunload', unload);
+      stop?.();
+    };
+  }, [host, dirty, busy, unknown]);
+  const complete = async () => {
+    const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
+    if (!current()) return;
+    onClose();
+    if (blocker.state === 'blocked') blocker.proceed();
+    const saved = attempt.current;
+    const successKey =
+      saved?.kind === 'assets.import' && saved.payload.choice.kind === 'reuse'
+        ? 'app.assets.reused'
+        : 'app.metadata.saved';
+    showToast(
+      t(locale, refreshed ? successKey : 'app.workspace.refreshAfterWrite'),
+      refreshed ? 'success' : 'warning',
+    );
+  };
+  const inspect = async (saved: AssetFormAttempt) => {
+    const result = await client.inspectAssetEdit(sessionId, saved);
+    if (!current()) return;
+    if (result.status === 'committed') await complete();
+    else if (result.status === 'not-submitted') {
+      keepCandidate.current = false;
+      setUnknown(false);
+      attempt.current = null;
+      setFailed(true);
+      if (source.kind === 'edit' && snapshot) {
+        const latest = await client.getProjectAsset(sessionId, source.assetId);
+        if (current() && latest.asset.metadata_revision !== snapshot.asset.metadata_revision)
+          setConflict(latest);
+      }
+    } else setUnknown(true);
+  };
+  const save = async () => {
+    if (pending.current || unknown || conflict || (source.kind === 'edit' && !snapshot)) return;
+    if (!reuse && !fields.displayName.trim()) {
+      setValidationAttempt((value) => value + 1);
+      setLeaving(false);
+      return;
+    }
+    if (!dirty) {
+      onClose();
+      return;
+    }
+    const saved = buildAssetFormAttempt(source, snapshot, fields, reuse);
+    attempt.current = saved;
+    keepCandidate.current = true;
+    pending.current = true;
+    setBusy(true);
+    setFailed(false);
+    setLeaving(false);
+    try {
+      if (saved.kind === 'assets.import')
+        await client.importProjectAsset(sessionId, saved.payload, saved.operationId);
+      else await client.patchProjectAsset(sessionId, saved.payload, saved.operationId);
+      if (current()) await complete();
+    } catch {
+      if (current()) {
+        try {
+          await inspect(saved);
+        } catch {
+          if (current()) setUnknown(true);
+        }
+      }
+    } finally {
+      pending.current = false;
+      if (live.current) setBusy(false);
+    }
+  };
+  const check = async () => {
+    if (pending.current || !attempt.current) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      await inspect(attempt.current);
+    } catch {
+      if (current()) setUnknown(true);
+    } finally {
+      pending.current = false;
+      if (live.current) setBusy(false);
+    }
+  };
+  return {
+    fields,
+    setFields,
+    snapshot,
+    reuse,
+    setReuse,
+    busy,
+    failed,
+    loadFailed,
+    unknown,
+    conflict,
+    leaving,
+    invalid: validationAttempt > 0,
+    validationAttempt,
+    load,
+    save,
+    check,
+    close: () => {
+      if (!pending.current && !unknown) {
+        if (dirty) setLeaving(true);
+        else onClose();
+      }
+    },
+    stay: () => {
+      if (!pending.current && !unknown) {
+        setLeaving(false);
+        if (blocker.state === 'blocked') blocker.reset();
+      }
+    },
+    discard: () => {
+      if (!pending.current && !unknown) {
+        onClose();
+        if (blocker.state === 'blocked') blocker.proceed();
+      }
+    },
+    useLatest: () => {
+      if (conflict) adopt(conflict);
+    },
+  };
+}

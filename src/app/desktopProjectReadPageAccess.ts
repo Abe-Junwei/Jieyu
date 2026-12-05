@@ -43,3 +43,13 @@ export type {
   CustomReferencePage,
 } from '../db/desktop/customFieldReferences';
 export type { AnnotationImportFields } from '../db/desktop/annotationImportConfiguration';
+
+export type { AssetCatalogItem, AssetContentInfo } from '../db/desktop/projectAssetContent';
+export type {
+  AssetInformation,
+  AssetSnapshot,
+  ProjectAssetRow,
+  AssetPatch,
+} from '../db/desktop/projectAssets';
+export type { AssetCandidateView } from '../db/desktop/projectAssetCandidates';
+export type { AssetImport } from '../db/desktop/projectAssetImport';

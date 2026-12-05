@@ -183,3 +183,15 @@ D清除验证：永久清除专项24项通过，覆盖undo及仅redo持有、期
 
 
 U读取接口验证：公开入口专项20/20通过，覆盖附件、原录音与来源文件的真实大小／时长、筛选与保留态分流、不泄露路径与摘要、不占预览租约、外部改字节后列表不冒充校验结果，以及缺失／符号链接／未决状态刷新。check:changed所选31文件341项通过；typecheck、领域ESLint、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify及agent-evals:smoke 7/7通过。隐藏Electron英文／中文2/2通过，实际经历写入、编辑、解除关联、项目重开及IPC catalog读回。保留仓库既有WARN；测试文件不在ESLint配置匹配范围，由桌面selector检查与真实Electron执行验证。未修改页面与样式，本步不构成U资料库界面或跨平台验收。
+
+
+U1落位：Dashboard保留标题／侧栏／历史路由，原文稿工具栏与集合移入DesktopDashboardManuscripts，新增DesktopProjectAssets装配分组卡片／列表；useDesktopProjectAssetsController负责查询、IME和原生候选准备；useDesktopAssetFormController负责导入／信息修订、草稿退出、冲突及原号查证；useDesktopAssetPreviewController负责独立预览授权及延迟回包释放。UI通过app读取门面和统一session查询失效，不从页面直连db。信息空值保持null，未声明仅是显示占位。U1只开放真实可用的预览与信息菜单；关联／保留生命周期及重连入口沿后续U精稿接入。验证覆盖开关、导入重复选择、信息写入后重开、真实图片／音频、会话过期／延迟授权、未知提交禁止离开、中英文／明暗／960及720×640与140%字号。
+
+
+U1实现与验证：展示与菜单独立为DesktopAssetCollection，纯请求组装落在desktopAssetFormDraft，页面及controller均低于复杂度预警区。原生选择迟回包在所属面板退出时取消候选；候选取消延迟至微任务确认真实卸载，避免StrictMode回放误删。普通失败保输入，冲突只在明确加载最新后替换草稿；未知仅查原号，禁止关闭／放弃，确认not-submitted后才允许显式再试。复用无新关联时保原记录及信息日期，反馈不声称新增可撤销操作。默认关闭开关不变；CI既有Dashboard显式开关步骤同时启用资料库并选中两种语言的新用例，普通关闭开关的流程继续保留。
+
+定向组件／查询回归4文件20项通过，含真实领域写入及重开读回、未知回执恢复且不重复新建、后改冲突保草稿、SQL失败保输入并明确重试、取消清暂存保原件、必填校验定位、延迟预览在退出／换项目后释放，以及仅本会话的统一查询失效。check:changed -- --base HEAD通过（CSS架构／可访问性／85文件哈希基线／桌面selector及所选20项），typecheck、领域及UI ESLint、architecture-guard、docs-governance、dev-agent-workflow-verify及agent-evals:smoke 7/7通过；Impeccable detect --json --changed返回空发现。保留仓库既有WARN，不扩白名单。
+
+最终隐藏Electron以VITE_DESKTOP_DASHBOARD_V1_ENABLED=1、VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED=1运行test:e2e:desktop-project -- --grep "1d2 asset library UI|1d-1 Dashboard browse"，3/3通过。实际点击原录音播放控件（测试静音）、选择并复制合成512×256 PNG、导入／复用／独立记录、复用信息不变、卡片／列表和IME组合搜索、真实图片解码、信息保存、新进程重开读回以及文档不内嵌内容；原文稿卡片／列表、搜索与打开回归继续通过。已查看1280×800亮色卡片与预览、960×720暗色及720×640／140%字号信息面板截图；达到85vh后正文滚动，页脚按钮可见，无水平溢出；音频和图片对话框随内容自然收缩。CSS基线仅新增资料库样式，核图后手动更新；截图在/tmp，不进git。
+
+本步UI仍限显式自用开关，未改默认发布入口或发布功能说明，现有公开手册不提前教授尚未默认开放的资料库；正式教学和更新摘要随U／E退出补齐。关联／使用位置、保留态生命周期、重连及结构分配界面仍待，四类目标真实入口与Windows／完整CI验收未销账，不勾整体requirements。

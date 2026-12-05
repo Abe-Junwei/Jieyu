@@ -182,6 +182,14 @@ export function createDesktopClient(bridge: DesktopBridge) {
     }
   }
   return {
+    inspectAssetEdit: (
+      sessionId: string,
+      input: {
+        operationId: string;
+        kind: 'assets.import' | 'assets.patch';
+        payload: Omit<AssetImport, 'operationId'> | Omit<AssetPatch, 'operationId'>;
+      },
+    ) => once(sessionId, 'units.inspectEdit', input),
     previewAssetPurge: (sessionId: string, assetId: string) =>
       once(sessionId, 'assets.previewPurge', { assetId }),
     purgeProjectAsset: (
