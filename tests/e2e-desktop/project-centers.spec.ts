@@ -63,6 +63,9 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
   try {
     let page = await app.firstWindow();
     await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
+    const home = await page.locator('.desktop-recent-projects').boundingBox();
+    const sidebar = await page.locator('.app-side-pane').boundingBox();
+    expect(home!.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width);
     await createProject(page, app, parent, 'Center A');
     await addThenDelete(page, 'Deleted from A');
     await createProject(page, app, parent, 'Center B');
