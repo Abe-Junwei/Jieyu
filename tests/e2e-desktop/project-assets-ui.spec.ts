@@ -101,6 +101,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .click();
 
       const importFile = async () => {
+        await dismissNotices();
         await stubFolderDialog(app, source);
         await page.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
         return page.getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ });

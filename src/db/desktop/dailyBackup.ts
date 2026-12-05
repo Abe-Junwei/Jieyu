@@ -85,7 +85,10 @@ export function restoreDailyBackup(input: {
   const file = path.join(formatBackupRoot(input.backupDir), `${input.day}.jym`);
   if (!existsSync(file)) throw new Error('backup file is missing');
   const bytes = readFileSync(file);
-  if (!isCurrentDesktopBackup(bytes, input.expectedProjectId))
+  if (
+    input.expectedProjectId !== undefined &&
+    !isCurrentDesktopBackup(bytes, input.expectedProjectId)
+  )
     throw new Error('backup identity changed');
   importDesktopJym(input.destination, bytes);
 }

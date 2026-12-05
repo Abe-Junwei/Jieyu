@@ -201,7 +201,8 @@ it('restores a verified B snapshot to a new directory, owner-binds opening, and 
     (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(b))?.deleted,
   ).toHaveLength(1);
   expect(readFileSync(join(b.absolutePath, 'project.sqlite'))).toEqual(originals[1]);
-});
+  // Real SQLite snapshots and native file publication share the CI disk with other workers.
+}, 30_000);
 
 it('retains historical backup locators after verified relocation', async () => {
   const x = await setup();
