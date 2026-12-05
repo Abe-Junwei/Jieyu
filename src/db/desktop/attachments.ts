@@ -1,15 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
-import {
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { lstatSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { managedAssetPath, publishManagedBytes } from './projectAssetFiles';
 import type Database from 'better-sqlite3';
 
 type SqliteDatabase = InstanceType<typeof Database>;
@@ -137,22 +129,8 @@ function assertAttachmentBytesReady(db: SqliteDatabase, digest: string): void {
   if (unresolved?.state === 'cleanup_unknown') throw new Error('attachment file is unresolved');
 }
 
-function placeAttachmentBytes(
-  folder: string,
-  operationId: string,
-  bytes: Uint8Array,
-  digest: string,
-): void {
-  const tempFile = path.join(attachmentDir(folder, 'tmp'), operationId);
-  const stored = path.join(attachmentDir(folder, 'objects'), digest);
-  writeFileSync(tempFile, bytes, { flag: 'wx' });
-  try {
-    if (sha256(readFileSync(tempFile)) !== digest) throw new Error('attachment hash conflicts');
-    placeObject(tempFile, stored, digest);
-    if (sha256(readFileSync(stored)) !== digest) throw new Error('attachment hash conflicts');
-  } finally {
-    rmSync(tempFile, { force: true });
-  }
+function placeAttachmentBytes(folder: string, bytes: Uint8Array, digest: string): void {
+  publishManagedBytes(folder, `attachments/objects/${digest}`, bytes);
 }
 
 export function publishAttachment(
@@ -175,7 +153,7 @@ export function publishAttachment(
   const digest = sha256(input.bytes);
   assertAttachmentBytesReady(db, digest);
   const relpath = `attachments/objects/${digest}`;
-  placeAttachmentBytes(folder, input.operationId, input.bytes, digest);
+  placeAttachmentBytes(folder, input.bytes, digest);
   return db.transaction(() => {
     const lexeme = db.prepare('SELECT kind FROM lexemes WHERE id = ?').get(input.lexemeId) as
       { kind: string } | undefined;
@@ -227,7 +205,7 @@ export function storeAttachmentFile(
   }
   const digest = sha256(input.bytes);
   assertAttachmentBytesReady(db, digest);
-  placeAttachmentBytes(folder, input.operationId, input.bytes, digest);
+  placeAttachmentBytes(folder, input.bytes, digest);
   const relpath = `attachments/objects/${digest}`;
   return db.transaction(() => {
     const existing = db
@@ -393,59 +371,15 @@ export async function finishAttachmentCleanup(
   return { fileId, state: 'removed' };
 }
 
-function placeObject(tempFile: string, objectFile: string, digest: string): void {
-  let stat;
-  try {
-    stat = lstatSync(objectFile);
-  } catch (error) {
-    if (errorCode(error) !== 'ENOENT') throw error;
-  }
-  if (stat !== undefined && stat.isSymbolicLink()) throw new Error(ESCAPE);
-  if (stat !== undefined && stat.isFile()) {
-    if (sha256(readFileSync(objectFile)) !== digest) throw new Error('attachment hash conflicts');
-    return;
-  }
-  if (stat !== undefined) throw new Error('attachment hash conflicts');
-  renameSync(tempFile, objectFile);
-}
-
 function objectFile(folder: string, row: FileRow): string | undefined {
   if (row.relpath !== `attachments/objects/${row.sha256}`) throw new Error(ESCAPE);
-  const dir = attachmentDir(folder, 'objects');
-  const candidate = path.join(dir, row.sha256);
-  let stat;
+  const candidate = managedAssetPath(folder, row.relpath, true);
   try {
-    stat = lstatSync(candidate);
+    return lstatSync(candidate).isFile() ? candidate : undefined;
   } catch (error) {
     if (errorCode(error) === 'ENOENT') return undefined;
     throw error;
   }
-  if (stat.isSymbolicLink() || !stat.isFile()) throw new Error(ESCAPE);
-  const real = realpathSync(candidate);
-  if (!isInside(dir, real)) throw new Error(ESCAPE);
-  return real;
-}
-
-function attachmentDir(folder: string, leaf: 'tmp' | 'objects'): string {
-  const root = realpathSync(folder);
-  const parent = containedDir(root, path.join(root, 'attachments'));
-  return containedDir(root, path.join(parent, leaf));
-}
-
-function containedDir(root: string, dir: string): string {
-  let stat;
-  try {
-    stat = lstatSync(dir);
-  } catch (error) {
-    if (errorCode(error) !== 'ENOENT') throw error;
-  }
-  if (stat !== undefined && (stat.isSymbolicLink() || !stat.isDirectory())) {
-    throw new Error(ESCAPE);
-  }
-  if (stat === undefined) mkdirSync(dir);
-  const real = realpathSync(dir);
-  if (!isInside(root, real)) throw new Error(ESCAPE);
-  return real;
 }
 
 function attachmentReferenced(db: SqliteDatabase, fileId: string): boolean {

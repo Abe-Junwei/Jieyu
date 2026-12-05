@@ -1,0 +1,157 @@
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { copyFile } from 'node:fs/promises';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { assetBytesHash, copyManagedAsset, publishManagedBytes } from './projectAssetFiles';
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const original = await importOriginal<typeof import('node:fs/promises')>();
+  return { ...original, copyFile: vi.fn(original.copyFile) };
+});
+vi.mock('node:fs', async (importOriginal) => {
+  const original = await importOriginal<typeof import('node:fs')>();
+  return { ...original, linkSync: vi.fn(original.linkSync) };
+});
+
+const roots: string[] = [];
+function folder() {
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-asset-publication-'));
+  roots.push(root);
+  return root;
+}
+afterEach(() => {
+  vi.mocked(copyFile).mockReset();
+  vi.mocked(linkSync).mockReset();
+  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  roots.length = 0;
+});
+
+describe('managed file publication', () => {
+  it('fails without a rename fallback when no-replace publication is unavailable', () => {
+    const root = folder(),
+      bytes = Buffer.from('original'),
+      digest = assetBytesHash(bytes);
+    vi.mocked(linkSync).mockImplementationOnce(() => {
+      throw Object.assign(new Error('unsupported link'), { code: 'ENOTSUP' });
+    });
+    expect(() => publishManagedBytes(root, `media/${digest}.wav`, bytes)).toThrow(
+      'unsupported link',
+    );
+    expect(readdirSync(join(root, 'media'))).toEqual([]);
+  });
+
+  it('publishes A completely while B is deliberately paused halfway through copying the same hash', async () => {
+    const root = folder(),
+      source = join(folder(), 'source.wav');
+    const bytes = Buffer.alloc(128 * 1024, 11),
+      digest = assetBytesHash(bytes);
+    writeFileSync(source, bytes);
+    let startB!: () => void, resumeB!: () => void;
+    const bStarted = new Promise<void>((resolve) => {
+      startB = resolve;
+    });
+    const aPublished = new Promise<void>((resolve) => {
+      resumeB = resolve;
+    });
+    let bTemporary = '';
+    vi.mocked(copyFile)
+      .mockImplementationOnce(async (_source, temporary) => {
+        writeFileSync(temporary, bytes, { flag: 'wx' });
+        await bStarted;
+      })
+      .mockImplementationOnce(async (_source, temporary) => {
+        bTemporary = String(temporary);
+        writeFileSync(temporary, bytes.subarray(0, bytes.length / 2), { flag: 'wx' });
+        startB();
+        await aPublished;
+        writeFileSync(temporary, bytes.subarray(bytes.length / 2), { flag: 'a' });
+      });
+    const relpath = `media/${digest}.wav`;
+    const a = copyManagedAsset(root, relpath, source, digest);
+    const b = copyManagedAsset(root, relpath, source, digest);
+    try {
+      await a;
+      expect(readFileSync(bTemporary).length).toBe(bytes.length / 2);
+      expect(readFileSync(join(root, relpath))).toEqual(bytes);
+    } finally {
+      resumeB();
+      await Promise.allSettled([a, b]);
+    }
+    await b;
+    expect(readFileSync(join(root, relpath))).toEqual(bytes);
+    expect(readFileSync(source)).toEqual(bytes);
+    expect(readdirSync(join(root, 'media'))).toEqual([`${digest}.wav`]);
+  });
+
+  it.each(['media', 'sources', 'attachments/objects'])(
+    'reuses verified %s bytes and never overwrites a conflicting final file',
+    (dir) => {
+      const root = folder(),
+        bytes = Buffer.from('complete original'),
+        hash = assetBytesHash(bytes);
+      const relpath = `${dir}/${hash}`;
+      publishManagedBytes(root, relpath, bytes);
+      publishManagedBytes(root, relpath, bytes);
+      const original = readFileSync(join(root, relpath));
+      expect(() => publishManagedBytes(root, relpath, Buffer.from('conflict'))).toThrow(
+        'hash does not match',
+      );
+      expect(readFileSync(join(root, relpath))).toEqual(original);
+      expect(readdirSync(join(root, dir))).toEqual([hash]);
+      if (dir.startsWith('attachments/'))
+        expect(readdirSync(join(root, 'attachments/tmp'))).toEqual([]);
+    },
+  );
+
+  it('refuses changed source bytes before publication and removes its private partial', async () => {
+    const root = folder(),
+      source = join(folder(), 'take.wav');
+    const original = Buffer.from('before copy'),
+      digest = assetBytesHash(original);
+    writeFileSync(source, original);
+    writeFileSync(source, 'changed before copy');
+    await expect(copyManagedAsset(root, `media/${digest}.wav`, source, digest)).rejects.toThrow(
+      'hash does not match',
+    );
+    expect(existsSync(join(root, `media/${digest}.wav`))).toBe(false);
+    expect(readdirSync(join(root, 'media'))).toEqual([]);
+    expect(readFileSync(source, 'utf8')).toBe('changed before copy');
+  });
+
+  it('refuses symbolic and hard-linked targets without changing their bytes', () => {
+    const root = folder(),
+      outside = join(folder(), 'original');
+    writeFileSync(outside, 'outside');
+    mkdirSync(join(root, 'media'));
+    symlinkSync(outside, join(root, 'media/symbolic'));
+    linkSync(outside, join(root, 'media/hard'));
+    for (const leaf of ['symbolic', 'hard'])
+      expect(() => publishManagedBytes(root, `media/${leaf}`, Buffer.from('replacement'))).toThrow(
+        'path escapes',
+      );
+    expect(readFileSync(outside, 'utf8')).toBe('outside');
+    expect(readdirSync(join(root, 'media')).sort()).toEqual(['hard', 'symbolic']);
+  });
+
+  it('refuses a symbolic managed parent and traversal without publishing outside the project', () => {
+    const root = folder(),
+      outside = folder();
+    symlinkSync(outside, join(root, 'sources'));
+    for (const relpath of ['sources/hash.eaf', '../outside', 'media/../outside'])
+      expect(() => publishManagedBytes(root, relpath, Buffer.from('bytes'))).toThrow(
+        'path escapes',
+      );
+    expect(readdirSync(outside)).toEqual([]);
+  });
+});

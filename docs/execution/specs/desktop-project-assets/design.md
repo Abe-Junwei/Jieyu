@@ -1,13 +1,13 @@
 ---
 title: 1d-2 项目资料库 design
 doc_type: execution-spec-design
-status: draft
+status: active
 owner: repo
 last_reviewed: 2026-12-05
 source_of_truth: desktop-project-assets-spec
 ---
 
-# Design — 1d-2（P0技术合同已固定，流程精稿待审）
+# Design — 1d-2（技术合同与流程精稿已确认，A实施中）
 
 ## 1. Research
 
@@ -24,9 +24,9 @@ source_of_truth: desktop-project-assets-spec
   sources/<sha256>.<ext>       # 导入来源原件
   attachments/
     objects/<sha256>          # 图片／文档／短录音等托管内容
-    tmp/<operationId>         # 私有发布临时字节
+    tmp/<随机UUID>         # 私有发布临时字节
 ```
-openProject／importRecordingFile／foreignImport／attachments／projectExchange／dailyBackup已有上述基础；sources来源身份行不等于每行一原件；unit_text_audios也是附件消费者。现media共用.partial可在校验后被另一复制截断并发布半文件，A批修唯一独占临时文件与不覆盖发布；已有复制后hash检测源变化，C批补测试，详见[实施方案](../../plans/desktop-1d2-project-assets-implementation-2026-12-05.md)。
+openProject／importRecordingFile／foreignImport／attachments／projectExchange／dailyBackup已有上述基础；sources来源身份行不等于每行一原件；unit_text_audios也是附件消费者。A批文件发布子步已将录音、来源文件与附件接到projectAssetFiles，使用唯一独占临时文件、完整hash校验及link不覆盖发布，失败只清理本次私有临时文件。后续格式／词条及保护切换仍待成组完成；已有复制后hash检测源变化，C批补完整回归，详见[实施方案](../../plans/desktop-1d2-project-assets-implementation-2026-12-05.md)。
 哈希物理布局是已选方案，不新增images/docs副本目录；文件类型展示由MIME/kind。波形／缩略图缓存按项目＋hash＋生成器版本放本机cache候选，不进必要项目载荷；导出显式外部位置，备份必须项目外。原EXIF等不静默修改；转码／裁剪等若将来做，另存派生及来源，不能覆盖原件。
 
 ## 3. 身份与关联合同
@@ -55,11 +55,11 @@ UI flag仅控界面，关闭时新格式与文件保护仍生效；用户2026-12
 
 项目资料集合主操作固定“导入资料”，搜索display_name（一个可含多语Unicode的名称，不另设翻译映射）；卡片／列表及顶部概览沿[DESIGN双视图](../../../../design/jieyu-paper/DESIGN.md#项目内容双视图)。原集合节点181:29433/29674、暗181:29911/30152、窄181:30389/30600与181:30807/31018继续有效，不重做1d-1文稿浏览。
 
-### UI精稿对照
+## UI 精稿对照
 
 新流程在Pixso文件va44BZLBUSYRQ7KoiO3PJw、独立页193:1「1d-2 · 项目资料库 · P0待审」；86帧及全部节点、提交／取消／未知与键盘合同见[ui-flow](../../plans/desktop-1d2-project-assets-ui-flow-2026-12-05.md)。DESIGN §4–6／双视图为唯一视觉合同，复用公共控件与语义变量；按用户反馈同步公共Modal的高度Hug配置及设计系统示例，表单内容改壳内自动布局。
 覆盖导入／重复选择、四类关联、用途／追加限制、信息／使用位置、软删／实际提醒／恢复／永久清除、图片／音频／不支持预览、缺失／损坏／重连、保存失败／未知／冲突／离开、拆合关系及集合空／加载／失败。主对照中亮1280／英暗960，关键表单交叉主题宽度及720×640滚动另有稿。
-目前是静态设计及代表帧截图检查，70个普通正文视口结构无越界，4个短窗稿有意滚动；用户逐帧视觉确认与真实焦点／业务运行仍待，不将spec升active。
+目前是静态设计及代表帧截图检查，70个普通正文视口结构无越界，4个短窗稿有意滚动；用户已确认精稿及自适应修订；真实焦点／业务运行仍待，不能以静态设计销账。
 state/routing：候选useDesktopProjectAssetsController和Dashboard资料区；actions/effect：候选projectAssets.ts领域模块，沿desktopCall/operationContract；已有attachments、mediaCleanup、attachmentHold、foreignImport、projectExchange、dailyBackup维持各自职责。页面不传表名／fs路径，hook<300行／≤12hooks。
 A新增projectAssetFiles.ts归并attachments／录音／foreignImport共享发布安全逻辑，projectAssetReferences.ts负责三类字节及全部真实消费者／hold查询；projectAssetHistory.ts只适配现栈。新UI风险门固定desktopProjectAssetsV1Enabled／VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED，默认false，A再注册；领域与格式不随flag回退。
 定向：`npx vitest run src/db/desktop/attachments.test.ts src/db/desktop/attachmentHold.test.ts src/db/desktop/mediaCleanup.test.ts src/db/desktop/projectExchange.test.ts src/db/desktop/importRecordingFile.test.ts`；新增资料注册入口与统一引用／保留期／项目历史测试同片补。
@@ -73,3 +73,11 @@ Electron 1d-2：四类关联→重复导入两种选择→解除最后关联仍�
 本地`npm run typecheck`通过；schema／formatFreeze／attachments／importRecordingFile四文件23项Vitest通过，仅证明当前37基线未受本轮规划改动影响。
 
 高度修订见UI流程 §6：74个弹窗改内容Hug，短内容不填满预估高度，85vh仅上限；组件主件与设计系统同次更新。
+
+## 7. A批文件发布子步（2026-12-05）
+
+生产入口已复用projectAssetFiles：录音文件复制、foreignImport来源及媒体、词条／口译附件发布。同步字节独占open写入并fsync，异步复制以COPYFILE_EXCL写随机临时文件；复核hash与根／父目录身份后link发布，既有目标只校验复用，不用rename覆盖兜底。拒绝托管父目录符号链接与目标符号／硬链接；收尾核临时inode，不删被替换的对象。SQL失败不删除已经发布的内容，避免伤及其他消费者；未登记孤儿仍保留，后续统一回收负责判定。
+
+回归包含真实录音入口12路同hash并发，以及在共享文件模块强制暂停B半份复制、让A发布后再继续B的交错；检查正式字节、两路结果、源文件不变及无私有临时残留。来源导入通过SQL注错验证事务回滚、正式字节保留、关闭重开及重试成功。此子步不启用候选格式：格式、词条新投影、历史及载荷保护仍须同组交付；本片及A批未销账。用户手册操作入口与步骤不变，无须新增说明或截图。
+
+验证：projectAssetFiles／importRecordingFile／attachments／foreignImport／recordingClips／projectExchange共70项Vitest通过；typecheck与定向ESLint通过。隐藏Electron定向2/2通过（首次录音须配置、词条真实附件图片打开）。check:changed、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify与agent-evals:smoke 7/7通过；既有热点及规划路径WARN保留，不改基线。尚未验证Windows文件系统与完整desktop-flow。

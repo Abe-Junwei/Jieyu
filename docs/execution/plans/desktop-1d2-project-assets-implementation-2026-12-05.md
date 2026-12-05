@@ -21,7 +21,7 @@ depends_on:
 - 本轮修订基于本地main `6e7753cf`（已合入#718的1d-1收尾）；`formatFreeze.record.json`仍为正式37、无migrator。1d-1已退出，D01／D02及历史底座证据见前移销账账本；本片复用，不重做文稿浏览。用户审查基线为main `5f3bf0a6`，本轮重新核过以下录音导入代码。
 - `attachments.ts`已提供hash发布、ready／cleanup_pending／cleanup_unknown、词条链接及口译文件读取；引用查询仅覆盖`attachment_links`与`unit_text_audios`，尚无项目资料独立持有。
 - `DesktopLexiconAttachments.tsx`解除链接后会调用finishCleanup；`projectSession.ts`关闭会等待附件清理。必须一起切换，不能只保护新UI。
-- `mediaCleanup.ts`核文稿引用和媒体保留期；新资料引用media后也须保护它。`importRecordingFile.ts`当前使用目标共用`.partial`：另一复制可在首次校验后截断临时文件，使rename发布半文件，是内容损坏风险，A批修。现复制后hash校验已能拒绝复制结果与先前hash不符的源变化，C批补测试，不将其描述为全无检测。
+- `mediaCleanup.ts`核文稿引用和媒体保留期；新资料引用media后也须保护它。审查基线的`importRecordingFile.ts`使用目标共用`.partial`：另一复制可在首次校验后截断临时文件，使rename发布半文件；本次A文件发布子步已切唯一独占临时文件与link发布，验证见下文。现复制后hash校验已能拒绝复制结果与先前hash不符的源变化，C批补测试，不将其描述为全无检测。
 - `projectExchange.ts`完整JYM读取media／attachment字节及来源；`dailyBackup.ts`复用它、读回后发布再轮换。新表可能进入全表快照，但不等于筛选导出、保留状态和字节已经兼容。
 - `sessionHistory.ts`已有稳定frameId、scope索引、候选事务提交后发布；复用它，不建第二套资料历史栈。
 - 桌面词条入口是`DesktopLexiconAttachments.tsx`；`useLexiconAttachmentController.ts`走另一条LinguisticService旧路径，不能因名字相似替代桌面验证。
@@ -68,6 +68,10 @@ UI flag只控制新资料界面，不能控制格式版本；A升级后，开关
 | E 整片验收 | 新增`tests/e2e-desktop/project-assets.spec.ts`贯穿四类入口、重复导入、撤销保护、生命周期、备份恢复、关项目搬目录重开；同步使用说明及D03–D05证据 | 本地定向检查＋CI完整desktop-flow＋适用Chromium门；仅按实际覆盖销账，不勾词典完整媒体／发布权限／项目垃圾箱终验 |
 
 格式变化与交换／备份适配在A阶段即须兼容新表；C补全新导入业务与故障矩阵，不能等C才修A制造的坏包。若B/C/D需要新增DDL，回到P0一次冻结完整合同，不能连续临时加列。
+
+### A批文件发布子步进展（2026-12-05）
+
+用户已通过技术合同与自适应精稿，spec转active。先交付不依赖DDL的共享文件发布修复：录音、来源及附件归并projectAssetFiles；正式内容发布后不在业务回滚中删除，失败只清理本次临时文件。强制交错与真实入口并发、原件保留、目标冲突、路径链接及SQL失败重试见spec design §7。本提交保持现格式，尚未交付统一引用、旧词条新投影、历史及包消费者；这些仍与格式切换成组完成，不能据此勾A或整片退出。
 
 ### A批录音发布合同（阻断项3）
 

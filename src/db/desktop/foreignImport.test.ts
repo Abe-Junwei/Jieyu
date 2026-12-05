@@ -319,7 +319,7 @@ describe('foreign file import', () => {
     expect(texts(project)).toEqual(['kept sentence']);
   });
 
-  it('deletes only the files this import created when a later write fails', () => {
+  it('rolls back rows but preserves published bytes and allows retry after a later write fails', () => {
     const project = library();
     const source = join(rootOf(project), 'source');
     const audio = Buffer.from('synthetic-chain');
@@ -346,14 +346,32 @@ describe('foreign file import', () => {
     expect(existsSync(join(source, 'kept.wav'))).toBe(true);
     expect(existsSync(join(source, 'kept.TextGrid'))).toBe(true);
     expect(readFileSync(kept, 'utf8')).toBe('stay');
-    expect(existsSync(sourceFile(project, Buffer.from(grid), '.textgrid'))).toBe(false);
-    expect(
-      existsSync(join(project, 'media', `${createHash('sha256').update(audio).digest('hex')}.wav`)),
-    ).toBe(false);
+    expect(readFileSync(sourceFile(project, Buffer.from(grid), '.textgrid'), 'utf8')).toBe(grid);
+    const recording = join(
+      project,
+      'media',
+      `${createHash('sha256').update(audio).digest('hex')}.wav`,
+    );
+    expect(readFileSync(recording)).toEqual(audio);
+    expect(readdirSync(join(project, 'sources')).some((name) => name.endsWith('.partial'))).toBe(
+      false,
+    );
+    expect(readdirSync(join(project, 'media')).some((name) => name.endsWith('.partial'))).toBe(
+      false,
+    );
     const again = openProject(project);
     expect(again.db.prepare('SELECT COUNT(*) AS n FROM manuscripts').get()).toEqual({ n: 0 });
     expect(again.db.prepare('SELECT COUNT(*) AS n FROM media').get()).toEqual({ n: 0 });
     again.close();
+    expect(
+      importForeignFile({
+        folder: project,
+        file: join(source, 'kept.TextGrid'),
+        roles: join(source, 'roles.txt'),
+      }),
+    ).toMatchObject({ written: 1 });
+    expect(texts(project)).toEqual(['kept sentence']);
+    expect(readFileSync(recording)).toEqual(audio);
   });
 
   it('projects a legal interval and reports the one that does not fit', () => {

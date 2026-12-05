@@ -294,7 +294,7 @@ describe('lexeme attachments', () => {
     const linked = openDesktopSession(dir, [dir]);
     entry(linked.sessionId, 'one');
     expect(() => publish(linked.sessionId, 'one', Buffer.from('no'), 'op-link')).toThrow(
-      'attachment path escapes the project folder',
+      'media path escapes the project folder',
     );
     expect(readFileSync(join(outside, 'secret'))).toEqual(Buffer.from('keep'));
     expect(count(linked.sessionId, 'attachment_files')).toBe(0);
