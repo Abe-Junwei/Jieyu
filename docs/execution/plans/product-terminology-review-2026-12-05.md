@@ -639,8 +639,12 @@ source_of_truth: execution-plan
 - typecheck、desktop selectors、docs governance 通过；后者仅有仓库其他文档既有路径警告。
 - 桌面页面及 controller 相关 vitest：391 项通过。
 - 双语字典的键集合和模板参数逐项与基线比对一致；旧网页专用视图键及入口未改。
-- 桌面 en-US / zh-CN 入口、依附关系、对读流程及三种帮助构建继续验收；未通过前不勾整批完成。
+- 桌面 en-US / zh-CN 入口、依附关系保存读回、两种语言对读编辑及重开均已通过；帮助三种构建通过。原生双语接线与说话人引用失效行为排除本轮，独立记录，不据此勾全产品所有长期项完成。
 
 - 帮助 web / desktop 构建与 guide:check 通过，print HTML 构建通过；`guide:check` 仅支持 web / desktop，无 print target。
-- 首轮 Electron 定向测试 4/5 通过（中英文入口、英文对读、依附关系保存读回）；中文对读的旧“翻译”选择器已同步，正在重验。
+- 首轮 Electron 定向测试 4/5 通过（中英文入口、英文对读、依附关系保存读回）；中文对读的旧“翻译”选择器同步后重验通过。
 - 原生 smoke 在 macOS safeStorage 写入阶段因钥匙串拒绝加密停止，不能据此确认整条 smoke 通过；未改安全存储逻辑。
+
+### 正式教学图批准与替换
+
+2026-12-05 用户明确批准替换这 10 张候选图。9 张转写教程图采自干净提交 9042964e，快速开始图采自干净提交 4abfd084，metadata 均为 dirty=false，真实保存及新进程读回通过。全部按原始 PNG 提升，登记 captureRevision、clip、viewport、SHA-256、字节数与批准日期；其中 3 张像素与原图相同，仍更新采集来源及审阅记录。web / desktop build + guide:check、print HTML build 均通过。PR #724 保持未合并，最终 CI 与评论状态以 GitHub 当次检查为准。
