@@ -3887,9 +3887,9 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     const duplicateVoice = await voiceOption();
     await expect(duplicateVoice).toBeDisabled();
     await expect(duplicateVoice).not.toHaveAttribute('title');
-    await expect(duplicateVoice).toHaveAttribute('aria-description', /当前时间主人已有语音转写或口译层|This timing owner already has a voice transcription or oral translation layer/);
+    await expect(duplicateVoice).toHaveAttribute('aria-description', /此句段来源层已有对应的语音转写或口头翻译层|This segment source layer already has the corresponding voice transcription or oral translation layer/);
     await duplicateVoice.hover();
-    await expect(page.locator('.jieyu-icon-tip')).toHaveText(/当前时间主人已有语音转写或口译层|This timing owner already has a voice transcription or oral translation layer/);
+    await expect(page.locator('.jieyu-icon-tip')).toHaveText(/此句段来源层已有对应的语音转写或口头翻译层|This segment source layer already has the corresponding voice transcription or oral translation layer/);
     expect((await listLayers()).filter(layer => layer.modality === 'audio' && layer.contentType === 'transcription')).toHaveLength(1);
   } finally {
     await app.close();
