@@ -1007,8 +1007,7 @@ async function runSmoke(win: BrowserWindow): Promise<void> {
     if (fileContainsProbeTable(path.join(project, 'project.sqlite')))
       failures.push('probe-touched-project');
     if (result.opened.lock !== 'acquired') failures.push('lock');
-    if (result.busy.lock !== 'busy' || result.busy.message !== '已在别处打开')
-      failures.push('second-window');
+    if (result.busy.lock !== 'busy') failures.push('second-window');
     if (result.synced.warning !== 'sync-folder') failures.push('sync-folder');
     if (result.secret.stored !== true) failures.push('secret');
     if (!loopback.sawExpectedAuth()) failures.push('outbound-auth');

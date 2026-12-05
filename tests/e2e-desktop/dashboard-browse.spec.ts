@@ -30,14 +30,14 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       if (!restored.sessionId) throw new Error('active session missing');
       return restored.sessionId;
     });
-    await page.getByRole('button', { name: 'New manuscript', exact: true }).click();
-    const create = page.getByRole('dialog', { name: 'New manuscript', exact: true });
-    await create.getByLabel('Manuscript name (required)', { exact: true }).fill('Field notes');
+    await page.getByRole('button', { name: 'New transcript', exact: true }).click();
+    const create = page.getByRole('dialog', { name: 'New transcript', exact: true });
+    await create.getByLabel('Transcript name (required)', { exact: true }).fill('Field notes');
     await create.getByRole('radio', { name: 'No recording', exact: true }).check();
     await create
-      .getByLabel('Starting text layer name (required)', { exact: true })
+      .getByLabel('Initial transcription layer name (required)', { exact: true })
       .fill('Transcription');
-    await create.getByRole('button', { name: 'Create manuscript', exact: true }).click();
+    await create.getByRole('button', { name: 'Create transcript', exact: true }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
     await page.getByRole('button', { name: 'Add first paragraph', exact: true }).click();
     const paragraph = page.locator('.timeline-annotation textarea').first();
@@ -63,9 +63,9 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     const items = page.locator('.dashboard-item');
     await expect(items).toHaveCount(3);
     await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'cards');
-    await expect(page.getByRole('button', { name: 'New manuscript', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'New transcript', exact: true })).toBeEnabled();
     await expect(page.locator('.dashboard-projects')).toBeVisible();
-    await expect(items.filter({ hasText: 'Field notes' })).toContainText('Text manuscript');
+    await expect(items.filter({ hasText: 'Field notes' })).toContainText('Transcript');
     const metrics = await page.locator('.desktop-dashboard').evaluate((element) => {
       const cards = element.querySelector('.dashboard-items')!;
       const title = element.querySelector('h1')!;
@@ -86,7 +86,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-cards.png',
     });
-    const search = page.getByRole('textbox', { name: 'Search manuscript titles', exact: true });
+    const search = page.getByRole('textbox', { name: 'Search transcript titles', exact: true });
     await search.fill('take');
     await expect(items).toHaveCount(1);
     await expect(items).toContainText('Take');
@@ -116,7 +116,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       .filter({ hasText: 'Take' })
       .getByRole('button', { name: /^Project actions/ });
     await more.click();
-    const info = page.getByRole('menuitem', { name: 'Manuscript details', exact: true });
+    const info = page.getByRole('menuitem', { name: 'Transcript details', exact: true });
     await info.hover();
     expect(await info.evaluate((el) => getComputedStyle(el).borderWidth)).toBe('0px');
     await page.screenshot({

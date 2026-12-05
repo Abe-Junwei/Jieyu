@@ -1,10 +1,12 @@
 # 解语 (Jieyu)
 
-解语给做濒危语言调查和整理的人用。一次田野工作可以留在同一套本地工作区里走完：
+解语是面向语言调查、记录与整理的桌面工作台。
 
-**录音 → 转写 → 标注 → 词典 → 语料库 → 导出。**
+从「打开文件夹」进入本机项目，在项目中创建和编辑**转写稿 / Transcript**，进行转写、翻译、标注、词典整理与语料查询。转写稿可以关联录音，也可以先录入文字、以后再关联录音；是否关联录音不改变它的对象类型。
 
-录音、转写时间轴、标注、项目词典和语料库默认留在本机浏览器里（IndexedDB / Dexie）。需要协作时，同步的是按项目裁剪的快照。这一版在浏览器里运行。桌面安装包仍是后续目标，见 [仓库现状](docs/architecture/仓库现状与代码地图.md)。
+项目数据保存在本机项目文件夹中。日常项目与用于交换、归档的 JYT / JYM 项目包分开；导出不等于保存当前项目。使用步骤及各功能的适用范围见[使用说明](user-guide/README.md)。
+
+浏览器构建仅供开发与旧路径测试，不作为交付产品或浏览器支持承诺；桌面存储与发布合同见 [ADR 入口](docs/adr/README.md)。
 
 著作权：见根目录 **[LICENSE](LICENSE)**（Copyright (c) **沂南灵创技术服务中心**，AGPL-3.0-or-later）。
 
@@ -56,7 +58,7 @@ npm test
 npx vitest run <file-or-pattern>
 ```
 
-## 浏览器与发版前核验
+## 桌面与发版前核验
 
 - **运行环境**：桌面版（[ADR-0063](docs/adr/0063-desktop-only-after-electron-skeleton.md)）。浏览器构建只作开发与测试，不对浏览器作支持承诺。`browserslist` 为 Electron 44 随附的 Chromium 152。
 - **CSS `backdrop-filter` 按文件门禁**：`npm run check:css-compat`（亦包含在 `npm run check:css-architecture` 与 CI `quality` 任务中，且 CI 在完整 `npm test` 前会先跑一遍以便早失败）。
@@ -114,11 +116,11 @@ VITE_MAP_PROXY_FALLBACK_ON_ERROR=true
 
 ## 主要入口
 
-- 应用启动入口：[src/main.tsx](src/main.tsx)
-- 应用壳层与路由：[src/App.tsx](src/App.tsx)
-- 主转写工作区入口：[src/pages/TranscriptionPage.tsx](src/pages/TranscriptionPage.tsx)
+- 应用启动入口：[src/main.desktop.tsx](src/main.desktop.tsx)
+- 应用壳层与路由：[src/DesktopApp.tsx](src/DesktopApp.tsx)
+- 主转写工作区入口：[src/pages/DesktopTranscriptionWorkspacePage.tsx](src/pages/DesktopTranscriptionWorkspacePage.tsx)
 - 语言资产服务门面：[src/services/LinguisticService.ts](src/services/LinguisticService.ts)
-- 数据库与迁移：[src/db/index.ts](src/db/index.ts)
+- 数据库与迁移：[src/db/desktop/](src/db/desktop/)
 
 ## 许可证与版本
 

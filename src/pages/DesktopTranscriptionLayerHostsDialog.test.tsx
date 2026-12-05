@@ -89,8 +89,8 @@ describe('layer host dialog', () => {
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole('radio', { name: '汉字转写 首选' }));
-    expect(await screen.findByText('改首选宿主后，本层排到新宿主的从属层末尾。')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: '汉字转写 显示在此层下' }));
+    expect(await screen.findByText('修改显示位置后，本层排到所选层的从属层末尾。')).toBeTruthy();
     await waitFor(() => expect(screen.getByRole('button', { name: '保存' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
     expect(onSave).toHaveBeenCalledWith({

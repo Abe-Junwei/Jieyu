@@ -187,14 +187,14 @@ describe('DesktopLayerHeaderMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: '添加正字法转写' }));
     fireEvent.click(screen.getByRole('menuitem', { name: '新建翻译层' }));
     fireEvent.click(screen.getByRole('menuitem', { name: '新建语音转写' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: '新建口译' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '新建口头翻译' }));
     fireEvent.click(screen.getByRole('menuitem', { name: '新建点层' }));
     expect(onCreate).toHaveBeenNthCalledWith(1, 'transcription', '转写 2');
     expect(onCreate).toHaveBeenNthCalledWith(2, 'orthography', '正字法转写');
     expect(onCreate).toHaveBeenNthCalledWith(3, 'translation', '译文');
     expect(onCreate).toHaveBeenNthCalledWith(4, 'point', '事件');
     expect(onCreatePair).toHaveBeenNthCalledWith(1, 'voice', '语音转写', '语音转写文本');
-    expect(onCreatePair).toHaveBeenNthCalledWith(2, 'oral', '口译', '口译文');
+    expect(onCreatePair).toHaveBeenNthCalledWith(2, 'oral', '口头翻译', '口头翻译文本');
   });
 
   it('blocks 新建点层 when there is no recording', () => {

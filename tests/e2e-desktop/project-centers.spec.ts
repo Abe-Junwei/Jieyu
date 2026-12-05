@@ -22,13 +22,13 @@ async function createProject(page: Page, app: ElectronApplication, parent: strin
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
 }
 async function addThenDelete(page: Page, title: string) {
-  await page.getByRole('button', { name: 'New manuscript', exact: true }).click();
-  await page.getByLabel('Manuscript name (required)', { exact: true }).fill(title);
+  await page.getByRole('button', { name: 'New transcript', exact: true }).click();
+  await page.getByLabel('Transcript name (required)', { exact: true }).fill(title);
   await page.getByRole('radio', { name: 'No recording', exact: true }).check();
   await page
-    .getByLabel('Starting text layer name (required)', { exact: true })
+    .getByLabel('Initial transcription layer name (required)', { exact: true })
     .fill('Transcription');
-  await page.getByRole('button', { name: 'Create manuscript', exact: true }).click();
+  await page.getByRole('button', { name: 'Create transcript', exact: true }).click();
   await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
   await page.getByRole('link', { name: 'Home', exact: true }).click();
   await page.getByRole('button', { name: `Project actions ${title}`, exact: true }).click();

@@ -5,7 +5,7 @@ title: 句段：调整、拆分与合并
 # 句段：调整、拆分与合并
 
 ::: info 适用范围
-本页说明波形上的边界、就地添加没有时间的句段、拆分、向后合并，以及待对齐列表里的补时间。一次选中多段、说话人和确信程度只在启用批量编辑的版本中显示，见「扩展编辑」。功能面板「片段」区的搜索与筛选默认可用，用法也在该篇。菜单不能合并时，把指针停在该项上，或用键盘聚焦，会看到「需要同说话人的连续句段」；点击仍不会执行。不同说话人之间的合并限制尚未完成手测，以当时菜单是否可用为准。拆分图在采集时启用了扩展编辑，图中若多出确信程度或说话人，以你安装的版本为准。
+本页说明波形上的边界、就地添加没有时间的句段、拆分、向后合并，以及待对齐列表里的补时间。一次选中多段、说话人和确信程度只在启用批量编辑的版本中显示，见「扩展编辑」。功能面板「句段」区的搜索与筛选默认可用，用法也在该篇。菜单不能合并时，把指针停在该项上，或用键盘聚焦，会看到「需要同说话人的连续句段」；点击仍不会执行。不同说话人之间的合并限制尚未完成手测，以当时菜单是否可用为准。拆分图在采集时启用了扩展编辑，图中若多出确信程度或说话人，以你安装的版本为准。
 :::
 
 打开方式见[转写工作区](./transcription-workspace.md#prepare)。有录音时可以在波形上拖出句段；没有录音时用下面的加号；有录音时加号不显示，没有时间的段在待对齐列表里补。
@@ -13,11 +13,11 @@ title: 句段：调整、拆分与合并
 ## 就地添加空段 {#add}
 
 1. 还没有句段时，轨道里的加号提示「添加第一段」。
-2. 已有句段时，加号在该段外侧，提示「在此段后添加语段」。新段加在这一段之后，不移动其他段的时间。
+2. 已有句段时，加号在该段外侧，提示「在此段后添加句段」。新段加在这一段之后，不移动其他段的时间。
 3. 新段没有起止时间，可以直接输入。中文输入法仍在组词时，先完成或取消组词。
 4. 在没有时间的句段里，Enter 会在后面再起一段；Shift+Enter 在段内换行。Esc 放弃尚未保存的这次输入。已经自动保存的文字要用撤销收回，Esc 不会把已保存的正文退回去。
 
-没有单独的「调整语段顺序」。顺序就是添加、Enter 和[粘贴文字](./transcription-workspace.md#manuscript)形成的顺序。加号的提示在焦点移到其他编辑控件时应关闭；这一关闭行为尚未完成手测复核。
+没有单独的「调整句段顺序」。顺序就是添加、Enter 和[粘贴文字](./transcription-workspace.md#transcript)形成的顺序。加号的提示在焦点移到其他编辑控件时应关闭；这一关闭行为尚未完成手测复核。
 
 ## 调整与拆分 {#segments}
 
@@ -38,13 +38,13 @@ title: 句段：调整、拆分与合并
 </figure>
 <figure class="guide-teaching-figure">
 <div class="guide-image-frame">
-<img src="/images/transcription-split-preview.png" width="560" alt="拆分共享语段确认框，正文今天，字符切点为1。">
+<img src="/images/transcription-split-preview.png" width="560" alt="拆分共享句段确认框，正文今天，字符切点为1。">
 <button type="button" class="guide-image-open" popovertarget="preview-transcription-split-preview" aria-label="放大：拆分预览"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg><span class="guide-image-tip" aria-hidden="true">放大查看</span></button>
 </div>
 <figcaption>把字符切点设为 1；确认后将「今天」分成「今」和「天」。</figcaption>
 <div id="preview-transcription-split-preview" class="guide-image-popover" popover role="dialog" aria-label="拆分预览">
 <div class="guide-image-tools"><label><input type="checkbox" class="guide-image-original"> 按原始像素查看</label><button type="button" class="guide-image-close" popovertarget="preview-transcription-split-preview" popovertargetaction="hide" autofocus>关闭大图</button></div>
-<img src="/images/transcription-split-preview.png" width="1120" alt="拆分共享语段确认框，正文今天，字符切点为1。">
+<img src="/images/transcription-split-preview.png" width="1120" alt="拆分共享句段确认框，正文今天，字符切点为1。">
 </div>
 </figure>
 <figure class="guide-teaching-figure">
@@ -85,11 +85,11 @@ title: 句段：调整、拆分与合并
 1. 在列表中点选一段。只选中这一段时，右侧出现「补时间」。
 2. 在该段下方填写「开始」和「结束」，或在波形上拖出一段范围。界面写明「拖选仅预览，确认后才赋时。」
 3. 点击「保存时间」。成功时出现短提示「已保存。」这段随后按所填时间出现在波形上。
-4. 时长少于 10 毫秒时，短提示为「语段时长不能少于 10 毫秒。」输入留在「开始」和「结束」里，不会另建一段。超出录音、与前后顺序冲突等明确拒绝，同样用短提示，输入保留。
-5. 提示「提交结果待确认，请保留此窗口并重试查询，避免重复操作。」时，用旁边的「重试保存」核实，不要再新建一段。时间已经保存但界面没刷新时，按提示重新打开文稿查看。
+4. 时长少于 10 毫秒时，短提示为「句段时长不能少于 10 毫秒。」输入留在「开始」和「结束」里，不会另建一段。超出录音、与前后顺序冲突等明确拒绝，同样用短提示，输入保留。
+5. 提示「提交结果待确认，请保留此窗口并重试查询，避免重复操作。」时，用旁边的「重试保存」核实，不要再新建一段。时间已经保存但界面没刷新时，按提示重新打开转写稿查看。
 6. 「取消」不写入这次时间。
 
-要去掉已有时间时，在句段菜单选择「解除时间对齐」。确认框说明这组语段及全部下级会恢复为没有时间，正文、说话人、备注和录音内容保留，并可一次撤销。确认按钮同样是「解除时间对齐」。结果尚未核实时先重试核实，不要重复解除。
+要去掉已有时间时，在句段菜单选择「解除时间对齐」。确认框说明这组句段及全部下级会恢复为没有时间，正文、说话人、备注和录音内容保留，并可一次撤销。确认按钮同样是「解除时间对齐」。结果尚未核实时先重试核实，不要重复解除。
 
 ## 跳过处理 {#skip}
 

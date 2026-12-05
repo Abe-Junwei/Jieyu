@@ -61,8 +61,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       let uses = page.getByRole('dialog', { name: /^(Usage locations|使用位置)$/ });
       const kinds = [
         /^(Project|项目)$/,
-        /^(Manuscript|文稿)$/,
-        /^(Segment|语段)$/,
+        /^(Transcript|转写稿)$/,
+        /^(Segment|句段)$/,
         /^(Lexeme|词条)$/,
       ];
       for (const [index, kind] of kinds.entries()) {
@@ -217,7 +217,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         uses.getByRole('button', { name: /^(Manage associations|管理关联)$/ }),
       ).toBeVisible();
       await expect(uses.getByText(/0 asset associations|0 处资料关联/)).toBeVisible();
-      await expect(uses.getByText(/^(Manuscript recording|文稿原录音)$/)).toBeVisible();
+      await expect(uses.getByText(/^(Transcript recording|转写稿原录音)$/)).toBeVisible();
       await uses
         .getByRole('button', { name: /^(Close|关闭)$/ })
         .last()
@@ -294,7 +294,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       expect(importedReadback.links).toMatchObject([
         { purpose_note: 'Atomic object import', additional_restriction: 'No redistribution' },
       ]);
-      await page.getByRole('tab', { name: /^(Manuscripts|文稿)$/ }).click();
+      await page.getByRole('tab', { name: /^(Transcripts|转写稿)$/ }).click();
       await page
         .locator('.dashboard-item')
         .first()
@@ -334,7 +334,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .first()
         .click({ button: 'right', position: { x: 5, y: 5 } });
       await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
-      const split = page.getByRole('dialog', { name: /^(Split shared segment|拆分共享语段)$/ });
+      const split = page.getByRole('dialog', { name: /^(Split shared segment|拆分共享句段)$/ });
       const both = split.getByRole('radio', { name: /^(Associate with both parts|关联到两段)$/ });
       await both.check();
       await expect
@@ -354,7 +354,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         path: test.info().outputPath(`${locale}-split-allocation.png`),
         animations: 'disabled',
       });
-      await split.getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ }).click();
+      await split.getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ }).click();
       await expect(split).toHaveCount(0);
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.evaluate(() => {

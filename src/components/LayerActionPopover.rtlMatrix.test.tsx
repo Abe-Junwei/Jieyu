@@ -127,7 +127,7 @@ describe('LayerActionPopover RTL matrix', () => {
       const mandarinOption = screen.getByRole('option', { name: /Mandarin/ });
       fireEvent.click(mandarinOption);
 
-      const createButton = screen.getByRole('button', { name: /^new transcription layer$/i });
+      const createButton = screen.getByRole('button', { name: /^create transcription layer$/i });
       fireEvent.click(createButton);
 
       await waitFor(() => {
@@ -151,7 +151,7 @@ describe('LayerActionPopover RTL matrix', () => {
         'en-US',
       );
 
-      fireEvent.click(screen.getByRole('button', { name: /New Transcription Layer Cancel/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Create transcription layer Cancel/i }));
       expect(onCloseB).toHaveBeenCalledTimes(1);
       expect(createLayerB).not.toHaveBeenCalled();
     },

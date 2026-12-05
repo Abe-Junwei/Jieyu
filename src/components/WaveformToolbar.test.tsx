@@ -41,7 +41,7 @@ describe('WaveformToolbar', () => {
       </LocaleProvider>,
     );
 
-    fireEvent.change(screen.getByRole('combobox', { name: /语段播放速度/i }), {
+    fireEvent.change(screen.getByRole('combobox', { name: /句段播放速度/i }), {
       target: { value: '1.5' },
     });
     fireEvent.click(screen.getByRole('button', { name: /波形画布、声学叠加与波形绘制样式/i }));

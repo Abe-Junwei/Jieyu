@@ -240,7 +240,7 @@ describe('DesktopTranscriptionWorkspacePage segment add-after plus', () => {
       const recording = { ...base.manuscripts[0]!, mediaId: 'media-1' };
       const unlinkedText = { ...recording, mediaId: null, textOrigin: true };
       const linkedText = { ...recording, textOrigin: true };
-      const addAfter = { name: '在此段后添加语段' };
+      const addAfter = { name: '在此段后添加句段' };
 
       readState.model = { ...base, manuscripts: [recording], layers: [textLayer] };
       renderWorkspace();
@@ -400,7 +400,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     expect(up.getAttribute('aria-disabled')).toBe('true');
     expect(up.getAttribute('aria-description')).toBeTruthy();
     fireEvent.click(up);
-    expect(screen.queryByText('这个宿主上还有正文，不能拆')).toBeNull();
+    expect(screen.queryByText('这个依附层上还有正文，不能解除关联')).toBeNull();
   });
 
   it('marks a timed manuscript without audio so the stage rule stays off', () => {
@@ -641,7 +641,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /^新建语音转写/ }));
     await waitFor(() =>
       expect(
-        screen.getAllByText('当前时间主人已有语音转写或口译层，请使用对应的已有层。').length,
+        screen.getAllByText('此句段来源层已有对应的语音转写或口头翻译层，请使用已有层。').length,
       ).toBeGreaterThan(0),
     );
   });
@@ -923,7 +923,7 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
     });
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
     const notice = await screen.findByTestId('desktop-edge-stale');
-    expect(notice.textContent).toContain('该语段之后又被改过，先处理后续修改');
+    expect(notice.textContent).toContain('该句段之后又被改过，先处理后续修改');
     expect(calls.some((call) => call.method === 'units.dropUndo')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: '放弃这一步撤销' }));
     await waitFor(() => {

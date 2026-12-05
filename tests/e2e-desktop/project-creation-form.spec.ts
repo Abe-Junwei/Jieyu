@@ -324,20 +324,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.keyboard.press('Escape');
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '新建文稿' : 'New manuscript',
+          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
           exact: true,
         })
         .click();
       const manuscript = page.getByRole('dialog', {
-        name: locale === 'zh-CN' ? '新建文稿' : 'New manuscript',
+        name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
         exact: true,
       });
       await manuscript
-        .getByLabel(locale === 'zh-CN' ? '文稿名称（必填）' : 'Manuscript name (required)')
+        .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Synthetic manuscript');
       await manuscript
         .getByLabel(
-          locale === 'zh-CN' ? '起始文本层名称（必填）' : 'Starting text layer name (required)',
+          locale === 'zh-CN' ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
       const manuscriptObjects = manuscript.getByRole('region', { name: labels.object });
@@ -364,7 +364,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await layerLanguages.getByRole('combobox').fill(labels.query);
       await layerLanguages.getByRole('option', { name: labels.english, exact: true }).click();
       await manuscript
-        .getByLabel(locale === 'zh-CN' ? '文稿名称（必填）' : 'Manuscript name (required)')
+        .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .focus();
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
       await page.screenshot({
@@ -382,7 +382,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await manuscript
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '创建文稿' : 'Create manuscript',
+          name: locale === 'zh-CN' ? '创建转写稿' : 'Create transcript',
           exact: true,
         })
         .click();
@@ -406,16 +406,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await home.click();
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '新建文稿' : 'New manuscript',
+          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
           exact: true,
         })
         .click();
       await manuscript
-        .getByLabel(locale === 'zh-CN' ? '文稿名称（必填）' : 'Manuscript name (required)')
+        .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Synthetic audio manuscript');
       await manuscript
         .getByLabel(
-          locale === 'zh-CN' ? '起始文本层名称（必填）' : 'Starting text layer name (required)',
+          locale === 'zh-CN' ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
       await manuscript
@@ -436,7 +436,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(manuscript.getByText('clip.wav', { exact: true })).toBeVisible();
       await manuscript
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '创建文稿' : 'Create manuscript',
+          name: locale === 'zh-CN' ? '创建转写稿' : 'Create transcript',
           exact: true,
         })
         .click();
@@ -446,7 +446,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const card = page
         .locator('.dashboard-item')
         .filter({ hasText: 'Synthetic audio manuscript' });
-      await expect(card).toContainText(locale === 'zh-CN' ? '录音转写稿' : 'Audio transcription');
+      await expect(card).toContainText(locale === 'zh-CN' ? '转写稿' : 'Transcript');
       await card.click({ button: 'right' });
       const recycle = locale === 'zh-CN' ? '移入回收站' : 'Move to recycle bin';
       await page.getByRole('menuitem', { name: recycle, exact: true }).click();
@@ -494,12 +494,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await card.click({ button: 'right' });
       await page
         .getByRole('menuitem', {
-          name: locale === 'zh-CN' ? '文稿信息' : 'Manuscript details',
+          name: locale === 'zh-CN' ? '转写稿信息' : 'Transcript details',
           exact: true,
         })
         .click();
       const manuscriptInfo = page.getByRole('dialog', {
-        name: locale === 'zh-CN' ? '文稿信息' : 'Manuscript details',
+        name: locale === 'zh-CN' ? '转写稿信息' : 'Transcript details',
         exact: true,
       });
       await manuscriptInfo
@@ -514,16 +514,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '新建文稿' : 'New manuscript',
+          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
           exact: true,
         })
         .click();
       await manuscript
-        .getByLabel(locale === 'zh-CN' ? '文稿名称（必填）' : 'Manuscript name (required)')
+        .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Reuse recording');
       await manuscript
         .getByLabel(
-          locale === 'zh-CN' ? '起始文本层名称（必填）' : 'Starting text layer name (required)',
+          locale === 'zh-CN' ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
       await manuscript
@@ -540,7 +540,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .selectOption({ index: 1 });
       await manuscript
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '创建文稿' : 'Create manuscript',
+          name: locale === 'zh-CN' ? '创建转写稿' : 'Create transcript',
           exact: true,
         })
         .click();

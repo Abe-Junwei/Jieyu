@@ -214,7 +214,7 @@ it('keeps entered values when a failed import reselect is cancelled, then uses a
   const f = fixture();
   await screen.findByLabelText('Source note (required)');
   await waitFor(() =>
-    expect(document.activeElement).toBe(screen.getByLabelText('Manuscript name (required)')),
+    expect(document.activeElement).toBe(screen.getByLabelText('Transcript name (required)')),
   );
   await fill();
   rmSync(join(f.folder, 'source.wav'));

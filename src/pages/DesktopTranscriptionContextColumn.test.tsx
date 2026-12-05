@@ -35,7 +35,7 @@ describe('DesktopTranscriptionContextColumn', () => {
     fireEvent.click(screen.getByRole('button', { name: '层0' }));
 
     expect(screen.getByRole('button', { name: '层0' }).getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: '稿件' }));
+    fireEvent.click(screen.getByRole('button', { name: '转写稿' }));
     expect(screen.getByRole('button', { name: /村口对话/ })).toBeTruthy();
   });
 
@@ -102,7 +102,7 @@ describe('DesktopTranscriptionContextColumn', () => {
       />,
     );
     fireEvent.click(screen.getByRole('checkbox', { name: '汉字转写' }));
-    fireEvent.click(screen.getByRole('radio', { name: '汉字转写 首选' }));
+    fireEvent.click(screen.getByRole('radio', { name: '汉字转写 显示在此层下' }));
     await waitFor(() => expect(screen.getByRole('button', { name: '保存' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
     expect(onSetHosts).toHaveBeenCalledWith(
@@ -206,7 +206,7 @@ describe('DesktopTranscriptionContextColumn', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: /说话人/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /片段/ }));
+    fireEvent.click(screen.getByRole('button', { name: /句段/ }));
     expect(screen.getByText('汉语 · 老人')).toBeTruthy();
     expect(screen.getByText('已不符合')).toBeTruthy();
     const row = screen.getByRole('button', { name: /ŋa/ });
@@ -216,7 +216,9 @@ describe('DesktopTranscriptionContextColumn', () => {
       vi.advanceTimersByTime(400);
     });
     const tooltip = screen.getByRole('tooltip');
-    expect(within(tooltip).getByText('说话人').nextElementSibling?.textContent).toBe('未指派');
+    expect(within(tooltip).getByText('说话人').nextElementSibling?.textContent).toBe(
+      '说话人未指定',
+    );
     expect(within(tooltip).getByText('时间').nextElementSibling?.textContent).toContain(
       '00:00.0–00:01.0',
     );
@@ -225,7 +227,7 @@ describe('DesktopTranscriptionContextColumn', () => {
     expect(sections[1]?.textContent).toContain('汉语老人确信程度确定');
     expect(within(tooltip).getByText('备注').nextElementSibling?.textContent).toBe('无备注');
     expect(tooltip.textContent).not.toContain('未标注');
-    const head = screen.getByRole('button', { name: /片段/ }).closest('.desktop-tx-context__head')!;
+    const head = screen.getByRole('button', { name: /句段/ }).closest('.desktop-tx-context__head')!;
     expect(within(head as HTMLElement).getByText('/2')).toBeTruthy();
     expect(within(head as HTMLElement).getByRole('button', { name: '清除条件' })).toBeTruthy();
     fireEvent.mouseLeave(row.parentElement!);
@@ -286,7 +288,7 @@ describe('DesktopTranscriptionContextColumn', () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /片段/ }));
+    fireEvent.click(screen.getByRole('button', { name: /句段/ }));
     expect(screen.getByRole('button', { name: /plain/ })).toBeTruthy();
     expect(screen.getByText('备注读取失败')).toBeTruthy();
     expect(screen.getByRole('button', { name: '重试' })).toBeTruthy();
