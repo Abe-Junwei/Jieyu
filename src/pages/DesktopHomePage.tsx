@@ -36,7 +36,8 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
     (id: string) => {
       setCreating(false);
       rememberOpenProjectSession(id);
-      void navigate('/desktop-project');
+      // Dashboard's canonical route is /; the legacy redirect remounts this owner.
+      void navigate('/');
     },
     [navigate],
   );

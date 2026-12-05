@@ -88,3 +88,9 @@ depends_on:
 - [x] 新主进程隐藏自测读回时间及非空拒绝；说明并准备完整重启的手测入口，保留用户profile。
 
 验证：隐藏Electron新增视觉断言在旧实现复现8px侧距、选中hover由226变238、图标忙时变淡；修正后中英2用例通过。39项相关Vitest、typecheck、check:changed、docs/workflow、smoke 7/7通过，按钮实际截图与精稿16px回读已核对。复测profile四份包manifest.created均有效；可见窗口尚待用户保存退出后完整重启核对，不将隐藏自测代替该确认。
+
+## 已打开项目菜单统一
+- [x] 移除旧工具入口，已打开项目统一三项，最近项目菜单保留四项。
+- [x] 非当前项目信息先采用正确会话，失败不误开；定向单元/隐藏Electron/类型/门禁通过。
+
+验证：24项相关Vitest通过，包含菜单目标与打开失败保护；隐藏Electron已验证当前三点/其他项目右键菜单一致、切换后信息名称正确，完整原中心流程通过。typecheck、check:changed、architecture、docs/workflow及smoke7/7通过。尚未用户手测验收。

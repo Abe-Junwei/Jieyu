@@ -8,6 +8,7 @@ import { useCallback, useRef, useEffect, useState, useSyncExternalStore } from '
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
+import type { RecentProject } from '../desktop/skeleton/recentProjects';
 import { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
 export function useDesktopProjectSidebarController(
   host: DesktopReadHost,
@@ -69,13 +70,13 @@ export function useDesktopProjectSidebarController(
         new Date().toISOString(),
     });
   }, [overview.data?.project, location.data, recent.entries]);
-  const [info, setInfo] = useState(false);
+  const [infoSession, setInfoSession] = useState<string | null>(null);
   const [path, setPath] = useState<string | null>(null);
   const [pathFailed, setPathFailed] = useState(false);
   const live = useRef(sessionId);
   useEffect(() => {
     live.current = sessionId;
-    setInfo(false);
+    setInfoSession((id) => (id === sessionId ? id : null));
     setPath(null);
     return () => {
       live.current = null;
@@ -88,8 +89,12 @@ export function useDesktopProjectSidebarController(
     openedProjects,
     currentPath: location.data ?? null,
     overview,
-    info,
-    setInfo,
+    info: infoSession !== null && infoSession === sessionId,
+    setInfo: (open: boolean) => setInfoSession(open ? sessionId : null),
+    openInfo: (entry?: RecentProject) => {
+      if (!entry || entry.absolutePath === location.data) setInfoSession(sessionId);
+      else void recent.open(entry, setInfoSession);
+    },
     path,
     setPath,
     pathFailed,

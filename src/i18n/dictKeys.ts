@@ -134,7 +134,6 @@ export const DICT_KEYS = [
   'app.center.noRecent',
   'app.center.chooseProject',
   'app.center.recentMore',
-  'app.center.otherTools',
   'app.workspace.recycleBin',
 
   'app.manuscript.name',

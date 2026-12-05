@@ -154,7 +154,6 @@ export const enUSDictionary = {
   'app.center.noRecent': 'No recent projects',
   'app.center.chooseProject': 'Choose a project to continue',
   'app.center.recentMore': 'Recent projects actions',
-  'app.center.otherTools': 'Other project tools…',
   'app.workspace.recycleBin': 'Recycle bin…',
 
   'app.manuscript.name': 'Manuscript name (required)',

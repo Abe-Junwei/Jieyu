@@ -33,7 +33,7 @@ export function DesktopDashboardProjects({
   title: string;
   onOpened: (id: string) => void;
   onCreate: () => void;
-  onInfo: () => void;
+  onInfo: (entry?: RecentProject) => void;
   onPath: () => void;
 }) {
   const locale = useLocale();
@@ -41,7 +41,7 @@ export function DesktopDashboardProjects({
   const navigate = useNavigate();
   const root = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{
-    entry: RecentProject | null;
+    entry: RecentProject;
     scope: 'recent' | 'opened';
     x: number;
     y: number;
@@ -49,7 +49,7 @@ export function DesktopDashboardProjects({
   const [path, setPath] = useState<RecentProject | null>(null);
   const [remove, setRemove] = useState<RecentProject | null>(null);
   const showMenu = (
-    entry: RecentProject | null,
+    entry: RecentProject,
     target: HTMLElement,
     x?: number,
     y?: number,
@@ -85,12 +85,10 @@ export function DesktopDashboardProjects({
                   : 'app.center.openedMore',
               )}
               onOpen={() => {
-                if (entry.absolutePath === currentPath) void navigate('/desktop-project');
+                if (entry.absolutePath === currentPath) void navigate('/');
                 else void actions.open(entry);
               }}
-              onMenu={(target, x, y) =>
-                showMenu(entry.absolutePath === currentPath ? null : entry, target, x, y, 'opened')
-              }
+              onMenu={(target, x, y) => showMenu(entry, target, x, y, 'opened')}
               onRecover={() => void actions.open(entry)}
             />
           ))}
@@ -121,7 +119,7 @@ export function DesktopDashboardProjects({
               failure={actions.failure(entry)}
               menuLabel={t(locale, 'app.dashboard.more')}
               onOpen={() => {
-                if (entry.absolutePath === currentPath) void navigate('/desktop-project');
+                if (entry.absolutePath === currentPath) void navigate('/');
                 else void actions.open(entry);
               }}
               onMenu={(target, x, y) => showMenu(entry, target, x, y)}
@@ -184,41 +182,39 @@ export function DesktopDashboardProjects({
           x={menu.x}
           y={menu.y}
           onClose={() => setMenu(null)}
-          items={
-            menu.entry
+          items={[
+            {
+              label: t(locale, 'app.dashboard.open'),
+              onClick: () => {
+                if (menu.entry.absolutePath === currentPath) void navigate('/');
+                else void actions.open(menu.entry);
+              },
+            },
+            ...(menu.scope === 'opened'
+              ? [{ label: t(locale, 'app.workspace.info'), onClick: () => onInfo(menu.entry) }]
+              : [
+                  {
+                    label: t(locale, 'app.dashboard.relocate'),
+                    onClick: () => void actions.relocate(menu.entry),
+                  },
+                ]),
+            {
+              label: t(locale, 'app.dashboard.path'),
+              onClick: () => {
+                if (menu.entry.absolutePath === currentPath) onPath();
+                else setPath(menu.entry);
+              },
+            },
+            ...(menu.scope === 'recent'
               ? [
                   {
-                    label: t(locale, 'app.dashboard.open'),
-                    onClick: () => void actions.open(menu.entry!),
-                  },
-                  ...(menu.scope === 'recent'
-                    ? [
-                        {
-                          label: t(locale, 'app.dashboard.relocate'),
-                          onClick: () => void actions.relocate(menu.entry!),
-                        },
-                      ]
-                    : []),
-                  { label: t(locale, 'app.dashboard.path'), onClick: () => setPath(menu.entry) },
-                  ...(menu.scope === 'recent'
-                    ? [
-                        {
-                          label: t(locale, 'app.dashboard.remove'),
-                          separatorBefore: true,
-                          onClick: () => setRemove(menu.entry),
-                        },
-                      ]
-                    : []),
-                ]
-              : [
-                  { label: t(locale, 'app.workspace.info'), onClick: onInfo },
-                  { label: t(locale, 'app.dashboard.path'), onClick: onPath },
-                  {
-                    label: t(locale, 'app.center.otherTools'),
-                    onClick: () => void navigate('/desktop-project?manage=1'),
+                    label: t(locale, 'app.dashboard.remove'),
+                    separatorBefore: true,
+                    onClick: () => setRemove(menu.entry),
                   },
                 ]
-          }
+              : []),
+          ]}
         />
       )}
       <ModalPanel

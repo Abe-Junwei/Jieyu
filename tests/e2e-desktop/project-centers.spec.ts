@@ -70,6 +70,31 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     await addThenDelete(page, 'Deleted from A');
     await createProject(page, app, parent, 'Center B');
     await expect(page.locator('.dashboard-current-project .dashboard-project-row')).toHaveCount(2);
+    await page
+      .getByRole('button', { name: 'Current project actions Center B', exact: true })
+      .click();
+    const openedMenu = ['Open', 'Project details', 'View saved location…'];
+    await expect(page.getByRole('menuitem')).toHaveText(openedMenu);
+    await page.screenshot({ path: info.outputPath('current-project-menu.png') });
+    await page.keyboard.press('Escape');
+    const otherRow = page
+      .locator('.dashboard-current-project .dashboard-project-row')
+      .filter({ has: page.getByRole('button', { name: 'Center A', exact: true }) });
+    await otherRow.click({ button: 'right' });
+    await expect(page.getByRole('menuitem')).toHaveText(openedMenu);
+    await page.screenshot({ path: info.outputPath('other-project-menu.png') });
+    await page.getByRole('menuitem', { name: 'Project details', exact: true }).click();
+    const projectInfo = page.getByRole('dialog');
+    await expect(projectInfo.getByLabel('Name (required)', { exact: true })).toHaveValue(
+      'Center A',
+    );
+    await expect(page.getByRole('heading', { name: 'Center A', exact: true })).toBeVisible();
+    await projectInfo.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page
+      .locator('.dashboard-current-project')
+      .getByRole('button', { name: 'Center B', exact: true })
+      .click();
+    await expect(page.getByRole('heading', { name: 'Center B', exact: true })).toBeVisible();
     await addThenDelete(page, 'Deleted from B');
     await app.close();
     app = await launch('centers-reopened', profile);

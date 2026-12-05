@@ -59,3 +59,65 @@ for (const fail of [false, true]) {
     );
   });
 }
+
+for (const fail of [false, true]) {
+  it(`opens information only for the selected project's adopted session, open failure=${fail}`, async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const opened: string[] = [];
+    const target = {
+      projectId: 'other',
+      absolutePath: '/field/other',
+      displayTitle: { und: 'Other' },
+      lastOpenedAt: '2026-12-05T00:00:00Z',
+    };
+    const host: DesktopReadHost = {
+      projectReadEnabled: true,
+      chooseDesktopFolder: async () => ({ cancelled: true }),
+      desktopMediaUrl: async () => ({ url: '' }),
+      listRecentProjects: async () => ({ status: 'ok', entries: [] }),
+      openRecentProject: async () => {
+        if (fail) throw new Error('busy');
+        return { sessionId: 'other-session' };
+      },
+      desktopCall: async (id, method) =>
+        method === 'project.location'
+          ? id === 'current-session'
+            ? '/field/current'
+            : target.absolutePath
+          : { project: { id, title: { und: id } } },
+    };
+    const onOpened = (id: string) => {
+      opened.push(id);
+    };
+    const { result, rerender } = renderHook(
+      ({ sessionId }) => useDesktopProjectSidebarController(host, sessionId, onOpened),
+      {
+        initialProps: { sessionId: 'current-session' },
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>
+            <LocaleProvider locale="en-US">
+              <ToastProvider>{children}</ToastProvider>
+            </LocaleProvider>
+          </QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.recent.busy).toBe(false));
+    await waitFor(() => expect(result.current.currentPath).toBe('/field/current'));
+    act(() => result.current.openInfo(target));
+    expect(result.current.info).toBe(false);
+    await waitFor(() => expect(result.current.recent.busy).toBe(false));
+    if (fail) {
+      expect(opened).toEqual([]);
+      expect(result.current.info).toBe(false);
+      expect(result.current.currentPath).toBe('/field/current');
+    } else {
+      expect(opened).toEqual(['other-session']);
+      rerender({ sessionId: 'other-session' });
+      await waitFor(() => expect(result.current.info).toBe(true));
+      expect(result.current.currentPath).toBe(target.absolutePath);
+      act(() => result.current.setInfo(false));
+      expect(result.current.info).toBe(false);
+    }
+  });
+}

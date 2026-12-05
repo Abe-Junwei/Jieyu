@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { ToastProvider } from '../contexts/ToastContext';
@@ -179,4 +179,56 @@ it('adopts the existing host session on renderer reload', async () => {
     (id) => adopted.push(id),
   );
   await waitFor(() => expect(adopted).toEqual(['live']));
+});
+
+it('uses one opened-project menu for current and other projects and targets information correctly', async () => {
+  const other = {
+    ...entry,
+    projectId: 'other',
+    absolutePath: path.join(root, 'other'),
+    displayTitle: { und: 'Other project' },
+  };
+  const api = host();
+  const onInfo = vi.fn();
+  const opened = () => undefined;
+  function OpenedProjects() {
+    const actions = useDesktopRecentProjectsController(api, opened, false);
+    return (
+      <DesktopDashboardProjects
+        host={api}
+        actions={actions}
+        projectId={entry.projectId}
+        currentPath={entry.absolutePath}
+        openedProjects={[entry, other]}
+        title="Field notes"
+        onOpened={() => undefined}
+        onCreate={() => undefined}
+        onInfo={onInfo}
+        onPath={() => undefined}
+      />
+    );
+  }
+  render(
+    <LocaleProvider locale="en-US">
+      <ToastProvider>
+        <MemoryRouter>
+          <OpenedProjects />
+        </MemoryRouter>
+      </ToastProvider>
+    </LocaleProvider>,
+  );
+  const current = await screen.findByRole('button', {
+    name: 'Current project actions Field notes',
+  });
+  await waitFor(() => expect(current).toBeEnabled());
+  fireEvent.click(current);
+  const expected = ['Open', 'Project details', 'View saved location…'];
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(expected);
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+  fireEvent.contextMenu(
+    screen.getByRole('button', { name: 'Other project' }).closest('.dashboard-project-row')!,
+  );
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(expected);
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Project details' }));
+  expect(onInfo).toHaveBeenCalledWith(other);
 });

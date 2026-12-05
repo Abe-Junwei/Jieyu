@@ -139,7 +139,6 @@ export const zhCNDictionary = {
   'app.center.noRecent': '暂无最近项目',
   'app.center.chooseProject': '选择一个项目继续',
   'app.center.recentMore': '最近项目更多操作',
-  'app.center.otherTools': '其他项目工具…',
   'app.workspace.recycleBin': '回收站…',
 
   'app.manuscript.name': '文稿名称（必填）',

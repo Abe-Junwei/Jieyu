@@ -36,7 +36,7 @@ export function DesktopProjectSidebar({
         title={project ? dashboardTitle(project.title, locale) : ''}
         onOpened={onOpened}
         onCreate={onCreate}
-        onInfo={() => model.setInfo(true)}
+        onInfo={model.openInfo}
         onPath={() => void model.openPath()}
       />
     ),
