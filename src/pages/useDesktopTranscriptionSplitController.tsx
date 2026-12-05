@@ -147,6 +147,7 @@ export function useDesktopTranscriptionSplitController(input: {
         throw new Error('text save incomplete');
       const preview = (await desktopCall(sessionId, 'units.splitPreview', {
         unitId,
+        ...(timeMs === null ? {} : { time: timeMs }),
       })) as SplitTextPreview | null;
       if (
         `${live.current.sessionId}/${live.current.textLayerId}/${live.current.viewRevision}` !==

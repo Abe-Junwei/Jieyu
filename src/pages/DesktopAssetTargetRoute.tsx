@@ -53,6 +53,7 @@ export function DesktopAssetTargetRoute({
     if (target?.available && target.manuscriptId && target.layerId) {
       void navigate(
         `/transcription?${new URLSearchParams({ manuscriptId: target.manuscriptId, layerId: target.layerId, unitId: targetId })}`,
+        { replace: true },
       );
     } else {
       const next = new URLSearchParams(search);

@@ -164,7 +164,9 @@ export async function purgeProjectAsset(
   isCurrent: () => boolean,
 ): Promise<AssetPurgeResult> {
   if (db.inTransaction) throw new Error('asset purge requires the outermost transaction');
-  let prepared: AssetContentFile | undefined;
+  let prepared:
+    | { file: AssetContentFile; absolute: string; stamp: string; rootId: string; parentId: string }
+    | undefined;
   const initial = withEditReceipt<AssetPurgeResult>(
     db,
     {
@@ -180,24 +182,23 @@ export async function purgeProjectAsset(
         return { assetId: input.assetId, state: 'purged', fileRemoved: false };
       }
       if (trash === undefined) throw new Error('desktop trash unavailable');
+      try {
+        const absolute = managedAssetPath(folder, file.relpath);
+        const stamp = assetFileStamp(absolute);
+        const rootId = directoryId(realpathSync(folder));
+        const parentId = directoryId(path.dirname(absolute));
+        if (hashAssetFileSync(absolute) !== file.sha256 || assetFileStamp(absolute) !== stamp)
+          return { assetId: input.assetId, state: 'failed', fileRemoved: false };
+        prepared = { file, absolute, stamp, rootId, parentId };
+      } catch {
+        return { assetId: input.assetId, state: 'failed', fileRemoved: false };
+      }
       markFile(db, file, input, 'unknown');
-      prepared = file;
       return { assetId: input.assetId, state: 'unknown', fileRemoved: false };
     },
   );
   if (prepared === undefined) return initial;
-  const file = prepared;
-  let absolute: string, stamp: string, rootId: string, parentId: string;
-  try {
-    absolute = managedAssetPath(folder, file.relpath);
-    stamp = assetFileStamp(absolute);
-    rootId = directoryId(realpathSync(folder));
-    parentId = directoryId(path.dirname(absolute));
-    if (hashAssetFileSync(absolute) !== file.sha256 || assetFileStamp(absolute) !== stamp)
-      return initial;
-  } catch {
-    return initial;
-  }
+  const { file, absolute, stamp, rootId, parentId } = prepared;
   let outcome: 'moved' | 'unknown' | 'failed';
   try {
     outcome = await trash!(absolute);

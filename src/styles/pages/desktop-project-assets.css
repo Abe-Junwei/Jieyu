@@ -82,6 +82,7 @@
 }
 .desktop-asset-dialog:is(.panel-design-match) .creation-dialog-body {
   gap: 12px;
+  overflow-wrap: anywhere;
 }
 .desktop-asset-image {
   display: block;

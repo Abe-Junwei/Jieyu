@@ -156,7 +156,7 @@ export function mergePreview(
   const timed = sources.every((side) => side.unit.start_ms !== null && side.unit.end_ms !== null);
   return {
     unitIds: ids,
-    assetUses: unitAssetUses(db, ids, false),
+    assetUses: unitAssetUses(db, ids),
     keepId: earlier.unit.id,
     removeId: later.unit.id,
     gapMs: timed

@@ -1,4 +1,9 @@
-import { exportDesktopJym, importDesktopJym } from './projectExchange';
+import {
+  exportDesktopJym,
+  exportDesktopManuscriptJyt,
+  importDesktopJym,
+  importDesktopJyt,
+} from './projectExchange';
 import { openProject } from './openProject';
 import { assetBytesHash, publishManagedBytes } from './projectAssetFiles';
 import { createMedia } from './media';
@@ -388,6 +393,37 @@ it('restores newly confirmed standalone information and file bytes from a full p
       .prepare('SELECT relpath FROM attachment_files WHERE id=?')
       .get(saved.asset.file_id) as { relpath: string };
     expect(readFileSync(join(restoredFolder, file.relpath), 'utf8')).toBe('confirmed bytes');
+  } finally {
+    restored.close();
+  }
+});
+
+it('preserves a single-manuscript asset receipt through the selected JYT roundtrip', async () => {
+  const f = await fixture();
+  const manuscript = callDesktopFixture(f.sessionId, 'manuscripts.create', {
+    title: { und: 'Host' },
+  }) as { id: string };
+  declareFixtureRoles(f.db);
+  const input = {
+    ...f.input,
+    association: { target: { kind: 'manuscript', id: manuscript.id }, information: {} },
+  };
+  const saved = f.call<AssetSnapshot>('assets.import', input);
+  const destination = mkdtempSync(join(tmpdir(), 'jieyu-selected-asset-receipt-'));
+  roots.push(destination);
+  importDesktopJyt(destination, exportDesktopManuscriptJyt(f.db, [manuscript.id]));
+  const restored = openProject(destination);
+  try {
+    expect(
+      restored.db
+        .prepare('SELECT asset_id FROM project_asset_links WHERE id=?')
+        .get(saved.links[0]!.id),
+    ).toEqual({ asset_id: saved.asset.id });
+    expect(
+      restored.db
+        .prepare('SELECT manuscript_id FROM edit_receipts WHERE operation_id=?')
+        .get(input.operationId),
+    ).toEqual({ manuscript_id: manuscript.id });
   } finally {
     restored.close();
   }

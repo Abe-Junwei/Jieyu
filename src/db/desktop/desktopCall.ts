@@ -994,7 +994,8 @@ const operationHandlers = {
     },
   },
   'units.splitPreview': {
-    run: (ctx: ContractCtx, input: { unitId: string }) => splitTextPreview(ctx.db, input.unitId),
+    run: (ctx: ContractCtx, input: { unitId: string; time?: number }) =>
+      splitTextPreview(ctx.db, input.unitId, input.time),
   },
   'units.split': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.split']['check']>) => {
