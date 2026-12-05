@@ -49,14 +49,12 @@ export async function rememberCurrentProject(
   if (identity === null) throw new Error('project is missing');
   // The typed business read is async; reject a switch while that read was pending.
   desktopSessionFolder(sessionId);
-  await store
-    .registry()
-    .remember({
-      projectId: identity.id,
-      absolutePath: folder,
-      displayTitle: identity.title,
-      lastOpenedAt: new Date().toISOString(),
-    });
+  await store.registry().remember({
+    projectId: identity.id,
+    absolutePath: folder,
+    displayTitle: identity.title,
+    lastOpenedAt: new Date().toISOString(),
+  });
   return {
     status: 'ok',
     entries: refreshOnly
@@ -202,9 +200,10 @@ export function registerRecentProjectsHost(
         throw new Error('project session changed');
     };
     assertCurrent();
-    const entry = (await store.list()).find(
-      (row) => row.projectId === projectId && row.absolutePath === absolutePath,
-    );
+    const matches = (row: RecentProject) =>
+      row.projectId === projectId && row.absolutePath === absolutePath;
+    const entry =
+      (await store.list()).find(matches) ?? (await store.registry().list()).find(matches);
     if (!entry) throw new Error('recent project is missing');
     assertCurrent();
     const opened = openPreparedDesktopSession(

@@ -161,6 +161,15 @@ export function isCurrentDesktopBackup(bytes: Uint8Array, expectedProjectId?: st
   }
 }
 
+export function desktopBackupCreatedAt(bytes: Uint8Array): string | null {
+  const files = unzipSync(bytes, { filter: (file) => file.name === MANIFEST_PATH });
+  const raw = files[MANIFEST_PATH];
+  if (!raw) return null;
+  const manifest = parseJson(raw);
+  const created = isRecord(manifest) ? manifest.created : undefined;
+  return typeof created === 'string' && Number.isFinite(Date.parse(created)) ? created : null;
+}
+
 export function importDesktopJyt(folder: string, bytes: Uint8Array): void {
   installPackage(folder, bytes, 'jyt');
 }

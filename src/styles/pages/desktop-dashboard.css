@@ -292,20 +292,11 @@
 .dashboard-project-row {
   position: relative;
   min-height: 60px;
-  padding: 12px 40px 12px 12px;
+  padding: 0;
   border-radius: 4px;
 }
 .dashboard-project-row.is-current {
   background: var(--gray-5);
-}
-.dashboard-project-row.is-current::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--brand-solid);
 }
 .dashboard-project-row:hover {
   background: var(--gray-4);
@@ -315,11 +306,16 @@
   font-size: calc(12px * var(--ui-font-scale, 1));
   line-height: calc(18px * var(--ui-font-scale, 1));
   color: var(--text-muted);
-  margin-top: 8px;
+  margin-top: 4px;
 }
 .dashboard-project-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 72px;
   border: 0;
-  padding: 0;
+  padding: 12px 40px 12px 12px;
   background: transparent;
   color: var(--text-primary);
   font: inherit;
@@ -351,7 +347,7 @@
   padding: 24px 24px 0;
   border-bottom: 0;
 }
-.dashboard-dialog:is(.panel-design-match) > .dialog-header > .dialog-shell__title {
+.dashboard-dialog:is(.panel-design-match) > .dialog-header > .dashboard-dialog-title {
   font-size: calc(16px * var(--ui-font-scale, 1));
   line-height: calc(24px * var(--ui-font-scale, 1));
 }
@@ -433,7 +429,8 @@
 .dashboard-current-project {
   min-height: 0;
   flex: 1 1 42%;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 .dashboard-recent-section {
   flex: 1 1 50%;
@@ -464,4 +461,27 @@
 }
 .dashboard-recycle-feedback {
   padding-block: 12px;
+}
+
+.dashboard-current-project > h2 {
+  margin: 4px 12px 12px;
+  color: var(--text-muted);
+  font-size: var(--type-code-time-size);
+  line-height: var(--type-code-time-line);
+}
+.dashboard-project-list:has(> .dashboard-project-empty) {
+  display: grid;
+  place-items: center;
+}
+.dashboard-project-empty {
+  margin: 0;
+  padding: 16px;
+  color: color-mix(in srgb, var(--text-muted) 88%, var(--gray-3));
+  text-align: center;
+}
+.dashboard-project-actions {
+  border-top: 1px solid var(--border-soft);
+}
+.dashboard-project-failure {
+  padding: 0 12px 12px;
 }

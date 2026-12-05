@@ -95,3 +95,20 @@ depends_on:
 ## 6. 本次验证限度
 
 P1–P4已落代码：作用域错误清理、冲突外部读回事件、建段静默成功、同名未提交拒绝、正字法按选择登记、窄窗会话切换收起。定向Vitest曾通过96项及后续62项；typecheck通过。新增真实Electron先复现切换后浮层残留，修复后1项通过（7秒），覆盖校验纠正、正字法重开补选、同名更名重试和800宽单击切回／焦点。新全局中心原生桌面跨项目恢复用例通过，覆盖A会话及库字节不变、B恢复读回、移除最近后仍登记、副本显式打开与重启；人工复测及完整CI仍未完成。
+
+## 7. 用户复测第二轮实施对照
+
+用户2026-12-05批准复测修订精稿并授权本轮待修项统一实施。Pixso MCP已读取198:97及以下整页/状态；不使用旧单项目稿替代。
+
+| 精稿 | 落位 | 验证 |
+| --- | --- | --- |
+| 198:97 / 198:1 侧栏多项目及双向居中空态 | DesktopDashboardProjects / useDesktopProjectSidebarController / openProjectSession | 完整行点击、两项目来回切换、跨转写路由保留、本机recent移除不影响已打开定位 |
+| 198:239 / 198:410 / 198:584 / 198:741 回收双视图、空态与筛选 | DesktopProjectCenterPage / desktop-project-center.css | 筛选/卡片列表一致，未连接非空，恢复正文读回 |
+| 198:900 / 198:1069 备份双视图 | ProjectCenterHost / dailyBackup / CenterPage | 项目名标题、包manifest.created真实时间、同名路径不同 |
+| 198:1244 / 198:1422 / 198:1604 / 198:1786 恢复结果/确认/非空拒绝 | ProjectCenterHost / center controller / CenterPage | 非空先红后绿、原目录字节不变、纠正恢复并打开独立副本 |
+
+成熟方案适配：桌面Chromium支持[customizable select](https://developer.chrome.com/blog/a-customizable-select)，使用appearance:base-select与::picker(select)统一控件及顶层候选外观，保留原生值、标签、键盘及既有selectOption测试；相较新写ARIA选择器避免重复实现[APG键盘语义](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)。通过@supports检测，旧环境保留可操作原生控件。不加依赖，不新增格式/迁移。
+
+已打开项目只是本窗口已授权定位的renderer读模型，当前写会话仍唯一；打开回收副本后同ID不同路径不可合并。会话权威和锁仍在host，打开已登记定位不从界面接受任意路径。
+
+自测补充：customizable select的键盘Esc仍会冒泡，公共useFocusTrap在select:open时让原生候选先处理，保留父表单；实际Electron先失败再回归。模态Toast滑入12px会暂时吃掉操作栏间距，模态内改原位淡入，普通全局Toast沿既有动画。

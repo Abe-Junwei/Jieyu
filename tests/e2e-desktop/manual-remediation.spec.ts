@@ -124,7 +124,10 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     ).toBeVisible();
     await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(800, 700));
     await page.getByRole('button', { name: 'Expand feature panel', exact: true }).click();
-    await page.getByRole('button', { name: 'Karang original', exact: true }).click();
+    await page
+      .locator('.dashboard-recent-section .dashboard-project-row')
+      .filter({ has: page.getByRole('button', { name: 'Karang original', exact: true }) })
+      .click({ position: { x: 160, y: 46 } });
     await expect(page.getByRole('heading', { name: 'Karang original', exact: true })).toBeVisible();
     await expect(page.locator('.app-side-pane[aria-modal="true"]')).toHaveCount(0);
     await expect(

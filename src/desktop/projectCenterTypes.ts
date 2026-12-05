@@ -4,6 +4,7 @@ export type CenterItem = {
   kind: RecycleKind | 'backup';
   title: Record<string, string>;
   retainUntil: string | null;
+  createdAt?: string | null;
 };
 export type CenterProject = {
   key: string;
@@ -29,5 +30,6 @@ export type ProjectCenterResult =
   | { status: 'listed'; snapshot: CenterSnapshot }
   | { status: 'done'; affectedSessionId?: string }
   | { status: 'cancelled' }
+  | { status: 'rejected'; reason: 'destination-not-empty'; folder: string }
   | { status: 'restored'; token: string; folder: string }
   | { status: 'opened'; sessionId: string };

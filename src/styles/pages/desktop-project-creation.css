@@ -194,9 +194,11 @@
   line-height: var(--type-code-time-line);
   color: var(--text-muted);
 }
-.creation-language-popover .creation-register {
-  width: 100%;
-  margin-top: 4px;
+.creation-candidate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
   border-top: 1px solid var(--border-soft);
 }
 .creation-full-path {
@@ -372,7 +374,12 @@
 }
 .desktop-creation-dialog:is(.panel-design-match) .transcription-toast {
   min-width: 0;
-  max-width: none;
+  max-width: 480px;
+  width: 100%;
   font-size: calc(15px * var(--ui-font-scale, 1));
   line-height: var(--type-body-reg-line);
+}
+
+.desktop-creation-dialog:is(.panel-design-match) .dialog-field select {
+  width: 100%;
 }

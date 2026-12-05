@@ -30,6 +30,7 @@ export function DesktopProjectSidebar({
       <DesktopDashboardProjects
         host={host}
         actions={model.recent}
+        openedProjects={model.openedProjects}
         currentPath={model.currentPath}
         projectId={project?.id ?? ''}
         title={project ? dashboardTitle(project.title, locale) : ''}
@@ -58,6 +59,7 @@ export function DesktopProjectSidebar({
         title={t(locale, 'app.dashboard.path')}
         closeLabel={t(locale, 'app.dashboard.close')}
         className="dashboard-dialog"
+        titleClassName="dashboard-dialog-title"
         footer={
           <PanelButton onClick={model.closePath}>{t(locale, 'app.dashboard.done')}</PanelButton>
         }

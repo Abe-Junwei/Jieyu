@@ -1,0 +1,49 @@
+/* Chromium's customizable select keeps native semantics while using the house picker. */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]):not([size]) {
+    justify-content: space-between;
+  }
+  select:not([multiple]):not([size])::picker(select) {
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 4px;
+    background: var(--surface-panel);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-popover);
+    min-width: anchor-size(width);
+    max-height: min(320px, 60dvh);
+    overflow-y: auto;
+    font: inherit;
+  }
+  select:not([multiple]):not([size]) option {
+    min-height: 32px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus {
+    background: var(--gray-3);
+  }
+  select:not([multiple]):not([size]) option:checked {
+    background: var(--brand-tint);
+    color: var(--text-primary);
+  }
+  select:not([multiple]):not([size])::picker-icon {
+    color: var(--text-primary);
+    content: '';
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    align-self: center;
+    margin-inline-start: auto;
+    margin-inline-end: 2px;
+  }
+}

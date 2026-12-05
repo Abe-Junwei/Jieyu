@@ -218,18 +218,19 @@ export function DesktopManuscriptLanguages({
           {!search.busy && !search.failed && search.entries.length === 0 && (
             <p className="creation-hint">{t(locale, 'app.creation.empty')}</p>
           )}
-          {!search.busy && !search.failed && search.next !== null && (
-            <PanelButton onClick={() => void search.more()}>
-              {t(locale, 'app.creation.more')}
+          <div className="creation-candidate-actions">
+            {!search.busy && !search.failed && search.next !== null && (
+              <PanelButton onClick={() => void search.more()}>
+                {t(locale, 'app.creation.more')}
+              </PanelButton>
+            )}
+            <PanelButton
+              disabled={search.busy || search.failed}
+              onClick={() => setRegistering(true)}
+            >
+              {t(locale, 'app.creation.register')}
             </PanelButton>
-          )}
-          <PanelButton
-            variant="ghost"
-            disabled={search.busy || search.failed}
-            onClick={() => setRegistering(true)}
-          >
-            {t(locale, 'app.creation.register')}
-          </PanelButton>
+          </div>
           <p className="creation-hint">{t(locale, 'app.metadata.languageHint')}</p>
         </div>
       </ModalPanel>

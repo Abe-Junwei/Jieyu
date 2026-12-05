@@ -1,0 +1,148 @@
+import { test, expect } from '@playwright/test';
+import { realpathSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { launch, stubFolderDialog } from './project-flow.fixtures';
+
+test('1d-1 retest refinement Chinese empty alignment house selects and copied project identity', async ({}, info) => {
+  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+  test.setTimeout(100_000);
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-r2-ui-')));
+  const parent = join(root, 'projects');
+  mkdirSync(parent);
+  const app = await launch('r2-ui', join(root, 'profile'), undefined, undefined, 'zh-CN');
+  try {
+    const page = await app.firstWindow();
+    await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
+    // desktop-selector-locale: zh-CN retest of the approved sidebar and feedback layout.
+    const emptyTexts = ['尚未打开项目', '暂无最近项目'];
+    for (const label of emptyTexts) {
+      const item = page.locator('.dashboard-project-empty').filter({ hasText: label });
+      await expect(item).toBeVisible();
+      const delta = await item.evaluate((n) => {
+        const a = n.getBoundingClientRect();
+        const b = n.parentElement!.getBoundingClientRect();
+        return {
+          x: Math.abs(a.x + a.width / 2 - b.x - b.width / 2),
+          y: Math.abs(a.y + a.height / 2 - b.y - b.height / 2),
+        };
+      });
+      expect(delta.x).toBeLessThan(1);
+      expect(delta.y).toBeLessThan(1);
+    }
+    await page.screenshot({ path: info.outputPath('sidebar-empty-zh.png') });
+    // desktop-selector-locale: zh-CN form feedback and design-system picker coverage.
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page
+      .locator('.dashboard-project-actions')
+      .getByRole('button', { name: '新建项目', exact: true })
+      .click();
+    await expect(page.locator('.transcription-toast')).toHaveCount(0);
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page.getByRole('button', { name: '创建项目', exact: true }).click();
+    const toast = page.locator('.transcription-toast');
+    await expect(toast).toBeVisible();
+    const geometry = await toast.evaluate((n) => {
+      const a = n.getBoundingClientRect();
+      const modal = n.closest('[role=dialog]')!;
+      const b = modal.querySelector('.creation-dialog-footer')!.getBoundingClientRect();
+      const c = modal.getBoundingClientRect();
+      return {
+        width: a.width,
+        gap: b.top - a.bottom,
+        center: Math.abs(a.x + a.width / 2 - c.x - c.width / 2),
+      };
+    });
+    expect(geometry.width).toBeLessThanOrEqual(480);
+    expect(geometry.center).toBeLessThan(1);
+    expect(geometry.gap).toBeCloseTo(12, 0);
+    await toast.evaluate(async (n) => {
+      await Promise.all(n.getAnimations().map((a) => a.finished));
+    });
+    await page.screenshot({ path: info.outputPath('toast-slot-zh.png') });
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page.getByLabel('项目名称（必填）', { exact: true }).fill('Karang retest');
+    await expect(toast).toHaveCount(0);
+    await stubFolderDialog(app, parent);
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page.getByRole('button', { name: '选择位置…', exact: true }).click();
+    for (const name of ['对象语言（至少一种）', '工作语言（至少一种）']) {
+      const input = page.getByRole('combobox', { name, exact: true });
+      await input.click();
+      const actions = page.locator('.creation-candidate-actions').filter({ visible: true });
+      // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+      const register = actions.getByRole('button', { name: '登记新语言…', exact: true });
+      // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+      const more = actions.getByRole('button', { name: /加载更多/ });
+      if (await more.count()) {
+        const a = await register.boundingBox();
+        const b = await more.boundingBox();
+        expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
+        expect(await register.getAttribute('class')).toBe(await more.getAttribute('class'));
+      }
+      await input.fill('eng');
+      // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+      await page.getByRole('option', { name: '英语', exact: true }).click();
+      await input.press('Escape');
+    }
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page.getByRole('button', { name: '创建项目', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Karang retest', exact: true })).toBeVisible();
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page.getByRole('button', { name: '新建文稿', exact: true }).click();
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    const select = page.getByLabel('默认语言（必选一种）', { exact: true });
+    await expect(select).toHaveCSS('appearance', 'base-select');
+    const selectedValue = await select.inputValue();
+    await select.click();
+    await expect(select).toHaveJSProperty('value', selectedValue);
+    await page.screenshot({ path: info.outputPath('default-language-picker-zh.png') });
+    await select.press('Escape');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(select).toHaveValue(selectedValue);
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page.getByRole('dialog').getByRole('button', { name: '取消', exact: true }).click();
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page.getByRole('button', { name: '备份中心', exact: true }).click();
+    await expect(page.locator('.project-center-item h2')).toHaveText('Karang retest');
+    const originalTime = await page.locator('.project-center-card-meta').innerText();
+    expect(originalTime).toMatch(/\d{1,2}:\d{2}:\d{2}/);
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page
+      .locator('.project-center-item')
+      .getByRole('button', { name: '恢复…', exact: true })
+      .click();
+    const destination = join(root, 'restored-copy');
+    mkdirSync(destination);
+    await stubFolderDialog(app, destination);
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: '选择空文件夹…', exact: true })
+      .click();
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await expect(page.getByRole('heading', { name: '备份已恢复，副本已准备好' })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('backup-success-zh.png') });
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page.getByRole('button', { name: '打开恢复副本', exact: true }).click();
+    await expect(page.locator('.dashboard-current-project .dashboard-project-row')).toHaveCount(2);
+    await expect(page.locator('.dashboard-current-project')).toContainText('恢复副本');
+    await expect(page.locator('.dashboard-current-project')).toContainText('restored-copy');
+    await page.screenshot({ path: info.outputPath('same-name-projects-zh.png') });
+    const original = page
+      .locator('.dashboard-current-project .dashboard-project-row')
+      .filter({ hasText: 'projects / Karang retest' });
+    await original.getByRole('button', { name: 'Karang retest', exact: true }).press('Enter');
+    await expect(page.locator('.dashboard-current-project .is-current')).toContainText(
+      'projects / Karang retest',
+    );
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await page.getByRole('button', { name: '回收站', exact: true }).click();
+    // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
+    await expect(page.getByRole('heading', { name: '回收站是空的', exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('recycle-all-empty-zh.png') });
+  } finally {
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

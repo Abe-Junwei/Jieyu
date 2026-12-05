@@ -1,5 +1,10 @@
+import {
+  readOpenedProjects,
+  subscribeOpenedProjects,
+  rememberOpenedProject,
+} from '../desktop/openProjectSession';
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, useSyncExternalStore } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
@@ -26,6 +31,19 @@ export function useDesktopProjectSidebarController(
     queryFn: () =>
       createDesktopClient({ desktopCall: host.desktopCall }).getProjectLocation(sessionId!),
   });
+  const openedProjects = useSyncExternalStore(subscribeOpenedProjects, readOpenedProjects);
+  useEffect(() => {
+    const project = overview.data?.project;
+    if (!project || !location.data) return;
+    rememberOpenedProject({
+      projectId: project.id,
+      absolutePath: location.data,
+      displayTitle: project.title,
+      lastOpenedAt:
+        recent.entries.find((entry) => entry.absolutePath === location.data)?.lastOpenedAt ??
+        new Date().toISOString(),
+    });
+  }, [overview.data?.project, location.data, recent.entries]);
   const [info, setInfo] = useState(false);
   const [path, setPath] = useState<string | null>(null);
   const [pathFailed, setPathFailed] = useState(false);
@@ -40,6 +58,7 @@ export function useDesktopProjectSidebarController(
   }, [sessionId]);
   return {
     recent,
+    openedProjects,
     currentPath: location.data ?? null,
     overview,
     info,

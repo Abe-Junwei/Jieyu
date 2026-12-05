@@ -235,3 +235,34 @@ it('does not list or restore a snapshot carrying another registered project iden
     }),
   ).rejects.toThrow('backup is missing');
 });
+
+it('rejects a nonempty restore target before writing and allows a corrected target', async () => {
+  const x = await setup();
+  const b = x.entries[1]!;
+  const backup = (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(b))!
+    .backups[0]!;
+  const occupied = join(x.root, 'occupied');
+  mkdirSync(occupied);
+  copyFileSync(join(b.absolutePath, 'project.sqlite'), join(occupied, 'keep.sqlite'));
+  const original = readFileSync(join(occupied, 'keep.sqlite'));
+  x.choose(occupied);
+  const request = {
+    action: 'restore-backup',
+    projectKey: centerProjectKey(b),
+    backupId: backup.id,
+  } as const;
+  await expect(x.host.run(1, request)).resolves.toEqual({
+    status: 'rejected',
+    reason: 'destination-not-empty',
+    folder: occupied,
+  });
+  expect(readFileSync(join(occupied, 'keep.sqlite'))).toEqual(original);
+  expect((await x.snapshot()).lastRestore).toBeUndefined();
+  const empty = join(x.root, 'corrected');
+  mkdirSync(empty);
+  x.choose(empty);
+  expect((await x.host.run(1, request)).status).toBe('restored');
+  resetDesktopSessions();
+  const session = openPreparedDesktopSession(empty, [empty]);
+  expect(requireDesktopSession(session.sessionId).manuscripts.get(b.manuscriptId)).not.toBeNull();
+});

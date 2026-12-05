@@ -2,7 +2,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { RecentProjectsStore, type RecentProject } from './skeleton/recentProjects';
 import { projectBackupDir, projectBackupKey } from './skeleton/userDataLayout';
-import { listDailyBackupDays, restoreDailyBackup } from '../db/desktop/dailyBackup';
+import {
+  listDailyBackupDays,
+  restoreDailyBackup,
+  dailyBackupCreatedAt,
+} from '../db/desktop/dailyBackup';
 import { readProjectCenter, restoreProjectCenterItem } from '../db/desktop/projectCenterAccess';
 import { liveDesktopSession } from '../db/desktop/projectSession';
 import type {
@@ -89,6 +93,7 @@ export class ProjectCenterHost {
         kind: 'backup' as const,
         title: { und: day },
         retainUntil: null,
+        createdAt: dailyBackupCreatedAt(projectBackupDir(this.root, folder), day),
       })),
     );
   }
@@ -172,14 +177,21 @@ export class ProjectCenterHost {
     const day = input.backupId.split('/')[1];
     if (!folder || !day || !this.backupItems(entry).some((row) => row.id === input.backupId))
       throw new Error('backup is missing');
-    const destination = await this.chooseFolder();
-    if (!destination) return { status: 'cancelled' };
-    restoreDailyBackup({
-      backupDir: projectBackupDir(this.root, folder),
-      day,
-      destination,
-      expectedProjectId: entry.projectId,
-    });
+    const selectedDestination = await this.chooseFolder();
+    if (!selectedDestination) return { status: 'cancelled' };
+    const destination = realpathSync(selectedDestination);
+    try {
+      restoreDailyBackup({
+        backupDir: projectBackupDir(this.root, folder),
+        day,
+        destination,
+        expectedProjectId: entry.projectId,
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === 'import destination is not empty')
+        return { status: 'rejected', reason: 'destination-not-empty', folder: destination };
+      throw error;
+    }
     for (const [key, copy] of this.copies) if (copy.owner === owner) this.copies.delete(key);
     const token = randomUUID();
     this.copies.set(token, {

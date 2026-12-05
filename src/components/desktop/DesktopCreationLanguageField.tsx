@@ -199,21 +199,18 @@ export function DesktopCreationLanguageField({
             ) : !catalog.busy && catalog.entries.length === 0 ? (
               <p role="status">{t(locale, 'app.creation.empty')}</p>
             ) : null}
-            {!catalog.busy && !catalog.failed && catalog.next !== null && (
-              <PanelButton onClick={() => void catalog.more()}>
-                {t(locale, 'app.creation.more')}
-              </PanelButton>
-            )}
-            {onRegister && (
-              <PanelButton
-                disabled={catalog.failed || catalog.busy}
-                className="creation-register"
-                variant="ghost"
-                onClick={onRegister}
-              >
-                {t(locale, 'app.creation.register')}
-              </PanelButton>
-            )}
+            <div className="creation-candidate-actions">
+              {!catalog.busy && !catalog.failed && catalog.next !== null && (
+                <PanelButton onClick={() => void catalog.more()}>
+                  {t(locale, 'app.creation.more')}
+                </PanelButton>
+              )}
+              {onRegister && (
+                <PanelButton disabled={catalog.failed || catalog.busy} onClick={onRegister}>
+                  {t(locale, 'app.creation.register')}
+                </PanelButton>
+              )}
+            </div>
           </div>
         )}
       </div>

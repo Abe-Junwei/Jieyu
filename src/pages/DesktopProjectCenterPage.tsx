@@ -1,16 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { CenterProject } from '../desktop/projectCenterTypes';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { PanelButton } from '../components/ui/PanelButton';
-import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, tf, useLocale } from '../i18n';
-import { dashboardTitle } from './desktopDashboardDisplay';
+import { dashboardTitle, projectPathLabel } from './desktopDashboardDisplay';
+import { DesktopProjectCenterItems, centerBackupTime } from './DesktopProjectCenterItems';
+import { DesktopProjectCenterRestoreDialog } from './DesktopProjectCenterRestoreDialog';
 import { useDesktopProjectCenterController } from './useDesktopProjectCenterController';
 import '../styles/pages/desktop-project-center.css';
 import '../styles/pages/desktop-project-creation.css';
-
 export function DesktopProjectCenterPage({
   host,
   tool,
@@ -24,17 +23,19 @@ export function DesktopProjectCenterPage({
   const navigate = useNavigate();
   const model = useDesktopProjectCenterController(host, onOpened, tool);
   const heading = useRef<HTMLHeadingElement>(null);
-  const projectName = (project: CenterProject) => {
-    const title = dashboardTitle(project.title, locale);
-    return model.projects.some(
-      (other) => other.key !== project.key && dashboardTitle(other.title, locale) === title,
-    )
-      ? `${title} · ${project.location}`
-      : title;
-  };
+  const copyResult = useRef<HTMLDivElement>(null);
+  const unavailable = model.selected.filter(
+    (p) => p.status !== 'ready' || (tool === 'backups' && p.backupStatus !== 'ready'),
+  );
+  const copyInfo = model.snapshot?.lastRestore;
+  const copyProject = model.projects.find((p) => p.key === copyInfo?.projectKey);
+  const copyBackup = copyProject?.backups.find((b) => b.id === copyInfo?.backupId);
   useEffect(() => {
     heading.current?.focus();
   }, [tool]);
+  useEffect(() => {
+    if (tool === 'backups') copyResult.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [tool, model.copy?.token]);
   return (
     <section className="desktop-project-center" aria-busy={model.busy}>
       <header className="project-center-header">
@@ -46,10 +47,12 @@ export function DesktopProjectCenterPage({
         </PanelButton>
       </header>
       <p className="project-center-scope">{t(locale, 'app.center.scope')}</p>
-      <p>{t(locale, tool === 'recycle' ? 'app.center.recycleHint' : 'app.center.backupHint')}</p>
+      <p className="project-center-hint">
+        {t(locale, tool === 'recycle' ? 'app.center.recycleHint' : 'app.center.backupHint')}
+      </p>
       <div className="project-center-toolbar">
-        <span role="status">{tf(locale, 'app.center.count', { count: model.items.length })}</span>
-        <label>
+        <label className="project-center-filter">
+          <span>{t(locale, 'app.center.columnProject')}</span>
           <select
             aria-label={t(locale, 'app.center.projectFilter')}
             disabled={model.busy}
@@ -59,11 +62,20 @@ export function DesktopProjectCenterPage({
             <option value="">{t(locale, 'app.center.all')}</option>
             {model.projects.map((p) => (
               <option key={p.key} value={p.key} title={p.location}>
-                {projectName(p)}
+                {dashboardTitle(p.title, locale)} ·{' '}
+                {projectPathLabel(
+                  p.location,
+                  model.projects.map((row) => row.location),
+                )}
               </option>
             ))}
           </select>
         </label>
+        <span role="status">
+          {tf(locale, tool === 'backups' ? 'app.center.backupCount' : 'app.center.recycleCount', {
+            count: model.items.length,
+          })}
+        </span>
         <div
           className="dashboard-view-switch"
           role="group"
@@ -104,125 +116,99 @@ export function DesktopProjectCenterPage({
       )}
       {model.snapshot && !model.failed && (
         <>
-          {model.items.length === 0 && !model.busy && (
-            <p>{t(locale, 'app.center.noAvailableItems')}</p>
-          )}
-          <div className="project-center-items" data-view={model.view}>
-            {model.items.map(({ project, item }) => (
-              <article
-                key={`${project.key}/${item.kind}/${item.id}`}
-                className="project-center-item"
-              >
-                <div>
-                  <h2>{dashboardTitle(item.title, locale)}</h2>
-                  <p title={project.location}>
-                    {tf(locale, 'app.center.project', {
-                      title: projectName(project),
-                    })}
-                  </p>
-                  <p>
-                    {t(locale, `app.center.kind.${item.kind}`)}
-                    {item.retainUntil
-                      ? ` · ${tf(locale, 'app.center.retained', { date: new Date(item.retainUntil).toLocaleDateString(locale) })}`
-                      : ''}
-                  </p>
-                </div>
-                <PanelButton
-                  disabled={model.busy}
-                  onClick={() => model.setConfirm({ project, item })}
-                >
-                  {t(locale, 'app.center.restore')}
+          {model.items.length === 0 && !model.busy && unavailable.length === 0 && (
+            <div className="project-center-empty">
+              <JieyuIcon name={tool === 'recycle' ? 'Trash' : 'ArchiveArrowUp'} />
+              <h2>
+                {t(
+                  locale,
+                  tool === 'recycle'
+                    ? model.filter
+                      ? 'app.center.recycleEmptyFiltered'
+                      : 'app.center.recycleEmpty'
+                    : model.filter
+                      ? 'app.center.backupEmptyFiltered'
+                      : 'app.center.backupEmpty',
+                )}
+              </h2>
+              <p>
+                {t(
+                  locale,
+                  tool === 'recycle' ? 'app.center.recycleEmptyHint' : 'app.center.backupEmptyHint',
+                )}
+              </p>
+              {model.filter && (
+                <PanelButton onClick={() => model.setFilter('')}>
+                  {t(locale, 'app.center.showAll')}
                 </PanelButton>
-              </article>
-            ))}
-          </div>
-          {model.selected
-            .filter(
-              (p) => p.status !== 'ready' || (tool === 'backups' && p.backupStatus !== 'ready'),
-            )
-            .map((project) => (
-              <div key={project.key} className="project-center-unavailable" role="status">
-                <div>
-                  <strong>{projectName(project)}</strong>
-                  <p>
-                    {t(
-                      locale,
-                      project.backupStatus === 'failed' && tool === 'backups'
-                        ? 'app.center.backupFailed'
-                        : `app.center.status.${project.status}`,
-                    )}
-                  </p>
-                </div>
-                {project.status === 'missing' || project.status === 'identity' ? (
-                  <PanelButton disabled={model.busy} onClick={() => model.relocate(project.key)}>
-                    {t(locale, 'app.dashboard.relocate')}
-                  </PanelButton>
-                ) : null}
+              )}
+            </div>
+          )}
+          <DesktopProjectCenterItems
+            items={model.items}
+            view={model.view}
+            busy={model.busy}
+            backups={tool === 'backups'}
+            onRestore={model.setConfirm}
+          />
+          {unavailable.map((project) => (
+            <div key={project.key} className="project-center-unavailable" role="status">
+              <div>
+                <strong>{dashboardTitle(project.title, locale)}</strong>
+                <p title={project.location}>
+                  {projectPathLabel(
+                    project.location,
+                    model.projects.map((row) => row.location),
+                  )}
+                </p>
+                <p>
+                  {t(
+                    locale,
+                    project.backupStatus === 'failed' && tool === 'backups'
+                      ? 'app.center.backupFailed'
+                      : `app.center.status.${project.status}`,
+                  )}
+                </p>
               </div>
-            ))}
+              {(project.status === 'missing' || project.status === 'identity') && (
+                <PanelButton disabled={model.busy} onClick={() => model.relocate(project.key)}>
+                  {t(locale, 'app.dashboard.relocate')}
+                </PanelButton>
+              )}
+            </div>
+          ))}
         </>
       )}
-      {model.copy && (
-        <div className="project-center-copy" role="status">
-          <p>{tf(locale, 'app.center.copyReady', { folder: model.copy.folder })}</p>
-          <PanelButton disabled={model.busy} onClick={model.openCopy}>
-            {t(locale, 'app.desktopRead.backupOpen')}
-          </PanelButton>
+      {tool === 'backups' && model.copy && (
+        <div className="project-center-copy" role="status" ref={copyResult}>
+          <div className="project-center-copy-title">
+            <JieyuIcon name="Check" />
+            <h2>{t(locale, 'app.center.copySuccess')}</h2>
+          </div>
+          {copyProject && (
+            <p>
+              {dashboardTitle(copyProject.title, locale)}
+              {copyBackup ? ` · ${centerBackupTime(copyBackup, locale)}` : ''}
+            </p>
+          )}
+          <p className="dashboard-path">
+            {tf(locale, 'app.center.copyReady', { folder: model.copy.folder })}
+          </p>
+          <div className="project-center-copy-actions">
+            <p>{t(locale, 'app.center.originalsUnchanged')}</p>
+            <PanelButton variant="primary" disabled={model.busy} onClick={model.openCopy}>
+              {t(locale, 'app.desktopRead.backupOpen')}
+            </PanelButton>
+          </div>
         </div>
       )}
-      <ModalPanel
-        isOpen={model.confirm !== null}
-        onClose={() => {
-          if (!model.busy) model.setConfirm(null);
-        }}
-        closeDisabled={model.busy}
-        title={t(locale, 'app.center.confirmTitle')}
-        closeLabel={t(locale, 'app.dashboard.close')}
-        className="desktop-creation-dialog"
-        titleClassName="creation-dialog-title"
-        headerClassName="creation-dialog-header"
-        bodyClassName="creation-dialog-body"
-        footerClassName="creation-dialog-footer"
-        footer={
-          <>
-            <PanelButton
-              variant="ghost"
-              autoFocus
-              disabled={model.busy}
-              onClick={() => model.setConfirm(null)}
-            >
-              {t(locale, 'app.dashboard.cancel')}
-            </PanelButton>
-            <PanelButton variant="primary" disabled={model.busy} onClick={model.restore}>
-              {t(
-                locale,
-                model.confirm?.item.kind === 'backup'
-                  ? 'app.center.chooseFolder'
-                  : 'app.center.restore',
-              )}
-            </PanelButton>
-          </>
-        }
-      >
-        {model.confirm && (
-          <>
-            <p>
-              {tf(locale, 'app.center.project', {
-                title: projectName(model.confirm.project),
-              })}
-            </p>
-            <p>{dashboardTitle(model.confirm.item.title, locale)}</p>
-            <p>
-              {t(
-                locale,
-                model.confirm.item.kind === 'backup'
-                  ? 'app.center.backupHint'
-                  : 'app.center.recycleHint',
-              )}
-            </p>
-          </>
-        )}
-      </ModalPanel>
+      <DesktopProjectCenterRestoreDialog
+        confirm={model.confirm}
+        busy={model.busy}
+        rejectedFolder={model.rejectedFolder}
+        onClose={() => model.setConfirm(null)}
+        onRestore={model.restore}
+      />
     </section>
   );
 }

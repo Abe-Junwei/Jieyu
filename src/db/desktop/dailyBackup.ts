@@ -11,7 +11,12 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
-import { exportDesktopJym, importDesktopJym, isCurrentDesktopBackup } from './projectExchange';
+import {
+  exportDesktopJym,
+  importDesktopJym,
+  isCurrentDesktopBackup,
+  desktopBackupCreatedAt,
+} from './projectExchange';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 
 type SqliteDatabase = InstanceType<typeof Database>;
@@ -123,4 +128,10 @@ function canonicalPath(target: string): string {
 
 function isInside(root: string, candidate: string): boolean {
   return candidate === root || candidate.startsWith(`${root}${path.sep}`);
+}
+
+/** Timestamp comes from the package manifest, never the date-only filename or filesystem mtime. */
+export function dailyBackupCreatedAt(backupDir: string, day: string): string | null {
+  if (!DAY_FILE.test(`${day}.jym`)) throw new Error('backup day is invalid');
+  return desktopBackupCreatedAt(readFileSync(path.join(formatBackupRoot(backupDir), `${day}.jym`)));
 }

@@ -7,7 +7,7 @@ import type {
   ProjectCenterRequest,
 } from '../desktop/projectCenterTypes';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
-import { readOpenProjectSession } from '../desktop/openProjectSession';
+import { readOpenProjectSession, rememberOpenedProject } from '../desktop/openProjectSession';
 
 export function useDesktopProjectCenterController(
   host: DesktopReadHost,
@@ -22,6 +22,7 @@ export function useDesktopProjectCenterController(
   const [filter, setFilter] = useState('');
   const [view, setView] = useState<'cards' | 'list'>('cards');
   const [confirm, setConfirm] = useState<{ project: CenterProject; item: CenterItem } | null>(null);
+  const [rejectedFolder, setRejectedFolder] = useState<string | null>(null);
   const [copy, setCopy] = useState<{ token: string; folder: string } | null>(null);
   const live = useRef(false);
   const pending = useRef(false);
@@ -47,9 +48,24 @@ export function useDesktopProjectCenterController(
         if (!live.current) return;
         if (!result) throw new Error('center unavailable');
         if (result.status === 'opened') {
+          const source = snapshot?.projects.find((p) => p.key === snapshot.lastRestore?.projectKey);
+          if (copy && source)
+            rememberOpenedProject({
+              projectId: source.projectId,
+              absolutePath: copy.folder,
+              displayTitle: source.title,
+              lastOpenedAt: new Date().toISOString(),
+              restoredFrom: source.location,
+            });
           onOpened(result.sessionId);
           return;
         }
+        if (result.status === 'rejected') {
+          setRejectedFolder(result.folder);
+          return;
+        }
+        if (result.status === 'cancelled') return;
+        setRejectedFolder(null);
         if (result.status === 'restored') setCopy(result);
         if (result.status === 'done' && input.action === 'restore-item')
           setRestoredItem(confirm?.item ?? null);
@@ -88,8 +104,11 @@ export function useDesktopProjectCenterController(
   const items = selected.flatMap((project) =>
     (tool === 'recycle' ? project.deleted : project.backups).map((item) => ({ project, item })),
   );
+  if (tool === 'backups')
+    items.sort((a, b) => (b.item.createdAt ?? '').localeCompare(a.item.createdAt ?? ''));
   return {
     snapshot,
+    rejectedFolder,
     restoredItem,
     busy,
     failed,
@@ -102,7 +121,10 @@ export function useDesktopProjectCenterController(
     filter,
     setFilter,
     confirm,
-    setConfirm,
+    setConfirm: (value: typeof confirm) => {
+      setRejectedFolder(null);
+      setConfirm(value);
+    },
     copy,
     reload: () => void run(),
     restore: () => {
