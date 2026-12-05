@@ -382,12 +382,42 @@
   font-size: var(--type-code-time-size);
 }
 
+.creation-languages--with-varieties
+  > .creation-language-member
+  + :is(.creation-language-member, .creation-combobox) {
+  margin-block-start: var(--space-2);
+}
+
 .creation-varieties {
-  margin-inline-start: 16px;
+  margin-block-start: var(--space-1);
+  margin-inline-start: var(--space-4);
 }
 
 .creation-varieties > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  min-height: 28px;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
   cursor: pointer;
+}
+
+.creation-varieties > summary::-webkit-details-marker {
+  display: none;
+}
+
+.creation-varieties > summary > svg {
+  width: 12px;
+  height: 12px;
+}
+
+.creation-varieties[open] > summary > svg {
+  transform: rotate(90deg);
 }
 
 .creation-variety-field {

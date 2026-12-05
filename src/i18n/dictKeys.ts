@@ -283,6 +283,7 @@ export const DICT_KEYS = [
   'app.creation.preview',
   'app.creation.object',
   'app.creation.working',
+  'app.creation.searchAndAdd',
   'app.creation.search',
   'app.creation.noOrthography',
   'app.creation.orthography',

@@ -773,10 +773,26 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }
       const object = form.getByRole('region', { name: labels.object });
       const working = form.getByRole('region', { name: labels.working });
-      const disclosure = object.locator('summary');
-      await disclosure.click();
-      const dialect = object.getByLabel(labels.dialect, { exact: true });
-      const vernacular = object.getByLabel(labels.vernacular, { exact: true });
+      const picker = object.getByRole('combobox', { name: labels.object, exact: true });
+      const japanese = locale === 'zh-CN' ? '日语' : 'Japanese';
+      await picker.fill(japanese);
+      await object.getByRole('option', { name: japanese, exact: true }).click();
+      await object.getByRole('button', { name: labels.confirm, exact: true }).click();
+      const items = object.locator('.creation-language-member');
+      const firstItem = items.first();
+      const disclosure = firstItem.locator('summary');
+      const firstBounds = (await firstItem.boundingBox())!;
+      const nextBounds = (await items.nth(1).boundingBox())!;
+      expect(nextBounds.y - firstBounds.y - firstBounds.height).toBeCloseTo(16);
+      expect((await picker.boundingBox())!.y - nextBounds.y - nextBounds.height).toBeCloseTo(16);
+      await disclosure.focus();
+      await expect(disclosure).toBeFocused();
+      expect((await disclosure.boundingBox())!.width).toBeLessThan(firstBounds.width / 2);
+      const row = (await firstItem.locator('.creation-language-row').boundingBox())!;
+      expect((await disclosure.boundingBox())!.y - row.y - row.height).toBeCloseTo(4);
+      await disclosure.press('Enter');
+      const dialect = firstItem.getByLabel(labels.dialect, { exact: true });
+      const vernacular = firstItem.getByLabel(labels.vernacular, { exact: true });
       const left = await object
         .locator('.creation-label')
         .evaluate((node) => node.getBoundingClientRect().left);
@@ -786,7 +802,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(
         (await object.getByRole('combobox', { name: labels.object, exact: true }).boundingBox())?.x,
       ).toBeCloseTo(left);
-      expect((await object.locator('select').boundingBox())?.x).toBeCloseTo(
+      expect((await firstItem.locator('select').boundingBox())?.x).toBeCloseTo(
         (await form.getByRole('button', { name: labels.choose }).boundingBox())!.x,
       );
       for (const value of ['Northern English', 'Southern English']) {
@@ -794,6 +810,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await dialect.press('Enter');
       }
       await expect(object.getByText(labels.dialects)).toBeVisible();
+      await window.evaluate((win) => win.setContentSize(960, 760));
+      await dialect.scrollIntoViewIfNeeded();
       await page.screenshot({
         path: `test-results/project-language-varieties-${locale}.png`,
         animations: 'disabled',
@@ -819,7 +837,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await expect(reopenedObject.getByText(labels.dialects)).toBeVisible();
       await expect(reopenedWorking.getByText(labels.vernaculars)).toBeVisible();
-      await reopenedObject.locator('summary').click();
+      await reopenedObject.locator('summary').first().click();
       await reopenedObject.getByRole('button', { name: labels.remove }).click();
       await details.getByRole('button', { name: labels.save, exact: true }).click();
       await expect(details).toBeHidden();

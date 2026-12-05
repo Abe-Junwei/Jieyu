@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreationDraft';
@@ -61,12 +61,19 @@ export function DesktopCreationLanguageField({
     input.current?.focus();
   };
   return (
-    <section className="creation-languages" aria-label={label}>
+    <section
+      className={
+        withVarieties
+          ? 'creation-languages creation-languages--with-varieties'
+          : 'creation-languages'
+      }
+      aria-label={label}
+    >
       <label className="creation-label" htmlFor={`${id}-input`}>
         {label}
       </label>
       {selected.map((row, index) => (
-        <Fragment key={row.language.draftId}>
+        <div className="creation-language-member" key={row.language.draftId}>
           <div className="creation-language-row">
             <div className="creation-language-description">
               <span>
@@ -127,7 +134,7 @@ export function DesktopCreationLanguageField({
               }
             />
           )}
-        </Fragment>
+        </div>
       ))}
       <div
         className="creation-combobox"
@@ -149,7 +156,10 @@ export function DesktopCreationLanguageField({
             disabled={disabled}
             aria-invalid={invalid}
             value={catalog.query}
-            placeholder={t(locale, 'app.creation.search')}
+            placeholder={t(
+              locale,
+              withVarieties ? 'app.creation.searchAndAdd' : 'app.creation.search',
+            )}
             onFocus={() => catalog.setOpen(true)}
             onClick={() => catalog.setOpen(true)}
             onChange={(event) => {

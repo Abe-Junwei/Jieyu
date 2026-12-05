@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { t, useLocale } from '../../i18n';
 import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreationDraft';
 import { PanelButton } from '../ui/PanelButton';
+import { JieyuIcon } from '../ui/JieyuIcon';
 
 export const varietyKinds = ['dialects', 'vernaculars'] as const;
 
@@ -18,6 +19,7 @@ export function DesktopCreationVarieties({
   return (
     <details className="creation-varieties">
       <summary aria-label={`${row.language.label} ${t(locale, 'app.creation.varieties')}`}>
+        <JieyuIcon name="ChevronRight" />
         {t(locale, 'app.creation.varieties')}
       </summary>
       {varietyKinds.map((kind) => (
