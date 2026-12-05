@@ -319,6 +319,8 @@ export const enUSDictionary = {
   'app.creation.name': 'Project name (required)',
   'app.creation.location': 'Save location (required)',
   'app.creation.choose': 'Choose location…',
+  'app.creation.locationEmpty': 'No folder selected',
+  'app.creation.changeLocation': 'Change location…',
   'app.creation.preview': 'New folder:',
   'app.creation.object': 'Object languages (at least one)',
   'app.creation.working': 'Working languages (at least one)',

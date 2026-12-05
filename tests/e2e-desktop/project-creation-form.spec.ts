@@ -720,6 +720,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             newProject: '新建项目',
             name: '项目名称（必填）',
             choose: '选择位置…',
+            changeLocation: '更改位置…',
+            locationEmpty: '尚未选择文件夹',
             object: '对象语言（至少一种）',
             working: '工作语言（至少一种）',
             language: '英语',
@@ -739,6 +741,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             newProject: 'New project',
             name: 'Project name (required)',
             choose: 'Choose location…',
+            changeLocation: 'Change location…',
+            locationEmpty: 'No folder selected',
             object: 'Object languages (at least one)',
             working: 'Working languages (at least one)',
             language: 'English',
@@ -767,9 +771,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await window.evaluate((win) => win.setContentSize(1280, 960));
       await page.getByRole('button', { name: labels.newProject, exact: true }).click();
       const form = page.getByRole('dialog', { name: labels.newProject });
-      await form.getByLabel(labels.name).fill('Language varieties fixture');
+      const name = form.getByLabel(labels.name);
+      await name.fill('Language varieties fixture');
+      const location = form.locator('output#creation-project-location');
+      await expect(location).toHaveText(labels.locationEmpty);
       await stubFolderDialog(app, parent);
       await form.getByRole('button', { name: labels.choose }).click();
+      await expect(location).toHaveText(parent);
+      const locationBounds = (await form
+        .getByRole('button', { name: labels.changeLocation })
+        .boundingBox())!;
+      const nameBounds = (await name.boundingBox())!;
+      expect(locationBounds.x + locationBounds.width).toBeCloseTo(nameBounds.x + nameBounds.width);
       const object = form.getByRole('region', { name: labels.object });
       const working = form.getByRole('region', { name: labels.working });
       const objectPicker = object.getByRole('combobox', { name: labels.object, exact: true });
@@ -849,9 +862,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(
         (await object.getByRole('combobox', { name: labels.object, exact: true }).boundingBox())?.x,
       ).toBeCloseTo(left);
-      expect((await firstItem.locator('select').boundingBox())?.x).toBeCloseTo(
-        (await form.getByRole('button', { name: labels.choose }).boundingBox())!.x,
-      );
       for (const value of ['Northern English', 'Southern English']) {
         await dialect.fill(value);
         await dialect.press('Enter');

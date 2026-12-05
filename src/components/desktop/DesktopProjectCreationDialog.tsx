@@ -161,18 +161,25 @@ export function DesktopProjectCreationDialog({
               label={t(locale, 'app.creation.location')}
               htmlFor="creation-project-location"
             >
-              <div className="creation-location">
-                <input
+              <div className="creation-location creation-location--chooser">
+                <output
                   id="creation-project-location"
-                  readOnly
-                  value={model.location?.parentPath ?? ''}
-                />
+                  className="creation-location-display"
+                  data-empty={model.location === null}
+                  title={model.location?.parentPath}
+                >
+                  {model.location?.parentPath ?? t(locale, 'app.creation.locationEmpty')}
+                </output>
                 <PanelButton
+                  aria-describedby="creation-project-location"
                   aria-invalid={model.validationAttempt > 0 && model.location === null}
                   disabled={model.busy}
                   onClick={() => void model.choose()}
                 >
-                  {t(locale, 'app.creation.choose')}
+                  {t(
+                    locale,
+                    model.location ? 'app.creation.changeLocation' : 'app.creation.choose',
+                  )}
                 </PanelButton>
               </div>
               {model.location && (

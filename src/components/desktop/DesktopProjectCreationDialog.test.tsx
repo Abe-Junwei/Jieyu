@@ -53,7 +53,7 @@ async function fill() {
     target: { value: 'Fieldwork' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Choose location…' }));
-  await screen.findByDisplayValue('/fieldwork');
+  await screen.findByText('/fieldwork', { exact: true });
   for (const role of ['Object languages (at least one)', 'Working languages (at least one)']) {
     const input = screen.getByRole('combobox', { name: role });
     fireEvent.focus(input);
@@ -74,6 +74,24 @@ it('requires the minimum fields and keeps validation in toast without submitting
   await screen.findByText('Enter a project name that can be used as a folder name.');
   expect(app.submitted()).toBe(null);
   expect(screen.getByRole('dialog', { name: 'New project' })).toBeTruthy();
+});
+it('keeps the chosen location and full preview when a replacement is cancelled', async () => {
+  const parentPath = `/fieldwork/${'research-archive/'.repeat(10)}projects`;
+  show({
+    chooseProjectCreationParent: vi
+      .fn<NonNullable<DesktopReadHost['chooseProjectCreationParent']>>()
+      .mockResolvedValueOnce({ status: 'granted', grantId: 'native', parentPath })
+      .mockResolvedValueOnce({ status: 'cancelled' }),
+  });
+  fireEvent.change(screen.getByLabelText('Project name (required)'), {
+    target: { value: 'Fieldwork' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Choose location…' }));
+  const change = await screen.findByRole('button', { name: 'Change location…' });
+  fireEvent.click(change);
+  await waitFor(() => expect(change).toBeEnabled());
+  expect(screen.getByText(parentPath, { exact: true })).toHaveAttribute('title', parentPath);
+  expect(screen.getByText(`New folder: ${parentPath}/Fieldwork`)).toBeVisible();
 });
 it('registers a code-less language only in the form, independently of role membership', async () => {
   const app = show();

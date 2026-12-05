@@ -294,6 +294,8 @@ export const zhCNDictionary = {
   'app.creation.name': '项目名称（必填）',
   'app.creation.location': '保存位置（必填）',
   'app.creation.choose': '选择位置…',
+  'app.creation.locationEmpty': '尚未选择文件夹',
+  'app.creation.changeLocation': '更改位置…',
   'app.creation.preview': '将新建：',
   'app.creation.object': '对象语言（至少一种）',
   'app.creation.working': '工作语言（至少一种）',

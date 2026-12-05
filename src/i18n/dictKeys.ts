@@ -280,6 +280,8 @@ export const DICT_KEYS = [
   'app.creation.name',
   'app.creation.location',
   'app.creation.choose',
+  'app.creation.locationEmpty',
+  'app.creation.changeLocation',
   'app.creation.preview',
   'app.creation.object',
   'app.creation.working',
