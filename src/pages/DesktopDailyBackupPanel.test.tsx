@@ -27,7 +27,7 @@ describe('DesktopDailyBackupPanel', () => {
         />
       </LocaleProvider>,
     );
-    expect(await screen.findByText('现在没有快照')).toBeTruthy();
+    expect(await screen.findByText('还没有每日备份')).toBeTruthy();
 
     view.rerender(
       <LocaleProvider locale="zh-CN">
@@ -38,14 +38,14 @@ describe('DesktopDailyBackupPanel', () => {
         />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: '恢复' }));
+    fireEvent.click(await screen.findByRole('button', { name: '恢复为副本' }));
     expect(
       screen.getByText('恢复写进另一个空文件夹。不改当前项目，也不删除这份快照。'),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
     expect(restoreDailyBackup).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '恢复' }));
+    fireEvent.click(screen.getByRole('button', { name: '恢复为副本' }));
     fireEvent.click(screen.getByRole('button', { name: '继续恢复' }));
     await waitFor(() => {
       expect(screen.getByText('已恢复到 /restored')).toBeTruthy();
@@ -64,7 +64,7 @@ describe('DesktopDailyBackupPanel', () => {
       </LocaleProvider>,
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('没能读出快照名单');
-    expect(screen.queryByText('现在没有快照')).toBeNull();
+    expect(screen.queryByText('还没有每日备份')).toBeNull();
   });
 
   it('ignores a second confirm while restore is still running and keeps the session on cancel', async () => {
@@ -87,11 +87,11 @@ describe('DesktopDailyBackupPanel', () => {
         />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: '恢复' }));
+    fireEvent.click(await screen.findByRole('button', { name: '恢复为副本' }));
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
     expect(restoreDailyBackup).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '恢复' }));
+    fireEvent.click(screen.getByRole('button', { name: '恢复为副本' }));
     fireEvent.click(screen.getByRole('button', { name: '继续恢复' }));
     fireEvent.click(screen.getByRole('button', { name: '继续恢复' }));
     expect(restoreDailyBackup).toHaveBeenCalledTimes(1);
@@ -121,14 +121,14 @@ describe('DesktopDailyBackupPanel', () => {
         />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: '恢复' }));
+    fireEvent.click(await screen.findByRole('button', { name: '恢复为副本' }));
     fireEvent.click(screen.getByRole('button', { name: '继续恢复' }));
-    fireEvent.click(await screen.findByRole('button', { name: '打开恢复副本' }));
+    fireEvent.click(await screen.findByRole('button', { name: '打开恢复的副本' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('没有打开恢复副本');
     expect(openRestoredBackup).toHaveBeenCalledWith('session-1');
     expect(onOpened).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '打开恢复副本' }));
+    fireEvent.click(screen.getByRole('button', { name: '打开恢复的副本' }));
     await waitFor(() => {
       expect(onOpened).toHaveBeenCalledWith('session-next');
     });
@@ -153,9 +153,9 @@ describe('DesktopDailyBackupPanel', () => {
         />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: '恢复' }));
+    fireEvent.click(await screen.findByRole('button', { name: '恢复为副本' }));
     fireEvent.click(screen.getByRole('button', { name: '继续恢复' }));
-    fireEvent.click(await screen.findByRole('button', { name: '打开恢复副本' }));
+    fireEvent.click(await screen.findByRole('button', { name: '打开恢复的副本' }));
     await waitFor(() => expect(beforeOpen).toHaveBeenCalledTimes(1));
     expect(openRestoredBackup).not.toHaveBeenCalled();
     expect(onOpened).not.toHaveBeenCalled();
@@ -164,7 +164,7 @@ describe('DesktopDailyBackupPanel', () => {
     expect(proceedOpen).not.toBeNull();
     expect(openRestoredBackup).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '打开恢复副本' }));
+    fireEvent.click(screen.getByRole('button', { name: '打开恢复的副本' }));
     await waitFor(() => expect(beforeOpen).toHaveBeenCalledTimes(2));
     const secondProceed = beforeOpen.mock.calls[1]?.[0] as () => void;
     secondProceed();
@@ -190,7 +190,7 @@ describe('DesktopDailyBackupPanel', () => {
         />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: '恢复' }));
+    fireEvent.click(await screen.findByRole('button', { name: '恢复为副本' }));
     fireEvent.click(screen.getByRole('button', { name: '继续恢复' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('那个文件夹不是空的，没有写入');
   });

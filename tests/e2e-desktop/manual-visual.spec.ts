@@ -104,7 +104,7 @@ test('manual: visual transcription tutorial captures real menu split merge and r
     await capture('transcription-workspace');
     await capture('transcription-split-before', card(ids[0]!));
     await card(ids[0]!).click({ button: 'right' });
-    await expect(page.getByRole('menuitem', { name: /^(确信程度|Self-certainty)$/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /^(确信程度|Certainty)$/ })).toBeVisible();
     await capture('transcription-text-menu', page.locator('.context-menu').first());
     await page.keyboard.press('Escape');
     const wave = page.locator(`[data-wave-unit="${ids[0]}"]`).first();
@@ -118,7 +118,7 @@ test('manual: visual transcription tutorial captures real menu split merge and r
     await expect(split).toBeVisible();
     await split.getByRole('spinbutton').fill('1');
     await capture('transcription-split-preview', split);
-    await split.getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ }).click();
+    await split.getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ }).click();
     await expect(card(ids[0]!)).toHaveCount(0);
     await expect.poll(async () => (await call<unknown[]>('units.list', { layerId })).length).toBe(units.length + 2);
     const halves = (await call<{ id: string; startMs: number }[]>('units.list', { layerId })).filter(row => row.startMs < 400);

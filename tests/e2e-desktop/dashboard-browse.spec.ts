@@ -37,9 +37,9 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     const items = page.locator('.dashboard-item');
     await expect(items).toHaveCount(3);
     await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'cards');
-    await expect(page.getByRole('button', { name: 'New manuscript', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'New transcript', exact: true })).toBeEnabled();
     await expect(page.locator('.dashboard-projects')).toBeVisible();
-    await expect(items.filter({ hasText: 'Field notes' })).toContainText('Text manuscript');
+    await expect(items.filter({ hasText: 'Field notes' })).toContainText('Transcript');
     const metrics = await page.locator('.desktop-dashboard').evaluate((element) => {
       const cards = element.querySelector('.dashboard-items')!;
       const title = element.querySelector('h1')!;
@@ -60,7 +60,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-cards.png',
     });
-    const search = page.getByRole('textbox', { name: 'Search manuscript titles', exact: true });
+    const search = page.getByRole('textbox', { name: 'Search transcript titles', exact: true });
     await search.fill('take');
     await expect(items).toHaveCount(1);
     await expect(items).toContainText('Take');
@@ -85,7 +85,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       .filter({ hasText: 'Take' })
       .getByRole('button', { name: /^Project actions/ });
     await more.click();
-    const info = page.getByRole('menuitem', { name: 'Manuscript details', exact: true });
+    const info = page.getByRole('menuitem', { name: 'Transcript details', exact: true });
     await info.hover();
     expect(await info.evaluate((el) => getComputedStyle(el).borderWidth)).toBe('0px');
     await page.screenshot({

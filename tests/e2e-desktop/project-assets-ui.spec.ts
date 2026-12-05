@@ -340,9 +340,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(documentCard()).toHaveCount(0);
       await page.getByRole('button', { name: /^(Deleted assets|已删除资料)$/ }).click();
       await expect(documentCard()).toBeVisible();
-      await menu(/^(Restore asset|恢复资料)$/);
-      const restore = page.getByRole('dialog', { name: /^(Restore asset|恢复资料)$/ });
-      await restore.getByRole('button', { name: /^(Restore asset|恢复资料)$/ }).click();
+      await menu(/^(Restore as a copy asset|恢复资料)$/);
+      const restore = page.getByRole('dialog', { name: /^(Restore as a copy asset|恢复资料)$/ });
+      await restore.getByRole('button', { name: /^(Restore as a copy asset|恢复资料)$/ }).click();
       await expect(restore).toHaveCount(0);
       await expect(documentCard()).toHaveCount(0);
       await page.getByRole('button', { name: /^(Back to active assets|返回现有资料)$/ }).click();

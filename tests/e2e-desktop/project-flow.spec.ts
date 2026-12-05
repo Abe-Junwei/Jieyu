@@ -40,21 +40,21 @@ const saveText = /^(Save text|保存正文|app\.desktopRead\.saveText)$/;
 const boundaryLabel = /^(Literature boundary|文献边界|app\.desktopRead\.boundary)$/;
 const moveBoundary = /^(Move boundary|移动边界|app\.desktopRead\.moveBoundary)$/;
 const edited = '0.0–0.2 edited';
-const restoreAction = /^(Restore|恢复)$/;
+const restoreAction = /^(Restore as a copy|恢复)$/;
 const confirmRestore = /^(Continue restore|继续恢复)$/;
 const cancelRestore = /^(Cancel|取消)$/;
-const openCopy = /^(Open restored copy|打开恢复副本)$/;
+const openCopy = /^(Open restored copy|打开恢复的副本)$/;
 const restoredMark = /Restored to |已恢复到 /;
 const occupiedText =
   /^(That folder is not empty, so nothing was written|那个文件夹不是空的，没有写入)$/;
 const restoreFailed = /^(Restore did not finish|没有恢复)$/;
-const openFailed = /^(The restored copy did not open|没有打开恢复副本)$/;
+const openFailed = /^(The restored copy did not open|没有打开恢复的副本)$/;
 const unreadableFolder = /^(Could not read this folder|没能读出这个文件夹)$/;
 const reminderOpen = /^(Deletion reminders|删除提醒)$/;
-const purgeManuscript = /^(Purge manuscript|清除文稿)$/;
-const purgeConfirmTitle = /^(Purge this manuscript|清除这篇文稿)$/;
+const purgeManuscript = /^(Purge transcript|清除转写稿)$/;
+const purgeConfirmTitle = /^(Purge this transcript|清除这篇转写稿)$/;
 const purgeConfirm = /^(Confirm purge|确认清除)$/;
-const deletedClip = /Manuscript Clip|文稿 Clip/;
+const deletedClip = /Transcript Clip|转写稿 Clip/;
 
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
@@ -295,9 +295,9 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await openLayers(page);
     await openLayerHeaderMenu(page);
     await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
-    await page.getByRole('menuitem', { name: /^(新建口译|New interpretation)(?:$| · )/ }).click();
+    await page.getByRole('menuitem', { name: /^(新建口头翻译|New oral translation)(?:$| · )/ }).click();
     await expect(
-      page.locator('.desktop-tx-layer-name', { hasText: /^(口译|Interpretation)$/ }),
+      page.locator('.desktop-tx-layer-name', { hasText: /^(口头翻译|Oral translation)$/ }),
     ).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const record = page
@@ -505,9 +505,9 @@ test('layer hosts moves a translation layer to another host', async () => {
     await layers.click();
     const hostsMenu = await openLayerHeaderMenu(page, /英语|English/);
     await hostsMenu.getByRole('button', { name: /^(层|Layer)$/ }).click();
-    await page.getByRole('menuitem', { name: /^(依附关系…|Hosts…)$/ }).click();
+    await page.getByRole('menuitem', { name: /^(依附关系…|Layer relationships…)$/ }).click();
     await page.getByRole('checkbox', { name: /^(汉字转写|Hanzi)$/ }).click();
-    await page.getByRole('radio', { name: /^(汉字转写 首选|Hanzi Preferred)$/ }).click();
+    await page.getByRole('radio', { name: /^(汉字转写 显示在此层下|Hanzi Display under)$/ }).click();
     await page.getByRole('button', { name: /^(保存|Save)$/ }).click();
     const names = page.locator('.desktop-tx-layer-list__line .desktop-tx-context__name');
     await expect(names.nth(2)).toHaveText(/^(英语|English)$/);
@@ -1194,12 +1194,12 @@ test('importing the first recording requires project and manuscript configuratio
     expect(readdirSync(parent)).toEqual([]);
     const session = await completeProjectCreation(page, app, parent, stamp);
     await prepareManuscriptForm(page);
-    const form = page.getByRole('dialog', { name: /^(New manuscript|新建文稿)$/ });
-    await form.getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/).fill('Imported recording');
+    const form = page.getByRole('dialog', { name: /^(New transcript|新建文稿)$/ });
+    await form.getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/).fill('Imported recording');
     await stubFolderDialog(app, wavPath);
     await form.getByRole('button', { name: /^(Choose recording file…|选择录音文件…)$/ }).click();
     await expect(form.getByText(`${stamp}.wav`, { exact: true })).toBeVisible();
-    await form.getByRole('button', { name: /^(Create manuscript|创建文稿)$/ }).click();
+    await form.getByRole('button', { name: /^(Create transcript|创建文稿)$/ }).click();
     await expect(page.locator('.desktop-tx-lane')).toBeVisible();
     const rows = await desktopCall<{id: string; mediaId: string | null}[]>(page, session, 'manuscripts.list', {});
     expect(rows).toHaveLength(1);
@@ -2570,7 +2570,7 @@ for (const entry of ['wave', 'text', 'wave-empty', 'text-empty', 'text-caret'] a
         await card.click({ button: 'right', position: { x: 5, y: 5 } });
       }
       await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
-      if (!entry.endsWith('empty')) await page.getByRole('dialog').getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ }).click();
+      if (!entry.endsWith('empty')) await page.getByRole('dialog').getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ }).click();
       await expect.poll(() => desktopCall(page, session, 'units.get', { id: target.id })).toBeNull();
       const after = await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId: clip.layerId });
       const halves = after.filter(unit => unit.startMs !== null && unit.endMs !== null && unit.startMs >= 400 && unit.endMs <= 800)
@@ -2985,7 +2985,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await selected[2]!.click({ modifiers: ['Shift'] });
       for (const row of selected) await expect(row).toHaveClass(/timeline-annotation-selected/);
       await selected[1]!.click({ button: 'right' });
-      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
       await page.screenshot({ path: test.info().outputPath('certainty-submenu.png') });
       await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
       await page.screenshot({ path: test.info().outputPath('certainty-after-click.png') });
@@ -2997,11 +2997,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const row of selected) await expect(row.locator('.timeline-annotation-self-certainty--certain')).toHaveCount(1);
       await selected[0]!.click();
       await selected[0]!.click({ button: 'right' });
-      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
       await page.getByRole('menuitemradio', { name: /^Uncertain|^不确定/ }).click();
       await selected[2]!.click({ modifiers: ['Shift'] });
       await selected[1]!.click({ button: 'right' });
-      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
       await expect(page.getByRole('menuitem', { name: /^(Mixed values|值不一致)$/ })).toBeDisabled();
       await page.keyboard.press('Escape');
       await page.keyboard.press('Meta+z');
@@ -3049,12 +3049,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.mouse.click(firstBox.x + firstBox.width / 2, waveBox.y + waveBox.height / 2);
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await card(ids[0]!, translation.id).click({ button: 'right' });
-      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
       await page.getByRole('menuitemradio', { name: /^Uncertain|^不确定/ }).click();
       await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-self-certainty--uncertain')).toHaveCount(1);
       await expect(selected[0]!.locator('.timeline-annotation-self-certainty--certain')).toHaveCount(1);
       await card(ids[0]!, translation.id).click({ button: 'right' });
-      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
       await page.getByRole('menuitem', { name: /^(Clear certainty|清除确信)$/ }).click();
       await expect(card(ids[0]!, translation.id).locator('.timeline-annotation-self-certainty')).toHaveCount(0);
       await page.keyboard.press('Meta+z');
@@ -3544,7 +3544,7 @@ test(`1b4 runtime ${batch ? 'three selected ' : ''}six recordings discard previe
     if (!waveBox) throw new Error('recorded split target missing');
     await page.mouse.click(waveBox.x + waveBox.width / 2, waveBox.y + waveBox.height / 2, {button: 'right'});
     await page.getByTestId('desktop-wave-menu').getByRole('menuitem', {name: /^(拆分句段|Split segment)$/}).click();
-    await page.getByRole('dialog').getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ }).click();
     await expect(page.getByText(/5 条录音已完整保留在左段|5 recordings were kept intact in the left segment/)).toBeVisible();
     const splitClips = await desktopCall<{id: string; unitId: string; fileId: string}[]>(page, session, 'recordings.list', {layerId: pair.audioLayerId});
     expect(splitClips.map(clip => [clip.id, clip.fileId])).toEqual(beforeSplit.map(clip => [clip.id, clip.fileId]));
@@ -4360,12 +4360,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const waveHandle = page.locator(`[data-wave-unit="${ids[0]}"]`).first();
       await waveHandle.click({ button: 'right' });
       await expect(page.getByTestId('desktop-wave-menu')).toBeVisible();
-      await expect(page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ })).toHaveCount(0);
+      await expect(page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ })).toHaveCount(0);
       await page.keyboard.press('Escape');
       await card(ids[0]!, translation.id).click({ button: 'right' });
       await expect(page.getByRole('menuitem', { name: /^(Speaker of the owning segment|所属句段的说话人)$/ })).toBeVisible();
       await expect(page.getByRole('menuitem', { name: /^(Delete segment|删除句段)$/ })).toHaveCount(0);
-      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
       await page.screenshot({ path: `/tmp/jieyu-context-certainty-${locale}.png` });
       await page.getByRole('menuitemradio', { name: /^(Certain|确定)$/ }).click();
       await expect.poll(async () => (await desktopCall<Unit[]>(page, session, 'units.list', { layerId: translation.id })).find(row => row.id === ids[0])?.selfCertainty).toBe('certain');
@@ -4386,7 +4386,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.setViewportSize({ width: 900, height: 650 });
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await card(ids[0]!).click({ button: 'right' });
-      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
       const panels = await page.locator('.context-menu').evaluateAll(nodes => nodes.map(node => {
         const box = node.getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
       }));
@@ -4588,7 +4588,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await note.hover();
         await expect(note).toHaveCSS('color', emphasized);
         await card.click({ button: 'right' });
-        await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+        await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
         const certain = page.getByRole('menuitemradio', { name: /^Certain|^确定/ });
         await expect(certain).toHaveAttribute('aria-checked', 'true');
         await expect(certain.locator('svg.lucide-check')).toHaveCSS('width', '12px');
@@ -4611,7 +4611,7 @@ test('segment widgets scale with typography and preserve text and drag cancellat
     await open1b4(page);
     const card = page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"]`).first();
     await card.click({ button: 'right' });
-    await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+    await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
     await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
     const certainty = card.locator('.timeline-annotation-self-certainty');
     const note = card.locator('.timeline-annotation-note-icon');
@@ -4742,7 +4742,7 @@ test('segment widgets keep narrow overlap cycling above lane clipping', async ()
     const card = controls.locator('xpath=..');
     // Open the segment menu without hit-testing the overlap buttons inside the narrow card.
     await card.press('Shift+F10');
-    await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+    await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
     await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
     await card.evaluate(n => Object.assign((n as HTMLElement).style, { width: '400px', height: '38px', bottom: 'auto' }));
     const statusBoxes = await card.evaluate(n => {
@@ -4841,7 +4841,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(card(1).locator('.self-certainty-badge')).toHaveCSS('outline-style', 'none');
         await expect(card(1).locator('svg.lucide-circle-dashed-check path')).toHaveCount(9);
         await card(0).click({ button: 'right' });
-        await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+        await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
         const icons = page.locator('.desktop-tx-context-menu .self-certainty-badge');
         await expect(icons).toHaveCount(3);
         for (const icon of await icons.all()) {
@@ -4950,7 +4950,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await editor.press('ArrowRight');
       expect(await editor.evaluate(el => (el as HTMLInputElement).selectionStart)).toBe(2);
       await editor.press(process.platform === 'darwin' ? 'Meta+Shift+s' : 'Control+Shift+s');
-      await page.getByRole('dialog').getByRole('button', {name:/^(Split shared segment|拆分共享语段)$/}).click();
+      await page.getByRole('dialog').getByRole('button', {name:/^(Split shared segment|拆分共享句段)$/}).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect.poll(async () => (await desktopCall<Unit[]>(page, session, 'units.list', {layerId})).length).toBe(before.length+1);
       const split = await desktopCall<Unit[]>(page, session, 'units.list', {layerId});
@@ -5024,7 +5024,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('button', { name: openFolder }).click();
       const session = await chosenSessionId(app);
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^Take\b/ }).click();
       await expect(page.getByTestId('desktop-playback-readout')).toContainText('00:02:01.000');
       await page.getByRole('button', { name: action }).click();
@@ -5399,7 +5399,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(preview).toHaveCSS('position', 'fixed');
         await expect(preview).toHaveCSS('width', '280px');
         await expect(preview.getByText(/^(Speaker|说话人)$/)).toBeVisible();
-        await expect(preview.getByText(/^(Self-certainty|确信程度)$/)).toHaveCount(2);
+        await expect(preview.getByText(/^(Certainty|确信程度)$/)).toHaveCount(2);
         await expect(preview.getByText(/^(Not assessed|未评定)$/)).toHaveCount(2);
         // desktop-selector-data: synthetic translation and note content seeded through the desktop API.
         await expect(preview.getByText('Translation preview', { exact: true })).toBeVisible();

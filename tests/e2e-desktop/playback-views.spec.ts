@@ -203,7 +203,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await rate.getByRole('menuitemradio', { name: '1.25×', exact: true }).click();
       await expect.poll(() => audio.evaluate(node => (node as HTMLAudioElement).playbackRate)).toBe(1.25);
       await rate.locator('summary').click();
-      const manuscripts = page.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
+      const manuscripts = page.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if (await manuscripts.getAttribute('aria-expanded') === 'false') await manuscripts.click();
       for (const title of ['Take', 'Clip']) {
         await page.getByRole('button', { name: new RegExp(`^${title}`) }).first().click();
@@ -274,7 +274,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       const before = await desktopCall(page, session, 'units.list', { layerId: layer.id });
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-      const manuscripts = page.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
+      const manuscripts = page.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if (await manuscripts.getAttribute('aria-expanded') === 'false') await manuscripts.click();
       await page.getByRole('button', { name: /^Replay fixture/ }).click();
       const replay = page.getByRole('button', { name: /^(Replay 3 seconds|回听 3 秒)/ });

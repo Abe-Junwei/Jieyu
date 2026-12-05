@@ -16,7 +16,7 @@ import { openWaveformZoom,
 import type { Unit } from '../../src/db/desktop/units';
 const openFolder = /^(Open folder|打开文件夹)$/;
 const transcription = /^(Transcription|转写)$/;
-const confirm = /^(Confirm|确认|Create manuscript|创建文稿)$/;
+const confirm = /^(Confirm|确认|Create transcript|创建文稿)$/;
 async function fixture(
   locale: 'en-US' | 'zh-CN',
   run: (ctx: {
@@ -177,13 +177,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await first.hover();
       const add = first.getByRole('button', {
-        name: /^(Add paragraph after this one|在此段后添加语段)$/,
+        name: /^(Add paragraph after this one|在此段后添加句段)$/,
       });
       await add.hover();
       await expect(
         page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
       ).toBeVisible();
-      await page.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).focus();
+      await page.getByRole('button', { name: /^(New transcript|新建转写稿)$/ }).focus();
       await expect(
         page.locator('.jieyu-icon-tip').filter({ hasText: /Add paragraph|在此段后/ }),
       ).toHaveCount(0);
@@ -192,7 +192,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`manuscript toolbar contextual icons before and after audio attachment ${locale}`, async () => {
     await fixture(locale, async ({ page, session }) => {
       const toolbar = page.locator('.desktop-tx-bar');
-      const actions = toolbar.getByRole('group', { name: /^(Manuscript|文稿)$/ });
+      const actions = toolbar.getByRole('group', { name: /^(Transcript|文稿)$/ });
       const attach = /^(Attach recording|关联录音)$/;
       const change = /^(Change recording|更换录音)$/;
       const unlink = /^(Unlink recording|解除录音关联)$/;
@@ -200,7 +200,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const reorder = /^(Reorder paragraphs|调整语段顺序)$/;
       await expect(actions.getByRole('button', { name: change })).toBeVisible();
       await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
-      const manuscripts = page.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
+      const manuscripts = page.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if (await manuscripts.getAttribute('aria-expanded') === 'false') await manuscripts.click();
       await page.locator('.desktop-tx-context').getByRole('button', { name: /^Take/ }).click();
       await expect(actions.getByRole('button', { name: change })).toBeVisible();
@@ -215,10 +215,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await expect(page.locator('.desktop-tx-document-actions')).toHaveCount(0);
       await page.getByRole('link', { name: transcription }).click();
-      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await documentAction(page, /^(New transcript|新建转写稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
+        .getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/)
         .fill('Toolbar text');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
       await expect(actions.getByRole('button', { name: attach })).toBeVisible();
@@ -300,7 +300,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await editor.press('Escape');
       const originalRow = page.locator(`.desktop-tx-alignment-list li[data-unit-id="${first!.id}"]`);
       await originalRow.locator('.desktop-tx-alignment-content').click();
-      await originalRow.getByRole('button', { name: /^(Add paragraph after this one|在此段后添加语段)$/ }).click();
+      await originalRow.getByRole('button', { name: /^(Add paragraph after this one|在此段后添加句段)$/ }).click();
       await expect.poll(async () => (await linkedUnits()).length).toBe(4);
       await editor.press('Escape');
 
@@ -308,10 +308,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   });
   test(`1b7 text manuscript paste multiline Enter and reopen ${locale}`, async () => {
     await fixture(locale, async ({ page, app, session }) => {
-      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await documentAction(page, /^(New transcript|新建转写稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
+        .getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/)
         .fill('1b7 writing');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
       await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
@@ -404,7 +404,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ]);
       await desktopCall(page, session, 'units.redo', { manuscriptId });
       expect(await units()).toHaveLength(4);
-      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^1b7 writing/ }).click();
       for (const theme of ['light', 'dark']) {
         await page.evaluate((mode) => {
@@ -591,7 +591,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
       await pendingEditor.press('ControlOrMeta+Shift+s');
       const splitDialog = page.getByRole('dialog');
-      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享语段)$/);
+      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享句段)$/);
       await splitDialog
         .getByRole('button', { name: /^(Cancel|取消)$/ })
         .last()
@@ -602,9 +602,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await pendingRow.click({ button: 'right', position: { x: 10, y: 10 } });
       await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
       const beforeSplit = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
-      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享语段)$/);
+      await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享句段)$/);
       await splitDialog
-        .getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ })
+        .getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ })
         .click();
       await expect(splitDialog).toHaveCount(0);
       const afterSplit = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
@@ -643,7 +643,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
-      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page
         .locator('.desktop-tx-context')
         .getByRole('button', { name: /^(Unlink recording|解除录音关联)$/ })
@@ -699,7 +699,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.locator('.desktop-tx-workspace')).not.toHaveClass(/is-no-audio/);
       await page
         .locator('.desktop-tx-bar')
-        .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ })
+        .getByRole('button', { name: /^(New transcript|新建转写稿)$/ })
         .focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect
@@ -730,7 +730,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }, '/src/ai/config/featureFlags.ts');
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
-      await expect(page.getByRole('button', { name: /^(Manuscript|文稿)$/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^(Transcript|文稿)$/ })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
@@ -803,7 +803,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         );
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
-      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^1b7 split tree/ }).click();
       const card = page.locator(`.timeline-annotation[data-unit-id="${root.id}"]`).first();
       await card.click();
@@ -816,7 +816,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const dialog = page.getByRole('dialog');
       await expect(dialog).toContainText('child left');
       await expect(dialog).toContainText('child right');
-      const action = dialog.getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ });
+      const action = dialog.getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ });
       await expect(action).toBeDisabled();
       await dialog.getByRole('combobox').selectOption('1');
       await loseReply(app, 'units.split', true);
@@ -837,7 +837,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
       await page
         .locator('.desktop-tx-bar')
-        .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ })
+        .getByRole('button', { name: /^(New transcript|新建转写稿)$/ })
         .focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect
@@ -895,7 +895,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await pastedEditor.press('ControlOrMeta+Shift+s');
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: /^(Split shared segment|拆分共享语段)$/ })
+        .getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ })
         .click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       expect(
@@ -917,10 +917,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 test('1b7 compact editor and wheel reach later text paragraphs', async () => {
   await fixture('zh-CN', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 1000 });
-    await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+    await documentAction(page, /^(New transcript|新建转写稿)$/);
     await page
       .getByRole('dialog')
-      .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
+      .getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/)
       .fill('scroll draft');
     await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
     await page.getByRole('button', { name: /^(Add first paragraph|添加第一段)$/ }).click();
@@ -1001,20 +1001,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         empty.getByRole('button', { name: /^(Import recording…|导入录音…)$/ }),
       ).toBeVisible();
-      await empty.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).click();
+      await empty.getByRole('button', { name: /^(New transcript|新建转写稿)$/ }).click();
       await page
         .getByRole('dialog')
         .getByRole('button', { name: /^(Cancel|取消)$/ })
         .filter({ hasText: /^(Cancel|取消)$/ })
         .click();
       await expect(empty).toBeVisible();
-      await empty.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).click();
+      await empty.getByRole('button', { name: /^(New transcript|新建转写稿)$/ }).click();
       await completeProjectCreation(page, app, folder.slice(0, folder.lastIndexOf('/')), title);
       await prepareManuscriptForm(page);
       await loseReply(app, 'manuscripts.createConfigured', true);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
+        .getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/)
         .fill(title);
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
       const checkCreation=page.getByRole('button',{name:/^(Check save result|查询保存结果)$/});
@@ -1107,10 +1107,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1b7 outside plus inserts at its own segment and header keeps batch controls ${locale}`, async () => {
     await fixture(locale, async ({ page, session }) => {
-      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await documentAction(page, /^(New transcript|新建转写稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
+        .getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/)
         .fill('outside add');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
       await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
@@ -1163,7 +1163,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const add = (id: string) =>
         card(id)
           .locator('..')
-          .getByRole('button', { name: /^(Add paragraph after this one|在此段后添加语段)$/ });
+          .getByRole('button', { name: /^(Add paragraph after this one|在此段后添加句段)$/ });
       const nextLeft = (await card(before[2]!.id).boundingBox())!.x;
       await card(before[1]!.id).hover();
       const button = add(before[1]!.id);
@@ -1247,8 +1247,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
 test('1b7 Escape discards pending input while saved text is reverted by undo', async () => {
   await fixture('en-US', async ({ page, session }) => {
-    await documentAction(page, /^(New text manuscript|新建文字稿)$/);
-    await page.getByRole('dialog').getByLabel('Manuscript name (required)').fill('Escape save boundary');
+    await documentAction(page, /^(New transcript|新建转写稿)$/);
+    await page.getByRole('dialog').getByLabel('Transcript name (required)').fill('Escape save boundary');
     await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
     await page.getByRole('button', { name: 'Add first paragraph' }).click();
     const editor = page.locator('.timeline-annotation textarea');
@@ -1283,7 +1283,7 @@ test('1b7 Escape discards pending input while saved text is reverted by undo', a
     await editor.press('Escape');
     await expect(card).toHaveText('original automatically saved');
     expect((await units())[0]!.text).toBe('original automatically saved');
-    await page.getByRole('button', { name: 'New text manuscript', exact: true }).focus();
+    await page.getByRole('button', { name: 'New transcript', exact: true }).focus();
     await page.keyboard.press('ControlOrMeta+z');
     await expect.poll(async () => (await units())[0]?.text).toBe('original');
     expect(await units()).toHaveLength(1);
@@ -1293,10 +1293,10 @@ test('1b7 Escape discards pending input while saved text is reverted by undo', a
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1b7 selected untimed paragraphs merge in order cancel undo redo and reopen ${locale}`, async () => {
     await fixture(locale, async ({ page, session }) => {
-      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await documentAction(page, /^(New transcript|新建转写稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
+        .getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/)
         .fill('selected untimed merge');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
       await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
@@ -1354,7 +1354,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const unchanged = (rows: Unit[]) => rows.map(({ sortOrder: _order, ...row }) => row);
       expect(unchanged((await units()).slice(1))).toEqual(unchanged(before.slice(2)));
       await page
-        .getByRole('button', { name: /^(New text manuscript|新建文字稿)$/, exact: true })
+        .getByRole('button', { name: /^(New transcript|新建转写稿)$/, exact: true })
         .focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect.poll(units).toEqual(before);
@@ -1369,10 +1369,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1b7 approved recording dialog and mixed alignment queue ${locale}`, async () => {
     await fixture(locale, async ({ page, session }) => {
-      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await documentAction(page, /^(New transcript|新建转写稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
+        .getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/)
         .fill('Mixed alignment layout');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
       const manuscript = (
@@ -1413,7 +1413,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
       await page.getByRole('link', { name: transcription }).click();
-      await page.getByRole('button', { name: /^(Manuscripts|稿件)$/ }).click();
+      await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^Mixed alignment layout/ }).click();
       await documentAction(page, /^(Attach recording|关联录音)$/);
       const dialog = page.getByRole('dialog');
@@ -1532,7 +1532,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(stored.slice(3).every((unit) => unit.startMs === null && unit.endMs === null)).toBe(
         true,
       );
-      await page.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).focus();
+      await page.getByRole('button', { name: /^(New transcript|新建转写稿)$/ }).focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect(list.locator('ol > li')).toHaveCount(9);
       await expect(page.locator('.timeline-annotation')).toHaveCount(6);
@@ -1614,7 +1614,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await card.dblclick();
       await centered('textarea');
       await card.click({ button: 'right', position: { x: 4, y: 4 } });
-      await page.getByRole('menuitem', { name: /^(Self-certainty|确信程度)$/ }).hover();
+      await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
       await page.getByRole('menuitemradio', { name: /^Certain|^确定/ }).click();
       await expect(card.locator('textarea')).toHaveCount(0);
       await expect(card.locator('.timeline-annotation-self-certainty--certain')).toBeVisible();
@@ -2294,7 +2294,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         [before[0]!.text.slice(0, 1), null, null],
         [before[0]!.text.slice(1), null, null],
       ]);
-      await page.getByRole('button', { name: /^(New text manuscript|新建文字稿)$/ }).focus();
+      await page.getByRole('button', { name: /^(New transcript|新建转写稿)$/ }).focus();
       await page.keyboard.press('ControlOrMeta+z');
       await expect
         .poll(async () =>
@@ -2313,10 +2313,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1b7 fresh empty layer attaches text scrolling without reopening ${locale}`, async () => {
     await fixture(locale, async ({ page }) => {
-      await documentAction(page, /^(New text manuscript|新建文字稿)$/);
+      await documentAction(page, /^(New transcript|新建转写稿)$/);
       await page
         .getByRole('dialog')
-        .getByLabel(/^(Manuscript name \(required\)|文稿名称（必填）)$/)
+        .getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/)
         .fill('Fresh text scroll');
       await page.getByRole('dialog').getByRole('button', { name: confirm }).click();
       await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();

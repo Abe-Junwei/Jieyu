@@ -170,8 +170,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         texts: ['Text first paragraph'],
       });
       const originals = await desktopCall(page, session, 'units.list', { layerId });
-      const pairedButton = page.getByRole('button', { name: /^(对读|Side by side)$/ });
-      const timelineButton = page.getByRole('button', { name: /^(时间轴|Timeline)$/ });
+      const pairedButton = page.getByRole('button', { name: /^(对读视图|Parallel view)$/ });
+      const timelineButton = page.getByRole('button', { name: /^(时间轴视图|Timeline view)$/ });
       await expect(pairedButton).toHaveCount(0);
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const bar = page.getByTestId('desktop-playback-bar');
@@ -183,7 +183,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await view.locator('.desktop-paired-reading__source-header summary').click();
       await view.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
       await view.locator('.desktop-paired-reading__target-header summary').click();
-      const menu = view.getByRole('menu', { name: /^(Translation|翻译)$/ });
+      const menu = view.getByRole('menu', { name: /^(Translation|译文)$/ });
       await expect(menu.getByRole('menuitemradio', { name: 'Paired translation' })).toHaveAttribute(
         'aria-checked',
         'true',
@@ -512,7 +512,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await reopened.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
       await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-      await reopened.getByRole('button', { name: /^(对读|Side by side)$/ }).click();
+      await reopened.getByRole('button', { name: /^(对读视图|Parallel view)$/ }).click();
       const reopenedView = reopened.locator('.desktop-paired-reading');
       await reopenedView.locator('.desktop-paired-reading__source-header summary').click();
       await reopenedView.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
@@ -556,7 +556,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         reopenedView.getByRole('button', { name: 'Continued with recording', exact: true }),
       ).toBeVisible();
       await attachedEditor.press('Escape');
-      const manuscriptsMenu = reopened.getByRole('button', { name: /^(Manuscripts|稿件)$/ });
+      const manuscriptsMenu = reopened.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if ((await manuscriptsMenu.getAttribute('aria-expanded')) === 'false')
         await manuscriptsMenu.click();
       await reopened.getByRole('button', { name: /^Take(?:$|\s)/ }).click();

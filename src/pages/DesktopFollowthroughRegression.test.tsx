@@ -125,7 +125,7 @@ it('changing project during a restore does not leave the new project permanently
       />
     </LocaleProvider>,
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Restore' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Restore as a copy' }));
   fireEvent.click(screen.getByRole('button', { name: 'Continue restore' }));
   view.rerender(
     <LocaleProvider locale="en-US">
@@ -138,9 +138,9 @@ it('changing project during a restore does not leave the new project permanently
   );
   await act(async () => finish({ folder: '/old-copy' }));
   await waitFor(() =>
-    expect((screen.getByRole('button', { name: 'Restore' }) as HTMLButtonElement).disabled).toBe(
-      false,
-    ),
+    expect(
+      (screen.getByRole('button', { name: 'Restore as a copy' }) as HTMLButtonElement).disabled,
+    ).toBe(false),
   );
 });
 
