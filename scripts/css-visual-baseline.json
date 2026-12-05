@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-05T08:52:32.131Z",
-  "aggregate": "cd073a97278e936fb2fcbb22b8765178a567d16f51284c4c043dbe2fb3e5be17",
+  "generatedAt": "2026-12-05T09:15:29.858Z",
+  "aggregate": "088ab442168b1ca4079a8c19fb0a2657d4a581a28959b0f9a8bc918293954dfe",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -28,11 +28,11 @@
     "src/styles/pages/annotation-workspace.css": "8be15a6272632bc3c876611ae92a74bdfd54a99c658f408f04988cbd4e5d4947",
     "src/styles/pages/app-shell-layout.css": "dd7e3e6037157121b5c45da0eee1605a5c5f09ac579025ad978e416d0f6f7f89",
     "src/styles/pages/corpus-library-workspace.css": "c0e6c0eb4768333aa39fc2c97418c70769d1b00465f539e2b88085d9120313cf",
-    "src/styles/pages/desktop-dashboard.css": "4acebfd82b755aa37e79bf6e5d34b773aa12d1dfcc8438aa216b2401ae1f5e2c",
+    "src/styles/pages/desktop-dashboard.css": "112ee6cb874610043eb807b85b79836510777bee15b8e58ff9200fc79a20d465",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
     "src/styles/pages/desktop-paired-reading.css": "c220d21274fd02d10c10ebd87615708f059302d42ec2f2effbeb630d3f282723",
     "src/styles/pages/desktop-project-center.css": "e582b0fd29448212727ffd153c71a9a128211b5b1f3ec79bdcbef987f1c62442",
-    "src/styles/pages/desktop-project-creation.css": "1d341d949a3ac5f30ef73f659207ddc13d3a433e31c072386d5b88cdf9005d7c",
+    "src/styles/pages/desktop-project-creation.css": "1175d11e09597fbf213a579e452c434e239e107b49696fb77ceed67ac2445fbc",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
     "src/styles/pages/desktop-recent-projects.css": "02f10a9c5be623d4cc73eebb1c322c5e615d4f22c22e52884610a120697a5622",
     "src/styles/pages/desktop-transcription-workspace.css": "797b18492be2bcb97471277bc689bc42833caacf4c4dc6ad68bc2ed06188dfe1",

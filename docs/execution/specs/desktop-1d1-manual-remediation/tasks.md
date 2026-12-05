@@ -81,3 +81,10 @@ depends_on:
 - [x] 精稿与对照同步、定向单元/隐藏Electron、类型与触发门禁、截图自检。
 
 本轮验证：41项定向Vitest通过；隐藏Electron中英2个独立用例通过（中文最终版另复跑1次），覆盖切换稳定节点/唯一选中态/无空白概览、快照时间标签、非空拒绝及纠正恢复。新增目录输入优先级用例在旧实现报backup identity changed，前置校验后通过。typecheck与smoke 7/7通过；精稿回读与实际截图核对完成。截图/日志保留本机round3-selftest及round3-final-selftest，不代表用户复测或跨平台验收。
+
+## R53–R58增量复测修订
+- [x] 固定选中底色、忙时图标不闪；操作仍禁止重复。
+- [x] 语言候选16px侧边距，同步精稿与实际截图。
+- [x] 新主进程隐藏自测读回时间及非空拒绝；说明并准备完整重启的手测入口，保留用户profile。
+
+验证：隐藏Electron新增视觉断言在旧实现复现8px侧距、选中hover由226变238、图标忙时变淡；修正后中英2用例通过。39项相关Vitest、typecheck、check:changed、docs/workflow、smoke 7/7通过，按钮实际截图与精稿16px回读已核对。复测profile四份包manifest.created均有效；可见窗口尚待用户保存退出后完整重启核对，不将隐藏自测代替该确认。

@@ -298,8 +298,11 @@
 .dashboard-project-row.is-current {
   background: var(--gray-5);
 }
-.dashboard-project-row:hover {
+.dashboard-project-row:hover:not(.is-current) {
   background: var(--gray-4);
+}
+.dashboard-projects[aria-busy='true'] .icon-btn:disabled {
+  opacity: 1;
 }
 .dashboard-project-row small {
   display: block;

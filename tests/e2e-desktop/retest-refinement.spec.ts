@@ -89,9 +89,9 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
         expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
         expect(await more.getAttribute('class')).toContain('panel-button--primary');
         const container = await actions.boundingBox();
-        expect(a!.x - container!.x).toBeGreaterThanOrEqual(8);
+        expect.soft(a!.x - container!.x).toBeGreaterThanOrEqual(16);
         expect(b!.x - (a!.x + a!.width)).toBeGreaterThan(8);
-        expect(container!.x + container!.width - b!.x - b!.width).toBeGreaterThanOrEqual(8);
+        expect.soft(container!.x + container!.width - b!.x - b!.width).toBeGreaterThanOrEqual(16);
       }
       await page.screenshot({
         path: info.outputPath(
@@ -149,6 +149,10 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     await expect(page.locator('.dashboard-current-project')).toContainText('恢复副本');
     await expect(page.locator('.dashboard-current-project')).toContainText('restored-copy');
     await page.screenshot({ path: info.outputPath('same-name-projects-zh.png') });
+    const selectedRow = page.locator('.dashboard-current-project .is-current');
+    const selectedColor = await selectedRow.evaluate((n) => getComputedStyle(n).backgroundColor);
+    await selectedRow.hover();
+    await expect.soft(selectedRow).toHaveCSS('background-color', selectedColor);
     const original = page
       .locator('.dashboard-current-project .dashboard-project-row')
       .filter({ hasText: 'projects / Karang retest' });
@@ -159,9 +163,16 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
       const main = document.querySelector('.desktop-dashboard')!;
       const selected: number[] = [];
       const missing: number[] = [];
+      const faded: number[] = [];
       const observer = new MutationObserver(() => {
         if (!side.isConnected || rows.some((row) => !row.isConnected)) missing.push(1);
         selected.push(side.querySelectorAll('.dashboard-current-project .is-current').length);
+        if (
+          [...side.querySelectorAll('.icon-btn')].some(
+            (n) => Number(getComputedStyle(n).opacity) < 1,
+          )
+        )
+          faded.push(1);
         if (!document.querySelector('.desktop-dashboard .dashboard-summary')) missing.push(1);
       });
       observer.observe(document.querySelector('.app-shell') ?? document.body, {
@@ -169,7 +180,7 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
         subtree: true,
         attributes: true,
       });
-      Object.assign(window, { switchProbe: { observer, selected, missing, main } });
+      Object.assign(window, { switchProbe: { observer, selected, missing, faded, main } });
     });
     await original.getByRole('button', { name: 'Karang retest', exact: true }).click();
     await expect(page.locator('.dashboard-current-project .is-current')).toContainText(
@@ -179,11 +190,20 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     const stable = await page.evaluate(() => {
       const probe = (
         window as unknown as {
-          switchProbe: { observer: MutationObserver; selected: number[]; missing: number[] };
+          switchProbe: {
+            observer: MutationObserver;
+            selected: number[];
+            missing: number[];
+            faded: number[];
+          };
         }
       ).switchProbe;
       probe.observer.disconnect();
-      return probe.missing.length === 0 && probe.selected.every((count) => count === 1);
+      return (
+        probe.missing.length === 0 &&
+        probe.faded.length === 0 &&
+        probe.selected.every((count) => count === 1)
+      );
     });
     expect(stable).toBe(true);
     const sectionTitles = await page

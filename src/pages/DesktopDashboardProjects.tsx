@@ -60,7 +60,7 @@ export function DesktopDashboardProjects({
     setMenu({ entry, scope, x: x ?? r.left, y: y ?? r.bottom + 4 });
   };
   return (
-    <div className="dashboard-projects" ref={root}>
+    <div className="dashboard-projects" ref={root} aria-busy={actions.busy}>
       <section
         className="dashboard-current-project"
         aria-label={t(locale, 'app.center.openedProjects')}
