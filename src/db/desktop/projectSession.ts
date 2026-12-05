@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { resetAssetCandidates } from './projectAssetCandidates';
 import { resetRestoredProjectGrant } from '../../desktop/restoredProjectGrant';
 import { releaseDesktopMediaSession } from '../../desktop/skeleton/desktopMediaGrant';
 import { isAllowedProjectFolder } from '../../desktop/skeleton/desktopSecurity';
@@ -41,6 +42,7 @@ export function openDesktopSession(
 ): OpenDesktopSessionResult {
   if (!isAllowedProjectFolder(folder, allowed)) throw new Error('project folder refused');
   const previous = current;
+  resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;
   previous?.project.close();
@@ -84,6 +86,7 @@ export function openPreparedDesktopSession(
   expireSessionEdit();
   resetRestoredProjectGrant();
   const id = randomUUID();
+  resetAssetCandidates();
   sessionEpoch += 1;
   current = { id, folder, project: prepared };
   bindSessionEdit(id);
@@ -119,6 +122,7 @@ export function abandonDesktopSession(): string | null {
   const id = current?.id ?? null;
   if (current === undefined) return null;
   current.project.close();
+  resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;
   expireSessionEdit();
@@ -129,6 +133,7 @@ export function abandonDesktopSession(): string | null {
 export function closeDesktopSession(sessionId: string): void {
   if (current?.id !== sessionId) return;
   current.project.close();
+  resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;
   expireSessionEdit();
@@ -152,6 +157,7 @@ export function desktopSessionFolder(sessionId: string): string {
 export function reopenDesktopSession(sessionId: string): void {
   const folder = desktopSessionFolder(sessionId);
   requireDesktopSession(sessionId).close();
+  resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;
   try {
@@ -188,6 +194,7 @@ export async function sweepCurrentAttachments(trash: AttachmentTrash): Promise<v
 
 export function resetDesktopSessions(): void {
   current?.project.close();
+  resetAssetCandidates();
   sessionEpoch += 1;
   current = undefined;
   expireSessionEdit();

@@ -13,7 +13,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { copyFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { assetBytesHash, copyManagedAsset, publishManagedBytes } from './projectAssetFiles';
+import {
+  assetBytesHash,
+  copyManagedAsset,
+  publishManagedBytes,
+  stageManagedAsset,
+} from './projectAssetFiles';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:fs/promises')>();
@@ -154,4 +159,88 @@ describe('managed file publication', () => {
       );
     expect(readdirSync(outside)).toEqual([]);
   });
+});
+
+describe('staged managed files', () => {
+  it('keeps a verified private copy until confirmation and discards cancellation', async () => {
+    const root = folder(),
+      source = join(folder(), 'source.txt');
+    writeFileSync(source, 'original');
+    const digest = assetBytesHash(Buffer.from('original'));
+    const staged = await stageManagedAsset(root, `attachments/objects/${digest}`, source, digest);
+    writeFileSync(source, 'later edit');
+    staged.verify();
+    expect(staged.byteSize).toBe(8);
+    expect(readdirSync(join(root, 'attachments/objects'))).toEqual([]);
+    staged.discard();
+    staged.discard();
+    expect(readdirSync(join(root, 'attachments/tmp'))).toEqual([]);
+    expect(readFileSync(source, 'utf8')).toBe('later edit');
+  });
+
+  it('retains published bytes after discard and permits verification and retry', async () => {
+    const root = folder(),
+      source = join(folder(), 'source.txt');
+    writeFileSync(source, 'original');
+    const digest = assetBytesHash(Buffer.from('original'));
+    const staged = await stageManagedAsset(root, `attachments/objects/${digest}`, source, digest);
+    staged.publish();
+    staged.discard();
+    staged.verify();
+    staged.publish();
+    expect(readFileSync(join(root, `attachments/objects/${digest}`), 'utf8')).toBe('original');
+    expect(readdirSync(join(root, 'attachments/tmp'))).toEqual([]);
+  });
+
+  it('refuses a candidate whose private bytes changed before confirmation', async () => {
+    const root = folder(),
+      source = join(folder(), 'source.txt');
+    writeFileSync(source, 'original');
+    const digest = assetBytesHash(Buffer.from('original'));
+    const staged = await stageManagedAsset(root, `attachments/objects/${digest}`, source, digest);
+    const temporary = readdirSync(join(root, 'attachments/tmp'))[0]!;
+    writeFileSync(join(root, 'attachments/tmp', temporary), 'damaged');
+    expect(() => staged.publish()).toThrow('hash does not match');
+    staged.discard();
+    expect(readdirSync(join(root, 'attachments/objects'))).toEqual([]);
+  });
+
+  it('preserves corrupt original bytes separately when reconnecting the same hash', async () => {
+    const root = folder(),
+      source = join(folder(), 'source.txt');
+    writeFileSync(source, 'original');
+    const digest = assetBytesHash(Buffer.from('original')),
+      relpath = `attachments/objects/${digest}`;
+    publishManagedBytes(root, relpath, Buffer.from('damaged'));
+    const staged = await stageManagedAsset(root, relpath, source, digest);
+    expect(() => staged.publish()).toThrow('hash does not match');
+    expect(staged.reconnect()).toBe(true);
+    staged.discard();
+    staged.verify();
+    expect(staged.reconnect()).toBe(false);
+    expect(readFileSync(join(root, relpath), 'utf8')).toBe('original');
+    const preserved = readdirSync(join(root, 'attachments/objects')).find((name) =>
+      name.includes('.corrupt-'),
+    )!;
+    expect(readFileSync(join(root, 'attachments/objects', preserved), 'utf8')).toBe('damaged');
+  });
+});
+
+it('rejects mixed bytes when the source changes during candidate copying', async () => {
+  const root = folder(),
+    source = join(folder(), 'changing.wav');
+  const original = Buffer.alloc(128 * 1024, 11),
+    digest = assetBytesHash(original);
+  writeFileSync(source, original);
+  vi.mocked(copyFile).mockImplementationOnce(async (_source, temporary) => {
+    writeFileSync(temporary, original.subarray(0, original.length / 2), { flag: 'wx' });
+    writeFileSync(source, Buffer.alloc(original.length, 22));
+    writeFileSync(temporary, readFileSync(source).subarray(original.length / 2), { flag: 'a' });
+  });
+  await expect(
+    stageManagedAsset(root, `attachments/objects/${digest}`, source, digest),
+  ).rejects.toThrow('hash does not match');
+  expect(readdirSync(join(root, 'attachments/objects'))).toEqual([]);
+  expect(readdirSync(join(root, 'attachments/tmp'))).toEqual([]);
+  expect(readFileSync(source)).toEqual(Buffer.alloc(original.length, 22));
 });

@@ -46,6 +46,22 @@ export function hashAssetFile(file: string): Promise<string> {
   });
 }
 
+export function hashAssetFileSync(file: string): string {
+  const fd = fs.openSync(file, 'r'),
+    hash = createHash('sha256'),
+    buffer = Buffer.allocUnsafe(64 * 1024);
+  try {
+    for (;;) {
+      const count = fs.readSync(fd, buffer, 0, buffer.length, null);
+      if (count === 0) break;
+      hash.update(buffer.subarray(0, count));
+    }
+    return hash.digest('hex');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function prepare(folder: string, relpath: string) {
   const root = fs.realpathSync(folder);
   const rootIdentity = identity(root);
@@ -93,8 +109,7 @@ function publish(prepared: ReturnType<typeof prepare>, digest: string): void {
   } catch (error) {
     if (code(error) !== 'EEXIST') throw error;
     prepared.recheck();
-    if (assetBytesHash(fs.readFileSync(prepared.target)) !== digest)
-      throw new Error('media hash does not match');
+    if (hashAssetFileSync(prepared.target) !== digest) throw new Error('media hash does not match');
     return;
   }
   if (identity(prepared.temp) !== identity(prepared.target)) throw new Error(ESCAPE);
@@ -122,16 +137,23 @@ export function publishManagedBytes(folder: string, relpath: string, bytes: Uint
   }
 }
 
-export async function copyManagedAsset(
+export interface StagedAssetFile {
+  byteSize: number;
+  verify(): void;
+  publish(): void;
+  reconnect(): boolean;
+  discard(): void;
+}
+export async function stageManagedAsset(
   folder: string,
   relpath: string,
   source: string,
   digest: string,
-): Promise<void> {
+): Promise<StagedAssetFile> {
   const info = fs.lstatSync(source);
   if (!info.isFile() || info.isSymbolicLink()) throw new Error('media file is missing');
-  const sourceIdentity = identity(source);
-  const prepared = prepare(folder, relpath);
+  const sourceIdentity = identity(source),
+    prepared = prepare(folder, relpath);
   let owner: string | undefined;
   try {
     await copyFile(source, prepared.temp, fs.constants.COPYFILE_EXCL);
@@ -139,8 +161,60 @@ export async function copyManagedAsset(
     syncFile(prepared.temp);
     if (identity(source) !== sourceIdentity || (await hashAssetFile(prepared.temp)) !== digest)
       throw new Error('media hash does not match');
-    publish(prepared, digest);
-  } finally {
+    const tempOwner = owner;
+    let published = false;
+    const verify = () => {
+      prepared.recheck();
+      const file = published ? prepared.target : prepared.temp;
+      if (!published && identity(file) !== tempOwner) throw new Error(ESCAPE);
+      if (hashAssetFileSync(file) !== digest) throw new Error('media hash does not match');
+    };
+    return {
+      byteSize: fs.statSync(prepared.temp).size,
+      verify,
+      publish() {
+        verify();
+        if (!published) {
+          publish(prepared, digest);
+          published = true;
+        }
+      },
+      reconnect() {
+        verify();
+        if (published) return false;
+        let preserved = false;
+        if (fs.existsSync(prepared.target) && hashAssetFileSync(prepared.target) !== digest) {
+          const previous = identity(prepared.target),
+            quarantine = `${prepared.target}.corrupt-${randomUUID()}`;
+          fs.linkSync(prepared.target, quarantine);
+          if (identity(prepared.target) !== previous || identity(quarantine) !== previous)
+            throw new Error(ESCAPE);
+          fs.unlinkSync(prepared.target);
+          preserved = true;
+        }
+        publish(prepared, digest);
+        published = true;
+        return preserved;
+      },
+      discard() {
+        removeOwnTemp(prepared.temp, tempOwner);
+      },
+    };
+  } catch (error) {
     if (owner !== undefined) removeOwnTemp(prepared.temp, owner);
+    throw error;
+  }
+}
+export async function copyManagedAsset(
+  folder: string,
+  relpath: string,
+  source: string,
+  digest: string,
+): Promise<void> {
+  const staged = await stageManagedAsset(folder, relpath, source, digest);
+  try {
+    staged.publish();
+  } finally {
+    staged.discard();
   }
 }
