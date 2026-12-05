@@ -15,7 +15,7 @@ depends_on:
 
 - 复用现有Toast队列、ModalPanel、CreationCatalog、正字法登记事务、原生目录授权、项目会话与React Query；不新建通知总线／状态机框架，不加依赖。
 - [WAI-ARIA Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)用于单个搜索候选的活动项；独立多选采用现有复选列表。已选行里的正字法控件不塞进listbox option，避免违反[APG Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)的交互语义。
-- [GOV.UK通知指南](https://design-system.service.gov.uk/components/notification-banner/)区分操作相关校验和广域通知；只借鉴范围与纠错可达性，不引入其横幅外观，Jieyu仍沿公共模态反馈槽。
+- [GOV.UK通知指南](https://design-system.service.gov.uk/components/notification-banner/)区分操作相关校验和广域通知；只借鉴范围与纠错可达性，不引入其横幅外观，Jieyu沿ADR-0147公共整窗底部Toast。
 - [Node文件系统指南](https://nodejs.org/api/fs.html)要求直接处理排他文件操作错误，拒绝“先exists再普通写”式竞态修复。同名失败必须结合本操作持久记录判断，不将所有EEXIST降为可重试。
 - 方案比较：复用并适配共享模块优于逐页dismissAll／新增组件库；目录候选按稳定身份补齐优于把所有候选预写本库；独立任务入口优于继续给旧长页堆分区。
 - 原生候选采用[Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using)与[CSS anchor-scope](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/anchor-scope)，顶层浮层不挤表单，按空间翻转；检测支持，旧运行环境保留内嵌候选，不新增库。
@@ -27,7 +27,7 @@ depends_on:
 | 记录 | 代码事实／证据 | 计划 |
 | --- | --- | --- |
 | I02 | DesktopCreationLanguageField在打开、busy及候选数变化时改父body.scrollTop，关闭又恢复旧值。 | 在同一打开周期稳定候选视口；只在确有越界时一次避让，候选内部滚动，测加载／失败／添加／140%。根因仍以受控复现确认。 |
-| I03/I10 | Toast错误默认常驻，队列全局共享；ModalToastHost只迁移展示位置，无表单归属。 | 复用队列已有key和dismissWhere；对表单反馈暴露最小的按key更新／清除能力。纠正、成功、明确放弃时只清对应反馈；最近项目按控制器归属清旧错误，不清其他表单提示；保独立操作错误与草稿状态。 |
+| I03/I10 | Toast错误默认常驻，队列全局共享；ModalToastHost只承担层级和焦点归属，无表单归属。 | 复用队列已有key和dismissWhere；对表单反馈暴露最小的按key更新／清除能力。纠正、成功、明确放弃时只清对应反馈；最近项目按控制器归属清旧错误，不清其他表单提示；保独立操作错误与草稿状态。 |
 | I09 | useDesktopUntimedCommands和useDesktopUntimedNext在成功路径直接发commandSaved。 | 去掉这两类常规建段成功提示，先grep所有同类调用；失败／未知／刷新失败和保存底栏不变。 |
 | I13 | metadata save识别revision冲突后仍落到通用失败Toast；discard只关窗，不刷新最新读模型。 | 冲突分支结束通用失败路径；用已读latest及desktopQueryKeys.overview(sessionId)刷新相关查询，discard不伪造新写事件，不覆盖草稿；成功／unknown查证转换清旧反馈。 |
 | I14 | metadata load只组装本库languages与orthographies；creationFields只落库已选正字法。 | 用CreationCatalog按已存语言身份补可选项，保现有ID与选中值；候选携带已存languageId，选后保存走既有newOrthographies事务。自定义无ISO语言不猜目录匹配。 |
@@ -39,7 +39,7 @@ depends_on:
 
 - 权威文件：Pixso `va44BZLBUSYRQ7KoiO3PJw`；已读1d-1页及初始空态、项目表单、冲突／创建记录节点，导出查看原空态与表单。沿DESIGN.md表单、菜单、Toast与项目内容双视图；延续纸本／靛青系统。 自测复核公共Modal实例196:3020：header24/24/0、body16/24/24、footer16/24/24；Dashboard局部样式直接命中公共DialogShell槽位，避免旧私有类失联。
 - 本轮已画对比板196:1：用户选定A紧凑行196:5，选择位置与四个正字法选择框左侧同列，已按绝对坐标读回；B摘要196:359与展开196:668保留对比。均1280×960，复用公共Modal和控件实例；A方向与对齐经用户选择并两次“推进”授权，当前落地局部语言控件；用户最新明确“开始执行”，已授权按最新全局精稿实施。
-- 待出并确认：居中首次空态；最近项目更多菜单；项目信息／回收站／备份恢复独立入口及各完整状态；A语言行的960、暗色、140%、长名／多选及错误；回收目标、恢复入口；同名可纠正失败与未知；窄窗切换；阻断文案及12px反馈槽。
+- 待出并确认：居中首次空态；最近项目更多菜单；项目信息／回收站／备份恢复独立入口及各完整状态；A语言行的960、暗色、140%、长名／多选及错误；回收目标、恢复入口；同名可纠正失败与未知；窄窗切换；阻断文案及公共整窗底部Toast。
 - 最新范围：回收站／备份中心跨所有已登记项目汇总，侧栏底部仅图标常驻（回收站trash、备份中心archive-restore），无项目打开时可进入；项目菜单移除这两类入口。“从最近项目移除”仅在最近项目条目的右键／三点折叠菜单；不在当前项目菜单或最近项目区块更多菜单。本机创建记录仍归最近项目区块更多菜单。
 - 先盘点旧manage页的交换、备份、回收、人物、语言、备注、自定义字段、查询与对话：标已有入口／本次迁入入口／原owner，不静默删除或前移其他切片功能；未知归属先补合同。
 - 本批局部A已落地：名称／代码分行、正字法／移除分列，控件列152px随字号缩放；英语长文案验证后同步A稿。候选保留最多192px视口，支持时进原生锚点浮层，加载／关闭均不改父滚动。
@@ -111,4 +111,8 @@ P1–P4已落代码：作用域错误清理、冲突外部读回事件、建段�
 
 已打开项目只是本窗口已授权定位的renderer读模型，当前写会话仍唯一；打开回收副本后同ID不同路径不可合并。会话权威和锁仍在host，打开已登记定位不从界面接受任意路径。
 
-自测补充：customizable select的键盘Esc仍会冒泡，公共useFocusTrap在select:open时让原生候选先处理，保留父表单；实际Electron先失败再回归。模态Toast滑入12px会暂时吃掉操作栏间距，模态内改原位淡入，普通全局Toast沿既有动画。
+自测补充：customizable select的键盘Esc仍会冒泡，公共useFocusTrap在select:open时让原生候选先处理，保留父表单；实际Electron先失败再回归。此前模态12px反馈槽及专用淡入属于偏离ADR-0147的错误目标；用户纠正后删除位置/尺寸/动画覆盖，页面和Modal统一整窗底部64px，并验证遮罩之上可见、关闭可达、纠正清除。
+
+## 8. 公共Toast位置纠正
+
+用户明确拒绝Modal位置例外，恢复ADR-0147：CSS仅保留公共fixed、整窗中心、底64px；Modal宿主仅负责层叠和焦点，不占布局。已读Pixso公共Toast组件11:29899与新建项目帧179:926；本项按用户纠正的公共设计合同实施，不沿用切片的12px断言。创建/信息/嵌套Modal均使用同一规则，不动反馈队列与表单归属生命周期。

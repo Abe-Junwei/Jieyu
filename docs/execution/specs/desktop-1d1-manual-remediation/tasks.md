@@ -67,3 +67,9 @@ depends_on:
 - [x] 类型/定向Vitest/门禁；针对性隐藏Electron中英、明暗/140%、回收/副本读回与截图自检。
 
 本轮自行验证：typecheck通过；check:changed 7文件53项、补充4文件19项（共72项）通过；针对性隐藏Electron 3项及flagoff中英创建2项（5个独立用例）通过。非空目标与select Esc先红后绿；复制结果按钮与全局Toast的避让另有断言。architecture/样式/选择器/文档/workflow/old-path检查通过；smoke 7/7。运行截图与完整日志保留本机round2-selftest，不进git。此记录不代表用户复测、完整CI或跨平台完成。
+
+## 公共Toast位置纠正
+- [x] 删除Modal与创建表单位置/宽度/动画覆盖，统一整窗底部64px。
+- [x] 更新设计说明和过时12px测试；实际Electron先红后绿，验证遮罩层级、关闭按钮、错误触发与纠正清除。
+
+验证：新断言先复现static而非fixed；修正后隐藏Electron新建项目中英与中文完整应用3项、嵌套关联选择器中英2项通过。公共队列、创建表单、信息表单和焦点相关73项Vitest通过；typecheck、check:changed、CSS基线与截图自检通过。嵌套用例显式关闭公共底部Toast后继续表单操作，不再假设提示占据面板布局。

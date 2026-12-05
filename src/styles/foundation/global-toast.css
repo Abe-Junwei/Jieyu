@@ -3,13 +3,7 @@
   display: contents;
 }
 
-/* Modal feedback occupies a row above actions, never a viewport overlay. */
-.dialog-card > .modal-toast-host:has(.transcription-toast-container) {
-  display: block;
-  flex: 0 0 auto;
-  padding: 0 20px 12px;
-}
-.dialog-card > .modal-toast-host > .transcription-toast-container {
+.transcription-toast-container {
   position: static;
   inset: auto;
   transform: none;

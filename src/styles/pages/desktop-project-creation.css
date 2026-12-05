@@ -368,18 +368,6 @@
   font-weight: 600;
 }
 
-.desktop-creation-dialog:is(.panel-design-match)
-  > .modal-toast-host:has(.transcription-toast-container) {
-  padding-inline: 24px;
-}
-.desktop-creation-dialog:is(.panel-design-match) .transcription-toast {
-  min-width: 0;
-  max-width: 480px;
-  width: 100%;
-  font-size: calc(15px * var(--ui-font-scale, 1));
-  line-height: var(--type-body-reg-line);
-}
-
 .desktop-creation-dialog:is(.panel-design-match) .dialog-field select {
   width: 100%;
 }

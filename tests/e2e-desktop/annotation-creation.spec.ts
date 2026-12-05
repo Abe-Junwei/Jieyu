@@ -147,17 +147,18 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect
         .poll(() =>
           picker.evaluate((element) => {
-            const toast = element.querySelector('.transcription-toast')!,
-              action = element.querySelector('.creation-dialog-footer')!;
+            const toast = element.querySelector('.transcription-toast-container')!;
             if (!element.contains(toast)) throw new Error('toast is outside current modal');
-            return action.getBoundingClientRect().top - toast.getBoundingClientRect().bottom;
+            return innerHeight - toast.getBoundingClientRect().bottom;
           }),
         )
-        .toBeCloseTo(12, 0);
+        .toBeCloseTo(64, 0);
       await page.screenshot({
         path: `/tmp/jieyu-reference-picker-${locale}.png`,
         animations: 'disabled',
       });
+      await picker.locator('.transcription-toast').getByRole('button').last().click();
+      await expect(picker.locator('.transcription-toast')).toHaveCount(0);
       await picker.getByRole('button', { name: /^(Apply|应用)$/ }).click();
       await expect(dialog.getByLabel(/^Speaker/)).toBeFocused();
       await dialog.locator('.creation-dialog-body').evaluate((body) => {

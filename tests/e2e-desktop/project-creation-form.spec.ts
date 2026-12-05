@@ -66,15 +66,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(dialog).toBeVisible();
       const toast = page.locator('.transcription-toast');
       await expect(toast).toBeVisible();
-      await expect
-        .poll(() =>
-          dialog.evaluate(
-            (element) =>
-              element.querySelector('.creation-dialog-footer')!.getBoundingClientRect().top -
-              element.querySelector('.transcription-toast')!.getBoundingClientRect().bottom,
-          ),
-        )
-        .toBeCloseTo(12, 0);
+      const placement = await toast.evaluate((element) => {
+        const stack = element.closest('.transcription-toast-container')!;
+        const rect = stack.getBoundingClientRect();
+        return {
+          position: getComputedStyle(stack).position,
+          bottom: innerHeight - rect.bottom,
+          center: Math.abs(rect.x + rect.width / 2 - innerWidth / 2),
+        };
+      });
+      expect(placement.position).toBe('fixed');
+      expect(placement.bottom).toBeCloseTo(64, 0);
+      expect(placement.center).toBeLessThan(1);
       expect(
         await toast.evaluate((element) => {
           const box = element.getBoundingClientRect();

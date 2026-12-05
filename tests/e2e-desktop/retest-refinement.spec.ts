@@ -42,24 +42,32 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     await page.getByRole('button', { name: '创建项目', exact: true }).click();
     const toast = page.locator('.transcription-toast');
     await expect(toast).toBeVisible();
+    const closeIsReachable = await toast
+      .locator('button')
+      .last()
+      .evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        return button.contains(
+          document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+        );
+      });
+    expect(closeIsReachable).toBe(true);
     const geometry = await toast.evaluate((n) => {
-      const a = n.getBoundingClientRect();
-      const modal = n.closest('[role=dialog]')!;
-      const b = modal.querySelector('.creation-dialog-footer')!.getBoundingClientRect();
-      const c = modal.getBoundingClientRect();
+      const stack = n.closest('.transcription-toast-container')!;
+      const box = stack.getBoundingClientRect();
       return {
-        width: a.width,
-        gap: b.top - a.bottom,
-        center: Math.abs(a.x + a.width / 2 - c.x - c.width / 2),
+        position: getComputedStyle(stack).position,
+        center: Math.abs(box.x + box.width / 2 - innerWidth / 2),
+        bottom: innerHeight - box.bottom,
       };
     });
-    expect(geometry.width).toBeLessThanOrEqual(480);
+    expect(geometry.position).toBe('fixed');
     expect(geometry.center).toBeLessThan(1);
-    expect(geometry.gap).toBeCloseTo(12, 0);
+    expect(geometry.bottom).toBeCloseTo(64, 0);
     await toast.evaluate(async (n) => {
       await Promise.all(n.getAnimations().map((a) => a.finished));
     });
-    await page.screenshot({ path: info.outputPath('toast-slot-zh.png') });
+    await page.screenshot({ path: info.outputPath('toast-global-bottom-zh.png') });
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     await page.getByLabel('项目名称（必填）', { exact: true }).fill('Karang retest');
     await expect(toast).toHaveCount(0);
