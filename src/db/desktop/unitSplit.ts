@@ -249,6 +249,7 @@ export function splitUnit(
       input.assetAllocations,
       'split',
       input.priorAssetAllocations,
+      input.time,
     );
     const split = splitOne(db, accum, root, {
       textLayerId,

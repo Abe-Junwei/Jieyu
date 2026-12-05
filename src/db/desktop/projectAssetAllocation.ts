@@ -33,14 +33,15 @@ export interface AssetAllocationUndo {
 export function unitAssetUses(
   db: Sqlite,
   ids: readonly string[],
-  descendants = true,
+  splitAt?: number,
 ): UnitAssetUse[] {
   if (ids.length === 0) return [];
   return db
     .prepare(
       `WITH RECURSIVE scope(id) AS (
-    SELECT id FROM units WHERE id IN (${ids.map(() => '?')})
-    ${descendants ? 'UNION SELECT u.id FROM units u JOIN scope s ON u.parent_unit_id=s.id' : ''}
+    SELECT id FROM units WHERE id IN (SELECT value FROM json_each(@ids))
+    UNION SELECT u.id FROM units u JOIN scope s ON u.parent_unit_id=s.id
+    WHERE u.start_ms < @splitAt AND u.end_ms > @splitAt
   ) SELECT l.id AS linkId, l.asset_id AS assetId, l.unit_id AS unitId,
     a.display_name AS displayName, l.purpose_note AS purposeNote,
     l.additional_restriction AS additionalRestriction,
@@ -48,7 +49,7 @@ export function unitAssetUses(
     FROM project_asset_links l JOIN scope s ON s.id=l.unit_id
     JOIN project_assets a ON a.id=l.asset_id ORDER BY l.asset_id,l.id`,
     )
-    .all(...ids) as UnitAssetUse[];
+    .all({ ids: JSON.stringify(ids), splitAt: splitAt ?? null }) as UnitAssetUse[];
 }
 /** Detach only inside the structural transaction; every visible relation needs an explicit decision. */
 export function prepareAssetAllocation(
@@ -57,8 +58,9 @@ export function prepareAssetAllocation(
   plan: AssetAllocation[] | undefined,
   mode: 'split' | 'merge',
   previous: AssetAllocationUndo[] = [],
+  splitAt?: number,
 ) {
-  const uses = unitAssetUses(db, ids, mode === 'split');
+  const uses = unitAssetUses(db, ids, splitAt);
   if (
     (plan?.length ?? 0) !== uses.length ||
     new Set(plan?.map((row) => row.linkId)).size !== uses.length

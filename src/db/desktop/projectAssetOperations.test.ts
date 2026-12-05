@@ -494,3 +494,22 @@ it('resolves named association locations, marks retained targets and reads unlin
   expect(f.get().asset.display_name).toBe('Original');
   expect(JSON.stringify(uses())).not.toContain('relpath');
 });
+
+it('undoes an unlink of an already retained manuscript and reads the relationship after reopen', () => {
+  const f = fixture();
+  const manuscript = f.manuscripts[0]!;
+  const linked = f.link('manuscript', manuscript.id);
+  const original = linked.links.find((link) => link.manuscript_id === manuscript.id)!;
+  f.call('manuscripts.delete', { id: manuscript.id, operationId: randomUUID() });
+  f.call('assets.unlink', f.linkInput(original.id));
+  expect(f.get().links.some((link) => link.id === original.id)).toBe(false);
+  f.call('history.undo', f.request('undo'));
+  f.call('history.redo', f.request('redo'));
+  expect(f.get().links.some((link) => link.id === original.id)).toBe(false);
+  f.call('history.undo', f.request('undo'));
+  f.call('reopen');
+  expect(f.get().links.find((link) => link.id === original.id)).toMatchObject({
+    manuscript_id: manuscript.id,
+    additional_restriction: original.additional_restriction,
+  });
+});

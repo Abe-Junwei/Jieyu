@@ -153,31 +153,40 @@ export function listProjectAssets(
     )
     .all(input.query) as ProjectAssetRow[];
 }
-export function assertAssetTarget(db: Sqlite, target: AssetTarget): void {
-  let row: unknown;
-  switch (target.kind) {
-    case 'project':
-      row = db.prepare('SELECT 1 FROM project WHERE id=?').get(target.id);
-      break;
-    case 'manuscript':
-      row = db
-        .prepare('SELECT 1 FROM manuscripts WHERE id=? AND deleted_at IS NULL')
-        .get(target.id);
-      break;
-    case 'unit':
-      row = db
-        .prepare(
-          `SELECT 1 FROM units u JOIN layers l ON l.id=u.layer_id JOIN manuscripts m ON m.id=l.manuscript_id
-      WHERE u.id=? AND l.deleted_at IS NULL AND m.deleted_at IS NULL`,
-        )
-        .get(target.id);
-      break;
-    case 'lexeme':
-      row = db.prepare("SELECT 1 FROM lexemes WHERE id=? AND kind='entry'").get(target.id);
-      break;
-  }
-  if (row === undefined) throw new Error('asset target is missing or unavailable');
+export function assetTargetAvailability(db: Sqlite, target: AssetTarget): boolean | undefined {
+  const queries = {
+    project: 'SELECT 1 AS available FROM project WHERE id=?',
+    manuscript: 'SELECT deleted_at IS NULL AS available FROM manuscripts WHERE id=?',
+    unit: `SELECT l.deleted_at IS NULL AND m.deleted_at IS NULL AS available
+      FROM units u JOIN layers l ON l.id=u.layer_id JOIN manuscripts m ON m.id=l.manuscript_id
+      WHERE u.id=?`,
+    lexeme: "SELECT 1 AS available FROM lexemes WHERE id=? AND kind='entry'",
+  };
+  const row = db.prepare(queries[target.kind]).get(target.id) as { available: number } | undefined;
+  return row === undefined ? undefined : row.available === 1;
 }
+
+export function assertAssetTarget(db: Sqlite, target: AssetTarget): void {
+  if (assetTargetAvailability(db, target) !== true)
+    throw new Error('asset target is missing or unavailable');
+}
+
+export function assetLinkManuscript(db: Sqlite, link: ProjectAssetLinkRow): string | null {
+  if (link.manuscript_id !== null) return link.manuscript_id;
+  if (link.unit_id === null) return null;
+  const row = db
+    .prepare(
+      'SELECT manuscript_id FROM layers JOIN units ON units.layer_id=layers.id WHERE units.id=?',
+    )
+    .get(link.unit_id) as { manuscript_id: string } | undefined;
+  return row?.manuscript_id ?? null;
+}
+
+export function assetReceiptManuscript(db: Sqlite, links: ProjectAssetLinkRow[]): string | null {
+  const manuscripts = new Set(links.map((link) => assetLinkManuscript(db, link)));
+  return manuscripts.size === 1 ? ([...manuscripts][0] ?? null) : null;
+}
+
 export function assetLinkTarget(link: ProjectAssetLinkRow): AssetTarget {
   if (link.project_id !== null) return { kind: 'project', id: link.project_id };
   if (link.manuscript_id !== null) return { kind: 'manuscript', id: link.manuscript_id };

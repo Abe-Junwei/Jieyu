@@ -3,6 +3,7 @@ import type { DictKey } from '../dictKeys';
 export const zhCNDictionary = {
   'app.assets.splitAllocation': '分配资料关联',
   'app.assets.mergeAllocation': '合并资料关联备注',
+  'app.assets.confirmMergeAssociation': '确认这组用途和限制',
   'app.assets.allocationHint':
     '请确认每条关联的去向。身份未变的子段保留原关联；取消不会拆分或合并语段。',
   'app.assets.allocate.left': '关联到左段',

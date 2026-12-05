@@ -1,21 +1,42 @@
 import type { AssetAllocation, UnitAssetUse } from '../app/desktopProjectReadPageAccess';
 import { t, type Locale } from '../i18n';
+export function conflictingAssetIds(uses: UnitAssetUse[]): Set<string> {
+  return new Set(
+    uses
+      .filter((use) =>
+        uses.some(
+          (other) =>
+            other.assetId === use.assetId &&
+            (other.purposeNote !== use.purposeNote ||
+              other.additionalRestriction !== use.additionalRestriction),
+        ),
+      )
+      .map((use) => use.assetId),
+  );
+}
+
 export function initialAssetAllocations(uses: UnitAssetUse[], split: boolean): AssetAllocation[] {
-  return uses.map((use) => ({
-    linkId: use.linkId,
-    assetExpectedRevision: use.assetExpectedRevision,
-    linkExpectedRevision: use.linkExpectedRevision,
-    choice: split ? 'left' : 'merged',
-    ...(split
-      ? {}
-      : {
-          information: {
-            purposeNote: uses.find((row) => row.assetId === use.assetId)!.purposeNote,
-            additionalRestriction: uses.find((row) => row.assetId === use.assetId)!
-              .additionalRestriction,
-          },
-        }),
-  }));
+  return uses.map((use) => {
+    const sameAsset = uses.filter((row) => row.assetId === use.assetId);
+    const initial = (field: 'purposeNote' | 'additionalRestriction') => {
+      const values = new Set(sameAsset.map((row) => row[field]).filter((value) => value !== null));
+      return values.size === 1 ? [...values][0]! : null;
+    };
+    return {
+      linkId: use.linkId,
+      assetExpectedRevision: use.assetExpectedRevision,
+      linkExpectedRevision: use.linkExpectedRevision,
+      choice: split ? 'left' : 'merged',
+      ...(split
+        ? {}
+        : {
+            information: {
+              purposeNote: initial('purposeNote'),
+              additionalRestriction: initial('additionalRestriction'),
+            },
+          }),
+    };
+  });
 }
 export function DesktopAssetAllocationFields({
   locale,
@@ -23,12 +44,18 @@ export function DesktopAssetAllocationFields({
   plan,
   onChange,
   disabled,
+  mergeReview,
 }: {
   locale: Locale;
   uses: UnitAssetUse[];
   plan: AssetAllocation[];
   onChange: (plan: AssetAllocation[]) => void;
   disabled?: boolean | undefined;
+  mergeReview?: {
+    conflicts: ReadonlySet<string>;
+    confirmed: ReadonlySet<string>;
+    confirm: (assetId: string, checked: boolean) => void;
+  };
 }) {
   if (!uses.length) return null;
   const split = plan[0]?.choice !== 'merged';
@@ -77,7 +104,8 @@ export function DesktopAssetAllocationFields({
                     value={
                       plan.find((row) => row.linkId === use.linkId)?.information?.[field] ?? ''
                     }
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      mergeReview?.confirm(use.assetId, false);
                       onChange(
                         plan.map((row) =>
                           uses.some(
@@ -94,11 +122,21 @@ export function DesktopAssetAllocationFields({
                               }
                             : row,
                         ),
-                      )
-                    }
+                      );
+                    }}
                   />
                 </label>
               ))}
+              {mergeReview?.conflicts.has(use.assetId) && (
+                <label className="desktop-asset-allocation__choice">
+                  <input
+                    type="checkbox"
+                    checked={mergeReview.confirmed.has(use.assetId)}
+                    onChange={(event) => mergeReview.confirm(use.assetId, event.target.checked)}
+                  />
+                  {t(locale, 'app.assets.confirmMergeAssociation')}
+                </label>
+              )}
             </>
           )}
         </fieldset>

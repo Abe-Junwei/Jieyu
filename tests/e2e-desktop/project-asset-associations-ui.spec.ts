@@ -370,6 +370,15 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           ),
       );
       parts.sort((a, b) => a.startMs - b.startMs);
+      const restricted = allocated.links.find((link) => link.unit_id === parts[1]!.id)!;
+      await desktopCall(page, readSession, 'assets.linkPatch', {
+        assetId: asset.id,
+        assetExpectedRevision: allocated.asset.metadata_revision,
+        linkId: restricted.id,
+        linkExpectedRevision: restricted.revision,
+        patch: { additionalRestriction: 'Ask first' },
+        operationId: crypto.randomUUID(),
+      });
       await page
         .locator(`.timeline-annotation[data-unit-id="${parts[0]!.id}"]`)
         .first()
@@ -378,20 +387,34 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const merge = page.getByRole('dialog', {
         name: /^(Merge with the next segment|合并下一段)$/,
       });
+      const confirmMerge = merge.getByRole('button', { name: /^(Merge|合并)$/ });
+      await expect(confirmMerge).toBeDisabled();
+      await expect(
+        merge.getByRole('textbox', {
+          name: /^(Additional restriction [(]optional[)]|追加限制（可选）)$/,
+        }),
+      ).toHaveValue('Ask first');
       await merge
         .getByRole('textbox', { name: /^(Purpose note \(optional\)|用途备注（可选）)$/ })
         .fill('Reconciled object context');
+      await expect(confirmMerge).toBeDisabled();
+      await merge
+        .getByRole('checkbox', {
+          name: /^(Confirm these association details|确认这组用途和限制)$/,
+        })
+        .check();
       await page.screenshot({
         path: test.info().outputPath(`${locale}-merge-allocation.png`),
         animations: 'disabled',
       });
-      await merge.getByRole('button', { name: /^(Merge|合并)$/ }).click();
+      await confirmMerge.click();
       await expect(merge).toHaveCount(0);
+      await desktopCall(page, readSession, 'reopen', {});
       const merged = await desktopCall<AssetSnapshot>(page, readSession, 'assets.get', {
         assetId: asset.id,
       });
       expect(merged.links.filter((link) => link.unit_id)).toMatchObject([
-        { purpose_note: 'Reconciled object context' },
+        { purpose_note: 'Reconciled object context', additional_restriction: 'Ask first' },
       ]);
     } finally {
       await app.close();

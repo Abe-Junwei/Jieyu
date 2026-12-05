@@ -140,7 +140,7 @@ it('clears an active filter and previews the split only after the full view rend
   await act(async () => {
     await Promise.resolve();
   });
-  expect(desktopCall).toHaveBeenCalledWith('s', 'units.splitPreview', { unitId: 'u' });
+  expect(desktopCall).toHaveBeenCalledWith('s', 'units.splitPreview', { unitId: 'u', time: 500 });
 });
 
 describe('split ask', () => {

@@ -1,6 +1,7 @@
 import {
   DesktopAssetAllocationFields,
   initialAssetAllocations,
+  conflictingAssetIds,
 } from './DesktopAssetAllocationFields';
 import type { AssetAllocation, UnitAssetUse } from '../app/desktopProjectReadPageAccess';
 import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
@@ -86,6 +87,16 @@ export function DesktopTranscriptionMergeDialog(props: {
   const [assetAllocations, setAssetAllocations] = useState(() =>
     initialAssetAllocations(preview.assetUses ?? [], false),
   );
+  const conflicts = conflictingAssetIds(preview.assetUses ?? []);
+  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(() => new Set());
+  const confirm = (assetId: string, checked: boolean) => {
+    setConfirmed((previous) => {
+      const next = new Set(previous);
+      if (checked) next.add(assetId);
+      else next.delete(assetId);
+      return next;
+    });
+  };
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [discard, setDiscard] = useState<string[]>([]);
   const [seconds, setSeconds] = useState<Record<string, number>>({});
@@ -96,7 +107,7 @@ export function DesktopTranscriptionMergeDialog(props: {
   const tooMany = fullest > CAP;
   const blocked =
     props.busy ||
-    (!props.unknown && props.stale) ||
+    (!props.unknown && (props.stale || [...conflicts].some((id) => !confirmed.has(id)))) ||
     keptOnFullestRow(preview.earlier, preview.later, discard) > CAP;
   const gap = (preview.gapMs / 1000).toFixed(3);
   const batch = (preview.unitIds?.length ?? 2) > 2;
@@ -217,6 +228,7 @@ export function DesktopTranscriptionMergeDialog(props: {
         uses={preview.assetUses ?? []}
         plan={assetAllocations}
         onChange={setAssetAllocations}
+        mergeReview={{ conflicts, confirmed, confirm }}
         disabled={props.stale || props.busy || props.unknown}
       />
       {batch ? <p>{t(locale, 'app.desktopTranscription.mergeSummary')}</p> : null}

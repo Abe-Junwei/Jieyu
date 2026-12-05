@@ -23,7 +23,11 @@ export interface SplitTextPreview {
   }[];
 }
 
-export function splitTextPreview(db: SqliteDatabase, unitId: string): SplitTextPreview {
+export function splitTextPreview(
+  db: SqliteDatabase,
+  unitId: string,
+  time?: number,
+): SplitTextPreview {
   return db.transaction(() => {
     const context = resolveUnitTextContext(db, unitId);
     const layers = db
@@ -61,7 +65,7 @@ export function splitTextPreview(db: SqliteDatabase, unitId: string): SplitTextP
       .digest('hex');
     return {
       baseline,
-      assetUses: unitAssetUses(db, [unitId]),
+      assetUses: unitAssetUses(db, [unitId], time),
       retainedTimes: unitTreeTimes(db, [unitId]).filter(
         (row) => row.startMs !== null && row.endMs !== null,
       ),

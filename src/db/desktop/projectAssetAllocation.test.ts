@@ -289,3 +289,106 @@ it.each(['same', 'different'] as const)(
     expect(getChildLink()).toEqual(original);
   },
 );
+
+it('replays a split with an unchanged child association and reads it back after reopen', () => {
+  const f = fixture();
+  const layer = f.call<{ id: string }>('layers.create', {
+    manuscriptId: f.manuscript.id,
+    key: 'child',
+    name: { und: 'Child' },
+    tierType: 'symbolic-subdivision',
+    contentType: 'transcription',
+    hosts: [{ hostLayerId: f.layer.id }],
+  });
+  const child = f.call<{ id: string }>('units.create', {
+    layerId: layer.id,
+    parentUnitId: f.unit.id,
+    text: 'child',
+  });
+  const rootLink = f.get().links.find((link) => link.unit_id === f.unit.id)!;
+  f.call('assets.unlink', {
+    assetId: rootLink.asset_id,
+    linkId: rootLink.id,
+    assetExpectedRevision: f.get().asset.metadata_revision,
+    linkExpectedRevision: rootLink.revision,
+    operationId: crypto.randomUUID(),
+  });
+  f.link(child.id, 'Child note');
+  const original = f.get().links.find((link) => link.unit_id === child.id)!;
+  const preview = f.call<{ baseline: string; assetUses: UnitAssetUse[] }>('units.splitPreview', {
+    unitId: f.unit.id,
+  });
+  const split = f.call<{ right: { id: string } }>('units.split', {
+    unitId: f.unit.id,
+    baseline: preview.baseline,
+    childSplitIndex: 0,
+    cutIndex: 2,
+    assetAllocations: preview.assetUses.map((use) => ({
+      linkId: use.linkId,
+      assetExpectedRevision: use.assetExpectedRevision,
+      linkExpectedRevision: use.linkExpectedRevision,
+      choice: 'both',
+    })),
+    operationId: crypto.randomUUID(),
+  });
+  f.history('undo');
+  f.history('redo');
+  expect(preview.assetUses).toEqual([]);
+  f.call('reopen');
+  expect(f.call('units.get', { id: child.id })).toMatchObject({ parentUnitId: split.right.id });
+  expect(f.get().links.filter((link) => link.unit_id !== null)).toEqual([original]);
+});
+
+it('offers allocations only to timed descendants that cross the cut', () => {
+  const f = fixture();
+  const root = f.call<{ id: string }>('units.create', {
+    layerId: f.layer.id,
+    startMs: 0,
+    endMs: 3000,
+    text: 'abcd',
+  });
+  const layer = f.call<{ id: string }>('layers.create', {
+    manuscriptId: f.manuscript.id,
+    key: 'timed-child',
+    name: { und: 'Timed child' },
+    tierType: 'time-subdivision',
+    contentType: 'transcription',
+    hosts: [{ hostLayerId: f.layer.id }],
+  });
+  const child = (startMs: number, endMs: number) =>
+    f.call<{ id: string }>('units.create', {
+      parentUnitId: root.id,
+      layerId: layer.id,
+      startMs,
+      endMs,
+      text: 'child',
+    }).id;
+  const retained = child(0, 1000);
+  const crossing = child(1000, 3000);
+  f.link(retained, 'Retained');
+  f.link(crossing, 'Crossing');
+  const preview = f.call<{ assetUses: UnitAssetUse[] }>('units.splitPreview', {
+    unitId: root.id,
+    time: 1500,
+  });
+  expect(preview.assetUses.map((use) => use.unitId)).toEqual([crossing]);
+  const before = f.get().links.find((link) => link.unit_id === retained);
+  const split = f.call<{ left: { id: string } }>('units.split', {
+    unitId: root.id,
+    time: 1500,
+    cutIndex: 2,
+    assetAllocations: preview.assetUses.map((use) => ({
+      linkId: use.linkId,
+      assetExpectedRevision: use.assetExpectedRevision,
+      linkExpectedRevision: use.linkExpectedRevision,
+      choice: 'both',
+    })),
+    operationId: crypto.randomUUID(),
+  });
+  f.history('undo');
+  f.history('redo');
+  f.call('reopen');
+  expect(f.call('units.get', { id: retained })).toMatchObject({ parentUnitId: split.left.id });
+  expect(f.get().links.find((link) => link.unit_id === retained)).toEqual(before);
+  expect(f.get().links.filter((link) => link.purpose_note === 'Crossing')).toHaveLength(2);
+});
