@@ -19,7 +19,11 @@ import {
   resetDesktopSessions,
 } from '../db/desktop/projectSession';
 import { ToastProvider } from '../contexts/ToastContext';
-import { keptOnFullestRow, type MergeClipView } from './DesktopTranscriptionMergeDialog';
+import {
+  DesktopTranscriptionMergeDialog,
+  keptOnFullestRow,
+  type MergeClipView,
+} from './DesktopTranscriptionMergeDialog';
 import {
   mergeBody,
   mergeTargetIds,
@@ -601,4 +605,52 @@ describe('empty mixed timed merge (#682)', () => {
     expect(again(left.id)).toMatchObject({ startMs: 0, endMs: 1000, text: '' });
     expect(again(right.id)).toMatchObject({ startMs: null, endMs: null, text: '' });
   });
+});
+
+it('requires explicit reconciliation before merging different asset restrictions', () => {
+  const onConfirm = vi.fn();
+  const use = {
+    assetId: 'asset',
+    displayName: 'Field recording',
+    purposeNote: null,
+    assetExpectedRevision: 3,
+    linkExpectedRevision: 1,
+  };
+  render(
+    <DesktopTranscriptionMergeDialog
+      locale="en-US"
+      sessionId="s"
+      preview={{
+        ...preview,
+        assetUses: [
+          { ...use, unitId: 'a', linkId: '1', additionalRestriction: null },
+          { ...use, unitId: 'b', linkId: '2', additionalRestriction: 'Ask first' },
+        ],
+      }}
+      stale={false}
+      desktopCall={async () => null}
+      onCancel={() => undefined}
+      onConfirm={onConfirm}
+    />,
+  );
+  const merge = screen.getByRole('button', { name: /^Merge$/ });
+  expect(merge).toBeDisabled();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Additional restriction (optional)' }), {
+    target: { value: 'Ask first, then confirm' },
+  });
+  expect(merge).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Confirm these association details' }));
+  fireEvent.click(merge);
+  expect(onConfirm).toHaveBeenCalledWith(
+    [],
+    [],
+    [
+      expect.objectContaining({
+        information: { purposeNote: null, additionalRestriction: 'Ask first, then confirm' },
+      }),
+      expect.objectContaining({
+        information: { purposeNote: null, additionalRestriction: 'Ask first, then confirm' },
+      }),
+    ],
+  );
 });

@@ -24,7 +24,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
     const root = mkdtempSync(join(tmpdir(), 'jieyu-assets-ui-flow-')),
       folder = join(root, 'project'),
       profile = join(root, 'profile'),
-      source = join(root, 'synthetic.png');
+      source = join(root, `${'a'.repeat(196)}.png`);
     cpSync(seed, folder, { recursive: true });
     rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
     let app = await launch('assets-ui', profile, undefined, undefined, locale);
@@ -105,7 +105,20 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await page.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
         return page.getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ });
       };
+      await page.setViewportSize({ width: 720, height: 640 });
+      await page.evaluate(() =>
+        document.documentElement.style.setProperty('--ui-font-scale', '1.4'),
+      );
       let dialog = await importFile();
+      const horizontalOverflow = await dialog
+        .locator('.creation-dialog-body')
+        .evaluate((body) => body.scrollWidth - body.clientWidth);
+      await page.screenshot({
+        path: test.info().outputPath(`${locale}-long-name-import.png`),
+        animations: 'disabled',
+      });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.evaluate(() => document.documentElement.style.removeProperty('--ui-font-scale'));
       await dialog
         .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
         .fill('Synthetic plate');
@@ -117,6 +130,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .fill('Research example');
       await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
       await expect(dialog).toHaveCount(0);
+      expect(horizontalOverflow).toBe(0);
       await expect(
         page.getByRole('button', { name: 'Synthetic plate', exact: true }),
       ).toBeVisible();

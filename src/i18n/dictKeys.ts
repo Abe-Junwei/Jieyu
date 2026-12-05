@@ -5,6 +5,7 @@
 export const DICT_KEYS = [
   'app.assets.splitAllocation',
   'app.assets.mergeAllocation',
+  'app.assets.confirmMergeAssociation',
   'app.assets.allocationHint',
   'app.assets.allocate.left',
   'app.assets.allocate.right',

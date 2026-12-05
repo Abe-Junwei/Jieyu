@@ -5,7 +5,8 @@ import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
 import { editHistory, rememberHistoryFrame, type HistoryScope } from './sessionHistory';
 import {
-  assertAssetTarget,
+  assetLinkManuscript,
+  assetTargetAvailability,
   assetLinkTarget,
   assetFileOf,
   readAssetSnapshot,
@@ -24,6 +25,7 @@ export interface AssetUndo {
   lastGeneration: number;
   affectsLifecycle: boolean;
   affectsInformation: boolean;
+  retainedUnlinks: string[];
 }
 function linkContent({ revision: _revision, updated_at: _time, ...link }: ProjectAssetLinkRow) {
   return link;
@@ -53,20 +55,10 @@ export function rememberAssetChange(
   const project = db.prepare('SELECT id FROM project').get() as { id: string };
   const scopes: HistoryScope[] = [`project/${project.id}`];
   for (const link of [...(before?.links ?? []), ...(after?.links ?? [])]) {
-    const manuscriptId =
-      link.manuscript_id ??
-      (link.unit_id !== null
-        ? (
-            db
-              .prepare(
-                'SELECT manuscript_id FROM layers JOIN units ON units.layer_id=layers.id WHERE units.id=?',
-              )
-              .get(link.unit_id) as { manuscript_id: string } | undefined
-          )?.manuscript_id
-        : null);
-    if (manuscriptId !== null && manuscriptId !== undefined)
-      scopes.push(`manuscript/${manuscriptId}`);
+    const manuscriptId = assetLinkManuscript(db, link);
+    if (manuscriptId !== null) scopes.push(`manuscript/${manuscriptId}`);
   }
+  const remainingLinks = new Set(after?.links.map((link) => link.id));
   rememberHistoryFrame(
     sessionId,
     {
@@ -79,6 +71,13 @@ export function rememberAssetChange(
         lastRevision: after?.asset.metadata_revision ?? 0,
         expectedGeneration: after?.asset.lifecycle_generation ?? null,
         lastGeneration: after?.asset.lifecycle_generation ?? 0,
+        retainedUnlinks: (before?.links ?? [])
+          .filter(
+            (link) =>
+              !remainingLinks.has(link.id) &&
+              assetTargetAvailability(db, assetLinkTarget(link)) === false,
+          )
+          .map((link) => link.id),
         affectsLifecycle: (before?.asset.deleted_at ?? null) !== (after?.asset.deleted_at ?? null),
         affectsInformation:
           before === null ||
@@ -118,7 +117,14 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       const live = liveLinks.get(link.id),
         desired = assetLinkTarget(link);
       const prior = live === undefined ? undefined : assetLinkTarget(live);
-      if (prior?.kind !== desired.kind || prior?.id !== desired.id) assertAssetTarget(db, desired);
+      if (prior?.kind !== desired.kind || prior?.id !== desired.id) {
+        const available = assetTargetAvailability(db, desired);
+        if (
+          available !== true &&
+          (available === undefined || !undo.retainedUnlinks.includes(link.id))
+        )
+          throw new Error('asset target is missing or unavailable');
+      }
     }
   }
   if (

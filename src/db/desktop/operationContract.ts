@@ -3358,10 +3358,16 @@ export const desktopOperations = {
       scope: readUnitViewScope(input.scope),
     };
   }),
-  'units.splitPreview': spec<'keep', { unitId: string }, SplitTextPreview>('keep', (input) => {
-    knownKeys(input, ['unitId']);
-    return { unitId: requiredString(input.unitId, 'unitId') };
-  }),
+  'units.splitPreview': spec<'keep', { unitId: string; time?: number }, SplitTextPreview>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['unitId', 'time']);
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        ...(input.time === undefined ? {} : { time: requiredNumber(input.time, 'time') }),
+      };
+    },
+  ),
   'units.split': spec<
     'keep',
     {
