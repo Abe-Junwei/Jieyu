@@ -22,7 +22,7 @@ export async function completeProjectCreation(
     await input.press('Escape');
   }
   await dialog.getByRole('button', { name: /^(Create project|创建项目)$/ }).click();
-  await expect(page.getByRole('dialog', { name: /^(New manuscript|新建文稿)$/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ })).toBeVisible();
   const session = await page.evaluate(async () => {
     const host = (
       window as unknown as {

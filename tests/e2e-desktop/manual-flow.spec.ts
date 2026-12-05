@@ -559,7 +559,7 @@ test('manual: from-empty import creates a practice project you can edit and reop
     await manuscriptForm.getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/).fill(stamp);
     await stubOpenDialog(app, wavPath);
     await manuscriptForm.getByRole('button',{name:/^(Choose recording file…|选择录音文件…)$/}).click();
-    await manuscriptForm.getByRole('button',{name:/^(Create transcript|创建文稿)$/}).click();
+    await manuscriptForm.getByRole('button',{name:/^(Create transcript|创建转写稿)$/}).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const wave = page.getByTestId('desktop-waveform');
     await expect.poll(async () => (await wave.boundingBox())?.width ?? 0).toBeGreaterThan(100);
