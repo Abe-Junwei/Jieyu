@@ -39,8 +39,9 @@ export async function launch(
       ? { args, env, locale, timeout: 60_000 }
       : { executablePath: packagedApp, args, env, locale, timeout: 60_000 },
   );
+  const firstWindow = await app.firstWindow();
   if (env.JIEYU_DESKTOP_HIDE_WINDOW === '1') {
-    const window = await app.browserWindow(await app.firstWindow());
+    const window = await app.browserWindow(firstWindow);
     expect(
       await window.evaluate((win) => ({ visible: win.isVisible(), focused: win.isFocused() })),
     ).toEqual({ visible: false, focused: false });
