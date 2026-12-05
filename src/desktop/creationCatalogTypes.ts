@@ -5,7 +5,7 @@ export interface CreationCatalogLanguage extends InlineLanguage {
   iso6393: string | null;
   dialects?: string[];
   vernaculars?: string[];
-  orthographies: (InlineOrthography & { label: string })[];
+  orthographies: (InlineOrthography & { label: string; persisted?: true })[];
 }
 export interface CreationCatalogPage {
   entries: CreationCatalogLanguage[];

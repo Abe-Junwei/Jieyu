@@ -178,3 +178,19 @@ it('does not merge independently recorded copies when relocating', async () => {
   );
   expect(await store.list()).toEqual(before);
 });
+
+it('keeps all registered projects beyond the recent cap and independent of recent removal', async () => {
+  const registry = store.registry();
+  for (let index = 0; index < 22; index++) {
+    const row = entry(await project(`registered-${index}`), `id-${index}`);
+    await registry.remember(row);
+    await store.remember(row);
+  }
+  expect(await store.list()).toHaveLength(20);
+  expect(await registry.list()).toHaveLength(22);
+  const first = (await store.list())[0]!;
+  await store.remove(first.projectId, first.absolutePath);
+  expect(await new RecentProjectsStore(path.join(root, 'profile')).registry().list()).toHaveLength(
+    22,
+  );
+});

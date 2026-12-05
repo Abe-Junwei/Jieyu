@@ -439,3 +439,21 @@ it('refreshes a saved title without changing order or resurrecting a removed rec
     'invalid recent refresh',
   );
 });
+
+it('reopens a previously registered project after its recent record is removed without bypassing identity', async () => {
+  const { entry, current } = await recentWithAnotherSession();
+  await invoke('remove-recent-project', entry.projectId, entry.absolutePath);
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+  await expect(
+    invoke('open-recent-project', 'forged-id', entry.absolutePath, current.sessionId),
+  ).rejects.toThrow('missing');
+  const next = (await invoke(
+    'open-recent-project',
+    entry.projectId,
+    entry.absolutePath,
+    current.sessionId,
+  )) as { sessionId: string };
+  expect(callDesktopSession(next.sessionId, 'project.get', {})).toMatchObject({
+    id: entry.projectId,
+  });
+});

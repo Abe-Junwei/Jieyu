@@ -59,7 +59,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.setViewportSize({ width: 1280, height: 800 });
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open project…|打开项目…)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open project…|打开项目…)$/ }).click();
       const sessionId = await chosenSessionId(app);
       const assetsTab = page.getByRole('tab', { name: /^(Project materials|项目资料)$/ });
       await assetsTab.click();
@@ -101,6 +101,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .click();
 
       const importFile = async () => {
+        await dismissNotices();
         await stubFolderDialog(app, source);
         await page.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
         return page.getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ });

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { CreationCatalog } from '../desktop/creationCatalog';
 import { beforeAll, afterEach, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { openProject } from '../db/desktop/openProject';
@@ -12,6 +13,8 @@ import { createDefinition } from '../db/desktop/customFields';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { ToastProvider } from '../contexts/ToastContext';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
+import { connectDesktopInvalidation, desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import {
   rememberOpenProjectSession,
   forgetOpenProjectSession,
@@ -28,7 +31,7 @@ afterEach(() => {
   forgetOpenProjectSession();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-function fixture(unknown = false, optionalField = false) {
+function fixture(unknown = false, optionalField = false, english = false) {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-metadata-ui-'));
   roots.push(folder);
   const project = openProject(folder);
@@ -40,7 +43,12 @@ function fixture(unknown = false, optionalField = false) {
     objectLanguages: [{ languageId: 'language' }],
     workingLanguages: [{ languageId: 'language' }],
     newLanguages: [
-      { draftId: 'language', definition: { name: { und: 'Karang' }, sourceType: 'user-custom' } },
+      {
+        draftId: 'language',
+        definition: english
+          ? { name: { und: 'English' }, sourceType: 'built-in-reviewed', iso6393: 'eng' }
+          : { name: { und: 'Karang' }, sourceType: 'user-custom' },
+      },
     ],
   });
   if (optionalField) {
@@ -75,7 +83,9 @@ function fixture(unknown = false, optionalField = false) {
         throw new Error('lost response');
       return result;
     },
-    searchCreationLanguages: async () => ({ entries: [], total: 0, next: null }),
+    searchCreationLanguages: english
+      ? (input) => new CreationCatalog(resolve('public/data/language-support')).search(input)
+      : async () => ({ entries: [], total: 0, next: null }),
   };
   const close = vi.fn();
   render(
@@ -104,6 +114,7 @@ function fixture(unknown = false, optionalField = false) {
     callDesktopSession(sessionId, 'project.metadata.get', { id: 'project' }) as MetadataSnapshot;
   return {
     folder,
+    sessionId,
     close,
     read,
     allow: () => {
@@ -189,6 +200,7 @@ it('returns a conflicting leave-save to comparison, and permits staying or expli
   await screen.findByRole('dialog', { name: 'Save your changes?' });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await screen.findByText('External name');
+  expect(screen.queryByText(/Could not save|Save failed|Changes were not saved/i)).toBeNull();
   expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
   expect(screen.getByDisplayValue('My draft')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -200,4 +212,71 @@ it('returns a conflicting leave-save to comparison, and permits staying or expli
   fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
   expect(context.close).toHaveBeenCalledOnce();
   expect(context.read().title.und).toBe('External name');
+});
+
+it('does not report a conflict as a failed save', async () => {
+  const context = fixture();
+  fireEvent.change(await screen.findByDisplayValue('Original'), { target: { value: 'My draft' } });
+  context.renameExternally();
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await screen.findByText('External name');
+  expect(document.querySelector('.toast-error')).toBeNull();
+  expect(screen.getByDisplayValue('My draft')).toBeVisible();
+  expect(context.read().title.und).toBe('External name');
+});
+
+it('refreshes a mounted overview from the latest committed state when the conflicting draft is discarded', async () => {
+  const context = fixture();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const stopEvents = connectDesktopInvalidation(client);
+  const activeKey = desktopQueryKeys.overview(context.sessionId);
+  const active = new QueryObserver(client, {
+    queryKey: activeKey,
+    queryFn: async () => context.read().title.und,
+  });
+  const stopActive = active.subscribe(() => undefined);
+  try {
+    await active.refetch();
+    expect(client.getQueryData(activeKey)).toBe('Original');
+    fireEvent.change(await screen.findByDisplayValue('Original'), {
+      target: { value: 'My draft' },
+    });
+    context.renameExternally();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('External name');
+    await waitFor(() => expect(client.getQueryData(activeKey)).toBe('External name'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(context.read().title.und).toBe('External name');
+  } finally {
+    stopActive();
+    stopEvents();
+    client.clear();
+  }
+});
+
+it('offers shipped orthographies after reopening an existing language and registers only the selected one', async () => {
+  const context = fixture(false, false, true);
+  const choices = await screen.findAllByRole('combobox', { name: 'English Orthography' });
+  await waitFor(() => expect(choices[0]).toBeEnabled());
+  const select = choices[0];
+  if (!(select instanceof HTMLSelectElement)) throw new Error('orthography select missing');
+  const candidate = select.options[1]!.value;
+  expect(context.read().objectLanguages[0]!.orthographyId).toBeNull();
+  fireEvent.change(select, { target: { value: candidate } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(context.close).toHaveBeenCalledOnce());
+  const saved = context.read();
+  expect(saved.objectLanguages[0]!.orthographyId).toBeTruthy();
+  expect(saved.workingLanguages[0]!.orthographyId).toBeNull();
+  resetDesktopSessions();
+  const reopened = openDesktopSession(context.folder, [context.folder]);
+  const readback = callDesktopSession(reopened.sessionId, 'project.metadata.get', {
+    id: 'project',
+  }) as MetadataSnapshot;
+  expect(readback.objectLanguages).toEqual(saved.objectLanguages);
+  const rows = callDesktopSession(reopened.sessionId, 'orthographies.list', {
+    languageId: saved.objectLanguages[0]!.languageId,
+  }) as { id: string }[];
+  expect(rows.map((row) => row.id)).toEqual([saved.objectLanguages[0]!.orthographyId]);
 });

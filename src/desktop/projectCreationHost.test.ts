@@ -3,6 +3,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, expect, it } from 'vitest';
 import { ProjectCreationHost } from './projectCreationHost';
+import { executeProjectCreation } from './skeleton/projectCreationCommands';
 import { ProjectCreation } from './skeleton/projectCreation';
 import { CreationHistory } from './skeleton/projectCreationHistory';
 import { CreationFiles } from './skeleton/projectCreationFiles';
@@ -302,4 +303,30 @@ it('does not let an already stale picker request cancel a valid pending choice',
   expect(await host.choose(1, 'expired-session')).toEqual({ status: 'stale' });
   pick.resolve(f.parent);
   expect(await pending).toMatchObject({ status: 'granted' });
+});
+
+it('permits a corrected name under the same directory grant only after definite target rejection', async () => {
+  const f = fixture();
+  const occupied = path.join(f.parent, 'Fieldwork');
+  fs.mkdirSync(occupied);
+  fs.writeFileSync(path.join(occupied, 'keep'), 'original');
+  const host = f.host(undefined, async (action, input, authority) =>
+    executeProjectCreation(f.profile, { action, input, ...(authority ? { authority } : {}) }),
+  );
+  const grant = await host.choose(1, null);
+  if (grant.status !== 'granted') throw new Error('grant missing');
+  expect(await host.submit(1, grant.grantId, fields())).toEqual({
+    state: 'rejected',
+    code: 'target-exists',
+  });
+  expect(
+    await host.submit(1, grant.grantId, { ...fields(), title: { und: 'Corrected' } }),
+  ).toMatchObject({ state: 'committed' });
+  const opened = await host.open(1, grant.grantId);
+  if (opened.status !== 'opened') throw new Error('corrected project did not open');
+  expect(callDesktopSession(opened.sessionId, 'project.get', {})).toMatchObject({
+    title: { und: 'Corrected' },
+  });
+  expect(fs.readdirSync(occupied)).toEqual(['keep']);
+  expect(fs.readFileSync(path.join(occupied, 'keep'), 'utf8')).toBe('original');
 });

@@ -12,7 +12,7 @@ import {
   type CreationLanguageLists,
   type CreationRole,
 } from './desktopProjectCreationDraft';
-import { useToast } from '../contexts/ToastContext';
+import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale, type DictKey } from '../i18n';
 
 export function useDesktopProjectCreationController(
@@ -22,7 +22,7 @@ export function useDesktopProjectCreationController(
   recovery?: Extract<ProjectCreationRecovery, { status: 'granted' }>,
 ) {
   const locale = useLocale();
-  const { showToast } = useToast();
+  const { showToast, clearToast } = useDesktopFormToast();
   const [validationAttempt, setValidationAttempt] = useState(0);
   const [invalidName, setInvalidName] = useState(false);
   const [name, setName] = useState(recovery?.name ?? '');
@@ -33,6 +33,7 @@ export function useDesktopProjectCreationController(
   const [localLanguages, setLocalLanguages] = useState<CreationCatalogLanguage[]>([]);
   const [result, setResult] = useState<ProjectCreationResult | null>(recovery?.result ?? null);
   const [busy, setBusy] = useState(false);
+  useEffect(clearToast, [name, location, lists, clearToast]);
   const live = useRef(false);
   const epoch = useRef(0);
   const pending = useRef(false);
@@ -95,7 +96,11 @@ export function useDesktopProjectCreationController(
     if (next.state === 'rejected') {
       setResult(null);
       notify(
-        next.code === 'unsupported-format' ? 'app.creation.unsupported' : 'app.creation.invalid',
+        next.code === 'target-exists'
+          ? 'app.creation.targetExists'
+          : next.code === 'unsupported-format'
+            ? 'app.creation.unsupported'
+            : 'app.creation.invalid',
       );
       return;
     }

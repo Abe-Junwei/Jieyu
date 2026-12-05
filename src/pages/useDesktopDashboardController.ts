@@ -174,7 +174,7 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
     input,
     open,
     openRecycle: () => {
-      void navigate('/desktop-project?manage=1#desktop-recycle');
+      void navigate('/?center=recycle');
     },
     openCreated: async (manuscriptId: string, layerId: string) => {
       if (!live.current || readOpenProjectSession() !== sessionId) return;

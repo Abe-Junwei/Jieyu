@@ -29,9 +29,30 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await rememberChosenSession(app);
         const page = await app.firstWindow();
         // desktop-selector-locale: open the same existing project through both localized native entry points.
+        if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+          const opened = await page.evaluate(async () =>
+            (
+              window as unknown as {
+                jieyuDesktop: { restoreStartupProject(): Promise<{ sessionId?: string }> };
+              }
+            ).jieyuDesktop.restoreStartupProject(),
+          );
+          if (opened.sessionId) {
+            await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+            return { page, session: opened.sessionId };
+          }
+        }
         await page
+          .locator('main')
           .getByRole('button', {
-            name: locale === 'en-US' ? 'Open folder' : '打开文件夹',
+            name:
+              process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1'
+                ? locale === 'en-US'
+                  ? 'Open project…'
+                  : '打开项目…'
+                : locale === 'en-US'
+                  ? 'Open folder'
+                  : '打开文件夹',
             exact: true,
           })
           .click();

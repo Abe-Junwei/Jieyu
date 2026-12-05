@@ -337,6 +337,30 @@
           "anchor": "import"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-05-product-terminology-guide",
+      "sequence": 9,
+      "version": "1.1.0",
+      "date": "2026-12-05",
+      "changes": [
+        {
+          "id": "transcript-list-terms",
+          "kind": "improved",
+          "title": "产品用语统一为转写稿",
+          "summary": "列表的类型显示「转写稿」。录音栏显示文件名或「未关联录音」。有没有录音只是状态。",
+          "articleId": "getting-started",
+          "anchor": "text-first"
+        },
+        {
+          "id": "paired-view-names",
+          "kind": "improved",
+          "title": "对照入口称为时间轴视图和对读视图",
+          "summary": "左侧图标按钮的提示是「时间轴视图」和「对读视图」。列标题是「原文」和「译文」，可选择「双列」「仅原文」「仅翻译」。",
+          "articleId": "transcription-workspace",
+          "anchor": "paired"
+        }
+      ]
     }
   ]
 }

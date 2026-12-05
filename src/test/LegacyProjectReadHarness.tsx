@@ -9,23 +9,23 @@ import {
 import { readDesktopProjectHost } from '../desktop/projectReadHost';
 import { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import { t, useLocale } from '../i18n';
-import { DesktopConversationPanel } from './DesktopConversationPanel';
-import { DesktopCorpusQueryPanel } from './DesktopCorpusQueryPanel';
-import { DesktopExchangePanel } from './DesktopExchangePanel';
-import { DesktopDailyBackupPanel } from './DesktopDailyBackupPanel';
-import { DesktopDeletedItemsPanel } from './DesktopDeletedItemsPanel';
-import { DesktopDeletionReminderDialog } from './DesktopDeletionReminderDialog';
-import { DesktopDraftLeaveDialog } from './DesktopDraftLeaveDialog';
-import { DesktopManuscriptDeleteDialog } from './DesktopManuscriptDeleteDialog';
-import { DesktopMediaReregisterPanel } from './DesktopMediaReregisterPanel';
-import { DesktopProjectReadView } from './DesktopProjectReadView';
-import { DesktopScopeNote } from './DesktopScopeNote';
-import { DesktopSpeakerCatalogPanel } from './DesktopSpeakerCatalogPanel';
-import { DesktopTranscriptionAcceptPanel } from './DesktopTranscriptionAcceptPanel';
-import { ProjectCustomFieldManager } from './ProjectCustomFieldManager';
-import { canConfirmManuscriptDelete } from './desktopManuscriptDelete';
-import { readDesktopCorpusLocate } from './desktopCorpusLocate';
-import { useDesktopProjectReadController } from './useDesktopProjectReadController';
+import { DesktopConversationPanel } from '../pages/DesktopConversationPanel';
+import { DesktopCorpusQueryPanel } from '../pages/DesktopCorpusQueryPanel';
+import { DesktopExchangePanel } from '../pages/DesktopExchangePanel';
+import { DesktopDailyBackupPanel } from '../pages/DesktopDailyBackupPanel';
+import { DesktopDeletedItemsPanel } from '../pages/DesktopDeletedItemsPanel';
+import { DesktopDeletionReminderDialog } from '../pages/DesktopDeletionReminderDialog';
+import { DesktopDraftLeaveDialog } from '../pages/DesktopDraftLeaveDialog';
+import { DesktopManuscriptDeleteDialog } from '../pages/DesktopManuscriptDeleteDialog';
+import { DesktopMediaReregisterPanel } from '../pages/DesktopMediaReregisterPanel';
+import { DesktopProjectReadView } from '../pages/DesktopProjectReadView';
+import { DesktopScopeNote } from '../pages/DesktopScopeNote';
+import { DesktopSpeakerCatalogPanel } from '../pages/DesktopSpeakerCatalogPanel';
+import { DesktopTranscriptionAcceptPanel } from '../pages/DesktopTranscriptionAcceptPanel';
+import { ProjectCustomFieldManager } from '../pages/ProjectCustomFieldManager';
+import { canConfirmManuscriptDelete } from '../pages/desktopManuscriptDelete';
+import { readDesktopCorpusLocate } from '../pages/desktopCorpusLocate';
+import { useDesktopProjectReadController } from '../pages/useDesktopProjectReadController';
 import '../styles/pages/desktop-project-read.css';
 
 export function DesktopProjectReadPage() {
@@ -336,3 +336,6 @@ export function DesktopProjectReadPage() {
 function manuscriptTitle(title: Record<string, string>, locale: string): string {
   return title[locale] ?? Object.values(title)[0] ?? '';
 }
+
+// Historical integration fixture, excluded from the production application.
+export { DesktopProjectReadPage as DesktopHomePage };

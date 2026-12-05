@@ -234,6 +234,13 @@ export async function prepareManuscriptForm(page: Page) {
     await defaults.selectOption({ index: 1 });
 }
 
+export async function expandContextPane(page: Page) {
+  const toggle = page.locator('.app-left-rail-pane-toggle');
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
 export async function openLayerHeaderMenu(page: Page, name?: RegExp) {
   // Settle the shell layout before right-click; its pointerdown auto-collapse can move the target.
   const pane = page.locator('.app-left-rail-pane-toggle');

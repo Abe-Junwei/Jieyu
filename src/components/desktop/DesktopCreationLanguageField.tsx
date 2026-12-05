@@ -62,6 +62,14 @@ export function DesktopCreationLanguageField({
         : [...current, language],
     );
   };
+  const selectCandidate = (language: CreationCatalogLanguage) => {
+    if (withVarieties) {
+      toggle(language);
+      return;
+    }
+    onChange([...selected, { language, orthographyId: null }]);
+    catalog.setQuery('');
+  };
   const close = () => {
     catalog.setOpen(false);
     setPending([]);
@@ -222,7 +230,8 @@ export function DesktopCreationLanguageField({
               }
               if (event.key === 'Enter') {
                 event.preventDefault();
-                if (catalog.open && catalog.entries[active]) toggle(catalog.entries[active]);
+                if (catalog.open && catalog.entries[active])
+                  selectCandidate(catalog.entries[active]);
               }
             }}
           />
@@ -238,7 +247,7 @@ export function DesktopCreationLanguageField({
               className="creation-language-options"
               id={`${id}-list`}
               role="listbox"
-              aria-multiselectable="true"
+              aria-multiselectable={withVarieties || undefined}
               aria-label={label}
             >
               {catalog.entries.map((item, index) => (
@@ -253,7 +262,7 @@ export function DesktopCreationLanguageField({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     setActive(index);
-                    toggle(item);
+                    selectCandidate(item);
                   }}
                 >
                   <div>
@@ -282,17 +291,22 @@ export function DesktopCreationLanguageField({
                 </PanelButton>
               )}
               {!catalog.busy && !catalog.failed && catalog.next !== null && (
-                <PanelButton onClick={() => void catalog.more()}>
+                <PanelButton
+                  variant={withVarieties ? 'default' : 'primary'}
+                  onClick={() => void catalog.more()}
+                >
                   {t(locale, 'app.creation.more')}
                 </PanelButton>
               )}
-              <PanelButton
-                className="creation-candidate-confirm"
-                variant="primary"
-                onClick={confirm}
-              >
-                {t(locale, 'app.creation.confirmLanguages')}
-              </PanelButton>
+              {withVarieties && (
+                <PanelButton
+                  className="creation-candidate-confirm"
+                  variant="primary"
+                  onClick={confirm}
+                >
+                  {t(locale, 'app.creation.confirmLanguages')}
+                </PanelButton>
+              )}
             </div>
           </div>
         )}

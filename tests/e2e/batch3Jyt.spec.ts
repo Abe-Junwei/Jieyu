@@ -13,6 +13,7 @@ import {
   readMediaDiagnostics,
 } from './_helpers/mediaByteDiagnostics';
 import {
+  dismissToasts,
   setupFieldProjectWithMediaAndSegments,
   waitForDexie,
 } from './_helpers/transcriptionProjectFlow';
@@ -199,6 +200,7 @@ test.describe('Batch 3 JYT | 第三批 JYT', () => {
     await expect(dialog).toBeVisible({ timeout: 15_000 });
     await expect(dialog.getByTestId('project-import-restore-as-new')).toBeVisible();
     await expect(dialog.getByTestId('project-import-overwrite-current')).toHaveCount(0);
+    await dismissToasts(page);
     await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
     await expect(dialog).toBeHidden();
   });

@@ -8,7 +8,7 @@ import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
-import { useToast } from '../contexts/ToastContext';
+import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { t, useLocale } from '../i18n';
 
@@ -17,14 +17,16 @@ export function DesktopDashboardDeleteDialog({
   sessionId,
   id,
   onClose,
+  onDeleted,
 }: {
   host: DesktopReadHost;
   sessionId: string;
   id: string;
   onClose: () => void;
+  onDeleted?: (title: Record<string, string>) => void;
 }) {
   const locale = useLocale();
-  const { showToast } = useToast();
+  const { showToast, clearToast } = useDesktopFormToast();
   const [preview, setPreview] = useState<ManuscriptDeletePreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [unknown, setUnknown] = useState(false);
@@ -53,8 +55,10 @@ export function DesktopDashboardDeleteDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const complete = async () => {
-    const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
+    const refreshed = await emitDesktopDomainEvent({ type: 'project.contentsChanged', sessionId });
     if (current()) {
+      clearToast();
+      if (preview) onDeleted?.(preview.title);
       onClose();
       if (!refreshed) showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning');
     }
@@ -73,6 +77,7 @@ export function DesktopDashboardDeleteDialog({
       await client.previewManuscriptDelete(sessionId, id);
       await complete();
     } else if (receipt.status === 'not-submitted') {
+      clearToast();
       setUnknown(false);
       attempt.current = null;
       await load();

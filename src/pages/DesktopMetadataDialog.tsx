@@ -6,7 +6,6 @@ import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { DesktopCreationLanguageField } from '../components/desktop/DesktopCreationLanguageField';
 import { DesktopCreationLanguageRegistration } from '../components/desktop/DesktopCreationLanguageRegistration';
-import { DesktopManuscriptLanguages } from '../components/desktop/DesktopManuscriptLanguages';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { MetadataKind, OverviewManuscript } from '../app/desktopProjectReadPageAccess';
 import type { CreationRole } from './desktopProjectCreationDraft';
@@ -33,25 +32,24 @@ export function DesktopMetadataDialog({
   const locale = useLocale();
   const model = useDesktopMetadataController(host, sessionId, kind, id, onClose);
   const formRoot = useFormValidationFocus(model.validationAttempt);
-  const [languages, setLanguages] = useState(false);
   const [location, setLocation] = useState(false);
   const [registration, setRegistration] = useState<CreationRole | null>(null);
-  const focusRole = useRef<CreationRole | 'languages' | 'location' | null>(null);
+  const focusRole = useRef<CreationRole | 'location' | null>(null);
   useEffect(() => {
-    if (registration !== null || languages || location || focusRole.current === null) return;
+    if (registration !== null || location || focusRole.current === null) return;
     const role = focusRole.current;
     focusRole.current = null;
     const frame = requestAnimationFrame(() =>
       document
         .querySelector<HTMLInputElement>(
-          role === 'languages' || role === 'location'
+          role === 'location'
             ? `[data-metadata-return="${role}"]`
             : `[data-metadata-role="${role}"] input[role="combobox"]`,
         )
         ?.focus(),
     );
     return () => cancelAnimationFrame(frame);
-  }, [registration, languages, location]);
+  }, [registration, location]);
   const disabled = model.busy || model.unknown || model.conflict !== null;
   const controls = {
     className: 'desktop-creation-dialog',
@@ -66,7 +64,7 @@ export function DesktopMetadataDialog({
       <ModalPanel
         containerRef={formRoot}
         {...controls}
-        isOpen={!languages && !location && registration === null && !model.leaving}
+        isOpen={!location && registration === null && !model.leaving}
         onClose={model.close}
         closeDisabled={model.busy || model.unknown}
         title={t(
@@ -131,45 +129,26 @@ export function DesktopMetadataDialog({
                 </div>
               </FormField>
             )}
-            {kind === 'project' ? (
-              (['object', 'working'] as const).map((role) => (
-                <div key={role} data-metadata-role={role}>
-                  <DesktopCreationLanguageField
-                    withVarieties={kind === 'project'}
-                    host={host}
-                    invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
-                    label={t(locale, `app.creation.${role}`)}
-                    selected={model.lists[role]}
-                    local={model.catalog}
-                    disabled={disabled}
-                    onChange={(next) =>
-                      model.setLists((previous) => ({ ...previous, [role]: next }))
-                    }
-                    onRegister={() => {
-                      focusRole.current = role;
-                      setRegistration(role);
-                    }}
-                  />
-                </div>
-              ))
-            ) : (
-              <>
-                {(['object', 'working'] as const).map((role) => (
-                  <div className="creation-languages" key={role}>
-                    <span className="creation-label">{t(locale, `app.creation.${role}`)}</span>
-                    <p>{model.lists[role].map((row) => row.language.label).join('、')}</p>
-                  </div>
-                ))}
-                <PanelButton
+            {(['object', 'working'] as const).map((role) => (
+              <div key={role} data-metadata-role={role}>
+                <DesktopCreationLanguageField
+                  withVarieties={kind === 'project'}
+                  host={host}
+                  invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
+                  label={t(locale, `app.creation.${role}`)}
+                  selected={model.lists[role]}
+                  local={model.catalog}
                   disabled={disabled}
-                  data-metadata-return="languages"
-                  onClick={() => {
-                    focusRole.current = 'languages';
-                    setLanguages(true);
+                  onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
+                  onRegister={() => {
+                    focusRole.current = role;
+                    setRegistration(role);
                   }}
-                >
-                  {t(locale, 'app.metadata.modifyLanguages')}
-                </PanelButton>
+                />
+              </div>
+            ))}
+            {kind === 'manuscript' && (
+              <>
                 <p className="creation-hint">{t(locale, 'app.metadata.independent')}</p>
                 {manuscript && (
                   <div className="creation-languages">
@@ -244,18 +223,6 @@ export function DesktopMetadataDialog({
         >
           <p>{model.name}</p>
         </ModalPanel>
-      )}
-      {languages && (
-        <DesktopManuscriptLanguages
-          host={host}
-          initial={model.lists}
-          catalog={model.catalog}
-          onClose={() => setLanguages(false)}
-          onApply={(next) => {
-            model.setLists(next);
-            setLanguages(false);
-          }}
-        />
       )}
       {location && (
         <ModalPanel

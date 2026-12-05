@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ProjectCreation } from './projectCreation';
+import { executeProjectCreation } from './projectCreationCommands';
 import { CreationHistory } from './projectCreationHistory';
 import { identity, CreationFiles } from './projectCreationFiles';
 import { PROJECT_CREATION_MARKER_NAME } from './projectLock';
@@ -191,4 +192,41 @@ it('keeps committed staging on cancel and rejects a changed request before publi
     'conflicts',
   );
   expect(fs.readFileSync(file)).toEqual(bytes);
+});
+
+it.each(['directory', 'file', 'symlink'])(
+  'rejects a fresh occupied %s without changing it or leaving an unresolved record',
+  (kind) => {
+    const f = fixture();
+    const target = f.input.authorizedTarget;
+    if (kind === 'directory') {
+      fs.mkdirSync(target);
+      fs.writeFileSync(path.join(target, 'keep'), 'original');
+    } else if (kind === 'file') fs.writeFileSync(target, 'original');
+    else fs.symlinkSync(f.parent, target);
+    const before = fs.lstatSync(target);
+    const reply = executeProjectCreation(f.profile, {
+      action: 'create',
+      input: f.input,
+      authority: f.authority,
+    });
+    expect(reply).toEqual({ state: 'rejected', code: 'target-exists' });
+    expect(fs.lstatSync(target).ino).toBe(before.ino);
+    if (kind === 'directory') expect(fs.readdirSync(target)).toEqual(['keep']);
+    else if (kind === 'file') expect(fs.readFileSync(target, 'utf8')).toBe('original');
+    else expect(fs.readlinkSync(target)).toBe(f.parent);
+    expect(f.engine.inspect(f.input, f.authority)).toEqual({ state: 'cancelled' });
+  },
+);
+
+it('keeps a resumed intent ambiguous when its unrecorded directory already exists', () => {
+  const f = fixture();
+  expect(() =>
+    new ProjectCreation(f.profile, interrupted('mkdir')).create(f.input, f.authority),
+  ).toThrow('interrupted');
+  expect(
+    executeProjectCreation(f.profile, { action: 'resume', input: f.input, authority: f.authority }),
+  ).toMatchObject({ state: 'unknown' });
+  expect(f.engine.inspect(f.input, f.authority)).toEqual({ state: 'unknown' });
+  expect(fs.existsSync(f.input.authorizedTarget)).toBe(true);
 });

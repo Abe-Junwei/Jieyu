@@ -161,15 +161,26 @@ export function exportDesktopManuscriptJyt(
 }
 
 /** Fail closed before replacing or pruning a file in the current-format backup group. */
-export function isCurrentDesktopBackup(bytes: Uint8Array): boolean {
+export function isCurrentDesktopBackup(bytes: Uint8Array, expectedProjectId?: string): boolean {
   try {
     const parsed = readPackage(bytes);
     if (parsed.kind !== 'jym') return false;
+    if (expectedProjectId !== undefined && parsed.tables.project?.[0]?.id !== expectedProjectId)
+      return false;
     assertCurrentProjectPayload(parsed.tables);
     return true;
   } catch {
     return false;
   }
+}
+
+export function desktopBackupCreatedAt(bytes: Uint8Array): string | null {
+  const files = unzipSync(bytes, { filter: (file) => file.name === MANIFEST_PATH });
+  const raw = files[MANIFEST_PATH];
+  if (!raw) return null;
+  const manifest = parseJson(raw);
+  const created = isRecord(manifest) ? manifest.created : undefined;
+  return typeof created === 'string' && Number.isFinite(Date.parse(created)) ? created : null;
 }
 
 export function importDesktopJyt(folder: string, bytes: Uint8Array): void {

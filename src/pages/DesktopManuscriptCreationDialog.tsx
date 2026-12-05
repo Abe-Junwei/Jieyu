@@ -6,7 +6,8 @@ import { ModalPanel } from '../components/ui/ModalPanel';
 import { FormField } from '../components/ui/FormField';
 import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopCreationLanguageField } from '../components/desktop/DesktopCreationLanguageField';
-import { DesktopManuscriptLanguages } from '../components/desktop/DesktopManuscriptLanguages';
+import { DesktopCreationLanguageRegistration } from '../components/desktop/DesktopCreationLanguageRegistration';
+import type { CreationRole } from './desktopProjectCreationDraft';
 import { useDesktopManuscriptCreationController } from './useDesktopManuscriptCreationController';
 import { t, useLocale } from '../i18n';
 import '../styles/pages/desktop-project-creation.css';
@@ -35,16 +36,19 @@ export function DesktopManuscriptCreationDialog({
     initialMode,
   );
   const formRoot = useFormValidationFocus(model.validationAttempt);
-  const [languages, setLanguages] = useState(false);
-  const focusLanguages = useRef(false);
+  const [registration, setRegistration] = useState<CreationRole | null>(null);
+  const focusLanguages = useRef<CreationRole | null>(null);
   useEffect(() => {
-    if (languages || !focusLanguages.current) return;
-    focusLanguages.current = false;
+    if (registration || !focusLanguages.current) return;
+    const role = focusLanguages.current;
+    focusLanguages.current = null;
     const frame = requestAnimationFrame(() =>
-      document.querySelector<HTMLButtonElement>('[data-manuscript-languages]')?.focus(),
+      document
+        .querySelector<HTMLInputElement>(`[data-manuscript-role="${role}"] input[role="combobox"]`)
+        ?.focus(),
     );
     return () => cancelAnimationFrame(frame);
-  }, [languages]);
+  }, [registration]);
   const layerHost = useMemo(
     () => ({
       ...host,
@@ -57,7 +61,7 @@ export function DesktopManuscriptCreationDialog({
     <>
       <ModalPanel
         containerRef={formRoot}
-        isOpen={!languages}
+        isOpen={registration === null}
         onClose={() => {
           if (!disabled) onClose();
         }}
@@ -152,28 +156,31 @@ export function DesktopManuscriptCreationDialog({
               )}
               <p className="creation-hint">{t(locale, 'app.manuscript.importHint')}</p>
             </fieldset>
-            <div className="creation-languages">
-              <span className="creation-label">{t(locale, 'app.manuscript.languages')}</span>
-              {(['object', 'working'] as const).map((role) => (
-                <p key={role}>
-                  {t(
-                    locale,
-                    `app.workspace.${role === 'object' ? 'objectLanguages' : 'workingLanguages'}`,
-                  )}
-                  ：{model.lists[role].map((entry) => entry.language.label).join('、')}
-                </p>
-              ))}
-              <PanelButton
-                disabled={disabled}
-                data-manuscript-languages
-                onClick={() => {
-                  focusLanguages.current = true;
-                  setLanguages(true);
-                }}
-              >
-                {t(locale, 'app.metadata.modifyLanguages')}
-              </PanelButton>
-            </div>
+            {(['object', 'working'] as const).map((role) => (
+              <div key={role} data-manuscript-role={role}>
+                <DesktopCreationLanguageField
+                  host={host}
+                  label={t(locale, `app.creation.${role}`)}
+                  selected={model.lists[role]}
+                  local={model.catalog}
+                  disabled={disabled}
+                  invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
+                  onChange={(next) => {
+                    model.setLists((previous) => ({ ...previous, [role]: next }));
+                    if (role === 'object')
+                      model.changeMembers(
+                        model.members.filter((member) =>
+                          next.some((entry) => entry.language.draftId === member.language.draftId),
+                        ),
+                      );
+                  }}
+                  onRegister={() => {
+                    focusLanguages.current = role;
+                    setRegistration(role);
+                  }}
+                />
+              </div>
+            ))}
             <DesktopCustomFields
               host={host}
               sessionId={sessionId}
@@ -235,20 +242,25 @@ export function DesktopManuscriptCreationDialog({
           </>
         )}
       </ModalPanel>
-      {languages && (
-        <DesktopManuscriptLanguages
-          host={host}
-          initial={model.lists}
-          catalog={model.catalog}
-          onClose={() => setLanguages(false)}
-          onApply={(next) => {
-            model.setLists(next);
-            model.changeMembers(
-              model.members.filter((member) =>
-                next.object.some((entry) => entry.language.draftId === member.language.draftId),
-              ),
-            );
-            setLanguages(false);
+      {registration && (
+        <DesktopCreationLanguageRegistration
+          onClose={() => setRegistration(null)}
+          onSave={(language) => {
+            const known =
+              model.catalog.find(
+                (entry) =>
+                  entry.draftId === language.draftId ||
+                  (entry.iso6393 !== null && entry.iso6393 === language.iso6393),
+              ) ?? language;
+            model.setLists((previous) => ({
+              ...previous,
+              [registration]: previous[registration].some(
+                (entry) => entry.language.draftId === known.draftId,
+              )
+                ? previous[registration]
+                : [...previous[registration], { language: known, orthographyId: null }],
+            }));
+            setRegistration(null);
           }}
         />
       )}

@@ -16,7 +16,10 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
   try {
     const page = await app.firstWindow();
     await stubFolderDialog(app, folder);
-    await page.getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
+    await page
+      .locator('main')
+      .getByRole('button', { name: /^(Open project…|Open folder)$/ })
+      .click();
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
     if (!page.url().includes('/transcription'))
       await page.getByRole('link', { name: 'Transcription', exact: true }).click();

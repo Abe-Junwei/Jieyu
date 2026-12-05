@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ModalToastHost, ToastPresentation } from './ToastPresentationContext';
 
-it('moves the same feedback to the active modal and restores the prior host on close', () => {
+it('keeps the single queue in the active stacking and focus scope across nested modals', () => {
   function View({ nested }: { nested: boolean }) {
     return (
       <ToastPresentation feedback={<span role="alert">Validation</span>}>

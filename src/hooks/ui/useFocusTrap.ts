@@ -58,6 +58,17 @@ export function useFocusTrap(
       const target = e.target === document ? document.activeElement : e.target;
       if (target instanceof Node && !containerRef.current.contains(target)) return;
 
+      // The customizable native select owns Escape while its top-layer picker is open.
+      if (
+        e.key === 'Escape' &&
+        target instanceof Element &&
+        typeof CSS !== 'undefined' &&
+        typeof CSS.supports === 'function' &&
+        CSS.supports('selector(select:open)') &&
+        target.closest('select:open')
+      )
+        return;
+
       // Escape to close. Read the latest callback so typing in the dialog
       // does not rebuild this listener and re-run the initial focus effect.
       if (e.key === 'Escape' && onEscapeRef.current) {

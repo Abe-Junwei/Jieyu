@@ -2,17 +2,23 @@ import type {
   ProjectLanguage,
   ProjectOrthography,
   MetadataSnapshot,
+  MetadataLanguageUse,
 } from '../app/desktopProjectReadPageAccess';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import { creationFields, type CreationLanguageLists } from './desktopProjectCreationDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
+import { tf, type Locale } from '../i18n';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
+import { completeCreationCatalog } from '../desktop/creationCatalogSelection';
 
-export function metadataCatalog(
+export async function metadataCatalog(
   languages: ProjectLanguage[],
   orthographies: ProjectOrthography[],
   locale: string,
-): CreationCatalogLanguage[] {
-  return languages.map((language) => ({
+  host: DesktopReadHost,
+  selectedIds: string[],
+): Promise<CreationCatalogLanguage[]> {
+  const entries: CreationCatalogLanguage[] = languages.map((language) => ({
     draftId: language.id,
     label: dashboardTitle(language.name, locale),
     english: language.name.en ?? language.name['en-US'] ?? dashboardTitle(language.name, locale),
@@ -30,6 +36,7 @@ export function metadataCatalog(
       .filter((item) => item.languageId === language.id)
       .map((item) => ({
         draftId: item.id,
+        persisted: true,
         label: dashboardTitle(item.name, locale),
         definition: {
           languageId: item.languageId,
@@ -39,6 +46,7 @@ export function metadataCatalog(
         },
       })),
   }));
+  return completeCreationCatalog(host, entries, selectedIds, locale);
 }
 export function metadataLists(
   snapshot: MetadataSnapshot,
@@ -61,7 +69,9 @@ export function existingCreationFields(
   const fields = creationFields(name.trim().normalize('NFC'), lists);
   const knownLanguages = new Set(catalog.map((entry) => entry.draftId));
   const knownOrthographies = new Set(
-    catalog.flatMap((entry) => entry.orthographies.map((item) => item.draftId)),
+    catalog.flatMap((entry) =>
+      entry.orthographies.filter((item) => item.persisted).map((item) => item.draftId),
+    ),
   );
   return {
     ...fields,
@@ -70,4 +80,28 @@ export function existingCreationFields(
       (item) => !knownOrthographies.has(item.draftId),
     ),
   };
+}
+
+export function formatMetadataLanguageUses(
+  uses: MetadataLanguageUse[],
+  catalog: CreationCatalogLanguage[],
+  locale: Locale,
+): string {
+  return uses
+    .map((use) =>
+      tf(
+        locale,
+        use.layerName === null
+          ? 'app.metadata.languageUseManuscript'
+          : 'app.metadata.languageUseLayer',
+        {
+          language:
+            catalog.find((language) => language.draftId === use.languageId)?.label ??
+            use.languageId,
+          manuscript: dashboardTitle(use.manuscriptTitle, locale),
+          layer: use.layerName === null ? '' : dashboardTitle(use.layerName, locale),
+        },
+      ),
+    )
+    .join(locale === 'zh-CN' ? '；' : '; ');
 }

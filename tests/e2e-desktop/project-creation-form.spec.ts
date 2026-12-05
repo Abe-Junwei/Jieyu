@@ -56,13 +56,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByRole('button', { name: labels.title, exact: true })).toHaveCount(0);
         return;
       }
-      await page.getByRole('button', { name: labels.title, exact: true }).click();
+      await page
+        .locator('.desktop-recent-projects')
+        .getByRole('button', { name: labels.title, exact: true })
+        .click();
       let dialog = page.getByRole('dialog', { name: labels.title, exact: true });
       await expect(dialog.getByLabel(labels.name)).toBeFocused();
       await dialog.getByRole('button', { name: labels.create, exact: true }).click();
       await expect(dialog).toBeVisible();
       const toast = page.locator('.transcription-toast');
       await expect(toast).toBeVisible();
+      const placement = await toast.evaluate((element) => {
+        const stack = element.closest('.transcription-toast-container')!;
+        const rect = stack.getBoundingClientRect();
+        return {
+          position: getComputedStyle(stack).position,
+          bottom: innerHeight - rect.bottom,
+          center: Math.abs(rect.x + rect.width / 2 - innerWidth / 2),
+        };
+      });
+      expect(placement.position).toBe('fixed');
+      expect(placement.bottom).toBeCloseTo(64, 0);
+      expect(placement.center).toBeLessThan(1);
       expect(
         await toast.evaluate((element) => {
           const box = element.getBoundingClientRect();
@@ -223,7 +238,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(bounds!.height).toBeLessThanOrEqual(760 * 0.85 + 2);
       await dialog.getByRole('button', { name: labels.cancel, exact: true }).click();
       expect(fs.readdirSync(parent)).toEqual([]);
-      await page.getByRole('button', { name: labels.title, exact: true }).click();
+      await page
+        .locator('.desktop-recent-projects')
+        .getByRole('button', { name: labels.title, exact: true })
+        .click();
       dialog = page.getByRole('dialog', { name: labels.title, exact: true });
       await expect(dialog.getByLabel(labels.name)).toHaveValue('');
       // Re-enter the complete form; cancelled language drafts did not become project data.
@@ -243,9 +261,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       const folder = path.join(parent, name);
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
+      if (
+        await page
+          .locator('.app-side-pane')
+          .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
+      )
+        await page.locator('.app-left-rail-pane-toggle').click();
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '查看项目信息' : 'View project details',
+          name: `${locale === 'zh-CN' ? '编辑项目' : 'Edit project'} ${name}`,
           exact: true,
         })
         .click();
@@ -286,91 +311,34 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       app = await launch('creation-form-reopen', profile, undefined, undefined, locale, entry);
       page = await app.firstWindow();
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
-      await page
-        .getByRole('button', {
-          name: locale === 'zh-CN' ? '创建记录…' : 'Creation history…',
-          exact: true,
-        })
-        .click();
-      const records = page.getByRole('dialog', {
-        name: locale === 'zh-CN' ? '创建记录' : 'Creation history',
-        exact: true,
-      });
+      // Creation history remains a recovery API, without a product navigation entry.
       await expect(
-        records.getByText(`${name} · ${locale === 'zh-CN' ? '已完成' : 'Completed'}`, {
+        page.getByRole('button', {
+          name: locale === 'zh-CN' ? '最近项目更多操作' : 'Recent projects actions',
           exact: true,
         }),
-      ).toBeVisible();
-      await expect(records.getByText(folder, { exact: true })).toBeVisible();
-      await page.screenshot({
-        path: path.resolve(`test-results/creation-history-${locale}-light.png`),
-        animations: 'disabled',
-      });
-      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-      await page.screenshot({
-        path: path.resolve(`test-results/creation-history-${locale}-dark.png`),
-        animations: 'disabled',
-      });
-      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
-      await stubFolderDialog(app, parent);
-      await records
-        .getByRole('button', {
-          name: locale === 'zh-CN' ? '核对并打开…' : 'Check and open…',
-          exact: true,
-        })
-        .click();
-      const recovered = page.getByRole('dialog', {
-        name: locale === 'zh-CN' ? '核对创建结果' : 'Check project creation',
-        exact: true,
-      });
-      await expect(recovered).toBeVisible();
-      await recovered
-        .getByRole('button', { name: locale === 'zh-CN' ? '完成' : 'Done', exact: true })
-        .click();
+      ).toHaveCount(0);
       const originalDatabase = fs.readFileSync(path.join(folder, 'project.sqlite'));
-      await records
-        .getByRole('button', {
-          name: locale === 'zh-CN' ? '清理记录…' : 'Clear records…',
-          exact: true,
-        })
-        .click();
-      const clearing = page.getByRole('dialog', {
-        name: locale === 'zh-CN' ? '清理本机创建记录？' : 'Clear local creation records?',
-        exact: true,
+      const cleared = await page.evaluate(async () => {
+        const host = (
+          globalThis as unknown as {
+            jieyuDesktop: import('../../src/desktop/projectReadHost').DesktopReadHost;
+          }
+        ).jieyuDesktop;
+        const result = await host.listProjectCreations!();
+        if (result.status !== 'ready') throw new Error(result.status);
+        const unknown = result.view.entries
+          .filter((entry) => entry.state === 'unknown')
+          .map((entry) => entry.key);
+        if (unknown.length !== 2) throw new Error('missing unknown records');
+        return host.changeProjectCreationHistory!(result.view.reviewId, 'clear', unknown);
       });
-      await page.keyboard.press('Escape');
-      const clearEntry = records.getByRole('button', {
-        name: locale === 'zh-CN' ? '清理记录…' : 'Clear records…',
-        exact: true,
-      });
-      await expect(clearEntry).toBeFocused();
-      await clearEntry.click();
-      await clearing.getByRole('button', { name: labels.cancel, exact: true }).click();
-      await expect(clearEntry).toBeFocused();
-      await clearEntry.click();
-      const confirmClear = clearing.getByRole('button', {
-        name: locale === 'zh-CN' ? '清理记录' : 'Clear records',
-        exact: true,
-      });
-      await expect(confirmClear).toBeDisabled();
-      const acknowledgements = clearing.getByRole('checkbox');
-      await expect(acknowledgements).toHaveCount(2);
-      await acknowledgements.nth(0).check();
-      await expect(confirmClear).toBeDisabled();
-      await acknowledgements.nth(1).check();
-      await expect(confirmClear).toBeEnabled();
-      await page.screenshot({
-        path: path.resolve(`test-results/creation-history-${locale}-clear.png`),
-        animations: 'disabled',
-      });
-      await confirmClear.click();
-      await expect(records.getByRole('listitem')).toHaveCount(0);
+      expect(cleared.status).toBe('updated');
       expect(fs.readFileSync(path.join(folder, 'project.sqlite')).equals(originalDatabase)).toBe(
         true,
       );
-      await records
-        .getByRole('button', { name: locale === 'zh-CN' ? '完成' : 'Done', exact: true })
-        .click();
+      if (await page.locator('.dashboard-pane-backdrop').count())
+        await page.keyboard.press('Escape');
       await page
         .getByRole('button', {
           name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
@@ -391,50 +359,33 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             : 'Initial transcription layer name (required)',
         )
         .fill('Transcription');
-      await manuscript
+      const manuscriptObjects = manuscript.getByRole('region', { name: labels.object });
+      await manuscriptObjects
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '修改语言…' : 'Modify languages…',
+          name: `${locale === 'zh-CN' ? '移除语言' : 'Remove language'} ${labels.english}`,
           exact: true,
         })
         .click();
-      const languageDialog = page.getByRole('dialog', {
-        name: locale === 'zh-CN' ? '修改转写稿语言' : 'Modify transcript languages',
-        exact: true,
-      });
-      const selected = languageDialog.getByRole('checkbox', { name: labels.english, exact: true });
-      await selected.focus();
-      await page.keyboard.press('Space');
-      await expect(selected).not.toBeChecked();
-      await expect(selected).toBeFocused();
-      await page.keyboard.press('Space');
-      await expect(selected).toBeChecked();
-      await expect(selected).toBeFocused();
-      const workingTab = languageDialog.getByRole('tab', {
-        name: locale === 'zh-CN' ? '工作语言' : 'Working languages',
-        exact: true,
-      });
-      await workingTab.focus();
-      await page.keyboard.press('Home');
       await expect(
-        languageDialog.getByRole('tab', {
-          name: locale === 'zh-CN' ? '对象语言' : 'Object languages',
-          exact: true,
-        }),
-      ).toBeFocused();
-      await page.keyboard.press('End');
-      await expect(workingTab).toBeFocused();
-      await expect(workingTab).toHaveAttribute('aria-selected', 'true');
-      await expect(languageDialog.getByRole('status')).toHaveCount(0);
+        manuscriptObjects.locator('.creation-language-row').filter({ hasText: labels.english }),
+      ).toHaveCount(0);
+      await manuscriptObjects.getByRole('combobox').fill(labels.query);
+      await manuscriptObjects.getByRole('option', { name: labels.english, exact: true }).click();
+      await expect(
+        manuscriptObjects.locator('.creation-language-row').filter({ hasText: labels.english }),
+      ).toHaveCount(1);
+      const layerLanguages = manuscript.getByRole('region', {
+        name:
+          locale === 'zh-CN'
+            ? '本层语言（必选），正字法（可选）'
+            : 'Layer languages (required), orthographies (optional)',
+      });
+      await layerLanguages.getByRole('combobox').fill(labels.query);
+      await layerLanguages.getByRole('option', { name: labels.english, exact: true }).click();
+      await manuscript
+        .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
+        .focus();
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-      expect(await selected.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
-        'rgb(17, 17, 17)',
-      );
-      expect(
-        await selected.evaluate(
-          (element) =>
-            element.closest('.metadata-language-selected')!.getBoundingClientRect().height,
-        ),
-      ).toBe(88);
       await page.screenshot({
         path: path.resolve(`test-results/manuscript-languages-${locale}-light.png`),
         animations: 'disabled',
@@ -444,18 +395,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         path: path.resolve(`test-results/manuscript-languages-${locale}-dark.png`),
         animations: 'disabled',
       });
-      await languageDialog
-        .getByRole('button', {
-          name: locale === 'zh-CN' ? '应用语言选择' : 'Apply language selection',
-          exact: true,
-        })
-        .click();
-      await expect(
-        manuscript.getByRole('button', {
-          name: locale === 'zh-CN' ? '修改语言…' : 'Modify languages…',
-          exact: true,
-        }),
-      ).toBeFocused();
       await page.screenshot({
         path: path.resolve(`test-results/manuscript-new-${locale}-dark.png`),
         animations: 'disabled',
@@ -553,19 +492,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.locator('.dashboard-item')).toHaveCount(1);
       const paneToggle = page.locator('.app-left-rail-pane-toggle');
       if ((await paneToggle.getAttribute('aria-expanded')) === 'false') await paneToggle.click();
-      await page.locator('.dashboard-project-more').click();
       await page
-        .getByRole('menuitem', {
-          name: locale === 'zh-CN' ? '回收站…' : 'Recycle bin…',
+        .locator('.dashboard-project-actions')
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '回收站' : 'Recycle bin',
           exact: true,
         })
         .click();
+      const restoreLabel = locale === 'zh-CN' ? '恢复…' : 'Restore…';
       await page
-        .locator('#desktop-recycle')
-        .getByRole('button', {
-          name: locale === 'zh-CN' ? '恢复转写稿' : 'Restore transcript',
-          exact: true,
-        })
+        .locator('.project-center-item')
+        .filter({ hasText: 'Synthetic audio manuscript' })
+        .getByRole('button', { name: restoreLabel, exact: true })
+        .click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: restoreLabel, exact: true })
         .click();
       await home.click();
       await expect(page.locator('.dashboard-item')).toHaveCount(2);
@@ -656,7 +598,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           reason: 'creator-busy',
         }));
       });
-      await page.getByRole('button', { name: labels.title, exact: true }).click();
+      await page
+        .locator('.desktop-recent-projects')
+        .getByRole('button', { name: labels.title, exact: true })
+        .click();
       dialog = page.getByRole('dialog', { name: labels.title, exact: true });
       await dialog.getByLabel(labels.name).fill(name);
       await stubFolderDialog(app, parent);
@@ -727,7 +672,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             language: '英语',
             dialect: '方言（可选）',
             vernacular: '土语（可选）',
-            detailsButton: '查看项目信息',
+            detailsButton: '编辑项目 Language varieties fixture',
             details: '项目信息',
             save: '保存',
             remove: '移除 Northern English',
@@ -748,7 +693,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             language: 'English',
             dialect: 'Dialects (optional)',
             vernacular: 'Vernaculars (optional)',
-            detailsButton: 'View project details',
+            detailsButton: 'Edit project Language varieties fixture',
             details: 'Project details',
             save: 'Save',
             remove: 'Remove Northern English',
@@ -769,7 +714,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       let page = await app.firstWindow();
       const window = await app.browserWindow(page);
       await window.evaluate((win) => win.setContentSize(1280, 960));
-      await page.getByRole('button', { name: labels.newProject, exact: true }).click();
+      await page
+        .locator('.desktop-recent-projects')
+        .getByRole('button', { name: labels.newProject, exact: true })
+        .click();
       const form = page.getByRole('dialog', { name: labels.newProject });
       const name = form.getByLabel(labels.name);
       await name.fill('Language varieties fixture');
@@ -886,7 +834,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await app.close();
       app = await launch('creation-varieties-reopen', profile, undefined, undefined, locale, entry);
       page = await app.firstWindow();
-      await page.getByRole('button', { name: labels.detailsButton }).click();
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
+      if (
+        await page
+          .locator('.app-side-pane')
+          .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
+      )
+        await page.locator('.app-left-rail-pane-toggle').click();
+      const editProject = page.getByRole('button', { name: labels.detailsButton, exact: true });
+      await editProject.click();
       const details = page.getByRole('dialog', { name: labels.details });
       const reopenedObject = details.getByRole('region', { name: labels.object });
       const reopenedWorking = details.getByRole('region', {
@@ -898,7 +854,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await reopenedObject.getByRole('button', { name: labels.remove }).click();
       await details.getByRole('button', { name: labels.save, exact: true }).click();
       await expect(details).toBeHidden();
-      await page.getByRole('button', { name: labels.detailsButton }).click();
+      await editProject.click();
       await expect(reopenedObject.getByText(labels.remaining)).toBeVisible();
       await expect(reopenedWorking.getByText(labels.vernaculars)).toBeVisible();
     } finally {

@@ -11,7 +11,12 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
-import { exportDesktopJym, importDesktopJym, isCurrentDesktopBackup } from './projectExchange';
+import {
+  exportDesktopJym,
+  importDesktopJym,
+  isCurrentDesktopBackup,
+  desktopBackupCreatedAt,
+} from './projectExchange';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 
 type SqliteDatabase = InstanceType<typeof Database>;
@@ -61,9 +66,9 @@ export function saveDailyProjectBackup(input: {
   return target;
 }
 
-export function listDailyBackupDays(backupDir: string): string[] {
+export function listDailyBackupDays(backupDir: string, expectedProjectId?: string): string[] {
   if (!existsSync(backupDir)) return [];
-  return backupDayFiles(formatBackupRoot(backupDir))
+  return backupDayFiles(formatBackupRoot(backupDir), expectedProjectId)
     .map((name) => DAY_FILE.exec(name)?.[1])
     .filter((day): day is string => day !== undefined)
     .sort((left, right) => right.localeCompare(left))
@@ -74,11 +79,18 @@ export function restoreDailyBackup(input: {
   backupDir: string;
   day: string;
   destination: string;
+  expectedProjectId?: string;
 }): void {
   if (!DAY_FILE.test(`${input.day}.jym`)) throw new Error('backup day is invalid');
   const file = path.join(formatBackupRoot(input.backupDir), `${input.day}.jym`);
   if (!existsSync(file)) throw new Error('backup file is missing');
-  importDesktopJym(input.destination, readFileSync(file));
+  const bytes = readFileSync(file);
+  if (
+    input.expectedProjectId !== undefined &&
+    !isCurrentDesktopBackup(bytes, input.expectedProjectId)
+  )
+    throw new Error('backup identity changed');
+  importDesktopJym(input.destination, bytes);
 }
 
 function formatBackupRoot(base: string): string {
@@ -88,11 +100,13 @@ function formatBackupRoot(base: string): string {
   return root;
 }
 
-function backupDayFiles(backupRoot: string): string[] {
+function backupDayFiles(backupRoot: string, expectedProjectId?: string): string[] {
   if (!existsSync(backupRoot)) return [];
   return readdirSync(backupRoot)
     .filter((name) => DAY_FILE.test(name) && lstatSync(path.join(backupRoot, name)).isFile())
-    .filter((name) => isCurrentDesktopBackup(readFileSync(path.join(backupRoot, name))))
+    .filter((name) =>
+      isCurrentDesktopBackup(readFileSync(path.join(backupRoot, name)), expectedProjectId),
+    )
     .sort();
 }
 
@@ -117,4 +131,10 @@ function canonicalPath(target: string): string {
 
 function isInside(root: string, candidate: string): boolean {
   return candidate === root || candidate.startsWith(`${root}${path.sep}`);
+}
+
+/** Timestamp comes from the package manifest, never the date-only filename or filesystem mtime. */
+export function dailyBackupCreatedAt(backupDir: string, day: string): string | null {
+  if (!DAY_FILE.test(`${day}.jym`)) throw new Error('backup day is invalid');
+  return desktopBackupCreatedAt(readFileSync(path.join(formatBackupRoot(backupDir), `${day}.jym`)));
 }

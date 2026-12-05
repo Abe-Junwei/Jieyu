@@ -96,12 +96,7 @@ function show(overrides: Partial<DesktopReadHost> = {}) {
         <ToastProvider>
           <MemoryRouter>
             <Location />
-            <DesktopDashboardPage
-              host={host}
-              sessionId={sessionId}
-              onOpened={() => {}}
-              onCreate={() => {}}
-            />
+            <DesktopDashboardPage host={host} sessionId={sessionId} />
           </MemoryRouter>
         </ToastProvider>
       </LocaleProvider>
