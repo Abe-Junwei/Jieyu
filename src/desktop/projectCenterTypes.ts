@@ -1,0 +1,33 @@
+export type RecycleKind = 'manuscript' | 'layer' | 'recording';
+export type CenterItem = {
+  id: string;
+  kind: RecycleKind | 'backup';
+  title: Record<string, string>;
+  retainUntil: string | null;
+};
+export type CenterProject = {
+  key: string;
+  projectId: string;
+  location: string;
+  title: Record<string, string>;
+  status: 'ready' | 'busy' | 'missing' | 'identity' | 'failed';
+  backupStatus: 'ready' | 'failed';
+  deleted: CenterItem[];
+  backups: CenterItem[];
+};
+export type CenterSnapshot = {
+  projects: CenterProject[];
+  lastRestore?: { token: string; folder: string; projectKey: string; backupId: string };
+};
+export type ProjectCenterRequest =
+  | { action: 'list' }
+  | { action: 'restore-item'; projectKey: string; kind: RecycleKind; id: string }
+  | { action: 'restore-backup'; projectKey: string; backupId: string }
+  | { action: 'open-restored'; token: string; expectedSessionId: string | null }
+  | { action: 'relocate'; projectKey: string };
+export type ProjectCenterResult =
+  | { status: 'listed'; snapshot: CenterSnapshot }
+  | { status: 'done'; affectedSessionId?: string }
+  | { status: 'cancelled' }
+  | { status: 'restored'; token: string; folder: string }
+  | { status: 'opened'; sessionId: string };

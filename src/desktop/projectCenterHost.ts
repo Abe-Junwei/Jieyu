@@ -1,0 +1,193 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { realpathSync } from 'node:fs';
+import { RecentProjectsStore, type RecentProject } from './skeleton/recentProjects';
+import { projectBackupDir, projectBackupKey } from './skeleton/userDataLayout';
+import { listDailyBackupDays, restoreDailyBackup } from '../db/desktop/dailyBackup';
+import { readProjectCenter, restoreProjectCenterItem } from '../db/desktop/projectCenterAccess';
+import { liveDesktopSession } from '../db/desktop/projectSession';
+import type {
+  CenterProject,
+  ProjectCenterRequest,
+  ProjectCenterResult,
+} from './projectCenterTypes';
+
+export function centerProjectKey(entry: RecentProject): string {
+  return createHash('sha256').update(`${entry.projectId}\0${entry.absolutePath}`).digest('hex');
+}
+function request(raw: unknown): ProjectCenterRequest {
+  if (!raw || typeof raw !== 'object') throw new Error('invalid center request');
+  const value = raw as Record<string, unknown>;
+  const text = (key: string) =>
+    typeof value[key] === 'string' && value[key].length > 0 && value[key].length < 512;
+  if (value.action === 'list') return { action: 'list' };
+  if (
+    value.action === 'open-restored' &&
+    text('token') &&
+    (value.expectedSessionId === null || text('expectedSessionId'))
+  )
+    return {
+      action: 'open-restored',
+      token: value.token as string,
+      expectedSessionId: value.expectedSessionId as string | null,
+    };
+  if (!text('projectKey')) throw new Error('invalid center request');
+  const projectKey = value.projectKey as string;
+  if (value.action === 'relocate') return { action: 'relocate', projectKey };
+  if (value.action === 'restore-backup' && text('backupId'))
+    return { action: 'restore-backup', projectKey, backupId: value.backupId as string };
+  if (
+    value.action === 'restore-item' &&
+    text('id') &&
+    ['manuscript', 'layer', 'recording'].includes(String(value.kind))
+  )
+    return {
+      action: 'restore-item',
+      projectKey,
+      id: value.id as string,
+      kind: value.kind as 'manuscript' | 'layer' | 'recording',
+    };
+  throw new Error('invalid center request');
+}
+function failure(error: unknown): CenterProject['status'] {
+  const message = error instanceof Error ? error.message : '';
+  return /busy/.test(message)
+    ? 'busy'
+    : /identity changed/.test(message)
+      ? 'identity'
+      : /ENOENT|missing/.test(message)
+        ? 'missing'
+        : 'failed';
+}
+
+/** Main-only catalog authority; independent access never adopts a new active session. */
+export class ProjectCenterHost {
+  private readonly recent: RecentProjectsStore;
+  private readonly registry: RecentProjectsStore;
+  private readonly copies = new Map<
+    string,
+    { owner: number; folder: string; projectKey: string; backupId: string }
+  >();
+  constructor(
+    private readonly root: string,
+    private readonly chooseFolder: () => Promise<string | null>,
+    private readonly openCopy: (folder: string) => Promise<{ sessionId: string }>,
+  ) {
+    this.recent = new RecentProjectsStore(root);
+    this.registry = this.recent.registry();
+  }
+  private async entries() {
+    await this.registry.seed(await this.recent.list());
+    return this.registry.list();
+  }
+  private backupFolders(entry: RecentProject) {
+    return [...new Set([...(entry.backupPaths ?? []), entry.absolutePath])];
+  }
+  private backupItems(entry: RecentProject) {
+    return this.backupFolders(entry).flatMap((folder) =>
+      listDailyBackupDays(projectBackupDir(this.root, folder), entry.projectId).map((day) => ({
+        id: `${projectBackupKey(folder)}/${day}`,
+        kind: 'backup' as const,
+        title: { und: day },
+        retainUntil: null,
+      })),
+    );
+  }
+  async run(owner: number, raw: unknown): Promise<ProjectCenterResult> {
+    const input = request(raw);
+    if (input.action === 'open-restored') {
+      const copy = this.copies.get(input.token);
+      if (!copy || copy.owner !== owner) throw new Error('restored project is not granted');
+      if ((liveDesktopSession()?.sessionId ?? null) !== input.expectedSessionId)
+        throw new Error('project session changed');
+      const opened = await this.openCopy(copy.folder);
+      this.copies.delete(input.token);
+      return { status: 'opened', ...opened };
+    }
+    const entries = await this.entries();
+    if (input.action === 'list') {
+      const projects: CenterProject[] = entries.map((entry) => {
+        const row: CenterProject = {
+          key: centerProjectKey(entry),
+          projectId: entry.projectId,
+          location: entry.absolutePath,
+          title: entry.displayTitle,
+          status: 'ready',
+          backupStatus: 'ready',
+          deleted: [],
+          backups: [],
+        };
+        try {
+          Object.assign(row, readProjectCenter(entry));
+        } catch (error) {
+          row.status = failure(error);
+        }
+        try {
+          row.backups = this.backupItems(entry);
+        } catch {
+          row.backupStatus = 'failed';
+        }
+        return row;
+      });
+      const previous = [...this.copies].find(([, copy]) => copy.owner === owner);
+      return {
+        status: 'listed',
+        snapshot: {
+          projects,
+          ...(previous
+            ? {
+                lastRestore: {
+                  token: previous[0],
+                  folder: previous[1].folder,
+                  projectKey: previous[1].projectKey,
+                  backupId: previous[1].backupId,
+                },
+              }
+            : {}),
+        },
+      };
+    }
+    const entry = entries.find((row) => centerProjectKey(row) === input.projectKey);
+    if (!entry) throw new Error('project is not registered');
+    if (input.action === 'restore-item') {
+      const affectedSessionId = restoreProjectCenterItem(entry, input.kind, input.id);
+      return { status: 'done', ...(affectedSessionId ? { affectedSessionId } : {}) };
+    }
+    if (input.action === 'relocate') {
+      const picked = await this.chooseFolder();
+      if (!picked) return { status: 'cancelled' };
+      const folder = realpathSync(picked);
+      readProjectCenter({ ...entry, absolutePath: folder });
+      await this.registry.relocate(entry.projectId, entry.absolutePath, folder);
+      if (
+        (await this.recent.list()).some(
+          (row) => row.projectId === entry.projectId && row.absolutePath === entry.absolutePath,
+        )
+      )
+        await this.recent.relocate(entry.projectId, entry.absolutePath, folder);
+      return { status: 'done' };
+    }
+    const folder = this.backupFolders(entry).find((folder) =>
+      input.backupId.startsWith(`${projectBackupKey(folder)}/`),
+    );
+    const day = input.backupId.split('/')[1];
+    if (!folder || !day || !this.backupItems(entry).some((row) => row.id === input.backupId))
+      throw new Error('backup is missing');
+    const destination = await this.chooseFolder();
+    if (!destination) return { status: 'cancelled' };
+    restoreDailyBackup({
+      backupDir: projectBackupDir(this.root, folder),
+      day,
+      destination,
+      expectedProjectId: entry.projectId,
+    });
+    for (const [key, copy] of this.copies) if (copy.owner === owner) this.copies.delete(key);
+    const token = randomUUID();
+    this.copies.set(token, {
+      owner,
+      folder: destination,
+      projectKey: input.projectKey,
+      backupId: input.backupId,
+    });
+    return { status: 'restored', token, folder: destination };
+  }
+}

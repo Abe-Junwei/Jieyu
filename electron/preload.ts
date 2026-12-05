@@ -51,6 +51,8 @@ const desktop = {
   cancelProjectTranscription: (sessionId: string, requestId: string) =>
     ipcRenderer.invoke('desktop:cancel-project-transcription', sessionId, requestId),
   projectReadEnabled: true,
+  projectCenter: (input: import('../src/desktop/projectCenterTypes').ProjectCenterRequest) =>
+    ipcRenderer.invoke('desktop:project-center', input),
   readWorkspaceView: () => ipcRenderer.invoke('desktop:workspace-view-read'),
   writeWorkspaceView: (view: 'cards' | 'list') =>
     ipcRenderer.invoke('desktop:workspace-view-write', view),

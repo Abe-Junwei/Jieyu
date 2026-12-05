@@ -19,6 +19,7 @@ depends_on:
 - [Node文件系统指南](https://nodejs.org/api/fs.html)要求直接处理排他文件操作错误，拒绝“先exists再普通写”式竞态修复。同名失败必须结合本操作持久记录判断，不将所有EEXIST降为可重试。
 - 方案比较：复用并适配共享模块优于逐页dismissAll／新增组件库；目录候选按稳定身份补齐优于把所有候选预写本库；独立任务入口优于继续给旧长页堆分区。
 - 原生候选采用[Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using)与[CSS anchor-scope](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/anchor-scope)，顶层浮层不挤表单，按空间翻转；检测支持，旧运行环境保留内嵌候选，不新增库。
+- 全局中心Research：复用[SQLite回滚日志与锁](https://www.sqlite.org/lockingv3.html)和既有项目租约，关闭库临时持锁、当前库走原session；[Electron IPC发送者校验](https://www.electronjs.org/docs/latest/tutorial/security#17-validate-the-sender-of-all-ipc-messages)沿现有主进程门。复用原子偏好发布管理独立登记，优于从最近20项或扫描磁盘推断范围；不加依赖。
 - 已知坑：错误静默丢失、父子模态作用域、IME确认误选、无ISO身份误合并、目录候选与已存正字法双身份、创建结果不明时换号重写、窄窗浮层遮住新会话。
 
 ## 2. 已读事实与修复边界
@@ -37,17 +38,20 @@ depends_on:
 ## UI 精稿对照
 
 - 权威文件：Pixso `va44BZLBUSYRQ7KoiO3PJw`；已读1d-1页及初始空态、项目表单、冲突／创建记录节点，导出查看原空态与表单。沿DESIGN.md表单、菜单、Toast与项目内容双视图；延续纸本／靛青系统。
-- 本轮已画对比板196:1：用户选定A紧凑行196:5，选择位置与四个正字法选择框左侧同列，已按绝对坐标读回；B摘要196:359与展开196:668保留对比。均1280×960，复用公共Modal和控件实例；A方向与对齐经用户选择并两次“推进”授权，当前落地局部语言控件；整页初稿已于本轮经用户确认。
+- 本轮已画对比板196:1：用户选定A紧凑行196:5，选择位置与四个正字法选择框左侧同列，已按绝对坐标读回；B摘要196:359与展开196:668保留对比。均1280×960，复用公共Modal和控件实例；A方向与对齐经用户选择并两次“推进”授权，当前落地局部语言控件；用户最新明确“开始执行”，已授权按最新全局精稿实施。
 - 待出并确认：居中首次空态；最近项目更多菜单；项目信息／回收站／备份恢复独立入口及各完整状态；A语言行的960、暗色、140%、长名／多选及错误；回收目标、恢复入口；同名可纠正失败与未知；窄窗切换；阻断文案及12px反馈槽。
-- 入口已确认：项目信息保标题旁入口；项目更多菜单提供回收站、备份恢复；回收站另有侧栏底部文字入口以改善发现性；本机创建记录归最近项目更多菜单。首页底部不再挂旧长页／创建记录按钮。
+- 最新范围：回收站／备份中心跨所有已登记项目汇总，侧栏底部仅图标常驻（回收站trash、备份中心archive-restore），无项目打开时可进入；项目菜单移除这两类入口。“从最近项目移除”仅在最近项目条目的右键／三点折叠菜单；不在当前项目菜单或最近项目区块更多菜单。本机创建记录仍归最近项目区块更多菜单。
 - 先盘点旧manage页的交换、备份、回收、人物、语言、备注、自定义字段、查询与对话：标已有入口／本次迁入入口／原owner，不静默删除或前移其他切片功能；未知归属先补合同。
 - 本批局部A已落地：名称／代码分行、正字法／移除分列，控件列152px随字号缩放；英语长文案验证后同步A稿。候选保留最多192px视口，支持时进原生锚点浮层，加载／关闭均不改父滚动。
-- 已展示并获用户“按这版落地”确认的整页帧：居中首次196:1008；项目菜单196:1610；最近更多196:1778；回收列表196:1064、空196:1502、恢复中196:1933、成功196:2041、失败196:2132；备份列表196:1286、空196:2240、恢复成功196:2342、目标拒绝196:2444、确认196:2546。
-- A方向及右侧控件列对齐已由用户确认；已展示整页初稿获确认；仍需运行态验证与窄窗明暗补齐。只改候选，不覆盖已接受旧稿；设计截图与真实语料不进git。
+- 继续改精稿中的整页帧（用户澄清“落地”仅指改精稿，不代表实施批准）：居中首次196:1008；项目菜单196:1610（仅信息／保存位置／其他工具）；最近条目右键／三点菜单196:4242（含移除最近记录）；最近项目下半侧栏196:3649（旧主区稿196:1778隐藏）；回收卡片196:3174／列表196:1064、空196:1502、恢复中196:1933、成功196:2041、失败196:2132；备份卡片196:3417／列表196:1286、空196:2240、恢复成功196:2342、目标拒绝196:2444、确认196:2546（公共Modal实例196:3020，480px居中＋遮罩，已删除原内嵌块196:2649）。
+- A方向及右侧控件列对齐已由用户确认；用户已明确授权开始实施，按最新全局精稿接线并验证。只改候选，不覆盖已接受旧稿；设计截图与真实语料不进git。
+
+- 最新精稿要求：双视图均标所属项目，默认全部项目，可筛选；未连接项目单列且未计入完整汇总，不呈现为0条；恢复Modal显示来源项目与日期，回收回原项目、备份恢复至新目录。最近项目仍在侧栏下半区。
+- “所有项目”设计指应用已登记的项目，不扫描全盘；登记范围应独立于最近列表移除。跨项目登记／锁／窗口授权合同见ADR-0160；新实现不能借用单会话API冒充全局。
 
 ## 旧管理能力去向
 
-- 回收／每日快照：本规格拆分入口，继续复用DeletedItemsPanel／DailyBackupPanel业务。
+- 回收／每日快照：现有服务仅处理单项目；全局中心已复用单项业务并实现跨项目登记与聚合。七个旧单项目状态帧已隐藏，待按新范围补齐，不能冒充全局状态验收。
 - 项目信息与语言：现有MetadataDialog及语言资产页；文稿／层备注、人物、交换、自定义字段等原owner与业务保留，阶段性由项目菜单“其他项目工具…”进入旧manage，不再挂首页底部。
 - 查询已有DesktopCorpusPage；分析备注已有DesktopAnalysisPage；对话仍由原DesktopConversationPanel承接。本批不迁移这些切片、不移除深链，也不把旧长页宣称已全部重设计。
 
@@ -62,13 +66,15 @@ depends_on:
 | derived/actions · P3 | src/pages/desktopMetadataDraft.ts、useDesktopMetadataController.ts、useDesktopCreationCatalogController.ts、src/desktop/creationCatalog.ts | 已有语言＋候选正字法映射及按选择登记。 |
 | state/routing · P4 | src/pages/DesktopDashboardProjects.tsx、useDesktopRecentProjectsController.ts、useDesktopShellSidePane.ts、DesktopShellSidePane.tsx | 真实会话切换及窄窗浮层成功收起、失败说明、焦点归还。 |
 | routing/render · P5 | src/pages/DesktopHomePage.tsx、DesktopRecentProjectsPage.tsx、DesktopDashboardPage.tsx、useDesktopDashboardController.ts | 入口分流与居中空态；优先沿现有首页参数分发，不新造路由框架。 |
-| actions/render · P5 | src/pages/DesktopDeletedItemsPanel.tsx、DesktopDailyBackupPanel.tsx；拟建DesktopRecycleBinPage.tsx、DesktopBackupPage.tsx | 复用已有回收／备份业务；若须抽控制器，用useDesktopDeletedItemsController.ts／useDesktopBackupController.ts承接现有动作，页面只装配。 |
+| actions/access · G01/G02 | src/desktop/projectCenterHost.ts、projectCenterTypes.ts、src/db/desktop/projectCenterAccess.ts、electron/projectCentersIpc.ts | 主进程登记、身份／锁、备份副本授权；页面只用类型化请求，不传任意库路径。 |
+| state/render · G01/G02 | src/pages/useDesktopProjectCenterController.ts、DesktopProjectCenterPage.tsx、useDesktopProjectSidebarController.ts、DesktopProjectSidebar.tsx | 全局双视图／筛选／确认与统一侧栏，按所属项目恢复；沿原生选择器与Modal。 |
+| actions/render · P5 | src/pages/DesktopDeletedItemsPanel.tsx、DesktopDailyBackupPanel.tsx | 复用已有回收／备份业务；全局页面沿ProjectCenterHost按项目调用，旧manage深链保留原业务。 |
 | render/state · P5 | src/components/desktop/DesktopCreationLanguageField.tsx、src/components/desktop/DesktopManuscriptLanguages.tsx、src/styles/pages/desktop-{dashboard,project-creation,recent-projects}.css | 依选型统一语言呈现／稳定浮层，不换整个设计系统。沿现有语言面板接线。 |
 
 ## 4. 顺序、兼容与准入
 
 - R0受控复现／校准 → R1精稿与旧能力去向冻结 → R2依次P1反馈、P2同名、P3正字法、P4切换 → R3按批准精稿P5接线 → R4自动化和问题卡复测。
-- 新整页初稿现已获用户“按这版落地”确认，按上方帧接线；运行验收仍逐项记录。跨>=3 controller与新页面控制器触发SDD，本目录承接；任何新服务／协议／schema须先回规格，不顺便新增。
+- 此前“落地”仅指精稿，旧接线曾撤出；用户现明确“开始执行，包括其他要修复的项目一起完成”，授权本轮代码实施。跨>=3 controller与新页面控制器触发SDD，本目录承接；任何新服务／协议／schema须先回规格，不顺便新增。
 - 不改项目格式37、不迁移真实库、不加依赖。沿现有desktopDashboardV1Enabled默认false控制新首页；关态创建／信息合同亦回归，flagoff与unitId深链不被粗暴改成全局重定向。
 - 同名错误语义若超ADR-0156现有合同，先补窄ADR再实施；不能修改已接受ADR结论或让未知直接重试。
 - 发布按批提交，每批验证后再叠下一批；保用户原有未提交改动，本规划不提交／push。
@@ -88,4 +94,4 @@ depends_on:
 
 ## 6. 本次验证限度
 
-P1–P4已落代码：作用域错误清理、冲突外部读回事件、建段静默成功、同名未提交拒绝、正字法按选择登记、窄窗会话切换收起。定向Vitest曾通过96项及后续62项；typecheck通过。新增真实Electron先复现切换后浮层残留，修复后1项通过（7秒），覆盖校验纠正、正字法重开补选、同名更名重试和800宽单击切回／焦点。新整页精稿与人工复测、CI仍未完成，不将本批通过扩大为整轮通过。
+P1–P4已落代码：作用域错误清理、冲突外部读回事件、建段静默成功、同名未提交拒绝、正字法按选择登记、窄窗会话切换收起。定向Vitest曾通过96项及后续62项；typecheck通过。新增真实Electron先复现切换后浮层残留，修复后1项通过（7秒），覆盖校验纠正、正字法重开补选、同名更名重试和800宽单击切回／焦点。新全局中心原生桌面跨项目恢复用例通过，覆盖A会话及库字节不变、B恢复读回、移除最近后仍登记、副本显式打开与重启；人工复测及完整CI仍未完成。

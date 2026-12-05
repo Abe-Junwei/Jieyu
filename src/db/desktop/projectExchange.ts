@@ -148,10 +148,12 @@ export function exportDesktopManuscriptJyt(
 }
 
 /** Fail closed before replacing or pruning a file in the current-format backup group. */
-export function isCurrentDesktopBackup(bytes: Uint8Array): boolean {
+export function isCurrentDesktopBackup(bytes: Uint8Array, expectedProjectId?: string): boolean {
   try {
     const parsed = readPackage(bytes);
     if (parsed.kind !== 'jym') return false;
+    if (expectedProjectId !== undefined && parsed.tables.project?.[0]?.id !== expectedProjectId)
+      return false;
     assertCurrentProjectPayload(parsed.tables);
     return true;
   } catch {

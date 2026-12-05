@@ -16,6 +16,9 @@ import type {
 } from './projectCreationTypes';
 import type { CreationCatalogPage } from './creationCatalogTypes';
 export interface DesktopReadHost {
+  projectCenter?(
+    input: import('./projectCenterTypes').ProjectCenterRequest,
+  ): Promise<import('./projectCenterTypes').ProjectCenterResult>;
   listProjectCreations?(): Promise<ProjectCreationHistoryResult>;
   changeProjectCreationHistory?(
     reviewId: string,

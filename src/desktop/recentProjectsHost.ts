@@ -49,6 +49,14 @@ export async function rememberCurrentProject(
   if (identity === null) throw new Error('project is missing');
   // The typed business read is async; reject a switch while that read was pending.
   desktopSessionFolder(sessionId);
+  await store
+    .registry()
+    .remember({
+      projectId: identity.id,
+      absolutePath: folder,
+      displayTitle: identity.title,
+      lastOpenedAt: new Date().toISOString(),
+    });
   return {
     status: 'ok',
     entries: refreshOnly
@@ -150,6 +158,9 @@ export function registerRecentProjectsHost(
         throw new Error('project folder is busy');
       try {
         assertExistingProjectIdentity(folder, projectId);
+        const registry = store.registry();
+        await registry.seed(await store.list());
+        await registry.relocate(projectId, previousPath, folder);
         const entries = await store.relocate(projectId, previousPath, folder);
         return { status: 'ok', entries };
       } finally {

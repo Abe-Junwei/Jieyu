@@ -49,7 +49,6 @@ export function useDesktopShellSidePane() {
   const dashboardContextPane =
     isDesktopFolderHomePath(location.pathname) &&
     featureFlags.desktopDashboardV1Enabled &&
-    session !== null &&
     !new URLSearchParams(location.search).has('manage') &&
     !new URLSearchParams(location.search).has('unitId');
   // Packaged/dev entry is `/desktop-project`; `/` is the rail Home link. Both must hide the pane.
@@ -75,7 +74,7 @@ export function useDesktopShellSidePane() {
     update();
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
-  }, [dashboardContextPane, session]);
+  }, [dashboardContextPane, session, location.search]);
   const shownPaneWidth = dashboardContextPane
     ? SIDE_PANE_DEFAULT_WIDTH
     : desktopContextPane && sidePaneWidth === SIDE_PANE_DEFAULT_WIDTH

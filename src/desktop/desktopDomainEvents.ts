@@ -9,7 +9,11 @@ export type DesktopDomainEvent =
       unitId: string;
     }
   | {
-      type: 'project.metadataSaved' | 'project.metadataObserved' | 'history.moved';
+      type:
+        | 'project.metadataSaved'
+        | 'project.metadataObserved'
+        | 'project.contentsChanged'
+        | 'history.moved';
       sessionId: string;
     };
 

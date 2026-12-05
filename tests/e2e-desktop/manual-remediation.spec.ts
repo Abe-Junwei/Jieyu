@@ -15,7 +15,7 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
   try {
     let page = await app.firstWindow();
     await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
-    await page.getByRole('button', { name: 'New project', exact: true }).click();
+    await page.getByRole('button', { name: 'New project', exact: true }).first().click();
     await page.getByRole('button', { name: 'Create project', exact: true }).click();
     const invalid = page.getByText('Enter a project name that can be used as a folder name.', {
       exact: true,
@@ -96,7 +96,7 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const expand = page.getByRole('button', { name: 'Expand feature panel', exact: true });
     if (await expand.isVisible()) await expand.click();
-    await page.getByRole('button', { name: 'New project', exact: true }).click();
+    await page.getByRole('button', { name: 'New project', exact: true }).first().click();
     const occupied = join(parent, 'Occupied');
     mkdirSync(occupied);
     writeFileSync(join(occupied, 'keep'), 'original bytes');

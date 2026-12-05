@@ -1,7 +1,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { featureFlags } from '../ai/config/featureFlags';
-import { readDesktopProjectHost } from '../desktop/projectReadHost';
+import { readDesktopProjectHost, type DesktopReadHost } from '../desktop/projectReadHost';
 import {
   readOpenProjectSession,
   rememberOpenProjectSession,
@@ -11,16 +11,12 @@ import { DesktopProjectCreationDialog } from '../components/desktop/DesktopProje
 import { DesktopProjectReadPage } from './DesktopProjectReadPage';
 import { DesktopRecentProjectsPage } from './DesktopRecentProjectsPage';
 import { DesktopDashboardPage } from './DesktopDashboardPage';
-
+import { DesktopProjectCenterPage } from './DesktopProjectCenterPage';
+import { DesktopProjectSidebar } from './DesktopProjectSidebar';
+import { useDesktopProjectSidebarController } from './useDesktopProjectSidebarController';
 export function DesktopHomePage() {
-  const [creating, setCreating] = useState(false);
-  const session = useSyncExternalStore(subscribeOpenProjectSession, readOpenProjectSession);
   const [search] = useSearchParams();
   const host = readDesktopProjectHost();
-  const opened = useCallback((id: string) => {
-    setCreating(false);
-    rememberOpenProjectSession(id);
-  }, []);
   if (
     !featureFlags.desktopDashboardV1Enabled ||
     !host ||
@@ -28,22 +24,38 @@ export function DesktopHomePage() {
     search.has('unitId')
   )
     return <DesktopProjectReadPage />;
+  return <DashboardHome host={host} />;
+}
+function DashboardHome({ host }: { host: DesktopReadHost }) {
+  const [creating, setCreating] = useState(false);
+  const session = useSyncExternalStore(subscribeOpenProjectSession, readOpenProjectSession);
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const tool = search.get('center');
+  const opened = useCallback(
+    (id: string) => {
+      setCreating(false);
+      rememberOpenProjectSession(id);
+      void navigate('/desktop-project');
+    },
+    [navigate],
+  );
+  const sidebar = useDesktopProjectSidebarController(host, session, opened);
   return (
     <>
-      {session === null ? (
-        <DesktopRecentProjectsPage
-          host={host}
-          onOpened={opened}
-          onCreate={() => setCreating(true)}
-        />
+      <DesktopProjectSidebar
+        host={host}
+        sessionId={session}
+        model={sidebar}
+        onOpened={opened}
+        onCreate={() => setCreating(true)}
+      />
+      {tool === 'recycle' || tool === 'backups' ? (
+        <DesktopProjectCenterPage key={tool} host={host} tool={tool} onOpened={opened} />
+      ) : session === null ? (
+        <DesktopRecentProjectsPage actions={sidebar.recent} onCreate={() => setCreating(true)} />
       ) : (
-        <DesktopDashboardPage
-          key={session}
-          host={host}
-          sessionId={session}
-          onOpened={opened}
-          onCreate={() => setCreating(true)}
-        />
+        <DesktopDashboardPage key={session} host={host} sessionId={session} />
       )}
       {creating && (
         <DesktopProjectCreationDialog

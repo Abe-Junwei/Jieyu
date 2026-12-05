@@ -1,8 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { PanelButton } from '../components/ui/PanelButton';
-import { DesktopCreationHistoryEntry } from '../components/desktop/DesktopCreationHistoryEntry';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -11,7 +8,6 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
 import { t, tf, useLocale } from '../i18n';
 import { useDesktopDashboardController } from './useDesktopDashboardController';
-import { DesktopDashboardProjects } from './DesktopDashboardProjects';
 import { DesktopDashboardContent } from './DesktopDashboardContent';
 import { dashboardProjectProgress, dashboardTitle } from './desktopDashboardDisplay';
 import '../styles/pages/desktop-dashboard.css';
@@ -19,13 +15,9 @@ import '../styles/pages/desktop-dashboard.css';
 export function DesktopDashboardPage({
   host,
   sessionId,
-  onOpened,
-  onCreate,
 }: {
   host: DesktopReadHost;
   sessionId: string;
-  onOpened: (id: string) => void;
-  onCreate: () => void;
 }) {
   const locale = useLocale();
   const model = useDesktopDashboardController(host, sessionId);
@@ -49,22 +41,6 @@ export function DesktopDashboardPage({
   const title = data
     ? dashboardTitle(data.project.title, locale)
     : t(locale, 'app.workspace.projects');
-  useRegisterAppSidePane({
-    title: t(locale, 'app.workspace.projects'),
-    subtitle: '',
-    content: (
-      <DesktopDashboardProjects
-        host={host}
-        projectId={data?.project.id ?? ''}
-        title={title}
-        onOpened={onOpened}
-        onCreate={onCreate}
-        onRefresh={() => void model.overview.refetch()}
-        onInfo={() => setInfo('project')}
-        onRecycle={model.openRecycle}
-      />
-    ),
-  });
   const progress = dashboardProjectProgress(data?.progress, locale);
   return (
     <section className="desktop-dashboard" aria-busy={model.overview.isFetching}>
@@ -253,10 +229,6 @@ export function DesktopDashboardPage({
           </>
         )}
       </div>
-      <footer className="dashboard-footer">
-        <Link to="/desktop-project?manage=1">{t(locale, 'app.workspace.tools')}</Link>
-        <DesktopCreationHistoryEntry host={host} onOpened={onOpened} />
-      </footer>
       {info !== null && data && (
         <DesktopMetadataDialog
           key={info === 'project' ? data.project.id : info.id}

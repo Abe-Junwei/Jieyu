@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { DesktopDashboardDeleteDialog } from './DesktopDashboardDeleteDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -29,6 +30,7 @@ export function DesktopDashboardContent({
   sessionId: string;
 }) {
   const locale = useLocale();
+  const [lastDeleted, setLastDeleted] = useState<Record<string, string> | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ item: OverviewManuscript; x: number; y: number } | null>(null);
   useEffect(() => {
@@ -42,6 +44,12 @@ export function DesktopDashboardContent({
   };
   return (
     <>
+      {lastDeleted && (
+        <p role="status" className="dashboard-recycle-feedback">
+          {tf(locale, 'app.center.movedToRecycle', { title: dashboardTitle(lastDeleted, locale) })}{' '}
+          <Link to="/desktop-project?center=recycle">{t(locale, 'app.center.openRecycle')}</Link>
+        </p>
+      )}
       <ul
         className="dashboard-items"
         data-view={view}
@@ -148,6 +156,7 @@ export function DesktopDashboardContent({
           host={host}
           sessionId={sessionId}
           id={deleting}
+          onDeleted={setLastDeleted}
           onClose={() => setDeleting(null)}
         />
       )}
