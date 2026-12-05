@@ -362,9 +362,12 @@ it('does not overwrite or prune an unknown package placed inside the current-for
     });
   expect(readFileSync(saved)).toEqual(Buffer.from(unknown));
   expect(listDailyBackupDays(backupDir)).toEqual(['2026-12-05', '2026-12-04', '2026-12-03']);
+  const destination = directory();
   expect(() =>
-    restoreDailyBackup({ backupDir, day: '2026-12-01', destination: directory() }),
+    restoreDailyBackup({ backupDir, day: '2026-12-01', destination }),
   ).toThrow('version is unsupported');
+  expect(readdirSync(destination)).toEqual([]);
+  expect(readFileSync(saved)).toEqual(Buffer.from(unknown));
 });
 
 it('refuses a format-group symlink instead of writing into another format directory', () => {

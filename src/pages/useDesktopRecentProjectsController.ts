@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { RecentProject } from '../desktop/skeleton/recentProjects';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
-import { useToast } from '../contexts/ToastContext';
+import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale, type DictKey } from '../i18n';
 
 function failureKey(reason: string): DictKey {
@@ -19,11 +19,11 @@ function entryKey(entry: RecentProject): string {
 
 export function useDesktopRecentProjectsController(
   host: DesktopReadHost,
-  onOpened: (id: string) => void,
+  onOpened: (id: string) => void | Promise<void>,
   startup = true,
 ) {
   const locale = useLocale();
-  const { showToast } = useToast();
+  const { showToast, clearToast } = useDesktopFormToast();
   const [entries, setEntries] = useState<RecentProject[]>([]);
   const [busy, setBusy] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
@@ -54,15 +54,16 @@ export function useDesktopRecentProjectsController(
   }, [host]);
 
   const adopt = useCallback(
-    (result: { sessionId: string; recentProjectsUnavailable?: true }) => {
+    async (result: { sessionId: string; recentProjectsUnavailable?: true }) => {
       if (result.recentProjectsUnavailable) notify('app.dashboard.preferencesWarning', 'warning');
-      onOpened(result.sessionId);
+      await onOpened(result.sessionId);
     },
     [notify, onOpened],
   );
 
   useEffect(() => {
     live.current = true;
+    clearToast();
     const seen = ++epoch.current;
     pending.current = true;
     setBusy(true);
@@ -77,11 +78,11 @@ export function useDesktopRecentProjectsController(
         const startup = await host.restoreStartupProject?.();
         if (!live.current || epoch.current !== seen) return;
         if (startup?.status === 'opened') {
-          adopt(startup);
+          await adopt(startup);
           return;
         }
         if (startup?.status === 'skipped' && startup.sessionId) {
-          adopt({ sessionId: startup.sessionId });
+          await adopt({ sessionId: startup.sessionId });
           return;
         }
         if (startup?.status === 'failed') {
@@ -113,13 +114,14 @@ export function useDesktopRecentProjectsController(
       live.current = false;
       epoch.current += 1;
     };
-  }, [host, load, adopt, notify, startup]);
+  }, [host, load, adopt, notify, startup, clearToast]);
 
   const run = async (
     action: (isCurrent: () => boolean) => Promise<unknown>,
     entry?: RecentProject,
   ) => {
     if (pending.current) return false;
+    clearToast();
     const seen = epoch.current;
     pending.current = true;
     setBusy(true);
@@ -152,9 +154,9 @@ export function useDesktopRecentProjectsController(
       run(async (isCurrent) => {
         if (!host.chooseExistingProject) throw new Error('unavailable');
         const result = await host.chooseExistingProject(readOpenProjectSession());
-        if (isCurrent() && 'sessionId' in result) adopt(result);
+        if (isCurrent() && 'sessionId' in result) await adopt(result);
       }),
-    open: (entry: RecentProject) =>
+    open: (entry: RecentProject, afterOpen?: (id: string) => void) =>
       run(async (isCurrent) => {
         if (!host.openRecentProject) throw new Error('unavailable');
         const result = await host.openRecentProject(
@@ -162,7 +164,10 @@ export function useDesktopRecentProjectsController(
           entry.absolutePath,
           readOpenProjectSession(),
         );
-        if (isCurrent()) adopt(result);
+        if (isCurrent()) {
+          afterOpen?.(result.sessionId);
+          await adopt(result);
+        }
       }, entry),
     relocate: (entry: RecentProject) =>
       run(async (isCurrent) => {

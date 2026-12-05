@@ -5,6 +5,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 import {
+  dismissToasts,
   setupFieldProjectWithMediaAndSegments,
   waitForDexie,
 } from './_helpers/transcriptionProjectFlow';
@@ -62,6 +63,7 @@ async function importAnnotationFile(
   body: string,
   expectPlan?: { kind: string; text?: RegExp },
 ): Promise<void> {
+  await dismissToasts(page);
   const input = page.locator(
     'input.left-rail-project-hub-file-input[accept=".eaf,.textgrid,.TextGrid,.trs,.flextext,.txt,.toolbox"]',
   );

@@ -1,3 +1,4 @@
+import { registerProjectCentersIpc } from './projectCentersIpc';
 import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
 import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
@@ -409,6 +410,18 @@ function registerIpc(ffmpeg: string | null): void {
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
   registerWorkspaceViewIpc(app.getPath('userData'), trustedHelpSender);
+  registerProjectCentersIpc(app.getPath('userData'), trustedHelpSender, async (folder) => {
+    const epoch = desktopSessionEpoch();
+    const resolved = path.resolve(folder);
+    const opened = await settleThenOpen(() => {
+      if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
+      return openPreparedDesktopSession(resolved, [resolved], {
+        dir: projectBackupDir(app.getPath('userData'), resolved),
+      });
+    });
+    onProjectOpened(opened.sessionId);
+    return rememberOpened(opened);
+  });
   registerProjectCreationIpc(
     app.getPath('userData'),
     app.isPackaged

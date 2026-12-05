@@ -4,138 +4,45 @@
   color: var(--text-primary);
   background: var(--surface-panel);
 }
-.desktop-recent-projects__header,
-.desktop-recent-projects__actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.desktop-recent-projects__header {
-  padding-bottom: 24px;
-}
 .desktop-recent-projects h1 {
   margin: 0 0 8px;
-  font-size: 20px;
-  line-height: 28px;
+  font-size: var(--type-main-h-size);
+  line-height: var(--type-main-h-line);
   font-weight: 600;
 }
 .desktop-recent-projects p {
   margin: 0;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--type-body-reg-size);
+  line-height: var(--type-body-reg-line);
 }
-.desktop-recent-projects__header p,
-.desktop-recent-projects time,
-.desktop-recent-projects__hint {
-  color: var(--text-muted);
-}
-.desktop-recent-projects__list {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.desktop-recent-projects__list > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 28px;
+.desktop-recent-projects__actions {
+  display: flex;
   align-items: center;
   gap: 16px;
-  padding: 28px 0;
-  border-top: 1px solid var(--border-soft);
-}
-.desktop-recent-projects__description {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.desktop-recent-projects__title,
-.desktop-recent-projects__path {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  text-align: start;
-  color: inherit;
-  cursor: pointer;
-  justify-self: start;
-}
-.desktop-recent-projects__title {
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.desktop-recent-projects time,
-.desktop-recent-projects__path {
-  font-size: 13px;
-  line-height: 20px;
-}
-.desktop-recent-projects__path {
-  color: var(--text-muted);
-}
-.desktop-recent-projects__list .icon-btn {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  background: transparent;
-}
-.desktop-recent-projects__list .icon-btn svg {
-  width: 16px;
-  height: 16px;
-}
-.desktop-recent-projects__failure {
-  color: var(--state-warning-text);
-}
-.desktop-recent-projects__hint {
-  padding-top: 64px;
-}
-.desktop-recent-projects__dialog {
-  width: 480px;
-  max-width: calc(100vw - 32px);
-  max-height: 85vh;
-}
-.desktop-recent-projects__full-path {
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-.desktop-recent-projects__dialog .desktop-recent-projects__dialog-header {
-  padding: 24px 24px 0;
-  border-bottom: 0;
-}
-.desktop-recent-projects__dialog .desktop-recent-projects__dialog-title {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-}
-.desktop-recent-projects__dialog .desktop-recent-projects__dialog-body {
-  padding: 16px 24px 24px;
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 400;
-}
-.desktop-recent-projects__dialog .desktop-recent-projects__dialog-body p {
-  margin: 0;
-  font: inherit;
-}
-.desktop-recent-projects__dialog .desktop-recent-projects__dialog-footer {
-  padding: 16px 24px 24px;
-  gap: 8px;
-  justify-content: flex-end;
-}
-.desktop-recent-projects__dialog .panel-button {
-  min-height: 32px;
-}
-.desktop-recent-projects__list > li:focus-visible {
-  outline: 1.5px solid var(--focus-color);
-  outline-offset: -1.5px;
 }
 @media (width <= 720px) {
   .desktop-recent-projects {
     padding: 24px 16px;
   }
-  .desktop-recent-projects__header {
-    flex-wrap: wrap;
-  }
-  .desktop-recent-projects__list > li {
-    column-gap: 8px;
-  }
+}
+.desktop-recent-projects__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: calc(100dvh - 200px);
+  text-align: center;
+}
+.desktop-recent-projects__empty h2 {
+  margin: 0;
+  font-size: var(--type-main-h-size);
+  line-height: var(--type-main-h-line);
+}
+.desktop-recent-projects__empty p {
+  max-width: 560px;
+}
+.desktop-recent-projects__empty .desktop-recent-projects__actions {
+  flex-wrap: wrap;
+  justify-content: center;
 }

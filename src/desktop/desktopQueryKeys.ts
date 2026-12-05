@@ -6,6 +6,7 @@ export const desktopQueryKeys = {
   session: (sessionId: string) => ['desktop', sessionId] as const,
   projectReads: (sessionId: string) => ['desktop', sessionId, 'projectRead'] as const,
   project: (sessionId: string) => ['desktop', sessionId, 'project'] as const,
+  location: (sessionId: string) => ['desktop', sessionId, 'location'] as const,
   assets: (sessionId: string) => ['desktop', sessionId, 'assets'] as const,
   overview: (sessionId: string) => ['desktop', sessionId, 'overview'] as const,
   projectRead: (
@@ -38,6 +39,8 @@ const invalidations: {
     desktopQueryKeys.overview(event.sessionId),
   ],
   'project.metadataSaved': (event) => [desktopQueryKeys.session(event.sessionId)],
+  'project.metadataObserved': (event) => [desktopQueryKeys.session(event.sessionId)],
+  'project.contentsChanged': (event) => [desktopQueryKeys.session(event.sessionId)],
   'history.moved': (event) => [desktopQueryKeys.session(event.sessionId)],
 };
 

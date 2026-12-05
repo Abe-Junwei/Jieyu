@@ -1,18 +1,13 @@
 import { DesktopAssetTargetRoute } from './DesktopAssetTargetRoute';
 import { DesktopObjectAssets } from './DesktopObjectAssets';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
-import { DesktopCreationHistoryEntry } from '../components/desktop/DesktopCreationHistoryEntry';
+import { useSearchParams } from 'react-router-dom';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
-import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { IconTipTrigger } from '../components/ui/IconTip';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
 import { t, tf, useLocale } from '../i18n';
 import { useDesktopDashboardController } from './useDesktopDashboardController';
-import { DesktopDashboardProjects } from './DesktopDashboardProjects';
 import { DesktopDashboardManuscripts } from './DesktopDashboardManuscripts';
 import { DesktopProjectAssets } from './DesktopProjectAssets';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -22,13 +17,11 @@ import '../styles/pages/desktop-dashboard.css';
 export function DesktopDashboardPage({
   host,
   sessionId,
-  onOpened,
-  onCreate,
+  switching = false,
 }: {
   host: DesktopReadHost;
   sessionId: string;
-  onOpened: (id: string) => void;
-  onCreate: () => void;
+  switching?: boolean;
 }) {
   const locale = useLocale();
   const model = useDesktopDashboardController(host, sessionId);
@@ -39,30 +32,18 @@ export function DesktopDashboardPage({
       ? 'assets'
       : 'manuscripts',
   );
-  const [info, setInfo] = useState<'project' | OverviewManuscript | null>(null);
+  const [info, setInfo] = useState<OverviewManuscript | null>(null);
   const [creating, setCreating] = useState(false);
   const title = data
     ? dashboardTitle(data.project.title, locale)
     : t(locale, 'app.workspace.projects');
-  useRegisterAppSidePane({
-    title: t(locale, 'app.workspace.projects'),
-    subtitle: '',
-    content: (
-      <DesktopDashboardProjects
-        host={host}
-        projectId={data?.project.id ?? ''}
-        title={title}
-        onOpened={onOpened}
-        onCreate={onCreate}
-        onRefresh={() => void model.overview.refetch()}
-        onInfo={() => setInfo('project')}
-        onRecycle={model.openRecycle}
-      />
-    ),
-  });
   const progress = dashboardProjectProgress(data?.progress, locale);
   return (
-    <section className="desktop-dashboard" aria-busy={model.overview.isFetching}>
+    <section
+      className="desktop-dashboard"
+      inert={switching}
+      aria-busy={switching || model.overview.isFetching}
+    >
       <header className="dashboard-header">
         <div className="dashboard-title-line">
           <h1>{title}</h1>
@@ -82,16 +63,6 @@ export function DesktopDashboardPage({
               }}
             />
           )}
-          <IconTipTrigger label={t(locale, 'app.workspace.details')}>
-            <button
-              className="icon-btn"
-              disabled={!data}
-              aria-label={t(locale, 'app.workspace.details')}
-              onClick={() => setInfo('project')}
-            >
-              <JieyuIcon name="SquarePen" />
-            </button>
-          </IconTipTrigger>
         </div>
         {data && (
           <>
@@ -183,10 +154,6 @@ export function DesktopDashboardPage({
           onView={model.chooseView}
         />
       )}
-      <footer className="dashboard-footer">
-        <Link to="/desktop-project?manage=1">{t(locale, 'app.workspace.tools')}</Link>
-        <DesktopCreationHistoryEntry host={host} onOpened={onOpened} />
-      </footer>
       {featureFlags.desktopProjectAssetsV1Enabled &&
         search.get('assetTarget') === 'unit' &&
         search.get('assetTargetId') && (
@@ -197,12 +164,12 @@ export function DesktopDashboardPage({
         )}
       {info !== null && data && (
         <DesktopMetadataDialog
-          key={info === 'project' ? data.project.id : info.id}
+          key={info.id}
           host={host}
           sessionId={sessionId}
-          kind={info === 'project' ? 'project' : 'manuscript'}
-          id={info === 'project' ? data.project.id : info.id}
-          {...(info === 'project' ? {} : { manuscript: info })}
+          kind="manuscript"
+          id={info.id}
+          manuscript={info}
           onClose={() => setInfo(null)}
         />
       )}

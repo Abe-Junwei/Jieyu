@@ -8,6 +8,7 @@ export interface RecentProject {
   absolutePath: string;
   displayTitle: Record<string, string>;
   lastOpenedAt: string;
+  backupPaths?: string[];
 }
 
 interface RecentProjectsFile {
@@ -34,18 +35,23 @@ function validEntry(value: unknown): value is RecentProject {
     Object.keys(value.displayTitle).length > 0 &&
     Object.values(value.displayTitle).every((title) => typeof title === 'string') &&
     Object.values(value.displayTitle).some((title) => typeof title === 'string' && title.trim()) &&
+    (value.backupPaths === undefined ||
+      (Array.isArray(value.backupPaths) &&
+        value.backupPaths.every(
+          (p) => typeof p === 'string' && path.isAbsolute(p) && !p.includes('\0'),
+        ))) &&
     typeof value.lastOpenedAt === 'string' &&
     Number.isFinite(Date.parse(value.lastOpenedAt))
   );
 }
 
-function parse(raw: string): RecentProjectsFile {
+function parse(raw: string, registered = false): RecentProjectsFile {
   const value: unknown = JSON.parse(raw);
   if (
     !record(value) ||
     value.schemaVersion !== 1 ||
     !Array.isArray(value.entries) ||
-    value.entries.length > 20 ||
+    (!registered && value.entries.length > 20) ||
     !value.entries.every(validEntry)
   )
     throw invalid();
@@ -67,13 +73,36 @@ function inside(folder: string, file: string): boolean {
 export class RecentProjectsStore {
   private readonly file: string;
 
-  constructor(userDataRoot: string) {
-    this.file = path.join(path.resolve(userDataRoot), 'preferences', 'recent-projects.json');
+  constructor(
+    private readonly userDataRoot: string,
+    private readonly registered = false,
+  ) {
+    this.file = path.join(
+      path.resolve(userDataRoot),
+      'preferences',
+      registered ? 'registered-projects.json' : 'recent-projects.json',
+    );
+  }
+
+  registry(): RecentProjectsStore {
+    return new RecentProjectsStore(this.userDataRoot, true);
+  }
+
+  /** One-way migration from already-authorized recent locators, including disconnected folders. */
+  seed(entries: RecentProject[]): Promise<void> {
+    if (!this.registered || !entries.every(validEntry)) return Promise.reject(invalid());
+    return this.serial(async () => {
+      const current = (await this.read()).entries;
+      const added = entries.filter(
+        (row) => !current.some((known) => known.absolutePath === row.absolutePath),
+      );
+      if (added.length) await this.publish([...current, ...added]);
+    });
   }
 
   private async read(): Promise<RecentProjectsFile> {
     try {
-      return parse(await fs.readFile(this.file, 'utf8'));
+      return parse(await fs.readFile(this.file, 'utf8'), this.registered);
     } catch (error) {
       if (missing(error)) return { schemaVersion: 1, entries: [] };
       // Do not include paths or file contents in errors crossing IPC.
@@ -82,7 +111,8 @@ export class RecentProjectsStore {
   }
 
   private serial<T>(run: () => Promise<T>, write = true): Promise<T> {
-    const previous = pending.get(this.file) ?? Promise.resolve();
+    const pendingKey = write ? path.dirname(this.file) : this.file;
+    const previous = pending.get(pendingKey) ?? Promise.resolve();
     const locked = async () => {
       if (!write) return run(); // Atomic replacement keeps cross-process reads whole.
       const folder = path.dirname(this.file);
@@ -95,10 +125,10 @@ export class RecentProjectsStore {
       }
     };
     const next = previous.then(locked, locked);
-    pending.set(this.file, next);
+    pending.set(pendingKey, next);
     void next
       .finally(() => {
-        if (pending.get(this.file) === next) pending.delete(this.file);
+        if (pending.get(pendingKey) === next) pending.delete(pendingKey);
       })
       .catch(() => undefined);
     return next;
@@ -158,9 +188,15 @@ export class RecentProjectsStore {
         throw new Error('recent project identity changed');
       }
       const next = [
-        { ...captured, absolutePath },
+        {
+          ...captured,
+          absolutePath,
+          ...(this.registered
+            ? { backupPaths: [...new Set([...(existing?.backupPaths ?? []), absolutePath])] }
+            : {}),
+        },
         ...current.entries.filter((entry) => entry.absolutePath !== absolutePath),
-      ].slice(0, 20);
+      ].slice(0, this.registered ? undefined : 20);
       await this.publish(next);
       return next;
     });
@@ -208,7 +244,21 @@ export class RecentProjectsStore {
       if (current.entries.some((row) => row.absolutePath === absolutePath)) {
         throw new Error('recent project location is already recorded');
       }
-      const next = current.entries.map((row) => (row === entry ? { ...entry, absolutePath } : row));
+      const next = current.entries.map((row) =>
+        row === entry
+          ? {
+              ...entry,
+              absolutePath,
+              ...(this.registered
+                ? {
+                    backupPaths: [
+                      ...new Set([...(entry.backupPaths ?? [previousPath]), absolutePath]),
+                    ],
+                  }
+                : {}),
+            }
+          : row,
+      );
       await this.publish(next);
       return next;
     });

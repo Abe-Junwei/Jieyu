@@ -9,7 +9,7 @@ export function desktopCorpusLocateHref(locate: DesktopCorpusLocate): string {
   query.set('manuscriptId', locate.manuscriptId);
   query.set('layerId', locate.layerId);
   query.set('unitId', locate.unitId);
-  return `/desktop-project?${query.toString()}`;
+  return `/transcription?${query.toString()}`;
 }
 
 /** A locate link needs all three ids. A partial query is not a locate. */

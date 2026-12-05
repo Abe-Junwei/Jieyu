@@ -1885,9 +1885,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .locator('.timeline-annotation-speaker-name-text')
           .evaluate((n) => ({ width: n.clientWidth, scroll: n.scrollWidth }));
         expect(fits.scroll).toBeLessThanOrEqual(fits.width + 1);
-        const nameBox = (await identity.boundingBox())!;
-        const bodyBox = (await card.locator('.timeline-annotation-text').boundingBox())!;
-        expect(bodyBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width + 7);
+        // Sample both edges in one frame: the shell can still be settling after refresh.
+        const gap = await card.evaluate((element) => {
+          const name = element.querySelector('[data-testid="speaker-name"]')!.getBoundingClientRect();
+          const body = element.querySelector('.timeline-annotation-text')!.getBoundingClientRect();
+          return body.left - name.right;
+        });
+        expect(gap).toBeGreaterThanOrEqual(7);
       }
       await page.screenshot({
         path: test.info().outputPath(`untimed-speaker-assigned-${locale}.png`),

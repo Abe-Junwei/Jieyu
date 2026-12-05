@@ -92,6 +92,8 @@ try {
       node,
       [
         path.join(root, 'node_modules/vite/bin/vite.js'),
+        '--config',
+        'tests/e2e-desktop/vite.legacy.config.ts',
         '--host',
         '127.0.0.1',
         '--port',

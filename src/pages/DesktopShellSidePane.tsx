@@ -68,6 +68,8 @@ export function DesktopShellSidePane({
     <>
       <aside
         ref={paneRef}
+        inert={isSidePaneCollapsed}
+        aria-hidden={isSidePaneCollapsed}
         role={modal && !isSidePaneCollapsed ? 'dialog' : undefined}
         aria-modal={modal && !isSidePaneCollapsed ? true : undefined}
         tabIndex={modal ? -1 : undefined}

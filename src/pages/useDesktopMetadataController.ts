@@ -12,12 +12,16 @@ import {
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type { CreationLanguageLists } from './desktopProjectCreationDraft';
-import { metadataCatalog, metadataLists, existingCreationFields } from './desktopMetadataDraft';
+import {
+  metadataCatalog,
+  metadataLists,
+  existingCreationFields,
+  formatMetadataLanguageUses,
+} from './desktopMetadataDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
-import { useToast } from '../contexts/ToastContext';
+import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, tf, useLocale } from '../i18n';
-
 export function useDesktopMetadataController(
   host: DesktopReadHost,
   sessionId: string,
@@ -26,7 +30,7 @@ export function useDesktopMetadataController(
   onClose: () => void,
 ) {
   const locale = useLocale();
-  const { showToast } = useToast();
+  const { showToast, clearToast } = useDesktopFormToast();
   const [snapshot, setSnapshot] = useState<MetadataSnapshot | null>(null);
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
   const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
@@ -40,6 +44,7 @@ export function useDesktopMetadataController(
   const [unknown, setUnknown] = useState(false);
   const [conflict, setConflict] = useState<MetadataSnapshot | null>(null);
   const [leaving, setLeaving] = useState(false);
+  useEffect(clearToast, [name, lists, fieldValues, clearToast]);
   const live = useRef(false);
   const pending = useRef(false);
   const request = useRef<
@@ -76,8 +81,14 @@ export function useDesktopMetadataController(
           languages.map((language) => client.listOrthographies(sessionId, language.id)),
         )
       ).flat();
+      const entries = await metadataCatalog(
+        languages,
+        orthographies,
+        locale,
+        host,
+        [...next.objectLanguages, ...next.workingLanguages].map((row) => row.languageId),
+      );
       if (!current()) return;
-      const entries = metadataCatalog(languages, orthographies, locale);
       setCatalog(entries);
       setLocation(folder);
       setDefinitions(fields.filter((field) => field.targetType === kind));
@@ -186,13 +197,17 @@ export function useDesktopMetadataController(
       if (!current()) return;
       if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {
         setLeaving(false);
+        clearToast();
         setUnknown(true);
       } else {
         try {
           const latest = await read();
           if (current() && latest.revision !== snapshot.revision) {
             setLeaving(false);
+            clearToast();
             setConflict(latest);
+            await emitDesktopDomainEvent({ type: 'project.metadataObserved', sessionId });
+            return;
           } else if (current()) {
             const uses = await client.getMetadataLanguageUses(sessionId, kind, {
               id,
@@ -203,12 +218,7 @@ export function useDesktopMetadataController(
               setLeaving(false);
               showToast(
                 tf(locale, 'app.metadata.languageInUse', {
-                  uses: uses
-                    .map(
-                      (use) =>
-                        `${catalog.find((language) => language.draftId === use.languageId)?.label ?? ''} · ${dashboardTitle(use.manuscriptTitle, locale)}${use.layerName === null ? '' : ` / ${dashboardTitle(use.layerName, locale)}`}`,
-                    )
-                    .join('；'),
+                  uses: formatMetadataLanguageUses(uses, catalog, locale),
                 }),
                 'error',
                 0,

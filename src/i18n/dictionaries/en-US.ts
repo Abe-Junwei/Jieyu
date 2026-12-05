@@ -1,6 +1,36 @@
 import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
+  'app.center.restoredCopy': 'Restored copy',
+  'app.center.editProject': 'Edit project',
+  'app.center.openedProjects': 'Opened projects',
+  'app.center.openedMore': 'Opened project actions',
+  'app.center.columnProject': 'Project',
+  'app.center.columnItem': 'Item',
+  'app.center.columnSource': 'Project and location',
+  'app.center.columnTime': 'Snapshot created',
+  'app.center.snapshotCreated': 'Snapshot created: {time}',
+  'app.center.snapshotTimeUnknown': 'Exact creation time unavailable',
+  'app.center.columnKind': 'Type',
+  'app.center.columnRetention': 'Retained until',
+  'app.center.recycleCount': '{count} deleted items',
+  'app.center.backupCount': '{count} backups',
+  'app.center.recycleEmptyFiltered': 'This project has no deleted items',
+  'app.center.recycleEmpty': 'The recycle bin is empty',
+  'app.center.recycleEmptyHint': 'Deleted transcripts, recordings and layers appear here.',
+  'app.center.backupEmptyFiltered': 'This project has no backups yet',
+  'app.center.backupEmpty': 'No backups yet',
+  'app.center.backupEmptyHint': 'Backups appear here after they are created.',
+  'app.center.showAll': 'View all projects',
+  'app.center.copySuccess': 'Backup restored. Your copy is ready',
+  'app.center.originalsUnchanged': 'The original project and this backup are unchanged.',
+  'app.center.destinationNotEmpty': 'The selected folder is not empty',
+  'app.center.restoreNotStarted':
+    'Restoration has not started. Existing folder contents are unchanged.',
+  'app.center.selectedFolder': 'Selected location',
+  'app.center.chooseEmptyHint': 'Choose an empty folder for the restored copy.',
+  'app.center.reselectFolder': 'Choose another folder…',
+  'app.center.confirmBackup': 'Restore this backup?',
   'app.assets.splitAllocation': 'Allocate asset associations',
   'app.assets.mergeAllocation': 'Reconcile asset association notes',
   'app.assets.confirmMergeAssociation': 'Confirm these association details',
@@ -210,12 +240,55 @@ export const enUSDictionary = {
     'The change was saved, but the latest view could not be loaded. Refresh the project.',
 
   'app.metadata.languageInUse':
-    'These languages are still used by: {uses}. Update those transcripts or layers before removing them.',
-
+    'Cannot remove languages still in use: {uses}. Update the language settings of these transcripts or layers first.',
+  'app.metadata.languageUseManuscript': '"{language}" in transcript "{manuscript}"',
+  'app.metadata.languageUseLayer': '"{language}" in layer "{layer}" of transcript "{manuscript}"',
   'app.workspace.recycle': 'Move to recycle bin',
   'app.workspace.recycleTitle': 'Move to recycle bin?',
   'app.workspace.recycleHint':
     'Linked recordings are kept. Originals are not deleted. Restore this transcript from the recycle bin within 90 days.',
+  'app.center.restored': 'Restored “{title}”.',
+  'app.center.movedToRecycle': 'Moved “{title}” to the recycle bin.',
+  'app.center.openRecycle': 'Open recycle bin',
+  'app.center.recycle': 'Recycle bin',
+  'app.center.backups': 'Backup center',
+  'app.center.back': 'Back to home',
+  'app.center.scope': 'All registered projects',
+  'app.center.recycleHint': 'Restore to the owning project without switching the current project.',
+  'app.center.backupHint':
+    'Restore into another empty folder. The original project and snapshot stay unchanged.',
+  'app.center.count': '{count} items',
+  'app.center.projectFilter': 'Filter projects',
+  'app.center.all': 'All projects',
+  'app.center.project': 'Project: {title}',
+  'app.center.restore': 'Restore…',
+  'app.center.retained': 'Retained until {date}',
+  'app.center.view': 'View',
+  'app.center.kind.manuscript': 'Transcript',
+  'app.center.kind.layer': 'Layer',
+  'app.center.kind.recording': 'Recording',
+  'app.center.kind.backup': 'Daily snapshot',
+  'app.center.noAvailableItems':
+    'No items are available to display. Inaccessible projects are listed separately.',
+  'app.center.operationUnknown':
+    'The result could not be confirmed. Refresh to check before trying again.',
+  'app.center.backupFailed': 'Could not read this project’s backups. Retry to check.',
+  'app.center.status.ready': 'The project is available.',
+  'app.center.status.busy':
+    'The project is in use in another window. Recycle items were not read. Verified local snapshots remain available.',
+  'app.center.status.missing':
+    'The original project location is unavailable. Recycle items were not read. Verified local snapshots remain available.',
+  'app.center.status.identity': 'The project identity has changed. Relocate the original project.',
+  'app.center.status.failed':
+    'The project could not be read. This does not mean it is empty. Retry to check.',
+  'app.center.copyReady': 'Restored to {folder}. You can open the recovered copy.',
+  'app.center.confirmTitle': 'Confirm restore',
+  'app.center.chooseFolder': 'Choose empty folder…',
+  'app.center.currentMore': 'Current project actions',
+  'app.center.noCurrentProject': 'No project is open',
+  'app.center.noRecent': 'No recent projects',
+  'app.center.chooseProject': 'Choose a project to continue',
+  'app.center.recentMore': 'Recent projects actions',
   'app.workspace.recycleBin': 'Recycle bin…',
 
   'app.manuscript.name': 'Transcript name (required)',
@@ -361,6 +434,8 @@ export const enUSDictionary = {
   'app.creation.required': 'Choose a save location and at least one object and working language.',
   'app.creation.unsupported':
     'Configured creation is not enabled for this project format yet. Your form is kept.',
+  'app.creation.targetExists':
+    'A file or folder already exists here. Change the project name or choose another location.',
   'app.creation.invalid':
     'The form could not be submitted. Check the fields or choose the location again.',
   'app.creation.expired': 'The save-location authorization expired. Choose the location again.',

@@ -16,9 +16,9 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
   let app = await launch('dashboard-browse', profile);
   try {
     let page = await app.firstWindow();
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1440, 900));
     await stubFolderDialog(app, folder);
-    await page.getByRole('button', { name: 'Open project…', exact: true }).click();
+    await page.locator('main').getByRole('button', { name: 'Open project…', exact: true }).click();
     await expect(page.locator('.dashboard-item')).toHaveCount(2);
     const session = await page.evaluate(async () => {
       const host = (
@@ -30,10 +30,36 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       if (!restored.sessionId) throw new Error('active session missing');
       return restored.sessionId;
     });
-    const metadata = await desktopCall<{objectLanguages: {languageId:string;orthographyId:null|string}[];workingLanguages:{languageId:string;orthographyId:null|string}[]}>(page,session,'project.metadata.get',{id:(await desktopCall<{id:string}>(page,session,'project.get',{})).id});
-    await desktopCall(page, session, 'manuscripts.createConfigured', {encodingVersion:1, operationId:crypto.randomUUID(), title:{und:'Field notes'},mode:'text',mediaId:null,layerName:{und:'Transcription'},defaultLanguageId:metadata.objectLanguages[0]!.languageId,layerLanguages:metadata.objectLanguages,objectLanguages:metadata.objectLanguages,workingLanguages:metadata.workingLanguages,newLanguages:[],fieldValues:{},layerFieldValues:{}});
-    await page.locator('.dashboard-project-more').click();
-    await page.getByRole('menuitem', { name: 'Refresh project', exact: true }).click();
+    await page.getByRole('button', { name: 'New transcript', exact: true }).click();
+    const create = page.getByRole('dialog', { name: 'New transcript', exact: true });
+    await create.getByLabel('Transcript name (required)', { exact: true }).fill('Field notes');
+    await create.getByRole('radio', { name: 'No recording', exact: true }).check();
+    await create
+      .getByLabel('Initial transcription layer name (required)', { exact: true })
+      .fill('Transcription');
+    await create.getByRole('button', { name: 'Create transcript', exact: true }).click();
+    await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+    await page.getByRole('button', { name: 'Add first paragraph', exact: true }).click();
+    const paragraph = page.locator('.timeline-annotation textarea').first();
+    await paragraph.fill('Saved body from the self-test');
+    await paragraph.press('Enter');
+    const manuscriptId = new URL(page.url()).searchParams.get('manuscriptId');
+    const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+      manuscriptId,
+    });
+    await expect
+      .poll(
+        async () =>
+          (
+            await desktopCall<{ text: string }[]>(page, session, 'units.list', {
+              layerId: layers[0]!.id,
+            })
+          ).length,
+      )
+      .toBe(2);
+    await expect(page.locator('.transcription-toast').filter({ hasText: 'Saved.' })).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Home', exact: true }).click();
     const items = page.locator('.dashboard-item');
     await expect(items).toHaveCount(3);
     await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'cards');
@@ -75,8 +101,13 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'list');
     const preference = join(profile, 'preferences/workspace-view.json');
-    await expect.poll(() => existsSync(preference)
-      ? JSON.parse(readFileSync(preference, 'utf8')).projectContentView : null).toBe('list');
+    await expect
+      .poll(() =>
+        existsSync(preference)
+          ? JSON.parse(readFileSync(preference, 'utf8')).projectContentView
+          : null,
+      )
+      .toBe('list');
     await page.screenshot({
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-list.png',
@@ -128,15 +159,11 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-dark-pane.png',
     });
-    await page.locator('.dashboard-project-more').click();
-    await page.getByRole('menuitem', { name: 'View saved location…', exact: true }).click();
-    await expect(
-      page.getByRole('dialog', { name: 'View saved location…', exact: true }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(
-      page.getByRole('dialog', { name: 'View saved location…', exact: true }),
-    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Project details', exact: true }).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true })).toBeFocused();
     await expect(page.locator('.app-side-pane[role="dialog"]')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(toggle).toBeFocused();

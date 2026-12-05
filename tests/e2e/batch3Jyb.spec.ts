@@ -12,6 +12,7 @@ import { strFromU8, unzipSync } from 'fflate';
 
 import { handleArchiveExportDialogs } from './_helpers/mediaByteDiagnostics';
 import {
+  dismissToasts,
   setupFieldProjectWithMediaAndSegments,
   waitForDexie,
 } from './_helpers/transcriptionProjectFlow';
@@ -175,12 +176,20 @@ test.describe('Batch 3 JYB | 第三批 JYB 整库备份', () => {
     await dialog.locator('.transcription-toast').evaluate(async (element) => {
       await Promise.all(element.getAnimations().map((animation) => animation.finished));
     });
-    const toast = await dialog.locator('.transcription-toast').boundingBox();
-    const action = await cancel.boundingBox();
-    expect(toast).not.toBeNull();
-    expect(action).not.toBeNull();
-    expect(toast!.y + toast!.height).toBeLessThanOrEqual(action!.y);
-    await page.screenshot({ path: test.info().outputPath('modal-toast-above-actions.png') });
+    const position = await dialog.locator('.transcription-toast-container').evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        position: getComputedStyle(element).position,
+        bottom: innerHeight - rect.bottom,
+        center: rect.x + rect.width / 2,
+        windowCenter: innerWidth / 2,
+      };
+    });
+    expect(position.position).toBe('fixed');
+    expect(position.bottom).toBeCloseTo(64, 0);
+    expect(position.center).toBeCloseTo(position.windowCenter, 0);
+    await page.screenshot({ path: test.info().outputPath('modal-toast-window-bottom.png') });
+    await dismissToasts(page);
     await cancel.click();
     await expect(dialog).toBeHidden();
   });
@@ -267,6 +276,7 @@ test.describe('Batch 3 JYB | 第三批 JYB 整库备份', () => {
     await expect(dialog.getByTestId('jyb-mode-disaster')).toBeDisabled();
     await expect(dialog.getByTestId('jyb-disaster-blocked')).toBeVisible();
     await expect(dialog.getByTestId('jyb-mode-projects')).toBeChecked();
+    await dismissToasts(page);
     await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
     await expect(dialog).toBeHidden();
   });

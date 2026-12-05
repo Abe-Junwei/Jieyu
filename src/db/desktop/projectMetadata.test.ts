@@ -517,3 +517,186 @@ it('invalidates only the edited manuscript for a non-undoable layer write and ne
   f.call('history.undo', f.request('project/project', 'undo', 'undo-project'));
   expect(f.read('project', 'project').title.und).toBe('Original');
 });
+
+for (const consumer of ['transcription', 'translation', 'note'] as const) {
+  it(`removes only the unconsumed role of a shared language used by ${consumer}, persists and replays it`, () => {
+    const f = fixture();
+    const role = consumer === 'transcription' ? 'working' : 'object';
+    const made =
+      consumer === 'transcription'
+        ? f.make('Shared role')
+        : f.call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
+            title: { und: 'Shared role' },
+            mode: 'text',
+            mediaId: null,
+            layerName: { und: 'Other text' },
+            defaultLanguageId: 'other',
+            objectLanguages: [{ languageId: 'lang' }, { languageId: 'other' }],
+            workingLanguages: [{ languageId: 'lang' }],
+            layerLanguages: [{ languageId: 'other' }],
+            newLanguages: [
+              {
+                draftId: 'other',
+                definition: { name: { und: 'Other' }, sourceType: 'user-custom' },
+              },
+            ],
+            fieldValues: {},
+            layerFieldValues: {},
+            operationId: 'shared-role',
+          });
+    if (consumer !== 'transcription')
+      f.call('layers.create', {
+        manuscriptId: made.manuscript.id,
+        key: consumer,
+        name: { und: consumer },
+        tierType: 'time-aligned',
+        contentType: consumer,
+        languageId: 'lang',
+        operationId: `layer-${consumer}`,
+      });
+    const before = f.read('manuscript', made.manuscript.id);
+    const input = f.input(before, 'Shared role', 'remove-unused-role');
+    input.patch[`${role}Languages`] = [{ languageId: 'replacement', orthographyId: null }];
+    if (role === 'object')
+      input.patch.objectLanguages.push({ languageId: 'other', orthographyId: null });
+    input.patch.newLanguages = [
+      {
+        draftId: 'replacement',
+        definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
+      },
+    ];
+    expect(
+      f.call('metadata.languageUses', {
+        id: before.id,
+        kind: 'manuscript',
+        objectLanguages: input.patch.objectLanguages,
+        workingLanguages: input.patch.workingLanguages,
+      }),
+    ).toEqual([]);
+    const saved = f.call<MetadataSnapshot>('manuscripts.metadata.update', input);
+    expect(saved[`${role}Languages`].map((m) => m.languageId)).not.toContain('lang');
+    expect(saved[`${role === 'object' ? 'working' : 'object'}Languages`]).toEqual(
+      before[`${role === 'object' ? 'working' : 'object'}Languages`],
+    );
+    const scope = metadataScope(before);
+    const history = f.state(scope);
+    expect(f.call('manuscripts.metadata.update', input)).toEqual(saved);
+    expect(f.state(scope)).toEqual(history);
+    f.call('history.undo', f.request(scope, 'undo', 'undo-unused-role'));
+    expect(f.read('manuscript', before.id)[`${role}Languages`]).toEqual(before[`${role}Languages`]);
+    f.call('history.redo', f.request(scope, 'redo', 'redo-unused-role'));
+    expect(f.read('manuscript', before.id)[`${role}Languages`]).toEqual(saved[`${role}Languages`]);
+    resetDesktopSessions();
+    const reopened = openDesktopSession(f.folder, [f.folder]);
+    const readback = callDesktopSession(reopened.sessionId, 'manuscripts.metadata.get', {
+      id: before.id,
+    }) as MetadataSnapshot;
+    expect(readback.objectLanguages).toEqual(saved.objectLanguages);
+    expect(readback.workingLanguages).toEqual(saved.workingLanguages);
+  });
+}
+
+for (const role of ['object', 'working'] as const) {
+  for (const retained of [false, true]) {
+    it(`protects the ${role} consumer of a shared language even when retained=${retained}`, () => {
+      const f = fixture();
+      const made = f.make('Both consumers');
+      const translation = f.call<{ id: string }>('layers.create', {
+        manuscriptId: made.manuscript.id,
+        key: 'translation',
+        name: { und: 'Translation' },
+        tierType: 'symbolic-association',
+        contentType: 'translation',
+        languageId: 'lang',
+        hosts: [{ hostLayerId: made.layer.id }],
+        operationId: 'shared-translation',
+      });
+      if (retained)
+        f.call('layers.delete', {
+          id: role === 'object' ? made.layer.id : translation.id,
+          mode: 'soft',
+        });
+      const before = f.read('manuscript', made.manuscript.id);
+      const input = f.input(before, 'Rejected', 'remove-consumed-role');
+      input.patch[`${role}Languages`] = [{ languageId: 'replacement', orthographyId: null }];
+      input.patch.newLanguages = [
+        {
+          draftId: 'replacement',
+          definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
+        },
+      ];
+      const book = f.state(metadataScope(before));
+      const receipts = f.db.prepare('SELECT * FROM edit_receipts ORDER BY operation_id').all();
+      expect(
+        f.call('metadata.languageUses', {
+          id: before.id,
+          kind: 'manuscript',
+          objectLanguages: input.patch.objectLanguages,
+          workingLanguages: input.patch.workingLanguages,
+        }),
+      ).toEqual([
+        {
+          role,
+          languageId: 'lang',
+          manuscriptTitle: { und: 'Both consumers' },
+          layerName: { und: role === 'object' ? 'Text' : 'Translation' },
+        },
+      ]);
+      expect(() => f.call('manuscripts.metadata.update', input)).toThrow(
+        'metadata language is in use',
+      );
+      expect(f.read('manuscript', before.id)).toEqual(before);
+      expect(f.state(metadataScope(before))).toEqual(book);
+      expect(f.db.prepare('SELECT * FROM edit_receipts ORDER BY operation_id').all()).toEqual(
+        receipts,
+      );
+      expect(
+        f.db.prepare('SELECT id FROM languages WHERE id=?').get('replacement'),
+      ).toBeUndefined();
+    });
+  }
+}
+
+for (const contentType of ['gloss', 'pos', 'custom']) {
+  it(`retains dependency protection for unclassified ${contentType} consumers`, () => {
+    const f = fixture();
+    const made = f.make('Unclassified consumer');
+    f.call('layers.create', {
+      manuscriptId: made.manuscript.id,
+      key: contentType,
+      name: { und: contentType },
+      tierType: 'time-aligned',
+      contentType,
+      languageId: 'lang',
+      operationId: contentType,
+    });
+    const before = f.read('manuscript', made.manuscript.id);
+    const input = f.input(before, 'Rejected', 'remove-unclassified');
+    input.patch.workingLanguages = [{ languageId: 'replacement', orthographyId: null }];
+    input.patch.newLanguages = [
+      {
+        draftId: 'replacement',
+        definition: { name: { und: 'Replacement' }, sourceType: 'user-custom' },
+      },
+    ];
+    expect(
+      f.call('metadata.languageUses', {
+        id: before.id,
+        kind: 'manuscript',
+        objectLanguages: input.patch.objectLanguages,
+        workingLanguages: input.patch.workingLanguages,
+      }),
+    ).toEqual([
+      {
+        role: 'working',
+        languageId: 'lang',
+        manuscriptTitle: { und: 'Unclassified consumer' },
+        layerName: { und: contentType },
+      },
+    ]);
+    expect(() => f.call('manuscripts.metadata.update', input)).toThrow(
+      'metadata language is in use',
+    );
+    expect(f.read('manuscript', before.id)).toEqual(before);
+  });
+}

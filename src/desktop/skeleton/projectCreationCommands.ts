@@ -1,6 +1,6 @@
 import { CreationFiles, UUID } from './projectCreationFiles';
 import { CreationHistory } from './projectCreationHistory';
-import { ProjectCreation } from './projectCreation';
+import { ProjectCreation, CreationTargetExistsError } from './projectCreation';
 import type { CreationAuthority, CreationAction, CreationReply } from '../projectCreationTypes';
 
 /** Private worker dispatcher, also exercised directly with the production storage driver. */
@@ -87,9 +87,11 @@ export function executeProjectCreation(
   } catch (error) {
     // Do not expose local paths or assume a thrown write did not commit.
     reply =
-      error instanceof Error && error.message === 'creation generation expired'
-        ? { state: 'expired' }
-        : { state: 'unknown', reason: 'unverified' };
+      error instanceof CreationTargetExistsError
+        ? { state: 'rejected', code: 'target-exists' }
+        : error instanceof Error && error.message === 'creation generation expired'
+          ? { state: 'expired' }
+          : { state: 'unknown', reason: 'unverified' };
   }
   return reply;
 }

@@ -1,4 +1,3 @@
-import { useToast } from '../contexts/ToastContext';
 import { useRef, useState } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import { createDesktopClient, type UnitNextInput } from '../app/desktopProjectReadPageAccess';
@@ -12,7 +11,6 @@ export function useDesktopUntimedNext(
     onEditRequest: (request: { layerId: string; unitId: string; nonce: string }) => void;
   },
 ) {
-  const toast = useToast();
   const live = useRef(input);
   live.current = input;
   const flight = useRef(false);
@@ -75,7 +73,6 @@ export function useDesktopUntimedNext(
       setFrozen(false);
       if (!same(pending.key)) return;
       seen.committedText();
-      toast.showToast(t(input.locale, 'app.desktopTranscription.commandSaved'), 'success');
       try {
         await seen.refresh();
       } catch {

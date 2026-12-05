@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 
 const Presentation = createContext<((host: HTMLElement) => () => void) | null>(null);
 
-/** Keep one queue; present its feedback inside the most recently opened modal's stacking context. */
+/** One queue and one viewport position. A modal host only keeps stacking and keyboard ownership. */
 export function ToastPresentation({
   children,
   feedback,

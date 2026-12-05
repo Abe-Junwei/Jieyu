@@ -29,7 +29,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const win = await app.browserWindow(page);
       await win.evaluate((w) => w.setContentSize(1280, 960));
       await stubFolderDialog(app, folder);
-      await page.getByRole('button', { name: /^(Open project…|打开项目…)$/, exact: true }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…)$/, exact: true })
+        .click();
       const session = await page.evaluate(async () => {
         const host = (
           window as unknown as {
@@ -97,9 +100,13 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const speaker = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
         name: 'Synthetic field speaker',
       });
-      await page
-        .getByRole('link', { name: /^(Project tools and backups|项目管理与备份)$/ })
-        .click();
+      // Explicit test-only route retains native import/dialog coverage after menu retirement.
+      await expect(page.locator('.dashboard-projects')).toHaveAttribute('aria-busy', 'false');
+      await expect(page.locator('main').getByRole('heading', { name: 'Synthetic flow project', exact: true })).toBeVisible();
+      await page.evaluate(() => {
+        history.pushState(null, '', '/?legacy-test-tools=1');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
       await app.evaluate((main, chosen) => {
         const host = main as unknown as { dialog: { showOpenDialog(): Promise<unknown> } };
         let first = true;
@@ -137,17 +144,18 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect
         .poll(() =>
           picker.evaluate((element) => {
-            const toast = element.querySelector('.transcription-toast')!,
-              action = element.querySelector('.creation-dialog-footer')!;
+            const toast = element.querySelector('.transcription-toast-container')!;
             if (!element.contains(toast)) throw new Error('toast is outside current modal');
-            return action.getBoundingClientRect().top - toast.getBoundingClientRect().bottom;
+            return innerHeight - toast.getBoundingClientRect().bottom;
           }),
         )
-        .toBeCloseTo(12, 0);
+        .toBeCloseTo(64, 0);
       await page.screenshot({
         path: `/tmp/jieyu-reference-picker-${locale}.png`,
         animations: 'disabled',
       });
+      await picker.locator('.transcription-toast').getByRole('button').last().click();
+      await expect(picker.locator('.transcription-toast')).toHaveCount(0);
       await picker.getByRole('button', { name: /^(Apply|应用)$/ }).click();
       await expect(dialog.getByLabel(/^Speaker/)).toBeFocused();
       await dialog.locator('.creation-dialog-body').evaluate((body) => {

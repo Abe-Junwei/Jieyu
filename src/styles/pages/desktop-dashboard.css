@@ -16,8 +16,8 @@
   background: transparent;
 }
 .app-shell-desktop-dashboard .app-side-pane-title {
-  font-size: calc(14px * var(--ui-font-scale, 1));
-  line-height: calc(22px * var(--ui-font-scale, 1));
+  font-size: var(--type-sub-h-size);
+  line-height: var(--type-sub-h-line);
   font-weight: 600;
 }
 .app-shell-desktop-dashboard .app-side-pane-body {
@@ -276,12 +276,6 @@
 .dashboard-state {
   padding: 12px 0;
 }
-.dashboard-footer {
-  flex-shrink: 0;
-  padding: 16px 0;
-  font-size: calc(13px * var(--ui-font-scale, 1));
-  line-height: calc(20px * var(--ui-font-scale, 1));
-}
 .dashboard-projects {
   height: 100%;
   min-height: 0;
@@ -298,34 +292,33 @@
 .dashboard-project-row {
   position: relative;
   min-height: 60px;
-  padding: 12px 40px 12px 12px;
+  padding: 0;
   border-radius: 4px;
 }
 .dashboard-project-row.is-current {
   background: var(--gray-5);
 }
-.dashboard-project-row.is-current::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--brand-solid);
-}
-.dashboard-project-row:hover {
+.dashboard-project-row:hover:not(.is-current) {
   background: var(--gray-4);
+}
+.dashboard-projects[aria-busy='true'] .icon-btn:disabled {
+  opacity: 1;
 }
 .dashboard-project-row small {
   display: block;
   font-size: calc(12px * var(--ui-font-scale, 1));
   line-height: calc(18px * var(--ui-font-scale, 1));
   color: var(--text-muted);
-  margin-top: 8px;
+  margin-top: 4px;
 }
 .dashboard-project-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 72px;
   border: 0;
-  padding: 0;
+  padding: 12px 40px 12px 12px;
   background: transparent;
   color: var(--text-primary);
   font: inherit;
@@ -348,16 +341,16 @@
   font-size: calc(14px * var(--ui-font-scale, 1));
   line-height: calc(22px * var(--ui-font-scale, 1));
 }
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-header,
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-body,
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-footer {
+.dashboard-dialog:is(.panel-design-match) > .dialog-header,
+.dashboard-dialog:is(.panel-design-match) > .dialog-body,
+.dashboard-dialog:is(.panel-design-match) > .dialog-footer {
   padding: 16px 24px 24px;
 }
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-header {
+.dashboard-dialog:is(.panel-design-match) > .dialog-header {
   padding: 24px 24px 0;
   border-bottom: 0;
 }
-.dashboard-dialog:is(.panel-design-match) .dashboard-dialog-title {
+.dashboard-dialog:is(.panel-design-match) > .dialog-header > .dashboard-dialog-title {
   font-size: calc(16px * var(--ui-font-scale, 1));
   line-height: calc(24px * var(--ui-font-scale, 1));
 }
@@ -435,10 +428,63 @@
   width: 16px;
   height: 16px;
 }
-.dashboard-footer a {
-  color: var(--text-secondary);
-  text-decoration: none;
+
+.dashboard-current-project {
+  min-height: 0;
+  flex: 1 1 42%;
+  display: flex;
+  flex-direction: column;
 }
-.dashboard-footer a:hover {
-  text-decoration: underline;
+.dashboard-recent-section {
+  flex: 1 1 50%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-soft);
+  padding-top: 8px;
+}
+.dashboard-recent-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+}
+.dashboard-recent-heading h2,
+.dashboard-current-project > h2 {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  font-weight: 600;
+}
+.dashboard-project-action-spacer {
+  flex: 1;
+}
+
+.dashboard-project-actions {
+  flex-shrink: 0;
+}
+.dashboard-recycle-feedback {
+  padding-block: 12px;
+}
+
+.dashboard-current-project > h2 {
+  margin: 4px 8px 12px;
+}
+.dashboard-project-list:has(> .dashboard-project-empty) {
+  display: grid;
+  place-items: center;
+}
+.dashboard-project-empty {
+  margin: 0;
+  padding: 16px;
+  color: color-mix(in srgb, var(--text-muted) 88%, var(--gray-3));
+  text-align: center;
+}
+.dashboard-project-actions {
+  border-top: 1px solid var(--border-soft);
+}
+.dashboard-project-failure {
+  padding: 0 12px 12px;
 }

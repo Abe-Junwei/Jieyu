@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   chosenSessionId,
+  expandContextPane,
   clipLayer,
   desktopCall,
   launch,
@@ -556,6 +557,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         reopenedView.getByRole('button', { name: 'Continued with recording', exact: true }),
       ).toBeVisible();
       await attachedEditor.press('Escape');
+      await expandContextPane(reopened);
       const manuscriptsMenu = reopened.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if ((await manuscriptsMenu.getAttribute('aria-expanded')) === 'false')
         await manuscriptsMenu.click();

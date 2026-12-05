@@ -31,7 +31,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.setViewportSize({ width: 1280, height: 800 });
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open project…|打开项目…)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open project…|打开项目…)$/ }).click();
       const sessionId = await chosenSessionId(app);
       await desktopCall(page, sessionId, 'lexicon.saveEntry', {
         id: 'association-target',
@@ -86,6 +86,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           .fill('Keep participants anonymous');
         await editor.getByRole('button', { name: /^(Create association|建立关联)$/ }).click();
         await expect(uses).toBeVisible();
+        // Acknowledge the public bottom Toast before the next footer action.
+        await page.locator('.transcription-toast-close').evaluateAll((buttons) => {
+          for (const button of buttons) (button as HTMLButtonElement).click();
+        });
+        await expect(page.locator('.transcription-toast-close')).toHaveCount(0);
       }
       let view = await desktopCall<ReturnType<typeof readAssetUses>>(
         page,
@@ -164,9 +169,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect
         .poll(() => new URL(page.url()).searchParams.get('unitId'))
         .toBe(unitUse.location!.target.id);
-      await expect(page.getByRole('textbox', { name: /^(Text|正文)$/ })).toHaveValue(
-        unitUse.location!.label.und!,
-      );
+      const located = page.locator(`.timeline-annotation[data-unit-id="${unitUse.location!.target.id}"]`).first();
+      await expect(located).toHaveClass(/timeline-annotation-selected/);
+      await expect(located).toContainText(unitUse.location!.label.und!);
       await openAssets();
       await assetMenu(/^(Edit associations…|编辑关联…)$/);
       for (let count = 4; count > 0; count--) {

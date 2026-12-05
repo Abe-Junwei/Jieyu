@@ -1,118 +1,137 @@
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ContextMenu } from '../components/ContextMenu';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { IconTipTrigger } from '../components/ui/IconTip';
-import type { DesktopReadHost } from '../desktop/projectReadHost';
+import type { OpenedProject } from '../desktop/openProjectSession';
 import type { RecentProject } from '../desktop/skeleton/recentProjects';
+import type { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
 import { t, useLocale } from '../i18n';
-import { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
-import { dashboardTitle } from './desktopDashboardDisplay';
+import { DesktopProjectRow } from './DesktopProjectRow';
 
+type Actions = ReturnType<typeof useDesktopRecentProjectsController>;
 export function DesktopDashboardProjects({
-  host,
+  actions,
   projectId,
-  title,
-  onOpened,
+  currentPath,
+  openedProjects = [],
   onCreate,
-  onRefresh,
   onInfo,
-  onRecycle,
 }: {
-  host: DesktopReadHost;
+  actions: Actions;
   projectId: string;
+  currentPath: string | null;
+  openedProjects?: OpenedProject[];
   title: string;
-  onOpened: (id: string) => void;
   onCreate: () => void;
-  onRefresh: () => void;
-  onInfo: () => void;
-  onRecycle: () => void;
+  onInfo: (entry?: RecentProject) => void;
 }) {
   const locale = useLocale();
-  const actions = useDesktopRecentProjectsController(host, onOpened, false);
-  const [menu, setMenu] = useState<{ entry: RecentProject; x: number; y: number } | null>(null);
-  const [path, setPath] = useState<RecentProject | null>(null);
-  const [remove, setRemove] = useState<RecentProject | null>(null);
+  const locations = [...openedProjects, ...actions.entries].map((p) => p.absolutePath);
+  const navigate = useNavigate();
   const root = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{
+    entry: RecentProject;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [remove, setRemove] = useState<RecentProject | null>(null);
   const showMenu = (entry: RecentProject, target: HTMLElement, x?: number, y?: number) => {
     target.focus();
-    const rect = target.getBoundingClientRect();
-    setMenu({ entry, x: x ?? rect.left, y: y ?? rect.bottom + 4 });
+    const r = target.getBoundingClientRect();
+    setMenu({ entry, x: x ?? r.left, y: y ?? r.bottom + 4 });
   };
-  const rows = [...actions.entries].sort(
-    (a, b) => Number(b.projectId === projectId) - Number(a.projectId === projectId),
-  );
   return (
-    <div className="dashboard-projects" ref={root}>
-      <div className="dashboard-project-list">
-        {projectId !== '' && !rows.some((entry) => entry.projectId === projectId) && (
-          <div className="dashboard-project-row is-current">
-            <span>{title}</span>
-            <small>{t(locale, 'app.workspace.current')}</small>
-          </div>
-        )}
-        {rows.map((entry) => (
-          <div
-            key={entry.absolutePath}
-            className={`dashboard-project-row ${entry.projectId === projectId ? 'is-current' : ''}`}
-            tabIndex={-1}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              showMenu(entry, event.currentTarget, event.clientX, event.clientY);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-                event.preventDefault();
-                showMenu(entry, (event.target as Element).closest('button') ?? event.currentTarget);
-              }
-            }}
-          >
-            <button
-              className="dashboard-project-name"
-              aria-current={entry.projectId === projectId ? 'page' : undefined}
-              disabled={actions.busy}
-              onClick={() => {
-                if (entry.projectId !== projectId) {
-                  if (
-                    ['app.dashboard.missing', 'app.dashboard.identity'].includes(
-                      actions.failure(entry) ?? '',
-                    )
-                  )
-                    void actions.relocate(entry);
-                  else void actions.open(entry);
-                }
+    <div className="dashboard-projects" ref={root} aria-busy={actions.busy}>
+      <section
+        className="dashboard-current-project"
+        aria-label={t(locale, 'app.center.openedProjects')}
+      >
+        <h2>{t(locale, 'app.center.openedProjects')}</h2>
+        <div className="dashboard-project-list">
+          {openedProjects.map((entry) => (
+            <DesktopProjectRow
+              key={entry.absolutePath}
+              entry={entry}
+              locations={locations}
+              restored={Boolean(
+                openedProjects.find((p) => p.absolutePath === entry.absolutePath)?.restoredFrom,
+              )}
+              current={entry.absolutePath === currentPath}
+              busy={actions.busy}
+              failure={actions.failure(entry)}
+              menuLabel={t(
+                locale,
+                entry.absolutePath === currentPath
+                  ? 'app.center.currentMore'
+                  : 'app.center.openedMore',
+              )}
+              onOpen={() => {
+                if (entry.absolutePath === currentPath) void navigate('/');
+                else void actions.open(entry);
               }}
-            >
-              {entry.projectId === projectId ? title : dashboardTitle(entry.displayTitle, locale)}
+              onEdit={() => onInfo(entry)}
+              onRecover={() => void actions.open(entry)}
+            />
+          ))}
+          {!projectId && openedProjects.length === 0 && (
+            <p className="dashboard-project-empty">{t(locale, 'app.center.noCurrentProject')}</p>
+          )}
+        </div>
+      </section>
+      <section
+        className="dashboard-recent-section"
+        aria-label={t(locale, 'app.dashboard.recentTitle')}
+      >
+        <header className="dashboard-recent-heading">
+          <h2>{t(locale, 'app.dashboard.recentTitle')}</h2>
+        </header>
+        <div className="dashboard-project-list">
+          {actions.entries.map((entry) => (
+            <DesktopProjectRow
+              key={entry.absolutePath}
+              entry={entry}
+              locations={locations}
+              restored={Boolean(
+                openedProjects.find((p) => p.absolutePath === entry.absolutePath)?.restoredFrom,
+              )}
+              current={false}
+              busy={actions.busy}
+              failure={actions.failure(entry)}
+              menuLabel={t(locale, 'app.dashboard.more')}
+              onOpen={() => {
+                if (entry.absolutePath === currentPath) void navigate('/');
+                else void actions.open(entry);
+              }}
+              onMenu={(target, x, y) => showMenu(entry, target, x, y)}
+              onRecover={() =>
+                void (['app.dashboard.missing', 'app.dashboard.identity'].includes(
+                  actions.failure(entry)!,
+                )
+                  ? actions.relocate(entry)
+                  : actions.open(entry))
+              }
+            />
+          ))}
+          {actions.entries.length === 0 && !actions.busy && !actions.unavailable && (
+            <p className="dashboard-project-empty">{t(locale, 'app.center.noRecent')}</p>
+          )}
+          {actions.unavailable && (
+            <button onClick={() => void actions.reload()}>
+              {t(locale, 'app.dashboard.unavailable')} · {t(locale, 'app.dashboard.retry')}
             </button>
-            {entry.projectId === projectId && <small>{t(locale, 'app.workspace.current')}</small>}
-            {actions.failure(entry) && (
-              <small role="status">{t(locale, actions.failure(entry)!)}</small>
-            )}
-            <button
-              className="icon-btn dashboard-project-more"
-              disabled={actions.busy}
-              aria-label={`${t(locale, 'app.dashboard.more')} ${entry.projectId === projectId ? title : dashboardTitle(entry.displayTitle, locale)}`}
-              onClick={(event) => showMenu(entry, event.currentTarget)}
-            >
-              <JieyuIcon name="EllipsisVertical" />
-            </button>
-          </div>
-        ))}
-        {actions.unavailable && (
-          <button className="dashboard-project-name" onClick={() => void actions.reload()}>
-            {t(locale, 'app.dashboard.unavailable')} · {t(locale, 'app.dashboard.retry')}
-          </button>
-        )}
-      </div>
+          )}
+        </div>
+      </section>
       <div className="dashboard-project-actions">
         <IconTipTrigger label={t(locale, 'app.dashboard.newProject')}>
           <button
             className="icon-btn"
-            onClick={onCreate}
             disabled={actions.busy}
             aria-label={t(locale, 'app.dashboard.newProject')}
+            onClick={onCreate}
           >
             <JieyuIcon name="FolderPlus" />
           </button>
@@ -120,13 +139,25 @@ export function DesktopDashboardProjects({
         <IconTipTrigger label={t(locale, 'app.dashboard.openFolder')}>
           <button
             className="icon-btn"
-            onClick={() => void actions.choose()}
             disabled={actions.busy}
             aria-label={t(locale, 'app.dashboard.openFolder')}
+            onClick={() => void actions.choose()}
           >
             <JieyuIcon name="FolderOpen" />
           </button>
         </IconTipTrigger>
+        <span className="dashboard-project-action-spacer" />
+        {(['recycle', 'backups'] as const).map((tool) => (
+          <IconTipTrigger key={tool} label={t(locale, `app.center.${tool}`)}>
+            <button
+              className="icon-btn"
+              aria-label={t(locale, `app.center.${tool}`)}
+              onClick={() => void navigate(`/desktop-project?center=${tool}`)}
+            >
+              <JieyuIcon name={tool === 'recycle' ? 'Trash' : 'ArchiveArrowUp'} />
+            </button>
+          </IconTipTrigger>
+        ))}
       </div>
       {menu && (
         <ContextMenu
@@ -135,29 +166,10 @@ export function DesktopDashboardProjects({
           y={menu.y}
           onClose={() => setMenu(null)}
           items={[
-            ...(menu.entry.projectId === projectId
-              ? [
-                  { label: t(locale, 'app.workspace.info'), onClick: onInfo },
-                  { label: t(locale, 'app.workspace.recycleBin'), onClick: onRecycle },
-                ]
-              : []),
-            menu.entry.projectId === projectId
-              ? { label: t(locale, 'app.workspace.refresh'), onClick: onRefresh }
-              : {
-                  label: t(locale, 'app.dashboard.open'),
-                  disabled: actions.busy,
-                  onClick: () => void actions.open(menu.entry),
-                },
-            ...(menu.entry.projectId === projectId
-              ? []
-              : [
-                  {
-                    label: t(locale, 'app.dashboard.relocate'),
-                    disabled: actions.busy,
-                    onClick: () => void actions.relocate(menu.entry),
-                  },
-                ]),
-            { label: t(locale, 'app.dashboard.path'), onClick: () => setPath(menu.entry) },
+            {
+              label: t(locale, 'app.dashboard.relocate'),
+              onClick: () => void actions.relocate(menu.entry),
+            },
             {
               label: t(locale, 'app.dashboard.remove'),
               separatorBefore: true,
@@ -167,24 +179,6 @@ export function DesktopDashboardProjects({
         />
       )}
       <ModalPanel
-        isOpen={path !== null}
-        onClose={() => setPath(null)}
-        title={t(locale, 'app.dashboard.path')}
-        closeLabel={t(locale, 'app.dashboard.close')}
-        className="dashboard-dialog"
-        headerClassName="dashboard-dialog-header"
-        bodyClassName="dashboard-dialog-body"
-        footerClassName="dashboard-dialog-footer"
-        titleClassName="dashboard-dialog-title"
-        footer={
-          <PanelButton variant="primary" onClick={() => setPath(null)}>
-            {t(locale, 'app.dashboard.done')}
-          </PanelButton>
-        }
-      >
-        <p className="dashboard-path">{path?.absolutePath}</p>
-      </ModalPanel>
-      <ModalPanel
         isOpen={remove !== null}
         onClose={() => {
           if (!actions.busy) setRemove(null);
@@ -193,9 +187,6 @@ export function DesktopDashboardProjects({
         title={t(locale, 'app.dashboard.removeTitle')}
         closeLabel={t(locale, 'app.dashboard.close')}
         className="dashboard-dialog"
-        headerClassName="dashboard-dialog-header"
-        bodyClassName="dashboard-dialog-body"
-        footerClassName="dashboard-dialog-footer"
         titleClassName="dashboard-dialog-title"
         footer={
           <>
@@ -211,7 +202,9 @@ export function DesktopDashboardProjects({
                     if (ok) {
                       setRemove(null);
                       requestAnimationFrame(() =>
-                        root.current?.querySelector<HTMLButtonElement>('button')?.focus(),
+                        root.current
+                          ?.querySelector<HTMLButtonElement>('.dashboard-project-name')
+                          ?.focus(),
                       );
                     }
                   });

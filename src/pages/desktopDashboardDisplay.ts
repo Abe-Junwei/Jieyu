@@ -63,3 +63,19 @@ export function dashboardProjectProgress(
             total: summary.counts.total,
           });
 }
+
+/** Expand the path suffix only when another visible locator would look identical. */
+export function projectPathLabel(location: string, locations: readonly string[] = []): string {
+  const parts = (value: string) => value.split(/[\\/]+/).filter(Boolean);
+  const segments = parts(location);
+  for (let size = 2; size <= segments.length; size++) {
+    const label = segments.slice(-size).join(' / ');
+    if (
+      !locations.some(
+        (other) => other !== location && parts(other).slice(-size).join(' / ') === label,
+      )
+    )
+      return label;
+  }
+  return location;
+}

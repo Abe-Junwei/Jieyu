@@ -83,9 +83,20 @@ export function metadataLanguageRemovalUses(
               .get(role, removed.languageId)
           : db
               .prepare(
-                'SELECT m.title_json AS manuscriptTitle,l.name_json AS layerName FROM layer_languages ll JOIN layers l ON l.id=ll.layer_id JOIN manuscripts m ON m.id=l.manuscript_id WHERE l.manuscript_id=? AND ll.language_id=? ORDER BY l.id LIMIT 1',
+                // Creation/import bind transcription to object, translation/note to working.
+                // Unclassified layer kinds retain the existing protection for either role.
+                `SELECT m.title_json AS manuscriptTitle,l.name_json AS layerName
+                 FROM layer_languages ll JOIN layers l ON l.id=ll.layer_id
+                 JOIN manuscripts m ON m.id=l.manuscript_id
+                 WHERE l.manuscript_id=? AND ll.language_id=?
+                 AND CASE l.content_type
+                   WHEN 'transcription' THEN 'object'
+                   WHEN 'translation' THEN 'working'
+                   WHEN 'note' THEN 'working'
+                   ELSE ? END = ?
+                 ORDER BY l.id LIMIT 1`,
               )
-              .get(before.id, removed.languageId);
+              .get(before.id, removed.languageId, role, role);
       const row = used as { manuscriptTitle: string; layerName: string | null } | undefined;
       if (row !== undefined)
         uses.push({

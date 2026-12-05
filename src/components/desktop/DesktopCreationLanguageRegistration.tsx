@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { newCatalogUuid as uuid } from '../../services/projectCatalogScope';
 import { ModalPanel } from '../ui/ModalPanel';
 import { FormField } from '../ui/FormField';
 import { PanelButton } from '../ui/PanelButton';
-import { useToast } from '../../contexts/ToastContext';
+import { useDesktopFormToast } from '../../hooks/desktop/useDesktopFormToast';
 import { t, useLocale } from '../../i18n';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 export function DesktopCreationLanguageRegistration({
@@ -14,9 +14,10 @@ export function DesktopCreationLanguageRegistration({
   onSave: (language: CreationCatalogLanguage) => void;
 }) {
   const locale = useLocale();
-  const { showToast } = useToast();
+  const { showToast, clearToast } = useDesktopFormToast();
   const [name, setName] = useState('');
   const [iso, setIso] = useState('');
+  useEffect(clearToast, [name, iso, clearToast]);
   const save = () => {
     const label = name.trim().normalize('NFC');
     const code = iso.trim().toLowerCase();

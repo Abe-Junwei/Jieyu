@@ -1,4 +1,4 @@
-import { openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
+import { expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
@@ -1340,7 +1340,7 @@ test('transcription edge writes survive close and reopen', async () => {
 
 test('the read page does not call the old storage port', () => {
   const sources = [
-    'src/pages/DesktopProjectReadPage.tsx',
+    'src/pages/DesktopHomePage.tsx',
     'src/pages/DesktopProjectReadView.tsx',
     'src/db/desktop/client.ts',
     'src/db/desktop/projectRead.ts',
@@ -5024,6 +5024,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('button', { name: openFolder }).click();
       const session = await chosenSessionId(app);
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+      await expandContextPane(page);
       await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^Take\b/ }).click();
       await expect(page.getByTestId('desktop-playback-readout')).toContainText('00:02:01.000');

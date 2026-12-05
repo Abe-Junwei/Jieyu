@@ -11,7 +11,7 @@ import type {
 import { metadataCatalog, metadataLists, existingCreationFields } from './desktopMetadataDraft';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { readRecordingDuration } from '../desktop/recordingDuration';
-import { useToast } from '../contexts/ToastContext';
+import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale } from '../i18n';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 
@@ -25,7 +25,7 @@ export function useDesktopManuscriptCreationController(
   initialMode: 'none' | 'import' = 'none',
 ) {
   const locale = useLocale();
-  const { showToast } = useToast();
+  const { showToast, clearToast } = useDesktopFormToast();
   const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
   const [layerFieldValues, setLayerFieldValues] = useState<Record<string, unknown>>({});
@@ -42,6 +42,18 @@ export function useDesktopManuscriptCreationController(
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
+  useEffect(clearToast, [
+    name,
+    layerName,
+    lists,
+    members,
+    defaultLanguage,
+    mode,
+    mediaId,
+    fieldValues,
+    layerFieldValues,
+    clearToast,
+  ]);
   const live = useRef(false);
   const pending = useRef(false);
   const attempt = useRef<{
@@ -65,8 +77,14 @@ export function useDesktopManuscriptCreationController(
       const orthographies = (
         await Promise.all(languages.map((entry) => client.listOrthographies(sessionId, entry.id)))
       ).flat();
+      const entries = await metadataCatalog(
+        languages,
+        orthographies,
+        locale,
+        host,
+        [...project.objectLanguages, ...project.workingLanguages].map((row) => row.languageId),
+      );
       if (!current()) return;
-      const entries = metadataCatalog(languages, orthographies, locale);
       const initial = metadataLists(project, entries);
       setDefinitions(
         fields.filter((field) => field.targetType === 'manuscript' || field.targetType === 'layer'),
