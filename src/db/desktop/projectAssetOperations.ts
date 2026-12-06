@@ -1,3 +1,5 @@
+import { assetContentFile, assetFileStamp } from './projectAssetContent';
+import { managedAssetPath } from './projectAssetFiles';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { withEditReceipt } from './editReceipts';
@@ -76,10 +78,13 @@ export function patchProjectAsset(db: Sqlite, sessionId: string, input: AssetPat
 export function linkProjectAsset(
   db: Sqlite,
   sessionId: string,
+  folder: string,
   input: AssetLinkCreate,
 ): AssetSnapshot {
   return edit(db, sessionId, 'assets.link', input, (before) => {
     assertAssetFileReady(db, assetFileOf(before.asset));
+    const file = assetContentFile(db, input.assetId);
+    assetFileStamp(managedAssetPath(folder, file.relpath));
     insertProjectAssetLink(db, input.assetId, input.target, input.information);
     return true;
   });

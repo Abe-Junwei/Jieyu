@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import '../styles/pages/desktop-media-picker.css';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -14,6 +15,7 @@ export function DesktopAssetAssociations({
   assetId,
   initialCreate,
   initialManage = false,
+  readOnly = false,
   onClose,
 }: {
   host: DesktopReadHost;
@@ -21,6 +23,7 @@ export function DesktopAssetAssociations({
   assetId: string;
   initialCreate: boolean;
   initialManage?: boolean;
+  readOnly?: boolean;
   onClose: () => void;
 }) {
   const locale = useLocale();
@@ -36,6 +39,12 @@ export function DesktopAssetAssociations({
     <>
       <ModalPanel
         {...assetDialogClasses}
+        {...(readOnly
+          ? {
+              className:
+                'desktop-creation-dialog desktop-media-picker desktop-manuscript-attachments',
+            }
+          : {})}
         isOpen={editor === null}
         onClose={onClose}
         closeLabel={t(locale, 'app.dashboard.close')}
@@ -43,13 +52,15 @@ export function DesktopAssetAssociations({
         footer={
           <>
             <PanelButton onClick={onClose}>{t(locale, 'app.dashboard.close')}</PanelButton>
-            <PanelButton
-              variant="primary"
-              disabled={!data}
-              onClick={() => (managing ? setEditor({ kind: 'create' }) : setManaging(true))}
-            >
-              {t(locale, managing ? 'app.assets.associate' : 'app.assets.manageAssociations')}
-            </PanelButton>
+            {!readOnly && (
+              <PanelButton
+                variant="primary"
+                disabled={!data}
+                onClick={() => (managing ? setEditor({ kind: 'create' }) : setManaging(true))}
+              >
+                {t(locale, managing ? 'app.assets.associate' : 'app.assets.manageAssociations')}
+              </PanelButton>
+            )}
           </>
         }
       >
@@ -65,9 +76,13 @@ export function DesktopAssetAssociations({
         {data && (
           <>
             <p>
-              {data.snapshot.asset.display_name} ·{' '}
-              {tf(locale, 'app.assets.associationCount', { count: direct.length })}
+              {data.snapshot.asset.display_name}
+              {!readOnly &&
+                ` · ${tf(locale, 'app.assets.associationCount', { count: direct.length })}`}
             </p>
+            {readOnly && (
+              <p className="dashboard-info-note">{t(locale, 'app.attachments.permissions')}</p>
+            )}
             {data.entries.length === 0 && <p>{t(locale, 'app.assets.noUses')}</p>}
             <ul className="desktop-asset-use-list">
               {data.entries.slice(0, limit).map((entry) => (
@@ -77,11 +92,13 @@ export function DesktopAssetAssociations({
                       {t(
                         locale,
                         entry.origin === 'link' && entry.location
-                          ? `app.assets.target.${entry.location.target.kind}`
+                          ? entry.location.target.kind === 'manuscript'
+                            ? 'app.attachments.role'
+                            : `app.assets.target.${entry.location.target.kind}`
                           : `app.assets.origin.${entry.origin}`,
                       )}
                     </p>
-                    {entry.location?.available ? (
+                    {!readOnly && entry.location?.available ? (
                       <button
                         className="dashboard-item-title"
                         onClick={() => void model.open(entry)}
@@ -93,18 +110,34 @@ export function DesktopAssetAssociations({
                         {entry.location
                           ? assetTargetLabel(entry.location, locale)
                           : entry.sourceLabel}
-                        {entry.location && ` · ${t(locale, 'app.assets.targetUnavailable')}`}
+                        {entry.location &&
+                          !entry.location.available &&
+                          ` · ${t(locale, 'app.assets.targetUnavailable')}`}
                       </p>
                     )}
                   </div>
-                  {managing && entry.link?.purpose_note && <p>{entry.link.purpose_note}</p>}
-                  {managing && entry.link?.additional_restriction && (
+                  {readOnly && entry.location?.available && (
+                    <PanelButton variant="ghost" onClick={() => void model.open(entry)}>
+                      {t(
+                        locale,
+                        entry.origin === 'link' && entry.location.target.kind === 'manuscript'
+                          ? 'app.attachments.view'
+                          : entry.location.target.kind === 'manuscript'
+                            ? 'app.attachments.openManuscript'
+                            : 'app.dashboard.open',
+                      )}
+                    </PanelButton>
+                  )}
+                  {!readOnly && managing && entry.link?.purpose_note && (
+                    <p>{entry.link.purpose_note}</p>
+                  )}
+                  {!readOnly && managing && entry.link?.additional_restriction && (
                     <p>
                       {t(locale, 'app.assets.additionalRestriction')} ·{' '}
                       {entry.link.additional_restriction}
                     </p>
                   )}
-                  {managing && entry.link && (
+                  {!readOnly && managing && entry.link && (
                     <div className="desktop-asset-pagination">
                       <PanelButton
                         disabled={!entry.location?.available}

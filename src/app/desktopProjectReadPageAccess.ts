@@ -75,3 +75,5 @@ export type {
 export type { AssetReconnect } from '../db/desktop/projectAssetReconnect';
 
 export type { AssetAllocation, UnitAssetUse } from '../db/desktop/projectAssetAllocation';
+
+export type { readManuscriptAttachments } from '../db/desktop/projectAssetContent';

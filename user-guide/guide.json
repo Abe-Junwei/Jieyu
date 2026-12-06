@@ -430,7 +430,8 @@
       "scenarios": [
         "project-assets-library",
         "project-assets-associations",
-        "material-source-selection"
+        "material-source-selection",
+        "manuscript-attachments"
       ],
       "dictKeys": [
         "app.workspace.assets",
@@ -438,7 +439,12 @@
         "app.assets.selectExisting",
         "app.assets.reconnect",
         "app.assets.life.delete",
-        "app.assets.life.restore"
+        "app.assets.life.restore",
+        "app.attachments.menu",
+        "app.attachments.title",
+        "app.attachments.add",
+        "app.attachments.remove",
+        "app.attachments.view"
       ]
     }
   ],
@@ -910,6 +916,17 @@
         "src/pages/DesktopManuscriptCreationDialog.tsx",
         "src/pages/useDesktopManuscriptCreationController.ts",
         "src/db/desktop/manuscriptSource.ts"
+      ]
+    },
+    {
+      "id": "manuscript-attachments",
+      "testFile": "tests/e2e-desktop/manuscript-attachments.spec.ts",
+      "testTitle": "manuscript attachments: add remove history usage and process readback",
+      "sourcePaths": [
+        "src/pages/DesktopManuscriptAttachments.tsx",
+        "src/pages/DesktopManuscriptAttachmentPicker.tsx",
+        "src/pages/useDesktopManuscriptAttachmentsController.ts",
+        "src/db/desktop/projectAssetContent.ts"
       ]
     }
   ],

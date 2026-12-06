@@ -16,12 +16,6 @@ export function assetMenuItems(
     { view: 'preview', key: 'preview' },
     { view: 'info', key: 'info' },
     { view: 'uses', key: 'uses' },
-    ...(!deleted
-      ? [
-          { view: 'associate' as const, key: 'associateMenu' as const },
-          { view: 'manage' as const, key: 'editAssociations' as const },
-        ]
-      : []),
   ];
   const actions: AssetLifecycleAction[] = deleted ? ['restore', 'reminder', 'purge'] : ['delete'];
   return [

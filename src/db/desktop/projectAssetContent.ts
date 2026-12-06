@@ -5,7 +5,9 @@ import {
   getProjectAsset,
   listProjectAssets,
   type ProjectAssetRow,
+  type ProjectAssetLinkRow,
 } from './projectAssets';
+import { getManuscript } from './manuscripts';
 import { hashAssetFile, managedAssetPath } from './projectAssetFiles';
 import { holdAssetFile, type AssetFile } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
@@ -215,26 +217,46 @@ export function readAssetCatalog(
   folder: string,
   input: { query: string; deleted: boolean },
 ): AssetCatalogItem[] {
-  return listProjectAssets(db, input).map((asset) => {
-    const file = assetContentFile(db, asset.id);
-    const content: AssetCatalogItem['content'] = {
-      status: 'unresolved',
-      kind: file.kind,
-      mimeType: file.mimeType,
-      byteSize: null,
-      durationSec: file.durationSec,
-      ...(file.file.kind === 'media' ? { sha256: file.sha256 } : {}),
-    };
-    if (file.ready) {
-      try {
-        const absolute = managedAssetPath(folder, file.relpath);
-        assetFileStamp(absolute);
-        content.byteSize = lstatSync(absolute).size;
-        content.status = 'present';
-      } catch (error) {
-        content.status = failureStatus(error);
-      }
+  return listProjectAssets(db, input).map((asset) => readAssetCatalogItem(db, folder, asset));
+}
+function readAssetCatalogItem(
+  db: Sqlite,
+  folder: string,
+  asset: ProjectAssetRow,
+): AssetCatalogItem {
+  const file = assetContentFile(db, asset.id);
+  const content: AssetCatalogItem['content'] = {
+    status: 'unresolved',
+    kind: file.kind,
+    mimeType: file.mimeType,
+    byteSize: null,
+    durationSec: file.durationSec,
+    ...(file.file.kind === 'media' ? { sha256: file.sha256 } : {}),
+  };
+  if (file.ready) {
+    try {
+      const absolute = managedAssetPath(folder, file.relpath);
+      assetFileStamp(absolute);
+      content.byteSize = lstatSync(absolute).size;
+      content.status = 'present';
+    } catch (error) {
+      content.status = failureStatus(error);
     }
-    return { asset, content };
-  });
+  }
+  return { asset, content };
+}
+
+export function readManuscriptAttachments(db: Sqlite, folder: string, manuscriptId: string) {
+  const manuscript = getManuscript(db, manuscriptId);
+  if (!manuscript || manuscript.deletedAt !== null) throw new Error('manuscript unavailable');
+  const links = db
+    .prepare('SELECT * FROM project_asset_links WHERE manuscript_id=? ORDER BY created_at,id')
+    .all(manuscriptId) as ProjectAssetLinkRow[];
+  return {
+    manuscript: { id: manuscript.id, title: manuscript.title },
+    entries: links.map((link) => ({
+      link,
+      item: readAssetCatalogItem(db, folder, getProjectAsset(db, link.asset_id).asset),
+    })),
+  };
 }

@@ -260,6 +260,7 @@ export function DesktopProjectAssets({
           key={opened.item.asset.id}
           {...{ host, sessionId }}
           assetId={opened.item.asset.id}
+          readOnly
           initialCreate={opened.mode === 'associate'}
           initialManage={opened.mode === 'manage'}
           onClose={() => setOpened(null)}

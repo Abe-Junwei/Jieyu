@@ -1,0 +1,220 @@
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test, expect } from '@playwright/test';
+import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
+import type { Manuscript } from '../../src/db/desktop/manuscripts';
+import type { readManuscriptAttachments } from '../../src/db/desktop/projectAssetContent';
+import {
+  launch,
+  stubFolderDialog,
+  rememberChosenSession,
+  chosenSessionId,
+  desktopCall,
+} from './project-flow.fixtures';
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  for (const readback of ['attached', 'removed'] as const) {
+    test(`manuscript attachments: add remove history usage and process readback ${locale} ${readback}`, async ({}, info) => {
+      const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+      if (!seed) throw new Error('Desktop seed required');
+      const root = mkdtempSync(join(tmpdir(), 'jieyu-manuscript-attachments-'));
+      const folder = join(root, 'project'),
+        profile = join(root, 'profile');
+      cpSync(seed, folder, { recursive: true });
+      rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
+      const originalPath = join(root, 'Interview outline.txt');
+      writeFileSync(originalPath, 'Field interview outline');
+      let app = await launch('manuscript-attachments', profile, undefined, undefined, locale);
+      let page = await app.firstWindow();
+      const zh = locale === 'zh-CN';
+      const label = (en: string, cn: string) => (zh ? cn : en);
+      let session = '';
+      try {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await stubFolderDialog(app, folder);
+        await rememberChosenSession(app);
+        await page
+          .locator('main')
+          .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+          .click();
+        session = await chosenSessionId(app);
+        const manuscript = (
+          await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})
+        ).find((m) => m.title.und === 'Clip')!;
+        const source = manuscript.assetId;
+        const read = () =>
+          desktopCall<ReturnType<typeof readManuscriptAttachments>>(
+            page,
+            session,
+            'assets.manuscriptAttachments',
+            { manuscriptId: manuscript.id },
+          );
+        const home = async () => {
+          await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+          await expect(page.locator('.desktop-dashboard')).toBeVisible();
+        };
+        await home();
+        const openAttachments = async () => {
+          await page
+            .locator(`[data-manuscript-id="${manuscript.id}"]`)
+            .getByRole('button', { name: /^(Project actions|项目操作)/ })
+            .click();
+          await page
+            .getByRole('menuitem', { name: label('Attachments…', '附件…'), exact: true })
+            .click();
+          await expect(
+            page.getByRole('dialog', {
+              name: label('Manuscript attachments', '稿件附件'),
+              exact: true,
+            }),
+          ).toBeVisible();
+        };
+        const close = async () => {
+          await page
+            .getByRole('dialog')
+            .getByRole('button', { name: label('Close', '关闭'), exact: true })
+            .last()
+            .click();
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+        };
+        const history = async (redo: boolean, count: number) => {
+          await page.keyboard.press(
+            `${process.platform === 'darwin' ? 'Meta' : 'Control'}+${redo ? 'Shift+' : ''}z`,
+          );
+          await expect.poll(async () => (await read()).entries.length).toBe(count);
+        };
+        await openAttachments();
+        await page
+          .getByRole('button', { name: label('Add attachment…', '添加附件…'), exact: true })
+          .click();
+        await stubFolderDialog(app, originalPath);
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: label('Import asset', '导入资料'), exact: true })
+          .click();
+        const form = page.getByRole('dialog');
+        await expect(
+          form.getByRole('textbox', { name: label('Purpose note (optional)', '用途说明（可选）') }),
+        ).toHaveCount(0);
+        await form
+          .getByRole('button', { name: label('Import asset', '导入资料'), exact: true })
+          .click();
+        await expect.poll(async () => (await read()).entries.length).toBe(1);
+        let saved = (await read()).entries[0]!;
+        const assetId = saved.item.asset.id,
+          linkId = saved.link.id,
+          joined = saved.link.created_at;
+        await expect(page.locator('.desktop-attachment-list')).toContainText(
+          'Interview outline.txt',
+        );
+        await close();
+        await history(false, 0);
+        await history(true, 1);
+        await page
+          .getByRole('tab', { name: label('Project materials', '项目资料'), exact: true })
+          .click();
+        await page
+          .locator(`[data-asset-id="${assetId}"]`)
+          .getByRole('button', {
+            name: label('Asset actions: Interview outline.txt', '资料操作：Interview outline.txt'),
+            exact: true,
+          })
+          .click();
+        await expect(
+          page.getByRole('menuitem', {
+            name: label('Associate with object…', '关联到对象…'),
+            exact: true,
+          }),
+        ).toHaveCount(0);
+        await page
+          .getByRole('menuitem', { name: label('Usage locations', '使用位置'), exact: true })
+          .click();
+        await expect(
+          page.getByRole('button', { name: label('Manage associations', '管理关联'), exact: true }),
+        ).toHaveCount(0);
+        await page
+          .getByRole('button', { name: label('View attachments', '查看附件'), exact: true })
+          .click();
+        await expect(page.locator(`[id="manuscript-attachment-${assetId}"]`)).toBeFocused();
+        await close();
+        await page.getByRole('tab', { name: label('Transcripts', '转写稿'), exact: true }).click();
+        await openAttachments();
+        await page
+          .getByRole('button', { name: label('Add attachment…', '添加附件…'), exact: true })
+          .click();
+        await expect(page.getByRole('radio', { name: /Interview outline/ })).toBeDisabled();
+        await page.getByRole('button', { name: label('Cancel', '取消'), exact: true }).click();
+        await page
+          .locator('.desktop-attachment-list')
+          .getByRole('button', { name: label('Remove', '移除'), exact: true })
+          .click();
+        await page
+          .getByRole('button', { name: label('Remove attachment', '移除附件'), exact: true })
+          .click();
+        await expect.poll(async () => (await read()).entries.length).toBe(0);
+        await close();
+        await history(false, 1);
+        saved = (await read()).entries[0]!;
+        expect([saved.link.id, saved.link.created_at]).toEqual([linkId, joined]);
+        await history(true, 0);
+        if (readback === 'attached') await history(false, 1);
+        await app.close();
+        app = await launch('manuscript-attachments-reopen', profile, undefined, undefined, locale);
+        page = await app.firstWindow();
+        const restored = await page.evaluate(async () =>
+          (
+            window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
+          ).jieyuDesktop.restoreStartupProject(),
+        );
+        if (!('sessionId' in restored) || !restored.sessionId)
+          throw new Error('Project did not restore');
+        session = restored.sessionId;
+        expect((await read()).entries.length).toBe(readback === 'attached' ? 1 : 0);
+        expect(
+          (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(
+            (m) => m.id === manuscript.id,
+          )?.assetId,
+        ).toBe(source);
+        const uses = await desktopCall<{
+          entries: { origin: string; link: { manuscript_id: string } | null }[];
+        }>(page, session, 'assets.uses', { assetId });
+        expect(
+          uses.entries.some((e) => e.origin === 'link' && e.link?.manuscript_id === manuscript.id),
+        ).toBe(readback === 'attached');
+        const content = await desktopCall<{ status: string }>(page, session, 'assets.inspect', {
+          assetId,
+        });
+        expect(content.status).toBe('ready');
+        await home();
+        await openAttachments();
+        if (readback === 'attached') {
+          await page.setViewportSize({ width: 960, height: 900 });
+          await page.evaluate(() => {
+            document.documentElement.dataset.theme = 'dark';
+            document.documentElement.style.setProperty('--ui-font-scale', '1.4');
+          });
+          await expect(page.locator('.desktop-attachment-list')).toContainText(
+            'Interview outline.txt',
+          );
+          const button = await page
+            .getByRole('button', { name: label('Add attachment…', '添加附件…'), exact: true })
+            .evaluate((el) => ({
+              height: el.getBoundingClientRect().height,
+              size: parseFloat(getComputedStyle(el).fontSize),
+            }));
+          expect(button.height).toBeCloseTo(44.8, 0);
+          expect(button.size).toBeCloseTo(18.2, 1);
+
+          expect(
+            await page.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth),
+          ).toBe(true);
+        }
+        await page.screenshot({ path: info.outputPath('attachments-reopened.png') });
+      } finally {
+        await app.close();
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  }
+}

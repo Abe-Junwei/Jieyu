@@ -1,3 +1,4 @@
+import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
 import { DesktopAssetTargetRoute } from './DesktopAssetTargetRoute';
 import { DesktopObjectAssets } from './DesktopObjectAssets';
 import { useRef, useState } from 'react';
@@ -30,7 +31,7 @@ export function DesktopDashboardPage({
   const locale = useLocale();
   const model = useDesktopDashboardController(host, sessionId);
   const data = model.overview.data;
-  const [search] = useSearchParams();
+  const [search, setSearch] = useSearchParams();
   const [tab, setTab] = useState<'manuscripts' | 'assets'>(
     search.has('assetTarget') && featureFlags.desktopProjectAssetsV1Enabled
       ? 'assets'
@@ -183,6 +184,30 @@ export function DesktopDashboardPage({
             targetId={search.get('assetTargetId')!}
           />
         )}
+      {featureFlags.desktopProjectAssetsV1Enabled && search.get('attachments') && (
+        <DesktopManuscriptAttachments
+          key={`${sessionId}/${search.get('attachments')}`}
+          {...{ host, sessionId }}
+          manuscriptId={search.get('attachments')!}
+          {...(search.get('attachmentAsset')
+            ? { focusAssetId: search.get('attachmentAsset')! }
+            : {})}
+          onClose={() => {
+            const id = search.get('attachments')!;
+            const next = new URLSearchParams(search);
+            next.delete('attachments');
+            next.delete('attachmentAsset');
+            setSearch(next, { replace: true });
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLElement>(
+                  `[data-manuscript-id="${CSS.escape(id)}"] .dashboard-entry-menu`,
+                )
+                ?.focus(),
+            );
+          }}
+        />
+      )}
       {info !== null && data && (
         <DesktopMetadataDialog
           key={info.id}

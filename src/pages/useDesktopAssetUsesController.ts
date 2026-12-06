@@ -38,15 +38,19 @@ export function useDesktopAssetUsesController(
         assetId,
       );
       if (!live.current || readOpenProjectSession() !== sessionId) return;
-      const target = latest.entries.find(
+      const resolved = latest.entries.find(
         (row) => row.id === entry.id && row.origin === entry.origin,
-      )?.location;
+      );
+      const target = resolved?.location;
       if (!target?.available) throw new Error('asset usage target is unavailable');
       let href = '/';
       if (target.target.kind === 'lexeme')
         href = `/lexicon?${new URLSearchParams({ lexemeId: target.target.id })}`;
       else if (target.target.kind === 'manuscript')
-        href = `/transcription?${new URLSearchParams({ manuscriptId: target.target.id })}`;
+        href =
+          resolved?.origin === 'link'
+            ? `/?${new URLSearchParams({ attachments: target.target.id, attachmentAsset: assetId })}`
+            : `/transcription?${new URLSearchParams({ manuscriptId: target.target.id })}`;
       else if (target.target.kind === 'unit' && target.manuscriptId && target.layerId)
         href = desktopCorpusLocateHref({
           manuscriptId: target.manuscriptId,

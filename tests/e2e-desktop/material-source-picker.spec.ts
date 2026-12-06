@@ -31,7 +31,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       let page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open project…|打开项目…)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…)$/ })
+        .click();
       let sessionId = await chosenSessionId(app);
       const original = (
         await desktopCall<ProjectAssetRow[]>(page, sessionId, 'assets.list', {})

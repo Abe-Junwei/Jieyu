@@ -335,3 +335,8 @@ export function checkAssetAllocations(raw: unknown): AssetAllocation[] {
     return result;
   });
 }
+
+export function checkManuscriptAttachments(raw: Record<string, unknown>) {
+  assetKeys(raw, ['manuscriptId']);
+  return { manuscriptId: assetString(raw.manuscriptId) };
+}

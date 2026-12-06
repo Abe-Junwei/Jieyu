@@ -26,12 +26,14 @@ export function DesktopAssetForm({
   item,
   onClose,
   onSaved,
+  hideAssociationInformation = false,
 }: {
   host: DesktopReadHost;
   sessionId: string;
   source: Exclude<AssetFormSource, { kind: 'reconnect' }>;
   item?: AssetCatalogItem;
   onClose: () => void;
+  hideAssociationInformation?: boolean;
   onSaved?: (snapshot: import('../app/desktopProjectReadPageAccess').AssetSnapshot) => void;
 }) {
   const locale = useLocale();
@@ -166,6 +168,7 @@ export function DesktopAssetForm({
         )}
         {source.kind === 'import' &&
           model.association &&
+          !hideAssociationInformation &&
           (['purposeNote', 'additionalRestriction'] as const).map((field) => (
             <FormField
               key={field}

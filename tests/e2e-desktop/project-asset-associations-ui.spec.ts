@@ -10,7 +10,6 @@ import {
   desktopCall,
 } from './project-flow.fixtures';
 import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
-import type { readAssetUses } from '../../src/db/desktop/projectAssetAssociations';
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d2 asset associations UI four targets notes unlink locate and reopen ${locale}`, async () => {
     test.skip(
@@ -33,7 +32,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.setViewportSize({ width: 1280, height: 800 });
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
-      await page.locator('main').getByRole('button', { name: /^(Open project…|打开项目…)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…)$/ })
+        .click();
       const sessionId = await chosenSessionId(app);
       await desktopCall(page, sessionId, 'lexicon.saveEntry', {
         id: 'association-target',
@@ -57,147 +59,64 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await card.getByRole('button', { name: /^(Asset actions:|资料操作：)/ }).click();
         await page.getByRole('menuitem', { name: label }).click();
       };
-      await openAssets();
-      await assetMenu(/^(Associate with object…|关联到对象…)$/);
-      const editor = page.getByRole('dialog', { name: /^(Associate asset|关联资料)$/ });
-      let uses = page.getByRole('dialog', { name: /^(Usage locations|使用位置)$/ });
-      const kinds = [
-        /^(Project|项目)$/,
-        /^(Transcript|转写稿)$/,
-        /^(Segment|句段)$/,
-        /^(Lexeme|词条)$/,
-      ];
-      for (const [index, kind] of kinds.entries()) {
-        if (index > 0)
-          await uses.getByRole('button', { name: /^(Associate asset|关联资料)$/ }).click();
-        await editor.getByRole('button', { name: kind }).click();
-        if (index === 3)
-          await editor
-            .getByRole('textbox', {
-              name: /^(Search names or text in this target type|按当前类型搜索名称或正文)$/,
-            })
-            .fill('Association lexeme');
-        await editor.getByRole('radio').first().check();
-        await editor
-          .getByRole('textbox', { name: /^(Purpose note \(optional\)|用途备注（可选）)$/ })
-          .fill(`Purpose ${index}`);
-        await editor
-          .getByRole('textbox', {
-            name: /^(Additional restriction \(optional\)|追加限制（可选）)$/,
-          })
-          .fill('Keep participants anonymous');
-        await editor.getByRole('button', { name: /^(Create association|建立关联)$/ }).click();
-        await expect(uses).toBeVisible();
-        // Acknowledge the public bottom Toast before the next footer action.
-        await page.locator('.transcription-toast-close').evaluateAll((buttons) => {
-          for (const button of buttons) (button as HTMLButtonElement).click();
-        });
-        await expect(page.locator('.transcription-toast-close')).toHaveCount(0);
-      }
-      let view = await desktopCall<ReturnType<typeof readAssetUses>>(
+      // Legacy associations remain readable until the format retirement slice.
+      // Library editing moved to the actual manuscript attachment workflow.
+      const project = await desktopCall<{ id: string }>(page, sessionId, 'project.get', {});
+      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
         page,
         sessionId,
-        'assets.uses',
-        { assetId: asset.id },
+        'manuscripts.list',
+        {},
       );
-      expect(view.snapshot.links).toHaveLength(4);
-      expect(view.snapshot.links.some((link) => link.project_id !== null)).toBe(true);
-      expect(view.snapshot.links.some((link) => link.manuscript_id !== null)).toBe(true);
-      expect(view.snapshot.links.some((link) => link.unit_id !== null)).toBe(true);
-      expect(view.snapshot.links.some((link) => link.lexeme_id === 'association-target')).toBe(
-        true,
+      const manuscript = manuscripts.find((row) => row.title.und === 'Clip')!;
+      const layers = await desktopCall<{ id: string }[]>(page, sessionId, 'layers.list', {
+        manuscriptId: manuscript.id,
+      });
+      const units = await desktopCall<{ id: string; startMs: number }[]>(
+        page,
+        sessionId,
+        'units.list',
+        { layerId: layers[0]!.id },
       );
-      expect(view.entries.some((entry) => entry.origin === 'recording')).toBe(true);
-      expect(view.snapshot.asset.updated_at).toBe(asset.updated_at);
-      const projectRow = uses
-        .locator('li')
-        .filter({ has: page.getByText('Purpose 0', { exact: true }) });
-      await projectRow.getByRole('button', { name: /^(Edit association|编辑关联)$/ }).click();
-      const edit = page.getByRole('dialog', { name: /^(Edit association|编辑关联)$/ });
-      await edit
-        .getByRole('textbox', { name: /^(Purpose note \(optional\)|用途备注（可选）)$/ })
-        .fill('Revised project context');
-      await edit.getByRole('button', { name: /^(Save|保存)$/ }).click();
-      await expect(uses.getByText('Revised project context')).toBeVisible();
-      await page.locator('.transcription-toast-close').evaluateAll((buttons) => {
-        for (const button of buttons) (button as HTMLButtonElement).click();
-      });
-      await expect(page.locator('.transcription-toast-close')).toHaveCount(0);
-      await page.screenshot({
-        path: `/tmp/jieyu-associations-${locale}-uses.png`,
-        animations: 'disabled',
-      });
-      await page.setViewportSize({ width: 720, height: 640 });
-      await page.evaluate(() => {
-        document.documentElement.dataset.theme = 'dark';
-        document.documentElement.style.setProperty('--ui-font-scale', '1.4');
-      });
-      await uses.getByRole('button', { name: /^(Associate asset|关联资料)$/ }).click();
-      await expect(editor.getByRole('radio')).toBeDisabled();
-      await expect(
-        editor.getByRole('button', { name: /^(Create association|建立关联)$/ }),
-      ).toBeDisabled();
-      const bounds = await editor.boundingBox();
-      expect(bounds!.height).toBeLessThanOrEqual(545);
-      const footer = await editor.locator('.dialog-footer').boundingBox();
-      expect(footer!.y + footer!.height).toBeLessThanOrEqual(640);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
-      );
-      await page.screenshot({
-        path: `/tmp/jieyu-associations-${locale}-narrow.png`,
-        animations: 'disabled',
-      });
-      await editor.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
-      await uses.getByRole('button', { name: 'Association lexeme', exact: true }).click();
-      await expect(page.getByRole('textbox', { name: /^(Headword|词头)$/ })).toHaveValue(
-        'Association lexeme',
-      );
-      await page.setViewportSize({ width: 1280, height: 800 });
-      await page.evaluate(() => {
-        document.documentElement.dataset.theme = 'light';
-        document.documentElement.style.removeProperty('--ui-font-scale');
-      });
-      await openAssets();
-      await assetMenu(/^(Usage locations|使用位置)$/);
-      await page.screenshot({
-        path: `/tmp/jieyu-associations-${locale}-readonly.png`,
-        animations: 'disabled',
-      });
-      const unitUse = view.entries.find(
-        (entry) => entry.origin === 'link' && entry.location?.target.kind === 'unit',
-      )!;
-      await uses.getByRole('button').filter({ hasText: unitUse.location!.label.und! }).click();
-      await expect
-        .poll(() => new URL(page.url()).searchParams.get('unitId'))
-        .toBe(unitUse.location!.target.id);
-      const located = page.locator(`.timeline-annotation[data-unit-id="${unitUse.location!.target.id}"]`).first();
-      await expect(located).toHaveClass(/timeline-annotation-selected/);
-      await expect(located).toContainText(unitUse.location!.label.und!);
-      await openAssets();
-      await assetMenu(/^(Edit associations…|编辑关联…)$/);
-      for (let count = 4; count > 0; count--) {
-        await uses
-          .getByRole('button', { name: /^(Unlink|解除关联)$/ })
-          .first()
-          .click();
-        const confirm = page.getByRole('dialog', {
-          name: /^(Unlink this location\?|解除此处关联？)$/,
-        });
-        await confirm.getByRole('button', { name: /^(Unlink|解除关联)$/ }).click();
-        await expect(uses.getByRole('button', { name: /^(Unlink|解除关联)$/ })).toHaveCount(
-          count - 1,
-        );
-      }
-      view = await desktopCall<ReturnType<typeof readAssetUses>>(page, sessionId, 'assets.uses', {
+      const unit = units.find((row) => row.startMs === 400)!;
+      let current = await desktopCall<AssetSnapshot>(page, sessionId, 'assets.get', {
         assetId: asset.id,
       });
-      expect(view.snapshot.links).toEqual([]);
-      expect(view.entries.some((entry) => entry.origin === 'recording')).toBe(true);
-      await uses
-        .getByRole('button', { name: /^(Close|关闭)$/ })
-        .last()
-        .click();
+      for (const target of [
+        { kind: 'project', id: project.id },
+        { kind: 'manuscript', id: manuscript.id },
+        { kind: 'unit', id: unit.id },
+        { kind: 'lexeme', id: 'association-target' },
+      ])
+        current = await desktopCall<AssetSnapshot>(page, sessionId, 'assets.link', {
+          assetId: asset.id,
+          assetExpectedRevision: current.asset.metadata_revision,
+          target,
+          operationId: crypto.randomUUID(),
+          information: { purposeNote: 'Legacy context' },
+        });
+      await openAssets();
+      await assetMenu(/^(Usage locations|使用位置)$/);
+      let uses = page.getByRole('dialog', { name: /^(Usage locations|使用位置)$/ });
+      await expect(
+        uses.getByRole('button', { name: /^(Manage associations|管理关联)$/ }),
+      ).toHaveCount(0);
+      const unitRow = uses.locator('li').filter({ hasText: 'two' });
+      await unitRow.getByRole('button', { name: /^(Open|打开)$/ }).click();
+      await expect.poll(() => new URL(page.url()).searchParams.get('unitId')).toBe(unit.id);
+      await expect(
+        page.locator(`.timeline-annotation[data-unit-id="${unit.id}"]`).first(),
+      ).toHaveClass(/timeline-annotation-selected/);
+      // Removing legacy records is test preparation; the library no longer exposes unlink controls.
+      for (const link of current.links) {
+        current = await desktopCall<AssetSnapshot>(page, sessionId, 'assets.unlink', {
+          assetId: asset.id,
+          assetExpectedRevision: current.asset.metadata_revision,
+          linkId: link.id,
+          linkExpectedRevision: link.revision,
+          operationId: crypto.randomUUID(),
+        });
+      }
       await app.close();
       app = await launch('asset-associations-reopen', profile, undefined, undefined, locale);
       page = await app.firstWindow();
@@ -211,15 +130,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       });
       uses = page.getByRole('dialog', { name: /^(Usage locations|使用位置)$/ });
       await openAssets();
-      await expect(
-        page.getByRole('button', { name: asset.display_name, exact: true }),
-      ).toBeVisible();
       await assetMenu(/^(Usage locations|使用位置)$/);
       await expect(
         uses.getByRole('button', { name: /^(Manage associations|管理关联)$/ }),
-      ).toBeVisible();
-      await expect(uses.getByText(/0 asset associations|0 处资料关联/)).toBeVisible();
-      await expect(uses.getByText(/^(Transcript recording|转写稿原录音)$/)).toBeVisible();
+      ).toHaveCount(0);
+      await expect(uses.getByText(/^(Transcript media source|稿件转写媒体)$/)).toBeVisible();
       await uses
         .getByRole('button', { name: /^(Close|关闭)$/ })
         .last()
@@ -302,8 +217,19 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .first()
         .getByRole('button', { name: /^(Project actions|项目操作)/ })
         .click();
-      await page.getByRole('menuitem', { name: selectExisting }).click();
-      await associateFromObject('Manuscript object context');
+      await page.getByRole('menuitem', { name: /^(Attachments…|附件…)$/ }).click();
+      await page.getByRole('button', { name: /^(Add attachment…|添加附件…)$/ }).click();
+      await page
+        .getByRole('radio', {
+          name: new RegExp(asset.display_name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+        })
+        .check();
+      await page.getByRole('button', { name: /^(Add selected attachment|添加所选附件)$/ }).click();
+      await page
+        .getByRole('dialog', { name: /^(Manuscript attachments|稿件附件)$/ })
+        .getByRole('button', { name: /^(Close|关闭)$/ })
+        .last()
+        .click();
       await page.getByRole('link', { name: /^(Lexicon|词典)$/ }).click();
       await page.getByRole('button', { name: 'Association lexeme', exact: true }).click();
       await page.getByRole('button', { name: selectExisting }).click();
@@ -320,12 +246,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       expect(objectReadback.links).toHaveLength(4);
       expect(objectReadback.asset.description).toBe('Unit object context details');
       expect(objectReadback.links.map((link) => link.purpose_note).sort()).toEqual(
-        [
-          'Project object context',
-          'Manuscript object context',
-          'Lexeme object context',
-          'Unit object context',
-        ].sort(),
+        ['Project object context', null, 'Lexeme object context', 'Unit object context'].sort(),
       );
       const targetId = objectReadback.links.find((link) => link.unit_id)!.unit_id!;
       const wave = page.locator(`[data-wave-unit="${targetId}"]`).first();

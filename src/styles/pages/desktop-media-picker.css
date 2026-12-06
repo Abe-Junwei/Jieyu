@@ -71,3 +71,65 @@
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
 }
+
+.desktop-attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.desktop-attachment-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.desktop-attachment-list > li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desktop-attachment-list .panel-button {
+  flex-shrink: 0;
+}
+.desktop-attachment-list > li:focus {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.desktop-manuscript-attachments:is(.panel-design-match) .creation-dialog-body {
+  gap: var(--space-3);
+}
+.desktop-attachment-removal:is(.panel-design-match) {
+  width: calc(480px * var(--ui-font-scale, 1));
+}
+.desktop-manuscript-attachments .desktop-asset-use-list li {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+.desktop-manuscript-attachments .desktop-asset-use-heading {
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+}
+.desktop-manuscript-attachments .desktop-asset-use-heading > p:last-child {
+  font-weight: 600;
+}
+
+.desktop-manuscript-attachments:is(.panel-design-match) .panel-button--ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.desktop-manuscript-attachments:is(.panel-design-match) .panel-button--ghost:hover:not(:disabled),
+.desktop-manuscript-attachments:is(.panel-design-match)
+  .panel-button--ghost:focus-visible:not(:disabled) {
+  background: var(--surface-canvas);
+}
+
+.desktop-manuscript-attachments:is(.panel-design-match) .panel-button {
+  min-height: calc(32px * var(--ui-font-scale, 1));
+  padding: calc(4px * var(--ui-font-scale, 1)) calc(12px * var(--ui-font-scale, 1));
+}

@@ -7,7 +7,11 @@ import type {
 import type { AssetPurgeResult, previewAssetPurge } from './projectAssetPurge';
 import type { AssetLifecycleEdit, previewAssetDeletion } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
-import type { AssetContentInfo, AssetCatalogItem } from './projectAssetContent';
+import type {
+  AssetContentInfo,
+  AssetCatalogItem,
+  readManuscriptAttachments,
+} from './projectAssetContent';
 import type { previewProjectAsset } from './projectAssetPreviews';
 import type { AssetImport } from './projectAssetImport';
 import type { AssetCandidateView } from './projectAssetCandidates';
@@ -2517,6 +2521,11 @@ export const desktopOperations = {
     'keep',
     inputChecks.checkAssetId,
   ),
+  'assets.manuscriptAttachments': spec<
+    'keep',
+    { manuscriptId: string },
+    ReturnType<typeof readManuscriptAttachments>
+  >('keep', inputChecks.checkManuscriptAttachments),
   'assets.catalog': spec<'keep', { query: string; deleted: boolean }, AssetCatalogItem[]>(
     'keep',
     inputChecks.checkAssetList,

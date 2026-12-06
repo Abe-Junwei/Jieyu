@@ -132,6 +132,7 @@ describe('desktop operation contract', () => {
       'assets.targets',
       'assets.uses',
       'assets.catalog',
+      'assets.manuscriptAttachments',
       'assets.list',
       'assets.patch',
       'assets.link',

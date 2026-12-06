@@ -7,7 +7,11 @@ import {
   listAssetReminders,
   previewAssetDeletion,
 } from './projectAssetLifecycle';
-import { inspectAssetContent, readAssetCatalog } from './projectAssetContent';
+import {
+  inspectAssetContent,
+  readAssetCatalog,
+  readManuscriptAttachments,
+} from './projectAssetContent';
 import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews';
 import { reconnectProjectAsset } from './projectAssetReconnect';
 import { importProjectAsset } from './projectAssetImport';
@@ -410,6 +414,12 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.uses']['check']>) =>
       readAssetUses(ctx.db, input.assetId),
   },
+  'assets.manuscriptAttachments': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['assets.manuscriptAttachments']['check']>,
+    ) => readManuscriptAttachments(ctx.db, ctx.folder, input.manuscriptId),
+  },
   'assets.catalog': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.catalog']['check']>) =>
       readAssetCatalog(ctx.db, ctx.folder, input),
@@ -424,7 +434,7 @@ const operationHandlers = {
   },
   'assets.link': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.link']['check']>) =>
-      linkProjectAsset(ctx.db, ctx.sessionId, input),
+      linkProjectAsset(ctx.db, ctx.sessionId, ctx.folder, input),
   },
   'assets.linkPatch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.linkPatch']['check']>) =>

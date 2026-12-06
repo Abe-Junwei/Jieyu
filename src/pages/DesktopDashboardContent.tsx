@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ObjectAssetPicker } from './DesktopObjectAssets';
+import { useSearchParams } from 'react-router-dom';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useState } from 'react';
 import { DesktopDashboardDeleteDialog } from './DesktopDashboardDeleteDialog';
@@ -60,7 +60,7 @@ export function DesktopDashboardContent({
     );
   };
   const [lastDeleted, setLastDeleted] = useState<Record<string, string> | null>(null);
-  const [associating, setAssociating] = useState<OverviewManuscript | null>(null);
+  const [search, setSearch] = useSearchParams();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ item: OverviewManuscript; x: number; y: number } | null>(null);
   useEffect(() => {
@@ -175,8 +175,12 @@ export function DesktopDashboardContent({
             ...(featureFlags.desktopProjectAssetsV1Enabled
               ? [
                   {
-                    label: t(locale, 'app.assets.selectExisting'),
-                    onClick: () => setAssociating(menuItem),
+                    label: t(locale, 'app.attachments.menu'),
+                    onClick: () => {
+                      const next = new URLSearchParams(search);
+                      next.set('attachments', menuItem.id);
+                      setSearch(next);
+                    },
                   },
                 ]
               : []),
@@ -186,22 +190,6 @@ export function DesktopDashboardContent({
               onClick: () => setDeleting(menuItem.id),
             },
           ]}
-        />
-      )}
-      {associating && (
-        <ObjectAssetPicker
-          {...{ host, sessionId }}
-          target={{
-            target: { kind: 'manuscript', id: associating.id },
-            label: associating.title,
-            context: {},
-            available: true,
-            manuscriptId: associating.id,
-            layerId: null,
-            startMs: null,
-            endMs: null,
-          }}
-          onClose={() => setAssociating(null)}
         />
       )}
       {deleting !== null && (
