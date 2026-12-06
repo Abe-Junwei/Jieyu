@@ -1,3 +1,4 @@
+import { manuscriptSource } from './manuscriptSource';
 import { searchAssetTargets, readAssetUses } from './projectAssetAssociations';
 import { purgeProjectAsset, previewAssetPurge } from './projectAssetPurge';
 import {
@@ -2060,12 +2061,19 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.createConfigured']['check']>,
     ) =>
-      createConfiguredManuscript(ctx.db, input, (made) =>
-        rememberHistoryFrame(
-          ctx.sessionId,
-          { kind: 'manuscriptCreate', undo: captureManuscriptCreation(ctx.db, made.manuscript.id) },
-          [manuscriptScope(made.manuscript.id)],
-        ),
+      createConfiguredManuscript(
+        ctx.db,
+        input,
+        (made) =>
+          rememberHistoryFrame(
+            ctx.sessionId,
+            {
+              kind: 'manuscriptCreate',
+              undo: captureManuscriptCreation(ctx.db, made.manuscript.id),
+            },
+            [manuscriptScope(made.manuscript.id)],
+          ),
+        ctx.folder,
       ),
   },
   'manuscripts.createText': {
@@ -2129,7 +2137,7 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.attachMediaPreview']['check']>,
-    ) => previewAttachMedia(ctx.db, input.id, input.mediaId),
+    ) => previewAttachMedia(ctx.db, input.id, input.assetId),
   },
   'manuscripts.attachMedia': {
     run: (
@@ -2141,10 +2149,11 @@ const operationHandlers = {
         ctx.db,
         { operationId, kind: 'attachMedia', payload, manuscriptId: () => payload.id },
         () => {
+          manuscriptSource(ctx.db, payload.assetId, ctx.folder);
           const result = attachManuscriptMedia(
             ctx.db,
             payload.id,
-            payload.mediaId,
+            payload.assetId,
             payload.baseline,
           );
           if (result.undo)

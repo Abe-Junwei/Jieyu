@@ -4071,72 +4071,6 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 }
 
 /* Pixso 157:4 / 157:157 / 157:902: a compact media band and one queue per owner. */
-.desktop-tx-recording-dialog {
-  width: min(560px, calc(100vw - 32px));
-}
-
-.desktop-tx-recording-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  font-size: 14px;
-  line-height: 22px;
-}
-
-.desktop-tx-recording-field {
-  display: grid;
-  gap: 8px;
-  font-weight: 600;
-}
-
-.desktop-tx-recording-field select {
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  padding-inline: 12px;
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-md);
-  background: var(--surface-panel);
-  color: var(--text-primary);
-  font: inherit;
-  font-weight: 400;
-}
-
-.desktop-tx-recording-import {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.desktop-tx-recording-import .btn {
-  flex: none;
-  width: auto;
-  min-width: 120px;
-}
-
-.desktop-tx-recording-import span,
-.desktop-tx-recording-note p {
-  color: var(--text-tertiary);
-  font-size: 12px;
-  line-height: 20px;
-}
-
-.desktop-tx-recording-note {
-  margin-block: 8px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--surface-canvas);
-}
-
-.desktop-tx-recording-note strong {
-  font-size: 13px;
-}
-
-.desktop-tx-recording-note p {
-  margin: 4px 0 0;
-}
-
 .desktop-tx-workspace.is-aligning .desktop-tx-tiers {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -4221,8 +4155,7 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 }
 
 .desktop-tx-alignment-content:focus-visible,
-.desktop-tx-alignment-editor:focus-visible,
-.desktop-tx-recording-field select:focus-visible {
+.desktop-tx-alignment-editor:focus-visible {
   outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }

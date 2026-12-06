@@ -1,3 +1,4 @@
+import { manuscriptSource, manuscriptSourceLocked } from './manuscriptSource';
 import { assertAssetFileReady } from './projectAssetReferences';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -7,8 +8,10 @@ type Db = InstanceType<typeof Database>;
 export interface DetachMediaUndo {
   manuscriptId: string;
   mediaId: string;
+  assetId: string;
 }
 export interface DetachMediaPreview {
+  assetId: string;
   id: string;
   mediaId: string;
   baseline: string;
@@ -41,8 +44,17 @@ export function previewDetachMedia(db: Db, id: string): DetachMediaPreview {
   return {
     id,
     mediaId: current.mediaId,
+    assetId: current.assetId!,
     baseline: createHash('sha256')
-      .update(JSON.stringify([current.mediaId, current.lifecycleGeneration, units, points]))
+      .update(
+        JSON.stringify([
+          current.assetId,
+          current.mediaId,
+          current.lifecycleGeneration,
+          units,
+          points,
+        ]),
+      )
       .digest('hex'),
     timedUnitCount: units.filter((row) => row.start_ms !== null).length,
     pointCount: points.length,
@@ -59,12 +71,15 @@ export function detachManuscriptMedia(
     if (baseline !== undefined && baseline !== preview.baseline)
       throw new Error('manuscript media preview is stale');
     db.prepare(
-      'UPDATE manuscripts SET media_id = NULL, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
+      'UPDATE manuscripts SET asset_id = NULL, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
     ).run(new Date().toISOString(), id);
     const manuscript = getManuscript(db, id);
     if (!manuscript || manuscript.mediaId !== null)
       throw new Error('manuscript detach readback failed');
-    return { manuscript, undo: { manuscriptId: id, mediaId: preview.mediaId } };
+    return {
+      manuscript,
+      undo: { manuscriptId: id, mediaId: preview.mediaId, assetId: preview.assetId },
+    };
   })();
 }
 export function undoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
@@ -73,6 +88,7 @@ export function undoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
     if (!current || current.deletedAt !== null || current.mediaId !== null)
       throw new Error('manuscript detach undo is stale');
     assertIdle(db, undo.manuscriptId);
+    manuscriptSource(db, undo.assetId);
     const media = db
       .prepare('SELECT duration FROM media WHERE id = ? AND deleted_at IS NULL')
       .get(undo.mediaId) as { duration: number } | undefined;
@@ -89,23 +105,25 @@ export function undoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
       .get(undo.manuscriptId, end, undo.manuscriptId, end);
     if (outside !== undefined) throw new Error('manuscript media bounds undo is stale');
     db.prepare(
-      'UPDATE manuscripts SET media_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
-    ).run(undo.mediaId, new Date().toISOString(), undo.manuscriptId);
+      'UPDATE manuscripts SET asset_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
+    ).run(undo.assetId, new Date().toISOString(), undo.manuscriptId);
     const manuscript = getManuscript(db, undo.manuscriptId);
-    if (!manuscript || manuscript.mediaId !== undo.mediaId)
+    if (!manuscript || manuscript.assetId !== undo.assetId || manuscript.mediaId !== undo.mediaId)
       throw new Error('manuscript detach undo readback failed');
     return manuscript;
   })();
 }
 export function redoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
   const current = getManuscript(db, undo.manuscriptId);
-  if (!current || current.mediaId !== undo.mediaId)
+  if (!current || current.assetId !== undo.assetId)
     throw new Error('manuscript detach redo is stale');
   return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
 }
 
 export interface AttachMediaUndo {
   manuscriptId: string;
+  beforeAssetId: string | null;
+  afterAssetId: string;
   beforeMediaId: string | null;
   afterMediaId: string;
 }
@@ -116,15 +134,18 @@ export interface MediaBoundsIssue {
   startMs: number;
   endMs: number;
 }
-export function previewAttachMedia(db: Db, id: string, mediaId: string) {
+export function previewAttachMedia(db: Db, id: string, assetId: string) {
   const current = getManuscript(db, id);
   if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
   assertIdle(db, id);
-  const media = db
-    .prepare('SELECT duration FROM media WHERE id = ? AND deleted_at IS NULL')
-    .get(mediaId) as { duration: number } | undefined;
-  if (!media) throw new Error('recording is missing');
-  assertAssetFileReady(db, { kind: 'media', id: mediaId });
+  const source = manuscriptSource(db, assetId);
+  const mediaId = source.mediaId;
+  if (current.assetId !== null && manuscriptSourceLocked(db, id)) {
+    const before = manuscriptSource(db, current.assetId);
+    if (before.sha256 !== source.sha256)
+      throw new Error('manuscript transcription source is locked');
+  }
+  const media = source;
   const durationMs = secToMs(media.duration);
   const units = db
     .prepare(
@@ -155,13 +176,16 @@ export function previewAttachMedia(db: Db, id: string, mediaId: string) {
   return {
     id,
     mediaId,
+    assetId,
     durationMs,
     issues,
     baseline: createHash('sha256')
       .update(
         JSON.stringify([
+          current.assetId,
           current.mediaId,
           current.lifecycleGeneration,
+          source,
           mediaId,
           durationMs,
           units,
@@ -171,24 +195,27 @@ export function previewAttachMedia(db: Db, id: string, mediaId: string) {
       .digest('hex'),
   };
 }
-export function attachManuscriptMedia(db: Db, id: string, mediaId: string, baseline: string) {
+export function attachManuscriptMedia(db: Db, id: string, assetId: string, baseline: string) {
   return db.transaction(() => {
-    const preview = previewAttachMedia(db, id, mediaId);
+    const preview = previewAttachMedia(db, id, assetId);
     if (preview.baseline !== baseline) throw new Error('manuscript media preview is stale');
     if (preview.issues.length > 0)
       throw new Error('recording does not contain all unit and point times');
     const before = getManuscript(db, id)!;
-    if (before.mediaId === mediaId) return { manuscript: before, undo: null };
+    const mediaId = preview.mediaId;
+    if (before.assetId === assetId) return { manuscript: before, undo: null };
     db.prepare(
-      'UPDATE manuscripts SET media_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
-    ).run(mediaId, new Date().toISOString(), id);
+      'UPDATE manuscripts SET asset_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
+    ).run(assetId, new Date().toISOString(), id);
     const manuscript = getManuscript(db, id);
-    if (!manuscript || manuscript.mediaId !== mediaId)
+    if (!manuscript || manuscript.assetId !== assetId || manuscript.mediaId !== mediaId)
       throw new Error('manuscript attach readback failed');
     return {
       manuscript,
       undo: {
         manuscriptId: id,
+        beforeAssetId: before.assetId,
+        afterAssetId: assetId,
         beforeMediaId: before.mediaId,
         afterMediaId: mediaId,
       } satisfies AttachMediaUndo,
@@ -198,10 +225,10 @@ export function attachManuscriptMedia(db: Db, id: string, mediaId: string, basel
 export function replayAttachMedia(db: Db, undo: AttachMediaUndo, redo: boolean): Manuscript {
   return db.transaction(() => {
     const current = getManuscript(db, undo.manuscriptId);
-    const expected = redo ? undo.beforeMediaId : undo.afterMediaId;
-    if (!current || current.mediaId !== expected)
+    const expected = redo ? undo.beforeAssetId : undo.afterAssetId;
+    if (!current || current.assetId !== expected)
       throw new Error('manuscript attach undo is stale');
-    const target = redo ? undo.afterMediaId : undo.beforeMediaId;
+    const target = redo ? undo.afterAssetId : undo.beforeAssetId;
     if (target === null) return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
     const preview = previewAttachMedia(db, undo.manuscriptId, target);
     return attachManuscriptMedia(db, undo.manuscriptId, target, preview.baseline).manuscript;

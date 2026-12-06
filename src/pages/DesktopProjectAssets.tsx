@@ -1,3 +1,4 @@
+import { DesktopAssetChecking } from './DesktopAssetChecking';
 import { DesktopAssetReconnect } from './DesktopAssetReconnect';
 import { assetMenuItems } from './desktopAssetMenu';
 import { DesktopAssetLifecycleDialog } from './DesktopAssetLifecycleDialog';
@@ -20,7 +21,7 @@ import {
   DesktopDashboardSearch,
   DesktopDashboardViewSwitch,
 } from './DesktopDashboardBrowseControls';
-import { assetKinds, dashboardAssets } from './desktopAssetDisplay';
+import { assetKinds, dashboardAssets, transcriptionAssetAvailable } from './desktopAssetDisplay';
 import type { DashboardSort } from './dashboardSortOrder';
 import '../styles/pages/desktop-project-assets.css';
 
@@ -32,6 +33,7 @@ export function DesktopProjectAssets({
   sort,
   onSort,
   tabs,
+  onCreate,
 }: {
   host: DesktopReadHost;
   sessionId: string;
@@ -40,6 +42,7 @@ export function DesktopProjectAssets({
   sort: DashboardSort;
   onSort: (sort: DashboardSort) => void;
   tabs: ReactNode;
+  onCreate: (item: AssetCatalogItem) => void;
 }) {
   const locale = useLocale();
   const [repair, setRepair] = useState<string | null>(null);
@@ -194,7 +197,7 @@ export function DesktopProjectAssets({
             <DesktopAssetCollection
               key={JSON.stringify([deleted, kind, model.query])}
               items={items}
-              deleted
+              deleted={deleted}
               view={view}
               showMenu={showMenu}
               onOpen={(item) => setOpened({ item, mode: 'preview' })}
@@ -208,15 +211,25 @@ export function DesktopProjectAssets({
           x={menu.x}
           y={menu.y}
           onClose={() => setMenu(null)}
-          items={assetMenuItems(
-            deleted,
-            locale,
-            (mode) => setOpened({ item: menuItem, mode }),
-            (action) => setLifecycle({ assetId: menuItem.asset.id, action }),
-            menuItem.asset.retain_until !== null &&
-              Date.parse(menuItem.asset.retain_until) <= Date.now() + 7 * 86400000,
-            menuItem.content.status === 'unresolved',
-          )}
+          items={[
+            ...(transcriptionAssetAvailable(menuItem)
+              ? [
+                  {
+                    label: t(locale, 'app.assets.createManuscript'),
+                    onClick: () => onCreate(menuItem),
+                  },
+                ]
+              : []),
+            ...assetMenuItems(
+              deleted,
+              locale,
+              (mode) => setOpened({ item: menuItem, mode }),
+              (action) => setLifecycle({ assetId: menuItem.asset.id, action }),
+              menuItem.asset.retain_until !== null &&
+                Date.parse(menuItem.asset.retain_until) <= Date.now() + 7 * 86400000,
+              menuItem.content.status === 'unresolved',
+            ),
+          ]}
         />
       )}
       {opened?.mode === 'preview' && (
@@ -265,6 +278,7 @@ export function DesktopProjectAssets({
           }}
         />
       )}
+      {model.choosing && <DesktopAssetChecking onCancel={model.cancelChoose} />}
       {model.candidate && repair && (
         <DesktopAssetReconnect
           {...{ host, sessionId }}

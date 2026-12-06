@@ -354,7 +354,7 @@ it('uses all 13 reviewed reverse indexes with 10000 assets and 40000 links', () 
       `project_asset_links_${kind}`,
     ]),
     ['SELECT id FROM unit_text_audios WHERE file_id=?', file.fileId, 'unit_text_audios_file'],
-    ['SELECT id FROM manuscripts WHERE media_id=?', 'm', 'manuscripts_media'],
+    ['SELECT id FROM manuscripts WHERE asset_id=?', 'a', 'manuscripts_asset'],
     ['SELECT id FROM sources WHERE media_id=?', 'm', 'sources_media'],
     [
       "SELECT id FROM unit_texts WHERE json_extract(provenance_json,'$.relpath')=?",

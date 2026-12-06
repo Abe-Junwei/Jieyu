@@ -108,7 +108,7 @@ export const enUSDictionary = {
   'app.assets.target.unit': 'Segment',
   'app.assets.target.lexeme': 'Lexeme',
   'app.assets.origin.link': 'Asset association',
-  'app.assets.origin.recording': 'Transcript recording',
+  'app.assets.origin.recording': 'Transcript media source',
   'app.assets.origin.source': 'Recording source record',
   'app.assets.origin.unitAudio': 'Segment audio',
   'app.assets.origin.unitText': 'Segment import source',
@@ -151,6 +151,28 @@ export const enUSDictionary = {
   'app.assets.imagePreview': 'Image preview',
   'app.assets.audioPreview': 'Audio preview',
   'app.assets.info': 'Asset information',
+  'app.assets.qualification.ready': 'Available for transcription',
+  'app.assets.qualification.no-audio': 'No usable audio track',
+  'app.assets.qualification.unsupported-or-damaged': 'Damaged or unsupported file',
+  'app.assets.qualification.unknown-duration': 'Usable duration is unknown',
+  'app.assets.qualification.unavailable': 'Cannot check right now',
+  'app.assets.qualification.keep':
+    'You can keep this file as a project asset, but cannot use it as transcription media.',
+  'app.assets.createManuscript': 'Create manuscript from this asset…',
+  'app.material.sourceLabel': 'Transcription media',
+  'app.material.locked':
+    'This transcript has recoverable times. Its source can only switch to a byte-identical asset through this action.',
+  'app.material.choose': 'Choose transcription media',
+  'app.material.use': 'Use selected media',
+  'app.material.availableHint': 'Available audio and video soundtracks in this project.',
+  'app.material.listen': 'Listen',
+  'app.material.noAvailable': 'No matching usable audio tracks.',
+  'app.material.importHint':
+    'Import an asset first if the file is missing, then select it as transcription media.',
+  'app.material.cancelCheck': 'Cancel check',
+  'app.material.checking': 'Checking audio track…',
+  'app.material.checkingHint':
+    'The asset is not saved until the check finishes and you confirm. Cancelling discards this candidate.',
   'app.assets.checking': 'Verifying file content…',
   'app.assets.previewFailed': 'Could not read the asset. Try again.',
   'app.assets.unsupported':
@@ -299,13 +321,13 @@ export const enUSDictionary = {
 
   'app.manuscript.name': 'Transcript name (required)',
   'app.manuscript.layerName': 'Initial transcription layer name (required)',
-  'app.manuscript.existing': 'Existing recording',
+  'app.manuscript.existing': 'Project assets',
   'app.manuscript.import': 'Import recording',
   'app.manuscript.none': 'No recording',
   'app.manuscript.chooseRecording': 'Choose recording…',
   'app.manuscript.chooseFile': 'Choose recording file…',
   'app.manuscript.importHint':
-    'Cancelling the file picker creates no transcript. Existing recordings are not copied again.',
+    'Start automatic transcription manually after creation. Cancelling creates no transcript.',
   'app.manuscript.languages': 'Transcript languages (prefilled from project)',
   'app.manuscript.members': 'Layer languages (required), orthographies (optional)',
   'app.manuscript.default': 'Default language (choose one)',

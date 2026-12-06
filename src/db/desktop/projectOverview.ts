@@ -154,7 +154,7 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
     const media = db
       .prepare(
         `SELECT id, filename, relpath, duration, deleted_at FROM media
-      WHERE deleted_at IS NULL OR id IN (SELECT media_id FROM manuscripts WHERE deleted_at IS NULL)
+      WHERE deleted_at IS NULL OR id IN (SELECT (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id FROM manuscripts WHERE deleted_at IS NULL)
       ORDER BY id`,
       )
       .all() as RecordingRow[];

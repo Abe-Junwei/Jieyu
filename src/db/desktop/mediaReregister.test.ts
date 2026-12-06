@@ -1,3 +1,4 @@
+import { insertFixtureMediaAsset } from '../../test/desktopLayerFixture';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -54,7 +55,7 @@ describe('media reregistration', () => {
     insertDeleted(project.db, 'media-b', 'old-b.wav', digest);
     project.db
       .prepare(
-        'INSERT INTO manuscripts (id, title_json, media_id, deleted_at, retain_until, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO manuscripts (id, title_json, asset_id, deleted_at, retain_until, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       )
       .run('ms-1', '{"zh":"已删"}', 'media-a', PAST, PAST, PAST, PAST);
     project.db.prepare('UPDATE sources SET media_id = NULL WHERE id = ?').run('source-a');
@@ -159,6 +160,7 @@ function insertDeleted(
     `INSERT INTO media (id, relpath, sha256, filename, duration, created_at, deleted_at, retain_until)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(id, name, digest, name, 1, PAST, PAST, PAST);
+  insertFixtureMediaAsset(db, id);
   db.prepare(
     `INSERT INTO sources (id, media_id, label, external_id, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)`,

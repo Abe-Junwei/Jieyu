@@ -165,7 +165,7 @@ export function splitUnit(
         throw new Error('split base changed');
       const owner = db
         .prepare(
-          'SELECT media_id FROM manuscripts JOIN layers ON layers.manuscript_id=manuscripts.id WHERE layers.id=?',
+          'SELECT (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id FROM manuscripts JOIN layers ON layers.manuscript_id=manuscripts.id WHERE layers.id=?',
         )
         .get(root.layer_id) as { media_id: string | null };
       if (owner.media_id !== null) throw new Error('timed unit needs a time split');

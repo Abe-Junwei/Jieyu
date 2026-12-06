@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { probeDesktopMedia } from './mediaProbe';
 import { resetAssetPreviews } from '../src/db/desktop/projectAssetPreviews';
 import { dialog, ipcMain, type WebContents } from 'electron';
@@ -14,6 +15,7 @@ import {
   requireDesktopSession,
 } from '../src/db/desktop/projectSession';
 
+const choices = new Map<string, AbortController>();
 const tracked = new WeakSet<WebContents>();
 export function trackAssetWindow(sender: WebContents): void {
   if (tracked.has(sender)) return;
@@ -25,34 +27,60 @@ export function trackAssetWindow(sender: WebContents): void {
   });
 }
 export function registerProjectAssetIpc(ffmpeg: string | null): void {
-  ipcMain.handle('desktop:choose-project-asset', async (event, sessionId: unknown) => {
-    if (typeof sessionId !== 'string') throw new Error('project session required');
-    const sender = event.sender;
-    trackAssetWindow(sender);
-    const scope = {
-      sessionId,
-      epoch: desktopSessionEpoch(),
-      ownerId: sender.id,
-      folder: desktopSessionFolder(sessionId),
-    };
-    const isCurrent = () =>
-      !sender.isDestroyed() &&
-      desktopSessionEpoch() === scope.epoch &&
-      liveDesktopSession()?.sessionId === sessionId;
-    const picked = await dialog.showOpenDialog({ properties: ['openFile'] });
-    if (picked.canceled || picked.filePaths[0] === undefined || !isCurrent())
-      return { cancelled: true };
-    const candidateId = await prepareAssetCandidate(
-      scope,
-      picked.filePaths[0],
-      isCurrent,
-      (file, signal) => probeDesktopMedia(ffmpeg, file, signal),
-    );
-    try {
-      return describeAssetCandidate(requireDesktopSession(sessionId).db, scope, candidateId);
-    } catch (error) {
-      cancelAssetCandidate(scope, candidateId);
-      throw error;
-    }
-  });
+  ipcMain.handle(
+    'desktop:cancel-project-asset-choice',
+    (event, sessionId: unknown, requestId: unknown) => {
+      if (typeof sessionId !== 'string' || typeof requestId !== 'string')
+        throw new Error('asset choice required');
+      choices.get(`${event.sender.id}/${sessionId}/${requestId}`)?.abort();
+    },
+  );
+  ipcMain.handle(
+    'desktop:choose-project-asset',
+    async (event, sessionId: unknown, requestId: unknown) => {
+      if (typeof sessionId !== 'string') throw new Error('project session required');
+      if (requestId !== undefined && (typeof requestId !== 'string' || requestId.length > 128))
+        throw new Error('asset choice required');
+      const key = `${event.sender.id}/${sessionId}/${requestId ?? randomUUID()}`;
+      if (choices.has(key)) throw new Error('asset choice is pending');
+      const controller = new AbortController();
+      choices.set(key, controller);
+      try {
+        const sender = event.sender;
+        trackAssetWindow(sender);
+        const scope = {
+          sessionId,
+          epoch: desktopSessionEpoch(),
+          ownerId: sender.id,
+          folder: desktopSessionFolder(sessionId),
+        };
+        const isCurrent = () =>
+          !controller.signal.aborted &&
+          !sender.isDestroyed() &&
+          desktopSessionEpoch() === scope.epoch &&
+          liveDesktopSession()?.sessionId === sessionId;
+        const picked = await dialog.showOpenDialog({ properties: ['openFile'] });
+        if (picked.canceled || picked.filePaths[0] === undefined || !isCurrent())
+          return { cancelled: true };
+        const candidateId = await prepareAssetCandidate(
+          scope,
+          picked.filePaths[0],
+          isCurrent,
+          (file, signal) =>
+            probeDesktopMedia(ffmpeg, file, AbortSignal.any([signal, controller.signal])),
+        );
+        try {
+          return describeAssetCandidate(requireDesktopSession(sessionId).db, scope, candidateId);
+        } catch (error) {
+          cancelAssetCandidate(scope, candidateId);
+          throw error;
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return { cancelled: true };
+        throw error;
+      } finally {
+        choices.delete(key);
+      }
+    },
+  );
 }

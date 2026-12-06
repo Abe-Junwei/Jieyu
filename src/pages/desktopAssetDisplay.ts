@@ -79,3 +79,12 @@ export function assetListSummary(content: AssetCatalogItem['content'], locale: L
     .filter(Boolean)
     .join(' · ');
 }
+
+export function transcriptionAssetAvailable(item: AssetCatalogItem): boolean {
+  return (
+    item.asset.deleted_at === null &&
+    item.asset.media_id !== null &&
+    item.asset.media_qualification_status === 'ready' &&
+    item.content.status === 'present'
+  );
+}

@@ -61,3 +61,17 @@
   align-items: baseline;
   gap: 8px;
 }
+
+.desktop-asset-qualification::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  vertical-align: middle;
+}
+.desktop-asset-qualification[data-status='ready']::before {
+  background: var(--state-success-solid);
+}

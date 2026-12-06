@@ -10,19 +10,19 @@ import type {
 } from './desktopProjectCreationDraft';
 import { metadataCatalog, metadataLists, existingCreationFields } from './desktopMetadataDraft';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
-import { readRecordingDuration } from '../desktop/recordingDuration';
 import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale } from '../i18n';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 
 type Client = ReturnType<typeof createDesktopClient>;
-type Media = Awaited<ReturnType<Client['listMedia']>>[number];
+import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 export function useDesktopManuscriptCreationController(
   host: DesktopReadHost,
   sessionId: string,
   projectId: string,
   onCreated: (id: string, layerId: string) => void,
   initialMode: 'none' | 'import' = 'none',
+  initialAsset?: AssetCatalogItem,
 ) {
   const locale = useLocale();
   const { showToast, clearToast } = useDesktopFormToast();
@@ -30,15 +30,16 @@ export function useDesktopManuscriptCreationController(
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
   const [layerFieldValues, setLayerFieldValues] = useState<Record<string, unknown>>({});
   const [validationAttempt, setValidationAttempt] = useState(0);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialAsset?.asset.display_name.replace(/\.[^.]+$/, '') ?? '');
   const [layerName, setLayerName] = useState('');
   const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [members, setMembers] = useState<SelectedCreationLanguage[]>([]);
   const [defaultLanguage, setDefaultLanguage] = useState('');
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
-  const [media, setMedia] = useState<Media[]>([]);
-  const [mode, setMode] = useState<'existing' | 'import' | 'none'>(initialMode);
-  const [mediaId, setMediaId] = useState('');
+  const [mode, setMode] = useState<'existing' | 'import' | 'none'>(
+    initialAsset ? 'existing' : initialMode,
+  );
+  const [source, setSource] = useState<AssetCatalogItem | null>(initialAsset ?? null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
@@ -49,7 +50,7 @@ export function useDesktopManuscriptCreationController(
     members,
     defaultLanguage,
     mode,
-    mediaId,
+    source,
     fieldValues,
     layerFieldValues,
     clearToast,
@@ -68,10 +69,9 @@ export function useDesktopManuscriptCreationController(
     setBusy(true);
     setFailed(false);
     try {
-      const [project, languages, files, fields] = await Promise.all([
+      const [project, languages, fields] = await Promise.all([
         client.getProjectMetadata(sessionId, projectId),
         client.listLanguages(sessionId),
-        client.listMedia(sessionId),
         client.listCustomFieldDefinitions(sessionId),
       ]);
       const orthographies = (
@@ -92,7 +92,6 @@ export function useDesktopManuscriptCreationController(
       setCatalog(entries);
       setLists(initial);
       setMembers(initial.object);
-      setMedia(files);
       setDefaultLanguage(initial.object.length === 1 ? initial.object[0]!.language.draftId : '');
     } catch {
       if (current()) setFailed(true);
@@ -135,41 +134,6 @@ export function useDesktopManuscriptCreationController(
           : '',
     );
   };
-  const importRecording = async () => {
-    if (pending.current || !host.importRecording) return;
-    pending.current = true;
-    setBusy(true);
-    try {
-      const picked = await host.importRecording(sessionId);
-      if (!current() || 'cancelled' in picked || picked.sessionId !== sessionId) return;
-      const existing = media.find(
-        (entry) => entry.relpath === picked.relpath && entry.sha256 === picked.sha256,
-      );
-      const duration = existing?.duration ?? (await readRecordingDuration(picked.url));
-      if (!Number.isFinite(duration) || duration <= 0)
-        throw new Error('recording duration missing');
-      if (!current()) return;
-      const registered =
-        existing ??
-        (await client.createMedia(sessionId, {
-          relpath: picked.relpath,
-          sha256: picked.sha256,
-          filename: picked.filename,
-          duration,
-        }));
-      if (!current()) return;
-      setMedia((previous) =>
-        previous.some((entry) => entry.id === registered.id) ? previous : [...previous, registered],
-      );
-      setMode('import');
-      setMediaId(registered.id);
-    } catch {
-      if (current()) showToast(t(locale, 'app.manuscript.importFailed'), 'error');
-    } finally {
-      pending.current = false;
-      if (live.current) setBusy(false);
-    }
-  };
   const submit = async () => {
     if (pending.current || unknown || failed) return;
     setValidationAttempt((value) => value + 1);
@@ -180,7 +144,7 @@ export function useDesktopManuscriptCreationController(
       !lists.working.length ||
       !members.length ||
       !defaultLanguage ||
-      (mode !== 'none' && !mediaId)
+      (mode !== 'none' && !source)
     ) {
       showToast(t(locale, 'app.manuscript.required'), 'error');
       return;
@@ -206,7 +170,7 @@ export function useDesktopManuscriptCreationController(
       encodingVersion: 1 as const,
       layerName: { und: layerName.trim().normalize('NFC') },
       mode: mode === 'none' ? ('text' as const) : ('recording' as const),
-      mediaId: mode === 'none' ? null : mediaId,
+      assetId: mode === 'none' ? null : source!.asset.id,
       defaultLanguageId: defaultLanguage,
       layerLanguages: layerFields.objectLanguages,
       newOrthographies: [
@@ -282,16 +246,14 @@ export function useDesktopManuscriptCreationController(
     defaultLanguage,
     setDefaultLanguage,
     catalog,
-    media,
     mode,
     setMode,
-    mediaId,
-    setMediaId,
+    source,
+    setSource,
     busy,
     failed,
     unknown,
     load,
-    importRecording,
     submit,
     check,
   };

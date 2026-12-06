@@ -168,7 +168,7 @@ export async function transcribeProject(
     throw new Error('transcription is already running');
   const source = db
     .prepare(
-      'SELECT manuscripts.media_id FROM manuscripts JOIN media ON media.id = manuscripts.media_id WHERE manuscripts.id = ? AND manuscripts.deleted_at IS NULL AND media.deleted_at IS NULL',
+      'SELECT (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id FROM manuscripts JOIN media ON media.id = (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) WHERE manuscripts.id = ? AND manuscripts.deleted_at IS NULL AND media.deleted_at IS NULL',
     )
     .get(input.manuscriptId) as { media_id: string } | undefined;
   if (!source) throw new Error('manuscript is missing');

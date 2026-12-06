@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { registerMediaAsset } from './projectAssets';
 /** Full candidate-37 domain transactions; no format cutover or filesystem publication is claimed. */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -59,7 +61,7 @@ function manuscriptRequest(
   return {
     title: { und: ' Text ' },
     mode: 'text',
-    mediaId: null,
+    assetId: null,
     layerName: { und: 'Transcription' },
     defaultLanguageId: 'karang',
     objectLanguages: item.created.objectLanguages,
@@ -247,7 +249,7 @@ it('creates text manuscripts through the registered operation, with one multilin
   const input = manuscriptRequest(item);
   const result = await api.createConfiguredManuscript(item.sessionId, input, 'text-create');
   expect(result.mode).toBe('text');
-  expect(result.manuscript).toMatchObject({ title: { und: 'Text' }, mediaId: null });
+  expect(result.manuscript).toMatchObject({ title: { und: 'Text' }, assetId: null });
   expect(result.layer).toMatchObject({ languageId: 'karang', contentType: 'transcription' });
   expect(result.metadataRevision).toBe(0);
   expect(count(item.db, 'layers')).toBe(1);
@@ -316,11 +318,24 @@ it('reuses a registered recording without copying it and rolls back all rows for
     .prepare(
       'INSERT INTO media (id,relpath,sha256,filename,duration,created_at) VALUES (?,?,?,?,?,?)',
     )
-    .run('recording', 'recording.wav', 'aa', 'recording.wav', 1, 't');
+    .run(
+      'recording',
+      'recording.wav',
+      createHash('sha256').update(body).digest('hex'),
+      'recording.wav',
+      1,
+      't',
+    );
+  registerMediaAsset(item.db, 'recording', 'recording.wav');
+  const assetId = (
+    item.db.prepare("SELECT id FROM project_assets WHERE media_id='recording'").get() as {
+      id: string;
+    }
+  ).id;
   const input = {
     ...manuscriptRequest(item),
     mode: 'recording',
-    mediaId: 'recording',
+    assetId,
     operationId: 'recording-create',
   };
   const result = callDesktopSession(
@@ -337,7 +352,7 @@ it('reuses a registered recording without copying it and rolls back all rows for
     callDesktopSession(item.sessionId, 'manuscripts.createConfigured', {
       ...input,
       operationId: 'missing',
-      mediaId: 'missing',
+      assetId: 'missing',
       objectLanguages: [{ languageId: 'new-failure' }],
       defaultLanguageId: 'new-failure',
       newLanguages: [
@@ -347,7 +362,7 @@ it('reuses a registered recording without copying it and rolls back all rows for
         },
       ],
     }),
-  ).toThrow('media is missing');
+  ).toThrow('transcription asset is unavailable');
   expect(count(item.db, 'languages')).toBe(2);
   expect(count(item.db, 'manuscripts')).toBe(1);
   expect(count(item.db, 'layers')).toBe(1);
@@ -432,7 +447,7 @@ it('rejects invalid default/mode/name/missing operation id and does not leak a d
   for (const patch of [
     { defaultLanguageId: 'missing' },
     { mode: 'text', mediaId: 'recording' },
-    { mode: 'recording', mediaId: null },
+    { mode: 'recording', assetId: null },
     { layerName: {} },
     { title: {} },
     { objectLanguages: [] },

@@ -1,3 +1,4 @@
+import { registerMediaAsset } from '../db/desktop/projectAssets';
 import type Database from 'better-sqlite3';
 import { ensureProjectLanguage } from '../db/desktop/catalog';
 import { callDesktopSession } from '../db/desktop/desktopCall';
@@ -33,6 +34,18 @@ export function openDesktopFixture(...args: Parameters<typeof openProject>) {
   const project = openProject(...args);
   return {
     ...project,
+    manuscripts: {
+      ...project.manuscripts,
+      create: (input: Parameters<typeof project.manuscripts.create>[0]) => {
+        if (input.mediaId != null) {
+          const media = project.db
+            .prepare('SELECT filename FROM media WHERE id=?')
+            .get(input.mediaId) as { filename: string } | undefined;
+          if (media) registerMediaAsset(project.db, input.mediaId, media.filename);
+        }
+        return project.manuscripts.create(input);
+      },
+    },
     layers: {
       ...project.layers,
       create: (input: LayerCreate) => project.layers.create(fixtureLayerInput(project.db, input)),
@@ -64,4 +77,12 @@ export function insertFixtureTranscription(
       input.languageId,
     );
   })();
+}
+
+/** Raw graph fixtures keep stable media/source IDs, including recoverable deleted media. */
+export function insertFixtureMediaAsset(db: InstanceType<typeof Database>, mediaId: string): void {
+  db.prepare(
+    `INSERT INTO project_assets(id,media_id,media_qualification_status,display_name,created_at,updated_at)
+    SELECT id,id,'ready',filename,created_at,created_at FROM media WHERE id=?`,
+  ).run(mediaId);
 }

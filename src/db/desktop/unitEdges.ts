@@ -71,7 +71,7 @@ function mediaLimitMs(db: SqliteDatabase, unitId: string): number | null {
        FROM units
        JOIN layers ON layers.id = units.layer_id
        JOIN manuscripts ON manuscripts.id = layers.manuscript_id
-       LEFT JOIN media ON media.id = manuscripts.media_id AND media.deleted_at IS NULL
+       LEFT JOIN media ON media.id = (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AND media.deleted_at IS NULL
        WHERE units.id = ?`,
     )
     .get(unitId) as { duration: number | null } | undefined;

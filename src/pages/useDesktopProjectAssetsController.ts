@@ -17,6 +17,7 @@ export function useDesktopProjectAssetsController(
   const [chooseFailed, setChooseFailed] = useState(false);
   const composing = useRef(false);
   const pending = useRef(false);
+  const request = useRef<string | null>(null);
   const live = useRef(false);
   const catalog = useQuery({
     queryKey: [...desktopQueryKeys.assets(sessionId), 'catalog', deleted],
@@ -42,17 +43,27 @@ export function useDesktopProjectAssetsController(
     live.current = true;
     return () => {
       live.current = false;
+      if (request.current)
+        void host.cancelProjectAssetChoice?.(sessionId, request.current).catch(() => {
+          // Late results still check the mounted owner and discard their candidate.
+        });
     };
-  }, []);
+  }, [host, sessionId]);
   const choose = async () => {
     if (pending.current || !host.chooseProjectAsset) return false;
     pending.current = true;
+    const requestId = crypto.randomUUID();
+    request.current = requestId;
     setChoosing(true);
     setChooseFailed(false);
     try {
-      const result = await host.chooseProjectAsset(sessionId);
+      const result = await host.chooseProjectAsset(sessionId, requestId);
       if ('cancelled' in result) return false;
-      if (!live.current || readOpenProjectSession() !== sessionId) {
+      if (
+        request.current !== requestId ||
+        !live.current ||
+        readOpenProjectSession() !== sessionId
+      ) {
         await createDesktopClient({ desktopCall: host.desktopCall }).cancelAssetImport(
           sessionId,
           result.candidateId,
@@ -62,11 +73,14 @@ export function useDesktopProjectAssetsController(
       setCandidate(result);
       return true;
     } catch {
-      if (live.current) setChooseFailed(true);
+      if (live.current && request.current === requestId) setChooseFailed(true);
       return false;
     } finally {
-      pending.current = false;
-      if (live.current) setChoosing(false);
+      if (request.current === requestId) {
+        request.current = null;
+        pending.current = false;
+        if (live.current) setChoosing(false);
+      }
     }
   };
   const key = query.trim().normalize('NFKC').toLocaleLowerCase();
@@ -83,6 +97,14 @@ export function useDesktopProjectAssetsController(
     choosing,
     chooseFailed,
     choose,
+    cancelChoose: () => {
+      const id = request.current;
+      request.current = null;
+      pending.current = false;
+      setChoosing(false);
+      if (id)
+        void host.cancelProjectAssetChoice?.(sessionId, id).catch(() => setChooseFailed(true));
+    },
     closeImport: () => setCandidate(null),
     changeSearch: (value: string) => {
       setInput(value);

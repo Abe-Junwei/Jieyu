@@ -1,14 +1,14 @@
+import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { useToast } from '../contexts/ToastContext';
 import { useRef, useState } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { readRecordingDuration } from '../desktop/recordingDuration';
-import { DesktopRecordingAttachDialog } from './DesktopRecordingAttachDialog';
+import { DesktopMediaPicker } from './DesktopMediaPicker';
 import { t, type Locale } from '../i18n';
 import { viewFailure } from './desktopTranscriptionViewHost';
 type Client = ReturnType<typeof createDesktopClient>;
 type Preview = Awaited<ReturnType<Client['previewAttachMedia']>>;
-type Media = Awaited<ReturnType<Client['listMedia']>>[number];
+
 interface Input {
   locale: Locale;
   sessionId: string | null;
@@ -24,15 +24,15 @@ export function useDesktopRecordingAttach(input: Input) {
   const [offer, setOffer] = useState<{
     sessionId: string;
     manuscriptId: string;
-    media: Media[];
   } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [frozen, setFrozen] = useState(false);
   const pending = useRef<{
     sessionId: string;
-    input: { id: string; mediaId: string; baseline: string };
+    input: { id: string; assetId: string; baseline: string };
     id: string;
   } | null>(null);
   const epoch = useRef(0);
@@ -40,15 +40,17 @@ export function useDesktopRecordingAttach(input: Input) {
     live.current.sessionId === sessionId && live.current.manuscriptId === id;
   const failure = (caught: unknown) =>
     setError(
-      viewFailure(
-        caught,
-        t(
-          input.locale,
-          caught instanceof Error && caught.message === 'edit outcome is unknown'
-            ? 'app.desktopTranscription.untimedUnknown'
-            : 'app.desktopTranscription.untimedFailed',
-        ),
-      ),
+      caught instanceof Error && caught.message === 'manuscript transcription source is locked'
+        ? t(input.locale, 'app.material.locked')
+        : viewFailure(
+            caught,
+            t(
+              input.locale,
+              caught instanceof Error && caught.message === 'edit outcome is unknown'
+                ? 'app.desktopTranscription.untimedUnknown'
+                : 'app.desktopTranscription.untimedFailed',
+            ),
+          ),
     );
   function ask() {
     if (busy || frozen) return;
@@ -59,12 +61,12 @@ export function useDesktopRecordingAttach(input: Input) {
       () =>
         void (async () => {
           try {
-            const media = await createDesktopClient(seen.host!).listMedia(seen.sessionId!);
             if (revision !== epoch.current || !same(seen.sessionId!, seen.manuscriptId!)) return;
             setPreview(null);
+            setSelectedId(null);
             setError('');
             pending.current = null;
-            setOffer({ sessionId: seen.sessionId!, manuscriptId: seen.manuscriptId!, media });
+            setOffer({ sessionId: seen.sessionId!, manuscriptId: seen.manuscriptId! });
           } catch (caught) {
             failure(caught);
           }
@@ -77,9 +79,10 @@ export function useDesktopRecordingAttach(input: Input) {
     setOffer(null);
     setPreview(null);
   }
-  async function choose(mediaId: string) {
+  async function choose(assetId: string) {
     if (!offer || !input.host || busy || frozen) return;
     const revision = ++epoch.current;
+    setSelectedId(assetId);
     setBusy(true);
     setPreview(null);
     setError('');
@@ -87,42 +90,10 @@ export function useDesktopRecordingAttach(input: Input) {
       const preview = await createDesktopClient(input.host).previewAttachMedia(
         offer.sessionId,
         offer.manuscriptId,
-        mediaId,
+        assetId,
       );
       if (revision === epoch.current && same(offer.sessionId, offer.manuscriptId))
         setPreview(preview);
-    } catch (caught) {
-      failure(caught);
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function importFile() {
-    if (!offer || !input.host?.importRecording || busy || frozen) return;
-    const seen = offer;
-    setBusy(true);
-    setError('');
-    try {
-      const picked = await input.host.importRecording(seen.sessionId);
-      if ('cancelled' in picked) return;
-      if (picked.sessionId !== seen.sessionId) throw new Error('recording session changed');
-      const client = createDesktopClient(input.host);
-      const listed = await client.listMedia(seen.sessionId);
-      const existing = listed.find(
-        (row) => row.relpath === picked.relpath && row.sha256 === picked.sha256,
-      );
-      const media =
-        existing ??
-        (await client.createMedia(seen.sessionId, {
-          relpath: picked.relpath,
-          filename: picked.filename,
-          sha256: picked.sha256,
-          duration: await readRecordingDuration(picked.url),
-        }));
-      if (!same(seen.sessionId, seen.manuscriptId)) return;
-      setOffer({ ...seen, media: existing ? listed : [...listed, media] });
-      const preview = await client.previewAttachMedia(seen.sessionId, seen.manuscriptId, media.id);
-      if (same(seen.sessionId, seen.manuscriptId)) setPreview(preview);
     } catch (caught) {
       failure(caught);
     } finally {
@@ -134,7 +105,7 @@ export function useDesktopRecordingAttach(input: Input) {
     if (!pending.current && preview)
       pending.current = {
         sessionId: offer!.sessionId,
-        input: { id: preview.id, mediaId: preview.mediaId, baseline: preview.baseline },
+        input: { id: preview.id, assetId: preview.assetId, baseline: preview.baseline },
         id: crypto.randomUUID(),
       };
     const operation = pending.current!;
@@ -146,6 +117,10 @@ export function useDesktopRecordingAttach(input: Input) {
         operation.input,
         operation.id,
       );
+      await emitDesktopDomainEvent({
+        type: 'project.contentsChanged',
+        sessionId: operation.sessionId,
+      });
       pending.current = null;
       setFrozen(false);
       setOffer(null);
@@ -171,18 +146,16 @@ export function useDesktopRecordingAttach(input: Input) {
   return {
     ask,
     dialog: shown ? (
-      <DesktopRecordingAttachDialog
-        locale={input.locale}
-        media={shown.media}
-        preview={preview}
+      <DesktopMediaPicker
+        host={input.host!}
+        sessionId={shown.sessionId}
+        selectedId={selectedId}
         busy={busy}
         frozen={frozen}
-        canImport={Boolean(input.host?.importRecording)}
         canConfirm={Boolean(pending.current || (preview && preview.issues.length === 0))}
         error={error}
-        onCancel={cancel}
-        onChoose={(id) => void choose(id)}
-        onImport={() => void importFile()}
+        onClose={cancel}
+        onSelect={(item) => void choose(item.asset.id)}
         onConfirm={() => void confirm()}
       />
     ) : frozen ? (

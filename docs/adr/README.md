@@ -29,6 +29,8 @@ source_of_truth: decision-index
 
 [ADR-0155](./0155-dashboard-creation-format.md)固定1d-1候选DDL／格式37、项目回执和交换导入约束；产品尚未切换格式。
 
+[ADR-0166](./0166-manuscript-transcription-asset-format.md) 承接 ADR-0165 的媒体资格格式，固定稿件唯一转写源资料身份；媒体 ID 从资料推导，格式与冻结记录同步核验。
+
 [ADR-0154](./0154-workspace-foundation-format-and-coordination.md)明确历史底座归1d-1、逐片格式准入与D11归查询协调。
 
 [ADR-0153](./0153-project-workspace-five-slices-and-multilingual-assets.md)记录项目工作区五片、资料生命周期与句内多语言的局部新决定；原ADR-0134／0095未被替代的条款继续有效。

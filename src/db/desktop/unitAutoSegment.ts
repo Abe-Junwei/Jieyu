@@ -44,7 +44,7 @@ function listTarget(db: Db, scope: AutoSegmentScope): LayerRow[] {
     .prepare(
       `SELECT m.id AS mediaId, m.duration
      FROM layers l JOIN manuscripts s ON s.id = l.manuscript_id
-     JOIN media m ON m.id = s.media_id AND m.deleted_at IS NULL
+     JOIN media m ON m.id = (SELECT media_id FROM project_assets WHERE id=s.asset_id) AND m.deleted_at IS NULL
      WHERE l.id = ? AND s.id = ? AND l.deleted_at IS NULL AND s.deleted_at IS NULL
        AND l.tier_type = 'time-aligned' AND l.content_type = 'transcription'`,
     )

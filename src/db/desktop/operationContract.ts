@@ -461,7 +461,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     'operationId',
     'title',
     'mode',
-    'mediaId',
+    'assetId',
     'layerName',
     'layerLanguages',
     'defaultLanguageId',
@@ -474,7 +474,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
   ]);
   if (input.mode !== 'text' && input.mode !== 'recording')
     throw new Error('creation media mode is invalid');
-  if (input.mode === 'text' && input.mediaId !== undefined && input.mediaId !== null)
+  if (input.mode === 'text' && input.assetId !== undefined && input.assetId !== null)
     throw new Error('text manuscript cannot have a recording');
   const lists = configuredLanguages(input);
   const defaultLanguageId = configuredId(input.defaultLanguageId, 'defaultLanguageId');
@@ -497,7 +497,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
       : {}),
     title: configuredName(input.title, 'title'),
     mode: input.mode,
-    mediaId: input.mode === 'recording' ? configuredId(input.mediaId, 'mediaId') : null,
+    assetId: input.mode === 'recording' ? configuredId(input.assetId, 'assetId') : null,
     layerName: configuredName(input.layerName, 'layerName'),
     ...(layerLanguages === undefined ? {} : { layerLanguages }),
     defaultLanguageId,
@@ -2969,14 +2969,21 @@ export const desktopOperations = {
     knownKeys(input, ['title', 'operationId']);
     return { title: stringMap(input.title, 'title'), ...editOperationId(input) };
   }),
-  'manuscripts.create': spec<'clear', ManuscriptCreate, Manuscript>('clear', (input) => ({
-    title: stringMap(input.title, 'title'),
-    mediaId:
-      input.mediaId === undefined || input.mediaId === null
-        ? null
-        : requiredString(input.mediaId, 'mediaId'),
-    ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
-  })),
+  'manuscripts.create': spec<'clear', ManuscriptCreate, Manuscript>('clear', (input) => {
+    if ('assetId' in input && 'mediaId' in input) throw new Error('select one transcription asset');
+    return {
+      title: stringMap(input.title, 'title'),
+      ...('assetId' in input
+        ? { assetId: input.assetId === null ? null : requiredString(input.assetId, 'assetId') }
+        : {
+            mediaId:
+              input.mediaId === undefined || input.mediaId === null
+                ? null
+                : requiredString(input.mediaId, 'mediaId'),
+          }),
+      ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
+    };
+  }),
   'manuscripts.list': spec<'keep', Record<string, never>, Manuscript[]>(
     'keep',
     () => ({}) as Record<string, never>,
@@ -3033,24 +3040,24 @@ export const desktopOperations = {
   }),
   'manuscripts.attachMediaPreview': spec<
     'keep',
-    { id: string; mediaId: string },
+    { id: string; assetId: string },
     ReturnType<typeof previewAttachMedia>
   >('keep', (input) => {
-    knownKeys(input, ['id', 'mediaId']);
+    knownKeys(input, ['id', 'assetId']);
     return {
       id: requiredString(input.id, 'id'),
-      mediaId: requiredString(input.mediaId, 'mediaId'),
+      assetId: requiredString(input.assetId, 'assetId'),
     };
   }),
   'manuscripts.attachMedia': spec<
     'keep',
-    { id: string; mediaId: string; baseline: string; operationId?: string },
+    { id: string; assetId: string; baseline: string; operationId?: string },
     Manuscript
   >('keep', (input) => {
-    knownKeys(input, ['id', 'mediaId', 'baseline', 'operationId']);
+    knownKeys(input, ['id', 'assetId', 'baseline', 'operationId']);
     return {
       id: requiredString(input.id, 'id'),
-      mediaId: requiredString(input.mediaId, 'mediaId'),
+      assetId: requiredString(input.assetId, 'assetId'),
       baseline: requiredString(input.baseline, 'baseline'),
       ...editOperationId(input),
     };

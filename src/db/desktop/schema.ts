@@ -2,8 +2,8 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** SQLite header offset 60. ADR-0165 defines format-40 asset media qualification. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 40;
+/** SQLite header offset 60. ADR-0166 defines format-41 manuscript asset sources. A later table change needs a new decision and a new freeze record. */
+export const DESKTOP_PROJECT_USER_VERSION = 41;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -73,7 +73,7 @@ CREATE TABLE speakers (
 CREATE TABLE manuscripts (
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   title_json TEXT NOT NULL,
-  media_id TEXT REFERENCES media(id),
+  asset_id TEXT REFERENCES project_assets(id),
   export_timeline_mode TEXT CHECK (
     export_timeline_mode IS NULL OR export_timeline_mode IN ('document', 'media')
   ),
@@ -513,7 +513,7 @@ BEFORE INSERT ON layers
 WHEN NEW.content_type = 'point'
 BEGIN
   SELECT RAISE(ABORT, 'point layer needs a recording')
-  WHERE (SELECT media_id FROM manuscripts WHERE id = NEW.manuscript_id) IS NULL;
+  WHERE (SELECT a.media_id FROM manuscripts s JOIN project_assets a ON a.id=s.asset_id WHERE s.id = NEW.manuscript_id) IS NULL;
 END;
 
 CREATE TABLE layer_lane_locks (
@@ -1016,7 +1016,7 @@ END;
 
 -- ponytail: one trigger per content table. A check in every writer gets missed.
 CREATE TRIGGER manuscripts_reject_update_when_deleted
-BEFORE UPDATE OF title_json, media_id, export_timeline_mode, tier_roles_json, generation
+BEFORE UPDATE OF title_json, asset_id, export_timeline_mode, tier_roles_json, generation
 ON manuscripts
 WHEN OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NOT NULL
 BEGIN
@@ -1602,7 +1602,26 @@ CREATE UNIQUE INDEX project_asset_links_unit ON project_asset_links(unit_id, ass
 CREATE UNIQUE INDEX project_asset_links_lexeme ON project_asset_links(lexeme_id, asset_id) WHERE lexeme_id IS NOT NULL;
 CREATE INDEX project_asset_links_asset ON project_asset_links(asset_id);
 CREATE INDEX unit_text_audios_file ON unit_text_audios(file_id);
-CREATE INDEX manuscripts_media ON manuscripts(media_id) WHERE media_id IS NOT NULL;
+CREATE TRIGGER manuscripts_source_insert BEFORE INSERT ON manuscripts
+WHEN NEW.asset_id IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'transcription asset is unavailable') WHERE NOT EXISTS (
+    SELECT 1 FROM project_assets a JOIN media m ON m.id=a.media_id
+    WHERE a.id=NEW.asset_id AND a.deleted_at IS NULL AND a.media_qualification_status='ready'
+      AND (m.deleted_at IS NULL OR NEW.deleted_at IS NOT NULL) AND m.duration>0
+  );
+END;
+CREATE TRIGGER manuscripts_source_update BEFORE UPDATE OF asset_id ON manuscripts
+WHEN NEW.asset_id IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'transcription asset is unavailable') WHERE NOT EXISTS (
+    SELECT 1 FROM project_assets a JOIN media m ON m.id=a.media_id
+    WHERE a.id=NEW.asset_id AND a.deleted_at IS NULL AND a.media_qualification_status='ready'
+      AND (m.deleted_at IS NULL OR NEW.deleted_at IS NOT NULL) AND m.duration>0
+  );
+END;
+
+CREATE INDEX manuscripts_asset ON manuscripts(asset_id) WHERE asset_id IS NOT NULL;
 CREATE INDEX sources_media ON sources(media_id) WHERE media_id IS NOT NULL;
 CREATE INDEX unit_texts_source_relpath ON unit_texts(json_extract(provenance_json, '$.relpath'));
 CREATE INDEX lexemes_source_relpath ON lexemes(json_extract(provenance_json, '$.relpath'));

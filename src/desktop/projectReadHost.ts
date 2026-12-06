@@ -70,7 +70,11 @@ export interface DesktopReadHost {
     | { cancelled: true }
     | { relpath: string; sha256: string; filename: string; url: string; sessionId: string }
   >;
-  chooseProjectAsset?(sessionId: string): Promise<AssetCandidateView | { cancelled: true }>;
+  chooseProjectAsset?(
+    sessionId: string,
+    requestId?: string,
+  ): Promise<AssetCandidateView | { cancelled: true }>;
+  cancelProjectAssetChoice?(sessionId: string, requestId: string): Promise<void>;
   chooseImportFile?(
     sessionId: string,
   ): Promise<{ grantId: string; rolesGrantId?: string; fileName: string } | { cancelled: true }>;

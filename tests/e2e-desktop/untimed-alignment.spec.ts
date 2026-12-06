@@ -1416,20 +1416,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^Mixed alignment layout/ }).click();
       await documentAction(page, /^(Attach recording|关联录音)$/);
-      const dialog = page.getByRole('dialog');
-      const attach = dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ });
+      const dialog = page.getByRole('dialog', {
+        name: /^(Choose transcription media|选择转写媒体)$/,
+      });
+      const attach = dialog.getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ });
       await expect(attach).toBeDisabled();
-      const importBox = await dialog
-        .getByRole('button', { name: /^(Import recording|导入录音)…?$/ })
-        .boundingBox();
-      expect(importBox!.width).toBeLessThanOrEqual(180);
       await page.screenshot({
         path: test.info().outputPath(`approved-recording-dialog-${locale}.png`),
       });
-      const media = (
-        await desktopCall<{ id: string; filename: string }[]>(page, session, 'media.list', {})
-      ).find((item) => item.filename === 'clip.wav')!;
-      await dialog.getByLabel(/^(Choose a project recording|选择项目录音)$/).selectOption(media.id);
+      await dialog.getByRole('radio', { name: /clip.wav/ }).check();
       await attach.click();
       await expect(dialog).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();

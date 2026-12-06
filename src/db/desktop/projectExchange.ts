@@ -252,7 +252,7 @@ function filterManuscripts(
 ): Record<string, Row[]> {
   const wanted = new Set(selected);
   const manuscripts = (tables.manuscripts ?? []).filter((row) => wanted.has(String(row.id)));
-  const mediaIds = new Set(manuscripts.map((row) => String(row.media_id)));
+  const mediaIds = new Set<string>();
   const layerIds = idsWhere(tables.layers, (row) => wanted.has(String(row.manuscript_id)));
   const unitIds = idsWhere(tables.units, (row) => layerIds.has(String(row.layer_id)));
   const tokenIds = idsWhere(tables.tokens, (row) => unitIds.has(String(row.unit_id)));
@@ -271,6 +271,7 @@ function filterManuscripts(
   );
   const assetLinkIds = new Set(links.map((row) => String(row.id)));
   const assetIds = new Set(links.map((row) => String(row.asset_id)));
+  for (const row of manuscripts) if (row.asset_id != null) assetIds.add(String(row.asset_id));
   const assets = (tables.project_assets ?? []).filter((row) => assetIds.has(String(row.id)));
   for (const asset of assets) if (asset.media_id != null) mediaIds.add(String(asset.media_id));
   const fileIds = new Set(

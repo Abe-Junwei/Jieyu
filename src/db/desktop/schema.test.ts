@@ -38,6 +38,10 @@ function seed(db: SqliteDatabase): void {
   db.prepare(
     'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
   ).run('m2', 'b.wav', 'bb', 'b.wav', 1, T);
+  for (const id of ['m1', 'm2'])
+    db.prepare(
+      "INSERT INTO project_assets(id,media_id,media_qualification_status,display_name,created_at,updated_at) VALUES (?,?,'ready',?,?,?)",
+    ).run(id, id, id, T, T);
   db.prepare('INSERT INTO speakers (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)').run(
     'sp',
     'A',
@@ -45,10 +49,10 @@ function seed(db: SqliteDatabase): void {
     T,
   );
   db.prepare(
-    'INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
   ).run('ms1', '{"zh":"一"}', 'm1', T, T);
   db.prepare(
-    'INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
   ).run('ms2', '{"zh":"二"}', 'm2', T, T);
 }
 
@@ -109,6 +113,43 @@ function unitTimeTables(db: SqliteDatabase): string[] {
 }
 
 describe('desktop project schema', () => {
+  it('stores one nullable asset source and no independent manuscript media identity (ADR-0166)', () => {
+    const db = open();
+    seed(db);
+    expect(
+      db
+        .prepare('PRAGMA table_info(manuscripts)')
+        .all()
+        .map((row) => (row as { name: string }).name),
+    ).toEqual([
+      'id',
+      'title_json',
+      'asset_id',
+      'export_timeline_mode',
+      'tier_roles_json',
+      'generation',
+      'lifecycle_generation',
+      'deleted_at',
+      'retain_until',
+      'reminder_shown_at',
+      'metadata_revision',
+      'created_at',
+      'updated_at',
+    ]);
+    expect(db.prepare('PRAGMA foreign_key_list(manuscripts)').all()).toMatchObject([
+      { table: 'project_assets', from: 'asset_id', to: 'id' },
+    ]);
+    db.prepare(
+      "UPDATE project_assets SET media_qualification_status='unavailable' WHERE id='m2'",
+    ).run();
+    expect(
+      constraintCode(() => db.prepare("UPDATE manuscripts SET asset_id='m2' WHERE id='ms1'").run()),
+    ).toBe('SQLITE_CONSTRAINT_TRIGGER');
+    expect(db.prepare("SELECT asset_id FROM manuscripts WHERE id='ms1'").get()).toEqual({
+      asset_id: 'm1',
+    });
+    db.close();
+  });
   it('lists every unit table with time-shaped columns as reviewed (ADR-0129 E03)', () => {
     const db = open();
     const found = unitTimeTables(db);
@@ -262,10 +303,10 @@ describe('desktop project schema', () => {
     expect(
       constraintCode(() => {
         db.prepare(
-          'INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+          'INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
         ).run('ms-missing', '{}', 'missing', T, T);
       }),
-    ).toBe('SQLITE_CONSTRAINT_FOREIGNKEY');
+    ).toBe('SQLITE_CONSTRAINT_TRIGGER');
     const insertUnit = db.prepare(
       `INSERT INTO units (
         id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, sort_order, created_at, updated_at

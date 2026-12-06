@@ -112,7 +112,7 @@ it('creates with a chosen reference and reads the same identity back after reope
   const created = await f.client.createConfiguredManuscript(f.sessionId, {
     title: { und: 'With reference' },
     mode: 'text',
-    mediaId: null,
+    assetId: null,
     layerName: { und: 'Text' },
     defaultLanguageId: fields.objectLanguageId,
     objectLanguages: [{ languageId: fields.objectLanguageId, orthographyId: null }],

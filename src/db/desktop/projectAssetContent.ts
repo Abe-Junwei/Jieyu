@@ -33,10 +33,17 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
   if (file.kind === 'media') {
     const row = db
       .prepare(
-        `SELECT relpath,sha256,duration,EXISTS(SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')) AS unresolved FROM media WHERE id=?`,
+        `SELECT relpath,sha256,duration,deleted_at,EXISTS(SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')) AS unresolved FROM media WHERE id=?`,
       )
       .get(file.id, file.id) as
-      { relpath: string; sha256: string; duration: number; unresolved: number } | undefined;
+      | {
+          relpath: string;
+          sha256: string;
+          duration: number;
+          deleted_at: string | null;
+          unresolved: number;
+        }
+      | undefined;
     if (!row) throw new Error('asset file is missing');
     return {
       file,
@@ -45,7 +52,7 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
       mimeType: 'application/octet-stream',
       kind: 'audio',
       durationSec: row.duration > 0 ? row.duration : null,
-      ready: row.unresolved === 0,
+      ready: row.unresolved === 0 && row.deleted_at === null,
     };
   }
   const table = file.kind === 'source' ? 'project_source_files' : 'attachment_files';

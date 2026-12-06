@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
+import type { OverviewManuscript, AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { t, tf, useLocale } from '../i18n';
 import { useDesktopDashboardController } from './useDesktopDashboardController';
 import { DesktopDashboardManuscripts } from './DesktopDashboardManuscripts';
@@ -38,6 +38,7 @@ export function DesktopDashboardPage({
   );
   const [info, setInfo] = useState<OverviewManuscript | null>(null);
   const [creating, setCreating] = useState(false);
+  const [initialAsset, setInitialAsset] = useState<AssetCatalogItem | undefined>();
   const title = data
     ? dashboardTitle(data.project.title, locale)
     : t(locale, 'app.workspace.projects');
@@ -154,7 +155,10 @@ export function DesktopDashboardPage({
           <DesktopDashboardManuscripts
             {...{ model, host, sessionId, createButton }}
             onInfo={setInfo}
-            onCreate={() => setCreating(true)}
+            onCreate={() => {
+              setInitialAsset(undefined);
+              setCreating(true);
+            }}
           />
         </>
       ) : (
@@ -164,6 +168,10 @@ export function DesktopDashboardPage({
           onView={model.chooseView}
           sort={model.sorts.assets}
           onSort={(sort) => model.chooseSort('assets', sort)}
+          onCreate={(item) => {
+            setInitialAsset(item);
+            setCreating(true);
+          }}
           tabs={tabs}
         />
       )}
@@ -191,6 +199,7 @@ export function DesktopDashboardPage({
           host={host}
           sessionId={sessionId}
           projectId={data.project.id}
+          {...(initialAsset ? { initialAsset } : {})}
           onClose={() => {
             setCreating(false);
             requestAnimationFrame(() => createButton.current?.focus());

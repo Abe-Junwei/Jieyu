@@ -111,7 +111,8 @@
         "transcription-visual-capture",
         "transcription-visual-reading",
         "untimed-text-manuscript",
-        "untimed-alignment-queue"
+        "untimed-alignment-queue",
+        "material-source-selection"
       ],
       "dictKeys": [
         "app.nav.transcription",
@@ -428,7 +429,8 @@
       "state": "boundary",
       "scenarios": [
         "project-assets-library",
-        "project-assets-associations"
+        "project-assets-associations",
+        "material-source-selection"
       ],
       "dictKeys": [
         "app.workspace.assets",
@@ -854,7 +856,7 @@
       "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
       "testTitle": "1b7 approved recording dialog and mixed alignment queue",
       "sourcePaths": [
-        "src/pages/DesktopRecordingAttachDialog.tsx",
+        "src/pages/DesktopMediaPicker.tsx",
         "src/pages/useDesktopRecordingAttach.tsx",
         "src/pages/DesktopUntimedPendingGroups.tsx",
         "src/pages/DesktopTranscriptionAssignTimeDialog.tsx",
@@ -895,6 +897,19 @@
         "src/pages/DesktopAssetAllocationFields.tsx",
         "src/db/desktop/projectAssetAllocation.ts",
         "src/db/desktop/projectAssetAssociations.ts"
+      ]
+    },
+    {
+      "id": "material-source-selection",
+      "testFile": "tests/e2e-desktop/material-source-picker.spec.ts",
+      "testTitle": "material source picker: asset identity create cancel and process reopen",
+      "sourcePaths": [
+        "src/pages/DesktopMediaPicker.tsx",
+        "src/styles/pages/desktop-media-picker.css",
+        "src/pages/DesktopAssetChecking.tsx",
+        "src/pages/DesktopManuscriptCreationDialog.tsx",
+        "src/pages/useDesktopManuscriptCreationController.ts",
+        "src/db/desktop/manuscriptSource.ts"
       ]
     }
   ],

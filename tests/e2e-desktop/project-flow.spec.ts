@@ -1,3 +1,4 @@
+import { importManuscriptMedia } from './project-flow.fixtures';
 import { expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
@@ -1197,7 +1198,7 @@ test('importing the first recording requires project and manuscript configuratio
     const form = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
     await form.getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/).fill('Imported recording');
     await stubFolderDialog(app, wavPath);
-    await form.getByRole('button', { name: /^(Choose recording file…|选择录音文件…)$/ }).click();
+    await importManuscriptMedia(page);
     await expect(form.getByText(`${stamp}.wav`, { exact: true })).toBeVisible();
     await form.getByRole('button', { name: /^(Create transcript|创建转写稿)$/ }).click();
     await expect(page.locator('.desktop-tx-lane')).toBeVisible();

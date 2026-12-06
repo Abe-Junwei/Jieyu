@@ -124,7 +124,7 @@ export function startModelRun(db: SqliteDatabase, input: ModelRunStart): ModelRu
   const write = db.transaction(() => {
     const manuscript = db
       .prepare(
-        `SELECT media_id AS mediaId, lifecycle_generation AS lifecycleGeneration,
+        `SELECT (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS mediaId, lifecycle_generation AS lifecycleGeneration,
                 deleted_at AS deletedAt
          FROM manuscripts WHERE id = ?`,
       )

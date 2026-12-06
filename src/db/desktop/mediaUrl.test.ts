@@ -43,6 +43,10 @@ it.each([
       sha256: 'aa',
       duration,
     }) as { id: string };
+    // This matrix covers unqualified media; accepted recording registrations are ready in format 41.
+    requireDesktopSession(session.sessionId)
+      .db.prepare('UPDATE project_assets SET media_qualification_status=NULL WHERE media_id=?')
+      .run(media.id);
     const url = new URL(desktopMediaPlayUrl(session.sessionId, media.id, hasDecoder).url);
     expect(url.searchParams.has('precomputed-waveform')).toBe(peaks);
     expect(resolveDesktopMedia(url.pathname.slice(1))).toBe(file);

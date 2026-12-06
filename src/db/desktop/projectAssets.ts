@@ -73,7 +73,10 @@ export function registerMediaAsset(db: Sqlite, mediaId: string, name: string): v
       .get(mediaId) !== undefined
   )
     return;
-  registerProjectAsset(db, { kind: 'media', id: mediaId }, name);
+  const id = registerProjectAsset(db, { kind: 'media', id: mediaId }, name);
+  db.prepare(
+    "UPDATE project_assets SET media_qualification_status='ready' WHERE id=? AND EXISTS (SELECT 1 FROM media WHERE media.id=project_assets.media_id AND duration>0)",
+  ).run(id);
 }
 export function registerSourceAsset(
   db: Sqlite,

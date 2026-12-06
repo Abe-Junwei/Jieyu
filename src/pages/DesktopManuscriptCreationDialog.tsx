@@ -1,3 +1,5 @@
+import { DesktopMediaPicker } from './DesktopMediaPicker';
+import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,6 +21,7 @@ export function DesktopManuscriptCreationDialog({
   onCreated,
   onClose,
   initialMode,
+  initialAsset,
 }: {
   host: DesktopReadHost;
   sessionId: string;
@@ -26,6 +29,7 @@ export function DesktopManuscriptCreationDialog({
   onCreated: (id: string, layerId: string) => void;
   onClose: () => void;
   initialMode?: 'none' | 'import';
+  initialAsset?: AssetCatalogItem;
 }) {
   const locale = useLocale();
   const model = useDesktopManuscriptCreationController(
@@ -34,7 +38,10 @@ export function DesktopManuscriptCreationDialog({
     projectId,
     onCreated,
     initialMode,
+    initialAsset,
   );
+  const [picking, setPicking] = useState(false);
+  const [selection, setSelection] = useState<AssetCatalogItem | null>(null);
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [registration, setRegistration] = useState<CreationRole | null>(null);
   const focusLanguages = useRef<CreationRole | null>(null);
@@ -61,7 +68,7 @@ export function DesktopManuscriptCreationDialog({
     <>
       <ModalPanel
         containerRef={formRoot}
-        isOpen={registration === null}
+        isOpen={registration === null && !picking}
         onClose={() => {
           if (!disabled) onClose();
         }}
@@ -110,7 +117,7 @@ export function DesktopManuscriptCreationDialog({
               />
             </FormField>
             <fieldset className="manuscript-recording">
-              <legend>{t(locale, 'app.metadata.recording')}</legend>
+              <legend>{t(locale, 'app.material.sourceLabel')}</legend>
               <div>
                 {(['existing', 'import', 'none'] as const).map((mode) => (
                   <label key={mode}>
@@ -121,37 +128,25 @@ export function DesktopManuscriptCreationDialog({
                       disabled={disabled}
                       onChange={() => {
                         model.setMode(mode);
-                        model.setMediaId('');
+                        model.setSource(null);
                       }}
                     />
                     {t(locale, `app.manuscript.${mode}`)}
                   </label>
                 ))}
               </div>
-              {model.mode === 'existing' && (
-                <select
-                  aria-invalid={model.validationAttempt > 0 && model.mediaId === ''}
-                  aria-label={t(locale, 'app.manuscript.chooseRecording')}
-                  value={model.mediaId}
-                  disabled={disabled}
-                  onChange={(event) => model.setMediaId(event.target.value)}
-                >
-                  <option value="">{t(locale, 'app.manuscript.chooseRecording')}</option>
-                  {model.media.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.filename}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {model.mode === 'import' && (
+              {model.mode !== 'none' && (
                 <>
-                  <PanelButton disabled={disabled} onClick={() => void model.importRecording()}>
-                    {t(locale, 'app.manuscript.chooseFile')}
+                  <PanelButton
+                    disabled={disabled}
+                    onClick={() => {
+                      setSelection(model.source);
+                      setPicking(true);
+                    }}
+                  >
+                    {model.source?.asset.display_name ?? t(locale, 'app.material.choose')}
                   </PanelButton>
-                  {model.mediaId !== '' && (
-                    <p>{model.media.find((entry) => entry.id === model.mediaId)?.filename}</p>
-                  )}
+                  {model.source && <p>{t(locale, 'app.assets.qualification.ready')}</p>}
                 </>
               )}
               <p className="creation-hint">{t(locale, 'app.manuscript.importHint')}</p>
@@ -242,6 +237,23 @@ export function DesktopManuscriptCreationDialog({
           </>
         )}
       </ModalPanel>
+      {picking && (
+        <DesktopMediaPicker
+          host={host}
+          sessionId={sessionId}
+          selectedId={selection?.asset.id ?? null}
+          onSelect={setSelection}
+          onClose={() => setPicking(false)}
+          onConfirm={() => {
+            model.setSource(selection);
+            setPicking(false);
+          }}
+          canConfirm={selection !== null}
+          busy={false}
+          frozen={false}
+          error=""
+        />
+      )}
       {registration && (
         <DesktopCreationLanguageRegistration
           onClose={() => setRegistration(null)}

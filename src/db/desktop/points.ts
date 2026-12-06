@@ -82,7 +82,7 @@ function readPointLayer(db: SqliteDatabase, layerId: string): PointLayer {
               media.duration AS duration
        FROM layers
        JOIN manuscripts ON manuscripts.id = layers.manuscript_id
-       LEFT JOIN media ON media.id = manuscripts.media_id AND media.deleted_at IS NULL
+       LEFT JOIN media ON media.id = (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AND media.deleted_at IS NULL
        WHERE layers.id = ? AND manuscripts.deleted_at IS NULL`,
     )
     .get(layerId) as

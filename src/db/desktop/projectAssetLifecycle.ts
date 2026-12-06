@@ -36,7 +36,7 @@ export function projectAssetUsage(db: Sqlite, assetId: string): AssetUsage {
     lexemeIds: [],
   };
   if (file.kind === 'media') {
-    usage.manuscriptIds = ids('SELECT id FROM manuscripts WHERE media_id=? ORDER BY id', file.id);
+    usage.manuscriptIds = ids('SELECT id FROM manuscripts WHERE asset_id=? ORDER BY id', assetId);
     usage.sourceIds = ids('SELECT id FROM sources WHERE media_id=? ORDER BY id', file.id);
   } else if (file.kind === 'attachment')
     usage.unitTextAudioIds = ids(

@@ -51,7 +51,7 @@ export function assetFileUsed(db: Sqlite, file: AssetFile): boolean {
     return (
       db
         .prepare(
-          'SELECT 1 FROM manuscripts WHERE media_id=? UNION ALL SELECT 1 FROM sources WHERE media_id=? LIMIT 1',
+          'SELECT 1 FROM manuscripts WHERE asset_id IN (SELECT id FROM project_assets WHERE media_id=?) UNION ALL SELECT 1 FROM sources WHERE media_id=? LIMIT 1',
         )
         .get(file.id, file.id) !== undefined
     );

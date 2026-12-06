@@ -25,15 +25,17 @@ export function DesktopAssetForm({
   source,
   item,
   onClose,
+  onSaved,
 }: {
   host: DesktopReadHost;
   sessionId: string;
   source: Exclude<AssetFormSource, { kind: 'reconnect' }>;
   item?: AssetCatalogItem;
   onClose: () => void;
+  onSaved?: (snapshot: import('../app/desktopProjectReadPageAccess').AssetSnapshot) => void;
 }) {
   const locale = useLocale();
-  const model = useDesktopAssetFormController(host, sessionId, source, onClose);
+  const model = useDesktopAssetFormController(host, sessionId, source, onClose, onSaved);
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const retained = model.snapshot !== null && model.snapshot.asset.deleted_at !== null;
   const disabled = retained || model.busy || model.unknown || model.conflict !== null;
@@ -80,6 +82,18 @@ export function DesktopAssetForm({
               {source.candidate.filename} · {assetSize(source.candidate.byteSize, locale)}
             </p>
             <p>{t(locale, 'app.assets.originalKept')}</p>
+            {source.candidate.mediaQualification && (
+              <p role="status">
+                {t(
+                  locale,
+                  `app.assets.qualification.${source.candidate.mediaQualification.status}`,
+                )}
+              </p>
+            )}
+            {source.candidate.mediaQualification &&
+              source.candidate.mediaQualification.status !== 'ready' && (
+                <p>{t(locale, 'app.assets.qualification.keep')}</p>
+              )}
             {source.candidate.duplicates.length > 0 && (
               <fieldset className="desktop-asset-duplicates" disabled={disabled}>
                 <legend>{t(locale, 'app.assets.duplicate')}</legend>

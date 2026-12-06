@@ -52,7 +52,13 @@ function material(db: SqliteDatabase, id: string) {
       .all(id),
   };
   const media =
-    row.media_id === null ? null : db.prepare('SELECT * FROM media WHERE id=?').get(row.media_id);
+    row.asset_id === null
+      ? null
+      : db
+          .prepare(
+            'SELECT a.*,m.sha256,m.duration FROM project_assets a JOIN media m ON m.id=a.media_id WHERE a.id=?',
+          )
+          .get(row.asset_id);
   return {
     row,
     fingerprint: editDigest('manuscriptCreation', {

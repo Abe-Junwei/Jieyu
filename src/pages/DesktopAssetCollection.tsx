@@ -78,6 +78,16 @@ export function DesktopAssetCollection({
                 {content.status !== 'present' && (
                   <p>{t(locale, `app.assets.status.${content.status}`)}</p>
                 )}
+                {asset.media_qualification_status &&
+                  (asset.media_qualification_status !== 'ready' ||
+                    content.status === 'present') && (
+                    <p
+                      className="desktop-asset-qualification"
+                      data-status={asset.media_qualification_status}
+                    >
+                      {t(locale, `app.assets.qualification.${asset.media_qualification_status}`)}
+                    </p>
+                  )}
                 {summary && <p>{summary}</p>}
               </div>
               <time className="dashboard-entry-date" dateTime={asset.updated_at}>

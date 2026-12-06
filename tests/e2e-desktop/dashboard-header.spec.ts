@@ -8,7 +8,8 @@ import { launch, stubFolderDialog } from './project-flow.fixtures';
 const takeLayers = `
   SELECT layers.id FROM layers
   JOIN manuscripts ON manuscripts.id = layers.manuscript_id
-  JOIN media ON media.id = manuscripts.media_id
+  JOIN project_assets ON project_assets.id = manuscripts.asset_id
+  JOIN media ON media.id = project_assets.media_id
   WHERE media.relpath = 'take.wav'
 `;
 
@@ -27,7 +28,7 @@ const cases = [
   },
   {
     name: 'partial-progress',
-    sql: `UPDATE layers SET deleted_at = '2026-01-01', retain_until = '2026-04-01' WHERE id IN (${takeLayers}); UPDATE media SET duration = -1 WHERE relpath = 'take.wav'`,
+    sql: `UPDATE layers SET deleted_at = '2026-01-01', retain_until = '2026-04-01' WHERE id IN (${takeLayers}); UPDATE project_assets SET media_qualification_status='unknown-duration' WHERE media_id IN (SELECT id FROM media WHERE relpath='take.wav'); UPDATE media SET duration = -1 WHERE relpath = 'take.wav'`,
     progress: [
       /^1\/2 transcripts measurable · 2\/2 existing segments have text$/,
       /^1\/2 份转写稿可统计 · 已有语段 2\/2 有正文$/,
@@ -39,7 +40,7 @@ const cases = [
   },
   {
     name: 'unknown-duration',
-    sql: 'UPDATE media SET duration = -1',
+    sql: "UPDATE project_assets SET media_qualification_status='unknown-duration' WHERE media_id IS NOT NULL; UPDATE media SET duration = -1",
     progress: [/^3\/3 existing segments have text · 100%$/, /^已有语段 3\/3 有正文 · 100%$/],
     duration: [/Recording duration unconfirmed/, /录音时长待确认/],
   },

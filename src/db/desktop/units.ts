@@ -148,7 +148,7 @@ function assertCreateInsideMedia(
       `SELECT media.duration AS duration
        FROM layers
        JOIN manuscripts ON manuscripts.id = layers.manuscript_id
-       LEFT JOIN media ON media.id = manuscripts.media_id AND media.deleted_at IS NULL
+       LEFT JOIN media ON media.id = (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AND media.deleted_at IS NULL
        WHERE layers.id = ?`,
     )
     .get(layerId) as { duration: number | null } | undefined;

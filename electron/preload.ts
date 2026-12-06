@@ -89,8 +89,10 @@ const desktop = {
   chooseDesktopFolder: () => ipcRenderer.invoke('desktop:choose-folder'),
   importRecording: (sessionId: string | null) =>
     ipcRenderer.invoke('desktop:import-recording', sessionId),
-  chooseProjectAsset: (sessionId: string) =>
-    ipcRenderer.invoke('desktop:choose-project-asset', sessionId),
+  chooseProjectAsset: (sessionId: string, requestId?: string) =>
+    ipcRenderer.invoke('desktop:choose-project-asset', sessionId, requestId),
+  cancelProjectAssetChoice: (sessionId: string, requestId: string) =>
+    ipcRenderer.invoke('desktop:cancel-project-asset-choice', sessionId, requestId),
   chooseImportFile: (sessionId: string) =>
     ipcRenderer.invoke('desktop:choose-import-file', sessionId),
   chooseExportFile: (sessionId: string, name: string) =>

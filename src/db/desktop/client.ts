@@ -557,11 +557,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
       input: { unitId: string; startMs: number; endMs: number },
       operationId?: string,
     ) => receipted(sessionId, 'units.assignTime', { ...input }, operationId),
-    previewAttachMedia: (sessionId: string, id: string, mediaId: string) =>
-      once(sessionId, 'manuscripts.attachMediaPreview', { id, mediaId }),
+    previewAttachMedia: (sessionId: string, id: string, assetId: string) =>
+      once(sessionId, 'manuscripts.attachMediaPreview', { id, assetId }),
     attachManuscriptMedia: (
       sessionId: string,
-      input: { id: string; mediaId: string; baseline: string },
+      input: { id: string; assetId: string; baseline: string },
       operationId?: string,
     ) => receipted(sessionId, 'manuscripts.attachMedia', { ...input }, operationId),
     previewDetachMedia: (sessionId: string, id: string) =>

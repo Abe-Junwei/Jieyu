@@ -53,18 +53,18 @@ depends_on:
 - 既有基准实读 Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw` 的资料页 `210:547` 与对象选择器 `193:28267`。对齐 [DESIGN 项目内容双视图](../../../../design/jieyu-paper/DESIGN.md#项目内容双视图) 和[浮层合同](../../../../design/jieyu-paper/DESIGN.md#浮层与贴边抽屉)，主要操作沿用墨色图文，状态与次要动作保持在对应对象附近。
 - 下一步补资料状态与开稿、稿件选源与锁定、视频同步布局、词条多图选择和排序、反查与失败态精稿。新增帧经确认并实读后，逐帧补齐这里的对照，再改桌面 UI。
 
-### 资料状态与开稿候选精稿（待用户确认）
+### 资料状态与开稿精稿（已确认）
 
-2026-12-06 已用 MCP 实读既有资料页、最新页头、建稿表单及无录音工作区，补齐评审组 [216:413](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A413)。以下六帧已逐帧截图检查；它们是设计候选，不是已实施或运行通过的界面。保留现有资料说明、来源、许可和访问说明字段。
+2026-12-06 已用 MCP 实读既有资料页、最新页头、建稿表单及无录音工作区，补齐评审组 [216:413](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A413)。以下六帧已逐帧截图检查；用户已确认本组六张精稿，授权接入资料状态、开稿预选与媒体选择器；精稿本身不代表运行验收。保留现有资料说明、来源、许可和访问说明字段。
 
 | 帧 | 场景与重点 | 状态 |
 | --- | --- | --- |
-| [216:416](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A416) | 1440 亮色资料列表；可转写／无音轨／损坏或不支持／暂不可检查；可用行菜单开稿。 | 待确认 |
-| [216:738](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A738) | 从资料开稿，预选视频音轨；沿用语言和起始层；明确不自动启动转写。 | 待确认 |
-| [216:1020](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A1020) | 无录音稿选择媒体；只列可用音轨，试听、搜索与导入入口。 | 待确认 |
-| [216:1288](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A1288) | 无音轨仍可保存资料；反馈与原有信息字段、保存动作。 | 待确认 |
-| [216:1547](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A1547) | 预检处理中可取消，完成前不登记资料。 | 待确认 |
-| [216:1800](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A1800) | 选择器组件的 960 英文暗色／140% 字号校验；选中形状与单行主按钮。 | 待确认 |
+| [216:416](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A416) | 1440 亮色资料列表；可转写／无音轨／损坏或不支持／暂不可检查；可用行菜单开稿。 | 已确认 |
+| [216:738](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A738) | 从资料开稿，预选视频音轨；沿用语言和起始层；明确不自动启动转写。 | 已确认 |
+| [216:1020](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A1020) | 无录音稿选择媒体；只列可用音轨，试听、搜索与导入入口。 | 已确认 |
+| [216:1288](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A1288) | 无音轨仍可保存资料；反馈与原有信息字段、保存动作。 | 已确认 |
+| [216:1547](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A1547) | 预检处理中可取消，完成前不登记资料。 | 已确认 |
+| [216:1800](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=216%3A1800) | 选择器组件的 960 英文暗色／140% 字号校验；选中形状与单行主按钮。 | 已确认 |
 
 取消保存、结果未知与草稿保留继续使用现有表单合同，不新增自动成功或静默关闭行为。普通换源锁和同录音其他版本确认仍需对应后续精稿；本评审组不提前批准这些界面。
 
@@ -128,10 +128,22 @@ depends_on:
 
 第三批验证：改动路径门的 30 项定向测试、补充 localWhisper／VAD 回归、完整架构守卫、桌面选择器、typecheck、文档治理、工作流和 smoke evals（7/7）均通过。中英 Electron `--grep 'project material use: real media import qualification'` 两项通过，覆盖原件读取、静音播放、峰值／PCM、频谱、受控模型有声及无声片段和完整进程重开。CLI 四类资格与音轨起止静音探针通过。无新增用户界面或入口，本批不更换现有使用说明截图；新增入口仍在后续精稿确认范围内。
 
-## 下一批技术落位（精稿确认前只核对，不实施 UI）
+## 第四批落位（六张精稿已确认）
 
 - `DesktopProjectAssets.tsx`、`DesktopAssetCollection.tsx` 和 `desktopAssetDisplay.ts` 展示资格结果并按可用资料身份提供开稿。物理文件缺失／损坏仍沿 `AssetContentInfo.status` 诊断，不能仅凭一次历史探针状态开放开稿。
 - `DesktopManuscriptCreationDialog.tsx`、`useDesktopManuscriptCreationController.ts` 接预选资料 ID。控制器已接近上限，资料选择及入库协调须按职责拆分；复用 `DesktopAssetForm`、现有候选／回执，不重复实现原件发布。检查中取消需要主进程在途请求身份及 renderer 迟到结果护栏，不能只关闭弹窗。
-- 持久化按 ADR-0164 实现每稿唯一 `asset_id`，媒体 ID 从资料推导；不在 `manuscripts` 同时保存可独立变化的 `asset_id` 与 `media_id`。`projectCreation.ts`／`operationContract.ts`／`manuscriptMedia.ts` 管预览、校验和提交；写 DDL 前另行固定正式格式及人工合同，禁止继续沿格式 40 改结构。
+- 持久化按 ADR-0164 实现每稿唯一 `asset_id`，媒体 ID 从资料推导；不在 `manuscripts` 同时保存可独立变化的 `asset_id` 与 `media_id`。`projectCreation.ts`／`operationContract.ts`／`manuscriptMedia.ts` 管预览、校验和提交；正式格式 41 与人工合同按 ADR-0166 固定，不在格式 40 原地改结构。
 - 已发现真实消费者：`manuscripts.ts` 的读模型、`projectTranscription.ts`、`modelRuns.ts`、units／points／unitEdges／unitSplit／unitAutoSegment、`projectOverview.ts`、资料使用与文件持有、`manuscriptCreationHistory.ts` 和历史失效，以及 `projectExchange.ts` 的文稿闭包。读模型可保留派生 `mediaId`，写接口不可借任取同媒体的第一条资料来掩盖身份歧义。来源表自身的媒体引用仍按其领域合同保留。
 - 验证必须包括：同一原件两条不同资料记录分别开稿，重开后仍能区分真实所选资料；无效／软删资料拒绝写入；取消不创建稿件或转写源使用；预选状态不启动自动转写；回执重试、撤销／重做及项目包／日备份往返。现有稿换源仍执行已确认矩阵，不能因为新入口漏掉底层锁。
+
+
+本批复用现有候选、资料表单、回执、原件发布和音轨预览。创建表单只保存所选资料身份，浏览／导入协调移入共享媒体选择器，原创建控制器的导入和媒体列表代码移除。无录音稿选择同一个组件；返回的资格列表同时要求活动资料、ready 资格、媒体身份及当前文件存在，提交再核对实际字节。独立资料记录按实际 asset_id 反查，文件持有继续共享媒体检查。
+
+候选检查沿主进程按窗口／会话／请求身份取消；renderer 迟到结果回收并拒绝覆盖。资料表单原有结果未知、回执查证与草稿保留继续复用。新选择器及开稿运行截图仅存测试输出，不提升为正式教学图；现有工作区总览和句段拆合图不展示本次选择器，保留原图，正文与场景映射同步更新。
+
+
+第四批验证：`check:changed -- --base HEAD` 的 278 项定向测试通过；格式、候选取消和源身份另跑定向回归，`typecheck`、CSS 架构／可访问性／哈希基线、桌面选择器、完整架构守卫、文档治理与工作流通过，agent evals smoke 为 7/7。构建时门控的 projectFlowSeed 在常规 Vitest 中不执行，在每次桌面运行器中实际生成夹具并通过。
+
+本机 macOS arm64 Electron 的中英 `material source picker:` 两项通过：真实资料行开稿预选、独立资料共享原件、取消检查后的迟到结果、取消建稿、空稿选择／取消／确认、暗色 960／140% 与完整进程重开读回，并核对来源使用位置。`1b7 approved recording dialog and mixed alignment queue` 中英两项、`project material use: real media import qualification` 中英两项及 `importing the first recording requires` 一项通过。后者同时验证本机文件→检查→资料表单→选择器→配置开稿；修复单选状态等待异步预览和嵌套导入成功 toast 遮挡下一步按钮的问题，不靠强制点击或固定等待绕过。
+
+复现：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<本工作树FFmpeg> npm run test:e2e:desktop-project -- --grep 'material source picker:'`；旧网页集成夹具的三组回归去掉 Dashboard 夹具开关，并设置 `JIEYU_DESKTOP_FFMPEG_PATH` 和探针夹具所需的生成器路径。测试窗口隐藏，不抢焦点。Windows／其他打包平台、视频画面同步、同录音其他版本入口和词条用途不在本批验收范围。

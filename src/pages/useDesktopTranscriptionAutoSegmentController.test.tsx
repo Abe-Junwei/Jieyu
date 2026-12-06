@@ -21,6 +21,7 @@ const model: DesktopProjectRead = {
     {
       id: 'm',
       title: {},
+      assetId: 'source',
       mediaId: 'media',
       exportTimelineMode: null,
       tierRoles: {},

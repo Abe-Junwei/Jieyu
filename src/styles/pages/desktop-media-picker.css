@@ -1,0 +1,41 @@
+.desktop-media-picker:is(.panel-design-match) {
+  width: calc(600px * var(--ui-font-scale, 1));
+}
+.desktop-media-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.desktop-media-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+.desktop-media-option[data-selected='true'] {
+  background: var(--theme-accent-tint);
+}
+.desktop-media-option label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+.desktop-media-option label > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.desktop-media-option label > span > span {
+  color: var(--text-secondary);
+}
+.desktop-media-option .panel-button {
+  flex-shrink: 0;
+}
