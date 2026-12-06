@@ -369,7 +369,7 @@ export const enUSDictionary = {
   'app.workspace.empty': 'No transcripts yet',
   'app.workspace.noResults': 'No matching transcripts',
   'app.workspace.matches': '{matches}/{count} transcripts',
-  'app.workspace.createdOrder': 'Ordered by creation time',
+  'app.workspace.createdOrder': 'Ordered by recent activity',
   'app.workspace.loading': 'Loading project…',
   'app.workspace.loadFailed': 'Could not load project content. Confirmed content is kept.',
   'app.workspace.refresh': 'Refresh project',

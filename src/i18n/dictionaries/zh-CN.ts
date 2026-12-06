@@ -337,7 +337,7 @@ export const zhCNDictionary = {
   'app.workspace.empty': '还没有转写稿',
   'app.workspace.noResults': '没有匹配的转写稿',
   'app.workspace.matches': '{matches}/{count} 份转写稿',
-  'app.workspace.createdOrder': '按创建时间排列',
+  'app.workspace.createdOrder': '按最近活动排列',
   'app.workspace.loading': '正在读取项目…',
   'app.workspace.loadFailed': '项目内容读取失败，已确认的内容保留。',
   'app.workspace.refresh': '刷新项目',

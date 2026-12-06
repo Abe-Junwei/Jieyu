@@ -20,6 +20,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await stubFolderDialog(app, folder);
     await page.locator('main').getByRole('button', { name: 'Open project…', exact: true }).click();
     await expect(page.locator('.dashboard-item')).toHaveCount(2);
+    await expect(page.getByText('Ordered by recent activity', { exact: true })).toBeVisible();
     const session = await page.evaluate(async () => {
       const host = (
         window as unknown as {
