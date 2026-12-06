@@ -11,8 +11,9 @@ function decoder(stdout: Buffer, stderr: string, error: Error | null = null) {
 }
 const signal = () => new AbortController().signal;
 
-it('qualifies decoded audio using a finite container duration', async () => {
+it('qualifies decoded audio using a sample-counted endpoint rather than the rounded banner', async () => {
   decoder(Buffer.alloc(32000), '  Duration: 01:02:03.25, start: 0.000');
+  decoder(Buffer.alloc(32000), '');
   await expect(probeDesktopMedia('ffmpeg', 'video.mp4', signal())).resolves.toEqual({
     status: 'ready',
     durationSec: 3723.25,
@@ -77,4 +78,26 @@ it('discards a late result after cancellation', async () => {
   await expect(probeDesktopMedia('ffmpeg', 'a.wav', controller.signal)).rejects.toMatchObject({
     name: 'AbortError',
   });
+});
+
+it('keeps a 2.501-second source distinct from 2.500 seconds', async () => {
+  decoder(Buffer.alloc(32000), '  Duration: 00:00:02.50, start: 0.000');
+  decoder(Buffer.alloc(32032), '');
+  await expect(probeDesktopMedia('ffmpeg', 'precise.wav', signal())).resolves.toEqual({
+    status: 'ready',
+    durationSec: 2.501,
+  });
+  expect(run.mock.calls[1]?.[1]).toContain('1.500000');
+});
+
+it('keeps ordinary video import available when audio ends early, while refusing an unverified precise duration', async () => {
+  for (const requirePrecise of [false, true]) {
+    decoder(Buffer.alloc(32000), '  Duration: 00:00:03.00');
+    decoder(Buffer.alloc(0), '');
+    await expect(
+      probeDesktopMedia('ffmpeg', 'short-audio.mp4', signal(), requirePrecise),
+    ).resolves.toEqual(
+      requirePrecise ? { status: 'unknown-duration' } : { status: 'ready', durationSec: 3 },
+    );
+  }
 });

@@ -393,7 +393,7 @@ it('1b7 retired paragraph reordering refuses new writes without changing order',
   }
 });
 
-it('1b7 attaches and changes recordings with monotonic lifecycle, one undo, and rejects all hidden out-of-range points', () => {
+it('1b7 prevents detached time-lock bypass and restores source with monotonic history and hidden points', () => {
   const f = fixture();
   const unit = f.make(0, 3000, 'retained');
   const pointLayer = f.call('layers.create', {
@@ -418,36 +418,19 @@ it('1b7 attaches and changes recordings with monotonic lifecycle, one undo, and 
   }) as {
     id: string;
   };
-  const blocked = f.call('manuscripts.attachMediaPreview', {
-    id: f.manuscript.id,
-    assetId: assetFor(f.sessionId, short.id),
-  }) as { baseline: string; issues: { id: string }[] };
-  expect(blocked.issues.map((row) => row.id)).toEqual([point.id]);
+  // Detaching cannot bypass a recoverable-time lock. Its own history restores the known source.
   expect(() =>
-    f.call('manuscripts.attachMedia', {
+    f.call('manuscripts.attachMediaPreview', {
       id: f.manuscript.id,
       assetId: assetFor(f.sessionId, short.id),
-      baseline: blocked.baseline,
     }),
-  ).toThrow('does not contain');
+  ).toThrow('locked');
   expect(f.current()).toMatchObject({ mediaId: null, lifecycleGeneration: initial });
-  const preview = f.call('manuscripts.attachMediaPreview', {
-    id: f.manuscript.id,
-    assetId: assetFor(f.sessionId, f.media.id),
-  }) as { baseline: string; issues: unknown[] };
-  expect(preview.issues).toEqual([]);
-  const input = {
-    id: f.manuscript.id,
-    assetId: assetFor(f.sessionId, f.media.id),
-    baseline: preview.baseline,
-    operationId: 'attach-1',
-  };
-  f.call('manuscripts.attachMedia', input);
-  f.call('manuscripts.attachMedia', input);
-  expect(f.current()).toMatchObject({ mediaId: f.media.id, lifecycleGeneration: initial + 1 });
   f.call('units.undo', { manuscriptId: f.manuscript.id });
-  expect(f.current()).toMatchObject({ mediaId: null, lifecycleGeneration: initial + 2 });
+  expect(f.current()).toMatchObject({ mediaId: f.media.id, lifecycleGeneration: initial + 1 });
   f.call('units.redo', { manuscriptId: f.manuscript.id });
+  expect(f.current()).toMatchObject({ mediaId: null, lifecycleGeneration: initial + 2 });
+  f.call('units.undo', { manuscriptId: f.manuscript.id });
   expect(f.current()).toMatchObject({ mediaId: f.media.id, lifecycleGeneration: initial + 3 });
   expect(f.call('units.get', { id: unit.id })).toMatchObject({ startMs: 0, endMs: 3000 });
   expect(f.call('points.get', { id: point.id })).toMatchObject({ timeMs: 3500 });

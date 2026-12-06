@@ -36,8 +36,8 @@ depends_on:
 - [ ] 用有声 MP4、纯音频、无音轨视频和损坏文件跑三平台媒体探针。第一批覆盖视频的入库资格、波形与自动转写音轨，保留格式失败和未知结果证据。
 - [x] 实现资料行开稿预选，同资料多稿与相同字节不同资料记录的真实写后重开。取消后正文、时间、资料使用和自动转写状态都可核对。
 - [x] 补齐普通换源／锁因／版本明确确认／超容差拒绝／待核实／完成反馈及英文暗色 960／140% 八张候选精稿（217:681），已逐帧截图检查，设计对照与后续验证计划已写入。
-- [ ] 用户确认本组换源精稿，并确认容差内更短但时间越界的处理后接入；此前不实施本组桌面界面。
-- [ ] 接通普通换源和同录音其他版本独立入口。覆盖确认／取消、同字节切换、普通换源锁、容差边界、播放音轨、前后资料历史与撤销恢复。
+- [x] 用户确认本组最终顶栏布局及标准换源菜单并授权执行；容差内更短但已有或可恢复时间越界时拒绝替换，保留原时间。
+- [x] 接通普通换源和同录音其他版本独立入口。覆盖确认／取消、同字节切换、普通换源锁、容差边界、前后资料历史与撤销恢复；中英各三种写后进程重开通过。
 - [ ] 从稿件页添加和移除各类型附件；词条图片从库选或本机入库后插图，词条附件仅收非图。测试两处附件均按加入时间，图片可独立重排、撤销与重开读回。
 - [ ] 逐条清除用途备注、追加限制与通用关联编辑。删除拆分／合并的 `DesktopAssetAllocationFields`、`projectAssetAllocation.ts` 及对应输入、回执、词典键和测试；回归实际语段录音。
 - [ ] 核对使用位置编辑往返与按资料身份读回。换版本后旧资料留库，同时保留其他稿、附件与共享原件的使用和删除保护。
@@ -51,3 +51,11 @@ depends_on:
 - [ ] 运行 `npx vitest run src/db/desktop/schema.test.ts src/db/desktop/operationContract.test.ts src/db/desktop/projectAssetImport.test.ts src/db/desktop/attachments.test.ts src/db/desktop/projectExchange.test.ts src/db/desktop/projectExchangePayload.test.ts src/db/desktop/dailyBackup.test.ts`，加本片媒体锁与排序专项。
 - [ ] 运行 `npm run test:e2e:desktop-project -- --grep 'project material use|1d2 asset library UI|Dashboard browse'`，更新相关旧关联断言。中英文各做真实操作、保存、重开及使用位置定位；打包三平台核验有声视频。
 - [ ] 运行 `npm run check:docs-governance`，记录结果、截图命令与格式冻结证据。既有资料开关继续自用观察。
+
+## 本批执行证据：普通换源与同录音版本
+
+- 2026-12-06：最终精稿已执行。顶栏时间码右侧为媒体名与 FileHeadphone 图标，复用标准 ContextMenu；普通换源与明确确认的同录音版本共用选择器、回执和现有历史事务。成功反馈使用公共结果 Toast，不增常驻成功面板。
+- `npm run check:changed -- --base HEAD`：12 个测试文件、121 项通过，CSS architecture／a11y／手动核对后的哈希基线、桌面选择器通过。另运行 schema／项目包／日备份／导入组合 81 项通过；补齐原有日备份测试中格式 40 的旧路径断言为已冻结的格式 41，不改生产备份格式。
+- `npm run test:e2e:desktop-project -- --grep 'material source change:'`：6 项通过，中英文分别覆盖替换、撤销、重做后关闭全部 Electron 进程并重开读回；源资料身份及使用位置、正文和时间保持正确。覆盖同字节取消／提交、0.501 秒拒绝、0.500 秒明确勾选、960 暗色 140%、菜单键盘开关和焦点返回、Toast 整窗居中／底距 64 px。截图只留测试输出，未入 git。
+- `node --experimental-strip-types scripts/probe-desktop-media.mjs .tmp/desktop-ffmpeg/ffmpeg /opt/homebrew/bin/ffmpeg`：真实 WAV／有声视频／无音轨／坏文件及 2.499／2.500／2.501 秒精确端点通过，静音前后缀与音轨解码回归通过。源比较按 16 kHz 样本时钟，恰好 8000 样本为 0.5 秒，避免浮点减法拒绝合法边界。
+- `npm run typecheck`、完整 architecture guard、docs governance、workflow verify 和 smoke evals 7/7 通过。证据限本机 macOS；未把三平台打包、真实模型识别质量、视频同步画面及完整规格的附件后续任务标为完成。

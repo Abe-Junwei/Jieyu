@@ -52,6 +52,14 @@ try {
     if (result.status === 'ready') assert(Math.abs(result.durationSec - 1) <= 0.05);
     console.log(`${path.basename(file)}: ${JSON.stringify(result)}`);
   }
+  for (const duration of [2.499, 2.5, 2.501]) {
+    const precise = path.join(folder, `precise-${duration}.wav`);
+    generate(['-f', 'lavfi', '-i', `sine=frequency=440:sample_rate=16000:duration=${duration}`, '-c:a', 'pcm_s16le', precise]);
+    const result = await probeDesktopMedia(decoder, precise, new AbortController().signal);
+    assert.equal(result.status, 'ready');
+    assert(Math.abs(result.durationSec - duration) < 0.0001, `${duration}: ${JSON.stringify(result)}`);
+    console.log(`precise duration ${duration}: ${result.durationSec}`);
+  }
   const delayed = path.join(folder, 'delayed-audio.mp4');
   generate([
     '-f',

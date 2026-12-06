@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -22,6 +22,11 @@ export function DesktopMediaPicker(props: {
   frozen: boolean;
   canConfirm: boolean;
   error: string;
+  title?: string;
+  confirmLabel?: string;
+  children?: ReactNode;
+  sourceHash?: string;
+  excludedAssetId?: string;
 }) {
   const locale = useLocale();
   const { onSelect } = props;
@@ -35,14 +40,19 @@ export function DesktopMediaPicker(props: {
     setImported(null);
   }, [imported, model.catalog.data, onSelect]);
   const disabled = props.busy || props.frozen;
-  const items = model.items.filter(transcriptionAssetAvailable);
+  const items = model.items.filter(
+    (item) =>
+      transcriptionAssetAvailable(item) &&
+      item.asset.id !== props.excludedAssetId &&
+      (!props.sourceHash || item.content.sha256 === props.sourceHash),
+  );
   return (
     <>
       <ModalPanel
         {...assetDialogClasses}
         className="desktop-creation-dialog desktop-media-picker"
         isOpen={!model.candidate && !model.choosing && !preview}
-        title={t(locale, 'app.material.choose')}
+        title={props.title ?? t(locale, 'app.material.choose')}
         closeLabel={t(locale, 'app.dashboard.close')}
         closeDisabled={disabled}
         onClose={props.onClose}
@@ -56,12 +66,12 @@ export function DesktopMediaPicker(props: {
               disabled={props.busy || !props.canConfirm}
               onClick={props.onConfirm}
             >
-              {t(locale, 'app.material.use')}
+              {props.confirmLabel ?? t(locale, 'app.material.use')}
             </PanelButton>
           </>
         }
       >
-        <p>{t(locale, 'app.material.availableHint')}</p>
+        {props.children ?? <p>{t(locale, 'app.material.availableHint')}</p>}
         <input
           type="search"
           autoFocus

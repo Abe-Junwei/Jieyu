@@ -205,6 +205,8 @@ export interface AssetCatalogItem {
     mimeType: string;
     byteSize: number | null;
     durationSec: number | null;
+    /** Stored media digest for candidate filtering; opening and committing verify actual bytes. */
+    sha256?: string;
   };
 }
 /** Listing checks file presence only; opening a preview verifies the full digest. */
@@ -221,6 +223,7 @@ export function readAssetCatalog(
       mimeType: file.mimeType,
       byteSize: null,
       durationSec: file.durationSec,
+      ...(file.file.kind === 'media' ? { sha256: file.sha256 } : {}),
     };
     if (file.ready) {
       try {

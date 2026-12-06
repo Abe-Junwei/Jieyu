@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
+import { DESKTOP_MEDIA_PROBE_SAMPLE_RATE } from '../src/desktop/transcriptionAudio.js';
 import type { DesktopMediaProbe } from '../src/desktop/mediaQualification';
 export type { DesktopMediaProbe } from '../src/desktop/mediaQualification';
 
@@ -10,41 +11,47 @@ export async function probeDesktopMedia(
   command: string | null,
   file: string,
   signal: AbortSignal,
+  requirePreciseDuration = false,
 ): Promise<DesktopMediaProbe> {
   signal.throwIfAborted();
   if (command === null) return { status: 'unavailable' };
   try {
-    const { stdout, stderr } = await run(
-      command,
-      [
-        '-nostdin',
-        '-hide_banner',
-        '-v',
-        'info',
-        '-xerror',
-        '-protocol_whitelist',
-        'file,pipe',
-        '-format_whitelist',
-        'wav,mp3,mov,aac,flac,ogg,aiff,caf',
-        '-i',
-        file,
-        '-map',
-        '0:a:0',
-        '-vn',
-        '-sn',
-        '-dn',
-        '-t',
-        '1',
-        '-ac',
-        '1',
-        '-ar',
-        '16000',
-        '-f',
-        's16le',
-        'pipe:1',
-      ],
-      { encoding: 'buffer', maxBuffer: 128 * 1024, timeout: 15_000, windowsHide: true, signal },
-    );
+    const decode = (start?: number) =>
+      run(
+        command,
+        [
+          '-nostdin',
+          '-hide_banner',
+          '-v',
+          'info',
+          '-xerror',
+          '-protocol_whitelist',
+          'file,pipe',
+          '-format_whitelist',
+          'wav,mp3,mov,aac,flac,ogg,aiff,caf',
+          ...(start === undefined ? [] : ['-ss', start.toFixed(6)]),
+          '-i',
+          file,
+          '-map',
+          '0:a:0',
+          '-vn',
+          '-sn',
+          '-dn',
+          '-t',
+          start === undefined ? '1' : '2',
+          '-ac',
+          '1',
+          '-ar',
+          String(DESKTOP_MEDIA_PROBE_SAMPLE_RATE),
+          '-af',
+          'aresample=async=1:first_pts=0',
+          '-f',
+          's16le',
+          'pipe:1',
+        ],
+        { encoding: 'buffer', maxBuffer: 128 * 1024, timeout: 15_000, windowsHide: true, signal },
+      );
+    const { stdout, stderr } = await decode();
     signal.throwIfAborted();
     if (stdout.length === 0 || stdout.length % 2 !== 0) return { status: 'unsupported-or-damaged' };
     // FFmpeg is pinned; keep its bounded metadata parser covered by real-binary probes.
@@ -52,9 +59,22 @@ export async function probeDesktopMedia(
     const seconds = duration
       ? Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3])
       : NaN;
-    return Number.isFinite(seconds) && seconds > 0
-      ? { status: 'ready', durationSec: seconds }
-      : { status: 'unknown-duration' };
+    if (!Number.isFinite(seconds) || seconds <= 0) return { status: 'unknown-duration' };
+    // The banner rounds to centiseconds. Decode the bounded tail at a known seek position
+    // and count PCM samples, retaining leading silence on the media time axis.
+    const start = Math.max(0, seconds - 1);
+    const tail = await decode(start);
+    signal.throwIfAborted();
+    if (
+      tail.stdout.length === 0 ||
+      tail.stdout.length % 2 !== 0 ||
+      tail.stdout.length >= DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 4
+    )
+      return requirePreciseDuration
+        ? { status: 'unknown-duration' }
+        : { status: 'ready', durationSec: seconds };
+    const exact = start + tail.stdout.length / (DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2);
+    return { status: 'ready', durationSec: exact };
   } catch (error) {
     signal.throwIfAborted();
     const failure = error as NodeJS.ErrnoException & { stderr?: Buffer; killed?: boolean };

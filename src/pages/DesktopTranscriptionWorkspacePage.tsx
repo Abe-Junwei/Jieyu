@@ -398,6 +398,9 @@ function DesktopTranscriptionWorkspace() {
     sessionId: read.sessionId,
     manuscriptId: read.model?.manuscriptId ?? null,
     host,
+    model: read.model,
+    view: visible,
+    restoreFullView: filter.clearForStructure,
     refresh: read.refresh,
     leave: filter.leaveRef.current,
   });
@@ -468,8 +471,9 @@ function DesktopTranscriptionWorkspace() {
       ) : null}
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
-          {featureFlags.desktopProjectAssetsV1Enabled &&
-            selection.selectedUnitId && <DesktopUnitAssetLink unitId={selection.selectedUnitId} />}
+          {featureFlags.desktopProjectAssetsV1Enabled && selection.selectedUnitId && (
+            <DesktopUnitAssetLink unitId={selection.selectedUnitId} />
+          )}
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           {hasAudio ? (
@@ -480,6 +484,7 @@ function DesktopTranscriptionWorkspace() {
               playback={playback}
               compact={layerView.compact}
               onToggleCompact={paired ? undefined : layerView.toggleCompact}
+              sourceControl={recordingAttach.sourceControl}
               actions={untimed.controls}
               followSlot={paired ? setFollowHost : undefined}
             />

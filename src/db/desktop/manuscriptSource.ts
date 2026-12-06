@@ -1,14 +1,14 @@
 import type Database from 'better-sqlite3';
 import { assertAssetFileReady } from './projectAssetReferences';
 import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
-import { readHistory, manuscriptScope } from './sessionHistory';
+import { manuscriptSourceTimes } from './manuscriptSourceTimes';
 type Db = InstanceType<typeof Database>;
 
 /** Only the selected record is authoritative; mediaId is a playback projection. */
 export function manuscriptSource(db: Db, assetId: string, folder?: string) {
   const source = db
     .prepare(
-      `SELECT a.id AS assetId,m.id AS mediaId,m.duration,m.sha256,m.relpath,a.metadata_revision AS revision,a.lifecycle_generation AS generation
+      `SELECT a.id AS assetId,a.display_name AS displayName,m.id AS mediaId,m.duration,m.sha256,m.relpath,a.metadata_revision AS revision,a.lifecycle_generation AS generation
     FROM project_assets a JOIN media m ON m.id=a.media_id
     WHERE a.id=? AND a.deleted_at IS NULL AND a.media_qualification_status='ready'
       AND m.deleted_at IS NULL AND m.duration>0`,
@@ -16,6 +16,7 @@ export function manuscriptSource(db: Db, assetId: string, folder?: string) {
     .get(assetId) as
     | {
         assetId: string;
+        displayName: string;
         mediaId: string;
         duration: number;
         revision: number;
@@ -53,65 +54,43 @@ export function resolveManuscriptSource(
   return manuscriptSource(db, rows[0]!.id).assetId;
 }
 
-function containsTime(value: unknown): boolean {
-  if (value === null || typeof value !== 'object') return false;
-  return Object.entries(value).some(
-    ([key, item]) =>
-      ([
-        'startMs',
-        'endMs',
-        'timeMs',
-        'start_ms',
-        'end_ms',
-        'time_ms',
-        'time',
-        'from',
-        'to',
-      ].includes(key) &&
-        typeof item === 'number') ||
-      containsTime(item),
-  );
-}
-/** Recoverable soft-deleted layers are included; display placement is never a time. */
+/** Recoverable time evidence includes soft-deleted layers and both history stacks. */
 export function manuscriptSourceLocked(db: Db, id: string): boolean {
-  if (
-    db
+  return manuscriptSourceTimes(db, id).locked;
+}
+
+/** Refresh duration facts for unchanged, verified files; never retarget a manuscript or its annotations. */
+export function refreshSourceDurations(
+  db: Db,
+  folder: string,
+  manuscript: { id: string; assetId: string | null; lifecycleGeneration: number },
+  facts: { source: ReturnType<typeof manuscriptSource>; durationSec: number }[],
+): void {
+  db.transaction(() => {
+    const current = db
       .prepare(
-        `SELECT 1 FROM units u JOIN layers l ON l.id=u.layer_id
-      WHERE l.manuscript_id=? AND u.start_ms IS NOT NULL
-      UNION ALL SELECT 1 FROM points p JOIN layers l ON l.id=p.layer_id WHERE l.manuscript_id=? LIMIT 1`,
+        'SELECT asset_id AS assetId,lifecycle_generation AS generation FROM manuscripts WHERE id=? AND deleted_at IS NULL',
       )
-      .get(id, id) !== undefined
-  )
-    return true;
-  for (const books of readHistory().books.values()) {
-    const book = books.get(manuscriptScope(id));
+      .get(manuscript.id) as { assetId: string | null; generation: number } | undefined;
     if (
-      book &&
-      [...book.undo, ...book.redo].some(
-        (frame) =>
-          [
-            'clearAlignment',
-            'assignTime',
-            'create',
-            'delete',
-            'deleteMany',
-            'createUntimed',
-            'saveAndNext',
-            'split',
-            'merge',
-            'autoSegment',
-            'retime',
-            'edge',
-            'boundary',
-            'span',
-            'pointCreate',
-            'pointDelete',
-            'pointMove',
-          ].includes(frame.edit.kind) && containsTime(frame.edit.undo),
-      )
+      !current ||
+      current.assetId !== manuscript.assetId ||
+      current.generation !== manuscript.lifecycleGeneration
     )
-      return true;
-  }
-  return false;
+      throw new Error('transcription source probe is stale');
+    for (const fact of facts) {
+      if (
+        !Number.isFinite(fact.durationSec) ||
+        fact.durationSec <= 0 ||
+        JSON.stringify(manuscriptSource(db, fact.source.assetId, folder)) !==
+          JSON.stringify(fact.source)
+      )
+        throw new Error('transcription source probe is stale');
+    }
+    for (const fact of facts)
+      db.prepare('UPDATE media SET duration=? WHERE id=?').run(
+        fact.durationSec,
+        fact.source.mediaId,
+      );
+  })();
 }

@@ -1,3 +1,5 @@
+export const DESKTOP_MEDIA_PROBE_SAMPLE_RATE: 16000;
+
 export function pcmWav(bytes: Buffer): {
   sampleRate: number;
   channels: number;

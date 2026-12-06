@@ -1,4 +1,7 @@
-import { manuscriptSource, manuscriptSourceLocked } from './manuscriptSource';
+import { manuscriptSource } from './manuscriptSource';
+import { manuscriptSourceTimes } from './manuscriptSourceTimes';
+import { dirname } from 'node:path';
+import { DESKTOP_MEDIA_PROBE_SAMPLE_RATE } from '../../desktop/transcriptionAudio.js';
 import { assertAssetFileReady } from './projectAssetReferences';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -120,7 +123,9 @@ export function redoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
   return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
 }
 
+export type MediaAttachIntent = 'ordinary' | 'sameRecordingVersion';
 export interface AttachMediaUndo {
+  intent?: MediaAttachIntent;
   manuscriptId: string;
   beforeAssetId: string | null;
   afterAssetId: string;
@@ -134,17 +139,31 @@ export interface MediaBoundsIssue {
   startMs: number;
   endMs: number;
 }
-export function previewAttachMedia(db: Db, id: string, assetId: string) {
+export function previewAttachMedia(
+  db: Db,
+  id: string,
+  assetId: string,
+  intent: MediaAttachIntent = 'ordinary',
+  folder?: string,
+) {
   const current = getManuscript(db, id);
   if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
   assertIdle(db, id);
-  const source = manuscriptSource(db, assetId);
+  const source = manuscriptSource(db, assetId, folder);
   const mediaId = source.mediaId;
-  if (current.assetId !== null && manuscriptSourceLocked(db, id)) {
-    const before = manuscriptSource(db, current.assetId);
-    if (before.sha256 !== source.sha256)
-      throw new Error('manuscript transcription source is locked');
-  }
+  const times = manuscriptSourceTimes(db, id);
+  const before = current.assetId === null ? null : manuscriptSource(db, current.assetId, folder);
+  // Compare on the probe's sample clock: exactly 8000 samples is 0.5 s, without floating subtraction drift.
+  const differenceSeconds =
+    before === null
+      ? null
+      : (Math.round(source.duration * DESKTOP_MEDIA_PROBE_SAMPLE_RATE) -
+          Math.round(before.duration * DESKTOP_MEDIA_PROBE_SAMPLE_RATE)) /
+        DESKTOP_MEDIA_PROBE_SAMPLE_RATE;
+  if (intent === 'sameRecordingVersion' && before === null)
+    throw new Error('original transcription source is unavailable');
+  if (intent === 'ordinary' && times.locked && (!before || before.sha256 !== source.sha256))
+    throw new Error('manuscript transcription source is locked');
   const media = source;
   const durationMs = secToMs(media.duration);
   const units = db
@@ -179,13 +198,26 @@ export function previewAttachMedia(db: Db, id: string, assetId: string) {
     assetId,
     durationMs,
     issues,
+    intent,
+    before,
+    source,
+    times,
+    differenceSeconds,
+    toleranceExceeded:
+      intent === 'sameRecordingVersion' &&
+      differenceSeconds !== null &&
+      Math.abs(differenceSeconds) > 0.5,
+    recoverableOutside: times.minMs !== null && (times.minMs < 0 || times.maxMs! > durationMs),
     baseline: createHash('sha256')
       .update(
         JSON.stringify([
           current.assetId,
           current.mediaId,
           current.lifecycleGeneration,
+          before,
           source,
+          intent,
+          times,
           mediaId,
           durationMs,
           units,
@@ -195,11 +227,23 @@ export function previewAttachMedia(db: Db, id: string, assetId: string) {
       .digest('hex'),
   };
 }
-export function attachManuscriptMedia(db: Db, id: string, assetId: string, baseline: string) {
+export function attachManuscriptMedia(
+  db: Db,
+  id: string,
+  assetId: string,
+  baseline: string,
+  intent: MediaAttachIntent = 'ordinary',
+  confirmed = false,
+  folder?: string,
+) {
   return db.transaction(() => {
-    const preview = previewAttachMedia(db, id, assetId);
+    if (intent === 'sameRecordingVersion' && !confirmed)
+      throw new Error('same recording confirmation is required');
+    const preview = previewAttachMedia(db, id, assetId, intent, folder);
     if (preview.baseline !== baseline) throw new Error('manuscript media preview is stale');
-    if (preview.issues.length > 0)
+    if (preview.toleranceExceeded)
+      throw new Error('recording duration difference exceeds tolerance');
+    if (preview.issues.length > 0 || preview.recoverableOutside)
       throw new Error('recording does not contain all unit and point times');
     const before = getManuscript(db, id)!;
     const mediaId = preview.mediaId;
@@ -213,6 +257,7 @@ export function attachManuscriptMedia(db: Db, id: string, assetId: string, basel
     return {
       manuscript,
       undo: {
+        intent,
         manuscriptId: id,
         beforeAssetId: before.assetId,
         afterAssetId: assetId,
@@ -230,7 +275,18 @@ export function replayAttachMedia(db: Db, undo: AttachMediaUndo, redo: boolean):
       throw new Error('manuscript attach undo is stale');
     const target = redo ? undo.afterAssetId : undo.beforeAssetId;
     if (target === null) return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
-    const preview = previewAttachMedia(db, undo.manuscriptId, target);
-    return attachManuscriptMedia(db, undo.manuscriptId, target, preview.baseline).manuscript;
+    const intent = undo.intent ?? 'ordinary';
+    const file = (db.prepare('PRAGMA database_list').get() as { file: string }).file;
+    const folder = file.length > 0 ? dirname(file) : undefined;
+    const preview = previewAttachMedia(db, undo.manuscriptId, target, intent, folder);
+    return attachManuscriptMedia(
+      db,
+      undo.manuscriptId,
+      target,
+      preview.baseline,
+      intent,
+      true,
+      folder,
+    ).manuscript;
   })();
 }

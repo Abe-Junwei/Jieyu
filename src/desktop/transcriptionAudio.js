@@ -1,3 +1,6 @@
+/** Shared PCM clock for bounded media probes and version-duration comparisons. */
+export const DESKTOP_MEDIA_PROBE_SAMPLE_RATE = 16000;
+
 /** Parse PCM16 RIFF chunks; desktop codec conversion lives in electron/mediaAudioDecode.ts. */
 export function pcmWav(bytes) {
   if (

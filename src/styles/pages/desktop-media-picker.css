@@ -39,3 +39,35 @@
 .desktop-media-option .panel-button {
   flex-shrink: 0;
 }
+
+.desktop-tx-source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.desktop-tx-source-name {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desktop-source-comparison {
+  padding: var(--space-4);
+  background: var(--surface-canvas);
+}
+.desktop-source-affirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.desktop-media-picker:is(.panel-design-match) .creation-dialog-body > * {
+  flex-shrink: 0;
+}
+.desktop-media-picker:is(.panel-design-match) .creation-dialog-body > .panel-button {
+  align-self: flex-start;
+}
+.desktop-media-picker:is(.panel-design-match) .panel-button {
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+}

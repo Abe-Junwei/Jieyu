@@ -50,6 +50,8 @@ import {
   writeProjectLibraryMarker,
 } from '@sqlite-host';
 import { callDesktopSession } from '../src/db/desktop/desktopCall';
+import { desktopOperations } from '../src/db/desktop/operationContract';
+import { refreshVersionDurations } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
 import { listDailyBackupDays, restoreDailyBackup } from '../src/db/desktop/dailyBackup';
 import {
@@ -668,10 +670,14 @@ function registerIpc(ffmpeg: string | null): void {
   });
 
   registerProjectAssetIpc(ffmpeg);
-  ipcMain.handle('desktop:call', (event, sessionId: unknown, method: unknown, args: unknown) => {
+  ipcMain.handle('desktop:call', async (event, sessionId: unknown, method: unknown, args: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof method !== 'string' || method.length === 0) throw new Error('empty desktop call');
     trackAssetWindow(event.sender);
+    if ((method === 'manuscripts.attachMediaPreview' || method === 'manuscripts.attachMedia') && args && typeof args === 'object' && 'intent' in args && args.intent === 'sameRecordingVersion') {
+      const input = desktopOperations[method].check(args as Record<string, unknown>);
+      await refreshVersionDurations(sessionId, input.id, input.assetId, ffmpeg);
+    }
     return callDesktopSession(
       sessionId, method, args, trashFile, event.sender.id,
       () => !event.sender.isDestroyed(),

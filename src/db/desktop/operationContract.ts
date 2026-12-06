@@ -217,6 +217,11 @@ function spec<U extends UndoPolicy, I, O>(
   };
 }
 
+function mediaAttachIntent(value: unknown): 'sameRecordingVersion' {
+  if (value !== 'sameRecordingVersion') throw new Error('unsupported media attach intent');
+  return value;
+}
+
 function knownKeys(input: Record<string, unknown>, allowed: readonly string[]): void {
   for (const key of Object.keys(input)) {
     if (!allowed.includes(key)) throw new Error(`desktop call field ${key} is not supported`);
@@ -3040,25 +3045,40 @@ export const desktopOperations = {
   }),
   'manuscripts.attachMediaPreview': spec<
     'keep',
-    { id: string; assetId: string },
+    { id: string; assetId: string; intent?: 'sameRecordingVersion' },
     ReturnType<typeof previewAttachMedia>
   >('keep', (input) => {
-    knownKeys(input, ['id', 'assetId']);
+    knownKeys(input, ['id', 'assetId', 'intent']);
     return {
       id: requiredString(input.id, 'id'),
       assetId: requiredString(input.assetId, 'assetId'),
+      ...(input.intent === undefined ? {} : { intent: mediaAttachIntent(input.intent) }),
     };
   }),
   'manuscripts.attachMedia': spec<
     'keep',
-    { id: string; assetId: string; baseline: string; operationId?: string },
+    {
+      id: string;
+      assetId: string;
+      baseline: string;
+      operationId?: string;
+      intent?: 'sameRecordingVersion';
+      confirmed?: boolean;
+    },
     Manuscript
   >('keep', (input) => {
-    knownKeys(input, ['id', 'assetId', 'baseline', 'operationId']);
+    knownKeys(input, ['id', 'assetId', 'baseline', 'operationId', 'intent', 'confirmed']);
+    const intent = input.intent === undefined ? undefined : mediaAttachIntent(input.intent);
+    const confirmed =
+      input.confirmed === undefined ? undefined : requiredFlag(input.confirmed, 'confirmed');
+    if (intent === 'sameRecordingVersion' && confirmed !== true)
+      throw new Error('same recording confirmation is required');
     return {
       id: requiredString(input.id, 'id'),
       assetId: requiredString(input.assetId, 'assetId'),
       baseline: requiredString(input.baseline, 'baseline'),
+      ...(intent === undefined ? {} : { intent }),
+      ...(confirmed === undefined ? {} : { confirmed }),
       ...editOperationId(input),
     };
   }),

@@ -296,6 +296,7 @@ export function DesktopPlaybackControls({
   compact,
   onToggleCompact,
   actions,
+  sourceControl,
   followSlot,
   noAudio = false,
   read,
@@ -306,6 +307,7 @@ export function DesktopPlaybackControls({
   compact: boolean;
   onToggleCompact: (() => void) | undefined;
   actions?: ReactNode;
+  sourceControl?: ReactNode;
   followSlot?: React.RefCallback<HTMLSpanElement> | undefined;
   noAudio?: boolean;
 }) {
@@ -416,6 +418,7 @@ export function DesktopPlaybackControls({
       ) : (
         <PlaybackReadout duration={playback.duration} noAudio={false} />
       )}
+      {sourceControl}
       {playback.peakOverview && playback.loadError != null ? (
         <span role="alert">{t(locale, 'app.desktopTranscription.peakOverviewFailed')}</span>
       ) : null}

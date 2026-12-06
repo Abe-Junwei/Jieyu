@@ -159,6 +159,41 @@ export const enUSDictionary = {
   'app.assets.qualification.keep':
     'You can keep this file as a project asset, but cannot use it as transcription media.',
   'app.assets.createManuscript': 'Create manuscript from this asset…',
+  'app.material.durationUnavailable':
+    'The exact media duration could not be verified. Check the media or choose another asset before replacing the version.',
+  'app.material.change': 'Change transcription media',
+  'app.material.changeMenu': 'Change transcription media…',
+  'app.material.versionMenu': 'Replace recording version…',
+  'app.material.versionTitle': 'Replace with another version of the same recording',
+  'app.material.verify': 'Verify media change',
+  'app.material.verifyAction': 'Verify result',
+  'app.material.replace': 'Replace version',
+  'app.material.seconds': '{value} s',
+  'app.material.current': 'Current: {name} · {duration}',
+  'app.material.before': 'Before submission: {name} · {duration}',
+  'app.material.replacement': 'Selected: {name} · {duration}',
+  'app.material.difference': 'Duration difference: {value}',
+  'app.material.unknown':
+    'It is not yet clear whether the media was changed. Your selection is kept. Verify the result before making another change.',
+  'app.material.rechoose': 'Choose another asset…',
+  'app.material.toleranceError':
+    'The duration difference exceeds 0.5 seconds. Choose another asset.',
+  'app.material.boundsError':
+    'The replacement does not contain all existing or recoverable time annotations. The source and annotations are unchanged.',
+  'app.material.toleranceHint':
+    'Allowed duration difference: at most 0.5 seconds. Similar duration alone does not prove this is the same recording.',
+  'app.material.affirmation':
+    'I confirm these files are the same recording. Existing time annotations will be kept.',
+  'app.material.preserve':
+    'Text, segments and time annotations stay unchanged. The original asset remains in the project.',
+  'app.material.replaced': 'Version replaced. Existing time annotations are unchanged.',
+  'app.material.changed': 'Transcription media changed.',
+  'app.material.continue': 'Continue',
+  'app.material.untimedHint':
+    'This manuscript has only untimed segments. You may select another audio source. Text is kept and transcription will not start automatically.',
+  'app.material.deletedLock': 'Reason: deleted layers still contain recoverable time annotations.',
+  'app.material.savedLock': 'Reason: the manuscript contains time annotations.',
+  'app.material.historyLock': 'Reason: undo or redo can still restore time annotations.',
   'app.material.sourceLabel': 'Transcription media',
   'app.material.locked':
     'This transcript has recoverable times. Its source can only switch to a byte-identical asset through this action.',

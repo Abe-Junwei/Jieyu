@@ -1,0 +1,102 @@
+import type Database from 'better-sqlite3';
+import type { SessionEdit } from './sessionEdit';
+import type { RemovedUnit } from './unitSpan';
+import { manuscriptScope, readHistory } from './sessionHistory';
+type Db = InstanceType<typeof Database>;
+
+/** Read typed temporal payloads only: sort positions, drafts and audio durations are not annotations. */
+function historyTimes(db: Db, edit: SessionEdit): (number | null)[] {
+  const tree = (rows: RemovedUnit[]) => rows.flatMap(({ unit }) => [unit.start_ms, unit.end_ms]);
+  switch (edit.kind) {
+    case 'create':
+    case 'delete':
+      return tree([edit.undo.tree]);
+    case 'deleteMany':
+    case 'autoSegment':
+    case 'createUntimed':
+      return tree(edit.undo.trees);
+    case 'saveAndNext':
+      return tree(edit.undo.created.trees);
+    case 'assignTime':
+      return [edit.undo.startMs, edit.undo.endMs];
+    case 'clearAlignment':
+      return edit.undo.before.flatMap((r) => [r.startMs, r.endMs]);
+    case 'split':
+      return [
+        ...tree(edit.undo.removed),
+        ...(edit.undo.clearedAlignment?.before.flatMap((r) => [r.startMs, r.endMs]) ?? []),
+      ];
+    case 'merge':
+      return [
+        ...tree(edit.undo.sources),
+        ...(edit.undo.clearedTimes?.flatMap((r) => [r.startMs, r.endMs]) ?? []),
+      ];
+    case 'retime':
+      return [
+        ...edit.undo.units.flatMap((r) => [
+          r.startMs,
+          r.endMs,
+          Math.round(r.startMs * edit.scale + edit.offsetMs),
+          Math.round(r.endMs * edit.scale + edit.offsetMs),
+        ]),
+        ...edit.undo.points.flatMap((r) => [
+          r.timeMs,
+          Math.round(r.timeMs * edit.scale + edit.offsetMs),
+        ]),
+      ];
+    case 'edge':
+      return [
+        edit.undo.from,
+        edit.undo.to,
+        ...(edit.undo.followers?.flatMap((r) => [r.fromStart, r.fromEnd, r.toStart, r.toEnd]) ??
+          []),
+      ];
+    case 'boundary':
+      return [edit.undo.from, edit.undo.to, edit.undo.leftStart, edit.undo.rightEnd];
+    case 'span': {
+      const row = db
+        .prepare('SELECT end_ms-start_ms AS span FROM units WHERE id=?')
+        .get(edit.undo.unitId) as { span: number | null } | undefined;
+      return [
+        edit.undo.fromStart,
+        edit.undo.fromStart + edit.undo.delta,
+        ...(row?.span == null
+          ? []
+          : [edit.undo.fromStart + row.span, edit.undo.fromStart + row.span + edit.undo.delta]),
+      ];
+    }
+    case 'pointCreate':
+    case 'pointDelete':
+      return [edit.undo.point.timeMs];
+    case 'pointMove':
+      return [edit.undo.before.timeMs, edit.undo.after.timeMs];
+    default:
+      return [];
+  }
+}
+export function manuscriptSourceTimes(db: Db, id: string) {
+  const rows = db
+    .prepare(
+      `SELECT u.start_ms AS start,u.end_ms AS end,l.deleted_at AS deleted FROM units u JOIN layers l ON l.id=u.layer_id WHERE l.manuscript_id=?
+    UNION ALL SELECT p.time_ms,p.time_ms,l.deleted_at FROM points p JOIN layers l ON l.id=p.layer_id WHERE l.manuscript_id=?`,
+    )
+    .all(id, id) as { start: number | null; end: number | null; deleted: string | null }[];
+  const history = [...readHistory().books.values()]
+    .flatMap((books) => {
+      const book = books.get(manuscriptScope(id));
+      return book
+        ? [...book.undo, ...book.redo].flatMap((frame) => historyTimes(db, frame.edit))
+        : [];
+    })
+    .filter((n): n is number => n !== null);
+  const saved = rows.flatMap((r) => [r.start, r.end]).filter((n): n is number => n !== null);
+  const times = [...saved, ...history];
+  return {
+    locked: times.length > 0,
+    minMs: times.length > 0 ? times.reduce((min, n) => Math.min(min, n), Infinity) : null,
+    maxMs: times.length > 0 ? times.reduce((max, n) => Math.max(max, n), -Infinity) : null,
+    saved: saved.length > 0,
+    deleted: rows.some((r) => r.deleted !== null && (r.start !== null || r.end !== null)),
+    history: history.length > 0,
+  };
+}

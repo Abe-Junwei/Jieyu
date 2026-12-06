@@ -275,3 +275,204 @@ it('keeps the source lock for recoverable soft-deleted layers after reopening', 
     }),
   ).toThrow('locked');
 });
+
+function versionFixture(duration = 5.5) {
+  const f = fixture();
+  f.db.prepare('UPDATE media SET duration=? WHERE id=?').run(duration, f.b.mediaId);
+  const manuscript = f.make(f.a.assetId);
+  const layer = call(f.sessionId, 'layers.create', {
+    manuscriptId: manuscript.id,
+    key: 'tx',
+    name: { und: 'Text' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+  }) as { id: string };
+  const unit = call(f.sessionId, 'units.create', {
+    layerId: layer.id,
+    startMs: 100,
+    endMs: 5000,
+    text: 'retained annotation',
+  }) as { id: string };
+  const preview = () =>
+    call(f.sessionId, 'manuscripts.attachMediaPreview', {
+      id: manuscript.id,
+      assetId: f.b.assetId,
+      intent: 'sameRecordingVersion',
+    }) as { baseline: string; toleranceExceeded: boolean; recoverableOutside: boolean };
+  const submit = (baseline: string, extra = {}) =>
+    call(f.sessionId, 'manuscripts.attachMedia', {
+      id: manuscript.id,
+      assetId: f.b.assetId,
+      intent: 'sameRecordingVersion',
+      confirmed: true,
+      baseline,
+      ...extra,
+    });
+  return { ...f, manuscript, layer, unit, preview, submit };
+}
+it.each([5.499, 5.5, 4.501, 4.5])(
+  'keeps precise duration tolerance for %s seconds and rejects any recoverable bounds loss',
+  (duration) => {
+    const f = versionFixture(duration),
+      p = f.preview();
+    expect(p.toleranceExceeded).toBe(false);
+    if (duration < 5) {
+      expect(p.recoverableOutside).toBe(true);
+      expect(() => f.submit(p.baseline)).toThrow('times');
+    } else {
+      f.submit(p.baseline);
+      expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.b.assetId);
+    }
+  },
+);
+it.each([5.501, 4.499])(
+  'rejects duration outside tolerance (%s) without changing source or text',
+  (duration) => {
+    const f = versionFixture(duration),
+      p = f.preview();
+    expect(p.toleranceExceeded).toBe(true);
+    expect(() => f.submit(p.baseline)).toThrow('tolerance');
+    expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
+    expect(call(f.sessionId, 'units.get', { id: f.unit.id })).toMatchObject({
+      startMs: 100,
+      endMs: 5000,
+      text: 'retained annotation',
+    });
+  },
+);
+it('requires explicit version intent and affirmation, then restores source identity and uses on undo, redo and reopen', () => {
+  const f = versionFixture();
+  expect(() => f.attach(f.manuscript.id, f.b.assetId)).toThrow('locked');
+  const p = f.preview();
+  expect(() => f.submit(p.baseline, { confirmed: false })).toThrow('confirmation');
+  f.submit(p.baseline, { operationId: 'version-once' });
+  f.submit(p.baseline, { operationId: 'version-once' });
+  expect(
+    readAssetUses(f.db, f.a.assetId).entries.filter((x) => x.origin === 'recording'),
+  ).toHaveLength(0);
+  expect(
+    readAssetUses(f.db, f.b.assetId)
+      .entries.filter((x) => x.origin === 'recording')
+      .map((x) => x.id),
+  ).toEqual([f.manuscript.id]);
+  call(f.sessionId, 'units.undo', { manuscriptId: f.manuscript.id });
+  expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
+  call(f.sessionId, 'units.redo', { manuscriptId: f.manuscript.id });
+  expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.b.assetId);
+  expect(call(f.sessionId, 'units.get', { id: f.unit.id })).toMatchObject({
+    startMs: 100,
+    endMs: 5000,
+    text: 'retained annotation',
+  });
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(
+    getManuscript(requireDesktopSession(reopened.sessionId).db, f.manuscript.id),
+  ).toMatchObject({ assetId: f.b.assetId, mediaId: f.b.mediaId });
+  expect(call(reopened.sessionId, 'units.get', { id: f.unit.id })).toMatchObject({
+    startMs: 100,
+    endMs: 5000,
+    text: 'retained annotation',
+  });
+});
+it('rejects stale version previews, changed file bytes, detached timed bypass and recoverable history beyond a shorter ending', () => {
+  const f = versionFixture(4.6);
+  const clear = call(f.sessionId, 'units.clearAlignmentPreview', { unitId: f.unit.id }) as {
+    baseline: string;
+  };
+  call(f.sessionId, 'units.clearAlignment', { unitId: f.unit.id, baseline: clear.baseline });
+  expect(f.preview().recoverableOutside).toBe(true);
+  expect(() => f.submit(f.preview().baseline)).toThrow('times');
+  f.db.prepare('UPDATE media SET duration=5.4 WHERE id=?').run(f.b.mediaId);
+  const p = f.preview();
+  f.db
+    .prepare('UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=?')
+    .run(f.a.assetId);
+  expect(() => f.submit(p.baseline)).toThrow('stale');
+  const valid = f.preview();
+  writeFileSync(join(f.folder, 'different.wav'), 'corrupt');
+  expect(() => f.submit(valid.baseline)).toThrow('corrupt');
+  const detached = call(f.sessionId, 'manuscripts.detachMediaPreview', { id: f.manuscript.id }) as {
+    baseline: string;
+  };
+  call(f.sessionId, 'manuscripts.detachMedia', {
+    id: f.manuscript.id,
+    baseline: detached.baseline,
+  });
+  writeFileSync(join(f.folder, 'different.wav'), 'different');
+  expect(() => f.attach(f.manuscript.id, f.b.assetId)).toThrow('locked');
+});
+
+it('keeps a version history step after failed byte verification and replays it after the original file is restored', () => {
+  const f = versionFixture();
+  f.submit(f.preview().baseline);
+  writeFileSync(join(f.folder, 'first.wav'), 'modified original');
+  expect(() => call(f.sessionId, 'units.undo', { manuscriptId: f.manuscript.id })).toThrow(
+    'corrupt',
+  );
+  expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.b.assetId);
+  writeFileSync(join(f.folder, 'first.wav'), 'first');
+  call(f.sessionId, 'units.undo', { manuscriptId: f.manuscript.id });
+  expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
+  call(f.sessionId, 'units.redo', { manuscriptId: f.manuscript.id });
+  expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.b.assetId);
+});
+
+it('verifies an unknown version result using the same receipt, without a second source change or history step', async () => {
+  const f = versionFixture();
+  const { createDesktopClient } = await import('./client');
+  let lost = true;
+  const client = createDesktopClient({
+    desktopCall: async (session, method, args) => {
+      if (lost && method === 'units.inspectEdit') throw new Error('inspection offline');
+      const value = call(session, method, args);
+      if (lost && method === 'manuscripts.attachMedia')
+        throw new Error('response lost after commit');
+      return value;
+    },
+  });
+  const payload = {
+    id: f.manuscript.id,
+    assetId: f.b.assetId,
+    baseline: f.preview().baseline,
+    intent: 'sameRecordingVersion' as const,
+    confirmed: true,
+  };
+  await expect(
+    client.attachManuscriptMedia(f.sessionId, payload, 'version-unknown'),
+  ).rejects.toThrow('edit outcome is unknown');
+  const saved = getManuscript(f.db, f.manuscript.id)!;
+  expect(saved.assetId).toBe(f.b.assetId);
+  lost = false;
+  await expect(
+    client.attachManuscriptMedia(f.sessionId, payload, 'version-unknown'),
+  ).resolves.toMatchObject({
+    assetId: saved.assetId,
+    mediaId: saved.mediaId,
+    lifecycleGeneration: saved.lifecycleGeneration,
+  });
+  expect(getManuscript(f.db, f.manuscript.id)).toEqual(saved);
+  call(f.sessionId, 'units.undo', { manuscriptId: f.manuscript.id });
+  expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
+});
+
+it('accepts an exact half-second difference on the sample clock even when floating subtraction exceeds 0.5', () => {
+  const f = fixture();
+  f.db.prepare('UPDATE media SET duration=? WHERE id=?').run(0.5000625, f.a.mediaId);
+  f.db.prepare('UPDATE media SET duration=? WHERE id=?').run(1.0000625, f.b.mediaId);
+  const manuscript = f.make(f.a.assetId);
+  const p = call(f.sessionId, 'manuscripts.attachMediaPreview', {
+    id: manuscript.id,
+    assetId: f.b.assetId,
+    intent: 'sameRecordingVersion',
+  }) as { baseline: string; differenceSeconds: number; toleranceExceeded: boolean };
+  expect(p).toMatchObject({ differenceSeconds: 0.5, toleranceExceeded: false });
+  call(f.sessionId, 'manuscripts.attachMedia', {
+    id: manuscript.id,
+    assetId: f.b.assetId,
+    intent: 'sameRecordingVersion',
+    confirmed: true,
+    baseline: p.baseline,
+  });
+  expect(getManuscript(f.db, manuscript.id)?.assetId).toBe(f.b.assetId);
+});

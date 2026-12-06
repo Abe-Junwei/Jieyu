@@ -2137,7 +2137,7 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.attachMediaPreview']['check']>,
-    ) => previewAttachMedia(ctx.db, input.id, input.assetId),
+    ) => previewAttachMedia(ctx.db, input.id, input.assetId, input.intent, ctx.folder),
   },
   'manuscripts.attachMedia': {
     run: (
@@ -2155,6 +2155,9 @@ const operationHandlers = {
             payload.id,
             payload.assetId,
             payload.baseline,
+            payload.intent,
+            payload.confirmed,
+            ctx.folder,
           );
           if (result.undo)
             rememberSessionEdit(ctx.sessionId, { kind: 'attachMedia', undo: result.undo });
