@@ -1,3 +1,4 @@
+import { hasUnitTextRecord } from './unitTextLayers';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
@@ -170,6 +171,7 @@ export function replayUnitNotes(db: SqliteDatabase, undo: UnitNotesUndo, redo: b
         (current === undefined ||
           current.body !== '' ||
           current.self_certainty !== null ||
+          hasUnitTextRecord(db, carrier.id) ||
           textAudioCount(db, carrier.id) > 0 ||
           db
             .prepare(

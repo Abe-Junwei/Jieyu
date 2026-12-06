@@ -197,7 +197,7 @@ function DesktopTranscriptionWorkspace() {
       ...(viewModel?.layers ?? [])
         .filter(
           (layer) =>
-            layer.modality === 'text' &&
+            layer.modality !== 'audio' &&
             ['time-aligned', 'time-subdivision'].includes(layer.tierType),
         )
         .flatMap((layer) =>
@@ -328,6 +328,7 @@ function DesktopTranscriptionWorkspace() {
     links: read.model?.links,
     currentLayerId: read.model?.layerId ?? null,
     refresh: () => read.refresh(),
+    beforeMetadata: (open) => oral.leave(() => draft.leave(open)),
     onLayerMoved: (layerId, hostIds) => {
       layerView.reveal(hostIds);
       const manuscriptId = read.model?.manuscriptId;
@@ -377,6 +378,8 @@ function DesktopTranscriptionWorkspace() {
   const [layerRequest, setLayerRequest] = useState<LayerListRequest | null>(null);
   const layerRequestNonce = useRef(0);
   const runLayerCommand = (layerId: string, command: LayerCommandId) => {
+    if (command === 'metadata')
+      return filter.leaveRef.current(() => layerActions.editMetadata(layerId));
     if (command === 'up' || command === 'down') {
       layerActions.move(layerId, command);
       return;
@@ -468,8 +471,9 @@ function DesktopTranscriptionWorkspace() {
       ) : null}
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
-          {featureFlags.desktopProjectAssetsV1Enabled &&
-            selection.selectedUnitId && <DesktopUnitAssetLink unitId={selection.selectedUnitId} />}
+          {featureFlags.desktopProjectAssetsV1Enabled && selection.selectedUnitId && (
+            <DesktopUnitAssetLink unitId={selection.selectedUnitId} />
+          )}
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           {hasAudio ? (

@@ -1,3 +1,5 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import type { MergeRecordChoice } from '../app/desktopProjectReadPageAccess';
 import type { AssetAllocation } from '../app/desktopProjectReadPageAccess';
 import type { Locale } from '../i18n';
 import type { MergePreviewView } from './DesktopTranscriptionMergeDialog';
@@ -161,9 +163,11 @@ export function mergeWriteInput(
   discard: string[],
   textOverrides: { layerId: string; text: string }[],
   assetAllocations?: AssetAllocation[],
+  recordChoices?: MergeRecordChoice[],
 ) {
   return {
     ...(assetAllocations?.length ? { assetAllocations } : {}),
+    ...(recordChoices?.length ? { recordChoices } : {}),
     keepId: open.preview.keepId,
     removeId: open.preview.removeId,
     ...(open.preview.unitIds === undefined ? {} : { unitIds: open.preview.unitIds }),
@@ -274,4 +278,15 @@ export interface MergeControllerInput {
   onCommitted?: () => void;
   desktopCall: ((sessionId: string, method: string, args: unknown) => Promise<unknown>) | undefined;
   reload: () => Promise<unknown>;
+}
+
+export function desktopMergeUnitIds(
+  { units, selectedUnitIds }: MergeControllerInput,
+  unitId: string,
+) {
+  return mergeTargetIds(
+    units,
+    unitId,
+    featureFlags.desktopTranscriptionBatchEditingEnabled ? selectedUnitIds : [],
+  );
 }

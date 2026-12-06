@@ -1,3 +1,5 @@
+import { SplitRecordFields } from './DesktopRecordTransformFields';
+import type { SplitRecordChoice } from '../app/desktopProjectReadPageAccess';
 import {
   DesktopAssetAllocationFields,
   initialAssetAllocations,
@@ -25,12 +27,16 @@ export function DesktopTranscriptionSplitDialog(props: {
     cuts: FormalCut[],
     childSplitIndex?: number,
     assetAllocations?: AssetAllocation[],
+    recordChoices?: SplitRecordChoice[],
   ) => void;
 }) {
   const [assetAllocations, setAssetAllocations] = useState(() =>
     initialAssetAllocations(props.preview.assetUses ?? [], true),
   );
+  const records = props.preview.recordFields ?? [];
+  const [recordSides, setRecordSides] = useState<SplitRecordChoice['side'][]>([]);
   const [childBoundary, setChildBoundary] = useState<string>('');
+  const missingRecordSide = records.some((_, index) => !recordSides[index]);
   const children = props.untimed ? (props.preview.children ?? []) : [];
   const [cuts, setCuts] = useState<Record<string, string>>({
     [props.activeLayerId]: String(props.cutIndex),
@@ -75,6 +81,7 @@ export function DesktopTranscriptionSplitDialog(props: {
               props.confirmDisabled ||
               invalid ||
               conflict ||
+              (!props.disabled && missingRecordSide) ||
               (children.length > 0 && childBoundary === '')
             }
             onClick={() =>
@@ -85,6 +92,14 @@ export function DesktopTranscriptionSplitDialog(props: {
                 })),
                 children.length ? Number(childBoundary) : undefined,
                 assetAllocations,
+                ...(records.length === 0
+                  ? []
+                  : [
+                      records.flatMap(({ unitId, layerId, field }, index) => {
+                        const side = recordSides[index];
+                        return side ? [{ unitId, layerId, field, side }] : [];
+                      }),
+                    ]),
               )
             }
           >
@@ -104,6 +119,29 @@ export function DesktopTranscriptionSplitDialog(props: {
         plan={assetAllocations}
         onChange={setAssetAllocations}
         disabled={props.disabled}
+      />
+      {missingRecordSide && (
+        <p role="status">{t(props.locale, 'app.desktopTranscription.splitChooseRecordSide')}</p>
+      )}
+      <SplitRecordFields
+        locale={props.locale}
+        fields={records}
+        values={recordSides}
+        setValue={(index, side) =>
+          setRecordSides((previous) => {
+            const next = [...previous];
+            next[index] = side;
+            return next;
+          })
+        }
+        disabled={props.disabled === true}
+        layerNames={Object.fromEntries([
+          ...(props.preview.retainedTimes ?? []).map(({ layerId, layerName }) => [
+            layerId,
+            layerName,
+          ]),
+          ...props.preview.layers.map(({ layerId, name }) => [layerId, name]),
+        ])}
       />
       {props.clearAlignment ? (
         <section className="desktop-tx-clear-split-impact">

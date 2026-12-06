@@ -1,3 +1,5 @@
+import { temporaryOrder } from './unitOrder';
+import { earliestPurgeAt } from './retention';
 import type Database from 'better-sqlite3';
 import {
   BASE_FONT_SIZE,
@@ -7,7 +9,7 @@ import {
 } from '../../utils/layerDisplayStyle';
 import { getLayer, type Layer } from './layers';
 import { readStringMap } from './stringMap';
-import { setDefaultLayerOrthography } from './layerLanguages';
+import { assertLayerBridgeOrthography, setDefaultLayerOrthography } from './layerLanguages';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
@@ -42,7 +44,10 @@ export interface LayerDelete {
   targetLayerId?: string;
 }
 
+export type LayerDefaultRestore = { expectedId: string; choice: 'keep' | 'replace' };
+
 export interface DeletedLayer {
+  defaultConflict?: { id: string; name: Record<string, string> };
   id: string;
   manuscriptId: string;
   key: string;
@@ -102,6 +107,7 @@ export function setLayerStyle(db: SqliteDatabase, input: LayerStyle): Layer {
   const write = db.transaction(() => {
     const current = activeLayer(db, input.id);
     const now = new Date().toISOString();
+    assertLayerBridgeOrthography(db, current.id, input.reset === true ? null : input.orthographyId);
     if (input.reset === true) {
       setDefaultLayerOrthography(db, current, null);
       db.prepare(
@@ -185,6 +191,7 @@ export function moveLayer(db: SqliteDatabase, input: LayerMove): Layer {
 }
 
 export function deleteLayer(db: SqliteDatabase, input: LayerDelete): { id: string } {
+  if (input.mode === 'purge') throw new Error('layer purge requires retention and history checks');
   const write = db.transaction(() => {
     const current = activeLayer(db, input.id);
     const orthography = db
@@ -200,10 +207,6 @@ export function deleteLayer(db: SqliteDatabase, input: LayerDelete): { id: strin
     const now = new Date().toISOString();
     const deletedAt = deleteStamp(now);
     const retainUntil = plusUtcDays(now, RETAIN_DAYS);
-    if (input.mode === 'purge') {
-      purgeLayers(db, [current.id, ...descendantIds(db, current.id, true)]);
-      return { id: current.id };
-    }
     if (input.mode === 'migrate') {
       const targetId = input.targetLayerId;
       if (targetId === undefined || targetId.length === 0)
@@ -230,8 +233,11 @@ export function listDeletedLayers(db: SqliteDatabase): DeletedLayer[] {
   const rows = db
     .prepare(
       `SELECT layers.id, layers.manuscript_id, layers.key, layers.name_json,
-              layers.deleted_at, layers.retain_until
+              layers.deleted_at, layers.retain_until,
+              active.id AS conflicting_default_id, active.name_json AS conflicting_default_name
        FROM layers
+       LEFT JOIN layers active ON active.manuscript_id=layers.manuscript_id
+         AND layers.is_default=1 AND active.is_default=1 AND active.deleted_at IS NULL
        JOIN manuscripts ON manuscripts.id = layers.manuscript_id
        WHERE layers.deleted_at IS NOT NULL AND layers.retain_until IS NOT NULL
          AND manuscripts.deleted_at IS NULL
@@ -244,6 +250,8 @@ export function listDeletedLayers(db: SqliteDatabase): DeletedLayer[] {
     name_json: string;
     deleted_at: string;
     retain_until: string;
+    conflicting_default_id: string | null;
+    conflicting_default_name: string | null;
   }[];
   return rows.map((row) => ({
     id: row.id,
@@ -252,10 +260,22 @@ export function listDeletedLayers(db: SqliteDatabase): DeletedLayer[] {
     name: readStringMap(row.name_json),
     deletedAt: row.deleted_at,
     retainUntil: row.retain_until,
+    ...(row.conflicting_default_id === null
+      ? {}
+      : {
+          defaultConflict: {
+            id: row.conflicting_default_id,
+            name: readStringMap(row.conflicting_default_name ?? '{}'),
+          },
+        }),
   }));
 }
 
-export function restoreLayer(db: SqliteDatabase, id: string): Layer {
+export function restoreLayer(
+  db: SqliteDatabase,
+  id: string,
+  requested?: LayerDefaultRestore,
+): Layer {
   const write = db.transaction(() => {
     const row = db
       .prepare(
@@ -274,6 +294,23 @@ export function restoreLayer(db: SqliteDatabase, id: string): Layer {
     const stamp = row.deletedAt;
     if (stamp === null) throw new Error('layer is active');
     const ids = [id, ...deletedTogether(db, id, stamp)];
+    const cases = db
+      .prepare(
+        `
+      SELECT restoring.id AS restoredId, live.id AS liveId
+      FROM layers restoring JOIN layers live ON live.manuscript_id=restoring.manuscript_id
+      WHERE restoring.id IN (SELECT value FROM json_each(?)) AND restoring.is_default=1
+        AND live.is_default=1 AND live.deleted_at IS NULL
+    `,
+      )
+      .all(JSON.stringify(ids)) as { restoredId: string; liveId: string }[];
+    if (cases.length > 0) {
+      if (!requested || cases.length !== 1 || cases[0]!.liveId !== requested.expectedId)
+        throw new Error('layer default restore conflict');
+      db.prepare('UPDATE layers SET is_default=0 WHERE id=?').run(
+        requested.choice === 'keep' ? cases[0]!.restoredId : cases[0]!.liveId,
+      );
+    } else if (requested) throw new Error('layer default restore conflict changed');
     const now = new Date().toISOString();
     const clear = db.prepare(
       `UPDATE layers
@@ -410,8 +447,11 @@ function moveUnits(db: SqliteDatabase, sourceId: string, targetId: string, now: 
   const placeSource = db.prepare(
     'UPDATE units SET layer_id = ?, sort_order = ?, updated_at = ? WHERE id = ?',
   );
+  const freeOrder = Math.max(temporaryOrder(db, targetId, merged.length), merged.length);
+  if (!Number.isSafeInteger(freeOrder + merged.length))
+    throw new Error('unit order capacity exceeded');
   for (const [index, row] of merged.entries()) {
-    if (!sourceIds.has(row.id)) park.run(-(index + 1), row.id);
+    if (!sourceIds.has(row.id)) park.run(freeOrder + index, row.id);
   }
   for (const [index, row] of merged.entries()) {
     if (!sourceIds.has(row.id)) placeTarget.run(index, now, row.id);
@@ -577,6 +617,68 @@ function deletedTogether(db: SqliteDatabase, rootId: string, deletedAt: string):
     }
   }
   return found;
+}
+
+export function purgeDeletedLayer(
+  db: SqliteDatabase,
+  id: string,
+  hasHistory: (manuscriptId: string, heldIds: ReadonlySet<string>) => boolean,
+): { id: string } {
+  return db.transaction(() => {
+    const layer = getLayer(db, id);
+    if (!layer) throw new Error('layer is missing');
+    const ids = [id, ...descendantIds(db, id, true)];
+    const members = JSON.stringify(ids);
+    const rows = db
+      .prepare(
+        `
+      SELECT deleted_at AS deletedAt, retain_until AS retainUntil FROM layers
+      WHERE id IN (SELECT value FROM json_each(?))
+    `,
+      )
+      .all(members) as { deletedAt: string | null; retainUntil: string | null }[];
+    const now = new Date().toISOString();
+    for (const row of rows) {
+      if (row.deletedAt === null || row.retainUntil === null)
+        throw new Error('layer has active references');
+      if (now < earliestPurgeAt(row.retainUntil, row.deletedAt))
+        throw new Error('layer is inside its retention window');
+    }
+    const owned = db
+      .prepare(
+        `
+      WITH selected(id) AS (SELECT value FROM json_each(?)),
+      owned_units(id) AS (SELECT id FROM units WHERE layer_id IN selected)
+      SELECT id FROM owned_units
+      UNION ALL SELECT id FROM points WHERE layer_id IN selected
+      UNION ALL SELECT id FROM layer_links WHERE layer_id IN selected OR host_layer_id IN selected
+      UNION ALL SELECT id FROM unit_texts WHERE unit_id IN owned_units OR layer_id IN selected
+    `,
+      )
+      .all(members) as { id: string }[];
+    if (hasHistory(layer.manuscriptId, new Set([...ids, ...owned.map((row) => row.id)])))
+      throw new Error('layer is held by manuscript history');
+    const held = db
+      .prepare(
+        `
+      WITH selected(id) AS (SELECT value FROM json_each(?)),
+      owned_units(id) AS (SELECT id FROM units WHERE layer_id IN selected)
+      SELECT 1 FROM project_asset_links WHERE unit_id IN owned_units
+      UNION ALL
+      SELECT 1 FROM unit_text_audios JOIN unit_texts ON unit_texts.id = unit_text_id
+      WHERE unit_texts.unit_id IN owned_units OR unit_texts.layer_id IN selected
+      UNION ALL
+      SELECT 1 FROM unit_texts
+      WHERE (unit_id IN owned_units OR layer_id IN selected)
+        AND json_extract(provenance_json, '$.relpath') IS NOT NULL
+      LIMIT 1
+    `,
+      )
+      .get(members);
+    if (held !== undefined) throw new Error('layer is held by associated files');
+    purgeLayers(db, ids);
+    return { id };
+  })();
 }
 
 /** Removes the layers and every row that depends on them, found through the schema's foreign keys. */

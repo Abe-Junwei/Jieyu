@@ -147,6 +147,7 @@ describe('desktop edit receipts', () => {
     expect(callDesktopSession(session.sessionId, 'units.undo', {})).toMatchObject({ endMs: 1000 });
     callDesktopSession(session.sessionId, 'units.undo', {});
     expect(callDesktopSession(session.sessionId, 'units.get', { id })).toBeNull();
+    expect(callDesktopSession(session.sessionId, 'units.undo', {})).toEqual([]);
     expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(/is empty$/);
   });
 

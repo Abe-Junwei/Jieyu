@@ -1,3 +1,4 @@
+import type { DeletedLayer, LayerDefaultRestore } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useRef, useState } from 'react';
 import {
   createDesktopClient,
@@ -20,9 +21,8 @@ export function DesktopDeletedItemsPanel(props: {
   liveSession.current = sessionId;
   const [manuscripts, setManuscripts] = useState<Manuscript[]>([]);
   const [recordings, setRecordings] = useState<DeletedMedia[]>([]);
-  const [layers, setLayers] = useState<
-    { id: string; name: Record<string, string>; retainUntil: string }[]
-  >([]);
+  const [layers, setLayers] = useState<DeletedLayer[]>([]);
+  const [choices, setChoices] = useState<Record<string, LayerDefaultRestore>>({});
   const [listFailed, setListFailed] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [restoredTitle, setRestoredTitle] = useState<string | null>(null);
@@ -31,6 +31,7 @@ export function DesktopDeletedItemsPanel(props: {
 
   useEffect(() => {
     setRestoredTitle(null);
+    setChoices({});
     setRestoreFailed(false);
   }, [sessionId]);
 
@@ -64,7 +65,7 @@ export function DesktopDeletedItemsPanel(props: {
     setRestoringId(id);
     setRestoreFailed(false);
     void createDesktopClient({ desktopCall })
-      .restoreLayer(sessionId, id)
+      .restoreLayer(sessionId, id, choices[id])
       .then(() => {
         if (liveSession.current !== seen) return;
         setRestoredTitle(title);
@@ -149,9 +150,42 @@ export function DesktopDeletedItemsPanel(props: {
                   until: layer.retainUntil,
                 })}
               </span>
+              {layer.defaultConflict ? (
+                <label>
+                  {tf(locale, 'app.center.layerDefaultConflict', {
+                    name: deletedTitle(layer.defaultConflict.name, ''),
+                  })}
+                  <select
+                    value={
+                      choices[layer.id]?.expectedId === layer.defaultConflict.id
+                        ? (choices[layer.id]?.choice ?? '')
+                        : ''
+                    }
+                    onChange={(event) => {
+                      const choice = event.target.value;
+                      const expectedId = layer.defaultConflict?.id;
+                      if (expectedId && (choice === 'keep' || choice === 'replace'))
+                        setChoices((current) => ({
+                          ...current,
+                          [layer.id]: { expectedId, choice },
+                        }));
+                    }}
+                  >
+                    <option disabled value="">
+                      {t(locale, 'app.desktopTranscription.recordChoose')}
+                    </option>
+                    <option value="keep">{t(locale, 'app.center.layerDefaultKeep')}</option>
+                    <option value="replace">{t(locale, 'app.center.layerDefaultReplace')}</option>
+                  </select>
+                </label>
+              ) : null}
               <button
                 type="button"
-                disabled={restoringId !== null}
+                disabled={
+                  restoringId !== null ||
+                  (!!layer.defaultConflict &&
+                    choices[layer.id]?.expectedId !== layer.defaultConflict.id)
+                }
                 onClick={() => restoreLayer(layer.id, title)}
               >
                 {t(locale, 'app.desktopRead.deletedRestore')}

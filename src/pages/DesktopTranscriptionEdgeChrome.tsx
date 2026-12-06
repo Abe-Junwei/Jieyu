@@ -3,7 +3,10 @@ import { createPortal } from 'react-dom';
 import { DesktopTranscriptionStatusHost } from '../components/transcription/DesktopTranscriptionStatusBar';
 import { featureFlags } from '../ai/config/featureFlags';
 import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
-import { transcriptionSpeakerMenuItem } from './desktopTranscriptionSpeakerMenuItem';
+import {
+  transcriptionSpeakerMenuItem,
+  type TranscriptionSpeakerMenu,
+} from './desktopTranscriptionSpeakerMenuItem';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, tf, type DictKey, type Locale } from '../i18n';
 import type { UnitDeletePreview } from '../app/desktopProjectReadPageAccess';
@@ -77,14 +80,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
   metadataItems?: ContextMenuItem[] | undefined;
-  speakers?: {
-    recent: readonly { id: string; name: string }[];
-    rest: readonly { id: string; name: string }[];
-    currentId: string | null;
-    onAssign: (speakerId: string) => void;
-    onClear: () => void;
-    onCreate?: () => void;
-  };
+  speakers?: TranscriptionSpeakerMenu;
 }) {
   const { locale } = props;
 

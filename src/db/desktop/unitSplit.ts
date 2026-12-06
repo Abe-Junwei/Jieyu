@@ -1,4 +1,11 @@
 import {
+  mapFormRanges,
+  readFormRanges,
+  splitFormRanges,
+  writeFormRanges,
+} from './segmentFormRanges';
+import { writeSplitRecords, type SplitRecordChoice } from './unitRecordTransforms';
+import {
   prepareAssetAllocation,
   finishAssetAllocation,
   detachAllocatedLinks,
@@ -47,6 +54,7 @@ export interface UnitSplitPreset {
 }
 
 export interface UnitSplitUndo {
+  recordChoices?: SplitRecordChoice[];
   assetAllocations?: AssetAllocationUndo[];
   clearedAlignment?: ClearAlignmentUndo;
   operationId: string;
@@ -104,6 +112,7 @@ interface LiveUnit {
 }
 
 interface TextRow {
+  form_ranges_json: string;
   self_certainty: string | null;
   id: string;
   layer_id: string;
@@ -113,6 +122,7 @@ interface TextRow {
 }
 
 export interface UnitSplitInput {
+  recordChoices?: SplitRecordChoice[];
   assetAllocations?: AssetAllocation[];
   priorAssetAllocations?: AssetAllocationUndo[];
   clearAlignment?: boolean;
@@ -132,6 +142,7 @@ export interface UnitSplitInput {
 }
 
 interface SplitAccum {
+  recordChoices: SplitRecordChoice[];
   operationId: string;
   time: number | null;
   removed: RemovedUnit[];
@@ -155,6 +166,12 @@ export function splitUnit(
   }
   const write = db.transaction(() => {
     let root = liveUnit(db, input.unitId);
+    const recordChoices = input.recordChoices ?? [];
+    if (
+      recordChoices.length > 0 &&
+      input.baseline !== splitTextPreview(db, root.id, input.time).baseline
+    )
+      throw new Error('split record base changed');
     let clearedAlignment: ClearAlignmentUndo | undefined;
     if (input.clearAlignment === true) {
       if (
@@ -208,6 +225,7 @@ export function splitUnit(
               ? splitTextPreview(db, root.id).baseline
               : (input.baseline ?? ''),
             input.formalCuts,
+            input.time,
           );
     const source =
       formal === undefined
@@ -232,6 +250,7 @@ export function splitUnit(
     }
     const accum: SplitAccum = {
       operationId,
+      recordChoices,
       ...(input.childSplitIndex === undefined ? {} : { childSplitIndex: input.childSplitIndex }),
       time: input.time ?? null,
       removed: [],
@@ -259,6 +278,8 @@ export function splitUnit(
       parentLeft: root.parent_unit_id,
       parentRight: root.parent_unit_id,
     });
+    if (recordChoices.some((choice) => !accum.presets.some((row) => row.oldId === choice.unitId)))
+      throw new Error('split record target changed');
     const assetAllocations = finishAssetAllocation(db, assetPlan, accum.presets);
     const now = new Date().toISOString();
     bumpGeneration(db, place.manuscriptId, now);
@@ -301,6 +322,7 @@ export function splitUnit(
         reparents: accum.reparents,
         createdIds: accum.createdIds,
         fingerprint: fingerprintOf(db, accum.createdIds),
+        ...(recordChoices.length === 0 ? {} : { recordChoices }),
         textDrafts: accum.textDrafts,
         saveReceipts: accum.saveReceipts,
       },
@@ -373,7 +395,8 @@ function splitOne(
     assertTimeDrafts(db, unit.id, unit.start_ms, unit.end_ms);
   }
   const preset = presetFor(accum.requested, unit.id);
-  accum.removed.push(readRemovedUnit(db, unit.id));
+  const removed = readRemovedUnit(db, unit.id);
+  accum.removed.push(removed);
   accum.textDrafts.push(...textDraftsOf(db, unit.id));
   accum.saveReceipts.push(...receiptsOf(db, unit.id));
   const texts = textsOf(db, unit.id);
@@ -449,6 +472,7 @@ function splitOne(
       );
     }
   } else moveTexts(db, leftId, rightId, texts, cut, now);
+  writeSplitRecords(db, removed, leftId, rightId, accum.recordChoices, splitTextId);
   moveDrafts(
     db,
     unit.id,
@@ -578,36 +602,38 @@ function moveTexts(
     sawCut = true;
     const leftBody = cut.source.slice(0, cut.cutIndex);
     const rightBody = cut.source.slice(cut.cutIndex);
+    const [leftForms, rightForms] = splitFormRanges(
+      mapFormRanges(readFormRanges(row.form_ranges_json), row.body, cut.source),
+      cut.cutIndex,
+    );
     if (leftBody === '' && rightBody !== '') {
-      if (textAudioCount(db, row.id) > 0) {
-        const carrierId = randomUUID();
+      if (textAudioCount(db, row.id) > 0 || leftForms.length > 0) {
+        const carrierId = splitTextId(leftId, row.layer_id, row.role);
         db.prepare(
-          `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, updated_at)
-           VALUES (?, ?, ?, ?, '', ?)`,
-        ).run(carrierId, leftId, row.layer_id, row.role, now);
+          `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, form_ranges_json, updated_at)
+           VALUES (?, ?, ?, ?, '', ?, ?)`,
+        ).run(carrierId, leftId, row.layer_id, row.role, writeFormRanges(leftForms), now);
         db.prepare('UPDATE unit_text_audios SET unit_text_id = ? WHERE unit_text_id = ?').run(
           carrierId,
           row.id,
         );
       }
-      db.prepare('UPDATE unit_texts SET unit_id = ?, body = ?, updated_at = ? WHERE id = ?').run(
-        rightId,
-        rightBody,
-        now,
-        row.id,
-      );
+      db.prepare(
+        'UPDATE unit_texts SET unit_id = ?, body = ?, form_ranges_json = ?, updated_at = ? WHERE id = ?',
+      ).run(rightId, rightBody, writeFormRanges(rightForms), now, row.id);
       continue;
     }
     if (rightBody === '') {
       db.prepare(
         `UPDATE unit_texts
-         SET unit_id = ?, body = ?, self_certainty = CASE WHEN ? = '' THEN NULL ELSE self_certainty END, provenance_json = ?, updated_at = ?
+         SET unit_id = ?, body = ?, self_certainty = CASE WHEN ? = '' THEN NULL ELSE self_certainty END, provenance_json = ?, form_ranges_json = ?, updated_at = ?
          WHERE id = ?`,
       ).run(
         leftId,
         leftBody,
         leftBody,
         leftBody === row.body ? row.provenance_json : null,
+        writeFormRanges(leftForms),
         now,
         row.id,
       );
@@ -615,14 +641,23 @@ function moveTexts(
     }
     db.prepare(
       `UPDATE unit_texts
-       SET unit_id = ?, body = ?, self_certainty = CASE WHEN ? = '' THEN NULL ELSE self_certainty END, provenance_json = NULL, updated_at = ?
+       SET unit_id = ?, body = ?, self_certainty = CASE WHEN ? = '' THEN NULL ELSE self_certainty END, provenance_json = NULL, form_ranges_json = ?, updated_at = ?
        WHERE id = ?`,
-    ).run(leftId, leftBody, leftBody, now, row.id);
+    ).run(leftId, leftBody, leftBody, writeFormRanges(leftForms), now, row.id);
     assertUnitTextRoleFree(db, rightId, row.role, row.layer_id);
     db.prepare(
-      `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, self_certainty, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    ).run(randomUUID(), rightId, row.layer_id, row.role, rightBody, row.self_certainty, now);
+      `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, self_certainty, form_ranges_json, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      splitTextId(rightId, row.layer_id, row.role),
+      rightId,
+      row.layer_id,
+      row.role,
+      rightBody,
+      row.self_certainty,
+      writeFormRanges(rightForms),
+      now,
+    );
   }
   if (sawCut) return;
   const leftBody = cut.source.slice(0, cut.cutIndex);
@@ -792,13 +827,13 @@ function fingerprintOf(db: SqliteDatabase, ids: readonly string[]): string {
     id,
     unit: db
       .prepare(
-        `SELECT start_ms, end_ms, speaker_id, skip_processing
+        `SELECT start_ms, end_ms, speaker_id, skip_processing, addressee
          FROM units WHERE id = ?`,
       )
       .get(id),
     texts: db
       .prepare(
-        'SELECT layer_id, body, self_certainty FROM unit_texts WHERE unit_id = ? ORDER BY layer_id',
+        'SELECT id, layer_id, body, self_certainty, ungrammatical, actual_form, target_form, form_ranges_json FROM unit_texts WHERE unit_id = ? ORDER BY layer_id',
       )
       .all(id),
     notes: db
@@ -855,7 +890,7 @@ function liveUnit(db: SqliteDatabase, id: string): LiveUnit {
 function textsOf(db: SqliteDatabase, unitId: string): TextRow[] {
   return db
     .prepare(
-      `SELECT id, layer_id, role, body, provenance_json, self_certainty
+      `SELECT id, layer_id, role, body, provenance_json, self_certainty, form_ranges_json
        FROM unit_texts WHERE unit_id = ?`,
     )
     .all(unitId) as TextRow[];
@@ -939,6 +974,13 @@ function layerRole(db: SqliteDatabase, layerId: string): string {
   return row.content_type;
 }
 
+// History reuses the half IDs. Derive new carriers from them so later record edits can replay.
+function splitTextId(unitId: string, layerId: string, role: string): string {
+  return createHash('sha256')
+    .update(JSON.stringify(['jieyu/split/text', unitId, layerId, role]))
+    .digest('hex');
+}
+
 function insertText(
   db: SqliteDatabase,
   unitId: string,
@@ -951,7 +993,7 @@ function insertText(
   db.prepare(
     `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(randomUUID(), unitId, layerId, role, body, now);
+  ).run(splitTextId(unitId, layerId, role), unitId, layerId, role, body, now);
 }
 
 function parkUnit(db: SqliteDatabase, id: string): void {
@@ -970,8 +1012,8 @@ function insertUnitRow(db: SqliteDatabase, removed: RemovedUnit): void {
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
       sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
-      graph_fingerprint
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      graph_fingerprint, addressee
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     unit.id,
     unit.layer_id,
@@ -987,6 +1029,7 @@ function insertUnitRow(db: SqliteDatabase, removed: RemovedUnit): void {
     unit.analysis_graph_json,
     unit.analysis_generation,
     unit.graph_fingerprint,
+    unit.addressee,
   );
 }
 

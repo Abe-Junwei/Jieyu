@@ -1,3 +1,10 @@
+import {
+  layerVarietyUses,
+  prepareVarietyRenames,
+  replayVarietyRenames,
+  type VarietyLayerChange,
+  type VarietyRename,
+} from './layerVarietyRename';
 import type Database from 'better-sqlite3';
 import { checkMetadataUpdate } from './operationContract';
 import { editDigest, withEditReceipt } from './editReceipts';
@@ -18,12 +25,15 @@ export interface MetadataUpdate {
   patch: CreationLanguages & {
     title: Record<string, string>;
     fieldValues?: Record<string, unknown>;
+    varietyRenames?: VarietyRename[];
+    varietyBasis?: string;
   };
 }
 export interface MetadataUndo {
   before: MetadataSnapshot[];
   after: MetadataSnapshot[];
   expectedRevisions: number[];
+  varietyLayers?: VarietyLayerChange[];
 }
 export const metadataScope = (value: Pick<MetadataSnapshot, 'kind' | 'id'>): HistoryScope =>
   `${value.kind}/${value.id}`;
@@ -38,6 +48,7 @@ export function editMetadataBatch(
     const before: MetadataSnapshot[] = [];
     const after: MetadataSnapshot[] = [];
     const unique = new Set<string>();
+    const varietyLayers: VarietyLayerChange[] = [];
     for (const change of changes) {
       const input = checkMetadataUpdate(change.input, change.kind === 'project');
       const current = readMetadata(db, change.kind, input.id);
@@ -56,6 +67,25 @@ export function editMetadataBatch(
         fieldValues: fields,
       };
       // Registration identity maps are private preparation data, never part of a snapshot.
+      if (change.kind === 'project') {
+        const uses = layerVarietyUses(db, target, input.patch.varietyRenames ?? []);
+        if (uses.some((item) => item.replacement === null))
+          throw new Error('layer language variety is in use');
+        if (
+          (input.patch.varietyRenames?.length ?? 0) > 0 &&
+          input.patch.varietyBasis !== editDigest('varietyUses', { uses })
+        )
+          throw new Error('variety rename preview is stale');
+      }
+      if (
+        change.kind === 'project' &&
+        input.patch.varietyRenames !== undefined &&
+        input.patch.varietyRenames.length > 0
+      ) {
+        const layerChanges = prepareVarietyRenames(db, current, target, input.patch.varietyRenames);
+        replayVarietyRenames(db, layerChanges, true);
+        varietyLayers.push(...layerChanges);
+      }
       const saved = writeMetadataSnapshot(db, target, current);
       before.push(current);
       after.push(saved);
@@ -64,6 +94,7 @@ export function editMetadataBatch(
       before,
       after,
       expectedRevisions: after.map((item) => item.revision),
+      ...(varietyLayers.length === 0 ? {} : { varietyLayers }),
     } satisfies MetadataUndo;
   })();
 }
@@ -84,7 +115,12 @@ export function updateMetadata(
     },
     () => {
       const undo = editMetadataBatch(db, [{ kind, input }]);
-      rememberHistoryFrame(sessionId, { kind: 'metadata', undo }, undo.after.map(metadataScope));
+      rememberHistoryFrame(sessionId, { kind: 'metadata', undo }, [
+        ...undo.after.map(metadataScope),
+        ...(undo.varietyLayers ?? []).map(
+          (layer): HistoryScope => `manuscript/${layer.manuscriptId}`,
+        ),
+      ]);
       return undo.after[0]!;
     },
   );
@@ -107,6 +143,7 @@ export function replayMetadata(
     return actual;
   });
   try {
+    replayVarietyRenames(db, undo.varietyLayers ?? [], forward);
     const saved = target.map((item, index) => writeMetadataSnapshot(db, item, current[index]!));
     undo.expectedRevisions = saved.map((item) => item.revision);
     return saved;

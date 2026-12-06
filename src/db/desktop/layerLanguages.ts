@@ -43,3 +43,23 @@ export function setDefaultLayerOrthography(
   if (stored?.orthography_id !== orthographyId)
     throw new Error('default language is not a layer member');
 }
+
+export function assertLayerBridgeOrthography(
+  db: SqliteDatabase,
+  layerId: string,
+  orthographyId: string | null,
+): void {
+  const mismatch = db
+    .prepare(
+      `
+    SELECT 1 FROM layers
+    WHERE id=? AND bridge_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM orthography_bridges
+      WHERE id=layers.bridge_id AND source_orthography_id=?
+        AND COALESCE(status, 'active')='active'
+    )
+  `,
+    )
+    .get(layerId, orthographyId);
+  if (mismatch !== undefined) throw new Error('layer bridge does not match its orthography');
+}

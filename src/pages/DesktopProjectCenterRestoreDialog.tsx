@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { LayerDefaultRestore } from '../app/desktopProjectReadPageAccess';
 import type { CenterItem, CenterProject } from '../desktop/projectCenterTypes';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -15,15 +17,26 @@ export function DesktopProjectCenterRestoreDialog({
   busy: boolean;
   rejectedFolder: string | null;
   onClose: () => void;
-  onRestore: () => void;
+  onRestore: (choice?: LayerDefaultRestore) => void;
 }) {
   const locale = useLocale();
   const backup = confirm?.item.kind === 'backup';
+  const conflict = confirm?.item.defaultConflict;
+  const [selection, setSelection] = useState<{
+    signature: string;
+    choice: LayerDefaultRestore['choice'];
+  } | null>(null);
+  const signature = `${confirm?.item.id ?? ''}/${conflict?.id ?? ''}`;
+  const selected = selection?.signature === signature ? selection?.choice : undefined;
+  const close = () => {
+    setSelection(null);
+    onClose();
+  };
   return (
     <ModalPanel
       isOpen={confirm !== null}
       onClose={() => {
-        if (!busy) onClose();
+        if (!busy) close();
       }}
       closeDisabled={busy}
       title={t(
@@ -42,10 +55,18 @@ export function DesktopProjectCenterRestoreDialog({
       footerClassName="creation-dialog-footer"
       footer={
         <>
-          <PanelButton variant="ghost" autoFocus disabled={busy} onClick={onClose}>
+          <PanelButton variant="ghost" autoFocus disabled={busy} onClick={close}>
             {t(locale, 'app.dashboard.cancel')}
           </PanelButton>
-          <PanelButton variant="primary" disabled={busy} onClick={onRestore}>
+          <PanelButton
+            variant="primary"
+            disabled={busy || (!!conflict && !selected)}
+            onClick={() =>
+              onRestore(
+                conflict && selected ? { expectedId: conflict.id, choice: selected } : undefined,
+              )
+            }
+          >
             {t(
               locale,
               rejectedFolder
@@ -87,6 +108,31 @@ export function DesktopProjectCenterRestoreDialog({
               {confirm.project.location}
             </p>
             <p>{t(locale, backup ? 'app.center.backupHint' : 'app.center.recycleHint')}</p>
+            {conflict ? (
+              <fieldset disabled={busy}>
+                <legend>
+                  {tf(locale, 'app.center.layerDefaultConflict', {
+                    name: dashboardTitle(conflict.name, locale),
+                  })}
+                </legend>
+                {(['keep', 'replace'] as const).map((choice) => (
+                  <label key={choice}>
+                    <input
+                      type="radio"
+                      name="restore-default-layer"
+                      checked={selected === choice}
+                      onChange={() => setSelection({ signature, choice })}
+                    />
+                    {t(
+                      locale,
+                      choice === 'keep'
+                        ? 'app.center.layerDefaultKeep'
+                        : 'app.center.layerDefaultReplace',
+                    )}
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
           </>
         ))}
     </ModalPanel>

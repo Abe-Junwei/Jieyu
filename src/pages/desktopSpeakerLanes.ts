@@ -1,3 +1,4 @@
+import type { FormTextSelection } from '../utils/desktopFormTextSelection';
 import type { CreateTarget } from './desktopTranscriptionEdgeActions';
 import type { TimedEdgeUnit } from './desktopTranscriptionEdge';
 import { contextTargetIds } from './desktopTranscriptionMenuContext';
@@ -297,24 +298,53 @@ export function laneLabelProps(
 
 export function speakerMenuProps(
   chrome: SpeakerLaneChrome | undefined,
-  layers: readonly { units: readonly { id: string; speakerId?: string | null }[] }[] | undefined,
-  menu: { unitId: string; layerId?: string; unitIds?: readonly string[] } | null,
+  layers:
+    | readonly { id?: string; units: readonly { id: string; speakerId?: string | null }[] }[]
+    | undefined,
+  menu: {
+    unitId: string;
+    layerId?: string;
+    unitIds?: readonly string[];
+    formSelection?: FormTextSelection;
+    formMenuAnchor?: HTMLElement;
+  } | null,
   close: () => void,
   textLayerId?: string | null,
 ) {
   if (chrome === undefined || menu === null) return {};
   const unitId = menu.unitId;
+  const recordLayer = menu.layerId ?? textLayerId ?? undefined;
+  const targets = contextTargetIds(unitId, menu.unitIds ?? []);
+  const addressee =
+    targets.length === 1 && targets[0] === unitId
+      ? chrome.metadata?.paint(
+          unitId,
+          recordLayer ??
+            layers?.find((layer) => layer.units.some((unit) => unit.id === unitId))?.id,
+        )
+      : undefined;
   return {
     metadataItems: chrome.metadata?.items(
       unitId,
-      menu.layerId ?? textLayerId ?? undefined,
+      recordLayer,
       menu.unitIds,
+      menu.formSelection,
+      menu.formMenuAnchor,
     ),
     speakers: {
       recent: chrome.menu.recent,
       rest: chrome.menu.rest,
       currentId: speakerOn(layers, unitId),
-      values: contextTargetIds(unitId, menu.unitIds ?? []).map((id) => speakerOn(layers, id)),
+      ...(addressee?.onSetAddressee &&
+        addressee.onOpenRecord && {
+          addressee: {
+            value: addressee.addressee,
+            assign: addressee.onSetAddressee,
+            enterText: addressee.onOpenRecord,
+            clear: () => addressee.onSetAddressee?.(null),
+          },
+        }),
+      values: targets.map((id) => speakerOn(layers, id)),
       onAssign: (speakerId: string) => {
         chrome.assign(unitId, speakerId, menu.unitIds);
         close();

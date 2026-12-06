@@ -46,16 +46,21 @@ function seed() {
       ...(speakerId === undefined ? {} : { speakerId }),
     });
   const read = () => call('units.list', { layerId }) as Unit[];
-  return { dir, sessionId, scope, db, call, createId, add, read };
+  const history = () =>
+    call('history.state', { scopeId: `manuscript/${manuscriptId}` }) as ReturnType<
+      typeof import('./sessionHistory').historyState
+    >;
+  return { dir, sessionId, scope, db, call, createId, add, read, history };
 }
 
 it('protects all speakers, clips to free half-open spans, retries one receipt, and reopens with one batch', async () => {
-  const { dir, sessionId, scope, call, createId, add, read } = seed();
+  const { dir, sessionId, scope, call, createId, add, read, history } = seed();
   const speaker = createId('speakers.create', { name: 'Other' });
   const retained = add(1000, 1600, 'spoken');
   const untimed = add(null, null, 'untimed');
   const overlap = add(1400, 1800, 'other speaker', speaker);
   const before = read();
+  const undoBefore = history().undo;
   const request: UnitAutoSegmentInput = {
     ...scope,
     candidates: [
@@ -99,7 +104,7 @@ it('protects all speakers, clips to free half-open spans, retries one receipt, a
   ).toEqual(before.map(({ id, text, startMs, endMs }) => ({ id, text, startMs, endMs })));
   call('units.undo', { manuscriptId: scope.manuscriptId });
   expect(read()).toEqual(before);
-  expect(() => call('units.undo', { manuscriptId: scope.manuscriptId })).toThrow(/empty/);
+  expect(history().undo).toEqual(undoBefore);
   expect(call('units.autoSegment', { ...scope, candidates: [], operationId: 'empty-run' })).toEqual(
     [],
   );
@@ -113,9 +118,10 @@ it('protects all speakers, clips to free half-open spans, retries one receipt, a
 });
 
 it('rolls back inserts and shifts when a later insert or the receipt fails', () => {
-  const { scope, db, call, read, add } = seed();
+  const { scope, db, call, read, history, add } = seed();
   add(2500, 3000, 'tail');
   const before = read();
+  const historyBefore = history();
   const payload = {
     ...scope,
     candidates: [
@@ -133,7 +139,7 @@ it('rolls back inserts and shifts when a later insert or the receipt fails', () 
     BEGIN SELECT RAISE(ABORT, 'injected receipt failure'); END;`);
   expect(() => call('units.autoSegment', payload)).toThrow(/injected receipt failure/);
   expect(read()).toEqual(before);
-  expect(() => call('units.undo', { manuscriptId: scope.manuscriptId })).toThrow(/empty/);
+  expect(history()).toEqual(historyBefore);
   db.exec('DROP TRIGGER fail_receipt');
   expect(call('units.autoSegment', payload)).toHaveLength(2);
 });

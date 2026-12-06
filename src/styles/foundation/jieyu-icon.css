@@ -29,6 +29,11 @@
     height: var(--jieyu-icon-size-lg);
   }
 
+  svg.jieyu-icon.jieyu-icon.jieyu-icon--segment-person {
+    width: calc(var(--tx-widget-icon, var(--jieyu-icon-size-md)) * 0.75);
+    height: calc(var(--tx-widget-icon, var(--jieyu-icon-size-md)) * 0.75);
+  }
+
   .left-rail-btn > .jieyu-icon {
     align-self: center;
   }

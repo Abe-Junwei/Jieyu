@@ -1,3 +1,9 @@
+import {
+  describeMergeRecords,
+  writeMergeRecords,
+  type MergeRecordChoice,
+  type MergeRecordConflict,
+} from './unitRecordTransforms';
 import { unitAssetUses, type UnitAssetUse } from './projectAssetAllocation';
 import {
   prepareAssetAllocation,
@@ -47,6 +53,7 @@ import { readStoredUnit, type Unit } from './units';
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface UnitMergeInput {
+  recordChoices?: MergeRecordChoice[];
   assetAllocations?: AssetAllocation[];
   priorAssetAllocations?: AssetAllocationUndo[];
   unitIds?: string[];
@@ -75,6 +82,7 @@ interface ChildUnit {
 }
 
 export interface UnitMergeUndo {
+  recordChoices?: MergeRecordChoice[];
   assetAllocations?: AssetAllocationUndo[];
   sources: RemovedUnit[];
   textOverrides?: { layerId: string; text: string }[];
@@ -123,6 +131,8 @@ export interface MergeTextPreview {
 }
 
 export interface MergePreview {
+  recordConflicts?: MergeRecordConflict[];
+  recordCount?: number;
   assetUses?: UnitAssetUse[];
   unitIds: string[];
   texts: MergeTextPreview[];
@@ -156,6 +166,7 @@ export function mergePreview(
   const timed = sources.every((side) => side.unit.start_ms !== null && side.unit.end_ms !== null);
   return {
     unitIds: ids,
+    ...describeMergeRecords(sources),
     assetUses: unitAssetUses(db, ids),
     keepId: earlier.unit.id,
     removeId: later.unit.id,
@@ -231,6 +242,7 @@ export function mergeBaseline(
     units: sources
       .map((side) => side.unit)
       .map((unit) => ({
+        addressee: unit.addressee,
         speaker: unit.speaker_id,
         start: unit.start_ms,
         end: unit.end_ms,
@@ -257,6 +269,9 @@ export function mergeBaseline(
         body: row.body,
         provenance: row.provenance_json,
         selfCertainty: row.self_certainty,
+        ungrammatical: row.ungrammatical,
+        actualForm: row.actual_form,
+        targetForm: row.target_form,
       })),
     ),
     drafts: draftsOf(db, ...ids),
@@ -290,6 +305,12 @@ export function mergeUnits(
       throw new Error('merge baseline changed');
     }
     const sources = orderedSources(db, input);
+    if (
+      (input.recordChoices?.length ?? 0) > 0 &&
+      input.baseline === undefined &&
+      input.newId === undefined
+    )
+      throw new Error('merge records require confirmation');
     const earlier = sources[0]!;
     const later = sources.at(-1)!;
     const ids = sources.map((side) => side.unit.id);
@@ -361,6 +382,7 @@ export function mergeUnits(
       `UPDATE units SET parent_unit_id = ? WHERE parent_unit_id IN (${ids.map(() => '?').join(',')})`,
     ).run(newId, ...ids);
     writeTexts(db, newId, plan, now);
+    writeMergeRecords(db, newId, sources, input.recordChoices ?? []);
     writeTextRowMaps(db, operationId, plan, now);
     const spanMap = db.prepare(
       "INSERT INTO unit_span_maps (operation_id, kind, old_id, new_id, created_at) VALUES (?, 'merge', ?, ?, ?)",
@@ -425,6 +447,7 @@ export function mergeUnits(
         assetAllocations,
         operationId,
         ...(input.textOverrides === undefined ? {} : { textOverrides: input.textOverrides }),
+        ...(input.recordChoices === undefined ? {} : { recordChoices: input.recordChoices }),
         ...(editor === undefined
           ? {}
           : {

@@ -88,7 +88,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
           if (
             !layer ||
             !['time-aligned', 'time-subdivision'].includes(layer.tierType) ||
-            layer.modality !== 'text'
+            layer.modality === 'audio'
           )
             return;
           try {
@@ -177,7 +177,7 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
   const owns =
     layer &&
     ['time-aligned', 'time-subdivision'].includes(layer.tierType) &&
-    layer.modality === 'text';
+    layer.modality !== 'audio';
   const currentOffer = offer && same(offer.key) && offer.kind !== 'add' ? offer : null;
   const presentation = untimedCommandView({
     input,

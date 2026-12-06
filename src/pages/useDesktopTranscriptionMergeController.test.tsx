@@ -460,7 +460,9 @@ describe('merge dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'open' }));
     expect(await screen.findByRole('dialog')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '合并' }));
-    expect(await screen.findByText('文字变了，这次合并不再提交')).toBeTruthy();
+    expect(
+      await screen.findByText('语段已更改，本次合并未提交。请查看更新后的预览。'),
+    ).toBeTruthy();
     expect(calls.mock.calls.map((call) => call[1])).not.toContain('units.merge');
   });
 });
@@ -481,6 +483,24 @@ it('merges empty content immediately without opening a dialog', async () => {
     expect(calls.mock.calls.some((call) => call[1] === 'units.merge')).toBe(true),
   );
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('asks before merging empty text when matching segment records will be kept', async () => {
+  cleanup();
+  calls.mockClear();
+  calls.mockImplementation(async (sessionId: string, method: string) =>
+    method === 'units.mergePreview'
+      ? { ...preview, noteCount: 0, texts: [], recordCount: 1, recordConflicts: [] }
+      : { sessionId, method },
+  );
+  render(
+    <ToastProvider>
+      <Host text="" />
+    </ToastProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'open' }));
+  expect(await screen.findByText('合并后保留值相同的语段记录。')).toBeTruthy();
+  expect(calls.mock.calls.some((call) => call[1] === 'units.merge')).toBe(false);
 });
 
 it.each([null, 'speaker'])(

@@ -2,11 +2,12 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** SQLite header offset 60. ADR-0161 defines the format-39 project language varieties. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 39;
+/** SQLite header offset 60. A table change needs a format ADR and an updated freeze record. */
+export const DESKTOP_PROJECT_USER_VERSION = 41;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
+  form_revision INTEGER NOT NULL DEFAULT 0 CHECK (form_revision >= 0),
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   title_json TEXT NOT NULL CHECK (json_valid(title_json) AND json_type(title_json) = 'object'),
   settings_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(settings_json) AND json_type(settings_json) = 'object'),
@@ -293,6 +294,21 @@ CREATE TABLE orthography_bridges (
 );
 
 CREATE TABLE layers (
+  dialect TEXT CHECK (dialect IS NULL OR length(trim(dialect)) > 0),
+  vernacular TEXT CHECK (vernacular IS NULL OR length(trim(vernacular)) > 0),
+  variety_role TEXT CHECK (
+    CASE WHEN dialect IS NULL AND vernacular IS NULL THEN variety_role IS NULL
+    ELSE variety_role IS NOT NULL AND variety_role IN ('object', 'working') AND language_id IS NOT NULL END
+  ),
+  bridge_id TEXT REFERENCES orthography_bridges(id),
+  participant_label TEXT CHECK (participant_label IS NULL OR length(trim(participant_label)) > 0),
+  data_category TEXT CHECK (data_category IS NULL OR length(trim(data_category)) > 0),
+  delimiter TEXT CHECK (delimiter IS NULL OR length(delimiter) > 0),
+  access_rights TEXT CHECK (access_rights IS NULL OR access_rights IN ('open', 'restricted', 'confidential')),
+  is_default INTEGER NOT NULL DEFAULT 0 CHECK (
+    is_default = 0 OR (is_default = 1 AND content_type = 'transcription'
+                       AND tier_type = 'time-aligned' AND modality = 'text')
+  ),
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   manuscript_id TEXT NOT NULL REFERENCES manuscripts(id),
   key TEXT NOT NULL,
@@ -306,7 +322,7 @@ CREATE TABLE layers (
   language_id TEXT REFERENCES languages(id),
   parent_id TEXT,
   sort_order INTEGER NOT NULL,
-  modality TEXT NOT NULL DEFAULT 'text' CHECK (modality IN ('text', 'audio', 'mixed')),
+  modality TEXT NOT NULL DEFAULT 'text' CHECK (modality IN ('text', 'audio')),
   lane_height INTEGER CHECK (
     lane_height IS NULL OR (lane_height > 0 AND lane_height = CAST(lane_height AS INTEGER))
   ),
@@ -334,6 +350,9 @@ CREATE TABLE layers (
   CHECK (reminder_shown_at IS NULL OR deleted_at IS NOT NULL)
 );
 
+CREATE UNIQUE INDEX layers_one_live_default_transcription
+ON layers(manuscript_id) WHERE is_default = 1 AND deleted_at IS NULL;
+
 CREATE TABLE layer_links (
   id TEXT PRIMARY KEY,
   manuscript_id TEXT NOT NULL REFERENCES manuscripts(id),
@@ -353,6 +372,7 @@ CREATE UNIQUE INDEX layer_links_one_preferred
 ON layer_links(layer_id) WHERE is_preferred = 1;
 
 CREATE TABLE units (
+  addressee TEXT CHECK (addressee IS NULL OR length(trim(addressee)) > 0),
   id TEXT PRIMARY KEY,
   layer_id TEXT NOT NULL REFERENCES layers(id),
   speaker_id TEXT REFERENCES speakers(id),
@@ -536,6 +556,16 @@ CREATE TABLE unit_span_maps (
 );
 
 CREATE TABLE unit_texts (
+  form_revision INTEGER NOT NULL DEFAULT 0 CHECK (form_revision >= 0),
+  form_ranges_json TEXT NOT NULL DEFAULT '[]' CHECK (
+    json_valid(form_ranges_json) AND json_type(form_ranges_json) = 'array'
+    AND (role = 'transcription' OR form_ranges_json = '[]')
+  ),
+  ungrammatical INTEGER CHECK (
+    ungrammatical IS NULL OR (role = 'transcription' AND ungrammatical IN (1, 2))
+  ),
+  actual_form TEXT CHECK (actual_form IS NULL OR length(trim(actual_form)) > 0),
+  target_form TEXT CHECK (target_form IS NULL OR length(trim(target_form)) > 0),
   self_certainty TEXT CHECK (
     self_certainty IS NULL OR self_certainty IN ('not_understood', 'uncertain', 'certain')
   ),
@@ -552,6 +582,23 @@ CREATE TABLE unit_texts (
   updated_at TEXT NOT NULL,
   UNIQUE (unit_id, layer_id, role)
 );
+
+CREATE TRIGGER unit_text_forms_insert_revision AFTER INSERT ON unit_texts
+BEGIN
+  UPDATE project SET form_revision = form_revision + 1;
+  UPDATE unit_texts SET form_revision = (SELECT form_revision FROM project)
+  WHERE id = NEW.id AND EXISTS (SELECT 1 FROM project);
+END;
+
+CREATE TRIGGER unit_text_forms_update_revision
+AFTER UPDATE OF body, form_ranges_json, unit_id, layer_id, role ON unit_texts
+WHEN OLD.body IS NOT NEW.body OR OLD.form_ranges_json IS NOT NEW.form_ranges_json
+  OR OLD.unit_id IS NOT NEW.unit_id OR OLD.layer_id IS NOT NEW.layer_id OR OLD.role IS NOT NEW.role
+BEGIN
+  UPDATE project SET form_revision = form_revision + 1;
+  UPDATE unit_texts SET form_revision = (SELECT form_revision FROM project)
+  WHERE id = NEW.id AND EXISTS (SELECT 1 FROM project);
+END;
 
 CREATE TABLE tokens (
   id TEXT PRIMARY KEY,

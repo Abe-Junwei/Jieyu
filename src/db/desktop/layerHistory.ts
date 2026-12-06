@@ -1,0 +1,216 @@
+import { temporaryOrder } from './unitOrder';
+import type Database from 'better-sqlite3';
+import { editDigest } from './editReceipts';
+import { assertLayerVarietyReferences } from './projectIntegrity';
+
+type Db = InstanceType<typeof Database>;
+type Row = Record<string, string | number | null>;
+const layerTables = {
+  layers: { keys: ['id'], scope: 'manuscript_id = ?' },
+  layer_links: { keys: ['id'], scope: 'manuscript_id = ?' },
+  layer_languages: {
+    keys: ['layer_id', 'language_id'],
+    scope: 'layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)',
+  },
+  units: { keys: ['id'], scope: 'layer_id IN (SELECT value FROM json_each(?))', material: true },
+  points: { keys: ['id'], scope: 'layer_id IN (SELECT value FROM json_each(?))', material: true },
+  unit_texts: {
+    keys: ['id'],
+    scope: 'layer_id IN (SELECT value FROM json_each(?))',
+    material: true,
+  },
+  unit_text_drafts: {
+    keys: ['unit_id', 'layer_id'],
+    scope: 'layer_id IN (SELECT value FROM json_each(?))',
+    material: true,
+  },
+  custom_field_values: {
+    keys: ['target_type', 'target_id', 'definition_id'],
+    scope: "target_type = 'layer' AND target_id IN (SELECT id FROM layers WHERE manuscript_id = ?)",
+  },
+} as const;
+type LayerTable = keyof typeof layerTables;
+type Snapshot = Record<LayerTable, Row[]>;
+interface RowChange {
+  table: LayerTable;
+  before: Row | undefined;
+  after: Row | undefined;
+}
+export interface LayerHistoryChange {
+  manuscriptId: string;
+  changes: RowChange[];
+}
+
+const tables = Object.keys(layerTables) as LayerTable[];
+function rowDigest(row: Row | undefined): string {
+  if (row === undefined) return '';
+  const { updated_at: _timestamp, form_revision: _revision, ...state } = row;
+  return editDigest('layer history', state);
+}
+
+function snapshot(db: Db, manuscriptId: string, migration?: string[]): Snapshot {
+  return {
+    layers: rows(db, 'layers', manuscriptId),
+    layer_links: rows(db, 'layer_links', manuscriptId),
+    layer_languages: rows(db, 'layer_languages', manuscriptId),
+    custom_field_values: rows(db, 'custom_field_values', manuscriptId),
+    units: migration ? rows(db, 'units', JSON.stringify(migration)) : [],
+    points: migration ? rows(db, 'points', JSON.stringify(migration)) : [],
+    unit_texts: migration ? rows(db, 'unit_texts', JSON.stringify(migration)) : [],
+    unit_text_drafts: migration ? rows(db, 'unit_text_drafts', JSON.stringify(migration)) : [],
+  };
+}
+
+function rows(db: Db, table: LayerTable, manuscriptId: string): Row[] {
+  return db
+    .prepare(`SELECT * FROM ${table} WHERE ${layerTables[table].scope}`)
+    .all(manuscriptId) as Row[];
+}
+
+export function layerManuscript(db: Db, layerId: string): string {
+  const row = db.prepare('SELECT manuscript_id FROM layers WHERE id=?').get(layerId) as
+    { manuscript_id: string } | undefined;
+  if (!row) throw new Error('layer is missing');
+  return row.manuscript_id;
+}
+
+export function captureLayerChange<T>(
+  db: Db,
+  manuscriptId: string,
+  run: () => T,
+  migration?: string[],
+) {
+  return db.transaction(() => {
+    const before = snapshot(db, manuscriptId, migration);
+    const value = run();
+    const after = snapshot(db, manuscriptId, migration);
+    const changes: RowChange[] = [];
+    for (const table of tables) {
+      const key = (row: Row) =>
+        JSON.stringify(layerTables[table].keys.map((column) => row[column]));
+      const first = new Map(before[table].map((row) => [key(row), row]));
+      const last = new Map(after[table].map((row) => [key(row), row]));
+      for (const id of new Set([...first.keys(), ...last.keys()])) {
+        const previous = first.get(id);
+        const next = last.get(id);
+        if (rowDigest(previous) !== rowDigest(next))
+          changes.push({ table, before: previous, after: next });
+      }
+    }
+    return { value, undo: { manuscriptId, changes } satisfies LayerHistoryChange };
+  })();
+}
+
+export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolean): void {
+  try {
+    db.transaction(() => {
+      const expected = redo ? 'before' : 'after';
+      const result = redo ? 'after' : 'before';
+      const condition = (table: LayerTable) =>
+        layerTables[table].keys.map((key) => `${key}=?`).join(' AND ');
+      const ids = (edit: RowChange) =>
+        layerTables[edit.table].keys.map((key) => (edit.before ?? edit.after)![key]);
+      for (const change of edit.changes) {
+        const current = db
+          .prepare(`SELECT * FROM ${change.table} WHERE ${condition(change.table)}`)
+          .get(...ids(change));
+        if (rowDigest(current as Row | undefined) !== rowDigest(change[expected]))
+          throw new Error('layer undo is stale');
+      }
+      const affected = edit.changes.filter(
+        (item) => item[result] === undefined && item.table === 'layers',
+      );
+      for (const change of affected) {
+        const id = ids(change)[0];
+        const fields = rows(db, 'custom_field_values', edit.manuscriptId).filter(
+          (row) => row.target_id === id,
+        );
+        if (
+          fields.some(
+            (row) =>
+              !edit.changes.some(
+                (item) =>
+                  item.table === 'custom_field_values' &&
+                  rowDigest(row) === rowDigest(item[expected]),
+              ),
+          )
+        )
+          throw new Error('layer undo is stale');
+      }
+      // Keep unaffected layer rows in place; links can change the preferred host as a group.
+      for (const change of edit.changes) {
+        if (change[expected] === undefined) continue;
+        if (change.table === 'units' || change.table === 'unit_texts' || change.table === 'points')
+          continue;
+        if (change.table !== 'layers') {
+          db.prepare(`DELETE FROM ${change.table} WHERE ${condition(change.table)}`).run(
+            ...ids(change),
+          );
+        } else if (change[expected]?.is_default === 1 && change[expected]?.deleted_at === null) {
+          db.prepare('UPDATE layers SET is_default=0 WHERE id=?').run(...ids(change));
+        }
+      }
+      for (const change of affected)
+        db.prepare('DELETE FROM layers WHERE id=?').run(...ids(change));
+      const moving = edit.changes.filter((item) => item.table === 'units');
+      const layers = new Set(moving.map((item) => item[expected]?.layer_id));
+      for (const layerId of layers) {
+        if (typeof layerId !== 'string') throw new Error('layer units undo is stale');
+        const members = moving.filter((item) => item[expected]?.layer_id === layerId);
+        const start = Math.max(
+          temporaryOrder(db, layerId, members.length),
+          ...moving.map((item) => Number(item[result]?.sort_order ?? 0) + 1),
+        );
+        if (!Number.isSafeInteger(start + members.length))
+          throw new Error('unit order capacity exceeded');
+        // Keep temporary sort positions out of the time and overlap triggers until final placement.
+        const park = db.prepare(
+          'UPDATE units SET sort_order=?, start_ms=NULL, end_ms=NULL WHERE id=?',
+        );
+        members.forEach((item, at) => park.run(start + at, ids(item)[0]));
+      }
+      for (const table of tables) {
+        for (const change of edit.changes.filter((item) => item.table === table)) {
+          const row = change[result];
+          if (row === undefined) continue;
+          const columns = Object.keys(row).filter((column) => column !== 'form_revision');
+          if (
+            (table === 'layers' ||
+              table === 'units' ||
+              table === 'points' ||
+              table === 'unit_texts') &&
+            change[expected] !== undefined
+          ) {
+            const patch = columns.filter((column) => column !== 'id');
+            db.prepare(
+              `UPDATE ${table} SET ${patch.map((key) => `${key}=?`).join(',')} WHERE id=?`,
+            ).run(...patch.map((key) => row[key]), row.id);
+          } else {
+            db.prepare(
+              `INSERT INTO ${table} (${columns.join(',')})
+              VALUES (${columns.map(() => '?').join(',')})`,
+            ).run(...columns.map((key) => row[key]));
+          }
+        }
+      }
+      const stranded = db.prepare(`
+        SELECT 1 FROM units
+        WHERE units.layer_id = @host AND @layer <> @host
+          AND NOT EXISTS (SELECT 1 FROM layer_links WHERE layer_id = @layer AND host_layer_id = @host)
+          AND (
+            EXISTS (SELECT 1 FROM unit_texts WHERE unit_id = units.id AND layer_id = @layer) OR
+            EXISTS (SELECT 1 FROM unit_text_drafts WHERE unit_id = units.id AND layer_id = @layer)
+          ) LIMIT 1
+      `);
+      for (const change of edit.changes) {
+        const previous = change[expected];
+        if (change.table !== 'layer_links' || previous === undefined) continue;
+        if (stranded.get({ layer: previous.layer_id, host: previous.host_layer_id }) !== undefined)
+          throw new Error('layer host still carries text or drafts');
+      }
+      assertLayerVarietyReferences(db);
+    })();
+  } catch (error) {
+    throw new Error('layer undo is stale', { cause: error });
+  }
+}

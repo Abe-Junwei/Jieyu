@@ -1,11 +1,19 @@
+import { openSegmentKeyboardContextMenu } from '../utils/segmentKeyboardContextMenu';
+import {
+  TimelineSegmentPeople,
+  TimelineAcceptabilityMark,
+} from '../components/TimelineSegmentRecordMarks';
+import { TimelineBadges } from '../components/TimelineBadges';
+import { readCardFormSelection } from '../utils/desktopFormTextSelection';
+import {
+  TimelineSegmentForms,
+  TimelineSegmentFormReviews,
+} from '../components/TimelineSegmentForms';
 import { useRef, useState, type MouseEvent } from 'react';
-import { IconTipButton } from '../components/ui/IconTip';
-import { NoteDocumentIcon } from '../components/NoteDocumentIcon';
-import { SelfCertaintyIcon } from '../components/SelfCertaintyIcon';
 import type { TranscriptionMetadata } from './useDesktopTranscriptionMetadataController';
 import { TimelineLaneDraftEditorCell } from '../components/transcription/TimelineLaneDraftEditorCell';
 import type { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
-import { t, tf, type Locale } from '../i18n';
+import { t, type Locale } from '../i18n';
 import { textKey } from './desktopTranscriptionTextKey';
 import type { useDesktopProjectReadController } from './useDesktopProjectReadController';
 
@@ -84,6 +92,7 @@ export function DesktopPairedReadingCell(props: {
   locale: Locale;
   translation?: boolean;
   continueText?: boolean;
+  speaker?: string | undefined;
   metadata?: ReturnType<TranscriptionMetadata['paint']> | undefined;
   disabled?: boolean;
   onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -100,60 +109,68 @@ export function DesktopPairedReadingCell(props: {
       : 'transcription.pairedReading.sourceHeader',
   );
   const emptyTranslation = props.translation && !cell.text && !props.disabled;
+  const people = (
+    <TimelineSegmentPeople
+      locale={locale}
+      speaker={props.speaker}
+      addressee={props.metadata?.addressee}
+      onOpenRecord={props.metadata?.onOpenRecord}
+    />
+  );
+  const acceptability = (
+    <TimelineAcceptabilityMark locale={locale} mark={props.metadata?.grammarMark} />
+  );
   if (editingThis) {
     return (
-      <TimelineLaneDraftEditorCell
-        wrapperClassName="desktop-paired-reading__editor"
-        inputClassName="desktop-paired-reading__input"
-        title={label}
-        value={editing.draft.draft?.unitId === key ? editing.draft.draft.text : cell.text}
-        autoFocus
-        multiline
-        rows={2}
-        dir="auto"
-        onChange={(event) => editing.draft.edit(key, event.target.value, cell.text)}
-        onCompositionStart={() => editing.draft.setComposing(true)}
-        onCompositionEnd={() => editing.draft.setComposing(false)}
-        onBlur={(event) => {
-          if (event.relatedTarget?.closest('.transcription-toast')) return;
-          void editing.finish(key);
-        }}
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            event.stopPropagation();
-            focusButton.current = { preventScroll: true, focusVisible: false };
-            void editing.cancel(key);
-          }
-          if (event.key === 'Enter' && !event.shiftKey) {
-            event.preventDefault();
-            event.stopPropagation();
-            const nextText = event.currentTarget.value;
-            if (props.continueText && editing.next && nextText.trim()) {
-              editing.next(cell.layerId, cell.unitId, nextText, cell.text);
-              return;
-            }
-            focusButton.current = { preventScroll: true, focusVisible: false };
+      <div className="desktop-paired-reading__cell-line">
+        {people}
+        {acceptability}
+        <TimelineLaneDraftEditorCell
+          wrapperClassName="desktop-paired-reading__editor"
+          inputClassName="desktop-paired-reading__input"
+          title={label}
+          value={editing.draft.draft?.unitId === key ? editing.draft.draft.text : cell.text}
+          autoFocus
+          multiline
+          rows={2}
+          dir="auto"
+          onChange={(event) => editing.draft.edit(key, event.target.value, cell.text)}
+          onCompositionStart={() => editing.draft.setComposing(true)}
+          onCompositionEnd={() => editing.draft.setComposing(false)}
+          onBlur={(event) => {
+            if (event.relatedTarget?.closest('.transcription-toast')) return;
             void editing.finish(key);
-          }
-        }}
-      />
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              focusButton.current = { preventScroll: true, focusVisible: false };
+              void editing.cancel(key);
+            }
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              event.stopPropagation();
+              const nextText = event.currentTarget.value;
+              if (props.continueText && editing.next && nextText.trim()) {
+                editing.next(cell.layerId, cell.unitId, nextText, cell.text);
+                return;
+              }
+              focusButton.current = { preventScroll: true, focusVisible: false };
+              void editing.finish(key);
+            }
+          }}
+        />
+      </div>
     );
   }
   const certainty = props.metadata?.selfCertainty;
   const noteCount = props.metadata?.noteCount ?? 0;
-  const certaintyLabel = t(
-    locale,
-    certainty === 'certain'
-      ? 'transcription.unit.selfCertainty.certain'
-      : certainty === 'uncertain'
-        ? 'transcription.unit.selfCertainty.uncertain'
-        : 'transcription.unit.selfCertainty.notUnderstood',
-  );
-  const noteLabel = tf(locale, 'transcription.notes.count', { count: noteCount });
+  const { onOpenForm, formRanges } = props.metadata ?? {};
   return (
     <div className="desktop-paired-reading__cell-line">
+      {people}
       <button
         ref={(node) => {
           if (!node || !focusButton.current) return;
@@ -165,6 +182,7 @@ export function DesktopPairedReadingCell(props: {
         dir="auto"
         className="desktop-paired-reading__cell"
         data-skipped={props.disabled || undefined}
+        data-form-body={onOpenForm && !props.disabled ? '' : undefined}
         aria-label={
           emptyTranslation
             ? t(locale, 'app.desktopTranscription.fillPairedTranslation')
@@ -173,47 +191,48 @@ export function DesktopPairedReadingCell(props: {
               : undefined
         }
         aria-pressed={props.selected}
+        aria-keyshortcuts="Shift+F10"
         onContextMenu={(event) => {
           event.preventDefault();
           props.onContextMenu(event);
         }}
         onClick={(event) => {
+          if (onOpenForm && readCardFormSelection(event.target, event.currentTarget)) return;
           event.currentTarget.focus({ preventScroll: true, focusVisible: false });
           props.onSelect(event);
           if (props.disabled || event.shiftKey || event.metaKey || event.ctrlKey) return;
           if (emptyTranslation || props.selected || event.detail === 0) editing.open(cell);
         }}
         onKeyDown={(event) => {
-          if (event.key !== 'F2' || props.disabled) return;
+          if (openSegmentKeyboardContextMenu(event) || event.key !== 'F2' || props.disabled) return;
           event.preventDefault();
           editing.open(cell);
         }}
       >
-        {cell.text || (props.translation ? null : '—')}
-      </button>
-      {(certainty || noteCount > 0) && (
-        <div className="desktop-paired-reading__marks">
-          {certainty && (
-            <SelfCertaintyIcon
-              certainty={certainty}
-              ariaLabel={certaintyLabel}
-              title={certaintyLabel}
+        <span>
+          {acceptability}
+          {onOpenForm && formRanges?.length && !props.disabled ? (
+            <TimelineSegmentForms
+              text={cell.text}
+              ranges={formRanges}
+              locale={locale}
+              onOpen={onOpenForm}
+              embedded
             />
+          ) : (
+            cell.text || (props.translation ? null : '—')
           )}
-          {noteCount > 0 && (
-            <IconTipButton
-              className="desktop-tx-icon"
-              label={noteLabel}
-              onClick={() => editing.leave(() => props.metadata?.onNoteClick())}
-            >
-              <NoteDocumentIcon
-                className="desktop-paired-reading__note-mark"
-                ariaLabel={noteLabel}
-              />
-            </IconTipButton>
-          )}
-        </div>
-      )}
+        </span>
+      </button>
+      <TimelineSegmentFormReviews ranges={formRanges} locale={locale} onOpen={onOpenForm} />
+      <TimelineBadges
+        locale={locale}
+        {...(certainty ? { selfCertainty: certainty } : {})}
+        noteCount={noteCount}
+        noteClassName="desktop-paired-reading__note-mark"
+        wrapperClassName="desktop-paired-reading__marks timeline-segment-inline-badges"
+        onNoteClick={() => editing.leave(() => props.metadata?.onNoteClick())}
+      />
     </div>
   );
 }

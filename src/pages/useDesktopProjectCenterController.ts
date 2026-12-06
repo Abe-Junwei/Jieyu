@@ -1,3 +1,4 @@
+import type { LayerDefaultRestore } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type {
@@ -127,7 +128,7 @@ export function useDesktopProjectCenterController(
     },
     copy,
     reload: () => void run(),
-    restore: () => {
+    restore: (defaultConflict?: LayerDefaultRestore) => {
       if (confirm)
         void run(
           confirm.item.kind === 'backup'
@@ -141,6 +142,7 @@ export function useDesktopProjectCenterController(
                 projectKey: confirm.project.key,
                 kind: confirm.item.kind,
                 id: confirm.item.id,
+                ...(defaultConflict ? { defaultConflict } : {}),
               },
         );
     },

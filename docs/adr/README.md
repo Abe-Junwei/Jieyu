@@ -33,6 +33,8 @@ source_of_truth: decision-index
 
 ## 桌面存储：当前有效条款
 
+当前开发库冻结见 [ADR-0165（格式 41）](./0165-transcription-form-ranges-format.md)。
+
 完整工程行为与容量／性能目标以 [ADR-0100](./0100-desktop-engineering-contract.md) 为增补权威；它明确局部替代的旧条款，新增自定义字段及四类成果用途的首发门槛。技术定稿见[工程规格](../execution/specs/desktop-engineering-contract/requirements.md)，不是已经通过发布验收。
 
 首发产品设计与新增阻断能力见 [ADR-0099](./0099-desktop-product-design-and-release-contract.md)：完整专业词典、专业查询、自动保存与复核、查询写入互斥和建议保留。仅局部替换其中明确点名的旧条款；ADR-0098 模型交付后移继续有效。验收见[活动清单](../execution/release-gates/desktop-product-design-acceptance.md)。
@@ -124,6 +126,8 @@ source_of_truth: decision-index
 - [0106：设计系统包放在仓库，Open Design 软链接读取](./0106-design-system-package-lives-in-repo.md)
 - [0162：根设计文件作为索引](./0162-compact-design-index.md)
 - [0163：项目资料回收站保留与清除](./0163-project-asset-trash-retention.md)
+- [0164：层元数据与语段记录的格式 40](./0164-layer-metadata-and-segment-records-format.md)
+- [0165：转写选区形式对照的格式 41](./0165-transcription-form-ranges-format.md)
 - [0107：动效时长、紧凑高度、时间轴选中底与 ⌘M](./0107-motion-compact-height-selection-and-shortcuts.md)
 - [0108：控件边界统一走 border-control 并守住 3:1 对比度](./0108-control-border-contrast-3-to-1.md)
 - [0104：字号、间距、阴影收敛，系列区分只用墨色](./0104-type-space-shadow-and-ink-only-series.md)

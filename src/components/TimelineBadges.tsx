@@ -1,5 +1,5 @@
 import type { MouseEventHandler, ReactNode } from 'react';
-import { tf, type Locale } from '../i18n';
+import { t, tf, type Locale } from '../i18n';
 import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
 import { buildTimelineSelfCertaintyAmbiguousTitle } from '../utils/timelineSelfCertainty';
 import { NoteDocumentIcon } from './NoteDocumentIcon';
@@ -34,6 +34,16 @@ export function TimelineBadges({
   const ambiguousTitle =
     selfCertaintyAmbiguousTitle ?? buildTimelineSelfCertaintyAmbiguousTitle(locale);
   const noteTitle = tf(locale, 'transcription.notes.count', { count: noteCount });
+  const certaintyTitle =
+    selfCertaintyTitle ??
+    t(
+      locale,
+      selfCertainty === 'certain'
+        ? 'transcription.unit.selfCertainty.certain'
+        : selfCertainty === 'uncertain'
+          ? 'transcription.unit.selfCertainty.uncertain'
+          : 'transcription.unit.selfCertainty.notUnderstood',
+    );
 
   const badges = (
     <>
@@ -41,9 +51,8 @@ export function TimelineBadges({
         <SelfCertaintyIcon
           certainty={selfCertainty}
           className="timeline-annotation-self-certainty"
-          {...(selfCertaintyTitle
-            ? { title: selfCertaintyTitle, ariaLabel: selfCertaintyTitle }
-            : {})}
+          title={certaintyTitle}
+          ariaLabel={certaintyTitle}
         />
       ) : null}
       {!selfCertainty && selfCertaintyAmbiguous ? (

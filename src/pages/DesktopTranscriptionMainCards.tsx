@@ -222,6 +222,8 @@ export function DesktopTranscriptionMainPendingGroups({
 }) {
   return source.layerId && groups.length ? (
     <DesktopUntimedGroups
+      metadata={source.lanes?.metadata}
+      speakerName={source.lanes?.nameOf}
       locale={source.locale}
       layerId={source.layerId}
       groups={groups}

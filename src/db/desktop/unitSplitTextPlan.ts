@@ -1,3 +1,5 @@
+import { splitRecordFields, type SplitRecordField } from './unitRecordTransforms';
+import type { RemovedUnit } from './unitSpan';
 import { unitAssetUses, type UnitAssetUse } from './projectAssetAllocation';
 import { isUtf16Boundary } from '../../utils/utf16Boundary';
 import { unitTreeTimes, descendantTimes } from './unitTimeTree';
@@ -12,6 +14,7 @@ export interface FormalCut {
 export interface SplitTextPreview {
   assetUses?: UnitAssetUse[];
   baseline: string;
+  recordFields?: SplitRecordField[];
   retainedTimes?: ReturnType<typeof unitTreeTimes>;
   children?: { id: string; layerId: string; text: string }[];
   layers: {
@@ -57,14 +60,60 @@ export function splitTextPreview(
       .prepare('SELECT * FROM unit_text_drafts WHERE unit_id = ? ORDER BY layer_id')
       .all(unitId);
     const descendants = descendantTimes(db, [unitId]);
+    const splitIds = [
+      unitId,
+      ...descendants
+        .filter(
+          (row) =>
+            time !== undefined &&
+            row.startMs !== null &&
+            row.endMs !== null &&
+            row.startMs < time &&
+            row.endMs > time,
+        )
+        .map((row) => row.id),
+    ];
+    const recordFields = splitIds.flatMap((id) =>
+      splitRecordFields({
+        unit: db
+          .prepare('SELECT id, addressee FROM units WHERE id = ?')
+          .get(id) as RemovedUnit['unit'],
+        texts: db
+          .prepare(
+            `SELECT layer_id,ungrammatical,actual_form,target_form,form_ranges_json
+        FROM unit_texts WHERE unit_id=? ORDER BY layer_id,role`,
+          )
+          .all(id) as RemovedUnit['texts'],
+      }),
+    );
+    const descendantForms = splitIds
+      .slice(1)
+      .flatMap((id) =>
+        db
+          .prepare(
+            "SELECT id, form_ranges_json FROM unit_texts WHERE unit_id=? AND form_ranges_json <> '[]' ORDER BY id",
+          )
+          .all(id),
+      );
     const children = descendants
       .filter((row) => row.parentId === unitId)
       .map(({ id, layerId, text }) => ({ id, layerId, text }));
     const baseline = createHash('sha256')
-      .update(JSON.stringify([material, layers, texts, drafts, descendants]))
+      .update(
+        JSON.stringify([
+          material,
+          layers,
+          texts,
+          drafts,
+          descendants,
+          recordFields,
+          descendantForms,
+        ]),
+      )
       .digest('hex');
     return {
       baseline,
+      recordFields,
       assetUses: unitAssetUses(db, [unitId], time),
       retainedTimes: unitTreeTimes(db, [unitId]).filter(
         (row) => row.startMs !== null && row.endMs !== null,
@@ -83,8 +132,9 @@ export function checkFormalCuts(
   unitId: string,
   baseline: string,
   cuts: FormalCut[],
+  time?: number,
 ): SplitTextPreview {
-  const preview = splitTextPreview(db, unitId);
+  const preview = splitTextPreview(db, unitId, time);
   if (preview.baseline !== baseline) throw new Error('split base changed');
   if (new Set(cuts.map((cut) => cut.layerId)).size !== cuts.length)
     throw new Error('duplicate split layer');

@@ -79,7 +79,7 @@ describe('desktop format freeze', () => {
     openProject(previous).close();
     const previousFile = join(previous, 'project.sqlite'),
       previousDb = new Database(previousFile);
-    previousDb.exec('PRAGMA user_version=37');
+    previousDb.exec(`PRAGMA user_version = ${record.userVersion - 1}`);
     previousDb.close();
     const previousBytes = readFileSync(previousFile);
     expect(() => openProject(previous)).toThrow(record.rejection);

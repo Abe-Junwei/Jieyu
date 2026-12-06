@@ -56,6 +56,10 @@ interface ContextMenuProps {
   anchorOrigin?: 'top-left' | 'bottom-left';
 }
 
+function focusSubmenuEntry(panel: HTMLDivElement | null | undefined) {
+  panel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+}
+
 export const ContextMenu = memo(function ContextMenu({
   testId,
   appearance = 'default',
@@ -67,6 +71,7 @@ export const ContextMenu = memo(function ContextMenu({
 }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const submenuRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const submenuToFocus = useRef<number | null>(null);
   useEffect(() => {
     const previous = document.activeElement;
     const menu = ref.current;
@@ -459,12 +464,12 @@ export const ContextMenu = memo(function ContextMenu({
         owner.getAttribute('aria-haspopup') === 'menu' &&
         owner.getAttribute('aria-disabled') !== 'true'
       ) {
-        if (owner.getAttribute('aria-expanded') !== 'true') owner.click();
-        requestAnimationFrame(() =>
-          submenuRefs.current[depth]
-            ?.querySelector<HTMLButtonElement>('button:not(:disabled)')
-            ?.focus(),
-        );
+        if (owner.getAttribute('aria-expanded') === 'true') {
+          focusSubmenuEntry(submenuRefs.current[depth]);
+        } else {
+          submenuToFocus.current = depth;
+          owner.click();
+        }
       }
     } else if (key === 'ArrowLeft' || key === 'Escape') {
       event.preventDefault();
@@ -501,6 +506,10 @@ export const ContextMenu = memo(function ContextMenu({
             key={`submenu-${submenu.path.join('-')}`}
             ref={(node) => {
               submenuRefs.current[index] = node;
+              if (node && submenuToFocus.current === index) {
+                submenuToFocus.current = null;
+                focusSubmenuEntry(node);
+              }
             }}
             className={[
               'context-menu',

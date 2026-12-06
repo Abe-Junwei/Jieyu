@@ -1,3 +1,4 @@
+import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import { PROJECT_CREATION_MARKER_NAME } from '../../desktop/skeleton/projectLock';
 import { zipSync, unzipSync, strFromU8, strToU8 } from 'fflate';
 import { saveDailyProjectBackup } from './dailyBackup';
@@ -22,7 +23,7 @@ const folder = () => {
 afterEach(() => {
   for (const path of roots.splice(0)) rmSync(path, { recursive: true, force: true });
 });
-it('rejects incomplete formal-39 public libraries without changing their bytes', () => {
+it('rejects incomplete current-format public libraries without changing their bytes', () => {
   const path = folder();
   const project = openConfiguredFixture(path);
   const id = (project.db.prepare('SELECT id FROM project').get() as { id: string }).id;
@@ -53,7 +54,7 @@ it('rolls back a package with SQL-valid but empty manuscript language roles', ()
   expect(() => readFileSync(join(target, 'project.sqlite'))).toThrow();
 });
 
-it('does not overwrite or prune a format-39 backup whose required language roles are missing', () => {
+it('does not overwrite or prune a current-format backup whose required language roles are missing', () => {
   const root = folder(),
     backup = folder();
   const source = openConfiguredFixture(root);
@@ -66,7 +67,7 @@ it('does not overwrite or prune a format-39 backup whose required language roles
   archive['data/project.json'] = strToU8(JSON.stringify(payload));
   const bad = zipSync(archive);
   expect(isCurrentDesktopBackup(bad)).toBe(false);
-  const group = join(backup, 'format-39');
+  const group = join(backup, `format-${DESKTOP_PROJECT_USER_VERSION}`);
   mkdirSync(group);
   const file = join(group, '2026-12-01.jym');
   writeFileSync(file, bad);
