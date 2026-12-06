@@ -101,3 +101,13 @@ depends_on:
 - Electron 非词条整组 21 项通过（Dashboard、资料库、选源、共享换源、附件、真实录音拆合），另真实媒体导入资格中英 2 项通过。首轮换源旧定位和资料库焦点失败后修正复验；媒体夹具首轮误用解码专用 FFmpeg 生成 `lavfi`，按已有双路径合同显式指定生成器；媒体用例的首次打开与重启也适配当前项目入口／自动恢复合同后重跑，不扩大产品解码器能力。
 - 复现：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<打包解码器> JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=<夹具生成器> npm run test:e2e:desktop-project -- --grep 'manuscript attachments:|material source change:|material source picker:|asset relation retirement:|1d2 asset library UI|Dashboard browse|project material use:'`。截图留在测试输出，不入库；指南构建及 37 场景检查通过。三件套按本机证据拆分销账，没有将整份规格标为全完成。
 - 仍保留：视频同步画面下一批先补精稿；词条图片／附件／排序及兼容关系清理留词典阶段；跨平台打包、真实模型视频音轨、并行分支格式集成和独立发布条件待相应阶段验收。本批无新格式、无新增依赖、不发布。
+
+
+## 视频同步画面准备批（2026-12-06）
+
+- [x] 核对现有媒体 URL／WaveSurfer／控制器和成熟原生媒体模式；实读 Pixso 基准与公共组件，补齐 `219:970` 八张待确认精稿，逐帧截图检查。实施落位与固定验证矩阵写入 design.md。
+- [ ] 用户确认视频开关、右侧停靠／窄窗上下布局、隐藏重开和画面不支持时回退方案。
+- [ ] 确认后实现默认关闭的独立视频开关、同一播放时钟与受限视频识别，回归关闭态音轨路径。
+- [ ] 完成播放／暂停／跳段／循环／变速／切稿、实际帧时间及中英宽窄明暗键盘验证；保留已有项目数据与词典后移边界。
+
+准备批仅新增设计与计划，不把视频任务勾成已实现；不以精稿证明运行同步。
