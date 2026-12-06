@@ -61,10 +61,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.setViewportSize({ width: 1280, height: 800 });
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
-      await page.locator('main').getByRole('button', { name: /^(Open project…|打开项目…)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…)$/ })
+        .click();
       const sessionId = await chosenSessionId(app);
       const assetsTab = page.getByRole('tab', { name: /^(Project materials|项目资料)$/ });
-      await assetsTab.click();
+      await page.getByRole('tab', { name: /^(Transcripts|转写稿)$/ }).press('ArrowRight');
+      await expect(assetsTab).toBeFocused();
       const initial = await desktopCall<AssetSnapshot['asset'][]>(
         page,
         sessionId,
@@ -102,6 +106,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .last()
         .click();
 
+      const importButton = page.getByRole('button', { name: /^(Import asset|导入资料)$/ });
+      await stubFolderDialog(app, null);
+      await importButton.click();
+      await expect(importButton).toBeEnabled();
+      await expect(importButton).toBeFocused();
       const importFile = async () => {
         await dismissNotices();
         await stubFolderDialog(app, source);
@@ -176,11 +185,38 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
       await expect(dialog).toHaveCount(0);
       await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
+      const filter = page.getByRole('combobox', { name: /^(Asset type|资料类型)$/ });
+      await filter.selectOption('image');
+      await expect(page.locator('.desktop-asset-item')).toHaveCount(2);
+      const sort = page.getByRole('button', { name: /^(Sort,|排序，)/ });
+      await sort.click();
+      await page.getByRole('menuitemradio', { name: /^(Name|名称)$/ }).click();
+      await sort.click();
+      await page.getByRole('menuitemradio', { name: /^(Ascending|升序)$/ }).click();
+      await expect(page.locator('.desktop-asset-item .dashboard-item-title')).toHaveText([
+        'Independent provenance',
+        'Synthetic plate',
+      ]);
       await page.getByRole('button', { name: /^(List|列表)$/ }).click();
       await expect(page.locator('.desktop-asset-items').first()).toHaveAttribute(
         'data-view',
         'list',
       );
+      await expect(page.locator('.desktop-asset-item .dashboard-item-title')).toHaveText([
+        'Independent provenance',
+        'Synthetic plate',
+      ]);
+      await filter.selectOption('');
+      await page.getByRole('tab', { name: /^(Transcripts|转写稿)$/ }).click();
+      await expect(
+        page.getByRole('button', {
+          name: /^(Sort, Recent activity: Descending|排序，最近活动：降序)$/,
+        }),
+      ).toBeVisible();
+      await assetsTab.click();
+      await expect(
+        page.getByRole('button', { name: /^(Sort, Name: Ascending|排序，名称：升序)$/ }),
+      ).toBeVisible();
       const search = page.getByRole('textbox', { name: /^(Search asset names|搜索资料名称)$/ });
       await search.dispatchEvent('compositionstart');
       await search.fill('Synthetic plate');
@@ -217,7 +253,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.evaluate(() => {
         document.documentElement.dataset.theme = 'dark';
       });
-      await page.getByRole('button', { name: /^(Cards|卡片)$/ }).click();
+      await page.getByRole('button', { name: /^(Grid|网格)$/ }).click();
       await dismissNotices();
       await page.screenshot({
         path: `/tmp/jieyu-assets-${locale}-dark.png`,
@@ -356,6 +392,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(deletion).toHaveCount(0);
       await expect(documentCard()).toHaveCount(0);
       await page.getByRole('button', { name: /^(Deleted assets|已删除资料)$/ }).click();
+      await expect(
+        page.getByRole('heading', { name: /^(Deleted assets|已删除资料)$/ }),
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: /^(Import asset|导入资料)$/ })).toHaveCount(0);
       await expect(documentCard()).toBeVisible();
       await menu(/^(Restore asset|恢复资料)$/);
       const restore = page.getByRole('dialog', { name: /^(Restore asset|恢复资料)$/ });
@@ -369,8 +409,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           await desktopCall<AssetSnapshot>(page, sessionAfter, 'assets.get', {
             assetId: documentAsset.id,
           })
-        ).asset.deleted_at,
-      ).toBeNull();
+        ).asset,
+      ).toMatchObject({ deleted_at: null, updated_at: documentAsset.updated_at });
     } finally {
       await app.close();
       rmSync(root, { recursive: true, force: true });

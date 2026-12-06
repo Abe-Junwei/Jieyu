@@ -341,7 +341,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.keyboard.press('Escape');
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
+          name: locale === 'zh-CN' ? '新建文稿' : 'New transcript',
           exact: true,
         })
         .click();
@@ -425,7 +425,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await home.click();
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
+          name: locale === 'zh-CN' ? '新建文稿' : 'New transcript',
           exact: true,
         })
         .click();
@@ -535,7 +535,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
+          name: locale === 'zh-CN' ? '新建文稿' : 'New transcript',
           exact: true,
         })
         .click();

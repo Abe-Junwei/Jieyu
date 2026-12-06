@@ -45,23 +45,25 @@ export function useDesktopProjectAssetsController(
     };
   }, []);
   const choose = async () => {
-    if (pending.current || !host.chooseProjectAsset) return;
+    if (pending.current || !host.chooseProjectAsset) return false;
     pending.current = true;
     setChoosing(true);
     setChooseFailed(false);
     try {
       const result = await host.chooseProjectAsset(sessionId);
-      if ('cancelled' in result) return;
+      if ('cancelled' in result) return false;
       if (!live.current || readOpenProjectSession() !== sessionId) {
         await createDesktopClient({ desktopCall: host.desktopCall }).cancelAssetImport(
           sessionId,
           result.candidateId,
         );
-        return;
+        return false;
       }
       setCandidate(result);
+      return true;
     } catch {
       if (live.current) setChooseFailed(true);
+      return false;
     } finally {
       pending.current = false;
       if (live.current) setChoosing(false);
@@ -76,6 +78,7 @@ export function useDesktopProjectAssetsController(
     reminders,
     items,
     input,
+    query,
     candidate,
     choosing,
     chooseFailed,

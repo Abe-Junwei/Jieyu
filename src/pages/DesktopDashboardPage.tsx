@@ -1,6 +1,6 @@
 import { DesktopAssetTargetRoute } from './DesktopAssetTargetRoute';
 import { DesktopObjectAssets } from './DesktopObjectAssets';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
@@ -38,6 +38,47 @@ export function DesktopDashboardPage({
     ? dashboardTitle(data.project.title, locale)
     : t(locale, 'app.workspace.projects');
   const progress = dashboardProjectProgress(data?.progress, locale);
+  const createButton = useRef<HTMLButtonElement>(null);
+  const chooseTab = (next: typeof tab) => {
+    setTab(next);
+    requestAnimationFrame(() => document.getElementById(`dashboard-${next}-tab`)?.focus());
+  };
+
+  const tabs = (
+    <div className="dashboard-tabs" role="tablist" aria-label={t(locale, 'app.workspace.projects')}>
+      {(['manuscripts', 'assets'] as const).map((value) => (
+        <button
+          key={value}
+          id={`dashboard-${value}-tab`}
+          role="tab"
+          aria-selected={tab === value}
+          aria-controls={`dashboard-${value}`}
+          tabIndex={tab === value ? 0 : -1}
+          disabled={value === 'assets' && !featureFlags.desktopProjectAssetsV1Enabled}
+          onClick={() => chooseTab(value)}
+          onKeyDown={(event) => {
+            if (
+              !featureFlags.desktopProjectAssetsV1Enabled ||
+              !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
+            )
+              return;
+            event.preventDefault();
+            const next =
+              event.key === 'Home'
+                ? 'manuscripts'
+                : event.key === 'End'
+                  ? 'assets'
+                  : tab === 'assets'
+                    ? 'manuscripts'
+                    : 'assets';
+            chooseTab(next);
+          }}
+        >
+          <span>{t(locale, `app.workspace.${value}`)}</span>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <section
       className="desktop-dashboard"
@@ -103,55 +144,23 @@ export function DesktopDashboardPage({
           </>
         )}
       </header>
-      <div
-        className="dashboard-tabs"
-        role="tablist"
-        aria-label={t(locale, 'app.workspace.projects')}
-      >
-        {(['manuscripts', 'assets'] as const).map((value) => (
-          <button
-            key={value}
-            id={`dashboard-${value}-tab`}
-            role="tab"
-            aria-selected={tab === value}
-            aria-controls={`dashboard-${value}`}
-            tabIndex={tab === value ? 0 : -1}
-            disabled={value === 'assets' && !featureFlags.desktopProjectAssetsV1Enabled}
-            onClick={() => setTab(value)}
-            onKeyDown={(event) => {
-              if (
-                !featureFlags.desktopProjectAssetsV1Enabled ||
-                !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
-              )
-                return;
-              event.preventDefault();
-              const next =
-                event.key === 'Home'
-                  ? 'manuscripts'
-                  : event.key === 'End'
-                    ? 'assets'
-                    : tab === 'assets'
-                      ? 'manuscripts'
-                      : 'assets';
-              setTab(next);
-              document.getElementById(`dashboard-${next}-tab`)?.focus();
-            }}
-          >
-            <span>{t(locale, `app.workspace.${value}`)}</span>
-          </button>
-        ))}
-      </div>
       {tab === 'manuscripts' ? (
-        <DesktopDashboardManuscripts
-          {...{ model, host, sessionId }}
-          onInfo={setInfo}
-          onCreate={() => setCreating(true)}
-        />
+        <>
+          <div className="dashboard-collection-nav">{tabs}</div>
+          <DesktopDashboardManuscripts
+            {...{ model, host, sessionId, createButton }}
+            onInfo={setInfo}
+            onCreate={() => setCreating(true)}
+          />
+        </>
       ) : (
         <DesktopProjectAssets
           {...{ host, sessionId }}
           view={model.view}
           onView={model.chooseView}
+          sort={model.sorts.assets}
+          onSort={(sort) => model.chooseSort('assets', sort)}
+          tabs={tabs}
         />
       )}
       {featureFlags.desktopProjectAssetsV1Enabled &&
@@ -178,7 +187,10 @@ export function DesktopDashboardPage({
           host={host}
           sessionId={sessionId}
           projectId={data.project.id}
-          onClose={() => setCreating(false)}
+          onClose={() => {
+            setCreating(false);
+            requestAnimationFrame(() => createButton.current?.focus());
+          }}
           onCreated={(id, layerId) => {
             setCreating(false);
             void model.openCreated(id, layerId);

@@ -32,6 +32,10 @@ export function DesktopDashboardContent({
   sessionId: string;
 }) {
   const locale = useLocale();
+  const dateFormat = new Intl.DateTimeFormat(locale, {
+    dateStyle: view === 'cards' ? 'short' : 'medium',
+    timeStyle: 'short',
+  });
   const [lastDeleted, setLastDeleted] = useState<Record<string, string> | null>(null);
   const [associating, setAssociating] = useState<OverviewManuscript | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -53,8 +57,16 @@ export function DesktopDashboardContent({
           <Link to="/desktop-project?center=recycle">{t(locale, 'app.center.openRecycle')}</Link>
         </p>
       )}
+      {view === 'list' && items.length > 0 && (
+        <div className="dashboard-columns dashboard-manuscript-columns" aria-hidden="true">
+          <span>{t(locale, 'app.workspace.sort.title')}</span>
+          <span>{t(locale, 'app.workspace.languagesAndRecording')}</span>
+          <span>{t(locale, 'app.workspace.sort.activity')}</span>
+          <span>{t(locale, 'app.workspace.progressColumn')}</span>
+        </div>
+      )}
       <ul
-        className="dashboard-items"
+        className="dashboard-grid dashboard-items"
         data-view={view}
         aria-label={t(locale, 'app.workspace.manuscripts')}
       >
@@ -62,7 +74,7 @@ export function DesktopDashboardContent({
           <li
             key={item.id}
             data-manuscript-id={item.id}
-            className="dashboard-item"
+            className="dashboard-item dashboard-entry"
             tabIndex={-1}
             onClick={(event) => {
               if (!(event.target as Element).closest('button')) event.currentTarget.focus();
@@ -88,47 +100,49 @@ export function DesktopDashboardContent({
                       : 'FileQuestionMark'
                 }
               />
-              <span className="dashboard-item-kind">
-                {view === 'cards' ? dashboardKind(item, locale) : null}
-              </span>
+              <div>
+                <button
+                  className="dashboard-item-title"
+                  onClick={() => onOpen(item)}
+                  onKeyDown={(event) => {
+                    if (event.key === ' ') event.preventDefault();
+                  }}
+                >
+                  {dashboardTitle(item.title, locale)}
+                </button>
+                <span className={view === 'list' ? 'dashboard-item-kind' : 'dashboard-kind-hidden'}>
+                  {dashboardKind(item, locale)}
+                </span>
+              </div>
             </div>
-            <div>
-              <button
-                className="dashboard-item-title"
-                onClick={() => onOpen(item)}
-                onKeyDown={(event) => {
-                  if (event.key === ' ') event.preventDefault();
-                }}
-              >
-                {dashboardTitle(item.title, locale)}
-              </button>
-              {view === 'list' && (
-                <span className="dashboard-item-kind">{dashboardKind(item, locale)}</span>
-              )}
-            </div>
-            <div className="dashboard-item-meta">
+            <div className="dashboard-entry-info">
               <p>
-                {t(locale, 'app.workspace.objectLanguages')}：
+                {view === 'list' && <>{t(locale, 'app.workspace.objectLanguages')} · </>}
                 {item.languages?.object
                   .map((entry) => dashboardTitle(entry.name, locale))
                   .join('、') || t(locale, 'app.workspace.languageUnknown')}
               </p>
-              <p>{dashboardRecording(item, locale)}</p>
+              {(view === 'list' ||
+                (item.recording && item.recording.availability !== 'available')) && (
+                <p>{dashboardRecording(item, locale)}</p>
+              )}
             </div>
-            <time className="dashboard-item-date" dateTime={item.lastActivityAt ?? item.createdAt}>
+            <time className="dashboard-entry-date" dateTime={item.lastActivityAt ?? item.createdAt}>
               {tf(
                 locale,
-                item.lastActivityAt === null ? 'app.workspace.created' : 'app.workspace.modified',
+                item.lastActivityAt === null
+                  ? 'app.workspace.created'
+                  : 'app.workspace.activityDate',
                 {
-                  date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
-                    new Date(item.lastActivityAt ?? item.createdAt),
-                  ),
+                  date: dateFormat.format(new Date(item.lastActivityAt ?? item.createdAt)),
                 },
               )}
             </time>
-            <p className="dashboard-item-progress">{dashboardProgress(item.progress, locale)}</p>
+            <p className="dashboard-entry-extra">
+              {dashboardProgress(item.progress, locale, view === 'cards')}
+            </p>
             <button
-              className="icon-btn dashboard-item-menu"
+              className="icon-btn dashboard-entry-menu"
               aria-label={`${t(locale, 'app.dashboard.more')} ${dashboardTitle(item.title, locale)}`}
               onClick={(event) => showMenu(item, event.currentTarget)}
             >

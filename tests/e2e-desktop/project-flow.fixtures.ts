@@ -121,7 +121,7 @@ export function desktopCall<T>(
 
 export async function stubFolderDialog(
   app: ElectronApplication,
-  projectFolder: string,
+  projectFolder: string | null,
 ): Promise<void> {
   await app.evaluate((main, picked) => {
     const host = main as unknown as {
@@ -129,7 +129,8 @@ export async function stubFolderDialog(
         showOpenDialog: () => Promise<{ canceled: boolean; filePaths: string[] }>;
       };
     };
-    host.dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [picked] });
+    host.dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: picked === null, filePaths: picked === null ? [] : [picked] });
   }, projectFolder);
 }
 
@@ -213,8 +214,7 @@ export async function waitForAudio(page: Page): Promise<void> {
 
 export async function documentAction(page: Page, action: RegExp): Promise<void> {
   await page.locator('.desktop-tx-bar').getByRole('button', { name: action }).click();
-  if (action.test('New transcript') || action.test('新建转写稿'))
-    await prepareManuscriptForm(page);
+  if (action.test('New transcript') || action.test('新建转写稿')) await prepareManuscriptForm(page);
 }
 
 export async function openWaveformZoom(page: Page) {

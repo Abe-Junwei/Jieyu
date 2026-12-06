@@ -109,6 +109,7 @@ it('renders truthful types, missing recording and quantity progress from one ove
   await screen.findByRole('heading', { name: 'Synthetic fieldwork' });
   expect(screen.getByRole('tab', { name: 'Project materials' })).toBeEnabled();
   expect(screen.getAllByText('Transcript')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'List' }));
   expect(screen.getByText('No recording attached')).toBeTruthy();
   expect(screen.getByText('take.wav · Recording file missing')).toBeTruthy();
   expect(

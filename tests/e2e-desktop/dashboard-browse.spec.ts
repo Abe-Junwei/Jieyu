@@ -20,7 +20,9 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await stubFolderDialog(app, folder);
     await page.locator('main').getByRole('button', { name: 'Open project…', exact: true }).click();
     await expect(page.locator('.dashboard-item')).toHaveCount(2);
-    await expect(page.getByText('Ordered by recent activity', { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Sort, Recent activity: Descending' }),
+    ).toBeVisible();
     const session = await page.evaluate(async () => {
       const host = (
         window as unknown as {
@@ -80,13 +82,31 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
         overflow: document.documentElement.scrollWidth > innerWidth,
       };
     });
-    expect(metrics.columns).toBe(3);
+    expect(metrics.columns).toBeGreaterThanOrEqual(4);
     expect(metrics.title).toBe('20px');
     expect(metrics.overflow).toBe(false);
     await page.screenshot({
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-cards.png',
     });
+    const sort = page.getByRole('button', { name: /^Sort,/ });
+    await sort.click();
+    await page.getByRole('menuitemradio', { name: 'Title', exact: true }).click();
+    await expect(sort).toBeFocused();
+    await sort.click();
+    await page.getByRole('menuitemradio', { name: 'Ascending', exact: true }).click();
+    await expect(page.locator('.dashboard-item .dashboard-item-title')).toHaveText([
+      'Clip',
+      'Field notes',
+      'Take',
+    ]);
+    const gridOrder = await items.evaluateAll((entries) =>
+      entries.map((entry) => entry.getAttribute('data-manuscript-id')),
+    );
+    const createTrigger = page.getByRole('button', { name: 'New transcript', exact: true });
+    await createTrigger.click();
+    await create.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(createTrigger).toBeFocused();
     const search = page.getByRole('textbox', { name: 'Search transcript titles', exact: true });
     await search.fill('take');
     await expect(items).toHaveCount(1);
@@ -101,6 +121,11 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await expect(items).toHaveCount(3);
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'list');
+    expect(
+      await items.evaluateAll((entries) =>
+        entries.map((entry) => entry.getAttribute('data-manuscript-id')),
+      ),
+    ).toEqual(gridOrder);
     const preference = join(profile, 'preferences/workspace-view.json');
     await expect
       .poll(() =>
@@ -135,19 +160,24 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await takeTitle.focus();
     await takeTitle.press('Space');
     await expect(page.locator('.dashboard-items')).toBeVisible();
-    await items.filter({ hasText: 'Take' }).locator('.dashboard-item-meta').dblclick();
+    await items.filter({ hasText: 'Take' }).locator('.dashboard-entry-info').dblclick();
     await expect(page.locator('.dashboard-items')).toBeVisible();
     await takeTitle.press('Enter');
     await expect(
       page.locator('.timeline-annotation').filter({ hasText: 'three' }).first(),
     ).toBeVisible();
     await expect(page.locator('.timeline-annotation').filter({ hasText: 'one' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Sort, Title: Ascending' })).toBeVisible();
     await app.close();
     app = await launch('dashboard-reopen', profile);
     page = await app.firstWindow();
     await page.setViewportSize({ width: 960, height: 720 });
+    await expect(
+      page.getByRole('button', { name: 'Sort, Recent activity: Descending' }),
+    ).toBeVisible();
     await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'list');
-    await page.getByRole('button', { name: 'Cards', exact: true }).click();
+    await page.getByRole('button', { name: 'Grid', exact: true }).click();
     await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
     await page.screenshot({
       animations: 'disabled',
@@ -160,11 +190,18 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-dark-pane.png',
     });
-    await page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Edit project Synthetic flow project', exact: true })
+      .click();
     await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toBeVisible();
-    await page.getByRole('dialog', { name: 'Project details', exact: true }).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Project details', exact: true })
+      .getByRole('button', { name: 'Cancel', exact: true })
+      .click();
     await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true })).toBeFocused();
+    await expect(
+      page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true }),
+    ).toBeFocused();
     await expect(page.locator('.app-side-pane[role="dialog"]')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(toggle).toBeFocused();

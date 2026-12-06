@@ -1,6 +1,7 @@
 import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
 import type { ProjectOverview, OverviewProgress } from '../app/desktopProjectReadPageAccess';
 import { t, tf, type Locale } from '../i18n';
+import { sortDashboardItems, type DashboardSort } from './dashboardSortOrder';
 
 export function dashboardTitle(title: Record<string, string>, locale: string): string {
   return title[locale] ?? title.und ?? Object.values(title)[0] ?? '';
@@ -13,10 +14,28 @@ export function dashboardSearch(items: OverviewManuscript[], query: string): Ove
     ),
   );
 }
-export function dashboardProgress(progress: OverviewProgress, locale: Locale): string {
+export function sortDashboardManuscripts<
+  Manuscript extends Pick<OverviewManuscript, 'id' | 'title' | 'createdAt' | 'lastActivityAt'>,
+>(items: readonly Manuscript[], sort: DashboardSort, locale: Locale): Manuscript[] {
+  return sortDashboardItems(
+    items,
+    sort,
+    locale,
+    (item, field) => {
+      if (field === 'name') return dashboardTitle(item.title, locale);
+      return field === 'created' ? item.createdAt : (item.lastActivityAt ?? item.createdAt);
+    },
+    (item) => item.id,
+  );
+}
+export function dashboardProgress(
+  progress: OverviewProgress,
+  locale: Locale,
+  compact = false,
+): string {
   if (progress.state === 'unknown') return t(locale, 'app.workspace.progressUnknown');
   if (progress.total === 0) return t(locale, 'app.workspace.noUnits');
-  return tf(locale, 'app.workspace.progress', {
+  return tf(locale, compact ? 'app.workspace.progressCompact' : 'app.workspace.progress', {
     percent: progress.percent ?? 0,
     filled: progress.filled,
     total: progress.total,
