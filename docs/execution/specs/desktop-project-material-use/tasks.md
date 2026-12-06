@@ -200,3 +200,27 @@ depends_on:
 - typecheck 通过；`npm run check:changed -- --base db9f2c95` 通过（28 项；与 44 项重叠不相加），桌面选择器零违规；完整 architecture guard、docs governance、workflow verify 通过。本批不改 UI 外观或 CSS。
 
 - 最终 smoke 8/8 通过，含 typecheck、历史／时间保护和本次新增回归；运行生成报告不提交。整体验收继续待复核，词典、跨平台和发布范围不变。
+
+
+## 非词条整体验收复核与准入修订（2026-12-07）
+
+本轮用户确认取消 0.5 秒硬门槛，并明确三个前提：新版按实际音轨终点保护时间（相等允许）；突出时长差和开头剪切导致全文错位的提示；旧源摘要／时长读数据库，原件失效不阻断恢复和换版本。当前决定见 ADR-0168，旧批次容差与“先恢复旧原件才允许换版本”的记录只作历史，不再是准入。
+
+- [x] 完整桌面组合：已赋时来源缺失／损坏，原生文件选择取消、错误字节拒绝、同内容重连、完整进程重开；普通同字节换源及撤销／重做；旧源再次失效仍可换到显著更长的版本，恢复历史目标后撤销／重做，三种结果各自完整重开。同步核对正文／时间、共享消费者、附件、使用位置和实际原件字节。
+- [x] 媒体边界：实际音轨 1250 ms／画面 4000 ms，标注到 1250 允许、到 1251 拒绝；候选改变不提交；重开仍保留原视频媒体时长。打包 FFmpeg 实测画面 8 秒／音轨 1.25 秒，普通导入与换源音轨终点分别测量。
+- [x] 非词条回归：资料 UI／开稿／101 条分页、附件、真实语段录音拆合、交换与日备份、回收／持有；视频开关开／关回归。
+- [x] 工程门禁及中英文暗色 960／140% 确认面板检查，三份规格和产品现状同步为与证据相符的本机范围。
+
+本机验收不代替 Windows／Linux 打包、真实用户媒体和真实模型质量、开关自用与正式发布。词条相关仍留到词典阶段；自动声音平移比对本次不实现。
+
+### 本轮验证证据与结论
+
+- **本机范围通过。** macOS Electron 合成流程的非词条整体验收复核通过；本轮 27 项开启态定向流程全部通过，另默认关闭视频开关 2 项通过，共 29 个独立用例，不加前批数量。6 条完整重连／换源组合覆盖中英文及提交／撤销／重做三种重开结果。新候选 8 秒对旧记录 2 秒，差 6 秒显著显示且仅提示；实际越界 0.1 秒音轨被拒绝。缺失／损坏原件可从资料预览重连，旧源再次失效也能直接选择合格新版。
+- 开启态复现：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<打包解码器> JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=<系统夹具生成器> npm run test:e2e:desktop-project -- --grep 'material source change:|manuscript attachments:|asset relation retirement:|project material use:|material source picker:|media picker paging:|1d2 asset library UI|Dashboard browse|video sync V2'`；关闭态去掉视频开关，仅跑 `video sync V2`。窗口保持默认隐藏。
+- 桌面整组包括 Dashboard 1、稿件附件 4、完整换源组合 6、开稿选源 2、101 条分页 2、真实语段录音拆合 6、资料库 UI 2、真实媒体资格导入 2、视频同步开启 2。首条组合测试曾把重启会清空的内存 held 状态误作持久结果比较，及在重开未选稿时点击转写导航；修正测试为比较持久关系／身份，并从首页打开稿件，未修改产品绕过失败。
+- 数据／媒体回归：21 文件 216 项通过，覆盖资产持有与回收、附件、真实录音、格式、编辑回执、交换、每日备份和恢复、历史、异步文件并发及音轨端点。实际命令：`npx vitest run src/db/desktop/{manuscriptSource,projectAssetOperations,projectAssetPurge,unitEdges,sessionHistory,projectAssetFiles,projectAssetContent,desktopCall,schema,operationContract,projectExchange,projectExchangePayload,dailyBackup,attachments,projectAssetRetirement,attachmentHold}.test.ts electron/{mediaProbe,mediaSourceDuration,mediaVideo}.test.ts src/pages/DesktopMediaPicker.test.tsx src/desktop/transcriptionAudio.test.ts`。
+- 新规红测试先得到 6 项旧容差拒绝失败；修复后用越界准入代替旧半秒边界。公开调用测试明确覆盖：画面／持久媒体时长 4 秒而音轨 1.25 秒，1250 ms 相等允许、1251 ms 越界拒绝；补 0.29 秒恰好容纳 290 ms，以及 1.249999 秒不得向上取整放过 1250 ms。写后重开媒体仍为 4 秒。旧原件缺失／损坏时读数据库旧事实，目标自身真实核验；撤销目标缺失则拒绝并保留历史，重连恢复后可撤销及重做并重开。
+- 真实打包解码器：`node --experimental-strip-types scripts/probe-desktop-media.mjs .tmp/desktop-ffmpeg/ffmpeg /opt/homebrew/bin/ffmpeg` 通过，画面 8 秒／PCM 音轨 1.25 秒分别得到 8 秒媒体轴与 1.25 秒音轨终点；既有视频前后静音和非空短尾保留。本机 512 MiB 候选校验总耗时 626 ms、事件循环最大间隔 10 ms；路径门再测 470／8 ms，均不阻塞主线程超过 200 ms。
+- `check:changed -- --base 19df008fa` 通过（4 文件 48 项，与上项重叠不相加），CSS architecture／a11y／89 文件哈希零变化、桌面选择器零违规；typecheck、完整 architecture guard、docs governance、workflow verify 和 smoke 8/8 通过。新实际音轨／失效旧源回归并入既有 `desktop-material-history-and-timeline-protection` eval。
+- 已实读中英文 960／140% 暗色运行截图，检查粗体时长差、剪头错位说明、确认框与按钮、无横向溢出。Pixso 三帧与运行图对照；截图只保留本机，不入库。旧时长事实刷新写入已移除，版本验证不再改短 `media.duration`，无新格式和依赖。
+- **继续留待后续：** 词条图片／附件／排序及兼容清理属于词典阶段；Windows／Linux 打包、真实用户视频／真实模型质量、自用开关与发布门槛仍未签收；自动声音平移比对未实现。

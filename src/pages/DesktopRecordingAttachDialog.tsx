@@ -44,8 +44,7 @@ export function DesktopRecordingAttachDialog({
   onVersion: () => void;
   onClose: () => void;
 }) {
-  const valid =
-    preview && !preview.issues.length && !preview.recoverableOutside && !preview.toleranceExceeded;
+  const valid = preview && !preview.issues.length && !preview.recoverableOutside;
   const dialog =
     shown && preview && (frozen || confirming) ? (
       <DesktopSourceConfirmation

@@ -90,14 +90,13 @@ it('keeps a 2.501-second source distinct from 2.500 seconds', async () => {
   expect(run.mock.calls[1]?.[1]).toContain('1.500000');
 });
 
-it('keeps ordinary video import available when audio ends early, while refusing an unverified precise duration', async () => {
-  for (const requirePrecise of [false, true]) {
+it('keeps ordinary video import available when audio ends early, while refusing an unverified audio endpoint', async () => {
+  for (const basis of ['media', 'audio'] as const) {
     decoder(Buffer.alloc(32000), '  Duration: 00:00:03.00');
     decoder(Buffer.alloc(0), '');
-    await expect(
-      probeDesktopMedia('ffmpeg', 'short-audio.mp4', signal(), requirePrecise),
-    ).resolves.toEqual(
-      requirePrecise ? { status: 'unknown-duration' } : { status: 'ready', durationSec: 3 },
+    if (basis === 'audio') for (let i = 0; i < 32; i++) decoder(Buffer.alloc(0), '');
+    await expect(probeDesktopMedia('ffmpeg', 'short-audio.mp4', signal(), basis)).resolves.toEqual(
+      basis === 'audio' ? { status: 'unknown-duration' } : { status: 'ready', durationSec: 3 },
     );
   }
 });
@@ -113,11 +112,27 @@ it('retains the video timeline when the nonempty decoded audio tail ends before 
   });
 });
 
-it('does not present a rounded video endpoint as a precise version-comparison fact', async () => {
+it('uses the decoded audio endpoint independently of picture duration', async () => {
   const banner = '  Duration: 00:00:02.00\n  Stream #0:0: Video: h264\n  Stream #0:1: Audio: aac';
   decoder(Buffer.alloc(32000), banner);
   decoder(Buffer.alloc(8000), banner);
-  await expect(probeDesktopMedia('ffmpeg', 'short-audio.mp4', signal(), true)).resolves.toEqual({
-    status: 'unknown-duration',
+  await expect(probeDesktopMedia('ffmpeg', 'short-audio.mp4', signal(), 'audio')).resolves.toEqual({
+    status: 'ready',
+    durationSec: 1.25,
   });
+});
+
+it('finds the actual audio endpoint through bounded windows when the picture tail has no PCM', async () => {
+  const banner =
+    '  Duration: 00:00:08.00\n  Stream #0:0: Video: h264\n  Stream #0:1: Audio: pcm_s16le';
+  decoder(Buffer.alloc(32000), banner);
+  decoder(Buffer.alloc(0), banner);
+  decoder(Buffer.alloc(0), banner);
+  decoder(Buffer.alloc(0), banner);
+  decoder(Buffer.alloc(12000), banner);
+  await expect(probeDesktopMedia('ffmpeg', 'short-audio.mov', signal(), 'audio')).resolves.toEqual({
+    status: 'ready',
+    durationSec: 1.25,
+  });
+  expect(run.mock.calls.at(-1)?.[1]).toContain('0.875000');
 });

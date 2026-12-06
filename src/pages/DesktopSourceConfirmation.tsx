@@ -17,8 +17,7 @@ export function DesktopSourceConfirmation(props: {
   onClose: () => void;
 }) {
   const { locale, preview, frozen, busy } = props;
-  const invalid =
-    preview.toleranceExceeded || preview.recoverableOutside || preview.issues.length > 0;
+  const invalid = preview.recoverableOutside || preview.issues.length > 0;
   const duration = (value: number) =>
     tf(locale, 'app.material.seconds', { value: value.toFixed(3) });
   return (
@@ -56,7 +55,7 @@ export function DesktopSourceConfirmation(props: {
         <p>
           {tf(locale, 'app.material.replacement', {
             name: preview.source.displayName,
-            duration: duration(preview.source.duration),
+            duration: duration(preview.audioDurationSec),
           })}
         </p>
         <strong>
@@ -72,16 +71,7 @@ export function DesktopSourceConfirmation(props: {
           <PanelButton variant="ghost" disabled={busy} onClick={props.onChoose}>
             {t(locale, 'app.material.rechoose')}
           </PanelButton>
-          <p>
-            {t(
-              locale,
-              preview.toleranceExceeded
-                ? 'app.material.toleranceError'
-                : preview.recoverableOutside || preview.issues.length
-                  ? 'app.material.boundsError'
-                  : 'app.material.toleranceHint',
-            )}
-          </p>
+          <p>{t(locale, invalid ? 'app.material.boundsError' : 'app.material.versionHint')}</p>
           {!invalid && (
             <label className="desktop-source-affirmation">
               <input

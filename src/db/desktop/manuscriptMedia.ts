@@ -122,6 +122,17 @@ export function redoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
   return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
 }
 
+// Verified candidate audio endpoints are scoped to the synchronous domain operation.
+let audioEnds: ReadonlyMap<string, number> = new Map();
+export function withManuscriptAudioBounds<T>(ends: ReadonlyMap<string, number>, run: () => T): T {
+  const previous = audioEnds;
+  audioEnds = ends;
+  try {
+    return run();
+  } finally {
+    audioEnds = previous;
+  }
+}
 export type MediaAttachIntent = 'ordinary' | 'sameRecordingVersion';
 export interface AttachMediaUndo {
   intent?: MediaAttachIntent;
@@ -148,23 +159,20 @@ export function previewAttachMedia(
   const current = getManuscript(db, id);
   if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
   assertIdle(db, id);
-  const source = manuscriptSource(db, assetId, folder);
+  const source = manuscriptSource(db, assetId, assetId === current.assetId ? undefined : folder);
   const mediaId = source.mediaId;
   const times = manuscriptSourceTimes(db, id);
-  const before = current.assetId === null ? null : manuscriptSource(db, current.assetId, folder);
-  const difference = before === null ? null : source.duration - before.duration;
-  // Absorb floating subtraction noise only; never quantize a real over-limit difference.
-  const roundingError = Number.EPSILON * Math.max(1, source.duration, before?.duration ?? 0) * 2;
-  const differenceSeconds =
-    difference !== null && Math.abs(Math.abs(difference) - 0.5) <= roundingError
-      ? Math.sign(difference) * 0.5
-      : difference;
+  const before = current.assetId === null ? null : manuscriptSource(db, current.assetId);
+  const audioDurationSec = audioEnds.get(assetId) ?? source.duration;
+  const differenceSeconds = before === null ? null : audioDurationSec - before.duration;
   if (intent === 'sameRecordingVersion' && before === null)
     throw new Error('original transcription source is unavailable');
   if (intent === 'ordinary' && times.locked && (!before || before.sha256 !== source.sha256))
     throw new Error('manuscript transcription source is locked');
-  const media = source;
-  const durationMs = secToMs(media.duration);
+  const durationMs = audioDurationSec * 1000;
+  // Compare in seconds with representation-noise allowance only, never round an endpoint up to a millisecond.
+  const exceedsEnd = (timeMs: number) =>
+    timeMs / 1000 - audioDurationSec > Number.EPSILON * Math.max(1, audioDurationSec) * 2;
   const units = db
     .prepare(
       'SELECT u.id,u.layer_id AS layerId,u.start_ms AS startMs,u.end_ms AS endMs FROM units u JOIN layers l ON l.id=u.layer_id WHERE l.manuscript_id = ? ORDER BY u.id',
@@ -177,12 +185,12 @@ export function previewAttachMedia(
     .all(id) as { id: string; layerId: string; timeMs: number }[];
   const issues: MediaBoundsIssue[] = [
     ...units.flatMap((row) =>
-      row.startMs !== null && row.endMs !== null && (row.startMs < 0 || row.endMs > durationMs)
+      row.startMs !== null && row.endMs !== null && (row.startMs < 0 || exceedsEnd(row.endMs))
         ? [{ ...row, kind: 'unit' as const, startMs: row.startMs, endMs: row.endMs }]
         : [],
     ),
     ...points
-      .filter((row) => row.timeMs < 0 || row.timeMs > durationMs)
+      .filter((row) => row.timeMs < 0 || exceedsEnd(row.timeMs))
       .map((row) => ({
         id: row.id,
         layerId: row.layerId,
@@ -202,11 +210,8 @@ export function previewAttachMedia(
     source,
     times,
     differenceSeconds,
-    toleranceExceeded:
-      intent === 'sameRecordingVersion' &&
-      differenceSeconds !== null &&
-      Math.abs(differenceSeconds) > 0.5,
-    recoverableOutside: times.minMs !== null && (times.minMs < 0 || times.maxMs! > durationMs),
+    audioDurationSec,
+    recoverableOutside: times.minMs !== null && (times.minMs < 0 || exceedsEnd(times.maxMs!)),
     baseline: createHash('sha256')
       .update(
         JSON.stringify([
@@ -238,10 +243,9 @@ export function attachManuscriptMedia(
   return db.transaction(() => {
     if (intent === 'sameRecordingVersion' && !confirmed)
       throw new Error('same recording confirmation is required');
+    manuscriptSource(db, assetId, folder);
     const preview = previewAttachMedia(db, id, assetId, intent, folder);
     if (preview.baseline !== baseline) throw new Error('manuscript media preview is stale');
-    if (preview.toleranceExceeded)
-      throw new Error('recording duration difference exceeds tolerance');
     if (preview.issues.length > 0 || preview.recoverableOutside)
       throw new Error('recording does not contain all unit and point times');
     const before = getManuscript(db, id)!;

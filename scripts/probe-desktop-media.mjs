@@ -70,6 +70,11 @@ try {
   assert.equal(partialTail.duration, 0.5);
   assert(partialTail.slice(0, 0.5).subarray(44).every((byte) => byte === 0));
   console.log('nonempty short audio tail: video duration 2s, final 0.5s stays silent');
+  const longPicture = path.join(folder, 'picture-8-audio-1.25.mov');
+  generate(['-f', 'lavfi', '-i', 'color=size=32x32:duration=8', '-i', partialAudio, '-c:v', 'mpeg4', '-c:a', 'pcm_s16le', '-t', '8', longPicture]);
+  assert.deepEqual(await probeDesktopMedia(decoder, longPicture, new AbortController().signal), { status: 'ready', durationSec: 8 });
+  assert.deepEqual(await probeDesktopMedia(decoder, longPicture, new AbortController().signal, 'audio'), { status: 'ready', durationSec: 1.25 });
+  console.log('replacement bounds: picture 8s, actual audio endpoint 1.25s');
   const delayed = path.join(folder, 'delayed-audio.mp4');
   generate([
     '-f',

@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -41,8 +41,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         profile = join(root, 'profile');
       cpSync(seed, folder, { recursive: true });
       rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
-      writeFileSync(join(root, 'version.wav'), wav(2.5));
-      writeFileSync(join(root, 'outside.wav'), wav(2.501));
+      writeFileSync(join(root, 'version.wav'), wav(8));
+      writeFileSync(join(root, 'outside.wav'), wav(0.1));
       let app = await launch('source-change', profile, undefined, undefined, locale);
       let page = await app.firstWindow();
       const zh = locale === 'zh-CN';
@@ -55,6 +55,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
           .click();
         session = await chosenSessionId(app);
+      };
+      const reopen = async () => {
+        await app.close();
+        app = await launch('source-change-reopen', profile, undefined, undefined, locale);
+        page = await app.firstWindow();
+        const restored = await page.evaluate(async () =>
+          (
+            window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
+          ).jieyuDesktop.restoreStartupProject(),
+        );
+        if (!('sessionId' in restored) || !restored.sessionId)
+          throw new Error('Project did not restore');
+        session = restored.sessionId;
       };
       const sourceAction = async (version: boolean) => {
         await page
@@ -102,7 +115,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         };
         const same = await importAsset(join(folder, 'clip.wav'), 'Same-byte source');
         const version = await importAsset(join(root, 'version.wav'), 'Noise-reduced version');
-        const outside = await importAsset(join(root, 'outside.wav'), 'Outside tolerance');
+        const outside = await importAsset(join(root, 'outside.wav'), 'Outside annotation bounds');
         const manuscript = (
           await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})
         ).find((m) => m.title.und === 'Clip')!;
@@ -132,7 +145,94 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(
             (m) => m.id === manuscript.id,
           )!.assetId;
-        await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+        // Reconnect the actual timed source through its production UI before changing its identity.
+        const media = (
+          await desktopCall<{ id: string; relpath: string }[]>(page, session, 'media.list', {})
+        ).find((m) => m.id === original.media_id)!;
+        const managed = join(folder, media.relpath),
+          bytes = readFileSync(managed);
+        const backup = join(root, 'original-backup.wav');
+        writeFileSync(backup, bytes);
+        const damaged = readback === 'replace' ? 'missing' : 'corrupt';
+        if (damaged === 'missing') rmSync(managed);
+        else writeFileSync(managed, 'damaged source bytes');
+        expect(
+          await desktopCall(page, session, 'assets.inspect', { assetId: original.id }),
+        ).toMatchObject({ status: damaged });
+        const usesBefore = await desktopCall<{ entries: unknown[]; snapshot: unknown }>(
+          page,
+          session,
+          'assets.uses',
+          {
+            assetId: original.id,
+          },
+        );
+        await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
+        const reconnectName = /^(Reconnect original file|重连原内容文件)$/;
+        const beginReconnect = async (file: string | null) => {
+          await page.locator('.transcription-toast-close').evaluateAll((buttons) => {
+            for (const button of buttons) (button as HTMLButtonElement).click();
+          });
+          await page.getByRole('button', { name: original.display_name, exact: true }).click();
+          const preview = page.getByRole('dialog', { name: /^(Preview asset|预览资料)$/ });
+          await expect(preview.getByRole('alert')).toBeVisible();
+          await expect(preview.locator('audio')).toHaveCount(0);
+          await stubFolderDialog(app, file);
+          await preview.getByRole('button', { name: reconnectName }).click();
+          return page.getByRole('dialog', { name: reconnectName });
+        };
+        // Native chooser cancellation cannot restore bytes or create a new source record.
+        await beginReconnect(null);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        expect(
+          await desktopCall(page, session, 'assets.inspect', { assetId: original.id }),
+        ).toMatchObject({ status: damaged });
+        const wrong = await beginReconnect(join(root, 'version.wav'));
+        await wrong.getByRole('button', { name: reconnectName }).click();
+        await expect(wrong.getByRole('alert')).toBeVisible();
+        expect(await source()).toBe(original.id);
+        expect(
+          await desktopCall(page, session, 'assets.inspect', { assetId: original.id }),
+        ).toMatchObject({ status: damaged });
+        await wrong.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+        await wrong.getByRole('button', { name: /^(Discard changes|丢弃修改)$/ }).click();
+        const reconnect = await beginReconnect(backup);
+        await reconnect.getByRole('button', { name: reconnectName }).click();
+        await expect(reconnect).toHaveCount(0);
+        expect(readFileSync(managed)).toEqual(bytes);
+        expect(await desktopCall(page, session, 'assets.get', { assetId: original.id })).toEqual(
+          linked,
+        );
+        expect(await desktopCall(page, session, 'assets.uses', { assetId: original.id })).toEqual(
+          usesBefore,
+        );
+        expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(
+          before,
+        );
+        await page.getByRole('button', { name: original.display_name, exact: true }).click();
+        const recovered = page.getByRole('dialog', { name: /^(Audio preview|录音预览)$/ });
+        await expect
+          .poll(() =>
+            recovered
+              .locator('audio')
+              .evaluate((el: HTMLAudioElement) => el.readyState >= 1 && el.duration > 0),
+          )
+          .toBe(true);
+        await page.screenshot({ path: info.outputPath(`reconnected-${damaged}.png`) });
+        await recovered
+          .getByRole('button', { name: /^(Close|关闭)$/ })
+          .last()
+          .click();
+        await reopen();
+        expect(await source()).toBe(original.id);
+        expect(readFileSync(managed)).toEqual(bytes);
+        expect(
+          await desktopCall(page, session, 'assets.uses', { assetId: original.id }),
+        ).toMatchObject({ entries: usesBefore.entries, snapshot: usesBefore.snapshot });
+        expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(
+          before,
+        );
+        await page.getByRole('button', { name: 'Clip', exact: true }).click();
         await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
         await expect(page.locator('.desktop-tx-source-name')).toHaveText('clip.wav');
         const trigger = page.getByRole('button', {
@@ -169,16 +269,26 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(await source()).toBe(same.asset.id);
         await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+z`);
         await expect.poll(source).toBe(original.id);
+        await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+Shift+z`);
+        await expect.poll(source).toBe(same.asset.id);
+        await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+z`);
+        await expect.poll(source).toBe(original.id);
+        expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(
+          before,
+        );
         await sourceAction(true);
         dialog = page.getByRole('dialog');
-        await dialog.getByRole('radio', { name: /Outside tolerance/ }).check();
+        await dialog.getByRole('radio', { name: /Outside annotation bounds/ }).check();
         await dialog.getByRole('button', { name: zh ? '继续' : 'Continue', exact: true }).click();
         await expect(
           dialog.getByRole('button', { name: zh ? '替换版本' : 'Replace version', exact: true }),
         ).toBeDisabled();
-        await expect(dialog.getByText(/0.501/)).toBeVisible();
+        await expect(dialog.getByText(/does not contain all|无法容纳已有/)).toBeVisible();
         await dialog.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
         expect(await source()).toBe(original.id);
+        // A lost/corrupt old original must not block a verified new recording version.
+        if (damaged === 'missing') rmSync(managed);
+        else writeFileSync(managed, 'damaged again before version replacement');
         await sourceAction(true);
         dialog = page.getByRole('dialog');
         await dialog.getByRole('radio', { name: /Noise-reduced version/ }).check();
@@ -188,6 +298,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           exact: true,
         });
         await expect(replace).toBeDisabled();
+        await expect(dialog.getByText(/6.000/)).toBeVisible();
+        await expect(
+          dialog.getByText(/Cutting the beginning|开头被剪会导致全文错位/),
+        ).toBeVisible();
         await dialog.getByRole('checkbox').check();
         await page.setViewportSize({ width: 960, height: 900 });
         await page.evaluate(() => {
@@ -222,6 +336,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           document.documentElement.style.setProperty('--ui-font-scale', '1');
         });
         await page.setViewportSize({ width: 1440, height: 900 });
+        // Repair the historical target before asking undo to make it playable again.
+        await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
+        const historical = await beginReconnect(backup);
+        await historical.getByRole('button', { name: reconnectName }).click();
+        await expect(historical).toHaveCount(0);
+        expect(readFileSync(managed)).toEqual(bytes);
+        await page.getByRole('tab', { name: /^(Transcripts|转写稿)$/ }).click();
+        await page.getByRole('button', { name: 'Clip', exact: true }).click();
+        await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
         for (const action of readback === 'replace'
           ? []
           : readback === 'undo'
@@ -237,17 +361,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           ).toEqual(before);
           await page.screenshot({ path: info.outputPath(`source-${action}.png`) });
         }
-        await app.close();
-        app = await launch('source-change-reopen', profile, undefined, undefined, locale);
-        page = await app.firstWindow();
-        const restored = await page.evaluate(async () =>
-          (
-            window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
-          ).jieyuDesktop.restoreStartupProject(),
-        );
-        if (!('sessionId' in restored) || !restored.sessionId)
-          throw new Error('Project did not restore');
-        session = restored.sessionId;
+        await reopen();
         const finalAssetId = readback === 'undo' ? original.id : version.asset.id;
         expect(await source()).toBe(finalAssetId);
         expect(

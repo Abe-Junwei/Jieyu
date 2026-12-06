@@ -14,7 +14,7 @@ export async function probeDesktopMedia(
   command: string | null,
   file: string,
   signal: AbortSignal,
-  requirePreciseDuration = false,
+  durationBasis: 'media' | 'audio' = 'media',
 ): Promise<DesktopMediaProbe> {
   signal.throwIfAborted();
   if (command === null) return { status: 'unavailable' };
@@ -66,22 +66,43 @@ export async function probeDesktopMedia(
     // The banner rounds to centiseconds. Decode the bounded tail at a known seek position
     // and count PCM samples, retaining leading silence on the media time axis.
     const start = Math.max(0, seconds - 1);
+    if (durationBasis === 'audio' && stdout.length < DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2)
+      return {
+        status: 'ready',
+        durationSec: stdout.length / (DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2),
+      };
     const tail = await decode(start);
     signal.throwIfAborted();
+    if (tail.stdout.length === 0 && durationBasis === 'audio') {
+      // Search bounded windows when picture duration extends far beyond the audio stream.
+      let low = 0,
+        high = start;
+      for (let attempt = 0; attempt < 32 && high > low; attempt++) {
+        const seek = Math.floor((low + high) * 500000) / 1000000;
+        const window = await decode(seek);
+        signal.throwIfAborted();
+        if (window.stdout.length % 2 !== 0) return { status: 'unknown-duration' };
+        if (window.stdout.length === 0) high = seek;
+        else if (window.stdout.length < DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 4)
+          return {
+            status: 'ready',
+            durationSec: seek + window.stdout.length / (DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2),
+          };
+        else low = seek;
+      }
+      return { status: 'unknown-duration' };
+    }
     if (
       tail.stdout.length === 0 ||
       tail.stdout.length % 2 !== 0 ||
       tail.stdout.length >= DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 4
     )
-      return requirePreciseDuration
+      return durationBasis === 'audio'
         ? { status: 'unknown-duration' }
         : { status: 'ready', durationSec: seconds };
     const exact = start + tail.stdout.length / (DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2);
-    if (hasMovingVideoStream(stderr.toString()) && exact < seconds) {
-      // A short audio stream cannot establish a video's exact endpoint from PCM samples.
-      return requirePreciseDuration
-        ? { status: 'unknown-duration' }
-        : { status: 'ready', durationSec: seconds };
+    if (durationBasis === 'media' && hasMovingVideoStream(stderr.toString()) && exact < seconds) {
+      return { status: 'ready', durationSec: seconds };
     }
     return { status: 'ready', durationSec: exact };
   } catch (error) {

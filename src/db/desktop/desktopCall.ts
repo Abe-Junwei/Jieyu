@@ -37,7 +37,13 @@ import { withHistoryTransaction, historyInTransaction, clearHistory } from './se
 import { createConfiguredManuscript } from './projectCreation';
 import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
-import { previewAttachMedia, attachManuscriptMedia } from './manuscriptMedia';
+import {
+  previewAttachMedia,
+  attachManuscriptMedia,
+  withManuscriptAudioBounds,
+} from './manuscriptMedia';
+import { assetFileStamp, managedAssetPath } from './projectAssetFiles';
+import { holdAssetFile } from './projectAssetReferences';
 import { createUntimedUnits, untimedInsertPreview } from './unitUntimedCreate';
 import { clearAlignmentPreview, clearAlignment } from './unitAlignment';
 import { previewDetachMedia } from './manuscriptMedia';
@@ -2413,10 +2419,16 @@ function objectArg(args: unknown): Record<string, unknown> {
 
 /** Main-process entry: file verification completes before the synchronous write transaction. */
 export async function callDesktopSessionWithVerifiedFiles(
-  ...args: Parameters<typeof callDesktopSession>
+  ...args: [
+    ...Parameters<typeof callDesktopSession>,
+    probeAudio?: (file: string) => Promise<number>,
+  ]
 ): Promise<unknown> {
-  const [sessionId, method, raw, , , isOwnerAlive = () => true] = args;
-  if (!isDesktopOperation(method)) return callDesktopSession(...args);
+  const [sessionId, method, raw, trash, ownerWindowId, isOwnerAlive = () => true, probeAudio] =
+    args;
+  const invoke = () =>
+    callDesktopSession(sessionId, method, raw, trash, ownerWindowId, isOwnerAlive);
+  if (!isDesktopOperation(method)) return invoke();
   const db = requireDesktopSession(sessionId).db,
     epoch = desktopSessionEpoch();
   const input = objectArg(raw);
@@ -2426,16 +2438,24 @@ export async function callDesktopSessionWithVerifiedFiles(
     db.prepare('SELECT 1 FROM edit_receipts WHERE operation_id=?').get(input.operationId) !==
       undefined
   )
-    return callDesktopSession(...args);
+    return invoke();
   const ids: string[] = [];
-  const sourceIds = (id: string, target?: string | null) => {
-    const current = getManuscript(db, id)?.assetId ?? null;
-    if (current !== null) ids.push(current);
-    if (target !== undefined && target !== null) ids.push(target);
+  const audioTargets = new Set<string>();
+  const sourceIds = (_id: string, target?: string | null) => {
+    if (target !== undefined && target !== null) {
+      ids.push(target);
+      audioTargets.add(target);
+    }
   };
   if (method === 'manuscripts.attachMediaPreview' || method === 'manuscripts.attachMedia') {
     const checked = desktopOperations[method].check(input);
-    sourceIds(checked.id, checked.assetId);
+    // Opening the chooser reads the old record's saved facts, even if its bytes are unavailable.
+    if (!(
+      method === 'manuscripts.attachMediaPreview' &&
+      checked.assetId === getManuscript(db, checked.id)?.assetId &&
+      checked.intent !== 'sameRecordingVersion'
+    ))
+      sourceIds(checked.id, checked.assetId);
   } else if (method === 'assets.link') ids.push(desktopOperations[method].check(input).assetId);
   else if (method === 'manuscripts.createConfigured' || method === 'manuscripts.create') {
     const checked = desktopOperations[method].check(input);
@@ -2468,7 +2488,7 @@ export async function callDesktopSessionWithVerifiedFiles(
     if (frame?.edit.kind === 'detachMedia' && method.includes('undo'))
       sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
   }
-  if (ids.length === 0) return callDesktopSession(...args);
+  if (ids.length === 0) return invoke();
   const isCurrent = () => {
     if (!isOwnerAlive() || desktopSessionEpoch() !== epoch) return false;
     try {
@@ -2477,7 +2497,32 @@ export async function callDesktopSessionWithVerifiedFiles(
       return false;
     }
   };
-  return withVerifiedAssetContents(db, desktopSessionFolder(sessionId), ids, isCurrent, () =>
-    callDesktopSession(...args),
-  );
+  const folder = desktopSessionFolder(sessionId);
+  const ends = new Map<string, number>();
+  const stamps = new Map<string, string>();
+  const releases: (() => void)[] = [];
+  try {
+    if (probeAudio !== undefined)
+      for (const assetId of audioTargets) {
+        if (!isCurrent()) throw new Error('asset session expired');
+        const source = manuscriptSource(db, assetId);
+        releases.push(holdAssetFile(db, { kind: 'media', id: source.mediaId }));
+        const path = managedAssetPath(folder, source.relpath),
+          stamp = assetFileStamp(path);
+        const duration = await probeAudio(path);
+        if (!isCurrent()) throw new Error('asset session expired');
+        if (!Number.isFinite(duration) || duration <= 0 || assetFileStamp(path) !== stamp)
+          throw new Error('transcription audio duration verification is stale');
+        ends.set(assetId, duration);
+        stamps.set(path, stamp);
+      }
+    return await withVerifiedAssetContents(db, folder, ids, isCurrent, () => {
+      for (const [path, stamp] of stamps)
+        if (assetFileStamp(path) !== stamp)
+          throw new Error('transcription audio duration verification is stale');
+      return withManuscriptAudioBounds(ends, invoke);
+    });
+  } finally {
+    for (const release of releases.reverse()) release();
+  }
 }

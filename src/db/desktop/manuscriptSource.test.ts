@@ -306,7 +306,7 @@ function versionFixture(duration = 5.5) {
       id: manuscript.id,
       assetId: f.b.assetId,
       intent: 'sameRecordingVersion',
-    }) as { baseline: string; toleranceExceeded: boolean; recoverableOutside: boolean };
+    }) as { baseline: string; recoverableOutside: boolean };
   const submit = (baseline: string, extra = {}) =>
     call(f.sessionId, 'manuscripts.attachMedia', {
       id: manuscript.id,
@@ -318,12 +318,11 @@ function versionFixture(duration = 5.5) {
     });
   return { ...f, manuscript, layer, unit, preview, submit };
 }
-it.each([5.499, 5.5, 4.501, 4.5])(
-  'keeps precise duration tolerance for %s seconds and rejects any recoverable bounds loss',
+it.each([5, 5.001, 4.999, 4.99, 20])(
+  'uses annotation bounds rather than a duration-difference threshold for %s seconds',
   (duration) => {
     const f = versionFixture(duration),
       p = f.preview();
-    expect(p.toleranceExceeded).toBe(false);
     if (duration < 5) {
       expect(p.recoverableOutside).toBe(true);
       expect(() => f.submit(p.baseline)).toThrow('times');
@@ -331,21 +330,6 @@ it.each([5.499, 5.5, 4.501, 4.5])(
       f.submit(p.baseline);
       expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.b.assetId);
     }
-  },
-);
-it.each([5.501, 4.499])(
-  'rejects duration outside tolerance (%s) without changing source or text',
-  (duration) => {
-    const f = versionFixture(duration),
-      p = f.preview();
-    expect(p.toleranceExceeded).toBe(true);
-    expect(() => f.submit(p.baseline)).toThrow('tolerance');
-    expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
-    expect(call(f.sessionId, 'units.get', { id: f.unit.id })).toMatchObject({
-      startMs: 100,
-      endMs: 5000,
-      text: 'retained annotation',
-    });
   },
 );
 it('requires explicit version intent and affirmation, then restores source identity and uses on undo, redo and reopen', () => {
@@ -462,27 +446,6 @@ it('verifies an unknown version result using the same receipt, without a second 
   expect(getManuscript(f.db, f.manuscript.id)).toEqual(saved);
   call(f.sessionId, 'units.undo', { manuscriptId: f.manuscript.id });
   expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
-});
-
-it('accepts an exact half-second difference on the sample clock even when floating subtraction exceeds 0.5', () => {
-  const f = fixture();
-  f.db.prepare('UPDATE media SET duration=? WHERE id=?').run(0.5000625, f.a.mediaId);
-  f.db.prepare('UPDATE media SET duration=? WHERE id=?').run(1.0000625, f.b.mediaId);
-  const manuscript = f.make(f.a.assetId);
-  const p = call(f.sessionId, 'manuscripts.attachMediaPreview', {
-    id: manuscript.id,
-    assetId: f.b.assetId,
-    intent: 'sameRecordingVersion',
-  }) as { baseline: string; differenceSeconds: number; toleranceExceeded: boolean };
-  expect(p).toMatchObject({ differenceSeconds: 0.5, toleranceExceeded: false });
-  call(f.sessionId, 'manuscripts.attachMedia', {
-    id: manuscript.id,
-    assetId: f.b.assetId,
-    intent: 'sameRecordingVersion',
-    confirmed: true,
-    baseline: p.baseline,
-  });
-  expect(getManuscript(f.db, manuscript.id)?.assetId).toBe(f.b.assetId);
 });
 
 it('keeps shared source identities and attachments through version history, process reopen, selected exchange and full backup recovery', () => {
@@ -689,7 +652,7 @@ it('retains a source asset identity held by version undo even when another asset
   expect(readFileSync(join(f.folder, 'first.wav'), 'utf8')).toBe('first');
 });
 
-it('yields to the event loop and verifies one physical original only once for an initial source preview', async () => {
+it('yields to the event loop and verifies one physical original only once for an candidate source preview', async () => {
   const f = fixture(),
     manuscript = f.make(f.a.assetId);
   const digest = vi.spyOn(assetFiles, 'hashAssetFile');
@@ -704,9 +667,9 @@ it('yields to the event loop and verifies one physical original only once for an
     const result = await callDesktopSessionWithVerifiedFiles(
       f.sessionId,
       'manuscripts.attachMediaPreview',
-      { id: manuscript.id, assetId: f.a.assetId },
+      { id: manuscript.id, assetId: f.b.assetId },
     );
-    expect(result).toMatchObject({ assetId: f.a.assetId });
+    expect(result).toMatchObject({ assetId: f.b.assetId });
     expect(ticked).toBe(true);
     expect(digest).toHaveBeenCalledTimes(1);
   } finally {
@@ -758,7 +721,7 @@ it('does not cache a verified original across separate source operations', async
   expect(getManuscript(f.db, manuscript.id)?.assetId).toBeNull();
 });
 
-it('keeps initial preview event-loop stalls below 200ms for a 512 MiB original', async () => {
+it('keeps candidate preview event-loop stalls below 200ms for a 512 MiB original', async () => {
   const f = fixture();
   const { openSync, writeSync, closeSync } = await import('node:fs');
   const chunk = Buffer.alloc(1024 * 1024, 23),
@@ -773,7 +736,7 @@ it('keeps initial preview event-loop stalls below 200ms for a 512 MiB original',
     closeSync(fd);
   }
   f.db.prepare('UPDATE media SET sha256=? WHERE id=?').run(hasher.digest('hex'), f.a.mediaId);
-  const manuscript = f.make(f.a.assetId);
+  const manuscript = f.make(null);
   let last = performance.now(),
     maxGap = 0;
   const tick = setInterval(() => {
@@ -869,7 +832,7 @@ for (const state of ['missing', 'corrupt'] as const) {
         id: f.manuscript.id,
         assetId: f.a.assetId,
       }),
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({ source: { assetId: f.a.assetId }, times: { locked: true } });
     await expect(
       callDesktopSessionWithVerifiedFiles(f.sessionId, 'assets.inspect', { assetId: f.a.assetId }),
     ).resolves.toMatchObject({ status: state });
@@ -904,13 +867,35 @@ for (const state of ['missing', 'corrupt'] as const) {
   });
 }
 
-it.each([4.49997, 5.50003])(
-  'rejects a real duration difference above half a second at %s instead of rounding it down to the probe clock',
-  (duration) => {
-    const f = versionFixture(duration);
-    const preview = f.preview();
-    expect(preview.toleranceExceeded).toBe(true);
-    expect(() => f.submit(preview.baseline)).toThrow('exceeds tolerance');
-    expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
-  },
-);
+it('allows a much shorter version only when every recoverable annotation still fits', () => {
+  const f = fixture();
+  const manuscript = f.make(f.a.assetId);
+  const layer = call(f.sessionId, 'layers.create', {
+    manuscriptId: manuscript.id,
+    key: 'tx',
+    name: { und: 'Text' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+  }) as { id: string };
+  call(f.sessionId, 'units.create', {
+    layerId: layer.id,
+    startMs: 0,
+    endMs: 1000,
+    text: 'preserved',
+  });
+  f.db.prepare('UPDATE media SET duration=1 WHERE id=?').run(f.b.mediaId);
+  const preview = call(f.sessionId, 'manuscripts.attachMediaPreview', {
+    id: manuscript.id,
+    assetId: f.b.assetId,
+    intent: 'sameRecordingVersion',
+  }) as { baseline: string; differenceSeconds: number; recoverableOutside: boolean };
+  expect(preview).toMatchObject({ differenceSeconds: -4, recoverableOutside: false });
+  call(f.sessionId, 'manuscripts.attachMedia', {
+    id: manuscript.id,
+    assetId: f.b.assetId,
+    intent: 'sameRecordingVersion',
+    confirmed: true,
+    baseline: preview.baseline,
+  });
+  expect(getManuscript(f.db, manuscript.id)?.assetId).toBe(f.b.assetId);
+});

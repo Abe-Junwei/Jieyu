@@ -51,8 +51,7 @@ import {
   writeProjectLibraryMarker,
 } from '@sqlite-host';
 import { callDesktopSessionWithVerifiedFiles } from '../src/db/desktop/desktopCall';
-import { desktopOperations } from '../src/db/desktop/operationContract';
-import { refreshVersionDurations } from './mediaSourceDuration';
+import { probeSourceAudioDuration } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
 import { listDailyBackupDays, restoreDailyBackup } from '../src/db/desktop/dailyBackup';
 import {
@@ -680,13 +679,10 @@ function registerIpc(ffmpeg: string | null): void {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof method !== 'string' || method.length === 0) throw new Error('empty desktop call');
     trackAssetWindow(event.sender);
-    if ((method === 'manuscripts.attachMediaPreview' || method === 'manuscripts.attachMedia') && args && typeof args === 'object' && 'intent' in args && args.intent === 'sameRecordingVersion') {
-      const input = desktopOperations[method].check(args as Record<string, unknown>);
-      await refreshVersionDurations(sessionId, input.id, input.assetId, ffmpeg);
-    }
     return callDesktopSessionWithVerifiedFiles(
       sessionId, method, args, trashFile, event.sender.id,
       () => !event.sender.isDestroyed(),
+      (file) => probeSourceAudioDuration(ffmpeg, file),
     );
   });
 

@@ -55,39 +55,3 @@ export function resolveManuscriptSource(
 export function manuscriptSourceLocked(db: Db, id: string): boolean {
   return manuscriptSourceTimes(db, id).locked;
 }
-
-/** Refresh duration facts for unchanged, verified files; never retarget a manuscript or its annotations. */
-export function refreshSourceDurations(
-  db: Db,
-  folder: string,
-  manuscript: { id: string; assetId: string | null; lifecycleGeneration: number },
-  facts: { source: ReturnType<typeof manuscriptSource>; durationSec: number }[],
-): void {
-  db.transaction(() => {
-    const current = db
-      .prepare(
-        'SELECT asset_id AS assetId,lifecycle_generation AS generation FROM manuscripts WHERE id=? AND deleted_at IS NULL',
-      )
-      .get(manuscript.id) as { assetId: string | null; generation: number } | undefined;
-    if (
-      !current ||
-      current.assetId !== manuscript.assetId ||
-      current.generation !== manuscript.lifecycleGeneration
-    )
-      throw new Error('transcription source probe is stale');
-    for (const fact of facts) {
-      if (
-        !Number.isFinite(fact.durationSec) ||
-        fact.durationSec <= 0 ||
-        JSON.stringify(manuscriptSource(db, fact.source.assetId, folder)) !==
-          JSON.stringify(fact.source)
-      )
-        throw new Error('transcription source probe is stale');
-    }
-    for (const fact of facts)
-      db.prepare('UPDATE media SET duration=? WHERE id=?').run(
-        fact.durationSec,
-        fact.source.mediaId,
-      );
-  })();
-}

@@ -179,11 +179,10 @@ export const zhCNDictionary = {
   'app.material.difference': '时长差：{value}',
   'app.material.unknown': '暂时无法确认是否已替换。本次选择会保留，请核实结果，避免重复操作。',
   'app.material.rechoose': '重新选择资料…',
-  'app.material.toleranceError': '时长差超过 0.5 秒，不能替换。请重新选择资料。',
   'app.material.boundsError':
     '新媒体无法容纳已有或可恢复的时间标注，不能替换。原媒体和时间保持不变。',
-  'app.material.toleranceHint': '允许时长差不超过 0.5 秒；时长接近不代表同一次录音。',
-  'app.material.affirmation': '我确认两个文件属于同一次录音，并保留原时间标注。',
+  'app.material.versionHint': '时长差仅供参考。开头被剪会导致全文错位；请确认时间轴未偏移。',
+  'app.material.affirmation': '我确认两个文件属于同一次录音，且时间轴未发生整体平移或变速。',
   'app.material.preserve': '正文、句段和时间点保持原样；旧资料仍保存在项目资料中。',
   'app.material.replaced': '已替换版本，原时间标注保持不变。',
   'app.material.changed': '已更换转写媒体。',

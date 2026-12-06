@@ -188,14 +188,12 @@ export const enUSDictionary = {
   'app.material.unknown':
     'It is not yet clear whether the media was changed. Your selection is kept. Verify the result before making another change.',
   'app.material.rechoose': 'Choose another asset…',
-  'app.material.toleranceError':
-    'The duration difference exceeds 0.5 seconds. Choose another asset.',
   'app.material.boundsError':
     'The replacement does not contain all existing or recoverable time annotations. The source and annotations are unchanged.',
-  'app.material.toleranceHint':
-    'Allowed duration difference: at most 0.5 seconds. Similar duration alone does not prove this is the same recording.',
+  'app.material.versionHint':
+    'Duration difference is informational. Cutting the beginning shifts every annotation; confirm the timeline has not shifted.',
   'app.material.affirmation':
-    'I confirm these files are the same recording. Existing time annotations will be kept.',
+    'I confirm this is the same recording, with no timeline shift or change of speed.',
   'app.material.preserve':
     'Text, segments and time annotations stay unchanged. The original asset remains in the project.',
   'app.material.replaced': 'Version replaced. Existing time annotations are unchanged.',

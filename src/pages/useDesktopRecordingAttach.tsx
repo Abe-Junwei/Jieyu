@@ -155,7 +155,6 @@ export function useDesktopRecordingAttach(input: Input) {
         !preview ||
         preview.issues.length ||
         preview.recoverableOutside ||
-        preview.toleranceExceeded ||
         (offer.version && !checked)
       )
         return;

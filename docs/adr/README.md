@@ -3,7 +3,7 @@ title: ADR 目录说明
 doc_type: adr-index
 status: accepted
 owner: repo
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-07
 source_of_truth: decision-index
 ---
 
@@ -15,7 +15,7 @@ source_of_truth: decision-index
 
 ## 编号
 
-下一号是 **0168**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+下一号是 **0169**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 [ADR-0158](./0158-project-assets-format-and-file-publication.md)固定1d-2资料身份／关联、来源原件登记、清理保护与不覆盖发布技术合同。
 
@@ -259,3 +259,5 @@ R1 的字段编码留在[执行规格](../execution/specs/annotation-graph-rebui
 - [ADR-0148：人工确信程度采用完整 Lucide 实底徽标](./0148-transcriber-certainty-lucide-solid-badges.md)（已被 ADR-0152 替代）
 
 - [ADR-0149：正文编辑保留人工确信判断](./0149-text-edits-preserve-transcriber-certainty.md)（承接 `0147-layer-scoped-transcriber-certainty.md`）
+
+[ADR-0168](./0168-source-version-audio-bounds.md) 局部替代 ADR-0164 的版本时长容差：按实际音轨边界保护可恢复时间，旧源比较使用持久事实。
