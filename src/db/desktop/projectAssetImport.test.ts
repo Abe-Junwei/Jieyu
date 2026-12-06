@@ -428,3 +428,56 @@ it('preserves a single-manuscript asset receipt through the selected JYT roundtr
     restored.close();
   }
 });
+
+it('removes only one manuscript attachment, restores it through history and reads it after reopen', async () => {
+  const f = await fixture();
+  declareFixtureRoles(f.db);
+  const create = (title: string) =>
+    callDesktopFixture(f.sessionId, 'manuscripts.create', {
+      title: { und: title },
+    }) as { id: string };
+  const first = create('First'),
+    second = create('Second');
+  const imported = f.call<AssetSnapshot>('assets.import', {
+    ...f.input,
+    association: { target: { kind: 'manuscript', id: first.id }, information: {} },
+  });
+  const linked = f.call<AssetSnapshot>('assets.link', {
+    assetId: imported.asset.id,
+    assetExpectedRevision: imported.asset.metadata_revision,
+    operationId: randomUUID(),
+    target: { kind: 'manuscript', id: second.id },
+    information: { purposeNote: null, additionalRestriction: null },
+  });
+  const link = linked.links.find((row) => row.manuscript_id === first.id)!;
+  const input = {
+    assetId: linked.asset.id,
+    assetExpectedRevision: linked.asset.metadata_revision,
+    linkId: link.id,
+    linkExpectedRevision: link.revision,
+    operationId: randomUUID(),
+  };
+  const remaining = f.call<AssetSnapshot>('assets.unlink', input);
+  expect(remaining.links.map((row) => row.manuscript_id)).toEqual([second.id]);
+  expect(remaining.asset.file_id).toBe(imported.asset.file_id);
+  f.call('history.undo', f.request('undo'));
+  const restored = f.call<AssetSnapshot>('assets.get', { assetId: imported.asset.id });
+  expect(restored.links.map((row) => [row.id, row.manuscript_id, row.created_at])).toEqual(
+    linked.links.map((row) => [row.id, row.manuscript_id, row.created_at]),
+  );
+  f.call('history.redo', f.request('redo'));
+  f.call('reopen');
+  expect(f.call<AssetSnapshot>('assets.get', { assetId: imported.asset.id }).links).toEqual(
+    remaining.links,
+  );
+  expect(f.call('assets.unlink', input)).toEqual(remaining);
+  const file = requireDesktopSession(f.sessionId)
+    .db.prepare('SELECT relpath FROM attachment_files WHERE id=?')
+    .get(imported.asset.file_id) as { relpath: string };
+  expect(readFileSync(join(f.folder, file.relpath), 'utf8')).toBe('confirmed bytes');
+  expect(
+    requireDesktopSession(f.sessionId)
+      .db.prepare('SELECT asset_id FROM manuscripts WHERE id IN (?,?) ORDER BY id')
+      .all(first.id, second.id),
+  ).toEqual([{ asset_id: null }, { asset_id: null }]);
+});
