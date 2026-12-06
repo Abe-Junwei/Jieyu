@@ -34,6 +34,11 @@ source_of_truth: execution-plan
 - Premiere 的图标视图以缩略图识别素材；列表可显示媒体时长、帧率、画幅、使用次数和在线状态，也支持描述和备注。 [图标视图](https://helpx.adobe.com/premiere/desktop/get-started/customize-the-project-panel/customize-icon-view-in-project-panel.html) · [列表字段](https://helpx.adobe.com/premiere/desktop/get-started/customize-the-project-panel/list-view-columns.html)
 - Apple 备忘录为文本条目提供缩略图画廊，并支持按创建或编辑时间分组；Descript 官方文档确认项目文件和编辑对象可一起浏览并按类型筛选。 [Apple 备忘录](https://support.apple.com/en-ca/guide/notes/apd000074a4e/mac) · [Descript 项目侧栏](https://www.descript.com/blog/article/new-project-sidebar-edit-boundary-review-comment-tagging#organize-compositions-and-files)
 
+### 创建、导入和回收入口
+
+- Apple 备忘录在工具栏保留新建入口，在选中的文件夹内创建；「最近删除」是可直接进入的独立范围，打开后可恢复条目。Windows 文件资源管理器的命令栏放新建等写操作，查找和列表排序另有控件。 [Apple 新建备忘录](https://support.apple.com/zh-cn/guide/notes/not9474646a9/4.13/mac/27) · [Apple 最近删除](https://support.apple.com/zh-cn/guide/notes/not5585d71a8/4.13/mac/27) · [Windows 文件资源管理器](https://support.microsoft.com/en-us/accessibility/windows/use-a-screen-reader-to-explore-and-navigate-file-explorer-in-windows)
+- Premiere 在项目面板提供显式的 Import media；Descript 的导入指南将上传后的文件放在 Project 面板的 Files 栏。两者都让用户知道资料会进入哪个集合。 [Premiere 导入媒体](https://helpx.adobe.com/premiere/desktop/edit-projects/intro-to-editing/add-or-remove-clips.html) · [Descript 导入文件](https://help.descript.com/getting-started/import-overview)
+
 ### 导航与键盘约定
 
 - 文件夹可向下进入，并能从路径返回任一上级。Windows 导航指南推荐用面包屑表现当前位置和祖先层级，W3C APG 用具名的 `nav` 表达该导航区，当前项若是链接则标记 `aria-current="page"`。 [Microsoft 导航指南](https://learn.microsoft.com/en-us/windows/apps/design/basics/navigation-basics#breadcrumb) · [W3C Breadcrumb Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)
@@ -56,12 +61,15 @@ source_of_truth: execution-plan
 
 ### 第一批 · 排序和视图
 
-- 两页的工具栏都放「排序」和「视图」。“排序”显示当前字段与方向，提供名称（文稿可呈现为「标题」）、创建日期、最近活动（文稿）／资料信息修改日期（资料），支持正序与逆序。默认沿用各自当前顺序；名称按当前界面语言对**显示出来的名称**做数字感知排序（如「访谈 2」在「访谈 10」前），原始日期值负责日期排序，同值按对象 ID 固定顺序。文稿没有活动时间时沿用创建日期兜底，并在展示中写明是创建日期。文稿比较器和标题渲染必须调用同一个 dashboardTitle(title, locale)。验收覆盖当前语言、und、首个可用标题及语言切换。文稿、资料各自按项目会话保留排序，切换标签、切换视图和打开后返回均沿用。关闭项目、切换项目或重启应用后恢复各自默认排序；已选列表／网格仍由本机偏好恢复。
-- 「资料信息修改日期」使用 project_assets.updated_at。导入时初始化。真正修改名称、说明、来源、许可或访问限制及相关撤销／重做时更新。仅关联、移入回收、恢复、提醒和同哈希原件重连均不更新。当前重连拒绝不同内容，新增异内容替换能力时须先定义其日期语义。验收按保存后重开读回比较。 [资料编辑](https://github.com/Abe-Junwei/Jieyu/blob/1a997d5a/src/db/desktop/projectAssetOperations.ts) · [删除与恢复](https://github.com/Abe-Junwei/Jieyu/blob/1a997d5a/src/db/desktop/projectAssetLifecycle.ts) · [重连原件](https://github.com/Abe-Junwei/Jieyu/blob/1a997d5a/src/db/desktop/projectAssetReconnect.ts) · [历史](https://github.com/Abe-Junwei/Jieyu/blob/1a997d5a/src/db/desktop/projectAssetHistory.ts)
+- 两页的工具栏都放「排序」和「视图」。“排序”显示当前字段与方向，提供名称（文稿可呈现为「标题」）、创建日期、最近活动（文稿）／修改日期（资料），支持正序与逆序。默认沿用各自当前顺序；名称按当前界面语言对**显示出来的名称**做数字感知排序（如「访谈 2」在「访谈 10」前），原始日期值负责日期排序，同值按对象 ID 固定顺序。文稿没有活动时间时沿用创建日期兜底，并在展示中写明是创建日期。文稿比较器和标题渲染必须调用同一个 dashboardTitle(title, locale)。验收覆盖当前语言、und、首个可用标题及语言切换。文稿、资料各自按项目会话保留排序，切换标签、切换视图和打开后返回均沿用。关闭项目、切换项目或重启应用后恢复各自默认排序；已选列表／网格仍由本机偏好恢复。
+- 「修改日期」使用 project_assets.updated_at。导入时初始化。真正修改名称、说明、来源、许可或访问限制及相关撤销／重做时更新。仅关联、移入回收、恢复、提醒和同哈希原件重连均不更新。当前重连拒绝不同内容，新增异内容替换能力时须先定义其日期语义。验收按保存后重开读回比较。 [资料编辑](https://github.com/Abe-Junwei/Jieyu/blob/1a997d5a/src/db/desktop/projectAssetOperations.ts) · [删除与恢复](https://github.com/Abe-Junwei/Jieyu/blob/1a997d5a/src/db/desktop/projectAssetLifecycle.ts) · [重连原件](https://github.com/Abe-Junwei/Jieyu/blob/1a997d5a/src/db/desktop/projectAssetReconnect.ts) · [历史](https://github.com/Abe-Junwei/Jieyu/blob/1a997d5a/src/db/desktop/projectAssetHistory.ts)
 - 项目资料默认显示统一清单，用「类型」筛选录音、图片、文档或其他。这样“按名称”能跨类型排序。排序和筛选作用于完整候选集，再截取首屏；已删除资料继续走独立入口。保留标题搜索、中文输入法组合态和项目概览的全项目统计。
-- 两页使用同一组文案「列表／网格（List / Grid）」。两种视图都把现有类型图标和标题放在同一行，图标对齐标题首行；长标题在标题列内完整换行，末端给三点菜单留位。文稿网格显示对象语言、正文填写进度与活动日期，缺活动日期时显示创建日期。文稿列表用列对照对象语言／录音、最近活动和填写进度，标题下保留类型文字。资料网格显示已知格式、大小、录音时长和资料信息修改日期，文件缺失等异常放在技术信息前。资料列表按名称／类型、文件信息、资料信息修改日期及许可／访问分列；详细来源和使用位置在资料详情。图片尺寸等字段只有具备可靠读模型时才显示，没有尺寸时仍可显示已知大小，不从文件名猜格式。列表若以列头排序，列头与工具栏共用同一个状态，激活列提供 `aria-sort`。切视图时保持搜索、排序和对象定位，通过稳定 ID 保持焦点或可见锚点。
+- 两页使用同一组文案「列表／网格（List / Grid）」。两种视图都把现有类型图标和标题放在同一行，图标对齐标题首行；长标题在标题列内完整换行，末端给三点菜单留位。文稿网格显示对象语言、正文填写进度与活动日期，缺活动日期时显示创建日期。文稿列表用列对照对象语言／录音、最近活动和填写进度，标题下保留类型文字。资料网格显示已知格式、大小、录音时长和修改日期，文件缺失等异常放在技术信息前。资料列表按名称／类型、文件信息、修改日期及许可／访问分列；详细来源和使用位置在资料详情。图片尺寸等字段只有具备可靠读模型时才显示，没有尺寸时仍可显示已知大小，不从文件名猜格式。列表若以列头排序，列头与工具栏共用同一个状态，激活列提供 `aria-sort`。切视图时保持搜索、排序和对象定位，通过稳定 ID 保持焦点或可见锚点。
 - CSS 按**内容区**宽度自动列数，栏宽扣除侧栏等占用后再计算；用原生 Grid 的自动重复轨道，避免稀疏结果撑成大块。精稿可先试最小项宽 176 px、间距 12 px。以此试算，600 px 约 3 列、760 px 约 4 列、1080 px 约 5 列；长标题、中英文和 140% 字号决定最终密度。既有 `cards` 值可继续映射到网格并沿用原默认，独立评审是否改成默认列表。排序使用原生 `Intl.Collator`。 [W3C CSS Grid 自动重复](https://www.w3.org/TR/css-grid-2/#auto-repeat) · [ECMA-402 Collator](https://tc39.es/ecma402/#collator-objects) · [WAI 可排序表格](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)
 - **落位与验证**。在现有 `useDesktopDashboardController.ts` 和 `useDesktopProjectAssetsController.ts` 接排序状态与派生，名称与时间比较放进现有展示 helper 或邻近的纯函数；工具栏和呈现沿 `DesktopDashboardManuscripts.tsx`、`DesktopDashboardContent.tsx`、`DesktopProjectAssets.tsx`、`DesktopAssetCollection.tsx` 和两份桌面 CSS，文案进字典。复用项目读模型及本机视图偏好。实施前读 Pixso 并确认两页的明暗、窄窗与双语精稿，遵照界面改动范围确认是否需独立 flag。定向 Vitest 覆盖排序双向、同名／同时间、数字标题、不同语言标题和先排序再截取；运行 `npm run typecheck`、`npm run check:changed` 和 `npm run check:desktop-selectors`，用 `npm run test:e2e:desktop-project -- --grep "Dashboard browse|asset library UI"` 验证两视图、100 项边界、排序与筛选切换、打开回返；资料用例按现有测试契约开启两个界面 flag。
+
+- **集合操作**。文稿标签行右侧放「新建文稿」，资料标签行右侧放「导入资料」，都用现有 28 px 紧凑描边文字按钮。点击直接进入现有创建表单或文件选择流程。下方一行专供搜索、类型、排序和视图；空库或搜索无结果时集合动作留在原位，窄窗优先让浏览控件换行。单一动作有明确去向，当前无需把它折成只显示加号的菜单。
+- **已删除资料**。在项目资料标签行靠右、导入按钮左侧常驻文字入口，复用已存在的资料生命周期视图。进入后保留「项目资料」选中态，内容标题改为「已删除资料」，标签行右侧改为「返回现有资料」。浏览控件只查当前范围；返回后恢复现有资料列表和焦点。导入动作在此视图隐藏。列表将被删除时间单列为「删除日期」，与修改日期各自显示，仍由指定排序字段决定顺序。恢复、保留期提醒、永久清除走已有条目菜单和业务检查。空态写「没有已删除资料」，有搜索条件但无命中时显示无匹配；分别验有条目、空态、返回和键盘焦点。
 
 - **改名回归**。同步两个字典、视图读失败提示、dashboard-browse.spec.ts 的英文精确选择器及 project-assets-ui.spec.ts 的双语正则。检查测试、样式和 DOM 中有关旧标签、类名与 data-view 的契约，内部 cards 值兼容保留。文稿旧提示单独小修。
 
@@ -71,10 +79,11 @@ source_of_truth: execution-plan
 
 | 画板 | 核对内容 |
 | --- | --- |
-| [文稿网格](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A5) · [文稿列表](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A324) | 主区 892 px 示例四列；网格和列表示例共享六条的顺序。图标对齐标题首行，网格显示语言、填写进度和日期，列表对齐录音与进度列。 |
-| [资料网格](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A547) · [资料列表](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A891) | 录音、图片、文档及其他资料混排，独立类型筛选；网格显示格式、大小、时长、信息日期及异常，列表对齐许可与访问。 |
+| [文稿网格](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A5) · [文稿列表](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A324) | 主区 892 px 示例四列；网格和列表示例共享六条的顺序。图标对齐标题首行，网格显示语言、填写进度和日期，列表对齐录音与进度列；新建文稿位于标签行右侧。 |
+| [资料网格](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A547) · [资料列表](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A891) | 录音、图片、文档及其他资料混排，独立类型筛选；网格显示格式、大小、时长、信息日期及异常，列表对齐许可与访问；标签行右侧可进入已删除资料或导入资料。 |
 | [窄窗暗色](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A1152) · [英文暗色](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A1443) | 720 px 窗口内主区 604 px 示意三列、长文稿名自然换行、排序栏折行，检查英文日期标签、可用宽度和类型筛选。 |
 | [排序菜单](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A1989) | 资料列表打开排序菜单的示例，区分字段和方向。 |
+| [已删除资料](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A2286) | 检查子视图标题、返回、修改日期与删除日期的区别，以及从行菜单恢复的入口。 |
 
 ### 第二批 · 项目内文件夹（待定稿）
 
