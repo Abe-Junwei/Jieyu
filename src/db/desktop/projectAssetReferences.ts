@@ -2,7 +2,7 @@ import { desktopMediaFileHeld } from '../../desktop/skeleton/desktopMediaGrant';
 import type Database from 'better-sqlite3';
 type Sqlite = InstanceType<typeof Database>;
 export type AssetFile = { kind: 'attachment' | 'media' | 'source'; id: string };
-let historyHolds: (file: AssetFile) => boolean = () => false;
+let historyHolds: (file: AssetFile, excludingAssetId?: string) => boolean = () => false;
 const snapshots = new WeakSet<Sqlite>();
 export function bindAssetHistoryHolds(read: typeof historyHolds): void {
   historyHolds = read;
@@ -32,8 +32,8 @@ export function assetFilePinned(db: Sqlite, file: AssetFile): boolean {
     (file.kind === 'media' && desktopMediaFileHeld(file.id))
   );
 }
-export function assetFileHeld(db: Sqlite, file: AssetFile): boolean {
-  return assetFilePinned(db, file) || historyHolds(file);
+export function assetFileHeld(db: Sqlite, file: AssetFile, excludingAssetId?: string): boolean {
+  return assetFilePinned(db, file) || historyHolds(file, excludingAssetId);
 }
 export function assetFileRegistered(db: Sqlite, file: AssetFile): boolean {
   const column = { attachment: 'file_id', media: 'media_id', source: 'source_file_id' }[file.kind];

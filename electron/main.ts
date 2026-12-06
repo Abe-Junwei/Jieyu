@@ -66,6 +66,7 @@ import {
   desktopSessionFolder,
   desktopSessionEpoch,
   expireAndSweepAttachments,
+  liveDesktopSession,
   openPreparedDesktopSession,
   resetDesktopSessions,
   sweepCurrentAttachments,
@@ -401,7 +402,11 @@ function registerIpc(ffmpeg: string | null): void {
   const rememberOpened = registerRecentProjectsHost(
     handle,
     app.getPath('userData'),
-    onProjectOpened,
+    async (sessionId) => {
+      await sweepCurrentAttachments(trashFile);
+      if (liveDesktopSession()?.sessionId !== sessionId) throw new Error('project session changed');
+      onProjectOpened(sessionId);
+    },
     async () => {
       const picked = await dialog.showOpenDialog({ properties: ['openDirectory'] });
       return picked.filePaths[0] ?? null;
@@ -565,7 +570,10 @@ function registerIpc(ffmpeg: string | null): void {
     if (folder === undefined || desktopSessionEpoch() !== epoch) return { cancelled: true };
     const resolved = path.resolve(folder);
     allowedProjectFolders.add(resolved);
-    const opened = openUserProjectSession(resolved);
+    const opened = await settleThenOpen(() => {
+      if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
+      return openUserProjectSession(resolved);
+    });
     bindDesktopMediaSession(opened.sessionId);
     return rememberOpened(opened);
   });

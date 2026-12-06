@@ -122,11 +122,12 @@ export type SessionEdit =
 
 // Session history is memory-only; a restart drops it after committed SQL has survived.
 let activeSessionId: string | undefined;
-export function sessionHeldFileIds(): ReadonlySet<string> {
+export function sessionHeldFileIds(excludingAssetId?: string): ReadonlySet<string> {
   const ids = new Set<string>();
   for (const session of readCommittedHistory().books.values()) {
     for (const book of session.values()) {
       for (const frame of [...book.undo, ...book.redo]) {
+        if (frame.edit.kind === 'projectAsset' && frame.edit.undo.id === excludingAssetId) continue;
         for (const id of fileIdsOf(frame.edit)) ids.add(id);
       }
     }
@@ -134,8 +135,8 @@ export function sessionHeldFileIds(): ReadonlySet<string> {
   return ids;
 }
 
-bindAssetHistoryHolds((file) => {
-  if (file.kind === 'attachment' && sessionHeldFileIds().has(file.id)) return true;
+bindAssetHistoryHolds((file, excludingAssetId) => {
+  if (file.kind === 'attachment' && sessionHeldFileIds(excludingAssetId).has(file.id)) return true;
   for (const books of readCommittedHistory().books.values())
     for (const book of books.values())
       for (const frame of [...book.undo, ...book.redo]) {
@@ -149,7 +150,9 @@ bindAssetHistoryHolds((file) => {
         }
         const assets =
           frame.edit.kind === 'projectAsset'
-            ? [frame.edit.undo.before, frame.edit.undo.after]
+            ? frame.edit.undo.id === excludingAssetId
+              ? []
+              : [frame.edit.undo.before, frame.edit.undo.after]
             : frame.edit.kind === 'split' || frame.edit.kind === 'merge'
               ? (frame.edit.undo.assetAllocations ?? []).flatMap((item) => [
                   item.before,

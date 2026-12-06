@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
@@ -7,8 +8,7 @@ import { assetHasUsage, projectAssetUsage, type AssetLifecycleEdit } from './pro
 import { assetFileHeld, assetFilePinned } from './projectAssetReferences';
 import { getProjectAsset, type ProjectAssetRow } from './projectAssets';
 import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
-import { earliestPurgeAt } from './retention';
-import { readCommittedHistory } from './sessionHistory';
+import { readCommittedHistory, removeFrames, withHistoryTransaction } from './sessionHistory';
 import type { MediaTrash } from './mediaCleanup';
 type Sqlite = InstanceType<typeof Database>;
 const directoryId = (folder: string) => {
@@ -16,29 +16,28 @@ const directoryId = (folder: string) => {
   return `${stat.dev}:${stat.ino}`;
 };
 export type AssetPurgeBlocker =
-  | 'active'
-  | 'unreminded'
-  | 'retention'
-  | 'referenced'
-  | 'history'
-  | 'pinned'
-  | 'unresolved'
-  | 'held'
-  | null;
+  'active' | 'referenced' | 'history' | 'pinned' | 'unresolved' | 'held' | null;
 export interface AssetPurgeResult {
   assetId: string;
   state: 'purged' | 'failed' | 'unknown';
   fileRemoved: boolean;
 }
-function hasHistory(sessionId: string, assetId: string): boolean {
+function assetHistoryFrames(sessionId: string, assetId: string): Set<string> {
+  const ids = new Set<string>();
+  for (const book of readCommittedHistory().books.get(sessionId)?.values() ?? [])
+    for (const frame of [...book.undo, ...book.redo])
+      if (frame.edit.kind === 'projectAsset' && frame.edit.undo.id === assetId)
+        ids.add(frame.frameId);
+  return ids;
+}
+
+function hasStructuralHistory(sessionId: string, assetId: string): boolean {
   for (const book of readCommittedHistory().books.get(sessionId)?.values() ?? [])
     if (
       [...book.undo, ...book.redo].some(
-        (frame) =>
-          (frame.edit.kind === 'projectAsset' && frame.edit.undo.id === assetId) ||
-          ((frame.edit.kind === 'split' || frame.edit.kind === 'merge') &&
-            frame.edit.undo.assetAllocations?.some((item) => item.before.asset.id === assetId) ===
-              true),
+        ({ edit }) =>
+          (edit.kind === 'split' || edit.kind === 'merge') &&
+          edit.undo.assetAllocations?.some((item) => item.before.asset.id === assetId) === true,
       )
     )
       return true;
@@ -62,14 +61,11 @@ function blocker(
   ignoreUnresolved = false,
 ): AssetPurgeBlocker {
   if (asset.deleted_at === null || asset.retain_until === null) return 'active';
-  if (asset.reminder_shown_at === null) return 'unreminded';
-  if (new Date().toISOString() < earliestPurgeAt(asset.retain_until, asset.reminder_shown_at))
-    return 'retention';
   if (assetHasUsage(projectAssetUsage(db, asset.id))) return 'referenced';
-  if (hasHistory(sessionId, asset.id)) return 'history';
+  if (hasStructuralHistory(sessionId, asset.id)) return 'history';
   if (assetFilePinned(db, file.file)) return 'pinned';
   if (!ignoreUnresolved && !file.ready) return 'unresolved';
-  if (!shared(db, file, asset.id) && assetFileHeld(db, file.file)) return 'held';
+  if (!shared(db, file, asset.id) && assetFileHeld(db, file.file, asset.id)) return 'held';
   return null;
 }
 export function previewAssetPurge(db: Sqlite, sessionId: string, assetId: string) {
@@ -81,10 +77,7 @@ export function previewAssetPurge(db: Sqlite, sessionId: string, assetId: string
     canPurge: blocked === null,
     blocker: blocked,
     removesFile: !shared(db, file, assetId),
-    purgeAfter:
-      asset.retain_until !== null && asset.reminder_shown_at !== null
-        ? earliestPurgeAt(asset.retain_until, asset.reminder_shown_at)
-        : null,
+    purgeAfter: asset.retain_until,
   };
 }
 function checked(
@@ -167,35 +160,38 @@ export async function purgeProjectAsset(
   let prepared:
     | { file: AssetContentFile; absolute: string; stamp: string; rootId: string; parentId: string }
     | undefined;
-  const initial = withEditReceipt<AssetPurgeResult>(
-    db,
-    {
-      operationId: input.operationId,
-      kind: 'assets.purge',
-      payload: { ...input },
-      manuscriptId: () => null,
-    },
-    () => {
-      const file = checked(db, sessionId, input);
-      if (shared(db, file, input.assetId)) {
-        db.prepare('DELETE FROM project_assets WHERE id=?').run(input.assetId);
-        return { assetId: input.assetId, state: 'purged', fileRemoved: false };
-      }
-      if (trash === undefined) throw new Error('desktop trash unavailable');
-      try {
-        const absolute = managedAssetPath(folder, file.relpath);
-        const stamp = assetFileStamp(absolute);
-        const rootId = directoryId(realpathSync(folder));
-        const parentId = directoryId(path.dirname(absolute));
-        if (hashAssetFileSync(absolute) !== file.sha256 || assetFileStamp(absolute) !== stamp)
+  const initial = withHistoryTransaction(db, () =>
+    withEditReceipt<AssetPurgeResult>(
+      db,
+      {
+        operationId: input.operationId,
+        kind: 'assets.purge',
+        payload: { ...input },
+        manuscriptId: () => null,
+      },
+      () => {
+        const file = checked(db, sessionId, input);
+        if (shared(db, file, input.assetId)) {
+          db.prepare('DELETE FROM project_assets WHERE id=?').run(input.assetId);
+          removeFrames(sessionId, assetHistoryFrames(sessionId, input.assetId));
+          return { assetId: input.assetId, state: 'purged', fileRemoved: false };
+        }
+        if (trash === undefined) throw new Error('desktop trash unavailable');
+        try {
+          const absolute = managedAssetPath(folder, file.relpath);
+          const stamp = assetFileStamp(absolute);
+          const rootId = directoryId(realpathSync(folder));
+          const parentId = directoryId(path.dirname(absolute));
+          if (hashAssetFileSync(absolute) !== file.sha256 || assetFileStamp(absolute) !== stamp)
+            return { assetId: input.assetId, state: 'failed', fileRemoved: false };
+          prepared = { file, absolute, stamp, rootId, parentId };
+        } catch {
           return { assetId: input.assetId, state: 'failed', fileRemoved: false };
-        prepared = { file, absolute, stamp, rootId, parentId };
-      } catch {
-        return { assetId: input.assetId, state: 'failed', fileRemoved: false };
-      }
-      markFile(db, file, input, 'unknown');
-      return { assetId: input.assetId, state: 'unknown', fileRemoved: false };
-    },
+        }
+        markFile(db, file, input, 'unknown');
+        return { assetId: input.assetId, state: 'unknown', fileRemoved: false };
+      },
+    ),
   );
   if (prepared === undefined) return initial;
   const { file, absolute, stamp, rootId, parentId } = prepared;
@@ -255,7 +251,7 @@ export async function purgeProjectAsset(
       return initial;
   }
   try {
-    return db.transaction(() => {
+    return withHistoryTransaction(db, () => {
       const live = checked(db, sessionId, input, true);
       if (
         !ownIntent(db, file, input) ||
@@ -279,9 +275,44 @@ export async function purgeProjectAsset(
         fileRemoved: true,
       };
       receiptResult(db, input, result);
+      removeFrames(sessionId, assetHistoryFrames(sessionId, input.assetId));
       return result;
-    })();
+    });
   } catch {
     return initial;
+  }
+}
+
+/** Run on project open after backup, through the same guarded purge as an explicit request. */
+export async function sweepExpiredProjectAssets(
+  db: Sqlite,
+  folder: string,
+  sessionId: string,
+  trash: MediaTrash,
+  isCurrent: () => boolean,
+  now = new Date().toISOString(),
+): Promise<void> {
+  const expired = db
+    .prepare('SELECT id FROM project_assets WHERE retain_until<=? ORDER BY retain_until,id')
+    .all(now) as { id: string }[];
+  const stillExpired = db.prepare('SELECT 1 FROM project_assets WHERE id=? AND retain_until<=?');
+  for (const { id } of expired) {
+    if (!isCurrent()) return;
+    if (stillExpired.get(id, now) === undefined) continue;
+    if (!previewAssetPurge(db, sessionId, id).canPurge) continue;
+    const asset = getProjectAsset(db, id).asset;
+    await purgeProjectAsset(
+      db,
+      folder,
+      sessionId,
+      {
+        assetId: id,
+        assetExpectedRevision: asset.metadata_revision,
+        assetExpectedGeneration: asset.lifecycle_generation,
+        operationId: randomUUID(),
+      },
+      trash,
+      isCurrent,
+    );
   }
 }

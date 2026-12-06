@@ -25,6 +25,7 @@ import {
   openDesktopSession,
   requireDesktopSession,
   resetDesktopSessions,
+  sweepCurrentAttachments,
   closeDesktopSession,
 } from './projectSession';
 import { prepareAssetCandidate } from './projectAssetCandidates';
@@ -107,9 +108,9 @@ async function fixture(
     operationId: randomUUID(),
   });
   call('assets.delete', input());
-  vi.setSystemTime(day(90));
+  vi.setSystemTime(day(30));
   call('assets.reminder', input());
-  vi.setSystemTime(day(97));
+  vi.setSystemTime(day(37));
   const restart = () => {
     closeDesktopSession(sessionId);
     readExistingProjectIdentity(folder);
@@ -148,26 +149,50 @@ async function fixture(
     prepare,
   };
 }
-it('rejects unexpired retention, missing reminder, own undo history and in-flight file pins', async () => {
-  const f = await fixture(false),
-    trash = vi.fn<MediaTrash>();
-  expect(f.preview().blocker).toBe('history');
-  await expect(f.purge(f.input(), trash)).rejects.toThrow('history');
-  f.restart();
-  vi.setSystemTime(day(96));
-  expect(f.preview().blocker).toBe('retention');
-  vi.setSystemTime(day(97));
-  const release = holdAssetFile(f.db(), { kind: 'attachment', id: f.saved.asset.file_id! });
-  expect(f.preview().blocker).toBe('pinned');
-  await expect(f.purge(f.input(), trash)).rejects.toThrow('pinned');
-  release();
+it('allows immediate manual purge without a reminder and preserves active file pins', async () => {
+  const f = await fixture(false);
+  vi.setSystemTime(day(1));
   f.db()
     .prepare('UPDATE project_assets SET reminder_shown_at=NULL WHERE id=?')
     .run(f.saved.asset.id);
-  expect(f.preview().blocker).toBe('unreminded');
-  await expect(f.purge(f.input(), trash)).rejects.toThrow('unreminded');
-  expect(trash).not.toHaveBeenCalled();
+  expect(f.preview().canPurge).toBe(true);
+  const release = holdAssetFile(f.db(), { kind: 'attachment', id: f.saved.asset.file_id! });
+  expect(f.preview().blocker).toBe('pinned');
+  await expect(f.purge(f.input(), async () => 'moved')).rejects.toThrow('pinned');
+  release();
+  expect(
+    (
+      await f.purge(f.input(), async (file) => {
+        unlinkSync(file);
+        return 'moved';
+      })
+    ).state,
+  ).toBe('purged');
+  f.restart();
+  expect(() => f.get()).toThrow('missing');
 });
+
+it('keeps day 29 recoverable and sweeps the record from day 30 without a reminder', async () => {
+  const f = await fixture();
+  f.db()
+    .prepare('UPDATE project_assets SET reminder_shown_at=NULL WHERE id=?')
+    .run(f.saved.asset.id);
+  const trash = vi.fn<MediaTrash>(async (file) => {
+    unlinkSync(file);
+    return 'moved';
+  });
+  vi.setSystemTime(day(29));
+  await sweepCurrentAttachments(trash);
+  expect(f.get().asset.retain_until).toBe(day(30));
+  expect(trash).not.toHaveBeenCalled();
+  f.restart();
+  vi.setSystemTime(day(30));
+  await sweepCurrentAttachments(trash);
+  expect(trash).toHaveBeenCalledTimes(1);
+  f.restart();
+  expect(() => f.get()).toThrow('missing');
+});
+
 it.each(['attachment', 'source', 'media'] as const)(
   'confirms %s trash removal before deleting identities and returns the original receipt after reopen',
   async (kind) => {
@@ -404,7 +429,7 @@ it('rechecks actual consumers after trash reports a move and keeps registration 
       .prepare(
         'INSERT INTO sources(id,media_id,label,external_id,created_at,updated_at) VALUES (?,?,?,?,?,?)',
       )
-      .run('late-source', f.saved.asset.media_id, 'Late consumer', 'late', day(97), day(97));
+      .run('late-source', f.saved.asset.media_id, 'Late consumer', 'late', day(37), day(37));
     unlinkSync(file);
     return 'moved';
   });
@@ -447,27 +472,6 @@ it('retains unknown registration if the managed parent changes during the trash 
   f.restart();
   expect(f.preview().blocker).toBe('unresolved');
 });
-it('blocks a retained asset held only by redo history as well as undo history', async () => {
-  const f = await fixture();
-  f.call('assets.restore', f.input());
-  const project = f.db().prepare('SELECT id FROM project').get() as { id: string },
-    scopeId = `project/${project.id}`;
-  const book = f.call<{ undo: { frameId: string }[]; revision: number }>('history.state', {
-    scopeId,
-  });
-  f.call('history.undo', {
-    scopeId,
-    frameId: book.undo.at(-1)!.frameId,
-    revisions: { [scopeId]: book.revision },
-    operationId: randomUUID(),
-  });
-  vi.setSystemTime(day(187));
-  f.call('assets.reminder', f.input());
-  vi.setSystemTime(day(194));
-  expect(f.preview().blocker).toBe('history');
-  await expect(f.purge(f.input(), async () => 'moved')).rejects.toThrow('history');
-});
-
 it('holds a primary playback grant until session release and does not accumulate leases on URL rereads', async () => {
   const f = await fixture(true, 'media');
   bindDesktopMediaSession(f.sessionId);

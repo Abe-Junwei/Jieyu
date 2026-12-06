@@ -15,8 +15,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d2 asset associations UI four targets notes unlink locate and reopen ${locale}`, async () => {
     test.skip(
       process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1' ||
-        process.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED !== '1',
-      'Asset UI defaults off',
+        ['0', 'false'].includes(
+          process.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED?.trim().toLowerCase() ?? '',
+        ),
+      'Requires the project home harness and the asset UI',
     );
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('missing flow seed');
