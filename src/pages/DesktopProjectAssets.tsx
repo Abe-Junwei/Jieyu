@@ -3,7 +3,7 @@ import { DesktopAssetReconnect } from './DesktopAssetReconnect';
 import { assetMenuItems } from './desktopAssetMenu';
 import { DesktopAssetLifecycleDialog } from './DesktopAssetLifecycleDialog';
 import type { AssetLifecycleAction } from './useDesktopAssetLifecycleController';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { ContextMenu } from '../components/ContextMenu';
@@ -55,6 +55,14 @@ export function DesktopProjectAssets({
   const [kind, setKind] = useState<AssetCatalogItem['content']['kind'] | ''>('');
   const items = dashboardAssets(model.items, kind, sort, locale);
   const importButton = useRef<HTMLButtonElement>(null);
+  const returnImportFocus = useRef(false);
+  useEffect(() => {
+    if (model.choosing || !returnImportFocus.current) return;
+    returnImportFocus.current = false;
+    if (model.candidate) return;
+    const frame = requestAnimationFrame(() => importButton.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [model.choosing, model.candidate]);
   const collection = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<{
     item: AssetCatalogItem;
@@ -111,9 +119,8 @@ export function DesktopProjectAssets({
             disabled={model.choosing || !host.chooseProjectAsset}
             onClick={() => {
               setRepair(null);
-              void model.choose().then((selected) => {
-                if (!selected) requestAnimationFrame(() => importButton.current?.focus());
-              });
+              returnImportFocus.current = true;
+              void model.choose();
             }}
           >
             <JieyuIcon name="FolderOpen" />

@@ -51,6 +51,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await stubFolderDialog(app, folder);
         await rememberChosenSession(app);
         await page
+          .locator('main')
           .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
           .click();
         session = await chosenSessionId(app);
@@ -105,6 +106,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const manuscript = (
           await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})
         ).find((m) => m.title.und === 'Clip')!;
+        const other = await desktopCall<Manuscript>(page, session, 'manuscripts.create', {
+          title: { und: 'Other source consumer' },
+          assetId: original.id,
+        });
+        const independent = await desktopCall<Manuscript>(page, session, 'manuscripts.create', {
+          title: { und: 'Independent same-byte record' },
+          assetId: same.asset.id,
+        });
+        const linked = await desktopCall<AssetSnapshot>(page, session, 'assets.link', {
+          assetId: original.id,
+          assetExpectedRevision: original.metadata_revision,
+          operationId: 'shared-source-attachment',
+          target: { kind: 'manuscript', id: manuscript.id },
+          information: {},
+        });
         const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
           manuscriptId: manuscript.id,
         });
@@ -246,6 +262,33 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(uses.entries.some((e) => e.origin === 'recording' && e.id === manuscript.id)).toBe(
           true,
         );
+        const all = await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {});
+        expect(all.find((m) => m.id === other.id)?.assetId).toBe(original.id);
+        expect(all.find((m) => m.id === independent.id)?.assetId).toBe(same.asset.id);
+        const originalUses = await desktopCall<{
+          entries: {
+            origin: string;
+            id: string;
+            link: { id: string; manuscript_id: string } | null;
+          }[];
+        }>(page, session, 'assets.uses', { assetId: original.id });
+        expect(
+          originalUses.entries
+            .filter((e) => e.origin === 'recording')
+            .map((e) => e.id)
+            .sort(),
+        ).toEqual((readback === 'undo' ? [manuscript.id, other.id] : [other.id]).sort());
+        expect(
+          originalUses.entries.filter((e) => e.origin === 'link').map((e) => e.link?.id),
+        ).toEqual(linked.links.map((link) => link.id));
+        for (const assetId of [original.id, same.asset.id]) {
+          expect(
+            await desktopCall(page, session, 'assets.previewDelete', { assetId }),
+          ).toMatchObject({ canDelete: false });
+          expect(await desktopCall(page, session, 'assets.inspect', { assetId })).toMatchObject({
+            status: 'ready',
+          });
+        }
         expect(outside.asset.id).not.toBe(version.asset.id);
       } finally {
         await app.close();

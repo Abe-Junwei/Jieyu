@@ -1,6 +1,6 @@
 import { saveDailyProjectBackup, restoreDailyBackup } from './dailyBackup';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import { callDesktopFixture as call } from '../../test/desktopLayerFixture';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { getManuscript, type Manuscript } from './manuscripts';
-import { registerProjectAsset } from './projectAssets';
+import { getProjectAsset, registerProjectAsset } from './projectAssets';
 import { readAssetUses } from './projectAssetAssociations';
 import { createConfiguredManuscript } from './projectCreation';
 import {
@@ -475,4 +475,120 @@ it('accepts an exact half-second difference on the sample clock even when floati
     baseline: p.baseline,
   });
   expect(getManuscript(f.db, manuscript.id)?.assetId).toBe(f.b.assetId);
+});
+
+it('keeps shared source identities and attachments through version history, process reopen, selected exchange and full backup recovery', () => {
+  const f = versionFixture();
+  const other = f.make(f.a.assetId);
+  const independent = f.make(f.second);
+  declareFixtureRoles(f.db);
+  let asset = getProjectAsset(f.db, f.a.assetId);
+  for (const manuscriptId of [f.manuscript.id, other.id]) {
+    asset = call(f.sessionId, 'assets.link', {
+      assetId: asset.asset.id,
+      assetExpectedRevision: asset.asset.metadata_revision,
+      operationId: `attachment-${manuscriptId}`,
+      target: { kind: 'manuscript', id: manuscriptId },
+      information: {},
+    }) as typeof asset;
+  }
+  const links = asset.links;
+  const uses = (db: typeof f.db, assetId: string, origin: 'recording' | 'link') =>
+    readAssetUses(db, assetId)
+      .entries.filter((entry) => entry.origin === origin)
+      .map((entry) => entry.location?.manuscriptId)
+      .sort();
+  const check = (db: typeof f.db, replaced: boolean) => {
+    expect(getManuscript(db, f.manuscript.id)?.assetId).toBe(replaced ? f.b.assetId : f.a.assetId);
+    expect(getManuscript(db, other.id)?.assetId).toBe(f.a.assetId);
+    expect(getManuscript(db, independent.id)?.assetId).toBe(f.second);
+    expect(getManuscript(db, independent.id)?.mediaId).toBe(f.a.mediaId);
+    expect(
+      db
+        .prepare('SELECT body FROM unit_texts WHERE unit_id=? AND layer_id=?')
+        .get(f.unit.id, f.layer.id),
+    ).toEqual({ body: 'retained annotation' });
+    expect(uses(db, f.a.assetId, 'recording')).toEqual(
+      (replaced ? [other.id] : [f.manuscript.id, other.id]).sort(),
+    );
+    expect(uses(db, f.b.assetId, 'recording')).toEqual(replaced ? [f.manuscript.id] : []);
+    expect(uses(db, f.second, 'recording')).toEqual([independent.id]);
+    expect(getProjectAsset(db, f.a.assetId).links).toEqual(links);
+    expect(uses(db, f.a.assetId, 'link')).toEqual([f.manuscript.id, other.id].sort());
+    expect(getProjectAsset(db, f.a.assetId).asset.deleted_at).toBeNull();
+    expect(db.prepare('SELECT start_ms,end_ms FROM units WHERE id=?').get(f.unit.id)).toEqual({
+      start_ms: 100,
+      end_ms: 5000,
+    });
+  };
+  f.submit(f.preview().baseline);
+  check(f.db, true);
+  for (const assetId of [f.a.assetId, f.second, f.b.assetId]) {
+    expect(call(f.sessionId, 'assets.previewDelete', { assetId })).toMatchObject({
+      canDelete: false,
+    });
+    const current = getProjectAsset(f.db, assetId).asset;
+    expect(() =>
+      call(f.sessionId, 'assets.delete', {
+        assetId,
+        assetExpectedRevision: current.metadata_revision,
+        assetExpectedGeneration: current.lifecycle_generation,
+        operationId: `blocked-${assetId}`,
+      }),
+    ).toThrow();
+  }
+  call(f.sessionId, 'units.undo', { manuscriptId: f.manuscript.id });
+  check(f.db, false);
+  call(f.sessionId, 'units.redo', { manuscriptId: f.manuscript.id });
+  check(f.db, true);
+  const backupDir = directory();
+  saveDailyProjectBackup({
+    db: f.db,
+    folder: f.folder,
+    backupDir,
+    now: new Date('2026-12-06T12:00:00.000Z'),
+  });
+  for (const kind of ['package', 'daily'] as const) {
+    const destination = directory();
+    if (kind === 'package') importDesktopJym(destination, exportDesktopJym(f.db, f.folder));
+    else restoreDailyBackup({ backupDir, day: '2026-12-06', destination });
+    const restored = openProject(destination);
+    try {
+      check(restored.db, true);
+      for (const [id, expected] of [
+        [f.a.mediaId, 'first'],
+        [f.b.mediaId, 'different'],
+      ] as const) {
+        const row = restored.db.prepare('SELECT relpath FROM media WHERE id=?').get(id) as {
+          relpath: string;
+        };
+        expect(readFileSync(join(destination, row.relpath), 'utf8')).toBe(expected);
+      }
+    } finally {
+      restored.close();
+    }
+  }
+  const destination = directory();
+  importDesktopJyt(destination, exportDesktopManuscriptJyt(f.db, [f.manuscript.id]));
+  const selected = openProject(destination);
+  try {
+    expect(getManuscript(selected.db, f.manuscript.id)?.assetId).toBe(f.b.assetId);
+    expect(getManuscript(selected.db, other.id)).toBeNull();
+    expect(getManuscript(selected.db, independent.id)).toBeNull();
+    expect(getProjectAsset(selected.db, f.a.assetId).links).toEqual(
+      links.filter((link) => link.manuscript_id === f.manuscript.id),
+    );
+    expect(uses(selected.db, f.a.assetId, 'recording')).toEqual([]);
+    expect(uses(selected.db, f.b.assetId, 'recording')).toEqual([f.manuscript.id]);
+    expect(
+      selected.db.prepare('SELECT id FROM project_assets WHERE id=?').get(f.second),
+    ).toBeUndefined();
+  } finally {
+    selected.close();
+  }
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  check(requireDesktopSession(reopened.sessionId).db, true);
+  expect(readFileSync(join(f.folder, 'first.wav'), 'utf8')).toBe('first');
+  expect(readFileSync(join(f.folder, 'different.wav'), 'utf8')).toBe('different');
 });

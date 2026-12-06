@@ -128,7 +128,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       let page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+        .click();
       let sessionId = await chosenSessionId(app);
       const saved: AssetSnapshot[] = [];
       for (const [file, status] of [
@@ -320,11 +323,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ]);
       await app.close();
       app = await launch('material-import-reopen', profile, env, undefined, locale);
-      await stubFolderDialog(app, project);
-      await rememberChosenSession(app);
       page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
-      sessionId = await chosenSessionId(app);
+      const restored = await page.evaluate(async () =>
+        (
+          window as unknown as { jieyuDesktop: Required<DesktopReadHost> }
+        ).jieyuDesktop.restoreStartupProject(),
+      );
+      if (!('sessionId' in restored) || !restored.sessionId)
+        throw new Error('Project did not restore');
+      sessionId = restored.sessionId;
       const readback = await page.evaluate(
         async ({ sessionId, ids }) => {
           const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })

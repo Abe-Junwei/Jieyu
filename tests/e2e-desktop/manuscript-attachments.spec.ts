@@ -210,6 +210,52 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             await page.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth),
           ).toBe(true);
         }
+        if (readback === 'attached') {
+          for (const width of [1440, 960]) {
+            for (const scale of [1, 1.4]) {
+              for (const theme of ['light', 'dark']) {
+                await page.setViewportSize({ width, height: 1000 });
+                await page.evaluate(
+                  ({ scale, theme }) => {
+                    document.documentElement.dataset.theme = theme;
+                    document.documentElement.style.setProperty('--ui-font-scale', String(scale));
+                  },
+                  { scale, theme },
+                );
+                const dialog = page.getByRole('dialog');
+                await expect(dialog).toBeVisible();
+                expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+                const add = dialog.getByRole('button', {
+                  name: label('Add attachment…', '添加附件…'),
+                  exact: true,
+                });
+                await add.focus();
+                await page.keyboard.press('Enter');
+                const search = page.getByRole('searchbox', {
+                  name: label('Search asset names', '搜索资料名称'),
+                  exact: true,
+                });
+                await expect(search).toBeFocused();
+                await search.fill('no-such-attachment-unique');
+                await expect(page.getByRole('radio')).toHaveCount(0);
+                await page.keyboard.press('Tab');
+                expect(
+                  await page
+                    .getByRole('dialog')
+                    .evaluate((el) => el.contains(document.activeElement)),
+                ).toBe(true);
+                await page.keyboard.press('Escape');
+                await expect(page.locator('.desktop-attachment-list')).toContainText(
+                  'Interview outline.txt',
+                );
+                expect((await read()).entries[0]!.link.id).toBe(linkId);
+                await page.screenshot({
+                  path: info.outputPath(`attachments-${width}-${scale}-${theme}.png`),
+                });
+              }
+            }
+          }
+        }
         await page.screenshot({ path: info.outputPath('attachments-reopened.png') });
       } finally {
         await app.close();

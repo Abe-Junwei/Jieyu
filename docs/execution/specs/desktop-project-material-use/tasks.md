@@ -15,24 +15,25 @@ depends_on:
 ## 实施前决定与核对
 
 - [x] 规格分支已 rebase 到包含 #732 的本地 main `a1051007`，实施起点 `086f2a38`；保留确认的规格决定，回收差异按下述口径实现。
-- [x] 已确认换源锁：仅未赋时段不锁；可恢复软删内容含时间时锁；撤销能恢复时间时锁。清栈／重开仅在相关历史失效时重判。实现验证仍待执行，见[验收矩阵](./design.md#25-换源锁验收矩阵已确认)。
+- [x] 已确认换源锁：仅未赋时段不锁；可恢复软删内容含时间时锁；撤销能恢复时间时锁。清栈／重开仅在相关历史失效时重判。实现及重开验证已完成，见[验收矩阵](./design.md#25-换源锁验收矩阵已确认)。
 
-- [x] 用户确认时长差不超过 0.5 秒（含等于）允许，超过拒绝；边界测试随换源实现。
-- [x] 用户确认保留主动永久清除的提前清除例外；自动清理采用 30 天及实际提醒后 7 天两道门槛。实现及组合测试仍待执行。
+- [x] 用户确认时长差不超过 0.5 秒（含等于）允许，超过拒绝；换源边界及原时间越界拒绝已验证。
+- [x] 用户确认保留主动永久清除的提前清除例外；自动清理采用 30 天及实际提醒后 7 天两道门槛。实现、日期组合及主动清除保护已验证。
 
 ## 实施
 
 - [x] 第三批：已检查媒体接通短媒体峰值／PCM、视频音轨按模型分片解码、取消及源文件身份核对；本机中英 Electron 验证视频静音播放时钟、非零波形／PCM、受控模型候选接受及完整进程重开时间读回。延迟音轨夹具验证静音前缀。真实模型识别质量、三平台打包及视频画面仍未验收。
 
-- [x] 用户确认调整格式队列，媒体资格先行冻结；新增 ADR-0165 与格式 40，后续 1d-3／1d-4 重新协调。转写源 `asset_id` 和图片顺序仍待后续格式。
+- [x] 用户确认调整格式队列，媒体资格先行冻结；新增 ADR-0165 与格式 40，后续 1d-3／1d-4 重新协调。转写源 `asset_id` 后续已由 ADR-0166 完成；图片顺序继续后移词典阶段。
 - [x] 第二批：候选检查接入真实 FFmpeg，资格状态与可用媒体身份同事务保存。候选取消、会话失效、失败回滚、重复内容、复用附件提升及撤销／重做、项目包与日备份读回均通过定向测试；四类真实媒体经中英 Electron 导入并完整进程重开读回。仅本机 macOS，其他平台及打包验收保留。
 
 - [x] 首批有界媒体探针与可复现夹具脚本；macOS 仓库构建 FFmpeg 验证 WAV、有声 MP4、无音轨 MP4 和损坏文件。此项不包含导入接线、持久化或完整解码，证据见设计末节。
 
 - [x] 补齐资料状态、开稿、空稿选源、无音轨入库、检查中取消及窄窗英文暗色六张候选精稿（评审组 216:413），已 MCP 实读并逐帧截图检查，见设计对照。
 - [x] 用户确认六张精稿，授权资料状态、开稿预选、媒体选择器与写后重开。普通换源锁、同录音换版本及词条用途的后续精稿不在本组六帧中。
-- [ ] 从现行主线核对格式队列，更新正式格式 ADR、人工 DDL 合同、转写源 `asset_id`、图片顺序及媒体资格字段。
-- [x] 本批按 ADR-0166 固定格式 41、稿件唯一 `asset_id` 与派生媒体读模型，人工 DDL 合同、完整包／稿件闭包及日备份源身份往返通过；图片顺序和关系退役仍在后续切片。
+- [x] 媒体资格、转写源 `asset_id` 及关系退役分别按 ADR-0165／0166／0167 冻结至格式 42；人工 DDL 和交换合同同步。图片顺序留到词典阶段，不预占格式。
+- [ ] 并行 1d-3／1d-4 分支集成时，从届时主线重新协调格式编号及合同；本机验收不替代集成验收。
+- [x] 本批按 ADR-0166 固定格式 41、稿件唯一 `asset_id` 与派生媒体读模型，人工 DDL 合同、完整包／稿件闭包及日备份源身份往返通过；关系退役后续已由 ADR-0167 完成；图片顺序继续后移词典阶段。
 - [ ] 用有声 MP4、纯音频、无音轨视频和损坏文件跑三平台媒体探针。第一批覆盖视频的入库资格、波形与自动转写音轨，保留格式失败和未知结果证据。
 - [x] 实现资料行开稿预选，同资料多稿与相同字节不同资料记录的真实写后重开。取消后正文、时间、资料使用和自动转写状态都可核对。
 - [x] 补齐普通换源／锁因／版本明确确认／超容差拒绝／待核实／完成反馈及英文暗色 960／140% 八张候选精稿（217:681），已逐帧截图检查，设计对照与后续验证计划已写入。
@@ -41,17 +42,18 @@ depends_on:
 - [x] 从稿件页添加和移除各类型附件，按加入时间展示；不修改转写源。覆盖确认／取消、撤销／重做、写后重开、JYT 关系闭包及完整包／日备份原件往返。
 - [ ] **后移至词典阶段（用户 2026-12-06 明确要求）：** 词条图片从资料库／本机入库插图，独立排序、撤销及重开；词条附件仅收非图并按加入时间展示。当前不设计、不实施，不提前冻结图片顺序格式。
 - [x] 退役项目／句段通用关系和入口；稿件附件拒绝用途备注与追加限制。删除拆分／合并的 `DesktopAssetAllocationFields`、`projectAssetAllocation.ts` 及对应输入、预览、回执、历史、专属字典键和旧分配测试，回归真实语段录音。词条兼容字段和编辑路径继续留到词典阶段。
-- [ ] 核对使用位置编辑往返与按资料身份读回。换版本后旧资料留库，同时保留其他稿、附件与共享原件的使用和删除保护。
+- [x] 非词条使用位置按资料身份往返；共享资料组合覆盖换版本后旧资料留库、其他稿、附件、同字节独立资料及删除保护，撤销／重做与进程重开保持一致。
 - [x] 自动清理执行软删满 30 天且实际提醒满 7 天；6 组日期／未显示组合经实际提醒入口、清理及重开读回验证。主动提前清除、原件持有及未知结果保护回归通过；中英提示与指南同步。
-- [ ] 同步 JYT 相关闭包、完整项目包、日备份、撤销持有及恢复。更新用户指南，覆盖 1440／960 px、100%／140%、中英明暗与键盘。
+- [x] 非词条 JYT 所选稿闭包、完整项目包、每日备份恢复、撤销持有及重开验证完成；指南同步。附件覆盖 1440／960 × 100%／140% × 中英明暗和键盘，换源、选源及拆合按相关实际流程回归。
 - [ ] **独立后续子批：** 视频同步画面开关默认关闭。开启态验证画面与音轨同步、播放／暂停、跳段、循环、变速和切稿；关闭态回归第一批音轨流程。
 
 ## 完成门槛
 
-- [ ] 运行 `npm run typecheck`、`npm run check:changed`、`npm run check:architecture-guard`、`npm run check:desktop-selectors`、`npm run check:agent-evals:smoke`。
-- [ ] 运行 `npx vitest run src/db/desktop/schema.test.ts src/db/desktop/operationContract.test.ts src/db/desktop/projectAssetImport.test.ts src/db/desktop/attachments.test.ts src/db/desktop/projectExchange.test.ts src/db/desktop/projectExchangePayload.test.ts src/db/desktop/dailyBackup.test.ts`，加本片媒体锁与排序专项。
-- [ ] 运行 `npm run test:e2e:desktop-project -- --grep 'project material use|1d2 asset library UI|Dashboard browse'`，更新相关旧关联断言。中英文各做真实操作、保存、重开及使用位置定位；打包三平台核验有声视频。
-- [ ] 运行 `npm run check:docs-governance`，记录结果、截图命令与格式冻结证据。既有资料开关继续自用观察。
+- [x] 运行 `npm run typecheck`、`npm run check:changed`、`npm run check:architecture-guard`、`npm run check:desktop-selectors`、`npm run check:agent-evals:smoke`。
+- [x] 运行 `npx vitest run src/db/desktop/schema.test.ts src/db/desktop/operationContract.test.ts src/db/desktop/projectAssetImport.test.ts src/db/desktop/attachments.test.ts src/db/desktop/projectExchange.test.ts src/db/desktop/projectExchangePayload.test.ts src/db/desktop/dailyBackup.test.ts`，加本片媒体锁与共享资料组合专项；词条排序留到词典阶段。
+- [x] 运行本片媒体选源／换源／附件／拆合退役、`1d2 asset library UI` 和 `Dashboard browse` 的相关 Electron 用例，完成中英文实际操作、保存、重开及使用位置定位。三平台打包单列待办，不随本机结果勾选。
+- [x] 运行 `npm run check:docs-governance`，记录结果、截图命令与格式冻结证据。
+- [ ] 独立发布阶段复核既有资料开关的自用观察与正式发布条件；不由本批自动发布。
 
 ## 本批执行证据：普通换源与同录音版本
 
@@ -88,3 +90,14 @@ depends_on:
 - 本机 macOS Electron 共 15 项通过：中英 × 合并／拆分／恢复原状三种进程重开 6 项，稿件附件中英保留／移除 4 项，资料信息和引用生命周期 4 项，真实录音超过数量上限的取舍 1 项。界面截图核对拆合不再显示资料分配；原件读取与写后重开均走实际会话接口。录音上限用例使用其既有 Dashboard 关闭夹具，其他 14 项使用 Dashboard 开启夹具；不跳过测试。
 - 复现命令：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<已有打包 FFmpeg 路径> npm run test:e2e:desktop-project -- --grep 'asset relation retirement:|manuscript attachments:|1d2 asset information and association contract|1d2 asset lifecycle reference'`；录音上限：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=0 npm run test:e2e:desktop-project -- --grep 'merge boundaries recordings-cap'`。截图位于 `test-results/`，不入库。本批不代表 Windows／Linux 打包验收。
 - 完整 architecture guard、docs governance、dev-agent workflow、CSS architecture／a11y／基线／桌面选择器通过；agent evals smoke 7/7（含 typecheck）。公开指南与场景登记同步，指南构建／检查 37 场景通过。
+
+
+## 非词条整体验收收口（2026-12-06）
+
+- 新增 `manuscriptSource.test.ts` 组合：两稿共用同一资料作源且都把它加入附件，第三稿选同字节独立资料。换版本只改变目标稿源用途；旧资料、其他稿、附件关系身份／加入时间、原时间及删除保护在撤销、重做、关闭重开后均保留。完整 JYM 及实际 `restoreDailyBackup` 恢复入口核对三稿和两份原件字节；所选稿 JYT 只含自身源／附件关系，不带其他稿和无关独立资料。
+- `material-source-change.spec.ts` 中英 × 替换／撤销／重做三种进程重开，新增共享稿、同字节独立资料、附件及原件可读／删除保护断言；打开项目选择器限定主内容区，适配现行壳层重复入口。
+- 附件中英实际流程补 1440／960 × 100%／140% × 明／暗共 16 个组合。逐一核对弹层无横向溢出、Enter 进入选择、搜索无匹配、Tab 在弹层内、Escape 取消后关系 ID 不变；已实读英文宽亮／窄暗 140% 截图。资料库取消原生导入的焦点恢复曾早于忙碌状态提交，修正为状态提交后的 UI effect；现有中英公开流程保留焦点断言并复验。
+- 定向 Vitest：schema、operationContract、projectAssetImport、attachments、projectExchange、projectExchangePayload、dailyBackup、manuscriptSource、attachmentHold、projectAssetRetirement 共 10 文件 92 项通过。`check:changed -- --base HEAD` 通过，包含媒体源 16 项及 CSS architecture／a11y／哈希基线／桌面选择器；完整 architecture guard、typecheck、agent evals smoke 7/7、docs governance 和 workflow verify 通过。
+- Electron 非词条整组 21 项通过（Dashboard、资料库、选源、共享换源、附件、真实录音拆合），另真实媒体导入资格中英 2 项通过。首轮换源旧定位和资料库焦点失败后修正复验；媒体夹具首轮误用解码专用 FFmpeg 生成 `lavfi`，按已有双路径合同显式指定生成器；媒体用例的首次打开与重启也适配当前项目入口／自动恢复合同后重跑，不扩大产品解码器能力。
+- 复现：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<打包解码器> JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=<夹具生成器> npm run test:e2e:desktop-project -- --grep 'manuscript attachments:|material source change:|material source picker:|asset relation retirement:|1d2 asset library UI|Dashboard browse|project material use:'`。截图留在测试输出，不入库；指南构建及 37 场景检查通过。三件套按本机证据拆分销账，没有将整份规格标为全完成。
+- 仍保留：视频同步画面下一批先补精稿；词条图片／附件／排序及兼容关系清理留词典阶段；跨平台打包、真实模型视频音轨、并行分支格式集成和独立发布条件待相应阶段验收。本批无新格式、无新增依赖、不发布。
