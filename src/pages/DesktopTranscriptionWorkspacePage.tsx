@@ -55,10 +55,9 @@ import {
   type WaveCreate,
   type WaveSkip,
 } from './DesktopTranscriptionLane';
-import {
-  useDesktopTranscriptionMediaController,
-  type DesktopPlaybackUnit,
-} from './useDesktopTranscriptionMediaController';
+import { type DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
+import { DesktopVideoWorkspace } from './DesktopVideoWorkspace';
+import { useDesktopTranscriptionVideoPlayback } from './useDesktopTranscriptionVideoPlayback';
 import '../styles/pages/desktop-transcription-workspace.css';
 import '../styles/pages/transcription-waveform.css';
 
@@ -164,7 +163,7 @@ function DesktopTranscriptionWorkspace() {
   const openWaveRegionMenu = useRef<(unitId: string, x: number, y: number) => void>(
     () => undefined,
   );
-  const playback = useDesktopTranscriptionMediaController({
+  const playback = useDesktopTranscriptionVideoPlayback({
     mediaUrl: read.model?.audioUrl ?? null,
     manuscriptId: read.model?.manuscriptId ?? undefined,
     waveformHeight: 224,
@@ -480,7 +479,7 @@ function DesktopTranscriptionWorkspace() {
               playback={playback}
               compact={layerView.compact}
               onToggleCompact={paired ? undefined : layerView.toggleCompact}
-              sourceControl={recordingAttach.sourceControl}
+              sourceControl={playback.videoSourceControl(recordingAttach.sourceControl)}
               actions={untimed.controls}
               followSlot={paired ? setFollowHost : undefined}
             />
@@ -489,7 +488,7 @@ function DesktopTranscriptionWorkspace() {
               {untimed.controls}
             </div>
           ) : null}
-          <div className={paired ? 'desktop-tx-stage is-paired-reading' : 'desktop-tx-stage'}>
+          <DesktopVideoWorkspace {...playback.videoWorkspace} paired={paired}>
             {hasAudio ? (
               <DesktopTranscriptionWaveBand
                 locale={locale}
@@ -729,7 +728,7 @@ function DesktopTranscriptionWorkspace() {
               />
             </div>
             {paired && <div ref={setPairedStatusHost} />}
-          </div>
+          </DesktopVideoWorkspace>
         </div>
       </div>
       <DesktopTranscriptionFeedback

@@ -281,6 +281,20 @@ describe('IconTip', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it('keeps icon labels inside the native fullscreen surface', () => {
+    const surface = document.createElement('section');
+    document.body.append(surface);
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: surface });
+    try {
+      render(<IconTipButton label="Full screen action">action</IconTipButton>);
+      act(() => screen.getByRole('button', { name: 'Full screen action' }).focus());
+      expect(surface.contains(screen.getByText('Full screen action'))).toBe(true);
+    } finally {
+      Reflect.deleteProperty(document, 'fullscreenElement');
+      surface.remove();
+    }
+  });
+
   it('does not open a disclosure tip while its menu is open', () => {
     const { rerender } = render(
       <IconTipTrigger label="波形">

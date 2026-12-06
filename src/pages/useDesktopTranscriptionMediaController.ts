@@ -1,4 +1,4 @@
-import { waveformRegionActions } from './desktopWaveformFit';
+import { waveformRegionActions, waveformTimeAtClientX } from './desktopWaveformFit';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -23,6 +23,8 @@ import {
 export { formatPlaybackTime, type DesktopPlaybackUnit } from './desktopPlaybackPreferences';
 export function useDesktopTranscriptionMediaController(input: {
   mediaUrl: string | null;
+  mediaElement?: HTMLMediaElement | undefined;
+  playbackScope?: string | undefined;
   manuscriptId?: string | undefined;
   waveformHeight?: number;
   documentSpanSec?: number;
@@ -80,11 +82,14 @@ export function useDesktopTranscriptionMediaController(input: {
   const seekToRef = useRef<(time: number) => void>(() => undefined);
   const waveformOptions: UseWaveSurferOptions = {
     mediaUrl: input.mediaUrl ?? undefined,
+    mediaElement: input.mediaElement,
+    playbackScope: input.playbackScope,
     regions,
     activeRegionIds,
     ...(featureFlags.desktopWaveformPlaybackScrollV1Enabled
-      ? { autoScrollDuringPlayback: false, syncPlaybackClock: true }
+      ? { autoScrollDuringPlayback: false }
       : {}),
+    syncPlaybackClock: featureFlags.desktopWaveformPlaybackScrollV1Enabled || !!input.mediaElement,
     globalLoop: !scopedControls && loop,
     segmentLoop: scopedControls && rangeMode === 'loop',
     stopAtSegmentEnd: scopedControls,
@@ -147,13 +152,7 @@ export function useDesktopTranscriptionMediaController(input: {
   });
   // Scroll state is batched to animation frames; pointer writes need the live viewport.
   const timeAtClientX = (clientX: number): number | null => {
-    const ws = player.instanceRef.current;
-    const host = player.waveformRef.current;
-    if (!player.isReady || !ws || !host) return null;
-    const duration = ws.getDuration();
-    const width = ws.getWrapper().scrollWidth;
-    if (!(duration > 0 && width > 0)) return null;
-    return ((clientX - host.getBoundingClientRect().left + ws.getScroll()) / width) * duration;
+    return waveformTimeAtClientX(player, clientX);
   };
   const { setVolume: applyVolume, setPlaybackRate: applyRate, stop, playRegion } = player;
   seekToRef.current = player.seekTo;

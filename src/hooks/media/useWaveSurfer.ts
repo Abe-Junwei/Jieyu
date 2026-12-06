@@ -45,6 +45,8 @@ export interface WaveSurferRegion {
 }
 
 export interface UseWaveSurferOptions {
+  mediaElement?: HTMLMediaElement | undefined;
+  playbackScope?: string | undefined;
   /** URL of audio to load. Instance is (re)created when this changes. */
   mediaUrl: string | undefined;
   /** Region descriptors rendered on the waveform. Memoize for stability. */
@@ -127,8 +129,16 @@ export interface UseWaveSurferOptions {
 }
 
 export function useWaveSurfer(options: UseWaveSurferOptions) {
-  const { mediaUrl, regions, activeRegionIds, primaryRegionId, startMarker, waveformFocused } =
-    options;
+  const {
+    mediaUrl,
+    mediaElement,
+    playbackScope,
+    regions,
+    activeRegionIds,
+    primaryRegionId,
+    startMarker,
+    waveformFocused,
+  } = options;
 
   // Mirror callbacks in a ref so the heavy init effect doesn't re-run when they change.
   const cbRef = useLatest(options);
@@ -154,6 +164,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
   const instanceRef = useRef<WaveSurfer | null>(null);
   const regionsRef = useRef<ReturnType<typeof RegionsPlugin.create> | null>(null);
   const mediaUrlRef = useRef<string | undefined>(mediaUrl);
+  const playbackScopeRef = useRef(playbackScope);
   const peakCache = useRef<{ mediaUrl: string; peaks: Float32Array; durationSec: number } | null>(
     null,
   );
@@ -225,7 +236,12 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
     // instance (React runs cleanup before this effect). Keep that stash only for
     // same-media rebuilds; drop it when the URL changes (#506).
     const existing = instanceRef.current;
-    if (existing && mediaUrl && mediaUrl === mediaUrlRef.current) {
+    if (
+      existing &&
+      mediaUrl &&
+      mediaUrl === mediaUrlRef.current &&
+      playbackScope === playbackScopeRef.current
+    ) {
       const segmentRateActive = segmentRateActiveRef.current;
       const effectiveRate =
         segmentRateActive && activeSegmentRateRef.current != null
@@ -239,7 +255,11 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
         segmentRateActive,
         playbackRate: effectiveRate,
       };
-    } else if (!mediaUrl || mediaUrl !== mediaUrlRef.current) {
+    } else if (
+      !mediaUrl ||
+      mediaUrl !== mediaUrlRef.current ||
+      playbackScope !== playbackScopeRef.current
+    ) {
       restorePlaybackRef.current = null;
     }
 
@@ -312,6 +332,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       if (disposed) return;
 
       const ws = WaveSurfer.create({
+        ...(mediaElement ? { media: mediaElement } : {}),
         container: liveContainer,
         waveColor: waveformWaveColor,
         progressColor: waveformProgressColor,
@@ -450,6 +471,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
         const nextDuration = ws.getDuration() || 0;
         setDuration(nextDuration);
         mediaUrlRef.current = mediaUrl;
+        playbackScopeRef.current = playbackScope;
 
         const restorePlayback = restorePlaybackRef.current;
         if (restorePlayback) {
@@ -595,6 +617,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       // 重置状态避免 StrictMode 二次挂载时 stale isReady 触发 zoom 等副作用
       // Reset state to prevent stale isReady triggering zoom etc. in StrictMode re-mount
       setIsReady(false);
+      setIsPlaying(false);
       setLoadError(null);
       // Stash before destroy so a same-media rebuild (e.g. display mode) can restore (#506).
       // The next effect clears this when mediaUrl differs from mediaUrlRef.
@@ -615,13 +638,18 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
         };
         previous.destroy();
       }
+      if (mediaElement) {
+        mediaElement.pause();
+        mediaElement.removeAttribute('src');
+        mediaElement.load();
+      }
       instanceRef.current = null;
       regionsRef.current = null;
       regionHandlesRef.current = new Map();
       regionAbortRef.current.forEach((ac) => ac.abort());
       regionAbortRef.current = new Map();
     };
-  }, [cbRef, mediaUrl, showSpectrogram, waveformHost, waveformRef]);
+  }, [cbRef, mediaUrl, mediaElement, playbackScope, showSpectrogram, waveformHost, waveformRef]);
 
   // ---- Incremental sync (no instance recreation) ----
   useEffect(() => {

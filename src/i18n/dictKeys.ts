@@ -3,6 +3,28 @@
 // 2) at least 2 segments: <domain>.<name>[.<name>...]
 // 3) Transcription page keys must be under `transcription.*`
 export const DICT_KEYS = [
+  'transcription.video.loading',
+  'transcription.video.title',
+  'transcription.video.show',
+  'transcription.video.hide',
+  'transcription.video.layout',
+  'transcription.video.top',
+  'transcription.video.left',
+  'transcription.video.right',
+  'transcription.video.reset',
+  'transcription.video.resize',
+  'transcription.video.seek',
+  'transcription.video.play',
+  'transcription.video.pause',
+  'transcription.video.mute',
+  'transcription.video.volume',
+  'transcription.video.loop',
+  'transcription.video.fullscreen',
+  'transcription.video.exitFullscreen',
+  'transcription.video.failed',
+  'transcription.video.audio',
+  'transcription.video.fullscreenFailed',
+
   'app.center.restoredCopy',
   'app.center.editProject',
   'app.center.openedProjects',

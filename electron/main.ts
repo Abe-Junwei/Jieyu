@@ -1,3 +1,4 @@
+import { inspectDesktopVideo } from './mediaVideo';
 import { decodeTranscriptionAudio } from './mediaAudioDecode';
 import { registerProjectCentersIpc } from './projectCentersIpc';
 import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
@@ -202,6 +203,11 @@ function installMediaProtocol(ffmpeg: string | null): void {
     const filePath = mediaFile(url.pathname);
     if (!filePath || !fs.existsSync(filePath)) {
       return new Response(null, { status: 404 });
+    }
+    if (url.searchParams.get('video-info') === '1') {
+      return Response.json(await inspectDesktopVideo(ffmpeg, filePath, request.signal), {
+        headers: { 'Cache-Control': 'no-store' },
+      });
     }
     if (url.searchParams.get('vad-pcm') === '1') {
       const durationSec = desktopWaveformDuration(path.basename(url.pathname));

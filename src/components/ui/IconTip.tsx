@@ -280,7 +280,7 @@ function useIconTip(label: string, suspended: boolean, corner: boolean, tipClass
           >
             {label}
           </span>,
-          document.body,
+          document.fullscreenElement ?? document.body,
         );
 
   return { onPointerEnter, onPointerLeave, onPointerDown, onFocus, onBlur, node };

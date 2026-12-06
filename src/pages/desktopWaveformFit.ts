@@ -42,3 +42,20 @@ export function selectPlaybackUnitsAfterLeave(
 ) {
   if (units.length > 0) leave(() => select(units));
 }
+
+export function waveformTimeAtClientX(
+  player: Pick<
+    ReturnType<typeof import('../hooks/media/useWaveSurfer').useWaveSurfer>,
+    'instanceRef' | 'waveformRef' | 'isReady'
+  >,
+  clientX: number,
+): number | null {
+  const ws = player.instanceRef.current,
+    host = player.waveformRef.current;
+  if (!player.isReady || !ws || !host) return null;
+  const duration = ws.getDuration(),
+    width = ws.getWrapper().scrollWidth;
+  return duration > 0 && width > 0
+    ? ((clientX - host.getBoundingClientRect().left + ws.getScroll()) / width) * duration
+    : null;
+}
