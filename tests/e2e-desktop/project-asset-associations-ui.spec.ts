@@ -310,8 +310,21 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await associateFromObject('Lexeme object context');
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const segment = page.locator('.timeline-annotation', { hasText: 'two' }).first();
+      const unitId = await segment.getAttribute('data-unit-id');
+      expect(unitId).toBeTruthy();
       await segment.click();
-      await page.getByRole('link', { name: selectExisting }).click();
+      await expect(segment).toHaveClass(/timeline-annotation-selected/);
+      await expect(page.getByRole('link', { name: selectExisting })).toHaveCount(0, {
+        timeout: 1000,
+      });
+      await segment.click({ button: 'right', position: { x: 5, y: 5 } });
+      const associateSegment = page.getByRole('menuitem', { name: /^(Associate asset|关联资料)$/ });
+      await expect(associateSegment).toBeVisible();
+      await page.screenshot({
+        path: test.info().outputPath(`${locale}-segment-asset-menu.png`),
+        animations: 'disabled',
+      });
+      await associateSegment.click();
       await associateFromObject('Unit object context');
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       const objectReadback = await desktopCall<AssetSnapshot>(page, readSession, 'assets.get', {
@@ -328,6 +341,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         ].sort(),
       );
       const targetId = objectReadback.links.find((link) => link.unit_id)!.unit_id!;
+      expect(targetId).toBe(unitId);
       const wave = page.locator(`[data-wave-unit="${targetId}"]`).first();
       await wave.click();
       await wave.getByTestId('desktop-wave-body').click();

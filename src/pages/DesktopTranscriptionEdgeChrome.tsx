@@ -71,6 +71,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
   onClearText: () => void;
   onToggleSkip: (skip?: boolean) => void;
   onAskDelete: () => void;
+  onAskAssociateAsset?: () => void;
   onAskSplit?: () => void;
   onAskAssign?: () => void;
   onAskClearTime?: () => void;
@@ -319,6 +320,11 @@ function edgeMenuItems(
       onClick: props.onClearText,
     });
   items.push(...(props.metadataItems ?? []));
+  if (props.onAskAssociateAsset && count === 1 && !invalid && !menu.audio)
+    items.push({
+      label: t(locale, 'app.assets.associate'),
+      onClick: props.onAskAssociateAsset,
+    });
   if (props.speakers)
     items.push(
       transcriptionSpeakerMenuItem(locale, {
