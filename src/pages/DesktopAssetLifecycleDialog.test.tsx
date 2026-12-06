@@ -150,7 +150,7 @@ it('locks an unknown deletion and checks only its original receipt', async () =>
   expect(f.get().asset.deleted_at).not.toBeNull();
 });
 
-it('blocks an unreminded purge and records a reminder only after the displayed acknowledgement', async () => {
+it('allows purge before the reminder and records the reminder only after acknowledgement', async () => {
   const f = fixture();
   f.unlink();
   const current = f.get();
@@ -161,11 +161,14 @@ it('blocks an unreminded purge and records a reminder only after the displayed a
     operationId: crypto.randomUUID(),
   });
   let app = f.show('purge');
-  await screen.findByText('A retention reminder has not been acknowledged.');
-  expect(screen.getByRole('button', { name: 'Permanently purge' })).toBeDisabled();
+  await screen.findByText('Kept asset');
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Permanently purge' })).toBeEnabled(),
+  );
+  expect(f.get().asset.reminder_shown_at).toBeNull();
   app.unmount();
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + 84 * 86400000);
+  vi.setSystemTime(Date.now() + 24 * 86400000);
   app = f.show('reminder');
   await screen.findByText('Kept asset');
   expect(f.get().asset.reminder_shown_at).toBeNull();
@@ -184,10 +187,6 @@ it('allows closing a durable cleanup-unknown notice while preserving the retaine
     operationId: crypto.randomUUID(),
   });
   f.call('assets.delete', edit());
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + 90 * 86400000);
-  f.call('assets.reminder', edit());
-  vi.setSystemTime(Date.now() + 7 * 86400000);
   f.restart();
   const app = f.show('purge');
   await screen.findByText('Kept asset');

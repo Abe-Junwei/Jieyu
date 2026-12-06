@@ -1,3 +1,4 @@
+import { sweepExpiredProjectAssets } from './projectAssetPurge';
 import { resetAssetPreviews } from './projectAssetPreviews';
 import { randomUUID } from 'node:crypto';
 import { resetAssetCandidates } from './projectAssetCandidates';
@@ -194,8 +195,18 @@ export async function expireAndSweepAttachments(trash: AttachmentTrash): Promise
 
 /** Crash recovery: the new process has no undo book, so pending files are unheld. */
 export async function sweepCurrentAttachments(trash: AttachmentTrash): Promise<void> {
-  if (current === undefined) return;
-  await sweepUnheldAttachments(current.project.db, current.folder, trash);
+  const live = current;
+  if (live === undefined) return;
+  const epoch = sessionEpoch;
+  await sweepUnheldAttachments(live.project.db, live.folder, trash);
+  if (sessionEpoch === epoch)
+    await sweepExpiredProjectAssets(
+      live.project.db,
+      live.folder,
+      live.id,
+      trash,
+      () => sessionEpoch === epoch,
+    );
 }
 
 export function resetDesktopSessions(): void {

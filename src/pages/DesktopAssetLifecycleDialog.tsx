@@ -72,12 +72,6 @@ export function DesktopAssetLifecycleDialog({
               {new Date(asset.retain_until).toLocaleString(locale)}
             </p>
           )}
-          {model.purge?.purgeAfter && (
-            <p>
-              {t(locale, 'app.assets.purgeAfter')} ·{' '}
-              {new Date(model.purge.purgeAfter).toLocaleString(locale)}
-            </p>
-          )}
           {action === 'delete' && !allowed && (
             <>
               <p role="alert">{t(locale, 'app.assets.deleteReferenced')}</p>

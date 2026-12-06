@@ -1,3 +1,5 @@
+export const PROJECT_ASSET_RETENTION_DAYS = 30;
+
 export function plusUtcDays(iso: string, days: number): string {
   const date = new Date(iso);
   date.setUTCDate(date.getUTCDate() + days);

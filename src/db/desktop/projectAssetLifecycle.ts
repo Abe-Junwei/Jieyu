@@ -9,7 +9,7 @@ import {
   type AssetSnapshot,
   type ProjectAssetRow,
 } from './projectAssets';
-import { plusUtcDays, earliestPurgeAt } from './retention';
+import { plusUtcDays, PROJECT_ASSET_RETENTION_DAYS } from './retention';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetLifecycleEdit extends AssetEdit {
   assetExpectedGeneration: number;
@@ -67,10 +67,7 @@ export function previewAssetDeletion(db: Sqlite, assetId: string) {
     snapshot,
     usage,
     canDelete: asset.deleted_at === null && !assetHasUsage(usage),
-    purgeAfter:
-      asset.retain_until !== null && asset.reminder_shown_at !== null
-        ? earliestPurgeAt(asset.retain_until, asset.reminder_shown_at)
-        : null,
+    purgeAfter: asset.retain_until,
   };
 }
 function checked(db: Sqlite, input: AssetLifecycleEdit): AssetSnapshot {
@@ -104,7 +101,7 @@ export function changeAssetLifecycle(
         const now = new Date().toISOString();
         db.prepare(
           `UPDATE project_assets SET deleted_at=?,retain_until=?,reminder_shown_at=NULL,metadata_revision=metadata_revision+1,lifecycle_generation=lifecycle_generation+1 WHERE id=?`,
-        ).run(now, plusUtcDays(now, 90), input.assetId);
+        ).run(now, plusUtcDays(now, PROJECT_ASSET_RETENTION_DAYS), input.assetId);
       } else {
         if (before.asset.deleted_at === null) throw new Error('asset is active');
         if (!assetContentFile(db, input.assetId).ready) throw new Error('asset file is unresolved');

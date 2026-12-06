@@ -88,7 +88,7 @@ export async function rememberOpenedProject<T extends { sessionId: string }>(
 export function registerRecentProjectsHost(
   handle: Handle,
   userDataRoot: string,
-  onOpened: (sessionId: string) => void = () => undefined,
+  onOpened: (sessionId: string) => void | Promise<void> = () => undefined,
   chooseRelocation: () => Promise<string | null> = async () => null,
 ) {
   const store = new RecentProjectsStore(userDataRoot);
@@ -131,7 +131,7 @@ export function registerRecentProjectsHost(
       { dir: projectBackupDir(userDataRoot, folder) },
       projectId,
     );
-    onOpened(opened.sessionId);
+    await onOpened(opened.sessionId);
     return rememberOpenedProject(store, opened);
   });
 
@@ -214,7 +214,7 @@ export function registerRecentProjectsHost(
       },
       entry.projectId,
     );
-    onOpened(opened.sessionId);
+    await onOpened(opened.sessionId);
     return rememberOpenedProject(store, opened);
   };
   handle('desktop:open-recent-project', (id, folder, sessionId) =>

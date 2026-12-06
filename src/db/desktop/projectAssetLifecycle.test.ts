@@ -81,7 +81,7 @@ it('soft deletes without touching bytes or information time, retains the record 
   const deleted = f.call<AssetSnapshot>('assets.delete', f.input());
   expect(deleted.asset).toMatchObject({
     deleted_at: start,
-    retain_until: day(90),
+    retain_until: day(30),
     reminder_shown_at: null,
     metadata_revision: 1,
     lifecycle_generation: 1,
@@ -158,7 +158,7 @@ it('undoes and redoes lifecycle changes with stable frames, monotonic versions a
   f.call('history.redo', f.request('redo'));
   expect(f.get().asset).toMatchObject({
     deleted_at: day(4),
-    retain_until: day(94),
+    retain_until: day(34),
     lifecycle_generation: 3,
     metadata_revision: 3,
   });
@@ -169,7 +169,7 @@ it('undoes and redoes lifecycle changes with stable frames, monotonic versions a
   f.call('history.undo', f.request('undo'));
   expect(f.get().asset).toMatchObject({
     deleted_at: day(6),
-    retain_until: day(96),
+    retain_until: day(36),
     lifecycle_generation: 5,
   });
   f.call('history.undo', f.request('undo'));
@@ -182,27 +182,27 @@ it('undoes and redoes lifecycle changes with stable frames, monotonic versions a
 it('does not stamp reminders during listing, acknowledges only actual due display and never pushes the first date', async () => {
   const f = await fixture();
   f.call('assets.delete', f.input());
-  vi.setSystemTime(day(82));
+  vi.setSystemTime(day(22));
   expect(f.call('assets.reminders')).toEqual([]);
   expect(() => f.call('assets.reminder', f.input())).toThrow('not due');
-  vi.setSystemTime(day(83));
+  vi.setSystemTime(day(23));
   expect(f.call<unknown[]>('assets.reminders')).toHaveLength(1);
   expect(f.get().asset.reminder_shown_at).toBeNull();
   const before = f.state().undo.length,
     request = f.input();
   const first = f.call<AssetSnapshot>('assets.reminder', request);
-  expect(first.asset.reminder_shown_at).toBe(day(83));
+  expect(first.asset.reminder_shown_at).toBe(day(23));
   expect(f.state().undo).toHaveLength(before);
   expect(f.call('assets.reminder', request)).toEqual(first);
-  vi.setSystemTime(day(90));
-  expect(f.call<AssetSnapshot>('assets.reminder', f.input()).asset.reminder_shown_at).toBe(day(83));
+  vi.setSystemTime(day(30));
+  expect(f.call<AssetSnapshot>('assets.reminder', f.input()).asset.reminder_shown_at).toBe(day(23));
   expect(
     f.call<ReturnType<typeof previewAssetDeletion>>('assets.previewDelete', {
       assetId: f.saved.asset.id,
     }).purgeAfter,
-  ).toBe(day(90));
+  ).toBe(day(30));
 });
-it('starts the seven-day grace period from a late actual reminder and clears it for the next cycle', async () => {
+it('keeps the original cleanup date after a late reminder and clears the reminder for the next cycle', async () => {
   const f = await fixture();
   f.call('assets.delete', f.input());
   vi.setSystemTime(day(100));
@@ -211,13 +211,13 @@ it('starts the seven-day grace period from a late actual reminder and clears it 
     f.call<ReturnType<typeof previewAssetDeletion>>('assets.previewDelete', {
       assetId: f.saved.asset.id,
     }).purgeAfter,
-  ).toBe(day(107));
+  ).toBe(day(30));
   f.call('assets.restore', f.input());
   vi.setSystemTime(day(101));
   f.call('assets.delete', f.input());
   expect(f.get().asset).toMatchObject({
     deleted_at: day(101),
-    retain_until: day(191),
+    retain_until: day(131),
     reminder_shown_at: null,
     lifecycle_generation: 3,
   });
@@ -225,10 +225,10 @@ it('starts the seven-day grace period from a late actual reminder and clears it 
 it('fences old history after a non-undoable actual reminder rather than silently erasing it', async () => {
   const f = await fixture();
   f.call('assets.delete', f.input());
-  vi.setSystemTime(day(90));
+  vi.setSystemTime(day(30));
   f.call('assets.reminder', f.input());
   expect(() => f.call('history.undo', f.request('undo'))).toThrow();
-  expect(f.get().asset.reminder_shown_at).toBe(day(90));
+  expect(f.get().asset.reminder_shown_at).toBe(day(30));
 });
 it('rejects restore and lifecycle undo while physical cleanup is unknown without changing history', async () => {
   const f = await fixture();
@@ -280,7 +280,7 @@ it('preserves deletion dates and source information through full backup while re
   const f = await fixture();
   declareFixtureRoles(f.db);
   f.call('assets.delete', f.input());
-  vi.setSystemTime(day(90));
+  vi.setSystemTime(day(30));
   f.call('assets.reminder', f.input());
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-lifecycle-restored-'));
   roots.push(folder);
@@ -295,7 +295,7 @@ it('preserves deletion dates and source information through full backup while re
         .get(f.saved.asset.id),
     ).toEqual({
       deleted_at: start,
-      retain_until: day(90),
+      retain_until: day(30),
       reminder_shown_at: null,
       source_text: 'Origin',
     });

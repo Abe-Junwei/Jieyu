@@ -7,7 +7,7 @@ export function assetPurgePending(
   asset: ProjectAssetRow,
   cleanupId?: string,
 ): boolean {
-  if (asset.deleted_at === null || asset.reminder_shown_at === null) return false;
+  if (asset.deleted_at === null) return false;
   const rows = db
     .prepare(
       `SELECT operation_id FROM edit_receipts WHERE kind='assets.purge' AND json_extract(result_json,'$.assetId')=? AND json_extract(result_json,'$.state')='unknown'`,

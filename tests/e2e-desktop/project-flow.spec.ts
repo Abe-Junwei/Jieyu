@@ -4167,8 +4167,11 @@ test('segment content cues preserve readable text and distinguish narrow, tiny a
     await expect(card).toBeFocused();
     // Editing always exposes the actual draft and never the decorative cue.
     await width(180);
-    await card.dblclick();
     const input = card.locator('input');
+    // The first click selects the segment. Wait for that state before opening the editor.
+    await card.click();
+    await expect(card).toHaveClass(/timeline-annotation-selected/);
+    if (!(await input.isVisible())) await card.click();
     await expect(input).toBeVisible();
     await expect(mark).toHaveCount(0);
     await input.fill('A longer line of field notes that overflows the available space');
@@ -4296,8 +4299,11 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
     await setWidth(96);
     await expect(speakerLabel).toBeHidden();
     await setWidth(260);
-    await card.dblclick();
     const input = card.locator('.timeline-annotation-input');
+    // The first click selects the segment. Wait for that state before opening the editor.
+    await card.click();
+    await expect(card).toHaveClass(/timeline-annotation-selected/);
+    if (!(await input.isVisible())) await card.click();
     await expect(input).toBeVisible();
     await input.fill('this is a long overflowing segment that must fade while editing');
     await input.press('Home');
