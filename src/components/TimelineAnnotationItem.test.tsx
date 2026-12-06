@@ -3,6 +3,14 @@ import { cleanup, render, fireEvent } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TimelineAnnotationItem, type TimelineAnnotationItemProps } from './TimelineAnnotationItem';
 
+vi.mock('../ai/config/featureFlags', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../ai/config/featureFlags')>();
+  return {
+    ...original,
+    featureFlags: { ...original.featureFlags, desktopLayerRecordsEnabled: true },
+  };
+});
+
 const ignore = () => {};
 const props: TimelineAnnotationItemProps = {
   unitId: 'unit',

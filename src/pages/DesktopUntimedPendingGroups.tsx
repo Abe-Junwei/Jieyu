@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import {
   TimelineSegmentPeople,
   TimelineAcceptabilityMark,
@@ -217,12 +218,14 @@ export function DesktopUntimedGroups(props: {
                 <span className="desktop-tx-alignment-index">
                   {String(all.findIndex((item) => item.id === unit.id) + 1).padStart(2, '0')}
                 </span>
-                <TimelineSegmentPeople
-                  locale={props.locale}
-                  speaker={props.speakerName?.(unit.speakerId ?? null)}
-                  addressee={form?.addressee}
-                  onOpenRecord={form?.onOpenRecord}
-                />
+                {featureFlags.desktopLayerRecordsEnabled && (
+                  <TimelineSegmentPeople
+                    locale={props.locale}
+                    speaker={props.speakerName?.(unit.speakerId ?? null)}
+                    addressee={form?.addressee}
+                    onOpenRecord={form?.onOpenRecord}
+                  />
+                )}
                 {editing ? (
                   content(card, unit.text, form)
                 ) : (

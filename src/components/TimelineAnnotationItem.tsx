@@ -207,6 +207,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
       <div
         ref={cardRef}
         data-text-flow={textFlow}
+        data-layer-records={featureFlags.desktopLayerRecordsEnabled ? '' : undefined}
         data-selection-member={isSelected && isSelectionMember ? 'true' : undefined}
         data-row-note={noteCount && onNoteClick ? 'true' : undefined}
         data-row-certainty={selfCertainty || selfCertaintyAmbiguous ? 'true' : undefined}
@@ -333,7 +334,13 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             {overlapCycleIndicator.index}/{overlapCycleIndicator.total}
           </button>
         ) : null}
-        <TimelineSegmentPeople {...{ locale, speaker: speakerName, addressee, onOpenRecord }} />
+        {featureFlags.desktopLayerRecordsEnabled ? (
+          <TimelineSegmentPeople {...{ locale, speaker: speakerName, addressee, onOpenRecord }} />
+        ) : speakerName ? (
+          <span className="timeline-annotation-speaker-name" data-testid="speaker-name">
+            <span className="timeline-annotation-speaker-name-text">{speakerName}</span>
+          </span>
+        ) : null}
         {formRanges?.some((range) => range.needsReview) && (
           <div className="timeline-segment-review-slot">
             <TimelineSegmentFormReviews ranges={formRanges} locale={locale} onOpen={onOpenForm} />

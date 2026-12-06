@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopAddParagraphButton, DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
 import {
   useEffect,
@@ -442,6 +443,9 @@ export function DesktopPairedReading(props: {
                 {unit.timed
                   ? formatPlaybackTime(unit.startTime)
                   : t(locale, 'app.desktopTranscription.untimedLabel')}
+                {speaker && !featureFlags.desktopLayerRecordsEnabled && (
+                  <span className="desktop-paired-reading__speaker">{speaker}</span>
+                )}
                 {add && (
                   <DesktopAddParagraphButton
                     disabled={props.addDisabled}
@@ -459,7 +463,7 @@ export function DesktopPairedReading(props: {
                 locale={locale}
                 continueText={add !== undefined && !unit.timed}
                 selected={selected}
-                speaker={speaker}
+                speaker={featureFlags.desktopLayerRecordsEnabled ? speaker : undefined}
                 metadata={props.metadata?.paint(unit.id, row.sourceCell.layerId)}
                 editing={editing}
                 disabled={row.source.skipProcessing === true}

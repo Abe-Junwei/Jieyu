@@ -5157,18 +5157,26 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 }
 
 /* Keep the same text width while badges are temporarily hidden during editing. */
-.desktop-tx-lane .timeline-annotation {
+.desktop-tx-lane .timeline-annotation:is(:not([data-text-flow='wrap']), [data-layer-records]) {
   --tx-row-gutter: calc(8px + var(--tx-widget-cycle));
 }
 
-.desktop-tx-lane .timeline-annotation[data-row-certainty='true'] {
+.desktop-tx-lane
+  .timeline-annotation[data-row-certainty='true']:is(
+    :not([data-text-flow='wrap']),
+    [data-layer-records]
+  ) {
   --tx-row-gutter: calc(
     var(--tx-badge-icon) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap) +
       var(--tx-widget-cycle)
   );
 }
 
-.desktop-tx-lane .timeline-annotation[data-row-note='true'] {
+.desktop-tx-lane
+  .timeline-annotation[data-row-note='true']:is(
+    :not([data-text-flow='wrap']),
+    [data-layer-records]
+  ) {
   --tx-row-gutter: calc(
     var(--tx-widget-target) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap) +
       var(--tx-widget-cycle)
@@ -5177,7 +5185,10 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 
 @container tx-card (height < clamp(50px, calc(39px + 0.85em), 72px)) {
   .desktop-tx-lane
-    .timeline-annotation[data-row-note='true'][data-row-certainty='true']
+    .timeline-annotation[data-row-note='true'][data-row-certainty='true']:is(
+      :not([data-text-flow='wrap']),
+      [data-layer-records]
+    )
     :is(.timeline-annotation-text, .timeline-annotation-input) {
     --tx-row-gutter: calc(
       var(--tx-widget-target) + var(--tx-badge-icon) + var(--timeline-annotation-side-stack-right) +
@@ -5192,11 +5203,11 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 
 .desktop-tx-workspace
   .desktop-tx-lane
-  .timeline-annotation[data-unit-id]
+  .timeline-annotation[data-unit-id]:is(:not([data-text-flow='wrap']), [data-layer-records])
   > span.timeline-annotation-text,
 .desktop-tx-workspace
   .desktop-tx-lane
-  .timeline-annotation[data-unit-id]
+  .timeline-annotation[data-unit-id]:is(:not([data-text-flow='wrap']), [data-layer-records])
   .timeline-annotation-input {
   padding-inline-end: var(--tx-row-gutter);
 }
@@ -5212,7 +5223,7 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 @container tx-card (width < 160px) or (height < 28px) {
   .desktop-tx-workspace
     .desktop-tx-lane
-    .timeline-annotation[data-unit-id]
+    .timeline-annotation[data-unit-id]:is(:not([data-text-flow='wrap']), [data-layer-records])
     :is(.timeline-annotation-text, .timeline-annotation-input) {
     --tx-row-gutter: calc(
       var(--tx-badge-icon) + var(--timeline-annotation-side-stack-right) + var(--tx-widget-gap) +
@@ -5224,7 +5235,7 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 @container tx-card (width < 96px) or (height < 22px) {
   .desktop-tx-workspace
     .desktop-tx-lane
-    .timeline-annotation[data-unit-id]
+    .timeline-annotation[data-unit-id]:is(:not([data-text-flow='wrap']), [data-layer-records])
     :is(.timeline-annotation-text, .timeline-annotation-input) {
     --tx-row-gutter: calc(8px + var(--tx-widget-cycle));
   }

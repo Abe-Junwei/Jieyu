@@ -179,6 +179,13 @@
   );
 }
 
+.desktop-paired-reading__speaker {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--overlay-hover-soft);
+  font-family: var(--font-ui);
+}
+
 .desktop-paired-reading__translation {
   gap: 6px;
 }
