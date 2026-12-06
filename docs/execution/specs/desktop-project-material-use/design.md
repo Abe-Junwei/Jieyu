@@ -68,6 +68,23 @@ depends_on:
 
 取消保存、结果未知与草稿保留继续使用现有表单合同，不新增自动成功或静默关闭行为。普通换源锁和同录音其他版本确认仍需对应后续精稿；本评审组不提前批准这些界面。
 
+### 普通换源与同录音版本精稿（待用户确认）
+
+2026-12-06 新增评审组 [217:681](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=217%3A681)。实读既有有声工作区 `19:6187`、全部未赋时且已有音轨的 `157:157`，复用上一批选择器、公共按钮／输入及关闭组件。以下八帧已逐帧截图检查；普通未赋时示例使用待对齐背景，已赋时示例使用原时间轴背景。模态正文纵向 Hug，操作区按控件占用高度排布，英文暗色按钮字号按原组件的 140% 实读核验。
+
+| 帧 | 场景 | 状态 |
+| --- | --- | --- |
+| [217:684](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=217%3A684) | 既有换源按钮展开；普通换源与同录音版本作为两个独立动作。 | 待确认 |
+| [217:1180](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=217%3A1180) | 只有未赋时句段，普通换源不锁；保留正文及时间空值。 | 待确认 |
+| [217:1698](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=217%3A1698) | 可恢复时间锁；显示实际锁因，只列同字节资料，并提供独立版本入口。 | 待确认 |
+| [217:2215](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=217%3A2215) | 已选版本的前后资料、时长差、保留原时间说明；明确勾选前不能替换。 | 待确认 |
+| [217:2734](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=217%3A2734) | 差 0.501 秒拒绝，保留当前状态，允许返回重选。 | 待确认 |
+| [217:3245](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=217%3A3245) | 英文暗色 960／140%；差恰为 0.500 秒，仍需明确确认。 | 待确认 |
+| [217:3268](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=217%3A3268) | 结果待核实，保留选择，只核实同一请求，不显示成功或允许重复换源。 | 待确认 |
+| [217:3777](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=217%3A3777) | 完成后当前媒体与总时长；撤销／重做沿用既有底栏，不新增历史面板。 | 待确认 |
+
+本组仍是设计候选，不是运行验收。已有 0.5 秒容差及换源锁矩阵保持不变；另请用户确认「容差内更短但已有／可恢复时间越界」：例如原长 10.000 秒、末段到 10.000 秒，新版 9.600 秒。建议保留当前时间边界校验、拒绝替换且不改原时间；用户尚未决定前不写死此分支。正文未保存、结果未知及导入取消沿上一批和既有工作区守卫，不以新选择器跳过。
+
 ## 4. 落位与接口
 
 | 状态/派生/异步/动作/导航 | 文件与职责                                                                                                                                                                                                                                            |
@@ -147,3 +164,13 @@ depends_on:
 本机 macOS arm64 Electron 的中英 `material source picker:` 两项通过：真实资料行开稿预选、独立资料共享原件、取消检查后的迟到结果、取消建稿、空稿选择／取消／确认、暗色 960／140% 与完整进程重开读回，并核对来源使用位置。`1b7 approved recording dialog and mixed alignment queue` 中英两项、`project material use: real media import qualification` 中英两项及 `importing the first recording requires` 一项通过。后者同时验证本机文件→检查→资料表单→选择器→配置开稿；修复单选状态等待异步预览和嵌套导入成功 toast 遮挡下一步按钮的问题，不靠强制点击或固定等待绕过。
 
 复现：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<本工作树FFmpeg> npm run test:e2e:desktop-project -- --grep 'material source picker:'`；旧网页集成夹具的三组回归去掉 Dashboard 夹具开关，并设置 `JIEYU_DESKTOP_FFMPEG_PATH` 和探针夹具所需的生成器路径。测试窗口隐藏，不抢焦点。Windows／其他打包平台、视频画面同步、同录音其他版本入口和词条用途不在本批验收范围。
+
+
+## 下一批换源落位与验证计划（精稿待确认）
+
+- 复用 `manuscriptSource.ts`／`manuscriptMedia.ts`、`operationContract.ts`／`client.ts`／`desktopCall.ts` 的业务校验、回执和事务。普通路径与同录音版本必须是明确区分的意图；版本操作提交包含明确确认，不能用普通换源端点偷偷绕过锁。预览、提交和历史重放共同重查原资料、候选资格与实际文件身份、对象版本及时间证据，按有效时长精度比较 0.499／0.500／0.501 秒，不能先把超界差值四舍五入成 0.5 秒。
+- `manuscriptSource.ts` 的时间证据需覆盖持久句段／时间点、软删层及当前会话中确实能恢复时间的历史。避免仅按任意 JSON 键名推断时间。解绑后仍有时间不能伪装成未赋时稿；原来源不明时必须明确阻断，不能任取文件来证明相同内容。
+- `AttachMediaUndo` 与 `sessionEdit.ts` 必须保留前后资料和换源意图。当前 `replayAttachMedia` 会再次走普通预览；若直接复用，会让「已赋时的不同字节版本」撤销被普通锁误拦。版本重放要按其真实意图复查，失败时 SQL 与历史位置均不变。旧文件和资料在当前稿实际使用之外仍受其他稿、共享文件及历史持有保护；使用位置只移动本稿的真实来源。
+- `DesktopTranscriptionDocumentMenu.tsx`、`useDesktopRecordingAttach.tsx`、`DesktopMediaPicker.tsx` 装配两个独立动作，空稿选源沿上一批组件。显示真实锁因、前后资料／有效时长／差值，明确确认后提交；取消、迟到预览和回执丢失均保留当前源和输入。播放器／波形／后续转写刷新只消费提交后派生媒体。只改来源，不重写正文、时间或已接受结果，也不自动启动转写。
+- 定向验证走注册业务入口：同字节不同资料普通换源；仅未赋时不同内容可换；软删层／时间点／已删句段历史／清对齐历史可恢复时间均锁；清栈或重开后按确实剩余证据重判。覆盖预览后对象／文件／资格变化，以及解绑不能绕锁。版本两方向测 0.499／0.500／0.501 秒、未明确确认、原源／候选失效、任务进行中和结果未知，越界边界按本次用户答复落实。
+- 真实 Electron 中英用例在替换→撤销、替换→撤销→重做的每个结果写后关闭进程并重开，核对资料 ID、派生媒体、正文／所有时间原值及两侧使用位置；检查换后的实际音轨／波形与候选输入。不把内存撤销栈说成重开后仍持久。延续 `typecheck`、定向 Vitest、路径门、完整架构守卫、CSS／选择器、文档治理与 smoke evals。当前格式 41 已保存唯一来源；是否需要额外持久字段须先证明必要并走正式格式合同，不为这次 UI 先改冻结结构。
