@@ -19,6 +19,22 @@ import { layerLabel } from './DesktopTranscriptionLayerRows';
 
 const key = (name: string) => `app.desktopTranscription.${name}` as DictKey;
 
+const modalityKeys: Readonly<Record<string, DictKey>> = {
+  text: 'app.desktopTranscription.layerMode.text',
+  audio: 'app.desktopTranscription.layerMode.audio',
+};
+const tierKeys: Readonly<Record<string, DictKey>> = {
+  'time-aligned': 'app.desktopTranscription.layerTier.timeAligned',
+  'time-subdivision': 'app.desktopTranscription.layerTier.timeSubdivision',
+  'symbolic-subdivision': 'app.desktopTranscription.layerTier.symbolicSubdivision',
+  'symbolic-association': 'app.desktopTranscription.layerTier.symbolicAssociation',
+};
+
+function layerValueLabel(locale: Locale, keys: Readonly<Record<string, DictKey>>, value: string) {
+  const label = keys[value];
+  return label ? t(locale, label) : value;
+}
+
 export function DesktopLayerMetadataDialog(props: {
   locale: Locale;
   sessionId: string;
@@ -129,8 +145,8 @@ export function DesktopLayerMetadataDialog(props: {
     );
   }
   const localeKey = locale === 'zh-CN' ? 'zh' : 'en';
-  const labels = (keys: readonly string[], prefix: string) =>
-    keys.map((item) => ({ id: item, label: label(prefix + item) }));
+  const labels = (values: readonly string[], keys: Readonly<Record<string, DictKey>>) =>
+    values.map((id) => ({ id, label: layerValueLabel(locale, keys, id) }));
   const nameOfLayer = (id: string | null) =>
     id === null
       ? label('layerVarietyUnset')
@@ -298,7 +314,7 @@ export function DesktopLayerMetadataDialog(props: {
                     original.contentType === 'point' || original.isDefault
                       ? [original.modality]
                       : ['text', 'audio'],
-                    'layerMode_',
+                    modalityKeys,
                   ),
                   (value) =>
                     update({ modality: value as NonNullable<LayerMetadataPatch['modality']> }),
@@ -307,7 +323,7 @@ export function DesktopLayerMetadataDialog(props: {
                 {pick(
                   'layerConstraint',
                   currentTier,
-                  labels([...structuralTiers], 'layerTier_'),
+                  labels([...structuralTiers], tierKeys),
                   (value) =>
                     update({ tierType: value as NonNullable<LayerMetadataPatch['tierType']> }),
                   false,
@@ -459,13 +475,13 @@ function LayerStructureChanges({
       'layerConstraint',
       before.tierType,
       after.tierType,
-      (value: string | null) => label('layerTier_' + value),
+      (value: string | null) => layerValueLabel(locale, tierKeys, value ?? ''),
     ],
     [
       'layerModality',
       before.modality,
       after.modality,
-      (value: string | null) => label('layerMode_' + value),
+      (value: string | null) => layerValueLabel(locale, modalityKeys, value ?? ''),
     ],
     ['layerHostsPreferred', preferred(before.hosts), preferred(after.hosts), nameOfLayer],
   ] as const;
