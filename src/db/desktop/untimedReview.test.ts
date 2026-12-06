@@ -80,10 +80,11 @@ it('1b7 rejects detach while this manuscript has a running task', () => {
     rangeStartMs: 0,
     rangeEndMs: 1000,
   });
+  const before = f.current();
   expect(() => f.call('manuscripts.detachMedia', { id: f.manuscript.id })).toThrow(
     'manuscript has a running task',
   );
-  expect(f.current()).toEqual(f.manuscript);
+  expect(f.current()).toEqual(before);
 });
 it('1b7 advances media lifecycle monotonically on detach undo redo and survives reopen', () => {
   const f = fixture();

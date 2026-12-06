@@ -1,4 +1,4 @@
-import { hasUnitTextNotes } from './unitTextLayers';
+import { hasUnitTextMetadata } from './unitTextLayers';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
@@ -177,7 +177,7 @@ export function detachRecording(
       existing !== undefined &&
       existing.body === '' &&
       clips.length === 1 &&
-      !hasUnitTextNotes(db, existing.id) &&
+      !hasUnitTextMetadata(db, existing.id) &&
       db
         .prepare('SELECT 1 FROM unit_texts WHERE id = ? AND self_certainty IS NOT NULL')
         .get(existing.id) === undefined

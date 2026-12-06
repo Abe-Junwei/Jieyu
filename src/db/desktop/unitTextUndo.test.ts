@@ -65,7 +65,7 @@ describe('session unit text undo', () => {
     });
   });
 
-  it('undoes each text write, then the create, until the stack is empty', () => {
+  it('undoes text writes, then segment and layer creation, until the stack is empty', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
     const unitId = seed(session.sessionId);
@@ -79,6 +79,7 @@ describe('session unit text undo', () => {
     });
     expect(callDesktopSession(session.sessionId, 'units.undo', {})).toMatchObject({ id: unitId });
     expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toBeNull();
+    expect(callDesktopSession(session.sessionId, 'units.undo', {})).toEqual([]);
     expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
       'unit text undo is empty',
     );

@@ -10,8 +10,10 @@ import {
 } from '../../desktop/skeleton/desktopMediaGrant';
 import { createDesktopClient } from './client';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
+import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { desktopMediaPlayUrl } from './mediaUrl';
-import { loadDesktopProjectRead } from './projectRead';
+import { loadDesktopProjectRead, type DesktopProjectReadApi } from './projectRead';
+import { exportDesktopManuscriptJyt, importDesktopJyt } from './projectExchange';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 
 const roots: string[] = [];
@@ -67,17 +69,15 @@ describe('desktop project read', () => {
     await client.reopen(session.sessionId);
     calls.length = 0;
 
-    const model = await loadDesktopProjectRead(
-      {
-        listManuscripts: (sessionId) => client.listManuscripts(sessionId),
-        listLayers: (sessionId, manuscriptId) => client.listLayers(sessionId, manuscriptId),
-        listLayerLinks: (sessionId, manuscriptId) => client.listLayerLinks(sessionId, manuscriptId),
-        listUnits: (sessionId, layerId) => client.listUnits(sessionId, layerId),
-        listPoints: (sessionId, manuscriptId) => client.listPoints(sessionId, { manuscriptId }),
-        mediaPlayUrl: async (sessionId, mediaId) => desktopMediaPlayUrl(sessionId, mediaId).url,
-      },
-      session.sessionId,
-    );
+    const readApi: DesktopProjectReadApi = {
+      listManuscripts: (sessionId) => client.listManuscripts(sessionId),
+      listLayers: (sessionId, manuscriptId) => client.listLayers(sessionId, manuscriptId),
+      listLayerLinks: (sessionId, manuscriptId) => client.listLayerLinks(sessionId, manuscriptId),
+      listUnits: (sessionId, layerId) => client.listUnits(sessionId, layerId),
+      listPoints: (sessionId, manuscriptId) => client.listPoints(sessionId, { manuscriptId }),
+      mediaPlayUrl: async (sessionId, mediaId) => desktopMediaPlayUrl(sessionId, mediaId).url,
+    };
+    const model = await loadDesktopProjectRead(readApi, session.sessionId);
 
     expect(model.manuscripts.map((item) => item.id)).toEqual([manuscript.id]);
     expect(model.units.map((unit) => unit.text)).toEqual(['句子']);
@@ -93,6 +93,20 @@ describe('desktop project read', () => {
     ]);
     expect(model.layers.map((item) => item.id)).toEqual([layer.id]);
     expect(model.units[0]?.startMs).toBe(0);
+
+    const imported = folder();
+    const db = requireDesktopSession(session.sessionId).db;
+    declareFixtureRoles(db);
+    const packed = exportDesktopManuscriptJyt(db, [manuscript.id]);
+    importDesktopJyt(imported, packed);
+    const importedSession = openDesktopSession(imported, [imported]);
+    const importedModel = await loadDesktopProjectRead(
+      readApi,
+      importedSession.sessionId,
+      manuscript.id,
+    );
+    expect(importedModel.audioUrl).toBeNull();
+    expect(importedModel.units).toEqual(model.units);
     expect(model.units[0]?.endMs).toBe(1200);
   });
 

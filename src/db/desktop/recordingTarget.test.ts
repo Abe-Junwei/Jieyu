@@ -325,6 +325,8 @@ describe('recording text target', () => {
         db.exec(`CREATE TEMP TRIGGER fail_draft BEFORE INSERT ON unit_text_drafts
         BEGIN SELECT RAISE(ABORT, 'injected draft failure'); END`);
       }
+      const scopeId = `manuscript/${manuscriptId}`;
+      const history = callDesktopSession(sessionId, 'history.state', { scopeId });
       const rejected = expect(task).rejects.toThrow(
         failure === 'removed source' ? 'oral source changed' : 'injected draft failure',
       );
@@ -334,7 +336,7 @@ describe('recording text target', () => {
       expect(
         db.prepare('SELECT 1 FROM edit_receipts WHERE operation_id = ?').get('target-handler'),
       ).toBeUndefined();
-      expect(() => callDesktopSession(sessionId, 'units.undo', {})).toThrow('undo is empty');
+      expect(callDesktopSession(sessionId, 'history.state', { scopeId })).toEqual(history);
       callDesktopSession(sessionId, 'reopen', {});
       expect(
         requireDesktopSession(sessionId)
@@ -403,6 +405,8 @@ describe('recording text target', () => {
       contentType: 'transcription',
     }) as { id: string };
     const db = requireDesktopSession(sessionId).db;
+    const scopeId = `manuscript/${manuscriptId}`;
+    const history = callDesktopSession(sessionId, 'history.state', { scopeId });
     expect(() =>
       recordTranscriptionUnit(
         db,
@@ -424,7 +428,7 @@ describe('recording text target', () => {
       db.prepare('SELECT 1 FROM edit_receipts WHERE operation_id = ?').get('failed-target'),
     ).toBeUndefined();
     // No in-memory undo frame was registered for the rolled-back write.
-    expect(() => callDesktopSession(sessionId, 'units.undo', {})).toThrow('undo is empty');
+    expect(callDesktopSession(sessionId, 'history.state', { scopeId })).toEqual(history);
     callDesktopSession(sessionId, 'reopen', {});
     expect(
       requireDesktopSession(sessionId)

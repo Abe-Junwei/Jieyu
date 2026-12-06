@@ -3,6 +3,14 @@ import { cleanup, render, fireEvent } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TimelineAnnotationItem, type TimelineAnnotationItemProps } from './TimelineAnnotationItem';
 
+vi.mock('../ai/config/featureFlags', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../ai/config/featureFlags')>();
+  return {
+    ...original,
+    featureFlags: { ...original.featureFlags, desktopLayerRecordsEnabled: true },
+  };
+});
+
 const ignore = () => {};
 const props: TimelineAnnotationItemProps = {
   unitId: 'unit',
@@ -81,7 +89,10 @@ it('hides status badges only while editing text and restores them on exit', () =
 it('places retained timing between the speaker and text, keeping its slot while editing', () => {
   const marked = {
     ...props,
+    locale: 'en-US' as const,
     speakerName: '阿岚',
+    addressee: '阿林',
+    grammarMark: 'suspect' as const,
     retainedTime: '00:00:01.000–00:00:02.000',
     selfCertainty: 'certain' as const,
     noteCount: 1,
@@ -90,8 +101,17 @@ it('places retained timing between the speaker and text, keeping its slot while 
   const view = render(<TimelineAnnotationItem {...marked} />);
   const speaker = view.getByTestId('speaker-name');
   const slot = view.container.querySelector('.desktop-tx-retained-time-slot');
+  expect(speaker.firstElementChild).toHaveAttribute('data-person-role', 'speaker');
+  expect(speaker.firstElementChild?.querySelector('.lucide-speech')).toBeInTheDocument();
+  expect(speaker.firstElementChild?.textContent).toBe('阿岚');
+  expect(speaker.lastElementChild).toHaveAttribute('data-person-role', 'addressee');
+  expect(speaker.lastElementChild?.querySelector('.lucide-user-round')).toBeInTheDocument();
+  expect(view.getByRole('button', { name: 'Addressee · 阿林' })).toBe(speaker.lastElementChild);
   expect(speaker.nextElementSibling).toBe(slot);
-  expect(slot?.nextElementSibling).toHaveClass('timeline-annotation-text');
+  const body = slot?.nextElementSibling;
+  expect(body).toHaveClass('timeline-annotation-text');
+  expect(body?.firstElementChild).toHaveAttribute('data-mark', '?');
+  expect(body?.textContent).toBe('river');
   expect(slot?.querySelector('.lucide-list-clock')).not.toBeNull();
   view.rerender(<TimelineAnnotationItem {...marked} isActive />);
   expect(view.container.querySelector('.desktop-tx-retained-time-slot')).not.toBeNull();

@@ -1,3 +1,10 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import {
+  MergeRecordFields,
+  mergeRecordChoice,
+  type MergeRecordSelection,
+} from './DesktopRecordTransformFields';
+import type { MergeRecordChoice, MergeRecordConflict } from '../app/desktopProjectReadPageAccess';
 import {
   DesktopAssetAllocationFields,
   initialAssetAllocations,
@@ -40,6 +47,8 @@ export function keptOnFullestRow(
 }
 
 export interface MergePreviewView {
+  recordConflicts?: MergeRecordConflict[];
+  recordCount?: number;
   assetUses?: UnitAssetUse[];
   unitIds?: string[];
   texts?: {
@@ -81,9 +90,16 @@ export function DesktopTranscriptionMergeDialog(props: {
     discardAudioIds: string[],
     textOverrides: { layerId: string; text: string }[],
     assetAllocations?: AssetAllocation[],
+    recordChoices?: MergeRecordChoice[],
   ) => void;
 }) {
   const { locale, preview } = props;
+  const records = preview.recordConflicts ?? [];
+  const [recordSelections, setRecordSelections] = useState<MergeRecordSelection[]>([]);
+  const recordChoices = records.flatMap((item, index) => {
+    const choice = mergeRecordChoice(item, recordSelections[index]);
+    return choice ? [choice] : [];
+  });
   const [assetAllocations, setAssetAllocations] = useState(() =>
     initialAssetAllocations(preview.assetUses ?? [], false),
   );
@@ -107,15 +123,18 @@ export function DesktopTranscriptionMergeDialog(props: {
   const tooMany = fullest > CAP;
   const blocked =
     props.busy ||
-    (!props.unknown && (props.stale || [...conflicts].some((id) => !confirmed.has(id)))) ||
+    (!props.unknown &&
+      (props.stale ||
+        recordChoices.length !== records.length ||
+        [...conflicts].some((id) => !confirmed.has(id)))) ||
     keptOnFullestRow(preview.earlier, preview.later, discard) > CAP;
   const gap = (preview.gapMs / 1000).toFixed(3);
   const batch = (preview.unitIds?.length ?? 2) > 2;
-  const detail =
+  const showTexts =
+    featureFlags.desktopLayerRecordsEnabled ||
     batch ||
     (preview.texts?.length ?? 0) > 1 ||
     preview.texts?.some((row) => row.draft !== null) === true;
-
   const clipKey = clips.map((clip) => clip.id).join('\n');
   useEffect(() => {
     closed.current = false;
@@ -208,6 +227,7 @@ export function DesktopTranscriptionMergeDialog(props: {
                 discard,
                 Object.entries(texts).map(([layerId, text]) => ({ layerId, text })),
                 assetAllocations,
+                ...(records.length === 0 ? [] : [recordChoices]),
               )
             }
           >
@@ -223,6 +243,28 @@ export function DesktopTranscriptionMergeDialog(props: {
         </>
       }
     >
+      {(preview.recordCount ?? 0) > 0 && records.length === 0 ? (
+        <p>{t(locale, 'app.desktopTranscription.mergeKeepsRecords')}</p>
+      ) : null}
+      {recordChoices.length !== records.length && (
+        <p role="status">{t(locale, 'app.desktopTranscription.mergeResolveRecords')}</p>
+      )}
+      <MergeRecordFields
+        locale={locale}
+        fields={records}
+        values={recordSelections}
+        setValue={(index, choice) =>
+          setRecordSelections((previous) => {
+            const next = [...previous];
+            next[index] = choice;
+            return next;
+          })
+        }
+        layerNames={Object.fromEntries(
+          (preview.texts ?? []).map(({ layerId, name }) => [layerId, name]),
+        )}
+        disabled={props.busy === true || props.unknown === true || props.stale}
+      />
       <DesktopAssetAllocationFields
         {...{ locale }}
         uses={preview.assetUses ?? []}
@@ -252,35 +294,34 @@ export function DesktopTranscriptionMergeDialog(props: {
         <p>{tf(locale, 'app.desktopTranscription.mergeTooMany', { count: fullest })}</p>
       ) : null}
       {props.stale ? <p>{t(locale, 'app.desktopTranscription.mergeStale')}</p> : null}
-      {detail
-        ? preview.texts?.map((row) => (
-            <section key={row.layerId}>
-              {batch ? null : <h3>{layerLabel(row.name, locale, row.layerId)}</h3>}
+      {showTexts &&
+        preview.texts?.map((row) => (
+          <section key={row.layerId}>
+            {batch ? null : <h3>{layerLabel(row.name, locale, row.layerId)}</h3>}
+            <label>
+              {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
+              {t(locale, 'app.desktopTranscription.officialText')}
+              <input readOnly value={row.official} />
+            </label>
+            {row.draft === null ? null : (
               <label>
                 {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
-                {t(locale, 'app.desktopTranscription.officialText')}
-                <input readOnly value={row.official} />
+                {t(locale, 'app.desktopTranscription.unsavedDraft')}
+                <input readOnly value={row.draft} />
               </label>
-              {row.draft === null ? null : (
-                <label>
-                  {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
-                  {t(locale, 'app.desktopTranscription.unsavedDraft')}
-                  <input readOnly value={row.draft} />
-                </label>
-              )}
-              <label>
-                {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
-                {t(locale, 'app.desktopTranscription.mergeResult')}
-                <input
-                  value={texts[row.layerId] ?? row.result}
-                  onChange={(event) =>
-                    setTexts((current) => ({ ...current, [row.layerId]: event.target.value }))
-                  }
-                />
-              </label>
-            </section>
-          ))
-        : null}
+            )}
+            <label>
+              {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
+              {t(locale, 'app.desktopTranscription.mergeResult')}
+              <input
+                value={texts[row.layerId] ?? row.result}
+                onChange={(event) =>
+                  setTexts((current) => ({ ...current, [row.layerId]: event.target.value }))
+                }
+              />
+            </label>
+          </section>
+        ))}
       {tooMany ? (
         <>
           <ClipGroup

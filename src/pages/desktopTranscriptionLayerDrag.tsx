@@ -1,3 +1,4 @@
+import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -323,9 +324,10 @@ export async function writeDrop(
 ): Promise<boolean> {
   if (!decision.ok || decision.action === 'noop') return false;
   if (input.sessionId === null || input.desktopCall === undefined) return false;
+  const client = createDesktopClient({ desktopCall: input.desktopCall });
   try {
     if (decision.action === 'set-host') {
-      await input.desktopCall(input.sessionId, 'layers.setHosts', {
+      await client.editLayer(input.sessionId, 'layers.setHosts', {
         layerId: decision.layerId,
         hostLayerIds: [decision.hostLayerId],
         preferredHostLayerId: decision.hostLayerId,
@@ -333,12 +335,12 @@ export async function writeDrop(
         append: true,
       });
     } else if (decision.action === 'clear') {
-      await input.desktopCall(input.sessionId, 'layers.clearHosts', {
+      await client.editLayer(input.sessionId, 'layers.clearHosts', {
         layerId: decision.layerId,
         sortOrder: decision.sortOrder,
       });
     } else if (decision.action === 'place') {
-      await input.desktopCall(input.sessionId, 'layers.place', {
+      await client.editLayer(input.sessionId, 'layers.place', {
         layerId: decision.layerId,
         ...(decision.hostLayerId === undefined ? {} : { hostLayerId: decision.hostLayerId }),
         ...(decision.beforeId === undefined ? {} : { beforeId: decision.beforeId }),

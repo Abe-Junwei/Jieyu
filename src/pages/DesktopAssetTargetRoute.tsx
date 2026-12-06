@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -9,18 +9,6 @@ import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { assetDialogClasses } from './DesktopAssetPreview';
 import { ObjectAssetPicker } from './DesktopObjectAssets';
-/** Real route navigation lets the workspace's recording/text guard finish before an asset draft starts. */
-export function DesktopUnitAssetLink({ unitId }: { unitId: string }) {
-  const locale = useLocale();
-  return (
-    <Link
-      className="btn btn-secondary"
-      to={`/?${new URLSearchParams({ assetTarget: 'unit', assetTargetId: unitId })}`}
-    >
-      {t(locale, 'app.assets.selectExisting')}
-    </Link>
-  );
-}
 export function DesktopAssetTargetRoute({
   host,
   sessionId,

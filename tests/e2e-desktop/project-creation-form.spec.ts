@@ -851,6 +851,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(reopenedObject.getByText(labels.dialects)).toBeVisible();
       await expect(reopenedWorking.getByText(labels.vernaculars)).toBeVisible();
       await reopenedObject.locator('summary').first().click();
+      const pendingDialect = reopenedObject
+        .locator('details[open]')
+        .getByLabel(labels.dialect, { exact: true });
+      const saveDetails = details.getByRole('button', { name: labels.save, exact: true });
+      await pendingDialect.fill('Uncommitted dialect');
+      await saveDetails.click();
+      await expect(details).toBeVisible();
+      await expect(pendingDialect).toBeFocused();
+      await expect(pendingDialect).toHaveValue('Uncommitted dialect');
+      await pendingDialect.fill('');
       await reopenedObject.getByRole('button', { name: labels.remove }).click();
       await details.getByRole('button', { name: labels.save, exact: true }).click();
       await expect(details).toBeHidden();

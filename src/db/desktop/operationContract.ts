@@ -1,3 +1,23 @@
+import type { UnitFormEdit } from './unitFormEdits';
+import type { LayerDefaultRestore } from './layerStructure';
+import type { VarietyRename, layerVarietyUses } from './layerVarietyRename';
+import type {
+  LayerMetadataPatch,
+  LayerMetadataUpdate,
+  LayerMetadataView,
+  previewLayerMetadata,
+} from './layerMetadata';
+import type {
+  MergeRecordChoice,
+  MergeRecordConflict,
+  SplitRecordChoice,
+} from './unitRecordTransforms';
+import type {
+  UnitRecord,
+  UnitRecordTarget,
+  UnitRecordUpdate,
+  UnitRecordValues,
+} from './unitRecords';
 import type { AssetAllocation, UnitAssetUse } from './projectAssetAllocation';
 import type {
   AssetTargetSearch,
@@ -507,6 +527,144 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
   };
 }
 
+const UNIT_RECORD_KEYS = ['addressee', 'ungrammatical', 'actualForm', 'targetForm'] as const;
+
+function unitRecordTarget(input: Record<string, unknown>): UnitRecordTarget {
+  return {
+    unitId: requiredString(input.unitId, 'unitId'),
+    textLayerId: requiredString(input.textLayerId, 'textLayerId'),
+  };
+}
+
+function unitRecordText(value: unknown, field: string): string | null {
+  const text = optionalString(value, field);
+  if (text !== null && (text.trim() === '' || text.includes(String.fromCodePoint(0))))
+    throw new Error(`desktop call ${field} is invalid`);
+  return text;
+}
+
+function unitGrammarMark(value: unknown) {
+  return value === 'suspect' ? value : requiredFlag(value, 'ungrammatical');
+}
+
+function checkUnitFormEdit(input: Record<string, unknown>): UnitFormEdit {
+  const base = {
+    textId: requiredString(input.textId, 'textId'),
+    revision: requiredNumber(input.revision, 'revision'),
+    id: requiredString(input.id, 'id'),
+  };
+  if (!Number.isSafeInteger(base.revision) || base.revision <= 0)
+    throw new Error('segment form revision is invalid');
+  if (input.type === 'clear') {
+    knownKeys(input, ['type', 'textId', 'revision', 'id']);
+    return { type: 'clear', ...base };
+  }
+  knownKeys(input, ['type', 'textId', 'revision', 'id', 'start', 'end', 'side', 'counterpart']);
+  if (input.type !== 'save' || (input.side !== 'actual' && input.side !== 'target'))
+    throw new Error('segment form edit is invalid');
+  return {
+    type: 'save',
+    ...base,
+    side: input.side,
+    start: requiredNumber(input.start, 'start'),
+    end: requiredNumber(input.end, 'end'),
+    counterpart: unitRecordText(input.counterpart, 'counterpart'),
+  };
+}
+
+function checkUnitRecordUpdate(input: Record<string, unknown>): UnitRecordUpdate {
+  knownKeys(input, ['unitId', 'textLayerId', 'operationId', 'baseline', 'patch', 'formEdit']);
+  const baseline = objectArg(input.baseline);
+  knownKeys(baseline, [...UNIT_RECORD_KEYS, 'textId', 'forms']);
+  const rawPatch = objectArg(input.patch);
+  knownKeys(rawPatch, UNIT_RECORD_KEYS);
+  const patch: Partial<UnitRecordValues> = {};
+  for (const key of ['addressee', 'actualForm', 'targetForm'] as const) {
+    if (Object.hasOwn(rawPatch, key)) patch[key] = unitRecordText(rawPatch[key], key);
+  }
+  if (Object.hasOwn(rawPatch, 'ungrammatical'))
+    patch.ungrammatical = unitGrammarMark(rawPatch.ungrammatical);
+  return {
+    ...unitRecordTarget(input),
+    operationId: requiredString(input.operationId, 'operationId'),
+    baseline: {
+      textId: optionalString(baseline.textId, 'textId'),
+      addressee: unitRecordText(baseline.addressee, 'addressee'),
+      actualForm: unitRecordText(baseline.actualForm, 'actualForm'),
+      targetForm: unitRecordText(baseline.targetForm, 'targetForm'),
+      ungrammatical: unitGrammarMark(baseline.ungrammatical),
+    },
+    patch,
+    ...(input.formEdit === undefined
+      ? {}
+      : { formEdit: checkUnitFormEdit(objectArg(input.formEdit)) }),
+  };
+}
+
+function checkLayerMetadataPatch(raw: unknown): LayerMetadataPatch {
+  const input = objectArg(raw);
+  const textKeys = [
+    'languageId',
+    'orthographyId',
+    'dialect',
+    'vernacular',
+    'bridgeId',
+    'parentId',
+    'participantLabel',
+    'dataCategory',
+    'delimiter',
+  ] as const;
+  knownKeys(input, [
+    ...textKeys,
+    'name',
+    'varietyRole',
+    'isDefault',
+    'modality',
+    'tierType',
+    'hosts',
+  ]);
+  const patch: LayerMetadataPatch = {};
+  for (const key of textKeys) {
+    if (Object.hasOwn(input, key))
+      patch[key] =
+        key === 'delimiter' ? optionalString(input[key], key) : unitRecordText(input[key], key);
+  }
+  if (input.name !== undefined) patch.name = stringMap(input.name, 'name');
+  if (
+    input.varietyRole === null ||
+    input.varietyRole === 'object' ||
+    input.varietyRole === 'working'
+  )
+    patch.varietyRole = input.varietyRole;
+  else if (input.varietyRole !== undefined) throw new Error('layer variety role is invalid');
+  if (input.modality === 'text' || input.modality === 'audio') patch.modality = input.modality;
+  else if (input.modality !== undefined) throw new Error('layer modality is invalid');
+  if (
+    input.tierType === 'time-aligned' ||
+    input.tierType === 'time-subdivision' ||
+    input.tierType === 'symbolic-subdivision' ||
+    input.tierType === 'symbolic-association'
+  )
+    patch.tierType = input.tierType;
+  else if (input.tierType !== undefined) throw new Error('layer constraint is invalid');
+  if (input.isDefault !== undefined) patch.isDefault = requiredFlag(input.isDefault, 'isDefault');
+  if (input.hosts !== undefined) {
+    if (!Array.isArray(input.hosts)) throw new Error('layer hosts must be an array');
+    patch.hosts = input.hosts.map((rawHost) => {
+      const host = objectArg(rawHost);
+      knownKeys(host, ['hostLayerId', 'linkType', 'preferred']);
+      const linkType = LAYER_LINK_TYPES.find((item) => item === host.linkType);
+      if (linkType === undefined) throw new Error('layer link type is invalid');
+      return {
+        hostLayerId: requiredString(host.hostLayerId, 'hostLayerId'),
+        linkType,
+        preferred: requiredFlag(host.preferred, 'preferred'),
+      };
+    });
+  }
+  return patch;
+}
+
 function checkLayerCreate(input: Record<string, unknown>): LayerCreate & { operationId?: string } {
   knownKeys(input, [
     'manuscriptId',
@@ -542,6 +700,13 @@ function checkLayerCreate(input: Record<string, unknown>): LayerCreate & { opera
     ...('hosts' in input ? { hosts: layerHosts(input.hosts) } : {}),
     ...editOperationId(input),
   };
+}
+
+function layerEdit<T>(check: (input: Record<string, unknown>) => T) {
+  return ({ operationId, ...input }: Record<string, unknown>) => ({
+    ...check(input),
+    ...editOperationId({ operationId }),
+  });
 }
 
 function checkLayerRename(input: Record<string, unknown>): LayerRename {
@@ -1281,7 +1446,43 @@ function unitCreate(input: Record<string, unknown>): UnitCreate & { operationId?
   };
 }
 
+function recordField(input: Record<string, unknown>) {
+  const field = UNIT_RECORD_KEYS.find((key) => key === input.field);
+  const layerId = optionalString(input.layerId, 'layerId');
+  if (field === undefined || (layerId === null) !== (field === 'addressee'))
+    throw new Error('desktop call record field is invalid');
+  return { layerId, field };
+}
+
+function splitRecordChoices(raw: unknown): SplitRecordChoice[] {
+  if (!Array.isArray(raw)) throw new Error('recordChoices must be an array');
+  return raw.map((item) => {
+    const row = objectArg(item);
+    knownKeys(row, ['unitId', 'layerId', 'field', 'side']);
+    if (row.side !== 'left' && row.side !== 'right' && row.side !== 'both')
+      throw new Error('desktop call split record side is invalid');
+    return { ...recordField(row), unitId: requiredString(row.unitId, 'unitId'), side: row.side };
+  });
+}
+
+function mergeRecordChoices(raw: unknown): MergeRecordChoice[] {
+  if (!Array.isArray(raw)) throw new Error('recordChoices must be an array');
+  return raw.map((item) => {
+    const row = objectArg(item);
+    knownKeys(row, ['layerId', 'field', 'value']);
+    const field = recordField(row);
+    return {
+      ...field,
+      value:
+        field.field === 'ungrammatical'
+          ? unitGrammarMark(row.value)
+          : unitRecordText(row.value, field.field),
+    };
+  });
+}
+
 function unitSplit(input: Record<string, unknown>): {
+  recordChoices?: SplitRecordChoice[];
   assetAllocations?: AssetAllocation[];
   clearAlignment?: boolean;
   childSplitIndex?: number;
@@ -1306,6 +1507,7 @@ function unitSplit(input: Record<string, unknown>): {
     'childSplitIndex',
     'clearAlignment',
     'assetAllocations',
+    'recordChoices',
   ]);
   if (input.rawInput !== undefined && typeof input.rawInput !== 'string') {
     throw new Error('desktop call rawInput must be a string');
@@ -1325,6 +1527,9 @@ function unitSplit(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.recordChoices === undefined
+      ? {}
+      : { recordChoices: splitRecordChoices(input.recordChoices) }),
     ...(input.assetAllocations === undefined
       ? {}
       : { assetAllocations: inputChecks.checkAssetAllocations(input.assetAllocations) }),
@@ -1381,6 +1586,7 @@ function unitMergeText(value: unknown, name: string): string {
 }
 
 function unitMerge(input: Record<string, unknown>): {
+  recordChoices?: MergeRecordChoice[];
   assetAllocations?: AssetAllocation[];
   textOverrides?: { layerId: string; text: string }[];
   unitIds?: string[];
@@ -1413,6 +1619,9 @@ function unitMerge(input: Record<string, unknown>): {
           });
         })();
   return {
+    ...(input.recordChoices === undefined
+      ? {}
+      : { recordChoices: mergeRecordChoices(input.recordChoices) }),
     ...(input.assetAllocations === undefined
       ? {}
       : { assetAllocations: inputChecks.checkAssetAllocations(input.assetAllocations) }),
@@ -1544,6 +1753,25 @@ function unitStackDrop(input: Record<string, unknown>): { manuscriptId?: string 
   return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
 }
 
+function varietyRenames(raw: unknown): VarietyRename[] {
+  if (!Array.isArray(raw)) throw new Error('varietyRenames must be an array');
+  return raw.map((value) => {
+    const item = objectArg(value);
+    knownKeys(item, ['role', 'languageId', 'field', 'from', 'to']);
+    if (item.role !== 'object' && item.role !== 'working')
+      throw new Error('variety rename role is invalid');
+    if (item.field !== 'dialect' && item.field !== 'vernacular')
+      throw new Error('variety rename field is invalid');
+    return {
+      role: item.role,
+      field: item.field,
+      languageId: requiredString(item.languageId, 'languageId'),
+      from: requiredString(item.from, 'old variety name').trim(),
+      to: requiredString(item.to, 'new variety name').trim(),
+    };
+  });
+}
+
 export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUpdate {
   const input = objectArg(raw);
   knownKeys(input, ['id', 'expectedRevision', 'operationId', 'patch']);
@@ -1557,6 +1785,7 @@ export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUp
     'newLanguages',
     'newOrthographies',
     'fieldValues',
+    ...(varieties ? ['varietyRenames', 'varietyBasis'] : []),
   ]);
   return {
     id: configuredId(input.id, 'id'),
@@ -1564,6 +1793,12 @@ export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUp
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
       ...configuredLanguages(patch, varieties),
+      ...(patch.varietyRenames === undefined
+        ? {}
+        : { varietyRenames: varietyRenames(patch.varietyRenames) }),
+      ...(patch.varietyBasis === undefined
+        ? {}
+        : { varietyBasis: requiredString(patch.varietyBasis, 'varietyBasis') }),
       title: configuredName(patch.title, 'title'),
       ...(patch.fieldValues === undefined
         ? {}
@@ -1621,6 +1856,18 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'assets.unlink',
   'annotationImport',
   'layerCreate',
+  'layerMetadata',
+  'layers.setHosts',
+  'layers.clearHosts',
+  'layers.place',
+  'layers.rename',
+  'layers.setHeight',
+  'layers.setStyle',
+  'layers.move',
+  'layers.delete',
+  'layers.restore',
+  'recordings.createPair',
+  'unitRecord',
   'manuscriptDelete',
   'autoSegment',
   'createUntimed',
@@ -2428,6 +2675,22 @@ function clearTextInput(
 }
 
 export const desktopOperations = {
+  'metadata.varietyUses': spec<
+    'keep',
+    {
+      objectLanguages: LanguageSelection[];
+      workingLanguages: LanguageSelection[];
+      renames: VarietyRename[];
+    },
+    { uses: ReturnType<typeof layerVarietyUses>; basis: string }
+  >('keep', (input) => {
+    knownKeys(input, ['objectLanguages', 'workingLanguages', 'renames']);
+    return {
+      objectLanguages: configuredMembers(input.objectLanguages, true),
+      workingLanguages: configuredMembers(input.workingLanguages, true),
+      renames: varietyRenames(input.renames),
+    };
+  }),
   'metadata.languageUses': spec<
     'keep',
     {
@@ -2573,8 +2836,32 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {};
   }),
-  'layers.create': spec<'clear', LayerCreate & { operationId?: string }, Layer>(
-    'clear',
+  'layers.metadata.get': spec<'keep', { id: string }, LayerMetadataView>('keep', (input) => {
+    knownKeys(input, ['id']);
+    return { id: requiredString(input.id, 'id') };
+  }),
+  'layers.metadata.preview': spec<
+    'keep',
+    { id: string; patch: LayerMetadataPatch },
+    ReturnType<typeof previewLayerMetadata>
+  >('keep', (input) => {
+    knownKeys(input, ['id', 'patch']);
+    return { id: requiredString(input.id, 'id'), patch: checkLayerMetadataPatch(input.patch) };
+  }),
+  'layers.metadata.update': spec<'keep', LayerMetadataUpdate, LayerMetadataView>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['id', 'operationId', 'baseline', 'patch']);
+      return {
+        id: requiredString(input.id, 'id'),
+        operationId: requiredString(input.operationId, 'operationId'),
+        baseline: requiredString(input.baseline, 'baseline'),
+        patch: checkLayerMetadataPatch(input.patch),
+      };
+    },
+  ),
+  'layers.create': spec<'keep', LayerCreate & { operationId?: string }, Layer>(
+    'keep',
     checkLayerCreate,
   ),
   'layers.list': spec<'keep', { manuscriptId: string }, Layer[]>('keep', (input) => ({
@@ -2585,25 +2872,75 @@ export const desktopOperations = {
     return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
   }),
   'layers.previewHosts': spec<'keep', LayerHostsSet, LayerHostsPreview>('keep', checkLayerHostsSet),
-  'layers.setHosts': spec<'clear', LayerHostsSet, LayerLink[]>('clear', checkLayerHostsSet),
-  'layers.clearHosts': spec<'clear', LayerHostsClear, { layerId: string }>(
-    'clear',
-    checkLayerHostsClear,
+  'layers.setHosts': spec<'keep', LayerHostsSet & { operationId?: string }, LayerLink[]>(
+    'keep',
+    layerEdit(checkLayerHostsSet),
   ),
-  'layers.place': spec<'clear', LayerPlace, { layerId: string }>('clear', checkLayerPlace),
-  'layers.rename': spec<'clear', LayerRename, Layer>('clear', checkLayerRename),
-  'layers.setHeight': spec<'clear', LayerHeight, Layer>('clear', checkLayerHeight),
-  'layers.setStyle': spec<'clear', LayerStyle, Layer>('clear', checkLayerStyle),
-  'layers.move': spec<'clear', LayerMove, Layer>('clear', checkLayerMove),
-  'layers.delete': spec<'clear', LayerDelete, { id: string }>('clear', checkLayerDelete),
+  'layers.clearHosts': spec<
+    'keep',
+    LayerHostsClear & { operationId?: string },
+    { layerId: string }
+  >('keep', layerEdit(checkLayerHostsClear)),
+  'layers.place': spec<'keep', LayerPlace & { operationId?: string }, { layerId: string }>(
+    'keep',
+    layerEdit(checkLayerPlace),
+  ),
+  'layers.rename': spec<'keep', LayerRename & { operationId?: string }, Layer>(
+    'keep',
+    layerEdit(checkLayerRename),
+  ),
+  'layers.setHeight': spec<'keep', LayerHeight & { operationId?: string }, Layer>(
+    'keep',
+    layerEdit(checkLayerHeight),
+  ),
+  'layers.setStyle': spec<'keep', LayerStyle & { operationId?: string }, Layer>(
+    'keep',
+    layerEdit(checkLayerStyle),
+  ),
+  'layers.move': spec<'keep', LayerMove & { operationId?: string }, Layer>(
+    'keep',
+    layerEdit(checkLayerMove),
+  ),
+  'layers.delete': spec<'keep', LayerDelete & { operationId?: string }, { id: string }>(
+    'keep',
+    layerEdit(checkLayerDelete),
+  ),
   'layers.listDeleted': spec<'keep', Record<string, never>, DeletedLayer[]>('keep', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'layers.restore': spec<'clear', { id: string }, Layer>('clear', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
+  'layers.restore': spec<
+    'keep',
+    { id: string; operationId?: string; defaultConflict?: LayerDefaultRestore },
+    Layer
+  >('keep', (input) => {
+    knownKeys(input, ['id', 'defaultConflict', 'operationId']);
+    const base = { id: requiredString(input.id, 'id'), ...editOperationId(input) };
+    if (input.defaultConflict === undefined) return base;
+    const conflict = objectArg(input.defaultConflict);
+    knownKeys(conflict, ['choice', 'expectedId']);
+    if (conflict.choice !== 'keep' && conflict.choice !== 'replace')
+      throw new Error('layer default choice is invalid');
+    return {
+      ...base,
+      defaultConflict: {
+        choice: conflict.choice,
+        expectedId: requiredString(conflict.expectedId, 'expectedId'),
+      },
+    };
   }),
+  'units.record.get': spec<'keep', UnitRecordTarget, UnitRecord>('keep', (input) => {
+    knownKeys(input, ['unitId', 'textLayerId', 'includeForms']);
+    return {
+      ...unitRecordTarget(input),
+      ...(input.includeForms === undefined
+        ? {}
+        : {
+            includeForms: requiredFlag(input.includeForms, 'includeForms'),
+          }),
+    };
+  }),
+  'units.record.update': spec<'keep', UnitRecordUpdate, UnitRecord>('keep', checkUnitRecordUpdate),
   'units.setSkipProcessing': spec<
     'keep',
     { unitId: string; skip: boolean; operationId?: string },
@@ -2807,9 +3144,14 @@ export const desktopOperations = {
     ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
   })),
 
-  'recordings.createPair': spec<'clear', RecordingPairInput, RecordingPair>('clear', (input) => {
-    knownKeys(input, ['hostLayerId', 'kind', 'audioName', 'textName']);
+  'recordings.createPair': spec<
+    'keep',
+    RecordingPairInput & { operationId?: string },
+    RecordingPair
+  >('keep', (input) => {
+    knownKeys(input, ['hostLayerId', 'kind', 'audioName', 'textName', 'operationId']);
     return {
+      ...editOperationId(input),
       hostLayerId: requiredString(input.hostLayerId, 'hostLayerId'),
       kind: recordingKind(input.kind),
       audioName: stringMap(input.audioName, 'audioName'),
@@ -3392,6 +3734,7 @@ export const desktopOperations = {
   'units.split': spec<
     'keep',
     {
+      recordChoices?: SplitRecordChoice[];
       assetAllocations?: AssetAllocation[];
       clearAlignment?: boolean;
       childSplitIndex?: number;
@@ -3409,6 +3752,7 @@ export const desktopOperations = {
   'units.merge': spec<
     'keep',
     {
+      recordChoices?: MergeRecordChoice[];
       assetAllocations?: AssetAllocation[];
       textOverrides?: { layerId: string; text: string }[];
       unitIds?: string[];
@@ -3428,6 +3772,7 @@ export const desktopOperations = {
     'keep',
     { unitIds?: string[]; keepId: string; removeId: string; discardAudioIds?: string[] },
     {
+      recordConflicts?: MergeRecordConflict[];
       assetUses?: UnitAssetUse[];
       unitIds?: string[];
       keepId: string;

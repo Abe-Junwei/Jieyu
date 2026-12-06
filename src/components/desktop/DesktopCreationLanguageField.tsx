@@ -18,6 +18,7 @@ export function DesktopCreationLanguageField({
   withVarieties = false,
   onChange,
   onRegister,
+  onRenameVariety,
 }: {
   host: DesktopReadHost;
   label: string;
@@ -28,6 +29,9 @@ export function DesktopCreationLanguageField({
   withVarieties?: boolean;
   onChange: (next: SelectedCreationLanguage[]) => void;
   onRegister?: () => void;
+  onRenameVariety?:
+    | ((languageId: string, kind: (typeof varietyKinds)[number], from: string, to: string) => void)
+    | undefined;
 }) {
   const locale = useLocale();
   const id = useId();
@@ -152,6 +156,11 @@ export function DesktopCreationLanguageField({
             <DesktopCreationVarieties
               row={row}
               disabled={disabled}
+              onRename={
+                onRenameVariety
+                  ? (kind, from, to) => onRenameVariety(row.language.draftId, kind, from, to)
+                  : undefined
+              }
               onChange={(next) =>
                 onChange(selected.map((value, at) => (at === index ? next : value)))
               }

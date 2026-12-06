@@ -1,3 +1,8 @@
+import { editDigest } from './editReceipts';
+import { layerVarietyUses } from './layerVarietyRename';
+import { captureLayerChange, layerManuscript } from './layerHistory';
+import { previewLayerMetadata, readLayerMetadata, updateLayerMetadata } from './layerMetadata';
+import { readUnitRecord, updateUnitRecord } from './unitRecords';
 import { searchAssetTargets, readAssetUses } from './projectAssetAssociations';
 import { purgeProjectAsset, previewAssetPurge } from './projectAssetPurge';
 import {
@@ -27,7 +32,12 @@ import type { MetadataUpdate } from './projectMetadata';
 import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
 import { updateMetadata } from './projectMetadata';
 import { readSessionHistory, replaySessionHistory } from './historyCommands';
-import { withHistoryTransaction, historyInTransaction, clearHistory } from './sessionHistory';
+import {
+  withHistoryTransaction,
+  historyInTransaction,
+  clearHistory,
+  historyHoldsIds,
+} from './sessionHistory';
 import { createConfiguredManuscript } from './projectCreation';
 import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
@@ -113,6 +123,7 @@ import { clearLayerHosts, placeLayer, previewLayerHosts, setLayerHosts } from '.
 import { createLayer, listLayerLinks, listLayers } from './layers';
 import {
   deleteLayer,
+  purgeDeletedLayer,
   listDeletedLayers,
   moveLayer,
   renameLayer,
@@ -317,6 +328,18 @@ const EDIT_METHODS = {
   projectMetadata: 'project.metadata.update',
   manuscriptMetadata: 'manuscripts.metadata.update',
   layerCreate: 'layers.create',
+  layerMetadata: 'layers.metadata.update',
+  'layers.setHosts': 'layers.setHosts',
+  'layers.clearHosts': 'layers.clearHosts',
+  'layers.place': 'layers.place',
+  'layers.rename': 'layers.rename',
+  'layers.setHeight': 'layers.setHeight',
+  'layers.setStyle': 'layers.setStyle',
+  'layers.move': 'layers.move',
+  'layers.delete': 'layers.delete',
+  'layers.restore': 'layers.restore',
+  'recordings.createPair': 'recordings.createPair',
+  unitRecord: 'units.record.update',
   annotationImport: 'exchange.importFile',
   historyUndo: 'history.undo',
   historyRedo: 'history.redo',
@@ -338,6 +361,39 @@ const EDIT_METHODS = {
   detachMedia: 'manuscripts.detachMedia',
   attachMedia: 'manuscripts.attachMedia',
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
+
+function recordLayerChange<T>(
+  ctx: ContractCtx,
+  manuscriptId: string,
+  operation: () => T,
+  migration?: string[],
+): T {
+  const done = captureLayerChange(ctx.db, manuscriptId, operation, migration);
+  if (done.undo.changes.length > 0)
+    rememberSessionEdit(ctx.sessionId, { kind: 'layer', undo: done.undo });
+  return done.value;
+}
+
+function layerEditReceipt<T>(
+  ctx: ContractCtx,
+  kind: EditReceiptKind,
+  input: { operationId?: string },
+  layerId: string,
+  operation: () => T,
+  migration?: string[],
+): T {
+  const manuscriptId = layerManuscript(ctx.db, layerId);
+  return withEditReceipt(
+    ctx.db,
+    {
+      operationId: input.operationId,
+      kind,
+      payload: { ...input },
+      manuscriptId: () => manuscriptId,
+    },
+    () => recordLayerChange(ctx, manuscriptId, operation, migration),
+  );
+}
 
 const operationHandlers = {
   'assets.previewPurge': {
@@ -434,6 +490,15 @@ const operationHandlers = {
       unlinkProjectAsset(ctx.db, ctx.sessionId, input),
   },
 
+  'metadata.varietyUses': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['metadata.varietyUses']['check']>,
+    ) => {
+      const uses = layerVarietyUses(ctx.db, input, input.renames);
+      return { uses, basis: editDigest('varietyUses', { uses }) };
+    },
+  },
   'metadata.languageUses': {
     run: (
       ctx: ContractCtx,
@@ -483,6 +548,34 @@ const operationHandlers = {
   'project.location': {
     run: (ctx: ContractCtx) => ctx.folder,
   },
+  'layers.metadata.get': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.metadata.get']['check']>) =>
+      readLayerMetadata(ctx.db, input.id),
+  },
+  'layers.metadata.preview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['layers.metadata.preview']['check']>,
+    ) => previewLayerMetadata(ctx.db, input.id, input.patch),
+  },
+  'layers.metadata.update': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['layers.metadata.update']['check']>,
+    ) => {
+      const manuscriptId = layerManuscript(ctx.db, input.id);
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'layerMetadata',
+          payload: { ...input },
+          manuscriptId: () => manuscriptId,
+        },
+        () => recordLayerChange(ctx, manuscriptId, () => updateLayerMetadata(ctx.db, input)),
+      );
+    },
+  },
   'layers.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.create']['check']>) =>
       withEditReceipt(
@@ -493,7 +586,7 @@ const operationHandlers = {
           payload: { ...input },
           manuscriptId: () => input.manuscriptId,
         },
-        () => createLayer(ctx.db, input),
+        () => recordLayerChange(ctx, input.manuscriptId, () => createLayer(ctx.db, input)),
       ),
   },
   'layers.list': {
@@ -510,46 +603,79 @@ const operationHandlers = {
   },
   'layers.setHosts': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.setHosts']['check']>) =>
-      setLayerHosts(ctx.db, input),
+      layerEditReceipt(ctx, 'layers.setHosts', input, input.layerId, () =>
+        setLayerHosts(ctx.db, input),
+      ),
   },
   'layers.clearHosts': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.clearHosts']['check']>) => {
-      clearLayerHosts(ctx.db, input);
-      return { layerId: input.layerId };
+      return layerEditReceipt(ctx, 'layers.clearHosts', input, input.layerId, () => {
+        clearLayerHosts(ctx.db, input);
+        return { layerId: input.layerId };
+      });
     },
   },
   'layers.place': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.place']['check']>) => {
-      placeLayer(ctx.db, input);
-      return { layerId: input.layerId };
+      return layerEditReceipt(ctx, 'layers.place', input, input.layerId, () => {
+        placeLayer(ctx.db, input);
+        return { layerId: input.layerId };
+      });
     },
   },
   'layers.rename': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.rename']['check']>) =>
-      renameLayer(ctx.db, input),
+      layerEditReceipt(ctx, 'layers.rename', input, input.id, () => renameLayer(ctx.db, input)),
   },
   'layers.setHeight': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.setHeight']['check']>) =>
-      setLayerHeight(ctx.db, input),
+      layerEditReceipt(ctx, 'layers.setHeight', input, input.id, () =>
+        setLayerHeight(ctx.db, input),
+      ),
   },
   'layers.setStyle': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.setStyle']['check']>) =>
-      setLayerStyle(ctx.db, input),
+      layerEditReceipt(ctx, 'layers.setStyle', input, input.id, () => setLayerStyle(ctx.db, input)),
   },
   'layers.move': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.move']['check']>) =>
-      moveLayer(ctx.db, input),
+      layerEditReceipt(ctx, 'layers.move', input, input.id, () => moveLayer(ctx.db, input)),
   },
   'layers.delete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.delete']['check']>) =>
-      deleteLayer(ctx.db, input),
+      input.mode === 'purge'
+        ? withEditReceipt(
+            ctx.db,
+            {
+              operationId: input.operationId,
+              kind: 'layers.delete',
+              payload: { ...input },
+              manuscriptId: () => null,
+            },
+            () =>
+              purgeDeletedLayer(ctx.db, input.id, (id, held) =>
+                historyHoldsIds(ctx.sessionId, manuscriptScope(id), held),
+              ),
+          )
+        : layerEditReceipt(
+            ctx,
+            'layers.delete',
+            input,
+            input.id,
+            () => deleteLayer(ctx.db, input),
+            input.mode === 'migrate' && input.targetLayerId !== undefined
+              ? [input.id, input.targetLayerId]
+              : undefined,
+          ),
   },
   'layers.listDeleted': {
     run: (ctx: ContractCtx) => listDeletedLayers(ctx.db),
   },
   'layers.restore': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.restore']['check']>) =>
-      restoreLayer(ctx.db, input.id),
+      layerEditReceipt(ctx, 'layers.restore', input, input.id, () =>
+        restoreLayer(ctx.db, input.id, input.defaultConflict),
+      ),
   },
   'catalog.ensureProjectDefinition': {
     run: (
@@ -1740,6 +1866,28 @@ const operationHandlers = {
       mergeAnalysisNodes(ctx.db, input),
   },
   ...desktopExchangeHandlers,
+  'units.record.get': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.record.get']['check']>) =>
+      readUnitRecord(ctx.db, input),
+  },
+  'units.record.update': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.record.update']['check']>) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'unitRecord',
+          payload: { ...input },
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitId),
+        },
+        () => {
+          const updated = updateUnitRecord(ctx.db, input);
+          if (updated.undo !== null)
+            rememberSessionEdit(ctx.sessionId, { kind: 'unitRecord', undo: updated.undo });
+          return updated.value;
+        },
+      ),
+  },
   'units.setSkipProcessing': {
     run: (
       ctx: ContractCtx,
@@ -1881,7 +2029,10 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['recordings.createPair']['check']>,
-    ) => createRecordingPair(ctx.db, input),
+    ) =>
+      layerEditReceipt(ctx, 'recordings.createPair', input, input.hostLayerId, () =>
+        createRecordingPair(ctx.db, input),
+      ),
   },
   'recordings.attach': {
     run: async (

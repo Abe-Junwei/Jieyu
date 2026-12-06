@@ -285,7 +285,7 @@ function eligible(
   content: 'transcription' | 'translation',
   hostId: string,
 ): boolean | null {
-  if (layer.deleted_at !== null || layer.modality !== 'text' || layer.content_type !== content) {
+  if (layer.deleted_at !== null || layer.modality === 'audio' || layer.content_type !== content) {
     return null;
   }
   if (layer.id === hostId) return layer.tier_type === 'time-aligned' ? true : null;

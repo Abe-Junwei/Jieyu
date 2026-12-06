@@ -159,7 +159,8 @@ export function useDesktopTranscriptionSplitController(input: {
           (row) => row.body !== '' || (row.draft !== null && row.draft !== ''),
         ) ||
         plan.source !== '' ||
-        (preview?.assetUses?.length ?? 0) > 0
+        (preview?.assetUses?.length ?? 0) > 0 ||
+        (preview?.recordFields?.length ?? 0) > 0
       ) {
         if (!preview) throw new Error('split preview missing');
         const source = preview.layers.find((row) => row.layerId === plan.textLayerId)?.body ?? '';
@@ -273,6 +274,7 @@ export function useDesktopTranscriptionSplitController(input: {
     scopeKey,
     offer,
     dismiss: () => setOffer(null),
+    refreshOffer: setOffer,
     desktopCall: input.desktopCall,
     onCommitted: () => input.onCommitted?.(),
     reload: input.reload,

@@ -41,7 +41,7 @@ export function untimedInsertPreview(
     { manuscript_id: string; tier_type: string; modality: string } | undefined;
   if (
     !layer ||
-    layer.modality !== 'text' ||
+    layer.modality === 'audio' ||
     !['time-aligned', 'time-subdivision'].includes(layer.tier_type)
   )
     throw new Error('layer cannot create untimed units');

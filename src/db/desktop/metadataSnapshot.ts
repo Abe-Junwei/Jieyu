@@ -1,3 +1,4 @@
+import { assertLayerVarietyReferences } from './projectIntegrity';
 import type Database from 'better-sqlite3';
 import { readStringMap } from './stringMap';
 import { listDefinitions, writeRequiredFieldValues } from './customFields';
@@ -154,6 +155,7 @@ export function writeMetadataSnapshot(
     target.id,
     target,
   );
+  if (target.kind === 'project') assertLayerVarietyReferences(db);
   db.prepare('DELETE FROM custom_field_values WHERE target_type=? AND target_id=?').run(
     target.kind,
     target.id,

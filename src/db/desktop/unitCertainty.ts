@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3';
 import { readUnitTextBody, resolveUnitTextContext } from './unitTextLayers';
 import { readStoredUnit, type UnitSelfCertainty } from './units';
 import { textAudioCount } from './unitTextAudios';
-import { hasUnitTextNotes } from './unitTextLayers';
+import { hasUnitTextMetadata } from './unitTextLayers';
 type SqliteDatabase = InstanceType<typeof Database>;
 interface Cell {
   body: string;
@@ -57,7 +57,7 @@ function write(db: SqliteDatabase, cell: Cell, textLayerId: string): void {
       cell.textId === null &&
       existing.body === '' &&
       textAudioCount(db, existing.id) === 0 &&
-      !hasUnitTextNotes(db, existing.id)
+      !hasUnitTextMetadata(db, existing.id)
     )
       db.prepare('DELETE FROM unit_texts WHERE id = ?').run(existing.id);
   }
@@ -75,7 +75,7 @@ export function setUnitCertainty(
         cell.body === '' &&
         cell.textId !== null &&
         textAudioCount(db, cell.textId) === 0 &&
-        !hasUnitTextNotes(db, cell.textId)
+        !hasUnitTextMetadata(db, cell.textId)
           ? null
           : (cell.textId ?? (input.value === null ? null : randomUUID())),
       value: input.value,

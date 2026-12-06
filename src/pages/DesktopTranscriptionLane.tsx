@@ -37,7 +37,7 @@ import { t, tf, type Locale } from '../i18n';
 import { getTranscriptionPlaybackClockSnapshot } from '../hooks/transcription/transcriptionPlaybackClock';
 import { useToast } from '../contexts/ToastContext';
 import { DesktopTranscriptionEdgeChrome } from './DesktopTranscriptionEdgeChrome';
-import { segmentMenuActions } from './desktopTranscriptionSegmentMenu';
+import { segmentMenuActions, type SegmentMenuCallbacks } from './desktopTranscriptionSegmentMenu';
 import {
   laneDuration,
   newSegmentPreviewFrame,
@@ -80,7 +80,7 @@ export type WaveCreate = (
   event: ReactPointerEvent<HTMLElement>,
   msAt: (clientX: number) => number,
 ) => void;
-export function DesktopTranscriptionLane(props: {
+export function DesktopTranscriptionLane(props: SegmentMenuCallbacks & {
   locale: Locale;
   alignmentPreview?: AlignmentDraft | undefined;
   sessionId: string | null;
@@ -127,12 +127,6 @@ export function DesktopTranscriptionLane(props: {
   /** Right-click on a waveform segment overlay (the highlighted body sits above the region). */
   onWaveSegmentMenu: (unitId: string, x: number, y: number) => void;
   segmentMenuRef?: RefObject<ReturnType<typeof useDesktopTranscriptionEdgeController>['openMenu'] | null>; paired?: boolean; pairedStatusHost?: HTMLDivElement | null;
-  onSplit?: (unitId: string, time?: number) => void;
-  splitDisabledReason?: (unitId: string, time?: number) => string | undefined;
-  canMerge?: (unitId: string) => boolean;
-  onMerge?: (unitId: string) => void;
-  onAssignTime?: (unitId: string) => void;
-  onClearTime?: (unitId: string) => void;
   /** Runs `go` once the open body draft is saved or dropped (the leave guard). */
   onLeave: (go: () => void) => void;
   /** Layer id of an open recording. Folding it away must ask first. */

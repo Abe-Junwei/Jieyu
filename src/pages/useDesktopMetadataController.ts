@@ -1,6 +1,7 @@
+import { useDesktopVarietyDraft } from './useDesktopVarietyDraft';
 import { validDesktopFields } from './desktopCustomFieldDraft';
 import { useEffect, useRef, useState } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { useDesktopMetadataClose } from './useDesktopMetadataClose';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import {
   createDesktopClient,
@@ -58,6 +59,7 @@ export function useDesktopMetadataController(
       : client.getManuscriptMetadata(sessionId, id);
   const adopt = (next: MetadataSnapshot, entries: CreationCatalogLanguage[]) => {
     setSnapshot(next);
+    varieties.reset();
     setName(dashboardTitle(next.title, locale));
     setLists(metadataLists(next, entries));
     setFieldValues(next.fieldValues);
@@ -109,36 +111,25 @@ export function useDesktopMetadataController(
     // This component is keyed by session and object; drafts do not reset on parent refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const languageFields = existingCreationFields(name, lists, catalog);
   const dirty =
     snapshot !== null &&
     (name !== dashboardTitle(snapshot.title, locale) ||
-      JSON.stringify(existingCreationFields(name, lists, catalog).objectLanguages) !==
-        JSON.stringify(snapshot.objectLanguages) ||
-      JSON.stringify(existingCreationFields(name, lists, catalog).workingLanguages) !==
+      JSON.stringify(languageFields.objectLanguages) !== JSON.stringify(snapshot.objectLanguages) ||
+      JSON.stringify(languageFields.workingLanguages) !==
         JSON.stringify(snapshot.workingLanguages) ||
       JSON.stringify(fieldValues) !== JSON.stringify(snapshot.fieldValues));
-  const blocker = useBlocker(dirty || busy || unknown);
-  useEffect(() => {
-    if (blocker.state === 'blocked' && !unknown) setLeaving(true);
-  }, [blocker.state, unknown]);
-  useEffect(() => {
-    const unload = (event: BeforeUnloadEvent) => {
-      if (!dirty && !busy && !unknown) return;
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', unload);
-    const stop = host.onTextClose?.((token) => {
-      if (dirty || busy || unknown) {
-        if (!unknown) setLeaving(true);
-        host.reportTextClose?.('stay', token);
-      } else host.reportTextClose?.('saved', token);
-    });
-    return () => {
-      window.removeEventListener('beforeunload', unload);
-      stop?.();
-    };
-  }, [dirty, busy, unknown, host]);
+  const varieties = useDesktopVarietyDraft({
+    desktopCall: host.desktopCall,
+    sessionId,
+    kind,
+    snapshot,
+    dirty,
+    lists,
+    setLists,
+    languageFields,
+  });
+  const blocker = useDesktopMetadataClose(host, dirty, busy, unknown, setLeaving);
   const complete = async () => {
     const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
     if (!current()) return;
@@ -150,7 +141,7 @@ export function useDesktopMetadataController(
     );
   };
   const save = async () => {
-    if (!snapshot || pending.current || unknown || conflict) return;
+    if (!snapshot || pending.current || unknown || conflict || varieties.varietyBlocked) return;
     setValidationAttempt((value) => value + 1);
     if (!dirty) {
       onClose();
@@ -176,7 +167,8 @@ export function useDesktopMetadataController(
       id,
       expectedRevision: snapshot.revision,
       patch: {
-        ...existingCreationFields(name, lists, catalog),
+        ...languageFields,
+        ...varieties.patch,
         title: { [titleKey]: name.trim().normalize('NFC') },
         fieldValues: {
           ...Object.fromEntries(Object.keys(snapshot.fieldValues).map((key) => [key, null])),
@@ -195,6 +187,7 @@ export function useDesktopMetadataController(
       if (current()) await complete();
     } catch (error) {
       if (!current()) return;
+      varieties.invalidate();
       if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {
         setLeaving(false);
         clearToast();
@@ -257,6 +250,9 @@ export function useDesktopMetadataController(
     }
   };
   return {
+    varietyUses: varieties.varietyUses,
+    varietyBlocked: varieties.varietyBlocked,
+    renameVariety: varieties.renameVariety,
     validationAttempt,
     snapshot,
     location,

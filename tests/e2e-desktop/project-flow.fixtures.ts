@@ -241,6 +241,29 @@ export async function expandContextPane(page: Page) {
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
+async function expandInterlocutorMenu(page: Page, name: RegExp, depth: number) {
+  const item = page.getByRole('menuitem', { name });
+  await item.press('ArrowRight');
+  await expect(item).toHaveAttribute('aria-expanded', 'true', { timeout: 5_000 });
+  await expect(
+    page.getByRole('menu').nth(depth + 1).locator('button:not(:disabled)').first(),
+  ).toBeFocused({ timeout: 5_000 });
+}
+
+export async function openInterlocutorRole(page: Page, role: 'speaker' | 'addressee') {
+  await expandInterlocutorMenu(page, /^(Interlocutor|会话人)$/, 0);
+  await expandInterlocutorMenu(
+    page,
+    role === 'speaker' ? /^(Speaker|说话人)$/ : /^(Addressee|受话人)$/,
+    1,
+  );
+}
+
+export async function openInterlocutorAssignment(page: Page, role: 'speaker' | 'addressee') {
+  await openInterlocutorRole(page, role);
+  await expandInterlocutorMenu(page, /^(Assign|指派)$/, 2);
+}
+
 export async function openLayerHeaderMenu(page: Page, name?: RegExp) {
   // Settle the shell layout before right-click; its pointerdown auto-collapse can move the target.
   const pane = page.locator('.app-left-rail-pane-toggle');

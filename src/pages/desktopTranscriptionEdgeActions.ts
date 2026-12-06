@@ -1,3 +1,4 @@
+import { readCardFormSelection, type FormTextSelection } from '../utils/desktopFormTextSelection';
 import { viewFailure } from './desktopTranscriptionViewHost';
 import { contextTargetIds } from './desktopTranscriptionMenuContext';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -132,6 +133,8 @@ export interface EdgeUi {
     audio?: boolean;
     canClearText?: boolean;
     splitTime?: number;
+    formSelection?: FormTextSelection;
+    formMenuAnchor?: HTMLElement;
   } | null;
   deletePrompt: {
     unitIds: string[];
@@ -154,7 +157,13 @@ export const EMPTY_EDGE_UI: EdgeUi = {
   stale: null,
 };
 
-type MenuEvent = { preventDefault(): void; clientX: number; clientY: number };
+type MenuEvent = {
+  preventDefault(): void;
+  clientX: number;
+  clientY: number;
+  target?: EventTarget | null;
+  currentTarget?: EventTarget | null;
+};
 
 /** The edge controller's actions. They read the latest input and UI through refs. */
 export function createEdgeActions(ctx: {
@@ -263,10 +272,20 @@ export function createEdgeActions(ctx: {
   async function dropStale() {
     const stale = uiRef.current.stale;
     const current = call();
-    if (!stale || !current || stale.sessionId !== live.current.sessionId || stale.manuscriptId !== live.current.manuscriptId) return;
+    if (
+      !stale ||
+      !current ||
+      stale.sessionId !== live.current.sessionId ||
+      stale.manuscriptId !== live.current.manuscriptId
+    )
+      return;
     try {
       await dropEdgeStack(current, stale.manuscriptId, stale.action);
-      if (stale.sessionId !== live.current.sessionId || stale.manuscriptId !== live.current.manuscriptId) return;
+      if (
+        stale.sessionId !== live.current.sessionId ||
+        stale.manuscriptId !== live.current.manuscriptId
+      )
+        return;
       setUi((state) => ({ ...state, stale: null }));
       await live.current.reload();
     } catch {
@@ -568,9 +587,12 @@ export function createEdgeActions(ctx: {
       paired = false,
     ) {
       event.preventDefault();
+      const formSelection = readCardFormSelection(event.target, event.currentTarget);
+      const formMenuAnchor = event.currentTarget;
       const selected = contextTargetIds(unitId, live.current.selectedUnitIds);
       const targets = segmentMenuTargets(unitId, selected, menuIds(unitId));
-      if (!live.current.selectedUnitIds.includes(unitId)) live.current.selectContextUnit?.(unitId, !paired);
+      if (!live.current.selectedUnitIds.includes(unitId))
+        live.current.selectContextUnit?.(unitId, !paired);
       setUi((current) => ({
         ...current,
         menu: {
@@ -580,6 +602,8 @@ export function createEdgeActions(ctx: {
           canLink: !paired && sharedEdge(rowOf(unitId), unitId) !== null,
           paired,
           splitTime: (live.current.playheadMs() ?? 0) / 1000,
+          ...(formSelection === undefined ? {} : { formSelection }),
+          ...(formMenuAnchor instanceof HTMLElement ? { formMenuAnchor } : {}),
           audio:
             live.current.createRoute?.layers.find((layer) => layer.id === layerId)?.modality ===
             'audio',

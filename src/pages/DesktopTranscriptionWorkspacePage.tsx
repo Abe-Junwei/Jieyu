@@ -1,4 +1,3 @@
-import { DesktopUnitAssetLink } from './DesktopAssetTargetRoute';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
 import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
 import { DesktopWavePreferences } from './DesktopWavePreferences';
@@ -21,7 +20,7 @@ import { featureFlags } from '../ai/config/featureFlags';
 import { speakerMenuProps } from './desktopSpeakerLanes';
 import { DesktopTranscriptionFeedback } from './DesktopTranscriptionFeedback';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { DesktopTranscriptionOralTools } from './DesktopTranscriptionOralTools';
 import { ToastProvider } from '../contexts/ToastContext';
 import { readDesktopProjectHost } from '../desktop/projectReadHost';
@@ -81,6 +80,11 @@ function DesktopTranscriptionWorkspace() {
   const [followHost, setFollowHost] = useState<HTMLSpanElement | null>(null),
     [pairedStatusHost, setPairedStatusHost] = useState<HTMLDivElement | null>(null);
   const locale = useLocale();
+  const navigate = useNavigate();
+  const associateAsset = featureFlags.desktopProjectAssetsV1Enabled
+    ? (unitId: string) =>
+        void navigate(`/?assetTarget=unit&assetTargetId=${encodeURIComponent(unitId)}`)
+    : undefined;
   const filter = useDesktopSegmentFilterController(readDesktopProjectHost());
   const host = filter.host;
   const tierRef = useRef<HTMLDivElement | null>(null);
@@ -197,7 +201,7 @@ function DesktopTranscriptionWorkspace() {
       ...(viewModel?.layers ?? [])
         .filter(
           (layer) =>
-            layer.modality === 'text' &&
+            layer.modality !== 'audio' &&
             ['time-aligned', 'time-subdivision'].includes(layer.tierType),
         )
         .flatMap((layer) =>
@@ -328,6 +332,7 @@ function DesktopTranscriptionWorkspace() {
     links: read.model?.links,
     currentLayerId: read.model?.layerId ?? null,
     refresh: () => read.refresh(),
+    beforeMetadata: (open) => oral.leave(() => draft.leave(open)),
     onLayerMoved: (layerId, hostIds) => {
       layerView.reveal(hostIds);
       const manuscriptId = read.model?.manuscriptId;
@@ -377,6 +382,8 @@ function DesktopTranscriptionWorkspace() {
   const [layerRequest, setLayerRequest] = useState<LayerListRequest | null>(null);
   const layerRequestNonce = useRef(0);
   const runLayerCommand = (layerId: string, command: LayerCommandId) => {
+    if (command === 'metadata')
+      return filter.leaveRef.current(() => layerActions.editMetadata(layerId));
     if (command === 'up' || command === 'down') {
       layerActions.move(layerId, command);
       return;
@@ -468,8 +475,6 @@ function DesktopTranscriptionWorkspace() {
       ) : null}
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main">
-          {featureFlags.desktopProjectAssetsV1Enabled &&
-            selection.selectedUnitId && <DesktopUnitAssetLink unitId={selection.selectedUnitId} />}
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           {hasAudio ? (
@@ -677,6 +682,7 @@ function DesktopTranscriptionWorkspace() {
                   : {})}
                 waveStage={waveStage}
                 segmentMenuRef={segmentMenuRef}
+                onAssociateAsset={associateAsset}
                 paired={paired}
                 pairedStatusHost={pairedStatusHost}
                 onWaveSegmentMenu={(unitId, x, y) => openWaveRegionMenu.current(unitId, x, y)}

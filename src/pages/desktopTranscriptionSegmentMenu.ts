@@ -1,18 +1,23 @@
+export interface SegmentMenuCallbacks {
+  onSplit?: (unitId: string, time?: number) => void;
+  splitDisabledReason?: (unitId: string, time?: number) => string | undefined;
+  canMerge?: (unitId: string) => boolean;
+  onMerge?: (unitId: string) => void;
+  onAssignTime?: (unitId: string) => void;
+  onClearTime?: (unitId: string) => void;
+  onAssociateAsset?: ((unitId: string) => void) | undefined;
+}
+
 /** Split and merge items for the segment menu. A sub-segment cannot merge. */
 export function segmentMenuActions(
   menu: { unitId: string; sub?: true; splitTime?: number } | null,
   closeMenu: () => void,
-  props: {
-    onSplit?: (unitId: string, time?: number) => void;
-    splitDisabledReason?: (unitId: string, time?: number) => string | undefined;
-    canMerge?: (unitId: string) => boolean;
-    onMerge?: (unitId: string) => void;
-    onAssignTime?: (unitId: string) => void;
-    onClearTime?: (unitId: string) => void;
+  props: SegmentMenuCallbacks & {
     hasAudio?: boolean;
     units?: readonly { id: string; timed?: boolean }[];
   },
 ): {
+  onAskAssociateAsset?: () => void;
   onAskSplit?: () => void;
   splitDisabledReason?: string | undefined;
   canMerge?: boolean;
@@ -21,6 +26,10 @@ export function segmentMenuActions(
   onAskClearTime?: () => void;
 } {
   const unitId = menu?.unitId;
+  const associate =
+    unitId && props.onAssociateAsset
+      ? { onAskAssociateAsset: () => props.onAssociateAsset?.(unitId) }
+      : {};
   const split =
     props.onSplit === undefined || menu?.sub === true
       ? {}
@@ -56,9 +65,11 @@ export function segmentMenuActions(
             props.onAssignTime?.(unitId);
           },
         };
-  if (props.onMerge === undefined || menu?.sub === true) return { ...split, ...assign, ...clear };
+  if (props.onMerge === undefined || menu?.sub === true)
+    return { ...associate, ...split, ...assign, ...clear };
   const allowed = unitId !== undefined && menu?.sub !== true && props.canMerge?.(unitId) === true;
   return {
+    ...associate,
     ...split,
     ...assign,
     ...clear,

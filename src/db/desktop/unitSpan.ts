@@ -13,6 +13,7 @@ import {
 type SqliteDatabase = InstanceType<typeof Database>;
 
 interface UnitRow {
+  addressee: string | null;
   id: string;
   layer_id: string;
   speaker_id: string | null;
@@ -30,6 +31,10 @@ interface UnitRow {
 }
 
 interface TextRow {
+  ungrammatical: 1 | 2 | null;
+  form_ranges_json: string;
+  actual_form: string | null;
+  target_form: string | null;
   self_certainty: string | null;
   id: string;
   layer_id: string;
@@ -189,7 +194,7 @@ export function readRemovedUnit(
     .prepare(
       `SELECT id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
               sort_order, created_at, updated_at, analysis_graph_json,
-              analysis_generation, graph_fingerprint
+              analysis_generation, graph_fingerprint, addressee
        FROM units WHERE id = ?`,
     )
     .get(unitId) as UnitRow | undefined;
@@ -205,7 +210,7 @@ export function readRemovedUnit(
     unit,
     texts: db
       .prepare(
-        `SELECT id, layer_id, role, body, provenance_json, self_certainty, updated_at
+        `SELECT id, layer_id, role, body, provenance_json, self_certainty, updated_at, ungrammatical, actual_form, target_form, form_ranges_json
          FROM unit_texts WHERE unit_id = ?`,
       )
       .all(unitId) as TextRow[],
@@ -272,8 +277,8 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
       sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
-      graph_fingerprint
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      graph_fingerprint, addressee
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     unit.id,
     unit.layer_id,
@@ -289,11 +294,13 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
     unit.analysis_graph_json,
     unit.analysis_generation,
     unit.graph_fingerprint,
+    unit.addressee,
   );
   const insertText = db.prepare(
     `INSERT INTO unit_texts (
-       id, unit_id, layer_id, role, body, provenance_json, self_certainty, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       id, unit_id, layer_id, role, body, provenance_json, self_certainty, updated_at,
+       ungrammatical, actual_form, target_form, form_ranges_json
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const row of removed.texts) {
     assertUnitTextRoleFree(db, unit.id, row.role, row.layer_id);
@@ -306,6 +313,10 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
       row.provenance_json,
       row.self_certainty,
       row.updated_at,
+      row.ungrammatical,
+      row.actual_form,
+      row.target_form,
+      row.form_ranges_json,
     );
   }
   for (const row of removed.audios) {

@@ -434,6 +434,7 @@
         "app.workspace.assets",
         "app.assets.import",
         "app.assets.selectExisting",
+        "app.assets.associate",
         "app.assets.reconnect",
         "app.assets.life.delete",
         "app.assets.life.restore",
