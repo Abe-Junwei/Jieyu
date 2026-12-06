@@ -63,3 +63,4 @@ source_of_truth: desktop-layer-metadata-records-spec
 
 - [`segment-badges-parity.spec.ts`](../../../../tests/e2e-desktop/segment-badges-parity.spec.ts) 使用同一文稿中的同一句段。时间轴先证明备注和确信度徽标收起，再从菜单读备注、修改确信度、查看角色和合法性、打开形式对照。随后在对读用键盘编辑另一形式，检查焦点返回。解除录音关联后，在纯文本中复查标签、徽标、正文和已保存的形式对照。
 - 本地隐藏 Electron 定向验证通过。开关开启时，中英文跨视图回归和层记录用例各 2 条通过。开关关闭时，中英文层记录用例 2 条通过。
+- 在交付分支运行 `JIEYU_DESKTOP_HIDE_WINDOW=1 VITE_DESKTOP_LAYER_RECORDS_ENABLED=true npm run test:e2e:desktop-project -- --grep 'shared segment badges'`，中英文各 1 条通过。Playwright 将截图写入本地 `test-results/`。句段资料入口的截图命令和 Pixso 节点见 [PR #735 的 UI 精稿对照](https://github.com/Abe-Junwei/Jieyu/pull/735)。
