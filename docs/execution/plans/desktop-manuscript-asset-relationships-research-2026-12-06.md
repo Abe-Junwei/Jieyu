@@ -9,6 +9,8 @@ source_of_truth: execution-plan
 
 # 解语项目素材的使用流程改进方案
 
+本篇保留调研与产品方向。逐项确认后的落位、精稿对照和验收见[桌面项目素材使用实施规格](../specs/desktop-project-material-use/requirements.md)。
+
 调研与产品澄清日期 2026-12-06。首页保留「转写稿」和「项目资料」两个集合。排序、网格、回收及文件夹的讨论沿用[项目内容组织调研](./desktop-project-content-organization-research-2026-12-06.md)。
 
 ## 产品规则
