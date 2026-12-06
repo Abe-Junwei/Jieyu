@@ -393,6 +393,30 @@
           "anchor": "recycle-backups"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-06-project-assets-default-on-guide",
+      "sequence": 12,
+      "version": "1.1.0",
+      "date": "2026-12-06",
+      "changes": [
+        {
+          "id": "project-assets-default-on",
+          "kind": "improved",
+          "title": "当前桌面构建默认显示「项目资料」",
+          "summary": "项目资料入口在当前桌面构建里默认显示，不再只写给试用构建。这次安装看不到该入口时，本页步骤不适用。",
+          "articleId": "project-assets",
+          "anchor": "import"
+        },
+        {
+          "id": "project-assets-retention-30",
+          "kind": "improved",
+          "title": "已删除资料保留 30 天",
+          "summary": "移入已删除后保留 30 天。期间可以恢复，也可以在确认后永久清除。符合条件的到期资料会在打开项目时清理。",
+          "articleId": "project-assets",
+          "anchor": "delete-restore"
+        }
+      ]
     }
   ]
 }

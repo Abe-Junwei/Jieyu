@@ -418,7 +418,14 @@
         "app.assets.selectExisting",
         "app.assets.reconnect",
         "app.assets.life.delete",
-        "app.assets.life.restore"
+        "app.assets.life.restore",
+        "app.assets.deletedAssets",
+        "app.center.recycle",
+        "app.center.scope",
+        "app.center.recycleEmptyHint",
+        "app.assets.life.reminder",
+        "app.assets.acknowledgeReminder",
+        "app.assets.retainUntil"
       ]
     }
   ],
