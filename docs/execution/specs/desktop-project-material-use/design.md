@@ -98,3 +98,17 @@ depends_on:
 第二批验证：`npm run typecheck`、`npm run check:changed -- --base HEAD`（106 项 Vitest）、`npm run check:architecture-guard`、`npm run check:desktop-selectors`、`npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify` 和 `npm run check:agent-evals:smoke`（7/7）通过。另跑 formatFreeze、operationContract、projectExchange、projectExchangePayload 和 mediaProbe 共 32 项合同测试（含路径门重复项）。本批没有用户可见状态 UI 变更，使用说明和现有教学图无需随底层接线更换。
 
 真实 Electron 复现命令：`JIEYU_DESKTOP_TEST_FFMPEG_PATH=<仓库构建的解码器> JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=<生成夹具的完整FFmpeg> npm run test:e2e:desktop-project -- --grep 'project material use: real media import qualification|1d2 native asset candidate confirmation reuse new and cancellation'`。中英共 4 项通过，覆盖 WAV、有声 MP4、无音轨 MP4、损坏文件、原件读取及完整进程重开。首次附加波形断言误用了长录音专用协议（短媒体未获得该能力，404），已移除这项不属于本批导入合同的断言；不以本轮通过宣称波形／自动转写接线完成。Windows、三平台打包及新增状态 UI 均未验收。
+
+## 第三批：音轨消费与按片转写
+
+`mediaUrl.ts` 为已通过资格检查且处于支持时长内的媒体授予既有峰值／PCM 能力，短媒体波形不再依赖原生全量解码；既有未检查媒体的长录音阈值保留，解码器不可用时不授予 FFmpeg 能力。播放器继续使用已有单个音频元素，画面同步未接入。
+
+`projectTranscriptionAudio.ts` 负责文件哈希、受控文件身份、模型音频格式与片段解码。主进程在有 FFmpeg 时向 `transcribeProject` 注入 `mediaAudioDecode.ts` 解码器，使用原音轨时间基准、模型要求的采样率和声道，按现有模型分片输出 PCM WAV。每片输出有内存与执行时间边界；短缺仅允许既有媒体时长误差范围内的尾部补零，超过即失败。取消／重置同时中止在途解码及模型请求；每片前后核对原件身份，后续文本仍先候选后接受。无解码器时保留原 PCM16／64 MiB 路径。未改 DDL、来源身份或稿件换源合同。
+
+`project-material-import.spec.ts` 使用真实 FFmpeg 导入 2 秒 MP4（音轨仅前 1 秒），验证静音播放时钟、非零波形、PCM／采样尾部静音及频谱 PNG，受控 HTTP 模型检查收到的 16 kHz 单声道 WAV，再验证无声尾部片段为空候选，最后接受有声候选并在完整进程重开后核对 250–750 ms 文本。该模型只证明解码、调用、时间映射和持久化，不代表真实识别质量。`probe-desktop-media.mjs` 另验证延迟音轨的静音前缀、后段声音及视频无声尾部，保持视频原始时间轴。
+
+视频容器的合法静音区间由 `mediaAudioDecode.ts` 的共享时间滤镜处理，峰值／PCM、转写及 `mediaSpectrogram.ts` 均使用同一时间口径；视频尾部按容器时长补静音，FFmpeg 解码错误仍中止。WAV 等纯音频保留原有时长不符拒绝，不以补零吞掉损坏。视频频谱与转写片段从原点解码以保留音轨偏移，保留既有时间／缓冲边界；若后续实测延迟构成瓶颈，再做保留时间戳的精确跳读。
+
+本机按 `scripts/build-desktop-ffmpeg.sh` 重建当前配置的 FFmpeg（含已声明的 apad／PNG），不再使用上一批缺少这些能力的旧二进制。真实复现命令中的解码器路径为本工作树 `.tmp/desktop-ffmpeg/ffmpeg`。本批不新增依赖或改变格式 40。文稿仍使用既有媒体绑定；按资料身份选源与开稿、资料状态 UI、真实模型质量、视频画面同步及跨平台打包继续留在后续验收。
+
+第三批验证：改动路径门的 30 项定向测试、补充 localWhisper／VAD 回归、完整架构守卫、桌面选择器、typecheck、文档治理、工作流和 smoke evals（7/7）均通过。中英 Electron `--grep 'project material use: real media import qualification'` 两项通过，覆盖原件读取、静音播放、峰值／PCM、频谱、受控模型有声及无声片段和完整进程重开。CLI 四类资格与音轨起止静音探针通过。无新增用户界面或入口，本批不更换现有使用说明截图；新增入口仍在后续精稿确认范围内。

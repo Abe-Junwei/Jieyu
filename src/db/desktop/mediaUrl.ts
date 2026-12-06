@@ -20,9 +20,16 @@ export function desktopMediaPlayUrl(
   assertAssetFileReady(project.db, { kind: 'media', id: mediaId }, true);
   const relative = mediaRelpath(desktopSessionFolder(sessionId), media.relpath);
   const absolute = path.resolve(desktopSessionFolder(sessionId), relative);
+  const qualified =
+    project.db
+      .prepare(
+        "SELECT 1 FROM project_assets WHERE media_id=? AND media_qualification_status='ready' AND deleted_at IS NULL LIMIT 1",
+      )
+      .get(mediaId) !== undefined;
   const peaks =
     hasDecoder &&
-    media.duration > DESKTOP_VAD_MAX_DURATION_SEC &&
+    media.duration > 0 &&
+    (qualified || media.duration > DESKTOP_VAD_MAX_DURATION_SEC) &&
     media.duration <= DESKTOP_PEAK_MAX_DURATION_SEC;
   const token = grantDesktopMedia(sessionId, absolute, peaks ? media.duration : null, mediaId);
   const url = `jieyu-media://local/${token}`;

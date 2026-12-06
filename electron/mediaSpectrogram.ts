@@ -1,17 +1,17 @@
+import { desktopAudioTimelineFilter, isDesktopVideoContainer } from './mediaAudioDecode';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
+// shortcut: video tiles decode from the origin to preserve stream offsets; add timestamp-aware seeking if profiling warrants it.
 function segmentInput(file: string, start: number, seconds: number) {
   return [
     '-nostdin',
     '-v',
     'error',
-    '-ss',
-    start.toFixed(6),
-    '-t',
-    seconds.toFixed(6),
+    '-xerror',
+    ...(isDesktopVideoContainer(file) ? [] : ['-ss', start.toFixed(6), '-t', seconds.toFixed(6)]),
     '-protocol_whitelist',
     'file,pipe',
     '-format_whitelist',
@@ -35,6 +35,14 @@ export async function decodeWaveformSamples(
       '-map',
       '0:a:0',
       '-vn',
+      ...(isDesktopVideoContainer(file)
+        ? [
+            '-af',
+            `${desktopAudioTimelineFilter(file, start + seconds)},atrim=start=${start}:end=${start + seconds},asetpts=PTS-STARTPTS`,
+            '-t',
+            seconds.toFixed(6),
+          ]
+        : []),
       '-ac',
       '1',
       '-ar',
@@ -70,7 +78,7 @@ export async function decodeSpectrogramTile(
   const sampleRate = Math.min(24000, Math.round(samplesPerColumn / secondsPerColumn));
   const sampleCount = Math.max(1, Math.round(decodeSeconds * sampleRate));
   const filter = [
-    '[0:a:0]aformat=channel_layouts=mono',
+    `[0:a:0]${isDesktopVideoContainer(file) ? `${desktopAudioTimelineFilter(file, decodeStart + decodeSeconds)},atrim=start=${decodeStart}:end=${decodeStart + decodeSeconds},asetpts=PTS-STARTPTS,` : ''}aformat=channel_layouts=mono`,
     `aresample=${sampleRate}`,
     `apad=whole_len=${sampleCount}`,
     `atrim=end_sample=${sampleCount}`,

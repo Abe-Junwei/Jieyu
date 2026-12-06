@@ -1,3 +1,4 @@
+import { decodeTranscriptionAudio } from './mediaAudioDecode';
 import { registerProjectCentersIpc } from './projectCentersIpc';
 import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
 import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
@@ -657,7 +658,8 @@ function registerIpc(ffmpeg: string | null): void {
   });
   handle('desktop:transcribe-project', (sessionId: unknown, input: unknown) => {
     if (typeof sessionId !== 'string') throw new Error('empty session');
-    return transcribeProject(sessionId, input as ProjectTranscriptionInput);
+    return transcribeProject(sessionId, input as ProjectTranscriptionInput, ffmpeg === null ? undefined :
+      (file, start, end, rate, channels, signal) => decodeTranscriptionAudio(ffmpeg, file, start, end, rate, channels, signal));
   });
   handle('desktop:cancel-project-transcription', (sessionId: unknown, requestId: unknown) => {
     if (typeof sessionId !== 'string' || typeof requestId !== 'string')

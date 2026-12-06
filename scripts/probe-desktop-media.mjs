@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { decodeTranscriptionAudio } from '../electron/mediaAudioDecode.ts';
+import { pcmWav } from '../src/desktop/transcriptionAudio.js';
 import { probeDesktopMedia } from '../electron/mediaProbe.ts';
 
 const [decoder, generator] = process.argv.slice(2);
@@ -50,6 +52,70 @@ try {
     if (result.status === 'ready') assert(Math.abs(result.durationSec - 1) <= 0.05);
     console.log(`${path.basename(file)}: ${JSON.stringify(result)}`);
   }
+  const delayed = path.join(folder, 'delayed-audio.mp4');
+  generate([
+    '-f',
+    'lavfi',
+    '-i',
+    'color=size=32x32:duration=1',
+    '-itsoffset',
+    '0.5',
+    '-i',
+    audio,
+    '-t',
+    '1',
+    '-c:v',
+    'mpeg4',
+    '-c:a',
+    'aac',
+    delayed,
+  ]);
+  for (const [start, end, audible] of [
+    [0, 0.25, false],
+    [0.75, 1, true],
+  ]) {
+    const wav = Buffer.from(
+      await decodeTranscriptionAudio(
+        decoder,
+        delayed,
+        start,
+        end,
+        16000,
+        1,
+        new AbortController().signal,
+      ),
+    );
+    assert.equal(pcmWav(wav).duration, end - start);
+    assert.equal(
+      wav.subarray(44).some((value) => value !== 0),
+      audible,
+    );
+  }
+  const tail = path.join(folder, 'silent-tail.mp4');
+  generate([
+    '-f',
+    'lavfi',
+    '-i',
+    'color=size=32x32:duration=2',
+    '-i',
+    audio,
+    '-t',
+    '2',
+    '-c:v',
+    'mpeg4',
+    '-c:a',
+    'aac',
+    tail,
+  ]);
+  const tailWav = Buffer.from(
+    await decodeTranscriptionAudio(decoder, tail, 1.5, 2, 16000, 1, new AbortController().signal),
+  );
+  assert.equal(pcmWav(tailWav).duration, 0.5);
+  assert.equal(
+    tailWav.subarray(44).some((value) => value !== 0),
+    false,
+  );
+  console.log('video timeline: silent prefix, audible interval and silent tail preserved');
 } finally {
   rmSync(folder, { recursive: true, force: true });
 }

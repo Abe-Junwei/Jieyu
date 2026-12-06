@@ -1,4 +1,4 @@
-/** PCM16 RIFF chunks only; conversion of other codecs belongs to the real-engine slice. */
+/** Parse PCM16 RIFF chunks; desktop codec conversion lives in electron/mediaAudioDecode.ts. */
 export function pcmWav(bytes) {
   if (
     bytes.length < 12 ||
@@ -59,4 +59,23 @@ export function pcmWav(bytes) {
       return output;
     },
   };
+}
+
+/** Pack decoder PCM into the existing model host's bounded RIFF contract. */
+export function wrapPcm16(pcm, sampleRate, channels) {
+  const output = Buffer.alloc(44 + pcm.length);
+  output.write('RIFF');
+  output.writeUInt32LE(output.length - 8, 4);
+  output.write('WAVEfmt ', 8);
+  output.writeUInt32LE(16, 16);
+  output.writeUInt16LE(1, 20);
+  output.writeUInt16LE(channels, 22);
+  output.writeUInt32LE(sampleRate, 24);
+  output.writeUInt32LE(sampleRate * channels * 2, 28);
+  output.writeUInt16LE(channels * 2, 32);
+  output.writeUInt16LE(16, 34);
+  output.write('data', 36);
+  output.writeUInt32LE(pcm.length, 40);
+  pcm.copy(output, 44);
+  return output;
 }
