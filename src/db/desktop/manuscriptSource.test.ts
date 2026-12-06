@@ -1,4 +1,5 @@
 import * as assetFiles from './projectAssetFiles';
+import { prepareAssetCandidate } from './projectAssetCandidates';
 import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { saveDailyProjectBackup, restoreDailyBackup } from './dailyBackup';
 import { createHash } from 'node:crypto';
@@ -8,7 +9,12 @@ import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { callDesktopFixture as call } from '../../test/desktopLayerFixture';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
-import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import {
+  desktopSessionEpoch,
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+} from './projectSession';
 import { getManuscript, type Manuscript } from './manuscripts';
 import { getProjectAsset, registerProjectAsset } from './projectAssets';
 import { readAssetUses } from './projectAssetAssociations';
@@ -841,3 +847,70 @@ it('returns an already committed source receipt without requiring the original b
     await callDesktopSessionWithVerifiedFiles(f.sessionId, 'manuscripts.attachMedia', input),
   ).toEqual(result);
 });
+
+for (const state of ['missing', 'corrupt'] as const) {
+  it(`reconnects a ${state} timed source through assets.reconnect without changing its identity or annotations after reopen`, async () => {
+    const f = versionFixture();
+    const snapshot = getManuscript(f.db, f.manuscript.id);
+    const times = call(f.sessionId, 'units.get', { id: f.unit.id });
+    const scope = {
+      sessionId: f.sessionId,
+      epoch: desktopSessionEpoch(),
+      ownerId: 0,
+      folder: f.folder,
+    };
+    const copy = join(f.folder, 'backup.wav');
+    writeFileSync(copy, readFileSync(join(f.folder, 'first.wav')));
+    const candidateId = await prepareAssetCandidate(scope, copy, () => true);
+    if (state === 'missing') rmSync(join(f.folder, 'first.wav'));
+    else writeFileSync(join(f.folder, 'first.wav'), 'damaged');
+    await expect(
+      callDesktopSessionWithVerifiedFiles(f.sessionId, 'manuscripts.attachMediaPreview', {
+        id: f.manuscript.id,
+        assetId: f.a.assetId,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      callDesktopSessionWithVerifiedFiles(f.sessionId, 'assets.inspect', { assetId: f.a.assetId }),
+    ).resolves.toMatchObject({ status: state });
+    await expect(
+      callDesktopSessionWithVerifiedFiles(f.sessionId, 'assets.reconnect', {
+        assetId: f.a.assetId,
+        assetExpectedRevision: getProjectAsset(f.db, f.a.assetId).asset.metadata_revision,
+        candidateId,
+        operationId: `reconnect-${state}`,
+      }),
+    ).resolves.toEqual({ assetId: f.a.assetId, status: 'ready' });
+    expect(readFileSync(join(f.folder, 'first.wav'), 'utf8')).toBe('first');
+    expect(getManuscript(f.db, f.manuscript.id)).toEqual(snapshot);
+    expect(call(f.sessionId, 'units.get', { id: f.unit.id })).toEqual(times);
+    resetDesktopSessions();
+    const reopened = openDesktopSession(f.folder, [f.folder]);
+    expect(getManuscript(requireDesktopSession(reopened.sessionId).db, f.manuscript.id)).toEqual(
+      snapshot,
+    );
+    expect(call(reopened.sessionId, 'units.get', { id: f.unit.id })).toEqual(times);
+    await expect(
+      callDesktopSessionWithVerifiedFiles(reopened.sessionId, 'assets.inspect', {
+        assetId: f.a.assetId,
+      }),
+    ).resolves.toMatchObject({ status: 'ready' });
+    await expect(
+      callDesktopSessionWithVerifiedFiles(reopened.sessionId, 'manuscripts.attachMediaPreview', {
+        id: f.manuscript.id,
+        assetId: f.a.assetId,
+      }),
+    ).resolves.toMatchObject({ times: { locked: true }, source: { assetId: f.a.assetId } });
+  });
+}
+
+it.each([4.49997, 5.50003])(
+  'rejects a real duration difference above half a second at %s instead of rounding it down to the probe clock',
+  (duration) => {
+    const f = versionFixture(duration);
+    const preview = f.preview();
+    expect(preview.toleranceExceeded).toBe(true);
+    expect(() => f.submit(preview.baseline)).toThrow('exceeds tolerance');
+    expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
+  },
+);

@@ -3,7 +3,7 @@ title: 桌面项目素材使用实施与验收
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-07
 source_of_truth: desktop-project-material-use-spec
 depends_on:
   - ./requirements.md
@@ -183,3 +183,20 @@ depends_on:
 - 三份规格与产品现状入口已同步。修复项勾选表示上述本机回归通过，**非词条整体验收仍待复核**；词条保持词典阶段，Windows／Linux 打包、真实用户视频与真实模型质量、正式发布仍单列。
 
 - 最终工程门禁：typecheck、修改源文件 ESLint 零警告、完整 architecture guard、docs governance、workflow verify、agent evals smoke 8/8 通过。新增组合保护 eval 固定本批回归入口；生成的 smoke 运行报告不纳入本次提交。
+
+
+## 二次审查跟进（2026-12-07）
+
+- [x] 核实“重连被旧源校验阻断”：`attachMedia` 确有此限制，但实际修复入口是资料预览的 `assets.reconnect`。新增已赋时来源缺失／损坏各一例，经主进程使用的公开调用入口重连后重开，资料身份、稿件、句段原值和可用性均不变。两个新增回归在修改生产代码前已通过，没有放宽换源与版本替换的原源校验。
+- [x] 消除验收状态歧义：requirements.md 的产品标准不再使用实施勾选；新增独立、未勾选的非词条整体验收复核项。之前的修复和本机证据仍在 tasks.md，整体继续待复核。
+- [x] 复现并修复实测边界：5／5.50003 秒原实现误放行；取消采样取整后两个方向均拒绝，并保留恰好半秒、浮点尾差与历史时间保护。
+- [x] 时间历史 switch 显式列举无时间影响类型，未知分支以 never 约束；后续新增类型未分类将使 typecheck 失败。
+- 风格判断项本批不扩大成通用重构；没有新增控件、状态管理抽象、错误协议或依赖。
+
+### 本次运行证据
+
+- 红测试：`npx vitest run src/db/desktop/manuscriptSource.test.ts`，修改生产代码前 26 项通过／1 项失败；两个原件重连新增用例均通过，唯一失败为 5／5.50003 秒被错误放行。修复后加反方向，`npx vitest run src/db/desktop/manuscriptSource.test.ts src/db/desktop/projectAssetContent.test.ts` 为 2 文件 44 项通过。已有 `desktop-material-history-and-timeline-protection` eval 覆盖本文件新增回归。
+- macOS Electron：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<打包解码器> JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=<系统夹具生成器> npm run test:e2e:desktop-project -- --grep 'material source change:|1d2 managed image audio preview diagnosis and identical reconnect'`。换源／撤销／重做／完整进程重开中英 6 项通过；重连旧用例 2 项在已恢复字节后因旧的“音频时长未知”断言失败，当前导入探针实际保存 0.1 秒。按现行资格规格更新为保存时长 0.1 秒，单独重跑重连中英 2 项通过。共 8 个独立桌面用例，不累计前批数量，默认隐藏窗口。
+- typecheck 通过；`npm run check:changed -- --base db9f2c95` 通过（28 项；与 44 项重叠不相加），桌面选择器零违规；完整 architecture guard、docs governance、workflow verify 通过。本批不改 UI 外观或 CSS。
+
+- 最终 smoke 8/8 通过，含 typecheck、历史／时间保护和本次新增回归；运行生成报告不提交。整体验收继续待复核，词典、跨平台和发布范围不变。

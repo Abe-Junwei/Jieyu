@@ -489,7 +489,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         })) as AssetSnapshot;
         const view = (await host.desktopCall(sessionId, 'assets.preview', {
           assetId: asset.asset.id,
-        })) as { url: string; previewId: string; previewKind: string; durationSec: null };
+        })) as { url: string; previewId: string; previewKind: string; durationSec: number | null };
         const audio = document.createElement('audio');
         const loaded = new Promise<void>((resolve, reject) => {
           audio.onloadedmetadata = () => resolve();
@@ -502,11 +502,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         audio.removeAttribute('src');
         audio.load();
         await host.desktopCall(sessionId, 'assets.releasePreview', { previewId: view.previewId });
-        return { duration, previewKind: view.previewKind, unmeasured: view.durationSec };
+        return { duration, previewKind: view.previewKind, storedDuration: view.durationSec };
       }, sessionId);
       expect(audio.previewKind).toBe('audio');
       expect(audio.duration).toBeCloseTo(0.1);
-      expect(audio.unmeasured).toBeNull();
+      expect(audio.storedDuration).toBeCloseTo(0.1);
       expect(readdirSync(join(project, 'attachments/tmp'))).toEqual([]);
     } finally {
       await app.close();

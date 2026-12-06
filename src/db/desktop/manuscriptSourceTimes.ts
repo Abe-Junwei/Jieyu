@@ -65,8 +65,24 @@ function historyTimes(edit: SessionEdit): (number | null)[] {
       return [edit.undo.point.timeMs];
     case 'pointMove':
       return [edit.undo.before.timeMs, edit.undo.after.timeMs];
-    default:
+    case 'projectAsset':
+    case 'manuscriptCreate':
+    case 'metadata':
+    case 'notes':
+    case 'certainty':
+    case 'skip':
+    case 'clearText':
+    case 'text':
+    case 'assign':
+    case 'pointLabel':
+    case 'detachMedia':
+    case 'reorder':
+    case 'attachMedia':
       return [];
+    default: {
+      const unreachable: never = edit;
+      throw new Error(`unknown history time evidence: ${String(unreachable)}`);
+    }
   }
 }
 export function manuscriptSourceTimes(db: Db, id: string) {

@@ -1,7 +1,6 @@
 import { manuscriptSource } from './manuscriptSource';
 import { manuscriptSourceTimes } from './manuscriptSourceTimes';
 import { dirname } from 'node:path';
-import { DESKTOP_MEDIA_PROBE_SAMPLE_RATE } from '../../desktop/transcriptionAudio.js';
 import { assertAssetFileReady } from './projectAssetReferences';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -153,13 +152,13 @@ export function previewAttachMedia(
   const mediaId = source.mediaId;
   const times = manuscriptSourceTimes(db, id);
   const before = current.assetId === null ? null : manuscriptSource(db, current.assetId, folder);
-  // Compare on the probe's sample clock: exactly 8000 samples is 0.5 s, without floating subtraction drift.
+  const difference = before === null ? null : source.duration - before.duration;
+  // Absorb floating subtraction noise only; never quantize a real over-limit difference.
+  const roundingError = Number.EPSILON * Math.max(1, source.duration, before?.duration ?? 0) * 2;
   const differenceSeconds =
-    before === null
-      ? null
-      : (Math.round(source.duration * DESKTOP_MEDIA_PROBE_SAMPLE_RATE) -
-          Math.round(before.duration * DESKTOP_MEDIA_PROBE_SAMPLE_RATE)) /
-        DESKTOP_MEDIA_PROBE_SAMPLE_RATE;
+    difference !== null && Math.abs(Math.abs(difference) - 0.5) <= roundingError
+      ? Math.sign(difference) * 0.5
+      : difference;
   if (intent === 'sameRecordingVersion' && before === null)
     throw new Error('original transcription source is unavailable');
   if (intent === 'ordinary' && times.locked && (!before || before.sha256 !== source.sha256))
