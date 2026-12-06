@@ -39,6 +39,34 @@ export function managedAssetPath(folder: string, relpath: string, createParents 
   return file;
 }
 
+export function assetFileStamp(absolute: string): string {
+  const stat = fs.lstatSync(absolute, { bigint: true });
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1n)
+    throw new Error('unsafe asset path');
+  return `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
+}
+type FileDigest = { stamp: string; digest: string };
+let verifiedDigests: ReadonlyMap<string, FileDigest> | undefined;
+/** Scoped to a synchronous call only; no verification survives into another operation. */
+export function withAssetFileDigests<T>(facts: ReadonlyMap<string, FileDigest>, run: () => T): T {
+  const previous = verifiedDigests;
+  verifiedDigests = facts;
+  try {
+    return run();
+  } finally {
+    verifiedDigests = previous;
+  }
+}
+export function assertAssetFileDigest(absolute: string, expected: string): void {
+  const stamp = assetFileStamp(absolute),
+    verified = verifiedDigests?.get(absolute);
+  if (verifiedDigests !== undefined) {
+    if (!verified || verified.stamp !== stamp || verified.digest !== expected)
+      throw new Error('asset content is corrupt or verification is stale');
+  } else if (hashAssetFileSync(absolute) !== expected || assetFileStamp(absolute) !== stamp)
+    throw new Error('asset content is corrupt');
+}
+
 export function hashAssetFile(file: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const hash = createHash('sha256');

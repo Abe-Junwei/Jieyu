@@ -60,6 +60,16 @@ try {
     assert(Math.abs(result.durationSec - duration) < 0.0001, `${duration}: ${JSON.stringify(result)}`);
     console.log(`precise duration ${duration}: ${result.durationSec}`);
   }
+  const partialAudio = path.join(folder, 'partial-audio.wav');
+  const partialVideo = path.join(folder, 'picture-2-audio-1.25.mp4');
+  generate(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=1.25', '-c:a', 'pcm_s16le', partialAudio]);
+  generate(['-f', 'lavfi', '-i', 'color=size=32x32:duration=2', '-i', partialAudio, '-c:v', 'mpeg4', '-c:a', 'aac', '-t', '2', partialVideo]);
+  const partial = await probeDesktopMedia(decoder, partialVideo, new AbortController().signal);
+  assert.deepEqual(partial, { status: 'ready', durationSec: 2 });
+  const partialTail = pcmWav(Buffer.from(await decodeTranscriptionAudio(decoder, partialVideo, 1.5, 2, 16000, 1, new AbortController().signal)));
+  assert.equal(partialTail.duration, 0.5);
+  assert(partialTail.slice(0, 0.5).subarray(44).every((byte) => byte === 0));
+  console.log('nonempty short audio tail: video duration 2s, final 0.5s stays silent');
   const delayed = path.join(folder, 'delayed-audio.mp4');
   generate([
     '-f',

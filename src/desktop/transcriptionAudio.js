@@ -82,3 +82,10 @@ export function wrapPcm16(pcm, sampleRate, channels) {
   pcm.copy(output, 44);
   return output;
 }
+
+export function hasMovingVideoStream(banner) {
+  const input = banner.split(/\r?\n(?:Stream mapping:|Output #)/, 1)[0] ?? '';
+  return input
+    .split(/\r?\n/)
+    .some((line) => /Stream #\d+:\d+.*: Video:/.test(line) && !line.includes('(attached pic)'));
+}

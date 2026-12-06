@@ -1,3 +1,4 @@
+import { hasMovingVideoStream } from '../src/desktop/transcriptionAudio.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const run = promisify(execFile);
@@ -44,10 +45,11 @@ export async function inspectDesktopVideo(
   signal.throwIfAborted();
   // Only input streams count; null-output streams can drop the attached-picture disposition.
   const input = banner.split(/\r?\n(?:Stream mapping:|Output #)/, 1)[0] ?? '';
-  const movingPicture = input
-    .split(/\r?\n/)
-    .some((line) => /Stream #\d+:\d+.*: Video:/.test(line) && !line.includes('(attached pic)'));
   return {
-    hasVideo: movingPicture ? true : /Stream #\d+:\d+.*: Audio:/.test(input) ? false : null,
+    hasVideo: hasMovingVideoStream(input)
+      ? true
+      : /Stream #\d+:\d+.*: Audio:/.test(input)
+        ? false
+        : null,
   };
 }

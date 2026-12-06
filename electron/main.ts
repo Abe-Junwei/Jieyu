@@ -50,7 +50,7 @@ import {
   reopenLockedSqliteStorage,
   writeProjectLibraryMarker,
 } from '@sqlite-host';
-import { callDesktopSession } from '../src/db/desktop/desktopCall';
+import { callDesktopSessionWithVerifiedFiles } from '../src/db/desktop/desktopCall';
 import { desktopOperations } from '../src/db/desktop/operationContract';
 import { refreshVersionDurations } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
@@ -684,7 +684,7 @@ function registerIpc(ffmpeg: string | null): void {
       const input = desktopOperations[method].check(args as Record<string, unknown>);
       await refreshVersionDurations(sessionId, input.id, input.assetId, ffmpeg);
     }
-    return callDesktopSession(
+    return callDesktopSessionWithVerifiedFiles(
       sessionId, method, args, trashFile, event.sender.id,
       () => !event.sender.isDestroyed(),
     );

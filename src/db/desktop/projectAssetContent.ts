@@ -8,7 +8,12 @@ import {
   type ProjectAssetLinkRow,
 } from './projectAssets';
 import { getManuscript } from './manuscripts';
-import { hashAssetFile, managedAssetPath } from './projectAssetFiles';
+import {
+  assetFileStamp,
+  hashAssetFile,
+  managedAssetPath,
+  withAssetFileDigests,
+} from './projectAssetFiles';
 import { holdAssetFile, type AssetFile } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetContentInfo {
@@ -81,12 +86,6 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
     durationSec: null,
     ready: row.state === 'ready',
   };
-}
-export function assetFileStamp(absolute: string): string {
-  const stat = lstatSync(absolute, { bigint: true });
-  if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1n)
-    throw new Error('unsafe asset path');
-  return `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
 }
 /** Only recognized raster/audio signatures can receive a serving capability. */
 function previewFormat(absolute: string): {
@@ -259,4 +258,49 @@ export function readManuscriptAttachments(db: Sqlite, folder: string, manuscript
       item: readAssetCatalogItem(db, folder, getProjectAsset(db, link.asset_id).asset),
     })),
   };
+}
+
+export { assetFileStamp } from './projectAssetFiles';
+
+/** Verify once per physical file, then recheck identities without awaiting inside the write transaction. */
+export async function withVerifiedAssetContents<T>(
+  db: Sqlite,
+  folder: string,
+  assetIds: readonly string[],
+  isCurrent: () => boolean,
+  run: () => T,
+): Promise<T> {
+  const facts = new Map<string, { stamp: string; digest: string }>();
+  const releases: (() => void)[] = [];
+  const descriptors = [...new Set(assetIds)].map((id) => ({ id, file: assetContentFile(db, id) }));
+  try {
+    for (const { file } of descriptors) {
+      if (!isCurrent()) throw new Error('asset session expired');
+      const absolute = managedAssetPath(folder, file.relpath);
+      const verified = facts.get(absolute);
+      if (verified !== undefined) {
+        if (verified.digest !== file.sha256 || assetFileStamp(absolute) !== verified.stamp)
+          throw new Error('asset content is corrupt');
+        continue;
+      }
+      releases.push(holdAssetFile(db, file.file));
+      const stamp = assetFileStamp(absolute);
+      const digest = await hashAssetFile(absolute);
+      if (!isCurrent()) throw new Error('asset session expired');
+      if (
+        managedAssetPath(folder, file.relpath) !== absolute ||
+        assetFileStamp(absolute) !== stamp ||
+        digest !== file.sha256
+      )
+        throw new Error('asset content is corrupt');
+      facts.set(absolute, { stamp, digest });
+    }
+    if (!isCurrent()) throw new Error('asset session expired');
+    for (const { id, file } of descriptors)
+      if (JSON.stringify(assetContentFile(db, id)) !== JSON.stringify(file))
+        throw new Error('asset content verification is stale');
+    return withAssetFileDigests(facts, run);
+  } finally {
+    for (const release of releases.reverse()) release();
+  }
 }

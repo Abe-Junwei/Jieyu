@@ -36,6 +36,7 @@ export interface EdgeMove {
 
 /** A whole-segment move: the unit and every timed descendant shift by `delta`. */
 export interface UnitSpanMove {
+  units: { unitId: string; startMs: number; endMs: number }[];
   unitId: string;
   delta: number;
   fromStart: number;
@@ -452,6 +453,10 @@ export function moveUnitSpan(
     const ids = [{ id: unit.id, startMs: unit.startMs }, ...timedDescendants(db, unit.id)].sort(
       (a, b) => (input.delta > 0 ? b.startMs - a.startMs : a.startMs - b.startMs),
     );
+    const before = ids.map(({ id }) => {
+      const row = readStoredUnit(db, id)!;
+      return { unitId: id, startMs: row.startMs!, endMs: row.endMs! };
+    });
     for (const { id } of ids) {
       db.prepare(
         'UPDATE units SET start_ms = start_ms + ?, end_ms = end_ms + ?, updated_at = ? WHERE id = ?',
@@ -464,6 +469,7 @@ export function moveUnitSpan(
     return {
       unit: next,
       move: {
+        units: before,
         unitId: unit.id,
         delta: input.delta,
         fromStart: unit.startMs,

@@ -2,7 +2,10 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-import { DESKTOP_MEDIA_PROBE_SAMPLE_RATE } from '../src/desktop/transcriptionAudio.js';
+import {
+  DESKTOP_MEDIA_PROBE_SAMPLE_RATE,
+  hasMovingVideoStream,
+} from '../src/desktop/transcriptionAudio.js';
 import type { DesktopMediaProbe } from '../src/desktop/mediaQualification';
 export type { DesktopMediaProbe } from '../src/desktop/mediaQualification';
 
@@ -74,6 +77,12 @@ export async function probeDesktopMedia(
         ? { status: 'unknown-duration' }
         : { status: 'ready', durationSec: seconds };
     const exact = start + tail.stdout.length / (DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2);
+    if (hasMovingVideoStream(stderr.toString()) && exact < seconds) {
+      // A short audio stream cannot establish a video's exact endpoint from PCM samples.
+      return requirePreciseDuration
+        ? { status: 'unknown-duration' }
+        : { status: 'ready', durationSec: seconds };
+    }
     return { status: 'ready', durationSec: exact };
   } catch (error) {
     signal.throwIfAborted();

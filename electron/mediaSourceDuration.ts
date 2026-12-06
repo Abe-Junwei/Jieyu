@@ -2,6 +2,7 @@ import { requireDesktopSession, desktopSessionFolder } from '../src/db/desktop/p
 import { getManuscript } from '../src/db/desktop/manuscripts';
 import { manuscriptSource, refreshSourceDurations } from '../src/db/desktop/manuscriptSource';
 import { managedAssetPath } from '../src/db/desktop/projectAssetFiles';
+import { withVerifiedAssetContents } from '../src/db/desktop/projectAssetContent';
 import { probeDesktopMedia } from './mediaProbe';
 
 /** Older duration facts may come from a rounded FFmpeg banner. Version comparisons recheck both files. */
@@ -16,8 +17,16 @@ export async function refreshVersionDurations(
   const manuscript = getManuscript(db, id);
   if (!manuscript || manuscript.assetId === null)
     throw new Error('original transcription source is unavailable');
-  const sources = [...new Set([manuscript.assetId, assetId])].map((asset) =>
-    manuscriptSource(db, asset, folder),
+  const assetIds = [...new Set([manuscript.assetId, assetId])];
+  const isCurrent = () => {
+    try {
+      return requireDesktopSession(sessionId).db === db;
+    } catch {
+      return false;
+    }
+  };
+  const sources = await withVerifiedAssetContents(db, folder, assetIds, isCurrent, () =>
+    assetIds.map((asset) => manuscriptSource(db, asset, folder)),
   );
   const facts = await Promise.all(
     sources.map(async (source) => {
@@ -35,5 +44,7 @@ export async function refreshVersionDurations(
   // A project switch during the asynchronous probes must not write the old connection.
   if (requireDesktopSession(sessionId).db !== db)
     throw new Error('transcription source probe is stale');
-  refreshSourceDurations(db, folder, manuscript, facts);
+  await withVerifiedAssetContents(db, folder, assetIds, isCurrent, () =>
+    refreshSourceDurations(db, folder, manuscript, facts),
+  );
 }

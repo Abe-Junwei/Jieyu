@@ -101,3 +101,23 @@ it('keeps ordinary video import available when audio ends early, while refusing 
     );
   }
 });
+
+it('retains the video timeline when the nonempty decoded audio tail ends before the picture', async () => {
+  const banner =
+    '  Duration: 00:00:02.00, start: 0.000\n  Stream #0:0: Video: h264\n  Stream #0:1: Audio: aac';
+  decoder(Buffer.alloc(32000), banner);
+  decoder(Buffer.alloc(8000), banner);
+  await expect(probeDesktopMedia('ffmpeg', 'picture-2-audio-1.25.mp4', signal())).resolves.toEqual({
+    status: 'ready',
+    durationSec: 2,
+  });
+});
+
+it('does not present a rounded video endpoint as a precise version-comparison fact', async () => {
+  const banner = '  Duration: 00:00:02.00\n  Stream #0:0: Video: h264\n  Stream #0:1: Audio: aac';
+  decoder(Buffer.alloc(32000), banner);
+  decoder(Buffer.alloc(8000), banner);
+  await expect(probeDesktopMedia('ffmpeg', 'short-audio.mp4', signal(), true)).resolves.toEqual({
+    status: 'unknown-duration',
+  });
+});

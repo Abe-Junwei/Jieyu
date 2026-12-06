@@ -158,3 +158,28 @@ depends_on:
 - 视频流事实排除音频内嵌封面，且不读取 null 输出流作为原件事实；取消前后都核对信号。纯音频及失败状态不会误报视频可用。
 - 指南影响：本片默认关闭，不将试用开关写入正式操作指南；新增媒体 token 不改变现有语义变量值，既有正式教学图不受影响。默认启用与正式指南更新保留独立发布门槛。
 - 尚未覆盖 Windows／Linux 打包和真实用户视频／真实模型质量，保留跨平台与发布阶段待办；词条图片、附件、排序和兼容关系清理继续留到词典阶段。
+
+
+## 审查后重新开启验收（2026-12-06）
+
+非词条主线暂缓验收完成。旧批次证据不覆盖以下组合，须逐项补回归并重新读回验证：
+
+- [x] P1：重开后移动句段，再改长度，较短版本预览与提交均保护可撤销的原始终点。
+- [x] P1：同字节独立资料不能绕过换源历史对资料 ID 的持有。
+- [x] P1：视频非空短音轨尾部不能截断媒体时间轴，导入后重开保持合法静音尾段。
+- [x] P2：损坏但存在的原件不能新增稿件附件关系。
+- [x] P2：换源预览异步校验原件，复用单次预览相同文件结果，保持身份与并发校验。
+- [x] P2：两个媒体选择器按 100 条递增展示，并覆盖第 101 条、搜索及选择。
+- [x] P3：产品现状入口更新为当前能力，区分词典兼容范围。
+
+### 本批修复验证记录
+
+- 先复现后修复：原生产路径的定向测试得到历史终点 4500／5000、共享资料允许清除、视频 1.25／2 秒及损坏附件仍可新增四个失败；选择器 101 条首屏与同步预览另各有失败回归。修复后逐项转绿，旧批次数据不累计到本批。
+- 扩展数据回归：`npx vitest run src/db/desktop/{manuscriptSource,projectAssetOperations,projectAssetPurge,unitEdges,sessionHistory,projectAssetFiles,schema,operationContract,projectExchange,projectExchangePayload,dailyBackup,attachments}.test.ts electron/{mediaProbe,mediaVideo}.test.ts src/pages/DesktopMediaPicker.test.tsx`，15 文件 176 项通过。覆盖移动再缩短、预览与实际提交、共享身份持有及重开解除历史、损坏拒写后重开、并发改字节／会话失效、不同描述共用路径及回执重放。
+- `npm run check:changed -- --base 50da696fd` 通过，11 文件 142 项（与上项有重叠，不相加），CSS architecture／a11y／89 文件哈希零变化、桌面选择器零违规。512 MiB 原件实测：15 文件组总耗时 483 ms、事件循环最大间隔 7 ms；路径检查重跑为 526／10 ms，均低于 200 ms 阻塞门槛。总摘要读取耗时仍随文件大小增加。
+- 打包 FFmpeg 实测：`node --experimental-strip-types scripts/probe-desktop-media.mjs .tmp/desktop-ffmpeg/ffmpeg /opt/homebrew/bin/ffmpeg` 通过。画面 2 秒／音轨 1.25 秒时探针保持 2 秒，最后 0.5 秒为静音；纯音频 2.499／2.500／2.501 秒精确边界保持。Electron 导入用例显式核对完整进程重开后的 `media.duration`、波形总长与静音尾段。
+- 本批 macOS Electron 已验证中英文：附件 4 项、普通／同版本换源及撤销重做重开 6 项、既有换源选择器 2 项、101 条分页 2 项、真实媒体导入 2 项、视频 V2 开启 2 项／默认关闭 2 项、项目概览 2 项，共 22 个独立用例。首轮分页中文定位误用“更换”而实际标题为“更改”，修正测试定位后中英重跑通过；补截图后再跑分页 2 项通过。分页 WAV 夹具按真实采样率计算时长，不再硬编码 16 kHz。
+- 桌面复现：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<打包解码器> JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=<系统夹具生成器> npm run test:e2e:desktop-project -- --grep 'media picker paging:|project material use:|material source change:|material source picker:|manuscript attachments:|video sync V2|1d-1 project overview snapshot'`；关闭态去掉视频开关，仅跑 `video sync V2`。测试窗口保持默认隐藏。已实读分页中英文运行截图，图片留本机测试输出，不入库。
+- 三份规格与产品现状入口已同步。修复项勾选表示上述本机回归通过，**非词条整体验收仍待复核**；词条保持词典阶段，Windows／Linux 打包、真实用户视频与真实模型质量、正式发布仍单列。
+
+- 最终工程门禁：typecheck、修改源文件 ESLint 零警告、完整 architecture guard、docs governance、workflow verify、agent evals smoke 8/8 通过。新增组合保护 eval 固定本批回归入口；生成的 smoke 运行报告不纳入本次提交。

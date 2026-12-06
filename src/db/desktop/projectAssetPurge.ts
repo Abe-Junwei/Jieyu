@@ -8,7 +8,12 @@ import { assetHasUsage, projectAssetUsage, type AssetLifecycleEdit } from './pro
 import { assertAssetFileReady, assetFileHeld, assetFilePinned } from './projectAssetReferences';
 import { getProjectAsset, type ProjectAssetRow } from './projectAssets';
 import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
-import { readCommittedHistory, removeFrames, withHistoryTransaction } from './sessionHistory';
+import {
+  readCommittedHistory,
+  removeFrames,
+  sessionHeldAssetId,
+  withHistoryTransaction,
+} from './sessionHistory';
 import type { MediaTrash } from './mediaCleanup';
 import { plusUtcDays, PROJECT_ASSET_RETENTION_DAYS } from './retention';
 type Sqlite = InstanceType<typeof Database>;
@@ -50,6 +55,7 @@ function blocker(
   if (asset.deleted_at === null || asset.retain_until === null) return 'active';
   if (assetHasUsage(projectAssetUsage(db, asset.id))) return 'referenced';
   if (assetFilePinned(db, file.file)) return 'pinned';
+  if (sessionHeldAssetId(asset.id)) return 'held';
   if (!ignoreUnresolved) {
     try {
       assertAssetFileReady(db, file.file, true);

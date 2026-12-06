@@ -294,6 +294,18 @@
       "tiers": ["smoke", "full"],
       "goldenTaskCount": 0,
       "trajectorySignals": []
+    },
+    {
+      "id": "desktop-material-history-and-timeline-protection",
+      "name": "Recoverable source bounds, asset identity holds, video duration and attachment integrity",
+      "command": "npx vitest run src/db/desktop/manuscriptSource.test.ts src/db/desktop/projectAssetOperations.test.ts electron/mediaProbe.test.ts src/pages/DesktopMediaPicker.test.tsx",
+      "category": "policy",
+      "tiers": [
+        "smoke",
+        "full"
+      ],
+      "goldenTaskCount": 0,
+      "trajectorySignals": []
     }
   ]
 }

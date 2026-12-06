@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { assertAssetFileReady } from './projectAssetReferences';
-import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
+import { assertAssetFileDigest, managedAssetPath } from './projectAssetFiles';
 import { manuscriptSourceTimes } from './manuscriptSourceTimes';
 type Db = InstanceType<typeof Database>;
 
@@ -28,11 +28,8 @@ export function manuscriptSource(db: Db, assetId: string, folder?: string) {
   if (!source || !Number.isFinite(source.duration))
     throw new Error('transcription asset is unavailable');
   assertAssetFileReady(db, { kind: 'media', id: source.mediaId });
-  if (
-    folder !== undefined &&
-    hashAssetFileSync(managedAssetPath(folder, source.relpath)) !== source.sha256
-  )
-    throw new Error('transcription asset is corrupt');
+  if (folder !== undefined)
+    assertAssetFileDigest(managedAssetPath(folder, source.relpath), source.sha256);
   return source;
 }
 

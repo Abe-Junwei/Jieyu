@@ -508,3 +508,48 @@ it('undoes an unlink of an already retained manuscript and reads the relationshi
     additional_restriction: original.additional_restriction,
   });
 });
+
+it('rejects an attachment whose existing managed bytes were found corrupt, without writing a relationship', async () => {
+  const f = fixture();
+  const { assetContentFile, inspectAssetContent } = await import('./projectAssetContent');
+  const { writeFileSync } = await import('node:fs');
+  const descriptor = assetContentFile(f.db, f.get().asset.id);
+  writeFileSync(join(f.dir, descriptor.relpath), 'modified');
+  expect(await inspectAssetContent(f.db, f.dir, f.get().asset.id, () => true)).toMatchObject({
+    status: 'corrupt',
+  });
+  const assetId = f.get().asset.id;
+  const before = f.get().links;
+  expect(() => f.link('manuscript', f.manuscripts[0]!.id)).toThrow('corrupt');
+  expect(f.get().links).toEqual(before);
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.dir, [f.dir]);
+  expect(callDesktopSession(reopened.sessionId, 'assets.get', { assetId })).toMatchObject({
+    links: before,
+  });
+});
+
+it('checks every asset digest when two file descriptors resolve to the same physical original', async () => {
+  const f = fixture();
+  const { assetContentFile, withVerifiedAssetContents } = await import('./projectAssetContent');
+  const descriptor = assetContentFile(f.db, f.get().asset.id);
+  const media = f.call<{ id: string }>('media.create', {
+    relpath: descriptor.relpath,
+    sha256: '0'.repeat(64),
+    duration: 1,
+  });
+  const alias = f.db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(media.id) as {
+    id: string;
+  };
+  const before = f.get().links;
+  await expect(
+    withVerifiedAssetContents(
+      f.db,
+      f.dir,
+      [f.get().asset.id, alias.id],
+      () => true,
+      () => f.link('manuscript', f.manuscripts[0]!.id),
+    ),
+  ).rejects.toThrow('corrupt');
+  expect(f.get().links).toEqual(before);
+});

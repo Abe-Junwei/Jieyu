@@ -1,9 +1,11 @@
+import * as assetFiles from './projectAssetFiles';
+import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { saveDailyProjectBackup, restoreDailyBackup } from './dailyBackup';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { callDesktopFixture as call } from '../../test/desktopLayerFixture';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
@@ -591,4 +593,251 @@ it('keeps shared source identities and attachments through version history, proc
   check(requireDesktopSession(reopened.sessionId).db, true);
   expect(readFileSync(join(f.folder, 'first.wav'), 'utf8')).toBe('first');
   expect(readFileSync(join(f.folder, 'different.wav'), 'utf8')).toBe('different');
+});
+
+it('rejects a shorter version after moving then resizing a reopened segment with a recoverable later endpoint', () => {
+  const f = versionFixture(4.6);
+  f.db.prepare('UPDATE units SET start_ms=4000 WHERE id=?').run(f.unit.id);
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  call(sessionId, 'units.moveUnit', { unitId: f.unit.id, delta: -4000 });
+  call(sessionId, 'units.moveEdge', { unitId: f.unit.id, edge: 'end', time: 500 });
+  const preview = call(sessionId, 'manuscripts.attachMediaPreview', {
+    id: f.manuscript.id,
+    assetId: f.b.assetId,
+    intent: 'sameRecordingVersion',
+  }) as { baseline: string; times: { maxMs: number }; recoverableOutside: boolean };
+  expect(preview.times.maxMs).toBe(5000);
+  expect(preview.recoverableOutside).toBe(true);
+  expect(() =>
+    call(sessionId, 'manuscripts.attachMedia', {
+      id: f.manuscript.id,
+      assetId: f.b.assetId,
+      intent: 'sameRecordingVersion',
+      confirmed: true,
+      baseline: preview.baseline,
+    }),
+  ).toThrow('times');
+  expect(getManuscript(requireDesktopSession(sessionId).db, f.manuscript.id)?.assetId).toBe(
+    f.a.assetId,
+  );
+  call(sessionId, 'units.undo', { manuscriptId: f.manuscript.id });
+  call(sessionId, 'units.undo', { manuscriptId: f.manuscript.id });
+  expect(call(sessionId, 'units.get', { id: f.unit.id })).toMatchObject({
+    startMs: 4000,
+    endMs: 5000,
+  });
+});
+
+it('retains a source asset identity held by version undo even when another asset shares its bytes', async () => {
+  const f = versionFixture();
+  f.submit(f.preview().baseline);
+  let asset = getProjectAsset(f.db, f.a.assetId).asset;
+  const lifecycle = () => ({
+    assetId: asset.id,
+    assetExpectedRevision: asset.metadata_revision,
+    assetExpectedGeneration: asset.lifecycle_generation,
+    operationId: crypto.randomUUID(),
+  });
+  asset = (call(f.sessionId, 'assets.delete', lifecycle()) as ReturnType<typeof getProjectAsset>)
+    .asset;
+  expect(call(f.sessionId, 'assets.previewPurge', { assetId: asset.id })).toMatchObject({
+    canPurge: false,
+    blocker: 'held',
+  });
+  await expect(
+    Promise.resolve().then(() => call(f.sessionId, 'assets.purge', lifecycle())),
+  ).rejects.toThrow('held');
+  asset = (call(f.sessionId, 'assets.restore', lifecycle()) as ReturnType<typeof getProjectAsset>)
+    .asset;
+  call(f.sessionId, 'units.undo', { manuscriptId: f.manuscript.id });
+  expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
+  call(f.sessionId, 'units.redo', { manuscriptId: f.manuscript.id });
+  expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.b.assetId);
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(
+    getManuscript(requireDesktopSession(reopened.sessionId).db, f.manuscript.id)?.assetId,
+  ).toBe(f.b.assetId);
+  const currentAsset = getProjectAsset(
+    requireDesktopSession(reopened.sessionId).db,
+    f.a.assetId,
+  ).asset;
+  const deleted = call(reopened.sessionId, 'assets.delete', {
+    assetId: currentAsset.id,
+    assetExpectedRevision: currentAsset.metadata_revision,
+    assetExpectedGeneration: currentAsset.lifecycle_generation,
+    operationId: crypto.randomUUID(),
+  }) as ReturnType<typeof getProjectAsset>;
+  expect(
+    call(reopened.sessionId, 'assets.previewPurge', { assetId: currentAsset.id }),
+  ).toMatchObject({ canPurge: true, removesFile: false });
+  expect(
+    await call(reopened.sessionId, 'assets.purge', {
+      assetId: deleted.asset.id,
+      assetExpectedRevision: deleted.asset.metadata_revision,
+      assetExpectedGeneration: deleted.asset.lifecycle_generation,
+      operationId: crypto.randomUUID(),
+    }),
+  ).toMatchObject({ state: 'purged', fileRemoved: false });
+  expect(readFileSync(join(f.folder, 'first.wav'), 'utf8')).toBe('first');
+});
+
+it('yields to the event loop and verifies one physical original only once for an initial source preview', async () => {
+  const f = fixture(),
+    manuscript = f.make(f.a.assetId);
+  const digest = vi.spyOn(assetFiles, 'hashAssetFile');
+  let ticked = false;
+  const tick = new Promise<void>((resolve) =>
+    setImmediate(() => {
+      ticked = true;
+      resolve();
+    }),
+  );
+  try {
+    const result = await callDesktopSessionWithVerifiedFiles(
+      f.sessionId,
+      'manuscripts.attachMediaPreview',
+      { id: manuscript.id, assetId: f.a.assetId },
+    );
+    expect(result).toMatchObject({ assetId: f.a.assetId });
+    expect(ticked).toBe(true);
+    expect(digest).toHaveBeenCalledTimes(1);
+  } finally {
+    await tick;
+    digest.mockRestore();
+  }
+});
+
+it('rejects bytes changed during asynchronous verification, releases the lease and writes no source', async () => {
+  const f = fixture(),
+    manuscript = f.make(null);
+  const original = assetFiles.hashAssetFile;
+  const hash = vi.spyOn(assetFiles, 'hashAssetFile').mockImplementationOnce(async (file) => {
+    const value = await original(file);
+    writeFileSync(file, 'modified during verification');
+    return value;
+  });
+  try {
+    await expect(
+      callDesktopSessionWithVerifiedFiles(f.sessionId, 'manuscripts.attachMediaPreview', {
+        id: manuscript.id,
+        assetId: f.b.assetId,
+      }),
+    ).rejects.toThrow('corrupt');
+    expect(getManuscript(f.db, manuscript.id)?.assetId).toBeNull();
+    const { assetFilePinned } = await import('./projectAssetReferences');
+    expect(assetFilePinned(f.db, { kind: 'media', id: f.b.mediaId })).toBe(false);
+  } finally {
+    hash.mockRestore();
+  }
+});
+
+it('does not cache a verified original across separate source operations', async () => {
+  const f = fixture(),
+    manuscript = f.make(null);
+  const input = { id: manuscript.id, assetId: f.b.assetId };
+  const preview = (await callDesktopSessionWithVerifiedFiles(
+    f.sessionId,
+    'manuscripts.attachMediaPreview',
+    input,
+  )) as { baseline: string };
+  writeFileSync(join(f.folder, 'different.wav'), 'changed after preview');
+  await expect(
+    callDesktopSessionWithVerifiedFiles(f.sessionId, 'manuscripts.attachMedia', {
+      ...input,
+      baseline: preview.baseline,
+    }),
+  ).rejects.toThrow('corrupt');
+  expect(getManuscript(f.db, manuscript.id)?.assetId).toBeNull();
+});
+
+it('keeps initial preview event-loop stalls below 200ms for a 512 MiB original', async () => {
+  const f = fixture();
+  const { openSync, writeSync, closeSync } = await import('node:fs');
+  const chunk = Buffer.alloc(1024 * 1024, 23),
+    hasher = createHash('sha256');
+  const fd = openSync(join(f.folder, 'first.wav'), 'w');
+  try {
+    for (let n = 0; n < 512; n++) {
+      writeSync(fd, chunk);
+      hasher.update(chunk);
+    }
+  } finally {
+    closeSync(fd);
+  }
+  f.db.prepare('UPDATE media SET sha256=? WHERE id=?').run(hasher.digest('hex'), f.a.mediaId);
+  const manuscript = f.make(f.a.assetId);
+  let last = performance.now(),
+    maxGap = 0;
+  const tick = setInterval(() => {
+    const now = performance.now();
+    maxGap = Math.max(maxGap, now - last);
+    last = now;
+  }, 5);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const start = performance.now();
+    await callDesktopSessionWithVerifiedFiles(f.sessionId, 'manuscripts.attachMediaPreview', {
+      id: manuscript.id,
+      assetId: f.a.assetId,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    process.stdout.write(
+      `512 MiB source preview ${JSON.stringify({ totalMs: Math.round(performance.now() - start), maxEventLoopGapMs: Math.round(maxGap) })}\n`,
+    );
+    expect(maxGap).toBeLessThan(200);
+  } finally {
+    clearInterval(tick);
+  }
+}, 20000);
+
+it('does not write through an expired session after asynchronous source verification', async () => {
+  const f = fixture(),
+    manuscript = f.make(null);
+  const original = assetFiles.hashAssetFile;
+  const hash = vi.spyOn(assetFiles, 'hashAssetFile').mockImplementationOnce(async (file) => {
+    const value = await original(file);
+    resetDesktopSessions();
+    return value;
+  });
+  try {
+    await expect(
+      callDesktopSessionWithVerifiedFiles(f.sessionId, 'manuscripts.attachMediaPreview', {
+        id: manuscript.id,
+        assetId: f.b.assetId,
+      }),
+    ).rejects.toThrow('session expired');
+    const reopened = openDesktopSession(f.folder, [f.folder]);
+    expect(
+      getManuscript(requireDesktopSession(reopened.sessionId).db, manuscript.id)?.assetId,
+    ).toBeNull();
+  } finally {
+    hash.mockRestore();
+  }
+});
+
+it('returns an already committed source receipt without requiring the original bytes again', async () => {
+  const f = fixture(),
+    manuscript = f.make(null);
+  const preview = (await callDesktopSessionWithVerifiedFiles(
+    f.sessionId,
+    'manuscripts.attachMediaPreview',
+    { id: manuscript.id, assetId: f.a.assetId },
+  )) as { baseline: string };
+  const input = {
+    id: manuscript.id,
+    assetId: f.a.assetId,
+    baseline: preview.baseline,
+    operationId: crypto.randomUUID(),
+  };
+  const result = await callDesktopSessionWithVerifiedFiles(
+    f.sessionId,
+    'manuscripts.attachMedia',
+    input,
+  );
+  writeFileSync(join(f.folder, 'first.wav'), 'damaged after commit');
+  expect(
+    await callDesktopSessionWithVerifiedFiles(f.sessionId, 'manuscripts.attachMedia', input),
+  ).toEqual(result);
 });

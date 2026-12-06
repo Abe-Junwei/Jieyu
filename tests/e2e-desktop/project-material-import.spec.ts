@@ -36,7 +36,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         timeout: 15000,
         windowsHide: true,
       });
-    generate(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', '-c:a', 'pcm_s16le', audio]);
+    generate(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=1.25', '-c:a', 'pcm_s16le', audio]);
     generate([
       '-f',
       'lavfi',
@@ -343,6 +343,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         { sessionId, ids: saved.map((value) => value.asset.id) },
       );
       expect(readback).toEqual(saved);
+      const storedMedia = await desktopCall<{ id: string; duration: number }[]>(
+        page,
+        sessionId,
+        'media.list',
+        {},
+      );
+      expect(storedMedia.find((row) => row.id === saved[1]!.asset.media_id)?.duration).toBe(2);
+      const mediaDuration = await page.evaluate(
+        async ({ sessionId, mediaId }) => {
+          const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
+            .jieyuDesktop;
+          const { url } = await host.desktopMediaUrl(sessionId, mediaId);
+          const peaks = new URL(url);
+          peaks.searchParams.set('waveform-peaks', '1');
+          return ((await (await fetch(peaks)).json()) as { durationSec: number }).durationSec;
+        },
+        { sessionId, mediaId: saved[1]!.asset.media_id! },
+      );
+      expect(mediaDuration).toBeCloseTo(2, 3);
       expect(await desktopCall(page, sessionId, 'units.list', { layerId: layer.id })).toMatchObject(
         [{ text: 'synthetic video candidate', startMs: 250, endMs: 750 }],
       );

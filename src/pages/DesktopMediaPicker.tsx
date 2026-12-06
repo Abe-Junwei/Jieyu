@@ -31,6 +31,7 @@ export function DesktopMediaPicker(props: {
   const locale = useLocale();
   const { onSelect } = props;
   const model = useDesktopProjectAssetsController(props.host, props.sessionId);
+  const [limit, setLimit] = useState(100);
   const [preview, setPreview] = useState<AssetCatalogItem | null>(null);
   const [imported, setImported] = useState<string | null>(null);
   useEffect(() => {
@@ -80,15 +81,21 @@ export function DesktopMediaPicker(props: {
           value={model.input}
           disabled={disabled}
           onCompositionStart={model.startComposition}
-          onCompositionEnd={(event) => model.endComposition(event.currentTarget.value)}
-          onChange={(event) => model.changeSearch(event.target.value)}
+          onCompositionEnd={(event) => {
+            setLimit(100);
+            model.endComposition(event.currentTarget.value);
+          }}
+          onChange={(event) => {
+            setLimit(100);
+            model.changeSearch(event.target.value);
+          }}
         />
         <div
           className="desktop-media-options"
           role="radiogroup"
           aria-label={t(locale, 'app.material.choose')}
         >
-          {items.map((item) => (
+          {items.slice(0, limit).map((item) => (
             <div
               className="desktop-media-option"
               key={item.asset.id}
@@ -114,6 +121,11 @@ export function DesktopMediaPicker(props: {
             </div>
           ))}
         </div>
+        {items.length > limit && (
+          <PanelButton disabled={disabled} onClick={() => setLimit(limit + 100)}>
+            {t(locale, 'app.assets.showMore')}
+          </PanelButton>
+        )}
         {model.catalog.isFetching && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
         {model.catalog.isError && (
           <PanelButton onClick={() => void model.catalog.refetch()}>

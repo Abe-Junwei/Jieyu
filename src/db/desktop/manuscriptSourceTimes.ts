@@ -5,7 +5,7 @@ import { manuscriptScope, readHistory } from './sessionHistory';
 type Db = InstanceType<typeof Database>;
 
 /** Read typed temporal payloads only: sort positions, drafts and audio durations are not annotations. */
-function historyTimes(db: Db, edit: SessionEdit): (number | null)[] {
+function historyTimes(edit: SessionEdit): (number | null)[] {
   const tree = (rows: RemovedUnit[]) => rows.flatMap(({ unit }) => [unit.start_ms, unit.end_ms]);
   switch (edit.kind) {
     case 'create':
@@ -53,18 +53,13 @@ function historyTimes(db: Db, edit: SessionEdit): (number | null)[] {
       ];
     case 'boundary':
       return [edit.undo.from, edit.undo.to, edit.undo.leftStart, edit.undo.rightEnd];
-    case 'span': {
-      const row = db
-        .prepare('SELECT end_ms-start_ms AS span FROM units WHERE id=?')
-        .get(edit.undo.unitId) as { span: number | null } | undefined;
-      return [
-        edit.undo.fromStart,
-        edit.undo.fromStart + edit.undo.delta,
-        ...(row?.span == null
-          ? []
-          : [edit.undo.fromStart + row.span, edit.undo.fromStart + row.span + edit.undo.delta]),
-      ];
-    }
+    case 'span':
+      return edit.undo.units.flatMap((row) => [
+        row.startMs,
+        row.endMs,
+        row.startMs + edit.undo.delta,
+        row.endMs + edit.undo.delta,
+      ]);
     case 'pointCreate':
     case 'pointDelete':
       return [edit.undo.point.timeMs];
@@ -84,9 +79,7 @@ export function manuscriptSourceTimes(db: Db, id: string) {
   const history = [...readHistory().books.values()]
     .flatMap((books) => {
       const book = books.get(manuscriptScope(id));
-      return book
-        ? [...book.undo, ...book.redo].flatMap((frame) => historyTimes(db, frame.edit))
-        : [];
+      return book ? [...book.undo, ...book.redo].flatMap((frame) => historyTimes(frame.edit)) : [];
     })
     .filter((n): n is number => n !== null);
   const saved = rows.flatMap((r) => [r.start, r.end]).filter((n): n is number => n !== null);

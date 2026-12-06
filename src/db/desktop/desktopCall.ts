@@ -1,4 +1,4 @@
-import { manuscriptSource } from './manuscriptSource';
+import { manuscriptSource, resolveManuscriptSource } from './manuscriptSource';
 import { searchAssetTargets, readAssetUses } from './projectAssetAssociations';
 import { purgeProjectAsset, previewAssetPurge } from './projectAssetPurge';
 import {
@@ -8,6 +8,7 @@ import {
   previewAssetDeletion,
 } from './projectAssetLifecycle';
 import {
+  withVerifiedAssetContents,
   inspectAssetContent,
   readAssetCatalog,
   readManuscriptAttachments,
@@ -27,7 +28,7 @@ import { desktopExchangeHandlers } from './exchangeCommands';
 import { invalidatedHistoryScopes } from './historyInvalidation';
 import { searchCustomReferences } from './customFieldReferences';
 import { captureManuscriptCreation } from './manuscriptCreationHistory';
-import { rememberHistoryFrame, manuscriptScope } from './sessionHistory';
+import { rememberHistoryFrame, manuscriptScope, readHistory } from './sessionHistory';
 import type { MetadataUpdate } from './projectMetadata';
 import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
 import { updateMetadata } from './projectMetadata';
@@ -195,6 +196,7 @@ import {
 } from './messages';
 import { listDueDeletionReminders, purgeManuscript, showDeletionReminder } from './manuscriptPurge';
 import {
+  getManuscript,
   createManuscript,
   deleteManuscript,
   deleteRecording,
@@ -2407,4 +2409,75 @@ function objectArg(args: unknown): Record<string, unknown> {
     throw new Error('desktop call args must be an object');
   }
   return args as Record<string, unknown>;
+}
+
+/** Main-process entry: file verification completes before the synchronous write transaction. */
+export async function callDesktopSessionWithVerifiedFiles(
+  ...args: Parameters<typeof callDesktopSession>
+): Promise<unknown> {
+  const [sessionId, method, raw, , , isOwnerAlive = () => true] = args;
+  if (!isDesktopOperation(method)) return callDesktopSession(...args);
+  const db = requireDesktopSession(sessionId).db,
+    epoch = desktopSessionEpoch();
+  const input = objectArg(raw);
+  // Preserve receipt replay semantics: the contract validates kind/payload before returning the stored result.
+  if (
+    typeof input.operationId === 'string' &&
+    db.prepare('SELECT 1 FROM edit_receipts WHERE operation_id=?').get(input.operationId) !==
+      undefined
+  )
+    return callDesktopSession(...args);
+  const ids: string[] = [];
+  const sourceIds = (id: string, target?: string | null) => {
+    const current = getManuscript(db, id)?.assetId ?? null;
+    if (current !== null) ids.push(current);
+    if (target !== undefined && target !== null) ids.push(target);
+  };
+  if (method === 'manuscripts.attachMediaPreview' || method === 'manuscripts.attachMedia') {
+    const checked = desktopOperations[method].check(input);
+    sourceIds(checked.id, checked.assetId);
+  } else if (method === 'assets.link') ids.push(desktopOperations[method].check(input).assetId);
+  else if (method === 'manuscripts.createConfigured' || method === 'manuscripts.create') {
+    const checked = desktopOperations[method].check(input);
+    const assetId = resolveManuscriptSource(db, checked);
+    if (assetId !== null) ids.push(assetId);
+  } else if (method === 'history.undo' || method === 'history.redo') {
+    const checked = desktopOperations[method].check(input);
+    const book = readHistory().books.get(sessionId)?.get(checked.scopeId);
+    const frame = book?.[method === 'history.undo' ? 'undo' : 'redo'].find(
+      (f) => f.frameId === checked.frameId,
+    );
+    if (frame?.edit.kind === 'attachMedia')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        method === 'history.undo' ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
+      );
+    if (frame?.edit.kind === 'detachMedia' && method === 'history.undo')
+      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
+  } else if (['units.undo', 'units.redo', 'units.undoText', 'units.redoText'].includes(method)) {
+    const checked = desktopOperations['units.undo'].check(input);
+    const id = sessionEditManuscript(sessionId, checked.manuscriptId);
+    const book =
+      id !== undefined ? readHistory().books.get(sessionId)?.get(manuscriptScope(id)) : undefined;
+    const frame = book?.[method.includes('undo') ? 'undo' : 'redo'].at(-1);
+    if (frame?.edit.kind === 'attachMedia')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        method.includes('undo') ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
+      );
+    if (frame?.edit.kind === 'detachMedia' && method.includes('undo'))
+      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
+  }
+  if (ids.length === 0) return callDesktopSession(...args);
+  const isCurrent = () => {
+    if (!isOwnerAlive() || desktopSessionEpoch() !== epoch) return false;
+    try {
+      return requireDesktopSession(sessionId).db === db;
+    } catch {
+      return false;
+    }
+  };
+  return withVerifiedAssetContents(db, desktopSessionFolder(sessionId), ids, isCurrent, () =>
+    callDesktopSession(...args),
+  );
 }
