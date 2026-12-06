@@ -354,7 +354,7 @@ export const zhCNDictionary = {
   'app.workspace.progress': '转写 {percent}% · {filled}/{total} 段有正文',
   'app.workspace.partial': '可统计 {measured}/{count} 份转写稿 · {filled}/{total} 段有正文',
   'app.workspace.unmeasured': '转写进度暂无法统计',
-  'app.workspace.summary': '项目概览 · {manuscripts} 份转写稿 · {recordings} 份录音',
+  'app.workspace.summary': '{manuscripts} 份转写稿 · {recordings} 份录音',
   'app.workspace.duration': '已知录音时长 {minutes} 分钟',
   'app.workspace.missingCount': '{count} 份录音缺失或不可用',
   'app.workspace.empty': '还没有转写稿',

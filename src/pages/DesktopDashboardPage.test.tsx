@@ -112,9 +112,7 @@ it('renders truthful types, missing recording and quantity progress from one ove
   fireEvent.click(screen.getByRole('button', { name: 'List' }));
   expect(screen.getByText('No recording attached')).toBeTruthy();
   expect(screen.getByText('take.wav · Recording file missing')).toBeTruthy();
-  expect(
-    screen.getByText('Project overview · 2 transcripts · 1 recordings', { exact: false }),
-  ).toBeTruthy();
+  expect(screen.getByText('2 transcripts · 1 recordings', { exact: false })).toBeTruthy();
   expect(screen.getByText('Transcribed 50% · 1/2 segments filled')).toBeTruthy();
   expect(screen.getByText('50% · 1/2')).toHaveAttribute(
     'title',
@@ -138,9 +136,7 @@ it('searches every title, preserves IME composition, clears with Escape and keep
   fireEvent.click(screen.getByRole('button', { name: 'List' }));
   expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText('Beta')).toBeTruthy();
-  expect(
-    screen.getByText('Project overview · 2 transcripts · 1 recordings', { exact: false }),
-  ).toBeTruthy();
+  expect(screen.getByText('2 transcripts · 1 recordings', { exact: false })).toBeTruthy();
 });
 it('keeps a newer user view choice when a delayed preference read returns', async () => {
   let finish!: (value: { view: 'cards'; available: boolean }) => void;

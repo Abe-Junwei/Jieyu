@@ -386,7 +386,7 @@ export const enUSDictionary = {
   'app.workspace.partial':
     'Measured {measured}/{count} transcripts · {filled}/{total} segments filled',
   'app.workspace.unmeasured': 'Transcription progress unavailable',
-  'app.workspace.summary': 'Project overview · {manuscripts} transcripts · {recordings} recordings',
+  'app.workspace.summary': '{manuscripts} transcripts · {recordings} recordings',
   'app.workspace.duration': 'Known recording duration: {minutes} min',
   'app.workspace.missingCount': '{count} recordings missing or unavailable',
   'app.workspace.empty': 'No transcripts yet',
