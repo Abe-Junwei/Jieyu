@@ -3,7 +3,7 @@ title: 解语 Copilot 项目级开发约束（canonical full text）
 doc_type: agent-instructions
 status: active
 owner: repo
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-06
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -239,16 +239,14 @@ Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调
 
 **接线**：smoke 接 L1 pre-merge（与 `AGENTS.md` 单人合并门槛一致）；非 `src/ai/**` 改动只跑 smoke 即可，full 仅在 AI 改动或 release 前跑。
 
-#### 5.3.2 Prod-failure → eval case 反哺惯例
+#### 5.3.2 纠错 → 确定性约束与回归验证
 
 每个 AI 引入的产线 bug（包括"明明 typecheck 过了却线上炸"、"明明 lint 过了却行为错"等）必须遵守：
 
-1. **先补 1 个 eval case** 让该失误下次能被自动捕获：
-   - 简单失误 → `scripts/agent-evals/suite.v1.json` 加 case（tiers 至少含 `full`，理想含 `smoke`）。
-   - 复杂失误 → 加专门 vitest / E2E case，再在 suite 里 reference 它。
-2. **再修 bug**。
-3. PR 描述里链 eval case ID + bug 现象，便于追溯。
-4. 不允许"先修了再说"——eval case 是防止同类失误的唯一可靠手段。
+1. **先定位根因，按以下顺序选择防复发手段**：能用业务接口／类型消除错误选择，优先收紧接口；能机械识别的错误，加静态检查；行为错误，补定向 vitest／E2E／性质测试；仍需判断的事项，最后才补文字规则。不为单个失误叠加所有层，也不把文字说明当作验证。
+2. **修复前建立可复现检查**，确认它能捕获原失误，再修根因并验证结果。接口约束和静态检查同样需要反例证明能拒绝错误用法；已有检查能复现时直接复用。
+3. 需要 agent eval 调度的检查在 `scripts/agent-evals/suite.v1.json` 引用（tiers 至少含 `full`，高频且轻量的检查可含 `smoke`）；已有领域测试会被 CI 执行时，无须仅为登记再包装一个 eval case。
+4. PR 描述记录 bug 现象、防复发手段和实际验证命令／结果；新增 eval case 时附 ID，便于追溯。
 
 ### 5.4 Commit（commit msg 附验证证据）
 
