@@ -39,6 +39,8 @@ source_of_truth: execution-plan
 - Apple 备忘录在工具栏保留新建入口，在选中的文件夹内创建；「最近删除」是可直接进入的独立范围，打开后可恢复条目。Windows 文件资源管理器的命令栏放新建等写操作，查找和列表排序另有控件。 [Apple 新建备忘录](https://support.apple.com/zh-cn/guide/notes/not9474646a9/4.13/mac/27) · [Apple 最近删除](https://support.apple.com/zh-cn/guide/notes/not5585d71a8/4.13/mac/27) · [Windows 文件资源管理器](https://support.microsoft.com/en-us/accessibility/windows/use-a-screen-reader-to-explore-and-navigate-file-explorer-in-windows)
 - Premiere 在项目面板提供显式的 Import media；Descript 的导入指南将上传后的文件放在 Project 面板的 Files 栏。两者都让用户知道资料会进入哪个集合。 [Premiere 导入媒体](https://helpx.adobe.com/premiere/desktop/edit-projects/intro-to-editing/add-or-remove-clips.html) · [Descript 导入文件](https://help.descript.com/getting-started/import-overview)
 
+- Zotero 把新建和独立文件导入放在中间条目窗格上方，而把给单条文献加附件放在选中条目的另一个入口。Obsidian 将新建笔记放在文件浏览器顶部。两者都让入口靠近动作完成后出现条目的位置。 [Zotero 新建条目](https://www.zotero.org/support/adding_items_to_zotero#manually_adding_items) · [Zotero 导入文件](https://www.zotero.org/support/attaching_files#new_item_button) · [Obsidian 文件浏览器](https://obsidian.md/help/plugins/file-explorer)
+
 ### 导航与键盘约定
 
 - 文件夹可向下进入，并能从路径返回任一上级。Windows 导航指南推荐用面包屑表现当前位置和祖先层级，W3C APG 用具名的 `nav` 表达该导航区，当前项若是链接则标记 `aria-current="page"`。 [Microsoft 导航指南](https://learn.microsoft.com/en-us/windows/apps/design/basics/navigation-basics#breadcrumb) · [W3C Breadcrumb Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)
@@ -68,8 +70,8 @@ source_of_truth: execution-plan
 - CSS 按**内容区**宽度自动列数，栏宽扣除侧栏等占用后再计算；用原生 Grid 的自动重复轨道，避免稀疏结果撑成大块。精稿可先试最小项宽 176 px、间距 12 px。以此试算，600 px 约 3 列、760 px 约 4 列、1080 px 约 5 列；长标题、中英文和 140% 字号决定最终密度。既有 `cards` 值可继续映射到网格并沿用原默认，独立评审是否改成默认列表。排序使用原生 `Intl.Collator`。 [W3C CSS Grid 自动重复](https://www.w3.org/TR/css-grid-2/#auto-repeat) · [ECMA-402 Collator](https://tc39.es/ecma402/#collator-objects) · [WAI 可排序表格](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)
 - **落位与验证**。在现有 `useDesktopDashboardController.ts` 和 `useDesktopProjectAssetsController.ts` 接排序状态与派生，名称与时间比较放进现有展示 helper 或邻近的纯函数；工具栏和呈现沿 `DesktopDashboardManuscripts.tsx`、`DesktopDashboardContent.tsx`、`DesktopProjectAssets.tsx`、`DesktopAssetCollection.tsx` 和两份桌面 CSS，文案进字典。复用项目读模型及本机视图偏好。实施前读 Pixso 并确认两页的明暗、窄窗与双语精稿，遵照界面改动范围确认是否需独立 flag。定向 Vitest 覆盖排序双向、同名／同时间、数字标题、不同语言标题和先排序再截取；运行 `npm run typecheck`、`npm run check:changed` 和 `npm run check:desktop-selectors`，用 `npm run test:e2e:desktop-project -- --grep "Dashboard browse|asset library UI"` 验证两视图、100 项边界、排序与筛选切换、打开回返；资料用例按现有测试契约开启两个界面 flag。
 
-- **集合操作**。文稿标签行右侧放「新建文稿」，资料标签行右侧放「导入资料」，都用现有 28 px 紧凑描边文字按钮。点击直接进入现有创建表单或文件选择流程。下方一行专供搜索、类型、排序和视图；空库或搜索无结果时集合动作留在原位，窄窗优先让浏览控件换行。单一动作有明确去向，当前无需把它折成只显示加号的菜单。
-- **已删除资料**。在项目资料标签行靠右、导入按钮左侧常驻文字入口，复用已存在的资料生命周期视图。进入后保留「项目资料」选中态，内容标题改为「已删除资料」，标签行右侧改为「返回现有资料」。浏览控件只查当前范围；返回后恢复现有资料列表和焦点。导入动作在此视图隐藏。列表将被删除时间单列为「删除日期」，与修改日期各自显示，仍由指定排序字段决定顺序。恢复、保留期提醒、永久清除走已有条目菜单和业务检查。空态写「没有已删除资料」，有搜索条件但无命中时显示无匹配；分别验有条目、空态、返回和键盘焦点。
+- **集合操作**。研究者在资料采集后反复回到当前项目新建转写稿或导入文件，结果直接加入眼前的文稿或资料集合。旧方案把按钮放在标签行末端，宽窗上距列表起点约 800 px，切到资料时又和低频的「已删除资料」靠在一起。新版将唯一写操作放在**当前集合内容工具栏左端**，与首列／网格起点对齐。文稿显示「新建文稿」，资料显示「导入资料」，均保留 28 px 描边文字按钮并直接打开现有表单／文件选择。搜索接在按钮后，类型、排序和视图靠右。空集合、无匹配和加载都占同一个按钮位置；不可写或正在导入时保持位置并用已有禁用或忙碌状态，取消后返回原按钮焦点。在 720 px 暗色资料稿中，将类型、排序和视图整体换到下一行，创建／导入文字和位置优先保留。
+- **已删除资料**。在项目资料标签行右端保留独立的文字范围入口，复用已存在的资料生命周期视图。进入后保留「项目资料」选中态，内容标题改为「已删除资料」，标签行右侧改为「返回现有资料」。浏览控件只查当前范围；返回后恢复现有资料列表和焦点。导入动作在此视图隐藏。列表将被删除时间单列为「删除日期」，与修改日期各自显示，仍由指定排序字段决定顺序。恢复、保留期提醒、永久清除走已有条目菜单和业务检查。空态写「没有已删除资料」，有搜索条件但无命中时显示无匹配；分别验有条目、空态、返回和键盘焦点。
 
 - **改名回归**。同步两个字典、视图读失败提示、dashboard-browse.spec.ts 的英文精确选择器及 project-assets-ui.spec.ts 的双语正则。检查测试、样式和 DOM 中有关旧标签、类名与 data-view 的契约，内部 cards 值兼容保留。文稿旧提示单独小修。
 
@@ -79,11 +81,14 @@ source_of_truth: execution-plan
 
 | 画板 | 核对内容 |
 | --- | --- |
-| [文稿网格](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A5) · [文稿列表](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A324) | 主区 892 px 示例四列；网格和列表示例共享六条的顺序。图标对齐标题首行，网格显示语言、填写进度和日期，列表对齐录音与进度列；新建文稿位于标签行右侧。 |
-| [资料网格](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A547) · [资料列表](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A891) | 录音、图片、文档及其他资料混排，独立类型筛选；网格显示格式、大小、时长、信息日期及异常，列表对齐许可与访问；标签行右侧可进入已删除资料或导入资料。 |
+| [文稿网格](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A5) · [文稿列表](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A324) | 主区 892 px 示例四列；网格和列表示例共享六条的顺序。图标对齐标题首行，网格显示语言、填写进度和日期，列表对齐录音与进度列；新建文稿位于内容工具栏左端，与起始内容列对齐。 |
+| [资料网格](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A547) · [资料列表](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A891) | 录音、图片、文档及其他资料混排，独立类型筛选；网格显示格式、大小、时长、信息日期及异常，列表对齐许可与访问；导入资料位于工具栏左端；已删除资料在标签行右侧。 |
 | [窄窗暗色](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A1152) · [英文暗色](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A1443) | 720 px 窗口内主区 604 px 示意三列、长文稿名自然换行、排序栏折行，检查英文日期标签、可用宽度和类型筛选。 |
 | [排序菜单](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A1989) | 资料列表打开排序菜单的示例，区分字段和方向。 |
 | [已删除资料](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A2286) | 检查子视图标题、返回、修改日期与删除日期的区别，以及从行菜单恢复的入口。 |
+| [窄窗资料](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A2587) · [空文稿](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=210%3A2947) | 检查同一个左端入口在浏览控件换行和空集合中仍能直接找到。 |
+
+独立 UI Finish-Gate 复核通过上述精稿。1280 px 画板的两个中文按钮与内容区同为 x356、104 × 28，720 px 画板同为 x84，英文按钮文字完整。已删除资料单独在上一层进入。实施验收需从 Electron 检查 140% 字号、Tab 顺序、搜索无匹配时位置、只读和忙碌状态、取消后焦点，以及新建与导入实际写入当前集合。
 
 ### 第二批 · 项目内文件夹（待定稿）
 
