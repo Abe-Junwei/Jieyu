@@ -5,7 +5,7 @@ import type Database from 'better-sqlite3';
 import { withEditReceipt } from './editReceipts';
 import { assetContentFile, assetFileStamp, type AssetContentFile } from './projectAssetContent';
 import { assetHasUsage, projectAssetUsage, type AssetLifecycleEdit } from './projectAssetLifecycle';
-import { assetFileHeld, assetFilePinned } from './projectAssetReferences';
+import { assertAssetFileReady, assetFileHeld, assetFilePinned } from './projectAssetReferences';
 import { getProjectAsset, type ProjectAssetRow } from './projectAssets';
 import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
 import { readCommittedHistory, removeFrames, withHistoryTransaction } from './sessionHistory';
@@ -16,8 +16,7 @@ const directoryId = (folder: string) => {
   const stat = lstatSync(folder, { bigint: true });
   return `${stat.dev}:${stat.ino}`;
 };
-export type AssetPurgeBlocker =
-  'active' | 'referenced' | 'history' | 'pinned' | 'unresolved' | 'held' | null;
+export type AssetPurgeBlocker = 'active' | 'referenced' | 'pinned' | 'unresolved' | 'held' | null;
 export interface AssetPurgeResult {
   assetId: string;
   state: 'purged' | 'failed' | 'unknown';
@@ -32,18 +31,6 @@ function assetHistoryFrames(sessionId: string, assetId: string): Set<string> {
   return ids;
 }
 
-function hasStructuralHistory(sessionId: string, assetId: string): boolean {
-  for (const book of readCommittedHistory().books.get(sessionId)?.values() ?? [])
-    if (
-      [...book.undo, ...book.redo].some(
-        ({ edit }) =>
-          (edit.kind === 'split' || edit.kind === 'merge') &&
-          edit.undo.assetAllocations?.some((item) => item.before.asset.id === assetId) === true,
-      )
-    )
-      return true;
-  return false;
-}
 function shared(db: Sqlite, file: AssetContentFile, assetId: string): boolean {
   const column = { attachment: 'file_id', media: 'media_id', source: 'source_file_id' }[
     file.file.kind
@@ -56,23 +43,27 @@ function shared(db: Sqlite, file: AssetContentFile, assetId: string): boolean {
 }
 function blocker(
   db: Sqlite,
-  sessionId: string,
   asset: ProjectAssetRow,
   file: AssetContentFile,
   ignoreUnresolved = false,
 ): AssetPurgeBlocker {
   if (asset.deleted_at === null || asset.retain_until === null) return 'active';
   if (assetHasUsage(projectAssetUsage(db, asset.id))) return 'referenced';
-  if (hasStructuralHistory(sessionId, asset.id)) return 'history';
   if (assetFilePinned(db, file.file)) return 'pinned';
-  if (!ignoreUnresolved && !file.ready) return 'unresolved';
+  if (!ignoreUnresolved) {
+    try {
+      assertAssetFileReady(db, file.file, true);
+    } catch {
+      return 'unresolved';
+    }
+  }
   if (!shared(db, file, asset.id) && assetFileHeld(db, file.file, asset.id)) return 'held';
   return null;
 }
-export function previewAssetPurge(db: Sqlite, sessionId: string, assetId: string) {
+export function previewAssetPurge(db: Sqlite, _sessionId: string, assetId: string) {
   const asset = getProjectAsset(db, assetId).asset,
     file = assetContentFile(db, assetId),
-    blocked = blocker(db, sessionId, asset, file);
+    blocked = blocker(db, asset, file);
   return {
     assetId,
     canPurge: blocked === null,
@@ -83,7 +74,6 @@ export function previewAssetPurge(db: Sqlite, sessionId: string, assetId: string
 }
 function checked(
   db: Sqlite,
-  sessionId: string,
   input: AssetLifecycleEdit,
   ignoreUnresolved = false,
 ): AssetContentFile {
@@ -93,7 +83,7 @@ function checked(
   if (asset.lifecycle_generation !== input.assetExpectedGeneration)
     throw new Error('asset lifecycle changed');
   const file = assetContentFile(db, input.assetId),
-    blocked = blocker(db, sessionId, asset, file, ignoreUnresolved);
+    blocked = blocker(db, asset, file, ignoreUnresolved);
   if (blocked !== null) throw new Error(`asset purge blocked: ${blocked}`);
   return file;
 }
@@ -171,7 +161,7 @@ export async function purgeProjectAsset(
         manuscriptId: () => null,
       },
       () => {
-        const file = checked(db, sessionId, input);
+        const file = checked(db, input);
         if (shared(db, file, input.assetId)) {
           db.prepare('DELETE FROM project_assets WHERE id=?').run(input.assetId);
           removeFrames(sessionId, assetHistoryFrames(sessionId, input.assetId));
@@ -218,7 +208,7 @@ export async function purgeProjectAsset(
       if (assetFileStamp(absolute) !== stamp || hashAssetFileSync(absolute) !== file.sha256)
         return initial;
       return db.transaction(() => {
-        const live = checked(db, sessionId, input, true);
+        const live = checked(db, input, true);
         if (
           !ownIntent(db, file, input) ||
           live.sha256 !== file.sha256 ||
@@ -253,7 +243,7 @@ export async function purgeProjectAsset(
   }
   try {
     return withHistoryTransaction(db, () => {
-      const live = checked(db, sessionId, input, true);
+      const live = checked(db, input, true);
       if (
         !ownIntent(db, file, input) ||
         shared(db, live, input.assetId) ||

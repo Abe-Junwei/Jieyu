@@ -12,11 +12,10 @@ import {
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { ObjectAssetPicker } from './DesktopObjectAssets';
-import { DesktopAssetTargetRoute } from './DesktopAssetTargetRoute';
 
 const asset = { id: 'asset', display_name: 'Field asset' };
 const target: AssetTargetView = {
-  target: { kind: 'unit', id: 'unit' },
+  target: { kind: 'lexeme', id: 'entry' },
   label: { und: 'Target segment' },
   context: {},
   available: true,
@@ -83,28 +82,4 @@ it('prevents creating an association while the native import candidate is pendin
     }),
   );
   expect(screen.getByRole('dialog', { name: 'Import project asset' })).toBeVisible();
-});
-it('does not reopen a cancelled segment picker when navigating back', async () => {
-  await preloadLocaleDictionary('en-US');
-  rememberOpenProjectSession(sessionId);
-  const host = base;
-  const router = createMemoryRouter(
-    [
-      {
-        path: '/',
-        element: withProviders(
-          <DesktopAssetTargetRoute {...{ host, sessionId }} targetId="unit" />,
-        ),
-      },
-      { path: '/transcription', element: <h2>Transcription</h2> },
-    ],
-    { initialEntries: ['/transcription?unitId=unit', '/?assetTarget=unit&assetTargetId=unit'] },
-  );
-  render(<RouterProvider router={router} />);
-  await screen.findByRole('textbox', { name: 'Search asset names' });
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  await screen.findByRole('heading', { name: 'Transcription' });
-  await act(async () => router.navigate(-1));
-  expect(screen.getByRole('heading', { name: 'Transcription' })).toBeVisible();
-  expect(screen.queryByRole('textbox', { name: 'Search asset names' })).toBeNull();
 });

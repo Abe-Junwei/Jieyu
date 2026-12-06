@@ -895,13 +895,13 @@
     {
       "id": "project-assets-associations",
       "testFile": "tests/e2e-desktop/project-asset-associations-ui.spec.ts",
-      "testTitle": "1d2 asset associations UI four targets notes unlink locate and reopen",
+      "testTitle": "asset relation retirement: real recordings split merge undo redo and reopen",
       "sourcePaths": [
-        "src/pages/DesktopAssetAssociations.tsx",
-        "src/pages/DesktopObjectAssets.tsx",
-        "src/pages/DesktopAssetTargetRoute.tsx",
-        "src/pages/DesktopAssetAllocationFields.tsx",
-        "src/db/desktop/projectAssetAllocation.ts",
+        "src/pages/DesktopDashboardPage.tsx",
+        "src/pages/DesktopTranscriptionSplitDialog.tsx",
+        "src/pages/DesktopTranscriptionMergeDialog.tsx",
+        "src/db/desktop/unitSplit.ts",
+        "src/db/desktop/unitMerge.ts",
         "src/db/desktop/projectAssetAssociations.ts"
       ]
     },

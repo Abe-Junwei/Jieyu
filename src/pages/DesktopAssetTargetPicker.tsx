@@ -22,7 +22,7 @@ export function DesktopAssetTargetPicker({
         role="group"
         aria-label={t(locale, 'app.assets.targetKind')}
       >
-        {(['project', 'manuscript', 'unit', 'lexeme'] as const).map((kind) => (
+        {(['lexeme'] as const).map((kind) => (
           <button
             key={kind}
             aria-pressed={targets.kind === kind}

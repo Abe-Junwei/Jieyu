@@ -39,6 +39,10 @@ async function fixture() {
   roots.push(folder);
   const { sessionId } = openDesktopSession(folder, [folder]);
   const db = requireDesktopSession(sessionId).db;
+  callDesktopFixture(sessionId, 'lexicon.saveEntry', {
+    id: 'compat-target',
+    entry: { headword: 'Compatibility', senses: [] },
+  });
   const source = join(folder, 'input.txt');
   writeFileSync(source, 'confirmed bytes');
   const scope = { sessionId, epoch: desktopSessionEpoch(), ownerId: 0, folder };
@@ -129,7 +133,7 @@ it('creates separate information over shared bytes and returns the original rece
   expect(() =>
     f.call('assets.import', {
       ...f.input,
-      association: { target: { kind: 'project', id: f.project.id } },
+      association: { target: { kind: 'lexeme', id: 'compat-target' } },
     }),
   ).toThrow('operation id conflict');
 });
@@ -148,7 +152,7 @@ it('reuses existing information, adds one association, and undo removes only tha
       assetExpectedRevision: first.asset.metadata_revision,
     },
     association: {
-      target: { kind: 'project', id: f.project.id },
+      target: { kind: 'lexeme', id: 'compat-target' },
       information: { purposeNote: 'Context', additionalRestriction: 'Anonymize' },
     },
   });
@@ -201,7 +205,7 @@ it('rolls back asset, association, receipt and history on receipt failure and ke
   expect(() =>
     f.call('assets.import', {
       ...f.input,
-      association: { target: { kind: 'project', id: f.project.id } },
+      association: { target: { kind: 'lexeme', id: 'compat-target' } },
     }),
   ).toThrow('receipt failed');
   for (const table of [
@@ -251,7 +255,7 @@ it('rejects stale revisions, wrong content, unresolved files and invalid hosts w
   expect(() =>
     f.call('assets.import', {
       ...reuse,
-      association: { target: { kind: 'project', id: 'foreign' } },
+      association: { target: { kind: 'lexeme', id: 'foreign' } },
     }),
   ).toThrow();
   writeFileSync(f.source, 'different bytes');

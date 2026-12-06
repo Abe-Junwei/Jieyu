@@ -158,8 +158,7 @@ export function useDesktopTranscriptionSplitController(input: {
         preview?.layers?.some(
           (row) => row.body !== '' || (row.draft !== null && row.draft !== ''),
         ) ||
-        plan.source !== '' ||
-        (preview?.assetUses?.length ?? 0) > 0
+        plan.source !== ''
       ) {
         if (!preview) throw new Error('split preview missing');
         const source = preview.layers.find((row) => row.layerId === plan.textLayerId)?.body ?? '';

@@ -1,4 +1,3 @@
-import { redoAssetAllocationPlan } from './projectAssetAllocation';
 import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './projectAssetHistory';
 import { bindAssetHistoryHolds } from './projectAssetReferences';
 import { assetFileOf } from './projectAssets';
@@ -153,12 +152,7 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
             ? frame.edit.undo.id === excludingAssetId
               ? []
               : [frame.edit.undo.before, frame.edit.undo.after]
-            : frame.edit.kind === 'split' || frame.edit.kind === 'merge'
-              ? (frame.edit.undo.assetAllocations ?? []).flatMap((item) => [
-                  item.before,
-                  item.after,
-                ])
-              : [];
+            : [];
         for (const value of assets) {
           if (!value) continue;
           const held = assetFileOf(value.asset);
@@ -368,12 +362,6 @@ export function rememberSessionEdit(sessionId: string, edit: SessionEdit): void 
   if (activeSessionId !== sessionId) return;
   const manuscriptId = manuscriptOf(edit);
   const scopes: HistoryScope[] = [manuscriptScope(manuscriptId)];
-  if (
-    (edit.kind === 'split' || edit.kind === 'merge') &&
-    (edit.undo.assetAllocations?.length ?? 0) > 0
-  ) {
-    scopes.push(...(edit.undo.assetAllocations ?? []).flatMap((item) => item.scopeIds));
-  }
   rememberHistoryFrame(sessionId, edit, scopes, {
     merge: (first, last) =>
       first.kind === 'text' &&
@@ -885,8 +873,6 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
   try {
     const split = splitUnit(db, {
       unitId: undo.rootId,
-      assetAllocations: redoAssetAllocationPlan(db, undo.assetAllocations ?? []),
-      priorAssetAllocations: undo.assetAllocations ?? [],
       ...(undo.clearedAlignment
         ? { clearAlignment: true, baseline: splitTextPreview(db, undo.rootId).baseline }
         : {}),
@@ -917,8 +903,6 @@ function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit
   try {
     const merged = mergeUnits(db, {
       unitIds: undo.sources.map((side) => side.unit.id),
-      assetAllocations: redoAssetAllocationPlan(db, undo.assetAllocations ?? []),
-      priorAssetAllocations: undo.assetAllocations ?? [],
       keepId: undo.earlier.unit.id,
       removeId: undo.later.unit.id,
       operationId: undo.operationId,

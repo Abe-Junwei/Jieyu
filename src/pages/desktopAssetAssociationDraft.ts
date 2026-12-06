@@ -19,9 +19,9 @@ export type AssociationAttempt = { operationId: string } & (
 export function sameAssetTarget(link: ProjectAssetLinkRow, target: AssetTarget): boolean {
   return (
     {
-      project: link.project_id,
+      project: null,
       manuscript: link.manuscript_id,
-      unit: link.unit_id,
+      unit: null,
       lexeme: link.lexeme_id,
     }[target.kind] === target.id
   );

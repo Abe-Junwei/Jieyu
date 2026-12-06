@@ -110,9 +110,7 @@ export interface AssetUseView {
   link: ProjectAssetLinkRow | null;
 }
 function targetOf(link: ProjectAssetLinkRow): AssetTarget {
-  if (link.project_id !== null) return { kind: 'project', id: link.project_id };
   if (link.manuscript_id !== null) return { kind: 'manuscript', id: link.manuscript_id };
-  if (link.unit_id !== null) return { kind: 'unit', id: link.unit_id };
   return { kind: 'lexeme', id: link.lexeme_id! };
 }
 export function readAssetUses(db: Sqlite, assetId: string) {

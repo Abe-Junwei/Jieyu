@@ -37,6 +37,10 @@ async function fixture() {
   roots.push(folder);
   const { sessionId } = openDesktopSession(folder, [folder]),
     db = requireDesktopSession(sessionId).db;
+  callDesktopFixture(sessionId, 'lexicon.saveEntry', {
+    id: 'compat-target',
+    entry: { headword: 'Compatibility', senses: [] },
+  });
   const source = join(folder, 'note.txt');
   writeFileSync(source, 'original');
   const candidateId = await prepareAssetCandidate(
@@ -117,7 +121,7 @@ it('rechecks references added after a successful deletion preview and rejects st
     assetId: old.assetId,
     assetExpectedRevision: old.assetExpectedRevision,
     operationId: randomUUID(),
-    target: { kind: 'project', id: f.project.id },
+    target: { kind: 'lexeme', id: 'compat-target' },
   });
   expect(() => f.call('assets.delete', old)).toThrow('revision conflict');
   expect(() => f.call('assets.delete', f.input())).toThrow('referenced');

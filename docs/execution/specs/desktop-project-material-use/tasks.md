@@ -40,7 +40,7 @@ depends_on:
 - [x] 接通普通换源和同录音其他版本独立入口。覆盖确认／取消、同字节切换、普通换源锁、容差边界、前后资料历史与撤销恢复；中英各三种写后进程重开通过。
 - [x] 从稿件页添加和移除各类型附件，按加入时间展示；不修改转写源。覆盖确认／取消、撤销／重做、写后重开、JYT 关系闭包及完整包／日备份原件往返。
 - [ ] **后移至词典阶段（用户 2026-12-06 明确要求）：** 词条图片从资料库／本机入库插图，独立排序、撤销及重开；词条附件仅收非图并按加入时间展示。当前不设计、不实施，不提前冻结图片顺序格式。
-- [ ] 当前先清除项目／稿件／语段侧的用途备注、追加限制与通用关联编辑；词典侧入口与兼容清理随词典阶段收口。删除拆分／合并的 `DesktopAssetAllocationFields`、`projectAssetAllocation.ts` 及对应输入、回执、词典键和测试；回归实际语段录音。
+- [x] 退役项目／句段通用关系和入口；稿件附件拒绝用途备注与追加限制。删除拆分／合并的 `DesktopAssetAllocationFields`、`projectAssetAllocation.ts` 及对应输入、预览、回执、历史、专属字典键和旧分配测试，回归真实语段录音。词条兼容字段和编辑路径继续留到词典阶段。
 - [ ] 核对使用位置编辑往返与按资料身份读回。换版本后旧资料留库，同时保留其他稿、附件与共享原件的使用和删除保护。
 - [x] 自动清理执行软删满 30 天且实际提醒满 7 天；6 组日期／未显示组合经实际提醒入口、清理及重开读回验证。主动提前清除、原件持有及未知结果保护回归通过；中英提示与指南同步。
 - [ ] 同步 JYT 相关闭包、完整项目包、日备份、撤销持有及恢复。更新用户指南，覆盖 1440／960 px、100%／140%、中英明暗与键盘。
@@ -78,3 +78,13 @@ depends_on:
 - 8 项 Electron 流程通过：中英 × 附件保留／移除后关闭整个进程重开，共 4 项；媒体选择器与旧关联兼容／拆合回归中英各 2 项。覆盖导入原子加入、重复添加禁选、取消、撤销／重做、关系身份和加入时间、真实使用位置定位、原转写源不变、原件可读；960 深色／140% 按钮实测 44.8 px、字号 18.2 px，截图核对 ghost 按钮与无横向溢出。
 - 运行命令：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<已有打包 FFmpeg 路径> npm run test:e2e:desktop-project -- --grep 'manuscript attachments:|1d2 asset associations UI|material source picker:'`。运行截图留在 `test-results/`，不入 git。此前失败分别为测试入口定位／关闭等待、未提供探针环境及旧通用编辑断言，已修正并完整重跑通过；备份新增夹具补齐稿件语言角色后通过。
 - `npm run typecheck`、完整 architecture guard、docs governance、dev-agent workflow 通过；agent evals smoke 7/7。公开指南及场景登记已同步，CSS 基线仅在实读截图后更新。本机验收为 macOS Electron，不代表 Windows／Linux 打包验收。
+
+
+## 本批执行证据：项目／句段通用关系退役
+
+- 按已确认范围退役项目标题及句段通用关联入口、`project_id`／`unit_id` 关系、拆分／合并资料分配 UI、输入、预览及历史负载；公开输入与项目包导入拒绝旧分配字段和旧关系列。稿件附件拒绝用途备注／追加限制；词条既有兼容字段及编辑路径留到词典阶段，不新增词条能力。
+- ADR-0167 冻结格式 42，人工列合同、DDL 约束、交换闭包及日备份同步；按既有无迁移合同拒绝格式 41／未来格式／同号异构且不改变原字节。真实 `unit_text_audios` 的身份、文件持有、合并数量上限与取舍保留。清除回归发现软删媒体被误判为未核实，改复用允许软删的现有文件状态检查，播放授权和未知清除仍阻止永久清除。
+- `npm run check:changed -- --base HEAD`：20 文件 254 项通过；额外 formatFreeze、attachmentHold、attachments、projectExchangePayload、recordingTarget、sessionHistory 共 41 项通过。覆盖真实公开录音写入、拆合、撤销／重做、重开、原件字节及完整包读回；一万资料／两万关系与一千真实录音消费者反查通过。合并预览陈旧时仍禁提交，结果未知时保留核实按钮，补充定向回归。
+- 本机 macOS Electron 共 15 项通过：中英 × 合并／拆分／恢复原状三种进程重开 6 项，稿件附件中英保留／移除 4 项，资料信息和引用生命周期 4 项，真实录音超过数量上限的取舍 1 项。界面截图核对拆合不再显示资料分配；原件读取与写后重开均走实际会话接口。录音上限用例使用其既有 Dashboard 关闭夹具，其他 14 项使用 Dashboard 开启夹具；不跳过测试。
+- 复现命令：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 JIEYU_DESKTOP_TEST_FFMPEG_PATH=<已有打包 FFmpeg 路径> npm run test:e2e:desktop-project -- --grep 'asset relation retirement:|manuscript attachments:|1d2 asset information and association contract|1d2 asset lifecycle reference'`；录音上限：`VITE_DESKTOP_DASHBOARD_V1_ENABLED=0 npm run test:e2e:desktop-project -- --grep 'merge boundaries recordings-cap'`。截图位于 `test-results/`，不入库。本批不代表 Windows／Linux 打包验收。
+- 完整 architecture guard、docs governance、dev-agent workflow、CSS architecture／a11y／基线／桌面选择器通过；agent evals smoke 7/7（含 typecheck）。公开指南与场景登记同步，指南构建／检查 37 场景通过。

@@ -1,14 +1,9 @@
-import {
-  DesktopAssetAllocationFields,
-  initialAssetAllocations,
-} from './DesktopAssetAllocationFields';
-import type { AssetAllocation } from '../app/desktopProjectReadPageAccess';
+import type { SplitTextPreview, FormalCut } from '../app/desktopProjectReadPageAccess';
 import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
 import { useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, type Locale } from '../i18n';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
-import type { SplitTextPreview, FormalCut } from '../app/desktopProjectReadPageAccess';
 
 export function DesktopTranscriptionSplitDialog(props: {
   locale: Locale;
@@ -21,15 +16,8 @@ export function DesktopTranscriptionSplitDialog(props: {
   untimed?: boolean;
   clearAlignment?: boolean | undefined;
   onCancel: () => void;
-  onConfirm: (
-    cuts: FormalCut[],
-    childSplitIndex?: number,
-    assetAllocations?: AssetAllocation[],
-  ) => void;
+  onConfirm: (cuts: FormalCut[], childSplitIndex?: number) => void;
 }) {
-  const [assetAllocations, setAssetAllocations] = useState(() =>
-    initialAssetAllocations(props.preview.assetUses ?? [], true),
-  );
   const [childBoundary, setChildBoundary] = useState<string>('');
   const children = props.untimed ? (props.preview.children ?? []) : [];
   const [cuts, setCuts] = useState<Record<string, string>>({
@@ -84,7 +72,6 @@ export function DesktopTranscriptionSplitDialog(props: {
                   cutIndex: cuts[row.layerId] ? Number(cuts[row.layerId]) : row.body.length,
                 })),
                 children.length ? Number(childBoundary) : undefined,
-                assetAllocations,
               )
             }
           >
@@ -98,13 +85,6 @@ export function DesktopTranscriptionSplitDialog(props: {
         </>
       }
     >
-      <DesktopAssetAllocationFields
-        locale={props.locale}
-        uses={props.preview.assetUses ?? []}
-        plan={assetAllocations}
-        onChange={setAssetAllocations}
-        disabled={props.disabled}
-      />
       {props.clearAlignment ? (
         <section className="desktop-tx-clear-split-impact">
           <p>{t(props.locale, 'app.desktopTranscription.clearSplitExplain')}</p>

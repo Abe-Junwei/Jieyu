@@ -38,7 +38,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+        .click();
       const session = await chosenSessionId(app);
       const result = await page.evaluate(async (sessionId) => {
         const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
@@ -57,22 +60,23 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         });
         const assets = await call<AssetSnapshot['asset'][]>('assets.list', { query: 'Asset B' });
         let current = await call<AssetSnapshot>('assets.get', { assetId: assets[0]!.id });
-        const ownProject = await call<{ id: string }>('project.get');
+        await call('lexicon.saveEntry', {
+          id: 'retention-target',
+          entry: { headword: 'Retention fixture', senses: [] },
+        });
         const manuscripts = await call<{ id: string }[]>('manuscripts.list');
         const layers = await call<{ id: string; contentType: string }[]>('layers.list', {
           manuscriptId: manuscripts[0]!.id,
         });
         const layer = layers.find((row) => row.contentType === 'transcription')!;
-        const units = await call<{ id: string }[]>('units.list', { layerId: layer.id });
+        await call<{ id: string }[]>('units.list', { layerId: layer.id });
         const base = () => ({
           assetId: current.asset.id,
           assetExpectedRevision: current.asset.metadata_revision,
           operationId: crypto.randomUUID(),
         });
         const targets: AssetTarget[] = [
-          { kind: 'project', id: ownProject.id },
           { kind: 'manuscript', id: manuscripts[0]!.id },
-          { kind: 'unit', id: units[0]!.id },
           { kind: 'lexeme', id: 'linked-entry' },
         ];
         for (const target of targets)
@@ -87,13 +91,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
             accessText: 'Project only',
           },
         });
-        const link = current.links.find((row) => row.unit_id === units[0]!.id)!;
+        const link = current.links.find((row) => row.lexeme_id === 'linked-entry')!;
         current = await call<AssetSnapshot>('assets.linkPatch', {
           ...base(),
           linkId: link.id,
           linkExpectedRevision: link.revision,
           patch: { purposeNote: 'Segment context', additionalRestriction: 'Anonymize' },
         });
+        const ownProject = await call<{ id: string }>('project.get');
         const scopeId = `project/${ownProject.id}`;
         const book = await call<ReturnType<typeof historyState>>('history.state', { scopeId }),
           frame = book.undo.at(-1)!;
@@ -130,7 +135,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           throw new Error('asset catalog did not read back safe file metadata after reopen');
         return { targetCount, noteAfterUndo, asset: current.asset, links: current.links };
       }, session);
-      expect(result.targetCount).toBe(5);
+      expect(result.targetCount).toBe(3);
       expect(result.noteAfterUndo).toBe(null);
       expect(result.asset).toMatchObject({
         display_name: 'Field note / 合成',
@@ -166,7 +171,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+        .click();
       const sessionId = await chosenSessionId(app);
       await stubFolderDialog(app, source);
       const result = await page.evaluate(async (sessionId) => {
@@ -186,13 +194,16 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         };
         const firstCandidate = await choose();
         const countBefore = (await call<AssetSnapshot['asset'][]>('assets.list')).length;
-        const ownProject = await call<{ id: string }>('project.get');
+        await call('lexicon.saveEntry', {
+          id: 'retention-target',
+          entry: { headword: 'Retention fixture', senses: [] },
+        });
         const input = {
           candidateId: firstCandidate.candidateId,
           operationId: crypto.randomUUID(),
           choice: { kind: 'new', information },
           association: {
-            target: { kind: 'project', id: ownProject.id },
+            target: { kind: 'lexeme', id: 'retention-target' },
             information: { purposeNote: 'Context' },
           },
         };
@@ -320,7 +331,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+        .click();
       const sessionId = await chosenSessionId(app);
       await stubFolderDialog(app, source);
       const image = await page.evaluate(async (sessionId) => {
@@ -521,7 +535,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+        .click();
       const sessionId = await chosenSessionId(app);
       await stubFolderDialog(app, source);
       const result = await page.evaluate(async (sessionId) => {
@@ -544,7 +561,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           },
         });
         const original = asset;
-        const ownProject = await call<{ id: string }>('project.get');
+        await call('lexicon.saveEntry', {
+          id: 'retention-target',
+          entry: { headword: 'Retention fixture', senses: [] },
+        });
         const input = () => ({
           assetId: asset.asset.id,
           assetExpectedRevision: asset.asset.metadata_revision,
@@ -555,7 +575,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           assetId: asset.asset.id,
           assetExpectedRevision: asset.asset.metadata_revision,
           operationId: crypto.randomUUID(),
-          target: { kind: 'project', id: ownProject.id },
+          target: { kind: 'lexeme', id: 'retention-target' },
         });
         const preview = await call<{ canDelete: boolean; usage: { links: unknown[] } }>(
           'assets.previewDelete',
@@ -591,6 +611,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         } catch {
           editBlocked = true;
         }
+        const ownProject = await call<{ id: string }>('project.get');
         const scopeId = `project/${ownProject.id}`;
         const replay = async (direction: 'undo' | 'redo') => {
           const book = await call<ReturnType<typeof historyState>>('history.state', { scopeId }),
@@ -703,7 +724,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       let page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+        .click();
       let sessionId = await chosenSessionId(app);
       expect(existsSync(join(project, 'attachments/objects', records[3]!.digest))).toBe(false);
       const request = (assetId: string) => ({
@@ -779,7 +803,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+        .click();
       sessionId = await chosenSessionId(app);
       const reopened = await page.evaluate(
         async ({ sessionId, input, expiredId }) => {

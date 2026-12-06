@@ -1,4 +1,3 @@
-import type { AssetAllocation } from './projectAssetAllocation';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetImport } from './projectAssetImport';
@@ -142,17 +141,14 @@ export function checkAssetLink(raw: Record<string, unknown>): AssetLinkCreate {
   assetKeys(raw, ['assetId', 'operationId', 'assetExpectedRevision', 'target', 'information']);
   const target = assetObject(raw.target);
   assetKeys(target, ['kind', 'id']);
-  if (
-    target.kind !== 'project' &&
-    target.kind !== 'manuscript' &&
-    target.kind !== 'unit' &&
-    target.kind !== 'lexeme'
-  )
+  if (target.kind !== 'manuscript' && target.kind !== 'lexeme')
     throw new Error('asset target kind is invalid');
   const information = assetLinkInformation(
     raw.information === undefined ? {} : raw.information,
     false,
   );
+  if (target.kind === 'manuscript' && Object.values(information).some((value) => value !== null))
+    throw new Error('manuscript attachments do not have association information');
   return {
     ...assetBase(raw),
     target: { kind: target.kind, id: assetString(target.id) },
@@ -291,49 +287,6 @@ export function checkAssetTargetSearch(
     query: raw.query,
     offset: raw.offset,
   };
-}
-
-export function checkAssetAllocations(raw: unknown): AssetAllocation[] {
-  if (!Array.isArray(raw) || raw.length > 10000) throw new Error('invalid asset allocations');
-  return raw.map((value: unknown) => {
-    if (value === null || typeof value !== 'object' || Array.isArray(value))
-      throw new Error('invalid asset allocation');
-    const row = value as Record<string, unknown>;
-    if (
-      Object.keys(row).some(
-        (key) =>
-          ![
-            'linkId',
-            'assetExpectedRevision',
-            'linkExpectedRevision',
-            'choice',
-            'information',
-          ].includes(key),
-      ) ||
-      typeof row.linkId !== 'string' ||
-      row.linkId.trim() === '' ||
-      !Number.isSafeInteger(row.assetExpectedRevision) ||
-      Number(row.assetExpectedRevision) < 0 ||
-      !Number.isSafeInteger(row.linkExpectedRevision) ||
-      Number(row.linkExpectedRevision) < 0 ||
-      !['left', 'right', 'both', 'merged'].includes(String(row.choice))
-    )
-      throw new Error('invalid asset allocation');
-    const result: AssetAllocation = {
-      linkId: row.linkId,
-      assetExpectedRevision: Number(row.assetExpectedRevision),
-      linkExpectedRevision: Number(row.linkExpectedRevision),
-      choice: row.choice as AssetAllocation['choice'],
-    };
-    if (row.information !== undefined) {
-      const information = assetLinkInformation(row.information, false);
-      result.information = {
-        purposeNote: information.purposeNote ?? null,
-        additionalRestriction: information.additionalRestriction ?? null,
-      };
-    }
-    return result;
-  });
 }
 
 export function checkManuscriptAttachments(raw: Record<string, unknown>) {

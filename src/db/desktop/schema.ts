@@ -2,8 +2,8 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** SQLite header offset 60. ADR-0166 defines format-41 manuscript asset sources. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 41;
+/** SQLite header offset 60. ADR-0167 defines format-42 retirement of project/unit asset relations. A later table change needs a new decision and a new freeze record. */
+export const DESKTOP_PROJECT_USER_VERSION = 42;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -1582,9 +1582,7 @@ CREATE INDEX project_assets_listing ON project_assets(deleted_at, updated_at DES
 CREATE TABLE project_asset_links (
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   asset_id TEXT NOT NULL REFERENCES project_assets(id),
-  project_id TEXT REFERENCES project(id),
   manuscript_id TEXT REFERENCES manuscripts(id),
-  unit_id TEXT REFERENCES units(id),
   lexeme_id TEXT REFERENCES lexemes(id),
   purpose_note TEXT CHECK (purpose_note IS NULL OR length(trim(purpose_note)) > 0),
   additional_restriction TEXT CHECK (additional_restriction IS NULL OR length(trim(additional_restriction)) > 0),
@@ -1593,12 +1591,11 @@ CREATE TABLE project_asset_links (
   ),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  CHECK ((project_id IS NOT NULL) + (manuscript_id IS NOT NULL) + (unit_id IS NOT NULL) + (lexeme_id IS NOT NULL) = 1)
+  CHECK ((manuscript_id IS NOT NULL) + (lexeme_id IS NOT NULL) = 1),
+  CHECK (lexeme_id IS NOT NULL OR (purpose_note IS NULL AND additional_restriction IS NULL))
 );
 
-CREATE UNIQUE INDEX project_asset_links_project ON project_asset_links(project_id, asset_id) WHERE project_id IS NOT NULL;
 CREATE UNIQUE INDEX project_asset_links_manuscript ON project_asset_links(manuscript_id, asset_id) WHERE manuscript_id IS NOT NULL;
-CREATE UNIQUE INDEX project_asset_links_unit ON project_asset_links(unit_id, asset_id) WHERE unit_id IS NOT NULL;
 CREATE UNIQUE INDEX project_asset_links_lexeme ON project_asset_links(lexeme_id, asset_id) WHERE lexeme_id IS NOT NULL;
 CREATE INDEX project_asset_links_asset ON project_asset_links(asset_id);
 CREATE INDEX unit_text_audios_file ON unit_text_audios(file_id);

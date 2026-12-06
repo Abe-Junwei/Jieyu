@@ -265,9 +265,7 @@ function filterManuscripts(
   const batchIds = idsWhere(tables.reception_batches, (row) => unitIds.has(String(row.unit_id)));
   const links = (tables.project_asset_links ?? []).filter(
     (row) =>
-      (row.manuscript_id != null && wanted.has(String(row.manuscript_id))) ||
-      (row.unit_id != null && unitIds.has(String(row.unit_id))) ||
-      row.lexeme_id != null,
+      (row.manuscript_id != null && wanted.has(String(row.manuscript_id))) || row.lexeme_id != null,
   );
   const assetLinkIds = new Set(links.map((row) => String(row.id)));
   const assetIds = new Set(links.map((row) => String(row.asset_id)));

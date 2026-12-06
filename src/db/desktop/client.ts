@@ -1,4 +1,3 @@
-import type { AssetAllocation } from './projectAssetAllocation';
 import type { AssetTargetSearch } from './projectAssetAssociations';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
@@ -601,7 +600,6 @@ export function createDesktopClient(bridge: DesktopBridge) {
     splitUnit: (
       sessionId: string,
       input: {
-        assetAllocations?: AssetAllocation[];
         clearAlignment?: boolean;
         childSplitIndex?: number;
         baseline?: string;
@@ -627,7 +625,6 @@ export function createDesktopClient(bridge: DesktopBridge) {
     mergeUnits: (
       sessionId: string,
       input: {
-        assetAllocations?: AssetAllocation[];
         operationId?: string;
         unitIds?: string[];
         keepId: string;

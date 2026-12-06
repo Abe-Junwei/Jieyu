@@ -96,12 +96,14 @@ export function insertProjectAssetLink(
   information: AssetLinkInformation,
 ): void {
   assertAssetTarget(db, target);
-  const column = {
-    project: 'project_id',
-    manuscript: 'manuscript_id',
-    unit: 'unit_id',
-    lexeme: 'lexeme_id',
-  }[target.kind];
+  if (target.kind !== 'manuscript' && target.kind !== 'lexeme')
+    throw new Error('project and unit asset associations are retired');
+  if (
+    target.kind === 'manuscript' &&
+    (information.purposeNote !== null || information.additionalRestriction !== null)
+  )
+    throw new Error('manuscript attachments do not have association information');
+  const column = target.kind === 'manuscript' ? 'manuscript_id' : 'lexeme_id';
   if (
     db
       .prepare(`SELECT 1 FROM project_asset_links WHERE asset_id=? AND ${column}=?`)
@@ -136,6 +138,7 @@ export function patchProjectAssetLink(
     assertAssetFileReady(db, assetFileOf(before.asset));
     const link = existingLink(before, input);
     assertAssetTarget(db, assetLinkTarget(link));
+    if (link.lexeme_id === null) throw new Error('association information is dictionary-only');
     const fields = {
       purposeNote: 'purpose_note',
       additionalRestriction: 'additional_restriction',

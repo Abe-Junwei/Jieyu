@@ -1,4 +1,3 @@
-import type { AssetAllocation } from '../app/desktopProjectReadPageAccess';
 import { viewFailure } from './desktopTranscriptionViewHost';
 import { useDesktopMergeStalePreview } from './useDesktopMergeStalePreview';
 import { mergeMenuFailureKey } from './desktopTranscriptionMenuContext';
@@ -75,8 +74,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         preview.earlier.length ||
         preview.later.length ||
         preview.droppedTimes?.length ||
-        preview.noteCount ||
-        preview.assetUses?.length
+        preview.noteCount
       )
         setOffer(open);
       else await confirm([], [], open);
@@ -102,7 +100,6 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     discardAudioIds: string[],
     textOverrides: { layerId: string; text: string }[],
     open = offer,
-    assetAllocations?: AssetAllocation[],
   ) {
     const current = live.current;
     const desktopCall = current.desktopCall;
@@ -215,7 +212,6 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         baseline,
         discard,
         textOverrides,
-        assetAllocations,
       );
       setBusy(true);
       await createDesktopClient({ desktopCall: now.desktopCall }).mergeUnits(
@@ -279,8 +275,8 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
           flight.current += 1;
           setOffer(null);
         }}
-        onConfirm={(discardAudioIds, textOverrides, assets) => {
-          void confirm(discardAudioIds, textOverrides, offer, assets);
+        onConfirm={(discardAudioIds, textOverrides) => {
+          void confirm(discardAudioIds, textOverrides, offer);
         }}
       />
     );

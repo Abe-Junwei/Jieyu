@@ -15,9 +15,9 @@ source_of_truth: decision-index
 
 ## 编号
 
-下一号是 **0166**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+下一号是 **0168**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
-[ADR-0158](./0158-project-assets-format-and-file-publication.md)固定1d-2资料身份／关联、来源原件登记、清理保护与不覆盖发布技术合同；生产仍为37，候选38仅经P0探针，完整流程精稿待审。
+[ADR-0158](./0158-project-assets-format-and-file-publication.md)固定1d-2资料身份／关联、来源原件登记、清理保护与不覆盖发布技术合同。
 
 `adr-*` 那一组自称 ADR-001–007，序列已关闭。
 
@@ -36,6 +36,8 @@ source_of_truth: decision-index
 [ADR-0153](./0153-project-workspace-five-slices-and-multilingual-assets.md)记录项目工作区五片、资料生命周期与句内多语言的局部新决定；原ADR-0134／0095未被替代的条款继续有效。
 
 [ADR-0164](./0164-project-material-use-from-workflows.md)局部修订 ADR-0153 §3 的手动关联、资料访问说明及回收门槛，确定转写源、稿件附件、词条图片和附件的使用关系。
+
+[ADR-0167](./0167-project-unit-asset-link-retirement.md) 收口项目／句段通用资料关系和拆合分配，词典兼容路径后移；稿件附件与真实语段录音继续独立受保护。
 
 ## 桌面存储：当前有效条款
 

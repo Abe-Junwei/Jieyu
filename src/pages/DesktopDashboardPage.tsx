@@ -1,6 +1,4 @@
 import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
-import { DesktopAssetTargetRoute } from './DesktopAssetTargetRoute';
-import { DesktopObjectAssets } from './DesktopObjectAssets';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
@@ -32,11 +30,7 @@ export function DesktopDashboardPage({
   const model = useDesktopDashboardController(host, sessionId);
   const data = model.overview.data;
   const [search, setSearch] = useSearchParams();
-  const [tab, setTab] = useState<'manuscripts' | 'assets'>(
-    search.has('assetTarget') && featureFlags.desktopProjectAssetsV1Enabled
-      ? 'assets'
-      : 'manuscripts',
-  );
+  const [tab, setTab] = useState<'manuscripts' | 'assets'>('manuscripts');
   const [info, setInfo] = useState<OverviewManuscript | null>(null);
   const [creating, setCreating] = useState(false);
   const [initialAsset, setInitialAsset] = useState<AssetCatalogItem | undefined>();
@@ -95,22 +89,6 @@ export function DesktopDashboardPage({
       <header className="dashboard-header">
         <div className="dashboard-title-line">
           <h1>{title}</h1>
-          {data && (
-            <DesktopObjectAssets
-              compact
-              {...{ host, sessionId }}
-              target={{
-                target: { kind: 'project', id: data.project.id },
-                label: data.project.title,
-                context: {},
-                available: true,
-                manuscriptId: null,
-                layerId: null,
-                startMs: null,
-                endMs: null,
-              }}
-            />
-          )}
         </div>
         {data && (
           <>
@@ -176,14 +154,6 @@ export function DesktopDashboardPage({
           tabs={tabs}
         />
       )}
-      {featureFlags.desktopProjectAssetsV1Enabled &&
-        search.get('assetTarget') === 'unit' &&
-        search.get('assetTargetId') && (
-          <DesktopAssetTargetRoute
-            {...{ host, sessionId }}
-            targetId={search.get('assetTargetId')!}
-          />
-        )}
       {featureFlags.desktopProjectAssetsV1Enabled && search.get('attachments') && (
         <DesktopManuscriptAttachments
           key={`${sessionId}/${search.get('attachments')}`}
