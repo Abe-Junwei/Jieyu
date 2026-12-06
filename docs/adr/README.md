@@ -31,6 +31,8 @@ source_of_truth: decision-index
 
 [ADR-0153](./0153-project-workspace-five-slices-and-multilingual-assets.md)记录项目工作区五片、资料生命周期与句内多语言的局部新决定；原ADR-0134／0095未被替代的条款继续有效。
 
+[ADR-0164](./0164-project-material-use-from-workflows.md)局部修订 ADR-0153 §3 的手动关联、资料访问说明及回收门槛，确定转写源、稿件附件、词条图片和附件的使用关系。
+
 ## 桌面存储：当前有效条款
 
 完整工程行为与容量／性能目标以 [ADR-0100](./0100-desktop-engineering-contract.md) 为增补权威；它明确局部替代的旧条款，新增自定义字段及四类成果用途的首发门槛。技术定稿见[工程规格](../execution/specs/desktop-engineering-contract/requirements.md)，不是已经通过发布验收。
