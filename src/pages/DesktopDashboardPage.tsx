@@ -11,7 +11,11 @@ import { useDesktopDashboardController } from './useDesktopDashboardController';
 import { DesktopDashboardManuscripts } from './DesktopDashboardManuscripts';
 import { DesktopProjectAssets } from './DesktopProjectAssets';
 import { featureFlags } from '../ai/config/featureFlags';
-import { dashboardProjectProgress, dashboardTitle } from './desktopDashboardDisplay';
+import {
+  dashboardProjectProgress,
+  dashboardRecordingDuration,
+  dashboardTitle,
+} from './desktopDashboardDisplay';
 import '../styles/pages/desktop-dashboard.css';
 
 export function DesktopDashboardPage({
@@ -38,6 +42,7 @@ export function DesktopDashboardPage({
     ? dashboardTitle(data.project.title, locale)
     : t(locale, 'app.workspace.projects');
   const progress = dashboardProjectProgress(data?.progress, locale);
+  const languageList = new Intl.ListFormat(locale, { style: 'narrow' });
   const createButton = useRef<HTMLButtonElement>(null);
   const chooseTab = (next: typeof tab) => {
     setTab(next);
@@ -107,40 +112,39 @@ export function DesktopDashboardPage({
         </div>
         {data && (
           <>
-            <p className="dashboard-language-summary">
-              {t(locale, 'app.workspace.objectLanguages')}：
-              {data.project.languages?.object
-                .map((entry) => dashboardTitle(entry.name, locale))
-                .join('、') || t(locale, 'app.workspace.languageUnknown')}
-              {'　'}
-              {t(locale, 'app.workspace.workingLanguages')}：
-              {data.project.languages?.working
-                .map((entry) => dashboardTitle(entry.name, locale))
-                .join('、') || t(locale, 'app.workspace.languageUnknown')}
-            </p>
-            <p className="dashboard-summary">
-              {tf(locale, 'app.workspace.summary', {
-                manuscripts: data.manuscripts.length,
-                recordings: data.recordings.count,
-              })}{' '}
-              ·{' '}
-              {tf(locale, 'app.workspace.duration', {
-                minutes: Math.floor(data.recordings.knownDurationSeconds / 60),
-              })}
-              {data.recordings.unknownDurations > 0 && (
-                <> · {t(locale, 'app.workspace.durationUnknown')}</>
-              )}
-              {data.recordings.missing + data.recordings.unavailable > 0 && (
-                <>
-                  {' '}
-                  ·{' '}
-                  {tf(locale, 'app.workspace.missingCount', {
-                    count: data.recordings.missing + data.recordings.unavailable,
-                  })}
-                </>
-              )}
-            </p>
-            <p className="dashboard-summary">{progress}</p>
+            <dl className="dashboard-language-summary">
+              {(['object', 'working'] as const).map((role) => (
+                <div key={role}>
+                  <dt>
+                    {t(
+                      locale,
+                      role === 'object'
+                        ? 'app.workspace.objectLanguages'
+                        : 'app.workspace.workingLanguages',
+                    )}
+                  </dt>
+                  <dd>
+                    {languageList.format(
+                      data.project.languages?.[role].map((entry) =>
+                        dashboardTitle(entry.name, locale),
+                      ) ?? [],
+                    ) || t(locale, 'app.workspace.languageUnknown')}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="dashboard-summary">
+              <p>
+                {[
+                  tf(locale, 'app.workspace.summary', {
+                    manuscripts: data.manuscripts.length,
+                    recordings: data.recordings.count,
+                  }),
+                  ...dashboardRecordingDuration(data.recordings, locale),
+                ].join(' · ')}
+              </p>
+              <p className="dashboard-summary-progress">{progress}</p>
+            </div>
           </>
         )}
       </header>

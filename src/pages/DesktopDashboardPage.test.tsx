@@ -113,7 +113,8 @@ it('renders truthful types, missing recording and quantity progress from one ove
   expect(screen.getByText('No recording attached')).toBeTruthy();
   expect(screen.getByText('take.wav · Recording file missing')).toBeTruthy();
   expect(screen.getByText('2 transcripts · 1 recordings', { exact: false })).toBeTruthy();
-  expect(screen.getByText('Transcribed 50% · 1/2 segments filled')).toBeTruthy();
+  expect(screen.getByText('Known duration under 1 min', { exact: false })).toBeTruthy();
+  expect(screen.getByText('1/2 existing segments have text · 50%')).toBeTruthy();
   expect(screen.getByText('50% · 1/2')).toHaveAttribute(
     'title',
     'Transcribed 50% · 1/2 segments filled',

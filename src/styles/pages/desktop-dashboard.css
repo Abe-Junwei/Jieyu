@@ -46,7 +46,7 @@
 }
 .dashboard-header {
   flex-shrink: 0;
-  padding-bottom: 32px;
+  padding-bottom: var(--space-3);
 }
 .dashboard-title-line {
   display: flex;
@@ -62,16 +62,53 @@
 .dashboard-title-line .icon-btn {
   flex-shrink: 0;
 }
-.desktop-dashboard .dashboard-language-summary {
-  margin: 8px 0 12px;
-  color: var(--text-muted);
+.dashboard-language-summary,
+.dashboard-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-6);
+  row-gap: var(--space-1);
   font-size: calc(13px * var(--ui-font-scale, 1));
   line-height: calc(20px * var(--ui-font-scale, 1));
   overflow-wrap: anywhere;
 }
+.dashboard-language-summary {
+  margin: var(--space-2) 0;
+}
+.dashboard-language-summary > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.dashboard-language-summary dt {
+  flex: none;
+  color: var(--text-secondary);
+}
+.dashboard-language-summary dd {
+  margin: 0;
+}
 .dashboard-summary {
-  font-size: calc(13px * var(--ui-font-scale, 1));
-  line-height: calc(20px * var(--ui-font-scale, 1));
+  column-gap: calc(var(--space-6) + 1px);
+  font-variant-numeric: tabular-nums;
+  /* Clip the separator at the leading edge when progress starts a new line. */
+  overflow: clip;
+}
+.dashboard-summary > p {
+  min-width: 0;
+}
+.dashboard-summary-progress {
+  position: relative;
+}
+.dashboard-summary-progress::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--space-3) - 1px);
+  inset-block-start: 0.25lh;
+  block-size: 0.6lh;
+  inline-size: 1px;
+  background: var(--border-soft);
 }
 .dashboard-collection-nav {
   display: flex;

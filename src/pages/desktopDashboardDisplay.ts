@@ -65,22 +65,43 @@ export function dashboardProjectProgress(
   summary: ProjectOverview['progress'] | undefined,
   locale: Locale,
 ): string {
-  return !summary?.counts
-    ? t(locale, 'app.workspace.unmeasured')
-    : summary.state === 'partial'
-      ? tf(locale, 'app.workspace.partial', {
-          measured: summary.measuredManuscripts,
-          count: summary.totalManuscripts,
-          filled: summary.counts.filled,
-          total: summary.counts.total,
-        })
-      : summary.counts.total === 0
-        ? t(locale, 'app.workspace.noUnits')
-        : tf(locale, 'app.workspace.progress', {
-            percent: summary.counts.percent ?? 0,
-            filled: summary.counts.filled,
-            total: summary.counts.total,
-          });
+  if (!summary?.counts) return t(locale, 'app.workspace.unmeasured');
+  const { filled, total, percent } = summary.counts;
+  if (summary.state === 'partial') {
+    const coverage = tf(locale, 'app.workspace.partial', {
+      measured: summary.measuredManuscripts,
+      count: summary.totalManuscripts,
+    });
+    const segments = total
+      ? tf(locale, 'app.workspace.projectSegments', { filled, total })
+      : t(locale, 'app.workspace.measuredNoUnits');
+    return `${coverage} · ${segments}`;
+  }
+  if (percent === null) return t(locale, 'app.workspace.noUnits');
+  return `${tf(locale, 'app.workspace.projectSegments', { filled, total })} · ${percent}%`;
+}
+
+export function dashboardRecordingDuration(
+  recordings: ProjectOverview['recordings'],
+  locale: Locale,
+): string[] {
+  const { count, knownDurationSeconds, unknownDurations, missing, unavailable } = recordings;
+  const details: string[] = [];
+  if (unknownDurations > 0 && unknownDurations === count) {
+    details.push(t(locale, 'app.workspace.allDurationsUnknown'));
+  } else if (count > 0) {
+    const minutes = Math.floor(knownDurationSeconds / 60);
+    details.push(
+      knownDurationSeconds > 0 && minutes === 0
+        ? t(locale, 'app.workspace.shortDuration')
+        : tf(locale, 'app.workspace.duration', { minutes }),
+    );
+    if (unknownDurations > 0) details.push(t(locale, 'app.workspace.durationUnknown'));
+  }
+  if (missing + unavailable > 0) {
+    details.push(tf(locale, 'app.workspace.missingCount', { count: missing + unavailable }));
+  }
+  return details;
 }
 
 /** Expand the path suffix only when another visible locator would look identical. */
