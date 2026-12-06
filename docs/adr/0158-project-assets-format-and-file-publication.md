@@ -13,6 +13,8 @@ depends_on:
 
 # ADR 0158：项目资料身份、引用与发布
 
+项目资料回收站期限、清除准入与 UI 开关默认值已由 [ADR-0163](./0163-project-asset-trash-retention.md) 接替。
+
 按用户授权执行P0，本篇固定技术合同；完整流程精稿待用户审阅，不代表生产schema或UI已交付。基线为正式37、schema hash `e3d492bf41e92b9780a0f2de696bb92256b1fe2e69b9333ffdb02d2827dbb50c`。本片候选38；若其他片先改变基线，探针须停止，重定版本并重算完整DDL，不能复用旧hash。
 
 ## 1. 选择与范围
@@ -136,7 +138,7 @@ END;
 | 导入 | 宿主生成候选token，绑定window/sessionEpoch、hash、类型、私有临时文件；确认复用assetId或新建资料，事务重查候选与目标；资料＋可选关联＋回执同事务 | 复用保原资料元数据；新资料来源／许可独立。候选过期／切项目拒绝，未知查原号，不生成新号重试 |
 | 关联／解除 | assetId、封闭目标、expectedRevision；变更含关联revision及全部受影响scope | 不同资料共享hash不合并；同资料同目标唯一；解除不触发文件清理 |
 | 软删／恢复 | 删除预览列直接关联、文稿media、口译及来源原件真实消费者；确认带metadataRevision＋generation并在事务重查 | 真实使用未处理就阻断；不靠缓存预览准入；restore遇文件清理在途或unknown不报成功 |
-| 永久清除 | 已软删且now≥max(retain_until, reminder_shown_at＋7天)，重查本资料undo／redo及在途pin | 逻辑资料清除与物理文件清理分开；共享文件留存。需要移字节时先持久不确定状态、调用垃圾箱，明确移走后才能移除身份；unknown保记录不自动重试 |
+| 永久清除 | 已软删即可在确认后主动清除，30 天到期随项目打开清理，准入详见 [ADR-0163](./0163-project-asset-trash-retention.md) | 逻辑资料清除与物理文件清理分开；共享文件留存。需要移字节时先持久不确定状态、调用垃圾箱，明确移走后才能移除身份；unknown保记录不自动重试 |
 
 ## 4. 全消费者与清理准入
 

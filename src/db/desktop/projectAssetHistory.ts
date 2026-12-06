@@ -1,6 +1,6 @@
 import type { SessionEdit } from './sessionEdit';
 import { assetContentFile } from './projectAssetContent';
-import { plusUtcDays } from './retention';
+import { plusUtcDays, PROJECT_ASSET_RETENTION_DAYS } from './retention';
 import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
 import { editHistory, rememberHistoryFrame, type HistoryScope } from './sessionHistory';
@@ -153,7 +153,10 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       ...(undo.affectsLifecycle
         ? {
             deleted_at: target.asset.deleted_at === null ? null : now,
-            retain_until: target.asset.deleted_at === null ? null : plusUtcDays(now, 90),
+            retain_until:
+              target.asset.deleted_at === null
+                ? null
+                : plusUtcDays(now, PROJECT_ASSET_RETENTION_DAYS),
             reminder_shown_at: null,
           }
         : {}),

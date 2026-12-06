@@ -91,7 +91,7 @@ export function historyBook(sessionId: string, scope: HistoryScope): HistoryBook
 }
 
 /** A shared redo branch is invalidated in every participating scope together. */
-function removeFrames(sessionId: string, frames: ReadonlySet<string>): void {
+export function removeFrames(sessionId: string, frames: ReadonlySet<string>): void {
   if (frames.size === 0) return;
   const state = editHistory();
   for (const book of state.books.get(sessionId)?.values() ?? []) {

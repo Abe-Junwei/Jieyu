@@ -1,3 +1,4 @@
+import { PROJECT_ASSET_RETENTION_DAYS } from './retention';
 import { assetPurgePending } from './projectAssetPurgeReceipt';
 import type Database from 'better-sqlite3';
 import type { ProjectAssetRow } from './projectAssets';
@@ -12,7 +13,7 @@ export function assertProjectAssetIntegrity(db: Sqlite): void {
     if (![row.created_at, row.updated_at].every(iso)) throw new Error('asset date is invalid');
     if (row.deleted_at !== null) {
       const retained = new Date(row.deleted_at);
-      retained.setUTCDate(retained.getUTCDate() + 90);
+      retained.setUTCDate(retained.getUTCDate() + PROJECT_ASSET_RETENTION_DAYS);
       if (
         !iso(row.deleted_at) ||
         row.retain_until === null ||

@@ -642,7 +642,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       expect(
         Date.parse(result.deleted.asset.retain_until!) -
           Date.parse(result.deleted.asset.deleted_at!),
-      ).toBe(90 * 86400000);
+      ).toBe(30 * 86400000);
       expect(result.deleted.asset.updated_at).toBe(result.original.asset.updated_at);
       expect(result.undone.asset.deleted_at).toBeNull();
       expect(result.redone.asset.lifecycle_generation).toBeGreaterThan(
@@ -677,11 +677,13 @@ for (const locale of ['en-US', 'zh-CN'] as const)
     cpSync(seed, project, { recursive: true });
     rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
     mkdirSync(join(project, 'attachments/objects'), { recursive: true });
-    const deletedAt = new Date(Date.now() - 120 * 86400000).toISOString(),
-      retainUntil = new Date(Date.parse(deletedAt) + 90 * 86400000).toISOString(),
-      reminderAt = new Date(Date.now() - 8 * 86400000).toISOString();
+    const deletedAt = new Date(Date.now() - 2 * 86400000).toISOString(),
+      reminderAt = null;
     const db = new Database(join(project, 'project.sqlite'));
-    const records = ['success', 'failed', 'unknown'].map((kind) => {
+    const records = ['success', 'failed', 'unknown', 'expired'].map((kind) => {
+      const deletion =
+        kind === 'expired' ? new Date(Date.now() - 31 * 86400000).toISOString() : deletedAt;
+      const deadline = new Date(Date.parse(deletion) + 30 * 86400000).toISOString();
       const bytes = Buffer.from(`Synthetic purge ${kind}`),
         digest = createHash('sha256').update(bytes).digest('hex'),
         id = `purge-${kind}`,
@@ -692,16 +694,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       ).run(fileId, digest, `attachments/objects/${digest}`, bytes.length, deletedAt);
       db.prepare(
         'INSERT INTO project_assets(id,file_id,display_name,metadata_revision,lifecycle_generation,created_at,updated_at,deleted_at,retain_until,reminder_shown_at) VALUES (?,?,?,2,1,?,?,?,?,?)',
-      ).run(
-        id,
-        fileId,
-        `Synthetic ${kind}`,
-        deletedAt,
-        deletedAt,
-        deletedAt,
-        retainUntil,
-        reminderAt,
-      );
+      ).run(id, fileId, `Synthetic ${kind}`, deletedAt, deletedAt, deletion, deadline, reminderAt);
       return { id, digest };
     });
     db.close();
@@ -712,6 +705,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       let page = await app.firstWindow();
       await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
       let sessionId = await chosenSessionId(app);
+      expect(existsSync(join(project, 'attachments/objects', records[3]!.digest))).toBe(false);
       const request = (assetId: string) => ({
         assetId,
         assetExpectedRevision: 2,
@@ -788,8 +782,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
       sessionId = await chosenSessionId(app);
       const reopened = await page.evaluate(
-        async ({ sessionId, input }) => {
+        async ({ sessionId, input, expiredId }) => {
           const host = (window as unknown as { jieyuDesktop: DesktopReadHost }).jieyuDesktop;
+          const trash = (await host.desktopCall(sessionId, 'assets.list', {
+            deleted: true,
+          })) as AssetSnapshot['asset'][];
           const view = await host.desktopCall(sessionId, 'assets.previewPurge', {
             assetId: input.assetId,
           });
@@ -803,13 +800,19 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           } catch {
             blocked = true;
           }
-          return { view, original, blocked };
+          return {
+            view,
+            original,
+            blocked,
+            expiredPresent: trash.some(({ id }) => id === expiredId),
+          };
         },
-        { sessionId, input: request(records[2]!.id) },
+        { sessionId, input: request(records[2]!.id), expiredId: records[3]!.id },
       );
       expect(reopened.view).toMatchObject({ canPurge: false, blocker: 'unresolved' });
       expect(reopened.original).toEqual(unknown);
       expect(reopened.blocked).toBe(true);
+      expect(reopened.expiredPresent).toBe(false);
       expect(readFileSync(join(project, 'attachments/objects', records[2]!.digest), 'utf8')).toBe(
         'Synthetic purge unknown',
       );

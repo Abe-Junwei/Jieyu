@@ -72,7 +72,7 @@ describe('foreign file import', () => {
     };
     expect(asset.source_file_id).toBe(original.id);
     const deleted = '2020-01-01T00:00:00.000Z',
-      retained = '2020-03-31T00:00:00.000Z';
+      retained = '2020-01-31T00:00:00.000Z';
     opened.db
       .prepare(
         'UPDATE project_assets SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?',

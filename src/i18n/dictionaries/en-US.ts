@@ -53,7 +53,6 @@ export const enUSDictionary = {
   'app.assets.activeAssets': 'Back to active assets',
   'app.assets.deletedAssets': 'Deleted assets',
   'app.assets.retainUntil': 'Retained until',
-  'app.assets.purgeAfter': 'Earliest purge time',
   'app.assets.deleteReferenced':
     'Usage remains. Unlink or replace it first; the asset and file are kept.',
   'app.assets.life.delete': 'Move to deleted',
@@ -61,15 +60,12 @@ export const enUSDictionary = {
   'app.assets.life.purge': 'Permanently purge',
   'app.assets.life.reminder': 'Review retention reminder',
   'app.assets.life.deleteHint':
-    'The asset is retained for at least 90 days. Purging also requires at least seven days after an actual reminder and all file protection checks.',
+    'The asset stays in Deleted Assets for 30 days. You can restore it or confirm permanent removal sooner. Eligible expired assets are cleaned up when the project opens.',
   'app.assets.life.restoreHint': 'Restore the asset with its file and information.',
   'app.assets.life.purgeHint':
     'This cannot be undone. Content shared with other assets is kept; only this asset record is removed.',
-  'app.assets.life.reminderHint':
-    'This asset is in its retention reminder window. Acknowledging records the actual reminder time; purging can only be requested at least seven days later.',
+  'app.assets.life.reminderHint': 'This asset expires soon. Restore it if you still need it.',
   'app.assets.block.active': 'The asset is active.',
-  'app.assets.block.unreminded': 'A retention reminder has not been acknowledged.',
-  'app.assets.block.retention': 'The retention or reminder waiting period has not ended.',
   'app.assets.block.referenced': 'Actual usage remains.',
   'app.assets.block.history': 'Undo or redo history holds this asset.',
   'app.assets.block.pinned': 'A read or preview holds this file.',
