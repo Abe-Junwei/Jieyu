@@ -107,7 +107,7 @@ function show(overrides: Partial<DesktopReadHost> = {}) {
 it('renders truthful types, missing recording and quantity progress from one overview', async () => {
   show();
   await screen.findByRole('heading', { name: 'Synthetic fieldwork' });
-  expect(screen.getByRole('tab', { name: 'Project materials' })).toBeDisabled();
+  expect(screen.getByRole('tab', { name: 'Project materials' })).toBeEnabled();
   expect(screen.getAllByText('Transcript')).toHaveLength(2);
   expect(screen.getByText('No recording attached')).toBeTruthy();
   expect(screen.getByText('take.wav · Recording file missing')).toBeTruthy();
