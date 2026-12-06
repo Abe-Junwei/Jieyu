@@ -60,11 +60,12 @@ export const enUSDictionary = {
   'app.assets.life.purge': 'Permanently purge',
   'app.assets.life.reminder': 'Review retention reminder',
   'app.assets.life.deleteHint':
-    'The asset stays in Deleted Assets for 30 days. You can restore it or confirm permanent removal sooner. Eligible expired assets are cleaned up when the project opens.',
+    'Automatic cleanup requires both 30 days since deletion and 7 days since the first displayed reminder. You can restore the asset or confirm permanent removal sooner. Files still in use or protected are kept.',
   'app.assets.life.restoreHint': 'Restore the asset with its file and information.',
   'app.assets.life.purgeHint':
     'This cannot be undone. Content shared with other assets is kept; only this asset record is removed.',
-  'app.assets.life.reminderHint': 'This asset expires soon. Restore it if you still need it.',
+  'app.assets.life.reminderHint':
+    'This asset is due for a cleanup reminder. Automatic cleanup waits until both 7 days after this reminder first appears and 30 days after deletion. Restore it if you still need it.',
   'app.assets.block.active': 'The asset is active.',
   'app.assets.block.referenced': 'Actual usage remains.',
   'app.assets.block.history': 'Undo or redo history holds this asset.',

@@ -172,26 +172,41 @@ it('allows immediate manual purge without a reminder and preserves active file p
   expect(() => f.get()).toThrow('missing');
 });
 
-it('keeps day 29 recoverable and sweeps the record from day 30 without a reminder', async () => {
-  const f = await fixture();
-  f.db()
-    .prepare('UPDATE project_assets SET reminder_shown_at=NULL WHERE id=?')
-    .run(f.saved.asset.id);
-  const trash = vi.fn<MediaTrash>(async (file) => {
-    unlinkSync(file);
-    return 'moved';
-  });
-  vi.setSystemTime(day(29));
-  await sweepCurrentAttachments(trash);
-  expect(f.get().asset.retain_until).toBe(day(30));
-  expect(trash).not.toHaveBeenCalled();
-  f.restart();
-  vi.setSystemTime(day(30));
-  await sweepCurrentAttachments(trash);
-  expect(trash).toHaveBeenCalledTimes(1);
-  f.restart();
-  expect(() => f.get()).toThrow('missing');
-});
+it.each([
+  { now: 29, shown: 23, removed: false },
+  { now: 30, shown: null, removed: false },
+  { now: 30, shown: 24, removed: false },
+  { now: 30, shown: 23, removed: true },
+  { now: 36, shown: 30, removed: false },
+  { now: 37, shown: 30, removed: true },
+])(
+  'sweeps only after 30 days and 7 days from display ($now, $shown)',
+  async ({ now, shown, removed }) => {
+    const f = await fixture();
+    f.db()
+      .prepare('UPDATE project_assets SET reminder_shown_at=NULL WHERE id=?')
+      .run(f.saved.asset.id);
+    if (shown !== null) {
+      vi.setSystemTime(day(shown));
+      f.call('assets.reminder', f.input());
+    }
+    f.restart();
+    expect(f.get().asset.reminder_shown_at).toBe(shown === null ? null : day(shown));
+    vi.setSystemTime(day(now));
+    await sweepCurrentAttachments(async (file) => {
+      unlinkSync(file);
+      return 'moved';
+    });
+    f.restart();
+    if (removed) {
+      expect(() => f.get()).toThrow('missing');
+      expect(existsSync(f.absolute)).toBe(false);
+    } else {
+      expect(f.get().asset.retain_until).toBe(day(30));
+      expect(readFileSync(f.absolute)).toEqual(f.bytes);
+    }
+  },
+);
 
 it.each(['attachment', 'source', 'media'] as const)(
   'confirms %s trash removal before deleting identities and returns the original receipt after reopen',

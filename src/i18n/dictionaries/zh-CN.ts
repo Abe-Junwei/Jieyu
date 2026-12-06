@@ -58,10 +58,11 @@ export const zhCNDictionary = {
   'app.assets.life.purge': '永久清除',
   'app.assets.life.reminder': '查看保留期提醒',
   'app.assets.life.deleteHint':
-    '资料在已删除中保留 30 天。期间可恢复，也可手动确认永久清除。项目打开时会清理符合条件的到期资料。',
+    '自动清理须同时满足删除满 30 天、首次实际显示提醒满 7 天。期间可恢复，也可提前手动确认永久清除；仍被使用或受保护的文件不会清除。',
   'app.assets.life.restoreHint': '恢复资料并保留文件及原有信息。',
   'app.assets.life.purgeHint': '此操作不可撤销。共享内容仍被其他资料使用时，只移除此资料记录。',
-  'app.assets.life.reminderHint': '此资料即将到期。需要继续使用时，请先恢复资料。',
+  'app.assets.life.reminderHint':
+    '此资料已进入清理提醒期。首次显示此提醒至少 7 天且删除至少 30 天后，才会自动清理。需要继续使用时，请先恢复资料。',
   'app.assets.block.active': '资料尚未删除。',
   'app.assets.block.referenced': '仍有实际使用位置。',
   'app.assets.block.history': '撤销或重做历史仍持有此资料。',

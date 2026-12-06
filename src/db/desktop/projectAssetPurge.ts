@@ -10,6 +10,7 @@ import { getProjectAsset, type ProjectAssetRow } from './projectAssets';
 import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
 import { readCommittedHistory, removeFrames, withHistoryTransaction } from './sessionHistory';
 import type { MediaTrash } from './mediaCleanup';
+import { plusUtcDays, PROJECT_ASSET_RETENTION_DAYS } from './retention';
 type Sqlite = InstanceType<typeof Database>;
 const directoryId = (folder: string) => {
   const stat = lstatSync(folder, { bigint: true });
@@ -292,13 +293,15 @@ export async function sweepExpiredProjectAssets(
   isCurrent: () => boolean,
   now = new Date().toISOString(),
 ): Promise<void> {
+  const eligible = 'deleted_at<=? AND retain_until<=? AND reminder_shown_at<=?';
+  const cutoffs = [plusUtcDays(now, -PROJECT_ASSET_RETENTION_DAYS), now, plusUtcDays(now, -7)];
   const expired = db
-    .prepare('SELECT id FROM project_assets WHERE retain_until<=? ORDER BY retain_until,id')
-    .all(now) as { id: string }[];
-  const stillExpired = db.prepare('SELECT 1 FROM project_assets WHERE id=? AND retain_until<=?');
+    .prepare(`SELECT id FROM project_assets WHERE ${eligible} ORDER BY retain_until,id`)
+    .all(...cutoffs) as { id: string }[];
+  const stillExpired = db.prepare(`SELECT 1 FROM project_assets WHERE id=? AND ${eligible}`);
   for (const { id } of expired) {
     if (!isCurrent()) return;
-    if (stillExpired.get(id, now) === undefined) continue;
+    if (stillExpired.get(id, ...cutoffs) === undefined) continue;
     if (!previewAssetPurge(db, sessionId, id).canPurge) continue;
     const asset = getProjectAsset(db, id).asset;
     await purgeProjectAsset(

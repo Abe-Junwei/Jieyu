@@ -1,0 +1,80 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { probeDesktopMedia } from './mediaProbe';
+
+const { run } = vi.hoisted(() => ({ run: vi.fn() }));
+vi.mock('node:util', () => ({ promisify: () => run }));
+afterEach(() => run.mockReset());
+
+function decoder(stdout: Buffer, stderr: string, error: Error | null = null) {
+  if (error) run.mockRejectedValueOnce(Object.assign(error, { stderr: Buffer.from(stderr) }));
+  else run.mockResolvedValueOnce({ stdout, stderr: Buffer.from(stderr) });
+}
+const signal = () => new AbortController().signal;
+
+it('qualifies decoded audio using a finite container duration', async () => {
+  decoder(Buffer.alloc(32000), 'Duration: 01:02:03.25, start: 0.000');
+  await expect(probeDesktopMedia('ffmpeg', 'video.mp4', signal())).resolves.toEqual({
+    status: 'ready',
+    durationSec: 3723.25,
+  });
+  const options = run.mock.calls[0]?.[2];
+  expect(options).toMatchObject({ timeout: 15000, maxBuffer: 131072, windowsHide: true });
+});
+
+it('does not qualify empty, malformed PCM or unknown/zero duration', async () => {
+  for (const bytes of [Buffer.alloc(0), Buffer.alloc(1)]) {
+    decoder(bytes, 'Duration: 00:00:01.00');
+    await expect(probeDesktopMedia('ffmpeg', 'bad.wav', signal())).resolves.toEqual({
+      status: 'unsupported-or-damaged',
+    });
+  }
+  for (const metadata of ['Duration: N/A', 'Duration: 00:00:00.00']) {
+    decoder(Buffer.alloc(320), metadata);
+    await expect(probeDesktopMedia('ffmpeg', 'unknown.wav', signal())).resolves.toEqual({
+      status: 'unknown-duration',
+    });
+  }
+});
+
+it('distinguishes absent audio, bad input and an unavailable decoder', async () => {
+  decoder(Buffer.alloc(0), "Stream map '' matches no streams.", new Error('exit 1'));
+  await expect(probeDesktopMedia('ffmpeg', 'silent.mp4', signal())).resolves.toEqual({
+    status: 'no-audio',
+  });
+  decoder(Buffer.alloc(0), 'Invalid data found when processing input', new Error('exit 1'));
+  await expect(probeDesktopMedia('ffmpeg', 'bad.mp4', signal())).resolves.toEqual({
+    status: 'unsupported-or-damaged',
+  });
+  for (const error of [
+    Object.assign(new Error('missing'), { code: 'ENOENT' }),
+    Object.assign(new Error('timeout'), { killed: true }),
+  ]) {
+    decoder(Buffer.alloc(0), '', error);
+    await expect(probeDesktopMedia('ffmpeg', 'a.wav', signal())).resolves.toEqual({
+      status: 'unavailable',
+    });
+  }
+  await expect(probeDesktopMedia(null, 'a.wav', signal())).resolves.toEqual({
+    status: 'unavailable',
+  });
+});
+
+it('propagates cancellation instead of treating a cancelled candidate as a failed file', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await expect(probeDesktopMedia('ffmpeg', 'a.wav', controller.signal)).rejects.toMatchObject({
+    name: 'AbortError',
+  });
+  expect(run).not.toHaveBeenCalled();
+});
+
+it('discards a late result after cancellation', async () => {
+  const controller = new AbortController();
+  run.mockImplementationOnce(async () => {
+    controller.abort();
+    return { stdout: Buffer.alloc(32000), stderr: Buffer.from('Duration: 00:00:01.00') };
+  });
+  await expect(probeDesktopMedia('ffmpeg', 'a.wav', controller.signal)).rejects.toMatchObject({
+    name: 'AbortError',
+  });
+});
