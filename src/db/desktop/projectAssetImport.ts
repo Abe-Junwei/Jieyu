@@ -3,11 +3,12 @@ import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { withEditReceipt } from './editReceipts';
-import { mediaRelpath } from './media';
+import { createMedia, mediaRelpath } from './media';
 import {
   cancelAssetCandidate,
   requireAssetCandidate,
   type AssetScope,
+  type AssetCandidate,
 } from './projectAssetCandidates';
 import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
 import { rememberAssetChange } from './projectAssetHistory';
@@ -67,6 +68,29 @@ function existingFile(db: Sqlite, digest: string): AssetFile | undefined {
     )
     .get(digest, digest, digest) as AssetFile | undefined;
 }
+function importQualifiedMedia(db: Sqlite, scope: AssetScope, candidate: AssetCandidate): string {
+  const qualification = candidate.mediaQualification;
+  if (qualification?.status !== 'ready') throw new Error('asset media is not qualified');
+  const existing = db
+    .prepare('SELECT id FROM media WHERE sha256=? AND deleted_at IS NULL ORDER BY id LIMIT 1')
+    .get(candidate.digest) as { id: string } | undefined;
+  if (existing) {
+    verifyFile(db, scope.folder, { kind: 'media', id: existing.id }, candidate.digest);
+    return registerProjectAsset(db, { kind: 'media', id: existing.id }, candidate.filename);
+  }
+  const relpath = `media/${candidate.digest}${path.extname(candidate.filename).toLowerCase()}`;
+  candidate.staged.reconnect(relpath);
+  const media = createMedia(db, scope.folder, {
+    relpath,
+    sha256: candidate.digest,
+    filename: candidate.filename,
+    duration: qualification.durationSec,
+  });
+  const asset = db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(media.id) as {
+    id: string;
+  };
+  return asset.id;
+}
 /** Own the outer commit so cancellation never consumes a candidate from a rolled-back edit. */
 export function importProjectAsset(
   db: Sqlite,
@@ -97,8 +121,26 @@ export function importProjectAsset(
               throw new Error('asset revision conflict');
             verifyFile(db, scope.folder, assetFileOf(before.asset), candidate.digest);
             assetId = before.asset.id;
+            if (
+              candidate.mediaQualification?.status === 'ready' &&
+              before.asset.media_id === null
+            ) {
+              const importedId = importQualifiedMedia(db, scope, candidate);
+              const imported = getProjectAsset(db, importedId).asset;
+              db.prepare('DELETE FROM project_assets WHERE id=?').run(importedId);
+              db.prepare(
+                'UPDATE project_assets SET file_id=NULL,source_file_id=NULL,media_id=? WHERE id=?',
+              ).run(imported.media_id, assetId);
+            }
+          } else if (candidate.mediaQualification?.status === 'ready') {
+            assetId = importQualifiedMedia(db, scope, candidate);
           } else {
-            let file = existingFile(db, candidate.digest);
+            let file =
+              candidate.mediaQualification === null
+                ? existingFile(db, candidate.digest)
+                : (db
+                    .prepare("SELECT id,'attachment' AS kind FROM attachment_files WHERE sha256=?")
+                    .get(candidate.digest) as AssetFile | undefined);
             if (file) verifyFile(db, scope.folder, file, candidate.digest);
             else {
               candidate.staged.publish();
@@ -116,11 +158,35 @@ export function importProjectAsset(
               );
             }
             assetId = registerProjectAsset(db, file, input.choice.information.displayName);
+          }
+          if (input.choice.kind === 'new') {
             const info = input.choice.information;
             db.prepare(
-              'UPDATE project_assets SET description=?,source_text=?,license_text=?,access_text=? WHERE id=?',
-            ).run(info.description, info.sourceText, info.licenseText, info.accessText, assetId);
+              'UPDATE project_assets SET display_name=?,description=?,source_text=?,license_text=?,access_text=? WHERE id=?',
+            ).run(
+              info.displayName,
+              info.description,
+              info.sourceText,
+              info.licenseText,
+              info.accessText,
+              assetId,
+            );
           }
+          const status =
+            candidate.mediaQualification?.status ??
+            before?.asset.media_qualification_status ??
+            null;
+          db.prepare('UPDATE project_assets SET media_qualification_status=? WHERE id=?').run(
+            status,
+            assetId,
+          );
+          if (
+            before &&
+            (input.association !== null || status !== before.asset.media_qualification_status)
+          )
+            db.prepare(
+              'UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=?',
+            ).run(assetId);
           if (input.association !== null) {
             insertProjectAssetLink(
               db,
@@ -128,10 +194,6 @@ export function importProjectAsset(
               input.association.target,
               input.association.information,
             );
-            if (before)
-              db.prepare(
-                'UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=?',
-              ).run(assetId);
           }
           rememberAssetChange(db, scope.sessionId, before, assetId);
           return getProjectAsset(db, assetId);

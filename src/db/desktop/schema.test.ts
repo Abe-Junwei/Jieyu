@@ -430,6 +430,48 @@ describe('desktop project schema', () => {
     expect(constraintCode(() => asset.run('empty', 'f', '', T, T))).toBe('SQLITE_CONSTRAINT_CHECK');
     asset.run('a1', 'f', 'a.png', T, T);
     asset.run('a2', 'f', 'b.png', T, T);
+    expect(
+      db
+        .prepare('PRAGMA table_info(project_assets)')
+        .all()
+        .map((row) => (row as { name: string }).name),
+    ).toEqual([
+      'id',
+      'media_id',
+      'file_id',
+      'source_file_id',
+      'media_qualification_status',
+      'display_name',
+      'description',
+      'source_text',
+      'license_text',
+      'access_text',
+      'metadata_revision',
+      'lifecycle_generation',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+      'retain_until',
+      'reminder_shown_at',
+    ]);
+    expect(
+      constraintCode(() =>
+        db
+          .prepare("UPDATE project_assets SET media_qualification_status='invented' WHERE id='a1'")
+          .run(),
+      ),
+    ).toBe('SQLITE_CONSTRAINT_CHECK');
+    expect(
+      constraintCode(() =>
+        db
+          .prepare("UPDATE project_assets SET media_qualification_status='ready' WHERE id='a1'")
+          .run(),
+      ),
+    ).toBe('SQLITE_CONSTRAINT_CHECK');
+    db.prepare(
+      "UPDATE project_assets SET media_qualification_status='no-audio' WHERE id='a1'",
+    ).run();
+
     const link = db.prepare(
       'INSERT INTO project_asset_links(id,asset_id,lexeme_id,created_at,updated_at) VALUES (?,?,?,?,?)',
     );

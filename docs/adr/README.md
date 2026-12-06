@@ -3,17 +3,19 @@ title: ADR 目录说明
 doc_type: adr-index
 status: accepted
 owner: repo
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-06
 source_of_truth: decision-index
 ---
 
 # ADR 目录说明
 
+媒体资格导入的格式合同及用户确认的先行顺序见 [ADR-0165](./0165-project-asset-media-qualification-format.md)；并行 1d-3／1d-4 冻结值须重新协调。
+
 本目录只记为什么。规则见 [ADR-0049](./0049-decisions-not-current-state-inventories.md)，各类文档何时结束见 [ADR-0051](./0051-every-doc-type-has-an-end.md)。索引不复述决策。
 
 ## 编号
 
-下一号是 **0159**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+下一号是 **0166**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 [ADR-0158](./0158-project-assets-format-and-file-publication.md)固定1d-2资料身份／关联、来源原件登记、清理保护与不覆盖发布技术合同；生产仍为37，候选38仅经P0探针，完整流程精稿待审。
 

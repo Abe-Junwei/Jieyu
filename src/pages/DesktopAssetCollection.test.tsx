@@ -16,6 +16,7 @@ it('shows the first hundred across asset types after sorting the complete result
       media_id: null,
       file_id: 'synthetic-file',
       source_file_id: null,
+      media_qualification_status: null,
       description: null,
       source_text: null,
       license_text: null,

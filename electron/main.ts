@@ -665,7 +665,7 @@ function registerIpc(ffmpeg: string | null): void {
     cancelProjectTranscription(sessionId, requestId);
   });
 
-  registerProjectAssetIpc();
+  registerProjectAssetIpc(ffmpeg);
   ipcMain.handle('desktop:call', (event, sessionId: unknown, method: unknown, args: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof method !== 'string' || method.length === 0) throw new Error('empty desktop call');

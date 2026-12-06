@@ -2,9 +2,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-export type DesktopMediaProbe =
-  | { status: 'ready'; durationSec: number }
-  | { status: 'no-audio' | 'unsupported-or-damaged' | 'unknown-duration' | 'unavailable' };
+import type { DesktopMediaProbe } from '../src/desktop/mediaQualification';
+export type { DesktopMediaProbe } from '../src/desktop/mediaQualification';
 
 /** Decode a bounded sample; a filename or container header alone cannot qualify audio. */
 export async function probeDesktopMedia(
@@ -49,7 +48,7 @@ export async function probeDesktopMedia(
     signal.throwIfAborted();
     if (stdout.length === 0 || stdout.length % 2 !== 0) return { status: 'unsupported-or-damaged' };
     // FFmpeg is pinned; keep its bounded metadata parser covered by real-binary probes.
-    const duration = /Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)/.exec(stderr.toString());
+    const duration = /^  Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)/m.exec(stderr.toString());
     const seconds = duration
       ? Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3])
       : NaN;

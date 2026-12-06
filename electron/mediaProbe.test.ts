@@ -12,7 +12,7 @@ function decoder(stdout: Buffer, stderr: string, error: Error | null = null) {
 const signal = () => new AbortController().signal;
 
 it('qualifies decoded audio using a finite container duration', async () => {
-  decoder(Buffer.alloc(32000), 'Duration: 01:02:03.25, start: 0.000');
+  decoder(Buffer.alloc(32000), '  Duration: 01:02:03.25, start: 0.000');
   await expect(probeDesktopMedia('ffmpeg', 'video.mp4', signal())).resolves.toEqual({
     status: 'ready',
     durationSec: 3723.25,
@@ -23,12 +23,12 @@ it('qualifies decoded audio using a finite container duration', async () => {
 
 it('does not qualify empty, malformed PCM or unknown/zero duration', async () => {
   for (const bytes of [Buffer.alloc(0), Buffer.alloc(1)]) {
-    decoder(bytes, 'Duration: 00:00:01.00');
+    decoder(bytes, '  Duration: 00:00:01.00');
     await expect(probeDesktopMedia('ffmpeg', 'bad.wav', signal())).resolves.toEqual({
       status: 'unsupported-or-damaged',
     });
   }
-  for (const metadata of ['Duration: N/A', 'Duration: 00:00:00.00']) {
+  for (const metadata of ['  Duration: N/A', '  Duration: 00:00:00.00']) {
     decoder(Buffer.alloc(320), metadata);
     await expect(probeDesktopMedia('ffmpeg', 'unknown.wav', signal())).resolves.toEqual({
       status: 'unknown-duration',
@@ -72,7 +72,7 @@ it('discards a late result after cancellation', async () => {
   const controller = new AbortController();
   run.mockImplementationOnce(async () => {
     controller.abort();
-    return { stdout: Buffer.alloc(32000), stderr: Buffer.from('Duration: 00:00:01.00') };
+    return { stdout: Buffer.alloc(32000), stderr: Buffer.from('  Duration: 00:00:01.00') };
   });
   await expect(probeDesktopMedia('ffmpeg', 'a.wav', controller.signal)).rejects.toMatchObject({
     name: 'AbortError',

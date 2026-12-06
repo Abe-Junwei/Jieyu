@@ -11,6 +11,12 @@ export function assertProjectAssetIntegrity(db: Sqlite): void {
   const rows = db.prepare('SELECT * FROM project_assets').all() as ProjectAssetRow[];
   for (const row of rows) {
     if (![row.created_at, row.updated_at].every(iso)) throw new Error('asset date is invalid');
+    if (row.media_qualification_status === 'ready') {
+      const media = db.prepare('SELECT duration FROM media WHERE id=?').get(row.media_id) as
+        { duration: number } | undefined;
+      if (!media || !Number.isFinite(media.duration) || media.duration <= 0)
+        throw new Error('asset media qualification is invalid');
+    }
     if (row.deleted_at !== null) {
       const retained = new Date(row.deleted_at);
       retained.setUTCDate(retained.getUTCDate() + PROJECT_ASSET_RETENTION_DAYS);

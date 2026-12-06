@@ -11,7 +11,7 @@ depends_on:
 
 # 桌面项目素材使用设计
 
-本篇确定功能、数据与验收合同。新精稿和正式格式号各有下一道确认，当前规格不占格式号。
+本篇确定功能、数据与验收合同。用户已确认媒体资格先行冻结，见 ADR-0165；新增 UI 精稿仍须独立确认。
 
 ## 1. 成熟方案扫描 / Research
 
@@ -66,7 +66,7 @@ depends_on:
 
 ## 5. 格式、开放和验证
 
-- [ADR-0164](../../../adr/0164-project-material-use-from-workflows.md) 局部修订 ADR-0153 §3 的产品合同。正式格式另行核定 [ADR-0158](../../../adr/0158-project-assets-format-and-file-publication.md) 的数据载荷。按 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md) 相对届时已冻结主线排号，1d-3／1d-4 的版本先行。本规格不把当前分支的冻结值当下一版本。交换、备份、恢复、语段录音及共享文件持有都用新冻结的完整载荷验证。
+- [ADR-0164](../../../adr/0164-project-material-use-from-workflows.md) 局部修订 ADR-0153 §3 的产品合同。用户已明确调整顺序，本批媒体资格按 [ADR-0165](../../../adr/0165-project-asset-media-qualification-format.md) 从主线格式 39 冻结为 40；1d-3 的并行候选 40 与 1d-4 均须基于届时主线重新协调，不能直接合并冻结值。转写源与图片顺序的格式仍另行核定。交换、备份、恢复、语段录音及共享文件持有都用新冻结的完整载荷验证。
 - 规格分支已 rebase 到包含 #732 的本地 `main`（`a1051007`），实施起点为 `086f2a38`。自动清理改为两道门槛，保留主动清除例外；精稿和测试引用仍随实施逐项复核。
 - 资料 UI 沿 #732 后的既有开关语义核对。视频画面同步另设默认关闭的开关，第一批的入库资格、音轨、格式和底层源锁始终生效。
 - [任务与验证](./tasks.md)覆盖格式合同、写后重开、并发／失败／未知结果与中英 Electron。视频成功以打包平台实播、对齐和音轨读取为准。
@@ -86,3 +86,15 @@ depends_on:
 `projectAssetPurge.test.ts` 通过 `assets.reminder`、会话重开、`sweepCurrentAttachments` 和再次重开检查记录与原件。覆盖删除第 29／30 天、未显示提醒、提醒后第 6／7 天及晚提醒；已有主动清除、共享文件、正在读取、失败与未知回执用例继续回归。界面文案和用户指南同步说明两道门槛。
 
 本批验证：`npm run typecheck`、`npm run check:changed -- --base HEAD`、`npm run check:architecture-guard`、`npm run check:desktop-selectors`、`npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify` 均通过；agent evals smoke 为 7/7。定向 `projectAssetPurge`、`projectAssetLifecycle`、`attachmentHold`、`mediaProbe`、`mediaWaveformPeaks` 共 60 项通过。`npm run test:e2e:desktop-project -- --grep '1d2 asset lifecycle reference guard retention undo and reopen'` 的 en-US／zh-CN 两项通过，桌面用户指南构建与检查通过。此命令不覆盖尚未接入的媒体探针 UI。
+
+## 第二批：探针接入导入与持久化
+
+`projectAssetIpc.ts` 注入主进程实际解析的 FFmpeg 路径。`prepareAssetCandidate` 仅对音视频候选调用探针；`StagedAssetFile.readPath` 返回核验过的受控副本。探针前后校验原件哈希；窗口销毁或会话重开中止在途检查，迟到结果不注册候选。候选读模型返回资格状态与有效时长，不向 renderer 暴露路径。
+
+`assets.import` 在原有回执和历史事务内保存 `media_qualification_status`。可用媒体复用核验后的同哈希媒体身份；新媒体复用现有发布与 `createMedia`，资料允许独立命名。失败、未知和解码器不可用按附件保管并保存原因代码，非音视频资料保持空资格。先前以附件保管的资料在明确复用并通过新探针时可提升为媒体资料；旧附件文件的其他消费者继续受保护。该提升及资格变化进入资料历史；字节发布后 DB 回滚留下的未登记文件沿既有发布／清理准入，不直接删字节。
+
+格式及列合同见 ADR-0165、schema.test.ts 和冻结记录。项目包、日备份与资料历史沿完整列快照保存资格；`assertProjectAssetIntegrity` 额外拒绝 `ready` 引用非正或无效时长。此批不增加资料状态显示或选源 UI，不宣称自动转写已接通。
+
+第二批验证：`npm run typecheck`、`npm run check:changed -- --base HEAD`（106 项 Vitest）、`npm run check:architecture-guard`、`npm run check:desktop-selectors`、`npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify` 和 `npm run check:agent-evals:smoke`（7/7）通过。另跑 formatFreeze、operationContract、projectExchange、projectExchangePayload 和 mediaProbe 共 32 项合同测试（含路径门重复项）。本批没有用户可见状态 UI 变更，使用说明和现有教学图无需随底层接线更换。
+
+真实 Electron 复现命令：`JIEYU_DESKTOP_TEST_FFMPEG_PATH=<仓库构建的解码器> JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=<生成夹具的完整FFmpeg> npm run test:e2e:desktop-project -- --grep 'project material use: real media import qualification|1d2 native asset candidate confirmation reuse new and cancellation'`。中英共 4 项通过，覆盖 WAV、有声 MP4、无音轨 MP4、损坏文件、原件读取及完整进程重开。首次附加波形断言误用了长录音专用协议（短媒体未获得该能力，404），已移除这项不属于本批导入合同的断言；不以本轮通过宣称波形／自动转写接线完成。Windows、三平台打包及新增状态 UI 均未验收。

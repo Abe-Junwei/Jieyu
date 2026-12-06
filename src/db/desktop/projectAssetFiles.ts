@@ -143,6 +143,7 @@ export function publishManagedBytes(folder: string, relpath: string, bytes: Uint
 export interface StagedAssetFile {
   byteSize: number;
   verify(): void;
+  readPath(): string;
   publish(): void;
   reconnect(targetRelpath?: string): boolean;
   discard(): void;
@@ -175,6 +176,10 @@ export async function stageManagedAsset(
     return {
       byteSize: fs.statSync(prepared.temp).size,
       verify,
+      readPath() {
+        verify();
+        return published ? prepared.target : prepared.temp;
+      },
       publish() {
         verify();
         if (!published) {

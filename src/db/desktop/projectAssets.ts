@@ -1,3 +1,4 @@
+import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { assertAssetFileReady, type AssetFile } from './projectAssetReferences';
@@ -7,6 +8,7 @@ export interface ProjectAssetRow {
   media_id: string | null;
   file_id: string | null;
   source_file_id: string | null;
+  media_qualification_status: DesktopMediaProbe['status'] | null;
   display_name: string;
   description: string | null;
   source_text: string | null;

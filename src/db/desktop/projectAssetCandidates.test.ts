@@ -149,3 +149,54 @@ it('finds the same content already registered through recording and annotation s
   expect(duplicates.filter((row) => row.source_file_id !== null)).toHaveLength(1);
   expect(f.db.prepare('SELECT count(*) AS n FROM attachment_files').get()).toEqual({ n: 0 });
 });
+
+it('probes a verified private copy and exposes qualification without exposing its path', async () => {
+  const f = fixture();
+  const source = join(f.folder, 'clip.mp4');
+  writeFileSync(source, 'video bytes');
+  const id = await prepareAssetCandidate(
+    f.scope,
+    source,
+    () => true,
+    async (file) => {
+      expect(file).not.toBe(source);
+      expect(file).toContain(join(f.folder, 'attachments/tmp'));
+      return { status: 'ready', durationSec: 1 };
+    },
+  );
+  expect(describeAssetCandidate(f.db, f.scope, id)).toMatchObject({
+    mimeType: 'video/mp4',
+    mediaQualification: { status: 'ready', durationSec: 1 },
+  });
+  expect(JSON.stringify(describeAssetCandidate(f.db, f.scope, id))).not.toContain(f.folder);
+  expect(f.db.prepare('SELECT count(*) AS n FROM media').get()).toEqual({ n: 0 });
+  cancelAssetCandidate(f.scope, id);
+  expect(readdirSync(join(f.folder, 'attachments/tmp'))).toEqual([]);
+});
+
+it('discards a late probe result after the owning window cancels pending candidates', async () => {
+  const f = fixture();
+  const source = join(f.folder, 'clip.wav');
+  writeFileSync(source, 'audio bytes');
+  const entered = Promise.withResolvers<void>();
+  const result = Promise.withResolvers<{ status: 'ready'; durationSec: number }>();
+  let signal: AbortSignal | undefined;
+  const job = prepareAssetCandidate(
+    f.scope,
+    source,
+    () => true,
+    async (_file, currentSignal) => {
+      signal = currentSignal;
+      entered.resolve();
+      return result.promise;
+    },
+  );
+  const rejected = expect(job).rejects.toMatchObject({ name: 'AbortError' });
+  await entered.promise;
+  resetAssetCandidates(f.scope.ownerId);
+  expect(signal?.aborted).toBe(true);
+  result.resolve({ status: 'ready', durationSec: 1 });
+  await rejected;
+  expect(readdirSync(join(f.folder, 'attachments/tmp'))).toEqual([]);
+  expect(f.db.prepare('SELECT count(*) AS n FROM project_assets').get()).toEqual({ n: 0 });
+});

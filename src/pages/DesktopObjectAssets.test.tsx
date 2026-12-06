@@ -79,6 +79,7 @@ it('prevents creating an association while the native import candidate is pendin
       kind: 'document',
       mimeType: 'text/plain',
       duplicates: [],
+      mediaQualification: null,
     }),
   );
   expect(screen.getByRole('dialog', { name: 'Import project asset' })).toBeVisible();

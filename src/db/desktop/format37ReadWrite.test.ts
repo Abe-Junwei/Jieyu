@@ -272,7 +272,7 @@ it('purges all language members together with their manuscript while keeping the
   expect(item.db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
 });
 
-it('keeps three format-39 backups, restores the multilingual project and preserves other-format files', () => {
+it('keeps three format-40 backups, restores the multilingual project and preserves other-format files', () => {
   const item = fresh();
   const created = callDesktopSession(item.sessionId, 'units.create', {
     layerId: item.layer.id,
@@ -306,8 +306,8 @@ it('keeps three format-39 backups, restores the multilingual project and preserv
       backupDir,
       now: new Date(2026, 11, day, 12),
     });
-  expect(saved).toBe(join(realpathSync(backupDir), 'format-39', '2026-12-04.jym'));
-  expect(readdirSync(join(backupDir, 'format-39'))).toEqual([
+  expect(saved).toBe(join(realpathSync(backupDir), 'format-40', '2026-12-04.jym'));
+  expect(readdirSync(join(backupDir, 'format-40'))).toEqual([
     '2026-12-02.jym',
     '2026-12-03.jym',
     '2026-12-04.jym',
@@ -348,7 +348,7 @@ it('does not overwrite or prune an unknown package placed inside the current-for
   const files = unzipSync(readFileSync(saved));
   for (const file of ['META-INF/manifest.json', 'data/project.json']) {
     const data = JSON.parse(strFromU8(files[file]!)) as { userVersion: number };
-    data.userVersion = 40;
+    data.userVersion = 41;
     files[file] = strToU8(JSON.stringify(data));
   }
   const unknown = zipSync(files);
@@ -386,7 +386,7 @@ it('refuses a format-group symlink instead of writing into another format direct
   writeFileSync(join(older, '2026-12-04.jym'), 'keep');
   symlinkSync(
     older,
-    join(backupDir, 'format-39'),
+    join(backupDir, 'format-40'),
     process.platform === 'win32' ? 'junction' : 'dir',
   );
   expect(() => saveDailyProjectBackup({ db: item.db, folder: item.folder, backupDir })).toThrow(

@@ -53,7 +53,7 @@ it('rolls back a package with SQL-valid but empty manuscript language roles', ()
   expect(() => readFileSync(join(target, 'project.sqlite'))).toThrow();
 });
 
-it('does not overwrite or prune a format-39 backup whose required language roles are missing', () => {
+it('does not overwrite or prune a format-40 backup whose required language roles are missing', () => {
   const root = folder(),
     backup = folder();
   const source = openConfiguredFixture(root);
@@ -66,7 +66,7 @@ it('does not overwrite or prune a format-39 backup whose required language roles
   archive['data/project.json'] = strToU8(JSON.stringify(payload));
   const bad = zipSync(archive);
   expect(isCurrentDesktopBackup(bad)).toBe(false);
-  const group = join(backup, 'format-39');
+  const group = join(backup, 'format-40');
   mkdirSync(group);
   const file = join(group, '2026-12-01.jym');
   writeFileSync(file, bad);

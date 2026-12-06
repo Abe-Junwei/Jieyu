@@ -2,8 +2,8 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** SQLite header offset 60. ADR-0161 defines the format-39 project language varieties. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 39;
+/** SQLite header offset 60. ADR-0165 defines format-40 asset media qualification. A later table change needs a new decision and a new freeze record. */
+export const DESKTOP_PROJECT_USER_VERSION = 40;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -1550,6 +1550,7 @@ CREATE TABLE project_assets (
   media_id TEXT REFERENCES media(id),
   file_id TEXT REFERENCES attachment_files(id),
   source_file_id TEXT REFERENCES project_source_files(id),
+  media_qualification_status TEXT CHECK (media_qualification_status IN ('ready','no-audio','unsupported-or-damaged','unknown-duration','unavailable')),
   display_name TEXT NOT NULL CHECK (length(trim(display_name)) > 0),
   description TEXT CHECK (description IS NULL OR length(trim(description)) > 0),
   source_text TEXT CHECK (source_text IS NULL OR length(trim(source_text)) > 0),
@@ -1566,6 +1567,7 @@ CREATE TABLE project_assets (
   deleted_at TEXT,
   retain_until TEXT,
   reminder_shown_at TEXT,
+  CHECK (media_qualification_status IS NOT 'ready' OR media_id IS NOT NULL),
   CHECK ((media_id IS NOT NULL) + (file_id IS NOT NULL) + (source_file_id IS NOT NULL) = 1),
   CHECK ((deleted_at IS NULL) = (retain_until IS NULL)),
   CHECK (deleted_at IS NULL OR (length(deleted_at) = 24 AND length(retain_until) = 24 AND retain_until >= deleted_at)),
