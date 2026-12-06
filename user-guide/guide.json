@@ -80,7 +80,25 @@
         "app.desktopTranscription.noMediaLinked",
         "app.dashboard.incompatible",
         "app.desktopRead.backupTitle",
-        "app.desktopRead.backupFailed"
+        "app.desktopRead.backupFailed",
+        "app.creation.choose",
+        "app.creation.locationEmpty",
+        "app.creation.changeLocation",
+        "app.creation.preview",
+        "app.creation.searchAndAdd",
+        "app.creation.search",
+        "app.creation.confirmLanguages",
+        "app.creation.deselectLanguage",
+        "app.creation.orthography",
+        "app.creation.noOrthography",
+        "app.creation.register",
+        "app.creation.varieties",
+        "app.creation.dialects",
+        "app.creation.vernaculars",
+        "app.creation.varietyOptional",
+        "app.creation.varietyInput",
+        "app.creation.addVariety",
+        "app.creation.removeVariety"
       ]
     },
     {
