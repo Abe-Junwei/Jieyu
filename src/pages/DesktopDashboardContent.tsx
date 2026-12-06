@@ -36,6 +36,29 @@ export function DesktopDashboardContent({
     dateStyle: view === 'cards' ? 'short' : 'medium',
     timeStyle: 'short',
   });
+  const monthDayFormat = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
+  const timeFormat = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
+  const currentYear = new Date().getFullYear();
+  const renderDate = (item: OverviewManuscript) => {
+    const timestamp = item.lastActivityAt ?? item.createdAt;
+    const date = new Date(timestamp);
+    const label = tf(
+      locale,
+      item.lastActivityAt === null ? 'app.workspace.created' : 'app.workspace.activityDate',
+      { date: dateFormat.format(date) },
+    );
+    return (
+      <time className="dashboard-entry-date" dateTime={timestamp} title={label}>
+        {view === 'list' && item.lastActivityAt !== null && date.getFullYear() === currentYear ? (
+          <>
+            {monthDayFormat.format(date)} <span>{timeFormat.format(date)}</span>
+          </>
+        ) : (
+          label
+        )}
+      </time>
+    );
+  };
   const [lastDeleted, setLastDeleted] = useState<Record<string, string> | null>(null);
   const [associating, setAssociating] = useState<OverviewManuscript | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -117,7 +140,6 @@ export function DesktopDashboardContent({
             </div>
             <div className="dashboard-entry-info">
               <p>
-                {view === 'list' && <>{t(locale, 'app.workspace.objectLanguages')} · </>}
                 {item.languages?.object
                   .map((entry) => dashboardTitle(entry.name, locale))
                   .join('、') || t(locale, 'app.workspace.languageUnknown')}
@@ -127,19 +149,9 @@ export function DesktopDashboardContent({
                 <p>{dashboardRecording(item, locale)}</p>
               )}
             </div>
-            <time className="dashboard-entry-date" dateTime={item.lastActivityAt ?? item.createdAt}>
-              {tf(
-                locale,
-                item.lastActivityAt === null
-                  ? 'app.workspace.created'
-                  : 'app.workspace.activityDate',
-                {
-                  date: dateFormat.format(new Date(item.lastActivityAt ?? item.createdAt)),
-                },
-              )}
-            </time>
-            <p className="dashboard-entry-extra">
-              {dashboardProgress(item.progress, locale, view === 'cards')}
+            {renderDate(item)}
+            <p className="dashboard-entry-extra" title={dashboardProgress(item.progress, locale)}>
+              {dashboardProgress(item.progress, locale, true)}
             </p>
             <button
               className="icon-btn dashboard-entry-menu"

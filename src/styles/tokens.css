@@ -151,7 +151,8 @@
   );
 
   /* 字体 */
-  --font-sans:
+  --font-sans: system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-transcription:
     'Noto Sans', 'Noto Sans SC', 'PingFang SC', 'Noto Sans Arabic', 'Noto Sans Devanagari',
     'Noto Sans Thai', 'Noto Sans Tibetan', system-ui, sans-serif;
   --font-mono: 'Noto Sans Mono', ui-monospace, monospace;

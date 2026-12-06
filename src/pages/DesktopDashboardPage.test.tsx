@@ -115,7 +115,11 @@ it('renders truthful types, missing recording and quantity progress from one ove
   expect(
     screen.getByText('Project overview · 2 transcripts · 1 recordings', { exact: false }),
   ).toBeTruthy();
-  expect(screen.getAllByText('Transcribed 50% · 1/2 segments filled')).toHaveLength(2);
+  expect(screen.getByText('Transcribed 50% · 1/2 segments filled')).toBeTruthy();
+  expect(screen.getByText('50% · 1/2')).toHaveAttribute(
+    'title',
+    'Transcribed 50% · 1/2 segments filled',
+  );
   expect(screen.getByText('No segments yet')).toBeTruthy();
 });
 it('searches every title, preserves IME composition, clears with Escape and keeps the same matches in list view', async () => {

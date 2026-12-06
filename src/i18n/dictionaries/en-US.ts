@@ -381,7 +381,7 @@ export const enUSDictionary = {
   'app.workspace.languageUnknown': 'Languages not registered',
   'app.workspace.noUnits': 'No segments yet',
   'app.workspace.progressUnknown': 'Statistical layer unconfirmed',
-  'app.workspace.progressCompact': '{percent}% · {filled}/{total} segments filled',
+  'app.workspace.progressCompact': '{percent}% · {filled}/{total}',
   'app.workspace.progress': 'Transcribed {percent}% · {filled}/{total} segments filled',
   'app.workspace.partial':
     'Measured {measured}/{count} transcripts · {filled}/{total} segments filled',

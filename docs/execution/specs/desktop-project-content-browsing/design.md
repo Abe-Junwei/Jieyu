@@ -20,3 +20,5 @@ source_of_truth: desktop-project-content-browsing-spec
 ## UI 精稿对照
 
 Pixso 文件 va44BZLBUSYRQ7KoiO3PJw 的评审组 210:1 已通过 MCP 读取并导出预览；入口见[调研文档的画板对照](../../plans/desktop-project-content-organization-research-2026-12-06.md#ui-精稿对照待用户确认)。210:5／324 对照文稿网格和列表，210:547／891 对照资料混排及字段，210:1152／2587 对照窄窗，210:1443 对照英文暗色，210:1989 对照排序菜单，210:2286 对照回收与返回，210:2947 对照空文稿。主操作 28 px 实底图文，图标 Plus／FolderOpen；标题行使用已有类型图标；容器按可读宽度自动排列。列表列名提供阅读参照，排序由统一菜单执行。
+
+用户确认的排版修订。界面字体按 Apple HIG、Windows Typography 与 Ant Design 的系统字体模式，Pixso 文稿列表 210:324 及转写行 187:10 已经 MCP 复读。画板继续使用可用替身，运行时优先系统字体，转写读写正文继续沿用 Noto Sans。文稿列表去除重复的对象语言标签，当年活动日期简写且时间与 AM/PM 同行，进度简写为百分比与段数；完整活动日期及进度句保留在提示里。

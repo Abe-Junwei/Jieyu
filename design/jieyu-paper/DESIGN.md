@@ -61,22 +61,22 @@ colors:
   state-danger-text: "#B91C1C"
 typography:
   main-h:
-    fontFamily: "Noto Sans, Noto Sans SC, PingFang SC, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans Tibetan, system-ui, sans-serif"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "20px"
     fontWeight: 600
     lineHeight: "28px"
   sub-h:
-    fontFamily: "Noto Sans, Noto Sans SC, PingFang SC, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans Tibetan, system-ui, sans-serif"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "16px"
     fontWeight: 600
     lineHeight: "24px"
   body-reg:
-    fontFamily: "Noto Sans, Noto Sans SC, PingFang SC, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans Tibetan, system-ui, sans-serif"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: "22px"
   meta-tool:
-    fontFamily: "Noto Sans, Noto Sans Mono, ui-monospace, monospace"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: "20px"
@@ -178,9 +178,9 @@ components:
 
 ## 3. 字体与排版
 
-- UI：Noto Sans / Noto Sans SC；主标题 20/28、分组标题 16/24、正文 14/22、工具与说明 13/20。需要衬线时用 Noto Serif / Noto Serif SC。
+- UI：系统界面字体优先，简体中文回退苹方、微软雅黑、Noto Sans SC；主标题 20/28、分组标题 16/24、正文 14/22、工具与说明 13/20。需要衬线时用 Noto Serif / Noto Serif SC。
 - 连续阅读局部例外（Pixso `172:1`，2026-12-02 已采用）：帮助文章普通正文 16/28、备注阅读正文 14/24；亮色用 `--text-reading`（#455A64），暗色沿用次级文字色。标题、导航、表格、语义提示、时间和编辑输入保留既有样式，不扩大到语料或通用控件。
-- IPA / IGT / 例句：统一使用 Noto Sans（`--font-ipa: 'Noto Sans', sans-serif`，不用 Charis SIL）；默认 16/24，内容展示可在 14–18px 范围调整并保持足够行高。不得用于按钮、菜单、导航和 UI 标题。界面、衬线、等宽与 IPA 所用的 Noto 字体全部随应用打包，不从网络加载（[ADR-0109](../../docs/adr/0109-design-system-no-info-blue-noto-ipa-and-menu-target.md)）。
+- 转写正文与 IPA / IGT / 例句：默认使用 Noto Sans，转写层仍可指定字体（`--font-transcription` 与 `--font-ipa: 'Noto Sans', sans-serif`，不用 Charis SIL）；默认 16/24，内容展示可在 14–18px 范围调整并保持足够行高。不得用于按钮、菜单、导航和 UI 标题。领域内容、衬线、等宽与 IPA 字体沿用本地字库策略，不从网络加载（[ADR-0109](../../docs/adr/0109-design-system-no-info-blue-noto-ipa-and-menu-target.md)）。
 - 时间码与参数：Noto Sans Mono / ui-monospace；12/18，固定 LTR。Pixso 云端没有 Noto Sans Mono 和 Noto Serif SC，稿里用替身：正文 Noto Sans SC，衬线 Source Han Serif CN，等宽 JetBrains Mono，音标 Noto Sans SemiCondensed。产品仍打包 Noto，不从网络加载。
 - 通用文字使用这 6 档（20、16、14、13、12，加 IPA 16），全部随设置里的字号缩放。最小 12px；面板里旧的 9–11、15、18、22px 已并入相邻档（[ADR-0104](../../docs/adr/0104-type-space-shadow-and-ink-only-series.md)）。
 - 公共 Toast 是局部例外：按当前代码使用正文 15px / 600 / 22px，动作 13px / 600 / 22px；不据此增加通用文字档（[0147-toast-design-follows-current-implementation.md](../../docs/adr/0147-toast-design-follows-current-implementation.md)）。

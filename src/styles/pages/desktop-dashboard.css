@@ -329,6 +329,13 @@
 .dashboard-entry-extra {
   grid-area: extra;
 }
+.dashboard-entry-date,
+.dashboard-entry-extra {
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-entry-date > span {
+  white-space: nowrap;
+}
 .dashboard-entry-menu {
   grid-area: menu;
   margin-top: -3px;

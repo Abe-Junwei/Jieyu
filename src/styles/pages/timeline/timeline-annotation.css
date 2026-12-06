@@ -1,6 +1,7 @@
 /* ── 注释卡片（media-lane annotation）+ 输入框 | Annotation card + input ── */
 
 .timeline-annotation {
+  font-family: var(--font-transcription);
   position: absolute;
   top: 0;
   bottom: 0;

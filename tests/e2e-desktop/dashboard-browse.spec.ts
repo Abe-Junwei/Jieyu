@@ -44,6 +44,7 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
     await page.getByRole('button', { name: 'Add first paragraph', exact: true }).click();
     const paragraph = page.locator('.timeline-annotation textarea').first();
+    await expect(paragraph).toHaveCSS('font-family', /^"?Noto Sans[",]/);
     await paragraph.fill('Saved body from the self-test');
     await paragraph.press('Enter');
     const manuscriptId = new URL(page.url()).searchParams.get('manuscriptId');
@@ -121,6 +122,11 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await expect(items).toHaveCount(3);
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await expect(page.locator('.dashboard-items')).toHaveAttribute('data-view', 'list');
+    const row = items.filter({ hasText: 'Take' });
+    await expect(row.locator('.dashboard-entry-info')).toHaveCSS('font-family', /^system-ui,/);
+    await expect(row.locator('.dashboard-entry-info')).not.toContainText('Object languages');
+    await expect(row.locator('.dashboard-entry-extra')).toHaveText(/^\d+% · \d+\/\d+$/);
+    await expect(row.locator('time')).toHaveCSS('font-variant-numeric', 'tabular-nums');
     expect(
       await items.evaluateAll((entries) =>
         entries.map((entry) => entry.getAttribute('data-manuscript-id')),

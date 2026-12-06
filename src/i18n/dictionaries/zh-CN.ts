@@ -350,7 +350,7 @@ export const zhCNDictionary = {
   'app.workspace.languageUnknown': '语言未登记',
   'app.workspace.noUnits': '尚未建段',
   'app.workspace.progressUnknown': '统计层待明确',
-  'app.workspace.progressCompact': '{percent}% · {filled}/{total} 段有正文',
+  'app.workspace.progressCompact': '{percent}% · {filled}/{total}',
   'app.workspace.progress': '转写 {percent}% · {filled}/{total} 段有正文',
   'app.workspace.partial': '可统计 {measured}/{count} 份转写稿 · {filled}/{total} 段有正文',
   'app.workspace.unmeasured': '转写进度暂无法统计',
