@@ -16,6 +16,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 - Praat [TextGridEditor](https://www.fon.hum.uva.nl/praat/manual/TextGridEditor.html)提取声音选区可保留原时间或从零开始。入口应展示旧范围与新零点对应，而不是只给含糊的正负偏移。
 - Premiere [重连媒体](https://helpx.adobe.com/ca/premiere/desktop/organize-media/ingest-proxy-workflow/relink-offline-clips.html)支持按源时间码对齐；没有可靠时间码的普通田野 WAV 不能据此自动确定任意片段的位置。
 - Descript [Replace File](https://help.descript.com/add-and-manage-media/replace-file)要求同内容、同时长，且不重新生成转写／对齐；不适合作为两个范围调整场景的直接操作合同。
+- 操作前备份复用 [SQLite 在线备份](https://www.sqlite.org/backup.html)及已安装 better-sqlite3 的异步 backup，按现有清单异步复制文件，生成普通项目副本；每日备份同日覆盖且 JYM 有 32 MiB 上限，不直接用于删除前的完整恢复门槛。
 - 结论：适配 ELAN 的对应起点／整体平移和选区提取模式，复用既有菜单、资料选择器、时间输入、试听及历史。设计把组合动作串成一次确认，而不是要求用户分开平移、换源和删除。暂无新增依赖。
 
 完整方案及唯一待办批次见[执行计划](../../plans/desktop-source-replacement-plan-2026-12-07.md)，包括实际音轨、输出、跨界、历史坐标、事务、写后重开和验收矩阵。产品规则已于 2026-12-07 逐项及整体确认；以下为已确认交互，精稿视觉和技术历史合同仍待完成。
@@ -32,6 +33,15 @@ source_of_truth: desktop-source-range-adjustment-spec
 - 整组记录旧源、旧时间、被移除对象及复核状态，撤销／重做原子恢复；不混用不同媒体坐标的全局历史最晚时间，不清栈绕锁。完整退出应用后不保证撤销历史仍在。
 - 只做连续范围及整体平移；多片段拼接、内部删插／变速重对齐、自动匹配、剪音频及词条在范围外。
 - 取消预览不写稿件（此前独立导入的资料不随之回滚）；返回与 Esc 回到原触发入口；忙碌／结果未知时不能提交新操作。新旧原件继续沿 ADR-0168 的身份和可用性合同。
+
+### P0 审查补充（P1 前置）
+
+- 时间草稿采用阻断策略；目标稿所有层的 unit_time_drafts 和未落库输入须先处理，最终事务／历史重放重查，旧异步草稿写入带预期坐标修订。草稿原文不自动丢弃。
+- 独立定时子项递归求范围／父保留区间交集，空／碰边删子树、跨界缩时间、保留正文设专用复核；父删除则全后代删除。未定时默认保留以父保留为前提。
+- units 物理删除，仅会话内可撤销；最终删除前做独立完整项目文件夹备份，失败／取消不删，恢复打开副本。每日备份同日覆盖及 JYM 32 MiB 上限不适合此门槛；使用 SQLite 在线备份与现有文件清单／租约／异步复制，无新依赖。
+- 新增 units.source_range_review_required，不复用 self_certainty；P0 冻结格式，P1 包含全部对象快照与持久化合同。历史时间按来源／坐标切换分段重建，不能仅加新 edit case。
+- model_runs 原范围保留；手动接收 UI 确有范围读取，既有生命周期隔离须扩展到同源调整及组合撤销重做；旧运行不得复活。完整技术取舍与回归见[ADR-0169](../../../adr/0169-source-range-coordinate-history-and-recovery.md)。
+- 顶栏与波形统一名称“仅保留部分转写…”，仅预填来源不同。审查新增的草稿阻断、独立子项明细、备份进行／失败／恢复及专用复核完成态仍需补精稿；23 帧现稿不算覆盖这些新状态。
 
 ## 2.5 UI 精稿对照（待确认）
 
@@ -61,6 +71,6 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 ## 3. 依赖与后续实施门槛
 
-当前只新增 draft 规格和精稿，无生产代码、格式、依赖或 feature flag 变更。产品规则已确认；23 帧精稿已补齐供用户确认，再冻结组合历史 ADR，获实施授权后进入生产代码；视觉继承现有纸本工作台，不另建播放器或全局工具栏。
+当前只新增 draft 规格和精稿，无生产代码、格式、依赖或 feature flag 变更。产品规则已确认；23 帧精稿已补齐供用户确认，再冻结 ADR-0169 与专用复核格式，获实施授权后进入生产代码；视觉继承现有纸本工作台，不另建播放器或全局工具栏。
 
 相关决定：[ADR-0168](../../../adr/0168-source-version-audio-bounds.md)。新组合操作需另行评估历史语义，不能直接放宽既有普通换源锁。
