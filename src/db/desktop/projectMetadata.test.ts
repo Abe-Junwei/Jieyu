@@ -812,6 +812,49 @@ it('blocks removal of a selected variety, renames all references and replays the
   expect(get(retained.layer.id).metadata.dialect).toBe('Northern');
 });
 
+it('saves two dialect renames and two vernacular renames for one language together', () => {
+  const f = fixture();
+  const seed = f.input(f.read('project', 'project'), 'Project', 'seed-two-varieties');
+  seed.patch.objectLanguages = [
+    { languageId: 'lang', orthographyId: null, dialects: ['a', 'b'], vernaculars: ['p', 'q'] },
+  ];
+  f.call('project.metadata.update', seed);
+  const rename = f.input(f.read('project', 'project'), 'Project', 'rename-two-varieties');
+  rename.patch.objectLanguages = [
+    { languageId: 'lang', orthographyId: null, dialects: ['c', 'd'], vernaculars: ['r', 's'] },
+  ];
+  const renames = [
+    { role: 'object' as const, languageId: 'lang', field: 'dialect' as const, from: 'a', to: 'c' },
+    { role: 'object' as const, languageId: 'lang', field: 'dialect' as const, from: 'b', to: 'd' },
+    {
+      role: 'object' as const,
+      languageId: 'lang',
+      field: 'vernacular' as const,
+      from: 'p',
+      to: 'r',
+    },
+    {
+      role: 'object' as const,
+      languageId: 'lang',
+      field: 'vernacular' as const,
+      from: 'q',
+      to: 's',
+    },
+  ];
+  const impact = f.call<{ basis: string }>('metadata.varietyUses', {
+    objectLanguages: rename.patch.objectLanguages,
+    workingLanguages: rename.patch.workingLanguages,
+    renames,
+  });
+  rename.patch.varietyRenames = renames;
+  rename.patch.varietyBasis = impact.basis;
+  f.call('project.metadata.update', rename);
+  expect(f.read('project', 'project').objectLanguages[0]).toMatchObject({
+    dialects: ['c', 'd'],
+    vernaculars: ['r', 's'],
+  });
+});
+
 it('requires explicit record choices before splitting and merging, and restores the record on undo', () => {
   const f = fixture();
   const made = f.make('Record manuscript');

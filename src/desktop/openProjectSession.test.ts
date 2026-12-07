@@ -30,4 +30,11 @@ it('keeps both visited locators across active-session changes and updates titles
     restoredFrom: '/field/original',
   });
   expect(state.readOpenProjectSession()).toBe('b');
+  state.retargetOpenedProject('/field/original', '/field/moved');
+  expect(state.readOpenedProjects().map((p) => p.absolutePath)).toEqual([
+    '/field/moved',
+    '/downloads/copy',
+  ]);
+  state.retargetOpenedProject('/downloads/copy', '/field/moved');
+  expect(state.readOpenedProjects().map((p) => p.absolutePath)).toEqual(['/field/moved']);
 });
