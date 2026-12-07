@@ -61,6 +61,8 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 工作区允许标准正文编辑和未时新增，时间／结构／模型禁用给出原因；模式栏操作保持可达。拖动提供把手及整体联动投影，键盘可完成同等平移并显式报差值；不新增正负偏移输入主流程。稿末核对与最终删除确认是完成阶段，不是关联前的定位面板。
 
+P2 的普通撤销入口须识别开始对齐帧：该帧在栈顶时按钮置灰，快捷键不发送历史重放，保留显式“取消对齐”及其确认；正文／未时步骤在顶时正常撤销。本条仅记录待实现界面要求，不将领域拒绝错误作为用户交互。
+
 ## 4. P0 与落位
 
 P0 已按 [ADR-0172](../../../adr/0172-source-alignment-format-and-backup-contract.md)冻结 durable pending 与专用 review 精确 DDL／索引／约束、增量摘要及备份工程合同；不只存 UI state 或 settings_json，不预占格式号。生产 schema、冻结摘要和格式号已与守卫、打开／交换完整性一起切到格式 43。复用入口／选择器、受限媒体和时间轴；新 useDesktopSourceAlignment 与领域 manuscriptSourceAlignment 按职责落位，禁止公开 attach＋retime 串联。新 flag 默认关闭；遗留基础流程只在无 pending 的兼容状态使用。

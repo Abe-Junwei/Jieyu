@@ -755,3 +755,144 @@ it('allows a normal manuscript sharing the pending target to play with its own s
     'media manuscript does not match',
   );
 });
+
+it('restores an unbound original clock without probing a nonexistent source', async () => {
+  const base = fixture();
+  const manuscript = call(base.sessionId, 'manuscripts.create', {
+    title: { und: 'Originally unbound' },
+    assetId: null,
+  }) as Manuscript;
+  const layer = call(base.sessionId, 'layers.create', {
+    manuscriptId: manuscript.id,
+    key: 'unbound',
+    name: { und: 'Unbound text' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+  }) as { id: string };
+  const unit = call(base.sessionId, 'units.create', {
+    layerId: layer.id,
+    startMs: 4000,
+    endMs: 5000,
+    text: 'before',
+  }) as Unit;
+  const f = { ...base, manuscript, layer, unit };
+  const a = start(f);
+  expect(a.originalAssetId).toBeNull();
+  call(f.sessionId, 'units.updateText', { unitId: unit.id, text: 'during' });
+  call(f.sessionId, 'manuscripts.saveSourceAlignment', {
+    manuscriptId: manuscript.id,
+    alignmentId: a.id,
+    expectedRevision: 0,
+    offsetMs: -4000,
+    operationId: 'unbound-save',
+  });
+  await callDesktopSessionWithVerifiedFiles(
+    f.sessionId,
+    'manuscripts.completeSourceAlignment',
+    {
+      manuscriptId: manuscript.id,
+      alignmentId: a.id,
+      expectedRevision: 1,
+      operationId: 'unbound-complete',
+    },
+    undefined,
+    undefined,
+    () => true,
+    async () => 1,
+  );
+  for (let cycle = 0; cycle < 2; cycle += 1) {
+    await callDesktopSessionWithVerifiedFiles(
+      f.sessionId,
+      'units.undo',
+      { manuscriptId: manuscript.id },
+      undefined,
+      undefined,
+      () => true,
+      async () => {
+        throw new Error('an unbound original must not be probed');
+      },
+    );
+    expect(getManuscript(f.db, manuscript.id)?.assetId).toBeNull();
+    expect(unitOf(f.sessionId, unit.id)).toMatchObject({
+      startMs: 4000,
+      endMs: 5000,
+      text: 'during',
+    });
+    expect(pendingCount(f.db)).toBe(0);
+    await callDesktopSessionWithVerifiedFiles(
+      f.sessionId,
+      'units.redo',
+      { manuscriptId: manuscript.id },
+      undefined,
+      undefined,
+      () => true,
+      async () => 1,
+    );
+    expect(unitOf(f.sessionId, unit.id)).toMatchObject({ startMs: 0, endMs: 1000, text: 'during' });
+  }
+});
+
+it('retains multiple point identities and labels through complete, undo and redo', async () => {
+  const f = fixture();
+  call(f.sessionId, 'units.moveUnit', { unitId: f.unit.id, delta: 3900 });
+  call(f.sessionId, 'units.moveEdge', { unitId: f.unit.id, edge: 'end', time: 5000 });
+  const pointLayer = call(f.sessionId, 'layers.create', {
+    manuscriptId: f.manuscript.id,
+    key: 'events',
+    name: { und: 'Events' },
+    tierType: 'time-aligned',
+    contentType: 'point',
+  }) as { id: string };
+  for (let index = 0; index <= 25; index += 1)
+    call(f.sessionId, 'points.create', {
+      layerId: pointLayer.id,
+      timeMs: 4000 + index * 40,
+      label: `event-${index}`,
+    });
+  const points = () =>
+    f.db
+      .prepare('SELECT id,time_ms,label,created_at FROM points WHERE layer_id=? ORDER BY id')
+      .all(pointLayer.id);
+  const before = points();
+  const after = before.map((row) => {
+    const point = row as { id: string; time_ms: number; label: string; created_at: string };
+    return { ...point, time_ms: point.time_ms - 4000 };
+  });
+  const a = start(f);
+  call(f.sessionId, 'manuscripts.saveSourceAlignment', {
+    manuscriptId: f.manuscript.id,
+    alignmentId: a.id,
+    offsetMs: -4000,
+    expectedRevision: 0,
+    operationId: 'points-save',
+  });
+  await callDesktopSessionWithVerifiedFiles(
+    f.sessionId,
+    'manuscripts.completeSourceAlignment',
+    {
+      manuscriptId: f.manuscript.id,
+      alignmentId: a.id,
+      expectedRevision: 1,
+      operationId: 'points-complete',
+    },
+    undefined,
+    undefined,
+    () => true,
+    async () => 1,
+  );
+  expect(points()).toEqual(after);
+  for (let cycle = 0; cycle < 2; cycle += 1) {
+    call(f.sessionId, 'units.undo', { manuscriptId: f.manuscript.id });
+    expect(points()).toEqual(before);
+    await callDesktopSessionWithVerifiedFiles(
+      f.sessionId,
+      'units.redo',
+      { manuscriptId: f.manuscript.id },
+      undefined,
+      undefined,
+      () => true,
+      async () => 1,
+    );
+    expect(points()).toEqual(after);
+  }
+});

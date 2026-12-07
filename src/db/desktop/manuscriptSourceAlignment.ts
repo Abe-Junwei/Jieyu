@@ -144,7 +144,8 @@ function writeTimes(
     'UPDATE units SET start_ms = ?, end_ms = ?, updated_at = ? WHERE id = ?',
   );
   for (const unit of units) setUnit.run(unit.startMs, unit.endMs, now, unit.id);
-  for (const point of points) db.prepare('DELETE FROM points WHERE id = ?').run(point.id);
+  const deletePoint = db.prepare('DELETE FROM points WHERE id = ?');
+  for (const point of points) deletePoint.run(point.id);
   const insertPoint = db.prepare(
     `INSERT INTO points (id, layer_id, time_ms, label, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
