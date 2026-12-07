@@ -9,7 +9,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 # 关联新录音与工作区对齐要求
 
-用户已逐项并整体确认新工作区流程；当前只授权规划／精稿，未授权生产代码。现行 [ADR-0171](../../../adr/0171-workspace-source-alignment-state.md) 替代前置分类／定位，备份与复核沿 ADR-0170；完整状态、格式及验证见[执行计划](../../plans/desktop-source-replacement-plan-2026-12-07.md)。
+用户已逐项并整体确认新工作区流程；精稿已确认，已授权 P0 合同与独立探针，生产业务尚未实施。现行 [ADR-0171](../../../adr/0171-workspace-source-alignment-state.md) 替代前置分类／定位，备份与复核沿 ADR-0170，精确格式与备份工程合同已在 [ADR-0172](../../../adr/0172-source-alignment-format-and-backup-contract.md)冻结；完整状态、格式及验证见[执行计划](../../plans/desktop-source-replacement-plan-2026-12-07.md)。
 
 ## 已确认规则与待实现验收
 

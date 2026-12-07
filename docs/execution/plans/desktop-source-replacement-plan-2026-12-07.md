@@ -9,7 +9,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 # 关联新录音与工作区对齐方案
 
-用户已逐项及整体确认：先关联录音并保存待对齐，在工作区整稿拖动，系统诊断并建议删减，最后完成。当前仅授权规划／精稿，未授权生产代码。现行决定见 [ADR-0171](../../adr/0171-workspace-source-alignment-state.md)，备份／复核继续沿 [ADR-0170](../../adr/0170-source-range-backup-consent-and-retention.md)。旧前置分类菜单、定位表单及先拒绝短录音的稿不再作为新流程依据。词条继续留到词典阶段。
+用户已逐项及整体确认：先关联录音并保存待对齐，在工作区整稿拖动，系统诊断并建议删减，最后完成。精稿已确认，本批授权推进 P0 格式与备份合同及独立探针；P1 生产入口尚未开始。现行决定见 [ADR-0171](../../adr/0171-workspace-source-alignment-state.md)，备份／复核继续沿 [ADR-0170](../../adr/0170-source-range-backup-consent-and-retention.md)。旧前置分类菜单、定位表单及先拒绝短录音的稿不再作为新流程依据。词条继续留到词典阶段。
 
 ## 1. Research 与复用
 
@@ -67,7 +67,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 ### 待对齐持久事实（格式先行）
 
-新增稿件级待对齐记录，拟表 manuscript_source_alignments，一稿至多一行：alignmentId、manuscript_id、original_asset_id（可空）、有符号 offset_ms、revision、created_at／updated_at。当前新来源沿 manuscripts.asset_id 单一存储，不再造第二个目标来源真相。精确 DDL／索引／约束和格式摘要必须 P0 冻结后才实施，不提前分配格式号、不给旧项目做迁移。
+P0 已在 [ADR-0172](../../adr/0172-source-alignment-format-and-backup-contract.md)冻结 manuscript_source_alignments 精确列、索引、约束和增量摘要，以及 units.source_range_review_required。id 即 alignmentId；一稿至多一行，original_asset_id 可空，offset_ms 有符号，revision 防陈旧保存。目标仍沿 manuscripts.asset_id 单一存储。生产 schema／格式号留 P1 与守卫、打开／交换完整性及持有一起切换，不提前编号、不迁移旧项目。
 
 pending 存在时，units／points 正式时间仍属于原来源坐标；投影只用于新源工作区预览。不逐次写正式时间，也不把负投影塞进非负时间列。原／新资料身份及原件均持久持有，纳入使用位置／软删与清除预检／交换／备份闭包，不靠内存历史保留。重新打开、完整交换恢复和备份副本均必须能继续或取消待对齐。概览／查询／使用位置须标明 pending 的来源与时间参照；支持 pending 的项目交换完整保存，不支持该状态的第三方成品标注导出须阻断并提示先完成或取消，不能把旧正式时间配新文件当成已完成成果。
 
@@ -114,8 +114,8 @@ pending 存在时，units／points 正式时间仍属于原来源坐标；投影
 
 | 批次 | 交付 | 退出证据 |
 | --- | --- | --- |
-| P0 | 新规划／ADR／精稿、pending＋review 格式与备份契约 | 用户视觉确认、DDL／约束／冻结摘要；不把静态稿算运行验收 |
-| P1 | durable pending、投影、守卫、来源／坐标历史与持有 | 真实业务入口关联／保存／取消及穿插文字的原子性、重开、旧格式拒绝 |
+| P0（合同已冻结） | 规划／ADR／已确认精稿、pending＋review DDL 与备份契约 | ADR-0172 摘要、约束及 SQLite 重读／备份探针；非业务验收 |
+| P1 | 生产格式／完整摘要切换、durable pending、投影、守卫、来源／坐标历史与持有 | 真实业务入口关联／保存／取消及穿插文字的原子性、重开、旧格式拒绝 |
 | P2 | 工作区整稿拖动、诊断和首末试听 | 指针／键盘／自动保存／取消手势／重开、长短源和负投影 |
 | P3 | 完成、递归删减／review、备份失败分流 | 组合撤销重做、正文保留、备份／交换恢复、历史时钟一致 |
 | P4 | 非词条整体验收 | 中英文／宽窄／明暗、视频与平台证据、默认关闭回归 |
@@ -135,8 +135,8 @@ pending 存在时，units／points 正式时间仍属于原来源坐标；投影
 - 删除前备份成功、失败独立许可、重试再失败、基线变更失效、第四份才轮替、半成品、空间不足／大于 32 MiB 文件、恢复独立 pending 副本、不覆盖当前稿。无备份完成提示与回执如实对应。
 - 指针拖动／取消／键盘步进及读屏联动范围、焦点、Tab／Esc、首末试听、文本白名单和禁用原因；中英文、1440／960、100%／140%、亮暗分别验证。
 
-实现检查沿 typecheck、触及域 vitest、check:changed、architecture guard、docs governance、workflow verify；相关 Electron 仅 --grep 定向用例，CI desktop-flow 补平台。当前仅文档与静态稿，没有上述运行证据。词条、自动声音匹配、变速／内部剪辑重对齐、多片段拼接、音频剪辑与跨重启撤销仍不在本批。
+实现检查沿 typecheck、触及域 vitest、check:changed、architecture guard、docs governance、workflow verify；相关 Electron 仅 --grep 定向用例，CI desktop-flow 补平台。P0 已有独立格式约束、SQLite 关连接重读与在线数据库备份探针；上述业务入口、完整文件备份及全进程 UI 运行证据仍待实现。词条、自动声音匹配、变速／内部剪辑重对齐、多片段拼接、音频剪辑与跨重启撤销仍不在本批。
 
 ## 9. UI 精稿对照
 
-以配套 [design §UI 精稿](../specs/desktop-source-range-adjustment/design.md)的当前组为准。[当前组 223:12093](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=223%3A12093)共有 31 帧，2026-12-07 用户定稿。旧范围 35 帧和旧分类换源 8 帧已清除，备份／复核／候选状态在新组按关联阶段重绘。4 个共享图标已迁组件页，149 个工作区与视频 V2 实例引用不变。静态定稿与实际拖动／播放／持久化分别列证据。P0 仍须精确格式冻结与备份工程契约，不能因精稿定稿就标 P1 开工。
+以配套 [design §UI 精稿](../specs/desktop-source-range-adjustment/design.md)的当前组为准。[当前组 223:12093](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=223%3A12093)共有 31 帧，2026-12-07 用户定稿。旧范围 35 帧和旧分类换源 8 帧已清除，备份／复核／候选状态在新组按关联阶段重绘。4 个共享图标已迁组件页，149 个工作区与视频 V2 实例引用不变。静态定稿与实际拖动／播放／持久化分别列证据。P0 精确增量格式与备份工程合同见 ADR-0172；P1 仍须生产格式切换及业务守卫，不能用静态稿或独立探针冒充功能完成。

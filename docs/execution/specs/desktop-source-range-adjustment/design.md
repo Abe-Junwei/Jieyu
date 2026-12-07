@@ -63,6 +63,6 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 ## 4. P0 与落位
 
-新增 durable pending 与专用 review 格式，先定精确表／DDL、约束和冻结摘要，不能只存 UI state 或 settings_json，不预占格式号。复用入口／选择器、受限媒体和时间轴；新 useDesktopSourceAlignment 与领域 manuscriptSourceAlignment 按职责落位，禁止公开 attach＋retime 串联。新 flag 默认关闭；遗留基础流程只在无 pending 的兼容状态使用。
+P0 已按 [ADR-0172](../../../adr/0172-source-alignment-format-and-backup-contract.md)冻结 durable pending 与专用 review 精确 DDL／索引／约束、增量摘要及备份工程合同；不只存 UI state 或 settings_json，不预占格式号。生产完整 DDL／摘要和版本留 P1 与守卫／完整性一起切换。复用入口／选择器、受限媒体和时间轴；新 useDesktopSourceAlignment 与领域 manuscriptSourceAlignment 按职责落位，禁止公开 attach＋retime 串联。新 flag 默认关闭；遗留基础流程只在无 pending 的兼容状态使用。
 
-本批仅规划／静态精稿；视觉已定稿。P0 仍需格式冻结与备份工程契约。实现与验证矩阵见计划，词条仍留到词典阶段。
+视觉已定稿，P0 合同与独立 SQLite 格式／重读／备份探针已完成；生产业务、完整项目备份及全进程重开尚未实现。实现与验证矩阵见计划，词条仍留到词典阶段。
