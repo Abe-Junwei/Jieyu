@@ -39,6 +39,10 @@ function access<T>(
     releaseProjectLock(folder);
   }
 }
+/**
+ * Global recycle bin lists deleted manuscripts and recordings only. Deleted layers are intentionally
+ * excluded (#739, decided not to change); do not add listDeletedLayers here as a "missing" item.
+ */
 export function readProjectCenter(entry: RecentProject): {
   title: Record<string, string>;
   deleted: CenterItem[];
