@@ -36,7 +36,12 @@ export type ProjectCenterRequest =
   | { action: 'relocate'; projectKey: string };
 export type ProjectCenterResult =
   | { status: 'listed'; snapshot: CenterSnapshot }
-  | { status: 'done'; affectedSessionId?: string }
+  | {
+      status: 'done';
+      affectedSessionId?: string;
+      relocatedFrom?: string;
+      relocatedTo?: string;
+    }
   | { status: 'cancelled' }
   | { status: 'rejected'; reason: 'destination-not-empty'; folder: string }
   | { status: 'restored'; token: string; folder: string }

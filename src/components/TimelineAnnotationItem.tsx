@@ -166,6 +166,14 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   const { textRef, collapsed, overflowing } = useTimelineTextVisibility(draft, hasBody, layerStyle);
 
   const rendersInlineEditor = !content && !skipProcessing && isActive;
+  const keptMultiline = useRef(false);
+  if (!rendersInlineEditor) keptMultiline.current = false;
+  const multiline =
+    textFlow === 'wrap' ||
+    draft.includes('\n') ||
+    keptMultiline.current ||
+    (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false);
+  if (rendersInlineEditor && multiline) keptMultiline.current = true;
   useTimelineSpeakerVisibility(cardRef, speakerName, layerStyle, rendersInlineEditor, textFlow);
 
   useLayoutEffect(() => {
@@ -374,11 +382,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             disabled={editorDisabled}
             inputRef={editorRef}
             textareaRef={textareaRef}
-            multiline={
-              textFlow === 'wrap' ||
-              draft.includes('\n') ||
-              (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false)
-            }
+            multiline={multiline}
             rows={Math.min(8, Math.max(1, draft.split('\n').length))}
             value={draft}
             {...(placeholder !== undefined ? { placeholder } : {})}

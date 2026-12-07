@@ -45,3 +45,15 @@ export function rememberOpenedProject(entry: OpenedProject): void {
     index < 0 ? [...openedProjects, entry] : openedProjects.map((p, i) => (i === index ? next : p));
   projectListeners.forEach((listener) => listener());
 }
+/** A successful relocate replaces the stale path; a row already at the new path wins. */
+export function retargetOpenedProject(previousPath: string, absolutePath: string): void {
+  if (previousPath === absolutePath) return;
+  const index = openedProjects.findIndex((p) => p.absolutePath === previousPath);
+  if (index < 0) return;
+  const kept = openedProjects.findIndex((p) => p.absolutePath === absolutePath);
+  openedProjects =
+    kept >= 0
+      ? openedProjects.filter((_, i) => i !== index)
+      : openedProjects.map((p, i) => (i === index ? { ...p, absolutePath } : p));
+  projectListeners.forEach((listener) => listener());
+}

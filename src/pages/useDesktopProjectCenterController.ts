@@ -8,7 +8,11 @@ import type {
   ProjectCenterRequest,
 } from '../desktop/projectCenterTypes';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
-import { readOpenProjectSession, rememberOpenedProject } from '../desktop/openProjectSession';
+import {
+  readOpenProjectSession,
+  rememberOpenedProject,
+  retargetOpenedProject,
+} from '../desktop/openProjectSession';
 
 export function useDesktopProjectCenterController(
   host: DesktopReadHost,
@@ -70,6 +74,8 @@ export function useDesktopProjectCenterController(
         if (result.status === 'restored') setCopy(result);
         if (result.status === 'done' && input.action === 'restore-item')
           setRestoredItem(confirm?.item ?? null);
+        if (result.status === 'done' && result.relocatedFrom && result.relocatedTo)
+          retargetOpenedProject(result.relocatedFrom, result.relocatedTo);
         if (result.status === 'done' && result.affectedSessionId)
           await emitDesktopDomainEvent({
             type: 'project.contentsChanged',

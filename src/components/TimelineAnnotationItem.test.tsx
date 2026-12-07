@@ -117,3 +117,22 @@ it('places retained timing between the speaker and text, keeping its slot while 
   expect(view.container.querySelector('.desktop-tx-retained-time-slot')).not.toBeNull();
   expect(view.container.querySelector('.lucide-list-clock')).toBeNull();
 });
+
+it('keeps focus when an aligned segment loses its last newline', () => {
+  let typed = '';
+  const onChange = vi.fn((event: { target: { value: string } }) => {
+    typed = event.target.value;
+  });
+  const view = render(
+    <TimelineAnnotationItem {...props} isActive draft={'甲\n乙'} onChange={onChange} />,
+  );
+  const area = view.container.querySelector('textarea');
+  expect(area).not.toBeNull();
+  area!.focus();
+  view.rerender(<TimelineAnnotationItem {...props} isActive draft="甲乙" onChange={onChange} />);
+  const field = view.container.querySelector('textarea');
+  expect(field).toBe(area);
+  expect(document.activeElement).toBe(field);
+  fireEvent.change(field!, { target: { value: '甲乙丙' } });
+  expect(typed).toBe('甲乙丙');
+});
