@@ -330,3 +330,55 @@ it('permits a corrected name under the same directory grant only after definite 
   expect(fs.readdirSync(occupied)).toEqual(['keep']);
   expect(fs.readFileSync(path.join(occupied, 'keep'), 'utf8')).toBe('original');
 });
+
+it('releases the request only when the create command was not delivered', async () => {
+  const f = fixture();
+  let creates = 0;
+  const host = f.host(undefined, async (action, input, authority) => {
+    if (action === 'create' && creates++ === 0) return { state: 'rejected', code: 'not-delivered' };
+    return f.worker(action, input, authority);
+  });
+  const grant = await granted(host);
+  expect(await host.submit(1, grant.grantId, fields())).toEqual({
+    state: 'rejected',
+    code: 'not-delivered',
+  });
+  expect(fs.readdirSync(f.parent)).toEqual([]);
+  expect(
+    (await host.submit(1, grant.grantId, { ...fields(), title: { und: 'Renamed' } })).state,
+  ).toBe('committed');
+  expect(fs.readdirSync(f.parent)).toEqual(['Renamed']);
+});
+
+it('keeps a request bound when the create result is unknown', async () => {
+  const f = fixture();
+  const host = f.host(undefined, async (action, input, authority) => {
+    if (action === 'create') return { state: 'unknown', reason: 'unverified' };
+    return f.worker(action, input, authority);
+  });
+  const grant = await granted(host);
+  expect(await host.submit(1, grant.grantId, fields())).toMatchObject({
+    state: 'unknown',
+    reason: 'unverified',
+  });
+  expect(
+    await host.submit(1, grant.grantId, { ...fields(), title: { und: 'Renamed' } }),
+  ).toMatchObject({ state: 'rejected', code: 'invalid-request' });
+  expect(fs.readdirSync(f.parent)).toEqual([]);
+});
+
+it('rejects an unregistered language before remembering the request', async () => {
+  const f = fixture();
+  const host = f.host();
+  const grant = await granted(host);
+  const registered = fields();
+  expect(
+    await host.submit(1, grant.grantId, {
+      ...registered,
+      objectLanguages: [{ languageId: 'missing' }],
+      workingLanguages: [{ languageId: 'missing' }],
+    }),
+  ).toMatchObject({ state: 'rejected', code: 'invalid-request' });
+  expect(fs.readdirSync(f.parent)).toEqual([]);
+  expect((await host.submit(1, grant.grantId, registered)).state).toBe('committed');
+});

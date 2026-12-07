@@ -19,7 +19,7 @@ export type CreationAction =
   | 'read-history';
 export type CreationRejection = {
   state: 'rejected';
-  code: 'unsupported-format' | 'invalid-request' | 'target-exists';
+  code: 'unsupported-format' | 'invalid-request' | 'target-exists' | 'not-delivered';
 };
 export type CreationReply =
   | CreationState

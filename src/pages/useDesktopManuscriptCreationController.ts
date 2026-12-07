@@ -4,16 +4,25 @@ import { useEffect, useRef, useState } from 'react';
 import { createDesktopClient, EDIT_OUTCOME_UNKNOWN } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
-import type {
-  CreationLanguageLists,
-  SelectedCreationLanguage,
-} from './desktopProjectCreationDraft';
-import { metadataCatalog, metadataLists, existingCreationFields } from './desktopMetadataDraft';
+import type { CreationLanguageLists } from './desktopProjectCreationDraft';
+import {
+  metadataCatalog,
+  manuscriptLanguageLists,
+  manuscriptCreationInput,
+  manuscriptMembership,
+} from './desktopMetadataDraft';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { readRecordingDuration } from '../desktop/recordingDuration';
 import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
-import { t, useLocale } from '../i18n';
+import { t, useLocale, type Locale } from '../i18n';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
+
+function manuscriptFailureText(locale: Locale, error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  if (message === 'media is missing' || message.endsWith(': media is missing'))
+    return t(locale, 'app.manuscript.recordingMissing');
+  return t(locale, 'app.manuscript.failed');
+}
 
 type Client = ReturnType<typeof createDesktopClient>;
 type Media = Awaited<ReturnType<Client['listMedia']>>[number];
@@ -21,20 +30,17 @@ export function useDesktopManuscriptCreationController(
   host: DesktopReadHost,
   sessionId: string,
   projectId: string,
-  onCreated: (id: string, layerId: string) => void,
+  onCreated: (id: string) => void,
   initialMode: 'none' | 'import' = 'none',
 ) {
   const locale = useLocale();
   const { showToast, clearToast } = useDesktopFormToast();
   const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
-  const [layerFieldValues, setLayerFieldValues] = useState<Record<string, unknown>>({});
   const [validationAttempt, setValidationAttempt] = useState(0);
   const [name, setName] = useState('');
-  const [layerName, setLayerName] = useState('');
   const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
-  const [members, setMembers] = useState<SelectedCreationLanguage[]>([]);
-  const [defaultLanguage, setDefaultLanguage] = useState('');
+  const [allowed, setAllowed] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
   const [media, setMedia] = useState<Media[]>([]);
   const [mode, setMode] = useState<'existing' | 'import' | 'none'>(initialMode);
@@ -42,18 +48,7 @@ export function useDesktopManuscriptCreationController(
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
-  useEffect(clearToast, [
-    name,
-    layerName,
-    lists,
-    members,
-    defaultLanguage,
-    mode,
-    mediaId,
-    fieldValues,
-    layerFieldValues,
-    clearToast,
-  ]);
+  useEffect(clearToast, [name, lists, mode, mediaId, fieldValues, clearToast]);
   const live = useRef(false);
   const pending = useRef(false);
   const attempt = useRef<{
@@ -85,15 +80,12 @@ export function useDesktopManuscriptCreationController(
         [...project.objectLanguages, ...project.workingLanguages].map((row) => row.languageId),
       );
       if (!current()) return;
-      const initial = metadataLists(project, entries);
-      setDefinitions(
-        fields.filter((field) => field.targetType === 'manuscript' || field.targetType === 'layer'),
-      );
+      const initial = manuscriptLanguageLists(project, entries);
+      setDefinitions(fields.filter((field) => field.targetType === 'manuscript'));
       setCatalog(entries);
+      setAllowed(initial);
       setLists(initial);
-      setMembers(initial.object);
       setMedia(files);
-      setDefaultLanguage(initial.object.length === 1 ? initial.object[0]!.language.draftId : '');
     } catch {
       if (current()) setFailed(true);
     } finally {
@@ -125,16 +117,6 @@ export function useDesktopManuscriptCreationController(
       stop?.();
     };
   }, [busy, unknown, host]);
-  const changeMembers = (next: SelectedCreationLanguage[]) => {
-    setMembers(next);
-    setDefaultLanguage((previous) =>
-      next.some((entry) => entry.language.draftId === previous)
-        ? previous
-        : next.length === 1
-          ? next[0]!.language.draftId
-          : '',
-    );
-  };
   const importRecording = async () => {
     if (pending.current || !host.importRecording) return;
     pending.current = true;
@@ -175,50 +157,18 @@ export function useDesktopManuscriptCreationController(
     setValidationAttempt((value) => value + 1);
     if (
       !name.trim() ||
-      !layerName.trim() ||
       !lists.object.length ||
       !lists.working.length ||
-      !members.length ||
-      !defaultLanguage ||
       (mode !== 'none' && !mediaId)
     ) {
       showToast(t(locale, 'app.manuscript.required'), 'error');
       return;
     }
-    if (
-      !validDesktopFields(
-        definitions.filter((field) => field.targetType === 'manuscript'),
-        fieldValues,
-      ) ||
-      !validDesktopFields(
-        definitions.filter((field) => field.targetType === 'layer'),
-        layerFieldValues,
-      )
-    ) {
+    if (!validDesktopFields(definitions, fieldValues)) {
       showToast(t(locale, 'app.customFields.invalid'), 'error');
       return;
     }
-    const fields = existingCreationFields(name, lists, catalog);
-    const layerFields = existingCreationFields(name, { object: members, working: [] }, catalog);
-    const input = {
-      ...fields,
-      fieldValues,
-      encodingVersion: 1 as const,
-      layerName: { und: layerName.trim().normalize('NFC') },
-      mode: mode === 'none' ? ('text' as const) : ('recording' as const),
-      mediaId: mode === 'none' ? null : mediaId,
-      defaultLanguageId: defaultLanguage,
-      layerLanguages: layerFields.objectLanguages,
-      newOrthographies: [
-        ...new Map(
-          [...fields.newOrthographies, ...layerFields.newOrthographies].map((entry) => [
-            entry.draftId,
-            entry,
-          ]),
-        ).values(),
-      ],
-      layerFieldValues,
-    };
+    const input = manuscriptCreationInput(name, lists, catalog, fieldValues, mode, mediaId);
     const operationId = globalThis.crypto.randomUUID();
     attempt.current = { input, operationId };
     pending.current = true;
@@ -226,11 +176,11 @@ export function useDesktopManuscriptCreationController(
     try {
       const result = await client.createConfiguredManuscript(sessionId, input, operationId);
       await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
-      if (current()) onCreated(result.manuscript.id, result.layer.id);
+      if (current()) onCreated(result.manuscript.id);
     } catch (error) {
       if (current()) {
         if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) setUnknown(true);
-        else showToast(t(locale, 'app.manuscript.failed'), 'error');
+        else showToast(manuscriptFailureText(locale, error), 'error');
       }
     } finally {
       pending.current = false;
@@ -245,13 +195,13 @@ export function useDesktopManuscriptCreationController(
     try {
       const found = await client.inspectConfiguredManuscript(
         sessionId,
-        saved.input,
+        manuscriptMembership(saved.input),
         saved.operationId,
       );
       if (!current()) return;
       if (found.status === 'committed') {
         await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
-        if (current()) onCreated(found.result.manuscript.id, found.result.layer.id);
+        if (current()) onCreated(found.result.manuscript.id);
       } else if (found.status === 'not-submitted') {
         setUnknown(false);
         attempt.current = null;
@@ -265,22 +215,14 @@ export function useDesktopManuscriptCreationController(
   };
   return {
     validationAttempt,
-    manuscriptDefinitions: definitions.filter((field) => field.targetType === 'manuscript'),
-    layerDefinitions: definitions.filter((field) => field.targetType === 'layer'),
+    manuscriptDefinitions: definitions,
     fieldValues,
     setFieldValues,
-    layerFieldValues,
-    setLayerFieldValues,
     name,
     setName,
-    layerName,
-    setLayerName,
     lists,
     setLists,
-    members,
-    changeMembers,
-    defaultLanguage,
-    setDefaultLanguage,
+    allowed,
     catalog,
     media,
     mode,

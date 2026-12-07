@@ -213,8 +213,7 @@ export async function waitForAudio(page: Page): Promise<void> {
 
 export async function documentAction(page: Page, action: RegExp): Promise<void> {
   await page.locator('.desktop-tx-bar').getByRole('button', { name: action }).click();
-  if (action.test('New transcript') || action.test('新建转写稿'))
-    await prepareManuscriptForm(page);
+  if (action.test('New transcript') || action.test('新建转写稿')) await prepareManuscriptForm(page);
 }
 
 export async function openWaveformZoom(page: Page) {
@@ -225,13 +224,7 @@ export async function openWaveformZoom(page: Page) {
 }
 
 export async function prepareManuscriptForm(page: Page) {
-  const dialog = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
-  await dialog
-    .getByLabel(/^(Initial transcription layer name \(required\)|起始转写层名称（必填）)$/)
-    .fill('Transcription');
-  const defaults = dialog.getByLabel(/^(Default language \(choose one\)|默认语言（必选一种）)$/);
-  if ((await defaults.count()) && (await defaults.inputValue()) === '')
-    await defaults.selectOption({ index: 1 });
+  await expect(page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ })).toBeVisible();
 }
 
 export async function expandContextPane(page: Page) {
@@ -246,7 +239,11 @@ async function expandInterlocutorMenu(page: Page, name: RegExp, depth: number) {
   await item.press('ArrowRight');
   await expect(item).toHaveAttribute('aria-expanded', 'true', { timeout: 5_000 });
   await expect(
-    page.getByRole('menu').nth(depth + 1).locator('button:not(:disabled)').first(),
+    page
+      .getByRole('menu')
+      .nth(depth + 1)
+      .locator('button:not(:disabled)')
+      .first(),
   ).toBeFocused({ timeout: 5_000 });
 }
 
