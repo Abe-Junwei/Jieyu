@@ -3,7 +3,7 @@ title: 1d-4 多语言文本标记 tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-06
 source_of_truth: desktop-multilingual-text-marking-spec
 ---
 
@@ -13,15 +13,19 @@ source_of_truth: desktop-multilingual-text-marking-spec
 
 - [x] 多语言层、必选默认、可选每语言正字法、限定层列表、语言移除阻断与范围编辑复核规则已定，见[ADR](../../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md)。
 - 1d-1已按[ADR-0155](../../../adr/0155-dashboard-creation-format.md)交付`layer_languages`及默认成员复合外键；沿用现有集合形状，补完整编辑、移除保护及range／pending，不再重塑单语言字段或重做基础创建。
-- [ ] 先锁层集合／默认／绑定／range及pending的版本化schema、主进程范围与引用校验、所有消费者清单。
-- [ ] 比较复用既有跨度映射与平台字素边界能力，列全部编辑／拆合反例及可运行验证；正文和范围资格同源。
+- [x] 将文本载体生命周期、跨删除的版本分配、打开／导入与写入的校验差异、`units.updateText` 坐标与基准、区间互斥和载体入口写入草案。
+- [ ] 验证候选 schema、引用、版本分配与所有消费者，确认技术合同后冻结。
+- [x] 比较现有编辑器、位置映射与平台字素边界，列边界和拆合反例；Electron 本机字素探针通过。参见 [技术 Plan](./design.md)。
+- [ ] 1d-3 推送、PR 通过远端完整 desktop-flow 并合入后，从实际主线重核格式版本、哈希、历史和保存回执。
+- [ ] 用户确认格式 40 的材料处置。按 ADR-0154 冻结新格式，核对旧库和旧包拒绝或经批准的恢复路径。
 - [ ] 层设置／范围选择／局部复核精稿与准确技术Plan确认，不能以只加字段开工。
 
 ## 领域与UI交付
 
 - [ ] 层语言集合／必选默认／可选绑定、目录身份与移除阻断，写后重开。
 - [ ] 范围与正文版本化领域写入、无重叠／字素／同层语言校验及基本undo/redo／回执。
-- [ ] 明确编辑映射＋局部pending及修复，不变项保留；IME／边界／重复词／跨语替换可运行断言。
+- [ ] 明确编辑映射、局部待复核和修复，未变范围保留。验证 IME、边界、重复词、跨语替换、无替换坐标和旧草稿。
+- [ ] 验证重复清空与连续撤销重做、同 ID 历史恢复拒旧版本、四个附着对象入口及跨 ICU 打开／导入。
 - [ ] 拆合、清空、删除恢复、fingerprint／快照／原译投影及现完整包备份同片接新载荷。
 - [ ] 接已确认精稿与既有编辑器，语言依赖消费者按资格过滤，不把pending整段禁用。
 
