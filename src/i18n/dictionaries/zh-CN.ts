@@ -17,7 +17,7 @@ export const zhCNDictionary = {
   'app.center.backupCount': '{count} 份备份',
   'app.center.recycleEmptyFiltered': '这个项目没有已删除的条目',
   'app.center.recycleEmpty': '回收站是空的',
-  'app.center.recycleEmptyHint': '已删除的转写稿、录音和层会显示在这里。',
+  'app.center.recycleEmptyHint': '已删除的转写稿和录音会显示在这里。',
   'app.center.backupEmptyFiltered': '这个项目还没有备份',
   'app.center.backupEmpty': '还没有备份',
   'app.center.backupEmptyHint': '备份生成后会显示在这里。',

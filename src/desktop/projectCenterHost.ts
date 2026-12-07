@@ -195,7 +195,7 @@ export class ProjectCenterHost {
         )
       )
         await this.recent.relocate(entry.projectId, entry.absolutePath, folder);
-      return { status: 'done' };
+      return { status: 'done', relocatedFrom: entry.absolutePath, relocatedTo: folder };
     }
     const folder = this.backupFolders(entry).find((folder) =>
       input.backupId.startsWith(`${projectBackupKey(folder)}/`),

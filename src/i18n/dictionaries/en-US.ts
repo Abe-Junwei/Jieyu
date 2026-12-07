@@ -17,7 +17,7 @@ export const enUSDictionary = {
   'app.center.backupCount': '{count} backups',
   'app.center.recycleEmptyFiltered': 'This project has no deleted items',
   'app.center.recycleEmpty': 'The recycle bin is empty',
-  'app.center.recycleEmptyHint': 'Deleted transcripts, recordings and layers appear here.',
+  'app.center.recycleEmptyHint': 'Deleted transcripts and recordings appear here.',
   'app.center.backupEmptyFiltered': 'This project has no backups yet',
   'app.center.backupEmpty': 'No backups yet',
   'app.center.backupEmptyHint': 'Backups appear here after they are created.',

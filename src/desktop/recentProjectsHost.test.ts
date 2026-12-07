@@ -394,6 +394,16 @@ it('native existing-project selection opens and remembers an existing library, t
   });
 });
 
+it('choosing the project this window already has open returns that session', async () => {
+  const opened = openDesktopSession(folder, [folder]);
+  relocationPicker(async () => folder);
+  const result = (await invoke('choose-existing-project', opened.sessionId)) as {
+    sessionId: string;
+  };
+  expect(result.sessionId).toBe(opened.sessionId);
+  expect(callDesktopSession(opened.sessionId, 'project.get', {})).not.toBeNull();
+});
+
 it('native existing-project selection cancellation preserves the live session and recent records', async () => {
   const opened = openDesktopSession(folder, [folder]);
   expect(await invoke('choose-existing-project', opened.sessionId)).toEqual({ cancelled: true });
@@ -456,4 +466,17 @@ it('reopens a previously registered project after its recent record is removed w
   expect(callDesktopSession(next.sessionId, 'project.get', {})).toMatchObject({
     id: entry.projectId,
   });
+});
+
+it('choosing another project still works when the live project folder was moved away', async () => {
+  const other = path.join(root, 'other');
+  openDesktopSession(other, [other]);
+  resetDesktopSessions();
+  const opened = openDesktopSession(folder, [folder]);
+  await fs.rename(folder, path.join(root, 'moved'));
+  relocationPicker(async () => other);
+  const result = (await invoke('choose-existing-project', opened.sessionId)) as {
+    sessionId: string;
+  };
+  expect(result.sessionId).not.toBe(opened.sessionId);
 });

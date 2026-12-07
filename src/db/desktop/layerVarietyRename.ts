@@ -25,7 +25,7 @@ export function prepareVarietyRenames(
   const result: VarietyLayerChange[] = [];
   for (const rename of renames) {
     const { field, role, languageId, from, to } = rename;
-    const key = JSON.stringify([role, languageId, field]);
+    const key = JSON.stringify([role, languageId, field, from]);
     const list = field === 'dialect' ? 'dialects' : 'vernaculars';
     const was =
       before[`${role}Languages`].find((row) => row.languageId === languageId)?.[list] ?? [];

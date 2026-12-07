@@ -115,7 +115,13 @@ export function registerRecentProjectsHost(
     const picked = await chooseRelocation();
     if (picked === null) return { cancelled: true };
     const folder = await fs.realpath(picked);
+    const live = liveDesktopSession();
+    const liveFolder = live === null ? null : await fs.realpath(live.folder).catch(() => null);
     assertCurrent();
+    if (live && liveFolder === folder) {
+      await onOpened(live.sessionId);
+      return rememberOpenedProject(store, { sessionId: live.sessionId });
+    }
     if (!tryAcquireProjectLock(folder, { createFolder: false }).ok)
       throw new Error('project folder is busy');
     let projectId: string;
