@@ -1,3 +1,4 @@
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { DEFAULT_VAD_SEGMENTATION_PARAMS } from '../../utils/vadWorkerInferenceUtils';
@@ -140,6 +141,7 @@ function readCreated(db: Db, id: string) {
 
 /** Invoked inside the receipt transaction. */
 export function createAutoSegments(db: Db, input: UnitAutoSegmentInput) {
+  rejectPendingSourceEdit(db, input.manuscriptId);
   const { manuscriptId, layerId, mediaId, durationMs } = input;
   const scope = { manuscriptId, layerId, mediaId, durationMs };
   const rows = listTarget(db, scope);

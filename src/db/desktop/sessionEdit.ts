@@ -1,3 +1,9 @@
+import { getManuscript } from './manuscripts';
+import {
+  rejectDisabledSourceEdit,
+  rejectPendingSourceEdit,
+  pendingSourceAlignment,
+} from './sourceAlignmentGuard';
 import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './projectAssetHistory';
 import { bindAssetHistoryHolds } from './projectAssetReferences';
 import { assetFileOf } from './projectAssets';
@@ -13,6 +19,7 @@ import {
   rememberHistoryFrame,
   moveHistoryFrame,
   dropHistoryFrame,
+  removeFrames,
   clearHistory,
   withHistoryTransaction,
   type HistoryBook as Book,
@@ -21,6 +28,12 @@ import {
 import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
 import { replayAttachMedia, type AttachMediaUndo } from './manuscriptMedia';
+import {
+  redoCompletedSourceAlignment,
+  undoCompletedSourceAlignment,
+  type SourceAlignmentCompleteUndo,
+  type SourceAlignmentUndo,
+} from './manuscriptSourceAlignment';
 import { undoUntimedCreate, redoUntimedCreate, type UntimedCreateUndo } from './unitUntimedCreate';
 import { replayReorder, type UnitReorderUndo } from './unitReorder';
 import { replayClearAlignment, type ClearAlignmentUndo } from './unitAlignment';
@@ -117,6 +130,8 @@ export type SessionEdit =
   | { kind: 'createUntimed'; undo: UntimedCreateUndo }
   | { kind: 'reorder'; undo: UnitReorderUndo }
   | { kind: 'attachMedia'; undo: AttachMediaUndo }
+  | { kind: 'sourceAlignment'; undo: SourceAlignmentUndo }
+  | { kind: 'sourceAlignmentComplete'; undo: SourceAlignmentCompleteUndo }
   | { kind: 'saveAndNext'; undo: UnitNextUndo };
 
 // Session history is memory-only; a restart drops it after committed SQL has survived.
@@ -220,6 +235,8 @@ function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
     case 'assignTime':
     case 'attachMedia':
     case 'detachMedia':
+    case 'sourceAlignment':
+    case 'sourceAlignmentComplete':
       return [];
     default: {
       const unreachable: never = edit;
@@ -304,6 +321,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
     case 'assignTime':
     case 'attachMedia':
     case 'detachMedia':
+    case 'sourceAlignment':
+    case 'sourceAlignmentComplete':
       return [];
     default: {
       const unreachable: never = edit;
@@ -348,6 +367,8 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'assignTime':
     case 'attachMedia':
     case 'detachMedia':
+    case 'sourceAlignment':
+    case 'sourceAlignmentComplete':
       return edit.undo.manuscriptId;
     case 'retime':
       return edit.undo.manuscriptId;
@@ -379,6 +400,34 @@ export function rememberSessionEdit(sessionId: string, edit: SessionEdit): void 
         : null,
   });
   editHistory().lastManuscript.set(sessionId, manuscriptId);
+}
+
+/** Offset saves stay on the begin frame so later text undo is not buried. */
+export function reviseSourceAlignmentFrame(sessionId: string, undo: SourceAlignmentUndo): boolean {
+  if (activeSessionId !== sessionId) return false;
+  let found = false;
+  for (const book of editHistory().books.get(sessionId)?.values() ?? []) {
+    for (const frame of book.undo) {
+      if (frame.edit.kind !== 'sourceAlignment' || frame.edit.undo.id !== undo.id) continue;
+      frame.edit = { kind: 'sourceAlignment', undo };
+      book.revision += 1;
+      found = true;
+    }
+  }
+  return found;
+}
+
+/** Cancel removes only this alignment's pending frames, including ones shared across scopes. */
+export function dropSourceAlignmentFrames(sessionId: string, alignmentId: string): void {
+  if (activeSessionId !== sessionId) return;
+  const ids = new Set<string>();
+  for (const book of readHistory().books.get(sessionId)?.values() ?? []) {
+    for (const frame of [...book.undo, ...book.redo]) {
+      if (frame.edit.kind === 'sourceAlignment' && frame.edit.undo.id === alignmentId)
+        ids.add(frame.frameId);
+    }
+  }
+  removeFrames(sessionId, ids);
 }
 
 export function clearSessionEdit(sessionId?: string): void {
@@ -524,7 +573,13 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'assignTime':
     case 'attachMedia':
     case 'detachMedia':
+    case 'sourceAlignment':
       return;
+    case 'sourceAlignmentComplete': {
+      const current = getManuscript(db, edit.undo.manuscriptId);
+      if (current) edit.undo.lifecycleGeneration = current.lifecycleGeneration;
+      return;
+    }
     case 'retime':
       edit.undo.manuscriptGeneration = generation;
       return;
@@ -535,7 +590,17 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
   }
 }
 
+function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
+  const id = manuscriptOf(edit);
+  rejectDisabledSourceEdit(db, id);
+  if (!pendingSourceAlignment(db, id) || edit.kind === 'sourceAlignment') return;
+  const untimed = edit.kind === 'create' && edit.undo.tree.unit.start_ms === null;
+  if (edit.kind !== 'text' && edit.kind !== 'createUntimed' && !untimed)
+    rejectPendingSourceEdit(db, id);
+}
+
 export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
+  assertAlignmentHistory(db, edit);
   switch (edit.kind) {
     case 'projectAsset':
       replayAssetChange(db, edit.undo, false);
@@ -599,6 +664,11 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
     case 'attachMedia':
       replayAttachMedia(db, edit.undo, false);
       return [];
+    case 'sourceAlignment':
+      throw new Error('source alignment is cancelled, not undone');
+    case 'sourceAlignmentComplete':
+      undoCompletedSourceAlignment(db, edit.undo);
+      return [];
     case 'detachMedia':
       undoDetachMedia(db, edit.undo);
       return [];
@@ -613,6 +683,7 @@ export function applyRedo(
   db: SqliteDatabase,
   edit: SessionEdit,
 ): { value: SessionEditResult; edit: SessionEdit } {
+  assertAlignmentHistory(db, edit);
   switch (edit.kind) {
     case 'projectAsset':
       replayAssetChange(db, edit.undo, true);
@@ -733,6 +804,11 @@ export function applyRedo(
       return { value: redoAssignTime(db, edit.undo), edit };
     case 'attachMedia':
       replayAttachMedia(db, edit.undo, true);
+      return { value: [], edit };
+    case 'sourceAlignment':
+      throw new Error('source alignment is cancelled, not undone');
+    case 'sourceAlignmentComplete':
+      redoCompletedSourceAlignment(db, edit.undo);
       return { value: [], edit };
     case 'detachMedia':
       redoDetachMedia(db, edit.undo);

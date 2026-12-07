@@ -36,7 +36,15 @@ export function projectAssetUsage(db: Sqlite, assetId: string): AssetUsage {
     lexemeIds: [],
   };
   if (file.kind === 'media') {
-    usage.manuscriptIds = ids('SELECT id FROM manuscripts WHERE asset_id=? ORDER BY id', assetId);
+    usage.manuscriptIds = (
+      db
+        .prepare(
+          `SELECT id FROM manuscripts WHERE asset_id=?
+           UNION SELECT manuscript_id FROM manuscript_source_alignments WHERE original_asset_id=?
+           ORDER BY id`,
+        )
+        .all(assetId, assetId) as { id: string }[]
+    ).map((row) => row.id);
     usage.sourceIds = ids('SELECT id FROM sources WHERE media_id=? ORDER BY id', file.id);
   } else if (file.kind === 'attachment')
     usage.unitTextAudioIds = ids(

@@ -1,3 +1,4 @@
+import { rejectPendingLayerEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { secToMs } from './timeMs';
@@ -197,6 +198,7 @@ export function createPoint(db: SqliteDatabase, input: PointCreate): Point {
   const label = input.label ?? '';
   if (typeof label !== 'string') throw new Error('point label must be text');
   const write = db.transaction(() => {
+    rejectPendingLayerEdit(db, input.layerId);
     const layer = readPointLayer(db, input.layerId);
     assertTimeOnLayer(layer, input.timeMs);
     if (occupied(db, input.layerId, input.timeMs)) throw new Error('point time is taken');
@@ -252,6 +254,7 @@ export function movePoint(db: SqliteDatabase, input: PointMove): Point {
   const write = db.transaction(() => {
     const before = readPointRow(db, input.id);
     if (!before) throw new Error('point is missing');
+    rejectPendingLayerEdit(db, before.layer_id);
     const layer = readPointLayer(db, before.layer_id);
     assertTimeOnLayer(layer, input.timeMs);
     if (before.time_ms === input.timeMs) {
@@ -279,6 +282,7 @@ export function deletePoint(db: SqliteDatabase, id: string): { id: string } {
   const write = db.transaction(() => {
     const before = readPointRow(db, id);
     if (!before) throw new Error('point is missing');
+    rejectPendingLayerEdit(db, before.layer_id);
     readPointLayer(db, before.layer_id);
     db.prepare('DELETE FROM points WHERE id = ?').run(id);
     if (readPointRow(db, id) !== undefined) throw new Error('point delete readback failed');
@@ -321,6 +325,7 @@ function pointMatches(current: Point | null, expected: Point): boolean {
 }
 
 function insertPointRow(db: SqliteDatabase, point: Point): Point {
+  rejectPendingLayerEdit(db, point.layerId);
   db.prepare(
     `INSERT INTO points (id, layer_id, time_ms, label, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)`,

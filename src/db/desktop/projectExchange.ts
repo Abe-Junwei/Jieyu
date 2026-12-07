@@ -270,6 +270,10 @@ function filterManuscripts(
   const assetLinkIds = new Set(links.map((row) => String(row.id)));
   const assetIds = new Set(links.map((row) => String(row.asset_id)));
   for (const row of manuscripts) if (row.asset_id != null) assetIds.add(String(row.asset_id));
+  for (const row of tables.manuscript_source_alignments ?? []) {
+    if (wanted.has(String(row.manuscript_id)) && row.original_asset_id != null)
+      assetIds.add(String(row.original_asset_id));
+  }
   const assets = (tables.project_assets ?? []).filter((row) => assetIds.has(String(row.id)));
   for (const asset of assets) if (asset.media_id != null) mediaIds.add(String(asset.media_id));
   const fileIds = new Set(

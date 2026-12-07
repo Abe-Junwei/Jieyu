@@ -1,7 +1,7 @@
 ---
 title: 关联新录音与工作区对齐设计
 doc_type: execution-spec-design
-status: draft
+status: active
 owner: repo
 last_reviewed: 2026-12-07
 source_of_truth: desktop-source-range-adjustment-spec
@@ -32,7 +32,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 - pending 的原／新来源跨重启持有，进入使用位置／清除／交换／备份闭包。关联、保存偏移、完成、取消各有回执和基线；模型生命周期递增，旧候选与媒体异步结果拒绝。历史区分绑定源／标注源／投影，不平摊所有时间。
 - 完成组合撤销恢复原源／原正式时间／删除树且保留期间文字，重做恢复完成态；只整理 alignmentId 临时帧，正文／未时历史不清除。取消不是普通撤销：旧原件缺失可恢复原失效状态；已完成态撤销仍核验实际目标。
 
-## 3. UI 精稿（2026-12-07 定稿）
+## UI 精稿对照
 
 沿 DESIGN.md、语义 token、公共按钮／输入／Tooltip／Toast 和真实转写工作区。当前组：[223:12093](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=223%3A12093)，31 帧，用户已定稿。旧范围 35 帧与分类换源 8 帧已清除；4 个媒体图标主件迁到组件页，149 个新工作区／视频 V2 实例引用读回不变。无并排旧方案，不将新静态稿当作旧代码已实现。
 
@@ -63,6 +63,6 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 ## 4. P0 与落位
 
-P0 已按 [ADR-0172](../../../adr/0172-source-alignment-format-and-backup-contract.md)冻结 durable pending 与专用 review 精确 DDL／索引／约束、增量摘要及备份工程合同；不只存 UI state 或 settings_json，不预占格式号。生产完整 DDL／摘要和版本留 P1 与守卫／完整性一起切换。复用入口／选择器、受限媒体和时间轴；新 useDesktopSourceAlignment 与领域 manuscriptSourceAlignment 按职责落位，禁止公开 attach＋retime 串联。新 flag 默认关闭；遗留基础流程只在无 pending 的兼容状态使用。
+P0 已按 [ADR-0172](../../../adr/0172-source-alignment-format-and-backup-contract.md)冻结 durable pending 与专用 review 精确 DDL／索引／约束、增量摘要及备份工程合同；不只存 UI state 或 settings_json，不预占格式号。生产 schema、冻结摘要和格式号已与守卫、打开／交换完整性一起切到格式 43。复用入口／选择器、受限媒体和时间轴；新 useDesktopSourceAlignment 与领域 manuscriptSourceAlignment 按职责落位，禁止公开 attach＋retime 串联。新 flag 默认关闭；遗留基础流程只在无 pending 的兼容状态使用。
 
-视觉已定稿，P0 合同与独立 SQLite 格式／重读／备份探针已完成；生产业务、完整项目备份及全进程重开尚未实现。实现与验证矩阵见计划，词条仍留到词典阶段。
+视觉已定稿。P1 关联／保存／取消／范围内完成及历史已接生产；[ADR-0173](../../../adr/0173-source-alignment-cancel-original-identity.md)落实原失效身份取消恢复与格式摘要，审查八项修复有业务回归／构建测试及中英文 Electron 全进程重开证据。拖动、裁剪／复核、完整项目备份仍待 P2／P3。实现与验证矩阵见计划，词条仍留到词典阶段。

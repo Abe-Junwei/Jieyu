@@ -1,4 +1,5 @@
 import { resolveManuscriptSource } from './manuscriptSource';
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { writeRequiredFieldValues } from './customFields';
@@ -388,6 +389,7 @@ export function retimeManuscript(
     throw new Error('retime is invalid');
   }
   const write = db.transaction(() => {
+    rejectPendingSourceEdit(db, input.manuscriptId);
     const manuscript = db
       .prepare(
         'SELECT lifecycle_generation AS generation, deleted_at AS deletedAt FROM manuscripts WHERE id = ?',
@@ -469,6 +471,7 @@ export function retimeManuscript(
 
 export function undoRetime(db: SqliteDatabase, undo: RetimeUndo): void {
   const write = db.transaction(() => {
+    rejectPendingSourceEdit(db, undo.manuscriptId);
     const manuscript = db
       .prepare('SELECT lifecycle_generation AS generation FROM manuscripts WHERE id = ?')
       .get(undo.manuscriptId) as { generation: number } | undefined;

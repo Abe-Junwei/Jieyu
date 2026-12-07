@@ -173,6 +173,9 @@ export const featureFlags = {
   // UI only. Format and file protection remain active when this flag is off.
   desktopProjectAssetsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED) ?? true,
+  // New align / save / complete interactions only. Cancel and format checks stay on.
+  desktopSourceAlignmentV1Enabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED) ?? false,
   desktopHelpEnabled: readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_HELP_ENABLED) ?? true,
   aiChatEnabled: true,
   voiceAgentEnabled: true,

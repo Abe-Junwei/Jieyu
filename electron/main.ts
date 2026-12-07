@@ -489,10 +489,12 @@ function registerIpc(ffmpeg: string | null): void {
     return { closed: true };
   });
 
-  handle('desktop:media-url', (sessionId: unknown, mediaId: unknown) => {
+  handle('desktop:media-url', (sessionId: unknown, mediaId: unknown, manuscriptId: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof mediaId !== 'string' || mediaId.length === 0) throw new Error('empty media');
-    return desktopMediaPlayUrl(sessionId, mediaId, ffmpeg !== null);
+    if (manuscriptId !== undefined && (typeof manuscriptId !== 'string' || manuscriptId.length === 0))
+      throw new Error('invalid manuscript');
+    return desktopMediaPlayUrl(sessionId, mediaId, ffmpeg !== null, manuscriptId);
   });
 
   handle('desktop:list-backups', (sessionId: unknown) => {

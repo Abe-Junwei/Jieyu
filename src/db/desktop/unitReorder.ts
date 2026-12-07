@@ -1,3 +1,4 @@
+import { rejectPendingLayerEdit } from './sourceAlignmentGuard';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { layerOrder } from './unitUntimedCreate';
@@ -28,6 +29,7 @@ function content(db: Db, layerId: string): string {
 /** Compatibility for undo/redo frames created before paragraph reordering was removed. */
 export function replayReorder(db: Db, undo: UnitReorderUndo, redo: boolean): Unit[] {
   return db.transaction(() => {
+    rejectPendingLayerEdit(db, undo.layerId);
     const expected = redo ? undo.before : undo.after;
     if (
       JSON.stringify(layerOrder(db, undo.layerId)) !== JSON.stringify(expected) ||

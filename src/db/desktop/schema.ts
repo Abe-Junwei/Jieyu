@@ -2,8 +2,8 @@
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** SQLite header offset 60. ADR-0167 defines format-42 retirement of project/unit asset relations. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 42;
+/** SQLite header offset 60. ADR-0172/0173 define format 43 and its guarded original-identity cancellation. A later table change needs a new decision and a new freeze record. */
+export const DESKTOP_PROJECT_USER_VERSION = 43;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -93,6 +93,28 @@ CREATE TABLE manuscripts (
   CHECK ((retain_until IS NULL) = (deleted_at IS NULL)),
   CHECK (reminder_shown_at IS NULL OR deleted_at IS NOT NULL)
 );
+
+CREATE TABLE manuscript_source_alignments (
+  id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
+  manuscript_id TEXT NOT NULL UNIQUE REFERENCES manuscripts(id),
+  original_asset_id TEXT REFERENCES project_assets(id),
+  offset_ms INTEGER NOT NULL DEFAULT 0 CHECK (
+    typeof(offset_ms) = 'integer' AND offset_ms BETWEEN -9007199254740991 AND 9007199254740991
+  ),
+  revision INTEGER NOT NULL DEFAULT 0 CHECK (
+    typeof(revision) = 'integer' AND revision BETWEEN 0 AND 9007199254740991
+  ),
+  created_at TEXT NOT NULL CHECK (
+    length(created_at) = 24 AND created_at GLOB '????-??-??T??:??:??.???Z'
+  ),
+  updated_at TEXT NOT NULL CHECK (
+    length(updated_at) = 24 AND updated_at GLOB '????-??-??T??:??:??.???Z'
+    AND updated_at >= created_at
+  )
+);
+
+CREATE INDEX manuscript_source_alignments_original_asset
+ON manuscript_source_alignments(original_asset_id) WHERE original_asset_id IS NOT NULL;
 
 CREATE TABLE languages (
   id TEXT PRIMARY KEY,
@@ -374,6 +396,9 @@ CREATE TABLE units (
   analysis_generation INTEGER NOT NULL DEFAULT 0 CHECK (analysis_generation >= 0),
   graph_fingerprint TEXT NOT NULL DEFAULT '' CHECK (
     graph_fingerprint = '' OR length(graph_fingerprint) = 64
+  ),
+  source_range_review_required INTEGER NOT NULL DEFAULT 0 CHECK (
+    typeof(source_range_review_required) = 'integer' AND source_range_review_required IN (0, 1)
   ),
   CHECK (
     (analysis_graph_json IS NULL AND graph_fingerprint = '') OR
@@ -1615,6 +1640,10 @@ BEGIN
     SELECT 1 FROM project_assets a JOIN media m ON m.id=a.media_id
     WHERE a.id=NEW.asset_id AND a.deleted_at IS NULL AND a.media_qualification_status='ready'
       AND (m.deleted_at IS NULL OR NEW.deleted_at IS NOT NULL) AND m.duration>0
+  ) AND NOT EXISTS (
+    SELECT 1 FROM manuscript_source_alignments
+    WHERE manuscript_id=OLD.id AND original_asset_id=NEW.asset_id
+      AND OLD.asset_id IS NOT NEW.asset_id
   );
 END;
 

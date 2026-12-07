@@ -1,4 +1,9 @@
 import type Database from 'better-sqlite3';
+import {
+  rejectPendingLayerEdit,
+  rejectPendingSourceEdit,
+  rejectPendingUnitEdit,
+} from './sourceAlignmentGuard';
 import { secToMs } from './timeMs';
 import {
   deleteUnitTree,
@@ -155,6 +160,7 @@ export function moveUnitEdge(
   direction: 'to' | 'from' = 'to',
 ): { unit: Unit; move: EdgeMove | null } {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.unitId);
     const unit = readStoredUnit(db, input.unitId);
     if (!unit || unit.startMs === null || unit.endMs === null)
       throw new Error('unit time is missing');
@@ -220,6 +226,7 @@ export function moveSharedBoundary(
     throw new Error('boundary units are missing');
   }
   if (left.endMs !== right.startMs) throw new Error('boundary units are not adjacent');
+  rejectPendingUnitEdit(db, left.id);
   if (!Number.isInteger(input.time)) throw new Error('edge time is invalid');
   assertSpan(left.startMs, input.time);
   assertSpan(input.time, right.endMs);
@@ -346,6 +353,7 @@ export function previewUnitsDeletion(
 
 export function removeUnit(db: SqliteDatabase, unitId: string): RemovedUnit {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, unitId);
     const tree = readRemovedUnit(db, unitId);
     const child = db.prepare('SELECT 1 FROM units WHERE parent_unit_id = ? LIMIT 1').get(unitId);
     if (child !== undefined) throw new Error('unit has time subdivisions');
@@ -364,6 +372,7 @@ export function removeUnits(db: SqliteDatabase, unitIds: readonly string[]): Rem
     const trees = unitIds.map((id) => readRemovedUnit(db, id));
     const manuscriptIds = new Set(trees.map((tree) => manuscriptIdOf(db, tree.unit.id)));
     if (manuscriptIds.size !== 1) throw new Error('units are not in the same manuscript');
+    rejectPendingSourceEdit(db, [...manuscriptIds][0]!);
     for (const id of unitIds) {
       if (
         db.prepare('SELECT 1 FROM units WHERE parent_unit_id = ? LIMIT 1').get(id) !== undefined
@@ -391,6 +400,7 @@ export function treeStillMatches(db: SqliteDatabase, tree: RemovedUnit): boolean
 
 export function restoreRemovedUnit(db: SqliteDatabase, tree: RemovedUnit): Unit {
   const write = db.transaction(() => {
+    rejectPendingLayerEdit(db, tree.unit.layer_id);
     if (readStoredUnit(db, tree.unit.id)) throw new Error('unit delete undo is stale');
     insertRemovedUnit(db, tree);
     const unit = readStoredUnit(db, tree.unit.id);
@@ -439,6 +449,7 @@ export function moveUnitSpan(
   input: { unitId: string; delta: number },
 ): { unit: Unit; move: UnitSpanMove | null } {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.unitId);
     const unit = readStoredUnit(db, input.unitId);
     if (!unit || unit.startMs === null || unit.endMs === null)
       throw new Error('unit time is missing');

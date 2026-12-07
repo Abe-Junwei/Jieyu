@@ -1,7 +1,7 @@
 ---
 title: 关联新录音与工作区对齐要求
 doc_type: execution-spec-requirements
-status: draft
+status: active
 owner: repo
 last_reviewed: 2026-12-07
 source_of_truth: desktop-source-range-adjustment-spec
@@ -9,7 +9,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 # 关联新录音与工作区对齐要求
 
-用户已逐项并整体确认新工作区流程；精稿已确认，已授权 P0 合同与独立探针，生产业务尚未实施。现行 [ADR-0171](../../../adr/0171-workspace-source-alignment-state.md) 替代前置分类／定位，备份与复核沿 ADR-0170，精确格式与备份工程合同已在 [ADR-0172](../../../adr/0172-source-alignment-format-and-backup-contract.md)冻结；完整状态、格式及验证见[执行计划](../../plans/desktop-source-replacement-plan-2026-12-07.md)。
+用户已逐项并整体确认新工作区流程；精稿已确认，P1 范围内业务与审查修复已实现；工作区拖动、裁剪和完整备份仍待 P2／P3。以下未勾项含整体验收，不能只凭底层 API 测试勾选。现行 [ADR-0171](../../../adr/0171-workspace-source-alignment-state.md) 替代前置分类／定位，备份与复核沿 ADR-0170，精确格式与备份工程合同已在 [ADR-0172](../../../adr/0172-source-alignment-format-and-backup-contract.md)冻结；完整状态、格式及验证见[执行计划](../../plans/desktop-source-replacement-plan-2026-12-07.md)。
 
 ## 已确认规则与待实现验收
 

@@ -6,6 +6,7 @@ import {
   storedLaneHeightForFontSize,
 } from '../../utils/layerDisplayStyle';
 import { getLayer, type Layer } from './layers';
+import { rejectPendingSourceEdit, rejectPendingLayerEdit } from './sourceAlignmentGuard';
 import { readStringMap } from './stringMap';
 import { setDefaultLayerOrthography } from './layerLanguages';
 
@@ -61,6 +62,7 @@ function deleteStamp(now: string): string {
 }
 
 export function renameLayer(db: SqliteDatabase, input: LayerRename): Layer {
+  rejectPendingLayerEdit(db, input.id);
   assertName(input.name);
   const write = db.transaction(() => {
     const current = activeLayer(db, input.id);
@@ -76,6 +78,7 @@ export function renameLayer(db: SqliteDatabase, input: LayerRename): Layer {
 }
 
 export function setLayerHeight(db: SqliteDatabase, input: LayerHeight): Layer {
+  rejectPendingLayerEdit(db, input.id);
   if (!Number.isInteger(input.laneHeight) || input.laneHeight <= 0) {
     throw new Error('layer height is invalid');
   }
@@ -99,6 +102,7 @@ export function setLayerHeight(db: SqliteDatabase, input: LayerHeight): Layer {
 }
 
 export function setLayerStyle(db: SqliteDatabase, input: LayerStyle): Layer {
+  rejectPendingLayerEdit(db, input.id);
   const write = db.transaction(() => {
     const current = activeLayer(db, input.id);
     const now = new Date().toISOString();
@@ -174,8 +178,10 @@ function scriptTag(db: SqliteDatabase, orthographyId: string | null): string | n
 
 /** Swap this layer with its previous or next sibling. Roots use `sort_order`; hosted layers use the link order. */
 export function moveLayer(db: SqliteDatabase, input: LayerMove): Layer {
+  rejectPendingLayerEdit(db, input.id);
   const write = db.transaction(() => {
     const current = activeLayer(db, input.id);
+    rejectPendingSourceEdit(db, current.manuscriptId);
     const hostId = preferredHostId(db, current.id);
     if (hostId === null) swapRoot(db, current, input.direction);
     else swapHosted(db, current.id, hostId, input.direction);
@@ -185,8 +191,10 @@ export function moveLayer(db: SqliteDatabase, input: LayerMove): Layer {
 }
 
 export function deleteLayer(db: SqliteDatabase, input: LayerDelete): { id: string } {
+  rejectPendingLayerEdit(db, input.id);
   const write = db.transaction(() => {
     const current = activeLayer(db, input.id);
+    rejectPendingSourceEdit(db, current.manuscriptId);
     const orthography = db
       .prepare(
         `SELECT 1 FROM layer_links
@@ -256,6 +264,7 @@ export function listDeletedLayers(db: SqliteDatabase): DeletedLayer[] {
 }
 
 export function restoreLayer(db: SqliteDatabase, id: string): Layer {
+  rejectPendingLayerEdit(db, id);
   const write = db.transaction(() => {
     const row = db
       .prepare(

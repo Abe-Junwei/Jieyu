@@ -266,6 +266,11 @@ export function sessionHeldAssetId(assetId: string): boolean {
         )
           return true;
         if (edit.kind === 'detachMedia' && edit.undo.assetId === assetId) return true;
+        if (
+          (edit.kind === 'sourceAlignment' || edit.kind === 'sourceAlignmentComplete') &&
+          (edit.undo.originalAssetId === assetId || edit.undo.targetAssetId === assetId)
+        )
+          return true;
       }
   return false;
 }

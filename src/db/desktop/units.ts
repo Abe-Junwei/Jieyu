@@ -1,3 +1,5 @@
+import { rejectDisabledLayerEdit, rejectDisabledUnitEdit } from './sourceAlignmentGuard';
+import { rejectPendingLayerEdit, rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import { temporaryOrder } from './unitOrder';
 import { shiftSortOrders } from './unitSpan';
 import { hasUnitTextNotes } from './unitTextLayers';
@@ -201,6 +203,8 @@ export function createUnit(
   input: UnitCreate,
   afterUnitInsert?: () => void,
 ): Unit {
+  rejectDisabledLayerEdit(db, input.layerId);
+  if (input.startMs !== null) rejectPendingLayerEdit(db, input.layerId);
   assertUnitSpan(input.startMs, input.endMs);
   assertCreateInsideMedia(db, input.layerId, input.startMs, input.endMs);
   if (
@@ -355,6 +359,7 @@ export function updateBoundary(
   afterLeftUpdate?: () => void,
 ): { left: Unit; right: Unit } {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.leftId);
     const left = readStoredUnit(db, input.leftId);
     const right = readStoredUnit(db, input.rightId);
     if (!left || !right) throw new Error('boundary units are missing');
@@ -431,6 +436,7 @@ export function updateUnitText(
   afterSnapshot?: () => void,
   remember?: (undo: UnitTextUndo) => void,
 ): Unit {
+  rejectDisabledUnitEdit(db, input.unitId);
   const context = resolveUnitTextContext(db, input.unitId, input.textLayerId);
   const digest =
     input.operationId === undefined
@@ -777,6 +783,7 @@ export function assignUnitTime(
     throw new Error('edge span is under 10ms');
   }
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.unitId);
     const current = readStoredUnit(db, input.unitId);
     if (!current) throw new Error('unit is missing');
     if (current.startMs !== null || current.endMs !== null) {
@@ -838,6 +845,7 @@ export function assignUnitTime(
 }
 
 export function undoAssignTime(db: SqliteDatabase, undo: AssignTimeUndo): Unit {
+  rejectPendingUnitEdit(db, undo.unitId);
   const current = readStoredUnit(db, undo.unitId);
   if (!current || current.startMs !== undo.startMs || current.endMs !== undo.endMs) {
     throw new Error('unit time undo is stale');

@@ -1,3 +1,4 @@
+import { rejectPendingLayerEdit } from './sourceAlignmentGuard';
 import type Database from 'better-sqlite3';
 
 type SqliteDatabase = InstanceType<typeof Database>;
@@ -13,6 +14,7 @@ export function replaceLaneLocks(
   db: SqliteDatabase,
   input: { layerId: string; locks: readonly { speakerId: string; laneIndex: number }[] },
 ): LaneLock[] {
+  rejectPendingLayerEdit(db, input.layerId);
   const write = db.transaction(() => {
     const layer = db
       .prepare(
@@ -56,6 +58,7 @@ export function clearLaneLocks(
   db: SqliteDatabase,
   input: { layerId: string; speakerIds: readonly string[] },
 ): LaneLock[] {
+  rejectPendingLayerEdit(db, input.layerId);
   const write = db.transaction(() => {
     const remove = db.prepare('DELETE FROM layer_lane_locks WHERE layer_id = ? AND speaker_id = ?');
     for (const speakerId of input.speakerIds) remove.run(input.layerId, speakerId);

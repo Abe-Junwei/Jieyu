@@ -78,12 +78,39 @@ function historyTimes(edit: SessionEdit): (number | null)[] {
     case 'detachMedia':
     case 'reorder':
     case 'attachMedia':
+    case 'sourceAlignment':
+    case 'sourceAlignmentComplete':
       return [];
     default: {
       const unreachable: never = edit;
       throw new Error(`unknown history time evidence: ${String(unreachable)}`);
     }
   }
+}
+
+/** Stop at a source/coordinate switch; earlier evidence belongs to its other side. */
+function clockTimes(frames: { edit: SessionEdit }[], direction: 'undo' | 'redo') {
+  const times: (number | null)[] = [];
+  for (let index = frames.length - 1; index >= 0; index -= 1) {
+    const edit = frames[index]!.edit;
+    if (edit.kind === 'sourceAlignmentComplete' || edit.kind === 'retime') {
+      const offset =
+        direction === 'undo' ? (edit.kind === 'retime' ? edit.offsetMs : edit.undo.offsetMs) : 0;
+      const scale = direction === 'undo' && edit.kind === 'retime' ? edit.scale : 1;
+      times.push(
+        ...edit.undo.units.flatMap((unit) => [
+          Math.round(unit.startMs * scale + offset),
+          Math.round(unit.endMs * scale + offset),
+        ]),
+        ...edit.undo.points.map((point) => Math.round(point.timeMs * scale + offset)),
+      );
+      break;
+    }
+    // Detaching does not change the annotation clock or release recoverable times.
+    if (['attachMedia', 'sourceAlignment'].includes(edit.kind)) break;
+    times.push(...historyTimes(edit));
+  }
+  return times;
 }
 export function manuscriptSourceTimes(db: Db, id: string) {
   const rows = db
@@ -95,7 +122,7 @@ export function manuscriptSourceTimes(db: Db, id: string) {
   const history = [...readHistory().books.values()]
     .flatMap((books) => {
       const book = books.get(manuscriptScope(id));
-      return book ? [...book.undo, ...book.redo].flatMap((frame) => historyTimes(frame.edit)) : [];
+      return book ? [...clockTimes(book.undo, 'undo'), ...clockTimes(book.redo, 'redo')] : [];
     })
     .filter((n): n is number => n !== null);
   const saved = rows.flatMap((r) => [r.start, r.end]).filter((n): n is number => n !== null);

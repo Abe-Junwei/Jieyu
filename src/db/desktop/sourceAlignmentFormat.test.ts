@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DESKTOP_PROJECT_SCHEMA_SQL } from './schema';
+import { parseDesktopFormatFreezeRecord } from './formatFreeze';
+import { DESKTOP_PROJECT_SCHEMA_SQL, DESKTOP_PROJECT_USER_VERSION } from './schema';
 import { openProject } from './openProject';
 import { ensureProjectLanguage } from './catalog';
 
@@ -35,7 +36,6 @@ function connect(file: string): SqliteDatabase {
 function candidate(file = ':memory:'): SqliteDatabase {
   const db = connect(file);
   db.exec(DESKTOP_PROJECT_SCHEMA_SQL);
-  db.exec(sql);
   for (const id of ['original', 'target']) {
     db.prepare(
       'INSERT INTO media(id,relpath,sha256,filename,duration,created_at) VALUES (?,?,?,?,?,?)',
@@ -87,12 +87,16 @@ afterEach(() => {
 });
 
 describe('source alignment P0 frozen format contract', () => {
-  it('pins the reviewed base and exact SQL without changing the live format', () => {
+  it('keeps the P0 increment and pins the production schema to the freeze record', () => {
     const hash = (value: string) => createHash('sha256').update(value).digest('hex');
-    expect(hash(DESKTOP_PROJECT_SCHEMA_SQL)).toBe(
-      contract.match(/基线 DDL SHA-256：`([a-f0-9]{64})`/)?.[1],
+    const record = parseDesktopFormatFreezeRecord(
+      JSON.parse(readFileSync('src/db/desktop/formatFreeze.record.json', 'utf8')),
     );
+    const baseline = contract.match(/基线 DDL SHA-256：`([a-f0-9]{64})`/)?.[1];
     expect(hash(sql)).toBe(contract.match(/增量 SHA-256：`([a-f0-9]{64})`/)?.[1]);
+    expect(hash(DESKTOP_PROJECT_SCHEMA_SQL)).toBe(record.schemaSha256);
+    expect(hash(DESKTOP_PROJECT_SCHEMA_SQL)).not.toBe(baseline);
+    expect(record.userVersion).toBe(DESKTOP_PROJECT_USER_VERSION);
     const db = candidate();
     expect(db.prepare('PRAGMA table_info(manuscript_source_alignments)').all()).toMatchObject([
       { name: 'id', notnull: 1, pk: 1 },
@@ -206,14 +210,13 @@ describe('source alignment P0 frozen format contract', () => {
     expect(reopened.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   });
 
-  it('rejects the candidate structure through the current opener without changing bytes', () => {
+  it('rejects format 42 without changing bytes', () => {
     const root = folder();
     openProject(root).close();
     const file = join(root, 'project.sqlite');
-    const db = connect(file);
-    db.exec(sql);
-    db.close();
-    connections.delete(db);
+    const stamped = Buffer.from(readFileSync(file));
+    stamped.writeUInt32BE(DESKTOP_PROJECT_USER_VERSION - 1, 60);
+    writeFileSync(file, stamped);
     const before = readFileSync(file);
     expect(() => openProject(root)).toThrow('project.sqlite is not a Jieyu project library');
     expect(readFileSync(file)).toEqual(before);

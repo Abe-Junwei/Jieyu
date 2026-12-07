@@ -23,9 +23,11 @@ import { deleteManuscript } from './manuscripts';
 import { purgeManuscript } from './manuscriptPurge';
 import { listDailyBackupDays, restoreDailyBackup, saveDailyProjectBackup } from './dailyBackup';
 import { openProject } from './openProject';
+import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import { readStoredUnit } from './units';
 
 const roots: string[] = [];
+const backupGroup = `format-${DESKTOP_PROJECT_USER_VERSION}`;
 afterEach(() => {
   resetDesktopSessions();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -139,8 +141,14 @@ it('refuses duplicate members, missing defaults and mismatched orthographies wit
     )
     .run('point-media', 'point.wav', 'aa', 'point.wav', 1, 't');
   item.db
-    .prepare('UPDATE manuscripts SET media_id=? WHERE id=?')
-    .run('point-media', item.manuscript.id);
+    .prepare(
+      `INSERT INTO project_assets (id,media_id,media_qualification_status,display_name,created_at,updated_at)
+       VALUES ('point-asset','point-media','ready','Point','t','t')`,
+    )
+    .run();
+  item.db
+    .prepare('UPDATE manuscripts SET asset_id=? WHERE id=?')
+    .run('point-asset', item.manuscript.id);
   const point = callDesktopSession(item.sessionId, 'layers.create', {
     ...item.input,
     key: 'point',
@@ -306,8 +314,8 @@ it('keeps three format-40 backups, restores the multilingual project and preserv
       backupDir,
       now: new Date(2026, 11, day, 12),
     });
-  expect(saved).toBe(join(realpathSync(backupDir), 'format-40', '2026-12-04.jym'));
-  expect(readdirSync(join(backupDir, 'format-40'))).toEqual([
+  expect(saved).toBe(join(realpathSync(backupDir), backupGroup, '2026-12-04.jym'));
+  expect(readdirSync(join(backupDir, backupGroup))).toEqual([
     '2026-12-02.jym',
     '2026-12-03.jym',
     '2026-12-04.jym',
@@ -386,7 +394,7 @@ it('refuses a format-group symlink instead of writing into another format direct
   writeFileSync(join(older, '2026-12-04.jym'), 'keep');
   symlinkSync(
     older,
-    join(backupDir, 'format-40'),
+    join(backupDir, backupGroup),
     process.platform === 'win32' ? 'junction' : 'dir',
   );
   expect(() => saveDailyProjectBackup({ db: item.db, folder: item.folder, backupDir })).toThrow(

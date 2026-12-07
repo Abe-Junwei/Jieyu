@@ -1,3 +1,4 @@
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { createHash, randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { secToMs } from './timeMs';
@@ -122,6 +123,7 @@ export function startModelRun(db: SqliteDatabase, input: ModelRunStart): ModelRu
   const now = new Date().toISOString();
   const id = randomUUID();
   const write = db.transaction(() => {
+    rejectPendingSourceEdit(db, input.manuscriptId);
     const manuscript = db
       .prepare(
         `SELECT (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS mediaId, lifecycle_generation AS lifecycleGeneration,

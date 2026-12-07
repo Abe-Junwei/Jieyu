@@ -133,7 +133,34 @@ export function readAssetUses(db: Sqlite, assetId: string) {
         sourceLabel: null,
         link: null,
       });
-    for (const id of usage.manuscriptIds) add(id, 'recording', { kind: 'manuscript', id });
+    const pendingOriginal = new Set(
+      (
+        db
+          .prepare(
+            'SELECT manuscript_id AS id FROM manuscript_source_alignments WHERE original_asset_id=?',
+          )
+          .all(assetId) as { id: string }[]
+      ).map((row) => row.id),
+    );
+    const pendingTarget = new Set(
+      (
+        db
+          .prepare(
+            `SELECT a.manuscript_id AS id FROM manuscript_source_alignments a
+             JOIN manuscripts m ON m.id = a.manuscript_id WHERE m.asset_id = ?`,
+          )
+          .all(assetId) as { id: string }[]
+      ).map((row) => row.id),
+    );
+    for (const id of usage.manuscriptIds) {
+      add(id, 'recording', { kind: 'manuscript', id });
+      const label = pendingOriginal.has(id)
+        ? 'pending-original'
+        : pendingTarget.has(id)
+          ? 'pending-target'
+          : null;
+      if (label !== null) entries.at(-1)!.sourceLabel = label;
+    }
     for (const id of usage.lexemeIds) add(id, 'lexemeSource', { kind: 'lexeme', id });
     for (const id of usage.sourceIds) {
       const source = db.prepare('SELECT label FROM sources WHERE id=?').get(id) as {

@@ -1,3 +1,4 @@
+import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { unitTreeTimes } from './unitTimeTree';
@@ -55,6 +56,7 @@ export function clearAlignment(
   baseline: string,
 ): { units: Unit[]; undo: ClearAlignmentUndo | null } {
   return db.transaction(() => {
+    rejectPendingUnitEdit(db, unitId);
     const before = material(db, unitId);
     if (digest(before) !== baseline) throw new Error('alignment preview is stale');
     if (!before.some((row) => row.startMs !== null || row.endMs !== null))

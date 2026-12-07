@@ -102,8 +102,8 @@ const desktop = {
     ipcRenderer.invoke('desktop:restore-backup', sessionId, day),
   openRestoredBackup: (sessionId: string) =>
     ipcRenderer.invoke('desktop:open-restored-backup', sessionId),
-  desktopMediaUrl: (sessionId: string, mediaId: string) =>
-    ipcRenderer.invoke('desktop:media-url', sessionId, mediaId),
+  desktopMediaUrl: (sessionId: string, mediaId: string, manuscriptId?: string) =>
+    ipcRenderer.invoke('desktop:media-url', sessionId, mediaId, manuscriptId),
   storeSecret: (plain: string) => ipcRenderer.invoke('skeleton:store-secret', plain),
   startRequest: (requestId: string, url: string) =>
     ipcRenderer.invoke('skeleton:start-request', requestId, url),

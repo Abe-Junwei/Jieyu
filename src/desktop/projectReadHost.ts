@@ -99,7 +99,11 @@ export interface DesktopReadHost {
   onTextClose?(listener: (token: string) => void): () => void;
   reportTextClose?(result: string, token?: string): void;
   onDiscardClose?(listener: () => void): () => void;
-  desktopMediaUrl(sessionId: string, mediaId: string): Promise<{ url: string }>;
+  desktopMediaUrl(
+    sessionId: string,
+    mediaId: string,
+    manuscriptId?: string,
+  ): Promise<{ url: string }>;
 }
 
 export function readDesktopProjectHost(): DesktopReadHost | null {

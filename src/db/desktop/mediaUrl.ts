@@ -1,3 +1,4 @@
+import { rejectDisabledSourceEdit } from './sourceAlignmentGuard';
 import { assertAssetFileReady } from './projectAssetReferences';
 import {
   DESKTOP_PEAK_MAX_DURATION_SEC,
@@ -13,8 +14,26 @@ export function desktopMediaPlayUrl(
   sessionId: string,
   mediaId: string,
   hasDecoder = false,
+  manuscriptId?: string,
 ): { url: string } {
   const project = requireDesktopSession(sessionId);
+  const pending = project.db
+    .prepare(
+      `SELECT m.id FROM manuscripts m JOIN manuscript_source_alignments a ON a.manuscript_id=m.id
+     WHERE (SELECT media_id FROM project_assets WHERE id=m.asset_id)=?`,
+    )
+    .all(mediaId) as { id: string }[];
+  if (manuscriptId !== undefined) {
+    const source = project.db
+      .prepare(
+        'SELECT a.media_id AS mediaId FROM manuscripts m JOIN project_assets a ON a.id=m.asset_id WHERE m.id=?',
+      )
+      .get(manuscriptId) as { mediaId: string } | undefined;
+    if (source?.mediaId !== mediaId) throw new Error('media manuscript does not match');
+    rejectDisabledSourceEdit(project.db, manuscriptId);
+  } else {
+    for (const row of pending) rejectDisabledSourceEdit(project.db, row.id);
+  }
   const media = getMedia(project.db, mediaId);
   if (!media) throw new Error('media file is missing');
   assertAssetFileReady(project.db, { kind: 'media', id: mediaId }, true);

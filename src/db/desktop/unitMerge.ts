@@ -1,3 +1,4 @@
+import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import { temporaryOrder } from './unitOrder';
 import { unitTreeTimes, descendantTimes, type DescendantTime } from './unitTimeTree';
 import { resolveUnitTextContext } from './unitTextLayers';
@@ -261,6 +262,7 @@ export function mergeUnits(
   afterWrite?: () => void,
 ): { unit: Unit; undo: UnitMergeUndo } {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.keepId);
     if (
       input.baseline !== undefined &&
       input.baseline !==

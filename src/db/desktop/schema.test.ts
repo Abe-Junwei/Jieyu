@@ -139,6 +139,42 @@ describe('desktop project schema', () => {
     expect(db.prepare('PRAGMA foreign_key_list(manuscripts)').all()).toMatchObject([
       { table: 'project_assets', from: 'asset_id', to: 'id' },
     ]);
+    expect(
+      db
+        .prepare('PRAGMA table_info(manuscript_source_alignments)')
+        .all()
+        .map((row) => (row as { name: string }).name),
+    ).toEqual([
+      'id',
+      'manuscript_id',
+      'original_asset_id',
+      'offset_ms',
+      'revision',
+      'created_at',
+      'updated_at',
+    ]);
+    expect(
+      db
+        .prepare('PRAGMA table_info(units)')
+        .all()
+        .map((row) => (row as { name: string }).name),
+    ).toEqual([
+      'id',
+      'layer_id',
+      'speaker_id',
+      'parent_unit_id',
+      'start_ms',
+      'end_ms',
+      'sort_order',
+      'skip_processing',
+      'confidence',
+      'created_at',
+      'updated_at',
+      'analysis_graph_json',
+      'analysis_generation',
+      'graph_fingerprint',
+      'source_range_review_required',
+    ]);
     db.prepare(
       "UPDATE project_assets SET media_qualification_status='unavailable' WHERE id='m2'",
     ).run();
@@ -223,6 +259,7 @@ describe('desktop project schema', () => {
       { name: 'lexemes' },
       { name: 'local_id_map' },
       { name: 'manuscript_languages' },
+      { name: 'manuscript_source_alignments' },
       { name: 'manuscripts' },
       { name: 'media' },
       { name: 'media_cleanups' },

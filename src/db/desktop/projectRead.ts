@@ -9,7 +9,7 @@ export interface DesktopProjectReadApi {
   listLayerLinks(sessionId: string, manuscriptId: string): Promise<LayerLink[]>;
   listUnits(sessionId: string, layerId: string): Promise<Unit[]>;
   listPoints(sessionId: string, manuscriptId: string): Promise<Point[]>;
-  mediaPlayUrl(sessionId: string, mediaId: string): Promise<string>;
+  mediaPlayUrl(sessionId: string, mediaId: string, manuscriptId?: string): Promise<string>;
 }
 
 export interface DesktopProjectLayerRead extends Layer {
@@ -76,7 +76,7 @@ export async function loadDesktopProjectRead(
     layers.find((item) => item.tierType === 'time-aligned' && item.contentType === 'transcription');
   const audioUrl =
     includeMedia && selected.mediaId !== null
-      ? await api.mediaPlayUrl(sessionId, selected.mediaId)
+      ? await api.mediaPlayUrl(sessionId, selected.mediaId, selected.id)
       : null;
   return {
     manuscripts,

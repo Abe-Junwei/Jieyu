@@ -61,6 +61,25 @@ export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>
   if (layers.some((row) => !named(row.name_json))) throw new Error('layer name is missing');
   if (db.prepare('PRAGMA foreign_key_check').all().length !== 0)
     throw new Error('project references are invalid');
+  const pending = db
+    .prepare(
+      `SELECT a.original_asset_id AS originalAssetId, m.asset_id AS assetId
+       FROM manuscript_source_alignments a
+       JOIN manuscripts m ON m.id = a.manuscript_id`,
+    )
+    .all() as { originalAssetId: string | null; assetId: string | null }[];
+  for (const row of pending) {
+    if (row.assetId === null || row.assetId === row.originalAssetId)
+      throw new Error('pending source alignment target is unresolved');
+    const media = db
+      .prepare(
+        `SELECT media.id AS id
+         FROM project_assets JOIN media ON media.id = project_assets.media_id
+         WHERE project_assets.id = ?`,
+      )
+      .get(row.assetId) as { id: string } | undefined;
+    if (media === undefined) throw new Error('pending source alignment target is unresolved');
+  }
   if (
     db.prepare('SELECT 1 FROM edit_receipts WHERE project_id <> ? LIMIT 1').get(project.id) !==
     undefined

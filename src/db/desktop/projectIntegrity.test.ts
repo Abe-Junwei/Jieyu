@@ -13,7 +13,9 @@ import {
   exportDesktopJyt,
   importDesktopJyt,
 } from './projectExchange';
+import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 const roots: string[] = [];
+const backupGroup = `format-${DESKTOP_PROJECT_USER_VERSION}`;
 const folder = () => {
   const path = mkdtempSync(join(tmpdir(), 'jieyu-integrity-'));
   roots.push(path);
@@ -66,7 +68,7 @@ it('does not overwrite or prune a format-40 backup whose required language roles
   archive['data/project.json'] = strToU8(JSON.stringify(payload));
   const bad = zipSync(archive);
   expect(isCurrentDesktopBackup(bad)).toBe(false);
-  const group = join(backup, 'format-40');
+  const group = join(backup, backupGroup);
   mkdirSync(group);
   const file = join(group, '2026-12-01.jym');
   writeFileSync(file, bad);

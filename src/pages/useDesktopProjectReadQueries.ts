@@ -192,8 +192,8 @@ function readApi(host: DesktopReadHost): DesktopProjectReadApi {
     listLayerLinks: (sessionId, manuscriptId) => client.listLayerLinks(sessionId, manuscriptId),
     listUnits: (sessionId, layerId) => client.listUnits(sessionId, layerId),
     listPoints: (sessionId, manuscriptId) => client.listPoints(sessionId, { manuscriptId }),
-    mediaPlayUrl: async (sessionId, mediaId) =>
-      (await host.desktopMediaUrl(sessionId, mediaId)).url,
+    mediaPlayUrl: async (sessionId, mediaId, manuscriptId) =>
+      (await host.desktopMediaUrl(sessionId, mediaId, manuscriptId)).url,
   };
 }
 

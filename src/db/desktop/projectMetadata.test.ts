@@ -81,7 +81,7 @@ function fixture() {
     call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
       title: { und: name },
       mode: 'text',
-      mediaId: null,
+      assetId: null,
       layerName: { und: 'Text' },
       defaultLanguageId: 'lang',
       objectLanguages: [{ languageId: 'lang' }],
@@ -528,7 +528,7 @@ for (const consumer of ['transcription', 'translation', 'note'] as const) {
         : f.call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
             title: { und: 'Shared role' },
             mode: 'text',
-            mediaId: null,
+            assetId: null,
             layerName: { und: 'Other text' },
             defaultLanguageId: 'other',
             objectLanguages: [{ languageId: 'lang' }, { languageId: 'other' }],

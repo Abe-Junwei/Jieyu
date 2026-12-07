@@ -1,4 +1,5 @@
 import { manuscriptSource } from './manuscriptSource';
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { manuscriptSourceTimes } from './manuscriptSourceTimes';
 import { dirname } from 'node:path';
 import { assertAssetFileReady } from './projectAssetReferences';
@@ -31,6 +32,7 @@ function assertIdle(db: Db, id: string): void {
 export function previewDetachMedia(db: Db, id: string): DetachMediaPreview {
   const current = getManuscript(db, id);
   if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
+  rejectPendingSourceEdit(db, id);
   if (current.mediaId === null) throw new Error('manuscript has no recording');
   assertIdle(db, id);
   const units = db
@@ -133,6 +135,9 @@ export function withManuscriptAudioBounds<T>(ends: ReadonlyMap<string, number>, 
     audioEnds = previous;
   }
 }
+export function manuscriptAudioDuration(assetId: string, fallback: number): number {
+  return audioEnds.get(assetId) ?? fallback;
+}
 export type MediaAttachIntent = 'ordinary' | 'sameRecordingVersion';
 export interface AttachMediaUndo {
   intent?: MediaAttachIntent;
@@ -158,12 +163,13 @@ export function previewAttachMedia(
 ) {
   const current = getManuscript(db, id);
   if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
+  rejectPendingSourceEdit(db, id);
   assertIdle(db, id);
   const source = manuscriptSource(db, assetId, assetId === current.assetId ? undefined : folder);
   const mediaId = source.mediaId;
   const times = manuscriptSourceTimes(db, id);
   const before = current.assetId === null ? null : manuscriptSource(db, current.assetId);
-  const audioDurationSec = audioEnds.get(assetId) ?? source.duration;
+  const audioDurationSec = manuscriptAudioDuration(assetId, source.duration);
   const differenceSeconds = before === null ? null : audioDurationSec - before.duration;
   if (intent === 'sameRecordingVersion' && before === null)
     throw new Error('original transcription source is unavailable');

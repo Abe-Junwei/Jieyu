@@ -1644,6 +1644,10 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'clearAlignment',
   'detachMedia',
   'attachMedia',
+  'sourceAlignmentBegin',
+  'sourceAlignmentSave',
+  'sourceAlignmentCancel',
+  'sourceAlignmentComplete',
   'create',
   'moveEdge',
   'moveSharedBoundary',
@@ -3106,6 +3110,71 @@ export const desktopOperations = {
     { id: string; baseline?: string; operationId?: string },
     Manuscript
   >('keep', manuscriptDetach),
+  'manuscripts.beginSourceAlignment': spec<
+    'keep',
+    { manuscriptId: string; assetId: string; expectedLifecycle: number; operationId: string },
+    { id: string }
+  >('keep', (input) => {
+    knownKeys(input, ['manuscriptId', 'assetId', 'expectedLifecycle', 'operationId']);
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      assetId: requiredString(input.assetId, 'assetId'),
+      expectedLifecycle: requiredNumber(input.expectedLifecycle, 'expectedLifecycle'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
+  }),
+  'manuscripts.saveSourceAlignment': spec<
+    'keep',
+    {
+      manuscriptId: string;
+      alignmentId: string;
+      offsetMs: number;
+      expectedRevision: number;
+      operationId: string;
+    },
+    { id: string }
+  >('keep', (input) => {
+    knownKeys(input, [
+      'manuscriptId',
+      'alignmentId',
+      'offsetMs',
+      'expectedRevision',
+      'operationId',
+    ]);
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      alignmentId: requiredString(input.alignmentId, 'alignmentId'),
+      offsetMs: requiredNumber(input.offsetMs, 'offsetMs'),
+      expectedRevision: requiredNumber(input.expectedRevision, 'expectedRevision'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
+  }),
+  'manuscripts.cancelSourceAlignment': spec<
+    'keep',
+    { manuscriptId: string; alignmentId: string; expectedRevision: number; operationId: string },
+    Manuscript
+  >('keep', (input) => {
+    knownKeys(input, ['manuscriptId', 'alignmentId', 'expectedRevision', 'operationId']);
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      alignmentId: requiredString(input.alignmentId, 'alignmentId'),
+      expectedRevision: requiredNumber(input.expectedRevision, 'expectedRevision'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
+  }),
+  'manuscripts.completeSourceAlignment': spec<
+    'keep',
+    { manuscriptId: string; alignmentId: string; expectedRevision: number; operationId: string },
+    Manuscript
+  >('keep', (input) => {
+    knownKeys(input, ['manuscriptId', 'alignmentId', 'expectedRevision', 'operationId']);
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      alignmentId: requiredString(input.alignmentId, 'alignmentId'),
+      expectedRevision: requiredNumber(input.expectedRevision, 'expectedRevision'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
+  }),
   'manuscripts.purge': spec<'clear', { id: string }, { id: string }>('clear', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
