@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import { useState } from 'react';
 import { ContextMenu } from '../components/ContextMenu';
 import { IconTipButton } from '../components/ui/IconTip';
@@ -13,16 +14,24 @@ export function DesktopTranscriptionSourceMenu(props: {
   onVersion: () => void;
 }) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const alignment = featureFlags.desktopSourceAlignmentV1Enabled;
   return (
     <span className="desktop-tx-source">
       <span className="desktop-tx-source-name">{props.name}</span>
       <IconTipButton
         className="desktop-tx-icon"
-        label={t(props.locale, 'app.material.change')}
+        label={t(
+          props.locale,
+          alignment ? 'app.desktopTranscription.sourceAlignment.link' : 'app.material.change',
+        )}
         disabled={props.disabled}
-        aria-haspopup="menu"
+        aria-haspopup={alignment ? 'dialog' : 'menu'}
         aria-expanded={menu !== null}
         onClick={(event) => {
+          if (alignment) {
+            props.onChange();
+            return;
+          }
           const rect = event.currentTarget.getBoundingClientRect();
           setMenu(menu ? null : { x: rect.left, y: rect.bottom + 4 });
         }}

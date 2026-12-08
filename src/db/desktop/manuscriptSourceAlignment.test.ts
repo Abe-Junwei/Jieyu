@@ -896,3 +896,27 @@ it('retains multiple point identities and labels through complete, undo and redo
     expect(points()).toEqual(after);
   }
 });
+
+it('reads the pending alignment back after it is stored', () => {
+  const f = fixture();
+  vi.stubEnv(FLAG, '1');
+  const current = getManuscript(f.db, f.manuscript.id);
+  const begun = call(f.sessionId, 'manuscripts.beginSourceAlignment', {
+    manuscriptId: f.manuscript.id,
+    assetId: f.b.assetId,
+    expectedLifecycle: current?.lifecycleGeneration,
+    operationId: 'read-begin',
+  }) as Alignment;
+  expect(
+    call(f.sessionId, 'manuscripts.readSourceAlignment', { manuscriptId: f.manuscript.id }),
+  ).toEqual({
+    ...begun,
+    units: [{ startMs: 100, endMs: 200 }],
+    points: [],
+    untimed: 0,
+    durationMs: 5000,
+  });
+  expect(
+    call(f.sessionId, 'manuscripts.readSourceAlignment', { manuscriptId: 'missing' }),
+  ).toBeNull();
+});

@@ -160,6 +160,7 @@ export function previewAttachMedia(
   assetId: string,
   intent: MediaAttachIntent = 'ordinary',
   folder?: string,
+  allowAlignmentPreview = false,
 ) {
   const current = getManuscript(db, id);
   if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
@@ -173,7 +174,9 @@ export function previewAttachMedia(
   const differenceSeconds = before === null ? null : audioDurationSec - before.duration;
   if (intent === 'sameRecordingVersion' && before === null)
     throw new Error('original transcription source is unavailable');
-  if (intent === 'ordinary' && times.locked && (!before || before.sha256 !== source.sha256))
+  const requiresAlignment =
+    intent === 'ordinary' && times.locked && (!before || before.sha256 !== source.sha256);
+  if (requiresAlignment && !allowAlignmentPreview)
     throw new Error('manuscript transcription source is locked');
   const durationMs = audioDurationSec * 1000;
   // Compare in seconds with representation-noise allowance only, never round an endpoint up to a millisecond.
@@ -210,6 +213,7 @@ export function previewAttachMedia(
     mediaId,
     assetId,
     durationMs,
+    ...(requiresAlignment ? { requiresAlignment: true } : {}),
     issues,
     intent,
     before,

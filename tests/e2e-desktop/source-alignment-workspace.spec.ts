@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chosenSessionId, desktopCall, launch, rememberChosenSession, stubFolderDialog } from './project-flow.fixtures';
+import type { SourceAlignment } from '../../src/db/desktop/manuscriptSourceAlignment';
+import type { Manuscript } from '../../src/db/desktop/manuscripts';
+import type { Unit } from '../../src/db/desktop/units';
+
+test('P2 workspace links a different recording, saves each key, reopens and finishes at the shown offset', async () => {
+  test.skip(!['1','true'].includes(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED ?? ''), 'requires alignment flag');
+  const folder = mkdtempSync(join(tmpdir(), 'jieyu-p2-workspace-'));
+  const project = join(folder, 'project');
+  const profile = join(folder, 'profile');
+  cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, project, {recursive:true});
+  rmSync(join(project, '.jieyu.lock'), {recursive:true,force:true});
+  let app = await launch('p2-workspace', profile);
+  async function open() {
+    const page = await app.firstWindow();
+    await stubFolderDialog(app, project);
+    await rememberChosenSession(app);
+    await page.getByRole('button', {name:/^(Open folder|Open project…)$/}).click();
+    const session = await chosenSessionId(app);
+    const manuscripts = await desktopCall<Manuscript[]>(page,session,'manuscripts.list',{});
+    const clip = manuscripts.find(m=>m.title.und === 'Clip')!;
+    await page.getByRole('link',{name:'Transcription',exact:true}).click();
+    await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+    return {page,session,id:clip.id};
+  }
+  try {
+    let {page,session,id} = await open();
+    await page.getByRole('button',{name:'Link new recording…'}).click();
+    const picker = page.getByRole('dialog');
+    await picker.getByRole('radio',{name:/take.wav/}).check();
+    await picker.getByRole('button',{name:'Change transcription media'}).click();
+    const bar = page.getByTestId('source-alignment-bar');
+    await expect(bar).toBeVisible();
+    await expect(bar.getByTestId('source-alignment-undo')).toBeDisabled();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    const pending = () => desktopCall<SourceAlignment|null>(page,session,'manuscripts.readSourceAlignment',{manuscriptId:id});
+    await expect.poll(async()=> (await pending())?.offsetMs).toBe(20);
+    await app.close();
+    app = await launch('p2-workspace-reopen',profile);
+    ({page,session,id} = await open());
+    await expect(page.getByTestId('source-alignment-offset')).toContainText('+00:00.020');
+    await page.getByTestId('source-alignment-end-check').check();
+    await page.getByTestId('source-alignment-complete').click();
+    await expect(page.getByTestId('source-alignment-bar')).toHaveCount(0);
+    expect(await pending()).toBeNull();
+    const layers = await desktopCall<{id:string}[]>(page,session,'layers.list',{manuscriptId:id});
+    const units = await desktopCall<Unit[]>(page,session,'units.list',{layerId:layers[0]!.id});
+    expect(units.map(u=>[u.startMs,u.endMs])).toEqual([[20,420],[420,820]]);
+  } finally {
+    await app.close();
+    rmSync(folder,{recursive:true,force:true});
+  }
+});

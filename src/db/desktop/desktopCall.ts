@@ -26,6 +26,7 @@ import {
 } from './projectAssetOperations';
 import { desktopExchangeHandlers } from './exchangeCommands';
 import { invalidatedHistoryScopes } from './historyInvalidation';
+import { sourceAlignmentInteractionsEnabled } from './sourceAlignmentGuard';
 import { assertSourceAlignmentOperation } from './sourceAlignmentOperations';
 import { searchCustomReferences } from './customFieldReferences';
 import { captureManuscriptCreation } from './manuscriptCreationHistory';
@@ -52,6 +53,7 @@ import {
   beginSourceAlignment,
   cancelSourceAlignment,
   completeSourceAlignment,
+  readSourceAlignment,
   saveSourceAlignmentOffset,
 } from './manuscriptSourceAlignment';
 import { assertUnitViewEdit, prepareUnitViewEdit, VIEW_EDIT_METHODS } from './unitViewScope';
@@ -2169,7 +2171,15 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.attachMediaPreview']['check']>,
-    ) => previewAttachMedia(ctx.db, input.id, input.assetId, input.intent, ctx.folder),
+    ) =>
+      previewAttachMedia(
+        ctx.db,
+        input.id,
+        input.assetId,
+        input.intent,
+        ctx.folder,
+        sourceAlignmentInteractionsEnabled(),
+      ),
   },
   'manuscripts.attachMedia': {
     run: (
@@ -2225,6 +2235,12 @@ const operationHandlers = {
         },
       );
     },
+  },
+  'manuscripts.readSourceAlignment': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.readSourceAlignment']['check']>,
+    ) => readSourceAlignment(ctx.db, input.manuscriptId),
   },
   'manuscripts.beginSourceAlignment': {
     run: (

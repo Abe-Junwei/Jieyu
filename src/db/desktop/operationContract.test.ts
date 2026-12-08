@@ -200,6 +200,7 @@ describe('desktop operation contract', () => {
       'manuscripts.createConfigured',
       'manuscripts.attachMediaPreview',
       'manuscripts.attachMedia',
+      'manuscripts.readSourceAlignment',
       'manuscripts.beginSourceAlignment',
       'manuscripts.saveSourceAlignment',
       'manuscripts.cancelSourceAlignment',

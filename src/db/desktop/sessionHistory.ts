@@ -171,7 +171,10 @@ export interface HistoryRequest {
 }
 export function historyState(sessionId: string, scope: HistoryScope) {
   const book = readHistory().books.get(sessionId)?.get(scope);
-  const describe = ({ edit: _edit, mergeable: _mergeable, ...frame }: HistoryFrame) => frame;
+  const describe = ({ edit, mergeable: _mergeable, ...frame }: HistoryFrame) => ({
+    ...frame,
+    kind: edit.kind,
+  });
   return {
     scopeId: scope,
     revision: book?.revision ?? 0,

@@ -82,6 +82,10 @@ type EditMethod =
   | 'units.clearAlignment'
   | 'units.createUntimed'
   | 'manuscripts.attachMedia'
+  | 'manuscripts.beginSourceAlignment'
+  | 'manuscripts.saveSourceAlignment'
+  | 'manuscripts.cancelSourceAlignment'
+  | 'manuscripts.completeSourceAlignment'
   | 'units.saveAndNext'
   | 'manuscripts.createText'
   | 'manuscripts.createConfigured';
@@ -132,6 +136,10 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.clearAlignment': 'clearAlignment',
   'units.createUntimed': 'createUntimed',
   'manuscripts.attachMedia': 'attachMedia',
+  'manuscripts.beginSourceAlignment': 'sourceAlignmentBegin',
+  'manuscripts.saveSourceAlignment': 'sourceAlignmentSave',
+  'manuscripts.cancelSourceAlignment': 'sourceAlignmentCancel',
+  'manuscripts.completeSourceAlignment': 'sourceAlignmentComplete',
   'units.saveAndNext': 'saveAndNext',
   'manuscripts.createText': 'createText',
   'manuscripts.createConfigured': 'createConfigured',
@@ -569,6 +577,33 @@ export function createDesktopClient(bridge: DesktopBridge) {
         assetId,
         ...(intent === undefined ? {} : { intent }),
       }),
+    readSourceAlignment: (sessionId: string, manuscriptId: string) =>
+      once(sessionId, 'manuscripts.readSourceAlignment', { manuscriptId }),
+    beginSourceAlignment: (
+      sessionId: string,
+      input: { manuscriptId: string; assetId: string; expectedLifecycle: number },
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.beginSourceAlignment', { ...input }, operationId),
+    saveSourceAlignment: (
+      sessionId: string,
+      input: {
+        manuscriptId: string;
+        alignmentId: string;
+        offsetMs: number;
+        expectedRevision: number;
+      },
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.saveSourceAlignment', { ...input }, operationId),
+    cancelSourceAlignment: (
+      sessionId: string,
+      input: { manuscriptId: string; alignmentId: string; expectedRevision: number },
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.cancelSourceAlignment', { ...input }, operationId),
+    completeSourceAlignment: (
+      sessionId: string,
+      input: { manuscriptId: string; alignmentId: string; expectedRevision: number },
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.completeSourceAlignment', { ...input }, operationId),
     attachManuscriptMedia: (
       sessionId: string,
       input: {

@@ -6,7 +6,14 @@ import { DesktopPairedReading } from './DesktopPairedReading';
 import { DesktopRailSubnav } from './DesktopRailSubnav';
 import { desktopManuscriptWorkflow } from './desktopUntimedCommandContext';
 import { useDesktopRecordingAttach } from './useDesktopRecordingAttach';
+import {
+  DesktopSourceAlignmentSlot,
+  hasUntimedLayerUnit,
+  useProjectedSourceAlignment,
+  useSourceAlignmentWaveProps,
+} from './DesktopSourceAlignmentSlot';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
+import { useDesktopSplitUnits } from './useDesktopSplitUnits';
 import { DesktopTranscriptionWaveBand } from './DesktopTranscriptionWaveBand';
 import { structureFilter } from './DesktopTranscriptionSegmentFilter';
 import { useDesktopSegmentFilterController } from './useDesktopSegmentFilterController';
@@ -104,7 +111,13 @@ function DesktopTranscriptionWorkspace() {
     locate === null ? null : { manuscriptId: locate.manuscriptId, layerId: locate.layerId },
   );
   const visible = filter.project(read.sessionId, read.model);
-  const viewModel = visible.model;
+  const viewScope = `${read.sessionId}/${read.model?.manuscriptId}/${read.model?.layerId}/${visible.revision}`;
+  const formalModel = visible.model;
+  const { sourceAlign, viewModel, sourceUnits } = useProjectedSourceAlignment({
+    host,
+    read,
+    formalModel,
+  });
   const layerView = useDesktopLayerView(read.model?.manuscriptId ?? null);
   const oralGate = useRef({
     holding: false,
@@ -115,13 +128,12 @@ function DesktopTranscriptionWorkspace() {
     locale,
     {
       ...read,
-      scopeKey: `${read.sessionId}/${read.model?.manuscriptId}/${read.model?.layerId}/${visible.revision}`,
+      scopeKey: viewScope,
     },
     host?.desktopCall,
     (go) => filter.leaveRef.current(go),
   );
 
-  const sourceUnits = read.model?.units;
   const shownUnits = viewModel?.units;
   const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
   const { hasAudio, recordingLinked, textWorkflow, canUnlinkRecording } = desktopManuscriptWorkflow(
@@ -130,11 +142,7 @@ function DesktopTranscriptionWorkspace() {
   const aligning =
     hasAudio &&
     featureFlags.desktopTranscriptionUntimedEnabled &&
-    (viewModel?.layers ?? []).some(
-      (layer) =>
-        layer.tierType !== 'symbolic-association' &&
-        layer.units.some((unit) => unit.startMs === null || unit.endMs === null),
-    );
+    hasUntimedLayerUnit(viewModel?.layers);
   const selection = useDesktopTranscriptionSelectionController(
     locate?.unitId ?? null,
     transcriptionSelectionScope(read.sessionId, viewModel),
@@ -180,6 +188,7 @@ function DesktopTranscriptionWorkspace() {
     },
     onRegionDblClick: (id) => fitWaveformUnit(id, units, draft.leave, selectPlaybackUnit, playback),
     onRegionContextMenu: (unitId, x, y) => openWaveRegionMenu.current(unitId, x, y),
+    clampToMedia: sourceAlign.pending,
   });
   const units = useMemo(
     () =>
@@ -189,24 +198,13 @@ function DesktopTranscriptionWorkspace() {
       }),
     [shownUnits, viewModel?.layers, hasAudio, playback.duration],
   );
-  const splitUnits = useMemo(
-    () => [
-      ...units,
-      ...(viewModel?.layers ?? [])
-        .filter(
-          (layer) =>
-            layer.modality === 'text' &&
-            ['time-aligned', 'time-subdivision'].includes(layer.tierType),
-        )
-        .flatMap((layer) =>
-          layerPlaybackUnits(layer.units, viewModel?.layers, {
-            hasAudio,
-            playbackSeconds: playback.duration,
-          }),
-        ),
-    ],
-    [units, viewModel?.layers, hasAudio, playback.duration],
+  const sourceWaveProps = useSourceAlignmentWaveProps(
+    locale,
+    sourceAlign,
+    viewModel?.layers,
+    playback.duration,
   );
+  const splitUnits = useDesktopSplitUnits(units, viewModel?.layers, hasAudio, playback.duration);
   openWaveRegionMenu.current = (unitId, x, y) => {
     if (playback.isPlaying) playback.togglePlayback();
     const time = playback.timeAtClientX(x);
@@ -220,7 +218,7 @@ function DesktopTranscriptionWorkspace() {
             time,
             unitId,
             unitIds: selection.contextUnit(unit),
-            scopeKey: `${read.sessionId}/${read.model?.manuscriptId}/${read.model?.layerId}/${visible.revision}`,
+            scopeKey: viewScope,
           }),
         );
     }
@@ -228,32 +226,21 @@ function DesktopTranscriptionWorkspace() {
   useEffect(() => {
     if (waveMenu === null) return;
     if (
-      waveMenu.scopeKey !==
-        `${read.sessionId}/${read.model?.manuscriptId}/${read.model?.layerId}/${visible.revision}` ||
+      waveMenu.scopeKey !== viewScope ||
       (waveMenu.unitId !== null &&
         JSON.stringify(waveMenu.unitIds) !== JSON.stringify(selection.selectedUnitIds))
     )
       setWaveMenu(null);
-  }, [
-    waveMenu,
-    visible.revision,
-    read.sessionId,
-    read.model?.manuscriptId,
-    read.model?.layerId,
-    selection.selectedUnitIds,
-  ]);
+  }, [waveMenu, viewScope, selection.selectedUnitIds]);
   selection.seekToRef.current = playback.seekTo;
   const selectedUnit = units.find((unit) => unit.id === selection.selectedUnitId) ?? null;
-  const textSync = useRef({
-    syncSaved: draft.syncSaved,
-    restore: draft.restore,
-    read: read.readTextDraft,
-  });
-  textSync.current = {
+  const textSyncNow = {
     syncSaved: draft.syncSaved,
     restore: draft.restore,
     read: read.readTextDraft,
   };
+  const textSync = useRef(textSyncNow);
+  textSync.current = textSyncNow;
   const textLayerId = read.model?.layerId ?? null;
   const merge = useDesktopTranscriptionMergeController({
     locale,
@@ -333,7 +320,7 @@ function DesktopTranscriptionWorkspace() {
     },
   });
   const points = useDesktopTranscriptionPointController({
-    suspended: paired,
+    suspended: paired || sourceAlign.pending,
     locale,
     sessionId: read.sessionId,
     manuscriptId: read.model?.manuscriptId ?? null,
@@ -357,15 +344,15 @@ function DesktopTranscriptionWorkspace() {
   });
   oralGate.current = {
     get holding() {
-      return oral.holding || split.blocked || merge.blocked;
+      return sourceAlign.holding() || oral.holding || split.blocked || merge.blocked;
     },
     leave: (go, cancel) => {
       if (split.blocked || merge.blocked) cancel?.();
-      else oral.leave(go, cancel);
+      else sourceAlign.leave(() => oral.leave(go, cancel), cancel);
     },
   };
   filter.leaveRef.current = (go) =>
-    oral.leave(() =>
+    oralGate.current.leave(() =>
       draft.leave(() => {
         void points.commitLabel().then((ok) => {
           if (ok !== false) go();
@@ -488,6 +475,13 @@ function DesktopTranscriptionWorkspace() {
               {untimed.controls}
             </div>
           ) : null}
+          <DesktopSourceAlignmentSlot
+            locale={locale}
+            sourceAlign={sourceAlign}
+            units={units}
+            selectedUnitId={selection.selectedUnitId}
+            playback={playback}
+          />
           <DesktopVideoWorkspace {...playback.videoWorkspace} paired={paired}>
             {hasAudio ? (
               <DesktopTranscriptionWaveBand
@@ -497,6 +491,7 @@ function DesktopTranscriptionWorkspace() {
                 onToggleHeader={paired ? undefined : layerView.toggleHeader}
                 tierRef={tierRef}
                 {...(timing.alignment ? { alignment: timing.alignment } : {})}
+                {...sourceWaveProps}
                 units={units}
                 selectedUnit={selectedUnit}
                 selection={selection}
@@ -504,7 +499,7 @@ function DesktopTranscriptionWorkspace() {
                 waveCreateRef={waveCreateRef}
                 setWaveStage={setWaveStage}
                 onWaveMenu={setWaveMenu}
-                scopeKey={`${read.sessionId}/${read.model?.manuscriptId}/${read.model?.layerId}/${visible.revision}`}
+                scopeKey={viewScope}
               />
             ) : units.length === 0 && !read.model?.layerId ? (
               featureFlags.desktopTranscriptionUntimedEnabled &&

@@ -85,6 +85,43 @@ function viewOf(row: AlignmentRow, targetAssetId: string): SourceAlignment {
   };
 }
 
+/** The durable pending row, including after a process restart. Null when this manuscript is not aligning. */
+export function readSourceAlignment(db: Db, manuscriptId: string) {
+  const row = rowOf(db, manuscriptId);
+  const manuscript = getManuscript(db, manuscriptId);
+  if (
+    row === undefined ||
+    manuscript === null ||
+    manuscript.assetId === null ||
+    manuscript.assetId === ''
+  )
+    return null;
+  const units = timedUnits(db, manuscriptId).map(({ startMs, endMs }) => ({ startMs, endMs }));
+  const points = timedPoints(db, manuscriptId).map(({ timeMs }) => ({ timeMs }));
+  const { count: untimed } = db
+    .prepare(
+      'SELECT count(*) AS count FROM units JOIN layers ON layers.id = units.layer_id WHERE layers.manuscript_id = ? AND units.start_ms IS NULL',
+    )
+    .get(manuscriptId) as { count: number };
+  return {
+    ...viewOf(row, manuscript.assetId),
+    units,
+    points,
+    untimed,
+    durationMs: targetDurationMs(db, manuscript.assetId),
+  };
+}
+
+/** The same duration completion judges against; null when the target file cannot be checked right now. */
+function targetDurationMs(db: Db, assetId: string): number | null {
+  try {
+    const source = manuscriptSource(db, assetId);
+    return manuscriptAudioDuration(source.assetId, source.duration) * 1000;
+  } catch {
+    return null;
+  }
+}
+
 function requirePending(db: Db, manuscriptId: string, alignmentId: string, revision: number) {
   const current = getManuscript(db, manuscriptId);
   const row = rowOf(db, manuscriptId);

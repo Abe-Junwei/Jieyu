@@ -226,9 +226,9 @@
     },
     {
       "file": "src/pages/DesktopTranscriptionWaveBand.tsx",
-      "reason": "Wave height CSS variables moved unchanged from WorkspacePage. Alignment preview left/width follow confirmed display geometry, zoom and scroll; Electron en-US/zh-CN screenshots and bounding-box assertions verify the preview stays inside the wave stage. The selection control tracks the visible range center after zoom or horizontal scroll using a CSS custom property.",
+      "reason": "Wave height CSS variables moved unchanged from WorkspacePage. Alignment preview left/width follow confirmed display geometry, zoom and scroll; Electron en-US/zh-CN screenshots and bounding-box assertions verify the preview stays inside the wave stage. The selection control tracks the visible range center after zoom or horizontal scroll using a CSS custom property. Pending source alignment draws the borderless outside-audio bands from the live lead, tail, zoom and scroll.",
       "reviewer": "Codex",
-      "reviewedAt": "2026-12-02",
+      "reviewedAt": "2026-12-07",
       "snippets": [
         {
           "anchor": "'--desktop-wave-primary'",
@@ -241,6 +241,14 @@
         {
           "anchor": "'--range-controls-left'",
           "reviewedSha256": "86712f348c74a4178d2a59837e787d2fe48fbeba1bc1b2b0c1cf63e8aeee8fd5"
+        },
+        {
+          "anchor": "outsideAudio.leadSec * playback.zoomPxPerSec",
+          "reviewedSha256": "b665181ff4209bc4fe965c14fe237e49b98924ac6ce105d9f8a2a969ae03a7e4"
+        },
+        {
+          "anchor": "outsideAudio.tailSec * playback.zoomPxPerSec",
+          "reviewedSha256": "47daf121c65c54d049b4cd1ad5ee7d43fdb69856f320910565ca1835e836e42f"
         }
       ]
     },

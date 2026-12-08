@@ -114,6 +114,7 @@ import type {
   RecordingDeletePreview,
   RecordingDeletion,
 } from './manuscripts';
+import type { readSourceAlignment, SourceAlignment } from './manuscriptSourceAlignment';
 import type { DeletedMedia, Media, MediaCreate } from './media';
 import type {
   RecordingAttach,
@@ -3110,10 +3111,18 @@ export const desktopOperations = {
     { id: string; baseline?: string; operationId?: string },
     Manuscript
   >('keep', manuscriptDetach),
+  'manuscripts.readSourceAlignment': spec<
+    'keep',
+    { manuscriptId: string },
+    ReturnType<typeof readSourceAlignment>
+  >('keep', (input) => {
+    knownKeys(input, ['manuscriptId']);
+    return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
+  }),
   'manuscripts.beginSourceAlignment': spec<
     'keep',
     { manuscriptId: string; assetId: string; expectedLifecycle: number; operationId: string },
-    { id: string }
+    SourceAlignment
   >('keep', (input) => {
     knownKeys(input, ['manuscriptId', 'assetId', 'expectedLifecycle', 'operationId']);
     return {
@@ -3132,7 +3141,7 @@ export const desktopOperations = {
       expectedRevision: number;
       operationId: string;
     },
-    { id: string }
+    SourceAlignment
   >('keep', (input) => {
     knownKeys(input, [
       'manuscriptId',

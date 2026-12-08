@@ -1,4 +1,5 @@
 import { waveformRegionActions, waveformTimeAtClientX } from './desktopWaveformFit';
+import { useGuardedRegionPlay } from './useGuardedRegionPlay';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -37,6 +38,8 @@ export function useDesktopTranscriptionMediaController(input: {
   onSelectUnit: (unitId: string, event?: MouseEvent) => void;
   onRegionContextMenu?: (regionId: string, x: number, y: number) => void;
   onRegionDblClick?: (unitId: string) => void;
+  /** Pending source alignment: do not seek before 0 or past the new recording. */
+  clampToMedia?: boolean;
 }) {
   const { gain } = useDesktopWavePreferences();
   const scopedControls = featureFlags.desktopPlaybackControlsV1Enabled;
@@ -151,13 +154,17 @@ export function useDesktopTranscriptionMediaController(input: {
     waveformScrollLeft: scrollLeftPx,
   });
   // Scroll state is batched to animation frames; pointer writes need the live viewport.
-  const timeAtClientX = (clientX: number): number | null => {
-    return waveformTimeAtClientX(player, clientX);
-  };
+  const timeAtClientX = (clientX: number): number | null => waveformTimeAtClientX(player, clientX);
   const { setVolume: applyVolume, setPlaybackRate: applyRate, stop, playRegion } = player;
   seekToRef.current = player.seekTo;
-  const playRegionRef = useRef(player.playRegion);
-  playRegionRef.current = player.playRegion;
+  const guardedPlay = useGuardedRegionPlay({
+    clamp: input.clampToMedia,
+    durationSec: player.duration,
+    playRegion,
+    seekTo: player.seekTo,
+    setAuditionRange,
+    setRangeMode,
+  });
   const { playSegment, playRange, endRange, togglePlayback, toggleRangeLoop } = desktopRangeActions(
     {
       scopedControls,
@@ -165,15 +172,12 @@ export function useDesktopTranscriptionMediaController(input: {
       rangeMode,
       setRangeMode,
       stop,
-      playRegion: (start, end) => {
-        setAuditionRange({ start, end });
-        playRegion(start, end);
-      },
+      playRegion: guardedPlay,
       isReady: player.isReady,
       toggle: player.togglePlayback,
       legacyPlay: () => {
         const selected = unitsRef.current.find((unit) => unit.id === selectedRef.current);
-        if (selected) playRegionRef.current(selected.startTime, selected.endTime, true);
+        if (selected) guardedPlay(selected.startTime, selected.endTime, true);
       },
     },
   );
@@ -183,7 +187,7 @@ export function useDesktopTranscriptionMediaController(input: {
     setRangeMode,
     selectionRange,
     stop,
-    playRegion,
+    playRegion: guardedPlay,
     manuscriptId: input.manuscriptId,
     mediaUrl: input.mediaUrl,
     selectedUnitId: input.selectedUnitId,

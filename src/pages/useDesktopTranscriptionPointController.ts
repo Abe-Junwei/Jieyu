@@ -6,9 +6,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
-import type { Locale } from '../i18n';
 import { bindPointDrag } from './desktopTranscriptionPointDrag';
 import { onPointKeyDown } from './desktopTranscriptionPointKeys';
 import {
@@ -19,26 +17,14 @@ import {
   savePointMove,
   sortedLayerPoints,
   type PointDragPreview,
-  type PointLayer,
+  type PointControllerInput,
   type PointMenuState,
   type PointRef,
   type PointView,
 } from './desktopTranscriptionPointOps';
 
 /** Point selection/create/label/move/delete; kept apart from unit selection. */
-export function useDesktopTranscriptionPointController(input: {
-  locale: Locale;
-  suspended?: boolean;
-  sessionId: string | null;
-  manuscriptId: string | null;
-  desktopCall: DesktopReadHost['desktopCall'] | undefined;
-  layers: readonly PointLayer[] | undefined;
-  durationSec: number;
-  playheadSec: () => number;
-  seekTo: (seconds: number) => void;
-  clearUnitSelection: () => void;
-  reload: () => Promise<unknown>;
-}) {
+export function useDesktopTranscriptionPointController(input: PointControllerInput) {
   const toast = useToast();
   const scopeKey = `${input.sessionId ?? ''}\0${input.manuscriptId ?? ''}\0${input.suspended === true}`;
   const live = useRef({ ...input, scopeKey });
@@ -125,6 +111,7 @@ export function useDesktopTranscriptionPointController(input: {
   }
 
   async function createAt(layerId: string, timeMs: number, edit: boolean) {
+    if (live.current.suspended) return;
     const current = live.current;
     if (current.sessionId === null || current.desktopCall === undefined) return;
     try {
@@ -172,7 +159,8 @@ export function useDesktopTranscriptionPointController(input: {
 
   async function commitMove(pointId: string, timeMs: number) {
     const current = live.current;
-    if (current.sessionId === null || current.desktopCall === undefined) return;
+    if (current.suspended || current.sessionId === null || current.desktopCall === undefined)
+      return;
     try {
       await savePointMove({
         sessionId: current.sessionId,
@@ -190,7 +178,8 @@ export function useDesktopTranscriptionPointController(input: {
 
   async function erase(pointId: string) {
     const current = live.current;
-    if (current.sessionId === null || current.desktopCall === undefined) return;
+    if (current.suspended || current.sessionId === null || current.desktopCall === undefined)
+      return;
     setMenu(null);
     setEditingId(null);
     try {
@@ -229,6 +218,7 @@ export function useDesktopTranscriptionPointController(input: {
       layerId: string,
       msAt: (clientX: number) => number,
     ) {
+      if (live.current.suspended) return;
       if (event.button !== 0 || (event.target as Element).closest('[data-point-id]')) return;
       event.preventDefault();
       void createAt(layerId, msAt(event.clientX), true);
@@ -246,6 +236,7 @@ export function useDesktopTranscriptionPointController(input: {
       event.stopPropagation();
       event.currentTarget.querySelector<HTMLButtonElement>('button')?.focus();
       pick({ layerId, pointId: point.id }, point.timeMs);
+      if (live.current.suspended) return;
       stopDrag.current?.();
       stopDrag.current = bindPointDrag({
         event,

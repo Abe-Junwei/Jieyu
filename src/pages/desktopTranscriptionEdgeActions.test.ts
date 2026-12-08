@@ -323,3 +323,26 @@ it('keeps untimed and mixed menu targets valid without exposing them as timed ed
   });
   expect(input.units.map((unit) => unit.id)).toEqual(['u1']);
 });
+
+it('cancels a source drag on pointercancel and does not save it from a later pointerup', () => {
+  const run = setup();
+  const gesture = {
+    begin: vi.fn(),
+    move: vi.fn(),
+    end: vi.fn(),
+    cancel: vi.fn(),
+    nudge: vi.fn(),
+  };
+  run.input.sourceGesture = gesture;
+  run.actions.beginDrag('u1', 'start', {
+    button: 0,
+    clientX: 10,
+    pointerId: 4,
+  } as ReactPointerEvent<HTMLElement>);
+  expect(gesture.begin).toHaveBeenCalledOnce();
+  window.dispatchEvent(Object.assign(new Event('pointercancel'), { pointerId: 4, clientX: 80 }));
+  expect(gesture.cancel).toHaveBeenCalledOnce();
+  expect(gesture.end).not.toHaveBeenCalled();
+  window.dispatchEvent(Object.assign(new Event('pointerup'), { pointerId: 9, clientX: 80 }));
+  expect(gesture.end).not.toHaveBeenCalled();
+});
