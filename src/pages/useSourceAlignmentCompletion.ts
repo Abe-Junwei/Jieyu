@@ -270,6 +270,13 @@ export function useSourceAlignmentCompletion(input: SourceAlignmentCompletionInp
     void host?.cancelSourceAlignmentCompletion?.(sessionId, operationId);
   };
 
+  const retryBackup = () => {
+    if (phase.kind !== 'backup-failed' || phase.submitting) return;
+    operationIdRef.current = null;
+    cancelledRef.current = false;
+    void submitCompletion(phase.preview, phase.excludedUntimedIds);
+  };
+
   const confirmWaiveAndComplete = () => {
     if (phase.kind !== 'backup-failed' || phase.submitting) return;
     void submitCompletion(phase.preview, phase.excludedUntimedIds, {
@@ -287,6 +294,7 @@ export function useSourceAlignmentCompletion(input: SourceAlignmentCompletionInp
     toggleUntimedExclude,
     confirmComplete,
     cancelBackup,
+    retryBackup,
     confirmWaiveAndComplete,
   };
 }

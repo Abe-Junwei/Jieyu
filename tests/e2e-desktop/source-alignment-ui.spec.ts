@@ -137,6 +137,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       chmodSync(backupDir, 0o700);
       await expect(page.getByTestId('source-alignment-backup-back')).toBeFocused();
       await shot(page, 'backup-failed');
+      await expect(page.getByTestId('source-alignment-backup-retry')).toBeVisible();
+      await expect(page.getByTestId('source-alignment-confirm-close')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
       await expect(page.getByTestId('source-alignment-bar')).toBeVisible();

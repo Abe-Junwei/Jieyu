@@ -705,6 +705,7 @@ export const zhCNDictionary = {
   'app.desktopTranscription.sourceAlignment.backupFailedTitle': '操作前备份失败',
   'app.desktopTranscription.sourceAlignment.backupFailedBody':
     '未能创建本次删减前的完整备份，项目仍保持在待对齐状态。',
+  'app.desktopTranscription.sourceAlignment.backupRetry': '重试备份',
   'app.desktopTranscription.sourceAlignment.waiveContinue': '无备份继续删减',
   'app.desktopTranscription.sourceAlignment.completedVerified':
     '已完成对齐，并已保留操作前完整备份。',

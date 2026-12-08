@@ -161,6 +161,7 @@ export function DesktopSourceAlignmentSlot({
         onConfirm={completion.confirmComplete}
         onWaiveContinue={completion.confirmWaiveAndComplete}
         onCancelBackup={completion.cancelBackup}
+        onRetryBackup={completion.retryBackup}
       />
     </>
   );

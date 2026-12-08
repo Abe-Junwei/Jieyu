@@ -26,6 +26,7 @@ export interface DesktopSourceAlignmentCompleteDialogProps {
   onConfirm: () => void;
   onWaiveContinue: () => void;
   onCancelBackup: () => void;
+  onRetryBackup: () => void;
 }
 
 export function DesktopSourceAlignmentCompleteDialog({
@@ -37,6 +38,7 @@ export function DesktopSourceAlignmentCompleteDialog({
   onConfirm,
   onWaiveContinue,
   onCancelBackup,
+  onRetryBackup,
 }: DesktopSourceAlignmentCompleteDialogProps) {
   if (phase.kind === 'closed' || phase.kind === 'loading') return null;
 
@@ -72,6 +74,17 @@ export function DesktopSourceAlignmentCompleteDialog({
         <TrappedShell
           key="backup-failed"
           onEscape={onClose}
+          actions={
+            <button
+              type="button"
+              className="desktop-tx-source-align__close"
+              data-testid="source-alignment-confirm-close"
+              aria-label={t(locale, 'app.desktopTranscription.sourceAlignment.confirmClose')}
+              onClick={onClose}
+            >
+              ×
+            </button>
+          }
           title={t(locale, 'app.desktopTranscription.sourceAlignment.backupFailedTitle')}
           footer={
             <div className="desktop-tx-source-align__confirm">
@@ -83,6 +96,14 @@ export function DesktopSourceAlignmentCompleteDialog({
                 onClick={onClose}
               >
                 {t(locale, 'app.desktopTranscription.sourceAlignment.confirmBack')}
+              </PanelButton>
+              <PanelButton
+                size="sm"
+                data-testid="source-alignment-backup-retry"
+                disabled={phase.submitting}
+                onClick={onRetryBackup}
+              >
+                {t(locale, 'app.desktopTranscription.sourceAlignment.backupRetry')}
               </PanelButton>
               <PanelButton
                 size="sm"

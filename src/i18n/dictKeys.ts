@@ -678,6 +678,7 @@ export const DICT_KEYS = [
   'app.desktopTranscription.sourceAlignment.backupRunning',
   'app.desktopTranscription.sourceAlignment.backupFailedTitle',
   'app.desktopTranscription.sourceAlignment.backupFailedBody',
+  'app.desktopTranscription.sourceAlignment.backupRetry',
   'app.desktopTranscription.sourceAlignment.waiveContinue',
   'app.desktopTranscription.sourceAlignment.completedVerified',
   'app.desktopTranscription.sourceAlignment.completedWaived',

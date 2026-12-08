@@ -207,6 +207,60 @@ describe('useSourceAlignmentCompletion', () => {
     expect(result.current.phase.kind).toBe('closed');
   });
 
+  it('retries a failed backup with a fresh operation and no waiver', async () => {
+    const preview = makePreview();
+    const desktopCall = vi.fn().mockResolvedValue(preview);
+    const completeWithBackup = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: 'backup-failed',
+        operationId: 'op-1',
+        attemptId: 'att-1',
+        previewDigest: 'digest-v1',
+        failureDigest: 'fail-digest-1',
+        message: 'ENOSPC',
+      })
+      .mockResolvedValueOnce({
+        status: 'completed',
+        result: { backup: { state: 'verified' } },
+      });
+    const onCompleted = vi.fn();
+    const { result } = renderHook(() =>
+      useSourceAlignmentCompletion({
+        sessionId: 'sess-1',
+        manuscriptId: 'ms-1',
+        alignmentId: 'al-1',
+        revision: 1,
+        offsetMs: -600_000,
+        host: makeHost(desktopCall, completeWithBackup),
+        refresh: vi.fn().mockResolvedValue(undefined),
+        onCompleted,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.openConfirm();
+    });
+    await act(async () => {
+      result.current.confirmComplete();
+      await Promise.resolve();
+    });
+    expect(result.current.phase.kind).toBe('backup-failed');
+
+    await act(async () => {
+      result.current.retryBackup();
+      await Promise.resolve();
+    });
+
+    const retryArgs = completeWithBackup.mock.calls[1]?.[1] as {
+      operationId: string;
+      waiver?: unknown;
+    };
+    expect(retryArgs.operationId).not.toBe('op-1');
+    expect(retryArgs.waiver).toBeUndefined();
+    expect(onCompleted).toHaveBeenCalledWith('verified');
+  });
+
   it('passes the rotation-incomplete warning to onCompleted', async () => {
     const desktopCall = vi.fn().mockResolvedValueOnce(makePreview());
     const completeWithBackup = vi.fn().mockResolvedValue({

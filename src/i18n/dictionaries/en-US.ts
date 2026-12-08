@@ -779,6 +779,7 @@ export const enUSDictionary = {
   'app.desktopTranscription.sourceAlignment.backupFailedTitle': 'Pre-deletion backup failed',
   'app.desktopTranscription.sourceAlignment.backupFailedBody':
     'Could not create a full backup before deleting. The project remains in pending alignment.',
+  'app.desktopTranscription.sourceAlignment.backupRetry': 'Retry backup',
   'app.desktopTranscription.sourceAlignment.waiveContinue': 'Continue deleting without backup',
   'app.desktopTranscription.sourceAlignment.completedVerified':
     'Alignment completed with a verified pre-deletion backup.',
