@@ -39,6 +39,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     try {
       let page = await app.firstWindow();
       page.setDefaultTimeout(10000);
+      const dbgLines: string[] = [];
+      page.on('console', (m) => { if (m.text().includes('[DEBUG-752]')) dbgLines.push(m.text()); });
+      page.on('framenavigated', () => dbgLines.push('[DEBUG-752] nav'));
+      (globalThis as { __dbg752?: () => void }).__dbg752 = () => console.log(dbgLines.join('\n'));
       await page.setViewportSize({ width: 1600, height: 1000 });
       await stubFolderDialog(app, copy);
       await rememberChosenSession(app);
@@ -199,6 +203,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       };
       // A view switch rebuilds the waveform; wait for the rebuilt, zoomed scroller before reading offsets or clicking.
       const waveSettled = async () => {
+        if (process.env.NO_SETTLE) return;
+        if (process.env.NO_SETTLE) return;
         await expect(menu().locator('summary')).toHaveAttribute('aria-disabled', 'false', {
           timeout: 30_000,
         });
@@ -489,6 +495,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .toBe(true);
       for (const name of [/^(Spectrogram|语谱)$/, /^(Split view|分屏)$/, /^(Waveform|波形)$/]) {
         await page.getByTestId('desktop-view').locator('summary').click();
+        dbgLines.push(`[DEBUG-752] test:switch ${String(name)} ${Math.round(Date.now() % 1e6)}`);
         await page.getByTestId('desktop-view').getByRole('menuitemradio', { name }).click();
         await expect(status()).toContainText(/Suspended|已暂挂/);
         await waveSettled();
@@ -555,6 +562,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(status()).toContainText(/off|关闭/);
       expect(readFileSync(join(copy, 'scroll.wav')).equals(wav)).toBe(true);
     } finally {
+      (globalThis as { __dbg752?: () => void }).__dbg752?.();
       await app.close();
       rmSync(copy, { recursive: true, force: true });
       rmSync(userData, { recursive: true, force: true });

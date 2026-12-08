@@ -128,6 +128,11 @@ export interface UseWaveSurferOptions {
   regionsInteractive?: boolean;
 }
 
+const dbg752 = (ev: string, ws: { getWrapper?: () => HTMLElement | null; getScroll?: () => number; options?: { minPxPerSec?: number } } | null, extra: Record<string, unknown> = {}) => {
+  const wrap = ws?.getWrapper?.() ?? null;
+  const scroller = wrap?.parentElement ?? null;
+  console.info('[DEBUG-752]', JSON.stringify({ ev, t: Math.round(performance.now()), minPx: ws?.options?.minPxPerSec, wrapW: wrap?.offsetWidth, sw: scroller?.scrollWidth, cw: scroller?.clientWidth, sl: ws?.getScroll?.(), ...extra }));
+};
 export function useWaveSurfer(options: UseWaveSurferOptions) {
   const {
     mediaUrl,
@@ -263,6 +268,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       restorePlaybackRef.current = null;
     }
 
+    dbg752('rebuild', existing ?? null, { mode, cbZ: currentOptions.zoomLevel, stash: restorePlaybackRef.current?.scrollLeft });
     existing?.destroy();
     instanceRef.current = null;
     regionsRef.current = null;
@@ -387,8 +393,11 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
         // Preserve zoom applied by callers while the delayed layout repair was pending.
         const z = cbRef.current.zoomLevel ?? ws.options.minPxPerSec;
         try {
+          dbg752('kick:before', ws, { z, cbZ: cbRef.current.zoomLevel, decoded: !!ws.getDecodedData(), mode: cbRef.current.waveformDisplayMode });
           if (ws.getDecodedData()) ws.zoom(z);
-        } catch {
+          dbg752('kick:after', ws, { z });
+        } catch (e) {
+          dbg752('kick:err', ws, { e: String(e) });
           // Video / streaming: decoded buffer may be absent even after `ready`
         }
       };
@@ -466,6 +475,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
 
       ws.on('ready', () => {
         if (disposed) return;
+        dbg752('ready', ws, { cbZ: cbRef.current.zoomLevel, mode: cbRef.current.waveformDisplayMode, restore: restorePlaybackRef.current?.scrollLeft, dur: ws.getDuration() });
         setIsReady(true);
         setLoadError(null);
         const nextDuration = ws.getDuration() || 0;
@@ -507,6 +517,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
             const restore = (attempt: number) => {
               if (disposed || instanceRef.current !== ws) return;
               ws.setScroll(target);
+              dbg752('restore', ws, { target, attempt });
               if (Math.abs(ws.getScroll() - target) > 1 && attempt < 30) {
                 requestAnimationFrame(() => restore(attempt + 1));
               }
@@ -1155,6 +1166,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
     if (!isReady || !options.zoomLevel || !ws) return;
     // 仅在已有解码数据时才 zoom，避免 "No audio loaded" 错误
     // Only zoom when decoded data exists to avoid "No audio loaded" error
+    dbg752('zoomEffect', ws, { z: options.zoomLevel, decoded: !!ws.getDecodedData() });
     if (!ws.getDecodedData()) return;
     try {
       ws.zoom(options.zoomLevel);
