@@ -662,6 +662,8 @@ export const DICT_KEYS = [
   'app.desktopTranscription.sourceAlignment.backupCancel',
   'app.desktopTranscription.sourceAlignment.confirmSummary',
   'app.desktopTranscription.sourceAlignment.confirmKept',
+  'app.desktopTranscription.sourceAlignment.confirmClose',
+  'app.desktopTranscription.sourceAlignment.confirmHeadline',
   'app.desktopTranscription.sourceAlignment.confirmCrossing',
   'app.desktopTranscription.sourceAlignment.confirmDelete',
   'app.desktopTranscription.sourceAlignment.confirmUntimed',

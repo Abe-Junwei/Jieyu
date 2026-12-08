@@ -120,6 +120,17 @@ export function DesktopSourceAlignmentCompleteDialog({
         key="confirm"
         onEscape={onClose}
         title={t(locale, 'app.desktopTranscription.sourceAlignment.confirmTitle')}
+        actions={
+          <button
+            type="button"
+            className="desktop-tx-source-align__close"
+            data-testid="source-alignment-confirm-close"
+            aria-label={t(locale, 'app.desktopTranscription.sourceAlignment.confirmClose')}
+            onClick={onClose}
+          >
+            ×
+          </button>
+        }
         footer={
           <div className="desktop-tx-source-align__confirm">
             <PanelButton size="sm" data-testid="source-alignment-confirm-back" onClick={onClose}>
@@ -158,35 +169,35 @@ export function DesktopSourceAlignmentCompleteDialog({
               {t(locale, 'app.desktopTranscription.sourceAlignment.completeFailed')}
             </p>
           ) : null}
-          <p>{t(locale, 'app.desktopTranscription.sourceAlignment.confirmSummary')}</p>
-          <ul className="desktop-tx-source-align__summary">
-            <li>
-              {tf(locale, 'app.desktopTranscription.sourceAlignment.confirmKept', {
-                count: keptCount,
+          <div
+            className={
+              deleteCount > 0
+                ? 'desktop-tx-source-align__box desktop-tx-source-align__box--danger'
+                : 'desktop-tx-source-align__box'
+            }
+            data-testid="source-alignment-delete-count"
+          >
+            <strong>
+              {tf(locale, 'app.desktopTranscription.sourceAlignment.confirmHeadline', {
+                kept: keptCount,
+                deleted: deleteCount,
               })}
-            </li>
+            </strong>
             {crossingCount > 0 ? (
-              <li>
+              <span>
                 {tf(locale, 'app.desktopTranscription.sourceAlignment.confirmCrossing', {
                   count: crossingCount,
                 })}
-              </li>
-            ) : null}
-            {deleteCount > 0 ? (
-              <li data-testid="source-alignment-delete-count">
-                {tf(locale, 'app.desktopTranscription.sourceAlignment.confirmDelete', {
-                  count: deleteCount,
-                })}
-              </li>
+              </span>
             ) : null}
             {untimedKeptCount > 0 || excludedUntimedIds.length > 0 ? (
-              <li>
+              <span>
                 {tf(locale, 'app.desktopTranscription.sourceAlignment.confirmUntimed', {
                   count: untimedKeptCount,
                 })}
-              </li>
+              </span>
             ) : null}
-          </ul>
+          </div>
           {deleteCount > 0 || crossingCount > 0 ? (
             <p className="desktop-tx-source-align__hint">
               {t(locale, 'app.desktopTranscription.sourceAlignment.confirmParentChild')}

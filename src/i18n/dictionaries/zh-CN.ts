@@ -683,6 +683,8 @@ export const zhCNDictionary = {
   'app.desktopTranscription.sourceAlignment.confirmNewAudio': '新录音：{name}',
   'app.desktopTranscription.sourceAlignment.confirmSummary': '完成后的范围变动',
   'app.desktopTranscription.sourceAlignment.confirmKept': '保留句段 {count} 条',
+  'app.desktopTranscription.sourceAlignment.confirmClose': '关闭',
+  'app.desktopTranscription.sourceAlignment.confirmHeadline': '保留 {kept} · 删除 {deleted}',
   'app.desktopTranscription.sourceAlignment.confirmCrossing': '跨界裁短并标待复核 {count} 条',
   'app.desktopTranscription.sourceAlignment.confirmDelete':
     '删除超出范围 {count} 条（含关联子项与时间点）',

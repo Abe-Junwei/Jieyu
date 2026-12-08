@@ -754,6 +754,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.sourceAlignment.confirmNewAudio': 'New audio: {name}',
   'app.desktopTranscription.sourceAlignment.confirmSummary': 'Range changes on completion',
   'app.desktopTranscription.sourceAlignment.confirmKept': 'Keep {count} timed segment(s)',
+  'app.desktopTranscription.sourceAlignment.confirmClose': 'Close',
+  'app.desktopTranscription.sourceAlignment.confirmHeadline': 'Keep {kept} · Delete {deleted}',
   'app.desktopTranscription.sourceAlignment.confirmCrossing':
     'Trim and mark {count} crossing segment(s) for range review',
   'app.desktopTranscription.sourceAlignment.confirmDelete':

@@ -114,6 +114,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByTestId('source-alignment-delete-count')).toBeVisible();
       await shot(page, 'confirm');
 
+      await expect(page.getByTestId('source-alignment-confirm-close')).toBeVisible();
+
       // Esc closes the layer and returns focus to the control that opened it.
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
