@@ -161,7 +161,7 @@ const aiToolWriteGateDefaultEnabled =
 export const featureFlags = {
   desktopWaveformPlaybackScrollV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_WAVEFORM_PLAYBACK_SCROLL_V1_ENABLED) ??
-    false,
+    true,
   desktopPairedReadingV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PAIRED_READING_V1_ENABLED) ?? true,
   desktopReplayHotkeysV1Enabled:
@@ -342,7 +342,7 @@ export const featureFlags = {
   desktopTranscriptionWorkspaceEnabled: desktopTranscriptionWorkspaceEnabledFromEnv ?? true,
   desktopTranscriptionAutoSegmentEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED) ??
-    false,
+    true,
   desktopTranscriptionUntimedEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
   desktopLayerRecordsEnabled:
