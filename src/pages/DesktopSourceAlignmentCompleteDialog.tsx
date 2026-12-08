@@ -1,0 +1,210 @@
+import { DialogOverlay } from '../components/ui/DialogOverlay';
+import { DialogShell } from '../components/ui/DialogShell';
+import { PanelButton } from '../components/ui/PanelButton';
+import { t, tf, type Locale } from '../i18n';
+import { formatOffsetMs } from './desktopSourceAlignment';
+import type { SourceAlignmentCompletionPhase } from './useSourceAlignmentCompletion';
+
+export interface DesktopSourceAlignmentCompleteDialogProps {
+  locale: Locale;
+  phase: SourceAlignmentCompletionPhase;
+  targetAudioName?: string | undefined;
+  onClose: () => void;
+  onToggleUntimedExclude: (unitId: string) => void;
+  onConfirm: () => void;
+  onWaiveContinue: () => void;
+  onCancelBackup: () => void;
+}
+
+export function DesktopSourceAlignmentCompleteDialog({
+  locale,
+  phase,
+  targetAudioName,
+  onClose,
+  onToggleUntimedExclude,
+  onConfirm,
+  onWaiveContinue,
+  onCancelBackup,
+}: DesktopSourceAlignmentCompleteDialogProps) {
+  if (phase.kind === 'closed' || phase.kind === 'loading') return null;
+
+  if (phase.kind === 'backing-up') {
+    return (
+      <DialogOverlay onClose={() => undefined}>
+        <DialogShell
+          title={t(locale, 'app.desktopTranscription.sourceAlignment.backupTitle')}
+          footer={
+            <div className="desktop-tx-source-align__confirm">
+              <PanelButton
+                size="sm"
+                data-testid="source-alignment-backup-cancel"
+                onClick={onCancelBackup}
+              >
+                {t(locale, 'app.desktopTranscription.sourceAlignment.backupCancel')}
+              </PanelButton>
+            </div>
+          }
+        >
+          <p role="status" data-testid="source-alignment-backup-running">
+            {t(locale, 'app.desktopTranscription.sourceAlignment.backupRunning')}
+          </p>
+        </DialogShell>
+      </DialogOverlay>
+    );
+  }
+
+  if (phase.kind === 'backup-failed') {
+    return (
+      <DialogOverlay onClose={onClose}>
+        <DialogShell
+          title={t(locale, 'app.desktopTranscription.sourceAlignment.backupFailedTitle')}
+          footer={
+            <div className="desktop-tx-source-align__confirm">
+              <PanelButton
+                size="sm"
+                autoFocus
+                data-testid="source-alignment-backup-back"
+                disabled={phase.submitting}
+                onClick={onClose}
+              >
+                {t(locale, 'app.desktopTranscription.sourceAlignment.confirmBack')}
+              </PanelButton>
+              <PanelButton
+                size="sm"
+                variant="danger"
+                data-testid="source-alignment-waive-continue"
+                disabled={phase.submitting}
+                onClick={onWaiveContinue}
+              >
+                {t(locale, 'app.desktopTranscription.sourceAlignment.waiveContinue')}
+              </PanelButton>
+            </div>
+          }
+        >
+          <div className="desktop-tx-source-align__danger" role="alert">
+            <p>{t(locale, 'app.desktopTranscription.sourceAlignment.backupFailedBody')}</p>
+            {phase.message ? (
+              <p data-testid="source-alignment-backup-error">{phase.message}</p>
+            ) : null}
+          </div>
+        </DialogShell>
+      </DialogOverlay>
+    );
+  }
+
+  const { preview, excludedUntimedIds, staleNotice, errorMessage } = phase;
+  const { plan } = preview;
+  const deleteCount = plan.deleteUnitIds.length + plan.deletePointIds.length;
+  const keptCount = plan.mappedUnits.length;
+  const crossingCount = plan.crossing;
+  const untimedKeptCount = plan.keptUntimedIds.length;
+
+  return (
+    <DialogOverlay onClose={onClose}>
+      <DialogShell
+        title={t(locale, 'app.desktopTranscription.sourceAlignment.confirmTitle')}
+        footer={
+          <div className="desktop-tx-source-align__confirm">
+            <PanelButton size="sm" data-testid="source-alignment-confirm-back" onClick={onClose}>
+              {t(locale, 'app.desktopTranscription.sourceAlignment.confirmBack')}
+            </PanelButton>
+            <PanelButton
+              size="sm"
+              variant="primary"
+              data-testid="source-alignment-confirm-submit"
+              disabled={!plan.confirmable}
+              onClick={onConfirm}
+            >
+              {t(locale, 'app.desktopTranscription.sourceAlignment.confirmAction')}
+            </PanelButton>
+          </div>
+        }
+      >
+        <div
+          className="desktop-tx-source-align__dialog"
+          data-testid="source-alignment-confirm-dialog"
+        >
+          <p className="desktop-tx-source-align__meta">
+            {targetAudioName
+              ? `${tf(locale, 'app.desktopTranscription.sourceAlignment.confirmNewAudio', { name: targetAudioName })} · `
+              : ''}
+            {t(locale, 'app.desktopTranscription.sourceAlignment.offset')}{' '}
+            {formatOffsetMs(preview.offsetMs)}
+          </p>
+          {staleNotice ? (
+            <p className="desktop-tx-source-align__danger" role="alert">
+              {t(locale, 'app.desktopTranscription.sourceAlignment.confirmStale')}
+            </p>
+          ) : null}
+          {errorMessage ? (
+            <p className="desktop-tx-source-align__danger" role="alert">
+              {t(locale, 'app.desktopTranscription.sourceAlignment.completeFailed')}
+            </p>
+          ) : null}
+          <p>{t(locale, 'app.desktopTranscription.sourceAlignment.confirmSummary')}</p>
+          <ul className="desktop-tx-source-align__summary">
+            <li>
+              {tf(locale, 'app.desktopTranscription.sourceAlignment.confirmKept', {
+                count: keptCount,
+              })}
+            </li>
+            {crossingCount > 0 ? (
+              <li>
+                {tf(locale, 'app.desktopTranscription.sourceAlignment.confirmCrossing', {
+                  count: crossingCount,
+                })}
+              </li>
+            ) : null}
+            {deleteCount > 0 ? (
+              <li data-testid="source-alignment-delete-count">
+                {tf(locale, 'app.desktopTranscription.sourceAlignment.confirmDelete', {
+                  count: deleteCount,
+                })}
+              </li>
+            ) : null}
+            {untimedKeptCount > 0 || excludedUntimedIds.length > 0 ? (
+              <li>
+                {tf(locale, 'app.desktopTranscription.sourceAlignment.confirmUntimed', {
+                  count: untimedKeptCount,
+                })}
+              </li>
+            ) : null}
+          </ul>
+          {deleteCount > 0 || crossingCount > 0 ? (
+            <p className="desktop-tx-source-align__hint">
+              {t(locale, 'app.desktopTranscription.sourceAlignment.confirmParentChild')}
+            </p>
+          ) : null}
+          {preview.untimedUnits.length > 0 ? (
+            <fieldset className="desktop-tx-source-align__untimed">
+              <legend>
+                {t(locale, 'app.desktopTranscription.sourceAlignment.confirmUntimedExclude')}
+              </legend>
+              {preview.untimedUnits.map((item) => (
+                <label key={item.id} className="desktop-tx-source-align__untimed-row">
+                  <input
+                    type="checkbox"
+                    checked={excludedUntimedIds.includes(item.id)}
+                    onChange={() => onToggleUntimedExclude(item.id)}
+                  />
+                  <span>{item.text || item.id}</span>
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
+          <p
+            className={
+              preview.backupRequired
+                ? 'desktop-tx-source-align__danger'
+                : 'desktop-tx-source-align__hint'
+            }
+          >
+            {preview.backupRequired
+              ? t(locale, 'app.desktopTranscription.sourceAlignment.confirmBackupNotice')
+              : t(locale, 'app.desktopTranscription.sourceAlignment.confirmNoDeleteNotice')}
+          </p>
+        </div>
+      </DialogShell>
+    </DialogOverlay>
+  );
+}

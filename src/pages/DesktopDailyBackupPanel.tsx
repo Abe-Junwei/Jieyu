@@ -13,6 +13,17 @@ type BackupPanelProps = {
     sessionId: string,
     day: string,
   ) => Promise<{ cancelled: true } | { folder: string }>;
+  listSourceAlignmentBackups?:
+    | ((
+        sessionId: string,
+      ) => Promise<{ backups: Array<{ operationId: string; publishedAt: string }> }>)
+    | undefined;
+  restoreSourceAlignmentBackup?:
+    | ((
+        sessionId: string,
+        operationId: string,
+      ) => Promise<{ cancelled: true } | { folder: string }>)
+    | undefined;
   openRestoredBackup?: ((sessionId: string) => Promise<{ sessionId: string }>) | undefined;
   /** Run before IPC open; only call proceed after draft save/discard. Cancel by not calling proceed. */
   beforeOpen?: ((proceed: () => void) => void) | undefined;
@@ -24,13 +35,23 @@ export function DesktopDailyBackupPanel(props: BackupPanelProps) {
 }
 
 function SessionBackups(props: BackupPanelProps) {
-  const { sessionId, listDailyBackups, restoreDailyBackup, openRestoredBackup, beforeOpen, onOpened } = props;
+  const {
+    sessionId,
+    listDailyBackups,
+    restoreDailyBackup,
+    listSourceAlignmentBackups,
+    restoreSourceAlignmentBackup,
+    openRestoredBackup,
+    beforeOpen,
+    onOpened,
+  } = props;
   const locale = useLocale();
   const liveSession = useRef<string | null>(sessionId);
   const restoringRef = useRef(false);
   const openingRef = useRef(false);
   liveSession.current = sessionId;
   const [days, setDays] = useState<string[]>([]);
+  const [preOps, setPreOps] = useState<Array<{ operationId: string; publishedAt: string }>>([]);
   const [listFailed, setListFailed] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -46,6 +67,12 @@ function SessionBackups(props: BackupPanelProps) {
     setPending(null);
     setRestoredPath(null);
     setErrorKey(null);
+    setPreOps([]);
+    void listSourceAlignmentBackups?.(sessionId)
+      .then((listed) => {
+        if (current) setPreOps(listed.backups);
+      })
+      .catch(() => undefined);
     void listDailyBackups(sessionId)
       .then((listed) => {
         if (current) setDays(listed.days);
@@ -57,7 +84,7 @@ function SessionBackups(props: BackupPanelProps) {
       current = false;
       liveSession.current = null;
     };
-  }, [listDailyBackups, sessionId]);
+  }, [listDailyBackups, listSourceAlignmentBackups, sessionId]);
 
   const confirmRestore = () => {
     if (pending === null || restoringRef.current) return;
@@ -88,11 +115,34 @@ function SessionBackups(props: BackupPanelProps) {
       });
   };
 
+  const restorePreOp = (operationId: string) => {
+    if (restoringRef.current || restoreSourceAlignmentBackup === undefined) return;
+    const seen = sessionId;
+    restoringRef.current = true;
+    setRestoring(true);
+    setErrorKey(null);
+    void restoreSourceAlignmentBackup(sessionId, operationId)
+      .then((result) => {
+        if (liveSession.current !== seen || 'cancelled' in result) return;
+        setRestoredPath(result.folder);
+      })
+      .catch((error: unknown) => {
+        if (liveSession.current !== seen) return;
+        setRestoredPath(null);
+        setErrorKey(backupErrorKey(error));
+      })
+      .finally(() => {
+        restoringRef.current = false;
+        if (liveSession.current === seen) setRestoring(false);
+      });
+  };
+
   const openCopy = () => {
     if (openingRef.current || restoredPath === null || openRestoredBackup === undefined) return;
     const seen = sessionId;
     const proceed = () => {
-      if (openingRef.current || liveSession.current !== seen || openRestoredBackup === undefined) return;
+      if (openingRef.current || liveSession.current !== seen || openRestoredBackup === undefined)
+        return;
       openingRef.current = true;
       setOpening(true);
       setErrorKey(null);
@@ -133,6 +183,25 @@ function SessionBackups(props: BackupPanelProps) {
           </li>
         ))}
       </ul>
+      {preOps.length === 0 ? null : (
+        <>
+          <h3>{t(locale, 'app.desktopRead.backupPreOpTitle')}</h3>
+          <ul>
+            {preOps.map((backup) => (
+              <li key={backup.operationId}>
+                <span>{backup.publishedAt}</span>
+                <button
+                  type="button"
+                  disabled={pending !== null || restoring}
+                  onClick={() => restorePreOp(backup.operationId)}
+                >
+                  {t(locale, 'app.desktopRead.backupRestore')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {restoring ? <p>{t(locale, 'app.desktopRead.backupRestoring')}</p> : null}
       {restoredPath === null ? null : (
         <p>{tf(locale, 'app.desktopRead.backupRestored', { path: restoredPath })}</p>

@@ -54,6 +54,7 @@ export type EditReceiptKind =
   | 'sourceAlignmentSave'
   | 'sourceAlignmentCancel'
   | 'sourceAlignmentComplete'
+  | 'sourceRangeReviewClear'
   | 'saveAndNext'
   | 'createText'
   | 'createConfigured';

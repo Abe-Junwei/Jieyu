@@ -21,6 +21,7 @@ interface WaveMenuUnit {
   startTime: number;
   endTime: number;
   skipProcessing?: boolean;
+  sourceRangeReviewRequired?: boolean;
 }
 
 /** The marked segment under the pointer, else the selected one at `time`, else the first there. */
@@ -53,6 +54,7 @@ export function DesktopTranscriptionWaveMenu(props: {
   canMerge: (unitId: string) => boolean;
   splitDisabledReason?: string | undefined;
   onMerge: (unitId: string) => void;
+  onClearRangeReview?: ((unitId: string) => void) | undefined;
   metadataItems?: ContextMenuItem[] | undefined;
   speakers?: ComponentProps<typeof DesktopTranscriptionEdgeChrome>['speakers'];
 }) {
@@ -110,6 +112,12 @@ export function DesktopTranscriptionWaveMenu(props: {
       onClick: () => props.onToggleSkip(unitId, !skipped),
     });
     items.push(...(props.metadataItems ?? []));
+    if (unit?.sourceRangeReviewRequired === true && props.onClearRangeReview) {
+      items.push({
+        label: t(locale, 'app.desktopTranscription.sourceAlignment.clearRangeReview'),
+        onClick: () => props.onClearRangeReview?.(unitId),
+      });
+    }
     if (props.speakers)
       items.push(
         transcriptionSpeakerMenuItem(locale, {

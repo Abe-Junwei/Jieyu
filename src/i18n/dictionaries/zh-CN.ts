@@ -678,6 +678,39 @@ export const zhCNDictionary = {
   'app.desktopTranscription.sourceAlignment.endCheck': '已核对稿末',
   'app.desktopTranscription.sourceAlignment.started': '已进入待对齐。',
   'app.desktopTranscription.sourceAlignment.willAlign': '确认后进入待对齐，可在工作区拖动整稿。',
+  'app.desktopTranscription.sourceAlignment.confirmTitle': '确认完成对齐',
+  'app.desktopTranscription.sourceAlignment.backupCancel': '取消备份',
+  'app.desktopTranscription.sourceAlignment.confirmNewAudio': '新录音：{name}',
+  'app.desktopTranscription.sourceAlignment.confirmSummary': '完成后的范围变动',
+  'app.desktopTranscription.sourceAlignment.confirmKept': '保留句段 {count} 条',
+  'app.desktopTranscription.sourceAlignment.confirmCrossing': '跨界裁短并标待复核 {count} 条',
+  'app.desktopTranscription.sourceAlignment.confirmDelete':
+    '删除超出范围 {count} 条（含关联子项与时间点）',
+  'app.desktopTranscription.sourceAlignment.confirmUntimed': '保留未定时文字 {count} 条',
+  'app.desktopTranscription.sourceAlignment.confirmParentChild':
+    '含父子级联影响：父项删除将连同子树删除，独立定时子项按父项保留区间再裁剪。',
+  'app.desktopTranscription.sourceAlignment.confirmUntimedExclude':
+    '排除未定时文字（勾选后随本次完成一并删除）',
+  'app.desktopTranscription.sourceAlignment.confirmBackupNotice':
+    '本次包含物理删除，系统将先创建完整项目备份再提交。删除仅在当前会话内可撤销。',
+  'app.desktopTranscription.sourceAlignment.confirmNoDeleteNotice':
+    '本次不删除任何对象，无需操作前备份。',
+  'app.desktopTranscription.sourceAlignment.confirmStale': '预览已过期，请核对最新方案后重新确认。',
+  'app.desktopTranscription.sourceAlignment.confirmAction': '确认完成',
+  'app.desktopTranscription.sourceAlignment.confirmBack': '返回对齐',
+  'app.desktopTranscription.sourceAlignment.backupTitle': '正在创建操作前备份',
+  'app.desktopTranscription.sourceAlignment.backupRunning': '正在备份项目数据库与媒体文件，请稍候…',
+  'app.desktopTranscription.sourceAlignment.backupFailedTitle': '操作前备份失败',
+  'app.desktopTranscription.sourceAlignment.backupFailedBody':
+    '未能创建本次删减前的完整备份，项目仍保持在待对齐状态。',
+  'app.desktopTranscription.sourceAlignment.waiveContinue': '无备份继续删减',
+  'app.desktopTranscription.sourceAlignment.completedVerified':
+    '已完成对齐，并已保留操作前完整备份。',
+  'app.desktopTranscription.sourceAlignment.completedWaived': '已完成对齐（未创建操作前备份）。',
+  'app.desktopTranscription.sourceAlignment.completedNoDelete': '已完成对齐。',
+  'app.desktopTranscription.sourceAlignment.rangeReviewRequired': '待范围复核',
+  'app.desktopTranscription.sourceAlignment.clearRangeReview': '完成范围复核',
+  'app.desktopTranscription.sourceAlignment.clearRangeReviewFailed': '未能清除范围复核标记',
   'app.desktopTranscription.commandRefreshFailed':
     '改动已保存，但界面未能刷新。请重新打开转写稿查看。',
   'app.desktopTranscription.splitPoint': '切点（字符位置，留空则整段留左）',
@@ -1213,6 +1246,7 @@ export const zhCNDictionary = {
   'app.desktopRead.conversationTitleRequired': '要先写对话标题',
   'app.desktopRead.conversationFailed': '这次对话没有写上',
   'app.desktopRead.reminderBackups': '清除只删当前项目里的内容，已有备份还在',
+  'app.desktopRead.backupPreOpTitle': '删除前备份（来源对齐）',
   'app.desktopRead.backupTitle': '每日备份',
   'app.desktopRead.backupEmpty': '还没有每日备份',
   'app.desktopRead.backupRestore': '恢复为副本',

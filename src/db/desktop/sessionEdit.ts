@@ -28,12 +28,16 @@ import {
 import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
 import { replayAttachMedia, type AttachMediaUndo } from './manuscriptMedia';
+import type { SourceAlignmentCompleteUndo, SourceAlignmentUndo } from './manuscriptSourceAlignment';
 import {
   redoCompletedSourceAlignment,
   undoCompletedSourceAlignment,
-  type SourceAlignmentCompleteUndo,
-  type SourceAlignmentUndo,
-} from './manuscriptSourceAlignment';
+} from './sourceAlignmentCompletion';
+import {
+  redoClearUnitSourceRangeReview,
+  undoClearUnitSourceRangeReview,
+  type SourceAlignmentReviewUndo,
+} from './sourceAlignmentRangeReview';
 import { undoUntimedCreate, redoUntimedCreate, type UntimedCreateUndo } from './unitUntimedCreate';
 import { replayReorder, type UnitReorderUndo } from './unitReorder';
 import { replayClearAlignment, type ClearAlignmentUndo } from './unitAlignment';
@@ -132,6 +136,7 @@ export type SessionEdit =
   | { kind: 'attachMedia'; undo: AttachMediaUndo }
   | { kind: 'sourceAlignment'; undo: SourceAlignmentUndo }
   | { kind: 'sourceAlignmentComplete'; undo: SourceAlignmentCompleteUndo }
+  | { kind: 'sourceRangeReviewClear'; undo: SourceAlignmentReviewUndo }
   | { kind: 'saveAndNext'; undo: UnitNextUndo };
 
 // Session history is memory-only; a restart drops it after committed SQL has survived.
@@ -237,6 +242,7 @@ function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
     case 'detachMedia':
     case 'sourceAlignment':
     case 'sourceAlignmentComplete':
+    case 'sourceRangeReviewClear':
       return [];
     default: {
       const unreachable: never = edit;
@@ -301,6 +307,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return edit.undo.removed.flatMap((tree) => tree.audios.map((row) => row.file_id));
     case 'merge':
       return edit.undo.sources.flatMap((side) => side.audios.map((row) => row.file_id));
+    case 'sourceAlignmentComplete':
+      return edit.undo.deletedUnits.flatMap((tree) => tree.audios.map((row) => row.file_id));
     case 'autoSegment':
     case 'clearText':
     case 'text':
@@ -322,7 +330,7 @@ function fileIdsOf(edit: SessionEdit): string[] {
     case 'attachMedia':
     case 'detachMedia':
     case 'sourceAlignment':
-    case 'sourceAlignmentComplete':
+    case 'sourceRangeReviewClear':
       return [];
     default: {
       const unreachable: never = edit;
@@ -369,6 +377,7 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'detachMedia':
     case 'sourceAlignment':
     case 'sourceAlignmentComplete':
+    case 'sourceRangeReviewClear':
       return edit.undo.manuscriptId;
     case 'retime':
       return edit.undo.manuscriptId;
@@ -574,6 +583,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'attachMedia':
     case 'detachMedia':
     case 'sourceAlignment':
+    case 'sourceRangeReviewClear':
       return;
     case 'sourceAlignmentComplete': {
       const current = getManuscript(db, edit.undo.manuscriptId);
@@ -669,6 +679,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
     case 'sourceAlignmentComplete':
       undoCompletedSourceAlignment(db, edit.undo);
       return [];
+    case 'sourceRangeReviewClear':
+      undoClearUnitSourceRangeReview(db, edit.undo);
+      return readStoredUnit(db, edit.undo.unitId) ?? [];
     case 'detachMedia':
       undoDetachMedia(db, edit.undo);
       return [];
@@ -810,6 +823,9 @@ export function applyRedo(
     case 'sourceAlignmentComplete':
       redoCompletedSourceAlignment(db, edit.undo);
       return { value: [], edit };
+    case 'sourceRangeReviewClear':
+      redoClearUnitSourceRangeReview(db, edit.undo);
+      return { value: readStoredUnit(db, edit.undo.unitId) ?? [], edit };
     case 'detachMedia':
       redoDetachMedia(db, edit.undo);
       return { value: [], edit };

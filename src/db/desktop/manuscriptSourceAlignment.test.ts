@@ -20,6 +20,8 @@ import { desktopMediaPlayUrl } from './mediaUrl';
 import { createLayer } from './layers';
 import { putUnitTimeDraft } from './unitTimeDrafts';
 import type { Unit } from './units';
+import { diagnoseAlignmentRow } from '../../pages/desktopSourceAlignment';
+import { planSourceAlignment } from './sourceAlignmentPlan';
 
 const FLAG = 'VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED';
 const roots: string[] = [];
@@ -911,12 +913,104 @@ it('reads the pending alignment back after it is stored', () => {
     call(f.sessionId, 'manuscripts.readSourceAlignment', { manuscriptId: f.manuscript.id }),
   ).toEqual({
     ...begun,
-    units: [{ startMs: 100, endMs: 200 }],
+    units: [{ id: f.unit.id, parentId: null, startMs: 100, endMs: 200 }],
     points: [],
-    untimed: 0,
     durationMs: 5000,
   });
   expect(
     call(f.sessionId, 'manuscripts.readSourceAlignment', { manuscriptId: 'missing' }),
   ).toBeNull();
+});
+
+it('feeds parent-child and untimed units from readSourceAlignment into diagnoseAlignmentRow', () => {
+  const f = fixture();
+  const childLayer = call(f.sessionId, 'layers.create', {
+    manuscriptId: f.manuscript.id,
+    key: 'sub',
+    name: { und: 'Sub' },
+    tierType: 'time-subdivision',
+    contentType: 'transcription',
+    parentId: f.layer.id,
+    hosts: [{ hostLayerId: f.layer.id, linkType: 'direct', preferred: true }],
+  }) as { id: string };
+  const noteLayer = call(f.sessionId, 'layers.create', {
+    manuscriptId: f.manuscript.id,
+    key: 'note',
+    name: { und: 'Note' },
+    tierType: 'symbolic-association',
+    contentType: 'note',
+    parentId: f.layer.id,
+  }) as { id: string };
+  call(f.sessionId, 'units.create', {
+    layerId: childLayer.id,
+    parentUnitId: f.unit.id,
+    startMs: 150,
+    endMs: 200,
+    text: 'child-timed',
+  });
+  call(f.sessionId, 'units.create', {
+    layerId: noteLayer.id,
+    parentUnitId: f.unit.id,
+    startMs: null,
+    endMs: null,
+    text: 'child-untimed',
+  });
+  call(f.sessionId, 'units.create', {
+    layerId: f.layer.id,
+    startMs: null,
+    endMs: null,
+    text: 'root-untimed',
+  });
+  start(f);
+  const row = call(f.sessionId, 'manuscripts.readSourceAlignment', {
+    manuscriptId: f.manuscript.id,
+  }) as {
+    units: Array<{
+      id: string;
+      parentId: string | null;
+      startMs: number | null;
+      endMs: number | null;
+    }>;
+    points: Array<{ id: string; timeMs: number }>;
+    durationMs: number | null;
+  };
+  const offsetMs = -1000;
+  const bar = diagnoseAlignmentRow(row, offsetMs, 5);
+  const plan = planSourceAlignment({
+    units: row.units,
+    points: row.points,
+    offsetMs,
+    durationMs: row.durationMs!,
+  });
+  expect(bar).toEqual({
+    timed: plan.timed,
+    untimed: plan.untimed,
+    contained: plan.contained,
+    crossing: plan.crossing,
+    outside: plan.outside,
+    fits: plan.fits,
+    confirmable: plan.confirmable,
+  });
+  expect(bar).toMatchObject({ outside: 2, contained: 0, untimed: 1, confirmable: false });
+});
+
+it('rejects completion when only points exist with no timed units', () => {
+  const f = fixture();
+  const pointLayer = call(f.sessionId, 'layers.create', {
+    manuscriptId: f.manuscript.id,
+    key: 'pt',
+    name: { und: 'Points' },
+    tierType: 'time-aligned',
+    contentType: 'point',
+  }) as { id: string };
+  const now = new Date().toISOString();
+  f.db
+    .prepare(
+      'INSERT INTO points (id, layer_id, time_ms, label, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    .run('pt-1', pointLayer.id, 100, 'mark', now, now);
+  call(f.sessionId, 'units.delete', { unitId: f.unit.id });
+  const a = start(f);
+  expect(() => complete(f, a)).toThrow('source alignment has no timed text to confirm');
+  expect(pendingCount(f.db)).toBe(1);
 });

@@ -114,7 +114,12 @@ import type {
   RecordingDeletePreview,
   RecordingDeletion,
 } from './manuscripts';
-import type { readSourceAlignment, SourceAlignment } from './manuscriptSourceAlignment';
+import type {
+  readSourceAlignment,
+  SourceAlignment,
+  SourceAlignmentBackupResult,
+  SourceAlignmentPreview,
+} from './manuscriptSourceAlignment';
 import type { DeletedMedia, Media, MediaCreate } from './media';
 import type {
   RecordingAttach,
@@ -1649,6 +1654,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'sourceAlignmentSave',
   'sourceAlignmentCancel',
   'sourceAlignmentComplete',
+  'sourceRangeReviewClear',
   'create',
   'moveEdge',
   'moveSharedBoundary',
@@ -3171,16 +3177,97 @@ export const desktopOperations = {
       operationId: requiredString(input.operationId, 'operationId'),
     };
   }),
-  'manuscripts.completeSourceAlignment': spec<
+  'manuscripts.previewSourceAlignmentCompletion': spec<
     'keep',
-    { manuscriptId: string; alignmentId: string; expectedRevision: number; operationId: string },
-    Manuscript
+    {
+      manuscriptId: string;
+      alignmentId: string;
+      expectedRevision: number;
+      excludedUntimedIds?: string[];
+    },
+    SourceAlignmentPreview
   >('keep', (input) => {
-    knownKeys(input, ['manuscriptId', 'alignmentId', 'expectedRevision', 'operationId']);
+    knownKeys(input, ['manuscriptId', 'alignmentId', 'expectedRevision', 'excludedUntimedIds']);
     return {
       manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
       alignmentId: requiredString(input.alignmentId, 'alignmentId'),
       expectedRevision: requiredNumber(input.expectedRevision, 'expectedRevision'),
+      ...(input.excludedUntimedIds !== undefined
+        ? { excludedUntimedIds: viewStrings(input.excludedUntimedIds, 'excludedUntimedIds') }
+        : {}),
+    };
+  }),
+  'manuscripts.completeSourceAlignment': spec<
+    'keep',
+    {
+      manuscriptId: string;
+      alignmentId: string;
+      expectedRevision: number;
+      operationId: string;
+      excludedUntimedIds?: string[];
+      confirmedDigest?: string;
+      backup?: SourceAlignmentBackupResult;
+    },
+    Manuscript & { backup: SourceAlignmentBackupResult }
+  >('keep', (input) => {
+    knownKeys(input, [
+      'manuscriptId',
+      'alignmentId',
+      'expectedRevision',
+      'operationId',
+      'excludedUntimedIds',
+      'confirmedDigest',
+      'backup',
+    ]);
+    let backup: SourceAlignmentBackupResult | undefined;
+    if (input.backup !== undefined) {
+      const rec = objectArg(input.backup);
+      if (rec.state === 'not-required') {
+        knownKeys(rec, ['state']);
+        backup = { state: 'not-required' };
+      } else if (rec.state === 'verified') {
+        knownKeys(rec, ['state', 'operationId', 'previewDigest', 'backupId']);
+        backup = {
+          state: 'verified',
+          operationId: requiredString(rec.operationId, 'backup.operationId'),
+          previewDigest: requiredString(rec.previewDigest, 'backup.previewDigest'),
+          backupId: requiredString(rec.backupId, 'backup.backupId'),
+        };
+      } else if (rec.state === 'waived') {
+        knownKeys(rec, ['state', 'operationId', 'previewDigest', 'attemptId', 'failureDigest']);
+        backup = {
+          state: 'waived',
+          operationId: requiredString(rec.operationId, 'backup.operationId'),
+          previewDigest: requiredString(rec.previewDigest, 'backup.previewDigest'),
+          attemptId: requiredString(rec.attemptId, 'backup.attemptId'),
+          failureDigest: requiredString(rec.failureDigest, 'backup.failureDigest'),
+        };
+      } else {
+        throw new Error('desktop call backup.state is invalid');
+      }
+    }
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      alignmentId: requiredString(input.alignmentId, 'alignmentId'),
+      expectedRevision: requiredNumber(input.expectedRevision, 'expectedRevision'),
+      operationId: requiredString(input.operationId, 'operationId'),
+      ...(input.excludedUntimedIds !== undefined
+        ? { excludedUntimedIds: viewStrings(input.excludedUntimedIds, 'excludedUntimedIds') }
+        : {}),
+      ...(input.confirmedDigest !== undefined
+        ? { confirmedDigest: requiredString(input.confirmedDigest, 'confirmedDigest') }
+        : {}),
+      ...(backup !== undefined ? { backup } : {}),
+    };
+  }),
+  'units.clearSourceRangeReview': spec<
+    'keep',
+    { unitId: string; operationId: string },
+    { unitId: string; cleared: boolean }
+  >('keep', (input) => {
+    knownKeys(input, ['unitId', 'operationId']);
+    return {
+      unitId: requiredString(input.unitId, 'unitId'),
       operationId: requiredString(input.operationId, 'operationId'),
     };
   }),

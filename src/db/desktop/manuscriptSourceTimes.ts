@@ -80,6 +80,7 @@ function historyTimes(edit: SessionEdit): (number | null)[] {
     case 'attachMedia':
     case 'sourceAlignment':
     case 'sourceAlignmentComplete':
+    case 'sourceRangeReviewClear':
       return [];
     default: {
       const unreachable: never = edit;
@@ -93,10 +94,25 @@ function clockTimes(frames: { edit: SessionEdit }[], direction: 'undo' | 'redo')
   const times: (number | null)[] = [];
   for (let index = frames.length - 1; index >= 0; index -= 1) {
     const edit = frames[index]!.edit;
-    if (edit.kind === 'sourceAlignmentComplete' || edit.kind === 'retime') {
-      const offset =
-        direction === 'undo' ? (edit.kind === 'retime' ? edit.offsetMs : edit.undo.offsetMs) : 0;
-      const scale = direction === 'undo' && edit.kind === 'retime' ? edit.scale : 1;
+    if (edit.kind === 'sourceAlignmentComplete') {
+      if (direction === 'undo') {
+        times.push(
+          ...edit.undo.mappedUnits.flatMap((unit) => [unit.startMs, unit.endMs]),
+          ...edit.undo.mappedPoints.map((point) => point.timeMs),
+        );
+      } else {
+        times.push(
+          ...edit.undo.units.flatMap((unit) => [unit.startMs, unit.endMs]),
+          ...edit.undo.deletedUnits.flatMap(({ unit }) => [unit.start_ms, unit.end_ms]),
+          ...edit.undo.points.map((point) => point.timeMs),
+          ...edit.undo.deletedPoints.map((point) => point.timeMs),
+        );
+      }
+      break;
+    }
+    if (edit.kind === 'retime') {
+      const offset = direction === 'undo' ? edit.offsetMs : 0;
+      const scale = direction === 'undo' ? edit.scale : 1;
       times.push(
         ...edit.undo.units.flatMap((unit) => [
           Math.round(unit.startMs * scale + offset),

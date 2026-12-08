@@ -52,10 +52,14 @@ import { previewDetachMedia } from './manuscriptMedia';
 import {
   beginSourceAlignment,
   cancelSourceAlignment,
-  completeSourceAlignment,
   readSourceAlignment,
   saveSourceAlignmentOffset,
 } from './manuscriptSourceAlignment';
+import {
+  completeSourceAlignment,
+  previewSourceAlignmentCompletion,
+} from './sourceAlignmentCompletion';
+import { clearUnitSourceRangeReview } from './sourceAlignmentRangeReview';
 import { assertUnitViewEdit, prepareUnitViewEdit, VIEW_EDIT_METHODS } from './unitViewScope';
 import type { UnitViewGuard } from './operationContract';
 import { editUnitNotes } from './unitNotes';
@@ -366,6 +370,7 @@ const EDIT_METHODS = {
   sourceAlignmentSave: 'manuscripts.saveSourceAlignment',
   sourceAlignmentCancel: 'manuscripts.cancelSourceAlignment',
   sourceAlignmentComplete: 'manuscripts.completeSourceAlignment',
+  sourceRangeReviewClear: 'units.clearSourceRangeReview',
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 const operationHandlers = {
@@ -2310,6 +2315,13 @@ const operationHandlers = {
       );
     },
   },
+  'manuscripts.previewSourceAlignmentCompletion': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.previewSourceAlignmentCompletion']['check']>,
+    ) =>
+      previewSourceAlignmentCompletion(ctx.db, { ...input, sessionId: ctx.sessionId }, ctx.folder),
+  },
   'manuscripts.completeSourceAlignment': {
     run: (
       ctx: ContractCtx,
@@ -2325,13 +2337,54 @@ const operationHandlers = {
           manuscriptId: () => payload.manuscriptId,
         },
         () => {
-          const result = completeSourceAlignment(ctx.db, payload, ctx.folder);
+          const result = completeSourceAlignment(
+            ctx.db,
+            { ...payload, sessionId: ctx.sessionId, operationId },
+            ctx.folder,
+          );
           dropSourceAlignmentFrames(ctx.sessionId, result.undo.alignmentId);
           rememberSessionEdit(ctx.sessionId, {
             kind: 'sourceAlignmentComplete',
             undo: result.undo,
           });
-          return result.manuscript;
+          return { ...result.manuscript, backup: result.backup };
+        },
+      );
+    },
+  },
+  'units.clearSourceRangeReview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.clearSourceRangeReview']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'sourceRangeReviewClear',
+          payload,
+          manuscriptId: () => {
+            const row = ctx.db
+              .prepare(
+                `SELECT l.manuscript_id AS id
+                 FROM units u JOIN layers l ON l.id = u.layer_id
+                 WHERE u.id = ?`,
+              )
+              .get(payload.unitId) as { id: string } | undefined;
+            if (!row) throw new Error('unit is missing');
+            return row.id;
+          },
+        },
+        () => {
+          const result = clearUnitSourceRangeReview(ctx.db, payload.unitId);
+          if (result.cleared) {
+            rememberSessionEdit(ctx.sessionId, {
+              kind: 'sourceRangeReviewClear',
+              undo: result.undo,
+            });
+          }
+          return { unitId: result.unitId, cleared: result.cleared };
         },
       );
     },
@@ -2575,7 +2628,10 @@ export async function callDesktopSessionWithVerifiedFiles(
   if (method === 'manuscripts.beginSourceAlignment') {
     const checked = desktopOperations[method].check(input);
     sourceIds(checked.manuscriptId, checked.assetId);
-  } else if (method === 'manuscripts.completeSourceAlignment') {
+  } else if (
+    method === 'manuscripts.completeSourceAlignment' ||
+    method === 'manuscripts.previewSourceAlignmentCompletion'
+  ) {
     const checked = desktopOperations[method].check(input);
     sourceIds(checked.manuscriptId, getManuscript(db, checked.manuscriptId)?.assetId);
   }

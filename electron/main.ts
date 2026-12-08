@@ -55,6 +55,12 @@ import { probeSourceAudioDuration } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
 import { listDailyBackupDays, restoreDailyBackup } from '../src/db/desktop/dailyBackup';
 import {
+  listSourceAlignmentBackups,
+  restoreSourceAlignmentBackup,
+  waitForProjectWriteBarrier,
+} from '../src/db/desktop/sourceAlignmentBackup';
+import { completeSourceAlignmentWithBackup } from '../src/db/desktop/sourceAlignmentCompletionFlow';
+import {
   grantRestoredProject,
   // exchange path grants (#482)
   readRestoredProjectGrant,
@@ -505,6 +511,93 @@ function registerIpc(ffmpeg: string | null): void {
     };
   });
 
+  handle('desktop:list-source-alignment-backups', async (sessionId: unknown) => {
+    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
+    const folder = desktopSessionFolder(sessionId);
+    const backups = await listSourceAlignmentBackups({
+      backupDir: projectBackupDir(app.getPath('userData'), folder),
+    });
+    return { backups };
+  });
+
+  handle('desktop:restore-source-alignment-backup', async (sessionId: unknown, operationId: unknown) => {
+    if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
+    if (typeof operationId !== 'string' || operationId.length === 0) {
+      throw new Error('empty backup operationId');
+    }
+    const folder = desktopSessionFolder(sessionId);
+    const picked = await dialog.showOpenDialog({
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    const destination = picked.filePaths[0];
+    if (destination === undefined) return { cancelled: true };
+    desktopSessionFolder(sessionId);
+    const restored = await restoreSourceAlignmentBackup({
+      backupDir: projectBackupDir(app.getPath('userData'), folder),
+      projectFolder: folder,
+      operationId,
+      destination,
+    });
+    grantRestoredProject(sessionId, restored.folder);
+    return { folder: restored.folder };
+  });
+
+  const completionAborts = new Map<string, AbortController>();
+  handle('desktop:source-alignment-cancel-completion', (sessionId: unknown, operationId: unknown) => {
+    if (typeof sessionId !== 'string' || typeof operationId !== 'string') throw new Error('invalid cancel');
+    completionAborts.get(`${sessionId}:${operationId}`)?.abort();
+  });
+
+  handle(
+    'desktop:source-alignment-complete-with-backup',
+    async (sessionId: unknown, raw: unknown) => {
+      if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
+      if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+        throw new Error('invalid source alignment completion payload');
+      }
+      const input = raw as Record<string, unknown>;
+      if (
+        typeof input.operationId !== 'string' ||
+        typeof input.manuscriptId !== 'string' ||
+        typeof input.alignmentId !== 'string' ||
+        typeof input.expectedRevision !== 'number' ||
+        typeof input.confirmedDigest !== 'string'
+      ) {
+        throw new Error('invalid source alignment completion payload');
+      }
+      const excludedUntimedIds = Array.isArray(input.excludedUntimedIds)
+        ? input.excludedUntimedIds.filter((x): x is string => typeof x === 'string')
+        : undefined;
+      const waiver =
+        typeof input.waiver === 'object' &&
+        input.waiver !== null &&
+        typeof (input.waiver as Record<string, unknown>).attemptId === 'string' &&
+        typeof (input.waiver as Record<string, unknown>).failureDigest === 'string'
+          ? {
+              attemptId: (input.waiver as Record<string, unknown>).attemptId as string,
+              failureDigest: (input.waiver as Record<string, unknown>).failureDigest as string,
+            }
+          : undefined;
+      const folder = desktopSessionFolder(sessionId);
+      const abortKey = `${sessionId}:${input.operationId}`;
+      const abort = new AbortController();
+      completionAborts.set(abortKey, abort);
+      return completeSourceAlignmentWithBackup({
+        signal: abort.signal,
+        sessionId,
+        backupDir: projectBackupDir(app.getPath('userData'), folder),
+        operationId: input.operationId,
+        manuscriptId: input.manuscriptId,
+        alignmentId: input.alignmentId,
+        expectedRevision: input.expectedRevision,
+        confirmedDigest: input.confirmedDigest,
+        ...(excludedUntimedIds !== undefined ? { excludedUntimedIds } : {}),
+        ...(waiver !== undefined ? { waiver } : {}),
+        probeAudioDuration: (file) => probeSourceAudioDuration(ffmpeg, file),
+      }).finally(() => completionAborts.delete(abortKey));
+    },
+  );
+
   handle('desktop:restore-backup', async (sessionId: unknown, day: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof day !== 'string' || day.length === 0) throw new Error('empty backup day');
@@ -681,6 +774,7 @@ function registerIpc(ffmpeg: string | null): void {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof method !== 'string' || method.length === 0) throw new Error('empty desktop call');
     trackAssetWindow(event.sender);
+    await waitForProjectWriteBarrier(sessionId, method);
     return callDesktopSessionWithVerifiedFiles(
       sessionId, method, args, trashFile, event.sender.id,
       () => !event.sender.isDestroyed(),

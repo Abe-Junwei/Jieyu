@@ -12,6 +12,7 @@ import {
   useProjectedSourceAlignment,
   useSourceAlignmentWaveProps,
 } from './DesktopSourceAlignmentSlot';
+import { useClearUnitRangeReview } from './useClearUnitRangeReview';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
 import { useDesktopSplitUnits } from './useDesktopSplitUnits';
 import { DesktopTranscriptionWaveBand } from './DesktopTranscriptionWaveBand';
@@ -417,6 +418,7 @@ function DesktopTranscriptionWorkspace() {
       read.selectManuscript(id, undefined, sessionId);
     },
   });
+  const clearRangeReview = useClearUnitRangeReview(locale, host, read.sessionId, read.refresh);
   const nextBody = (...args: Parameters<typeof untimed.next>) => void untimed.next(...args);
   useDesktopWorkspaceSidePane({
     locale,
@@ -481,6 +483,9 @@ function DesktopTranscriptionWorkspace() {
             units={units}
             selectedUnitId={selection.selectedUnitId}
             playback={playback}
+            sessionId={read.sessionId}
+            host={host}
+            refresh={read.refresh}
           />
           <DesktopVideoWorkspace {...playback.videoWorkspace} paired={paired}>
             {hasAudio ? (
@@ -770,6 +775,7 @@ function DesktopTranscriptionWorkspace() {
           }
           canMerge={merge.canMerge}
           onMerge={(unitId) => void merge.ask(unitId)}
+          onClearRangeReview={clearRangeReview}
         />
       )}
       {laneChrome.dialog}

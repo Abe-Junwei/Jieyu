@@ -100,6 +100,14 @@ const desktop = {
   listDailyBackups: (sessionId: string) => ipcRenderer.invoke('desktop:list-backups', sessionId),
   restoreDailyBackup: (sessionId: string, day: string) =>
     ipcRenderer.invoke('desktop:restore-backup', sessionId, day),
+  listSourceAlignmentBackups: (sessionId: string) =>
+    ipcRenderer.invoke('desktop:list-source-alignment-backups', sessionId),
+  restoreSourceAlignmentBackup: (sessionId: string, operationId: string) =>
+    ipcRenderer.invoke('desktop:restore-source-alignment-backup', sessionId, operationId),
+  completeSourceAlignmentWithBackup: (sessionId: string, input: Record<string, unknown>) =>
+    ipcRenderer.invoke('desktop:source-alignment-complete-with-backup', sessionId, input),
+  cancelSourceAlignmentCompletion: (sessionId: string, operationId: string) =>
+    ipcRenderer.invoke('desktop:source-alignment-cancel-completion', sessionId, operationId),
   openRestoredBackup: (sessionId: string) =>
     ipcRenderer.invoke('desktop:open-restored-backup', sessionId),
   desktopMediaUrl: (sessionId: string, mediaId: string, manuscriptId?: string) =>

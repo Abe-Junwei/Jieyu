@@ -57,6 +57,7 @@ export interface Unit {
   /** Machine-transcription confidence, 0–1. Null when none was stored. */
   confidence: number | null;
   skipProcessing: boolean;
+  sourceRangeReviewRequired?: boolean;
 }
 
 export interface UnitCreate {
@@ -87,6 +88,7 @@ interface UnitRow {
   draft_text: string | null;
   confidence: number | null;
   skip_processing: number;
+  source_range_review_required: number;
 }
 
 export function assertUnitTextRoleFree(
@@ -283,6 +285,7 @@ function readUnitRow(
     .prepare(
       `SELECT units.id, units.layer_id, units.speaker_id, units.parent_unit_id,
               units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
+              units.source_range_review_required,
               units.created_at, units.updated_at,
               unit_texts.self_certainty, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               text_layer.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
@@ -329,6 +332,7 @@ export function listUnits(db: SqliteDatabase, layerId: string): Unit[] {
     .prepare(
       `SELECT units.id, units.layer_id, units.speaker_id, units.parent_unit_id,
               units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
+              units.source_range_review_required,
               units.created_at, units.updated_at,
               unit_texts.self_certainty, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               target.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
@@ -741,6 +745,7 @@ function mapUnit(row: UnitRow): Unit {
     draftText: row.draft_text,
     confidence: row.confidence,
     skipProcessing: row.skip_processing === 1,
+    sourceRangeReviewRequired: row.source_range_review_required === 1,
   };
 }
 

@@ -37,6 +37,7 @@ export function playbackUnits(
         text: string;
         confidence?: number | null;
         skipProcessing?: boolean;
+        sourceRangeReviewRequired?: boolean;
         speakerId?: string | null;
       }[]
     | undefined,
@@ -59,6 +60,7 @@ export function playbackUnits(
             text: unit.text,
             confidence: unit.confidence ?? null,
             skipProcessing: unit.skipProcessing === true,
+            ...(unit.sourceRangeReviewRequired === true ? { sourceRangeReviewRequired: true } : {}),
           },
         ],
   );
@@ -75,6 +77,7 @@ export function displayPlaybackUnits(
         text: string;
         confidence?: number | null;
         skipProcessing?: boolean;
+        sourceRangeReviewRequired?: boolean;
         speakerId?: string | null;
       }[]
     | undefined,

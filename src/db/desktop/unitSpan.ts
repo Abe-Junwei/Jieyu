@@ -20,6 +20,7 @@ interface UnitRow {
   end_ms: number | null;
   confidence: number | null;
   skip_processing: number;
+  source_range_review_required?: number;
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -187,7 +188,7 @@ export function readRemovedUnit(
   const unit = db
     .prepare(
       `SELECT id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
-              sort_order, created_at, updated_at, analysis_graph_json,
+              source_range_review_required, sort_order, created_at, updated_at, analysis_graph_json,
               analysis_generation, graph_fingerprint
        FROM units WHERE id = ?`,
     )
@@ -270,9 +271,9 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
   db.prepare(
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
-      sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
-      graph_fingerprint
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      source_range_review_required, sort_order, created_at, updated_at, analysis_graph_json,
+      analysis_generation, graph_fingerprint
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     unit.id,
     unit.layer_id,
@@ -282,6 +283,7 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
     unit.end_ms,
     unit.confidence ?? null,
     unit.skip_processing ?? 0,
+    unit.source_range_review_required ?? 0,
     unit.sort_order,
     unit.created_at,
     unit.updated_at,

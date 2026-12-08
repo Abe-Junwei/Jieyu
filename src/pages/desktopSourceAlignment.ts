@@ -1,3 +1,5 @@
+import { planSourceAlignment } from './desktopSourceAlignmentPlan';
+
 /** View-only projection and diagnosis for a pending source alignment. Formal times stay unchanged. */
 
 /** Electron IPC prefixes the domain message; match the token, not the whole string. */
@@ -19,16 +21,21 @@ export interface SourceAlignmentDiagnosis {
   contained: number;
   crossing: number;
   outside: number;
-  /** Every timed span and point lands inside the new recording. */
+  /** Nothing is deleted or shortened, and at least one timed span or point is mapped. */
   fits: boolean;
+  /** At least one timed unit is mapped. Points alone do not count. */
+  confirmable: boolean;
 }
 
 interface TimedLike {
+  id?: string;
+  parentId?: string | null;
   startMs: number | null;
   endMs: number | null;
 }
 
 interface PointLike {
+  id?: string;
   timeMs: number;
 }
 
@@ -91,39 +98,53 @@ export function keyboardOffset(savedMs: number, deltaMs: number): number {
   return Number.isSafeInteger(next) ? next : savedMs;
 }
 
+function uniqueId(
+  id: string | undefined,
+  prefix: string,
+  index: number,
+  used: Set<string>,
+): string {
+  if (id !== undefined && id !== '') return id;
+  let candidate = `${prefix}-${index}`;
+  for (let suffix = index; used.has(candidate); suffix += 1) {
+    candidate = `${prefix}-${suffix}`;
+  }
+  used.add(candidate);
+  return candidate;
+}
+
+/** Counts come from the completion plan, so a touch-only interval is outside rather than crossing. */
 export function diagnoseSourceAlignment(
   units: readonly TimedLike[],
   points: readonly PointLike[],
   offsetMs: number,
   durationMs: number,
 ): SourceAlignmentDiagnosis {
-  let untimed = 0;
-  let contained = 0;
-  let crossing = 0;
-  let outside = 0;
-  const place = (startMs: number, endMs: number) => {
-    const start = startMs + offsetMs;
-    const end = endMs + offsetMs;
-    if (start >= 0 && end <= durationMs) contained += 1;
-    else if (end < 0 || start > durationMs) outside += 1;
-    else crossing += 1;
-  };
-  for (const unit of units) {
-    if (unit.startMs === null || unit.endMs === null) untimed += 1;
-    else place(unit.startMs, unit.endMs);
-  }
-  for (const point of points) {
-    if (typeof point?.timeMs !== 'number') continue;
-    place(point.timeMs, point.timeMs);
-  }
-  const timed = contained + crossing + outside;
+  const usedUnitIds = new Set(units.flatMap((unit) => (unit.id ? [unit.id] : [])));
+  const usedPointIds = new Set(points.flatMap((point) => (point.id ? [point.id] : [])));
+  const plan = planSourceAlignment({
+    units: units.map((unit, index) => ({
+      id: uniqueId(unit.id, 'unit', index, usedUnitIds),
+      parentId: unit.parentId ?? null,
+      startMs: unit.startMs,
+      endMs: unit.endMs,
+    })),
+    points: points.flatMap((point, index) =>
+      typeof point.timeMs === 'number'
+        ? [{ id: uniqueId(point.id, 'point', index, usedPointIds), timeMs: point.timeMs }]
+        : [],
+    ),
+    offsetMs,
+    durationMs,
+  });
   return {
-    timed,
-    untimed,
-    contained,
-    crossing,
-    outside,
-    fits: timed > 0 && outside === 0 && crossing === 0,
+    timed: plan.timed,
+    untimed: plan.untimed,
+    contained: plan.contained,
+    crossing: plan.crossing,
+    outside: plan.outside,
+    fits: plan.fits,
+    confirmable: plan.confirmable,
   };
 }
 
@@ -184,7 +205,6 @@ export function formatOffsetMs(offsetMs: number): string {
 interface AlignmentRowLike {
   units?: readonly TimedLike[] | undefined;
   points?: readonly PointLike[] | undefined;
-  untimed: number;
   durationMs?: number | null | undefined;
 }
 
@@ -195,13 +215,16 @@ export function diagnoseAlignmentRow(
   playerDurationSec: number,
 ): SourceAlignmentDiagnosis | null {
   if (!alignment || !(playerDurationSec > 0)) return null;
-  const diagnosis = diagnoseSourceAlignment(
+  const durationMs =
+    alignment.durationMs != null
+      ? Math.round(alignment.durationMs)
+      : Math.round(playerDurationSec * 1000);
+  return diagnoseSourceAlignment(
     alignment.units ?? [],
     alignment.points ?? [],
     offsetMs,
-    alignment.durationMs ?? Math.round(playerDurationSec * 1000),
+    durationMs,
   );
-  return { ...diagnosis, untimed: alignment.untimed };
 }
 
 /** Seconds of projected content outside the recording, or null when everything fits. */

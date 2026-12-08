@@ -5,8 +5,10 @@ import { getManuscript, type Manuscript } from './manuscripts';
 import { manuscriptSource } from './manuscriptSource';
 import { sourceAlignmentInteractionsEnabled } from './sourceAlignmentGuard';
 import { manuscriptAudioDuration } from './manuscriptMedia';
+import type { SourceAlignmentPlan } from './sourceAlignmentPlan';
+import type { RemovedUnit } from './unitSpan';
 
-type Db = InstanceType<typeof Database>;
+export type Db = InstanceType<typeof Database>;
 
 export interface SourceAlignment {
   id: string;
@@ -15,6 +17,40 @@ export interface SourceAlignment {
   targetAssetId: string;
   offsetMs: number;
   revision: number;
+}
+
+export type SourceAlignmentBackupResult =
+  | { state: 'not-required' }
+  | { state: 'verified'; operationId: string; previewDigest: string; backupId: string }
+  | {
+      state: 'waived';
+      operationId: string;
+      previewDigest: string;
+      attemptId: string;
+      failureDigest: string;
+    };
+
+export interface SourceAlignmentUntimedItem {
+  id: string;
+  parentId: string | null;
+  text: string;
+  deletedByParent: boolean;
+}
+
+export interface SourceAlignmentPreview {
+  previewDigest: string;
+  alignmentId: string;
+  manuscriptId: string;
+  revision: number;
+  offsetMs: number;
+  durationMs: number;
+  originalAssetId: string | null;
+  targetAssetId: string;
+  hasTimeDraft: boolean;
+  backupRequired: boolean;
+  plan: SourceAlignmentPlan;
+  excludedUntimedIds: string[];
+  untimedUnits: SourceAlignmentUntimedItem[];
 }
 
 export interface SourceAlignmentUndo extends SourceAlignment {
@@ -28,8 +64,19 @@ export interface SourceAlignmentCompleteUndo {
   targetAssetId: string;
   offsetMs: number;
   lifecycleGeneration: number;
-  units: Array<{ id: string; startMs: number; endMs: number }>;
+  units: Array<{ id: string; startMs: number; endMs: number; review: 0 | 1 }>;
+  mappedUnits: Array<{ id: string; startMs: number; endMs: number; review: 0 | 1 }>;
   points: Array<{ id: string; timeMs: number }>;
+  mappedPoints: Array<{ id: string; timeMs: number }>;
+  deletedUnits: RemovedUnit[];
+  deletedPoints: Array<{
+    id: string;
+    layerId: string;
+    timeMs: number;
+    label: string;
+    createdAt: string;
+    updatedAt: string;
+  }>;
 }
 
 interface AlignmentRow {
@@ -40,7 +87,7 @@ interface AlignmentRow {
   revision: number;
 }
 
-function assertInteractions(): void {
+export function assertInteractions(): void {
   if (!sourceAlignmentInteractionsEnabled()) throw new Error('source alignment is disabled');
 }
 
@@ -48,24 +95,16 @@ function assertOffset(offsetMs: number): void {
   if (!Number.isSafeInteger(offsetMs)) throw new Error('source alignment offset is invalid');
 }
 
-function addMs(time: number, offsetMs: number): number {
-  assertOffset(offsetMs);
-  if (!Number.isSafeInteger(time)) throw new Error('source alignment offset is invalid');
-  const next = time + offsetMs;
-  if (!Number.isSafeInteger(next)) throw new Error('source alignment offset overflows');
-  return next;
-}
-
-function stamp(): string {
+export function stamp(): string {
   return new Date().toISOString();
 }
 
-function projectFolder(db: Db): string | undefined {
+export function projectFolder(db: Db): string | undefined {
   const file = (db.prepare('PRAGMA database_list').get() as { file: string }).file;
   return file.length > 0 ? dirname(file) : undefined;
 }
 
-function rowOf(db: Db, manuscriptId: string): AlignmentRow | undefined {
+export function rowOf(db: Db, manuscriptId: string): AlignmentRow | undefined {
   return db
     .prepare(
       `SELECT id, manuscript_id, original_asset_id, offset_ms, revision
@@ -96,33 +135,37 @@ export function readSourceAlignment(db: Db, manuscriptId: string) {
     manuscript.assetId === ''
   )
     return null;
-  const units = timedUnits(db, manuscriptId).map(({ startMs, endMs }) => ({ startMs, endMs }));
-  const points = timedPoints(db, manuscriptId).map(({ timeMs }) => ({ timeMs }));
-  const { count: untimed } = db
-    .prepare(
-      'SELECT count(*) AS count FROM units JOIN layers ON layers.id = units.layer_id WHERE layers.manuscript_id = ? AND units.start_ms IS NULL',
-    )
-    .get(manuscriptId) as { count: number };
+  const units = alignmentUnits(db, manuscriptId);
+  const points = timedPoints(db, manuscriptId).map(({ id, timeMs }) => ({ id, timeMs }));
   return {
     ...viewOf(row, manuscript.assetId),
     units,
     points,
-    untimed,
     durationMs: targetDurationMs(db, manuscript.assetId),
   };
+}
+
+export function audioDurationMs(seconds: number): number {
+  const ms = seconds * 1000;
+  return Math.floor(ms + Number.EPSILON * Math.max(1, ms) * 2);
 }
 
 /** The same duration completion judges against; null when the target file cannot be checked right now. */
 function targetDurationMs(db: Db, assetId: string): number | null {
   try {
     const source = manuscriptSource(db, assetId);
-    return manuscriptAudioDuration(source.assetId, source.duration) * 1000;
+    return audioDurationMs(manuscriptAudioDuration(source.assetId, source.duration));
   } catch {
     return null;
   }
 }
 
-function requirePending(db: Db, manuscriptId: string, alignmentId: string, revision: number) {
+export function requirePending(
+  db: Db,
+  manuscriptId: string,
+  alignmentId: string,
+  revision: number,
+) {
   const current = getManuscript(db, manuscriptId);
   const row = rowOf(db, manuscriptId);
   if (!current || current.deletedAt !== null || current.assetId === null || !row)
@@ -130,6 +173,23 @@ function requirePending(db: Db, manuscriptId: string, alignmentId: string, revis
   if (row.id !== alignmentId || row.revision !== revision)
     throw new Error('source alignment revision is stale');
   return { current, row, alignment: viewOf(row, current.assetId) };
+}
+
+function alignmentUnits(db: Db, manuscriptId: string) {
+  return db
+    .prepare(
+      `SELECT units.id AS id, units.parent_unit_id AS parentId,
+              units.start_ms AS startMs, units.end_ms AS endMs
+       FROM units JOIN layers ON layers.id = units.layer_id
+       WHERE layers.manuscript_id = ?
+       ORDER BY units.id`,
+    )
+    .all(manuscriptId) as Array<{
+    id: string;
+    parentId: string | null;
+    startMs: number | null;
+    endMs: number | null;
+  }>;
 }
 
 function timedUnits(db: Db, manuscriptId: string) {
@@ -143,11 +203,11 @@ function timedUnits(db: Db, manuscriptId: string) {
     .all(manuscriptId) as Array<{ id: string; startMs: number; endMs: number }>;
 }
 
-function timedPoints(db: Db, manuscriptId: string) {
+export function timedPoints(db: Db, manuscriptId: string) {
   return db
     .prepare(
       `SELECT points.id AS id, points.layer_id AS layerId, points.time_ms AS timeMs,
-              points.label AS label, points.created_at AS createdAt
+              points.label AS label, points.created_at AS createdAt, points.updated_at AS updatedAt
        FROM points JOIN layers ON layers.id = points.layer_id
        WHERE layers.manuscript_id = ?
        ORDER BY points.id`,
@@ -158,12 +218,13 @@ function timedPoints(db: Db, manuscriptId: string) {
     timeMs: number;
     label: string;
     createdAt: string;
+    updatedAt: string;
   }>;
 }
 
-function writeTimes(
+export function writeTimes(
   db: Db,
-  units: Array<{ id: string; startMs: number; endMs: number }>,
+  units: Array<{ id: string; startMs: number; endMs: number; review?: 0 | 1 }>,
   points: Array<{
     id: string;
     layerId: string;
@@ -180,7 +241,14 @@ function writeTimes(
   const setUnit = db.prepare(
     'UPDATE units SET start_ms = ?, end_ms = ?, updated_at = ? WHERE id = ?',
   );
-  for (const unit of units) setUnit.run(unit.startMs, unit.endMs, now, unit.id);
+  const setUnitWithReview = db.prepare(
+    `UPDATE units SET start_ms = ?, end_ms = ?, source_range_review_required = ?, updated_at = ?
+     WHERE id = ?`,
+  );
+  for (const unit of units) {
+    if (unit.review === undefined) setUnit.run(unit.startMs, unit.endMs, now, unit.id);
+    else setUnitWithReview.run(unit.startMs, unit.endMs, unit.review, now, unit.id);
+  }
   const deletePoint = db.prepare('DELETE FROM points WHERE id = ?');
   for (const point of points) deletePoint.run(point.id);
   const insertPoint = db.prepare(
@@ -191,7 +259,7 @@ function writeTimes(
     insertPoint.run(point.id, point.layerId, point.timeMs, point.label, point.createdAt, now);
 }
 
-function bumpLifecycle(db: Db, manuscriptId: string, now: string): number {
+export function bumpLifecycle(db: Db, manuscriptId: string, now: string): number {
   db.prepare(
     `UPDATE manuscripts
      SET lifecycle_generation = lifecycle_generation + 1, updated_at = ?
@@ -339,184 +407,5 @@ export function cancelSourceAlignment(
     )
       throw new Error('manuscript source alignment readback failed');
     return { manuscript, alignmentId: row.id };
-  })();
-}
-
-function projected(
-  units: Array<{ id: string; startMs: number; endMs: number }>,
-  points: ReturnType<typeof timedPoints>,
-  offsetMs: number,
-  durationMs: number,
-) {
-  if (units.length + points.length === 0)
-    throw new Error('source alignment has no timed text to confirm');
-  const nextUnits = units.map((unit) => ({
-    ...unit,
-    startMs: addMs(unit.startMs, offsetMs),
-    endMs: addMs(unit.endMs, offsetMs),
-  }));
-  const nextPoints = points.map((point) => ({ ...point, timeMs: addMs(point.timeMs, offsetMs) }));
-  const outside =
-    nextUnits.some(
-      (unit) =>
-        unit.startMs < 0 || unit.endMs - durationMs > Number.EPSILON * Math.max(1, durationMs) * 2,
-    ) ||
-    nextPoints.some(
-      (point) =>
-        point.timeMs < 0 ||
-        point.timeMs - durationMs > Number.EPSILON * Math.max(1, durationMs) * 2,
-    );
-  if (outside) throw new Error('source alignment completion needs a range decision');
-  return { units: nextUnits, points: nextPoints };
-}
-
-export function completeSourceAlignment(
-  db: Db,
-  input: { manuscriptId: string; alignmentId: string; expectedRevision: number },
-  folder?: string,
-): { manuscript: Manuscript; undo: SourceAlignmentCompleteUndo } {
-  assertInteractions();
-  return db.transaction(() => {
-    const { current, row, alignment } = requirePending(
-      db,
-      input.manuscriptId,
-      input.alignmentId,
-      input.expectedRevision,
-    );
-    if (
-      db
-        .prepare(
-          `SELECT 1 FROM unit_time_drafts d
-           JOIN units u ON u.id = d.unit_id
-           JOIN layers l ON l.id = u.layer_id
-           WHERE l.manuscript_id = ? LIMIT 1`,
-        )
-        .get(input.manuscriptId) !== undefined
-    )
-      throw new Error('manuscript has a time draft');
-    const source = manuscriptSource(db, current.assetId!, folder);
-    const units = timedUnits(db, input.manuscriptId);
-    const points = timedPoints(db, input.manuscriptId);
-    const next = projected(
-      units,
-      points,
-      row.offset_ms,
-      manuscriptAudioDuration(source.assetId, source.duration) * 1000,
-    );
-    const now = stamp();
-    writeTimes(db, next.units, next.points, now);
-    db.prepare('DELETE FROM manuscript_source_alignments WHERE id = ?').run(row.id);
-    const lifecycleGeneration = bumpLifecycle(db, input.manuscriptId, now);
-    const manuscript = getManuscript(db, input.manuscriptId);
-    if (
-      !manuscript ||
-      manuscript.assetId !== alignment.targetAssetId ||
-      rowOf(db, input.manuscriptId) !== undefined ||
-      JSON.stringify(timedUnits(db, input.manuscriptId)) !== JSON.stringify(next.units)
-    )
-      throw new Error('manuscript source alignment readback failed');
-    return {
-      manuscript,
-      undo: {
-        alignmentId: alignment.id,
-        manuscriptId: alignment.manuscriptId,
-        originalAssetId: alignment.originalAssetId,
-        targetAssetId: alignment.targetAssetId,
-        offsetMs: alignment.offsetMs,
-        lifecycleGeneration,
-        units,
-        points: points.map((point) => ({ id: point.id, timeMs: point.timeMs })),
-      },
-    };
-  })();
-}
-
-function livePoints(db: Db, manuscriptId: string) {
-  return timedPoints(db, manuscriptId).map((point) => ({ id: point.id, timeMs: point.timeMs }));
-}
-
-export function undoCompletedSourceAlignment(db: Db, undo: SourceAlignmentCompleteUndo): void {
-  db.transaction(() => {
-    const current = getManuscript(db, undo.manuscriptId);
-    if (
-      !current ||
-      current.deletedAt !== null ||
-      current.assetId !== undo.targetAssetId ||
-      current.lifecycleGeneration !== undo.lifecycleGeneration ||
-      rowOf(db, undo.manuscriptId) !== undefined
-    )
-      throw new Error('source alignment undo is stale');
-    const units = timedUnits(db, undo.manuscriptId);
-    const points = livePoints(db, undo.manuscriptId);
-    const expectedUnits = undo.units.map((unit) => ({
-      ...unit,
-      startMs: addMs(unit.startMs, undo.offsetMs),
-      endMs: addMs(unit.endMs, undo.offsetMs),
-    }));
-    const expectedPoints = undo.points.map((point) => ({
-      id: point.id,
-      timeMs: addMs(point.timeMs, undo.offsetMs),
-    }));
-    if (
-      JSON.stringify(units) !== JSON.stringify(expectedUnits) ||
-      JSON.stringify(points) !== JSON.stringify(expectedPoints)
-    )
-      throw new Error('source alignment undo is stale');
-    const now = stamp();
-    const storedPoints = timedPoints(db, undo.manuscriptId);
-    const priorPoints = undo.points.map((point) => {
-      const stored = storedPoints.find((row) => row.id === point.id);
-      if (!stored) throw new Error('source alignment undo is stale');
-      return { ...stored, timeMs: point.timeMs };
-    });
-    if (undo.originalAssetId !== null) {
-      const source = manuscriptSource(db, undo.originalAssetId, projectFolder(db));
-      projected(
-        undo.units,
-        priorPoints,
-        0,
-        manuscriptAudioDuration(source.assetId, source.duration) * 1000,
-      );
-    }
-    writeTimes(db, undo.units, priorPoints, now);
-    db.prepare(
-      `UPDATE manuscripts SET asset_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ?
-       WHERE id = ?`,
-    ).run(undo.originalAssetId, now, undo.manuscriptId);
-    const manuscript = getManuscript(db, undo.manuscriptId);
-    if (!manuscript || manuscript.assetId !== undo.originalAssetId)
-      throw new Error('source alignment undo readback failed');
-  })();
-}
-
-export function redoCompletedSourceAlignment(db: Db, undo: SourceAlignmentCompleteUndo): void {
-  db.transaction(() => {
-    const current = getManuscript(db, undo.manuscriptId);
-    if (
-      !current ||
-      current.deletedAt !== null ||
-      current.assetId !== undo.originalAssetId ||
-      rowOf(db, undo.manuscriptId) !== undefined ||
-      JSON.stringify(timedUnits(db, undo.manuscriptId)) !== JSON.stringify(undo.units) ||
-      JSON.stringify(livePoints(db, undo.manuscriptId)) !== JSON.stringify(undo.points)
-    )
-      throw new Error('source alignment redo is stale');
-    const source = manuscriptSource(db, undo.targetAssetId, projectFolder(db));
-    const points = timedPoints(db, undo.manuscriptId);
-    const next = projected(
-      undo.units,
-      points,
-      undo.offsetMs,
-      manuscriptAudioDuration(source.assetId, source.duration) * 1000,
-    );
-    const now = stamp();
-    writeTimes(db, next.units, next.points, now);
-    db.prepare(
-      `UPDATE manuscripts SET asset_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ?
-       WHERE id = ?`,
-    ).run(undo.targetAssetId, now, undo.manuscriptId);
-    const manuscript = getManuscript(db, undo.manuscriptId);
-    if (!manuscript || manuscript.assetId !== undo.targetAssetId)
-      throw new Error('source alignment redo readback failed');
   })();
 }

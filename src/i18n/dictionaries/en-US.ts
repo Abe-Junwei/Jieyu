@@ -749,6 +749,44 @@ export const enUSDictionary = {
   'app.desktopTranscription.sourceAlignment.started': 'Pending alignment started.',
   'app.desktopTranscription.sourceAlignment.willAlign':
     'Confirm to start pending alignment. You can drag the whole manuscript in the workspace.',
+  'app.desktopTranscription.sourceAlignment.confirmTitle': 'Confirm alignment completion',
+  'app.desktopTranscription.sourceAlignment.backupCancel': 'Cancel backup',
+  'app.desktopTranscription.sourceAlignment.confirmNewAudio': 'New audio: {name}',
+  'app.desktopTranscription.sourceAlignment.confirmSummary': 'Range changes on completion',
+  'app.desktopTranscription.sourceAlignment.confirmKept': 'Keep {count} timed segment(s)',
+  'app.desktopTranscription.sourceAlignment.confirmCrossing':
+    'Trim and mark {count} crossing segment(s) for range review',
+  'app.desktopTranscription.sourceAlignment.confirmDelete':
+    'Delete {count} out-of-range item(s) (including dependent subtrees and points)',
+  'app.desktopTranscription.sourceAlignment.confirmUntimed': 'Keep {count} untimed text item(s)',
+  'app.desktopTranscription.sourceAlignment.confirmParentChild':
+    'Parent-child rules apply: deleted parents remove their subtrees, and independently timed descendants are clipped to their parent interval.',
+  'app.desktopTranscription.sourceAlignment.confirmUntimedExclude':
+    'Exclude untimed text (checked items will be deleted on completion)',
+  'app.desktopTranscription.sourceAlignment.confirmBackupNotice':
+    'This completion deletes items. A full project backup will be created before committing. Deletion can only be undone in this session.',
+  'app.desktopTranscription.sourceAlignment.confirmNoDeleteNotice':
+    'No items will be deleted; no pre-deletion backup is required.',
+  'app.desktopTranscription.sourceAlignment.confirmStale':
+    'Preview is out of date. Review the latest summary before confirming.',
+  'app.desktopTranscription.sourceAlignment.confirmAction': 'Confirm completion',
+  'app.desktopTranscription.sourceAlignment.confirmBack': 'Back to alignment',
+  'app.desktopTranscription.sourceAlignment.backupTitle': 'Creating pre-deletion backup',
+  'app.desktopTranscription.sourceAlignment.backupRunning':
+    'Backing up project database and media files…',
+  'app.desktopTranscription.sourceAlignment.backupFailedTitle': 'Pre-deletion backup failed',
+  'app.desktopTranscription.sourceAlignment.backupFailedBody':
+    'Could not create a full backup before deleting. The project remains in pending alignment.',
+  'app.desktopTranscription.sourceAlignment.waiveContinue': 'Continue deleting without backup',
+  'app.desktopTranscription.sourceAlignment.completedVerified':
+    'Alignment completed with a verified pre-deletion backup.',
+  'app.desktopTranscription.sourceAlignment.completedWaived':
+    'Alignment completed without a pre-deletion backup.',
+  'app.desktopTranscription.sourceAlignment.completedNoDelete': 'Alignment completed.',
+  'app.desktopTranscription.sourceAlignment.rangeReviewRequired': 'Range review needed',
+  'app.desktopTranscription.sourceAlignment.clearRangeReview': 'Mark range review complete',
+  'app.desktopTranscription.sourceAlignment.clearRangeReviewFailed':
+    'Could not clear range review mark',
   'app.desktopTranscription.commandRefreshFailed':
     'The change was saved, but the view could not refresh. Reopen the transcript to see it.',
   'app.desktopTranscription.splitPoint': 'Cut position (leave blank to keep all text on the left)',
@@ -1342,6 +1380,7 @@ export const enUSDictionary = {
   'app.desktopRead.conversationFailed': 'This conversation was not written',
   'app.desktopRead.reminderBackups':
     'Removal deletes only what is in the current project. Existing backups stay',
+  'app.desktopRead.backupPreOpTitle': 'Pre-deletion backups (source alignment)',
   'app.desktopRead.backupTitle': 'Daily backups',
   'app.desktopRead.backupEmpty': 'No daily backups yet',
   'app.desktopRead.backupRestore': 'Restore as a copy',

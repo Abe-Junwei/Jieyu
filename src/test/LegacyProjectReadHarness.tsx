@@ -246,6 +246,8 @@ export function DesktopProjectReadPage() {
           sessionId={read.sessionId}
           listDailyBackups={host.listDailyBackups}
           restoreDailyBackup={host.restoreDailyBackup}
+          listSourceAlignmentBackups={host.listSourceAlignmentBackups}
+          restoreSourceAlignmentBackup={host.restoreSourceAlignmentBackup}
           openRestoredBackup={host.openRestoredBackup}
           beforeOpen={(proceed) => draft.leave(proceed)}
           onOpened={(sessionId) => read.adoptOpenedSession(sessionId)}
