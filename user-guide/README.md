@@ -42,17 +42,17 @@ npm run docs:preview
 
 2026-10-24 查询仓库 API：`has_pages=false`。本目录和工作流**不会**替你打开 Pages。没有仓库管理权限的 token 也改不了这个开关。
 
-发布靠 [`.github/workflows/user-guide-pages.yml`](../.github/workflows/user-guide-pages.yml)：
+发布靠 [`.github/workflows/user-guide-deploy.yml`](../.github/workflows/user-guide-deploy.yml)，拉取请求的构建检查在 [`.github/workflows/user-guide-pages.yml`](../.github/workflows/user-guide-pages.yml)：
 
-- 拉取请求里会构建，用来确认 VitePress 能编过。
-- 推到 `main`，或在 `main` 上手动运行该工作流时，才会部署。
+- 拉取请求里只构建，用来确认 VitePress 能编过。
+- 推到 `main`，或在 `main` 上手动运行部署工作流时，才会部署。
 - 在 Pages 仍关闭时，部署作业会失败。构建作业不依赖 Pages 开关（故意没用 `actions/configure-pages`，那个动作在 Pages 未配置时会直接失败）。
 
 ### 打开 Pages
 
 1. 打开 <https://github.com/Abe-Junwei/Jieyu/settings/pages>。
 2. **Build and deployment → Source** 选 **GitHub Actions**（不要选 Deploy from a branch）。
-3. 保存后，等 `main` 上的 `user-guide-pages` 工作流成功，或在 Actions 里手动重跑它。
+3. 保存后，等 `main` 上的 `user-guide-deploy` 工作流成功，或在 Actions 里手动重跑它。
 4. 预期地址：<https://abe-junwei.github.io/Jieyu/>。
 5. 若设置页给出的 URL 路径或大小写不同，把 `.vitepress/config.mjs` 里的 `pagesBase` 改成该路径（前后都要有 `/`），再构建部署。
 
