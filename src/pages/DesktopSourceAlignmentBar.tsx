@@ -46,17 +46,38 @@ export function DesktopSourceAlignmentBar({
   const [endChecked, setEndChecked] = useState(false);
   const timed = diagnosis?.timed;
   useEffect(() => setEndChecked(false), [offsetMs, timed]);
-  const chips: Array<{ tone: string; label: string }> = [];
+  const chips: Array<{
+    tone: 'ok' | 'danger' | 'warn' | 'neutral';
+    label: string;
+    className: string;
+  }> = [];
   if (diagnosis) {
     const label = (key: 'fits' | 'outside' | 'crossing' | 'untimed', count?: number) =>
       `${t(locale, `app.desktopTranscription.sourceAlignment.${key}`)}${count === undefined ? '' : ` ${count}`}`;
-    if (diagnosis.fits) chips.push({ tone: 'ok', label: label('fits') });
+    if (diagnosis.fits)
+      chips.push({
+        tone: 'ok',
+        label: label('fits'),
+        className: 'desktop-tx-source-align__chip desktop-tx-source-align__chip--ok',
+      });
     if (diagnosis.outside > 0)
-      chips.push({ tone: 'danger', label: label('outside', diagnosis.outside) });
+      chips.push({
+        tone: 'danger',
+        label: label('outside', diagnosis.outside),
+        className: 'desktop-tx-source-align__chip desktop-tx-source-align__chip--danger',
+      });
     if (diagnosis.crossing > 0)
-      chips.push({ tone: 'warn', label: label('crossing', diagnosis.crossing) });
+      chips.push({
+        tone: 'warn',
+        label: label('crossing', diagnosis.crossing),
+        className: 'desktop-tx-source-align__chip desktop-tx-source-align__chip--warn',
+      });
     if (diagnosis.untimed > 0)
-      chips.push({ tone: 'neutral', label: label('untimed', diagnosis.untimed) });
+      chips.push({
+        tone: 'neutral',
+        label: label('untimed', diagnosis.untimed),
+        className: 'desktop-tx-source-align__chip',
+      });
   }
   return (
     <div
@@ -71,7 +92,7 @@ export function DesktopSourceAlignmentBar({
       {chips.map((chip) => (
         <span
           key={chip.tone}
-          className={`desktop-tx-source-align__chip desktop-tx-source-align__chip--${chip.tone}`}
+          className={chip.className}
           data-testid={`source-alignment-chip-${chip.tone}`}
         >
           {chip.label}

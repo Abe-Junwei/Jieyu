@@ -417,14 +417,6 @@
   cursor: pointer;
 }
 
-.desktop-tx-source-align__summary {
-  margin: 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .desktop-tx-source-align__danger {
   margin: 0;
   padding: 10px 12px;
