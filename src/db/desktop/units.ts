@@ -19,7 +19,7 @@ import {
   clearAnalysisProjection,
   detachAnalysisAssociations,
   insertReviewSnapshot,
-  nodeIdsOf,
+  analysisGraphNodeIds,
   readAnalysisMaterial,
   type AnalysisAssociationLink,
   type AnalysisAssociationNote,
@@ -27,7 +27,7 @@ import {
 import { assertStoredCustomFields, writeUnitFieldValues } from './customFields';
 import {
   carryUnitTextDraft,
-  claimTextSave,
+  claimTextSaveReceipt,
   finishTextSave,
   textSaveDigest,
   readUnitTextDraft,
@@ -455,7 +455,7 @@ export function updateUnitText(
   let remembered: UnitTextUndo | null = null;
   const write = db.transaction(() => {
     if (input.operationId !== undefined && digest !== null) {
-      if (claimTextSave(db, input.operationId, digest) === 'replay') {
+      if (claimTextSaveReceipt(db, input.operationId, digest) === 'replay') {
         const current = readStoredUnit(db, input.unitId, context.textLayerId);
         if (!current) throw new Error('unit is missing');
         return current;
@@ -559,7 +559,7 @@ export function updateUnitText(
          WHERE id = ?`,
       ).run(now, input.unitId);
       clearAnalysisProjection(db, input.unitId);
-      detachAnalysisAssociations(db, input.unitId, nodeIdsOf(material.graph), now);
+      detachAnalysisAssociations(db, input.unitId, analysisGraphNodeIds(material.graph), now);
     } else {
       db.prepare('UPDATE units SET updated_at = ? WHERE id = ?').run(now, input.unitId);
     }

@@ -14,7 +14,7 @@ import type {
 } from './useDesktopTranscriptionSelectionController';
 import type { useDesktopTranscriptionOralController } from './useDesktopTranscriptionOralController';
 import type { useDesktopTranscriptionLaneController } from './useDesktopTranscriptionLaneController';
-import type { useTranscriptionTiming } from './DesktopTranscriptionAssignTimeDialog';
+import type { useDesktopTranscriptionTiming } from './DesktopTranscriptionAssignTimeDialog';
 import type {
   useDesktopTranscriptionMediaController,
   DesktopPlaybackUnit,
@@ -31,7 +31,7 @@ export function useDesktopWorkspaceSidePane(input: {
   selection: ReturnType<typeof useDesktopTranscriptionSelectionController>;
   oral: ReturnType<typeof useDesktopTranscriptionOralController>;
   laneChrome: ReturnType<typeof useDesktopTranscriptionLaneController>;
-  timing: ReturnType<typeof useTranscriptionTiming>;
+  timing: ReturnType<typeof useDesktopTranscriptionTiming>;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
   filter: ReturnType<typeof useDesktopSegmentFilterController>;
   visible: ReturnType<ReturnType<typeof useDesktopSegmentFilterController>['project']>;

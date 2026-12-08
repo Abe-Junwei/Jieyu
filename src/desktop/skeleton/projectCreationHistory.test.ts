@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ProjectCreation } from './projectCreation';
-import { CreationFiles, identity } from './projectCreationFiles';
+import { CreationFiles, fileDeviceInode } from './projectCreationFiles';
 import { CreationHistory } from './projectCreationHistory';
 import { openProject } from '../../db/desktop/openProject';
 
@@ -23,7 +23,7 @@ function fixture() {
   const files = new CreationFiles(profile);
   const history = new CreationHistory(files);
   const generation = history.prepare();
-  const authority = { parent, identity: identity(parent), generation };
+  const authority = { parent, identity: fileDeviceInode(parent), generation };
   const input = {
     operationId: randomUUID(),
     projectId: randomUUID(),

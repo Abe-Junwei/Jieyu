@@ -8,9 +8,9 @@ it('keeps both visited locators across active-session changes and updates titles
     displayTitle: { und: 'Field notes' },
     lastOpenedAt: '2026-12-05T00:00:00Z',
   };
-  state.rememberOpenedProject(original);
+  state.trackOpenedProjectSession(original);
   state.rememberOpenProjectSession('a');
-  state.rememberOpenedProject({
+  state.trackOpenedProjectSession({
     ...original,
     absolutePath: '/downloads/copy',
     restoredFrom: original.absolutePath,
@@ -20,7 +20,7 @@ it('keeps both visited locators across active-session changes and updates titles
     '/field/original',
     '/downloads/copy',
   ]);
-  state.rememberOpenedProject({
+  state.trackOpenedProjectSession({
     ...original,
     absolutePath: '/downloads/copy',
     displayTitle: { und: 'Renamed copy' },

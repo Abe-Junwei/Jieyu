@@ -12,8 +12,8 @@ import { PROJECT_LOCK_NAME } from './projectLock';
 import {
   CreationFiles,
   existsEntry,
-  regular,
-  identity,
+  assertRegularFile,
+  fileDeviceInode,
   syncPath,
   errorCode,
   type CreationAuthority,
@@ -91,12 +91,12 @@ export class ProjectCreation {
         !fs.lstatSync(loc.folder).isDirectory() ||
         fs.lstatSync(loc.folder).isSymbolicLink() ||
         record.directoryIdentity === null ||
-        identity(loc.folder) !== record.directoryIdentity
+        fileDeviceInode(loc.folder) !== record.directoryIdentity
       )
         return { state: 'unknown' };
       const marker = existsEntry(loc.marker);
       if (marker) {
-        regular(loc.marker);
+        assertRegularFile(loc.marker);
         const saved = JSON.parse(fs.readFileSync(loc.marker, 'utf8')) as Record<string, unknown>;
         if (
           saved.operationId !== input.operationId ||
@@ -106,13 +106,13 @@ export class ProjectCreation {
           return { state: 'unknown' };
       } else if (!record.published || !existsEntry(loc.final)) return { state: 'unknown' };
       if (existsEntry(loc.final)) {
-        const stat = regular(loc.final);
+        const stat = assertRegularFile(loc.final);
         const probe = inspectCreationDatabase(loc.final, this.files.root, record);
         if (probe.state !== 'committed') return { state: 'unknown' };
         const alias = existsEntry(loc.stage);
         if (alias) {
-          regular(loc.stage);
-          if (identity(loc.stage) !== identity(loc.final) || stat.nlink !== 2)
+          assertRegularFile(loc.stage);
+          if (fileDeviceInode(loc.stage) !== fileDeviceInode(loc.final) || stat.nlink !== 2)
             return { state: 'unknown' };
         } else if (stat.nlink !== 1) return { state: 'unknown' };
         return {
@@ -130,7 +130,7 @@ export class ProjectCreation {
       if (fs.readdirSync(loc.folder).some((name) => !allowed.has(name)))
         return { state: 'unknown' };
       if (!existsEntry(loc.stage)) return { state: 'incomplete' };
-      if (regular(loc.stage).nlink !== 1) return { state: 'unknown' };
+      if (assertRegularFile(loc.stage).nlink !== 1) return { state: 'unknown' };
       const probe = inspectCreationDatabase(loc.stage, this.files.root, record);
       return probe.state === 'committed'
         ? {
@@ -186,7 +186,7 @@ export class ProjectCreation {
           true,
         );
         this.hooks.checkpoint?.('marker');
-        record.directoryIdentity = identity(loc.folder);
+        record.directoryIdentity = fileDeviceInode(loc.folder);
         this.files.save(loc.intent, record);
       }
       this.hooks.checkpoint?.('owner');
@@ -206,7 +206,7 @@ export class ProjectCreation {
         if (checked.state === 'incomplete')
           prepareCreationDatabase(loc.stage, this.files.root, record, this.hooks.checkpoint);
         this.hooks.checkpoint?.('committed');
-        const stageIdentity = identity(loc.stage);
+        const stageIdentity = fileDeviceInode(loc.stage);
         record.publicationAttempted = true;
         record.publicationAttemptId = randomUUID();
         delete record.publicationFailure;
@@ -218,9 +218,9 @@ export class ProjectCreation {
           if (
             DEFINITE.includes(errorCode(error)) &&
             !existsEntry(loc.final) &&
-            identity(loc.folder) === record.directoryIdentity &&
-            regular(loc.stage).nlink === 1 &&
-            identity(loc.stage) === stageIdentity
+            fileDeviceInode(loc.folder) === record.directoryIdentity &&
+            assertRegularFile(loc.stage).nlink === 1 &&
+            fileDeviceInode(loc.stage) === stageIdentity
           ) {
             record.publicationAttempted = false;
             record.publicationFailure = {
@@ -244,10 +244,10 @@ export class ProjectCreation {
     const loc = this.files.locations(record.input);
     const probe = inspectCreationDatabase(loc.final, this.files.root, record);
     if (probe.state !== 'committed') throw new Error('creation publication is unverified');
-    const final = regular(loc.final);
+    const final = assertRegularFile(loc.final);
     if (existsEntry(loc.stage)) {
-      regular(loc.stage);
-      if (identity(loc.stage) !== identity(loc.final) || final.nlink !== 2)
+      assertRegularFile(loc.stage);
+      if (fileDeviceInode(loc.stage) !== fileDeviceInode(loc.final) || final.nlink !== 2)
         throw new Error('creation alias is unverified');
       fs.unlinkSync(loc.stage);
       syncPath(loc.folder);
@@ -276,7 +276,7 @@ export class ProjectCreation {
         this.files.projectLocked(record, () => {
           for (const file of [loc.stage, `${loc.stage}-journal`])
             if (existsEntry(file)) {
-              regular(file);
+              assertRegularFile(file);
               fs.unlinkSync(file);
             }
         });

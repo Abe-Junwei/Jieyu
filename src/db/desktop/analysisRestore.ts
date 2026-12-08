@@ -17,7 +17,7 @@ import {
   insertAnalysisCandidate,
   insertReviewSnapshot,
   markSuggestionAccepted,
-  nodeIdsOf,
+  analysisGraphNodeIds,
   readAnalysisMaterial,
   rejectOtherPendingSuggestions,
   requireCurrentCandidateLifecycle,
@@ -227,7 +227,9 @@ export function acceptAnalysis(
     detachAnalysisAssociations(
       db,
       material.unitId,
-      nodeIdsOf(material.graph).filter((id) => !new Set(nodeIdsOf(written.graph)).has(id)),
+      analysisGraphNodeIds(material.graph).filter(
+        (id) => !new Set(analysisGraphNodeIds(written.graph)).has(id),
+      ),
       new Date().toISOString(),
     );
     markSuggestionAccepted(db, candidate.id);
@@ -255,7 +257,7 @@ export function restoreAnalysis(
     assertCredentials(material, input.expected);
     if (material.graph !== null) insertReviewSnapshot(db, material);
     const now = new Date().toISOString();
-    detachAnalysisAssociations(db, material.unitId, nodeIdsOf(material.graph), now);
+    detachAnalysisAssociations(db, material.unitId, analysisGraphNodeIds(material.graph), now);
     const written = writeGraph(
       db,
       material,
@@ -268,7 +270,7 @@ export function restoreAnalysis(
       ),
       true,
     );
-    reattach(db, candidate, nodeIdsOf(written.graph), now);
+    reattach(db, candidate, analysisGraphNodeIds(written.graph), now);
     return written;
   });
   return write();
@@ -352,7 +354,7 @@ export function undoUnitText(db: SqliteDatabase, undo: UnitTextUndo, afterText?:
           notes: undo.prior.notes,
           createdAt: now,
         },
-        nodeIdsOf(written.graph),
+        analysisGraphNodeIds(written.graph),
         now,
       );
     } else {
@@ -717,7 +719,7 @@ function unitTextStillAfter(
       return false;
     }
   }
-  for (const nodeId of nodeIdsOf(undo.prior.graph)) {
+  for (const nodeId of analysisGraphNodeIds(undo.prior.graph)) {
     const active = db
       .prepare(
         `SELECT COUNT(*) AS n FROM token_lexeme_links

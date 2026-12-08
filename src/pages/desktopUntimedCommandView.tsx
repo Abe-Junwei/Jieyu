@@ -1,7 +1,7 @@
 import { IconTipButton } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
-import { DesktopTranscriptionDocumentActions } from './DesktopTranscriptionDocumentMenu';
+import { DesktopTranscriptionDocumentActions } from './DesktopTranscriptionDocumentActions';
 import { featureFlags } from '../ai/config/featureFlags';
 import { t, type Locale } from '../i18n';
 import { DesktopUntimedPasteDialog } from './DesktopUntimedPasteDialog';

@@ -29,7 +29,7 @@ import {
   clearAnalysisProjection,
   detachAnalysisAssociations,
   insertReviewSnapshot,
-  nodeIdsOf,
+  analysisGraphNodeIds,
   readAnalysisMaterial,
 } from './analysisCandidates';
 import { missingFields } from './customFields';
@@ -937,7 +937,7 @@ function capturedMaterial(
 function analysisTargets(
   db: SqliteDatabase,
   unitId: string,
-  graph: Parameters<typeof nodeIdsOf>[0],
+  graph: Parameters<typeof analysisGraphNodeIds>[0],
   json: string,
 ): string[] {
   const tokenIds = (
@@ -955,7 +955,7 @@ function analysisTargets(
         ).map((row) => row.id);
   return [
     ...new Set([
-      ...(graph ? nodeIdsOf(graph) : nodeIdsFromJson(json)),
+      ...(graph ? analysisGraphNodeIds(graph) : nodeIdsFromJson(json)),
       ...tokenIds,
       ...morphemeIds,
     ]),

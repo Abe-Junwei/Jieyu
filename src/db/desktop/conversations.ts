@@ -108,7 +108,7 @@ function archivedOf(value: number | null): boolean | null {
   throw new Error('conversation archived is invalid');
 }
 
-export function revisionsOf(json: string): ConversationFieldRevisions {
+function revisionsOf(json: string): ConversationFieldRevisions {
   const parsed: unknown = JSON.parse(json);
   if (typeof parsed !== 'object' || parsed === null) {
     throw new Error('conversation revisions are invalid');

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
+import { DesktopUntimedPendingGroups } from './DesktopUntimedPendingGroups';
 import { caretFrom } from './desktopTranscriptionSplitContext';
 import { groupUntimedUnits } from './desktopUntimedGroups';
 import type { LayerCardRef } from './DesktopTranscriptionLayerRows';
@@ -32,7 +32,7 @@ it('shows one assignment action and preserves the host index and related text dr
     const [draft, setDraft] = useState<{ unitId: string; text: string } | null>(null);
     return (
       <>
-        <DesktopUntimedGroups
+        <DesktopUntimedPendingGroups
           locale="en-US"
           layerId="host"
           metadata={{

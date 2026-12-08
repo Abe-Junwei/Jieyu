@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { ToastProvider } from '../contexts/ToastContext';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { readOpenedProjects, rememberOpenedProject } from '../desktop/openProjectSession';
+import { readOpenedProjects, trackOpenedProjectSession } from '../desktop/openProjectSession';
 import { RecentProjectsStore, type RecentProject } from '../desktop/skeleton/recentProjects';
 import { MemoryRouter } from 'react-router-dom';
 import { DesktopDashboardProjects } from './DesktopDashboardProjects';
@@ -104,7 +104,7 @@ it('confirms local removal, reads back the empty list and preserves project byte
 it('shows startup failure, relocates through the row action and refreshes the persisted path', async () => {
   const moved = path.join(root, 'moved');
   await fs.rename(entry.absolutePath, moved);
-  rememberOpenedProject(entry);
+  trackOpenedProjectSession(entry);
   show(
     host({
       restoreStartupProject: async () => ({

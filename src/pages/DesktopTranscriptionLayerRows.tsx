@@ -6,7 +6,7 @@ import type { AlignmentDraft } from './desktopUntimedGroups';
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
 import { DesktopRetainedPoints } from './DesktopRetainedPoints';
 import { groupUntimedUnits } from './desktopUntimedGroups';
-import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
+import { DesktopUntimedPendingGroups } from './DesktopUntimedPendingGroups';
 import type { ComponentProps } from 'react';
 import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
@@ -300,7 +300,7 @@ export function DesktopTranscriptionLayerRows(props: {
     const paintedHeight = pointLane ? (layer.laneHeight ?? 36) : layer.laneHeight;
     if (groups.length)
       pendingBodies.push(
-        <DesktopUntimedGroups
+        <DesktopUntimedPendingGroups
           metadata={props.lanes?.metadata}
           speakerName={props.lanes?.nameOf}
           key={layer.id}

@@ -160,7 +160,7 @@ interface TimeDraftRow {
   updated_at: string;
 }
 
-export interface TextDraftRow {
+export interface RemovedUnitTextDraftRow {
   layer_id: string;
   raw_input: string;
   base_body: string;
@@ -169,7 +169,7 @@ export interface TextDraftRow {
 }
 
 export interface RemovedUnit {
-  textDrafts?: TextDraftRow[];
+  textDrafts?: RemovedUnitTextDraftRow[];
   unit: UnitRow;
   texts: TextRow[];
   audios: StoredTextAudio[];
@@ -223,7 +223,11 @@ export function readRemovedUnit(
       .all(unitId) as TokenRow[],
     morphemes: morphemeIds.length === 0 ? [] : morphemesOf(db, tokenIds),
     notes: notesOf(db, unitId),
-    links: linksOf(db, [...tokenIds, ...morphemeIds, ...nodeIdsOf(unit.analysis_graph_json)]),
+    links: linksOf(db, [
+      ...tokenIds,
+      ...morphemeIds,
+      ...parseAnalysisGraphNodeIds(unit.analysis_graph_json),
+    ]),
     candidates: db
       .prepare(
         `SELECT id, kind, status, graph_json, graph_fingerprint, manuscript_generation,
@@ -262,13 +266,16 @@ export function readRemovedUnit(
   };
 }
 
-export function readRemovedTextDrafts(db: SqliteDatabase, unitId: string): TextDraftRow[] {
+export function readRemovedTextDrafts(
+  db: SqliteDatabase,
+  unitId: string,
+): RemovedUnitTextDraftRow[] {
   return db
     .prepare(
       `SELECT layer_id, raw_input, base_body, provenance_json, updated_at
     FROM unit_text_drafts WHERE unit_id = ? ORDER BY layer_id`,
     )
-    .all(unitId) as TextDraftRow[];
+    .all(unitId) as RemovedUnitTextDraftRow[];
 }
 
 export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): void {
@@ -481,7 +488,11 @@ export function deleteUnitTree(db: SqliteDatabase, unitId: string): void {
   const noteIds = idsOf(db, 'SELECT id FROM notes WHERE unit_id = ?', unitId);
   const graph = db.prepare('SELECT analysis_graph_json FROM units WHERE id = ?').get(unitId) as
     { analysis_graph_json: string | null } | undefined;
-  const targets = [...tokenIds, ...morphemeIds, ...nodeIdsOf(graph?.analysis_graph_json ?? null)];
+  const targets = [
+    ...tokenIds,
+    ...morphemeIds,
+    ...parseAnalysisGraphNodeIds(graph?.analysis_graph_json ?? null),
+  ];
   for (const targetId of targets) {
     db.prepare('DELETE FROM token_lexeme_links WHERE target_id = ?').run(targetId);
   }
@@ -566,7 +577,7 @@ function fieldsOf(
   return [unit, ...notes].flatMap((pair) => select.all(...pair) as FieldRow[]);
 }
 
-export function nodeIdsOf(json: string | null): string[] {
+export function parseAnalysisGraphNodeIds(json: string | null): string[] {
   if (json === null) return [];
   const parsed = JSON.parse(json) as { nodes?: { id?: unknown }[] };
   if (!Array.isArray(parsed.nodes)) return [];

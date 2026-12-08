@@ -34,7 +34,7 @@ export interface DraftStore {
 }
 
 /** One in-flight save. A later caller waits for it instead of starting a second write. */
-export function claimTextSave(
+export function coalesceInFlightTextSave(
   flight: { current: Promise<boolean> | null },
   alreadyHeld: boolean,
   run: () => Promise<boolean>,

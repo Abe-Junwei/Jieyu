@@ -20,7 +20,7 @@ import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaControll
 import type { LayerCardRef, LayerRowLayer } from './DesktopTranscriptionLayerRows';
 
 /** One structural queue per time owner; associated content stays with its host unit. */
-export function DesktopUntimedGroups(props: {
+export function DesktopUntimedPendingGroups(props: {
   locale: Locale;
   metadata?: TranscriptionMetadata | undefined;
   speakerName?: ((id: string | null) => string) | undefined;

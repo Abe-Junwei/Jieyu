@@ -21,7 +21,7 @@ import {
   textPlan,
   writeTextRowMaps,
   writeTexts,
-  type TextDraftRow,
+  type UnitMergeTextDraftRow,
 } from './unitMergeTexts';
 import {
   mergedFields,
@@ -97,7 +97,7 @@ export interface UnitMergeUndo {
   fingerprint: string;
   children: { id: string; parentId: string }[];
   clearedTimes?: DescendantTime[];
-  drafts: TextDraftRow[];
+  drafts: UnitMergeTextDraftRow[];
   refs: MovedRef[];
   saveReceipts: SaveReceiptRow[];
   textLayerId?: string;
@@ -736,13 +736,13 @@ function readSeparator(db: SqliteDatabase): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-function draftsOf(db: SqliteDatabase, ...ids: string[]): TextDraftRow[] {
+function draftsOf(db: SqliteDatabase, ...ids: string[]): UnitMergeTextDraftRow[] {
   return db
     .prepare(
       `SELECT unit_id, layer_id, raw_input, base_body, provenance_json, updated_at
        FROM unit_text_drafts WHERE unit_id IN (${ids.map(() => '?').join(',')}) ORDER BY unit_id, layer_id`,
     )
-    .all(...ids) as TextDraftRow[];
+    .all(...ids) as UnitMergeTextDraftRow[];
 }
 
 function receiptsOf(db: SqliteDatabase, ...ids: string[]): SaveReceiptRow[] {

@@ -37,7 +37,7 @@ export function subscribeOpenedProjects(listener: () => void): () => void {
     projectListeners.delete(listener);
   };
 }
-export function rememberOpenedProject(entry: OpenedProject): void {
+export function trackOpenedProjectSession(entry: OpenedProject): void {
   const index = openedProjects.findIndex((p) => p.absolutePath === entry.absolutePath);
   const next = { ...openedProjects[index], ...entry };
   if (index >= 0 && JSON.stringify(openedProjects[index]) === JSON.stringify(next)) return;

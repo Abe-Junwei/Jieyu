@@ -5,7 +5,7 @@ import { ToastProvider } from '../contexts/ToastContext';
 import {
   DesktopTranscriptionAssignTimeDialog,
   parseAssignTime,
-  useTranscriptionTiming,
+  useDesktopTranscriptionTiming,
 } from './DesktopTranscriptionAssignTimeDialog';
 
 afterEach(cleanup);
@@ -47,7 +47,7 @@ it('keeps rejected input, explains media bounds and allows a corrected retry', a
 it('reports a committed save separately when refresh fails', async () => {
   const call = vi.fn(async () => ({}));
   function Harness() {
-    const assign = useTranscriptionTiming(
+    const assign = useDesktopTranscriptionTiming(
       'en-US',
       {
         sessionId: 's',
