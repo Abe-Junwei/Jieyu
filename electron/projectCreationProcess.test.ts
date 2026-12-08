@@ -40,6 +40,14 @@ it('rejects an unclonable request without throwing from the spawn callback', asy
   });
   const pending = runProjectCreation('/private-profile', 'create', {}, authority);
   expect(() => child.emit('spawn')).not.toThrow();
-  await expect(pending).resolves.toEqual({ state: 'rejected', code: 'invalid-request' });
+  await expect(pending).resolves.toEqual({ state: 'rejected', code: 'not-delivered' });
   expect(child.kill).toHaveBeenCalledTimes(1);
+});
+it('keeps an undelivered inspect distinct from an undelivered create', async () => {
+  child.postMessage.mockImplementation(() => {
+    throw new Error('cannot clone');
+  });
+  const pending = runProjectCreation('/private-profile', 'inspect', {}, authority);
+  child.emit('spawn');
+  await expect(pending).resolves.toEqual({ state: 'rejected', code: 'invalid-request' });
 });

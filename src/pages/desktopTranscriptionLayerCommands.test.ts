@@ -1,4 +1,4 @@
-import { layerCreateParams } from './desktopTranscriptionLayerCommands';
+import { layerCreateParams, layerErrorText } from './desktopTranscriptionLayerCommands';
 import { describe, expect, it } from 'vitest';
 import { layerCommandItems, nextLayerName } from './desktopTranscriptionLayerCommands';
 
@@ -108,6 +108,19 @@ it('creates an orthography only on the requested time owner and never falls back
   expect(() => layerCreateParams({ ...base, currentLayerId: null })).toThrow(
     'layer host is not a transcription layer',
   );
+});
+
+it('explains a missing layer language instead of a generic failure', () => {
+  expect(layerErrorText('zh-CN', 'layer working language is missing')).toBe(
+    '这篇文稿没有工作语言，不能新建翻译层。',
+  );
+  expect(layerErrorText('zh-CN', 'layer object language is missing')).toBe(
+    '这篇文稿没有对象语言，不能新建这一层。',
+  );
+  expect(layerErrorText('zh-CN', 'default language is not a layer member')).toBe(
+    '默认语言不在这一层的语言里。',
+  );
+  expect(layerErrorText('zh-CN', 'layer language is missing')).toBe('这一层还没有语言。');
 });
 
 it('explains the anchor deletion block and does not offer translation relations on an orthography', () => {

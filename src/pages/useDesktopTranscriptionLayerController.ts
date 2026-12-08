@@ -4,7 +4,7 @@ import {
   type DesktopLayerEditMethod,
 } from '../app/desktopProjectReadPageAccess';
 import { useDesktopLayerMetadata } from './useDesktopLayerMetadata';
-import { useDesktopLayerCreation, deletedLayerKeys } from './useDesktopLayerCreation';
+import { useDesktopLayerCreation } from './useDesktopLayerCreation';
 import { preferredMenuHost } from './desktopTranscriptionMenuContext';
 import {
   layerCreateParams,
@@ -19,6 +19,29 @@ import { t, useLocale } from '../i18n';
 import { useDesktopTranscriptionLayerDragController } from './useDesktopTranscriptionLayerDragController';
 import { readOrthographyRows, type LayerStyleChange } from './DesktopTranscriptionLayerStyleMenu';
 type CreateLayer = ReturnType<typeof useDesktopLayerCreation>['create'];
+
+async function deletedLayerKeys(input: {
+  sessionId: string | null;
+  desktopCall: DesktopReadHost['desktopCall'] | undefined;
+  manuscriptId: string | null;
+}): Promise<string[] | null> {
+  if (input.sessionId === null || input.desktopCall === undefined || input.manuscriptId === null) {
+    return null;
+  }
+  try {
+    const deleted = await input.desktopCall(input.sessionId, 'layers.listDeleted', {});
+    if (!Array.isArray(deleted)) return [];
+    return deleted.flatMap((row) => {
+      if (typeof row !== 'object' || row === null) return [];
+      const item = row as { manuscriptId?: unknown; key?: unknown };
+      return item.manuscriptId === input.manuscriptId && typeof item.key === 'string'
+        ? [item.key]
+        : [];
+    });
+  } catch {
+    return null;
+  }
+}
 
 interface StructureLayer {
   id: string;

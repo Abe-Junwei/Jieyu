@@ -3,12 +3,7 @@
   outline: none;
 }
 
-:where(
-  a[href],
-  summary,
-  [tabindex]:not(input, textarea, select),
-  [role='button']
-):focus-visible {
+:where(a[href], summary, [tabindex]:not(input, textarea, select), [role='button']):focus-visible {
   outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
@@ -137,16 +132,16 @@ input[type='radio']:hover:not(:disabled) {
 
 input[type='checkbox']:checked,
 input[type='checkbox']:indeterminate {
-  background: var(--action-solid);
-  border-color: var(--action-solid);
+  background: var(--brand-solid);
+  border-color: var(--brand-solid);
 }
 
 input[type='checkbox']:checked::before {
   content: '';
   width: 9px;
   height: 5px;
-  border-left: 1.75px solid var(--text-on-action);
-  border-bottom: 1.75px solid var(--text-on-action);
+  border-left: 1.75px solid var(--brand-on);
+  border-bottom: 1.75px solid var(--brand-on);
   transform: translateY(-1px) rotate(-45deg);
 }
 
@@ -154,11 +149,12 @@ input[type='checkbox']:indeterminate::before {
   content: '';
   width: 8px;
   height: 1.75px;
-  background: var(--text-on-action);
+  background: var(--brand-on);
 }
 
 input[type='radio']:checked {
-  border-color: var(--action-solid);
+  background: var(--brand-solid);
+  border-color: var(--brand-solid);
 }
 
 input[type='radio']:checked::before {
@@ -166,7 +162,7 @@ input[type='radio']:checked::before {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--action-solid);
+  background: var(--brand-on);
 }
 
 input[type='checkbox']:focus-visible,

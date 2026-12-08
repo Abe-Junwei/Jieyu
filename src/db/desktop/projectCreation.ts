@@ -4,7 +4,6 @@ import { getProjectIdentity, type ProjectIdentity } from './projectIdentity';
 import { writeRequiredFieldValues } from './customFields';
 import { editDigest, withEditReceipt } from './editReceipts';
 import { createManuscript, type Manuscript } from './manuscripts';
-import { createLayer, type Layer } from './layers';
 import {
   prepareCreationLanguages,
   insertProjectLanguages,
@@ -29,11 +28,12 @@ export interface ConfiguredManuscriptInput extends CreationLanguages {
   title: Record<string, string>;
   mode: 'text' | 'recording';
   mediaId: string | null;
-  layerName: Record<string, string>;
+  /** Legacy starting-layer fields: still validated for old receipts, never used to create a layer. */
+  layerName?: Record<string, string>;
   layerLanguages?: LanguageSelection[];
-  defaultLanguageId: string;
+  defaultLanguageId?: string;
   fieldValues: Record<string, unknown>;
-  layerFieldValues: Record<string, unknown>;
+  layerFieldValues?: Record<string, unknown>;
 }
 export interface ConfiguredProjectResult {
   project: ProjectIdentity;
@@ -43,7 +43,6 @@ export interface ConfiguredProjectResult {
 }
 export interface ConfiguredManuscriptResult {
   manuscript: Manuscript;
-  layer: Layer;
   mode: 'text' | 'recording';
   metadataRevision: number;
   objectLanguages: LanguageSelection[];
@@ -118,24 +117,8 @@ export function createConfiguredManuscript(
         fieldValues: input.fieldValues,
       });
       insertManuscriptLanguages(db, manuscript.id, lists);
-      const defaultLanguageId =
-        lists.identities.get(input.defaultLanguageId) ?? input.defaultLanguageId;
-      const layer = createLayer(db, {
-        manuscriptId: manuscript.id,
-        key: 'tx',
-        name: input.layerName,
-        tierType: 'time-aligned',
-        contentType: 'transcription',
-        languageId: defaultLanguageId,
-        languages:
-          input.layerLanguages === undefined
-            ? lists.objectLanguages
-            : lists.resolveMembers(input.layerLanguages),
-        fieldValues: input.layerFieldValues,
-      });
       const result = {
         manuscript,
-        layer,
         mode: input.mode,
         metadataRevision: revisionOf(db, 'manuscripts', manuscript.id),
         objectLanguages: lists.objectLanguages,

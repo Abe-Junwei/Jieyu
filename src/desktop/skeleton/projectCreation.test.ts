@@ -230,3 +230,19 @@ it('keeps a resumed intent ambiguous when its unrecorded directory already exist
   expect(f.engine.inspect(f.input, f.authority)).toEqual({ state: 'unknown' });
   expect(fs.existsSync(f.input.authorizedTarget)).toBe(true);
 });
+
+it('rejects an unregistered language before creating a project directory', () => {
+  const f = fixture();
+  const input = {
+    ...f.input,
+    objectLanguages: [{ languageId: 'missing' }],
+    workingLanguages: [{ languageId: 'missing' }],
+  };
+  expect(
+    executeProjectCreation(f.profile, { action: 'create', input, authority: f.authority }),
+  ).toEqual({ state: 'rejected', code: 'invalid-request' });
+  expect(fs.readdirSync(f.parent)).toEqual([]);
+  expect(fs.readdirSync(f.profile).filter((name) => name !== 'generation.json')).not.toContain(
+    `${input.operationId}.json`,
+  );
+});

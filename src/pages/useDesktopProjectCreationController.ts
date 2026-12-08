@@ -98,9 +98,11 @@ export function useDesktopProjectCreationController(
       notify(
         next.code === 'target-exists'
           ? 'app.creation.targetExists'
-          : next.code === 'unsupported-format'
-            ? 'app.creation.unsupported'
-            : 'app.creation.invalid',
+          : next.code === 'not-delivered'
+            ? 'app.creation.notDelivered'
+            : next.code === 'unsupported-format'
+              ? 'app.creation.unsupported'
+              : 'app.creation.invalid',
       );
       return;
     }
@@ -190,7 +192,9 @@ export function useDesktopProjectCreationController(
       }));
     },
     close: () => {
-      if (!pending.current && result === null) onClose();
+      if (pending.current) return;
+      if (result === null || (result.state === 'unknown' && result.reason === 'unverified'))
+        onClose();
     },
   };
 }

@@ -8,6 +8,98 @@ import { PanelButton } from '../ui/PanelButton';
 import { DesktopCreationVarieties, varietyKinds } from './DesktopCreationVarieties';
 import { t, useLocale } from '../../i18n';
 
+function CreationLanguageMember({
+  row,
+  disabled,
+  withVarieties,
+  onRemove,
+  onOrthography,
+  onRenameVariety,
+  onVarieties,
+}: {
+  row: SelectedCreationLanguage;
+  disabled: boolean;
+  withVarieties: boolean;
+  onRemove: () => void;
+  onOrthography: (orthographyId: string | null) => void;
+  onRenameVariety?:
+    ((kind: (typeof varietyKinds)[number], from: string, to: string) => void) | undefined;
+  onVarieties: (next: SelectedCreationLanguage) => void;
+}) {
+  const locale = useLocale();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="creation-language-member">
+      <div className="creation-language-row">
+        {withVarieties && (
+          <button
+            type="button"
+            className="creation-variety-toggle"
+            disabled={disabled}
+            aria-expanded={open}
+            aria-label={`${row.language.label} ${t(locale, 'app.creation.varieties')}`}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <JieyuIcon name={open ? 'ChevronDown' : 'ChevronRight'} />
+          </button>
+        )}
+        <div className="creation-language-description">
+          <span className="creation-language-name">
+            <span>{row.language.label}</span>
+            <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
+          </span>
+          {withVarieties &&
+            !open &&
+            varietyKinds.map((kind) => {
+              const names = row[kind];
+              return names?.length ? (
+                <span className="creation-variety-preview" key={kind}>
+                  {t(locale, `app.creation.${kind}`)}
+                  {locale === 'zh-CN' ? '：' : ': '}
+                  {names.join(locale === 'zh-CN' ? '、' : ', ')}
+                </span>
+              ) : null;
+            })}
+        </div>
+        <select
+          value={row.orthographyId ?? ''}
+          disabled={disabled || row.language.orthographies.length === 0}
+          aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
+          title={
+            row.language.orthographies.find((item) => item.draftId === row.orthographyId)?.label ??
+            t(locale, 'app.creation.noOrthography')
+          }
+          onChange={(event) => onOrthography(event.target.value || null)}
+        >
+          <option value="">{t(locale, 'app.creation.noOrthography')}</option>
+          {row.language.orthographies.map((item) => (
+            <option key={item.draftId} value={item.draftId}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="icon-btn"
+          disabled={disabled}
+          aria-label={`${t(locale, 'app.creation.remove')} ${row.language.label}`}
+          onClick={onRemove}
+        >
+          <JieyuIcon name="X" />
+        </button>
+      </div>
+      {withVarieties && open && (
+        <DesktopCreationVarieties
+          row={row}
+          disabled={disabled}
+          onRename={onRenameVariety}
+          onChange={onVarieties}
+        />
+      )}
+    </div>
+  );
+}
+
 export function DesktopCreationLanguageField({
   host,
   label,
@@ -16,6 +108,7 @@ export function DesktopCreationLanguageField({
   disabled,
   invalid = false,
   withVarieties = false,
+  addLabel,
   onChange,
   onRegister,
   onRenameVariety,
@@ -27,6 +120,8 @@ export function DesktopCreationLanguageField({
   disabled: boolean;
   invalid?: boolean;
   withVarieties?: boolean;
+  /** When set, languages are chosen from `local` and the catalog search box is not shown. */
+  addLabel?: string;
   onChange: (next: SelectedCreationLanguage[]) => void;
   onRegister?: () => void;
   onRenameVariety?:
@@ -79,6 +174,9 @@ export function DesktopCreationLanguageField({
     setPending([]);
     setActive(0);
   };
+  const candidates = local.filter(
+    (item) => !selected.some((row) => row.language.draftId === item.draftId),
+  );
   const confirm = () => {
     if (pending.length > 0) {
       onChange([...selected, ...pending.map((language) => ({ language, orthographyId: null }))]);
@@ -96,230 +194,208 @@ export function DesktopCreationLanguageField({
       }
       aria-label={label}
     >
-      <label className="creation-label" htmlFor={`${id}-input`}>
+      <label
+        className="creation-label"
+        htmlFor={addLabel ? (candidates.length > 0 ? `${id}-add` : undefined) : `${id}-input`}
+      >
         {label}
       </label>
       {selected.map((row, index) => (
-        <div className="creation-language-member" key={row.language.draftId}>
-          <div className="creation-language-row">
-            <div className="creation-language-description">
-              <span>
-                {row.language.label}
-                {withVarieties &&
-                  varietyKinds.map((kind) => {
-                    const names = row[kind];
-                    return names?.length ? (
-                      <span className="creation-variety-preview" key={kind}>
-                        {t(locale, `app.creation.${kind}`)}
-                        {locale === 'zh-CN' ? '：' : ': '}
-                        {names.join(locale === 'zh-CN' ? '、' : ', ')}
-                      </span>
-                    ) : null;
-                  })}
-              </span>
-              <small>{row.language.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
-            </div>
-            <select
-              value={row.orthographyId ?? ''}
-              disabled={disabled || row.language.orthographies.length === 0}
-              aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
-              title={
-                row.language.orthographies.find((item) => item.draftId === row.orthographyId)
-                  ?.label ?? t(locale, 'app.creation.noOrthography')
-              }
-              onChange={(event) =>
-                onChange(
-                  selected.map((value, at) =>
-                    at === index ? { ...value, orthographyId: event.target.value || null } : value,
-                  ),
-                )
-              }
-            >
-              <option value="">{t(locale, 'app.creation.noOrthography')}</option>
-              {row.language.orthographies.map((item) => (
-                <option key={item.draftId} value={item.draftId}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="icon-btn"
-              disabled={disabled}
-              aria-label={`${t(locale, 'app.creation.remove')} ${row.language.label}`}
-              onClick={() => onChange(selected.filter((_, at) => at !== index))}
-            >
-              <JieyuIcon name="X" />
-            </button>
-          </div>
-          {withVarieties && (
-            <DesktopCreationVarieties
-              row={row}
-              disabled={disabled}
-              onRename={
-                onRenameVariety
-                  ? (kind, from, to) => onRenameVariety(row.language.draftId, kind, from, to)
-                  : undefined
-              }
-              onChange={(next) =>
-                onChange(selected.map((value, at) => (at === index ? next : value)))
-              }
-            />
-          )}
-        </div>
+        <CreationLanguageMember
+          key={row.language.draftId}
+          row={row}
+          disabled={disabled}
+          withVarieties={withVarieties}
+          onRemove={() => onChange(selected.filter((_, at) => at !== index))}
+          onOrthography={(orthographyId) =>
+            onChange(
+              selected.map((value, at) => (at === index ? { ...value, orthographyId } : value)),
+            )
+          }
+          onRenameVariety={
+            onRenameVariety
+              ? (kind, from, to) => onRenameVariety(row.language.draftId, kind, from, to)
+              : undefined
+          }
+          onVarieties={(next) =>
+            onChange(selected.map((value, at) => (at === index ? next : value)))
+          }
+        />
       ))}
-      <div
-        className="creation-combobox"
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) close();
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || !catalog.open || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          event.stopPropagation();
-          input.current?.focus({ preventScroll: true });
-          close();
-        }}
-      >
-        <div className="creation-combobox-input">
-          {pending.map((language) => (
-            <button
-              key={language.draftId}
-              type="button"
-              className="creation-pending-language"
-              disabled={disabled}
-              aria-label={`${t(locale, 'app.creation.deselectLanguage')} ${language.label}`}
-              onClick={() => {
-                toggle(language);
-                input.current?.focus({ preventScroll: true });
-              }}
-            >
-              <span>{language.label}</span>
-              <JieyuIcon name="X" />
-            </button>
-          ))}
-          <input
-            ref={input}
-            id={`${id}-input`}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={catalog.open}
-            aria-controls={`${id}-list`}
-            aria-activedescendant={
-              catalog.open && catalog.entries[active] ? `${id}-option-${active}` : undefined
-            }
+      {addLabel ? (
+        candidates.length > 0 && (
+          <select
+            id={`${id}-add`}
+            value=""
             disabled={disabled}
             aria-invalid={invalid}
-            value={catalog.query}
-            placeholder={t(
-              locale,
-              withVarieties ? 'app.creation.searchAndAdd' : 'app.creation.search',
-            )}
-            onFocus={() => catalog.setOpen(true)}
-            onClick={() => catalog.setOpen(true)}
             onChange={(event) => {
-              catalog.setQuery(event.target.value);
-              catalog.setOpen(true);
-              setActive(0);
+              const language = candidates.find((item) => item.draftId === event.target.value);
+              if (language) onChange([...selected, { language, orthographyId: null }]);
             }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                catalog.setOpen(true);
-                setActive((value) =>
-                  Math.max(
-                    0,
-                    Math.min(
-                      catalog.entries.length - 1,
-                      value + (event.key === 'ArrowDown' ? 1 : -1),
-                    ),
-                  ),
-                );
-              }
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                if (catalog.open && catalog.entries[active])
-                  selectCandidate(catalog.entries[active]);
-              }
-            }}
-          />
-          <JieyuIcon name="ChevronDown" />
-        </div>
-        {catalog.open && (
-          <div
-            className="creation-language-popover"
-            ref={popover}
-            popover={nativePopover ? 'manual' : undefined}
           >
-            <div
-              className="creation-language-options"
-              id={`${id}-list`}
-              role="listbox"
-              aria-multiselectable={withVarieties || undefined}
-              aria-label={label}
-            >
-              {catalog.entries.map((item, index) => (
-                <div
-                  key={item.draftId}
-                  id={`${id}-option-${index}`}
-                  role="option"
-                  aria-label={item.label}
-                  aria-selected={pending.some((language) => language.draftId === item.draftId)}
-                  data-active={active === index}
-                  className="creation-language-option"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setActive(index);
-                    selectCandidate(item);
-                  }}
-                >
-                  <div>
-                    <span>{item.label}</span>
-                    {item.english !== item.label && <small>{item.english}</small>}
-                  </div>
-                  <small>{item.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
-                </div>
-              ))}
-            </div>
-            {catalog.busy && <p role="status">{t(locale, 'app.creation.loading')}</p>}
-            {catalog.failed ? (
-              <>
-                <p role="status">{t(locale, 'app.creation.catalogFailed')}</p>
-                <PanelButton onClick={catalog.retry}>
-                  {t(locale, 'app.dashboard.retry')}
-                </PanelButton>
-              </>
-            ) : !catalog.busy && catalog.entries.length === 0 ? (
-              <p role="status">{t(locale, 'app.creation.empty')}</p>
-            ) : null}
-            <div className="creation-candidate-actions">
-              {onRegister && (
-                <PanelButton disabled={catalog.failed || catalog.busy} onClick={onRegister}>
-                  {t(locale, 'app.creation.register')}
-                </PanelButton>
+            <option value="">{addLabel}</option>
+            {candidates.map((item) => (
+              <option key={item.draftId} value={item.draftId}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        )
+      ) : (
+        <div
+          className="creation-combobox"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) close();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !catalog.open || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            input.current?.focus({ preventScroll: true });
+            close();
+          }}
+        >
+          <div className="creation-combobox-input">
+            {pending.map((language) => (
+              <button
+                key={language.draftId}
+                type="button"
+                className="creation-pending-language"
+                disabled={disabled}
+                aria-label={`${t(locale, 'app.creation.deselectLanguage')} ${language.label}`}
+                onClick={() => {
+                  toggle(language);
+                  input.current?.focus({ preventScroll: true });
+                }}
+              >
+                <span>{language.label}</span>
+                <JieyuIcon name="X" />
+              </button>
+            ))}
+            <input
+              ref={input}
+              id={`${id}-input`}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={catalog.open}
+              aria-controls={`${id}-list`}
+              aria-activedescendant={
+                catalog.open && catalog.entries[active] ? `${id}-option-${active}` : undefined
+              }
+              disabled={disabled}
+              aria-invalid={invalid}
+              value={catalog.query}
+              placeholder={t(
+                locale,
+                withVarieties ? 'app.creation.searchAndAdd' : 'app.creation.search',
               )}
-              {!catalog.busy && !catalog.failed && catalog.next !== null && (
-                <PanelButton
-                  variant={withVarieties ? 'default' : 'primary'}
-                  onClick={() => void catalog.more()}
-                >
-                  {t(locale, 'app.creation.more')}
-                </PanelButton>
-              )}
-              {withVarieties && (
-                <PanelButton
-                  className="creation-candidate-confirm"
-                  variant="primary"
-                  onClick={confirm}
-                >
-                  {t(locale, 'app.creation.confirmLanguages')}
-                </PanelButton>
-              )}
-            </div>
+              onFocus={() => catalog.setOpen(true)}
+              onClick={() => catalog.setOpen(true)}
+              onChange={(event) => {
+                catalog.setQuery(event.target.value);
+                catalog.setOpen(true);
+                setActive(0);
+              }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  catalog.setOpen(true);
+                  setActive((value) =>
+                    Math.max(
+                      0,
+                      Math.min(
+                        catalog.entries.length - 1,
+                        value + (event.key === 'ArrowDown' ? 1 : -1),
+                      ),
+                    ),
+                  );
+                }
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  if (catalog.open && catalog.entries[active])
+                    selectCandidate(catalog.entries[active]);
+                }
+              }}
+            />
+            <JieyuIcon name="ChevronDown" />
           </div>
-        )}
-      </div>
+          {catalog.open && (
+            <div
+              className="creation-language-popover"
+              ref={popover}
+              popover={nativePopover ? 'manual' : undefined}
+            >
+              <div
+                className="creation-language-options"
+                id={`${id}-list`}
+                role="listbox"
+                aria-multiselectable={withVarieties || undefined}
+                aria-label={label}
+              >
+                {catalog.entries.map((item, index) => (
+                  <div
+                    key={item.draftId}
+                    id={`${id}-option-${index}`}
+                    role="option"
+                    aria-label={item.label}
+                    aria-selected={pending.some((language) => language.draftId === item.draftId)}
+                    data-active={active === index}
+                    className="creation-language-option"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setActive(index);
+                      selectCandidate(item);
+                    }}
+                  >
+                    <div>
+                      <span>{item.label}</span>
+                      {item.english !== item.label && <small>{item.english}</small>}
+                    </div>
+                    <small>{item.iso6393 ?? t(locale, 'app.creation.noIso')}</small>
+                  </div>
+                ))}
+              </div>
+              {catalog.busy && <p role="status">{t(locale, 'app.creation.loading')}</p>}
+              {catalog.failed ? (
+                <>
+                  <p role="status">{t(locale, 'app.creation.catalogFailed')}</p>
+                  <PanelButton onClick={catalog.retry}>
+                    {t(locale, 'app.dashboard.retry')}
+                  </PanelButton>
+                </>
+              ) : !catalog.busy && catalog.entries.length === 0 ? (
+                <p role="status">{t(locale, 'app.creation.empty')}</p>
+              ) : null}
+              <div className="creation-candidate-actions">
+                {onRegister && (
+                  <PanelButton disabled={catalog.failed || catalog.busy} onClick={onRegister}>
+                    {t(locale, 'app.creation.register')}
+                  </PanelButton>
+                )}
+                {!catalog.busy && !catalog.failed && catalog.next !== null && (
+                  <PanelButton
+                    variant={withVarieties ? 'default' : 'primary'}
+                    onClick={() => void catalog.more()}
+                  >
+                    {t(locale, 'app.creation.more')}
+                  </PanelButton>
+                )}
+                {withVarieties && (
+                  <PanelButton
+                    className="creation-candidate-confirm"
+                    variant="primary"
+                    onClick={confirm}
+                  >
+                    {t(locale, 'app.creation.confirmLanguages')}
+                  </PanelButton>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -53,7 +53,7 @@ async function fill() {
     target: { value: 'Fieldwork' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Choose location…' }));
-  await screen.findByText('/fieldwork', { exact: true });
+  await screen.findByDisplayValue('/fieldwork');
   for (const role of ['Object languages (at least one)', 'Working languages (at least one)']) {
     const input = screen.getByRole('combobox', { name: role });
     fireEvent.focus(input);
@@ -90,7 +90,7 @@ it('keeps the chosen location and full preview when a replacement is cancelled',
   const change = await screen.findByRole('button', { name: 'Change location…' });
   fireEvent.click(change);
   await waitFor(() => expect(change).toBeEnabled());
-  expect(screen.getByText(parentPath, { exact: true })).toHaveAttribute('title', parentPath);
+  expect(screen.getByDisplayValue(parentPath)).toHaveAttribute('title', parentPath);
   expect(screen.getByText(`New folder: ${parentPath}/Fieldwork`)).toBeVisible();
 });
 it('registers a code-less language only in the form, independently of role membership', async () => {
@@ -195,7 +195,7 @@ it('closes an already archived successful creation without offering a new write'
 it('requires a separate abandonment confirmation and keeps checking as the default', async () => {
   const commands: string[] = [];
   const app = show({
-    createConfiguredProject: async () => ({ state: 'unknown', reason: 'unverified' }),
+    createConfiguredProject: async () => ({ state: 'unknown' }),
     projectCreationCommand: async (_grant, action) => {
       commands.push(action);
       return action === 'abandon' ? { state: 'abandoned' } : { state: 'unknown' };
@@ -219,6 +219,24 @@ it('requires a separate abandonment confirmation and keeps checking as the defau
   );
   await waitFor(() => expect(app.onClose).toHaveBeenCalledOnce());
   expect(commands).toEqual(['inspect', 'abandon']);
+});
+
+it('closes an unverified creation without abandoning its record', async () => {
+  const commands: string[] = [];
+  const app = show({
+    createConfiguredProject: async () => ({ state: 'unknown', reason: 'unverified' }),
+    projectCreationCommand: async (_grant, action) => {
+      commands.push(action);
+      return { state: 'unknown', reason: 'unverified' };
+    },
+  });
+  await fill();
+  fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+  expect(await screen.findByText(/original save location can no longer be checked/)).toBeTruthy();
+  const dialog = screen.getByRole('dialog', { name: 'Check project creation' });
+  fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' }).at(-1)!);
+  await waitFor(() => expect(app.onClose).toHaveBeenCalledOnce());
+  expect(commands).toEqual([]);
 });
 
 it('finishes a recovered committed result before Done can close it', async () => {
@@ -279,12 +297,12 @@ it('previews multiple varieties next to each role’s language and submits them 
     [object, 'Dialects', 'Northern English'],
     [working, 'Vernaculars', 'Local English'],
   ] as const) {
-    const summary = role.getByLabelText('English Dialects and vernaculars');
-    summary.closest('details')!.open = true;
-    const input = role.getByLabelText(`${label} (optional)`);
+    const toggle = role.getByRole('button', { name: 'English Dialects and vernaculars' });
+    fireEvent.click(toggle);
+    const input = role.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    summary.closest('details')!.open = false;
+    fireEvent.click(toggle);
   }
   expect(object.getByText('Dialects: Scots English, Northern English')).toBeVisible();
   expect(working.getByText('Vernaculars: Local English')).toBeVisible();
@@ -318,6 +336,6 @@ it('keeps an occupied target in the editable creation form with a specific corre
     'A file or folder already exists here. Change the project name or choose another location.',
   );
   expect(screen.getByDisplayValue('Fieldwork')).toBeVisible();
-  expect(screen.getByText('/fieldwork', { exact: true })).toBeVisible();
+  expect(screen.getByDisplayValue('/fieldwork')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Check creation result' })).toBeNull();
 });
