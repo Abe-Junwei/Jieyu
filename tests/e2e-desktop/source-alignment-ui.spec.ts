@@ -106,7 +106,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.getByTestId('source-alignment-end-check').check();
         await expect(complete).toBeEnabled({ timeout: 1000 });
       }).toPass({ timeout: 15_000 });
+      await expect(page.getByTestId('source-alignment-chip-danger')).toBeVisible();
+      await expect(page.getByTestId('source-alignment-chip-warn')).toBeVisible();
       await shot(page, 'pending');
+
+      // The settings dialog exposes the backup list for the open project.
+      await page.getByRole('button', { name: /^(设置|Settings)$/ }).click();
+      await page.getByRole('tab', { name: /^(备份|Backups)$/ }).click();
+      await expect(page.getByRole('heading', { name: /每日备份|Daily backups/ })).toBeVisible();
+      await page.keyboard.press('Escape');
       await complete.click();
 
       const dialog = page.getByRole('dialog');

@@ -1387,6 +1387,7 @@ export const enUSDictionary = {
     'Removal deletes only what is in the current project. Existing backups stay',
   'app.desktopRead.backupPreOpTitle': 'Pre-deletion backups (source alignment)',
   'app.desktopRead.backupTitle': 'Daily backups',
+  'app.desktopRead.backupTab': 'Backups',
   'app.desktopRead.backupEmpty': 'No daily backups yet',
   'app.desktopRead.backupRestore': 'Restore as a copy',
   'app.desktopRead.backupConfirmTitle': 'Restore this backup as a copy',

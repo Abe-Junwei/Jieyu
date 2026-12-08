@@ -1198,6 +1198,7 @@ export const DICT_KEYS = [
   'app.desktopRead.conversationFailed',
   'app.desktopRead.reminderBackups',
   'app.desktopRead.backupTitle',
+  'app.desktopRead.backupTab',
   'app.desktopRead.backupPreOpTitle',
   'app.desktopRead.backupEmpty',
   'app.desktopRead.backupRestore',

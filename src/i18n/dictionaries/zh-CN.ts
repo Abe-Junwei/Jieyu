@@ -1253,6 +1253,7 @@ export const zhCNDictionary = {
   'app.desktopRead.reminderBackups': '清除只删当前项目里的内容，已有备份还在',
   'app.desktopRead.backupPreOpTitle': '删除前备份（来源对齐）',
   'app.desktopRead.backupTitle': '每日备份',
+  'app.desktopRead.backupTab': '备份',
   'app.desktopRead.backupEmpty': '还没有每日备份',
   'app.desktopRead.backupRestore': '恢复为副本',
   'app.desktopRead.backupConfirmTitle': '将这份备份恢复为副本',

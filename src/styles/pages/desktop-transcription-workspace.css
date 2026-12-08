@@ -343,6 +343,31 @@
   line-height: 18px;
 }
 
+.desktop-tx-source-align__chip {
+  padding: 0 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-canvas);
+}
+
+.desktop-tx-source-align__chip--ok {
+  border-color: var(--state-success-border);
+  background: var(--state-success-bg);
+  color: var(--state-success-text);
+}
+
+.desktop-tx-source-align__chip--danger {
+  border-color: var(--state-danger-border);
+  background: var(--state-danger-bg);
+  color: var(--state-danger-text);
+}
+
+.desktop-tx-source-align__chip--warn {
+  border-color: var(--state-warning-border);
+  background: var(--state-warning-bg);
+  color: var(--state-warning-text);
+}
+
 .desktop-tx-source-align__confirm {
   display: flex;
   justify-content: flex-end;

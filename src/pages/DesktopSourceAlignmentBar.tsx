@@ -46,21 +46,17 @@ export function DesktopSourceAlignmentBar({
   const [endChecked, setEndChecked] = useState(false);
   const timed = diagnosis?.timed;
   useEffect(() => setEndChecked(false), [offsetMs, timed]);
-  const parts: string[] = [];
+  const chips: Array<{ tone: string; label: string }> = [];
   if (diagnosis) {
-    if (diagnosis.fits) parts.push(t(locale, 'app.desktopTranscription.sourceAlignment.fits'));
+    const label = (key: 'fits' | 'outside' | 'crossing' | 'untimed', count?: number) =>
+      `${t(locale, `app.desktopTranscription.sourceAlignment.${key}`)}${count === undefined ? '' : ` ${count}`}`;
+    if (diagnosis.fits) chips.push({ tone: 'ok', label: label('fits') });
     if (diagnosis.outside > 0)
-      parts.push(
-        `${t(locale, 'app.desktopTranscription.sourceAlignment.outside')} ${diagnosis.outside}`,
-      );
+      chips.push({ tone: 'danger', label: label('outside', diagnosis.outside) });
     if (diagnosis.crossing > 0)
-      parts.push(
-        `${t(locale, 'app.desktopTranscription.sourceAlignment.crossing')} ${diagnosis.crossing}`,
-      );
+      chips.push({ tone: 'warn', label: label('crossing', diagnosis.crossing) });
     if (diagnosis.untimed > 0)
-      parts.push(
-        `${t(locale, 'app.desktopTranscription.sourceAlignment.untimed')} ${diagnosis.untimed}`,
-      );
+      chips.push({ tone: 'neutral', label: label('untimed', diagnosis.untimed) });
   }
   return (
     <div
@@ -72,7 +68,15 @@ export function DesktopSourceAlignmentBar({
       <span data-testid="source-alignment-offset">
         {t(locale, 'app.desktopTranscription.sourceAlignment.offset')} {formatOffsetMs(offsetMs)}
       </span>
-      {parts.length > 0 ? <span>{parts.join(' · ')}</span> : null}
+      {chips.map((chip) => (
+        <span
+          key={chip.tone}
+          className={`desktop-tx-source-align__chip desktop-tx-source-align__chip--${chip.tone}`}
+          data-testid={`source-alignment-chip-${chip.tone}`}
+        >
+          {chip.label}
+        </span>
+      ))}
       {unsaved || saveFailed ? (
         <span role="status">{t(locale, 'app.desktopTranscription.sourceAlignment.unsaved')}</span>
       ) : null}
