@@ -708,6 +708,8 @@ export const zhCNDictionary = {
     '已完成对齐，并已保留操作前完整备份。',
   'app.desktopTranscription.sourceAlignment.completedWaived': '已完成对齐（未创建操作前备份）。',
   'app.desktopTranscription.sourceAlignment.completedNoDelete': '已完成对齐。',
+  'app.desktopTranscription.sourceAlignment.backupRotationIncomplete':
+    '旧备份未能清理完毕，磁盘上暂留多余副本，可稍后在备份面板处理。',
   'app.desktopTranscription.sourceAlignment.rangeReviewRequired': '待范围复核',
   'app.desktopTranscription.sourceAlignment.clearRangeReview': '完成范围复核',
   'app.desktopTranscription.sourceAlignment.clearRangeReviewFailed': '未能清除范围复核标记',

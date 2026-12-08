@@ -29,7 +29,12 @@ export interface CompleteSourceAlignmentWithBackupInput {
 }
 
 export type CompleteSourceAlignmentWithBackupOutcome =
-  | { status: 'completed'; result: Manuscript & { backup: SourceAlignmentBackupResult } }
+  | {
+      status: 'completed';
+      result: Manuscript & { backup: SourceAlignmentBackupResult };
+      /** Older backups could not be pruned; extra copies remain on disk. */
+      rotationIncomplete?: true;
+    }
   | {
       status: 'backup-failed';
       operationId: string;
@@ -110,6 +115,7 @@ export async function completeSourceAlignmentWithBackup(
 
     // 3. Determine backup result (not-required, waived, or newly verified backup).
     let backup: SourceAlignmentBackupResult;
+    let rotationIncomplete = false;
     if (!preview.backupRequired) {
       backup = { state: 'not-required' };
     } else if (input.waiver !== undefined) {
@@ -139,6 +145,9 @@ export async function completeSourceAlignmentWithBackup(
           attemptId,
           ...(input.signal ? { signal: input.signal } : {}),
           ...(input.beforePublishHook ? { beforePublishHook: input.beforePublishHook } : {}),
+          onRotationIncomplete: () => {
+            rotationIncomplete = true;
+          },
         });
       } catch (error) {
         const recorded = readSourceAlignmentBackupFailure(input.sessionId, input.operationId);
@@ -189,6 +198,10 @@ export async function completeSourceAlignmentWithBackup(
       () => true,
       input.probeAudioDuration,
     )) as Manuscript & { backup: SourceAlignmentBackupResult };
-    return { status: 'completed', result };
+    return {
+      status: 'completed',
+      result,
+      ...(rotationIncomplete ? { rotationIncomplete: true as const } : {}),
+    };
   });
 }

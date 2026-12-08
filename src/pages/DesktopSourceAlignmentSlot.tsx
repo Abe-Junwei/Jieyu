@@ -80,7 +80,10 @@ export function DesktopSourceAlignmentSlot({
     [sourceAlign.alignment, sourceAlign.displayOffsetMs, playback.duration],
   );
   const handleCompleted = useCallback(
-    (backupState: 'verified' | 'waived' | 'not-required') => {
+    (
+      backupState: 'verified' | 'waived' | 'not-required',
+      options?: { rotationIncomplete?: boolean },
+    ) => {
       const key =
         backupState === 'verified'
           ? 'app.desktopTranscription.sourceAlignment.completedVerified'
@@ -88,6 +91,12 @@ export function DesktopSourceAlignmentSlot({
             ? 'app.desktopTranscription.sourceAlignment.completedWaived'
             : 'app.desktopTranscription.sourceAlignment.completedNoDelete';
       showToast(t(locale, key), backupState === 'waived' ? 'warning' : 'success');
+      if (options?.rotationIncomplete) {
+        showToast(
+          t(locale, 'app.desktopTranscription.sourceAlignment.backupRotationIncomplete'),
+          'warning',
+        );
+      }
     },
     [locale, showToast],
   );

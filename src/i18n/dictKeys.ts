@@ -679,6 +679,7 @@ export const DICT_KEYS = [
   'app.desktopTranscription.sourceAlignment.waiveContinue',
   'app.desktopTranscription.sourceAlignment.completedVerified',
   'app.desktopTranscription.sourceAlignment.completedWaived',
+  'app.desktopTranscription.sourceAlignment.backupRotationIncomplete',
   'app.desktopTranscription.sourceAlignment.completedNoDelete',
   'app.desktopTranscription.sourceAlignment.rangeReviewRequired',
   'app.desktopTranscription.sourceAlignment.clearRangeReview',

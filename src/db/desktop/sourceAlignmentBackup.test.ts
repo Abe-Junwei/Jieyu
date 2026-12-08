@@ -279,6 +279,7 @@ describe('source alignment ADR-0172 §4 pre-deletion backup', () => {
     expect(reused.backupId).toBe('op-3');
 
     // Lease on op-1 protects it when op-4 publishes
+    let rotationWarnings = 0;
     const releaseLease = acquireBackupReadLease(poolDir, 'op-1');
     try {
       await createSourceAlignmentBackup({
@@ -290,7 +291,11 @@ describe('source alignment ADR-0172 §4 pre-deletion backup', () => {
         alignmentId: f.align.id,
         expectedRevision: 0,
         previewDigest: f.preview.previewDigest,
+        onRotationIncomplete: () => {
+          rotationWarnings += 1;
+        },
       });
+      expect(rotationWarnings).toBe(1);
       expect(
         (await listSourceAlignmentBackups({ backupDir: f.backupDir })).map((b) => b.operationId),
       ).toEqual(['op-4', 'op-3', 'op-2', 'op-1']);
@@ -308,7 +313,11 @@ describe('source alignment ADR-0172 §4 pre-deletion backup', () => {
       alignmentId: f.align.id,
       expectedRevision: 0,
       previewDigest: f.preview.previewDigest,
+      onRotationIncomplete: () => {
+        rotationWarnings += 1;
+      },
     });
+    expect(rotationWarnings).toBe(1);
     expect(
       (await listSourceAlignmentBackups({ backupDir: f.backupDir })).map((b) => b.operationId),
     ).toEqual(['op-5', 'op-4', 'op-3']);

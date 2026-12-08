@@ -207,6 +207,45 @@ describe('useSourceAlignmentCompletion', () => {
     expect(result.current.phase.kind).toBe('closed');
   });
 
+  it('passes the rotation-incomplete warning to onCompleted', async () => {
+    const desktopCall = vi.fn().mockResolvedValueOnce(makePreview());
+    const completeWithBackup = vi.fn().mockResolvedValue({
+      status: 'completed',
+      rotationIncomplete: true,
+      result: {
+        backup: {
+          state: 'verified',
+          operationId: 'op',
+          previewDigest: 'digest-v1',
+          backupId: 'op',
+        },
+      },
+    });
+    const onCompleted = vi.fn();
+    const host = makeHost(desktopCall, completeWithBackup);
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() =>
+      useSourceAlignmentCompletion({
+        sessionId: 'sess-1',
+        manuscriptId: 'ms-1',
+        alignmentId: 'al-1',
+        revision: 1,
+        offsetMs: -600_000,
+        host,
+        refresh,
+        onCompleted,
+      }),
+    );
+    await act(async () => {
+      await result.current.openConfirm();
+    });
+    await act(async () => {
+      result.current.confirmComplete();
+      await Promise.resolve();
+    });
+    expect(onCompleted).toHaveBeenCalledWith('verified', { rotationIncomplete: true });
+  });
+
   it('cancels an in-flight backup through the host and returns to confirm without completing', async () => {
     const preview = makePreview();
     const desktopCall = vi.fn().mockResolvedValue(preview);

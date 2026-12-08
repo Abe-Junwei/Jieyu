@@ -412,6 +412,8 @@ export interface CreateSourceAlignmentBackupInput {
   signal?: AbortSignal;
   /** Test seam: injected failure after staging files, before atomic publish. */
   beforePublishHook?: (stagingDir: string) => Promise<void> | void;
+  /** Called when more than the retained number of backups remain after rotation. */
+  onRotationIncomplete?: () => void;
 }
 
 /**
@@ -566,6 +568,8 @@ export async function createSourceAlignmentBackup(
     await rotateSourceAlignmentBackups(poolDir, SOURCE_ALIGNMENT_BACKUP_RETENTION).catch(
       () => undefined,
     );
+    const remaining = await readPublishedManifests(poolDir).catch(() => []);
+    if (remaining.length > SOURCE_ALIGNMENT_BACKUP_RETENTION) input.onRotationIncomplete?.();
 
     return {
       state: 'verified',

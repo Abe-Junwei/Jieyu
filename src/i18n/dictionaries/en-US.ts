@@ -783,6 +783,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.sourceAlignment.completedWaived':
     'Alignment completed without a pre-deletion backup.',
   'app.desktopTranscription.sourceAlignment.completedNoDelete': 'Alignment completed.',
+  'app.desktopTranscription.sourceAlignment.backupRotationIncomplete':
+    'Older backups could not be fully cleaned up; extra copies remain on disk.',
   'app.desktopTranscription.sourceAlignment.rangeReviewRequired': 'Range review needed',
   'app.desktopTranscription.sourceAlignment.clearRangeReview': 'Mark range review complete',
   'app.desktopTranscription.sourceAlignment.clearRangeReviewFailed':

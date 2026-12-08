@@ -116,7 +116,7 @@ export interface DesktopReadHost {
       waiver?: { attemptId: string; failureDigest: string };
     },
   ): Promise<
-    | { status: 'completed'; result: unknown }
+    | { status: 'completed'; result: unknown; rotationIncomplete?: true }
     | {
         status: 'backup-failed';
         operationId: string;

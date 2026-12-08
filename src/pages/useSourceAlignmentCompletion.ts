@@ -41,7 +41,10 @@ export interface SourceAlignmentCompletionInput {
   offsetMs: number;
   host: DesktopReadHost | null;
   refresh: () => Promise<unknown>;
-  onCompleted: (backupState: 'verified' | 'waived' | 'not-required') => void;
+  onCompleted: (
+    backupState: 'verified' | 'waived' | 'not-required',
+    options?: { rotationIncomplete?: boolean },
+  ) => void;
 }
 
 export function useSourceAlignmentCompletion(input: SourceAlignmentCompletionInput) {
@@ -202,7 +205,11 @@ export function useSourceAlignmentCompletion(input: SourceAlignmentCompletionInp
           operationIdRef.current = null;
           setPhase({ kind: 'closed' });
           await refresh();
-          onCompleted(result.backup?.state ?? 'not-required');
+          if (outcome.rotationIncomplete) {
+            onCompleted(result.backup?.state ?? 'not-required', { rotationIncomplete: true });
+          } else {
+            onCompleted(result.backup?.state ?? 'not-required');
+          }
           return;
         }
 
