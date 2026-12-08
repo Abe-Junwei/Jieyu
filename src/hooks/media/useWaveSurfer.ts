@@ -501,13 +501,17 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
           requestAnimationFrame(() => {
             kickLayoutZoom();
             // Restore after caller zoom and layout repair; the native scroller clamps to its new extent.
-            if (
-              !disposed &&
-              instanceRef.current === ws &&
-              restorePlayback?.scrollLeft !== undefined
-            ) {
-              ws.setScroll(restorePlayback.scrollLeft);
-            }
+            const target = restorePlayback?.scrollLeft;
+            if (target === undefined) return;
+            // On slow hosts the scroller can still be narrower than the target and clamp it; retry until it fits.
+            const restore = (attempt: number) => {
+              if (disposed || instanceRef.current !== ws) return;
+              ws.setScroll(target);
+              if (Math.abs(ws.getScroll() - target) > 1 && attempt < 30) {
+                requestAnimationFrame(() => restore(attempt + 1));
+              }
+            };
+            restore(0);
           });
         });
       });
