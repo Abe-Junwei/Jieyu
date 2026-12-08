@@ -51,8 +51,16 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         defaultLanguageId: languageId,
         objectLanguages: [{ languageId }],
         workingLanguages: [{ languageId }],
-      }) as { manuscript: { id: string }; layer: { id: string } };
+      }) as { manuscript: { id: string } };
       const manuscript = clipResult.manuscript;
+      const layer = callDesktopSession(session.sessionId, 'layers.create', {
+        manuscriptId: manuscript.id,
+        key: 'tx',
+        name: { und: 'Transcription' },
+        tierType: 'time-aligned',
+        contentType: 'transcription',
+        languageId,
+      }) as { id: string };
       const attach = { id: manuscript.id, mediaId: media.id };
       const preview = callDesktopSession(
         session.sessionId,
@@ -63,7 +71,6 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         ...attach,
         baseline: preview.baseline,
       });
-      const layer = clipResult.layer;
       callDesktopSession(session.sessionId, 'units.create', {
         layerId: layer.id,
         startMs: 0,
@@ -91,8 +98,15 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         defaultLanguageId: languageId,
         objectLanguages: [{ languageId }],
         workingLanguages: [{ languageId }],
-      }) as { layer: { id: string } };
-      const takeLayer = takeResult.layer;
+      }) as { manuscript: { id: string } };
+      const takeLayer = callDesktopSession(session.sessionId, 'layers.create', {
+        manuscriptId: takeResult.manuscript.id,
+        key: 'tx',
+        name: { und: 'Transcription' },
+        tierType: 'time-aligned',
+        contentType: 'transcription',
+        languageId,
+      }) as { id: string };
       callDesktopSession(session.sessionId, 'units.create', {
         layerId: takeLayer.id,
         startMs: 300,

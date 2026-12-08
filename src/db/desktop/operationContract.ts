@@ -497,6 +497,18 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
   if (input.mode === 'text' && input.mediaId !== undefined && input.mediaId !== null)
     throw new Error('text manuscript cannot have a recording');
   const lists = configuredLanguages(input);
+  const base = {
+    encodingVersion: creationEncoding(input),
+    ...('operationId' in input
+      ? { operationId: configuredId(input.operationId, 'operationId') }
+      : {}),
+    title: configuredName(input.title, 'title'),
+    mode: input.mode as ConfiguredManuscriptInput['mode'],
+    mediaId: input.mode === 'recording' ? configuredId(input.mediaId, 'mediaId') : null,
+  };
+  // Manuscripts no longer create a starting layer. Older payloads keep their exact shape so stored receipts still match.
+  if (!LEGACY_LAYER_KEYS.some((key) => key in input))
+    return { ...base, ...lists, fieldValues: creationFieldValues(input.fieldValues) };
   const defaultLanguageId = configuredId(input.defaultLanguageId, 'defaultLanguageId');
   if (!lists.objectLanguages.some((row) => row.languageId === defaultLanguageId))
     throw new Error('default language is not an object language');
@@ -511,13 +523,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
   )
     throw new Error('layer language must belong to manuscript object languages');
   return {
-    encodingVersion: creationEncoding(input),
-    ...('operationId' in input
-      ? { operationId: configuredId(input.operationId, 'operationId') }
-      : {}),
-    title: configuredName(input.title, 'title'),
-    mode: input.mode,
-    mediaId: input.mode === 'recording' ? configuredId(input.mediaId, 'mediaId') : null,
+    ...base,
     layerName: configuredName(input.layerName, 'layerName'),
     ...(layerLanguages === undefined ? {} : { layerLanguages }),
     defaultLanguageId,
@@ -526,6 +532,12 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     layerFieldValues: creationFieldValues(input.layerFieldValues),
   };
 }
+const LEGACY_LAYER_KEYS = [
+  'layerName',
+  'layerLanguages',
+  'defaultLanguageId',
+  'layerFieldValues',
+] as const;
 
 const UNIT_RECORD_KEYS = ['addressee', 'ungrammatical', 'actualForm', 'targetForm'] as const;
 

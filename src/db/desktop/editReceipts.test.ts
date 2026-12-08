@@ -361,6 +361,45 @@ describe('desktop client receipted edits', () => {
     expect(ids[0]).toBe(ids[1]);
   });
 
+  it('reads the stored result when the retry reply is also lost', async () => {
+    let creates = 0;
+    let inspections = 0;
+    const client = createDesktopClient({
+      desktopCall: (_session, method) => {
+        if (method === 'units.create') {
+          creates += 1;
+          return Promise.reject(new Error('response lost'));
+        }
+        inspections += 1;
+        return Promise.resolve(
+          inspections === 1
+            ? { status: 'not-submitted' }
+            : { status: 'committed', result: { id: 'u3' } },
+        );
+      },
+    });
+    await expect(client.createUnit('s', input)).resolves.toEqual({ id: 'u3' });
+    expect(creates).toBe(2);
+    expect(inspections).toBe(2);
+  });
+
+  it('reports an unknown outcome when a lost retry still cannot be checked', async () => {
+    let inspections = 0;
+    const client = createDesktopClient({
+      desktopCall: (_session, method) => {
+        if (method === 'units.inspectEdit') {
+          inspections += 1;
+          return inspections === 1
+            ? Promise.resolve({ status: 'not-submitted' })
+            : Promise.resolve({ status: 'conflict' });
+        }
+        return Promise.reject(new Error('response lost'));
+      },
+    });
+    await expect(client.createUnit('s', input)).rejects.toThrow('edit outcome is unknown');
+    expect(inspections).toBe(2);
+  });
+
   it('reports an unknown outcome when the library cannot be asked', async () => {
     let calls = 0;
     const client = createDesktopClient({

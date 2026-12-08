@@ -19,6 +19,7 @@ import {
 } from '../desktop/openProjectSession';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { ToastProvider } from '../contexts/ToastContext';
+import { useState } from 'react';
 import { useDesktopLayerCreation } from './useDesktopLayerCreation';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 const roots: string[] = [];
@@ -30,7 +31,7 @@ afterEach(() => {
   delete (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop;
   for (const path of roots.splice(0)) rmSync(path, { recursive: true, force: true });
 });
-function setup(multiple = false, lost = false) {
+function setup(multiple = false, lost = false, inspect: 'lost' | 'conflict' = 'lost') {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-layer-gate-'));
   roots.push(folder);
   const project = openProject(folder);
@@ -87,6 +88,8 @@ function setup(multiple = false, lost = false) {
     chooseDesktopFolder: async () => ({ cancelled: true }),
     desktopMediaUrl: async () => ({ url: '' }),
     desktopCall: async (id, method, args) => {
+      if (inspect === 'conflict' && method === 'layers.create') throw new Error('lost');
+      if (inspect === 'conflict' && method === 'units.inspectEdit') return { status: 'conflict' };
       const result = await callDesktopSession(id, method, args);
       if (drop && (method === 'layers.create' || method === 'units.inspectEdit'))
         throw new Error('lost');
@@ -96,20 +99,25 @@ function setup(multiple = false, lost = false) {
   (globalThis as { jieyuDesktop?: DesktopReadHost }).jieyuDesktop = host;
   const refresh = vi.fn(async () => undefined);
   const results: unknown[] = [];
+  const opened = manuscript.id;
   function Harness() {
+    const [manuscriptId, setManuscriptId] = useState(opened);
     const model = useDesktopLayerCreation({
       sessionId,
-      manuscriptId: manuscript.id,
+      manuscriptId,
       desktopCall: host.desktopCall,
       refresh,
     });
     return (
       <>
+        <button type="button" onClick={() => setManuscriptId('other-manuscript')}>
+          Switch manuscript
+        </button>
         <button
           onClick={() =>
             void model.create(
               {
-                manuscriptId: manuscript.id,
+                manuscriptId,
                 key: 'extra',
                 name: { und: 'Extra' },
                 tierType: 'time-aligned',
@@ -121,6 +129,41 @@ function setup(multiple = false, lost = false) {
           }
         >
           Add layer
+        </button>
+        <button
+          onClick={() =>
+            void model.create(
+              {
+                manuscriptId,
+                key: 'tr',
+                name: { und: 'Translation' },
+                tierType: 'symbolic-association',
+                contentType: 'translation',
+              },
+              'working',
+              (result) => results.push(result),
+            )
+          }
+        >
+          Add translation
+        </button>
+        <button
+          onClick={() =>
+            void model.create(
+              {
+                manuscriptId,
+                key: 'bad',
+                name: { und: 'Bad' },
+                tierType: 'time-aligned',
+                contentType: 'transcription',
+                languageId: 'b',
+              },
+              'object',
+              (result) => results.push(result),
+            )
+          }
+        >
+          Add mismatched
         </button>
         {model.dialog}
       </>
@@ -191,6 +234,82 @@ it('requires the default and enabled fields, then resolves a lost reply without 
   expect(f.results).toMatchObject([{ id: rows[0]!.id, languageId: 'b' }]);
   expect(readFieldValue(project.db, f.field!.id, 'layer', rows[0]!.id)).toBe(0);
   project.close();
+});
+
+async function loseSave() {
+  fireEvent.click(screen.getByRole('button', { name: 'Add layer' }));
+  await screen.findByRole('dialog');
+  fireEvent.change(screen.getByLabelText('Default language (choose one)'), {
+    target: { value: 'b' },
+  });
+  fireEvent.change(screen.getByLabelText('Rank (required)'), { target: { value: '0' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+  const check = await screen.findByRole('button', { name: 'Check save result' });
+  await waitFor(() => expect((check as HTMLButtonElement).disabled).toBe(false));
+  return check;
+}
+
+it('closes an unconfirmed layer without treating the save as failed', async () => {
+  const failed = setup(true, true);
+  await loseSave();
+  fireEvent.click(screen.getByRole('button', { name: 'Close and check later' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(failed.results).toEqual([null]);
+  expect(failed.refresh).toHaveBeenCalledTimes(1);
+});
+
+it('closes the unknown dialog when the manuscript changes', async () => {
+  const switched = setup(true, true);
+  await loseSave();
+  fireEvent.click(screen.getByRole('button', { name: 'Switch manuscript' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(switched.results).toEqual([null]);
+  expect(switched.refresh).not.toHaveBeenCalled();
+});
+
+it('unlocks the dialog without claiming nothing was written and refreshes on close after a mismatched record', async () => {
+  const f = setup(true, true, 'conflict');
+  const check = await loseSave();
+  fireEvent.click(check);
+  expect(await screen.findByText(/unclear whether the layer was created/)).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(
+    false,
+  );
+  expect(screen.getByRole('button', { name: 'Create' })).toBeTruthy();
+  expect(
+    requireDesktopSession(f.sessionId).db.prepare("SELECT id FROM layers WHERE key='extra'").all(),
+  ).toEqual([]);
+  const before = f.refresh.mock.calls.length;
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(f.refresh.mock.calls.length).toBe(before + 1);
+});
+
+it('says why a translation layer or a foreign default language cannot be created', async () => {
+  const missing = setup();
+  requireDesktopSession(missing.sessionId)
+    .db.prepare("DELETE FROM manuscript_languages WHERE role = 'working'")
+    .run();
+  fireEvent.click(screen.getByRole('button', { name: 'Add translation' }));
+  expect(await screen.findByText(/no working language/)).toBeTruthy();
+  expect(missing.results).toEqual([null]);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  cleanup();
+
+  const foreign = setup();
+  requireDesktopSession(foreign.sessionId)
+    .db.prepare(
+      `INSERT INTO languages (id, name_json, source_type, created_at, updated_at)
+       VALUES ('b', '{"und":"Other"}', 'user-custom', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')`,
+    )
+    .run();
+  fireEvent.click(screen.getByRole('button', { name: 'Add mismatched' }));
+  expect(await screen.findByText(/not one of this layer's languages/)).toBeTruthy();
+  expect(
+    requireDesktopSession(foreign.sessionId)
+      .db.prepare("SELECT id FROM layers WHERE key='bad'")
+      .all(),
+  ).toEqual([]);
 });
 
 it('cancels a dependent creation without publishing a layer or leaving its caller pending', async () => {

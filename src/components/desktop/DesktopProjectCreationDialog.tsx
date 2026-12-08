@@ -48,6 +48,7 @@ export function DesktopProjectCreationDialog({
   const unsupported =
     result?.state === 'staged' && ['ENOTSUP', 'EOPNOTSUPP', 'EXDEV'].includes(result.failure ?? '');
   const active = result?.state === 'unknown' && result.reason === 'creator-busy';
+  const dismissible = result?.state === 'unknown' && result.reason === 'unverified';
   const message =
     model.busy || active
       ? 'app.creation.waiting'
@@ -59,7 +60,9 @@ export function DesktopProjectCreationDialog({
             ? 'app.creation.staged'
             : result?.state === 'incomplete' || result?.state === 'not-submitted'
               ? 'app.creation.incomplete'
-              : 'app.creation.unknown';
+              : dismissible
+                ? 'app.creation.unverified'
+                : 'app.creation.unknown';
   const footer = form ? (
     <>
       <PanelButton variant="ghost" disabled={model.busy} onClick={model.close}>
@@ -75,6 +78,10 @@ export function DesktopProjectCreationDialog({
         variant="ghost"
         disabled={active}
         onClick={() => {
+          if (dismissible) {
+            model.close();
+            return;
+          }
           if (result?.state === 'committed') {
             if (result.needsCleanup) void model.command('resume');
             else onClose();
@@ -85,11 +92,13 @@ export function DesktopProjectCreationDialog({
       >
         {t(
           locale,
-          result?.state === 'committed'
-            ? 'app.dashboard.done'
-            : result?.state === 'incomplete' || result?.state === 'not-submitted'
-              ? 'app.dashboard.cancel'
-              : 'app.creation.abandon',
+          dismissible
+            ? 'app.dashboard.close'
+            : result?.state === 'committed'
+              ? 'app.dashboard.done'
+              : result?.state === 'incomplete' || result?.state === 'not-submitted'
+                ? 'app.dashboard.cancel'
+                : 'app.creation.abandon',
         )}
       </PanelButton>
       {!unsupported &&
@@ -114,7 +123,7 @@ export function DesktopProjectCreationDialog({
         containerRef={formRoot}
         isOpen={registration === null && !confirmAbandon}
         onClose={model.close}
-        closeDisabled={model.busy || !form}
+        closeDisabled={model.busy || (!form && !dismissible)}
         closeLabel={t(locale, 'app.dashboard.close')}
         title={t(
           locale,
@@ -162,14 +171,14 @@ export function DesktopProjectCreationDialog({
               htmlFor="creation-project-location"
             >
               <div className="creation-location creation-location--chooser">
-                <output
+                <input
                   id="creation-project-location"
+                  readOnly
                   className="creation-location-display"
                   data-empty={model.location === null}
                   title={model.location?.parentPath}
-                >
-                  {model.location?.parentPath ?? t(locale, 'app.creation.locationEmpty')}
-                </output>
+                  value={model.location?.parentPath ?? t(locale, 'app.creation.locationEmpty')}
+                />
                 <PanelButton
                   aria-describedby="creation-project-location"
                   aria-invalid={model.validationAttempt > 0 && model.location === null}

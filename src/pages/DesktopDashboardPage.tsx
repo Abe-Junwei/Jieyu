@@ -179,9 +179,9 @@ export function DesktopDashboardPage({
           sessionId={sessionId}
           projectId={data.project.id}
           onClose={() => setCreating(false)}
-          onCreated={(id, layerId) => {
+          onCreated={(id) => {
             setCreating(false);
-            void model.openCreated(id, layerId);
+            void model.openCreated(id);
           }}
         />
       )}

@@ -292,24 +292,21 @@ export const enUSDictionary = {
   'app.workspace.recycleBin': 'Recycle bin…',
 
   'app.manuscript.name': 'Transcript name (required)',
-  'app.manuscript.layerName': 'Initial transcription layer name (required)',
   'app.manuscript.existing': 'Existing recording',
   'app.manuscript.import': 'Import recording',
   'app.manuscript.none': 'No recording',
   'app.manuscript.chooseRecording': 'Choose recording…',
   'app.manuscript.chooseFile': 'Choose recording file…',
-  'app.manuscript.importHint':
-    'Cancelling the file picker creates no transcript. Existing recordings are not copied again.',
   'app.manuscript.languages': 'Transcript languages (prefilled from project)',
-  'app.manuscript.members': 'Layer languages (required), orthographies (optional)',
+  'app.manuscript.addLanguage': 'Add a project language…',
   'app.manuscript.default': 'Default language (choose one)',
   'app.manuscript.chooseDefault': 'Choose a default language',
-  'app.manuscript.defaultHint':
-    'Unmarked text uses the default language. Languages share one layer.',
   'app.manuscript.required':
-    'Enter transcript and layer names, choose languages, a layer default and a recording if needed.',
+    'Enter a transcript name, choose object and working languages, and a recording if needed.',
   'app.manuscript.failed':
     'Could not create the transcript. Your form is kept. Check the fields and recording before retrying.',
+  'app.manuscript.recordingMissing':
+    'That recording is no longer in the project. Your form is kept, and no transcript was created.',
   'app.manuscript.importFailed':
     'Could not import the recording. Your form is kept; no transcript was created.',
   'app.manuscript.create': 'Create transcript',
@@ -330,6 +327,9 @@ export const enUSDictionary = {
     'Could not save. Your draft is kept. Check for languages in use or changed content.',
   'app.metadata.unknown': 'The save result is unconfirmed. Check the result before continuing.',
   'app.metadata.check': 'Check save result',
+  'app.metadata.closeUnconfirmed': 'Close and check later',
+  'app.metadata.unconfirmedHint':
+    'Creation may already have succeeded. Closing only leaves this dialog and does not undo anything already written.',
   'app.metadata.conflict':
     'The content has changed. Your draft is kept. Compare the latest name and languages before editing again.',
   'app.metadata.latest': 'Load latest content',
@@ -422,7 +422,7 @@ export const enUSDictionary = {
   'app.creation.varieties': 'Dialects and vernaculars',
   'app.creation.dialects': 'Dialects',
   'app.creation.vernaculars': 'Vernaculars',
-  'app.creation.varietyInput': 'Search or enter a name…',
+  'app.creation.varietyInput': 'Add a name',
   'app.creation.removeVariety': 'Remove',
   'app.creation.varietyOptional': ' (optional)',
   'app.creation.commitVarietyBeforeSave':
@@ -435,6 +435,8 @@ export const enUSDictionary = {
   'app.creation.checking': 'Check creation result',
   'app.creation.unknown':
     'The creation result is not yet confirmed. Check before trying again. Abandoning only closes this record; it does not delete any files.',
+  'app.creation.unverified':
+    'The original save location can no longer be checked. You can close this dialog and the creation record is kept. Cleaning up files still requires the original folder authorization.',
   'app.creation.unknownTitle': 'Check project creation',
   'app.creation.continue': 'Continue creation',
   'app.creation.abandon': 'Abandon this creation',
@@ -456,6 +458,8 @@ export const enUSDictionary = {
     'A file or folder already exists here. Change the project name or choose another location.',
   'app.creation.invalid':
     'The form could not be submitted. Check the fields or choose the location again.',
+  'app.creation.notDelivered':
+    'The creation request was not delivered, and no project was created. You can edit it and submit again.',
   'app.creation.expired': 'The save-location authorization expired. Choose the location again.',
   'app.creation.locationFailed': 'The save location could not be selected.',
   'app.creation.openFailed':
@@ -852,6 +856,15 @@ export const enUSDictionary = {
   'app.desktopTranscription.recordingPairExists':
     'This segment source layer already has the corresponding voice transcription or oral translation layer. Use the existing layer.',
   'app.desktopTranscription.layerActionFailed': 'The layer change did not finish',
+  'app.desktopTranscription.layerWorkingLanguageMissing':
+    'This manuscript has no working language, so a translation layer cannot be created.',
+  'app.desktopTranscription.layerObjectLanguageMissing':
+    'This manuscript has no object language, so this layer cannot be created.',
+  'app.desktopTranscription.layerLanguageNotMember':
+    "The default language is not one of this layer's languages.",
+  'app.desktopTranscription.layerLanguageMissing': 'This layer has no language yet.',
+  'app.desktopTranscription.layerCreateConflict':
+    'The recorded result does not match this save, so it is unclear whether the layer was created. Close this dialog and check the manuscript before creating it again.',
   'app.desktopTranscription.layerTextConflict': 'The target layer already has this text',
   'app.desktopTranscription.layerUnitsConflict':
     'The target layer already has an overlapping segment',

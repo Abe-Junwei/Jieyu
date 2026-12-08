@@ -194,6 +194,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
     operationId: string = globalThis.crypto.randomUUID(),
   ): Promise<DesktopOperations[K]['output']> {
     const args = { ...payload, operationId };
+    const inspect = () =>
+      once(sessionId, 'units.inspectEdit', {
+        operationId,
+        kind: EDIT_KINDS[method],
+        payload,
+      });
     try {
       return await once(sessionId, method, args);
     } catch (error) {
@@ -202,17 +208,25 @@ export function createDesktopClient(bridge: DesktopBridge) {
         throw error;
       let found: EditInspection;
       try {
-        found = await once(sessionId, 'units.inspectEdit', {
-          operationId,
-          kind: EDIT_KINDS[method],
-          payload,
-        });
+        found = await inspect();
       } catch {
         throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
       }
       if (found.status === 'committed') return found.result as DesktopOperations[K]['output'];
-      if (found.status === 'not-submitted') return once(sessionId, method, args);
-      throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
+      if (found.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
+      try {
+        return await once(sessionId, method, args);
+      } catch (retryError) {
+        let again: EditInspection;
+        try {
+          again = await inspect();
+        } catch {
+          throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: retryError });
+        }
+        if (again.status === 'committed') return again.result as DesktopOperations[K]['output'];
+        if (again.status === 'not-submitted') throw retryError;
+        throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: retryError });
+      }
     }
   }
   return {

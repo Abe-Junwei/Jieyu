@@ -91,6 +91,24 @@
   grid-template-columns: minmax(0, 1fr) max-content;
   gap: var(--space-2);
 }
+.desktop-creation-dialog:is(.panel-design-match)
+  .dialog-field
+  .creation-location--chooser
+  > input.creation-location-display:read-only {
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--gray-3);
+  cursor: default;
+}
+.desktop-creation-dialog:is(.panel-design-match) .creation-location--chooser > .panel-button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: var(--type-meta-tool-size);
+  line-height: 20px;
+}
 .creation-location-display {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -109,10 +127,17 @@
   gap: 4px;
   overflow-wrap: anywhere;
 }
+.creation-language-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
 .creation-language-description small {
   color: var(--text-muted);
-  font-size: var(--type-code-time-size);
-  line-height: var(--type-code-time-line);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  font-weight: 400;
 }
 .creation-language-row .icon-btn {
   width: 24px;
@@ -375,8 +400,36 @@
   align-items: center;
   gap: 4px;
 }
-.manuscript-recording input[type='radio'] {
+.manuscript-recording input[type='radio'],
+.manuscript-recording input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
   min-height: auto;
+}
+.manuscript-recording > .manuscript-language-list {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.manuscript-language-choice {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-height: 22px;
+}
+.manuscript-language-choice label {
+  gap: 8px;
+  min-width: 0;
+}
+.manuscript-language-choice label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.manuscript-language-choice .creation-variety-preview {
+  padding-inline-start: 0;
+  font-weight: 600;
 }
 
 .desktop-creation-dialog .dashboard-tabs {
@@ -430,53 +483,76 @@
 }
 
 .creation-variety-preview {
-  margin-inline-start: 6px;
+  display: block;
   color: var(--text-muted);
   font-size: var(--type-code-time-size);
 }
 
+.creation-languages--with-varieties > .creation-language-member {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--chrome-context-bg);
+}
 .creation-languages--with-varieties
   > .creation-language-member
   + :is(.creation-language-member, .creation-combobox) {
   margin-block-start: var(--space-2);
 }
-
-.creation-varieties {
-  margin-block-start: var(--space-1);
-  margin-inline-start: var(--space-4);
+.creation-languages--with-varieties .creation-language-row {
+  grid-template-columns: 24px minmax(0, 1fr) calc(152px * var(--ui-font-scale, 1)) 24px;
+  gap: 8px;
+  min-height: 32px;
 }
-
-.creation-varieties > summary {
+.creation-variety-toggle {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  width: fit-content;
-  min-height: 28px;
-  padding-inline: var(--space-1);
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  font-size: var(--type-meta-tool-size);
-  line-height: var(--type-meta-tool-line);
-  cursor: pointer;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.creation-variety-toggle svg {
+  width: 16px;
+  height: 16px;
 }
 
-.creation-varieties > summary::-webkit-details-marker {
-  display: none;
-}
-
-.creation-varieties > summary > svg {
-  width: 12px;
-  height: 12px;
-}
-
-.creation-varieties[open] > summary > svg {
-  transform: rotate(90deg);
+.creation-varieties {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .creation-variety-field {
   display: grid;
-  gap: 8px;
-  margin-block-start: 8px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 6px;
+  align-items: center;
+}
+.creation-variety-field > label {
+  grid-column: 1;
+  grid-row: 2;
+  color: var(--text-muted);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+}
+.creation-variety-values {
+  grid-column: 2;
+  grid-row: 1;
+}
+.creation-variety-input {
+  grid-column: 2;
+  grid-row: 2;
+}
+.creation-variety-field:not(:has(.creation-variety-values)) > label,
+.creation-variety-field:not(:has(.creation-variety-values)) > .creation-variety-input {
+  grid-row: 1;
 }
 
 .creation-variety-input {

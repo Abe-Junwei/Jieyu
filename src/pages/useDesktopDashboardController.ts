@@ -176,10 +176,10 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
     openRecycle: () => {
       void navigate('/?center=recycle');
     },
-    openCreated: async (manuscriptId: string, layerId: string) => {
+    openCreated: async (manuscriptId: string) => {
       if (!live.current || readOpenProjectSession() !== sessionId) return;
       try {
-        await navigate(`/transcription?${new URLSearchParams({ manuscriptId, layerId })}`);
+        await navigate(`/transcription?${new URLSearchParams({ manuscriptId })}`);
       } catch {
         showToast(t(locale, 'app.workspace.openFailed'), 'error');
       }

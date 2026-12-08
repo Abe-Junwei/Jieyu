@@ -2,7 +2,6 @@ import { useId, useRef, useState } from 'react';
 import { t, useLocale } from '../../i18n';
 import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreationDraft';
 import { PanelButton } from '../ui/PanelButton';
-import { JieyuIcon } from '../ui/JieyuIcon';
 
 export const varietyKinds = ['dialects', 'vernaculars'] as const;
 
@@ -19,11 +18,7 @@ export function DesktopCreationVarieties({
 }) {
   const locale = useLocale();
   return (
-    <details className="creation-varieties">
-      <summary aria-label={`${row.language.label} ${t(locale, 'app.creation.varieties')}`}>
-        <JieyuIcon name="ChevronRight" />
-        {t(locale, 'app.creation.varieties')}
-      </summary>
+    <div className="creation-varieties">
       {varietyKinds.map((kind) => (
         <VarietyField
           key={kind}
@@ -35,7 +30,7 @@ export function DesktopCreationVarieties({
           onRename={onRename ? (from, to) => onRename(kind, from, to) : undefined}
         />
       ))}
-    </details>
+    </div>
   );
 }
 
@@ -70,10 +65,7 @@ function VarietyField({
   };
   return (
     <div className="creation-variety-field">
-      <label htmlFor={id}>
-        {label}
-        {t(locale, 'app.creation.varietyOptional')}
-      </label>
+      <label htmlFor={id}>{label}</label>
       {values.length > 0 && (
         <div className="creation-variety-values">
           {values.map((value) => (
