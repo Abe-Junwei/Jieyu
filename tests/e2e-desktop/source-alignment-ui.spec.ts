@@ -116,6 +116,33 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
       await expect(page.getByTestId('source-alignment-confirm-close')).toBeVisible();
 
+      // Narrow window at 140% zoom and the dark theme must keep the layer readable.
+      const setView = (width: number, zoom: number) =>
+        app.evaluate(
+          (host, view) => {
+            const win = (
+              host as unknown as {
+                BrowserWindow: {
+                  getAllWindows(): {
+                    setSize(w: number, h: number): void;
+                    webContents: { setZoomFactor(f: number): void };
+                  }[];
+                };
+              }
+            ).BrowserWindow.getAllWindows()[0];
+            win?.setSize(view.width, 900);
+            win?.webContents.setZoomFactor(view.zoom);
+          },
+          { width, zoom },
+        );
+      await setView(960, 1.4);
+      await expect(page.getByTestId('source-alignment-confirm-submit')).toBeVisible();
+      await shot(page, 'confirm-960-140');
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await shot(page, 'confirm-960-140-dark');
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      await setView(1440, 1);
+
       // Esc closes the layer and returns focus to the control that opened it.
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
@@ -136,6 +163,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByTestId('source-alignment-backup-error')).toBeVisible();
       chmodSync(backupDir, 0o700);
       await expect(page.getByTestId('source-alignment-backup-back')).toBeFocused();
+      await setView(960, 1.4);
+      await shot(page, 'backup-failed-960-140');
+      await setView(1440, 1);
       await shot(page, 'backup-failed');
       await expect(page.getByTestId('source-alignment-backup-retry')).toBeVisible();
       await expect(page.getByTestId('source-alignment-confirm-close')).toBeVisible();
