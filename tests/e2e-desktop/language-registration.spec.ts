@@ -77,16 +77,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         operationId: randomUUID(),
         title: { und: 'Text' },
         mode: 'text',
-        layerName: { und: 'Transcription' },
-        defaultLanguageId: input.id,
         objectLanguages: [{ languageId: input.id }],
         workingLanguages: [{ languageId: input.id }],
       };
       const manuscript = await desktopCall<{
         manuscript: { id: string };
-        layer: { languageId: string };
+        objectLanguages: { languageId: string }[];
       }>(page, session, 'manuscripts.createConfigured', request);
-      expect(manuscript.layer.languageId).toBe(input.id);
+      expect(manuscript.objectLanguages[0]?.languageId).toBe(input.id);
       expect(await desktopCall(page, session, 'manuscripts.createConfigured', request)).toEqual(
         manuscript,
       );

@@ -56,6 +56,32 @@ export function useDesktopManuscriptCreationController(
     operationId: string;
   } | null>(null);
   const client = createDesktopClient({ desktopCall: host.desktopCall });
+  // The first transcription layer is created right after the manuscript. A failure leaves the manuscript, which offers "new layer".
+  const ensureFirstLayer = async (
+    manuscriptId: string,
+    languages: { languageId: string }[],
+  ) => {
+    const languageId = languages[0]?.languageId;
+    if (!languageId) return;
+    try {
+      if ((await client.listLayers(sessionId, manuscriptId)).length) return;
+      await client.createLayer(
+        sessionId,
+        {
+          manuscriptId,
+          key: 'tx',
+          name: { und: 'Transcription' },
+          tierType: 'time-aligned',
+          contentType: 'transcription',
+          languageId,
+          languages: languages.map((row) => ({ languageId: row.languageId })),
+        },
+        globalThis.crypto.randomUUID(),
+      );
+    } catch {
+      /* the empty workspace still offers a new transcription layer */
+    }
+  };
   const current = () => live.current && readOpenProjectSession() === sessionId;
   const load = async () => {
     if (pending.current) return;
@@ -175,6 +201,7 @@ export function useDesktopManuscriptCreationController(
     setBusy(true);
     try {
       const result = await client.createConfiguredManuscript(sessionId, input, operationId);
+      await ensureFirstLayer(result.manuscript.id, result.objectLanguages);
       await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
       if (current()) onCreated(result.manuscript.id);
     } catch (error) {
@@ -200,6 +227,7 @@ export function useDesktopManuscriptCreationController(
       );
       if (!current()) return;
       if (found.status === 'committed') {
+        await ensureFirstLayer(found.result.manuscript.id, found.result.objectLanguages);
         await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
         if (current()) onCreated(found.result.manuscript.id);
       } else if (found.status === 'not-submitted') {
