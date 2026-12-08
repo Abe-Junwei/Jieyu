@@ -180,7 +180,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const exposeReturn = async () => {
         if (!(await page.getByTestId('desktop-wave-scroll-return').isVisible())) {
           const { left } = await sample();
-          await wheel(left > 100 ? -80 : 80);
+          const delta = left > 100 ? -80 : 80;
+          await wheel(delta);
+          await expect
+            .poll(async () => {
+              const next = (await sample()).left;
+              return delta < 0 ? next < left : next > left;
+            })
+            .toBe(true);
           await expect(status()).toContainText(/Suspended|已暂挂/);
         }
         await expect(page.getByTestId('desktop-wave-scroll-return')).toBeVisible();
