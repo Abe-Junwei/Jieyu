@@ -141,6 +141,15 @@ pending 存在时，units／points 正式时间仍属于原来源坐标；投影
 | 5 视频与平台 | 画面长于音轨时按实际音轨完成；视频同元素同步，换源／撤销后旧帧不回写；macOS／Windows 路径与权限 | 定向 vitest＋相关 Electron --grep；CI desktop-flow 两平台 |
 | 6 收口 | 更新 ADR／本计划状态；自用 1 周后再单独评审默认开启 flag | docs governance、workflow verify；flag 切换另起变更 |
 
+### P4 执行记录（2026-12-08）
+
+- 步 1 已落地：轮替清理未完成时完成结果带 `rotationIncomplete`，完成后额外 warning toast；交换往返（pending 行＋`source_range_review_required`）逐列读回已有测试。
+- 步 2 部分落地：`source-alignment-p3.spec.ts`（中英文）覆盖有删除完成（备份成功）→撤销→重做、备份列表、恢复到空目录并打开仍为待对齐；本机 `JIEYU_DESKTOP_TEST_FFMPEG_PATH` 指向 ffmpeg 时 2/2 通过。备份失败→无备份继续、取消备份、范围复核清除仍只有 vitest／hook 证据，缺全进程用例。
+- 步 3 已补：预览／完成／备份完成流程（含备份前）与范围复核清除在 flag 关闭时拒绝；flag 关闭全进程沿用 P1 用例的拒绝断言。
+- 步 4 未做：本会话没有 Pixso MCP，按规则不对照精稿；`check:css`、`check:css-class-contract`、`check:css-token-usage`、`test:visual-css` 通过，`check:css-inline-style` 对 DesktopTranscriptionWaveBand 的白名单复核过期（非本批文件）。
+- 步 5 仅有既有单测证据（完成按实际音轨端点探测，`probeSourceAudioDuration`）；视频同元素同步与 Windows 路径依赖 CI `desktop-flow`，本机未验证。
+- 步 6 待自用 1 周后评审默认开启。
+
 不做：词条、自动声音匹配、变速／内部剪辑重对齐、多段拼接、音频剪辑、跨重启撤销。DesktopAssetForm 既有失败另起问题处理，不并入 P4。第三方成品标注导出目前桌面端没有对应入口；新增导出时须按 §5 阻断 pending。
 
 ## 8. 验证矩阵

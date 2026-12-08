@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { inspectEditReceipt } from './editReceipts';
 import type { Manuscript } from './manuscripts';
-import type { SourceAlignmentBackupResult } from './manuscriptSourceAlignment';
+import { assertInteractions, type SourceAlignmentBackupResult } from './manuscriptSourceAlignment';
 import { previewSourceAlignmentCompletion } from './sourceAlignmentCompletion';
 import { desktopSessionFolder, requireDesktopSession } from './projectSession';
 import {
@@ -72,6 +72,7 @@ function completionReceiptPayload(
 export async function completeSourceAlignmentWithBackup(
   input: CompleteSourceAlignmentWithBackupInput,
 ): Promise<CompleteSourceAlignmentWithBackupOutcome> {
+  assertInteractions();
   return withProjectWriteBarrier(input.sessionId, async () => {
     const project = requireDesktopSession(input.sessionId);
     const folder = desktopSessionFolder(input.sessionId);

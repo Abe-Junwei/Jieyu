@@ -1,4 +1,4 @@
-import { stamp, type Db } from './manuscriptSourceAlignment';
+import { assertInteractions, stamp, type Db } from './manuscriptSourceAlignment';
 
 export interface SourceAlignmentReviewUndo {
   manuscriptId: string;
@@ -11,6 +11,7 @@ export function clearUnitSourceRangeReview(
   db: Db,
   unitId: string,
 ): { unitId: string; manuscriptId: string; cleared: boolean; undo: SourceAlignmentReviewUndo } {
+  assertInteractions();
   return db.transaction(() => {
     const row = db
       .prepare(

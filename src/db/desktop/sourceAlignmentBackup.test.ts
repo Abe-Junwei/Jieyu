@@ -223,6 +223,24 @@ describe('source alignment ADR-0172 §4 pre-deletion backup', () => {
     expect(receipt).toBeUndefined();
   });
 
+  it('rejects completion with backup while the feature flag is off, before any backup is made', async () => {
+    const f = setupDeletableAlignment();
+    vi.stubEnv(FLAG, undefined);
+    await expect(
+      completeSourceAlignmentWithBackup({
+        sessionId: f.sessionId,
+        backupDir: f.backupDir,
+        operationId: 'op-flag-off',
+        manuscriptId: f.manuscript.id,
+        alignmentId: f.align.id,
+        expectedRevision: 0,
+        confirmedDigest: f.preview.previewDigest,
+      }),
+    ).rejects.toThrow('source alignment is disabled');
+    expect(await listSourceAlignmentBackups({ backupDir: f.backupDir })).toEqual([]);
+    expect(f.db.prepare('SELECT id FROM units WHERE id=?').get(f.removed.id)).toBeDefined();
+  });
+
   it('rotates only after 4th published backup succeeds, ignores failed staging dirs, and respects read leases', async () => {
     const f = setupDeletableAlignment();
     const poolDir = sourceAlignmentBackupPoolDir(f.backupDir);
