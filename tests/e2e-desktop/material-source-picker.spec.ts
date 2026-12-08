@@ -16,6 +16,7 @@ import {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`material source picker: asset identity create cancel and process reopen ${locale}`, async ({}, info) => {
+    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     const decoder = process.env.JIEYU_DESKTOP_TEST_FFMPEG_PATH;
     if (!seed || !decoder) throw new Error('Desktop seed and bundled FFmpeg required');
@@ -157,9 +158,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await form
         .getByLabel(zh ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Selected original');
-      await form
-        .getByLabel(zh ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)')
-        .fill('Original');
       await page.screenshot({ path: info.outputPath('source-create-prefilled.png') });
       await form
         .getByRole('button', { name: zh ? '创建转写稿' : 'Create transcript', exact: true })
@@ -189,9 +187,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByLabel(zh ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Selected independent');
       await form
-        .getByLabel(zh ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)')
-        .fill('Original');
-      await form
         .getByRole('button', { name: zh ? '创建转写稿' : 'Create transcript', exact: true })
         .click();
       await expect(form).toHaveCount(0);
@@ -206,9 +201,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await form
         .getByLabel(zh ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Empty then selected');
-      await form
-        .getByLabel(zh ? '起始转写层名称（必填）' : 'Initial transcription layer name (required)')
-        .fill('Original');
       await form
         .getByRole('button', { name: zh ? '创建转写稿' : 'Create transcript', exact: true })
         .click();

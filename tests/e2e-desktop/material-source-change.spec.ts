@@ -34,6 +34,7 @@ function wav(seconds: number) {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   for (const readback of ['replace', 'undo', 'redo'] as const) {
     test(`material source change: ordinary version undo redo and process readback ${locale} ${readback}`, async ({}, info) => {
+      test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
       const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
       if (!seed) throw new Error('Desktop project seed required');
       const root = mkdtempSync(join(tmpdir(), 'jieyu-source-change-')),

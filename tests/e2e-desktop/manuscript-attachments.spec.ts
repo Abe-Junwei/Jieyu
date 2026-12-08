@@ -16,6 +16,7 @@ import {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   for (const readback of ['attached', 'removed'] as const) {
     test(`manuscript attachments: add remove history usage and process readback ${locale} ${readback}`, async ({}, info) => {
+      test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
       const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
       if (!seed) throw new Error('Desktop seed required');
       const root = mkdtempSync(join(tmpdir(), 'jieyu-manuscript-attachments-'));

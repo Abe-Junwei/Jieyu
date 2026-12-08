@@ -4988,7 +4988,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       db.prepare(
         "UPDATE media SET relpath = 'auto-segment.flac', filename = 'auto-segment.flac', duration = ?, sha256 = ? WHERE relpath = 'clip.wav'",
       ).run(6.499375, fileHash(short));
-      db.prepare("UPDATE media SET duration = 121, sha256 = ? WHERE relpath = 'take.wav'").run(
+      // Suppress peak overview so this short fixture exercises the 120-second fallback limit.
+      db.prepare("UPDATE media SET duration = 3601, sha256 = ? WHERE relpath = 'take.wav'").run(
         fileHash(long),
       );
     } finally {

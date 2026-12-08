@@ -8,6 +8,7 @@ export async function launchManualApp(locale: 'en-US' | 'zh-CN' = 'en-US', retai
   const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.JIEYU_SQLITE_STORAGE_PORT;
+  env.JIEYU_DESKTOP_FFMPEG_PATH ??= env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ?? '';
   env.JIEYU_DESKTOP_USER_DATA = userData;
   env.JIEYU_DESKTOP_TEST_HOOKS = '1';
   const packagedApp = process.env.JIEYU_PACKAGED_APP;

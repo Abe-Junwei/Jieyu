@@ -3,6 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import Database from 'better-sqlite3';
 import { openWaveformZoom,
   launch, stubFolderDialog, rememberChosenSession, chosenSessionId, clipLayer, desktopCall,
 } from './project-flow.fixtures';
@@ -15,7 +16,30 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-1c3-views-'));
     cpSync(folder, copy, { recursive: true });
     rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
-    const app = await launch('1c3-views', undefined, undefined, undefined, locale);
+    const db = new Database(join(copy, 'project.sqlite'));
+    try {
+      db.prepare(
+        "UPDATE project_assets SET media_qualification_status='ready' WHERE media_id=(SELECT id FROM media WHERE relpath='clip.wav')",
+      ).run();
+      expect(
+        db.prepare(
+          "SELECT media_qualification_status AS status FROM project_assets WHERE media_id=(SELECT id FROM media WHERE relpath='clip.wav')",
+        ).get(),
+      ).toEqual({ status: 'ready' });
+    } finally {
+      db.close();
+    }
+    const ffmpeg =
+      process.env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ??
+      process.env.JIEYU_DESKTOP_FFMPEG_PATH ??
+      '/usr/bin/ffmpeg';
+    const app = await launch(
+      '1c3-views',
+      undefined,
+      { JIEYU_DESKTOP_FFMPEG_PATH: ffmpeg },
+      undefined,
+      locale,
+    );
     try {
       await stubFolderDialog(app, copy);
       const page = await app.firstWindow();
@@ -29,6 +53,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const selected = before.find(unit => unit.text === 'two');
       if (!selected) throw new Error('selection fixture missing');
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+      await expect(page.locator('audio')).toHaveAttribute('src', /precomputed-waveform=1/);
       const play = page.getByRole('button', { name: /^(Play|播放)$/ });
       await expect(play).toBeEnabled();
       const card = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${selected.id}"]`).first();
@@ -85,7 +110,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             await page.getByTestId('desktop-view').locator('summary').click();
             await page.getByRole('menuitemradio', { name: label }).click();
             await expect(page.locator(`.desktop-tx-wave-host-${mode}`)).toBeVisible();
-            await expect(page.locator('.desktop-tx-spectrogram').locator('canvas').first()).toBeVisible();
+            const tile = page
+              .locator('.desktop-tx-spectrogram .desktop-tx-spectral-tiles img')
+              .first();
+            await expect(tile).toBeVisible();
+            await expect
+              .poll(() => tile.evaluate((image: HTMLImageElement) => image.naturalWidth))
+              .toBeGreaterThan(0);
             await expect(card).toHaveClass(/timeline-annotation-selected/);
             await expect(page.locator('.desktop-tx-ruler')).toBeVisible();
             await expect(page.locator('.desktop-tx-zoom-pct')).toHaveText(zoom!);

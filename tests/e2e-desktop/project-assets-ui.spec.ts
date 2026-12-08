@@ -223,7 +223,24 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
       await search.dispatchEvent('compositionend', { data: 'Synthetic plate' });
       await expect(page.locator('.desktop-asset-item')).toHaveCount(1);
-      await page.keyboard.press('Escape');
+      await page.evaluate(() => {
+        window.addEventListener(
+          'keydown',
+          (event) => {
+            if (event.key === 'Escape') {
+              (window as Window & { __escapeIsComposing?: boolean }).__escapeIsComposing =
+                event.isComposing;
+            }
+          },
+          { capture: true, once: true },
+        );
+      });
+      await search.press('Escape');
+      const composingAtEscape = await page.evaluate(
+        () =>
+          (window as Window & { __escapeIsComposing?: boolean }).__escapeIsComposing ?? false,
+      );
+      if (composingAtEscape) await search.press('Escape');
       await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
       await page.getByRole('button', { name: 'Synthetic plate', exact: true }).click();
       const preview = page.getByRole('dialog', { name: /^(Image preview|图片预览)$/ });
