@@ -7,7 +7,9 @@ import { previewSourceAlignmentCompletion } from './sourceAlignmentCompletion';
 import { desktopSessionFolder, requireDesktopSession } from './projectSession';
 import {
   createSourceAlignmentBackup,
+  computeBackupFailureDigest,
   readSourceAlignmentBackupFailure,
+  recordSourceAlignmentBackupFailure,
   validateSessionBackupWaiver,
   withProjectWriteBarrier,
 } from './sourceAlignmentBackup';
@@ -151,15 +153,26 @@ export async function completeSourceAlignmentWithBackup(
           },
         });
       } catch (error) {
-        const recorded = readSourceAlignmentBackupFailure(input.sessionId, input.operationId);
+        let recorded = readSourceAlignmentBackupFailure(input.sessionId, input.operationId);
         const message =
           recorded?.message ?? (error instanceof Error ? error.message : String(error));
+        if (!recorded) {
+          // Failures before the backup's own try block (e.g. unwritable pool dir) must still be waivable.
+          recorded = {
+            operationId: input.operationId,
+            attemptId,
+            previewDigest: preview.previewDigest,
+            failureDigest: computeBackupFailureDigest(message),
+            message,
+          };
+          recordSourceAlignmentBackupFailure(input.sessionId, recorded);
+        }
         return {
           status: 'backup-failed',
           operationId: input.operationId,
-          attemptId: recorded?.attemptId ?? attemptId,
+          attemptId: recorded.attemptId,
           previewDigest: preview.previewDigest,
-          failureDigest: recorded?.failureDigest ?? '',
+          failureDigest: recorded.failureDigest,
           message,
         };
       }

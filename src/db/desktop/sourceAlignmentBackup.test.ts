@@ -341,6 +341,31 @@ describe('source alignment ADR-0172 §4 pre-deletion backup', () => {
     ).toEqual(['op-5', 'op-4', 'op-3']);
   });
 
+  it('records a waivable failure when the backup pool cannot be created', async () => {
+    const f = setupDeletableAlignment();
+    const blocker = join(f.backupDir, 'blocker');
+    mkdirSync(f.backupDir, { recursive: true });
+    writeFileSync(blocker, 'x');
+    const input = {
+      sessionId: f.sessionId,
+      operationId: 'op-pool-fail',
+      manuscriptId: f.manuscript.id,
+      alignmentId: f.align.id,
+      expectedRevision: 0,
+      confirmedDigest: f.preview.previewDigest,
+    };
+    const failed = await completeSourceAlignmentWithBackup({ ...input, backupDir: blocker });
+    expect(failed.status).toBe('backup-failed');
+    if (failed.status !== 'backup-failed') return;
+    expect(failed.failureDigest).not.toBe('');
+    const waived = await completeSourceAlignmentWithBackup({
+      ...input,
+      backupDir: blocker,
+      waiver: { attemptId: failed.attemptId, failureDigest: failed.failureDigest },
+    });
+    expect(waived.status).toBe('completed');
+  });
+
   it('binds waiver strictly to session, operationId, attemptId, digest, and failureDigest', async () => {
     const f = setupDeletableAlignment();
     const failed = await completeSourceAlignmentWithBackup({
