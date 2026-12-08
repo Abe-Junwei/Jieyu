@@ -272,6 +272,14 @@ export interface HostsPreview {
 }
 
 export function layerErrorText(locale: Parameters<typeof t>[0], message: string): string {
+  if (message.includes('layer working language is missing'))
+    return t(locale, 'app.desktopTranscription.layerWorkingLanguageMissing');
+  if (message.includes('layer object language is missing'))
+    return t(locale, 'app.desktopTranscription.layerObjectLanguageMissing');
+  if (message.includes('default language is not a layer member'))
+    return t(locale, 'app.desktopTranscription.layerLanguageNotMember');
+  if (message.includes('layer language is missing'))
+    return t(locale, 'app.desktopTranscription.layerLanguageMissing');
   if (message.includes('recording pair already exists'))
     return t(locale, 'app.desktopTranscription.recordingPairExists');
   if (message.includes('layer bridge does not match its orthography'))

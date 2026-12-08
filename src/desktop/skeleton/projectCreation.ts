@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { checkConfiguredProject } from '../../db/desktop/operationContract';
+import { assertFreshCreationLanguages } from '../../db/desktop/projectLanguages';
 import {
   configuredProjectDigest,
   type ConfiguredProjectInput,
@@ -151,6 +152,7 @@ export class ProjectCreation {
       if (!fresh) record = this.files.read(input);
       else {
         if (resume) return { state: 'unknown' };
+        assertFreshCreationLanguages(input);
         record = {
           schemaVersion: 1,
           input,

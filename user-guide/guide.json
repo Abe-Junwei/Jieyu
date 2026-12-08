@@ -86,7 +86,6 @@
         "app.creation.changeLocation",
         "app.creation.preview",
         "app.creation.searchAndAdd",
-        "app.creation.search",
         "app.creation.confirmLanguages",
         "app.creation.deselectLanguage",
         "app.creation.orthography",

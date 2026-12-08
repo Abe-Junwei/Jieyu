@@ -30,7 +30,11 @@ export function runProjectCreation(
       try {
         child.postMessage({ action, input, authority });
       } catch {
-        finish({ state: 'rejected', code: 'invalid-request' });
+        finish(
+          action === 'create' || action === 'prepare-history'
+            ? { state: 'rejected', code: 'not-delivered' }
+            : { state: 'rejected', code: 'invalid-request' },
+        );
         child.kill();
       }
     });

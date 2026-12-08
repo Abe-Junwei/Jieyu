@@ -1,13 +1,9 @@
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { FormField } from '../components/ui/FormField';
 import { PanelButton } from '../components/ui/PanelButton';
-import { DesktopCreationLanguageField } from '../components/desktop/DesktopCreationLanguageField';
-import { DesktopCreationLanguageRegistration } from '../components/desktop/DesktopCreationLanguageRegistration';
-import type { CreationRole } from './desktopProjectCreationDraft';
 import { useDesktopManuscriptCreationController } from './useDesktopManuscriptCreationController';
 import { t, useLocale } from '../i18n';
 import '../styles/pages/desktop-project-creation.css';
@@ -23,7 +19,7 @@ export function DesktopManuscriptCreationDialog({
   host: DesktopReadHost;
   sessionId: string;
   projectId: string;
-  onCreated: (id: string, layerId: string) => void;
+  onCreated: (id: string) => void;
   onClose: () => void;
   initialMode?: 'none' | 'import';
 }) {
@@ -36,36 +32,20 @@ export function DesktopManuscriptCreationDialog({
     initialMode,
   );
   const formRoot = useFormValidationFocus(model.validationAttempt);
-  const [registration, setRegistration] = useState<CreationRole | null>(null);
-  const focusLanguages = useRef<CreationRole | null>(null);
-  useEffect(() => {
-    if (registration || !focusLanguages.current) return;
-    const role = focusLanguages.current;
-    focusLanguages.current = null;
-    const frame = requestAnimationFrame(() =>
-      document
-        .querySelector<HTMLInputElement>(`[data-manuscript-role="${role}"] input[role="combobox"]`)
-        ?.focus(),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [registration]);
-  const layerHost = useMemo(
-    () => ({
-      ...host,
-      searchCreationLanguages: async () => ({ entries: [], total: 0, next: null }),
-    }),
-    [host],
-  );
   const disabled = model.busy || model.unknown;
+  const dialectLine = (names: string[] | undefined) =>
+    names?.length
+      ? `${t(locale, 'app.creation.dialects')}${locale === 'zh-CN' ? '：' : ': '}${names.join(locale === 'zh-CN' ? '、' : ', ')}`
+      : null;
   return (
     <>
       <ModalPanel
         containerRef={formRoot}
-        isOpen={registration === null}
+        isOpen
         onClose={() => {
-          if (!disabled) onClose();
+          if (!model.busy) onClose();
         }}
-        closeDisabled={disabled}
+        closeDisabled={model.busy}
         title={t(locale, 'app.workspace.new')}
         closeLabel={t(locale, 'app.dashboard.close')}
         className="desktop-creation-dialog"
@@ -75,8 +55,8 @@ export function DesktopManuscriptCreationDialog({
         footerClassName="creation-dialog-footer"
         footer={
           <>
-            <PanelButton variant="ghost" disabled={disabled} onClick={onClose}>
-              {t(locale, 'app.dashboard.cancel')}
+            <PanelButton variant="ghost" disabled={model.busy} onClick={onClose}>
+              {t(locale, model.unknown ? 'app.metadata.closeUnconfirmed' : 'app.dashboard.cancel')}
             </PanelButton>
             <PanelButton
               variant="primary"
@@ -154,32 +134,50 @@ export function DesktopManuscriptCreationDialog({
                   )}
                 </>
               )}
-              <p className="creation-hint">{t(locale, 'app.manuscript.importHint')}</p>
             </fieldset>
             {(['object', 'working'] as const).map((role) => (
-              <div key={role} data-manuscript-role={role}>
-                <DesktopCreationLanguageField
-                  host={host}
-                  label={t(locale, `app.creation.${role}`)}
-                  selected={model.lists[role]}
-                  local={model.catalog}
-                  disabled={disabled}
-                  invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
-                  onChange={(next) => {
-                    model.setLists((previous) => ({ ...previous, [role]: next }));
-                    if (role === 'object')
-                      model.changeMembers(
-                        model.members.filter((member) =>
-                          next.some((entry) => entry.language.draftId === member.language.draftId),
-                        ),
-                      );
-                  }}
-                  onRegister={() => {
-                    focusLanguages.current = role;
-                    setRegistration(role);
-                  }}
-                />
-              </div>
+              <fieldset key={role} className="manuscript-recording">
+                <legend>{t(locale, `app.creation.${role}`)}</legend>
+                <div className="manuscript-language-list">
+                  {model.allowed[role].map((entry) => {
+                    const checked = model.lists[role].some(
+                      (row) => row.language.draftId === entry.language.draftId,
+                    );
+                    const dialect = dialectLine(entry.dialects);
+                    return (
+                      <div key={entry.language.draftId} className="manuscript-language-choice">
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={disabled}
+                            aria-invalid={
+                              model.validationAttempt > 0 && model.lists[role].length === 0
+                            }
+                            onChange={() => {
+                              const next = new Set(
+                                model.lists[role].map((row) => row.language.draftId),
+                              );
+                              if (checked) next.delete(entry.language.draftId);
+                              else next.add(entry.language.draftId);
+                              model.setLists((previous) => ({
+                                ...previous,
+                                [role]: model.allowed[role].filter((row) =>
+                                  next.has(row.language.draftId),
+                                ),
+                              }));
+                            }}
+                          />
+                          <span>{entry.language.label}</span>
+                        </label>
+                        {dialect ? (
+                          <span className="creation-variety-preview">{dialect}</span>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              </fieldset>
             ))}
             <DesktopCustomFields
               host={host}
@@ -190,80 +188,16 @@ export function DesktopManuscriptCreationDialog({
               disabled={disabled}
               validationAttempt={model.validationAttempt}
             />
-            <FormField
-              label={t(locale, 'app.manuscript.layerName')}
-              htmlFor="manuscript-layer-name"
-            >
-              <input
-                aria-invalid={model.validationAttempt > 0 && !model.layerName.trim()}
-                id="manuscript-layer-name"
-                value={model.layerName}
-                disabled={disabled}
-                onChange={(event) => model.setLayerName(event.target.value)}
-              />
-            </FormField>
-            <DesktopCreationLanguageField
-              host={layerHost}
-              invalid={model.validationAttempt > 0 && model.members.length === 0}
-              label={t(locale, 'app.manuscript.members')}
-              selected={model.members}
-              local={model.lists.object.map((entry) => entry.language)}
-              disabled={disabled}
-              onChange={model.changeMembers}
-            />
-            <FormField label={t(locale, 'app.manuscript.default')} htmlFor="manuscript-default">
-              <select
-                aria-invalid={model.validationAttempt > 0 && !model.defaultLanguage}
-                id="manuscript-default"
-                value={model.defaultLanguage}
-                disabled={disabled}
-                onChange={(event) => model.setDefaultLanguage(event.target.value)}
-              >
-                <option value="">{t(locale, 'app.manuscript.chooseDefault')}</option>
-                {model.members.map((entry) => (
-                  <option key={entry.language.draftId} value={entry.language.draftId}>
-                    {entry.language.label}
-                  </option>
-                ))}
-              </select>
-              <span className="creation-hint">{t(locale, 'app.manuscript.defaultHint')}</span>
-            </FormField>
-            <DesktopCustomFields
-              host={host}
-              sessionId={sessionId}
-              definitions={model.layerDefinitions}
-              values={model.layerFieldValues}
-              onChange={model.setLayerFieldValues}
-              disabled={disabled}
-              validationAttempt={model.validationAttempt}
-            />
             {model.busy && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
-            {model.unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
+            {model.unknown && (
+              <>
+                <p role="status">{t(locale, 'app.metadata.unknown')}</p>
+                <p>{t(locale, 'app.metadata.unconfirmedHint')}</p>
+              </>
+            )}
           </>
         )}
       </ModalPanel>
-      {registration && (
-        <DesktopCreationLanguageRegistration
-          onClose={() => setRegistration(null)}
-          onSave={(language) => {
-            const known =
-              model.catalog.find(
-                (entry) =>
-                  entry.draftId === language.draftId ||
-                  (entry.iso6393 !== null && entry.iso6393 === language.iso6393),
-              ) ?? language;
-            model.setLists((previous) => ({
-              ...previous,
-              [registration]: previous[registration].some(
-                (entry) => entry.language.draftId === known.draftId,
-              )
-                ? previous[registration]
-                : [...previous[registration], { language: known, orthographyId: null }],
-            }));
-            setRegistration(null);
-          }}
-        />
-      )}
     </>
   );
 }

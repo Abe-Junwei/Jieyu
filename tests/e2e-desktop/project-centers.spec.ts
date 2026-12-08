@@ -25,9 +25,6 @@ async function addThenDelete(page: Page, title: string) {
   await page.getByRole('button', { name: 'New transcript', exact: true }).click();
   await page.getByLabel('Transcript name (required)', { exact: true }).fill(title);
   await page.getByRole('radio', { name: 'No recording', exact: true }).check();
-  await page
-    .getByLabel('Initial transcription layer name (required)', { exact: true })
-    .fill('Transcription');
   await page.getByRole('button', { name: 'Create transcript', exact: true }).click();
   await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
   await page.getByRole('link', { name: 'Home', exact: true }).click();

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T14:44:24.109Z",
-  "aggregate": "7f4fb41632415bb89ab7642f1e747451c84c07e9f4dcfd520498e2f83af72dba",
+  "generatedAt": "2026-12-07T07:16:46.375Z",
+  "aggregate": "04ab21a1b39ecfa28042a4846e8179a6e9d249e674bb3f29bfba68b992a93a30",
   "fileHashes": {
     "src/styles/ai-hub.css": "537be68d401399d5c7be152205f71c4c4f6949f861c9e34d22499005846034c7",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -10,8 +10,8 @@
     "src/styles/components/orthography-builder.css": "d28ddf61ce0b32dbc95a1ed99f58a79dc7669d4fefda8a13d06afa887efbd116",
     "src/styles/components/project-file-list.css": "c19cb30ff5a012f4d558e831b01c49dc013e1c47291b8b4ccc4e7a3bf06c9c1e",
     "src/styles/foundation/context-menu.css": "e71ddffd732a8e7f574c6934b37dbc943d0a20c55002ea523dbd529d90241469",
-    "src/styles/foundation/control-primitives.css": "45d9aa8a36195092352e38c42579c6dcc4ec667c7d2557d6176dc0d78a8ee8c4",
-    "src/styles/foundation/desktop-select.css": "153250b49ba91df158e1ee25284a2d547175c645d15a7cb9906293bb3ce435e0",
+    "src/styles/foundation/control-primitives.css": "aff5de1a97e0573dab76b5deef667baf4ec0b1e1d29357db163238eba730ff3c",
+    "src/styles/foundation/desktop-select.css": "ff9764099165e49b7315cb03ee8b0ad131c8d03032b96ceb2338634ba63e78a1",
     "src/styles/foundation/dialog-shell.css": "003b970a1fc75d9f53fc61bd093770eef68d1b4b222149d4cef7101bde6611f1",
     "src/styles/foundation/global-toast.css": "18f270c791be197963b0a4590c33842fe06ceb6c92412fe5e5e4b0f35e2748c3",
     "src/styles/foundation/jieyu-icon.css": "3703f04b18becd9aa65c3d1d7f03fdc2fda4cefac071e9f7dbd14428e97cf0f7",
@@ -33,7 +33,7 @@
     "src/styles/pages/desktop-paired-reading.css": "c220d21274fd02d10c10ebd87615708f059302d42ec2f2effbeb630d3f282723",
     "src/styles/pages/desktop-project-assets.css": "b27dd3d8b89c905571d0659e4fa9c53ba5a812a220298df1e5cca80b2b9f967f",
     "src/styles/pages/desktop-project-center.css": "e582b0fd29448212727ffd153c71a9a128211b5b1f3ec79bdcbef987f1c62442",
-    "src/styles/pages/desktop-project-creation.css": "fcab67980926e40df458d1d1dfbf411fb64887eafdf238ea0f180c088979c115",
+    "src/styles/pages/desktop-project-creation.css": "ab69635af6cdc110706d77c2917ca1a481a8d5682c41391a8b33450808a433cb",
     "src/styles/pages/desktop-project-read.css": "3cccf8f60a1aac19eec9c014df395b3f73caea57031c4418d7714f2be86d7e79",
     "src/styles/pages/desktop-recent-projects.css": "02f10a9c5be623d4cc73eebb1c322c5e615d4f22c22e52884610a120697a5622",
     "src/styles/pages/desktop-transcription-workspace.css": "fe43ee1af99b2c9551018e30e59f8c7eab92116c194b6200b01eccdacf8a713d",

@@ -19,6 +19,7 @@ import { type MetadataSnapshot } from './metadataSnapshot';
 import { editMetadataBatch, metadataScope, type MetadataUpdate } from './projectMetadata';
 import { withHistoryTransaction, rememberHistoryFrame, type historyState } from './sessionHistory';
 import type { ConfiguredManuscriptResult } from './projectCreation';
+import type { Layer } from './layers';
 
 const roots: string[] = [];
 afterEach(() => {
@@ -83,8 +84,17 @@ function fixture() {
       `${current.kind === 'project' ? 'project' : 'manuscripts'}.metadata.update`,
       input(current, title, operationId),
     );
-  const make = (name: string, fieldValues: Record<string, unknown> = {}) =>
-    call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
+  function make(
+    name: string,
+    fieldValues?: Record<string, unknown>,
+  ): ConfiguredManuscriptResult & { layer: Layer };
+  function make(
+    name: string,
+    fieldValues: Record<string, unknown>,
+    withLayer: false,
+  ): ConfiguredManuscriptResult;
+  function make(name: string, fieldValues: Record<string, unknown> = {}, withLayer = true) {
+    const made = call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
       title: { und: name },
       mode: 'text',
       mediaId: null,
@@ -97,6 +107,18 @@ function fixture() {
       layerFieldValues: {},
       operationId: name,
     });
+    if (!withLayer) return made;
+    const layer = call<Layer>('layers.create', {
+      manuscriptId: made.manuscript.id,
+      key: 'tx',
+      name: { und: 'Text' },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+      languageId: 'lang',
+      operationId: `${name}-layer`,
+    });
+    return { ...made, layer };
+  }
   return {
     folder,
     sessionId,
@@ -249,9 +271,21 @@ it('shares one frame across two real metadata objects, refuses a later edit and 
   expect(f.read('manuscript', b).title.und).toBe('B');
 });
 
-it('undoes configured creation through the retained lifecycle and redoes the same manuscript and starting layer', () => {
+it('undoes configured creation through the retained lifecycle and redoes the manuscript without a layer', () => {
   const f = fixture();
-  const made = f.make('Created');
+  const made = f.call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
+    title: { und: 'Created' },
+    mode: 'text',
+    mediaId: null,
+    layerName: { und: 'Text' },
+    defaultLanguageId: 'lang',
+    objectLanguages: [{ languageId: 'lang' }],
+    workingLanguages: [{ languageId: 'lang' }],
+    newLanguages: [],
+    fieldValues: {},
+    layerFieldValues: {},
+    operationId: 'Created',
+  });
   const scope = `manuscript/${made.manuscript.id}`;
   const frame = f.state(scope).undo.at(-1)!;
   expect(frame.operationIds).toEqual(['Created']);
@@ -268,11 +302,7 @@ it('undoes configured creation through the retained lifecycle and redoes the sam
     deletedAt: null,
     lifecycleGeneration: 2,
   });
-  expect(
-    f
-      .call<{ id: string }[]>('layers.list', { manuscriptId: made.manuscript.id })
-      .map((row) => row.id),
-  ).toContain(made.layer.id);
+  expect(f.call<{ id: string }[]>('layers.list', { manuscriptId: made.manuscript.id })).toEqual([]);
   expect(f.state(scope).undo.at(-1)!.frameId).toBe(frame.frameId);
 });
 
@@ -303,7 +333,7 @@ it('undoes creation after a metadata edit and its undo restore the original cont
   });
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
-  const made = f.make('Original manuscript', { [field.id]: 'Preserve this context' });
+  const made = f.make('Original manuscript', { [field.id]: 'Preserve this context' }, false);
   const scope = `manuscript/${made.manuscript.id}`;
   vi.setSystemTime(new Date('2026-12-02T00:00:00Z'));
   f.update(f.read('manuscript', made.manuscript.id), 'Renamed', 'rename-before-create-undo');

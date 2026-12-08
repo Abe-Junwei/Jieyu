@@ -5,7 +5,11 @@ import type {
   MetadataLanguageUse,
 } from '../app/desktopProjectReadPageAccess';
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
-import { creationFields, type CreationLanguageLists } from './desktopProjectCreationDraft';
+import {
+  creationFields,
+  type CreationLanguageLists,
+  type SelectedCreationLanguage,
+} from './desktopProjectCreationDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { tf, type Locale } from '../i18n';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -61,6 +65,21 @@ export function metadataLists(
     });
   return { object: role(snapshot.objectLanguages), working: role(snapshot.workingLanguages) };
 }
+function withoutVernaculars(row: SelectedCreationLanguage): SelectedCreationLanguage {
+  const { vernaculars: _vernaculars, ...rest } = row;
+  const { vernaculars: _names, ...language } = row.language;
+  return { ...rest, language };
+}
+export function manuscriptLanguageLists(
+  snapshot: MetadataSnapshot,
+  catalog: CreationCatalogLanguage[],
+): CreationLanguageLists {
+  const lists = metadataLists(snapshot, catalog);
+  return {
+    object: lists.object.map(withoutVernaculars),
+    working: lists.working.map(withoutVernaculars),
+  };
+}
 export function existingCreationFields(
   name: string,
   lists: CreationLanguageLists,
@@ -80,6 +99,42 @@ export function existingCreationFields(
       (item) => !knownOrthographies.has(item.draftId),
     ),
   };
+}
+function membershipOnly(rows: { languageId: string; orthographyId: string | null }[]) {
+  return rows.map(({ languageId, orthographyId }) => ({ languageId, orthographyId }));
+}
+/** Manuscript membership has no dialect columns. Drop them even on a retry of an older payload. */
+export function manuscriptMembership<
+  T extends {
+    objectLanguages: { languageId: string; orthographyId: string | null }[];
+    workingLanguages: { languageId: string; orthographyId: string | null }[];
+    layerLanguages?: { languageId: string; orthographyId: string | null }[];
+  },
+>(input: T): T {
+  return {
+    ...input,
+    objectLanguages: membershipOnly(input.objectLanguages),
+    workingLanguages: membershipOnly(input.workingLanguages),
+    ...(input.layerLanguages === undefined
+      ? {}
+      : { layerLanguages: membershipOnly(input.layerLanguages) }),
+  };
+}
+export function manuscriptCreationInput(
+  name: string,
+  lists: CreationLanguageLists,
+  catalog: CreationCatalogLanguage[],
+  fieldValues: Record<string, unknown>,
+  mode: 'existing' | 'import' | 'none',
+  mediaId: string,
+) {
+  return manuscriptMembership({
+    ...existingCreationFields(name, lists, catalog),
+    fieldValues,
+    encodingVersion: 1 as const,
+    mode: mode === 'none' ? ('text' as const) : ('recording' as const),
+    mediaId: mode === 'none' ? null : mediaId,
+  });
 }
 
 export function formatMetadataLanguageUses(

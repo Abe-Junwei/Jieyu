@@ -33,7 +33,7 @@
     background: var(--gray-3);
   }
   select:not([multiple]):not([size]) option:checked {
-    background: var(--brand-tint);
+    background: var(--theme-accent-tint);
     color: var(--text-primary);
   }
   select:not([multiple]):not([size])::picker-icon {
