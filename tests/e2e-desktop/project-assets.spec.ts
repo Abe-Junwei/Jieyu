@@ -698,8 +698,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
     cpSync(seed, project, { recursive: true });
     rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
     mkdirSync(join(project, 'attachments/objects'), { recursive: true });
-    const deletedAt = new Date(Date.now() - 2 * 86400000).toISOString(),
-      reminderAt = null;
+    const deletedAt = new Date(Date.now() - 2 * 86400000).toISOString();
     const db = new Database(join(project, 'project.sqlite'));
     const records = ['success', 'failed', 'unknown', 'expired'].map((kind) => {
       const deletion =
@@ -715,7 +714,16 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       ).run(fileId, digest, `attachments/objects/${digest}`, bytes.length, deletedAt);
       db.prepare(
         'INSERT INTO project_assets(id,file_id,display_name,metadata_revision,lifecycle_generation,created_at,updated_at,deleted_at,retain_until,reminder_shown_at) VALUES (?,?,?,2,1,?,?,?,?,?)',
-      ).run(id, fileId, `Synthetic ${kind}`, deletedAt, deletedAt, deletion, deadline, reminderAt);
+      ).run(
+        id,
+        fileId,
+        `Synthetic ${kind}`,
+        deletedAt,
+        deletedAt,
+        deletion,
+        deadline,
+        kind === 'expired' ? new Date(Date.now() - 8 * 86400000).toISOString() : null,
+      );
       return { id, digest };
     });
     db.close();
