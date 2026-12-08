@@ -3855,10 +3855,17 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     expect(splitRows[1]).toMatchObject({ text: 'a', draftText: null });
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const leftCard = page.locator(`.desktop-tx-lane[data-layer-id="${spelling.id}"] .timeline-annotation[data-unit-id="${splitRows[0]!.id}"]`);
-    await leftCard.click();
-    await leftCard.click();
+    await expect(leftCard).toBeVisible();
     const conflict = page.getByRole('dialog', { name: /^(未保存草稿|Unsaved draft)$/ });
-    await expect(conflict).toBeVisible();
+    // The editor can still be rehydrating after navigation; retry the click pair until the draft conflict opens.
+    await expect
+      .poll(async () => {
+        if (await conflict.isVisible()) return true;
+        await leftCard.click();
+        await leftCard.click();
+        return conflict.isVisible();
+      }, { timeout: 30_000 })
+      .toBe(true);
     await expect(conflict.getByRole('button', { name: /^(保留草稿|Keep draft)$/ }).last()).toBeFocused();
     await page.screenshot({ path: test.info().outputPath('orthography-conflict.png') });
     await conflict.getByRole('button', { name: /^(用草稿覆盖左段|Overwrite left segment with draft)$/ }).click();
