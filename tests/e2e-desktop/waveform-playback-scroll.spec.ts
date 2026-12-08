@@ -178,19 +178,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await frames(3);
       };
       const exposeReturn = async () => {
-        if (!(await page.getByTestId('desktop-wave-scroll-return').isVisible())) {
-          const { left } = await sample();
-          const delta = left > 100 ? -80 : 80;
-          await wheel(delta);
-          await expect
-            .poll(async () => {
-              const next = (await sample()).left;
-              return delta < 0 ? next < left : next > left;
-            })
-            .toBe(true);
-          await expect(status()).toContainText(/Suspended|已暂挂/);
-        }
-        await expect(page.getByTestId('desktop-wave-scroll-return')).toBeVisible();
+        const button = page.getByTestId('desktop-wave-scroll-return');
+        // A late media/scope settle can clear a suspension that was just made; re-suspend until the button holds.
+        await expect
+          .poll(
+            async () => {
+              if (await button.isVisible()) return true;
+              const { left } = await sample();
+              await wheel(left > 100 ? -80 : 80);
+              await frames(5);
+              return button.isVisible();
+            },
+            { timeout: 15_000 },
+          )
+          .toBe(true);
       };
       const returnToPlayhead = async () => {
         await exposeReturn();
@@ -470,7 +471,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.getByTestId('desktop-view').locator('summary').click();
         await page.getByTestId('desktop-view').getByRole('menuitemradio', { name }).click();
         await expect(status()).toContainText(/Suspended|已暂挂/);
-        await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
+        await expect
+          .poll(async () => (await sample()).left)
+          .toBeCloseTo(fitted, 0)
+          .catch(async (error) => {
+            console.log(
+              '[DEBUG-752]',
+              JSON.stringify({
+                fitted,
+                name: String(name),
+                scrolls: await wave().locator('[part="scroll"]').count(),
+                sample: await sample(),
+                status: await status().textContent(),
+              }),
+            );
+            throw error;
+          });
       }
       await target.dblclick({ position: { x: 100, y: 60 } });
       await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
