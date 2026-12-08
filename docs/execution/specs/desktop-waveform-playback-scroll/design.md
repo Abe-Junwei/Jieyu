@@ -94,7 +94,7 @@ depends_on:
 
 ## 6. 兼容、放量与验证
 
-- 已注册flag `desktopWaveformPlaybackScrollV1Enabled`，默认false；开启后的用户模式默认center。关态保留现有行为，自用至少一周后再授权放量；稳定一个release cycle后清理flag。本轮保留默认关闭。
+- `desktopWaveformPlaybackScrollV1Enabled` 依 2026-12-06 用户确认默认开启，首次使用的滚屏模式为「居中」。显式关闭开关时保留原有行为。稳定一个发布周期后清理开关。
 - 不改schema、不新增持久技术／对外协议，暂不新增ADR；遵守ADR-0131桌面隔离、ADR-0133波形语义、ADR-0100工程合同。新flag与时间轴入口接线触发SDD，本草案与最终局部精稿已确认并授权实施。
 - 验证以requirements A01–A13为合同：真实UI→媒体时钟→视口→同步层→读回；mock只能补单元边界，不能代替Electron。目标命令和分片见tasks。
 - 至少覆盖适配全段／约600%／高倍率、两种播放速度、首尾／跨页seek、三显示模式、横向／对读、flag开关；Mac本地定向，Windows由CI验证，不用Mac证据声称Windows完成。

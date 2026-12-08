@@ -105,6 +105,7 @@ vi.mock('wavesurfer.js', () => ({
       isPlaying: vi.fn(() => false),
       zoom: vi.fn(),
       getScroll: vi.fn(() => 0),
+      getWidth: vi.fn(() => 800),
     })),
   },
 }));

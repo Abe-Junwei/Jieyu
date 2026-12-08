@@ -84,7 +84,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .toBe(30);
       await expect(play()).toBeEnabled();
       const menu = () => page.getByTestId('desktop-wave-scroll');
-      if (process.env.VITE_DESKTOP_WAVEFORM_PLAYBACK_SCROLL_V1_ENABLED !== 'true') {
+      const scrollOverride = process.env.VITE_DESKTOP_WAVEFORM_PLAYBACK_SCROLL_V1_ENABLED;
+      if (['0', 'false'].includes(scrollOverride?.trim().toLowerCase() ?? '')) {
         await expect(menu()).toHaveCount(0);
         await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
         await play().click();
@@ -291,7 +292,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect((await sample()).left).toBeCloseTo(paused, 0);
       await pause().click();
       await returnToPlayhead();
-      if (process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED === 'true') {
+      const playbackOverride = process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED;
+      if (!['0', 'false'].includes(playbackOverride?.trim().toLowerCase() ?? '')) {
         await seek(11);
         await frames(3);
         await page
