@@ -506,7 +506,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       }, sessionId);
       expect(audio.previewKind).toBe('audio');
       expect(audio.duration).toBeCloseTo(0.1);
-      expect(audio.storedDuration).toBeCloseTo(0.1);
+      if (process.env.JIEYU_DESKTOP_TEST_FFMPEG_PATH) expect(audio.storedDuration).toBeCloseTo(0.1);
+      else expect(audio.storedDuration).toBeNull();
       expect(readdirSync(join(project, 'attachments/tmp'))).toEqual([]);
     } finally {
       await app.close();
