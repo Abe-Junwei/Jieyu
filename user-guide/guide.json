@@ -924,7 +924,7 @@
       "sourcePaths": [
         "src/pages/DesktopNoAudioState.tsx",
         "src/pages/desktopUntimedCommandView.tsx",
-        "src/pages/DesktopTranscriptionDocumentMenu.tsx",
+        "src/pages/DesktopTranscriptionDocumentActions.tsx",
         "src/pages/useDesktopUntimedCommands.tsx",
         "src/pages/DesktopTranscriptionSegmentAdd.tsx",
         "src/ai/config/featureFlags.ts"
