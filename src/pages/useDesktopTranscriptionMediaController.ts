@@ -222,13 +222,24 @@ export function useDesktopTranscriptionMediaController(input: {
 
   useEffect(() => {
     const ws = player.instanceRef.current;
-    if (!player.isReady || !(zoomPxPerSec > 0) || !ws) return;
-    if (typeof ws.getDecodedData === 'function' && !ws.getDecodedData()) return;
-    try {
-      ws.zoom(zoomPxPerSec);
-    } catch {
-      // Decoded audio is not available yet.
-    }
+    if (!player.isReady || !(zoomPxPerSec > 0) || !ws) return undefined;
+    // A rebuilt waveform (view switch) can become ready before its decoded buffer exists; this
+    // effect would not rerun then, leaving it unzoomed. Retry per frame until the zoom sticks.
+    let raf = 0;
+    const apply = (attempt: number) => {
+      let applied = false;
+      try {
+        if (typeof ws.getDecodedData !== 'function' || ws.getDecodedData()) {
+          ws.zoom(zoomPxPerSec);
+          applied = true;
+        }
+      } catch {
+        // Decoded audio is not available yet.
+      }
+      if (!applied && attempt < 120) raf = requestAnimationFrame(() => apply(attempt + 1));
+    };
+    apply(0);
+    return () => cancelAnimationFrame(raf);
   }, [player.instanceRef, player.isReady, zoomPxPerSec]);
 
   return {
