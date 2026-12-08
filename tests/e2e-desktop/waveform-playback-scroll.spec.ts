@@ -492,22 +492,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.getByTestId('desktop-view').getByRole('menuitemradio', { name }).click();
         await expect(status()).toContainText(/Suspended|已暂挂/);
         await waveSettled();
-        await expect
-          .poll(async () => (await sample()).left)
-          .toBeCloseTo(fitted, 0)
-          .catch(async (error) => {
-            console.log(
-              '[DEBUG-752]',
-              JSON.stringify({
-                fitted,
-                name: String(name),
-                scrolls: await wave().locator('[part="scroll"]').count(),
-                sample: await sample(),
-                status: await status().textContent(),
-              }),
-            );
-            throw error;
-          });
+        await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
       }
       await target.dblclick({ position: { x: 100, y: 60 } });
       await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
