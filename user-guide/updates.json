@@ -481,6 +481,30 @@
           "anchor": "associate"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-08-scroll-autosegment-default-on-guide",
+      "sequence": 14,
+      "version": "1.1.0",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "id": "waveform-scroll-default-on",
+          "kind": "improved",
+          "title": "播放滚屏默认可用",
+          "summary": "波形左侧可以选择「关闭」「翻页」「居中」，首次使用默认「居中」。设置里默认有「播放」页；只有明确关闭播放滚屏时，才没有这一页。",
+          "articleId": "transcription-workspace",
+          "anchor": "scroll"
+        },
+        {
+          "id": "vad-default-on",
+          "kind": "improved",
+          "title": "有录音时默认显示剪刀按钮",
+          "summary": "打开已关联录音的转写稿后，播放栏默认显示剪刀图标，提示「一键 VAD 自动分段」。它只补空白区间，不生成正文。",
+          "articleId": "vad",
+          "anchor": "run"
+        }
+      ]
     }
   ]
 }
