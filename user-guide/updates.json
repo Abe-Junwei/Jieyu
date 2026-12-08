@@ -481,6 +481,38 @@
           "anchor": "associate"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-08-manuscript-default-layer-guide",
+      "sequence": 14,
+      "version": "1.1.0",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "id": "manuscript-form-languages",
+          "kind": "improved",
+          "title": "新建转写稿不再填写起始层名称",
+          "summary": "「新建转写稿」只填写录音、对象语言和工作语言。起始转写层名称、层语言和默认语言不在这张表单上。语言是复选框，只列出新建项目时设立的语言。",
+          "articleId": "getting-started",
+          "anchor": "paths"
+        },
+        {
+          "id": "manuscript-default-layer",
+          "kind": "improved",
+          "title": "创建成功后已有默认转写层",
+          "summary": "创建转写稿成功后已经有一层默认转写层，名称是 Transcription。自动建立没有完成时，才会看到「还没有层」或「还没有转写层」，这时才点「新建转写层」。",
+          "articleId": "getting-started",
+          "anchor": "create-layer"
+        },
+        {
+          "id": "project-variety-collapsed",
+          "kind": "improved",
+          "title": "方言和土语默认收起",
+          "summary": "新建项目时，每种语言的「方言」和「土语」默认收起。点该行前面的展开箭头后再填写。占位是「添加名称」。",
+          "articleId": "getting-started",
+          "anchor": "paths"
+        }
+      ]
     }
   ]
 }
