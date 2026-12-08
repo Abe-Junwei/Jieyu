@@ -1,7 +1,7 @@
 import {
   readOpenedProjects,
   subscribeOpenedProjects,
-  rememberOpenedProject,
+  trackOpenedProjectSession,
 } from '../desktop/openProjectSession';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
@@ -61,7 +61,7 @@ export function useDesktopProjectSidebarController(
   useEffect(() => {
     const project = overview.data?.project;
     if (!project || !location.data) return;
-    rememberOpenedProject({
+    trackOpenedProjectSession({
       projectId: project.id,
       absolutePath: location.data,
       displayTitle: project.title,

@@ -12,7 +12,7 @@ export interface CreateRoutingLayer {
   units: readonly CreateRoutingUnit[];
 }
 
-export type CreateRoute =
+export type UnitCreateRoutingResult =
   | {
       ok: true;
       layerId: string;
@@ -59,7 +59,7 @@ export function routeUnitCreate(
   layerId: string,
   startMs: number,
   endMs: number,
-): CreateRoute {
+): UnitCreateRoutingResult {
   const layer = layers.find((item) => item.id === layerId);
   if (!layer) return { ok: false, reason: 'no-layer' };
   if (layer.tierType === 'time-aligned') return routeIndependent(layer, startMs, endMs);
@@ -90,7 +90,11 @@ export function routeUnitCreate(
   return routeToHost(layers, layer, startMs, endMs);
 }
 
-function routeIndependent(layer: CreateRoutingLayer, startMs: number, endMs: number): CreateRoute {
+function routeIndependent(
+  layer: CreateRoutingLayer,
+  startMs: number,
+  endMs: number,
+): UnitCreateRoutingResult {
   const gap = clampToGap(layer.units, startMs, endMs);
   if (!gap) return { ok: false, reason: 'overlap' };
   return {
@@ -108,7 +112,7 @@ function routeToHost(
   from: CreateRoutingLayer,
   startMs: number,
   endMs: number,
-): CreateRoute {
+): UnitCreateRoutingResult {
   const seen = new Set<string>();
   let current: CreateRoutingLayer | undefined = from;
   while (current && !seen.has(current.id)) {

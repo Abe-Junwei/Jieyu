@@ -32,7 +32,7 @@ import { DesktopPlaybackControls } from './DesktopTranscriptionWorkspaceControls
 import { DesktopTranscriptionWaveMenu, type WaveMenuState } from './DesktopTranscriptionWaveMenu';
 import { useDesktopTranscriptionSplitController } from './useDesktopTranscriptionSplitController';
 import { mergeBody } from './desktopTranscriptionMerge';
-import { useTranscriptionTiming } from './DesktopTranscriptionAssignTimeDialog';
+import { useDesktopTranscriptionTiming } from './DesktopTranscriptionAssignTimeDialog';
 import { useDesktopTranscriptionMergeController } from './useDesktopTranscriptionMergeController';
 import { readDesktopCorpusLocate } from './desktopCorpusLocate';
 import { useDesktopProjectReadController } from './useDesktopProjectReadController';
@@ -117,7 +117,7 @@ function DesktopTranscriptionWorkspace() {
     leave: (_go: () => void, _cancel?: () => void) => undefined as void,
   });
   const { draft, textSave } = useDesktopWorkspaceTextDraft(read, oralGate, paired, locale, host);
-  const timing = useTranscriptionTiming(
+  const timing = useDesktopTranscriptionTiming(
     locale,
     {
       ...read,

@@ -9,7 +9,7 @@ import { TEXT_AUDIO_CAP } from '../../utils/textAudioCap';
 type SqliteDatabase = InstanceType<typeof Database>;
 type Side = RemovedUnit;
 type TextRow = RemovedUnit['texts'][number];
-export interface TextDraftRow {
+export interface UnitMergeTextDraftRow {
   unit_id: string;
   layer_id: string;
   raw_input: string;
@@ -70,7 +70,7 @@ interface EditorText {
 export function textPlan(
   db: SqliteDatabase,
   sources: readonly Side[],
-  drafts: TextDraftRow[],
+  drafts: UnitMergeTextDraftRow[],
   separator: string,
   discardAudioIds: string[],
   editor: EditorText | undefined,

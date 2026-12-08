@@ -10,7 +10,7 @@ import type {
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import {
   readOpenProjectSession,
-  rememberOpenedProject,
+  trackOpenedProjectSession,
   retargetOpenedProject,
 } from '../desktop/openProjectSession';
 
@@ -55,7 +55,7 @@ export function useDesktopProjectCenterController(
         if (result.status === 'opened') {
           const source = snapshot?.projects.find((p) => p.key === snapshot.lastRestore?.projectKey);
           if (copy && source)
-            rememberOpenedProject({
+            trackOpenedProjectSession({
               projectId: source.projectId,
               absolutePath: copy.folder,
               displayTitle: source.title,

@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ProjectCreation } from './projectCreation';
 import { executeProjectCreation } from './projectCreationCommands';
 import { CreationHistory } from './projectCreationHistory';
-import { identity, CreationFiles } from './projectCreationFiles';
+import { fileDeviceInode, CreationFiles } from './projectCreationFiles';
 import { PROJECT_CREATION_MARKER_NAME } from './projectLock';
 import { openProject } from '../../db/desktop/openProject';
 
@@ -33,7 +33,7 @@ function fixture() {
     ],
   };
   const generation = new CreationHistory(new CreationFiles(profile)).prepare();
-  const authority = { parent, identity: identity(parent), generation };
+  const authority = { parent, identity: fileDeviceInode(parent), generation };
   const engine = new ProjectCreation(profile);
   return { profile, parent, input, authority, engine };
 }

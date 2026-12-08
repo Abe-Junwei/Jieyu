@@ -3,7 +3,7 @@ import { secToMs } from './timeMs';
 import {
   deleteUnitTree,
   insertRemovedUnit,
-  nodeIdsOf,
+  parseAnalysisGraphNodeIds,
   readRemovedUnit,
   type RemovedUnit,
 } from './unitSpan';
@@ -263,7 +263,7 @@ export function previewUnitDeletion(db: SqliteDatabase, unitId: string): UnitDel
       (db.prepare(sql).get(...args) as { n: number }).n;
     const graph = db.prepare('SELECT analysis_graph_json FROM units WHERE id = ?').get(unitId) as
       { analysis_graph_json: string | null } | undefined;
-    const nodeIds = nodeIdsOf(graph?.analysis_graph_json ?? null);
+    const nodeIds = parseAnalysisGraphNodeIds(graph?.analysis_graph_json ?? null);
     return {
       linkedTexts: count(
         `SELECT COUNT(*) AS n FROM unit_texts

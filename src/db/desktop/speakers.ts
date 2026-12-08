@@ -160,7 +160,7 @@ export function notesOf(json: string | null): Record<string, string> | null {
   return notes;
 }
 
-export function revisionsOf(json: string): SpeakerFieldRevisions {
+function revisionsOf(json: string): SpeakerFieldRevisions {
   const parsed: unknown = JSON.parse(json);
   if (typeof parsed !== 'object' || parsed === null)
     throw new Error('speaker revisions are invalid');

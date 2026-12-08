@@ -2,7 +2,7 @@ import { descendantTimes } from './unitTimeTree';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { readStoredUnit } from './units';
-import { nodeIdsOf } from './unitSpan';
+import { parseAnalysisGraphNodeIds } from './unitSpan';
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export function textsOf(
@@ -68,7 +68,11 @@ export function afterFingerprint(db: SqliteDatabase, unitId: string): string {
             )
             .all(unitId) as { id: string }[]
         ).map((row) => row.id);
-  const targets = [...tokenIds, ...morphemeIds, ...nodeIdsOf(graph.analysis_graph_json)];
+  const targets = [
+    ...tokenIds,
+    ...morphemeIds,
+    ...parseAnalysisGraphNodeIds(graph.analysis_graph_json),
+  ];
   const links =
     targets.length === 0
       ? []

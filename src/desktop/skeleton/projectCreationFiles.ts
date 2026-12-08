@@ -52,12 +52,12 @@ export function existsEntry(file: string): boolean {
     throw error;
   }
 }
-export function regular(file: string): fs.Stats {
+export function assertRegularFile(file: string): fs.Stats {
   const info = fs.lstatSync(file);
   if (!info.isFile() || info.isSymbolicLink()) throw new Error('creation file is not regular');
   return info;
 }
-export function identity(file: string): string {
+export function fileDeviceInode(file: string): string {
   const info = fs.lstatSync(file, { bigint: true });
   return `${info.dev}:${info.ino}`;
 }
@@ -83,7 +83,7 @@ export class CreationFiles {
   readOperation(operationId: string): CreationRecord {
     if (!UUID.test(operationId)) throw new Error('invalid creation operation id');
     const file = path.join(this.root, `${operationId}.json`);
-    regular(file);
+    assertRegularFile(file);
     const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as CreationRecord;
     if (raw.input?.operationId !== operationId) throw new Error('creation identity conflicts');
     return this.read(raw.input);
@@ -106,7 +106,7 @@ export class CreationFiles {
       typeof authority.parent !== 'string' ||
       typeof authority.identity !== 'string' ||
       fs.realpathSync(authority.parent) !== authority.parent ||
-      identity(authority.parent) !== authority.identity ||
+      fileDeviceInode(authority.parent) !== authority.identity ||
       path.dirname(target) !== authority.parent ||
       path.resolve(target) !== target
     )
@@ -134,7 +134,7 @@ export class CreationFiles {
         if (errorCode(error) !== 'EEXIST') throw error;
       }
     }
-    regular(file);
+    assertRegularFile(file);
     const db = new Database(file, { fileMustExist: true });
     let locked = false;
     try {
@@ -169,7 +169,7 @@ export class CreationFiles {
       fs.writeFileSync(temporary, JSON.stringify(value), { flag: 'wx', mode: 0o600 });
       created = true;
       syncPath(temporary);
-      regular(file);
+      assertRegularFile(file);
       fs.renameSync(temporary, file);
       created = false;
       syncPath(path.dirname(file));
@@ -179,7 +179,7 @@ export class CreationFiles {
   }
   read(input: ConfiguredProjectInput): CreationRecord {
     const file = this.locations(input).intent;
-    regular(file);
+    assertRegularFile(file);
     const record = JSON.parse(fs.readFileSync(file, 'utf8')) as CreationRecord;
     const normalized = checkConfiguredProject(record.input);
     if (
@@ -219,7 +219,7 @@ export class CreationFiles {
         !fs.lstatSync(lock).isDirectory() ||
         !record.projectLockToken ||
         fs.readdirSync(lock).join(',') !== 'owner' ||
-        regular(owner).nlink !== 1 ||
+        assertRegularFile(owner).nlink !== 1 ||
         fs.readFileSync(owner, 'utf8') !== record.projectLockToken
       )
         throw new Error('creation project is busy');
@@ -252,7 +252,7 @@ export interface CreationTerminal {
 }
 export function readCreationTerminal(file: string, operationId: string): CreationTerminal | null {
   if (!existsEntry(file)) return null;
-  regular(file);
+  assertRegularFile(file);
   const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as CreationTerminal;
   if (
     Object.keys(saved).sort().join(',') !== 'digest,operationId,schemaVersion,state,terminalAt' ||

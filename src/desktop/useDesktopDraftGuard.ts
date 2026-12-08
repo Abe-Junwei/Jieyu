@@ -8,7 +8,7 @@ import {
 import {
   persistStructuralDraft,
   textDraftRow,
-  claimTextSave,
+  coalesceInFlightTextSave,
   isSameTextDraft,
   type DesktopTextDraft,
   type DraftStore,
@@ -74,7 +74,7 @@ export function useDesktopDraftGuard(
   };
 
   const trySave = (current: DesktopTextDraft): Promise<boolean> =>
-    claimTextSave(flight, held(current), () => attempt(timers.queue.first(current)!));
+    coalesceInFlightTextSave(flight, held(current), () => attempt(timers.queue.first(current)!));
 
   const attempt = (current: DesktopTextDraft): Promise<boolean> =>
     writeDesktopTextDraft(
