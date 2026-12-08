@@ -1,0 +1,67 @@
+name: user-guide-deploy
+
+# VitePress user guide → GitHub Pages, main only.
+# Pages is currently off (has_pages=false). Enable it in
+# Settings → Pages → Build and deployment → Source: GitHub Actions.
+# configure-pages is omitted: it fails while Pages is not configured.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'user-guide/**'
+      - '.github/workflows/user-guide-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: user-guide-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Teaching image provenance can refer to earlier commits and capture tags.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+          cache-dependency-path: user-guide/package-lock.json
+      - name: Install user-guide dependencies
+        working-directory: user-guide
+        run: npm ci
+      - name: Build VitePress
+        working-directory: user-guide
+        run: npm run docs:build
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: user-guide/.vitepress/dist/web
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      actions: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
