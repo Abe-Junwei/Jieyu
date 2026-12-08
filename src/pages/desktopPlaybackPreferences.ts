@@ -14,6 +14,7 @@ export interface DesktopPlaybackUnit {
   text: string;
   confidence?: number | null;
   skipProcessing?: boolean;
+  sourceRangeReviewRequired?: boolean;
   /** False when the unit has no stored interval. Pixel text geometry lives separately. */
   timed?: boolean;
   pendingGroup?: string;

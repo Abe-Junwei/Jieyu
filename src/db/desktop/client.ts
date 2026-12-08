@@ -1,7 +1,7 @@
 import type { LayerDefaultRestore } from './layerStructure';
 import type { LayerMetadataUpdate } from './layerMetadata';
 import type { SplitRecordChoice, MergeRecordChoice } from './unitRecordTransforms';
-import type { AssetAllocation } from './projectAssetAllocation';
+
 import type { AssetTargetSearch } from './projectAssetAssociations';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
@@ -98,6 +98,11 @@ type EditMethod =
   | 'units.clearAlignment'
   | 'units.createUntimed'
   | 'manuscripts.attachMedia'
+  | 'manuscripts.beginSourceAlignment'
+  | 'manuscripts.saveSourceAlignment'
+  | 'manuscripts.cancelSourceAlignment'
+  | 'manuscripts.completeSourceAlignment'
+  | 'units.clearSourceRangeReview'
   | 'units.saveAndNext'
   | 'manuscripts.createText'
   | 'manuscripts.createConfigured';
@@ -160,6 +165,11 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.clearAlignment': 'clearAlignment',
   'units.createUntimed': 'createUntimed',
   'manuscripts.attachMedia': 'attachMedia',
+  'manuscripts.beginSourceAlignment': 'sourceAlignmentBegin',
+  'manuscripts.saveSourceAlignment': 'sourceAlignmentSave',
+  'manuscripts.cancelSourceAlignment': 'sourceAlignmentCancel',
+  'manuscripts.completeSourceAlignment': 'sourceAlignmentComplete',
+  'units.clearSourceRangeReview': 'sourceRangeReviewClear',
   'units.saveAndNext': 'saveAndNext',
   'manuscripts.createText': 'createText',
   'manuscripts.createConfigured': 'createConfigured',
@@ -308,6 +318,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'assets.cancelImport', { candidateId }),
     getProjectAsset: (sessionId: string, assetId: string) =>
       once(sessionId, 'assets.get', { assetId }),
+    readManuscriptAttachments: (sessionId: string, manuscriptId: string) =>
+      once(sessionId, 'assets.manuscriptAttachments', { manuscriptId }),
     readAssetCatalog: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
       once(sessionId, 'assets.catalog', input),
     listProjectAssets: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
@@ -617,11 +629,83 @@ export function createDesktopClient(bridge: DesktopBridge) {
       input: { unitId: string; startMs: number; endMs: number },
       operationId?: string,
     ) => receipted(sessionId, 'units.assignTime', { ...input }, operationId),
-    previewAttachMedia: (sessionId: string, id: string, mediaId: string) =>
-      once(sessionId, 'manuscripts.attachMediaPreview', { id, mediaId }),
+    previewAttachMedia: (
+      sessionId: string,
+      id: string,
+      assetId: string,
+      intent?: 'sameRecordingVersion',
+    ) =>
+      once(sessionId, 'manuscripts.attachMediaPreview', {
+        id,
+        assetId,
+        ...(intent === undefined ? {} : { intent }),
+      }),
+    readSourceAlignment: (sessionId: string, manuscriptId: string) =>
+      once(sessionId, 'manuscripts.readSourceAlignment', { manuscriptId }),
+    beginSourceAlignment: (
+      sessionId: string,
+      input: { manuscriptId: string; assetId: string; expectedLifecycle: number },
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.beginSourceAlignment', { ...input }, operationId),
+    saveSourceAlignment: (
+      sessionId: string,
+      input: {
+        manuscriptId: string;
+        alignmentId: string;
+        offsetMs: number;
+        expectedRevision: number;
+      },
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.saveSourceAlignment', { ...input }, operationId),
+    cancelSourceAlignment: (
+      sessionId: string,
+      input: { manuscriptId: string; alignmentId: string; expectedRevision: number },
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.cancelSourceAlignment', { ...input }, operationId),
+    previewSourceAlignmentCompletion: (
+      sessionId: string,
+      input: {
+        manuscriptId: string;
+        alignmentId: string;
+        expectedRevision: number;
+        excludedUntimedIds?: string[];
+      },
+    ) => once(sessionId, 'manuscripts.previewSourceAlignmentCompletion', input),
+    completeSourceAlignment: (
+      sessionId: string,
+      input: {
+        manuscriptId: string;
+        alignmentId: string;
+        expectedRevision: number;
+        excludedUntimedIds?: string[];
+        confirmedDigest?: string;
+        backup?:
+          | { state: 'not-required' }
+          | { state: 'verified'; operationId: string; previewDigest: string; backupId: string }
+          | {
+              state: 'waived';
+              operationId: string;
+              previewDigest: string;
+              attemptId: string;
+              failureDigest: string;
+            };
+      },
+      operationId?: string,
+    ) => receipted(sessionId, 'manuscripts.completeSourceAlignment', { ...input }, operationId),
+    clearUnitSourceRangeReview: (
+      sessionId: string,
+      input: { unitId: string },
+      operationId?: string,
+    ) => receipted(sessionId, 'units.clearSourceRangeReview', { ...input }, operationId),
     attachManuscriptMedia: (
       sessionId: string,
-      input: { id: string; mediaId: string; baseline: string },
+      input: {
+        id: string;
+        assetId: string;
+        baseline: string;
+        intent?: 'sameRecordingVersion';
+        confirmed?: boolean;
+      },
       operationId?: string,
     ) => receipted(sessionId, 'manuscripts.attachMedia', { ...input }, operationId),
     previewDetachMedia: (sessionId: string, id: string) =>
@@ -647,7 +731,6 @@ export function createDesktopClient(bridge: DesktopBridge) {
       sessionId: string,
       input: {
         recordChoices?: SplitRecordChoice[];
-        assetAllocations?: AssetAllocation[];
         clearAlignment?: boolean;
         childSplitIndex?: number;
         baseline?: string;
@@ -676,7 +759,6 @@ export function createDesktopClient(bridge: DesktopBridge) {
       sessionId: string,
       input: {
         recordChoices?: MergeRecordChoice[];
-        assetAllocations?: AssetAllocation[];
         operationId?: string;
         unitIds?: string[];
         keepId: string;

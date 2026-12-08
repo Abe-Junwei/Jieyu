@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../i18n';
 import { DesktopDailyBackupPanel } from './DesktopDailyBackupPanel';
@@ -51,6 +51,33 @@ describe('DesktopDailyBackupPanel', () => {
       expect(screen.getByText('已恢复到 /restored')).toBeTruthy();
     });
     expect(restoreDailyBackup).toHaveBeenCalledWith('session-2', '2026-10-27');
+  });
+
+  it('lists pre-op source alignment backups and restores the chosen one as a copy', async () => {
+    const listSourceAlignmentBackups = vi.fn().mockResolvedValue({
+      backups: [{ operationId: 'op-1', publishedAt: '2026-12-01T10:00:00.000Z' }],
+    });
+    const restoreSourceAlignmentBackup = vi.fn().mockResolvedValue({ folder: '/pre-op-copy' });
+    const restoreDailyBackup = vi.fn();
+    render(
+      <LocaleProvider locale="zh-CN">
+        <DesktopDailyBackupPanel
+          sessionId="session-1"
+          listDailyBackups={vi.fn().mockResolvedValue({ days: [] })}
+          restoreDailyBackup={restoreDailyBackup}
+          listSourceAlignmentBackups={listSourceAlignmentBackups}
+          restoreSourceAlignmentBackup={restoreSourceAlignmentBackup}
+        />
+      </LocaleProvider>,
+    );
+    const row = (await screen.findByText('2026-12-01T10:00:00.000Z')).closest('li')!;
+    fireEvent.click(within(row).getByRole('button', { name: '恢复为副本' }));
+    await waitFor(() => {
+      expect(screen.getByText('已恢复到 /pre-op-copy')).toBeTruthy();
+    });
+    expect(listSourceAlignmentBackups).toHaveBeenCalledWith('session-1');
+    expect(restoreSourceAlignmentBackup).toHaveBeenCalledWith('session-1', 'op-1');
+    expect(restoreDailyBackup).not.toHaveBeenCalled();
   });
 
   it('shows a list failure without treating it as an empty snapshot list', async () => {

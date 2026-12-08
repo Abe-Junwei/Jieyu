@@ -1,18 +1,11 @@
+import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import {
   describeMergeRecords,
   writeMergeRecords,
   type MergeRecordChoice,
   type MergeRecordConflict,
 } from './unitRecordTransforms';
-import { unitAssetUses, type UnitAssetUse } from './projectAssetAllocation';
-import {
-  prepareAssetAllocation,
-  finishAssetAllocation,
-  detachAllocatedLinks,
-  undoAssetAllocation,
-  type AssetAllocation,
-  type AssetAllocationUndo,
-} from './projectAssetAllocation';
+
 import { temporaryOrder } from './unitOrder';
 import { unitTreeTimes, descendantTimes, type DescendantTime } from './unitTimeTree';
 import { resolveUnitTextContext } from './unitTextLayers';
@@ -54,8 +47,6 @@ type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface UnitMergeInput {
   recordChoices?: MergeRecordChoice[];
-  assetAllocations?: AssetAllocation[];
-  priorAssetAllocations?: AssetAllocationUndo[];
   unitIds?: string[];
   textOverrides?: { layerId: string; text: string }[];
   keepId: string;
@@ -83,7 +74,6 @@ interface ChildUnit {
 
 export interface UnitMergeUndo {
   recordChoices?: MergeRecordChoice[];
-  assetAllocations?: AssetAllocationUndo[];
   sources: RemovedUnit[];
   textOverrides?: { layerId: string; text: string }[];
   operationId: string;
@@ -133,7 +123,6 @@ export interface MergeTextPreview {
 export interface MergePreview {
   recordConflicts?: MergeRecordConflict[];
   recordCount?: number;
-  assetUses?: UnitAssetUse[];
   unitIds: string[];
   texts: MergeTextPreview[];
   keepId: string;
@@ -167,7 +156,6 @@ export function mergePreview(
   return {
     unitIds: ids,
     ...describeMergeRecords(sources),
-    assetUses: unitAssetUses(db, ids),
     keepId: earlier.unit.id,
     removeId: later.unit.id,
     gapMs: timed
@@ -290,6 +278,7 @@ export function mergeUnits(
   afterWrite?: () => void,
 ): { unit: Unit; undo: UnitMergeUndo } {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.keepId);
     if (
       input.baseline !== undefined &&
       input.baseline !==
@@ -358,13 +347,6 @@ export function mergeUnits(
       if (db.prepare('SELECT 1 FROM unit_time_drafts WHERE unit_id = ?').get(row.id) !== undefined)
         throw new Error('unit has a time draft');
     }
-    const assetPlan = prepareAssetAllocation(
-      db,
-      ids,
-      input.assetAllocations,
-      'merge',
-      input.priorAssetAllocations,
-    );
     parkUnits(db, ...ids);
     for (const side of sources.slice(1).reverse())
       shiftSortOrders(db, earlier.unit.layer_id, side.unit.sort_order, 'down', ids, 'gt');
@@ -419,11 +401,6 @@ export function mergeUnits(
     }
     writeRequiredFieldValues(db, 'unit', newId, mergedFields(db, ids, newId));
     const refs = retargetInbound(db, ids, newId);
-    const assetAllocations = finishAssetAllocation(
-      db,
-      assetPlan,
-      ids.map((oldId) => ({ oldId, leftId: newId })),
-    );
     for (const id of ids) deleteUnitTree(db, id);
     if (missingUnitFields(db, newId).length > 0)
       throw new Error('unit is missing a required field');
@@ -444,7 +421,6 @@ export function mergeUnits(
     return {
       unit,
       undo: {
-        assetAllocations,
         operationId,
         ...(input.textOverrides === undefined ? {} : { textOverrides: input.textOverrides }),
         ...(input.recordChoices === undefined ? {} : { recordChoices: input.recordChoices }),
@@ -480,16 +456,14 @@ export function undoMerge(db: SqliteDatabase, undo: UnitMergeUndo, afterWrite?: 
     if (afterFingerprint(db, undo.newId) !== undo.fingerprint || !refsIntact(db, undo.refs)) {
       throw new Error('unit merge undo is stale');
     }
-    detachAllocatedLinks(db, undo.assetAllocations ?? []);
     const layerId = undo.earlier.unit.layer_id;
-    // Keep surviving children outside the removed root's asset guard, in this same transaction.
+    // Keep surviving children outside the removed root while restoring it in this transaction.
     for (const child of undo.children)
       db.prepare('UPDATE units SET parent_unit_id=NULL WHERE id=?').run(child.id);
     deleteUnitTree(db, undo.newId);
     for (const side of undo.sources.slice(1))
       shiftSortOrders(db, layerId, side.unit.sort_order, 'up', [], 'gte');
     for (const side of undo.sources) insertRemovedUnit(db, side);
-    undoAssetAllocation(db, undo.assetAllocations ?? []);
     const restoreParent = db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?');
     for (const child of undo.children) restoreParent.run(child.parentId, child.id);
     for (const row of undo.clearedTimes ?? []) {

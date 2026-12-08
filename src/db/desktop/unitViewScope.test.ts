@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,7 +19,11 @@ function setup() {
   writeFileSync(join(folder, 'a.wav'), '');
   const session = openDesktopSession(folder, [folder]).sessionId;
   const call = (method: string, input: unknown = {}) => callDesktopSession(session, method, input);
-  const media = call('media.create', { relpath: 'a.wav', sha256: 'aa', duration: 10 }) as {
+  const media = call('media.create', {
+    relpath: 'a.wav',
+    sha256: createHash('sha256').update('').digest('hex'),
+    duration: 10,
+  }) as {
     id: string;
   };
   const manuscript = call('manuscripts.create', {
@@ -411,8 +416,8 @@ it('1b7 requires all speakers before insertion, Enter, media attach and detach',
   };
   const attach = f.call('manuscripts.attachMediaPreview', {
     id: f.manuscript.id,
-    mediaId: (f.call('media.list') as { id: string }[])[0]!.id,
-  }) as { baseline: string; mediaId: string };
+    assetId: (f.call('assets.list') as { id: string }[])[0]!.id,
+  }) as { baseline: string; assetId: string };
   const actions: [string, Record<string, unknown>][] = [
     ['units.createUntimed', { layerId: f.layer.id, texts: ['a'] }],
     [
@@ -422,7 +427,7 @@ it('1b7 requires all speakers before insertion, Enter, media attach and detach',
     ['manuscripts.detachMedia', { id: f.manuscript.id, baseline: detach.baseline }],
     [
       'manuscripts.attachMedia',
-      { id: f.manuscript.id, mediaId: attach.mediaId, baseline: attach.baseline },
+      { id: f.manuscript.id, assetId: attach.assetId, baseline: attach.baseline },
     ],
   ];
   for (const [method, input] of actions)

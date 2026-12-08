@@ -23,3 +23,12 @@ export interface ProjectTranscriptionResult {
   warnings: string[];
   candidates: ModelCandidate[];
 }
+
+export type ProjectAudioDecoder = (
+  file: string,
+  start: number,
+  end: number,
+  sampleRate: number,
+  channels: number,
+  signal: AbortSignal,
+) => Promise<Uint8Array>;

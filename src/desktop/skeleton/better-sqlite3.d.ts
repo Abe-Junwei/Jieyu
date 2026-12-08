@@ -13,6 +13,8 @@ declare module 'better-sqlite3' {
     readonly inTransaction: boolean;
     exec(source: string): this;
     prepare(source: string): Statement;
+    pragma(source: string, options?: { simple?: boolean }): unknown;
+    backup(destinationFile: string): Promise<{ totalPages: number; remainingPages: number }>;
     transaction<F extends (...args: never[]) => unknown>(fn: F): F;
     close(): void;
   }

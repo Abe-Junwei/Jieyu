@@ -252,7 +252,7 @@ function filterManuscripts(
 ): Record<string, Row[]> {
   const wanted = new Set(selected);
   const manuscripts = (tables.manuscripts ?? []).filter((row) => wanted.has(String(row.id)));
-  const mediaIds = new Set(manuscripts.map((row) => String(row.media_id)));
+  const mediaIds = new Set<string>();
   const layerIds = idsWhere(tables.layers, (row) => wanted.has(String(row.manuscript_id)));
   const unitIds = idsWhere(tables.units, (row) => layerIds.has(String(row.layer_id)));
   const tokenIds = idsWhere(tables.tokens, (row) => unitIds.has(String(row.unit_id)));
@@ -265,12 +265,15 @@ function filterManuscripts(
   const batchIds = idsWhere(tables.reception_batches, (row) => unitIds.has(String(row.unit_id)));
   const links = (tables.project_asset_links ?? []).filter(
     (row) =>
-      (row.manuscript_id != null && wanted.has(String(row.manuscript_id))) ||
-      (row.unit_id != null && unitIds.has(String(row.unit_id))) ||
-      row.lexeme_id != null,
+      (row.manuscript_id != null && wanted.has(String(row.manuscript_id))) || row.lexeme_id != null,
   );
   const assetLinkIds = new Set(links.map((row) => String(row.id)));
   const assetIds = new Set(links.map((row) => String(row.asset_id)));
+  for (const row of manuscripts) if (row.asset_id != null) assetIds.add(String(row.asset_id));
+  for (const row of tables.manuscript_source_alignments ?? []) {
+    if (wanted.has(String(row.manuscript_id)) && row.original_asset_id != null)
+      assetIds.add(String(row.original_asset_id));
+  }
   const assets = (tables.project_assets ?? []).filter((row) => assetIds.has(String(row.id)));
   for (const asset of assets) if (asset.media_id != null) mediaIds.add(String(asset.media_id));
   const fileIds = new Set(

@@ -5,12 +5,6 @@ import {
   type MergeRecordSelection,
 } from './DesktopRecordTransformFields';
 import type { MergeRecordChoice, MergeRecordConflict } from '../app/desktopProjectReadPageAccess';
-import {
-  DesktopAssetAllocationFields,
-  initialAssetAllocations,
-  conflictingAssetIds,
-} from './DesktopAssetAllocationFields';
-import type { AssetAllocation, UnitAssetUse } from '../app/desktopProjectReadPageAccess';
 import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 import { useEffect, useRef, useState } from 'react';
@@ -49,7 +43,6 @@ export function keptOnFullestRow(
 export interface MergePreviewView {
   recordConflicts?: MergeRecordConflict[];
   recordCount?: number;
-  assetUses?: UnitAssetUse[];
   unitIds?: string[];
   texts?: {
     layerId: string;
@@ -89,7 +82,6 @@ export function DesktopTranscriptionMergeDialog(props: {
   onConfirm: (
     discardAudioIds: string[],
     textOverrides: { layerId: string; text: string }[],
-    assetAllocations?: AssetAllocation[],
     recordChoices?: MergeRecordChoice[],
   ) => void;
 }) {
@@ -100,19 +92,6 @@ export function DesktopTranscriptionMergeDialog(props: {
     const choice = mergeRecordChoice(item, recordSelections[index]);
     return choice ? [choice] : [];
   });
-  const [assetAllocations, setAssetAllocations] = useState(() =>
-    initialAssetAllocations(preview.assetUses ?? [], false),
-  );
-  const conflicts = conflictingAssetIds(preview.assetUses ?? []);
-  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(() => new Set());
-  const confirm = (assetId: string, checked: boolean) => {
-    setConfirmed((previous) => {
-      const next = new Set(previous);
-      if (checked) next.add(assetId);
-      else next.delete(assetId);
-      return next;
-    });
-  };
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [discard, setDiscard] = useState<string[]>([]);
   const [seconds, setSeconds] = useState<Record<string, number>>({});
@@ -123,10 +102,7 @@ export function DesktopTranscriptionMergeDialog(props: {
   const tooMany = fullest > CAP;
   const blocked =
     props.busy ||
-    (!props.unknown &&
-      (props.stale ||
-        recordChoices.length !== records.length ||
-        [...conflicts].some((id) => !confirmed.has(id)))) ||
+    (!props.unknown && (props.stale || recordChoices.length !== records.length)) ||
     keptOnFullestRow(preview.earlier, preview.later, discard) > CAP;
   const gap = (preview.gapMs / 1000).toFixed(3);
   const batch = (preview.unitIds?.length ?? 2) > 2;
@@ -226,7 +202,6 @@ export function DesktopTranscriptionMergeDialog(props: {
               props.onConfirm(
                 discard,
                 Object.entries(texts).map(([layerId, text]) => ({ layerId, text })),
-                assetAllocations,
                 ...(records.length === 0 ? [] : [recordChoices]),
               )
             }
@@ -264,14 +239,6 @@ export function DesktopTranscriptionMergeDialog(props: {
           (preview.texts ?? []).map(({ layerId, name }) => [layerId, name]),
         )}
         disabled={props.busy === true || props.unknown === true || props.stale}
-      />
-      <DesktopAssetAllocationFields
-        {...{ locale }}
-        uses={preview.assetUses ?? []}
-        plan={assetAllocations}
-        onChange={setAssetAllocations}
-        mergeReview={{ conflicts, confirmed, confirm }}
-        disabled={props.stale || props.busy || props.unknown}
       />
       {batch ? <p>{t(locale, 'app.desktopTranscription.mergeSummary')}</p> : null}
       {preview.gapMs > 0 ? <p>{tf(locale, 'app.desktopTranscription.mergeGap', { gap })}</p> : null}

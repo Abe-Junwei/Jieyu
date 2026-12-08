@@ -5,6 +5,8 @@ import {
   importDesktopJyt,
 } from './projectExchange';
 import { openProject } from './openProject';
+import { readManuscriptAttachments } from './projectAssetContent';
+import { saveDailyProjectBackup } from './dailyBackup';
 import { assetBytesHash, publishManagedBytes } from './projectAssetFiles';
 import { createMedia } from './media';
 import { registerSourceAsset } from './projectAssets';
@@ -37,6 +39,10 @@ async function fixture() {
   roots.push(folder);
   const { sessionId } = openDesktopSession(folder, [folder]);
   const db = requireDesktopSession(sessionId).db;
+  callDesktopFixture(sessionId, 'lexicon.saveEntry', {
+    id: 'compat-target',
+    entry: { headword: 'Compatibility', senses: [] },
+  });
   const source = join(folder, 'input.txt');
   writeFileSync(source, 'confirmed bytes');
   const scope = { sessionId, epoch: desktopSessionEpoch(), ownerId: 0, folder };
@@ -127,7 +133,7 @@ it('creates separate information over shared bytes and returns the original rece
   expect(() =>
     f.call('assets.import', {
       ...f.input,
-      association: { target: { kind: 'project', id: f.project.id } },
+      association: { target: { kind: 'lexeme', id: 'compat-target' } },
     }),
   ).toThrow('operation id conflict');
 });
@@ -146,7 +152,7 @@ it('reuses existing information, adds one association, and undo removes only tha
       assetExpectedRevision: first.asset.metadata_revision,
     },
     association: {
-      target: { kind: 'project', id: f.project.id },
+      target: { kind: 'lexeme', id: 'compat-target' },
       information: { purposeNote: 'Context', additionalRestriction: 'Anonymize' },
     },
   });
@@ -199,7 +205,7 @@ it('rolls back asset, association, receipt and history on receipt failure and ke
   expect(() =>
     f.call('assets.import', {
       ...f.input,
-      association: { target: { kind: 'project', id: f.project.id } },
+      association: { target: { kind: 'lexeme', id: 'compat-target' } },
     }),
   ).toThrow('receipt failed');
   for (const table of [
@@ -249,7 +255,7 @@ it('rejects stale revisions, wrong content, unresolved files and invalid hosts w
   expect(() =>
     f.call('assets.import', {
       ...reuse,
-      association: { target: { kind: 'project', id: 'foreign' } },
+      association: { target: { kind: 'lexeme', id: 'foreign' } },
     }),
   ).toThrow();
   writeFileSync(f.source, 'different bytes');
@@ -426,5 +432,141 @@ it('preserves a single-manuscript asset receipt through the selected JYT roundtr
     ).toEqual({ manuscript_id: manuscript.id });
   } finally {
     restored.close();
+  }
+});
+
+it('removes only one manuscript attachment, restores it through history and reads it after reopen', async () => {
+  const f = await fixture();
+  declareFixtureRoles(f.db);
+  const create = (title: string) =>
+    callDesktopFixture(f.sessionId, 'manuscripts.create', {
+      title: { und: title },
+    }) as { id: string };
+  const first = create('First'),
+    second = create('Second');
+  const imported = f.call<AssetSnapshot>('assets.import', {
+    ...f.input,
+    association: { target: { kind: 'manuscript', id: first.id }, information: {} },
+  });
+  const linked = f.call<AssetSnapshot>('assets.link', {
+    assetId: imported.asset.id,
+    assetExpectedRevision: imported.asset.metadata_revision,
+    operationId: randomUUID(),
+    target: { kind: 'manuscript', id: second.id },
+    information: { purposeNote: null, additionalRestriction: null },
+  });
+  const attachments = (id: string) =>
+    f.call<ReturnType<typeof import('./projectAssetContent').readManuscriptAttachments>>(
+      'assets.manuscriptAttachments',
+      { manuscriptId: id },
+    );
+  expect(attachments(first.id).entries.map((row) => row.item.asset.id)).toEqual([
+    imported.asset.id,
+  ]);
+  expect(() =>
+    f.call('assets.manuscriptAttachments', { manuscriptId: first.id, assetId: imported.asset.id }),
+  ).toThrow('unknown asset field');
+  expect(() => attachments('absent')).toThrow('manuscript unavailable');
+  const link = linked.links.find((row) => row.manuscript_id === first.id)!;
+  const input = {
+    assetId: linked.asset.id,
+    assetExpectedRevision: linked.asset.metadata_revision,
+    linkId: link.id,
+    linkExpectedRevision: link.revision,
+    operationId: randomUUID(),
+  };
+  const remaining = f.call<AssetSnapshot>('assets.unlink', input);
+  expect(remaining.links.map((row) => row.manuscript_id)).toEqual([second.id]);
+  expect(remaining.asset.file_id).toBe(imported.asset.file_id);
+  expect(attachments(first.id).entries).toEqual([]);
+  expect(attachments(second.id).entries.map((row) => row.item.asset.id)).toEqual([
+    imported.asset.id,
+  ]);
+  f.call('history.undo', f.request('undo'));
+  const restored = f.call<AssetSnapshot>('assets.get', { assetId: imported.asset.id });
+  expect(restored.links.map((row) => [row.id, row.manuscript_id, row.created_at])).toEqual(
+    linked.links.map((row) => [row.id, row.manuscript_id, row.created_at]),
+  );
+  f.call('history.redo', f.request('redo'));
+  f.call('reopen');
+  expect(f.call<AssetSnapshot>('assets.get', { assetId: imported.asset.id }).links).toEqual(
+    remaining.links,
+  );
+  expect(f.call('assets.unlink', input)).toEqual(remaining);
+  expect(attachments(first.id).entries).toEqual([]);
+  expect(attachments(second.id).entries[0]?.item.content.status).toBe('present');
+  const file = requireDesktopSession(f.sessionId)
+    .db.prepare('SELECT relpath FROM attachment_files WHERE id=?')
+    .get(imported.asset.file_id) as { relpath: string };
+  expect(readFileSync(join(f.folder, file.relpath), 'utf8')).toBe('confirmed bytes');
+  rmSync(join(f.folder, file.relpath));
+  expect(attachments(second.id).entries[0]?.item.content.status).toBe('missing');
+  const current = f.call<AssetSnapshot>('assets.get', { assetId: imported.asset.id });
+  expect(() =>
+    f.call('assets.link', {
+      assetId: current.asset.id,
+      assetExpectedRevision: current.asset.metadata_revision,
+      operationId: randomUUID(),
+      target: { kind: 'manuscript', id: first.id },
+      information: {},
+    }),
+  ).toThrow();
+  expect(attachments(first.id).entries).toEqual([]);
+  f.call('assets.unlink', {
+    assetId: current.asset.id,
+    assetExpectedRevision: current.asset.metadata_revision,
+    linkId: current.links[0]!.id,
+    linkExpectedRevision: current.links[0]!.revision,
+    operationId: randomUUID(),
+  });
+  expect(attachments(second.id).entries).toEqual([]);
+
+  expect(
+    requireDesktopSession(f.sessionId)
+      .db.prepare('SELECT asset_id FROM manuscripts WHERE id IN (?,?) ORDER BY id')
+      .all(first.id, second.id),
+  ).toEqual([{ asset_id: null }, { asset_id: null }]);
+});
+
+it('restores ordered manuscript attachments and original bytes from a full package and daily backup', async () => {
+  const f = await fixture();
+  declareFixtureRoles(f.db);
+  const manuscript = callDesktopFixture(f.sessionId, 'manuscripts.create', {
+    title: { und: 'Attachments' },
+  }) as { id: string };
+  declareFixtureRoles(f.db);
+  const association = { target: { kind: 'manuscript', id: manuscript.id }, information: {} };
+  f.call('assets.import', { ...f.input, association });
+  f.call('assets.import', {
+    ...f.input,
+    candidateId: await f.prepare(),
+    operationId: randomUUID(),
+    association,
+    choice: { kind: 'new', information: { displayName: 'Second attachment' } },
+  });
+  const expected = readManuscriptAttachments(f.db, f.folder, manuscript.id);
+  expect(expected.entries).toHaveLength(2);
+  const backupDir = mkdtempSync(join(tmpdir(), 'jieyu-manuscript-attachment-backup-'));
+  roots.push(backupDir);
+  const daily = saveDailyProjectBackup({ db: f.db, folder: f.folder, backupDir });
+  for (const bytes of [exportDesktopJym(f.db, f.folder), readFileSync(daily)]) {
+    const destination = mkdtempSync(join(tmpdir(), 'jieyu-manuscript-attachment-restore-'));
+    roots.push(destination);
+    importDesktopJym(destination, bytes);
+    const restored = openProject(destination);
+    try {
+      expect(readManuscriptAttachments(restored.db, destination, manuscript.id)).toEqual(expected);
+      for (const entry of expected.entries) {
+        const file = restored.db
+          .prepare('SELECT relpath FROM attachment_files WHERE id=?')
+          .get(entry.item.asset.file_id) as { relpath: string };
+        expect(readFileSync(join(destination, file.relpath), 'utf8')).toBe('confirmed bytes');
+      }
+      expect(
+        restored.db.prepare('SELECT asset_id FROM manuscripts WHERE id=?').get(manuscript.id),
+      ).toEqual({ asset_id: null });
+    } finally {
+      restored.close();
+    }
   }
 });

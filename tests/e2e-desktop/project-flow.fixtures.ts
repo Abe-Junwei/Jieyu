@@ -26,6 +26,7 @@ export async function launch(
   }
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.JIEYU_SQLITE_STORAGE_PORT;
+  env.JIEYU_DESKTOP_FFMPEG_PATH ??= env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ?? '';
   if (extraEnv !== undefined) Object.assign(env, extraEnv);
   env.JIEYU_DESKTOP_HIDE_WINDOW =
     process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1');
@@ -121,7 +122,7 @@ export function desktopCall<T>(
 
 export async function stubFolderDialog(
   app: ElectronApplication,
-  projectFolder: string,
+  projectFolder: string | null,
 ): Promise<void> {
   await app.evaluate((main, picked) => {
     const host = main as unknown as {
@@ -129,7 +130,8 @@ export async function stubFolderDialog(
         showOpenDialog: () => Promise<{ canceled: boolean; filePaths: string[] }>;
       };
     };
-    host.dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [picked] });
+    host.dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: picked === null, filePaths: picked === null ? [] : [picked] });
   }, projectFolder);
 }
 
@@ -271,4 +273,24 @@ export async function openLayerHeaderMenu(page: Page, name?: RegExp) {
   const menu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
   await expect(menu).toBeVisible();
   return menu;
+}
+
+/** Drive the real shared import/form/picker flow, including its separate confirmation. */
+export async function importManuscriptMedia(page: Page): Promise<void> {
+  await page
+    .getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ })
+    .getByRole('button', { name: /^(Choose transcription media|选择转写媒体)$/ })
+    .click();
+  await page
+    .getByRole('dialog', { name: /^(Choose transcription media|选择转写媒体)$/ })
+    .getByRole('button', { name: /^(Import asset|导入资料)$/ })
+    .click();
+  await page
+    .getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ })
+    .getByRole('button', { name: /^(Import asset|导入资料)$/ })
+    .click();
+  await page
+    .getByRole('dialog', { name: /^(Choose transcription media|选择转写媒体)$/ })
+    .getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ })
+    .click();
 }

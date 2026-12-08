@@ -15,6 +15,7 @@ import {
 } from './attachments';
 import { detachRecordingTextParents } from './recordingTarget';
 import { bindSessionEdit, expireSessionEdit } from './sessionEdit';
+import { resetSourceAlignmentBackupSessionState } from './sourceAlignmentBackup';
 
 type Session = {
   id: string;
@@ -52,6 +53,7 @@ export function openDesktopSession(
   if (previous !== undefined) releaseDesktopMediaSession(previous.id);
   expireSessionEdit();
   resetRestoredProjectGrant();
+  resetSourceAlignmentBackupSessionState();
   const project = openProject(folder);
   try {
     ensureProjectIdentity(project.db, folder, fieldValues);
@@ -88,6 +90,7 @@ export function openPreparedDesktopSession(
   const previous = current;
   expireSessionEdit();
   resetRestoredProjectGrant();
+  resetSourceAlignmentBackupSessionState();
   const id = randomUUID();
   resetAssetPreviews();
   resetAssetCandidates();
@@ -132,6 +135,7 @@ export function abandonDesktopSession(): string | null {
   current = undefined;
   expireSessionEdit();
   resetRestoredProjectGrant();
+  resetSourceAlignmentBackupSessionState();
   return id;
 }
 
@@ -144,6 +148,7 @@ export function closeDesktopSession(sessionId: string): void {
   current = undefined;
   expireSessionEdit();
   resetRestoredProjectGrant();
+  resetSourceAlignmentBackupSessionState(sessionId);
 }
 
 export function requireDesktopSession(sessionId: string): DesktopProject {
@@ -217,4 +222,5 @@ export function resetDesktopSessions(): void {
   current = undefined;
   expireSessionEdit();
   resetRestoredProjectGrant();
+  resetSourceAlignmentBackupSessionState();
 }

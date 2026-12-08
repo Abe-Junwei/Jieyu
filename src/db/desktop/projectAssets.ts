@@ -1,3 +1,4 @@
+import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { assertAssetFileReady, type AssetFile } from './projectAssetReferences';
@@ -7,6 +8,7 @@ export interface ProjectAssetRow {
   media_id: string | null;
   file_id: string | null;
   source_file_id: string | null;
+  media_qualification_status: DesktopMediaProbe['status'] | null;
   display_name: string;
   description: string | null;
   source_text: string | null;
@@ -23,9 +25,7 @@ export interface ProjectAssetRow {
 export interface ProjectAssetLinkRow {
   id: string;
   asset_id: string;
-  project_id: string | null;
   manuscript_id: string | null;
-  unit_id: string | null;
   lexeme_id: string | null;
   purpose_note: string | null;
   additional_restriction: string | null;
@@ -71,7 +71,10 @@ export function registerMediaAsset(db: Sqlite, mediaId: string, name: string): v
       .get(mediaId) !== undefined
   )
     return;
-  registerProjectAsset(db, { kind: 'media', id: mediaId }, name);
+  const id = registerProjectAsset(db, { kind: 'media', id: mediaId }, name);
+  db.prepare(
+    "UPDATE project_assets SET media_qualification_status='ready' WHERE id=? AND EXISTS (SELECT 1 FROM media WHERE media.id=project_assets.media_id AND duration>0)",
+  ).run(id);
 }
 export function registerSourceAsset(
   db: Sqlite,
@@ -97,20 +100,6 @@ export function registerSourceAsset(
       .get(row.id) === undefined
   )
     registerProjectAsset(db, { kind: 'source', id: row.id }, name);
-}
-
-/** Until explicit link allocation is supplied, structural edits must not silently choose a side. */
-export function assertUnitAssetsAllocated(db: Sqlite, unitIds: readonly string[]): void {
-  if (unitIds.length === 0) return;
-  const linked = db
-    .prepare(
-      `WITH RECURSIVE scope(id) AS (
-    SELECT id FROM units WHERE id IN (${unitIds.map(() => '?')})
-    UNION SELECT u.id FROM units u JOIN scope s ON u.parent_unit_id=s.id
-  ) SELECT 1 FROM project_asset_links l JOIN scope s ON l.unit_id=s.id LIMIT 1`,
-    )
-    .get(...unitIds);
-  if (linked !== undefined) throw new Error('unit asset links require allocation');
 }
 
 export type AssetTarget = { kind: 'project' | 'manuscript' | 'unit' | 'lexeme'; id: string };
@@ -171,15 +160,8 @@ export function assertAssetTarget(db: Sqlite, target: AssetTarget): void {
     throw new Error('asset target is missing or unavailable');
 }
 
-export function assetLinkManuscript(db: Sqlite, link: ProjectAssetLinkRow): string | null {
-  if (link.manuscript_id !== null) return link.manuscript_id;
-  if (link.unit_id === null) return null;
-  const row = db
-    .prepare(
-      'SELECT manuscript_id FROM layers JOIN units ON units.layer_id=layers.id WHERE units.id=?',
-    )
-    .get(link.unit_id) as { manuscript_id: string } | undefined;
-  return row?.manuscript_id ?? null;
+export function assetLinkManuscript(_db: Sqlite, link: ProjectAssetLinkRow): string | null {
+  return link.manuscript_id;
 }
 
 export function assetReceiptManuscript(db: Sqlite, links: ProjectAssetLinkRow[]): string | null {
@@ -188,9 +170,7 @@ export function assetReceiptManuscript(db: Sqlite, links: ProjectAssetLinkRow[])
 }
 
 export function assetLinkTarget(link: ProjectAssetLinkRow): AssetTarget {
-  if (link.project_id !== null) return { kind: 'project', id: link.project_id };
   if (link.manuscript_id !== null) return { kind: 'manuscript', id: link.manuscript_id };
-  if (link.unit_id !== null) return { kind: 'unit', id: link.unit_id };
   if (link.lexeme_id !== null) return { kind: 'lexeme', id: link.lexeme_id };
   throw new Error('asset target is missing');
 }

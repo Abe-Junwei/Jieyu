@@ -48,9 +48,12 @@ export function invalidatedHistoryScopes(
   if (method.startsWith('manuscripts.'))
     return typeof input.id === 'string' ? [manuscriptScope(input.id)] : null;
   if (method.startsWith('media.')) {
-    collect('SELECT id FROM manuscripts WHERE media_id=?', input.id);
     collect(
-      'SELECT m.id FROM manuscripts m JOIN media a ON a.id=m.media_id WHERE a.relpath=?',
+      'SELECT id FROM manuscripts WHERE (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id)=?',
+      input.id,
+    );
+    collect(
+      'SELECT m.id FROM manuscripts m JOIN media a ON a.id=(SELECT media_id FROM project_assets WHERE id=m.asset_id) WHERE a.relpath=?',
       input.relpath,
     );
     return [...ids].map(manuscriptScope);

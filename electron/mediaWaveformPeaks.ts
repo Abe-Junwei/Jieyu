@@ -1,3 +1,4 @@
+import { desktopAudioTimelineFilter, isDesktopVideoContainer } from './mediaAudioDecode';
 import { spawn } from 'node:child_process';
 import {
   DESKTOP_PCM_SAMPLE_RATE as SAMPLE_RATE,
@@ -59,7 +60,7 @@ function validateDesktopDecode(durationSec: number): void {
   }
 }
 
-function spawnDesktopPcm(command: string, file: string, signal: AbortSignal) {
+function spawnDesktopPcm(command: string, file: string, durationSec: number, signal: AbortSignal) {
   signal.throwIfAborted();
   const child = spawn(
     command,
@@ -67,6 +68,7 @@ function spawnDesktopPcm(command: string, file: string, signal: AbortSignal) {
       '-nostdin',
       '-v',
       'error',
+      '-xerror',
       '-protocol_whitelist',
       'file,pipe',
       '-format_whitelist',
@@ -80,7 +82,8 @@ function spawnDesktopPcm(command: string, file: string, signal: AbortSignal) {
       '-dn',
       // Keep the media timeline when the audio starts later than the video.
       '-af',
-      'aresample=async=1:first_pts=0',
+      desktopAudioTimelineFilter(file, durationSec),
+      ...(isDesktopVideoContainer(file) ? ['-t', durationSec.toFixed(6)] : []),
       '-ac',
       '1',
       '-ar',
@@ -108,7 +111,7 @@ export async function decodeDesktopWaveform(
   signal.throwIfAborted();
   const job = new AbortController();
   const controller = AbortSignal.any([signal, job.signal, AbortSignal.timeout(30000)]);
-  const { stdout, exit } = spawnDesktopPcm(command, file, controller);
+  const { stdout, exit } = spawnDesktopPcm(command, file, durationSec, controller);
   try {
     const peaks = await collectWaveformPeaks(stdout, durationSec, controller);
     if (!(await exit)) throw new Error('Desktop waveform decoder failed');
@@ -128,7 +131,7 @@ export function streamDesktopVadPcm(
   signal.throwIfAborted();
   const job = new AbortController();
   const cancellation = AbortSignal.any([signal, job.signal]);
-  const { stdout, exit } = spawnDesktopPcm(command, file, cancellation);
+  const { stdout, exit } = spawnDesktopPcm(command, file, durationSec, cancellation);
   const chunks = stdout[Symbol.asyncIterator]();
   const expectedBytes = Math.round(durationSec * SAMPLE_RATE) * 2;
   const tolerance = Math.round(DURATION_TOLERANCE_SEC * SAMPLE_RATE) * 2;

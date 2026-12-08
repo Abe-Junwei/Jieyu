@@ -1,3 +1,5 @@
+import { rejectDisabledLayerEdit, rejectDisabledUnitEdit } from './sourceAlignmentGuard';
+import { rejectPendingLayerEdit, rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import {
   mapFormRanges,
   readFormRanges,
@@ -64,6 +66,7 @@ export interface Unit {
   /** Machine-transcription confidence, 0–1. Null when none was stored. */
   confidence: number | null;
   skipProcessing: boolean;
+  sourceRangeReviewRequired?: boolean;
 }
 
 export interface UnitCreate {
@@ -97,6 +100,7 @@ interface UnitRow {
   draft_text: string | null;
   confidence: number | null;
   skip_processing: number;
+  source_range_review_required: number;
 }
 
 export function assertUnitTextRoleFree(
@@ -160,7 +164,7 @@ function assertCreateInsideMedia(
       `SELECT media.duration AS duration
        FROM layers
        JOIN manuscripts ON manuscripts.id = layers.manuscript_id
-       LEFT JOIN media ON media.id = manuscripts.media_id AND media.deleted_at IS NULL
+       LEFT JOIN media ON media.id = (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AND media.deleted_at IS NULL
        WHERE layers.id = ?`,
     )
     .get(layerId) as { duration: number | null } | undefined;
@@ -213,6 +217,8 @@ export function createUnit(
   input: UnitCreate,
   afterUnitInsert?: () => void,
 ): Unit {
+  rejectDisabledLayerEdit(db, input.layerId);
+  if (input.startMs !== null) rejectPendingLayerEdit(db, input.layerId);
   assertUnitSpan(input.startMs, input.endMs);
   assertCreateInsideMedia(db, input.layerId, input.startMs, input.endMs);
   if (
@@ -291,6 +297,7 @@ function readUnitRow(
     .prepare(
       `SELECT units.id, units.layer_id, units.speaker_id, units.addressee, units.parent_unit_id,
               units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
+              units.source_range_review_required,
               units.created_at, units.updated_at,
               unit_texts.self_certainty, unit_texts.ungrammatical, unit_texts.form_ranges_json, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               text_layer.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
@@ -337,6 +344,7 @@ export function listUnits(db: SqliteDatabase, layerId: string): Unit[] {
     .prepare(
       `SELECT units.id, units.layer_id, units.speaker_id, units.addressee, units.parent_unit_id,
               units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
+              units.source_range_review_required,
               units.created_at, units.updated_at,
               unit_texts.self_certainty, unit_texts.ungrammatical, unit_texts.form_ranges_json, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               target.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
@@ -367,6 +375,7 @@ export function updateBoundary(
   afterLeftUpdate?: () => void,
 ): { left: Unit; right: Unit } {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.leftId);
     const left = readStoredUnit(db, input.leftId);
     const right = readStoredUnit(db, input.rightId);
     if (!left || !right) throw new Error('boundary units are missing');
@@ -445,6 +454,7 @@ export function updateUnitText(
   afterSnapshot?: () => void,
   remember?: (undo: UnitTextUndo) => void,
 ): Unit {
+  rejectDisabledUnitEdit(db, input.unitId);
   const context = resolveUnitTextContext(db, input.unitId, input.textLayerId);
   const digest =
     input.operationId === undefined
@@ -761,6 +771,7 @@ function mapUnit(row: UnitRow): Unit {
     draftText: row.draft_text,
     confidence: row.confidence,
     skipProcessing: row.skip_processing === 1,
+    sourceRangeReviewRequired: row.source_range_review_required === 1,
   };
 }
 
@@ -803,6 +814,7 @@ export function assignUnitTime(
     throw new Error('edge span is under 10ms');
   }
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.unitId);
     const current = readStoredUnit(db, input.unitId);
     if (!current) throw new Error('unit is missing');
     if (current.startMs !== null || current.endMs !== null) {
@@ -864,6 +876,7 @@ export function assignUnitTime(
 }
 
 export function undoAssignTime(db: SqliteDatabase, undo: AssignTimeUndo): Unit {
+  rejectPendingUnitEdit(db, undo.unitId);
   const current = readStoredUnit(db, undo.unitId);
   if (!current || current.startMs !== undo.startMs || current.endMs !== undo.endMs) {
     throw new Error('unit time undo is stale');

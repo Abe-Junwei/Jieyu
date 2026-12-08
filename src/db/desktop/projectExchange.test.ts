@@ -141,6 +141,65 @@ describe('desktop JYT exchange', () => {
     dest.close();
   });
 
+  it('keeps a pending source alignment and range-review flags through a full package', () => {
+    const sourceDir = folder();
+    const source = openProject(sourceDir);
+    source.db
+      .prepare(
+        'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
+    const manuscript = source.manuscripts.create({ title: { zh: '待对齐' }, mediaId: 'media-1' });
+    const layer = source.layers.create({
+      manuscriptId: manuscript.id,
+      key: 'tx',
+      name: { zh: '转写' },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+    });
+    const flagged = source.units.create({
+      layerId: layer.id,
+      startMs: 0,
+      endMs: 1,
+      text: 'flagged',
+    });
+    const plain = source.units.create({ layerId: layer.id, startMs: 1, endMs: 2, text: 'plain' });
+    source.db
+      .prepare('UPDATE units SET source_range_review_required = 1 WHERE id = ?')
+      .run(flagged.id);
+    source.db
+      .prepare(
+        `INSERT INTO manuscript_source_alignments (id, manuscript_id, original_asset_id, offset_ms, revision, created_at, updated_at)
+         VALUES ('align-1', ?, NULL, -600000, 3, ?, ?)`,
+      )
+      .run(manuscript.id, T, T);
+    const packed = exportDesktopJyt(source.db);
+    source.close();
+
+    const destDir = folder();
+    importDesktopJyt(destDir, packed);
+    const dest = openProject(destDir);
+    expect(dest.db.prepare('SELECT * FROM manuscript_source_alignments').all()).toEqual([
+      {
+        id: 'align-1',
+        manuscript_id: manuscript.id,
+        original_asset_id: null,
+        offset_ms: -600000,
+        revision: 3,
+        created_at: T,
+        updated_at: T,
+      },
+    ]);
+    const flags = dest.db
+      .prepare('SELECT id, source_range_review_required AS flag FROM units ORDER BY id')
+      .all() as { id: string; flag: number }[];
+    expect(Object.fromEntries(flags.map((row) => [row.id, row.flag]))).toEqual({
+      [flagged.id]: 1,
+      [plain.id]: 0,
+    });
+    dest.close();
+  });
+
   it('exports only the selected live manuscript', () => {
     const sourceDir = folder();
     const source = openProject(sourceDir);

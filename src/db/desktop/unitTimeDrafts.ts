@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import type { TimeEdge } from './unitEdges';
 
 type SqliteDatabase = InstanceType<typeof Database>;
@@ -69,6 +70,7 @@ export function putUnitTimeDraft(
     const unit = db.prepare('SELECT id FROM units WHERE id = ?').get(input.unitId) as
       { id: string } | undefined;
     if (unit === undefined) throw new Error('unit is missing');
+    rejectPendingUnitEdit(db, input.unitId);
     if (!Number.isInteger(input.baseMs) || input.baseMs < 0) {
       throw new Error('time draft base is invalid');
     }

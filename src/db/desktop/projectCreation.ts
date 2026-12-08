@@ -1,3 +1,4 @@
+import { manuscriptSource } from './manuscriptSource';
 import type Database from 'better-sqlite3';
 import { checkConfiguredProject, checkConfiguredManuscript } from './operationContract';
 import { getProjectIdentity, type ProjectIdentity } from './projectIdentity';
@@ -27,7 +28,7 @@ export interface ConfiguredManuscriptInput extends CreationLanguages {
   operationId?: string;
   title: Record<string, string>;
   mode: 'text' | 'recording';
-  mediaId: string | null;
+  assetId: string | null;
   /** Legacy starting-layer fields: still validated for old receipts, never used to create a layer. */
   layerName?: Record<string, string>;
   layerLanguages?: LanguageSelection[];
@@ -97,6 +98,7 @@ export function createConfiguredManuscript(
   db: SqliteDatabase,
   raw: unknown,
   onCreated?: (result: ConfiguredManuscriptResult) => void,
+  folder?: string,
 ): ConfiguredManuscriptResult {
   const input = checkConfiguredManuscript(raw);
   const { operationId, ...payload } = input;
@@ -110,10 +112,11 @@ export function createConfiguredManuscript(
       manuscriptId: (value) => value.manuscript.id,
     },
     () => {
+      if (input.assetId !== null) manuscriptSource(db, input.assetId, folder);
       const lists = prepareCreationLanguages(db, input, input.layerLanguages);
       const manuscript = createManuscript(db, {
         title: input.title,
-        mediaId: input.mediaId,
+        assetId: input.assetId,
         fieldValues: input.fieldValues,
       });
       insertManuscriptLanguages(db, manuscript.id, lists);

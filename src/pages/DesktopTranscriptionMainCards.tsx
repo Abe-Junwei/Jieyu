@@ -122,6 +122,7 @@ export function DesktopTranscriptionMainCards({
                 isActive={active}
                 isCompact={props.view.compact}
                 skipProcessing={unit.skipProcessing === true}
+                rangeReviewRequired={unit.sourceRangeReviewRequired === true}
                 title={unit.text}
                 draft={draft}
                 {...(typeof unit.confidence === 'number' ? { confidence: unit.confidence } : {})}

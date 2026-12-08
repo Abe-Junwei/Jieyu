@@ -1,3 +1,4 @@
+import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import path from 'node:path';
@@ -18,6 +19,7 @@ export interface AssetCandidateView {
   kind: 'image' | 'audio' | 'document' | 'other';
   mimeType: string;
   duplicates: ProjectAssetRow[];
+  mediaQualification: DesktopMediaProbe | null;
 }
 const ASSET_MIME_BY_EXTENSION: Record<string, string> = {
   '.png': 'image/png',
@@ -34,6 +36,19 @@ const ASSET_MIME_BY_EXTENSION: Record<string, string> = {
   '.aiff': 'audio/aiff',
   '.aif': 'audio/aiff',
   '.caf': 'audio/x-caf',
+  '.opus': 'audio/ogg',
+  '.wma': 'audio/x-ms-wma',
+  '.weba': 'audio/webm',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mkv': 'video/x-matroska',
+  '.avi': 'video/x-msvideo',
+  '.wmv': 'video/x-ms-wmv',
+  '.mpeg': 'video/mpeg',
+  '.mpg': 'video/mpeg',
+  '.3gp': 'video/3gpp',
+  '.mov': 'video/quicktime',
+  '.m4v': 'video/mp4',
   '.pdf': 'application/pdf',
   '.txt': 'text/plain',
 };
@@ -59,12 +74,11 @@ export interface AssetCandidate {
   mimeType: string;
   kind: AssetCandidateView['kind'];
   staged: StagedAssetFile;
+  mediaQualification: DesktopMediaProbe | null;
 }
+const pending = new Map<string, { ownerId: number; controller: AbortController }>();
 const candidates = new Map<string, AssetCandidate>();
-function assetDuplicates(
-  db: InstanceType<typeof Database>,
-  digest: string,
-): ProjectAssetRow[] {
+function assetDuplicates(db: InstanceType<typeof Database>, digest: string): ProjectAssetRow[] {
   return db
     .prepare(
       `SELECT a.* FROM project_assets a LEFT JOIN media m ON m.id=a.media_id
@@ -77,6 +91,9 @@ export async function prepareAssetCandidate(
   scope: AssetScope,
   source: string,
   isCurrent: () => boolean,
+  probe: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe> = async () => ({
+    status: 'unavailable',
+  }),
 ): Promise<string> {
   const info = lstatSync(source);
   if (!info.isFile() || info.isSymbolicLink()) throw new Error('asset source is invalid');
@@ -89,10 +106,19 @@ export async function prepareAssetCandidate(
     source,
     digest,
   );
+  const id = randomUUID(),
+    controller = new AbortController();
+  pending.set(id, { ownerId: scope.ownerId, controller });
   try {
     if (!isCurrent()) throw new Error('asset session expired');
-    const id = randomUUID(),
-      mimeType = assetMime(filename);
+    const mimeType = assetMime(filename);
+    const mediaQualification =
+      mimeType.startsWith('audio/') || mimeType.startsWith('video/')
+        ? await probe(staged.readPath(), controller.signal)
+        : null;
+    controller.signal.throwIfAborted();
+    if (!isCurrent()) throw new Error('asset session expired');
+    staged.verify();
     candidates.set(id, {
       scope: { ...scope },
       id,
@@ -101,11 +127,14 @@ export async function prepareAssetCandidate(
       mimeType,
       kind: assetKind(mimeType),
       staged,
+      mediaQualification,
     });
     return id;
   } catch (error) {
     staged.discard();
     throw error;
+  } finally {
+    pending.delete(id);
   }
 }
 export function requireAssetCandidate(scope: AssetScope, id: string): AssetCandidate {
@@ -135,6 +164,7 @@ export function describeAssetCandidate(
     kind: value.kind,
     mimeType: value.mimeType,
     duplicates: assetDuplicates(db, value.digest),
+    mediaQualification: value.mediaQualification,
   };
 }
 export function cancelAssetCandidate(scope: AssetScope, id: string): { cancelled: true } {
@@ -146,6 +176,8 @@ export function cancelAssetCandidate(scope: AssetScope, id: string): { cancelled
   return { cancelled: true };
 }
 export function resetAssetCandidates(ownerId?: number): void {
+  for (const value of pending.values())
+    if (ownerId === undefined || value.ownerId === ownerId) value.controller.abort();
   for (const [id, value] of candidates)
     if (ownerId === undefined || value.scope.ownerId === ownerId) {
       value.staged.discard();

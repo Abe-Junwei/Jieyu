@@ -1,3 +1,4 @@
+import { insertFixtureMediaAsset } from '../../test/desktopLayerFixture';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -50,11 +51,12 @@ describe('media file cleanup', () => {
       finishMediaCleanup(project.db, dir, 'media-1', 'op-1', async () => 'moved'),
     ).rejects.toThrow('media is inside its retention window');
     project.db.prepare('UPDATE media SET reminder_shown_at = ? WHERE id = ?').run(PAST, 'media-1');
+    insertFixtureMediaAsset(project.db, 'media-1');
     project.db
       .prepare(
-        'INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at,deleted_at,retain_until) VALUES (?, ?, ?, ?, ?,?,?)',
       )
-      .run('ms-1', '{"zh":"还在"}', 'media-1', PAST, PAST);
+      .run('ms-1', '{"zh":"还在"}', 'media-1', PAST, PAST, PAST, PAST);
     await expect(
       finishMediaCleanup(project.db, dir, 'media-1', 'op-1', async () => 'moved'),
     ).rejects.toThrow('media is still referenced');

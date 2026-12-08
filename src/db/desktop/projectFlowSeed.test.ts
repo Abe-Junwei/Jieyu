@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { callDesktopSession } from './desktopCall';
-import { openDesktopSession, resetDesktopSessions } from './projectSession';
+import { openDesktopSession, resetDesktopSessions, requireDesktopSession } from './projectSession';
 
 const outFile = process.env.JIEYU_DESKTOP_FLOW_OUT;
 
@@ -61,7 +61,13 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         contentType: 'transcription',
         languageId,
       }) as { id: string };
-      const attach = { id: manuscript.id, mediaId: media.id };
+      const assetFor = (id: string) =>
+        (
+          requireDesktopSession(session.sessionId)
+            .db.prepare('SELECT id FROM project_assets WHERE media_id=?')
+            .get(id) as { id: string }
+        ).id;
+      const attach = { id: manuscript.id, assetId: assetFor(media.id) };
       const preview = callDesktopSession(
         session.sessionId,
         'manuscripts.attachMediaPreview',
@@ -93,7 +99,7 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         operationId: randomUUID(),
         title: { und: 'Take' },
         mode: 'recording',
-        mediaId: take.id,
+        assetId: assetFor(take.id),
         layerName: { und: 'Transcription' },
         defaultLanguageId: languageId,
         objectLanguages: [{ languageId }],

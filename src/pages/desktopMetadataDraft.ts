@@ -126,14 +126,14 @@ export function manuscriptCreationInput(
   catalog: CreationCatalogLanguage[],
   fieldValues: Record<string, unknown>,
   mode: 'existing' | 'import' | 'none',
-  mediaId: string,
+  assetId: string,
 ) {
   return manuscriptMembership({
     ...existingCreationFields(name, lists, catalog),
     fieldValues,
     encodingVersion: 1 as const,
     mode: mode === 'none' ? ('text' as const) : ('recording' as const),
-    mediaId: mode === 'none' ? null : mediaId,
+    assetId: mode === 'none' ? null : assetId,
   });
 }
 

@@ -627,50 +627,27 @@ describe('empty mixed timed merge (#682)', () => {
   });
 });
 
-it('requires explicit reconciliation before merging different asset restrictions', () => {
+it('merges without the retired asset-allocation controls', () => {
   const onConfirm = vi.fn();
-  const use = {
-    assetId: 'asset',
-    displayName: 'Field recording',
-    purposeNote: null,
-    assetExpectedRevision: 3,
-    linkExpectedRevision: 1,
-  };
-  render(
+  const dialog = (stale: boolean, unknown = false) => (
     <DesktopTranscriptionMergeDialog
       locale="en-US"
       sessionId="s"
-      preview={{
-        ...preview,
-        assetUses: [
-          { ...use, unitId: 'a', linkId: '1', additionalRestriction: null },
-          { ...use, unitId: 'b', linkId: '2', additionalRestriction: 'Ask first' },
-        ],
-      }}
-      stale={false}
+      preview={preview}
+      stale={stale}
+      unknown={unknown}
       desktopCall={async () => null}
       onCancel={() => undefined}
       onConfirm={onConfirm}
-    />,
+    />
   );
-  const merge = screen.getByRole('button', { name: /^Merge$/ });
-  expect(merge).toBeDisabled();
-  fireEvent.change(screen.getByRole('textbox', { name: 'Additional restriction (optional)' }), {
-    target: { value: 'Ask first, then confirm' },
-  });
-  expect(merge).toBeDisabled();
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Confirm these association details' }));
-  fireEvent.click(merge);
-  expect(onConfirm).toHaveBeenCalledWith(
-    [],
-    [],
-    [
-      expect.objectContaining({
-        information: { purposeNote: null, additionalRestriction: 'Ask first, then confirm' },
-      }),
-      expect.objectContaining({
-        information: { purposeNote: null, additionalRestriction: 'Ask first, then confirm' },
-      }),
-    ],
-  );
+  const { rerender } = render(dialog(false));
+  expect(screen.queryByText('Additional restriction (optional)')).toBeNull();
+  expect(screen.queryByText('Confirm these association details')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /^Merge$/ }));
+  expect(onConfirm).toHaveBeenCalledWith([], []);
+  rerender(dialog(true));
+  expect(screen.getByRole('button', { name: /^Merge$/ })).toBeDisabled();
+  rerender(dialog(true, true));
+  expect(screen.getByRole('button', { name: 'Check save result' })).toBeEnabled();
 });

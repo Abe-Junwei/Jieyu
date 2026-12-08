@@ -89,8 +89,10 @@ const desktop = {
   chooseDesktopFolder: () => ipcRenderer.invoke('desktop:choose-folder'),
   importRecording: (sessionId: string | null) =>
     ipcRenderer.invoke('desktop:import-recording', sessionId),
-  chooseProjectAsset: (sessionId: string) =>
-    ipcRenderer.invoke('desktop:choose-project-asset', sessionId),
+  chooseProjectAsset: (sessionId: string, requestId?: string) =>
+    ipcRenderer.invoke('desktop:choose-project-asset', sessionId, requestId),
+  cancelProjectAssetChoice: (sessionId: string, requestId: string) =>
+    ipcRenderer.invoke('desktop:cancel-project-asset-choice', sessionId, requestId),
   chooseImportFile: (sessionId: string) =>
     ipcRenderer.invoke('desktop:choose-import-file', sessionId),
   chooseExportFile: (sessionId: string, name: string) =>
@@ -98,10 +100,18 @@ const desktop = {
   listDailyBackups: (sessionId: string) => ipcRenderer.invoke('desktop:list-backups', sessionId),
   restoreDailyBackup: (sessionId: string, day: string) =>
     ipcRenderer.invoke('desktop:restore-backup', sessionId, day),
+  listSourceAlignmentBackups: (sessionId: string) =>
+    ipcRenderer.invoke('desktop:list-source-alignment-backups', sessionId),
+  restoreSourceAlignmentBackup: (sessionId: string, operationId: string) =>
+    ipcRenderer.invoke('desktop:restore-source-alignment-backup', sessionId, operationId),
+  completeSourceAlignmentWithBackup: (sessionId: string, input: Record<string, unknown>) =>
+    ipcRenderer.invoke('desktop:source-alignment-complete-with-backup', sessionId, input),
+  cancelSourceAlignmentCompletion: (sessionId: string, operationId: string) =>
+    ipcRenderer.invoke('desktop:source-alignment-cancel-completion', sessionId, operationId),
   openRestoredBackup: (sessionId: string) =>
     ipcRenderer.invoke('desktop:open-restored-backup', sessionId),
-  desktopMediaUrl: (sessionId: string, mediaId: string) =>
-    ipcRenderer.invoke('desktop:media-url', sessionId, mediaId),
+  desktopMediaUrl: (sessionId: string, mediaId: string, manuscriptId?: string) =>
+    ipcRenderer.invoke('desktop:media-url', sessionId, mediaId, manuscriptId),
   storeSecret: (plain: string) => ipcRenderer.invoke('skeleton:store-secret', plain),
   startRequest: (requestId: string, url: string) =>
     ipcRenderer.invoke('skeleton:start-request', requestId, url),

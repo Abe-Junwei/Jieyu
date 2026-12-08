@@ -1,3 +1,7 @@
+import { manuscriptSource } from './manuscriptSource';
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
+import { manuscriptSourceTimes } from './manuscriptSourceTimes';
+import { dirname } from 'node:path';
 import { assertAssetFileReady } from './projectAssetReferences';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -7,8 +11,10 @@ type Db = InstanceType<typeof Database>;
 export interface DetachMediaUndo {
   manuscriptId: string;
   mediaId: string;
+  assetId: string;
 }
 export interface DetachMediaPreview {
+  assetId: string;
   id: string;
   mediaId: string;
   baseline: string;
@@ -26,6 +32,7 @@ function assertIdle(db: Db, id: string): void {
 export function previewDetachMedia(db: Db, id: string): DetachMediaPreview {
   const current = getManuscript(db, id);
   if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
+  rejectPendingSourceEdit(db, id);
   if (current.mediaId === null) throw new Error('manuscript has no recording');
   assertIdle(db, id);
   const units = db
@@ -41,8 +48,17 @@ export function previewDetachMedia(db: Db, id: string): DetachMediaPreview {
   return {
     id,
     mediaId: current.mediaId,
+    assetId: current.assetId!,
     baseline: createHash('sha256')
-      .update(JSON.stringify([current.mediaId, current.lifecycleGeneration, units, points]))
+      .update(
+        JSON.stringify([
+          current.assetId,
+          current.mediaId,
+          current.lifecycleGeneration,
+          units,
+          points,
+        ]),
+      )
       .digest('hex'),
     timedUnitCount: units.filter((row) => row.start_ms !== null).length,
     pointCount: points.length,
@@ -59,12 +75,15 @@ export function detachManuscriptMedia(
     if (baseline !== undefined && baseline !== preview.baseline)
       throw new Error('manuscript media preview is stale');
     db.prepare(
-      'UPDATE manuscripts SET media_id = NULL, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
+      'UPDATE manuscripts SET asset_id = NULL, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
     ).run(new Date().toISOString(), id);
     const manuscript = getManuscript(db, id);
     if (!manuscript || manuscript.mediaId !== null)
       throw new Error('manuscript detach readback failed');
-    return { manuscript, undo: { manuscriptId: id, mediaId: preview.mediaId } };
+    return {
+      manuscript,
+      undo: { manuscriptId: id, mediaId: preview.mediaId, assetId: preview.assetId },
+    };
   })();
 }
 export function undoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
@@ -73,6 +92,7 @@ export function undoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
     if (!current || current.deletedAt !== null || current.mediaId !== null)
       throw new Error('manuscript detach undo is stale');
     assertIdle(db, undo.manuscriptId);
+    manuscriptSource(db, undo.assetId);
     const media = db
       .prepare('SELECT duration FROM media WHERE id = ? AND deleted_at IS NULL')
       .get(undo.mediaId) as { duration: number } | undefined;
@@ -89,23 +109,41 @@ export function undoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
       .get(undo.manuscriptId, end, undo.manuscriptId, end);
     if (outside !== undefined) throw new Error('manuscript media bounds undo is stale');
     db.prepare(
-      'UPDATE manuscripts SET media_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
-    ).run(undo.mediaId, new Date().toISOString(), undo.manuscriptId);
+      'UPDATE manuscripts SET asset_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
+    ).run(undo.assetId, new Date().toISOString(), undo.manuscriptId);
     const manuscript = getManuscript(db, undo.manuscriptId);
-    if (!manuscript || manuscript.mediaId !== undo.mediaId)
+    if (!manuscript || manuscript.assetId !== undo.assetId || manuscript.mediaId !== undo.mediaId)
       throw new Error('manuscript detach undo readback failed');
     return manuscript;
   })();
 }
 export function redoDetachMedia(db: Db, undo: DetachMediaUndo): Manuscript {
   const current = getManuscript(db, undo.manuscriptId);
-  if (!current || current.mediaId !== undo.mediaId)
+  if (!current || current.assetId !== undo.assetId)
     throw new Error('manuscript detach redo is stale');
   return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
 }
 
+// Verified candidate audio endpoints are scoped to the synchronous domain operation.
+let audioEnds: ReadonlyMap<string, number> = new Map();
+export function withManuscriptAudioBounds<T>(ends: ReadonlyMap<string, number>, run: () => T): T {
+  const previous = audioEnds;
+  audioEnds = ends;
+  try {
+    return run();
+  } finally {
+    audioEnds = previous;
+  }
+}
+export function manuscriptAudioDuration(assetId: string, fallback: number): number {
+  return audioEnds.get(assetId) ?? fallback;
+}
+export type MediaAttachIntent = 'ordinary' | 'sameRecordingVersion';
 export interface AttachMediaUndo {
+  intent?: MediaAttachIntent;
   manuscriptId: string;
+  beforeAssetId: string | null;
+  afterAssetId: string;
   beforeMediaId: string | null;
   afterMediaId: string;
 }
@@ -116,16 +154,34 @@ export interface MediaBoundsIssue {
   startMs: number;
   endMs: number;
 }
-export function previewAttachMedia(db: Db, id: string, mediaId: string) {
+export function previewAttachMedia(
+  db: Db,
+  id: string,
+  assetId: string,
+  intent: MediaAttachIntent = 'ordinary',
+  folder?: string,
+  allowAlignmentPreview = false,
+) {
   const current = getManuscript(db, id);
   if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
+  rejectPendingSourceEdit(db, id);
   assertIdle(db, id);
-  const media = db
-    .prepare('SELECT duration FROM media WHERE id = ? AND deleted_at IS NULL')
-    .get(mediaId) as { duration: number } | undefined;
-  if (!media) throw new Error('recording is missing');
-  assertAssetFileReady(db, { kind: 'media', id: mediaId });
-  const durationMs = secToMs(media.duration);
+  const source = manuscriptSource(db, assetId, assetId === current.assetId ? undefined : folder);
+  const mediaId = source.mediaId;
+  const times = manuscriptSourceTimes(db, id);
+  const before = current.assetId === null ? null : manuscriptSource(db, current.assetId);
+  const audioDurationSec = manuscriptAudioDuration(assetId, source.duration);
+  const differenceSeconds = before === null ? null : audioDurationSec - before.duration;
+  if (intent === 'sameRecordingVersion' && before === null)
+    throw new Error('original transcription source is unavailable');
+  const requiresAlignment =
+    intent === 'ordinary' && times.locked && (!before || before.sha256 !== source.sha256);
+  if (requiresAlignment && !allowAlignmentPreview)
+    throw new Error('manuscript transcription source is locked');
+  const durationMs = audioDurationSec * 1000;
+  // Compare in seconds with representation-noise allowance only, never round an endpoint up to a millisecond.
+  const exceedsEnd = (timeMs: number) =>
+    timeMs / 1000 - audioDurationSec > Number.EPSILON * Math.max(1, audioDurationSec) * 2;
   const units = db
     .prepare(
       'SELECT u.id,u.layer_id AS layerId,u.start_ms AS startMs,u.end_ms AS endMs FROM units u JOIN layers l ON l.id=u.layer_id WHERE l.manuscript_id = ? ORDER BY u.id',
@@ -138,12 +194,12 @@ export function previewAttachMedia(db: Db, id: string, mediaId: string) {
     .all(id) as { id: string; layerId: string; timeMs: number }[];
   const issues: MediaBoundsIssue[] = [
     ...units.flatMap((row) =>
-      row.startMs !== null && row.endMs !== null && (row.startMs < 0 || row.endMs > durationMs)
+      row.startMs !== null && row.endMs !== null && (row.startMs < 0 || exceedsEnd(row.endMs))
         ? [{ ...row, kind: 'unit' as const, startMs: row.startMs, endMs: row.endMs }]
         : [],
     ),
     ...points
-      .filter((row) => row.timeMs < 0 || row.timeMs > durationMs)
+      .filter((row) => row.timeMs < 0 || exceedsEnd(row.timeMs))
       .map((row) => ({
         id: row.id,
         layerId: row.layerId,
@@ -155,13 +211,27 @@ export function previewAttachMedia(db: Db, id: string, mediaId: string) {
   return {
     id,
     mediaId,
+    assetId,
     durationMs,
+    ...(requiresAlignment ? { requiresAlignment: true } : {}),
     issues,
+    intent,
+    before,
+    source,
+    times,
+    differenceSeconds,
+    audioDurationSec,
+    recoverableOutside: times.minMs !== null && (times.minMs < 0 || exceedsEnd(times.maxMs!)),
     baseline: createHash('sha256')
       .update(
         JSON.stringify([
+          current.assetId,
           current.mediaId,
           current.lifecycleGeneration,
+          before,
+          source,
+          intent,
+          times,
           mediaId,
           durationMs,
           units,
@@ -171,24 +241,39 @@ export function previewAttachMedia(db: Db, id: string, mediaId: string) {
       .digest('hex'),
   };
 }
-export function attachManuscriptMedia(db: Db, id: string, mediaId: string, baseline: string) {
+export function attachManuscriptMedia(
+  db: Db,
+  id: string,
+  assetId: string,
+  baseline: string,
+  intent: MediaAttachIntent = 'ordinary',
+  confirmed = false,
+  folder?: string,
+) {
   return db.transaction(() => {
-    const preview = previewAttachMedia(db, id, mediaId);
+    if (intent === 'sameRecordingVersion' && !confirmed)
+      throw new Error('same recording confirmation is required');
+    manuscriptSource(db, assetId, folder);
+    const preview = previewAttachMedia(db, id, assetId, intent, folder);
     if (preview.baseline !== baseline) throw new Error('manuscript media preview is stale');
-    if (preview.issues.length > 0)
+    if (preview.issues.length > 0 || preview.recoverableOutside)
       throw new Error('recording does not contain all unit and point times');
     const before = getManuscript(db, id)!;
-    if (before.mediaId === mediaId) return { manuscript: before, undo: null };
+    const mediaId = preview.mediaId;
+    if (before.assetId === assetId) return { manuscript: before, undo: null };
     db.prepare(
-      'UPDATE manuscripts SET media_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
-    ).run(mediaId, new Date().toISOString(), id);
+      'UPDATE manuscripts SET asset_id = ?, lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?',
+    ).run(assetId, new Date().toISOString(), id);
     const manuscript = getManuscript(db, id);
-    if (!manuscript || manuscript.mediaId !== mediaId)
+    if (!manuscript || manuscript.assetId !== assetId || manuscript.mediaId !== mediaId)
       throw new Error('manuscript attach readback failed');
     return {
       manuscript,
       undo: {
+        intent,
         manuscriptId: id,
+        beforeAssetId: before.assetId,
+        afterAssetId: assetId,
         beforeMediaId: before.mediaId,
         afterMediaId: mediaId,
       } satisfies AttachMediaUndo,
@@ -198,12 +283,23 @@ export function attachManuscriptMedia(db: Db, id: string, mediaId: string, basel
 export function replayAttachMedia(db: Db, undo: AttachMediaUndo, redo: boolean): Manuscript {
   return db.transaction(() => {
     const current = getManuscript(db, undo.manuscriptId);
-    const expected = redo ? undo.beforeMediaId : undo.afterMediaId;
-    if (!current || current.mediaId !== expected)
+    const expected = redo ? undo.beforeAssetId : undo.afterAssetId;
+    if (!current || current.assetId !== expected)
       throw new Error('manuscript attach undo is stale');
-    const target = redo ? undo.afterMediaId : undo.beforeMediaId;
+    const target = redo ? undo.afterAssetId : undo.beforeAssetId;
     if (target === null) return detachManuscriptMedia(db, undo.manuscriptId).manuscript;
-    const preview = previewAttachMedia(db, undo.manuscriptId, target);
-    return attachManuscriptMedia(db, undo.manuscriptId, target, preview.baseline).manuscript;
+    const intent = undo.intent ?? 'ordinary';
+    const file = (db.prepare('PRAGMA database_list').get() as { file: string }).file;
+    const folder = file.length > 0 ? dirname(file) : undefined;
+    const preview = previewAttachMedia(db, undo.manuscriptId, target, intent, folder);
+    return attachManuscriptMedia(
+      db,
+      undo.manuscriptId,
+      target,
+      preview.baseline,
+      intent,
+      true,
+      folder,
+    ).manuscript;
   })();
 }

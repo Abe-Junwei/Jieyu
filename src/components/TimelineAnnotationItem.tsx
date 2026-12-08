@@ -72,6 +72,7 @@ export interface TimelineAnnotationItemProps {
   selfCertaintyTitle?: string;
   selfCertaintyAmbiguous?: boolean;
   skipProcessing?: boolean;
+  rangeReviewRequired?: boolean;
   content?: ReactNode;
   tools?: ReactNode;
   hasTrailingTools?: boolean;
@@ -134,6 +135,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   selfCertaintyTitle,
   selfCertaintyAmbiguous,
   skipProcessing,
+  rangeReviewRequired,
   content,
   tools,
   hasTrailingTools,
@@ -303,6 +305,15 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             title={tf(locale, 'transcription.timeline.speakerTitle', { name: speakerLabel })}
             aria-hidden
           />
+        ) : null}
+        {rangeReviewRequired ? (
+          <span
+            className="timeline-annotation-range-review"
+            data-testid="unit-range-review-badge"
+            title={t(locale, 'app.desktopTranscription.sourceAlignment.rangeReviewRequired')}
+          >
+            {t(locale, 'app.desktopTranscription.sourceAlignment.rangeReviewRequired')}
+          </span>
         ) : null}
         {overlapCycleIndicator && overlapCycleIndicator.total > 1 && isActive && !onCycleOverlap ? (
           <span

@@ -61,7 +61,7 @@ function setup(multiple = false, lost = false, inspect: 'lost' | 'conflict' = 'l
     operationId: 'manuscript',
     title: { und: 'Text' },
     mode: 'text',
-    mediaId: null,
+    assetId: null,
     layerName: { und: 'Initial' },
     defaultLanguageId: 'a',
     layerLanguages: members,

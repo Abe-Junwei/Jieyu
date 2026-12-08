@@ -142,3 +142,17 @@ export function seekMenuPoint(
   const point = sortedLayerPoints(layers, menu.layerId).find((row) => row.id === menu.pointId);
   if (point) seekTo(point.timeMs / 1000);
 }
+
+export interface PointControllerInput {
+  locale: Locale;
+  suspended?: boolean;
+  sessionId: string | null;
+  manuscriptId: string | null;
+  desktopCall: DesktopReadHost['desktopCall'] | undefined;
+  layers: readonly PointLayer[] | undefined;
+  durationSec: number;
+  playheadSec: () => number;
+  seekTo: (seconds: number) => void;
+  clearUnitSelection: () => void;
+  reload: () => Promise<unknown>;
+}

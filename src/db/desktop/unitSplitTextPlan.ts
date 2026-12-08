@@ -1,6 +1,6 @@
 import { splitRecordFields, type SplitRecordField } from './unitRecordTransforms';
 import type { RemovedUnit } from './unitSpan';
-import { unitAssetUses, type UnitAssetUse } from './projectAssetAllocation';
+
 import { isUtf16Boundary } from '../../utils/utf16Boundary';
 import { unitTreeTimes, descendantTimes } from './unitTimeTree';
 import { createHash } from 'node:crypto';
@@ -12,7 +12,6 @@ export interface FormalCut {
   cutIndex: number;
 }
 export interface SplitTextPreview {
-  assetUses?: UnitAssetUse[];
   baseline: string;
   recordFields?: SplitRecordField[];
   retainedTimes?: ReturnType<typeof unitTreeTimes>;
@@ -114,7 +113,6 @@ export function splitTextPreview(
     return {
       baseline,
       recordFields,
-      assetUses: unitAssetUses(db, [unitId], time),
       retainedTimes: unitTreeTimes(db, [unitId]).filter(
         (row) => row.startMs !== null && row.endMs !== null,
       ),

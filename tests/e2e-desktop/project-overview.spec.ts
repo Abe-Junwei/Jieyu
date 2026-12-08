@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { launch, desktopCall, stubFolderDialog } from './project-flow.fixtures';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { ProjectOverview } from '../../src/db/desktop/projectOverview';
@@ -71,7 +71,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       writeFileSync(join(project, 'synthetic-overview.wav'), '');
       const media = await desktopCall<Media>(page, sessionId, 'media.create', {
         relpath: 'synthetic-overview.wav',
-        sha256: 'synthetic',
+        sha256: createHash('sha256').update('').digest('hex'),
         duration: 12,
       });
       for (const title of ['A', 'B'])

@@ -4,6 +4,7 @@ import type {
   AssetInformation,
   ProjectAssetRow,
 } from '../app/desktopProjectReadPageAccess';
+import { sortDashboardItems, type DashboardSort } from './dashboardSortOrder';
 export const assetKinds = ['audio', 'image', 'document', 'other'] as const;
 export const assetIcons = {
   audio: 'FileHeadphone',
@@ -16,17 +17,17 @@ export function assetSize(size: number | null, locale: Locale): string {
   const unit = size >= 1048576 ? 'MB' : size >= 1024 ? 'KB' : 'B';
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(size / (unit === 'MB' ? 1048576 : unit === 'KB' ? 1024 : 1))} ${unit}`;
 }
+function assetDuration(duration: number | null): string | null {
+  return duration === null
+    ? null
+    : `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}`;
+}
+
 export function assetMetadata(
   content: Pick<AssetCatalogItem['content'], 'byteSize' | 'durationSec'>,
   locale: Locale,
 ): string {
-  const duration = content.durationSec;
-  return [
-    assetSize(content.byteSize, locale),
-    duration === null
-      ? null
-      : `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}`,
-  ]
+  return [assetSize(content.byteSize, locale), assetDuration(content.durationSec)]
     .filter(Boolean)
     .join(' · ');
 }
@@ -45,4 +46,45 @@ export function assetInformation(asset: ProjectAssetRow): AssetInformation {
     licenseText: asset.license_text,
     accessText: asset.access_text,
   };
+}
+
+export function dashboardAssets(
+  items: readonly AssetCatalogItem[],
+  kind: AssetCatalogItem['content']['kind'] | '',
+  sort: DashboardSort,
+  locale: Locale,
+): AssetCatalogItem[] {
+  return sortDashboardItems(
+    kind ? items.filter((item) => item.content.kind === kind) : items,
+    sort,
+    locale,
+    ({ asset }, field) => {
+      if (field === 'name') return asset.display_name;
+      return field === 'created' ? asset.created_at : asset.updated_at;
+    },
+    ({ asset }) => asset.id,
+  );
+}
+
+export function assetListSummary(content: AssetCatalogItem['content'], locale: Locale): string {
+  const format =
+    content.mimeType === 'application/octet-stream'
+      ? null
+      : content.mimeType.split('/')[1]?.toUpperCase();
+  return [
+    format,
+    assetDuration(content.durationSec),
+    content.byteSize === null ? null : assetSize(content.byteSize, locale),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export function transcriptionAssetAvailable(item: AssetCatalogItem): boolean {
+  return (
+    item.asset.deleted_at === null &&
+    item.asset.media_id !== null &&
+    item.asset.media_qualification_status === 'ready' &&
+    item.content.status === 'present'
+  );
 }

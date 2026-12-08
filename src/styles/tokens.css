@@ -16,6 +16,8 @@
 
 /* ── 默认浅色 | Default light ── */
 :root {
+  --video-surface: #191b20;
+  --video-foreground: #f1f2f4;
   /* ═══════════════════════════════════════════════════════
      纸本田野笔记 — 白纸 #FFFFFF · 书桌 #FAFAFA · 墨色 #111111 · 靛青只作次要标记
      ═══════════════════════════════════════════════════════ */
@@ -151,7 +153,8 @@
   );
 
   /* 字体 */
-  --font-sans:
+  --font-sans: system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-transcription:
     'Noto Sans', 'Noto Sans SC', 'PingFang SC', 'Noto Sans Arabic', 'Noto Sans Devanagari',
     'Noto Sans Thai', 'Noto Sans Tibetan', system-ui, sans-serif;
   --font-mono: 'Noto Sans Mono', ui-monospace, monospace;

@@ -1,5 +1,4 @@
-import { randomUUID, createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { mediaRelpath, getMedia } from '../db/desktop/media';
 import {
@@ -16,9 +15,10 @@ import { requireDesktopSession, desktopSessionFolder } from '../db/desktop/proje
 import { secToMs } from '../db/desktop/timeMs';
 import { storedSegmentConfidence } from '../utils/segmentConfidence';
 import { loadModelDeclaration, runModelTranscribe, cancelModelTranscribe } from './modelHost';
-import { pcmWav } from './transcriptionAudio';
+import { projectTranscriptionAudio } from './projectTranscriptionAudio';
 import type {
   TranscriptionModel,
+  ProjectAudioDecoder,
   ProjectTranscriptionInput,
   ProjectTranscriptionResult,
 } from './transcriptionTypes';
@@ -27,7 +27,10 @@ const grants = new Map<
   string,
   { sessionId: string; file: string; manifest: ReturnType<typeof loadModelDeclaration> }
 >();
-const jobs = new Map<string, { sessionId: string; cancelled: boolean; hostRequest: string }>();
+const jobs = new Map<
+  string,
+  { sessionId: string; cancelled: boolean; hostRequest: string; decoder: AbortController }
+>();
 
 export function grantTranscriptionModel(sessionId: string, file: string): TranscriptionModel {
   requireDesktopSession(sessionId);
@@ -44,6 +47,7 @@ export function cancelProjectTranscription(sessionId: string, requestId: string)
   const job = jobs.get(`${sessionId}:${requestId}`);
   if (!job) return;
   job.cancelled = true;
+  job.decoder.abort();
   cancelModelTranscribe(job.hostRequest);
 }
 
@@ -62,6 +66,7 @@ export function resetProjectTranscriptions(): void {
   grants.clear();
   for (const job of jobs.values()) {
     job.cancelled = true;
+    job.decoder.abort();
     cancelModelTranscribe(job.hostRequest);
   }
 }
@@ -129,6 +134,7 @@ export function recoverProjectTranscriptions(sessionId: string): void {
 export async function transcribeProject(
   sessionId: string,
   input: ProjectTranscriptionInput,
+  decode?: ProjectAudioDecoder,
 ): Promise<ProjectTranscriptionResult> {
   const db = requireDesktopSession(sessionId).db;
   if (
@@ -162,7 +168,7 @@ export async function transcribeProject(
     throw new Error('transcription is already running');
   const source = db
     .prepare(
-      'SELECT manuscripts.media_id FROM manuscripts JOIN media ON media.id = manuscripts.media_id WHERE manuscripts.id = ? AND manuscripts.deleted_at IS NULL AND media.deleted_at IS NULL',
+      'SELECT (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id FROM manuscripts JOIN media ON media.id = (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) WHERE manuscripts.id = ? AND manuscripts.deleted_at IS NULL AND media.deleted_at IS NULL',
     )
     .get(input.manuscriptId) as { media_id: string } | undefined;
   if (!source) throw new Error('manuscript is missing');
@@ -182,7 +188,7 @@ export async function transcribeProject(
     });
     return { run, target: modelRunTarget(db, run.id) };
   })();
-  const job = { sessionId, cancelled: false, hostRequest: '' };
+  const job = { sessionId, cancelled: false, hostRequest: '', decoder: new AbortController() };
   jobs.set(key, job);
   const segments: {
     chunkIndex: number;
@@ -201,35 +207,29 @@ export async function transcribeProject(
       desktopSessionFolder(sessionId),
       mediaRelpath(desktopSessionFolder(sessionId), media.relpath),
     );
-    // shortcut: PCM16 input is capped at 64 MiB; real-engine conversion/streaming is a later slice.
-    if (statSync(file).size > 64 * 1024 * 1024) throw new Error('transcription audio is too large');
-    const bytes = readFileSync(file);
-    if (createHash('sha256').update(bytes).digest('hex') !== media.sha256)
-      throw new Error('media hash does not match');
-    const audio = pcmWav(bytes);
-    if (
-      input.end > audio.duration ||
-      input.end > media.duration ||
-      !manifest.accept.some(
-        (item) =>
-          item.format === 'wav-pcm16' &&
-          item.sampleRate === audio.sampleRate &&
-          item.channels === audio.channels,
-      )
-    )
-      throw new Error('unsupported transcription audio');
+    const audio = await projectTranscriptionAudio(
+      file,
+      media.sha256,
+      media.duration,
+      manifest.accept,
+      job.decoder.signal,
+      decode,
+    );
+    if (input.end > audio.duration) throw new Error('unsupported transcription audio');
     for (let start = input.start; start < input.end;) {
       if (job.cancelled) break;
       const end = Math.min(input.end, start + manifest.maxAudioSec);
       if (end <= start || chunkCount >= 10_000) throw new Error('too many chunks');
+      job.hostRequest = `${key}-${chunkCount}`;
+      const chunk = await audio.slice(start, end);
+      if (job.cancelled) break;
       if (loadModelDeclaration(grant.file).manifestSha256 !== manifest.manifestSha256) {
         failure = 'model_changed';
         break;
       }
-      job.hostRequest = `${key}-${chunkCount}`;
       const result = await runModelTranscribe({
         declarationPath: grant.file,
-        audio: audio.slice(start, end),
+        audio: chunk,
         format: 'wav-pcm16',
         sampleRate: audio.sampleRate,
         channels: audio.channels,

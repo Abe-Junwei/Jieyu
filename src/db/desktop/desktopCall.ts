@@ -1,3 +1,4 @@
+import { manuscriptSource, resolveManuscriptSource } from './manuscriptSource';
 import { editDigest } from './editReceipts';
 import { layerVarietyUses } from './layerVarietyRename';
 import { captureLayerChange, layerManuscript } from './layerHistory';
@@ -11,7 +12,12 @@ import {
   listAssetReminders,
   previewAssetDeletion,
 } from './projectAssetLifecycle';
-import { inspectAssetContent, readAssetCatalog } from './projectAssetContent';
+import {
+  withVerifiedAssetContents,
+  inspectAssetContent,
+  readAssetCatalog,
+  readManuscriptAttachments,
+} from './projectAssetContent';
 import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews';
 import { reconnectProjectAsset } from './projectAssetReconnect';
 import { importProjectAsset } from './projectAssetImport';
@@ -25,9 +31,11 @@ import {
 } from './projectAssetOperations';
 import { desktopExchangeHandlers } from './exchangeCommands';
 import { invalidatedHistoryScopes } from './historyInvalidation';
+import { sourceAlignmentInteractionsEnabled } from './sourceAlignmentGuard';
+import { assertSourceAlignmentOperation } from './sourceAlignmentOperations';
 import { searchCustomReferences } from './customFieldReferences';
 import { captureManuscriptCreation } from './manuscriptCreationHistory';
-import { rememberHistoryFrame, manuscriptScope } from './sessionHistory';
+import { rememberHistoryFrame, manuscriptScope, readHistory } from './sessionHistory';
 import type { MetadataUpdate } from './projectMetadata';
 import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
 import { updateMetadata } from './projectMetadata';
@@ -41,10 +49,27 @@ import {
 import { createConfiguredManuscript } from './projectCreation';
 import { createAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { saveAndCreateNext } from './unitNext';
-import { previewAttachMedia, attachManuscriptMedia } from './manuscriptMedia';
+import {
+  previewAttachMedia,
+  attachManuscriptMedia,
+  withManuscriptAudioBounds,
+} from './manuscriptMedia';
+import { assetFileStamp, managedAssetPath } from './projectAssetFiles';
+import { holdAssetFile } from './projectAssetReferences';
 import { createUntimedUnits, untimedInsertPreview } from './unitUntimedCreate';
 import { clearAlignmentPreview, clearAlignment } from './unitAlignment';
 import { previewDetachMedia } from './manuscriptMedia';
+import {
+  beginSourceAlignment,
+  cancelSourceAlignment,
+  readSourceAlignment,
+  saveSourceAlignmentOffset,
+} from './manuscriptSourceAlignment';
+import {
+  completeSourceAlignment,
+  previewSourceAlignmentCompletion,
+} from './sourceAlignmentCompletion';
+import { clearUnitSourceRangeReview } from './sourceAlignmentRangeReview';
 import { assertUnitViewEdit, prepareUnitViewEdit, VIEW_EDIT_METHODS } from './unitViewScope';
 import type { UnitViewGuard } from './operationContract';
 import { editUnitNotes } from './unitNotes';
@@ -201,6 +226,7 @@ import {
 } from './messages';
 import { listDueDeletionReminders, purgeManuscript, showDeletionReminder } from './manuscriptPurge';
 import {
+  getManuscript,
   createManuscript,
   deleteManuscript,
   deleteRecording,
@@ -223,8 +249,11 @@ import {
   consumeRedoSweep,
   dropSessionEdit,
   noteLiveUnitAudios,
+  dropSourceAlignmentFrames,
   rememberSessionEdit,
   redoSessionEdit,
+  reviseSourceAlignmentFrame,
+  retargetGeneration,
   sessionEditManuscript,
   undoSessionEdit,
 } from './sessionEdit';
@@ -360,6 +389,11 @@ const EDIT_METHODS = {
   reorder: 'units.reorder',
   detachMedia: 'manuscripts.detachMedia',
   attachMedia: 'manuscripts.attachMedia',
+  sourceAlignmentBegin: 'manuscripts.beginSourceAlignment',
+  sourceAlignmentSave: 'manuscripts.saveSourceAlignment',
+  sourceAlignmentCancel: 'manuscripts.cancelSourceAlignment',
+  sourceAlignmentComplete: 'manuscripts.completeSourceAlignment',
+  sourceRangeReviewClear: 'units.clearSourceRangeReview',
 } as const satisfies Record<EditReceiptKind, keyof DesktopOperations>;
 
 function recordLayerChange<T>(
@@ -465,6 +499,12 @@ const operationHandlers = {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.uses']['check']>) =>
       readAssetUses(ctx.db, input.assetId),
   },
+  'assets.manuscriptAttachments': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['assets.manuscriptAttachments']['check']>,
+    ) => readManuscriptAttachments(ctx.db, ctx.folder, input.manuscriptId),
+  },
   'assets.catalog': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.catalog']['check']>) =>
       readAssetCatalog(ctx.db, ctx.folder, input),
@@ -479,7 +519,7 @@ const operationHandlers = {
   },
   'assets.link': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.link']['check']>) =>
-      linkProjectAsset(ctx.db, ctx.sessionId, input),
+      linkProjectAsset(ctx.db, ctx.sessionId, ctx.folder, input),
   },
   'assets.linkPatch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['assets.linkPatch']['check']>) =>
@@ -2211,12 +2251,19 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.createConfigured']['check']>,
     ) =>
-      createConfiguredManuscript(ctx.db, input, (made) =>
-        rememberHistoryFrame(
-          ctx.sessionId,
-          { kind: 'manuscriptCreate', undo: captureManuscriptCreation(ctx.db, made.manuscript.id) },
-          [manuscriptScope(made.manuscript.id)],
-        ),
+      createConfiguredManuscript(
+        ctx.db,
+        input,
+        (made) =>
+          rememberHistoryFrame(
+            ctx.sessionId,
+            {
+              kind: 'manuscriptCreate',
+              undo: captureManuscriptCreation(ctx.db, made.manuscript.id),
+            },
+            [manuscriptScope(made.manuscript.id)],
+          ),
+        ctx.folder,
       ),
   },
   'manuscripts.createText': {
@@ -2280,7 +2327,15 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.attachMediaPreview']['check']>,
-    ) => previewAttachMedia(ctx.db, input.id, input.mediaId),
+    ) =>
+      previewAttachMedia(
+        ctx.db,
+        input.id,
+        input.assetId,
+        input.intent,
+        ctx.folder,
+        sourceAlignmentInteractionsEnabled(),
+      ),
   },
   'manuscripts.attachMedia': {
     run: (
@@ -2292,11 +2347,15 @@ const operationHandlers = {
         ctx.db,
         { operationId, kind: 'attachMedia', payload, manuscriptId: () => payload.id },
         () => {
+          manuscriptSource(ctx.db, payload.assetId, ctx.folder);
           const result = attachManuscriptMedia(
             ctx.db,
             payload.id,
-            payload.mediaId,
+            payload.assetId,
             payload.baseline,
+            payload.intent,
+            payload.confirmed,
+            ctx.folder,
           );
           if (result.undo)
             rememberSessionEdit(ctx.sessionId, { kind: 'attachMedia', undo: result.undo });
@@ -2329,6 +2388,154 @@ const operationHandlers = {
           const detached = detachManuscriptMedia(ctx.db, payload.id, payload.baseline);
           rememberSessionEdit(ctx.sessionId, { kind: 'detachMedia', undo: detached.undo });
           return detached.manuscript;
+        },
+      );
+    },
+  },
+  'manuscripts.readSourceAlignment': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.readSourceAlignment']['check']>,
+    ) => readSourceAlignment(ctx.db, input.manuscriptId),
+  },
+  'manuscripts.beginSourceAlignment': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.beginSourceAlignment']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'sourceAlignmentBegin',
+          payload,
+          manuscriptId: () => payload.manuscriptId,
+        },
+        () => {
+          const result = beginSourceAlignment(ctx.db, payload, ctx.folder);
+          rememberSessionEdit(ctx.sessionId, { kind: 'sourceAlignment', undo: result.undo });
+          return result.alignment;
+        },
+      );
+    },
+  },
+  'manuscripts.saveSourceAlignment': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.saveSourceAlignment']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'sourceAlignmentSave',
+          payload,
+          manuscriptId: () => payload.manuscriptId,
+        },
+        () => {
+          const result = saveSourceAlignmentOffset(ctx.db, payload);
+          if (result.changed && !reviseSourceAlignmentFrame(ctx.sessionId, result.undo))
+            rememberSessionEdit(ctx.sessionId, { kind: 'sourceAlignment', undo: result.undo });
+          return result.alignment;
+        },
+      );
+    },
+  },
+  'manuscripts.cancelSourceAlignment': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.cancelSourceAlignment']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'sourceAlignmentCancel',
+          payload,
+          manuscriptId: () => payload.manuscriptId,
+        },
+        () => {
+          const result = cancelSourceAlignment(ctx.db, payload);
+          dropSourceAlignmentFrames(ctx.sessionId, result.alignmentId);
+          retargetGeneration(ctx.db, ctx.sessionId, result.manuscript.id);
+          return result.manuscript;
+        },
+      );
+    },
+  },
+  'manuscripts.previewSourceAlignmentCompletion': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.previewSourceAlignmentCompletion']['check']>,
+    ) =>
+      previewSourceAlignmentCompletion(ctx.db, { ...input, sessionId: ctx.sessionId }, ctx.folder),
+  },
+  'manuscripts.completeSourceAlignment': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['manuscripts.completeSourceAlignment']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'sourceAlignmentComplete',
+          payload,
+          manuscriptId: () => payload.manuscriptId,
+        },
+        () => {
+          const result = completeSourceAlignment(
+            ctx.db,
+            { ...payload, sessionId: ctx.sessionId, operationId },
+            ctx.folder,
+          );
+          dropSourceAlignmentFrames(ctx.sessionId, result.undo.alignmentId);
+          rememberSessionEdit(ctx.sessionId, {
+            kind: 'sourceAlignmentComplete',
+            undo: result.undo,
+          });
+          return { ...result.manuscript, backup: result.backup };
+        },
+      );
+    },
+  },
+  'units.clearSourceRangeReview': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.clearSourceRangeReview']['check']>,
+    ) => {
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        {
+          operationId,
+          kind: 'sourceRangeReviewClear',
+          payload,
+          manuscriptId: () => {
+            const row = ctx.db
+              .prepare(
+                `SELECT l.manuscript_id AS id
+                 FROM units u JOIN layers l ON l.id = u.layer_id
+                 WHERE u.id = ?`,
+              )
+              .get(payload.unitId) as { id: string } | undefined;
+            if (!row) throw new Error('unit is missing');
+            return row.id;
+          },
+        },
+        () => {
+          const result = clearUnitSourceRangeReview(ctx.db, payload.unitId);
+          if (result.cleared) {
+            rememberSessionEdit(ctx.sessionId, {
+              kind: 'sourceRangeReviewClear',
+              undo: result.undo,
+            });
+          }
+          return { unitId: result.unitId, cleared: result.cleared };
         },
       );
     },
@@ -2418,6 +2625,7 @@ function runContract(
       if (receipt.status === 'committed') return receipt.result;
     }
   }
+  assertSourceAlignmentOperation(project.db, method, input);
   if (!scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
     clearHistory(sessionId, invalidatedHistoryScopes(project.db, method, input) ?? undefined);
   const execute = () => {
@@ -2536,4 +2744,134 @@ function objectArg(args: unknown): Record<string, unknown> {
     throw new Error('desktop call args must be an object');
   }
   return args as Record<string, unknown>;
+}
+
+/** Main-process entry: file verification completes before the synchronous write transaction. */
+export async function callDesktopSessionWithVerifiedFiles(
+  ...args: [
+    ...Parameters<typeof callDesktopSession>,
+    probeAudio?: (file: string) => Promise<number>,
+  ]
+): Promise<unknown> {
+  const [sessionId, method, raw, trash, ownerWindowId, isOwnerAlive = () => true, probeAudio] =
+    args;
+  const invoke = () =>
+    callDesktopSession(sessionId, method, raw, trash, ownerWindowId, isOwnerAlive);
+  if (!isDesktopOperation(method)) return invoke();
+  const db = requireDesktopSession(sessionId).db,
+    epoch = desktopSessionEpoch();
+  const input = objectArg(raw);
+  // Preserve receipt replay semantics: the contract validates kind/payload before returning the stored result.
+  if (
+    typeof input.operationId === 'string' &&
+    db.prepare('SELECT 1 FROM edit_receipts WHERE operation_id=?').get(input.operationId) !==
+      undefined
+  )
+    return invoke();
+  const ids: string[] = [];
+  const audioTargets = new Set<string>();
+  const sourceIds = (_id: string, target?: string | null) => {
+    if (target !== undefined && target !== null) {
+      ids.push(target);
+      audioTargets.add(target);
+    }
+  };
+  if (method === 'manuscripts.beginSourceAlignment') {
+    const checked = desktopOperations[method].check(input);
+    sourceIds(checked.manuscriptId, checked.assetId);
+  } else if (
+    method === 'manuscripts.completeSourceAlignment' ||
+    method === 'manuscripts.previewSourceAlignmentCompletion'
+  ) {
+    const checked = desktopOperations[method].check(input);
+    sourceIds(checked.manuscriptId, getManuscript(db, checked.manuscriptId)?.assetId);
+  }
+  if (method === 'manuscripts.attachMediaPreview' || method === 'manuscripts.attachMedia') {
+    const checked = desktopOperations[method].check(input);
+    // Opening the chooser reads the old record's saved facts, even if its bytes are unavailable.
+    if (!(
+      method === 'manuscripts.attachMediaPreview' &&
+      checked.assetId === getManuscript(db, checked.id)?.assetId &&
+      checked.intent !== 'sameRecordingVersion'
+    ))
+      sourceIds(checked.id, checked.assetId);
+  } else if (method === 'assets.link') ids.push(desktopOperations[method].check(input).assetId);
+  else if (method === 'manuscripts.createConfigured' || method === 'manuscripts.create') {
+    const checked = desktopOperations[method].check(input);
+    const assetId = resolveManuscriptSource(db, checked);
+    if (assetId !== null) ids.push(assetId);
+  } else if (method === 'history.undo' || method === 'history.redo') {
+    const checked = desktopOperations[method].check(input);
+    const book = readHistory().books.get(sessionId)?.get(checked.scopeId);
+    const frame = book?.[method === 'history.undo' ? 'undo' : 'redo'].find(
+      (f) => f.frameId === checked.frameId,
+    );
+    if (frame?.edit.kind === 'attachMedia')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        method === 'history.undo' ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
+      );
+    if (frame?.edit.kind === 'detachMedia' && method === 'history.undo')
+      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
+    if (frame?.edit.kind === 'sourceAlignmentComplete')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        method === 'history.undo' ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
+      );
+  } else if (['units.undo', 'units.redo', 'units.undoText', 'units.redoText'].includes(method)) {
+    const checked = desktopOperations['units.undo'].check(input);
+    const id = sessionEditManuscript(sessionId, checked.manuscriptId);
+    const book =
+      id !== undefined ? readHistory().books.get(sessionId)?.get(manuscriptScope(id)) : undefined;
+    const frame = book?.[method.includes('undo') ? 'undo' : 'redo'].at(-1);
+    if (frame?.edit.kind === 'attachMedia')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        method.includes('undo') ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
+      );
+    if (frame?.edit.kind === 'detachMedia' && method.includes('undo'))
+      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
+    if (frame?.edit.kind === 'sourceAlignmentComplete')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        method.includes('undo') ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
+      );
+  }
+  if (ids.length === 0) return invoke();
+  const isCurrent = () => {
+    if (!isOwnerAlive() || desktopSessionEpoch() !== epoch) return false;
+    try {
+      return requireDesktopSession(sessionId).db === db;
+    } catch {
+      return false;
+    }
+  };
+  const folder = desktopSessionFolder(sessionId);
+  const ends = new Map<string, number>();
+  const stamps = new Map<string, string>();
+  const releases: (() => void)[] = [];
+  try {
+    if (probeAudio !== undefined)
+      for (const assetId of audioTargets) {
+        if (!isCurrent()) throw new Error('asset session expired');
+        const source = manuscriptSource(db, assetId);
+        releases.push(holdAssetFile(db, { kind: 'media', id: source.mediaId }));
+        const path = managedAssetPath(folder, source.relpath),
+          stamp = assetFileStamp(path);
+        const duration = await probeAudio(path);
+        if (!isCurrent()) throw new Error('asset session expired');
+        if (!Number.isFinite(duration) || duration <= 0 || assetFileStamp(path) !== stamp)
+          throw new Error('transcription audio duration verification is stale');
+        ends.set(assetId, duration);
+        stamps.set(path, stamp);
+      }
+    return await withVerifiedAssetContents(db, folder, ids, isCurrent, () => {
+      for (const [path, stamp] of stamps)
+        if (assetFileStamp(path) !== stamp)
+          throw new Error('transcription audio duration verification is stale');
+      return withManuscriptAudioBounds(ends, invoke);
+    });
+  } finally {
+    for (const release of releases.reverse()) release();
+  }
 }

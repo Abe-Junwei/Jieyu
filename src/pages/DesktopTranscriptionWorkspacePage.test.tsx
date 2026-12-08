@@ -42,6 +42,8 @@ afterEach(() => {
   cleanup();
   forgetOpenProjectSession();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(document, 'fullscreenElement');
+  Reflect.deleteProperty(document, 'exitFullscreen');
   delete (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop;
 });
 
@@ -56,6 +58,12 @@ describe('DesktopTranscriptionWorkspacePage', () => {
   });
 
   it('keeps the empty state when a legacy host exposes a sample opener', async () => {
+    const exitFullscreen = vi.fn(async () => {});
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+    Object.defineProperty(document, 'exitFullscreen', {
+      configurable: true,
+      value: exitFullscreen,
+    });
     const openBundledSample = vi.fn(async () => ({ sessionId: 'sample-session' }));
     (globalThis as { jieyuDesktop?: unknown }).jieyuDesktop = {
       projectReadEnabled: true,
@@ -98,6 +106,7 @@ describe('DesktopTranscriptionWorkspacePage', () => {
     expect(screen.queryByTestId('desktop-waveform')).toBeNull();
     expect(screen.queryByText('片段检查器')).toBeNull();
     await waitFor(() => expect(openBundledSample).not.toHaveBeenCalled());
+    expect(exitFullscreen).not.toHaveBeenCalled();
   });
 
   it.each(['导入录音…', '新建转写稿'])(

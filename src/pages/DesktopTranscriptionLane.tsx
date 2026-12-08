@@ -1,7 +1,7 @@
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { useDesktopLaneTextLayout } from './useDesktopTextLayout';
 import { DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
-import { groupUntimedUnits, type AlignmentDraft } from './desktopUntimedGroups';
+import { groupUntimedUnits } from './desktopUntimedGroups';
 import {
   DesktopTranscriptionMainCards,
   alignmentSummary,
@@ -11,33 +11,19 @@ import {
 import { timedOf, subdivisionRow } from './DesktopTranscriptionLayerRows';
 import { featureFlags } from '../ai/config/featureFlags';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
-import {
-  useEffect, useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-  type MutableRefObject,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DesktopTranscriptionFoldedStrip } from './DesktopTranscriptionLayerLabel';
 import { buildLayerTree, type LayerTreeRow } from './desktopTranscriptionLayerTree';
-import type { DesktopLayerView } from './useDesktopLayerView';
 import { DesktopTranscriptionCreatePreview } from './DesktopTranscriptionCreatePreview';
 import { DesktopTranscriptionLaneResize } from './DesktopTranscriptionLaneResize';
 import { DesktopWaveformEdges } from './DesktopWaveformEdges';
-import {
-  type LayerCreateActions,
-  type LayerStyleChange,
-} from './DesktopTranscriptionLayerStyleMenu';
-import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { t, tf, type Locale } from '../i18n';
+import { type LayerCreateActions } from './DesktopTranscriptionLayerStyleMenu';
+import { t, tf } from '../i18n';
 import { getTranscriptionPlaybackClockSnapshot } from '../hooks/transcription/transcriptionPlaybackClock';
 import { useToast } from '../contexts/ToastContext';
 import { DesktopTranscriptionEdgeChrome } from './DesktopTranscriptionEdgeChrome';
-import { segmentMenuActions, type SegmentMenuCallbacks } from './desktopTranscriptionSegmentMenu';
+import { segmentMenuActions } from './desktopTranscriptionSegmentMenu';
 import {
   laneDuration,
   newSegmentPreviewFrame,
@@ -49,10 +35,8 @@ import {
   seamSeconds,
 } from './desktopTranscriptionEdgeView';
 import { useDesktopTranscriptionEdgeController } from './useDesktopTranscriptionEdgeController';
-import type { DesktopPointTrackApi } from './useDesktopTranscriptionPointController';
 import { edgeFocusKind } from './desktopTranscriptionEdge';
 import { NO_CONFLICTS } from './desktopTranscriptionEdgeSession';
-import type { RouteLayer, RouteLink } from './desktopTranscriptionCreateRoute';
 import { splitTextKey, textKey } from './desktopTranscriptionTextKey';
 import {
   DesktopTranscriptionJoins,
@@ -62,94 +46,18 @@ import {
   layerLabel,
   sameCard,
   type LayerCardRef,
-  type LayerRowLayer,
 } from './DesktopTranscriptionLayerRows';
 import {
   formatPlaybackTime,
   type DesktopPlaybackUnit,
 } from './useDesktopTranscriptionMediaController';
-import { layerCommandItems, type LayerCommandId } from './desktopTranscriptionLayerCommands';
-import {
-  timelineDragProps,
-  type DesktopLayerDrag,
-} from './useDesktopTranscriptionLayerDragController';
+import { layerCommandItems } from './desktopTranscriptionLayerCommands';
+import { timelineDragProps } from './useDesktopTranscriptionLayerDragController';
 import { laneCreateTarget } from './desktopSpeakerLanes';
-import { speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
-export type WaveSkip = (unitId: string, skip?: boolean, unitIds?: readonly string[]) => void;
-export type WaveCreate = (
-  event: ReactPointerEvent<HTMLElement>,
-  msAt: (clientX: number) => number,
-) => void;
-export function DesktopTranscriptionLane(props: SegmentMenuCallbacks & {
-  locale: Locale;
-  alignmentPreview?: AlignmentDraft | undefined;
-  sessionId: string | null;
-  manuscriptId: string | null;
-  layerId: string | null;
-  layers: readonly (RouteLayer & LayerRowLayer)[] | undefined;
-  links: readonly RouteLink[] | undefined;
-  view: DesktopLayerView;
-  desktopCall: DesktopReadHost['desktopCall'] | undefined;
-  sourceUnits: readonly { id: string; startMs: number | null; endMs: number | null }[] | undefined;
-  units: readonly DesktopPlaybackUnit[];
-  hasAudio: boolean;
-  duration: number;
-  zoomPxPerSec: number;
-  selectedUnitId: string | null;
-  selectedUnitIds: readonly string[];
-  bodyDraft: { unitId: string; text: string } | null;
-  onEditBody: (unitId: string, text: string, savedText: string) => void;
-  onComposeBody: (composing: boolean) => void;
-  onCommitBody: () => void;
-  finishBodyEditFor?: readonly string[] | undefined;
-  editRequest?: { layerId: string; unitId: string; nonce: string } | null;
-  bodyDisabled?: boolean;
-  onAddUntimed?: (layerId: string, unitId?: string) => void;
-  addDisabled?: boolean;
-  onNextBody?: (layerId: string, unitId: string, text: string, savedText: string) => void;
-  onPreserveBody?: () => Promise<boolean>;
-  onSelectUnit: (unit: DesktopPlaybackUnit, modifiers?: SelectionModifiers, seek?: boolean) => void;
-  onSelectUnits: (units: readonly DesktopPlaybackUnit[]) => void;
-  onClearSelection: () => void;
-  onSeek: (seconds: number) => void;
-  reload: () => Promise<unknown>;
-  tierRef: RefObject<HTMLDivElement | null>;
-  scrollLeftPx: number;
-  waveCreateRef: MutableRefObject<WaveCreate | null>;
-  waveCreateEnabled: boolean;
-  filterActive?: boolean | undefined;
-  viewRevision?: number | undefined;
-  allLayers?: readonly (LayerRowLayer & RouteLayer)[] | undefined;
-  waveSkipRef: MutableRefObject<WaveSkip | null>;
-  waveDeleteRef: MutableRefObject<WaveSkip | null>;
-  /** The waveform stage: a waveform drag draws its create preview here. */
-  waveStage: HTMLElement | null;
-  /** Right-click on a waveform segment overlay (the highlighted body sits above the region). */
-  onWaveSegmentMenu: (unitId: string, x: number, y: number) => void;
-  segmentMenuRef?: RefObject<ReturnType<typeof useDesktopTranscriptionEdgeController>['openMenu'] | null>; paired?: boolean; pairedStatusHost?: HTMLDivElement | null;
-  /** Runs `go` once the open body draft is saved or dropped (the leave guard). */
-  onLeave: (go: () => void) => void;
-  /** Layer id of an open recording. Folding it away must ask first. */
-  openAudioLayerId?: string | null;
-  /** A body editor opened on `layerId`'s text of `unitId`: bring back its stored draft. */
-  onOpenBody: (layerId: string, unitId: string, savedText: string) => void;
-  onLaneHeight?: (layerId: string, height: number) => void;
-  onLayerStyle?: (layerId: string, change: LayerStyleChange) => void;
-  loadOrthographies?: (
-    languageId: string,
-  ) => Promise<{ id: string; name: Record<string, string>; scriptTag: string }[]>;
-  layerDrag?: DesktopLayerDrag;
-  /** Symbolic layers offer the hosts command when this is set. */
-  layerHosts?: boolean;
-  onLayerCommand?: (layerId: string, command: LayerCommandId) => void;
-  onCreateLayer?: LayerCreateActions['onCreate'];
-  onCreatePair?: LayerCreateActions['onCreatePair'];
-  onSelectLayer?: (layerId: string) => void;
-  audioTools?: (layerId: string, unitId: string) => ReactNode;
-  onCreateTranscription: () => void;
-  lanes?: SpeakerLaneChrome;
-  pointsApi?: DesktopPointTrackApi;
-}) {
+import { speakerMenuProps } from './desktopSpeakerLanes';
+import type { DesktopTranscriptionLaneProps } from './desktopTranscriptionLaneProps';
+export type { WaveSkip, WaveCreate } from './desktopTranscriptionLaneProps';
+export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
   const toast = useToast();
   const [editing, setEditing] = useState<LayerCardRef | null>(null);
   useEffect(() => {
@@ -189,7 +97,10 @@ export function DesktopTranscriptionLane(props: SegmentMenuCallbacks & {
     otherRowUnits: (props.allLayers ?? props.layers ?? [])
       .filter((layer) => layer.id !== props.layerId)
       .map((layer) => layer.units.flatMap(timedOf)),
-    hasMedia: props.hasAudio, snapEnabled: snap, boundaryKeys: !props.paired, beforeStack: props.onLeave,
+    hasMedia: props.hasAudio,
+    snapEnabled: snap,
+    boundaryKeys: !props.paired,
+    beforeStack: props.onLeave,
     zoomPxPerSec: props.zoomPxPerSec,
     selectedUnitId: child?.id ?? props.selectedUnitId,
     selectedUnitIds: props.selectedUnitIds,
@@ -243,6 +154,9 @@ export function DesktopTranscriptionLane(props: SegmentMenuCallbacks & {
       (props.layers ?? []).some((layer) =>
         layer.units.some((unit) => unit.id === unitId && unit.skipProcessing === true),
       ),
+    sourceGesture: props.sourceAlign?.gesture ?? null,
+    timeEditsBlockedReason: props.sourceAlign?.blockedReason ?? null,
+    blockHistoryUndo: props.sourceAlign?.blockHistoryUndo === true,
   });
   useImperativeHandle(props.segmentMenuRef, () => edges.openMenu, [edges.openMenu]);
   const pendingGroups = featureFlags.desktopTranscriptionUntimedEnabled
@@ -341,7 +255,8 @@ export function DesktopTranscriptionLane(props: SegmentMenuCallbacks & {
   const followedTip = edgePreviewTip(props.locale, props.layers ?? [], edges.ui.preview);
   const mainSelected = props.units.find((unit) => unit.id === props.selectedUnitId) ?? null;
   const selected: DesktopPlaybackUnit | null = child ?? mainSelected;
-  const edgeRow = childRow?.timed ?? timedUnits, statusRow = childRow?.units ?? props.units;
+  const edgeRow = childRow?.timed ?? timedUnits,
+    statusRow = childRow?.units ?? props.units;
   const wavePreview =
     waveDrag && props.waveStage && edges.ui.preview?.unitId === null && props.zoomPxPerSec > 0
       ? createPortal(
@@ -630,56 +545,73 @@ export function DesktopTranscriptionLane(props: SegmentMenuCallbacks & {
       </>
     ) : null;
   };
-  const chrome = (<DesktopTranscriptionEdgeChrome
-        footer={alignmentSummary(props.locale, props.hasAudio, props.units, props.paired) ?? (props.paired ? <></> : text.toolbar)}
-        locale={props.locale}
-        place={segmentPlace(statusRow, selected?.id ?? null)}
-        start={edges.ui.raw.start ?? (selected ? formatPlaybackTime(selected.startTime) : '')}
-        end={edges.ui.raw.end ?? (selected ? formatPlaybackTime(selected.endTime) : '')}
-        hideTimes={props.paired || !props.hasAudio || selected?.timed === false}
-        saved={
-          (!props.paired && edges.ui.raw.saved && edges.ui.raw.unitId === selected?.id) ||
-          (props.bodyDraft !== null &&
-            selected !== null &&
-            (props.paired ? splitTextKey(props.bodyDraft.unitId).unitId === selected.id : props.bodyDraft.unitId === keyOf(selected.id)) &&
-            (props.paired || props.bodyDraft.text !== selected.text))
-        }
-        hasMedia={props.hasAudio}
-        tip={props.paired ? null : followedTip}
-        edgeFocus={
-          !props.paired && edges.ui.edge !== null &&
-          (edges.ui.edge.unitId === selected?.id || edges.ui.edge.otherId === selected?.id)
-            ? edgeFocusKind(edgeRow, edges.ui.edge)
-            : null
-        }
-        conflicts={!props.paired && edges.ui.raw.unitId === selected?.id ? edges.ui.raw.conflicts : NO_CONFLICTS}
-        stale={edges.ui.stale?.sessionId === props.sessionId && edges.ui.stale.manuscriptId === props.manuscriptId ? edges.ui.stale : null}
-        menu={edges.ui.menu}
-        {...speakerMenuProps(
-          props.lanes,
-          props.layers,
-          edges.ui.menu,
-          edges.closeMenu,
-          props.layerId,
-        )}
-        deletePrompt={edges.ui.deletePrompt ?? null}
-        onRebase={(edge) => void edges.rebaseDraft(edge)}
-        onDiscardDraft={(edge) => void edges.discardDraft(edge)}
-        onDropStale={() => void edges.dropStale()}
-        onEdit={edges.editTime}
-        onFlush={edges.flushTime}
-        onCloseMenu={edges.closeMenu}
-        onLink={edges.linkShared}
-        onClearText={edges.clearLayerText}
-        onToggleSkip={edges.toggleSkip}
-        onAskDelete={() => {
-          const unitId = edges.ui.menu?.unitId;
-          if (unitId) void edges.askDelete(unitId, null, edges.ui.menu?.unitIds);
-        }}
-        {...segmentMenuActions(edges.ui.menu, edges.closeMenu, props)}
-        onCancelDelete={edges.cancelDelete}
-        onConfirmDelete={edges.confirmDelete}
-      />);
+  const chrome = (
+    <DesktopTranscriptionEdgeChrome
+      footer={
+        alignmentSummary(props.locale, props.hasAudio, props.units, props.paired) ??
+        (props.paired ? <></> : text.toolbar)
+      }
+      locale={props.locale}
+      place={segmentPlace(statusRow, selected?.id ?? null)}
+      start={edges.ui.raw.start ?? (selected ? formatPlaybackTime(selected.startTime) : '')}
+      end={edges.ui.raw.end ?? (selected ? formatPlaybackTime(selected.endTime) : '')}
+      hideTimes={props.paired || !props.hasAudio || selected?.timed === false}
+      saved={
+        (!props.paired && edges.ui.raw.saved && edges.ui.raw.unitId === selected?.id) ||
+        (props.bodyDraft !== null &&
+          selected !== null &&
+          (props.paired
+            ? splitTextKey(props.bodyDraft.unitId).unitId === selected.id
+            : props.bodyDraft.unitId === keyOf(selected.id)) &&
+          (props.paired || props.bodyDraft.text !== selected.text))
+      }
+      hasMedia={props.hasAudio}
+      tip={props.paired ? null : followedTip}
+      edgeFocus={
+        !props.paired &&
+        edges.ui.edge !== null &&
+        (edges.ui.edge.unitId === selected?.id || edges.ui.edge.otherId === selected?.id)
+          ? edgeFocusKind(edgeRow, edges.ui.edge)
+          : null
+      }
+      conflicts={
+        !props.paired && edges.ui.raw.unitId === selected?.id
+          ? edges.ui.raw.conflicts
+          : NO_CONFLICTS
+      }
+      stale={
+        edges.ui.stale?.sessionId === props.sessionId &&
+        edges.ui.stale.manuscriptId === props.manuscriptId
+          ? edges.ui.stale
+          : null
+      }
+      menu={edges.ui.menu}
+      {...speakerMenuProps(
+        props.lanes,
+        props.layers,
+        edges.ui.menu,
+        edges.closeMenu,
+        props.layerId,
+      )}
+      deletePrompt={edges.ui.deletePrompt ?? null}
+      onRebase={(edge) => void edges.rebaseDraft(edge)}
+      onDiscardDraft={(edge) => void edges.discardDraft(edge)}
+      onDropStale={() => void edges.dropStale()}
+      onEdit={edges.editTime}
+      onFlush={edges.flushTime}
+      onCloseMenu={edges.closeMenu}
+      onLink={edges.linkShared}
+      onClearText={edges.clearLayerText}
+      onToggleSkip={edges.toggleSkip}
+      onAskDelete={() => {
+        const unitId = edges.ui.menu?.unitId;
+        if (unitId) void edges.askDelete(unitId, null, edges.ui.menu?.unitIds);
+      }}
+      {...segmentMenuActions(edges.ui.menu, edges.closeMenu, props)}
+      onCancelDelete={edges.cancelDelete}
+      onConfirmDelete={edges.confirmDelete}
+    />
+  );
   return (
     <>
       {wavePreview}
@@ -788,7 +720,9 @@ export function DesktopTranscriptionLane(props: SegmentMenuCallbacks & {
         }
         openMenu={edges.openMenu}
       />
-      {props.paired && props.pairedStatusHost ? createPortal(chrome, props.pairedStatusHost) : chrome}
+      {props.paired && props.pairedStatusHost
+        ? createPortal(chrome, props.pairedStatusHost)
+        : chrome}
     </>
   );
 }

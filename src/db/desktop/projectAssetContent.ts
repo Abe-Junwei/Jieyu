@@ -5,8 +5,15 @@ import {
   getProjectAsset,
   listProjectAssets,
   type ProjectAssetRow,
+  type ProjectAssetLinkRow,
 } from './projectAssets';
-import { hashAssetFile, managedAssetPath } from './projectAssetFiles';
+import { getManuscript } from './manuscripts';
+import {
+  assetFileStamp,
+  hashAssetFile,
+  managedAssetPath,
+  withAssetFileDigests,
+} from './projectAssetFiles';
 import { holdAssetFile, type AssetFile } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetContentInfo {
@@ -33,10 +40,17 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
   if (file.kind === 'media') {
     const row = db
       .prepare(
-        `SELECT relpath,sha256,duration,EXISTS(SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')) AS unresolved FROM media WHERE id=?`,
+        `SELECT relpath,sha256,duration,deleted_at,EXISTS(SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')) AS unresolved FROM media WHERE id=?`,
       )
       .get(file.id, file.id) as
-      { relpath: string; sha256: string; duration: number; unresolved: number } | undefined;
+      | {
+          relpath: string;
+          sha256: string;
+          duration: number;
+          deleted_at: string | null;
+          unresolved: number;
+        }
+      | undefined;
     if (!row) throw new Error('asset file is missing');
     return {
       file,
@@ -45,7 +59,7 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
       mimeType: 'application/octet-stream',
       kind: 'audio',
       durationSec: row.duration > 0 ? row.duration : null,
-      ready: row.unresolved === 0,
+      ready: row.unresolved === 0 && row.deleted_at === null,
     };
   }
   const table = file.kind === 'source' ? 'project_source_files' : 'attachment_files';
@@ -72,12 +86,6 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
     durationSec: null,
     ready: row.state === 'ready',
   };
-}
-export function assetFileStamp(absolute: string): string {
-  const stat = lstatSync(absolute, { bigint: true });
-  if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1n)
-    throw new Error('unsafe asset path');
-  return `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
 }
 /** Only recognized raster/audio signatures can receive a serving capability. */
 function previewFormat(absolute: string): {
@@ -198,6 +206,8 @@ export interface AssetCatalogItem {
     mimeType: string;
     byteSize: number | null;
     durationSec: number | null;
+    /** Stored media digest for candidate filtering; opening and committing verify actual bytes. */
+    sha256?: string;
   };
 }
 /** Listing checks file presence only; opening a preview verifies the full digest. */
@@ -206,25 +216,91 @@ export function readAssetCatalog(
   folder: string,
   input: { query: string; deleted: boolean },
 ): AssetCatalogItem[] {
-  return listProjectAssets(db, input).map((asset) => {
-    const file = assetContentFile(db, asset.id);
-    const content: AssetCatalogItem['content'] = {
-      status: 'unresolved',
-      kind: file.kind,
-      mimeType: file.mimeType,
-      byteSize: null,
-      durationSec: file.durationSec,
-    };
-    if (file.ready) {
-      try {
-        const absolute = managedAssetPath(folder, file.relpath);
-        assetFileStamp(absolute);
-        content.byteSize = lstatSync(absolute).size;
-        content.status = 'present';
-      } catch (error) {
-        content.status = failureStatus(error);
-      }
+  return listProjectAssets(db, input).map((asset) => readAssetCatalogItem(db, folder, asset));
+}
+function readAssetCatalogItem(
+  db: Sqlite,
+  folder: string,
+  asset: ProjectAssetRow,
+): AssetCatalogItem {
+  const file = assetContentFile(db, asset.id);
+  const content: AssetCatalogItem['content'] = {
+    status: 'unresolved',
+    kind: file.kind,
+    mimeType: file.mimeType,
+    byteSize: null,
+    durationSec: file.durationSec,
+    ...(file.file.kind === 'media' ? { sha256: file.sha256 } : {}),
+  };
+  if (file.ready) {
+    try {
+      const absolute = managedAssetPath(folder, file.relpath);
+      assetFileStamp(absolute);
+      content.byteSize = lstatSync(absolute).size;
+      content.status = 'present';
+    } catch (error) {
+      content.status = failureStatus(error);
     }
-    return { asset, content };
-  });
+  }
+  return { asset, content };
+}
+
+export function readManuscriptAttachments(db: Sqlite, folder: string, manuscriptId: string) {
+  const manuscript = getManuscript(db, manuscriptId);
+  if (!manuscript || manuscript.deletedAt !== null) throw new Error('manuscript unavailable');
+  const links = db
+    .prepare('SELECT * FROM project_asset_links WHERE manuscript_id=? ORDER BY created_at,id')
+    .all(manuscriptId) as ProjectAssetLinkRow[];
+  return {
+    manuscript: { id: manuscript.id, title: manuscript.title },
+    entries: links.map((link) => ({
+      link,
+      item: readAssetCatalogItem(db, folder, getProjectAsset(db, link.asset_id).asset),
+    })),
+  };
+}
+
+export { assetFileStamp } from './projectAssetFiles';
+
+/** Verify once per physical file, then recheck identities without awaiting inside the write transaction. */
+export async function withVerifiedAssetContents<T>(
+  db: Sqlite,
+  folder: string,
+  assetIds: readonly string[],
+  isCurrent: () => boolean,
+  run: () => T,
+): Promise<T> {
+  const facts = new Map<string, { stamp: string; digest: string }>();
+  const releases: (() => void)[] = [];
+  const descriptors = [...new Set(assetIds)].map((id) => ({ id, file: assetContentFile(db, id) }));
+  try {
+    for (const { file } of descriptors) {
+      if (!isCurrent()) throw new Error('asset session expired');
+      const absolute = managedAssetPath(folder, file.relpath);
+      const verified = facts.get(absolute);
+      if (verified !== undefined) {
+        if (verified.digest !== file.sha256 || assetFileStamp(absolute) !== verified.stamp)
+          throw new Error('asset content is corrupt');
+        continue;
+      }
+      releases.push(holdAssetFile(db, file.file));
+      const stamp = assetFileStamp(absolute);
+      const digest = await hashAssetFile(absolute);
+      if (!isCurrent()) throw new Error('asset session expired');
+      if (
+        managedAssetPath(folder, file.relpath) !== absolute ||
+        assetFileStamp(absolute) !== stamp ||
+        digest !== file.sha256
+      )
+        throw new Error('asset content is corrupt');
+      facts.set(absolute, { stamp, digest });
+    }
+    if (!isCurrent()) throw new Error('asset session expired');
+    for (const { id, file } of descriptors)
+      if (JSON.stringify(assetContentFile(db, id)) !== JSON.stringify(file))
+        throw new Error('asset content verification is stale');
+    return withAssetFileDigests(facts, run);
+  } finally {
+    for (const release of releases.reverse()) release();
+  }
 }

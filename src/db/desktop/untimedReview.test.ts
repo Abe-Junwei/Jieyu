@@ -28,7 +28,11 @@ function fixture() {
   writeFileSync(join(dir, 'a.wav'), '');
   const { sessionId } = openDesktopSession(dir, [dir]);
   const call = (method: string, args: unknown = {}) => callDesktopSession(sessionId, method, args);
-  const media = call('media.create', { relpath: 'a.wav', sha256: 'aa', duration: 4 }) as {
+  const media = call('media.create', {
+    relpath: 'a.wav',
+    sha256: createHash('sha256').update('').digest('hex'),
+    duration: 4,
+  }) as {
     id: string;
   };
   const manuscript = call('manuscripts.create', {
@@ -390,7 +394,7 @@ it('1b7 retired paragraph reordering refuses new writes without changing order',
   }
 });
 
-it('1b7 attaches and changes recordings with monotonic lifecycle, one undo, and rejects all hidden out-of-range points', () => {
+it('1b7 prevents detached time-lock bypass and restores source with monotonic history and hidden points', () => {
   const f = fixture();
   const unit = f.make(0, 3000, 'retained');
   const pointLayer = f.call('layers.create', {
@@ -408,39 +412,26 @@ it('1b7 attaches and changes recordings with monotonic lifecycle, one undo, and 
   f.call('manuscripts.detachMedia', { id: f.manuscript.id });
   const initial = f.current().lifecycleGeneration;
   writeFileSync(join(f.dir, 'short.wav'), '');
-  const short = f.call('media.create', { relpath: 'short.wav', sha256: 'bb', duration: 3 }) as {
+  const short = f.call('media.create', {
+    relpath: 'short.wav',
+    sha256: createHash('sha256').update('').digest('hex'),
+    duration: 3,
+  }) as {
     id: string;
   };
-  const blocked = f.call('manuscripts.attachMediaPreview', {
-    id: f.manuscript.id,
-    mediaId: short.id,
-  }) as { baseline: string; issues: { id: string }[] };
-  expect(blocked.issues.map((row) => row.id)).toEqual([point.id]);
+  // Detaching cannot bypass a recoverable-time lock. Its own history restores the known source.
   expect(() =>
-    f.call('manuscripts.attachMedia', {
+    f.call('manuscripts.attachMediaPreview', {
       id: f.manuscript.id,
-      mediaId: short.id,
-      baseline: blocked.baseline,
+      assetId: assetFor(f.sessionId, short.id),
     }),
-  ).toThrow('does not contain');
+  ).toThrow('locked');
   expect(f.current()).toMatchObject({ mediaId: null, lifecycleGeneration: initial });
-  const preview = f.call('manuscripts.attachMediaPreview', {
-    id: f.manuscript.id,
-    mediaId: f.media.id,
-  }) as { baseline: string; issues: unknown[] };
-  expect(preview.issues).toEqual([]);
-  const input = {
-    id: f.manuscript.id,
-    mediaId: f.media.id,
-    baseline: preview.baseline,
-    operationId: 'attach-1',
-  };
-  f.call('manuscripts.attachMedia', input);
-  f.call('manuscripts.attachMedia', input);
-  expect(f.current()).toMatchObject({ mediaId: f.media.id, lifecycleGeneration: initial + 1 });
   f.call('units.undo', { manuscriptId: f.manuscript.id });
-  expect(f.current()).toMatchObject({ mediaId: null, lifecycleGeneration: initial + 2 });
+  expect(f.current()).toMatchObject({ mediaId: f.media.id, lifecycleGeneration: initial + 1 });
   f.call('units.redo', { manuscriptId: f.manuscript.id });
+  expect(f.current()).toMatchObject({ mediaId: null, lifecycleGeneration: initial + 2 });
+  f.call('units.undo', { manuscriptId: f.manuscript.id });
   expect(f.current()).toMatchObject({ mediaId: f.media.id, lifecycleGeneration: initial + 3 });
   expect(f.call('units.get', { id: unit.id })).toMatchObject({ startMs: 0, endMs: 3000 });
   expect(f.call('points.get', { id: point.id })).toMatchObject({ timeMs: 3500 });
@@ -658,7 +649,7 @@ it.each(['paste', 'next', 'clear', 'assign', 'attach', 'detach', 'text-manuscrip
     const clear = f.call('units.clearAlignmentPreview', { unitId: a.id }) as { baseline: string };
     const attach = f.call('manuscripts.attachMediaPreview', {
       id: f.manuscript.id,
-      mediaId: f.media.id,
+      assetId: assetFor(f.sessionId, f.media.id),
     }) as { baseline: string };
     const detach =
       kind === 'detach'
@@ -695,7 +686,11 @@ it.each(['paste', 'next', 'clear', 'assign', 'attach', 'detach', 'text-manuscrip
         case 'attach':
           return client.attachManuscriptMedia(
             f.sessionId,
-            { id: f.manuscript.id, mediaId: f.media.id, baseline: attach.baseline },
+            {
+              id: f.manuscript.id,
+              assetId: assetFor(f.sessionId, f.media.id),
+              baseline: attach.baseline,
+            },
             operationId,
           );
         case 'detach':
@@ -912,3 +907,11 @@ it('1b7 rejects a stale or invalid clear-and-split without clearing retained tim
   ).toThrow('split base changed');
   expect(f.call('units.get', { id: parent.id })).toMatchObject({ startMs: 100, endMs: 2000 });
 });
+
+function assetFor(sessionId: string, mediaId: string): string {
+  return (
+    requireDesktopSession(sessionId)
+      .db.prepare('SELECT id FROM project_assets WHERE media_id=?')
+      .get(mediaId) as { id: string }
+  ).id;
+}

@@ -47,7 +47,7 @@ describe('manuscriptCreationInput', () => {
     const lists = manuscriptLanguageLists(snapshot, [language]);
     const input = manuscriptCreationInput('稿', lists, [language], {}, 'none', 'media-1');
     expect(input.mode).toBe('text');
-    expect(input.mediaId).toBeNull();
+    expect(input.assetId).toBeNull();
     expect(input.objectLanguages[0]).toEqual({ languageId: 'bod', orthographyId: null });
     expect(input).not.toHaveProperty('layerName');
     expect(input).not.toHaveProperty('layerLanguages');

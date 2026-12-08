@@ -1,4 +1,5 @@
-import { rmSync } from 'node:fs';
+import { wrapPcm16 } from './transcriptionAudio';
+import { rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, it, expect } from 'vitest';
 import { callDesktopSession } from '../db/desktop/desktopCall';
@@ -272,3 +273,106 @@ it('bounds candidate text across chunks and saves no partial preview on overflow
   });
   expect(callDesktopSession(s.sessionId, 'units.list', { layerId: s.layerId })).toEqual([]);
 });
+
+it('decodes the requested media interval and saves accepted text on the original timeline', async () => {
+  const s = await seed();
+  const result = await transcribeProject(
+    s.sessionId,
+    {
+      modelId: s.model.id,
+      manuscriptId: s.manuscriptId,
+      layerId: s.layerId,
+      start: 1,
+      end: 2,
+      requestId: 'decoded-range',
+    },
+    async (_file, start, end, rate, channels, signal) => {
+      expect([start, end, rate, channels]).toEqual([1, 2, 8000, 1]);
+      expect(signal.aborted).toBe(false);
+      return wrapPcm16(Buffer.alloc(16000), rate, channels);
+    },
+  );
+  expect(result.status).toBe('ok');
+  const candidate = result.candidates[0]!;
+  expect(candidate).toMatchObject({ mediaStart: 1, mediaEnd: 2 });
+  callDesktopSession(s.sessionId, 'modelRuns.accept', {
+    operationId: 'decoded-accept',
+    runId: result.runId,
+    chunkIndex: candidate.chunkIndex,
+    segmentIndex: candidate.segmentIndex,
+    mediaStart: candidate.mediaStart,
+    mediaEnd: candidate.mediaEnd,
+    targetFingerprint: candidate.targetFingerprint,
+    text: candidate.text,
+  });
+  callDesktopSession(s.sessionId, 'reopen', {});
+  expect(callDesktopSession(s.sessionId, 'units.list', { layerId: s.layerId })).toMatchObject([
+    { text: 'mock candidate', startMs: 1000, endMs: 2000 },
+  ]);
+});
+it('cancels decoding before invoking the model and leaves no candidates or text', async () => {
+  const s = await seed();
+  const entered = Promise.withResolvers<void>();
+  const pending = transcribeProject(
+    s.sessionId,
+    {
+      modelId: s.model.id,
+      manuscriptId: s.manuscriptId,
+      layerId: s.layerId,
+      start: 0,
+      end: 1,
+      requestId: 'cancel-decoder',
+    },
+    async (_file, _start, _end, _rate, _channels, signal) => {
+      entered.resolve();
+      return new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      );
+    },
+  );
+  await entered.promise;
+  cancelProjectTranscription(s.sessionId, 'cancel-decoder');
+  const result = await pending;
+  expect(result).toMatchObject({ status: 'cancelled', candidates: [] });
+  callDesktopSession(s.sessionId, 'reopen', {});
+  expect(callDesktopSession(s.sessionId, 'modelRuns.get', { runId: result.runId })).toMatchObject({
+    status: 'cancelled',
+    pendingCount: 0,
+  });
+  expect(callDesktopSession(s.sessionId, 'units.list', { layerId: s.layerId })).toEqual([]);
+});
+
+it.each(['wrong-duration', 'changed-source', 'changed-model'])(
+  'rejects %s without saving candidate text',
+  async (mode) => {
+    const s = await seed();
+    const result = await transcribeProject(
+      s.sessionId,
+      {
+        modelId: s.model.id,
+        manuscriptId: s.manuscriptId,
+        layerId: s.layerId,
+        start: 0,
+        end: 1,
+        requestId: `reject-${mode}`,
+      },
+      async (_file, _start, _end, rate, channels) => {
+        if (mode === 'changed-source') writeFileSync(join(s.dir, 'clip.wav'), 'changed original');
+        if (mode === 'changed-model') {
+          const declaration = join(s.dir, 'jieyu-model.json');
+          const value = JSON.parse(readFileSync(declaration, 'utf8'));
+          value.version = '2';
+          writeFileSync(declaration, JSON.stringify(value));
+        }
+        return wrapPcm16(Buffer.alloc(mode === 'wrong-duration' ? 8000 : 16000), rate, channels);
+      },
+    );
+    expect(result).toMatchObject({ status: 'error', candidates: [] });
+    if (mode === 'changed-model') expect(result.code).toBe('model_changed');
+    callDesktopSession(s.sessionId, 'reopen', {});
+    expect(callDesktopSession(s.sessionId, 'modelRuns.get', { runId: result.runId })).toMatchObject(
+      { status: 'error', pendingCount: 0 },
+    );
+    expect(callDesktopSession(s.sessionId, 'units.list', { layerId: s.layerId })).toEqual([]);
+  },
+);

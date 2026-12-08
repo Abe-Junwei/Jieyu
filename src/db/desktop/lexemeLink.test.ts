@@ -1,3 +1,4 @@
+import { insertFixtureMediaAsset } from '../../test/desktopLayerFixture';
 import { insertFixtureTranscription } from '../../test/desktopLayerFixture';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -295,8 +296,9 @@ function seed(dir: string): void {
   db.prepare(
     'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
   ).run('m1', 'a.wav', 'aa', 'a.wav', 1, T);
+  insertFixtureMediaAsset(db, 'm1');
   db.prepare(
-    'INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
   ).run('ms1', '{"en":"Clip"}', 'm1', T, T);
   insertFixtureTranscription(db, 'ly1', 'ms1', T);
   db.prepare(

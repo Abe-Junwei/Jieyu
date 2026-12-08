@@ -1,3 +1,4 @@
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { DEFAULT_VAD_SEGMENTATION_PARAMS } from '../../utils/vadWorkerInferenceUtils';
@@ -44,7 +45,7 @@ function listTarget(db: Db, scope: AutoSegmentScope): LayerRow[] {
     .prepare(
       `SELECT m.id AS mediaId, m.duration
      FROM layers l JOIN manuscripts s ON s.id = l.manuscript_id
-     JOIN media m ON m.id = s.media_id AND m.deleted_at IS NULL
+     JOIN media m ON m.id = (SELECT media_id FROM project_assets WHERE id=s.asset_id) AND m.deleted_at IS NULL
      WHERE l.id = ? AND s.id = ? AND l.deleted_at IS NULL AND s.deleted_at IS NULL
        AND l.tier_type = 'time-aligned' AND l.content_type = 'transcription'`,
     )
@@ -140,6 +141,7 @@ function readCreated(db: Db, id: string) {
 
 /** Invoked inside the receipt transaction. */
 export function createAutoSegments(db: Db, input: UnitAutoSegmentInput) {
+  rejectPendingSourceEdit(db, input.manuscriptId);
   const { manuscriptId, layerId, mediaId, durationMs } = input;
   const scope = { manuscriptId, layerId, mediaId, durationMs };
   const rows = listTarget(db, scope);

@@ -62,6 +62,11 @@ export type EditReceiptKind =
   | 'createUntimed'
   | 'reorder'
   | 'attachMedia'
+  | 'sourceAlignmentBegin'
+  | 'sourceAlignmentSave'
+  | 'sourceAlignmentCancel'
+  | 'sourceAlignmentComplete'
+  | 'sourceRangeReviewClear'
   | 'saveAndNext'
   | 'createText'
   | 'createConfigured';

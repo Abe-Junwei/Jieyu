@@ -114,14 +114,13 @@ it('patches only editable information and reads it back after reopen', () => {
   expect(f.get().asset.display_name).toBe('New name');
 });
 
-it('creates all four target kinds, patches link notes and retains a zero-link asset after reopen', () => {
+it('keeps manuscript attachments and dictionary compatibility, patches dictionary notes and retains a zero-link asset after reopen', () => {
   const f = fixture();
-  f.link('project', f.project.id);
   f.link('manuscript', f.manuscripts[0]!.id);
-  f.link('unit', f.unit.id);
+  f.link('manuscript', f.manuscripts[1]!.id);
   let current = f.get();
-  expect(current.links).toHaveLength(4);
-  const row = current.links.find((link) => link.unit_id === f.unit.id)!;
+  expect(current.links).toHaveLength(3);
+  const row = current.links.find((link) => link.lexeme_id === 'entry')!;
   current = f.call<AssetSnapshot>('assets.linkPatch', {
     ...f.linkInput(row.id),
     patch: { purposeNote: 'Context', additionalRestriction: 'Ask before sharing' },
@@ -143,7 +142,7 @@ it('creates all four target kinds, patches link notes and retains a zero-link as
 it('uses one stable frame across every affected manuscript and rejects undo across a later manuscript edit', () => {
   const f = fixture();
   f.link('manuscript', f.manuscripts[0]!.id);
-  f.link('unit', f.unit.id);
+  f.link('manuscript', f.manuscripts[1]!.id);
   const patched = f.call<AssetSnapshot>('assets.patch', {
     ...f.input(),
     patch: { displayName: 'Shared' },
@@ -173,8 +172,7 @@ it('keeps base restrictions when an additional restriction is cleared, including
     ...f.input(),
     patch: { accessText: 'Project only', licenseText: 'Ask permission' },
   });
-  f.link('project', f.project.id);
-  let link = f.get().links.find((row) => row.project_id !== null)!;
+  let link = f.get().links.find((row) => row.lexeme_id !== null)!;
   f.call('assets.linkPatch', {
     ...f.linkInput(link.id),
     patch: { additionalRestriction: 'Anonymize first' },
@@ -201,7 +199,7 @@ it('rejects stale parent/link revisions, duplicate targets, cross-asset links an
     }),
   ).toThrow('asset revision conflict');
   expect(() => f.link('lexeme', 'entry')).toThrow('already linked');
-  for (const kind of ['project', 'manuscript', 'unit', 'lexeme'] as const)
+  for (const kind of ['manuscript', 'lexeme'] as const)
     expect(() => f.link(kind, 'foreign-project-id')).toThrow('target is missing');
   const row = initial.links[0]!;
   expect(() =>
@@ -217,7 +215,7 @@ it('rejects stale parent/link revisions, duplicate targets, cross-asset links an
   f.db
     .prepare('UPDATE layers SET deleted_at=?,retain_until=? WHERE id=?')
     .run('2020-01-01', '2020-04-01', f.layer.id);
-  expect(() => f.link('unit', f.unit.id)).toThrow('target is missing');
+  expect(() => f.link('unit', f.unit.id)).toThrow('kind is invalid');
   f.db
     .prepare('UPDATE manuscripts SET deleted_at=?,retain_until=? WHERE id=?')
     .run('2020-01-01', '2020-04-01', f.manuscripts[0]!.id);
@@ -227,8 +225,7 @@ it('rejects stale parent/link revisions, duplicate targets, cross-asset links an
 
 it('restores the same link ID with higher versions and rejects an ABA request', () => {
   const f = fixture();
-  f.link('project', f.project.id);
-  const row = f.get().links.find((link) => link.project_id !== null)!,
+  const row = f.get().links.find((link) => link.lexeme_id !== null)!,
     old = f.linkInput(row.id);
   f.call('assets.unlink', old);
   f.call('history.undo', f.request('undo'));
@@ -254,7 +251,6 @@ it('records a no-op receipt without advancing versions or adding history', () =>
 
 it('rolls back a failed receipt with all shared books and resolves a lost response through the client', async () => {
   const f = fixture();
-  f.link('unit', f.unit.id);
   const before = f.get(),
     book = f.state();
   f.db.exec(
@@ -277,7 +273,7 @@ it('rolls back a failed receipt with all shared books and resolves a lost respon
       return result;
     },
   });
-  const row = f.get().links.find((link) => link.unit_id === f.unit.id)!;
+  const row = f.get().links.find((link) => link.lexeme_id === 'entry')!;
   const { operationId, ...input } = f.linkInput(row.id);
   const changed = await client.patchProjectAssetLink(
     f.sessionId,
@@ -312,7 +308,7 @@ it.each([
 it('preserves information and selected association closure through full and manuscript exchange', () => {
   const f = fixture();
   f.link('manuscript', f.manuscripts[0]!.id);
-  f.link('unit', f.unit.id);
+  f.link('manuscript', f.manuscripts[1]!.id);
   f.call('assets.patch', {
     ...f.input(),
     patch: {
@@ -359,12 +355,12 @@ it('rejects new links to resource lexemes and link restoration after a target be
     )
     .run(now, now);
   expect(() => f.link('lexeme', 'resource')).toThrow('target is missing');
-  f.link('unit', f.unit.id);
-  const row = f.get().links.find((link) => link.unit_id !== null)!;
+  f.link('manuscript', f.manuscripts[1]!.id);
+  const row = f.get().links.find((link) => link.manuscript_id === f.manuscripts[1]!.id)!;
   f.call('assets.unlink', f.linkInput(row.id));
   f.db
-    .prepare('UPDATE layers SET deleted_at=?,retain_until=? WHERE id=?')
-    .run('2020-01-01', '2020-04-01', f.layer.id);
+    .prepare('UPDATE manuscripts SET deleted_at=?,retain_until=? WHERE id=?')
+    .run('2020-01-01', '2020-04-01', f.manuscripts[1]!.id);
   const before = f.get(),
     history = f.state();
   expect(() => f.call('history.undo', f.request('undo'))).toThrow('target is missing');
@@ -459,28 +455,27 @@ it('searches four asset target types read-only and paginates without creating fi
 });
 it('resolves named association locations, marks retained targets and reads unlink-to-zero back after reopen', () => {
   const f = fixture();
-  f.link('project', f.project.id);
+  f.link('manuscript', f.manuscripts[0]!.id);
   f.link('manuscript', f.manuscripts[1]!.id);
-  f.link('unit', f.unit.id);
   const uses = () =>
     f.call<ReturnType<typeof import('./projectAssetAssociations').readAssetUses>>('assets.uses', {
       assetId: f.get().asset.id,
     });
-  expect(uses().entries).toHaveLength(4);
+  expect(uses().entries).toHaveLength(3);
   expect(
-    uses().entries.find((entry) => entry.location?.target.kind === 'unit')?.location,
+    uses().entries.find((entry) => entry.location?.target.id === f.manuscripts[1]!.id)?.location,
   ).toMatchObject({
-    label: { und: 'unit' },
-    context: { und: 'second' },
+    label: { und: 'second' },
+    context: {},
     manuscriptId: f.manuscripts[1]!.id,
-    layerId: f.layer.id,
+    layerId: null,
     available: true,
   });
   f.db
     .prepare('UPDATE manuscripts SET deleted_at=?,retain_until=? WHERE id=?')
     .run('2026-12-05T00:00:00.000Z', '2027-03-05T00:00:00.000Z', f.manuscripts[1]!.id);
   expect(
-    uses().entries.find((entry) => entry.location?.target.kind === 'manuscript')?.location,
+    uses().entries.find((entry) => entry.location?.target.id === f.manuscripts[1]!.id)?.location,
   ).toMatchObject({ label: { und: 'second' }, available: false });
   const matches = f.call<{ entries: { target: { id: string } }[] }>('assets.targets', {
     kind: 'manuscript',
@@ -512,4 +507,49 @@ it('undoes an unlink of an already retained manuscript and reads the relationshi
     manuscript_id: manuscript.id,
     additional_restriction: original.additional_restriction,
   });
+});
+
+it('rejects an attachment whose existing managed bytes were found corrupt, without writing a relationship', async () => {
+  const f = fixture();
+  const { assetContentFile, inspectAssetContent } = await import('./projectAssetContent');
+  const { writeFileSync } = await import('node:fs');
+  const descriptor = assetContentFile(f.db, f.get().asset.id);
+  writeFileSync(join(f.dir, descriptor.relpath), 'modified');
+  expect(await inspectAssetContent(f.db, f.dir, f.get().asset.id, () => true)).toMatchObject({
+    status: 'corrupt',
+  });
+  const assetId = f.get().asset.id;
+  const before = f.get().links;
+  expect(() => f.link('manuscript', f.manuscripts[0]!.id)).toThrow('corrupt');
+  expect(f.get().links).toEqual(before);
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.dir, [f.dir]);
+  expect(callDesktopSession(reopened.sessionId, 'assets.get', { assetId })).toMatchObject({
+    links: before,
+  });
+});
+
+it('checks every asset digest when two file descriptors resolve to the same physical original', async () => {
+  const f = fixture();
+  const { assetContentFile, withVerifiedAssetContents } = await import('./projectAssetContent');
+  const descriptor = assetContentFile(f.db, f.get().asset.id);
+  const media = f.call<{ id: string }>('media.create', {
+    relpath: descriptor.relpath,
+    sha256: '0'.repeat(64),
+    duration: 1,
+  });
+  const alias = f.db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(media.id) as {
+    id: string;
+  };
+  const before = f.get().links;
+  await expect(
+    withVerifiedAssetContents(
+      f.db,
+      f.dir,
+      [f.get().asset.id, alias.id],
+      () => true,
+      () => f.link('manuscript', f.manuscripts[0]!.id),
+    ),
+  ).rejects.toThrow('corrupt');
+  expect(f.get().links).toEqual(before);
 });

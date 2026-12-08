@@ -1,0 +1,193 @@
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { test, expect, type Page } from '@playwright/test';
+import type { Manuscript } from '../../src/db/desktop/manuscripts';
+import type { SourceAlignment } from '../../src/db/desktop/manuscriptSourceAlignment';
+import {
+  launch,
+  desktopCall,
+  stubFolderDialog,
+  rememberChosenSession,
+  chosenSessionId,
+} from './project-flow.fixtures';
+
+const labels = {
+  'en-US': {
+    open: /^(Open folder|Open project…)$/,
+    link: 'Link new recording…',
+    change: 'Change transcription media',
+  },
+  'zh-CN': { open: /^(打开文件夹|打开项目…)$/, link: '关联新录音…', change: '更改转写媒体' },
+} as const;
+
+// Set JIEYU_UI_SHOTS_DIR to also save screenshots for design parity review.
+const shotsDir = process.env.JIEYU_UI_SHOTS_DIR;
+
+for (const locale of ['en-US', 'zh-CN'] as const) {
+  test(`source alignment UI: confirm and backup failure dialogs ${locale}`, async () => {
+    const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+    if (!seed) throw new Error('Desktop seed required');
+    if (!['1', 'true'].includes(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED ?? '')) return;
+    const root = mkdtempSync(join(tmpdir(), 'jieyu-alignment-ui-'));
+    const folder = join(root, 'project');
+    cpSync(seed, folder, { recursive: true });
+    rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
+    const profile = join(root, 'profile');
+    const backupDir = join(
+      profile,
+      'backups',
+      createHash('sha256').update(resolve(folder)).digest('hex'),
+    );
+    const text = labels[locale];
+    const shot = async (page: Page, name: string) => {
+      if (!shotsDir) return;
+      mkdirSync(shotsDir, { recursive: true });
+      await page.screenshot({ path: join(shotsDir, `${locale}-${name}.png`) });
+    };
+    let app = await launch('source-alignment-ui', profile, undefined, undefined, locale);
+    try {
+      let page: Page = await app.firstWindow();
+      const open = async () => {
+        await stubFolderDialog(app, folder);
+        await rememberChosenSession(app);
+        await page.getByRole('button', { name: text.open }).click();
+        const session = await chosenSessionId(app);
+        const clip = (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(
+          (row) => row.title.und === 'Clip',
+        )!;
+        await page
+          .getByTestId('desktop-nav-transcription')
+          .click()
+          .catch(async () => {
+            await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+          });
+        await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+        return { session, id: clip.id };
+      };
+      let { session, id } = await open();
+      await page.getByRole('button', { name: text.link }).click();
+      const picker = page.getByRole('dialog');
+      await picker.getByRole('radio', { name: /take.wav/ }).check();
+      await picker.getByRole('button', { name: text.change }).click();
+      await expect(page.getByTestId('source-alignment-bar')).toBeVisible();
+      const pending = await desktopCall<SourceAlignment>(
+        page,
+        session,
+        'manuscripts.readSourceAlignment',
+        {
+          manuscriptId: id,
+        },
+      );
+      // A negative shift pushes the first sentence outside the new recording and the second across its start.
+      await desktopCall(page, session, 'manuscripts.saveSourceAlignment', {
+        manuscriptId: id,
+        alignmentId: pending.id,
+        expectedRevision: pending.revision,
+        offsetMs: -500,
+        operationId: 'ui-save',
+      });
+      await app.close();
+      app = await launch('source-alignment-ui-reopen', profile, undefined, undefined, locale);
+      page = await app.firstWindow();
+      ({ session, id } = await open());
+
+      const complete = page.getByTestId('source-alignment-complete');
+      await app.evaluate((host) => {
+        (
+          host as unknown as {
+            BrowserWindow: { getAllWindows(): { setSize(w: number, h: number): void }[] };
+          }
+        ).BrowserWindow.getAllWindows()[0]?.setSize(1440, 900);
+      });
+      // The tick resets when the offset or timing state settles, so retry until it sticks.
+      await expect(async () => {
+        await page.getByTestId('source-alignment-end-check').check();
+        await expect(complete).toBeEnabled({ timeout: 1000 });
+      }).toPass({ timeout: 15_000 });
+      await expect(page.getByTestId('source-alignment-chip-danger')).toBeVisible();
+      await expect(page.getByTestId('source-alignment-chip-warn')).toBeVisible();
+      await shot(page, 'pending');
+
+      // The settings dialog exposes the backup list for the open project.
+      await page.getByRole('button', { name: /^(设置|Settings)$/ }).click();
+      await page.getByRole('tab', { name: /^(备份|Backups)$/ }).click();
+      await expect(page.getByRole('heading', { name: /每日备份|Daily backups/ })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await complete.click();
+
+      const dialog = page.getByRole('dialog');
+      await expect(page.getByTestId('source-alignment-confirm-dialog')).toBeVisible();
+      await expect(page.getByTestId('source-alignment-delete-count')).toBeVisible();
+      await shot(page, 'confirm');
+
+      await expect(page.getByTestId('source-alignment-confirm-close')).toBeVisible();
+
+      // Narrow window at 140% zoom and the dark theme must keep the layer readable.
+      const setView = (width: number, zoom: number) =>
+        app.evaluate(
+          (host, view) => {
+            const win = (
+              host as unknown as {
+                BrowserWindow: {
+                  getAllWindows(): {
+                    setSize(w: number, h: number): void;
+                    webContents: { setZoomFactor(f: number): void };
+                  }[];
+                };
+              }
+            ).BrowserWindow.getAllWindows()[0];
+            win?.setSize(view.width, 900);
+            win?.webContents.setZoomFactor(view.zoom);
+          },
+          { width, zoom },
+        );
+      await setView(960, 1.4);
+      await expect(page.getByTestId('source-alignment-confirm-submit')).toBeVisible();
+      await shot(page, 'confirm-960-140');
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await shot(page, 'confirm-960-140-dark');
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      await setView(1440, 1);
+
+      // Esc closes the layer and returns focus to the control that opened it.
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(complete).toBeFocused();
+
+      // Focus stays inside the layer while tabbing.
+      await complete.click();
+      await expect(dialog).toBeVisible();
+      for (let i = 0; i < 8; i += 1) {
+        await page.keyboard.press('Tab');
+        expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+      }
+
+      // An unwritable backup directory surfaces a failure layer whose safe default is going back.
+      mkdirSync(backupDir, { recursive: true });
+      chmodSync(backupDir, 0o500);
+      await page.getByTestId('source-alignment-confirm-submit').click();
+      await expect(page.getByTestId('source-alignment-backup-error')).toBeVisible();
+      chmodSync(backupDir, 0o700);
+      await expect(page.getByTestId('source-alignment-backup-back')).toBeFocused();
+      await setView(960, 1.4);
+      await shot(page, 'backup-failed-960-140');
+      await setView(1440, 1);
+      await shot(page, 'backup-failed');
+      await expect(page.getByTestId('source-alignment-backup-retry')).toBeVisible();
+      await expect(page.getByTestId('source-alignment-confirm-close')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByTestId('source-alignment-bar')).toBeVisible();
+    } finally {
+      try {
+        chmodSync(backupDir, 0o700);
+      } catch {
+        // Directory may not exist when the test failed early.
+      }
+      await app.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}

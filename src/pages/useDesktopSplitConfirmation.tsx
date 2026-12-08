@@ -4,7 +4,6 @@ import {
   createDesktopClient,
   type SplitTextPreview,
   type FormalCut,
-  type AssetAllocation,
 } from '../app/desktopProjectReadPageAccess';
 import { DesktopTranscriptionSplitDialog } from './DesktopTranscriptionSplitDialog';
 import { t, type Locale } from '../i18n';
@@ -43,7 +42,6 @@ export function useDesktopSplitConfirmation(input: {
   async function confirm(
     cuts: FormalCut[],
     childSplitIndex?: number,
-    assetAllocations?: AssetAllocation[],
     recordChoices?: SplitRecordChoice[],
   ) {
     const seen = live.current,
@@ -58,7 +56,6 @@ export function useDesktopSplitConfirmation(input: {
         const id = crypto.randomUUID();
         const payload = {
           unitId: offer.unitId,
-          ...(assetAllocations?.length ? { assetAllocations } : {}),
           ...(recordChoices?.length ? { recordChoices } : {}),
           ...(offer.clearAlignment ? { clearAlignment: true } : {}),
           ...(offer.time === null ? {} : { time: offer.time }),
@@ -154,9 +151,7 @@ export function useDesktopSplitConfirmation(input: {
               input.dismiss();
             }
           }}
-          onConfirm={(cuts, boundary, assets, records) =>
-            void confirm(cuts, boundary, assets, records)
-          }
+          onConfirm={(cuts, boundary, records) => void confirm(cuts, boundary, records)}
         />
       ) : error ? (
         <p role="alert">

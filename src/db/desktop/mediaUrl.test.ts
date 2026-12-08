@@ -10,7 +10,7 @@ import {
 } from '../../desktop/skeleton/desktopMediaGrant';
 import { callDesktopSession } from './desktopCall';
 import { desktopMediaPlayUrl } from './mediaUrl';
-import { openDesktopSession, resetDesktopSessions } from './projectSession';
+import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 
 const roots: string[] = [];
 afterEach(() => {
@@ -43,9 +43,36 @@ it.each([
       sha256: 'aa',
       duration,
     }) as { id: string };
+    // This matrix covers unqualified media; accepted recording registrations are ready in format 41.
+    requireDesktopSession(session.sessionId)
+      .db.prepare('UPDATE project_assets SET media_qualification_status=NULL WHERE media_id=?')
+      .run(media.id);
     const url = new URL(desktopMediaPlayUrl(session.sessionId, media.id, hasDecoder).url);
     expect(url.searchParams.has('precomputed-waveform')).toBe(peaks);
     expect(resolveDesktopMedia(url.pathname.slice(1))).toBe(file);
     expect(desktopWaveformDuration(url.pathname.slice(1))).toBe(peaks ? duration : null);
   },
 );
+
+it('grants short qualified imports the existing waveform and PCM capability', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'jieyu-qualified-url-'));
+  roots.push(folder);
+  writeFileSync(join(folder, 'video.mp4'), '');
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  bindDesktopMediaSession(sessionId);
+  const media = callDesktopSession(sessionId, 'media.create', {
+    relpath: 'video.mp4',
+    sha256: 'aa',
+    duration: 1,
+  }) as { id: string };
+  const db = requireDesktopSession(sessionId).db;
+  db.prepare("UPDATE project_assets SET media_qualification_status='ready' WHERE media_id=?").run(
+    media.id,
+  );
+  const url = new URL(desktopMediaPlayUrl(sessionId, media.id, true).url);
+  expect(url.searchParams.get('precomputed-waveform')).toBe('1');
+  expect(desktopWaveformDuration(url.pathname.slice(1))).toBe(1);
+  const unavailable = new URL(desktopMediaPlayUrl(sessionId, media.id, false).url);
+  expect(unavailable.searchParams.has('precomputed-waveform')).toBe(false);
+  expect(desktopWaveformDuration(unavailable.pathname.slice(1))).toBeNull();
+});

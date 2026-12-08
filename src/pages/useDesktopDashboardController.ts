@@ -9,12 +9,15 @@ import type { ProjectContentView } from '../desktop/workspaceView';
 import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
 import { useToast } from '../contexts/ToastContext';
 import { t, useLocale } from '../i18n';
-import { dashboardSearch } from './desktopDashboardDisplay';
+import { dashboardSearch, sortDashboardManuscripts } from './desktopDashboardDisplay';
+import { defaultDashboardSort, type DashboardSort } from './dashboardSortOrder';
 import { edgeKeyAction } from '../desktop/edgeKeys';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 
 // Session-local UI state survives an editor round trip; switching projects discards it.
 let rememberedSearch = { sessionId: '', value: '' };
+const defaultSorts = { manuscripts: defaultDashboardSort, assets: defaultDashboardSort };
+let rememberedSorts = { sessionId: '', value: defaultSorts };
 
 export function useDesktopDashboardController(host: DesktopReadHost, sessionId: string) {
   const locale = useLocale();
@@ -25,6 +28,15 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
     rememberedSearch.sessionId === sessionId ? rememberedSearch.value : '',
   );
   const [query, setQuery] = useState(input);
+  const [sorts, setSorts] = useState(() =>
+    rememberedSorts.sessionId === sessionId ? rememberedSorts.value : defaultSorts,
+  );
+  const chooseSort = (collection: keyof typeof defaultSorts, sort: DashboardSort) => {
+    const value = { ...sorts, [collection]: sort };
+    rememberedSorts = { sessionId, value };
+    setSorts(value);
+  };
+
   const composing = useRef(false);
   const preferenceEpoch = useRef(0);
   const live = useRef(false);
@@ -132,6 +144,10 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
       setInput('');
       setQuery('');
     }
+    if (rememberedSorts.sessionId !== sessionId) {
+      rememberedSorts = { sessionId, value: defaultSorts };
+      setSorts(defaultSorts);
+    }
   }, [sessionId]);
   const commitSearch = (value: string) => {
     rememberedSearch = { sessionId, value };
@@ -184,10 +200,12 @@ export function useDesktopDashboardController(host: DesktopReadHost, sessionId: 
         showToast(t(locale, 'app.workspace.openFailed'), 'error');
       }
     },
-    items: dashboardSearch(overview.data?.manuscripts ?? [], query).sort(
-      (a, b) =>
-        (b.lastActivityAt ?? b.createdAt).localeCompare(a.lastActivityAt ?? a.createdAt) ||
-        a.id.localeCompare(b.id),
+    sorts,
+    chooseSort,
+    items: sortDashboardManuscripts(
+      dashboardSearch(overview.data?.manuscripts ?? [], query),
+      sorts.manuscripts,
+      locale,
     ),
     changeSearch: (value: string) => {
       setInput(value);

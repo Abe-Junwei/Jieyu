@@ -3,7 +3,7 @@ import {cpSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,documentAction} from './project-flow.fixtures';
+import {launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId} from './project-flow.fixtures';
 import type {Unit} from '../../src/db/desktop/units';
 const userBaseline=process.env.JIEYU_1B7_USER_BASELINE;
 for(const locale of ['en-US','zh-CN'] as const){
@@ -22,7 +22,6 @@ for(const locale of ['en-US','zh-CN'] as const){
       const manuscripts=await desktopCall<{id:string;title:Record<string,string>;mediaId:string|null}[]>(page,session,'manuscripts.list',{});
       const selected=manuscripts.find(row=>row.mediaId!==null);if(!selected?.mediaId)throw new Error('copy has no recording manuscript');
       const media=await desktopCall<{id:string;relpath:string}[]>(page,session,'media.list',{});
-      const original=media.find(row=>row.id===selected.mediaId)!;
       const hash=(file:string)=>createHash('sha256').update(readFileSync(join(copy,file))).digest('hex');
       const hashes=media.map(row=>[row.relpath,hash(row.relpath)]);
       await page.getByRole('button',{name:Object.values(selected.title)[0]??selected.id,exact:true}).click();
@@ -51,15 +50,16 @@ for(const locale of ['en-US','zh-CN'] as const){
       await page.getByRole('dialog').getByRole('button',{name:/^(Confirm unlink|确认解除)$/}).click();
       await expect(page.locator('.desktop-tx-workspace')).toHaveClass(/is-no-audio/);
       expect(await desktopCall(page,session,'units.list',{layerId:layer.id})).toEqual(rows);
-      await documentAction(page,/^(Attach recording|关联录音)$/);
-      const attach=page.getByRole('dialog');await attach.getByLabel(/^(Choose a project recording|选择项目录音)$/).selectOption(original.id);
-      await attach.getByRole('button',{name:/^(Attach recording|关联录音)$/}).click();await expect(attach).toHaveCount(0);
+      await expect.poll(()=>desktopCall<{id:string;mediaId:string|null}[]>(page,session,'manuscripts.list',{}))
+        .toContainEqual(expect.objectContaining({id:selected.id,mediaId:null}));
       expect(await desktopCall(page,session,'units.list',{layerId:layer.id})).toEqual(rows);
       expect(await desktopCall(page,session,'notes.list',{manuscriptId:selected.id})).toEqual(notes);
       await app.close();app=await launch('1b7-copy-reopen',undefined,undefined,[],locale);
       page=await app.firstWindow();await stubFolderDialog(app,copy);await rememberChosenSession(app);
       await page.getByRole('button',{name:/^(Open folder|打开文件夹)$/}).click();
       await expect.poll(()=>chosenSessionId(app).catch(()=>'' )).not.toBe('');session=await chosenSessionId(app);
+      expect(await desktopCall<{id:string;mediaId:string|null}[]>(page,session,'manuscripts.list',{}))
+        .toContainEqual(expect.objectContaining({id:selected.id,mediaId:null}));
       expect(await desktopCall(page,session,'units.list',{layerId:layer.id})).toEqual(rows);
       expect(await desktopCall(page,session,'notes.list',{manuscriptId:selected.id})).toEqual(notes);
       expect(media.map(row=>[row.relpath,hash(row.relpath)])).toEqual(hashes);

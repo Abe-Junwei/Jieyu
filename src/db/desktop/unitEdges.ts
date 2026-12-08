@@ -1,4 +1,9 @@
 import type Database from 'better-sqlite3';
+import {
+  rejectPendingLayerEdit,
+  rejectPendingSourceEdit,
+  rejectPendingUnitEdit,
+} from './sourceAlignmentGuard';
 import { secToMs } from './timeMs';
 import {
   deleteUnitTree,
@@ -36,6 +41,7 @@ export interface EdgeMove {
 
 /** A whole-segment move: the unit and every timed descendant shift by `delta`. */
 export interface UnitSpanMove {
+  units: { unitId: string; startMs: number; endMs: number }[];
   unitId: string;
   delta: number;
   fromStart: number;
@@ -71,7 +77,7 @@ function mediaLimitMs(db: SqliteDatabase, unitId: string): number | null {
        FROM units
        JOIN layers ON layers.id = units.layer_id
        JOIN manuscripts ON manuscripts.id = layers.manuscript_id
-       LEFT JOIN media ON media.id = manuscripts.media_id AND media.deleted_at IS NULL
+       LEFT JOIN media ON media.id = (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AND media.deleted_at IS NULL
        WHERE units.id = ?`,
     )
     .get(unitId) as { duration: number | null } | undefined;
@@ -154,6 +160,7 @@ export function moveUnitEdge(
   direction: 'to' | 'from' = 'to',
 ): { unit: Unit; move: EdgeMove | null } {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.unitId);
     const unit = readStoredUnit(db, input.unitId);
     if (!unit || unit.startMs === null || unit.endMs === null)
       throw new Error('unit time is missing');
@@ -219,6 +226,7 @@ export function moveSharedBoundary(
     throw new Error('boundary units are missing');
   }
   if (left.endMs !== right.startMs) throw new Error('boundary units are not adjacent');
+  rejectPendingUnitEdit(db, left.id);
   if (!Number.isInteger(input.time)) throw new Error('edge time is invalid');
   assertSpan(left.startMs, input.time);
   assertSpan(input.time, right.endMs);
@@ -345,6 +353,7 @@ export function previewUnitsDeletion(
 
 export function removeUnit(db: SqliteDatabase, unitId: string): RemovedUnit {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, unitId);
     const tree = readRemovedUnit(db, unitId);
     const child = db.prepare('SELECT 1 FROM units WHERE parent_unit_id = ? LIMIT 1').get(unitId);
     if (child !== undefined) throw new Error('unit has time subdivisions');
@@ -363,6 +372,7 @@ export function removeUnits(db: SqliteDatabase, unitIds: readonly string[]): Rem
     const trees = unitIds.map((id) => readRemovedUnit(db, id));
     const manuscriptIds = new Set(trees.map((tree) => manuscriptIdOf(db, tree.unit.id)));
     if (manuscriptIds.size !== 1) throw new Error('units are not in the same manuscript');
+    rejectPendingSourceEdit(db, [...manuscriptIds][0]!);
     for (const id of unitIds) {
       if (
         db.prepare('SELECT 1 FROM units WHERE parent_unit_id = ? LIMIT 1').get(id) !== undefined
@@ -390,6 +400,7 @@ export function treeStillMatches(db: SqliteDatabase, tree: RemovedUnit): boolean
 
 export function restoreRemovedUnit(db: SqliteDatabase, tree: RemovedUnit): Unit {
   const write = db.transaction(() => {
+    rejectPendingLayerEdit(db, tree.unit.layer_id);
     if (readStoredUnit(db, tree.unit.id)) throw new Error('unit delete undo is stale');
     insertRemovedUnit(db, tree);
     const unit = readStoredUnit(db, tree.unit.id);
@@ -438,6 +449,7 @@ export function moveUnitSpan(
   input: { unitId: string; delta: number },
 ): { unit: Unit; move: UnitSpanMove | null } {
   const write = db.transaction(() => {
+    rejectPendingUnitEdit(db, input.unitId);
     const unit = readStoredUnit(db, input.unitId);
     if (!unit || unit.startMs === null || unit.endMs === null)
       throw new Error('unit time is missing');
@@ -452,6 +464,10 @@ export function moveUnitSpan(
     const ids = [{ id: unit.id, startMs: unit.startMs }, ...timedDescendants(db, unit.id)].sort(
       (a, b) => (input.delta > 0 ? b.startMs - a.startMs : a.startMs - b.startMs),
     );
+    const before = ids.map(({ id }) => {
+      const row = readStoredUnit(db, id)!;
+      return { unitId: id, startMs: row.startMs!, endMs: row.endMs! };
+    });
     for (const { id } of ids) {
       db.prepare(
         'UPDATE units SET start_ms = start_ms + ?, end_ms = end_ms + ?, updated_at = ? WHERE id = ?',
@@ -464,6 +480,7 @@ export function moveUnitSpan(
     return {
       unit: next,
       move: {
+        units: before,
         unitId: unit.id,
         delta: input.delta,
         fromStart: unit.startMs,

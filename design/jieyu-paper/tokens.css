@@ -1,7 +1,7 @@
 /*
  * 生成文件，不要手改。改 src/styles/tokens.css 后运行 `npm run build:od-tokens`（ADR-0106）。
- * source-sha256: b3ddc80e49b8274fd7f2fa86621e9dfaf5ce10f21d1a8acede460d8fa53133dc
- * body-sha256: 1ee37f6aa0c7aa656f00214146a27dd7cae280c43bac4552d189bd644704c54b
+ * source-sha256: eb0dc97328a5bcfa56a1001eb41ac7518b384af2bcafb500a181a9936a3b8b78
+ * body-sha256: 5357266776bb64fa2c3a0c055089a5a28657b4ddfd173866ef7ab3dbad11436e
  */
 :root {
   /* 纸面与文字 */
@@ -45,7 +45,7 @@
   --toast-border: #111111;
   /* 字体与字号（最小 12px） */
   --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'Hiragino Mincho ProN', 'Noto Serif', Georgia, serif;
-  --font-body: 'Noto Sans', 'Noto Sans SC', 'PingFang SC', 'Noto Sans Arabic', 'Noto Sans Devanagari', 'Noto Sans Thai', 'Noto Sans Tibetan', system-ui, sans-serif;
+  --font-body: system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   --font-mono: 'Noto Sans Mono', ui-monospace, monospace;
   --font-ipa: 'Noto Sans', sans-serif;
   --text-xs: 12px;

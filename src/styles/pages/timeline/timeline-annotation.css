@@ -1,6 +1,7 @@
 /* ── 注释卡片（media-lane annotation）+ 输入框 | Annotation card + input ── */
 
 .timeline-annotation {
+  font-family: var(--font-transcription);
   position: absolute;
   top: 0;
   bottom: 0;
@@ -469,4 +470,17 @@
 .timeline-annotation:focus-within.timeline-annotation-has-tools.timeline-annotation-has-self-certainty
   .timeline-annotation-input {
   padding-inline-end: var(--timeline-segment-tools-annotation-input-pad-end-with-self-certainty);
+}
+
+.timeline-annotation-range-review {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  margin-right: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--state-warning-bg);
+  color: var(--state-warning-text);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
 }

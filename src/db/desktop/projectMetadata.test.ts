@@ -97,7 +97,7 @@ function fixture() {
     const made = call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
       title: { und: name },
       mode: 'text',
-      mediaId: null,
+      assetId: null,
       layerName: { und: 'Text' },
       defaultLanguageId: 'lang',
       objectLanguages: [{ languageId: 'lang' }],
@@ -276,7 +276,7 @@ it('undoes configured creation through the retained lifecycle and redoes the man
   const made = f.call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
     title: { und: 'Created' },
     mode: 'text',
-    mediaId: null,
+    assetId: null,
     layerName: { und: 'Text' },
     defaultLanguageId: 'lang',
     objectLanguages: [{ languageId: 'lang' }],
@@ -568,7 +568,7 @@ for (const consumer of ['transcription', 'translation', 'note'] as const) {
         : f.call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
             title: { und: 'Shared role' },
             mode: 'text',
-            mediaId: null,
+            assetId: null,
             layerName: { und: 'Other text' },
             defaultLanguageId: 'other',
             objectLanguages: [{ languageId: 'lang' }, { languageId: 'other' }],

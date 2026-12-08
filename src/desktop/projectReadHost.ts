@@ -70,7 +70,11 @@ export interface DesktopReadHost {
     | { cancelled: true }
     | { relpath: string; sha256: string; filename: string; url: string; sessionId: string }
   >;
-  chooseProjectAsset?(sessionId: string): Promise<AssetCandidateView | { cancelled: true }>;
+  chooseProjectAsset?(
+    sessionId: string,
+    requestId?: string,
+  ): Promise<AssetCandidateView | { cancelled: true }>;
+  cancelProjectAssetChoice?(sessionId: string, requestId: string): Promise<void>;
   chooseImportFile?(
     sessionId: string,
   ): Promise<{ grantId: string; rolesGrantId?: string; fileName: string } | { cancelled: true }>;
@@ -83,6 +87,45 @@ export interface DesktopReadHost {
     sessionId: string,
     day: string,
   ): Promise<{ cancelled: true } | { folder: string }>;
+  listSourceAlignmentBackups?(sessionId: string): Promise<{
+    backups: Array<{
+      operationId: string;
+      attemptId: string;
+      projectId: string;
+      alignmentId: string;
+      previewDigest: string;
+      publishedAt: string;
+      publishSequence: number;
+      fileCount: number;
+    }>;
+  }>;
+  restoreSourceAlignmentBackup?(
+    sessionId: string,
+    operationId: string,
+  ): Promise<{ cancelled: true } | { folder: string }>;
+  cancelSourceAlignmentCompletion?(sessionId: string, operationId: string): Promise<void>;
+  completeSourceAlignmentWithBackup?(
+    sessionId: string,
+    input: {
+      operationId: string;
+      manuscriptId: string;
+      alignmentId: string;
+      expectedRevision: number;
+      confirmedDigest: string;
+      excludedUntimedIds?: string[];
+      waiver?: { attemptId: string; failureDigest: string };
+    },
+  ): Promise<
+    | { status: 'completed'; result: unknown; rotationIncomplete?: true }
+    | {
+        status: 'backup-failed';
+        operationId: string;
+        attemptId: string;
+        previewDigest: string;
+        failureDigest: string;
+        message: string;
+      }
+  >;
   openRestoredBackup?(sessionId: string): Promise<{ sessionId: string }>;
   chooseLocalWhisper?(sessionId: string): Promise<TranscriptionModel | { cancelled: true }>;
   chooseTranscriptionModel?(sessionId: string): Promise<TranscriptionModel | { cancelled: true }>;
@@ -95,7 +138,11 @@ export interface DesktopReadHost {
   onTextClose?(listener: (token: string) => void): () => void;
   reportTextClose?(result: string, token?: string): void;
   onDiscardClose?(listener: () => void): () => void;
-  desktopMediaUrl(sessionId: string, mediaId: string): Promise<{ url: string }>;
+  desktopMediaUrl(
+    sessionId: string,
+    mediaId: string,
+    manuscriptId?: string,
+  ): Promise<{ url: string }>;
 }
 
 export function readDesktopProjectHost(): DesktopReadHost | null {

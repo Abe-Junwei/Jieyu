@@ -34,6 +34,8 @@ export function bindEdgeKeys(read: {
   cycle: (unitId: string) => void;
   canCycle?: () => boolean;
   nudge: (edge: EdgeSelection, delta: number) => void;
+  /** When this returns true, the key moves the whole manuscript instead of one edge. */
+  manuscriptNudge?: (delta: number, target: EventTarget | null) => boolean;
 }): () => void {
   const onKey = (event: KeyboardEvent) => {
     const action = edgeKeyAction(event);
@@ -42,6 +44,17 @@ export function bindEdgeKeys(read: {
       event.preventDefault();
       if (action === 'undo') read.undo();
       else read.redo();
+      return;
+    }
+    if (
+      action !== 'deleteSegment' &&
+      action !== 'cycleEdge' &&
+      read.manuscriptNudge?.(
+        (action.includes('Back') ? -1 : 1) * (action.endsWith('Coarse') ? 100 : 10),
+        event.target,
+      )
+    ) {
+      event.preventDefault();
       return;
     }
     if (action === 'deleteSegment' || action === 'cycleEdge') {

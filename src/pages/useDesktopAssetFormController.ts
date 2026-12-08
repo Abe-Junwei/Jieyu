@@ -23,6 +23,7 @@ export function useDesktopAssetFormController(
   sessionId: string,
   source: AssetFormSource,
   onClose: () => void,
+  onSaved?: (snapshot: AssetSnapshot) => void,
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
@@ -118,11 +119,14 @@ export function useDesktopAssetFormController(
       stop?.();
     };
   }, [host, dirty, busy, unknown]);
-  const complete = async () => {
+  const complete = async (result: unknown) => {
     const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
     if (!current()) return;
+    if (onSaved && source.kind === 'import') onSaved(result as AssetSnapshot);
     onClose();
     if (blocker.state === 'blocked') blocker.proceed();
+    // Embedded pickers present the committed record themselves; a global toast can cover their next action.
+    if (onSaved && source.kind === 'import') return;
     const saved = attempt.current;
     const successKey =
       saved?.kind === 'assets.reconnect'
@@ -141,7 +145,7 @@ export function useDesktopAssetFormController(
       kind: saved.kind === 'assets.reconnect' ? 'assets.import' : saved.kind,
     });
     if (!current()) return;
-    if (result.status === 'committed') await complete();
+    if (result.status === 'committed') await complete(result.result);
     else if (result.status === 'not-submitted') {
       keepCandidate.current = false;
       setUnknown(false);
@@ -183,12 +187,13 @@ export function useDesktopAssetFormController(
     setFailed(false);
     setLeaving(false);
     try {
-      if (saved.kind === 'assets.import')
-        await client.importProjectAsset(sessionId, saved.payload, saved.operationId);
-      else if (saved.kind === 'assets.reconnect')
-        await client.reconnectProjectAsset(sessionId, saved.payload, saved.operationId);
-      else await client.patchProjectAsset(sessionId, saved.payload, saved.operationId);
-      if (current()) await complete();
+      const result =
+        saved.kind === 'assets.import'
+          ? await client.importProjectAsset(sessionId, saved.payload, saved.operationId)
+          : saved.kind === 'assets.reconnect'
+            ? await client.reconnectProjectAsset(sessionId, saved.payload, saved.operationId)
+            : await client.patchProjectAsset(sessionId, saved.payload, saved.operationId);
+      if (current()) await complete(result);
     } catch {
       if (current()) {
         try {

@@ -87,7 +87,13 @@ export function checksFor(files, root = process.cwd()) {
         file,
       ),
   );
-  if (css) checks.push(['check:css-architecture'], ['check:css-a11y'], ['test:visual-css']);
+  if (css)
+    checks.push(
+      ['check:css-architecture'],
+      ['check:css-a11y'],
+      ['check:css-unused-selectors'],
+      ['test:visual-css'],
+    );
   if (
     files.some((file) =>
       /^(tests\/e2e-desktop\/|src\/i18n\/|scripts\/check-desktop-selectors|playwright\.desktop)/.test(
@@ -167,7 +173,9 @@ export function main(argv = process.argv.slice(2)) {
       if (argv.includes('--dry-run')) continue;
       const started = performance.now();
       const result = spawnSync(process.execPath, check.slice(1), { cwd: root, stdio: 'inherit' });
-      console.log(`[check:changed] ${check.join(' ')} ${(performance.now() - started).toFixed(0)}ms`);
+      console.log(
+        `[check:changed] ${check.join(' ')} ${(performance.now() - started).toFixed(0)}ms`,
+      );
       if (result.status !== 0) status = result.status ?? 1;
       continue;
     }

@@ -67,9 +67,10 @@ it('selects existing CSS gates for CSS, TSX, tokens and guard configuration, but
     'package.json',
     'vite.config.ts',
   ]) {
-    expect(checksFor([path]).slice(0, 3)).toEqual([
+    expect(checksFor([path]).slice(0, 4)).toEqual([
       ['check:css-architecture'],
       ['check:css-a11y'],
+      ['check:css-unused-selectors'],
       ['test:visual-css'],
     ]);
   }

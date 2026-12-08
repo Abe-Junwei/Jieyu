@@ -1,17 +1,20 @@
-import { DesktopAssetTargetRoute } from './DesktopAssetTargetRoute';
-import { DesktopObjectAssets } from './DesktopObjectAssets';
-import { useState } from 'react';
+import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
+import type { OverviewManuscript, AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { t, tf, useLocale } from '../i18n';
 import { useDesktopDashboardController } from './useDesktopDashboardController';
 import { DesktopDashboardManuscripts } from './DesktopDashboardManuscripts';
 import { DesktopProjectAssets } from './DesktopProjectAssets';
 import { featureFlags } from '../ai/config/featureFlags';
-import { dashboardProjectProgress, dashboardTitle } from './desktopDashboardDisplay';
+import {
+  dashboardProjectProgress,
+  dashboardRecordingDuration,
+  dashboardTitle,
+} from './desktopDashboardDisplay';
 import '../styles/pages/desktop-dashboard.css';
 
 export function DesktopDashboardPage({
@@ -26,18 +29,57 @@ export function DesktopDashboardPage({
   const locale = useLocale();
   const model = useDesktopDashboardController(host, sessionId);
   const data = model.overview.data;
-  const [search] = useSearchParams();
-  const [tab, setTab] = useState<'manuscripts' | 'assets'>(
-    search.has('assetTarget') && featureFlags.desktopProjectAssetsV1Enabled
-      ? 'assets'
-      : 'manuscripts',
-  );
+  const [search, setSearch] = useSearchParams();
+  const [tab, setTab] = useState<'manuscripts' | 'assets'>('manuscripts');
   const [info, setInfo] = useState<OverviewManuscript | null>(null);
   const [creating, setCreating] = useState(false);
+  const [initialAsset, setInitialAsset] = useState<AssetCatalogItem | undefined>();
   const title = data
     ? dashboardTitle(data.project.title, locale)
     : t(locale, 'app.workspace.projects');
   const progress = dashboardProjectProgress(data?.progress, locale);
+  const languageList = new Intl.ListFormat(locale, { style: 'narrow' });
+  const createButton = useRef<HTMLButtonElement>(null);
+  const chooseTab = (next: typeof tab) => {
+    setTab(next);
+    requestAnimationFrame(() => document.getElementById(`dashboard-${next}-tab`)?.focus());
+  };
+
+  const tabs = (
+    <div className="dashboard-tabs" role="tablist" aria-label={t(locale, 'app.workspace.projects')}>
+      {(['manuscripts', 'assets'] as const).map((value) => (
+        <button
+          key={value}
+          id={`dashboard-${value}-tab`}
+          role="tab"
+          aria-selected={tab === value}
+          aria-controls={`dashboard-${value}`}
+          tabIndex={tab === value ? 0 : -1}
+          disabled={value === 'assets' && !featureFlags.desktopProjectAssetsV1Enabled}
+          onClick={() => chooseTab(value)}
+          onKeyDown={(event) => {
+            if (
+              !featureFlags.desktopProjectAssetsV1Enabled ||
+              !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
+            )
+              return;
+            event.preventDefault();
+            const next =
+              event.key === 'Home'
+                ? 'manuscripts'
+                : event.key === 'End'
+                  ? 'assets'
+                  : tab === 'assets'
+                    ? 'manuscripts'
+                    : 'assets';
+            chooseTab(next);
+          }}
+        >
+          <span>{t(locale, `app.workspace.${value}`)}</span>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <section
       className="desktop-dashboard"
@@ -47,121 +89,95 @@ export function DesktopDashboardPage({
       <header className="dashboard-header">
         <div className="dashboard-title-line">
           <h1>{title}</h1>
-          {data && (
-            <DesktopObjectAssets
-              compact
-              {...{ host, sessionId }}
-              target={{
-                target: { kind: 'project', id: data.project.id },
-                label: data.project.title,
-                context: {},
-                available: true,
-                manuscriptId: null,
-                layerId: null,
-                startMs: null,
-                endMs: null,
-              }}
-            />
-          )}
         </div>
         {data && (
           <>
-            <p className="dashboard-language-summary">
-              {t(locale, 'app.workspace.objectLanguages')}：
-              {data.project.languages?.object
-                .map((entry) => dashboardTitle(entry.name, locale))
-                .join('、') || t(locale, 'app.workspace.languageUnknown')}
-              {'　'}
-              {t(locale, 'app.workspace.workingLanguages')}：
-              {data.project.languages?.working
-                .map((entry) => dashboardTitle(entry.name, locale))
-                .join('、') || t(locale, 'app.workspace.languageUnknown')}
-            </p>
-            <p className="dashboard-summary">
-              {tf(locale, 'app.workspace.summary', {
-                manuscripts: data.manuscripts.length,
-                recordings: data.recordings.count,
-              })}{' '}
-              ·{' '}
-              {tf(locale, 'app.workspace.duration', {
-                minutes: Math.floor(data.recordings.knownDurationSeconds / 60),
-              })}
-              {data.recordings.unknownDurations > 0 && (
-                <> · {t(locale, 'app.workspace.durationUnknown')}</>
-              )}
-              {data.recordings.missing + data.recordings.unavailable > 0 && (
-                <>
-                  {' '}
-                  ·{' '}
-                  {tf(locale, 'app.workspace.missingCount', {
-                    count: data.recordings.missing + data.recordings.unavailable,
-                  })}
-                </>
-              )}
-            </p>
-            <p className="dashboard-summary">{progress}</p>
+            <dl className="dashboard-language-summary">
+              {(['object', 'working'] as const).map((role) => (
+                <div key={role}>
+                  <dt>
+                    {t(
+                      locale,
+                      role === 'object'
+                        ? 'app.workspace.objectLanguages'
+                        : 'app.workspace.workingLanguages',
+                    )}
+                  </dt>
+                  <dd>
+                    {languageList.format(
+                      data.project.languages?.[role].map((entry) =>
+                        dashboardTitle(entry.name, locale),
+                      ) ?? [],
+                    ) || t(locale, 'app.workspace.languageUnknown')}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="dashboard-summary">
+              <p>
+                {[
+                  tf(locale, 'app.workspace.summary', {
+                    manuscripts: data.manuscripts.length,
+                    recordings: data.recordings.count,
+                  }),
+                  ...dashboardRecordingDuration(data.recordings, locale),
+                ].join(' · ')}
+              </p>
+              <p className="dashboard-summary-progress">{progress}</p>
+            </div>
           </>
         )}
       </header>
-      <div
-        className="dashboard-tabs"
-        role="tablist"
-        aria-label={t(locale, 'app.workspace.projects')}
-      >
-        {(['manuscripts', 'assets'] as const).map((value) => (
-          <button
-            key={value}
-            id={`dashboard-${value}-tab`}
-            role="tab"
-            aria-selected={tab === value}
-            aria-controls={`dashboard-${value}`}
-            tabIndex={tab === value ? 0 : -1}
-            disabled={value === 'assets' && !featureFlags.desktopProjectAssetsV1Enabled}
-            onClick={() => setTab(value)}
-            onKeyDown={(event) => {
-              if (
-                !featureFlags.desktopProjectAssetsV1Enabled ||
-                !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
-              )
-                return;
-              event.preventDefault();
-              const next =
-                event.key === 'Home'
-                  ? 'manuscripts'
-                  : event.key === 'End'
-                    ? 'assets'
-                    : tab === 'assets'
-                      ? 'manuscripts'
-                      : 'assets';
-              setTab(next);
-              document.getElementById(`dashboard-${next}-tab`)?.focus();
-            }}
-          >
-            <span>{t(locale, `app.workspace.${value}`)}</span>
-          </button>
-        ))}
-      </div>
       {tab === 'manuscripts' ? (
-        <DesktopDashboardManuscripts
-          {...{ model, host, sessionId }}
-          onInfo={setInfo}
-          onCreate={() => setCreating(true)}
-        />
+        <>
+          <div className="dashboard-collection-nav">{tabs}</div>
+          <DesktopDashboardManuscripts
+            {...{ model, host, sessionId, createButton }}
+            onInfo={setInfo}
+            onCreate={() => {
+              setInitialAsset(undefined);
+              setCreating(true);
+            }}
+          />
+        </>
       ) : (
         <DesktopProjectAssets
           {...{ host, sessionId }}
           view={model.view}
           onView={model.chooseView}
+          sort={model.sorts.assets}
+          onSort={(sort) => model.chooseSort('assets', sort)}
+          onCreate={(item) => {
+            setInitialAsset(item);
+            setCreating(true);
+          }}
+          tabs={tabs}
         />
       )}
-      {featureFlags.desktopProjectAssetsV1Enabled &&
-        search.get('assetTarget') === 'unit' &&
-        search.get('assetTargetId') && (
-          <DesktopAssetTargetRoute
-            {...{ host, sessionId }}
-            targetId={search.get('assetTargetId')!}
-          />
-        )}
+      {featureFlags.desktopProjectAssetsV1Enabled && search.get('attachments') && (
+        <DesktopManuscriptAttachments
+          key={`${sessionId}/${search.get('attachments')}`}
+          {...{ host, sessionId }}
+          manuscriptId={search.get('attachments')!}
+          {...(search.get('attachmentAsset')
+            ? { focusAssetId: search.get('attachmentAsset')! }
+            : {})}
+          onClose={() => {
+            const id = search.get('attachments')!;
+            const next = new URLSearchParams(search);
+            next.delete('attachments');
+            next.delete('attachmentAsset');
+            setSearch(next, { replace: true });
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLElement>(
+                  `[data-manuscript-id="${CSS.escape(id)}"] .dashboard-entry-menu`,
+                )
+                ?.focus(),
+            );
+          }}
+        />
+      )}
       {info !== null && data && (
         <DesktopMetadataDialog
           key={info.id}
@@ -178,7 +194,11 @@ export function DesktopDashboardPage({
           host={host}
           sessionId={sessionId}
           projectId={data.project.id}
-          onClose={() => setCreating(false)}
+          {...(initialAsset ? { initialAsset } : {})}
+          onClose={() => {
+            setCreating(false);
+            requestAnimationFrame(() => createButton.current?.focus());
+          }}
           onCreated={(id) => {
             setCreating(false);
             void model.openCreated(id);

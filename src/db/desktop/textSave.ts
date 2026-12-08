@@ -1,3 +1,4 @@
+import { rejectDisabledUnitEdit } from './sourceAlignmentGuard';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { resolveUnitTextContext } from './unitTextLayers';
@@ -122,6 +123,7 @@ export function putUnitTextDraft(
     provenanceJson?: string | null;
   },
 ): UnitTextDraft | null {
+  rejectDisabledUnitEdit(db, input.unitId);
   const context = resolveUnitTextContext(db, input.unitId, input.textLayerId);
   const write = db.transaction(() => {
     const prior = readUnitTextDraft(db, input.unitId, context.textLayerId);
@@ -203,6 +205,7 @@ export function discardUnitTextDraft(
   unitId: string,
   textLayerId?: string,
 ): void {
+  rejectDisabledUnitEdit(db, unitId);
   const context = resolveUnitTextContext(db, unitId, textLayerId);
   db.prepare('DELETE FROM unit_text_drafts WHERE unit_id = ? AND layer_id = ?').run(
     unitId,

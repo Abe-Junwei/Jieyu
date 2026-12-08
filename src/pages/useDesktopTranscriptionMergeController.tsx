@@ -1,8 +1,4 @@
-import {
-  createDesktopClient,
-  type MergeRecordChoice,
-  type AssetAllocation,
-} from '../app/desktopProjectReadPageAccess';
+import { createDesktopClient, type MergeRecordChoice } from '../app/desktopProjectReadPageAccess';
 import { viewFailure } from './desktopTranscriptionViewHost';
 import { useDesktopMergeStalePreview } from './useDesktopMergeStalePreview';
 import { mergeMenuFailureKey } from './desktopTranscriptionMenuContext';
@@ -74,7 +70,6 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         preview.later.length ||
         preview.droppedTimes?.length ||
         preview.noteCount ||
-        preview.assetUses?.length ||
         (preview.recordCount ?? preview.recordConflicts?.length ?? 0) > 0
       )
         setOffer(open);
@@ -101,7 +96,6 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     discardAudioIds: string[],
     textOverrides: { layerId: string; text: string }[],
     open = offer,
-    assetAllocations?: AssetAllocation[],
     recordChoices?: MergeRecordChoice[],
   ) {
     const current = live.current;
@@ -215,7 +209,6 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         baseline,
         discard,
         textOverrides,
-        assetAllocations,
         recordChoices,
       );
       setBusy(true);
@@ -281,8 +274,8 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
           flight.current += 1;
           setOffer(null);
         }}
-        onConfirm={(discardAudioIds, textOverrides, assets, records) => {
-          void confirm(discardAudioIds, textOverrides, offer, assets, records);
+        onConfirm={(discardAudioIds, textOverrides, records) => {
+          void confirm(discardAudioIds, textOverrides, offer, records);
         }}
       />
     );

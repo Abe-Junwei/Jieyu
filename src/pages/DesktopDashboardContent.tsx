@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ObjectAssetPicker } from './DesktopObjectAssets';
+import { useSearchParams } from 'react-router-dom';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useState } from 'react';
 import { DesktopDashboardDeleteDialog } from './DesktopDashboardDeleteDialog';
@@ -32,8 +32,35 @@ export function DesktopDashboardContent({
   sessionId: string;
 }) {
   const locale = useLocale();
+  const dateFormat = new Intl.DateTimeFormat(locale, {
+    dateStyle: view === 'cards' ? 'short' : 'medium',
+    timeStyle: 'short',
+  });
+  const monthDayFormat = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
+  const timeFormat = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
+  const currentYear = new Date().getFullYear();
+  const renderDate = (item: OverviewManuscript) => {
+    const timestamp = item.lastActivityAt ?? item.createdAt;
+    const date = new Date(timestamp);
+    const label = tf(
+      locale,
+      item.lastActivityAt === null ? 'app.workspace.created' : 'app.workspace.activityDate',
+      { date: dateFormat.format(date) },
+    );
+    return (
+      <time className="dashboard-entry-date" dateTime={timestamp} title={label}>
+        {view === 'list' && item.lastActivityAt !== null && date.getFullYear() === currentYear ? (
+          <>
+            {monthDayFormat.format(date)} <span>{timeFormat.format(date)}</span>
+          </>
+        ) : (
+          label
+        )}
+      </time>
+    );
+  };
   const [lastDeleted, setLastDeleted] = useState<Record<string, string> | null>(null);
-  const [associating, setAssociating] = useState<OverviewManuscript | null>(null);
+  const [search, setSearch] = useSearchParams();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ item: OverviewManuscript; x: number; y: number } | null>(null);
   useEffect(() => {
@@ -53,8 +80,16 @@ export function DesktopDashboardContent({
           <Link to="/desktop-project?center=recycle">{t(locale, 'app.center.openRecycle')}</Link>
         </p>
       )}
+      {view === 'list' && items.length > 0 && (
+        <div className="dashboard-columns dashboard-manuscript-columns" aria-hidden="true">
+          <span>{t(locale, 'app.workspace.sort.title')}</span>
+          <span>{t(locale, 'app.workspace.languagesAndRecording')}</span>
+          <span>{t(locale, 'app.workspace.sort.activity')}</span>
+          <span>{t(locale, 'app.workspace.progressColumn')}</span>
+        </div>
+      )}
       <ul
-        className="dashboard-items"
+        className="dashboard-grid dashboard-items"
         data-view={view}
         aria-label={t(locale, 'app.workspace.manuscripts')}
       >
@@ -62,7 +97,7 @@ export function DesktopDashboardContent({
           <li
             key={item.id}
             data-manuscript-id={item.id}
-            className="dashboard-item"
+            className="dashboard-item dashboard-entry"
             tabIndex={-1}
             onClick={(event) => {
               if (!(event.target as Element).closest('button')) event.currentTarget.focus();
@@ -88,47 +123,38 @@ export function DesktopDashboardContent({
                       : 'FileQuestionMark'
                 }
               />
-              <span className="dashboard-item-kind">
-                {view === 'cards' ? dashboardKind(item, locale) : null}
-              </span>
+              <div>
+                <button
+                  className="dashboard-item-title"
+                  onClick={() => onOpen(item)}
+                  onKeyDown={(event) => {
+                    if (event.key === ' ') event.preventDefault();
+                  }}
+                >
+                  {dashboardTitle(item.title, locale)}
+                </button>
+                <span className={view === 'list' ? 'dashboard-item-kind' : 'dashboard-kind-hidden'}>
+                  {dashboardKind(item, locale)}
+                </span>
+              </div>
             </div>
-            <div>
-              <button
-                className="dashboard-item-title"
-                onClick={() => onOpen(item)}
-                onKeyDown={(event) => {
-                  if (event.key === ' ') event.preventDefault();
-                }}
-              >
-                {dashboardTitle(item.title, locale)}
-              </button>
-              {view === 'list' && (
-                <span className="dashboard-item-kind">{dashboardKind(item, locale)}</span>
-              )}
-            </div>
-            <div className="dashboard-item-meta">
+            <div className="dashboard-entry-info">
               <p>
-                {t(locale, 'app.workspace.objectLanguages')}：
                 {item.languages?.object
                   .map((entry) => dashboardTitle(entry.name, locale))
                   .join('、') || t(locale, 'app.workspace.languageUnknown')}
               </p>
-              <p>{dashboardRecording(item, locale)}</p>
-            </div>
-            <time className="dashboard-item-date" dateTime={item.lastActivityAt ?? item.createdAt}>
-              {tf(
-                locale,
-                item.lastActivityAt === null ? 'app.workspace.created' : 'app.workspace.modified',
-                {
-                  date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
-                    new Date(item.lastActivityAt ?? item.createdAt),
-                  ),
-                },
+              {(view === 'list' ||
+                (item.recording && item.recording.availability !== 'available')) && (
+                <p>{dashboardRecording(item, locale)}</p>
               )}
-            </time>
-            <p className="dashboard-item-progress">{dashboardProgress(item.progress, locale)}</p>
+            </div>
+            {renderDate(item)}
+            <p className="dashboard-entry-extra" title={dashboardProgress(item.progress, locale)}>
+              {dashboardProgress(item.progress, locale, true)}
+            </p>
             <button
-              className="icon-btn dashboard-item-menu"
+              className="icon-btn dashboard-entry-menu"
               aria-label={`${t(locale, 'app.dashboard.more')} ${dashboardTitle(item.title, locale)}`}
               onClick={(event) => showMenu(item, event.currentTarget)}
             >
@@ -149,8 +175,12 @@ export function DesktopDashboardContent({
             ...(featureFlags.desktopProjectAssetsV1Enabled
               ? [
                   {
-                    label: t(locale, 'app.assets.selectExisting'),
-                    onClick: () => setAssociating(menuItem),
+                    label: t(locale, 'app.attachments.menu'),
+                    onClick: () => {
+                      const next = new URLSearchParams(search);
+                      next.set('attachments', menuItem.id);
+                      setSearch(next);
+                    },
                   },
                 ]
               : []),
@@ -160,22 +190,6 @@ export function DesktopDashboardContent({
               onClick: () => setDeleting(menuItem.id),
             },
           ]}
-        />
-      )}
-      {associating && (
-        <ObjectAssetPicker
-          {...{ host, sessionId }}
-          target={{
-            target: { kind: 'manuscript', id: associating.id },
-            label: associating.title,
-            context: {},
-            available: true,
-            manuscriptId: associating.id,
-            layerId: null,
-            startMs: null,
-            endMs: null,
-          }}
-          onClose={() => setAssociating(null)}
         />
       )}
       {deleting !== null && (

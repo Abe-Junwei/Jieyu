@@ -61,22 +61,22 @@ colors:
   state-danger-text: "#B91C1C"
 typography:
   main-h:
-    fontFamily: "Noto Sans, Noto Sans SC, PingFang SC, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans Tibetan, system-ui, sans-serif"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "20px"
     fontWeight: 600
     lineHeight: "28px"
   sub-h:
-    fontFamily: "Noto Sans, Noto Sans SC, PingFang SC, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans Tibetan, system-ui, sans-serif"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "16px"
     fontWeight: 600
     lineHeight: "24px"
   body-reg:
-    fontFamily: "Noto Sans, Noto Sans SC, PingFang SC, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans Tibetan, system-ui, sans-serif"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: "22px"
   meta-tool:
-    fontFamily: "Noto Sans, Noto Sans Mono, ui-monospace, monospace"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: "20px"
@@ -178,9 +178,9 @@ components:
 
 ## 3. 字体与排版
 
-- UI：Noto Sans / Noto Sans SC；主标题 20/28、分组标题 16/24、正文 14/22、工具与说明 13/20。需要衬线时用 Noto Serif / Noto Serif SC。
+- UI：系统界面字体优先，简体中文回退苹方、微软雅黑、Noto Sans SC；主标题 20/28、分组标题 16/24、正文 14/22、工具与说明 13/20。需要衬线时用 Noto Serif / Noto Serif SC。
 - 连续阅读局部例外（Pixso `172:1`，2026-12-02 已采用）：帮助文章普通正文 16/28、备注阅读正文 14/24；亮色用 `--text-reading`（#455A64），暗色沿用次级文字色。标题、导航、表格、语义提示、时间和编辑输入保留既有样式，不扩大到语料或通用控件。
-- IPA / IGT / 例句：统一使用 Noto Sans（`--font-ipa: 'Noto Sans', sans-serif`，不用 Charis SIL）；默认 16/24，内容展示可在 14–18px 范围调整并保持足够行高。不得用于按钮、菜单、导航和 UI 标题。界面、衬线、等宽与 IPA 所用的 Noto 字体全部随应用打包，不从网络加载（[ADR-0109](../../docs/adr/0109-design-system-no-info-blue-noto-ipa-and-menu-target.md)）。
+- 转写正文与 IPA / IGT / 例句：默认使用 Noto Sans，转写层仍可指定字体（`--font-transcription` 与 `--font-ipa: 'Noto Sans', sans-serif`，不用 Charis SIL）；默认 16/24，内容展示可在 14–18px 范围调整并保持足够行高。不得用于按钮、菜单、导航和 UI 标题。领域内容、衬线、等宽与 IPA 字体沿用本地字库策略，不从网络加载（[ADR-0109](../../docs/adr/0109-design-system-no-info-blue-noto-ipa-and-menu-target.md)）。
 - 时间码与参数：Noto Sans Mono / ui-monospace；12/18，固定 LTR。Pixso 云端没有 Noto Sans Mono 和 Noto Serif SC，稿里用替身：正文 Noto Sans SC，衬线 Source Han Serif CN，等宽 JetBrains Mono，音标 Noto Sans SemiCondensed。产品仍打包 Noto，不从网络加载。
 - 通用文字使用这 6 档（20、16、14、13、12，加 IPA 16），全部随设置里的字号缩放。最小 12px；面板里旧的 9–11、15、18、22px 已并入相邻档（[ADR-0104](../../docs/adr/0104-type-space-shadow-and-ink-only-series.md)）。
 - 公共 Toast 是局部例外：按当前代码使用正文 15px / 600 / 22px，动作 13px / 600 / 22px；不据此增加通用文字档（[0147-toast-design-follows-current-implementation.md](../../docs/adr/0147-toast-design-follows-current-implementation.md)）。
@@ -515,11 +515,11 @@ components:
 
 本节承接已确认的Dashboard B页合同（Pixso 179:706，文稿卡片／列表181:27907/28113）；文稿浏览由1d-1实现，独立录音／图片／文档／其他资料由1d-2按同一合同接续。最近项目侧栏始终是列表。
 
-- 默认卡片，可切密集列表；同一集合／筛选／排序和动作，本机记忆偏好，不进项目包。主区以可用宽度自然形成三列、两列或一列，不冻结“每行三个”；卡片16px内距／16px间距，名称完整换行，内容决定高度，无投影。
+- 默认网格，可切列表。视图偏好存在本机，名称与日期的排序按集合记在当前项目会话。网格按内容可用宽度自动排列，列宽受字号与最小可读宽度约束。标题与类型图标对齐在首行，长标题完整换行，间距 12px，无投影。
 - 列表常规48px、上下4px、项间距0；长名称／多语言内容允许自然增高。标题／类型、必要元信息、时间和更多按可用宽度排列，窄窗将次级信息折到名称下，名称和更多保留。此处类型图标是项目内容的明确例外，不推广到其他列表。
 - 录音转写稿FileVolume、文字稿FilePenLine、录音原件FileHeadphone三者不复用图标；图片Image、文档FileText、其他File，均用JieyuIcon／现有Lucide，并保留类型文字。文件缺失不改变稿件类型，无明确文字稿来源证据时如实显示未知。
 - 文稿显示名称、类型、对象语言、关联录音名或明确无录音、可验证活动时间及填写进度。进度为有保存正文的有效语段N／有效语段D与floor(100×N/D)%；D=0不给0%，唯一统计层与共享宿主去重，未知不当0，项目先汇总数量再算比例。它不是录音完成率或人工复核率。
 - 资料显示可读名、类型／格式、文件大小、资料信息修改时间和可用性；录音另列已知时长，图片另列已知尺寸，许可／限制用实际文字或未声明。缺失值不从文件名、mtime或时长猜测。详细来源／使用位置进入资料信息，不在卡片堆字段。
 - 名称单击／Enter打开；空白区域只聚焦，Space不打开。三点与右键共用对象动作，菜单越界避让、Shift+F10、Esc还焦点；不能嵌套整卡按钮与内部动作。项目／稿件信息、取消／失败／未知、回收及草稿守卫沿公共Modal与领域写操作。
-- 标题搜索为单一简约输入，处理IME／清除／无匹配；搜索不改变顶部总览，也不把空结果当空项目。概览摘要统一放顶部；主操作按当前文稿／资料集合固定为新建文稿／导入资料，不随筛选结果随机改变。
+- 标题搜索处理 IME、清除和无匹配，概览始终统计全项目。文稿／资料的「新建文稿」「导入资料」在内容工具栏左端，用带 Plus／FolderOpen 的 28px 实底主按钮。这是本处图文按钮的局部例外。资料类型筛选、排序、视图在浏览工具组，已删除资料有独立入口。
 - 加载／失败／未知与空集合区分，保最后已确认内容；Toast不遮字段或菜单。亮暗、窄窗、140%、长多语名称及键盘沿本系统token与组件。本机偏好、正文变化后的统计和菜单对象身份由实际读回验证，不能用静态稿当业务证据。

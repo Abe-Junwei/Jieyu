@@ -1,4 +1,5 @@
-import { assertAssetFileReady } from './projectAssetReferences';
+import { resolveManuscriptSource } from './manuscriptSource';
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { writeRequiredFieldValues } from './customFields';
@@ -9,6 +10,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export interface Manuscript {
   id: string;
   title: Record<string, string>;
+  assetId: string | null;
   mediaId: string | null;
   /** Positive creation evidence carried by the project; absence means unknown. */
   textOrigin?: true;
@@ -24,6 +26,7 @@ export interface Manuscript {
 
 export interface ManuscriptCreate {
   title: Record<string, string>;
+  assetId?: string | null;
   mediaId?: string | null;
   fieldValues?: Record<string, unknown>;
 }
@@ -31,6 +34,7 @@ export interface ManuscriptCreate {
 interface ManuscriptRow {
   id: string;
   title_json: string;
+  asset_id: string | null;
   media_id: string | null;
   text_origin?: 0 | 1;
   export_timeline_mode: string | null;
@@ -43,29 +47,22 @@ interface ManuscriptRow {
   updated_at: string;
 }
 
-const MANUSCRIPT_COLUMNS = `id, title_json, media_id, export_timeline_mode, tier_roles_json,
+const MANUSCRIPT_COLUMNS = `id, title_json, asset_id, (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id, export_timeline_mode, tier_roles_json,
   lifecycle_generation, deleted_at, retain_until, reminder_shown_at, created_at, updated_at`;
 
 export function createManuscript(db: SqliteDatabase, input: ManuscriptCreate): Manuscript {
   const id = randomUUID();
   const now = new Date().toISOString();
   const write = db.transaction(() => {
-    const mediaId = input.mediaId ?? null;
-    if (mediaId !== null) {
-      const media = db
-        .prepare('SELECT deleted_at AS deletedAt FROM media WHERE id = ?')
-        .get(mediaId) as { deletedAt: string | null } | undefined;
-      if (media === undefined) throw new Error('media is missing');
-      if (media.deletedAt !== null) throw new Error('media is deleted');
-      assertAssetFileReady(db, { kind: 'media', id: mediaId });
-    }
+    const assetId = resolveManuscriptSource(db, input);
     db.prepare(
-      `INSERT INTO manuscripts (id, title_json, media_id, created_at, updated_at)
+      `INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?)`,
-    ).run(id, JSON.stringify(input.title), mediaId, now, now);
+    ).run(id, JSON.stringify(input.title), assetId, now, now);
     writeRequiredFieldValues(db, 'manuscript', id, input.fieldValues);
     const manuscript = getManuscript(db, id);
-    if (!manuscript) throw new Error('manuscript readback failed');
+    if (!manuscript || manuscript.assetId !== assetId)
+      throw new Error('manuscript readback failed');
     return manuscript;
   });
   return write();
@@ -144,13 +141,13 @@ export interface RecordingDeletePreview {
 export function previewManuscriptDelete(db: SqliteDatabase, id: string): ManuscriptDeletePreview {
   const row = db
     .prepare(
-      `SELECT manuscripts.id, manuscripts.title_json AS titleJson, manuscripts.media_id AS mediaId,
+      `SELECT manuscripts.id, manuscripts.title_json AS titleJson, (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS mediaId,
               manuscripts.deleted_at AS deletedAt, manuscripts.lifecycle_generation AS lifecycleGeneration, media.relpath AS mediaRelpath,
               EXISTS (
                 SELECT 1 FROM model_runs
                 WHERE model_runs.manuscript_id = manuscripts.id AND model_runs.status = 'running'
               ) AS running
-       FROM manuscripts LEFT JOIN media ON media.id = manuscripts.media_id
+       FROM manuscripts LEFT JOIN media ON media.id = (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id)
        WHERE manuscripts.id = ?`,
     )
     .get(id) as
@@ -191,7 +188,7 @@ export function previewRecordingDelete(
                 SELECT 1 FROM model_runs
                 WHERE model_runs.manuscript_id = manuscripts.id AND model_runs.status = 'running'
               ) AS running
-       FROM manuscripts WHERE media_id = ?
+       FROM manuscripts WHERE asset_id IN (SELECT id FROM project_assets WHERE media_id=?)
        ORDER BY id`,
     )
     .all(mediaId) as {
@@ -270,7 +267,7 @@ export function deleteRecording(db: SqliteDatabase, mediaId: string): RecordingD
     const linked = db
       .prepare(
         `SELECT id, deleted_at, retain_until, lifecycle_generation
-         FROM manuscripts WHERE media_id = ?`,
+         FROM manuscripts WHERE asset_id IN (SELECT id FROM project_assets WHERE media_id=?)`,
       )
       .all(mediaId) as {
       id: string;
@@ -392,6 +389,7 @@ export function retimeManuscript(
     throw new Error('retime is invalid');
   }
   const write = db.transaction(() => {
+    rejectPendingSourceEdit(db, input.manuscriptId);
     const manuscript = db
       .prepare(
         'SELECT lifecycle_generation AS generation, deleted_at AS deletedAt FROM manuscripts WHERE id = ?',
@@ -473,6 +471,7 @@ export function retimeManuscript(
 
 export function undoRetime(db: SqliteDatabase, undo: RetimeUndo): void {
   const write = db.transaction(() => {
+    rejectPendingSourceEdit(db, undo.manuscriptId);
     const manuscript = db
       .prepare('SELECT lifecycle_generation AS generation FROM manuscripts WHERE id = ?')
       .get(undo.manuscriptId) as { generation: number } | undefined;
@@ -531,6 +530,7 @@ function mapManuscript(row: ManuscriptRow): Manuscript {
   return {
     id: row.id,
     title: readStringMap(row.title_json),
+    assetId: row.asset_id,
     mediaId: row.media_id,
     ...(row.text_origin === 1 ? { textOrigin: true as const } : {}),
     exportTimelineMode: mode === 'document' || mode === 'media' ? mode : null,

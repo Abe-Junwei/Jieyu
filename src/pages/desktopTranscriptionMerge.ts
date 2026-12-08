@@ -1,6 +1,5 @@
 import { featureFlags } from '../ai/config/featureFlags';
 import type { MergeRecordChoice } from '../app/desktopProjectReadPageAccess';
-import type { AssetAllocation } from '../app/desktopProjectReadPageAccess';
 import type { Locale } from '../i18n';
 import type { MergePreviewView } from './DesktopTranscriptionMergeDialog';
 export interface MergeUnit {
@@ -162,11 +161,9 @@ export function mergeWriteInput(
   baseline: string,
   discard: string[],
   textOverrides: { layerId: string; text: string }[],
-  assetAllocations?: AssetAllocation[],
   recordChoices?: MergeRecordChoice[],
 ) {
   return {
-    ...(assetAllocations?.length ? { assetAllocations } : {}),
     ...(recordChoices?.length ? { recordChoices } : {}),
     keepId: open.preview.keepId,
     removeId: open.preview.removeId,

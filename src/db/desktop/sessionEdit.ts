@@ -1,7 +1,13 @@
+import { getManuscript } from './manuscripts';
+import {
+  rejectDisabledSourceEdit,
+  rejectPendingSourceEdit,
+  pendingSourceAlignment,
+} from './sourceAlignmentGuard';
 import { splitRecordFields } from './unitRecordTransforms';
 import { replayLayerChange, type LayerHistoryChange } from './layerHistory';
 import { replayUnitRecord, type UnitRecordUndo } from './unitRecords';
-import { redoAssetAllocationPlan } from './projectAssetAllocation';
+
 import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './projectAssetHistory';
 import { bindAssetHistoryHolds } from './projectAssetReferences';
 import { assetFileOf } from './projectAssets';
@@ -17,6 +23,7 @@ import {
   rememberHistoryFrame,
   moveHistoryFrame,
   dropHistoryFrame,
+  removeFrames,
   clearHistory,
   withHistoryTransaction,
   type HistoryBook as Book,
@@ -25,6 +32,16 @@ import {
 import { redoAutoSegments, undoAutoSegments, type AutoSegmentUndo } from './unitAutoSegment';
 import { undoNext, redoNext, type UnitNextUndo } from './unitNext';
 import { replayAttachMedia, type AttachMediaUndo } from './manuscriptMedia';
+import type { SourceAlignmentCompleteUndo, SourceAlignmentUndo } from './manuscriptSourceAlignment';
+import {
+  redoCompletedSourceAlignment,
+  undoCompletedSourceAlignment,
+} from './sourceAlignmentCompletion';
+import {
+  redoClearUnitSourceRangeReview,
+  undoClearUnitSourceRangeReview,
+  type SourceAlignmentReviewUndo,
+} from './sourceAlignmentRangeReview';
 import { undoUntimedCreate, redoUntimedCreate, type UntimedCreateUndo } from './unitUntimedCreate';
 import { replayReorder, type UnitReorderUndo } from './unitReorder';
 import { replayClearAlignment, type ClearAlignmentUndo } from './unitAlignment';
@@ -123,6 +140,9 @@ export type SessionEdit =
   | { kind: 'createUntimed'; undo: UntimedCreateUndo }
   | { kind: 'reorder'; undo: UnitReorderUndo }
   | { kind: 'attachMedia'; undo: AttachMediaUndo }
+  | { kind: 'sourceAlignment'; undo: SourceAlignmentUndo }
+  | { kind: 'sourceAlignmentComplete'; undo: SourceAlignmentCompleteUndo }
+  | { kind: 'sourceRangeReviewClear'; undo: SourceAlignmentReviewUndo }
   | { kind: 'saveAndNext'; undo: UnitNextUndo };
 
 // Session history is memory-only; a restart drops it after committed SQL has survived.
@@ -158,12 +178,7 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
             ? frame.edit.undo.id === excludingAssetId
               ? []
               : [frame.edit.undo.before, frame.edit.undo.after]
-            : frame.edit.kind === 'split' || frame.edit.kind === 'merge'
-              ? (frame.edit.undo.assetAllocations ?? []).flatMap((item) => [
-                  item.before,
-                  item.after,
-                ])
-              : [];
+            : [];
         for (const value of assets) {
           if (!value) continue;
           const held = assetFileOf(value.asset);
@@ -233,6 +248,9 @@ function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
     case 'assignTime':
     case 'attachMedia':
     case 'detachMedia':
+    case 'sourceAlignment':
+    case 'sourceAlignmentComplete':
+    case 'sourceRangeReviewClear':
       return [];
     default: {
       const unreachable: never = edit;
@@ -299,6 +317,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return edit.undo.removed.flatMap((tree) => tree.audios.map((row) => row.file_id));
     case 'merge':
       return edit.undo.sources.flatMap((side) => side.audios.map((row) => row.file_id));
+    case 'sourceAlignmentComplete':
+      return edit.undo.deletedUnits.flatMap((tree) => tree.audios.map((row) => row.file_id));
     case 'autoSegment':
     case 'clearText':
     case 'text':
@@ -319,6 +339,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
     case 'assignTime':
     case 'attachMedia':
     case 'detachMedia':
+    case 'sourceAlignment':
+    case 'sourceRangeReviewClear':
       return [];
     default: {
       const unreachable: never = edit;
@@ -365,6 +387,9 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'assignTime':
     case 'attachMedia':
     case 'detachMedia':
+    case 'sourceAlignment':
+    case 'sourceAlignmentComplete':
+    case 'sourceRangeReviewClear':
       return edit.undo.manuscriptId;
     case 'retime':
       return edit.undo.manuscriptId;
@@ -379,12 +404,6 @@ export function rememberSessionEdit(sessionId: string, edit: SessionEdit): void 
   if (activeSessionId !== sessionId) return;
   const manuscriptId = manuscriptOf(edit);
   const scopes: HistoryScope[] = [manuscriptScope(manuscriptId)];
-  if (
-    (edit.kind === 'split' || edit.kind === 'merge') &&
-    (edit.undo.assetAllocations?.length ?? 0) > 0
-  ) {
-    scopes.push(...(edit.undo.assetAllocations ?? []).flatMap((item) => item.scopeIds));
-  }
   rememberHistoryFrame(sessionId, edit, scopes, {
     merge: (first, last) =>
       first.kind === 'text' &&
@@ -402,6 +421,34 @@ export function rememberSessionEdit(sessionId: string, edit: SessionEdit): void 
         : null,
   });
   editHistory().lastManuscript.set(sessionId, manuscriptId);
+}
+
+/** Offset saves stay on the begin frame so later text undo is not buried. */
+export function reviseSourceAlignmentFrame(sessionId: string, undo: SourceAlignmentUndo): boolean {
+  if (activeSessionId !== sessionId) return false;
+  let found = false;
+  for (const book of editHistory().books.get(sessionId)?.values() ?? []) {
+    for (const frame of book.undo) {
+      if (frame.edit.kind !== 'sourceAlignment' || frame.edit.undo.id !== undo.id) continue;
+      frame.edit = { kind: 'sourceAlignment', undo };
+      book.revision += 1;
+      found = true;
+    }
+  }
+  return found;
+}
+
+/** Cancel removes only this alignment's pending frames, including ones shared across scopes. */
+export function dropSourceAlignmentFrames(sessionId: string, alignmentId: string): void {
+  if (activeSessionId !== sessionId) return;
+  const ids = new Set<string>();
+  for (const book of readHistory().books.get(sessionId)?.values() ?? []) {
+    for (const frame of [...book.undo, ...book.redo]) {
+      if (frame.edit.kind === 'sourceAlignment' && frame.edit.undo.id === alignmentId)
+        ids.add(frame.frameId);
+    }
+  }
+  removeFrames(sessionId, ids);
 }
 
 export function clearSessionEdit(sessionId?: string): void {
@@ -549,7 +596,14 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'assignTime':
     case 'attachMedia':
     case 'detachMedia':
+    case 'sourceAlignment':
+    case 'sourceRangeReviewClear':
       return;
+    case 'sourceAlignmentComplete': {
+      const current = getManuscript(db, edit.undo.manuscriptId);
+      if (current) edit.undo.lifecycleGeneration = current.lifecycleGeneration;
+      return;
+    }
     case 'retime':
       edit.undo.manuscriptGeneration = generation;
       return;
@@ -560,7 +614,17 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
   }
 }
 
+function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
+  const id = manuscriptOf(edit);
+  rejectDisabledSourceEdit(db, id);
+  if (!pendingSourceAlignment(db, id) || edit.kind === 'sourceAlignment') return;
+  const untimed = edit.kind === 'create' && edit.undo.tree.unit.start_ms === null;
+  if (edit.kind !== 'text' && edit.kind !== 'createUntimed' && !untimed)
+    rejectPendingSourceEdit(db, id);
+}
+
 export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
+  assertAlignmentHistory(db, edit);
   switch (edit.kind) {
     case 'projectAsset':
       replayAssetChange(db, edit.undo, false);
@@ -630,6 +694,14 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
     case 'attachMedia':
       replayAttachMedia(db, edit.undo, false);
       return [];
+    case 'sourceAlignment':
+      throw new Error('source alignment is cancelled, not undone');
+    case 'sourceAlignmentComplete':
+      undoCompletedSourceAlignment(db, edit.undo);
+      return [];
+    case 'sourceRangeReviewClear':
+      undoClearUnitSourceRangeReview(db, edit.undo);
+      return readStoredUnit(db, edit.undo.unitId) ?? [];
     case 'detachMedia':
       undoDetachMedia(db, edit.undo);
       return [];
@@ -644,6 +716,7 @@ export function applyRedo(
   db: SqliteDatabase,
   edit: SessionEdit,
 ): { value: SessionEditResult; edit: SessionEdit } {
+  assertAlignmentHistory(db, edit);
   switch (edit.kind) {
     case 'projectAsset':
       replayAssetChange(db, edit.undo, true);
@@ -771,6 +844,14 @@ export function applyRedo(
     case 'attachMedia':
       replayAttachMedia(db, edit.undo, true);
       return { value: [], edit };
+    case 'sourceAlignment':
+      throw new Error('source alignment is cancelled, not undone');
+    case 'sourceAlignmentComplete':
+      redoCompletedSourceAlignment(db, edit.undo);
+      return { value: [], edit };
+    case 'sourceRangeReviewClear':
+      redoClearUnitSourceRangeReview(db, edit.undo);
+      return { value: readStoredUnit(db, edit.undo.unitId) ?? [], edit };
     case 'detachMedia':
       redoDetachMedia(db, edit.undo);
       return { value: [], edit };
@@ -930,8 +1011,6 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
     assertTransformRecords(db, undo.removed);
     const split = splitUnit(db, {
       unitId: undo.rootId,
-      assetAllocations: redoAssetAllocationPlan(db, undo.assetAllocations ?? []),
-      priorAssetAllocations: undo.assetAllocations ?? [],
       ...(undo.clearedAlignment
         ? { clearAlignment: true, baseline: splitTextPreview(db, undo.rootId).baseline }
         : {}),
@@ -972,8 +1051,6 @@ function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit
     assertTransformRecords(db, undo.sources);
     const merged = mergeUnits(db, {
       unitIds: undo.sources.map((side) => side.unit.id),
-      assetAllocations: redoAssetAllocationPlan(db, undo.assetAllocations ?? []),
-      priorAssetAllocations: undo.assetAllocations ?? [],
       keepId: undo.earlier.unit.id,
       removeId: undo.later.unit.id,
       operationId: undo.operationId,

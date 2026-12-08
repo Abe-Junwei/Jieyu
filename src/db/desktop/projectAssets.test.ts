@@ -302,7 +302,7 @@ it('exports only selected manuscript, unit and retained lexeme asset closure in 
   restored.close();
 });
 
-it('uses all 13 reviewed reverse indexes with 10000 assets and 40000 links', () => {
+it('uses the 11 remaining reverse indexes with 10000 assets and 20000 links plus real oral consumers', () => {
   const f = fixture(),
     file = f.publish();
   const manuscript = f.call<{ id: string }>('manuscripts.create', { title: { und: 'Indexed' } });
@@ -313,16 +313,16 @@ it('uses all 13 reviewed reverse indexes with 10000 assets and 40000 links', () 
     tierType: 'symbolic-association',
     contentType: 'transcription',
   });
-  const unit = f.call<{ id: string }>('units.create', { layerId: layer.id, text: 'test' });
-  const project = f.scope.slice(8),
-    now = new Date().toISOString();
+  f.call<{ id: string }>('units.create', { layerId: layer.id, text: 'test' });
+  const now = new Date().toISOString();
+  f.db
+    .prepare("UPDATE attachment_files SET kind='audio',mime_type='audio/wav' WHERE id=?")
+    .run(file.fileId);
   const asset = f.db.prepare(
     'INSERT INTO project_assets(id,file_id,display_name,created_at,updated_at) VALUES (?,?,?,?,?)',
   );
   const targets = [
-    ['project', project],
     ['manuscript', manuscript.id],
-    ['unit', unit.id],
     ['lexeme', 'one'],
   ] as const;
   const inserts = targets.map(([kind]) =>
@@ -354,7 +354,7 @@ it('uses all 13 reviewed reverse indexes with 10000 assets and 40000 links', () 
       `project_asset_links_${kind}`,
     ]),
     ['SELECT id FROM unit_text_audios WHERE file_id=?', file.fileId, 'unit_text_audios_file'],
-    ['SELECT id FROM manuscripts WHERE media_id=?', 'm', 'manuscripts_media'],
+    ['SELECT id FROM manuscripts WHERE asset_id=?', 'a', 'manuscripts_asset'],
     ['SELECT id FROM sources WHERE media_id=?', 'm', 'sources_media'],
     [
       "SELECT id FROM unit_texts WHERE json_extract(provenance_json,'$.relpath')=?",
@@ -367,7 +367,7 @@ it('uses all 13 reviewed reverse indexes with 10000 assets and 40000 links', () 
       'lexemes_source_relpath',
     ],
   ];
-  expect(queries).toHaveLength(13);
+  expect(queries).toHaveLength(11);
   for (const [sql, value, index] of queries) {
     const plan = (f.db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(value) as { detail: string }[])
       .map((row) => row.detail)
@@ -380,7 +380,7 @@ it('uses all 13 reviewed reverse indexes with 10000 assets and 40000 links', () 
     f.db
       .prepare("SELECT COUNT(*) AS n FROM project_asset_links WHERE asset_id LIKE 'bulk-%'")
       .get(),
-  ).toEqual({ n: 40000 });
+  ).toEqual({ n: 20000 });
   const timings: Record<string, number[]> = { catalog: [], uses: [] };
   for (let run = 0; run < 5; run++) {
     const started = performance.now();
@@ -395,19 +395,22 @@ it('uses all 13 reviewed reverse indexes with 10000 assets and 40000 links', () 
   const insertText = f.db.prepare(
     "INSERT INTO unit_texts(id,unit_id,layer_id,role,body,updated_at) VALUES (?,?,?,'transcription',?,?)",
   );
+  const insertAudio = f.db.prepare(
+    'INSERT INTO unit_text_audios(id,unit_text_id,file_id,position) VALUES (?,?,?,1)',
+  );
   f.db.transaction(() => {
     for (let i = 0; i < 1000; i++) {
       const id = `fanout-unit-${i}`;
       insertUnit.run(id, layer.id, i + 1, now, now);
       insertText.run(`${id}-text`, id, layer.id, `Fanout ${i}`, now);
-      inserts[2]!.run(`fanout-link-${i}`, 'bulk-9999', id, now, now);
+      insertAudio.run(`fanout-audio-${i}`, `${id}-text`, file.fileId);
     }
   })();
   for (let run = 0; run < 5; run++) {
     const started = performance.now();
     const uses = f.call<ReturnType<typeof readAssetUses>>('assets.uses', { assetId: 'bulk-9999' });
     timings.uses!.push(performance.now() - started);
-    expect(uses.entries).toHaveLength(1004);
+    expect(uses.entries).toHaveLength(1002);
     expect(uses.protection.otherAssets).toBe(10000);
   }
   process.stdout.write(`project assets scale timings ms ${JSON.stringify(timings)}\n`);
@@ -457,58 +460,4 @@ it('refuses to undo an import whose file has gained an oral-text consumer', () =
   expect(f.state()).toEqual(before);
   expect(f.list()).toHaveLength(1);
   expect(readFileSync(join(f.dir, file.relpath), 'utf8')).toBe('shared original');
-});
-
-it('blocks split, merge and deletion before linked units gain an explicit allocation plan', () => {
-  const f = fixture();
-  writeFileSync(join(f.dir, 'a.wav'), 'recording');
-  const media = f.call<{ id: string }>('media.create', {
-    relpath: 'a.wav',
-    sha256: 'synthetic',
-    duration: 4,
-  });
-  const manuscript = f.call<{ id: string }>('manuscripts.create', {
-    title: { und: 'Linked units' },
-    mediaId: media.id,
-  });
-  const layer = f.call<{ id: string }>('layers.create', {
-    manuscriptId: manuscript.id,
-    key: 'tx',
-    name: { und: 'Text' },
-    tierType: 'time-aligned',
-    contentType: 'transcription',
-  });
-  const first = f.call<{ id: string }>('units.create', {
-    layerId: layer.id,
-    startMs: 0,
-    endMs: 1000,
-    text: 'first',
-  });
-  const second = f.call<{ id: string }>('units.create', {
-    layerId: layer.id,
-    startMs: 1000,
-    endMs: 2000,
-    text: 'second',
-  });
-  const file = f.publish(),
-    asset = f.db.prepare('SELECT id FROM project_assets WHERE file_id=?').get(file.fileId) as {
-      id: string;
-    },
-    now = new Date().toISOString();
-  f.db
-    .prepare(
-      'INSERT INTO project_asset_links(id,asset_id,unit_id,created_at,updated_at) VALUES (?,?,?,?,?)',
-    )
-    .run('unit-link', asset.id, first.id, now, now);
-  const before = f.db.prepare('SELECT * FROM units ORDER BY id').all();
-  for (const [method, input] of [
-    ['units.split', { unitId: first.id, time: 500, cutIndex: 2, rawInput: 'first' }],
-    ['units.merge', { keepId: first.id, removeId: second.id }],
-    ['units.delete', { unitId: first.id }],
-  ] as const)
-    expect(() => f.call(method, input)).toThrow('unit asset links require allocation');
-  expect(f.db.prepare('SELECT * FROM units ORDER BY id').all()).toEqual(before);
-  expect(
-    f.db.prepare('SELECT unit_id FROM project_asset_links WHERE id=?').get('unit-link'),
-  ).toEqual({ unit_id: first.id });
 });

@@ -1,3 +1,4 @@
+import { rejectPendingLayerEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { descendantIds } from './layerStructure';
@@ -126,6 +127,7 @@ export function previewLayerHosts(
 
 /** Replace the live host links in one transaction. Links to deleted hosts stay as they are. */
 export function setLayerHosts(db: SqliteDatabase, input: LayerHostsSet): LayerLink[] {
+  rejectPendingLayerEdit(db, input.layerId);
   const write = db.transaction(() => {
     const checked = checkHosts(db, input);
     const removed = countRemoved(db, input.layerId, checked.removed);
@@ -191,6 +193,7 @@ export function previewClearLayerHosts(db: SqliteDatabase, layerId: string): Lay
 
 /** Remove live host links and insert the layer among roots. Translation layers stay linked. */
 export function clearLayerHosts(db: SqliteDatabase, input: LayerHostsClear): void {
+  rejectPendingLayerEdit(db, input.layerId);
   const write = db.transaction(() => {
     const layer = loadOpenLayer(db, input.layerId);
     if (layer.tierType !== 'time-aligned' || layer.contentType !== 'transcription') {
@@ -211,6 +214,7 @@ export function clearLayerHosts(db: SqliteDatabase, input: LayerHostsClear): voi
 
 /** Place a layer among the siblings it already has. One transaction, not a series of swaps. */
 export function placeLayer(db: SqliteDatabase, input: LayerPlace): void {
+  rejectPendingLayerEdit(db, input.layerId);
   const write = db.transaction(() => {
     const layer = loadOpenLayer(db, input.layerId);
     if (input.hostLayerId !== undefined) {

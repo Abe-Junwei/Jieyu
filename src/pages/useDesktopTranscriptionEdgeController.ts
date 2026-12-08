@@ -51,13 +51,32 @@ export function useDesktopTranscriptionEdgeController(input: EdgeControllerInput
     () =>
       bindEdgeKeys({
         selectedUnitId: () => live.current.selectedUnitId,
-        edge: () => live.current.boundaryKeys === false ? null : uiRef.current.edge,
+        edge: () => (live.current.boundaryKeys === false ? null : uiRef.current.edge),
         canCycle: () => live.current.boundaryKeys !== false,
-        undo: () => (live.current.beforeStack ?? runImmediately)(() => void actions.runStack('undo')),
-        redo: () => (live.current.beforeStack ?? runImmediately)(() => void actions.runStack('redo')),
+        undo: () => {
+          if (live.current.blockHistoryUndo) return;
+          (live.current.beforeStack ?? runImmediately)(() => void actions.runStack('undo'));
+        },
+        redo: () =>
+          (live.current.beforeStack ?? runImmediately)(() => void actions.runStack('redo')),
         remove: (id) => void actions.askDelete(id),
         cycle: (id) => actions.cycle(id),
         nudge: (selected, delta) => void actions.nudge(selected, delta),
+        manuscriptNudge: (delta, target) => {
+          if (!live.current.sourceGesture && !live.current.timeEditsBlockedReason) return false;
+          // Arrow keys belong to other focused controls; only the page body or the alignment scope moves the manuscript.
+          const element = target instanceof Element ? target : null;
+          if (
+            element &&
+            element !== document.body &&
+            !element.closest('[data-source-alignment-scope]')
+          )
+            return false;
+          if (live.current.sourceGesture) live.current.sourceGesture.nudge(delta);
+          else if (live.current.timeEditsBlockedReason)
+            live.current.notify(live.current.timeEditsBlockedReason);
+          return true;
+        },
       }),
     [actions],
   );

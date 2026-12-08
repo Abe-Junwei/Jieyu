@@ -189,7 +189,10 @@ export interface HistoryRequest {
 }
 export function historyState(sessionId: string, scope: HistoryScope) {
   const book = readHistory().books.get(sessionId)?.get(scope);
-  const describe = ({ edit: _edit, mergeable: _mergeable, ...frame }: HistoryFrame) => frame;
+  const describe = ({ edit, mergeable: _mergeable, ...frame }: HistoryFrame) => ({
+    ...frame,
+    kind: edit.kind,
+  });
   return {
     scopeId: scope,
     revision: book?.revision ?? 0,
@@ -271,4 +274,24 @@ export function clearHistory(sessionId?: string, scopes?: readonly HistoryScope[
     }
     state.lastManuscript.delete(id);
   }
+}
+
+/** A history consumer can require an asset record even when another record owns the same bytes. */
+export function sessionHeldAssetId(assetId: string): boolean {
+  for (const books of readCommittedHistory().books.values())
+    for (const book of books.values())
+      for (const { edit } of [...book.undo, ...book.redo]) {
+        if (
+          edit.kind === 'attachMedia' &&
+          [edit.undo.beforeAssetId, edit.undo.afterAssetId].includes(assetId)
+        )
+          return true;
+        if (edit.kind === 'detachMedia' && edit.undo.assetId === assetId) return true;
+        if (
+          (edit.kind === 'sourceAlignment' || edit.kind === 'sourceAlignmentComplete') &&
+          (edit.undo.originalAssetId === assetId || edit.undo.targetAssetId === assetId)
+        )
+          return true;
+      }
+  return false;
 }

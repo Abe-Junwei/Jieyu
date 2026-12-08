@@ -1,3 +1,4 @@
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { writeRequiredFieldValues } from './customFields';
@@ -99,6 +100,7 @@ interface LayerRow {
 }
 
 export function createLayer(db: SqliteDatabase, input: LayerCreate): Layer {
+  rejectPendingSourceEdit(db, input.manuscriptId);
   if (
     input.tierType === 'time-aligned' &&
     input.contentType === 'transcription' &&

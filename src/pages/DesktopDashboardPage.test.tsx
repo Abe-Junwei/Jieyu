@@ -109,12 +109,16 @@ it('renders truthful types, missing recording and quantity progress from one ove
   await screen.findByRole('heading', { name: 'Synthetic fieldwork' });
   expect(screen.getByRole('tab', { name: 'Project materials' })).toBeEnabled();
   expect(screen.getAllByText('Transcript')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'List' }));
   expect(screen.getByText('No recording attached')).toBeTruthy();
   expect(screen.getByText('take.wav · Recording file missing')).toBeTruthy();
-  expect(
-    screen.getByText('Project overview · 2 transcripts · 1 recordings', { exact: false }),
-  ).toBeTruthy();
-  expect(screen.getAllByText('Transcribed 50% · 1/2 segments filled')).toHaveLength(2);
+  expect(screen.getByText('2 transcripts · 1 recordings', { exact: false })).toBeTruthy();
+  expect(screen.getByText('Known duration under 1 min', { exact: false })).toBeTruthy();
+  expect(screen.getByText('1/2 existing segments have text · 50%')).toBeTruthy();
+  expect(screen.getByText('50% · 1/2')).toHaveAttribute(
+    'title',
+    'Transcribed 50% · 1/2 segments filled',
+  );
   expect(screen.getByText('No segments yet')).toBeTruthy();
 });
 it('searches every title, preserves IME composition, clears with Escape and keeps the same matches in list view', async () => {
@@ -133,9 +137,7 @@ it('searches every title, preserves IME composition, clears with Escape and keep
   fireEvent.click(screen.getByRole('button', { name: 'List' }));
   expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText('Beta')).toBeTruthy();
-  expect(
-    screen.getByText('Project overview · 2 transcripts · 1 recordings', { exact: false }),
-  ).toBeTruthy();
+  expect(screen.getByText('2 transcripts · 1 recordings', { exact: false })).toBeTruthy();
 });
 it('keeps a newer user view choice when a delayed preference read returns', async () => {
   let finish!: (value: { view: 'cards'; available: boolean }) => void;

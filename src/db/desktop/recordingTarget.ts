@@ -1,3 +1,4 @@
+import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { withEditReceipt } from './editReceipts';
@@ -124,6 +125,7 @@ export function planTranscription(
   db: SqliteDatabase,
   input: { unitId: string; audioLayerId: string; targetLayerId: string },
 ): TranscriptionPlan {
+  rejectPendingUnitEdit(db, input.unitId);
   const listed = listTranscriptionTargets(db, input.audioLayerId);
   if (!listed.targets.some((target) => target.id === input.targetLayerId)) {
     throw new Error('transcription target is not allowed');

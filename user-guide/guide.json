@@ -110,7 +110,8 @@
         "transcription-visual-capture",
         "transcription-visual-reading",
         "untimed-text-manuscript",
-        "untimed-alignment-queue"
+        "untimed-alignment-queue",
+        "material-source-selection"
       ],
       "dictKeys": [
         "app.nav.transcription",
@@ -500,7 +501,9 @@
       "state": "boundary",
       "scenarios": [
         "project-assets-library",
-        "project-assets-associations"
+        "project-assets-associations",
+        "material-source-selection",
+        "manuscript-attachments"
       ],
       "dictKeys": [
         "app.workspace.assets",
@@ -510,6 +513,11 @@
         "app.assets.reconnect",
         "app.assets.life.delete",
         "app.assets.life.restore",
+        "app.attachments.menu",
+        "app.attachments.title",
+        "app.attachments.add",
+        "app.attachments.remove",
+        "app.attachments.view",
         "app.assets.deletedAssets",
         "app.center.recycle",
         "app.center.scope",
@@ -934,7 +942,7 @@
       "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
       "testTitle": "1b7 approved recording dialog and mixed alignment queue",
       "sourcePaths": [
-        "src/pages/DesktopRecordingAttachDialog.tsx",
+        "src/pages/DesktopMediaPicker.tsx",
         "src/pages/useDesktopRecordingAttach.tsx",
         "src/pages/DesktopUntimedPendingGroups.tsx",
         "src/pages/DesktopTranscriptionAssignTimeDialog.tsx",
@@ -967,14 +975,38 @@
     {
       "id": "project-assets-associations",
       "testFile": "tests/e2e-desktop/project-asset-associations-ui.spec.ts",
-      "testTitle": "1d2 asset associations UI four targets notes unlink locate and reopen",
+      "testTitle": "asset relation retirement: real recordings split merge undo redo and reopen",
       "sourcePaths": [
-        "src/pages/DesktopAssetAssociations.tsx",
-        "src/pages/DesktopObjectAssets.tsx",
-        "src/pages/DesktopAssetTargetRoute.tsx",
-        "src/pages/DesktopAssetAllocationFields.tsx",
-        "src/db/desktop/projectAssetAllocation.ts",
+        "src/pages/DesktopDashboardPage.tsx",
+        "src/pages/DesktopTranscriptionSplitDialog.tsx",
+        "src/pages/DesktopTranscriptionMergeDialog.tsx",
+        "src/db/desktop/unitSplit.ts",
+        "src/db/desktop/unitMerge.ts",
         "src/db/desktop/projectAssetAssociations.ts"
+      ]
+    },
+    {
+      "id": "material-source-selection",
+      "testFile": "tests/e2e-desktop/material-source-picker.spec.ts",
+      "testTitle": "material source picker: asset identity create cancel and process reopen",
+      "sourcePaths": [
+        "src/pages/DesktopMediaPicker.tsx",
+        "src/styles/pages/desktop-media-picker.css",
+        "src/pages/DesktopAssetChecking.tsx",
+        "src/pages/DesktopManuscriptCreationDialog.tsx",
+        "src/pages/useDesktopManuscriptCreationController.ts",
+        "src/db/desktop/manuscriptSource.ts"
+      ]
+    },
+    {
+      "id": "manuscript-attachments",
+      "testFile": "tests/e2e-desktop/manuscript-attachments.spec.ts",
+      "testTitle": "manuscript attachments: add remove history usage and process readback",
+      "sourcePaths": [
+        "src/pages/DesktopManuscriptAttachments.tsx",
+        "src/pages/DesktopManuscriptAttachmentPicker.tsx",
+        "src/pages/useDesktopManuscriptAttachmentsController.ts",
+        "src/db/desktop/projectAssetContent.ts"
       ]
     }
   ],

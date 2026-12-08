@@ -12,7 +12,7 @@ export function useDesktopAssetTargetsController(
   sessionId: string,
   enabled: boolean,
 ) {
-  const [kind, setKind] = useState<AssetTarget['kind']>('project');
+  const [kind, setKind] = useState<AssetTarget['kind']>('lexeme');
   const [input, setInput] = useState(''),
     [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);

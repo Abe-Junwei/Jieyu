@@ -1,6 +1,9 @@
 import { featureFlags } from '../ai/config/featureFlags';
 import { SettingsWaveformScrollRow } from '../components/settings/SettingsWaveformScrollRow';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, useSyncExternalStore } from 'react';
+import { readOpenProjectSession, subscribeOpenProjectSession } from '../desktop/openProjectSession';
+import { readDesktopProjectHost } from '../desktop/projectReadHost';
+import { DesktopDailyBackupPanel } from './DesktopDailyBackupPanel';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { SettingsAppearanceTab } from '../components/settings/SettingsAppearanceTab';
 import { SettingsLanguageTab } from '../components/settings/SettingsLanguageTab';
@@ -25,16 +28,25 @@ export function DesktopSettingsDialog(props: {
   onFontScaleModeChange: (mode: UiFontScaleMode) => void;
 }) {
   const msg = getSettingsModalMessages(props.locale);
-  const [activeTab, setActiveTab] = useState<'appearance' | 'shortcuts' | 'language' | 'playback'>(
-    'appearance',
-  );
+  const [activeTab, setActiveTab] = useState<
+    'appearance' | 'shortcuts' | 'language' | 'playback' | 'backup'
+  >('appearance');
   const tabId = useId();
+  const projectSession = useSyncExternalStore(subscribeOpenProjectSession, readOpenProjectSession);
+  const host = projectSession === null ? null : readDesktopProjectHost();
+  const backupHost =
+    host?.listDailyBackups && host.restoreDailyBackup
+      ? { list: host.listDailyBackups, restore: host.restoreDailyBackup, host }
+      : null;
   const tabs = [
     { id: 'appearance' as const, label: msg.tabAppearance },
     { id: 'shortcuts' as const, label: msg.tabShortcuts },
     { id: 'language' as const, label: msg.tabLanguage },
     ...(featureFlags.desktopWaveformPlaybackScrollV1Enabled
       ? [{ id: 'playback' as const, label: msg.tabPlayback }]
+      : []),
+    ...(backupHost
+      ? [{ id: 'backup' as const, label: t(props.locale, 'app.desktopRead.backupTab') }]
       : []),
   ];
   const localeOptions = useMemo(
@@ -91,6 +103,18 @@ export function DesktopSettingsDialog(props: {
             activeTab === 'playback' &&
             featureFlags.desktopWaveformPlaybackScrollV1Enabled && (
               <SettingsWaveformScrollRow locale={props.locale} />
+            )}
+          {props.isOpen &&
+            activeTab === 'backup' &&
+            backupHost !== null &&
+            projectSession !== null && (
+              <DesktopDailyBackupPanel
+                sessionId={projectSession}
+                listDailyBackups={backupHost.list}
+                restoreDailyBackup={backupHost.restore}
+                listSourceAlignmentBackups={backupHost.host.listSourceAlignmentBackups}
+                restoreSourceAlignmentBackup={backupHost.host.restoreSourceAlignmentBackup}
+              />
             )}
           {props.isOpen && activeTab === 'language' && (
             <SettingsLanguageTab

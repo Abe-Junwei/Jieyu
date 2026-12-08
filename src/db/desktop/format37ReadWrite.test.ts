@@ -140,8 +140,14 @@ it('refuses duplicate members, missing defaults and mismatched orthographies wit
     )
     .run('point-media', 'point.wav', 'aa', 'point.wav', 1, 't');
   item.db
-    .prepare('UPDATE manuscripts SET media_id=? WHERE id=?')
-    .run('point-media', item.manuscript.id);
+    .prepare(
+      `INSERT INTO project_assets (id,media_id,media_qualification_status,display_name,created_at,updated_at)
+       VALUES ('point-asset','point-media','ready','Point','t','t')`,
+    )
+    .run();
+  item.db
+    .prepare('UPDATE manuscripts SET asset_id=? WHERE id=?')
+    .run('point-asset', item.manuscript.id);
   const point = callDesktopSession(item.sessionId, 'layers.create', {
     ...item.input,
     key: 'point',

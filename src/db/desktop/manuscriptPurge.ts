@@ -117,6 +117,7 @@ export function purgeManuscript(db: SqliteDatabase, id: string): { id: string } 
 }
 
 function removeOwnedRows(db: SqliteDatabase, manuscriptId: string): void {
+  db.prepare('DELETE FROM manuscript_source_alignments WHERE manuscript_id = ?').run(manuscriptId);
   const units = `SELECT units.id FROM units
     JOIN layers ON layers.id = units.layer_id
     WHERE layers.manuscript_id = ?`;

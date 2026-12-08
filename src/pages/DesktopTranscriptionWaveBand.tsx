@@ -41,6 +41,7 @@ export function DesktopTranscriptionWaveBand({
   onWaveMenu,
   scopeKey,
   alignment,
+  outsideAudio,
   headerFolded,
   onToggleHeader,
   tierRef,
@@ -59,6 +60,7 @@ export function DesktopTranscriptionWaveBand({
   onWaveMenu: (menu: WaveMenuState) => void;
   scopeKey: string;
   alignment?: { begin: AlignmentBegin; range: { startMs: number; endMs: number } | null };
+  outsideAudio?: { leadSec: number; tailSec: number; label: string };
 }) {
   const { gain } = useDesktopWavePreferences();
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -86,7 +88,8 @@ export function DesktopTranscriptionWaveBand({
     // Edge/body overlays are portals: native bubbling reaches the stage, React bubbling does not.
     const fit = (event: MouseEvent) => {
       if (!playback.isReady || !(event.target instanceof Element)) return;
-      if (event.target.closest('button, input, .desktop-tx-wave-handle, .desktop-tx-wave-grip')) return;
+      if (event.target.closest('button, input, .desktop-tx-wave-handle, .desktop-tx-wave-grip'))
+        return;
       const time = playback.timeAtClientX(event.clientX);
       if (time === null) return;
       const id = waveMenuUnitAt(units, time, event.target, selection.selectedUnitId);
@@ -151,6 +154,7 @@ export function DesktopTranscriptionWaveBand({
           <div
             ref={setStage}
             className="desktop-tx-wave-stage"
+            data-source-alignment-scope={outsideAudio ? '' : undefined}
             onPointerDown={(event) => {
               const wave = playback.waveformRef.current;
               const zoom = playback.zoomPxPerSec;
@@ -203,6 +207,31 @@ export function DesktopTranscriptionWaveBand({
               className="desktop-tx-wave"
               data-testid="desktop-waveform"
             />
+            {outsideAudio && outsideAudio.leadSec > 0 && playback.scrollLeftPx <= 0 ? (
+              <div
+                className="desktop-tx-outside-audio"
+                data-testid="source-alignment-outside-lead"
+                style={{
+                  left: 0,
+                  // Time before zero has no pixels; pin a capped marker to the left edge instead.
+                  width: Math.min(outsideAudio.leadSec * playback.zoomPxPerSec, 96),
+                }}
+              >
+                {outsideAudio.label}
+              </div>
+            ) : null}
+            {outsideAudio && outsideAudio.tailSec > 0 ? (
+              <div
+                className="desktop-tx-outside-audio"
+                data-testid="source-alignment-outside-tail"
+                style={{
+                  left: playback.duration * playback.zoomPxPerSec - playback.scrollLeftPx,
+                  width: outsideAudio.tailSec * playback.zoomPxPerSec,
+                }}
+              >
+                {outsideAudio.label}
+              </div>
+            ) : null}
             {(playback.spectrumMediaUrl || decoded) &&
               playback.waveformDisplayMode !== 'spectrogram' &&
               playback.isReady &&

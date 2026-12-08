@@ -139,11 +139,10 @@ function fixture(objectKind?: AssetTarget['kind']) {
     get: () => call<AssetSnapshot>('assets.get', { assetId: asset.id }),
   };
 }
-it('creates four target associations, edits notes, unlinks to zero and reads the asset back after reopen', async () => {
+it('keeps dictionary compatibility associations, edits notes, unlinks to zero and reads the asset back after reopen', async () => {
   const f = fixture();
-  for (const kind of ['Project', 'Transcript', 'Segment', 'Lexeme']) {
-    if (kind !== 'Project')
-      fireEvent.click(screen.getByRole('button', { name: 'Associate asset' }));
+  for (const kind of ['Lexeme']) {
+    if (kind !== 'Lexeme') fireEvent.click(screen.getByRole('button', { name: 'Associate asset' }));
     fireEvent.click(await screen.findByRole('button', { name: kind }));
     await waitFor(() =>
       expect(
@@ -160,7 +159,7 @@ it('creates four target associations, edits notes, unlinks to zero and reads the
     fireEvent.click(screen.getByRole('button', { name: 'Create association' }));
     await screen.findByRole('dialog', { name: 'Usage locations' });
   }
-  expect(f.get().links).toHaveLength(5);
+  expect(f.get().links).toHaveLength(2);
   fireEvent.click(screen.getAllByRole('button', { name: 'Edit association' })[0]!);
   const purpose = await screen.findByRole('textbox', { name: 'Purpose note (optional)' });
   fireEvent.change(purpose, { target: { value: 'Revised purpose' } });
@@ -191,8 +190,8 @@ it('creates four target associations, edits notes, unlinks to zero and reads the
 });
 it('holds an uncertain association open and resolves its original receipt without adding a duplicate', async () => {
   const f = fixture();
-  await screen.findByRole('radio');
-  fireEvent.click(screen.getByRole('radio'));
+  await screen.findByRole('radio', { name: 'Target' });
+  fireEvent.click(screen.getByRole('radio', { name: 'Target' }));
   f.setDrop(true);
   fireEvent.click(screen.getByRole('button', { name: 'Create association' }));
   const check = await screen.findByRole('button', { name: 'Check save result' });
@@ -205,7 +204,7 @@ it('holds an uncertain association open and resolves its original receipt withou
 });
 it('keeps a proven unsubmitted association retryable when the conflict refresh also fails', async () => {
   const f = fixture();
-  fireEvent.click(await screen.findByRole('radio'));
+  fireEvent.click(await screen.findByRole('radio', { name: 'Target' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Purpose note (optional)' }), {
     target: { value: 'Retained purpose' },
   });
@@ -221,7 +220,7 @@ it('keeps a proven unsubmitted association retryable when the conflict refresh a
   expect(f.get().links).toHaveLength(2);
 });
 
-it.each(['project', 'manuscript', 'unit', 'lexeme'] as const)(
+it.each(['lexeme'] as const)(
   'selects an existing asset from the %s object picker without copying content',
   async (kind) => {
     const f = fixture(kind);
@@ -245,9 +244,9 @@ it.each(['project', 'manuscript', 'unit', 'lexeme'] as const)(
       saved.links.some(
         (link) =>
           ({
-            project: link.project_id,
+            project: null,
             manuscript: link.manuscript_id,
-            unit: link.unit_id,
+            unit: null,
             lexeme: link.lexeme_id,
           })[kind] === f.target!.target.id,
       ),

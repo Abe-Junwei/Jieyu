@@ -342,3 +342,37 @@ it.each([
     }
   },
 );
+
+it('releases external video and resets position when switching manuscripts sharing one URL', async () => {
+  instances.length = 0;
+  const video = document.createElement('video');
+  const pause = vi.spyOn(video, 'pause').mockImplementation(() => {});
+  const load = vi.spyOn(video, 'load').mockImplementation(() => {});
+  const { result, rerender, unmount } = renderHook(
+    ({ scope }) =>
+      useWaveSurfer({ mediaUrl: 'blob:shared', mediaElement: video, playbackScope: scope }),
+    { initialProps: { scope: 'one' } },
+  );
+  const host = document.createElement('div');
+  document.body.append(host);
+  act(() => {
+    result.current.waveformRef.current = host;
+  });
+  await flushFrames();
+  const first = instances.at(-1)!;
+  first.getCurrentTime.mockReturnValue(12);
+  first.isPlaying.mockReturnValue(true);
+  act(() => first.emit('ready'));
+  video.src = 'blob:shared';
+  rerender({ scope: 'two' });
+  await flushFrames();
+  const second = instances.at(-1)!;
+  act(() => second.emit('ready'));
+  expect(video.hasAttribute('src')).toBe(false);
+  expect(pause).toHaveBeenCalled();
+  expect(load).toHaveBeenCalled();
+  expect(second.setTime).not.toHaveBeenCalled();
+  expect(second.play).not.toHaveBeenCalled();
+  unmount();
+  host.remove();
+});

@@ -166,9 +166,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.mouse.move(rect!.x + 180, rect!.y + 60);
       await page.mouse.wheel(900, 0);
       await expect.poll(() => tier.evaluate((node) => node.scrollLeft)).toBeGreaterThan(100);
-      const firstId = (
+      const firstUnit = (
         await desktopCall<Unit[]>(page, session, 'units.list', { layerId: layers[0]!.id })
-      )[0]!.id;
+      ).find((unit) => unit.text === 'scroll paragraph 0');
+      if (!firstUnit) throw new Error('untimed scroll paragraph missing');
+      const firstId = firstUnit.id;
       const first = page.locator(
         `.desktop-tx-addable-segment:has(.timeline-annotation[data-unit-id="${firstId}"])`,
       );
@@ -198,12 +200,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const unlink = /^(Unlink recording|解除录音关联)$/;
       const paste = /^(Paste text|粘贴文字)$/;
       const reorder = /^(Reorder paragraphs|调整语段顺序)$/;
-      await expect(actions.getByRole('button', { name: change })).toBeVisible();
-      await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
       const manuscripts = page.getByRole('button', { name: /^(Transcripts|转写稿)$/ });
       if (await manuscripts.getAttribute('aria-expanded') === 'false') await manuscripts.click();
+      await page.locator('.desktop-tx-context').getByRole('button', { name: /^Clip/ }).click();
+      await expect(page.locator('.desktop-tx-source').getByRole('button')).toBeVisible();
+      await expect(actions.getByRole('button', { name: change })).toHaveCount(0);
+      await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
       await page.locator('.desktop-tx-context').getByRole('button', { name: /^Take/ }).click();
-      await expect(actions.getByRole('button', { name: change })).toBeVisible();
+      await expect(page.locator('.desktop-tx-source').getByRole('button')).toBeVisible();
+      await expect(actions.getByRole('button', { name: change })).toHaveCount(0);
       await expect(actions.getByRole('button', { name: paste })).toHaveCount(0);
       await expect(actions.getByRole('button', { name: unlink })).toHaveCount(0);
       await expect(page.locator('.desktop-tx-context').getByRole('button', { name: unlink })).toHaveCount(0);
@@ -256,16 +261,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .toBe(true);
       await page.screenshot({ path: test.info().outputPath(`toolbar-text-${locale}.png`) });
       await documentAction(page, attach);
-      const media = await desktopCall<{ id: string }[]>(page, session, 'media.list', {});
-      await page.getByRole('dialog').getByRole('combobox').selectOption(media[0]!.id);
-      await page
-        .getByRole('dialog')
-        .getByRole('button', { name: /^(Attach recording|关联录音)$/ })
+      const mediaPicker = page.getByRole('dialog', {
+        name: /^(Choose transcription media|选择转写媒体)$/,
+      });
+      await mediaPicker.getByRole('radio').first().check();
+      await mediaPicker
+        .getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ })
         .click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(mediaPicker).toHaveCount(0);
       await expect(page.getByTestId('desktop-playback-bar')).toBeVisible();
       await expect(actions.getByRole('button', { name: paste })).toBeVisible();
-      await expect(actions.getByRole('button', { name: change })).toBeVisible();
+      await expect(page.locator('.desktop-tx-source').getByRole('button')).toBeVisible();
+      await expect(actions.getByRole('button', { name: change })).toHaveCount(0);
       await expect(actions.getByRole('button', { name: unlink })).toBeVisible();
       await expect(actions.getByRole('button', { name: /^(Add paragraph|添加句段)$/ })).toBeVisible();
       await expect(actions.getByRole('button', { name: attach })).toHaveCount(0);
@@ -653,50 +660,50 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
         .click();
       await expect(page.locator('.desktop-tx-workspace')).toHaveClass(/is-no-audio/);
-      const row = page.locator(`[data-point-id="${point.id}"]`).first();
+      const row = page
+        .locator('.desktop-tx-retained-points')
+        .locator(`[data-point-id="${point.id}"]`);
       await expect(row).toBeVisible();
-      await row.getByLabel(/^(Time \(milliseconds\)|时间（毫秒）)$/).fill('1700');
-      await row.getByRole('button', { name: 'retained point', exact: true }).click();
-      await row.getByLabel(/^(Point label|点注释文字)$/).fill('changed retained point');
+      await expect(row.getByRole('spinbutton')).toHaveValue('1500');
+      await expect(row.getByRole('button', { name: 'retained point', exact: true })).toBeVisible();
       await documentAction(page, /^(Attach recording|关联录音)$/);
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
-      const media = await desktopCall<{ id: string; filename: string }[]>(
-        page,
-        session,
-        'media.list',
-        {},
+      const mediaPicker = page.getByRole('dialog', {
+        name: /^(Choose transcription media|选择转写媒体)$/,
+      });
+      await mediaPicker
+        .getByRole('radio', { name: /take\.wav/ })
+        .check();
+      await expect(mediaPicker.getByRole('alert')).toContainText(
+        locale === 'en-US' ? 'byte-identical asset' : '内容不同的媒体',
       );
-      await dialog
-        .getByLabel(/^(Choose a project recording|选择项目录音)$/)
-        .selectOption(media.find((item) => item.filename === 'take.wav')!.id);
-      await expect(dialog.getByRole('alert')).toContainText(locale === 'en-US' ? 'exceed' : '超出');
-      await expect(dialog).toContainText(point.id);
       await expect(
-        dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ }),
+        mediaPicker.getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ }),
       ).toBeDisabled();
-      await dialog
+      await mediaPicker
         .getByRole('button', { name: /^(Cancel|取消)$/ })
         .last()
         .click();
       expect(await desktopCall(page, session, 'points.get', { id: point.id })).toMatchObject({
-        timeMs: 1700,
-        label: 'changed retained point',
+        timeMs: 1500,
+        label: 'retained point',
       });
       await documentAction(page, /^(Attach recording|关联录音)$/);
       await stubFolderDialog(app, join(copy, 'clip.wav'));
-      await dialog.getByRole('button', { name: /^(Import recording|导入录音)…?$/ }).click();
-      await expect(dialog.locator('option:checked')).toContainText('clip.wav');
+      await mediaPicker.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      const importDialog = page.getByRole('dialog', {
+        name: /^(Import project asset|导入项目资料)$/,
+      });
+      await importDialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      await expect(mediaPicker.getByRole('radio', { name: /clip\.wav/ })).toBeChecked();
       await expect(
-        dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ }),
-      ).toBeEnabled();
-      await loseReply(app, 'manuscripts.attachMedia');
-      await dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ }).click();
-      await expect(dialog).toHaveCount(0);
-      expect(
-        await desktopCall<{ id: string }[]>(page, session, 'manuscripts.list', {}),
-      ).toHaveLength(manuscripts.length);
-      await expect(page.locator('.desktop-tx-workspace')).not.toHaveClass(/is-no-audio/);
+        mediaPicker.getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ }),
+      ).toBeDisabled();
+      await expect(mediaPicker.getByRole('alert')).toContainText(
+        locale === 'en-US' ? 'byte-identical asset' : '内容不同的媒体',
+      );
+      await mediaPicker.getByRole('button', { name: /^(Cancel|取消)$/ }).last().click();
       await page
         .locator('.desktop-tx-bar')
         .getByRole('button', { name: /^(New transcript|新建转写稿)$/ })
@@ -711,10 +718,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             {},
           ),
         )
-        .toContainEqual(expect.objectContaining({ id: manuscript.id, mediaId: null }));
+        .toContainEqual(
+          expect.objectContaining({ id: manuscript.id, mediaId: manuscript.mediaId }),
+        );
+      await expect(page.locator('.desktop-tx-workspace')).not.toHaveClass(/is-no-audio/);
       expect(await desktopCall(page, session, 'points.get', { id: point.id })).toMatchObject({
-        timeMs: 1700,
-        label: 'changed retained point',
+        timeMs: 1500,
+        label: 'retained point',
       });
       await page.screenshot({ path: test.info().outputPath(`1b7-retained-points-${locale}.png`) });
     });
@@ -1416,20 +1426,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('button', { name: /^(Transcripts|转写稿)$/ }).click();
       await page.getByRole('button', { name: /^Mixed alignment layout/ }).click();
       await documentAction(page, /^(Attach recording|关联录音)$/);
-      const dialog = page.getByRole('dialog');
-      const attach = dialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ });
+      const dialog = page.getByRole('dialog', {
+        name: /^(Choose transcription media|选择转写媒体)$/,
+      });
+      const attach = dialog.getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ });
       await expect(attach).toBeDisabled();
-      const importBox = await dialog
-        .getByRole('button', { name: /^(Import recording|导入录音)…?$/ })
-        .boundingBox();
-      expect(importBox!.width).toBeLessThanOrEqual(180);
       await page.screenshot({
         path: test.info().outputPath(`approved-recording-dialog-${locale}.png`),
       });
-      const media = (
-        await desktopCall<{ id: string; filename: string }[]>(page, session, 'media.list', {})
-      ).find((item) => item.filename === 'clip.wav')!;
-      await dialog.getByLabel(/^(Choose a project recording|选择项目录音)$/).selectOption(media.id);
+      await dialog.getByRole('radio', { name: /clip.wav/ }).check();
       await attach.click();
       await expect(dialog).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
@@ -1784,20 +1789,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(after.map((u) => [u.id, u.startMs, u.endMs])).toEqual(
         before.map((u) => [u.id, u.startMs, u.endMs]),
       );
-      await documentAction(page, /^(Attach recording|关联录音)$/);
-      const attachDialog = page.getByRole('dialog');
-      await attachDialog
-        .getByRole('combobox')
-        .selectOption(
-          (await desktopCall<{ id: string }[]>(page, session, 'media.list', {}))[0]!.id,
-        );
-      await attachDialog.getByRole('button', { name: /^(Attach recording|关联录音)$/ }).click();
-      await expect(attachDialog).toHaveCount(0);
-      await expect(
-        page.getByRole('button', { name: /^(Change recording|更换录音)$/ }),
-      ).toBeVisible();
-      await expect.poll(speakerLaneGap).toBeGreaterThan(20);
-      await checkBadges();
     });
   });
 

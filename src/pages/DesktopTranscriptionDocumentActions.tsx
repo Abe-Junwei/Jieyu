@@ -20,7 +20,7 @@ export function DesktopTranscriptionDocumentActions(props: {
       >
         <JieyuIcon name="FilePlus" className={JIEYU_ICON_INLINE} />
       </IconTipButton>
-      {props.onAttach ? (
+      {props.onAttach && !props.hasAudio ? (
         <IconTipButton
           className="desktop-tx-icon"
           label={t(

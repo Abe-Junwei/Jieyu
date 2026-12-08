@@ -9,7 +9,7 @@ export interface DesktopProjectReadApi {
   listLayerLinks(sessionId: string, manuscriptId: string): Promise<LayerLink[]>;
   listUnits(sessionId: string, layerId: string): Promise<Unit[]>;
   listPoints(sessionId: string, manuscriptId: string): Promise<Point[]>;
-  mediaPlayUrl(sessionId: string, mediaId: string): Promise<string>;
+  mediaPlayUrl(sessionId: string, mediaId: string, manuscriptId?: string): Promise<string>;
 }
 
 export interface DesktopProjectLayerRead extends Layer {
@@ -78,7 +78,7 @@ export async function loadDesktopProjectRead(
   let audioUrl: string | null = null;
   if (includeMedia && selected.mediaId !== null) {
     try {
-      audioUrl = await api.mediaPlayUrl(sessionId, selected.mediaId);
+      audioUrl = await api.mediaPlayUrl(sessionId, selected.mediaId, selected.id);
     } catch (error) {
       // JYT preserves recording references without embedding their media files.
       if (!(error instanceof Error) || !error.message.endsWith('media file is missing'))

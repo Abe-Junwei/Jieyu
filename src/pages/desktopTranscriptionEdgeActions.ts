@@ -108,6 +108,18 @@ export interface EdgeControllerInput {
   onEmptyClick?: () => void;
   /** Whether this unit is marked to skip processing. */
   skipped: (unitId: string) => boolean;
+  /** Whole-manuscript drag while a source alignment is pending. */
+  sourceGesture?: {
+    begin(clientX: number, zoomPxPerSec: number): void;
+    move(clientX: number, zoomPxPerSec: number): void;
+    end(): void;
+    cancel(): void;
+    nudge(deltaMs: number): void;
+  } | null;
+  /** Set for the whole pending alignment, including flag-off recovery. */
+  timeEditsBlockedReason?: string | null;
+  /** The top undo frame is the alignment itself, so ordinary undo must not be sent. */
+  blockHistoryUndo?: boolean;
 }
 
 export interface EdgeUi {
@@ -166,6 +178,71 @@ type MenuEvent = {
 };
 
 /** The edge controller's actions. They read the latest input and UI through refs. */
+function trackSourceGesture(
+  read: () => EdgeControllerInput,
+  event: ReactPointerEvent<HTMLElement>,
+  onClick?: () => void,
+): boolean {
+  const input = read();
+  if (input.timeEditsBlockedReason && !input.sourceGesture) {
+    input.notify(input.timeEditsBlockedReason);
+    return true;
+  }
+  const gesture = input.sourceGesture;
+  if (!gesture) return false;
+  if (event.button !== 0 || event.isPrimary === false) return true;
+  const originX = event.clientX;
+  const id = event.pointerId;
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  let moved = false;
+  gesture.begin(originX, input.zoomPxPerSec);
+  const cancel = () => {
+    listeners.abort();
+    gesture.cancel();
+  };
+  window.addEventListener(
+    'pointermove',
+    (next) => {
+      if (next.pointerId !== id) return;
+      if (Math.abs(next.clientX - originX) >= 3) moved = true;
+      gesture.move(next.clientX, read().zoomPxPerSec);
+    },
+    options,
+  );
+  window.addEventListener(
+    'pointerup',
+    (next) => {
+      if (next.pointerId !== id) return;
+      listeners.abort();
+      if (!moved && onClick) {
+        gesture.cancel();
+        onClick();
+      } else {
+        gesture.move(next.clientX, read().zoomPxPerSec);
+        gesture.end();
+      }
+    },
+    options,
+  );
+  window.addEventListener(
+    'pointercancel',
+    (next) => {
+      if (next.pointerId === id) cancel();
+    },
+    options,
+  );
+  window.addEventListener('blur', cancel, options);
+  window.addEventListener(
+    'keydown',
+    (key) => {
+      if (key.key === 'Escape') cancel();
+    },
+    options,
+  );
+  return true;
+}
+
 export function createEdgeActions(ctx: {
   live: { current: EdgeControllerInput };
   uiRef: { current: EdgeUi };
@@ -237,6 +314,15 @@ export function createEdgeActions(ctx: {
   }
 
   async function nudge(selected: EdgeSelection, delta: number) {
+    const gesture = live.current.sourceGesture;
+    if (gesture) {
+      gesture.nudge(delta);
+      return;
+    }
+    if (live.current.timeEditsBlockedReason) {
+      live.current.notify(live.current.timeEditsBlockedReason);
+      return;
+    }
     const current = call();
     if (!current) return;
     const result = await applyNudge({
@@ -250,6 +336,7 @@ export function createEdgeActions(ctx: {
   }
 
   async function runStack(action: 'undo' | 'redo') {
+    if (action === 'undo' && live.current.blockHistoryUndo) return;
     const current = call();
     if (!current) return;
     const { sessionId, manuscriptId } = live.current;
@@ -432,6 +519,10 @@ export function createEdgeActions(ctx: {
   }
 
   async function flush(edge: TimeEdge) {
+    if (live.current.timeEditsBlockedReason) {
+      live.current.notify(live.current.timeEditsBlockedReason);
+      return;
+    }
     const current = live.current;
     const unit = rowOf(current.selectedUnitId ?? '').find(
       (item) => item.id === current.selectedUnitId,
@@ -513,6 +604,7 @@ export function createEdgeActions(ctx: {
       if (next) setUi((current) => ({ ...current, edge: next }));
     },
     beginDrag(unitId: string, edge: TimeEdge, event: ReactPointerEvent<HTMLElement>) {
+      if (trackSourceGesture(() => live.current, event)) return;
       startEdgeDrag({
         unitId,
         edge,
@@ -539,6 +631,7 @@ export function createEdgeActions(ctx: {
     },
     /** Waveform segment grip: drag the whole segment (children shift too); a plain press selects. */
     beginMove(unitId: string, event: ReactPointerEvent<HTMLElement>, onClick: () => void) {
+      if (trackSourceGesture(() => live.current, event, onClick)) return;
       startMoveDrag({
         unitId,
         event,
@@ -560,6 +653,10 @@ export function createEdgeActions(ctx: {
     },
     /** Lane track: only a press on the empty track itself; `speakerId` is that lane's speaker. */
     beginCreate(event: ReactPointerEvent<HTMLElement>, target?: CreateTarget) {
+      if (live.current.timeEditsBlockedReason) {
+        live.current.notify(live.current.timeEditsBlockedReason);
+        return;
+      }
       if (event.target !== event.currentTarget) return;
       const origin = event.currentTarget;
       create(

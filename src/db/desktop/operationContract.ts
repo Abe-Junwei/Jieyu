@@ -18,7 +18,7 @@ import type {
   UnitRecordUpdate,
   UnitRecordValues,
 } from './unitRecords';
-import type { AssetAllocation, UnitAssetUse } from './projectAssetAllocation';
+
 import type {
   AssetTargetSearch,
   searchAssetTargets,
@@ -27,7 +27,11 @@ import type {
 import type { AssetPurgeResult, previewAssetPurge } from './projectAssetPurge';
 import type { AssetLifecycleEdit, previewAssetDeletion } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
-import type { AssetContentInfo, AssetCatalogItem } from './projectAssetContent';
+import type {
+  AssetContentInfo,
+  AssetCatalogItem,
+  readManuscriptAttachments,
+} from './projectAssetContent';
 import type { previewProjectAsset } from './projectAssetPreviews';
 import type { AssetImport } from './projectAssetImport';
 import type { AssetCandidateView } from './projectAssetCandidates';
@@ -131,6 +135,12 @@ import type {
   RecordingDeletePreview,
   RecordingDeletion,
 } from './manuscripts';
+import type {
+  readSourceAlignment,
+  SourceAlignment,
+  SourceAlignmentBackupResult,
+  SourceAlignmentPreview,
+} from './manuscriptSourceAlignment';
 import type { DeletedMedia, Media, MediaCreate } from './media';
 import type {
   RecordingAttach,
@@ -235,6 +245,11 @@ function spec<U extends UndoPolicy, I, O>(
       };
     },
   };
+}
+
+function mediaAttachIntent(value: unknown): 'sameRecordingVersion' {
+  if (value !== 'sameRecordingVersion') throw new Error('unsupported media attach intent');
+  return value;
 }
 
 function knownKeys(input: Record<string, unknown>, allowed: readonly string[]): void {
@@ -481,7 +496,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     'operationId',
     'title',
     'mode',
-    'mediaId',
+    'assetId',
     'layerName',
     'layerLanguages',
     'defaultLanguageId',
@@ -494,7 +509,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
   ]);
   if (input.mode !== 'text' && input.mode !== 'recording')
     throw new Error('creation media mode is invalid');
-  if (input.mode === 'text' && input.mediaId !== undefined && input.mediaId !== null)
+  if (input.mode === 'text' && input.assetId !== undefined && input.assetId !== null)
     throw new Error('text manuscript cannot have a recording');
   const lists = configuredLanguages(input);
   const base = {
@@ -504,7 +519,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
       : {}),
     title: configuredName(input.title, 'title'),
     mode: input.mode as ConfiguredManuscriptInput['mode'],
-    mediaId: input.mode === 'recording' ? configuredId(input.mediaId, 'mediaId') : null,
+    assetId: input.mode === 'recording' ? configuredId(input.assetId, 'assetId') : null,
   };
   // Manuscripts no longer create a starting layer. Older payloads keep their exact shape so stored receipts still match.
   if (!LEGACY_LAYER_KEYS.some((key) => key in input))
@@ -1495,7 +1510,6 @@ function mergeRecordChoices(raw: unknown): MergeRecordChoice[] {
 
 function unitSplit(input: Record<string, unknown>): {
   recordChoices?: SplitRecordChoice[];
-  assetAllocations?: AssetAllocation[];
   clearAlignment?: boolean;
   childSplitIndex?: number;
   baseline?: string;
@@ -1518,7 +1532,6 @@ function unitSplit(input: Record<string, unknown>): {
     'formalCuts',
     'childSplitIndex',
     'clearAlignment',
-    'assetAllocations',
     'recordChoices',
   ]);
   if (input.rawInput !== undefined && typeof input.rawInput !== 'string') {
@@ -1542,9 +1555,6 @@ function unitSplit(input: Record<string, unknown>): {
     ...(input.recordChoices === undefined
       ? {}
       : { recordChoices: splitRecordChoices(input.recordChoices) }),
-    ...(input.assetAllocations === undefined
-      ? {}
-      : { assetAllocations: inputChecks.checkAssetAllocations(input.assetAllocations) }),
     ...(input.clearAlignment === undefined
       ? {}
       : { clearAlignment: requiredFlag(input.clearAlignment, 'clearAlignment') }),
@@ -1599,7 +1609,6 @@ function unitMergeText(value: unknown, name: string): string {
 
 function unitMerge(input: Record<string, unknown>): {
   recordChoices?: MergeRecordChoice[];
-  assetAllocations?: AssetAllocation[];
   textOverrides?: { layerId: string; text: string }[];
   unitIds?: string[];
   keepId: string;
@@ -1612,6 +1621,20 @@ function unitMerge(input: Record<string, unknown>): {
   keepText?: string;
   removeText?: string;
 } {
+  knownKeys(input, [
+    'recordChoices',
+    'keepId',
+    'removeId',
+    'unitIds',
+    'operationId',
+    'separator',
+    'discardAudioIds',
+    'baseline',
+    'textLayerId',
+    'keepText',
+    'removeText',
+    'textOverrides',
+  ]);
   const textCount = [input.textLayerId, input.keepText, input.removeText].filter(
     (value) => value !== undefined,
   ).length;
@@ -1634,9 +1657,6 @@ function unitMerge(input: Record<string, unknown>): {
     ...(input.recordChoices === undefined
       ? {}
       : { recordChoices: mergeRecordChoices(input.recordChoices) }),
-    ...(input.assetAllocations === undefined
-      ? {}
-      : { assetAllocations: inputChecks.checkAssetAllocations(input.assetAllocations) }),
     ...(textOverrides === undefined ? {} : { textOverrides }),
     ...(input.unitIds === undefined ? {} : { unitIds: stringIds(input.unitIds, 'unitIds') }),
     keepId: requiredString(input.keepId, 'keepId'),
@@ -1891,6 +1911,11 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'clearAlignment',
   'detachMedia',
   'attachMedia',
+  'sourceAlignmentBegin',
+  'sourceAlignmentSave',
+  'sourceAlignmentCancel',
+  'sourceAlignmentComplete',
+  'sourceRangeReviewClear',
   'create',
   'moveEdge',
   'moveSharedBoundary',
@@ -2787,6 +2812,11 @@ export const desktopOperations = {
     'keep',
     inputChecks.checkAssetId,
   ),
+  'assets.manuscriptAttachments': spec<
+    'keep',
+    { manuscriptId: string },
+    ReturnType<typeof readManuscriptAttachments>
+  >('keep', inputChecks.checkManuscriptAttachments),
   'assets.catalog': spec<'keep', { query: string; deleted: boolean }, AssetCatalogItem[]>(
     'keep',
     inputChecks.checkAssetList,
@@ -3323,14 +3353,21 @@ export const desktopOperations = {
     knownKeys(input, ['title', 'operationId']);
     return { title: stringMap(input.title, 'title'), ...editOperationId(input) };
   }),
-  'manuscripts.create': spec<'clear', ManuscriptCreate, Manuscript>('clear', (input) => ({
-    title: stringMap(input.title, 'title'),
-    mediaId:
-      input.mediaId === undefined || input.mediaId === null
-        ? null
-        : requiredString(input.mediaId, 'mediaId'),
-    ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
-  })),
+  'manuscripts.create': spec<'clear', ManuscriptCreate, Manuscript>('clear', (input) => {
+    if ('assetId' in input && 'mediaId' in input) throw new Error('select one transcription asset');
+    return {
+      title: stringMap(input.title, 'title'),
+      ...('assetId' in input
+        ? { assetId: input.assetId === null ? null : requiredString(input.assetId, 'assetId') }
+        : {
+            mediaId:
+              input.mediaId === undefined || input.mediaId === null
+                ? null
+                : requiredString(input.mediaId, 'mediaId'),
+          }),
+      ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
+    };
+  }),
   'manuscripts.list': spec<'keep', Record<string, never>, Manuscript[]>(
     'keep',
     () => ({}) as Record<string, never>,
@@ -3387,25 +3424,40 @@ export const desktopOperations = {
   }),
   'manuscripts.attachMediaPreview': spec<
     'keep',
-    { id: string; mediaId: string },
+    { id: string; assetId: string; intent?: 'sameRecordingVersion' },
     ReturnType<typeof previewAttachMedia>
   >('keep', (input) => {
-    knownKeys(input, ['id', 'mediaId']);
+    knownKeys(input, ['id', 'assetId', 'intent']);
     return {
       id: requiredString(input.id, 'id'),
-      mediaId: requiredString(input.mediaId, 'mediaId'),
+      assetId: requiredString(input.assetId, 'assetId'),
+      ...(input.intent === undefined ? {} : { intent: mediaAttachIntent(input.intent) }),
     };
   }),
   'manuscripts.attachMedia': spec<
     'keep',
-    { id: string; mediaId: string; baseline: string; operationId?: string },
+    {
+      id: string;
+      assetId: string;
+      baseline: string;
+      operationId?: string;
+      intent?: 'sameRecordingVersion';
+      confirmed?: boolean;
+    },
     Manuscript
   >('keep', (input) => {
-    knownKeys(input, ['id', 'mediaId', 'baseline', 'operationId']);
+    knownKeys(input, ['id', 'assetId', 'baseline', 'operationId', 'intent', 'confirmed']);
+    const intent = input.intent === undefined ? undefined : mediaAttachIntent(input.intent);
+    const confirmed =
+      input.confirmed === undefined ? undefined : requiredFlag(input.confirmed, 'confirmed');
+    if (intent === 'sameRecordingVersion' && confirmed !== true)
+      throw new Error('same recording confirmation is required');
     return {
       id: requiredString(input.id, 'id'),
-      mediaId: requiredString(input.mediaId, 'mediaId'),
+      assetId: requiredString(input.assetId, 'assetId'),
       baseline: requiredString(input.baseline, 'baseline'),
+      ...(intent === undefined ? {} : { intent }),
+      ...(confirmed === undefined ? {} : { confirmed }),
       ...editOperationId(input),
     };
   }),
@@ -3421,6 +3473,160 @@ export const desktopOperations = {
     { id: string; baseline?: string; operationId?: string },
     Manuscript
   >('keep', manuscriptDetach),
+  'manuscripts.readSourceAlignment': spec<
+    'keep',
+    { manuscriptId: string },
+    ReturnType<typeof readSourceAlignment>
+  >('keep', (input) => {
+    knownKeys(input, ['manuscriptId']);
+    return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
+  }),
+  'manuscripts.beginSourceAlignment': spec<
+    'keep',
+    { manuscriptId: string; assetId: string; expectedLifecycle: number; operationId: string },
+    SourceAlignment
+  >('keep', (input) => {
+    knownKeys(input, ['manuscriptId', 'assetId', 'expectedLifecycle', 'operationId']);
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      assetId: requiredString(input.assetId, 'assetId'),
+      expectedLifecycle: requiredNumber(input.expectedLifecycle, 'expectedLifecycle'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
+  }),
+  'manuscripts.saveSourceAlignment': spec<
+    'keep',
+    {
+      manuscriptId: string;
+      alignmentId: string;
+      offsetMs: number;
+      expectedRevision: number;
+      operationId: string;
+    },
+    SourceAlignment
+  >('keep', (input) => {
+    knownKeys(input, [
+      'manuscriptId',
+      'alignmentId',
+      'offsetMs',
+      'expectedRevision',
+      'operationId',
+    ]);
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      alignmentId: requiredString(input.alignmentId, 'alignmentId'),
+      offsetMs: requiredNumber(input.offsetMs, 'offsetMs'),
+      expectedRevision: requiredNumber(input.expectedRevision, 'expectedRevision'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
+  }),
+  'manuscripts.cancelSourceAlignment': spec<
+    'keep',
+    { manuscriptId: string; alignmentId: string; expectedRevision: number; operationId: string },
+    Manuscript
+  >('keep', (input) => {
+    knownKeys(input, ['manuscriptId', 'alignmentId', 'expectedRevision', 'operationId']);
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      alignmentId: requiredString(input.alignmentId, 'alignmentId'),
+      expectedRevision: requiredNumber(input.expectedRevision, 'expectedRevision'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
+  }),
+  'manuscripts.previewSourceAlignmentCompletion': spec<
+    'keep',
+    {
+      manuscriptId: string;
+      alignmentId: string;
+      expectedRevision: number;
+      excludedUntimedIds?: string[];
+    },
+    SourceAlignmentPreview
+  >('keep', (input) => {
+    knownKeys(input, ['manuscriptId', 'alignmentId', 'expectedRevision', 'excludedUntimedIds']);
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      alignmentId: requiredString(input.alignmentId, 'alignmentId'),
+      expectedRevision: requiredNumber(input.expectedRevision, 'expectedRevision'),
+      ...(input.excludedUntimedIds !== undefined
+        ? { excludedUntimedIds: viewStrings(input.excludedUntimedIds, 'excludedUntimedIds') }
+        : {}),
+    };
+  }),
+  'manuscripts.completeSourceAlignment': spec<
+    'keep',
+    {
+      manuscriptId: string;
+      alignmentId: string;
+      expectedRevision: number;
+      operationId: string;
+      excludedUntimedIds?: string[];
+      confirmedDigest?: string;
+      backup?: SourceAlignmentBackupResult;
+    },
+    Manuscript & { backup: SourceAlignmentBackupResult }
+  >('keep', (input) => {
+    knownKeys(input, [
+      'manuscriptId',
+      'alignmentId',
+      'expectedRevision',
+      'operationId',
+      'excludedUntimedIds',
+      'confirmedDigest',
+      'backup',
+    ]);
+    let backup: SourceAlignmentBackupResult | undefined;
+    if (input.backup !== undefined) {
+      const rec = objectArg(input.backup);
+      if (rec.state === 'not-required') {
+        knownKeys(rec, ['state']);
+        backup = { state: 'not-required' };
+      } else if (rec.state === 'verified') {
+        knownKeys(rec, ['state', 'operationId', 'previewDigest', 'backupId']);
+        backup = {
+          state: 'verified',
+          operationId: requiredString(rec.operationId, 'backup.operationId'),
+          previewDigest: requiredString(rec.previewDigest, 'backup.previewDigest'),
+          backupId: requiredString(rec.backupId, 'backup.backupId'),
+        };
+      } else if (rec.state === 'waived') {
+        knownKeys(rec, ['state', 'operationId', 'previewDigest', 'attemptId', 'failureDigest']);
+        backup = {
+          state: 'waived',
+          operationId: requiredString(rec.operationId, 'backup.operationId'),
+          previewDigest: requiredString(rec.previewDigest, 'backup.previewDigest'),
+          attemptId: requiredString(rec.attemptId, 'backup.attemptId'),
+          failureDigest: requiredString(rec.failureDigest, 'backup.failureDigest'),
+        };
+      } else {
+        throw new Error('desktop call backup.state is invalid');
+      }
+    }
+    return {
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+      alignmentId: requiredString(input.alignmentId, 'alignmentId'),
+      expectedRevision: requiredNumber(input.expectedRevision, 'expectedRevision'),
+      operationId: requiredString(input.operationId, 'operationId'),
+      ...(input.excludedUntimedIds !== undefined
+        ? { excludedUntimedIds: viewStrings(input.excludedUntimedIds, 'excludedUntimedIds') }
+        : {}),
+      ...(input.confirmedDigest !== undefined
+        ? { confirmedDigest: requiredString(input.confirmedDigest, 'confirmedDigest') }
+        : {}),
+      ...(backup !== undefined ? { backup } : {}),
+    };
+  }),
+  'units.clearSourceRangeReview': spec<
+    'keep',
+    { unitId: string; operationId: string },
+    { unitId: string; cleared: boolean }
+  >('keep', (input) => {
+    knownKeys(input, ['unitId', 'operationId']);
+    return {
+      unitId: requiredString(input.unitId, 'unitId'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
+  }),
   'manuscripts.purge': spec<'clear', { id: string }, { id: string }>('clear', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -3747,7 +3953,6 @@ export const desktopOperations = {
     'keep',
     {
       recordChoices?: SplitRecordChoice[];
-      assetAllocations?: AssetAllocation[];
       clearAlignment?: boolean;
       childSplitIndex?: number;
       baseline?: string;
@@ -3765,7 +3970,6 @@ export const desktopOperations = {
     'keep',
     {
       recordChoices?: MergeRecordChoice[];
-      assetAllocations?: AssetAllocation[];
       textOverrides?: { layerId: string; text: string }[];
       unitIds?: string[];
       keepId: string;
@@ -3785,7 +3989,6 @@ export const desktopOperations = {
     { unitIds?: string[]; keepId: string; removeId: string; discardAudioIds?: string[] },
     {
       recordConflicts?: MergeRecordConflict[];
-      assetUses?: UnitAssetUse[];
       unitIds?: string[];
       keepId: string;
       removeId: string;

@@ -1,3 +1,4 @@
+import { importManuscriptMedia } from './project-flow.fixtures';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -341,7 +342,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.keyboard.press('Escape');
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
+          name: locale === 'zh-CN' ? '新建文稿' : 'New transcript',
           exact: true,
         })
         .click();
@@ -404,7 +405,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await home.click();
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
+          name: locale === 'zh-CN' ? '新建文稿' : 'New transcript',
           exact: true,
         })
         .click();
@@ -413,19 +414,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill('Synthetic audio manuscript');
       await manuscript
         .getByRole('radio', {
-          name: locale === 'zh-CN' ? '导入录音' : 'Import recording',
+          name: locale === 'zh-CN' ? '从本机导入' : 'Import recording',
           exact: true,
         })
         .check();
       const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
       if (!seed) throw new Error('missing recording fixture');
       await stubFolderDialog(app, path.join(seed, 'clip.wav'));
-      await manuscript
-        .getByRole('button', {
-          name: locale === 'zh-CN' ? '选择录音文件…' : 'Choose recording file…',
-          exact: true,
-        })
-        .click();
+      await importManuscriptMedia(page);
       await expect(manuscript.getByText('clip.wav', { exact: true })).toBeVisible();
       await manuscript
         .getByRole('button', {
@@ -507,7 +503,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
       await page
         .getByRole('button', {
-          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
+          name: locale === 'zh-CN' ? '新建文稿' : 'New transcript',
           exact: true,
         })
         .click();
@@ -516,16 +512,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .fill('Reuse recording');
       await manuscript
         .getByRole('radio', {
-          name: locale === 'zh-CN' ? '已有录音' : 'Existing recording',
+          name: locale === 'zh-CN' ? '项目资料' : 'Project assets',
           exact: true,
         })
         .check();
       await manuscript
-        .getByRole('combobox', {
-          name: locale === 'zh-CN' ? '选择录音…' : 'Choose recording…',
-          exact: true,
+        .getByRole('button', {
+          name: locale === 'zh-CN' ? '选择转写媒体' : 'Choose transcription media',
         })
-        .selectOption({ index: 1 });
+        .click();
+      const mediaPicker = page.getByRole('dialog', {
+        name: locale === 'zh-CN' ? '选择转写媒体' : 'Choose transcription media',
+      });
+      await mediaPicker.getByRole('radio', { name: /clip.wav/ }).check();
+      await mediaPicker
+        .getByRole('button', { name: locale === 'zh-CN' ? '使用所选媒体' : 'Use selected media' })
+        .click();
       await manuscript
         .getByRole('button', {
           name: locale === 'zh-CN' ? '创建转写稿' : 'Create transcript',

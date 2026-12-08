@@ -61,22 +61,22 @@ colors:
   state-danger-text: "#B91C1C"
 typography:
   main-h:
-    fontFamily: "Noto Sans, Noto Sans SC, PingFang SC, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans Tibetan, system-ui, sans-serif"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "20px"
     fontWeight: 600
     lineHeight: "28px"
   sub-h:
-    fontFamily: "Noto Sans, Noto Sans SC, PingFang SC, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans Tibetan, system-ui, sans-serif"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "16px"
     fontWeight: 600
     lineHeight: "24px"
   body-reg:
-    fontFamily: "Noto Sans, Noto Sans SC, PingFang SC, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans Tibetan, system-ui, sans-serif"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: "22px"
   meta-tool:
-    fontFamily: "Noto Sans, Noto Sans Mono, ui-monospace, monospace"
+    fontFamily: "system-ui, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: "20px"
@@ -142,7 +142,7 @@ components:
 <!-- impeccable:design-map -->
 Name: 解语 Jieyu Studio
 Colors: action-solid #111111, action-hover #000000, action-active #000000, action-solid-dark #F4F2EC, text-on-action #FFFFFF, text-on-action-dark #0C0C09, theme-accent-solid #111111, theme-accent-hover #3A3A3A, theme-accent-active #000000 (+47 more in the frontmatter)
-Fonts: Noto Sans (main-h, sub-h, body-reg, meta-tool, ipa-display); Noto Sans Mono (code-time)
+Fonts: system-ui (界面); Noto Sans (转写正文、IPA); Noto Sans Mono (code-time)
 Spacing: micro 4px, tight 8px, sm 12px, md 16px, lg 24px, xl 32px, page-sm 40px, page-md 48px, page-lg 64px, rail 52px
 Radius: none 0px, control 4px, menu 8px, dialog 8px
 Map: design/jieyu-paper/

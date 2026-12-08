@@ -107,7 +107,7 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     await page.getByRole('button', { name: '创建项目', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Karang retest', exact: true })).toBeVisible();
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
-    await page.getByRole('button', { name: '新建转写稿', exact: true }).click();
+    await page.getByRole('button', { name: '新建文稿', exact: true }).click();
     // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
     const select = page.getByLabel('默认语言（必选一种）', { exact: true });
     await expect(select).toHaveCSS('appearance', 'base-select');
