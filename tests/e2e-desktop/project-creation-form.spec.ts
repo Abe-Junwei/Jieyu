@@ -353,36 +353,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await manuscript
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Synthetic manuscript');
-      await manuscript
-        .getByLabel(
-          locale === 'zh-CN'
-            ? '起始转写层名称（必填）'
-            : 'Initial transcription layer name (required)',
-        )
-        .fill('Transcription');
-      const manuscriptObjects = manuscript.getByRole('region', { name: labels.object });
-      await manuscriptObjects
-        .getByRole('button', {
-          name: `${locale === 'zh-CN' ? '移除语言' : 'Remove language'} ${labels.english}`,
-          exact: true,
-        })
-        .click();
-      await expect(
-        manuscriptObjects.locator('.creation-language-row').filter({ hasText: labels.english }),
-      ).toHaveCount(0);
-      await manuscriptObjects.getByRole('combobox').fill(labels.query);
-      await manuscriptObjects.getByRole('option', { name: labels.english, exact: true }).click();
-      await expect(
-        manuscriptObjects.locator('.creation-language-row').filter({ hasText: labels.english }),
-      ).toHaveCount(1);
-      const layerLanguages = manuscript.getByRole('region', {
-        name:
-          locale === 'zh-CN'
-            ? '本层语言（必选），正字法（可选）'
-            : 'Layer languages (required), orthographies (optional)',
+      const manuscriptObjects = manuscript.getByRole('group', { name: labels.object });
+      const english = manuscriptObjects.getByRole('checkbox', {
+        name: labels.english,
+        exact: true,
       });
-      await layerLanguages.getByRole('combobox').fill(labels.query);
-      await layerLanguages.getByRole('option', { name: labels.english, exact: true }).click();
+      await english.uncheck();
+      await expect(english).not.toBeChecked();
+      await english.check();
+      await expect(english).toBeChecked();
       await manuscript
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .focus();
@@ -433,13 +412,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await manuscript
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Synthetic audio manuscript');
-      await manuscript
-        .getByLabel(
-          locale === 'zh-CN'
-            ? '起始转写层名称（必填）'
-            : 'Initial transcription layer name (required)',
-        )
-        .fill('Transcription');
       await manuscript
         .getByRole('radio', {
           name: locale === 'zh-CN' ? '从本机导入' : 'Import recording',
@@ -538,13 +510,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await manuscript
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Reuse recording');
-      await manuscript
-        .getByLabel(
-          locale === 'zh-CN'
-            ? '起始转写层名称（必填）'
-            : 'Initial transcription layer name (required)',
-        )
-        .fill('Transcription');
       await manuscript
         .getByRole('radio', {
           name: locale === 'zh-CN' ? '项目资料' : 'Project assets',
@@ -672,8 +637,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             object: '对象语言（至少一种）',
             working: '工作语言（至少一种）',
             language: '英语',
-            dialect: '方言（可选）',
-            vernacular: '土语（可选）',
+            dialect: '方言',
+            vernacular: '土语',
+            varieties: '英语 方言和土语',
             detailsButton: '编辑项目 Language varieties fixture',
             details: '项目信息',
             save: '保存',
@@ -693,8 +659,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             object: 'Object languages (at least one)',
             working: 'Working languages (at least one)',
             language: 'English',
-            dialect: 'Dialects (optional)',
-            vernacular: 'Vernaculars (optional)',
+            dialect: 'Dialects',
+            vernacular: 'Vernaculars',
+            varieties: 'English Dialects and vernaculars',
             detailsButton: 'Edit project Language varieties fixture',
             details: 'Project details',
             save: 'Save',
@@ -723,11 +690,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const form = page.getByRole('dialog', { name: labels.newProject });
       const name = form.getByLabel(labels.name);
       await name.fill('Language varieties fixture');
-      const location = form.locator('output#creation-project-location');
-      await expect(location).toHaveText(labels.locationEmpty);
+      const location = form.locator('#creation-project-location');
+      await expect(location).toHaveValue(labels.locationEmpty);
       await stubFolderDialog(app, parent);
       await form.getByRole('button', { name: labels.choose }).click();
-      await expect(location).toHaveText(parent);
+      await expect(location).toHaveValue(parent);
       const locationBounds = (await form
         .getByRole('button', { name: labels.changeLocation })
         .boundingBox())!;
@@ -790,25 +757,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const picker = objectPicker;
       const items = object.locator('.creation-language-member');
       const firstItem = items.first();
-      const disclosure = firstItem.locator('summary');
+      const toggle = firstItem.getByRole('button', { name: labels.varieties });
       const firstBounds = (await firstItem.boundingBox())!;
       const nextBounds = (await items.nth(1).boundingBox())!;
       expect(nextBounds.y - firstBounds.y - firstBounds.height).toBeCloseTo(16);
       expect((await picker.boundingBox())!.y - nextBounds.y - nextBounds.height).toBeCloseTo(16);
-      await disclosure.focus();
-      await expect(disclosure).toBeFocused();
-      expect((await disclosure.boundingBox())!.width).toBeLessThan(firstBounds.width / 2);
-      const row = (await firstItem.locator('.creation-language-row').boundingBox())!;
-      expect((await disclosure.boundingBox())!.y - row.y - row.height).toBeCloseTo(4);
-      await disclosure.press('Enter');
-      const dialect = firstItem.getByLabel(labels.dialect, { exact: true });
-      const vernacular = firstItem.getByLabel(labels.vernacular, { exact: true });
+      await toggle.focus();
+      await expect(toggle).toBeFocused();
       const left = await object
         .locator('.creation-label')
         .evaluate((node) => node.getBoundingClientRect().left);
-      expect((await dialect.boundingBox())?.x).toBeCloseTo(left + 16);
-      expect((await vernacular.boundingBox())?.x).toBeCloseTo(left + 16);
-      expect((await disclosure.boundingBox())?.x).toBeCloseTo(left + 16);
+      expect(firstBounds.x).toBeCloseTo(left);
+      expect((await toggle.boundingBox())!.x).toBeGreaterThan(left);
+      await toggle.click();
+      const dialect = firstItem.getByLabel(labels.dialect, { exact: true });
+      const vernacular = firstItem.getByLabel(labels.vernacular, { exact: true });
+      expect((await dialect.boundingBox())!.x).toBeGreaterThan(
+        (await firstItem.getByText(labels.dialect, { exact: true }).boundingBox())!.x,
+      );
+      expect((await vernacular.boundingBox())!.x).toBeCloseTo((await dialect.boundingBox())!.x);
       expect(
         (await object.getByRole('combobox', { name: labels.object, exact: true }).boundingBox())?.x,
       ).toBeCloseTo(left);
@@ -816,15 +783,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await dialect.fill(value);
         await dialect.press('Enter');
       }
-      await expect(object.getByText(labels.dialects)).toBeVisible();
+      await expect(firstItem.getByRole('button', { name: labels.remove })).toBeVisible();
       await window.evaluate((win) => win.setContentSize(960, 760));
       await dialect.scrollIntoViewIfNeeded();
       await page.screenshot({
         path: `test-results/project-language-varieties-${locale}.png`,
         animations: 'disabled',
       });
-      await disclosure.click();
-      await working.locator('summary').click();
+      await toggle.click();
+      await expect(object.getByText(labels.dialects)).toBeVisible();
+      await working.getByRole('button', { name: labels.varieties }).click();
       const workingVernacular = working.getByLabel(labels.vernacular, { exact: true });
       await workingVernacular.fill('Local English');
       await workingVernacular.press('Enter');
@@ -852,7 +820,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await expect(reopenedObject.getByText(labels.dialects)).toBeVisible();
       await expect(reopenedWorking.getByText(labels.vernaculars)).toBeVisible();
-      await reopenedObject.locator('summary').first().click();
+      await reopenedObject.getByRole('button', { name: labels.varieties }).click();
+      const pendingDialect = reopenedObject.getByLabel(labels.dialect, { exact: true });
+      const saveDetails = details.getByRole('button', { name: labels.save, exact: true });
+      await pendingDialect.fill('Uncommitted dialect');
+      await saveDetails.click();
+      await expect(details).toBeVisible();
+      await expect(pendingDialect).toBeFocused();
+      await expect(pendingDialect).toHaveValue('Uncommitted dialect');
+      await pendingDialect.fill('');
       await reopenedObject.getByRole('button', { name: labels.remove }).click();
       await details.getByRole('button', { name: labels.save, exact: true }).click();
       await expect(details).toBeHidden();

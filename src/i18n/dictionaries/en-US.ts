@@ -38,7 +38,7 @@ export const enUSDictionary = {
   'app.center.backupCount': '{count} backups',
   'app.center.recycleEmptyFiltered': 'This project has no deleted items',
   'app.center.recycleEmpty': 'The recycle bin is empty',
-  'app.center.recycleEmptyHint': 'Deleted transcripts, recordings and layers appear here.',
+  'app.center.recycleEmptyHint': 'Deleted transcripts and recordings appear here.',
   'app.center.backupEmptyFiltered': 'This project has no backups yet',
   'app.center.backupEmpty': 'No backups yet',
   'app.center.backupEmptyHint': 'Backups appear here after they are created.',
@@ -164,9 +164,9 @@ export const enUSDictionary = {
   'app.assets.audioPreview': 'Audio preview',
   'app.assets.info': 'Asset information',
   'app.assets.qualification.ready': 'Available for transcription',
-  'app.assets.qualification.no-audio': 'No usable audio track',
-  'app.assets.qualification.unsupported-or-damaged': 'Damaged or unsupported file',
-  'app.assets.qualification.unknown-duration': 'Usable duration is unknown',
+  'app.assets.qualification.noAudio': 'No usable audio track',
+  'app.assets.qualification.unsupportedOrDamaged': 'Damaged or unsupported file',
+  'app.assets.qualification.unknownDuration': 'Usable duration is unknown',
   'app.assets.qualification.unavailable': 'Cannot check right now',
   'app.assets.qualification.keep':
     'You can keep this file as a project asset, but cannot use it as transcription media.',
@@ -359,6 +359,10 @@ export const enUSDictionary = {
   'app.center.projectFilter': 'Filter projects',
   'app.center.all': 'All projects',
   'app.center.project': 'Project: {title}',
+  'app.center.layerDefaultConflict':
+    '{name} is already the default transcription layer for this manuscript.',
+  'app.center.layerDefaultKeep': 'Keep current default',
+  'app.center.layerDefaultReplace': 'Make restored layer the default',
   'app.center.restore': 'Restore…',
   'app.center.retained': 'Retained until {date}',
   'app.center.view': 'View',
@@ -390,24 +394,21 @@ export const enUSDictionary = {
   'app.workspace.recycleBin': 'Recycle bin…',
 
   'app.manuscript.name': 'Transcript name (required)',
-  'app.manuscript.layerName': 'Initial transcription layer name (required)',
   'app.manuscript.existing': 'Project assets',
   'app.manuscript.import': 'Import recording',
   'app.manuscript.none': 'No recording',
   'app.manuscript.chooseRecording': 'Choose recording…',
   'app.manuscript.chooseFile': 'Choose recording file…',
-  'app.manuscript.importHint':
-    'Start automatic transcription manually after creation. Cancelling creates no transcript.',
   'app.manuscript.languages': 'Transcript languages (prefilled from project)',
-  'app.manuscript.members': 'Layer languages (required), orthographies (optional)',
+  'app.manuscript.addLanguage': 'Add a project language…',
   'app.manuscript.default': 'Default language (choose one)',
   'app.manuscript.chooseDefault': 'Choose a default language',
-  'app.manuscript.defaultHint':
-    'Unmarked text uses the default language. Languages share one layer.',
   'app.manuscript.required':
-    'Enter transcript and layer names, choose languages, a layer default and a recording if needed.',
+    'Enter a transcript name, choose object and working languages, and a recording if needed.',
   'app.manuscript.failed':
     'Could not create the transcript. Your form is kept. Check the fields and recording before retrying.',
+  'app.manuscript.recordingMissing':
+    'That recording is no longer in the project. Your form is kept, and no transcript was created.',
   'app.manuscript.importFailed':
     'Could not import the recording. Your form is kept; no transcript was created.',
   'app.manuscript.create': 'Create transcript',
@@ -417,6 +418,10 @@ export const enUSDictionary = {
   'app.metadata.selected': '{count} selected · This transcript only',
   'app.metadata.languageHint': 'Languages stay in the transcript draft until it is saved.',
   'app.metadata.name': 'Name (required)',
+  'app.metadata.varietyInUse':
+    'Change or clear each layer’s selection before removing a variety in use.',
+  'app.metadata.varietyRenameImpact': '{from} → {to}',
+  'app.metadata.varietyLayerDeleted': 'In Recently Deleted',
   'app.metadata.save': 'Save',
   'app.metadata.saved': 'Details saved. You can undo this in the current session.',
   'app.metadata.required': 'Enter a name and choose at least one object and working language.',
@@ -424,6 +429,9 @@ export const enUSDictionary = {
     'Could not save. Your draft is kept. Check for languages in use or changed content.',
   'app.metadata.unknown': 'The save result is unconfirmed. Check the result before continuing.',
   'app.metadata.check': 'Check save result',
+  'app.metadata.closeUnconfirmed': 'Close and check later',
+  'app.metadata.unconfirmedHint':
+    'Creation may already have succeeded. Closing only leaves this dialog and does not undo anything already written.',
   'app.metadata.conflict':
     'The content has changed. Your draft is kept. Compare the latest name and languages before editing again.',
   'app.metadata.latest': 'Load latest content',
@@ -532,9 +540,11 @@ export const enUSDictionary = {
   'app.creation.varieties': 'Dialects and vernaculars',
   'app.creation.dialects': 'Dialects',
   'app.creation.vernaculars': 'Vernaculars',
-  'app.creation.varietyInput': 'Search or enter a name…',
+  'app.creation.varietyInput': 'Add a name',
   'app.creation.removeVariety': 'Remove',
   'app.creation.varietyOptional': ' (optional)',
+  'app.creation.commitVarietyBeforeSave':
+    'Add or confirm this name before saving, or clear the input.',
   'app.creation.addVariety': 'Add',
   'app.creation.remove': 'Remove language',
   'app.creation.registerInvalid':
@@ -543,6 +553,8 @@ export const enUSDictionary = {
   'app.creation.checking': 'Check creation result',
   'app.creation.unknown':
     'The creation result is not yet confirmed. Check before trying again. Abandoning only closes this record; it does not delete any files.',
+  'app.creation.unverified':
+    'The original save location can no longer be checked. You can close this dialog and the creation record is kept. Cleaning up files still requires the original folder authorization.',
   'app.creation.unknownTitle': 'Check project creation',
   'app.creation.continue': 'Continue creation',
   'app.creation.abandon': 'Abandon this creation',
@@ -564,6 +576,8 @@ export const enUSDictionary = {
     'A file or folder already exists here. Change the project name or choose another location.',
   'app.creation.invalid':
     'The form could not be submitted. Check the fields or choose the location again.',
+  'app.creation.notDelivered':
+    'The creation request was not delivered, and no project was created. You can edit it and submit again.',
   'app.creation.expired': 'The save-location authorization expired. Choose the location again.',
   'app.creation.locationFailed': 'The save location could not be selected.',
   'app.creation.openFailed':
@@ -894,6 +908,9 @@ export const enUSDictionary = {
   'app.desktopTranscription.speakerCreateNeedsSelection':
     'Select segments before creating and assigning a speaker',
   'app.desktopTranscription.contextSpeakers': 'Speakers',
+  'app.desktopTranscription.interlocutor': 'Interlocutor',
+  'app.desktopTranscription.assignInterlocutor': 'Assign',
+  'app.desktopTranscription.addresseeFreeText': 'Enter text…',
   'app.desktopTranscription.contextEmptyManuscripts': 'No transcripts yet',
   'app.desktopTranscription.contextEmptyLayers': 'No layers yet',
   'app.desktopTranscription.contextEmptySegments': 'No segments yet',
@@ -1031,6 +1048,15 @@ export const enUSDictionary = {
   'app.desktopTranscription.recordingPairExists':
     'This segment source layer already has the corresponding voice transcription or oral translation layer. Use the existing layer.',
   'app.desktopTranscription.layerActionFailed': 'The layer change did not finish',
+  'app.desktopTranscription.layerWorkingLanguageMissing':
+    'This manuscript has no working language, so a translation layer cannot be created.',
+  'app.desktopTranscription.layerObjectLanguageMissing':
+    'This manuscript has no object language, so this layer cannot be created.',
+  'app.desktopTranscription.layerLanguageNotMember':
+    "The default language is not one of this layer's languages.",
+  'app.desktopTranscription.layerLanguageMissing': 'This layer has no language yet.',
+  'app.desktopTranscription.layerCreateConflict':
+    'The recorded result does not match this save, so it is unclear whether the layer was created. Close this dialog and check the manuscript before creating it again.',
   'app.desktopTranscription.layerTextConflict': 'The target layer already has this text',
   'app.desktopTranscription.layerUnitsConflict':
     'The target layer already has an overlapping segment',
@@ -1138,6 +1164,79 @@ export const enUSDictionary = {
   'app.desktopTranscription.notesClose': 'Close',
   'app.desktopTranscription.notesTitle': 'Notes for segment {index}',
   'app.desktopTranscription.batchNotes': 'Add notes to selected segments',
+  'app.desktopTranscription.mergeKeepsRecords': 'Matching segment records will be kept.',
+  'app.desktopTranscription.recordWholeSegment': 'Whole segment',
+  'app.desktopTranscription.unitRecord': 'Segment record',
+  'app.desktopTranscription.saveRecord': 'Save',
+  'app.desktopTranscription.checkRecordSave': 'Check save result',
+  'app.desktopTranscription.recordSaveUnknown':
+    'The save result is unavailable. Check the result before trying again.',
+  'app.desktopTranscription.recordChoose': 'Choose',
+  'app.desktopTranscription.splitRecordBoth': 'Both segments',
+  'app.desktopTranscription.formSetActual': 'Set as actual form',
+  'app.desktopTranscription.formSetTarget': 'Set as target form',
+  'app.desktopTranscription.formComparison': 'Form comparison',
+  'app.desktopTranscription.formReview': 'Review form comparison',
+  'app.desktopTranscription.formChooseRange': 'Select the text to attach this comparison to',
+  'app.desktopTranscription.formInvalidSelection':
+    'Select a nonempty range that does not overlap another comparison.',
+  'app.desktopTranscription.formMissingActual': 'Actual form to be filled in',
+  'app.desktopTranscription.formMissingTarget': 'Target form to be filled in',
+  'app.desktopTranscription.formSelectionChanged':
+    'Text or form comparisons changed. Reopen the segment and select the text again.',
+  'app.desktopTranscription.acceptability': 'Acceptability',
+  'app.desktopTranscription.recordGrammar': 'Grammar mark',
+  'app.desktopTranscription.recordSuspect': 'Questionable',
+  'app.desktopTranscription.recordGrammatical': 'No grammar mark',
+  'app.desktopTranscription.clearAcceptability': 'Clear acceptability mark',
+  'app.desktopTranscription.recordSourceValue': 'Segment {index} · {value}',
+  'app.desktopTranscription.recordNewValue': 'Enter a new value',
+  'app.desktopTranscription.recordClear': 'Clear',
+  'app.desktopTranscription.layerGeneral': 'General',
+  'app.desktopTranscription.layerStructure': 'Structure',
+  'app.desktopTranscription.layerInterop': 'Interchange',
+  'app.desktopTranscription.layerDefaultLanguage': 'Default language',
+  'app.desktopTranscription.layerOrthography': 'Default language orthography',
+  'app.desktopTranscription.layerDialect': 'Dialect',
+  'app.desktopTranscription.layerVernacular': 'Vernacular',
+  'app.desktopTranscription.layerDefaultTranscription': 'Default transcription layer',
+  'app.desktopTranscription.layerModality': 'Modality',
+  'app.desktopTranscription.layerMode.text': 'Text',
+  'app.desktopTranscription.layerMode.audio': 'Audio',
+  'app.desktopTranscription.layerConstraint': 'Time constraint',
+  'app.desktopTranscription.layerTier.timeAligned': 'Independent boundaries',
+  'app.desktopTranscription.layerTier.timeSubdivision': 'Time subdivision',
+  'app.desktopTranscription.layerTier.symbolicSubdivision': 'Symbolic subdivision',
+  'app.desktopTranscription.layerTier.symbolicAssociation': 'Symbolic association',
+  'app.desktopTranscription.layerParent': 'Parent layer',
+  'app.desktopTranscription.layerBridge': 'Orthography bridge',
+  'app.desktopTranscription.layerPreview': 'Preview changes',
+  'app.desktopTranscription.layerPreviewBack': 'Back',
+  'app.desktopTranscription.layerPreviewReady': 'These structure changes can be saved.',
+  'app.desktopTranscription.layerBridgeMismatch':
+    'Change or clear the conversion bridge in Layer properties before changing this orthography.',
+  'app.desktopTranscription.layerPreviewStale':
+    'The layer changed. Review the new values and check your changes again.',
+  'app.desktopTranscription.layerPreviewHostUses': '{texts} text rows · {drafts} drafts',
+  'app.desktopTranscription.splitChooseRecordSide':
+    'Choose left, right, or both for each segment record before splitting.',
+  'app.desktopTranscription.mergeResolveRecords':
+    'Resolve the different segment record values before merging.',
+  'app.desktopTranscription.layerPreviewStructureBlocked':
+    'The current content or layer relationships prevent this structure change.',
+  'app.desktopTranscription.layerPreviewHostsBlocked':
+    'A host still contains text or drafts for this layer. Go back to keep the host, or resolve the affected text and drafts first.',
+  'app.desktopTranscription.splitPreviewStale':
+    'The segment changed. Review the updated preview and choose the assignments again.',
+  'app.desktopTranscription.layerPreviewUses': 'Items related to this layer: {count}',
+  'app.desktopTranscription.layerProperties': 'Layer properties',
+  'app.desktopTranscription.layerSource': 'List source',
+  'app.desktopTranscription.layerVarietyRoleObject': 'Object language',
+  'app.desktopTranscription.layerVarietyRoleWorking': 'Working language',
+  'app.desktopTranscription.layerVarietyEmpty': 'Project language list is empty',
+  'app.desktopTranscription.layerNoDialects': 'No dialects in the project list',
+  'app.desktopTranscription.layerNoVernaculars': 'No vernaculars in the project list',
+  'app.desktopTranscription.layerVarietyUnset': 'Not specified',
   'app.desktopTranscription.saveNote': 'Save note',
   'app.desktopTranscription.notesConfirm': 'Add notes',
   'app.desktopTranscription.noteContent': 'Content',
@@ -1202,7 +1301,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.mergeSeconds': '{seconds} s',
   'app.desktopTranscription.mergeListen': 'Play',
   'app.desktopTranscription.mergeFailed': 'Could not merge',
-  'app.desktopTranscription.mergeStale': 'The text changed, so this merge was not submitted',
+  'app.desktopTranscription.mergeStale':
+    'The segment changed, so the merge was not submitted. Review the updated preview.',
   'app.desktopTranscription.playlist': 'Playlist',
   'app.desktopTranscription.playlistTitle': 'Clip {index}, {remain} left',
   'app.desktopTranscription.splitTooClose': 'The cut is under 10 milliseconds from an edge',

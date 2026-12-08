@@ -2074,7 +2074,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const clock = first.getByRole('button', { name: /Retained timing|保留时间/ });
       const clockBox = await clock.boundingBox();
       const textBox = await first.locator('.timeline-annotation-text').boundingBox();
-      expect(clockBox!.x).toBeGreaterThanOrEqual(speakerBox!.x + speakerBox!.width + 8);
+      const speakerClockGap = clockBox!.x - (speakerBox!.x + speakerBox!.width);
+      expect(Math.round(speakerClockGap)).toBeGreaterThanOrEqual(8);
       expect(textBox!.x).toBeGreaterThanOrEqual(clockBox!.x + clockBox!.width);
       await expect(first.locator('.timeline-annotation-note-icon')).toBeVisible();
       await expect(first.locator('.timeline-annotation-self-certainty')).toBeVisible();

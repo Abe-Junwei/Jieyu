@@ -417,7 +417,7 @@ export interface CreateSourceAlignmentBackupInput {
 }
 
 /**
- * ADR-0172 §4 pre-deletion backup:
+ * ADR-0174 §4 pre-deletion backup:
  * 1. Reuse already published backup for the same (operationId, previewDigest).
  * 2. Check no pending time drafts, snapshot SQLite via db.backup() into .pending-<attemptId>/project/.
  * 3. Async-copy managed file closure and verify sha256/size.

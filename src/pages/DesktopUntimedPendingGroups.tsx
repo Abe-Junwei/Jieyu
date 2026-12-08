@@ -1,3 +1,15 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import {
+  TimelineSegmentPeople,
+  TimelineAcceptabilityMark,
+} from '../components/TimelineSegmentRecordMarks';
+import { TimelineBadges } from '../components/TimelineBadges';
+import { readCardFormSelection } from '../utils/desktopFormTextSelection';
+import {
+  TimelineSegmentForms,
+  TimelineSegmentFormReviews,
+} from '../components/TimelineSegmentForms';
+import type { TranscriptionMetadata } from './desktopTranscriptionMetadataTypes';
 import { DesktopAddParagraphButton } from './DesktopTranscriptionSegmentAdd';
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { t, type Locale } from '../i18n';
@@ -8,8 +20,10 @@ import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaControll
 import type { LayerCardRef, LayerRowLayer } from './DesktopTranscriptionLayerRows';
 
 /** One structural queue per time owner; associated content stays with its host unit. */
-export function DesktopUntimedGroups(props: {
+export function DesktopUntimedPendingGroups(props: {
   locale: Locale;
+  metadata?: TranscriptionMetadata | undefined;
+  speakerName?: ((id: string | null) => string) | undefined;
   disabled?: boolean;
   layerId: string;
   groups: readonly UntimedGroup[];
@@ -61,8 +75,57 @@ export function DesktopUntimedGroups(props: {
       props.onStopEdit?.();
     }
   }
-  function content(card: LayerCardRef, saved: string, label?: string) {
+  function renderBadges(form: ReturnType<TranscriptionMetadata['paint']> | undefined) {
+    return (
+      form && (
+        <>
+          <TimelineSegmentFormReviews
+            ranges={form.formRanges}
+            locale={props.locale}
+            onOpen={form.onOpenForm}
+          />
+          <TimelineBadges
+            locale={props.locale}
+            {...(form.selfCertainty ? { selfCertainty: form.selfCertainty } : {})}
+            noteCount={form.noteCount}
+            onNoteClick={form.onNoteClick}
+            noteClassName="timeline-segment-inline-note"
+            wrapperClassName="timeline-segment-inline-badges"
+          />
+        </>
+      )
+    );
+  }
+  function renderBody(
+    form: ReturnType<TranscriptionMetadata['paint']> | undefined,
+    text: string,
+    fallback: ReactNode,
+  ) {
+    return (
+      <>
+        <TimelineAcceptabilityMark locale={props.locale} mark={form?.grammarMark} />
+        {form?.onOpenForm && form.formRanges?.length ? (
+          <TimelineSegmentForms
+            text={text}
+            ranges={form.formRanges}
+            locale={props.locale}
+            onOpen={form.onOpenForm}
+            embedded
+          />
+        ) : (
+          text || fallback
+        )}
+      </>
+    );
+  }
+  function content(
+    card: LayerCardRef,
+    saved: string,
+    form: ReturnType<TranscriptionMetadata['paint']> | undefined,
+    label?: string,
+  ) {
     const key = textKey(card.layerId, card.unitId);
+    const canMarkForms = form?.onOpenForm;
     const editing = props.editing?.layerId === card.layerId && props.editing.unitId === card.unitId;
     return editing ? (
       <textarea
@@ -83,10 +146,14 @@ export function DesktopUntimedGroups(props: {
       <button
         type="button"
         className="desktop-tx-alignment-content"
+        data-form-body={canMarkForms ? '' : undefined}
         disabled={props.disabled === true}
-        onClick={() => props.onStartEdit?.(card, saved)}
+        onClick={(event) => {
+          if (!canMarkForms || !readCardFormSelection(event.target, event.currentTarget))
+            props.onStartEdit?.(card, saved);
+        }}
       >
-        {saved || t(props.locale, 'app.desktopTranscription.alignmentEmptyText')}
+        {renderBody(form, saved, t(props.locale, 'app.desktopTranscription.alignmentEmptyText'))}
       </button>
     );
   }
@@ -103,6 +170,7 @@ export function DesktopUntimedGroups(props: {
             const related = layer.units.find((item) => item.id === unit.id)!;
             const name = layer.name[props.locale] ?? Object.values(layer.name)[0] ?? layer.id;
             const relatedCard = { layerId: layer.id, unitId: unit.id };
+            const form = props.metadata?.paint(unit.id, layer.id);
             return (
               <div
                 className="desktop-tx-alignment-detail"
@@ -116,7 +184,8 @@ export function DesktopUntimedGroups(props: {
                 <span>{name}</span>
                 {layer.modality === 'audio'
                   ? props.audioTools?.(layer.id, unit.id)
-                  : content(relatedCard, related.text, name)}
+                  : content(relatedCard, related.text, form, name)}
+                {renderBadges(form)}
               </div>
             );
           })}
@@ -134,6 +203,7 @@ export function DesktopUntimedGroups(props: {
         {units.map((unit) => {
           const selected = props.selectedIds.includes(unit.id);
           const card = { layerId: props.layerId, unitId: unit.id };
+          const form = props.metadata?.paint(unit.id, props.layerId);
           const editing =
             props.editing?.layerId === props.layerId && props.editing.unitId === unit.id;
           return (
@@ -148,27 +218,48 @@ export function DesktopUntimedGroups(props: {
                 <span className="desktop-tx-alignment-index">
                   {String(all.findIndex((item) => item.id === unit.id) + 1).padStart(2, '0')}
                 </span>
+                {featureFlags.desktopLayerRecordsEnabled && (
+                  <TimelineSegmentPeople
+                    locale={props.locale}
+                    speaker={props.speakerName?.(unit.speakerId ?? null)}
+                    addressee={form?.addressee}
+                    onOpenRecord={form?.onOpenRecord}
+                  />
+                )}
                 {editing ? (
-                  content(card, unit.text)
+                  content(card, unit.text, form)
                 ) : (
                   <button
                     type="button"
                     className="desktop-tx-alignment-content"
+                    data-form-body={form?.onOpenForm ? '' : undefined}
                     aria-pressed={selected}
                     title={unit.text}
-                    onClick={(event) =>
-                      selected &&
-                      !event.metaKey &&
-                      !event.ctrlKey &&
-                      !event.shiftKey &&
-                      props.selectedIds.length === 1
-                        ? props.onStartEdit?.(card, unit.text)
-                        : props.onPick(unit, event)
-                    }
+                    onClick={(event) => {
+                      if (
+                        form?.onOpenForm &&
+                        readCardFormSelection(event.target, event.currentTarget)
+                      )
+                        return;
+                      if (
+                        selected &&
+                        !event.metaKey &&
+                        !event.ctrlKey &&
+                        !event.shiftKey &&
+                        props.selectedIds.length === 1
+                      )
+                        props.onStartEdit?.(card, unit.text);
+                      else props.onPick(unit, event);
+                    }}
                   >
-                    {unit.text || t(props.locale, 'app.desktopTranscription.untimedLabel')}
+                    {renderBody(
+                      form,
+                      unit.text,
+                      t(props.locale, 'app.desktopTranscription.untimedLabel'),
+                    )}
                   </button>
                 )}
+                {renderBadges(form)}
                 {props.onAdd && selected && props.selectedIds.length === 1 && (
                   <DesktopAddParagraphButton
                     disabled={props.disabled === true}

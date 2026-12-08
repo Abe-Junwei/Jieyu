@@ -1,9 +1,40 @@
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import type Database from 'better-sqlite3';
+import { assertFormRanges, readFormRanges } from './segmentFormRanges';
+
+/** The selected name must exist under the layer's default language and the binding's role. */
+export function assertLayerVarietyReferences(db: InstanceType<typeof Database>): void {
+  const invalid = db
+    .prepare(
+      `
+    SELECT 1 FROM layers l
+    WHERE l.variety_role IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM project_languages member
+      WHERE member.language_id = l.language_id AND member.role = l.variety_role
+        AND (l.dialect IS NULL OR EXISTS (
+          SELECT 1 FROM json_each(member.dialects_json) choice WHERE choice.value = l.dialect
+        ))
+        AND (l.vernacular IS NULL OR EXISTS (
+          SELECT 1 FROM json_each(member.vernaculars_json) choice
+          WHERE choice.value = l.vernacular
+        ))
+    )
+    LIMIT 1
+  `,
+    )
+    .get();
+  if (invalid !== undefined) throw new Error('layer language variety is missing');
+}
 
 /** Public open/package boundary only: private staging databases may still be incomplete. */
 export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>): void {
   assertProjectAssetIntegrity(db);
+  const forms = db
+    .prepare(
+      "SELECT body, form_ranges_json AS ranges FROM unit_texts WHERE form_ranges_json <> '[]'",
+    )
+    .all() as { body: string; ranges: string }[];
+  for (const { body, ranges } of forms) assertFormRanges(body, readFormRanges(ranges));
   const rows = db.prepare('SELECT id,title_json FROM project').all() as {
     id: string;
     title_json: string;
@@ -52,6 +83,7 @@ export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>
       .get() !== undefined
   )
     throw new Error('project language variety names are invalid');
+  assertLayerVarietyReferences(db);
   const manuscripts = db.prepare('SELECT title_json FROM manuscripts').all() as {
     title_json: string;
   }[];

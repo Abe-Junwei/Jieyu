@@ -147,9 +147,10 @@ export function showAssetReminder(db: Sqlite, input: AssetLifecycleEdit): AssetS
         throw new Error('asset is active');
       if (asset.retain_until > plusUtcDays(now, 7)) throw new Error('asset reminder is not due');
       if (asset.reminder_shown_at === null)
-        db.prepare(
-          'UPDATE project_assets SET reminder_shown_at=?,metadata_revision=metadata_revision+1 WHERE id=?',
-        ).run(now, input.assetId);
+        db.prepare('UPDATE project_assets SET reminder_shown_at=? WHERE id=?').run(
+          now,
+          input.assetId,
+        );
       return getProjectAsset(db, input.assetId);
     },
   );

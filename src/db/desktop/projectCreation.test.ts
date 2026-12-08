@@ -62,13 +62,10 @@ function manuscriptRequest(
     title: { und: ' Text ' },
     mode: 'text',
     assetId: null,
-    layerName: { und: 'Transcription' },
-    defaultLanguageId: 'karang',
     objectLanguages: item.created.objectLanguages,
     workingLanguages: item.created.workingLanguages,
     newLanguages: [],
     fieldValues: {},
-    layerFieldValues: {},
   };
 }
 function count(db: ReturnType<typeof openProject>['db'], table: string): number {
@@ -112,7 +109,7 @@ it('reads candidate-37 configured role lists and revisions through the unified o
   expect(summary).toMatchObject({
     kind: 'text',
     metadataRevision: 0,
-    progress: { state: 'known', layerId: made.layer.id, total: 0, percent: null },
+    progress: { state: 'unknown', reason: 'no-transcription-layer' },
   });
   expect(summary.languages?.object.map((entry) => entry.languageId)).toEqual(
     [...request.objectLanguages].reverse().map((entry) => entry.languageId),
@@ -241,7 +238,7 @@ it('requires nonempty names and both roles, rejects duplicate or unresolved choi
   }
 });
 
-it('creates text manuscripts through the registered operation, with one multilingual layer and no invented segments', async () => {
+it('creates text manuscripts through the registered operation, without a layer or invented segments', async () => {
   const item = openConfigured();
   const api = createDesktopClient({
     desktopCall: async (id, method, args) => callDesktopSession(id, method, args),
@@ -250,13 +247,10 @@ it('creates text manuscripts through the registered operation, with one multilin
   const result = await api.createConfiguredManuscript(item.sessionId, input, 'text-create');
   expect(result.mode).toBe('text');
   expect(result.manuscript).toMatchObject({ title: { und: 'Text' }, assetId: null });
-  expect(result.layer).toMatchObject({ languageId: 'karang', contentType: 'transcription' });
+  expect(result).not.toHaveProperty('layer');
   expect(result.metadataRevision).toBe(0);
-  expect(count(item.db, 'layers')).toBe(1);
+  expect(count(item.db, 'layers')).toBe(0);
   expect(count(item.db, 'units')).toBe(0);
-  expect(
-    item.db.prepare('SELECT language_id FROM layer_languages ORDER BY sort_order').all(),
-  ).toEqual(input.objectLanguages.map((row) => ({ language_id: row.languageId })));
   expect(listManuscripts(item.db)).toEqual([
     expect.objectContaining({ id: result.manuscript.id, textOrigin: true }),
   ]);
@@ -294,7 +288,6 @@ it('recovers a lost response through inspection without registering the inline l
   const input = {
     ...manuscriptRequest(item),
     objectLanguages: [{ languageId: 'local-new', orthographyId: null }],
-    defaultLanguageId: 'local-new',
     newLanguages: [
       {
         draftId: 'local-new',
@@ -303,8 +296,8 @@ it('recovers a lost response through inspection without registering the inline l
     ],
   };
   const result = await api.createConfiguredManuscript(item.sessionId, input, 'lost-response');
-  expect(result.layer.languageId).toBe(result.objectLanguages[0]?.languageId);
-  expect(result.layer.languageId).not.toBe('local-new');
+  expect(result.objectLanguages[0]?.languageId).not.toBe('local-new');
+  expect(result).not.toHaveProperty('layer');
   expect(count(item.db, 'languages')).toBe(3);
   expect(count(item.db, 'manuscripts')).toBe(1);
   expect(count(item.db, 'language_catalog_history')).toBe(3);
@@ -354,7 +347,6 @@ it('reuses a registered recording without copying it and rolls back all rows for
       operationId: 'missing',
       assetId: 'missing',
       objectLanguages: [{ languageId: 'new-failure' }],
-      defaultLanguageId: 'new-failure',
       newLanguages: [
         {
           draftId: 'new-failure',
@@ -365,10 +357,10 @@ it('reuses a registered recording without copying it and rolls back all rows for
   ).toThrow('transcription asset is unavailable');
   expect(count(item.db, 'languages')).toBe(2);
   expect(count(item.db, 'manuscripts')).toBe(1);
-  expect(count(item.db, 'layers')).toBe(1);
+  expect(count(item.db, 'layers')).toBe(0);
 });
 
-it('validates orthography ownership per role and keeps the layer copy independent of project and working choices', () => {
+it('validates orthography ownership per role and keeps the manuscript copy independent of the project', () => {
   const item = openConfigured();
   const first = createOrthography(item.db, {
     languageId: 'karang',
@@ -393,7 +385,9 @@ it('validates orthography ownership per role and keeps the layer copy independen
     'manuscripts.createConfigured',
     input,
   ) as ConfiguredManuscriptResult;
-  expect(result.layer.orthographyId).toBe(first.id);
+  expect(
+    item.db.prepare("SELECT orthography_id FROM manuscript_languages WHERE role='object'").get(),
+  ).toEqual({ orthography_id: first.id });
   expect(result.workingLanguages[0]?.orthographyId).toBe(second.id);
   expect(
     item.db
@@ -414,31 +408,27 @@ it('validates orthography ownership per role and keeps the layer copy independen
   expect(count(item.db, 'manuscripts')).toBe(1);
 });
 
-it('rolls back new catalog and manuscript rows when layer or receipt persistence fails', () => {
+it('rolls back new catalog and manuscript rows when receipt persistence fails', () => {
   const item = openConfigured();
   const input = {
     ...manuscriptRequest(item),
     objectLanguages: [{ languageId: 'new-language', orthographyId: null }],
-    defaultLanguageId: 'new-language',
     newLanguages: [
       { draftId: 'new-language', definition: { name: { und: 'New' }, sourceType: 'user-custom' } },
     ],
     operationId: 'failure',
   };
-  for (const table of ['layers', 'edit_receipts']) {
-    item.db.exec(
-      `CREATE TRIGGER fail_write BEFORE INSERT ON ${table} BEGIN SELECT RAISE(ABORT,'write failed'); END;`,
-    );
-    expect(() => callDesktopSession(item.sessionId, 'manuscripts.createConfigured', input)).toThrow(
-      'write failed',
-    );
-    expect(count(item.db, 'manuscripts')).toBe(0);
-    expect(count(item.db, 'manuscript_languages')).toBe(0);
-    expect(count(item.db, 'layers')).toBe(0);
-    expect(count(item.db, 'languages')).toBe(2);
-    expect(count(item.db, 'edit_receipts')).toBe(1);
-    item.db.exec('DROP TRIGGER fail_write');
-  }
+  item.db.exec(
+    `CREATE TRIGGER fail_write BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'write failed'); END;`,
+  );
+  expect(() => callDesktopSession(item.sessionId, 'manuscripts.createConfigured', input)).toThrow(
+    'write failed',
+  );
+  expect(count(item.db, 'manuscripts')).toBe(0);
+  expect(count(item.db, 'manuscript_languages')).toBe(0);
+  expect(count(item.db, 'layers')).toBe(0);
+  expect(count(item.db, 'languages')).toBe(2);
+  expect(count(item.db, 'edit_receipts')).toBe(1);
 });
 
 it('rejects invalid default/mode/name/missing operation id and does not leak a draft into the project', () => {
@@ -477,7 +467,6 @@ it('rejects two draft identities resolving to the same catalog language instead 
       { languageId: 'a', orthographyId: null },
       { languageId: 'b', orthographyId: null },
     ],
-    defaultLanguageId: 'a',
     newLanguages: ['a', 'b'].map((draftId) => ({
       draftId,
       definition: { name: { und: 'English' }, sourceType: 'built-in-reviewed', iso6393: 'eng' },
@@ -496,7 +485,6 @@ it('keeps same-name code-less registrations distinct through manuscript and laye
   const input = {
     ...manuscriptRequest(item),
     objectLanguages: ['x', 'y'].map((languageId) => ({ languageId, orthographyId: null })),
-    defaultLanguageId: 'x',
     newLanguages: ['x', 'y'].map((draftId) => ({
       draftId,
       definition: { name: { und: 'Same name' }, sourceType: 'user-custom' },
@@ -509,7 +497,7 @@ it('keeps same-name code-less registrations distinct through manuscript and laye
     input,
   ) as ConfiguredManuscriptResult;
   expect(result.objectLanguages.map((row) => row.languageId)).toEqual(['x', 'y']);
-  expect(result.layer.languageId).toBe('x');
+  expect(count(item.db, 'layers')).toBe(0);
   expect(count(item.db, 'languages')).toBe(4);
 });
 
@@ -592,11 +580,14 @@ it('rolls back all creation rows when a new orthography belongs to another selec
     expect(count(item.db, table)).toBe(0);
 });
 
-it('creates an explicit starting-layer subset with its own orthography and rejects defaults outside that subset', () => {
+it('still accepts and validates legacy starting-layer payloads without creating a layer with its own orthography and rejects defaults outside that subset', () => {
   const item = openConfigured();
   const input = {
     ...manuscriptRequest(item),
     operationId: 'subset',
+    layerName: { und: 'Transcription' },
+    defaultLanguageId: 'karang',
+    layerFieldValues: {},
     layerLanguages: [{ languageId: 'karang', orthographyId: 'spelling' }],
     newOrthographies: [
       {
@@ -615,16 +606,10 @@ it('creates an explicit starting-layer subset with its own orthography and rejec
     'manuscripts.createConfigured',
     input,
   ) as ConfiguredManuscriptResult;
-  const members = item.db
-    .prepare('SELECT language_id,orthography_id FROM layer_languages WHERE layer_id=?')
-    .all(created.layer.id) as { language_id: string; orthography_id: string }[];
-  expect(members).toHaveLength(1);
-  expect(members[0]!.language_id).toBe('karang');
-  expect(
-    item.db
-      .prepare('SELECT name_json FROM orthographies WHERE id=?')
-      .get(members[0]!.orthography_id),
-  ).toEqual({ name_json: '{"und":"Layer spelling"}' });
+  expect(count(item.db, 'layers')).toBe(0);
+  expect(item.db.prepare('SELECT language_id,name_json FROM orthographies').all()).toEqual([
+    { language_id: 'karang', name_json: '{"und":"Layer spelling"}' },
+  ]);
   expect(created.objectLanguages).toHaveLength(2);
   const before = count(item.db, 'manuscripts');
   expect(() =>

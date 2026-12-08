@@ -296,7 +296,7 @@ export function detachAnalysisAssociations(
   detachAnalysisNotes(db, unitId, targetIds, now);
 }
 
-export function nodeIdsOf(graph: AnalysisGraphPayload | null): string[] {
+export function analysisGraphNodeIds(graph: AnalysisGraphPayload | null): string[] {
   return graph === null ? [] : graph.nodes.map((node) => node.id);
 }
 

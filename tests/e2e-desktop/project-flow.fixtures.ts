@@ -226,13 +226,7 @@ export async function openWaveformZoom(page: Page) {
 }
 
 export async function prepareManuscriptForm(page: Page) {
-  const dialog = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
-  await dialog
-    .getByLabel(/^(Initial transcription layer name \(required\)|起始转写层名称（必填）)$/)
-    .fill('Transcription');
-  const defaults = dialog.getByLabel(/^(Default language \(choose one\)|默认语言（必选一种）)$/);
-  if ((await defaults.count()) && (await defaults.inputValue()) === '')
-    await defaults.selectOption({ index: 1 });
+  await expect(page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ })).toBeVisible();
 }
 
 export async function expandContextPane(page: Page) {
@@ -240,6 +234,33 @@ export async function expandContextPane(page: Page) {
   await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+async function expandInterlocutorMenu(page: Page, name: RegExp, depth: number) {
+  const item = page.getByRole('menuitem', { name });
+  await item.press('ArrowRight');
+  await expect(item).toHaveAttribute('aria-expanded', 'true', { timeout: 5_000 });
+  await expect(
+    page
+      .getByRole('menu')
+      .nth(depth + 1)
+      .locator('button:not(:disabled)')
+      .first(),
+  ).toBeFocused({ timeout: 5_000 });
+}
+
+export async function openInterlocutorRole(page: Page, role: 'speaker' | 'addressee') {
+  await expandInterlocutorMenu(page, /^(Interlocutor|会话人)$/, 0);
+  await expandInterlocutorMenu(
+    page,
+    role === 'speaker' ? /^(Speaker|说话人)$/ : /^(Addressee|受话人)$/,
+    1,
+  );
+}
+
+export async function openInterlocutorAssignment(page: Page, role: 'speaker' | 'addressee') {
+  await openInterlocutorRole(page, role);
+  await expandInterlocutorMenu(page, /^(Assign|指派)$/, 2);
 }
 
 export async function openLayerHeaderMenu(page: Page, name?: RegExp) {

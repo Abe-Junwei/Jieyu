@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { RecentProject } from '../desktop/skeleton/recentProjects';
-import { readOpenProjectSession } from '../desktop/openProjectSession';
+import { readOpenProjectSession, retargetOpenedProject } from '../desktop/openProjectSession';
 import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale, type DictKey } from '../i18n';
 
@@ -175,6 +175,12 @@ export function useDesktopRecentProjectsController(
         const result = await host.relocateRecentProject(entry.projectId, entry.absolutePath);
         if (!isCurrent() || result.status === 'cancelled') return;
         if (result.status !== 'ok') throw new Error('unavailable');
+        const moved = result.entries.find(
+          (row) =>
+            row.projectId === entry.projectId &&
+            !entries.some((old) => old.absolutePath === row.absolutePath),
+        );
+        if (moved) retargetOpenedProject(entry.absolutePath, moved.absolutePath);
         setEntries(result.entries);
         setFailures((previous) => {
           const next = { ...previous };

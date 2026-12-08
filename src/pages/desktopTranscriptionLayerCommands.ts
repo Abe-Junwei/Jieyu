@@ -1,10 +1,11 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import { preferredMenuHost } from './desktopTranscriptionMenuContext';
 import { t, tf, type Locale } from '../i18n';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 import type { LayerMenuReasonKey } from './useDesktopTranscriptionLayerDragController';
 
 export type LayerCommandId =
-  'up' | 'down' | 'rename' | 'attach' | 'return' | 'hosts' | 'migrate' | 'delete';
+  'up' | 'down' | 'rename' | 'attach' | 'return' | 'hosts' | 'migrate' | 'delete' | 'metadata';
 
 export interface LayerCommandItem {
   id: LayerCommandId;
@@ -111,6 +112,14 @@ export function layerCommandItems(input: {
         : {}),
     },
     { id: 'rename', label: t(input.locale, 'app.desktopTranscription.layerRename') },
+    ...(featureFlags.desktopLayerRecordsEnabled
+      ? [
+          {
+            id: 'metadata' as const,
+            label: t(input.locale, 'app.desktopTranscription.layerProperties'),
+          },
+        ]
+      : []),
   ];
   if (input.drag !== undefined) {
     const reason = input.drag.attachReason(layer.id);
@@ -247,4 +256,65 @@ export function orthographyDeletionBlocked(
       layer.modality !== 'audio' &&
       links.some((link) => link.layerId === layer.id && link.hostLayerId === layerId),
   );
+}
+
+export interface HostsInput {
+  layerId: string;
+  hostLayerIds: string[];
+  preferredHostLayerId: string;
+  linkType: 'direct' | 'free' | 'literal' | 'pedagogical';
+}
+
+export interface HostsPreview {
+  layerId: string;
+  removed: Array<{ hostLayerId: string; texts: number; drafts: number }>;
+  blocked: boolean;
+}
+
+export function layerErrorText(locale: Parameters<typeof t>[0], message: string): string {
+  if (message.includes('layer working language is missing'))
+    return t(locale, 'app.desktopTranscription.layerWorkingLanguageMissing');
+  if (message.includes('layer object language is missing'))
+    return t(locale, 'app.desktopTranscription.layerObjectLanguageMissing');
+  if (message.includes('default language is not a layer member'))
+    return t(locale, 'app.desktopTranscription.layerLanguageNotMember');
+  if (message.includes('layer language is missing'))
+    return t(locale, 'app.desktopTranscription.layerLanguageMissing');
+  if (message.includes('recording pair already exists'))
+    return t(locale, 'app.desktopTranscription.recordingPairExists');
+  if (message.includes('layer bridge does not match its orthography'))
+    return t(locale, 'app.desktopTranscription.layerBridgeMismatch');
+  if (message.includes('layer has orthography dependents'))
+    return t(locale, 'app.desktopTranscription.orthographyDeleteBlocked');
+  if (message.includes('orthography layer requires one host'))
+    return t(locale, 'app.desktopTranscription.layerHostsRefused');
+  if (message.includes('layer text conflicts')) {
+    return t(locale, 'app.desktopTranscription.layerTextConflict');
+  }
+  if (message.includes('layer units conflict')) {
+    return t(locale, 'app.desktopTranscription.layerUnitsConflict');
+  }
+  if (message.includes('layer host still has texts')) {
+    return t(locale, 'app.desktopTranscription.layerHostsBlocked');
+  }
+  if (message.includes('unit text stays on its layer')) {
+    return t(locale, 'app.desktopTranscription.layerTextStays');
+  }
+  if (message.includes('layer is already first'))
+    return t(locale, 'app.desktopTranscription.layerMoveFirst');
+  if (message.includes('layer is already last'))
+    return t(locale, 'app.desktopTranscription.layerMoveLast');
+  if (message.includes('layer cannot leave its host')) {
+    return t(locale, 'app.desktopTranscription.layerHostsRefused');
+  }
+  if (message.includes('layer host would form a cycle')) {
+    return t(locale, 'app.desktopTranscription.layerHostsCycle');
+  }
+  if (
+    message.includes('layer cannot change hosts') ||
+    message.includes('layer host is not a transcription layer')
+  ) {
+    return t(locale, 'app.desktopTranscription.layerHostsRefused');
+  }
+  return t(locale, 'app.desktopTranscription.layerActionFailed');
 }

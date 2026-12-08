@@ -199,6 +199,7 @@ describe('layer drag controller', () => {
     expect(desktopCall).toHaveBeenCalledWith('session', 'layers.clearHosts', {
       layerId: 'child',
       sortOrder: 0,
+      operationId: expect.stringMatching(/^[0-9a-f-]{36}$/i),
     });
     expect(onLayerMoved).toHaveBeenCalledWith('child', []);
   });
@@ -407,6 +408,7 @@ describe('layer drag controller', () => {
     expect(desktopCall).toHaveBeenCalledWith('session', 'layers.clearHosts', {
       layerId: 'child',
       sortOrder: 0,
+      operationId: expect.stringMatching(/^[0-9a-f-]{36}$/i),
     });
   });
 });

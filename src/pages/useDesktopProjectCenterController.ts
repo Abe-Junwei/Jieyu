@@ -1,3 +1,4 @@
+import type { LayerDefaultRestore } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type {
@@ -7,7 +8,11 @@ import type {
   ProjectCenterRequest,
 } from '../desktop/projectCenterTypes';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
-import { readOpenProjectSession, rememberOpenedProject } from '../desktop/openProjectSession';
+import {
+  readOpenProjectSession,
+  trackOpenedProjectSession,
+  retargetOpenedProject,
+} from '../desktop/openProjectSession';
 
 export function useDesktopProjectCenterController(
   host: DesktopReadHost,
@@ -50,7 +55,7 @@ export function useDesktopProjectCenterController(
         if (result.status === 'opened') {
           const source = snapshot?.projects.find((p) => p.key === snapshot.lastRestore?.projectKey);
           if (copy && source)
-            rememberOpenedProject({
+            trackOpenedProjectSession({
               projectId: source.projectId,
               absolutePath: copy.folder,
               displayTitle: source.title,
@@ -69,6 +74,8 @@ export function useDesktopProjectCenterController(
         if (result.status === 'restored') setCopy(result);
         if (result.status === 'done' && input.action === 'restore-item')
           setRestoredItem(confirm?.item ?? null);
+        if (result.status === 'done' && result.relocatedFrom && result.relocatedTo)
+          retargetOpenedProject(result.relocatedFrom, result.relocatedTo);
         if (result.status === 'done' && result.affectedSessionId)
           await emitDesktopDomainEvent({
             type: 'project.contentsChanged',
@@ -127,7 +134,7 @@ export function useDesktopProjectCenterController(
     },
     copy,
     reload: () => void run(),
-    restore: () => {
+    restore: (defaultConflict?: LayerDefaultRestore) => {
       if (confirm)
         void run(
           confirm.item.kind === 'backup'
@@ -141,6 +148,7 @@ export function useDesktopProjectCenterController(
                 projectKey: confirm.project.key,
                 kind: confirm.item.kind,
                 id: confirm.item.id,
+                ...(defaultConflict ? { defaultConflict } : {}),
               },
         );
     },

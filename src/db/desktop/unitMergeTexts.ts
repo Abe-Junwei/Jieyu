@@ -4,11 +4,12 @@ import { queueUnreferencedAttachment } from './attachments';
 import { audiosOfText, insertTextAudio } from './unitTextAudios';
 import type { RemovedUnit } from './unitSpan';
 import type { UnitMergeInput } from './unitMerge';
+import { combineFormRanges, readFormRanges, writeFormRanges } from './segmentFormRanges';
 import { TEXT_AUDIO_CAP } from '../../utils/textAudioCap';
 type SqliteDatabase = InstanceType<typeof Database>;
 type Side = RemovedUnit;
 type TextRow = RemovedUnit['texts'][number];
-export interface TextDraftRow {
+export interface UnitMergeTextDraftRow {
   unit_id: string;
   layer_id: string;
   raw_input: string;
@@ -25,6 +26,7 @@ interface PlannedText {
   role: string;
   body: string;
   provenance: string | null;
+  formRangesJson: string;
   clips: { id: string; unit_text_id: string; file_id: string; position: number }[];
   dropIds: string[];
 }
@@ -68,7 +70,7 @@ interface EditorText {
 export function textPlan(
   db: SqliteDatabase,
   sources: readonly Side[],
-  drafts: TextDraftRow[],
+  drafts: UnitMergeTextDraftRow[],
   separator: string,
   discardAudioIds: string[],
   editor: EditorText | undefined,
@@ -113,7 +115,11 @@ export function textPlan(
         row !== undefined &&
         (sourceClips[index]!.length > 0 ||
           noteCount(db, row.id) > 0 ||
-          row.self_certainty !== null),
+          row.self_certainty !== null ||
+          row.ungrammatical !== null ||
+          row.actual_form !== null ||
+          row.target_form !== null ||
+          row.form_ranges_json !== '[]'),
     );
     const override = overrides.find((row) => row.layerId === layerId);
     if (
@@ -170,6 +176,17 @@ export function textPlan(
       layerId,
       role,
       body: joined,
+      formRangesJson: writeFormRanges(
+        combineFormRanges(
+          sourceBodies.map((body, index) => ({
+            body,
+            original: sourceRows[index]?.body ?? '',
+            ranges: readFormRanges(sourceRows[index]?.form_ranges_json),
+          })),
+          separator,
+          joined,
+        ),
+      ),
       provenance,
       clips,
       dropIds,
@@ -208,8 +225,8 @@ function layerRole(db: SqliteDatabase, layerId: string): string {
 
 export function writeTexts(db: SqliteDatabase, newId: string, plan: TextPlan, now: string): void {
   const insert = db.prepare(
-    `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, provenance_json, self_certainty, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, provenance_json, self_certainty, form_ranges_json, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const row of plan.rows) {
     const surviving = row.surviving;
@@ -223,6 +240,7 @@ export function writeTexts(db: SqliteDatabase, newId: string, plan: TextPlan, no
         row.body,
         row.provenance,
         row.selfCertainty,
+        row.formRangesJson,
         now,
       );
       continue;
@@ -237,8 +255,16 @@ export function writeTexts(db: SqliteDatabase, newId: string, plan: TextPlan, no
       if (!keepFiles.has(clip.file_id)) queueUnreferencedAttachment(db, clip.file_id);
     }
     db.prepare(
-      `UPDATE unit_texts SET unit_id = ?, body = ?, provenance_json = ?, self_certainty = ?, updated_at = ? WHERE id = ?`,
-    ).run(newId, row.body, row.provenance, row.selfCertainty, now, surviving.id);
+      `UPDATE unit_texts SET unit_id = ?, body = ?, provenance_json = ?, self_certainty = ?, form_ranges_json = ?, updated_at = ? WHERE id = ?`,
+    ).run(
+      newId,
+      row.body,
+      row.provenance,
+      row.selfCertainty,
+      row.formRangesJson,
+      now,
+      surviving.id,
+    );
     row.clips.forEach((clip, index) => {
       insertTextAudio(db, { ...clip, unit_text_id: surviving.id, position: index + 1 });
     });

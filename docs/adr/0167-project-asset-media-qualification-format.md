@@ -6,7 +6,7 @@ owner: repo
 last_reviewed: 2026-12-06
 source_of_truth: decision-record
 depends_on:
-  - ./0164-project-material-use-from-workflows.md
+  - ./0166-project-material-use-from-workflows.md
   - ./0154-workspace-foundation-format-and-coordination.md
 ---
 

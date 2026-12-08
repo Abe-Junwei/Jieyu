@@ -1,4 +1,11 @@
 import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
+import {
+  describeMergeRecords,
+  writeMergeRecords,
+  type MergeRecordChoice,
+  type MergeRecordConflict,
+} from './unitRecordTransforms';
+
 import { temporaryOrder } from './unitOrder';
 import { unitTreeTimes, descendantTimes, type DescendantTime } from './unitTimeTree';
 import { resolveUnitTextContext } from './unitTextLayers';
@@ -7,7 +14,7 @@ import {
   textPlan,
   writeTextRowMaps,
   writeTexts,
-  type TextDraftRow,
+  type UnitMergeTextDraftRow,
 } from './unitMergeTexts';
 import {
   mergedFields,
@@ -39,6 +46,7 @@ import { readStoredUnit, type Unit } from './units';
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface UnitMergeInput {
+  recordChoices?: MergeRecordChoice[];
   unitIds?: string[];
   textOverrides?: { layerId: string; text: string }[];
   keepId: string;
@@ -65,6 +73,7 @@ interface ChildUnit {
 }
 
 export interface UnitMergeUndo {
+  recordChoices?: MergeRecordChoice[];
   sources: RemovedUnit[];
   textOverrides?: { layerId: string; text: string }[];
   operationId: string;
@@ -78,7 +87,7 @@ export interface UnitMergeUndo {
   fingerprint: string;
   children: { id: string; parentId: string }[];
   clearedTimes?: DescendantTime[];
-  drafts: TextDraftRow[];
+  drafts: UnitMergeTextDraftRow[];
   refs: MovedRef[];
   saveReceipts: SaveReceiptRow[];
   textLayerId?: string;
@@ -112,6 +121,8 @@ export interface MergeTextPreview {
 }
 
 export interface MergePreview {
+  recordConflicts?: MergeRecordConflict[];
+  recordCount?: number;
   unitIds: string[];
   texts: MergeTextPreview[];
   keepId: string;
@@ -144,6 +155,7 @@ export function mergePreview(
   const timed = sources.every((side) => side.unit.start_ms !== null && side.unit.end_ms !== null);
   return {
     unitIds: ids,
+    ...describeMergeRecords(sources),
     keepId: earlier.unit.id,
     removeId: later.unit.id,
     gapMs: timed
@@ -218,6 +230,7 @@ export function mergeBaseline(
     units: sources
       .map((side) => side.unit)
       .map((unit) => ({
+        addressee: unit.addressee,
         speaker: unit.speaker_id,
         start: unit.start_ms,
         end: unit.end_ms,
@@ -244,6 +257,9 @@ export function mergeBaseline(
         body: row.body,
         provenance: row.provenance_json,
         selfCertainty: row.self_certainty,
+        ungrammatical: row.ungrammatical,
+        actualForm: row.actual_form,
+        targetForm: row.target_form,
       })),
     ),
     drafts: draftsOf(db, ...ids),
@@ -278,6 +294,12 @@ export function mergeUnits(
       throw new Error('merge baseline changed');
     }
     const sources = orderedSources(db, input);
+    if (
+      (input.recordChoices?.length ?? 0) > 0 &&
+      input.baseline === undefined &&
+      input.newId === undefined
+    )
+      throw new Error('merge records require confirmation');
     const earlier = sources[0]!;
     const later = sources.at(-1)!;
     const ids = sources.map((side) => side.unit.id);
@@ -342,6 +364,7 @@ export function mergeUnits(
       `UPDATE units SET parent_unit_id = ? WHERE parent_unit_id IN (${ids.map(() => '?').join(',')})`,
     ).run(newId, ...ids);
     writeTexts(db, newId, plan, now);
+    writeMergeRecords(db, newId, sources, input.recordChoices ?? []);
     writeTextRowMaps(db, operationId, plan, now);
     const spanMap = db.prepare(
       "INSERT INTO unit_span_maps (operation_id, kind, old_id, new_id, created_at) VALUES (?, 'merge', ?, ?, ?)",
@@ -400,6 +423,7 @@ export function mergeUnits(
       undo: {
         operationId,
         ...(input.textOverrides === undefined ? {} : { textOverrides: input.textOverrides }),
+        ...(input.recordChoices === undefined ? {} : { recordChoices: input.recordChoices }),
         ...(editor === undefined
           ? {}
           : {
@@ -686,13 +710,13 @@ function readSeparator(db: SqliteDatabase): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-function draftsOf(db: SqliteDatabase, ...ids: string[]): TextDraftRow[] {
+function draftsOf(db: SqliteDatabase, ...ids: string[]): UnitMergeTextDraftRow[] {
   return db
     .prepare(
       `SELECT unit_id, layer_id, raw_input, base_body, provenance_json, updated_at
        FROM unit_text_drafts WHERE unit_id IN (${ids.map(() => '?').join(',')}) ORDER BY unit_id, layer_id`,
     )
-    .all(...ids) as TextDraftRow[];
+    .all(...ids) as UnitMergeTextDraftRow[];
 }
 
 function receiptsOf(db: SqliteDatabase, ...ids: string[]): SaveReceiptRow[] {

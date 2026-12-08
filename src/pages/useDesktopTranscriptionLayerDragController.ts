@@ -23,7 +23,8 @@ import {
   type DragHint,
 } from './desktopTranscriptionLayerDrag';
 
-export { DesktopLayerDragReason, timelineDragProps } from './desktopTranscriptionLayerDrag';
+export { DesktopLayerDragReason } from './DesktopLayerDragReason';
+export { timelineDragProps } from './desktopTranscriptionLayerDrag';
 import {
   layerDropReasonKey,
   resolveDesktopLayerDrop,

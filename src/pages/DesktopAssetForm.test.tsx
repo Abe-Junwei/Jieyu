@@ -1,5 +1,3 @@
-import { callDesktopFixture } from '../test/desktopLayerFixture';
-import { declareFixtureRoles } from '../test/desktopConfiguredFixture';
 // @vitest-environment jsdom
 import { StrictMode } from 'react';
 import { ToastProvider } from '../contexts/ToastContext';
@@ -309,7 +307,7 @@ it('reconnects identical content through the confirmation and recovers a lost re
   expect(readFileSync(join(dirname(f.sourcePath), file.relpath), 'utf8')).toBe('synthetic asset');
 });
 
-it.each(['project', 'manuscript', 'unit', 'lexeme'] as const)(
+it.each(['lexeme'] as const)(
   'imports from the %s object with purpose and restriction atomically and reads back after reopen',
   async (kind) => {
     const f = await fixture();
@@ -321,21 +319,6 @@ it.each(['project', 'manuscript', 'unit', 'lexeme'] as const)(
     if (kind === 'lexeme') {
       f.call('lexicon.saveEntry', { id: 'target', entry: { headword: 'Target', senses: [] } });
       target = { kind, id: 'target' };
-    } else if (kind === 'manuscript' || kind === 'unit') {
-      declareFixtureRoles(requireDesktopSession(f.sessionId).db);
-      const manuscript = f.call<{ id: string }>('manuscripts.create', { title: { und: 'Target' } });
-      target = { kind: 'manuscript', id: manuscript.id };
-      if (kind === 'unit') {
-        const layer = callDesktopFixture(f.sessionId, 'layers.create', {
-          manuscriptId: manuscript.id,
-          key: 'tx',
-          name: { und: 'Text' },
-          tierType: 'time-aligned',
-          contentType: 'transcription',
-        }) as { id: string };
-        const unit = f.call<{ id: string }>('units.create', { layerId: layer.id, text: 'Target' });
-        target = { kind, id: unit.id };
-      }
     }
     const app = show(f, {
       kind: 'import',

@@ -9,13 +9,13 @@ source_of_truth: decision-index
 
 # ADR 目录说明
 
-媒体资格导入的格式合同及用户确认的先行顺序见 [ADR-0165](./0165-project-asset-media-qualification-format.md)；并行 1d-3／1d-4 冻结值须重新协调。
+媒体资格导入的格式合同及用户确认的先行顺序见 [ADR-0167](./0167-project-asset-media-qualification-format.md)；并行 1d-3／1d-4 冻结值须重新协调。
 
 本目录只记为什么。规则见 [ADR-0049](./0049-decisions-not-current-state-inventories.md)，各类文档何时结束见 [ADR-0051](./0051-every-doc-type-has-an-end.md)。索引不复述决策。
 
 ## 编号
 
-下一号是 **0169**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+下一号是 **0176**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 [ADR-0158](./0158-project-assets-format-and-file-publication.md)固定1d-2资料身份／关联、来源原件登记、清理保护与不覆盖发布技术合同。
 
@@ -29,17 +29,19 @@ source_of_truth: decision-index
 
 [ADR-0155](./0155-dashboard-creation-format.md)固定1d-1候选DDL／格式37、项目回执和交换导入约束；产品尚未切换格式。
 
-[ADR-0166](./0166-manuscript-transcription-asset-format.md) 承接 ADR-0165 的媒体资格格式，固定稿件唯一转写源资料身份；媒体 ID 从资料推导，格式与冻结记录同步核验。
+[ADR-0168](./0168-manuscript-transcription-asset-format.md) 承接 ADR-0167 的媒体资格格式，固定稿件唯一转写源资料身份；媒体 ID 从资料推导，格式与冻结记录同步核验。
 
 [ADR-0154](./0154-workspace-foundation-format-and-coordination.md)明确历史底座归1d-1、逐片格式准入与D11归查询协调。
 
 [ADR-0153](./0153-project-workspace-five-slices-and-multilingual-assets.md)记录项目工作区五片、资料生命周期与句内多语言的局部新决定；原ADR-0134／0095未被替代的条款继续有效。
 
-[ADR-0164](./0164-project-material-use-from-workflows.md)局部修订 ADR-0153 §3 的手动关联、资料访问说明及回收门槛，确定转写源、稿件附件、词条图片和附件的使用关系。
+[ADR-0166](./0166-project-material-use-from-workflows.md)局部修订 ADR-0153 §3 的手动关联、资料访问说明及回收门槛，确定转写源、稿件附件、词条图片和附件的使用关系。
 
-[ADR-0167](./0167-project-unit-asset-link-retirement.md) 收口项目／句段通用资料关系和拆合分配，词典兼容路径后移；稿件附件与真实语段录音继续独立受保护。
+[ADR-0169](./0169-project-unit-asset-link-retirement.md) 收口项目／句段通用资料关系和拆合分配，词典兼容路径后移；稿件附件与真实语段录音继续独立受保护。
 
 ## 桌面存储：当前有效条款
+
+当前开发库冻结见 [ADR-0165（格式 41）](./0165-transcription-form-ranges-format.md)。
 
 完整工程行为与容量／性能目标以 [ADR-0100](./0100-desktop-engineering-contract.md) 为增补权威；它明确局部替代的旧条款，新增自定义字段及四类成果用途的首发门槛。技术定稿见[工程规格](../execution/specs/desktop-engineering-contract/requirements.md)，不是已经通过发布验收。
 
@@ -49,7 +51,7 @@ source_of_truth: decision-index
 
 | 事项                                                                                                                                                      | 唯一权威                                                                                                                                                                                                 | 不要再当成权威                                                                                                           |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 范围换源的草稿／子项／复核／历史与恢复 | [ADR-0171](./0171-workspace-source-alignment-state.md) 承接 ADR-0169／0170：先关联并持久待对齐、工作区整稿拖动、取消保留文字；时间草稿阻断、独立定时后代递归裁剪、专用复核字段、来源坐标分段历史、删除前尝试独立备份、失败单次确认可继续、最近 3 次成功副本轮替；[ADR-0172](./0172-source-alignment-format-and-backup-contract.md) 定 P0 格式／备份合同，[ADR-0173](./0173-source-alignment-cancel-original-identity.md) 定 P1 取消恢复原失效身份的窄 SQL 例外；P1 范围内完成已接生产，裁剪／完整备份仍须按 P3 完成 | 把句段物理删除写成回收站软删、跨来源聚合全部历史时间、用 self_certainty 代替系统复核、用每日覆盖备份充当操作前副本 |
+| 范围换源的草稿／子项／复核／历史与恢复 | [ADR-0173](./0173-workspace-source-alignment-state.md) 承接 ADR-0171／0172：先关联并持久待对齐、工作区整稿拖动、取消保留文字；时间草稿阻断、独立定时后代递归裁剪、专用复核字段、来源坐标分段历史、删除前尝试独立备份、失败单次确认可继续、最近 3 次成功副本轮替；[ADR-0174](./0174-source-alignment-format-and-backup-contract.md) 定 P0 格式／备份合同，[ADR-0175](./0175-source-alignment-cancel-original-identity.md) 定 P1 取消恢复原失效身份的窄 SQL 例外；P1 范围内完成已接生产，裁剪／完整备份仍须按 P3 完成 | 把句段物理删除写成回收站软删、跨来源聚合全部历史时间、用 self_certainty 代替系统复核、用每日覆盖备份充当操作前副本 |
 | 模型交付阶段 | [ADR-0098](./0098-model-delivery-followups-in-second-stage.md)：下载、持久管理、转码与随包分发归第二程，不挡第一程 | ADR-0086 及旧试用决定中把这些未完成余项列为首发前置 |
 | 桌面用 SQLite、浏览器用 Dexie、新代码走存储接口                                                                                                           | ADR-0085：新存储只写 SQLite，一次操作一次事务。操作仍是业务方法，不接受表名（ADR-0048 第 3 条的这一句）                                                                                                 | Dexie 与 SQLite 各写一套；按浏览器保存路径先实现新规则                                                                   |
 | 交换包与每日备份 | ADR-0046 第 2、6 条中不冲突要求；ADR-0086 取消旧 JYB 迁入，ADR-0087 定已删除对象的包保留与恢复 | 只备数据库替代含音频备份、把 #326 当首发阻塞、恢复旧包立即清除 |
@@ -133,6 +135,8 @@ source_of_truth: decision-index
 - [0106：设计系统包放在仓库，Open Design 软链接读取](./0106-design-system-package-lives-in-repo.md)
 - [0162：根设计文件作为索引](./0162-compact-design-index.md)
 - [0163：项目资料回收站保留与清除](./0163-project-asset-trash-retention.md)
+- [0164：层元数据与语段记录的格式 40](./0164-layer-metadata-and-segment-records-format.md)
+- [0165：转写选区形式对照的格式 41](./0165-transcription-form-ranges-format.md)
 - [0107：动效时长、紧凑高度、时间轴选中底与 ⌘M](./0107-motion-compact-height-selection-and-shortcuts.md)
 - [0108：控件边界统一走 border-control 并守住 3:1 对比度](./0108-control-border-contrast-3-to-1.md)
 - [0104：字号、间距、阴影收敛，系列区分只用墨色](./0104-type-space-shadow-and-ink-only-series.md)
@@ -261,4 +265,4 @@ R1 的字段编码留在[执行规格](../execution/specs/annotation-graph-rebui
 
 - [ADR-0149：正文编辑保留人工确信判断](./0149-text-edits-preserve-transcriber-certainty.md)（承接 `0147-layer-scoped-transcriber-certainty.md`）
 
-[ADR-0168](./0168-source-version-audio-bounds.md) 局部替代 ADR-0164 的版本时长容差：按实际音轨边界保护可恢复时间，旧源比较使用持久事实。
+[ADR-0170](./0170-source-version-audio-bounds.md) 局部替代 ADR-0166 的版本时长容差：按实际音轨边界保护可恢复时间，旧源比较使用持久事实。

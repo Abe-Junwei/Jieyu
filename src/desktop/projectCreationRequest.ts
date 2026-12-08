@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { projectCreationName } from './projectCreationName';
+import { assertFreshCreationLanguages } from '../db/desktop/projectLanguages';
 import { checkConfiguredProject } from '../db/desktop/operationContract';
 import type { ConfiguredProjectInput } from '../db/desktop/projectCreation';
 
@@ -32,5 +33,7 @@ export function projectCreationRequest(
     authorizedTarget: grant.parent,
   });
   const name = projectCreationName(input.title.und ?? Object.values(input.title)[0]!);
-  return structuredClone({ ...input, authorizedTarget: path.join(grant.parent, name) });
+  const request = structuredClone({ ...input, authorizedTarget: path.join(grant.parent, name) });
+  assertFreshCreationLanguages(request);
+  return request;
 }

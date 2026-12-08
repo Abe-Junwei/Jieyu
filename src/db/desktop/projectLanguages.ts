@@ -28,6 +28,30 @@ export interface CreationLanguages {
   newLanguages: InlineLanguage[];
 }
 
+/** A fresh project database has no catalog. These failures are knowable before any directory exists. */
+export class FreshCreationLanguageError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'FreshCreationLanguageError';
+  }
+}
+
+export function assertFreshCreationLanguages(input: CreationLanguages): void {
+  const drafts = new Set<string>();
+  for (const registration of input.newLanguages) {
+    if (drafts.has(registration.draftId))
+      throw new FreshCreationLanguageError('language draft identity is duplicated');
+    drafts.add(registration.draftId);
+  }
+  const used = new Set(
+    [...input.objectLanguages, ...input.workingLanguages].map((row) => row.languageId),
+  );
+  for (const draftId of drafts)
+    if (!used.has(draftId)) throw new FreshCreationLanguageError('unused language registration');
+  for (const languageId of used)
+    if (!drafts.has(languageId)) throw new FreshCreationLanguageError('language is missing');
+}
+
 /** Called inside creation's transaction, after receipt replay has been checked. */
 export function prepareCreationLanguages(
   db: SqliteDatabase,

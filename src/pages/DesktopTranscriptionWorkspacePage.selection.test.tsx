@@ -105,6 +105,7 @@ vi.mock('wavesurfer.js', () => ({
       isPlaying: vi.fn(() => false),
       zoom: vi.fn(),
       getScroll: vi.fn(() => 0),
+      getWidth: vi.fn(() => 800),
     })),
   },
 }));
@@ -634,6 +635,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
   it('explains why a duplicate voice layer cannot be created', async () => {
     renderWorkspace('/transcription', async (_session, method) => {
       if (method === 'recordings.createPair') throw new Error('recording pair already exists');
+      if (method === 'units.inspectEdit') return { status: 'not-submitted' };
       return null;
     });
     fireEvent.contextMenu(document.querySelector('.desktop-tx-layer-label')!);

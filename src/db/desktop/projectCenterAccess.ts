@@ -7,7 +7,7 @@ import { liveDesktopSession, requireDesktopSession } from './projectSession';
 import { callDesktopSession } from './desktopCall';
 import { getProjectIdentity } from './projectIdentity';
 import { listDeletedManuscripts, restoreManuscript } from './manuscripts';
-import { listDeletedLayers, restoreLayer } from './layerStructure';
+import { restoreLayer, type LayerDefaultRestore } from './layerStructure';
 import { listDeletedMedia } from './media';
 import { restoreRegisteredMedia } from './mediaReregister';
 import type { RecentProject } from '../../desktop/skeleton/recentProjects';
@@ -39,6 +39,10 @@ function access<T>(
     releaseProjectLock(folder);
   }
 }
+/**
+ * Global recycle bin lists deleted manuscripts and recordings only. Deleted layers are intentionally
+ * excluded (#739, decided not to change); do not add listDeletedLayers here as a "missing" item.
+ */
 export function readProjectCenter(entry: RecentProject): {
   title: Record<string, string>;
   deleted: CenterItem[];
@@ -50,12 +54,6 @@ export function readProjectCenter(entry: RecentProject): {
         id: row.id,
         kind: 'manuscript' as const,
         title: row.title,
-        retainUntil: row.retainUntil,
-      })),
-      ...listDeletedLayers(db).map((row) => ({
-        id: row.id,
-        kind: 'layer' as const,
-        title: row.name,
         retainUntil: row.retainUntil,
       })),
       ...listDeletedMedia(db).map((row) => ({
@@ -71,6 +69,7 @@ export function restoreProjectCenterItem(
   entry: RecentProject,
   kind: RecycleKind,
   id: string,
+  defaultConflict?: LayerDefaultRestore,
 ): string | null {
   return access(entry, true, (db, sessionId) => {
     if (sessionId !== null) {
@@ -80,9 +79,12 @@ export function restoreProjectCenterItem(
           : kind === 'layer'
             ? 'layers.restore'
             : 'media.restoreRegistered';
-      callDesktopSession(sessionId, method, { id });
+      callDesktopSession(sessionId, method, {
+        id,
+        ...(defaultConflict ? { defaultConflict } : {}),
+      });
     } else if (kind === 'manuscript') restoreManuscript(db, id);
-    else if (kind === 'layer') restoreLayer(db, id);
+    else if (kind === 'layer') restoreLayer(db, id, defaultConflict);
     else restoreRegisteredMedia(db, id);
     return sessionId;
   });

@@ -75,3 +75,24 @@ export type {
 export type { AssetReconnect } from '../db/desktop/projectAssetReconnect';
 
 export type { readManuscriptAttachments } from '../db/desktop/projectAssetContent';
+
+export type { DeletedLayer, LayerDefaultRestore } from '../db/desktop/layerStructure';
+export type {
+  LayerMetadataPatch,
+  LayerMetadataUpdate,
+  LayerMetadataView,
+} from '../db/desktop/layerMetadata';
+export type { LayerHostInput } from '../db/desktop/layers';
+export type {
+  MergeRecordChoice,
+  MergeRecordConflict,
+  SplitRecordChoice,
+  SplitRecordField,
+} from '../db/desktop/unitRecordTransforms';
+export type { VarietyRename } from '../db/desktop/layerVarietyRename';
+export type { SegmentFormRange } from '../db/desktop/segmentFormRanges';
+export type { UnitFormEdit, UnitFormState } from '../db/desktop/unitFormEdits';
+export type { UnitRecord, UnitRecordTarget, UnitRecordUpdate } from '../db/desktop/unitRecords';
+export type { previewLayerMetadata } from '../db/desktop/layerMetadata';
+
+export type { DesktopLayerEditMethod } from '../db/desktop/client';

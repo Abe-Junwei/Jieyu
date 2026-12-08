@@ -113,7 +113,7 @@ function unitTimeTables(db: SqliteDatabase): string[] {
 }
 
 describe('desktop project schema', () => {
-  it('stores one nullable asset source and no independent manuscript media identity (ADR-0166)', () => {
+  it('stores one nullable asset source and no independent manuscript media identity (ADR-0168)', () => {
     const db = open();
     seed(db);
     expect(
@@ -159,6 +159,7 @@ describe('desktop project schema', () => {
         .all()
         .map((row) => (row as { name: string }).name),
     ).toEqual([
+      'addressee',
       'id',
       'layer_id',
       'speaker_id',
@@ -217,6 +218,38 @@ describe('desktop project schema', () => {
       ).toBeUndefined();
     }
     db.close();
+  });
+
+  it('guards layer defaults, variety bindings and record carriers', () => {
+    const db = open();
+    try {
+      seed(db);
+      layer(db, 'l', 'ms1', 'first');
+      layer(db, 'other', 'ms1', 'second');
+      db.exec(`
+        UPDATE layers SET is_default=1,dialect='North',variety_role='object' WHERE id='l';
+        INSERT INTO units (id,layer_id,sort_order,created_at,updated_at,addressee)
+          VALUES ('u','l',0,'now','now','A');
+        INSERT INTO unit_texts (id,unit_id,layer_id,role,body,updated_at,ungrammatical,actual_form)
+          VALUES ('t','u','l','transcription','','now',1,'an');
+      `);
+      expect(db.prepare('SELECT body,ungrammatical,actual_form FROM unit_texts').get()).toEqual({
+        body: '',
+        ungrammatical: 1,
+        actual_form: 'an',
+      });
+      for (const statement of [
+        "UPDATE layers SET is_default=1 WHERE id='other'",
+        "UPDATE layers SET variety_role=NULL WHERE id='l'",
+        "UPDATE unit_texts SET ungrammatical=0 WHERE id='t'",
+        "UPDATE layers SET modality='mixed' WHERE id='l'",
+        "UPDATE unit_texts SET target_form='' WHERE id='t'",
+      ]) {
+        expect(constraintCode(() => db.exec(statement))).toMatch(/^SQLITE_CONSTRAINT/);
+      }
+    } finally {
+      db.close();
+    }
   });
 
   it('creates the desktop project tables', () => {

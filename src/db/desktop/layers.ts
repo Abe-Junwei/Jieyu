@@ -22,6 +22,7 @@ export interface Layer {
   parentId: string | null;
   modality: string;
   sortOrder: number;
+  isDefault?: boolean;
   laneHeight: number | null;
   displayFont: string | null;
   displayFontSize: number | null;
@@ -72,7 +73,7 @@ const LAYER_COLUMNS = `layers.id, layers.manuscript_id, layers.key, layers.name_
               layers.display_font_size, layers.display_bold, layers.display_italic,
               orthographies.name_json AS orthography_name_json,
               orthographies.script_tag AS orthography_script_tag,
-              layers.created_at, layers.updated_at`;
+              layers.created_at, layers.updated_at, layers.is_default`;
 
 interface LayerRow {
   id: string;
@@ -88,6 +89,7 @@ interface LayerRow {
   parent_id: string | null;
   modality: string;
   sort_order: number;
+  is_default: 0 | 1;
   lane_height: number | null;
   display_font: string | null;
   display_font_size: number | null;
@@ -224,6 +226,7 @@ function mapLayer(row: LayerRow): Layer {
     parentId: row.parent_id,
     modality: row.modality,
     sortOrder: row.sort_order,
+    isDefault: row.is_default === 1,
     laneHeight: row.lane_height,
     displayFont: row.display_font,
     displayFontSize: row.display_font_size,

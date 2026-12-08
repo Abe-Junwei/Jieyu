@@ -3,7 +3,7 @@ title: 1d-1 手测整改 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-07
 source_of_truth: desktop-1d1-manual-remediation-spec
 depends_on:
   - ./requirements.md
@@ -48,6 +48,7 @@ depends_on:
 
 - 最新精稿要求：双视图均标所属项目，默认全部项目，可筛选；未连接项目单列且未计入完整汇总，不呈现为0条；恢复Modal显示来源项目与日期，回收回原项目、备份恢复至新目录。最近项目仍在侧栏下半区。
 - “所有项目”设计指应用已登记的项目，不扫描全盘；登记范围应独立于最近列表移除。跨项目登记／锁／窗口授权合同见ADR-0160；新实现不能借用单会话API冒充全局。
+- 2026-12-07 新建转写稿：已确认候选 `225:1`（页「1d-1 · Dashboard 与创建流程 · 待审」）。每种语言一行，复选框与录音单选左缘对齐。语言名槽 120px，方言在右侧同一竖线并与名称垂直居中。复选和单选的开态用 `--brand-solid`，不再用 `--action-solid`。下拉当前项用浅灰 `--theme-accent-tint`，不用 `--brand-tint`。不显示录音说明和土语，不填写转写层，也不建立起始层。旧稿 `179:1070` 保留。工作区没有层时再新建转写层。
 
 ## 旧管理能力去向
 

@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ProjectCreation } from './projectCreation';
 import { executeProjectCreation } from './projectCreationCommands';
 import { CreationHistory } from './projectCreationHistory';
-import { identity, CreationFiles } from './projectCreationFiles';
+import { fileDeviceInode, CreationFiles } from './projectCreationFiles';
 import { PROJECT_CREATION_MARKER_NAME } from './projectLock';
 import { openProject } from '../../db/desktop/openProject';
 
@@ -33,7 +33,7 @@ function fixture() {
     ],
   };
   const generation = new CreationHistory(new CreationFiles(profile)).prepare();
-  const authority = { parent, identity: identity(parent), generation };
+  const authority = { parent, identity: fileDeviceInode(parent), generation };
   const engine = new ProjectCreation(profile);
   return { profile, parent, input, authority, engine };
 }
@@ -229,4 +229,20 @@ it('keeps a resumed intent ambiguous when its unrecorded directory already exist
   ).toMatchObject({ state: 'unknown' });
   expect(f.engine.inspect(f.input, f.authority)).toEqual({ state: 'unknown' });
   expect(fs.existsSync(f.input.authorizedTarget)).toBe(true);
+});
+
+it('rejects an unregistered language before creating a project directory', () => {
+  const f = fixture();
+  const input = {
+    ...f.input,
+    objectLanguages: [{ languageId: 'missing' }],
+    workingLanguages: [{ languageId: 'missing' }],
+  };
+  expect(
+    executeProjectCreation(f.profile, { action: 'create', input, authority: f.authority }),
+  ).toEqual({ state: 'rejected', code: 'invalid-request' });
+  expect(fs.readdirSync(f.parent)).toEqual([]);
+  expect(fs.readdirSync(f.profile).filter((name) => name !== 'generation.json')).not.toContain(
+    `${input.operationId}.json`,
+  );
 });

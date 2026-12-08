@@ -1,3 +1,7 @@
+import type { LayerDefaultRestore } from './layerStructure';
+import type { LayerMetadataUpdate } from './layerMetadata';
+import type { SplitRecordChoice, MergeRecordChoice } from './unitRecordTransforms';
+
 import type { AssetTargetSearch } from './projectAssetAssociations';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
@@ -49,8 +53,20 @@ type EditMethod =
   | 'attachments.publish'
   | 'attachments.removeLink'
   | 'layers.create'
+  | 'layers.metadata.update'
+  | 'layers.setHosts'
+  | 'layers.clearHosts'
+  | 'layers.place'
+  | 'layers.rename'
+  | 'layers.setHeight'
+  | 'layers.setStyle'
+  | 'layers.move'
+  | 'layers.delete'
+  | 'layers.restore'
+  | 'recordings.createPair'
   | 'manuscripts.delete'
   | 'notes.editUnits'
+  | 'units.record.update'
   | 'units.setCertainty'
   | 'speakers.assign'
   | 'speakers.clear'
@@ -103,8 +119,20 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'assets.linkPatch': 'assets.link',
   'assets.unlink': 'assets.unlink',
   'layers.create': 'layerCreate',
+  'layers.metadata.update': 'layerMetadata',
+  'layers.setHosts': 'layers.setHosts',
+  'layers.clearHosts': 'layers.clearHosts',
+  'layers.place': 'layers.place',
+  'layers.rename': 'layers.rename',
+  'layers.setHeight': 'layers.setHeight',
+  'layers.setStyle': 'layers.setStyle',
+  'layers.move': 'layers.move',
+  'layers.delete': 'layers.delete',
+  'layers.restore': 'layers.restore',
+  'recordings.createPair': 'recordings.createPair',
   'manuscripts.delete': 'manuscriptDelete',
   'notes.editUnits': 'notes',
+  'units.record.update': 'unitRecord',
   'units.setCertainty': 'certainty',
   'speakers.assign': 'assign',
   'speakers.clear': 'clearSpeaker',
@@ -149,6 +177,11 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
 };
 
 /** ADR-0129: the edit may or may not have committed, and the library could not say which. */
+export type DesktopLayerEditMethod = Extract<
+  EditMethod,
+  `layers.${string}` | 'recordings.createPair'
+>;
+
 export const EDIT_OUTCOME_UNKNOWN = 'edit outcome is unknown';
 
 /**
@@ -171,6 +204,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
     operationId: string = globalThis.crypto.randomUUID(),
   ): Promise<DesktopOperations[K]['output']> {
     const args = { ...payload, operationId };
+    const inspect = () =>
+      once(sessionId, 'units.inspectEdit', {
+        operationId,
+        kind: EDIT_KINDS[method],
+        payload,
+      });
     try {
       return await once(sessionId, method, args);
     } catch (error) {
@@ -179,20 +218,33 @@ export function createDesktopClient(bridge: DesktopBridge) {
         throw error;
       let found: EditInspection;
       try {
-        found = await once(sessionId, 'units.inspectEdit', {
-          operationId,
-          kind: EDIT_KINDS[method],
-          payload,
-        });
+        found = await inspect();
       } catch {
         throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
       }
       if (found.status === 'committed') return found.result as DesktopOperations[K]['output'];
-      if (found.status === 'not-submitted') return once(sessionId, method, args);
-      throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
+      if (found.status !== 'not-submitted') throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: error });
+      try {
+        return await once(sessionId, method, args);
+      } catch (retryError) {
+        let again: EditInspection;
+        try {
+          again = await inspect();
+        } catch {
+          throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: retryError });
+        }
+        if (again.status === 'committed') return again.result as DesktopOperations[K]['output'];
+        if (again.status === 'not-submitted') throw retryError;
+        throw new Error(EDIT_OUTCOME_UNKNOWN, { cause: retryError });
+      }
     }
   }
   return {
+    editLayer: (
+      sessionId: string,
+      method: DesktopLayerEditMethod,
+      payload: Record<string, unknown>,
+    ) => receipted(sessionId, method, payload),
     inspectAssetEdit: (
       sessionId: string,
       input: {
@@ -292,6 +344,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
       input: Omit<AssetLinkEdit, 'operationId'>,
       operationId?: string,
     ) => receipted(sessionId, 'assets.unlink', { ...input }, operationId),
+
+    getMetadataVarietyUses: (
+      sessionId: string,
+      input: Parameters<DesktopOperations['metadata.varietyUses']['check']>[0],
+    ) => once(sessionId, 'metadata.varietyUses', input),
 
     getMetadataLanguageUses: (
       sessionId: string,
@@ -455,17 +512,17 @@ export function createDesktopClient(bridge: DesktopBridge) {
         linkType: 'direct' | 'free' | 'literal' | 'pedagogical';
         append?: boolean;
       },
-    ) => once(sessionId, 'layers.setHosts', input),
+    ) => receipted(sessionId, 'layers.setHosts', input),
     clearLayerHosts: (sessionId: string, input: { layerId: string; sortOrder: number }) =>
-      once(sessionId, 'layers.clearHosts', input),
+      receipted(sessionId, 'layers.clearHosts', input),
     placeLayer: (
       sessionId: string,
       input: { layerId: string; hostLayerId?: string; beforeId?: string },
-    ) => once(sessionId, 'layers.place', input),
+    ) => receipted(sessionId, 'layers.place', input),
     renameLayer: (sessionId: string, input: { id: string; name: Record<string, string> }) =>
-      once(sessionId, 'layers.rename', input),
+      receipted(sessionId, 'layers.rename', input),
     setLayerHeight: (sessionId: string, input: { id: string; laneHeight: number }) =>
-      once(sessionId, 'layers.setHeight', input),
+      receipted(sessionId, 'layers.setHeight', input),
     setLayerStyle: (
       sessionId: string,
       input: {
@@ -477,15 +534,19 @@ export function createDesktopClient(bridge: DesktopBridge) {
         displayItalic: boolean;
         reset?: boolean;
       },
-    ) => once(sessionId, 'layers.setStyle', input),
+    ) => receipted(sessionId, 'layers.setStyle', input),
     moveLayer: (sessionId: string, input: { id: string; direction: 'up' | 'down' }) =>
-      once(sessionId, 'layers.move', input),
+      receipted(sessionId, 'layers.move', input),
     deleteLayer: (
       sessionId: string,
       input: { id: string; mode: 'soft' | 'migrate' | 'purge'; targetLayerId?: string },
-    ) => once(sessionId, 'layers.delete', input),
+    ) => receipted(sessionId, 'layers.delete', input),
     listDeletedLayers: (sessionId: string) => once(sessionId, 'layers.listDeleted', {}),
-    restoreLayer: (sessionId: string, id: string) => once(sessionId, 'layers.restore', { id }),
+    restoreLayer: (sessionId: string, id: string, defaultConflict?: LayerDefaultRestore) =>
+      receipted(sessionId, 'layers.restore', {
+        id,
+        ...(defaultConflict ? { defaultConflict } : {}),
+      }),
     listUnits: (sessionId: string, layerId: string) => once(sessionId, 'units.list', { layerId }),
     queryCorpus: (
       sessionId: string,
@@ -664,9 +725,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
         },
         operationId,
       ),
+    updateLayerMetadata: (sessionId: string, input: LayerMetadataUpdate) =>
+      receipted(sessionId, 'layers.metadata.update', { ...input }, input.operationId),
     splitUnit: (
       sessionId: string,
       input: {
+        recordChoices?: SplitRecordChoice[];
         clearAlignment?: boolean;
         childSplitIndex?: number;
         baseline?: string;
@@ -681,6 +745,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
     ) => receipted(sessionId, 'units.split', { ...input }, operationId),
     editUnitNotes: (sessionId: string, input: UnitNotesInput) =>
       receipted(sessionId, 'notes.editUnits', { ...input }, input.operationId),
+    updateUnitRecord: (sessionId: string, input: import('./unitRecords').UnitRecordUpdate) =>
+      receipted(sessionId, 'units.record.update', { ...input }, input.operationId),
     setUnitCertainty: (
       sessionId: string,
       input: {
@@ -692,6 +758,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     mergeUnits: (
       sessionId: string,
       input: {
+        recordChoices?: MergeRecordChoice[];
         operationId?: string;
         unitIds?: string[];
         keepId: string;

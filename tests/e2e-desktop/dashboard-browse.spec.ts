@@ -37,9 +37,6 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     const create = page.getByRole('dialog', { name: 'New transcript', exact: true });
     await create.getByLabel('Transcript name (required)', { exact: true }).fill('Field notes');
     await create.getByRole('radio', { name: 'No recording', exact: true }).check();
-    await create
-      .getByLabel('Initial transcription layer name (required)', { exact: true })
-      .fill('Transcription');
     await create.getByRole('button', { name: 'Create transcript', exact: true }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
     await page.getByRole('button', { name: 'Add first paragraph', exact: true }).click();

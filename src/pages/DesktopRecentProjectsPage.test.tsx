@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { ToastProvider } from '../contexts/ToastContext';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
+import { readOpenedProjects, trackOpenedProjectSession } from '../desktop/openProjectSession';
 import { RecentProjectsStore, type RecentProject } from '../desktop/skeleton/recentProjects';
 import { MemoryRouter } from 'react-router-dom';
 import { DesktopDashboardProjects } from './DesktopDashboardProjects';
@@ -103,6 +104,7 @@ it('confirms local removal, reads back the empty list and preserves project byte
 it('shows startup failure, relocates through the row action and refreshes the persisted path', async () => {
   const moved = path.join(root, 'moved');
   await fs.rename(entry.absolutePath, moved);
+  trackOpenedProjectSession(entry);
   show(
     host({
       restoreStartupProject: async () => ({
@@ -123,13 +125,16 @@ it('shows startup failure, relocates through the row action and refreshes the pe
   );
   fireEvent.click(action);
   await waitFor(() => expect(document.querySelector('.transcription-toast')).toBeNull());
-  await waitFor(async () =>
-    expect((await store.list())[0]?.absolutePath).toBe(await fs.realpath(moved)),
-  );
+  const movedPath = await fs.realpath(moved);
+  await waitFor(async () => expect((await store.list())[0]?.absolutePath).toBe(movedPath));
+  expect(readOpenedProjects().map((project) => project.absolutePath)).toEqual([movedPath]);
   await screen.findByRole('button', { name: 'Field notes' });
   fireEvent.click(screen.getByRole('button', { name: 'Project actions Field notes' }));
   expect(screen.queryByRole('menuitem', { name: 'View saved location…' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Field notes' })).toHaveAttribute('title', await fs.realpath(moved));
+  expect(screen.getByRole('button', { name: 'Field notes' })).toHaveAttribute(
+    'title',
+    await fs.realpath(moved),
+  );
 });
 
 it('does not adopt a late open result after the page unmounts', async () => {

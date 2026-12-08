@@ -43,13 +43,34 @@ function request(raw: unknown): ProjectCenterRequest {
     value.action === 'restore-item' &&
     text('id') &&
     ['manuscript', 'layer', 'recording'].includes(String(value.kind))
-  )
+  ) {
+    const raw = value.defaultConflict;
+    let defaultConflict: Extract<
+      ProjectCenterRequest,
+      { action: 'restore-item' }
+    >['defaultConflict'];
+    if (raw !== undefined) {
+      if (
+        value.kind !== 'layer' ||
+        raw === null ||
+        typeof raw !== 'object' ||
+        !('choice' in raw) ||
+        (raw.choice !== 'keep' && raw.choice !== 'replace') ||
+        !('expectedId' in raw) ||
+        typeof raw.expectedId !== 'string' ||
+        !raw.expectedId
+      )
+        throw new Error('invalid layer default restore choice');
+      defaultConflict = { choice: raw.choice, expectedId: raw.expectedId };
+    }
     return {
       action: 'restore-item',
       projectKey,
       id: value.id as string,
       kind: value.kind as 'manuscript' | 'layer' | 'recording',
+      ...(defaultConflict ? { defaultConflict } : {}),
     };
+  }
   throw new Error('invalid center request');
 }
 function failure(error: unknown): CenterProject['status'] {
@@ -154,7 +175,12 @@ export class ProjectCenterHost {
     const entry = entries.find((row) => centerProjectKey(row) === input.projectKey);
     if (!entry) throw new Error('project is not registered');
     if (input.action === 'restore-item') {
-      const affectedSessionId = restoreProjectCenterItem(entry, input.kind, input.id);
+      const affectedSessionId = restoreProjectCenterItem(
+        entry,
+        input.kind,
+        input.id,
+        input.defaultConflict,
+      );
       return { status: 'done', ...(affectedSessionId ? { affectedSessionId } : {}) };
     }
     if (input.action === 'relocate') {
@@ -169,7 +195,7 @@ export class ProjectCenterHost {
         )
       )
         await this.recent.relocate(entry.projectId, entry.absolutePath, folder);
-      return { status: 'done' };
+      return { status: 'done', relocatedFrom: entry.absolutePath, relocatedTo: folder };
     }
     const folder = this.backupFolders(entry).find((folder) =>
       input.backupId.startsWith(`${projectBackupKey(folder)}/`),

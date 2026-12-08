@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import type { SplitRecordChoice } from '../app/desktopProjectReadPageAccess';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   createDesktopClient,
   type SplitTextPreview,
@@ -23,6 +24,7 @@ export function useDesktopSplitConfirmation(input: {
   scopeKey: string;
   offer: SplitOffer | null;
   dismiss: () => void;
+  refreshOffer: Dispatch<SetStateAction<SplitOffer | null>>;
   desktopCall: ((sessionId: string, method: string, args: unknown) => Promise<unknown>) | undefined;
   onCommitted: () => void;
   reload: () => Promise<unknown>;
@@ -37,7 +39,11 @@ export function useDesktopSplitConfirmation(input: {
     id: string;
     run: () => ReturnType<ReturnType<typeof createDesktopClient>['splitUnit']>;
   } | null>(null);
-  async function confirm(cuts: FormalCut[], childSplitIndex?: number) {
+  async function confirm(
+    cuts: FormalCut[],
+    childSplitIndex?: number,
+    recordChoices?: SplitRecordChoice[],
+  ) {
     const seen = live.current,
       offer = seen.offer;
     if (!offer || busy || !seen.desktopCall || (!unknown && offer.scopeKey !== seen.scopeKey))
@@ -50,6 +56,7 @@ export function useDesktopSplitConfirmation(input: {
         const id = crypto.randomUUID();
         const payload = {
           unitId: offer.unitId,
+          ...(recordChoices?.length ? { recordChoices } : {}),
           ...(offer.clearAlignment ? { clearAlignment: true } : {}),
           ...(offer.time === null ? {} : { time: offer.time }),
           textLayerId: offer.activeLayerId,
@@ -75,6 +82,35 @@ export function useDesktopSplitConfirmation(input: {
       const pending = caught instanceof Error && caught.message === 'edit outcome is unknown';
       setUnknown(pending);
       if (!pending) attempt.current = null;
+      if (caught instanceof Error && /split (?:record )?base changed/.test(caught.message)) {
+        try {
+          const preview = (await seen.desktopCall(offer.sessionId, 'units.splitPreview', {
+            unitId: offer.unitId,
+            ...(offer.time === null ? {} : { time: offer.time }),
+          })) as SplitTextPreview;
+          if (live.current.offer === offer && live.current.scopeKey === offer.scopeKey) {
+            const body = preview.layers.find((row) => row.layerId === offer.activeLayerId)?.body;
+            const previousBody = offer.preview.layers.find(
+              (row) => row.layerId === offer.activeLayerId,
+            )?.body;
+            seen.refreshOffer((current) =>
+              current === offer
+                ? {
+                    ...offer,
+                    preview,
+                    clearAlignment:
+                      offer.clearAlignment === true && (preview.retainedTimes?.length ?? 0) > 0,
+                    cutIndex: body === previousBody ? offer.cutIndex : (body?.length ?? 0),
+                  }
+                : current,
+            );
+            setError(t(seen.locale, 'app.desktopTranscription.splitPreviewStale'));
+          }
+          return;
+        } catch {
+          // If the segment disappeared, keep the original failure visible.
+        }
+      }
       setError(
         viewFailure(
           caught,
@@ -115,7 +151,7 @@ export function useDesktopSplitConfirmation(input: {
               input.dismiss();
             }
           }}
-          onConfirm={(cuts, boundary) => void confirm(cuts, boundary)}
+          onConfirm={(cuts, boundary, records) => void confirm(cuts, boundary, records)}
         />
       ) : error ? (
         <p role="alert">

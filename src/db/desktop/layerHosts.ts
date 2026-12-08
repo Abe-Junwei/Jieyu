@@ -14,6 +14,7 @@ export interface LayerHostsSet {
   hostLayerIds: string[];
   preferredHostLayerId: string;
   linkType: LayerLinkType;
+  linkTypes?: Record<string, LayerLinkType | undefined>;
   /** When set, the preferred link is appended even if that host was already preferred. */
   append?: boolean;
 }
@@ -39,6 +40,7 @@ export interface LayerHostsPreview {
 }
 
 interface CurrentLink {
+  linkType: LayerLinkType;
   hostLayerId: string;
   isPreferred: boolean;
   sortOrder: number;
@@ -109,8 +111,12 @@ export function insertHostLinks(
 }
 
 /** How many of this layer's texts sit on hosts that would be detached. Read-only. */
-export function previewLayerHosts(db: SqliteDatabase, input: LayerHostsSet): LayerHostsPreview {
-  const checked = checkHosts(db, input);
+export function previewLayerHosts(
+  db: SqliteDatabase,
+  input: LayerHostsSet,
+  tierType?: string,
+): LayerHostsPreview {
+  const checked = checkHosts(db, input, tierType);
   const removed = countRemoved(db, input.layerId, checked.removed);
   return {
     layerId: input.layerId,
@@ -130,18 +136,20 @@ export function setLayerHosts(db: SqliteDatabase, input: LayerHostsSet): LayerLi
     }
     const oldPreferred = checked.current.find((link) => link.isPreferred);
     const now = new Date().toISOString();
-    if (checked.current.length > 0) {
-      const marks = checked.current.map(() => '?').join(', ');
-      db.prepare(`DELETE FROM layer_links WHERE layer_id = ? AND host_layer_id IN (${marks})`).run(
+    deleteLiveLinks(db, input.layerId, checked.removed);
+    if (oldPreferred)
+      db.prepare('UPDATE layer_links SET is_preferred=0 WHERE layer_id=? AND host_layer_id=?').run(
         input.layerId,
-        ...checked.current.map((link) => link.hostLayerId),
+        oldPreferred.hostLayerId,
       );
-    }
     const insert = db.prepare(
       `INSERT INTO layer_links (
         id, manuscript_id, layer_id, host_layer_id, link_type, is_preferred, sort_order, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(layer_id,host_layer_id) DO UPDATE SET
+        link_type=excluded.link_type,is_preferred=excluded.is_preferred,sort_order=excluded.sort_order`,
     );
+    const byHost = new Map(checked.current.map((link) => [link.hostLayerId, link]));
     const lastChild = db.prepare(
       `SELECT COALESCE(MAX(sort_order), -1) AS last FROM layer_links
        WHERE host_layer_id = ? AND is_preferred = 1 AND layer_id <> ?`,
@@ -149,17 +157,22 @@ export function setLayerHosts(db: SqliteDatabase, input: LayerHostsSet): LayerLi
     input.hostLayerIds.forEach((hostId, index) => {
       const preferred = hostId === input.preferredHostLayerId;
       const keepSort = input.append !== true && oldPreferred?.hostLayerId === hostId;
+      const current = byHost.get(hostId);
       const sortOrder = preferred
         ? keepSort
           ? oldPreferred.sortOrder
           : (lastChild.get(hostId, input.layerId) as { last: number }).last + 1
-        : index;
+        : input.linkTypes !== undefined && current !== undefined
+          ? current.sortOrder
+          : index;
       insert.run(
         randomUUID(),
         checked.manuscriptId,
         input.layerId,
         hostId,
-        input.linkType,
+        input.linkTypes === undefined
+          ? input.linkType
+          : (input.linkTypes[hostId] ?? current?.linkType ?? input.linkType),
         preferred ? 1 : 0,
         sortOrder,
         now,
@@ -173,6 +186,11 @@ export function setLayerHosts(db: SqliteDatabase, input: LayerHostsSet): LayerLi
   return write();
 }
 
+export function previewClearLayerHosts(db: SqliteDatabase, layerId: string): LayerHostsPreview {
+  const removed = countRemoved(db, layerId, liveHostIds(db, layerId));
+  return { layerId, removed, blocked: removed.some((row) => row.texts + row.drafts > 0) };
+}
+
 /** Remove live host links and insert the layer among roots. Translation layers stay linked. */
 export function clearLayerHosts(db: SqliteDatabase, input: LayerHostsClear): void {
   rejectPendingLayerEdit(db, input.layerId);
@@ -182,8 +200,7 @@ export function clearLayerHosts(db: SqliteDatabase, input: LayerHostsClear): voi
       throw new Error('layer cannot leave its host');
     }
     const current = liveHostIds(db, input.layerId);
-    const removed = countRemoved(db, input.layerId, current);
-    if (removed.some((row) => row.texts + row.drafts > 0)) {
+    if (previewClearLayerHosts(db, input.layerId).blocked) {
       throw new Error('layer host still has texts');
     }
     deleteLiveLinks(db, input.layerId, current);
@@ -301,7 +318,7 @@ function moveBefore(ids: readonly string[], id: string, beforeId: string | undef
   return rest;
 }
 
-function checkHosts(db: SqliteDatabase, input: LayerHostsSet): CheckedHosts {
+function checkHosts(db: SqliteDatabase, input: LayerHostsSet, tierType?: string): CheckedHosts {
   if (!LINK_TYPES.includes(input.linkType)) throw new Error('layer cannot change hosts');
   if (
     input.hostLayerIds.length === 0 ||
@@ -329,7 +346,7 @@ function checkHosts(db: SqliteDatabase, input: LayerHostsSet): CheckedHosts {
         deletedAt: string | null;
       }
     | undefined;
-  const canChange = layer?.tierType === 'symbolic-association';
+  const canChange = (tierType ?? layer?.tierType) === 'symbolic-association';
   if (!layer || layer.deletedAt !== null || !canChange) {
     throw new Error('layer cannot change hosts');
   }
@@ -368,17 +385,24 @@ function checkHosts(db: SqliteDatabase, input: LayerHostsSet): CheckedHosts {
   const current = db
     .prepare(
       `SELECT layer_links.host_layer_id AS hostLayerId, layer_links.is_preferred AS isPreferred,
+              layer_links.link_type AS linkType,
               layer_links.sort_order AS sortOrder
        FROM layer_links
        JOIN layers AS host ON host.id = layer_links.host_layer_id AND host.deleted_at IS NULL
        WHERE layer_links.layer_id = ?`,
     )
-    .all(input.layerId) as { hostLayerId: string; isPreferred: number; sortOrder: number }[];
+    .all(input.layerId) as {
+    hostLayerId: string;
+    isPreferred: number;
+    sortOrder: number;
+    linkType: LayerLinkType;
+  }[];
   const next = new Set(input.hostLayerIds);
   return {
     manuscriptId: layer.manuscriptId,
     current: current.map((row) => ({
       hostLayerId: row.hostLayerId,
+      linkType: row.linkType,
       isPreferred: row.isPreferred === 1,
       sortOrder: row.sortOrder,
     })),

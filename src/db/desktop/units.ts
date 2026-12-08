@@ -1,8 +1,14 @@
 import { rejectDisabledLayerEdit, rejectDisabledUnitEdit } from './sourceAlignmentGuard';
 import { rejectPendingLayerEdit, rejectPendingUnitEdit } from './sourceAlignmentGuard';
+import {
+  mapFormRanges,
+  readFormRanges,
+  writeFormRanges,
+  type SegmentFormRange,
+} from './segmentFormRanges';
 import { temporaryOrder } from './unitOrder';
 import { shiftSortOrders } from './unitSpan';
-import { hasUnitTextNotes } from './unitTextLayers';
+import { hasUnitTextMetadata } from './unitTextLayers';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
@@ -15,7 +21,7 @@ import {
   clearAnalysisProjection,
   detachAnalysisAssociations,
   insertReviewSnapshot,
-  nodeIdsOf,
+  analysisGraphNodeIds,
   readAnalysisMaterial,
   type AnalysisAssociationLink,
   type AnalysisAssociationNote,
@@ -23,7 +29,7 @@ import {
 import { assertStoredCustomFields, writeUnitFieldValues } from './customFields';
 import {
   carryUnitTextDraft,
-  claimTextSave,
+  claimTextSaveReceipt,
   finishTextSave,
   textSaveDigest,
   readUnitTextDraft,
@@ -43,6 +49,9 @@ export interface Unit {
   id: string;
   layerId: string;
   speakerId: string | null;
+  addressee?: string;
+  grammarMark?: 'suspect' | 'ungrammatical';
+  formRanges?: SegmentFormRange[];
   parentUnitId: string | null;
   startMs: number | null;
   endMs: number | null;
@@ -76,6 +85,9 @@ interface UnitRow {
   id: string;
   layer_id: string;
   speaker_id: string | null;
+  addressee: string | null;
+  ungrammatical: 1 | 2 | null;
+  form_ranges_json: string | null;
   parent_unit_id: string | null;
   start_ms: number | null;
   end_ms: number | null;
@@ -283,11 +295,11 @@ function readUnitRow(
 ): UnitRow | undefined {
   return db
     .prepare(
-      `SELECT units.id, units.layer_id, units.speaker_id, units.parent_unit_id,
+      `SELECT units.id, units.layer_id, units.speaker_id, units.addressee, units.parent_unit_id,
               units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
               units.source_range_review_required,
               units.created_at, units.updated_at,
-              unit_texts.self_certainty, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
+              unit_texts.self_certainty, unit_texts.ungrammatical, unit_texts.form_ranges_json, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               text_layer.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
        FROM units
        JOIN layers AS source_layer ON source_layer.id = units.layer_id
@@ -330,11 +342,11 @@ export function listUnits(db: SqliteDatabase, layerId: string): Unit[] {
   if (sourceIds.length === 0) return [];
   const rows = db
     .prepare(
-      `SELECT units.id, units.layer_id, units.speaker_id, units.parent_unit_id,
+      `SELECT units.id, units.layer_id, units.speaker_id, units.addressee, units.parent_unit_id,
               units.start_ms, units.end_ms, units.sort_order, units.confidence, units.skip_processing,
               units.source_range_review_required,
               units.created_at, units.updated_at,
-              unit_texts.self_certainty, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
+              unit_texts.self_certainty, unit_texts.ungrammatical, unit_texts.form_ranges_json, unit_texts.id AS text_id, COALESCE(unit_texts.body, '') AS text,
               target.id AS text_layer_id, unit_text_drafts.raw_input AS draft_text
        FROM units
        JOIN layers AS source ON source.id = units.layer_id
@@ -407,6 +419,7 @@ export interface UnitTextUndo {
     textId: string | null;
     selfCertainty: UnitSelfCertainty | null;
     textExists: boolean;
+    formRangesJson?: string;
     provenanceJson: string | null;
     graph: AnalysisGraphPayload | null;
     manuscriptId: string;
@@ -419,6 +432,7 @@ export interface UnitTextUndo {
     textId: string | null;
     selfCertainty: UnitSelfCertainty | null;
     textExists: boolean;
+    formRangesJson?: string;
     provenanceJson: string | null;
     graphFingerprint: string;
     analysisGeneration: number;
@@ -451,7 +465,7 @@ export function updateUnitText(
   let remembered: UnitTextUndo | null = null;
   const write = db.transaction(() => {
     if (input.operationId !== undefined && digest !== null) {
-      if (claimTextSave(db, input.operationId, digest) === 'replay') {
+      if (claimTextSaveReceipt(db, input.operationId, digest) === 'replay') {
         const current = readStoredUnit(db, input.unitId, context.textLayerId);
         if (!current) throw new Error('unit is missing');
         return current;
@@ -505,16 +519,19 @@ export function updateUnitText(
       afterSnapshot?.();
     }
     const now = new Date().toISOString();
+    const formRangesJson = writeFormRanges(
+      mapFormRanges(readFormRanges(currentText.formRangesJson), currentText.body, input.text),
+    );
     if (input.text.length === 0) {
       if (
         currentText.id !== null &&
         (currentText.selfCertainty !== null ||
           textAudioCount(db, currentText.id) > 0 ||
-          hasUnitTextNotes(db, currentText.id))
+          hasUnitTextMetadata(db, currentText.id))
       ) {
         db.prepare(
-          'UPDATE unit_texts SET body = ?, provenance_json = NULL, updated_at = ? WHERE id = ?',
-        ).run('', now, currentText.id);
+          'UPDATE unit_texts SET body = ?, provenance_json = NULL, form_ranges_json = ?, updated_at = ? WHERE id = ?',
+        ).run('', formRangesJson, now, currentText.id);
       } else {
         db.prepare('DELETE FROM unit_texts WHERE unit_id = ? AND layer_id = ? AND role = ?').run(
           input.unitId,
@@ -537,12 +554,12 @@ export function updateUnitText(
       );
     } else if (input.provenanceJson !== undefined) {
       db.prepare(
-        'UPDATE unit_texts SET body = ?, provenance_json = ?, updated_at = ? WHERE id = ?',
-      ).run(input.text, input.provenanceJson, now, currentText.id);
+        'UPDATE unit_texts SET body = ?, provenance_json = ?, form_ranges_json = ?, updated_at = ? WHERE id = ?',
+      ).run(input.text, input.provenanceJson, formRangesJson, now, currentText.id);
     } else {
       db.prepare(
-        'UPDATE unit_texts SET body = ?, provenance_json = NULL, updated_at = ? WHERE id = ?',
-      ).run(input.text, now, currentText.id);
+        'UPDATE unit_texts SET body = ?, provenance_json = NULL, form_ranges_json = ?, updated_at = ? WHERE id = ?',
+      ).run(input.text, formRangesJson, now, currentText.id);
     }
     if (analysisAffected && material.graph !== null) {
       db.prepare(
@@ -552,7 +569,7 @@ export function updateUnitText(
          WHERE id = ?`,
       ).run(now, input.unitId);
       clearAnalysisProjection(db, input.unitId);
-      detachAnalysisAssociations(db, input.unitId, nodeIdsOf(material.graph), now);
+      detachAnalysisAssociations(db, input.unitId, analysisGraphNodeIds(material.graph), now);
     } else {
       db.prepare('UPDATE units SET updated_at = ? WHERE id = ?').run(now, input.unitId);
     }
@@ -599,6 +616,7 @@ export function updateUnitText(
         ...(conflict && draft !== null ? { resolvedDraft: draft } : {}),
         text: currentText.body,
         textId: currentText.id,
+        formRangesJson: currentText.formRangesJson,
         selfCertainty: currentText.selfCertainty,
         textExists: currentText.id !== null,
         provenanceJson: currentText.provenanceJson,
@@ -611,6 +629,7 @@ export function updateUnitText(
       after: {
         text: input.text,
         textId: unit.textId,
+        formRangesJson,
         selfCertainty: unit.selfCertainty ?? null,
         textExists: unit.textId !== null,
         provenanceJson: input.text.length === 0 ? null : (input.provenanceJson ?? null),
@@ -733,6 +752,13 @@ function mapUnit(row: UnitRow): Unit {
     id: row.id,
     layerId: row.layer_id,
     speakerId: row.speaker_id,
+    ...(row.addressee == null ? {} : { addressee: row.addressee }),
+    ...(row.form_ranges_json !== null && row.form_ranges_json !== '[]'
+      ? { formRanges: readFormRanges(row.form_ranges_json) }
+      : {}),
+    ...(row.ungrammatical === 1 || row.ungrammatical === 2
+      ? { grammarMark: row.ungrammatical === 2 ? 'suspect' : 'ungrammatical' }
+      : {}),
     parentUnitId: row.parent_unit_id,
     startMs: row.start_ms,
     endMs: row.end_ms,

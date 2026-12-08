@@ -52,7 +52,7 @@ export function DesktopLayerCreationDialog({
       isOpen
       containerRef={root}
       onClose={onClose}
-      closeDisabled={busy || unknown}
+      closeDisabled={busy}
       title={t(locale, 'app.customFields.newLayer')}
       closeLabel={t(locale, 'app.dashboard.close')}
       className="desktop-creation-dialog"
@@ -62,8 +62,8 @@ export function DesktopLayerCreationDialog({
       footerClassName="creation-dialog-footer"
       footer={
         <>
-          <PanelButton disabled={busy || unknown} onClick={onClose}>
-            {t(locale, 'app.dashboard.cancel')}
+          <PanelButton disabled={busy} onClick={onClose}>
+            {t(locale, unknown ? 'app.metadata.closeUnconfirmed' : 'app.dashboard.cancel')}
           </PanelButton>
           <PanelButton variant="primary" disabled={busy} onClick={onSubmit}>
             {t(locale, unknown ? 'app.metadata.check' : 'app.customFields.createLayer')}
@@ -108,7 +108,12 @@ export function DesktopLayerCreationDialog({
         disabled={busy || unknown}
         validationAttempt={validation}
       />
-      {unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
+      {unknown && (
+        <>
+          <p role="status">{t(locale, 'app.metadata.unknown')}</p>
+          <p>{t(locale, 'app.metadata.unconfirmedHint')}</p>
+        </>
+      )}
     </ModalPanel>
   );
 }

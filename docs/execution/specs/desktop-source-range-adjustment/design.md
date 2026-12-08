@@ -22,7 +22,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 ## 2. 现行交互与数据合同
 
-- 用户已确认：一个“关联新录音…”入口；新录音先关联、持久待对齐；工作区任一句拖动整稿联动；系统只做诊断与自动删减建议；待对齐可改正文／补未时文字，取消恢复原源／时间但保留文字。现行 [ADR-0171](../../../adr/0171-workspace-source-alignment-state.md) 与[完整计划](../../plans/desktop-source-replacement-plan-2026-12-07.md)替代旧前置菜单和面板。
+- 用户已确认：一个“关联新录音…”入口；新录音先关联、持久待对齐；工作区任一句拖动整稿联动；系统只做诊断与自动删减建议；待对齐可改正文／补未时文字，取消恢复原源／时间但保留文字。现行 [ADR-0173](../../../adr/0173-workspace-source-alignment-state.md) 与[完整计划](../../plans/desktop-source-replacement-plan-2026-12-07.md)替代旧前置菜单和面板。
 - 原正式时间仍在原坐标，offset_ms 单独有符号保存；新录音波形配投影，越界／负时间区域显著标出，实际 seek／模型输入不可越界。每次完成手势保存，未保存／失败显式提示，Esc 只撤回当前手势；重开恢复 pending。
 - 工作区在顶栏下用无边框、横向居中的元信息行显示待对齐、偏移、诊断与完成／取消；不设常驻教学条，不画「整稿联动」浮层，不增加全局顶栏图标。直接试听当前句／保留稿末，稿末显式核对，完成时统一查看保留／删除／跨界／未定时和父子影响。
 - 同内容核验／完全未定时沿直接关联；其他不同内容进入待对齐，即使时长相同也不自动认定内容匹配。时间草稿／候选资格／运行任务硬校验不豁免。待对齐阻断逐句时间、结构、录音／模型操作，正文与未时创建保留。
@@ -65,6 +65,6 @@ P2 的普通撤销入口识别开始对齐帧：该帧在栈顶时撤销按钮�
 
 ## 4. P0 与落位
 
-P0 已按 [ADR-0172](../../../adr/0172-source-alignment-format-and-backup-contract.md)冻结 durable pending 与专用 review 精确 DDL／索引／约束、增量摘要及备份工程合同；不只存 UI state 或 settings_json，不预占格式号。生产 schema、冻结摘要和格式号已与守卫、打开／交换完整性一起切到格式 43。复用入口／选择器、受限媒体和时间轴；新 useDesktopSourceAlignment 与领域 manuscriptSourceAlignment 按职责落位，禁止公开 attach＋retime 串联。新 flag 默认关闭；遗留基础流程只在无 pending 的兼容状态使用。
+P0 已按 [ADR-0174](../../../adr/0174-source-alignment-format-and-backup-contract.md)冻结 durable pending 与专用 review 精确 DDL／索引／约束、增量摘要及备份工程合同；不只存 UI state 或 settings_json，不预占格式号。生产 schema、冻结摘要和格式号已与守卫、打开／交换完整性一起切到格式 45（合并主线后）。复用入口／选择器、受限媒体和时间轴；新 useDesktopSourceAlignment 与领域 manuscriptSourceAlignment 按职责落位，禁止公开 attach＋retime 串联。新 flag 默认关闭；遗留基础流程只在无 pending 的兼容状态使用。
 
-视觉已定稿。P1 关联／保存／取消／范围内完成及历史已接生产；[ADR-0173](../../../adr/0173-source-alignment-cancel-original-identity.md)落实原失效身份取消恢复与格式摘要，审查八项修复有业务回归／构建测试及中英文 Electron 全进程重开证据。工作区拖动、诊断、安全播放和自动保存已接上；裁剪／复核和完整项目备份仍待 P3。实现与验证矩阵见计划，词条仍留到词典阶段。
+视觉已定稿。P1 关联／保存／取消／范围内完成及历史已接生产；[ADR-0175](../../../adr/0175-source-alignment-cancel-original-identity.md)落实原失效身份取消恢复与格式摘要，审查八项修复有业务回归／构建测试及中英文 Electron 全进程重开证据。工作区拖动、诊断、安全播放和自动保存已接上；裁剪／复核和完整项目备份仍待 P3。实现与验证矩阵见计划，词条仍留到词典阶段。

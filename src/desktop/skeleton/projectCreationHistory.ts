@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   CreationFiles,
   existsEntry,
-  regular,
+  assertRegularFile,
   syncPath,
   UUID,
   readCreationTerminal,
@@ -64,7 +64,7 @@ export class CreationHistory {
   }
   private readGeneration(): Generation {
     const file = this.generationFile();
-    regular(file);
+    assertRegularFile(file);
     const value = JSON.parse(fs.readFileSync(file, 'utf8')) as Generation;
     if (
       Object.keys(value).some(
@@ -276,7 +276,7 @@ export class CreationHistory {
             true,
           );
         this.checkpoint?.('history-tombstone');
-        regular(file);
+        assertRegularFile(file);
         fs.unlinkSync(file);
         syncPath(this.files.root);
         count++;

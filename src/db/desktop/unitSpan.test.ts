@@ -547,10 +547,12 @@ describe('session unit span undo', () => {
     expect(callDesktopSession(session.sessionId, 'units.get', { id: first.right.id })).toBeNull();
     expect(callDesktopSession(session.sessionId, 'units.undo', {})).toMatchObject({ id: unitId });
     expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toBeNull();
+    expect(callDesktopSession(session.sessionId, 'units.undo', {})).toEqual([]);
     expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
       'unit text undo is empty',
     );
 
+    expect(callDesktopSession(session.sessionId, 'units.redo', {})).toEqual([]);
     const again = seedUnit(session.sessionId, layerId, 0, 2000, '原句');
     const split = callDesktopSession(session.sessionId, 'units.split', {
       unitId: again,
@@ -628,6 +630,10 @@ describe('session unit span undo', () => {
     expect(callDesktopSession(session.sessionId, 'units.dropUndo', {})).toEqual({ dropped: true });
     expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
       'unit create undo is stale',
+    );
+    expect(callDesktopSession(session.sessionId, 'units.dropUndo', {})).toEqual({ dropped: true });
+    expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
+      'layer undo is stale',
     );
     expect(callDesktopSession(session.sessionId, 'units.dropUndo', {})).toEqual({ dropped: true });
     expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(

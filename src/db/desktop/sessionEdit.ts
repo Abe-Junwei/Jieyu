@@ -4,6 +4,10 @@ import {
   rejectPendingSourceEdit,
   pendingSourceAlignment,
 } from './sourceAlignmentGuard';
+import { splitRecordFields } from './unitRecordTransforms';
+import { replayLayerChange, type LayerHistoryChange } from './layerHistory';
+import { replayUnitRecord, type UnitRecordUndo } from './unitRecords';
+
 import { replayAssetChange, retargetEditAssetHistory, type AssetUndo } from './projectAssetHistory';
 import { bindAssetHistoryHolds } from './projectAssetReferences';
 import { assetFileOf } from './projectAssets';
@@ -108,6 +112,8 @@ export type SessionEdit =
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
   | { kind: 'metadata'; undo: MetadataUndo }
+  | { kind: 'layer'; undo: LayerHistoryChange }
+  | { kind: 'unitRecord'; undo: UnitRecordUndo }
   | { kind: 'notes'; undo: UnitNotesUndo }
   | { kind: 'certainty'; undo: CertaintyUndo }
   | { kind: 'skip'; undo: ProcessingUndo }
@@ -209,6 +215,8 @@ function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
     case 'manuscriptCreate':
       return [];
     case 'metadata':
+    case 'unitRecord':
+    case 'layer':
       return [];
     case 'saveAndNext':
       return edit.undo.created.trees;
@@ -293,6 +301,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
     case 'manuscriptCreate':
       return [];
     case 'metadata':
+    case 'unitRecord':
+    case 'layer':
       return [];
     case 'create':
     case 'delete':
@@ -347,6 +357,8 @@ function manuscriptOf(edit: SessionEdit): string {
       return edit.undo.manuscriptId;
     case 'metadata':
       return edit.undo.after[0]!.id;
+    case 'unitRecord':
+    case 'layer':
     case 'clearText':
       return edit.undo.manuscriptId;
     case 'text':
@@ -543,6 +555,8 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'manuscriptCreate':
       return;
     case 'metadata':
+    case 'unitRecord':
+    case 'layer':
       return;
     case 'clearText':
       return;
@@ -617,6 +631,12 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       return [];
     case 'manuscriptCreate':
       replayManuscriptCreation(db, edit.undo, false);
+      return [];
+    case 'layer':
+      replayLayerChange(db, edit.undo, false);
+      return [];
+    case 'unitRecord':
+      replayUnitRecord(db, edit.undo, false);
       return [];
     case 'metadata':
       return replayMetadata(db, edit.undo, false);
@@ -703,6 +723,12 @@ export function applyRedo(
       return { value: [], edit };
     case 'manuscriptCreate':
       replayManuscriptCreation(db, edit.undo, true);
+      return { value: [], edit };
+    case 'layer':
+      replayLayerChange(db, edit.undo, true);
+      return { value: [], edit };
+    case 'unitRecord':
+      replayUnitRecord(db, edit.undo, true);
       return { value: [], edit };
     case 'metadata':
       return { value: replayMetadata(db, edit.undo, true), edit };
@@ -961,8 +987,28 @@ function redoText(db: SqliteDatabase, undo: UnitTextUndo): { value: Unit; edit: 
   return { value: unit, edit: { kind: 'text', undo: fresh } };
 }
 
+function assertTransformRecords(db: SqliteDatabase, sources: RemovedUnit[]): void {
+  const recordBasis = (source: RemovedUnit) =>
+    splitRecordFields(source)
+      .map((field) => JSON.stringify(field))
+      .concat(
+        source.texts
+          .filter((text) => text.form_ranges_json !== '[]')
+          .map((text) => JSON.stringify([text.layer_id, text.form_ranges_json])),
+      )
+      .sort()
+      .join('\n');
+  if (
+    sources.some(
+      (source) => recordBasis(source) !== recordBasis(readRemovedUnit(db, source.unit.id)),
+    )
+  )
+    throw new Error('segment records changed');
+}
+
 function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit: SessionEdit } {
   try {
+    assertTransformRecords(db, undo.removed);
     const split = splitUnit(db, {
       unitId: undo.rootId,
       ...(undo.clearedAlignment
@@ -980,9 +1026,18 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
       cutIndex: undo.cutIndex,
       rawInput: undo.rawInput,
       presets: undo.presets,
+      ...(undo.recordChoices === undefined
+        ? {}
+        : {
+            recordChoices: undo.recordChoices,
+            baseline: splitTextPreview(db, undo.rootId, undo.time ?? undefined).baseline,
+          }),
       ...(undo.formalCuts === undefined
         ? {}
-        : { formalCuts: undo.formalCuts, baseline: splitTextPreview(db, undo.rootId).baseline }),
+        : {
+            formalCuts: undo.formalCuts,
+            baseline: splitTextPreview(db, undo.rootId, undo.time ?? undefined).baseline,
+          }),
     });
     return { value: split.left, edit: { kind: 'split', undo: split.undo } };
   } catch (error) {
@@ -993,6 +1048,7 @@ function redoSplit(db: SqliteDatabase, undo: UnitSplitUndo): { value: Unit; edit
 
 function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit: SessionEdit } {
   try {
+    assertTransformRecords(db, undo.sources);
     const merged = mergeUnits(db, {
       unitIds: undo.sources.map((side) => side.unit.id),
       keepId: undo.earlier.unit.id,
@@ -1002,6 +1058,7 @@ function redoMerge(db: SqliteDatabase, undo: UnitMergeUndo): { value: Unit; edit
       discardAudioIds: undo.discardAudioIds,
       newId: undo.newId,
       ...(undo.textOverrides === undefined ? {} : { textOverrides: undo.textOverrides }),
+      ...(undo.recordChoices === undefined ? {} : { recordChoices: undo.recordChoices }),
       ...(undo.textLayerId === undefined
         ? {}
         : {

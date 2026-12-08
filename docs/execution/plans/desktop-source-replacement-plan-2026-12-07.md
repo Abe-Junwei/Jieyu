@@ -9,7 +9,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 # 关联新录音与工作区对齐方案
 
-用户已逐项及整体确认：先关联录音并保存待对齐，在工作区整稿拖动，系统诊断并建议删减，最后完成。精稿已确认。P0 格式与备份合同已落地。P1 已把生产 schema 切到格式 43，并接上关联、保存、取消、范围内完成和组合撤销。P2 已接上工作区整稿拖动、诊断、安全播放、自动保存和普通撤销阻断。P3 已接上完成预览、递归删减／范围复核、操作前备份与风险许可、独立恢复和对应 UI；剩余验收见 §7 P4。现行决定见 [ADR-0171](../../adr/0171-workspace-source-alignment-state.md)，备份／复核继续沿 [ADR-0170](../../adr/0170-source-range-backup-consent-and-retention.md)。旧前置分类菜单、定位表单及先拒绝短录音的稿不再作为新流程依据。词条继续留到词典阶段。
+用户已逐项及整体确认：先关联录音并保存待对齐，在工作区整稿拖动，系统诊断并建议删减，最后完成。精稿已确认。P0 格式与备份合同已落地。P1 已把生产 schema 切到格式 45（合并主线后），并接上关联、保存、取消、范围内完成和组合撤销。P2 已接上工作区整稿拖动、诊断、安全播放、自动保存和普通撤销阻断。P3 已接上完成预览、递归删减／范围复核、操作前备份与风险许可、独立恢复和对应 UI；剩余验收见 §7 P4。现行决定见 [ADR-0173](../../adr/0173-workspace-source-alignment-state.md)，备份／复核继续沿 [ADR-0172](../../adr/0172-source-range-backup-consent-and-retention.md)。旧前置分类菜单、定位表单及先拒绝短录音的稿不再作为新流程依据。词条继续留到词典阶段。
 
 ## 1. Research 与复用
 
@@ -67,7 +67,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 ### 待对齐持久事实（格式先行）
 
-P0 已在 [ADR-0172](../../adr/0172-source-alignment-format-and-backup-contract.md)冻结 manuscript_source_alignments 精确列、索引、约束和增量摘要，以及 units.source_range_review_required。id 即 alignmentId；一稿至多一行，original_asset_id 可空，offset_ms 有符号，revision 防陈旧保存。目标仍沿 manuscripts.asset_id 单一存储。生产 schema 已与守卫、打开／交换完整性和持有一起切到格式 43；不迁移旧项目，旧 user_version 打开即拒绝。
+P0 已在 [ADR-0174](../../adr/0174-source-alignment-format-and-backup-contract.md)冻结 manuscript_source_alignments 精确列、索引、约束和增量摘要，以及 units.source_range_review_required。id 即 alignmentId；一稿至多一行，original_asset_id 可空，offset_ms 有符号，revision 防陈旧保存。目标仍沿 manuscripts.asset_id 单一存储。生产 schema 已与守卫、打开／交换完整性和持有一起切到格式 45（合并主线后）；不迁移旧项目，旧 user_version 打开即拒绝。
 
 pending 存在时，units／points 正式时间仍属于原来源坐标；投影只用于新源工作区预览。不逐次写正式时间，也不把负投影塞进非负时间列。原／新资料身份及原件均持久持有，纳入使用位置／软删与清除预检／交换／备份闭包，不靠内存历史保留。重新打开、完整交换恢复和备份副本均必须能继续或取消待对齐。概览／查询／使用位置须标明 pending 的来源与时间参照；支持 pending 的项目交换完整保存，不支持该状态的第三方成品标注导出须阻断并提示先完成或取消，不能把旧正式时间配新文件当成已完成成果。
 
@@ -81,7 +81,7 @@ pending 存在时，units／points 正式时间仍属于原来源坐标；投影
 
 ### 完成与历史
 
-完成事务映射当前保留对象、处理删除／复核、删除 pending、写回执并发布历史。一次组合撤销恢复原来源／原正式时间／被删对象及原复核状态，保留待对齐期间完成的文字；重做恢复完成态。只整理本 alignmentId 的临时关联／投影历史，不能清整栈或吞掉独立文字／未定时创建帧；穿插文字、跨作用域和重开后完成必须专项证明。已完成态撤销目标原件不可用仍原子拒绝，沿 ADR-0168，不把取消的恢复原态规则泛化成普通撤销豁免。
+完成事务映射当前保留对象、处理删除／复核、删除 pending、写回执并发布历史。一次组合撤销恢复原来源／原正式时间／被删对象及原复核状态，保留待对齐期间完成的文字；重做恢复完成态。只整理本 alignmentId 的临时关联／投影历史，不能清整栈或吞掉独立文字／未定时创建帧；穿插文字、跨作用域和重开后完成必须专项证明。已完成态撤销目标原件不可用仍原子拒绝，沿 ADR-0170，不把取消的恢复原态规则泛化成普通撤销豁免。
 
 历史归属描述 bindingSource、annotationSource 和 pendingProjection：pending 绑定新源但正式时间属于原源，不能按当前 asset_id 平摊所有历史。旧 retime／attach／detach、组合前后树及 undo／redo 沿来源／坐标状态分段，当前目标段硬校验，跨段实际切换时核验相应目标。原／新 ID 和字节持有覆盖可达状态。
 
@@ -89,7 +89,7 @@ pending 存在时，units／points 正式时间仍属于原来源坐标；投影
 
 完整退出后：待对齐本身及已保存文字／偏移可恢复；已经完成或取消的最终数据可读回。普通 undo 栈仍不跨完整进程重启持久化；不能用“待对齐可重开”暗示“所有操作可重启撤销”。
 
-## 6. 备份与风险许可（沿 ADR-0170）
+## 6. 备份与风险许可（沿 ADR-0172）
 
 有删除时，最终确认后先尝试操作前完整项目文件夹备份；保存完整 pending 记录、当前正文／原时间、原／新来源和全部文件闭包。备份副本打开时仍是当时的待对齐，可继续或取消到原来源。SQLite 在线备份与引用文件异步复制，不复制活库／硬链接，不走 32 MiB JYM 路径；校验完成后原子发布。
 
@@ -114,7 +114,7 @@ pending 存在时，units／points 正式时间仍属于原来源坐标；投影
 
 | 批次 | 交付 | 退出证据 |
 | --- | --- | --- |
-| P0（合同已冻结） | 规划／ADR／已确认精稿、pending＋review DDL 与备份契约 | ADR-0172 摘要、约束及 SQLite 重读／备份探针；非业务验收 |
+| P0（合同已冻结） | 规划／ADR／已确认精稿、pending＋review DDL 与备份契约 | ADR-0174 摘要、约束及 SQLite 重读／备份探针；非业务验收 |
 | P1 | 生产格式／完整摘要切换、durable pending、投影、守卫、来源／坐标历史与持有 | 真实业务入口关联／保存／取消及穿插文字的原子性、重开、旧格式拒绝 |
 | P2 | 工作区整稿拖动、诊断和首末试听 | 指针／键盘／自动保存／取消手势／重开、长短源和负投影 |
 | P3 | 完成、递归删减／review、备份失败分流 | 组合撤销重做、正文保留、备份／交换恢复、历史时钟一致 |
@@ -171,4 +171,4 @@ pending 存在时，units／points 正式时间仍属于原来源坐标；投影
 
 ## 9. UI 精稿对照
 
-以配套 [design §UI 精稿](../specs/desktop-source-range-adjustment/design.md)的当前组为准。[当前组 223:12093](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=223%3A12093)共有 31 帧，2026-12-07 用户定稿。旧范围 35 帧和旧分类换源 8 帧已清除，备份／复核／候选状态在新组按关联阶段重绘。4 个共享图标已迁组件页，149 个工作区与视频 V2 实例引用不变。静态定稿与实际拖动／播放／持久化分别列证据。P0 精确增量格式与备份工程合同见 ADR-0172。P1 已完成生产格式切换和业务守卫，审查修复及中英文 Electron 全进程重开证据见 [ADR-0173](../../adr/0173-source-alignment-cancel-original-identity.md)所列测试；工作区拖动已有控制器与投影测试；裁剪、备份和视觉验收仍不能用静态稿冒充完成。
+以配套 [design §UI 精稿](../specs/desktop-source-range-adjustment/design.md)的当前组为准。[当前组 223:12093](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=223%3A12093)共有 31 帧，2026-12-07 用户定稿。旧范围 35 帧和旧分类换源 8 帧已清除，备份／复核／候选状态在新组按关联阶段重绘。4 个共享图标已迁组件页，149 个工作区与视频 V2 实例引用不变。静态定稿与实际拖动／播放／持久化分别列证据。P0 精确增量格式与备份工程合同见 ADR-0174。P1 已完成生产格式切换和业务守卫，审查修复及中英文 Electron 全进程重开证据见 [ADR-0175](../../adr/0175-source-alignment-cancel-original-identity.md)所列测试；工作区拖动已有控制器与投影测试；裁剪、备份和视觉验收仍不能用静态稿冒充完成。

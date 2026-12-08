@@ -231,7 +231,7 @@ export function useDesktopTranscriptionLaneController(input: {
       metadata: metadata.metadata,
       dialog: featureFlags.desktopTranscriptionBatchEditingEnabled
         ? createElement(Fragment, null, speaker.dialog, metadata.dialog)
-        : null,
+        : metadata.dialog,
     };
   }, [
     menu,

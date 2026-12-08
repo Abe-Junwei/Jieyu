@@ -2,18 +2,26 @@ import { descendantTimes } from './unitTimeTree';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { readStoredUnit } from './units';
-import { nodeIdsOf } from './unitSpan';
+import { parseAnalysisGraphNodeIds } from './unitSpan';
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export function textsOf(
   db: SqliteDatabase,
   unitId: string,
-): { layer: string; body: string; selfCertainty: string | null }[] {
+): {
+  layer: string;
+  body: string;
+  selfCertainty: string | null;
+  ungrammatical: number | null;
+  form_ranges_json: string;
+  actualForm: string | null;
+  targetForm: string | null;
+}[] {
   return db
     .prepare(
-      `SELECT layer_id AS layer, body, self_certainty AS selfCertainty FROM unit_texts WHERE unit_id = ? ORDER BY layer_id, role`,
+      `SELECT layer_id AS layer, body, self_certainty AS selfCertainty, ungrammatical, form_ranges_json, actual_form AS actualForm, target_form AS targetForm FROM unit_texts WHERE unit_id = ? ORDER BY layer_id, role`,
     )
-    .all(unitId) as { layer: string; body: string; selfCertainty: string | null }[];
+    .all(unitId) as ReturnType<typeof textsOf>;
 }
 
 export function afterFingerprint(db: SqliteDatabase, unitId: string): string {
@@ -39,7 +47,7 @@ export function afterFingerprint(db: SqliteDatabase, unitId: string): string {
     .all(unitId);
   const graph = db
     .prepare(
-      `SELECT analysis_graph_json, analysis_generation, graph_fingerprint
+      `SELECT analysis_graph_json, analysis_generation, graph_fingerprint, addressee
        FROM units WHERE id = ?`,
     )
     .get(unitId) as { analysis_graph_json: string | null };
@@ -60,7 +68,11 @@ export function afterFingerprint(db: SqliteDatabase, unitId: string): string {
             )
             .all(unitId) as { id: string }[]
         ).map((row) => row.id);
-  const targets = [...tokenIds, ...morphemeIds, ...nodeIdsOf(graph.analysis_graph_json)];
+  const targets = [
+    ...tokenIds,
+    ...morphemeIds,
+    ...parseAnalysisGraphNodeIds(graph.analysis_graph_json),
+  ];
   const links =
     targets.length === 0
       ? []

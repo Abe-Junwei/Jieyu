@@ -24,7 +24,7 @@ export function desktopTranslationLayers(model: ReadLayers, sourceLayerId: strin
     (layer) =>
       layer.id !== sourceLayerId &&
       layer.contentType === 'translation' &&
-      layer.modality === 'text' &&
+      layer.modality !== 'audio' &&
       ((layer.tierType !== 'symbolic-association' && layer.parentId === sourceLayerId) ||
         model.links.some(
           (link) => link.layerId === layer.id && link.hostLayerId === sourceLayerId,
@@ -35,7 +35,7 @@ export function desktopTranslationLayers(model: ReadLayers, sourceLayerId: strin
 export function desktopSourceSpellings(model: ReadLayers, hostId: string) {
   return model.layers.filter(
     (layer) =>
-      layer.modality === 'text' &&
+      layer.modality !== 'audio' &&
       layer.contentType === 'transcription' &&
       layer.tierType === 'symbolic-association' &&
       model.links.some((link) => link.layerId === layer.id && link.hostLayerId === hostId),
@@ -50,7 +50,7 @@ export function projectDesktopPairedReading(
   sourceTextLayerId = sourceLayerId,
 ) {
   const source = model.layers.find((layer) => layer.id === sourceLayerId);
-  if (!source || source.tierType !== 'time-aligned' || source.modality !== 'text') return [];
+  if (!source || source.tierType !== 'time-aligned' || source.modality === 'audio') return [];
   const spelling = desktopSourceSpellings(model, source.id).find(
     (layer) => layer.id === sourceTextLayerId,
   );

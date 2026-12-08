@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
+import { mapFormRanges, readFormRanges, writeFormRanges } from './segmentFormRanges';
 import { resolveUnitTextContext } from './unitTextLayers';
 import { readStoredUnit, type Unit } from './units';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 type TextRow = {
   self_certainty: string | null;
+  form_ranges_json: string;
   id: string;
   body: string;
   provenance_json: string | null;
@@ -38,7 +40,7 @@ function cells(db: SqliteDatabase, unitIds: readonly string[], textLayerId: stri
       (context.role !== 'transcription' && context.role !== 'translation') ||
       context.unitLayerId === textLayerId ||
       layer.tier_type !== 'symbolic-association' ||
-      layer.modality !== 'text'
+      layer.modality === 'audio'
     ) {
       throw new Error('layer cannot clear shared text');
     }
@@ -50,7 +52,7 @@ function cells(db: SqliteDatabase, unitIds: readonly string[], textLayerId: stri
       text:
         (db
           .prepare(
-            'SELECT id, body, provenance_json, self_certainty, updated_at FROM unit_texts WHERE unit_id = ? AND layer_id = ? AND role = ?',
+            'SELECT id, body, provenance_json, self_certainty, form_ranges_json, updated_at FROM unit_texts WHERE unit_id = ? AND layer_id = ? AND role = ?',
           )
           .get(unitId, textLayerId, context.role) as TextRow | undefined) ?? null,
       draft:
@@ -75,6 +77,7 @@ function digest(rows: Cell[]): string {
             body: text.body,
             provenance_json: text.provenance_json,
             self_certainty: text.self_certainty,
+            form_ranges_json: text.form_ranges_json,
           },
     draft:
       draft === null
@@ -123,8 +126,14 @@ export function clearUnitTexts(
       // Keep the text identity: recordings and notes still refer to this row.
       if (row.text !== null)
         db.prepare(
-          "UPDATE unit_texts SET body = '', self_certainty = NULL, provenance_json = NULL, updated_at = ? WHERE id = ?",
-        ).run(new Date().toISOString(), row.text.id);
+          "UPDATE unit_texts SET body = '', self_certainty = NULL, provenance_json = NULL, form_ranges_json = ?, updated_at = ? WHERE id = ?",
+        ).run(
+          writeFormRanges(
+            mapFormRanges(readFormRanges(row.text.form_ranges_json), row.text.body, ''),
+          ),
+          new Date().toISOString(),
+          row.text.id,
+        );
       db.prepare('DELETE FROM unit_text_drafts WHERE unit_id = ? AND layer_id = ?').run(
         row.unitId,
         textLayerId,
@@ -158,11 +167,12 @@ export function undoTextClear(db: SqliteDatabase, undo: TextClearUndo): Unit[] {
     for (const row of undo.before) {
       if (row.text !== null)
         db.prepare(
-          'UPDATE unit_texts SET body = ?, provenance_json = ?, self_certainty = ?, updated_at = ? WHERE id = ?',
+          'UPDATE unit_texts SET body = ?, provenance_json = ?, self_certainty = ?, form_ranges_json = ?, updated_at = ? WHERE id = ?',
         ).run(
           row.text.body,
           row.text.provenance_json,
           row.text.self_certainty,
+          row.text.form_ranges_json,
           row.text.updated_at,
           row.text.id,
         );

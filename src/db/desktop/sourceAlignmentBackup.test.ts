@@ -125,7 +125,7 @@ function setupDeletableAlignment() {
   };
 }
 
-describe('source alignment ADR-0172 §4 pre-deletion backup', () => {
+describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
   it('creates verified backup, commits with verified receipt, and reuses receipt on unknown-outcome retry', async () => {
     const f = setupDeletableAlignment();
     expect(f.preview.backupRequired).toBe(true);

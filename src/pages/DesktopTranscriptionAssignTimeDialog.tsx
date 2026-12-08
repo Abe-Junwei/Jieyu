@@ -175,4 +175,4 @@ function InlineAlignmentPanel(props: {
   return target ? createPortal(panel, target) : panel;
 }
 
-export { useTranscriptionTiming } from './useDesktopTranscriptionTiming';
+export { useDesktopTranscriptionTiming } from './useDesktopTranscriptionTiming';

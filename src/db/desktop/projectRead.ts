@@ -73,11 +73,18 @@ export async function loadDesktopProjectRead(
   const links = (await api.listLayerLinks(sessionId, selected.id)) ?? [];
   const layer =
     layers.find((item) => item.id === layerId) ??
+    layers.find((item) => item.isDefault === true) ??
     layers.find((item) => item.tierType === 'time-aligned' && item.contentType === 'transcription');
-  const audioUrl =
-    includeMedia && selected.mediaId !== null
-      ? await api.mediaPlayUrl(sessionId, selected.mediaId, selected.id)
-      : null;
+  let audioUrl: string | null = null;
+  if (includeMedia && selected.mediaId !== null) {
+    try {
+      audioUrl = await api.mediaPlayUrl(sessionId, selected.mediaId, selected.id);
+    } catch (error) {
+      // JYT preserves recording references without embedding their media files.
+      if (!(error instanceof Error) || !error.message.endsWith('media file is missing'))
+        throw error;
+    }
+  }
   return {
     manuscripts,
     manuscriptId: selected.id,

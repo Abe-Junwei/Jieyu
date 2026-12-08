@@ -3,7 +3,7 @@ import { textFrameVisible } from './desktopTextDocumentLayout';
 import type { DesktopTextViewport } from './useDesktopTextLayout';
 import { retainedTimeLabel } from './desktopRetainedTime';
 import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd';
-import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
+import { DesktopUntimedPendingGroups } from './DesktopUntimedPendingGroups';
 import type { UntimedGroup } from './desktopUntimedGroups';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
@@ -222,7 +222,9 @@ export function DesktopTranscriptionMainPendingGroups({
   openMenu: ReturnType<typeof useDesktopTranscriptionEdgeController>['openMenu'];
 }) {
   return source.layerId && groups.length ? (
-    <DesktopUntimedGroups
+    <DesktopUntimedPendingGroups
+      metadata={source.lanes?.metadata}
+      speakerName={source.lanes?.nameOf}
       locale={source.locale}
       layerId={source.layerId}
       groups={groups}

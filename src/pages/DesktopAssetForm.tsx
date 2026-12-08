@@ -1,3 +1,4 @@
+import { qualificationDictKey } from '../desktop/mediaQualification';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
@@ -86,10 +87,7 @@ export function DesktopAssetForm({
             <p>{t(locale, 'app.assets.originalKept')}</p>
             {source.candidate.mediaQualification && (
               <p role="status">
-                {t(
-                  locale,
-                  `app.assets.qualification.${source.candidate.mediaQualification.status}`,
-                )}
+                {t(locale, qualificationDictKey(source.candidate.mediaQualification.status))}
               </p>
             )}
             {source.candidate.mediaQualification &&

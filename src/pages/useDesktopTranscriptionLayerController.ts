@@ -1,6 +1,17 @@
-import { useDesktopLayerCreation, deletedLayerKeys } from './useDesktopLayerCreation';
+import { layerErrorText } from './desktopTranscriptionLayerCommands';
+import {
+  createDesktopClient,
+  type DesktopLayerEditMethod,
+} from '../app/desktopProjectReadPageAccess';
+import { useDesktopLayerMetadata } from './useDesktopLayerMetadata';
+import { useDesktopLayerCreation } from './useDesktopLayerCreation';
 import { preferredMenuHost } from './desktopTranscriptionMenuContext';
-import { layerCreateParams, type LayerCreateKind } from './desktopTranscriptionLayerCommands';
+import {
+  layerCreateParams,
+  type LayerCreateKind,
+  type HostsInput,
+  type HostsPreview,
+} from './desktopTranscriptionLayerCommands';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
@@ -8,6 +19,29 @@ import { t, useLocale } from '../i18n';
 import { useDesktopTranscriptionLayerDragController } from './useDesktopTranscriptionLayerDragController';
 import { readOrthographyRows, type LayerStyleChange } from './DesktopTranscriptionLayerStyleMenu';
 type CreateLayer = ReturnType<typeof useDesktopLayerCreation>['create'];
+
+async function deletedLayerKeys(input: {
+  sessionId: string | null;
+  desktopCall: DesktopReadHost['desktopCall'] | undefined;
+  manuscriptId: string | null;
+}): Promise<string[] | null> {
+  if (input.sessionId === null || input.desktopCall === undefined || input.manuscriptId === null) {
+    return null;
+  }
+  try {
+    const deleted = await input.desktopCall(input.sessionId, 'layers.listDeleted', {});
+    if (!Array.isArray(deleted)) return [];
+    return deleted.flatMap((row) => {
+      if (typeof row !== 'object' || row === null) return [];
+      const item = row as { manuscriptId?: unknown; key?: unknown };
+      return item.manuscriptId === input.manuscriptId && typeof item.key === 'string'
+        ? [item.key]
+        : [];
+    });
+  } catch {
+    return null;
+  }
+}
 
 interface StructureLayer {
   id: string;
@@ -37,10 +71,14 @@ export function useDesktopTranscriptionLayerController(input: {
   links: readonly StructureLink[] | undefined;
   currentLayerId: string | null;
   refresh: () => Promise<unknown>;
+  beforeMetadata?: (open: () => void) => void;
   onLayerMoved?: (layerId: string, hostIds: readonly string[]) => void;
 }) {
   const locale = useLocale();
   const creation = useDesktopLayerCreation(input);
+  const { dialog: metadataDialog, open: openMetadata } = useDesktopLayerMetadata(input, locale);
+  const latestOpenMetadata = useRef(openMetadata);
+  latestOpenMetadata.current = openMetadata;
   const latestCreation = useRef(creation);
   latestCreation.current = creation;
   const toast = useToast();
@@ -94,7 +132,11 @@ export function useDesktopTranscriptionLayerController(input: {
     ...(input.onLayerMoved === undefined ? {} : { onLayerMoved: input.onLayerMoved }),
   });
   return useMemo(() => {
-    const run = async (method: string, args: unknown, onSuccess?: (result: unknown) => void) => {
+    const run = async (
+      method: DesktopLayerEditMethod,
+      args: Record<string, unknown>,
+      onSuccess?: (result: unknown) => void,
+    ) => {
       const current = latest.current;
       if (
         current.sessionId === null ||
@@ -105,7 +147,11 @@ export function useDesktopTranscriptionLayerController(input: {
       }
       setError('');
       try {
-        const result = await current.desktopCall(current.sessionId, method, args);
+        const result = await createDesktopClient({ desktopCall: current.desktopCall }).editLayer(
+          current.sessionId,
+          method,
+          args,
+        );
         await current.refresh();
         if (
           latest.current.manuscriptId === current.manuscriptId &&
@@ -183,7 +229,8 @@ export function useDesktopTranscriptionLayerController(input: {
     };
     return {
       error,
-      dialog: creation.dialog,
+      dialog: metadataDialog ?? creation.dialog,
+      editMetadata: (id: string) => latestOpenMetadata.current(id),
       createConfigured: (...args: Parameters<CreateLayer>) =>
         latestCreation.current.create(...args),
       create,
@@ -215,7 +262,7 @@ export function useDesktopTranscriptionLayerController(input: {
         });
       },
       setHosts: (input: HostsInput) => {
-        void run('layers.setHosts', input);
+        void run('layers.setHosts', { ...input });
       },
       clearError: () => setError(''),
       drag,
@@ -233,56 +280,5 @@ export function useDesktopTranscriptionLayerController(input: {
         }
       },
     };
-  }, [creation.dialog, drag, error, locale, showFailure]);
-}
-
-interface HostsInput {
-  layerId: string;
-  hostLayerIds: string[];
-  preferredHostLayerId: string;
-  linkType: 'direct' | 'free' | 'literal' | 'pedagogical';
-}
-
-interface HostsPreview {
-  layerId: string;
-  removed: Array<{ hostLayerId: string; texts: number; drafts: number }>;
-  blocked: boolean;
-}
-
-function layerErrorText(locale: Parameters<typeof t>[0], message: string): string {
-  if (message.includes('recording pair already exists'))
-    return t(locale, 'app.desktopTranscription.recordingPairExists');
-  if (message.includes('layer has orthography dependents'))
-    return t(locale, 'app.desktopTranscription.orthographyDeleteBlocked');
-  if (message.includes('orthography layer requires one host'))
-    return t(locale, 'app.desktopTranscription.layerHostsRefused');
-  if (message.includes('layer text conflicts')) {
-    return t(locale, 'app.desktopTranscription.layerTextConflict');
-  }
-  if (message.includes('layer units conflict')) {
-    return t(locale, 'app.desktopTranscription.layerUnitsConflict');
-  }
-  if (message.includes('layer host still has texts')) {
-    return t(locale, 'app.desktopTranscription.layerHostsBlocked');
-  }
-  if (message.includes('unit text stays on its layer')) {
-    return t(locale, 'app.desktopTranscription.layerTextStays');
-  }
-  if (message.includes('layer is already first'))
-    return t(locale, 'app.desktopTranscription.layerMoveFirst');
-  if (message.includes('layer is already last'))
-    return t(locale, 'app.desktopTranscription.layerMoveLast');
-  if (message.includes('layer cannot leave its host')) {
-    return t(locale, 'app.desktopTranscription.layerHostsRefused');
-  }
-  if (message.includes('layer host would form a cycle')) {
-    return t(locale, 'app.desktopTranscription.layerHostsCycle');
-  }
-  if (
-    message.includes('layer cannot change hosts') ||
-    message.includes('layer host is not a transcription layer')
-  ) {
-    return t(locale, 'app.desktopTranscription.layerHostsRefused');
-  }
-  return t(locale, 'app.desktopTranscription.layerActionFailed');
+  }, [creation.dialog, drag, error, locale, metadataDialog, showFailure]);
 }

@@ -6,8 +6,8 @@ owner: repo
 last_reviewed: 2026-12-07
 source_of_truth: decision-record
 depends_on:
-  - ./0171-workspace-source-alignment-state.md
-  - ./0170-source-range-backup-consent-and-retention.md
+  - ./0173-workspace-source-alignment-state.md
+  - ./0172-source-range-backup-consent-and-retention.md
 ---
 
 # ADR 0172：工作区对齐 P0 格式与备份合同

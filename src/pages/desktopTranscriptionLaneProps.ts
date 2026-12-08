@@ -9,6 +9,7 @@ import type { AlignmentDraft } from './desktopUntimedGroups';
 import type { DesktopLayerView } from './useDesktopLayerView';
 import type { LayerCreateActions, LayerStyleChange } from './DesktopTranscriptionLayerStyleMenu';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
+import type { SegmentMenuCallbacks } from './desktopTranscriptionSegmentMenu';
 import type { Locale } from '../i18n';
 import type { RouteLayer, RouteLink } from './desktopTranscriptionCreateRoute';
 import type { LayerRowLayer } from './DesktopTranscriptionLayerRows';
@@ -24,7 +25,7 @@ export type WaveCreate = (
   event: ReactPointerEvent<HTMLElement>,
   msAt: (clientX: number) => number,
 ) => void;
-export interface DesktopTranscriptionLaneProps {
+export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   locale: Locale;
   alignmentPreview?: AlignmentDraft | undefined;
   sessionId: string | null;
@@ -75,12 +76,6 @@ export interface DesktopTranscriptionLaneProps {
   >;
   paired?: boolean;
   pairedStatusHost?: HTMLDivElement | null;
-  onSplit?: (unitId: string, time?: number) => void;
-  splitDisabledReason?: (unitId: string, time?: number) => string | undefined;
-  canMerge?: (unitId: string) => boolean;
-  onMerge?: (unitId: string) => void;
-  onAssignTime?: (unitId: string) => void;
-  onClearTime?: (unitId: string) => void;
   /** Runs `go` once the open body draft is saved or dropped (the leave guard). */
   onLeave: (go: () => void) => void;
   /** Layer id of an open recording. Folding it away must ask first. */

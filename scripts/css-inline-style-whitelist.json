@@ -385,7 +385,7 @@
       ]
     },
     {
-      "file": "src/pages/desktopTranscriptionLayerDrag.tsx",
+      "file": "src/pages/DesktopLayerDragReason.tsx",
       "reason": "The drop-reason chip follows the live pointer.",
       "reviewer": "Cursor + junwei",
       "reviewedAt": "2026-11-22",

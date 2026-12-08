@@ -1,3 +1,9 @@
+import {
+  exportDesktopJym,
+  exportDesktopManuscriptJyt,
+  importDesktopJym,
+  importDesktopJyt,
+} from './projectExchange';
 import { withEditReceipt } from './editReceipts';
 import { getManuscript } from './manuscripts';
 import { createDefinition } from './customFields';
@@ -13,6 +19,7 @@ import { type MetadataSnapshot } from './metadataSnapshot';
 import { editMetadataBatch, metadataScope, type MetadataUpdate } from './projectMetadata';
 import { withHistoryTransaction, rememberHistoryFrame, type historyState } from './sessionHistory';
 import type { ConfiguredManuscriptResult } from './projectCreation';
+import type { Layer } from './layers';
 
 const roots: string[] = [];
 afterEach(() => {
@@ -77,8 +84,17 @@ function fixture() {
       `${current.kind === 'project' ? 'project' : 'manuscripts'}.metadata.update`,
       input(current, title, operationId),
     );
-  const make = (name: string, fieldValues: Record<string, unknown> = {}) =>
-    call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
+  function make(
+    name: string,
+    fieldValues?: Record<string, unknown>,
+  ): ConfiguredManuscriptResult & { layer: Layer };
+  function make(
+    name: string,
+    fieldValues: Record<string, unknown>,
+    withLayer: false,
+  ): ConfiguredManuscriptResult;
+  function make(name: string, fieldValues: Record<string, unknown> = {}, withLayer = true) {
+    const made = call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
       title: { und: name },
       mode: 'text',
       assetId: null,
@@ -91,6 +107,18 @@ function fixture() {
       layerFieldValues: {},
       operationId: name,
     });
+    if (!withLayer) return made;
+    const layer = call<Layer>('layers.create', {
+      manuscriptId: made.manuscript.id,
+      key: 'tx',
+      name: { und: 'Text' },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+      languageId: 'lang',
+      operationId: `${name}-layer`,
+    });
+    return { ...made, layer };
+  }
   return {
     folder,
     sessionId,
@@ -101,7 +129,9 @@ function fixture() {
     input,
     update,
     make,
-    db: requireDesktopSession(sessionId).db,
+    get db() {
+      return requireDesktopSession(sessionId).db;
+    },
   };
 }
 
@@ -241,9 +271,21 @@ it('shares one frame across two real metadata objects, refuses a later edit and 
   expect(f.read('manuscript', b).title.und).toBe('B');
 });
 
-it('undoes configured creation through the retained lifecycle and redoes the same manuscript and starting layer', () => {
+it('undoes configured creation through the retained lifecycle and redoes the manuscript without a layer', () => {
   const f = fixture();
-  const made = f.make('Created');
+  const made = f.call<ConfiguredManuscriptResult>('manuscripts.createConfigured', {
+    title: { und: 'Created' },
+    mode: 'text',
+    assetId: null,
+    layerName: { und: 'Text' },
+    defaultLanguageId: 'lang',
+    objectLanguages: [{ languageId: 'lang' }],
+    workingLanguages: [{ languageId: 'lang' }],
+    newLanguages: [],
+    fieldValues: {},
+    layerFieldValues: {},
+    operationId: 'Created',
+  });
   const scope = `manuscript/${made.manuscript.id}`;
   const frame = f.state(scope).undo.at(-1)!;
   expect(frame.operationIds).toEqual(['Created']);
@@ -260,11 +302,7 @@ it('undoes configured creation through the retained lifecycle and redoes the sam
     deletedAt: null,
     lifecycleGeneration: 2,
   });
-  expect(
-    f
-      .call<{ id: string }[]>('layers.list', { manuscriptId: made.manuscript.id })
-      .map((row) => row.id),
-  ).toContain(made.layer.id);
+  expect(f.call<{ id: string }[]>('layers.list', { manuscriptId: made.manuscript.id })).toEqual([]);
   expect(f.state(scope).undo.at(-1)!.frameId).toBe(frame.frameId);
 });
 
@@ -295,7 +333,7 @@ it('undoes creation after a metadata edit and its undo restore the original cont
   });
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
-  const made = f.make('Original manuscript', { [field.id]: 'Preserve this context' });
+  const made = f.make('Original manuscript', { [field.id]: 'Preserve this context' }, false);
   const scope = `manuscript/${made.manuscript.id}`;
   vi.setSystemTime(new Date('2026-12-02T00:00:00Z'));
   f.update(f.read('manuscript', made.manuscript.id), 'Renamed', 'rename-before-create-undo');
@@ -478,7 +516,7 @@ it('checks deletion receipts before clearing history and rejects a stale lifecyc
   expect(f.state('project/project')).toEqual(restoredBook);
 });
 
-it('invalidates only the edited manuscript for a non-undoable layer write and never invalidates books on failure or replay', () => {
+it('records layer creation only in the edited manuscript and preserves books on failure or replay', () => {
   const f = fixture();
   const a = f.make('A'),
     b = f.make('B');
@@ -498,7 +536,9 @@ it('invalidates only the edited manuscript for a non-undoable layer write and ne
   const layer = f.call('layers.create', create);
   expect(f.state('project/project')).toEqual(project);
   expect(f.state(`manuscript/${b.manuscript.id}`)).toEqual(other);
-  expect(f.state(`manuscript/${a.manuscript.id}`).undo).toEqual([]);
+  expect(f.state(`manuscript/${a.manuscript.id}`).undo.at(-1)?.operationIds).toEqual([
+    'extra-layer',
+  ]);
   f.update(f.read('manuscript', a.manuscript.id), 'A title', 'a-title');
   const own = f.state(`manuscript/${a.manuscript.id}`);
   expect(f.call('layers.create', create)).toEqual(layer);
@@ -700,3 +740,642 @@ for (const contentType of ['gloss', 'pos', 'custom']) {
     expect(f.read('manuscript', before.id)).toEqual(before);
   });
 }
+
+it('blocks removal of a selected variety, renames all references and replays the shared history', () => {
+  const f = fixture();
+  const made = f.make('Variety manuscript');
+  const retained = f.make('Recoverable layer');
+  const initialized = f.input(f.read('project', 'project'), 'Project', 'add-varieties');
+  initialized.patch.objectLanguages = [
+    { languageId: 'lang', orthographyId: null, dialects: ['North'] },
+  ];
+  initialized.patch.workingLanguages = [
+    { languageId: 'lang', orthographyId: null, dialects: ['South'] },
+  ];
+  f.call('project.metadata.update', initialized);
+
+  const get = (id = made.layer.id) =>
+    f.call<import('./layerMetadata').LayerMetadataView>('layers.metadata.get', {
+      id,
+    });
+  f.db.prepare("UPDATE layers SET access_rights = 'restricted' WHERE id = ?").run(made.layer.id);
+  expect(get().metadata).not.toHaveProperty('accessRights');
+  expect(() =>
+    f.call('layers.metadata.update', {
+      id: made.layer.id,
+      baseline: get().baseline,
+      operationId: 'set-layer-access',
+      patch: { accessRights: 'open' },
+    }),
+  ).toThrow('desktop call field accessRights is not supported');
+  const layerWrite = {
+    id: made.layer.id,
+    baseline: get().baseline,
+    operationId: 'bind-north',
+    patch: { dialect: 'North', varietyRole: 'object' },
+  };
+  const changed = f.call('layers.metadata.update', layerWrite);
+  expect(f.call('layers.metadata.update', layerWrite)).toEqual(changed);
+  expect(get().metadata.dialect).toBe('North');
+  expect(f.db.prepare('SELECT access_rights FROM layers WHERE id = ?').get(made.layer.id)).toEqual({
+    access_rights: 'restricted',
+  });
+  expect(() =>
+    f.call('layers.metadata.update', { ...layerWrite, operationId: 'stale-north' }),
+  ).toThrow('layer metadata base changed');
+
+  f.call('layers.metadata.update', {
+    ...layerWrite,
+    id: retained.layer.id,
+    baseline: get(retained.layer.id).baseline,
+    operationId: 'bind-north-recoverable',
+  });
+  f.call('layers.delete', { id: retained.layer.id, mode: 'soft' });
+  const remove = f.input(f.read('project', 'project'), 'Project', 'remove-north');
+  remove.patch.objectLanguages = [{ languageId: 'lang', orthographyId: null }];
+  expect(() => f.call('project.metadata.update', remove)).toThrow('variety is in use');
+  expect(get().metadata.dialect).toBe('North');
+
+  const rename = f.input(f.read('project', 'project'), 'Project', 'rename-north');
+  rename.patch.objectLanguages = [
+    { languageId: 'lang', orthographyId: null, dialects: ['Northern'] },
+  ];
+  rename.patch.varietyRenames = [
+    { role: 'object', languageId: 'lang', field: 'dialect', from: 'North', to: 'Northern' },
+  ];
+  const impact = f.call<{ basis: string; uses: unknown[] }>('metadata.varietyUses', {
+    objectLanguages: rename.patch.objectLanguages,
+    workingLanguages: rename.patch.workingLanguages,
+    renames: rename.patch.varietyRenames,
+  });
+  expect(impact.uses).toHaveLength(2);
+  expect(impact.uses).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: made.layer.id,
+        name: 'North',
+        replacement: 'Northern',
+        deleted: false,
+      }),
+      expect.objectContaining({
+        id: retained.layer.id,
+        name: 'North',
+        replacement: 'Northern',
+        deleted: true,
+      }),
+    ]),
+  );
+  rename.patch.varietyBasis = impact.basis;
+  f.call('project.metadata.update', rename);
+  expect(get().metadata.dialect).toBe('Northern');
+  expect(f.state('project/project').undo.at(-1)?.frameId).toBe(
+    f.state(`manuscript/${made.manuscript.id}`).undo.at(-1)?.frameId,
+  );
+  f.call('history.undo', f.request('project/project', 'undo', 'undo-rename'));
+  expect(get().metadata.dialect).toBe('North');
+  f.call('history.redo', f.request('project/project', 'redo', 'redo-rename'));
+  f.call('reopen');
+  expect(get().metadata).toMatchObject({ dialect: 'Northern', varietyRole: 'object' });
+  expect(f.read('project', 'project').objectLanguages[0]?.dialects).toEqual(['Northern']);
+  expect(f.read('project', 'project').workingLanguages[0]?.dialects).toEqual(['South']);
+  f.call('layers.restore', { id: retained.layer.id });
+  expect(get(retained.layer.id).metadata.dialect).toBe('Northern');
+});
+
+it('saves two dialect renames and two vernacular renames for one language together', () => {
+  const f = fixture();
+  const seed = f.input(f.read('project', 'project'), 'Project', 'seed-two-varieties');
+  seed.patch.objectLanguages = [
+    { languageId: 'lang', orthographyId: null, dialects: ['a', 'b'], vernaculars: ['p', 'q'] },
+  ];
+  f.call('project.metadata.update', seed);
+  const rename = f.input(f.read('project', 'project'), 'Project', 'rename-two-varieties');
+  rename.patch.objectLanguages = [
+    { languageId: 'lang', orthographyId: null, dialects: ['c', 'd'], vernaculars: ['r', 's'] },
+  ];
+  const renames = [
+    { role: 'object' as const, languageId: 'lang', field: 'dialect' as const, from: 'a', to: 'c' },
+    { role: 'object' as const, languageId: 'lang', field: 'dialect' as const, from: 'b', to: 'd' },
+    {
+      role: 'object' as const,
+      languageId: 'lang',
+      field: 'vernacular' as const,
+      from: 'p',
+      to: 'r',
+    },
+    {
+      role: 'object' as const,
+      languageId: 'lang',
+      field: 'vernacular' as const,
+      from: 'q',
+      to: 's',
+    },
+  ];
+  const impact = f.call<{ basis: string }>('metadata.varietyUses', {
+    objectLanguages: rename.patch.objectLanguages,
+    workingLanguages: rename.patch.workingLanguages,
+    renames,
+  });
+  rename.patch.varietyRenames = renames;
+  rename.patch.varietyBasis = impact.basis;
+  f.call('project.metadata.update', rename);
+  expect(f.read('project', 'project').objectLanguages[0]).toMatchObject({
+    dialects: ['c', 'd'],
+    vernaculars: ['r', 's'],
+  });
+});
+
+it('requires explicit record choices before splitting and merging, and restores the record on undo', () => {
+  const f = fixture();
+  const made = f.make('Record manuscript');
+  const layerId = made.layer.id;
+  const unit = f.call<{ id: string }>('units.create', { layerId, text: 'tata' });
+  const target = { unitId: unit.id, textLayerId: layerId };
+  const initial = f.call<import('./unitRecords').UnitRecord>('units.record.get', target);
+  const update = {
+    ...target,
+    operationId: 'record',
+    baseline: initial,
+    patch: { addressee: 'A', ungrammatical: 'suspect', actualForm: 'ta' },
+  };
+  const record = f.call<import('./unitRecords').UnitRecord>('units.record.update', update);
+  expect(f.call('units.record.update', update)).toEqual(record);
+  const preview = f.call<import('./unitSplitTextPlan').SplitTextPreview>('units.splitPreview', {
+    unitId: unit.id,
+  });
+  expect(preview.recordFields).toHaveLength(3);
+  const args = { ...target, cutIndex: 2, rawInput: 'tata', baseline: preview.baseline };
+  expect(() => f.call('units.split', args)).toThrow('split record choices are incomplete');
+  expect(f.call('units.record.get', target)).toEqual(record);
+  const split = f.call<{ left: { id: string }; right: { id: string } }>('units.split', {
+    ...args,
+    recordChoices: preview.recordFields?.map(({ unitId, layerId, field }) => ({
+      unitId,
+      layerId,
+      field,
+      side: field === 'addressee' ? 'both' : 'right',
+    })),
+  });
+  const read = (unitId: string) => f.call('units.record.get', { unitId, textLayerId: layerId });
+  expect(read(split.left.id)).toMatchObject({
+    addressee: 'A',
+    actualForm: null,
+    ungrammatical: false,
+  });
+  expect(read(split.right.id)).toMatchObject({
+    addressee: 'A',
+    actualForm: 'ta',
+    ungrammatical: 'suspect',
+  });
+  const pair = { keepId: split.left.id, removeId: split.right.id };
+  const merge = f.call<import('./unitMerge').MergePreview>('units.mergePreview', pair);
+  expect(merge.recordConflicts).toHaveLength(2);
+  expect(() => f.call('units.merge', { ...pair, baseline: merge.baseline })).toThrow(
+    'merge record choices are incomplete',
+  );
+  const merged = f.call<{ id: string }>('units.merge', {
+    ...pair,
+    baseline: merge.baseline,
+    recordChoices: merge.recordConflicts?.map(({ layerId, field }) => ({
+      layerId,
+      field,
+      value: field === 'ungrammatical' ? false : 'ta',
+    })),
+  });
+  expect(read(merged.id)).toMatchObject({ addressee: 'A', actualForm: 'ta', ungrammatical: false });
+  f.call('history.undo', f.request(`manuscript/${made.manuscript.id}`, 'undo', 'undo-merge'));
+  expect(read(split.right.id)).toMatchObject({ actualForm: 'ta', ungrammatical: 'suspect' });
+  f.call('history.redo', f.request(`manuscript/${made.manuscript.id}`, 'redo', 'redo-merge'));
+  f.call('reopen');
+  expect(read(merged.id)).toMatchObject({ actualForm: 'ta', ungrammatical: false });
+});
+
+it('preserves selected form history across body edits, a cross-cut split, and reopen', () => {
+  const f = fixture();
+  const made = f.make('Selected forms');
+  const layerId = made.layer.id;
+  const unit = f.call<{ id: string }>('units.create', { layerId, text: 'tak mora' });
+  const scope = `manuscript/${made.manuscript.id}`;
+  const target = (unitId: string) => ({ unitId, textLayerId: layerId, includeForms: true });
+  const read = (unitId = unit.id) =>
+    f.call<import('./unitRecords').UnitRecord>('units.record.get', target(unitId));
+  const save = (unitId: string, operationId: string, baseline = read(unitId), end = 3) =>
+    f.call('units.record.update', {
+      unitId,
+      textLayerId: layerId,
+      operationId,
+      baseline,
+      patch: {},
+      formEdit: {
+        type: 'save',
+        textId: baseline.forms?.textId,
+        revision: baseline.forms?.revision,
+        id: 'selected-tak',
+        start: 0,
+        end,
+        side: 'actual',
+        counterpart: 'tek',
+      },
+    });
+  save(unit.id, 'save-form');
+  const snapshot = read();
+  const expectRange = (unitId: string, shape: object) =>
+    expect(read(unitId).forms?.ranges).toEqual([expect.objectContaining(shape)]);
+  expectRange(unit.id, { start: 0, end: 3, selected: 'tak', needsReview: false });
+  const write = (text: string, operationId: string) =>
+    f.call('units.updateText', { unitId: unit.id, textLayerId: layerId, text, operationId });
+  write('x tak mora', 'prefix');
+  expectRange(unit.id, { start: 2, end: 5, needsReview: false });
+  write('tak mora', 'remove-prefix');
+  expect(() => save(unit.id, 'stale-form', snapshot)).toThrow('selection changed');
+  write('tok mora', 'inside-form');
+  expectRange(unit.id, { selected: 'tak', counterpart: 'tek', needsReview: true });
+  f.call('history.undo', f.request(scope, 'undo', 'undo-inside'));
+  expectRange(unit.id, { selected: 'tak', needsReview: false });
+  const preview = f.call<import('./unitSplitTextPlan').SplitTextPreview>('units.splitPreview', {
+    unitId: unit.id,
+  });
+  const split = f.call<{ left: { id: string }; right: { id: string } }>('units.split', {
+    unitId: unit.id,
+    textLayerId: layerId,
+    rawInput: 'tak mora',
+    cutIndex: 2,
+    baseline: preview.baseline,
+    operationId: 'split-form',
+  });
+  for (const id of [split.left.id, split.right.id])
+    expectRange(id, { id: 'selected-tak', selected: 'tak', needsReview: true });
+  save(split.left.id, 'resolve-form', read(split.left.id), 2);
+  expectRange(split.left.id, { selected: 'ta', needsReview: false });
+  expect(read(split.right.id).forms?.ranges).toEqual([]);
+  f.call('history.undo', f.request(scope, 'undo', 'undo-form-resolution'));
+  expectRange(split.right.id, { id: 'selected-tak', needsReview: true });
+  f.call('history.redo', f.request(scope, 'redo', 'redo-form-resolution'));
+  f.call('reopen');
+  expectRange(split.left.id, { selected: 'ta', counterpart: 'tek', needsReview: false });
+  expect(read(split.right.id).forms?.ranges).toEqual([]);
+  const pair = { keepId: split.left.id, removeId: split.right.id };
+  const merge = f.call<import('./unitMerge').MergePreview>('units.mergePreview', pair);
+  const merged = f.call<{ id: string }>('units.merge', {
+    ...pair,
+    baseline: merge.baseline,
+    operationId: 'merge-form',
+  });
+  expectRange(merged.id, { start: 0, end: 2, selected: 'ta', needsReview: false });
+  f.call('history.undo', f.request(scope, 'undo', 'undo-merge-form'));
+  expectRange(split.left.id, { selected: 'ta', counterpart: 'tek', needsReview: false });
+});
+
+it('replays translation-layer migration, retaining the record carrier identity', () => {
+  const f = fixture();
+  const made = f.make('Layer migration');
+  const makeTranslation = (key: string) =>
+    f.call<{ id: string }>('layers.create', {
+      manuscriptId: made.manuscript.id,
+      key,
+      name: { en: key },
+      tierType: 'symbolic-association',
+      contentType: 'translation',
+      languageId: 'lang',
+      hosts: [{ hostLayerId: made.layer.id, preferred: true }],
+    }).id;
+  const source = makeTranslation('source');
+  const target = makeTranslation('target');
+  const unit = f.call<{ id: string }>('units.create', { layerId: made.layer.id, text: 'ma' });
+  const read = (textLayerId: string) =>
+    f.call<import('./unitRecords').UnitRecord>('units.record.get', {
+      unitId: unit.id,
+      textLayerId,
+    });
+  const record = f.call('units.record.update', {
+    unitId: unit.id,
+    textLayerId: source,
+    baseline: read(source),
+    patch: { actualForm: 'form' },
+    operationId: 'translation-record',
+  });
+  const args = { id: source, mode: 'migrate', targetLayerId: target, operationId: 'move-record' };
+  const scope = `manuscript/${made.manuscript.id}`;
+  const moved = f.call('layers.delete', args);
+  const after = f.state(scope);
+  expect(f.call('layers.delete', args)).toEqual(moved);
+  expect(f.state(scope)).toEqual(after);
+  expect(
+    f.call('units.inspectEdit', {
+      kind: 'layers.delete',
+      operationId: args.operationId,
+      payload: args,
+    }),
+  ).toEqual({ status: 'committed', result: moved });
+  expect(read(target)).toEqual(record);
+  f.call('history.undo', f.request(scope, 'undo', 'undo-move-record'));
+  expect(read(source)).toEqual(record);
+  expect(read(target)).toMatchObject({ textId: null, actualForm: null, ungrammatical: false });
+  f.call('history.redo', f.request(scope, 'redo', 'redo-move-record'));
+  f.call('reopen');
+  expect(read(target)).toEqual(record);
+});
+
+it('restores a deleted default only with an explicit current-default decision', () => {
+  const f = fixture();
+  const made = f.make('Default conflict');
+  const one = made.layer.id;
+  const two = f.call<{ id: string }>('layers.create', {
+    manuscriptId: made.manuscript.id,
+    key: 'another',
+    name: { en: 'Another' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+    languageId: 'lang',
+  }).id;
+  const read = (id: string) =>
+    f.call<import('./layerMetadata').LayerMetadataView>('layers.metadata.get', { id });
+  const choose = (id: string, operationId: string) =>
+    f.call('layers.metadata.update', {
+      id,
+      operationId,
+      baseline: read(id).baseline,
+      patch: { isDefault: true },
+    });
+  choose(one, 'default-first');
+  f.call('layers.delete', { id: one, mode: 'soft' });
+  choose(two, 'default-second');
+  expect(f.call('layers.listDeleted')).toMatchObject([{ id: one, defaultConflict: { id: two } }]);
+  expect(() => f.call('layers.restore', { id: one })).toThrow(/default/);
+  expect(() =>
+    f.call('layers.restore', { id: one, defaultConflict: { expectedId: one, choice: 'replace' } }),
+  ).toThrow(/default/);
+  f.call('layers.restore', { id: one, defaultConflict: { expectedId: two, choice: 'replace' } });
+  expect(read(one).metadata.isDefault).toBe(true);
+  expect(read(two).metadata.isDefault).toBe(false);
+  const scope = `manuscript/${made.manuscript.id}`;
+  f.call('history.undo', f.request(scope, 'undo', 'undo-default-restore'));
+  expect(read(two).metadata.isDefault).toBe(true);
+  f.call('history.redo', f.request(scope, 'redo', 'redo-default-restore'));
+  f.call('reopen');
+  expect(read(one).metadata.isDefault).toBe(true);
+});
+
+it('keeps layer records through an ordinary clear and through segment deletion recovery', () => {
+  const f = fixture();
+  const made = f.make('Record carrier');
+  const layerId = f.call<{ id: string }>('layers.create', {
+    manuscriptId: made.manuscript.id,
+    key: 'translation',
+    name: { en: 'Translation' },
+    contentType: 'translation',
+    tierType: 'symbolic-association',
+    languageId: 'lang',
+    hosts: [{ hostLayerId: made.layer.id, preferred: true }],
+  }).id;
+  const unit = f.call<{ id: string }>('units.create', { layerId: made.layer.id, text: 'original' });
+  const target = { unitId: unit.id, textLayerId: layerId };
+  const read = () => f.call('units.record.get', target);
+  const record = f.call('units.record.update', {
+    ...target,
+    baseline: read(),
+    patch: { targetForm: 'preferred' },
+    operationId: 'translation-only',
+  });
+  expect(f.call('units.record.get', { ...target, textLayerId: made.layer.id })).toMatchObject({
+    ungrammatical: false,
+    targetForm: null,
+  });
+  f.call('units.updateText', { ...target, text: 'Translation' });
+  expect(() =>
+    f.call('units.record.update', {
+      ...target,
+      baseline: read(),
+      patch: { ungrammatical: 'suspect' },
+      operationId: 'reject-translation-grammar',
+    }),
+  ).toThrow('grammar marks only apply to transcription');
+  const clear = f.call<{ fingerprint: string }>('units.deletePreview', target);
+  f.call('units.delete', {
+    ...target,
+    fingerprint: clear.fingerprint,
+    operationId: 'clear-translation-text',
+  });
+  expect(read()).toEqual(record);
+  const scope = `manuscript/${made.manuscript.id}`;
+  f.call('history.undo', f.request(scope, 'undo', 'undo-clear-translation'));
+  expect(read()).toEqual(record);
+  expect(f.call('units.list', { layerId })).toMatchObject([{ id: unit.id, text: 'Translation' }]);
+  const full = { unitId: unit.id };
+  const remove = f.call<{ fingerprint: string }>('units.deletePreview', full);
+  f.call('units.delete', {
+    ...full,
+    fingerprint: remove.fingerprint,
+    operationId: 'delete-with-translation',
+  });
+  f.call('history.undo', f.request(scope, 'undo', 'undo-delete-with-translation'));
+  expect(read()).toEqual(record);
+});
+
+it('round-trips layer variety references and segment records through manuscript JYT and JYM', () => {
+  const f = fixture();
+  const made = f.make('Exchange records');
+  const change = f.input(f.read('project', 'project'), 'Project', 'seed-varieties');
+  change.patch.objectLanguages = [
+    {
+      languageId: 'lang',
+      orthographyId: null,
+      dialects: ['North'],
+      vernaculars: ['Harbour'],
+    },
+  ];
+  f.call('project.metadata.update', change);
+  const orthography = (label: string) =>
+    f.call<{ id: string }>('orthographies.create', {
+      languageId: 'lang',
+      name: { en: label },
+      scriptTag: 'Latn',
+      sourceType: 'user-custom',
+    }).id;
+  const orthographyId = orthography('Practical');
+  const bridgeId = f.call<{ id: string }>('bridges.create', {
+    sourceOrthographyId: orthographyId,
+    targetOrthographyId: orthography('Phonetic'),
+    engine: 'manual',
+    rules: {},
+  }).id;
+  const layerId = made.layer.id;
+  const view = f.call<import('./layerMetadata').LayerMetadataView>('layers.metadata.get', {
+    id: layerId,
+  });
+  const patch = {
+    dialect: 'North',
+    vernacular: 'Harbour',
+    varietyRole: 'object',
+    isDefault: true,
+    orthographyId,
+    bridgeId,
+    dataCategory: 'Field notes',
+    participantLabel: 'P1',
+    delimiter: ' \t ',
+  };
+  f.call('layers.metadata.update', {
+    id: layerId,
+    baseline: view.baseline,
+    patch,
+    operationId: 'pack-layer',
+  });
+  const style = {
+    id: layerId,
+    displayFont: null,
+    displayFontSize: null,
+    displayBold: false,
+    displayItalic: false,
+  };
+  expect(() => f.call('layers.setStyle', { ...style, orthographyId: null, reset: true })).toThrow(
+    'layer bridge does not match its orthography',
+  );
+  expect(() =>
+    f.call('layers.setStyle', { ...style, orthographyId: orthography('Other') }),
+  ).toThrow('layer bridge does not match its orthography');
+  f.call('reopen');
+  expect(f.call('layers.metadata.get', { id: layerId })).toMatchObject({
+    metadata: { orthographyId, bridgeId },
+  });
+  const unit = f.call<{ id: string }>('units.create', { layerId, text: 'ma' });
+  const target = { unitId: unit.id, textLayerId: layerId };
+  const saved = f.call('units.record.update', {
+    ...target,
+    baseline: f.call('units.record.get', target),
+    operationId: 'pack-record',
+    patch: { addressee: 'A', ungrammatical: true, targetForm: 'mãe' },
+  });
+  const getForms = { ...target, includeForms: true };
+  const current = f.call<import('./unitRecords').UnitRecord>('units.record.get', getForms);
+  f.call('units.record.update', {
+    ...target,
+    baseline: current,
+    operationId: 'pack-form-range',
+    patch: {},
+    formEdit: {
+      type: 'save',
+      id: 'exchange-form',
+      textId: current.forms?.textId,
+      revision: current.forms?.revision,
+      start: 0,
+      end: 2,
+      side: 'actual',
+      counterpart: 'mãe',
+    },
+  });
+  const packages = [
+    [exportDesktopManuscriptJyt(f.db, [made.manuscript.id]), importDesktopJyt],
+    [exportDesktopJym(f.db, f.folder), importDesktopJym],
+  ] as const;
+  for (const [bytes, install] of packages) {
+    const destination = mkdtempSync(join(tmpdir(), 'jieyu-record-import-'));
+    roots.push(destination);
+    install(destination, bytes);
+    const session = openDesktopSession(destination, [destination]).sessionId;
+    expect(callDesktopSession(session, 'layers.metadata.get', { id: layerId })).toMatchObject({
+      metadata: patch,
+    });
+    expect(callDesktopSession(session, 'units.record.get', target)).toEqual(saved);
+    expect(callDesktopSession(session, 'units.record.get', getForms)).toMatchObject({
+      forms: {
+        body: 'ma',
+        ranges: [{ id: 'exchange-form', selected: 'ma', counterpart: 'mãe' }],
+      },
+    });
+  }
+});
+
+it.each([false, true])(
+  'replays record edits after redoing their split (empty carrier: %s)',
+  (empty) => {
+    const f = fixture();
+    const made = f.make('Record after split');
+    const textLayerId = made.layer.id;
+    const recordedLayerId = empty
+      ? f.call<{ id: string }>('layers.create', {
+          manuscriptId: made.manuscript.id,
+          key: 'translation',
+          name: { und: 'Translation' },
+          tierType: 'symbolic-association',
+          contentType: 'translation',
+          languageId: 'lang',
+          hosts: [{ hostLayerId: textLayerId, preferred: true }],
+        }).id
+      : textLayerId;
+    const unit = f.call<{ id: string }>('units.create', { layerId: textLayerId, text: 'tata' });
+    const { right } = f.call<{ right: { id: string } }>('units.split', {
+      unitId: unit.id,
+      textLayerId,
+      cutIndex: 2,
+      rawInput: 'tata',
+      operationId: 'split-for-record',
+    });
+    const target = { unitId: right.id, textLayerId: recordedLayerId };
+    const read = () => f.call<import('./unitRecords').UnitRecord>('units.record.get', target);
+    const before = read();
+    expect(before.textId === null).toBe(empty);
+    const saved = f.call('units.record.update', {
+      ...target,
+      baseline: before,
+      patch: { actualForm: 'ta' },
+      operationId: 'record-after-split',
+    });
+    const scope = `manuscript/${made.manuscript.id}`;
+    f.call('history.undo', f.request(scope, 'undo', 'undo-record'));
+    expect(read()).toEqual(before);
+    f.call('history.undo', f.request(scope, 'undo', 'undo-split'));
+    f.call('history.redo', f.request(scope, 'redo', 'redo-split'));
+    expect(read()).toEqual(before);
+    f.call('history.redo', f.request(scope, 'redo', 'redo-record'));
+    f.call('reopen');
+    expect(read()).toEqual(saved);
+  },
+);
+
+it('replays migration of interleaved timed units with their IDs and records', () => {
+  const f = fixture();
+  const made = f.make('Timed layer migration');
+  const source = made.layer.id;
+  const target = f.call<{ id: string }>('layers.create', {
+    manuscriptId: made.manuscript.id,
+    key: 'target',
+    name: { und: 'Target' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+    languageId: 'lang',
+  }).id;
+  const make = (layerId: string, startMs: number) =>
+    f.call<{ id: string }>('units.create', {
+      layerId,
+      startMs,
+      endMs: startMs + 500,
+      text: String(startMs),
+    });
+  const first = make(source, 0);
+  const last = make(source, 2000);
+  const middle = make(target, 1000);
+  const record = { unitId: last.id, textLayerId: source };
+  const saved = f.call('units.record.update', {
+    ...record,
+    baseline: f.call('units.record.get', record),
+    patch: { actualForm: 'ta' },
+    operationId: 'save-timed-record',
+  });
+  const list = (layerId: string) =>
+    f.call<{ id: string }[]>('units.list', { layerId }).map(({ id }) => id);
+  const scope = `manuscript/${made.manuscript.id}`;
+  f.call('layers.delete', {
+    id: source,
+    mode: 'migrate',
+    targetLayerId: target,
+    operationId: 'migrate-timed',
+  });
+  expect(list(target)).toEqual([first.id, middle.id, last.id]);
+  f.call('history.undo', f.request(scope, 'undo', 'undo-migrate-timed'));
+  expect(list(source)).toEqual([first.id, last.id]);
+  expect(list(target)).toEqual([middle.id]);
+  f.call('history.redo', f.request(scope, 'redo', 'redo-migrate-timed'));
+  f.call('reopen');
+  expect(list(target)).toEqual([first.id, middle.id, last.id]);
+  expect(f.call('units.record.get', { ...record, textLayerId: target })).toEqual(saved);
+});

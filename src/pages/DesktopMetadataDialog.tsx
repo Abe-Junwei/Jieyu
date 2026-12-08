@@ -1,3 +1,5 @@
+import { useToast } from '../contexts/ToastContext';
+import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
 import { useEffect, useRef, useState } from 'react';
@@ -11,7 +13,7 @@ import type { MetadataKind, OverviewManuscript } from '../app/desktopProjectRead
 import type { CreationRole } from './desktopProjectCreationDraft';
 import { useDesktopMetadataController } from './useDesktopMetadataController';
 import { dashboardTitle, dashboardRecording } from './desktopDashboardDisplay';
-import { t, useLocale } from '../i18n';
+import { t, tf, useLocale } from '../i18n';
 import '../styles/pages/desktop-project-creation.css';
 
 export function DesktopMetadataDialog({
@@ -31,6 +33,16 @@ export function DesktopMetadataDialog({
 }) {
   const locale = useLocale();
   const model = useDesktopMetadataController(host, sessionId, kind, id, onClose);
+  const { showToast } = useToast();
+  const blockedVarieties = [
+    ...new Set(
+      model.varietyUses.filter((item) => item.replacement === null).map((item) => item.name),
+    ),
+  ].join('、');
+  useEffect(() => {
+    if (blockedVarieties)
+      showToast(`${blockedVarieties} · ${t(locale, 'app.metadata.varietyInUse')}`, 'error');
+  }, [blockedVarieties, locale, showToast]);
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [location, setLocation] = useState(false);
   const [registration, setRegistration] = useState<CreationRole | null>(null);
@@ -82,8 +94,32 @@ export function DesktopMetadataDialog({
             </PanelButton>
             <PanelButton
               variant="primary"
-              disabled={model.busy || model.snapshot === null || model.conflict !== null}
-              onClick={() => void (model.unknown ? model.check() : model.save())}
+              disabled={
+                model.busy ||
+                model.snapshot === null ||
+                model.conflict !== null ||
+                (!model.unknown && model.varietyBlocked)
+              }
+              onClick={() => {
+                if (model.unknown) {
+                  void model.check();
+                  return;
+                }
+                const pendingVariety = formRoot.current?.querySelector<HTMLInputElement>(
+                  'input[data-pending-variety]',
+                );
+                if (pendingVariety) {
+                  pendingVariety.setCustomValidity(
+                    t(locale, 'app.creation.commitVarietyBeforeSave'),
+                  );
+                  const group = pendingVariety.closest('details');
+                  if (group) group.open = true;
+                  pendingVariety.focus();
+                  pendingVariety.reportValidity();
+                  return;
+                }
+                void model.save();
+              }}
             >
               {t(locale, model.unknown ? 'app.metadata.check' : 'app.metadata.save')}
             </PanelButton>
@@ -133,6 +169,12 @@ export function DesktopMetadataDialog({
               <div key={role} data-metadata-role={role}>
                 <DesktopCreationLanguageField
                   withVarieties={kind === 'project'}
+                  onRenameVariety={
+                    kind === 'project' && featureFlags.desktopLayerRecordsEnabled
+                      ? (languageId, list, from, to) =>
+                          model.renameVariety(role, languageId, list, from, to)
+                      : undefined
+                  }
                   host={host}
                   invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
                   label={t(locale, `app.creation.${role}`)}
@@ -147,6 +189,27 @@ export function DesktopMetadataDialog({
                 />
               </div>
             ))}
+            {model.varietyUses.length ? (
+              <div role="status">
+                <ul>
+                  {model.varietyUses.map((item) => (
+                    <li key={JSON.stringify([item.id, item.name, item.replacement])}>
+                      {item.replacement === null
+                        ? item.name
+                        : tf(locale, 'app.metadata.varietyRenameImpact', {
+                            from: item.name,
+                            to: item.replacement,
+                          })}
+                      {' · '}
+                      {dashboardTitle(item.manuscriptTitle, locale)}
+                      {' · '}
+                      {dashboardTitle(item.layerName, locale)}
+                      {item.deleted ? ` · ${t(locale, 'app.metadata.varietyLayerDeleted')}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {kind === 'manuscript' && (
               <>
                 <p className="creation-hint">{t(locale, 'app.metadata.independent')}</p>

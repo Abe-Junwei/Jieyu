@@ -13,8 +13,8 @@ import { createConfiguredProject } from '../../db/desktop/projectCreation';
 import {
   existsEntry,
   syncPath,
-  regular,
-  identity,
+  assertRegularFile,
+  fileDeviceInode,
   type CreationFiles,
   type CreationRecord,
 } from './projectCreationFiles';
@@ -25,13 +25,13 @@ export function hasCommittedCreation(files: CreationFiles, record: CreationRecor
     const loc = files.locations(record.input);
     if (
       record.directoryIdentity === null ||
-      identity(loc.folder) !== record.directoryIdentity ||
-      identity(path.dirname(loc.folder)) !== record.parentIdentity ||
+      fileDeviceInode(loc.folder) !== record.directoryIdentity ||
+      fileDeviceInode(path.dirname(loc.folder)) !== record.parentIdentity ||
       !existsEntry(loc.final)
     )
       return false;
     if (existsEntry(loc.marker)) {
-      regular(loc.marker);
+      assertRegularFile(loc.marker);
       const marker = JSON.parse(fs.readFileSync(loc.marker, 'utf8'));
       if (
         marker.operationId !== record.input.operationId ||
@@ -40,10 +40,11 @@ export function hasCommittedCreation(files: CreationFiles, record: CreationRecor
       )
         return false;
     } else if (!record.published) return false;
-    const final = regular(loc.final);
+    const final = assertRegularFile(loc.final);
     if (existsEntry(loc.stage)) {
-      regular(loc.stage);
-      if (identity(loc.stage) !== identity(loc.final) || final.nlink !== 2) return false;
+      assertRegularFile(loc.stage);
+      if (fileDeviceInode(loc.stage) !== fileDeviceInode(loc.final) || final.nlink !== 2)
+        return false;
     } else if (final.nlink !== 1) return false;
     return inspectCreationDatabase(loc.final, files.root, record).state === 'committed';
   } catch {
@@ -58,13 +59,13 @@ export function inspectCreationDatabase(
   privateRoot: string,
   record: CreationRecord,
 ): { state: 'uncommitted' } | { state: 'committed'; result: ConfiguredProjectResult } {
-  regular(file);
+  assertRegularFile(file);
   const scratch = fs.mkdtempSync(path.join(privateRoot, '.inspect-'));
   try {
     const copy = path.join(scratch, 'project.sqlite');
     fs.copyFileSync(file, copy);
     if (existsEntry(`${file}-journal`)) {
-      regular(`${file}-journal`);
+      assertRegularFile(`${file}-journal`);
       fs.copyFileSync(`${file}-journal`, `${copy}-journal`);
     }
     const project = openProject(scratch);
@@ -126,7 +127,7 @@ export function prepareCreationDatabase(
 ): void {
   for (const candidate of [file, `${file}-journal`])
     if (existsEntry(candidate)) {
-      regular(candidate);
+      assertRegularFile(candidate);
       fs.unlinkSync(candidate);
     }
   fs.closeSync(fs.openSync(file, 'wx', 0o600));

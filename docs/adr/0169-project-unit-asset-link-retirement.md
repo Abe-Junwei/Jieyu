@@ -6,8 +6,8 @@ owner: repo
 last_reviewed: 2026-12-06
 source_of_truth: decision-record
 depends_on:
-  - ./0164-project-material-use-from-workflows.md
-  - ./0166-manuscript-transcription-asset-format.md
+  - ./0166-project-material-use-from-workflows.md
+  - ./0168-manuscript-transcription-asset-format.md
 ---
 
 # ADR 0167：项目与句段通用资料关系退役及格式 42

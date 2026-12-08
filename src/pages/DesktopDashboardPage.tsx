@@ -199,9 +199,9 @@ export function DesktopDashboardPage({
             setCreating(false);
             requestAnimationFrame(() => createButton.current?.focus());
           }}
-          onCreated={(id, layerId) => {
+          onCreated={(id) => {
             setCreating(false);
-            void model.openCreated(id, layerId);
+            void model.openCreated(id);
           }}
         />
       )}

@@ -43,6 +43,24 @@ export function editHistory(): HistoryState {
   if (transactionDepth > 0 && candidate === undefined) candidate = structuredClone(committed);
   return readHistory();
 }
+export function historyHoldsIds(
+  sessionId: string,
+  scope: HistoryScope,
+  ids: ReadonlySet<string>,
+): boolean {
+  const book = readHistory().books.get(sessionId)?.get(scope);
+  if (!book) return false;
+  const mentionsId = (value: unknown): boolean => {
+    if (typeof value === 'string') return ids.has(value);
+    return (
+      value !== null &&
+      typeof value === 'object' &&
+      (Object.keys(value).some((key) => ids.has(key)) || Object.values(value).some(mentionsId))
+    );
+  };
+  return [...book.undo, ...book.redo].some(({ edit }) => mentionsId(edit));
+}
+
 export function resetHistory(): void {
   committed = empty();
   candidate = undefined;

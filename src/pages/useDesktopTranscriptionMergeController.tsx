@@ -1,10 +1,11 @@
+import { createDesktopClient, type MergeRecordChoice } from '../app/desktopProjectReadPageAccess';
 import { viewFailure } from './desktopTranscriptionViewHost';
 import { useDesktopMergeStalePreview } from './useDesktopMergeStalePreview';
 import { mergeMenuFailureKey } from './desktopTranscriptionMenuContext';
 import {
   bindMergeShortcut,
   mergeOffer,
-  mergeTargetIds,
+  desktopMergeUnitIds,
   mergeWriteInput,
   frozenText,
   sameText,
@@ -14,7 +15,6 @@ import {
   type MergeControllerInput,
   type MergeOffer,
 } from './desktopTranscriptionMerge';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { useToast } from '../contexts/ToastContext';
@@ -22,7 +22,6 @@ import {
   DesktopTranscriptionMergeDialog,
   type MergePreviewView,
 } from './DesktopTranscriptionMergeDialog';
-import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 export function useDesktopTranscriptionMergeController(input: MergeControllerInput) {
   const { showToast } = useToast();
   const live = useRef(input);
@@ -44,11 +43,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     if (pendingWrite.current || submitted.current) return;
     if (defer(() => void ask(unitId))) return;
     const current = live.current;
-    const ids = mergeTargetIds(
-      current.units,
-      unitId,
-      featureFlags.desktopTranscriptionBatchEditingEnabled ? current.selectedUnitIds : [],
-    );
+    const ids = desktopMergeUnitIds(current, unitId);
     const next = ids.at(-1) ?? null;
     const desktopCall = current.desktopCall;
     if (next === null || current.sessionId === null || !desktopCall) return;
@@ -74,7 +69,8 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         preview.earlier.length ||
         preview.later.length ||
         preview.droppedTimes?.length ||
-        preview.noteCount
+        preview.noteCount ||
+        (preview.recordCount ?? preview.recordConflicts?.length ?? 0) > 0
       )
         setOffer(open);
       else await confirm([], [], open);
@@ -100,6 +96,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     discardAudioIds: string[],
     textOverrides: { layerId: string; text: string }[],
     open = offer,
+    recordChoices?: MergeRecordChoice[],
   ) {
     const current = live.current;
     const desktopCall = current.desktopCall;
@@ -212,6 +209,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         baseline,
         discard,
         textOverrides,
+        recordChoices,
       );
       setBusy(true);
       await createDesktopClient({ desktopCall: now.desktopCall }).mergeUnits(
@@ -263,6 +261,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
   const dialog =
     offer === null || input.sessionId === null || input.desktopCall === undefined ? null : (
       <DesktopTranscriptionMergeDialog
+        key={offer.preview.baseline}
         locale={input.locale}
         sessionId={input.sessionId}
         preview={offer.preview}
@@ -275,8 +274,8 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
           flight.current += 1;
           setOffer(null);
         }}
-        onConfirm={(discardAudioIds, textOverrides) => {
-          void confirm(discardAudioIds, textOverrides, offer);
+        onConfirm={(discardAudioIds, textOverrides, records) => {
+          void confirm(discardAudioIds, textOverrides, offer, records);
         }}
       />
     );
@@ -285,12 +284,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     get blocked() {
       return submitted.current !== null;
     },
-    canMerge: (unitId: string) =>
-      mergeTargetIds(
-        live.current.units,
-        unitId,
-        featureFlags.desktopTranscriptionBatchEditingEnabled ? live.current.selectedUnitIds : [],
-      ).length > 1,
+    canMerge: (unitId: string) => desktopMergeUnitIds(live.current, unitId).length > 1,
     ask,
   };
 }

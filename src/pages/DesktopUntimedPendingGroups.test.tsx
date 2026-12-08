@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { DesktopUntimedGroups } from './DesktopUntimedPendingGroups';
+import { DesktopUntimedPendingGroups } from './DesktopUntimedPendingGroups';
 import { caretFrom } from './desktopTranscriptionSplitContext';
 import { groupUntimedUnits } from './desktopUntimedGroups';
 import type { LayerCardRef } from './DesktopTranscriptionLayerRows';
@@ -26,14 +26,38 @@ it('keeps every untimed unit off the media axis at any zoom without changing sto
 });
 it('shows one assignment action and preserves the host index and related text draft identity', () => {
   HTMLElement.prototype.scrollIntoView = vi.fn();
+  const openForm = vi.fn();
   function Harness() {
     const [editing, setEditing] = useState<LayerCardRef | null>(null);
     const [draft, setDraft] = useState<{ unitId: string; text: string } | null>(null);
     return (
       <>
-        <DesktopUntimedGroups
+        <DesktopUntimedPendingGroups
           locale="en-US"
           layerId="host"
+          metadata={{
+            items: () => [],
+            paint: (id, layerId) => ({
+              noteCount: 0,
+              onNoteClick: () => {},
+              ...(id === 'pending' && layerId === 'host'
+                ? {
+                    onOpenForm: openForm,
+                    formRanges: [
+                      {
+                        id: 'keep-form',
+                        start: 0,
+                        end: 7,
+                        side: 'actual',
+                        selected: 'pending',
+                        counterpart: 'unaligned',
+                        needsReview: false,
+                      },
+                    ],
+                  }
+                : {}),
+            }),
+          }}
           groups={groupUntimedUnits(units, 100, true)}
           allUnits={units}
           layers={[
@@ -70,7 +94,12 @@ it('shows one assignment action and preserves the host index and related text dr
   expect(document.querySelector('.desktop-tx-alignment-list__head')).toBeNull();
   expect(screen.queryByText('aligned body')).toBeNull();
   expect(screen.getByText('02')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'pending body' }));
+  const pendingBody = screen.getByRole('button', { name: 'pending body' });
+  const mark = pendingBody.querySelector('mark');
+  expect(mark?.textContent).toBe('pending');
+  fireEvent.click(mark!);
+  expect(openForm).toHaveBeenCalledWith('keep-form');
+  fireEvent.click(pendingBody);
   const hostEditor = screen.getByRole('textbox') as HTMLTextAreaElement;
   hostEditor.setSelectionRange(4, 4);
   expect(caretFrom(hostEditor)).toEqual({

@@ -56,7 +56,7 @@ export function carryUnitTextDraft(
 }
 
 /** Call inside the text-save transaction. A matching receipt is a replay; a different digest conflicts. */
-export function claimTextSave(
+export function claimTextSaveReceipt(
   db: SqliteDatabase,
   operationId: string,
   digest: string,

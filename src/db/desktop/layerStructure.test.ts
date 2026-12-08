@@ -1,9 +1,14 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
-import { openDesktopSession, resetDesktopSessions } from './projectSession';
+import {
+  closeDesktopSession,
+  desktopSessionFolder,
+  openDesktopSession,
+  resetDesktopSessions,
+} from './projectSession';
 
 const roots: string[] = [];
 
@@ -14,6 +19,7 @@ function folder(): string {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   resetDesktopSessions();
   for (const root of roots) rmSync(root, { recursive: true, force: true });
   roots.length = 0;
@@ -149,22 +155,50 @@ describe('layer structure', () => {
     expect(callDesktopSession(sessionId, 'layers.listDeleted', {})).toEqual([]);
   });
 
-  it('purges a layer with its child layer, units and text, and leaves nothing to restore', () => {
+  it('rejects purge for active layers and recently deleted layers', () => {
     const { sessionId, manuscriptId } = openManuscript();
     const host = layer(sessionId, manuscriptId, 'tx', 'transcription');
     const child = layer(sessionId, manuscriptId, 'tl', 'translation', {
       hosts: [{ hostLayerId: host.id, preferred: true }],
     });
-    const keep = layer(sessionId, manuscriptId, 'tx2', 'transcription');
     callDesktopSession(sessionId, 'units.create', { layerId: host.id, text: '句子' });
-    callDesktopSession(sessionId, 'layers.delete', { id: host.id, mode: 'purge' });
-    callDesktopSession(sessionId, 'reopen', {});
-    const listed = callDesktopSession(sessionId, 'layers.list', { manuscriptId }) as {
+    const purge = () =>
+      callDesktopSession(sessionId, 'layers.delete', { id: host.id, mode: 'purge' });
+    expect(purge).toThrow('layer has active references');
+    callDesktopSession(sessionId, 'layers.delete', { id: host.id, mode: 'soft' });
+    expect(purge).toThrow('retention window');
+    callDesktopSession(sessionId, 'layers.restore', { id: host.id });
+    const restored = callDesktopSession(sessionId, 'layers.list', { manuscriptId }) as {
       id: string;
     }[];
-    expect(listed.map((item) => item.id)).toEqual([keep.id]);
-    expect(callDesktopSession(sessionId, 'layers.listDeleted', {})).toEqual([]);
-    expect(child.id).not.toEqual(keep.id);
+    expect(restored.map(({ id }) => id).sort()).toEqual([host.id, child.id].sort());
+    expect(callDesktopSession(sessionId, 'units.list', { layerId: host.id })).toMatchObject([
+      { text: '句子' },
+    ]);
+  });
+
+  it('holds an expired deleted layer until its history is gone, then purges once', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const { sessionId, manuscriptId } = openManuscript();
+    const host = layer(sessionId, manuscriptId, 'held', 'transcription');
+    const unit = callDesktopSession(sessionId, 'units.create', {
+      layerId: host.id,
+      text: 'held text',
+    }) as { id: string };
+    callDesktopSession(sessionId, 'layers.delete', { id: host.id, mode: 'soft' });
+    vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
+    const purge = { id: host.id, mode: 'purge', operationId: 'expired-layer' };
+    expect(() => callDesktopSession(sessionId, 'layers.delete', purge)).toThrow(
+      'held by manuscript history',
+    );
+    const project = desktopSessionFolder(sessionId);
+    closeDesktopSession(sessionId);
+    const reopened = openDesktopSession(project, [project]).sessionId;
+    expect(callDesktopSession(reopened, 'layers.delete', purge)).toEqual({ id: host.id });
+    expect(callDesktopSession(reopened, 'layers.delete', purge)).toEqual({ id: host.id });
+    expect(callDesktopSession(reopened, 'layers.listDeleted', {})).toEqual([]);
+    expect(callDesktopSession(reopened, 'units.get', { id: unit.id })).toBeNull();
   });
 
   it('moves translation text onto a compatible layer and refuses a row that already exists', () => {
@@ -483,7 +517,7 @@ describe('layer structure', () => {
 });
 
 describe('orthography anchor deletion', () => {
-  it.each(['soft', 'purge', 'migrate'])('rejects %s even when the spelling has no text', (mode) => {
+  it.each(['soft', 'migrate'])('rejects %s even when the spelling has no text', (mode) => {
     const { sessionId, manuscriptId } = openManuscript();
     const host = layer(sessionId, manuscriptId, 'ipa', 'transcription');
     const target = layer(sessionId, manuscriptId, 'other', 'transcription');

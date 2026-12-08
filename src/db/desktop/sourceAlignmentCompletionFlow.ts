@@ -64,7 +64,7 @@ function completionReceiptPayload(
 }
 
 /**
- * Orchestrates ADR-0172 §4 pre-deletion backup + completion under one project write barrier:
+ * Orchestrates ADR-0174 §4 pre-deletion backup + completion under one project write barrier:
  * 1. Inspect existing edit receipt first (unknown outcome -> never re-backup or re-delete).
  * 2. Recompute preview and verify confirmedDigest.
  * 3. If physical deletes exist, either verify session-bound waiver or run pre-delete backup.

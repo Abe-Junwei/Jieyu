@@ -1,9 +1,10 @@
 import type Database from 'better-sqlite3';
 import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
+import type { TimeEdge } from './unitEdges';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
-export type TimeEdge = 'start' | 'end';
+export type { TimeEdge };
 
 export interface UnitTimeDraft {
   unitId: string;

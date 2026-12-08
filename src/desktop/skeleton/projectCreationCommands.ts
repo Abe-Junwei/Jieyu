@@ -1,5 +1,6 @@
 import { CreationFiles, UUID } from './projectCreationFiles';
 import { CreationHistory } from './projectCreationHistory';
+import { FreshCreationLanguageError } from '../../db/desktop/projectLanguages';
 import { ProjectCreation, CreationTargetExistsError } from './projectCreation';
 import type { CreationAuthority, CreationAction, CreationReply } from '../projectCreationTypes';
 
@@ -89,9 +90,11 @@ export function executeProjectCreation(
     reply =
       error instanceof CreationTargetExistsError
         ? { state: 'rejected', code: 'target-exists' }
-        : error instanceof Error && error.message === 'creation generation expired'
-          ? { state: 'expired' }
-          : { state: 'unknown', reason: 'unverified' };
+        : error instanceof FreshCreationLanguageError
+          ? { state: 'rejected', code: 'invalid-request' }
+          : error instanceof Error && error.message === 'creation generation expired'
+            ? { state: 'expired' }
+            : { state: 'unknown', reason: 'unverified' };
   }
   return reply;
 }

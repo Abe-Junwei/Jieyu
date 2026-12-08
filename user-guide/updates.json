@@ -433,6 +433,110 @@
           "anchor": "prepare"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-06-project-assets-default-on-guide",
+      "sequence": 12,
+      "version": "1.1.0",
+      "date": "2026-12-06",
+      "changes": [
+        {
+          "id": "project-assets-default-on",
+          "kind": "improved",
+          "title": "当前桌面构建默认显示「项目资料」",
+          "summary": "项目资料入口在当前桌面构建里默认显示，不再只写给试用构建。这次安装看不到该入口时，本页步骤不适用。",
+          "articleId": "project-assets",
+          "anchor": "import"
+        },
+        {
+          "id": "project-assets-retention-30",
+          "kind": "improved",
+          "title": "已删除资料保留 30 天",
+          "summary": "移入已删除后保留 30 天。期间可以恢复，也可以在确认后永久清除。符合条件的到期资料会在打开项目时清理。",
+          "articleId": "project-assets",
+          "anchor": "delete-restore"
+        }
+      ]
+    },
+    {
+      "id": "dev-2026-12-06-format-41-associate-guide",
+      "sequence": 13,
+      "version": "1.1.0",
+      "date": "2026-12-06",
+      "changes": [
+        {
+          "id": "format-41-projects",
+          "kind": "improved",
+          "title": "新项目是格式 41",
+          "summary": "现在新建的项目使用格式 41。更早的安装包打不开它们。这一版打不开格式 39 及更早的项目文件夹；若有格式 40 的试用库，也一样拒绝。不会自动转换，原文件保留。格式 39 及更早的 JYT、JYM 和「每日快照」里的旧备份也不能导入，拒绝发生在写入之前。层属性、语段记录这些入口显示或不显示，都不改变这项检查。",
+          "articleId": "getting-started",
+          "anchor": "format"
+        },
+        {
+          "id": "segment-associate-context-menu",
+          "kind": "fixed",
+          "title": "句段关联改为右键「关联资料」",
+          "summary": "选中句段后，整行顶栏不再有「选择已有资料」。右键该句段，选择「关联资料」，再打开标题为「选择已有资料」的对话框。项目、转写稿和词条仍从原来的入口进入「选择已有资料」。",
+          "articleId": "project-assets",
+          "anchor": "associate"
+        }
+      ]
+    },
+    {
+      "id": "dev-2026-12-08-scroll-autosegment-default-on-guide",
+      "sequence": 14,
+      "version": "1.1.0",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "id": "waveform-scroll-default-on",
+          "kind": "improved",
+          "title": "播放滚屏默认可用",
+          "summary": "波形左侧可以选择「关闭」「翻页」「居中」，首次使用默认「居中」。设置里默认有「播放」页；只有明确关闭播放滚屏时，才没有这一页。",
+          "articleId": "transcription-workspace",
+          "anchor": "scroll"
+        },
+        {
+          "id": "vad-default-on",
+          "kind": "improved",
+          "title": "有录音时默认显示剪刀按钮",
+          "summary": "打开已关联录音的转写稿后，播放栏默认显示剪刀图标，提示「一键 VAD 自动分段」。它只补空白区间，不生成正文。",
+          "articleId": "vad",
+          "anchor": "run"
+        }
+      ]
+    },
+    {
+      "id": "dev-2026-12-08-manuscript-default-layer-guide",
+      "sequence": 15,
+      "version": "1.1.0",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "id": "manuscript-form-languages",
+          "kind": "improved",
+          "title": "新建转写稿不再填写起始层名称",
+          "summary": "「新建转写稿」只填写录音、对象语言和工作语言。起始转写层名称、层语言和默认语言不在这张表单上。语言是复选框，只列出新建项目时设立的语言。",
+          "articleId": "getting-started",
+          "anchor": "paths"
+        },
+        {
+          "id": "manuscript-default-layer",
+          "kind": "improved",
+          "title": "创建成功后已有默认转写层",
+          "summary": "创建转写稿成功后已经有一层默认转写层，名称是 Transcription。自动建立没有完成时，才会看到「还没有层」或「还没有转写层」，这时才点「新建转写层」。",
+          "articleId": "getting-started",
+          "anchor": "create-layer"
+        },
+        {
+          "id": "project-variety-collapsed",
+          "kind": "improved",
+          "title": "方言和土语默认收起",
+          "summary": "新建项目时，每种语言的「方言」和「土语」默认收起。点该行前面的展开箭头后再填写。占位是「添加名称」。",
+          "articleId": "getting-started",
+          "anchor": "paths"
+        }
+      ]
     }
   ]
 }

@@ -79,7 +79,7 @@ describe('desktop operation contract', () => {
       desktopOperations['media.finishCleanup'].check({ id: 'm', operationId: 'op', extra: 1 }),
     ).toThrow('desktop call field extra is not supported');
     expect(desktopOperations['project.get'].undo).toBe('keep');
-    expect(desktopOperations['layers.create'].undo).toBe('clear');
+    expect(desktopOperations['layers.create'].undo).toBe('keep');
     expect(desktopOperations['units.updateText'].undo).toBe('replace-on-success');
     expect(desktopOperations['media.finishCleanup'].undo).toBe('clear');
   });
@@ -127,6 +127,7 @@ describe('desktop operation contract', () => {
       'customFields.searchReferences',
       'exchange.releaseImport',
       'metadata.languageUses',
+      'metadata.varietyUses',
       'project.location',
       'project.metadata.get',
       'project.metadata.update',
@@ -160,11 +161,16 @@ describe('desktop operation contract', () => {
       'units.putTimeDraft',
       'units.readTimeDraft',
       'units.discardTimeDraft',
+      'units.record.get',
+      'units.record.update',
       'units.setSkipProcessing',
       'units.setManySkipProcessing',
       'units.setCertainty',
       'notes.editUnits',
       'speakers.createAndAssign',
+      'layers.metadata.get',
+      'layers.metadata.preview',
+      'layers.metadata.update',
       'layers.rename',
       'layers.setHeight',
       'layers.setStyle',

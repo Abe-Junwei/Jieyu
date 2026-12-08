@@ -1,4 +1,5 @@
-/** Accepted candidate schema only: the live schema/freeze remain 36 until configured creation is ready. */
+/** Configured project and manuscript read/write contracts on the current format. */
+import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import {
   mkdtempSync,
   mkdirSync,
@@ -23,11 +24,9 @@ import { deleteManuscript } from './manuscripts';
 import { purgeManuscript } from './manuscriptPurge';
 import { listDailyBackupDays, restoreDailyBackup, saveDailyProjectBackup } from './dailyBackup';
 import { openProject } from './openProject';
-import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import { readStoredUnit } from './units';
 
 const roots: string[] = [];
-const backupGroup = `format-${DESKTOP_PROJECT_USER_VERSION}`;
 afterEach(() => {
   resetDesktopSessions();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -280,7 +279,7 @@ it('purges all language members together with their manuscript while keeping the
   expect(item.db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
 });
 
-it('keeps three format-40 backups, restores the multilingual project and preserves other-format files', () => {
+it('keeps three current-format backups, restores the multilingual project and preserves other-format files', () => {
   const item = fresh();
   const created = callDesktopSession(item.sessionId, 'units.create', {
     layerId: item.layer.id,
@@ -301,10 +300,12 @@ it('keeps three format-40 backups, restores the multilingual project and preserv
     join(backupDir, 'format-36', '2026-12-04.jym'),
     join(backupDir, 'format-37', '2026-12-04.jym'),
     join(backupDir, 'format-38', '2026-12-04.jym'),
+    join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION - 1}`, '2026-12-04.jym'),
   ];
   mkdirSync(join(backupDir, 'format-36'));
   mkdirSync(join(backupDir, 'format-37'));
   mkdirSync(join(backupDir, 'format-38'));
+  mkdirSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION - 1}`));
   for (const file of originals) writeFileSync(file, 'preserve original');
   let saved = '';
   for (let day = 1; day <= 4; day++)
@@ -314,8 +315,10 @@ it('keeps three format-40 backups, restores the multilingual project and preserv
       backupDir,
       now: new Date(2026, 11, day, 12),
     });
-  expect(saved).toBe(join(realpathSync(backupDir), backupGroup, '2026-12-04.jym'));
-  expect(readdirSync(join(backupDir, backupGroup))).toEqual([
+  expect(saved).toBe(
+    join(realpathSync(backupDir), `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-12-04.jym'),
+  );
+  expect(readdirSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`))).toEqual([
     '2026-12-02.jym',
     '2026-12-03.jym',
     '2026-12-04.jym',
@@ -356,7 +359,7 @@ it('does not overwrite or prune an unknown package placed inside the current-for
   const files = unzipSync(readFileSync(saved));
   for (const file of ['META-INF/manifest.json', 'data/project.json']) {
     const data = JSON.parse(strFromU8(files[file]!)) as { userVersion: number };
-    data.userVersion = 41;
+    data.userVersion = DESKTOP_PROJECT_USER_VERSION + 1;
     files[file] = strToU8(JSON.stringify(data));
   }
   const unknown = zipSync(files);
@@ -394,7 +397,7 @@ it('refuses a format-group symlink instead of writing into another format direct
   writeFileSync(join(older, '2026-12-04.jym'), 'keep');
   symlinkSync(
     older,
-    join(backupDir, backupGroup),
+    join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`),
     process.platform === 'win32' ? 'junction' : 'dir',
   );
   expect(() => saveDailyProjectBackup({ db: item.db, folder: item.folder, backupDir })).toThrow(

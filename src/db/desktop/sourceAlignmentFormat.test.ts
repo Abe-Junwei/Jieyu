@@ -9,9 +9,9 @@ import { DESKTOP_PROJECT_SCHEMA_SQL, DESKTOP_PROJECT_USER_VERSION } from './sche
 import { openProject } from './openProject';
 import { ensureProjectLanguage } from './catalog';
 
-// ADR-0172 is a format contract, not a production migrator or a new write entry.
+// ADR-0174 is a format contract, not a production migrator or a new write entry.
 const contract = readFileSync(
-  'docs/adr/0172-source-alignment-format-and-backup-contract.md',
+  'docs/adr/0174-source-alignment-format-and-backup-contract.md',
   'utf8',
 );
 const sql = `${contract.match(/```sql\n([\s\S]*?)```/)?.[1]?.trim() ?? ''}\n`;

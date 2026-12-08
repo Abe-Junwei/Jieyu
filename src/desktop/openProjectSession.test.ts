@@ -8,9 +8,9 @@ it('keeps both visited locators across active-session changes and updates titles
     displayTitle: { und: 'Field notes' },
     lastOpenedAt: '2026-12-05T00:00:00Z',
   };
-  state.rememberOpenedProject(original);
+  state.trackOpenedProjectSession(original);
   state.rememberOpenProjectSession('a');
-  state.rememberOpenedProject({
+  state.trackOpenedProjectSession({
     ...original,
     absolutePath: '/downloads/copy',
     restoredFrom: original.absolutePath,
@@ -20,7 +20,7 @@ it('keeps both visited locators across active-session changes and updates titles
     '/field/original',
     '/downloads/copy',
   ]);
-  state.rememberOpenedProject({
+  state.trackOpenedProjectSession({
     ...original,
     absolutePath: '/downloads/copy',
     displayTitle: { und: 'Renamed copy' },
@@ -30,4 +30,11 @@ it('keeps both visited locators across active-session changes and updates titles
     restoredFrom: '/field/original',
   });
   expect(state.readOpenProjectSession()).toBe('b');
+  state.retargetOpenedProject('/field/original', '/field/moved');
+  expect(state.readOpenedProjects().map((p) => p.absolutePath)).toEqual([
+    '/field/moved',
+    '/downloads/copy',
+  ]);
+  state.retargetOpenedProject('/downloads/copy', '/field/moved');
+  expect(state.readOpenedProjects().map((p) => p.absolutePath)).toEqual(['/field/moved']);
 });

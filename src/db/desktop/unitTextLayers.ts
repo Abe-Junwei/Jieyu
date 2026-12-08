@@ -16,6 +16,23 @@ export function hasUnitTextNotes(db: SqliteDatabase, textId: string): boolean {
   );
 }
 
+export function hasUnitTextRecord(db: SqliteDatabase, textId: string): boolean {
+  return (
+    db
+      .prepare(
+        `
+    SELECT 1 FROM unit_texts WHERE id = ?
+      AND (ungrammatical IS NOT NULL OR actual_form IS NOT NULL OR target_form IS NOT NULL OR form_ranges_json <> '[]')
+  `,
+      )
+      .get(textId) !== undefined
+  );
+}
+
+export function hasUnitTextMetadata(db: SqliteDatabase, textId: string): boolean {
+  return hasUnitTextNotes(db, textId) || hasUnitTextRecord(db, textId);
+}
+
 export interface UnitTextContext {
   unitId: string;
   unitLayerId: string;
@@ -107,10 +124,12 @@ export function readUnitTextBody(
   body: string;
   provenanceJson: string | null;
   selfCertainty: UnitSelfCertainty | null;
+  formRangesJson: string;
+  formRevision: number;
 } {
   const row = db
     .prepare(
-      `SELECT id, body, provenance_json, self_certainty FROM unit_texts
+      `SELECT id, body, provenance_json, self_certainty, form_ranges_json, form_revision FROM unit_texts
        WHERE unit_id = ? AND layer_id = ? AND role = ?`,
     )
     .get(context.unitId, context.textLayerId, context.role) as
@@ -119,14 +138,25 @@ export function readUnitTextBody(
         body: string;
         provenance_json: string | null;
         self_certainty: UnitSelfCertainty | null;
+        form_ranges_json: string;
+        form_revision: number;
       }
     | undefined;
   return row === undefined
-    ? { id: null, body: '', provenanceJson: null, selfCertainty: null }
+    ? {
+        id: null,
+        body: '',
+        provenanceJson: null,
+        selfCertainty: null,
+        formRangesJson: '[]',
+        formRevision: 0,
+      }
     : {
         id: row.id,
         body: row.body,
         provenanceJson: row.provenance_json,
         selfCertainty: row.self_certainty,
+        formRangesJson: row.form_ranges_json,
+        formRevision: row.form_revision,
       };
 }

@@ -52,6 +52,7 @@ afterEach(() => {
 async function fixture(
   clearHistory = true,
   kind: 'attachment' | 'source' | 'media' = 'attachment',
+  remind = true,
 ) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(start);
@@ -109,7 +110,7 @@ async function fixture(
   });
   call('assets.delete', input());
   vi.setSystemTime(day(30));
-  call('assets.reminder', input());
+  if (remind) call('assets.reminder', input());
   vi.setSystemTime(day(37));
   const restart = () => {
     closeDesktopSession(sessionId);
@@ -453,6 +454,18 @@ it('rechecks actual consumers after trash reports a move and keeps registration 
   expect(
     f.db().prepare('SELECT id FROM media WHERE id=?').get(f.saved.asset.media_id),
   ).toBeDefined();
+});
+it('still opens after an unknown cleanup once the expiry reminder is acknowledged', async () => {
+  const f = await fixture(false, 'attachment', false);
+  expect((await f.purge(f.input(), async () => 'unknown')).state).toBe('unknown');
+  const revision = f.get().asset.metadata_revision;
+  f.call('assets.reminder', f.input());
+  expect(f.get().asset).toMatchObject({
+    reminder_shown_at: day(37),
+    metadata_revision: revision,
+  });
+  f.restart();
+  expect(f.get().asset.reminder_shown_at).toBe(day(37));
 });
 it('does not accept a stale purge receipt as permission to reopen an unrelated cleanup state', async () => {
   const f = await fixture();

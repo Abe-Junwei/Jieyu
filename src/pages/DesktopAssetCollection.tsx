@@ -1,3 +1,4 @@
+import { qualificationDictKey } from '../desktop/mediaQualification';
 import { useState } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -85,7 +86,7 @@ export function DesktopAssetCollection({
                       className="desktop-asset-qualification"
                       data-status={asset.media_qualification_status}
                     >
-                      {t(locale, `app.assets.qualification.${asset.media_qualification_status}`)}
+                      {t(locale, qualificationDictKey(asset.media_qualification_status))}
                     </p>
                   )}
                 {summary && <p>{summary}</p>}

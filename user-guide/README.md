@@ -42,17 +42,17 @@ npm run docs:preview
 
 2026-10-24 查询仓库 API：`has_pages=false`。本目录和工作流**不会**替你打开 Pages。没有仓库管理权限的 token 也改不了这个开关。
 
-发布靠 [`.github/workflows/user-guide-pages.yml`](../.github/workflows/user-guide-pages.yml)：
+发布靠 [`.github/workflows/user-guide-deploy.yml`](../.github/workflows/user-guide-deploy.yml)，拉取请求的构建检查在 [`.github/workflows/user-guide-pages.yml`](../.github/workflows/user-guide-pages.yml)：
 
-- 拉取请求里会构建，用来确认 VitePress 能编过。
-- 推到 `main`，或在 `main` 上手动运行该工作流时，才会部署。
+- 拉取请求里只构建，用来确认 VitePress 能编过。
+- 推到 `main`，或在 `main` 上手动运行部署工作流时，才会部署。
 - 在 Pages 仍关闭时，部署作业会失败。构建作业不依赖 Pages 开关（故意没用 `actions/configure-pages`，那个动作在 Pages 未配置时会直接失败）。
 
 ### 打开 Pages
 
 1. 打开 <https://github.com/Abe-Junwei/Jieyu/settings/pages>。
 2. **Build and deployment → Source** 选 **GitHub Actions**（不要选 Deploy from a branch）。
-3. 保存后，等 `main` 上的 `user-guide-pages` 工作流成功，或在 Actions 里手动重跑它。
+3. 保存后，等 `main` 上的 `user-guide-deploy` 工作流成功，或在 Actions 里手动重跑它。
 4. 预期地址：<https://abe-junwei.github.io/Jieyu/>。
 5. 若设置页给出的 URL 路径或大小写不同，把 `.vitepress/config.mjs` 里的 `pagesBase` 改成该路径（前后都要有 `/`），再构建部署。
 
@@ -109,7 +109,7 @@ PDF 由既有 Playwright/Chromium 打印同一份 HTML，记录浏览器版本�
 
 ### 快速开始的验证范围
 
-快速开始仍以从零导入录音为主线（填写「新建项目」、导入、起始转写层随转写稿建立、拖建句段、播放编辑、关闭重开），并保留「打开已有练习项目」。没有录音时的「新建转写稿」写在同一页，并登记对应桌面场景；提示框关闭和录音原名等待手测复核，写在适用范围里，不记成已保证行为。首页没有空项目向导。启动时会尝试恢复上次还能用的项目；恢复不了时会说明原因，不会自动打开。新建转写稿时起始转写层一起建立。
+快速开始仍以从零导入录音为主线（填写「新建项目」、导入、创建成功后已有默认转写层、拖建句段、播放编辑、关闭重开），并保留「打开已有练习项目」。没有录音时的「新建转写稿」写在同一页，并登记对应桌面场景；提示框关闭和录音原名等待手测复核，写在适用范围里，不记成已保证行为。首页没有空项目向导。启动时会尝试恢复上次还能用的项目；恢复不了时会说明原因，不会自动打开。新建转写稿的表单不填写起始转写层名称。创建成功后默认转写层已经在，名称是 Transcription；「新建转写层」只在这一层没有自动建立时使用。
 候选图可放大隐藏窗口后按实际控件区域裁切，必须同时记录窗口与裁切边界；此操作不把开发截图提升为正式发行资产。
 
 ## 用户可见的更新提示
@@ -124,7 +124,7 @@ PDF 由既有 Playwright/Chromium 打印同一份 HTML，记录浏览器版本�
 
 ### 转写内容维护
 
-桌面转写按任务拆成短主题：`transcription-workspace.md`（打开、播放、底栏、快捷键、缩放、粘贴与录音关联）、`transcription-layers.md`（层与显示）、`transcription-segments.md`（边界、拆分、合并、补时间）、`transcription-time.md`（口头翻译与时间点）、`transcription-extended.md`（批量编辑版本中的多选、说话人指派、确信、备注和多段合并；「句段」搜索与筛选默认可用，步骤也在这一篇）。侧栏顺序以 `guide.json` 的 `navigation` 为准，不按 `articles` 数组的历史先后。批量编辑默认关闭，播放滚屏也默认关闭，VAD 自动分段同样默认关闭；不以测试启用该开关证明所有用户均可使用。滚屏关闭时不要写成已经有「关闭／翻页／居中」或设置「播放」页。扩展编辑保留 boundary 和适用条件。无录音建稿、待对齐补时间写在对应短主题里，不放进扩展编辑。`settings.md` 仍是草稿，不进导航；已发布的快捷键步骤在转写工作区。启动时会尝试恢复上次还能用的项目；恢复不了时会说明原因，不会自动打开。相关场景登记在 `guide.json`。功能切片收尾应列出已更新文章或无需修改的具体理由；提醒通过与正文存在都不能代替实际操作验证。
+桌面转写按任务拆成短主题：`transcription-workspace.md`（打开、播放、底栏、快捷键、缩放、粘贴与录音关联）、`transcription-layers.md`（层与显示）、`transcription-segments.md`（边界、拆分、合并、补时间）、`transcription-time.md`（口头翻译与时间点）、`transcription-extended.md`（批量编辑版本中的多选、说话人指派、确信、备注和多段合并；「句段」搜索与筛选默认可用，步骤也在这一篇）。侧栏顺序以 `guide.json` 的 `navigation` 为准，不按 `articles` 数组的历史先后。批量编辑默认关闭。播放滚屏默认可用，已关联录音时播放栏默认显示剪刀按钮；不以测试关掉这两项来写成全体用户都没有入口。默认要写出「关闭」「翻页」「居中」和设置「播放」页；只有明确关闭播放滚屏时，才没有「播放」页。扩展编辑保留 boundary 和适用条件。无录音建稿、待对齐补时间写在对应短主题里，不放进扩展编辑。`settings.md` 仍是草稿，不进导航；已发布的快捷键步骤在转写工作区。启动时会尝试恢复上次还能用的项目；恢复不了时会说明原因，不会自动打开。相关场景登记在 `guide.json`。功能切片收尾应列出已更新文章或无需修改的具体理由；提醒通过与正文存在都不能代替实际操作验证。
 
 ### 视觉教学截图与图解
 

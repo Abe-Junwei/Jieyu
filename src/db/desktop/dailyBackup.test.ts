@@ -1,3 +1,4 @@
+import { DESKTOP_PROJECT_USER_VERSION } from './schema';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -72,9 +73,15 @@ describe('daily project backup', () => {
     });
     expect(latest.endsWith('/2026-10-27.jym')).toBe(true);
     expect(existsSync(latest)).toBe(true);
-    expect(existsSync(join(backupDir, 'format-43', '2026-10-24.jym'))).toBe(false);
-    expect(existsSync(join(backupDir, 'format-43', '2026-10-25.jym'))).toBe(true);
-    expect(existsSync(join(backupDir, 'format-43', '2026-10-26.jym'))).toBe(true);
+    expect(
+      existsSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-24.jym')),
+    ).toBe(false);
+    expect(
+      existsSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-25.jym')),
+    ).toBe(true);
+    expect(
+      existsSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-26.jym')),
+    ).toBe(true);
     expect(readFileSync(join(backupDir, 'upgrade.jym'))).toEqual(Buffer.from('keep'));
     expect(readFileSync(join(projectDir, 'project.sqlite'))).toEqual(before);
 
@@ -120,7 +127,9 @@ describe('daily project backup', () => {
         now: new Date('2026-10-27T00:00:00.000Z'),
       }),
     ).toThrow('media file is missing');
-    expect(existsSync(join(backupDir, 'format-43', '2026-10-27.jym'))).toBe(false);
+    expect(
+      existsSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-27.jym')),
+    ).toBe(false);
     expect(readFileSync(join(projectDir, 'project.sqlite'))).toEqual(before);
     project.close();
   });
@@ -310,16 +319,16 @@ describe('daily project backup', () => {
     });
     writeFileSync(join(backupDir, 'upgrade.jym'), Buffer.from('keep'));
     writeFileSync(
-      join(backupDir, 'format-43', '2026-10-24.jym'),
-      readFileSync(join(backupDir, 'format-43', '2026-10-27.jym')),
+      join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-24.jym'),
+      readFileSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-27.jym')),
     );
     writeFileSync(
-      join(backupDir, 'format-43', '2026-10-25.jym'),
-      readFileSync(join(backupDir, 'format-43', '2026-10-27.jym')),
+      join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-25.jym'),
+      readFileSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-27.jym')),
     );
     writeFileSync(
-      join(backupDir, 'format-43', '2026-10-26.jym'),
-      readFileSync(join(backupDir, 'format-43', '2026-10-27.jym')),
+      join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-26.jym'),
+      readFileSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-27.jym')),
     );
     expect(listDailyBackupDays(backupDir)).toEqual(['2026-10-27', '2026-10-26', '2026-10-25']);
     const source = readFileSync(join(projectDir, 'project.sqlite'));
@@ -330,9 +339,10 @@ describe('daily project backup', () => {
       restoreDailyBackup({ backupDir, day: '2026-10-27', destination: projectDir }),
     ).toThrow('import destination is not empty');
     expect(readFileSync(join(projectDir, 'project.sqlite'))).toEqual(source);
-    expect(readFileSync(join(backupDir, 'format-43', '2026-10-27.jym')).byteLength).toBeGreaterThan(
-      0,
-    );
+    expect(
+      readFileSync(join(backupDir, `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-10-27.jym'))
+        .byteLength,
+    ).toBeGreaterThan(0);
     project.close();
   });
 

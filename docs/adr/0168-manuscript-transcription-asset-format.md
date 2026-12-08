@@ -6,13 +6,13 @@ owner: repo
 last_reviewed: 2026-12-06
 source_of_truth: decision-record
 depends_on:
-  - ./0164-project-material-use-from-workflows.md
-  - ./0165-project-asset-media-qualification-format.md
+  - ./0166-project-material-use-from-workflows.md
+  - ./0167-project-asset-media-qualification-format.md
 ---
 
 # ADR 0166：稿件转写源资料身份与格式 41
 
-用户确认资料状态与开稿六张精稿并授权接入和验证写后重开。承接 ADR-0164，每稿仅存一个可空 `manuscripts.asset_id` 外键，移除稿件的持久 `media_id`。播放、转写、时间边界、文件持有与概览从所选资料推导媒体；同一媒体的两条资料记录不得混同。按资料反查转写源使用，文件级共享保护继续按媒体计算。
+用户确认资料状态与开稿六张精稿并授权接入和验证写后重开。承接 ADR-0166，每稿仅存一个可空 `manuscripts.asset_id` 外键，移除稿件的持久 `media_id`。播放、转写、时间边界、文件持有与概览从所选资料推导媒体；同一媒体的两条资料记录不得混同。按资料反查转写源使用，文件级共享保护继续按媒体计算。
 
 格式 41 从当前分支格式 40 重新冻结，人工 DDL 合同和冻结摘要一起更新。本次只冻结稿件转写源，不提前加入词条图片顺序或退役通用关联字段。并行 1d-3／1d-4 分支仍需按合入时主线重新协调格式；本次不修改其工作树。无旧版项目数据迁移，旧版／未来版／同版本异构均拒绝且保持字节。
 

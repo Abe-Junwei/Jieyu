@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopAddParagraphButton, DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
 import {
   useEffect,
@@ -117,18 +118,18 @@ export function DesktopPairedReading(props: {
         layer.id === model.layerId &&
         layer.contentType === 'transcription' &&
         layer.tierType === 'time-aligned' &&
-        layer.modality === 'text',
+        layer.modality !== 'audio',
     ) ??
     model.layers.find(
       (layer) =>
         layer.tierType === 'time-aligned' &&
         layer.contentType === 'transcription' &&
-        layer.modality === 'text',
+        layer.modality !== 'audio',
     );
   const independent = model.layers.filter(
     (layer) =>
       layer.tierType === 'time-aligned' &&
-      layer.modality === 'text' &&
+      layer.modality !== 'audio' &&
       layer.contentType === 'transcription',
   );
   const spellings = source ? desktopSourceSpellings(model, source.id) : [];
@@ -442,7 +443,9 @@ export function DesktopPairedReading(props: {
                 {unit.timed
                   ? formatPlaybackTime(unit.startTime)
                   : t(locale, 'app.desktopTranscription.untimedLabel')}
-                {speaker && <span className="desktop-paired-reading__speaker">{speaker}</span>}
+                {speaker && !featureFlags.desktopLayerRecordsEnabled && (
+                  <span className="desktop-paired-reading__speaker">{speaker}</span>
+                )}
                 {add && (
                   <DesktopAddParagraphButton
                     disabled={props.addDisabled}
@@ -460,15 +463,23 @@ export function DesktopPairedReading(props: {
                 locale={locale}
                 continueText={add !== undefined && !unit.timed}
                 selected={selected}
+                speaker={featureFlags.desktopLayerRecordsEnabled ? speaker : undefined}
                 metadata={props.metadata?.paint(unit.id, row.sourceCell.layerId)}
                 editing={editing}
                 disabled={row.source.skipProcessing === true}
                 onSelect={(event) => props.onSelect(unit, event)}
-                onContextMenu={(event) =>
+                onContextMenu={(event) => {
+                  const target = {
+                    preventDefault: () => event.preventDefault(),
+                    clientX: event.clientX,
+                    clientY: event.clientY,
+                    target: event.target,
+                    currentTarget: event.currentTarget,
+                  };
                   editing.leave(() =>
                     props.menuRef.current?.(
                       unit.id,
-                      event,
+                      target,
                       sourceText?.id !== sourceId ? sourceText?.id : undefined,
                       sourceText?.id !== sourceId
                         ? layerLabel(sourceText?.name, locale, '')
@@ -476,8 +487,8 @@ export function DesktopPairedReading(props: {
                       undefined,
                       true,
                     ),
-                  )
-                }
+                  );
+                }}
               />
             </div>
             <div className="desktop-paired-reading__translation">

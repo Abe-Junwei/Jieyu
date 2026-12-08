@@ -11,7 +11,7 @@ type DesktopCall = (sessionId: string, method: string, args: unknown) => Promise
 type Target = { unitId: string; scopeKey: string; sessionId: string; operationId: string };
 type Pending = { target: Target; startMs: number; endMs: number };
 /** Temporary geometry stays in this controller; only confirmation submits an atomic time pair. */
-export function useTranscriptionTiming(
+export function useDesktopTranscriptionTiming(
   locale: Locale,
   source: { sessionId: string | null; scopeKey?: string; refresh: () => Promise<unknown> },
   desktopCall: DesktopCall | undefined,

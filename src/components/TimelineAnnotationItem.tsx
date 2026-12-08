@@ -1,3 +1,8 @@
+import { openSegmentKeyboardContextMenu } from '../utils/segmentKeyboardContextMenu';
+import { TimelineSegmentPeople, TimelineAcceptabilityMark } from './TimelineSegmentRecordMarks';
+import { TimelineSegmentForms, TimelineSegmentFormReviews } from './TimelineSegmentForms';
+import type { SegmentFormRange } from '../db/desktop/segmentFormRanges';
+import { readCardFormSelection } from '../utils/desktopFormTextSelection';
 import { TimelineOverlapControls } from './TimelineOverlapControls';
 import { JieyuIcon } from './ui/JieyuIcon';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -47,6 +52,11 @@ export interface TimelineAnnotationItemProps {
   speakerColor?: string;
   /** Visible speaker name. The badge above stays hidden. */
   speakerName?: string;
+  addressee?: string;
+  grammarMark?: 'suspect' | 'ungrammatical';
+  onOpenRecord?: () => void;
+  formRanges?: SegmentFormRange[];
+  onOpenForm?: (id: string) => void;
   retainedTime?: string | undefined;
   /** Extra box style for a speaker row: top, height, z-index. */
   frameStyle?: CSSProperties;
@@ -108,6 +118,11 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   speakerLabel,
   speakerColor,
   speakerName,
+  addressee,
+  grammarMark,
+  onOpenRecord,
+  formRanges,
+  onOpenForm,
   retainedTime,
   frameStyle,
   onCycleOverlap,
@@ -153,6 +168,14 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   const { textRef, collapsed, overflowing } = useTimelineTextVisibility(draft, hasBody, layerStyle);
 
   const rendersInlineEditor = !content && !skipProcessing && isActive;
+  const keptMultiline = useRef(false);
+  if (!rendersInlineEditor) keptMultiline.current = false;
+  const multiline =
+    textFlow === 'wrap' ||
+    draft.includes('\n') ||
+    keptMultiline.current ||
+    (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false);
+  if (rendersInlineEditor && multiline) keptMultiline.current = true;
   useTimelineSpeakerVisibility(cardRef, speakerName, layerStyle, rendersInlineEditor, textFlow);
 
   useLayoutEffect(() => {
@@ -194,6 +217,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
       <div
         ref={cardRef}
         data-text-flow={textFlow}
+        data-layer-records={featureFlags.desktopLayerRecordsEnabled ? '' : undefined}
         data-selection-member={isSelected && isSelectionMember ? 'true' : undefined}
         data-row-note={noteCount && onNoteClick ? 'true' : undefined}
         data-row-certainty={selfCertainty || selfCertaintyAmbiguous ? 'true' : undefined}
@@ -201,6 +225,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         data-overlap-back={overlapCycleIndicator && frameStyle?.zIndex === 1 ? 'true' : undefined}
         className={[
           'timeline-annotation',
+          onOpenForm ? 'timeline-annotation-can-mark-forms' : '',
           isSelected ? 'timeline-annotation-selected' : '',
           isLayerCurrent ? 'timeline-annotation-layer-current' : '',
           isActive ? 'timeline-annotation-active' : '',
@@ -229,24 +254,16 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         role={speakerName ? 'group' : undefined}
         aria-label={speakerName ? `${speakerName}\n${draft || title}` : undefined}
         {...(unitId === undefined ? {} : { 'data-unit-id': unitId, tabIndex: -1 })}
-        onClick={onClick}
-        onKeyDown={(event) => {
-          if (
-            event.target !== event.currentTarget ||
-            !(event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
-          )
-            return;
-          event.preventDefault();
-          const box = event.currentTarget.getBoundingClientRect();
-          event.currentTarget.dispatchEvent(
-            new MouseEvent('contextmenu', {
-              bubbles: true,
-              clientX: box.left + 8,
-              clientY: box.bottom,
-            }),
-          );
+        onClick={(event) => {
+          if (!onOpenForm || !readCardFormSelection(event.target, event.currentTarget))
+            onClick(event);
         }}
+        onKeyDown={openSegmentKeyboardContextMenu}
         onContextMenu={(event) => {
+          if (onOpenForm && readCardFormSelection(event.target, event.currentTarget)) {
+            onContextMenu(event);
+            return;
+          }
           if (
             event.target instanceof Element &&
             event.target.closest(
@@ -336,11 +353,18 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             {overlapCycleIndicator.index}/{overlapCycleIndicator.total}
           </button>
         ) : null}
-        {speakerName ? (
+        {featureFlags.desktopLayerRecordsEnabled ? (
+          <TimelineSegmentPeople {...{ locale, speaker: speakerName, addressee, onOpenRecord }} />
+        ) : speakerName ? (
           <span className="timeline-annotation-speaker-name" data-testid="speaker-name">
             <span className="timeline-annotation-speaker-name-text">{speakerName}</span>
           </span>
         ) : null}
+        {formRanges?.some((range) => range.needsReview) && (
+          <div className="timeline-segment-review-slot">
+            <TimelineSegmentFormReviews ranges={formRanges} locale={locale} onOpen={onOpenForm} />
+          </div>
+        )}
         {retainedTime ? (
           <div className="desktop-tx-retained-time-slot">
             {!rendersInlineEditor ? (
@@ -354,6 +378,9 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             ) : null}
           </div>
         ) : null}
+        {(isActive || content || skipProcessing) && (
+          <TimelineAcceptabilityMark locale={locale} mark={grammarMark} />
+        )}
         {skipProcessing ? (
           <span className="timeline-annotation-skipped-label">
             {t(locale, 'transcription.action.skipProcessingMarked')}
@@ -366,11 +393,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             disabled={editorDisabled}
             inputRef={editorRef}
             textareaRef={textareaRef}
-            multiline={
-              textFlow === 'wrap' ||
-              draft.includes('\n') ||
-              (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false)
-            }
+            multiline={multiline}
             rows={Math.min(8, Math.max(1, draft.split('\n').length))}
             value={draft}
             {...(placeholder !== undefined ? { placeholder } : {})}
@@ -388,7 +411,17 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           />
         ) : (
           <span ref={textRef} className="timeline-annotation-text">
-            {draft || '\u00A0'}
+            <TimelineAcceptabilityMark locale={locale} mark={grammarMark} />
+            {draft && formRanges?.length && onOpenForm ? (
+              <TimelineSegmentForms
+                text={draft}
+                ranges={formRanges}
+                locale={locale}
+                onOpen={onOpenForm}
+              />
+            ) : (
+              draft || '\u00A0'
+            )}
           </span>
         )}
         {hasBody ? (
