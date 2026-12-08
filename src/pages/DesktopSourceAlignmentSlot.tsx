@@ -148,7 +148,15 @@ export function DesktopSourceAlignmentSlot({
         locale={locale}
         phase={completion.phase}
         targetAudioName={completion.targetAudioName}
-        onClose={completion.close}
+        onClose={() => {
+          completion.close();
+          // The opener is disabled while the preview loads, so the trap cannot remember it.
+          requestAnimationFrame(() =>
+            document
+              .querySelector<HTMLElement>('[data-testid="source-alignment-complete"]')
+              ?.focus(),
+          );
+        }}
         onToggleUntimedExclude={completion.toggleUntimedExclude}
         onConfirm={completion.confirmComplete}
         onWaiveContinue={completion.confirmWaiveAndComplete}

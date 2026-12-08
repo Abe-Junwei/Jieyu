@@ -1,9 +1,21 @@
+import { useRef, type ComponentProps } from 'react';
 import { DialogOverlay } from '../components/ui/DialogOverlay';
 import { DialogShell } from '../components/ui/DialogShell';
 import { PanelButton } from '../components/ui/PanelButton';
+import { useFocusTrap } from '../hooks/ui/useFocusTrap';
 import { t, tf, type Locale } from '../i18n';
 import { formatOffsetMs } from './desktopSourceAlignment';
 import type { SourceAlignmentCompletionPhase } from './useSourceAlignmentCompletion';
+
+/** Each phase mounts its own shell, so entry focus, Tab trap, Esc and focus return follow the phase. */
+function TrappedShell({
+  onEscape,
+  ...props
+}: ComponentProps<typeof DialogShell> & { onEscape?: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusTrap(ref, true, onEscape);
+  return <DialogShell containerRef={ref} {...props} />;
+}
 
 export interface DesktopSourceAlignmentCompleteDialogProps {
   locale: Locale;
@@ -31,7 +43,8 @@ export function DesktopSourceAlignmentCompleteDialog({
   if (phase.kind === 'backing-up') {
     return (
       <DialogOverlay onClose={() => undefined}>
-        <DialogShell
+        <TrappedShell
+          key="backing-up"
           title={t(locale, 'app.desktopTranscription.sourceAlignment.backupTitle')}
           footer={
             <div className="desktop-tx-source-align__confirm">
@@ -48,7 +61,7 @@ export function DesktopSourceAlignmentCompleteDialog({
           <p role="status" data-testid="source-alignment-backup-running">
             {t(locale, 'app.desktopTranscription.sourceAlignment.backupRunning')}
           </p>
-        </DialogShell>
+        </TrappedShell>
       </DialogOverlay>
     );
   }
@@ -56,7 +69,9 @@ export function DesktopSourceAlignmentCompleteDialog({
   if (phase.kind === 'backup-failed') {
     return (
       <DialogOverlay onClose={onClose}>
-        <DialogShell
+        <TrappedShell
+          key="backup-failed"
+          onEscape={onClose}
           title={t(locale, 'app.desktopTranscription.sourceAlignment.backupFailedTitle')}
           footer={
             <div className="desktop-tx-source-align__confirm">
@@ -87,7 +102,7 @@ export function DesktopSourceAlignmentCompleteDialog({
               <p data-testid="source-alignment-backup-error">{phase.message}</p>
             ) : null}
           </div>
-        </DialogShell>
+        </TrappedShell>
       </DialogOverlay>
     );
   }
@@ -101,7 +116,9 @@ export function DesktopSourceAlignmentCompleteDialog({
 
   return (
     <DialogOverlay onClose={onClose}>
-      <DialogShell
+      <TrappedShell
+        key="confirm"
+        onEscape={onClose}
         title={t(locale, 'app.desktopTranscription.sourceAlignment.confirmTitle')}
         footer={
           <div className="desktop-tx-source-align__confirm">
@@ -204,7 +221,7 @@ export function DesktopSourceAlignmentCompleteDialog({
               : t(locale, 'app.desktopTranscription.sourceAlignment.confirmNoDeleteNotice')}
           </p>
         </div>
-      </DialogShell>
+      </TrappedShell>
     </DialogOverlay>
   );
 }
