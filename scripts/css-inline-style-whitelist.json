@@ -227,8 +227,8 @@
     {
       "file": "src/pages/DesktopTranscriptionWaveBand.tsx",
       "reason": "Wave height CSS variables moved unchanged from WorkspacePage. Alignment preview left/width follow confirmed display geometry, zoom and scroll; Electron en-US/zh-CN screenshots and bounding-box assertions verify the preview stays inside the wave stage. The selection control tracks the visible range center after zoom or horizontal scroll using a CSS custom property. Pending source alignment draws the borderless outside-audio bands from the live lead, tail, zoom and scroll.",
-      "reviewer": "Codex",
-      "reviewedAt": "2026-12-07",
+      "reviewer": "Copilot App",
+      "reviewedAt": "2026-12-08",
       "snippets": [
         {
           "anchor": "'--desktop-wave-primary'",
@@ -244,7 +244,7 @@
         },
         {
           "anchor": "outsideAudio.leadSec * playback.zoomPxPerSec",
-          "reviewedSha256": "b665181ff4209bc4fe965c14fe237e49b98924ac6ce105d9f8a2a969ae03a7e4"
+          "reviewedSha256": "10e3f785a6140ada2c56dbe713bc8205615cf0457999f9332c57775f289c1a99"
         },
         {
           "anchor": "outsideAudio.tailSec * playback.zoomPxPerSec",
