@@ -174,9 +174,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const first = page.locator(
         `.desktop-tx-addable-segment:has(.timeline-annotation[data-unit-id="${firstId}"])`,
       );
-      await tier.evaluate((node) => {
-        node.scrollLeft = 0;
-      });
+      // Virtualised rows may lag a scroll reset; keep resetting until the target row is mounted.
+      await expect
+        .poll(async () => {
+          await tier.evaluate((node) => {
+            node.scrollLeft = 0;
+          });
+          return first.count();
+        })
+        .toBe(1);
       await first.hover();
       const add = first.getByRole('button', {
         name: /^(Add paragraph after this one|在此段后添加句段)$/,

@@ -197,6 +197,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await exposeReturn();
         await page.getByTestId('desktop-wave-scroll-return').click();
       };
+      // A view switch rebuilds the waveform; wait for the rebuilt, zoomed scroller before reading offsets or clicking.
+      const waveSettled = async () => {
+        await expect(menu().locator('summary')).toHaveAttribute('aria-disabled', 'false', {
+          timeout: 30_000,
+        });
+        await expect
+          .poll(() => scroll().evaluate((n) => n.scrollWidth / n.clientWidth), { timeout: 30_000 })
+          .toBeGreaterThan(4);
+        await frames(5);
+      };
       await expect(menu().locator('summary')).toHaveAccessibleName(/Centered|居中/);
       await expect(menu().locator('summary .lucide-arrows-to-axis-dashed-vertical')).toBeVisible();
       await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
@@ -349,7 +359,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(menu()).toBeVisible();
         await expect(menu().locator('summary')).toHaveAttribute('aria-disabled', 'false');
         await assertReturnPlacement();
-        await frames(5);
+        await waveSettled();
       }
       await seek(11);
       await returnToPlayhead();
@@ -466,11 +476,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const viewport = await scroll().boundingBox();
         return unit && viewport ? unit.width / viewport.width : 0;
       }).toBeCloseTo(0.7, 1);
-      const fitted = (await sample()).left;
+      // The fit may still be settling; measure only once the offset stops changing.
+      let fitted = (await sample()).left;
+      await expect
+        .poll(async () => {
+          await frames(5);
+          const next = (await sample()).left;
+          const stable = Math.abs(next - fitted) < 0.5;
+          fitted = next;
+          return stable;
+        })
+        .toBe(true);
       for (const name of [/^(Spectrogram|语谱)$/, /^(Split view|分屏)$/, /^(Waveform|波形)$/]) {
         await page.getByTestId('desktop-view').locator('summary').click();
         await page.getByTestId('desktop-view').getByRole('menuitemradio', { name }).click();
         await expect(status()).toContainText(/Suspended|已暂挂/);
+        await waveSettled();
         await expect
           .poll(async () => (await sample()).left)
           .toBeCloseTo(fitted, 0)
