@@ -15,6 +15,7 @@ import {
   registerRecentProjectsHost,
   type RecentProjectsResult,
 } from './recentProjectsHost';
+import { RecentProjectsStore } from './skeleton/recentProjects';
 
 function openDesktopSession(...args: Parameters<typeof openProductionSession>) {
   if (!existsSync(path.join(args[0], 'project.sqlite'))) openConfiguredFixture(args[0]).close();
@@ -55,8 +56,11 @@ it('records the live business identity, persists across host recreation and remo
   handlers.clear();
   registerRecentProjectsHost((name, run) => handlers.set(name, run), path.join(root, 'profile'));
   expect(await invoke('list-recent-projects')).toEqual(result);
+  const registry = new RecentProjectsStore(path.join(root, 'profile')).registry();
+  expect((await registry.list()).map((row) => row.projectId)).toEqual([identity!.id]);
   await invoke('remove-recent-project', identity!.id, result.entries[0]!.absolutePath);
   expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+  expect(await registry.list()).toEqual([]);
   expect(await fs.readFile(path.join(folder, 'project.sqlite'))).toEqual(bytes);
   expect(await client.getProject(sessionId)).toEqual(identity);
 });
@@ -450,9 +454,10 @@ it('refreshes a saved title without changing order or resurrecting a removed rec
   );
 });
 
-it('reopens a previously registered project after its recent record is removed without bypassing identity', async () => {
+it('reopens a registered project whose recent record is gone without bypassing identity, and explicit removal unregisters it', async () => {
   const { entry, current } = await recentWithAnotherSession();
-  await invoke('remove-recent-project', entry.projectId, entry.absolutePath);
+  const store = new RecentProjectsStore(path.join(root, 'profile'));
+  await store.remove(entry.projectId, entry.absolutePath);
   expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
   await expect(
     invoke('open-recent-project', 'forged-id', entry.absolutePath, current.sessionId),
@@ -466,6 +471,11 @@ it('reopens a previously registered project after its recent record is removed w
   expect(callDesktopSession(next.sessionId, 'project.get', {})).toMatchObject({
     id: entry.projectId,
   });
+  await invoke('remove-recent-project', entry.projectId, entry.absolutePath);
+  expect(await store.registry().list()).toEqual([]);
+  await expect(
+    invoke('open-recent-project', entry.projectId, entry.absolutePath, next.sessionId),
+  ).rejects.toThrow('missing');
 });
 
 it('choosing another project still works when the live project folder was moved away', async () => {

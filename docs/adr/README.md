@@ -15,7 +15,7 @@ source_of_truth: decision-index
 
 ## 编号
 
-下一号是 **0177**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+下一号是 **0178**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 [ADR-0158](./0158-project-assets-format-and-file-publication.md)固定1d-2资料身份／关联、来源原件登记、清理保护与不覆盖发布技术合同。
 
@@ -135,6 +135,7 @@ source_of_truth: decision-index
 - [0106：设计系统包放在仓库，Open Design 软链接读取](./0106-design-system-package-lives-in-repo.md)
 - [0162：根设计文件作为索引](./0162-compact-design-index.md)
 - [0163：项目资料回收站保留与清除](./0163-project-asset-trash-retention.md)
+- [0177：显式移除最近项目同时取消项目登记](./0177-explicit-recent-removal-unregisters-project.md)
 - [0164：层元数据与语段记录的格式 40](./0164-layer-metadata-and-segment-records-format.md)
 - [0165：转写选区形式对照的格式 41](./0165-transcription-form-ranges-format.md)
 - [0107：动效时长、紧凑高度、时间轴选中底与 ⌘M](./0107-motion-compact-height-selection-and-shortcuts.md)
