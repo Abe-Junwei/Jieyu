@@ -43,6 +43,35 @@ export function selectPlaybackUnitsAfterLeave(
   if (units.length > 0) leave(() => select(units));
 }
 
+export function applyWaveSurferZoomWhenDecoded(
+  ws: { zoom: (pxPerSec: number) => void; getDecodedData?: () => unknown },
+  zoomPxPerSec: number,
+  maxAttempts = 120,
+): () => void {
+  // A rebuilt waveform (view switch) can become ready before its decoded buffer exists;
+  // retry per frame until decoded audio is available and zoom sticks.
+  let raf = 0;
+  let cancelled = false;
+  const apply = (attempt: number) => {
+    if (cancelled) return;
+    let applied = false;
+    try {
+      if (typeof ws.getDecodedData !== 'function' || ws.getDecodedData()) {
+        ws.zoom(zoomPxPerSec);
+        applied = true;
+      }
+    } catch {
+      // Decoded audio is not available yet.
+    }
+    if (!applied && attempt < maxAttempts) raf = requestAnimationFrame(() => apply(attempt + 1));
+  };
+  apply(0);
+  return () => {
+    cancelled = true;
+    cancelAnimationFrame(raf);
+  };
+}
+
 export function waveformTimeAtClientX(
   player: Pick<
     ReturnType<typeof import('../hooks/media/useWaveSurfer').useWaveSurfer>,
