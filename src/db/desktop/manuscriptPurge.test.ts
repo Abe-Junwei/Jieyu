@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import { purgeManuscript } from './manuscriptPurge';
 
 const roots: string[] = [];
 const PAST = '2020-01-01T00:00:00.000Z';
@@ -329,6 +330,44 @@ describe('manuscript reminder and purge', () => {
     expect(
       stored.prepare('SELECT operation_id FROM unit_span_maps ORDER BY operation_id').all(),
     ).toEqual([{ operation_id: 'op-detached' }, { operation_id: 'op-other' }]);
+  });
+
+  it('allows early manual purge of a soft-deleted manuscript and cleans asset links and lane locks', () => {
+    const dir = folder();
+    const session = openDesktopSession(dir, [dir]);
+    const seeded = seed(session.sessionId, '关联文稿');
+    const db = requireDesktopSession(session.sessionId).db;
+    db.prepare(
+      `INSERT INTO project_assets (id, display_name, media_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).run('asset-1', 'clip.wav', seeded.mediaId, PAST, PAST);
+    db.prepare(
+      `INSERT INTO project_asset_links (id, asset_id, manuscript_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).run('link-1', 'asset-1', seeded.manuscriptId, PAST, PAST);
+    db.prepare(`INSERT INTO speakers (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)`).run(
+      'sp-1',
+      '说话人',
+      PAST,
+      PAST,
+    );
+    db.prepare(
+      `INSERT INTO layer_lane_locks (layer_id, speaker_id, lane_index) VALUES (?, ?, ?)`,
+    ).run(seeded.layerId, 'sp-1', 0);
+
+    const assetsBefore = count(session.sessionId, 'project_assets');
+    expect(() => purgeManuscript(db, seeded.manuscriptId, { allowEarly: true })).toThrow(
+      'manuscript is active',
+    );
+    callDesktopSession(session.sessionId, 'manuscripts.delete', { id: seeded.manuscriptId });
+    expect(purgeManuscript(db, seeded.manuscriptId, { allowEarly: true })).toEqual({
+      id: seeded.manuscriptId,
+    });
+    expect(count(session.sessionId, 'manuscripts')).toBe(0);
+    expect(count(session.sessionId, 'project_asset_links')).toBe(0);
+    expect(count(session.sessionId, 'layer_lane_locks')).toBe(0);
+    expect(count(session.sessionId, 'project_assets')).toBe(assetsBefore);
+    expect(existsSync(join(dir, 'a.wav'))).toBe(true);
   });
 });
 

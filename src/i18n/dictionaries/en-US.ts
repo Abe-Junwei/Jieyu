@@ -354,6 +354,8 @@ export const enUSDictionary = {
   'app.center.back': 'Back to home',
   'app.center.scope': 'All registered projects',
   'app.center.recycleHint': 'Restore to the owning project without switching the current project.',
+  'app.center.purgeManuscriptHint':
+    'This cannot be undone. The manuscript and its transcription content will be permanently deleted without removing shared recordings.',
   'app.center.backupHint':
     'Restore into another empty folder. The original project and snapshot stay unchanged.',
   'app.center.count': '{count} items',

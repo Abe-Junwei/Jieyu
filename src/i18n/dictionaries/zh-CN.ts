@@ -325,6 +325,8 @@ export const zhCNDictionary = {
   'app.center.back': '返回首页',
   'app.center.scope': '所有已登记项目',
   'app.center.recycleHint': '恢复回条目所属项目，不切换当前项目。',
+  'app.center.purgeManuscriptHint':
+    '此操作不可撤销。文稿及其转写内容将被永久删除，不影响共享录音。',
   'app.center.backupHint': '恢复到另一个空文件夹，原项目和快照保持不变。',
   'app.center.count': '{count} 个条目',
   'app.center.projectFilter': '筛选项目',

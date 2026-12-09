@@ -51,7 +51,7 @@ export function DesktopProjectCenterRestoreDialog({
               : 'app.center.confirmTitle',
       )}
       closeLabel={t(locale, 'app.dashboard.close')}
-      className="desktop-creation-dialog"
+      className="desktop-creation-dialog project-center-confirm-dialog"
       titleClassName="creation-dialog-title"
       headerClassName="creation-dialog-header"
       bodyClassName="creation-dialog-body"
@@ -96,27 +96,31 @@ export function DesktopProjectCenterRestoreDialog({
           </>
         ) : (
           <>
-            <strong>
-              {dashboardTitle(backup ? confirm.project.title : confirm.item.title, locale)}
-            </strong>
-            {backup && (
+            <div className="project-center-confirm-meta">
+              <strong>
+                {dashboardTitle(backup ? confirm.project.title : confirm.item.title, locale)}
+              </strong>
+              {backup && (
+                <p>
+                  {centerBackupTime(confirm.item, locale)} · {t(locale, 'app.center.kind.backup')}
+                </p>
+              )}
               <p>
-                {centerBackupTime(confirm.item, locale)} · {t(locale, 'app.center.kind.backup')}
+                {tf(locale, 'app.center.project', {
+                  title: dashboardTitle(confirm.project.title, locale),
+                })}
               </p>
-            )}
-            <p>
-              {tf(locale, 'app.center.project', {
-                title: dashboardTitle(confirm.project.title, locale),
-              })}
-            </p>
-            <p className="project-center-location" title={confirm.project.location}>
-              {confirm.project.location}
-            </p>
-            <p>
+              <p className="project-center-location" title={confirm.project.location}>
+                {confirm.project.location}
+              </p>
+            </div>
+            <p className="project-center-confirm-hint">
               {t(
                 locale,
                 purge
-                  ? 'app.assets.life.purgeHint'
+                  ? confirm.item.kind === 'manuscript'
+                    ? 'app.center.purgeManuscriptHint'
+                    : 'app.assets.life.purgeHint'
                   : backup
                     ? 'app.center.backupHint'
                     : 'app.center.recycleHint',

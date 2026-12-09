@@ -92,15 +92,21 @@ export function showDeletionReminder(
   return write();
 }
 
-export function purgeManuscript(db: SqliteDatabase, id: string): { id: string } {
+export function purgeManuscript(
+  db: SqliteDatabase,
+  id: string,
+  options?: { allowEarly?: boolean },
+): { id: string } {
   const write = db.transaction(() => {
     const row = readCycle(db, 'manuscripts', id);
     if (row === undefined) throw new Error('manuscript is missing');
     if (row.deletedAt === null || row.retainUntil === null) throw new Error('manuscript is active');
-    if (row.reminderShownAt === null) throw new Error('reminder has not been shown');
-    const now = new Date().toISOString();
-    if (now < earliestPurgeAt(row.retainUntil, row.reminderShownAt)) {
-      throw new Error('manuscript is inside its retention window');
+    if (options?.allowEarly !== true) {
+      if (row.reminderShownAt === null) throw new Error('reminder has not been shown');
+      const now = new Date().toISOString();
+      if (now < earliestPurgeAt(row.retainUntil, row.reminderShownAt)) {
+        throw new Error('manuscript is inside its retention window');
+      }
     }
     const running = db
       .prepare(`SELECT id FROM model_runs WHERE manuscript_id = ? AND status = 'running' LIMIT 1`)
@@ -118,6 +124,10 @@ export function purgeManuscript(db: SqliteDatabase, id: string): { id: string } 
 
 function removeOwnedRows(db: SqliteDatabase, manuscriptId: string): void {
   db.prepare('DELETE FROM manuscript_source_alignments WHERE manuscript_id = ?').run(manuscriptId);
+  db.prepare('DELETE FROM project_asset_links WHERE manuscript_id = ?').run(manuscriptId);
+  db.prepare(
+    'DELETE FROM layer_lane_locks WHERE layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)',
+  ).run(manuscriptId);
   const units = `SELECT units.id FROM units
     JOIN layers ON layers.id = units.layer_id
     WHERE layers.manuscript_id = ?`;

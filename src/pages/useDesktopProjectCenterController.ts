@@ -140,11 +140,14 @@ export function useDesktopProjectCenterController(
     reload: () => void run(),
     restore: (defaultConflict?: LayerDefaultRestore) => {
       if (!confirm) return;
-      if (confirm.mode === 'purge' && confirm.item.kind === 'asset') {
+      if (
+        confirm.mode === 'purge' &&
+        (confirm.item.kind === 'asset' || confirm.item.kind === 'manuscript')
+      ) {
         void run({
           action: 'purge-item',
           projectKey: confirm.project.key,
-          kind: 'asset',
+          kind: confirm.item.kind,
           id: confirm.item.id,
         });
         return;

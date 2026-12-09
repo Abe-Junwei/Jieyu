@@ -10,21 +10,18 @@ import {
   assetListSummary,
   assetTypeGroup,
   assetTypeGroups,
-  transcriptionAssetAvailable,
 } from './desktopAssetDisplay';
 
 export function DesktopAssetCollection({
   items,
   view,
   onOpen,
-  onCreate,
   showMenu,
   grouped = false,
 }: {
   items: AssetCatalogItem[];
   view: ProjectContentView;
   onOpen: (item: AssetCatalogItem) => void;
-  onCreate?: (item: AssetCatalogItem) => void;
   showMenu: (item: AssetCatalogItem, target: HTMLElement, x?: number, y?: number) => void;
   grouped?: boolean;
 }) {
@@ -134,27 +131,14 @@ export function DesktopAssetCollection({
                       })}
                     </p>
                   ) : null}
-                  <div className="dashboard-entry-actions">
-                    {onCreate && transcriptionAssetAvailable(item) && (
-                      <button
-                        type="button"
-                        className="icon-btn dashboard-entry-action"
-                        aria-label={t(locale, 'app.assets.createManuscript')}
-                        title={t(locale, 'app.assets.createManuscript')}
-                        onClick={() => onCreate(item)}
-                      >
-                        <JieyuIcon name="FilePenLine" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="icon-btn dashboard-entry-menu"
-                      aria-label={tf(locale, 'app.assets.menu', { name: asset.display_name })}
-                      onClick={(event) => showMenu(item, event.currentTarget)}
-                    >
-                      <JieyuIcon name="MoreVertical" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="icon-btn dashboard-entry-menu"
+                    aria-label={tf(locale, 'app.assets.menu', { name: asset.display_name })}
+                    onClick={(event) => showMenu(item, event.currentTarget)}
+                  >
+                    <JieyuIcon name="MoreVertical" />
+                  </button>
                 </li>
               );
             })}

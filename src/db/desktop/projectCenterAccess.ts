@@ -8,6 +8,7 @@ import { liveDesktopSession, requireDesktopSession } from './projectSession';
 import { callDesktopSession } from './desktopCall';
 import { getProjectIdentity } from './projectIdentity';
 import { listDeletedManuscripts, restoreManuscript } from './manuscripts';
+import { purgeManuscript } from './manuscriptPurge';
 import { restoreLayer, type LayerDefaultRestore } from './layerStructure';
 import { listDeletedMedia } from './media';
 import { restoreRegisteredMedia } from './mediaReregister';
@@ -120,6 +121,20 @@ function restoreProjectAsset(db: Db, sessionId: string | null, id: string): void
     return;
   }
   changeAssetLifecycle(db, null, input, 'restore');
+}
+export async function purgeProjectCenterItem(
+  entry: RecentProject,
+  kind: 'asset' | 'manuscript',
+  id: string,
+  trash: MediaTrash | undefined,
+): Promise<string | null> {
+  if (kind === 'manuscript') {
+    return access(entry, true, (db, sessionId) => {
+      purgeManuscript(db, id, { allowEarly: true });
+      return sessionId;
+    });
+  }
+  return purgeProjectCenterAsset(entry, id, trash);
 }
 export async function purgeProjectCenterAsset(
   entry: RecentProject,

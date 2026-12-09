@@ -1,4 +1,5 @@
 import type { CenterItem, CenterProject } from '../desktop/projectCenterTypes';
+import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, tf, useLocale, type Locale } from '../i18n';
 import { dashboardTitle, projectPathLabel } from './desktopDashboardDisplay';
@@ -98,17 +99,46 @@ export function DesktopProjectCenterItems({
               </p>
             </div>
             <div className="project-center-item-actions">
-              <PanelButton disabled={busy} onClick={() => onRestore({ project, item })}>
-                {t(locale, 'app.center.restore')}
-              </PanelButton>
-              {!backups && item.kind === 'asset' && onPurge && (
-                <PanelButton
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => onPurge({ project, item })}
-                >
-                  {t(locale, 'app.assets.life.purge')}
-                </PanelButton>
+              {view === 'cards' && !backups ? (
+                <>
+                  <button
+                    type="button"
+                    className="icon-btn project-center-icon-action"
+                    aria-label={t(locale, 'app.center.restore')}
+                    title={t(locale, 'app.center.restore')}
+                    disabled={busy}
+                    onClick={() => onRestore({ project, item })}
+                  >
+                    <JieyuIcon name="RotateCcw" />
+                  </button>
+                  {(item.kind === 'asset' || item.kind === 'manuscript') && onPurge && (
+                    <button
+                      type="button"
+                      className="icon-btn project-center-icon-action project-center-icon-action--danger"
+                      aria-label={t(locale, 'app.assets.life.purge')}
+                      title={t(locale, 'app.assets.life.purge')}
+                      disabled={busy}
+                      onClick={() => onPurge({ project, item })}
+                    >
+                      <JieyuIcon name="Trash2" />
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <PanelButton disabled={busy} onClick={() => onRestore({ project, item })}>
+                    {t(locale, 'app.center.restore')}
+                  </PanelButton>
+                  {!backups && (item.kind === 'asset' || item.kind === 'manuscript') && onPurge && (
+                    <PanelButton
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => onPurge({ project, item })}
+                    >
+                      {t(locale, 'app.assets.life.purge')}
+                    </PanelButton>
+                  )}
+                </>
               )}
             </div>
           </article>

@@ -65,26 +65,64 @@
 }
 .project-center-items {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(220px * var(--ui-font-scale, 1))), 1fr)
+  );
+  gap: 14px;
   flex-shrink: 0;
 }
 .project-center-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
-  padding: 20px;
-  min-height: 248px;
+  gap: 8px;
+  padding: 14px;
+  min-height: calc(136px * var(--ui-font-scale, 1));
   min-width: 0;
   border: 1px solid var(--border-soft);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 .project-center-item-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: auto;
+}
+.project-center-items[data-view='cards'][data-kind='recycle'] .project-center-item-detail {
+  margin-top: auto;
+  padding-inline-end: 64px;
+}
+.project-center-items[data-view='cards'][data-kind='recycle'] .project-center-item-actions {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-end: 10px;
+  margin-top: 0;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+.project-center-items[data-view='cards'][data-kind='recycle']
+  .project-center-item:is(:hover, :focus-within)
+  .project-center-item-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.project-center-icon-action {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+.project-center-icon-action--danger:hover:not(:disabled) {
+  color: var(--state-danger-text);
+  background: var(--state-danger-bg);
 }
 .project-center-item h2,
 .project-center-empty h2,
@@ -208,10 +246,24 @@
 .project-center-copy-actions p {
   margin: 0;
 }
+.project-center-confirm-dialog:is(.panel-design-match) .creation-dialog-body {
+  gap: 10px;
+  padding: 14px 24px 18px;
+}
+.project-center-confirm-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.project-center-confirm-meta > strong {
+  overflow-wrap: anywhere;
+}
+.project-center-confirm-hint {
+  color: var(--text-muted);
+  font-size: var(--type-code-time-size);
+  line-height: var(--type-code-time-line);
+}
 @container (max-width: 760px) {
-  .project-center-items {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .project-center-columns {
     display: none;
   }

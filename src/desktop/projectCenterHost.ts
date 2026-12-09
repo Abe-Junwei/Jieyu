@@ -8,7 +8,7 @@ import {
   dailyBackupCreatedAt,
 } from '../db/desktop/dailyBackup';
 import {
-  purgeProjectCenterAsset,
+  purgeProjectCenterItem,
   readProjectCenter,
   restoreProjectCenterItem,
 } from '../db/desktop/projectCenterAccess';
@@ -77,8 +77,12 @@ function request(raw: unknown): ProjectCenterRequest {
       ...(defaultConflict ? { defaultConflict } : {}),
     };
   }
-  if (value.action === 'purge-item' && text('id') && value.kind === 'asset')
-    return { action: 'purge-item', projectKey, kind: 'asset', id: value.id as string };
+  if (
+    value.action === 'purge-item' &&
+    text('id') &&
+    (value.kind === 'asset' || value.kind === 'manuscript')
+  )
+    return { action: 'purge-item', projectKey, kind: value.kind, id: value.id as string };
   throw new Error('invalid center request');
 }
 function failure(error: unknown): CenterProject['status'] {
@@ -193,7 +197,12 @@ export class ProjectCenterHost {
       return { status: 'done', ...(affectedSessionId ? { affectedSessionId } : {}) };
     }
     if (input.action === 'purge-item') {
-      const affectedSessionId = await purgeProjectCenterAsset(entry, input.id, this.trash);
+      const affectedSessionId = await purgeProjectCenterItem(
+        entry,
+        input.kind,
+        input.id,
+        this.trash,
+      );
       return { status: 'done', ...(affectedSessionId ? { affectedSessionId } : {}) };
     }
     if (input.action === 'relocate') {

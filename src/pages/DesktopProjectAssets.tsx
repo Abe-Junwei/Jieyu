@@ -183,7 +183,6 @@ export function DesktopProjectAssets({
               grouped={kind === ''}
               view={view}
               showMenu={showMenu}
-              onCreate={onCreate}
               onOpen={(item) => setOpened({ item, mode: 'preview' })}
             />
           </>

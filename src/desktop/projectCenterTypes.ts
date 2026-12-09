@@ -34,7 +34,7 @@ export type ProjectCenterRequest =
   | {
       action: 'purge-item';
       projectKey: string;
-      kind: 'asset';
+      kind: 'asset' | 'manuscript';
       id: string;
     }
   | { action: 'restore-backup'; projectKey: string; backupId: string }

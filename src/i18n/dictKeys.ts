@@ -313,6 +313,7 @@ export const DICT_KEYS = [
   'app.center.back',
   'app.center.scope',
   'app.center.recycleHint',
+  'app.center.purgeManuscriptHint',
   'app.center.backupHint',
   'app.center.count',
   'app.center.projectFilter',
