@@ -529,6 +529,54 @@
           "anchor": "paths"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-08-format-45-content-organization-guide",
+      "sequence": 16,
+      "version": "1.1.0",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "id": "format-45-projects",
+          "kind": "improved",
+          "title": "新项目是格式 45",
+          "summary": "现在新建的项目使用格式 45。更早的安装包打不开它们。这一版拒绝更早的项目文件夹，以及更早格式的 JYT、JYM 和「每日快照」里的旧备份。不会自动转换，原文件保留。拒绝发生在写入之前。",
+          "articleId": "getting-started",
+          "anchor": "format"
+        },
+        {
+          "id": "manuscript-transcription-media-options",
+          "kind": "improved",
+          "title": "新建转写稿改为选择「转写媒体」",
+          "summary": "「新建转写稿」的分组标题是「转写媒体」，选项是「项目资料」「从本机导入」「暂不选择」。不是「暂不选择」时，按钮是「选择转写媒体」，打开资料选择器，也可以在里面「导入资料」。开始页的「导入录音…」按钮名称不变。",
+          "articleId": "getting-started",
+          "anchor": "import"
+        },
+        {
+          "id": "manuscript-attachments",
+          "kind": "new",
+          "title": "转写稿可以添加附件",
+          "summary": "在首页「转写稿」集合打开稿件更多菜单，选择「附件…」。附件独立于转写媒体，按加入时间显示。添加或移除附件不会更换转写源。",
+          "articleId": "project-assets",
+          "anchor": "attachments"
+        },
+        {
+          "id": "generic-asset-association-retired",
+          "kind": "improved",
+          "title": "项目和句段不再提供通用资料关联",
+          "summary": "项目和句段不再从「关联资料」挂上任意资料。许可与访问说明记在资料本身。稿件附件从对应稿件添加或移除。",
+          "articleId": "project-assets",
+          "anchor": "segment-audio"
+        },
+        {
+          "id": "asset-cleanup-reminder-window",
+          "kind": "improved",
+          "title": "自动清理要等提醒显示满 7 天",
+          "summary": "自动清理须同时满足：资料删除满 30 天，且首次实际显示清理提醒满 7 天。仅列出资料或查询提醒不会开始这 7 天。未显示提醒的资料不会自动清理。",
+          "articleId": "project-assets",
+          "anchor": "delete-restore"
+        }
+      ]
     }
   ]
 }
