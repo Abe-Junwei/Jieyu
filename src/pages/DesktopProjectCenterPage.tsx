@@ -149,7 +149,8 @@ export function DesktopProjectCenterPage({
             view={model.view}
             busy={model.busy}
             backups={tool === 'backups'}
-            onRestore={model.setConfirm}
+            onRestore={(value) => model.setConfirm({ ...value, mode: 'restore' })}
+            onPurge={(value) => model.setConfirm({ ...value, mode: 'purge' })}
           />
           {unavailable.map((project) => (
             <div key={project.key} className="project-center-unavailable" role="status">

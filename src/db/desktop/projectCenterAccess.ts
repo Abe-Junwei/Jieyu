@@ -11,7 +11,9 @@ import { listDeletedManuscripts, restoreManuscript } from './manuscripts';
 import { restoreLayer, type LayerDefaultRestore } from './layerStructure';
 import { listDeletedMedia } from './media';
 import { restoreRegisteredMedia } from './mediaReregister';
-import { assetContentFile } from './projectAssetContent';
+import type { MediaTrash } from './mediaCleanup';
+import { changeAssetLifecycle } from './projectAssetLifecycle';
+import { purgeProjectAsset } from './projectAssetPurge';
 import { getProjectAsset } from './projectAssets';
 import type { RecentProject } from '../../desktop/skeleton/recentProjects';
 import type { CenterItem, RecycleKind } from '../../desktop/projectCenterTypes';
@@ -107,22 +109,71 @@ export function restoreProjectCenterItem(
 }
 function restoreProjectAsset(db: Db, sessionId: string | null, id: string): void {
   const asset = getProjectAsset(db, id).asset;
+  const input = {
+    assetId: id,
+    assetExpectedRevision: asset.metadata_revision,
+    assetExpectedGeneration: asset.lifecycle_generation,
+    operationId: randomUUID(),
+  };
   if (sessionId !== null) {
-    callDesktopSession(sessionId, 'assets.restore', {
-      assetId: id,
-      assetExpectedRevision: asset.metadata_revision,
-      assetExpectedGeneration: asset.lifecycle_generation,
-      operationId: randomUUID(),
-    });
+    callDesktopSession(sessionId, 'assets.restore', input);
     return;
   }
-  if (asset.deleted_at === null) throw new Error('asset is active');
-  if (!assetContentFile(db, id).ready) throw new Error('asset file is unresolved');
-  db.prepare(
-    `UPDATE project_assets SET deleted_at=NULL, retain_until=NULL, reminder_shown_at=NULL,
-       metadata_revision=metadata_revision+1, lifecycle_generation=lifecycle_generation+1
-     WHERE id=? AND deleted_at IS NOT NULL`,
-  ).run(id);
-  if (getProjectAsset(db, id).asset.deleted_at !== null)
-    throw new Error('asset restore readback failed');
+  changeAssetLifecycle(db, null, input, 'restore');
+}
+export async function purgeProjectCenterAsset(
+  entry: RecentProject,
+  id: string,
+  trash: MediaTrash | undefined,
+): Promise<string | null> {
+  const folder = realpathSync(entry.absolutePath);
+  const live = liveDesktopSession();
+  if (live && realpathSync(live.folder) === folder) {
+    const db = requireDesktopSession(live.sessionId).db;
+    if (getProjectIdentity(db)?.id !== entry.projectId) throw new Error('project identity changed');
+    const asset = getProjectAsset(db, id).asset;
+    const result = await purgeProjectAsset(
+      db,
+      folder,
+      live.sessionId,
+      {
+        assetId: id,
+        assetExpectedRevision: asset.metadata_revision,
+        assetExpectedGeneration: asset.lifecycle_generation,
+        operationId: randomUUID(),
+      },
+      trash,
+      () => liveDesktopSession()?.sessionId === live.sessionId,
+    );
+    if (result.state !== 'purged') throw new Error(`asset purge ${result.state}`);
+    return live.sessionId;
+  }
+  if (!tryAcquireProjectLock(folder, { createFolder: false }).ok)
+    throw new Error('project folder is busy');
+  let db: Db | undefined;
+  try {
+    assertExistingProjectIdentity(folder, entry.projectId);
+    db = new Database(join(folder, 'project.sqlite'), { fileMustExist: true });
+    db.exec('PRAGMA foreign_keys = ON');
+    if (getProjectIdentity(db)?.id !== entry.projectId) throw new Error('project identity changed');
+    const asset = getProjectAsset(db, id).asset;
+    const result = await purgeProjectAsset(
+      db,
+      folder,
+      'project-center',
+      {
+        assetId: id,
+        assetExpectedRevision: asset.metadata_revision,
+        assetExpectedGeneration: asset.lifecycle_generation,
+        operationId: randomUUID(),
+      },
+      trash,
+      () => true,
+    );
+    if (result.state !== 'purged') throw new Error(`asset purge ${result.state}`);
+    return null;
+  } finally {
+    db?.close();
+    releaseProjectLock(folder);
+  }
 }

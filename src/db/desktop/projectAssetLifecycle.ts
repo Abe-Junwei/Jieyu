@@ -88,7 +88,7 @@ function checked(db: Sqlite, input: AssetLifecycleEdit): AssetSnapshot {
 }
 export function changeAssetLifecycle(
   db: Sqlite,
-  sessionId: string,
+  sessionId: string | null,
   input: AssetLifecycleEdit,
   action: 'delete' | 'restore',
 ): AssetSnapshot {
@@ -117,7 +117,7 @@ export function changeAssetLifecycle(
           `UPDATE project_assets SET deleted_at=NULL,retain_until=NULL,reminder_shown_at=NULL,metadata_revision=metadata_revision+1,lifecycle_generation=lifecycle_generation+1 WHERE id=?`,
         ).run(input.assetId);
       }
-      rememberAssetChange(db, sessionId, before, input.assetId);
+      if (sessionId !== null) rememberAssetChange(db, sessionId, before, input.assetId);
       return getProjectAsset(db, input.assetId);
     },
   );

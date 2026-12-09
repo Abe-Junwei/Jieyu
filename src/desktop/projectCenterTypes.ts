@@ -31,6 +31,12 @@ export type ProjectCenterRequest =
       id: string;
       defaultConflict?: LayerDefaultRestore;
     }
+  | {
+      action: 'purge-item';
+      projectKey: string;
+      kind: 'asset';
+      id: string;
+    }
   | { action: 'restore-backup'; projectKey: string; backupId: string }
   | { action: 'open-restored'; token: string; expectedSessionId: string | null }
   | { action: 'relocate'; projectKey: string };

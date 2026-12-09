@@ -7,7 +7,12 @@ import {
   restoreDailyBackup,
   dailyBackupCreatedAt,
 } from '../db/desktop/dailyBackup';
-import { readProjectCenter, restoreProjectCenterItem } from '../db/desktop/projectCenterAccess';
+import {
+  purgeProjectCenterAsset,
+  readProjectCenter,
+  restoreProjectCenterItem,
+} from '../db/desktop/projectCenterAccess';
+import type { MediaTrash } from '../db/desktop/mediaCleanup';
 import { liveDesktopSession } from '../db/desktop/projectSession';
 import type {
   CenterProject,
@@ -72,6 +77,8 @@ function request(raw: unknown): ProjectCenterRequest {
       ...(defaultConflict ? { defaultConflict } : {}),
     };
   }
+  if (value.action === 'purge-item' && text('id') && value.kind === 'asset')
+    return { action: 'purge-item', projectKey, kind: 'asset', id: value.id as string };
   throw new Error('invalid center request');
 }
 function failure(error: unknown): CenterProject['status'] {
@@ -97,6 +104,7 @@ export class ProjectCenterHost {
     private readonly root: string,
     private readonly chooseFolder: () => Promise<string | null>,
     private readonly openCopy: (folder: string) => Promise<{ sessionId: string }>,
+    private readonly trash?: MediaTrash,
   ) {
     this.recent = new RecentProjectsStore(root);
     this.registry = this.recent.registry();
@@ -182,6 +190,10 @@ export class ProjectCenterHost {
         input.id,
         input.defaultConflict,
       );
+      return { status: 'done', ...(affectedSessionId ? { affectedSessionId } : {}) };
+    }
+    if (input.action === 'purge-item') {
+      const affectedSessionId = await purgeProjectCenterAsset(entry, input.id, this.trash);
       return { status: 'done', ...(affectedSessionId ? { affectedSessionId } : {}) };
     }
     if (input.action === 'relocate') {

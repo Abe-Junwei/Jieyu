@@ -7,6 +7,7 @@ import { withEditReceipt } from './editReceipts';
 import { createMedia, mediaRelpath } from './media';
 import {
   cancelAssetCandidate,
+  extensionForMediaMime,
   requireAssetCandidate,
   type AssetScope,
   type AssetCandidate,
@@ -206,37 +207,15 @@ export function importProjectAsset(
   return result;
 }
 
-const MEDIA_EXTENSION: Record<string, string> = {
-  'audio/wav': '.wav',
-  'audio/mpeg': '.mp3',
-  'audio/mp4': '.m4a',
-  'audio/aac': '.aac',
-  'audio/flac': '.flac',
-  'audio/ogg': '.ogg',
-  'audio/aiff': '.aiff',
-  'audio/x-caf': '.caf',
-  'audio/webm': '.weba',
-  'audio/x-ms-wma': '.wma',
-  'video/mp4': '.mp4',
-  'video/webm': '.webm',
-  'video/x-matroska': '.mkv',
-  'video/x-msvideo': '.avi',
-  'video/x-ms-wmv': '.wmv',
-  'video/mpeg': '.mpg',
-  'video/3gpp': '.3gp',
-  'video/quicktime': '.mov',
-};
-
 interface UnavailableMediaRow {
   id: string;
   display_name: string;
   relpath: string;
   sha256: string;
   mime_type: string;
-  status: string;
 }
 
-/** Repair assets saved while ffmpeg was missing or a playable file was marked damaged. A same-status probe is left for the next read. */
+/** Repair assets saved while ffmpeg was unavailable. Non-unavailable outcomes are persisted once and not re-probed. */
 export async function requalifyUnavailableAssets(
   db: Sqlite,
   folder: string,
@@ -246,9 +225,9 @@ export async function requalifyUnavailableAssets(
 ): Promise<void> {
   const rows = db
     .prepare(
-      `SELECT a.id, a.display_name, f.relpath, f.sha256, f.mime_type, a.media_qualification_status AS status
+      `SELECT a.id, a.display_name, f.relpath, f.sha256, f.mime_type
        FROM project_assets a JOIN attachment_files f ON f.id=a.file_id
-       WHERE a.deleted_at IS NULL AND a.media_qualification_status IN ('unavailable','unsupported-or-damaged')
+       WHERE a.deleted_at IS NULL AND a.media_qualification_status='unavailable'
          AND f.state='ready' AND (f.mime_type LIKE 'audio/%' OR f.mime_type LIKE 'video/%' OR f.kind='audio')
          AND (? IS NULL OR a.id=?)`,
     )
@@ -270,7 +249,7 @@ export async function requalifyUnavailableAssets(
     } catch {
       continue;
     }
-    if (!isCurrent() || result.status === 'unavailable' || result.status === row.status) continue;
+    if (!isCurrent() || result.status === 'unavailable') continue;
     if (hashAssetFileSync(absolute) !== row.sha256) continue;
     try {
       if (result.status === 'ready' && result.durationSec > 0)
@@ -278,7 +257,7 @@ export async function requalifyUnavailableAssets(
       else
         db.prepare(
           `UPDATE project_assets SET media_qualification_status=?, metadata_revision=metadata_revision+1, updated_at=?
-           WHERE id=? AND media_qualification_status IN ('unavailable','unsupported-or-damaged') AND deleted_at IS NULL`,
+           WHERE id=? AND media_qualification_status='unavailable' AND deleted_at IS NULL`,
         ).run(result.status, new Date().toISOString(), row.id);
     } catch {
       // Leave the row unavailable so the next catalog read can retry.
@@ -293,7 +272,7 @@ async function promoteUnavailableMedia(
   absolute: string,
   duration: number,
 ): Promise<void> {
-  const relpath = `media/${row.sha256}${MEDIA_EXTENSION[row.mime_type] ?? '.bin'}`;
+  const relpath = `media/${row.sha256}${extensionForMediaMime(row.mime_type)}`;
   const existing = db
     .prepare('SELECT id FROM media WHERE sha256=? AND deleted_at IS NULL ORDER BY id LIMIT 1')
     .get(row.sha256) as { id: string } | undefined;
@@ -311,7 +290,7 @@ async function promoteUnavailableMedia(
     db.prepare(
       `UPDATE project_assets SET file_id=NULL, source_file_id=NULL, media_id=?, media_qualification_status='ready',
          metadata_revision=metadata_revision+1, updated_at=?
-       WHERE id=? AND media_qualification_status IN ('unavailable','unsupported-or-damaged') AND deleted_at IS NULL`,
+       WHERE id=? AND media_qualification_status='unavailable' AND deleted_at IS NULL`,
     ).run(mediaId, now, row.id);
     const current = db
       .prepare('SELECT media_id, media_qualification_status FROM project_assets WHERE id=?')

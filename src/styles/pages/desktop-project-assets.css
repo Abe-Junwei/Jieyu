@@ -15,31 +15,9 @@
 .desktop-asset-item .dashboard-item-heading > div {
   flex: 1 1 auto;
 }
-.desktop-asset-items[data-view='cards'] > .desktop-asset-item {
-  height: calc(132px * var(--ui-font-scale, 1));
-  align-content: start;
-}
-.desktop-asset-items[data-view='cards'] .dashboard-item-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  min-height: calc(44px * var(--ui-font-scale, 1));
-  line-height: calc(22px * var(--ui-font-scale, 1));
-  overflow-wrap: anywhere;
-}
-.desktop-asset-items[data-view='cards'] .dashboard-entry-info {
-  height: calc(36px * var(--ui-font-scale, 1));
-  overflow: hidden;
-}
-.desktop-asset-items[data-view='cards'] :is(.dashboard-entry-info p, .dashboard-entry-date) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .desktop-asset-items,
 .desktop-asset-columns {
-  --dashboard-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 0.76fr) minmax(0, 0.78fr) 28px;
+  --dashboard-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 0.76fr) minmax(0, 0.78fr) 60px;
 }
 .desktop-asset-dialog:is(.panel-design-match) .creation-dialog-body {
   gap: 12px;

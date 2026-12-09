@@ -1,5 +1,6 @@
 import { ipcMain, dialog, type IpcMainInvokeEvent } from 'electron';
 import { ProjectCenterHost } from '../src/desktop/projectCenterHost';
+import { trashFile } from './trashFile';
 export function registerProjectCentersIpc(
   root: string,
   trusted: (event: IpcMainInvokeEvent) => boolean,
@@ -14,6 +15,7 @@ export function registerProjectCentersIpc(
       return picked.filePaths[0] ?? null;
     },
     openCopy,
+    trashFile,
   );
   ipcMain.handle('desktop:project-center', (event, input: unknown) => {
     if (!trusted(event)) throw new Error('project center sender refused');

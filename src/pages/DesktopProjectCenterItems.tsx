@@ -23,6 +23,7 @@ export function DesktopProjectCenterItems({
   view,
   busy,
   onRestore,
+  onPurge,
   backups,
 }: {
   items: { project: CenterProject; item: CenterItem }[];
@@ -30,6 +31,7 @@ export function DesktopProjectCenterItems({
   busy: boolean;
   backups: boolean;
   onRestore: (value: { project: CenterProject; item: CenterItem }) => void;
+  onPurge?: (value: { project: CenterProject; item: CenterItem }) => void;
 }) {
   const locale = useLocale();
   return (
@@ -95,9 +97,20 @@ export function DesktopProjectCenterItems({
                     : ''}
               </p>
             </div>
-            <PanelButton disabled={busy} onClick={() => onRestore({ project, item })}>
-              {t(locale, 'app.center.restore')}
-            </PanelButton>
+            <div className="project-center-item-actions">
+              <PanelButton disabled={busy} onClick={() => onRestore({ project, item })}>
+                {t(locale, 'app.center.restore')}
+              </PanelButton>
+              {!backups && item.kind === 'asset' && onPurge && (
+                <PanelButton
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => onPurge({ project, item })}
+                >
+                  {t(locale, 'app.assets.life.purge')}
+                </PanelButton>
+              )}
+            </div>
           </article>
         ))}
       </div>

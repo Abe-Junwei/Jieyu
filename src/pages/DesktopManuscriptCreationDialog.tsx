@@ -1,8 +1,7 @@
 import { DesktopMediaPicker } from './DesktopMediaPicker';
 import { DesktopAssetChecking } from './DesktopAssetChecking';
 import { DesktopAssetForm } from './DesktopAssetForm';
-import { transcriptionAssetAvailable } from './desktopAssetDisplay';
-import { useDesktopProjectAssetsController } from './useDesktopProjectAssetsController';
+import { useDesktopAssetImportPicker } from './useDesktopAssetImportPicker';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { useState } from 'react';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
@@ -35,7 +34,6 @@ export function DesktopManuscriptCreationDialog({
   const [picking, setPicking] = useState(false);
   const [selection, setSelection] = useState<AssetCatalogItem | null>(null);
   const locale = useLocale();
-  const assets = useDesktopProjectAssetsController(host, sessionId);
   const model = useDesktopManuscriptCreationController(
     host,
     sessionId,
@@ -44,6 +42,7 @@ export function DesktopManuscriptCreationDialog({
     initialMode,
     initialAsset,
   );
+  const assets = useDesktopAssetImportPicker(host, sessionId, model.setSource);
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const disabled = model.busy || model.unknown;
   const dialectLine = (names: string[] | undefined) =>
@@ -215,12 +214,7 @@ export function DesktopManuscriptCreationDialog({
           sessionId={sessionId}
           source={{ kind: 'import', candidate: assets.candidate }}
           onClose={assets.closeImport}
-          onSaved={(snapshot) => {
-            void assets.catalog.refetch().then((result) => {
-              const item = result.data?.find((row) => row.asset.id === snapshot.asset.id);
-              if (item && transcriptionAssetAvailable(item)) model.setSource(item);
-            });
-          }}
+          onSaved={assets.bindSaved}
         />
       )}
       {picking && (

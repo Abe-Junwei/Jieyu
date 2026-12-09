@@ -180,10 +180,10 @@ export function DesktopProjectAssets({
             <DesktopAssetCollection
               key={JSON.stringify([kind, model.query])}
               items={items}
-              deleted={false}
               grouped={kind === ''}
               view={view}
               showMenu={showMenu}
+              onCreate={onCreate}
               onOpen={(item) => setOpened({ item, mode: 'preview' })}
             />
           </>
@@ -205,12 +205,9 @@ export function DesktopProjectAssets({
                 ]
               : []),
             ...assetMenuItems(
-              false,
               locale,
               (mode) => setOpened({ item: menuItem, mode }),
               (action) => setLifecycle({ assetId: menuItem.asset.id, action }),
-              menuItem.asset.retain_until !== null &&
-                Date.parse(menuItem.asset.retain_until) <= Date.now() + 7 * 86400000,
               menuItem.content.status === 'unresolved',
             ),
           ]}
@@ -223,7 +220,13 @@ export function DesktopProjectAssets({
           item={opened.item}
           onClose={() => setOpened(null)}
           {...(transcriptionAssetAvailable(opened.item)
-            ? { onCreate: () => onCreate(opened.item) }
+            ? {
+                onCreate: () => {
+                  const target = opened.item;
+                  setOpened(null);
+                  onCreate(target);
+                },
+              }
             : {})}
           onInfo={() => setOpened({ ...opened, mode: 'info' })}
           onReconnect={() => {

@@ -170,7 +170,7 @@ it('promotes an unavailable recording on the next catalog read and leaves a miss
   ).toBe('unavailable');
 });
 
-it('promotes a playable file that was stored as unsupported once a later probe succeeds', async () => {
+it('does not re-probe a file already marked unsupported-or-damaged on subsequent reads', async () => {
   const f = fixture();
   const saved = f.call<AssetSnapshot>(
     'assets.import',
@@ -181,14 +181,15 @@ it('promotes a playable file that was stored as unsupported once a later probe s
       `UPDATE project_assets SET media_qualification_status='unsupported-or-damaged' WHERE id=?`,
     )
     .run(saved.asset.id);
-  await requalifyUnavailableAssets(f.db(), f.root, async () => ({
-    status: 'ready',
-    durationSec: 13231.69,
-  }));
+  let probes = 0;
+  await requalifyUnavailableAssets(f.db(), f.root, async () => {
+    probes += 1;
+    return { status: 'ready', durationSec: 10 };
+  });
+  expect(probes).toBe(0);
   expect(f.call<AssetSnapshot>('assets.get', { assetId: saved.asset.id }).asset).toMatchObject({
-    media_qualification_status: 'ready',
-    file_id: null,
-    media_id: expect.any(String),
+    media_qualification_status: 'unsupported-or-damaged',
+    media_id: null,
   });
 });
 

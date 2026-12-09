@@ -10,20 +10,21 @@ import {
   assetListSummary,
   assetTypeGroup,
   assetTypeGroups,
+  transcriptionAssetAvailable,
 } from './desktopAssetDisplay';
 
 export function DesktopAssetCollection({
   items,
   view,
-  deleted,
   onOpen,
+  onCreate,
   showMenu,
   grouped = false,
 }: {
   items: AssetCatalogItem[];
   view: ProjectContentView;
-  deleted: boolean;
   onOpen: (item: AssetCatalogItem) => void;
+  onCreate?: (item: AssetCatalogItem) => void;
   showMenu: (item: AssetCatalogItem, target: HTMLElement, x?: number, y?: number) => void;
   grouped?: boolean;
 }) {
@@ -45,7 +46,7 @@ export function DesktopAssetCollection({
           <span>{t(locale, 'app.workspace.sort.name')}</span>
           <span>{t(locale, 'app.assets.fileInfo')}</span>
           <span>{t(locale, 'app.workspace.sort.modified')}</span>
-          <span>{t(locale, deleted ? 'app.assets.deletedDate' : 'app.assets.rightsColumn')}</span>
+          <span>{t(locale, 'app.assets.rightsColumn')}</span>
         </div>
       )}
       {sections.map((section) => (
@@ -59,7 +60,7 @@ export function DesktopAssetCollection({
           <ul
             className="dashboard-grid desktop-asset-items"
             data-view={view}
-            aria-label={t(locale, deleted ? 'app.assets.deletedAssets' : 'app.workspace.assets')}
+            aria-label={t(locale, 'app.workspace.assets')}
           >
             {section.shown.map((item) => {
               const { asset, content } = item;
@@ -125,14 +126,7 @@ export function DesktopAssetCollection({
                       ? modified
                       : tf(locale, 'app.workspace.modified', { date: modified })}
                   </time>
-                  {deleted && asset.deleted_at ? (
-                    <p className="dashboard-entry-extra">
-                      {t(locale, 'app.assets.deletedDate')}{' '}
-                      <time dateTime={asset.deleted_at}>
-                        {dateFormat.format(new Date(asset.deleted_at))}
-                      </time>
-                    </p>
-                  ) : view === 'list' ? (
+                  {view === 'list' ? (
                     <p className="dashboard-entry-extra">
                       {tf(locale, 'app.assets.rights', {
                         license: asset.license_text ?? t(locale, 'app.assets.notDeclared'),
@@ -140,14 +134,27 @@ export function DesktopAssetCollection({
                       })}
                     </p>
                   ) : null}
-                  <button
-                    type="button"
-                    className="icon-btn dashboard-entry-menu"
-                    aria-label={tf(locale, 'app.assets.menu', { name: asset.display_name })}
-                    onClick={(event) => showMenu(item, event.currentTarget)}
-                  >
-                    <JieyuIcon name="MoreVertical" />
-                  </button>
+                  <div className="dashboard-entry-actions">
+                    {onCreate && transcriptionAssetAvailable(item) && (
+                      <button
+                        type="button"
+                        className="icon-btn dashboard-entry-action"
+                        aria-label={t(locale, 'app.assets.createManuscript')}
+                        title={t(locale, 'app.assets.createManuscript')}
+                        onClick={() => onCreate(item)}
+                      >
+                        <JieyuIcon name="FilePenLine" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="icon-btn dashboard-entry-menu"
+                      aria-label={tf(locale, 'app.assets.menu', { name: asset.display_name })}
+                      onClick={(event) => showMenu(item, event.currentTarget)}
+                    >
+                      <JieyuIcon name="MoreVertical" />
+                    </button>
+                  </div>
                 </li>
               );
             })}

@@ -13,7 +13,7 @@ export function DesktopProjectCenterRestoreDialog({
   onClose,
   onRestore,
 }: {
-  confirm: { project: CenterProject; item: CenterItem } | null;
+  confirm: { project: CenterProject; item: CenterItem; mode?: 'restore' | 'purge' } | null;
   busy: boolean;
   rejectedFolder: string | null;
   onClose: () => void;
@@ -21,7 +21,8 @@ export function DesktopProjectCenterRestoreDialog({
 }) {
   const locale = useLocale();
   const backup = confirm?.item.kind === 'backup';
-  const conflict = confirm?.item.defaultConflict;
+  const purge = confirm?.mode === 'purge';
+  const conflict = purge ? undefined : confirm?.item.defaultConflict;
   const [selection, setSelection] = useState<{
     signature: string;
     choice: LayerDefaultRestore['choice'];
@@ -43,9 +44,11 @@ export function DesktopProjectCenterRestoreDialog({
         locale,
         rejectedFolder
           ? 'app.center.destinationNotEmpty'
-          : backup
-            ? 'app.center.confirmBackup'
-            : 'app.center.confirmTitle',
+          : purge
+            ? 'app.assets.life.purge'
+            : backup
+              ? 'app.center.confirmBackup'
+              : 'app.center.confirmTitle',
       )}
       closeLabel={t(locale, 'app.dashboard.close')}
       className="desktop-creation-dialog"
@@ -71,9 +74,11 @@ export function DesktopProjectCenterRestoreDialog({
               locale,
               rejectedFolder
                 ? 'app.center.reselectFolder'
-                : backup
-                  ? 'app.center.chooseFolder'
-                  : 'app.center.restore',
+                : purge
+                  ? 'app.assets.life.purge'
+                  : backup
+                    ? 'app.center.chooseFolder'
+                    : 'app.center.restore',
             )}
           </PanelButton>
         </>
@@ -107,7 +112,16 @@ export function DesktopProjectCenterRestoreDialog({
             <p className="project-center-location" title={confirm.project.location}>
               {confirm.project.location}
             </p>
-            <p>{t(locale, backup ? 'app.center.backupHint' : 'app.center.recycleHint')}</p>
+            <p>
+              {t(
+                locale,
+                purge
+                  ? 'app.assets.life.purgeHint'
+                  : backup
+                    ? 'app.center.backupHint'
+                    : 'app.center.recycleHint',
+              )}
+            </p>
             {conflict ? (
               <fieldset disabled={busy}>
                 <legend>

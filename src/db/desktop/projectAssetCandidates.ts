@@ -52,6 +52,17 @@ const ASSET_MIME_BY_EXTENSION: Record<string, string> = {
   '.pdf': 'application/pdf',
   '.txt': 'text/plain',
 };
+const MEDIA_EXTENSION_BY_MIME: Record<string, string> = {};
+for (const [ext, mime] of Object.entries(ASSET_MIME_BY_EXTENSION)) {
+  if (
+    (mime.startsWith('audio/') || mime.startsWith('video/')) &&
+    !(mime in MEDIA_EXTENSION_BY_MIME)
+  )
+    MEDIA_EXTENSION_BY_MIME[mime] = ext;
+}
+export function extensionForMediaMime(mimeType: string): string {
+  return MEDIA_EXTENSION_BY_MIME[mimeType] ?? '.bin';
+}
 function assetMime(filename: string): string {
   return (
     ASSET_MIME_BY_EXTENSION[path.extname(filename).toLowerCase()] ?? 'application/octet-stream'

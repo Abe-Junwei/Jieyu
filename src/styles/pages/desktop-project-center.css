@@ -80,6 +80,12 @@
   border: 1px solid var(--border-soft);
   border-radius: 4px;
 }
+.project-center-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
 .project-center-item h2,
 .project-center-empty h2,
 .project-center-copy h2 {
