@@ -346,7 +346,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const stopped = await time();
       await forward.click();
       expect(await time()).toBeCloseTo(Math.min(duration, stopped + 3), 1);
-      expect(await paused()).toBe(false);
+      await expect.poll(paused).toBe(false);
       await page.keyboard.press('l');
       await expect.poll(time).toBeCloseTo(duration, 1);
       await expect.poll(paused).toBe(true);
