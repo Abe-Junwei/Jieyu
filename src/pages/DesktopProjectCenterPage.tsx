@@ -62,11 +62,7 @@ export function DesktopProjectCenterPage({
             <option value="">{t(locale, 'app.center.all')}</option>
             {model.projects.map((p) => (
               <option key={p.key} value={p.key} title={p.location}>
-                {dashboardTitle(p.title, locale)} ·{' '}
-                {projectPathLabel(
-                  p.location,
-                  model.projects.map((row) => row.location),
-                )}
+                {dashboardTitle(p.title, locale)}
               </option>
             ))}
           </select>
