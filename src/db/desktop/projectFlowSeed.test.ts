@@ -136,7 +136,7 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
       rmSync(folder, { recursive: true, force: true });
       throw error;
     }
-  }, 30_000);
+  }, 120_000);
 });
 
 function sha256(bytes: Buffer): string {

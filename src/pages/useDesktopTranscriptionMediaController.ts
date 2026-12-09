@@ -129,6 +129,8 @@ export function useDesktopTranscriptionMediaController(input: {
   const maxZoomPercent =
     fitPxPerSec > 0 ? Math.max(200, Math.ceil((2000 / fitPxPerSec) * 100)) : 200;
   const zoomPxPerSec = fitPxPerSec > 0 ? Math.max(1e-9, fitPxPerSec * (zoomPercent / 100)) : 0;
+  // Layout repair reads this from the same options object. Without it, a rebuild zooms to 1px/s.
+  if (zoomPxPerSec > 0) waveformOptions.zoomLevel = zoomPxPerSec;
   const viewport = useTimelineViewport({
     playbackScrollEnabled: featureFlags.desktopWaveformPlaybackScrollV1Enabled,
     playbackScrollScope: `${input.manuscriptId ?? ''}:${input.mediaUrl ?? ''}`,

@@ -65,6 +65,56 @@ async function flushFrames() {
 }
 
 describe('useWaveSurfer display-mode rebuild (#506)', () => {
+  it('does not zoom a rebuilt waveform to 1px/s when the caller owns zoom', async () => {
+    const { result, unmount } = renderHook(() => useWaveSurfer({ mediaUrl: 'blob:caller-zoom' }));
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    try {
+      act(() => {
+        result.current.waveformRef.current = host;
+      });
+      await flushFrames();
+      const ws = instances.at(-1)!;
+      ws.getDecodedData.mockReturnValue({} as never);
+      ws.zoom.mockClear();
+      act(() => {
+        ws.emit('ready');
+      });
+      await flushFrames();
+      expect(ws.zoom).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+      host.remove();
+      instances.length = 0;
+    }
+  });
+
+  it('reapplies an explicit zoomLevel after the ready layout repair', async () => {
+    const { result, unmount } = renderHook(() =>
+      useWaveSurfer({ mediaUrl: 'blob:explicit-zoom', zoomLevel: 80 }),
+    );
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    try {
+      act(() => {
+        result.current.waveformRef.current = host;
+      });
+      await flushFrames();
+      const ws = instances.at(-1)!;
+      ws.getDecodedData.mockReturnValue({} as never);
+      ws.zoom.mockClear();
+      act(() => {
+        ws.emit('ready');
+      });
+      await flushFrames();
+      expect(ws.zoom).toHaveBeenCalledWith(80);
+    } finally {
+      unmount();
+      host.remove();
+      instances.length = 0;
+    }
+  });
+
   it('restores playback position and resume after waveform→split on same media', async () => {
     type Props = { mode: 'waveform' | 'split' };
     const { result, rerender } = renderHook(

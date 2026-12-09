@@ -698,6 +698,12 @@
   white-space: nowrap;
 }
 
+/* The label column clips overflow. An open menu has to paint over the waveform. */
+.desktop-tx-waveband .desktop-tx-band-label:has(details[open]) {
+  overflow: visible;
+  z-index: var(--z-popover);
+}
+
 .desktop-tx-waveband .desktop-tx-wave-controls {
   --wave-control-hover: color-mix(in srgb, var(--text-primary) 5%, transparent);
 
