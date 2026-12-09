@@ -205,12 +205,17 @@ export async function waitForAudio(page: Page): Promise<void> {
     });
   });
   if (audioState !== 0) throw new Error(`audio state ${audioState}`);
-  const ranged = await audio.evaluate(async (element) => {
-    const media = element as HTMLAudioElement;
-    const response = await fetch(media.src, { headers: { Range: 'bytes=0-3' } });
-    return { status: response.status, body: await response.text() };
-  });
-  expect(ranged).toEqual({ status: 206, body: 'RIFF' });
+  // The media URL can still answer with the dev-server page for a moment after metadata.
+  await expect
+    .poll(async () =>
+      audio.evaluate(async (element) => {
+        const media = element as HTMLAudioElement;
+        if (!media.src) return { status: 0, body: '' };
+        const response = await fetch(media.src, { headers: { Range: 'bytes=0-3' } });
+        return { status: response.status, body: (await response.text()).slice(0, 4) };
+      }),
+    )
+    .toEqual({ status: 206, body: 'RIFF' });
 }
 
 export async function documentAction(page: Page, action: RegExp): Promise<void> {
