@@ -6,6 +6,16 @@ import type {
 } from '../app/desktopProjectReadPageAccess';
 import { sortDashboardItems, type DashboardSort } from './dashboardSortOrder';
 export const assetKinds = ['audio', 'image', 'document', 'other'] as const;
+export const assetTypeGroups = ['audio', 'video', 'image', 'document', 'other'] as const;
+export type AssetTypeGroup = (typeof assetTypeGroups)[number];
+export function assetTypeGroup(item: AssetCatalogItem): AssetTypeGroup {
+  const mime = item.content.mimeType;
+  if (mime.startsWith('video/')) return 'video';
+  if (item.content.kind === 'audio' || mime.startsWith('audio/')) return 'audio';
+  if (item.content.kind === 'image' || mime.startsWith('image/')) return 'image';
+  if (item.content.kind === 'document') return 'document';
+  return 'other';
+}
 export const assetIcons = {
   audio: 'FileHeadphone',
   image: 'Image',

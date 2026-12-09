@@ -1,5 +1,5 @@
 import type { LayerDefaultRestore } from '../db/desktop/layerStructure';
-export type RecycleKind = 'manuscript' | 'layer' | 'recording';
+export type RecycleKind = 'manuscript' | 'layer' | 'recording' | 'asset';
 export type CenterItem = {
   id: string;
   kind: RecycleKind | 'backup';

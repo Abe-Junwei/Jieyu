@@ -13,6 +13,7 @@ import type {
   CenterProject,
   ProjectCenterRequest,
   ProjectCenterResult,
+  RecycleKind,
 } from './projectCenterTypes';
 
 export function centerProjectKey(entry: RecentProject): string {
@@ -42,7 +43,7 @@ function request(raw: unknown): ProjectCenterRequest {
   if (
     value.action === 'restore-item' &&
     text('id') &&
-    ['manuscript', 'layer', 'recording'].includes(String(value.kind))
+    ['manuscript', 'layer', 'recording', 'asset'].includes(String(value.kind))
   ) {
     const raw = value.defaultConflict;
     let defaultConflict: Extract<
@@ -67,7 +68,7 @@ function request(raw: unknown): ProjectCenterRequest {
       action: 'restore-item',
       projectKey,
       id: value.id as string,
-      kind: value.kind as 'manuscript' | 'layer' | 'recording',
+      kind: value.kind as RecycleKind,
       ...(defaultConflict ? { defaultConflict } : {}),
     };
   }

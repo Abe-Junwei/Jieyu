@@ -1,3 +1,4 @@
+import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { manuscriptSource, resolveManuscriptSource } from './manuscriptSource';
 import { editDigest } from './editReceipts';
 import { layerVarietyUses } from './layerVarietyRename';
@@ -20,7 +21,7 @@ import {
 } from './projectAssetContent';
 import { previewProjectAsset, releaseAssetPreview } from './projectAssetPreviews';
 import { reconnectProjectAsset } from './projectAssetReconnect';
-import { importProjectAsset } from './projectAssetImport';
+import { importProjectAsset, requalifyUnavailableAssets } from './projectAssetImport';
 import { describeAssetCandidate, cancelAssetCandidate } from './projectAssetCandidates';
 import { getProjectAsset, listProjectAssets } from './projectAssets';
 import {
@@ -2751,10 +2752,19 @@ export async function callDesktopSessionWithVerifiedFiles(
   ...args: [
     ...Parameters<typeof callDesktopSession>,
     probeAudio?: (file: string) => Promise<number>,
+    probeMedia?: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe>,
   ]
 ): Promise<unknown> {
-  const [sessionId, method, raw, trash, ownerWindowId, isOwnerAlive = () => true, probeAudio] =
-    args;
+  const [
+    sessionId,
+    method,
+    raw,
+    trash,
+    ownerWindowId,
+    isOwnerAlive = () => true,
+    probeAudio,
+    probeMedia,
+  ] = args;
   const invoke = () =>
     callDesktopSession(sessionId, method, raw, trash, ownerWindowId, isOwnerAlive);
   if (!isDesktopOperation(method)) return invoke();
@@ -2768,6 +2778,17 @@ export async function callDesktopSessionWithVerifiedFiles(
       undefined
   )
     return invoke();
+  if (
+    probeMedia !== undefined &&
+    (method === 'assets.catalog' || method === 'assets.list' || method === 'assets.get')
+  )
+    await requalifyUnavailableAssets(
+      db,
+      desktopSessionFolder(sessionId),
+      probeMedia,
+      () => isOwnerAlive() && desktopSessionEpoch() === epoch,
+      method === 'assets.get' && typeof input.assetId === 'string' ? input.assetId : undefined,
+    );
   const ids: string[] = [];
   const audioTargets = new Set<string>();
   const sourceIds = (_id: string, target?: string | null) => {

@@ -33,6 +33,7 @@ export function DesktopDashboardManuscripts({
   return (
     <>
       <div className="dashboard-toolbar">
+        <DesktopDashboardSearch model={model} label={t(locale, 'app.workspace.search')} />
         <PanelButton
           ref={createButton}
           size="compact"
@@ -44,7 +45,6 @@ export function DesktopDashboardManuscripts({
           <JieyuIcon name="Plus" />
           {t(locale, 'app.workspace.newManuscript')}
         </PanelButton>
-        <DesktopDashboardSearch model={model} label={t(locale, 'app.workspace.search')} />
         <div className="dashboard-browse-controls">
           <DesktopDashboardSort
             sort={model.sorts.manuscripts}

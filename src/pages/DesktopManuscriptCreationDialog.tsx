@@ -1,4 +1,8 @@
 import { DesktopMediaPicker } from './DesktopMediaPicker';
+import { DesktopAssetChecking } from './DesktopAssetChecking';
+import { DesktopAssetForm } from './DesktopAssetForm';
+import { transcriptionAssetAvailable } from './desktopAssetDisplay';
+import { useDesktopProjectAssetsController } from './useDesktopProjectAssetsController';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { useState } from 'react';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
@@ -31,6 +35,7 @@ export function DesktopManuscriptCreationDialog({
   const [picking, setPicking] = useState(false);
   const [selection, setSelection] = useState<AssetCatalogItem | null>(null);
   const locale = useLocale();
+  const assets = useDesktopProjectAssetsController(host, sessionId);
   const model = useDesktopManuscriptCreationController(
     host,
     sessionId,
@@ -49,7 +54,7 @@ export function DesktopManuscriptCreationDialog({
     <>
       <ModalPanel
         containerRef={formRoot}
-        isOpen={!picking}
+        isOpen={!picking && !assets.choosing && !assets.candidate}
         onClose={() => {
           if (!model.busy) onClose();
         }}
@@ -116,20 +121,29 @@ export function DesktopManuscriptCreationDialog({
                   </label>
                 ))}
               </div>
-              {model.mode !== 'none' && (
-                <>
-                  <PanelButton
-                    disabled={disabled}
-                    onClick={() => {
-                      setSelection(model.source);
-                      setPicking(true);
-                    }}
-                  >
-                    {model.source?.asset.display_name ?? t(locale, 'app.material.choose')}
-                  </PanelButton>
-                  {model.source && <p>{t(locale, 'app.assets.qualification.ready')}</p>}
-                </>
+              {model.mode === 'existing' && (
+                <PanelButton
+                  disabled={disabled}
+                  onClick={() => {
+                    setSelection(model.source);
+                    setPicking(true);
+                  }}
+                >
+                  {model.source?.asset.display_name ?? t(locale, 'app.material.choose')}
+                </PanelButton>
               )}
+              {model.mode === 'import' && (
+                <PanelButton
+                  disabled={disabled || !host.chooseProjectAsset}
+                  onClick={() => void assets.choose()}
+                >
+                  {model.source?.asset.display_name ?? t(locale, 'app.assets.import')}
+                </PanelButton>
+              )}
+              {model.mode === 'import' && assets.chooseFailed && (
+                <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>
+              )}
+              {model.source && <p>{t(locale, 'app.assets.qualification.ready')}</p>}
             </fieldset>
             {(['object', 'working'] as const).map((role) => (
               <fieldset key={role} className="manuscript-recording">
@@ -194,10 +208,26 @@ export function DesktopManuscriptCreationDialog({
           </>
         )}
       </ModalPanel>
+      {assets.choosing && <DesktopAssetChecking onCancel={assets.cancelChoose} />}
+      {assets.candidate && (
+        <DesktopAssetForm
+          host={host}
+          sessionId={sessionId}
+          source={{ kind: 'import', candidate: assets.candidate }}
+          onClose={assets.closeImport}
+          onSaved={(snapshot) => {
+            void assets.catalog.refetch().then((result) => {
+              const item = result.data?.find((row) => row.asset.id === snapshot.asset.id);
+              if (item && transcriptionAssetAvailable(item)) model.setSource(item);
+            });
+          }}
+        />
+      )}
       {picking && (
         <DesktopMediaPicker
           host={host}
           sessionId={sessionId}
+          allowImport={false}
           selectedId={selection?.asset.id ?? null}
           onSelect={setSelection}
           onClose={() => setPicking(false)}

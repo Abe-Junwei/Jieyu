@@ -38,7 +38,7 @@ export const enUSDictionary = {
   'app.center.backupCount': '{count} backups',
   'app.center.recycleEmptyFiltered': 'This project has no deleted items',
   'app.center.recycleEmpty': 'The recycle bin is empty',
-  'app.center.recycleEmptyHint': 'Deleted transcripts and recordings appear here.',
+  'app.center.recycleEmptyHint': 'Deleted transcripts, recordings, and project assets appear here.',
   'app.center.backupEmptyFiltered': 'This project has no backups yet',
   'app.center.backupEmpty': 'No backups yet',
   'app.center.backupEmptyHint': 'Backups appear here after they are created.',
@@ -73,7 +73,7 @@ export const enUSDictionary = {
   'app.assets.life.purge': 'Permanently purge',
   'app.assets.life.reminder': 'Review retention reminder',
   'app.assets.life.deleteHint':
-    'Automatic cleanup requires both 30 days since deletion and 7 days since the first displayed reminder. You can restore the asset or confirm permanent removal sooner. Files still in use or protected are kept.',
+    'Deleted assets are cleaned up after 30 days, and 7 days after the reminder, except files in use or protected.',
   'app.assets.life.restoreHint': 'Restore the asset with its file and information.',
   'app.assets.life.purgeHint':
     'This cannot be undone. Content shared with other assets is kept; only this asset record is removed.',
@@ -145,6 +145,7 @@ export const enUSDictionary = {
   'app.assets.chooseFailed': 'Could not prepare the asset. Select the file again.',
   'app.assets.empty': 'No project assets yet. Import a file to view and manage it here.',
   'app.assets.audio': 'Audio',
+  'app.assets.video': 'Video',
   'app.assets.image': 'Images',
   'app.assets.document': 'Documents',
   'app.assets.other': 'Other',
@@ -369,6 +370,7 @@ export const enUSDictionary = {
   'app.center.kind.manuscript': 'Transcript',
   'app.center.kind.layer': 'Layer',
   'app.center.kind.recording': 'Recording',
+  'app.center.kind.asset': 'Project asset',
   'app.center.kind.backup': 'Daily snapshot',
   'app.center.noAvailableItems':
     'No items are available to display. Inaccessible projects are listed separately.',

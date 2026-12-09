@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
+import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { withEditReceipt } from './editReceipts';
 import { createMedia, mediaRelpath } from './media';
 import {
@@ -10,7 +11,7 @@ import {
   type AssetScope,
   type AssetCandidate,
 } from './projectAssetCandidates';
-import { hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
+import { copyManagedAsset, hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
 import { rememberAssetChange } from './projectAssetHistory';
 import { insertProjectAssetLink } from './projectAssetOperations';
 import { assertAssetFileReady, type AssetFile } from './projectAssetReferences';
@@ -203,4 +204,125 @@ export function importProjectAsset(
   );
   cancelAssetCandidate(scope, input.candidateId);
   return result;
+}
+
+const MEDIA_EXTENSION: Record<string, string> = {
+  'audio/wav': '.wav',
+  'audio/mpeg': '.mp3',
+  'audio/mp4': '.m4a',
+  'audio/aac': '.aac',
+  'audio/flac': '.flac',
+  'audio/ogg': '.ogg',
+  'audio/aiff': '.aiff',
+  'audio/x-caf': '.caf',
+  'audio/webm': '.weba',
+  'audio/x-ms-wma': '.wma',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/x-matroska': '.mkv',
+  'video/x-msvideo': '.avi',
+  'video/x-ms-wmv': '.wmv',
+  'video/mpeg': '.mpg',
+  'video/3gpp': '.3gp',
+  'video/quicktime': '.mov',
+};
+
+interface UnavailableMediaRow {
+  id: string;
+  display_name: string;
+  relpath: string;
+  sha256: string;
+  mime_type: string;
+  status: string;
+}
+
+/** Repair assets saved while ffmpeg was missing or a playable file was marked damaged. A same-status probe is left for the next read. */
+export async function requalifyUnavailableAssets(
+  db: Sqlite,
+  folder: string,
+  probe: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe>,
+  isCurrent: () => boolean = () => true,
+  assetId?: string,
+): Promise<void> {
+  const rows = db
+    .prepare(
+      `SELECT a.id, a.display_name, f.relpath, f.sha256, f.mime_type, a.media_qualification_status AS status
+       FROM project_assets a JOIN attachment_files f ON f.id=a.file_id
+       WHERE a.deleted_at IS NULL AND a.media_qualification_status IN ('unavailable','unsupported-or-damaged')
+         AND f.state='ready' AND (f.mime_type LIKE 'audio/%' OR f.mime_type LIKE 'video/%' OR f.kind='audio')
+         AND (? IS NULL OR a.id=?)`,
+    )
+    .all(assetId ?? null, assetId ?? null) as UnavailableMediaRow[];
+  for (const row of rows) {
+    if (!isCurrent()) return;
+    let absolute: string;
+    try {
+      absolute = managedAssetPath(folder, row.relpath);
+      const stat = lstatSync(absolute);
+      if (!stat.isFile() || stat.isSymbolicLink()) continue;
+    } catch {
+      continue;
+    }
+    const controller = new AbortController();
+    let result: DesktopMediaProbe;
+    try {
+      result = await probe(absolute, controller.signal);
+    } catch {
+      continue;
+    }
+    if (!isCurrent() || result.status === 'unavailable' || result.status === row.status) continue;
+    if (hashAssetFileSync(absolute) !== row.sha256) continue;
+    try {
+      if (result.status === 'ready' && result.durationSec > 0)
+        await promoteUnavailableMedia(db, folder, row, absolute, result.durationSec);
+      else
+        db.prepare(
+          `UPDATE project_assets SET media_qualification_status=?, metadata_revision=metadata_revision+1, updated_at=?
+           WHERE id=? AND media_qualification_status IN ('unavailable','unsupported-or-damaged') AND deleted_at IS NULL`,
+        ).run(result.status, new Date().toISOString(), row.id);
+    } catch {
+      // Leave the row unavailable so the next catalog read can retry.
+    }
+  }
+}
+
+async function promoteUnavailableMedia(
+  db: Sqlite,
+  folder: string,
+  row: UnavailableMediaRow,
+  absolute: string,
+  duration: number,
+): Promise<void> {
+  const relpath = `media/${row.sha256}${MEDIA_EXTENSION[row.mime_type] ?? '.bin'}`;
+  const existing = db
+    .prepare('SELECT id FROM media WHERE sha256=? AND deleted_at IS NULL ORDER BY id LIMIT 1')
+    .get(row.sha256) as { id: string } | undefined;
+  if (!existing) await copyManagedAsset(folder, relpath, absolute, row.sha256);
+  const now = new Date().toISOString();
+  db.transaction(() => {
+    const mediaId =
+      existing?.id ??
+      createMedia(db, folder, {
+        relpath,
+        sha256: row.sha256,
+        filename: row.display_name,
+        duration,
+      }).id;
+    db.prepare(
+      `UPDATE project_assets SET file_id=NULL, source_file_id=NULL, media_id=?, media_qualification_status='ready',
+         metadata_revision=metadata_revision+1, updated_at=?
+       WHERE id=? AND media_qualification_status IN ('unavailable','unsupported-or-damaged') AND deleted_at IS NULL`,
+    ).run(mediaId, now, row.id);
+    const current = db
+      .prepare('SELECT media_id, media_qualification_status FROM project_assets WHERE id=?')
+      .get(row.id) as { media_id: string | null; media_qualification_status: string | null };
+    if (current.media_id !== mediaId || current.media_qualification_status !== 'ready')
+      throw new Error('asset qualification changed');
+    if (existing)
+      db.prepare('UPDATE media SET duration=? WHERE id=? AND deleted_at IS NULL').run(
+        duration,
+        mediaId,
+      );
+    else db.prepare('DELETE FROM project_assets WHERE media_id=? AND id<>?').run(mediaId, row.id);
+  })();
 }

@@ -281,12 +281,9 @@
   padding: 0 0 24px;
 }
 .dashboard-grid[data-view='cards'] {
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(100%, calc(176px * var(--ui-font-scale, 1))), 1fr)
-  );
-  gap: 12px;
-  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 260px));
+  gap: 16px;
+  align-items: stretch;
 }
 .dashboard-grid > :is(.dashboard-item, .desktop-asset-item) {
   display: grid;
@@ -299,7 +296,15 @@
   grid-template-areas: 'heading menu' 'info info' 'extra extra' 'date date';
   column-gap: 4px;
   align-items: start;
-  padding-block: 8px;
+  padding: 12px 14px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-color) 6%, transparent);
+}
+.dashboard-grid[data-view='cards'] .dashboard-entry:hover {
+  border-color: color-mix(in srgb, var(--text-primary) 18%, var(--border-soft));
+  box-shadow: var(--shadow-popover);
 }
 .dashboard-grid[data-view='cards']
   .dashboard-entry
@@ -376,6 +381,17 @@
 .dashboard-entry-menu {
   grid-area: menu;
   margin-top: -3px;
+  border: 0;
+  background: transparent;
+  opacity: 0.4;
+}
+.app-shell-desktop-dashboard .dashboard-entry-menu {
+  --icon-btn-hover-background: var(--surface-canvas);
+  --icon-btn-hover-border-color: transparent;
+}
+.dashboard-entry-menu:hover,
+.dashboard-entry-menu:focus-visible {
+  opacity: 1;
 }
 .dashboard-entry-info,
 .dashboard-entry-date,

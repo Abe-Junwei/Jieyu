@@ -71,7 +71,25 @@ export async function probeDesktopMedia(
         status: 'ready',
         durationSec: stdout.length / (DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2),
       };
-    const tail = await decode(start);
+    // A WAV duration estimated from bitrate can overshoot the last PCM packet.
+    // The head sample already played; keep the banner length instead of calling the file damaged.
+    let tail: Awaited<ReturnType<typeof decode>>;
+    try {
+      tail = await decode(start);
+    } catch (error) {
+      signal.throwIfAborted();
+      const failure = error as NodeJS.ErrnoException & { killed?: boolean };
+      if (
+        failure.code === 'ENOENT' ||
+        failure.code === 'EACCES' ||
+        failure.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' ||
+        failure.killed
+      )
+        throw error;
+      return durationBasis === 'audio'
+        ? { status: 'unknown-duration' }
+        : { status: 'ready', durationSec: seconds };
+    }
     signal.throwIfAborted();
     if (tail.stdout.length === 0 && durationBasis === 'audio') {
       // Search bounded windows when picture duration extends far beyond the audio stream.

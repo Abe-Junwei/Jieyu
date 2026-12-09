@@ -3,7 +3,7 @@ import { PanelButton } from '../components/ui/PanelButton';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
-import { assetMetadata } from './desktopAssetDisplay';
+import { assetMetadata, transcriptionAssetAvailable } from './desktopAssetDisplay';
 import { useDesktopAssetPreviewController } from './useDesktopAssetPreviewController';
 import '../styles/pages/desktop-project-creation.css';
 
@@ -21,6 +21,7 @@ export function DesktopAssetPreview({
   onClose,
   onInfo,
   onReconnect,
+  onCreate,
 }: {
   host: DesktopReadHost;
   sessionId: string;
@@ -28,6 +29,7 @@ export function DesktopAssetPreview({
   onClose: () => void;
   onInfo: () => void;
   onReconnect?: () => void;
+  onCreate?: () => void;
 }) {
   const locale = useLocale();
   const model = useDesktopAssetPreviewController(host, sessionId, item.asset.id);
@@ -53,6 +55,9 @@ export function DesktopAssetPreview({
       footer={
         <>
           <PanelButton onClick={onClose}>{t(locale, 'app.dashboard.close')}</PanelButton>
+          {onCreate && transcriptionAssetAvailable(item) && (
+            <PanelButton onClick={onCreate}>{t(locale, 'app.assets.createManuscript')}</PanelButton>
+          )}
           {onReconnect && (content?.status === 'missing' || content?.status === 'corrupt') && (
             <PanelButton onClick={onReconnect}>{t(locale, 'app.assets.reconnect')}</PanelButton>
           )}

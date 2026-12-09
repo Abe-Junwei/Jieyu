@@ -51,6 +51,7 @@ import {
   writeProjectLibraryMarker,
 } from '@sqlite-host';
 import { callDesktopSessionWithVerifiedFiles } from '../src/db/desktop/desktopCall';
+import { probeDesktopMedia } from './mediaProbe';
 import { probeSourceAudioDuration } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
 import { listDailyBackupDays, restoreDailyBackup } from '../src/db/desktop/dailyBackup';
@@ -779,6 +780,9 @@ function registerIpc(ffmpeg: string | null): void {
       sessionId, method, args, trashFile, event.sender.id,
       () => !event.sender.isDestroyed(),
       (file) => probeSourceAudioDuration(ffmpeg, file),
+      ffmpeg === null
+        ? undefined
+        : (file, signal) => probeDesktopMedia(ffmpeg, file, signal),
     );
   });
 

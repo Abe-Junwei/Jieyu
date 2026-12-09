@@ -408,18 +408,21 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await deletion.getByRole('button', { name: /^(Move to deleted|移入已删除)$/ }).click();
       await expect(deletion).toHaveCount(0);
       await expect(documentCard()).toHaveCount(0);
-      await page.getByRole('button', { name: /^(Deleted assets|已删除资料)$/ }).click();
-      await expect(
-        page.getByRole('heading', { name: /^(Deleted assets|已删除资料)$/ }),
-      ).toBeVisible();
-      await expect(page.getByRole('button', { name: /^(Import asset|导入资料)$/ })).toHaveCount(0);
-      await expect(documentCard()).toBeVisible();
-      await menu(/^(Restore asset|恢复资料)$/);
-      const restore = page.getByRole('dialog', { name: /^(Restore asset|恢复资料)$/ });
-      await restore.getByRole('button', { name: /^(Restore asset|恢复资料)$/ }).click();
-      await expect(restore).toHaveCount(0);
-      await expect(documentCard()).toHaveCount(0);
-      await page.getByRole('button', { name: /^(Back to active assets|返回现有资料)$/ }).click();
+      const paneToggle = page.locator('.app-left-rail-pane-toggle');
+      if ((await paneToggle.getAttribute('aria-expanded')) === 'false') await paneToggle.click();
+      await page
+        .locator('.dashboard-project-actions')
+        .getByRole('button', { name: /^(Recycle bin|回收站)$/, exact: true })
+        .click();
+      const restoreLabel = /^(Restore…|恢复…)$/;
+      await page
+        .locator('.project-center-item')
+        .filter({ hasText: 'Synthetic document' })
+        .getByRole('button', { name: restoreLabel })
+        .click();
+      await page.getByRole('dialog').getByRole('button', { name: restoreLabel }).click();
+      await page.getByRole('button', { name: /^(Back to home|返回首页)$/ }).click();
+      await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
       await expect(documentCard()).toBeVisible();
       expect(
         (

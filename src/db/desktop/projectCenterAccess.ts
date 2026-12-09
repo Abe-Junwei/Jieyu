@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,6 +11,8 @@ import { listDeletedManuscripts, restoreManuscript } from './manuscripts';
 import { restoreLayer, type LayerDefaultRestore } from './layerStructure';
 import { listDeletedMedia } from './media';
 import { restoreRegisteredMedia } from './mediaReregister';
+import { assetContentFile } from './projectAssetContent';
+import { getProjectAsset } from './projectAssets';
 import type { RecentProject } from '../../desktop/skeleton/recentProjects';
 import type { CenterItem, RecycleKind } from '../../desktop/projectCenterTypes';
 
@@ -40,8 +43,8 @@ function access<T>(
   }
 }
 /**
- * Global recycle bin lists deleted manuscripts and recordings only. Deleted layers are intentionally
- * excluded (#739, decided not to change); do not add listDeletedLayers here as a "missing" item.
+ * Global recycle bin lists deleted manuscripts, recordings and project assets. Deleted layers are
+ * intentionally excluded (#739, decided not to change); do not add listDeletedLayers here.
  */
 export function readProjectCenter(entry: RecentProject): {
   title: Record<string, string>;
@@ -62,6 +65,18 @@ export function readProjectCenter(entry: RecentProject): {
         title: { und: row.relpath },
         retainUntil: row.retainUntil,
       })),
+      ...(
+        db
+          .prepare(
+            'SELECT id, display_name, retain_until FROM project_assets WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id',
+          )
+          .all() as { id: string; display_name: string; retain_until: string | null }[]
+      ).map((row) => ({
+        id: row.id,
+        kind: 'asset' as const,
+        title: { und: row.display_name },
+        retainUntil: row.retain_until,
+      })),
     ],
   }));
 }
@@ -72,7 +87,8 @@ export function restoreProjectCenterItem(
   defaultConflict?: LayerDefaultRestore,
 ): string | null {
   return access(entry, true, (db, sessionId) => {
-    if (sessionId !== null) {
+    if (kind === 'asset') restoreProjectAsset(db, sessionId, id);
+    else if (sessionId !== null) {
       const method =
         kind === 'manuscript'
           ? 'manuscripts.restore'
@@ -88,4 +104,25 @@ export function restoreProjectCenterItem(
     else restoreRegisteredMedia(db, id);
     return sessionId;
   });
+}
+function restoreProjectAsset(db: Db, sessionId: string | null, id: string): void {
+  const asset = getProjectAsset(db, id).asset;
+  if (sessionId !== null) {
+    callDesktopSession(sessionId, 'assets.restore', {
+      assetId: id,
+      assetExpectedRevision: asset.metadata_revision,
+      assetExpectedGeneration: asset.lifecycle_generation,
+      operationId: randomUUID(),
+    });
+    return;
+  }
+  if (asset.deleted_at === null) throw new Error('asset is active');
+  if (!assetContentFile(db, id).ready) throw new Error('asset file is unresolved');
+  db.prepare(
+    `UPDATE project_assets SET deleted_at=NULL, retain_until=NULL, reminder_shown_at=NULL,
+       metadata_revision=metadata_revision+1, lifecycle_generation=lifecycle_generation+1
+     WHERE id=? AND deleted_at IS NOT NULL`,
+  ).run(id);
+  if (getProjectAsset(db, id).asset.deleted_at !== null)
+    throw new Error('asset restore readback failed');
 }
