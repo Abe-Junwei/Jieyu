@@ -384,8 +384,9 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
 
       const kickLayoutZoom = () => {
         if (disposed || instanceRef.current !== ws) return;
-        // Preserve zoom applied by callers while the delayed layout repair was pending.
-        const z = cbRef.current.zoomLevel ?? ws.options.minPxPerSec;
+        // Only a caller-supplied zoom. Falling back to minPxPerSec (1) wipes the desktop zoom after a view rebuild.
+        const z = cbRef.current.zoomLevel;
+        if (!(typeof z === 'number' && z > 0)) return;
         try {
           if (ws.getDecodedData()) ws.zoom(z);
         } catch {

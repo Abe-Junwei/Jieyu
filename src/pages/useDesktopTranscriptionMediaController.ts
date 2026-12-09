@@ -1,4 +1,8 @@
-import { waveformRegionActions, waveformTimeAtClientX } from './desktopWaveformFit';
+import {
+  applyWaveSurferZoomWhenDecoded,
+  waveformRegionActions,
+  waveformTimeAtClientX,
+} from './desktopWaveformFit';
 import { useGuardedRegionPlay } from './useGuardedRegionPlay';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { desktopPeakOverviewUrl } from '../utils/desktopWaveform';
@@ -125,6 +129,7 @@ export function useDesktopTranscriptionMediaController(input: {
   const maxZoomPercent =
     fitPxPerSec > 0 ? Math.max(200, Math.ceil((2000 / fitPxPerSec) * 100)) : 200;
   const zoomPxPerSec = fitPxPerSec > 0 ? Math.max(1e-9, fitPxPerSec * (zoomPercent / 100)) : 0;
+  if (zoomPxPerSec > 0) waveformOptions.zoomLevel = zoomPxPerSec;
   const viewport = useTimelineViewport({
     playbackScrollEnabled: featureFlags.desktopWaveformPlaybackScrollV1Enabled,
     playbackScrollScope: `${input.manuscriptId ?? ''}:${input.mediaUrl ?? ''}`,
@@ -222,13 +227,8 @@ export function useDesktopTranscriptionMediaController(input: {
 
   useEffect(() => {
     const ws = player.instanceRef.current;
-    if (!player.isReady || !(zoomPxPerSec > 0) || !ws) return;
-    if (typeof ws.getDecodedData === 'function' && !ws.getDecodedData()) return;
-    try {
-      ws.zoom(zoomPxPerSec);
-    } catch {
-      // Decoded audio is not available yet.
-    }
+    if (!player.isReady || !(zoomPxPerSec > 0) || !ws) return undefined;
+    return applyWaveSurferZoomWhenDecoded(ws, zoomPxPerSec);
   }, [player.instanceRef, player.isReady, zoomPxPerSec]);
 
   return {

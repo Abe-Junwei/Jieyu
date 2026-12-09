@@ -194,8 +194,27 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .toBe(true);
       };
       const returnToPlayhead = async () => {
-        await exposeReturn();
-        await page.getByTestId('desktop-wave-scroll-return').click();
+        const button = page.getByTestId('desktop-wave-scroll-return');
+        // A scope settle can remove the button after it was visible and before the click attaches.
+        await expect
+          .poll(
+            async () => {
+              if (!(await button.isVisible())) {
+                const { left } = await sample();
+                await wheel(left > 100 ? -80 : 80);
+                await frames(5);
+                return false;
+              }
+              try {
+                await button.click({ timeout: 1000 });
+                return true;
+              } catch {
+                return false;
+              }
+            },
+            { timeout: 20_000 },
+          )
+          .toBe(true);
       };
       // A view switch rebuilds the waveform; wait for the rebuilt, zoomed scroller before reading offsets or clicking.
       const waveSettled = async () => {
@@ -492,22 +511,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.getByTestId('desktop-view').getByRole('menuitemradio', { name }).click();
         await expect(status()).toContainText(/Suspended|已暂挂/);
         await waveSettled();
-        await expect
-          .poll(async () => (await sample()).left)
-          .toBeCloseTo(fitted, 0)
-          .catch(async (error) => {
-            console.log(
-              '[DEBUG-752]',
-              JSON.stringify({
-                fitted,
-                name: String(name),
-                scrolls: await wave().locator('[part="scroll"]').count(),
-                sample: await sample(),
-                status: await status().textContent(),
-              }),
-            );
-            throw error;
-          });
+        await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
       }
       await target.dblclick({ position: { x: 100, y: 60 } });
       await expect.poll(async () => (await sample()).left).toBeCloseTo(fitted, 0);
