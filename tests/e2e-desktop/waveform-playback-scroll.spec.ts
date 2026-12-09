@@ -195,7 +195,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       };
       const returnToPlayhead = async () => {
         const button = page.getByTestId('desktop-wave-scroll-return');
-        // A scope settle can remove the button after it was visible and before click attaches.
+        // A scope settle can remove the button after it was visible and before the click attaches.
         await expect
           .poll(
             async () => {
