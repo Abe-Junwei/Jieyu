@@ -75,6 +75,7 @@ it('keeps the source confirmation after a nonempty target and exposes the correc
     'All projects',
     'Field project',
   ]);
+  expect(screen.queryByText('All registered projects')).toBeNull();
   fireEvent.click(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Choose empty folder…' }),
   );

@@ -46,10 +46,9 @@ export function DesktopProjectCenterPage({
           {t(locale, 'app.center.back')}
         </PanelButton>
       </header>
-      <p className="project-center-scope">{t(locale, 'app.center.scope')}</p>
-      <p className="project-center-hint">
-        {t(locale, tool === 'recycle' ? 'app.center.recycleHint' : 'app.center.backupHint')}
-      </p>
+      {tool === 'backups' && (
+        <p className="project-center-hint">{t(locale, 'app.center.backupHint')}</p>
+      )}
       <div className="project-center-toolbar">
         <label className="project-center-filter">
           <span>{t(locale, 'app.center.columnProject')}</span>
