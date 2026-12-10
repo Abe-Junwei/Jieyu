@@ -82,10 +82,6 @@ export function DesktopAssetAssociations({
         )}
         {data && (
           <>
-            <p>{data.snapshot.asset.display_name}</p>
-            {readOnly && (
-              <p className="dashboard-info-note">{t(locale, 'app.attachments.permissions')}</p>
-            )}
             <p className="dashboard-info-note" data-testid="asset-use-total">
               {tf(locale, 'app.assets.usageTotal', { count: data.entries.length })}
             </p>
@@ -185,9 +181,6 @@ export function DesktopAssetAssociations({
               <p className="dashboard-info-note">
                 {tf(locale, 'app.assets.sharedProtection', { count: data.protection.otherAssets })}
               </p>
-            )}
-            {data.protection.held && (
-              <p className="dashboard-info-note">{t(locale, 'app.assets.heldProtection')}</p>
             )}
           </>
         )}
