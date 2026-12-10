@@ -283,7 +283,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         dialog = page.getByRole('dialog');
         await dialog.getByRole('radio', { name: /Noise-reduced version/ }).check();
         await attach(dialog);
-        await expect(alignment).toBeVisible();
+        await expect(alignment.getByTestId('source-alignment-chip-ok')).toBeVisible();
         await alignment.getByTestId('source-alignment-end-check').check();
         await page.getByTestId('source-alignment-complete').click();
         const confirmation = page.getByTestId('source-alignment-confirm-dialog');
