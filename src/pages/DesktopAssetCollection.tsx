@@ -47,7 +47,7 @@ export function DesktopAssetCollection({
         </div>
       )}
       {sections.map((section) => (
-        <section key={section.group ?? 'all'} className="desktop-asset-group">
+        <section key={section.group ?? 'all'}>
           {section.group && (
             <h3 className="desktop-asset-group-title">
               {t(locale, `app.assets.${section.group}`)}
