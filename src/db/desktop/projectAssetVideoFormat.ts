@@ -1,0 +1,143 @@
+import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
+
+type Read = (offset: number, length: number) => Buffer;
+type Track = 'video' | 'audio';
+type Element = { id: number | string; body: number; end: number };
+
+function* children(
+  readElement: (start: number, end: number) => Element,
+  start: number,
+  end: number,
+) {
+  while (start < end) {
+    const element = readElement(start, end);
+    if (element.end > end || element.end <= start || element.body > element.end)
+      throw new Error('invalid media container');
+    yield element;
+    start = element.end;
+  }
+}
+
+function findType(entries: Iterable<Element>, id: Element['id']) {
+  for (const entry of entries) if (entry.id === id) return entry;
+  return undefined;
+}
+
+function bmffTracks(read: Read, end: number): Track | undefined {
+  const boxes = (from: number, to: number) =>
+    children(
+      (start, parentEnd) => {
+        const header = read(start, 8);
+        const size32 = header.readUInt32BE(0);
+        const extended = size32 === 1;
+        const body = start + (extended ? 16 : 8);
+        const size = extended ? Number(read(start + 8, 8).readBigUInt64BE()) : size32;
+        if (!Number.isSafeInteger(start + size)) throw new Error('invalid box size');
+        return {
+          id: header.toString('latin1', 4, 8),
+          body,
+          end: size === 0 ? parentEnd : start + size,
+        };
+      },
+      from,
+      to,
+    );
+  const movie = findType(boxes(0, end), 'moov');
+  if (!movie) return;
+  let audio = false;
+  for (const track of boxes(movie.body, movie.end)) {
+    if (track.id !== 'trak') continue;
+    const media = findType(boxes(track.body, track.end), 'mdia');
+    if (!media) continue;
+    const handler = findType(boxes(media.body, media.end), 'hdlr');
+    if (!handler || handler.end - handler.body < 12) continue;
+    const type = read(handler.body + 8, 4).toString('ascii');
+    if (type === 'vide') return 'video';
+    if (type === 'soun') audio = true;
+  }
+  return audio ? 'audio' : undefined;
+}
+
+function webmTracks(read: Read, end: number): Track | undefined {
+  function vint(start: number, id: boolean) {
+    const first = read(start, 1)[0]!;
+    const length = Math.clz32(first) - 23;
+    if (length > (id ? 4 : 8)) throw new Error('invalid EBML header');
+    let value = BigInt(id ? first : first & (0xff >> length));
+    for (const byte of read(start + 1, length - 1)) value = (value << 8n) | BigInt(byte);
+    return { length, value, unknown: !id && value === (1n << BigInt(length * 7)) - 1n };
+  }
+  const elements = (from: number, to: number) =>
+    children(
+      (start, parentEnd) => {
+        const id = vint(start, true);
+        const size = vint(start + id.length, false);
+        const body = start + id.length + size.length;
+        const last =
+          size.unknown && id.value === 0x18538067n ? parentEnd : body + Number(size.value);
+        if (!Number.isSafeInteger(last) || (size.unknown && id.value !== 0x18538067n))
+          throw new Error('invalid EBML element size');
+        return { id: Number(id.value), body, end: last };
+      },
+      from,
+      to,
+    );
+  const header = findType(elements(0, end), 0x1a45dfa3);
+  if (!header || header.body > header.end) return;
+  const doc = findType(elements(header.body, header.end), 0x4282);
+  if (!doc || doc.end - doc.body !== 4 || read(doc.body, 4).toString() !== 'webm') return;
+  const segment = findType(elements(header.end, end), 0x18538067);
+  if (!segment) return;
+  const tracks = findType(elements(segment.body, segment.end), 0x1654ae6b);
+  if (!tracks) return;
+  let audio = false;
+  for (const entry of elements(tracks.body, tracks.end)) {
+    if (entry.id !== 0xae) continue;
+    const type = findType(elements(entry.body, entry.end), 0x83);
+    if (!type || type.end - type.body !== 1) continue;
+    const value = read(type.body, 1)[0];
+    if (value === 1) return 'video';
+    if (value === 2) audio = true;
+  }
+  return audio ? 'audio' : undefined;
+}
+
+/** Catalogue classification uses container headers. The media decoder validates playback. */
+export function assetVideoContainerMime(absolute: string, hint: string): string | null {
+  let fd: number | undefined;
+  try {
+    fd = openSync(absolute, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    const opened = fd;
+    const stat = fstatSync(opened);
+    if (!stat.isFile() || stat.nlink !== 1) return null;
+    // ponytail: bound synchronous metadata reads per file. Unusual layouts remain unknown.
+    let budget = 256;
+    const read: Read = (offset, length) => {
+      if (offset < 0 || offset + length > stat.size || --budget < 0)
+        throw new Error('media metadata outside scan bounds');
+      const buffer = Buffer.alloc(length);
+      if (length > 0 && readSync(opened, buffer, 0, length, offset) !== length)
+        throw new Error('truncated media container');
+      return buffer;
+    };
+    const header = read(0, 8);
+    if (header.readUInt32BE(0) === 0x1a45dfa3) {
+      const track = webmTracks(read, stat.size);
+      return track !== undefined ? `${track}/webm` : null;
+    }
+    const box = header.toString('latin1', 4, 8);
+    if (
+      box !== 'ftyp' &&
+      (hint !== 'video/quicktime' || !['moov', 'mdat', 'wide', 'free'].includes(box))
+    )
+      return null;
+    const track = bmffTracks(read, stat.size);
+    return track !== undefined
+      ? `${track}/${track === 'video' && hint === 'video/quicktime' ? 'quicktime' : 'mp4'}`
+      : null;
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}

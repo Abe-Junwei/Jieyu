@@ -53,10 +53,6 @@
   border-radius: var(--radius-lg);
 }
 
-.desktop-draft-leave .dialog-header {
-  border-bottom: 0;
-}
-
 .desktop-draft-leave .dialog-body:empty {
   display: none;
   padding: 0;
@@ -68,7 +64,6 @@
   justify-content: space-between;
   min-height: 44px;
   padding: 12px 16px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-soft) 80%, transparent);
   background: var(--surface-panel);
 }
 

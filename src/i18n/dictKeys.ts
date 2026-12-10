@@ -152,6 +152,7 @@ export const DICT_KEYS = [
   'app.assets.menu',
   'app.assets.preview',
   'app.assets.imagePreview',
+  'app.assets.videoPreview',
   'app.assets.audioPreview',
   'app.assets.info',
   'app.assets.qualification.ready',

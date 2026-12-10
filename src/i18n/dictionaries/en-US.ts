@@ -162,6 +162,7 @@ export const enUSDictionary = {
   'app.assets.menu': 'Asset actions: {name}',
   'app.assets.preview': 'Preview asset',
   'app.assets.imagePreview': 'Image preview',
+  'app.assets.videoPreview': 'Video preview',
   'app.assets.audioPreview': 'Audio preview',
   'app.assets.info': 'Asset information',
   'app.assets.qualification.ready': 'Available for transcription',

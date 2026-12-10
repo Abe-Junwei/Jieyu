@@ -276,6 +276,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.desktop-video-transport .desktop-tx-rate-trigger {
+  background: var(--video-surface);
+  color: var(--video-foreground);
+}
+.desktop-video-transport .desktop-tx-rate-trigger:hover {
+  background: var(--overlay-dark-hover);
+}
+.desktop-video-transport .desktop-tx-rate-trigger:focus-visible {
+  outline: 2px solid var(--video-foreground);
+  outline-offset: -2px;
+}
 .desktop-video-transport .desktop-tx-rate .desktop-tx-menu {
   top: auto;
   right: 0;

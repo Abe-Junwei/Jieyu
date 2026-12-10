@@ -3,7 +3,7 @@ import { PanelButton } from '../components/ui/PanelButton';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
-import { assetMetadata, transcriptionAssetAvailable } from './desktopAssetDisplay';
+import { assetDuration, assetMetadata, transcriptionAssetAvailable } from './desktopAssetDisplay';
 import { useDesktopAssetPreviewController } from './useDesktopAssetPreviewController';
 import '../styles/pages/desktop-project-creation.css';
 
@@ -35,7 +35,7 @@ export function DesktopAssetPreview({
   const model = useDesktopAssetPreviewController(host, sessionId, item.asset.id);
   const content = model.preview;
   const metadata =
-    content?.previewKind === 'audio'
+    content?.previewKind === 'audio' || content?.previewKind === 'video'
       ? { ...content, durationSec: null }
       : (content ?? item.content);
   return (
@@ -50,7 +50,9 @@ export function DesktopAssetPreview({
           ? 'app.assets.imagePreview'
           : content?.previewKind === 'audio'
             ? 'app.assets.audioPreview'
-            : 'app.assets.preview',
+            : content?.previewKind === 'video'
+              ? 'app.assets.videoPreview'
+              : 'app.assets.preview',
       )}
       footer={
         <>
@@ -95,6 +97,24 @@ export function DesktopAssetPreview({
           onError={() => model.setMeasured(t(locale, 'app.assets.decodeFailed'))}
         />
       )}
+      {content?.url && content.previewKind === 'video' && (
+        <video
+          className="desktop-asset-video"
+          controls
+          preload="metadata"
+          src={content.url}
+          aria-label={item.asset.display_name}
+          onLoadedMetadata={({ currentTarget: video }) => {
+            const duration = Number.isFinite(video.duration) ? assetDuration(video.duration) : null;
+            const size =
+              video.videoWidth && video.videoHeight
+                ? `${video.videoWidth} × ${video.videoHeight}`
+                : null;
+            model.setMeasured([duration, size].filter(Boolean).join(' · '));
+          }}
+          onError={() => model.setMeasured(t(locale, 'app.assets.decodeFailed'))}
+        />
+      )}
       {content?.url && content.previewKind === 'audio' && (
         <audio
           className="desktop-asset-audio"
@@ -104,10 +124,7 @@ export function DesktopAssetPreview({
           aria-label={item.asset.display_name}
           onLoadedMetadata={(event) => {
             const duration = event.currentTarget.duration;
-            if (Number.isFinite(duration))
-              model.setMeasured(
-                `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}`,
-              );
+            if (Number.isFinite(duration)) model.setMeasured(`${assetDuration(duration)}`);
           }}
           onError={() => model.setMeasured(t(locale, 'app.assets.decodeFailed'))}
         />

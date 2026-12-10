@@ -563,7 +563,6 @@
 }
 .dashboard-dialog:is(.panel-design-match) > .dialog-header {
   padding: 24px 24px 0;
-  border-bottom: 0;
 }
 .dashboard-dialog:is(.panel-design-match) > .dialog-header > .dashboard-dialog-title {
   font-size: calc(16px * var(--ui-font-scale, 1));

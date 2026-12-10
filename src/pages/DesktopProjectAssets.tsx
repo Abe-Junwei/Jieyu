@@ -21,7 +21,12 @@ import {
   DesktopDashboardSearch,
   DesktopDashboardViewSwitch,
 } from './DesktopDashboardBrowseControls';
-import { assetKinds, dashboardAssets, transcriptionAssetAvailable } from './desktopAssetDisplay';
+import {
+  assetTypeGroups,
+  dashboardAssets,
+  transcriptionAssetAvailable,
+  type AssetTypeGroup,
+} from './desktopAssetDisplay';
 import type { DashboardSort } from './dashboardSortOrder';
 import '../styles/pages/desktop-project-assets.css';
 
@@ -51,7 +56,7 @@ export function DesktopProjectAssets({
     action: AssetLifecycleAction;
   } | null>(null);
   const model = useDesktopProjectAssetsController(host, sessionId);
-  const [kind, setKind] = useState<AssetCatalogItem['content']['kind'] | ''>('');
+  const [kind, setKind] = useState<AssetTypeGroup | ''>('');
   const items = dashboardAssets(model.items, kind, sort, locale);
   const importButton = useRef<HTMLButtonElement>(null);
   const returnImportFocus = useRef(false);
@@ -114,12 +119,12 @@ export function DesktopProjectAssets({
             aria-label={t(locale, 'app.assets.typeFilter')}
             value={kind}
             onChange={(event) => {
-              setKind(assetKinds.find((value) => value === event.target.value) ?? '');
+              setKind(assetTypeGroups.find((value) => value === event.target.value) ?? '');
               if (collection.current) collection.current.scrollTop = 0;
             }}
           >
             <option value="">{t(locale, 'app.assets.allTypes')}</option>
-            {assetKinds.map((value) => (
+            {assetTypeGroups.map((value) => (
               <option key={value} value={value}>
                 {t(locale, `app.assets.${value}`)}
               </option>

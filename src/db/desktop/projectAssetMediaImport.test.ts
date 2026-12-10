@@ -28,12 +28,12 @@ afterEach(() => {
   resetDesktopSessions();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-function fixture() {
+function fixture(filename = 'clip.mp4') {
   const root = folder();
   const { sessionId } = openDesktopSession(root, [root]);
   const db = () => requireDesktopSession(sessionId).db;
   declareFixtureRoles(db());
-  const source = join(root, 'clip.mp4');
+  const source = join(root, filename);
   writeFileSync(source, 'synthetic media bytes');
   const scope = () => ({ sessionId, epoch: desktopSessionEpoch(), ownerId: 0, folder: root });
   const call = <T = unknown>(method: string, input: unknown = {}) =>
@@ -96,6 +96,25 @@ it('persists shared media identity, independent assets and qualification through
     }
   }
 });
+it('stores a qualified QuickTime asset in the existing managed media format and preserves its filename and bytes', async () => {
+  const f = fixture('clip.mov');
+  const asset = f.call<AssetSnapshot>(
+    'assets.import',
+    f.input(await f.prepare({ status: 'ready', durationSec: 2 })),
+  );
+  f.call('reopen');
+  const file = f
+    .db()
+    .prepare('SELECT relpath, filename FROM media WHERE id=?')
+    .get(asset.asset.media_id) as {
+    relpath: string;
+    filename: string;
+  };
+  expect(file.filename).toBe('clip.mov');
+  expect(file.relpath).toMatch(/^media\/[a-f0-9]{64}\.mp4$/);
+  expect(readFileSync(join(f.root, file.relpath))).toEqual(readFileSync(f.source));
+});
+
 it.each(['no-audio', 'unsupported-or-damaged', 'unknown-duration', 'unavailable'] as const)(
   'keeps %s as an attachment with a durable reason',
   async (status) => {

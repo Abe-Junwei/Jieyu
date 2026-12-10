@@ -154,6 +154,7 @@ export const zhCNDictionary = {
   'app.assets.menu': '资料操作：{name}',
   'app.assets.preview': '预览资料',
   'app.assets.imagePreview': '图片预览',
+  'app.assets.videoPreview': '视频预览',
   'app.assets.audioPreview': '录音预览',
   'app.assets.info': '资料信息',
   'app.assets.qualification.ready': '可用于转写',

@@ -5,7 +5,6 @@ import type {
   ProjectAssetRow,
 } from '../app/desktopProjectReadPageAccess';
 import { sortDashboardItems, type DashboardSort } from './dashboardSortOrder';
-export const assetKinds = ['audio', 'image', 'document', 'other'] as const;
 export const assetTypeGroups = ['audio', 'video', 'image', 'document', 'other'] as const;
 export type AssetTypeGroup = (typeof assetTypeGroups)[number];
 export function assetTypeGroup(item: AssetCatalogItem): AssetTypeGroup {
@@ -18,6 +17,7 @@ export function assetTypeGroup(item: AssetCatalogItem): AssetTypeGroup {
 }
 export const assetIcons = {
   audio: 'FileHeadphone',
+  video: 'Video',
   image: 'Image',
   document: 'FileText',
   other: 'File',
@@ -27,7 +27,7 @@ export function assetSize(size: number | null, locale: Locale): string {
   const unit = size >= 1048576 ? 'MB' : size >= 1024 ? 'KB' : 'B';
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(size / (unit === 'MB' ? 1048576 : unit === 'KB' ? 1024 : 1))} ${unit}`;
 }
-function assetDuration(duration: number | null): string | null {
+export function assetDuration(duration: number | null): string | null {
   return duration === null
     ? null
     : `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}`;
@@ -60,12 +60,12 @@ export function assetInformation(asset: ProjectAssetRow): AssetInformation {
 
 export function dashboardAssets(
   items: readonly AssetCatalogItem[],
-  kind: AssetCatalogItem['content']['kind'] | '',
+  kind: AssetTypeGroup | '',
   sort: DashboardSort,
   locale: Locale,
 ): AssetCatalogItem[] {
   return sortDashboardItems(
-    kind ? items.filter((item) => item.content.kind === kind) : items,
+    kind ? items.filter((item) => assetTypeGroup(item) === kind) : items,
     sort,
     locale,
     ({ asset }, field) => {

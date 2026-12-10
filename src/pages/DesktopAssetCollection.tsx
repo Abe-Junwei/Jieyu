@@ -84,7 +84,7 @@ export function DesktopAssetCollection({
                   }}
                 >
                   <div className="dashboard-item-heading">
-                    <JieyuIcon name={assetIcons[content.kind]} />
+                    <JieyuIcon name={assetIcons[assetTypeGroup(item)]} />
                     <div>
                       <button
                         className="dashboard-item-title"
@@ -98,7 +98,7 @@ export function DesktopAssetCollection({
                           view === 'list' ? 'dashboard-item-kind' : 'dashboard-kind-hidden'
                         }
                       >
-                        {t(locale, `app.assets.${content.kind}`)}
+                        {t(locale, `app.assets.${assetTypeGroup(item)}`)}
                       </span>
                     </div>
                   </div>

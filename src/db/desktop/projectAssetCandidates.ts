@@ -61,6 +61,7 @@ for (const [ext, mime] of Object.entries(ASSET_MIME_BY_EXTENSION)) {
     MEDIA_EXTENSION_BY_MIME[mime] = ext;
 }
 export function extensionForMediaMime(mimeType: string): string {
+  if (mimeType === 'video/quicktime' || mimeType === 'video/3gpp') return '.mp4';
   return MEDIA_EXTENSION_BY_MIME[mimeType] ?? '.bin';
 }
 function assetMime(filename: string): string {

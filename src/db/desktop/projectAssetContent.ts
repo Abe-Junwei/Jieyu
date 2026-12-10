@@ -7,6 +7,7 @@ import {
   type ProjectAssetRow,
   type ProjectAssetLinkRow,
 } from './projectAssets';
+import { assetVideoContainerMime } from './projectAssetVideoFormat';
 import { getManuscript } from './manuscripts';
 import {
   assetFileStamp,
@@ -24,7 +25,7 @@ export interface AssetContentInfo {
   byteSize: number | null;
   durationSec: number | null;
   dimensions: null;
-  previewKind: 'image' | 'audio' | null;
+  previewKind: 'image' | 'audio' | 'video' | null;
 }
 export interface AssetContentFile {
   file: AssetFile;
@@ -40,11 +41,12 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
   if (file.kind === 'media') {
     const row = db
       .prepare(
-        `SELECT relpath,sha256,duration,deleted_at,EXISTS(SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')) AS unresolved FROM media WHERE id=?`,
+        `SELECT relpath,filename,sha256,duration,deleted_at,EXISTS(SELECT 1 FROM media_cleanups WHERE media_id=? AND state IN ('intent','unknown')) AS unresolved FROM media WHERE id=?`,
       )
       .get(file.id, file.id) as
       | {
           relpath: string;
+          filename: string;
           sha256: string;
           duration: number;
           deleted_at: string | null;
@@ -56,7 +58,7 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
       file,
       relpath: row.relpath,
       sha256: row.sha256,
-      mimeType: 'application/octet-stream',
+      mimeType: /\.mov$/i.test(row.filename) ? 'video/quicktime' : 'application/octet-stream',
       kind: 'audio',
       durationSec: row.duration > 0 ? row.duration : null,
       ready: row.unresolved === 0 && row.deleted_at === null,
@@ -87,9 +89,12 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
     ready: row.state === 'ready',
   };
 }
-/** Only recognized raster/audio signatures can receive a serving capability. */
-function previewFormat(absolute: string): {
-  previewKind: 'image' | 'audio' | null;
+/** Only recognized raster and media signatures can receive a serving capability. */
+function previewFormat(
+  absolute: string,
+  hint: string,
+): {
+  previewKind: 'image' | 'audio' | 'video' | null;
   mimeType: string | null;
 } {
   const fd = openSync(absolute, 'r'),
@@ -113,15 +118,17 @@ function previewFormat(absolute: string): {
     mimeType = 'audio/mpeg';
   else if (ascii.startsWith('FORM') && ['AIFF', 'AIFC'].includes(ascii.slice(8, 12)))
     mimeType = 'audio/aiff';
-  else if (ascii.slice(4, 8) === 'ftyp') mimeType = 'audio/mp4';
+  else mimeType = assetVideoContainerMime(absolute, hint);
   return {
     mimeType,
     previewKind:
       mimeType !== null && mimeType.startsWith('image/')
         ? 'image'
-        : mimeType !== null
-          ? 'audio'
-          : null,
+        : mimeType !== null && mimeType.startsWith('video/')
+          ? 'video'
+          : mimeType !== null
+            ? 'audio'
+            : null,
   };
 }
 function failureStatus(error: unknown): 'missing' | 'unsafe' {
@@ -185,7 +192,7 @@ export async function inspectAssetContent(
     }
     const byteSize = Number(lstatSync(absolute).size);
     if (digest !== descriptor.sha256) return { ...info, status: 'corrupt', byteSize };
-    const format = previewFormat(absolute);
+    const format = previewFormat(absolute, descriptor.mimeType);
     return {
       ...info,
       status: 'ready',
@@ -238,6 +245,13 @@ function readAssetCatalogItem(
       assetFileStamp(absolute);
       content.byteSize = lstatSync(absolute).size;
       content.status = 'present';
+      if (
+        file.mimeType.startsWith('video/') ||
+        file.mimeType === 'audio/webm' ||
+        file.mimeType === 'audio/mp4' ||
+        (file.file.kind === 'media' && /\.(mp4|m4a|mov|m4v|webm)$/i.test(file.relpath))
+      )
+        content.mimeType = assetVideoContainerMime(absolute, file.mimeType) ?? file.mimeType;
     } catch (error) {
       content.status = failureStatus(error);
     }

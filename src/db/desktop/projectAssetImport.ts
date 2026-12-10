@@ -80,7 +80,11 @@ function importQualifiedMedia(db: Sqlite, scope: AssetScope, candidate: AssetCan
     verifyFile(db, scope.folder, { kind: 'media', id: existing.id }, candidate.digest);
     return registerProjectAsset(db, { kind: 'media', id: existing.id }, candidate.filename);
   }
-  const relpath = `media/${candidate.digest}${path.extname(candidate.filename).toLowerCase()}`;
+  const originalExtension = path.extname(candidate.filename).toLowerCase();
+  const extension = ['.mov', '.m4v', '.3gp'].includes(originalExtension)
+    ? extensionForMediaMime(candidate.mimeType)
+    : originalExtension;
+  const relpath = `media/${candidate.digest}${extension}`;
   candidate.staged.reconnect(relpath);
   const media = createMedia(db, scope.folder, {
     relpath,

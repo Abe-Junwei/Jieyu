@@ -14,9 +14,10 @@ source_of_truth: desktop-project-content-qa-remediation-spec
 - [ ] 在桌面流程验证完整媒体边界与换源后的播放。
 - [x] 源对齐整稿手势通过 Electron P2 workspace，验证拖动、重开和提交读回。
 - [ ] 统一换源入口，按启用顺序退役旧版路径。
-- [ ] 视频分类、筛选与预览，执行媒体验收矩阵。
+- [x] MP4、MOV 与 WebM 轨道分类通过定向测试。Electron 验证静音 WebM 导入、重开、筛选、解码播放及预览元数据。
+- [ ] 跨平台和真实语料验收，包括不兼容编码及长视频。
 - [ ] 附件标记与使用分组，验证写入、刷新、重开和计数。
-- [ ] 公共模态、倍速按钮及原生保音高，核对 Pixso、桌面截图及播放。
+- [x] 公共模态、倍速按钮及原生保音高已实施。核对 Pixso、Electron 截图、分隔线和视频播放。
 - [ ] 运行 typecheck、定向 Vitest、check:changed、架构和文档守卫、桌面语言与选择器检查。涉及 flag 时运行 full agent evals。
 - [ ] 源对齐自用验收后核对两进程默认值，稳定一个发布周期后退役旧路径。
 - [ ] Signalsmith 独立实验记录，生产接入另行评估。
