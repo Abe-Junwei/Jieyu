@@ -52,6 +52,21 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     const original = (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(
       (manuscript) => manuscript.id === id,
     )!.assetId;
+    const [layer] = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
+      manuscriptId: id,
+    });
+    const readUnits = () =>
+      desktopCall<Unit[]>(page, session, 'units.list', { layerId: layer!.id });
+    const textSnapshot = async () =>
+      (await readUnits()).map(({ id, text, draftText }) => ({ id, text, draftText }));
+    const dismissPendingToast = () =>
+      page
+        .locator('.transcription-toast')
+        .filter({ hasText: 'Pending alignment started.' })
+        .locator('.transcription-toast-close')
+        .click();
+    const before = await textSnapshot();
+    expect(before.map(({ text }) => text)).toEqual(['one', 'two']);
     await stubFolderDialog(app, processed);
     const variant = (await page.evaluate(async (sessionId) => {
       const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> }).jieyuDesktop;
@@ -64,9 +79,9 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
         association: null,
       });
     }, session)) as { asset: { id: string; media_id: string } };
-    const trigger = page.getByRole('button', { name: 'Link new recording…' });
+    let trigger = page.getByRole('button', { name: 'Link new recording…' });
     await trigger.click();
-    const picker = page.getByRole('dialog', { name: 'Link new recording…' });
+    let picker = page.getByRole('dialog', { name: 'Link new recording…' });
     await expect(picker).toBeVisible();
     await expect(page.getByRole('menuitem', { name: /version/i })).toHaveCount(0);
     await picker.getByRole('radio', { name: /Processed clip.wav/ }).check();
@@ -76,6 +91,37 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
       originalAssetId: original,
       offsetMs: 0,
     });
+    await dismissPendingToast();
+    const first = before[0]!;
+    const card = page.locator(`.timeline-annotation[data-unit-id="${first.id}"]`).first();
+    const editor = card.locator('.timeline-annotation-input');
+    await card.click();
+    await expect(card).toHaveClass(/timeline-annotation-selected/, { timeout: 5_000 });
+    if (!(await editor.isVisible())) await card.click();
+    await expect(editor).toHaveValue(first.text, { timeout: 5_000 });
+    const editorBox = (await editor.boundingBox())!;
+    const lineY = editorBox.y + editorBox.height / 2;
+    const startX = editorBox.x + 14;
+    expect(
+      await editor.evaluate((field, point) => document.elementFromPoint(point.x, point.y) === field, {
+        x: startX,
+        y: lineY,
+      }),
+    ).toBe(true);
+    await page.mouse.move(startX, lineY);
+    await page.mouse.down();
+    await page.mouse.move(editorBox.x + Math.min(34, editorBox.width - 2), lineY, { steps: 6 });
+    await page.mouse.up();
+    const selection = await editor.evaluate((element) => {
+      const field = element as HTMLInputElement | HTMLTextAreaElement;
+      return field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0);
+    });
+    expect(selection).not.toBe('');
+    expect(first.text).toContain(selection);
+    await expect(editor).toHaveValue(first.text);
+    expect(await textSnapshot()).toEqual(before);
+    expect((await pending())?.offsetMs).toBe(0);
+
     await page.getByRole('button', { name: 'Cancel alignment', exact: true }).click();
     await page.getByRole('button', { name: 'Confirm cancel', exact: true }).click();
     await expect.poll(pending).toBeNull();
@@ -87,6 +133,18 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
           )?.assetId,
       )
       .toBe(original);
+    expect(await textSnapshot()).toEqual(before);
+    await app.close();
+    app = await launch('p2-workspace-cancel-reopen', profile);
+    ({ page, session, id } = await open());
+    await expect(
+      page.locator(`.timeline-annotation[data-unit-id="${first.id}"]`).first(),
+    ).toContainText(first.text);
+    expect(await textSnapshot()).toEqual(before);
+    expect(await pending()).toBeNull();
+
+    trigger = page.getByRole('button', { name: 'Link new recording…' });
+    picker = page.getByRole('dialog', { name: 'Link new recording…' });
     await trigger.click();
     await picker.getByRole('radio', { name: /take.wav/ }).check();
     await picker.getByRole('button', { name: 'Change transcription media' }).click();
@@ -96,11 +154,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await expect.poll(async () => (await pending())?.offsetMs).toBe(20);
-    await page
-      .locator('.transcription-toast')
-      .filter({ hasText: 'Pending alignment started.' })
-      .locator('.transcription-toast-close')
-      .click();
+    await dismissPendingToast();
     const body = page.locator('.timeline-annotation-align-source').first();
     await body.click({ trial: true });
     const frame = (await body.boundingBox())!;
@@ -124,12 +178,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     await page.getByTestId('source-alignment-confirm-submit').click();
     await expect(page.getByTestId('source-alignment-bar')).toHaveCount(0);
     expect(await pending()).toBeNull();
-    const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
-      manuscriptId: id,
-    });
-    const units = await desktopCall<Unit[]>(page, session, 'units.list', {
-      layerId: layers[0]!.id,
-    });
+    const units = await readUnits();
     expect(units.map((u) => [u.startMs, u.endMs])).toEqual([
       [offset, offset + 400],
       [offset + 400, offset + 800],
