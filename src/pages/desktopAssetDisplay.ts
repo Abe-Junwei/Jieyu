@@ -16,7 +16,7 @@ export function assetTypeGroup(item: AssetCatalogItem): AssetTypeGroup {
   return 'other';
 }
 export const assetIcons = {
-  audio: 'FileHeadphone',
+  audio: 'AudioLines',
   video: 'Video',
   image: 'Image',
   document: 'FileText',
