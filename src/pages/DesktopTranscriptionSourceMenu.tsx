@@ -17,7 +17,9 @@ export function DesktopTranscriptionSourceMenu(props: {
   const alignment = featureFlags.desktopSourceAlignmentV1Enabled;
   return (
     <span className="desktop-tx-source">
-      <span className="desktop-tx-source-name">{props.name}</span>
+      <span className="desktop-tx-source-name" title={props.name}>
+        {props.name}
+      </span>
       <IconTipButton
         className="desktop-tx-icon"
         label={t(
@@ -36,7 +38,7 @@ export function DesktopTranscriptionSourceMenu(props: {
           setMenu(menu ? null : { x: rect.left, y: rect.bottom + 4 });
         }}
       >
-        <JieyuIcon name="FileHeadphone" className={JIEYU_ICON_INLINE} />
+        <JieyuIcon name="ArrowLeftRight" className={JIEYU_ICON_INLINE} />
       </IconTipButton>
       {menu && !props.disabled && (
         <ContextMenu
