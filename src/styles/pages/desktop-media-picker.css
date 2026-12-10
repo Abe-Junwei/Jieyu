@@ -51,6 +51,9 @@
 }
 .desktop-tx-source-name {
   max-width: 16rem;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--text-primary) 6%, var(--surface-panel));
   font-family: var(--font-sans);
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);

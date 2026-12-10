@@ -38,7 +38,7 @@ export function DesktopTranscriptionSourceMenu(props: {
           setMenu(menu ? null : { x: rect.left, y: rect.bottom + 4 });
         }}
       >
-        <JieyuIcon name="ArrowLeftRight" className={JIEYU_ICON_INLINE} />
+        <JieyuIcon name="FileInput" className={JIEYU_ICON_INLINE} />
       </IconTipButton>
       {menu && !props.disabled && (
         <ContextMenu
