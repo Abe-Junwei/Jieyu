@@ -65,6 +65,6 @@ P2 的普通撤销入口识别开始对齐帧：该帧在栈顶时撤销按钮�
 
 ## 4. P0 与落位
 
-P0 已按 [ADR-0174](../../../adr/0174-source-alignment-format-and-backup-contract.md)冻结 durable pending 与专用 review 精确 DDL／索引／约束、增量摘要及备份工程合同；不只存 UI state 或 settings_json，不预占格式号。生产 schema、冻结摘要和格式号已与守卫、打开／交换完整性一起切到格式 45（合并主线后）。复用入口／选择器、受限媒体和时间轴；新 useDesktopSourceAlignment 与领域 manuscriptSourceAlignment 按职责落位，禁止公开 attach＋retime 串联。新 flag 默认关闭；遗留基础流程只在无 pending 的兼容状态使用。
+P0 已按 [ADR-0174](../../../adr/0174-source-alignment-format-and-backup-contract.md)冻结 durable pending 与专用 review 精确 DDL／索引／约束、增量摘要及备份工程合同；不只存 UI state 或 settings_json，不预占格式号。生产 schema、冻结摘要和格式号已与守卫、打开／交换完整性一起切到格式 45（合并主线后）。复用入口／选择器、受限媒体和时间轴；新 useDesktopSourceAlignment 与领域 manuscriptSourceAlignment 按职责落位，禁止公开 attach＋retime 串联。统一换源默认开启，旧分类菜单及版本确认入口已退役。显式停用待对齐时仍保留待对齐读回和取消。
 
 视觉已定稿。P1 关联／保存／取消／范围内完成及历史已接生产；[ADR-0175](../../../adr/0175-source-alignment-cancel-original-identity.md)落实原失效身份取消恢复与格式摘要，审查八项修复有业务回归／构建测试及中英文 Electron 全进程重开证据。工作区拖动、诊断、安全播放和自动保存已接上；裁剪／复核和完整项目备份仍待 P3。实现与验证矩阵见计划，词条仍留到词典阶段。

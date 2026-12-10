@@ -276,12 +276,12 @@ it('keeps the source lock for recoverable soft-deleted layers after reopening', 
   expect(() => f.attach(manuscript.id, f.b.assetId)).toThrow('locked');
   resetDesktopSessions();
   const reopened = openDesktopSession(f.folder, [f.folder]);
-  expect(() =>
+  expect(
     call(reopened.sessionId, 'manuscripts.attachMediaPreview', {
       id: manuscript.id,
       assetId: f.b.assetId,
     }),
-  ).toThrow('locked');
+  ).toMatchObject({ requiresAlignment: true, times: { locked: true, deleted: true } });
 });
 
 function versionFixture(duration = 5.5) {

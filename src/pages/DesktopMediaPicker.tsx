@@ -25,7 +25,6 @@ export function DesktopMediaPicker(props: {
   title?: string;
   confirmLabel?: string;
   children?: ReactNode;
-  sourceHash?: string;
   excludedAssetId?: string;
   /** Existing-source chooser hides the second import prompt. */
   allowImport?: boolean;
@@ -45,10 +44,7 @@ export function DesktopMediaPicker(props: {
   const allowImport = props.allowImport !== false;
   const disabled = props.busy || props.frozen;
   const items = model.items.filter(
-    (item) =>
-      transcriptionAssetAvailable(item) &&
-      item.asset.id !== props.excludedAssetId &&
-      (!props.sourceHash || item.content.sha256 === props.sourceHash),
+    (item) => transcriptionAssetAvailable(item) && item.asset.id !== props.excludedAssetId,
   );
   return (
     <>

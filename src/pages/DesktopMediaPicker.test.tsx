@@ -9,7 +9,7 @@ import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { DesktopMediaPicker } from './DesktopMediaPicker';
 afterEach(cleanup);
 const date = '2026-12-06T00:00:00.000Z';
-const items: AssetCatalogItem[] = Array.from({ length: 101 }, (_, i) => ({
+const items: AssetCatalogItem[] = Array.from({ length: 102 }, (_, i) => ({
   asset: {
     id: String(i + 1),
     display_name: `Recording ${String(i + 1).padStart(3, '0')}`,
@@ -62,12 +62,12 @@ function Picker({ replacing }: { replacing: boolean }) {
       frozen={false}
       canConfirm={selected !== null}
       error=""
-      {...(replacing ? { sourceHash: 'identical', title: 'Change transcription media' } : {})}
+      {...(replacing ? { excludedAssetId: '1', title: 'Link new recording…' } : {})}
     />
   );
 }
 it.each([false, true])(
-  'limits the shared media picker to 100 then searches and selects result 101 (replacing=%s)',
+  'limits the shared media picker to 100 then searches and selects result 102 (replacing=%s)',
   async (replacing) => {
     await preloadLocaleDictionary('en-US');
     render(
@@ -77,19 +77,19 @@ it.each([false, true])(
         </QueryClientProvider>
       </LocaleProvider>,
     );
-    await screen.findByRole('radio', { name: /Recording 001/ });
+    await screen.findByRole('radio', { name: replacing ? /Recording 002/ : /Recording 001/ });
     expect(screen.getAllByRole('radio')).toHaveLength(100);
-    expect(screen.queryByRole('radio', { name: /Recording 101/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /Recording 102/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
-    fireEvent.click(screen.getByRole('radio', { name: /Recording 101/ }));
-    expect(screen.getByRole('radio', { name: /Recording 101/ })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: /Recording 102/ }));
+    expect(screen.getByRole('radio', { name: /Recording 102/ })).toBeChecked();
     const search = screen.getByRole('searchbox');
-    fireEvent.change(search, { target: { value: '101' } });
+    fireEvent.change(search, { target: { value: '102' } });
     await waitFor(() => expect(screen.getAllByRole('radio')).toHaveLength(1));
-    expect(screen.getByRole('radio', { name: /Recording 101/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Recording 102/ })).toBeChecked();
     fireEvent.change(search, { target: { value: '' } });
     await waitFor(() => expect(screen.getAllByRole('radio')).toHaveLength(100));
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
-    expect(screen.getByRole('radio', { name: /Recording 101/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Recording 102/ })).toBeChecked();
   },
 );

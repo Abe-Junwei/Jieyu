@@ -58,13 +58,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const clip = (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(
           (row) => row.title.und === 'Clip',
         )!;
-        await page
-          .getByTestId('desktop-nav-transcription')
-          .click()
-          .catch(async () => {
-            await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-          });
+        await page.getByRole('button', { name: 'Clip', exact: true }).click();
+        await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
         await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+        await expect(page.locator('.desktop-tx-source-name')).not.toBeEmpty();
         return { session, id: clip.id };
       };
       let { session, id } = await open();

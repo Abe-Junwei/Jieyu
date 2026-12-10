@@ -33,7 +33,7 @@ function wav(seconds: number) {
 }
 for (const locale of ['en-US', 'zh-CN'] as const) {
   for (const readback of ['replace', 'undo', 'redo'] as const) {
-    test(`material source change: ordinary version undo redo and process readback ${locale} ${readback}`, async ({}, info) => {
+    test(`material source change: unified alignment undo redo and process readback ${locale} ${readback}`, async ({}, info) => {
       test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
       const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
       if (!seed) throw new Error('Desktop project seed required');
@@ -70,27 +70,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           throw new Error('Project did not restore');
         session = restored.sessionId;
       };
-      const sourceAction = async (version: boolean) => {
-        await page
-          .getByRole('button', {
-            name: zh ? '更改转写媒体' : 'Change transcription media',
-            exact: true,
-          })
-          .click();
-        await page.screenshot({ path: info.outputPath('source-menu.png') });
-        await page
-          .getByRole('menuitem', {
-            name: version
-              ? zh
-                ? '替换为同一录音的其他版本…'
-                : 'Replace recording version…'
-              : zh
-                ? '更换转写媒体…'
-                : 'Change transcription media…',
-            exact: true,
-          })
-          .click();
-      };
+      const sourceAction = () =>
+        page.getByRole('button', { name: zh ? '关联新录音…' : 'Link new recording…', exact: true }).click();
+      const attach = (dialog: ReturnType<typeof page.getByRole>) =>
+        dialog.getByRole('button', {
+          name: zh ? '更改转写媒体' : 'Change transcription media',
+          exact: true,
+        }).click();
       try {
         await page.setViewportSize({ width: 1440, height: 900 });
         await open();
@@ -237,27 +223,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
         await expect(page.locator('.desktop-tx-source-name')).toHaveText('clip.wav');
         const trigger = page.getByRole('button', {
-          name: zh ? '更改转写媒体' : 'Change transcription media',
+          name: zh ? '关联新录音…' : 'Link new recording…',
           exact: true,
         });
         await trigger.focus();
         await page.keyboard.press('Enter');
-        await expect(page.getByRole('menu')).toBeVisible();
-        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeVisible();
         await expect(page.getByRole('menu')).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
         await expect(trigger).toBeFocused();
         const placement = await page.locator('.desktop-tx-source').evaluate((el) => ({
           x: el.getBoundingClientRect().left,
           clockRight: el.previousElementSibling!.getBoundingClientRect().right,
         }));
         expect(placement.x).toBeGreaterThanOrEqual(placement.clockRight);
-        await sourceAction(false);
+        await sourceAction();
         let dialog = page.getByRole('dialog');
-        await expect(dialog.getByRole('radio', { name: /Noise-reduced/ })).toHaveCount(0);
+        await expect(dialog.getByRole('radio', { name: /Noise-reduced/ })).toHaveCount(1);
         await dialog.getByRole('radio', { name: /Same-byte source/ }).check();
         await dialog.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
         expect(await source()).toBe(original.id);
-        await sourceAction(false);
+        await sourceAction();
         dialog = page.getByRole('dialog');
         await dialog.getByRole('radio', { name: /Same-byte source/ }).check();
         await dialog
@@ -277,66 +264,48 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(
           before,
         );
-        await sourceAction(true);
+        await sourceAction();
         dialog = page.getByRole('dialog');
         await dialog.getByRole('radio', { name: /Outside annotation bounds/ }).check();
-        await dialog.getByRole('button', { name: zh ? '继续' : 'Continue', exact: true }).click();
-        await expect(
-          dialog.getByRole('button', { name: zh ? '替换版本' : 'Replace version', exact: true }),
-        ).toBeDisabled();
-        await expect(dialog.getByText(/does not contain all|无法容纳已有/)).toBeVisible();
-        await dialog.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
+        await attach(dialog);
+        const alignment = page.getByTestId('source-alignment-bar');
+        await expect(alignment).toBeVisible();
+        await expect(alignment.getByTestId('source-alignment-chip-danger')).toBeVisible();
+        await alignment.getByRole('button', { name: /^(Cancel alignment|取消对齐)$/ }).click();
+        await page.getByRole('button', { name: /^(Confirm cancel|确认取消对齐)$/ }).click();
+        await expect(alignment).toHaveCount(0);
         expect(await source()).toBe(original.id);
-        // A lost/corrupt old original must not block a verified new recording version.
+
+        // Missing old bytes must not block alignment against a verified replacement.
         if (damaged === 'missing') rmSync(managed);
-        else writeFileSync(managed, 'damaged again before version replacement');
-        await sourceAction(true);
+        else writeFileSync(managed, 'damaged again before alignment');
+        await sourceAction();
         dialog = page.getByRole('dialog');
         await dialog.getByRole('radio', { name: /Noise-reduced version/ }).check();
-        await dialog.getByRole('button', { name: zh ? '继续' : 'Continue', exact: true }).click();
-        const replace = dialog.getByRole('button', {
-          name: zh ? '替换版本' : 'Replace version',
-          exact: true,
-        });
-        await expect(replace).toBeDisabled();
-        await expect(dialog.getByText(/6.000/)).toBeVisible();
-        await expect(
-          dialog.getByText(/Cutting the beginning|开头被剪会导致全文错位/),
-        ).toBeVisible();
-        await dialog.getByRole('checkbox').check();
+        await attach(dialog);
+        await expect(alignment).toBeVisible();
+        await alignment.getByTestId('source-alignment-end-check').check();
+        await page.getByTestId('source-alignment-complete').click();
+        const confirmation = page.getByTestId('source-alignment-confirm-dialog');
+        await expect(confirmation).toBeVisible();
         await page.setViewportSize({ width: 960, height: 900 });
         await page.evaluate(() => {
           document.documentElement.dataset.theme = 'dark';
           document.documentElement.style.setProperty('--ui-font-scale', '1.4');
         });
-        await page.screenshot({ path: info.outputPath('version-960-dark-140.png') });
-        expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-        await replace.click();
-        await expect(dialog).toHaveCount(0);
+        await page.screenshot({ path: info.outputPath('alignment-960-dark-140.png') });
+        expect(await confirmation.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await page.getByTestId('source-alignment-confirm-submit').click();
+        await expect(alignment).toHaveCount(0);
         await expect.poll(source).toBe(version.asset.id);
         await expect(page.locator('.desktop-tx-source-name')).toHaveText('Noise-reduced version');
-        await expect(
-          page
-            .locator('.transcription-toast')
-            .filter({ hasText: zh ? '已替换版本' : 'Version replaced' }),
-        ).toBeVisible();
-        const toastPosition = await page
-          .locator('.transcription-toast-container')
-          .evaluate((el) => {
-            const r = el.getBoundingClientRect();
-            return {
-              center: r.left + r.width / 2,
-              expectedCenter: innerWidth / 2,
-              bottom: innerHeight - r.bottom,
-            };
-          });
-        expect(toastPosition.center).toBeCloseTo(toastPosition.expectedCenter, 0);
-        expect(toastPosition.bottom).toBeCloseTo(64, 0);
         await page.evaluate(() => {
           document.documentElement.dataset.theme = 'light';
           document.documentElement.style.setProperty('--ui-font-scale', '1');
         });
         await page.setViewportSize({ width: 1440, height: 900 });
+        // Applying or replaying alignment updates row timestamps even at zero offset.
+        const comparable = (units: Unit[]) => units.map((unit) => ({ ...unit, updatedAt: null }));
         // Repair the historical target before asking undo to make it playable again.
         await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
         await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
@@ -357,17 +326,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           );
           const expected = action === 'undo' ? original.id : version.asset.id;
           await expect.poll(source).toBe(expected);
-          expect(
-            await desktopCall<Unit[]>(page, session, 'units.list', { layerId: layer.id }),
-          ).toEqual(before);
+          expect(comparable(await desktopCall<Unit[]>(page, session, 'units.list', {
+            layerId: layer.id,
+          }))).toEqual(comparable(before));
           await page.screenshot({ path: info.outputPath(`source-${action}.png`) });
         }
         await reopen();
         const finalAssetId = readback === 'undo' ? original.id : version.asset.id;
         expect(await source()).toBe(finalAssetId);
-        expect(
-          await desktopCall<Unit[]>(page, session, 'units.list', { layerId: layer.id }),
-        ).toEqual(before);
+        expect(comparable(await desktopCall<Unit[]>(page, session, 'units.list', {
+          layerId: layer.id,
+        }))).toEqual(comparable(before));
         const uses = await desktopCall<{ entries: { origin: string; id: string }[] }>(
           page,
           session,

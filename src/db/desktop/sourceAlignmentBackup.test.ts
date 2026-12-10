@@ -263,7 +263,7 @@ describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
 
   it('rejects completion with backup while the feature flag is off, before any backup is made', async () => {
     const f = setupDeletableAlignment();
-    vi.stubEnv(FLAG, undefined);
+    vi.stubEnv(FLAG, 'false');
     await expect(
       completeSourceAlignmentWithBackup({
         sessionId: f.sessionId,

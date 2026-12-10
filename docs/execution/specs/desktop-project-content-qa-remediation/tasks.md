@@ -22,6 +22,6 @@ source_of_truth: desktop-project-content-qa-remediation-spec
 - [x] 附件标记与使用分组。中英文 Electron 验证添加、撤销、重做、移除、重开、列表切换及附件跳转，定向 Vitest 核对总数、分页和原件缺失。
 - [x] 公共模态、倍速按钮及原生保音高已实施。核对 Pixso、Electron 截图、分隔线和视频播放。
 - [x] 整批本机门禁。干净检出通过 check:changed（228 项定向 Vitest）、check:all 和 dev-agent workflow；原依赖工作区通过 typecheck 与 full agent evals 26/26。
-- [ ] 开始统一换源的自用验收。验收后核对两进程默认值，稳定一个发布周期后退役旧路径。
+- [x] 用户确认立即默认开启统一换源并退役旧分类菜单与版本确认入口。旧回执、历史读回和恢复合同保留。
 - [x] Signalsmith 1.3.2 同源 Worklet 与合成音隔离探针，见 design。
 - [ ] Signalsmith 真实语料、短句循环、音画同步和正式包对照；生产接入另行评估。

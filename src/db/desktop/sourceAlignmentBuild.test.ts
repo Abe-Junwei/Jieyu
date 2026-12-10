@@ -6,7 +6,8 @@ import { build } from 'vite';
 import { expect, it, vi } from 'vitest';
 
 it.each([
-  [undefined, 'false'],
+  [undefined, 'true'],
+  ['', 'true'],
   ['true', 'true'],
   ['false', 'false'],
   ['1', 'true'],

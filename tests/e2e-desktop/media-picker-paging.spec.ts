@@ -56,7 +56,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const target = available.at(-1)!;
       const checkPicker = async (confirm: RegExp) => {
         const picker = page.getByRole('dialog', {
-          name: /^(Choose transcription media|选择转写媒体|Change transcription media|更改转写媒体)$/,
+          name: /^(Choose transcription media|选择转写媒体|Link new recording…|关联新录音…)$/,
         });
         await expect(picker.getByRole('radio')).toHaveCount(100);
         const stage = confirm.test('Use selected media') ? 'creation' : 'change';
@@ -113,10 +113,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       if ((await manuscripts.getAttribute('aria-expanded')) === 'false') await manuscripts.click();
       await page.getByRole('button', { name: /^Paging source draft/ }).click();
       await page
-        .getByRole('button', { name: /^(Change transcription media|更改转写媒体)$/ })
-        .click();
-      await page
-        .getByRole('menuitem', { name: /^(Change transcription media…|更换转写媒体…)$/ })
+        .getByRole('button', { name: /^(Link new recording…|关联新录音…)$/ })
         .click();
       await checkPicker(/^(Change transcription media|更改转写媒体)$/);
       expect(

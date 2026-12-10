@@ -151,6 +151,7 @@ it('associates, saves and cancels a pending alignment without dropping interleav
       operationId,
     }) as Alignment;
   };
+  vi.stubEnv(FLAG, 'false');
   expect(() => begin(f.manuscript.id, f.b.assetId, 'off')).toThrow('source alignment is disabled');
   vi.stubEnv(FLAG, '1');
   putUnitTimeDraft(f.db, {
@@ -272,7 +273,7 @@ it('associates, saves and cancels a pending alignment without dropping interleav
   expect(save(1000, 1, 'align-save-same')).toMatchObject({ offsetMs: 1000, revision: 1 });
   expect(() => save(1000, 0, 'align-stale')).toThrow('source alignment revision is stale');
   expect(unitOf(f.sessionId, f.unit.id)).toMatchObject({ startMs: 100, endMs: 200 });
-  vi.unstubAllEnvs();
+  vi.stubEnv(FLAG, 'false');
   expect(() => save(1200, 1, 'align-disabled')).toThrow('source alignment is disabled');
   expect(() =>
     call(f.sessionId, 'units.moveEdge', { unitId: f.unit.id, edge: 'end', time: 250 }),
@@ -366,7 +367,7 @@ it('reopens, exchanges and rejects an unresolved pending target, then cancels wi
     .prepare('UPDATE manuscripts SET asset_id=? WHERE id=?')
     .run(f.b.assetId, f.manuscript.id);
   restored.close();
-  vi.unstubAllEnvs();
+  vi.stubEnv(FLAG, 'false');
   const again = openDesktopSession(f.folder, [f.folder]);
   const db = requireDesktopSession(again.sessionId).db;
   expect(db.prepare('SELECT offset_ms FROM manuscript_source_alignments').get()).toEqual({
@@ -610,7 +611,7 @@ it('rejects direct structural writes and flag-off body or playback without chang
     }),
   ).toThrow('manuscript source alignment is pending');
   expect(frames(f.sessionId).map((frame) => frame.frameId)).toEqual(before);
-  vi.stubEnv(FLAG, undefined);
+  vi.stubEnv(FLAG, 'false');
   expect(() => call(f.sessionId, 'units.updateText', { unitId: f.unit.id, text: 'wrong' })).toThrow(
     'source alignment is disabled',
   );
@@ -777,7 +778,7 @@ it('allows a normal manuscript sharing the pending target to play with its own s
     assetId: f.b.assetId,
   }) as Manuscript;
   start(f);
-  vi.stubEnv(FLAG, undefined);
+  vi.stubEnv(FLAG, 'false');
   bindDesktopMediaSession(f.sessionId);
   expect(() => desktopMediaPlayUrl(f.sessionId, f.b.mediaId, false, f.manuscript.id)).toThrow(
     'source alignment is disabled',

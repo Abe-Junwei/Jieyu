@@ -528,7 +528,7 @@ describe('source alignment P3 completion preview, transaction, undo/redo, and re
       backup: { state: 'not-required' },
       operationId: 'complete-off',
     });
-    vi.stubEnv(FLAG, undefined);
+    vi.stubEnv(FLAG, 'false');
     expect(() =>
       call(f.sessionId, 'units.clearSourceRangeReview', { unitId: u.id, operationId: 'clear-off' }),
     ).toThrow('source alignment is disabled');
