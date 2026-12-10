@@ -697,6 +697,10 @@ export const zhCNDictionary = {
   'app.desktopTranscription.sourceAlignment.saveRejected': '已保存的偏移已变化，已显示最新结果',
   'app.desktopTranscription.sourceAlignment.endCheck': '已核对稿末',
   'app.desktopTranscription.sourceAlignment.started': '已进入待对齐。',
+  'app.desktopTranscription.sourceAlignment.reselect':
+    '选择期间转写稿的录音源发生变化。请重新选择录音。',
+  'app.desktopTranscription.sourceAlignment.historyOnly':
+    '可恢复的时间标注仍对应当前录音。请先恢复已赋时的内容，再更换录音。',
   'app.desktopTranscription.sourceAlignment.willAlign': '确认后进入待对齐，可在工作区拖动整稿。',
   'app.desktopTranscription.sourceAlignment.confirmTitle': '确认完成对齐',
   'app.desktopTranscription.sourceAlignment.backupCancel': '取消备份',

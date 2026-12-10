@@ -83,6 +83,11 @@ jobs:
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
         run: npm run test:e2e:desktop-project
+      - name: Unified recording source and alignment trial
+        env:
+          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
+          VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED: 'true'
+        run: npm run test:e2e:desktop-project -- --grep 'P2 workspace'
       - name: Dashboard and project assets UI (flags enabled)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg

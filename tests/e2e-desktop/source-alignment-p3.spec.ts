@@ -1,3 +1,4 @@
+import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -25,7 +26,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`source alignment P3: backup complete undo restore ${locale}`, async () => {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('Desktop seed required');
-    if (!['1', 'true'].includes(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED ?? '')) {
+    if (!sourceAlignmentFlagEnabled(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED)) {
       return;
     }
     const root = mkdtempSync(join(tmpdir(), 'jieyu-alignment-p3-'));
@@ -171,7 +172,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`source alignment P3: backup failure waiver and range review ${locale}`, async () => {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('Desktop seed required');
-    if (!['1', 'true'].includes(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED ?? '')) {
+    if (!sourceAlignmentFlagEnabled(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED)) {
       return;
     }
     const root = mkdtempSync(join(tmpdir(), 'jieyu-alignment-p3-fail-'));

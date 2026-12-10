@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { sqliteStoragePortFlagEnabled } from '../../desktop/skeleton/sqliteStoragePortFlag';
+import { sourceAlignmentFlagEnabled } from '../../desktop/sourceAlignmentFlag';
 
 type Db = InstanceType<typeof Database>;
 
@@ -34,7 +34,7 @@ export function rejectPendingUnitEdit(db: Db, unitId: string): void {
 
 /** New align / save / complete interactions. Cancel, format checks, and holds stay available. */
 export function sourceAlignmentInteractionsEnabled(): boolean {
-  return sqliteStoragePortFlagEnabled(import.meta.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED);
+  return sourceAlignmentFlagEnabled(import.meta.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED);
 }
 
 /** Body/untimed writes remain available only while the workspace feature is enabled. */

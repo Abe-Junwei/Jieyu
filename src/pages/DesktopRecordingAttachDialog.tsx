@@ -72,7 +72,9 @@ export function DesktopRecordingAttachDialog({
         selectedId={selectedId}
         busy={busy}
         frozen={frozen}
-        canConfirm={Boolean(shown.version ? preview : valid || sourceAlignment)}
+        canConfirm={Boolean(
+          shown.version ? preview : sourceAlignment ? preview?.times.saved === true : valid,
+        )}
         error={error}
         onClose={onClose}
         onSelect={(item) => onSelect(item.asset.id)}
@@ -142,9 +144,12 @@ export function DesktopRecordingAttachDialog({
               )}
           </>
         )}
-        {!shown.version && sourceAlignment && (
-          <p>{t(locale, 'app.desktopTranscription.sourceAlignment.willAlign')}</p>
-        )}
+        {sourceAlignment &&
+          (preview?.times.saved ? (
+            <p>{t(locale, 'app.desktopTranscription.sourceAlignment.willAlign')}</p>
+          ) : (
+            <p role="alert">{t(locale, 'app.desktopTranscription.sourceAlignment.historyOnly')}</p>
+          ))}
         {!shown.version && !sourceAlignment && preview && !valid && (
           <p role="alert">{t(locale, 'app.material.boundsError')}</p>
         )}

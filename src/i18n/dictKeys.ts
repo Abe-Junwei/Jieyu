@@ -675,6 +675,8 @@ export const DICT_KEYS = [
   'app.desktopTranscription.sourceAlignment.saveRejected',
   'app.desktopTranscription.sourceAlignment.endCheck',
   'app.desktopTranscription.sourceAlignment.started',
+  'app.desktopTranscription.sourceAlignment.reselect',
+  'app.desktopTranscription.sourceAlignment.historyOnly',
   'app.desktopTranscription.sourceAlignment.willAlign',
   'app.desktopTranscription.sourceAlignment.confirmTitle',
   'app.desktopTranscription.sourceAlignment.confirmNewAudio',

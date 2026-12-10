@@ -104,6 +104,38 @@ function frames(sessionId: string) {
   ]);
 }
 
+it('rejects a stale selection after another source association changes the manuscript lifecycle', () => {
+  vi.stubEnv(FLAG, 'true');
+  const f = fixture();
+  const id = f.manuscript.id;
+  const candidate = call(f.sessionId, 'manuscripts.attachMediaPreview', {
+    id,
+    assetId: f.b.assetId,
+  }) as { lifecycleGeneration: number; requiresAlignment: boolean };
+  expect(candidate.requiresAlignment).toBe(true);
+  const sameBytes = call(f.sessionId, 'manuscripts.attachMediaPreview', {
+    id,
+    assetId: f.same,
+  }) as { baseline: string; requiresAlignment?: boolean };
+  expect(sameBytes.requiresAlignment).toBeUndefined();
+  call(f.sessionId, 'manuscripts.attachMedia', {
+    id,
+    assetId: f.same,
+    baseline: sameBytes.baseline,
+    operationId: 'associate-same-bytes',
+  });
+  expect(() =>
+    call(f.sessionId, 'manuscripts.beginSourceAlignment', {
+      manuscriptId: id,
+      assetId: f.b.assetId,
+      expectedLifecycle: candidate.lifecycleGeneration,
+      operationId: 'stale-choice',
+    }),
+  ).toThrow('manuscript lifecycle changed');
+  expect(pendingCount(f.db)).toBe(0);
+  expect(getManuscript(f.db, id)?.assetId).toBe(f.same);
+});
+
 it('associates, saves and cancels a pending alignment without dropping interleaved text', () => {
   const f = fixture();
   const bare = call(f.sessionId, 'manuscripts.create', {

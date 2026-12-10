@@ -772,6 +772,10 @@ export const enUSDictionary = {
     'The saved offset changed elsewhere; showing the latest',
   'app.desktopTranscription.sourceAlignment.endCheck': 'I checked the manuscript end',
   'app.desktopTranscription.sourceAlignment.started': 'Pending alignment started.',
+  'app.desktopTranscription.sourceAlignment.reselect':
+    'The transcript source changed during selection. Select a recording again.',
+  'app.desktopTranscription.sourceAlignment.historyOnly':
+    'Recoverable timing still belongs to the current recording. Restore timed content before changing the recording.',
   'app.desktopTranscription.sourceAlignment.willAlign':
     'Confirm to start pending alignment. You can drag the whole manuscript in the workspace.',
   'app.desktopTranscription.sourceAlignment.confirmTitle': 'Confirm alignment completion',

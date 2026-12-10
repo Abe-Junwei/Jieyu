@@ -50,7 +50,8 @@ export function useDesktopRecordingAttach(input: Input) {
   const [frozen, setFrozen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [alignAsset, setAlignAsset] = useState<string | null>(null);
+  const sourceAlignment =
+    featureFlags.desktopSourceAlignmentV1Enabled && preview?.requiresAlignment === true;
   const alignPending = useRef<{
     sessionId: string;
     manuscriptId: string;
@@ -68,11 +69,13 @@ export function useDesktopRecordingAttach(input: Input) {
     live.current.sessionId === sessionId && live.current.manuscriptId === id;
   const failure = (caught: unknown) =>
     setError(
-      errorMentions(caught, 'manuscript transcription source is locked')
-        ? t(input.locale, 'app.material.locked')
-        : caught instanceof Error && caught.message.includes('duration cannot be verified')
-          ? t(input.locale, 'app.material.durationUnavailable')
-          : viewFailure(caught, t(input.locale, 'app.desktopTranscription.untimedFailed')),
+      errorMentions(caught, 'manuscript lifecycle changed')
+        ? t(input.locale, 'app.desktopTranscription.sourceAlignment.reselect')
+        : errorMentions(caught, 'manuscript transcription source is locked')
+          ? t(input.locale, 'app.material.locked')
+          : caught instanceof Error && caught.message.includes('duration cannot be verified')
+            ? t(input.locale, 'app.material.durationUnavailable')
+            : viewFailure(caught, t(input.locale, 'app.desktopTranscription.untimedFailed')),
     );
   useEffect(() => {
     let active = true;
@@ -121,7 +124,6 @@ export function useDesktopRecordingAttach(input: Input) {
             setConfirming(false);
             setChecked(false);
             pending.current = alignPending.current = null;
-            setAlignAsset(null);
             setOffer({ sessionId: seen.sessionId!, manuscriptId: seen.manuscriptId!, version });
           } catch (caught) {
             if (revision === epoch.current) failure(caught);
@@ -136,13 +138,11 @@ export function useDesktopRecordingAttach(input: Input) {
     epoch.current++;
     setOffer(null);
     setPreview(null);
-    setAlignAsset(null);
     alignPending.current = null;
   }
   async function choose(assetId: string) {
     if (!offer || !input.host || busy || frozen) return;
     const revision = ++epoch.current;
-    setAlignAsset(null);
     setSelectedId(assetId);
     setBusy(true);
     setPreview(null);
@@ -156,9 +156,6 @@ export function useDesktopRecordingAttach(input: Input) {
         offer.version ? 'sameRecordingVersion' : undefined,
       );
       if (revision === epoch.current && same(offer.sessionId, offer.manuscriptId)) {
-        setAlignAsset(
-          next.requiresAlignment && featureFlags.desktopSourceAlignmentV1Enabled ? assetId : null,
-        );
         setPreview(next);
       }
     } catch (caught) {
@@ -168,18 +165,14 @@ export function useDesktopRecordingAttach(input: Input) {
     }
   }
   async function confirm() {
-    if (busy || !input.host || !offer) return;
-    if (alignAsset && featureFlags.desktopSourceAlignmentV1Enabled && !offer.version) {
+    if (busy || !input.host || !offer || !same(offer.sessionId, offer.manuscriptId)) return;
+    if (sourceAlignment && preview && !offer.version) {
       if (!alignPending.current) {
-        const manuscript = live.current.model?.manuscripts.find(
-          (item) => item.id === offer.manuscriptId,
-        );
-        if (!manuscript) return;
         alignPending.current = {
           sessionId: offer.sessionId,
           manuscriptId: offer.manuscriptId,
-          assetId: alignAsset,
-          expectedLifecycle: manuscript.lifecycleGeneration,
+          assetId: preview.assetId,
+          expectedLifecycle: preview.lifecycleGeneration,
           id: crypto.randomUUID(),
         };
       }
@@ -224,12 +217,15 @@ export function useDesktopRecordingAttach(input: Input) {
       const unknown = errorMentions(caught, 'edit outcome is unknown');
       setFrozen(unknown);
       if (!unknown) pending.current = alignPending.current = null;
+      if (errorMentions(caught, 'manuscript lifecycle changed')) {
+        setPreview(null);
+        setSelectedId(null);
+      }
       failure(caught);
       setBusy(false);
       return;
     }
     pending.current = alignPending.current = null;
-    setAlignAsset(null);
     setFrozen(false);
     setOffer(null);
     setPreview(null);
@@ -273,7 +269,7 @@ export function useDesktopRecordingAttach(input: Input) {
         confirming={confirming}
         checked={checked}
         error={error}
-        sourceAlignment={alignAsset !== null}
+        sourceAlignment={sourceAlignment}
         onConfirm={() => void confirm()}
         onSelect={(id) => void choose(id)}
         onConfirming={setConfirming}
