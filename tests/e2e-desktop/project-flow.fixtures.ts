@@ -26,7 +26,9 @@ export async function launch(
   }
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.JIEYU_SQLITE_STORAGE_PORT;
-  env.JIEYU_DESKTOP_FFMPEG_PATH ??= env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ?? '';
+  if (env.JIEYU_DESKTOP_TEST_FFMPEG_PATH !== undefined) {
+    env.JIEYU_DESKTOP_FFMPEG_PATH ??= env.JIEYU_DESKTOP_TEST_FFMPEG_PATH;
+  }
   if (extraEnv !== undefined) Object.assign(env, extraEnv);
   env.JIEYU_DESKTOP_HIDE_WINDOW =
     process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1');
@@ -54,6 +56,16 @@ export async function launch(
     });
   }
   return app;
+}
+
+export async function restoreStartupSession(page: Page): Promise<string> {
+  const restored = await page.evaluate(() =>
+    (window as unknown as FlowWindow).jieyuDesktop.restoreStartupProject(),
+  );
+  if (!('sessionId' in restored) || !restored.sessionId) {
+    throw new Error('No project restored');
+  }
+  return restored.sessionId;
 }
 
 export function desktopCall<T>(

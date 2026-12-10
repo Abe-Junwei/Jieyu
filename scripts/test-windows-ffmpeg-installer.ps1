@@ -14,6 +14,12 @@ try {
     $output = Join-Path $scratch 'package'
     $destination = Join-Path $scratch 'Jieyu installer acceptance'
 
+    if (!(Test-Path -LiteralPath $env:JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH -PathType Leaf)) {
+        throw 'Set JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH to a separate FFmpeg executable with libx264 and FFV1.'
+    }
+    Remove-Item Env:VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED -ErrorAction SilentlyContinue
+    $env:VITE_DESKTOP_DASHBOARD_V1_ENABLED = '1'
+    $env:VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED = '1'
     $env:VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED = 'true'
     npm run build
     npx vite build --config electron/vite.config.ts
@@ -25,7 +31,7 @@ try {
     $install = Start-Process -FilePath $installer[0].FullName -ArgumentList '/S', "/D=$destination" -Wait -PassThru
     if ($install.ExitCode -ne 0) { throw "NSIS install failed: $($install.ExitCode)" }
 
-    Remove-Item Env:JIEYU_DESKTOP_FFMPEG_PATH -ErrorAction SilentlyContinue
+    Remove-Item Env:JIEYU_DESKTOP_FFMPEG_PATH, Env:JIEYU_DESKTOP_TEST_FFMPEG_PATH -ErrorAction SilentlyContinue
     $env:Path = ($env:Path.Split(';') | Where-Object {
         $_ -and !(Test-Path -LiteralPath (Join-Path $_.Trim('"') 'ffmpeg.exe'))
     }) -join ';'
@@ -35,7 +41,7 @@ try {
     $env:JIEYU_DESKTOP_HIDE_WINDOW = '1'
     $bundledFfmpeg = Join-Path $destination 'resources/ffmpeg/ffmpeg.exe'
     & $bundledFfmpeg -hide_banner -version
-    npm run test:e2e:desktop-project -- --grep 'installed FFmpeg runs one-hour Silero'
+    npm run test:e2e:desktop-project -- --grep 'installed FFmpeg runs one-hour Silero|P2 workspace links a different recording|installed video previews'
 } finally {
     Pop-Location
 }

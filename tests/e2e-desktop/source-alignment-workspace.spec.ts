@@ -8,6 +8,7 @@ import {
   desktopCall,
   launch,
   rememberChosenSession,
+  restoreStartupSession,
   stubFolderDialog,
 } from './project-flow.fixtures';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
@@ -31,15 +32,25 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
   bytes[bytes.length - 1] = (bytes[bytes.length - 1] ?? 0) ^ 1;
   writeFileSync(processed, bytes);
   let app = await launch('p2-workspace', profile);
-  async function open() {
+  const dashboard = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+  async function open(restarting = false) {
     const page = await app.firstWindow();
-    await stubFolderDialog(app, project);
-    await rememberChosenSession(app);
-    await page.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
-    const session = await chosenSessionId(app);
+    let session: string;
+    if (dashboard && restarting) {
+      session = await restoreStartupSession(page);
+    } else {
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      await page.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
+      session = await chosenSessionId(app);
+    }
     const manuscripts = await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {});
     const clip = manuscripts.find((m) => m.title.und === 'Clip')!;
-    await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    if (dashboard) {
+      await page.getByRole('button', { name: 'Clip', exact: true }).click();
+    } else {
+      await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    }
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
     return { page, session, id: clip.id };
   }
@@ -136,7 +147,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     expect(await textSnapshot()).toEqual(before);
     await app.close();
     app = await launch('p2-workspace-cancel-reopen', profile);
-    ({ page, session, id } = await open());
+    ({ page, session, id } = await open(true));
     await expect(
       page.locator(`.timeline-annotation[data-unit-id="${first.id}"]`).first(),
     ).toContainText(first.text);
@@ -170,7 +181,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     const offset = (await pending())!.offsetMs;
     await app.close();
     app = await launch('p2-workspace-reopen', profile);
-    ({ page, session, id } = await open());
+    ({ page, session, id } = await open(true));
     await expect(page.getByTestId('source-alignment-offset')).toBeVisible();
     expect((await pending())?.offsetMs).toBe(offset);
     await page.getByTestId('source-alignment-end-check').check();

@@ -5191,7 +5191,7 @@ if (process.env.JIEYU_TEST_BUNDLED_FFMPEG === '1') {
           return decode.call(this, data, success, failure);
         };
       });
-      await page.getByRole('button', { name: openFolder }).click();
+      await page.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
       const session = await chosenSessionId(app);
       const manuscripts = await desktopCall<{ id: string; title: { und: string } }[]>(
         page,
@@ -5207,7 +5207,11 @@ if (process.env.JIEYU_TEST_BUNDLED_FFMPEG === '1') {
       const before = await list();
       expect(before.length).toBeGreaterThan(0);
       const previousReceipts = receipts();
-      await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+      if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+        await page.getByRole('button', { name: 'Clip', exact: true }).click();
+      } else {
+        await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+      }
       await expect(page.getByTestId('desktop-playback-readout')).toContainText('01:00:00.000');
 
       await page.getByRole('button', start).click();
@@ -5275,7 +5279,7 @@ if (process.env.JIEYU_TEST_BUNDLED_FFMPEG === '1') {
       await stubFolderDialog(reopened, copy);
       await rememberChosenSession(reopened);
       const secondPage = await reopened.firstWindow();
-      await secondPage.getByRole('button', { name: openFolder }).click();
+      await secondPage.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
       expect(
         await desktopCall<Unit[]>(secondPage, await chosenSessionId(reopened), 'units.list', {
           layerId: layer!.id,
