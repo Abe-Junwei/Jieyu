@@ -123,32 +123,38 @@
   border-color: transparent;
 }
 .dashboard-tabs {
-  display: flex;
-  gap: 24px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  background: var(--chrome-context-bg);
 }
 .dashboard-tabs button {
-  min-height: 32px;
-  padding: 4px 12px;
+  min-height: 28px;
+  padding: 4px 14px;
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
 }
-.dashboard-tabs span {
-  position: relative;
-  display: inline-block;
-}
-.dashboard-tabs button[aria-selected='true'] {
-  font-weight: 600;
+.dashboard-tab:hover:not(:disabled, [aria-selected='true']),
+.dashboard-tab:focus-visible:not(:disabled, [aria-selected='true']) {
   color: var(--text-primary);
 }
-.dashboard-tabs button[aria-selected='true'] span::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: -8px;
-  height: 2px;
-  background: var(--brand-solid);
+.dashboard-tabs button[aria-selected='true'] {
+  background: var(--surface-panel);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-color) 16%, transparent);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.dashboard-tab:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 1px;
+}
+.dashboard-tabs button:disabled {
+  opacity: 0.45;
 }
 .dashboard-toolbar {
   display: flex;
