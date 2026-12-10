@@ -468,11 +468,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         })
         .click();
       const restoreLabel = locale === 'zh-CN' ? '恢复…' : 'Restore…';
-      await page
+      const deletedManuscript = page
         .locator('.project-center-item')
-        .filter({ hasText: 'Synthetic audio manuscript' })
-        .getByRole('button', { name: restoreLabel, exact: true })
-        .click();
+        .filter({ hasText: 'Synthetic audio manuscript' });
+      await deletedManuscript.hover();
+      await deletedManuscript.getByRole('button', { name: restoreLabel, exact: true }).click();
       await page
         .getByRole('dialog')
         .getByRole('button', { name: restoreLabel, exact: true })
