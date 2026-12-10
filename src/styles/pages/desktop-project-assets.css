@@ -60,6 +60,16 @@
   align-items: baseline;
   gap: 8px;
 }
+.desktop-asset-use-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.desktop-asset-use-group > h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
 .desktop-asset-use-list {
   display: flex;
   flex-direction: column;

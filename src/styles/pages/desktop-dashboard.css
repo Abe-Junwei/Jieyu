@@ -386,6 +386,21 @@
 .dashboard-item-heading > div {
   min-width: 0;
 }
+.dashboard-manuscript-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.dashboard-manuscript-title > span {
+  display: inline-flex;
+  flex: none;
+  margin-top: 3px;
+  color: var(--text-muted);
+}
+.dashboard-manuscript-title > span > svg {
+  width: 12px;
+  height: 12px;
+}
 .dashboard-item-kind {
   display: block;
   color: var(--text-muted);

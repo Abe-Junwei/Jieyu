@@ -124,15 +124,26 @@ export function DesktopDashboardContent({
                 }
               />
               <div>
-                <button
-                  className="dashboard-item-title"
-                  onClick={() => onOpen(item)}
-                  onKeyDown={(event) => {
-                    if (event.key === ' ') event.preventDefault();
-                  }}
-                >
-                  {dashboardTitle(item.title, locale)}
-                </button>
+                <div className="dashboard-manuscript-title">
+                  <button
+                    className="dashboard-item-title"
+                    onClick={() => onOpen(item)}
+                    onKeyDown={(event) => {
+                      if (event.key === ' ') event.preventDefault();
+                    }}
+                  >
+                    {dashboardTitle(item.title, locale)}
+                  </button>
+                  {item.hasAttachments && (
+                    <span
+                      role="img"
+                      aria-label={t(locale, 'app.attachments.present')}
+                      title={t(locale, 'app.attachments.present')}
+                    >
+                      <JieyuIcon name="Paperclip" aria-hidden />
+                    </span>
+                  )}
+                </div>
                 <span className={view === 'list' ? 'dashboard-item-kind' : 'dashboard-kind-hidden'}>
                   {dashboardKind(item, locale)}
                 </span>

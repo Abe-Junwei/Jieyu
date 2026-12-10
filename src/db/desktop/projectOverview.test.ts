@@ -1,12 +1,20 @@
 import Database from 'better-sqlite3';
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createDesktopClient } from './client';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
-import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import {
+  desktopSessionEpoch,
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+} from './projectSession';
 import type { ProjectOverview } from './projectOverview';
+import type { AssetSnapshot } from './projectAssets';
+import { prepareAssetCandidate } from './projectAssetCandidates';
 
 const roots: string[] = [];
 afterEach(() => {
@@ -68,6 +76,43 @@ it('reads an empty project without writing or fabricating configured languages a
   } finally {
     f.db.exec('PRAGMA query_only=OFF');
   }
+});
+
+it('tracks attachment membership in the snapshot and shows links whose original is missing', async () => {
+  const f = fixture();
+  const { manuscript } = await text(f);
+  const before = await f.read();
+  expect(row(before, manuscript.id).hasAttachments).toBe(false);
+  const source = join(f.folder, 'field-notes.txt');
+  writeFileSync(source, 'Synthetic field notes');
+  const candidateId = await prepareAssetCandidate(
+    { sessionId: f.sessionId, epoch: desktopSessionEpoch(), ownerId: 0, folder: f.folder },
+    source,
+    () => true,
+  );
+  const saved = (await callDesktopSession(f.sessionId, 'assets.import', {
+    candidateId,
+    operationId: randomUUID(),
+    choice: { kind: 'new', information: { displayName: 'Field notes' } },
+    association: { target: { kind: 'manuscript', id: manuscript.id }, information: {} },
+  })) as AssetSnapshot;
+  const linked = await f.read();
+  expect(linked.revision).not.toBe(before.revision);
+  expect(row(linked, manuscript.id).hasAttachments).toBe(true);
+  const file = f.db
+    .prepare('SELECT relpath FROM attachment_files WHERE id=?')
+    .get(saved.asset.file_id) as { relpath: string };
+  rmSync(join(f.folder, file.relpath));
+  await f.client.reopen(f.sessionId);
+  expect(row(await f.read(), manuscript.id).hasAttachments).toBe(true);
+  await callDesktopSession(f.sessionId, 'assets.unlink', {
+    assetId: saved.asset.id,
+    assetExpectedRevision: saved.asset.metadata_revision,
+    linkId: saved.links[0]!.id,
+    linkExpectedRevision: saved.links[0]!.revision,
+    operationId: randomUUID(),
+  });
+  expect(row(await f.read(), manuscript.id).hasAttachments).toBe(false);
 });
 
 it('counts committed Unicode-trimmed text, excludes drafts and sums quantities rather than percentages', async () => {

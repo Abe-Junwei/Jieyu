@@ -16,7 +16,7 @@ source_of_truth: desktop-project-content-qa-remediation-spec
 - [ ] 统一换源入口，按启用顺序退役旧版路径。
 - [x] MP4、MOV 与 WebM 轨道分类通过定向测试。Electron 验证静音 WebM 导入、重开、筛选、解码播放及预览元数据。
 - [ ] 跨平台和真实语料验收，包括不兼容编码及长视频。
-- [ ] 附件标记与使用分组，验证写入、刷新、重开和计数。
+- [x] 附件标记与使用分组。中英文 Electron 验证添加、撤销、重做、移除、重开、列表切换及附件跳转，定向 Vitest 核对总数、分页和原件缺失。
 - [x] 公共模态、倍速按钮及原生保音高已实施。核对 Pixso、Electron 截图、分隔线和视频播放。
 - [ ] 运行 typecheck、定向 Vitest、check:changed、架构和文档守卫、桌面语言与选择器检查。涉及 flag 时运行 full agent evals。
 - [ ] 源对齐自用验收后核对两进程默认值，稳定一个发布周期后退役旧路径。

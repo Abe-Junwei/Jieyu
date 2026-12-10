@@ -45,6 +45,7 @@ export interface OverviewManuscript {
   metadataRevision: number | null;
   languages: LanguageLists | null;
   recording: OverviewRecording | null;
+  hasAttachments: boolean;
   progress: OverviewProgress;
 }
 export interface ProjectOverview {
@@ -167,9 +168,22 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
       (total, row) => total + (row.durationSeconds ?? 0),
       0,
     );
+    const manuscriptsWithAttachments = new Set(
+      (
+        db
+          .prepare(
+            `SELECT DISTINCT link.manuscript_id AS id
+           FROM project_asset_links link
+           JOIN project_assets asset ON asset.id=link.asset_id
+           WHERE link.manuscript_id IS NOT NULL AND asset.deleted_at IS NULL`,
+          )
+          .all() as { id: string }[]
+      ).map(({ id }) => id),
+    );
     const manuscripts: OverviewManuscript[] = listManuscripts(db).map((item) => ({
       id: item.id,
       title: item.title,
+      hasAttachments: manuscriptsWithAttachments.has(item.id),
       createdAt: item.createdAt,
       lastActivityAt: activity.get(item.id) ?? null,
       kind:
