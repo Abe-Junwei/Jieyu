@@ -82,8 +82,8 @@ export interface TimelineAnnotationItemProps {
   onClick: (e: MouseEvent) => void;
   onContextMenu: (e: MouseEvent) => void;
   onDoubleClick: () => void;
-  onResizeStartPointerDown: (e: PointerEvent<HTMLSpanElement>) => void;
-  onResizeEndPointerDown: (e: PointerEvent<HTMLSpanElement>) => void;
+  onResizeStartPointerDown?: ((e: PointerEvent<HTMLSpanElement>) => void) | undefined;
+  onResizeEndPointerDown?: ((e: PointerEvent<HTMLSpanElement>) => void) | undefined;
   /** Untimed chips keep a display width and do not expose edge handles. */
   resizable?: boolean;
   /** 平移语段时间范围（与波形上拖动区域一致）| Move segment time range, like waveform region drag */
@@ -297,13 +297,13 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             onPointerDown={onBodyMovePointerDown}
           />
         ) : null}
-        {resizable ? (
+        {resizable && onResizeStartPointerDown ? (
           <span
             className="timeline-annotation-resize-handle timeline-annotation-resize-handle-start"
             onPointerDown={onResizeStartPointerDown}
           />
         ) : null}
-        {resizable ? (
+        {resizable && onResizeEndPointerDown ? (
           <span
             className="timeline-annotation-resize-handle timeline-annotation-resize-handle-end"
             onPointerDown={onResizeEndPointerDown}

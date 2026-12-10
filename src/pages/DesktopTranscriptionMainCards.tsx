@@ -97,6 +97,7 @@ export function DesktopTranscriptionMainCards({
           const shared = edges.ui.edge?.edge === 'shared';
           const selected = unit.id === props.selectedUnitId && !shared;
           const active = selected && sameCard(editing, mainCard(unit.id));
+          const showTimeHandles = !(active && props.sourceAlign?.gesture);
           const shownSelected = props.selectedUnitIds.includes(unit.id) && focus === null;
           const draft =
             props.bodyDraft?.unitId === keyOf(unit.id) ? props.bodyDraft.text : unit.text;
@@ -194,8 +195,12 @@ export function DesktopTranscriptionMainCards({
                 onDoubleClick={ignoreAnnotationEvent}
                 retainedTime={textLayout ? retainedTimeLabel(unit) : undefined}
                 resizable={!textLayout && unit.timed !== false}
-                onResizeStartPointerDown={(event) => edges.beginDrag(unit.id, 'start', event)}
-                onResizeEndPointerDown={(event) => edges.beginDrag(unit.id, 'end', event)}
+                onResizeStartPointerDown={
+                  showTimeHandles ? (event) => edges.beginDrag(unit.id, 'start', event) : undefined
+                }
+                onResizeEndPointerDown={
+                  showTimeHandles ? (event) => edges.beginDrag(unit.id, 'end', event) : undefined
+                }
                 onChange={(event) =>
                   props.onEditBody(keyOf(unit.id), event.target.value, unit.text)
                 }

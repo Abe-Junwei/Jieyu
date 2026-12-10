@@ -101,7 +101,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     await expect(editor).toHaveValue(first.text, { timeout: 5_000 });
     const editorBox = (await editor.boundingBox())!;
     const lineY = editorBox.y + editorBox.height / 2;
-    const startX = editorBox.x + 14;
+    const startX = editorBox.x + 2;
     expect(
       await editor.evaluate((field, point) => document.elementFromPoint(point.x, point.y) === field, {
         x: startX,
