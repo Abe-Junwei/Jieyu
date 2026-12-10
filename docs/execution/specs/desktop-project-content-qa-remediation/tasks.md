@@ -1,0 +1,21 @@
+---
+title: desktop-project-content-qa-remediation tasks
+doc_type: execution-spec-tasks
+status: active
+owner: repo
+last_reviewed: 2026-12-10
+source_of_truth: desktop-project-content-qa-remediation-spec
+---
+
+# 项目内容 QA 修复任务
+
+- [x] 只读文件暂存和重连通过 macOS `projectAssetFiles.test.ts`，验证原件字节与权限。
+- [x] 完整媒体边界的探测、备份前预览重算和重开读回通过定向 Vitest。
+- [ ] 在桌面流程验证完整媒体边界与换源后的播放。
+- [ ] 源对齐整稿手势和统一换源入口，运行源对齐桌面流程并核对读回。
+- [ ] 视频分类、筛选与预览，执行媒体验收矩阵。
+- [ ] 附件标记与使用分组，验证写入、刷新、重开和计数。
+- [ ] 公共模态、倍速按钮及原生保音高，核对 Pixso、桌面截图及播放。
+- [ ] 运行 typecheck、定向 Vitest、check:changed、架构和文档守卫、桌面语言与选择器检查。涉及 flag 时运行 full agent evals。
+- [ ] 源对齐自用验收后核对两进程默认值，稳定一个发布周期后退役旧路径。
+- [ ] Signalsmith 独立实验记录，生产接入另行评估。

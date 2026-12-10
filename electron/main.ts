@@ -52,7 +52,7 @@ import {
 } from '@sqlite-host';
 import { callDesktopSessionWithVerifiedFiles } from '../src/db/desktop/desktopCall';
 import { probeDesktopMedia } from './mediaProbe';
-import { probeSourceAudioDuration } from './mediaSourceDuration';
+import { probeSourceMediaDuration } from './mediaSourceDuration';
 import { trashFile } from './trashFile';
 import { listDailyBackupDays, restoreDailyBackup } from '../src/db/desktop/dailyBackup';
 import {
@@ -594,7 +594,7 @@ function registerIpc(ffmpeg: string | null): void {
         confirmedDigest: input.confirmedDigest,
         ...(excludedUntimedIds !== undefined ? { excludedUntimedIds } : {}),
         ...(waiver !== undefined ? { waiver } : {}),
-        probeAudioDuration: (file) => probeSourceAudioDuration(ffmpeg, file),
+        probeMediaDuration: (file) => probeSourceMediaDuration(ffmpeg, file),
       }).finally(() => completionAborts.delete(abortKey));
     },
   );
@@ -779,7 +779,7 @@ function registerIpc(ffmpeg: string | null): void {
     return callDesktopSessionWithVerifiedFiles(
       sessionId, method, args, trashFile, event.sender.id,
       () => !event.sender.isDestroyed(),
-      (file) => probeSourceAudioDuration(ffmpeg, file),
+      (file) => probeSourceMediaDuration(ffmpeg, file),
       ffmpeg === null
         ? undefined
         : (file, signal) => probeDesktopMedia(ffmpeg, file, signal),

@@ -7,6 +7,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -206,6 +207,30 @@ describe('staged managed files', () => {
     staged.discard();
     expect(readdirSync(join(root, 'attachments/objects'))).toEqual([]);
   });
+
+  it.skipIf(process.platform === 'win32')(
+    'publishes and reconnects a read-only source without changing it',
+    async () => {
+      const root = folder();
+      const source = join(folder(), 'source.wav');
+      const bytes = Buffer.from('read-only source');
+      const digest = assetBytesHash(bytes);
+      const relpath = `media/${digest}.wav`;
+      writeFileSync(source, bytes, { mode: 0o444 });
+      await copyManagedAsset(root, relpath, source, digest);
+      expect(readFileSync(join(root, relpath))).toEqual(bytes);
+      rmSync(join(root, relpath));
+      const staged = await stageManagedAsset(root, relpath, source, digest);
+      try {
+        expect(staged.reconnect()).toBe(false);
+        expect(readFileSync(join(root, relpath))).toEqual(bytes);
+        expect(readFileSync(source)).toEqual(bytes);
+        expect(statSync(source).mode & 0o777).toBe(0o444);
+      } finally {
+        staged.discard();
+      }
+    },
+  );
 
   it('preserves corrupt original bytes separately when reconnecting the same hash', async () => {
     const root = folder(),

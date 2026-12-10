@@ -2,8 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { inspectEditReceipt } from './editReceipts';
 import type { Manuscript } from './manuscripts';
-import { assertInteractions, type SourceAlignmentBackupResult } from './manuscriptSourceAlignment';
-import { previewSourceAlignmentCompletion } from './sourceAlignmentCompletion';
+import {
+  assertInteractions,
+  type SourceAlignmentBackupResult,
+  type SourceAlignmentPreview,
+} from './manuscriptSourceAlignment';
 import { desktopSessionFolder, requireDesktopSession } from './projectSession';
 import {
   createSourceAlignmentBackup,
@@ -24,7 +27,7 @@ export interface CompleteSourceAlignmentWithBackupInput {
   confirmedDigest: string;
   excludedUntimedIds?: string[];
   waiver?: { attemptId: string; failureDigest: string };
-  probeAudioDuration?: (file: string) => Promise<number>;
+  probeMediaDuration?: (file: string) => Promise<number>;
   signal?: AbortSignal;
   /** Test seam forwarded to createSourceAlignmentBackup. */
   beforePublishHook?: (stagingDir: string) => Promise<void> | void;
@@ -98,17 +101,20 @@ export async function completeSourceAlignmentWithBackup(
     }
 
     // 2. Preview under barrier and verify digest before any backup work.
-    const preview = previewSourceAlignmentCompletion(
-      project.db,
+    const preview = (await callDesktopSessionWithVerifiedFiles(
+      input.sessionId,
+      'manuscripts.previewSourceAlignmentCompletion',
       {
-        sessionId: input.sessionId,
         manuscriptId: input.manuscriptId,
         alignmentId: input.alignmentId,
         expectedRevision: input.expectedRevision,
         excludedUntimedIds: input.excludedUntimedIds,
       },
-      folder,
-    );
+      undefined,
+      undefined,
+      () => true,
+      input.probeMediaDuration,
+    )) as SourceAlignmentPreview;
     if (preview.hasTimeDraft) throw new Error('manuscript has a time draft');
     if (preview.previewDigest !== input.confirmedDigest) {
       throw new Error('source alignment preview is stale');
@@ -210,7 +216,7 @@ export async function completeSourceAlignmentWithBackup(
       undefined,
       undefined,
       () => true,
-      input.probeAudioDuration,
+      input.probeMediaDuration,
     )) as Manuscript & { backup: SourceAlignmentBackupResult };
     return {
       status: 'completed',

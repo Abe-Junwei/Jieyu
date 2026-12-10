@@ -1,0 +1,39 @@
+---
+title: desktop-project-content-qa-remediation design
+doc_type: execution-spec-design
+status: active
+owner: repo
+last_reviewed: 2026-12-10
+source_of_truth: desktop-project-content-qa-remediation-spec
+---
+
+# 项目内容 QA 修复设计
+
+## 1. 成熟方案扫描 / Research
+
+- 复用 Electron 已有 `mediaProbe`、`mediaVideo` 和动态视频轨判断。MP4 和 WebM 容器签名只代表容器，封面轨不构成动态视频。导入与预览复用现有媒体能力，目录读取禁止逐项启动 FFmpeg 或整文件校验。存储 kind 保留现有 CHECK 合同，视频作为展示及预览类别。
+- 源对齐复用整稿偏移手势和现有确认摘要。每次计算前核验文件和边界，将边界限定在同步领域操作内，备份等待后再次校验。保留操作回执和备份豁免合同。
+- [Web Audio 规范](https://www.w3.org/TR/webaudio-1.0/#MediaElementAudioSourceNode) 规定媒体源节点会重定向声音。Signalsmith 1.3.2 的发布包约 232 KB，ESM 文件约 114 KB，使用 Blob 加载 Worklet。生产采用媒体元素原生保音高，实验单独核对 CSP 和可听回退。
+
+## 2. 架构选择
+
+- 文件权限和完整媒体时长落在 Electron 和桌面 DB 边界。页面装配透传待对齐状态。展示分类、附件标记和使用分组在读模型及 UI 计算。
+- 统一入口保留当前选择器、结果未知后的查证和历史兼容。切默认时同时验证主进程及渲染进程，经过自用和发布周期后清理已退役分支。
+
+## UI 精稿对照
+
+Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`。开工已读取以下结构，界面实施前继续核对相应画板及导出图。
+
+| 画板 | 对照 |
+| --- | --- |
+| 公共模态 `11:29920`、新建项目 `179:926` | 标题和正文直接相接，底部操作区前有 1px 分隔线 |
+| 项目内容 `210:1` | 文稿网格 `210:5`、列表 `210:324`、资料类型筛选 `210:547` 和列表 `210:891`。回形针、使用分组的局部状态仍需核对 |
+| 关联新录音与工作区对齐 `223:12093` | 选择器、待对齐、预览过期、备份和范围复核沿用既有位置。已核对英文窄窗待对齐画板 `223:25030` 的波形、句段和正文区域 |
+
+## 3. 落位与验证
+
+- `projectAssetFiles` 覆盖只读导入和重连，验证源文件不变。
+- `mediaSourceDuration` 和 `sourceAlignmentCompletionFlow` 覆盖实测边界、确认摘要、备份和持久化读回。
+- `DesktopTranscriptionWorkspacePage`、`DesktopTranscriptionLane` 和句段组件复用拖拽逻辑，回归单击、拖选、取消和边界保护。
+- 资产目录与预览覆盖音频 MP4、视频 MP4、无声视频、封面轨、WebM、损坏及不支持编码。
+- UI 检查运行相关 desktop-flow 用例及 CSS 门禁，核对中英文、深浅色和可访问名称。

@@ -115,16 +115,21 @@ it('keeps ordinary video import available when audio ends early, while refusing 
   }
 });
 
-it('retains the video timeline when the nonempty decoded audio tail ends before the picture', async () => {
-  const banner =
-    '  Duration: 00:00:02.00, start: 0.000\n  Stream #0:0: Video: h264\n  Stream #0:1: Audio: aac';
-  decoder(Buffer.alloc(32000), banner);
-  decoder(Buffer.alloc(8000), banner);
-  await expect(probeDesktopMedia('ffmpeg', 'picture-2-audio-1.25.mp4', signal())).resolves.toEqual({
-    status: 'ready',
-    durationSec: 2,
-  });
-});
+it.each(['media', 'source'] as const)(
+  'retains the video timeline with a shorter decoded audio tail (%s)',
+  async (basis) => {
+    const banner =
+      '  Duration: 00:00:02.00, start: 0.000\n  Stream #0:0: Video: h264\n  Stream #0:1: Audio: aac';
+    decoder(Buffer.alloc(32000), banner);
+    decoder(Buffer.alloc(8000), banner);
+    await expect(
+      probeDesktopMedia('ffmpeg', 'picture-2-audio-1.25.mp4', signal(), basis),
+    ).resolves.toEqual({
+      status: 'ready',
+      durationSec: 2,
+    });
+  },
+);
 
 it('uses the decoded audio endpoint independently of picture duration', async () => {
   const banner = '  Duration: 00:00:02.00\n  Stream #0:0: Video: h264\n  Stream #0:1: Audio: aac';

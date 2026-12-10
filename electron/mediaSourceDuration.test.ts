@@ -9,7 +9,7 @@ import {
   resetDesktopSessions,
 } from '../src/db/desktop/projectSession';
 import { callDesktopFixture as call } from '../src/test/desktopLayerFixture';
-import { probeSourceAudioDuration } from './mediaSourceDuration';
+import { probeSourceMediaDuration } from './mediaSourceDuration';
 import { prepareAssetCandidate } from '../src/db/desktop/projectAssetCandidates';
 import { desktopSessionEpoch } from '../src/db/desktop/projectSession';
 import { getProjectAsset } from '../src/db/desktop/projectAssets';
@@ -55,7 +55,7 @@ const verified = (session: string, method: string, input: unknown) =>
     undefined,
     0,
     () => true,
-    (file) => probeSourceAudioDuration('ffmpeg', file),
+    (file) => probeSourceMediaDuration('ffmpeg', file),
   );
 for (const state of ['missing', 'corrupt'] as const) {
   it(`replaces a ${state} old original using its saved digest and duration without probing old bytes`, async () => {
@@ -125,7 +125,7 @@ for (const state of ['missing', 'corrupt'] as const) {
   });
 }
 it.each([1250, 1251])(
-  'uses the candidate audio endpoint (not its longer picture duration), with equality allowed: %s ms',
+  'uses the verified candidate endpoint instead of the stored duration, with equality allowed: %s ms',
   async (endMs) => {
     const f = fixture();
     f.db
