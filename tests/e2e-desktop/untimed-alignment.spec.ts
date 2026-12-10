@@ -681,16 +681,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await mediaPicker
         .getByRole('radio', { name: /take\.wav/ })
         .check();
-      await expect(mediaPicker.getByRole('alert')).toContainText(
-        locale === 'en-US' ? 'byte-identical asset' : '内容不同的媒体',
+      const useSelected = mediaPicker.getByRole('button', {
+        name: /^(Use selected media|使用所选媒体)$/,
+      });
+      await useSelected.click();
+      const alignment = page.getByTestId('source-alignment-bar');
+      await expect(alignment.getByTestId('source-alignment-chip-danger')).toBeVisible();
+      await alignment.getByTestId('source-alignment-end-check').check();
+      await alignment.getByTestId('source-alignment-complete').click();
+      await expect(page.getByTestId('source-alignment-delete-count')).toContainText(
+        /(?:Delete|删除) 1$/,
       );
-      await expect(
-        mediaPicker.getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ }),
-      ).toBeDisabled();
-      await mediaPicker
-        .getByRole('button', { name: /^(Cancel|取消)$/ })
-        .last()
-        .click();
+      await page.getByTestId('source-alignment-confirm-back').click();
+      await alignment.getByRole('button', { name: /^(Cancel alignment|取消对齐)$/ }).click();
+      await page.getByRole('button', { name: /^(Confirm cancel|确认取消对齐)$/ }).click();
+      await expect(alignment).toHaveCount(0);
+      await expect(page.locator('.desktop-tx-workspace')).toHaveClass(/is-no-audio/);
       expect(await desktopCall(page, session, 'points.get', { id: point.id })).toMatchObject({
         timeMs: 1500,
         label: 'retained point',
@@ -703,12 +709,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await importDialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
       await expect(mediaPicker.getByRole('radio', { name: /clip\.wav/ })).toBeChecked();
-      await expect(
-        mediaPicker.getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ }),
-      ).toBeDisabled();
-      await expect(mediaPicker.getByRole('alert')).toContainText(
-        locale === 'en-US' ? 'byte-identical asset' : '内容不同的媒体',
-      );
+      await expect(useSelected).toBeEnabled();
       await mediaPicker.getByRole('button', { name: /^(Cancel|取消)$/ }).last().click();
       await page
         .locator('.desktop-tx-bar')
