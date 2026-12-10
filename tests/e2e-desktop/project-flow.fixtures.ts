@@ -294,20 +294,14 @@ export async function openLayerHeaderMenu(page: Page, name?: RegExp) {
 
 /** Drive the real shared import/form/picker flow, including its separate confirmation. */
 export async function importManuscriptMedia(page: Page): Promise<void> {
-  await page
-    .getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ })
-    .getByRole('button', { name: /^(Choose transcription media|选择转写媒体)$/ })
-    .click();
-  await page
-    .getByRole('dialog', { name: /^(Choose transcription media|选择转写媒体)$/ })
-    .getByRole('button', { name: /^(Import asset|导入资料)$/ })
-    .click();
+  const transcript = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
+  await transcript.getByRole('radio', { name: /^(Import recording|从本机导入)$/ }).check();
+  await transcript.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
   await page
     .getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ })
     .getByRole('button', { name: /^(Import asset|导入资料)$/ })
     .click();
-  await page
-    .getByRole('dialog', { name: /^(Choose transcription media|选择转写媒体)$/ })
-    .getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ })
-    .click();
+  await expect(
+    transcript.getByText(/^(Available for transcription|可用于转写)$/),
+  ).toBeVisible();
 }

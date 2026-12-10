@@ -176,12 +176,14 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     const y = frame.y + frame.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x + 8, y, { steps: 4 });
+    // Shift roughly one eighth of the 400 ms card, independent of the fitted zoom.
+    await page.mouse.move(x + Math.max(4, Math.round(frame.width / 8)), y, { steps: 4 });
     await page.mouse.up();
     await expect
       .poll(async () => (await pending())?.offsetMs, { timeout: 5_000 })
       .toBeGreaterThan(20);
     const offset = (await pending())!.offsetMs;
+    expect(offset).toBeLessThanOrEqual(200);
     await app.close();
     app = await launch('p2-workspace-reopen', profile);
     ({ page, session, id } = await open(true));
