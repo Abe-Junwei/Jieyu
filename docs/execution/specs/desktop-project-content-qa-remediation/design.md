@@ -15,6 +15,8 @@ source_of_truth: desktop-project-content-qa-remediation-spec
 - 源对齐复用整稿偏移手势和现有确认摘要。每次计算前核验文件和边界，将边界限定在同步领域操作内，备份等待后再次校验。保留操作回执和备份豁免合同。
 - [Web Audio 规范](https://www.w3.org/TR/webaudio-1.0/#MediaElementAudioSourceNode) 规定媒体源节点会重定向声音。Signalsmith 1.3.2 的发布包约 232 KB，ESM 文件约 114 KB，使用 Blob 加载 Worklet。生产采用媒体元素原生保音高，实验单独核对 CSP 和可听回退。
 
+2026-12-10 Signalsmith 1.3.2 隔离探针。Electron 44.11.6 使用桌面 CSP，默认 Blob Worklet 返回 AbortError，实验性放行 Blob 的对照组可以初始化。沿用原 CSP 并指定同源模块也可初始化，330／660 Hz 合成输入经对应反向移调后均测得 439.45 Hz。初始化失败时实验直连保持 440 Hz 级输出。Worklet 报告实时输入处理延迟为 120 ms。该证据仅涵盖合成音、加载与直通，真实语料质量、短句循环、音画同步和正式包仍需验证。生产维持原生保音高。参照 [Signalsmith Web API](https://github.com/Signalsmith-Audio/signalsmith-stretch/blob/main/web/release/README.md)。
+
 ## 2. 架构选择
 
 - 文件权限和完整媒体时长落在 Electron 和桌面 DB 边界。页面装配透传待对齐状态。展示分类、附件标记和使用分组在读模型及 UI 计算。
