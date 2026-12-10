@@ -123,32 +123,38 @@
   border-color: transparent;
 }
 .dashboard-tabs {
-  display: flex;
-  gap: 24px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  background: var(--chrome-context-bg);
 }
 .dashboard-tabs button {
-  min-height: 32px;
-  padding: 4px 12px;
+  min-height: 28px;
+  padding: 4px 14px;
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
 }
-.dashboard-tabs span {
-  position: relative;
-  display: inline-block;
-}
-.dashboard-tabs button[aria-selected='true'] {
-  font-weight: 600;
+.dashboard-tab:hover:not(:disabled, [aria-selected='true']),
+.dashboard-tab:focus-visible:not(:disabled, [aria-selected='true']) {
   color: var(--text-primary);
 }
-.dashboard-tabs button[aria-selected='true'] span::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: -8px;
-  height: 2px;
-  background: var(--brand-solid);
+.dashboard-tabs button[aria-selected='true'] {
+  background: var(--surface-panel);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-color) 16%, transparent);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.dashboard-tab:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 1px;
+}
+.dashboard-tabs button:disabled {
+  opacity: 0.45;
 }
 .dashboard-toolbar {
   display: flex;
@@ -283,9 +289,10 @@
 .dashboard-grid[data-view='cards'] {
   grid-template-columns: repeat(
     auto-fill,
-    minmax(min(100%, calc(176px * var(--ui-font-scale, 1))), 1fr)
+    minmax(min(100%, calc(220px * var(--ui-font-scale, 1))), 1fr)
   );
-  gap: 12px;
+  grid-auto-rows: calc(136px * var(--ui-font-scale, 1));
+  gap: 16px;
   align-items: start;
 }
 .dashboard-grid > :is(.dashboard-item, .desktop-asset-item) {
@@ -295,11 +302,43 @@
   padding: 4px 12px;
 }
 .dashboard-grid[data-view='cards'] .dashboard-entry {
-  grid-template-columns: minmax(0, 1fr) 28px;
-  grid-template-areas: 'heading menu' 'info info' 'extra extra' 'date date';
+  position: relative;
+  height: calc(136px * var(--ui-font-scale, 1));
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'heading heading' 'info info' 'date extra';
   column-gap: 4px;
   align-items: start;
-  padding-block: 8px;
+  padding: 12px 14px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-color) 6%, transparent);
+}
+.dashboard-grid[data-view='cards'] .dashboard-item-heading {
+  padding-inline-end: 24px;
+}
+.dashboard-grid[data-view='cards'] .dashboard-entry > .dashboard-entry-menu {
+  position: absolute;
+  top: 11px;
+  inset-inline-end: 8px;
+  margin-top: 0;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  z-index: 2;
+}
+.dashboard-grid[data-view='cards'] .dashboard-entry:is(:hover, :focus-within) {
+  height: auto;
+  min-height: calc(136px * var(--ui-font-scale, 1));
+  overflow: visible;
+  z-index: 15;
+  border-color: color-mix(in srgb, var(--text-primary) 18%, var(--border-soft));
+  box-shadow: var(--shadow-popover);
 }
 .dashboard-grid[data-view='cards']
   .dashboard-entry
@@ -310,6 +349,35 @@
 }
 .dashboard-grid[data-view='cards'] .dashboard-entry-info {
   margin-top: 4px;
+}
+.dashboard-grid[data-view='cards'] :is(.dashboard-entry-date, .dashboard-entry-extra) {
+  align-self: end;
+}
+.dashboard-grid[data-view='cards'] .dashboard-item-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: calc(22px * var(--ui-font-scale, 1));
+}
+.dashboard-grid[data-view='cards']
+  .dashboard-entry:is(:hover, :focus-within)
+  .dashboard-item-title {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.dashboard-grid[data-view='cards'] :is(.dashboard-entry-info p, .dashboard-entry-date) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dashboard-grid[data-view='cards']
+  .dashboard-entry:is(:hover, :focus-within)
+  :is(.dashboard-entry-info p, .dashboard-entry-date) {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
 }
 .dashboard-item-heading {
   grid-area: heading;
@@ -323,6 +391,21 @@
 }
 .dashboard-item-heading > div {
   min-width: 0;
+}
+.dashboard-manuscript-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.dashboard-manuscript-title > span {
+  display: inline-flex;
+  flex: none;
+  margin-top: 3px;
+  color: var(--text-muted);
+}
+.dashboard-manuscript-title > span > svg {
+  width: 12px;
+  height: 12px;
 }
 .dashboard-item-kind {
   display: block;
@@ -373,9 +456,24 @@
 .dashboard-entry-date > span {
   white-space: nowrap;
 }
-.dashboard-entry-menu {
+.dashboard-entry:is(:hover, :focus-within) > .dashboard-entry-menu {
+  opacity: 1;
+  pointer-events: auto;
+}
+.dashboard-entry > .dashboard-entry-menu {
   grid-area: menu;
   margin-top: -3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+.dashboard-entry-menu {
+  border: 0;
+  background: transparent;
+}
+.app-shell-desktop-dashboard .dashboard-entry-menu {
+  --icon-btn-hover-background: var(--surface-canvas);
+  --icon-btn-hover-border-color: transparent;
 }
 .dashboard-entry-info,
 .dashboard-entry-date,
@@ -486,7 +584,6 @@
 }
 .dashboard-dialog:is(.panel-design-match) > .dialog-header {
   padding: 24px 24px 0;
-  border-bottom: 0;
 }
 .dashboard-dialog:is(.panel-design-match) > .dialog-header > .dashboard-dialog-title {
   font-size: calc(16px * var(--ui-font-scale, 1));

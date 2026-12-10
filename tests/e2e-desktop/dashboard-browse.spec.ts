@@ -70,13 +70,10 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     const metrics = await page.locator('.desktop-dashboard').evaluate((element) => {
       const cards = element.querySelector('.dashboard-items')!;
       const title = element.querySelector('h1')!;
-      const label = element.querySelector('.dashboard-tabs span')!;
       return {
         left: element.getBoundingClientRect().left,
         columns: getComputedStyle(cards).gridTemplateColumns.split(' ').length,
         title: getComputedStyle(title).fontSize,
-        underline: getComputedStyle(label, '::after').width,
-        label: label.getBoundingClientRect().width,
         overflow: document.documentElement.scrollWidth > innerWidth,
       };
     });
@@ -141,10 +138,8 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
       animations: 'disabled',
       path: '/tmp/jieyu-dashboard-runtime-list.png',
     });
-    const more = items
-      .filter({ hasText: 'Take' })
-      .getByRole('button', { name: /^Project actions/ });
-    await more.click();
+    await row.hover();
+    await row.getByRole('button', { name: /^Project actions/ }).click();
     const info = page.getByRole('menuitem', { name: 'Transcript details', exact: true });
     await info.hover();
     expect(await info.evaluate((el) => getComputedStyle(el).borderWidth)).toBe('0px');

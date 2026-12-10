@@ -420,10 +420,18 @@ it('1b7 prevents detached time-lock bypass and restores source with monotonic hi
     id: string;
   };
   // Detaching cannot bypass a recoverable-time lock. Its own history restores the known source.
+  const assetId = assetFor(f.sessionId, short.id);
+  const preview = f.call('manuscripts.attachMediaPreview', {
+    id: f.manuscript.id,
+    assetId,
+  }) as { baseline: string };
+  expect(preview).toMatchObject({ requiresAlignment: true, recoverableOutside: true });
   expect(() =>
-    f.call('manuscripts.attachMediaPreview', {
+    f.call('manuscripts.attachMedia', {
       id: f.manuscript.id,
-      assetId: assetFor(f.sessionId, short.id),
+      assetId,
+      baseline: preview.baseline,
+      operationId: 'blocked-detached-source',
     }),
   ).toThrow('locked');
   expect(f.current()).toMatchObject({ mediaId: null, lifecycleGeneration: initial });

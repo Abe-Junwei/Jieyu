@@ -16,7 +16,7 @@ async function createProject(page: Page, app: ElectronApplication, parent: strin
     const input = page.getByRole('combobox', { name, exact: true });
     await input.fill('eng');
     await page.getByRole('option', { name: 'English', exact: true }).click();
-    await input.press('Escape');
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   }
   await page.getByRole('button', { name: 'Create project', exact: true }).click();
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
@@ -28,6 +28,7 @@ async function addThenDelete(page: Page, title: string) {
   await page.getByRole('button', { name: 'Create transcript', exact: true }).click();
   await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
   await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('button', { name: title, exact: true }).hover();
   await page.getByRole('button', { name: `Project actions ${title}`, exact: true }).click();
   await page.getByRole('menuitem', { name: 'Move to recycle bin', exact: true }).click();
   await page
@@ -98,21 +99,11 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     await expect(page.getByRole('heading', { name: 'Center A', exact: true })).toBeVisible();
     const session = await activeSession(page);
     const aBytes = readFileSync(join(parent, 'Center A', 'project.sqlite'));
-    await page.getByRole('button', { name: 'Project actions Center B', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Remove from recent projects…', exact: true }).click();
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Remove recent record', exact: true })
-      .click();
-    await expect(
-      page
-        .locator('.dashboard-recent-section .dashboard-project-list')
-        .getByRole('button', { name: 'Center B', exact: true }),
-    ).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: 'Edit project Center A', exact: true }),
     ).toBeVisible();
     await page.screenshot({ path: info.outputPath('sidebar-edit-actions.png') });
+    // Keep B registered while inactive. Explicit removal unregisters it under ADR-0177.
     await page
       .locator('.dashboard-project-actions')
       .getByRole('button', { name: 'Recycle bin', exact: true })
@@ -122,6 +113,12 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     await expect(b).toContainText('Project: Center B');
     await expect(page.locator('.project-center-item')).toHaveCount(2);
     await page.screenshot({ path: info.outputPath('global-recycle-cards.png') });
+    await b.getByRole('button', { name: 'Restore…', exact: true }).focus();
+    await page.keyboard.press('Tab');
+    const purge = b.locator('.project-center-icon-action--danger');
+    await expect(purge).toBeFocused();
+    await expect(b.locator('.project-center-item-actions')).toHaveCSS('opacity', '1');
+    await expect(purge).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await expect(page.locator('.project-center-items')).toHaveAttribute('data-view', 'list');
     await b.getByRole('button', { name: 'Restore…', exact: true }).click();
@@ -202,6 +199,45 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     app = await launch('centers-copy-reopened', profile);
     page = await app.firstWindow();
     await expect(page.getByRole('heading', { name: 'Center B', exact: true })).toBeVisible();
+  } finally {
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('manual purge through the recycle bin survives restart', async () => {
+  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-purge-ui-')));
+  const parent = join(root, 'projects');
+  const profile = join(root, 'profile');
+  mkdirSync(parent);
+  let app = await launch('centers-purge', profile);
+  try {
+    let page = await app.firstWindow();
+    await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
+    await createProject(page, app, parent, 'Center A');
+    await addThenDelete(page, 'Deleted from A');
+    const openBin = async () => {
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
+      await page
+        .locator('.dashboard-project-actions')
+        .getByRole('button', { name: 'Recycle bin', exact: true })
+        .click();
+      await expect(page.getByRole('heading', { name: 'Recycle bin', exact: true })).toBeVisible();
+    };
+    await openBin();
+    const a = page.locator('.project-center-item').filter({ hasText: 'Deleted from A' });
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await a.getByRole('button', { name: 'Permanently purge', exact: true }).click();
+    const confirmation = page.getByRole('dialog', { name: 'Permanently purge', exact: true });
+    await expect(confirmation).toContainText('Deleted from A');
+    await confirmation.getByRole('button', { name: 'Permanently purge', exact: true }).click();
+    await expect(a).toHaveCount(0);
+    await app.close();
+    app = await launch('centers-purge-reopened', profile);
+    page = await app.firstWindow();
+    await openBin();
+    await expect(page.getByText('The recycle bin is empty', { exact: true })).toBeVisible();
   } finally {
     await app.close();
     rmSync(root, { recursive: true, force: true });

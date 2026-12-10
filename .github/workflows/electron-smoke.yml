@@ -97,3 +97,44 @@ jobs:
             test-results/**/*.png
             test-results/**/*-candidate.json
           if-no-files-found: ignore
+
+  windows-installer:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix user-guide
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make diffutils
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-ffmpeg
+      - name: Build bundled FFmpeg
+        shell: msys2 {0}
+        run: bash scripts/build-desktop-ffmpeg.sh
+      - name: Build, install and exercise the Windows package
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH: ${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin\ffmpeg.exe
+        run: ./scripts/test-windows-ffmpeg-installer.ps1
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: windows-installer-failures
+          path: test-results/
+          if-no-files-found: ignore

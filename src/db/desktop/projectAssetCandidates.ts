@@ -4,6 +4,7 @@ import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import { hashAssetFile, stageManagedAsset, type StagedAssetFile } from './projectAssetFiles';
+import { readAssetMediaContainer } from './projectAssetVideoFormat';
 import type { ProjectAssetRow } from './projectAssets';
 export interface AssetScope {
   sessionId: string;
@@ -52,6 +53,18 @@ const ASSET_MIME_BY_EXTENSION: Record<string, string> = {
   '.pdf': 'application/pdf',
   '.txt': 'text/plain',
 };
+const MEDIA_EXTENSION_BY_MIME: Record<string, string> = {};
+for (const [ext, mime] of Object.entries(ASSET_MIME_BY_EXTENSION)) {
+  if (
+    (mime.startsWith('audio/') || mime.startsWith('video/')) &&
+    !(mime in MEDIA_EXTENSION_BY_MIME)
+  )
+    MEDIA_EXTENSION_BY_MIME[mime] = ext;
+}
+export function extensionForMediaMime(mimeType: string): string {
+  if (mimeType === 'video/quicktime' || mimeType === 'video/3gpp') return '.mp4';
+  return MEDIA_EXTENSION_BY_MIME[mimeType] ?? '.bin';
+}
 function assetMime(filename: string): string {
   return (
     ASSET_MIME_BY_EXTENSION[path.extname(filename).toLowerCase()] ?? 'application/octet-stream'
@@ -112,10 +125,15 @@ export async function prepareAssetCandidate(
   try {
     if (!isCurrent()) throw new Error('asset session expired');
     const mimeType = assetMime(filename);
-    const mediaQualification =
-      mimeType.startsWith('audio/') || mimeType.startsWith('video/')
-        ? await probe(staged.readPath(), controller.signal)
-        : null;
+    let mediaQualification: DesktopMediaProbe | null = null;
+    if (mimeType.startsWith('audio/') || mimeType.startsWith('video/')) {
+      const file = staged.readPath();
+      const container = readAssetMediaContainer(file, mimeType);
+      mediaQualification =
+        container?.hasAudioTrack === false
+          ? { status: 'no-audio' }
+          : await probe(file, controller.signal);
+    }
     controller.signal.throwIfAborted();
     if (!isCurrent()) throw new Error('asset session expired');
     staged.verify();

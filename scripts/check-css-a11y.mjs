@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { generate, parse } from 'css-tree';
 
 const ROOT = process.cwd();
 const STYLES_DIR = path.join(ROOT, 'src', 'styles');
@@ -61,6 +62,17 @@ function writeBaselineFile({ focusVisibleMin, allowedBadFocusBlocks, allowedHove
   );
 }
 
+function hasGroupedFocusPeer(selectorText) {
+  if (!selectorText.includes(':focus')) return false;
+  const selectors = [...parse(selectorText, { context: 'selectorList' }).children].map(generate);
+  const hoverSelectors = selectors.filter((selector) => selector.includes(':hover'));
+  return hoverSelectors.length > 0 && hoverSelectors.every((selector) =>
+    [':focus-visible', ':focus-within', ':focus'].some((focus) =>
+      selectors.includes(selector.replaceAll(':hover', focus)),
+    ),
+  );
+}
+
 function main() {
   const cssFiles = walkFiles(STYLES_DIR, (p) => p.endsWith('.css'));
   let focusVisibleSelectors = 0;
@@ -102,7 +114,7 @@ function main() {
         || content.includes(`.${name}:focus`)
       ));
 
-      if (!hasFocusPeer) {
+      if (!hasFocusPeer && !hasGroupedFocusPeer(selectorText)) {
         hoverWithoutFocus.push(`${relPath} :: ${selectorText}`);
       }
     }

@@ -92,15 +92,23 @@ export function showDeletionReminder(
   return write();
 }
 
-export function purgeManuscript(db: SqliteDatabase, id: string): { id: string } {
+export function purgeManuscript(
+  db: SqliteDatabase,
+  id: string,
+  options?: { allowEarly: true; expectedGeneration: number },
+): { id: string } {
   const write = db.transaction(() => {
     const row = readCycle(db, 'manuscripts', id);
     if (row === undefined) throw new Error('manuscript is missing');
     if (row.deletedAt === null || row.retainUntil === null) throw new Error('manuscript is active');
-    if (row.reminderShownAt === null) throw new Error('reminder has not been shown');
-    const now = new Date().toISOString();
-    if (now < earliestPurgeAt(row.retainUntil, row.reminderShownAt)) {
-      throw new Error('manuscript is inside its retention window');
+    if (options?.allowEarly && row.generation !== options.expectedGeneration)
+      throw new Error('manuscript lifecycle changed');
+    if (options?.allowEarly !== true) {
+      if (row.reminderShownAt === null) throw new Error('reminder has not been shown');
+      const now = new Date().toISOString();
+      if (now < earliestPurgeAt(row.retainUntil, row.reminderShownAt)) {
+        throw new Error('manuscript is inside its retention window');
+      }
     }
     const running = db
       .prepare(`SELECT id FROM model_runs WHERE manuscript_id = ? AND status = 'running' LIMIT 1`)
@@ -118,6 +126,10 @@ export function purgeManuscript(db: SqliteDatabase, id: string): { id: string } 
 
 function removeOwnedRows(db: SqliteDatabase, manuscriptId: string): void {
   db.prepare('DELETE FROM manuscript_source_alignments WHERE manuscript_id = ?').run(manuscriptId);
+  db.prepare('DELETE FROM project_asset_links WHERE manuscript_id = ?').run(manuscriptId);
+  db.prepare(
+    'DELETE FROM layer_lane_locks WHERE layer_id IN (SELECT id FROM layers WHERE manuscript_id = ?)',
+  ).run(manuscriptId);
   const units = `SELECT units.id FROM units
     JOIN layers ON layers.id = units.layer_id
     WHERE layers.manuscript_id = ?`;
@@ -226,17 +238,27 @@ function readCycle(
   table: 'manuscripts' | 'media',
   id: string,
 ):
-  | { deletedAt: string | null; retainUntil: string | null; reminderShownAt: string | null }
+  | {
+      generation?: number;
+      deletedAt: string | null;
+      retainUntil: string | null;
+      reminderShownAt: string | null;
+    }
   | undefined {
   const sql =
     table === 'manuscripts'
       ? `SELECT deleted_at AS deletedAt, retain_until AS retainUntil,
-                reminder_shown_at AS reminderShownAt
+                reminder_shown_at AS reminderShownAt, lifecycle_generation AS generation
          FROM manuscripts WHERE id = ?`
       : `SELECT deleted_at AS deletedAt, retain_until AS retainUntil,
                 reminder_shown_at AS reminderShownAt
          FROM media WHERE id = ?`;
   return db.prepare(sql).get(id) as
-    | { deletedAt: string | null; retainUntil: string | null; reminderShownAt: string | null }
+    | {
+        generation?: number;
+        deletedAt: string | null;
+        retainUntil: string | null;
+        reminderShownAt: string | null;
+      }
     | undefined;
 }

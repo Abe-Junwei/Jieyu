@@ -6,7 +6,7 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, tf, useLocale } from '../i18n';
 import { assetDialogClasses } from './DesktopAssetPreview';
 import { DesktopAssetAssociationEditor } from './DesktopAssetAssociationEditor';
-import { assetTargetLabel } from './desktopAssetAssociationDisplay';
+import { assetTargetLabel, groupAssetUses } from './desktopAssetAssociationDisplay';
 import type { AssociationSource } from './desktopAssetAssociationDraft';
 import { useDesktopAssetUsesController } from './useDesktopAssetUsesController';
 export function DesktopAssetAssociations({
@@ -34,7 +34,14 @@ export function DesktopAssetAssociations({
     initialCreate ? { kind: 'create' } : null,
   );
   const data = model.uses.data;
-  const direct = data?.entries.filter((entry) => entry.origin === 'link') ?? [];
+  const groups = groupAssetUses(data?.entries ?? [], limit);
+  const groupLabels = {
+    recording: 'app.assets.origin.recording',
+    attachment: 'app.attachments.role',
+    segment: 'app.assets.group.segment',
+    source: 'app.assets.origin.source',
+    lexicon: 'app.assets.group.lexicon',
+  } as const;
   return (
     <>
       <ModalPanel
@@ -75,86 +82,96 @@ export function DesktopAssetAssociations({
         )}
         {data && (
           <>
-            <p>
-              {data.snapshot.asset.display_name}
-              {!readOnly &&
-                ` · ${tf(locale, 'app.assets.associationCount', { count: direct.length })}`}
+            <p className="dashboard-info-note" data-testid="asset-use-total">
+              {tf(locale, 'app.assets.usageTotal', { count: data.entries.length })}
             </p>
-            {readOnly && (
-              <p className="dashboard-info-note">{t(locale, 'app.attachments.permissions')}</p>
-            )}
             {data.entries.length === 0 && <p>{t(locale, 'app.assets.noUses')}</p>}
-            <ul className="desktop-asset-use-list">
-              {data.entries.slice(0, limit).map((entry) => (
-                <li key={`${entry.origin}/${entry.id}`}>
-                  <div className="desktop-asset-use-heading">
-                    <p className="dashboard-info-note">
-                      {t(
-                        locale,
-                        entry.origin === 'link' && entry.location
-                          ? entry.location.target.kind === 'manuscript'
-                            ? 'app.attachments.role'
-                            : `app.assets.target.${entry.location.target.kind}`
-                          : `app.assets.origin.${entry.origin}`,
-                      )}
-                    </p>
-                    {!readOnly && entry.location?.available ? (
-                      <button
-                        className="dashboard-item-title"
-                        onClick={() => void model.open(entry)}
-                      >
-                        {assetTargetLabel(entry.location, locale)}
-                      </button>
-                    ) : (
-                      <p>
-                        {entry.location
-                          ? assetTargetLabel(entry.location, locale)
-                          : entry.sourceLabel}
-                        {entry.location &&
-                          !entry.location.available &&
-                          ` · ${t(locale, 'app.assets.targetUnavailable')}`}
-                      </p>
-                    )}
-                  </div>
-                  {readOnly && entry.location?.available && (
-                    <PanelButton variant="ghost" onClick={() => void model.open(entry)}>
-                      {t(
-                        locale,
-                        entry.origin === 'link' && entry.location.target.kind === 'manuscript'
-                          ? 'app.attachments.view'
-                          : entry.location.target.kind === 'manuscript'
-                            ? 'app.attachments.openManuscript'
-                            : 'app.dashboard.open',
-                      )}
-                    </PanelButton>
-                  )}
-                  {!readOnly && managing && entry.link?.purpose_note && (
-                    <p>{entry.link.purpose_note}</p>
-                  )}
-                  {!readOnly && managing && entry.link?.additional_restriction && (
-                    <p>
-                      {t(locale, 'app.assets.additionalRestriction')} ·{' '}
-                      {entry.link.additional_restriction}
-                    </p>
-                  )}
-                  {!readOnly && managing && entry.link && (
-                    <div className="desktop-asset-pagination">
-                      <PanelButton
-                        disabled={!entry.location?.available}
-                        onClick={() => setEditor({ kind: 'edit', linkId: entry.link!.id })}
-                      >
-                        {t(locale, 'app.assets.editAssociation')}
-                      </PanelButton>
-                      <PanelButton
-                        onClick={() => setEditor({ kind: 'unlink', linkId: entry.link!.id })}
-                      >
-                        {t(locale, 'app.assets.unlink')}
-                      </PanelButton>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+            {groups.map(({ key, total, entries }) => (
+              <section key={key} className="desktop-asset-use-group">
+                <h3 className="dashboard-info-note">
+                  {t(locale, groupLabels[key])} · {total}
+                </h3>
+                {entries.length > 0 && (
+                  <ul className="desktop-asset-use-list">
+                    {entries.map((entry) => (
+                      <li key={`${entry.origin}/${entry.id}`}>
+                        <div className="desktop-asset-use-heading">
+                          {!readOnly && entry.location?.available ? (
+                            <button
+                              className="dashboard-item-title"
+                              onClick={() => void model.open(entry)}
+                            >
+                              {assetTargetLabel(entry.location, locale)}
+                            </button>
+                          ) : (
+                            <p>
+                              {entry.location
+                                ? assetTargetLabel(entry.location, locale)
+                                : entry.sourceLabel}
+                              {entry.location &&
+                                !entry.location.available &&
+                                ` · ${t(locale, 'app.assets.targetUnavailable')}`}
+                            </p>
+                          )}
+                        </div>
+                        {(entry.origin === 'unitAudio' || entry.origin === 'unitText') && (
+                          <p className="dashboard-info-note">
+                            {t(locale, `app.assets.origin.${entry.origin}`)}
+                          </p>
+                        )}
+                        {entry.origin === 'recording' &&
+                          entry.sourceLabel === 'pending-original' && (
+                            <p className="dashboard-info-note">
+                              {t(locale, 'app.assets.pendingOriginal')}
+                            </p>
+                          )}
+                        {entry.origin === 'recording' && entry.sourceLabel === 'pending-target' && (
+                          <p className="dashboard-info-note">
+                            {t(locale, 'app.assets.pendingTarget')}
+                          </p>
+                        )}
+                        {readOnly && entry.location?.available && (
+                          <PanelButton variant="ghost" onClick={() => void model.open(entry)}>
+                            {t(
+                              locale,
+                              entry.origin === 'link' && entry.location.target.kind === 'manuscript'
+                                ? 'app.attachments.view'
+                                : entry.location.target.kind === 'manuscript'
+                                  ? 'app.attachments.openManuscript'
+                                  : 'app.dashboard.open',
+                            )}
+                          </PanelButton>
+                        )}
+                        {!readOnly && managing && entry.link?.purpose_note && (
+                          <p>{entry.link.purpose_note}</p>
+                        )}
+                        {!readOnly && managing && entry.link?.additional_restriction && (
+                          <p>
+                            {t(locale, 'app.assets.additionalRestriction')} ·{' '}
+                            {entry.link.additional_restriction}
+                          </p>
+                        )}
+                        {!readOnly && managing && entry.link && (
+                          <div className="desktop-asset-pagination">
+                            <PanelButton
+                              disabled={!entry.location?.available}
+                              onClick={() => setEditor({ kind: 'edit', linkId: entry.link!.id })}
+                            >
+                              {t(locale, 'app.assets.editAssociation')}
+                            </PanelButton>
+                            <PanelButton
+                              onClick={() => setEditor({ kind: 'unlink', linkId: entry.link!.id })}
+                            >
+                              {t(locale, 'app.assets.unlink')}
+                            </PanelButton>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
             {data.entries.length > limit && (
               <PanelButton onClick={() => setLimit(limit + 100)}>
                 {t(locale, 'app.assets.showMore')}
@@ -164,9 +181,6 @@ export function DesktopAssetAssociations({
               <p className="dashboard-info-note">
                 {tf(locale, 'app.assets.sharedProtection', { count: data.protection.otherAssets })}
               </p>
-            )}
-            {data.protection.held && (
-              <p className="dashboard-info-note">{t(locale, 'app.assets.heldProtection')}</p>
             )}
           </>
         )}

@@ -46,10 +46,9 @@ export function DesktopProjectCenterPage({
           {t(locale, 'app.center.back')}
         </PanelButton>
       </header>
-      <p className="project-center-scope">{t(locale, 'app.center.scope')}</p>
-      <p className="project-center-hint">
-        {t(locale, tool === 'recycle' ? 'app.center.recycleHint' : 'app.center.backupHint')}
-      </p>
+      {tool === 'backups' && (
+        <p className="project-center-hint">{t(locale, 'app.center.backupHint')}</p>
+      )}
       <div className="project-center-toolbar">
         <label className="project-center-filter">
           <span>{t(locale, 'app.center.columnProject')}</span>
@@ -62,11 +61,7 @@ export function DesktopProjectCenterPage({
             <option value="">{t(locale, 'app.center.all')}</option>
             {model.projects.map((p) => (
               <option key={p.key} value={p.key} title={p.location}>
-                {dashboardTitle(p.title, locale)} ·{' '}
-                {projectPathLabel(
-                  p.location,
-                  model.projects.map((row) => row.location),
-                )}
+                {dashboardTitle(p.title, locale)}
               </option>
             ))}
           </select>
@@ -149,7 +144,8 @@ export function DesktopProjectCenterPage({
             view={model.view}
             busy={model.busy}
             backups={tool === 'backups'}
-            onRestore={model.setConfirm}
+            onRestore={(value) => model.setConfirm({ ...value, mode: 'restore' })}
+            onPurge={(value) => model.setConfirm({ ...value, mode: 'purge' })}
           />
           {unavailable.map((project) => (
             <div key={project.key} className="project-center-unavailable" role="status">

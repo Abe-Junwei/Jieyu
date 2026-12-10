@@ -22,6 +22,8 @@ import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { exportDesktopJym, importDesktopJym } from './projectExchange';
 import { openProject } from './openProject';
 import { createDesktopClient } from './client';
+import { getProjectIdentity } from './projectIdentity';
+import { readProjectCenter, restoreProjectCenterItem } from './projectCenterAccess';
 const roots: string[] = [];
 const start = '2026-01-01T00:00:00.000Z';
 const day = (n: number) => new Date(Date.parse(start) + n * 86400000).toISOString();
@@ -525,4 +527,26 @@ it('locates source and oral consumers on their actual text layer while target se
   expect(targets.entries.find((entry) => entry.target.id === unit.id)?.label).toEqual({
     und: 'Host text',
   });
+});
+it('lists a deleted asset in the project recycle bin and restores it', async () => {
+  const f = await fixture();
+  f.call('assets.delete', f.input());
+  const identity = getProjectIdentity(f.db)!;
+  const entry = {
+    projectId: identity.id,
+    absolutePath: f.folder,
+    displayTitle: identity.title,
+    lastOpenedAt: start,
+  };
+  expect(readProjectCenter(entry).deleted).toContainEqual(
+    expect.objectContaining({
+      id: f.saved.asset.id,
+      kind: 'asset',
+      title: { und: 'Original' },
+      retainUntil: day(30),
+    }),
+  );
+  expect(restoreProjectCenterItem(entry, 'asset', f.saved.asset.id)).toBe(f.sessionId);
+  expect(f.get().asset.deleted_at).toBeNull();
+  expect(readProjectCenter(entry).deleted.some((item) => item.id === f.saved.asset.id)).toBe(false);
 });

@@ -392,9 +392,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           .locator('.desktop-asset-item')
           .filter({ has: page.getByRole('button', { name: 'Synthetic document', exact: true }) });
       const menu = async (name: RegExp) => {
-        await documentCard()
-          .getByRole('button', { name: /^(Asset actions:|资料操作：)/ })
-          .click();
+        await dismissNotices();
+        await page.mouse.move(0, 0);
+        const actions = documentCard().getByRole('button', { name: /^(Asset actions:|资料操作：)/ });
+        await expect(actions).toHaveCSS('opacity', '1');
+        await actions.click();
         await page.getByRole('menuitem', { name }).click();
       };
       await menu(/^(Move to deleted|移入已删除)$/);
@@ -408,18 +410,21 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await deletion.getByRole('button', { name: /^(Move to deleted|移入已删除)$/ }).click();
       await expect(deletion).toHaveCount(0);
       await expect(documentCard()).toHaveCount(0);
-      await page.getByRole('button', { name: /^(Deleted assets|已删除资料)$/ }).click();
-      await expect(
-        page.getByRole('heading', { name: /^(Deleted assets|已删除资料)$/ }),
-      ).toBeVisible();
-      await expect(page.getByRole('button', { name: /^(Import asset|导入资料)$/ })).toHaveCount(0);
-      await expect(documentCard()).toBeVisible();
-      await menu(/^(Restore asset|恢复资料)$/);
-      const restore = page.getByRole('dialog', { name: /^(Restore asset|恢复资料)$/ });
-      await restore.getByRole('button', { name: /^(Restore asset|恢复资料)$/ }).click();
-      await expect(restore).toHaveCount(0);
-      await expect(documentCard()).toHaveCount(0);
-      await page.getByRole('button', { name: /^(Back to active assets|返回现有资料)$/ }).click();
+      const paneToggle = page.locator('.app-left-rail-pane-toggle');
+      if ((await paneToggle.getAttribute('aria-expanded')) === 'false') await paneToggle.click();
+      await page
+        .locator('.dashboard-project-actions')
+        .getByRole('button', { name: /^(Recycle bin|回收站)$/, exact: true })
+        .click();
+      const restoreLabel = /^(Restore…|恢复…)$/;
+      const deletedDocument = page
+        .locator('.project-center-item')
+        .filter({ hasText: 'Synthetic document' });
+      await deletedDocument.hover();
+      await deletedDocument.getByRole('button', { name: restoreLabel }).click();
+      await page.getByRole('dialog').getByRole('button', { name: restoreLabel }).click();
+      await page.getByRole('button', { name: /^(Back to home|返回首页)$/ }).click();
+      await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
       await expect(documentCard()).toBeVisible();
       expect(
         (
@@ -433,3 +438,82 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+test('project assets filters and plays an imported silent video after reopening', async () => {
+  test.skip(
+    process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+    'requires the project home harness',
+  );
+  const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+  if (!seed) throw new Error('project seed missing');
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-video-preview-'));
+  const folder = join(root, 'project');
+  const profile = join(root, 'profile');
+  const source = join(root, 'Silent field clip.webm');
+  cpSync(seed, folder, { recursive: true });
+  rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
+  // Two seconds of generated VP8 frames, 64 × 36, with no audio track.
+  writeFileSync(
+    source,
+    Buffer.from(
+      'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALjEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEyTbuMU6uEHFO7a1OsggLN7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDJXQYxMYXZmNjMuMS4xMDJEiYhAn0AAAAAAABZUrmvXrgEAAAAAAABO14EBc8WIJI0JzkZ2rWWcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QL68IA4JCwgUC6gSSagQJVsIRVuYEBVe6BAOwBAAAAAAAAAgAAElTDZ/pzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYzLjEuMTAyc3PVY8CLY8WIJI0JzkZ2rWVnyKBFo4dFTkNPREVSRIeTTGF2YzYzLjEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnVBFueBAKO6gQAAgNACAJ0BKkAAJAAARwiFhYiFhIgCAgJ08ma4vPMx5vpA/v6UgH/v2l//ftL/+/aX+vawwmB2AKOWgQDIANEBAAcQ7AAYABhYL/QACIwAAKOWgQGQANEBAAcQ7AAYABhYL/QACIwAAKOWgQJYANEBAAcQ7AAYABhYL/QACIwAAKOWgQMgANEBAAcQ7AAYABhYL/QACIwAAKOWgQPoANEBAAcQ7AAYABhYL/QACIwAAKOWgQSwANEBAAcQ7AAYABhYL/QACIwAAKOVgQV4ALEBAAcQEBRgAGFgv9AAIjAAo5aBBkAA0QEABxDsABgAGFgv9AAIjAAAo5aBBwgA0QEABxDsABgAGFgv9AAIjAAAHFO7a5G7j7OBALeK94EB8YIBsfCBAw==',
+      'base64',
+    ),
+  );
+  let app = await launch('video-preview', profile);
+  async function open() {
+    const page = await app.firstWindow();
+    await stubFolderDialog(app, folder);
+    await rememberChosenSession(app);
+    await page.getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
+    await chosenSessionId(app);
+    await page.getByRole('tab', { name: 'Project materials', exact: true }).click();
+    return page;
+  }
+  try {
+    const page = await open();
+    await stubFolderDialog(app, source);
+    await page.getByRole('button', { name: 'Import asset', exact: true }).click();
+    const importer = page.getByRole('dialog', { name: 'Import project asset' });
+    await importer.getByRole('button', { name: 'Import asset', exact: true }).click();
+    await expect(importer).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Silent field clip.webm', exact: true }),
+    ).toBeVisible();
+    await app.close();
+    app = await launch('video-preview-reopen', profile);
+    const reopened = await app.firstWindow();
+    await reopened.getByRole('tab', { name: 'Project materials', exact: true }).click();
+    const filter = reopened.getByRole('combobox', { name: 'Asset type' });
+    await filter.selectOption('video');
+    await expect(reopened.locator('.desktop-asset-item')).toHaveCount(1);
+    await reopened.getByRole('button', { name: 'Silent field clip.webm', exact: true }).click();
+    const dialog = reopened.getByRole('dialog', { name: 'Video preview' });
+    const video = dialog.locator('video');
+    await expect(dialog.getByText(/0:02.*64 × 36/)).toBeVisible();
+    await expect(dialog.locator('.dialog-header')).toHaveCSS('border-bottom-width', '0px');
+    await expect(dialog.locator('.dialog-footer')).toHaveCSS('border-top-width', '1px');
+    await expect(
+      dialog.getByRole('button', { name: 'Create manuscript from this asset…' }),
+    ).toHaveCount(0);
+    await video.evaluate((element: HTMLVideoElement) => {
+      element.muted = true;
+      return element.play();
+    });
+    await expect
+      .poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime))
+      .toBeGreaterThan(0);
+    await reopened.screenshot({
+      path: test.info().outputPath('silent-video-preview.png'),
+      animations: 'disabled',
+    });
+    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await filter.selectOption('audio');
+    await expect(
+      reopened.getByRole('button', { name: 'Silent field clip.webm', exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

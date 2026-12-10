@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { callDesktopFixture } from '../../test/desktopLayerFixture';
+import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { openProject } from './openProject';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { DESKTOP_PROJECT_USER_VERSION } from './schema';
@@ -126,6 +127,43 @@ function setupDeletableAlignment() {
 }
 
 describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
+  it('keeps the verified media tail when stored duration is shorter and reads it back after reopen', async () => {
+    const f = setupDeletableAlignment();
+    expect(f.preview.backupRequired).toBe(true);
+    const input = {
+      manuscriptId: f.manuscript.id,
+      alignmentId: f.align.id,
+      expectedRevision: 0,
+    };
+    const probeMediaDuration = async () => 17;
+    const preview = (await callDesktopSessionWithVerifiedFiles(
+      f.sessionId,
+      'manuscripts.previewSourceAlignmentCompletion',
+      input,
+      undefined,
+      undefined,
+      () => true,
+      probeMediaDuration,
+    )) as SourceAlignmentPreview;
+    expect(preview).toMatchObject({ durationMs: 17_000, backupRequired: false });
+    await expect(
+      completeSourceAlignmentWithBackup({
+        ...input,
+        sessionId: f.sessionId,
+        backupDir: f.backupDir,
+        operationId: 'keep-media-tail',
+        confirmedDigest: preview.previewDigest,
+        probeMediaDuration,
+      }),
+    ).resolves.toMatchObject({ status: 'completed' });
+    resetDesktopSessions();
+    const reopened = openDesktopSession(f.folder, [f.folder]);
+    expect(call(reopened.sessionId, 'units.list', { layerId: f.layer.id })).toMatchObject([
+      { id: f.kept.id, startMs: 1_000, endMs: 5_000 },
+      { id: f.removed.id, startMs: 12_000, endMs: 16_000 },
+    ]);
+  });
+
   it('creates verified backup, commits with verified receipt, and reuses receipt on unknown-outcome retry', async () => {
     const f = setupDeletableAlignment();
     expect(f.preview.backupRequired).toBe(true);
@@ -225,7 +263,7 @@ describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
 
   it('rejects completion with backup while the feature flag is off, before any backup is made', async () => {
     const f = setupDeletableAlignment();
-    vi.stubEnv(FLAG, undefined);
+    vi.stubEnv(FLAG, 'false');
     await expect(
       completeSourceAlignmentWithBackup({
         sessionId: f.sessionId,

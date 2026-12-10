@@ -295,7 +295,12 @@ export function registerRecentProjectsHost(
     if (typeof projectId !== 'string' || !projectId || typeof absolutePath !== 'string') {
       throw new Error('invalid recent project');
     }
-    return guarded(() => store.remove(projectId, absolutePath));
+    // Explicit removal also unregisters (ADR-0177); recent-cap eviction keeps registration.
+    // Registry goes first so a failed recent write is re-seeded instead of leaving an orphan.
+    return guarded(async () => {
+      await store.registry().remove(projectId, absolutePath);
+      return store.remove(projectId, absolutePath);
+    });
   });
   return <T extends { sessionId: string }>(opened: T) => rememberOpenedProject(store, opened);
 }

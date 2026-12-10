@@ -32,6 +32,7 @@ const data: ProjectOverview = {
       id: 'a',
       title: { und: 'Alpha', en: 'Alternate title' },
       kind: 'text',
+      hasAttachments: true,
       createdAt: '2026-01-01',
       lastActivityAt: null,
       metadataRevision: null,
@@ -43,6 +44,7 @@ const data: ProjectOverview = {
       id: 'b',
       title: { und: 'Beta' },
       kind: 'recording-transcription',
+      hasAttachments: false,
       createdAt: '2026-01-02',
       lastActivityAt: null,
       metadataRevision: null,
@@ -139,6 +141,13 @@ it('searches every title, preserves IME composition, clears with Escape and keep
   expect(screen.getByText('Beta')).toBeTruthy();
   expect(screen.getByText('2 transcripts · 1 recordings', { exact: false })).toBeTruthy();
 });
+it('displays the same attachment marker in grid and list views', async () => {
+  show();
+  await screen.findByRole('img', { name: 'Has attachments' });
+  fireEvent.click(screen.getByRole('button', { name: 'List' }));
+  expect(screen.getAllByRole('img', { name: 'Has attachments' })).toHaveLength(1);
+});
+
 it('keeps a newer user view choice when a delayed preference read returns', async () => {
   let finish!: (value: { view: 'cards'; available: boolean }) => void;
   show({

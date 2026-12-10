@@ -78,11 +78,12 @@ export interface TimelineAnnotationItemProps {
   hasTrailingTools?: boolean;
   saveStatus?: TimelineDraftSaveStatus;
   onRetrySave?: () => void;
+  onAlignmentPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
   onClick: (e: MouseEvent) => void;
   onContextMenu: (e: MouseEvent) => void;
   onDoubleClick: () => void;
-  onResizeStartPointerDown: (e: PointerEvent<HTMLSpanElement>) => void;
-  onResizeEndPointerDown: (e: PointerEvent<HTMLSpanElement>) => void;
+  onResizeStartPointerDown?: ((e: PointerEvent<HTMLSpanElement>) => void) | undefined;
+  onResizeEndPointerDown?: ((e: PointerEvent<HTMLSpanElement>) => void) | undefined;
   /** Untimed chips keep a display width and do not expose edge handles. */
   resizable?: boolean;
   /** 平移语段时间范围（与波形上拖动区域一致）| Move segment time range, like waveform region drag */
@@ -141,6 +142,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   hasTrailingTools,
   saveStatus,
   onRetrySave,
+  onAlignmentPointerDown,
   onClick,
   onContextMenu,
   onDoubleClick,
@@ -225,6 +227,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         data-overlap-back={overlapCycleIndicator && frameStyle?.zIndex === 1 ? 'true' : undefined}
         className={[
           'timeline-annotation',
+          onAlignmentPointerDown ? 'timeline-annotation-align-source' : '',
           onOpenForm ? 'timeline-annotation-can-mark-forms' : '',
           isSelected ? 'timeline-annotation-selected' : '',
           isLayerCurrent ? 'timeline-annotation-layer-current' : '',
@@ -254,6 +257,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         role={speakerName ? 'group' : undefined}
         aria-label={speakerName ? `${speakerName}\n${draft || title}` : undefined}
         {...(unitId === undefined ? {} : { 'data-unit-id': unitId, tabIndex: -1 })}
+        onPointerDown={onAlignmentPointerDown}
         onClick={(event) => {
           if (!onOpenForm || !readCardFormSelection(event.target, event.currentTarget))
             onClick(event);
@@ -276,7 +280,13 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           onContextMenu(event);
         }}
         title={
-          collapsed || overflowing ? undefined : speakerName ? `${speakerName}\n${title}` : title
+          onAlignmentPointerDown
+            ? t(locale, 'app.desktopTranscription.sourceAlignment.dragBody')
+            : collapsed || overflowing
+              ? undefined
+              : speakerName
+                ? `${speakerName}\n${title}`
+                : title
         }
         onDoubleClick={onDoubleClick}
       >
@@ -287,13 +297,13 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             onPointerDown={onBodyMovePointerDown}
           />
         ) : null}
-        {resizable ? (
+        {resizable && onResizeStartPointerDown ? (
           <span
             className="timeline-annotation-resize-handle timeline-annotation-resize-handle-start"
             onPointerDown={onResizeStartPointerDown}
           />
         ) : null}
-        {resizable ? (
+        {resizable && onResizeEndPointerDown ? (
           <span
             className="timeline-annotation-resize-handle timeline-annotation-resize-handle-end"
             onPointerDown={onResizeEndPointerDown}

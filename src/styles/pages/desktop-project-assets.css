@@ -1,3 +1,24 @@
+.desktop-asset-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-weight: 600;
+  line-height: calc(20px * var(--ui-font-scale, 1));
+}
+.desktop-asset-group-title span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.desktop-asset-item .dashboard-item-heading > div {
+  flex: 1 1 auto;
+}
+.desktop-asset-item[data-asset-id] > .dashboard-entry-menu {
+  opacity: 1;
+  pointer-events: auto;
+}
 .desktop-asset-items,
 .desktop-asset-columns {
   --dashboard-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 0.76fr) minmax(0, 0.78fr) 28px;
@@ -5,6 +26,14 @@
 .desktop-asset-dialog:is(.panel-design-match) .creation-dialog-body {
   gap: 12px;
   overflow-wrap: anywhere;
+}
+.desktop-asset-dialog [role='alert'] {
+  padding: 8px 12px;
+  border: 1px solid var(--state-danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--state-danger-bg);
+  color: var(--state-danger-text);
+  font-weight: 600;
 }
 .desktop-asset-image {
   display: block;
@@ -14,6 +43,10 @@
   height: auto;
   align-self: flex-start;
   object-fit: contain;
+}
+.desktop-asset-video {
+  width: 100%;
+  max-height: 45vh;
 }
 .desktop-asset-audio {
   width: 100%;
@@ -30,6 +63,16 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
+}
+.desktop-asset-use-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.desktop-asset-use-group > h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
 }
 .desktop-asset-use-list {
   display: flex;

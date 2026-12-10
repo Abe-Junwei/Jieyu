@@ -26,7 +26,9 @@ export async function launch(
   }
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.JIEYU_SQLITE_STORAGE_PORT;
-  env.JIEYU_DESKTOP_FFMPEG_PATH ??= env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ?? '';
+  if (env.JIEYU_DESKTOP_TEST_FFMPEG_PATH !== undefined) {
+    env.JIEYU_DESKTOP_FFMPEG_PATH ??= env.JIEYU_DESKTOP_TEST_FFMPEG_PATH;
+  }
   if (extraEnv !== undefined) Object.assign(env, extraEnv);
   env.JIEYU_DESKTOP_HIDE_WINDOW =
     process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1');
@@ -54,6 +56,16 @@ export async function launch(
     });
   }
   return app;
+}
+
+export async function restoreStartupSession(page: Page): Promise<string> {
+  const restored = await page.evaluate(() =>
+    (window as unknown as FlowWindow).jieyuDesktop.restoreStartupProject(),
+  );
+  if (!('sessionId' in restored) || !restored.sessionId) {
+    throw new Error('No project restored');
+  }
+  return restored.sessionId;
 }
 
 export function desktopCall<T>(
@@ -282,20 +294,14 @@ export async function openLayerHeaderMenu(page: Page, name?: RegExp) {
 
 /** Drive the real shared import/form/picker flow, including its separate confirmation. */
 export async function importManuscriptMedia(page: Page): Promise<void> {
-  await page
-    .getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ })
-    .getByRole('button', { name: /^(Choose transcription media|选择转写媒体)$/ })
-    .click();
-  await page
-    .getByRole('dialog', { name: /^(Choose transcription media|选择转写媒体)$/ })
-    .getByRole('button', { name: /^(Import asset|导入资料)$/ })
-    .click();
+  const transcript = page.getByRole('dialog', { name: /^(New transcript|新建转写稿)$/ });
+  await transcript.getByRole('radio', { name: /^(Import recording|从本机导入)$/ }).check();
+  await transcript.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
   await page
     .getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ })
     .getByRole('button', { name: /^(Import asset|导入资料)$/ })
     .click();
-  await page
-    .getByRole('dialog', { name: /^(Choose transcription media|选择转写媒体)$/ })
-    .getByRole('button', { name: /^(Use selected media|使用所选媒体)$/ })
-    .click();
+  await expect(
+    transcript.getByText(/^(Available for transcription|可用于转写)$/),
+  ).toBeVisible();
 }

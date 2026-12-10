@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopSession, callDesktopSessionWithVerifiedFiles } from './desktopCall';
+import { requalifyUnavailableAssets } from './projectAssetImport';
 import {
   desktopSessionEpoch,
   openDesktopSession,
@@ -27,12 +28,12 @@ afterEach(() => {
   resetDesktopSessions();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-function fixture() {
+function fixture(filename = 'clip.mp4') {
   const root = folder();
   const { sessionId } = openDesktopSession(root, [root]);
   const db = () => requireDesktopSession(sessionId).db;
   declareFixtureRoles(db());
-  const source = join(root, 'clip.mp4');
+  const source = join(root, filename);
   writeFileSync(source, 'synthetic media bytes');
   const scope = () => ({ sessionId, epoch: desktopSessionEpoch(), ownerId: 0, folder: root });
   const call = <T = unknown>(method: string, input: unknown = {}) =>
@@ -95,6 +96,25 @@ it('persists shared media identity, independent assets and qualification through
     }
   }
 });
+it('stores a qualified QuickTime asset in the existing managed media format and preserves its filename and bytes', async () => {
+  const f = fixture('clip.mov');
+  const asset = f.call<AssetSnapshot>(
+    'assets.import',
+    f.input(await f.prepare({ status: 'ready', durationSec: 2 })),
+  );
+  f.call('reopen');
+  const file = f
+    .db()
+    .prepare('SELECT relpath, filename FROM media WHERE id=?')
+    .get(asset.asset.media_id) as {
+    relpath: string;
+    filename: string;
+  };
+  expect(file.filename).toBe('clip.mov');
+  expect(file.relpath).toMatch(/^media\/[a-f0-9]{64}\.mp4$/);
+  expect(readFileSync(join(f.root, file.relpath))).toEqual(readFileSync(f.source));
+});
+
 it.each(['no-audio', 'unsupported-or-damaged', 'unknown-duration', 'unavailable'] as const)(
   'keeps %s as an attachment with a durable reason',
   async (status) => {
@@ -109,6 +129,89 @@ it.each(['no-audio', 'unsupported-or-damaged', 'unknown-duration', 'unavailable'
     expect(f.db().prepare('SELECT count(*) AS n FROM media').get()).toEqual({ n: 0 });
   },
 );
+it('promotes an unavailable recording on the next catalog read and leaves a missing file unavailable', async () => {
+  const f = fixture();
+  const saved = f.call<AssetSnapshot>(
+    'assets.import',
+    f.input(await f.prepare({ status: 'unavailable' })),
+  );
+  writeFileSync(f.source, 'a different recording');
+  const missing = f.call<AssetSnapshot>(
+    'assets.import',
+    f.input(await f.prepare({ status: 'unavailable' })),
+  );
+  const gone = f
+    .db()
+    .prepare('SELECT relpath FROM attachment_files WHERE id=?')
+    .get(missing.asset.file_id) as {
+    relpath: string;
+  };
+  rmSync(join(f.root, gone.relpath));
+  let probes = 0;
+  const catalog = await callDesktopSessionWithVerifiedFiles(
+    f.sessionId,
+    'assets.catalog',
+    {},
+    undefined,
+    0,
+    () => true,
+    undefined,
+    async () => {
+      probes += 1;
+      return { status: 'ready', durationSec: 2.5 };
+    },
+  );
+  expect(probes).toBe(1);
+  const ready = (catalog as { asset: AssetSnapshot['asset'] }[]).find(
+    (item) => item.asset.id === saved.asset.id,
+  )?.asset;
+  expect(ready).toMatchObject({
+    media_qualification_status: 'ready',
+    file_id: null,
+    media_id: expect.any(String),
+  });
+  expect(f.db().prepare('SELECT duration FROM media WHERE id=?').get(ready?.media_id)).toEqual({
+    duration: 2.5,
+  });
+  expect(
+    f.call<AssetSnapshot>('assets.get', { assetId: missing.asset.id }).asset
+      .media_qualification_status,
+  ).toBe('unavailable');
+  f.call('reopen');
+  expect(f.call<AssetSnapshot>('assets.get', { assetId: saved.asset.id }).asset).toMatchObject({
+    media_id: ready?.media_id,
+    media_qualification_status: 'ready',
+  });
+  await requalifyUnavailableAssets(f.db(), f.root, async () => ({ status: 'no-audio' }));
+  expect(
+    f.call<AssetSnapshot>('assets.get', { assetId: missing.asset.id }).asset
+      .media_qualification_status,
+  ).toBe('unavailable');
+});
+
+it('does not re-probe a file already marked unsupported-or-damaged on subsequent reads', async () => {
+  const f = fixture();
+  const saved = f.call<AssetSnapshot>(
+    'assets.import',
+    f.input(await f.prepare({ status: 'unavailable' })),
+  );
+  f.db()
+    .prepare(
+      `UPDATE project_assets SET media_qualification_status='unsupported-or-damaged' WHERE id=?`,
+    )
+    .run(saved.asset.id);
+  let probes = 0;
+  await requalifyUnavailableAssets(f.db(), f.root, async () => {
+    probes += 1;
+    return { status: 'ready', durationSec: 10 };
+  });
+  expect(probes).toBe(0);
+  expect(f.call<AssetSnapshot>('assets.get', { assetId: saved.asset.id }).asset).toMatchObject({
+    media_qualification_status: 'unsupported-or-damaged',
+    media_id: null,
+  });
+});
+
 it('rolls qualification, media, asset and history back when the receipt fails, and permits a fresh retry', async () => {
   const f = fixture();
   const input = f.input(await f.prepare({ status: 'ready', durationSec: 1 }));
@@ -173,4 +276,53 @@ it('promotes an explicitly reused attachment after a successful retry and replay
     media_id: saved.asset.media_id,
     media_qualification_status: 'ready',
   });
+});
+
+it('retires a promoted attachment only after its last reference and history hold disappear', async () => {
+  const f = fixture();
+  const save = async () =>
+    f.call<AssetSnapshot>('assets.import', f.input(await f.prepare({ status: 'unavailable' })));
+  const a = await save(),
+    b = await save();
+  const state = () =>
+    f.db().prepare('SELECT state FROM attachment_files WHERE id=?').get(a.asset.file_id);
+  const promote = (id: string) =>
+    requalifyUnavailableAssets(
+      f.db(),
+      f.root,
+      async () => ({ status: 'ready', durationSec: 2 }),
+      () => true,
+      id,
+    );
+  await promote(a.asset.id);
+  expect(state()).toEqual({ state: 'ready' });
+  await promote(b.asset.id);
+  expect(state()).toEqual({ state: 'cleanup_pending' });
+  const { sweepUnheldAttachments } = await import('./attachments');
+  const sweep = () =>
+    sweepUnheldAttachments(f.db(), f.root, async (file) => {
+      rmSync(file);
+      return 'moved';
+    });
+  await sweep();
+  expect(state()).toEqual({ state: 'cleanup_pending' });
+  const dest = folder();
+  importDesktopJym(dest, exportDesktopJym(f.db(), f.root));
+  const restored = openProject(dest);
+  try {
+    expect(restored.db.prepare('SELECT id FROM attachment_files').all()).toEqual([]);
+    expect(restored.db.prepare('SELECT id FROM media').all()).toHaveLength(1);
+    expect(restored.db.prepare('SELECT DISTINCT media_id FROM project_assets').all()).toHaveLength(
+      1,
+    );
+  } finally {
+    restored.close();
+  }
+  const { expireAndSweepAttachments } = await import('./projectSession');
+  await expireAndSweepAttachments(async (file) => {
+    rmSync(file);
+    return 'moved';
+  });
+  f.call('reopen');
+  expect(state()).toBeUndefined();
 });

@@ -1,3 +1,4 @@
+import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -29,7 +30,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`source alignment UI: confirm and backup failure dialogs ${locale}`, async () => {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('Desktop seed required');
-    if (!['1', 'true'].includes(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED ?? '')) return;
+    if (!sourceAlignmentFlagEnabled(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED)) return;
     const root = mkdtempSync(join(tmpdir(), 'jieyu-alignment-ui-'));
     const folder = join(root, 'project');
     cpSync(seed, folder, { recursive: true });
@@ -57,13 +58,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const clip = (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(
           (row) => row.title.und === 'Clip',
         )!;
-        await page
-          .getByTestId('desktop-nav-transcription')
-          .click()
-          .catch(async () => {
-            await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-          });
+        await page.getByRole('button', { name: 'Clip', exact: true }).click();
+        await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
         await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+        await expect(page.locator('.desktop-tx-source-name')).not.toBeEmpty();
         return { session, id: clip.id };
       };
       let { session, id } = await open();

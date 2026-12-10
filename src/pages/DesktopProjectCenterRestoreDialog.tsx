@@ -13,7 +13,7 @@ export function DesktopProjectCenterRestoreDialog({
   onClose,
   onRestore,
 }: {
-  confirm: { project: CenterProject; item: CenterItem } | null;
+  confirm: { project: CenterProject; item: CenterItem; mode?: 'restore' | 'purge' } | null;
   busy: boolean;
   rejectedFolder: string | null;
   onClose: () => void;
@@ -21,7 +21,8 @@ export function DesktopProjectCenterRestoreDialog({
 }) {
   const locale = useLocale();
   const backup = confirm?.item.kind === 'backup';
-  const conflict = confirm?.item.defaultConflict;
+  const purge = confirm?.mode === 'purge';
+  const conflict = purge ? undefined : confirm?.item.defaultConflict;
   const [selection, setSelection] = useState<{
     signature: string;
     choice: LayerDefaultRestore['choice'];
@@ -43,12 +44,14 @@ export function DesktopProjectCenterRestoreDialog({
         locale,
         rejectedFolder
           ? 'app.center.destinationNotEmpty'
-          : backup
-            ? 'app.center.confirmBackup'
-            : 'app.center.confirmTitle',
+          : purge
+            ? 'app.assets.life.purge'
+            : backup
+              ? 'app.center.confirmBackup'
+              : 'app.center.confirmTitle',
       )}
       closeLabel={t(locale, 'app.dashboard.close')}
-      className="desktop-creation-dialog"
+      className="desktop-creation-dialog project-center-confirm-dialog"
       titleClassName="creation-dialog-title"
       headerClassName="creation-dialog-header"
       bodyClassName="creation-dialog-body"
@@ -71,9 +74,11 @@ export function DesktopProjectCenterRestoreDialog({
               locale,
               rejectedFolder
                 ? 'app.center.reselectFolder'
-                : backup
-                  ? 'app.center.chooseFolder'
-                  : 'app.center.restore',
+                : purge
+                  ? 'app.assets.life.purge'
+                  : backup
+                    ? 'app.center.chooseFolder'
+                    : 'app.center.restore',
             )}
           </PanelButton>
         </>
@@ -91,23 +96,36 @@ export function DesktopProjectCenterRestoreDialog({
           </>
         ) : (
           <>
-            <strong>
-              {dashboardTitle(backup ? confirm.project.title : confirm.item.title, locale)}
-            </strong>
-            {backup && (
+            <div className="project-center-confirm-meta">
+              <strong>
+                {dashboardTitle(backup ? confirm.project.title : confirm.item.title, locale)}
+              </strong>
+              {backup && (
+                <p>
+                  {centerBackupTime(confirm.item, locale)} · {t(locale, 'app.center.kind.backup')}
+                </p>
+              )}
               <p>
-                {centerBackupTime(confirm.item, locale)} · {t(locale, 'app.center.kind.backup')}
+                {tf(locale, 'app.center.project', {
+                  title: dashboardTitle(confirm.project.title, locale),
+                })}
               </p>
-            )}
-            <p>
-              {tf(locale, 'app.center.project', {
-                title: dashboardTitle(confirm.project.title, locale),
-              })}
+              <p className="project-center-location" title={confirm.project.location}>
+                {confirm.project.location}
+              </p>
+            </div>
+            <p className="project-center-confirm-hint">
+              {t(
+                locale,
+                purge
+                  ? confirm.item.kind === 'manuscript'
+                    ? 'app.center.purgeManuscriptHint'
+                    : 'app.assets.life.purgeHint'
+                  : backup
+                    ? 'app.center.backupHint'
+                    : 'app.center.recycleHint',
+              )}
             </p>
-            <p className="project-center-location" title={confirm.project.location}>
-              {confirm.project.location}
-            </p>
-            <p>{t(locale, backup ? 'app.center.backupHint' : 'app.center.recycleHint')}</p>
             {conflict ? (
               <fieldset disabled={busy}>
                 <legend>

@@ -68,6 +68,14 @@ it('keeps the source confirmation after a nonempty target and exposes the correc
     </LocaleProvider>,
   );
   fireEvent.click(await screen.findByRole('button', { name: 'Restore…' }));
+  const filterOptions = within(
+    screen.getByRole('combobox', { name: 'Filter projects' }),
+  ).getAllByRole('option');
+  expect(filterOptions.map((option) => option.textContent)).toEqual([
+    'All projects',
+    'Field project',
+  ]);
+  expect(screen.queryByText('All registered projects')).toBeNull();
   fireEvent.click(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Choose empty folder…' }),
   );

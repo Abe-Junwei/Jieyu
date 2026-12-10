@@ -50,6 +50,7 @@ export function DesktopDashboardPage({
       {(['manuscripts', 'assets'] as const).map((value) => (
         <button
           key={value}
+          className="dashboard-tab"
           id={`dashboard-${value}-tab`}
           role="tab"
           aria-selected={tab === value}

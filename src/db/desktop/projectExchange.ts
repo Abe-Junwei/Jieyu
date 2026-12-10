@@ -1,5 +1,5 @@
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
-import { withAssetFileSnapshot } from './projectAssetReferences';
+import { attachmentReferenced, withAssetFileSnapshot } from './projectAssetReferences';
 import { managedAssetPath } from './projectAssetFiles';
 import { createHash } from 'node:crypto';
 import {
@@ -243,6 +243,14 @@ function snapshot(db: SqliteDatabase): Record<string, Row[]> {
   assertProjectAssetIntegrity(db);
   const tables: Record<string, Row[]> = {};
   for (const name of projectTableNames(db)) tables[name] = selectAll(db, name);
+  // A promoted attachment can still be held by local undo. Packages carry the live media copy.
+  const mediaHashes = new Set(tables.media?.map((row) => row.sha256));
+  tables.attachment_files = (tables.attachment_files ?? []).filter(
+    (row) =>
+      row.state !== 'cleanup_pending' ||
+      !mediaHashes.has(row.sha256) ||
+      attachmentReferenced(db, String(row.id)),
+  );
   return tables;
 }
 

@@ -1,10 +1,12 @@
 import type { LayerDefaultRestore } from '../db/desktop/layerStructure';
-export type RecycleKind = 'manuscript' | 'layer' | 'recording';
+export type RecycleKind = 'manuscript' | 'layer' | 'recording' | 'asset';
+export type PurgeVersion = { generation: number; revision: number | null };
 export type CenterItem = {
   id: string;
   kind: RecycleKind | 'backup';
   title: Record<string, string>;
   retainUntil: string | null;
+  version?: PurgeVersion;
   createdAt?: string | null;
   defaultConflict?: { id: string; name: Record<string, string> };
 };
@@ -30,6 +32,13 @@ export type ProjectCenterRequest =
       kind: RecycleKind;
       id: string;
       defaultConflict?: LayerDefaultRestore;
+    }
+  | {
+      action: 'purge-item';
+      version: PurgeVersion;
+      projectKey: string;
+      kind: 'asset' | 'manuscript';
+      id: string;
     }
   | { action: 'restore-backup'; projectKey: string; backupId: string }
   | { action: 'open-restored'; token: string; expectedSessionId: string | null }

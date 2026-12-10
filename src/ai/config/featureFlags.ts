@@ -1,3 +1,4 @@
+import { sourceAlignmentFlagEnabled } from '../../desktop/sourceAlignmentFlag';
 import { sqliteStoragePortFlagEnabled } from '../../desktop/skeleton/sqliteStoragePortFlag';
 
 // 系统功能开关 | System feature flags
@@ -174,8 +175,9 @@ export const featureFlags = {
   desktopProjectAssetsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED) ?? true,
   // New align / save / complete interactions only. Cancel and format checks stay on.
-  desktopSourceAlignmentV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED) ?? false,
+  desktopSourceAlignmentV1Enabled: sourceAlignmentFlagEnabled(
+    import.meta.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED,
+  ),
   desktopHelpEnabled: readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_HELP_ENABLED) ?? true,
   aiChatEnabled: true,
   voiceAgentEnabled: true,

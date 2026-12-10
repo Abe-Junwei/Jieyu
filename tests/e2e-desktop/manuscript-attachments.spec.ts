@@ -56,11 +56,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await expect(page.locator('.desktop-dashboard')).toBeVisible();
         };
         await home();
-        const openAttachments = async () => {
-          await page
+        const marker = () =>
+          page
             .locator(`[data-manuscript-id="${manuscript.id}"]`)
-            .getByRole('button', { name: /^(Project actions|项目操作)/ })
-            .click();
+            .getByRole('img', { name: label('Has attachments', '有附件'), exact: true });
+        await expect(marker()).toHaveCount(0);
+        const openAttachments = async () => {
+          const card = page.locator(`[data-manuscript-id="${manuscript.id}"]`);
+          await card.hover();
+          await card.getByRole('button', { name: /^(Project actions|项目操作)/ }).click();
           await page
             .getByRole('menuitem', { name: label('Attachments…', '附件…'), exact: true })
             .click();
@@ -84,6 +88,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             `${process.platform === 'darwin' ? 'Meta' : 'Control'}+${redo ? 'Shift+' : ''}z`,
           );
           await expect.poll(async () => (await read()).entries.length).toBe(count);
+          await expect(marker()).toHaveCount(count > 0 ? 1 : 0);
         };
         await openAttachments();
         await page
@@ -110,13 +115,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           'Interview outline.txt',
         );
         await close();
+        await expect(marker()).toHaveCount(1);
+        await page.getByRole('button', { name: label('List', '列表'), exact: true }).click();
+        await expect(marker()).toHaveCount(1);
+        await page.screenshot({ path: info.outputPath('attachment-marker-list.png') });
+        await page.getByRole('button', { name: label('Grid', '网格'), exact: true }).click();
         await history(false, 0);
         await history(true, 1);
         await page
           .getByRole('tab', { name: label('Project materials', '项目资料'), exact: true })
           .click();
-        await page
-          .locator(`[data-asset-id="${assetId}"]`)
+        const assetCard = page.locator(`[data-asset-id="${assetId}"]`);
+        await assetCard.hover();
+        await assetCard
           .getByRole('button', {
             name: label('Asset actions: Interview outline.txt', '资料操作：Interview outline.txt'),
             exact: true,
@@ -131,9 +142,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page
           .getByRole('menuitem', { name: label('Usage locations', '使用位置'), exact: true })
           .click();
+        await expect(page.getByTestId('asset-use-total')).toHaveText(
+          label('Total usage locations · 1', '使用位置总数 · 1'),
+        );
+        await expect(
+          page.getByRole('heading', {
+            name: label('Manuscript attachment · 1', '稿件附件 · 1'),
+          }),
+        ).toBeVisible();
         await expect(
           page.getByRole('button', { name: label('Manage associations', '管理关联'), exact: true }),
         ).toHaveCount(0);
+        await page.screenshot({ path: info.outputPath('asset-usage-groups.png') });
         await page
           .getByRole('button', { name: label('View attachments', '查看附件'), exact: true })
           .click();
@@ -172,6 +192,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           throw new Error('Project did not restore');
         session = restored.sessionId;
         expect((await read()).entries.length).toBe(readback === 'attached' ? 1 : 0);
+        await expect(marker()).toHaveCount(readback === 'attached' ? 1 : 0);
         expect(
           (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(
             (m) => m.id === manuscript.id,

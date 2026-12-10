@@ -284,20 +284,27 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(panel()).toBeHidden();
       await page.getByRole('button', { name: /^(Show video|显示视频画面)$/ }).click();
       await expect(panel()).toBeVisible();
-      await transport().locator('summary').click();
+      const rate = transport().locator('.desktop-tx-rate-trigger');
+      await expect(rate).toHaveCSS('background-color', 'rgb(25, 27, 32)');
+      await rate.click();
       const rateBox = (await transport().locator('summary').boundingBox())!;
       const rateMenu = (await transport().getByRole('menu').boundingBox())!;
       expect(rateMenu.y + rateMenu.height).toBeLessThanOrEqual(rateBox.y);
       await page.screenshot({ path: info.outputPath('video-rate-popup.png') });
       await transport().getByRole('menuitemradio', { name: '0.75×', exact: true }).click();
       await expect.poll(() => video().evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(0.75);
+      expect(await video().evaluate((v: HTMLVideoElement) => v.preservesPitch)).toBe(true);
+      const pausedTime = await video().evaluate((v: HTMLVideoElement) => v.currentTime);
       await transport()
         .getByRole('button', { name: /^(Play|播放)$/ })
         .click();
+      await expect
+        .poll(() => video().evaluate((v: HTMLVideoElement) => v.currentTime))
+        .toBeGreaterThan(pausedTime + 0.02);
       const measuredRate = await video().evaluate(async (v: HTMLVideoElement) => {
         const wall = performance.now(),
           start = v.currentTime;
-        await new Promise((resolve) => setTimeout(resolve, 600));
+        await new Promise((resolve) => setTimeout(resolve, 1_200));
         return (v.currentTime - start) / ((performance.now() - wall) / 1000);
       });
       expect(measuredRate).toBeGreaterThan(0.55);
@@ -399,13 +406,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         v.requestVideoFrameCallback(observe);
       });
 
+      const portraitPausedTime = await video().evaluate((v: HTMLVideoElement) => v.currentTime);
       await transport()
         .getByRole('button', { name: /^(Play|播放)$/ })
         .click();
+      await expect
+        .poll(() => video().evaluate((v: HTMLVideoElement) => v.currentTime))
+        .toBeGreaterThan(portraitPausedTime + 0.02);
       const fastRate = await video().evaluate(async (v: HTMLVideoElement) => {
         const wall = performance.now(),
           start = v.currentTime;
-        await new Promise((resolve) => setTimeout(resolve, 600));
+        await new Promise((resolve) => setTimeout(resolve, 1_200));
         return (v.currentTime - start) / ((performance.now() - wall) / 1000);
       });
       expect(fastRate).toBeGreaterThan(1.3);

@@ -69,8 +69,6 @@ import { useDesktopTranscriptionVideoPlayback } from './useDesktopTranscriptionV
 import '../styles/pages/desktop-transcription-workspace.css';
 import '../styles/pages/transcription-waveform.css';
 
-export { desktopSegmentFrame } from './desktopTranscriptionEdgeView';
-
 export function DesktopTranscriptionWorkspacePage() {
   return (
     <ToastProvider>
@@ -612,6 +610,7 @@ function DesktopTranscriptionWorkspace() {
               hidden={paired && Boolean(read.model?.manuscriptId)}
             >
               <DesktopTranscriptionLane
+                sourceAlign={sourceWaveProps.sourceAlign}
                 locale={locale}
                 alignmentPreview={timing.preview}
                 sessionId={read.sessionId}

@@ -115,7 +115,9 @@ function prepare(folder: string, relpath: string) {
   };
 }
 
-function syncFile(file: string): void {
+function syncStagedCopy(file: string): void {
+  // Copies inherit the original mode. Only the private staging path is writable here.
+  fs.chmodSync(file, 0o600);
   const fd = fs.openSync(file, 'r+');
   try {
     fs.fsyncSync(fd);
@@ -190,7 +192,7 @@ export async function stageManagedAsset(
   try {
     await copyFile(source, prepared.temp, fs.constants.COPYFILE_EXCL);
     owner = identity(prepared.temp);
-    syncFile(prepared.temp);
+    syncStagedCopy(prepared.temp);
     if (identity(source) !== sourceIdentity || (await hashAssetFile(prepared.temp)) !== digest)
       throw new Error('media hash does not match');
     const tempOwner = owner;
@@ -225,7 +227,7 @@ export async function stageManagedAsset(
         );
         const repairOwner = identity(repair.temp);
         try {
-          syncFile(repair.temp);
+          syncStagedCopy(repair.temp);
           if (hashAssetFileSync(repair.temp) !== digest)
             throw new Error('media hash does not match');
           repair.recheck();

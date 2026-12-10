@@ -7,12 +7,18 @@ import {
   restoreDailyBackup,
   dailyBackupCreatedAt,
 } from '../db/desktop/dailyBackup';
-import { readProjectCenter, restoreProjectCenterItem } from '../db/desktop/projectCenterAccess';
+import {
+  purgeProjectCenterItem,
+  readProjectCenter,
+  restoreProjectCenterItem,
+} from '../db/desktop/projectCenterAccess';
+import type { MediaTrash } from '../db/desktop/mediaCleanup';
 import { liveDesktopSession } from '../db/desktop/projectSession';
 import type {
   CenterProject,
   ProjectCenterRequest,
   ProjectCenterResult,
+  RecycleKind,
 } from './projectCenterTypes';
 
 export function centerProjectKey(entry: RecentProject): string {
@@ -42,7 +48,7 @@ function request(raw: unknown): ProjectCenterRequest {
   if (
     value.action === 'restore-item' &&
     text('id') &&
-    ['manuscript', 'layer', 'recording'].includes(String(value.kind))
+    ['manuscript', 'layer', 'recording', 'asset'].includes(String(value.kind))
   ) {
     const raw = value.defaultConflict;
     let defaultConflict: Extract<
@@ -67,8 +73,33 @@ function request(raw: unknown): ProjectCenterRequest {
       action: 'restore-item',
       projectKey,
       id: value.id as string,
-      kind: value.kind as 'manuscript' | 'layer' | 'recording',
+      kind: value.kind as RecycleKind,
       ...(defaultConflict ? { defaultConflict } : {}),
+    };
+  }
+  if (
+    value.action === 'purge-item' &&
+    text('id') &&
+    (value.kind === 'asset' || value.kind === 'manuscript')
+  ) {
+    const version = value.version;
+    if (!version || typeof version !== 'object') throw new Error('missing purge version');
+    const { generation, revision } = version as Record<string, unknown>;
+    if (
+      typeof generation !== 'number' ||
+      !Number.isSafeInteger(generation) ||
+      generation < 0 ||
+      (value.kind === 'manuscript'
+        ? revision !== null
+        : typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
+    )
+      throw new Error('invalid purge version');
+    return {
+      action: 'purge-item',
+      projectKey,
+      kind: value.kind,
+      id: value.id as string,
+      version: { generation, revision: typeof revision === 'number' ? revision : null },
     };
   }
   throw new Error('invalid center request');
@@ -96,6 +127,7 @@ export class ProjectCenterHost {
     private readonly root: string,
     private readonly chooseFolder: () => Promise<string | null>,
     private readonly openCopy: (folder: string) => Promise<{ sessionId: string }>,
+    private readonly trash?: MediaTrash,
   ) {
     this.recent = new RecentProjectsStore(root);
     this.registry = this.recent.registry();
@@ -180,6 +212,16 @@ export class ProjectCenterHost {
         input.kind,
         input.id,
         input.defaultConflict,
+      );
+      return { status: 'done', ...(affectedSessionId ? { affectedSessionId } : {}) };
+    }
+    if (input.action === 'purge-item') {
+      const affectedSessionId = await purgeProjectCenterItem(
+        entry,
+        input.kind,
+        input.id,
+        input.version,
+        this.trash,
       );
       return { status: 'done', ...(affectedSessionId ? { affectedSessionId } : {}) };
     }

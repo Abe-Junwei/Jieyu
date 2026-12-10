@@ -38,7 +38,7 @@ export const enUSDictionary = {
   'app.center.backupCount': '{count} backups',
   'app.center.recycleEmptyFiltered': 'This project has no deleted items',
   'app.center.recycleEmpty': 'The recycle bin is empty',
-  'app.center.recycleEmptyHint': 'Deleted transcripts and recordings appear here.',
+  'app.center.recycleEmptyHint': 'Deleted transcripts, recordings, and project assets appear here.',
   'app.center.backupEmptyFiltered': 'This project has no backups yet',
   'app.center.backupEmpty': 'No backups yet',
   'app.center.backupEmptyHint': 'Backups appear here after they are created.',
@@ -73,7 +73,7 @@ export const enUSDictionary = {
   'app.assets.life.purge': 'Permanently purge',
   'app.assets.life.reminder': 'Review retention reminder',
   'app.assets.life.deleteHint':
-    'Automatic cleanup requires both 30 days since deletion and 7 days since the first displayed reminder. You can restore the asset or confirm permanent removal sooner. Files still in use or protected are kept.',
+    'Deleted assets are cleaned up after 30 days, and 7 days after the reminder, except files in use or protected.',
   'app.assets.life.restoreHint': 'Restore the asset with its file and information.',
   'app.assets.life.purgeHint':
     'This cannot be undone. Content shared with other assets is kept; only this asset record is removed.',
@@ -111,10 +111,13 @@ export const enUSDictionary = {
   'app.assets.targetUnavailable': 'Retained or unavailable object',
   'app.assets.locateFailed':
     'Could not locate the target. It may have changed. Reload usage locations and try again.',
-  'app.assets.associationCount': '{count} asset associations',
+  'app.assets.usageTotal': 'Total usage locations · {count}',
+  'app.assets.group.segment': 'Segment and layer uses',
+  'app.assets.group.lexicon': 'Dictionary uses',
+  'app.assets.pendingOriginal': 'Original source in pending alignment',
+  'app.assets.pendingTarget': 'Target source in pending alignment',
   'app.assets.noUses': 'There are no asset associations or direct file consumers.',
   'app.assets.sharedProtection': '{count} other assets share this file.',
-  'app.assets.heldProtection': 'This file is held by undo history or a read operation.',
   'app.assets.target.project': 'Project',
   'app.assets.target.manuscript': 'Transcript',
   'app.assets.target.unit': 'Segment',
@@ -145,6 +148,7 @@ export const enUSDictionary = {
   'app.assets.chooseFailed': 'Could not prepare the asset. Select the file again.',
   'app.assets.empty': 'No project assets yet. Import a file to view and manage it here.',
   'app.assets.audio': 'Audio',
+  'app.assets.video': 'Video',
   'app.assets.image': 'Images',
   'app.assets.document': 'Documents',
   'app.assets.other': 'Other',
@@ -161,6 +165,7 @@ export const enUSDictionary = {
   'app.assets.menu': 'Asset actions: {name}',
   'app.assets.preview': 'Preview asset',
   'app.assets.imagePreview': 'Image preview',
+  'app.assets.videoPreview': 'Video preview',
   'app.assets.audioPreview': 'Audio preview',
   'app.assets.info': 'Asset information',
   'app.assets.qualification.ready': 'Available for transcription',
@@ -172,38 +177,12 @@ export const enUSDictionary = {
     'You can keep this file as a project asset, but cannot use it as transcription media.',
   'app.assets.createManuscript': 'Create manuscript from this asset…',
   'app.material.durationUnavailable':
-    'The exact media duration could not be verified. Check the media or choose another asset before replacing the version.',
+    'The exact media duration could not be verified. Check the media or choose another asset before changing the transcription media.',
   'app.material.change': 'Change transcription media',
-  'app.material.changeMenu': 'Change transcription media…',
-  'app.material.versionMenu': 'Replace recording version…',
-  'app.material.versionTitle': 'Replace with another version of the same recording',
-  'app.material.verify': 'Verify media change',
   'app.material.verifyAction': 'Verify result',
-  'app.material.replace': 'Replace version',
-  'app.material.seconds': '{value} s',
-  'app.material.current': 'Current: {name} · {duration}',
-  'app.material.before': 'Before submission: {name} · {duration}',
-  'app.material.replacement': 'Selected: {name} · {duration}',
-  'app.material.difference': 'Duration difference: {value}',
-  'app.material.unknown':
-    'It is not yet clear whether the media was changed. Your selection is kept. Verify the result before making another change.',
-  'app.material.rechoose': 'Choose another asset…',
   'app.material.boundsError':
     'The replacement does not contain all existing or recoverable time annotations. The source and annotations are unchanged.',
-  'app.material.versionHint':
-    'Duration difference is informational. Cutting the beginning shifts every annotation; confirm the timeline has not shifted.',
-  'app.material.affirmation':
-    'I confirm this is the same recording, with no timeline shift or change of speed.',
-  'app.material.preserve':
-    'Text, segments and time annotations stay unchanged. The original asset remains in the project.',
-  'app.material.replaced': 'Version replaced. Existing time annotations are unchanged.',
   'app.material.changed': 'Transcription media changed.',
-  'app.material.continue': 'Continue',
-  'app.material.untimedHint':
-    'This manuscript has only untimed segments. You may select another audio source. Text is kept and transcription will not start automatically.',
-  'app.material.deletedLock': 'Reason: deleted layers still contain recoverable time annotations.',
-  'app.material.savedLock': 'Reason: the manuscript contains time annotations.',
-  'app.material.historyLock': 'Reason: undo or redo can still restore time annotations.',
   'app.material.sourceLabel': 'Transcription media',
   'app.material.locked':
     'This transcript has recoverable times. Its source can only switch to a byte-identical asset through this action.',
@@ -231,7 +210,7 @@ export const enUSDictionary = {
   'app.attachments.removed': 'Manuscript attachment removed. The original asset is kept.',
   'app.attachments.role': 'Manuscript attachment',
   'app.attachments.view': 'View attachments',
-  'app.attachments.permissions': 'License and access information comes from the asset.',
+  'app.attachments.present': 'Has attachments',
   'app.material.choose': 'Choose transcription media',
   'app.material.use': 'Use selected media',
   'app.material.availableHint': 'Available audio and video soundtracks in this project.',
@@ -353,6 +332,8 @@ export const enUSDictionary = {
   'app.center.back': 'Back to home',
   'app.center.scope': 'All registered projects',
   'app.center.recycleHint': 'Restore to the owning project without switching the current project.',
+  'app.center.purgeManuscriptHint':
+    'This cannot be undone. The manuscript and its transcription content will be permanently deleted without removing shared recordings.',
   'app.center.backupHint':
     'Restore into another empty folder. The original project and snapshot stay unchanged.',
   'app.center.count': '{count} items',
@@ -369,6 +350,7 @@ export const enUSDictionary = {
   'app.center.kind.manuscript': 'Transcript',
   'app.center.kind.layer': 'Layer',
   'app.center.kind.recording': 'Recording',
+  'app.center.kind.asset': 'Project asset',
   'app.center.kind.backup': 'Daily snapshot',
   'app.center.noAvailableItems':
     'No items are available to display. Inaccessible projects are listed separately.',
@@ -752,6 +734,7 @@ export const enUSDictionary = {
   'app.desktopTranscription.sourceAlignment.playSentence': 'Play the current sentence',
   'app.desktopTranscription.sourceAlignment.playEnd': 'Play the manuscript end',
   'app.desktopTranscription.sourceAlignment.outsideAudio': 'No audio',
+  'app.desktopTranscription.sourceAlignment.dragBody': 'Drag to shift alignment',
   'app.desktopTranscription.sourceAlignment.timeLocked':
     'Sentence times stay fixed during alignment',
   'app.desktopTranscription.sourceAlignment.undo': 'Undo',
@@ -761,6 +744,10 @@ export const enUSDictionary = {
     'The saved offset changed elsewhere; showing the latest',
   'app.desktopTranscription.sourceAlignment.endCheck': 'I checked the manuscript end',
   'app.desktopTranscription.sourceAlignment.started': 'Pending alignment started.',
+  'app.desktopTranscription.sourceAlignment.reselect':
+    'The transcript source changed during selection. Select a recording again.',
+  'app.desktopTranscription.sourceAlignment.historyOnly':
+    'Recoverable timing still belongs to the current recording. Restore timed content before changing the recording.',
   'app.desktopTranscription.sourceAlignment.willAlign':
     'Confirm to start pending alignment. You can drag the whole manuscript in the workspace.',
   'app.desktopTranscription.sourceAlignment.confirmTitle': 'Confirm alignment completion',

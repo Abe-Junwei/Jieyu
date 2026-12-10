@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import type { DesktopProjectRead } from '../app/desktopProjectReadPageAccess';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { useToast } from '../contexts/ToastContext';
@@ -34,23 +33,20 @@ export function useDesktopRecordingAttach(input: Input) {
   });
   const assetId =
     input.model?.manuscripts.find((item) => item.id === input.manuscriptId)?.assetId ?? null;
+  const sourceButton = useRef<HTMLButtonElement>(null);
   const live = useRef(input);
   live.current = input;
   const [name, setName] = useState('');
   const [offer, setOffer] = useState<{
     sessionId: string;
     manuscriptId: string;
-    version: boolean;
   } | null>(null);
-  const [current, setCurrent] = useState<Preview | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [frozen, setFrozen] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [checked, setChecked] = useState(false);
-  const [alignAsset, setAlignAsset] = useState<string | null>(null);
+  const sourceAlignment = preview?.requiresAlignment === true;
   const alignPending = useRef<{
     sessionId: string;
     manuscriptId: string;
@@ -68,11 +64,13 @@ export function useDesktopRecordingAttach(input: Input) {
     live.current.sessionId === sessionId && live.current.manuscriptId === id;
   const failure = (caught: unknown) =>
     setError(
-      errorMentions(caught, 'manuscript transcription source is locked')
-        ? t(input.locale, 'app.material.locked')
-        : caught instanceof Error && caught.message.includes('duration cannot be verified')
-          ? t(input.locale, 'app.material.durationUnavailable')
-          : viewFailure(caught, t(input.locale, 'app.desktopTranscription.untimedFailed')),
+      errorMentions(caught, 'manuscript lifecycle changed')
+        ? t(input.locale, 'app.desktopTranscription.sourceAlignment.reselect')
+        : errorMentions(caught, 'manuscript transcription source is locked')
+          ? t(input.locale, 'app.material.locked')
+          : caught instanceof Error && caught.message.includes('duration cannot be verified')
+            ? t(input.locale, 'app.material.durationUnavailable')
+            : viewFailure(caught, t(input.locale, 'app.desktopTranscription.untimedFailed')),
     );
   useEffect(() => {
     let active = true;
@@ -90,75 +88,42 @@ export function useDesktopRecordingAttach(input: Input) {
       active = false;
     };
   }, [input.host, input.sessionId, assetId, input.locale]);
-  function ask(version = false) {
+  function ask() {
     if (busy || frozen) return;
-    const seen = live.current,
-      revision = ++epoch.current;
-    if (!seen.sessionId || !seen.manuscriptId || !seen.host) return;
-    seen.leave(
-      () =>
-        void (async () => {
-          if (revision !== epoch.current || !same(seen.sessionId!, seen.manuscriptId!)) return;
-          if (defer(() => ask(version))) return;
-          setBusy(true);
-          setError('');
-          try {
-            const sourceId = seen.model?.manuscripts.find(
-              (item) => item.id === seen.manuscriptId,
-            )?.assetId;
-            const base =
-              sourceId && (!featureFlags.desktopSourceAlignmentV1Enabled || version)
-                ? await createDesktopClient(seen.host!).previewAttachMedia(
-                    seen.sessionId!,
-                    seen.manuscriptId!,
-                    sourceId,
-                  )
-                : null;
-            if (revision !== epoch.current || !same(seen.sessionId!, seen.manuscriptId!)) return;
-            setCurrent(base);
-            setPreview(null);
-            setSelectedId(null);
-            setConfirming(false);
-            setChecked(false);
-            pending.current = alignPending.current = null;
-            setAlignAsset(null);
-            setOffer({ sessionId: seen.sessionId!, manuscriptId: seen.manuscriptId!, version });
-          } catch (caught) {
-            if (revision === epoch.current) failure(caught);
-          } finally {
-            if (revision === epoch.current) setBusy(false);
-          }
-        })(),
-    );
+    const { sessionId, manuscriptId, host, leave } = live.current;
+    const revision = ++epoch.current;
+    if (!sessionId || !manuscriptId || !host) return;
+    leave(() => {
+      if (revision !== epoch.current || !same(sessionId, manuscriptId) || defer(ask)) return;
+      setError('');
+      setPreview(null);
+      setSelectedId(null);
+      pending.current = alignPending.current = null;
+      setOffer({ sessionId, manuscriptId });
+    });
   }
   function cancel() {
     if (busy || frozen) return;
     epoch.current++;
     setOffer(null);
     setPreview(null);
-    setAlignAsset(null);
-    alignPending.current = null;
+    pending.current = alignPending.current = null;
+    requestAnimationFrame(() => sourceButton.current?.focus());
   }
   async function choose(assetId: string) {
     if (!offer || !input.host || busy || frozen) return;
     const revision = ++epoch.current;
-    setAlignAsset(null);
     setSelectedId(assetId);
     setBusy(true);
     setPreview(null);
-    setChecked(false);
     setError('');
     try {
       const next = await createDesktopClient(input.host).previewAttachMedia(
         offer.sessionId,
         offer.manuscriptId,
         assetId,
-        offer.version ? 'sameRecordingVersion' : undefined,
       );
       if (revision === epoch.current && same(offer.sessionId, offer.manuscriptId)) {
-        setAlignAsset(
-          next.requiresAlignment && featureFlags.desktopSourceAlignmentV1Enabled ? assetId : null,
-        );
         setPreview(next);
       }
     } catch (caught) {
@@ -168,28 +133,19 @@ export function useDesktopRecordingAttach(input: Input) {
     }
   }
   async function confirm() {
-    if (busy || !input.host || !offer) return;
-    if (alignAsset && featureFlags.desktopSourceAlignmentV1Enabled && !offer.version) {
+    if (busy || !input.host || !offer || !same(offer.sessionId, offer.manuscriptId)) return;
+    if (sourceAlignment && preview?.times.saved) {
       if (!alignPending.current) {
-        const manuscript = live.current.model?.manuscripts.find(
-          (item) => item.id === offer.manuscriptId,
-        );
-        if (!manuscript) return;
         alignPending.current = {
           sessionId: offer.sessionId,
           manuscriptId: offer.manuscriptId,
-          assetId: alignAsset,
-          expectedLifecycle: manuscript.lifecycleGeneration,
+          assetId: preview.assetId,
+          expectedLifecycle: preview.lifecycleGeneration,
           id: crypto.randomUUID(),
         };
       }
     } else if (!pending.current) {
-      if (
-        !preview ||
-        preview.issues.length ||
-        preview.recoverableOutside ||
-        (offer.version && !checked)
-      )
+      if (!preview || sourceAlignment || preview.issues.length || preview.recoverableOutside)
         return;
       pending.current = {
         sessionId: offer.sessionId,
@@ -197,7 +153,6 @@ export function useDesktopRecordingAttach(input: Input) {
           id: preview.id,
           assetId: preview.assetId,
           baseline: preview.baseline,
-          ...(offer.version ? { intent: 'sameRecordingVersion' as const, confirmed: true } : {}),
         },
         id: crypto.randomUUID(),
       };
@@ -224,23 +179,22 @@ export function useDesktopRecordingAttach(input: Input) {
       const unknown = errorMentions(caught, 'edit outcome is unknown');
       setFrozen(unknown);
       if (!unknown) pending.current = alignPending.current = null;
+      if (errorMentions(caught, 'manuscript lifecycle changed')) {
+        setPreview(null);
+        setSelectedId(null);
+      }
       failure(caught);
       setBusy(false);
       return;
     }
     pending.current = alignPending.current = null;
-    setAlignAsset(null);
     setFrozen(false);
     setOffer(null);
     setPreview(null);
     toast.showToast(
       t(
         input.locale,
-        alignment
-          ? 'app.desktopTranscription.sourceAlignment.started'
-          : offer.version
-            ? 'app.material.replaced'
-            : 'app.material.changed',
+        alignment ? 'app.desktopTranscription.sourceAlignment.started' : 'app.material.changed',
       ),
       'success',
     );
@@ -258,7 +212,7 @@ export function useDesktopRecordingAttach(input: Input) {
   }
   const shown = offer && same(offer.sessionId, offer.manuscriptId) ? offer : null;
   return {
-    ask: () => ask(),
+    ask,
     dialog: (
       <DesktopRecordingAttachDialog
         locale={input.locale}
@@ -266,34 +220,25 @@ export function useDesktopRecordingAttach(input: Input) {
         host={input.host}
         shown={shown}
         selectedId={selectedId}
-        current={current}
         preview={preview}
         busy={busy}
         frozen={frozen}
-        confirming={confirming}
-        checked={checked}
         error={error}
-        sourceAlignment={alignAsset !== null}
+        sourceAlignment={sourceAlignment}
         onConfirm={() => void confirm()}
         onSelect={(id) => void choose(id)}
-        onConfirming={setConfirming}
-        onCheck={setChecked}
-        onVersion={() => ask(true)}
         onClose={cancel}
       />
     ),
-    sourceControl:
-      (featureFlags.desktopTranscriptionUntimedEnabled ||
-        featureFlags.desktopSourceAlignmentV1Enabled) &&
-      assetId ? (
-        <DesktopTranscriptionSourceMenu
-          key={`${input.sessionId}/${input.manuscriptId}`}
-          locale={input.locale}
-          name={name}
-          disabled={busy || frozen}
-          onChange={() => ask()}
-          onVersion={() => ask(true)}
-        />
-      ) : null,
+    sourceControl: assetId ? (
+      <DesktopTranscriptionSourceMenu
+        key={`${input.sessionId}/${input.manuscriptId}`}
+        locale={input.locale}
+        name={name}
+        buttonRef={sourceButton}
+        disabled={busy || frozen}
+        onChange={() => ask()}
+      />
+    ) : null,
   };
 }

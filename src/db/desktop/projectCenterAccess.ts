@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,11 +8,16 @@ import { liveDesktopSession, requireDesktopSession } from './projectSession';
 import { callDesktopSession } from './desktopCall';
 import { getProjectIdentity } from './projectIdentity';
 import { listDeletedManuscripts, restoreManuscript } from './manuscripts';
+import { purgeManuscript } from './manuscriptPurge';
 import { restoreLayer, type LayerDefaultRestore } from './layerStructure';
 import { listDeletedMedia } from './media';
 import { restoreRegisteredMedia } from './mediaReregister';
+import type { MediaTrash } from './mediaCleanup';
+import { changeAssetLifecycle } from './projectAssetLifecycle';
+import { purgeProjectAsset } from './projectAssetPurge';
+import { getProjectAsset } from './projectAssets';
 import type { RecentProject } from '../../desktop/skeleton/recentProjects';
-import type { CenterItem, RecycleKind } from '../../desktop/projectCenterTypes';
+import type { CenterItem, PurgeVersion, RecycleKind } from '../../desktop/projectCenterTypes';
 
 type Db = InstanceType<typeof Database>;
 function access<T>(
@@ -40,8 +46,8 @@ function access<T>(
   }
 }
 /**
- * Global recycle bin lists deleted manuscripts and recordings only. Deleted layers are intentionally
- * excluded (#739, decided not to change); do not add listDeletedLayers here as a "missing" item.
+ * Global recycle bin lists deleted manuscripts, recordings and project assets. Deleted layers are
+ * intentionally excluded (#739, decided not to change); do not add listDeletedLayers here.
  */
 export function readProjectCenter(entry: RecentProject): {
   title: Record<string, string>;
@@ -53,6 +59,7 @@ export function readProjectCenter(entry: RecentProject): {
       ...listDeletedManuscripts(db).map((row) => ({
         id: row.id,
         kind: 'manuscript' as const,
+        version: { generation: row.lifecycleGeneration, revision: null },
         title: row.title,
         retainUntil: row.retainUntil,
       })),
@@ -61,6 +68,25 @@ export function readProjectCenter(entry: RecentProject): {
         kind: 'recording' as const,
         title: { und: row.relpath },
         retainUntil: row.retainUntil,
+      })),
+      ...(
+        db
+          .prepare(
+            'SELECT id, display_name, lifecycle_generation, metadata_revision, retain_until FROM project_assets WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id',
+          )
+          .all() as {
+          id: string;
+          display_name: string;
+          lifecycle_generation: number;
+          metadata_revision: number;
+          retain_until: string | null;
+        }[]
+      ).map((row) => ({
+        id: row.id,
+        kind: 'asset' as const,
+        version: { generation: row.lifecycle_generation, revision: row.metadata_revision },
+        title: { und: row.display_name },
+        retainUntil: row.retain_until,
       })),
     ],
   }));
@@ -72,7 +98,8 @@ export function restoreProjectCenterItem(
   defaultConflict?: LayerDefaultRestore,
 ): string | null {
   return access(entry, true, (db, sessionId) => {
-    if (sessionId !== null) {
+    if (kind === 'asset') restoreProjectAsset(db, sessionId, id);
+    else if (sessionId !== null) {
       const method =
         kind === 'manuscript'
           ? 'manuscripts.restore'
@@ -88,4 +115,80 @@ export function restoreProjectCenterItem(
     else restoreRegisteredMedia(db, id);
     return sessionId;
   });
+}
+function restoreProjectAsset(db: Db, sessionId: string | null, id: string): void {
+  const asset = getProjectAsset(db, id).asset;
+  const input = {
+    assetId: id,
+    assetExpectedRevision: asset.metadata_revision,
+    assetExpectedGeneration: asset.lifecycle_generation,
+    operationId: randomUUID(),
+  };
+  if (sessionId !== null) {
+    callDesktopSession(sessionId, 'assets.restore', input);
+    return;
+  }
+  changeAssetLifecycle(db, null, input, 'restore');
+}
+export async function purgeProjectCenterItem(
+  entry: RecentProject,
+  kind: 'asset' | 'manuscript',
+  id: string,
+  version: PurgeVersion,
+  trash: MediaTrash | undefined,
+): Promise<string | null> {
+  if (kind === 'manuscript') {
+    return access(entry, true, (db, sessionId) => {
+      purgeManuscript(db, id, { allowEarly: true, expectedGeneration: version.generation });
+      return sessionId;
+    });
+  }
+  if (version.revision === null) throw new Error('missing asset revision');
+  return purgeProjectCenterAsset(
+    entry,
+    {
+      assetId: id,
+      assetExpectedRevision: version.revision,
+      assetExpectedGeneration: version.generation,
+      operationId: randomUUID(),
+    },
+    trash,
+  );
+}
+async function purgeProjectCenterAsset(
+  entry: RecentProject,
+  input: Parameters<typeof purgeProjectAsset>[3],
+  trash: MediaTrash | undefined,
+): Promise<string | null> {
+  const folder = realpathSync(entry.absolutePath);
+  const live = liveDesktopSession();
+  if (live && realpathSync(live.folder) === folder) {
+    const db = requireDesktopSession(live.sessionId).db;
+    if (getProjectIdentity(db)?.id !== entry.projectId) throw new Error('project identity changed');
+    const result = await purgeProjectAsset(
+      db,
+      folder,
+      live.sessionId,
+      input,
+      trash,
+      () => liveDesktopSession()?.sessionId === live.sessionId,
+    );
+    if (result.state !== 'purged') throw new Error(`asset purge ${result.state}`);
+    return live.sessionId;
+  }
+  if (!tryAcquireProjectLock(folder, { createFolder: false }).ok)
+    throw new Error('project folder is busy');
+  let db: Db | undefined;
+  try {
+    assertExistingProjectIdentity(folder, entry.projectId);
+    db = new Database(join(folder, 'project.sqlite'), { fileMustExist: true });
+    db.exec('PRAGMA foreign_keys = ON');
+    if (getProjectIdentity(db)?.id !== entry.projectId) throw new Error('project identity changed');
+    const result = await purgeProjectAsset(db, folder, 'project-center', input, trash, () => true);
+    if (result.state !== 'purged') throw new Error(`asset purge ${result.state}`);
+    return null;
+  } finally {
+    db?.close();
+    releaseProjectLock(folder);
+  }
 }

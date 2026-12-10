@@ -213,6 +213,7 @@ export function previewAttachMedia(
     mediaId,
     assetId,
     durationMs,
+    lifecycleGeneration: current.lifecycleGeneration,
     ...(requiresAlignment ? { requiresAlignment: true } : {}),
     issues,
     intent,

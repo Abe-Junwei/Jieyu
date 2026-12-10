@@ -77,11 +77,8 @@ vi.mock('./useDesktopProjectReadController', () => ({
   }),
 }));
 
-import { joinSeconds } from './desktopTranscriptionEdgeView';
-import {
-  desktopSegmentFrame,
-  DesktopTranscriptionWorkspacePage,
-} from './DesktopTranscriptionWorkspacePage';
+import { desktopSegmentFrame, joinSeconds } from './desktopTranscriptionEdgeView';
+import { DesktopTranscriptionWorkspacePage } from './DesktopTranscriptionWorkspacePage';
 
 const sidePaneContents: unknown[] = [];
 vi.mock('../contexts/AppSidePaneContext', async (importOriginal) => ({

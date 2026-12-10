@@ -21,7 +21,12 @@ import {
   DesktopDashboardSearch,
   DesktopDashboardViewSwitch,
 } from './DesktopDashboardBrowseControls';
-import { assetKinds, dashboardAssets, transcriptionAssetAvailable } from './desktopAssetDisplay';
+import {
+  assetTypeGroups,
+  dashboardAssets,
+  transcriptionAssetAvailable,
+  type AssetTypeGroup,
+} from './desktopAssetDisplay';
 import type { DashboardSort } from './dashboardSortOrder';
 import '../styles/pages/desktop-project-assets.css';
 
@@ -46,13 +51,12 @@ export function DesktopProjectAssets({
 }) {
   const locale = useLocale();
   const [repair, setRepair] = useState<string | null>(null);
-  const [deleted, setDeleted] = useState(false);
   const [lifecycle, setLifecycle] = useState<{
     assetId: string;
     action: AssetLifecycleAction;
   } | null>(null);
-  const model = useDesktopProjectAssetsController(host, sessionId, deleted);
-  const [kind, setKind] = useState<AssetCatalogItem['content']['kind'] | ''>('');
+  const model = useDesktopProjectAssetsController(host, sessionId);
+  const [kind, setKind] = useState<AssetTypeGroup | ''>('');
   const items = dashboardAssets(model.items, kind, sort, locale);
   const importButton = useRef<HTMLButtonElement>(null);
   const returnImportFocus = useRef(false);
@@ -81,24 +85,7 @@ export function DesktopProjectAssets({
   };
   return (
     <>
-      <div className="dashboard-collection-nav">
-        {tabs}
-        <PanelButton
-          variant="ghost"
-          size="compact"
-          onClick={(event) => {
-            event.currentTarget.focus();
-            setMenu(null);
-            setDeleted(!deleted);
-            if (collection.current) collection.current.scrollTop = 0;
-          }}
-        >
-          {t(locale, deleted ? 'app.assets.activeAssets' : 'app.assets.deletedAssets')}
-        </PanelButton>
-      </div>
-      {deleted && (
-        <h2 className="dashboard-scope-title">{t(locale, 'app.assets.deletedAssets')}</h2>
-      )}
+      <div className="dashboard-collection-nav">{tabs}</div>
       {model.reminders.data
         ?.filter((asset) => asset.reminder_shown_at === null)
         .map((asset) => (
@@ -110,36 +97,34 @@ export function DesktopProjectAssets({
           </PanelButton>
         ))}
       <div className="dashboard-toolbar">
-        {!deleted && (
-          <PanelButton
-            ref={importButton}
-            size="compact"
-            variant="primary"
-            className="dashboard-collection-action"
-            disabled={model.choosing || !host.chooseProjectAsset}
-            onClick={() => {
-              setRepair(null);
-              returnImportFocus.current = true;
-              void model.choose();
-            }}
-          >
-            <JieyuIcon name="FolderOpen" />
-            {t(locale, model.choosing ? 'app.assets.copying' : 'app.assets.import')}
-          </PanelButton>
-        )}
         <DesktopDashboardSearch model={model} label={t(locale, 'app.assets.search')} />
+        <PanelButton
+          ref={importButton}
+          size="compact"
+          variant="primary"
+          className="dashboard-collection-action"
+          disabled={model.choosing || !host.chooseProjectAsset}
+          onClick={() => {
+            setRepair(null);
+            returnImportFocus.current = true;
+            void model.choose();
+          }}
+        >
+          <JieyuIcon name="FolderOpen" />
+          {t(locale, model.choosing ? 'app.assets.copying' : 'app.assets.import')}
+        </PanelButton>
         <div className="dashboard-browse-controls">
           <select
             className="dashboard-type-filter"
             aria-label={t(locale, 'app.assets.typeFilter')}
             value={kind}
             onChange={(event) => {
-              setKind(assetKinds.find((value) => value === event.target.value) ?? '');
+              setKind(assetTypeGroups.find((value) => value === event.target.value) ?? '');
               if (collection.current) collection.current.scrollTop = 0;
             }}
           >
             <option value="">{t(locale, 'app.assets.allTypes')}</option>
-            {assetKinds.map((value) => (
+            {assetTypeGroups.map((value) => (
               <option key={value} value={value}>
                 {t(locale, `app.assets.${value}`)}
               </option>
@@ -193,18 +178,14 @@ export function DesktopProjectAssets({
               <p className="dashboard-state">
                 {t(
                   locale,
-                  model.catalog.data.length === 0
-                    ? deleted
-                      ? 'app.assets.deletedEmpty'
-                      : 'app.assets.empty'
-                    : 'app.workspace.noResults',
+                  model.catalog.data.length === 0 ? 'app.assets.empty' : 'app.workspace.noResults',
                 )}
               </p>
             )}
             <DesktopAssetCollection
-              key={JSON.stringify([deleted, kind, model.query])}
+              key={JSON.stringify([kind, model.query])}
               items={items}
-              deleted={deleted}
+              grouped={kind === ''}
               view={view}
               showMenu={showMenu}
               onOpen={(item) => setOpened({ item, mode: 'preview' })}
@@ -228,12 +209,9 @@ export function DesktopProjectAssets({
                 ]
               : []),
             ...assetMenuItems(
-              deleted,
               locale,
               (mode) => setOpened({ item: menuItem, mode }),
               (action) => setLifecycle({ assetId: menuItem.asset.id, action }),
-              menuItem.asset.retain_until !== null &&
-                Date.parse(menuItem.asset.retain_until) <= Date.now() + 7 * 86400000,
               menuItem.content.status === 'unresolved',
             ),
           ]}
@@ -245,6 +223,15 @@ export function DesktopProjectAssets({
           {...{ host, sessionId }}
           item={opened.item}
           onClose={() => setOpened(null)}
+          {...(transcriptionAssetAvailable(opened.item)
+            ? {
+                onCreate: () => {
+                  const target = opened.item;
+                  setOpened(null);
+                  onCreate(target);
+                },
+              }
+            : {})}
           onInfo={() => setOpened({ ...opened, mode: 'info' })}
           onReconnect={() => {
             setRepair(opened.item.asset.id);

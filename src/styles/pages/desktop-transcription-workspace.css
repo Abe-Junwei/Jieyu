@@ -5494,3 +5494,11 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   height: 16px;
   cursor: pointer;
 }
+
+.desktop-tx-workspace .timeline-annotation-align-source {
+  cursor: grab;
+  user-select: none;
+}
+.desktop-tx-workspace .timeline-annotation-align-source:active {
+  cursor: grabbing;
+}

@@ -5,12 +5,7 @@ import { managedAssetPath, publishManagedBytes } from './projectAssetFiles';
 import { withEditReceipt } from './editReceipts';
 import { registerProjectAsset, readAssetSnapshot } from './projectAssets';
 import { rememberAssetChange } from './projectAssetHistory';
-import {
-  assetFileProtected,
-  assetFileHeld,
-  assetFileRegistered,
-  assetFileUsed,
-} from './projectAssetReferences';
+import { assetFileProtected, assetFileHeld, attachmentReferenced } from './projectAssetReferences';
 import type Database from 'better-sqlite3';
 
 type SqliteDatabase = InstanceType<typeof Database>;
@@ -281,12 +276,7 @@ export function readAttachmentFile(
   return { mimeType: row.mimeType, bytes };
 }
 
-export function queueUnreferencedAttachment(db: SqliteDatabase, fileId: string): void {
-  if (attachmentReferenced(db, fileId)) return;
-  db.prepare(
-    `UPDATE attachment_files SET state = 'cleanup_pending' WHERE id = ? AND state = 'ready'`,
-  ).run(fileId);
-}
+export { queueUnreferencedAttachment } from './projectAssetReferences';
 
 /** Undo put the citation back. A pending file that is referenced again can be read. */
 export function retainReferencedAttachment(db: SqliteDatabase, fileId: string): void {
@@ -428,13 +418,6 @@ function objectFile(folder: string, row: FileRow): string | undefined {
     if (errorCode(error) === 'ENOENT') return undefined;
     throw error;
   }
-}
-
-function attachmentReferenced(db: SqliteDatabase, fileId: string): boolean {
-  return (
-    assetFileRegistered(db, { kind: 'attachment', id: fileId }) ||
-    assetFileUsed(db, { kind: 'attachment', id: fileId })
-  );
 }
 
 function readFile(db: SqliteDatabase, fileId: string): FileRow | undefined {

@@ -26,7 +26,11 @@ export function useDesktopProjectCenterController(
   const [operationFailed, setOperationFailed] = useState(false);
   const [filter, setFilter] = useState('');
   const [view, setView] = useState<'cards' | 'list'>('cards');
-  const [confirm, setConfirm] = useState<{ project: CenterProject; item: CenterItem } | null>(null);
+  const [confirm, setConfirm] = useState<{
+    project: CenterProject;
+    item: CenterItem;
+    mode?: 'restore' | 'purge';
+  } | null>(null);
   const [rejectedFolder, setRejectedFolder] = useState<string | null>(null);
   const [copy, setCopy] = useState<{ token: string; folder: string } | null>(null);
   const live = useRef(false);
@@ -135,22 +139,36 @@ export function useDesktopProjectCenterController(
     copy,
     reload: () => void run(),
     restore: (defaultConflict?: LayerDefaultRestore) => {
-      if (confirm)
-        void run(
-          confirm.item.kind === 'backup'
-            ? {
-                action: 'restore-backup',
-                projectKey: confirm.project.key,
-                backupId: confirm.item.id,
-              }
-            : {
-                action: 'restore-item',
-                projectKey: confirm.project.key,
-                kind: confirm.item.kind,
-                id: confirm.item.id,
-                ...(defaultConflict ? { defaultConflict } : {}),
-              },
-        );
+      if (!confirm) return;
+      if (
+        confirm.mode === 'purge' &&
+        (confirm.item.kind === 'asset' || confirm.item.kind === 'manuscript')
+      ) {
+        if (!confirm.item.version) return;
+        void run({
+          action: 'purge-item',
+          version: confirm.item.version,
+          projectKey: confirm.project.key,
+          kind: confirm.item.kind,
+          id: confirm.item.id,
+        });
+        return;
+      }
+      void run(
+        confirm.item.kind === 'backup'
+          ? {
+              action: 'restore-backup',
+              projectKey: confirm.project.key,
+              backupId: confirm.item.id,
+            }
+          : {
+              action: 'restore-item',
+              projectKey: confirm.project.key,
+              kind: confirm.item.kind,
+              id: confirm.item.id,
+              ...(defaultConflict ? { defaultConflict } : {}),
+            },
+      );
     },
     relocate: (projectKey: string) => void run({ action: 'relocate', projectKey }),
     openCopy: () => {

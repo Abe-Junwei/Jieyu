@@ -25,8 +25,9 @@ export function DesktopMediaPicker(props: {
   title?: string;
   confirmLabel?: string;
   children?: ReactNode;
-  sourceHash?: string;
   excludedAssetId?: string;
+  /** Existing-source chooser hides the second import prompt. */
+  allowImport?: boolean;
 }) {
   const locale = useLocale();
   const { onSelect } = props;
@@ -40,12 +41,10 @@ export function DesktopMediaPicker(props: {
     if (transcriptionAssetAvailable(item)) onSelect(item);
     setImported(null);
   }, [imported, model.catalog.data, onSelect]);
+  const allowImport = props.allowImport !== false;
   const disabled = props.busy || props.frozen;
   const items = model.items.filter(
-    (item) =>
-      transcriptionAssetAvailable(item) &&
-      item.asset.id !== props.excludedAssetId &&
-      (!props.sourceHash || item.content.sha256 === props.sourceHash),
+    (item) => transcriptionAssetAvailable(item) && item.asset.id !== props.excludedAssetId,
   );
   return (
     <>
@@ -135,14 +134,20 @@ export function DesktopMediaPicker(props: {
         {!model.catalog.isFetching && !items.length && (
           <p>{t(locale, 'app.material.noAvailable')}</p>
         )}
-        <p className="creation-hint">{t(locale, 'app.material.importHint')}</p>
-        <PanelButton
-          disabled={disabled || !props.host.chooseProjectAsset}
-          onClick={() => void model.choose()}
-        >
-          {t(locale, 'app.assets.import')}
-        </PanelButton>
-        {model.chooseFailed && <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>}
+        {allowImport && (
+          <>
+            <p className="creation-hint">{t(locale, 'app.material.importHint')}</p>
+            <PanelButton
+              disabled={disabled || !props.host.chooseProjectAsset}
+              onClick={() => void model.choose()}
+            >
+              {t(locale, 'app.assets.import')}
+            </PanelButton>
+          </>
+        )}
+        {allowImport && model.chooseFailed && (
+          <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>
+        )}
         {props.error && <p role="alert">{props.error}</p>}
       </ModalPanel>
       {model.choosing && <DesktopAssetChecking onCancel={model.cancelChoose} />}

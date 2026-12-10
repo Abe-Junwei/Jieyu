@@ -14,7 +14,7 @@ export async function probeDesktopMedia(
   command: string | null,
   file: string,
   signal: AbortSignal,
-  durationBasis: 'media' | 'audio' = 'media',
+  durationBasis: 'media' | 'audio' | 'source' = 'media',
 ): Promise<DesktopMediaProbe> {
   signal.throwIfAborted();
   if (command === null) return { status: 'unavailable' };
@@ -58,6 +58,9 @@ export async function probeDesktopMedia(
     signal.throwIfAborted();
     if (stdout.length === 0 || stdout.length % 2 !== 0) return { status: 'unsupported-or-damaged' };
     // FFmpeg is pinned; keep its bounded metadata parser covered by real-binary probes.
+    const movingVideo = hasMovingVideoStream(stderr.toString());
+    const useAudioEndpoint =
+      durationBasis === 'audio' || (durationBasis === 'source' && !movingVideo);
     const duration = /^  Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)/m.exec(stderr.toString());
     const seconds = duration
       ? Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3])
@@ -66,14 +69,32 @@ export async function probeDesktopMedia(
     // The banner rounds to centiseconds. Decode the bounded tail at a known seek position
     // and count PCM samples, retaining leading silence on the media time axis.
     const start = Math.max(0, seconds - 1);
-    if (durationBasis === 'audio' && stdout.length < DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2)
+    if (useAudioEndpoint && stdout.length < DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2)
       return {
         status: 'ready',
         durationSec: stdout.length / (DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2),
       };
-    const tail = await decode(start);
+    // A WAV duration estimated from bitrate can overshoot the last PCM packet.
+    // The head sample already played; keep the banner length instead of calling the file damaged.
+    let tail: Awaited<ReturnType<typeof decode>>;
+    try {
+      tail = await decode(start);
+    } catch (error) {
+      signal.throwIfAborted();
+      const failure = error as NodeJS.ErrnoException & { killed?: boolean };
+      if (
+        failure.code === 'ENOENT' ||
+        failure.code === 'EACCES' ||
+        failure.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' ||
+        failure.killed
+      )
+        throw error;
+      return useAudioEndpoint
+        ? { status: 'unknown-duration' }
+        : { status: 'ready', durationSec: seconds };
+    }
     signal.throwIfAborted();
-    if (tail.stdout.length === 0 && durationBasis === 'audio') {
+    if (tail.stdout.length === 0 && useAudioEndpoint) {
       // Search bounded windows when picture duration extends far beyond the audio stream.
       let low = 0,
         high = start;
@@ -97,11 +118,11 @@ export async function probeDesktopMedia(
       tail.stdout.length % 2 !== 0 ||
       tail.stdout.length >= DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 4
     )
-      return durationBasis === 'audio'
+      return useAudioEndpoint
         ? { status: 'unknown-duration' }
         : { status: 'ready', durationSec: seconds };
     const exact = start + tail.stdout.length / (DESKTOP_MEDIA_PROBE_SAMPLE_RATE * 2);
-    if (durationBasis === 'media' && hasMovingVideoStream(stderr.toString()) && exact < seconds) {
+    if (!useAudioEndpoint && movingVideo && exact < seconds) {
       return { status: 'ready', durationSec: seconds };
     }
     return { status: 'ready', durationSec: exact };

@@ -442,7 +442,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       };
 
       ws.setVolume(volRef.current);
-      ws.setPlaybackRate(rateRef.current);
+      ws.setPlaybackRate(rateRef.current, true);
       const load = async () => {
         if (peakUrl === null) {
           peakCache.current = null;
