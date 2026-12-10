@@ -15,7 +15,11 @@ import {
 import { copyManagedAsset, hashAssetFileSync, managedAssetPath } from './projectAssetFiles';
 import { rememberAssetChange } from './projectAssetHistory';
 import { insertProjectAssetLink } from './projectAssetOperations';
-import { assertAssetFileReady, type AssetFile } from './projectAssetReferences';
+import {
+  queueUnreferencedAttachment,
+  assertAssetFileReady,
+  type AssetFile,
+} from './projectAssetReferences';
 import {
   assetFileOf,
   assetReceiptManuscript,
@@ -137,6 +141,8 @@ export function importProjectAsset(
               db.prepare(
                 'UPDATE project_assets SET file_id=NULL,source_file_id=NULL,media_id=? WHERE id=?',
               ).run(imported.media_id, assetId);
+              if (before.asset.file_id !== null)
+                queueUnreferencedAttachment(db, before.asset.file_id);
             }
           } else if (candidate.mediaQualification?.status === 'ready') {
             assetId = importQualifiedMedia(db, scope, candidate);
@@ -212,6 +218,7 @@ export function importProjectAsset(
 }
 
 interface UnavailableMediaRow {
+  file_id: string;
   id: string;
   display_name: string;
   relpath: string;
@@ -229,7 +236,7 @@ export async function requalifyUnavailableAssets(
 ): Promise<void> {
   const rows = db
     .prepare(
-      `SELECT a.id, a.display_name, f.relpath, f.sha256, f.mime_type
+      `SELECT a.id, a.display_name, a.file_id, f.relpath, f.sha256, f.mime_type
        FROM project_assets a JOIN attachment_files f ON f.id=a.file_id
        WHERE a.deleted_at IS NULL AND a.media_qualification_status='unavailable'
          AND f.state='ready' AND (f.mime_type LIKE 'audio/%' OR f.mime_type LIKE 'video/%' OR f.kind='audio')
@@ -280,7 +287,8 @@ async function promoteUnavailableMedia(
   const existing = db
     .prepare('SELECT id FROM media WHERE sha256=? AND deleted_at IS NULL ORDER BY id LIMIT 1')
     .get(row.sha256) as { id: string } | undefined;
-  if (!existing) await copyManagedAsset(folder, relpath, absolute, row.sha256);
+  if (existing) verifyFile(db, folder, { kind: 'media', id: existing.id }, row.sha256);
+  else await copyManagedAsset(folder, relpath, absolute, row.sha256);
   const now = new Date().toISOString();
   db.transaction(() => {
     const mediaId =
@@ -301,6 +309,7 @@ async function promoteUnavailableMedia(
       .get(row.id) as { media_id: string | null; media_qualification_status: string | null };
     if (current.media_id !== mediaId || current.media_qualification_status !== 'ready')
       throw new Error('asset qualification changed');
+    queueUnreferencedAttachment(db, row.file_id);
     if (existing)
       db.prepare('UPDATE media SET duration=? WHERE id=? AND deleted_at IS NULL').run(
         duration,

@@ -144,8 +144,10 @@ export function useDesktopProjectCenterController(
         confirm.mode === 'purge' &&
         (confirm.item.kind === 'asset' || confirm.item.kind === 'manuscript')
       ) {
+        if (!confirm.item.version) return;
         void run({
           action: 'purge-item',
+          version: confirm.item.version,
           projectKey: confirm.project.key,
           kind: confirm.item.kind,
           id: confirm.item.id,

@@ -95,12 +95,14 @@ export function showDeletionReminder(
 export function purgeManuscript(
   db: SqliteDatabase,
   id: string,
-  options?: { allowEarly?: boolean },
+  options?: { allowEarly: true; expectedGeneration: number },
 ): { id: string } {
   const write = db.transaction(() => {
     const row = readCycle(db, 'manuscripts', id);
     if (row === undefined) throw new Error('manuscript is missing');
     if (row.deletedAt === null || row.retainUntil === null) throw new Error('manuscript is active');
+    if (options?.allowEarly && row.generation !== options.expectedGeneration)
+      throw new Error('manuscript lifecycle changed');
     if (options?.allowEarly !== true) {
       if (row.reminderShownAt === null) throw new Error('reminder has not been shown');
       const now = new Date().toISOString();
@@ -236,17 +238,27 @@ function readCycle(
   table: 'manuscripts' | 'media',
   id: string,
 ):
-  | { deletedAt: string | null; retainUntil: string | null; reminderShownAt: string | null }
+  | {
+      generation?: number;
+      deletedAt: string | null;
+      retainUntil: string | null;
+      reminderShownAt: string | null;
+    }
   | undefined {
   const sql =
     table === 'manuscripts'
       ? `SELECT deleted_at AS deletedAt, retain_until AS retainUntil,
-                reminder_shown_at AS reminderShownAt
+                reminder_shown_at AS reminderShownAt, lifecycle_generation AS generation
          FROM manuscripts WHERE id = ?`
       : `SELECT deleted_at AS deletedAt, retain_until AS retainUntil,
                 reminder_shown_at AS reminderShownAt
          FROM media WHERE id = ?`;
   return db.prepare(sql).get(id) as
-    | { deletedAt: string | null; retainUntil: string | null; reminderShownAt: string | null }
+    | {
+        generation?: number;
+        deletedAt: string | null;
+        retainUntil: string | null;
+        reminderShownAt: string | null;
+      }
     | undefined;
 }

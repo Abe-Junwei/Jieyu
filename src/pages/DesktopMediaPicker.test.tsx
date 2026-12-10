@@ -1,6 +1,19 @@
 // @vitest-environment jsdom
+import {
+  rememberOpenProjectSession,
+  forgetOpenProjectSession,
+} from '../desktop/openProjectSession';
+import { useDesktopAssetImportPicker } from './useDesktopAssetImportPicker';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  renderHook,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
@@ -8,6 +21,7 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { DesktopMediaPicker } from './DesktopMediaPicker';
 afterEach(cleanup);
+afterEach(forgetOpenProjectSession);
 const date = '2026-12-06T00:00:00.000Z';
 const items: AssetCatalogItem[] = Array.from({ length: 102 }, (_, i) => ({
   asset: {
@@ -93,3 +107,75 @@ it.each([false, true])(
     expect(screen.getByRole('radio', { name: /Recording 102/ })).toBeChecked();
   },
 );
+
+it.each(['failed', 'silent', 'cancelled', 'ready'])(
+  'clears the previous creation source while binding a saved import (%s)',
+  async (outcome) => {
+    rememberOpenProjectSession('picker');
+    const { promise, resolve, reject } = Promise.withResolvers<AssetCatalogItem[]>();
+    const pickerHost = { ...host, desktopCall: async () => promise };
+    const { result } = renderHook(() => {
+      const [source, setSource] = useState<AssetCatalogItem | null>(items[0]!);
+      return { source, ...useDesktopAssetImportPicker(pickerHost, 'picker', setSource) };
+    });
+    const next = items[1]!;
+    act(() => result.current.bindSaved({ asset: next.asset, links: [] }));
+    expect(result.current.source).toBeNull();
+    expect(result.current.choosing).toBe(true);
+    if (outcome === 'cancelled') act(() => result.current.cancelChoose());
+    await act(async () => {
+      if (outcome === 'failed') reject(new Error('catalog unavailable'));
+      else
+        resolve(
+          outcome === 'silent'
+            ? [{ ...next, asset: { ...next.asset, media_qualification_status: 'no-audio' } }]
+            : [next],
+        );
+    });
+    expect(result.current.source).toEqual(outcome === 'ready' ? next : null);
+    expect(result.current.choosing).toBe(false);
+    expect(result.current.chooseFailed).toBe(outcome === 'failed' || outcome === 'silent');
+  },
+);
+
+it('discards the late native candidate after cancelling a selection and starting another', async () => {
+  rememberOpenProjectSession('picker');
+  const candidate = {
+    candidateId: 'late',
+    filename: 'late.wav',
+    sha256: 'a'.repeat(64),
+    byteSize: 12,
+    kind: 'audio' as const,
+    mimeType: 'audio/wav',
+    duplicates: [],
+    mediaQualification: null,
+  };
+  const first = Promise.withResolvers<typeof candidate>();
+  const pending = new Set(['late', 'current']);
+  let initial = true;
+  const pickerHost: DesktopReadHost = {
+    ...host,
+    chooseProjectAsset: async () => {
+      if (initial) {
+        initial = false;
+        return first.promise;
+      }
+      return { ...candidate, candidateId: 'current' };
+    },
+    desktopCall: async (_session, method, input) => {
+      if (method !== 'assets.cancelImport') throw new Error(method);
+      pending.delete((input as { candidateId: string }).candidateId);
+      return null;
+    },
+  };
+  const { result } = renderHook(() => useDesktopAssetImportPicker(pickerHost, 'picker'));
+  await act(async () => {
+    const choosing = result.current.choose();
+    result.current.cancelChoose();
+    await result.current.choose();
+    first.resolve(candidate);
+    await choosing;
+  });
+  expect(result.current.candidate?.candidateId).toBe('current');
+  expect([...pending]).toEqual(['current']);
+});

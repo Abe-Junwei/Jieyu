@@ -11,6 +11,8 @@ import { listDailyBackupDays, restoreDailyBackup, saveDailyProjectBackup } from 
 import { deleteManuscript, getManuscript, listManuscripts } from './manuscripts';
 import { listDueDeletionReminders, purgeManuscript, showDeletionReminder } from './manuscriptPurge';
 import { openConfiguredFixture as openProject } from '../../test/desktopConfiguredFixture';
+import { purgeProjectCenterItem, readProjectCenter } from './projectCenterAccess';
+import { readExistingProjectIdentity } from './openProject';
 import { importDesktopJym } from './projectExchange';
 import { listUnits, readStoredUnit } from './units';
 import { sliceForRange } from '../../desktop/skeleton/mediaRange';
@@ -497,3 +499,41 @@ function readPcm(bytes: Buffer): number[] {
   }
   return samples;
 }
+
+it.each(['package', 'backup'])(
+  'permits confirmed manual purge without a new reminder after restoring a %s',
+  async (kind) => {
+    const source = folder(),
+      backupDir = folder(),
+      dest = folder();
+    const project = openProject(source);
+    const manuscript = project.manuscripts.create({ title: { und: 'Manual purge' } });
+    deleteManuscript(project.db, manuscript.id);
+    const saved = saveDailyProjectBackup({
+      db: project.db,
+      folder: source,
+      backupDir,
+      now: new Date('2026-10-27T12:00:00Z'),
+    });
+    project.close();
+    const bytes = readFileSync(saved);
+    if (kind === 'package') importDesktopJym(dest, bytes);
+    else restoreDailyBackup({ backupDir, day: '2026-10-27', destination: dest });
+    const entry = {
+      projectId: readExistingProjectIdentity(dest),
+      absolutePath: dest,
+      displayTitle: { und: 'Restored' },
+      lastOpenedAt: T,
+    };
+    const copy = openProject(dest);
+    expect(() => purgeManuscript(copy.db, manuscript.id)).toThrow('reminder has not been shown');
+    copy.close();
+    const item = readProjectCenter(entry).deleted[0]!;
+    await purgeProjectCenterItem(entry, 'manuscript', item.id, item.version!, undefined);
+    expect(readProjectCenter(entry).deleted).toEqual([]);
+    expect(readFileSync(saved)).toEqual(bytes);
+    const original = openProject(source);
+    expect(getManuscript(original.db, manuscript.id)?.deletedAt).toBeTruthy();
+    original.close();
+  },
+);

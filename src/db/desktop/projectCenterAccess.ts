@@ -17,7 +17,7 @@ import { changeAssetLifecycle } from './projectAssetLifecycle';
 import { purgeProjectAsset } from './projectAssetPurge';
 import { getProjectAsset } from './projectAssets';
 import type { RecentProject } from '../../desktop/skeleton/recentProjects';
-import type { CenterItem, RecycleKind } from '../../desktop/projectCenterTypes';
+import type { CenterItem, PurgeVersion, RecycleKind } from '../../desktop/projectCenterTypes';
 
 type Db = InstanceType<typeof Database>;
 function access<T>(
@@ -59,6 +59,7 @@ export function readProjectCenter(entry: RecentProject): {
       ...listDeletedManuscripts(db).map((row) => ({
         id: row.id,
         kind: 'manuscript' as const,
+        version: { generation: row.lifecycleGeneration, revision: null },
         title: row.title,
         retainUntil: row.retainUntil,
       })),
@@ -71,12 +72,19 @@ export function readProjectCenter(entry: RecentProject): {
       ...(
         db
           .prepare(
-            'SELECT id, display_name, retain_until FROM project_assets WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id',
+            'SELECT id, display_name, lifecycle_generation, metadata_revision, retain_until FROM project_assets WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id',
           )
-          .all() as { id: string; display_name: string; retain_until: string | null }[]
+          .all() as {
+          id: string;
+          display_name: string;
+          lifecycle_generation: number;
+          metadata_revision: number;
+          retain_until: string | null;
+        }[]
       ).map((row) => ({
         id: row.id,
         kind: 'asset' as const,
+        version: { generation: row.lifecycle_generation, revision: row.metadata_revision },
         title: { und: row.display_name },
         retainUntil: row.retain_until,
       })),
@@ -126,19 +134,30 @@ export async function purgeProjectCenterItem(
   entry: RecentProject,
   kind: 'asset' | 'manuscript',
   id: string,
+  version: PurgeVersion,
   trash: MediaTrash | undefined,
 ): Promise<string | null> {
   if (kind === 'manuscript') {
     return access(entry, true, (db, sessionId) => {
-      purgeManuscript(db, id, { allowEarly: true });
+      purgeManuscript(db, id, { allowEarly: true, expectedGeneration: version.generation });
       return sessionId;
     });
   }
-  return purgeProjectCenterAsset(entry, id, trash);
+  if (version.revision === null) throw new Error('missing asset revision');
+  return purgeProjectCenterAsset(
+    entry,
+    {
+      assetId: id,
+      assetExpectedRevision: version.revision,
+      assetExpectedGeneration: version.generation,
+      operationId: randomUUID(),
+    },
+    trash,
+  );
 }
-export async function purgeProjectCenterAsset(
+async function purgeProjectCenterAsset(
   entry: RecentProject,
-  id: string,
+  input: Parameters<typeof purgeProjectAsset>[3],
   trash: MediaTrash | undefined,
 ): Promise<string | null> {
   const folder = realpathSync(entry.absolutePath);
@@ -146,17 +165,11 @@ export async function purgeProjectCenterAsset(
   if (live && realpathSync(live.folder) === folder) {
     const db = requireDesktopSession(live.sessionId).db;
     if (getProjectIdentity(db)?.id !== entry.projectId) throw new Error('project identity changed');
-    const asset = getProjectAsset(db, id).asset;
     const result = await purgeProjectAsset(
       db,
       folder,
       live.sessionId,
-      {
-        assetId: id,
-        assetExpectedRevision: asset.metadata_revision,
-        assetExpectedGeneration: asset.lifecycle_generation,
-        operationId: randomUUID(),
-      },
+      input,
       trash,
       () => liveDesktopSession()?.sessionId === live.sessionId,
     );
@@ -171,20 +184,7 @@ export async function purgeProjectCenterAsset(
     db = new Database(join(folder, 'project.sqlite'), { fileMustExist: true });
     db.exec('PRAGMA foreign_keys = ON');
     if (getProjectIdentity(db)?.id !== entry.projectId) throw new Error('project identity changed');
-    const asset = getProjectAsset(db, id).asset;
-    const result = await purgeProjectAsset(
-      db,
-      folder,
-      'project-center',
-      {
-        assetId: id,
-        assetExpectedRevision: asset.metadata_revision,
-        assetExpectedGeneration: asset.lifecycle_generation,
-        operationId: randomUUID(),
-      },
-      trash,
-      () => true,
-    );
+    const result = await purgeProjectAsset(db, folder, 'project-center', input, trash, () => true);
     if (result.state !== 'purged') throw new Error(`asset purge ${result.state}`);
     return null;
   } finally {

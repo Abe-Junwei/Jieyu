@@ -12,25 +12,26 @@ import { transcriptionAssetAvailable } from './desktopAssetDisplay';
 export function useDesktopAssetImportPicker(
   host: DesktopReadHost,
   sessionId: string,
-  onImported: (item: AssetCatalogItem) => void,
+  onImported?: (item: AssetCatalogItem | null) => void,
 ) {
   const [candidate, setCandidate] = useState<AssetCandidateView | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [chooseFailed, setChooseFailed] = useState(false);
-  const pending = useRef(false);
+  const binding = useRef<string | null>(null);
   const request = useRef<string | null>(null);
   const live = useRef(false);
   useEffect(() => {
     live.current = true;
     return () => {
       live.current = false;
+      binding.current = null;
       if (request.current)
         void host.cancelProjectAssetChoice?.(sessionId, request.current).catch(() => {});
     };
   }, [host, sessionId]);
   const choose = async () => {
-    if (pending.current || !host.chooseProjectAsset) return false;
-    pending.current = true;
+    if (request.current || binding.current || !host.chooseProjectAsset) return false;
+
     const requestId = crypto.randomUUID();
     request.current = requestId;
     setChoosing(true);
@@ -57,7 +58,6 @@ export function useDesktopAssetImportPicker(
     } finally {
       if (request.current === requestId) {
         request.current = null;
-        pending.current = false;
         if (live.current) setChoosing(false);
       }
     }
@@ -65,19 +65,39 @@ export function useDesktopAssetImportPicker(
   const cancelChoose = () => {
     const active = request.current;
     request.current = null;
-    pending.current = false;
+    binding.current = null;
     setChoosing(false);
-    if (active) void host.cancelProjectAssetChoice?.(sessionId, active).catch(() => {});
+    if (active)
+      void host.cancelProjectAssetChoice?.(sessionId, active).catch(() => {
+        if (live.current && !request.current && !binding.current) setChooseFailed(true);
+      });
   };
   const bindSaved = (snapshot: AssetSnapshot) => {
+    if (!onImported) return;
+    onImported(null);
+    const token = crypto.randomUUID();
+    binding.current = token;
+    setChoosing(true);
+    setChooseFailed(false);
+    const current = () =>
+      live.current && binding.current === token && readOpenProjectSession() === sessionId;
     void createDesktopClient({ desktopCall: host.desktopCall })
       .readAssetCatalog(sessionId, { deleted: false })
       .then((catalog) => {
-        if (!live.current) return;
+        if (!current()) return;
         const item = catalog.find((row) => row.asset.id === snapshot.asset.id);
         if (item && transcriptionAssetAvailable(item)) onImported(item);
+        else setChooseFailed(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (current()) setChooseFailed(true);
+      })
+      .finally(() => {
+        if (binding.current === token) {
+          binding.current = null;
+          setChoosing(false);
+        }
+      });
   };
   return {
     candidate,

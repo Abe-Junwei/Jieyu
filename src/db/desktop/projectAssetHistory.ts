@@ -13,7 +13,11 @@ import {
   type AssetSnapshot,
   type ProjectAssetLinkRow,
 } from './projectAssets';
-import { assertAssetFileReady, assetFileUsed } from './projectAssetReferences';
+import {
+  queueUnreferencedAttachment,
+  assertAssetFileReady,
+  assetFileUsed,
+} from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetUndo {
   id: string;
@@ -189,6 +193,8 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       );
     }
   }
+  if (current?.asset.file_id != null && target?.asset.media_id != null)
+    queueUnreferencedAttachment(db, current.asset.file_id);
   undo.expectedRevision = target ? revision : null;
   undo.lastRevision = revision;
   const stored = readAssetSnapshot(db, undo.id);

@@ -225,8 +225,16 @@ it('does not list or restore a snapshot carrying another registered project iden
   const before = (await x.snapshot()).projects.find((p) => p.key === centerProjectKey(a))!
     .backups[0]!;
   copyFileSync(
-    join(projectBackupDir(x.profile, b.absolutePath), `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-12-05.jym'),
-    join(projectBackupDir(x.profile, a.absolutePath), `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-12-05.jym'),
+    join(
+      projectBackupDir(x.profile, b.absolutePath),
+      `format-${DESKTOP_PROJECT_USER_VERSION}`,
+      '2026-12-05.jym',
+    ),
+    join(
+      projectBackupDir(x.profile, a.absolutePath),
+      `format-${DESKTOP_PROJECT_USER_VERSION}`,
+      '2026-12-05.jym',
+    ),
   );
   expect((await x.snapshot()).projects.find((p) => p.key === centerProjectKey(a))!.backups).toEqual(
     [],
@@ -285,7 +293,11 @@ it('rejects even a hidden-file destination before a changed package can mask the
     x.profile,
     async () => {
       writeFileSync(
-        join(projectBackupDir(x.profile, b.absolutePath), `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-12-05.jym'),
+        join(
+          projectBackupDir(x.profile, b.absolutePath),
+          `format-${DESKTOP_PROJECT_USER_VERSION}`,
+          '2026-12-05.jym',
+        ),
         'changed package',
       );
       return occupied;
@@ -309,7 +321,11 @@ it('reads the package creation time after reopening the catalog, independent of 
     .backups[0]!;
   expect(Number.isFinite(Date.parse(backup.createdAt!))).toBe(true);
   utimesSync(
-    join(projectBackupDir(x.profile, b.absolutePath), `format-${DESKTOP_PROJECT_USER_VERSION}`, '2026-12-05.jym'),
+    join(
+      projectBackupDir(x.profile, b.absolutePath),
+      `format-${DESKTOP_PROJECT_USER_VERSION}`,
+      '2026-12-05.jym',
+    ),
     new Date(0),
     new Date(0),
   );
@@ -323,4 +339,24 @@ it('reads the package creation time after reopening the catalog, independent of 
   expect(
     result.snapshot.projects.find((p) => p.key === centerProjectKey(b))!.backups[0]!.createdAt,
   ).toBe(backup.createdAt);
+});
+
+it('requires fresh confirmation after restore and re-delete, then allows immediate manual purge', async () => {
+  const x = await setup();
+  const entry = x.entries[0]!;
+  const projectKey = centerProjectKey(entry);
+  const current = async () =>
+    (await x.snapshot()).projects.find((p) => p.key === projectKey)!.deleted[0]!;
+  const purge = { action: 'purge-item', projectKey, kind: 'manuscript', id: entry.manuscriptId };
+  const original = await current();
+  await x.host.run(1, { ...purge, action: 'restore-item' });
+  const project = openConfiguredFixture(entry.absolutePath);
+  deleteManuscript(project.db, entry.manuscriptId);
+  project.close();
+  await expect(x.host.run(1, { ...purge, version: original.version })).rejects.toThrow();
+  await expect(x.host.run(1, purge)).rejects.toThrow();
+  const latest = await current();
+  expect(latest.version).not.toEqual(original.version);
+  await x.host.run(1, { ...purge, version: latest.version });
+  expect(await current()).toBeUndefined();
 });

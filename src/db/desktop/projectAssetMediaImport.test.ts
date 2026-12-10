@@ -277,3 +277,52 @@ it('promotes an explicitly reused attachment after a successful retry and replay
     media_qualification_status: 'ready',
   });
 });
+
+it('retires a promoted attachment only after its last reference and history hold disappear', async () => {
+  const f = fixture();
+  const save = async () =>
+    f.call<AssetSnapshot>('assets.import', f.input(await f.prepare({ status: 'unavailable' })));
+  const a = await save(),
+    b = await save();
+  const state = () =>
+    f.db().prepare('SELECT state FROM attachment_files WHERE id=?').get(a.asset.file_id);
+  const promote = (id: string) =>
+    requalifyUnavailableAssets(
+      f.db(),
+      f.root,
+      async () => ({ status: 'ready', durationSec: 2 }),
+      () => true,
+      id,
+    );
+  await promote(a.asset.id);
+  expect(state()).toEqual({ state: 'ready' });
+  await promote(b.asset.id);
+  expect(state()).toEqual({ state: 'cleanup_pending' });
+  const { sweepUnheldAttachments } = await import('./attachments');
+  const sweep = () =>
+    sweepUnheldAttachments(f.db(), f.root, async (file) => {
+      rmSync(file);
+      return 'moved';
+    });
+  await sweep();
+  expect(state()).toEqual({ state: 'cleanup_pending' });
+  const dest = folder();
+  importDesktopJym(dest, exportDesktopJym(f.db(), f.root));
+  const restored = openProject(dest);
+  try {
+    expect(restored.db.prepare('SELECT id FROM attachment_files').all()).toEqual([]);
+    expect(restored.db.prepare('SELECT id FROM media').all()).toHaveLength(1);
+    expect(restored.db.prepare('SELECT DISTINCT media_id FROM project_assets').all()).toHaveLength(
+      1,
+    );
+  } finally {
+    restored.close();
+  }
+  const { expireAndSweepAttachments } = await import('./projectSession');
+  await expireAndSweepAttachments(async (file) => {
+    rmSync(file);
+    return 'moved';
+  });
+  f.call('reopen');
+  expect(state()).toBeUndefined();
+});

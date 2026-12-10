@@ -356,11 +356,13 @@ describe('manuscript reminder and purge', () => {
     ).run(seeded.layerId, 'sp-1', 0);
 
     const assetsBefore = count(session.sessionId, 'project_assets');
-    expect(() => purgeManuscript(db, seeded.manuscriptId, { allowEarly: true })).toThrow(
-      'manuscript is active',
-    );
+    expect(() =>
+      purgeManuscript(db, seeded.manuscriptId, { allowEarly: true, expectedGeneration: 0 }),
+    ).toThrow('manuscript is active');
     callDesktopSession(session.sessionId, 'manuscripts.delete', { id: seeded.manuscriptId });
-    expect(purgeManuscript(db, seeded.manuscriptId, { allowEarly: true })).toEqual({
+    expect(
+      purgeManuscript(db, seeded.manuscriptId, { allowEarly: true, expectedGeneration: 1 }),
+    ).toEqual({
       id: seeded.manuscriptId,
     });
     expect(count(session.sessionId, 'manuscripts')).toBe(0);

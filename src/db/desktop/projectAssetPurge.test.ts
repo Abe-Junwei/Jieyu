@@ -525,3 +525,41 @@ it('holds a primary playback grant until session release and does not accumulate
     ).state,
   ).toBe('purged');
 });
+
+it('rejects an old project center asset confirmation and accepts the refreshed version', async () => {
+  const f = await fixture();
+  const { readProjectCenter, purgeProjectCenterItem } = await import('./projectCenterAccess');
+  const entry = {
+    projectId: f.call<{ id: string }>('project.get').id,
+    absolutePath: f.folder,
+    displayTitle: { und: 'Project' },
+    lastOpenedAt: start,
+  };
+  const current = () => readProjectCenter(entry).deleted.find((row) => row.id === f.saved.asset.id);
+  const old = current()!;
+  f.call('assets.restore', f.input());
+  f.call('assets.delete', f.input());
+  f.restart();
+  const trash: MediaTrash = async (file) => {
+    unlinkSync(file);
+    return 'moved';
+  };
+  await expect(purgeProjectCenterItem(entry, 'asset', old.id, old.version!, trash)).rejects.toThrow(
+    'asset revision conflict',
+  );
+  expect(readFileSync(f.absolute)).toEqual(f.bytes);
+  const fresh = current()!;
+  await expect(
+    purgeProjectCenterItem(
+      entry,
+      'asset',
+      old.id,
+      { ...fresh.version!, generation: old.version!.generation },
+      trash,
+    ),
+  ).rejects.toThrow('asset lifecycle changed');
+  await purgeProjectCenterItem(entry, 'asset', fresh.id, fresh.version!, trash);
+  f.restart();
+  expect(current()).toBeUndefined();
+  expect(existsSync(f.absolute)).toBe(false);
+});

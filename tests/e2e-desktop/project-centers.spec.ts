@@ -204,3 +204,42 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('manual purge through the recycle bin survives restart', async () => {
+  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-purge-ui-')));
+  const parent = join(root, 'projects');
+  const profile = join(root, 'profile');
+  mkdirSync(parent);
+  let app = await launch('centers-purge', profile);
+  try {
+    let page = await app.firstWindow();
+    await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
+    await createProject(page, app, parent, 'Center A');
+    await addThenDelete(page, 'Deleted from A');
+    const openBin = async () => {
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
+      await page
+        .locator('.dashboard-project-actions')
+        .getByRole('button', { name: 'Recycle bin', exact: true })
+        .click();
+      await expect(page.getByRole('heading', { name: 'Recycle bin', exact: true })).toBeVisible();
+    };
+    await openBin();
+    const a = page.locator('.project-center-item').filter({ hasText: 'Deleted from A' });
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await a.getByRole('button', { name: 'Permanently purge', exact: true }).click();
+    const confirmation = page.getByRole('dialog', { name: 'Permanently purge', exact: true });
+    await expect(confirmation).toContainText('Deleted from A');
+    await confirmation.getByRole('button', { name: 'Permanently purge', exact: true }).click();
+    await expect(a).toHaveCount(0);
+    await app.close();
+    app = await launch('centers-purge-reopened', profile);
+    page = await app.firstWindow();
+    await openBin();
+    await expect(page.getByText('The recycle bin is empty', { exact: true })).toBeVisible();
+  } finally {
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

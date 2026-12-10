@@ -81,8 +81,27 @@ function request(raw: unknown): ProjectCenterRequest {
     value.action === 'purge-item' &&
     text('id') &&
     (value.kind === 'asset' || value.kind === 'manuscript')
-  )
-    return { action: 'purge-item', projectKey, kind: value.kind, id: value.id as string };
+  ) {
+    const version = value.version;
+    if (!version || typeof version !== 'object') throw new Error('missing purge version');
+    const { generation, revision } = version as Record<string, unknown>;
+    if (
+      typeof generation !== 'number' ||
+      !Number.isSafeInteger(generation) ||
+      generation < 0 ||
+      (value.kind === 'manuscript'
+        ? revision !== null
+        : typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
+    )
+      throw new Error('invalid purge version');
+    return {
+      action: 'purge-item',
+      projectKey,
+      kind: value.kind,
+      id: value.id as string,
+      version: { generation, revision: typeof revision === 'number' ? revision : null },
+    };
+  }
   throw new Error('invalid center request');
 }
 function failure(error: unknown): CenterProject['status'] {
@@ -201,6 +220,7 @@ export class ProjectCenterHost {
         entry,
         input.kind,
         input.id,
+        input.version,
         this.trash,
       );
       return { status: 'done', ...(affectedSessionId ? { affectedSessionId } : {}) };

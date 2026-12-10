@@ -109,3 +109,16 @@ export function withAssetFileSnapshot<T>(db: Sqlite, run: () => T): T {
     snapshots.delete(db);
   }
 }
+
+export function attachmentReferenced(db: Sqlite, fileId: string): boolean {
+  return (
+    assetFileRegistered(db, { kind: 'attachment', id: fileId }) ||
+    assetFileUsed(db, { kind: 'attachment', id: fileId })
+  );
+}
+export function queueUnreferencedAttachment(db: Sqlite, fileId: string): void {
+  if (attachmentReferenced(db, fileId)) return;
+  db.prepare(
+    `UPDATE attachment_files SET state = 'cleanup_pending' WHERE id = ? AND state = 'ready'`,
+  ).run(fileId);
+}
