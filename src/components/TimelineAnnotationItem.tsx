@@ -78,6 +78,7 @@ export interface TimelineAnnotationItemProps {
   hasTrailingTools?: boolean;
   saveStatus?: TimelineDraftSaveStatus;
   onRetrySave?: () => void;
+  onAlignmentPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
   onClick: (e: MouseEvent) => void;
   onContextMenu: (e: MouseEvent) => void;
   onDoubleClick: () => void;
@@ -141,6 +142,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   hasTrailingTools,
   saveStatus,
   onRetrySave,
+  onAlignmentPointerDown,
   onClick,
   onContextMenu,
   onDoubleClick,
@@ -225,6 +227,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         data-overlap-back={overlapCycleIndicator && frameStyle?.zIndex === 1 ? 'true' : undefined}
         className={[
           'timeline-annotation',
+          onAlignmentPointerDown ? 'timeline-annotation-align-source' : '',
           onOpenForm ? 'timeline-annotation-can-mark-forms' : '',
           isSelected ? 'timeline-annotation-selected' : '',
           isLayerCurrent ? 'timeline-annotation-layer-current' : '',
@@ -254,6 +257,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         role={speakerName ? 'group' : undefined}
         aria-label={speakerName ? `${speakerName}\n${draft || title}` : undefined}
         {...(unitId === undefined ? {} : { 'data-unit-id': unitId, tabIndex: -1 })}
+        onPointerDown={onAlignmentPointerDown}
         onClick={(event) => {
           if (!onOpenForm || !readCardFormSelection(event.target, event.currentTarget))
             onClick(event);
@@ -276,7 +280,13 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
           onContextMenu(event);
         }}
         title={
-          collapsed || overflowing ? undefined : speakerName ? `${speakerName}\n${title}` : title
+          onAlignmentPointerDown
+            ? t(locale, 'app.desktopTranscription.sourceAlignment.dragBody')
+            : collapsed || overflowing
+              ? undefined
+              : speakerName
+                ? `${speakerName}\n${title}`
+                : title
         }
         onDoubleClick={onDoubleClick}
       >

@@ -98,9 +98,11 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   onCreateTranscription: () => void;
   lanes?: SpeakerLaneChrome;
   pointsApi?: DesktopPointTrackApi;
-  sourceAlign?: {
-    gesture: SourceAlignmentGesture | null;
-    blockedReason: string | null;
-    blockHistoryUndo: boolean;
-  };
+  sourceAlign?:
+    | {
+        gesture: SourceAlignmentGesture | null;
+        blockedReason: string | null;
+        blockHistoryUndo: boolean;
+      }
+    | undefined;
 }

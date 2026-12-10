@@ -33,6 +33,7 @@ import {
   startCreate,
   startEdgeDrag,
   startMoveDrag,
+  trackSourceGesture,
   type ShownPreview,
 } from './desktopTranscriptionEdgePointer';
 import {
@@ -178,71 +179,6 @@ type MenuEvent = {
 };
 
 /** The edge controller's actions. They read the latest input and UI through refs. */
-function trackSourceGesture(
-  read: () => EdgeControllerInput,
-  event: ReactPointerEvent<HTMLElement>,
-  onClick?: () => void,
-): boolean {
-  const input = read();
-  if (input.timeEditsBlockedReason && !input.sourceGesture) {
-    input.notify(input.timeEditsBlockedReason);
-    return true;
-  }
-  const gesture = input.sourceGesture;
-  if (!gesture) return false;
-  if (event.button !== 0 || event.isPrimary === false) return true;
-  const originX = event.clientX;
-  const id = event.pointerId;
-  const listeners = new AbortController();
-  const options = { signal: listeners.signal };
-  let moved = false;
-  gesture.begin(originX, input.zoomPxPerSec);
-  const cancel = () => {
-    listeners.abort();
-    gesture.cancel();
-  };
-  window.addEventListener(
-    'pointermove',
-    (next) => {
-      if (next.pointerId !== id) return;
-      if (Math.abs(next.clientX - originX) >= 3) moved = true;
-      gesture.move(next.clientX, read().zoomPxPerSec);
-    },
-    options,
-  );
-  window.addEventListener(
-    'pointerup',
-    (next) => {
-      if (next.pointerId !== id) return;
-      listeners.abort();
-      if (!moved && onClick) {
-        gesture.cancel();
-        onClick();
-      } else {
-        gesture.move(next.clientX, read().zoomPxPerSec);
-        gesture.end();
-      }
-    },
-    options,
-  );
-  window.addEventListener(
-    'pointercancel',
-    (next) => {
-      if (next.pointerId === id) cancel();
-    },
-    options,
-  );
-  window.addEventListener('blur', cancel, options);
-  window.addEventListener(
-    'keydown',
-    (key) => {
-      if (key.key === 'Escape') cancel();
-    },
-    options,
-  );
-  return true;
-}
-
 export function createEdgeActions(ctx: {
   live: { current: EdgeControllerInput };
   uiRef: { current: EdgeUi };
@@ -630,8 +566,13 @@ export function createEdgeActions(ctx: {
       });
     },
     /** Waveform segment grip: drag the whole segment (children shift too); a plain press selects. */
-    beginMove(unitId: string, event: ReactPointerEvent<HTMLElement>, onClick: () => void) {
-      if (trackSourceGesture(() => live.current, event, onClick)) return;
+    beginMove(
+      unitId: string,
+      event: ReactPointerEvent<HTMLElement>,
+      onClick: () => void,
+      onDrag?: () => void,
+    ) {
+      if (trackSourceGesture(() => live.current, event, onClick, onDrag)) return;
       startMoveDrag({
         unitId,
         event,

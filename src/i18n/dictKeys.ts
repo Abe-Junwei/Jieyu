@@ -661,6 +661,7 @@ export const DICT_KEYS = [
   'app.desktopTranscription.sourceAlignment.playSentence',
   'app.desktopTranscription.sourceAlignment.playEnd',
   'app.desktopTranscription.sourceAlignment.outsideAudio',
+  'app.desktopTranscription.sourceAlignment.dragBody',
   'app.desktopTranscription.sourceAlignment.timeLocked',
   'app.desktopTranscription.sourceAlignment.undo',
   'app.desktopTranscription.sourceAlignment.undoFailed',

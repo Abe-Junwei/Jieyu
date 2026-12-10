@@ -7,7 +7,7 @@ import { DesktopUntimedPendingGroups } from './DesktopUntimedPendingGroups';
 import type { UntimedGroup } from './desktopUntimedGroups';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
-import type { ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import { tf, type Locale } from '../i18n';
 import { featureFlags } from '../ai/config/featureFlags';
 import { TimelineAnnotationItem } from '../components/TimelineAnnotationItem';
@@ -42,6 +42,7 @@ export function DesktopTranscriptionMainCards({
   textLayout?: DesktopTextViewport | undefined;
   props: Pick<
     ComponentProps<typeof DesktopTranscriptionLane>,
+    | 'sourceAlign'
     | 'units'
     | 'selectedUnitId'
     | 'selectedUnitIds'
@@ -69,6 +70,7 @@ export function DesktopTranscriptionMainCards({
   stopEdit: () => void;
   commitBody: () => void;
 }) {
+  const draggedId = useRef<string | null>(null);
   const mainCard = (unitId: string) => ({ layerId: props.layerId ?? '', unitId });
   const keyOf = (unitId: string) =>
     props.layerId === null ? unitId : textKey(props.layerId, unitId);
@@ -137,7 +139,31 @@ export function DesktopTranscriptionMainCards({
                       unit.speakerId ?? null,
                       textLayout ? 'text' : 'time',
                     ))}
+                onAlignmentPointerDown={
+                  props.sourceAlign?.gesture && editing === null && unit.timed !== false
+                    ? (event) => {
+                        draggedId.current = null;
+                        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
+                          return;
+                        if (
+                          event.target instanceof Element &&
+                          event.target.closest(
+                            'input, textarea, [contenteditable], button, a, audio, [role="button"], .timeline-annotation-resize-handle',
+                          )
+                        )
+                          return;
+                        event.stopPropagation();
+                        edges.beginMove(unit.id, event, ignoreAnnotationEvent, () => {
+                          draggedId.current = unit.id;
+                        });
+                      }
+                    : undefined
+                }
                 onClick={(event) => {
+                  if (event.detail > 0 && draggedId.current === unit.id) {
+                    draggedId.current = null;
+                    return;
+                  }
                   if (
                     event.target instanceof Element &&
                     event.target.closest('input, textarea, [contenteditable="true"]')

@@ -683,6 +683,7 @@ export const zhCNDictionary = {
   'app.desktopTranscription.sourceAlignment.playSentence': '试听当前句',
   'app.desktopTranscription.sourceAlignment.playEnd': '试听稿末',
   'app.desktopTranscription.sourceAlignment.outsideAudio': '录音外 · 无声音',
+  'app.desktopTranscription.sourceAlignment.dragBody': '拖动以整体对齐',
   'app.desktopTranscription.sourceAlignment.timeLocked': '对齐期间不能改单句时间',
   'app.desktopTranscription.sourceAlignment.undo': '撤销',
   'app.desktopTranscription.sourceAlignment.undoFailed': '撤销没有完成',

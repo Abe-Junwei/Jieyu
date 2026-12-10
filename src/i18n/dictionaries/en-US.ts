@@ -756,6 +756,7 @@ export const enUSDictionary = {
   'app.desktopTranscription.sourceAlignment.playSentence': 'Play the current sentence',
   'app.desktopTranscription.sourceAlignment.playEnd': 'Play the manuscript end',
   'app.desktopTranscription.sourceAlignment.outsideAudio': 'No audio',
+  'app.desktopTranscription.sourceAlignment.dragBody': 'Drag to shift alignment',
   'app.desktopTranscription.sourceAlignment.timeLocked':
     'Sentence times stay fixed during alignment',
   'app.desktopTranscription.sourceAlignment.undo': 'Undo',

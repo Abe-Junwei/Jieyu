@@ -1,3 +1,4 @@
+import type { EdgeControllerInput } from './desktopTranscriptionEdgeActions';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { edgeKeyAction } from '../desktop/edgeKeys';
 import { formatPlaybackTime } from './useDesktopTranscriptionMediaController';
@@ -277,4 +278,76 @@ export function startCreate(input: {
       else input.commit(done.startMs, done.endMs);
     },
   );
+}
+
+export function trackSourceGesture(
+  read: () => Pick<
+    EdgeControllerInput,
+    'sourceGesture' | 'timeEditsBlockedReason' | 'notify' | 'zoomPxPerSec'
+  >,
+  event: ReactPointerEvent<HTMLElement>,
+  onClick?: () => void,
+  onDrag?: () => void,
+): boolean {
+  const input = read();
+  if (input.timeEditsBlockedReason && !input.sourceGesture) {
+    input.notify(input.timeEditsBlockedReason);
+    return true;
+  }
+  const gesture = input.sourceGesture;
+  if (!gesture) return false;
+  if (event.button !== 0 || event.isPrimary === false) return true;
+  const originX = event.clientX;
+  const id = event.pointerId;
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  let moved = false;
+  gesture.begin(originX, input.zoomPxPerSec);
+  const cancel = () => {
+    listeners.abort();
+    gesture.cancel();
+  };
+  window.addEventListener(
+    'pointermove',
+    (next) => {
+      if (next.pointerId !== id) return;
+      if (!moved && Math.abs(next.clientX - originX) >= 3) {
+        moved = true;
+        onDrag?.();
+      }
+      gesture.move(next.clientX, read().zoomPxPerSec);
+    },
+    options,
+  );
+  window.addEventListener(
+    'pointerup',
+    (next) => {
+      if (next.pointerId !== id) return;
+      listeners.abort();
+      if (!moved && onClick) {
+        gesture.cancel();
+        onClick();
+      } else {
+        gesture.move(next.clientX, read().zoomPxPerSec);
+        gesture.end();
+      }
+    },
+    options,
+  );
+  window.addEventListener(
+    'pointercancel',
+    (next) => {
+      if (next.pointerId === id) cancel();
+    },
+    options,
+  );
+  window.addEventListener('blur', cancel, options);
+  window.addEventListener(
+    'keydown',
+    (key) => {
+      if (key.key === 'Escape') cancel();
+    },
+    options,
+  );
+  return true;
 }
