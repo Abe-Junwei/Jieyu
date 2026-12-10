@@ -34,6 +34,8 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`。开工已读取以下结构，界面实�
 
 2026-12-10 实读并截图核对 [现有顶栏与新变体](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=250%3A1)。[Audacity](https://www.audacityteam.org/manual/track-control-panel/) 把名称和对象操作放在同一区；[Premiere 的重新链接](https://helpx.adobe.com/ca/premiere/desktop/organize-media/ingest-proxy-workflow/relink-offline-clips.html) 用于补回脱机源。解语当前操作是更换转写媒体，保留名称旁的独立动作，用带向内箭头的文件图标表示选择另一份媒体。文件名采用现有工具栏的无衬线字号与行高、中等字重、次级文字色，搭配低对比度实底和小圆角，长名称省略并保留完整标题。按钮复用现有 28 px 控件、可访问名称和焦点交互。
 
+回收站卡片键盘状态对照 [Pixso 卡片视图](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=198%3A239)。保留卡片操作区原位置及悬停、聚焦揭示行为，危险动作键盘焦点也使用既有悬停颜色。
+
 ## 3. 落位与验证
 
 - `projectAssetFiles` 覆盖只读导入和重连，验证源文件不变。

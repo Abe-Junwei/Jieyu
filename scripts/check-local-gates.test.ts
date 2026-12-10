@@ -474,3 +474,29 @@ it('maps real transcription screenshot styles to their published tutorials', asy
     expect(report.unmapped).toEqual([]);
   }
 });
+
+
+it('recognises equivalent hover and keyboard selectors in a grouped CSS rule', () => {
+  const { root, write } = repo();
+  const run = () =>
+    spawnSync(process.execPath, [resolve('scripts/check-css-a11y.mjs')], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+  write(
+    'src/styles/project.css',
+    `.dashboard-tabs button:hover:not(:disabled, [aria-selected='true']),
+     .dashboard-tabs button:focus-visible:not(:disabled, [aria-selected='true']) { color: currentColor; }`,
+  );
+  expect(run()).toMatchObject({ status: 0, stderr: '' });
+
+  write(
+    'src/styles/project.css',
+    `.dashboard-tabs button:hover,
+     .dashboard-tabs a:focus-visible { color: currentColor; }`,
+  );
+  expect(run()).toMatchObject({
+    status: 1,
+    stderr: expect.stringContaining('interactive hover selectors without focus peer'),
+  });
+});

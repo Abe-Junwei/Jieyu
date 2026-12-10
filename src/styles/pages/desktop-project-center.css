@@ -25,10 +25,6 @@
   font-size: var(--type-main-h-size);
   line-height: var(--type-main-h-line);
 }
-.project-center-scope {
-  margin: 16px 0;
-  color: var(--text-muted);
-}
 .project-center-hint {
   margin: 0;
   color: var(--text-muted);
@@ -105,7 +101,10 @@
   transition: opacity 0.12s ease;
 }
 .project-center-items[data-view='cards'][data-kind='recycle']
-  .project-center-item:is(:hover, :focus-within)
+  .project-center-item:hover
+  .project-center-item-actions,
+.project-center-items[data-view='cards'][data-kind='recycle']
+  .project-center-item:focus-within
   .project-center-item-actions {
   opacity: 1;
   pointer-events: auto;
@@ -120,7 +119,8 @@
   border-radius: var(--radius-sm);
   background: transparent;
 }
-.project-center-icon-action--danger:hover:not(:disabled) {
+.project-center-icon-action--danger:hover:not(:disabled),
+.project-center-icon-action--danger:focus-visible:not(:disabled) {
   color: var(--state-danger-text);
   background: var(--state-danger-bg);
 }
