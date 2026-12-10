@@ -353,13 +353,32 @@ function webmTracks(...types: number[]) {
     ...types.map((type) => Buffer.from([0xae, 0x83, 0x83, 0x81, type])),
   ]);
 }
+it('keeps silent WebM as a previewable attachment and detects old mislabelled rows on read', async () => {
+  const f = await fixture(webmTracks(1), 'silent.webm');
+  expect(f.saved.asset).toMatchObject({
+    media_qualification_status: 'no-audio',
+    media_id: null,
+  });
+  f.db
+    .prepare(
+      "UPDATE project_assets SET media_qualification_status='unsupported-or-damaged' WHERE id=?",
+    )
+    .run(f.saved.asset.id);
+  f.call('reopen');
+  expect(f.call<AssetCatalogItem[]>('assets.catalog')[0]).toMatchObject({
+    asset: { id: f.saved.asset.id, media_qualification_status: 'unsupported-or-damaged' },
+    content: { mimeType: 'video/webm', hasAudioTrack: false },
+  });
+  await expect(f.preview()).resolves.toMatchObject({ previewKind: 'video', status: 'ready' });
+});
+
 it.each([
   ['silent.mp4', 'video/mp4', 'video', [bmffTrack('vide')]],
   ['clip.mp4', 'video/mp4', 'video', [bmffTrack('soun'), bmffTrack('vide')]],
   ['sound.mp4', 'audio/mp4', 'audio', [bmffTrack('soun')]],
   ['old.mov', 'video/quicktime', 'video', [bmffTrack('vide')]],
   ['voice.webm', 'audio/webm', 'audio', webmTracks(2)],
-  ['clip.webm', 'video/webm', 'video', webmTracks(2, 1)],
+  ['clip.webm', 'video/webm', 'video', webmTracks(1, 2)],
 ] as const)(
   'classifies %s from track metadata in both catalog and preview',
   async (name, mimeType, kind, data) => {
@@ -376,14 +395,22 @@ it.each([
         .call<AssetCatalogItem[]>('assets.catalog')
         .find(({ asset }) => asset.id === f.saved.asset.id);
     const originalKind = 'other';
-    expect(find()?.content).toMatchObject({ mimeType, kind: originalKind });
+    expect(find()?.content).toMatchObject({
+      mimeType,
+      kind: originalKind,
+      hasAudioTrack: !['silent.mp4', 'old.mov'].includes(name),
+    });
     await expect(f.preview()).resolves.toMatchObject({
       mimeType,
       previewKind: kind,
       url: expect.stringMatching(/^jieyu-media:/),
     });
     f.call('reopen');
-    expect(find()?.content).toMatchObject({ mimeType, kind: originalKind });
+    expect(find()?.content).toMatchObject({
+      mimeType,
+      kind: originalKind,
+      hasAudioTrack: !['silent.mp4', 'old.mov'].includes(name),
+    });
   },
 );
 

@@ -90,6 +90,8 @@ it('groups every type and lays out one filtered type without headings', async ()
     item('clip', 'audio', 'audio/wav'),
     item('film', 'other', 'video/mp4'),
   ];
+  items[2]!.asset.media_qualification_status = 'unsupported-or-damaged';
+  items[2]!.content.hasAudioTrack = false;
   const { rerender } = render(
     <LocaleProvider locale="en-US">
       <DesktopAssetCollection
@@ -101,6 +103,8 @@ it('groups every type and lays out one filtered type without headings', async ()
       />
     </LocaleProvider>,
   );
+  expect(screen.getByText('No usable audio track')).toBeVisible();
+  expect(screen.queryByText('Damaged or unsupported file')).toBeNull();
   const headings = screen.getAllByRole('heading').map((node) => node.textContent);
   expect(headings).toEqual(['Audio1', 'Video1', 'Images1']);
   expect(screen.getAllByRole('listitem').map((node) => node.getAttribute('data-asset-id'))).toEqual(

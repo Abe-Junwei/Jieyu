@@ -61,6 +61,8 @@ export function DesktopAssetCollection({
           >
             {section.shown.map((item) => {
               const { asset, content } = item;
+              const qualification =
+                content.hasAudioTrack === false ? 'no-audio' : asset.media_qualification_status;
               const summary = assetListSummary(content, locale);
               const modified = dateFormat.format(new Date(asset.updated_at));
               return (
@@ -106,14 +108,10 @@ export function DesktopAssetCollection({
                     {content.status !== 'present' && (
                       <p>{t(locale, `app.assets.status.${content.status}`)}</p>
                     )}
-                    {asset.media_qualification_status &&
-                      (asset.media_qualification_status !== 'ready' ||
-                        content.status === 'present') && (
-                        <p
-                          className="desktop-asset-qualification"
-                          data-status={asset.media_qualification_status}
-                        >
-                          {t(locale, qualificationDictKey(asset.media_qualification_status))}
+                    {qualification &&
+                      (qualification !== 'ready' || content.status === 'present') && (
+                        <p className="desktop-asset-qualification" data-status={qualification}>
+                          {t(locale, qualificationDictKey(qualification))}
                         </p>
                       )}
                     {summary && <p>{summary}</p>}

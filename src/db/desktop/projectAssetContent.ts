@@ -7,7 +7,7 @@ import {
   type ProjectAssetRow,
   type ProjectAssetLinkRow,
 } from './projectAssets';
-import { assetVideoContainerMime } from './projectAssetVideoFormat';
+import { readAssetMediaContainer } from './projectAssetVideoFormat';
 import { getManuscript } from './manuscripts';
 import {
   assetFileStamp,
@@ -118,7 +118,7 @@ function previewFormat(
     mimeType = 'audio/mpeg';
   else if (ascii.startsWith('FORM') && ['AIFF', 'AIFC'].includes(ascii.slice(8, 12)))
     mimeType = 'audio/aiff';
-  else mimeType = assetVideoContainerMime(absolute, hint);
+  else mimeType = readAssetMediaContainer(absolute, hint)?.mimeType ?? null;
   return {
     mimeType,
     previewKind:
@@ -213,6 +213,7 @@ export interface AssetCatalogItem {
     mimeType: string;
     byteSize: number | null;
     durationSec: number | null;
+    hasAudioTrack?: boolean;
     /** Stored media digest for candidate filtering; opening and committing verify actual bytes. */
     sha256?: string;
   };
@@ -250,8 +251,10 @@ function readAssetCatalogItem(
         file.mimeType === 'audio/webm' ||
         file.mimeType === 'audio/mp4' ||
         (file.file.kind === 'media' && /\.(mp4|m4a|mov|m4v|webm)$/i.test(file.relpath))
-      )
-        content.mimeType = assetVideoContainerMime(absolute, file.mimeType) ?? file.mimeType;
+      ) {
+        const container = readAssetMediaContainer(absolute, file.mimeType);
+        if (container) Object.assign(content, container);
+      }
     } catch (error) {
       content.status = failureStatus(error);
     }

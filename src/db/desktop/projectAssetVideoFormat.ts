@@ -1,7 +1,7 @@
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 
 type Read = (offset: number, length: number) => Buffer;
-type Track = 'video' | 'audio';
+type Tracks = { video: boolean; audio: boolean };
 type Element = { id: number | string; body: number; end: number };
 
 function* children(
@@ -23,7 +23,7 @@ function findType(entries: Iterable<Element>, id: Element['id']) {
   return undefined;
 }
 
-function bmffTracks(read: Read, end: number): Track | undefined {
+function bmffTracks(read: Read, end: number): Tracks | undefined {
   const boxes = (from: number, to: number) =>
     children(
       (start, parentEnd) => {
@@ -44,21 +44,22 @@ function bmffTracks(read: Read, end: number): Track | undefined {
     );
   const movie = findType(boxes(0, end), 'moov');
   if (!movie) return;
+  let video = false;
   let audio = false;
   for (const track of boxes(movie.body, movie.end)) {
     if (track.id !== 'trak') continue;
     const media = findType(boxes(track.body, track.end), 'mdia');
-    if (!media) continue;
+    if (!media) return;
     const handler = findType(boxes(media.body, media.end), 'hdlr');
-    if (!handler || handler.end - handler.body < 12) continue;
+    if (!handler || handler.end - handler.body < 12) return;
     const type = read(handler.body + 8, 4).toString('ascii');
-    if (type === 'vide') return 'video';
+    if (type === 'vide') video = true;
     if (type === 'soun') audio = true;
   }
-  return audio ? 'audio' : undefined;
+  return video || audio ? { video, audio } : undefined;
 }
 
-function webmTracks(read: Read, end: number): Track | undefined {
+function webmTracks(read: Read, end: number): Tracks | undefined {
   function vint(start: number, id: boolean) {
     const first = read(start, 1)[0]!;
     const length = Math.clz32(first) - 23;
@@ -90,20 +91,24 @@ function webmTracks(read: Read, end: number): Track | undefined {
   if (!segment) return;
   const tracks = findType(elements(segment.body, segment.end), 0x1654ae6b);
   if (!tracks) return;
+  let video = false;
   let audio = false;
   for (const entry of elements(tracks.body, tracks.end)) {
     if (entry.id !== 0xae) continue;
     const type = findType(elements(entry.body, entry.end), 0x83);
-    if (!type || type.end - type.body !== 1) continue;
+    if (!type || type.end - type.body !== 1) return;
     const value = read(type.body, 1)[0];
-    if (value === 1) return 'video';
+    if (value === 1) video = true;
     if (value === 2) audio = true;
   }
-  return audio ? 'audio' : undefined;
+  return video || audio ? { video, audio } : undefined;
 }
 
 /** Catalogue classification uses container headers. The media decoder validates playback. */
-export function assetVideoContainerMime(absolute: string, hint: string): string | null {
+export function readAssetMediaContainer(
+  absolute: string,
+  hint: string,
+): { mimeType: string; hasAudioTrack: boolean } | null {
   let fd: number | undefined;
   try {
     fd = openSync(absolute, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
@@ -122,8 +127,9 @@ export function assetVideoContainerMime(absolute: string, hint: string): string 
     };
     const header = read(0, 8);
     if (header.readUInt32BE(0) === 0x1a45dfa3) {
-      const track = webmTracks(read, stat.size);
-      return track !== undefined ? `${track}/webm` : null;
+      const tracks = webmTracks(read, stat.size);
+      if (!tracks) return null;
+      return { mimeType: tracks.video ? 'video/webm' : 'audio/webm', hasAudioTrack: tracks.audio };
     }
     const box = header.toString('latin1', 4, 8);
     if (
@@ -131,10 +137,16 @@ export function assetVideoContainerMime(absolute: string, hint: string): string 
       (hint !== 'video/quicktime' || !['moov', 'mdat', 'wide', 'free'].includes(box))
     )
       return null;
-    const track = bmffTracks(read, stat.size);
-    return track !== undefined
-      ? `${track}/${track === 'video' && hint === 'video/quicktime' ? 'quicktime' : 'mp4'}`
-      : null;
+    const tracks = bmffTracks(read, stat.size);
+    if (!tracks) return null;
+    return {
+      mimeType: tracks.video
+        ? hint === 'video/quicktime'
+          ? 'video/quicktime'
+          : 'video/mp4'
+        : 'audio/mp4',
+      hasAudioTrack: tracks.audio,
+    };
   } catch {
     return null;
   } finally {
