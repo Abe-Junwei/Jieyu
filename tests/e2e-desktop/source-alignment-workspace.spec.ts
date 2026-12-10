@@ -35,13 +35,15 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
   const dashboard = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
   async function open(restarting = false) {
     const page = await app.firstWindow();
+    await page.setViewportSize({ width: 1280, height: 900 });
     let session: string;
     if (dashboard && restarting) {
       session = await restoreStartupSession(page);
     } else {
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
+      const start = dashboard ? page.locator('main') : page;
+      await start.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
       session = await chosenSessionId(app);
     }
     const manuscripts = await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {});
@@ -106,9 +108,10 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     const first = before[0]!;
     const card = page.locator(`.timeline-annotation[data-unit-id="${first.id}"]`).first();
     const editor = card.locator('.timeline-annotation-input');
-    await card.click();
+    const bodyText = card.getByText(first.text, { exact: true });
+    await bodyText.click({ position: { x: 12, y: 3 } });
     await expect(card).toHaveClass(/timeline-annotation-selected/, { timeout: 5_000 });
-    if (!(await editor.isVisible())) await card.click();
+    if (!(await editor.isVisible())) await bodyText.click({ position: { x: 12, y: 3 } });
     await expect(editor).toHaveValue(first.text, { timeout: 5_000 });
     const editorBox = (await editor.boundingBox())!;
     const lineY = editorBox.y + editorBox.height / 2;
