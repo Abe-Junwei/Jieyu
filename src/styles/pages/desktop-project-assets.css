@@ -15,6 +15,10 @@
 .desktop-asset-item .dashboard-item-heading > div {
   flex: 1 1 auto;
 }
+.desktop-asset-item[data-asset-id] > .dashboard-entry-menu {
+  opacity: 1;
+  pointer-events: auto;
+}
 .desktop-asset-items,
 .desktop-asset-columns {
   --dashboard-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 0.76fr) minmax(0, 0.78fr) 28px;

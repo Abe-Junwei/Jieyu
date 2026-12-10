@@ -392,9 +392,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           .locator('.desktop-asset-item')
           .filter({ has: page.getByRole('button', { name: 'Synthetic document', exact: true }) });
       const menu = async (name: RegExp) => {
-        await documentCard()
-          .getByRole('button', { name: /^(Asset actions:|资料操作：)/ })
-          .click();
+        await dismissNotices();
+        await page.mouse.move(0, 0);
+        const actions = documentCard().getByRole('button', { name: /^(Asset actions:|资料操作：)/ });
+        await expect(actions).toHaveCSS('opacity', '1');
+        await actions.click();
         await page.getByRole('menuitem', { name }).click();
       };
       await menu(/^(Move to deleted|移入已删除)$/);
@@ -415,11 +417,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .getByRole('button', { name: /^(Recycle bin|回收站)$/, exact: true })
         .click();
       const restoreLabel = /^(Restore…|恢复…)$/;
-      await page
+      const deletedDocument = page
         .locator('.project-center-item')
-        .filter({ hasText: 'Synthetic document' })
-        .getByRole('button', { name: restoreLabel })
-        .click();
+        .filter({ hasText: 'Synthetic document' });
+      await deletedDocument.hover();
+      await deletedDocument.getByRole('button', { name: restoreLabel }).click();
       await page.getByRole('dialog').getByRole('button', { name: restoreLabel }).click();
       await page.getByRole('button', { name: /^(Back to home|返回首页)$/ }).click();
       await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
