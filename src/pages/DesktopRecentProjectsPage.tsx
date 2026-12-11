@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import type { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, useLocale } from '../i18n';
@@ -37,6 +38,11 @@ export function DesktopRecentProjectsPage({
           <PanelButton disabled={actions.busy} onClick={() => void actions.choose()}>
             {t(locale, 'app.dashboard.openFolder')}
           </PanelButton>
+          {featureFlags.desktopVideoAnnotationEnabled && actions.openExchange && (
+            <PanelButton disabled={actions.busy} onClick={() => void actions.openExchange?.()}>
+              {t(locale, 'transcription.video.exchangeOpen')}
+            </PanelButton>
+          )}
         </div>
       </div>
     </section>

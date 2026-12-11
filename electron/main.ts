@@ -1,3 +1,6 @@
+import { openDesktopManuscriptPackage } from '../src/db/desktop/projectExchange';
+import { emergencyVideoProxyUrl } from './videoProxyPlayback';
+import { registerVideoProxyIpc } from './videoProxyIpc';
 import { inspectDesktopVideo } from './mediaVideo';
 import { decodeTranscriptionAudio } from './mediaAudioDecode';
 import { registerProjectCentersIpc } from './projectCentersIpc';
@@ -7,7 +10,8 @@ import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram
 import { registerProjectCreationIpc } from './projectCreationIpc';
 import { registerWorkspaceViewIpc } from './workspaceViewIpc';
 import { registerRecentProjectsHost } from '../src/desktop/recentProjectsHost';
-import { resolveDesktopFfmpeg } from './desktopFfmpeg';
+import { resolveDesktopFfmpeg, resolveDesktopFfprobe } from './desktopFfmpeg';
+import { readVideoFrameIndex } from './videoFrameIndex';
 import { decodeDesktopWaveform, streamDesktopVadPcm } from './mediaWaveformPeaks';
 import { getHelpUpdates } from './helpUpdates';
 import { closeHelpView, openHelpView, setHelpBounds, helpRoot } from './helpView';
@@ -204,11 +208,17 @@ function packagedContentType(file: string): string {
 }
 
 function installMediaProtocol(ffmpeg: string | null): void {
+  const ffprobe = resolveDesktopFfprobe(ffmpeg);
   protocol.handle(MEDIA_SCHEME, async (request) => {
     const url = new URL(request.url);
     const filePath = mediaFile(url.pathname);
     if (!filePath || !fs.existsSync(filePath)) {
       return new Response(null, { status: 404 });
+    }
+    if (url.searchParams.get('video-frame-index') === '1') {
+      return Response.json(await readVideoFrameIndex(ffprobe, filePath, request.signal), {
+        headers: { 'Cache-Control': 'no-store' },
+      });
     }
     if (url.searchParams.get('video-info') === '1') {
       return Response.json(await inspectDesktopVideo(ffmpeg, filePath, request.signal), {
@@ -429,6 +439,11 @@ function registerIpc(ffmpeg: string | null): void {
   );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
+  registerVideoProxyIpc(
+    ffmpeg,
+    trustedHelpSender,
+    app.isPackaged ? null : path.join(path.dirname(fileURLToPath(import.meta.url)), 'proresRawHelper'),
+  );
   registerWorkspaceViewIpc(app.getPath('userData'), trustedHelpSender);
   registerProjectCentersIpc(app.getPath('userData'), trustedHelpSender, async (folder) => {
     const epoch = desktopSessionEpoch();
@@ -451,6 +466,35 @@ function registerIpc(ffmpeg: string | null): void {
     onProjectOpened,
     rememberOpened,
   );
+  ipcMain.handle('desktop:open-exchange-copy', async (event: IpcMainInvokeEvent) => {
+    if (!trustedHelpSender(event)) throw new Error('invalid exchange request');
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window) return { cancelled: true };
+    const epoch = desktopSessionEpoch();
+    const picked = await dialog.showOpenDialog(window, {
+      properties: ['openFile'],
+      filters: [{ name: 'Jieyu', extensions: ['jyt', 'jym'] }],
+    });
+    const file = picked.filePaths[0];
+    if (picked.canceled || file === undefined || desktopSessionEpoch() !== epoch)
+      return { cancelled: true };
+    const destination = await dialog.showOpenDialog(window, {
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    const folder = destination.filePaths[0];
+    if (destination.canceled || folder === undefined || desktopSessionEpoch() !== epoch)
+      return { cancelled: true };
+    const resolved = path.resolve(folder);
+    const opened = await settleThenOpen(() => {
+      if (desktopSessionEpoch() !== epoch) throw new Error('project session changed');
+      openDesktopManuscriptPackage(resolved, file);
+      return openPreparedDesktopSession(resolved, [resolved], {
+        dir: projectBackupDir(app.getPath('userData'), resolved),
+      });
+    });
+    onProjectOpened(opened.sessionId);
+    return rememberOpened(opened);
+  });
   ipcMain.handle(
     'desktop:open-help',
     (event: IpcMainInvokeEvent, topic: unknown, theme: unknown, bounds: unknown) => {
@@ -496,11 +540,15 @@ function registerIpc(ffmpeg: string | null): void {
     return { closed: true };
   });
 
-  handle('desktop:media-url', (sessionId: unknown, mediaId: unknown, manuscriptId: unknown) => {
+  handle('desktop:media-url', async (sessionId: unknown, mediaId: unknown, manuscriptId: unknown) => {
     if (typeof sessionId !== 'string' || sessionId.length === 0) throw new Error('empty session');
     if (typeof mediaId !== 'string' || mediaId.length === 0) throw new Error('empty media');
     if (manuscriptId !== undefined && (typeof manuscriptId !== 'string' || manuscriptId.length === 0))
       throw new Error('invalid manuscript');
+    if (manuscriptId !== undefined) {
+      const proxy = await emergencyVideoProxyUrl(sessionId, manuscriptId, mediaId, ffmpeg !== null);
+      if (proxy) return proxy;
+    }
     return desktopMediaPlayUrl(sessionId, mediaId, ffmpeg !== null, manuscriptId);
   });
 

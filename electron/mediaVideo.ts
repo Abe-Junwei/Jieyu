@@ -1,4 +1,5 @@
 import { hasMovingVideoStream } from '../src/desktop/transcriptionAudio.js';
+import { probeVendorRaw } from './vendorRaw';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const run = promisify(execFile);
@@ -10,6 +11,9 @@ export async function inspectDesktopVideo(
   signal: AbortSignal,
 ) {
   signal.throwIfAborted();
+  const raw = await probeVendorRaw(file, signal);
+  if (raw)
+    return { hasVideo: raw.status === 'ready' || raw.status === 'ready-video-only' ? true : null };
   if (command === null) return { hasVideo: null };
   let banner: string;
   try {

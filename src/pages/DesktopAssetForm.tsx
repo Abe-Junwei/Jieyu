@@ -1,4 +1,4 @@
-import { qualificationDictKey } from '../desktop/mediaQualification';
+import { isQualifiedMedia, qualificationDictKey } from '../desktop/mediaQualification';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
@@ -91,7 +91,7 @@ export function DesktopAssetForm({
               </p>
             )}
             {source.candidate.mediaQualification &&
-              source.candidate.mediaQualification.status !== 'ready' && (
+              !isQualifiedMedia(source.candidate.mediaQualification.status) && (
                 <p>{t(locale, 'app.assets.qualification.keep')}</p>
               )}
             {source.candidate.duplicates.length > 0 && (
@@ -161,6 +161,19 @@ export function DesktopAssetForm({
               />
             </FormField>
           ))}
+        {ready && model.reuse === null && (
+          <FormField label={t(locale, 'app.assets.sharingAllowed')} htmlFor="asset-sharing-allowed">
+            <input
+              id="asset-sharing-allowed"
+              type="checkbox"
+              disabled={disabled}
+              checked={model.fields.sharingAllowed === 1}
+              onChange={(event) =>
+                model.setFields({ ...model.fields, sharingAllowed: event.target.checked ? 1 : 0 })
+              }
+            />
+          </FormField>
+        )}
         {model.invalid && !model.fields.displayName.trim() && (
           <p role="alert">{t(locale, 'app.assets.nameRequired')}</p>
         )}

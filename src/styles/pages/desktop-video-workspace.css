@@ -115,6 +115,7 @@
   object-fit: contain;
 }
 .desktop-video-transport {
+  position: relative;
   flex: none;
   padding: 8px 12px;
   min-height: 76px;
@@ -132,8 +133,12 @@
   align-items: center;
   gap: 4px;
 }
+.desktop-video-transport__row {
+  flex-wrap: wrap;
+}
 .desktop-video-transport__options {
-  margin-left: auto;
+  flex: none;
+  margin-inline-start: auto;
 }
 .desktop-video-volume {
   position: absolute;
@@ -204,22 +209,6 @@
   width: 100%;
   height: 100%;
 }
-@container (max-width: 420px) {
-  .desktop-video-transport {
-    min-height: 116px;
-  }
-  .desktop-video-transport__row {
-    flex-wrap: wrap;
-  }
-  .desktop-video-transport__options {
-    flex-basis: 100%;
-    justify-content: flex-end;
-  }
-  .desktop-video-feedback {
-    bottom: 116px;
-  }
-}
-
 .desktop-video-panel .desktop-tx-icon.is-on {
   background: var(--theme-accent-tint);
   color: var(--theme-accent-text);
@@ -292,4 +281,100 @@
   right: 0;
   bottom: calc(100% + 4px);
   left: auto;
+}
+
+.desktop-video-frame-controls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 12px 8px;
+  border-block-end: 1px solid color-mix(in srgb, var(--video-foreground) 18%, transparent);
+}
+
+.desktop-video-frame-nav,
+.desktop-video-frame-edges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.desktop-video-frame-nav > output {
+  overflow-wrap: anywhere;
+}
+
+.desktop-video-frame-timestamp {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.desktop-video-frame-edges > .btn {
+  min-height: 28px;
+  padding: 0 8px;
+  border-color: color-mix(in srgb, var(--video-foreground) 38%, transparent);
+  background: transparent;
+  color: var(--video-foreground);
+  font-size: inherit;
+}
+
+.desktop-video-frame-edges > .btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--video-foreground) 15%, transparent);
+}
+
+.desktop-video-frame-edges > .btn:focus-visible {
+  outline-color: var(--video-foreground);
+}
+
+.desktop-video-proxy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border-block-end: 1px solid color-mix(in srgb, var(--video-foreground) 18%, transparent);
+  font-size: 12px;
+}
+
+.desktop-video-exchange-options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.desktop-video-exchange-options > label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.desktop-video-proxy-original {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.desktop-video-proxy > progress {
+  flex-basis: 100%;
+  height: 6px;
+  accent-color: var(--video-foreground);
+}
+
+.desktop-video-proxy > .btn {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: inherit;
+}
+
+.desktop-video-proxy:not(.desktop-video-feedback) {
+  position: relative;
+  z-index: 1;
+}
+
+.desktop-video-proxy.desktop-video-feedback {
+  justify-content: center;
+  border-block-end: 0;
+  gap: 8px;
 }

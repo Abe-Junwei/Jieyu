@@ -4005,6 +4005,17 @@ export const desktopOperations = {
     { leftId: string; rightId: string; time: number },
     { left: Unit; right: Unit }
   >('keep', unitBoundary),
+  'units.previewFrameEdges': spec<
+    'keep',
+    { unitId: string; time: number },
+    { start: boolean; end: boolean }
+  >('keep', (input) => {
+    knownKeys(input, ['unitId', 'time']);
+    return {
+      unitId: requiredString(input.unitId, 'unitId'),
+      time: requiredNumber(input.time, 'time'),
+    };
+  }),
   'units.moveEdge': spec<
     'keep',
     { unitId: string; edge: 'start' | 'end'; time: number; operationId?: string },

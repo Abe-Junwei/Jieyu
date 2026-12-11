@@ -88,7 +88,9 @@ jobs:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
           VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED: '1'
-        run: npm run test:e2e:desktop-project -- --grep '1d-1 recent projects page flow|1d-1 project creation form|1d-1 Dashboard browse|1d-1 Dashboard header|1d-1 annotation creation fields|1d-1 native creation process publishes|1d2 asset library UI|1d2 asset associations UI|manuscript attachments|material source change|material source picker|media picker paging'
+          VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED: 'true'
+          VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED: 'true'
+        run: npm run test:e2e:desktop-project -- --grep '1d-1 recent projects page flow|1d-1 project creation form|1d-1 Dashboard browse|1d-1 Dashboard header|1d-1 annotation creation fields|1d-1 native creation process publishes|1d2 asset library UI|1d2 asset associations UI|manuscript attachments|material source change|material source picker|media picker paging|silent video transcript|video frame stepping'
       - uses: actions/upload-artifact@v7
         if: always()
         with:

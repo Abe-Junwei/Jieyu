@@ -200,3 +200,23 @@ it('discards a late probe result after the owning window cancels pending candida
   expect(readdirSync(join(f.folder, 'attachments/tmp'))).toEqual([]);
   expect(f.db.prepare('SELECT count(*) AS n FROM project_assets').get()).toEqual({ n: 0 });
 });
+
+it.each(['braw', 'r3d'])(
+  'keeps %s unqualified when the decoder rejects the bytes',
+  async (extension) => {
+    const f = fixture();
+    const source = join(f.folder, `damaged.${extension}`);
+    writeFileSync(source, 'not a valid RAW clip');
+    const id = await prepareAssetCandidate(
+      f.scope,
+      source,
+      () => true,
+      async () => ({ status: 'unsupported-or-damaged' }),
+    );
+    expect(describeAssetCandidate(f.db, f.scope, id)).toMatchObject({
+      mediaQualification: { status: 'unsupported-or-damaged' },
+    });
+    expect(f.db.prepare('SELECT count(*) AS n FROM media').get()).toEqual({ n: 0 });
+    cancelAssetCandidate(f.scope, id);
+  },
+);

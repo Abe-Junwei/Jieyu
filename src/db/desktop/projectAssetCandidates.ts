@@ -50,6 +50,8 @@ const ASSET_MIME_BY_EXTENSION: Record<string, string> = {
   '.3gp': 'video/3gpp',
   '.mov': 'video/quicktime',
   '.m4v': 'video/mp4',
+  '.braw': 'video/x-blackmagic-raw',
+  '.r3d': 'video/x-red-r3d',
   '.pdf': 'application/pdf',
   '.txt': 'text/plain',
 };
@@ -107,6 +109,7 @@ export async function prepareAssetCandidate(
   probe: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe> = async () => ({
     status: 'unavailable',
   }),
+  probeSilentVideo?: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe>,
 ): Promise<string> {
   const info = lstatSync(source);
   if (!info.isFile() || info.isSymbolicLink()) throw new Error('asset source is invalid');
@@ -128,10 +131,13 @@ export async function prepareAssetCandidate(
     let mediaQualification: DesktopMediaProbe | null = null;
     if (mimeType.startsWith('audio/') || mimeType.startsWith('video/')) {
       const file = staged.readPath();
-      const container = readAssetMediaContainer(file, mimeType);
+      const vendor = ['video/x-blackmagic-raw', 'video/x-red-r3d'].includes(mimeType);
+      const container = vendor ? null : readAssetMediaContainer(file, mimeType);
       mediaQualification =
         container?.hasAudioTrack === false
-          ? { status: 'no-audio' }
+          ? container.mimeType.startsWith('video/') && probeSilentVideo
+            ? await probeSilentVideo(file, controller.signal)
+            : { status: 'no-audio' }
           : await probe(file, controller.signal);
     }
     controller.signal.throwIfAborted();

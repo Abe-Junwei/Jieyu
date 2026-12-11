@@ -14,6 +14,7 @@ export interface Manuscript {
   mediaId: string | null;
   /** Positive creation evidence carried by the project; absence means unknown. */
   textOrigin?: true;
+  videoOnly?: true;
   exportTimelineMode: 'document' | 'media' | null;
   tierRoles: Record<string, string>;
   lifecycleGeneration: number;
@@ -37,6 +38,7 @@ interface ManuscriptRow {
   asset_id: string | null;
   media_id: string | null;
   text_origin?: 0 | 1;
+  video_only?: 0 | 1;
   export_timeline_mode: string | null;
   tier_roles_json: string;
   lifecycle_generation: number;
@@ -47,7 +49,9 @@ interface ManuscriptRow {
   updated_at: string;
 }
 
-const MANUSCRIPT_COLUMNS = `id, title_json, asset_id, (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id, export_timeline_mode, tier_roles_json,
+const MANUSCRIPT_COLUMNS = `id, title_json, asset_id, (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS media_id,
+  (SELECT media_qualification_status IS 'ready-video-only' FROM project_assets WHERE id=manuscripts.asset_id) AS video_only,
+  export_timeline_mode, tier_roles_json,
   lifecycle_generation, deleted_at, retain_until, reminder_shown_at, created_at, updated_at`;
 
 export function createManuscript(db: SqliteDatabase, input: ManuscriptCreate): Manuscript {
@@ -532,6 +536,7 @@ function mapManuscript(row: ManuscriptRow): Manuscript {
     title: readStringMap(row.title_json),
     assetId: row.asset_id,
     mediaId: row.media_id,
+    ...(row.video_only === 1 ? { videoOnly: true as const } : {}),
     ...(row.text_origin === 1 ? { textOrigin: true as const } : {}),
     exportTimelineMode: mode === 'document' || mode === 'media' ? mode : null,
     tierRoles: readStringMap(row.tier_roles_json),

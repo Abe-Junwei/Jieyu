@@ -29,7 +29,9 @@ export { formatPlaybackTime, type DesktopPlaybackUnit } from './desktopPlaybackP
 export function useDesktopTranscriptionMediaController(input: {
   mediaUrl: string | null;
   mediaElement?: HTMLMediaElement | undefined;
+  videoOnly?: boolean;
   playbackScope?: string | undefined;
+  playbackSourceIdentity?: string | undefined;
   manuscriptId?: string | undefined;
   waveformHeight?: number;
   documentSpanSec?: number;
@@ -50,7 +52,7 @@ export function useDesktopTranscriptionMediaController(input: {
   const { defaultRate, playbackRate, setPlaybackRate, saveDefaultRate } = useDesktopPlaybackRate(
     scopedControls,
     input.manuscriptId,
-    input.mediaUrl,
+    input.playbackSourceIdentity ?? input.mediaUrl,
   );
   const [rangeMode, setRangeMode] = useState<'once' | 'loop' | null>(null),
     [auditionRange, setAuditionRange] = useState<{ start: number; end: number } | null>(null);
@@ -85,12 +87,13 @@ export function useDesktopTranscriptionMediaController(input: {
     () => new Set(input.selectedUnitIds ?? (input.selectedUnitId ? [input.selectedUnitId] : [])),
     [input.selectedUnitId, input.selectedUnitIds],
   );
-
   const seekToRef = useRef<(time: number) => void>(() => undefined);
   const waveformOptions: UseWaveSurferOptions = {
     mediaUrl: input.mediaUrl ?? undefined,
     mediaElement: input.mediaElement,
+    videoOnly: input.videoOnly ?? false,
     playbackScope: input.playbackScope,
+    playbackSourceIdentity: input.playbackSourceIdentity,
     regions,
     activeRegionIds,
     ...(featureFlags.desktopWaveformPlaybackScrollV1Enabled
@@ -110,7 +113,7 @@ export function useDesktopTranscriptionMediaController(input: {
     regionColor: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
     regionEdgeColor: 'color-mix(in srgb, var(--text-primary) 22%, transparent)',
     regionsInteractive: false,
-    waveformDisplayMode,
+    waveformDisplayMode: input.videoOnly ? 'waveform' : waveformDisplayMode,
     waveformVisualStyle,
     amplitudeScale: gain,
     ...waveformRegionActions(unitsRef, selectedRef, seekToRef, input),
@@ -158,8 +161,6 @@ export function useDesktopTranscriptionMediaController(input: {
     onBatchedRulerFrameScrollLeft: setScrollLeftPx,
     waveformScrollLeft: scrollLeftPx,
   });
-  // Scroll state is batched to animation frames; pointer writes need the live viewport.
-  const timeAtClientX = (clientX: number): number | null => waveformTimeAtClientX(player, clientX);
   const { setVolume: applyVolume, setPlaybackRate: applyRate, stop, playRegion } = player;
   seekToRef.current = player.seekTo;
   const guardedPlay = useGuardedRegionPlay({
@@ -205,7 +206,6 @@ export function useDesktopTranscriptionMediaController(input: {
     endRange,
   );
   usePlaybackHotkeys({ playPause: togglePlayback, playSegment, replay });
-
   useEffect(() => {
     applyVolume(volume);
     applyRate(playbackRate);
@@ -239,7 +239,7 @@ export function useDesktopTranscriptionMediaController(input: {
     loadError: player.loadError,
     peakOverview,
     spectrumMediaUrl: peakOverview ? input.mediaUrl : null,
-    hasAudio: input.mediaUrl !== null,
+    hasAudio: input.mediaUrl !== null && !input.videoOnly,
     isReady: player.isReady,
     isPlaying: player.isPlaying,
     duration: player.duration,
@@ -295,6 +295,6 @@ export function useDesktopTranscriptionMediaController(input: {
     replay,
     seekBySeconds: player.seekBySeconds,
     seekTo: player.seekTo,
-    timeAtClientX,
+    timeAtClientX: (clientX: number) => waveformTimeAtClientX(player, clientX),
   };
 }

@@ -50,6 +50,9 @@ export interface DesktopReadHost {
     projectId: string,
     previousPath: string,
   ): Promise<RecentProjectsResult | { status: 'cancelled' }>;
+  openDesktopExchangeCopy?(): Promise<
+    { sessionId: string; recentProjectsUnavailable?: true } | { cancelled: true }
+  >;
   chooseExistingProject?(
     expectedSessionId: string | null,
   ): Promise<{ sessionId: string; recentProjectsUnavailable?: true } | { cancelled: true }>;
@@ -138,6 +141,17 @@ export interface DesktopReadHost {
   onTextClose?(listener: (token: string) => void): () => void;
   reportTextClose?(result: string, token?: string): void;
   onDiscardClose?(listener: () => void): () => void;
+  desktopVideoExchange?(
+    sessionId: string,
+    manuscriptId: string,
+    include?: import('./videoProxyTypes').DesktopVideoExchangeContent,
+    sourceKey?: string,
+  ): Promise<{ media: 'original' | 'proxy' | null; sourceKey: string } | { saved: boolean }>;
+  desktopVideoProxy?(
+    sessionId: string,
+    manuscriptId: string,
+    action: import('./videoProxyTypes').DesktopVideoProxyAction,
+  ): Promise<import('./videoProxyTypes').DesktopVideoProxyState>;
   desktopMediaUrl(
     sessionId: string,
     mediaId: string,

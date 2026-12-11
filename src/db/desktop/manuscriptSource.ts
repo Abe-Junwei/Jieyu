@@ -10,7 +10,7 @@ export function manuscriptSource(db: Db, assetId: string, folder?: string) {
     .prepare(
       `SELECT a.id AS assetId,a.display_name AS displayName,m.id AS mediaId,m.duration,m.sha256,m.relpath,a.metadata_revision AS revision,a.lifecycle_generation AS generation
     FROM project_assets a JOIN media m ON m.id=a.media_id
-    WHERE a.id=? AND a.deleted_at IS NULL AND a.media_qualification_status='ready'
+    WHERE a.id=? AND a.deleted_at IS NULL AND a.media_qualification_status IN ('ready','ready-video-only')
       AND m.deleted_at IS NULL AND m.duration>0`,
     )
     .get(assetId) as

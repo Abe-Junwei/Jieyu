@@ -6,9 +6,14 @@ mac:
   extraFiles:
     - from: .tmp/desktop-ffmpeg/ffmpeg
       to: Helpers/ffmpeg
+    - from: .tmp/desktop-ffmpeg/ffprobe
+      to: Helpers/ffprobe
   binaries:
     - Contents/Helpers/ffmpeg
+    - Contents/Helpers/ffprobe
 win:
   extraResources:
     - from: .tmp/desktop-ffmpeg/ffmpeg.exe
       to: ffmpeg/ffmpeg.exe
+    - from: .tmp/desktop-ffmpeg/ffprobe.exe
+      to: ffmpeg/ffprobe.exe

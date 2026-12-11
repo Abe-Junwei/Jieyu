@@ -130,6 +130,33 @@ describe('desktop unit edges', () => {
     ).toMatchObject({ endMs: 9000 });
   });
 
+  it('previews each frame edge using write constraints and rolls back all changes', () => {
+    const dir = folder();
+    const { sessionId } = openDesktopSession(dir, [dir]);
+    const layerId = layer(sessionId, true);
+    const id = unit(sessionId, layerId, 100, 1000, 'selected');
+    const neighbor = unit(sessionId, layerId, 1200, 1800, 'neighbor');
+    const reads = () =>
+      [id, neighbor].map((unitId) => callDesktopSession(sessionId, 'units.get', { id: unitId }));
+    const before = reads();
+    const preview = (time: number) =>
+      callDesktopSession(sessionId, 'units.previewFrameEdges', { unitId: id, time });
+    expect(preview(0)).toEqual({ start: true, end: false });
+    expect(preview(100)).toEqual({ start: false, end: false });
+    expect(preview(105)).toEqual({ start: true, end: false });
+    expect(preview(500)).toEqual({ start: true, end: true });
+    expect(preview(1000)).toEqual({ start: false, end: false });
+    expect(preview(1200)).toEqual({ start: false, end: true });
+    expect(preview(1400)).toEqual({ start: false, end: false });
+    expect(preview(4000)).toEqual({ start: false, end: false });
+    expect(reads()).toEqual(before);
+    expect(
+      requireDesktopSession(sessionId)
+        .db.prepare("SELECT COUNT(*) AS count FROM edit_receipts WHERE kind='moveEdge'")
+        .get(),
+    ).toEqual({ count: 0 });
+  });
+
   it('moves a shared boundary only when the edges already touch', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);

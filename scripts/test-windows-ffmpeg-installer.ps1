@@ -15,11 +15,13 @@ try {
     $destination = Join-Path $scratch 'Jieyu installer acceptance'
 
     if (!(Test-Path -LiteralPath $env:JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH -PathType Leaf)) {
-        throw 'Set JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH to a separate FFmpeg executable with libx264 and FFV1.'
+        throw 'Set JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH to a separate FFmpeg executable with libx264, FFV1, and libvpx.'
     }
     Remove-Item Env:VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED -ErrorAction SilentlyContinue
     $env:VITE_DESKTOP_DASHBOARD_V1_ENABLED = '1'
     $env:VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED = '1'
+    $env:VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED = 'true'
+    $env:VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED = 'true'
     $env:VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED = 'true'
     npm run build
     npx vite build --config electron/vite.config.ts
@@ -41,7 +43,9 @@ try {
     $env:JIEYU_DESKTOP_HIDE_WINDOW = '1'
     $bundledFfmpeg = Join-Path $destination 'resources/ffmpeg/ffmpeg.exe'
     & $bundledFfmpeg -hide_banner -version
-    npm run test:e2e:desktop-project -- --grep 'installed FFmpeg runs one-hour Silero|P2 workspace links a different recording|installed video previews'
+    $bundledFfprobe = Join-Path $destination 'resources/ffmpeg/ffprobe.exe'
+    & $bundledFfprobe -hide_banner -version
+    npm run test:e2e:desktop-project -- --grep 'installed FFmpeg runs one-hour Silero|P2 workspace links a different recording|installed video previews|video frame stepping'
 } finally {
     Pop-Location
 }

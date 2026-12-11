@@ -120,12 +120,24 @@ export function checkAssetList(raw: Record<string, unknown>) {
 export function checkAssetPatch(raw: Record<string, unknown>): AssetPatch {
   assetKeys(raw, ['assetId', 'operationId', 'assetExpectedRevision', 'patch']);
   const patch = assetObject(raw.patch);
-  assetKeys(patch, ['displayName', 'description', 'sourceText', 'licenseText', 'accessText']);
+  assetKeys(patch, [
+    'displayName',
+    'description',
+    'sourceText',
+    'licenseText',
+    'accessText',
+    'sharingAllowed',
+  ]);
   if (Object.keys(patch).length === 0) throw new Error('asset patch is empty');
   const parsed: AssetPatch['patch'] = {};
   if ('displayName' in patch) parsed.displayName = assetString(patch.displayName);
   for (const key of ['description', 'sourceText', 'licenseText', 'accessText'] as const)
     if (key in patch) parsed[key] = assetText(patch[key]);
+  if ('sharingAllowed' in patch) {
+    const allowed = patch.sharingAllowed;
+    if (allowed !== 0 && allowed !== 1) throw new Error('asset sharing authorization is invalid');
+    parsed.sharingAllowed = allowed;
+  }
   return { ...assetBase(raw), patch: parsed };
 }
 function assetLinkInformation(value: unknown, partial: boolean): Partial<AssetLinkInformation> {
@@ -210,6 +222,7 @@ export function checkAssetImport(raw: Record<string, unknown>): AssetImport {
         sourceText: patch.sourceText ?? null,
         licenseText: patch.licenseText ?? null,
         accessText: patch.accessText ?? null,
+        ...(patch.sharingAllowed === undefined ? {} : { sharingAllowed: patch.sharingAllowed }),
       },
     };
   } else if (choice.kind === 'reuse') {

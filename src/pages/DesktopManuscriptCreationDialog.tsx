@@ -1,3 +1,4 @@
+import { qualificationDictKey } from '../desktop/mediaQualification';
 import { DesktopMediaPicker } from './DesktopMediaPicker';
 import { DesktopAssetChecking } from './DesktopAssetChecking';
 import { DesktopAssetForm } from './DesktopAssetForm';
@@ -142,7 +143,14 @@ export function DesktopManuscriptCreationDialog({
               {model.mode === 'import' && assets.chooseFailed && (
                 <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>
               )}
-              {model.source && <p>{t(locale, 'app.assets.qualification.ready')}</p>}
+              {model.source && (
+                <p>
+                  {t(
+                    locale,
+                    qualificationDictKey(model.source.asset.media_qualification_status ?? 'ready'),
+                  )}
+                </p>
+              )}
             </fieldset>
             {(['object', 'working'] as const).map((role) => (
               <fieldset key={role} className="manuscript-recording">

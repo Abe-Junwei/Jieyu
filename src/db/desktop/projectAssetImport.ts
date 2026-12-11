@@ -1,3 +1,4 @@
+import { isQualifiedMedia } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
 import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -76,7 +77,8 @@ function existingFile(db: Sqlite, digest: string): AssetFile | undefined {
 }
 function importQualifiedMedia(db: Sqlite, scope: AssetScope, candidate: AssetCandidate): string {
   const qualification = candidate.mediaQualification;
-  if (qualification?.status !== 'ready') throw new Error('asset media is not qualified');
+  if (qualification?.status !== 'ready' && qualification?.status !== 'ready-video-only')
+    throw new Error('asset media is not qualified');
   const existing = db
     .prepare('SELECT id FROM media WHERE sha256=? AND deleted_at IS NULL ORDER BY id LIMIT 1')
     .get(candidate.digest) as { id: string } | undefined;
@@ -132,7 +134,7 @@ export function importProjectAsset(
             verifyFile(db, scope.folder, assetFileOf(before.asset), candidate.digest);
             assetId = before.asset.id;
             if (
-              candidate.mediaQualification?.status === 'ready' &&
+              isQualifiedMedia(candidate.mediaQualification?.status) &&
               before.asset.media_id === null
             ) {
               const importedId = importQualifiedMedia(db, scope, candidate);
@@ -144,7 +146,7 @@ export function importProjectAsset(
               if (before.asset.file_id !== null)
                 queueUnreferencedAttachment(db, before.asset.file_id);
             }
-          } else if (candidate.mediaQualification?.status === 'ready') {
+          } else if (isQualifiedMedia(candidate.mediaQualification?.status)) {
             assetId = importQualifiedMedia(db, scope, candidate);
           } else {
             let file =
@@ -174,13 +176,14 @@ export function importProjectAsset(
           if (input.choice.kind === 'new') {
             const info = input.choice.information;
             db.prepare(
-              'UPDATE project_assets SET display_name=?,description=?,source_text=?,license_text=?,access_text=? WHERE id=?',
+              'UPDATE project_assets SET display_name=?,description=?,source_text=?,license_text=?,access_text=?,sharing_allowed=? WHERE id=?',
             ).run(
               info.displayName,
               info.description,
               info.sourceText,
               info.licenseText,
               info.accessText,
+              info.sharingAllowed ?? 0,
               assetId,
             );
           }

@@ -209,6 +209,28 @@ export function moveUnitEdge(
   }
 }
 
+/** A paused-frame check uses the same SQLite constraints and subdivision moves as the commit. */
+export function previewUnitFrameEdges(
+  db: SqliteDatabase,
+  unitId: string,
+  time: number,
+): Record<TimeEdge, boolean> {
+  const rollback = new Error('rollback frame edge preview');
+  const check = (edge: TimeEdge) => {
+    let changed = false;
+    try {
+      db.transaction(() => {
+        changed = moveUnitEdge(db, { unitId, edge, time }).move !== null;
+        throw rollback;
+      })();
+    } catch (error) {
+      return error === rollback && changed;
+    }
+    return false;
+  };
+  return { start: check('start'), end: check('end') };
+}
+
 export function moveSharedBoundary(
   db: SqliteDatabase,
   input: { leftId: string; rightId: string; time: number },

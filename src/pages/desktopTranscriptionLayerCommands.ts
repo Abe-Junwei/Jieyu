@@ -318,3 +318,24 @@ export function layerErrorText(locale: Parameters<typeof t>[0], message: string)
   }
   return t(locale, 'app.desktopTranscription.layerActionFailed');
 }
+
+/** Workspace actions already handled by the layer controller bypass row command dispatch. */
+export function runWorkspaceLayerCommand(
+  layerId: string,
+  command: LayerCommandId,
+  actions: {
+    editMetadata: (id: string) => void;
+    move: (id: string, direction: 'up' | 'down') => void;
+    drag: { attachToCurrent: (id: string) => void; returnToRoot: (id: string) => void };
+  },
+  leave: (go: () => void) => void,
+  dispatch: (
+    action: Exclude<LayerCommandId, 'metadata' | 'up' | 'down' | 'attach' | 'return'>,
+  ) => void,
+): void {
+  if (command === 'metadata') leave(() => actions.editMetadata(layerId));
+  else if (command === 'up' || command === 'down') actions.move(layerId, command);
+  else if (command === 'attach') actions.drag.attachToCurrent(layerId);
+  else if (command === 'return') actions.drag.returnToRoot(layerId);
+  else dispatch(command);
+}
