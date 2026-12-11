@@ -34,6 +34,6 @@ source_of_truth: execution-plan
 | --- | --- |
 | 1d-1 新建项目与项目信息 | 已接受的需求是名称、保存位置、至少一个对象语言和至少一个工作语言。两组可多选，每个所选语言可选正字法。新建规格无方言或变体字段。创建表单向每个角色提交语言 ID 和正字法 ID，项目关系表以项目、角色、语言 ID 唯一定位成员，无法为同一角色下的同一个语言绑定两个具体变体。 [1d-1 需求](../specs/desktop-project-dashboard-foundation/requirements.md) · [ADR-0153](../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md) · [创建载荷](../../../src/pages/desktopProjectCreationDraft.ts) · [桌面 schema](../../../src/db/desktop/schema.ts) |
 | 语言目录元信息 | 有 `dialects` 和 `vernaculars`，中文旧界面为「方言」「土语」。两列在项目库的语言记录上分别保存字符串列表，列表项没有自己的 ID。旧语言元信息界面有这两个输入。桌面新建项目的行内登记仅收语言名称与可选 ISO 639-3，当前桌面语言目录页的编辑入口只接上名称。 [ADR-0067](../../adr/0067-language-document-json-columns.md) · [桌面 SQLite 合同 ADR-0088](../../adr/0088-desktop-sqlite-domain-landings.md) · [旧语言元信息界面](../../../src/pages/LanguageMetadataWorkspaceDetailColumn.tsx) · [桌面行内登记](../../../src/components/desktop/DesktopCreationLanguageRegistration.tsx) · [桌面目录页面](../../../src/pages/DesktopCatalogPage.tsx) |
-| 转写层元信息 | 1d-3 草案已有 `dialect` 与 `vernacular` 两项可选文字，挂在层上。当前草案把它们视为描述字段，语言身份另由语言引用表达。 [1d-3 设计 §2](../specs/desktop-layer-metadata-records/design.md#2-18字段对账起点) |
+| 转写层元信息 | 1d-3 草案已有 `dialect` 与 `vernacular` 两项可选文字，挂在层上。当前草案把它们视为描述字段，语言身份另由语言引用表达。 [1d-3 设计历史](https://github.com/Abe-Junwei/Jieyu/blob/a30553512d3e5dd37a29556f7ddcf23b46843185/docs/execution/specs/desktop-layer-metadata-records/design.md) |
 
 如果新建时要表达「这个项目研究或使用该语言的哪些变体」，建议放在对应的对象语言下，并在项目信息中允许补录和修改。目录列表可以作为候选来源。保存的项目选值表达这个项目实际涉及的语料范围，语言目录描述该语言已知的变体。是否保留方言分组与当地话名称两个独立字段，取决于项目是否确实需要同时记录两级信息。

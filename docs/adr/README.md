@@ -13,6 +13,8 @@ source_of_truth: decision-index
 
 本目录只记为什么。规则见 [ADR-0049](./0049-decisions-not-current-state-inventories.md)，各类文档何时结束见 [ADR-0051](./0051-every-doc-type-has-an-end.md)。索引不复述决策。
 
+[ADR-0178](./0178-fieldwork-single-item-metadata-and-lifecycle.md)记录 a1 单项元数据、文稿回收态守卫及格式升级代价；技术决定接受不等于批准产品实施。
+
 ## 编号
 
 下一号是 **0180**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。

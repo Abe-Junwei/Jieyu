@@ -14,7 +14,9 @@ import {
   waitForAudio,
 } from './project-flow.fixtures';
 
-const enabled = process.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED === 'true';
+const enabled = !['false', '0'].includes(
+  (process.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED ?? '').trim().toLowerCase(),
+);
 const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
 const openFolder = /^(Open folder|打开文件夹)$/;
 const properties = /^(Layer properties|层属性)$/;
@@ -268,7 +270,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('menuitem', { name: segmentRecord })).toHaveCount(0);
       await expect(page.getByRole('menuitem', { name: addressee })).toHaveCount(0);
       if (!enabled) {
-        await expect(page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ })).toHaveCount(0);
+        await expect(page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ })).toHaveCount(
+          0,
+        );
         const baseline = await read();
         await desktopCall(page, sessionId, 'units.record.update', {
           ...target,

@@ -121,12 +121,12 @@
     },
     {
       "id": "transcription",
-      "status": "planned",
+      "status": "in-progress",
       "paths": ["src/pages/TranscriptionPage.tsx"],
       "oldTests": ["src/pages/TranscriptionPage.desktopRoute.test.tsx"],
       "replacement": ["src/pages/DesktopTranscriptionWorkspacePage.tsx"],
-      "desktopTests": [],
-      "decision": "",
+      "desktopTests": ["tests/e2e-desktop/untimed-alignment.spec.ts", "tests/e2e-desktop/playback-views.spec.ts", "tests/e2e-desktop/waveform-playback-scroll.spec.ts", "tests/e2e-desktop/transcription-status.spec.ts", "tests/e2e-desktop/transcription-merge-boundaries.spec.ts", "tests/e2e-desktop/session-history.spec.ts", "tests/e2e-desktop/project-flow.spec.ts", "tests/e2e-desktop/speaker-lanes.spec.ts", "tests/e2e-desktop/layer-records.spec.ts", "tests/e2e-desktop/segment-badges-parity.spec.ts"],
+      "decision": "1b-7 #584 closed after final user acceptance and main a80c6e0b CI readback. All 1b/1c sub-features now map to reachable desktop implementations and desktop business assertions; project-flow covers create/layer routing, oral recording, batch notes/certainty and undo/readback. D06/D07 layer metadata and unit records enabled by default after user approval and default/on-off Electron readback. Keep whole transcription in-progress: history panel, professional search/recovery and #285 features retain their later owners. Legacy routes and Chromium gates stay.",
       "subFeatures": [
         {
           "id": "audio-import",
@@ -149,56 +149,56 @@
         {
           "id": "waveform",
           "name": "波形时间轴",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionMediaController.ts"
         },
         {
           "id": "playback",
           "name": "播放、暂停与定位",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionMediaController.ts"
         },
         {
           "id": "spectrogram",
           "name": "频谱视图",
-          "owner": "1c",
-          "ref": "ADR-0134 §2"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionMediaController.ts"
         },
         {
           "id": "playback-speed-loop",
           "name": "播放变速与循环选区",
-          "owner": "1c",
-          "ref": "ADR-0134 §2"
+          "owner": "ported",
+          "ref": "src/pages/desktopPlaybackPreferences.ts"
         },
         {
           "id": "jkl-shuttle",
           "name": "J/K/L 穿梭播放",
-          "owner": "1c",
-          "ref": "ADR-0134 §9"
+          "owner": "ported",
+          "ref": "src/desktop/playbackKeys.ts"
         },
         {
           "id": "vertical-paired-view",
           "name": "纵向对读视图",
-          "owner": "1c",
-          "ref": "ADR-0134 §9"
+          "owner": "ported",
+          "ref": "src/pages/DesktopPairedReading.tsx"
         },
         {
           "id": "segment-create",
           "name": "手动建段",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/desktopTranscriptionEdgeActions.ts"
         },
         {
           "id": "split-merge",
           "name": "拆段与合段",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/DesktopTranscriptionWorkspacePage.tsx"
         },
         {
           "id": "vad-autosegment",
           "name": "自动分段（FR-072）",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionAutoSegmentController.ts"
         },
         {
           "id": "text-edit",
@@ -209,50 +209,50 @@
         {
           "id": "translation-edit",
           "name": "翻译层录入",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopWorkspaceTextDraft.ts"
         },
         {
           "id": "layer-management",
           "name": "新建、编辑、删除、排序层",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionLayerController.ts"
         },
         {
           "id": "translation-host-link",
           "name": "翻译层与宿主层关联",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionLayerController.ts"
         },
         {
           "id": "speaker-management",
           "name": "说话人管理与分配",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionSpeakerController.tsx"
         },
         {
           "id": "batch-ops",
           "name": "多选批量操作",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/DesktopTranscriptionWorkspacePage.tsx"
         },
         {
           "id": "lasso-selection",
           "name": "套索多选",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/design.md"
+          "owner": "ported",
+          "ref": "src/pages/desktopTranscriptionEdgeActions.ts"
         },
         {
           "id": "context-menu",
           "name": "右键菜单",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/desktopTranscriptionEdgeActions.ts"
         },
         {
           "id": "undo-redo",
           "name": "撤销与重做",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/DesktopTranscriptionWorkspacePage.tsx"
         },
         {
           "id": "undo-history-panel",
@@ -263,32 +263,32 @@
         {
           "id": "notes",
           "name": "语段备注",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionMetadataController.tsx"
         },
         {
           "id": "self-certainty",
           "name": "确信度标记",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionMetadataController.tsx"
         },
         {
           "id": "interpreter-track",
           "name": "口译轨",
-          "owner": "1b",
-          "ref": "docs/execution/specs/desktop-4ws-slice1b-transcription-editing/tasks.md"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTranscriptionOralController.ts"
         },
         {
           "id": "layer-metadata",
           "name": "层元数据（治理、互通、结构）",
-          "owner": "1d-3",
-          "ref": "ADR-0153 / ADR-0154"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopLayerMetadata.tsx"
         },
         {
           "id": "unit-record-fields",
           "name": "语段记录字段",
-          "owner": "1d-3",
-          "ref": "ADR-0153 / ADR-0154"
+          "owner": "ported",
+          "ref": "src/pages/useDesktopUnitRecord.tsx"
         },
         {
           "id": "search-replace",

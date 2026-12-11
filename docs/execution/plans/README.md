@@ -20,8 +20,6 @@ source_of_truth: execution-plan-index
 | active | [全产品中英术语与用户入口盘点及文案落地方案](./product-terminology-review-2026-12-05.md) | 2026-12-05 |
 | draft | [新建项目的语言与变体字段调研（2026-12-05）](./project-creation-language-variety-research-2026-12-05.md) | 2026-12-05 |
 | active | [解语主路线图（master plan · 切片执行）](./解语-主路线图-master-roadmap-2026-06-01.md) | 2026-12-05 |
-| proposed | [1c 转写播放范围：工具栏与波形选区调研](./1c-playback-scope-research-2026-12-02.md) | 2026-12-02 |
-| proposed | [1c 转写左轨主入口与视图切换调研](./1c-transcription-rail-hierarchy-research-2026-12-02.md) | 2026-12-02 |
 | active | [1b-7 无录音文稿与逐段补时间实施规划](./1b-7-无录音文稿与逐段补时间-实施规划-2026-11-29.md) | 2026-11-30 |
 | draft | [Heptabase 公司与业内定位调研](./heptabase-company-profile-research-2026-11-30.md) | 2026-11-30 |
 | draft | [产品内研究笔记与专题思考板调研](./integrated-research-notebook-research-2026-11-30.md) | 2026-11-30 |

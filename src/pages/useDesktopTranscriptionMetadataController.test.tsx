@@ -181,7 +181,10 @@ it('holds metadata changes behind the existing draft leave gate', async () => {
   view.unmount();
   const Dialog = () => result.current.dialog;
   const dialog = render(<Dialog />, { wrapper: s.wrapper });
-  act(() => result.current.metadata.items(s.unit.id, s.tx.id)[0]!.onClick!());
+  act(() =>
+    result.current.metadata.items(s.unit.id, s.tx.id).find((item) => item.label === 'Add note')!
+      .onClick!(),
+  );
   dialog.rerender(<Dialog />);
   expect(screen.queryByRole('dialog')).toBeNull();
   act(() => proceed!());
