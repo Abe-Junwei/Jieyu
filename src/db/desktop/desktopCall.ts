@@ -346,6 +346,7 @@ const EDIT_METHODS = {
   skip: 'units.setSkipProcessing',
   skipMany: 'units.setManySkipProcessing',
   certainty: 'units.setCertainty',
+  noteCreate: 'notes.create',
   notes: 'notes.editUnits',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -834,7 +835,16 @@ const operationHandlers = {
   },
   'notes.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.create']['check']>) =>
-      createContentNote(ctx.db, input),
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'noteCreate',
+          payload: { ...input },
+          manuscriptId: (note) => note.manuscriptId,
+        },
+        () => createContentNote(ctx.db, input),
+      ),
   },
   'notes.update': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.update']['check']>) =>

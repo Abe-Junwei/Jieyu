@@ -3,7 +3,7 @@ title: desktop-save-recovery tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-11-17
+last_reviewed: 2026-12-11
 source_of_truth: desktop-save-recovery-spec
 ---
 
@@ -35,3 +35,11 @@ source_of_truth: desktop-save-recovery-spec
 正文实现已接 IPC 分发、关闭入口及格式冻结门；本片不覆盖通用执行器 attempt/epoch、跨对象撤销或只读多窗协议。
 
 排期从属[主路线图2026-11-02队列](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#2026-11-02-工程规格复审后的唯一执行队列)；先限定正文一条生产链，不将跨窗查询、全部字段/全部域草稿列为1a前置。
+
+## 5a／5b 准入与退出
+
+- [ ] 5a 开工前完成自身格式 ADR 与冻结记录；统一现有模型候选、录音阶段 A、5b 建议的持久候选／依赖／原子采纳及回执合同，不分建候选真源。
+- [ ] 持久候选真实 SQLite 故障验证：查询锁中仅内存、解锁准入后保存、重开保留、冲突整批不写、重复采纳与撤销保护；与切片 4 双向交接验收。
+- [ ] 5a／5b 定稿先记录完整拟接入口导入图，消除旧区可达链；实现后运行 check:desktop-boundary，并提供实际桌面运行时／工具链证据。
+- [ ] 5b 首个只读流程同时接 E11 云授权／撤销和 A9，覆盖零未授权外发、范围扩大重授权及不可信输入攻击反例。
+- [ ] 5b 按已定顺序补齐范围，实际桌面验收、一周自用后默认开启；未切默认前不关账。

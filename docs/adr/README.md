@@ -3,7 +3,7 @@ title: ADR 目录说明
 doc_type: adr-index
 status: accepted
 owner: repo
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-11
 source_of_truth: decision-index
 ---
 
@@ -15,7 +15,9 @@ source_of_truth: decision-index
 
 ## 编号
 
-下一号是 **0178**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+[ADR-0179](./0179-cli-write-preview-and-explicit-authorization.md)（accepted）；[ADR-0180](./0180-external-mcp-access-and-authorization.md)（accepted）。
+
+下一号是 **0181**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 [ADR-0158](./0158-project-assets-format-and-file-publication.md)固定1d-2资料身份／关联、来源原件登记、清理保护与不覆盖发布技术合同。
 

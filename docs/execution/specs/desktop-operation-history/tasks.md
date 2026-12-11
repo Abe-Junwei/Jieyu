@@ -33,3 +33,7 @@ source_of_truth: desktop-operation-history-spec
 - [ ] 新UI风险门默认false，开关两态验证；领域校验、数据保护和格式不随flag退回旧语义。
 - [ ] 按[销账账本](../../governance/project-workspace-forwarded-scope.md)同次勾原路线图具名细项、台账和相关spec／issue，附实现提交及运行证据；部分完成保留剩余，不以规划销账。
 - [ ] 提交附真实检查结果；自用及flag放量另核。全任务通过后按ADR-0051删除本目录，决策和证据留权威入口。
+
+## 待确认的备注适配
+
+- [ ] 评审[通用备注撤销与正文载体保护方案](../../plans/desktop-note-history-adaptation-2026-12-11.md)，确认后按现有历史机制实施；当前未改变通用备注清栈规则。

@@ -3,7 +3,7 @@ title: desktop-analysis-time tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-11-01
+last_reviewed: 2026-12-11
 source_of_truth: desktop-analysis-time-spec
 ---
 
@@ -17,3 +17,8 @@ source_of_truth: desktop-analysis-time-spec
 - [ ] 实现完成后清理此spec，持续门转发布清单。
 
 本轮仅文档；检查用`npm run check:docs-governance`、`npm run typecheck`、`npm run check:agent-evals:smoke`、`npm run check:dev-agent-workflow-verify`及`git diff --check`。后续产品定向测试/桌面实测清单见design及总验收协议。
+
+## 切片 2 的下游衔接
+
+- [ ] 交付由领域代码拥有、无 UI 耦合的资格／字段与关系依赖判断接口；覆盖局部失效、仅 gloss 失效、歧义扩大、无关字段变化及改回同值的修订反例。验证：领域定向 Vitest；不要求尚未交付的切片 4 查询或切片 6 导出作为本片退出证据。
+- [ ] 向切片 4／6 提供可复用的固定数据与资格预期，消费者在各自退出时核对一致性，不在此提前勾选消费者已通过。
