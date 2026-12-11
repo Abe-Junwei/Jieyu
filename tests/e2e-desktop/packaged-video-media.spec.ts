@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
+import { join } from 'node:path';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
 import {
@@ -24,18 +24,10 @@ test('installed video previews retain the silent tail and report an unsupported 
   const profile = join(root, 'profile');
   cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, project, { recursive: true });
   rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
-  // Only the fixture process may see the external generator's runtime directory.
-  // The installed app must still run with the decoder-free parent environment.
-  const pathKey = Object.keys(process.env).find((key) => key.toLowerCase() === 'path') ?? 'PATH';
-  const generatorEnv = {
-    ...process.env,
-    [pathKey]: [dirname(generator), process.env[pathKey]].filter(Boolean).join(delimiter),
-  };
   const generate = (args: string[]) => {
     try {
       execFileSync(generator, ['-nostdin', '-v', 'error', ...args], {
         timeout: 30_000,
-        env: generatorEnv,
         windowsHide: true,
       });
     } catch (error) {

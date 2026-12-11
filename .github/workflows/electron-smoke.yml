@@ -122,7 +122,15 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-nasm
             mingw-w64-ucrt-x86_64-zlib
-            mingw-w64-ucrt-x86_64-ffmpeg
+      # The fixture encoder is separate from the reduced, LGPL app decoder.
+      # Use a self-contained build rather than MSYS2's dynamic codec dependency tree.
+      - name: Install fixture-only FFmpeg
+        shell: pwsh
+        run: |
+          choco install ffmpeg --version=9.1.0 --yes --no-progress
+          $generator = Join-Path $env:ChocolateyInstall 'lib/ffmpeg/tools/ffmpeg/bin/ffmpeg.exe'
+          if (!(Test-Path -LiteralPath $generator -PathType Leaf)) { throw 'Fixture FFmpeg was not installed.' }
+          "JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=$generator" >> $env:GITHUB_ENV
       - name: Build bundled FFmpeg
         shell: msys2 {0}
         run: bash scripts/build-desktop-ffmpeg.sh
@@ -130,7 +138,6 @@ jobs:
         shell: pwsh
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH: ${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin\ffmpeg.exe
         run: ./scripts/test-windows-ffmpeg-installer.ps1
       - uses: actions/upload-artifact@v7
         if: failure()

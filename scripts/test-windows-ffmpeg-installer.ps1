@@ -17,7 +17,6 @@ try {
     if (!(Test-Path -LiteralPath $env:JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH -PathType Leaf)) {
         throw 'Set JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH to a separate FFmpeg executable with libx264 and FFV1.'
     }
-    node scripts/diagnose-windows-ffmpeg.mjs $env:JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH
     & $env:JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH -hide_banner -version
     Remove-Item Env:VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED -ErrorAction SilentlyContinue
     $env:VITE_DESKTOP_DASHBOARD_V1_ENABLED = '1'
