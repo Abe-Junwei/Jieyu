@@ -3391,7 +3391,8 @@ test('1b4 runtime menu cancel shortcut merge undo redo and no next', async () =>
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('0.200');
     await expect(dialog).not.toContainText('备注');
-    await expect(dialog.getByRole('textbox')).toHaveCount(0);
+    await expect(dialog.getByRole('textbox', { name: /^(Saved text|正式正文)$/ })).not.toBeEditable();
+    await expect(dialog.getByRole('textbox', { name: /Saved text after merge|合并后正式正文/ })).toHaveValue('甲 乙');
     await dialog.getByRole('button', { name: /^(取消|Cancel)$/ }).last().click();
     expect((await desktopCall<ListedUnit>(page, session, 'units.get', { id: left.id })).text).toBe('甲');
     expect((await desktopCall<ListedUnit>(page, session, 'units.get', { id: right.id })).text).toBe('乙');
