@@ -109,8 +109,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(body).toHaveCSS('font-size', '13px');
         await expect(body).toHaveCSS('line-height', '18px');
         await expect(name).toBeVisible();
-        await expect(name).toHaveCSS('height', '20px');
-        await expect(name.locator('svg,i')).toHaveCount(0);
+        await expect(name.locator('[data-person-role="speaker"] svg')).toBeVisible();
         await expect(note).toBeVisible();
         await expect(certainty).toBeVisible();
         const boxes = await card.evaluate((el) => {

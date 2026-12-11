@@ -5,7 +5,7 @@ import type { Unit } from '../../src/db/desktop/units';
 import type { UnitViewGuard } from '../../src/db/desktop/operationContract';
 import type { Layer } from '../../src/db/desktop/layers';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
-import { desktopCall } from './project-flow.fixtures';
+import { desktopCall, openInterlocutorAssignment, openInterlocutorRole } from './project-flow.fixtures';
 
 // Supply a read-only SQLite backup plus its media to replay the same matrix on a real project.
 const source = process.env.JIEYU_MERGE_BOUNDARY_FOLDER ?? process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -564,12 +564,12 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   await refresh(page);
   const card=(id:string)=>page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first();
   const read=async()=>Promise.all([parent.id,child.id].map(id=>call<Unit>(page,session,'units.get',{id})));
-  await card(parent.id).click({button:'right'});await page.getByRole('menuitem',{name:/^(Speakers|说话人)$/}).hover();await page.getByRole('menuitem',{name:'Tree Beta',exact:true}).click();
+  await card(parent.id).click({button:'right'});await openInterlocutorAssignment(page, 'speaker');await page.getByRole('menuitem',{name:'Tree Beta',exact:true}).click();
   await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
   await card(parent.id).focus();
   await page.keyboard.press('Meta+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([alpha.id,alpha.id]);
   await page.keyboard.press('Meta+Shift+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
-  await card(parent.id).click({button:'right'});await page.getByRole('menuitem',{name:/^(Speakers|说话人)$/}).hover();await page.getByRole('menuitem',{name:/^(Clear|清除)$/}).click();
+  await card(parent.id).click({button:'right'});await openInterlocutorRole(page, 'speaker');await page.getByRole('menuitem',{name:/^(Clear|清除)$/}).click();
   await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([null,null]);
   await card(parent.id).focus();
   await page.keyboard.press('Meta+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);

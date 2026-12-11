@@ -135,7 +135,7 @@ describe('speaker lane paint', () => {
     ]);
   });
 
-  it('lists the recent speakers before the rest, then clear', () => {
+  it('lists recent speakers first and keeps clear at the speaker level', () => {
     render(
       <DesktopTranscriptionEdgeChrome
         locale="zh-CN"
@@ -175,9 +175,12 @@ describe('speaker lane paint', () => {
       />,
     );
     expect(screen.queryByRole('menuitem', { name: '白玛' })).toBeNull();
+    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: '会话人' }));
     fireEvent.mouseEnter(screen.getByRole('menuitem', { name: '说话人' }));
+    expect(screen.getByRole('menuitem', { name: '清除' })).toBeEnabled();
+    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: '指派' }));
     const items = screen.getAllByRole('menuitem').map((node) => node.textContent);
     const speaker = items.indexOf('阿达  当前');
-    expect(items.slice(speaker, speaker + 4)).toEqual(['阿达  当前', '白玛', '达瓦', '清除']);
+    expect(items.slice(speaker, speaker + 3)).toEqual(['阿达  当前', '白玛', '达瓦']);
   });
 });

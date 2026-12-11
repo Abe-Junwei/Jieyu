@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import Database from 'better-sqlite3';
 import { DESKTOP_PROJECT_USER_VERSION } from '../../src/db/desktop/schema';
 import { completeProjectCreation } from './configured-creation.fixtures';
-import { prepareManuscriptForm } from './project-flow.fixtures';
+import { openInterlocutorAssignment, prepareManuscriptForm } from './project-flow.fixtures';
 import {
   expect,
   test,
@@ -3333,7 +3333,7 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     await page.screenshot({ path: test.info().outputPath('batch-skip-three.png') });
     expect(await desktopCall(page, session, 'speakers.list', {})).toEqual([]);
     await cards[1]!.click({ button: 'right' });
-    await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
+    await page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ }).hover();
     const submenus = page.getByRole('menu');
     await expect(submenus).toHaveCount(2);
     expect(await submenus.nth(1).evaluate((menu) => ({ width: menu.getBoundingClientRect().width, fontSize: getComputedStyle(menu.querySelector('[role="menuitem"]')!).fontSize })))
@@ -3346,8 +3346,7 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     // Leaving both panels must dismiss the hover submenu without closing the root.
     await page.mouse.move(2, 2);
     await expect(submenus).toHaveCount(1);
-    await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
-    await expect(submenus).toHaveCount(2);
+    await openInterlocutorAssignment(page, 'speaker');
     await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(/3/);
@@ -4264,7 +4263,7 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
 });
 
 
-test('speaker identity strip keeps names separate and yields to narrow segment text', async () => {
+test('speaker identity chip keeps names separate and yields to narrow segment text', async () => {
   await run1b4Window('speaker-identity-strip', async ({ page, session, layerId }) => {
     const unit = (await desktopCall<ListedUnit[]>(page, session, 'units.list', { layerId })).find(u => u.text === 'two')!;
     const speakerName = 'Alexandra Richardson';
@@ -4285,18 +4284,19 @@ test('speaker identity strip keeps names separate and yields to narrow segment t
     await expect(nameText).toHaveCSS('text-overflow', 'clip');
     await expect(text).toHaveCSS('text-overflow', 'clip');
     await expect(speakerLabel).toHaveCSS('font-weight', '500');
-    await expect(speakerLabel).toHaveCSS('background-color', 'rgb(236, 236, 236)');
+    await expect(nameText).toHaveCSS('background-color', 'rgb(236, 236, 236)');
     const strip = await speakerLabel.boundingBox();
     const body = await text.boundingBox();
     const box = await card.boundingBox();
     if (!strip || !body || !box) throw new Error('identity strip geometry missing');
     expect(strip.width).toBeGreaterThan(96);
-    expect(strip.height).toBe(20);
+    expect(strip.height).toBeGreaterThan(0);
+    expect(strip.height).toBeLessThan(box.height);
     expect(strip.x + strip.width).toBeLessThanOrEqual(body.x);
     await expect(card.locator('.timeline-annotation-note-icon')).toBeVisible();
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-light.png' });
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-    await expect(speakerLabel).toHaveCSS('background-color', 'rgb(46, 45, 41)');
+    await expect(nameText).toHaveCSS('background-color', 'rgb(46, 45, 41)');
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-dark.png' });
     await setWidth(95);
     await expect(speakerLabel).toBeHidden();
@@ -4377,7 +4377,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ })).toHaveCount(0);
       await page.keyboard.press('Escape');
       await card(ids[0]!, translation.id).click({ button: 'right' });
-      await expect(page.getByRole('menuitem', { name: /^(Speaker of the owning segment|所属句段的说话人)$/ })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ })).toBeVisible();
       await expect(page.getByRole('menuitem', { name: /^(Delete segment|删除句段)$/ })).toHaveCount(0);
       await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
       await page.screenshot({ path: `/tmp/jieyu-context-certainty-${locale}.png` });

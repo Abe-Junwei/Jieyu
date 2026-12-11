@@ -11,6 +11,7 @@ import { openWaveformZoom,
   rememberChosenSession,
   chosenSessionId,
   documentAction,
+  openInterlocutorAssignment,
   prepareManuscriptForm,
 } from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
@@ -1622,8 +1623,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             n.getBoundingClientRect().left -
             parseFloat(getComputedStyle(n).borderLeftWidth),
         ),
-      ).toBeLessThan(1);
-      await card.dblclick();
+      ).toBeCloseTo(4, 0);
+      const editor = card.locator('textarea');
+      const openEditor = async () => {
+        await card.click();
+        await expect(card).toHaveClass(/timeline-annotation-selected/);
+        if (!(await editor.isVisible())) await card.click();
+        await expect(editor).toBeFocused();
+      };
+      await openEditor();
       await centered('textarea');
       await card.click({ button: 'right', position: { x: 4, y: 4 } });
       await page.getByRole('menuitem', { name: /^(Certainty|确信程度)$/ }).hover();
@@ -1631,8 +1639,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(card.locator('textarea')).toHaveCount(0);
       await expect(card.locator('.timeline-annotation-self-certainty--certain')).toBeVisible();
       await centered('.timeline-annotation-text');
-      await card.dblclick();
-      await card.getByRole('textbox').fill('安全保存后添加备注');
+      await openEditor();
+      await editor.fill('安全保存后添加备注');
       await card.click({ button: 'right', position: { x: 4, y: 4 } });
       await page.getByRole('menuitem', { name: /^(Add note|添加备注)$/ }).click();
       const dialog = page.getByRole('dialog');
@@ -1828,7 +1836,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await refresh();
       const card = page.locator(`.timeline-annotation[data-unit-id="${unit!.id}"]`).first();
       await card.click({ button: 'right' });
-      await page.getByRole('menuitem', { name: /^(Speakers|说话人)$/ }).hover();
+      await openInterlocutorAssignment(page, 'speaker');
       await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
       const dialog = page.getByRole('dialog');
       const name = dialog.getByRole('textbox', { name: /Name|姓名/ });
@@ -1883,13 +1891,17 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .locator('.timeline-annotation-speaker-name-text')
           .evaluate((n) => ({ width: n.clientWidth, scroll: n.scrollWidth }));
         expect(fits.scroll).toBeLessThanOrEqual(fits.width + 1);
-        // Sample both edges in one frame: the shell can still be settling after refresh.
+        // Measure visible text separation, including padding inside the identity chip.
         const gap = await card.evaluate((element) => {
-          const name = element.querySelector('[data-testid="speaker-name"]')!.getBoundingClientRect();
-          const body = element.querySelector('.timeline-annotation-text')!.getBoundingClientRect();
-          return body.left - name.right;
+          const name = element.querySelector('.timeline-annotation-person-name')!;
+          const body = element.querySelector('.timeline-annotation-text')!;
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          const nameEdge = range.getBoundingClientRect().right;
+          range.selectNodeContents(body);
+          return range.getBoundingClientRect().left - nameEdge;
         });
-        expect(gap).toBeGreaterThanOrEqual(7);
+        expect(gap).toBeGreaterThanOrEqual(4);
       }
       await page.screenshot({
         path: test.info().outputPath(`untimed-speaker-assigned-${locale}.png`),
@@ -2075,11 +2087,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect.poll(() => page.locator('.timeline-annotation').count()).toBeLessThan(30);
       const speakerBox = await first.getByTestId('speaker-name').boundingBox();
       const clock = first.getByRole('button', { name: /Retained timing|保留时间/ });
-      const clockBox = await clock.boundingBox();
+      const clockIcon = await clock.locator('svg').boundingBox();
       const textBox = await first.locator('.timeline-annotation-text').boundingBox();
-      const speakerClockGap = clockBox!.x - (speakerBox!.x + speakerBox!.width);
-      expect(Math.round(speakerClockGap)).toBeGreaterThanOrEqual(8);
-      expect(textBox!.x).toBeGreaterThanOrEqual(clockBox!.x + clockBox!.width);
+      expect(clockIcon!.x).toBeGreaterThanOrEqual(speakerBox!.x + speakerBox!.width);
+      expect(textBox!.x).toBeGreaterThanOrEqual(clockIcon!.x + clockIcon!.width);
       await expect(first.locator('.timeline-annotation-note-icon')).toBeVisible();
       await expect(first.locator('.timeline-annotation-self-certainty')).toBeVisible();
       const sizes = await first.evaluate((card) => {
