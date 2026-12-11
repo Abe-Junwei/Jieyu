@@ -22,7 +22,7 @@ struct Facts {
     double duration() const { return std::max(end(), samples ? double(samples) / rate : 0); }
     void validate() const {
         require(frames > 0 && frames <= 180000 && width > 0 && height > 0 && width <= 1920 && height <= 1080);
-        require(width % 2 == 0 && height % 2 == 0 && numerator > 0 && denominator > 0 && fps() <= 240);
+        require(numerator > 0 && denominator > 0 && fps() <= 240);
         require(std::isfinite(duration()) && duration() > 0 && duration() <= 3600);
         require((samples == 0 && channels == 0) || (samples > 0 && channels > 0 && channels <= 8 && rate >= 8000 && rate <= 192000));
         require(samples <= (128 * 1024 * 1024 - 44) / (std::max(uint32_t(1), channels) * 2));
@@ -44,7 +44,7 @@ struct Facts {
         for (uint64_t i = 0; i < (probe ? 1 : frames); ++i) [times addObject:@(i / fps())];
         NSArray *audio = samples ? @[@{@"start":@0, @"end":@(double(samples) / rate), @"channels":@(channels), @"rate":@(rate)}] : @[];
         NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"duration":@(duration()), @"end":@(end()), @"times":times, @"audio":audio,
-            @"width":@(width), @"height":@(height), @"lastTime":@((frames - 1) / fps())} options:0 error:nil];
+            @"width":@((width + 1) & ~1U), @"height":@((height + 1) & ~1U), @"lastTime":@((frames - 1) / fps())} options:0 error:nil];
         require(json != nil); fwrite(json.bytes, 1, json.length, stdout);
     }
 };
@@ -58,13 +58,13 @@ struct Writer {
         NSURL *url = [NSURL fileURLWithPath:[folder stringByAppendingPathComponent:@"video.mp4"]];
         writer = [[AVAssetWriter alloc] initWithURL:url fileType:AVFileTypeMPEG4 error:nil];
         input = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeVideo outputSettings:@{
-            AVVideoCodecKey:AVVideoCodecTypeH264, AVVideoWidthKey:@(f.width), AVVideoHeightKey:@(f.height),
+            AVVideoCodecKey:AVVideoCodecTypeH264, AVVideoWidthKey:@((f.width + 1) & ~1U), AVVideoHeightKey:@((f.height + 1) & ~1U),
             AVVideoCompressionPropertiesKey:@{AVVideoAverageBitRateKey:@4000000, AVVideoAllowFrameReorderingKey:@NO,
                 AVVideoExpectedSourceFrameRateKey:@(f.fps())}}];
         input.mediaTimeScale = f.numerator;
         pixels = [AVAssetWriterInputPixelBufferAdaptor assetWriterInputPixelBufferAdaptorWithAssetWriterInput:input sourcePixelBufferAttributes:@{
             (NSString *)kCVPixelBufferPixelFormatTypeKey:@(kCVPixelFormatType_32BGRA),
-            (NSString *)kCVPixelBufferWidthKey:@(f.width), (NSString *)kCVPixelBufferHeightKey:@(f.height)}];
+            (NSString *)kCVPixelBufferWidthKey:@((f.width + 1) & ~1U), (NSString *)kCVPixelBufferHeightKey:@((f.height + 1) & ~1U)}];
         require(writer && [writer canAddInput:input]); [writer addInput:input];
         require([writer startWriting]); [writer startSessionAtSourceTime:kCMTimeZero];
     }
@@ -75,6 +75,8 @@ struct Writer {
         require(CVPixelBufferPoolCreatePixelBuffer(nullptr, pixels.pixelBufferPool, &buffer) == kCVReturnSuccess);
         CVPixelBufferLockBaseAddress(buffer, 0);
         auto *target = (uint8_t *)CVPixelBufferGetBaseAddress(buffer);
+        // H.264 needs even dimensions. Preserve every source pixel and pad at most one black row/column.
+        memset(target, 0, CVPixelBufferGetBytesPerRow(buffer) * CVPixelBufferGetHeight(buffer));
         for (size_t y = 0; y < facts.height; ++y)
             memcpy(target + y * CVPixelBufferGetBytesPerRow(buffer), (const uint8_t *)data + y * facts.width * 4, facts.width * 4);
         CVPixelBufferUnlockBaseAddress(buffer, 0);
@@ -138,6 +140,9 @@ struct Callback : IBlackmagicRawCallback {
     void ProcessComplete(IBlackmagicRawJob*, HRESULT result, IBlackmagicRawProcessedImage *image) override {
         try {
             ok(result); uint32_t w, h, size; void *data;
+            BlackmagicRawResourceType type; BlackmagicRawResourceFormat format;
+            ok(image->GetResourceType(&type)); ok(image->GetResourceFormat(&format));
+            require(type == blackmagicRawResourceTypeBufferCPU && format == blackmagicRawResourceFormatBGRAU8);
             ok(image->GetWidth(&w)); ok(image->GetHeight(&h)); ok(image->GetResourceSizeBytes(&size)); ok(image->GetResource(&data));
             require(w == facts.width && h == facts.height && data && size >= size_t(w) * h * 4);
             if (writer) writer->append(data, size, index);
