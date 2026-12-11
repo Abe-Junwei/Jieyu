@@ -155,6 +155,21 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
         });
       }, session)) as AssetSnapshot;
       expect(asset.asset.media_id).not.toBeNull();
+      const catalogEntry = vendor
+        ? (
+            await desktopCall<{ asset: { id: string }; content: { mimeType: string } }[]>(
+              page,
+              session,
+              'assets.catalog',
+              {},
+            )
+          ).find((item) => item.asset.id === asset.asset.id)
+        : undefined;
+      if (vendor)
+        expect(catalogEntry?.content.mimeType).toBe(
+          codec === 'braw' ? 'video/x-blackmagic-raw' : 'video/x-red-r3d',
+        );
+
       const manuscript = await desktopCall<{ id: string }>(page, session, 'manuscripts.create', {
         title: { und: 'Proxy transcript' },
         assetId: asset.asset.id,
@@ -240,6 +255,8 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
       await page.setViewportSize({ width: 1440, height: 900 });
       await openFromHome(page);
       await expect(panel()).toContainText('Using compatible playback copy');
+      if (vendor)
+        expect(await desktopCall(page, session, 'assets.catalog', {})).toContainEqual(catalogEntry);
       await expect(position()).toBeEnabled();
       await position().fill('1.97');
       await expect.poll(readTime).toBeCloseTo(1.97, 2);

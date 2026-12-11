@@ -184,9 +184,9 @@ BRAW 原件额外尝试当前系统 AVFoundation，返回 `AVFoundationErrorDoma
 ## BRAW / RED 开发运行态续验（2026-12-11）
 
 - [x] 补齐本机 BRAW 6 / RED 9.2.1 头文件并用同版本运行时实际解码首帧；RED 头文件按禁止再分发要求仅留 `.tmp`。
-- [ ] 真实连续 BRAW 原片：完整 SDK 解码、生成、切换、保存重开、正文和 500–1750 毫秒边界保留。
-- [ ] 真实连续 RED 原片：完整 SDK 解码、生成、切换、保存重开、正文和 500–1750 毫秒边界保留。
-- [ ] typecheck、触及域 Vitest、定向 Electron、架构和文档检查。
+- [x] 真实连续 BRAW 原片：完整 SDK 解码、生成、切换、保存重开、正文和 500–1750 毫秒边界保留。
+- [x] 真实连续 RED 原片：完整 SDK 解码、生成、切换、保存重开、正文和 500–1750 毫秒边界保留。
+- [x] typecheck、触及域 Vitest、定向 Electron、架构和文档检查。
 - [ ] 安装包验收（用户明确暂缓；不计入本轮完成条件）。
 
 本机开发组件来源（不随安装包交付）：
@@ -195,3 +195,35 @@ BRAW 原件额外尝试当前系统 AVFoundation，返回 `AVFoundationErrorDoma
 - RED 9.2.1 开发包：[MDK 开发依赖镜像](https://sourceforge.net/projects/mdk-sdk/files/deps/r3d/R3DSDK9.2.1.7z/download)，1,948,095 字节，SHA-256 `51cad597d71610cc69f379a39b73e777db39c7db881b7eafa13c47f0f604a919`。本地 `.tmp/raw-vendor-integration/R3DSDK`；使用 Include 和 mac64 静态加载库，不复制厂商头文件／样例到仓库。
 - 两个运行时沿上节 Gyroflow 第三方镜像的已记录版本和摘要使用，目录 `.tmp/raw-third-party`；签名是 Adrian Ross，不能记为原厂签名。构建会在本机头文件齐备时编译 `electron/dist/vendorRawHelper`；包配置显式排除此开发 helper，运行时也受 `app.isPackaged` 阻断。
 - 定向真实解码检查：`JIEYU_VENDOR_RAW_DEV_TEST=1 npx vitest run electron/vendorRaw.integration.test.ts`；可用 `JIEYU_BRAW_SAMPLE` / `JIEYU_RED_SAMPLE` 指定更长的原片。桌面流程沿同名环境变量选择原片，执行 `video proxy workspace generates switches and reopens (braw|red)`。
+
+- 2026-12-11 用户明确跳过浏览器原片 `A026_C003_06038U_001.R3D` 的追加复测，已停止等待下载。本项未执行、不计为通过；下列 BRAW 和完整 Adobe R3D 样本的已验证结果保留。
+
+实测证据：
+
+| 样本 | 原件与摘要                                                                                                                                                                                                                                                          | 解码和副本验证                                                                                                                                                                   | 应用内读回                                                                                                                                 |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| BRAW | [Filmplusgear 原片来源](https://filmplusgear.com/blackmagic-raw-braw-testfile-for-download/)，`Filmplusgear-skiers-Samnaun-2019-dci-Q5.braw`，514,609,660 字节，SHA-256 `60ce5082a6336ae506fcd894b45b4330006ad9fdf0a87a7229ad2d3acb12ceef`                          | 16.720 秒，418 帧／25 fps，1024×540 副本，双声道 48 kHz；完整 ZIP CRC、逐帧时间、音轨范围和零偏移 PCM 通过                                                                       | 17.2 秒的桌面用例通过生成、取消／重试、切换、正文修改、关闭整个进程后重开、500–1750 毫秒边界、尾帧 16.680 秒和原件／副本／选用标记摘要读回 |
+| RED  | [Adobe 练习包](https://learndownload.adobe.com/pub/learn/premiere/import-files-with-media-browser.zip)中的 `My Project/A001_C004_1209IL.RDC/A001_C004_1209IL_001.R3D`，125,800,448 字节，SHA-256 `21afc8097a1cb49f32b6af3c71850e4722a4eb795ca5bd97480d360c983a65a0` | 2.043708 秒，49 帧／24000÷1001 fps，无音轨；HTTP Range 单独取出完整 ZIP 成员并核对 CRC，不剪辑原片。SDK 1/4 解码 1280×675，副本补一行黑边为 1280×676，保留每帧时长及全部画面像素 | 10.7 秒的桌面用例通过同一组生成、取消／重试、切换、正文修改、进程重开、500–1750 毫秒边界、尾帧 2.002 秒和摘要／标记读回                    |
+
+- 无须等待最初约 2 GB 的 RED 原片：其下载因连接中断未完成，部分缓存留在 `.tmp`，未拿来计入验收。SDK 对不完整缓存的帧 CRC 校验失败；试验裁剪没有成功，最终验收使用上述完整 Adobe R3D 原片。
+- RED 连续样本无音轨；额外用真实 `RED-build16-sample.R3D` 的 19 帧／双声道 48 kHz 跑完整转码和 PCM 零偏移检查。单帧 BRAW 也跑完整检查，发现默认尾帧时长反例后改为显式 CMSampleBuffer 帧时长；未放宽验收阈值。
+- `JIEYU_VENDOR_RAW_DEV_TEST=1` 的真实原片往返 2/2 通过；定向单元和真实解码共 25 项通过。`check:changed` 22 文件／215 项通过，`typecheck` 通过，agent smoke 8/8 通过。普通 H.264／HEVC／ProRes／ProRes RAW 四条桌面回归通过；BRAW／RED 两条桌面验收通过，总计六条。
+- 日志在 `.tmp/raw-vendor-integration/`：`long-roundtrip.log`、`native-final.log`、`check-changed.log`、`typecheck-final.log`、`e2e-vendor.log`、`e2e-regression.log`、`smoke.log`。截图为 `test-results/video-proxy-workspace-vide-61da6-s-switches-and-reopens-braw/proxy-active-braw.png` 和 `test-results/video-proxy-workspace-vide-70a4c-es-switches-and-reopens-red/proxy-active-red.png`，已实际查看画面、活动副本及 500–1750 毫秒边界。
+
+## 收尾审查与首次交换包失败追查（2026-12-11）
+
+### 首次从桌面打开交换包
+
+- **根因仍未确认，未记为修复**。本机保留的是重新导出后通过的 `.tmp/video-proxy-manual/format47/交换手测复核.jym`，尚未取得首次失败的桌面原包及错误提示。已向用户询问原文件路径和提示。
+- 留存包经过真实 `openDesktopManuscriptPackage` 文件入口导入，再由 `openProject`、`getUnit` 与副本清单／选用标记读取。关闭并重开数据库，正文、500–1750 毫秒边界与选用标记一致；原包摘要不变。在临时路径下名为 `Desktop` 和中文名称的目录分别导入，结果一致。这只是路径名称检查，不冒充受 macOS 保护的真实桌面目录复测。
+- 当前工具读取 `/Users/junwei/Desktop` 返回 `Operation not permitted`。当日系统 TCC 日志在 16:41:48 记录的是 `/usr/bin/find`、责任应用 `com.openai.codex` 的桌面访问拒绝；没有取得 Electron 读取首次包被拒绝的证据，不能将这条工具权限记录认定为首例根因。16:30–17:20 的相关桌面文件拒绝查询没有命中 Electron 记录。
+- 入口另有包大小／类型／载荷校验、非空目标目录保护及会话切换取消检查；缺少首例原包、原错误和当时目标目录时，无法区分这些分支。没有为不确定原因放宽保护或调整产品行为。
+- 可重跑留存包核查：`npx vitest run .tmp/raw-vendor-integration/exchange-open-diagnostic.test.ts`，1/1 通过。现场脚本和日志不入库；日志为 `exchange-open-diagnostic.log`、`exchange-tcc.log`、`exchange-tcc-window.log`、`exchange-desktop-denials.log`。
+
+### RAW 审查发现与修正
+
+- 资料目录读回把已通过 SDK 资格的 `.braw` / `.r3d` 还原成 `application/octet-stream`，界面据既有 `audio` 分类将其归入音频组。新建两条导入→目录读取→会话重开→读回用例，修复前两条均失败。复用候选导入的 MIME 映射，并在共享 BMFF 识别处排除 SDK 专有格式，保留视频分类，同时不为 RAW 授予浏览器原生预览资格。真实 BRAW/RED Electron 用例增加目录元数据的进程重开断言。
+- 缺失 helper／SDK 原先与损坏原片合并为 `unsupported-or-damaged`；现先检查开发 helper 和 CPU 运行时，缺失／不可访问返回既有 `unavailable` 状态。用户取消后晚到的成功结果被丢弃。三个反例在修复前失败；补充打包状态仍不可用、有效解码与实际解码失败的检查，共六项探测测试。
+- 继续审查了 IPC 可信来源和会话边界、原件摘要与文件状态复核、取消后的临时文件清理、原子发布、副本选用和重开路径，以及 Swift／BRAW／RED 时间线、PCM 和尾帧校验。未新增 SDK 头文件、运行时或依赖进入仓库；安装包与 N-RAW 范围不变。
+- 修正后的 ProRes、完整 ProRes RAW、BRAW、RED 四条 Electron 流程均通过（14.8 秒、47.2 秒、16.7 秒、10.7 秒），包含 ProRes 交换包读回和 BRAW/RED 目录分类读回。入口仍为实际启动页、资料选择和工作区生成／切换按钮；持久化验证关闭整个 Electron 进程再重开。
+- `npm run typecheck` 通过；定向单元及交换包回归 69 项通过（之后新增的打包状态断言由下列检查覆盖）；`npm run check:changed -- --base HEAD` 的 3 文件／42 项通过；架构、桌面选择器、工作流检查通过，agent smoke 8/8 通过。日志前缀为 `.tmp/raw-vendor-integration/review-`。

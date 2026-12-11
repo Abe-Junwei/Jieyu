@@ -67,7 +67,7 @@ export function extensionForMediaMime(mimeType: string): string {
   if (mimeType === 'video/quicktime' || mimeType === 'video/3gpp') return '.mp4';
   return MEDIA_EXTENSION_BY_MIME[mimeType] ?? '.bin';
 }
-function assetMime(filename: string): string {
+export function assetMime(filename: string): string {
   return (
     ASSET_MIME_BY_EXTENSION[path.extname(filename).toLowerCase()] ?? 'application/octet-stream'
   );
@@ -131,8 +131,7 @@ export async function prepareAssetCandidate(
     let mediaQualification: DesktopMediaProbe | null = null;
     if (mimeType.startsWith('audio/') || mimeType.startsWith('video/')) {
       const file = staged.readPath();
-      const vendor = ['video/x-blackmagic-raw', 'video/x-red-r3d'].includes(mimeType);
-      const container = vendor ? null : readAssetMediaContainer(file, mimeType);
+      const container = readAssetMediaContainer(file, mimeType);
       mediaQualification =
         container?.hasAudioTrack === false
           ? container.mimeType.startsWith('video/') && probeSilentVideo

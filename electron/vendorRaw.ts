@@ -1,6 +1,6 @@
 import { app } from 'electron';
 import { execFile } from 'node:child_process';
-import { closeSync, openSync, readSync } from 'node:fs';
+import { accessSync, closeSync, constants, openSync, readSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -37,12 +37,15 @@ export async function vendorRawTimeline(
   const helper = proresRawHelper(path.join(root, 'electron/dist/vendorRawHelper'));
   const kind = vendorRawKind(file, filename);
   // Installer delivery and vendor redistribution remain outside this development slice.
-  if (app.isPackaged || !helper || !kind) throw new Error('vendor RAW unavailable');
+  if (app.isPackaged || !helper || !kind)
+    throw Object.assign(new Error('vendor RAW unavailable'), { code: 'ENOENT' });
   const sdk = path.join(root, '.tmp/raw-third-party');
   const runtime =
     kind === 'braw'
       ? path.join(sdk, 'Blackmagic_RAW_SDK_MacOS_6.0.0/BlackmagicRawAPI.framework/BlackmagicRawAPI')
       : path.join(sdk, 'RED_SDK_MacOS_9.2.1');
+  accessSync(kind === 'braw' ? runtime : path.join(runtime, 'REDR3D.dylib'), constants.R_OK);
+  if (kind === 'red') accessSync(path.join(runtime, 'REDDecoder.dylib'), constants.R_OK);
   const { stdout } = await run(helper, [action, file, folder, kind, runtime], {
     timeout: 120_000,
     maxBuffer: 20 * 1024 * 1024,
@@ -60,12 +63,16 @@ export async function probeVendorRaw(
   if (!vendorRawKind(file, filename)) return null;
   try {
     const facts = await vendorRawTimeline('probe', file, '', signal, filename);
+    signal.throwIfAborted();
     return {
       status: facts.audio.length ? 'ready' : 'ready-video-only',
       durationSec: facts.duration,
     };
-  } catch {
+  } catch (error) {
     signal.throwIfAborted();
-    return { status: 'unsupported-or-damaged' };
+    const code = (error as NodeJS.ErrnoException).code;
+    return {
+      status: code === 'ENOENT' || code === 'EACCES' ? 'unavailable' : 'unsupported-or-damaged',
+    };
   }
 }

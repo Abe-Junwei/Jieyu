@@ -95,7 +95,7 @@ depends_on:
 - Research：沿 Blackmagic RAW 6 公开头文件及 RED R3D SDK 9.2.1 的 CPU 解码接口，使用 SDK 提供的帧数、播放帧率及 PCM 采样数建立时间线；原生 AVAssetWriter 编码 H.264，再复用 ProRes RAW 已有的 FFmpeg 音频封装、原生读回及逐帧／零偏移 PCM 校验。参考 [Blackmagic SDK](https://www.blackmagicdesign.com/developer/products/braw)、[RED SDK](https://www.red.com/developers) 与本地 SDK 的音频缓冲区对齐、大小端和播放帧率说明。不自行实现 RAW 编解码器。
 - 入口：资料选择沿现有 `prepareAssetCandidate`、`projectAssetIpc` 资格回调识别 `.braw` / `.r3d`。扩展名只用于选择解码器，实际解码首帧、确认音频和时长后才能开稿。工作区视频检测也调用同一 SDK 探测；生成、取消、切换、摘要校验、原子发布、选用标记和重开复用现有入口，不改 UI 或项目格式。
 - 落位：`electron/native/vendorRaw.mm` 承载 SDK 解码及原生编码；`electron/vendorRaw.ts` 承载开发运行态调用；`proresRaw.ts` 仅增加准备阶段回调，保留共同的验证。构建只在本机 SDK 头文件和库可用时生成 helper，安装包关闭这条路径。运行时和禁止再分发的 RED 头文件不入库。
-- 边界：先支持单文件、单视频轨、可明确还原的 CFR（整数或标准 NTSC）、最多 8 声道；拒绝分卷、外置音频／LUT、有效 sidecar、多轨、异常帧率及越界时长。视频分辨率由 SDK 的 1/4 或 1/8 解码缩至 1920×1080 内；每音轨 PCM 证据不超过 128 MiB。不是调色母版或 HDR 色彩验收。
+- 边界：先支持单文件、单视频轨、可明确还原的 CFR（整数或标准 NTSC）、最多 8 声道；拒绝分卷、外置音频／LUT、有效 sidecar、多轨、异常帧率及越界时长。视频分辨率由 SDK 的 1/4 或 1/8 解码缩至 1920×1080 内；奇数尺寸最多补一行／列黑边满足 H.264 偶数尺寸，不裁掉画面；每音轨 PCM 证据不超过 128 MiB。不是调色母版或 HDR 色彩验收。
 - 验证：两种真实连续原片分别运行 SDK 解码、完整副本验证，以及应用内生成／取消重试、切换、进程重开、正文和 500–1750 毫秒边界、原件摘要及选用标记检查。短单帧素材只算解码冒烟，不代替应用内完整验收。安装包继续暂缓。
 
 ## 4. ADR 引用
