@@ -3,7 +3,7 @@ title: desktop-cli-readonly tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-11
 source_of_truth: desktop-cli-readonly-spec
 depends_on:
   - ./requirements.md
@@ -53,5 +53,5 @@ Verified:
 ## Post-merge
 
 - [ ] 首发前两平台打包验收通过后切开关默认开；不通过保持关
-- [ ] 另开规格：写命令（先补齐操作 id 与回执）、转交运行中应用、MCP 候选通道
+- [x] 后续共同合同已记录于 [CLI／MCP 接入规格](../desktop-cli-contract-access/requirements.md)，含写命令、转交与 MCP 候选通道；各阶段实施／验收仍全部未完成，不扩大本只读首程
 - [ ] 删除 `docs/execution/specs/desktop-cli-readonly/`

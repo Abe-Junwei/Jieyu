@@ -24,8 +24,20 @@ test('installed video previews retain the silent tail and report an unsupported 
   const profile = join(root, 'profile');
   cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, project, { recursive: true });
   rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
-  const generate = (args: string[]) =>
-    execFileSync(generator, ['-nostdin', '-v', 'error', ...args], { timeout: 30_000 });
+  const generate = (args: string[]) => {
+    try {
+      execFileSync(generator, ['-nostdin', '-v', 'error', ...args], {
+        timeout: 30_000,
+        windowsHide: true,
+      });
+    } catch (error) {
+      const failure = error as NodeJS.ErrnoException & { status?: number | null; signal?: string };
+      throw new Error(
+        `Fixture FFmpeg failed: status=${failure.status}, code=${failure.code}, signal=${failure.signal}: ${failure.message}`,
+        { cause: error },
+      );
+    }
+  };
   generate([
     '-f',
     'lavfi',

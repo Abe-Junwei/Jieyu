@@ -3,7 +3,7 @@ title: 专业查询执行与正则选型提案
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-11-01
+last_reviewed: 2026-12-11
 source_of_truth: desktop-query-execution-spec
 depends_on:
   - ../desktop-professional-query/design.md
@@ -55,3 +55,15 @@ depends_on:
 固定答案测试含：同对象与不同对象、重复值ANY/ALL、NOT缺失、NFC与附标、零语素、同层词距、跨层重叠、同段合并、重叠跨段范围不串并、OR各分支连通、改回同值的依赖修订、取消晚回、范围新增导致过期。文本↔AST↔构建器按语义等价断言，原文保留另断言。具体测试落位与性能步骤见工程验收规格。
 
 准入反例：有dirty字段时prepare必须能凭drainToken保存，不形成“锁住自己”；flush成功到lease发放之间的普通写必须拒绝；prepare取消撤token后迟到flush不得插入下一次查询。执行与退出的协调token种类分开，不能拿closing许可绕过仍持有的query lease。
+
+## 切片 4 → 5a 候选交接验收
+
+D11 与真实 writer/observer 协调归本片，按 ADR-0154 交付当前写者会话只读历史、提交修订通知、整体一致刷新与全部写入口服务端拒绝；不能以界面 disabled 或独立进程绕锁代替。
+
+查询 lease 持有期间，新到 AI 候选仅内存暂存，明确“尚未保存”，不得写候选表；执行任务确认结束且释放 lease 后，才经协调准入持久化并重新核对依赖。额度耗尽沿既有暂停／拒收规则，不暗中落盘。切片 4 先用受控候选到达事件验证锁／内存交接边界，不提前实现 5a 持久候选 schema；5a 再以真实候选存储路径复验锁中零写、解锁后持久化、失败保留未保存状态及重开读回。切片 4 的模拟事件不计作 5a 完成。
+
+## CLI／MCP 后续衔接
+
+读／查询能力的代码登记归切片 4，拟 `src/db/desktop/readContract.ts`，记录输入校验、输出结构及入口权限，复用领域读函数；CLI/MCP 描述由此派生，不另建手写能力清单。具体文件与定义生成方式在本片 Plan 定稿，1e 首程不以此为前置。写权限继续在 desktopOperations 各 spec 声明，不混入读登记。
+
+writer/observer 协调应定义并测试项目身份、writer 会话、epoch 的取得／释放与重开失效语义，供后续 CLI 转交复用；跨进程寻址与传输在 [后续接入规格](../desktop-cli-contract-access/design.md) 实施，不提前实现。按 [ADR-0180](../../../adr/0180-external-mcp-access-and-authorization.md)，项目已打开时 MCP 读／候选提交转交 owner，不可用报错；项目未打开仅允许预授权的独立读取，每调用临时取锁并释放，禁止独立保存候选。MCP 进程常驻不持有跨调用项目锁。切片 4 交付可复用的协调身份与 epoch，不提前实现该外部入口。

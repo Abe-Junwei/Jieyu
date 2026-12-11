@@ -3,7 +3,7 @@ title: 桌面模拟模型候选闭环 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-10-30
+last_reviewed: 2026-12-11
 source_of_truth: desktop-model-candidates-spec
 depends_on:
   - ./requirements.md
@@ -44,3 +44,7 @@ depends_on:
 ## UI 精稿对照
 
 - 不适用：本规格不改桌面页面或桌面样式。后续切片若改 `src/pages/Desktop*.tsx`、`src/styles/**/desktop*.css` 或新建 `src/components/**`，在那次改动里改写本节。
+
+## 5a 接替边界（2026-12-04）
+
+上述内存候选、卸载放弃及无 schema 变化是既有交付边界，不能当作 E11 持久建议已完成。后续 5a 按 [保存恢复的阶段衔接](../desktop-save-recovery/design.md#5a5b-阶段衔接2026-12-04) 先冻结格式，再将本链、录音阶段 A 与 5b 助手建议接入同一候选／依赖／人工原子采纳合同；保留既有验证，不在本旧规格另建持久候选模型或提前解冻模型分发余项。

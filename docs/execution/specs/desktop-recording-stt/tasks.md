@@ -3,7 +3,7 @@ title: 录音层转写模型接入 tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-11-22
+last_reviewed: 2026-12-11
 source_of_truth: desktop-recording-stt-spec
 depends_on:
   - ./requirements.md
@@ -58,3 +58,7 @@ depends_on:
 - [ ] 真CLI/真HTTP/安装包各自提供证据，不把mock通过当真实模型验收。
 - [ ] 每个commit/PR附实际验证与未验边界；本规格不自动创建issue或发PR。
 - [ ] 一周自用后明确默认值；稳定一cycle清flag，全部任务结束按ADR-0051删除本规格目录。
+
+## 阶段 A 候选合同衔接
+
+- [ ] 阶段 A 跟随 5a 自身格式 ADR／冻结记录，复用 [统一候选合同](../desktop-save-recovery/design.md#5a5b-阶段衔接2026-12-04)，保留卡片就地草稿确认；与既有模型候选、未来助手建议共用依赖核对及原子采纳回执。验证：查询锁期间只暂存内存、解锁后保存、重开可继续审核、冲突与重复采纳不改正式正文。

@@ -34,6 +34,7 @@ export type EditReceiptKind =
   | 'historyUndo'
   | 'historyRedo'
   | 'viewText'
+  | 'noteCreate'
   | 'notes'
   | 'certainty'
   | 'skip'

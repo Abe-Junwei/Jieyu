@@ -65,6 +65,7 @@ type EditMethod =
   | 'layers.restore'
   | 'recordings.createPair'
   | 'manuscripts.delete'
+  | 'notes.create'
   | 'notes.editUnits'
   | 'units.record.update'
   | 'units.setCertainty'
@@ -131,6 +132,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'layers.restore': 'layers.restore',
   'recordings.createPair': 'recordings.createPair',
   'manuscripts.delete': 'manuscriptDelete',
+  'notes.create': 'noteCreate',
   'notes.editUnits': 'notes',
   'units.record.update': 'unitRecord',
   'units.setCertainty': 'certainty',
@@ -929,7 +931,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     clearTokenLink: (sessionId: string, tokenId: string) =>
       once(sessionId, 'lexicon.clearTokenLink', { tokenId }),
     createNote: (sessionId: string, input: ContentNoteWrite) =>
-      once(sessionId, 'notes.create', input),
+      receipted(sessionId, 'notes.create', { ...input }),
     updateNote: (
       sessionId: string,
       input: {

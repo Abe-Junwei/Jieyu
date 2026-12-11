@@ -1934,6 +1934,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'skipMany',
   'certainty',
   'notes',
+  'noteCreate',
   'viewText',
   'projectMetadata',
   'manuscriptMetadata',
@@ -3789,7 +3790,18 @@ export const desktopOperations = {
         : { operationId: requiredString(input.operationId, 'operationId') }),
     };
   }),
-  'notes.create': spec<'clear', ContentNoteWrite, ContentNote>('clear', noteCreate),
+  'notes.create': spec<'clear', ContentNoteWrite & { operationId?: string }, ContentNote>(
+    'clear',
+    (input) => {
+      const { operationId, ...payload } = input;
+      return {
+        ...noteCreate(payload),
+        ...(operationId === undefined
+          ? {}
+          : { operationId: requiredString(operationId, 'operationId') }),
+      };
+    },
+  ),
   'notes.update': spec<'clear', ContentNoteRevision, ContentNote>('clear', noteRevise),
   'notes.delete': spec<'clear', { id: string }, { id: string }>('clear', (input) => {
     knownKeys(input, ['id']);

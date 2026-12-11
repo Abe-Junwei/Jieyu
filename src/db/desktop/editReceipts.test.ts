@@ -73,6 +73,71 @@ function rows(sessionId: string, table: string): number {
 }
 
 describe('desktop edit receipts', () => {
+  it.each(['unit', 'project'] as const)(
+    'recovers a committed generic %s note reply and replays it after reopen',
+    async (kind) => {
+      const session = fresh();
+      const unitId = create(session.sessionId, layer(session.sessionId), 'text');
+      const anchor = kind === 'unit' ? { kind, unitId } : { kind };
+      let lost = false;
+      const client = createDesktopClient({
+        desktopCall: async (sessionId, method, args) => {
+          const result = callDesktopSession(sessionId, method, args);
+          if (method === 'notes.create' && !lost) {
+            lost = true;
+            throw new Error('lost reply after commit');
+          }
+          return result;
+        },
+      });
+      const note = await client.createNote(session.sessionId, {
+        anchor,
+        content: { default: 'memo' },
+      });
+      const receipt = requireDesktopSession(session.sessionId)
+        .db.prepare("SELECT operation_id FROM edit_receipts WHERE kind = 'noteCreate'")
+        .get() as { operation_id: string };
+      const folder = roots[roots.length - 1]!;
+      closeDesktopSession(session.sessionId);
+      const reopened = openDesktopSession(folder, [folder]);
+      const payload = { anchor, content: { default: 'memo' }, operationId: receipt.operation_id };
+      expect(callDesktopSession(reopened.sessionId, 'notes.create', payload)).toEqual(note);
+      expect(
+        callDesktopSession(reopened.sessionId, 'notes.list', { anchorKind: kind }),
+      ).toMatchObject([{ id: note.id, content: { default: 'memo' } }]);
+      expect(rows(reopened.sessionId, 'notes')).toBe(1);
+      expect(() =>
+        callDesktopSession(reopened.sessionId, 'notes.create', {
+          ...payload,
+          content: { default: 'changed' },
+        }),
+      ).toThrow('operation id conflict');
+      expect(rows(reopened.sessionId, 'notes')).toBe(1);
+    },
+  );
+
+  it('retries a generic note that never reached the writer and stores one result', async () => {
+    const session = fresh();
+    let lost = false;
+    const client = createDesktopClient({
+      desktopCall: async (sessionId, method, args) => {
+        if (method === 'notes.create' && !lost) {
+          lost = true;
+          throw new Error('request was not delivered');
+        }
+        return callDesktopSession(sessionId, method, args);
+      },
+    });
+    const note = await client.createNote(session.sessionId, {
+      anchor: { kind: 'project' },
+      content: { default: 'one request' },
+    });
+    expect(
+      callDesktopSession(session.sessionId, 'notes.list', { anchorKind: 'project' }),
+    ).toMatchObject([{ id: note.id }]);
+    expect(rows(session.sessionId, 'notes')).toBe(1);
+  });
+
   it('retries a lost note response with the same id and leaves exactly one undo step', async () => {
     const session = fresh();
     const id = create(session.sessionId, layer(session.sessionId), '句');

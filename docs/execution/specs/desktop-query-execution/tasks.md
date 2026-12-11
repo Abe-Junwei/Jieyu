@@ -3,7 +3,7 @@ title: desktop-query-execution tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-11
 source_of_truth: desktop-query-execution-spec
 ---
 
@@ -18,3 +18,12 @@ source_of_truth: desktop-query-execution-spec
 - [ ] 所有产品任务完成后删除本目录。
 
 本轮无实现；文档检查及后续代码门见[总验收协议](../desktop-engineering-verification/design.md)。
+
+## 候选暂存交接
+
+- [ ] 用受控候选到达事件验证查询锁期间零持久写、内存状态明确未保存，确认执行任务结束／释放 lease 后才恢复保存准入；取消、迟到消息与退出同验。5a 真实持久候选接入后复验，当前不新建候选表。
+
+## CLI／MCP 后续衔接
+
+- [ ] 在本片 Plan 定稿读／查询代码登记及定义生成，核对 CLI／MCP 均无平行业务／权限清单，复用领域资格接口。
+- [ ] 固定并验证后续转交可复用的项目／writer 会话身份与 epoch 失效合同，对齐 ADR-0159 的 owner 路由与无旁路规则；当前不交付外部转交传输或 MCP 授权。
