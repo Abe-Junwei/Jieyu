@@ -3762,8 +3762,10 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     const { layerId } = await clipLayer(page, sessionId);
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
-    await openLayerHeaderMenu(page);
-    await page.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
+    const hostLabel = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .desktop-tx-layer-label`);
+    await hostLabel.press('Shift+F10');
+    const layerMenu = page.getByRole('dialog', { name: /^(层样式|Layer style)$/ });
+    await layerMenu.getByRole('button', { name: /^(新建层|New layer)$/ }).click();
     await page.getByRole('menuitem', { name: /^(添加正字法转写|Add orthographic transcription)(?:$| · )/ }).click();
     const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(page, sessionId, 'manuscripts.list', {});
     const manuscriptId = manuscripts.find(row => Object.values(row.title).includes('Clip'))?.id;
