@@ -423,3 +423,46 @@ it('does not grant a preview for a truncated MP4 or a bare EBML signature', asyn
     await expect(f.preview()).resolves.toMatchObject({ previewKind: null, url: null });
   }
 });
+
+it.each([
+  ['clip.braw', 'video/x-blackmagic-raw'],
+  ['clip.R3D', 'video/x-red-r3d'],
+])(
+  'keeps the qualified RAW video classification after importing and reopening %s',
+  async (filename, mimeType) => {
+    const f = await fixture();
+    const source = join(f.folder, filename);
+    writeFileSync(
+      source,
+      filename.endsWith('.braw')
+        ? Buffer.concat([
+            mediaBox('ftyp', Buffer.from('braw'), Buffer.alloc(4)),
+            mediaBox('moov', bmffTrack('vide')),
+          ])
+        : Buffer.from('00000010524544320000000000000000', 'hex'),
+    );
+    const candidateId = await prepareAssetCandidate(
+      f.scope,
+      source,
+      () => true,
+      async () => ({ status: 'ready-video-only', durationSec: 2 }),
+    );
+    const imported = f.call<AssetSnapshot>('assets.import', {
+      candidateId,
+      operationId: randomUUID(),
+      choice: { kind: 'new', information: { displayName: filename } },
+      association: null,
+    });
+    const read = () =>
+      f
+        .call<AssetCatalogItem[]>('assets.catalog')
+        .find((item) => item.asset.id === imported.asset.id)!;
+    expect(read().content).toMatchObject({ status: 'present', mimeType, durationSec: 2 });
+    const before = read();
+    expect(
+      await f.call<Promise<AssetContentInfo>>('assets.inspect', { assetId: imported.asset.id }),
+    ).toMatchObject({ status: 'ready', mimeType, previewKind: null });
+    f.call('reopen');
+    expect(read()).toEqual(before);
+  },
+);

@@ -776,10 +776,13 @@ export function createDesktopClient(bridge: DesktopBridge) {
     ) => receipted(sessionId, 'units.merge', { ...input }, input.operationId),
     updateBoundary: (sessionId: string, input: { leftId: string; rightId: string; time: number }) =>
       once(sessionId, 'units.updateBoundary', input),
+    previewUnitFrameEdges: (sessionId: string, unitId: string, time: number) =>
+      once(sessionId, 'units.previewFrameEdges', { unitId, time }),
     moveUnitEdge: (
       sessionId: string,
       input: { unitId: string; edge: 'start' | 'end'; time: number },
-    ) => receipted(sessionId, 'units.moveEdge', { ...input }),
+      operationId?: string,
+    ) => receipted(sessionId, 'units.moveEdge', { ...input }, operationId),
     moveSharedBoundary: (
       sessionId: string,
       input: { leftId: string; rightId: string; time: number },

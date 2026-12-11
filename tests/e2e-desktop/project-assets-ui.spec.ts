@@ -12,6 +12,12 @@ import {
 } from './project-flow.fixtures';
 import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
 
+// Two seconds of generated VP8 frames, 64 × 36, with no audio track.
+const silentVideoFixture = Buffer.from(
+  'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALjEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEyTbuMU6uEHFO7a1OsggLN7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDJXQYxMYXZmNjMuMS4xMDJEiYhAn0AAAAAAABZUrmvXrgEAAAAAAABO14EBc8WIJI0JzkZ2rWWcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QL68IA4JCwgUC6gSSagQJVsIRVuYEBVe6BAOwBAAAAAAAAAgAAElTDZ/pzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYzLjEuMTAyc3PVY8CLY8WIJI0JzkZ2rWVnyKBFo4dFTkNPREVSRIeTTGF2YzYzLjEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnVBFueBAKO6gQAAgNACAJ0BKkAAJAAARwiFhYiFhIgCAgJ08ma4vPMx5vpA/v6UgH/v2l//ftL/+/aX+vawwmB2AKOWgQDIANEBAAcQ7AAYABhYL/QACIwAAKOWgQGQANEBAAcQ7AAYABhYL/QACIwAAKOWgQJYANEBAAcQ7AAYABhYL/QACIwAAKOWgQMgANEBAAcQ7AAYABhYL/QACIwAAKOWgQPoANEBAAcQ7AAYABhYL/QACIwAAKOWgQSwANEBAAcQ7AAYABhYL/QACIwAAKOVgQV4ALEBAAcQEBRgAGFgv9AAIjAAo5aBBkAA0QEABxDsABgAGFgv9AAIjAAAo5aBBwgA0QEABxDsABgAGFgv9AAIjAAAHFO7a5G7j7OBALeK94EB8YIBsfCBAw==',
+  'base64',
+);
+
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d2 asset library UI import duplicate edit preview and reopen ${locale}`, async () => {
     test.skip(
@@ -237,8 +243,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       });
       await search.press('Escape');
       const composingAtEscape = await page.evaluate(
-        () =>
-          (window as Window & { __escapeIsComposing?: boolean }).__escapeIsComposing ?? false,
+        () => (window as Window & { __escapeIsComposing?: boolean }).__escapeIsComposing ?? false,
       );
       if (composingAtEscape) await search.press('Escape');
       await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
@@ -394,7 +399,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const menu = async (name: RegExp) => {
         await dismissNotices();
         await page.mouse.move(0, 0);
-        const actions = documentCard().getByRole('button', { name: /^(Asset actions:|资料操作：)/ });
+        const actions = documentCard().getByRole('button', {
+          name: /^(Asset actions:|资料操作：)/,
+        });
         await expect(actions).toHaveCSS('opacity', '1');
         await actions.click();
         await page.getByRole('menuitem', { name }).click();
@@ -452,14 +459,7 @@ test('project assets filters and plays an imported silent video after reopening'
   const source = join(root, 'Silent field clip.webm');
   cpSync(seed, folder, { recursive: true });
   rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
-  // Two seconds of generated VP8 frames, 64 × 36, with no audio track.
-  writeFileSync(
-    source,
-    Buffer.from(
-      'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALjEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEyTbuMU6uEHFO7a1OsggLN7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDJXQYxMYXZmNjMuMS4xMDJEiYhAn0AAAAAAABZUrmvXrgEAAAAAAABO14EBc8WIJI0JzkZ2rWWcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QL68IA4JCwgUC6gSSagQJVsIRVuYEBVe6BAOwBAAAAAAAAAgAAElTDZ/pzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYzLjEuMTAyc3PVY8CLY8WIJI0JzkZ2rWVnyKBFo4dFTkNPREVSRIeTTGF2YzYzLjEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnVBFueBAKO6gQAAgNACAJ0BKkAAJAAARwiFhYiFhIgCAgJ08ma4vPMx5vpA/v6UgH/v2l//ftL/+/aX+vawwmB2AKOWgQDIANEBAAcQ7AAYABhYL/QACIwAAKOWgQGQANEBAAcQ7AAYABhYL/QACIwAAKOWgQJYANEBAAcQ7AAYABhYL/QACIwAAKOWgQMgANEBAAcQ7AAYABhYL/QACIwAAKOWgQPoANEBAAcQ7AAYABhYL/QACIwAAKOWgQSwANEBAAcQ7AAYABhYL/QACIwAAKOVgQV4ALEBAAcQEBRgAGFgv9AAIjAAo5aBBkAA0QEABxDsABgAGFgv9AAIjAAAo5aBBwgA0QEABxDsABgAGFgv9AAIjAAAHFO7a5G7j7OBALeK94EB8YIBsfCBAw==',
-      'base64',
-    ),
-  );
+  writeFileSync(source, silentVideoFixture);
   let app = await launch('video-preview', profile);
   async function open() {
     const page = await app.firstWindow();
@@ -495,7 +495,7 @@ test('project assets filters and plays an imported silent video after reopening'
     await expect(dialog.locator('.dialog-footer')).toHaveCSS('border-top-width', '1px');
     await expect(
       dialog.getByRole('button', { name: 'Create manuscript from this asset…' }),
-    ).toHaveCount(0);
+    ).toHaveCount(process.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED === 'true' ? 1 : 0);
     await video.evaluate((element: HTMLVideoElement) => {
       element.muted = true;
       return element.play();
@@ -512,6 +512,171 @@ test('project assets filters and plays an imported silent video after reopening'
     await expect(
       reopened.getByRole('button', { name: 'Silent field clip.webm', exact: true }),
     ).toHaveCount(0);
+  } finally {
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('silent video transcript saves and reopens from both creation entries', async () => {
+  test.skip(
+    process.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED !== 'true' ||
+      process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+    'requires video annotation and the project home harness',
+  );
+  const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+  if (!seed) throw new Error('project seed missing');
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-video-transcript-'));
+  const folder = join(root, 'project');
+  const profile = join(root, 'profile');
+  const source = join(root, 'Silent clip.webm');
+  cpSync(seed, folder, { recursive: true });
+  rmSync(join(folder, '.jieyu.lock'), { force: true });
+  writeFileSync(source, silentVideoFixture);
+  let app = await launch('silent-video-create', profile);
+  try {
+    await stubFolderDialog(app, folder);
+    await rememberChosenSession(app);
+    let page = await app.firstWindow();
+    await page.getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
+    const session = await chosenSessionId(app);
+    await page.getByRole('button', { name: 'New transcript', exact: true }).click();
+    let form = page.getByRole('dialog', { name: 'New transcript', exact: true });
+    await form.getByRole('radio', { name: 'Import recording' }).check();
+    await stubFolderDialog(app, source);
+    await form.getByRole('button', { name: 'Import asset', exact: true }).click();
+    const importForm = page.getByRole('dialog', { name: 'Import project asset' });
+    await expect(importForm.getByText('Ready for video annotation')).toBeVisible();
+    await importForm.getByRole('button', { name: 'Import asset', exact: true }).click();
+    await expect(form.getByRole('button', { name: 'Silent clip.webm' })).toBeVisible();
+    await form.getByLabel('Transcript name (required)').fill('Silent direct');
+    await form.getByRole('button', { name: 'Create transcript', exact: true }).click();
+    await expect(form).toHaveCount(0);
+    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await page.getByRole('tab', { name: 'Project materials', exact: true }).click();
+    await page.getByRole('button', { name: 'Silent clip.webm', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Video preview' })
+      .getByRole('button', { name: 'Create manuscript from this asset…' })
+      .click();
+    form = page.getByRole('dialog', { name: 'New transcript', exact: true });
+    await form.getByLabel('Transcript name (required)').fill('Silent library');
+    await form.getByRole('button', { name: 'Create transcript', exact: true }).click();
+    await expect(form).toHaveCount(0);
+
+    const list = async (sessionId: string) =>
+      await desktopCall<import('../../src/db/desktop/manuscripts').Manuscript[]>(
+        page,
+        sessionId,
+        'manuscripts.list',
+        {},
+      );
+    const before = (await list(session)).filter((row) => row.title.und?.startsWith('Silent '));
+    expect(before).toHaveLength(2);
+    expect(before[0]!.assetId).not.toBeNull();
+    expect(before[0]!.assetId).toBe(before[1]!.assetId);
+    const savedUnits = new Map<string, { layerId: string; text: string }>();
+    for (const manuscript of before) {
+      expect(manuscript.videoOnly).toBe(true);
+      const layers = await desktopCall<{ id: string; tierType: string }[]>(
+        page,
+        session,
+        'layers.list',
+        { manuscriptId: manuscript.id },
+      );
+      const layer = layers.find((item) => item.tierType === 'time-aligned');
+      expect(layer).toBeDefined();
+      const text = `End of the clip for ${manuscript.title.und}`;
+      await desktopCall(page, session, 'units.create', {
+        layerId: layer!.id,
+        startMs: 1750,
+        endMs: 1990,
+        text,
+      });
+      savedUnits.set(manuscript.id, { layerId: layer!.id, text });
+    }
+    await app.close();
+    app = await launch('silent-video-reopen', profile);
+    page = await app.firstWindow();
+    const restored = await page.evaluate(async () => {
+      return (
+        window as unknown as {
+          jieyuDesktop: {
+            restoreStartupProject(): Promise<{ sessionId?: string }>;
+          };
+        }
+      ).jieyuDesktop.restoreStartupProject();
+    });
+    expect(restored.sessionId).toBeTruthy();
+    const after = await list(restored.sessionId!);
+    for (const manuscript of before) {
+      expect(after.find((row) => row.id === manuscript.id)).toMatchObject({
+        assetId: manuscript.assetId,
+        mediaId: manuscript.mediaId,
+        videoOnly: true,
+      });
+      await page.setViewportSize(
+        manuscript.title.und === 'Silent direct'
+          ? { width: 1440, height: 900 }
+          : { width: 800, height: 568 },
+      );
+      await page.getByRole('link', { name: 'Home', exact: true }).click();
+      await page.getByRole('tab', { name: 'Transcripts', exact: true }).click();
+      await page
+        .getByRole('button', { name: new RegExp(manuscript.title.und!) })
+        .first()
+        .click();
+      const video = page.getByTestId('desktop-sync-video');
+      await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(64);
+      await expect(page.getByTestId('desktop-wave-left-controls')).toBeVisible();
+      await expect(page.getByTestId('desktop-view')).toBeVisible();
+      const waveform = page.getByTestId('desktop-waveform');
+      await expect(waveform).toBeVisible();
+      await expect(page.locator('.desktop-tx-ruler')).toBeVisible();
+      const canvases = waveform.locator('canvas');
+      await expect.poll(() => canvases.count()).toBeGreaterThan(0);
+      await expect
+        .poll(() =>
+          canvases.evaluateAll((nodes) =>
+            nodes.every((node) => {
+              const canvas = node as HTMLCanvasElement;
+              const context = canvas.getContext('2d');
+              if (!context || !canvas.width || !canvas.height) return false;
+              const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+              return pixels.every((value, index) => index % 4 !== 3 || value === 0);
+            }),
+          ),
+        )
+        .toBe(true);
+      const saved = savedUnits.get(manuscript.id)!;
+      expect(
+        await desktopCall(page, restored.sessionId!, 'units.list', { layerId: saved.layerId }),
+      ).toEqual([expect.objectContaining({ text: saved.text, startMs: 1750, endMs: 1990 })]);
+      await expect(page.getByText(saved.text, { exact: true })).toBeVisible();
+      const play = page
+        .getByTestId('desktop-playback-bar')
+        .getByRole('button', { name: 'Play', exact: true });
+      await expect(play).toBeEnabled();
+      await play.click();
+      await expect
+        .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+        .toBeGreaterThan(0);
+      await page
+        .getByTestId('desktop-playback-bar')
+        .getByRole('button', { name: 'Pause', exact: true })
+        .click();
+      const seek = page.getByRole('slider', { name: 'Video playback position' });
+      await seek.fill('1.9');
+      await expect
+        .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+        .toBeGreaterThan(1.8);
+      await page.screenshot({
+        path: test
+          .info()
+          .outputPath(`${manuscript.title.und!.toLowerCase().replace(' ', '-')}-reopened.png`),
+        animations: 'disabled',
+      });
+    }
   } finally {
     await app.close();
     rmSync(root, { recursive: true, force: true });

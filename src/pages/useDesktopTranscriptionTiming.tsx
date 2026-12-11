@@ -5,6 +5,7 @@ import { useToast } from '../contexts/ToastContext';
 import { t, type Locale } from '../i18n';
 import { useDesktopManuscriptMediaController } from './useDesktopManuscriptMediaController';
 import { useDesktopClearAlignment } from './useDesktopClearAlignment';
+import { useDesktopVideoFrameEdit } from './useDesktopVideoFrameEdit';
 import { DesktopTranscriptionAssignTimeDialog } from './DesktopTranscriptionAssignTimeDialog';
 import { beginAlignmentPreview, type AlignmentBegin } from './desktopAlignmentDrag';
 type DesktopCall = (sessionId: string, method: string, args: unknown) => Promise<unknown>;
@@ -13,7 +14,12 @@ type Pending = { target: Target; startMs: number; endMs: number };
 /** Temporary geometry stays in this controller; only confirmation submits an atomic time pair. */
 export function useDesktopTranscriptionTiming(
   locale: Locale,
-  source: { sessionId: string | null; scopeKey?: string; refresh: () => Promise<unknown> },
+  source: {
+    sessionId: string | null;
+    scopeKey?: string;
+    model?: { manuscriptId: string | null } | null;
+    refresh: () => Promise<unknown>;
+  },
   desktopCall: DesktopCall | undefined,
   leave: (go: () => void) => void = (go) => go(),
 ) {
@@ -44,6 +50,16 @@ export function useDesktopTranscriptionTiming(
     desktopCall,
     leave,
     refresh,
+  });
+  const frameEdit = useDesktopVideoFrameEdit({
+    sessionId,
+    scopeKey,
+    model: source.model,
+    desktopCall,
+    locale,
+    refresh,
+    leave,
+    alignmentPending: saving || unknown,
   });
   useEffect(() => {
     if (!pending.current) {
@@ -138,6 +154,7 @@ export function useDesktopTranscriptionTiming(
   };
   const shown = target?.scopeKey === scopeKey ? target : null;
   return {
+    frameEdit,
     open,
     clear: clear.ask,
     detachMedia: media.ask,

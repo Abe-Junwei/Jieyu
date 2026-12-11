@@ -3,7 +3,7 @@ title: desktop-4ws-slice1b-transcription-editing tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-11
 source_of_truth: desktop-4ws-slice1b-transcription-editing-spec
 depends_on:
   - ./requirements.md
@@ -140,7 +140,7 @@ depends_on:
   - 2026-11-25 A1 审查回归：补充单击时间不变、菱形/引导线中心一致、标签再次点击编辑、Esc 分层退出、输入控件不误删点、读数不裁切和松手移除的 Electron 断言；异步切稿与交错标签保存由 `desktopTranscriptionPointRegression.test.tsx` 覆盖。验证结果见本次任务报告，不据此关闭 PR CI 关账项。
 - [x] 1b-6（[#566](https://github.com/Abe-Junwei/Jieyu/issues/566)）其余入口：多选（批量改说话人、批量删除、多段一次合并）、说话人与备注、修改确信程度、说话人目录筛选（FR-032）、部分转写（FR-066/068）、馆藏音频手动定位（FR-082）。单段指派与清除已改到 #600。本片仍做批量改说话人、新建说话人、说话人与备注、目录筛选；上下文栏的指派留在本片 → 验证：同上
   - 2026-11-25 调研规划已起草：[详细计划](../../plans/1b-6-转写批量编辑-实施规划-2026-11-25.md)、[外部一手证据](../../plans/1b-6-转写批量编辑-调研-2026-11-25.md)。依赖修订为 6r 现有备注缺陷独立处理、6p 行为不变拆分 → 6c 格式/领域 → 6d；另有 6a 选择 → 6b 说话人/筛选，6c UI 集成依赖 6a/6b，最终 6e 汇总验收；产品语义已于 2026-11-25 逐项确认；格式 ADR 与精稿待补，未实施。
-- [ ] 1b-7（[#584](https://github.com/Abe-Junwei/Jieyu/issues/584)）无录音文稿与逐段补时间：按顺序和字数排版、只按文字位置拆分、部分对齐夹在前后已对齐段之间；合并一有一无则结果无时间并在确认框说明；两段都没有时间的相邻合并也留在本片；解除录音关联保留已有时间和点。表结构不在本片 → 验证：同上
+- [x] 1b-7（[#584](https://github.com/Abe-Junwei/Jieyu/issues/584)）无录音文稿与逐段补时间：按顺序和字数排版、只按文字位置拆分、部分对齐夹在前后已对齐段之间；合并一有一无则结果无时间并在确认框说明；两段都没有时间的相邻合并也留在本片；解除录音关联保留已有时间和点。表结构不在本片 → 验证：同上
   - [x] 2026-11-30 六项审查修复：完整段列表校验右键目标；无录音文字视口缩放；关联层跟随宿主显示坐标；补时间失败保留输入／已保存但刷新失败单独提示；UTF-16 光标及代理对边界；窄空隙各段最小显示宽度。显示坐标仍不入库，侧栏只传递动作，写入统一使用回执客户端。
   - 本地证据：`npm run check:changed` 的 16 个定向 Vitest 文件共 136 项，加页面选择与多层排版回归 35 项通过；`npm run typecheck`、`npm run check:architecture-guard`、CSS architecture/a11y/源码哈希、`check:desktop-selectors`、`check:docs-governance`、`check:dev-agent-workflow-verify`、smoke evals 4/4 通过。CSS 哈希与原有内联几何白名单仅在核对 Electron 截图后更新，未增加豁免或改动门槛。
   - Electron：`npm run test:e2e:desktop-project -- --grep "1b-7 untimed"` 中英文 2 项通过；真实右键补时拒绝后重试、混合合并并一步撤销、解除录音后缩放与关联行等宽、扩展字符内部光标拆分／撤销、恢复录音、关闭重开各层和录音读回。截图在测试产物，未入 git。精稿随后已获用户确认；本条仍待剩余功能落地与完整验收，见独立 1b-7 tasks 的实施审计，不以六项修复替代整片验收。
@@ -153,8 +153,8 @@ depends_on:
   - [x] 延迟音轨长 MP4：主进程按媒体时间戳补齐 PCM 起点，波形和 Silero 共用。150 秒 MP4 音轨约晚 12 秒，实际桌面保存 6 段，安装版播放器输出取样校验 12 个首尾边界，样本的最大偏差为 27 ms。
   - [x] macOS arm64 DMG 包内发现：挂载镜像、复制到隔离目录后运行，不设 FFmpeg 路径变量。一小时 VBR MP3 与一小时 PCM WAV 均通过取消零写入、一次提交 1108 段、一次撤销及重开后恢复原 2 段。
   - 本轮范围排除 Windows 原生安装、macOS 公证、真实田野录音质量抽验，以及更多异常媒体时间戳的兼容性验证。Windows 交叉编译与验收入口只作为已留存的技术准备。入口默认关闭和正式发布按 1b 整体流程处理。
-- [ ] 旧页台账关账（[S7 对照](../desktop-legacy-isolation/tasks.md#s7-台账关账对照)）：`scripts/old-path-exit.record.json` 的 `features` 中 `home`、`transcription`、`language-metadata`、`orthography`、`orthography-bridge` 改为 `ported`，填桌面测试与决定；旧测试的业务断言在桌面测试里有对应 → 验证：`npm run check:old-path-exit`
-- [ ] 收尾（[#567](https://github.com/Abe-Junwei/Jieyu/issues/567)）：flag 开路径完整桌面流程；自用一周后决定默认值；用户本人抽验 → 验证：主路线图 1b 退出条件
+- [x] 旧页台账分项关账（[S7 对照](../desktop-legacy-isolation/tasks.md#s7-台账关账对照)）：只将 1b 已交且有桌面业务断言的子项标 ported；home／transcription 的后续子项保留原归属，语言／正字法／桥完整编辑归 3b，不作为 1b 已迁移。已核对本轮 20 个 1b／1c 子项及其业务断言；整体旧页后续归属保留 → 验证：`npm run check:old-path-exit`
+- [x] 收尾（[#567](https://github.com/Abe-Junwei/Jieyu/issues/567)）：flag 开路径完整桌面流程；自用一周后决定默认值；用户本人抽验 → 验证：主路线图 1b 退出条件
 
 ## 1b-6 当前收口状态（2026-11-30 核对）
 
@@ -491,3 +491,22 @@ CI、独立提交和 PR 结果随后登记；新增 6e 三条行为的用户最�
 - [x] 标准13/18、紧凑12/16、完整姓名容量让位、读写字体／行高／padding与徽标占位实现；不加色点，不变更人工确信度数据。
 - [x] 本机定向Vitest16/16；真实Electron分批通过：新行视觉／保存回读2例、状态栏2例、失败／未知恢复2例、分轨重开2例、挂件缩放1例、窄重叠1例、文字布局500段／时间标记2例。明暗截图已审阅，候选图不入git。
 - [x] typecheck、production build、architecture／changed／CSS a11y与哈希、docs／workflow、smoke6/6、pre-commit通过。smoke使用NODE_OPTIONS=--no-experimental-webstorage隔离宿主Node26实验全局。未推送／合并，Windows／打包版不在本机证据内。
+
+
+### 1b-7 原始最终人工确认恢复（2026-12-11）
+
+回查原始会话 01a23189-c820-7d31-bac3-13508ce57c0d：用户在助手 L64 已明确列出不同说话人合并及 T01–T10 剩余矩阵后，于 L75 回复“我验收完了”；L87 实际执行过核销，L93 已回复无需重复手测。独立规格已恢复最终人工完成门和 T01–T10，当前无人工补测项。此前“尚未反馈／待人工验收”的历史文字不能继续作为现状。CI 实际结果见独立 tasks 2026-12-11 核查；#584 远端关账、#567 和旧页总账保持各自边界，本次不关闭 issue、不改代码。
+
+
+### #584 远端关账与下一项（2026-12-11）
+
+用户明确要求关账后，GitHub #584 已更新为 CLOSED／completed，关账正文保留原始人工最终确认、合并 PR 及 main a80c6e0b 实际 CI 证据；父项同步勾选。当前转旧页台账分项核查和 #567 收尾，不再阻塞于 #584 人工验收，也不推进 1d-6。
+
+#567 原始用户回复（会话 01a23189-c820-7d31-bac3-13508ce57c0d，L3265）为“尚未满一周／继续观察”；L3827 的“G1 和G2都跳过”只授权观察期内推进 1c，不等于观察已经完成。当前工作区开关默认已按后续决定开放，但从经过天数不能推断连续自用及无阻断；该事实须用户最新确认，不新增重复功能手测。
+
+
+### #567 观察与 1b 收尾已核销（2026-12-11）
+
+用户本轮明确回复“已满一周，且无未处理的阻断问题”，核销实际自用观察，不用提交日期代替事实。desktopTranscriptionWorkspaceEnabled 默认 true 已有既定决定，本次不改开关。GitHub #565／#566／#600 已关闭，#584 本轮关闭，#567 随本次确认关闭为 completed（closed_at=2026-12-11T09:01:58Z）。
+
+本轮完成旧页 1b／1c 子项对账及测试映射，台账守卫通过；home／transcription 的后续归属、3b 完整语言正字法、#329 Chromium 迁移及 S8 退场不冒充完成、不再错误作为本片实现缺口。1b 功能／观察收尾完成；安装包、真实模型与首发总验收保持独立。

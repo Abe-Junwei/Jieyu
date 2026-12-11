@@ -1,3 +1,11 @@
+import { useToast } from '../contexts/ToastContext';
+import { ModalToastHost } from '../contexts/ToastPresentationContext';
+import { featureFlags } from '../ai/config/featureFlags';
+import { DesktopVideoExchange } from './DesktopVideoExchange';
+import { DesktopVideoProxyControls } from './DesktopVideoProxyControls';
+import type { useDesktopVideoProxy } from './useDesktopVideoProxy';
+import { DesktopVideoFrameControls } from './DesktopVideoFrameControls';
+import type { VideoFrameEdit } from './useDesktopVideoFrameEdit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DesktopVideoState } from './useDesktopVideoController';
 import { useDesktopVideoLayout, type VideoLayout } from './useDesktopVideoLayout';
@@ -20,13 +28,26 @@ export function DesktopVideoWorkspace({
   locale,
   children,
   paired,
+  sourceUrl,
+  frameEdit,
+  proxy,
 }: {
   video: DesktopVideoState;
   playback: VideoPlayback;
   locale: Locale;
   children: ReactNode;
   paired: boolean;
+  sourceUrl?: string | null;
+  proxy?: ReturnType<typeof useDesktopVideoProxy>;
+  frameEdit?: VideoFrameEdit | undefined;
 }) {
+  const proxyCentered =
+    video.failed && (proxy?.state?.kind === 'idle' || proxy?.state?.kind === 'failed');
+  const audioFallback = !video.videoOnly && (
+    <button type="button" className="btn" onClick={video.useAudio}>
+      {t(locale, 'transcription.video.audio')}
+    </button>
+  );
   const layout = useDesktopVideoLayout(video.visible);
   const host = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -34,7 +55,7 @@ export function DesktopVideoWorkspace({
   const fullscreenButton = useRef<HTMLElement | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [fullscreenError, setFullscreenError] = useState(false);
+  const { showToast, dismissToast } = useToast();
   useDismissDetails(menu, video.visible);
   useEffect(() => {
     const node = host.current,
@@ -75,12 +96,19 @@ export function DesktopVideoWorkspace({
   const toggleFullscreen = () => {
     fullscreenButton.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setFullscreenError(false);
+    dismissToast('video-fullscreen');
     const action =
       document.fullscreenElement === panel.current
         ? document.exitFullscreen()
         : panel.current?.requestFullscreen();
-    void action?.catch(() => setFullscreenError(true));
+    void action?.catch(() =>
+      showToast(
+        t(locale, 'transcription.video.fullscreenFailed'),
+        'error',
+        undefined,
+        'video-fullscreen',
+      ),
+    );
   };
   const choose = (mode: VideoLayout) => {
     layout.setMode(mode);
@@ -122,6 +150,13 @@ export function DesktopVideoWorkspace({
             <header>
               <span>{t(locale, 'transcription.video.title')}</span>
               <div className="desktop-video-actions">
+                {video.visible && proxy?.exchange && (
+                  <DesktopVideoExchange
+                    key={sourceUrl ?? ''}
+                    locale={locale}
+                    exchange={proxy.exchange}
+                  />
+                )}
                 <details
                   ref={menu}
                   className="desktop-video-layout"
@@ -196,25 +231,39 @@ export function DesktopVideoWorkspace({
                 </IconTipButton>
               </div>
             </header>
+            {proxy && video.visible && (
+              <DesktopVideoProxyControls
+                proxy={proxy}
+                locale={locale}
+                failed={video.failed}
+                audioFallback={audioFallback}
+              />
+            )}
+            {featureFlags.desktopVideoAnnotationEnabled && video.visible && (
+              <DesktopVideoFrameControls
+                video={video.element}
+                url={sourceUrl ?? null}
+                locale={locale}
+                seek={playback.seekTo}
+                edit={frameEdit}
+              />
+            )}
             <div ref={host} className="desktop-video-frame" />
             {!playback.isReady && !video.failed && (
               <p className="desktop-video-feedback" role="status">
                 {t(locale, 'transcription.video.loading')}
               </p>
             )}
-            {video.failed && (
+            {video.failed && !proxyCentered && (
               <div className="desktop-video-feedback" role="alert">
                 <p>{t(locale, 'transcription.video.failed')}</p>
-                <button type="button" className="btn" onClick={video.useAudio}>
-                  {t(locale, 'transcription.video.audio')}
-                </button>
+                {audioFallback}
               </div>
             )}
-            {fullscreenError && (
-              <p role="alert">{t(locale, 'transcription.video.fullscreenFailed')}</p>
-            )}
+            {fullscreen && <ModalToastHost />}
             <DesktopVideoTransport
               playback={playback}
+              videoOnly={video.videoOnly}
               locale={locale}
               disabled={!playback.isReady || video.failed}
               fullscreen={fullscreen}

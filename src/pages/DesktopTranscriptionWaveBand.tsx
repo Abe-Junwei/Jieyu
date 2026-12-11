@@ -43,11 +43,13 @@ export function DesktopTranscriptionWaveBand({
   alignment,
   outsideAudio,
   headerFolded,
+  videoOnly = false,
   onToggleHeader,
   tierRef,
 }: {
   locale: Locale;
   headerFolded: boolean;
+  videoOnly?: boolean;
   onToggleHeader: (() => void) | undefined;
   tierRef: RefObject<HTMLDivElement | null>;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
@@ -100,7 +102,9 @@ export function DesktopTranscriptionWaveBand({
   }, [playback, units, selection.selectedUnitId]);
   const showSamples = playback.zoomPxPerSec >= Math.max(80, playback.waveWidth / 28);
   const prepareSamples = playback.zoomPxPerSec >= Math.max(60, playback.waveWidth / 28);
-  const waveformData = prepareSamples ? playback.instanceRef.current?.getDecodedData?.() : null;
+  const waveformData =
+    !videoOnly && prepareSamples ? playback.instanceRef.current?.getDecodedData?.() : null;
+  const displayMode = videoOnly ? 'waveform' : playback.waveformDisplayMode;
   const decoded = playback.peakOverview ? null : waveformData;
   const amplitudePeak = useMemo(() => {
     let peak = 0;
@@ -113,7 +117,7 @@ export function DesktopTranscriptionWaveBand({
     }
     return peak || 1;
   }, [waveformData]);
-  const waveHeights = getWaveformDisplayHeights(224, playback.waveformDisplayMode);
+  const waveHeights = getWaveformDisplayHeights(224, displayMode);
   return (
     <>
       <div className="desktop-tx-waveband">
@@ -143,7 +147,7 @@ export function DesktopTranscriptionWaveBand({
         />
         <div
           ref={waveHostRef}
-          className={`desktop-tx-wave-host desktop-tx-wave-host-${playback.waveformDisplayMode}`}
+          className={`desktop-tx-wave-host desktop-tx-wave-host-${displayMode}`}
           style={
             {
               '--desktop-wave-primary': `${waveHeights.waveformPrimaryHeight}px`,
@@ -232,7 +236,8 @@ export function DesktopTranscriptionWaveBand({
                 {outsideAudio.label}
               </div>
             ) : null}
-            {(playback.spectrumMediaUrl || decoded) &&
+            {!videoOnly &&
+              (playback.spectrumMediaUrl || decoded) &&
               playback.waveformDisplayMode !== 'spectrogram' &&
               playback.isReady &&
               playback.waveWidth > 0 &&
@@ -293,7 +298,8 @@ export function DesktopTranscriptionWaveBand({
             ) : null}
           </div>
           <div ref={playback.spectrogramRef} className="desktop-tx-spectrogram">
-            {playback.spectrumMediaUrl &&
+            {!videoOnly &&
+              playback.spectrumMediaUrl &&
               playback.waveformDisplayMode !== 'waveform' &&
               playback.duration > 0 &&
               playback.waveWidth > 0 &&

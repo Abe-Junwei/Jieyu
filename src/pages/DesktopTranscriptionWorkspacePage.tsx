@@ -53,7 +53,7 @@ import { useDesktopLayerView } from './useDesktopLayerView';
 import { useDesktopTranscriptionLayerController } from './useDesktopTranscriptionLayerController';
 import { useDesktopTranscriptionLaneController } from './useDesktopTranscriptionLaneController';
 import type { LayerListRequest } from './DesktopTranscriptionLayerList';
-import type { LayerCommandId } from './desktopTranscriptionLayerCommands';
+import { runWorkspaceLayerCommand, type LayerCommandId } from './desktopTranscriptionLayerCommands';
 import { DesktopLayerDragReason } from './useDesktopTranscriptionLayerDragController';
 import { useDesktopTranscriptionOralController } from './useDesktopTranscriptionOralController';
 import { useDesktopTranscriptionPointController } from './useDesktopTranscriptionPointController';
@@ -136,11 +136,18 @@ function DesktopTranscriptionWorkspace() {
 
   const shownUnits = viewModel?.units;
   const storedUnits = useMemo(() => playbackUnits(shownUnits), [shownUnits]);
-  const { hasAudio, recordingLinked, textWorkflow, canUnlinkRecording } = desktopManuscriptWorkflow(
-    read.model,
-  );
+  const {
+    hasAudio: hasMedia,
+    recordingLinked,
+    textWorkflow,
+    canUnlinkRecording,
+  } = desktopManuscriptWorkflow(read.model);
+  const videoOnly =
+    read.model?.manuscripts.find((item) => item.id === read.model?.manuscriptId)?.videoOnly ===
+    true;
   const aligning =
-    hasAudio &&
+    hasMedia &&
+    !videoOnly &&
     featureFlags.desktopTranscriptionUntimedEnabled &&
     hasUntimedLayerUnit(viewModel?.layers);
   const selection = useDesktopTranscriptionSelectionController(
@@ -154,7 +161,7 @@ function DesktopTranscriptionWorkspace() {
     seek = true,
   ) => {
     const row = selectionRow(unit.id, units, viewModel?.layers, {
-      hasAudio,
+      hasAudio: hasMedia,
       playbackSeconds: playback.duration,
     });
     const select = () => {
@@ -172,6 +179,8 @@ function DesktopTranscriptionWorkspace() {
     () => undefined,
   );
   const playback = useDesktopTranscriptionVideoPlayback({
+    sessionId: read.sessionId,
+    videoOnly,
     mediaUrl: read.model?.audioUrl ?? null,
     manuscriptId: read.model?.manuscriptId ?? undefined,
     waveformHeight: 224,
@@ -193,10 +202,10 @@ function DesktopTranscriptionWorkspace() {
   const units = useMemo(
     () =>
       layerPlaybackUnits(shownUnits, viewModel?.layers, {
-        hasAudio,
+        hasAudio: hasMedia,
         playbackSeconds: playback.duration,
       }),
-    [shownUnits, viewModel?.layers, hasAudio, playback.duration],
+    [shownUnits, viewModel?.layers, hasMedia, playback.duration],
   );
   const sourceWaveProps = useSourceAlignmentWaveProps(
     locale,
@@ -204,7 +213,7 @@ function DesktopTranscriptionWorkspace() {
     viewModel?.layers,
     playback.duration,
   );
-  const splitUnits = useDesktopSplitUnits(units, viewModel?.layers, hasAudio, playback.duration);
+  const splitUnits = useDesktopSplitUnits(units, viewModel?.layers, hasMedia, playback.duration);
   openWaveRegionMenu.current = (unitId, x, y) => {
     if (playback.isPlaying) playback.togglePlayback();
     const time = playback.timeAtClientX(x);
@@ -266,7 +275,7 @@ function DesktopTranscriptionWorkspace() {
     units: splitUnits,
     draft: draft.draft,
     desktopCall: host?.desktopCall,
-    hasAudio,
+    hasAudio: hasMedia,
     playheadSec: getTranscriptionPlaybackClockSnapshot,
     selectedUnitIds: selection.selectedUnitIds,
     prepareText: draft.persistForStructure,
@@ -362,25 +371,11 @@ function DesktopTranscriptionWorkspace() {
     );
   const [layerRequest, setLayerRequest] = useState<LayerListRequest | null>(null);
   const layerRequestNonce = useRef(0);
-  const runLayerCommand = (layerId: string, command: LayerCommandId) => {
-    if (command === 'metadata')
-      return filter.leaveRef.current(() => layerActions.editMetadata(layerId));
-    if (command === 'up' || command === 'down') {
-      layerActions.move(layerId, command);
-      return;
-    }
-    if (command === 'attach') {
-      layerActions.drag.attachToCurrent(layerId);
-      return;
-    }
-    if (command === 'return') {
-      layerActions.drag.returnToRoot(layerId);
-      return;
-    }
-    layerRequestNonce.current += 1;
-    const action = command;
-    setLayerRequest({ nonce: layerRequestNonce.current, layerId, action });
-  };
+  const runLayerCommand = (layerId: string, command: LayerCommandId) =>
+    runWorkspaceLayerCommand(layerId, command, layerActions, filter.leaveRef.current, (action) => {
+      layerRequestNonce.current += 1;
+      setLayerRequest({ nonce: layerRequestNonce.current, layerId, action });
+    });
   const recordingAttach = useDesktopRecordingAttach({
     locale,
     sessionId: read.sessionId,
@@ -437,14 +432,15 @@ function DesktopTranscriptionWorkspace() {
     layerRequest,
     editRequest: untimed.editRequest,
     units,
-    hasAudio,
+    hasAudio: hasMedia,
     canUnlinkRecording,
     selectPlaybackUnitRef,
   });
+  const frameEdit = timing.frameEdit(selectedUnit, selection.selectedUnitIds, sourceAlign.pending);
   if (host === null) return <Navigate to="/" replace />;
   return (
     <section
-      className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasAudio ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
+      className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasMedia ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
       data-testid="desktop-transcription-workspace"
     >
       {featureFlags.desktopPairedReadingV1Enabled ? (
@@ -462,7 +458,7 @@ function DesktopTranscriptionWorkspace() {
         <div className="desktop-tx-workspace__main">
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
-          {hasAudio ? (
+          {hasMedia ? (
             <DesktopPlaybackControls
               read={read}
               desktopCall={host?.desktopCall}
@@ -472,6 +468,7 @@ function DesktopTranscriptionWorkspace() {
               onToggleCompact={paired ? undefined : layerView.toggleCompact}
               sourceControl={playback.videoSourceControl(recordingAttach.sourceControl)}
               actions={untimed.controls}
+              videoOnly={videoOnly}
               followSlot={paired ? setFollowHost : undefined}
             />
           ) : featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
@@ -489,10 +486,11 @@ function DesktopTranscriptionWorkspace() {
             host={host}
             refresh={read.refresh}
           />
-          <DesktopVideoWorkspace {...playback.videoWorkspace} paired={paired}>
-            {hasAudio ? (
+          <DesktopVideoWorkspace {...playback.videoWorkspace} paired={paired} frameEdit={frameEdit}>
+            {hasMedia ? (
               <DesktopTranscriptionWaveBand
                 locale={locale}
+                videoOnly={videoOnly}
                 playback={playback}
                 headerFolded={layerView.headerFolded}
                 onToggleHeader={paired ? undefined : layerView.toggleHeader}
@@ -625,8 +623,8 @@ function DesktopTranscriptionWorkspace() {
                 desktopCall={host?.desktopCall}
                 sourceUnits={sourceUnits}
                 units={units}
-                hasAudio={hasAudio}
-                duration={hasAudio ? playback.duration : playback.documentSpanSec}
+                hasAudio={hasMedia}
+                duration={hasMedia ? playback.duration : playback.documentSpanSec}
                 zoomPxPerSec={playback.zoomPxPerSec}
                 selectedUnitId={selection.selectedUnitId}
                 selectedUnitIds={selection.selectedUnitIds}
@@ -743,7 +741,7 @@ function DesktopTranscriptionWorkspace() {
         units={units}
         selectedUnitId={selection.selectedUnitId}
         selectedCount={selection.selectedUnitIds.length}
-        hasAudio={hasAudio}
+        hasAudio={hasMedia}
         playbackSeconds={playback.duration}
         hint={layerActions.drag.reasonKey ? t(locale, layerActions.drag.reasonKey) : null}
       />

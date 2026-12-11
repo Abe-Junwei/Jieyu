@@ -46,6 +46,8 @@ export interface WaveSurferRegion {
 
 export interface UseWaveSurferOptions {
   mediaElement?: HTMLMediaElement | undefined;
+  playbackSourceIdentity?: string | undefined;
+  videoOnly?: boolean;
   playbackScope?: string | undefined;
   /** URL of audio to load. Instance is (re)created when this changes. */
   mediaUrl: string | undefined;
@@ -132,6 +134,8 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
   const {
     mediaUrl,
     mediaElement,
+    playbackSourceIdentity,
+    videoOnly = false,
     playbackScope,
     regions,
     activeRegionIds,
@@ -163,7 +167,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
   const spectrogramRef = useRef<HTMLDivElement | null>(null);
   const instanceRef = useRef<WaveSurfer | null>(null);
   const regionsRef = useRef<ReturnType<typeof RegionsPlugin.create> | null>(null);
-  const mediaUrlRef = useRef<string | undefined>(mediaUrl);
+  const mediaUrlRef = useRef<string | undefined>(playbackSourceIdentity ?? mediaUrl);
   const playbackScopeRef = useRef(playbackScope);
   const peakCache = useRef<{ mediaUrl: string; peaks: Float32Array; durationSec: number } | null>(
     null,
@@ -214,7 +218,8 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
   }, []);
 
   const showSpectrogram =
-    options.waveformDisplayMode === 'spectrogram' || options.waveformDisplayMode === 'split';
+    !videoOnly &&
+    (options.waveformDisplayMode === 'spectrogram' || options.waveformDisplayMode === 'split');
 
   // ---- Core lifecycle: create / destroy WaveSurfer when media URL changes ----
   useEffect(() => {
@@ -239,7 +244,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
     if (
       existing &&
       mediaUrl &&
-      mediaUrl === mediaUrlRef.current &&
+      (playbackSourceIdentity ?? mediaUrl) === mediaUrlRef.current &&
       playbackScope === playbackScopeRef.current
     ) {
       const segmentRateActive = segmentRateActiveRef.current;
@@ -257,7 +262,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       };
     } else if (
       !mediaUrl ||
-      mediaUrl !== mediaUrlRef.current ||
+      (playbackSourceIdentity ?? mediaUrl) !== mediaUrlRef.current ||
       playbackScope !== playbackScopeRef.current
     ) {
       restorePlaybackRef.current = null;
@@ -333,6 +338,8 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
 
       const ws = WaveSurfer.create({
         ...(mediaElement ? { media: mediaElement } : {}),
+        // Keep the video timeline and cursor, while leaving the peak canvas empty.
+        ...(videoOnly ? { renderFunction: () => undefined } : {}),
         container: liveContainer,
         waveColor: waveformWaveColor,
         progressColor: waveformProgressColor,
@@ -444,6 +451,8 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       ws.setVolume(volRef.current);
       ws.setPlaybackRate(rateRef.current, true);
       const load = async () => {
+        // The supplied video element provides duration. Peaks only skip audio decoding.
+        if (videoOnly) return ws.load(mediaUrl, [[0, 0]]);
         if (peakUrl === null) {
           peakCache.current = null;
           return ws.load(mediaUrl);
@@ -471,7 +480,7 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
         setLoadError(null);
         const nextDuration = ws.getDuration() || 0;
         setDuration(nextDuration);
-        mediaUrlRef.current = mediaUrl;
+        mediaUrlRef.current = playbackSourceIdentity ?? mediaUrl;
         playbackScopeRef.current = playbackScope;
 
         const restorePlayback = restorePlaybackRef.current;
@@ -654,7 +663,17 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
       regionAbortRef.current.forEach((ac) => ac.abort());
       regionAbortRef.current = new Map();
     };
-  }, [cbRef, mediaUrl, mediaElement, playbackScope, showSpectrogram, waveformHost, waveformRef]);
+  }, [
+    cbRef,
+    mediaUrl,
+    mediaElement,
+    playbackSourceIdentity,
+    playbackScope,
+    showSpectrogram,
+    videoOnly,
+    waveformHost,
+    waveformRef,
+  ]);
 
   // ---- Incremental sync (no instance recreation) ----
   useEffect(() => {

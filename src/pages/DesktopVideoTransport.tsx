@@ -9,6 +9,7 @@ import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 export type VideoPlayback = ReturnType<typeof useDesktopTranscriptionMediaController>;
 export function DesktopVideoTransport({
   playback: p,
+  videoOnly = false,
   locale,
   disabled,
   fullscreen,
@@ -16,6 +17,7 @@ export function DesktopVideoTransport({
   canFullscreen,
 }: {
   playback: VideoPlayback;
+  videoOnly?: boolean;
   locale: Locale;
   disabled: boolean;
   fullscreen: boolean;
@@ -50,32 +52,34 @@ export function DesktopVideoTransport({
             className={JIEYU_ICON_INLINE}
           />
         </IconTipButton>
-        <div className="desktop-video-volume-control">
-          <IconTipButton
-            label={t(locale, 'transcription.video.mute')}
-            className="desktop-tx-icon"
-            disabled={disabled}
-            aria-pressed={p.volume === 0}
-            onClick={() => p.setVolume(p.volume === 0 ? 1 : 0)}
-          >
-            <JieyuIcon
-              name={p.volume === 0 ? 'VolumeX' : 'Volume2'}
-              aria-hidden
-              className={JIEYU_ICON_INLINE}
+        {!videoOnly && (
+          <div className="desktop-video-volume-control">
+            <IconTipButton
+              label={t(locale, 'transcription.video.mute')}
+              className="desktop-tx-icon"
+              disabled={disabled}
+              aria-pressed={p.volume === 0}
+              onClick={() => p.setVolume(p.volume === 0 ? 1 : 0)}
+            >
+              <JieyuIcon
+                name={p.volume === 0 ? 'VolumeX' : 'Volume2'}
+                aria-hidden
+                className={JIEYU_ICON_INLINE}
+              />
+            </IconTipButton>
+            <input
+              type="range"
+              className="desktop-video-volume"
+              min={0}
+              max={1}
+              step={0.05}
+              value={p.volume}
+              disabled={disabled}
+              aria-label={t(locale, 'transcription.video.volume')}
+              onChange={(event) => p.setVolume(Number(event.target.value))}
             />
-          </IconTipButton>
-          <input
-            type="range"
-            className="desktop-video-volume"
-            min={0}
-            max={1}
-            step={0.05}
-            value={p.volume}
-            disabled={disabled}
-            aria-label={t(locale, 'transcription.video.volume')}
-            onChange={(event) => p.setVolume(Number(event.target.value))}
-          />
-        </div>
+          </div>
+        )}
         <span className="desktop-video-time">
           {formatTime(time)} / {formatTime(p.duration)}
         </span>

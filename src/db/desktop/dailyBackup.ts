@@ -43,7 +43,7 @@ export function saveDailyProjectBackup(input: {
   if (isInside(folderRoot, backupRoot)) throw new Error('backup directory is inside the project');
   const day = localDay(input.now ?? new Date());
   if (!DAY_FILE.test(`${day}.jym`)) throw new Error('backup day is invalid');
-  const bytes = exportDesktopJym(input.db, input.folder);
+  const bytes = exportDesktopJym(input.db, input.folder, 'backup');
   const target = path.join(backupRoot, `${day}.jym`);
   if (existsSync(target) && !isCurrentDesktopBackup(readFileSync(target)))
     throw new Error('backup file format is incompatible');

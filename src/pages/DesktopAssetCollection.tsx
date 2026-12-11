@@ -62,7 +62,11 @@ export function DesktopAssetCollection({
             {section.shown.map((item) => {
               const { asset, content } = item;
               const qualification =
-                content.hasAudioTrack === false ? 'no-audio' : asset.media_qualification_status;
+                asset.media_qualification_status === 'ready-video-only'
+                  ? 'ready-video-only'
+                  : content.hasAudioTrack === false
+                    ? 'no-audio'
+                    : asset.media_qualification_status;
               const summary = assetListSummary(content, locale);
               const modified = dateFormat.format(new Date(asset.updated_at));
               return (

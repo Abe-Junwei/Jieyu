@@ -299,6 +299,7 @@ export function DesktopPlaybackControls({
   sourceControl,
   followSlot,
   noAudio = false,
+  videoOnly = false,
   read,
   desktopCall,
 }: AutoSegmentInput & {
@@ -310,6 +311,7 @@ export function DesktopPlaybackControls({
   sourceControl?: ReactNode;
   followSlot?: React.RefCallback<HTMLSpanElement> | undefined;
   noAudio?: boolean;
+  videoOnly?: boolean;
 }) {
   const fixedSeek = playback.scopedControls && featureFlags.desktopReplayHotkeysV1Enabled;
   const seekLabel = (action: 'replayBack' | 'seekForward') => {
@@ -395,22 +397,24 @@ export function DesktopPlaybackControls({
           <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE} />
         </IconTipButton>
       )}
-      <label className="desktop-tx-volume">
-        <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
-        <input
-          type="range"
-          disabled={noAudio}
-          min={0}
-          max={1}
-          step={0.05}
-          value={playback.volume}
-          style={{ '--volume-fill': `${playback.volume * 100}%` } as CSSProperties}
-          aria-label={tf(locale, 'transcription.voiceWidget.signal.volume', {
-            percent: Math.round(playback.volume * 100),
-          })}
-          onChange={(event) => playback.setVolume(Number(event.target.value))}
-        />
-      </label>
+      {!videoOnly && (
+        <label className="desktop-tx-volume">
+          <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
+          <input
+            type="range"
+            disabled={noAudio}
+            min={0}
+            max={1}
+            step={0.05}
+            value={playback.volume}
+            style={{ '--volume-fill': `${playback.volume * 100}%` } as CSSProperties}
+            aria-label={tf(locale, 'transcription.voiceWidget.signal.volume', {
+              percent: Math.round(playback.volume * 100),
+            })}
+            onChange={(event) => playback.setVolume(Number(event.target.value))}
+          />
+        </label>
+      )}
       {noAudio ? (
         <span className="desktop-tx-readout" data-testid="desktop-playback-readout">
           {t(locale, 'app.desktopTranscription.noMediaLinked')}
@@ -436,7 +440,7 @@ export function DesktopPlaybackControls({
           <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
         </IconTipButton>
       )}
-      {featureFlags.desktopTranscriptionAutoSegmentEnabled && !noAudio ? (
+      {featureFlags.desktopTranscriptionAutoSegmentEnabled && !noAudio && !videoOnly ? (
         <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
       ) : null}
       {actions}

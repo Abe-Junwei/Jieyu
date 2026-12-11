@@ -3,7 +3,7 @@ title: desktop-project-content-qa-remediation tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-11
 source_of_truth: desktop-project-content-qa-remediation-spec
 ---
 
@@ -24,4 +24,9 @@ source_of_truth: desktop-project-content-qa-remediation-spec
 - [x] 整批本机门禁。干净检出通过 check:changed（228 项定向 Vitest）、check:all 和 dev-agent workflow；原依赖工作区通过 typecheck 与 full agent evals 26/26。
 - [x] 用户确认立即默认开启统一换源并退役旧分类菜单与版本确认入口。旧回执、历史读回和恢复合同保留。
 - [x] Signalsmith 1.3.2 同源 Worklet 与合成音隔离探针，见 design。
-- [ ] Signalsmith 真实语料、短句循环、音画同步和正式包对照；生产接入另行评估。
+- [x] 准备用户指定的真实录音切片，比较原生、实时后处理、缓冲播放在五种倍率下的 PCM 输出；保留本地试听样本，听感尚未验收。
+- [x] 验证 200 ms 合成区间和 3.2 秒真实语句循环。记录回环及停止后残留，不把能循环视为边界无残留。
+- [x] 0.75／1.5× 音画标记对照，窗口短暂显示且不抢焦点。最终 DMG 实时链存在约 0.12 秒软件测量偏移，不满足直接替换现有播放器的条件；物理端到端同步未验。
+- [x] macOS arm64 未签名 DMG 只读挂载后运行 45 组受控实验，全部探针断言通过，详见 design 指标表；不替代签名、公证、Windows 和真实产品播放入口验收。
+- [x] 评估生产接入：维持原生保音高。实时后处理有延迟及暂停残留；缓冲模式接入需先确定统一时钟、视频同步、硬停止、分块内存和失败回退方案。
+- [x] 收集真实语料试听反馈：用户选择「差异不明显或暂时无法判断」。本轮维持原生，未确认质量收益，不启动生产接入设计。

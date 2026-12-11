@@ -14,6 +14,7 @@ export interface ProjectAssetRow {
   source_text: string | null;
   license_text: string | null;
   access_text: string | null;
+  sharing_allowed?: 0 | 1;
   metadata_revision: number;
   lifecycle_generation: number;
   created_at: string;
@@ -114,6 +115,7 @@ export interface AssetInformation {
   sourceText: string | null;
   licenseText: string | null;
   accessText: string | null;
+  sharingAllowed?: 0 | 1;
 }
 export interface AssetLinkInformation {
   purposeNote: string | null;

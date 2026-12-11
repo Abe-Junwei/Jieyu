@@ -336,6 +336,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.screenshot({ path: info.outputPath('video-before-fullscreen.png') });
       const fullscreen = transport().getByRole('button', { name: /^(Full screen|全屏)$/ });
       await expect(fullscreen).toBeEnabled();
+      await panel().evaluate((node) => {
+        Object.defineProperty(node, 'requestFullscreen', {
+          value: () => Promise.reject(new Error('fullscreen request failed')),
+          configurable: true,
+        });
+      });
+      await fullscreen.click();
+      const fullscreenToast = page.locator('.transcription-toast.toast-error');
+      await expect(fullscreenToast).toContainText(/Could not enter full screen|无法进入全屏/);
+      await expect(panel().getByRole('alert')).toHaveCount(0);
+      await panel().evaluate((node) => {
+        Reflect.deleteProperty(node, 'requestFullscreen');
+      });
       await fullscreen.click();
       // macOS animates the native window after the DOM fullscreen event.
       await page.waitForTimeout(1000);
@@ -440,6 +453,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await choose('left');
       await page.setViewportSize({ width: 960, height: 760 });
       await page.emulateMedia({ colorScheme: 'dark' });
+      const transportLayout = () =>
+        transport().evaluate((node) => {
+          const row = node.querySelector('.desktop-video-transport__row')!;
+          const playback = row.firstElementChild!.getBoundingClientRect();
+          const options = row.lastElementChild!.getBoundingClientRect();
+          return {
+            sameRow: Math.abs(playback.top - options.top) < 2,
+            overflows: node.scrollWidth > node.clientWidth,
+          };
+        });
+      // The affected 416 px pane fits the controls. Wrap only after the groups cease to fit.
+      await panel().evaluate((node) => (node.style.inlineSize = '416px'));
+      await expect.poll(transportLayout).toEqual({ sameRow: true, overflows: false });
+      await panel().evaluate((node) => (node.style.inlineSize = '260px'));
+      await expect.poll(transportLayout).toEqual({ sameRow: false, overflows: false });
+      await panel().evaluate((node) => node.style.removeProperty('inline-size'));
       await page.screenshot({ path: info.outputPath('video-portrait-narrow.png') });
       const browserWindow = await app.browserWindow(page);
       await browserWindow.evaluate((win) => win.webContents.setZoomFactor(1.4));

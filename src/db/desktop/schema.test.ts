@@ -557,6 +557,7 @@ describe('desktop project schema', () => {
       'source_text',
       'license_text',
       'access_text',
+      'sharing_allowed',
       'metadata_revision',
       'lifecycle_generation',
       'created_at',

@@ -3,7 +3,7 @@ title: desktop-project-content-qa-remediation requirements
 doc_type: execution-spec-requirements
 status: active
 owner: repo
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-11
 source_of_truth: desktop-project-content-qa-remediation-spec
 ---
 
@@ -17,3 +17,4 @@ source_of_truth: desktop-project-content-qa-remediation-spec
 - 文稿卡片与列表显示附件回形针。资产使用情况按用途分组，保留所有记录，总数与分组计数一致。
 - 公共模态只在底部操作区前显示分隔线。视频倍速控件采用对应表面色，实际桌面播放器使用原生保音高。
 - Signalsmith 作为独立实验，比较真实语料音质、延迟、短句循环、音画同步、失败回退与正式包运行结果。
+- 实验结果分开记录自动指标、打包可运行性与用户听感；未验证生产媒体授权、播放入口和同步边界前，不将隔离探针通过视为生产接入完成。

@@ -64,6 +64,7 @@ export function patchProjectAsset(db: Sqlite, sessionId: string, input: AssetPat
       sourceText: 'source_text',
       licenseText: 'license_text',
       accessText: 'access_text',
+      sharingAllowed: 'sharing_allowed',
     } as const;
     const keys = (Object.keys(input.patch) as (keyof typeof fields)[]).filter(
       (key) => before.asset[fields[key]] !== input.patch[key],

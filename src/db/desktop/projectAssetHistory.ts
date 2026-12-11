@@ -87,7 +87,14 @@ export function rememberAssetChange(
           before === null ||
           after === null ||
           (
-            ['display_name', 'description', 'source_text', 'license_text', 'access_text'] as const
+            [
+              'display_name',
+              'description',
+              'source_text',
+              'license_text',
+              'access_text',
+              'sharing_allowed',
+            ] as const
           ).some((field) => before.asset[field] !== after.asset[field]),
       },
     },

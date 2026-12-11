@@ -34,6 +34,22 @@ describe('featureFlags environment matrix', () => {
     },
   );
 
+  it.each([
+    ['', true],
+    ['true', true],
+    ['false', false],
+    ['0', false],
+  ] as const)(
+    'uses desktop layer records setting %s with visibility %s',
+    async (value, enabled) => {
+      const flags = await loadFeatureFlagsWithEnv({
+        MODE: 'production',
+        VITE_DESKTOP_LAYER_RECORDS_ENABLED: value,
+      });
+      expect(flags.desktopLayerRecordsEnabled).toBe(enabled);
+    },
+  );
+
   it('enables sandbox/quota/auto-retry by default in dogfood and staging', async () => {
     const dogfood = await loadFeatureFlagsWithEnv({
       MODE: 'production',

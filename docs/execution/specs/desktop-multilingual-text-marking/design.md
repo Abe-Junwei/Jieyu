@@ -3,7 +3,7 @@ title: 1d-4 多语言文本标记 design
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-11
 source_of_truth: desktop-multilingual-text-marking-spec
 ---
 
@@ -14,25 +14,25 @@ source_of_truth: desktop-multilingual-text-marking-spec
 - [HTML 语言继承](https://html.spec.whatwg.org/multipage/dom.html#the-lang-and-xml:lang-attributes)和 [TEI foreign](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-foreign.html)已有“周围文字的语言 + 局部显式语言”模式。沿用这层语义。项目内部仍用目录身份，显示名和标准代码是投影。
 - [W3C Web Annotation](https://www.w3.org/TR/annotation-model/#text-position-selector)要求声明位置模型并考虑原资源变化，用 Unicode 码点计数。解语内部沿现有编辑器选择和拆分的 UTF-16 半开区间，基准绑定原正文，引用片段只供复核，不靠全文搜索重新锚定。未来映射外部格式时明确换算单位。
 - [ProseMirror 的位置映射](https://github.com/ProseMirror/prosemirror-transform/blob/master/src/map.ts)显式记录替换位置、边缘归属与删除状态。借鉴操作映射，用现有输入框和 IME 守卫，不更换转写编辑器、不新增富文本或 diff 依赖。测试可在主进程纯函数复现边缘规则。
-- [Unicode UAX #29](https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries)和 [ECMA-402 Intl.Segmenter](https://tc39.es/ecma402/#sec-intl-segmenter-constructor)用于扩展字素边界。现行 `isUtf16Boundary` 只保护代理对，补字素边界校验。实际 Electron 44.11.5 本机探针（ICU 78.2、Unicode 17.0）已核组合附标、肤色 ZWJ emoji、旗帜、泰语、汉字及 CRLF。待加 macOS／Windows／Linux 写入对照。字素检查约束本次写入产生或改变的边界。开库、导入与复用已提交快照均按稳定的 UTF-16 结构规则，详见 §2.2。
+- [Unicode UAX #29](https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries)和 [ECMA-402 Intl.Segmenter](https://tc39.es/ecma402/#sec-intl-segmenter-constructor)用于扩展字素边界。isUtf16Boundary 基础只保护代理对；当前 segmentFormRanges 已有字素端点校验及跨 ICU 读取边界，优先适配而非重复实现。实际 Electron 44.11.5 本机探针（ICU 78.2、Unicode 17.0）已核组合附标、肤色 ZWJ emoji、旗帜、泰语、汉字及 CRLF。待加 macOS／Windows／Linux 写入对照。字素检查约束本次写入产生或改变的边界。开库、导入与复用已提交快照均按稳定的 UTF-16 结构规则，详见 §2.2。
 - 新编辑器会牵涉正文草稿、输入法、对读及历史。单存绝对偏移、用重复字串定位、按时间比例平移、猜语种、保存时规范化正文，都无法满足这次历史和语言事实合同。采用现有 SQLite、文本身份、编辑回执及会话历史，新增有边界约束的范围映射。
 
 ## 2. 基线与格式候选
 
-规划从 `codex/1d3-layer-metadata` 的 `5287cd8b` 出发。该基线在本地可验证。审查时远端主线仍是格式 39 的 `1a997d5a`，1d-3 的两个提交仍在本地。格式 41 冻结以 1d-3 推送、PR 通过远端完整桌面 CI 并先合入主线为前置。合入后从实际主线复核版本、哈希、历史与保存回执。D06/D07 自用和放量仍由 1d-3 收口。
+2026-12-11 已核实 #735 合入及主线中英 layer-records 实际通过；当前基线为 origin/main `a80c6e0b`、格式 45，freeze schema SHA-256 为 `dffedd82819d41e2531fc47cca9c23d05d20e5bd0980f5a98702ee12c3388016`。旧 39／40→41 候选不再适用。当前已有 project／unit_texts.form_revision、form_ranges_json 及写入修订触发器；须重核复用和消费者后再定语言版本方案，不直接新增平行计数器。D06/D07 新 UI 自用／放量仍由 1d-3 收口，不将 #567 的观察外推。
 
 | 数据 | 候选方案 |
 | --- | --- |
 | 层语言集合与绑定 | 复用 `layer_languages`。`layers.language_id` 指一个成员。沿建层的角色候选选择稳定语言 ID，复用已有无 ISO 登记。每个成员可独立选择属于该语言的正字法。点层／纯音频层沿既有规则。 |
 | 层编辑事务 | 先增成员、调整默认与成员正字法，再移除成员。默认清空拒绝。改默认与移除旧默认可同次提交，前提是旧成员没有依赖。1d-3 的方言／土语及转换桥随新的默认成员重新校验，用既有表单规则显式改选或清除。 |
-| 文本版本 | `unit_texts.language_revision` 持有当前版本，项目持有一个持久的单调分配计数器。首次建载体、正文／范围／复核修改、改变归属及历史恢复都从该计数器取新值。普通清空及最后一个附着对象撤除都保留存活文本载体及身份，详见 §2.1。 |
+| 文本版本 | 原候选为 unit_texts.language_revision＋项目计数器；实际已有 form_revision，现改为先评估复用分配模式／扩展与隔离代价，尚未接受新增独立计数器。首次建载体、正文／范围／复核修改、改变归属及历史恢复都从该计数器取新值。普通清空及最后一个附着对象撤除都保留存活文本载体及身份，详见 §2.1。 |
 | 显式范围 | 候选独立关系 `unit_text_language_ranges`，稳定 ID、文本行和层、语言成员、UTF-16 的 `[start,end)`。用复合外键校验文本行与层、语言与层，按文本读取、按层成员反查。非空、越界、UTF-16 与互斥规则在写入、打开和导入复验。新增或变更端点另做写入字素校验。 |
 | 待复核 | 独立记录当前受影响区间、原因、旧范围 ID／原语种与必要旧片段。原位置只用于对照，当前区间绑定当前文本版本。多来源的复核证据随记录保存并校验成员。候选成员阻断移除，语言资格只采用已确认的范围。 |
 | 隐式部分 | 确认区间和待复核区间以外派生自层默认语言。显式标记为当前默认语言时仍保留该标记，使未来切换默认只改变隐式部分。 |
 
 采用关系表方便反查实际使用与交换闭包。若候选复核证据用有版本的 JSON，合并前验证项目完整性、包导入与成员移除能枚举其中的引用。不把候选语言当活跃范围行。单稿包取文本、层成员、各语言及正字法依赖的闭包。区间行的归属和包子集须有显式测试。
 
-按 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)，当前只把 **40→41** 记作候选。格式 40 有本地写入能力，是否存在需保留的真实材料仍待用户确认。需要保留真实项目、JYT／JYM 或每日备份时，先明确可验证的转换、恢复和原件留存路径。若确认数据可重建，采用隔离新目录重建，格式 41 明确拒绝格式 40 旧库和旧包，原字节保留。正式格式 ADR 需要精确 DDL、版本、哈希、表清单、打开／导入拒绝矩阵，再更新冻结记录。
+按 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)，从实际主线 45 重新协调下一格式，未定稿前不消费版本。沿用户已确认的无旧项目／历史兼容要求，旧库和旧包拒绝且原字节保留，不重复询问旧格式 40 的材料；若出现须保留的真实材料，另定转换及恢复。正式 ADR 仍须精确 DDL、版本、完整摘要、表清单和拒绝矩阵；后排 a1 的候选值不预占本片格式号。
 
 ### 2.1 文本载体和版本的生命周期
 

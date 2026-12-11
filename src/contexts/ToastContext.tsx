@@ -39,6 +39,7 @@ export interface ToastContextValue {
     variant?: ToastVariant,
     autoDismissMs?: number,
     key?: string,
+    action?: Pick<ToastItem, 'actionLabel' | 'onAction'>,
   ) => void;
   dismissToast: (key: string) => void;
   /** Map a SaveState (from transcription hooks) to a toast. */
@@ -218,6 +219,7 @@ function ToastProviderRoot({ children }: Props) {
       variant: ToastVariant = 'info',
       autoDismissMs: number | undefined = undefined,
       key?: string,
+      action?: Pick<ToastItem, 'actionLabel' | 'onAction'>,
     ) => {
       const now = Date.now();
       const previousToast = lastToastRef.current;
@@ -240,13 +242,19 @@ function ToastProviderRoot({ children }: Props) {
         variant === 'ai-thinking';
       const totalDelay = autoDismissMs ?? (persistent ? 0 : DISMISS_DELAY_MS);
 
-      lastToastRef.current = { message, variant, timestamp: now, ...(key !== undefined && key.length > 0 ? { key } : {}) };
+      lastToastRef.current = {
+        message,
+        variant,
+        timestamp: now,
+        ...(key !== undefined && key.length > 0 ? { key } : {}),
+      };
       push(
         {
           id: nextId(),
           message,
           variant,
           exiting: false,
+          ...action,
           ...(key !== undefined && key !== '' ? { key } : {}),
         },
         totalDelay,

@@ -3,7 +3,7 @@ title: desktop-legacy-isolation tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-11
 source_of_truth: desktop-legacy-isolation-spec
 depends_on:
   - ./requirements.md
@@ -31,12 +31,13 @@ depends_on:
 
 ## S7 台账关账对照
 
-2026-11-20 用户确认。下表的切片指主路线图唯一执行队列。关账由该切片的 PR 完成：把对应 `features` 条目改成 `ported`，填上桌面测试和决定，旧测试的业务断言要在桌面测试里有对应。各切片规格的 `tasks.md` 已有或建规格时补上这条任务。
+2026-11-20 用户确认。下表的切片指主路线图唯一执行队列。下表原将完整语言／正字法页算入 1b 的口径，现按 ADR-0134 §5／§9 及实际代码纠正；不把尚未交付功能改成 ported。关账由所属切片的 PR 完成：把对应 `features` 条目改成 `ported`，填上桌面测试和决定，旧测试的业务断言要在桌面测试里有对应。各切片规格的 `tasks.md` 已有或建规格时补上这条任务。
 
 | 台账条目 | 关账切片 | 切片规格 |
 | --- | --- | --- |
-| `home`、`language-metadata`、`orthography`、`orthography-bridge` | 1b（1a 已验） | `desktop-4ws-slice1b-transcription-editing` |
-| `transcription` | 1b | 同上 |
+| `home` 已交子项 | 1b／1d-1／1d-2 分片核销；项目删除仍归 7、云项目仍归 C4 | `desktop-4ws-slice1b-transcription-editing` 及对应 1d 规格 |
+| `transcription` 已交子项 | 1b／1c 分片核销；历史面板／查询／恢复／#285 等按各自归属 | 同上及 [1c 已完成交付](https://github.com/Abe-Junwei/Jieyu/tree/4a6c0d25ed240e492c815a7d9d197aebeec3bda5/docs/execution/specs/desktop-4ws-slice1c-playback-views/tasks.md) |
+| `language-metadata`、`orthography`、`orthography-bridge` | 3b 完整编辑；1b／1d 的最小名称与成员选择不能代替整页迁移 | ADR-0134 §5／§9，切片 3b |
 | `annotation`、`structural-profile` | 2 | 尚无规格，建规格时补。`structural-profile` 即旧「标注模板」页（结构规则、缩略、词类），缩略对应 ADR-0100 E07 项目标签；E07 写「不自动拆语素」，结构规则是否自动切分并投到分析图由切片 2 规格定 |
 | `lexicon` | 3 | `desktop-lexicon-complete-editor` |
 | `analysis`、`corpus` | 4 | `desktop-professional-query` |
@@ -163,3 +164,26 @@ S8 在主路线图新增「第二程开工约束」。四组功能的编号和�
 ## Post-merge
 
 - [ ] S8 完成后删除 `docs/execution/specs/desktop-legacy-isolation/`
+
+
+### 2026-12-11 前序台账核查
+
+#584 已按用户指示关闭，人工最终确认及主线 CI 证据见其关账记录。transcription 从 planned 改为 in-progress，补入实际桌面场景及已交 1b／1c 共 20 个本轮核查子项的源码落点（既有 text-edit／audio-import 保持）；整页仍有明确后续归属，不能整体标 ported。home 已交基本能力但项目删除归 7，仍保持 in-progress。语言／正字法／桥整页仍 planned／3b，DesktopCatalogPage 的提示与最小选择不是完整编辑器。
+
+此改动只更新台账与排期，不删旧页面、Dexie、Chromium 门或变更 S8 准入；check:old-path-exit 的通过只证明台账合同，不代表功能全部已迁移。本轮已继续完成其余 14 个 1b 子项对照，具体调用链与 CI 业务场景见下节；未将后续切片子项冒充已交。
+
+
+#### 1b／1c 已交子项的实际链路对照
+
+基线为当前工作区和已核实远端 main a80c6e0b 的实际 desktop-flow 日志；只改台账，不新增产品能力。原 HomePage.test 两项导航／首项目选择在 dashboard-browse／recent-projects／creation 的真实桌面场景中已有对应；transcription 原 desktopRoute 测试是拒绝不可用宿主／无会话留原路由，不等同完整转写能力，额外以以下业务场景核对。
+
+| 子项 | 入口→写入／读回或行为 | 实际桌面断言 |
+| --- | --- | --- |
+| 建段／命中选择 | Lane→desktopTranscriptionEdgeActions→routeCreate：select 回调不写，create 经既有业务 RPC；与 selection controller 相接 | project-flow 波形／关联层拖建与逐层正文、路由及原生 region 对齐；edge actions hit-selection 回归 |
+| 拆合／翻译／层操作 | Workspace→split／merge／text draft／layer controller→units／texts／layers 合同及历史 | project-flow 多层拆合、translation layer 创建／host 移动／layer drag；untimed 清时拆分／撤销重开 |
+| 说话人／批量／菜单／确信／备注／撤销 | Workspace→speaker／metadata／edge actions→既有批量业务事务、会话历史→重新读取层／语段 | project-flow complete batch flow、mixed skip＋new speaker、context menu scope；speaker-lanes 重开 |
+| VAD | Workspace→autoSegment controller→units.autoSegment→回执／undo→读回 | project-flow VAD write undo redo reopen 中英，沿 #604 已确认 macOS 试用范围，不扩大模型／平台承诺 |
+| 口译轨 | Workspace→oral controller→现有录音层业务→文件保留及重开 | project-flow oral clip records／plays／transcribes／reopens／delete；模型使用合成测试不等同真实 Whisper |
+| 播放／波形／频谱／倍率循环／JKL／对读 | media controller→useWaveSurfer／playback preferences／playback keys；PairedReading 共用正文保存 | playback-views、waveform-playback-scroll、transcription-status 及项目流程实际播放／写后重开 |
+
+没有把 route import／路径存在／mock 次数当功能完成；台账的 source ref 指向可达实现，desktopTests 指向对应业务断言。#567 观察由用户另行确认，不用这些测试推断观察经过。transcription 剩余 owner=1d-3／1d-5／4／6／#285 等仍保持，整体不 ported，也不删除旧页。

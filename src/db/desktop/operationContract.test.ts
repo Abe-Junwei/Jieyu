@@ -218,6 +218,7 @@ describe('desktop operation contract', () => {
       'units.mergePreview',
       'units.splitPreview',
       'units.previewViewEdit',
+      'units.previewFrameEdges',
       'points.create',
       'points.updateLabel',
       'points.move',

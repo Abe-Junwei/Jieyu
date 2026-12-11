@@ -156,6 +156,13 @@ export function useDesktopRecentProjectsController(
         const result = await host.chooseExistingProject(readOpenProjectSession());
         if (isCurrent() && 'sessionId' in result) await adopt(result);
       }),
+    openExchange: host.openDesktopExchangeCopy
+      ? () =>
+          run(async (isCurrent) => {
+            const result = await host.openDesktopExchangeCopy!();
+            if (isCurrent() && 'sessionId' in result) await adopt(result);
+          })
+      : undefined,
     open: (entry: RecentProject, afterOpen?: (id: string) => void) =>
       run(async (isCurrent) => {
         if (!host.openRecentProject) throw new Error('unavailable');

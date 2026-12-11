@@ -1,3 +1,5 @@
+import { featureFlags } from '../ai/config/featureFlags';
+import { isQualifiedMedia } from '../desktop/mediaQualification';
 import { t, tf, type Locale } from '../i18n';
 import type {
   AssetCatalogItem,
@@ -55,6 +57,7 @@ export function assetInformation(asset: ProjectAssetRow): AssetInformation {
     sourceText: asset.source_text,
     licenseText: asset.license_text,
     accessText: asset.access_text,
+    ...(asset.sharing_allowed === undefined ? {} : { sharingAllowed: asset.sharing_allowed }),
   };
 }
 
@@ -94,7 +97,9 @@ export function transcriptionAssetAvailable(item: AssetCatalogItem): boolean {
   return (
     item.asset.deleted_at === null &&
     item.asset.media_id !== null &&
-    item.asset.media_qualification_status === 'ready' &&
+    isQualifiedMedia(item.asset.media_qualification_status) &&
+    (item.asset.media_qualification_status !== 'ready-video-only' ||
+      featureFlags.desktopVideoAnnotationEnabled) &&
     item.content.status === 'present'
   );
 }

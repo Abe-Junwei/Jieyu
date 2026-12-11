@@ -50,6 +50,8 @@ const ASSET_MIME_BY_EXTENSION: Record<string, string> = {
   '.3gp': 'video/3gpp',
   '.mov': 'video/quicktime',
   '.m4v': 'video/mp4',
+  '.braw': 'video/x-blackmagic-raw',
+  '.r3d': 'video/x-red-r3d',
   '.pdf': 'application/pdf',
   '.txt': 'text/plain',
 };
@@ -65,7 +67,7 @@ export function extensionForMediaMime(mimeType: string): string {
   if (mimeType === 'video/quicktime' || mimeType === 'video/3gpp') return '.mp4';
   return MEDIA_EXTENSION_BY_MIME[mimeType] ?? '.bin';
 }
-function assetMime(filename: string): string {
+export function assetMime(filename: string): string {
   return (
     ASSET_MIME_BY_EXTENSION[path.extname(filename).toLowerCase()] ?? 'application/octet-stream'
   );
@@ -107,6 +109,7 @@ export async function prepareAssetCandidate(
   probe: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe> = async () => ({
     status: 'unavailable',
   }),
+  probeSilentVideo?: (file: string, signal: AbortSignal) => Promise<DesktopMediaProbe>,
 ): Promise<string> {
   const info = lstatSync(source);
   if (!info.isFile() || info.isSymbolicLink()) throw new Error('asset source is invalid');
@@ -131,7 +134,9 @@ export async function prepareAssetCandidate(
       const container = readAssetMediaContainer(file, mimeType);
       mediaQualification =
         container?.hasAudioTrack === false
-          ? { status: 'no-audio' }
+          ? container.mimeType.startsWith('video/') && probeSilentVideo
+            ? await probeSilentVideo(file, controller.signal)
+            : { status: 'no-audio' }
           : await probe(file, controller.signal);
     }
     controller.signal.throwIfAborted();

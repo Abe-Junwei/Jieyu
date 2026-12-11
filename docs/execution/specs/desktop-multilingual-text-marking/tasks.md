@@ -3,7 +3,7 @@ title: 1d-4 多语言文本标记 tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-11
 source_of_truth: desktop-multilingual-text-marking-spec
 ---
 
@@ -16,8 +16,8 @@ source_of_truth: desktop-multilingual-text-marking-spec
 - [x] 将文本载体生命周期、跨删除的版本分配、打开／导入与写入的校验差异、`units.updateText` 坐标与基准、区间互斥和载体入口写入草案。
 - [ ] 验证候选 schema、引用、版本分配与所有消费者，确认技术合同后冻结。
 - [x] 比较现有编辑器、位置映射与平台字素边界，列边界和拆合反例；Electron 本机字素探针通过。参见 [技术 Plan](./design.md)。
-- [ ] 1d-3 推送、PR 通过远端完整 desktop-flow 并合入后，从实际主线重核格式版本、哈希、历史和保存回执。
-- [ ] 用户确认格式 40 的材料处置。按 ADR-0154 冻结新格式，核对旧库和旧包拒绝或经批准的恢复路径。
+- [x] 1d-3 的 PR #735 已合入且当前主线完整 desktop-flow 与中英 layer-records 实际通过；后续按当前格式 45 的真实主线重核候选 DDL／历史／回执，不使用旧格式 40 基线。
+- [x] 沿用户已明确的无旧项目／历史兼容要求，不重复询问格式 40 材料；冻结基线改为实际 45，旧库／包拒绝并保原字节。新真实材料若需保留再另定恢复。
 - [ ] 层设置／范围选择／局部复核精稿与准确技术Plan确认，不能以只加字段开工。
 
 ## 领域与UI交付
@@ -38,3 +38,11 @@ source_of_truth: desktop-multilingual-text-marking-spec
 - [ ] 新UI风险门默认false，开关两态验证；领域校验、数据保护和格式不随flag退回旧语义。
 - [ ] 按[销账账本](../../governance/project-workspace-forwarded-scope.md)同次勾原路线图具名细项、台账和相关spec／issue，附实现提交及运行证据；部分完成保留剩余，不以规划销账。
 - [ ] 提交附真实检查结果；自用及flag放量另核。全任务通过后按ADR-0051删除本目录，决策和证据留权威入口。
+
+
+## 2026-12-11 实际主线复用核查（仅设计）
+
+- 已验证 origin/main=a80c6e0b，格式 45／freeze 摘要与 design §2 一致；#735 已合入及主线 layer-records 中英通过，旧“40→41／待推送”前置撤销。
+- 实际 unit_texts 已有 form_revision／form_ranges_json，project.form_revision 及 INSERT／body/ranges/归属 UPDATE 触发器分配新版本；unitTextLayers 已读回，units.updateText 已映射既有形式区间。语言范围不得忽略这条现成写路径或盲加第二份计数器。
+- segmentFormRanges 提供稳定 UTF-16 读取、字素边界写入验证、编辑／拆合映射；当前 mapFormRanges 用未变前后缀并标 needsReview，服务实际／目标形式，不能直接冒充语言替换序列、非重叠范围和多来源复核。
+- 下一步先明确共用版本分配／独立语言修订的取舍，再逐入口核备注／确信／录音／记录的载体创建、历史恢复、语言移除和包插入；候选 DDL／技术 ADR 与精稿仍未获开工批准。本轮未改产品代码，不推进 1d-6。
