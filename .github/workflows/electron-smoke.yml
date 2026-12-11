@@ -118,7 +118,6 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix user-guide
       - uses: msys2/setup-msys2@v2
-        id: msys2
         with:
           msystem: UCRT64
           update: true
@@ -127,15 +126,27 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-nasm
             mingw-w64-ucrt-x86_64-zlib
-            mingw-w64-ucrt-x86_64-ffmpeg
       - name: Build bundled FFmpeg
         shell: msys2 {0}
         run: bash scripts/build-desktop-ffmpeg.sh
+      - name: Prepare standalone FFmpeg for test fixtures
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'ffmpeg-fixtures.zip'
+          $unpacked = Join-Path $env:RUNNER_TEMP 'ffmpeg-fixtures'
+          Invoke-WebRequest -Uri 'https://github.com/GyanD/codexffmpeg/releases/download/8.1.1/ffmpeg-8.1.1-essentials_build.zip' -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '6f58ce889f59c311410f7d2b18895b33c03456463486f3b1ebc93d97a0f54541') {
+            throw 'Fixture FFmpeg archive checksum mismatch.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $unpacked
+          $generator = Join-Path $unpacked 'ffmpeg-8.1.1-essentials_build/bin/ffmpeg.exe'
+          $PSNativeCommandUseErrorActionPreference = $true
+          & $generator -hide_banner -version
+          "JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=$generator" >> $env:GITHUB_ENV
       - name: Build, install and exercise the Windows package
         shell: pwsh
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH: ${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin\ffmpeg.exe
         run: ./scripts/test-windows-ffmpeg-installer.ps1
       - uses: actions/upload-artifact@v7
         if: failure()
