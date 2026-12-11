@@ -1,6 +1,13 @@
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import { attachmentReferenced, withAssetFileSnapshot } from './projectAssetReferences';
 import { managedAssetPath } from './projectAssetFiles';
+import {
+  isArchivedVideoProxy,
+  readBackupVideoProxies,
+  restoreBackupVideoProxies,
+} from './videoProxyArchive';
+import type { VideoOriginalProblem } from './videoProxyFiles';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -103,7 +110,7 @@ export function assertExportTarget(
     remember(path.join(folder, name));
   }
   for (const relpath of protectedRelpaths) remember(path.join(folder, relpath));
-  for (const directory of ['sources', 'attachments/objects']) {
+  for (const directory of ['sources', 'attachments/objects', 'media']) {
     const root = path.join(folder, directory);
     if (existsSync(root)) {
       for (const name of readdirSync(root)) remember(path.join(root, name));
@@ -128,19 +135,30 @@ export function exportDesktopJyt(db: SqliteDatabase): Uint8Array {
   return pack(snapshot(db), null, null, null, null);
 }
 
-export function exportDesktopJym(db: SqliteDatabase, folder: string): Uint8Array {
+export function exportDesktopJym(
+  db: SqliteDatabase,
+  folder: string,
+  purpose: 'exchange' | 'backup' = 'exchange',
+): Uint8Array {
   return withAssetFileSnapshot(db, () => {
     const tables = snapshot(db);
+    const unavailable = purpose === 'backup' ? new Map<string, VideoOriginalProblem>() : undefined;
+    const media = readMediaFiles(folder, tables.media ?? [], unavailable);
+    const videoProxies =
+      unavailable !== undefined && unavailable.size > 0
+        ? readBackupVideoProxies(tables, folder, unavailable, MAX_PACKAGE_BYTES)
+        : undefined;
     return pack(
       tables,
       null,
-      readMediaFiles(folder, tables.media ?? []),
+      media,
       readAttachmentFiles(folder, tables.attachment_files ?? []),
       readSourceFiles(folder, [
         ...(tables.project_source_files ?? []),
         ...(tables.unit_texts ?? []),
         ...(tables.lexemes ?? []),
       ]),
+      videoProxies,
     );
   });
 }
@@ -149,15 +167,138 @@ export function exportDesktopManuscriptJyt(
   db: SqliteDatabase,
   manuscriptIds: readonly string[],
 ): Uint8Array {
-  if (manuscriptIds.length === 0) throw new Error('manuscript export needs a selection');
   const selected = [...new Set(manuscriptIds)];
+  return pack(manuscriptExchangeTables(db, selected), selected, null, null, null);
+}
+
+function manuscriptExchangeTables(
+  db: SqliteDatabase,
+  selected: readonly string[],
+  readTables = snapshot,
+) {
+  if (selected.length === 0) throw new Error('manuscript export needs a selection');
   for (const id of selected) {
     const row = db.prepare('SELECT deleted_at FROM manuscripts WHERE id = ?').get(id) as
       { deleted_at: string | null } | undefined;
     if (!row) throw new Error('manuscript is missing');
     if (row.deleted_at !== null) throw new Error('manuscript is deleted');
   }
-  return pack(filterManuscripts(snapshot(db), selected), selected, null, null, null);
+  return filterManuscripts(readTables(db), selected);
+}
+
+// A video manuscript package carries its annotations and the catalog rows they need.
+const VIDEO_MANUSCRIPT_TABLES = new Set([
+  'project',
+  'project_languages',
+  'media',
+  'project_assets',
+  'speakers',
+  'languages',
+  'language_display_names',
+  'language_aliases',
+  'orthographies',
+  'orthography_bridges',
+  'manuscripts',
+  'manuscript_languages',
+  'layers',
+  'layer_languages',
+  'layer_links',
+  'units',
+  'layer_lane_locks',
+  'unit_texts',
+  'points',
+  'tokens',
+  'morphemes',
+  'notes',
+  'custom_field_definitions',
+  'custom_field_options',
+  'custom_field_values',
+]);
+
+function videoManuscriptTables(db: SqliteDatabase, manuscriptId: string): Record<string, Row[]> {
+  rejectPendingSourceEdit(db, manuscriptId);
+  const tables = manuscriptExchangeTables(db, [manuscriptId], (source) => {
+    const data = snapshot(source);
+    for (const name of Object.keys(data)) if (!VIDEO_MANUSCRIPT_TABLES.has(name)) data[name] = [];
+    return data;
+  });
+  tables.project = (tables.project ?? []).map((row) => ({ ...row, settings_json: '{}' }));
+  const speakers = new Set(
+    [...(tables.units ?? []), ...(tables.layer_lane_locks ?? [])].map((row) => row.speaker_id),
+  );
+  tables.speakers = (tables.speakers ?? []).filter((row) => speakers.has(row.id));
+  tables.notes = (tables.notes ?? []).filter((row) => row.anchor_kind !== 'project');
+  const noteIds = new Set(tables.notes.map((row) => row.id));
+  tables.custom_field_values = (tables.custom_field_values ?? []).filter((row) => {
+    switch (row.target_type) {
+      case 'speaker':
+        return speakers.has(row.target_id);
+      case 'note':
+        return noteIds.has(row.target_id);
+      default:
+        return ['manuscript', 'layer', 'unit', 'media'].includes(String(row.target_type));
+    }
+  });
+  const definitions = new Set(tables.custom_field_values.map((row) => row.definition_id));
+  tables.custom_field_definitions = (tables.custom_field_definitions ?? []).filter((row) =>
+    definitions.has(row.id),
+  );
+  tables.custom_field_options = (tables.custom_field_options ?? []).filter((row) =>
+    definitions.has(row.definition_id),
+  );
+  return tables;
+}
+
+function hasVideoExchangeAuthorization(db: SqliteDatabase, assetId: string): boolean {
+  return (
+    db
+      .prepare(
+        `SELECT 1 FROM project_assets a
+       WHERE a.id=? AND a.sharing_allowed=1 AND a.deleted_at IS NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM project_asset_links l WHERE l.asset_id=a.id AND l.additional_restriction IS NOT NULL
+       )`,
+      )
+      .get(assetId) !== undefined
+  );
+}
+
+export function canExportVideoManuscriptMedia(db: SqliteDatabase, manuscriptId: string): boolean {
+  const tables = videoManuscriptTables(db, manuscriptId);
+  const asset = tables.project_assets?.[0];
+  return (
+    tables.project_assets?.length === 1 &&
+    typeof asset?.id === 'string' &&
+    typeof asset.media_id === 'string' &&
+    tables.media?.length === 1 &&
+    (tables.attachment_files?.length ?? 0) === 0 &&
+    (tables.project_source_files?.length ?? 0) === 0 &&
+    sourceReferences([...(tables.unit_texts ?? []), ...(tables.lexemes ?? [])]).size === 0 &&
+    hasVideoExchangeAuthorization(db, asset.id)
+  );
+}
+
+export function exportDesktopVideoManuscript(
+  db: SqliteDatabase,
+  folder: string,
+  manuscriptId: string,
+  include: 'annotations' | 'original' | 'proxy',
+): Uint8Array {
+  if (include === 'annotations')
+    return pack(videoManuscriptTables(db, manuscriptId), [manuscriptId], null, null, null);
+  return withAssetFileSnapshot(db, () => {
+    if (!canExportVideoManuscriptMedia(db, manuscriptId))
+      throw new Error('video sharing is not authorized');
+    const selected = [manuscriptId];
+    const tables = videoManuscriptTables(db, manuscriptId);
+    const unavailable = include === 'proxy' ? new Map<string, VideoOriginalProblem>() : undefined;
+    const media = readMediaFiles(folder, tables.media ?? [], unavailable);
+    if (unavailable?.size === 0) throw new Error('video original is available');
+    const videoProxies = unavailable
+      ? readBackupVideoProxies(tables, folder, unavailable, MAX_PACKAGE_BYTES)
+      : undefined;
+    return pack(tables, selected, media, null, null, videoProxies);
+  });
 }
 
 /** Fail closed before replacing or pruning a file in the current-format backup group. */
@@ -191,6 +332,16 @@ export function importDesktopJym(folder: string, bytes: Uint8Array): void {
   installPackage(folder, bytes, 'jym');
 }
 
+export function openDesktopManuscriptPackage(folder: string, file: string): void {
+  const info = statSync(file);
+  if (!info.isFile() || info.size > MAX_PACKAGE_BYTES)
+    throw new Error('desktop package is unreadable');
+  const extension = path.extname(file).toLowerCase();
+  if (extension !== '.jyt' && extension !== '.jym')
+    throw new Error('desktop package is unreadable');
+  installPackage(folder, readFileSync(file), extension === '.jyt' ? 'jyt' : 'jym');
+}
+
 function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jym'): void {
   const parsed = readPackage(bytes);
   if (parsed.kind !== expected) throw new Error('desktop package is unreadable');
@@ -204,6 +355,7 @@ function installPackage(folder: string, bytes: Uint8Array, expected: 'jyt' | 'jy
           ...mediaWrites(folder, parsed.tables.media ?? [], parsed.media),
           ...attachmentWrites(folder, parsed.tables.attachment_files ?? [], parsed.attachments),
           ...sourceWrites(folder, parsed.sources),
+          ...sourceWrites(folder, parsed.videoProxies),
         ]
       : [];
   const written: string[] = [];
@@ -383,6 +535,7 @@ function pack(
   media: Map<string, Uint8Array> | null,
   attachments: Map<string, Uint8Array> | null,
   sources: Map<string, Uint8Array> | null,
+  videoProxies?: Map<string, Uint8Array>,
 ): Uint8Array {
   const kind = media === null ? 'jyt' : 'jym';
   const manifest = {
@@ -407,6 +560,7 @@ function pack(
     }
     for (const [relpath, bytes] of sources ?? []) entries[relpath] = [bytes, { level: 0 }];
   }
+  for (const [name, bytes] of videoProxies ?? []) entries[name] = [bytes, { level: 0 }];
   const zipped = zipSync(entries);
   if (zipped.byteLength > MAX_PACKAGE_BYTES) throw new Error('desktop package is too large');
   return zipped;
@@ -418,6 +572,7 @@ function readPackage(bytes: Uint8Array): {
   media: Map<string, Uint8Array>;
   attachments: Map<string, Uint8Array>;
   sources: Map<string, Uint8Array>;
+  videoProxies: Map<string, Uint8Array>;
 } {
   if (bytes.byteLength > MAX_PACKAGE_BYTES) throw new Error('desktop package is unreadable');
   assertZipBounded(bytes);
@@ -438,6 +593,7 @@ function readPackage(bytes: Uint8Array): {
   const media = new Map<string, Uint8Array>();
   const attachments = new Map<string, Uint8Array>();
   const sources = new Map<string, Uint8Array>();
+  const archivedProxies = new Map<string, Uint8Array>();
   for (const name of Object.keys(files)) {
     if (name === MIME_PATH || name === MANIFEST_PATH || name === DATA_PATH) continue;
     if (name.startsWith(MEDIA_PREFIX)) {
@@ -454,6 +610,10 @@ function readPackage(bytes: Uint8Array): {
         throw new Error('desktop package is unreadable');
       }
       attachments.set(digest, files[name]!);
+      continue;
+    }
+    if (kind === 'jym' && isArchivedVideoProxy(name)) {
+      archivedProxies.set(name, files[name]!);
       continue;
     }
     if (name.startsWith(SOURCE_PREFIX)) {
@@ -491,8 +651,13 @@ function readPackage(bytes: Uint8Array): {
     }
     tables[name] = rows;
   }
+  const { files: videoProxies, recovered } = restoreBackupVideoProxies(
+    tables,
+    media,
+    archivedProxies,
+  );
   if (kind === 'jym') {
-    checkMediaBytes(tables.media ?? [], media);
+    checkMediaBytes(tables.media ?? [], media, recovered);
     checkAttachmentBytes(tables.attachment_files ?? [], attachments);
     const required = sourceReferences([
       ...(tables.project_source_files ?? []),
@@ -506,7 +671,7 @@ function readPackage(bytes: Uint8Array): {
     }
     if (required.size !== sources.size) throw new Error('desktop package is unreadable');
   }
-  return { kind, tables, media, attachments, sources };
+  return { kind, tables, media, attachments, sources, videoProxies };
 }
 
 function checkAttachmentBytes(rows: Row[], files: Map<string, Uint8Array>): void {
@@ -527,7 +692,11 @@ function checkAttachmentBytes(rows: Row[], files: Map<string, Uint8Array>): void
   }
 }
 
-function checkMediaBytes(rows: Row[], media: Map<string, Uint8Array>): void {
+function checkMediaBytes(
+  rows: Row[],
+  media: Map<string, Uint8Array>,
+  recovered: ReadonlySet<string>,
+): void {
   const seen = new Set<string>();
   for (const row of rows) {
     const id = typeof row.id === 'string' ? row.id : '';
@@ -536,6 +705,7 @@ function checkMediaBytes(rows: Row[], media: Map<string, Uint8Array>): void {
     if (!MEDIA_ID.test(id) || typeof row.relpath !== 'string') {
       throw new Error('desktop package is unreadable');
     }
+    if (bytes === undefined && recovered.has(id)) continue;
     if (bytes === undefined) throw new Error('media file is missing');
     if (sha256(bytes) !== digest) throw new Error('media hash does not match');
     seen.add(id);
@@ -553,7 +723,11 @@ function selectAll(db: SqliteDatabase, table: string): Row[] {
   });
 }
 
-function readMediaFiles(folder: string, rows: Row[]): Map<string, Uint8Array> {
+function readMediaFiles(
+  folder: string,
+  rows: Row[],
+  unavailable?: Map<string, VideoOriginalProblem>,
+): Map<string, Uint8Array> {
   const out = new Map<string, Uint8Array>();
   for (const row of rows) {
     const id = typeof row.id === 'string' ? row.id : '';
@@ -573,9 +747,15 @@ function readMediaFiles(folder: string, rows: Row[]): Map<string, Uint8Array> {
     } catch (error) {
       if (error instanceof Error && error.message === 'media path escapes the project folder')
         throw error;
-      throw new Error('media file is missing');
+      if (!unavailable) throw new Error('media file is missing');
+      unavailable.set(id, 'missing');
+      continue;
     }
-    if (sha256(bytes) !== row.sha256) throw new Error('media hash does not match');
+    if (sha256(bytes) !== row.sha256) {
+      if (!unavailable) throw new Error('media hash does not match');
+      unavailable.set(id, 'damaged');
+      continue;
+    }
     out.set(id, bytes);
   }
   return out;
@@ -689,10 +869,10 @@ function mediaWrites(
   rows: Row[],
   media: Map<string, Uint8Array>,
 ): Array<{ path: string; bytes: Uint8Array }> {
-  return rows.map((row) => {
+  return rows.flatMap((row) => {
+    const target = containedMediaPath(folder, String(row.relpath));
     const bytes = media.get(String(row.id));
-    if (bytes === undefined) throw new Error('media file is missing');
-    return { path: containedMediaPath(folder, String(row.relpath)), bytes };
+    return bytes === undefined ? [] : [{ path: target, bytes }];
   });
 }
 

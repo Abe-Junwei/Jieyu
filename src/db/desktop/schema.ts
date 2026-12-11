@@ -3,7 +3,7 @@
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
 /** SQLite header offset 60. ADR-0174/0175 define format 45 and its guarded original-identity cancellation. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 45;
+export const DESKTOP_PROJECT_USER_VERSION = 47;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -1622,12 +1622,13 @@ CREATE TABLE project_assets (
   media_id TEXT REFERENCES media(id),
   file_id TEXT REFERENCES attachment_files(id),
   source_file_id TEXT REFERENCES project_source_files(id),
-  media_qualification_status TEXT CHECK (media_qualification_status IN ('ready','no-audio','unsupported-or-damaged','unknown-duration','unavailable')),
+  media_qualification_status TEXT CHECK (media_qualification_status IN ('ready','ready-video-only','no-audio','unsupported-or-damaged','unknown-duration','unavailable')),
   display_name TEXT NOT NULL CHECK (length(trim(display_name)) > 0),
   description TEXT CHECK (description IS NULL OR length(trim(description)) > 0),
   source_text TEXT CHECK (source_text IS NULL OR length(trim(source_text)) > 0),
   license_text TEXT CHECK (license_text IS NULL OR length(trim(license_text)) > 0),
   access_text TEXT CHECK (access_text IS NULL OR length(trim(access_text)) > 0),
+  sharing_allowed INTEGER NOT NULL DEFAULT 0 CHECK (typeof(sharing_allowed) = 'integer' AND sharing_allowed IN (0,1)),
   metadata_revision INTEGER NOT NULL DEFAULT 0 CHECK (
     typeof(metadata_revision) = 'integer' AND metadata_revision BETWEEN 0 AND 9007199254740991
   ),
@@ -1639,7 +1640,7 @@ CREATE TABLE project_assets (
   deleted_at TEXT,
   retain_until TEXT,
   reminder_shown_at TEXT,
-  CHECK (media_qualification_status IS NOT 'ready' OR media_id IS NOT NULL),
+  CHECK (media_qualification_status NOT IN ('ready','ready-video-only') OR media_id IS NOT NULL),
   CHECK ((media_id IS NOT NULL) + (file_id IS NOT NULL) + (source_file_id IS NOT NULL) = 1),
   CHECK ((deleted_at IS NULL) = (retain_until IS NULL)),
   CHECK (deleted_at IS NULL OR (length(deleted_at) = 24 AND length(retain_until) = 24 AND retain_until >= deleted_at)),
@@ -1676,7 +1677,7 @@ WHEN NEW.asset_id IS NOT NULL
 BEGIN
   SELECT RAISE(ABORT, 'transcription asset is unavailable') WHERE NOT EXISTS (
     SELECT 1 FROM project_assets a JOIN media m ON m.id=a.media_id
-    WHERE a.id=NEW.asset_id AND a.deleted_at IS NULL AND a.media_qualification_status='ready'
+    WHERE a.id=NEW.asset_id AND a.deleted_at IS NULL AND a.media_qualification_status IN ('ready','ready-video-only')
       AND (m.deleted_at IS NULL OR NEW.deleted_at IS NOT NULL) AND m.duration>0
   );
 END;
@@ -1685,7 +1686,7 @@ WHEN NEW.asset_id IS NOT NULL
 BEGIN
   SELECT RAISE(ABORT, 'transcription asset is unavailable') WHERE NOT EXISTS (
     SELECT 1 FROM project_assets a JOIN media m ON m.id=a.media_id
-    WHERE a.id=NEW.asset_id AND a.deleted_at IS NULL AND a.media_qualification_status='ready'
+    WHERE a.id=NEW.asset_id AND a.deleted_at IS NULL AND a.media_qualification_status IN ('ready','ready-video-only')
       AND (m.deleted_at IS NULL OR NEW.deleted_at IS NOT NULL) AND m.duration>0
   ) AND NOT EXISTS (
     SELECT 1 FROM manuscript_source_alignments

@@ -39,6 +39,12 @@ export function desktopMediaPlayUrl(
   assertAssetFileReady(project.db, { kind: 'media', id: mediaId }, true);
   const relative = mediaRelpath(desktopSessionFolder(sessionId), media.relpath);
   const absolute = path.resolve(desktopSessionFolder(sessionId), relative);
+  const videoOnly =
+    project.db
+      .prepare(
+        "SELECT 1 FROM project_assets WHERE media_id=? AND media_qualification_status='ready-video-only' LIMIT 1",
+      )
+      .get(mediaId) !== undefined;
   const qualified =
     project.db
       .prepare(
@@ -46,6 +52,7 @@ export function desktopMediaPlayUrl(
       )
       .get(mediaId) !== undefined;
   const peaks =
+    !videoOnly &&
     hasDecoder &&
     media.duration > 0 &&
     (qualified || media.duration > DESKTOP_VAD_MAX_DURATION_SEC) &&

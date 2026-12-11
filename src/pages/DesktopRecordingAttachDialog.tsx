@@ -51,6 +51,7 @@ export function DesktopRecordingAttachDialog({
   const valid = preview !== null && !preview.issues.length && !preview.recoverableOutside;
   return (
     <DesktopMediaPicker
+      requireAudio
       host={host}
       sessionId={shown.sessionId}
       selectedId={selectedId}

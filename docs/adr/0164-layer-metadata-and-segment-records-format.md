@@ -3,7 +3,7 @@ title: ADR 0164 - 层元数据与语段记录的格式 40
 doc_type: adr
 status: accepted
 owner: repo
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-11
 source_of_truth: decision-record
 depends_on:
   - ./0153-project-workspace-five-slices-and-multilingual-assets.md
@@ -61,4 +61,25 @@ JYT／JYM／每日备份按精确表列合同保存新列。单稿包保留层�
 
 如需回退到仅支持格式 39 的版本，保留格式 40 项目及备份，在独立目录用支持格式 39 的版本恢复启用格式 40 前的格式 39 备份。恢复结果以该备份的时间点为准，之后的改动仍保存在格式 40 副本中。没有格式 40 到 39 的降级转换器。
 
-批准本格式与 UI 实施方案后，代码交付仍按[切片规格](../execution/specs/desktop-layer-metadata-records/tasks.md)逐项验证；冻结记录只证明物理格式。
+批准本格式与 UI 实施方案后，代码交付仍按[切片规格历史](https://github.com/Abe-Junwei/Jieyu/tree/a30553512d3e5dd37a29556f7ddcf23b46843185/docs/execution/specs/desktop-layer-metadata-records)逐项验证；冻结记录只证明物理格式。
+
+
+## 默认开放与验证补记（2026-12-11）
+
+用户明确选择“现在默认开放 1d-3，保留显式关闭能力，验证通过后同步台账”，覆盖额外独立等待要求。本次本地代码将 desktopLayerRecordsEnabled 缺省值设为 true；`VITE_DESKTOP_LAYER_RECORDS_ENABLED=false` 或 `0` 仍显式关闭入口，不关闭格式／领域校验、不删除已有记录，也不改生产格式。
+
+#735 核心实现已合并；原始手测已覆盖层属性、实际／目标形式与复核、三视图读回、受话人及拆合历史，用户本轮再次确认手测完成。本次仅开放已有实现，不新增 UI 或字段：会话人菜单整合说话人／受话人，合法性与形式对照按具体文本层保存；participant_label、data_category、delimiter 的编辑入口仍保持原暂缓范围，完整多语言范围仍归 1d-4。
+
+本地验证基线 HEAD=6bf3834cf519617804572dd7c58d644a706427b7，含本次未提交默认开关／测试／手册变更；这不是远端新 head 或已发布安装包证据。以下为同一最终逻辑代码的分轮记录，窗口隐藏、合成项目独立副本，未操作真实项目：
+
+| 命令／范围 | 结果 |
+| --- | --- |
+| `npx vitest run src/ai/config/featureFlags.environmentMatrix.test.ts src/pages/useDesktopTranscriptionMetadataController.test.tsx src/pages/useDesktopLayerCreation.test.tsx src/db/desktop/customFieldRecords.test.ts` | 4 文件 22 项通过，含缺省开启、true、false、0 及草稿离开保护；原备注测试按菜单标签定位，不依赖新菜单顺序 |
+| `env -u VITE_DESKTOP_LAYER_RECORDS_ENABLED npm run test:e2e:desktop-project -- --grep 'layer records slice\|shared segment badges across views'`（Node 22.23.3） | 默认开启，中英层属性／记录及跨视图徽标／形式对照共 4/4，通过保存、重开及真实读回；无新增 skip |
+| `VITE_DESKTOP_LAYER_RECORDS_ENABLED=false npm run test:e2e:desktop-project -- --grep 'layer records slice'`（Node 22.23.3） | 显式关闭，中英 2/2；新入口隐藏，领域写入与已有记录重开读回保持；无新增 skip |
+| `npm run typecheck`、`npm run check:changed -- --base HEAD`、`npm run check:architecture-guard`、`npm run check:desktop-selectors` | 均退出 0；本轮未改 CSS／几何基线 |
+| `npm run check:agent-evals:full` | 26/26 案例通过，goldenTasks=85，审计轨迹与阈值通过 |
+
+E2E 两轮分别执行，未拼成单次全量成功；首次单项回归暴露备注测试以 `[0]` 取菜单项的旧假设，改为定位 Add note 后最终 22 项通过，产品草稿保护逻辑未改。桌面脚本附带构建／检查离线指南通过；指南实际开放状态正文同步，原有操作步骤保持。类型／路径／架构及完整 Agent eval 检查通过后，D06／D07、旧页子项与路线图本地核销。
+
+完成规格按 ADR-0051 清理，历史可由上方 #735 合并提交追溯；本次默认开放尚未提交／推送，远端 CI 与打包版不得据本地验证宣称已更新。后续提交应保留显式关闭，不恢复独立观察门或将 1d-4／1d-6 顺带开启。

@@ -55,7 +55,9 @@ it('shows one skip action, no selection heading, and keeps speaker actions in th
     expect(screen.queryByRole('menuitem', { name: '跳过所选 2 段的处理' })).toBeNull();
     fireEvent.click(screen.getByRole('menuitem', { name: '取消所选 2 段的跳过处理' }));
     expect(toggle).toHaveBeenLastCalledWith('a', false);
+    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: '会话人' }));
     fireEvent.mouseEnter(screen.getByRole('menuitem', { name: '说话人' }));
+    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: '指派' }));
     expect(screen.getByRole('menuitem', { name: '掌声' })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: '新建并指派…' })).toBeTruthy();
   } finally {

@@ -160,6 +160,8 @@ const aiToolWriteGateDefaultEnabled =
   featureFlagDeploymentEnvironment === 'dogfood' || featureFlagDeploymentEnvironment === 'staging';
 
 export const featureFlags = {
+  desktopVideoAnnotationEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED) ?? false,
   desktopVideoSyncV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED) ?? false,
   desktopWaveformPlaybackScrollV1Enabled:
@@ -353,7 +355,7 @@ export const featureFlags = {
   desktopTranscriptionUntimedEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
   desktopLayerRecordsEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED) ?? true,
   desktopTranscriptionBatchEditingEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED) ??
     false,

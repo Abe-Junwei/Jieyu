@@ -39,3 +39,13 @@ export function resolveDesktopFfmpeg(packagedResources?: string): string | null 
   if (packagedResources !== undefined) return null;
   return devFfmpegCandidates().find(isExecutable) ?? null;
 }
+
+/** Use the signed sibling in packaged builds, or the sibling of the chosen development tool. */
+export function resolveDesktopFfprobe(ffmpeg: string | null): string | null {
+  if (ffmpeg === null) return null;
+  const candidate = path.join(
+    path.dirname(ffmpeg),
+    process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe',
+  );
+  return isExecutable(candidate) ? candidate : null;
+}

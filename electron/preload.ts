@@ -74,6 +74,7 @@ const desktop = {
   ) => ipcRenderer.invoke('desktop:change-creation-history', reviewId, action, value),
   recoverProjectCreation: (reviewId: string, key: string) =>
     ipcRenderer.invoke('desktop:recover-project-creation', reviewId, key),
+  openDesktopExchangeCopy: () => ipcRenderer.invoke('desktop:open-exchange-copy'),
   chooseExistingProject: (expectedSessionId: string | null) =>
     ipcRenderer.invoke('desktop:choose-existing-project', expectedSessionId),
   restoreStartupProject: () => ipcRenderer.invoke('desktop:restore-startup-project'),
@@ -110,6 +111,10 @@ const desktop = {
     ipcRenderer.invoke('desktop:source-alignment-cancel-completion', sessionId, operationId),
   openRestoredBackup: (sessionId: string) =>
     ipcRenderer.invoke('desktop:open-restored-backup', sessionId),
+  desktopVideoExchange: (sessionId: string, manuscriptId: string, include?: string, sourceKey?: string) =>
+    ipcRenderer.invoke('desktop:video-exchange', sessionId, manuscriptId, include, sourceKey),
+  desktopVideoProxy: (sessionId: string, manuscriptId: string, action: string) =>
+    ipcRenderer.invoke('desktop:video-proxy', sessionId, manuscriptId, action),
   desktopMediaUrl: (sessionId: string, mediaId: string, manuscriptId?: string) =>
     ipcRenderer.invoke('desktop:media-url', sessionId, mediaId, manuscriptId),
   storeSecret: (plain: string) => ipcRenderer.invoke('skeleton:store-secret', plain),

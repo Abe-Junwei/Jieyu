@@ -64,8 +64,9 @@ async function openForm(anchor: Locator, counterpart: string) {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`shared segment badges across views ${locale}`, async () => {
     test.skip(
-      process.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED !== 'true' ||
-        process.env.VITE_DESKTOP_PAIRED_READING_V1_ENABLED === 'false',
+      ['false', '0'].includes(
+        (process.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED ?? '').trim().toLowerCase(),
+      ) || process.env.VITE_DESKTOP_PAIRED_READING_V1_ENABLED === 'false',
       'requires layer records and paired reading',
     );
     const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;

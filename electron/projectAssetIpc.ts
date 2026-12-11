@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { probeVendorRaw } from './vendorRaw';
+import { probeSilentVideo } from './silentVideoProbe';
 import { probeDesktopMedia } from './mediaProbe';
 import { resetAssetPreviews } from '../src/db/desktop/projectAssetPreviews';
 import { dialog, ipcMain, type WebContents } from 'electron';
@@ -66,8 +68,15 @@ export function registerProjectAssetIpc(ffmpeg: string | null): void {
           scope,
           picked.filePaths[0],
           isCurrent,
+          async (file, signal) => {
+            const combined = AbortSignal.any([signal, controller.signal]);
+            return (
+              (await probeVendorRaw(file, combined, picked.filePaths[0])) ??
+              probeDesktopMedia(ffmpeg, file, combined)
+            );
+          },
           (file, signal) =>
-            probeDesktopMedia(ffmpeg, file, AbortSignal.any([signal, controller.signal])),
+            probeSilentVideo(sender, sessionId, file, AbortSignal.any([signal, controller.signal])),
         );
         try {
           return describeAssetCandidate(requireDesktopSession(sessionId).db, scope, candidateId);

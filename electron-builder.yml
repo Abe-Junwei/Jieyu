@@ -6,6 +6,7 @@ directories:
   output: release
 files:
   - electron/dist/**
+  - '!electron/dist/vendorRawHelper'
   - dist/**
   - user-guide/.vitepress/dist/desktop/**
   - package.json

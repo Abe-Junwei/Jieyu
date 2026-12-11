@@ -28,9 +28,10 @@ export function DesktopMediaPicker(props: {
   excludedAssetId?: string;
   /** Existing-source chooser hides the second import prompt. */
   allowImport?: boolean;
+  requireAudio?: boolean;
 }) {
   const locale = useLocale();
-  const { onSelect } = props;
+  const { onSelect, requireAudio } = props;
   const model = useDesktopProjectAssetsController(props.host, props.sessionId);
   const [limit, setLimit] = useState(100);
   const [preview, setPreview] = useState<AssetCatalogItem | null>(null);
@@ -38,13 +39,20 @@ export function DesktopMediaPicker(props: {
   useEffect(() => {
     const item = model.catalog.data?.find((row) => row.asset.id === imported);
     if (!item) return;
-    if (transcriptionAssetAvailable(item)) onSelect(item);
+    if (
+      transcriptionAssetAvailable(item) &&
+      (!requireAudio || item.asset.media_qualification_status === 'ready')
+    )
+      onSelect(item);
     setImported(null);
-  }, [imported, model.catalog.data, onSelect]);
+  }, [imported, model.catalog.data, onSelect, requireAudio]);
   const allowImport = props.allowImport !== false;
   const disabled = props.busy || props.frozen;
   const items = model.items.filter(
-    (item) => transcriptionAssetAvailable(item) && item.asset.id !== props.excludedAssetId,
+    (item) =>
+      transcriptionAssetAvailable(item) &&
+      (!requireAudio || item.asset.media_qualification_status === 'ready') &&
+      item.asset.id !== props.excludedAssetId,
   );
   return (
     <>

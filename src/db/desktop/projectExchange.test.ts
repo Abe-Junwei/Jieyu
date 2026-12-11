@@ -16,14 +16,18 @@ import { purgeManuscript } from './manuscriptPurge';
 import { openConfiguredFixture as openProject } from '../../test/desktopConfiguredFixture';
 import {
   DESKTOP_JYT_FORMAT_VERSION,
+  assertExportTarget,
   exportDesktopJyt,
   exportDesktopJym,
   exportDesktopManuscriptJyt,
+  exportDesktopVideoManuscript,
   importDesktopJyt,
   importDesktopJym,
 } from './projectExchange';
 import { getUnit, readStoredUnit } from './units';
 import { assertZipBounded } from './zipBounds';
+import { assetBytesHash } from './projectAssetFiles';
+import { markerOf, targetOf, videoProxyPrefix } from './videoProxyFiles';
 
 const roots: string[] = [];
 const T = '2026-10-27T00:00:00.000Z';
@@ -487,6 +491,157 @@ describe('desktop JYT exchange', () => {
       .run('media-live', 'absent.wav', liveAudio.sha256, 'absent.wav', 3, T);
     expect(() => exportDesktopJym(missing.db, missingDir)).toThrow('media file is missing');
     missing.close();
+  });
+
+  it('backs up only an indispensable verified video copy and preserves the original identity', () => {
+    const dir = folder();
+    const source = openProject(dir);
+    try {
+      const original = wav(dir, 'source.mp4', 'original bytes');
+      source.db
+        .prepare(
+          'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run('video-original', original.relpath, original.sha256, 'source.mp4', 3, T);
+      const manuscript = source.manuscripts.create({
+        title: { und: 'Protected' },
+        mediaId: 'video-original',
+      });
+      const layer = source.layers.create({
+        manuscriptId: manuscript.id,
+        key: 'tx',
+        name: { und: 'Transcript' },
+        tierType: 'time-aligned',
+        contentType: 'transcription',
+      });
+      const unit = source.units.create({
+        layerId: layer.id,
+        startMs: 100,
+        endMs: 250,
+        text: 'Annotation without media',
+      });
+      source.db
+        .prepare('INSERT INTO conversations(id,title,created_at,updated_at) VALUES (?,?,?,?)')
+        .run('private-chat', 'Unrelated private conversation', T, T);
+      source.db
+        .prepare(
+          "INSERT INTO messages(id,conversation_id,role,body,created_at,updated_at) VALUES (?,?,'user',?,?,?)",
+        )
+        .run('private-message', 'private-chat', 'Nonselected private text', T, T);
+      const prefix = videoProxyPrefix(manuscript.id, 'video-original', original.sha256);
+      mkdirSync(join(dir, 'media'), { recursive: true });
+      const bytes = Buffer.from('checked copy');
+      const digest = assetBytesHash(bytes);
+      const copy = targetOf({ prefix }, digest);
+      const marker = markerOf({ prefix });
+      writeFileSync(join(dir, copy), bytes);
+      writeFileSync(join(dir, prefix + '.json'), JSON.stringify({ digest, duration: 3 }));
+      writeFileSync(join(dir, marker), digest);
+
+      const healthy = unzipSync(exportDesktopJym(source.db, dir, 'backup'));
+      expect(Object.keys(healthy).some((name) => name.startsWith('video-proxies/'))).toBe(false);
+      source.db
+        .prepare('UPDATE project_assets SET sharing_allowed=1 WHERE id=?')
+        .run(manuscript.assetId);
+      const originalPackage = exportDesktopVideoManuscript(
+        source.db,
+        dir,
+        manuscript.id,
+        'original',
+      );
+      const originalEntries = unzipSync(originalPackage);
+      expect(Buffer.from(originalEntries['media/video-original']!)).toEqual(
+        Buffer.from('original bytes'),
+      );
+      expect(Object.keys(originalEntries).some((name) => name.startsWith('video-proxies/'))).toBe(
+        false,
+      );
+      source.db
+        .prepare('UPDATE project_assets SET sharing_allowed=0 WHERE id=?')
+        .run(manuscript.assetId);
+      writeFileSync(join(dir, original.relpath), 'damaged');
+      expect(() => exportDesktopJym(source.db, dir)).toThrow('media hash does not match');
+
+      expect(() => exportDesktopVideoManuscript(source.db, dir, manuscript.id, 'proxy')).toThrow(
+        'video sharing is not authorized',
+      );
+      source.db
+        .prepare('UPDATE project_assets SET sharing_allowed=1 WHERE id=?')
+        .run(manuscript.assetId);
+      const shared = exportDesktopVideoManuscript(source.db, dir, manuscript.id, 'proxy');
+      const sharedCopy = folder();
+      importDesktopJym(sharedCopy, shared);
+      expect(readFileSync(join(sharedCopy, copy))).toEqual(bytes);
+      expect(existsSync(join(sharedCopy, original.relpath))).toBe(false);
+      source.db
+        .prepare('UPDATE project_assets SET sharing_allowed=0 WHERE id=?')
+        .run(manuscript.assetId);
+      expect(() => exportDesktopVideoManuscript(source.db, dir, manuscript.id, 'proxy')).toThrow(
+        'video sharing is not authorized',
+      );
+
+      const annotationPackage = exportDesktopVideoManuscript(
+        source.db,
+        dir,
+        manuscript.id,
+        'annotations',
+      );
+      expect(Object.keys(unzipSync(annotationPackage)).sort()).toEqual([
+        'META-INF/manifest.json',
+        'data/project.json',
+        'mimetype',
+      ]);
+      expect(strFromU8(unzipSync(annotationPackage)['data/project.json']!)).not.toContain(
+        'Nonselected private text',
+      );
+      const annotationDest = folder();
+      importDesktopJyt(annotationDest, annotationPackage);
+      const annotationProject = openProject(annotationDest);
+      try {
+        expect(getUnit(annotationProject.db, unit.id)).toMatchObject({
+          text: 'Annotation without media',
+          startMs: 100,
+          endMs: 250,
+        });
+      } finally {
+        annotationProject.close();
+      }
+
+      expect(() => assertExportTarget(dir, join(dir, copy))).toThrow(
+        'export target is the open project',
+      );
+      const backup = exportDesktopJym(source.db, dir, 'backup');
+      const restored = folder();
+      importDesktopJym(restored, backup);
+      expect(readFileSync(join(restored, copy))).toEqual(bytes);
+      expect(readFileSync(join(restored, marker), 'utf8')).toBe(digest);
+      expect(JSON.parse(readFileSync(join(restored, prefix + '.json'), 'utf8'))).toMatchObject({
+        originalProblem: 'damaged',
+      });
+      expect(existsSync(join(restored, original.relpath))).toBe(false);
+      const restoredProject = openProject(restored);
+      try {
+        expect(getManuscript(restoredProject.db, manuscript.id)?.mediaId).toBe(manuscript.mediaId);
+        expect(
+          restoredProject.db.prepare('SELECT sha256 FROM media WHERE id=?').get(manuscript.mediaId),
+        ).toEqual({ sha256: original.sha256 });
+      } finally {
+        restoredProject.close();
+      }
+
+      const tampered = unzipSync(backup);
+      const entry = 'video-proxies/' + copy.slice('media/'.length);
+      tampered[entry] = strToU8('changed');
+      const refused = folder();
+      expect(() => importDesktopJym(refused, zipSync(tampered))).toThrow(
+        'video proxy hash does not match',
+      );
+      expect(existsSync(join(refused, 'project.sqlite'))).toBe(false);
+      writeFileSync(join(dir, copy), 'changed');
+      expect(() => exportDesktopJym(source.db, dir, 'backup')).toThrow('media hash does not match');
+    } finally {
+      source.close();
+    }
   });
 
   it('packs attachment bytes in a JYM and leaves them out of a JYT', () => {

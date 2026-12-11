@@ -8,6 +8,7 @@ import {
   type ProjectAssetLinkRow,
 } from './projectAssets';
 import { readAssetMediaContainer } from './projectAssetVideoFormat';
+import { assetMime } from './projectAssetCandidates';
 import { getManuscript } from './manuscripts';
 import {
   assetFileStamp,
@@ -58,7 +59,9 @@ export function assetContentFile(db: Sqlite, assetId: string): AssetContentFile 
       file,
       relpath: row.relpath,
       sha256: row.sha256,
-      mimeType: /\.mov$/i.test(row.filename) ? 'video/quicktime' : 'application/octet-stream',
+      mimeType: /\.(mov|braw|r3d)$/i.test(row.filename)
+        ? assetMime(row.filename)
+        : 'application/octet-stream',
       kind: 'audio',
       durationSec: row.duration > 0 ? row.duration : null,
       ready: row.unresolved === 0 && row.deleted_at === null,

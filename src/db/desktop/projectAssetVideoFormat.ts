@@ -109,6 +109,8 @@ export function readAssetMediaContainer(
   absolute: string,
   hint: string,
 ): { mimeType: string; hasAudioTrack: boolean } | null {
+  // RAW qualification belongs to the SDK, not the BMFF browser-preview path.
+  if (hint === 'video/x-blackmagic-raw' || hint === 'video/x-red-r3d') return null;
   let fd: number | undefined;
   try {
     fd = openSync(absolute, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));

@@ -2,8 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 
 /** One native element per manuscript/source; WaveSurfer owns its clock and disposal. */
-export function useDesktopVideoController(url: string | null, manuscriptId?: string) {
-  const enabled = featureFlags.desktopVideoSyncV1Enabled;
+export function useDesktopVideoController(
+  url: string | null,
+  manuscriptId?: string,
+  videoOnly = false,
+) {
+  const enabled = videoOnly || featureFlags.desktopVideoSyncV1Enabled;
   const element = useMemo(() => {
     if (!enabled || !url || !manuscriptId) return undefined;
     const video = document.createElement('video');
@@ -65,10 +69,11 @@ export function useDesktopVideoController(url: string | null, manuscriptId?: str
   }, [element, url]);
   const available = !!element && facts?.element === element && facts.video && fallback !== element;
   return {
+    videoOnly,
     enabled,
     element,
     available,
-    visible: available && hidden !== element,
+    visible: (available || (videoOnly && !!element)) && hidden !== element,
     failed: !!facts && facts.element === element && facts.failed,
     mediaElement: element && fallback !== element ? element : undefined,
     show: () => setHidden(undefined),

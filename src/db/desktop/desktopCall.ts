@@ -285,6 +285,7 @@ import {
   manuscriptIdOf,
   moveSharedBoundary,
   moveUnitEdge,
+  previewUnitFrameEdges,
   moveUnitSpan,
   previewUnitDeletion,
   previewUnitsDeletion,
@@ -1371,6 +1372,10 @@ const operationHandlers = {
         },
       );
     },
+  },
+  'units.previewFrameEdges': {
+    run: (ctx: ContractCtx, input: { unitId: string; time: number }) =>
+      previewUnitFrameEdges(ctx.db, input.unitId, input.time),
   },
   'units.moveEdge': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.moveEdge']['check']>) => {
