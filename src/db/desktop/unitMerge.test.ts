@@ -11,7 +11,12 @@ import { insertTextAudio } from './unitTextAudios';
 import { finishTextSave, inspectUnitTextSave, putUnitTextDraft, textSaveDigest } from './textSave';
 import { putUnitTimeDraft } from './unitTimeDrafts';
 import { updateUnitText, writeAnalysisRoot } from './units';
-import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import {
+  closeDesktopSession,
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+} from './projectSession';
 
 const roots: string[] = [];
 const T = '2026-10-25T00:00:00.000Z';
@@ -190,6 +195,37 @@ describe('unit merge', () => {
       expect(rows()).toEqual(ids.map((id, sort_order) => ({ id, sort_order })));
       callDesktopSession(sessionId, 'units.redo', { manuscriptId });
       expect(rows()).toEqual(afterIds.map((id, sort_order) => ({ id, sort_order })));
+    },
+  );
+
+  it.each([false, true])(
+    'retains range review across a three-way merge with a marked middle source: %s',
+    (marked) => {
+      const { dir, sessionId, manuscriptId, layerId } = open();
+      const { db } = requireDesktopSession(sessionId);
+      const ids = [0, 1, 2].map((index) =>
+        unit(sessionId, layerId, index * 200, index * 200 + 100, String(index)),
+      );
+      if (marked) {
+        db.prepare('UPDATE units SET source_range_review_required = 1 WHERE id = ?').run(ids[1]);
+      }
+      const input = { unitIds: ids, keepId: ids[0]!, removeId: ids[2]! };
+      const merged = callDesktopSession(sessionId, 'units.merge', {
+        ...input,
+        baseline: mergeBaseline(db, input),
+        operationId: 'merge-review',
+      }) as { id: string };
+      const expectReview = (activeSession: string, id: string, required: boolean) =>
+        expect(callDesktopSession(activeSession, 'units.get', { id })).toMatchObject({
+          sourceRangeReviewRequired: required,
+        });
+      expectReview(sessionId, merged.id, marked);
+      callDesktopSession(sessionId, 'units.undo', { manuscriptId });
+      ids.forEach((id, index) => expectReview(sessionId, id, marked && index === 1));
+      callDesktopSession(sessionId, 'units.redo', { manuscriptId });
+      expectReview(sessionId, merged.id, marked);
+      closeDesktopSession(sessionId);
+      expectReview(openDesktopSession(dir, [dir]).sessionId, merged.id, marked);
     },
   );
 

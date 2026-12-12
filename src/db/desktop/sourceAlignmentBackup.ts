@@ -1,6 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  rmdir,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import Database from 'better-sqlite3';
@@ -693,9 +703,18 @@ export async function restoreSourceAlignmentBackup(
         userVersion: manifest.userVersion,
         projectId: manifest.projectId,
       });
-      // The destination was verified empty (or absent) above; an empty directory can be replaced.
-      await rm(destReal, { recursive: true, force: true });
-      await rename(stagingDir, destReal);
+      // Remove only an empty directory so writes made during staging are preserved.
+      try {
+        await rmdir(destReal).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') throw error;
+        });
+        await rename(stagingDir, destReal);
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code === 'ENOTEMPTY' || code === 'EEXIST')
+          throw new Error('restore destination is not empty', { cause: error });
+        throw error;
+      }
     } catch (error) {
       await rm(stagingDir, { recursive: true, force: true }).catch(() => undefined);
       throw error;
