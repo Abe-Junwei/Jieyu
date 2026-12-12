@@ -646,14 +646,14 @@ function DesktopTranscriptionWorkspace() {
                 {...(textWorkflow ? { onNextBody: nextBody } : {})}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}
-                onCommitBody={() =>
-                  void (untimed.busy
-                    ? Promise.resolve(false)
-                    : featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                        (waveMenu !== null || merge.dialog !== null)
-                      ? draft.persistForStructure()
-                      : draft.commit())
-                }
+                onCommitBody={() => {
+                  // Merge already persisted the draft before taking its preview. Rewriting it on
+                  // dialog focus changes updated_at and invalidates that same preview.
+                  if (untimed.busy || merge.dialog !== null) return;
+                  if (featureFlags.desktopTranscriptionBatchEditingEnabled && waveMenu !== null)
+                    void draft.persistForStructure();
+                  else void draft.commit();
+                }}
                 onPreserveBody={draft.persistForStructure}
                 onSelectUnit={(unit, modifiers, seek) => {
                   points.clearSelection();

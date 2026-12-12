@@ -1961,11 +1961,11 @@
     "scope": "text-no-layers",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "ae24a4749ca86b97"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "f716b1a644cb433b"
     },
     "keyboard": "软删除空层后从文本空态重新建层。",
     "error": "无录音、无层时仍提供建层操作。",
-    "capturedAt": "2026-12-12T14:18:09.205Z",
+    "capturedAt": "2026-12-12T15:53:03.158Z",
     "light": {
       "image": "3168c3ac55679097",
       "focused": 1

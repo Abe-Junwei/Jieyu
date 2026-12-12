@@ -161,7 +161,18 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(lastAction).toHaveCSS('outline-style', 'none');
       await page.keyboard.press('End');
       await expect(lastAction).toBeFocused();
-      await expect(lastAction).toHaveCSS('outline-offset', '-1.5px');
+      // Chromium snaps both dimensions to device pixels at the current display scale.
+      const ring = await lastAction.evaluate((item) => {
+        const probe = document.createElement('span');
+        probe.style.outline = '1.5px solid var(--text-secondary)';
+        probe.style.outlineOffset = '-1.5px';
+        item.parentElement!.append(probe);
+        const { outline, outlineOffset } = getComputedStyle(probe);
+        probe.remove();
+        return { outline, outlineOffset };
+      });
+      await expect(lastAction).toHaveCSS('outline', ring.outline);
+      await expect(lastAction).toHaveCSS('outline-offset', ring.outlineOffset);
       await capturePanelThemes(noteMenu, 'note-actions');
       await page.keyboard.press('Escape');
       await expect(noteActions).toBeFocused();

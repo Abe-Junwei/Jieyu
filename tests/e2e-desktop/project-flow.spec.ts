@@ -3343,7 +3343,7 @@ test('transcription editor merge cancel preserves a live draft instead of saving
     await page.keyboard.press('Meta+m');
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('textbox', { name: /Unsaved draft|未保存草稿/ })).toHaveValue('live-draft two');
-    await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+    await dialog.locator('.desktop-tx-merge__footer').getByRole('button', { name: /^(Cancel|取消)$/ }).click();
     expect((await desktopCall<ListedUnit>(page, session, 'units.get', { id: source.id })).text).toBe(source.text);
     expect(await desktopCall(page, session, 'units.readTextDraft', { unitId: source.id })).toMatchObject({ rawInput: 'live-draft', baseBody: source.text });
     await expect(card.locator('.timeline-annotation-input')).toHaveValue('live-draft');
@@ -5064,7 +5064,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await dialog.getByLabel(/^(Start|开始)$/).fill('1');
       await dialog.getByLabel(/^(End|结束)$/).fill('9');
       await dialog.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
-      await expect(page.locator('.transcription-toast')).toBeVisible();
+      await expect(dialog.getByRole('alert')).toHaveText(/\S/);
+      await expect(page.locator('.transcription-toast')).toHaveCount(0);
       await expect(dialog).toBeVisible();
       expect((await desktopCall<Unit>(page, session, 'units.get', { id: untimed.id })).startMs).toBeNull();
       await dialog.getByLabel(/^(End|结束)$/).fill('1.2');
