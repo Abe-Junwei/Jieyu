@@ -132,7 +132,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const dialog = page.getByRole('dialog', { name: /^(Mark language|标记语言)$/ });
         await expect(dialog).toBeVisible();
         await dialog
-          .getByLabel(/^(Language|语言)$/, { exact: true })
+          .getByLabel(/^(Set language|设置语言)$/, { exact: true })
           .selectOption('field-language-no-iso');
         await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
         await expect(dialog).toBeHidden();
@@ -484,7 +484,29 @@ test('text languages keep IPA, form backgrounds and pending marks in all three v
       await dialog.getByRole('button', { name: 'Cancel' }).click();
       await expect(dialog).toBeHidden();
     }
-    await checkReviewAtStart(pendingRow, pendingRow.locator('.desktop-tx-alignment-content'));
+    const pendingBody = pendingRow.locator('.desktop-tx-alignment-content');
+    await checkReviewAtStart(pendingRow, pendingBody);
+    if (enabled) {
+      const formMark = pendingRow.locator('mark [data-language-state="confirmed"]');
+      const point = await formMark.evaluate((node) => {
+        const text = node.firstChild!;
+        const span = document.createRange();
+        span.setStart(text, text.textContent!.length - 1);
+        span.setEnd(text, text.textContent!.length);
+        document.getSelection()!.removeAllRanges();
+        document.getSelection()!.addRange(span);
+        const rect = span.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      });
+      await page.mouse.click(point.x, point.y, { button: 'right' });
+      await page.getByRole('menuitem', { name: 'Mark language…' }).click();
+      const mark = page.getByRole('dialog', { name: 'Mark language', exact: true });
+      await expect(mark.getByRole('textbox', { name: 'Selected text' })).toHaveValue('ː');
+      await expect(mark.getByRole('listitem')).toHaveText('ː · Synthetic language');
+      await mark.screenshot({ path: test.info().outputPath('clipped-language-preview.png') });
+      await mark.getByRole('button', { name: 'Cancel' }).click();
+      await expect(mark).toBeHidden();
+    }
     await page.getByRole('button', { name: 'Parallel view' }).click();
     const view = page.locator('.desktop-paired-reading');
     await view.locator('.desktop-paired-reading__source-header summary').click();

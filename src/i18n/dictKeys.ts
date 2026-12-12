@@ -1068,6 +1068,7 @@ export const DICT_KEYS = [
   'app.desktopTranscription.displayedTextChanged',
   'app.desktopTranscription.prepareTextFailed',
   'app.desktopTranscription.languageStale',
+  'app.desktopTranscription.languageExistingSelection',
   'app.desktopTranscription.languageOverwrite',
   'app.desktopTranscription.languageReadOnly',
   'app.desktopTranscription.languageSaved',

@@ -1254,8 +1254,9 @@ export const enUSDictionary = {
     'Could not open this text for editing. Check the refreshed text and try again.',
   'app.desktopTranscription.languageStale':
     'The text or layer languages changed. Reopen and confirm; your unsubmitted selection is preserved.',
+  'app.desktopTranscription.languageExistingSelection': 'Existing markings in the selection',
   'app.desktopTranscription.languageOverwrite':
-    'Language markings inside the selection will be replaced; markings outside it are preserved.',
+    'Saving updates only the selected text’s language markings.',
   'app.desktopTranscription.languageReadOnly':
     'Read only. Language markings and pending reviews cannot be changed.',
   'app.desktopTranscription.languageSaved': 'Language marking saved',

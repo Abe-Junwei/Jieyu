@@ -63,11 +63,8 @@ export function DesktopTextLanguageDialog(props: {
   const name = (id: string) => props.members.find((m) => m.id === id)?.name ?? id;
   const label = (key: DictKey) => t(locale, key);
   const intersect = state.ranges.filter((r) => r.start < selection.end && r.end > selection.start);
-  const choiceLabel = label(
-    props.review
-      ? 'app.desktopTranscription.languageSet'
-      : 'app.desktopTranscription.languageChoice',
-  );
+  const choiceLabel = label('app.desktopTranscription.languageSet');
+  const showExisting = !props.readOnly && !props.review && !invalid && intersect.length > 0;
   const evidence = intersect.flatMap((r) => r.evidence);
   const originalForms = evidence.length > 0 && (
     <ul className="desktop-tx-language-evidence">
@@ -166,6 +163,27 @@ export function DesktopTextLanguageDialog(props: {
         </label>
         {props.review ? originalForms : null}
       </div>
+      {showExisting ? (
+        <div className="desktop-tx-language-existing">
+          <strong>{label('app.desktopTranscription.languageExistingSelection')}</strong>
+          <ul className="desktop-tx-language-evidence">
+            {intersect.map((r) => (
+              <li key={r.id}>
+                <bdi>
+                  {state.basis.baseBody.slice(
+                    Math.max(r.start, selection.start),
+                    Math.min(r.end, selection.end),
+                  )}
+                </bdi>
+                {' · '}
+                {r.languageId
+                  ? name(r.languageId)
+                  : label('app.desktopTranscription.languageReview')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {props.readOnly ? (
         <p>
           {name(language)} · {props.members.find((m) => m.id === language)?.orthography}
@@ -198,10 +216,12 @@ export function DesktopTextLanguageDialog(props: {
           </p>
           <p>{label('app.desktopTranscription.languageReadOnly')}</p>
         </>
-      ) : !props.review && intersect.length > 0 ? (
-        <p>{label('app.desktopTranscription.languageOverwrite')}</p>
+      ) : showExisting ? (
+        <p className="desktop-tx-language-scope">
+          {label('app.desktopTranscription.languageOverwrite')}
+        </p>
       ) : null}
-      {!props.review ? (
+      {props.readOnly && !props.review ? (
         <>
           {intersect.map((r) => (
             <p key={r.id}>

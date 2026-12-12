@@ -1121,7 +1121,8 @@ export const zhCNDictionary = {
   'app.desktopTranscription.prepareTextFailed': '无法打开正文编辑。请核对刷新后的正文，再试一次。',
   'app.desktopTranscription.languageStale':
     '正文或层语言已改变。请重新打开并确认；未提交的选择已保留。',
-  'app.desktopTranscription.languageOverwrite': '将替换选区内的语言标记，选区外保持不变。',
+  'app.desktopTranscription.languageExistingSelection': '选区内现有标记',
+  'app.desktopTranscription.languageOverwrite': '保存后，仅更新选区内的语言标记。',
   'app.desktopTranscription.languageReadOnly': '当前为只读，不能修改语言标记或处理待复核。',
   'app.desktopTranscription.languageSaved': '语言标记已保存',
   'app.desktopTranscription.layerDefaultLanguage': '默认语言',

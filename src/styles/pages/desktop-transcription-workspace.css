@@ -5597,6 +5597,22 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   font-size: 16px;
 }
 
+.desktop-tx-language-existing {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.desktop-tx-language-existing > strong,
+.desktop-tx-language-scope {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.desktop-tx-language-existing bdi {
+  font-size: inherit;
+  white-space: pre-wrap;
+}
+
 .desktop-tx-language-footer {
   flex-wrap: wrap;
 }
