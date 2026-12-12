@@ -424,6 +424,56 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     expect(annotation('beta')?.classList.contains('timeline-annotation-selected')).toBe(false);
   });
 
+  it.each([true, false])(
+    'waits for a pending time draft before showing history (saved: %s)',
+    async (success) => {
+      const old = featureFlags.desktopOperationHistoryV1Enabled;
+      Object.assign(featureFlags, { desktopOperationHistoryV1Enabled: true });
+      const sent: string[] = [];
+      let release = () => {};
+      const saved = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      try {
+        renderWorkspace('/transcription', async (_s, method) => {
+          if (method === 'units.readTimeDraft') return [];
+          if (method === 'units.moveEdge' || method === 'units.putTimeDraft') {
+            sent.push('move');
+            await saved;
+            if (!success) {
+              sent.push('failed');
+              throw new Error('draft write failed');
+            }
+            sent.push('saved');
+          }
+          if (method === 'history.readSummary') {
+            sent.push('read');
+            return { sessionId: 'session-1', scopeId: 'manuscript/ms-1', rows: [], scopes: [] };
+          }
+          return null;
+        });
+        fireEvent.click(screen.getByText('alpha'));
+        const end = screen.getByRole('textbox', { name: '结束时间' });
+        fireEvent.change(end, { target: { value: success ? '00:00:00.900' : '00:00:00.' } });
+        fireEvent.blur(end);
+        fireEvent.click(screen.getByRole('button', { name: /操作历史/ }));
+        await waitFor(() => expect(sent).toContain('move'));
+        release();
+        if (!success) {
+          await waitFor(() => expect(sent).toEqual(['move', 'failed']));
+          expect(end).toHaveValue('00:00:00.');
+          expect(screen.queryByRole('dialog', { name: '操作历史' })).toBeNull();
+          return;
+        }
+        await screen.findByRole('dialog', { name: '操作历史' });
+        await waitFor(() => expect(sent).toEqual(['move', 'saved', 'read']));
+      } finally {
+        release();
+        Object.assign(featureFlags, { desktopOperationHistoryV1Enabled: old });
+      }
+    },
+  );
+
   it('writes a finished end time on blur and keeps an unfinished one as a draft', async () => {
     const calls: { method: string; args: unknown }[] = [];
     renderWorkspace('/transcription', async (_sessionId, method, args) => {

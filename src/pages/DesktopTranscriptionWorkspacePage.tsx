@@ -93,6 +93,7 @@ function DesktopTranscriptionWorkspace() {
     : undefined;
   const filter = useDesktopSegmentFilterController(readDesktopProjectHost());
   const host = filter.host;
+  const historyGate = useRef<((show: () => void) => void) | null>(null);
   const tierRef = useRef<HTMLDivElement | null>(null);
   const textWheelRef = useRef<HTMLDivElement | null>(null);
   const segmentMenuRef =
@@ -471,7 +472,8 @@ function DesktopTranscriptionWorkspace() {
             host={host}
             hasMedia={hasMedia}
             prepareHistory={(show) => {
-              if (!untimed.busy && !oralGate.current.holding) filter.leaveRef.current(show);
+              if (!untimed.busy && !oralGate.current.holding && !read.selectionPending)
+                filter.leaveRef.current(() => historyGate.current?.(show));
             }}
             locale={locale}
             playback={playback}
@@ -682,6 +684,7 @@ function DesktopTranscriptionWorkspace() {
                   ? { onClearTime: timing.clear }
                   : {})}
                 waveStage={waveStage}
+                historyGate={historyGate}
                 segmentMenuRef={segmentMenuRef}
                 onAssociateAsset={associateAsset}
                 paired={paired}

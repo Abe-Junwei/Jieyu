@@ -67,6 +67,7 @@ source_of_truth: desktop-operation-history-spec
 - 另用临时中文探针在 960×680 深色运行相同流程并核对截图，英文亮色对照通过。已移除探针，保留英文开关回归。段号按记步时顺序记录，撤回创建之后重做仍保留原号。DesktopOperationHistoryPanel.test.tsx 验证安全前缀只交相关修订、查证原请求及刷新失败只读重试。
 - P3 首轮 check:changed 16 文件 201 项通过，类型、架构、CSS、pre-commit 与完整评估 26 项通过。D10 不销账，继续核实长历史、真实输入法、在途保存、撤销创建后视图、媒体及完整关项目重开。
 
+- 2026-12-12 f0b598b2 上复现时间编辑未提交就读取历史。DesktopTranscriptionWorkspacePage.selection.test.tsx 注入延迟，原顺序 move → read → saved，修正为 move → saved → read。写入未完成时间草稿失败时保留输入、不打开面板。转写复用离开守卫，等当前时间写入并释放正文编辑槽后再打开。
 - [ ] 接默认关闭的 UI 开关、原生编辑菜单和两页入口，验证可用性、窗口焦点、菜单监听清理及快捷键互斥。保留输入控件原生编辑。
 - [ ] 分开接 useDesktopHistorySummary 和 useDesktopHistoryJump，逐个检查复杂度。接模态面板、本次可回退的起点、历史中断、跳到阻断前、范围切换、动作与对象标签、跨范围确认、键盘和焦点。实现空、加载、执行中、阻断、显式放弃、结果未知及刷新失败恢复。
 - [ ] 接录音、草稿和队列守卫。核实跳回后缓存、播放、选区、当前稿被撤销创建、旧回调与继续输入。运行 `npx vitest run src/pages/DesktopOperationHistoryPanel.test.tsx src/pages/DesktopTranscriptionWorkspacePage.selection.test.tsx`。

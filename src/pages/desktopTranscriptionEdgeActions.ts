@@ -466,7 +466,7 @@ export function createEdgeActions(ctx: {
   async function flush(edge: TimeEdge) {
     if (live.current.timeEditsBlockedReason) {
       live.current.notify(live.current.timeEditsBlockedReason);
-      return;
+      return false;
     }
     const current = live.current;
     const unit = rowOf(current.selectedUnitId ?? '').find(
@@ -474,7 +474,7 @@ export function createEdgeActions(ctx: {
     );
     const raw = edge === 'start' ? uiRef.current.raw.start : uiRef.current.raw.end;
     const session = call();
-    if (!unit || raw === null || !session) return;
+    if (!unit || raw === null || !session) return false;
     try {
       const result = await flushTypedEdge({
         call: session,
@@ -486,9 +486,13 @@ export function createEdgeActions(ctx: {
           live.current.notify(live.current.draftSavedMessage, 'info');
         },
       });
-      if (result === 'commit') await afterWrite(async () => undefined, 0);
+      if (result === 'commit') {
+        await afterWrite(async () => undefined, 0);
+      }
+      return true;
     } catch (error) {
       reject(error, edge === 'start' ? unit.startMs : unit.endMs);
+      return false;
     }
   }
 
