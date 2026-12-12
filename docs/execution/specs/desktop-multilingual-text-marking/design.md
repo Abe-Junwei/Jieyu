@@ -38,35 +38,42 @@ source_of_truth: desktop-multilingual-text-marking-spec
 | C 语言 derived/actions | 新 `src/db/desktop/textLanguageRanges.ts`（纯映射／校验）、`textLanguageWrite.ts`（基准／事务／历史）、`textLanguageRead.ts`（投影／引用）；接 `layerLanguages.ts`、`layerMetadata.ts`、`unitTextLayers.ts` | 可信替换、重复词、IME、边界、复核分块、原译隔离 |
 | D 结构 actions | `unitSplit.ts`、`unitSplitTextPlan.ts`、`unitMergeTexts.ts`、`unitMergeFingerprint.ts`、`unitSpan.ts`、`layerStructure.ts`、`layerHistory.ts`、`sessionEdit.ts` | 真实拆合、迁移成员、连续历史、取消零写、后改拒绝 |
 | E 完整链 actions | `unitTextClear.ts`、`unitUntimedCreate.ts`、`modelRuns.ts`、`recordingTarget.ts`、`foreignImport.ts`、`projectExchange.ts`、`dailyBackup.ts`、IPC `operationContract`／`desktopCall`／client | 首建沿默认、覆盖统一映射、包完整与单稿闭包、恢复版本及字节保护 |
-| F 桌面 state/routing | 新 `src/pages/useDesktopTextLanguageController.ts`（<250行／<10 hooks）及 `DesktopTextLanguagePanel.tsx`（纯渲染）；接 `DesktopLayerMetadataDialog.tsx`、`useDesktopLayerMetadata.tsx`、正文／对读选区、`useDesktopWorkspaceTextDraft.ts` | 当前会话／选区失效、焦点返回、草稿守卫、保存失败和未知回执 |
+| F 桌面 state/routing | 新 `src/pages/useDesktopTextLanguageController.ts`（<250行／<10 hooks）及 `DesktopTextLanguageDialog.tsx`（纯渲染）；接 `DesktopLayerMetadataDialog.tsx`、`useDesktopLayerMetadata.tsx`、正文／对读选区、`useDesktopWorkspaceTextDraft.ts` | 当前会话／选区失效、焦点返回、草稿守卫、保存失败和未知回执 |
 | G 派生 effect | `projectRead.ts`、`corpusQuery.ts` 与实际桌面出口；`src/ai/config/featureFlags.ts` 新 `desktopTextLanguagesEnabled=false`；`src/i18n/dictKeys.ts` 与双语字典、使用说明 | 语种资格投影、普通正文可用、既有查询不误禁、两态及文案 |
 
 不改目录体系；纯映射不包 hook，数据库操作不进页面。单模块趋近300行即按身份／读／写／映射职责拆；已有 hotspot 不在同文件继续堆。页面只组装，交互 controller 不持有 SQLite。
 
 ## UI 精稿对照
 
-Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，[本片画板页](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=263:1)，页名「1d-4 · 多语言文本标记 · 待确认 · 2026-12-12」。本次经 MCP 读取既有1d-3及组件、创建画板并导图目视检查；静态精稿，不是产品实跑或已连线原型。
+Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，[本片画板页](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=263:1)，页名「1d-4 · 运行态对齐修订 · 待确认」。**首版额外语言标签页、宽分栏及自由浮层方案已撤回**。本版先取当前 Electron 层属性、正文右键、形式对照、红／绿标记和复核的实跑截图，再依当前组件／CSS修订15张静态稿；静态稿及临时CSS预览都不代表功能实现。
 
 | 画板 | 节点 | 行为／既有对照 |
 | --- | --- | --- |
-| 层语言·三语言及可选正字法 | `263:2` | 既有层属性加语言页；常规页不重复语言编辑。单选默认、逐语正字法、项目语言添加 |
-| 层语言·移除在用语言受阻 | `263:56` | 就近列显式标记与复核引用，定位后再移除；切默认同时复核方言／桥 |
-| 层语言·英文暗窄 | `263:114` | 486宽，字段纵排；控件重排，不缩字 |
-| 选区语言·保留选区后应用 | `263:168` | 层内成员，下拉选择后显式应用；无显式标记时不显示清除 |
-| 选区语言·覆盖已有标记预览 | `263:193` | 展示覆盖片段和新语种，选区外保留；清除回默认 |
-| 选区语言·丢回执后查证 | `263:219` | 未知期间锁定编辑动作，复用操作 ID 查结果；可稍后检查但保留持久入口 |
-| 局部复核·旧依据与当前选区 | `263:248` | 只处理选区，剩余继续pending；旧依据与当前文字分开 |
-| 局部复核·英文暗窄 | `263:274` | 分块处理／明确随默认／稍后处理；不把稍后当修复完成 |
-| 合并预览·语言边界局部待复核 | `263:300` | 复用1d-3 `200:2625`；已有记录冲突先解决，语言pending可明确保留 |
-| 正文入口·按需详情及常驻复核提醒 | `263:317` | 用户已确认按需详情；三视图共用入口，pending提醒常驻，不全段彩色铺底 |
-| 选区语言·已知保存失败及重试 | `263:336` | 保所选语言及选区，明确失败后同操作重试，不假报保存 |
-| 选区语言·正文后改拒绝及重新选择 | `263:365` | 不写旧坐标；回正文重选，不能盲重试覆盖新正文 |
+| 层属性·当前三标签页与单列表单 | `263:2` | 560px标准壳，保留常规／结构／互通、改名和默认下拉；本层语言及逐语正字法在常规内，不新增标签页；默认正字法并入成员行，避免重复编辑 |
+| 层属性·同一表单内成员移除受阻 | `263:56` | 同表单滚到在用引用提示，定位后再移除；切默认同时复核方言／桥 |
+| 层属性·英文暗窄·实际结构 | `263:114` | 486窗口／454面板；保单列、真实字号，长正文超过85vh才滚动 |
+| 层属性·滚动后保留列表来源／方言／土语 | `263:1249` | 原有字段、文稿默认转写层复选框及底部保存保留，不借本片重新设计其他属性 |
+| 右键选区菜单·新动作沿既有菜单 | `263:168` | 在实际／目标形式旁加「标记语言…」；保原菜单项、264px壳、32px行和已有分组；无正文旁常驻标记按钮 |
+| 右键标记语言·标准ModalPanel及覆盖预览 | `263:193` | 右键动作打开标准模态；选中文字、层内语言下拉、覆盖影响、清除／取消／保存 |
+| 标记语言·未知结果·内容撑高 | `263:219` | 同一ModalPanel，未知期间禁改，原操作ID查结果；不留空反馈槽 |
+| 语言待复核·标准ModalPanel与局部选择 | `263:248` | 当前正文用现有只读选区输入方式；旧依据单列，局部指定或明确随默认，余下pending保留 |
+| 语言待复核·英文暗窄·自适应高度 | `263:274` | 复用现有复核表单结构和焦点规则；无定高空白 |
+| 合并预览·沿当前确认框保留语言样式 | `263:300` | 保原生正文输入；下方独立只读预览显示形式背景＋语言细线，原有记录冲突仍先处理 |
+| 被标记文字·实际背景／选区／IPA共存 | `263:317` | 普通文字、实际形式红背景、目标形式绿背景、原生选区、语言pending、组合附标与跨行范围 |
+| 被标记文字·暗窄共存 | `263:1143` | 暗色不反转正文背景，不给语种分配颜色，细线／虚线保持可辨 |
+| 编辑态·保留输入框／悬停合并详情 | `263:1212` | 编辑沿现有输入框，不造镜像选区；重叠处tooltip合并形式与语言信息，原形式点击行为保留 |
+| 标记语言·已知保存失败·标准壳 | `263:336` | 保留当前选择，确定失败才可重试；状态正文自然撑高 |
+| 标记语言·后改拒绝·标准壳 | `263:365` | 拒旧坐标，回正文重新选择，不能盲重试 |
 
-视觉沿 DESIGN.md「颜色角色／文字与字体／浮层与贴边抽屉／数据表格与字段组／反馈与阻断」。主件复用 Button `11:29133/11:29159/11:29211`、Select `11:29554`、Radio `11:29684/11:29671`，色彩绑定语义变量；无按语言自创色谱。原文／译文按独立文本身份展示，明暗两态，字体替身按设计规范。两层边框上限。
+运行态依据：`DesktopLayerMetadataDialog.tsx`、`ModalPanel.tsx`／`dialog-shell.css`、`desktop-transcription-workspace.css`、`TimelineSegmentForms.tsx`、`.desktop-tx-context-menu`。层属性宽560／窄窗减32，单列；当前标签墨色底线，标题16px、正文14/22、控件32px、正文padding20和gap16、页脚padding12/16/14。自定义正文槽采用纵向AUTO，header/body/footer同一壳内，只有长表单的85vh视口固定且滚动。Modal发丝边／shadow-modal／scrim，菜单popover-border／shadow-popover，遵守DESIGN.md「浮层与贴边抽屉」及两层边框规则。沿当前控件和语义token，不修改全局设计系统来迁就本稿。
 
-键盘：正文已有选区后通过上下文菜单或可聚焦「语言标记…」进入；不占用未经登记的快捷键。Tab遍历、下拉／单选用原生键盘行为，Esc取消返回原选区；复核面板Esc只关闭，不清pending。只读只看详情。IME组合期不启动标记。窄窗面板限视口、正文滚动而操作可达，不锁播放。
+语言范围外观：**不增加文字背景色**。已确认显式范围用1px中性细实线（`--text-tertiary`），待复核用1px断续线（`--state-warning-text`）；正文颜色不改，未显式标记部分无语言线，语言名／正字法按需显示。线条采用text-decoration、offset约0.18em、skip-ink，换行按实际文字片段延续；不向正文插入括号或标签，不依靠逐语种色谱。临时Electron预览已检查13px实际形式背景上的实线／虚线；IPA、跨行及多视图仍须实施时实跑复核。
 
-状态：加载时保上下文、禁止提交；无选区时标记动作禁用并说明需选文字；无额外成员引导层设置；新增语言未保存不进入正文列表；已知失败可重试；未知回执先查证；正文／层／会话变动使预览失效，重读并重选。草稿未提交先沿现有守卫处理，不能静默丢草稿。保留态层只读使用位置也需计入移除阻断。
+共存优先级：原生选区、实际／目标形式背景和既有搜索／选中状态保持；语言只用下划线通道。重叠处合并tooltip，原形式对照点击／键盘动作保留，语言修改统一走右键；不得加透明覆盖层拦截选择。语言pending使用Languages图标＋数量／可读名称，形式pending仍保原「!」入口；共用挂件槽分组，不能把两个复核混为一类。原文／译文独立。
+
+键盘与编辑：正文已有选区后右键或键盘上下文菜单进入「标记语言…」；无新增常驻正文按钮、不占新快捷键。模态锁焦点，Tab／原生下拉、Esc／取消返回原选区；不能宣称模态打开后工作面仍可编辑。普通编辑与IME沿现有输入框，期间不在原生textarea内绘制伪标记／伪选区，保存退出恢复范围线；复核只读textarea也保留原生选区。只读只看详情，IME组合期不启动标记。
+
+状态：无选区时标记禁用并说明原因；加载禁止提交；无额外成员引导层属性；已知失败可重试，未知先查证；正文／层／会话变动使预览失效并重选。未保存草稿先处理，关闭不能丢草稿或把pending算已处理。
 
 ## 4. 验证矩阵与准入证据
 
