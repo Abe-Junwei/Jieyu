@@ -525,3 +525,120 @@ test('text languages keep IPA, form backgrounds and pending marks in all three v
     rmSync(project, { recursive: true, force: true });
   }
 });
+
+if (enabled) {
+  test('drag-selects and marks translation text without changing the paired source on reopen', async () => {
+    const project = mkdtempSync(join(tmpdir(), 'jieyu-translation-language-'));
+    cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, project, { recursive: true });
+    rmSync(join(project, '.jieyu.lock'), { force: true, recursive: true });
+    let app = await launch('translation-language');
+    try {
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      const page = await app.firstWindow();
+      await page.getByRole('button', { name: openProject }).click();
+      const session = await chosenSessionId(app);
+      const call = <T>(method: string, args: unknown) =>
+        desktopCall<T>(page, session, method, args);
+      const { layerId } = await clipLayer(page, session);
+      const layer = await call<LayerMetadataView>('layers.metadata.get', { id: layerId });
+      const { id: unitId } = (
+        await call<{ id: string; text: string }[]>('units.list', { layerId })
+      ).find((unit) => unit.text === 'two')!;
+      const translation = await call<{ id: string }>('layers.create', {
+        manuscriptId: layer.metadata.manuscriptId,
+        key: 'language-test-translation',
+        name: { und: 'Translation for language test' },
+        tierType: 'symbolic-association',
+        contentType: 'translation',
+        languageId: layer.metadata.languageId,
+        hosts: [{ hostLayerId: layerId }],
+      });
+      const river = 'field-language-no-iso';
+      await call('catalog.ensureProjectDefinition', {
+        id: river,
+        name: { und: 'River language' },
+        sourceType: 'user-custom',
+      });
+      for (const id of [layerId, translation.id]) {
+        const view = await call<LayerMetadataView>('layers.metadata.get', { id });
+        await call('layers.metadata.update', {
+          id,
+          baseline: view.baseline,
+          operationId: crypto.randomUUID(),
+          patch: { languages: [...view.members, { languageId: river, orthographyId: null }] },
+        });
+      }
+      const source = { unitId, textLayerId: layerId };
+      const translated = { unitId, textLayerId: translation.id };
+      const { basis } = await call<TextLanguageState>('units.language.get', source);
+      await call('units.language.mark', {
+        ...source,
+        basis,
+        start: 0,
+        end: 1,
+        languageId: river,
+        operationId: crypto.randomUUID(),
+      });
+      const original = await call<TextLanguageState>('units.language.get', source);
+      await call('units.updateText', { ...translated, text: 'riverbank field notes' });
+      await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+      await page.getByRole('button', { name: 'Parallel view' }).click();
+      const view = page.locator('.desktop-paired-reading');
+      await view.locator('.desktop-paired-reading__source-header summary').click();
+      await view.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
+      const row = view.locator(`[data-paired-unit="${unitId}"]`);
+      const target = row.locator(
+        '.desktop-paired-reading__translation .desktop-paired-reading__cell',
+      );
+      await expect(target).toHaveText('riverbank field notes');
+      if ((await row.getAttribute('data-selected')) !== 'true') {
+        await row.locator('.desktop-paired-reading__source .desktop-paired-reading__cell').click();
+      }
+      await expect(row).toHaveAttribute('data-selected', 'true');
+      const box = await target.evaluate((node) => {
+        const text = node.querySelector('span')!.firstChild!;
+        const range = document.createRange();
+        range.setStart(text, 0);
+        range.setEnd(text, 9);
+        const rect = range.getBoundingClientRect();
+        return { x: rect.left, right: rect.right, y: rect.top + rect.height / 2 };
+      });
+      await page.mouse.move(box.x + 1, box.y);
+      await page.mouse.down();
+      await page.mouse.move(box.right - 1, box.y, { steps: 10 });
+      await page.mouse.up();
+      expect(await page.evaluate(() => document.getSelection()?.toString())).toBe('riverbank');
+      await expect(row.locator('.desktop-paired-reading__input')).toHaveCount(0);
+      await page.mouse.click((box.x + box.right) / 2, box.y, { button: 'right' });
+      await page.getByRole('menuitem', { name: 'Mark language…' }).click();
+      const mark = page.getByRole('dialog', { name: 'Mark language', exact: true });
+      await expect(mark.getByRole('textbox', { name: 'Selected text' })).toHaveValue('riverbank');
+      await mark.getByRole('combobox', { name: 'Set language' }).selectOption(river);
+      await mark.getByRole('button', { name: 'Save' }).click();
+      await expect(mark).toBeHidden();
+      await expect(target.locator('[data-language-state="confirmed"]')).toHaveText('riverbank');
+      expect(await call('units.language.get', source)).toEqual(original);
+      const saved = await call<TextLanguageState>('units.language.get', translated);
+      expect(saved.ranges).toMatchObject([
+        { start: 0, end: 9, languageId: river, state: 'confirmed' },
+      ]);
+      await app.close();
+      app = await launch('translation-language-reopen');
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      const reopened = await app.firstWindow();
+      await reopened.getByRole('button', { name: openProject }).click();
+      const reopenedSession = await chosenSessionId(app);
+      expect(await desktopCall(reopened, reopenedSession, 'units.language.get', source)).toEqual(
+        original,
+      );
+      expect(
+        await desktopCall(reopened, reopenedSession, 'units.language.get', translated),
+      ).toEqual(saved);
+    } finally {
+      await app.close();
+      rmSync(project, { recursive: true, force: true });
+    }
+  });
+}

@@ -19,6 +19,10 @@ import { t, type Locale } from '../i18n';
 import { textKey } from './desktopTranscriptionTextKey';
 
 type Cell = { layerId: string; unitId: string; text: string };
+type CellMenuEvent = Pick<
+  MouseEvent<HTMLButtonElement>,
+  'preventDefault' | 'clientX' | 'clientY' | 'target' | 'currentTarget'
+>;
 export type PairedReadingEditInput = {
   draft: ReturnType<typeof useDesktopDraftGuard>;
   openBody: (layerId: string, unitId: string, displayedBody: string) => Promise<boolean>;
@@ -95,7 +99,7 @@ export function DesktopPairedReadingCell(props: {
   metadata?: ReturnType<TranscriptionMetadata['paint']> | undefined;
   disabled?: boolean;
   onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
-  onContextMenu: (event: MouseEvent<HTMLButtonElement>) => void;
+  onContextMenu: (event: CellMenuEvent) => void;
 }) {
   const { cell, editing, locale } = props;
   const key = textKey(cell.layerId, cell.unitId);
@@ -169,6 +173,7 @@ export function DesktopPairedReadingCell(props: {
   const certainty = props.metadata?.selfCertainty;
   const noteCount = props.metadata?.noteCount ?? 0;
   const { onOpenForm, formRanges, languageRanges, onOpenLanguages } = props.metadata ?? {};
+  const canSelectText = !props.disabled && (onOpenForm || onOpenLanguages);
   const languageReview = (
     <TimelineSegmentLanguageReviews
       ranges={languageRanges}
@@ -191,7 +196,7 @@ export function DesktopPairedReadingCell(props: {
         dir="auto"
         className="desktop-paired-reading__cell"
         data-skipped={props.disabled || undefined}
-        data-form-body={onOpenForm && !props.disabled ? '' : undefined}
+        data-form-body={canSelectText ? '' : undefined}
         aria-label={
           emptyTranslation
             ? t(locale, 'app.desktopTranscription.fillPairedTranslation')
@@ -203,14 +208,17 @@ export function DesktopPairedReadingCell(props: {
         aria-keyshortcuts="Shift+F10"
         onContextMenu={(event) => {
           event.preventDefault();
-          props.onContextMenu(event);
+          // The draft guard can defer the menu until React has cleared currentTarget.
+          props.onContextMenu({
+            preventDefault: () => event.preventDefault(),
+            clientX: event.clientX,
+            clientY: event.clientY,
+            target: event.target,
+            currentTarget: event.currentTarget,
+          });
         }}
         onClick={(event) => {
-          if (
-            (onOpenForm || onOpenLanguages) &&
-            readCardFormSelection(event.target, event.currentTarget)
-          )
-            return;
+          if (canSelectText && readCardFormSelection(event.target, event.currentTarget)) return;
           event.currentTarget.focus({ preventScroll: true, focusVisible: false });
           props.onSelect(event);
           if (props.disabled || event.shiftKey || event.metaKey || event.ctrlKey) return;
