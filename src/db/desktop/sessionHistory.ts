@@ -7,6 +7,7 @@ export type HistoryScope = `project/${string}` | `manuscript/${string}`;
 export interface HistoryFrame {
   frameId: string;
   mergeable: boolean;
+  segment?: number;
   scopeIds: HistoryScope[];
   edit: SessionEdit;
   groupId: string | null;
@@ -169,7 +170,20 @@ export function rememberHistoryFrame(
     for (const book of books) book.revision += 1;
     return;
   }
+  // Keep the ordinal at edit time, even after undo removes the segment or changes its order.
+  const unitId =
+    'unitId' in edit.undo
+      ? edit.undo.unitId
+      : edit.kind === 'skip' && edit.undo.units.length === 1
+        ? edit.undo.units[0]?.id
+        : undefined;
+  const position =
+    typeof unitId === 'string'
+      ? (activityDatabase?.prepare('SELECT sort_order FROM units WHERE id = ?').get(unitId) as
+          { sort_order: number } | undefined)
+      : undefined;
   const frame: HistoryFrame = {
+    ...(position ? { segment: position.sort_order + 1 } : {}),
     frameId: randomUUID(),
     mergeable: true,
     scopeIds,

@@ -172,6 +172,17 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
   }
 });
 
+interface HistoryMenuHost {
+  BrowserWindow: { getAllWindows(): unknown[] };
+  Menu: {
+    getApplicationMenu(): {
+      getMenuItemById(
+        id: string,
+      ): { accelerator: string; click(item: unknown, win: unknown, event: unknown): void } | null;
+    } | null;
+  };
+}
+
 test('1d-5 writer IPC jumps both directions and retains history after a message', async () => {
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
   if (!seed) throw new Error('project fixture missing');
@@ -188,6 +199,41 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       .getByRole('button', { name: /^(Open project…|Open folder)$/ })
       .click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    const entry = page.getByRole('button', { name: /^Operation history/ });
+    const panel = page.getByRole('dialog', { name: 'Operation history' });
+    const enabled = ['true', '1'].includes(
+      process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '',
+    );
+    if (enabled) {
+      await entry.click({ timeout: 5000 });
+      await expect(panel.getByRole('combobox')).toContainText('Project');
+      await page.keyboard.press('Escape');
+      await expect(panel).toHaveCount(0);
+      await expect
+        .poll(() => entry.evaluate((el) => el === document.activeElement), { timeout: 3000 })
+        .toBe(true);
+      expect(
+        await app.evaluate((main) => {
+          const { Menu, BrowserWindow } = main as unknown as HistoryMenuHost;
+          const item = Menu.getApplicationMenu()?.getMenuItemById('operation-history');
+          if (!item) return null;
+          item.click(item, BrowserWindow.getAllWindows()[0], {});
+          return item.accelerator;
+        }),
+      ).toBe('CommandOrControl+Alt+Z');
+      await expect(panel).toBeVisible();
+      await page.keyboard.press('Escape');
+    } else {
+      await expect(entry).toHaveCount(0);
+      expect(
+        await app.evaluate(
+          (main) =>
+            !!(main as unknown as HistoryMenuHost).Menu.getApplicationMenu()?.getMenuItemById(
+              'operation-history',
+            ),
+        ),
+      ).toBe(false);
+    }
     const sessionId = await restoreStartupSession(page);
     const call = <T = unknown>(method: string, args: unknown) =>
       desktopCall<T>(page, sessionId, method, args);
@@ -236,6 +282,9 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
     });
     expect(await flags()).toEqual(original.map((value) => !value));
 
+    // Restore the real transcript before testing text visibility in the workspace.
+    expect(await jump({ kind: 'initial' }, 'restore-visible')).toMatchObject({ moved: 2 });
+    expect(await flags()).toEqual(original);
     const assets = await call<AssetSnapshot['asset'][]>('assets.list', {});
     const clip = assets.find((asset) => asset.display_name === 'clip.wav')!;
     const linked = await call<AssetSnapshot>('assets.link', {
@@ -281,6 +330,41 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       asset: { display_name: 'Shared clip' },
     });
     expect(await call('units.get', { id: selected[0]!.id })).toMatchObject({ text: 'Later' });
+    if (enabled) {
+      await entry.click({ timeout: 5000 });
+      await panel
+        .getByRole('button', { name: /Start of available history/ })
+        .click({ timeout: 5000 });
+      await panel.getByRole('button', { name: 'Cancel' }).click({ timeout: 5000 });
+      expect(await project()).toEqual(snapshot);
+      await panel
+        .getByRole('button', { name: /Start of available history/ })
+        .click({ timeout: 5000 });
+      await panel.getByRole('button', { name: /^Undo / }).click({ timeout: 5000 });
+      await panel.getByRole('button', { name: 'View related history' }).click({ timeout: 5000 });
+      await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Clip', exact: true }).click({ timeout: 5000 });
+      await entry.click({ timeout: 5000 });
+      await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
+      const current = panel.locator('[aria-current="step"]');
+      await expect(current).toContainText('Edit text');
+      await current.press('ArrowUp');
+      await page.keyboard.press('Enter');
+      await expect(current).toContainText('Rename material · Shared clip');
+      expect(await call('units.get', { id: selected[0]!.id })).not.toMatchObject({ text: 'Later' });
+      await panel.getByRole('button', { name: /Edit text.*Can redo/ }).click({ timeout: 5000 });
+      await expect(current).toContainText('Edit text');
+      await page.keyboard.press('Escape');
+      await expect(panel).toHaveCount(0);
+      await expect
+        .poll(() => entry.evaluate((el) => el === document.activeElement), { timeout: 3000 })
+        .toBe(true);
+      expect(await call('units.get', { id: selected[0]!.id })).toMatchObject({ text: 'Later' });
+      await expect(
+        page.locator('.timeline-annotation').filter({ hasText: 'Later' }).first(),
+      ).toBeVisible({ timeout: 5000 });
+    }
   } finally {
     await app.close().catch(() => {});
     rmSync(root, { recursive: true, force: true });

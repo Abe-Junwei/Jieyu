@@ -43,9 +43,25 @@ export function readHistorySummary(
     throw new Error('history scope is missing');
   const book = books?.get(scopeId);
   const revisions: Record<string, number> = { [scopeId]: book?.revision ?? 0 };
-  const rows = [...(book?.undo ?? []), ...(book?.redo ?? []).slice().reverse()].map((frame) => {
+  const frames = [...(book?.undo ?? []), ...(book?.redo ?? []).slice().reverse()];
+  const rows = frames.map((frame) => {
     for (const key of frame.scopeIds) revisions[key] = books?.get(key)?.revision ?? 0;
-    return { frameId: frame.frameId, kind: frame.edit.kind, scopeIds: [...frame.scopeIds] };
+    const asset = frame.edit.kind === 'projectAsset' ? frame.edit.undo : null;
+    const before = asset?.before?.asset.display_name,
+      after = asset?.after?.asset.display_name;
+    const segment = frame.segment;
+    return {
+      frameId: frame.frameId,
+      kind: frame.edit.kind,
+      scopeIds: [...frame.scopeIds],
+      ...(segment !== undefined ? { segment } : {}),
+      ...(asset
+        ? {
+            material: after ?? before,
+            renamed: before != null && after != null && before !== after,
+          }
+        : {}),
+    };
   });
   return {
     projectId: project.id,

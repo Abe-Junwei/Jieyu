@@ -160,6 +160,8 @@ const aiToolWriteGateDefaultEnabled =
   featureFlagDeploymentEnvironment === 'dogfood' || featureFlagDeploymentEnvironment === 'staging';
 
 export const featureFlags = {
+  desktopOperationHistoryV1Enabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? false,
   desktopVideoAnnotationEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED) ?? false,
   desktopVideoSyncV1Enabled:

@@ -1,3 +1,5 @@
+import { DesktopHistoryEntry } from './DesktopHistoryEntry';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { replayKeyHint } from '../desktop/playbackKeys';
 import {
   getTranscriptionPlaybackClockSnapshot,
@@ -299,23 +301,53 @@ export function DesktopPlaybackControls({
   compact,
   onToggleCompact,
   actions,
+  prepareHistory,
+  hasMedia,
   sourceControl,
   followSlot,
   noAudio = false,
   videoOnly = false,
   read,
-  desktopCall,
-}: AutoSegmentInput & {
+  host,
+}: Omit<AutoSegmentInput, 'desktopCall'> & {
+  host: DesktopReadHost;
   locale: Locale;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
   compact: boolean;
   onToggleCompact: (() => void) | undefined;
   actions?: ReactNode;
+  prepareHistory: (show: () => void) => void;
+  hasMedia: boolean;
   sourceControl?: ReactNode;
   followSlot?: React.RefCallback<HTMLSpanElement> | undefined;
   noAudio?: boolean;
   videoOnly?: boolean;
 }) {
+  const { desktopCall } = host;
+  const manuscriptId = read.model?.manuscriptId;
+  const historyEntry =
+    featureFlags.desktopOperationHistoryV1Enabled && read.sessionId && manuscriptId ? (
+      <DesktopHistoryEntry
+        key={read.sessionId}
+        host={host}
+        sessionId={read.sessionId}
+        scopeId={`manuscript/${manuscriptId}`}
+        prepare={(show) =>
+          prepareHistory(() => {
+            if (playback.isPlaying) playback.togglePlayback();
+            show();
+          })
+        }
+        refresh={read.refresh}
+      />
+    ) : null;
+  if (!hasMedia)
+    return (featureFlags.desktopTranscriptionUntimedEnabled && manuscriptId) || historyEntry ? (
+      <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
+        {historyEntry}
+        {featureFlags.desktopTranscriptionUntimedEnabled && actions}
+      </div>
+    ) : null;
   const fixedSeek = playback.scopedControls && featureFlags.desktopReplayHotkeysV1Enabled;
   const seekLabel = (action: 'replayBack' | 'seekForward') => {
     const label = t(
@@ -331,6 +363,7 @@ export function DesktopPlaybackControls({
   };
   return (
     <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
+      {historyEntry}
       <IconTipButton
         className="desktop-tx-play"
         disabled={!playback.isReady}

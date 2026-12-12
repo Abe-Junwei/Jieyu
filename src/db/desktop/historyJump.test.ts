@@ -52,6 +52,7 @@ it('projects only committed steps, resolves both directions and rejects abandone
       call('units.updateText', { unitId, text, operationId });
     edit('private revision', 'secret-operation');
     const full = read();
+    expect(full.rows.at(-1)).toMatchObject({ kind: 'text', segment: 1 });
     expect(JSON.stringify(full)).not.toMatch(
       /private|secret-operation|operationIds|groupId|\.sqlite/,
     );

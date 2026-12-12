@@ -31,7 +31,7 @@ source_of_truth: desktop-operation-history-spec
 - 旧转写入口在撤销／重做冲突回滚后取得原帧、会话代次与所有关联范围修订，显式放弃走 history.drop。editReceipts、desktopTranscriptionEdgeActions、DesktopTranscriptionWorkspacePage.selection 共 61 项通过。新编辑插入和撤销新编辑回到同一帧后，原提示均无法放弃，核对数据库回读。
 - Electron 两条历史用例断言通过，#771 仍复现。首页临时探针初次漏处理保存确认超时，修正后独立运行通过。开启 dashboard v1，以合成项目走查继续编辑、放弃、改名保存、撤销时注入一次 IPC 拒绝、重做及进入转写，观察 1280×820 与 960×680。探针已移除，未运行新增面板。
 - projectMetadata.test.ts 37 项通过，含双向第二步共享受阻的全量回滚，以及单独重做安全一步后核对甲乙稿标题。扩展 `npm run test:e2e:desktop-project -- --grep "1d-5 writer IPC"` 通过，真实 IPC 收到阻断稿件、共享帧、零安全步与空目标，重读项目历史、资料名称和后改正文均保留。
-- Pixso 294:1 候选及恢复条件见[设计](./design.md)，尚未采用。
+- Pixso 294:1 已按用户确认改用图标入口并采用，见[设计](./design.md)。
 
 ## P0 进入条件与既有缺口
 
@@ -60,7 +60,12 @@ source_of_truth: desktop-operation-history-spec
 - [ ] 验证丢回复查证、同号同载荷、换目标冲突、查证不可达及迟到响应。独立 drop 拒绝过期提示与中间帧。经真实 IPC 核实阻断定位信息可达。
 - [ ] 运行基线 Vitest 及 `npx vitest run src/db/desktop/{historyJump,projectAssetPurge,projectSession}.test.ts electron/mediaSourceDuration.test.ts`，扩展随机拆合回放，测量长历史列表、深跳及回执大小，记录机器、规模、摘要和回执大小、主进程耗时。优先检查整会话复制和重复扫描，保留单次提交语义。
 
-## P3 入口和反馈（P2 与精稿采用后）
+## P3 入口和反馈（精稿已采用，分项验证中）
+
+- 2026-12-12 在 f60e61584 上接入默认关闭的 `VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED`。首页标题旁、转写工具栏首位与编辑菜单共用面板。暂不在已发布教程中宣称默认可用。原窗口最小化和撤销／重做菜单行为保留。
+- 产品首页使用 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1`。开关 true 和 false 分别运行 `npm run test:e2e:desktop-project -- --grep "1d-5 writer IPC|1d-1 input history grouping"`，两项均通过。1d-1 仍记录 #771。开启时验证菜单注册、菜单回调、图标、Esc 焦点、确认取消、关联文稿定位、方向键和 Enter、正文撤销和重做、SQLite 与时间轴读回。未模拟实际系统组合键。
+- 另用临时中文探针在 960×680 深色运行相同流程并核对截图，英文亮色对照通过。已移除探针，保留英文开关回归。段号按记步时顺序记录，撤回创建之后重做仍保留原号。DesktopOperationHistoryPanel.test.tsx 验证安全前缀只交相关修订、查证原请求及刷新失败只读重试。
+- P3 首轮 check:changed 16 文件 201 项通过，类型、架构、CSS、pre-commit 与完整评估 26 项通过。D10 不销账，继续核实长历史、真实输入法、在途保存、撤销创建后视图、媒体及完整关项目重开。
 
 - [ ] 接默认关闭的 UI 开关、原生编辑菜单和两页入口，验证可用性、窗口焦点、菜单监听清理及快捷键互斥。保留输入控件原生编辑。
 - [ ] 分开接 useDesktopHistorySummary 和 useDesktopHistoryJump，逐个检查复杂度。接模态面板、本次可回退的起点、历史中断、跳到阻断前、范围切换、动作与对象标签、跨范围确认、键盘和焦点。实现空、加载、执行中、阻断、显式放弃、结果未知及刷新失败恢复。

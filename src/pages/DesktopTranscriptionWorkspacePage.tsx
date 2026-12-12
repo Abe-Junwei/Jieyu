@@ -466,24 +466,22 @@ function DesktopTranscriptionWorkspace() {
         <div className="desktop-tx-workspace__main">
           {untimed.notice}
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
-          {hasMedia ? (
-            <DesktopPlaybackControls
-              read={read}
-              desktopCall={host?.desktopCall}
-              locale={locale}
-              playback={playback}
-              compact={layerView.compact}
-              onToggleCompact={paired ? undefined : layerView.toggleCompact}
-              sourceControl={playback.videoSourceControl(recordingAttach.sourceControl)}
-              actions={untimed.controls}
-              videoOnly={videoOnly}
-              followSlot={paired ? setFollowHost : undefined}
-            />
-          ) : featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
-            <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
-              {untimed.controls}
-            </div>
-          ) : null}
+          <DesktopPlaybackControls
+            read={read}
+            host={host}
+            hasMedia={hasMedia}
+            prepareHistory={(show) => {
+              if (!untimed.busy && !oralGate.current.holding) filter.leaveRef.current(show);
+            }}
+            locale={locale}
+            playback={playback}
+            compact={layerView.compact}
+            onToggleCompact={paired ? undefined : layerView.toggleCompact}
+            sourceControl={playback.videoSourceControl(recordingAttach.sourceControl)}
+            actions={untimed.controls}
+            videoOnly={videoOnly}
+            followSlot={paired ? setFollowHost : undefined}
+          />
           <DesktopSourceAlignmentSlot
             locale={locale}
             sourceAlign={sourceAlign}

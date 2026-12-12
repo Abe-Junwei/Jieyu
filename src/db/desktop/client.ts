@@ -400,6 +400,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'history.state', { scopeId }),
     jumpHistory: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>
       receipted(sessionId, 'history.jump', { ...request }, operationId),
+    inspectHistoryJump: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: 'historyJump',
+        payload: { ...request },
+        operationId,
+      }),
     dropHistory: (sessionId: string, request: HistoryDropRequest) =>
       once(sessionId, 'history.drop', request),
     undoHistory: (sessionId: string, request: HistoryRequest, operationId?: string) =>

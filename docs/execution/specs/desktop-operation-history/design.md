@@ -76,9 +76,9 @@ source_of_truth: desktop-operation-history-spec
 
 | 类别 | 文件（相对仓库根） | 职责 |
 | --- | --- | --- |
-| derived | `src/db/desktop/historyCommands.ts`、拟新增同目录 `historyJump.ts` | 摘要、路径与作用域校验、逐步执行。复用 sessionHistory 和 sessionEdit |
+| derived | `src/db/desktop/historyCommands.ts`、同目录 `historyJump.ts` | 摘要、路径与作用域校验、逐步执行。复用 sessionHistory 和 sessionEdit |
 | actions | `src/db/desktop/{operationContract,desktopCall,editReceipts,client}.ts` | 严格入参、检查种类双向映射、校验全路径文件、一次回执及查证 |
-| routing | `electron/{main,preload}.ts`、`src/desktop/projectReadHost.ts`、`src/DesktopApp.tsx` | 原生编辑菜单发送打开意图到当前窗口，限定有效项目和页面，保留原生编辑动作，卸载清监听 |
+| routing | `electron/{main,preload}.ts`、`src/desktop/projectReadHost.ts`、`src/pages/DesktopHistoryEntry.tsx` | 原生编辑菜单发送打开意图到当前窗口，限定有效项目和页面，保留原生编辑动作，卸载清监听 |
 | routing | `src/pages/{DesktopDashboardPage,DesktopTranscriptionWorkspaceControls,DesktopTranscriptionWorkspacePage,DesktopTranscriptionLane}.tsx` | 页面入口与当前范围、已有离开流程、编辑槽释放和重读回调。页面只接线 |
 | state / derived / effect | 在 `src/pages/` 新增 `useDesktopHistorySummary.ts` | 范围、版本、取数、丢弃迟到响应、刷新与失败保留。预计 ≤150 行、≤6 个计数 hooks |
 | actions / routing | 同目录新增 `useDesktopHistoryJump.ts` | 确认、写锁、请求身份、jump／drop 和查证。提交后通知失效并调用摘要刷新。预计 ≤200 行、≤8 个计数 hooks |
@@ -87,18 +87,14 @@ source_of_truth: desktop-operation-history-spec
 - 先走转写已有 oral.leave、draft.leave 和编辑槽释放，等待时间草稿及排队保存完成。取消留在原位。面板取数后才允许选目标，跳回在途禁用重入及重复快捷键。确认前可取消，已提交的请求不能靠关闭面板撤回。
 - 成功发一次 `history.moved`，复用 `desktopQueryKeys.ts` 的会话失效，并重读当前稿件、媒体、选区、层及摘要。当前稿被撤销创建时返回可用项目视图，面板仍可重做。检查旧播放器、缓存和未完成编辑回调。刷新失败保留带版本的旧视图，只重读。
 - 传输失败复用 client.receipted，已提交采用原结果，确认未提交才同号重试一次。仍未知时保留原请求供继续查证，阻止重复写入。切范围或会话后忽略迟到显示结果，原会话已提交的更新仍需使相关缓存失效。
-- 入口拟用 `src/ai/config/featureFlags.ts` 中的 `desktopOperationHistoryV1Enabled`，默认关闭。关闭时隐藏新增入口，原快捷键、共享历史和数据保护继续生效。无新增格式决策，若需持久撤销另立 ADR。
+- 入口使用 `src/ai/config/featureFlags.ts` 中的 `desktopOperationHistoryV1Enabled`，默认关闭。关闭时隐藏新增入口，原快捷键、共享历史和数据保护继续生效。无新增格式决策，若需持久撤销另立 ADR。
 
 ## UI 精稿对照
 
-不适用：当前实施范围为 P0–P2 的写者会话、事务和 IPC，不新增界面。P3 仍须核对现有入口、确认并采用精稿后，按下节记录更新此处，再接入界面。
-
-## P3 精稿准备（未采用）
-
-- 设计状态：延期，v1 采用模态面板，交互已确认，见[需求](./requirements.md)，成稿尚未采用。
-- 设计依据：[设计正文](../../../../design/jieyu-paper/DESIGN.md) §5 桌面外壳、§6 键盘、§7 转写主工作区、§10.1 稿件生命周期。候选为首页与转写共用 ModalPanel，工具栏前段与编辑菜单同入口。
-- 运行证据：见[任务记录](./tasks.md)。已有项目详情取消、保存、撤销、重做和转写工作区均用合成项目走查。新增菜单项、面板、草稿失败后的恢复与焦点返回尚未运行验证。
+- 设计状态：现行
+- 设计依据：[设计正文](../../../../design/jieyu-paper/DESIGN.md) §5 桌面外壳、§6 键盘、§7 转写主工作区、§10.1 稿件生命周期。采用首页与转写共用 ModalPanel，工具栏前段与编辑菜单同入口。
+- 运行证据：基线 f60e61584，入口走查见[任务记录](./tasks.md)。已有项目详情取消、保存、撤销、重做和转写工作区均用合成项目走查。本轮 Electron 已验证双入口、原生菜单回调、跨范围取消与阻断、单稿两向跳回和焦点返回。物理组合键、真实输入法和故障恢复另验。
 - 变更与授权：2026-12-12 用户确认双入口、普通跳回直接执行、跨范围先确认和备注宿主局部中断。Pixso 294:1 新增入口说明 294:475、普通 294:2、窄窗深色 294:50、跨范围确认 294:100、阻断 294:150／294:200、放弃 294:248、加载／空／中断 294:305／294:327／294:350、执行中／未知／刷新失败 294:373／294:423／294:449。
-- 组件与变量：复用按钮 11:29133、11:29159、11:29185、11:29211，关闭按钮 11:29453，选择器 11:29554。绑定 4:3 亮暗色集的 --surface、--border、--context、--context-pane-selected、--warn-text，弹窗阴影 11:10／11:16。
+- 组件与变量：两页均采用 294:487 回转时钟和 11:29453 图标按钮，复用按钮 11:29133、11:29159、11:29185、11:29211，关闭按钮 11:29453，选择器 11:29554。绑定 4:3 亮暗色集的 --surface、--border、--context、--context-pane-selected、--warn-text，弹窗阴影 11:10／11:16。
 - 清退与引用：独立新页，无同范围现行稿被替代。已登记 design-registry.json，保留原工具栏与菜单其他操作。
-- 结案：延期至用户确认入口位置和列表下方的确认与恢复布局。实现后单独验收中英、亮暗、焦点、错误与恢复。
+- 结案：用户已确认，294:475 旧文字按钮已原位换成图标，编辑菜单在重做之后，快捷键 ⌥⌘Z / Ctrl+Alt+Z。实现后单独验收中英、亮暗、焦点、错误与恢复。

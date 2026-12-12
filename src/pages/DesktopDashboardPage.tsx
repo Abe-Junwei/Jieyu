@@ -1,5 +1,6 @@
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
+import { DesktopHistoryEntry } from './DesktopHistoryEntry';
 import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -68,6 +69,14 @@ export function DesktopDashboardPage({
       aria-busy={switching || model.overview.isFetching}
     >
       <DesktopPageHeader className="dashboard-header" title={title}>
+          {featureFlags.desktopOperationHistoryV1Enabled && data && !switching && (
+            <DesktopHistoryEntry
+              key={sessionId}
+              host={host}
+              sessionId={sessionId}
+              scopeId={`project/${data.project.id}`}
+            />
+          )}
         {data && (
           <>
             <dl className="dashboard-language-summary">

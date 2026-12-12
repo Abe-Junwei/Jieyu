@@ -17,7 +17,7 @@
     },
     {
       "scope": "workspace/operation-history",
-      "status": "deferred",
+      "status": "current",
       "nodeIds": [
         "294:475",
         "294:2",
@@ -31,11 +31,10 @@
         "294:350",
         "294:373",
         "294:423",
-        "294:449"
+        "294:449",
+        "294:487"
       ],
-      "basis": "desktop-operation-history/design.md P3，Pixso 294:1，交互已确认。",
-      "question": "是否采用入口位置、历史列表及列表下方的确认与恢复布局？",
-      "resumeWhen": "用户确认成稿后更新现行依据，再接入面板。"
+      "basis": "desktop-operation-history/design.md，2026-12-12 用户确认图标双入口、编辑菜单、快捷键和模态面板。"
     },
     {
       "scope": "shell/toggle",
