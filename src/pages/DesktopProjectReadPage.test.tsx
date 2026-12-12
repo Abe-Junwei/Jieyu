@@ -70,6 +70,12 @@ function renderPage() {
   );
 }
 
+async function editableText() {
+  const input = screen.getByRole('textbox', { name: 'Text' });
+  await waitFor(() => expect(input).toBeEnabled());
+  return input;
+}
+
 function LeaveProbe() {
   const navigate = useNavigate();
   return (
@@ -160,6 +166,16 @@ describe('DesktopProjectReadPage', () => {
             },
           ]);
         }
+        if (method === 'units.prepareTextEdit') {
+          return Promise.resolve({
+            baseTextId: 'text-1',
+            baseBody: '句子',
+            baseFormRevision: 1,
+            baseLayerLanguageBasis: 'fixture',
+            baseRole: 'transcription',
+            basisNeedsReview: false,
+          });
+        }
         if (method === 'units.updateText') return Promise.resolve({});
         if (
           method === 'units.readTextDraft' ||
@@ -211,10 +227,12 @@ describe('DesktopProjectReadPage', () => {
     expect(audio.getAttribute('src')).toBe('jieyu-media://local/token');
     fireEvent.click(unit);
     expect(audio.currentTime).toBe(0.4);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Text' }), { target: { value: '改过' } });
+    fireEvent.change(await editableText(), { target: { value: '改过' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save text' }));
     expect(calls.filter((call) => call === 'choose')).toEqual(['choose']);
-    expect(calls.filter((call) => call === 'units.updateText')).toEqual(['units.updateText']);
+    await waitFor(() =>
+      expect(calls.filter((call) => call === 'units.updateText')).toEqual(['units.updateText']),
+    );
   });
 
   it('undoes one text edit from the page and reads it back after reopen', async () => {
@@ -245,7 +263,7 @@ describe('DesktopProjectReadPage', () => {
     }) as { id: string };
     mount(session.sessionId);
     fireEvent.click(await screen.findByRole('button', { name: /原句/ }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Text' }), { target: { value: '改过' } });
+    fireEvent.change(await editableText(), { target: { value: '改过' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save text' }));
     expect(await screen.findByRole('button', { name: /改过/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -293,7 +311,7 @@ describe('DesktopProjectReadPage', () => {
       mountWith(host);
       fireEvent.click(await screen.findByRole('button', { name: '0.0–1.0 原句' }));
       const listsBefore = calls.filter((call) => call === 'units.list').length;
-      fireEvent.change(screen.getByRole('textbox', { name: 'Text' }), {
+      fireEvent.change(await editableText(), {
         target: { value: '改过' },
       });
       fireEvent.click(screen.getByRole('button', { name: 'Save text' }));
@@ -321,13 +339,14 @@ describe('DesktopProjectReadPage', () => {
       const unit = seedReadUnit(session.sessionId, 0, 1, '原句');
       mount(session.sessionId);
       fireEvent.click(await screen.findByRole('button', { name: '0.0–1.0 原句' }));
-      fireEvent.change(screen.getByRole('textbox', { name: 'Text' }), { target: { value: '' } });
+      fireEvent.change(await editableText(), { target: { value: '' } });
       await waitFor(() => {
         expect(
           readUnitTextDraft(requireDesktopSession(session.sessionId).db, unit.id),
         ).toMatchObject({ rawInput: '', baseBody: '原句' });
       });
       cleanup();
+      reopenDesktopSession(session.sessionId);
       mount(session.sessionId);
       fireEvent.click(await screen.findByRole('button', { name: '0.0–1.0 原句' }));
       await waitFor(() => expect(textValue('Text')).toBe(''));
@@ -346,7 +365,7 @@ describe('DesktopProjectReadPage', () => {
       mountWith(host);
       fireEvent.click(await screen.findByRole('button', { name: '0.0–1.0 原句' }));
       failText(true);
-      fireEvent.change(screen.getByRole('textbox', { name: 'Text' }), {
+      fireEvent.change(await editableText(), {
         target: { value: '草稿' },
       });
       fireEvent.click(screen.getByRole('button', { name: 'Save text' }));
@@ -385,14 +404,14 @@ describe('DesktopProjectReadPage', () => {
       const { host, failText } = countingHost(session.sessionId);
       mountWith(host);
       fireEvent.click(await screen.findByRole('button', { name: '0.0–1.0 左' }));
-      fireEvent.change(screen.getByRole('textbox', { name: 'Text' }), {
+      fireEvent.change(await editableText(), {
         target: { value: '左改' },
       });
       fireEvent.click(screen.getByRole('button', { name: '1.0–2.0 右' }));
       expect(await screen.findByRole('button', { name: '0.0–1.0 左改' })).toBeTruthy();
       await waitFor(() => expect(textValue('Text')).toBe('右'));
       failText(true);
-      fireEvent.change(screen.getByRole('textbox', { name: 'Text' }), {
+      fireEvent.change(await editableText(), {
         target: { value: '右改' },
       });
       fireEvent.click(screen.getByRole('button', { name: '0.0–1.0 左改' }));
@@ -415,7 +434,7 @@ describe('DesktopProjectReadPage', () => {
       const { host, calls } = countingHost(session.sessionId);
       mountWith(host);
       fireEvent.click(await screen.findByRole('button', { name: '0.0–1.0 原句' }));
-      const input = screen.getByRole('textbox', { name: 'Text' });
+      const input = await editableText();
       fireEvent.compositionStart(input);
       fireEvent.change(input, { target: { value: 'ni' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save text' }));
