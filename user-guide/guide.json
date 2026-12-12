@@ -193,7 +193,9 @@
         "transcription-layer-orthography",
         "transcription-layer-hosts",
         "transcription-layer-drag",
-        "transcription-lanes"
+        "transcription-lanes",
+        "text-languages",
+        "text-languages-edit-basis"
       ],
       "dictKeys": [
         "app.desktopTranscription.clearLayerText",
@@ -240,7 +242,22 @@
         "app.desktopTranscription.checkRecordSave",
         "app.desktopTranscription.recordSaveUnknown",
         "app.metadata.varietyInUse",
-        "app.center.editProject"
+        "app.center.editProject",
+        "app.desktopTranscription.languageMark",
+        "app.desktopTranscription.languageMembers",
+        "app.desktopTranscription.languageAdd",
+        "app.desktopTranscription.languageLocateUse",
+        "app.desktopTranscription.languageInUse",
+        "app.desktopTranscription.languageReview",
+        "app.desktopTranscription.languageReviewHint",
+        "app.desktopTranscription.languageDetails",
+        "app.desktopTranscription.languageUseDefault",
+        "app.desktopTranscription.languageReadOnly",
+        "app.desktopTranscription.languageStale",
+        "app.desktopTranscription.recheckSelection",
+        "app.desktopTranscription.displayedTextChanged",
+        "app.desktopTranscription.prepareTextFailed",
+        "app.desktopTranscription.recordSaveUnknown"
       ]
     },
     {
@@ -524,7 +541,19 @@
         "app.center.recycleEmptyHint",
         "app.assets.life.reminder",
         "app.assets.acknowledgeReminder",
-        "app.assets.retainUntil"
+        "app.assets.retainUntil",
+        "app.assets.importTitle",
+        "app.assets.info",
+        "app.assets.reuse",
+        "app.assets.newRecord",
+        "app.assets.sharingAllowed",
+        "app.assets.qualification.ready",
+        "app.assets.qualification.readyVideoOnly",
+        "app.assets.createManuscript",
+        "transcription.video.frameGroup",
+        "transcription.video.proxyConfirm",
+        "transcription.video.exchange",
+        "transcription.video.exchangeOpen"
       ]
     }
   ],
@@ -965,9 +994,16 @@
       "sourcePaths": [
         "src/pages/DesktopProjectAssets.tsx",
         "src/pages/DesktopAssetForm.tsx",
+        "src/pages/DesktopAssetCollection.tsx",
+        "src/pages/desktopAssetDisplay.ts",
         "src/pages/DesktopAssetReconnect.tsx",
         "src/pages/DesktopAssetLifecycleDialog.tsx",
+        "src/pages/DesktopRecentProjectsPage.tsx",
+        "src/pages/DesktopVideoWorkspace.tsx",
+        "src/pages/useDesktopVideoProxy.ts",
+        "src/ai/config/featureFlags.ts",
         "src/db/desktop/projectAssetImport.ts",
+        "src/db/desktop/projectExchange.ts",
         "src/db/desktop/projectAssetLifecycle.ts",
         "src/db/desktop/projectAssetPurge.ts"
       ]
@@ -1007,6 +1043,30 @@
         "src/pages/DesktopManuscriptAttachmentPicker.tsx",
         "src/pages/useDesktopManuscriptAttachmentsController.ts",
         "src/db/desktop/projectAssetContent.ts"
+      ]
+    },
+    {
+      "id": "text-languages",
+      "testFile": "tests/e2e-desktop/text-languages.spec.ts",
+      "testTitle": "text languages ${locale}",
+      "sourcePaths": [
+        "src/ai/config/featureFlags.ts",
+        "src/pages/useDesktopTextLanguages.tsx",
+        "src/pages/DesktopTextLanguageDialog.tsx",
+        "src/pages/DesktopLayerLanguageMembers.tsx",
+        "src/pages/DesktopLayerMetadataDialog.tsx",
+        "src/components/TimelineSegmentLanguages.tsx"
+      ]
+    },
+    {
+      "id": "text-languages-edit-basis",
+      "testFile": "tests/e2e-desktop/text-languages.spec.ts",
+      "testTitle": "text languages edit preparation retries from both views and preserves the newer body on reopen",
+      "sourcePaths": [
+        "src/pages/useDesktopWorkspaceTextDraft.ts",
+        "src/pages/desktopTranscriptionTextKey.ts",
+        "src/pages/DesktopTranscriptionLane.tsx",
+        "src/pages/DesktopPairedReadingCell.tsx"
       ]
     }
   ],
