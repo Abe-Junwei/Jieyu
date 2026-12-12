@@ -209,6 +209,27 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await review.click();
       const dialog = page.getByRole('dialog', { name: /^(Review text languages|语言待复核)$/ });
       await expect(dialog).toBeVisible();
+      const evidence = dialog.locator('.desktop-tx-language-evidence');
+      const language = dialog.getByRole('combobox', { name: /^(Set language|设置语言)$/ });
+      const useDefault = dialog.getByRole('button', { name: /^(Use layer default|使用层默认)$/ });
+      await expect(evidence).toBeVisible();
+      await expect(evidence.locator('bdi').first()).not.toBeEmpty();
+      await expect(evidence.locator('strong').first()).not.toBeEmpty();
+      if (locale === 'en-US') {
+        await page.setViewportSize({ width: 486, height: 790 });
+        await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      }
+      expect((await evidence.boundingBox())!.y).toBeLessThan((await language.boundingBox())!.y);
+      const footer = await useDefault.locator('..').boundingBox();
+      const defaultBox = await useDefault.boundingBox();
+      const saveBox = await dialog.getByRole('button', { name: /^(Save|保存)$/ }).boundingBox();
+      expect(defaultBox!.x - footer!.x).toBeLessThanOrEqual(24);
+      expect(saveBox!.x - (defaultBox!.x + defaultBox!.width)).toBeGreaterThan(24);
+      await dialog.screenshot({ path: test.info().outputPath('language-review.png') });
+      if (locale === 'en-US') {
+        await page.setViewportSize({ width: 950, height: 680 });
+        await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      }
       if (!enabled) {
         const selection = dialog.getByRole('textbox');
         await selectCharacter(selection, 0);

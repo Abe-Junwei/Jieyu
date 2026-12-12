@@ -1238,6 +1238,7 @@ export const enUSDictionary = {
   'app.desktopTranscription.languageDetails': 'Language marking details',
   'app.desktopTranscription.languageSelection': 'Selected text',
   'app.desktopTranscription.languageChoice': 'Language',
+  'app.desktopTranscription.languageSet': 'Set language',
   'app.desktopTranscription.languageUseDefault': 'Use layer default',
   'app.desktopTranscription.languageClear': 'Clear marking',
   'app.desktopTranscription.languageMembers': 'Layer languages and orthographies',
@@ -1245,10 +1246,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.languageRemove': 'Remove',
   'app.desktopTranscription.languageInUse':
     'This language is still used by text markings or review evidence.',
-  'app.desktopTranscription.languageReviewHint':
-    'Select the text to resolve. Other unresolved parts remain pending.',
-  'app.desktopTranscription.languageOldEvidence': 'Language evidence before editing',
-  'app.desktopTranscription.languageImplicit': 'Layer default',
+  'app.desktopTranscription.languageReviewHint': 'Only the selected text will be reviewed.',
+  'app.desktopTranscription.languageOriginalForm': 'Original form',
   'app.desktopTranscription.displayedTextChanged':
     'The text has changed. Check the refreshed text before editing.',
   'app.desktopTranscription.prepareTextFailed':

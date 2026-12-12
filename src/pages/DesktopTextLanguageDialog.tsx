@@ -63,6 +63,25 @@ export function DesktopTextLanguageDialog(props: {
   const name = (id: string) => props.members.find((m) => m.id === id)?.name ?? id;
   const label = (key: DictKey) => t(locale, key);
   const intersect = state.ranges.filter((r) => r.start < selection.end && r.end > selection.start);
+  const choiceLabel = label(
+    props.review
+      ? 'app.desktopTranscription.languageSet'
+      : 'app.desktopTranscription.languageChoice',
+  );
+  const evidence = intersect.flatMap((r) => r.evidence);
+  const originalForms = evidence.length > 0 && (
+    <ul className="desktop-tx-language-evidence">
+      {evidence.map((e) => (
+        <li key={e.id}>
+          <small>{label('app.desktopTranscription.languageOriginalForm')}</small>{' '}
+          <bdi>{e.sourceBody.slice(e.sourceStartUtf16, e.sourceEndUtf16)}</bdi>
+          {' · '}
+          <small>{label('app.desktopTranscription.languageChoice')}</small>{' '}
+          <strong>{name(e.languageId)}</strong>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <ModalPanel
       isOpen
@@ -77,10 +96,12 @@ export function DesktopTextLanguageDialog(props: {
       closeDisabled={props.busy}
       className="desktop-tx-orthography-dialog"
       bodyClassName="desktop-tx-orthography-form desktop-tx-record-form desktop-tx-language-form"
+      {...(props.review && { footerClassName: 'desktop-tx-language-footer' })}
       footer={
         <>
           {!props.readOnly ? (
             <PanelButton
+              className={props.review ? 'desktop-tx-language-default-action' : undefined}
               disabled={disabled || invalid}
               onClick={() => props.onSubmit(selection.start, selection.end, null)}
             >
@@ -116,42 +137,45 @@ export function DesktopTextLanguageDialog(props: {
       }
     >
       {props.review ? <p>{label('app.desktopTranscription.languageReviewHint')}</p> : null}
-      <label>
-        {label('app.desktopTranscription.languageSelection')}
-        {props.review ? (
-          <textarea
-            value={state.basis.baseBody}
-            readOnly
-            rows={4}
-            dir="auto"
-            ref={editor}
-            onSelect={(e) => {
-              if (!disabled)
-                setSelection({
-                  start: e.currentTarget.selectionStart,
-                  end: e.currentTarget.selectionEnd,
-                });
-            }}
-          />
-        ) : (
-          <input
-            autoFocus
-            readOnly
-            aria-label={label('app.desktopTranscription.languageSelection')}
-            value={state.basis.baseBody.slice(selection.start, selection.end)}
-          />
-        )}
-      </label>
+      <div className="desktop-tx-language-selection">
+        <label>
+          {label('app.desktopTranscription.languageSelection')}
+          {props.review ? (
+            <textarea
+              value={state.basis.baseBody}
+              readOnly
+              rows={2}
+              dir="auto"
+              ref={editor}
+              onSelect={(e) => {
+                if (!disabled)
+                  setSelection({
+                    start: e.currentTarget.selectionStart,
+                    end: e.currentTarget.selectionEnd,
+                  });
+              }}
+            />
+          ) : (
+            <input
+              autoFocus
+              readOnly
+              aria-label={label('app.desktopTranscription.languageSelection')}
+              value={state.basis.baseBody.slice(selection.start, selection.end)}
+            />
+          )}
+        </label>
+        {props.review ? originalForms : null}
+      </div>
       {props.readOnly ? (
         <p>
           {name(language)} · {props.members.find((m) => m.id === language)?.orthography}
         </p>
       ) : (
-        <label>
-          {label('app.desktopTranscription.languageChoice')}
+        <label className="desktop-tx-language-choice">
+          {choiceLabel}
           <select
             className="desktop-tx-layer-properties-select"
-            aria-label={label('app.desktopTranscription.languageChoice')}
+            aria-label={choiceLabel}
             value={language}
             disabled={disabled}
             onChange={(e) => setLanguage(e.target.value)}
@@ -159,36 +183,35 @@ export function DesktopTextLanguageDialog(props: {
             {props.members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
+                {m.id === state.defaultId
+                  ? ` · ${label('app.desktopTranscription.layerDefaultLanguage')}`
+                  : ''}
               </option>
             ))}
           </select>
         </label>
       )}
-      <p>
-        {label('app.desktopTranscription.layerDefaultLanguage')} · {name(state.defaultId)}
-      </p>
       {props.readOnly ? (
-        <p>{label('app.desktopTranscription.languageReadOnly')}</p>
-      ) : (
-        <p>{label('app.desktopTranscription.languageOverwrite')}</p>
-      )}
-      {intersect.map((r) => (
-        <div key={r.id}>
+        <>
           <p>
-            {state.basis.baseBody.slice(r.start, r.end)} ·{' '}
-            {r.languageId ? name(r.languageId) : label('app.desktopTranscription.languageReview')}
+            {label('app.desktopTranscription.layerDefaultLanguage')} · {name(state.defaultId)}
           </p>
-          {r.evidence.length ? (
-            <p>{label('app.desktopTranscription.languageOldEvidence')}</p>
-          ) : null}
-          {r.evidence.map((e) => (
-            <p key={e.id}>
-              {e.sourceBody.slice(e.sourceStartUtf16, e.sourceEndUtf16)} · {name(e.languageId)}
-              {e.wasExplicit ? '' : ` · ${label('app.desktopTranscription.languageImplicit')}`}
+          <p>{label('app.desktopTranscription.languageReadOnly')}</p>
+        </>
+      ) : !props.review && intersect.length > 0 ? (
+        <p>{label('app.desktopTranscription.languageOverwrite')}</p>
+      ) : null}
+      {!props.review ? (
+        <>
+          {intersect.map((r) => (
+            <p key={r.id}>
+              {state.basis.baseBody.slice(r.start, r.end)} ·{' '}
+              {r.languageId ? name(r.languageId) : label('app.desktopTranscription.languageReview')}
             </p>
           ))}
-        </div>
-      ))}
+          {originalForms}
+        </>
+      ) : null}
       {props.unknown ? (
         <p role="status">{label('app.desktopTranscription.recordSaveUnknown')}</p>
       ) : null}

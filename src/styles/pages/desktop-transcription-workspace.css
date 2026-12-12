@@ -5521,9 +5521,75 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   min-width: 0;
 }
 
-.desktop-tx-language-form > p,
-.desktop-tx-language-form > div > p {
+.desktop-tx-language-form > p {
   margin: 0;
+}
+
+.desktop-tx-language-selection {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.desktop-tx-language-selection:has(textarea) > label,
+.desktop-tx-language-choice {
+  font-weight: 600;
+}
+
+.desktop-tx-language-selection textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 68px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+  font: inherit;
+  font-family: var(--font-transcription);
+  font-weight: 400;
+  resize: vertical;
+}
+
+.desktop-tx-language-selection textarea:focus {
+  outline: 2px solid var(--focus-ring-soft);
+  border-color: var(--focus-color);
+}
+
+.desktop-tx-language-selection textarea::selection {
+  background: var(--tx-selection-member-bg);
+}
+
+.desktop-tx-language-choice > select {
+  font-weight: 400;
+}
+
+.desktop-tx-language-evidence {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.desktop-tx-language-evidence small {
+  color: var(--text-tertiary);
+  margin-inline-end: var(--space-1);
+}
+
+.desktop-tx-language-evidence bdi {
+  color: var(--text-primary);
+  font-family: var(--font-transcription);
+  font-size: 16px;
+}
+
+.desktop-tx-language-footer {
+  flex-wrap: wrap;
+}
+
+.desktop-tx-language-default-action {
+  margin-inline-end: auto;
 }
 
 .desktop-tx-language-use {
