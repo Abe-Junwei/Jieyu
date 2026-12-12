@@ -813,7 +813,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await toggle.focus();
       await expect(toggle).toBeFocused();
       const left = await object
-        .locator('.creation-label')
+        .locator(':scope > .dialog-field-label')
         .evaluate((node) => node.getBoundingClientRect().left);
       expect(firstBounds.x).toBeCloseTo(left);
       expect((await toggle.boundingBox())!.x).toBeGreaterThan(left);

@@ -197,7 +197,7 @@ export function DesktopCreationLanguageField({
       aria-label={label}
     >
       <label
-        className="creation-label dialog-field-label"
+        className="dialog-field-label"
         htmlFor={addLabel ? (candidates.length > 0 ? `${id}-add` : undefined) : `${id}-input`}
       >
         {label}

@@ -900,7 +900,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                 <div className="voice-agent-disclosure-panel voice-agent-settings-panel">
                   <div className="voice-agent-settings-grid">
                     <label className="voice-agent-field">
-                      <span className="voice-agent-field-label dialog-field-label">
+                      <span className="dialog-field-label">
                         {t(locale, 'transcription.voiceWidget.settings.recognitionLanguage')}
                       </span>
                       <select
@@ -929,7 +929,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                     </label>
 
                     <label className="voice-agent-field">
-                      <span className="voice-agent-field-label dialog-field-label">
+                      <span className="dialog-field-label">
                         {t(locale, 'transcription.voiceWidget.settings.engine')}
                       </span>
                       <select
@@ -1059,7 +1059,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
 
                   <div className="voice-agent-provider-overview">
                     <div className="voice-agent-provider-overview-header">
-                      <span className="voice-agent-field-label dialog-field-label">
+                      <span className="dialog-field-label">
                         {t(locale, 'transcription.voiceWidget.settings.providerHealth')}
                       </span>
                       <button
@@ -1305,7 +1305,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                   {engine !== 'web-speech' && (
                     <div className="voice-agent-enhancement-config">
                       <label className="voice-agent-field">
-                        <span className="voice-agent-field-label dialog-field-label">
+                        <span className="dialog-field-label">
                           {t(locale, 'transcription.voiceWidget.settings.enhancement')}
                         </span>
                         <select
@@ -1334,7 +1334,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                           {selectedEnhancementDefinition && (
                             <div className="voice-agent-provider-overview voice-agent-enhancement-overview">
                               <div className="voice-agent-provider-overview-header">
-                                <span className="voice-agent-field-label dialog-field-label">
+                                <span className="dialog-field-label">
                                   {t(
                                     locale,
                                     'transcription.voiceWidget.settings.enhancementHealth',

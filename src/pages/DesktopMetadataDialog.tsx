@@ -214,7 +214,9 @@ export function DesktopMetadataDialog({
                 <p className="creation-hint">{t(locale, 'app.metadata.independent')}</p>
                 {manuscript && (
                   <div className="creation-languages">
-                    <span className="creation-label">{t(locale, 'app.metadata.recording')}</span>
+                    <span className="dialog-field-label">
+                      {t(locale, 'app.metadata.recording')}
+                    </span>
                     <p>{dashboardRecording(manuscript, locale)}</p>
                   </div>
                 )}

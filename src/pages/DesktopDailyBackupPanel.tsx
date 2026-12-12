@@ -175,7 +175,7 @@ function SessionBackups(props: BackupPanelProps) {
   };
 
   return (
-    <section className="desktop-backup-settings" aria-labelledby="desktop-daily-backup-title">
+    <section aria-labelledby="desktop-daily-backup-title">
       <h2 id="desktop-daily-backup-title">{t(locale, 'app.desktopRead.backupTitle')}</h2>
       {listFailed ? <p role="alert">{t(locale, 'app.desktopRead.backupListFailed')}</p> : null}
       {!listFailed && days.length === 0 ? <p>{t(locale, 'app.desktopRead.backupEmpty')}</p> : null}

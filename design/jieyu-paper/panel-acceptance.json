@@ -111,14 +111,14 @@
       "src/components/SearchReplaceOverlay.tsx": "4704bc3e36589b0a",
       "src/components/SidePaneSidebarActions.tsx": "3e9bf6e0888669d6",
       "src/components/SidePaneSidebarSpeakerManagement.tsx": "ba60a8156c7a9bcc",
-      "src/components/VoiceAgentWidget.tsx": "d4ac89a74d288dd2",
+      "src/components/VoiceAgentWidget.tsx": "813f5591f574b016",
       "src/components/layerActionPopover/LayerActionPopoverCreateContent.tsx": "9004e341e23712e3",
       "src/components/layerActionPopover/LayerActionPopoverDeleteContent.tsx": "f1cf06bc028a73c7",
       "src/components/layerActionPopover/LayerActionPopoverEditMetadataCoreSection.tsx": "7fc5ee6d042dff82",
       "src/components/layerActionPopover/LayerActionPopoverEditMetadataGovernanceSection.tsx": "4fca35f9ecefea17",
       "src/components/layerActionPopover/LayerActionPopoverEditMetadataTranscriptionStructureSection.tsx": "3c28bbfbf016704e",
       "src/components/layerActionPopover/LayerActionPopoverEditMetadataTranslationStructureSection.tsx": "561a4693cea0d561",
-      "src/components/transcription/LeftRailProjectHub.tsx": "526585e0abba2f15",
+      "src/components/transcription/LeftRailProjectHub.tsx": "bfb6633e24eb6641",
       "src/components/transcription/SpeakerActionDialog.tsx": "55bc1d0e316e6e87",
       "src/pages/DesktopConversationPanel.tsx": "031987028aa8231e",
       "src/pages/DesktopDeletedItemsPanel.tsx": "80e949f73f0c6c38",
@@ -133,21 +133,21 @@
     }
   },
   {
-    "capturedAt": "2026-12-12T13:27:43.384Z",
+    "capturedAt": "2026-12-12T15:06:04.873Z",
     "scope": "project-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/components/desktop/DesktopCreationLanguageField.tsx": "04cb85b748012a00",
+      "src/components/desktop/DesktopCreationLanguageField.tsx": "6da3da8ec69cf6a1",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "e15681e7e8b78912",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
       "src/styles/pages/desktop-project-creation.css": "59a423f140104140"
     },
     "light": {
-      "image": "f2a8d72d113f8103",
+      "image": "cb89491369480a2a",
       "focused": 8
     },
     "dark": {
-      "image": "34593ca04046678b",
+      "image": "37402097785764df",
       "focused": 8
     },
     "keyboard": "Tab 1→2→3→4→8→9→5→10→11→6→7→0，Shift+Tab 7→6→5→4→3→2→1→0，关闭后 INPUT",
@@ -333,18 +333,18 @@
     "error": "实测查询测试句段，本次未注入检索服务故障"
   },
   {
-    "capturedAt": "2026-12-12T09:54:56.871Z",
+    "capturedAt": "2026-12-12T15:06:34.185Z",
     "scope": "daily-backup-copy-confirm",
     "spec": "tests/e2e-desktop/source-alignment-ui.spec.ts",
     "files": {
-      "src/pages/DesktopDailyBackupPanel.tsx": "f754418d8bff7d8e"
+      "src/pages/DesktopDailyBackupPanel.tsx": "ef2490e5d5252aba"
     },
     "light": {
       "image": "e83f5e917695a460",
       "focused": 2
     },
     "dark": {
-      "image": "2b0956b00e4ea2e9",
+      "image": "09e8e6d91253cd90",
       "focused": 2
     },
     "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
@@ -488,18 +488,18 @@
     "error": "媒体目录加载失败重试，另查来源对齐与稿件媒体入口的键盘操作"
   },
   {
-    "capturedAt": "2026-12-12T12:36:17.348Z",
+    "capturedAt": "2026-12-12T15:06:09.239Z",
     "scope": "project-information",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "197b24377fb58ee4"
+      "src/pages/DesktopMetadataDialog.tsx": "021966feefb908d2"
     },
     "light": {
-      "image": "f2da2ac8ae19f118",
+      "image": "9eb20c6b3eddb7c7",
       "focused": 14
     },
     "dark": {
-      "image": "b139c6cc50663837",
+      "image": "7c22cd0403e73876",
       "focused": 14
     },
     "keyboard": "Tab 1→2→3→4→5→6→7→14→15→8→9→10→11→16→17→12→13→0，Shift+Tab 13→12→11→10→9→8→7→6→5→4→3→2→1→0，关闭后 BUTTON",

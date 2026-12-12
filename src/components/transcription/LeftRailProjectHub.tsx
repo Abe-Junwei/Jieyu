@@ -1452,10 +1452,7 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
             title={t(locale, 'transcription.projectHub.importDialogStrategy')}
           >
             <div className="left-rail-project-time-mapping-form">
-              <FormField
-                className="left-rail-project-time-mapping-field"
-                label={t(locale, 'transcription.projectHub.timeMappingDialogOffset')}
-              >
+              <FormField label={t(locale, 'transcription.projectHub.timeMappingDialogOffset')}>
                 <input
                   aria-label={t(locale, 'transcription.projectHub.timeMappingDialogOffset')}
                   type="number"
@@ -1469,10 +1466,7 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
                   }
                 />
               </FormField>
-              <FormField
-                className="left-rail-project-time-mapping-field"
-                label={t(locale, 'transcription.projectHub.timeMappingDialogScale')}
-              >
+              <FormField label={t(locale, 'transcription.projectHub.timeMappingDialogScale')}>
                 <input
                   aria-label={t(locale, 'transcription.projectHub.timeMappingDialogScale')}
                   type="number"
