@@ -122,3 +122,40 @@ it('keeps the existing form background under a clipped language preview without 
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.queryByRole('button')).toBeNull();
 });
+
+it('requires a fresh selection after rereading a newer text revision', () => {
+  const submit = vi.fn();
+  const props = {
+    locale: 'en-US' as const,
+    state,
+    selection: { body: 'abcd', start: 1, end: 2 },
+    review: false,
+    readOnly: false,
+    members: [
+      { id: 'a', name: 'Default', orthography: '' },
+      { id: 'b', name: 'Second', orthography: '' },
+    ],
+    busy: false,
+    unknown: false,
+    error: null,
+    onClose: vi.fn(),
+    onSubmit: submit,
+  };
+  const { rerender } = render(<DesktopTextLanguageDialog {...props} />);
+  rerender(
+    <DesktopTextLanguageDialog
+      {...props}
+      key="reread"
+      review
+      reselect
+      state={{ ...state, basis: { ...state.basis, baseBody: 'xabcd', baseFormRevision: 2 } }}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  const editor = screen.getByRole('textbox') as HTMLTextAreaElement;
+  editor.focus();
+  editor.setSelectionRange(2, 3);
+  fireEvent.select(editor);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(submit).toHaveBeenCalledWith(2, 3, 'a');
+});

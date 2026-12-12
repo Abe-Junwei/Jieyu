@@ -1117,6 +1117,8 @@ export const zhCNDictionary = {
   'app.desktopTranscription.languageReviewHint': '请选择要处理的正文；未处理部分继续待复核。',
   'app.desktopTranscription.languageOldEvidence': '修改前的语言依据',
   'app.desktopTranscription.languageImplicit': '随层默认',
+  'app.desktopTranscription.displayedTextChanged': '正文已更改。请核对刷新后的正文，再开始编辑。',
+  'app.desktopTranscription.prepareTextFailed': '无法打开正文编辑。请核对刷新后的正文，再试一次。',
   'app.desktopTranscription.languageStale':
     '正文或层语言已改变。请重新打开并确认；未提交的选择已保留。',
   'app.desktopTranscription.languageOverwrite': '将替换选区内的语言标记，选区外保持不变。',

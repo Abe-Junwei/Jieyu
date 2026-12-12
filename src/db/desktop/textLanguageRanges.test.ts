@@ -125,3 +125,23 @@ it('maps a long segment with many independent ranges without losing endpoints', 
   });
   expect(next).toEqual(ranges);
 });
+
+it('rechecks regional-indicator boundaries shifted beyond the merge seam', () => {
+  const left = '🇦',
+    right = '🇧🇨🇩';
+  const ranges = combineTextLanguages(
+    [
+      { body: left, original: left, ranges: [] },
+      { body: right, original: right, ranges: [confirmed(0, 4)] },
+    ],
+    '',
+    left + right,
+    'a',
+    id,
+  );
+  expect(ranges).toMatchObject([
+    { start: 0, end: 4, state: 'pending' },
+    { start: 4, end: 8, state: 'pending' },
+  ]);
+  validateLanguageRanges(left + right, ranges, new Set(['a', 'b']));
+});

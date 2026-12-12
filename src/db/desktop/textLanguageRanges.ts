@@ -134,6 +134,21 @@ export function languageEvidenceFor(
     return true;
   });
 }
+/** The ranges returned by the reader are sorted and non-overlapping. */
+export function isPendingLanguageSelection(
+  ranges: readonly TextLanguageRange[],
+  start: number,
+  end: number,
+): boolean {
+  let cursor = start;
+  for (const range of ranges) {
+    if (range.end <= cursor) continue;
+    if (range.start > cursor || range.state !== 'pending') return false;
+    cursor = range.end;
+    if (cursor >= end) return start < end;
+  }
+  return false;
+}
 /** Replace only the selected part; unresolved neighbours keep their original evidence. */
 export function markTextLanguage(
   ranges: TextLanguageRange[],
@@ -283,12 +298,17 @@ export function mapTextLanguages(
     while (b < after.length && !bounds.has(b)) b++;
   }
   if (uncertain && a < b) {
+    const oldBounds = graphemeBoundaries(before);
+    let evidenceStart = Math.max(0, start === end ? Math.min(a, start - 1) : a);
+    let evidenceEnd = Math.min(before.length, Math.max(end, b - delta, start + 1));
+    while (!oldBounds.has(evidenceStart)) evidenceStart--;
+    while (!oldBounds.has(evidenceEnd)) evidenceEnd++;
     const evidence = languageEvidenceFor(
       before,
       ranges,
       defaultId,
-      Math.max(0, start === end ? start - 1 : a),
-      Math.min(before.length, Math.max(end, b - delta, start + 1)),
+      evidenceStart,
+      evidenceEnd,
       newId,
     );
     if (evidence.length > 0) {

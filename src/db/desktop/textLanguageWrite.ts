@@ -6,6 +6,7 @@ import { rejectDisabledUnitEdit } from './sourceAlignmentGuard';
 import {
   graphemeBoundaries,
   markTextLanguage,
+  isPendingLanguageSelection,
   validateLanguageRanges,
   type TextLanguageRange,
   type LanguageEvidence,
@@ -136,6 +137,7 @@ export function editTextLanguage(
     start: number;
     end: number;
     languageId: string | null;
+    pendingOnly?: boolean;
   },
 ): { state: TextLanguageState; undo: TextLanguageUndo | null } {
   return db.transaction(() => {
@@ -152,6 +154,11 @@ export function editTextLanguage(
     const bounds = graphemeBoundaries(current.basis.baseBody);
     if (input.start >= input.end || !bounds.has(input.start) || !bounds.has(input.end))
       throw new Error('invalid text language selection');
+    if (
+      input.pendingOnly === true &&
+      !isPendingLanguageSelection(current.ranges, input.start, input.end)
+    )
+      throw new Error('selection is outside pending language');
     const members = languageMembers(db, input.textLayerId);
     if (input.languageId !== null && !members.has(input.languageId))
       throw new Error('text language is not a layer member');

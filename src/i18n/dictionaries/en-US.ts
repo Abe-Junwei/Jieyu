@@ -1249,6 +1249,10 @@ export const enUSDictionary = {
     'Select the text to resolve. Other unresolved parts remain pending.',
   'app.desktopTranscription.languageOldEvidence': 'Language evidence before editing',
   'app.desktopTranscription.languageImplicit': 'Layer default',
+  'app.desktopTranscription.displayedTextChanged':
+    'The text has changed. Check the refreshed text before editing.',
+  'app.desktopTranscription.prepareTextFailed':
+    'Could not open this text for editing. Check the refreshed text and try again.',
   'app.desktopTranscription.languageStale':
     'The text or layer languages changed. Reopen and confirm; your unsubmitted selection is preserved.',
   'app.desktopTranscription.languageOverwrite':

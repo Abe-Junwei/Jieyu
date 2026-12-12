@@ -94,9 +94,11 @@ export function layerTextStore(
       committedBasis: (unitId: string) => bases.get(unitId),
       ...(read.prepareTextEdit
         ? {
-            prepare: async (key: string) => {
+            prepare: async (key: string, displayedBody?: string) => {
               const { unitId, textLayerId } = splitTextKey(key);
               const basis = await read.prepareTextEdit!(unitId, textLayerId);
+              if (displayedBody !== undefined && displayedBody !== basis.baseBody)
+                throw new Error('displayed text changed');
               bases.set(key, basis);
               return basis;
             },

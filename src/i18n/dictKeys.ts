@@ -1065,6 +1065,8 @@ export const DICT_KEYS = [
   'app.desktopTranscription.languageReviewHint',
   'app.desktopTranscription.languageOldEvidence',
   'app.desktopTranscription.languageImplicit',
+  'app.desktopTranscription.displayedTextChanged',
+  'app.desktopTranscription.prepareTextFailed',
   'app.desktopTranscription.languageStale',
   'app.desktopTranscription.languageOverwrite',
   'app.desktopTranscription.languageReadOnly',

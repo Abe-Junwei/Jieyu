@@ -86,7 +86,7 @@ export interface DesktopTranscriptionLaneProps extends SegmentMenuCallbacks {
   /** Layer id of an open recording. Folding it away must ask first. */
   openAudioLayerId?: string | null;
   /** A body editor opened on `layerId`'s text of `unitId`: bring back its stored draft. */
-  onOpenBody: (layerId: string, unitId: string, savedText: string) => void | Promise<void>;
+  onOpenBody: (layerId: string, unitId: string, savedText: string) => Promise<boolean>;
   onLaneHeight?: (layerId: string, height: number) => void;
   onLayerStyle?: (layerId: string, change: LayerStyleChange) => void;
   loadOrthographies?: (

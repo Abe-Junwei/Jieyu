@@ -17,12 +17,11 @@ import { TimelineLaneDraftEditorCell } from '../components/transcription/Timelin
 import type { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import { t, type Locale } from '../i18n';
 import { textKey } from './desktopTranscriptionTextKey';
-import type { useDesktopProjectReadController } from './useDesktopProjectReadController';
 
 type Cell = { layerId: string; unitId: string; text: string };
 export type PairedReadingEditInput = {
   draft: ReturnType<typeof useDesktopDraftGuard>;
-  read: ReturnType<typeof useDesktopProjectReadController>['readTextDraft'];
+  openBody: (layerId: string, unitId: string, displayedBody: string) => Promise<boolean>;
   leave: (go: () => void) => void;
   next?: ((layerId: string, unitId: string, text: string, savedText: string) => void) | undefined;
   disabled: boolean;
@@ -53,18 +52,9 @@ export function useDesktopPairedReadingEditing(
       if (active.current === key) return;
       input.leave(() => {
         pauseFollow();
-        void latest.current
-          .prepare(key)
-          .then(() => {
-            setActive(key);
-            const saved = cell.text;
-            latest.current.syncSaved(key, saved);
-            void input.read(cell.unitId, cell.layerId).then((row) => {
-              if (row && active.current === key)
-                latest.current.restore({ ...row, unitId: key }, saved);
-            });
-          })
-          .catch(() => {});
+        void input.openBody(cell.layerId, cell.unitId, cell.text).then((ready) => {
+          if (ready) setActive(key);
+        });
       });
     },
     finish: async (key: string) => {

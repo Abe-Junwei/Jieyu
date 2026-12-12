@@ -2,13 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, type DictKey, type Locale } from '../i18n';
-import type { TextLanguageState } from '../app/desktopProjectReadPageAccess';
+import {
+  isPendingLanguageSelection,
+  type TextLanguageState,
+} from '../app/desktopProjectReadPageAccess';
 import type { FormTextSelection } from '../utils/desktopFormTextSelection';
 export function DesktopTextLanguageDialog(props: {
   locale: Locale;
   state: TextLanguageState;
   selection?: FormTextSelection;
   review: boolean;
+  reselect?: boolean;
+  pendingOnly?: boolean;
   readOnly: boolean;
   members: { id: string; name: string; orthography: string }[];
   busy: boolean;
@@ -26,8 +31,12 @@ export function DesktopTextLanguageDialog(props: {
       : !props.selection || (r.start <= props.selection.start && r.end >= props.selection.end),
   );
   const [selection, setSelection] = useState({
-    start: props.readOnly ? 0 : (props.selection?.start ?? first?.start ?? 0),
-    end: props.readOnly ? state.basis.baseBody.length : (props.selection?.end ?? first?.end ?? 0),
+    start: props.readOnly || props.reselect ? 0 : (props.selection?.start ?? first?.start ?? 0),
+    end: props.readOnly
+      ? state.basis.baseBody.length
+      : props.reselect
+        ? 0
+        : (props.selection?.end ?? first?.end ?? 0),
   });
   const [language, setLanguage] = useState(first?.languageId ?? state.defaultId);
   const editor = useRef<HTMLTextAreaElement>(null);
@@ -38,7 +47,9 @@ export function DesktopTextLanguageDialog(props: {
   const invalid =
     selection.start < 0 ||
     selection.end > state.basis.baseBody.length ||
-    selection.end <= selection.start;
+    selection.end <= selection.start ||
+    (props.pendingOnly &&
+      !isPendingLanguageSelection(state.ranges, selection.start, selection.end));
   useEffect(
     () => () => {
       const target = props.returnFocus;

@@ -2930,6 +2930,13 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {};
   }),
+  'layers.listLanguageMembers': spec<'keep', { id: string }, LayerMetadataView['members']>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+  ),
   'layers.metadata.get': spec<'keep', { id: string }, LayerMetadataView>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -3159,6 +3166,7 @@ export const desktopOperations = {
       start: number;
       end: number;
       languageId: string | null;
+      pendingOnly?: boolean;
       operationId: string;
     },
     TextLanguageState
@@ -3167,6 +3175,7 @@ export const desktopOperations = {
       'unitId',
       'textLayerId',
       'basis',
+      'pendingOnly',
       'start',
       'end',
       'languageId',
@@ -3174,7 +3183,10 @@ export const desktopOperations = {
     ]);
     if (!Number.isSafeInteger(input.start) || !Number.isSafeInteger(input.end))
       throw new Error('invalid text language selection');
+    if (input.pendingOnly !== undefined && typeof input.pendingOnly !== 'boolean')
+      throw new Error('invalid pending language repair');
     return {
+      ...(input.pendingOnly !== undefined ? { pendingOnly: input.pendingOnly } : {}),
       unitId: requiredString(input.unitId, 'unitId'),
       textLayerId: requiredString(input.textLayerId, 'textLayerId'),
       basis: checkedTextBasis(input.basis),

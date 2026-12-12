@@ -59,6 +59,17 @@ const fields = {
   delimiter: 'delimiter',
 } as const;
 
+export function readLayerLanguageMembers(db: Db, id: string) {
+  return db
+    .prepare(
+      `
+    SELECT language_id AS languageId, orthography_id AS orthographyId
+    FROM layer_languages WHERE layer_id=? ORDER BY sort_order
+  `,
+    )
+    .all(id) as { languageId: string; orthographyId: string | null }[];
+}
+
 export function readLayerMetadata(db: Db, id: string) {
   const layer = getLayer(db, id);
   const extra = db
@@ -73,14 +84,7 @@ export function readLayerMetadata(db: Db, id: string) {
     .get(id) as
     (Required<Pick<LayerMetadataPatch, keyof typeof fields>> & { isDefault: 0 | 1 }) | undefined;
   if (!layer || !extra) throw new Error('layer is missing');
-  const members = db
-    .prepare(
-      `
-    SELECT language_id AS languageId, orthography_id AS orthographyId
-    FROM layer_languages WHERE layer_id=? ORDER BY sort_order
-  `,
-    )
-    .all(id) as { languageId: string; orthographyId: string | null }[];
+  const members = readLayerLanguageMembers(db, id);
   const varieties = db
     .prepare(
       `
@@ -122,35 +126,30 @@ export function readLayerMetadata(db: Db, id: string) {
   const pointCount = (
     db.prepare('SELECT COUNT(*) AS n FROM points WHERE layer_id=?').get(id) as { n: number }
   ).n;
+  const locations = db
+    .prepare(
+      `
+    WITH ranked AS (
+      SELECT COALESCE(r.language_id,e.language_id) AS languageId,r.text_id,r.start_utf16 AS start,r.end_utf16 AS end,
+        row_number() OVER (PARTITION BY COALESCE(r.language_id,e.language_id) ORDER BY t.unit_id,r.start_utf16) AS rank
+      FROM unit_text_language_ranges r JOIN unit_texts t ON t.id=r.text_id
+      LEFT JOIN unit_text_language_evidence e ON e.range_id=r.id WHERE r.layer_id=?
+    )
+    SELECT ranked.languageId,t.unit_id AS unitId,t.body,ranked.start,ranked.end
+    FROM ranked JOIN unit_texts t ON t.id=ranked.text_id WHERE ranked.rank=1 ORDER BY ranked.languageId
+  `,
+    )
+    .all(id) as { languageId: string; unitId: string; body: string; start: number; end: number }[];
   const revision = db.prepare('SELECT metadata_revision FROM project').get();
   const metadata = { ...layer, ...extra, isDefault: extra.isDefault === 1 };
   return {
     metadata,
     members,
-    languageUses: (
-      db
-        .prepare(
-          `SELECT language_id AS languageId FROM unit_text_language_ranges WHERE layer_id=? AND language_id IS NOT NULL
-      UNION SELECT language_id FROM unit_text_language_evidence WHERE layer_id=?`,
-        )
-        .all(id, id) as { languageId: string }[]
-    ).map((r) => r.languageId),
-    languageUseLocations: db
-      .prepare(
-        `SELECT DISTINCT COALESCE(r.language_id,e.language_id) AS languageId,
-      t.unit_id AS unitId,t.body,r.start_utf16 AS start,r.end_utf16 AS end,r.state
-      FROM unit_text_language_ranges r JOIN unit_texts t ON t.id=r.text_id
-      LEFT JOIN unit_text_language_evidence e ON e.range_id=r.id WHERE r.layer_id=?
-      ORDER BY t.unit_id,r.start_utf16`,
-      )
-      .all(id) as {
-      languageId: string;
-      unitId: string;
-      body: string;
-      start: number;
-      end: number;
-      state: string;
-    }[],
+    languageUses: locations.map((l) => l.languageId),
+    languageUseLocations: locations.map(({ body, ...location }) => ({
+      ...location,
+      excerpt: body.slice(location.start, location.end),
+    })),
     availableLayers: listLayers(db, layer.manuscriptId),
     hosts: links.filter((row) => row.layerId === id),
     used: content.length + pointCount,

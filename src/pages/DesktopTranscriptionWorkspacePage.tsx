@@ -126,7 +126,13 @@ function DesktopTranscriptionWorkspace() {
     holding: false,
     leave: (_go: () => void, _cancel?: () => void) => undefined as void,
   });
-  const { draft, textSave } = useDesktopWorkspaceTextDraft(read, oralGate, paired, locale, host);
+  const { draft, textSave, openBody } = useDesktopWorkspaceTextDraft(
+    read,
+    oralGate,
+    paired,
+    locale,
+    host,
+  );
   const timing = useDesktopTranscriptionTiming(
     locale,
     { ...read, scopeKey: viewScope },
@@ -549,7 +555,7 @@ function DesktopTranscriptionWorkspace() {
                 selectedIds={selection.selectedUnitIds}
                 edit={{
                   draft,
-                  read: read.readTextDraft,
+                  openBody,
                   leave: filter.leaveRef.current,
                   next: textWorkflow ? nextBody : undefined,
                   disabled: untimed.bodyDisabled,
@@ -721,14 +727,7 @@ function DesktopTranscriptionWorkspace() {
                 )}
                 openAudioLayerId={oral.openLayerId}
                 onLeave={(go) => oral.leave(() => draft.leave(go))}
-                onOpenBody={async (layerId, unitId, saved) => {
-                  const key = textKey(layerId, unitId);
-                  await draft.prepare(key);
-                  textSync.current.syncSaved(key, saved);
-                  void textSync.current.read(unitId, layerId).then((row) => {
-                    if (row) textSync.current.restore({ ...row, unitId: key }, saved);
-                  });
-                }}
+                onOpenBody={openBody}
               />
             </div>
             {paired && <div ref={setPairedStatusHost} />}

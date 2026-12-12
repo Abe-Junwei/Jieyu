@@ -17,7 +17,7 @@ export function DesktopLayerLanguageMembers(props: {
   inUse: readonly string[];
   manuscriptId: string;
   layerId: string;
-  locations: { languageId: string; unitId: string; body: string; start: number; end: number }[];
+  locations: { languageId: string; unitId: string; excerpt: string }[];
   onLocate: () => void;
   defaultId: string | null;
   allowAdd: boolean;
@@ -96,7 +96,6 @@ export function DesktopLayerLanguageMembers(props: {
               <p>{t(locale, 'app.desktopTranscription.languageInUse')}</p>
               {props.locations
                 .filter((l) => l.languageId === member.languageId)
-                .slice(0, 1)
                 .map((location) => (
                   <Link
                     key={location.unitId}
@@ -107,8 +106,7 @@ export function DesktopLayerLanguageMembers(props: {
                     })}
                     onClick={props.onLocate}
                   >
-                    {t(locale, 'app.desktopTranscription.languageLocateUse')} ·{' '}
-                    {location.body.slice(location.start, location.end)}
+                    {t(locale, 'app.desktopTranscription.languageLocateUse')} · {location.excerpt}
                   </Link>
                 ))}
             </div>

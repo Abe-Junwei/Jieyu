@@ -102,6 +102,6 @@ export type { LayerLanguageMember } from '../db/desktop/layerLanguages';
 export type { TextLanguageRange } from '../db/desktop/textLanguageRanges';
 export type { TextLanguageState } from '../db/desktop/textLanguageWrite';
 
-export { mapTextLanguages } from '../db/desktop/textLanguageRanges';
+export { mapTextLanguages, isPendingLanguageSelection } from '../db/desktop/textLanguageRanges';
 
 export { mapFormRanges } from '../db/desktop/segmentFormRanges';

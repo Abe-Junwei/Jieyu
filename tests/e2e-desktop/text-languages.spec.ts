@@ -1,7 +1,7 @@
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type ElectronApplication } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Locator } from '@playwright/test';
 import {
   launch,
   stubFolderDialog,
@@ -13,6 +13,13 @@ import {
 } from './project-flow.fixtures';
 import type { LayerMetadataView } from '../../src/db/desktop/layerMetadata';
 import type { TextLanguageState } from '../../src/db/desktop/textLanguageWrite';
+async function selectCharacter(editor: Locator, start: number) {
+  await editor.focus();
+  await editor.evaluate((field: HTMLTextAreaElement, offset) => {
+    field.setSelectionRange(offset, offset + 1);
+    field.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  }, start);
+}
 async function interruptLanguageSave(app: ElectronApplication, committed: boolean) {
   await app.evaluate((main, shouldCommit) => {
     type Handler = (...args: unknown[]) => Promise<unknown>;
@@ -46,7 +53,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const project = mkdtempSync(join(tmpdir(), 'jieyu-text-languages-'));
     cpSync(folder, project, { recursive: true });
     rmSync(join(project, '.jieyu.lock'), { force: true, recursive: true });
-    const app = await launch('text-languages', undefined, undefined, undefined, locale);
+    let app = await launch('text-languages', undefined, undefined, undefined, locale);
     try {
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
@@ -139,12 +146,37 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
         await card.click({ button: 'right', position: { x: 8, y: 8 } });
         await mark.click();
-        await dialog
-          .getByLabel(/^(Language|语言)$/, { exact: true })
-          .selectOption((await state()).defaultId);
+        await desktopCall(page, sessionId, 'units.updateText', {
+          unitId: unit.id,
+          textLayerId: layerId,
+          text: 'X' + unit.text,
+          operationId: 'change-before-mark',
+        });
         await dialog.getByRole('button', { name: /^(Save|保存)$/ }).click();
-        await expect(dialog).toBeHidden();
-        expect((await state()).ranges[0]?.languageId).toBe((await state()).defaultId);
+        await dialog
+          .getByRole('button', { name: /^(Reload and confirm selection|重读并确认选区)$/ })
+          .click();
+        const recheck = page.getByRole('dialog', { name: /^(Review text languages|语言待复核)$/ });
+        const save = recheck.getByRole('button', { name: /^(Save|保存)$/ });
+        await expect(save).toBeDisabled();
+        const edit = recheck.getByRole('textbox');
+        await selectCharacter(edit, 1);
+        await recheck.getByRole('combobox').selectOption((await state()).defaultId);
+        await save.click();
+        await expect(recheck).toBeHidden();
+        const marked = await state();
+        expect(marked.ranges).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ start: 1, end: 2, languageId: marked.defaultId }),
+          ]),
+        );
+        await desktopCall(page, sessionId, 'units.updateText', {
+          unitId: unit.id,
+          textLayerId: layerId,
+          text: unit.text,
+          replacement: { start: 0, end: 1, text: '' },
+          operationId: 'restore-body-after-mark',
+        });
       } else {
         await expect(mark).toHaveCount(0);
         await page.keyboard.press('Escape');
@@ -163,9 +195,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       const review = card.getByRole('button', { name: /^(Review text languages|语言待复核) · 1$/ });
       await expect(review).toBeVisible();
+      await expect(card.locator('[data-language-state="confirmed"]').first()).toHaveCSS(
+        'text-decoration-style',
+        'solid',
+      );
+      await expect(card.locator('[data-language-state="pending"]').first()).toHaveCSS(
+        'text-decoration-style',
+        'dashed',
+      );
+      await card.screenshot({ path: test.info().outputPath('language-ranges.png') });
       await review.click();
       const dialog = page.getByRole('dialog', { name: /^(Review text languages|语言待复核)$/ });
       await expect(dialog).toBeVisible();
+      if (!enabled) {
+        const selection = dialog.getByRole('textbox');
+        await selectCharacter(selection, 0);
+        await expect(dialog.getByRole('button', { name: /^(Save|保存)$/ })).toBeDisabled();
+        await selectCharacter(selection, 1);
+        await expect(dialog.getByRole('button', { name: /^(Save|保存)$/ })).toBeEnabled();
+      }
       await interruptLanguageSave(app, locale === 'en-US');
       await dialog.getByRole('button', { name: /^(Save|保存)$/ }).click();
       if (locale === 'en-US') {
@@ -216,9 +264,110 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         id: layerId,
       });
       expect(view.members.map((m) => m.languageId)).toContain('field-language-no-iso');
+      const expected = await state();
+      await app.close();
+      app = await launch('language-reopen', undefined, undefined, undefined, locale);
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      const reopened = await app.firstWindow();
+      await reopened.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      expect(
+        await desktopCall(reopened, await chosenSessionId(app), 'units.language.get', {
+          unitId: unit.id,
+          textLayerId: layerId,
+        }),
+      ).toEqual(expected);
     } finally {
       await app.close();
       rmSync(project, { recursive: true, force: true });
     }
   });
 }
+
+test('text languages edit preparation retries from both views and preserves the newer body on reopen', async () => {
+  const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER!;
+  const project = mkdtempSync(join(tmpdir(), 'jieyu-editor-prepare-'));
+  cpSync(folder, project, { recursive: true });
+  rmSync(join(project, '.jieyu.lock'), { force: true, recursive: true });
+  let app = await launch('prepare-edit');
+  try {
+    await stubFolderDialog(app, project);
+    await rememberChosenSession(app);
+    const page = await app.firstWindow();
+    await page.getByRole('button', { name: 'Open folder' }).click();
+    const session = await chosenSessionId(app);
+    const { layerId } = await clipLayer(page, session);
+    const units = await desktopCall<{ id: string; text: string }[]>(page, session, 'units.list', {
+      layerId,
+    });
+    const unit = units.find((u) => u.text === 'two')!;
+    await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    const card = page
+      .locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${unit.id}"]`)
+      .first();
+    await expect(card.locator('.timeline-annotation-text')).toHaveText('two');
+    await card.locator('.timeline-annotation-text').click();
+    await expect(card).toHaveClass(/timeline-annotation-selected/);
+    // Commit after the card renders and before preparation reads the edit basis.
+    await desktopCall(page, session, 'units.updateText', {
+      unitId: unit.id,
+      textLayerId: layerId,
+      text: 'new body',
+    });
+    await card.locator('.timeline-annotation-text').click();
+    const failure = page
+      .getByText('Could not open this text for editing. Check the refreshed text and try again.')
+      .last();
+    await expect(
+      page.getByText('The text has changed. Check the refreshed text before editing.'),
+    ).toBeVisible();
+    await expect(card.locator('.timeline-annotation-input')).toHaveCount(0);
+    await expect(card.locator('.timeline-annotation-text')).toHaveText('new body');
+    await card.locator('.timeline-annotation-text').click();
+    await expect(card.locator('.timeline-annotation-input')).toHaveValue('new body');
+    await card.locator('.timeline-annotation-input').press('Escape');
+    await page.getByRole('button', { name: 'Parallel view' }).click();
+    const view = page.locator('.desktop-paired-reading');
+    await view.locator('.desktop-paired-reading__source-header summary').click();
+    await view.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
+    const cell = view.getByRole('button', { name: 'new body', exact: true });
+    await expect(failure).toBeHidden();
+    await app.evaluate((main) => {
+      type Handler = (...args: unknown[]) => Promise<unknown>;
+      const handlers = (main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } })
+        .ipcMain._invokeHandlers;
+      const original = handlers.get('desktop:call')!;
+      handlers.set('desktop:call', async (...args) => {
+        if (args.includes('units.prepareTextEdit')) {
+          handlers.set('desktop:call', original);
+          throw new Error('test interrupted text preparation');
+        }
+        return original(...args);
+      });
+    });
+    // Keyboard activation sends a single request regardless of row selection.
+    await cell.focus();
+    await cell.press('F2');
+    await expect(failure).toBeVisible();
+    await expect(view.locator('textarea')).toHaveCount(0);
+    await cell.focus();
+    await cell.press('F2');
+    await expect(view.locator('textarea')).toHaveValue('new body');
+    await app.close();
+    app = await launch('prepare-edit-reopen');
+    await stubFolderDialog(app, project);
+    await rememberChosenSession(app);
+    const reopened = await app.firstWindow();
+    await reopened.getByRole('button', { name: 'Open folder' }).click();
+    const state = await desktopCall<TextLanguageState>(
+      reopened,
+      await chosenSessionId(app),
+      'units.language.get',
+      { unitId: unit.id, textLayerId: layerId },
+    );
+    expect(state.basis.baseBody).toBe('new body');
+  } finally {
+    await app.close();
+    rmSync(project, { recursive: true, force: true });
+  }
+});

@@ -134,9 +134,6 @@ export function useDesktopDraftGuard(
       draftRef.current?.unitId === unitId && draftRef.current.draftBasis
         ? draftRef.current.draftBasis
         : storeRef.current?.committedBasis?.(unitId),
-    prepare: async (unitId: string) => {
-      await storeRef.current?.prepare?.(unitId);
-    },
     resolveConflict: async () => {
       const current = draftRef.current;
       if (current && storeRef.current?.prepare) {
