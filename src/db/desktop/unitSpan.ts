@@ -1,3 +1,5 @@
+import { readTextLanguageRanges, writeTextLanguageRanges } from './textLanguageWrite';
+import type { TextLanguageRange } from './textLanguageRanges';
 import { temporaryOrder } from './unitOrder';
 import type Database from 'better-sqlite3';
 import { queueUnreferencedAttachment, retainReferencedAttachment } from './attachments';
@@ -164,11 +166,17 @@ export interface RemovedUnitTextDraftRow {
   layer_id: string;
   raw_input: string;
   base_body: string;
+  base_text_id: string;
+  base_form_revision: number;
+  base_layer_language_basis: string;
+  base_role: string;
+  basis_needs_review: number;
   provenance_json: string | null;
   updated_at: string;
 }
 
 export interface RemovedUnit {
+  textLanguages?: { textId: string; layerId: string; ranges: TextLanguageRange[] }[];
   textDrafts?: RemovedUnitTextDraftRow[];
   unit: UnitRow;
   texts: TextRow[];
@@ -208,6 +216,16 @@ export function readRemovedUnit(
   return {
     ...(includeTextDrafts ? { textDrafts: readRemovedTextDrafts(db, unitId) } : {}),
     unit,
+    textLanguages: (
+      db.prepare('SELECT id,layer_id FROM unit_texts WHERE unit_id=?').all(unitId) as {
+        id: string;
+        layer_id: string;
+      }[]
+    ).map((row) => ({
+      textId: row.id,
+      layerId: row.layer_id,
+      ranges: readTextLanguageRanges(db, row.id),
+    })),
     texts: db
       .prepare(
         `SELECT id, layer_id, role, body, provenance_json, self_certainty, updated_at, ungrammatical, actual_form, target_form, form_ranges_json
@@ -272,7 +290,7 @@ export function readRemovedTextDrafts(
 ): RemovedUnitTextDraftRow[] {
   return db
     .prepare(
-      `SELECT layer_id, raw_input, base_body, provenance_json, updated_at
+      `SELECT layer_id, raw_input, base_body, base_text_id, base_form_revision, base_layer_language_basis, base_role, basis_needs_review, provenance_json, updated_at
     FROM unit_text_drafts WHERE unit_id = ? ORDER BY layer_id`,
     )
     .all(unitId) as RemovedUnitTextDraftRow[];
@@ -470,12 +488,26 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
       row.created_at,
     );
   }
+  for (const text of removed.textLanguages ?? [])
+    writeTextLanguageRanges(db, text.textId, text.layerId, text.ranges);
   for (const row of removed.textDrafts ?? []) {
     db.prepare(
       `INSERT INTO unit_text_drafts
-      (unit_id, layer_id, raw_input, base_body, provenance_json, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(unit.id, row.layer_id, row.raw_input, row.base_body, row.provenance_json, row.updated_at);
+      (unit_id, layer_id, raw_input, base_body, base_text_id, base_form_revision, base_layer_language_basis, base_role, basis_needs_review, provenance_json, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      unit.id,
+      row.layer_id,
+      row.raw_input,
+      row.base_body,
+      row.base_text_id,
+      row.base_form_revision,
+      row.base_layer_language_basis,
+      row.base_role,
+      row.basis_needs_review,
+      row.provenance_json,
+      row.updated_at,
+    );
   }
   const insertTimeDraft = db.prepare(
     `INSERT INTO unit_time_drafts (unit_id, edge, raw_input, base_ms, issue, updated_at)
@@ -652,4 +684,27 @@ export function shiftSortOrders(
     `UPDATE units SET sort_order = sort_order - ?
      WHERE layer_id = ? AND sort_order >= ?${exclude}`,
   ).run(settle, layerId, bump, ...excludeIds);
+}
+
+/** Pure prepared identities must not block destruction of their owning structure. */
+export function unitTreeContentState(tree: RemovedUnit): RemovedUnit {
+  const texts = tree.texts.filter(
+    (text) =>
+      text.body !== '' ||
+      text.provenance_json !== null ||
+      text.self_certainty !== null ||
+      text.ungrammatical !== null ||
+      text.actual_form !== null ||
+      text.target_form !== null ||
+      text.form_ranges_json !== '[]' ||
+      tree.audios.some((a) => a.unit_text_id === text.id) ||
+      tree.notes.some((n) => n.unit_text_id === text.id) ||
+      (tree.textLanguages?.some((l) => l.textId === text.id && l.ranges.length > 0) ?? false) ||
+      (tree.textDrafts?.some((d) => d.layer_id === text.layer_id) ?? false),
+  );
+  return {
+    ...tree,
+    texts,
+    textLanguages: (tree.textLanguages ?? []).filter((l) => l.ranges.length > 0),
+  };
 }

@@ -1,3 +1,4 @@
+import { nativeTextEdit } from '../desktop/nativeTextEdit';
 import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
 import { textFrameVisible } from './desktopTextDocumentLayout';
 import type { DesktopTextViewport } from './useDesktopTextLayout';
@@ -135,7 +136,12 @@ export function DesktopTranscriptionLayerRows(props: {
     event: ReactPointerEvent<HTMLElement>,
   ) => void;
   onPick: (card: LayerCardRef, unit: DesktopPlaybackUnit, modifiers?: SelectionModifiers) => void;
-  onEditBody: (unitId: string, text: string, savedText: string) => void;
+  onEditBody: (
+    unitId: string,
+    text: string,
+    savedText: string,
+    native?: import('../desktop/nativeTextEdit').NativeTextEdit,
+  ) => void;
   onComposeBody: (composing: boolean) => void;
   onCommitBody: () => void;
   onAssignTime?: (id: string) => void;
@@ -476,7 +482,14 @@ export function DesktopTranscriptionLayerRows(props: {
                           onResizeEndPointerDown={(event) =>
                             props.onRowResize(unit.id, 'end', event)
                           }
-                          onChange={(event) => props.onEditBody(key, event.target.value, unit.text)}
+                          onChange={(event) =>
+                            props.onEditBody(
+                              key,
+                              event.target.value,
+                              unit.text,
+                              nativeTextEdit(event),
+                            )
+                          }
                           onCompositionStart={() => props.onComposeBody(true)}
                           onCompositionEnd={() => props.onComposeBody(false)}
                           onBlur={() => props.onCommitBody()}
@@ -576,7 +589,12 @@ export function sameCard(a: LayerCardRef | null, b: LayerCardRef | null): boolea
 }
 
 export function restoreBody(
-  onEditBody: (unitId: string, text: string, savedText: string) => void,
+  onEditBody: (
+    unitId: string,
+    text: string,
+    savedText: string,
+    native?: import('../desktop/nativeTextEdit').NativeTextEdit,
+  ) => void,
   key: string,
   unit: DesktopPlaybackUnit,
   event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,

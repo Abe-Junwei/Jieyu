@@ -67,6 +67,7 @@ function historyTimes(edit: SessionEdit): (number | null)[] {
       return [edit.undo.before.timeMs, edit.undo.after.timeMs];
     case 'projectAsset':
     case 'layer':
+    case 'language':
     case 'unitRecord':
     case 'manuscriptCreate':
     case 'metadata':

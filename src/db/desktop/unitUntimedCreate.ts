@@ -1,7 +1,13 @@
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { createUnit, readStoredUnit, type Unit } from './units';
-import { readRemovedUnit, insertRemovedUnit, deleteUnitTree, type RemovedUnit } from './unitSpan';
+import {
+  readRemovedUnit,
+  unitTreeContentState,
+  insertRemovedUnit,
+  deleteUnitTree,
+  type RemovedUnit,
+} from './unitSpan';
 import { writeUnitOrder } from './unitOrder';
 type Db = InstanceType<typeof Database>;
 export interface UntimedCreateInput {
@@ -68,7 +74,7 @@ export function untimedInsertPreview(
 }
 function createdFingerprint(db: Db, trees: RemovedUnit[]): string {
   const material = trees.map((tree) => ({
-    tree: readRemovedUnit(db, tree.unit.id, true),
+    tree: unitTreeContentState(readRemovedUnit(db, tree.unit.id, true)),
     children: db
       .prepare('SELECT id FROM units WHERE parent_unit_id = ? ORDER BY id')
       .all(tree.unit.id),

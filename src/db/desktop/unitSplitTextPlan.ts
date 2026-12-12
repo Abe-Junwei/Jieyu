@@ -1,3 +1,7 @@
+import { readFormRanges } from './segmentFormRanges';
+import { readUnitTextDraft } from './textSave';
+import { readTextLanguageRanges, readLayerLanguageNames } from './textLanguageWrite';
+import { readTextLanguageRangesBatch } from './textLanguageWrite';
 import { splitRecordFields, type SplitRecordField } from './unitRecordTransforms';
 import type { RemovedUnit } from './unitSpan';
 
@@ -22,6 +26,11 @@ export interface SplitTextPreview {
     body: string;
     draft: string | null;
     baseBody: string | null;
+    formRanges?: import('./segmentFormRanges').SegmentFormRange[];
+    languageRanges?: import('./textLanguageRanges').TextLanguageRange[];
+    languageNames?: Record<string, Record<string, string>>;
+    defaultLanguageId?: string;
+    draftNeedsReview?: boolean;
   }[];
 }
 
@@ -34,8 +43,8 @@ export function splitTextPreview(
     const context = resolveUnitTextContext(db, unitId);
     const layers = db
       .prepare(
-        `SELECT layers.id AS layerId, layers.name_json AS name,
-      COALESCE(unit_texts.body, '') AS body, unit_text_drafts.raw_input AS draft,
+        `SELECT layers.id AS layerId, layers.name_json AS name,layers.language_id AS defaultLanguageId,unit_texts.id AS textId,
+      COALESCE(unit_texts.body, '') AS body, unit_texts.form_ranges_json AS forms, unit_text_drafts.raw_input AS draft,
       unit_text_drafts.base_body AS baseBody
       FROM layers
       LEFT JOIN unit_texts ON unit_texts.layer_id = layers.id AND unit_texts.unit_id = ?
@@ -46,8 +55,11 @@ export function splitTextPreview(
       )
       .all(unitId, unitId, context.unitLayerId, context.unitLayerId) as {
       layerId: string;
+      defaultLanguageId: string;
+      textId: string | null;
       name: string;
       body: string;
+      forms: string | null;
       draft: string | null;
       baseBody: string | null;
     }[];
@@ -107,6 +119,18 @@ export function splitTextPreview(
           descendants,
           recordFields,
           descendantForms,
+          [
+            ...readTextLanguageRangesBatch(
+              db,
+              (
+                db
+                  .prepare(
+                    `SELECT id FROM unit_texts WHERE unit_id IN(SELECT value FROM json_each(?)) ORDER BY id`,
+                  )
+                  .all(JSON.stringify(splitIds)) as { id: string }[]
+              ).map((t) => t.id),
+            ),
+          ],
         ]),
       )
       .digest('hex');
@@ -119,6 +143,10 @@ export function splitTextPreview(
       children,
       layers: layers.map((layer) => ({
         ...layer,
+        formRanges: readFormRanges(layer.forms),
+        languageRanges: layer.textId !== null ? readTextLanguageRanges(db, layer.textId) : [],
+        languageNames: readLayerLanguageNames(db, layer.layerId),
+        draftNeedsReview: readUnitTextDraft(db, unitId, layer.layerId)?.matchesCurrent === false,
         name: JSON.parse(layer.name) as Record<string, string>,
       })),
     };
@@ -131,6 +159,7 @@ export function checkFormalCuts(
   baseline: string,
   cuts: FormalCut[],
   time?: number,
+  historyReplay = false,
 ): SplitTextPreview {
   const preview = splitTextPreview(db, unitId, time);
   if (preview.baseline !== baseline) throw new Error('split base changed');
@@ -140,7 +169,11 @@ export function checkFormalCuts(
     const row = preview.layers.find((layer) => layer.layerId === cut.layerId);
     if (!row || !isUtf16Boundary(row.body, cut.cutIndex))
       throw new Error('split text point is outside the text');
-    if (row.draft !== null && row.baseBody !== row.body) throw new Error('text draft conflicts');
+    if (
+      row.draft !== null &&
+      (row.baseBody !== row.body || (!historyReplay && row.draftNeedsReview === true))
+    )
+      throw new Error('text draft conflicts');
   }
   return preview;
 }

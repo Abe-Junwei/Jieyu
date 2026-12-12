@@ -1,0 +1,336 @@
+{
+  "fileKey": "va44BZLBUSYRQ7KoiO3PJw",
+  "reviewedOn": "2026-12-12",
+  "note": "只登记已确认适用范围；pending 是历史积压待决，不视为在研或现行。其余画板不因未列入而授权删除。新增候选必须按任务结案。设计采用、实现与运行验收分开。",
+  "entries": [
+    {
+      "scope": "shell/toggle",
+      "status": "current",
+      "nodeIds": ["115:1778", "140:338", "140:468"],
+      "basis": "ADR-0146；DESIGN.md §10.2"
+    },
+    {
+      "scope": "transcription/text-card",
+      "status": "current",
+      "nodeIds": ["67:2790", "51:5825", "110:347", "187:9"],
+      "basis": "ADR-0139；DESIGN.md §10.2，含后续行排版局部规则"
+    },
+    {
+      "scope": "transcription/point",
+      "status": "current",
+      "nodeIds": ["121:608", "67:2791"],
+      "basis": "DESIGN.md §10.2 点层 A1"
+    },
+    {
+      "scope": "transcription/tree",
+      "status": "current",
+      "nodeIds": ["81:2020", "81:4474", "88:764", "88:765", "88:766"],
+      "basis": "DESIGN.md §10.2 层树与侧栏"
+    },
+    {
+      "scope": "transcription/oral-audio",
+      "status": "current",
+      "nodeIds": ["67:2782"],
+      "basis": "DESIGN.md §10.2 口译图标采用字幕线与条目，主组件保留"
+    },
+    {
+      "scope": "transcription/certainty",
+      "status": "current",
+      "nodeIds": ["19:6138", "162:1402"],
+      "basis": "ADR-0152 已接受，替代 ADR-0148 实底条款"
+    },
+    {
+      "scope": "transcription/notes",
+      "status": "current",
+      "nodeIds": ["128:8662", "128:8558", "128:8639"],
+      "basis": "DESIGN.md §10.2 备注／批量菜单"
+    },
+    {
+      "scope": "transcription/batch-menu",
+      "status": "current",
+      "nodeIds": ["140:18204", "140:78082"],
+      "basis": "DESIGN.md §10.2 用户修订：无数量标题、人物进二级"
+    },
+    {
+      "scope": "transcription/6e",
+      "status": "current",
+      "nodeIds": ["134:1", "134:474", "134:977", "134:1447"],
+      "basis": "DESIGN.md §10.2 已确认布局与状态，不等于实现"
+    },
+    {
+      "scope": "project/recent-location",
+      "status": "current",
+      "nodeIds": ["196:3649"],
+      "basis": "desktop-1d1-manual-remediation/design.md 已确认最近项目移至侧栏下半区"
+    },
+    {
+      "scope": "transcription/status-bar",
+      "status": "current",
+      "nodeIds": ["175:38587", "175:38590"],
+      "basis": "Pixso R5 明确标已确认三分区；不扩大到同页其他候选"
+    },
+    {
+      "scope": "project/attachments",
+      "status": "current",
+      "nodeIds": ["217:22741"],
+      "basis": "desktop-project-material-use/design.md 明确六帧已确认"
+    },
+    {
+      "scope": "video/playback-v2",
+      "status": "current",
+      "nodeIds": ["221:5617"],
+      "basis": "desktop-project-material-use/design.md；Pixso 标用户已确认"
+    },
+    {
+      "scope": "transcription/source-alignment",
+      "status": "current",
+      "nodeIds": ["223:12093"],
+      "basis": "desktop-source-range-adjustment/design.md 明确用户已定稿"
+    },
+    {
+      "scope": "legacy/research-notebook",
+      "status": "deferred",
+      "nodeIds": [
+        "155:2167",
+        "155:2308",
+        "155:2449",
+        "155:2615",
+        "155:2758",
+        "155:2918",
+        "155:3109",
+        "155:3284",
+        "155:3455",
+        "155:3633",
+        "155:3790",
+        "155:3971",
+        "155:4143",
+        "155:4318",
+        "155:4487",
+        "155:4656",
+        "155:4825",
+        "155:4993",
+        "155:5162",
+        "155:5330",
+        "155:5524",
+        "155:5690",
+        "155:5849",
+        "155:6026"
+      ],
+      "basis": "research-notebook/tasks.md §排期明确：标注页完成后恢复，当前保留设计与验收资料；design.md 明确为候选而非已采用精稿。",
+      "question": "恢复时核实运行态、完成精稿对照与试色token确认；本次不重新裁决已确认的产品语义。",
+      "resumeWhen": "标注页完成后，由研究笔记任务恢复技术定稿与精稿评审。"
+    },
+    {
+      "scope": "legacy/transcription-experiments",
+      "status": "pending",
+      "nodeIds": ["175:31234", "175:31863", "175:32569", "175:34774", "178:496"],
+      "basis": "转写改进页混有待审探索；R5 状态栏单独登记现行；明确已取消的三稿另清退",
+      "question": "其余探索逐项核对；命令面板、句段详情／检查器、独立速查表均已明确否决。现有设置与菜单／工具提示键位展示保留。工具栏重设计按后续取消依据另清退。",
+      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
+    },
+    {
+      "scope": "legacy/project-page-candidates",
+      "status": "pending",
+      "nodeIds": ["193:1", "179:706", "200:2418"],
+      "basis": "项目资料、Dashboard、层元数据页名仍待审；部分局部已有已确认规格，不整页推定状态",
+      "question": "页内缺少明确采用依据的其余候选，保留研究还是否决？已确认局部继续有效。",
+      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
+    },
+    {
+      "scope": "legacy/sidebar-layout",
+      "status": "candidate",
+      "nodeIds": ["242:1"],
+      "basis": "2026-12-12 用户选择第4张242:3153中的深靛底座方向，颜色继续讨论；这是候选方向选择，尚非成稿采用或实施授权。",
+      "question": "确认深靛底座适用区域，再确定颜色、当前项／子项和状态；其余对照待最终采用范围确定后退出。",
+      "resumeWhen": "当前逐项评审继续；核实运行态并经用户确认成稿后采用及同步清退。"
+    },
+    {
+      "scope": "legacy/sidebar-color",
+      "status": "pending",
+      "nodeIds": ["242:4059", "243:277"],
+      "basis": "侧栏深靛／配色对照页名称不是用户采用记录",
+      "question": "侧栏深靛及整体配色对照哪些采用、哪些否决？",
+      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
+    },
+    {
+      "scope": "transcription/text-languages",
+      "status": "current",
+      "nodeIds": [
+        "263:2",
+        "263:56",
+        "263:114",
+        "263:1249",
+        "263:168",
+        "289:7",
+        "263:219",
+        "263:248",
+        "263:274",
+        "263:300",
+        "263:317",
+        "263:1143",
+        "263:1212",
+        "263:336",
+        "263:365",
+        "264:63881",
+        "264:63949",
+        "264:64012"
+      ],
+      "basis": "2026-12-12 用户明确批准修订合同、实施计划和精稿并授权1d4实施；ADR-0181；desktop-multilingual-text-marking/design.md。采用18张成稿。普通语言标记弹窗改用选中范围预览 289:7，替代 263:193。实现和运行验收见 1d4 任务记录。"
+    },
+    {
+      "scope": "legacy/loose-assets",
+      "status": "pending",
+      "nodeIds": ["140:622", "140:591", "140:588"],
+      "basis": "原零散参考／灰盒区未找到完整采用或否决依据",
+      "question": "零散资产／灰盒各自仍有在研用途，还是可以否决？",
+      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
+    },
+    {
+      "scope": "legacy/other-pending",
+      "status": "pending",
+      "nodeIds": [
+        "168:1",
+        "164:290",
+        "169:1",
+        "169:1121",
+        "172:86",
+        "175:38593",
+        "184:7516",
+        "188:1",
+        "188:247",
+        "189:1",
+        "189:256",
+        "189:511",
+        "189:762",
+        "210:1",
+        "216:413"
+      ],
+      "basis": "既存画板标待审／候选；可能有后续局部决定，盘点本身不授予删除或整组采用",
+      "question": "这些存量候选先按各自后续决定对齐，仍无决定的部分由用户统一结案。",
+      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
+    },
+    {
+      "scope": "waveform/playback-scroll-r2",
+      "status": "current",
+      "nodeIds": ["179:1", "178:1914"],
+      "basis": "desktop-waveform-playback-scroll/design.md:73、81明确2026-12-03用户确认R2图标／位置与修订精稿并授权；不采用已取消的工具栏重设计。"
+    }
+  ],
+  "retired": [
+    {
+      "nodeIds": ["140:625", "128:8523", "128:8581", "128:8604", "128:8697"],
+      "replacements": ["128:8662", "128:8558", "128:8639"],
+      "basis": "DESIGN.md §10.2 明确为已被可编辑备注／多选精稿替代的导入副本"
+    },
+    {
+      "nodeIds": ["145:1809", "145:360", "145:493"],
+      "replacements": ["19:6138", "162:1402"],
+      "basis": "ADR-0152 明确替代实底与外圈；主组件保留 ID，旧深琥珀候选已有完整替代说明"
+    },
+    {
+      "nodeIds": ["175:38596", "175:38601", "175:38606"],
+      "replacements": [],
+      "basis": "Pixso 三稿明确标记工具栏改进已取消／句段详情用户已取消（不实施）"
+    },
+    {
+      "nodeIds": ["196:1778"],
+      "replacements": ["196:3649"],
+      "basis": "desktop-1d1-manual-remediation/design.md 与画板明确最近项目主区已被侧栏下半区替代"
+    },
+    {
+      "nodeIds": [
+        "140:594",
+        "110:1",
+        "110:97",
+        "110:246",
+        "115:1013",
+        "117:7785",
+        "121:1",
+        "121:246",
+        "121:304",
+        "140:1",
+        "140:121",
+        "140:251",
+        "88:256",
+        "88:351",
+        "88:569",
+        "88:647",
+        "112:3243",
+        "112:3385",
+        "81:2013",
+        "140:78079",
+        "140:18253"
+      ],
+      "replacements": [
+        "110:347",
+        "115:1778",
+        "140:338",
+        "140:468",
+        "121:608",
+        "81:2020",
+        "81:4474",
+        "88:764",
+        "88:765",
+        "88:766",
+        "67:2782",
+        "140:18204",
+        "140:78082"
+      ],
+      "basis": "DESIGN.md §10.2 及归档说明逐项明确替代／错误稿；保留业务状态的现行入口已读取，原型与主组件无外部入链"
+    },
+    {
+      "nodeIds": [
+        "175:6310",
+        "175:33240",
+        "175:33891",
+        "175:33909",
+        "175:33927",
+        "175:33960",
+        "175:7579",
+        "175:28236",
+        "175:30529",
+        "175:31833",
+        "175:32462",
+        "175:33168",
+        "175:34588",
+        "175:35393"
+      ],
+      "replacements": [],
+      "basis": "2026-12-12 用户逐项裁决 A：清除命令面板候选，保留现有快捷键设置。混合稿只清除命令入口／专属状态，保留设置与工具提示。"
+    },
+    {
+      "nodeIds": [
+        "175:17395",
+        "175:19619",
+        "175:28076",
+        "175:30369",
+        "175:31846",
+        "175:32475",
+        "175:33181",
+        "175:34596",
+        "175:35286",
+        "175:32492",
+        "175:34616"
+      ],
+      "replacements": [],
+      "basis": "2026-12-12 用户逐项裁决 A：否决并清除剩余句段详情／检查器候选；混合整页只移除该区域，保留已采用状态栏、时间轴与快捷键设置。"
+    },
+    {
+      "nodeIds": ["175:6898", "175:4303", "175:4946"],
+      "replacements": [],
+      "basis": "2026-12-12 用户逐项裁决 A：清除独立快捷键速查表及专属入口／说明，保留现有设置面板和菜单、工具提示中的有效键位展示。"
+    }
+  ],
+  "lastCleanup": {
+    "date": "2026-12-12",
+    "removedRootCount": 8,
+    "removedNodeCount": 3102,
+    "scannedNodeCountBefore": 188958,
+    "scannedNodeCountAfter": 185856,
+    "canvasReadbackAt": "2026-12-12T02:51:59.010Z",
+    "entryTextsUpdated": 12,
+    "prototypeOrComponentInboundBeforeDeletion": 0,
+    "command": "npm run check:ui-design-draft -- --snapshot /tmp/jieyu-design-cleanup-after.json",
+    "limits": "本次只清退明确取消／完整替代范围；历史待决不作采用或删除授权。MCP快照留在本机临时目录，后续任务须重新读取，不能复用此记录证明实时画布状态。"
+  }
+}

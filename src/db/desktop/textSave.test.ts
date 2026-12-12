@@ -1,3 +1,4 @@
+import { prepareUnitTextEdit } from './unitTextIdentity';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -78,6 +79,7 @@ describe('unit text save receipt and draft', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
     const unitId = seed(session.sessionId);
+    const basis = prepareUnitTextEdit(requireDesktopSession(session.sessionId).db, unitId);
     const before = generation(session.sessionId, unitId);
     callDesktopSession(session.sessionId, 'units.updateText', {
       unitId,
@@ -101,7 +103,7 @@ describe('unit text save receipt and draft', () => {
       inspectUnitTextSave(
         requireDesktopSession(session.sessionId).db,
         'op-1',
-        textSaveDigest(unitId, textLayerId, 'ta'),
+        textSaveDigest(unitId, textLayerId, 'ta', basis),
       ),
     ).toBe('committed');
     expect(
@@ -135,6 +137,7 @@ describe('unit text save receipt and draft', () => {
     const session = openDesktopSession(dir, [dir]);
     const unitId = seed(session.sessionId);
     const draft = putUnitTextDraft(requireDesktopSession(session.sessionId).db, {
+      ...prepareUnitTextEdit(requireDesktopSession(session.sessionId).db, unitId),
       unitId,
       rawInput: '',
       baseBody: 'ka',
@@ -156,6 +159,7 @@ describe('unit text save receipt and draft', () => {
     });
     expect(readUnitTextDraft(requireDesktopSession(again.sessionId).db, unitId)?.rawInput).toBe('');
     putUnitTextDraft(requireDesktopSession(again.sessionId).db, {
+      ...draft!,
       unitId,
       rawInput: 'ta',
       baseBody: 'ka',

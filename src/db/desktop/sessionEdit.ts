@@ -1,3 +1,8 @@
+import {
+  replayTextLanguage,
+  type TextLanguageUndo,
+  writeTextLanguageRanges,
+} from './textLanguageWrite';
 import { getManuscript } from './manuscripts';
 import {
   rejectDisabledSourceEdit,
@@ -112,6 +117,7 @@ export type SessionEdit =
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
   | { kind: 'metadata'; undo: MetadataUndo }
+  | { kind: 'language'; undo: TextLanguageUndo }
   | { kind: 'layer'; undo: LayerHistoryChange }
   | { kind: 'unitRecord'; undo: UnitRecordUndo }
   | { kind: 'notes'; undo: UnitNotesUndo }
@@ -215,6 +221,7 @@ function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
     case 'manuscriptCreate':
       return [];
     case 'metadata':
+    case 'language':
     case 'unitRecord':
     case 'layer':
       return [];
@@ -301,6 +308,7 @@ function fileIdsOf(edit: SessionEdit): string[] {
     case 'manuscriptCreate':
       return [];
     case 'metadata':
+    case 'language':
     case 'unitRecord':
     case 'layer':
       return [];
@@ -357,6 +365,7 @@ function manuscriptOf(edit: SessionEdit): string {
       return edit.undo.manuscriptId;
     case 'metadata':
       return edit.undo.after[0]!.id;
+    case 'language':
     case 'unitRecord':
     case 'layer':
     case 'clearText':
@@ -555,6 +564,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'manuscriptCreate':
       return;
     case 'metadata':
+    case 'language':
     case 'unitRecord':
     case 'layer':
       return;
@@ -631,6 +641,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       return [];
     case 'manuscriptCreate':
       replayManuscriptCreation(db, edit.undo, false);
+      return [];
+    case 'language':
+      replayTextLanguage(db, edit.undo, false);
       return [];
     case 'layer':
       replayLayerChange(db, edit.undo, false);
@@ -723,6 +736,9 @@ export function applyRedo(
       return { value: [], edit };
     case 'manuscriptCreate':
       replayManuscriptCreation(db, edit.undo, true);
+      return { value: [], edit };
+    case 'language':
+      replayTextLanguage(db, edit.undo, true);
       return { value: [], edit };
     case 'layer':
       replayLayerChange(db, edit.undo, true);
@@ -984,6 +1000,10 @@ function redoText(db: SqliteDatabase, undo: UnitTextUndo): { value: Unit; edit: 
     },
   );
   if (fresh === null) throw new Error('text redo is stale');
+  if (unit.textId !== null) {
+    writeTextLanguageRanges(db, unit.textId, undo.textLayerId, undo.after.languageRanges ?? []);
+    (fresh as UnitTextUndo).after.languageRanges = undo.after.languageRanges ?? [];
+  }
   return { value: unit, edit: { kind: 'text', undo: fresh } };
 }
 
@@ -995,6 +1015,9 @@ function assertTransformRecords(db: SqliteDatabase, sources: RemovedUnit[]): voi
         source.texts
           .filter((text) => text.form_ranges_json !== '[]')
           .map((text) => JSON.stringify([text.layer_id, text.form_ranges_json])),
+        (source.textLanguages ?? [])
+          .filter((text) => text.ranges.length > 0)
+          .map((text) => JSON.stringify(text)),
       )
       .sort()
       .join('\n');

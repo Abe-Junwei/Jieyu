@@ -69,12 +69,25 @@ describe('desktop operation contract', () => {
         extra: 1,
       }),
     ).toThrow('desktop call field extra is not supported');
+    const basis = {
+      baseBody: '',
+      baseTextId: 't',
+      baseFormRevision: 1,
+      baseLayerLanguageBasis: 'a'.repeat(64),
+      baseRole: 'transcription',
+      basisNeedsReview: false,
+    };
     expect(
-      desktopOperations['units.updateText'].check({ unitId: 'u', text: 'ta', extra: 1 }),
-    ).toEqual({
-      unitId: 'u',
-      text: 'ta',
-    });
+      desktopOperations['units.updateText'].check({
+        unitId: 'u',
+        text: 'ta',
+        draftBasis: basis,
+        extra: 1,
+      }),
+    ).toEqual({ unitId: 'u', text: 'ta', draftBasis: basis });
+    expect(() => desktopOperations['units.updateText'].check({ unitId: 'u', text: 'ta' })).toThrow(
+      'text edit is not prepared',
+    );
     expect(() =>
       desktopOperations['media.finishCleanup'].check({ id: 'm', operationId: 'op', extra: 1 }),
     ).toThrow('desktop call field extra is not supported');
@@ -147,6 +160,9 @@ describe('desktop operation contract', () => {
       'units.inspectTextSave',
       'units.putTextDraft',
       'units.readTextDraft',
+      'units.prepareTextEdit',
+      'units.language.get',
+      'units.language.mark',
       'units.moveEdge',
       'units.moveSharedBoundary',
       'units.moveUnit',
@@ -168,6 +184,7 @@ describe('desktop operation contract', () => {
       'units.setCertainty',
       'notes.editUnits',
       'speakers.createAndAssign',
+      'layers.listLanguageMembers',
       'layers.metadata.get',
       'layers.metadata.preview',
       'layers.metadata.update',

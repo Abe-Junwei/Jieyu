@@ -1,4 +1,6 @@
-import { readUnitTextDraft, putUnitTextDraft, type UnitTextDraft } from './textSave';
+import { writeTextLanguageRanges } from './textLanguageWrite';
+import { readUnitTextBasis, sameTextBasis, type UnitTextBasis } from './unitTextIdentity';
+import { readUnitTextDraft, writeUnitTextDraft, type UnitTextDraft } from './textSave';
 import type Database from 'better-sqlite3';
 import { readStoredUnit, updateUnitText, type Unit, type UnitTextUndo } from './units';
 import { undoUnitText } from './analysisRestore';
@@ -10,6 +12,7 @@ import {
 } from './unitUntimedCreate';
 type Db = InstanceType<typeof Database>;
 export interface UnitNextInput {
+  basis?: UnitTextBasis;
   unitId: string;
   textLayerId: string;
   text: string;
@@ -34,6 +37,11 @@ export function saveAndCreateNext(
       current.endMs !== null
     )
       throw new Error('next paragraph needs an untimed owning layer');
+    if (
+      input.basis &&
+      !sameTextBasis(input.basis, readUnitTextBasis(db, input.unitId, input.textLayerId))
+    )
+      throw new Error('next paragraph base changed');
     if (current.text !== input.baseBody) throw new Error('next paragraph base changed');
     if (input.text.trim() === '') return { units: [], undo: null };
     const draft = readUnitTextDraft(db, input.unitId, input.textLayerId);
@@ -63,13 +71,13 @@ export function undoNext(db: Db, undo: UnitNextUndo): Unit[] {
   return db.transaction(() => {
     const units = undoUntimedCreate(db, undo.created);
     if (undo.text) undoUnitText(db, undo.text);
-    if (undo.draft) putUnitTextDraft(db, undo.draft);
+    if (undo.draft) writeUnitTextDraft(db, undo.draft);
     return units;
   })();
 }
 export function redoNext(db: Db, undo: UnitNextUndo): { units: Unit[]; undo: UnitNextUndo } {
   return db.transaction(() => {
-    let fresh: UnitTextUndo | null = null;
+    const fresh: { value: UnitTextUndo | null } = { value: null };
     if (undo.text)
       updateUnitText(
         db,
@@ -78,13 +86,33 @@ export function redoNext(db: Db, undo: UnitNextUndo): { units: Unit[]; undo: Uni
           textLayerId: undo.text.textLayerId,
           text: undo.text.after.text,
           provenanceJson: undo.text.after.provenanceJson,
+          ...(undo.draft
+            ? {
+                resolveDraft: {
+                  baseBody: undo.draft.baseBody,
+                  currentBody: undo.text.prior.text,
+                  rawInput: undo.draft.rawInput,
+                },
+              }
+            : {}),
         },
         undefined,
         (value) => {
-          fresh = value;
+          fresh.value = value;
         },
       );
+    if (undo.text !== null && fresh.value !== null) {
+      const text = readStoredUnit(db, undo.text.unitId, undo.text.textLayerId);
+      if (text?.textId !== undefined && text.textId !== null)
+        writeTextLanguageRanges(
+          db,
+          text.textId,
+          undo.text.textLayerId,
+          undo.text.after.languageRanges ?? [],
+        );
+      fresh.value.after.languageRanges = undo.text.after.languageRanges ?? [];
+    }
     const units = redoUntimedCreate(db, undo.created);
-    return { units, undo: { ...undo, text: fresh } };
+    return { units, undo: { ...undo, text: fresh.value } };
   })();
 }

@@ -133,7 +133,13 @@ it('advances only a declared newer local draft with the queued save, binding ins
     text: 'middle',
     groupId: 'first',
     operationId: 'queued',
-    draftBasis: { baseBody: 'before', rawInput: 'later' },
+    draftBasis: {
+      ...(f.call('units.prepareTextEdit', {
+        unitId: f.unit.id,
+      }) as import('./unitTextIdentity').UnitTextBasis),
+      baseBody: 'before',
+      rawInput: 'later',
+    },
   };
   f.call('units.updateText', first);
   expect(f.call('units.readTextDraft', { unitId: f.unit.id })).toMatchObject({
@@ -153,7 +159,7 @@ it('advances only a declared newer local draft with the queued save, binding ins
       unitId: f.unit.id,
       text: first.text,
       operationId: first.operationId,
-      draftBasis: { baseBody: 'before' },
+      draftBasis: { ...first.draftBasis, rawInput: undefined },
     }),
   ).toBe('conflict');
   f.call('units.updateText', {
@@ -161,7 +167,12 @@ it('advances only a declared newer local draft with the queued save, binding ins
     text: 'later',
     groupId: 'second',
     operationId: 'final',
-    draftBasis: { baseBody: 'middle' },
+    draftBasis: {
+      ...(f.call('units.prepareTextEdit', {
+        unitId: f.unit.id,
+      }) as import('./unitTextIdentity').UnitTextBasis),
+      baseBody: 'middle',
+    },
   });
   expect(f.call('units.readTextDraft', { unitId: f.unit.id })).toBeNull();
   f.call('history.undo', f.request('undo', 'undo-final'));
@@ -172,14 +183,19 @@ it('advances only a declared newer local draft with the queued save, binding ins
 
 it('can retry the original pending save against a draft anticipating that exact text, but refuses a different writer baseline', () => {
   const f = fixture();
-  f.call('units.putTextDraft', { unitId: f.unit.id, rawInput: 'later', baseBody: 'middle' });
+  f.call('units.putTextDraft', { unitId: f.unit.id, rawInput: 'later', baseBody: 'before' });
   const before = f.state();
   expect(() =>
     f.call('units.updateText', {
       unitId: f.unit.id,
       text: 'middle',
       operationId: 'wrong',
-      draftBasis: { baseBody: 'someone else' },
+      draftBasis: {
+        ...(f.call('units.prepareTextEdit', {
+          unitId: f.unit.id,
+        }) as import('./unitTextIdentity').UnitTextBasis),
+        baseBody: 'someone else',
+      },
     }),
   ).toThrow('queued draft changed');
   expect(f.state()).toEqual(before);
@@ -187,7 +203,13 @@ it('can retry the original pending save against a draft anticipating that exact 
     unitId: f.unit.id,
     text: 'middle',
     operationId: 'original',
-    draftBasis: { baseBody: 'before' },
+    draftBasis: {
+      ...(f.call('units.prepareTextEdit', {
+        unitId: f.unit.id,
+      }) as import('./unitTextIdentity').UnitTextBasis),
+      baseBody: 'before',
+      rawInput: 'later',
+    },
   });
   expect(f.call('units.get', { id: f.unit.id })).toMatchObject({ text: 'middle' });
   expect(f.call('units.readTextDraft', { unitId: f.unit.id })).toMatchObject({
@@ -208,7 +230,13 @@ it('rolls back the formal body, text receipt, carried draft and history if advan
       unitId: f.unit.id,
       text: 'middle',
       operationId: 'failed-carry',
-      draftBasis: { baseBody: 'before', rawInput: 'later' },
+      draftBasis: {
+        ...(f.call('units.prepareTextEdit', {
+          unitId: f.unit.id,
+        }) as import('./unitTextIdentity').UnitTextBasis),
+        baseBody: 'before',
+        rawInput: 'later',
+      },
     }),
   ).toThrow('carry fault');
   expect(f.call('units.get', { id: f.unit.id })).toMatchObject({ text: 'before' });
@@ -226,13 +254,19 @@ it('rolls back the formal body, text receipt, carried draft and history if advan
 
 it('preserves an anticipated final draft equal to the current body through an intermediate queued step', () => {
   const f = fixture();
-  f.call('units.putTextDraft', { unitId: f.unit.id, rawInput: 'before', baseBody: 'middle' });
+  f.call('units.putTextDraft', { unitId: f.unit.id, rawInput: 'before', baseBody: 'before' });
   f.call('units.updateText', {
     unitId: f.unit.id,
     text: 'middle',
     operationId: 'middle',
     groupId: 'middle',
-    draftBasis: { baseBody: 'before', rawInput: 'before' },
+    draftBasis: {
+      ...(f.call('units.prepareTextEdit', {
+        unitId: f.unit.id,
+      }) as import('./unitTextIdentity').UnitTextBasis),
+      baseBody: 'before',
+      rawInput: 'before',
+    },
   });
   expect(f.call('units.readTextDraft', { unitId: f.unit.id })).toMatchObject({
     rawInput: 'before',
@@ -243,7 +277,12 @@ it('preserves an anticipated final draft equal to the current body through an in
     text: 'before',
     operationId: 'return',
     groupId: 'return',
-    draftBasis: { baseBody: 'middle' },
+    draftBasis: {
+      ...(f.call('units.prepareTextEdit', {
+        unitId: f.unit.id,
+      }) as import('./unitTextIdentity').UnitTextBasis),
+      baseBody: 'middle',
+    },
   });
   f.call('history.undo', f.request('undo', 'undo-return'));
   expect(f.call('units.get', { id: f.unit.id })).toMatchObject({ text: 'middle' });

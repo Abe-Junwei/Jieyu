@@ -1,3 +1,5 @@
+import { readTextLanguageRangesBatch, languageMembers } from './textLanguageWrite';
+import { validateLanguageRanges } from './textLanguageRanges';
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
 import type Database from 'better-sqlite3';
 import { assertFormRanges, readFormRanges } from './segmentFormRanges';
@@ -29,6 +31,42 @@ export function assertLayerVarietyReferences(db: InstanceType<typeof Database>):
 /** Public open/package boundary only: private staging databases may still be incomplete. */
 export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>): void {
   assertProjectAssetIntegrity(db);
+  const counter = db.prepare('SELECT form_revision AS revision FROM project').get() as
+    { revision: number } | undefined;
+  const languageTexts = db
+    .prepare(
+      `SELECT t.id,t.body,t.layer_id,t.form_revision,l.modality,l.content_type
+    FROM unit_texts t JOIN layers l ON l.id=t.layer_id`,
+    )
+    .all() as {
+    id: string;
+    body: string;
+    layer_id: string;
+    form_revision: number;
+    modality: string;
+    content_type: string;
+  }[];
+  if (!counter || !Number.isSafeInteger(counter.revision) || counter.revision < 0)
+    throw new Error('invalid project revision');
+  const languageRanges = readTextLanguageRangesBatch(
+    db,
+    languageTexts.map((t) => t.id),
+  );
+  const membersByLayer = new Map<string, Set<string>>();
+  for (const text of languageTexts) {
+    if (
+      !Number.isSafeInteger(text.form_revision) ||
+      text.form_revision < 0 ||
+      text.form_revision > counter.revision
+    )
+      throw new Error('invalid text revision');
+    const ranges = languageRanges.get(text.id) ?? [];
+    if (ranges.length > 0 && (text.modality === 'audio' || text.content_type === 'point'))
+      throw new Error('layer does not accept text languages');
+    const members = membersByLayer.get(text.layer_id) ?? languageMembers(db, text.layer_id);
+    membersByLayer.set(text.layer_id, members);
+    validateLanguageRanges(text.body, ranges, members);
+  }
   const forms = db
     .prepare(
       "SELECT body, form_ranges_json AS ranges FROM unit_texts WHERE form_ranges_json <> '[]'",

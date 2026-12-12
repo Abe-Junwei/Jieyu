@@ -1,3 +1,4 @@
+import { readTextLanguageRanges } from './textLanguageWrite';
 import type Database from 'better-sqlite3';
 import {
   rejectPendingLayerEdit,
@@ -416,7 +417,27 @@ export function treeStillMatches(db: SqliteDatabase, tree: RemovedUnit): boolean
     unit !== null &&
     unit.startMs === tree.unit.start_ms &&
     unit.endMs === tree.unit.end_ms &&
-    unit.text === text
+    unit.text === text &&
+    JSON.stringify(
+      (tree.textLanguages ?? [])
+        .filter((t) => t.ranges.length > 0)
+        .sort((a, b) => a.textId.localeCompare(b.textId)),
+    ) ===
+      JSON.stringify(
+        (
+          db.prepare('SELECT id,layer_id FROM unit_texts WHERE unit_id=?').all(tree.unit.id) as {
+            id: string;
+            layer_id: string;
+          }[]
+        )
+          .map((t) => ({
+            textId: t.id,
+            layerId: t.layer_id,
+            ranges: readTextLanguageRanges(db, t.id),
+          }))
+          .filter((t) => t.ranges.length > 0)
+          .sort((a, b) => a.textId.localeCompare(b.textId)),
+      )
   );
 }
 

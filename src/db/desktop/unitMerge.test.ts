@@ -1,3 +1,4 @@
+import { prepareUnitTextEdit } from './unitTextIdentity';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +9,13 @@ import { callDesktopFixture as callDesktopSession } from '../../test/desktopLaye
 import { createDefinition, missingUnitFields, readFieldValue, setFieldValue } from './customFields';
 import { mergeBaseline, mergePreview, mergeUnits, undoMerge } from './unitMerge';
 import { insertTextAudio } from './unitTextAudios';
-import { finishTextSave, inspectUnitTextSave, putUnitTextDraft, textSaveDigest } from './textSave';
+import {
+  finishTextSave,
+  inspectUnitTextSave,
+  putUnitTextDraft,
+  readUnitTextDraft,
+  textSaveDigest,
+} from './textSave';
 import { putUnitTimeDraft } from './unitTimeDrafts';
 import { updateUnitText, writeAnalysisRoot } from './units';
 import {
@@ -687,9 +694,19 @@ describe('unit merge', () => {
     const left = unit(sessionId, layerId, 0, 1000, '');
     const right = unit(sessionId, layerId, 1000, 2000, '');
     const db = requireDesktopSession(sessionId).db;
-    putUnitTextDraft(db, { unitId: left, rawInput: '甲稿', baseBody: '' });
-    putUnitTextDraft(db, { unitId: right, rawInput: '乙稿', baseBody: '' });
-    expect(textCount(db, left, right)).toBe(0);
+    putUnitTextDraft(db, {
+      ...prepareUnitTextEdit(db, left),
+      unitId: left,
+      rawInput: '甲稿',
+      baseBody: '',
+    });
+    putUnitTextDraft(db, {
+      ...prepareUnitTextEdit(db, right),
+      unitId: right,
+      rawInput: '乙稿',
+      baseBody: '',
+    });
+    expect(textCount(db, left, right)).toBe(2);
     const bothDrafts = mergeUnits(db, {
       keepId: left,
       removeId: right,
@@ -703,8 +720,13 @@ describe('unit merge', () => {
 
     const held = unit(sessionId, layerId, 2000, 3000, '甲');
     const bare = unit(sessionId, layerId, 3000, 4000, '');
-    putUnitTextDraft(db, { unitId: bare, rawInput: '乙稿', baseBody: '' });
-    expect(textCount(db, bare)).toBe(0);
+    putUnitTextDraft(db, {
+      ...prepareUnitTextEdit(db, bare),
+      unitId: bare,
+      rawInput: '乙稿',
+      baseBody: '',
+    });
+    expect(textCount(db, bare)).toBe(1);
     expect(
       mergeUnits(db, {
         keepId: held,
@@ -715,8 +737,13 @@ describe('unit merge', () => {
 
     const bareFirst = unit(sessionId, layerId, 4000, 5000, '');
     const heldLater = unit(sessionId, layerId, 5000, 6000, '乙');
-    putUnitTextDraft(db, { unitId: bareFirst, rawInput: '甲稿', baseBody: '' });
-    expect(textCount(db, bareFirst)).toBe(0);
+    putUnitTextDraft(db, {
+      ...prepareUnitTextEdit(db, bareFirst),
+      unitId: bareFirst,
+      rawInput: '甲稿',
+      baseBody: '',
+    });
+    expect(textCount(db, bareFirst)).toBe(1);
     expect(
       mergeUnits(db, {
         keepId: bareFirst,
@@ -738,12 +765,14 @@ describe('unit merge', () => {
       }) as { id: string }
     ).id;
     putUnitTextDraft(db, {
+      ...prepareUnitTextEdit(db, host, translation),
       unitId: host,
       textLayerId: translation,
       rawInput: '译甲',
       baseBody: '',
     });
     putUnitTextDraft(db, {
+      ...prepareUnitTextEdit(db, other, translation),
       unitId: other,
       textLayerId: translation,
       rawInput: '译乙',
@@ -751,7 +780,7 @@ describe('unit merge', () => {
     });
     expect(
       db.prepare('SELECT COUNT(*) AS n FROM unit_texts WHERE layer_id = ?').get(translation),
-    ).toEqual({ n: 0 });
+    ).toEqual({ n: 2 });
     expect(() => mergeUnits(db, { keepId: host, removeId: other })).toThrow(
       'merge drafts require confirmation',
     );
@@ -775,10 +804,34 @@ describe('unit merge', () => {
       draft: '译甲 译乙',
       result: '译甲 译乙',
     });
+    expect(() =>
+      mergeUnits(db, {
+        keepId: host,
+        removeId: other,
+        baseline: preview.baseline,
+      }),
+    ).toThrow('text draft conflicts');
+    // Undo restores the original draft facts; only explicit review accepts a fresh basis.
+    for (const unitId of [host, other]) {
+      const draft = readUnitTextDraft(db, unitId, translation)!;
+      const basis = prepareUnitTextEdit(db, unitId, translation);
+      callDesktopSession(sessionId, 'units.updateText', {
+        unitId,
+        textLayerId: translation,
+        text: draft.rawInput,
+        draftBasis: basis,
+        operationId: randomUUID(),
+        resolveDraft: {
+          baseBody: draft.baseBody,
+          currentBody: basis.baseBody,
+          rawInput: draft.rawInput,
+        },
+      });
+    }
     const corrected = mergeUnits(db, {
       keepId: host,
       removeId: other,
-      baseline: preview.baseline,
+      baseline: mergePreview(db, { keepId: host, removeId: other }).baseline,
       textOverrides: [{ layerId: translation, text: '校订译文' }],
     });
     expect(corrected.unit.text).toBe('甲 乙');
@@ -790,7 +843,7 @@ describe('unit merge', () => {
     undoMerge(db, corrected.undo);
     expect(
       db.prepare('SELECT COUNT(*) AS n FROM unit_text_drafts WHERE layer_id = ?').get(translation),
-    ).toEqual({ n: 2 });
+    ).toEqual({ n: 0 });
   });
 
   it('retargets a reference held by another unit or a note, and undo puts it back', () => {

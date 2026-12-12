@@ -1,4 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { combineTextLanguages } from './textLanguageTransforms';
+import {
+  readTextLanguageRanges,
+  writeTextLanguageRanges,
+  languageMembers,
+} from './textLanguageWrite';
+import { validateLanguageRanges, type TextLanguageRange } from './textLanguageRanges';
+import { createHash, randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { queueUnreferencedAttachment } from './attachments';
 import { audiosOfText, insertTextAudio } from './unitTextAudios';
@@ -14,6 +21,11 @@ export interface UnitMergeTextDraftRow {
   layer_id: string;
   raw_input: string;
   base_body: string;
+  base_text_id: string;
+  base_form_revision: number;
+  base_layer_language_basis: string;
+  base_role: string;
+  basis_needs_review: number;
   provenance_json: string | null;
   updated_at: string;
 }
@@ -26,6 +38,7 @@ interface PlannedText {
   role: string;
   body: string;
   provenance: string | null;
+  languages: TextLanguageRange[];
   formRangesJson: string;
   clips: { id: string; unit_text_id: string; file_id: string; position: number }[];
   dropIds: string[];
@@ -75,6 +88,7 @@ export function textPlan(
   discardAudioIds: string[],
   editor: EditorText | undefined,
   overrides: { layerId: string; text: string }[],
+  mergedIdentity: string,
 ): TextPlan {
   const discard = new Set(discardAudioIds);
   const keys = new Set<string>();
@@ -169,6 +183,11 @@ export function textPlan(
       : (['not_understood', 'uncertain', 'certain'].find((value) =>
           sourceRows.some((row) => row?.self_certainty === value),
         ) ?? null);
+    let languageSerial = 0;
+    const languageId = () =>
+      createHash('sha256')
+        .update(JSON.stringify(['merge', mergedIdentity, layerId, languageSerial++]))
+        .digest('hex');
     rows.push({
       selfCertainty,
       surviving,
@@ -176,6 +195,21 @@ export function textPlan(
       layerId,
       role,
       body: joined,
+      languages: combineTextLanguages(
+        sourceBodies.map((body, index) => ({
+          body,
+          original: sourceRows[index]?.body ?? '',
+          ranges: sourceRows[index] ? readTextLanguageRanges(db, sourceRows[index]!.id) : [],
+        })),
+        separator,
+        joined,
+        (
+          db.prepare('SELECT language_id FROM layers WHERE id=?').get(layerId) as {
+            language_id: string;
+          }
+        ).language_id,
+        languageId,
+      ),
       formRangesJson: writeFormRanges(
         combineFormRanges(
           sourceBodies.map((body, index) => ({
@@ -243,6 +277,7 @@ export function writeTexts(db: SqliteDatabase, newId: string, plan: TextPlan, no
         row.formRangesJson,
         now,
       );
+      writeTextLanguageRanges(db, row.insertId, row.layerId, row.languages);
       continue;
     }
     const all = [
@@ -265,6 +300,10 @@ export function writeTexts(db: SqliteDatabase, newId: string, plan: TextPlan, no
       now,
       surviving.id,
     );
+    validateLanguageRanges(row.body, row.languages, languageMembers(db, row.layerId));
+    for (const textId of row.dropIds)
+      db.prepare('DELETE FROM unit_text_language_ranges WHERE text_id=?').run(textId);
+    writeTextLanguageRanges(db, surviving.id, row.layerId, row.languages);
     row.clips.forEach((clip, index) => {
       insertTextAudio(db, { ...clip, unit_text_id: surviving.id, position: index + 1 });
     });

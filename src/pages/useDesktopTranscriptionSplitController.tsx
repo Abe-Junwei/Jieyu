@@ -200,7 +200,12 @@ export function useDesktopTranscriptionSplitController(input: {
     };
     try {
       if (plan.source !== unit.text) {
+        const basis = (await desktopCall(sessionId, 'units.prepareTextEdit', {
+          unitId,
+          textLayerId: plan.textLayerId,
+        })) as import('../app/desktopProjectReadPageAccess').UnitTextBasis;
         await desktopCall(sessionId, 'units.putTextDraft', {
+          ...basis,
           unitId,
           textLayerId: plan.textLayerId,
           rawInput: plan.source,

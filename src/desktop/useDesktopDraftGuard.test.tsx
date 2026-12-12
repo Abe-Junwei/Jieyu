@@ -157,6 +157,21 @@ describe('useDesktopDraftGuard', () => {
     expect(await screen.findByText('other')).toBeTruthy();
   });
 
+  it('does not open a metadata action between compositionstart and the first text input', () => {
+    const view = mount(() => Promise.resolve(true));
+    const go = vi.fn();
+    act(() => {
+      view.guard().setComposing(true);
+      view.guard().leave(go);
+    });
+    expect(go).not.toHaveBeenCalled();
+    act(() => {
+      view.guard().setComposing(false);
+      view.guard().leave(go);
+    });
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
   it('does not save during an IME composition and asks instead', async () => {
     const saved: DesktopTextDraft[] = [];
     const view = mount((draft) => {
@@ -1170,7 +1185,7 @@ it('drains three input groups in order even when the latest value equals an in-f
     expect(writes.map((item) => item.draft.text)).toEqual(['a', 'b', 'a']);
     expect(new Set(writes.map((item) => item.id)).size).toBe(3);
     expect(new Set(writes.map((item) => item.draft.groupId)).size).toBe(3);
-    expect(writes[1]!.draft.draftBasis).toEqual({ baseBody: 'a', rawInput: 'a' });
+    expect(writes[1]!.draft.carryRawInput).toBe('a');
   } finally {
     field.remove();
   }

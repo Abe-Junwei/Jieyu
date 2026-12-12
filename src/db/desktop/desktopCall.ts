@@ -1,9 +1,16 @@
+import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
+import { prepareUnitTextEdit } from './unitTextIdentity';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { manuscriptSource, resolveManuscriptSource } from './manuscriptSource';
 import { editDigest } from './editReceipts';
 import { layerVarietyUses } from './layerVarietyRename';
 import { captureLayerChange, layerManuscript } from './layerHistory';
-import { previewLayerMetadata, readLayerMetadata, updateLayerMetadata } from './layerMetadata';
+import {
+  previewLayerMetadata,
+  readLayerLanguageMembers,
+  readLayerMetadata,
+  updateLayerMetadata,
+} from './layerMetadata';
 import { readUnitRecord, updateUnitRecord } from './unitRecords';
 import { searchAssetTargets, readAssetUses } from './projectAssetAssociations';
 import { purgeProjectAsset, previewAssetPurge } from './projectAssetPurge';
@@ -372,6 +379,7 @@ const EDIT_METHODS = {
   'layers.restore': 'layers.restore',
   'recordings.createPair': 'recordings.createPair',
   unitRecord: 'units.record.update',
+  textLanguage: 'units.language.mark',
   annotationImport: 'exchange.importFile',
   historyUndo: 'history.undo',
   historyRedo: 'history.redo',
@@ -590,6 +598,12 @@ const operationHandlers = {
   },
   'project.location': {
     run: (ctx: ContractCtx) => ctx.folder,
+  },
+  'layers.listLanguageMembers': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['layers.listLanguageMembers']['check']>,
+    ) => readLayerLanguageMembers(ctx.db, input.id),
   },
   'layers.metadata.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.metadata.get']['check']>) =>
@@ -2045,9 +2059,42 @@ const operationHandlers = {
       return inspectUnitTextSave(
         ctx.db,
         input.operationId,
-        textSaveDigest(input.unitId, context.textLayerId, input.text, input.draftBasis),
+        textSaveDigest(
+          input.unitId,
+          context.textLayerId,
+          input.text,
+          input.draftBasis,
+          input.replacement,
+        ),
       );
     },
+  },
+  'units.language.get': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.language.get']['check']>) =>
+      readTextLanguageState(ctx.db, input.unitId, input.textLayerId),
+  },
+  'units.language.mark': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.language.mark']['check']>) =>
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'textLanguage',
+          payload: { ...input },
+          manuscriptId: () => manuscriptIdOf(ctx.db, input.unitId),
+        },
+        () => {
+          const done = editTextLanguage(ctx.db, input);
+          if (done.undo) rememberSessionEdit(ctx.sessionId, { kind: 'language', undo: done.undo });
+          return done.state;
+        },
+      ),
+  },
+  'units.prepareTextEdit': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['units.prepareTextEdit']['check']>,
+    ) => prepareUnitTextEdit(ctx.db, input.unitId, input.textLayerId),
   },
   'units.readTextDraft': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['units.readTextDraft']['check']>) =>
@@ -2656,18 +2703,16 @@ function runContract(
         if (!scoped) sweepClearedRedo(project.db, ctx.folder, trash);
         return done.value;
       };
-      return scoped
-        ? withEditReceipt(
-            project.db,
-            {
-              operationId: typeof input.operationId === 'string' ? input.operationId : undefined,
-              kind: 'viewText',
-              payload: input,
-              manuscriptId: () => manuscriptIdOf(project.db, textInput.unitId),
-            },
-            write,
-          )
-        : write();
+      return withEditReceipt(
+        project.db,
+        {
+          operationId: typeof input.operationId === 'string' ? input.operationId : undefined,
+          kind: 'viewText',
+          payload: input,
+          manuscriptId: () => manuscriptIdOf(project.db, textInput.unitId),
+        },
+        write,
+      );
     }
     const run = operationHandlers[method].run as (ctx: ContractCtx, input: unknown) => unknown;
     try {

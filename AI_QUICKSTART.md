@@ -3,7 +3,7 @@ title: AI_QUICKSTART — 解语跨工具 AI 上手指引
 doc_type: agent-quickstart
 status: active
 owner: repo
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-12
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -38,7 +38,7 @@ ReadyWorkspace 装配和主路线图不在每次必读里。碰到才读 §2 对
 | 改 db schema / persistence | [ADR 当前有效条款](docs/adr/README.md#桌面存储当前有效条款)；写→reload→readback 见 [AGENTS.md](AGENTS.md) §4 | [ADR-0048](docs/adr/0048-storage-port.md) · 定向 `vitest` |
 | 改本地上下文工具 | `src/ai/chat/localContextTools.ts` | 定向 `vitest` |
 | 改 CSS / 面板视觉层级 | [copilot-instructions.md](copilot-instructions.md) §九 双层边框规则 | [CSS架构与模板复用规范.md](docs/architecture/CSS架构与模板复用规范.md) · [CSS浏览器兼容矩阵.md](docs/architecture/CSS浏览器兼容矩阵.md) |
-| 画桌面精稿，或改 `src/pages/Desktop*.tsx`、`src/styles/**/desktop*.css`、新建 `src/components/**` | [DESIGN.md](DESIGN.md) · Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`（MCP 读取画板；不通则停下） | [ADR-0118](docs/adr/0118-pixso-is-the-design-draft-workspace.md) · 非 draft spec 的「UI 精稿对照」· [design/jieyu-paper/SKILL.md](design/jieyu-paper/SKILL.md) |
+| 画／改／评审桌面精稿、反向同步，或改桌面 UI | [copilot-instructions.md §5.2.2](copilot-instructions.md#522-精稿先核实--定差异--出稿--采用与清退) · [DESIGN.md](DESIGN.md) · Pixso `va44BZLBUSYRQ7KoiO3PJw` | [设计正文 §10.1](design/jieyu-paper/DESIGN.md#101-稿件生命周期与变更收尾) · [设计台账](design/jieyu-paper/design-registry.json) · [design/jieyu-paper/SKILL.md](design/jieyu-paper/SKILL.md) |
 | 新用或敏感的 Web API | [ADR-0063](docs/adr/0063-desktop-only-after-electron-skeleton.md)（只交付桌面版；`browserslist` 为 Electron 44 的 Chromium 152） | 桌面页面、壳层、`src/db/desktop`：`npm run test:e2e:desktop-project`。仍走旧网页的组：`npm run test:e2e:chromium` |
 | 改转写深链 / 语音 ActionId | `src/utils/transcriptionUrlDeepLink.ts` | [transcription-voice-action-id-registry-contract.md](docs/architecture/transcription-voice-action-id-registry-contract.md) |
 | 改层名 / tier / track / unitId | [术语表.md](docs/architecture/术语表.md) | [ADR-006](docs/adr/adr-006-linguistic-subgraph-unitid-utterances-retirement.md) |

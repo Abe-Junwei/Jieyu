@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateUiDraftGate, isUiDraftTriggerPath } from './check-ui-design-draft.mjs';
 
 const COMPLETE = `
-- [x] **UI1** Pixso 画板：01 转写 · 样态 · standard
+- [x] **UI1** Pixso 19:6187：01 转写 · 样态 · standard
 - [x] **UI2** DESIGN.md §7
 - [x] **UI3** npm run test:e2e:desktop-project
 `;
@@ -39,12 +39,20 @@ describe('evaluateUiDraftGate', () => {
     expect(result.verdict).toBe('fail');
   });
 
-  it('passes when each item is ticked or marked N/A', () => {
+  it('passes when each item supplies evidence or an N/A reason', () => {
     const result = evaluateUiDraftGate({
       files: [{ path: 'src/styles/pages/desktop-transcription-workspace.css', status: 'M' }],
       body: COMPLETE.replace('**UI2** DESIGN.md §7', '**UI2** N/A：只改一行间距'),
       enforce: true,
     });
     expect(result.verdict).toBe('pass');
+  });
+
+  it('rejects checked boxes and unexplained N/A without evidence', () => {
+    for (const body of ['- [x] UI1\n- [x] UI2\n- [x] UI3', 'UI1 N/A\nUI2 N/A\nUI3 N/A']) {
+      expect(evaluateUiDraftGate({
+        files: [{ path: 'src/pages/DesktopHomePage.tsx', status: 'M' }], body, enforce: true,
+      }).verdict).toBe('fail');
+    }
   });
 });

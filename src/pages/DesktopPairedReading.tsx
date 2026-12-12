@@ -461,6 +461,7 @@ export function DesktopPairedReading(props: {
                     : row.sourceCell.text,
                 }}
                 locale={locale}
+                untimed={!unit.timed}
                 continueText={add !== undefined && !unit.timed}
                 selected={selected}
                 speaker={featureFlags.desktopLayerRecordsEnabled ? speaker : undefined}
@@ -468,18 +469,11 @@ export function DesktopPairedReading(props: {
                 editing={editing}
                 disabled={row.source.skipProcessing === true}
                 onSelect={(event) => props.onSelect(unit, event)}
-                onContextMenu={(event) => {
-                  const target = {
-                    preventDefault: () => event.preventDefault(),
-                    clientX: event.clientX,
-                    clientY: event.clientY,
-                    target: event.target,
-                    currentTarget: event.currentTarget,
-                  };
+                onContextMenu={(event) =>
                   editing.leave(() =>
                     props.menuRef.current?.(
                       unit.id,
-                      target,
+                      event,
                       sourceText?.id !== sourceId ? sourceText?.id : undefined,
                       sourceText?.id !== sourceId
                         ? layerLabel(sourceText?.name, locale, '')
@@ -487,8 +481,8 @@ export function DesktopPairedReading(props: {
                       undefined,
                       true,
                     ),
-                  );
-                }}
+                  )
+                }
               />
             </div>
             <div className="desktop-paired-reading__translation">
@@ -497,6 +491,7 @@ export function DesktopPairedReading(props: {
                   key={cell.unitId}
                   cell={cell}
                   translation
+                  untimed={!unit.timed}
                   locale={locale}
                   selected={selected}
                   metadata={props.metadata?.paint(cell.unitId, cell.layerId)}

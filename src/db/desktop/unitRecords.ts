@@ -178,16 +178,6 @@ export function replayUnitRecord(db: Db, undo: UnitRecordUndo, forward: boolean)
   }
   replayUnitForms(db, undo.forms ?? [], forward);
   write(db, scope, current, forward ? undo.after : undo.before, undo.after.textId ?? undefined);
-  if (!forward && undo.before.textId === null) {
-    db.prepare(
-      `
-      DELETE FROM unit_texts WHERE id=? AND body='' AND provenance_json IS NULL AND form_ranges_json = '[]'
-        AND self_certainty IS NULL
-        AND NOT EXISTS (SELECT 1 FROM notes WHERE unit_text_id=unit_texts.id)
-        AND NOT EXISTS (SELECT 1 FROM unit_text_audios WHERE unit_text_id=unit_texts.id)
-    `,
-    ).run(current.textId);
-  }
 }
 
 /** Split and merge operate on already checked layer identities and can preserve retained layers. */

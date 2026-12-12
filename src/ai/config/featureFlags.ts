@@ -354,6 +354,8 @@ export const featureFlags = {
     true,
   desktopTranscriptionUntimedEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
+  desktopTextLanguagesEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TEXT_LANGUAGES_ENABLED) ?? false,
   desktopLayerRecordsEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED) ?? true,
   desktopTranscriptionBatchEditingEnabled:

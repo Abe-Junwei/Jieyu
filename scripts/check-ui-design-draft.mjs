@@ -6,6 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { designRegistryFailures } from './check-design-registry.mjs';
 
 export const UI_DRAFT_ITEMS = Object.freeze(['UI1', 'UI2', 'UI3']);
 
@@ -35,7 +36,14 @@ export function parseUiDraftChecklist(body) {
       results[id] = { status: 'missing' };
       continue;
     }
-    const ok = lines.find((line) => /\[[xX]\]/.test(line) || /\bN\/A\b/i.test(line));
+    const ok = lines.find((line) => {
+      if (!/\[[xX]\]/.test(line) && !/\bN\/A\b/i.test(line)) return false;
+      const detail = line.slice(line.indexOf(id) + id.length).replace(/^\*+\s*/, '').trim();
+      if (/^N\/A\b/i.test(detail)) return /^N\/A\s*[:：-]\s*\S.+/i.test(detail);
+      if (id === 'UI1') return /\d+:\d+/.test(detail);
+      if (id === 'UI2') return /DESIGN\.md[^\n]*(?:§\s*\d|第\s*\d|章节)/.test(detail);
+      return /(?:npm |npx |Electron|Chromium|playwright)/i.test(detail);
+    });
     results[id] = ok ? { status: 'ok', line: ok } : { status: 'unchecked', line: lines[0] };
   }
   return results;
@@ -139,6 +147,14 @@ function isMainModule() {
 
 function main() {
   const repoRoot = process.cwd();
+  const snapshotIndex = process.argv.indexOf('--snapshot');
+  if (snapshotIndex !== -1 && !process.argv[snapshotIndex + 1]) throw new Error('--snapshot requires a JSON path');
+  const registryFailures = designRegistryFailures(repoRoot, snapshotIndex === -1 ? undefined : process.argv[snapshotIndex + 1]);
+  if (registryFailures.length) {
+    for (const failure of registryFailures) console.error(`[check-ui-design-draft] ${failure}`);
+    process.exit(1);
+  }
+  console.log(`[check-ui-design-draft] registry OK (${snapshotIndex === -1 ? 'static only; canvas not checked' : 'MCP snapshot checked'})`);
   const eventName = process.env.GITHUB_EVENT_NAME ?? 'local';
   const event = readGithubEvent();
   const collected = collectChangedFiles(repoRoot, event);

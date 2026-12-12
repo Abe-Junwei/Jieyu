@@ -1,3 +1,4 @@
+import { nativeTextReplacement, type NativeTextEdit } from './nativeTextEdit';
 import { writeDesktopTextDraft } from './desktopTextDraftWriter';
 import { useDesktopDraftConflict } from './useDesktopDraftConflict';
 import { useRef, useState, type RefObject } from 'react';
@@ -8,6 +9,7 @@ import {
 import {
   persistStructuralDraft,
   textDraftRow,
+  storedTextBasis,
   coalesceInFlightTextSave,
   isSameTextDraft,
   type DesktopTextDraft,
@@ -83,6 +85,8 @@ export function useDesktopDraftGuard(
         queue: timers.queue,
         manualRetry,
         save: (draft, id) => saveRef.current(draft, id),
+        forSave: (draft) => storeRef.current?.forSave?.(draft) ?? draft,
+        committedBasis: (unitId) => storeRef.current?.committedBasis?.(unitId),
         stage: (row) => storeRef.current?.persist(row) ?? Promise.resolve(),
         inspect: (draft, id) =>
           storeRef.current?.inspect?.(draft, id) ?? Promise.resolve('conflict'),
@@ -126,7 +130,18 @@ export function useDesktopDraftGuard(
   return {
     draft,
     conflict: conflict.value,
-    resolveConflict: () => conflict.resolve(draftRef, show, trySave),
+    textBasis: (unitId: string) =>
+      draftRef.current?.unitId === unitId && draftRef.current.draftBasis
+        ? draftRef.current.draftBasis
+        : storeRef.current?.committedBasis?.(unitId),
+    resolveConflict: async () => {
+      const current = draftRef.current;
+      if (current && storeRef.current?.prepare) {
+        const basis = await storeRef.current.prepare(current.unitId);
+        show({ ...current, draftBasis: basis });
+      }
+      return conflict.resolve(draftRef, show, trySave);
+    },
     persistForStructure: () => {
       clearTimers();
       return persistStructuralDraft(
@@ -142,8 +157,20 @@ export function useDesktopDraftGuard(
     prompt: leaving.prompt,
     unknown: unresolved.current !== null,
     canRetry: unresolved.current !== null || (draft !== null && !held(draft)),
-    edit: (unitId: string, text: string, savedText: string) => {
-      const next = { unitId, text, ...timers.group(unitId) };
+    edit: (unitId: string, text: string, savedText: string, native?: NativeTextEdit) => {
+      const original =
+        draftRef.current?.unitId === unitId ? draftRef.current.draftBasis : undefined;
+      const replacement =
+        !composing.current && draftRef.current === null
+          ? nativeTextReplacement(savedText, text, native)
+          : undefined;
+      const next = {
+        unitId,
+        text,
+        ...timers.group(unitId),
+        ...(replacement ? { replacement } : {}),
+        ...(original ? { draftBasis: original } : {}),
+      };
       if (timers.queue.boundary(draftRef.current, next, savedText)) void trySave(draftRef.current!);
       const committed = heldDraft.current?.unitId === unitId ? heldDraft.current.text : null;
       const queryStale = committed !== null && committed !== savedText;
@@ -190,19 +217,26 @@ export function useDesktopDraftGuard(
       arm();
     },
     restore: (row: StoredTextDraft, savedText: string) => {
-      if (draftRef.current !== null || row.rawInput === savedText) return;
+      if (draftRef.current !== null) return;
       conflict.restore(row, savedText);
       baseText.current = row.baseBody;
       operationId.current = crypto.randomUUID();
-      if (heldDraft.current?.unitId === row.unitId && heldDraft.current.text !== row.rawInput) {
+      if (
+        heldDraft.current?.unitId === row.unitId &&
+        (heldDraft.current.text !== row.rawInput ||
+          row.matchesCurrent === false ||
+          row.basisNeedsReview === true)
+      ) {
         markHeld(null);
       }
-      show({ unitId: row.unitId, text: row.rawInput });
+      const basis = storedTextBasis(row);
+      show({ unitId: row.unitId, text: row.rawInput, ...(basis ? { draftBasis: basis } : {}) });
       arm();
     },
     syncSaved: (unitId: string, savedText: string) => {
       const current = draftRef.current;
       if (
+        conflict.current.current !== null ||
         timers.queue.hasPending ||
         unresolved.current !== null ||
         current === null ||
@@ -237,7 +271,10 @@ export function useDesktopDraftGuard(
         return Promise.resolve(false);
       return trySave(current);
     },
-    leave: leaving.leave,
+    leave: (go: () => void, cancel?: () => void) => {
+      if (composing.current && (draftRef.current === null || held(draftRef.current))) return;
+      leaving.leave(go, cancel);
+    },
     retry: leaving.retry,
     discard: async () => {
       if (flying.current || unresolved.current !== null) return false;

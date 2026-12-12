@@ -57,7 +57,7 @@
 
 触及 `src/pages/Desktop*.tsx`、`src/styles/**/desktop*.css` 或新建 `src/components/**` 时必须逐项勾选 `[x]`，或在该行写明 `N/A` 与理由。未触及桌面界面时本段可全部 `N/A`。实运行验收 PNG 不进 git；正式教学图仅按 [ADR-0145](../docs/adr/0145-formal-user-guide-synthetic-images-in-git.md)。门禁：`npm run check:ui-design-draft`。
 
-- [ ] **UI1** Pixso 画板名（有整页精稿写画板名；局部控件写 N/A，并注明只对照 DESIGN.md 与组件/规范页）
+- [ ] **UI1** Pixso 节点 ID、画板名与适用状态（局部控件写 N/A：理由，并对照组件／设计系统页；出稿依据与清退记录按 copilot-instructions.md §5.2.2）
 - [ ] **UI2** DESIGN.md 章节
 - [ ] **UI3** 实运行截图命令（Electron 或 Chromium；验收截图由 CI artifact 或对话留存，不进 git。若本 PR 提升正式教学图：写明 imageId、干净 revision、清单已更新）
 

@@ -1,3 +1,4 @@
+import type { UnitTextBasis } from '../app/desktopProjectReadPageAccess';
 import type { DesktopTextDraft } from '../desktop/desktopTextDraft';
 import type { DraftResolution } from '../desktop/useDesktopDraftConflict';
 /**
@@ -28,64 +29,96 @@ export function layerTextStore(
       textLayerId?: string,
       resolveDraft?: DraftResolution,
       notify?: boolean,
-      history?: Pick<DesktopTextDraft, 'groupId' | 'draftBasis'>,
+      history?: Pick<DesktopTextDraft, 'groupId' | 'draftBasis' | 'replacement'> & {
+        onBasis?: (basis: UnitTextBasis) => void;
+      },
     ) => Promise<TextSave>;
+    prepareTextEdit?: (unitId: string, textLayerId?: string) => Promise<UnitTextBasis>;
     persistTextDraft: (
       unitId: string,
       text: string,
       baseBody: string,
       textLayerId?: string,
+      basis?: UnitTextBasis,
     ) => Promise<unknown>;
     discardTextDraft: (unitId: string, textLayerId?: string) => Promise<unknown>;
     inspectTextSave: (
-      draft: {
-        unitId: string;
-        textLayerId?: string;
-        text: string;
-        draftBasis?: NonNullable<DesktopTextDraft['draftBasis']>;
-      },
+      draft: import('../desktop/desktopTextSaveReceipt').TextSaveRequest,
       operationId: string,
+      onBasis?: ((basis: UnitTextBasis) => void) | undefined,
     ) => Promise<'committed' | 'not-submitted' | 'conflict'>;
   },
   notify = true,
+  bases = new Map<string, UnitTextBasis>(),
 ) {
+  const forSave = (draft: DesktopTextDraft): DesktopTextDraft => {
+    const basis = draft.draftBasis ?? bases.get(draft.unitId);
+    return basis
+      ? {
+          ...draft,
+          draftBasis: {
+            ...basis,
+            ...(draft.carryRawInput === undefined ? {} : { rawInput: draft.carryRawInput }),
+          },
+        }
+      : draft;
+  };
   return {
     save: (draft: DesktopTextDraft, operationId: string) => {
       const { unitId, textLayerId } = splitTextKey(draft.unitId);
-      if (draft.groupId !== undefined || draft.draftBasis !== undefined)
-        return read.saveText(
-          unitId,
-          draft.text,
-          operationId,
-          textLayerId,
-          draft.resolveDraft,
-          notify,
-          {
-            ...(draft.groupId ? { groupId: draft.groupId } : {}),
-            ...(draft.draftBasis ? { draftBasis: draft.draftBasis } : {}),
-          },
-        );
-      if (!notify)
-        return read.saveText(
-          unitId,
-          draft.text,
-          operationId,
-          textLayerId,
-          draft.resolveDraft,
-          false,
-        );
-      if (draft.resolveDraft !== undefined)
-        return read.saveText(unitId, draft.text, operationId, textLayerId, draft.resolveDraft);
-      return textLayerId === undefined
-        ? read.saveText(unitId, draft.text, operationId)
-        : read.saveText(unitId, draft.text, operationId, textLayerId);
+      const basis = draft.draftBasis ?? bases.get(draft.unitId);
+      return read.saveText(
+        unitId,
+        draft.text,
+        operationId,
+        textLayerId,
+        draft.resolveDraft,
+        notify,
+        {
+          ...(draft.groupId ? { groupId: draft.groupId } : {}),
+          ...(draft.replacement ? { replacement: draft.replacement } : {}),
+          ...(basis
+            ? {
+                draftBasis: {
+                  ...basis,
+                  ...(draft.carryRawInput ? { rawInput: draft.carryRawInput } : {}),
+                },
+              }
+            : {}),
+          onBasis: (next) => bases.set(draft.unitId, next),
+        },
+      );
     },
     store: {
-      persist: (item: { unitId: string; rawInput: string; baseBody: string }) => {
+      forSave,
+      committedBasis: (unitId: string) => bases.get(unitId),
+      ...(read.prepareTextEdit
+        ? {
+            prepare: async (key: string, displayedBody?: string) => {
+              const { unitId, textLayerId } = splitTextKey(key);
+              const basis = await read.prepareTextEdit!(unitId, textLayerId);
+              if (displayedBody !== undefined && displayedBody !== basis.baseBody)
+                throw new Error('displayed text changed');
+              bases.set(key, basis);
+              return basis;
+            },
+          }
+        : {}),
+      persist: (item: {
+        unitId: string;
+        rawInput: string;
+        baseBody: string;
+        basis?: UnitTextBasis;
+      }) => {
         const { unitId, textLayerId } = splitTextKey(item.unitId);
-        return textLayerId === undefined
-          ? read.persistTextDraft(unitId, item.rawInput, item.baseBody)
-          : read.persistTextDraft(unitId, item.rawInput, item.baseBody, textLayerId);
+        const basis = item.basis ?? bases.get(item.unitId);
+        return read.persistTextDraft(
+          unitId,
+          item.rawInput,
+          basis?.baseBody ?? item.baseBody,
+          textLayerId,
+          basis,
+        );
       },
       discard: (key: string) => {
         const { unitId, textLayerId } = splitTextKey(key);
@@ -99,8 +132,12 @@ export function layerTextStore(
             ...splitTextKey(draft.unitId),
             text: draft.text,
             ...(draft.draftBasis ? { draftBasis: draft.draftBasis } : {}),
+            ...(draft.replacement ? { replacement: draft.replacement } : {}),
+            ...(draft.groupId ? { groupId: draft.groupId } : {}),
+            ...(draft.resolveDraft ? { resolveDraft: draft.resolveDraft } : {}),
           },
           operationId,
+          (basis) => bases.set(draft.unitId, basis),
         ),
     },
   };

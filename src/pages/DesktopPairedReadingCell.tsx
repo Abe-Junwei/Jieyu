@@ -1,3 +1,5 @@
+import { nativeTextEdit } from '../desktop/nativeTextEdit';
+import { TimelineSegmentLanguageReviews } from '../components/TimelineSegmentLanguages';
 import { openSegmentKeyboardContextMenu } from '../utils/segmentKeyboardContextMenu';
 import {
   TimelineSegmentPeople,
@@ -15,12 +17,15 @@ import { TimelineLaneDraftEditorCell } from '../components/transcription/Timelin
 import type { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import { t, type Locale } from '../i18n';
 import { textKey } from './desktopTranscriptionTextKey';
-import type { useDesktopProjectReadController } from './useDesktopProjectReadController';
 
 type Cell = { layerId: string; unitId: string; text: string };
+type CellMenuEvent = Pick<
+  MouseEvent<HTMLButtonElement>,
+  'preventDefault' | 'clientX' | 'clientY' | 'target' | 'currentTarget'
+>;
 export type PairedReadingEditInput = {
   draft: ReturnType<typeof useDesktopDraftGuard>;
-  read: ReturnType<typeof useDesktopProjectReadController>['readTextDraft'];
+  openBody: (layerId: string, unitId: string, displayedBody: string) => Promise<boolean>;
   leave: (go: () => void) => void;
   next?: ((layerId: string, unitId: string, text: string, savedText: string) => void) | undefined;
   disabled: boolean;
@@ -51,11 +56,8 @@ export function useDesktopPairedReadingEditing(
       if (active.current === key) return;
       input.leave(() => {
         pauseFollow();
-        setActive(key);
-        const saved = cell.text;
-        latest.current.syncSaved(key, saved);
-        void input.read(cell.unitId, cell.layerId).then((row) => {
-          if (row && active.current === key) latest.current.restore({ ...row, unitId: key }, saved);
+        void input.openBody(cell.layerId, cell.unitId, cell.text).then((ready) => {
+          if (ready) setActive(key);
         });
       });
     },
@@ -92,11 +94,12 @@ export function DesktopPairedReadingCell(props: {
   locale: Locale;
   translation?: boolean;
   continueText?: boolean;
+  untimed?: boolean;
   speaker?: string | undefined;
   metadata?: ReturnType<TranscriptionMetadata['paint']> | undefined;
   disabled?: boolean;
   onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
-  onContextMenu: (event: MouseEvent<HTMLButtonElement>) => void;
+  onContextMenu: (event: CellMenuEvent) => void;
 }) {
   const { cell, editing, locale } = props;
   const key = textKey(cell.layerId, cell.unitId);
@@ -134,7 +137,9 @@ export function DesktopPairedReadingCell(props: {
           multiline
           rows={2}
           dir="auto"
-          onChange={(event) => editing.draft.edit(key, event.target.value, cell.text)}
+          onChange={(event) =>
+            editing.draft.edit(key, event.target.value, cell.text, nativeTextEdit(event))
+          }
           onCompositionStart={() => editing.draft.setComposing(true)}
           onCompositionEnd={() => editing.draft.setComposing(false)}
           onBlur={(event) => {
@@ -167,10 +172,19 @@ export function DesktopPairedReadingCell(props: {
   }
   const certainty = props.metadata?.selfCertainty;
   const noteCount = props.metadata?.noteCount ?? 0;
-  const { onOpenForm, formRanges } = props.metadata ?? {};
+  const { onOpenForm, formRanges, languageRanges, onOpenLanguages } = props.metadata ?? {};
+  const canSelectText = !props.disabled && (onOpenForm || onOpenLanguages);
+  const languageReview = (
+    <TimelineSegmentLanguageReviews
+      ranges={languageRanges}
+      locale={locale}
+      onOpen={onOpenLanguages}
+    />
+  );
   return (
     <div className="desktop-paired-reading__cell-line">
       {people}
+      {props.untimed ? languageReview : null}
       <button
         ref={(node) => {
           if (!node || !focusButton.current) return;
@@ -182,7 +196,7 @@ export function DesktopPairedReadingCell(props: {
         dir="auto"
         className="desktop-paired-reading__cell"
         data-skipped={props.disabled || undefined}
-        data-form-body={onOpenForm && !props.disabled ? '' : undefined}
+        data-form-body={canSelectText ? '' : undefined}
         aria-label={
           emptyTranslation
             ? t(locale, 'app.desktopTranscription.fillPairedTranslation')
@@ -194,10 +208,17 @@ export function DesktopPairedReadingCell(props: {
         aria-keyshortcuts="Shift+F10"
         onContextMenu={(event) => {
           event.preventDefault();
-          props.onContextMenu(event);
+          // The draft guard can defer the menu until React has cleared currentTarget.
+          props.onContextMenu({
+            preventDefault: () => event.preventDefault(),
+            clientX: event.clientX,
+            clientY: event.clientY,
+            target: event.target,
+            currentTarget: event.currentTarget,
+          });
         }}
         onClick={(event) => {
-          if (onOpenForm && readCardFormSelection(event.target, event.currentTarget)) return;
+          if (canSelectText && readCardFormSelection(event.target, event.currentTarget)) return;
           event.currentTarget.focus({ preventScroll: true, focusVisible: false });
           props.onSelect(event);
           if (props.disabled || event.shiftKey || event.metaKey || event.ctrlKey) return;
@@ -211,10 +232,11 @@ export function DesktopPairedReadingCell(props: {
       >
         <span>
           {acceptability}
-          {onOpenForm && formRanges?.length && !props.disabled ? (
+          {languageRanges?.length || (onOpenForm && formRanges?.length) ? (
             <TimelineSegmentForms
               text={cell.text}
-              ranges={formRanges}
+              ranges={formRanges ?? []}
+              languageRanges={languageRanges}
               locale={locale}
               onOpen={onOpenForm}
               embedded
@@ -224,6 +246,7 @@ export function DesktopPairedReadingCell(props: {
           )}
         </span>
       </button>
+      {!props.untimed ? languageReview : null}
       <TimelineSegmentFormReviews ranges={formRanges} locale={locale} onOpen={onOpenForm} />
       <TimelineBadges
         locale={locale}

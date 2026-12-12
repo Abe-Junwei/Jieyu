@@ -156,10 +156,16 @@ it('rejects stale media and prevents undo or redo from erasing newer edits', () 
   };
   expect(() => call('units.autoSegment', { ...payload, durationMs: 3900 })).toThrow(/stale/);
   const created = call('units.autoSegment', payload) as Unit[];
-  db.prepare(
-    `INSERT INTO unit_text_drafts (unit_id, layer_id, raw_input, base_body, updated_at)
-    VALUES (?, ?, 'draft', '', ?)`,
-  ).run(created[1]!.id, scope.layerId, new Date().toISOString());
+  const prepared = call('units.prepareTextEdit', {
+    unitId: created[1]!.id,
+    textLayerId: scope.layerId,
+  }) as import('./unitTextIdentity').UnitTextBasis;
+  call('units.putTextDraft', {
+    ...prepared,
+    unitId: created[1]!.id,
+    textLayerId: scope.layerId,
+    rawInput: 'draft',
+  });
   expect(() => call('units.undo', { manuscriptId: scope.manuscriptId })).toThrow(/stale/);
   expect(read()).toHaveLength(2);
   expect(read()[1]?.draftText).toBe('draft');

@@ -1,3 +1,4 @@
+import type { TextLanguageState } from './textLanguageWrite';
 import type { UnitFormEdit } from './unitFormEdits';
 import type { LayerDefaultRestore } from './layerStructure';
 import type { VarietyRename, layerVarietyUses } from './layerVarietyRename';
@@ -46,6 +47,8 @@ import type {
 import * as inputChecks from './desktopInputChecks';
 import type { CustomReferencePage, CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
+import type { UnitTextBasis } from './unitTextIdentity';
+import type { UnitTextDraft } from './textSave';
 import type { TextDraftBasis } from './textSave';
 import type { MetadataUpdate } from './projectMetadata';
 import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
@@ -649,8 +652,10 @@ function checkLayerMetadataPatch(raw: unknown): LayerMetadataPatch {
     'modality',
     'tierType',
     'hosts',
+    'languages',
   ]);
   const patch: LayerMetadataPatch = {};
+  if (input.languages !== undefined) patch.languages = layerLanguageMembers(input.languages);
   for (const key of textKeys) {
     if (Object.hasOwn(input, key))
       patch[key] =
@@ -1839,19 +1844,64 @@ export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUp
   };
 }
 
+function checkedTextBasis(value: unknown): UnitTextBasis {
+  const b = objectArg(value);
+  if (
+    typeof b.baseBody !== 'string' ||
+    typeof b.baseTextId !== 'string' ||
+    b.baseTextId.trim() === '' ||
+    !Number.isSafeInteger(b.baseFormRevision) ||
+    (b.baseFormRevision as number) < 0 ||
+    typeof b.baseLayerLanguageBasis !== 'string' ||
+    !/^[0-9a-f]{64}$/.test(b.baseLayerLanguageBasis) ||
+    typeof b.baseRole !== 'string' ||
+    b.baseRole.trim() === '' ||
+    typeof b.basisNeedsReview !== 'boolean'
+  )
+    throw new Error('invalid text basis');
+  return {
+    baseBody: b.baseBody,
+    baseTextId: b.baseTextId,
+    baseFormRevision: b.baseFormRevision as number,
+    baseLayerLanguageBasis: b.baseLayerLanguageBasis,
+    baseRole: b.baseRole,
+    basisNeedsReview: b.basisNeedsReview,
+  };
+}
+function textReplacement(input: Record<string, unknown>): {
+  replacement?: import('./textLanguageRanges').TextReplacement;
+} {
+  if (input.replacement === undefined) return {};
+  const r = objectArg(input.replacement);
+  knownKeys(r, ['start', 'end', 'text']);
+  if (
+    !Number.isSafeInteger(r.start) ||
+    !Number.isSafeInteger(r.end) ||
+    (r.start as number) < 0 ||
+    (r.end as number) < (r.start as number) ||
+    typeof r.text !== 'string'
+  )
+    throw new Error('invalid text replacement');
+  return { replacement: { start: r.start as number, end: r.end as number, text: r.text } };
+}
 function carriedTextDraft(input: Record<string, unknown>): { draftBasis?: TextDraftBasis } {
   if (input.draftBasis === undefined) return {};
-  const basis = objectArg(input.draftBasis);
-  knownKeys(basis, ['baseBody', 'rawInput']);
-  if (
-    typeof basis.baseBody !== 'string' ||
-    (basis.rawInput !== undefined && typeof basis.rawInput !== 'string')
-  )
+  const b = objectArg(input.draftBasis);
+  knownKeys(b, [
+    'baseBody',
+    'baseTextId',
+    'baseFormRevision',
+    'baseLayerLanguageBasis',
+    'baseRole',
+    'basisNeedsReview',
+    'rawInput',
+  ]);
+  if (b.rawInput !== undefined && typeof b.rawInput !== 'string')
     throw new Error('invalid queued draft');
   return {
     draftBasis: {
-      baseBody: basis.baseBody,
-      ...(basis.rawInput === undefined ? {} : { rawInput: basis.rawInput }),
+      ...checkedTextBasis(b),
+      ...(b.rawInput === undefined ? {} : { rawInput: b.rawInput as string }),
     },
   };
 }
@@ -1900,6 +1950,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'layers.restore',
   'recordings.createPair',
   'unitRecord',
+  'textLanguage',
   'manuscriptDelete',
   'autoSegment',
   'createUntimed',
@@ -2879,6 +2930,13 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {};
   }),
+  'layers.listLanguageMembers': spec<'keep', { id: string }, LayerMetadataView['members']>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+  ),
   'layers.metadata.get': spec<'keep', { id: string }, LayerMetadataView>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -3051,11 +3109,13 @@ export const desktopOperations = {
       text: string;
       operationId?: string;
       groupId?: string;
+      replacement?: import('./textLanguageRanges').TextReplacement;
       draftBasis?: TextDraftBasis;
       resolveDraft?: { baseBody: string; currentBody: string; rawInput: string };
     },
     Unit
   >('replace-on-success', (input) => {
+    if (input.draftBasis === undefined) throw new Error('text edit is not prepared');
     if (typeof input.text !== 'string') throw new Error('desktop call text must be a string');
     const resolution = input.resolveDraft === undefined ? undefined : objectArg(input.resolveDraft);
     if (
@@ -3067,6 +3127,7 @@ export const desktopOperations = {
       throw new Error('invalid draft resolution');
     const checked = {
       ...carriedTextDraft(input),
+      ...textReplacement(input),
       ...(input.groupId === undefined ? {} : { groupId: requiredString(input.groupId, 'groupId') }),
       ...(resolution === undefined
         ? {}
@@ -3086,16 +3147,71 @@ export const desktopOperations = {
     if (input.operationId === undefined) return checked;
     return { ...checked, operationId: requiredString(input.operationId, 'operationId') };
   }),
-  'units.readTextDraft': spec<
+  'units.language.get': spec<'keep', { unitId: string; textLayerId: string }, TextLanguageState>(
     'keep',
-    { unitId: string; textLayerId?: string },
+    (input) => {
+      knownKeys(input, ['unitId', 'textLayerId']);
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        textLayerId: requiredString(input.textLayerId, 'textLayerId'),
+      };
+    },
+  ),
+  'units.language.mark': spec<
+    'keep',
     {
       unitId: string;
       textLayerId: string;
-      rawInput: string;
-      baseBody: string;
-      updatedAt: string;
-    } | null
+      basis: UnitTextBasis;
+      start: number;
+      end: number;
+      languageId: string | null;
+      pendingOnly?: boolean;
+      operationId: string;
+    },
+    TextLanguageState
+  >('keep', (input) => {
+    knownKeys(input, [
+      'unitId',
+      'textLayerId',
+      'basis',
+      'pendingOnly',
+      'start',
+      'end',
+      'languageId',
+      'operationId',
+    ]);
+    if (!Number.isSafeInteger(input.start) || !Number.isSafeInteger(input.end))
+      throw new Error('invalid text language selection');
+    if (input.pendingOnly !== undefined && typeof input.pendingOnly !== 'boolean')
+      throw new Error('invalid pending language repair');
+    return {
+      ...(input.pendingOnly !== undefined ? { pendingOnly: input.pendingOnly } : {}),
+      unitId: requiredString(input.unitId, 'unitId'),
+      textLayerId: requiredString(input.textLayerId, 'textLayerId'),
+      basis: checkedTextBasis(input.basis),
+      start: input.start as number,
+      end: input.end as number,
+      languageId: input.languageId === null ? null : requiredString(input.languageId, 'languageId'),
+      operationId: requiredString(input.operationId, 'operationId'),
+    };
+  }),
+  'units.prepareTextEdit': spec<'keep', { unitId: string; textLayerId?: string }, UnitTextBasis>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['unitId', 'textLayerId']);
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        ...(input.textLayerId === undefined
+          ? {}
+          : { textLayerId: requiredString(input.textLayerId, 'textLayerId') }),
+      };
+    },
+  ),
+  'units.readTextDraft': spec<
+    'keep',
+    { unitId: string; textLayerId?: string },
+    UnitTextDraft | null
   >('keep', (input) => {
     knownKeys(input, ['unitId', 'textLayerId']);
     return {
@@ -3107,29 +3223,28 @@ export const desktopOperations = {
   }),
   'units.putTextDraft': spec<
     'keep',
-    { unitId: string; textLayerId?: string; rawInput: string; baseBody: string },
-    {
-      unitId: string;
-      textLayerId: string;
-      rawInput: string;
-      baseBody: string;
-      updatedAt: string;
-    } | null
+    UnitTextBasis & { unitId: string; textLayerId?: string; rawInput: string },
+    UnitTextDraft | null
   >('keep', (input) => {
-    knownKeys(input, ['unitId', 'textLayerId', 'rawInput', 'baseBody']);
-    if (typeof input.rawInput !== 'string') {
-      throw new Error('desktop call rawInput must be a string');
-    }
-    if (typeof input.baseBody !== 'string') {
-      throw new Error('desktop call baseBody must be a string');
-    }
+    knownKeys(input, [
+      'unitId',
+      'textLayerId',
+      'rawInput',
+      'baseBody',
+      'baseTextId',
+      'baseFormRevision',
+      'baseLayerLanguageBasis',
+      'baseRole',
+      'basisNeedsReview',
+    ]);
+    if (typeof input.rawInput !== 'string') throw new Error('invalid raw input');
     return {
+      ...checkedTextBasis(input),
       unitId: requiredString(input.unitId, 'unitId'),
+      rawInput: input.rawInput,
       ...(input.textLayerId === undefined
         ? {}
         : { textLayerId: requiredString(input.textLayerId, 'textLayerId') }),
-      rawInput: input.rawInput,
-      baseBody: input.baseBody,
     };
   }),
   'units.inspectTextSave': spec<
@@ -3139,14 +3254,16 @@ export const desktopOperations = {
       unitId: string;
       textLayerId?: string;
       text: string;
+      replacement?: import('./textLanguageRanges').TextReplacement;
       draftBasis?: TextDraftBasis;
     },
     'committed' | 'not-submitted' | 'conflict'
   >('keep', (input) => {
-    knownKeys(input, ['operationId', 'unitId', 'textLayerId', 'text', 'draftBasis']);
+    knownKeys(input, ['operationId', 'unitId', 'textLayerId', 'text', 'draftBasis', 'replacement']);
     if (typeof input.text !== 'string') throw new Error('desktop call text must be a string');
     return {
       ...carriedTextDraft(input),
+      ...textReplacement(input),
       operationId: requiredString(input.operationId, 'operationId'),
       unitId: requiredString(input.unitId, 'unitId'),
       ...(input.textLayerId === undefined
@@ -4036,10 +4153,12 @@ export const desktopOperations = {
   'units.saveAndNext': spec<'keep', UnitNextInput & { operationId?: string }, Unit[]>(
     'keep',
     (input) => {
-      knownKeys(input, ['unitId', 'textLayerId', 'text', 'baseBody', 'operationId']);
+      knownKeys(input, ['unitId', 'textLayerId', 'text', 'baseBody', 'basis', 'operationId']);
+      const basis = checkedTextBasis(input.basis);
       if (typeof input.text !== 'string' || typeof input.baseBody !== 'string')
         throw new Error('next text and baseBody must be strings');
       return {
+        basis,
         unitId: requiredString(input.unitId, 'unitId'),
         textLayerId: requiredString(input.textLayerId, 'textLayerId'),
         text: input.text,

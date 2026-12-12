@@ -123,6 +123,7 @@ it('counts committed Unicode-trimmed text, excludes drafts and sums quantities r
   const empty = await unit(f, a.layer.id, '\u3000\t\u00a0\ufeff');
   await unit(f, a.layer.id, '');
   await f.client.putTextDraft(f.sessionId, {
+    ...(await f.client.prepareTextEdit(f.sessionId, empty.id)),
     unitId: empty.id,
     baseBody: empty.text,
     rawInput: 'draft only',

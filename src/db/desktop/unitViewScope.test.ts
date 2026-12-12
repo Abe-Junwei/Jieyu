@@ -57,10 +57,22 @@ function setup() {
     manuscriptId: manuscript.id,
     unitIds: [a.id],
   };
-  const guard = (method: string, input: Record<string, unknown>) => ({
-    ...input,
-    ...(call('units.previewViewEdit', { method, input, scope }) as UnitViewGuard),
-  });
+  const guard = (method: string, input: Record<string, unknown>) => {
+    const checked =
+      method === 'units.updateText'
+        ? {
+            ...input,
+            draftBasis: call('units.prepareTextEdit', {
+              unitId: input.unitId,
+              ...(input.textLayerId !== undefined ? { textLayerId: input.textLayerId } : {}),
+            }),
+          }
+        : input;
+    return {
+      ...checked,
+      ...(call('units.previewViewEdit', { method, input: checked, scope }) as UnitViewGuard),
+    };
+  };
   const read = (id: string) => call('units.get', { id }) as Unit;
   return {
     session,

@@ -105,7 +105,7 @@ describe('layer-scoped unit text', () => {
       selfCertainty: 'not_understood',
     });
     call('units.undo', { manuscriptId: s.manuscriptId });
-    expect(getUnit(db, s.unitId, s.tr)!.textId).toBeNull();
+    expect(getUnit(db, s.unitId, s.tr)!.textId).not.toBeNull();
     call('units.redo', { manuscriptId: s.manuscriptId });
     expect(getUnit(db, s.unitId, s.tr)).toMatchObject({ textId, selfCertainty: 'not_understood' });
     call('units.updateText', { unitId: s.unitId, textLayerId: s.tr, text: 'edited translation' });
@@ -168,7 +168,7 @@ describe('layer-scoped unit text', () => {
     );
     call('units.undo', { manuscriptId: s.manuscriptId });
     expect(call('notes.list', { manuscriptId: s.manuscriptId })).toEqual([]);
-    expect(getUnit(db, s.unitId, s.tr)!.textId).toBeNull();
+    expect(getUnit(db, s.unitId, s.tr)!.textId).not.toBeNull();
     call('units.redo', { manuscriptId: s.manuscriptId });
     expect(
       (call('notes.list', { manuscriptId: s.manuscriptId }) as { id: string }[])
@@ -359,7 +359,7 @@ describe('layer-scoped unit text', () => {
     );
   });
 
-  it('clears a linked text by removing its row, and undo puts the row back', () => {
+  it('clears a linked text while retaining its identity through undo', () => {
     const dir = folder();
     const { sessionId } = openDesktopSession(dir, [dir]);
     const s = seed(sessionId);
@@ -373,8 +373,11 @@ describe('layer-scoped unit text', () => {
       textLayerId: s.tr,
       text: '',
     }) as { text: string; textId: string | null };
-    expect(cleared).toMatchObject({ text: '', textId: null });
-    expect(textRows(sessionId, s.unitId).map((row) => row.layer_id)).toEqual([s.tx]);
+    expect(cleared).toMatchObject({ text: '' });
+    expect(cleared.textId).not.toBeNull();
+    expect(new Set(textRows(sessionId, s.unitId).map((row) => row.layer_id))).toEqual(
+      new Set([s.tx, s.tr]),
+    );
     callDesktopSession(sessionId, 'units.undoText', {});
     expect(textRows(sessionId, s.unitId).find((row) => row.layer_id === s.tr)?.body).toBe('hello');
   });

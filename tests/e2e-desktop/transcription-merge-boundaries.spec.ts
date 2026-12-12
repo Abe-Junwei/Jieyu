@@ -171,7 +171,7 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
       await call(page, session, 'units.setCertainty', { unitIds: [selected[1]!.id], textLayerId: layerId, value: null });
     }
     if (scenario === 'time-draft-rejected') await call(page, session, 'units.putTimeDraft', { unitId: selected[0]!.id, edge: 'start', rawInput: 'invalid', baseMs: selected[0]!.startMs, issue: 'invalid' });
-    if (scenario === 'saved-draft') await call(page, session, 'units.putTextDraft', { unitId: selected[1]!.id, rawInput: 'pending draft', baseBody: selected[1]!.text });
+    if (scenario === 'saved-draft') await call(page, session, 'units.putTextDraft', { unitId: selected[1]!.id, rawInput: 'pending draft' });
     selected = (await call<Unit[]>(page, session, 'units.list', { layerId: menuLayerId })).filter(unit => selected.some(row => row.id === unit.id));
     if (scenario === 'prefix-three') {
       // Exercise the view-protection API over real Electron IPC; filter UI is a separate gate.

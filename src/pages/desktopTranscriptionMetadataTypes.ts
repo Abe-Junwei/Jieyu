@@ -1,3 +1,7 @@
+import type { TextLanguageRange } from '../app/desktopProjectReadPageAccess';
+import type { Locale } from '../i18n';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
+import type { DisplayLanguageRange } from '../components/TimelineSegmentLanguages';
 import type { ContextMenuItem } from '../components/ContextMenu';
 import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
 import type { FormTextSelection } from '../utils/desktopFormTextSelection';
@@ -22,7 +26,40 @@ export interface TranscriptionMetadata {
     grammarMark?: 'suspect' | 'ungrammatical';
     onOpenRecord?: () => void;
     onSetAddressee?: (value: string | null) => void;
+    languageRanges?: DisplayLanguageRange[];
+    onOpenLanguages?: () => void;
     formRanges?: SegmentFormRange[];
     onOpenForm?: (id: string) => void;
   };
 }
+
+export interface TranscriptionMetadataInput {
+  locale: Locale;
+  sessionId: string | null;
+  manuscriptId: string | null;
+  desktopCall: DesktopReadHost['desktopCall'] | undefined;
+  selectedUnitIds: readonly string[];
+  layers: readonly {
+    name?: Record<string, string>;
+    id: string;
+    contentType?: string;
+    modality?: string;
+    units: readonly {
+      id: string;
+      textId?: string | null;
+      addressee?: string;
+      grammarMark?: 'suspect' | 'ungrammatical';
+      languageRanges?: TextLanguageRange[];
+      formRanges?: SegmentFormRange[];
+      selfCertainty?: UnitSelfCertainty | null;
+    }[];
+  }[];
+  refresh: () => Promise<unknown>;
+  enabled: boolean;
+  beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
+}
+
+export type TextLanguageControllerInput = Pick<
+  TranscriptionMetadataInput,
+  'sessionId' | 'manuscriptId' | 'desktopCall' | 'locale' | 'refresh'
+> & { hasRanges?: boolean; readOnly?: boolean };

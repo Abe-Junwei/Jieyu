@@ -116,17 +116,22 @@ it('does not return an expired open after asynchronous preference work', async (
   await expect(remembering).rejects.toThrow('session expired');
 });
 
-async function recentWithAnotherSession() {
+async function rememberProject() {
   const source = openDesktopSession(folder, [folder]);
   const remembered = (await invoke(
     'remember-current-project',
     source.sessionId,
   )) as RecentProjectsResult;
   if (remembered.status !== 'ok' || !remembered.entries[0]) throw new Error('missing recent');
+  return remembered.entries[0];
+}
+
+async function recentWithAnotherSession() {
+  const entry = await rememberProject();
   const other = path.join(root, 'other');
   await fs.mkdir(other);
   const current = openDesktopSession(other, [other]);
-  return { entry: remembered.entries[0], current };
+  return { entry, current };
 }
 
 it('opens an authorized recent project only after checking its identity, then remembers it', async () => {
@@ -193,7 +198,7 @@ it('refuses a busy recent project, forged path and stale caller without replacin
 });
 
 it('shares one startup open across concurrent requests and never reopens after a later switch', async () => {
-  const { entry } = await recentWithAnotherSession();
+  const entry = await rememberProject();
   resetDesktopSessions();
   const [first, second] = (await Promise.all([
     invoke('restore-startup-project'),
@@ -207,7 +212,10 @@ it('shares one startup open across concurrent requests and never reopens after a
   const other = path.join(root, 'later');
   await fs.mkdir(other);
   const current = openDesktopSession(other, [other]);
-  expect(await invoke('restore-startup-project')).toMatchObject({ status: 'skipped' });
+  expect(await invoke('restore-startup-project')).toEqual({
+    status: 'skipped',
+    sessionId: current.sessionId,
+  });
   expect(callDesktopSession(current.sessionId, 'project.get', {})).not.toBeNull();
 });
 

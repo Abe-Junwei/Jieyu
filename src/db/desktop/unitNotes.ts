@@ -210,9 +210,6 @@ export function replayUnitNotes(db: SqliteDatabase, undo: UnitNotesUndo, redo: b
         saved.value_json,
         saved.updated_at,
       );
-    if (!redo)
-      for (const carrier of undo.carriers)
-        db.prepare('DELETE FROM unit_texts WHERE id = ?').run(carrier.id);
     return undo.unitIds.map((id) => readStoredUnit(db, id)!);
   })();
 }

@@ -1,3 +1,4 @@
+import { nativeTextEdit } from '../desktop/nativeTextEdit';
 import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
 import { textFrameVisible } from './desktopTextDocumentLayout';
 import type { DesktopTextViewport } from './useDesktopTextLayout';
@@ -202,7 +203,12 @@ export function DesktopTranscriptionMainCards({
                   showTimeHandles ? (event) => edges.beginDrag(unit.id, 'end', event) : undefined
                 }
                 onChange={(event) =>
-                  props.onEditBody(keyOf(unit.id), event.target.value, unit.text)
+                  props.onEditBody(
+                    keyOf(unit.id),
+                    event.target.value,
+                    unit.text,
+                    nativeTextEdit(event),
+                  )
                 }
                 onCompositionStart={() => props.onComposeBody(true)}
                 onCompositionEnd={() => props.onComposeBody(false)}

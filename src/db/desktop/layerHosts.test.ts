@@ -269,7 +269,7 @@ describe('layer hosts', () => {
       unitId: draftUnit.id,
       textLayerId: drafted.id,
       rawInput: '草稿',
-      baseBody: '底',
+      baseBody: '',
     });
     const draftPreview = callDesktopSession(
       sessionId,

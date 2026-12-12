@@ -1,3 +1,5 @@
+import { nativeTextEdit } from '../desktop/nativeTextEdit';
+import { TimelineSegmentLanguageReviews } from '../components/TimelineSegmentLanguages';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   TimelineSegmentPeople,
@@ -38,7 +40,12 @@ export function DesktopUntimedPendingGroups(props: {
   ) => void;
   onStartEdit?: (card: LayerCardRef, saved: string) => void;
   onStopEdit?: () => void;
-  onEdit: (key: string, text: string, saved: string) => void;
+  onEdit: (
+    key: string,
+    text: string,
+    saved: string,
+    native?: import('../desktop/nativeTextEdit').NativeTextEdit,
+  ) => void;
   onCommit: () => void;
   onCompose: (value: boolean) => void;
   onNext?: ((layerId: string, id: string, text: string, saved: string) => void) | undefined;
@@ -75,14 +82,23 @@ export function DesktopUntimedPendingGroups(props: {
       props.onStopEdit?.();
     }
   }
+  function renderLanguageReview(form: ReturnType<TranscriptionMetadata['paint']> | undefined) {
+    return (
+      <TimelineSegmentLanguageReviews
+        ranges={form?.languageRanges}
+        locale={props.locale}
+        onOpen={form?.onOpenLanguages}
+      />
+    );
+  }
   function renderBadges(form: ReturnType<TranscriptionMetadata['paint']> | undefined) {
     return (
       form && (
         <>
           <TimelineSegmentFormReviews
-            ranges={form.formRanges}
+            ranges={form?.formRanges ?? []}
             locale={props.locale}
-            onOpen={form.onOpenForm}
+            onOpen={form?.onOpenForm}
           />
           <TimelineBadges
             locale={props.locale}
@@ -104,12 +120,13 @@ export function DesktopUntimedPendingGroups(props: {
     return (
       <>
         <TimelineAcceptabilityMark locale={props.locale} mark={form?.grammarMark} />
-        {form?.onOpenForm && form.formRanges?.length ? (
+        {form?.languageRanges?.length || (form?.onOpenForm && form.formRanges?.length) ? (
           <TimelineSegmentForms
             text={text}
-            ranges={form.formRanges}
+            ranges={form?.formRanges ?? []}
+            languageRanges={form?.languageRanges}
             locale={props.locale}
-            onOpen={form.onOpenForm}
+            onOpen={form?.onOpenForm}
             embedded
           />
         ) : (
@@ -125,7 +142,7 @@ export function DesktopUntimedPendingGroups(props: {
     label?: string,
   ) {
     const key = textKey(card.layerId, card.unitId);
-    const canMarkForms = form?.onOpenForm;
+    const canMarkForms = form?.onOpenForm || form?.onOpenLanguages;
     const editing = props.editing?.layerId === card.layerId && props.editing.unitId === card.unitId;
     return editing ? (
       <textarea
@@ -136,7 +153,7 @@ export function DesktopUntimedPendingGroups(props: {
         autoFocus
         rows={1}
         value={props.draft?.unitId === key ? props.draft.text : saved}
-        onChange={(event) => props.onEdit(key, event.target.value, saved)}
+        onChange={(event) => props.onEdit(key, event.target.value, saved, nativeTextEdit(event))}
         onBlur={props.onCommit}
         onCompositionStart={() => props.onCompose(true)}
         onCompositionEnd={() => props.onCompose(false)}
@@ -182,9 +199,14 @@ export function DesktopUntimedPendingGroups(props: {
                 }}
               >
                 <span>{name}</span>
-                {layer.modality === 'audio'
-                  ? props.audioTools?.(layer.id, unit.id)
-                  : content(relatedCard, related.text, form, name)}
+                {layer.modality === 'audio' ? (
+                  props.audioTools?.(layer.id, unit.id)
+                ) : (
+                  <div className="desktop-tx-alignment-body">
+                    {renderLanguageReview(form)}
+                    {content(relatedCard, related.text, form, name)}
+                  </div>
+                )}
                 {renderBadges(form)}
               </div>
             );
@@ -226,39 +248,42 @@ export function DesktopUntimedPendingGroups(props: {
                     onOpenRecord={form?.onOpenRecord}
                   />
                 )}
-                {editing ? (
-                  content(card, unit.text, form)
-                ) : (
-                  <button
-                    type="button"
-                    className="desktop-tx-alignment-content"
-                    data-form-body={form?.onOpenForm ? '' : undefined}
-                    aria-pressed={selected}
-                    title={unit.text}
-                    onClick={(event) => {
-                      if (
-                        form?.onOpenForm &&
-                        readCardFormSelection(event.target, event.currentTarget)
-                      )
-                        return;
-                      if (
-                        selected &&
-                        !event.metaKey &&
-                        !event.ctrlKey &&
-                        !event.shiftKey &&
-                        props.selectedIds.length === 1
-                      )
-                        props.onStartEdit?.(card, unit.text);
-                      else props.onPick(unit, event);
-                    }}
-                  >
-                    {renderBody(
-                      form,
-                      unit.text,
-                      t(props.locale, 'app.desktopTranscription.untimedLabel'),
-                    )}
-                  </button>
-                )}
+                <div className="desktop-tx-alignment-body">
+                  {renderLanguageReview(form)}
+                  {editing ? (
+                    content(card, unit.text, form)
+                  ) : (
+                    <button
+                      type="button"
+                      className="desktop-tx-alignment-content"
+                      data-form-body={form?.onOpenForm || form?.onOpenLanguages ? '' : undefined}
+                      aria-pressed={selected}
+                      title={unit.text}
+                      onClick={(event) => {
+                        if (
+                          form?.onOpenForm &&
+                          readCardFormSelection(event.target, event.currentTarget)
+                        )
+                          return;
+                        if (
+                          selected &&
+                          !event.metaKey &&
+                          !event.ctrlKey &&
+                          !event.shiftKey &&
+                          props.selectedIds.length === 1
+                        )
+                          props.onStartEdit?.(card, unit.text);
+                        else props.onPick(unit, event);
+                      }}
+                    >
+                      {renderBody(
+                        form,
+                        unit.text,
+                        t(props.locale, 'app.desktopTranscription.untimedLabel'),
+                      )}
+                    </button>
+                  )}
+                </div>
                 {renderBadges(form)}
                 {props.onAdd && selected && props.selectedIds.length === 1 && (
                   <DesktopAddParagraphButton

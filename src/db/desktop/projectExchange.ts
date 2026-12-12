@@ -71,6 +71,7 @@ interface Scope {
   noteIds: Set<string>;
   batchIds: Set<string>;
   textIds: Set<string>;
+  languageRangeIds: Set<string>;
   assetIds: Set<string>;
   fileIds: Set<string>;
   sourceFileIds: Set<string>;
@@ -422,6 +423,9 @@ function filterManuscripts(
     (row) => row.manuscript_id != null && wanted.has(String(row.manuscript_id)),
   );
   const textIds = idsWhere(tables.unit_texts, (row) => unitIds.has(String(row.unit_id)));
+  const languageRangeIds = idsWhere(tables.unit_text_language_ranges, (row) =>
+    textIds.has(String(row.text_id)),
+  );
   const batchIds = idsWhere(tables.reception_batches, (row) => unitIds.has(String(row.unit_id)));
   const links = (tables.project_asset_links ?? []).filter(
     (row) =>
@@ -464,6 +468,7 @@ function filterManuscripts(
     noteIds,
     batchIds,
     textIds,
+    languageRangeIds,
   };
   const filtered: Record<string, Row[]> = {};
   for (const [name, rows] of Object.entries(tables)) {
@@ -503,6 +508,9 @@ function keepRow(name: string, row: Row, scope: Scope): boolean {
   if (name === 'unit_span_maps') {
     return scope.unitIds.has(String(row.old_id)) || scope.unitIds.has(String(row.new_id));
   }
+  if (name === 'unit_text_language_ranges') return scope.textIds.has(String(row.text_id));
+  if (name === 'unit_text_language_evidence')
+    return scope.languageRangeIds.has(String(row.range_id));
   if (name === 'unit_text_audios') return scope.textIds.has(String(row.unit_text_id));
   if ('manuscript_id' in row && row.manuscript_id != null) {
     return scope.wanted.has(String(row.manuscript_id));

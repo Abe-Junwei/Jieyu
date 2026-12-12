@@ -1,3 +1,4 @@
+import { DesktopTextLanguagePreview } from '../components/desktop/DesktopTextLanguagePreview';
 import type { SplitTextPreview, FormalCut } from '../app/desktopProjectReadPageAccess';
 import { SplitRecordFields } from './DesktopRecordTransformFields';
 import type { SplitRecordChoice } from '../app/desktopProjectReadPageAccess';
@@ -37,7 +38,7 @@ export function DesktopTranscriptionSplitDialog(props: {
     return value !== '' && (!/^\d+$/.test(value) || Number(value) > row.body.length);
   });
   const conflict = props.preview.layers.some(
-    (row) => row.draft !== null && row.baseBody !== row.body,
+    (row) => row.draft !== null && (row.baseBody !== row.body || row.draftNeedsReview),
   );
   return (
     <ModalPanel
@@ -168,6 +169,36 @@ export function DesktopTranscriptionSplitDialog(props: {
                 }
               />
             </label>
+            {row.languageRanges?.length
+              ? (
+                  [
+                    [
+                      'app.desktopTranscription.languageSplitLeft',
+                      0,
+                      Number(cuts[row.layerId] ?? row.body.length),
+                    ],
+                    [
+                      'app.desktopTranscription.languageSplitRight',
+                      Number(cuts[row.layerId] ?? row.body.length),
+                      row.body.length,
+                    ],
+                  ] as const
+                ).map(([label, from, to]) => (
+                  <DesktopTextLanguagePreview
+                    key={label}
+                    label={t(props.locale, label)}
+                    original={row.body}
+                    body={row.body}
+                    ranges={row.languageRanges!}
+                    forms={row.formRanges}
+                    names={row.languageNames ?? {}}
+                    defaultId={row.defaultLanguageId ?? ''}
+                    locale={props.locale}
+                    from={from}
+                    to={to}
+                  />
+                ))
+              : null}
           </section>
         ))}
         {children.length ? (

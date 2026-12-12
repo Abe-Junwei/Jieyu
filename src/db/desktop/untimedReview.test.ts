@@ -633,6 +633,10 @@ it.each(['paste', 'next', 'clear', 'assign', 'attach', 'detach', 'text-manuscrip
     const { createDesktopClient } = await import('./client');
     const f = fixture();
     const a = f.make(null, null, 'first');
+    const textBasis = f.call('units.prepareTextEdit', {
+      unitId: a.id,
+      textLayerId: f.layer.id,
+    }) as import('./unitTextIdentity').UnitTextBasis;
     f.make(null, null, 'second');
     let available = false;
     const ids: string[] = [];
@@ -676,7 +680,13 @@ it.each(['paste', 'next', 'clear', 'assign', 'attach', 'detach', 'text-manuscrip
         case 'next':
           return client.saveAndNext(
             f.sessionId,
-            { unitId: a.id, textLayerId: f.layer.id, text: 'saved\nbody', baseBody: 'first' },
+            {
+              unitId: a.id,
+              textLayerId: f.layer.id,
+              text: 'saved\nbody',
+              baseBody: 'first',
+              basis: textBasis,
+            },
             operationId,
           );
         case 'clear':

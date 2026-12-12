@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openManualWorkspace } from './manual-support';
+import { desktopCall } from './project-flow.fixtures';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 
 test('manual: visual transcription tutorial captures real menu split merge and reopen at 2x', async ({}, info) => {
@@ -48,7 +49,13 @@ test('manual: visual transcription tutorial captures real menu split merge and r
     const units = await call<{ id: string; startMs: number }[]>('units.list', { layerId });
     units.sort((a, b) => a.startMs - b.startMs);
     const ids = units.slice(0, 2).map(row => row.id);
-    for (const [index, id] of ids.entries()) await call('units.updateText', { unitId: id, textLayerId: layerId, text: ['今天', '天气很好。'][index] });
+    for (const [index, id] of ids.entries()) {
+      await desktopCall(page, session, 'units.updateText', {
+        unitId: id,
+        textLayerId: layerId,
+        text: ['今天', '天气很好。'][index],
+      });
+    }
     ids.push((await call<{ id: string }>('units.create', { layerId, startMs: 1000, endMs: 1500, text: '一起散步。' })).id);
     await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
@@ -127,7 +134,7 @@ test('manual: visual transcription tutorial captures real menu split merge and r
     const left = Math.min(...boxes.map(box => box!.x));
     const right = Math.max(...boxes.map(box => box!.x + box!.width));
     await capture('transcription-split-result', undefined, { x: left, y: boxes[0]!.y, width: right - left, height: boxes[0]!.height });
-    await page.keyboard.press('Meta+z');
+    await page.keyboard.press('ControlOrMeta+z');
     await expect(card(ids[0]!)).toContainText('今天');
     await card(ids[0]!).click();
     await card(ids[2]!).click({ modifiers: ['Shift'] });

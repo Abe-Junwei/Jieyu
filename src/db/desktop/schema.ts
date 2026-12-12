@@ -3,11 +3,11 @@
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
 /** SQLite header offset 60. ADR-0174/0175 define format 45 and its guarded original-identity cancellation. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 47;
+export const DESKTOP_PROJECT_USER_VERSION = 48;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
-  form_revision INTEGER NOT NULL DEFAULT 0 CHECK (form_revision >= 0),
+  form_revision INTEGER NOT NULL DEFAULT 0 CHECK (typeof(form_revision)='integer' AND form_revision BETWEEN 0 AND 9007199254740991),
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   title_json TEXT NOT NULL CHECK (json_valid(title_json) AND json_type(title_json) = 'object'),
   settings_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(settings_json) AND json_type(settings_json) = 'object'),
@@ -581,7 +581,7 @@ CREATE TABLE unit_span_maps (
 );
 
 CREATE TABLE unit_texts (
-  form_revision INTEGER NOT NULL DEFAULT 0 CHECK (form_revision >= 0),
+  form_revision INTEGER NOT NULL DEFAULT 0 CHECK (typeof(form_revision)='integer' AND form_revision BETWEEN 0 AND 9007199254740991),
   form_ranges_json TEXT NOT NULL DEFAULT '[]' CHECK (
     json_valid(form_ranges_json) AND json_type(form_ranges_json) = 'array'
     AND (role = 'transcription' OR form_ranges_json = '[]')
@@ -1502,6 +1502,11 @@ CREATE TABLE text_save_receipts (
 CREATE INDEX text_save_receipts_unit_layer ON text_save_receipts(unit_id, layer_id);
 
 CREATE TABLE unit_text_drafts (
+  base_text_id TEXT NOT NULL CHECK(length(trim(base_text_id))>0),
+  base_form_revision INTEGER NOT NULL CHECK(typeof(base_form_revision)='integer' AND base_form_revision BETWEEN 0 AND 9007199254740991),
+  base_layer_language_basis TEXT NOT NULL CHECK(length(base_layer_language_basis)=64 AND base_layer_language_basis NOT GLOB '*[^0-9a-f]*'),
+  base_role TEXT NOT NULL CHECK(length(trim(base_role))>0),
+  basis_needs_review INTEGER NOT NULL DEFAULT 0 CHECK(basis_needs_review IN (0,1)),
   unit_id TEXT NOT NULL REFERENCES units(id),
   layer_id TEXT NOT NULL REFERENCES layers(id),
   raw_input TEXT NOT NULL,
@@ -1719,4 +1724,42 @@ BEGIN
   SELECT RAISE(ABORT, 'asset is still linked')
   WHERE EXISTS (SELECT 1 FROM project_asset_links WHERE asset_id = NEW.id);
 END;
+
+CREATE UNIQUE INDEX unit_texts_identity_layer ON unit_texts(id, layer_id);
+CREATE TABLE unit_text_language_ranges (
+  id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id)) > 0),
+  text_id TEXT NOT NULL,
+  layer_id TEXT NOT NULL,
+  start_utf16 INTEGER NOT NULL CHECK(typeof(start_utf16)='integer' AND start_utf16>=0),
+  end_utf16 INTEGER NOT NULL CHECK(typeof(end_utf16)='integer' AND end_utf16>start_utf16),
+  state TEXT NOT NULL CHECK(state IN ('confirmed','pending')),
+  language_id TEXT,
+  reason TEXT CHECK(reason IN ('boundary','replacement','grapheme','unknown-edit','merge')),
+  CHECK((state='confirmed' AND language_id IS NOT NULL AND reason IS NULL)
+     OR (state='pending' AND language_id IS NULL AND reason IS NOT NULL)),
+  UNIQUE(id, layer_id),
+  FOREIGN KEY(text_id,layer_id) REFERENCES unit_texts(id,layer_id)
+    ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+  FOREIGN KEY(layer_id,language_id) REFERENCES layer_languages(layer_id,language_id)
+    DEFERRABLE INITIALLY DEFERRED
+);
+CREATE INDEX text_language_ranges_text ON unit_text_language_ranges(text_id,start_utf16);
+CREATE INDEX text_language_ranges_member ON unit_text_language_ranges(layer_id,language_id);
+CREATE TABLE unit_text_language_evidence (
+  id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id))>0),
+  range_id TEXT NOT NULL,
+  layer_id TEXT NOT NULL,
+  language_id TEXT NOT NULL,
+  source_range_id TEXT,
+  was_explicit INTEGER NOT NULL CHECK(was_explicit IN (0,1)),
+  source_body TEXT NOT NULL,
+  source_start_utf16 INTEGER NOT NULL CHECK(typeof(source_start_utf16)='integer' AND source_start_utf16>=0),
+  source_end_utf16 INTEGER NOT NULL CHECK(typeof(source_end_utf16)='integer' AND source_end_utf16>source_start_utf16),
+  FOREIGN KEY(range_id,layer_id) REFERENCES unit_text_language_ranges(id,layer_id)
+    ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+  FOREIGN KEY(layer_id,language_id) REFERENCES layer_languages(layer_id,language_id)
+    DEFERRABLE INITIALLY DEFERRED
+);
+CREATE INDEX text_language_evidence_range ON unit_text_language_evidence(range_id);
+CREATE INDEX text_language_evidence_member ON unit_text_language_evidence(layer_id,language_id);
 `;

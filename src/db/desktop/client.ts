@@ -1,3 +1,4 @@
+import type { UnitTextBasis } from './unitTextIdentity';
 import type { LayerDefaultRestore } from './layerStructure';
 import type { LayerMetadataUpdate } from './layerMetadata';
 import type { SplitRecordChoice, MergeRecordChoice } from './unitRecordTransforms';
@@ -67,6 +68,7 @@ type EditMethod =
   | 'manuscripts.delete'
   | 'notes.create'
   | 'notes.editUnits'
+  | 'units.language.mark'
   | 'units.record.update'
   | 'units.setCertainty'
   | 'speakers.assign'
@@ -135,6 +137,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'notes.create': 'noteCreate',
   'notes.editUnits': 'notes',
   'units.record.update': 'unitRecord',
+  'units.language.mark': 'textLanguage',
   'units.setCertainty': 'certainty',
   'speakers.assign': 'assign',
   'speakers.clear': 'clearSpeaker',
@@ -247,6 +250,10 @@ export function createDesktopClient(bridge: DesktopBridge) {
       method: DesktopLayerEditMethod,
       payload: Record<string, unknown>,
     ) => receipted(sessionId, method, payload),
+    inspectTextSaveResult: (
+      sessionId: string,
+      input: { operationId: string; payload: Record<string, unknown> },
+    ) => once(sessionId, 'units.inspectEdit', { ...input, kind: 'viewText' }),
     inspectAssetEdit: (
       sessionId: string,
       input: {
@@ -581,9 +588,20 @@ export function createDesktopClient(bridge: DesktopBridge) {
         operationId?: string;
         groupId?: string;
         draftBasis?: TextDraftBasis;
+        replacement?: import('./textLanguageRanges').TextReplacement;
         resolveDraft?: { baseBody: string; currentBody: string; rawInput: string };
       },
     ) => once(sessionId, 'units.updateText', input),
+    readTextLanguages: (sessionId: string, unitId: string, textLayerId: string) =>
+      once(sessionId, 'units.language.get', { unitId, textLayerId }),
+    markTextLanguage: (
+      sessionId: string,
+      input: Omit<ReturnType<DesktopOperations['units.language.mark']['check']>, 'operationId'> & {
+        operationId?: string;
+      },
+    ) => receipted(sessionId, 'units.language.mark', input, input.operationId),
+    prepareTextEdit: (sessionId: string, unitId: string, textLayerId?: string) =>
+      once(sessionId, 'units.prepareTextEdit', layerScoped(unitId, textLayerId)),
     readTextDraft: (sessionId: string, unitId: string, textLayerId?: string) =>
       once(sessionId, 'units.readTextDraft', layerScoped(unitId, textLayerId)),
     inspectTextSave: (
@@ -594,11 +612,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
         textLayerId?: string;
         text: string;
         draftBasis?: TextDraftBasis;
+        replacement?: import('./textLanguageRanges').TextReplacement;
       },
     ) => once(sessionId, 'units.inspectTextSave', input),
     putTextDraft: (
       sessionId: string,
-      input: { unitId: string; textLayerId?: string; rawInput: string; baseBody: string },
+      input: UnitTextBasis & { unitId: string; textLayerId?: string; rawInput: string },
     ) => once(sessionId, 'units.putTextDraft', input),
     discardTextDraft: (sessionId: string, unitId: string, textLayerId?: string) =>
       once(sessionId, 'units.discardTextDraft', layerScoped(unitId, textLayerId)),

@@ -31,6 +31,9 @@ export interface UntimedCommandInput {
   leave: (go: () => void) => void;
   restoreAll: () => void;
   prepareText: () => Promise<boolean>;
+  textBasis?: (
+    unitId: string,
+  ) => import('../app/desktopProjectReadPageAccess').UnitTextBasis | undefined;
   committedText: () => void;
   selectManuscript: (id: string, sessionId?: string) => void;
 }

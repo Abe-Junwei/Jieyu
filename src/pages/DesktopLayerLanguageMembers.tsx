@@ -1,0 +1,139 @@
+import { Link } from 'react-router-dom';
+import { desktopCorpusLocateHref } from './desktopCorpusLocate';
+import { useQuery } from '@tanstack/react-query';
+import { PanelButton } from '../components/ui/PanelButton';
+import type { DesktopReadHost } from '../desktop/projectReadHost';
+import type { LayerLanguageMember } from '../app/desktopProjectReadPageAccess';
+import type { ProjectLanguage, ProjectOrthography } from '../app/desktopProjectReadPageAccess';
+import { t, type Locale } from '../i18n';
+import { layerLabel } from './DesktopTranscriptionLayerRows';
+
+export function DesktopLayerLanguageMembers(props: {
+  locale: Locale;
+  sessionId: string;
+  call: NonNullable<DesktopReadHost['desktopCall']>;
+  members: LayerLanguageMember[];
+  catalog: ProjectLanguage[];
+  inUse: readonly string[];
+  manuscriptId: string;
+  layerId: string;
+  locations: { languageId: string; unitId: string; excerpt: string }[];
+  onLocate: () => void;
+  defaultId: string | null;
+  allowAdd: boolean;
+  onChange: (members: LayerLanguageMember[]) => void;
+}) {
+  const { locale, members } = props;
+  const label = (id: string) =>
+    layerLabel(props.catalog.find((l) => l.id === id)?.name ?? {}, locale, id);
+  const orthographies = useQuery({
+    queryKey: [
+      'layerMemberOrthographies',
+      props.sessionId,
+      members.map((m) => m.languageId).join(':'),
+    ],
+    queryFn: async () =>
+      Object.fromEntries(
+        await Promise.all(
+          members.map(
+            async (m) =>
+              [
+                m.languageId,
+                (await props.call(props.sessionId, 'orthographies.list', {
+                  languageId: m.languageId,
+                })) as ProjectOrthography[],
+              ] as const,
+          ),
+        ),
+      ),
+  });
+  const available = props.catalog.filter((l) => !members.some((m) => m.languageId === l.id));
+  return (
+    <div className="desktop-tx-language-members">
+      <p>{t(locale, 'app.desktopTranscription.languageMembers')}</p>
+      {members.map((member) => (
+        <div key={member.languageId} className="desktop-tx-language-member">
+          <label>
+            {label(member.languageId)}
+            <select
+              className="desktop-tx-layer-properties-select"
+              value={member.orthographyId ?? ''}
+              onChange={(e) =>
+                props.onChange(
+                  members.map((m) =>
+                    m.languageId === member.languageId
+                      ? { ...m, orthographyId: e.target.value || null }
+                      : m,
+                  ),
+                )
+              }
+            >
+              <option value="">{t(locale, 'app.desktopTranscription.layerVarietyUnset')}</option>
+              {(orthographies.data?.[member.languageId] ?? []).map((o) => (
+                <option key={o.id} value={o.id}>
+                  {layerLabel(o.name, locale, o.id)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <PanelButton
+            disabled={
+              member.languageId === props.defaultId || props.inUse.includes(member.languageId)
+            }
+            title={
+              props.inUse.includes(member.languageId)
+                ? t(locale, 'app.desktopTranscription.languageInUse')
+                : undefined
+            }
+            onClick={() =>
+              props.onChange(members.filter((m) => m.languageId !== member.languageId))
+            }
+          >
+            {t(locale, 'app.desktopTranscription.languageRemove')}
+          </PanelButton>
+          {props.inUse.includes(member.languageId) ? (
+            <div className="desktop-tx-language-use">
+              <p>{t(locale, 'app.desktopTranscription.languageInUse')}</p>
+              {props.locations
+                .filter((l) => l.languageId === member.languageId)
+                .map((location) => (
+                  <Link
+                    key={location.unitId}
+                    to={desktopCorpusLocateHref({
+                      manuscriptId: props.manuscriptId,
+                      layerId: props.layerId,
+                      unitId: location.unitId,
+                    })}
+                    onClick={props.onLocate}
+                  >
+                    {t(locale, 'app.desktopTranscription.languageLocateUse')} · {location.excerpt}
+                  </Link>
+                ))}
+            </div>
+          ) : null}
+        </div>
+      ))}
+      {props.allowAdd ? (
+        <label>
+          {t(locale, 'app.desktopTranscription.languageAdd')}
+          <select
+            className="desktop-tx-layer-properties-select"
+            value=""
+            disabled={!available.length}
+            onChange={(e) => {
+              if (e.target.value)
+                props.onChange([...members, { languageId: e.target.value, orthographyId: null }]);
+            }}
+          >
+            <option value="">{t(locale, 'app.desktopTranscription.languageAdd')}</option>
+            {available.map((l) => (
+              <option key={l.id} value={l.id}>
+                {label(l.id)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+    </div>
+  );
+}

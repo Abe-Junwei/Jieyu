@@ -92,9 +92,9 @@ export function checkSpecResearchFilled(specsDir, rootForRel = process.cwd()) {
 }
 
 /** 非 draft 的 design.md 必须有写实的「UI 精稿对照」。 */
-export function uiDraftSectionFailure(text, rel, status) {
+export function uiDraftSectionFailure(text, rel, status, requireEvidence = false) {
   if (!status || status === 'draft') return null;
-  const section = extractNamedSection(text, /^##\s+UI 精稿对照\s*$/);
+  const section = extractNamedSection(text, /^##\s+(?:\d+(?:\.\d+)*\.?\s+)?UI 精稿对照\s*$/);
   if (section === null) {
     return `${rel}: status=${status} 缺少「## UI 精稿对照」（桌面界面切片必填，不改界面写不适用）`;
   }
@@ -104,8 +104,23 @@ export function uiDraftSectionFailure(text, rel, status) {
   if (PLACEHOLDER_LINE_RE.test(section)) {
     return `${rel}: 「UI 精稿对照」仍含模板占位符（行尾 "：…"）；status=${status}`;
   }
-  if (!/不适用|DESIGN\.md|Pixso/.test(section)) {
+  if (!/不适用\s*[:：]\s*\S+|DESIGN\.md[^\n]*(?:§\s*\d|第\s*\d|章节)|(?:Pixso|pixso\.cn)[\s\S]*(?:\d+:\d+|\d+%3[Aa]\d+)/.test(section)) {
     return `${rel}: 「UI 精稿对照」须写不适用、DESIGN.md 章节或 Pixso 画板（status=${status}）`;
+  }
+  if (requireEvidence || /^- 设计状态[:：]/m.test(section)) {
+    const fields = ['设计状态', '设计依据', '运行证据', '变更与授权', '组件与变量', '清退与引用', '结案'];
+    for (const field of fields) {
+      const value = section.match(new RegExp(`^- ${field}[:：]\\s*(.*)$`, 'm'))?.[1].trim();
+      if (!value || /^(?:…|待补|TODO|已核对|N\/A|不适用)$/i.test(value)) {
+        return `${rel}: UI 精稿对照须填实「${field}」（依据与实际结果，不是勾选）`;
+      }
+    }
+    const state = section.match(/^- 设计状态[:：]\s*(.*)$/m)?.[1].trim();
+    if (state !== '现行') return `${rel}: 设计状态=${state}；候选／延期不能作为实施依据`;
+    const runtime = section.match(/^- 运行证据[:：]\s*(.*)$/m)?.[1] ?? '';
+    if (!/(?:revision|版本|基线)/i.test(runtime) || !/(?:入口|命令|操作)/.test(runtime)) {
+      return `${rel}: 运行证据须含版本与实际入口／命令／操作，新功能另记已确认行为及待验收范围`;
+    }
   }
   return null;
 }

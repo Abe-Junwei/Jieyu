@@ -21,6 +21,7 @@ export function DesktopSegmentFormDialog({
   pending,
   error,
   onCancel,
+  onReload,
   onSubmit,
 }: {
   locale: Locale;
@@ -31,6 +32,7 @@ export function DesktopSegmentFormDialog({
   pending: boolean;
   error: boolean;
   onCancel: () => void;
+  onReload?: () => void;
   onSubmit: (edit: UnitFormEdit) => void;
 }) {
   useEffect(() => {
@@ -60,6 +62,7 @@ export function DesktopSegmentFormDialog({
       : { start: existing?.start ?? 0, end: existing?.end ?? 0 },
   );
   const [other, setOther] = useState(existing?.counterpart ?? '');
+  const [rechecking, setRechecking] = useState(false);
   const sourceLabel =
     side === 'actual' ? 'workspace.annotation.actualForm' : 'workspace.annotation.targetForm';
   const otherLabel =
@@ -68,6 +71,8 @@ export function DesktopSegmentFormDialog({
   const revision = state.revision;
   const disabled = busy || pending;
   const invalidSelection =
+    selection.start < 0 ||
+    selection.end > state.body.length ||
     selection.end <= selection.start ||
     state.ranges.some(
       (range) =>
@@ -111,6 +116,17 @@ export function DesktopSegmentFormDialog({
               {t(locale, 'app.desktopTranscription.recordClear')}
             </PanelButton>
           )}
+          {error && onReload ? (
+            <PanelButton
+              disabled={disabled}
+              onClick={() => {
+                setRechecking(true);
+                onReload();
+              }}
+            >
+              {t(locale, 'app.desktopTranscription.recheckSelection')}
+            </PanelButton>
+          ) : null}
           <PanelButton disabled={disabled} onClick={onCancel}>
             {t(locale, 'app.desktopTranscription.cancel')}
           </PanelButton>
@@ -129,9 +145,9 @@ export function DesktopSegmentFormDialog({
         </>
       }
     >
-      {existing?.needsReview && (
+      {(existing?.needsReview || rechecking) && (
         <>
-          <p>{existing.selected}</p>
+          {existing?.needsReview ? <p>{existing.selected}</p> : null}
           <label>
             {t(locale, 'app.desktopTranscription.formChooseRange')}
             <textarea

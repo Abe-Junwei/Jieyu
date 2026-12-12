@@ -1,6 +1,11 @@
+import { unitTextPayloadSql } from './unitTextIdentity';
 import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
-import { assertLayerBridgeOrthography, setDefaultLayerOrthography } from './layerLanguages';
+import {
+  assertLayerBridgeOrthography,
+  replaceLayerLanguageMembers,
+  setDefaultLayerOrthography,
+} from './layerLanguages';
 import {
   getLayer,
   listLayers,
@@ -20,6 +25,7 @@ import { assertLayerVarietyReferences } from './projectIntegrity';
 type Db = InstanceType<typeof Database>;
 export type VarietyRole = 'object' | 'working';
 export interface LayerMetadataPatch {
+  languages?: import('./layerLanguages').LayerLanguageMember[];
   name?: Record<string, string>;
   languageId?: string | null;
   orthographyId?: string | null;
@@ -53,6 +59,17 @@ const fields = {
   delimiter: 'delimiter',
 } as const;
 
+export function readLayerLanguageMembers(db: Db, id: string) {
+  return db
+    .prepare(
+      `
+    SELECT language_id AS languageId, orthography_id AS orthographyId
+    FROM layer_languages WHERE layer_id=? ORDER BY sort_order
+  `,
+    )
+    .all(id) as { languageId: string; orthographyId: string | null }[];
+}
+
 export function readLayerMetadata(db: Db, id: string) {
   const layer = getLayer(db, id);
   const extra = db
@@ -67,14 +84,7 @@ export function readLayerMetadata(db: Db, id: string) {
     .get(id) as
     (Required<Pick<LayerMetadataPatch, keyof typeof fields>> & { isDefault: 0 | 1 }) | undefined;
   if (!layer || !extra) throw new Error('layer is missing');
-  const members = db
-    .prepare(
-      `
-    SELECT language_id AS languageId, orthography_id AS orthographyId
-    FROM layer_languages WHERE layer_id=? ORDER BY sort_order
-  `,
-    )
-    .all(id) as { languageId: string; orthographyId: string | null }[];
+  const members = readLayerLanguageMembers(db, id);
   const varieties = db
     .prepare(
       `
@@ -108,7 +118,7 @@ export function readLayerMetadata(db: Db, id: string) {
     .prepare(
       `
     SELECT id, parent_unit_id, start_ms, end_ms
-    FROM units WHERE layer_id = ? OR id IN (SELECT unit_id FROM unit_texts WHERE layer_id=?)
+    FROM units WHERE layer_id = ? OR id IN (SELECT unit_id FROM unit_texts WHERE layer_id=? AND ${unitTextPayloadSql()})
     OR id IN (SELECT unit_id FROM unit_text_drafts WHERE layer_id=?) ORDER BY id
   `,
     )
@@ -116,11 +126,30 @@ export function readLayerMetadata(db: Db, id: string) {
   const pointCount = (
     db.prepare('SELECT COUNT(*) AS n FROM points WHERE layer_id=?').get(id) as { n: number }
   ).n;
+  const locations = db
+    .prepare(
+      `
+    WITH ranked AS (
+      SELECT COALESCE(r.language_id,e.language_id) AS languageId,r.text_id,r.start_utf16 AS start,r.end_utf16 AS end,
+        row_number() OVER (PARTITION BY COALESCE(r.language_id,e.language_id) ORDER BY t.unit_id,r.start_utf16) AS rank
+      FROM unit_text_language_ranges r JOIN unit_texts t ON t.id=r.text_id
+      LEFT JOIN unit_text_language_evidence e ON e.range_id=r.id WHERE r.layer_id=?
+    )
+    SELECT ranked.languageId,t.unit_id AS unitId,t.body,ranked.start,ranked.end
+    FROM ranked JOIN unit_texts t ON t.id=ranked.text_id WHERE ranked.rank=1 ORDER BY ranked.languageId
+  `,
+    )
+    .all(id) as { languageId: string; unitId: string; body: string; start: number; end: number }[];
   const revision = db.prepare('SELECT metadata_revision FROM project').get();
   const metadata = { ...layer, ...extra, isDefault: extra.isDefault === 1 };
   return {
     metadata,
     members,
+    languageUses: locations.map((l) => l.languageId),
+    languageUseLocations: locations.map(({ body, ...location }) => ({
+      ...location,
+      excerpt: body.slice(location.start, location.end),
+    })),
     availableLayers: listLayers(db, layer.manuscriptId),
     hosts: links.filter((row) => row.layerId === id),
     used: content.length + pointCount,
@@ -238,7 +267,10 @@ export function updateLayerMetadata(db: Db, input: LayerMetadataUpdate) {
   if (preview.blocked) throw new Error('layer structure still has content');
   if (Object.keys(patch).length === 0) return view;
   const languageId = patch.languageId === undefined ? before.languageId : patch.languageId;
-  if (languageId !== null && !view.members.some((member) => member.languageId === languageId))
+  if (
+    languageId !== null &&
+    !(patch.languages ?? view.members).some((member) => member.languageId === languageId)
+  )
     throw new Error('default language is not a layer member');
   if (
     languageId !== before.languageId &&
@@ -282,6 +314,8 @@ export function updateLayerMetadata(db: Db, input: LayerMetadataUpdate) {
     if (Object.hasOwn(patch, key))
       db.prepare(`UPDATE layers SET ${fields[key]}=? WHERE id=?`).run(patch[key], id);
   }
+  if (patch.languages !== undefined)
+    replaceLayerLanguageMembers(db, id, languageId, patch.languages);
   if (patch.orthographyId !== undefined)
     setDefaultLayerOrthography(db, { id, languageId }, patch.orthographyId);
   if (patch.name !== undefined) renameLayer(db, { id, name: { ...before.name, ...patch.name } });

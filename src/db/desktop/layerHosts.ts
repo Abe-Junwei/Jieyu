@@ -1,3 +1,4 @@
+import { unitTextPayloadSql } from './unitTextIdentity';
 import { rejectPendingLayerEdit } from './sourceAlignmentGuard';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -282,6 +283,12 @@ function liveHostIds(db: SqliteDatabase, layerId: string): string[] {
 function deleteLiveLinks(db: SqliteDatabase, layerId: string, hostIds: readonly string[]): void {
   if (hostIds.length === 0) return;
   const marks = hostIds.map(() => '?').join(', ');
+  db.prepare(
+    `DELETE FROM unit_texts WHERE layer_id=?
+    AND unit_id IN(SELECT id FROM units WHERE layer_id IN (${marks}))
+    AND NOT ${unitTextPayloadSql()}
+    AND NOT EXISTS(SELECT 1 FROM unit_text_drafts d WHERE d.unit_id=unit_texts.unit_id AND d.layer_id=unit_texts.layer_id)`,
+  ).run(layerId, ...hostIds);
   db.prepare(`DELETE FROM layer_links WHERE layer_id = ? AND host_layer_id IN (${marks})`).run(
     layerId,
     ...hostIds,
@@ -418,7 +425,7 @@ function countRemoved(
   const texts = db.prepare(
     `SELECT COUNT(*) AS n FROM unit_texts
      JOIN units ON units.id = unit_texts.unit_id
-     WHERE unit_texts.layer_id = ? AND units.layer_id = ?`,
+     WHERE unit_texts.layer_id = ? AND units.layer_id = ? AND ${unitTextPayloadSql()}`,
   );
   const drafts = db.prepare(
     `SELECT COUNT(*) AS n FROM unit_text_drafts

@@ -3,6 +3,8 @@ export const VIEW_DIRECT_METHODS: ReadonlySet<string> = new Set([
   'units.setManySkipProcessing',
   'units.setCertainty',
   'units.updateText',
+  'units.prepareTextEdit',
+  'units.language.mark',
   'units.assignTime',
   'units.putTextDraft',
   'units.discardTextDraft',

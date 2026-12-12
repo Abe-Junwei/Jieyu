@@ -1,3 +1,4 @@
+import type { UnitTextBasis } from '../db/desktop/unitTextIdentity';
 import type { DesktopTextDraft } from './desktopTextDraft';
 
 /** Completed input groups waiting for the one in-flight save; never persisted as project history. */
@@ -21,11 +22,9 @@ export class DesktopTextDraftQueue {
     return this.pending[0] ?? fallback;
   }
   forSave(draft: DesktopTextDraft, latest: DesktopTextDraft | null): DesktopTextDraft {
-    const baseBody = this.committed.get(draft.unitId);
-    if (draft.draftBasis || !draft.groupId || baseBody === undefined) return draft;
     const rawInput =
       latest?.unitId === draft.unitId && latest.text !== draft.text ? latest.text : undefined;
-    return { ...draft, draftBasis: { baseBody, ...(rawInput === undefined ? {} : { rawInput }) } };
+    return rawInput === undefined ? draft : { ...draft, carryRawInput: rawInput };
   }
   succeeded(draft: DesktopTextDraft): void {
     this.committed.set(draft.unitId, draft.text);
@@ -36,6 +35,13 @@ export class DesktopTextDraftQueue {
       first.groupId === draft.groupId
     )
       this.pending.shift();
+  }
+  advance(unitId: string, basis: UnitTextBasis): void {
+    this.pending = this.pending.map((d) => {
+      if (d.unitId !== unitId) return d;
+      const { replacement: _replacement, ...next } = d;
+      return { ...next, draftBasis: basis };
+    });
   }
   clear(): void {
     this.pending = [];

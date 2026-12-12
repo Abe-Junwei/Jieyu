@@ -1,3 +1,5 @@
+import { DesktopLayerLanguageMembers } from './DesktopLayerLanguageMembers';
+import { featureFlags } from '../ai/config/featureFlags';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -82,7 +84,8 @@ export function DesktopLayerMetadataDialog(props: {
   const varietyList = languageRows.find((row) => row.role === role);
   const currentOrthography =
     patch.orthographyId === undefined
-      ? (view.members.find((row) => row.languageId === languageId)?.orthographyId ?? null)
+      ? ((patch.languages ?? view.members).find((row) => row.languageId === languageId)
+          ?.orthographyId ?? null)
       : patch.orthographyId;
   const hostCandidates = view.availableLayers.filter(
     (row) =>
@@ -112,7 +115,9 @@ export function DesktopLayerMetadataDialog(props: {
   );
   const label = (name: string) => t(locale, key(name));
   const update = (change: LayerMetadataPatch) => {
-    setPatch({ ...patch, ...change });
+    const next = { ...patch, ...change };
+    if (change.languages !== undefined) delete next.orthographyId;
+    setPatch(next);
     props.onResetPreview();
   };
   function setHosts(next: LayerHostInput[]) {
@@ -231,7 +236,10 @@ export function DesktopLayerMetadataDialog(props: {
                 {pick(
                   'layerDefaultLanguage',
                   languageId,
-                  view.members.map(({ languageId: id }) => ({ id, label: languageLabel(id) })),
+                  (patch.languages ?? view.members).map(({ languageId: id }) => ({
+                    id,
+                    label: languageLabel(id),
+                  })),
                   (id) =>
                     update({
                       languageId: id || null,
@@ -242,14 +250,32 @@ export function DesktopLayerMetadataDialog(props: {
                     }),
                   original.contentType === 'point' || original.modality === 'audio',
                 )}
-                {pick(
-                  'layerOrthography',
-                  currentOrthography,
-                  (orthographies.data ?? []).map((row) => ({
-                    id: row.id,
-                    label: layerLabel(row.name, locale, row.id),
-                  })),
-                  (id) => update({ orthographyId: id || null, bridgeId: null }),
+                {featureFlags.desktopTextLanguagesEnabled || view.members.length > 1 ? (
+                  <DesktopLayerLanguageMembers
+                    locale={locale}
+                    sessionId={sessionId}
+                    call={call}
+                    members={patch.languages ?? view.members}
+                    catalog={catalog.data ?? []}
+                    inUse={view.languageUses}
+                    locations={view.languageUseLocations}
+                    manuscriptId={original.manuscriptId}
+                    layerId={original.id}
+                    onLocate={props.onClose}
+                    defaultId={languageId}
+                    allowAdd={featureFlags.desktopTextLanguagesEnabled}
+                    onChange={(languages) => update({ languages, bridgeId: null })}
+                  />
+                ) : (
+                  pick(
+                    'layerOrthography',
+                    currentOrthography,
+                    (orthographies.data ?? []).map((row) => ({
+                      id: row.id,
+                      label: layerLabel(row.name, locale, row.id),
+                    })),
+                    (id) => update({ orthographyId: id || null, bridgeId: null }),
+                  )
                 )}
                 {languageRows.length > 1
                   ? pick(
