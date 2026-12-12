@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, type Locale } from '../i18n';
@@ -39,6 +39,13 @@ export function DesktopSourceAlignmentBar({
   onCancel: () => Promise<void> | void;
   onComplete: () => Promise<void> | void;
 }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The media picker can return focus to its trigger or the main landmark before alignment loads.
+    if (document.activeElement?.matches('body, main, .desktop-tx-source button')) {
+      bar.current?.focus({ preventScroll: true });
+    }
+  }, []);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   // The end check is a temporary proof: moving the manuscript or changing its timed content asks again.
@@ -80,6 +87,10 @@ export function DesktopSourceAlignmentBar({
   }
   return (
     <div
+      ref={bar}
+      role="group"
+      aria-label={t(locale, 'app.desktopTranscription.sourceAlignment.pending')}
+      tabIndex={-1}
       className="desktop-tx-source-align"
       data-testid="source-alignment-bar"
       data-source-alignment-scope

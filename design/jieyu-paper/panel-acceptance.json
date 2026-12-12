@@ -741,21 +741,21 @@
     "error": "行内改名以 Esc 取消，折叠后展开重新聚焦"
   },
   {
-    "capturedAt": "2026-12-12T09:54:56.883Z",
+    "capturedAt": "2026-12-12T15:45:42.919Z",
     "scope": "source-alignment-bar",
     "spec": "tests/e2e-desktop/source-alignment-ui.spec.ts",
     "files": {
-      "src/pages/DesktopSourceAlignmentBar.tsx": "163892e929e170fe"
+      "src/pages/DesktopSourceAlignmentBar.tsx": "fb6a5f6470462d07"
     },
     "light": {
       "image": "f13200e88d8fcd90",
       "focused": 4
     },
     "dark": {
-      "image": "13030602eb6e6fb4",
+      "image": "9026959a25674eea",
       "focused": 4
     },
-    "keyboard": "Tab 1→2→3→-1，Shift+Tab -1，关闭后 非模态工具条，取消确认返回取消按钮",
+    "keyboard": "更换录音后焦点进入待对齐栏，两次右箭头将偏移保存为 20 毫秒。Tab 1→2→3→-1，Shift+Tab -1，关闭后 非模态工具条，取消确认返回取消按钮",
     "error": "取消及偏移保存失败"
   },
   {
