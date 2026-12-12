@@ -30,6 +30,7 @@ source_of_truth: desktop-operation-history-spec
 
 - 旧转写入口在撤销／重做冲突回滚后取得原帧、会话代次与所有关联范围修订，显式放弃走 history.drop。editReceipts、desktopTranscriptionEdgeActions、DesktopTranscriptionWorkspacePage.selection 共 61 项通过。新编辑插入和撤销新编辑回到同一帧后，原提示均无法放弃，核对数据库回读。
 - Electron 两条历史用例断言通过，#771 仍复现。首页临时探针初次漏处理保存确认超时，修正后独立运行通过。开启 dashboard v1，以合成项目走查继续编辑、放弃、改名保存、撤销时注入一次 IPC 拒绝、重做及进入转写，观察 1280×820 与 960×680。探针已移除，未运行新增面板。
+- projectMetadata.test.ts 37 项通过，含双向第二步共享受阻的全量回滚，以及单独重做安全一步后核对甲乙稿标题。扩展 `npm run test:e2e:desktop-project -- --grep "1d-5 writer IPC"` 通过，真实 IPC 收到阻断稿件、共享帧、零安全步与空目标，重读项目历史、资料名称和后改正文均保留。
 - Pixso 294:1 候选及恢复条件见[设计](./design.md)，尚未采用。
 
 ## P0 进入条件与既有缺口

@@ -1515,14 +1515,16 @@ it('cuts only through a shared step, leaves later independent edits reachable an
   expect(f.state(second).redo).toHaveLength(1);
 });
 
-it('rolls back a blocked second step, then commits the confirmed prefix and the shared jump separately', () => {
+it('rolls back a blocked second step in both directions and commits only confirmed prefixes', () => {
   const f = fixture();
-  const a = f.make('Alpha').manuscript.id;
-  const b = f.make('Beta').manuscript.id;
+  const a = f.make('Original A').manuscript.id;
+  const b = f.make('Original B').manuscript.id;
   const first = 'manuscript/' + a;
   const second = 'manuscript/' + b;
   const summary = () =>
     f.call<ReturnType<typeof readHistorySummary>>('history.readSummary', { scopeId: first });
+  f.update(f.read('manuscript', a), 'Alpha', 'a-0');
+  f.update(f.read('manuscript', b), 'Beta', 'b-0');
   const prior = summary().current!;
   withHistoryTransaction(f.db, () => {
     const undo = editMetadataBatch(
@@ -1572,6 +1574,24 @@ it('rolls back a blocked second step, then commits the confirmed prefix and the 
   f.call('history.undo', f.request(second, 'undo', 'undo-b'));
   expect(f.call('history.jump', jump('shared', prior))).toMatchObject({ moved: 1 });
   expect(f.read('manuscript', b).title.und).toBe('Beta');
+  f.call('history.undo', f.request(first, 'undo', 'undo-alpha'));
+  f.call('history.undo', f.request(second, 'undo', 'undo-beta'));
+  const beforeRedo = current();
+  expect(f.call('history.jump', jump('blocked-redo', shared))).toEqual({
+    status: 'blocked',
+    reason: 'shared',
+    frameId: shared,
+    scopeId: second,
+    safeSteps: 1,
+    safeTarget: { kind: 'after', frameId: prior },
+  });
+  expect(current()).toEqual(beforeRedo);
+  const prefix = jump('prefix', prior);
+  prefix.revisions = { [first]: prefix.revisions[first]! };
+  expect(f.call('history.jump', prefix)).toMatchObject({ moved: 1 });
+  expect(f.read('manuscript', a).title.und).toBe('Alpha');
+  expect(f.read('manuscript', b).title.und).toBe('Original B');
+  f.call('history.redo', f.request(second, 'redo', 'redo-beta'));
   const redo = jump('return', before.current!);
   const rolledBack = current();
   f.db.exec(
@@ -1610,7 +1630,7 @@ it('rolls back a blocked second step, then commits the confirmed prefix and the 
         "SELECT operation_id FROM edit_receipts WHERE kind='historyJump' ORDER BY operation_id",
       )
       .all(),
-  ).toEqual(['return', 'safe', 'shared'].map((operation_id) => ({ operation_id })));
+  ).toEqual(['prefix', 'return', 'safe', 'shared'].map((operation_id) => ({ operation_id })));
   expect(f.state(second).undo.at(-1)?.frameId).toBe(shared);
   f.call('reopen');
   expect(f.read('manuscript', a).title.und).toBe('Later A');

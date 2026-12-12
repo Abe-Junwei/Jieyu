@@ -9,6 +9,8 @@ import {
   clipLayer,
   restoreStartupSession,
 } from './project-flow.fixtures';
+import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
+import type { readHistorySummary } from '../../src/db/desktop/historyJump';
 import type { historyState } from '../../src/db/desktop/sessionHistory';
 
 test('1d-1 input history grouping survives idle saves and native undo redo', async () => {
@@ -233,6 +235,52 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       moved: 2,
     });
     expect(await flags()).toEqual(original.map((value) => !value));
+
+    const assets = await call<AssetSnapshot['asset'][]>('assets.list', {});
+    const clip = assets.find((asset) => asset.display_name === 'clip.wav')!;
+    const linked = await call<AssetSnapshot>('assets.link', {
+      assetId: clip.id,
+      assetExpectedRevision: clip.metadata_revision,
+      operationId: 'link-clip',
+      target: { kind: 'manuscript', id: scopeId.slice('manuscript/'.length) },
+    });
+    const projectScope = 'project/' + (await call<{ id: string }>('project.get', {})).id;
+    const project = () =>
+      call<ReturnType<typeof readHistorySummary>>('history.readSummary', { scopeId: projectScope });
+    const prior = (await project()).current;
+    await call('assets.patch', {
+      assetId: clip.id,
+      assetExpectedRevision: linked.asset.metadata_revision,
+      operationId: 'rename-clip',
+      patch: { displayName: 'Shared clip' },
+    });
+    await call('units.updateText', {
+      unitId: selected[0]!.id,
+      text: 'Later',
+      operationId: 'later',
+    });
+    const snapshot = await project();
+    expect(
+      await call('history.jump', {
+        scopeId: projectScope,
+        epoch: snapshot.epoch,
+        revisions: snapshot.revisions,
+        target: { kind: 'after', frameId: prior },
+        operationId: 'blocked',
+      }),
+    ).toMatchObject({
+      status: 'blocked',
+      reason: 'shared',
+      scopeId,
+      frameId: snapshot.current,
+      safeSteps: 0,
+      safeTarget: null,
+    });
+    expect(await project()).toEqual(snapshot);
+    expect(await call('assets.get', { assetId: clip.id })).toMatchObject({
+      asset: { display_name: 'Shared clip' },
+    });
+    expect(await call('units.get', { id: selected[0]!.id })).toMatchObject({ text: 'Later' });
   } finally {
     await app.close().catch(() => {});
     rmSync(root, { recursive: true, force: true });
