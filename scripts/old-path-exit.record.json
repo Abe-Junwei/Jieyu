@@ -285,6 +285,12 @@
           "ref": "src/pages/useDesktopLayerMetadata.tsx"
         },
         {
+          "id": "text-language-ranges",
+          "name": "层语言集合、默认与句内语言范围复核",
+          "owner": "ported",
+          "ref": "src/pages/useDesktopTextLanguages.tsx"
+        },
+        {
           "id": "unit-record-fields",
           "name": "语段记录字段",
           "owner": "ported",
@@ -607,6 +613,12 @@
           "name": "正字法新建、编辑与删除",
           "owner": "3b",
           "ref": "ADR-0134 §5"
+        },
+        {
+          "id": "layer-language-binding",
+          "name": "逐语言可选正字法绑定",
+          "owner": "ported",
+          "ref": "src/pages/DesktopLayerLanguageMembers.tsx"
         },
         {
           "id": "character-variants",
