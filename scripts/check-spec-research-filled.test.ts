@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // @ts-expect-error — .mjs guard script without type declarations
-import { checkSpecResearchFilled } from './check-spec-research-filled.mjs';
+import { checkSpecResearchFilled, uiDraftSectionFailure } from './check-spec-research-filled.mjs';
 
 let specsDir: string;
 
@@ -47,6 +47,27 @@ afterEach(() => {
 });
 
 describe('checkSpecResearchFilled', () => {
+  it('accepts the numbered template heading, but rejects a bare Pixso claim', () => {
+    expect(uiDraftSectionFailure('## 2.5 UI 精稿对照\n不适用：纯后端。', 'probe', 'active')).toBeNull();
+    expect(uiDraftSectionFailure('## UI 精稿对照\nPixso', 'probe', 'active')).not.toBeNull();
+  });
+
+  it('requires actual evidence fields for the spec used by a new UI change', () => {
+    const evidence = `## UI 精稿对照
+- 设计状态：现行
+- 设计依据：DESIGN.md §10；Pixso 19:6187，局部规则沿 ADR-0146
+- 运行证据：revision abc123；入口项目首页；取消返回原页；trace 在对话附件
+- 变更与授权：只对齐已确认间距，保留保存与取消行为
+- 组件与变量：主组件 11:29237；--space-4
+- 清退与引用：不适用：无旧稿替换；现行入口不变
+- 结案：纯对齐已有决定，验证后采用；产品运行验收另记
+`;
+    expect(uiDraftSectionFailure(evidence, 'probe', 'active', true)).toBeNull();
+    expect(uiDraftSectionFailure(evidence.replace('现行', '候选'), 'probe', 'active', true)).toContain('候选');
+    expect(uiDraftSectionFailure(evidence.replace(/^- 运行证据：.*$/m, ''), 'probe', 'active', true)).toContain('运行证据');
+    expect(uiDraftSectionFailure(evidence.replace(/清退与引用：.*/, '清退与引用：已核对'), 'probe', 'active', true)).not.toBeNull();
+  });
+
   it('skips draft specs even when Research still has placeholders', () => {
     writeSpec('feat-a', `---\nstatus: draft\n---\n\n${placeholderResearch}`);
     expect(checkSpecResearchFilled(specsDir)).toEqual([]);

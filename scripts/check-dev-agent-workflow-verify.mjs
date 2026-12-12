@@ -224,7 +224,7 @@ export function verifyDevAgentWorkflow(changedFiles, injected = {}) {
         [
           '桌面界面改动没有关联一份非 draft、且写了「UI 精稿对照」的 spec。',
           '范围内的 Desktop*.tsx、desktop*.css，或新建的 src/components/**，哪怕一行也要在同一改动里更新该 spec。',
-          '有整页精稿写 Pixso 画板名；尚无整页精稿的新建工作区或整页分栏先补精稿；局部控件写 DESIGN.md 与组件/规范页。',
+          '按 §5.2.2 填出稿依据与结案；有整页精稿写节点 ID，局部控件对照组件/设计系统页。候选不能据此实施。',
           '改动文件：',
           ...uiFiles.map((f) => `- ${f.path}`),
         ].join('\n'),
@@ -246,7 +246,7 @@ function uiSpecReadyOnDisk(slug, specRoot) {
   }
   const fm = text.match(/^---\n([\s\S]*?)\n---/);
   const status = fm?.[1].match(/^status:\s*(.*)$/m)?.[1].trim().replace(/^['"]|['"]$/g, '');
-  return uiDraftSectionFailure(text, designPath, status) === null;
+  return uiDraftSectionFailure(text, designPath, status, true) === null;
 }
 
 function runGitLines(repoRoot, args) {

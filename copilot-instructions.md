@@ -3,7 +3,7 @@ title: 解语 Copilot 项目级开发约束（canonical full text）
 doc_type: agent-instructions
 status: active
 owner: repo
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-12
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -203,7 +203,7 @@ Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调
 4. 拆分边界：哪些进 controller、哪些进 service、UI 保留哪些
 5. 验证方式：具体 `npm run` / `vitest` / E2E 命令
 6. 触发 SDD？（见 §5.2.1 触发条件）；触发则同时在 [docs/execution/specs/<slug>/](docs/execution/specs/) 起草三件套
-7. 桌面界面（`src/pages/Desktop*.tsx`、`src/styles/**/desktop*.css`、新建 `src/components/**`）：精稿对照表。有整页精稿写 Pixso 画板名并逐帧对照；尚无整页精稿的新建工作区或整页分栏先补精稿并经确认；局部控件写 DESIGN.md 章节与「组件」「规范」页。对照写进非 draft spec 的「UI 精稿对照」。开工前用 Pixso MCP 读画板，不通则停下。**实运行验收截图**不进 git，PR 正文记录截图命令。**正式教学图**仅在 [ADR-0145](docs/adr/0145-formal-user-guide-synthetic-images-in-git.md) 窄例外下：合成数据、干净提交、审阅后写入 `user-guide/src/public/images/` 并登记清单；候选图 / trace / 真实语料画面仍不进 git。旧浏览器版 ReadyWorkspace 不在此列。
+7. 画桌面精稿、改桌面页面／样式或新建共享组件：先执行 §5.2.2，再把依据写入 spec 的「UI 精稿对照」。有整页精稿写节点 ID 和适用状态；局部控件写 DESIGN.md 章节与「组件」「设计系统」页。实施必须引用非 draft spec。**实运行验收截图**不进 git，PR 正文记录实际命令与证据位置。正式教学图仅按 [ADR-0145](docs/adr/0145-formal-user-guide-synthetic-images-in-git.md) 的窄例外；旧浏览器版 ReadyWorkspace 不在此列。
 
 #### 5.2.1 SDD 三件套触发条件（中等及以上复杂度）
 
@@ -217,6 +217,17 @@ Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调
 - 新增 feature flag
 
 未触发的中等改动允许直接以 Plan 文本说明（不强制建 specs/ 目录）。
+
+#### 5.2.2 精稿：先核实 → 定差异 → 出稿 → 采用与清退
+
+适用于画稿、改稿、评审、反向同步及代码实施，不以出现源码 diff 为前提。采用／清退合同见 [设计正文 §10.1](design/jieyu-paper/DESIGN.md#101-稿件生命周期与变更收尾) 与 [ADR-0182](docs/adr/0182-design-evidence-and-current-only-workspace.md)。
+
+1. **核实现状**：读取设计正文相关章节、`src/styles/tokens.css`、Pixso 阅读入口、现行组件和适用状态，核对局部替代依据。按本次影响范围实际走入口及正常、取消、失败／重试路径；纯视觉调整核对受影响显示状态。记录代码 revision、工作区相关改动、命令／操作、截图或 trace 位置和观察结果。相关实现或设计变化后重新核实。运行态说明现在发生什么，已确认决定说明应该发生什么；现存 bug 不自动成为规范。
+2. **定差异与授权**：记录保留行为、拟改外观、新增行为和未验证项。有明确有效的用户决定／ADR／局部替代，按依据处理并记录；实质冲突交用户决定。行为、主要分栏和操作入口的变化先提交方案；体系内字号、间距、颜色、对齐和组件复用自主完成。既有行为不可核实或 Pixso MCP 不通时，只能继续有明确缺口的候选分析；不得定稿、更新现行依据或据此实施。新功能核实现有相关部分，新增部分凭用户确认的正常／取消／失败／返回行为方案及成稿进入实施，产品运行验收另记。
+3. **出稿与复核**：使用现行主组件实例、语义变量和样式，记录组件 ID 与 token；复核亮暗、窗口／字号及本次相关状态。不能由组件存在、变量已绑定或静态图推断实现／运行通过。模板的依据字段适用于纯 Pixso 任务；没有产品 spec 时写入现行设计台账的任务记录，不为画稿建立无关 controller/service 或三件套。
+4. **采用与清退**：行为／主要布局／入口变化须用户确认成稿；纯对齐已有决定可由 agent 验证后采用并报告范围。先完成 §10.1 的状态整合、引用迁移和旧稿清退，再报告更新完成。每个新候选在任务收尾明确采用、否决或延期；未决项集中交用户拍板，延期写待决问题与恢复条件。历史积压只有明确否决／废弃／完整替代依据才自主清理，缺少接受记录只进入待决清单。
+
+**证据门禁**：新模板与本次改桌面 UI 所关联的 spec 须填设计状态、设计依据、运行证据、变更与授权、组件与变量、清退与引用、结案。候选不能满足实施前置；延期不能以空泛“待审”结案。`check:ui-design-draft` 校验台账结构与仓库引用；纯 Pixso 任务另传当次 MCP 盘点 `--snapshot <JSON>` 核对节点与入链。静态通过只证明记录约束，不证明已操作应用或读过最新画布；人工复核实际证据。存量 spec 不伪造历史证据，下一次相关 UI 改动时补齐。
 
 ### 5.3 Implement（执行 Plan，逐步验证）
 
