@@ -1,5 +1,5 @@
 import { completeProjectCreation } from './configured-creation.fixtures';
-import { test, expect, type Page, type ElectronApplication } from '@playwright/test';
+import { test, expect, type Locator, type Page, type ElectronApplication } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -1263,6 +1263,26 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   });
 }
 
+async function cancelBeforeAutosave(
+  page: Page,
+  editor: Locator,
+  readDraft: () => Promise<unknown>,
+  text: string,
+) {
+  // Pause renderer time while IPC still writes and reads the real SQLite draft.
+  const now = new Date();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  try {
+    await editor.fill(text);
+    await expect.poll(readDraft).toMatchObject({ rawInput: text });
+    await editor.press('Escape');
+    await expect.poll(readDraft).toBeNull();
+  } finally {
+    await page.clock.resume();
+  }
+}
+
 test('1b7 Escape discards pending input while saved text is reverted by undo', async () => {
   await fixture('en-US', async ({ page, session }) => {
     await documentAction(page, /^(New transcript|新建转写稿)$/);
@@ -1291,8 +1311,12 @@ test('1b7 Escape discards pending input while saved text is reverted by undo', a
         `.timeline-annotation[data-unit-id="${id}"], .desktop-tx-alignment-list li[data-unit-id="${id}"]`,
       )
       .first();
-    await editor.fill('original temporary');
-    await editor.press('Escape');
+    await cancelBeforeAutosave(
+      page,
+      editor,
+      () => desktopCall(page, session, 'units.readTextDraft', { unitId: id, textLayerId: layers[0]!.id }),
+      'original temporary',
+    );
     await expect(card).toHaveText('original');
     expect((await units())[0]!.text).toBe('original');
     await card.click();
@@ -2157,16 +2181,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await first.click();
       const editor = first.locator('textarea');
       await expect(editor).toBeFocused();
-      // Cancel a pending edit separately; sustained typing may legitimately autosave.
-      await editor.fill('cancel this pending edit');
-      await editor.press('Escape');
-      expect(
-        (await desktopCall<Unit[]>(page, session, 'units.list', { layerId }))
-          .slice(0, 2)
-          .map((u) => [u.startMs, u.endMs, u.text]),
-      ).toEqual(before.map((u) => [u.startMs, u.endMs, u.text]));
-      await first.click();
-      await expect(editor).toBeFocused();
       await page.evaluate(() => {
         const samples: number[] = [];
         const tasks: number[] = [];
@@ -2226,6 +2240,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             index === 0 ? `${u.text}abcdefghijklmnopqrstuvwxyz0123456789` : u.text,
           ]),
         );
+      // Install the test clock after measuring input on the native clock.
+      if (!(await editor.isVisible())) await first.click();
+      await cancelBeforeAutosave(
+        page,
+        editor,
+        () =>
+          desktopCall(page, session, 'units.readTextDraft', { unitId: before[0]!.id, textLayerId: layerId }),
+        'cancel this pending edit',
+      );
+      expect(await desktopCall<Unit>(page, session, 'units.get', { id: before[0]!.id }))
+        .toMatchObject({
+          startMs: before[0]!.startMs,
+          endMs: before[0]!.endMs,
+          text: `${before[0]!.text}abcdefghijklmnopqrstuvwxyz0123456789`,
+        });
       await openWaveformZoom(page);
       await page.getByRole('button', { name: /^(Fit all|适应全部)$/ }).click();
       await expect(

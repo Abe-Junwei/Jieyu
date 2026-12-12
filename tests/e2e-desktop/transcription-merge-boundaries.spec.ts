@@ -58,9 +58,11 @@ async function launch(project: string, profile: string, language = locale, extra
   return { app, page, session };
 }
 async function refresh(page: Page) {
+  const workspace = page.getByTestId('desktop-transcription-workspace');
   await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+  await expect(workspace).toHaveCount(0);
   await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-  await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+  await expect(workspace).toBeVisible();
 }
 async function state(page: Page, session: string, manuscriptId: string) {
   const layers = await call<Layer[]>(page, session, 'layers.list', { manuscriptId });
@@ -193,8 +195,17 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
     const before = await state(page, session, manuscriptId);
     const beforeRoot = before.units[before.layers.findIndex(layer => layer.id === layerId)]!;
     await refresh(page);
+    expect(await state(page, session, manuscriptId)).toEqual(before);
     await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
     const card = (id: string) => page.locator(`[data-layer-id="${menuLayerId}"] .timeline-annotation[data-unit-id="${id}"]`).first();
+    for (const unit of selected) {
+      await expect(card(unit.id)).toBeVisible();
+      if (unit.skipProcessing) {
+        await expect(card(unit.id)).toHaveClass(/timeline-annotation-skipped/);
+      } else if (unit.text && scenario !== 'saved-draft') {
+        await expect(card(unit.id).locator('.timeline-annotation-text')).toHaveText(unit.text);
+      }
+    }
     const pick = async (id: string, modifiers: ('Meta' | 'Shift')[] = []) => {
       await card(id).hover();
       await card(id).click({ modifiers, position: { x: 12, y: 12 } });
@@ -394,8 +405,9 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
     await test.info().attach('case-result', { body: JSON.stringify({ scenario, source, selected: selected.map(unit => unit.id), before, final }, null, 2), contentType: 'application/json' });
     await running.app.close();
     running = await launch(project, test.info().outputPath('profile-reopen'));
-    expect(await state(running.page, running.session, manuscriptId)).toEqual(final);
     await refresh(running.page);
+    expect(await state(running.page, running.session, manuscriptId)).toEqual(final);
+    await expect(running.page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"]`)).toBeVisible();
     await running.page.screenshot({ path: test.info().outputPath('reopened.png') });
   } finally {
     if (running) {
