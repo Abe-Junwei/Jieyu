@@ -72,3 +72,11 @@ DesktopTabs 保留首页分段与层属性下划线。检查左右回绕、Home�
 - 回收站恢复、永久删除在 IPC 分派前各模拟一次失败。公共错误提示只出现一次，条目仍在，刷新后可重试。另验资料删除结果未确认时的操作保护。未模拟磁盘部分写入。
 - 录音模拟设备缺失，恢复设备后重试并保存。快速入门缺失时在入口内提示，无重复 Toast。
 - 桌面窗口未设最小尺寸。用 800×600 内容区、140% 字号、中英文长标题逐一建稿、切换网格与列表并重开。卡片默认两行，聚焦时检查全文展开。亮暗截图和焦点记录关联到各入口。
+
+复跑上述异常与边界场景时，分两次启动 Electron。首页、回收站和快速入门使用首页配置，录音沿用默认转写入口。两组都记录亮暗截图与焦点，避免把启动入口不匹配的超时计为验收结果。
+
+```sh
+export JIEYU_PANEL_THEME_AUDIT=1 JIEYU_PANEL_FOCUS_AUDIT=1
+VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep 'desktop dashboard boundary|global project centers restore|manual purge through|recycle bin unresolved asset lock|manual: updates failed feature load'
+VITE_DESKTOP_DASHBOARD_V1_ENABLED=0 npm run test:e2e:desktop-project -- --grep 'oral clip records'
+```
