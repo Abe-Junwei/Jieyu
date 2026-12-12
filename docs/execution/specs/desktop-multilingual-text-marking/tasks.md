@@ -114,3 +114,9 @@ source_of_truth: desktop-multilingual-text-marking-spec
 - 本分支远端 CI 与完整退出清单继续待验。D08／D09 保持未销账。
 - 后续手测确认时间轴原生选区和形式底色、语言下划线共存，Esc 回到原段并保留选区。标记弹窗在跨旧范围时只预览选区内的重叠部分，用户在 `7f52d2a2c` 验收包确认。
 - 对读译文拖选曾未形成选区，右键也可能在等待草稿检查时丢失目标元素。`b68e501b9` 修复后，用户在同一 IPA 样例中通过复验。SQLite 分别读回原文「中文」及译文「河边」的 River language 确认范围。正式 Electron 回归还核对了保存译文不改原文及进程重开后的两层读回。
+
+### D09 首次默认语言变更补查（2026-12-12）
+
+- 用 `b68e501b9` 对应 macOS 验收包打开隔离项目副本，以 Tab 和键盘首字母选择正字法，用鼠标保存。只改 River IPA 或 Synthetic Latin 时，实际 `layers.metadata.update` 请求只含 `languages` 与 `bridgeId`，重开层属性仍显示 Synthetic language 为默认。主动在同一草稿修改层默认和 River IPA 时，请求另含 `languageId`、`dialect`、`vernacular`、`varietyRole`，重开后两项均保存。
+- 读取首次变更的同一 SQLite 回执，重建变更后基准并验证与历史基准一致，再由变更前层状态重算请求摘要。包含 River IPA 及显式 `languageId: field-language-no-iso` 的组合请求与历史 SHA-256 摘要 `105f9c03bbb8e8fbd36f7bb203a76e48e86647b258bd2890578d87219f534d8a` 完全匹配，单改正字法的请求不匹配。现有证据确认首次提交包含两项改动，未能确定当时默认下拉框收到的具体手势。
+- 本次未改产品代码或正在使用的样例项目。远端 CI 待验，D08／D09 继续保留。
