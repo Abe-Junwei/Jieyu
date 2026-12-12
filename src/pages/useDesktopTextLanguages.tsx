@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   createDesktopClient,
-  type LayerLanguageDetails,
+  type LayerLanguageMember,
   type ProjectLanguage,
+  type ProjectOrthography,
 } from '../app/desktopProjectReadPageAccess';
 import type { TextLanguageState } from '../app/desktopProjectReadPageAccess';
 import type { TextLanguageRange } from '../app/desktopProjectReadPageAccess';
@@ -13,7 +14,6 @@ import type { FormTextSelection } from '../utils/desktopFormTextSelection';
 import { t, type DictKey } from '../i18n';
 import { useToast } from '../contexts/ToastContext';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
-import { isPendingLanguageSelection } from '../app/desktopProjectReadPageAccess';
 import { DesktopTextLanguageDialog } from './DesktopTextLanguageDialog';
 import type { ContextMenuItem } from '../components/ContextMenu';
 type Payload = Parameters<ReturnType<typeof createDesktopClient>['markTextLanguage']>[1];
@@ -36,6 +36,8 @@ export function useDesktopTextLanguages(input: Input) {
     selection?: FormTextSelection;
     anchor?: HTMLElement;
     review: boolean;
+    revision: number;
+    reselect: boolean;
     members: { id: string; name: string; orthography: string }[];
   } | null>(null);
   const toast = useToast();
@@ -62,6 +64,7 @@ export function useDesktopTextLanguages(input: Input) {
     review: boolean,
     selection?: FormTextSelection,
     anchor?: HTMLElement,
+    reselect = false,
   ) {
     const { sessionId, desktopCall, manuscriptId, locale } = live.current;
     if (!sessionId || !desktopCall || writing.current) return;
@@ -71,24 +74,37 @@ export function useDesktopTextLanguages(input: Input) {
     }
     const token = ++flight.current;
     try {
-      const [state, details] = await Promise.all([
-        desktopCall(sessionId, 'units.language.get', {
-          unitId,
-          textLayerId,
-        }) as Promise<TextLanguageState>,
-        desktopCall(sessionId, 'layers.languages.get', { id: textLayerId }) as Promise<
-          LayerLanguageDetails[]
-        >,
+      const [state, layerMembers, catalog] = await Promise.all([
+        createDesktopClient({ desktopCall }).readTextLanguages(sessionId, unitId, textLayerId),
+        desktopCall(sessionId, 'layers.listLanguageMembers', {
+          id: textLayerId,
+        }) as Promise<LayerLanguageMember[]>,
+        desktopCall(sessionId, 'catalog.listLanguages', {}) as Promise<ProjectLanguage[]>,
       ]);
       if (selection && selection.body !== state.basis.baseBody)
         throw new Error('text language selection changed');
-      const members = details.map((m) => ({
-        id: m.languageId,
-        name: layerLabel(m.languageName, locale, m.languageId),
-        orthography: m.orthographyName
-          ? layerLabel(m.orthographyName, locale, m.orthographyId ?? '')
-          : t(locale, 'app.desktopTranscription.layerVarietyUnset'),
-      }));
+      const members = await Promise.all(
+        layerMembers.map(async (m) => {
+          const orthos = (await desktopCall(sessionId, 'orthographies.list', {
+            languageId: m.languageId,
+          })) as ProjectOrthography[];
+          return {
+            id: m.languageId,
+            name: layerLabel(
+              catalog.find((l) => l.id === m.languageId)?.name ?? {},
+              locale,
+              m.languageId,
+            ),
+            orthography: m.orthographyId
+              ? layerLabel(
+                  orthos.find((o) => o.id === m.orthographyId)?.name ?? {},
+                  locale,
+                  m.orthographyId,
+                )
+              : t(locale, 'app.desktopTranscription.layerVarietyUnset'),
+          };
+        }),
+      );
       if (
         token !== flight.current ||
         live.current.sessionId !== sessionId ||
@@ -104,6 +120,8 @@ export function useDesktopTextLanguages(input: Input) {
         textLayerId,
         state,
         review,
+        revision: token,
+        reselect,
         members,
         ...(selection ? { selection } : {}),
         ...(anchor ? { anchor } : {}),
@@ -122,15 +140,7 @@ export function useDesktopTextLanguages(input: Input) {
       live.current.sessionId !== request.sessionId
     )
       return;
-    try {
-      const state = await createDesktopClient({
-        desktopCall: live.current.desktopCall,
-      }).readTextLanguages(request.sessionId, request.unitId, request.textLayerId);
-      setRequest({ ...request, state, review: true });
-      setError(null);
-    } catch {
-      setError('app.desktopTranscription.languageStale');
-    }
+    await open(request.unitId, request.textLayerId, true, undefined, request.anchor, true);
   }
   async function submit(start: number, end: number, languageId: string | null) {
     if (!request || writing.current || live.current.readOnly) return;
@@ -142,14 +152,6 @@ export function useDesktopTextLanguages(input: Input) {
       manuscriptId !== request.manuscriptId
     )
       return;
-    if (
-      !pending.current &&
-      !featureFlags.desktopTextLanguagesEnabled &&
-      !isPendingLanguageSelection(request.state.ranges, start, end)
-    ) {
-      setError('app.desktopTranscription.languagePendingSelection');
-      return;
-    }
     writing.current = true;
     setBusy(true);
     setError(null);
@@ -157,10 +159,10 @@ export function useDesktopTextLanguages(input: Input) {
       unitId: request.unitId,
       textLayerId: request.textLayerId,
       basis: request.state.basis,
-      pendingOnly: !featureFlags.desktopTextLanguagesEnabled,
       start,
       end,
       languageId,
+      ...(!featureFlags.desktopTextLanguagesEnabled ? { pendingOnly: true } : {}),
       operationId: crypto.randomUUID(),
     };
     try {
@@ -265,14 +267,15 @@ export function useDesktopTextLanguages(input: Input) {
       request.sessionId === input.sessionId &&
       request.manuscriptId === input.manuscriptId ? (
         <DesktopTextLanguageDialog
-          key={`${request.sessionId}:${request.unitId}:${request.textLayerId}`}
+          key={request.revision}
+          reselect={request.reselect}
           locale={input.locale}
           state={request.state}
           {...(request.selection ? { selection: request.selection } : {})}
           {...(request.anchor ? { returnFocus: request.anchor } : {})}
           members={request.members}
-          review={request.review}
           pendingOnly={!featureFlags.desktopTextLanguagesEnabled}
+          review={request.review}
           readOnly={
             input.readOnly === true ||
             (!request.review && !request.selection) ||
@@ -282,7 +285,10 @@ export function useDesktopTextLanguages(input: Input) {
           unknown={unknown}
           error={error}
           onReload={() => void recheck()}
-          onClose={() => setVisible(false)}
+          onClose={() => {
+            flight.current++;
+            setVisible(false);
+          }}
           onSubmit={(start, end, language) => void submit(start, end, language)}
         />
       ) : null,

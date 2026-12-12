@@ -1,4 +1,3 @@
-import type { LayerLanguageDetails } from './layerLanguages';
 import type { TextLanguageState } from './textLanguageWrite';
 import type { UnitFormEdit } from './unitFormEdits';
 import type { LayerDefaultRestore } from './layerStructure';
@@ -2931,10 +2930,13 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {};
   }),
-  'layers.languages.get': spec<'keep', { id: string }, LayerLanguageDetails[]>('keep', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'layers.listLanguageMembers': spec<'keep', { id: string }, LayerMetadataView['members']>(
+    'keep',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+  ),
   'layers.metadata.get': spec<'keep', { id: string }, LayerMetadataView>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -3164,8 +3166,8 @@ export const desktopOperations = {
       start: number;
       end: number;
       languageId: string | null;
-      operationId: string;
       pendingOnly?: boolean;
+      operationId: string;
     },
     TextLanguageState
   >('keep', (input) => {
@@ -3173,21 +3175,21 @@ export const desktopOperations = {
       'unitId',
       'textLayerId',
       'basis',
+      'pendingOnly',
       'start',
       'end',
       'languageId',
       'operationId',
-      'pendingOnly',
     ]);
     if (!Number.isSafeInteger(input.start) || !Number.isSafeInteger(input.end))
       throw new Error('invalid text language selection');
+    if (input.pendingOnly !== undefined && typeof input.pendingOnly !== 'boolean')
+      throw new Error('invalid pending language repair');
     return {
+      ...(input.pendingOnly !== undefined ? { pendingOnly: input.pendingOnly } : {}),
       unitId: requiredString(input.unitId, 'unitId'),
       textLayerId: requiredString(input.textLayerId, 'textLayerId'),
       basis: checkedTextBasis(input.basis),
-      ...(input.pendingOnly === undefined
-        ? {}
-        : { pendingOnly: requiredFlag(input.pendingOnly, 'pendingOnly') }),
       start: input.start as number,
       end: input.end as number,
       languageId: input.languageId === null ? null : requiredString(input.languageId, 'languageId'),

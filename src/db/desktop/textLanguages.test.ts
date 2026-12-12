@@ -512,11 +512,47 @@ it('purges confirmed and pending language ownership atomically, preserving anoth
   expect(db.prepare('SELECT * FROM unit_text_language_evidence').all()).toEqual([]);
 });
 
+function bindOrthography(
+  s: ReturnType<typeof setup>,
+  original: import('./layerMetadata').LayerMetadataView,
+) {
+  const ortho = call(s.sessionId, 'orthographies.create', {
+    languageId: 'second-language',
+    name: { und: 'Field notation' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  }) as { id: string };
+  const members = original.members.map((m) =>
+    m.languageId === 'second-language' ? { ...m, orthographyId: ortho.id } : m,
+  );
+  call(s.sessionId, 'layers.metadata.update', {
+    id: s.layerId,
+    baseline: original.baseline,
+    operationId: 'member-orthography',
+    patch: { languages: members },
+  });
+  return { members, ortho };
+}
+
 it('round trips actual full, selected and backup packages with pending evidence and rejects corrupted payloads', () => {
   const s = setup();
   s.mark(0, 2);
   call(s.sessionId, 'units.updateText', { unitId: s.unitId, textLayerId: s.layerId, text: 'aXcd' });
+  const layer = call(s.sessionId, 'layers.metadata.get', {
+    id: s.layerId,
+  }) as import('./layerMetadata').LayerMetadataView;
+  const { members } = bindOrthography(s, layer);
   const expected = s.state();
+  expect(expected.ranges.map((r) => r.state)).toEqual(['confirmed', 'pending']);
+  const checkRestored = (sessionId: string) => {
+    expect(call(sessionId, 'layers.metadata.get', { id: s.layerId })).toMatchObject({
+      metadata: { languageId: layer.metadata.languageId },
+      members,
+    });
+    expect(
+      call(sessionId, 'units.language.get', { unitId: s.unitId, textLayerId: s.layerId }),
+    ).toEqual(expected);
+  };
   const original = Object.fromEntries(
     projectTableNames(s.db).map((name) => [
       name,
@@ -547,23 +583,24 @@ it('round trips actual full, selected and backup packages with pending evidence 
   for (const [kind, bytes] of [
     ['jyt', exportDesktopJyt(s.db)],
     ['jyt', exportDesktopManuscriptJyt(s.db, [s.manuscriptId])],
+    ['jym', exportDesktopJym(s.db, s.dir)],
     ['jym', exportDesktopJym(s.db, s.dir, 'backup')],
   ] as const) {
     const dir = mkdtempSync(join(tmpdir(), 'jieyu-language-package-'));
     roots.push(dir);
     (kind === 'jyt' ? importDesktopJyt : importDesktopJym)(dir, bytes);
     const opened = openDesktopSession(dir, [dir]);
-    const actual = call(opened.sessionId, 'units.language.get', {
-      unitId: s.unitId,
-      textLayerId: s.layerId,
-    });
-    expect(actual).toEqual(expected);
+    checkRestored(opened.sessionId);
     closeDesktopSession(opened.sessionId);
   }
   const source = openDesktopSession(s.dir, [s.dir]);
-  expect(
-    call(source.sessionId, 'units.language.get', { unitId: s.unitId, textLayerId: s.layerId }),
-  ).toEqual(expected);
+  checkRestored(source.sessionId);
+  call(source.sessionId, 'manuscripts.delete', { id: s.manuscriptId });
+  closeDesktopSession(source.sessionId);
+  const trash = openDesktopSession(s.dir, [s.dir]);
+  call(trash.sessionId, 'manuscripts.restore', { id: s.manuscriptId });
+  closeDesktopSession(trash.sessionId);
+  checkRestored(openDesktopSession(s.dir, [s.dir]).sessionId);
 });
 
 it('persists per-member orthographies independently and rejects a binding from the wrong language', () => {
@@ -572,22 +609,7 @@ it('persists per-member orthographies independently and rejects a binding from t
     call(s.sessionId, 'layers.metadata.get', {
       id: s.layerId,
     }) as import('./layerMetadata').LayerMetadataView;
-  const original = read();
-  const ortho = call(s.sessionId, 'orthographies.create', {
-    languageId: 'second-language',
-    name: { und: 'Field notation' },
-    scriptTag: 'Latn',
-    sourceType: 'user-custom',
-  }) as { id: string };
-  const members = original.members.map((m) =>
-    m.languageId === 'second-language' ? { ...m, orthographyId: ortho.id } : m,
-  );
-  call(s.sessionId, 'layers.metadata.update', {
-    id: s.layerId,
-    baseline: read().baseline,
-    operationId: 'member-orthography',
-    patch: { languages: members },
-  });
+  const { members, ortho } = bindOrthography(s, read());
   expect(read().members).toEqual(members);
   expect(() =>
     call(s.sessionId, 'layers.metadata.update', {
@@ -743,116 +765,150 @@ it('batch reads a 512-segment language manuscript and replays its last 25 steps'
   );
 }, 20000);
 
-it('persists whole emoji evidence at either language boundary after reopen', () => {
-  for (const body of ['😀a', 'a😀']) {
-    const s = setup(body);
-    const cut = body === '😀a' ? 2 : 1;
-    s.mark(0, cut);
-    call(s.sessionId, 'units.updateText', {
-      unitId: s.unitId,
-      textLayerId: s.layerId,
-      text: body.slice(0, cut) + 'X' + body.slice(cut),
-      draftBasis: s.basis(),
-      replacement: { start: cut, end: cut, text: 'X' },
-      operationId: 'emoji-insert',
-    });
-    closeDesktopSession(s.sessionId);
-    const opened = openDesktopSession(s.dir, [s.dir]);
-    const state = call(opened.sessionId, 'units.language.get', {
-      unitId: s.unitId,
-      textLayerId: s.layerId,
-    }) as TextLanguageState;
-    expect(state.ranges.flatMap((r) => r.evidence.map((e) => e.sourceBody))).toContain('😀');
-    closeDesktopSession(opened.sessionId);
-  }
-});
-it('persists pending for a newly composed grapheme at a merge seam', () => {
-  const s = setup('a');
-  s.mark(0, 1);
-  const other = call(s.sessionId, 'units.create', {
-    layerId: s.layerId,
-    startMs: 1000,
-    endMs: 1200,
-    text: '\u0301',
-  }) as { id: string };
-  const preview = call(s.sessionId, 'units.mergePreview', {
-    keepId: s.unitId,
-    removeId: other.id,
-  }) as { baseline: string };
-  const merged = call(s.sessionId, 'units.merge', {
-    keepId: s.unitId,
-    removeId: other.id,
-    separator: '',
-    baseline: preview.baseline,
-    operationId: 'grapheme-merge',
-  }) as { id: string };
-  closeDesktopSession(s.sessionId);
-  const opened = openDesktopSession(s.dir, [s.dir]);
-  const state = call(opened.sessionId, 'units.language.get', {
-    unitId: merged.id,
-    textLayerId: s.layerId,
-  }) as TextLanguageState;
-  expect(state.ranges).toMatchObject([{ start: 0, end: 2, state: 'pending' }]);
-  expect(state.ranges[0]!.evidence.map((e) => e.languageId)).toContain('second-language');
-});
-it('rejects repair outside pending and preserves the unreviewed remainder after a partial repair', () => {
-  const s = setup('abcd');
+it('reopens intact evidence on both sides of an emoji language boundary', () => {
+  const s = setup('😀🐈');
   s.mark(0, 2);
   call(s.sessionId, 'units.updateText', {
     unitId: s.unitId,
     textLayerId: s.layerId,
-    text: 'aXXd',
-    draftBasis: s.basis(),
-    replacement: { start: 1, end: 3, text: 'XX' },
-    operationId: 'make-pending',
+    text: '😀X🐈',
+    replacement: { start: 2, end: 2, text: 'X' },
   });
-  const mark = (start: number, end: number, operationId: string) =>
+  closeDesktopSession(s.sessionId);
+  const { sessionId } = openDesktopSession(s.dir, [s.dir]);
+  const { ranges } = call(sessionId, 'units.language.get', {
+    unitId: s.unitId,
+    textLayerId: s.layerId,
+  }) as TextLanguageState;
+  const evidence = ranges.find((r) => r.state === 'pending')!.evidence;
+  expect(
+    evidence.map((e) => e.sourceBody.slice(e.sourceStartUtf16, e.sourceEndUtf16)).sort(),
+  ).toEqual(['😀', '🐈'].sort());
+});
+
+it('refuses a stale displayed body before preparing an editor and preserves committed text on reopen', async () => {
+  const s = setup('A');
+  call(s.sessionId, 'units.updateText', { unitId: s.unitId, textLayerId: s.layerId, text: 'B' });
+  const { layerTextStore, textKey } = await import('../../pages/desktopTranscriptionTextKey');
+  const { store } = layerTextStore({
+    prepareTextEdit: async () => s.basis(),
+    saveText: async () => {
+      throw new Error('unexpected save');
+    },
+    inspectTextSave: async () => 'not-submitted',
+    discardTextDraft: async () => {},
+    persistTextDraft: async () => {},
+  });
+  const key = textKey(s.layerId, s.unitId);
+  await expect(store.prepare!(key, 'A')).rejects.toThrow();
+  expect(store.committedBasis(key)).toBeUndefined();
+  closeDesktopSession(s.sessionId);
+  const { sessionId } = openDesktopSession(s.dir, [s.dir]);
+  const state = call(sessionId, 'units.language.get', {
+    unitId: s.unitId,
+    textLayerId: s.layerId,
+  }) as TextLanguageState;
+  expect(state.basis.baseBody).toBe('B');
+});
+
+it.each([false, true])('reopens a merged grapheme (marked=%s)', (marked) => {
+  const s = setup('a');
+  if (marked) s.mark(0, 1);
+  const right = call(s.sessionId, 'units.create', {
+    layerId: s.layerId,
+    startMs: 1000,
+    endMs: 2000,
+    text: '\u0301',
+  }) as { id: string };
+  const ids = { keepId: s.unitId, removeId: right.id };
+  const { baseline } = call(s.sessionId, 'units.mergePreview', ids) as { baseline: string };
+  const merged = call(s.sessionId, 'units.merge', {
+    ...ids,
+    baseline,
+    separator: '',
+    operationId: 'merge-grapheme',
+  }) as { id: string };
+  closeDesktopSession(s.sessionId);
+  const { sessionId } = openDesktopSession(s.dir, [s.dir]);
+  const state = call(sessionId, 'units.language.get', {
+    unitId: merged.id,
+    textLayerId: s.layerId,
+  }) as TextLanguageState;
+  expect(state.basis.baseBody).toBe('a\u0301');
+  if (!marked) {
+    expect(state.ranges).toEqual([]);
+    return;
+  }
+  expect(state.ranges).toMatchObject([{ start: 0, end: 2, state: 'pending', reason: 'grapheme' }]);
+  expect(state.ranges[0]!.evidence.map((e) => e.sourceBody).sort()).toEqual(['a', '\u0301']);
+});
+
+it('restricts pending repairs to unresolved text and reopens the partial repair', () => {
+  const s = setup('abc');
+  s.mark(0, 1);
+  call(s.sessionId, 'units.updateText', {
+    unitId: s.unitId,
+    textLayerId: s.layerId,
+    text: 'aXYbc',
+    replacement: { start: 1, end: 1, text: 'XY' },
+  });
+  const prior = s.state();
+  const repair = (start: number, end: number) =>
     call(s.sessionId, 'units.language.mark', {
       unitId: s.unitId,
       textLayerId: s.layerId,
-      basis: s.basis(),
+      basis: prior.basis,
       start,
       end,
       languageId: null,
       pendingOnly: true,
-      operationId,
+      operationId: crypto.randomUUID(),
     });
-  expect(() => mark(0, 1, 'outside-pending')).toThrow('selection is outside pending languages');
-  mark(1, 2, 'partial-pending');
-  expect(s.state().ranges.find((r) => r.state === 'pending')).toMatchObject({ start: 2, end: 3 });
-  const expected = s.state();
+  for (const [start, end] of [
+    [0, 1],
+    [0, 2],
+    [3, 5],
+  ] as const)
+    expect(() => repair(start, end)).toThrow('selection is outside pending language');
+  repair(1, 2);
   closeDesktopSession(s.sessionId);
-  const opened = openDesktopSession(s.dir, [s.dir]);
-  expect(
-    call(opened.sessionId, 'units.language.get', { unitId: s.unitId, textLayerId: s.layerId }),
-  ).toEqual(expected);
-});
-it('returns one usage location per language and a separate lightweight member read', async () => {
-  const s = setup('abcde'.repeat(4000));
-  const { writeTextLanguageRanges } = await import('./textLanguageWrite');
-  const defaultId = s.state().defaultId;
-  writeTextLanguageRanges(
-    s.db,
-    s.basis().baseTextId,
-    s.layerId,
-    Array.from({ length: 4000 }, (_, i) => ({
-      id: `scale-${i}`,
-      start: i * 5,
-      end: i * 5 + 1,
-      languageId: i % 2 !== 0 ? defaultId : 'second-language',
-      state: 'confirmed',
-      reason: null,
-      evidence: [],
-    })),
+  const { sessionId } = openDesktopSession(s.dir, [s.dir]);
+  const state = call(sessionId, 'units.language.get', {
+    unitId: s.unitId,
+    textLayerId: s.layerId,
+  }) as TextLanguageState;
+  expect(state.ranges).toMatchObject([prior.ranges[0]!, { start: 2, end: 3, state: 'pending' }]);
+  const oldEvidence = prior.ranges.find((r) => r.state === 'pending')!.evidence;
+  const remaining = state.ranges.find((r) => r.state === 'pending')!.evidence;
+  expect(remaining).toHaveLength(oldEvidence.length);
+  expect(remaining).toEqual(
+    expect.arrayContaining(
+      oldEvidence.map(({ id: _id, ...facts }) => expect.objectContaining(facts)),
+    ),
   );
+});
+
+it('returns one usage location per language at 20,000 characters and 4,000 ranges', () => {
+  const s = setup('abcd '.repeat(4000));
+  const textId = s.basis().baseTextId;
+  const insert = s.db.prepare(
+    "INSERT INTO unit_text_language_ranges(id,text_id,layer_id,start_utf16,end_utf16,state,language_id) VALUES(?,?,?,?,?,'confirmed','second-language')",
+  );
+  s.db.transaction(() => {
+    for (let i = 0; i < 4000; i++) insert.run(String(i), textId, s.layerId, i * 5, i * 5 + 4);
+  })();
   const view = call(s.sessionId, 'layers.metadata.get', {
     id: s.layerId,
   }) as import('./layerMetadata').LayerMetadataView;
-  expect(view.languageUseLocations).toHaveLength(2);
-  expect(view.languageUseLocations.reduce((n, r) => n + r.body.length, 0)).toBe(40000);
-  const members = call(s.sessionId, 'layers.languages.get', { id: s.layerId }) as {
-    languageId: string;
-  }[];
-  expect(members.map((m) => m.languageId)).toContain('second-language');
-  expect(JSON.stringify(members).length).toBeLessThan(2000);
+  expect(view.languageUseLocations).toHaveLength(1);
+  expect(view.languageUseLocations[0]).toEqual({
+    languageId: 'second-language',
+    unitId: s.unitId,
+    start: 0,
+    end: 4,
+    excerpt: 'abcd',
+  });
+  expect(Buffer.byteLength(JSON.stringify(view))).toBeLessThan(20000);
+  const members = call(s.sessionId, 'layers.listLanguageMembers', { id: s.layerId });
+  expect(members).toEqual(view.members);
 });

@@ -45,9 +45,9 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@v7
-      - name: Fetch PR base SHA for path-filtered gates
-        if: github.event_name == 'pull_request'
-        run: git fetch --no-tags --depth=1 origin ${{ github.event.pull_request.base.sha }}
+        with:
+          # Path-based gates also compare origin/main on manually dispatched branch runs.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'

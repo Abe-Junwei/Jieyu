@@ -126,30 +126,40 @@ it('maps a long segment with many independent ranges without losing endpoints', 
   expect(next).toEqual(ranges);
 });
 
-it('keeps complete surrogate pairs on either side of inserted boundary text', () => {
-  for (const [body, start, end] of [
-    ['😀a', 0, 2],
-    ['a😀', 0, 1],
-  ] as const) {
-    const cut = body === '😀a' ? 2 : 1;
-    const next = mapped(body, body.slice(0, cut) + 'X' + body.slice(cut), [confirmed(start, end)], {
-      start: cut,
-      end: cut,
-      text: 'X',
-    });
-    expect(next.flatMap((r) => r.evidence.map((e) => e.sourceBody))).toContain('😀');
-  }
-});
-it('reviews an entire grapheme newly formed across an empty merge seam', () => {
+it.each(['', ' '])(
+  'keeps an implicit join implicit despite a nearby mark (separator=%j)',
+  (separator) => {
+    const mark = confirmed(0, 1);
+    expect(
+      combineTextLanguages(
+        [
+          { body: 'ba', original: 'ba', ranges: [mark] },
+          { body: '\u0301', original: '\u0301', ranges: [] },
+        ],
+        separator,
+        'ba' + separator + '\u0301',
+        'a',
+      ),
+    ).toEqual([mark]);
+  },
+);
+
+it('rechecks regional-indicator boundaries shifted beyond the merge seam', () => {
+  const left = '🇦',
+    right = '🇧🇨🇩';
   const ranges = combineTextLanguages(
     [
-      { body: 'a', original: 'a', ranges: [confirmed(0, 1)] },
-      { body: '\u0301', original: '\u0301', ranges: [] },
+      { body: left, original: left, ranges: [] },
+      { body: right, original: right, ranges: [confirmed(0, 4)] },
     ],
     '',
-    'a\u0301',
+    left + right,
     'a',
     id,
   );
-  expect(ranges).toMatchObject([{ start: 0, end: 2, state: 'pending', reason: 'grapheme' }]);
+  expect(ranges).toMatchObject([
+    { start: 0, end: 4, state: 'pending' },
+    { start: 4, end: 8, state: 'pending' },
+  ]);
+  validateLanguageRanges(left + right, ranges, new Set(['a', 'b']));
 });

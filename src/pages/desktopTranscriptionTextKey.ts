@@ -5,7 +5,6 @@ import type { DraftResolution } from '../desktop/useDesktopDraftConflict';
  * The text draft guard tracks one opaque draft id. On the transcription page one unit shows a body
  * per text layer (ADR-0132), so the id carries both and the store adapters split it again.
  */
-export const TEXT_EDIT_VIEW_CHANGED = 'text edit view changed';
 const SEP = '\u001f';
 
 export function textKey(layerId: string, unitId: string): string {
@@ -95,11 +94,11 @@ export function layerTextStore(
       committedBasis: (unitId: string) => bases.get(unitId),
       ...(read.prepareTextEdit
         ? {
-            prepare: async (key: string, expectedBody?: string) => {
+            prepare: async (key: string, displayedBody?: string) => {
               const { unitId, textLayerId } = splitTextKey(key);
               const basis = await read.prepareTextEdit!(unitId, textLayerId);
-              if (expectedBody !== undefined && basis.baseBody !== expectedBody)
-                throw new Error(TEXT_EDIT_VIEW_CHANGED);
+              if (displayedBody !== undefined && displayedBody !== basis.baseBody)
+                throw new Error('displayed text changed');
               bases.set(key, basis);
               return basis;
             },

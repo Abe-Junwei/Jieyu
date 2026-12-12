@@ -89,8 +89,8 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await page.keyboard.press(`${modifier}+Shift+z`);
     await expect.poll(body).toBe('alphabc');
     expect((await state()).undo.at(-1)!.frameId).toBe(paused.undo.at(-1)!.frameId);
-    if (!(await editor.isVisible())) await annotation.click();
-    await editor.focus();
+    await expect(editor).toHaveCount(0);
+    await annotation.getByText('alphabc', { exact: true }).click();
     await expect(editor).toBeVisible();
     await editor.dispatchEvent('compositionstart');
     await editor.fill('你');
@@ -140,6 +140,9 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
       await page.keyboard.press(`${modifier}+z`);
       await expect.poll(body).toBe(text);
     }
+    await expect(editor).toHaveCount(0);
+    // desktop-selector-data: the saved body from the preceding composition.
+    await annotation.getByText('你好', { exact: true }).click();
     await expect(editor).toBeVisible();
     await expect(editor).toHaveValue('你好');
     const beforeCancel = await state();
@@ -149,10 +152,14 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     expect(await body()).toBe('你好');
     expect(await state()).toEqual(beforeCancel);
   } finally {
-    await app.evaluate(() =>
-      (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.(),
-    );
-    await app.close();
+    await app.evaluate((electron) => {
+      (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.();
+      const host = electron as unknown as {
+        BrowserWindow: { getAllWindows: () => { destroy: () => void }[] };
+      };
+      for (const window of host.BrowserWindow.getAllWindows()) window.destroy();
+    });
+    await app.close().catch(() => {});
     rmSync(root, { recursive: true, force: true });
   }
 });

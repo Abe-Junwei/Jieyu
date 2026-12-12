@@ -5,8 +5,8 @@ import { resolveUnitTextContext } from './unitTextLayers';
 import { rejectDisabledUnitEdit } from './sourceAlignmentGuard';
 import {
   graphemeBoundaries,
-  isPendingLanguageSelection,
   markTextLanguage,
+  isPendingLanguageSelection,
   validateLanguageRanges,
   type TextLanguageRange,
   type LanguageEvidence,
@@ -134,10 +134,10 @@ export function editTextLanguage(
     unitId: string;
     textLayerId: string;
     basis: UnitTextBasis;
-    pendingOnly?: boolean;
     start: number;
     end: number;
     languageId: string | null;
+    pendingOnly?: boolean;
   },
 ): { state: TextLanguageState; undo: TextLanguageUndo | null } {
   return db.transaction(() => {
@@ -158,7 +158,7 @@ export function editTextLanguage(
       input.pendingOnly === true &&
       !isPendingLanguageSelection(current.ranges, input.start, input.end)
     )
-      throw new Error('selection is outside pending languages');
+      throw new Error('selection is outside pending language');
     const members = languageMembers(db, input.textLayerId);
     if (input.languageId !== null && !members.has(input.languageId))
       throw new Error('text language is not a layer member');

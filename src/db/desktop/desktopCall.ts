@@ -1,4 +1,3 @@
-import { readLayerLanguageDetails } from './layerLanguages';
 import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
 import { prepareUnitTextEdit } from './unitTextIdentity';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
@@ -6,7 +5,12 @@ import { manuscriptSource, resolveManuscriptSource } from './manuscriptSource';
 import { editDigest } from './editReceipts';
 import { layerVarietyUses } from './layerVarietyRename';
 import { captureLayerChange, layerManuscript } from './layerHistory';
-import { previewLayerMetadata, readLayerMetadata, updateLayerMetadata } from './layerMetadata';
+import {
+  previewLayerMetadata,
+  readLayerLanguageMembers,
+  readLayerMetadata,
+  updateLayerMetadata,
+} from './layerMetadata';
 import { readUnitRecord, updateUnitRecord } from './unitRecords';
 import { searchAssetTargets, readAssetUses } from './projectAssetAssociations';
 import { purgeProjectAsset, previewAssetPurge } from './projectAssetPurge';
@@ -595,11 +599,11 @@ const operationHandlers = {
   'project.location': {
     run: (ctx: ContractCtx) => ctx.folder,
   },
-  'layers.languages.get': {
+  'layers.listLanguageMembers': {
     run: (
       ctx: ContractCtx,
-      input: ReturnType<DesktopOperations['layers.languages.get']['check']>,
-    ) => readLayerLanguageDetails(ctx.db, input.id),
+      input: ReturnType<DesktopOperations['layers.listLanguageMembers']['check']>,
+    ) => readLayerLanguageMembers(ctx.db, input.id),
   },
   'layers.metadata.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.metadata.get']['check']>) =>

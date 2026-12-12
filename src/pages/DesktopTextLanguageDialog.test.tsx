@@ -123,7 +123,7 @@ it('keeps the existing form background under a clipped language preview without 
   expect(screen.queryByRole('button')).toBeNull();
 });
 
-it('requires a fresh selection after rereading a different body or revision', () => {
+it('requires a fresh selection after rereading a newer text revision', () => {
   const submit = vi.fn();
   const props = {
     locale: 'en-US' as const,
@@ -131,7 +131,10 @@ it('requires a fresh selection after rereading a different body or revision', ()
     selection: { body: 'abcd', start: 1, end: 2 },
     review: false,
     readOnly: false,
-    members: [{ id: 'a', name: 'Default', orthography: '' }],
+    members: [
+      { id: 'a', name: 'Default', orthography: '' },
+      { id: 'b', name: 'Second', orthography: '' },
+    ],
     busy: false,
     unknown: false,
     error: null,
@@ -142,16 +145,55 @@ it('requires a fresh selection after rereading a different body or revision', ()
   rerender(
     <DesktopTextLanguageDialog
       {...props}
+      key="reread"
       review
+      reselect
       state={{ ...state, basis: { ...state.basis, baseBody: 'xabcd', baseFormRevision: 2 } }}
     />,
   );
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  const editor = screen.getByRole('textbox') as HTMLTextAreaElement;
+  editor.focus();
+  editor.setSelectionRange(2, 3);
+  fireEvent.select(editor);
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  expect(submit).not.toHaveBeenCalled();
-  const field = screen.getByRole('textbox') as HTMLTextAreaElement;
-  field.setSelectionRange(2, 3);
-  fireEvent.select(field);
+  expect(submit).toHaveBeenCalledWith(2, 3, 'a');
+});
+
+it('previews only the parts of existing marks inside the new selection', () => {
+  const submit = vi.fn();
+  render(
+    <DesktopTextLanguageDialog
+      locale="en-US"
+      state={{
+        ...state,
+        ranges: [
+          { ...state.ranges[0]!, start: 0, end: 2 },
+          { ...state.ranges[0]!, id: 'right', start: 2, end: 4, languageId: 'a' },
+        ],
+      }}
+      selection={{ body: 'abcd', start: 1, end: 3 }}
+      review={false}
+      readOnly={false}
+      members={[
+        { id: 'a', name: 'Default', orthography: '' },
+        { id: 'b', name: 'Second', orthography: '' },
+      ]}
+      busy={false}
+      unknown={false}
+      error={null}
+      onClose={vi.fn()}
+      onSubmit={submit}
+    />,
+  );
+
+  expect(screen.getByDisplayValue('bc')).toBeVisible();
+  expect(screen.getByText('Existing markings in the selection')).toBeVisible();
+  const rows = screen.getAllByRole('listitem');
+  expect(rows.map((row) => row.textContent)).toEqual(['b · Second', 'c · Default']);
+  const choice = screen.getByRole('combobox', { name: 'Set language' });
+  expect(rows[1]!.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.change(choice, { target: { value: 'b' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  expect(submit).toHaveBeenCalledWith(2, 3, 'b');
+  expect(submit).toHaveBeenCalledWith(1, 3, 'b');
 });

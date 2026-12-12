@@ -175,7 +175,7 @@ describe('DesktopTranscriptionWorkspacePage waveform menu (#602)', () => {
     renderWorkspace();
     fireEvent.click(screen.getByText('alpha'));
     fireEvent.click(screen.getByText('alpha'));
-    const input = screen.getByDisplayValue('alpha');
+    const input = await screen.findByDisplayValue('alpha');
     fireEvent.change(input, { target: { value: 'unsaved alpha' } });
     act(() => mediaInput.onRegionDblClick?.('u-b'));
     await waitFor(() => expect(saveText).toHaveBeenCalled());

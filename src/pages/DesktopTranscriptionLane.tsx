@@ -100,7 +100,12 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     hasMedia: props.hasAudio,
     snapEnabled: snap,
     boundaryKeys: !props.paired,
-    beforeStack: props.onLeave,
+    beforeStack: (go) =>
+      props.onLeave(() => {
+        // The next edit must prepare against the revision restored by history.
+        setEditing(null);
+        go();
+      }),
     zoomPxPerSec: props.zoomPxPerSec,
     selectedUnitId: child?.id ?? props.selectedUnitId,
     selectedUnitIds: props.selectedUnitIds,
@@ -169,9 +174,9 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     const main = card.layerId === (props.layerId ?? '');
     const go = () => {
       setFocus(main ? null : card);
-      void Promise.resolve(onOpenBody(card.layerId, card.unitId, savedText))
-        .then(() => setEditing(card))
-        .catch(() => {});
+      void onOpenBody(card.layerId, card.unitId, savedText).then((ready) => {
+        if (ready) setEditing(card);
+      });
     };
     const key = main ? keyOf(card.unitId) : textKey(card.layerId, card.unitId);
     if (props.bodyDraft === null || props.bodyDraft.unitId === key) go();
@@ -200,12 +205,10 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
       .find((l) => l.id === request.layerId)
       ?.units.find((u) => u.id === request.unitId);
     if (unit)
-      void Promise.resolve(onOpenBody(request.layerId, request.unitId, unit.text ?? ''))
-        .then(() => {
-          if (handledEditRequest.current === request.nonce)
-            setEditing({ layerId: request.layerId, unitId: request.unitId });
-        })
-        .catch(() => {});
+      void onOpenBody(request.layerId, request.unitId, unit.text ?? '').then((ready) => {
+        if (ready && handledEditRequest.current === request.nonce)
+          setEditing({ layerId: request.layerId, unitId: request.unitId });
+      });
   }, [props.editRequest, props.allLayers, props.layers, props.layerId, props.paired, onOpenBody]);
   const waveTarget = useRef<string | null>(null);
   waveTarget.current = props.layerId;

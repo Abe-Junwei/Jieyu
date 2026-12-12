@@ -11,6 +11,11 @@ concurrency:
   group: electron-smoke-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Keep the bundled CPU runtime and skip unbundled accelerator downloads in smoke tests.
+  ONNXRUNTIME_NODE_INSTALL: skip
+  npm_config_onnxruntime_node_install: skip
+
 jobs:
   smoke:
     strategy:

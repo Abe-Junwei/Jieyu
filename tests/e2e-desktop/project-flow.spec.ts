@@ -3181,8 +3181,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     await run1b4Window('batch-draft', async ({ page, session, layerId }) => {
       const ids: string[] = [];
       for (let index = 0; index < 3; index++) ids.push((await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 1000 + index * 300, endMs: 1200 + index * 300, text: ['ka', 'la', 'ma'][index] })).id);
-      await desktopCall(page, session, 'units.putTextDraft', { unitId: ids[1], rawInput: 'la-draft', baseBody: 'la' });
-      const original = await desktopCall(page, session, 'units.readTextDraft', { unitId: ids[1] });
+      await desktopCall(page, session, 'units.putTextDraft', { unitId: ids[1], rawInput: 'la-draft' });
+      const original = await desktopCall<Record<string, unknown>>(page, session, 'units.readTextDraft', { unitId: ids[1] });
       await open1b4(page);
       const cards = ids.map(id => page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first());
       await cards[0]!.click();
@@ -3203,7 +3203,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.keyboard.press('Meta+z');
       await expect(cards[1]!).toBeVisible();
       expect((await desktopCall<{ text: string }>(page, session, 'units.get', { id: ids[1] })).text).toBe('la');
-      expect(await desktopCall(page, session, 'units.readTextDraft', { unitId: ids[1] })).toEqual(original);
+      expect(await desktopCall(page, session, 'units.readTextDraft', { unitId: ids[1] })).toEqual({
+        ...original, matchesCurrent: false,
+      });
       await page.keyboard.press('Meta+Shift+z');
       await expect(page.locator(`.timeline-annotation[data-unit-id="${merged.id}"]`).first()).toContainText('ka la-draft ma');
     }, [], locale);
@@ -3679,7 +3681,7 @@ test('oral recording safety pauses resumes retries lost receipts and protects co
       await transcribe();
       await chooseOralTarget(page,session);
       await expect.poll(() => requests).toBe(1);
-      await desktopCall(page,session,'units.putTextDraft',{unitId:unit.id,textLayerId:target.id,rawInput:'manual draft',baseBody:''});
+      await desktopCall(page,session,'units.putTextDraft',{unitId:unit.id,textLayerId:target.id,rawInput:'manual draft'});
       release();
       await expect(page.getByText(/这段已有未保存的文字|This line already has unsaved text/)).toBeVisible();
       expect(await readDraft()).toMatchObject({rawInput:'manual draft',provenanceJson:null});
@@ -3824,7 +3826,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     expect(connection?.gap).toBeCloseTo(0, 0);
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: layerId, text: first.text });
     await desktopCall(page, sessionId, 'units.updateText', { unitId: first.id, textLayerId: spelling.id, text: 'ka' });
-    await desktopCall(page, sessionId, 'units.putTextDraft', { unitId: first.id, textLayerId: spelling.id, rawInput: 'kaa', baseBody: 'ka' });
+    await desktopCall(page, sessionId, 'units.putTextDraft', { unitId: first.id, textLayerId: spelling.id, rawInput: 'kaa' });
     await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const rootCard = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation`).first();
@@ -3847,6 +3849,11 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     // Prepare the structural fixture off the editor: it must not race its autosave or cached rows.
     await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
     await desktopCall(page, sessionId, 'units.undo', { manuscriptId });
+    const draftTarget = { unitId: first.id, textLayerId: spelling.id };
+    const restored = await desktopCall<{ rawInput: string; matchesCurrent: boolean }>(page, sessionId, 'units.readTextDraft', draftTarget);
+    expect(restored).toMatchObject({ rawInput: 'kaa', matchesCurrent: false });
+    await desktopCall(page, sessionId, 'units.discardTextDraft', draftTarget);
+    await desktopCall(page, sessionId, 'units.putTextDraft', { ...draftTarget, rawInput: restored.rawInput });
     const splitPreview = await desktopCall<{ baseline: string }>(page, sessionId, 'units.splitPreview', { unitId: first.id });
     await desktopCall(page, sessionId, 'units.split', {
       unitId: first.id, time: 200, textLayerId: layerId, baseline: splitPreview.baseline,

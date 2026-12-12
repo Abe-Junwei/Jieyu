@@ -458,7 +458,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.click(screen.getByText('alpha'));
     expect(document.querySelector('.timeline-annotation-input')).toBeNull();
     fireEvent.click(screen.getByText('alpha'));
-    const input = bodyInput();
+    const input = await waitFor(bodyInput);
     expect(input.value).toBe('alpha');
     expect(document.activeElement).toBe(input);
 
@@ -469,7 +469,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     expect(saveText).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByText('alpha'));
-    const again = bodyInput();
+    const again = await waitFor(bodyInput);
     fireEvent.change(again, { target: { value: '' } });
     fireEvent.blur(again);
     await waitFor(() => {
@@ -504,7 +504,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     renderWorkspace();
     fireEvent.click(screen.getByText('alpha'));
     fireEvent.click(screen.getByText('alpha'));
-    const input = bodyInput();
+    const input = await waitFor(bodyInput);
     fireEvent.compositionStart(input);
     fireEvent.change(input, { target: { value: 'ni' }, isComposing: true });
     fireEvent.click(screen.getByText('beta'));
@@ -546,7 +546,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.click(screen.getByText('gloss-a'));
     expect(annotation('gloss-a')?.classList.contains('timeline-annotation-selected')).toBe(true);
     fireEvent.click(screen.getByText('gloss-a'));
-    const input = bodyInput();
+    const input = await waitFor(bodyInput);
     expect(input.value).toBe('gloss-a');
     fireEvent.compositionStart(input);
     fireEvent.change(input, { target: { value: 'gl' }, isComposing: true });
@@ -721,11 +721,11 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     expect(screen.queryByText('+1 层')).toBeNull();
   });
 
-  it('keeps the side pane content identical while typing a body', () => {
+  it('keeps the side pane content identical while typing a body', async () => {
     renderWorkspace();
     fireEvent.click(screen.getByText('alpha'));
     fireEvent.click(screen.getByText('alpha'));
-    const input = bodyInput();
+    const input = await waitFor(bodyInput);
     const before = sidePaneContents[sidePaneContents.length - 1];
     fireEvent.change(input, { target: { value: 'alphax' } });
     fireEvent.change(input, { target: { value: 'alphaxy' } });

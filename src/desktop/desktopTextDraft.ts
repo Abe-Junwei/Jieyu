@@ -33,7 +33,7 @@ export type TextSaveResult = 'saved' | 'failed' | 'refresh-failed' | 'unknown';
 export interface DraftStore {
   forSave?: (draft: DesktopTextDraft) => DesktopTextDraft;
   committedBasis?: (unitId: string) => UnitTextBasis | undefined;
-  prepare?: (unitId: string, expectedBody?: string) => Promise<UnitTextBasis>;
+  prepare?: (unitId: string) => Promise<UnitTextBasis>;
   persist: (draft: StoredTextDraft) => Promise<unknown>;
   discard: (unitId: string) => Promise<unknown>;
   inspect?: (

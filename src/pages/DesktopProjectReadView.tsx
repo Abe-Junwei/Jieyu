@@ -38,6 +38,7 @@ export function DesktopProjectReadView(props: {
   saveWaveformNoteLabel: string;
   onSelectManuscript: (id: string) => void;
   draft: { unitId: string; text: string } | null;
+  preparedUnitId?: string | null;
   onEditText: (unitId: string, text: string, savedText: string) => void;
   onUnitText?: (unitId: string, savedText: string) => void;
   /** Fired when the visible selection changes, including deep-link focus. */
@@ -148,12 +149,17 @@ export function DesktopProjectReadView(props: {
           <input
             key={selected.id}
             aria-label={props.textLabel}
+            disabled={props.preparedUnitId !== undefined && props.preparedUnitId !== selected.id}
             value={props.draft?.unitId === selected.id ? props.draft.text : selected.text}
             onChange={(event) => props.onEditText(selected.id, event.target.value, selected.text)}
             onCompositionStart={() => props.onComposeText(true)}
             onCompositionEnd={() => props.onComposeText(false)}
           />
-          <button type="button" onClick={() => props.onSaveText()}>
+          <button
+            type="button"
+            disabled={props.preparedUnitId !== undefined && props.preparedUnitId !== selected.id}
+            onClick={() => props.onSaveText()}
+          >
             {props.saveTextLabel}
           </button>
           <button type="button" onClick={() => props.onUndoText()}>

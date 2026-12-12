@@ -84,37 +84,3 @@ export function replaceLayerLanguageMembers(
   db.prepare('DELETE FROM layer_languages WHERE layer_id=?').run(layerId);
   insertLayerLanguageMembers(db, layerId, defaultId, members);
 }
-
-export interface LayerLanguageDetails extends LayerLanguageMember {
-  languageName: Record<string, string>;
-  orthographyName: Record<string, string> | null;
-}
-/** Marking reads only member bindings and names, never manuscript bodies or usage locations. */
-export function readLayerLanguageDetails(
-  db: SqliteDatabase,
-  layerId: string,
-): LayerLanguageDetails[] {
-  if (
-    db.prepare('SELECT 1 FROM layers WHERE id=? AND deleted_at IS NULL').get(layerId) === undefined
-  )
-    throw new Error('layer is missing');
-  const rows = db
-    .prepare(
-      `SELECT m.language_id AS languageId,m.orthography_id AS orthographyId,
-    l.name_json AS languageName,o.name_json AS orthographyName FROM layer_languages m
-    JOIN languages l ON l.id=m.language_id LEFT JOIN orthographies o ON o.id=m.orthography_id
-    WHERE m.layer_id=? ORDER BY m.sort_order`,
-    )
-    .all(layerId) as {
-    languageId: string;
-    orthographyId: string | null;
-    languageName: string;
-    orthographyName: string | null;
-  }[];
-  return rows.map((r) => ({
-    ...r,
-    languageName: JSON.parse(r.languageName) as Record<string, string>,
-    orthographyName:
-      r.orthographyName === null ? null : (JSON.parse(r.orthographyName) as Record<string, string>),
-  }));
-}

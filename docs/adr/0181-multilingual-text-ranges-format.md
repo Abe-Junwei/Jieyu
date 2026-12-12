@@ -13,7 +13,7 @@ depends_on:
 
 # ADR-0181：多语言正文范围、草稿基准与格式 48
 
-2026-12-12 用户批准修订后的技术合同、实施计划与 Pixso 精稿并授权实施。物理格式决定以本 ADR 为准；实施和验收进度见[规格任务表](../execution/specs/desktop-multilingual-text-marking/tasks.md)。产品语义沿 ADR-0153，语言详情按需显示。
+2026-12-12 用户批准修订后的技术合同、实施计划与 Pixso 精稿并授权实施。物理格式决定以本 ADR 为准，实施和验收见本文末节。产品语义沿 ADR-0153，语言详情按需显示。
 
 ## 1. 基线与选择
 
@@ -100,7 +100,7 @@ SQL 只保证类型、状态和引用。领域写入与公开打开／导入边�
 
 ## 8. 运行态与精稿修正（2026-12-12）
 
-用户指出首版未考虑实际功能外观，首版额外语言标签页、自由浮层及正文旁标记按钮撤回。已从当前隐藏Electron采集层属性、右键菜单、形式对照、红／绿背景、形式复核；再据当前组件和DESIGN.md修订15张精稿，准确节点与样式合同只在[design的UI精稿对照](../execution/specs/desktop-multilingual-text-marking/design.md#ui-精稿对照)维护。
+用户指出首版未考虑实际功能外观，首版额外语言标签页、自由浮层及正文旁标记按钮撤回。已从当前隐藏Electron采集层属性、右键菜单、形式对照、红／绿背景、形式复核；再据当前组件和DESIGN.md修订15张精稿，后续采用稿的准确节点与样式见[设计历史](https://github.com/Abe-Junwei/Jieyu/blob/db3727b38d724fdef3cf848541cc698e7fd5149d/docs/execution/specs/desktop-multilingual-text-marking/design.md#ui-精稿对照)及当前设计台账。
 
 层属性保当前三标签页及单列；常规内扩成员及逐语正字法，保原默认下拉和方言／土语等字段。标记语言通过正文右键打开标准ModalPanel，内容自适应。语言范围用中性实线、pending用断续线，不占正文背景；与原形式背景、选区、复核入口分工，原点击动作保留。普通编辑和只读复核textarea沿原生选择，不造带标记的伪输入层。
 
@@ -113,3 +113,12 @@ SQL 只保证类型、状态和引用。领域写入与公开打开／导入边�
 正文保存复用现有edit_receipts的viewText事务结果保存完整textBasis。未知结果查证读取原操作结果，再推进该操作明确声明的后继草稿，不从当前正文或当前草稿拼出成功基准；两套回执同事务落盘。拆合重做用稳定结构身份派生范围／依据ID，保证后续语言步骤可连续重做。
 
 完整包、单稿包及backup实际API往返已验证。当前包导入只创建新目录，没有“导入到既有项目”的可达入口；该项强制review仍为后续既有项目合并入口的约束，本片不新增入口。
+
+## 实施验收与销账（2026-12-12）
+
+[#768](https://github.com/Abe-Junwei/Jieyu/pull/768) 已合入主线，合入提交为 `db3727b38`。[主线 CI](https://github.com/Abe-Junwei/Jieyu/actions/runs/48970736957)和文件树一致的[分支 Chromium](https://github.com/Abe-Junwei/Jieyu/actions/runs/48959681312)通过。[主线 Electron](https://github.com/Abe-Junwei/Jieyu/actions/runs/48970736996)主套件 260 项、附加套件 34 项和三平台冒烟通过。[分支 Electron](https://github.com/Abe-Junwei/Jieyu/actions/runs/48959681259)另有 Windows 安装包验证。真实 macOS 验收及本地 Electron 开关两态均有证据。新 UI 默认关闭。
+
+- D08 覆盖层语言集合与必选默认、原译独立的句内范围及局部复核。用户实测 macOS 中文输入法、选区和复核流程，退出重开读回范围。补验时间轴、待对齐和对读中实际／目标形式底色、语言实线／虚线、IPA 和两类复核入口共存。正文及结构编辑、回执、撤销重做、删稿回滚、草稿 ABA 和完整包恢复通过业务回归。
+- D09 从层属性保存逐语言可选正字法。仅改绑定时，进程重开后各绑定及层默认正确读回。首次默认变化的历史回执匹配同次显式提交默认及绑定，具体操作手势未确定。完整语言和正字法编辑仍归 3b。
+
+复测记录、性能数据及精稿对照见[任务历史](https://github.com/Abe-Junwei/Jieyu/blob/db3727b38d724fdef3cf848541cc698e7fd5149d/docs/execution/specs/desktop-multilingual-text-marking/tasks.md)和[设计历史](https://github.com/Abe-Junwei/Jieyu/blob/db3727b38d724fdef3cf848541cc698e7fd5149d/docs/execution/specs/desktop-multilingual-text-marking/design.md)。验收完成后按 ADR-0051 清退活动规格。

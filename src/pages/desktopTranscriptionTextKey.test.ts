@@ -63,7 +63,7 @@ it('refuses a cached A editor against B, then saves and reopens from the explici
     };
     const adapter = layerTextStore(read);
     const key = textKey(layer.id, unit.id);
-    await expect(adapter.store.prepare!(key, 'A')).rejects.toThrow('text edit view changed');
+    await expect(adapter.store.prepare!(key, 'A')).rejects.toThrow('displayed text changed');
     expect(adapter.store.committedBasis(key)).toBeUndefined();
     expect(call('units.get', { id: unit.id })).toMatchObject({ text: 'B' });
     await adapter.store.prepare!(key, 'B');

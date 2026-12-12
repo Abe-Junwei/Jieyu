@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import {
   mapTextLanguages,
-  projectTextLanguages,
-  languageEvidenceFor,
   graphemeBoundaries,
   markTextLanguage,
+  projectTextLanguages,
+  languageEvidenceFor,
   type TextLanguageRange,
 } from './textLanguageRanges';
 
@@ -35,9 +35,10 @@ export function combineTextLanguages(
   defaultId: string,
   newId: () => string = randomUUID,
 ): TextLanguageRange[] {
+  const seams = new Set<number>();
+  const pieces: { offset: number; body: string; ranges: TextLanguageRange[] }[] = [];
   let body = '';
   let ranges: TextLanguageRange[] = [];
-  const seams: number[] = [];
   for (const part of parts.filter((p) => p.body !== '')) {
     const mapped = mapTextLanguages(part.original, part.body, part.ranges, defaultId, newId);
     if (body !== '' && separator !== '') {
@@ -73,30 +74,52 @@ export function combineTextLanguages(
           reason: null,
           evidence: [],
         });
+      // Only a separator with its own range adds endpoints beyond those of the pieces.
+      if (last.state !== 'implicit' || first.state !== 'implicit') {
+        seams.add(start);
+        seams.add(end);
+      }
     }
     const offset = body.length + (body !== '' ? separator.length : 0);
-    if (body !== '') seams.push(body.length, offset);
+    pieces.push({ offset, body: part.body, ranges: mapped });
     ranges.push(...mapped.map((r) => ({ ...r, start: r.start + offset, end: r.end + offset })));
     body += (body !== '' ? separator : '') + part.body;
   }
-  const bounds = graphemeBoundaries(body);
-  for (const seam of seams) {
-    if (bounds.has(seam) || !ranges.some((r) => r.start === seam || r.end === seam)) continue;
-    let start = seam,
-      end = seam;
-    while (start > 0 && !bounds.has(start)) start--;
-    while (end < body.length && !bounds.has(end)) end++;
-    const evidence = languageEvidenceFor(body, ranges, defaultId, start, end, newId);
-    ranges = markTextLanguage(ranges, start, end, null, newId);
-    ranges.push({
-      id: newId(),
-      start,
-      end,
-      state: 'pending',
-      languageId: null,
-      reason: 'grapheme',
-      evidence,
-    });
+  if (pieces.length > 1 && ranges.length > 0) {
+    const bounds = graphemeBoundaries(body);
+    // Joining regional indicators can move a boundary beyond the seam itself.
+    // Preserve historical endpoints that were already inside a grapheme before joining.
+    for (const piece of pieces) {
+      let localBounds: Set<number> | undefined;
+      for (const range of piece.ranges) {
+        for (const at of [range.start, range.end]) {
+          const joinedAt = piece.offset + at;
+          if (bounds.has(joinedAt)) continue;
+          localBounds ??= graphemeBoundaries(piece.body);
+          if (localBounds.has(at)) seams.add(joinedAt);
+        }
+      }
+    }
+    let repairedEnd = 0;
+    for (const seam of [...seams].sort((a, b) => a - b)) {
+      if (seam < repairedEnd || bounds.has(seam)) continue;
+      let start = seam,
+        end = seam;
+      while (!bounds.has(start)) start--;
+      while (!bounds.has(end)) end++;
+      const evidence = languageEvidenceFor(body, ranges, defaultId, start, end, newId);
+      ranges = markTextLanguage(ranges, start, end, null, newId);
+      ranges.push({
+        id: newId(),
+        start,
+        end,
+        state: 'pending',
+        languageId: null,
+        reason: 'grapheme',
+        evidence,
+      });
+      repairedEnd = end;
+    }
     ranges.sort((a, b) => a.start - b.start);
   }
   return mapTextLanguages(body, joined, ranges, defaultId, newId);

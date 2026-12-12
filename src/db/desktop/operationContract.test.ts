@@ -184,6 +184,7 @@ describe('desktop operation contract', () => {
       'units.setCertainty',
       'notes.editUnits',
       'speakers.createAndAssign',
+      'layers.listLanguageMembers',
       'layers.metadata.get',
       'layers.metadata.preview',
       'layers.metadata.update',

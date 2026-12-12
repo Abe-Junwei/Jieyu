@@ -8,6 +8,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
+import type { UnitTextBasis } from '../../src/db/desktop/unitTextIdentity';
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const packagedApp = process.env.JIEYU_PACKAGED_APP;
 export const userDataOf = new WeakMap<ElectronApplication, string>();
@@ -87,7 +88,9 @@ export function desktopCall<T>(
       };
       let args = input.args;
       if (
-        (input.method === 'units.updateText' || input.method === 'units.inspectTextSave') &&
+        (input.method === 'units.updateText' ||
+          input.method === 'units.inspectTextSave' ||
+          input.method === 'units.putTextDraft') &&
         args &&
         typeof args === 'object'
       ) {
@@ -104,7 +107,10 @@ export function desktopCall<T>(
             ...(raw.textLayerId ? { textLayerId: raw.textLayerId } : {}),
           }));
         if (key && !bases.has(key)) bases.set(key, basis);
-        args = { ...raw, draftBasis: basis };
+        args =
+          input.method === 'units.putTextDraft'
+            ? { ...raw, ...(basis as UnitTextBasis) }
+            : { ...raw, draftBasis: basis };
       }
       if (input.method === 'layers.create' && args && typeof args === 'object') {
         const layer = args as Record<string, unknown>;

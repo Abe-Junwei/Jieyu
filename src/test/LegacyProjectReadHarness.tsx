@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
@@ -26,6 +26,8 @@ import { ProjectCustomFieldManager } from '../pages/ProjectCustomFieldManager';
 import { canConfirmManuscriptDelete } from '../pages/desktopManuscriptDelete';
 import { readDesktopCorpusLocate } from '../pages/desktopCorpusLocate';
 import { useDesktopProjectReadController } from '../pages/useDesktopProjectReadController';
+import { layerTextStore } from '../pages/desktopTranscriptionTextKey';
+import type { UnitTextBasis } from '../app/desktopProjectReadPageAccess';
 import '../styles/pages/desktop-project-read.css';
 
 export function DesktopProjectReadPage() {
@@ -42,14 +44,17 @@ export function DesktopProjectReadPage() {
   const [deletePreview, setDeletePreview] = useState<ManuscriptDeletePreview | null>(null);
   const [dueReminders, setDueReminders] = useState<DueDeletionReminder[] | null>(null);
   const [deletedReload, setDeletedReload] = useState(0);
-  const draft = useDesktopDraftGuard(
-    (current, operationId) =>
-      read.saveText(current.unitId, current.text, operationId, undefined, undefined, true, current),
-    {
-      persist: (item) => read.persistTextDraft(item.unitId, item.rawInput, item.baseBody),
-      discard: (unitId) => read.discardTextDraft(unitId),
-      inspect: read.inspectTextSave,
+  const [preparedUnitId, setPreparedUnitId] = useState<string | null>(null);
+  const textBases = useRef(new Map<string, UnitTextBasis>());
+  const preparation = useRef(0);
+  const text = layerTextStore(read, true, textBases.current);
+  const draft = useDesktopDraftGuard(text.save, text.store);
+  useEffect(
+    () => () => {
+      preparation.current++;
+      textBases.current.clear();
     },
+    [],
   );
   useEffect(() => {
     const stopFlush = host?.onTextClose?.((token) => {
@@ -140,10 +145,19 @@ export function DesktopProjectReadPage() {
           onSelectManuscript={read.selectManuscript}
           draft={draft.draft}
           onEditText={draft.edit}
+          preparedUnitId={preparedUnitId}
           onUnitText={(unitId, savedText) => {
-            draft.syncSaved(unitId, savedText);
-            void read.readTextDraft(unitId).then((row) => {
+            const request = ++preparation.current;
+            setPreparedUnitId(null);
+            void (async () => {
+              await text.store.prepare?.(unitId, savedText);
+              const row = await read.readTextDraft(unitId);
+              if (preparation.current !== request) return;
+              draft.syncSaved(unitId, savedText);
               if (row) draft.restore(row, savedText);
+              setPreparedUnitId(unitId);
+            })().catch(() => {
+              if (preparation.current === request) setPreparedUnitId(null);
             });
           }}
           onComposeText={draft.setComposing}
