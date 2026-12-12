@@ -76,7 +76,7 @@ export async function getProjectStats(
 ): Promise<LocalContextToolResult> {
   const scope = normalizeUnitScope(args.scope, 'project');
   const requestedMetric = normalizeProjectMetric(args.metric);
-  const textId = resolveContextTextId(context);
+  const textId = resolveContextTextId(context, scope);
   const snapshotScope = textId ? resolveSnapshotScopeParams(context, scope, textId) : null;
 
   if (textId && snapshotScope) {
@@ -343,7 +343,7 @@ export async function diagnoseQualityWithSnapshots(
 ): Promise<LocalContextToolResult | null> {
   const scope = normalizeUnitScope(args.scope, 'project');
   const requestedMetric = normalizeQualityMetric(args.metric);
-  const textId = resolveContextTextId(context);
+  const textId = resolveContextTextId(context, scope);
   const snapshotScope = textId ? resolveSnapshotScopeParams(context, scope, textId) : null;
   if (!textId || !snapshotScope) return null;
 

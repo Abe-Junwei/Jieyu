@@ -33,6 +33,9 @@ export async function getUnitDetail(
     };
   }
 
+  if (scope === 'project' && !resolveContextTextId(context, scope)) {
+    return { ok: false, name: 'get_unit_detail', result: null, error: 'data_loading' };
+  }
   const queryScope = resolveSegmentReadQueryScope(context, scope);
   if (queryScope) {
     try {
@@ -181,7 +184,7 @@ export async function getUnitLinguisticMemory(
 
   const includeNotes = normalizeBoolean(args.includeNotes, true);
   const includeMorphemes = normalizeBoolean(args.includeMorphemes, true);
-  const contextTextId = resolveContextTextId(context) ?? '';
+  const contextTextId = resolveContextTextId(context, scope) ?? '';
   if (scope === 'project' && contextTextId.length === 0) {
     return {
       ok: false,
@@ -200,7 +203,7 @@ export async function getUnitLinguisticMemory(
       error: `unit not found in scope: ${scope}`,
     };
   }
-  const localHit = localRows?.find((row) => row.id === unitId);
+  const localHit = scopedRows?.find((row) => row.id === unitId);
 
   const loaded = await readUnitLinguisticMemory(unitId, { includeNotes, includeMorphemes });
   if (!loaded) {
