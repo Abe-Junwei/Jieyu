@@ -1233,6 +1233,11 @@ export const enUSDictionary = {
   'app.desktopTranscription.languageSplitRight': 'Right text language preview',
   'app.desktopTranscription.languagePreview': 'Language marking preview',
   'app.desktopTranscription.languageMark': 'Mark language…',
+  'app.desktopTranscription.textEditStale': 'The text has changed. Reload the view before editing.',
+  'app.desktopTranscription.textEditPrepareFailed':
+    'Could not open the text editor. Try opening it again.',
+  'app.desktopTranscription.languagePendingSelection':
+    'Select text entirely within pending language ranges.',
   'app.desktopTranscription.languageTitle': 'Mark language',
   'app.desktopTranscription.languageReview': 'Review text languages',
   'app.desktopTranscription.languageDetails': 'Language marking details',

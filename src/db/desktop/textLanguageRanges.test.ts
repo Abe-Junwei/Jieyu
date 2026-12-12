@@ -125,3 +125,31 @@ it('maps a long segment with many independent ranges without losing endpoints', 
   });
   expect(next).toEqual(ranges);
 });
+
+it('keeps complete surrogate pairs on either side of inserted boundary text', () => {
+  for (const [body, start, end] of [
+    ['😀a', 0, 2],
+    ['a😀', 0, 1],
+  ] as const) {
+    const cut = body === '😀a' ? 2 : 1;
+    const next = mapped(body, body.slice(0, cut) + 'X' + body.slice(cut), [confirmed(start, end)], {
+      start: cut,
+      end: cut,
+      text: 'X',
+    });
+    expect(next.flatMap((r) => r.evidence.map((e) => e.sourceBody))).toContain('😀');
+  }
+});
+it('reviews an entire grapheme newly formed across an empty merge seam', () => {
+  const ranges = combineTextLanguages(
+    [
+      { body: 'a', original: 'a', ranges: [confirmed(0, 1)] },
+      { body: '\u0301', original: '\u0301', ranges: [] },
+    ],
+    '',
+    'a\u0301',
+    'a',
+    id,
+  );
+  expect(ranges).toMatchObject([{ start: 0, end: 2, state: 'pending', reason: 'grapheme' }]);
+});

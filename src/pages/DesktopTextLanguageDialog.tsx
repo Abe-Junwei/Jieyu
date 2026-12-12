@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, type DictKey, type Locale } from '../i18n';
+import { isPendingLanguageSelection } from '../app/desktopProjectReadPageAccess';
 import type { TextLanguageState } from '../app/desktopProjectReadPageAccess';
 import type { FormTextSelection } from '../utils/desktopFormTextSelection';
 export function DesktopTextLanguageDialog(props: {
@@ -9,6 +10,7 @@ export function DesktopTextLanguageDialog(props: {
   state: TextLanguageState;
   selection?: FormTextSelection;
   review: boolean;
+  pendingOnly?: boolean;
   readOnly: boolean;
   members: { id: string; name: string; orthography: string }[];
   busy: boolean;
@@ -25,20 +27,24 @@ export function DesktopTextLanguageDialog(props: {
       ? r.state === 'pending'
       : !props.selection || (r.start <= props.selection.start && r.end >= props.selection.end),
   );
-  const [selection, setSelection] = useState({
+  const [picked, setSelection] = useState({
+    basis: state.basis,
     start: props.readOnly ? 0 : (props.selection?.start ?? first?.start ?? 0),
     end: props.readOnly ? state.basis.baseBody.length : (props.selection?.end ?? first?.end ?? 0),
   });
+  const selection = picked.basis === state.basis ? picked : { start: 0, end: 0 };
   const [language, setLanguage] = useState(first?.languageId ?? state.defaultId);
   const editor = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     editor.current?.setSelectionRange(selection.start, selection.end);
-  }, [state.basis.baseTextId, selection.start, selection.end]);
+  }, [state.basis, selection.start, selection.end]);
   const disabled = props.busy || props.unknown;
   const invalid =
     selection.start < 0 ||
     selection.end > state.basis.baseBody.length ||
-    selection.end <= selection.start;
+    selection.end <= selection.start ||
+    (props.pendingOnly === true &&
+      !isPendingLanguageSelection(state.ranges, selection.start, selection.end));
   useEffect(
     () => () => {
       const target = props.returnFocus;
@@ -117,6 +123,7 @@ export function DesktopTextLanguageDialog(props: {
             onSelect={(e) => {
               if (!disabled)
                 setSelection({
+                  basis: state.basis,
                   start: e.currentTarget.selectionStart,
                   end: e.currentTarget.selectionEnd,
                 });
@@ -180,6 +187,9 @@ export function DesktopTextLanguageDialog(props: {
       ))}
       {props.unknown ? (
         <p role="status">{label('app.desktopTranscription.recordSaveUnknown')}</p>
+      ) : null}
+      {props.pendingOnly && invalid ? (
+        <p role="status">{label('app.desktopTranscription.languagePendingSelection')}</p>
       ) : null}
       {props.error ? <p role="alert">{label(props.error)}</p> : null}
     </ModalPanel>

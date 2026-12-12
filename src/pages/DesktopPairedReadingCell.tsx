@@ -54,7 +54,7 @@ export function useDesktopPairedReadingEditing(
       input.leave(() => {
         pauseFollow();
         void latest.current
-          .prepare(key)
+          .prepare(key, cell.text)
           .then(() => {
             setActive(key);
             const saved = cell.text;

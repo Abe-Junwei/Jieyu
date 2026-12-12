@@ -3,6 +3,8 @@ import {
   mapTextLanguages,
   projectTextLanguages,
   languageEvidenceFor,
+  graphemeBoundaries,
+  markTextLanguage,
   type TextLanguageRange,
 } from './textLanguageRanges';
 
@@ -35,6 +37,7 @@ export function combineTextLanguages(
 ): TextLanguageRange[] {
   let body = '';
   let ranges: TextLanguageRange[] = [];
+  const seams: number[] = [];
   for (const part of parts.filter((p) => p.body !== '')) {
     const mapped = mapTextLanguages(part.original, part.body, part.ranges, defaultId, newId);
     if (body !== '' && separator !== '') {
@@ -72,8 +75,29 @@ export function combineTextLanguages(
         });
     }
     const offset = body.length + (body !== '' ? separator.length : 0);
+    if (body !== '') seams.push(body.length, offset);
     ranges.push(...mapped.map((r) => ({ ...r, start: r.start + offset, end: r.end + offset })));
     body += (body !== '' ? separator : '') + part.body;
+  }
+  const bounds = graphemeBoundaries(body);
+  for (const seam of seams) {
+    if (bounds.has(seam) || !ranges.some((r) => r.start === seam || r.end === seam)) continue;
+    let start = seam,
+      end = seam;
+    while (start > 0 && !bounds.has(start)) start--;
+    while (end < body.length && !bounds.has(end)) end++;
+    const evidence = languageEvidenceFor(body, ranges, defaultId, start, end, newId);
+    ranges = markTextLanguage(ranges, start, end, null, newId);
+    ranges.push({
+      id: newId(),
+      start,
+      end,
+      state: 'pending',
+      languageId: null,
+      reason: 'grapheme',
+      evidence,
+    });
+    ranges.sort((a, b) => a.start - b.start);
   }
   return mapTextLanguages(body, joined, ranges, defaultId, newId);
 }

@@ -110,9 +110,11 @@ export function languageEvidenceFor(
   const out: LanguageEvidence[] = [];
   const byStart = new Map(ranges.map((r) => [r.start, r]));
   for (const part of projectTextLanguages(body, ranges, defaultId)) {
-    const a = Math.max(start, part.start),
+    let a = Math.max(start, part.start),
       b = Math.min(end, part.end);
     if (a >= b) continue;
+    while (!utf16Boundary(body, a)) a--;
+    while (!utf16Boundary(body, b)) b++;
     const r = byStart.get(part.start);
     if (r?.state === 'pending') out.push(...r.evidence.map((e) => ({ ...e, id: newId() })));
     else
@@ -319,4 +321,21 @@ export function mapTextLanguages(
       });
   }
   return out.sort((a, b) => a.start - b.start);
+}
+
+/** A restricted repair may cover adjacent pending pieces, but never confirmed or implicit text. */
+export function isPendingLanguageSelection(
+  ranges: TextLanguageRange[],
+  start: number,
+  end: number,
+): boolean {
+  if (end <= start) return false;
+  let at = start;
+  for (const range of ranges) {
+    if (range.end <= at) continue;
+    if (range.start > at || range.state !== 'pending') return false;
+    at = range.end;
+    if (at >= end) return true;
+  }
+  return false;
 }

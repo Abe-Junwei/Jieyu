@@ -723,7 +723,7 @@ function DesktopTranscriptionWorkspace() {
                 onLeave={(go) => oral.leave(() => draft.leave(go))}
                 onOpenBody={async (layerId, unitId, saved) => {
                   const key = textKey(layerId, unitId);
-                  await draft.prepare(key);
+                  await draft.prepare(key, saved);
                   textSync.current.syncSaved(key, saved);
                   void textSync.current.read(unitId, layerId).then((row) => {
                     if (row) textSync.current.restore({ ...row, unitId: key }, saved);

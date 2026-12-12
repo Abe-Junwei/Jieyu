@@ -742,3 +742,117 @@ it('batch reads a 512-segment language manuscript and replays its last 25 steps'
     loaded.map((u) => [u.id, u.languageRanges]),
   );
 }, 20000);
+
+it('persists whole emoji evidence at either language boundary after reopen', () => {
+  for (const body of ['😀a', 'a😀']) {
+    const s = setup(body);
+    const cut = body === '😀a' ? 2 : 1;
+    s.mark(0, cut);
+    call(s.sessionId, 'units.updateText', {
+      unitId: s.unitId,
+      textLayerId: s.layerId,
+      text: body.slice(0, cut) + 'X' + body.slice(cut),
+      draftBasis: s.basis(),
+      replacement: { start: cut, end: cut, text: 'X' },
+      operationId: 'emoji-insert',
+    });
+    closeDesktopSession(s.sessionId);
+    const opened = openDesktopSession(s.dir, [s.dir]);
+    const state = call(opened.sessionId, 'units.language.get', {
+      unitId: s.unitId,
+      textLayerId: s.layerId,
+    }) as TextLanguageState;
+    expect(state.ranges.flatMap((r) => r.evidence.map((e) => e.sourceBody))).toContain('😀');
+    closeDesktopSession(opened.sessionId);
+  }
+});
+it('persists pending for a newly composed grapheme at a merge seam', () => {
+  const s = setup('a');
+  s.mark(0, 1);
+  const other = call(s.sessionId, 'units.create', {
+    layerId: s.layerId,
+    startMs: 1000,
+    endMs: 1200,
+    text: '\u0301',
+  }) as { id: string };
+  const preview = call(s.sessionId, 'units.mergePreview', {
+    keepId: s.unitId,
+    removeId: other.id,
+  }) as { baseline: string };
+  const merged = call(s.sessionId, 'units.merge', {
+    keepId: s.unitId,
+    removeId: other.id,
+    separator: '',
+    baseline: preview.baseline,
+    operationId: 'grapheme-merge',
+  }) as { id: string };
+  closeDesktopSession(s.sessionId);
+  const opened = openDesktopSession(s.dir, [s.dir]);
+  const state = call(opened.sessionId, 'units.language.get', {
+    unitId: merged.id,
+    textLayerId: s.layerId,
+  }) as TextLanguageState;
+  expect(state.ranges).toMatchObject([{ start: 0, end: 2, state: 'pending' }]);
+  expect(state.ranges[0]!.evidence.map((e) => e.languageId)).toContain('second-language');
+});
+it('rejects repair outside pending and preserves the unreviewed remainder after a partial repair', () => {
+  const s = setup('abcd');
+  s.mark(0, 2);
+  call(s.sessionId, 'units.updateText', {
+    unitId: s.unitId,
+    textLayerId: s.layerId,
+    text: 'aXXd',
+    draftBasis: s.basis(),
+    replacement: { start: 1, end: 3, text: 'XX' },
+    operationId: 'make-pending',
+  });
+  const mark = (start: number, end: number, operationId: string) =>
+    call(s.sessionId, 'units.language.mark', {
+      unitId: s.unitId,
+      textLayerId: s.layerId,
+      basis: s.basis(),
+      start,
+      end,
+      languageId: null,
+      pendingOnly: true,
+      operationId,
+    });
+  expect(() => mark(0, 1, 'outside-pending')).toThrow('selection is outside pending languages');
+  mark(1, 2, 'partial-pending');
+  expect(s.state().ranges.find((r) => r.state === 'pending')).toMatchObject({ start: 2, end: 3 });
+  const expected = s.state();
+  closeDesktopSession(s.sessionId);
+  const opened = openDesktopSession(s.dir, [s.dir]);
+  expect(
+    call(opened.sessionId, 'units.language.get', { unitId: s.unitId, textLayerId: s.layerId }),
+  ).toEqual(expected);
+});
+it('returns one usage location per language and a separate lightweight member read', async () => {
+  const s = setup('abcde'.repeat(4000));
+  const { writeTextLanguageRanges } = await import('./textLanguageWrite');
+  const defaultId = s.state().defaultId;
+  writeTextLanguageRanges(
+    s.db,
+    s.basis().baseTextId,
+    s.layerId,
+    Array.from({ length: 4000 }, (_, i) => ({
+      id: `scale-${i}`,
+      start: i * 5,
+      end: i * 5 + 1,
+      languageId: i % 2 !== 0 ? defaultId : 'second-language',
+      state: 'confirmed',
+      reason: null,
+      evidence: [],
+    })),
+  );
+  const view = call(s.sessionId, 'layers.metadata.get', {
+    id: s.layerId,
+  }) as import('./layerMetadata').LayerMetadataView;
+  expect(view.languageUseLocations).toHaveLength(2);
+  expect(view.languageUseLocations.reduce((n, r) => n + r.body.length, 0)).toBe(40000);
+  const members = call(s.sessionId, 'layers.languages.get', { id: s.layerId }) as {
+    languageId: string;
+  }[];
+  expect(members.map((m) => m.languageId)).toContain('second-language');
+  expect(JSON.stringify(members).length).toBeLessThan(2000);
+});

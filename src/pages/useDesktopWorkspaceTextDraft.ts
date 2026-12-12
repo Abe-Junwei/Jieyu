@@ -4,7 +4,11 @@ import { useDesktopTextSaveStatus } from '../hooks/desktop/useDesktopTextSaveSta
 import { useToast } from '../contexts/ToastContext';
 import { useDesktopDraftGuard } from '../desktop/useDesktopDraftGuard';
 import { t, type Locale } from '../i18n';
-import { layerTextStore, splitTextKey } from './desktopTranscriptionTextKey';
+import {
+  layerTextStore,
+  splitTextKey,
+  TEXT_EDIT_VIEW_CHANGED,
+} from './desktopTranscriptionTextKey';
 import type { useDesktopProjectReadController } from './useDesktopProjectReadController';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 
@@ -100,5 +104,26 @@ export function useDesktopWorkspaceTextDraft(
     failedKey.current = null;
     toast.showSaveState({ kind: 'idle' });
   }, [draft.draft?.unitId, toast]);
-  return { draft, textSave };
+  return {
+    draft: {
+      ...draft,
+      prepare: async (key: string, shownBody: string) => {
+        try {
+          await draft.prepare(key, shownBody);
+        } catch (error) {
+          if (error instanceof Error && error.message === TEXT_EDIT_VIEW_CHANGED)
+            toast.showSaveState({
+              kind: 'viewStale',
+              message: t(locale, 'app.desktopTranscription.textEditStale'),
+              actionLabel: t(locale, 'app.errorBoundary.retry'),
+              onAction: () => void read.refresh().then(() => toast.showSaveState({ kind: 'idle' })),
+            });
+          else
+            toast.showToast(t(locale, 'app.desktopTranscription.textEditPrepareFailed'), 'error');
+          throw error;
+        }
+      },
+    },
+    textSave,
+  };
 }

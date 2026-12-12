@@ -137,13 +137,19 @@ export function readLayerMetadata(db: Db, id: string) {
     ).map((r) => r.languageId),
     languageUseLocations: db
       .prepare(
-        `SELECT DISTINCT COALESCE(r.language_id,e.language_id) AS languageId,
-      t.unit_id AS unitId,t.body,r.start_utf16 AS start,r.end_utf16 AS end,r.state
-      FROM unit_text_language_ranges r JOIN unit_texts t ON t.id=r.text_id
-      LEFT JOIN unit_text_language_evidence e ON e.range_id=r.id WHERE r.layer_id=?
-      ORDER BY t.unit_id,r.start_utf16`,
+        `WITH uses AS (
+        SELECT language_id AS languageId,id AS rangeId FROM unit_text_language_ranges
+          WHERE layer_id=? AND language_id IS NOT NULL
+        UNION SELECT language_id,range_id FROM unit_text_language_evidence WHERE layer_id=?
+      ), ranked AS (
+        SELECT uses.languageId,r.text_id AS textId,t.unit_id AS unitId,r.start_utf16 AS start,
+          r.end_utf16 AS end,r.state,
+          row_number() OVER(PARTITION BY uses.languageId ORDER BY t.unit_id,r.start_utf16,r.id) AS position
+        FROM uses JOIN unit_text_language_ranges r ON r.id=uses.rangeId JOIN unit_texts t ON t.id=r.text_id
+      ) SELECT ranked.languageId,ranked.unitId,t.body,ranked.start,ranked.end,ranked.state
+        FROM ranked JOIN unit_texts t ON t.id=ranked.textId WHERE ranked.position=1 ORDER BY ranked.languageId`,
       )
-      .all(id) as {
+      .all(id, id) as {
       languageId: string;
       unitId: string;
       body: string;

@@ -1,3 +1,4 @@
+import { readLayerLanguageDetails } from './layerLanguages';
 import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
 import { prepareUnitTextEdit } from './unitTextIdentity';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
@@ -593,6 +594,12 @@ const operationHandlers = {
   },
   'project.location': {
     run: (ctx: ContractCtx) => ctx.folder,
+  },
+  'layers.languages.get': {
+    run: (
+      ctx: ContractCtx,
+      input: ReturnType<DesktopOperations['layers.languages.get']['check']>,
+    ) => readLayerLanguageDetails(ctx.db, input.id),
   },
   'layers.metadata.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['layers.metadata.get']['check']>) =>
