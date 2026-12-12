@@ -69,7 +69,11 @@ function DesktopViewControls({
           />
         </summary>
       </IconTipTrigger>
-      <div className="desktop-tx-wave-view-options" role="menu" aria-label={groupLabel}>
+      <div
+        className="desktop-action-menu desktop-tx-wave-view-options"
+        role="menu"
+        aria-label={groupLabel}
+      >
         {DESKTOP_VIEW_MODES.map((item) => (
           <button
             key={item.mode}
@@ -142,7 +146,7 @@ export function DesktopWaveLeftControls({
               />
             </summary>
           </IconTipTrigger>
-          <div className="desktop-tx-wave-gain">
+          <div className="desktop-popover desktop-tx-wave-gain">
             <input
               type="range"
               className="desktop-tx-range-slider"

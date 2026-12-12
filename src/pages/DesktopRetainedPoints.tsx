@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
+import { useId, useState } from 'react';
 import { t, type Locale } from '../i18n';
 import type { PointView } from './desktopTranscriptionPointOps';
 import type { DesktopPointTrackApi } from './useDesktopTranscriptionPointController';
@@ -28,6 +30,7 @@ function PointRow({
   point: PointView;
   api: DesktopPointTrackApi;
 }) {
+  const timeId = useId();
   const [time, setTime] = useState(String(point.timeMs));
   const [invalid, setInvalid] = useState(false);
   const editing = api.editingId === point.id;
@@ -43,9 +46,20 @@ function PointRow({
   return (
     <li data-point-id={point.id}>
       <span>{formatPointReadout(point.timeMs)}</span>
-      <label>
-        {t(locale, 'app.desktopTranscription.pointTimeMs')}
+      <FormField
+        htmlFor={timeId}
+        label={t(locale, 'app.desktopTranscription.pointTimeMs')}
+        error={
+          invalid ? (
+            <span role="alert" id={timeId + '-error'}>
+              {t(locale, 'app.desktopTranscription.pointTimeInvalid')}
+            </span>
+          ) : null
+        }
+      >
         <input
+          id={timeId}
+          aria-describedby={invalid ? timeId + '-error' : undefined}
           type="number"
           min={0}
           step={1}
@@ -65,9 +79,10 @@ function PointRow({
             }
           }}
         />
-      </label>
+      </FormField>
       {editing ? (
         <input
+          className="input"
           autoFocus
           aria-label={t(locale, 'app.desktopTranscription.pointLabel')}
           value={api.draft}
@@ -83,21 +98,13 @@ function PointRow({
           }}
         />
       ) : (
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => api.editPoint(point.id, point.label)}
-        >
+        <PanelButton type="button" onClick={() => api.editPoint(point.id, point.label)}>
           {point.label || t(locale, 'app.desktopTranscription.pointUntitled')}
-        </button>
+        </PanelButton>
       )}
-      <button
-        type="button"
-        className="btn btn-secondary"
-        onClick={() => void api.deletePoint(point.id)}
-      >
+      <PanelButton type="button" onClick={() => void api.deletePoint(point.id)}>
         {t(locale, 'app.desktopTranscription.pointDelete')}
-      </button>
+      </PanelButton>
     </li>
   );
 }

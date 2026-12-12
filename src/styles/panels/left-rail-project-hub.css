@@ -114,12 +114,7 @@
 
 .left-rail-project-time-mapping-form {
   display: grid;
-  gap: 12px;
-}
-
-.left-rail-project-time-mapping-field {
-  display: grid;
-  gap: 6px;
+  gap: 16px;
 }
 
 .left-rail-project-time-mapping-history {

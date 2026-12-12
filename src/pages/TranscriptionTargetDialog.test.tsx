@@ -63,7 +63,10 @@ it('does not transcribe a late translation layer creation after Escape', async (
       />
     </LocaleProvider>,
   );
-  fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Translation' } });
+  const name = await screen.findByRole('textbox');
+  fireEvent.change(name, { target: { value: '   ' } });
+  expect((screen.getByRole('button', { name: 'Write' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(name, { target: { value: 'Translation' } });
   fireEvent.click(screen.getByRole('button', { name: 'Write' }));
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(onClose).toHaveBeenCalled();

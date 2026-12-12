@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { expect, test } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -185,6 +186,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await view.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
       await view.locator('.desktop-paired-reading__target-header summary').click();
       const menu = view.getByRole('menu', { name: /^(Translation|译文)$/ });
+      await capturePanelThemes(menu, 'paired-reading-menu');
       await expect(menu.getByRole('menuitemradio', { name: 'Paired translation' })).toHaveAttribute(
         'aria-checked',
         'true',

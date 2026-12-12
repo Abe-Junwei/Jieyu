@@ -1,3 +1,4 @@
+import { FormField } from '../components/ui/FormField';
 import { Link } from 'react-router-dom';
 import { desktopCorpusLocateHref } from './desktopCorpusLocate';
 import { useQuery } from '@tanstack/react-query';
@@ -53,8 +54,7 @@ export function DesktopLayerLanguageMembers(props: {
       <p>{t(locale, 'app.desktopTranscription.languageMembers')}</p>
       {members.map((member) => (
         <div key={member.languageId} className="desktop-tx-language-member">
-          <label>
-            {label(member.languageId)}
+          <FormField label={label(member.languageId)}>
             <select
               className="desktop-tx-layer-properties-select"
               value={member.orthographyId ?? ''}
@@ -75,7 +75,7 @@ export function DesktopLayerLanguageMembers(props: {
                 </option>
               ))}
             </select>
-          </label>
+          </FormField>
           <PanelButton
             disabled={
               member.languageId === props.defaultId || props.inUse.includes(member.languageId)
@@ -114,8 +114,7 @@ export function DesktopLayerLanguageMembers(props: {
         </div>
       ))}
       {props.allowAdd ? (
-        <label>
-          {t(locale, 'app.desktopTranscription.languageAdd')}
+        <FormField label={t(locale, 'app.desktopTranscription.languageAdd')}>
           <select
             className="desktop-tx-layer-properties-select"
             value=""
@@ -132,7 +131,7 @@ export function DesktopLayerLanguageMembers(props: {
               </option>
             ))}
           </select>
-        </label>
+        </FormField>
       ) : null}
     </div>
   );

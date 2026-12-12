@@ -1,3 +1,6 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
 import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, useLocale } from '../i18n';
@@ -206,34 +209,32 @@ export function TranscriptionTargetDialog(props: {
       onClose={close}
       footer={
         needsName ? (
-          <button
+          <PanelButton
             ref={createButton}
             type="button"
-            className="btn btn-primary"
-            disabled={busy}
+            variant="primary"
+            disabled={busy || !name.trim()}
             onClick={makeLayer}
           >
             {t(locale, 'app.desktopTranscription.oralTargetWrite')}
-          </button>
+          </PanelButton>
         ) : note !== null && pending !== null && choices === null ? (
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={confirm}>
+          <PanelButton type="button" variant="primary" disabled={busy} onClick={confirm}>
             {t(locale, 'app.desktopTranscription.oralTargetWrite')}
-          </button>
+          </PanelButton>
         ) : null
       }
     >
       {needsName ? (
-        <label>
-          {t(locale, 'app.desktopTranscription.oralTargetLayer')}
+        <FormField label={t(locale, 'app.desktopTranscription.oralTargetLayer')}>
           <input value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
+        </FormField>
       ) : choices !== null && targetId !== null ? (
         <div>
           {choices.map((unit) => (
-            <button
+            <PanelButton
               key={unit.id}
               type="button"
-              className="btn"
               disabled={busy}
               onClick={() =>
                 write({
@@ -245,26 +246,33 @@ export function TranscriptionTargetDialog(props: {
             >
               {unit.startMs}–{unit.endMs}
               {unit.longer ? ` ${t(locale, 'app.desktopTranscription.oralTargetLonger')}` : ''}
-            </button>
+            </PanelButton>
           ))}
         </div>
       ) : (
         <div>
           {list?.targets.map((target) => (
-            <button
+            <PanelButton
               key={target.id}
               type="button"
-              className="btn"
               disabled={busy}
               onClick={() => pickLayer(target.id, target.host)}
             >
               {layerLabel(target.name, locale)}
               {target.host ? ` ${t(locale, 'app.desktopTranscription.oralTargetHost')}` : ''}
-            </button>
+            </PanelButton>
           ))}
         </div>
       )}
-      {note !== null && choices === null ? <p>{note}</p> : null}
+      {note !== null &&
+        choices === null &&
+        (pending === null ? (
+          <PanelFeedback level="error" role="alert">
+            {note}
+          </PanelFeedback>
+        ) : (
+          <p>{note}</p>
+        ))}
     </ModalPanel>
   );
 }

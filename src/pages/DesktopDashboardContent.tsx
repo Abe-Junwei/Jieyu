@@ -1,3 +1,4 @@
+import { DesktopDashboardEntry } from './DesktopDashboardEntry';
 import { Link } from 'react-router-dom';
 import { useSearchParams } from 'react-router-dom';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -5,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { DesktopDashboardDeleteDialog } from './DesktopDashboardDeleteDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { ContextMenu } from '../components/ContextMenu';
-import { JieyuIcon } from '../components/ui/JieyuIcon';
 import type { OverviewManuscript } from '../app/desktopProjectReadPageAccess';
 import type { ProjectContentView } from '../desktop/workspaceView';
 import { t, tf, useLocale } from '../i18n';
@@ -94,61 +94,23 @@ export function DesktopDashboardContent({
         aria-label={t(locale, 'app.workspace.manuscripts')}
       >
         {items.map((item) => (
-          <li
+          <DesktopDashboardEntry
             key={item.id}
-            data-manuscript-id={item.id}
-            className="dashboard-item dashboard-entry"
-            tabIndex={-1}
-            onClick={(event) => {
-              if (!(event.target as Element).closest('button')) event.currentTarget.focus();
-            }}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              showMenu(item, event.currentTarget, event.clientX, event.clientY);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-                event.preventDefault();
-                showMenu(item, (event.target as Element).closest('button') ?? event.currentTarget);
-              }
-            }}
+            id={item.id}
+            icon={
+              item.kind === 'text'
+                ? 'FilePenLine'
+                : item.kind === 'recording-transcription'
+                  ? 'FileVolume'
+                  : 'FileQuestionMark'
+            }
+            title={dashboardTitle(item.title, locale)}
+            kind={dashboardKind(item, locale)}
+            hasAttachments={Boolean(item.hasAttachments)}
+            list={view === 'list'}
+            onOpen={() => onOpen(item)}
+            onMenu={(target, x, y) => showMenu(item, target, x, y)}
           >
-            <div className="dashboard-item-heading">
-              <JieyuIcon
-                name={
-                  item.kind === 'text'
-                    ? 'FilePenLine'
-                    : item.kind === 'recording-transcription'
-                      ? 'FileVolume'
-                      : 'FileQuestionMark'
-                }
-              />
-              <div>
-                <div className="dashboard-manuscript-title">
-                  <button
-                    className="dashboard-item-title"
-                    onClick={() => onOpen(item)}
-                    onKeyDown={(event) => {
-                      if (event.key === ' ') event.preventDefault();
-                    }}
-                  >
-                    {dashboardTitle(item.title, locale)}
-                  </button>
-                  {item.hasAttachments && (
-                    <span
-                      role="img"
-                      aria-label={t(locale, 'app.attachments.present')}
-                      title={t(locale, 'app.attachments.present')}
-                    >
-                      <JieyuIcon name="Paperclip" aria-hidden />
-                    </span>
-                  )}
-                </div>
-                <span className={view === 'list' ? 'dashboard-item-kind' : 'dashboard-kind-hidden'}>
-                  {dashboardKind(item, locale)}
-                </span>
-              </div>
-            </div>
             <div className="dashboard-entry-info">
               <p>
                 {item.languages?.object
@@ -164,14 +126,7 @@ export function DesktopDashboardContent({
             <p className="dashboard-entry-extra" title={dashboardProgress(item.progress, locale)}>
               {dashboardProgress(item.progress, locale, true)}
             </p>
-            <button
-              className="icon-btn dashboard-entry-menu"
-              aria-label={`${t(locale, 'app.dashboard.more')} ${dashboardTitle(item.title, locale)}`}
-              onClick={(event) => showMenu(item, event.currentTarget)}
-            >
-              <JieyuIcon name="EllipsisVertical" />
-            </button>
-          </li>
+          </DesktopDashboardEntry>
         ))}
       </ul>
       {menu && menuItem && (

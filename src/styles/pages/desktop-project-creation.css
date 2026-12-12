@@ -10,7 +10,7 @@
   background: var(--surface-panel);
 }
 .desktop-creation-dialog:is(.panel-design-match) .creation-dialog-header {
-  padding: 24px 24px 0;
+  padding-inline: 24px;
 }
 .desktop-creation-dialog:is(.panel-design-match) .creation-dialog-title {
   font-size: var(--type-sub-h-size);
@@ -18,7 +18,7 @@
   font-weight: 600;
 }
 .desktop-creation-dialog:is(.panel-design-match) .creation-dialog-body {
-  padding: 16px 24px 24px;
+  padding: var(--dialog-section-gap) 24px 12px;
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
   overflow-y: auto;
@@ -28,11 +28,10 @@
   gap: 8px;
   justify-content: flex-end;
 }
-.desktop-creation-dialog:is(.panel-design-match) form,
-.desktop-creation-dialog:is(.panel-design-match) .creation-dialog-body {
+.desktop-creation-dialog:is(.panel-design-match) form {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 .desktop-creation-dialog:is(.panel-design-match) p {
   margin: 0;
@@ -44,25 +43,22 @@
   gap: 8px;
   min-width: 0;
 }
-.desktop-creation-dialog:is(.panel-design-match) .dialog-field-label,
-.creation-label {
-  font: inherit;
-  font-weight: 600;
-}
-.desktop-creation-dialog:is(.panel-design-match) input:not([type='checkbox']):not([type='radio']),
 .desktop-creation-dialog:is(.panel-design-match)
-  .dialog-field
-  input:not([type='checkbox']):not([type='radio']),
-.desktop-creation-dialog:is(.panel-design-match) select {
+  :where(input:not([type='checkbox'], [type='radio']), select):not(.dialog-field *) {
   box-sizing: border-box;
   min-height: 32px;
   min-width: 0;
-  padding: 4px 10px;
+  padding-block: 4px;
+  padding-inline-start: 10px;
   border: 1px solid var(--border-control);
   border-radius: 4px;
   color: var(--text-primary);
-  background: var(--surface-panel);
+  background-color: var(--surface-panel);
   font: inherit;
+}
+.desktop-creation-dialog:is(.panel-design-match)
+  :where(input:not([type='checkbox'], [type='radio'])):not(.dialog-field *) {
+  padding-inline-end: 10px;
 }
 .desktop-creation-dialog:is(.panel-design-match) input[readonly] {
   background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-panel));
@@ -96,7 +92,7 @@
   > input.creation-location-display:read-only {
   width: 100%;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
   background: var(--gray-3);
@@ -152,6 +148,20 @@
 }
 .creation-language-row select {
   width: 100%;
+  white-space: nowrap;
+}
+.creation-language-row select > button,
+.creation-language-row selectedcontent {
+  min-inline-size: 0;
+}
+.creation-language-row select > button {
+  inline-size: 100%;
+}
+.creation-language-row selectedcontent {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .creation-combobox {
   anchor-scope: --creation-language-anchor;
@@ -196,9 +206,16 @@
   box-shadow: none;
 }
 
-.creation-combobox-input:has(> .creation-pending-language):has(> input:focus-visible) {
-  outline: 2px solid var(--focus-ring-strong);
-  outline-offset: 2px;
+.creation-combobox-input:has(> .creation-pending-language):focus-within {
+  border-color: var(--text-secondary);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
+}
+
+@media (forced-colors: active) {
+  .creation-combobox-input:has(> .creation-pending-language):focus-within {
+    outline: 1.5px solid CanvasText;
+    outline-offset: 2px;
+  }
 }
 
 .creation-pending-language {
@@ -522,24 +539,26 @@
 }
 
 .creation-varieties {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 8px;
 }
 
 .creation-variety-field {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: 8px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   row-gap: 6px;
   align-items: center;
 }
 .creation-variety-field > label {
   grid-column: 1;
   grid-row: 2;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
+  font-weight: 500;
 }
 .creation-variety-values {
   grid-column: 2;

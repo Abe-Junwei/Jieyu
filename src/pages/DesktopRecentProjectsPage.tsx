@@ -1,3 +1,5 @@
+import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
+import { DesktopEmptyState } from './DesktopCollectionState';
 import { featureFlags } from '../ai/config/featureFlags';
 import type { useDesktopRecentProjectsController } from './useDesktopRecentProjectsController';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -13,18 +15,21 @@ export function DesktopRecentProjectsPage({
   const locale = useLocale();
   return (
     <section className="desktop-recent-projects" aria-busy={actions.busy}>
-      <header>
-        <h1>{t(locale, 'app.workspace.projects')}</h1>
+      <DesktopPageHeader title={t(locale, 'app.workspace.projects')}>
         <p>{t(locale, 'app.dashboard.subtitle')}</p>
-      </header>
-      <div className="desktop-recent-projects__empty">
-        <h2>
-          {t(locale, actions.entries.length ? 'app.center.chooseProject' : 'app.center.noRecent')}
-        </h2>
-        <p>{t(locale, 'app.dashboard.empty')}</p>
+      </DesktopPageHeader>
+      <DesktopEmptyState
+        title={t(
+          locale,
+          actions.entries.length || actions.unavailable || actions.busy
+            ? 'app.center.chooseProject'
+            : 'app.center.noRecent',
+        )}
+        description={t(locale, 'app.dashboard.empty')}
+      >
         {actions.busy && <p role="status">{t(locale, 'app.dashboard.opening')}</p>}
-        {actions.unavailable && (
-          <div role="alert">
+        {actions.unavailable && !actions.busy && (
+          <div className="desktop-collection-state" role="alert">
             <p>{t(locale, 'app.dashboard.unavailable')}</p>
             <PanelButton onClick={() => void actions.reload()}>
               {t(locale, 'app.dashboard.retry')}
@@ -44,7 +49,7 @@ export function DesktopRecentProjectsPage({
             </PanelButton>
           )}
         </div>
-      </div>
+      </DesktopEmptyState>
     </section>
   );
 }

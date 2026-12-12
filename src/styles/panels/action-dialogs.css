@@ -59,13 +59,8 @@
 /* 转写/翻译新建层、侧栏操作弹窗：设计节奏与标签变量 | Create-layer & side-pane action rhythm */
 .layer-action-dialog,
 .side-pane-action-modal {
-  --panel-field-label-size: var(
-    --panel-typography-label-size,
-    calc(12px * var(--ui-font-scale, 1))
-  );
-  --panel-field-label-weight: 400;
   --panel-field-stack-gap: 8px;
-  --panel-section-gap: 12px;
+  --panel-section-gap: 16px;
 }
 
 /* 新建面板（转写/翻译）扁平字段布局 | Flat field layout for create panels */
@@ -332,24 +327,9 @@
   padding: 0 10px;
 }
 
-.layer-action-dialog select.layer-action-dialog-input {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 38px;
-  background-image:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--text-tertiary) 24%, transparent),
-      color-mix(in srgb, var(--text-tertiary) 10%, transparent)
-    ),
-    var(--select-caret-icon);
-  background-repeat: no-repeat;
-  background-position:
-    calc(100% - 28px) 50%,
-    calc(100% - 12px) 50%;
-  background-size:
-    1px 16px,
-    10px 10px;
+select.layer-action-dialog-input {
+  inline-size: 100%;
+  padding-inline-end: 34px;
 }
 
 .layer-action-dialog-btn {
@@ -448,14 +428,10 @@
 
 /* L1 字段标签统一（FormField / 语言三列 / 侧栏同构）| L1 labels unified */
 :is(.layer-action-dialog, .side-pane-action-modal)
-  :is(
-    .dialog-field-label,
-    .layer-action-dialog-field-label,
-    .language-iso-input .dialog-field > span
-  ) {
-  font-size: var(--panel-typography-label-size, calc(12px * var(--ui-font-scale, 1)));
-  font-weight: var(--panel-field-label-weight);
-  line-height: 1.45;
+  :is(.layer-action-dialog-field-label, .language-iso-input .dialog-field > span) {
+  font-size: var(--type-meta-tool-size);
+  font-weight: 500;
+  line-height: var(--type-meta-tool-line);
   color: var(--text-secondary);
 }
 
@@ -473,9 +449,9 @@
 
 /* L1 约束 legend 与字段标签同级 | L1 fieldset legend matches field labels */
 .layer-action-dialog .layer-action-dialog-fieldset-legend {
-  font-size: var(--panel-typography-label-size, calc(12px * var(--ui-font-scale, 1)));
-  font-weight: var(--panel-field-label-weight);
-  line-height: 1.45;
+  font-size: var(--type-meta-tool-size);
+  font-weight: 500;
+  line-height: var(--type-meta-tool-line);
   color: var(--text-secondary);
   padding: 0;
   margin-bottom: 6px;

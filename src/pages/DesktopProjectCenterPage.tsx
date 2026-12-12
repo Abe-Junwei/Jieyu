@@ -1,4 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { PanelFeedback } from '../components/ui/PanelFeedback';
+import { DesktopDashboardViewSwitch } from './DesktopDashboardBrowseControls';
+import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
+import { DesktopEmptyState } from './DesktopCollectionState';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -10,6 +14,18 @@ import { DesktopProjectCenterRestoreDialog } from './DesktopProjectCenterRestore
 import { useDesktopProjectCenterController } from './useDesktopProjectCenterController';
 import '../styles/pages/desktop-project-center.css';
 import '../styles/pages/desktop-project-creation.css';
+function CleanupNotice() {
+  const locale = useLocale();
+  const [closed, setClosed] = useState(false);
+  if (closed) return null;
+  return (
+    <div role="alert" className="desktop-collection-state">
+      <PanelFeedback level="error">{t(locale, 'app.assets.cleanupUnknown')}</PanelFeedback>
+      <PanelButton onClick={() => setClosed(true)}>{t(locale, 'app.dashboard.close')}</PanelButton>
+    </div>
+  );
+}
+
 export function DesktopProjectCenterPage({
   host,
   tool,
@@ -27,6 +43,7 @@ export function DesktopProjectCenterPage({
   const unavailable = model.selected.filter(
     (p) => p.status !== 'ready' || (tool === 'backups' && p.backupStatus !== 'ready'),
   );
+  const unresolved = model.items.filter(({ item }) => item.cleanupUnknown);
   const copyInfo = model.snapshot?.lastRestore;
   const copyProject = model.projects.find((p) => p.key === copyInfo?.projectKey);
   const copyBackup = copyProject?.backups.find((b) => b.id === copyInfo?.backupId);
@@ -38,14 +55,15 @@ export function DesktopProjectCenterPage({
   }, [tool, model.copy?.token]);
   return (
     <section className="desktop-project-center" aria-busy={model.busy}>
-      <header className="project-center-header">
-        <h1 ref={heading} tabIndex={-1}>
-          {t(locale, `app.center.${tool}`)}
-        </h1>
-        <PanelButton onClick={() => void navigate('/desktop-project')}>
-          {t(locale, 'app.center.back')}
-        </PanelButton>
-      </header>
+      <DesktopPageHeader
+        headingRef={heading}
+        title={t(locale, `app.center.${tool}`)}
+        action={
+          <PanelButton onClick={() => void navigate('/desktop-project')}>
+            {t(locale, 'app.center.back')}
+          </PanelButton>
+        }
+      />
       {tool === 'backups' && (
         <p className="project-center-hint">{t(locale, 'app.center.backupHint')}</p>
       )}
@@ -53,6 +71,7 @@ export function DesktopProjectCenterPage({
         <label className="project-center-filter">
           <span>{t(locale, 'app.center.columnProject')}</span>
           <select
+            className="input select-caret"
             aria-label={t(locale, 'app.center.projectFilter')}
             disabled={model.busy}
             value={model.filter}
@@ -71,32 +90,28 @@ export function DesktopProjectCenterPage({
             count: model.items.length,
           })}
         </span>
-        <div
-          className="dashboard-view-switch"
-          role="group"
-          aria-label={t(locale, 'app.center.view')}
-        >
-          {(['cards', 'list'] as const).map((view) => (
-            <button
-              key={view}
-              aria-pressed={model.view === view}
-              onClick={() => model.setView(view)}
-            >
-              <JieyuIcon name={view === 'cards' ? 'LayoutGrid' : 'List'} />
-              {t(locale, `app.workspace.${view}`)}
-            </button>
-          ))}
-        </div>
+        <DesktopDashboardViewSwitch
+          label={t(locale, 'app.center.view')}
+          view={model.view}
+          onView={model.setView}
+        />
       </div>
       {model.busy && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
+      {unresolved.length > 0 && (
+        <CleanupNotice
+          key={JSON.stringify(
+            unresolved.map(({ project, item }) => [project.key, item.id, item.version]),
+          )}
+        />
+      )}
       {(model.failed || model.operationFailed) && (
-        <div role="alert">
-          <p>
+        <div role="alert" className="desktop-collection-state">
+          <PanelFeedback level="error">
             {t(
               locale,
               model.operationFailed ? 'app.center.operationUnknown' : 'app.workspace.loadFailed',
             )}
-          </p>
+          </PanelFeedback>
           <PanelButton disabled={model.busy} onClick={model.reload}>
             {t(locale, 'app.dashboard.retry')}
           </PanelButton>
@@ -112,32 +127,29 @@ export function DesktopProjectCenterPage({
       {model.snapshot && !model.failed && (
         <>
           {model.items.length === 0 && !model.busy && unavailable.length === 0 && (
-            <div className="project-center-empty">
-              <JieyuIcon name={tool === 'recycle' ? 'Trash' : 'ArchiveArrowUp'} />
-              <h2>
-                {t(
-                  locale,
-                  tool === 'recycle'
-                    ? model.filter
-                      ? 'app.center.recycleEmptyFiltered'
-                      : 'app.center.recycleEmpty'
-                    : model.filter
-                      ? 'app.center.backupEmptyFiltered'
-                      : 'app.center.backupEmpty',
-                )}
-              </h2>
-              <p>
-                {t(
-                  locale,
-                  tool === 'recycle' ? 'app.center.recycleEmptyHint' : 'app.center.backupEmptyHint',
-                )}
-              </p>
+            <DesktopEmptyState
+              icon={<JieyuIcon name={tool === 'recycle' ? 'Trash' : 'ArchiveArrowUp'} />}
+              title={t(
+                locale,
+                tool === 'recycle'
+                  ? model.filter
+                    ? 'app.center.recycleEmptyFiltered'
+                    : 'app.center.recycleEmpty'
+                  : model.filter
+                    ? 'app.center.backupEmptyFiltered'
+                    : 'app.center.backupEmpty',
+              )}
+              description={t(
+                locale,
+                tool === 'recycle' ? 'app.center.recycleEmptyHint' : 'app.center.backupEmptyHint',
+              )}
+            >
               {model.filter && (
                 <PanelButton onClick={() => model.setFilter('')}>
                   {t(locale, 'app.center.showAll')}
                 </PanelButton>
               )}
-            </div>
+            </DesktopEmptyState>
           )}
           <DesktopProjectCenterItems
             items={model.items}

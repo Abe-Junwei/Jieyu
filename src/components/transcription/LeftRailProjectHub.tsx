@@ -1,3 +1,4 @@
+import { FormField } from '../ui/FormField';
 import { JieyuIcon } from '../ui/JieyuIcon';
 import { requestPersistOnGesture } from '../../utils/storageDurability';
 import { JIEYU_ICON_NAV } from '../../utils/jieyuIcon';
@@ -94,6 +95,7 @@ interface TimeMappingDialogState {
   offsetSecText: string;
   scaleText: string;
   saving: boolean;
+  error?: string | null;
 }
 
 interface LeftRailProjectHubProps {
@@ -459,8 +461,7 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
         importing: false,
       };
     });
-    showToast(t(locale, 'transcription.projectHub.importFailedHint'), 'error', 0);
-  }, [locale, onImportProjectArchive, projectImportState, showToast]);
+  }, [onImportProjectArchive, projectImportState]);
 
   const handleConfirmAnnotationImport = useCallback(async () => {
     setAnnotationImportState((prev) => (prev ? { ...prev, importing: true } : null));
@@ -620,22 +621,26 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
     const offsetSec = Number(current.offsetSecText);
     const scale = Number(current.scaleText);
     if (!Number.isFinite(offsetSec) || !Number.isFinite(scale) || offsetSec < 0 || scale <= 0) {
-      showToast(t(locale, 'transcription.projectHub.timeMappingDialogInvalid'), 'error', 0);
       return;
     }
 
-    setTimeMappingDialogState((prev) => (prev ? { ...prev, saving: true } : prev));
+    setTimeMappingDialogState((prev) => (prev ? { ...prev, saving: true, error: null } : prev));
     try {
       await onApplyTextTimeMapping({ offsetSec, scale });
       setTimeMappingDialogState(null);
       showToast(t(locale, 'transcription.projectHub.timeMappingDialogSaved'), 'success');
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      setTimeMappingDialogState((prev) => (prev ? { ...prev, saving: false } : prev));
-      showToast(
-        tf(locale, 'transcription.projectHub.timeMappingDialogSaveFailed', { message: detail }),
-        'error',
-        0,
+      setTimeMappingDialogState((prev) =>
+        prev
+          ? {
+              ...prev,
+              saving: false,
+              error: tf(locale, 'transcription.projectHub.timeMappingDialogSaveFailed', {
+                message: detail,
+              }),
+            }
+          : prev,
       );
     }
   }, [locale, onApplyTextTimeMapping, showToast, timeMappingDialogState]);
@@ -1437,13 +1442,20 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
             title={t(locale, 'transcription.projectHub.timeMappingDialogTitle')}
             description={timeMappingDialogPreview ?? ''}
           />
+          {timeMappingDialogState.error && (
+            <p className="dialog-field-error" role="alert">
+              {timeMappingDialogState.error}
+            </p>
+          )}
           <PanelSection
             className="left-rail-project-import-strategy-section"
             title={t(locale, 'transcription.projectHub.importDialogStrategy')}
           >
             <div className="left-rail-project-time-mapping-form">
-              <label className="left-rail-project-time-mapping-field">
-                <span>{t(locale, 'transcription.projectHub.timeMappingDialogOffset')}</span>
+              <FormField
+                className="left-rail-project-time-mapping-field"
+                label={t(locale, 'transcription.projectHub.timeMappingDialogOffset')}
+              >
                 <input
                   aria-label={t(locale, 'transcription.projectHub.timeMappingDialogOffset')}
                   type="number"
@@ -1456,9 +1468,11 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
                     )
                   }
                 />
-              </label>
-              <label className="left-rail-project-time-mapping-field">
-                <span>{t(locale, 'transcription.projectHub.timeMappingDialogScale')}</span>
+              </FormField>
+              <FormField
+                className="left-rail-project-time-mapping-field"
+                label={t(locale, 'transcription.projectHub.timeMappingDialogScale')}
+              >
                 <input
                   aria-label={t(locale, 'transcription.projectHub.timeMappingDialogScale')}
                   type="number"
@@ -1471,7 +1485,7 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
                     )
                   }
                 />
-              </label>
+              </FormField>
             </div>
           </PanelSection>
 

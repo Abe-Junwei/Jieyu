@@ -156,7 +156,8 @@ export function oralControllerApi(ctx: {
           setUi((current) =>
             current.save?.id === save.id ? { ...current, save: failed } : current,
           );
-          toast.showToast(t(locale, 'app.desktopTranscription.oralSaveFailed'), 'error');
+          if (!bag.current.go)
+            toast.showToast(t(locale, 'app.desktopTranscription.oralSaveFailed'), 'error');
         }
         endWait(false);
         releaseSave();
@@ -181,6 +182,7 @@ export function oralControllerApi(ctx: {
     elapsed: ui.elapsed,
     ask,
     saving: ui.save?.phase === 'saving',
+    saveFailed: ui.save?.phase === 'failed',
     openLayerId: ui.live?.pinned.layerId ?? ui.save?.pinned.layerId ?? null,
     src: (layerId: string, unitId: string) => {
       const key = clipKey(layerId, unitId);

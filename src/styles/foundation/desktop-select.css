@@ -49,4 +49,8 @@
     margin-inline-start: auto;
     margin-inline-end: 2px;
   }
+  /* Form controls already draw the shared caret and its divider. Keep the house picker. */
+  :is(select.select-caret, .dialog-field select):not([multiple]):not([size])::picker-icon {
+    display: none;
+  }
 }

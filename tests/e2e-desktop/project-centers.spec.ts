@@ -1,8 +1,25 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect, type Page, type ElectronApplication } from '@playwright/test';
 import { realpathSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+
+// Reject before dispatch so the retry can prove the item was not lost or duplicated.
+async function failCenterOnce(app: ElectronApplication, action: 'restore-item' | 'purge-item') {
+  await app.evaluate((main, wanted) => {
+    type Handler = (event: unknown, input: { action: string }) => unknown;
+    const handlers = (main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } }).ipcMain._invokeHandlers;
+    const channel = 'desktop:project-center';
+    const original = handlers.get(channel);
+    if (!original) throw new Error('Missing project center handler');
+    handlers.set(channel, (event, input) => {
+      if (input.action !== wanted) return original(event, input);
+      handlers.set(channel, original);
+      throw new Error('Simulated storage failure');
+    });
+  }, action);
+}
 
 async function createProject(page: Page, app: ElectronApplication, parent: string, title: string) {
   await page
@@ -112,18 +129,37 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     const b = page.locator('.project-center-item').filter({ hasText: 'Deleted from B' });
     await expect(b).toContainText('Project: Center B');
     await expect(page.locator('.project-center-item')).toHaveCount(2);
+    await capturePanelThemes(page.locator('.desktop-project-center'), 'recycle-header');
     await page.screenshot({ path: info.outputPath('global-recycle-cards.png') });
     await b.getByRole('button', { name: 'Restore…', exact: true }).focus();
     await page.keyboard.press('Tab');
     const purge = b.locator('.project-center-icon-action--danger');
     await expect(purge).toBeFocused();
+    await expect(purge).not.toHaveAttribute('title');
+    await expect(page.locator('.jieyu-icon-tip')).toHaveText('Permanently purge');
+    await page.keyboard.press('Escape');
+    await expect(purge).toBeFocused();
+    await expect(page.locator('.jieyu-icon-tip')).toHaveCount(0);
+    await capturePanelThemes(b, 'recycle-card-actions');
     await expect(b.locator('.project-center-item-actions')).toHaveCSS('opacity', '1');
     await expect(purge).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await expect(page.locator('.project-center-items')).toHaveAttribute('data-view', 'list');
     await b.getByRole('button', { name: 'Restore…', exact: true }).click();
     const modal = page.getByRole('dialog', { name: 'Confirm restore', exact: true });
+    await capturePanelThemes(modal, 'project-restore');
     await expect(modal).toContainText('Project: Center B');
+    await failCenterOnce(app, 'restore-item');
+    await modal.getByRole('button', { name: 'Restore…', exact: true }).click();
+    const failure = page.locator('.desktop-project-center').getByRole('alert').filter({ hasText: 'The result could not be confirmed' });
+    await expect(failure).toBeVisible();
+    await expect(modal).toHaveCount(0);
+    await expect(b).toHaveCount(1);
+    await expect(page.locator('.transcription-toast.toast-error')).toHaveCount(0);
+    await capturePanelThemes(failure, 'center-restore-failure');
+    await failure.getByRole('button').click();
+    await expect(failure).toHaveCount(0);
+    await b.getByRole('button', { name: 'Restore…', exact: true }).click();
     await modal.getByRole('button', { name: 'Restore…', exact: true }).click();
     await expect(b).toHaveCount(0);
     expect(await activeSession(page)).toBe(session);
@@ -140,6 +176,7 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
       .getAttribute('value');
     await filter.selectOption(bKey!);
     await expect(page.locator('.project-center-item')).toHaveCount(1);
+    await capturePanelThemes(page.locator('.desktop-project-center'), 'backups-header');
     await page.screenshot({ path: info.outputPath('global-backups-cards.png') });
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(960, 720));
@@ -230,7 +267,19 @@ test('manual purge through the recycle bin survives restart', async () => {
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await a.getByRole('button', { name: 'Permanently purge', exact: true }).click();
     const confirmation = page.getByRole('dialog', { name: 'Permanently purge', exact: true });
+    await capturePanelThemes(confirmation, 'project-purge');
     await expect(confirmation).toContainText('Deleted from A');
+    await failCenterOnce(app, 'purge-item');
+    await confirmation.getByRole('button', { name: 'Permanently purge', exact: true }).click();
+    const failure = page.locator('.desktop-project-center').getByRole('alert').filter({ hasText: 'The result could not be confirmed' });
+    await expect(failure).toBeVisible();
+    await expect(confirmation).toHaveCount(0);
+    await expect(a).toHaveCount(1);
+    await expect(page.locator('.transcription-toast.toast-error')).toHaveCount(0);
+    await capturePanelThemes(failure, 'center-purge-failure');
+    await failure.getByRole('button').click();
+    await expect(failure).toHaveCount(0);
+    await a.getByRole('button', { name: 'Permanently purge', exact: true }).click();
     await confirmation.getByRole('button', { name: 'Permanently purge', exact: true }).click();
     await expect(a).toHaveCount(0);
     await app.close();
@@ -238,6 +287,7 @@ test('manual purge through the recycle bin survives restart', async () => {
     page = await app.firstWindow();
     await openBin();
     await expect(page.getByText('The recycle bin is empty', { exact: true })).toBeVisible();
+    await capturePanelThemes(page.locator('.desktop-project-center'), 'recycle-empty');
   } finally {
     await app.close();
     rmSync(root, { recursive: true, force: true });

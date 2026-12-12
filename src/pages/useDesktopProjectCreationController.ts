@@ -23,6 +23,7 @@ export function useDesktopProjectCreationController(
 ) {
   const locale = useLocale();
   const { showToast, clearToast } = useDesktopFormToast();
+  const [error, setError] = useState<DictKey | null>(null);
   const [validationAttempt, setValidationAttempt] = useState(0);
   const [invalidName, setInvalidName] = useState(false);
   const [name, setName] = useState(recovery?.name ?? '');
@@ -59,13 +60,14 @@ export function useDesktopProjectCreationController(
       stop?.();
     };
   }, [busy, result, host]);
-  const notify = (key: DictKey) => showToast(t(locale, key), 'error');
+  const notify = setError;
   const current = (seen: number) =>
     live.current && epoch.current === seen && readOpenProjectSession() === session.current;
   const run = async (work: (isCurrent: () => boolean) => Promise<void>) => {
     if (pending.current) return;
     const seen = epoch.current;
     pending.current = true;
+    setError(null);
     setBusy(true);
     try {
       await work(() => current(seen));
@@ -142,7 +144,7 @@ export function useDesktopProjectCreationController(
       projectCreationName(name);
     } catch {
       setInvalidName(true);
-      notify('app.creation.nameInvalid');
+      setError(null);
       return;
     }
     if (!location || !lists.object.length || !lists.working.length) {
@@ -159,11 +161,13 @@ export function useDesktopProjectCreationController(
     });
   };
   return {
+    error,
     validationAttempt,
     name,
     invalidName,
     setName: (value: string) => {
       setInvalidName(false);
+      if (error === 'app.creation.required') setError(null);
       setName(value);
     },
     location,

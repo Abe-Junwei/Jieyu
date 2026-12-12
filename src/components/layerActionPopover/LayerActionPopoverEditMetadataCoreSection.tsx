@@ -121,7 +121,7 @@ export function LayerActionPopoverEditMetadataCoreSection(
             <div className="layer-action-dialog-select-with-btn">
               <select
                 id={fieldIds.orthography}
-                className="input panel-input layer-action-dialog-input"
+                className="input panel-input select-caret layer-action-dialog-input"
                 value={orthographyId}
                 onChange={(e) => orthographyPicker.handleSelectionChange(e.target.value)}
               >
@@ -205,7 +205,7 @@ export function LayerActionPopoverEditMetadataCoreSection(
       <FormField htmlFor={fieldIds.modality} label={actionMessages.modalityLabel}>
         <select
           id={fieldIds.modality}
-          className="input panel-input layer-action-dialog-input"
+          className="input panel-input select-caret layer-action-dialog-input"
           value={modality}
           onChange={(e) => setModality(e.target.value as 'text' | 'audio' | 'mixed')}
         >

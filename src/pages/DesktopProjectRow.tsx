@@ -1,3 +1,4 @@
+import { IconTipTrigger } from '../components/ui/IconTip';
 import type { RecentProject } from '../desktop/skeleton/recentProjects';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -72,25 +73,29 @@ export function DesktopProjectRow({
         </div>
       )}
       {onEdit && (
-        <button
-          className="icon-btn dashboard-project-more"
-          disabled={busy}
-          aria-label={`${t(locale, 'app.center.editProject')} ${title}`}
-          onClick={onEdit}
-        >
-          <JieyuIcon name="SquarePen" />
-        </button>
+        <IconTipTrigger label={t(locale, 'app.center.editProject')}>
+          <button
+            className="icon-btn dashboard-project-more"
+            disabled={busy}
+            aria-label={`${t(locale, 'app.center.editProject')} ${title}`}
+            onClick={onEdit}
+          >
+            <JieyuIcon name="SquarePen" />
+          </button>
+        </IconTipTrigger>
       )}
       {onMenu && (
-        <button
-          className="icon-btn dashboard-project-more"
-          disabled={busy}
-          aria-label={`${menuLabel} ${title}`}
-          aria-haspopup="menu"
-          onClick={(e) => onMenu?.(e.currentTarget)}
-        >
-          <JieyuIcon name="EllipsisVertical" />
-        </button>
+        <IconTipTrigger label={menuLabel}>
+          <button
+            className="icon-btn dashboard-project-more"
+            disabled={busy}
+            aria-label={`${menuLabel} ${title}`}
+            aria-haspopup="menu"
+            onClick={(e) => onMenu?.(e.currentTarget)}
+          >
+            <JieyuIcon name="EllipsisVertical" />
+          </button>
+        </IconTipTrigger>
       )}
     </div>
   );

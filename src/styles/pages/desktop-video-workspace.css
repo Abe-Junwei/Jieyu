@@ -60,8 +60,8 @@
   );
 }
 .desktop-video-separator:focus-visible {
-  outline: 2px solid var(--theme-accent-text);
-  outline-offset: -2px;
+  outline: 1.5px solid var(--focus-color);
+  outline-offset: -1.5px;
 }
 .desktop-video-panel {
   grid-column: 3;
@@ -184,10 +184,10 @@
   gap: 4px;
   padding: 6px;
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--surface-elevated);
   color: var(--text-primary);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-popover);
 }
 .desktop-video-layout__divider {
   width: 1px;
@@ -214,9 +214,10 @@
   color: var(--theme-accent-text);
 }
 .desktop-video-panel .desktop-tx-icon:focus-visible,
-.desktop-video-layout summary:focus-visible {
-  outline: 2px solid var(--video-foreground);
-  outline-offset: -2px;
+.desktop-video-layout summary:focus-visible,
+.desktop-video-transport .desktop-tx-rate-trigger:focus-visible {
+  outline: 1.5px solid var(--video-foreground);
+  outline-offset: -1.5px;
 }
 .desktop-video-panel .desktop-tx-icon:hover:not(:disabled),
 .desktop-video-layout summary:hover {
@@ -271,10 +272,6 @@
 }
 .desktop-video-transport .desktop-tx-rate-trigger:hover {
   background: var(--overlay-dark-hover);
-}
-.desktop-video-transport .desktop-tx-rate-trigger:focus-visible {
-  outline: 2px solid var(--video-foreground);
-  outline-offset: -2px;
 }
 .desktop-video-transport .desktop-tx-rate .desktop-tx-menu {
   top: auto;
@@ -362,7 +359,7 @@
   accent-color: var(--video-foreground);
 }
 
-.desktop-video-proxy > .btn {
+.desktop-video-proxy > .panel-button {
   min-height: 28px;
   padding: 0 8px;
   font-size: inherit;

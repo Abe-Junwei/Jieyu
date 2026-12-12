@@ -746,7 +746,7 @@ export function BatchOperationPanel({
                   id="batch-operation-offset"
                   value={deltaSec}
                   onChange={(e) => setDeltaSec(e.target.value)}
-                  className="input panel-input layer-action-dialog-input"
+                  className="input layer-action-dialog-input"
                 />
               </FormField>
             </div>
@@ -759,7 +759,7 @@ export function BatchOperationPanel({
                   id="batch-operation-scale-factor"
                   value={scaleFactor}
                   onChange={(e) => setScaleFactor(e.target.value)}
-                  className="input panel-input layer-action-dialog-input"
+                  className="input layer-action-dialog-input"
                 />
               </FormField>
               <FormField htmlFor="batch-operation-anchor-time" label={messages.anchorTime}>
@@ -767,7 +767,7 @@ export function BatchOperationPanel({
                   id="batch-operation-anchor-time"
                   value={anchorTime}
                   onChange={(e) => setAnchorTime(e.target.value)}
-                  className="input panel-input layer-action-dialog-input"
+                  className="input layer-action-dialog-input"
                   placeholder={messages.anchorPlaceholder}
                 />
               </FormField>
@@ -781,7 +781,7 @@ export function BatchOperationPanel({
                   id="batch-operation-regex-pattern"
                   value={regexPattern}
                   onChange={(e) => setRegexPattern(e.target.value)}
-                  className="input panel-input layer-action-dialog-input"
+                  className="input layer-action-dialog-input"
                 />
               </FormField>
               <FormField htmlFor="batch-operation-regex-flags" label={messages.regexFlags}>
@@ -789,7 +789,7 @@ export function BatchOperationPanel({
                   id="batch-operation-regex-flags"
                   value={regexFlags}
                   onChange={(e) => setRegexFlags(e.target.value)}
-                  className="input panel-input layer-action-dialog-input"
+                  className="input layer-action-dialog-input"
                 />
               </FormField>
             </div>
@@ -809,7 +809,7 @@ export function BatchOperationPanel({
                 aria-label={messages.previewScopeAria}
                 value={previewScope}
                 onChange={(e) => setPreviewScope(e.target.value as PreviewScope)}
-                className="input panel-input layer-action-dialog-input"
+                className="input select-caret layer-action-dialog-input"
               >
                 <option value="selected">{messages.previewScopeSelected}</option>
                 <option value="layer-all">{messages.previewScopeLayerAll}</option>
@@ -823,7 +823,7 @@ export function BatchOperationPanel({
                 value={previewLayerId}
                 onChange={(e) => setPreviewLayerId(e.target.value)}
                 disabled={previewLayerOptions.length === 0}
-                className="input panel-input layer-action-dialog-input"
+                className="input select-caret layer-action-dialog-input"
               >
                 {previewLayerOptions.length === 0 && (
                   <option value="">{messages.previewCurrentLayer}</option>

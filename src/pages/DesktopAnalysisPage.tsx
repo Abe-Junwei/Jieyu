@@ -1,7 +1,9 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { formatMsSpan } from '../utils/timeMs';
+import { DesktopProjectReadSelection } from './DesktopProjectReadSelection';
 import { t, tf, useLocale } from '../i18n';
 import { useDesktopAnalysisReview } from './useDesktopAnalysisReview';
 import { useDesktopProjectReadController } from './useDesktopProjectReadController';
@@ -17,7 +19,7 @@ export function DesktopAnalysisPage({ host }: { host: DesktopReadHost }) {
 
   return (
     <section className="desktop-project-read">
-      <h1>{t(locale, 'workspace.analysis.title')}</h1>
+      <DesktopPageHeader title={t(locale, 'workspace.analysis.title')} />
       {read.sessionId === null ? (
         <Link to="/desktop-project">{t(locale, 'app.desktopRead.openFolder')}</Link>
       ) : null}
@@ -27,42 +29,22 @@ export function DesktopAnalysisPage({ host }: { host: DesktopReadHost }) {
       ) : null}
       {read.model === null ? null : (
         <>
-          <div className="desktop-project-read-manuscripts">
-            {read.model.manuscripts.map((manuscript) => (
-              <button
-                key={manuscript.id}
-                type="button"
-                aria-current={manuscript.id === read.model?.manuscriptId ? 'true' : 'false'}
-                onClick={() => {
-                  setSelectedId(null);
-                  read.selectManuscript(manuscript.id);
-                }}
-              >
-                {manuscript.title[locale] ?? Object.values(manuscript.title)[0] ?? manuscript.id}
-              </button>
-            ))}
-          </div>
-          <div className="desktop-project-read-units">
-            {read.model.units.map((unit) => (
-              <button
-                key={unit.id}
-                type="button"
-                aria-pressed={unit.id === selectedId}
-                onClick={() => {
-                  setSelectedId(unit.id);
-                }}
-              >
-                {unit.startMs === null || unit.endMs === null
-                  ? unit.text
-                  : `${formatMsSpan(unit.startMs, unit.endMs)} ${unit.text}`}
-              </button>
-            ))}
-          </div>
+          <DesktopProjectReadSelection
+            model={read.model}
+            selectedId={selectedId}
+            onManuscript={(id) => {
+              setSelectedId(null);
+              read.selectManuscript(id);
+            }}
+            onUnit={(id) => {
+              setSelectedId(id);
+            }}
+          />
           {read.model.units.length === 0 ? (
             <p>{t(locale, 'workspace.analysis.emptyUnits')}</p>
           ) : null}
           {selected === undefined || review.view === null ? null : (
-            <div className="desktop-project-read-units">
+            <div className="desktop-project-read-units desktop-project-read-details">
               <p>
                 {review.view.nodes.length === 0
                   ? t(locale, 'workspace.analysis.noGraph')
@@ -93,7 +75,7 @@ export function DesktopAnalysisPage({ host }: { host: DesktopReadHost }) {
                     : 'workspace.analysis.restore',
                 )}: ${candidate.label}`;
                 return (
-                  <button
+                  <PanelButton
                     key={candidate.id}
                     type="button"
                     onClick={() => {
@@ -102,7 +84,7 @@ export function DesktopAnalysisPage({ host }: { host: DesktopReadHost }) {
                     }}
                   >
                     {name}
-                  </button>
+                  </PanelButton>
                 );
               })}
             </div>

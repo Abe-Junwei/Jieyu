@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
 import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
 import { DesktopWavePreferences } from './DesktopWavePreferences';
@@ -519,9 +520,8 @@ function DesktopTranscriptionWorkspace() {
               read.model.layers.length === 0 ? (
                 <div className="desktop-tx-no-audio">
                   <p>{t(locale, 'app.desktopTranscription.noTextLayers')}</p>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
+                  <PanelButton
+                    variant="primary"
                     onClick={() =>
                       layerActions.create(
                         'transcription',
@@ -530,7 +530,7 @@ function DesktopTranscriptionWorkspace() {
                     }
                   >
                     {t(locale, 'app.desktopTranscription.createTranscriptionLayer')}
-                  </button>
+                  </PanelButton>
                 </div>
               ) : (
                 <DesktopNoAudioState
@@ -785,6 +785,7 @@ function DesktopTranscriptionWorkspace() {
       {oral.ask ? (
         <DesktopOralLeaveDialog
           saving={oral.saving}
+          saveFailed={oral.saveFailed}
           onSave={() => oral.saveAndLeave()}
           onDiscard={() => oral.discardAndLeave()}
           onStay={() => oral.stay()}

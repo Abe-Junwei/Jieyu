@@ -28,6 +28,7 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     for (const role of ['Object languages (at least one)', 'Working languages (at least one)']) {
       await page.getByRole('combobox', { name: role, exact: true }).fill('eng');
       await page.getByRole('option', { name: 'English', exact: true }).click();
+      await page.locator('.creation-candidate-confirm').click();
     }
     await page.getByRole('heading', { name: 'New project', exact: true }).click();
     for (const variant of [
@@ -43,14 +44,13 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
         document.documentElement.setAttribute('data-theme', theme);
       }, variant);
       const geometry = await page.getByRole('dialog').evaluate((dialog) => {
-        const location = dialog.querySelector('.creation-location button')!.getBoundingClientRect();
+        const firstSelect = dialog.querySelector('.creation-language-row select')!.getBoundingClientRect();
         const rows = [...dialog.querySelectorAll('.creation-language-row')];
         const body = dialog.querySelector('.creation-dialog-body')!;
         return {
           aligned: rows.every(
             (row) =>
-              Math.abs(row.querySelector('select')!.getBoundingClientRect().left - location.left) <
-              1,
+              Math.abs(row.querySelector('select')!.getBoundingClientRect().left - firstSelect.left) < 1,
           ),
           noOverflow: body.scrollWidth <= body.clientWidth,
           codes: rows.map((row) => row.querySelector('small')?.textContent),
@@ -86,6 +86,10 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     app = await launch('manual-remediation-reopened', profile);
     page = await app.firstWindow();
     await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
+    await expect(page.getByRole('heading', { name: 'Karang original', exact: true })).toBeVisible();
+    if (await page.locator('.app-side-pane').evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))) {
+      await page.locator('.app-left-rail-pane-toggle').click();
+    }
     await page.getByRole('button', { name: 'Edit project Karang original', exact: true }).click();
     const orthography = page
       .getByRole('combobox', { name: 'English Orthography', exact: true })
@@ -106,6 +110,7 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     for (const role of ['Object languages (at least one)', 'Working languages (at least one)']) {
       await page.getByRole('combobox', { name: role, exact: true }).fill('eng');
       await page.getByRole('option', { name: 'English', exact: true }).click();
+      await page.locator('.creation-candidate-confirm').click();
     }
     await page.getByRole('heading', { name: 'New project', exact: true }).click();
     await page.getByRole('button', { name: 'Create project', exact: true }).click();

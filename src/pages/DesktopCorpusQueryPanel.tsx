@@ -1,3 +1,5 @@
+import { FormField } from '../components/ui/FormField';
+import { PanelButton } from '../components/ui/PanelButton';
 import type { CorpusQueryHit, CorpusTextSpan } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { formatMsSpan } from '../utils/timeMs';
@@ -13,39 +15,34 @@ export function DesktopCorpusQueryPanel(props: {
   const query = useDesktopCorpusQuery(props.host, props.sessionId);
   return (
     <div className="desktop-project-read-query">
-      <input
-        aria-label={t(locale, 'app.desktopRead.queryText')}
-        value={query.text}
-        onChange={(event) => query.setText(event.currentTarget.value)}
-      />
-      <input
-        aria-label={t(locale, 'app.desktopRead.queryForm')}
-        value={query.form}
-        onChange={(event) => query.setForm(event.currentTarget.value)}
-      />
-      <input
-        aria-label={t(locale, 'app.desktopRead.queryGloss')}
-        value={query.gloss}
-        onChange={(event) => query.setGloss(event.currentTarget.value)}
-      />
-      <input
-        aria-label={t(locale, 'app.desktopRead.queryPos')}
-        value={query.pos}
-        onChange={(event) => query.setPos(event.currentTarget.value)}
-      />
-      <input
-        aria-label={t(locale, 'app.desktopRead.queryLexeme')}
-        value={query.lexemeId}
-        onChange={(event) => query.setLexemeId(event.currentTarget.value)}
-      />
-      <input
-        aria-label={t(locale, 'app.desktopRead.querySense')}
-        value={query.senseId}
-        onChange={(event) => query.setSenseId(event.currentTarget.value)}
-      />
-      <button type="button" onClick={query.search}>
-        {t(locale, 'app.desktopRead.querySearch')}
-      </button>
+      <FormField label={t(locale, 'app.desktopRead.queryText')}>
+        <input value={query.text} onChange={(event) => query.setText(event.currentTarget.value)} />
+      </FormField>
+      <FormField label={t(locale, 'app.desktopRead.queryForm')}>
+        <input value={query.form} onChange={(event) => query.setForm(event.currentTarget.value)} />
+      </FormField>
+      <FormField label={t(locale, 'app.desktopRead.queryGloss')}>
+        <input
+          value={query.gloss}
+          onChange={(event) => query.setGloss(event.currentTarget.value)}
+        />
+      </FormField>
+      <FormField label={t(locale, 'app.desktopRead.queryPos')}>
+        <input value={query.pos} onChange={(event) => query.setPos(event.currentTarget.value)} />
+      </FormField>
+      <FormField label={t(locale, 'app.desktopRead.queryLexeme')}>
+        <input
+          value={query.lexemeId}
+          onChange={(event) => query.setLexemeId(event.currentTarget.value)}
+        />
+      </FormField>
+      <FormField label={t(locale, 'app.desktopRead.querySense')}>
+        <input
+          value={query.senseId}
+          onChange={(event) => query.setSenseId(event.currentTarget.value)}
+        />
+      </FormField>
+      <PanelButton onClick={query.search}>{t(locale, 'app.desktopRead.querySearch')}</PanelButton>
       {query.error.length > 0 ? <p role="alert">{query.error}</p> : null}
       {query.searched && query.items.length === 0 && query.error.length === 0 ? (
         <p>{t(locale, 'app.desktopRead.queryEmpty')}</p>
@@ -53,8 +50,7 @@ export function DesktopCorpusQueryPanel(props: {
       <div className="desktop-project-read-units">
         {query.items.map((item) => (
           <div key={item.unitId}>
-            <button
-              type="button"
+            <PanelButton
               onClick={() => props.onLocate(item.manuscriptId, item.layerId, item.unitId)}
             >
               <LocatedText
@@ -65,7 +61,7 @@ export function DesktopCorpusQueryPanel(props: {
                 text={item.text}
                 spans={item.textSpans}
               />
-            </button>
+            </PanelButton>
             {item.hits.map((hit) => (
               <span key={`${hit.kind}:${hit.id}`}>{hitLabel(hit)}</span>
             ))}
@@ -73,9 +69,7 @@ export function DesktopCorpusQueryPanel(props: {
         ))}
       </div>
       {query.hasMore ? (
-        <button type="button" onClick={query.more}>
-          {t(locale, 'app.desktopRead.queryMore')}
-        </button>
+        <PanelButton onClick={query.more}>{t(locale, 'app.desktopRead.queryMore')}</PanelButton>
       ) : null}
     </div>
   );

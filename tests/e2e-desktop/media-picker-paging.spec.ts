@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -58,6 +59,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const picker = page.getByRole('dialog', {
           name: /^(Choose transcription media|选择转写媒体|Link new recording…|关联新录音…)$/,
         });
+        await capturePanelThemes(picker, 'media-picker');
         await expect(picker.getByRole('radio')).toHaveCount(100);
         const stage = confirm.test('Use selected media') ? 'creation' : 'change';
         await page.screenshot({ path: info.outputPath(`picker-100-${stage}.png`) });

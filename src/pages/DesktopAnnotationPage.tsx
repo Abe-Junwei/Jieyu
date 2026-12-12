@@ -1,8 +1,11 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
+import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ContentNoteCategory } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { formatMsSpan } from '../utils/timeMs';
+import { DesktopProjectReadSelection } from './DesktopProjectReadSelection';
 import { t, tf, useLocale } from '../i18n';
 import { useDesktopAnnotationLexemeLinks } from './useDesktopAnnotationLexemeLinks';
 import { useDesktopAnnotationWords } from './useDesktopAnnotationWords';
@@ -42,6 +45,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
           </span>
         ))}
       <input
+        className="input"
         aria-label={`${t(locale, 'workspace.annotation.lexemeLinkLabel')}: ${form}`}
         value={links.drafts[id] ?? ''}
         onChange={(event) => {
@@ -49,37 +53,38 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
           links.setDrafts((current) => ({ ...current, [id]: value }));
         }}
       />
-      <button
+      <PanelButton
         type="button"
         aria-label={`${t(locale, 'workspace.annotation.lexemeLink')}: ${form}`}
         onClick={() => links.submit(id)}
       >
         {t(locale, 'workspace.annotation.lexemeLink')}
-      </button>
-      <button
+      </PanelButton>
+      <PanelButton
         type="button"
         aria-label={`${t(locale, 'workspace.annotation.lexemeUnlink')}: ${form}`}
         onClick={() => links.clear(id)}
       >
         {t(locale, 'workspace.annotation.lexemeUnlink')}
-      </button>
+      </PanelButton>
       {links.choices?.tokenId === id
         ? links.choices.senses.map((sense) => (
-            <button key={sense.id} type="button" onClick={() => links.choose(id, sense.id)}>
+            <PanelButton key={sense.id} type="button" onClick={() => links.choose(id, sense.id)}>
               {tf(locale, 'workspace.annotation.chooseSense', { label: sense.label })}
-            </button>
+            </PanelButton>
           ))
         : null}
-      <button
+      <PanelButton
         type="button"
         aria-label={`${t(locale, 'workspace.annotation.lexemeCreate')}: ${form}`}
         onClick={() => links.beginCreate(id, form, gloss)}
       >
         {t(locale, 'workspace.annotation.lexemeCreate')}
-      </button>
+      </PanelButton>
       {links.creating?.targetId === id ? (
         <>
           <input
+            className="input"
             aria-label={`${t(locale, 'workspace.annotation.lexemeCreateHeadword')}: ${form}`}
             value={links.creating.headword}
             onChange={(event) => {
@@ -90,6 +95,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
             }}
           />
           <input
+            className="input"
             aria-label={`${t(locale, 'workspace.annotation.lexemeCreateTranslation')}: ${form}`}
             value={links.creating.translation}
             onChange={(event) => {
@@ -99,13 +105,13 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
               );
             }}
           />
-          <button
+          <PanelButton
             type="button"
             aria-label={`${t(locale, 'workspace.annotation.lexemeCreateSubmit')}: ${form}`}
             onClick={() => links.create()}
           >
             {t(locale, 'workspace.annotation.lexemeCreateSubmit')}
-          </button>
+          </PanelButton>
         </>
       ) : null}
     </>
@@ -113,7 +119,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
 
   return (
     <section className="desktop-project-read">
-      <h1>{t(locale, 'workspace.annotation.title')}</h1>
+      <DesktopPageHeader title={t(locale, 'workspace.annotation.title')} />
       {read.sessionId === null ? (
         <Link to="/desktop-project">{t(locale, 'app.desktopRead.openFolder')}</Link>
       ) : null}
@@ -125,52 +131,33 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
       ) : null}
       {read.model === null ? null : (
         <>
-          <div className="desktop-project-read-manuscripts">
-            {read.model.manuscripts.map((manuscript) => (
-              <button
-                key={manuscript.id}
-                type="button"
-                aria-current={manuscript.id === read.model?.manuscriptId ? 'true' : 'false'}
-                onClick={() => {
-                  setSelectedId(null);
-                  setEditingId(null);
-                  setBody('');
-                  read.selectManuscript(manuscript.id);
-                }}
-              >
-                {manuscript.title[locale] ?? Object.values(manuscript.title)[0] ?? manuscript.id}
-              </button>
-            ))}
-          </div>
-          <div className="desktop-project-read-units">
-            {read.model.units.map((unit) => (
-              <button
-                key={unit.id}
-                type="button"
-                aria-pressed={unit.id === selectedId}
-                onClick={() => {
-                  setSelectedId(unit.id);
-                  setEditingId(null);
-                  setBody('');
-                }}
-              >
-                {unit.startMs === null || unit.endMs === null
-                  ? unit.text
-                  : `${formatMsSpan(unit.startMs, unit.endMs)} ${unit.text}`}
-              </button>
-            ))}
-          </div>
+          <DesktopProjectReadSelection
+            model={read.model}
+            selectedId={selectedId}
+            onManuscript={(id) => {
+              setSelectedId(null);
+              setEditingId(null);
+              setBody('');
+              read.selectManuscript(id);
+            }}
+            onUnit={(id) => {
+              setSelectedId(id);
+              setEditingId(null);
+              setBody('');
+            }}
+          />
           {read.model.units.length === 0 ? (
             <p>{t(locale, 'workspace.annotation.emptyList')}</p>
           ) : null}
           {selected === undefined ? null : (
-            <div className="desktop-project-read-units">
+            <div className="desktop-project-read-units desktop-project-read-details">
               <p>{selected.text}</p>
               <ul>
                 {words.words.map((word) => (
                   <li key={word.id}>
                     <span>{word.form}</span>
                     <input
+                      className="input"
                       aria-label={`${t(locale, 'workspace.annotation.glossLabel')}: ${word.form}`}
                       defaultValue={word.gloss[words.glossKey] ?? ''}
                       onBlur={(event) => {
@@ -178,6 +165,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                       }}
                     />
                     <input
+                      className="input"
                       aria-label={`${t(locale, 'workspace.annotation.posLabel')}: ${word.form}`}
                       defaultValue={word.pos}
                       onBlur={(event) => {
@@ -198,18 +186,19 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                   </li>
                 ))}
               </ul>
-              <button
+              <PanelButton
                 type="button"
                 disabled={words.words.length > 0}
                 onClick={() => words.segment()}
               >
                 {t(locale, 'workspace.annotation.segmentWords')}
-              </button>
+              </PanelButton>
               <ul>
                 {words.morphemes.map((morpheme) => (
                   <li key={morpheme.id}>
                     <span>{morpheme.form}</span>
                     <input
+                      className="input"
                       aria-label={`${t(locale, 'workspace.annotation.morphemeGlossLabel')}: ${morpheme.form}`}
                       defaultValue={morpheme.gloss[words.glossKey] ?? ''}
                       onBlur={(event) => {
@@ -234,13 +223,13 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                   </li>
                 ))}
               </ul>
-              <button
+              <PanelButton
                 type="button"
                 disabled={words.words.length === 0 || words.morphemes.length > 0}
                 onClick={() => words.segmentMorphemes()}
               >
                 {t(locale, 'workspace.annotation.morphemeSeed')}
-              </button>
+              </PanelButton>
               <ul>
                 {read.notes
                   .filter((note) => note.unitId === selected.id && note.view === null)
@@ -252,7 +241,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                           : `${t(locale, `workspace.annotation.noteCategory.${note.category}`)}: `}
                         {note.text}
                       </span>
-                      <button
+                      <PanelButton
                         type="button"
                         aria-label={`${t(locale, 'msg.notePanel.editNote')}: ${note.text}`}
                         onClick={() => {
@@ -262,8 +251,8 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                         }}
                       >
                         {t(locale, 'msg.notePanel.editNote')}
-                      </button>
-                      <button
+                      </PanelButton>
+                      <PanelButton
                         type="button"
                         aria-label={`${t(locale, 'msg.notePanel.deleteNote')}: ${note.text}`}
                         onClick={() => {
@@ -275,7 +264,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                         }}
                       >
                         {t(locale, 'msg.notePanel.deleteNote')}
-                      </button>
+                      </PanelButton>
                     </li>
                   ))}
               </ul>
@@ -293,8 +282,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                   });
                 }}
               >
-                <label>
-                  {t(locale, 'workspace.annotation.tagLabel')}
+                <FormField label={t(locale, 'workspace.annotation.tagLabel')}>
                   <select
                     value={category}
                     onChange={(event) => setCategory(event.target.value as ContentNoteCategory)}
@@ -305,16 +293,15 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                       </option>
                     ))}
                   </select>
-                </label>
-                <label>
-                  {t(locale, 'app.desktopRead.note')}
+                </FormField>
+                <FormField label={t(locale, 'app.desktopRead.note')}>
                   <textarea value={body} onChange={(event) => setBody(event.target.value)} />
-                </label>
-                <button type="submit" disabled={body.trim().length === 0}>
+                </FormField>
+                <PanelButton type="submit" disabled={body.trim().length === 0}>
                   {t(locale, 'app.desktopRead.saveNote')}
-                </button>
+                </PanelButton>
                 {editingId === null ? null : (
-                  <button
+                  <PanelButton
                     type="button"
                     onClick={() => {
                       setEditingId(null);
@@ -322,7 +309,7 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
                     }}
                   >
                     {t(locale, 'msg.notePanel.cancel')}
-                  </button>
+                  </PanelButton>
                 )}
               </form>
             </div>

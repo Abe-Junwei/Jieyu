@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import {
   cpSync,
@@ -61,6 +62,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(
         page.locator('main').getByRole('button', { name: openFolder, exact: true }),
       ).toBeEnabled();
+      const start = page.locator('.desktop-recent-projects .desktop-empty-state');
+      await expect(start.getByRole('heading')).toHaveText(/^(No recent projects|暂无最近项目)$/);
+      await capturePanelThemes(page.locator('.desktop-recent-projects'), 'recent-empty');
       const empty = join(root, 'empty');
       mkdirSync(empty);
       await stubFolderDialog(app, empty);
@@ -121,7 +125,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const recentMore = page
         .locator('.dashboard-project-list')
         .getByRole('button', { name: new RegExp(`^${more}`) });
+      await recentMore.hover();
+      await expect(page.locator('.jieyu-icon-tip')).toHaveText(more);
       await recentMore.click();
+      await capturePanelThemes(page.getByRole('menu'), 'recent-project-actions');
       await expect(page.getByRole('menuitem')).toHaveText([relocate, remove]);
       await page.keyboard.press('Escape');
       await stubFolderDialog(app, folder);
@@ -156,6 +163,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         exact: true,
       });
       await expect(removal).toBeVisible();
+      await capturePanelThemes(removal, 'remove-recent-project');
       await page.screenshot({
         animations: 'disabled',
         path: `/tmp/jieyu-recent-remove-${locale}.png`,

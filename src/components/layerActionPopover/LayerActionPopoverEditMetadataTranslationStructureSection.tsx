@@ -97,7 +97,7 @@ export function LayerActionPopoverEditMetadataTranslationStructureSection(
       >
         <select
           id={fieldIds.translationLinkType}
-          className="input panel-input layer-action-dialog-input"
+          className="input panel-input select-caret layer-action-dialog-input"
           value={translationLinkType}
           onChange={(e) => setTranslationLinkType(e.target.value as LayerLinkDocType['linkType'])}
         >

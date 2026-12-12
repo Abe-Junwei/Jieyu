@@ -156,7 +156,7 @@ export function LayerActionPopoverCreateContent(props: LayerActionPopoverCreateC
             <div className="layer-action-dialog-select-with-btn">
               <select
                 id={orthographyFieldId}
-                className="input panel-input layer-action-dialog-input"
+                className="input panel-input select-caret layer-action-dialog-input"
                 value={orthographyId}
                 onChange={(e) => orthographyPicker.handleSelectionChange(e.target.value)}
               >
@@ -242,7 +242,7 @@ export function LayerActionPopoverCreateContent(props: LayerActionPopoverCreateC
           <FormField htmlFor={modalityFieldId} label={actionMessages.modalityLabel}>
             <select
               id={modalityFieldId}
-              className="input panel-input layer-action-dialog-input"
+              className="input panel-input select-caret layer-action-dialog-input"
               value={modality}
               onChange={(e) => setModality(e.target.value as 'text' | 'audio' | 'mixed')}
             >
@@ -350,7 +350,7 @@ export function LayerActionPopoverCreateContent(props: LayerActionPopoverCreateC
             >
               <select
                 id={transcriptionParentLayerFieldId}
-                className="input panel-input layer-action-dialog-input"
+                className="input panel-input select-caret layer-action-dialog-input"
                 value={selectedParentLayerId}
                 onChange={(e) => setSelectedParentLayerId(e.target.value)}
               >

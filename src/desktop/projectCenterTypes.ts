@@ -6,6 +6,7 @@ export type CenterItem = {
   kind: RecycleKind | 'backup';
   title: Record<string, string>;
   retainUntil: string | null;
+  cleanupUnknown?: boolean;
   version?: PurgeVersion;
   createdAt?: string | null;
   defaultConflict?: { id: string; name: Record<string, string> };

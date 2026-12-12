@@ -97,7 +97,7 @@
   flex-shrink: 0;
 }
 .desktop-attachment-list > li:focus {
-  outline: 2px solid var(--focus-color);
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 

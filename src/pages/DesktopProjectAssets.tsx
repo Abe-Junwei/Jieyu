@@ -1,3 +1,5 @@
+import { DesktopCollectionState } from './DesktopCollectionState';
+import { useToast } from '../contexts/ToastContext';
 import { DesktopAssetChecking } from './DesktopAssetChecking';
 import { DesktopAssetReconnect } from './DesktopAssetReconnect';
 import { assetMenuItems } from './desktopAssetMenu';
@@ -10,17 +12,13 @@ import { ContextMenu } from '../components/ContextMenu';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { ProjectContentView } from '../desktop/workspaceView';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
-import { t, tf, useLocale } from '../i18n';
+import { t, useLocale } from '../i18n';
 import { useDesktopProjectAssetsController } from './useDesktopProjectAssetsController';
 import { DesktopAssetCollection } from './DesktopAssetCollection';
 import { DesktopAssetPreview } from './DesktopAssetPreview';
 import { DesktopAssetAssociations } from './DesktopAssetAssociations';
 import { DesktopAssetForm } from './DesktopAssetForm';
-import { DesktopDashboardSort } from './DesktopDashboardSort';
-import {
-  DesktopDashboardSearch,
-  DesktopDashboardViewSwitch,
-} from './DesktopDashboardBrowseControls';
+import { DesktopDashboardToolbar } from './DesktopDashboardBrowseControls';
 import {
   assetTypeGroups,
   dashboardAssets,
@@ -72,6 +70,12 @@ export function DesktopProjectAssets({
     item: AssetCatalogItem;
     mode: 'preview' | 'info' | 'associate' | 'uses' | 'manage';
   } | null>(null);
+  const { dismissToast } = useToast();
+  const dialogOpen = Boolean(opened || lifecycle || model.candidate || model.choosing);
+  useEffect(() => {
+    // A previous save must not cover the next dialog's actions.
+    if (dialogOpen) dismissToast('asset-form-success');
+  }, [dialogOpen, dismissToast]);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const menuItem = model.items.find((item) => item.asset.id === menu?.id);
   const showMenu = (item: AssetCatalogItem, target: HTMLElement, x?: number, y?: number) => {
@@ -96,8 +100,33 @@ export function DesktopProjectAssets({
             {t(locale, 'app.assets.life.reminder')} · {asset.display_name}
           </PanelButton>
         ))}
-      <div className="dashboard-toolbar">
-        <DesktopDashboardSearch model={model} label={t(locale, 'app.assets.search')} />
+      <DesktopDashboardToolbar
+        section="assets"
+        model={model}
+        collection={collection}
+        view={view}
+        onView={onView}
+        sort={sort}
+        onSort={onSort}
+        filter={
+          <select
+            className="input select-caret dashboard-type-filter"
+            aria-label={t(locale, 'app.assets.typeFilter')}
+            value={kind}
+            onChange={(event) => {
+              setKind(assetTypeGroups.find((value) => value === event.target.value) ?? '');
+              if (collection.current) collection.current.scrollTop = 0;
+            }}
+          >
+            <option value="">{t(locale, 'app.assets.allTypes')}</option>
+            {assetTypeGroups.map((value) => (
+              <option key={value} value={value}>
+                {t(locale, `app.assets.${value}`)}
+              </option>
+            ))}
+          </select>
+        }
+      >
         <PanelButton
           ref={importButton}
           size="compact"
@@ -113,39 +142,7 @@ export function DesktopProjectAssets({
           <JieyuIcon name="FolderOpen" />
           {t(locale, model.choosing ? 'app.assets.copying' : 'app.assets.import')}
         </PanelButton>
-        <div className="dashboard-browse-controls">
-          <select
-            className="dashboard-type-filter"
-            aria-label={t(locale, 'app.assets.typeFilter')}
-            value={kind}
-            onChange={(event) => {
-              setKind(assetTypeGroups.find((value) => value === event.target.value) ?? '');
-              if (collection.current) collection.current.scrollTop = 0;
-            }}
-          >
-            <option value="">{t(locale, 'app.assets.allTypes')}</option>
-            {assetTypeGroups.map((value) => (
-              <option key={value} value={value}>
-                {t(locale, `app.assets.${value}`)}
-              </option>
-            ))}
-          </select>
-          <DesktopDashboardSort
-            assets
-            sort={sort}
-            onSort={(next) => {
-              onSort(next);
-              if (collection.current) collection.current.scrollTop = 0;
-            }}
-          />
-          <DesktopDashboardViewSwitch
-            collection={collection}
-            label={t(locale, 'app.workspace.assets')}
-            view={view}
-            onView={onView}
-          />
-        </div>
-      </div>
+      </DesktopDashboardToolbar>
       <div
         ref={collection}
         className="dashboard-collection"
@@ -155,42 +152,22 @@ export function DesktopProjectAssets({
       >
         {model.choosing && <p role="status">{t(locale, 'app.assets.copyingHint')}</p>}
         {model.chooseFailed && <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>}
-        {model.catalog.isFetching && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
-        {model.catalog.isError && (
-          <div role="alert">
-            <p>{t(locale, 'app.workspace.loadFailed')}</p>
-            <PanelButton onClick={() => void model.catalog.refetch()}>
-              {t(locale, 'app.dashboard.retry')}
-            </PanelButton>
-          </div>
-        )}
+        <DesktopCollectionState
+          assets
+          query={model.catalog}
+          total={model.catalog.data?.length}
+          matches={items.length}
+          filtered={Boolean(model.input || kind)}
+        />
         {model.catalog.data && (
-          <>
-            {(model.input || kind) && (
-              <p className="dashboard-result-count">
-                {tf(locale, 'app.assets.matches', {
-                  matches: items.length,
-                  count: model.catalog.data.length,
-                })}
-              </p>
-            )}
-            {items.length === 0 && (
-              <p className="dashboard-state">
-                {t(
-                  locale,
-                  model.catalog.data.length === 0 ? 'app.assets.empty' : 'app.workspace.noResults',
-                )}
-              </p>
-            )}
-            <DesktopAssetCollection
-              key={JSON.stringify([kind, model.query])}
-              items={items}
-              grouped={kind === ''}
-              view={view}
-              showMenu={showMenu}
-              onOpen={(item) => setOpened({ item, mode: 'preview' })}
-            />
-          </>
+          <DesktopAssetCollection
+            key={JSON.stringify([kind, model.query])}
+            items={items}
+            grouped={kind === ''}
+            view={view}
+            showMenu={showMenu}
+            onOpen={(item) => setOpened({ item, mode: 'preview' })}
+          />
         )}
       </div>
       {menu && menuItem && (

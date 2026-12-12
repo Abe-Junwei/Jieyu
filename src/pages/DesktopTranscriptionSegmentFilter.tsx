@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { useEffect, useId, useRef, useState } from 'react';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, type Locale } from '../i18n';
@@ -269,13 +270,13 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
       </button>
       {menu === 'layers' ? (
         <div
-          className="desktop-tx-segment__menu"
+          className="desktop-popover desktop-tx-segment__menu"
           data-kind="layers"
           popover="manual"
           role="group"
           aria-label={layerLabel}
         >
-          <label>
+          <label className="panel-radio">
             <input
               type="radio"
               name={`${listId}-layer`}
@@ -290,7 +291,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
           {layers
             .filter((layer) => layer.id === mainId || layer.hostLayerId !== null)
             .map((layer) => (
-              <label key={layer.id}>
+              <label className="panel-checkbox" key={layer.id}>
                 <input
                   type="checkbox"
                   checked={props.criteria.layers?.includes(layer.id) ?? false}
@@ -308,7 +309,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
             </p>
           ) : null}
           {[...independent].map((id) => (
-            <label key={id}>
+            <label className="panel-radio" key={id}>
               <input
                 type="radio"
                 name={`${listId}-layer`}
@@ -438,7 +439,7 @@ function FilterMenu(props: {
   const counts = props.speakerCounts;
   return (
     <div
-      className="desktop-tx-segment__menu"
+      className="desktop-popover desktop-tx-segment__menu"
       popover="manual"
       id={props.id}
       role="group"
@@ -460,7 +461,7 @@ function FilterMenu(props: {
         const id = speaker.id === '' ? null : speaker.id;
         const count = counts?.get(id) ?? 0;
         return (
-          <label key={speaker.id || 'unassigned'}>
+          <label className="panel-checkbox" key={speaker.id || 'unassigned'}>
             <input
               type="checkbox"
               checked={props.criteria.speakers?.includes(id) ?? false}
@@ -473,7 +474,7 @@ function FilterMenu(props: {
       })}
       <p>{t(props.locale, 'app.desktopTranscription.segmentCertainty')}</p>
       {CERTAINTY.map((id) => (
-        <label key={id}>
+        <label className="panel-checkbox" key={id}>
           <input
             type="checkbox"
             checked={props.criteria.certainty?.includes(id) ?? false}
@@ -484,15 +485,19 @@ function FilterMenu(props: {
       ))}
       <p>{t(props.locale, 'app.desktopTranscription.segmentNotes')}</p>
       <div className="desktop-tx-segment__notes">
-        <button
+        <PanelButton
+          size="compact"
+          variant="choice"
           type="button"
           aria-pressed={props.criteria.notes === null}
           onClick={props.onClearNotes}
         >
           {t(props.locale, 'app.desktopTranscription.segmentNotesAny')}
-        </button>
+        </PanelButton>
         {(['present', 'absent'] as const).map((id) => (
-          <button
+          <PanelButton
+            size="compact"
+            variant="choice"
             key={id}
             type="button"
             aria-pressed={props.criteria.notes?.includes(id) ?? false}
@@ -504,13 +509,13 @@ function FilterMenu(props: {
                 ? 'app.desktopTranscription.segmentNotesPresent'
                 : 'app.desktopTranscription.segmentNotesAbsent',
             )}
-          </button>
+          </PanelButton>
         ))}
       </div>
       <div className="desktop-tx-segment__footer">
-        <button type="button" onClick={props.onClear}>
+        <PanelButton size="compact" onClick={props.onClear}>
           {t(props.locale, 'app.desktopTranscription.segmentClear')}
-        </button>
+        </PanelButton>
         {props.hitCount === null ? null : (
           <span>
             {tf(props.locale, 'app.desktopTranscription.segmentMatchCount', {

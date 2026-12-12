@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { createElement, useEffect, useId, useRef, useState } from 'react';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 import type { SelectedCreationLanguage } from '../../pages/desktopProjectCreationDraft';
@@ -62,6 +62,7 @@ function CreationLanguageMember({
             })}
         </div>
         <select
+          className="select-caret"
           value={row.orthographyId ?? ''}
           disabled={disabled || row.language.orthographies.length === 0}
           aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
@@ -71,6 +72,7 @@ function CreationLanguageMember({
           }
           onChange={(event) => onOrthography(event.target.value || null)}
         >
+          <button type="button">{createElement('selectedcontent')}</button>
           <option value="">{t(locale, 'app.creation.noOrthography')}</option>
           {row.language.orthographies.map((item) => (
             <option key={item.draftId} value={item.draftId}>
@@ -195,7 +197,7 @@ export function DesktopCreationLanguageField({
       aria-label={label}
     >
       <label
-        className="creation-label"
+        className="creation-label dialog-field-label"
         htmlFor={addLabel ? (candidates.length > 0 ? `${id}-add` : undefined) : `${id}-input`}
       >
         {label}
@@ -225,6 +227,7 @@ export function DesktopCreationLanguageField({
       {addLabel ? (
         candidates.length > 0 && (
           <select
+            className="select-caret"
             id={`${id}-add`}
             value=""
             disabled={disabled}
@@ -274,6 +277,7 @@ export function DesktopCreationLanguageField({
               </button>
             ))}
             <input
+              className="input"
               ref={input}
               id={`${id}-input`}
               role="combobox"

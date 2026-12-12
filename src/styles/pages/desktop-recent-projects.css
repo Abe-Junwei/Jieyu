@@ -4,11 +4,8 @@
   color: var(--text-primary);
   background: var(--surface-panel);
 }
-.desktop-recent-projects h1 {
-  margin: 0 0 8px;
-  font-size: var(--type-main-h-size);
-  line-height: var(--type-main-h-line);
-  font-weight: 600;
+.desktop-recent-projects .desktop-page-title {
+  margin-bottom: var(--space-2);
 }
 .desktop-recent-projects p {
   margin: 0;
@@ -18,31 +15,19 @@
 .desktop-recent-projects__actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  justify-content: center;
 }
 @media (width <= 720px) {
   .desktop-recent-projects {
     padding: 24px 16px;
   }
 }
-.desktop-recent-projects__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
+.desktop-recent-projects .desktop-empty-state {
   min-height: calc(100dvh - 200px);
-  text-align: center;
 }
-.desktop-recent-projects__empty h2 {
-  margin: 0;
+.desktop-recent-projects .desktop-empty-state > h2 {
   font-size: var(--type-main-h-size);
   line-height: var(--type-main-h-line);
-}
-.desktop-recent-projects__empty p {
-  max-width: 560px;
-}
-.desktop-recent-projects__empty .desktop-recent-projects__actions {
-  flex-wrap: wrap;
-  justify-content: center;
 }

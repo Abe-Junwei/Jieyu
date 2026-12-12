@@ -1,3 +1,5 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
 import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, tf, type Locale } from '../i18n';
@@ -130,17 +132,17 @@ export function DesktopTranscriptionLayerHostsDialog(props: {
       footerClassName="desktop-tx-hosts__footer"
       footer={
         <>
-          <button type="button" className="btn btn-secondary" onClick={props.onClose}>
+          <PanelButton type="button" onClick={props.onClose}>
             {t(props.locale, 'app.desktopTranscription.cancel')}
-          </button>
-          <button
+          </PanelButton>
+          <PanelButton
             type="button"
-            className="btn btn-primary"
+            variant="primary"
             disabled={saveDisabled}
             onClick={() => props.onSave(input)}
           >
             {t(props.locale, 'app.desktopTranscription.layerHostsSave')}
-          </button>
+          </PanelButton>
         </>
       }
     >
@@ -189,8 +191,10 @@ export function DesktopTranscriptionLayerHostsDialog(props: {
           );
         })}
       </ul>
-      <label className="desktop-tx-hosts__type">
-        <span>{t(props.locale, 'app.desktopTranscription.layerHostsLinkType')}</span>
+      <FormField
+        className="desktop-tx-hosts__type"
+        label={t(props.locale, 'app.desktopTranscription.layerHostsLinkType')}
+      >
         <select
           value={linkType}
           onChange={(event) => {
@@ -204,7 +208,7 @@ export function DesktopTranscriptionLayerHostsDialog(props: {
             </option>
           ))}
         </select>
-      </label>
+      </FormField>
       {previewError.length > 0 ? (
         <p className="desktop-tx-hosts__reason" role="alert">
           {previewError}

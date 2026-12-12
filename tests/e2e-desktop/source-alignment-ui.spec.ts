@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -67,9 +68,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       let { session, id } = await open();
       await page.getByRole('button', { name: text.link }).click();
       const picker = page.getByRole('dialog');
+      await capturePanelThemes(picker, 'source-alignment-media');
       await picker.getByRole('radio', { name: /take.wav/ }).check();
       await picker.getByRole('button', { name: text.change }).click();
       await expect(page.getByTestId('source-alignment-bar')).toBeVisible();
+      await capturePanelThemes(page.getByTestId('source-alignment-bar'), 'source-alignment-bar');
+      const cancel = page.getByTestId('source-alignment-cancel');
+      await cancel.click();
+      const actions = page.getByRole('dialog').getByRole('button');
+      await expect(actions.first()).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(actions.last()).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(actions.first()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(cancel).toBeFocused();
       const pending = await desktopCall<SourceAlignment>(
         page,
         session,
@@ -112,10 +125,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('button', { name: /^(设置|Settings)$/ }).click();
       await page.getByRole('tab', { name: /^(备份|Backups)$/ }).click();
       await expect(page.getByRole('heading', { name: /每日备份|Daily backups/ })).toBeVisible();
-      await page.keyboard.press('Escape');
+      await capturePanelThemes(page.getByRole('dialog'), 'settings-backups');
+      const backupRestore = page.getByRole('button', { name: /^(Restore as a copy|恢复为副本)$/ }).first();
+      await backupRestore.click();
+      const restoreConfirm = page.getByRole('dialog', { name: /^(Restore this backup as a copy|将这份备份恢复为副本)$/ });
+      await expect(restoreConfirm).toBeVisible();
+      await capturePanelThemes(restoreConfirm, 'daily-backup-copy-confirm');
+      await restoreConfirm.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+      await expect(restoreConfirm).toHaveCount(0);
+      await expect(backupRestore).toBeFocused();
+      await page.getByRole('dialog').getByRole('button', { name: /^(Close|关闭)$/, exact: true }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await complete.click();
 
       const dialog = page.getByRole('dialog');
+      await capturePanelThemes(dialog, 'source-alignment-confirm');
       await expect(page.getByTestId('source-alignment-confirm-dialog')).toBeVisible();
       await expect(page.getByTestId('source-alignment-delete-count')).toBeVisible();
       await shot(page, 'confirm');
@@ -173,6 +197,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await shot(page, 'backup-failed-960-140');
       await setView(1440, 1);
       await shot(page, 'backup-failed');
+      await capturePanelThemes(dialog, 'source-alignment-backup-failed');
       await expect(page.getByTestId('source-alignment-backup-retry')).toBeVisible();
       await expect(page.getByTestId('source-alignment-confirm-close')).toBeVisible();
       await page.keyboard.press('Escape');

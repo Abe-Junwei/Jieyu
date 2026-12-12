@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
@@ -81,6 +82,7 @@ export function DesktopMediaPicker(props: {
       >
         {props.children ?? <p>{t(locale, 'app.material.availableHint')}</p>}
         <input
+          className="input"
           type="search"
           autoFocus
           aria-label={t(locale, 'app.assets.search')}
@@ -108,7 +110,7 @@ export function DesktopMediaPicker(props: {
               key={item.asset.id}
               data-selected={props.selectedId === item.asset.id}
             >
-              <label>
+              <label className="panel-radio">
                 <input
                   type="radio"
                   name="transcription-asset"
@@ -135,11 +137,16 @@ export function DesktopMediaPicker(props: {
         )}
         {model.catalog.isFetching && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
         {model.catalog.isError && (
-          <PanelButton onClick={() => void model.catalog.refetch()}>
-            {t(locale, 'app.dashboard.retry')}
-          </PanelButton>
+          <>
+            <PanelFeedback level="error" role="alert">
+              {t(locale, 'app.workspace.loadFailed')}
+            </PanelFeedback>
+            <PanelButton onClick={() => void model.catalog.refetch()}>
+              {t(locale, 'app.dashboard.retry')}
+            </PanelButton>
+          </>
         )}
-        {!model.catalog.isFetching && !items.length && (
+        {!model.catalog.isError && !model.catalog.isFetching && !items.length && (
           <p>{t(locale, 'app.material.noAvailable')}</p>
         )}
         {allowImport && (

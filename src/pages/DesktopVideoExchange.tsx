@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { useToast } from '../contexts/ToastContext';
 import { useId, useRef, useState } from 'react';
 import { IconTipButton } from '../components/ui/IconTip';
@@ -84,22 +85,22 @@ export function DesktopVideoExchange({
           closeLabel={t(locale, 'app.dashboard.close')}
           footer={
             <>
-              <button
+              <PanelButton
                 type="button"
-                className="btn btn-ghost"
+                variant="ghost"
                 disabled={busy}
                 onClick={() => setDialog(null)}
               >
                 {cancel}
-              </button>
-              <button
+              </PanelButton>
+              <PanelButton
                 type="button"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={busy}
                 onClick={() => void run(choice)}
               >
                 {t(locale, 'transcription.video.exchangeContinue')}
-              </button>
+              </PanelButton>
             </>
           }
         >
@@ -114,7 +115,7 @@ export function DesktopVideoExchange({
             </p>
           )}
           <div className="desktop-video-exchange-options" role="radiogroup" aria-label={title}>
-            <label>
+            <label className="panel-radio">
               <input
                 type="radio"
                 name={group}
@@ -125,7 +126,7 @@ export function DesktopVideoExchange({
               {t(locale, 'transcription.video.exchangeAnnotations')}
             </label>
             {dialog.media && (
-              <label>
+              <label className="panel-radio">
                 <input
                   type="radio"
                   name={group}

@@ -111,7 +111,7 @@ export function SidePaneSidebarActions({
           onClose={() => setLayerActionPanel(null)}
         >
           <select
-            className="layer-action-dialog-input"
+            className="select-caret layer-action-dialog-input"
             value={quickDeleteLayerId}
             onChange={(event) => setQuickDeleteLayerId(event.target.value)}
             aria-label={messages.deleteLayerModalAria}

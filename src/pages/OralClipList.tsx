@@ -66,7 +66,7 @@ export function OralClipList(props: {
                 onClick={() => setAt(null)}
               />
               <div
-                className="desktop-tx-menu desktop-tx-menu-fixed"
+                className="desktop-action-menu desktop-tx-menu desktop-tx-menu-fixed"
                 style={{ top: at.top, left: at.left }}
                 role="menu"
               >

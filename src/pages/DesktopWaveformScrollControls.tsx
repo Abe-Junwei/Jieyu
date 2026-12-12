@@ -126,7 +126,7 @@ export function DesktopWaveformScrollMenu({
           </summary>
         </IconTipTrigger>
         <div
-          className="desktop-wave-scroll__options"
+          className="desktop-action-menu desktop-wave-scroll__options"
           role="menu"
           aria-label={t(locale, 'app.waveformScroll.mode')}
         >

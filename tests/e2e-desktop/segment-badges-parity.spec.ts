@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -106,6 +107,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         textLayerId: layerId,
         action: 'add',
         content: { und: noteText },
+        category: 'comment',
       });
       await desktopCall(page, session, 'units.setCertainty', {
         unitIds: [id],
@@ -144,6 +146,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
       await (await openSegmentMenu(card, /^(Add note|添加备注)$/)).press('Enter');
       const notes = page.getByRole('dialog');
+      for (const meta of ['small', 'time']) {
+        const line = notes.locator('.desktop-tx-notes__copy ' + meta).first();
+        await expect(line).toHaveCSS('font-size', '12px');
+        await expect(line).toHaveCSS('line-height', '18px');
+      }
+      await expect(notes.locator('.desktop-tx-notes__copy p').first()).toHaveCSS('line-height', '24px');
+      await capturePanelThemes(notes, 'segment-notes');
+      const noteActions = notes.locator('.desktop-tx-notes__more').first();
+      await noteActions.click();
+      const noteMenu = notes.getByRole('menu');
+      const lastAction = noteMenu.getByRole('menuitem').last();
+      await lastAction.hover();
+      await expect(lastAction).toHaveCSS('outline-style', 'none');
+      await page.keyboard.press('End');
+      await expect(lastAction).toBeFocused();
+      await expect(lastAction).toHaveCSS('outline-offset', '-1.5px');
+      await capturePanelThemes(noteMenu, 'note-actions');
+      await page.keyboard.press('Escape');
+      await expect(noteActions).toBeFocused();
       await expect(notes.getByText(noteText, { exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(notes).toBeHidden();

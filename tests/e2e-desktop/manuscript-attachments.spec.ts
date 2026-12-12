@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -94,12 +95,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page
           .getByRole('button', { name: label('Add attachment…', '添加附件…'), exact: true })
           .click();
+        const picker = page.getByRole('dialog').filter({ has: page.locator('.desktop-media-options') });
+        await capturePanelThemes(picker, 'manuscript-attachment-picker');
+        const query = picker.getByRole('searchbox');
+        await query.fill('no-such-material-072');
+        await expect(picker.getByRole('status')).toHaveText(/No matching project materials|没有匹配的项目资料/);
+        await capturePanelThemes(picker, 'attachment-no-results');
+        await query.clear();
         await stubFolderDialog(app, originalPath);
         await page
           .getByRole('dialog')
           .getByRole('button', { name: label('Import asset', '导入资料'), exact: true })
           .click();
-        const form = page.getByRole('dialog');
+        const form = page.getByRole('dialog', {
+          name: label('Import project asset', '导入项目资料'), exact: true,
+        });
+        await expect(form.locator('#asset-displayName')).toHaveValue('Interview outline.txt');
+        await capturePanelThemes(form, 'attachment-details');
         await expect(
           form.getByRole('textbox', { name: label('Purpose note (optional)', '用途说明（可选）') }),
         ).toHaveCount(0);
@@ -157,7 +169,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page
           .getByRole('button', { name: label('View attachments', '查看附件'), exact: true })
           .click();
-        await expect(page.locator(`[id="manuscript-attachment-${assetId}"]`)).toBeFocused();
+        const linkedRow = page.locator(`[id="manuscript-attachment-${assetId}"]`);
+        await expect(linkedRow).toBeFocused();
+        await page.keyboard.press('Shift');
+        await capturePanelThemes(page.getByRole('dialog').filter({ has: linkedRow }), 'attachment-return', {
+          target: linkedRow, inset: false,
+        });
         await close();
         await page.getByRole('tab', { name: label('Transcripts', '转写稿'), exact: true }).click();
         await openAttachments();
@@ -245,6 +262,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
                   { scale, theme },
                 );
                 const dialog = page.getByRole('dialog');
+                await capturePanelThemes(dialog, 'manuscript-attachments');
                 await expect(dialog).toBeVisible();
                 expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
                 const add = dialog.getByRole('button', {

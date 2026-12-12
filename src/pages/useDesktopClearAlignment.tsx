@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { useToast } from '../contexts/ToastContext';
 import { useRef, useState } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
@@ -112,22 +113,17 @@ export function useDesktopClearAlignment(input: {
         onClose={cancel}
         footer={
           <>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={busy || unknown}
-              onClick={cancel}
-            >
+            <PanelButton type="button" disabled={busy || unknown} onClick={cancel}>
               {t(input.locale, 'app.desktopTranscription.cancel')}
-            </button>
-            <button
+            </PanelButton>
+            <PanelButton
               type="button"
-              className="btn btn-primary"
+              variant="primary"
               disabled={busy || !offer.preview.rows.length}
               onClick={() => void confirm()}
             >
               {t(input.locale, 'app.desktopTranscription.clearAlignment')}
-            </button>
+            </PanelButton>
           </>
         }
       >
@@ -146,14 +142,9 @@ export function useDesktopClearAlignment(input: {
     ) : unknown ? (
       <p role="alert">
         {error}
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={busy}
-          onClick={() => void confirm()}
-        >
+        <PanelButton type="button" disabled={busy} onClick={() => void confirm()}>
           {t(input.locale, 'app.desktopRead.leaveRetry')}
-        </button>
+        </PanelButton>
       </p>
     ) : error ? (
       <p role="alert">{error}</p>

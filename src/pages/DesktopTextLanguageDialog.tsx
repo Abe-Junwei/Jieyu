@@ -1,3 +1,4 @@
+import { FormField } from '../components/ui/FormField';
 import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -135,8 +136,10 @@ export function DesktopTextLanguageDialog(props: {
     >
       {props.review ? <p>{label('app.desktopTranscription.languageReviewHint')}</p> : null}
       <div className="desktop-tx-language-selection">
-        <label>
-          {label('app.desktopTranscription.languageSelection')}
+        <label className="dialog-field">
+          <span className="dialog-field-label">
+            {label('app.desktopTranscription.languageSelection')}
+          </span>
           {props.review ? (
             <textarea
               value={state.basis.baseBody}
@@ -153,8 +156,11 @@ export function DesktopTextLanguageDialog(props: {
               }}
             />
           ) : (
-            <input
+            <textarea
               autoFocus
+              className="desktop-tx-language-excerpt"
+              dir="auto"
+              rows={1}
               readOnly
               aria-label={label('app.desktopTranscription.languageSelection')}
               value={state.basis.baseBody.slice(selection.start, selection.end)}
@@ -189,10 +195,9 @@ export function DesktopTextLanguageDialog(props: {
           {name(language)} · {props.members.find((m) => m.id === language)?.orthography}
         </p>
       ) : (
-        <label className="desktop-tx-language-choice">
-          {choiceLabel}
+        <FormField className="desktop-tx-language-choice" label={choiceLabel}>
           <select
-            className="desktop-tx-layer-properties-select"
+            className="input select-caret desktop-tx-layer-properties-select"
             aria-label={choiceLabel}
             value={language}
             disabled={disabled}
@@ -207,7 +212,7 @@ export function DesktopTextLanguageDialog(props: {
               </option>
             ))}
           </select>
-        </label>
+        </FormField>
       )}
       {props.readOnly ? (
         <>

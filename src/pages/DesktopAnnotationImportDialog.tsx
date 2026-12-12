@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -144,6 +145,16 @@ export function DesktopAnnotationImportDialog(props: {
                 />
               ))}
             </>
+          )}
+          {state.validation > 0 && model.invalid && (
+            <PanelFeedback level="error" role="alert">
+              {t(locale, 'app.customFields.invalid')}
+            </PanelFeedback>
+          )}
+          {state.exchangeFailed && (
+            <PanelFeedback level="error" role="alert">
+              {t(locale, 'app.desktopRead.exchangeFailed')}
+            </PanelFeedback>
           )}
           {state.unknown && <p role="status">{t(locale, 'app.metadata.unknown')}</p>}
           {state.consumed && (

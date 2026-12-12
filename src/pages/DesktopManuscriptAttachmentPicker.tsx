@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { useState, type ReactNode } from 'react';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -44,6 +45,7 @@ export function DesktopManuscriptAttachmentPicker(props: {
         <strong>{props.title}</strong>
         <p className="creation-hint">{t(locale, 'app.attachments.allTypes')}</p>
         <input
+          className="input"
           type="search"
           autoFocus
           aria-label={t(locale, 'app.assets.search')}
@@ -67,7 +69,7 @@ export function DesktopManuscriptAttachmentPicker(props: {
                 key={item.asset.id}
                 data-selected={props.selected?.asset.id === item.asset.id}
               >
-                <label>
+                <label className="panel-radio">
                   <input
                     type="radio"
                     name="manuscript-attachment"
@@ -103,12 +105,19 @@ export function DesktopManuscriptAttachmentPicker(props: {
         )}
         {model.catalog.isFetching && <p role="status">{t(locale, 'app.workspace.loading')}</p>}
         {model.catalog.isError && (
-          <PanelButton onClick={() => void model.catalog.refetch()}>
-            {t(locale, 'app.dashboard.retry')}
-          </PanelButton>
+          <>
+            <PanelFeedback level="error" role="alert">
+              {t(locale, 'app.workspace.loadFailed')}
+            </PanelFeedback>
+            <PanelButton onClick={() => void model.catalog.refetch()}>
+              {t(locale, 'app.dashboard.retry')}
+            </PanelButton>
+          </>
         )}
-        {!model.catalog.isFetching && !model.items.length && (
-          <p>{t(locale, 'app.workspace.noResults')}</p>
+        {!model.catalog.isError && !model.catalog.isFetching && !model.items.length && (
+          <p role="status">
+            {t(locale, model.catalog.data?.length ? 'app.assets.noResults' : 'app.assets.empty')}
+          </p>
         )}
         <PanelButton
           disabled={props.disabled || model.choosing || !props.host.chooseProjectAsset}

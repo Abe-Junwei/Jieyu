@@ -1,3 +1,5 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
 import { DesktopTextLanguagePreview } from '../components/desktop/DesktopTextLanguagePreview';
 import type { SplitTextPreview, FormalCut } from '../app/desktopProjectReadPageAccess';
 import { SplitRecordFields } from './DesktopRecordTransformFields';
@@ -57,18 +59,12 @@ export function DesktopTranscriptionSplitDialog(props: {
       closeDisabled={props.disabled}
       footer={
         <>
-          <button
-            disabled={props.disabled}
-            autoFocus
-            type="button"
-            className="btn btn-secondary"
-            onClick={props.onCancel}
-          >
+          <PanelButton disabled={props.disabled} autoFocus type="button" onClick={props.onCancel}>
             {t(props.locale, 'app.desktopTranscription.cancel')}
-          </button>
-          <button
+          </PanelButton>
+          <PanelButton
             type="button"
-            className="btn btn-primary"
+            variant="primary"
             disabled={
               props.confirmDisabled ||
               invalid ||
@@ -100,7 +96,7 @@ export function DesktopTranscriptionSplitDialog(props: {
                 ? 'app.desktopTranscription.clearSplitAction'
                 : 'app.desktopTranscription.splitTitle',
             )}
-          </button>
+          </PanelButton>
         </>
       }
     >
@@ -146,18 +142,15 @@ export function DesktopTranscriptionSplitDialog(props: {
         {props.preview.layers.map((row) => (
           <section key={row.layerId}>
             <h3>{layerLabel(row.name, props.locale, row.layerId)}</h3>
-            <label>
-              {t(props.locale, 'app.desktopTranscription.officialText')}
+            <FormField label={t(props.locale, 'app.desktopTranscription.officialText')}>
               <input readOnly value={row.body} />
-            </label>
+            </FormField>
             {row.draft === null ? null : (
-              <label>
-                {t(props.locale, 'app.desktopTranscription.unsavedDraft')}
+              <FormField label={t(props.locale, 'app.desktopTranscription.unsavedDraft')}>
                 <input readOnly value={row.draft} />
-              </label>
+              </FormField>
             )}
-            <label>
-              {t(props.locale, 'app.desktopTranscription.splitPoint')}
+            <FormField label={t(props.locale, 'app.desktopTranscription.splitPoint')}>
               <input
                 type="number"
                 min={0}
@@ -168,7 +161,7 @@ export function DesktopTranscriptionSplitDialog(props: {
                   setCuts((current) => ({ ...current, [row.layerId]: event.target.value }))
                 }
               />
-            </label>
+            </FormField>
             {row.languageRanges?.length
               ? (
                   [
@@ -203,8 +196,7 @@ export function DesktopTranscriptionSplitDialog(props: {
         ))}
         {children.length ? (
           <section>
-            <label>
-              {t(props.locale, 'app.desktopTranscription.childSplitBoundary')}
+            <FormField label={t(props.locale, 'app.desktopTranscription.childSplitBoundary')}>
               <select
                 value={childBoundary}
                 onChange={(event) => setChildBoundary(event.target.value)}
@@ -218,7 +210,7 @@ export function DesktopTranscriptionSplitDialog(props: {
                   </option>
                 ))}
               </select>
-            </label>
+            </FormField>
             <ol>
               {children.map((child, i) => (
                 <li key={child.id}>
@@ -237,7 +229,11 @@ export function DesktopTranscriptionSplitDialog(props: {
           </section>
         ) : null}
       </fieldset>
-      {props.error ? <p role="alert">{props.error}</p> : null}
+      {props.error ? (
+        <p className="panel-feedback panel-feedback--error" role="alert">
+          {props.error}
+        </p>
+      ) : null}
       <p>
         {t(
           props.locale,

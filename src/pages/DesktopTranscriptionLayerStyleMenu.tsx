@@ -454,7 +454,7 @@ export function DesktopLayerHeaderMenu(props: {
   return createPortal(
     <div
       ref={panelRef}
-      className="desktop-tx-menu desktop-tx-layer-menu"
+      className="desktop-action-menu desktop-tx-menu desktop-tx-layer-menu"
       role="dialog"
       aria-label={t(props.locale, 'app.desktopTranscription.layerStyle')}
       style={{ left: place.x, top: place.y }}

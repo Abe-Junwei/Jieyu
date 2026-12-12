@@ -147,7 +147,7 @@ test('manual: visual transcription tutorial captures real menu split merge and r
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(/合并所选 3|Merge 3 selected/);
     await capture('transcription-merge-preview', dialog);
-    await dialog.locator('button.btn-primary').click();
+    await dialog.locator('button.panel-button--primary').click();
     await expect(dialog).toHaveCount(0);
     // desktop-selector-data: synthetic Chinese practice text, not an interface label.
     const merged = page.locator(`[data-layer-id="${layerId}"] .timeline-annotation`).filter({ hasText: '今天 天气很好。 一起散步。' }).first();

@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { nativeTextEdit } from '../desktop/nativeTextEdit';
 import { TimelineSegmentLanguageReviews } from '../components/TimelineSegmentLanguages';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -292,14 +293,14 @@ export function DesktopUntimedPendingGroups(props: {
                   />
                 )}
                 {selected && props.selectedIds.length === 1 && props.onAssign ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary desktop-tx-assign-time"
+                  <PanelButton
+                    variant="primary"
+                    className="desktop-tx-assign-time"
                     disabled={props.disabled === true}
                     onClick={() => props.onAssign?.(unit.id)}
                   >
                     {t(props.locale, 'app.desktopTranscription.assignTime')}
-                  </button>
+                  </PanelButton>
                 ) : (
                   <span className="desktop-tx-alignment-state">
                     {t(props.locale, 'app.desktopTranscription.pendingAlignment')}

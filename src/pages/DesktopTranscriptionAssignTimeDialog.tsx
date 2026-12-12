@@ -1,5 +1,6 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useToast } from '../contexts/ToastContext';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, type Locale } from '../i18n';
 import { createPortal } from 'react-dom';
@@ -42,7 +43,6 @@ export function DesktopTranscriptionAssignTimeDialog(props: {
   onCancel: () => void;
   onSave: (startMs: number, endMs: number) => Promise<void>;
 }) {
-  const toast = useToast();
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [error, setError] = useState('');
@@ -57,8 +57,7 @@ export function DesktopTranscriptionAssignTimeDialog(props: {
   async function save() {
     const parsed = parseAssignTime(start, end);
     if (parsed === null) {
-      setError('');
-      toast.showToast(t(props.locale, 'app.desktopTranscription.assignTimeInvalid'), 'info');
+      setError(t(props.locale, 'app.desktopTranscription.assignTimeInvalid'));
       return;
     }
     setSaving(true);
@@ -76,53 +75,41 @@ export function DesktopTranscriptionAssignTimeDialog(props: {
               '',
             ),
       );
-      if (failure instanceof Error && failure.message === 'edit outcome is unknown')
-        setError(message);
-      else toast.showToast(message, 'error');
+      setError(message);
     } finally {
       setSaving(false);
     }
   }
   const footer = (
     <>
-      <button
-        type="button"
-        className="btn btn-secondary"
-        disabled={saving || props.frozen}
-        onClick={props.onCancel}
-      >
+      <PanelButton type="button" disabled={saving || props.frozen} onClick={props.onCancel}>
         {t(props.locale, 'app.desktopTranscription.cancel')}
-      </button>
-      <button
-        type="button"
-        className="btn btn-primary"
-        disabled={saving}
-        onClick={() => void save()}
-      >
+      </PanelButton>
+      <PanelButton type="button" variant="primary" disabled={saving} onClick={() => void save()}>
         {t(props.locale, 'app.desktopTranscription.assignTimeSave')}
-      </button>
+      </PanelButton>
     </>
   );
   const fields = (
     <>
-      <label>
-        {t(props.locale, 'app.desktopTranscription.assignTimeStart')}
+      <FormField label={t(props.locale, 'app.desktopTranscription.assignTimeStart')}>
         <input
+          className="input"
           disabled={saving || props.frozen}
           value={start}
           inputMode="decimal"
           onChange={(event) => setStart(event.target.value)}
         />
-      </label>
-      <label>
-        {t(props.locale, 'app.desktopTranscription.assignTimeEnd')}
+      </FormField>
+      <FormField label={t(props.locale, 'app.desktopTranscription.assignTimeEnd')}>
         <input
+          className="input"
           disabled={saving || props.frozen}
           value={end}
           inputMode="decimal"
           onChange={(event) => setEnd(event.target.value)}
         />
-      </label>
+      </FormField>
     </>
   );
   if (props.inline)
@@ -133,7 +120,11 @@ export function DesktopTranscriptionAssignTimeDialog(props: {
           {footer}
           <span>{t(props.locale, 'app.desktopTranscription.assignPreview')}</span>
         </div>
-        {error ? <p role="alert">{error}</p> : null}
+        {error ? (
+          <p className="dialog-field-error" role="alert">
+            {error}
+          </p>
+        ) : null}
       </InlineAlignmentPanel>
     );
   return (
@@ -151,7 +142,11 @@ export function DesktopTranscriptionAssignTimeDialog(props: {
       footer={footer}
     >
       {fields}
-      {error ? <p role="alert">{error}</p> : null}
+      {error ? (
+        <p className="dialog-field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </ModalPanel>
   );
 }

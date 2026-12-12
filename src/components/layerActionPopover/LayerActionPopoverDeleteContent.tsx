@@ -47,7 +47,7 @@ export const LayerActionPopoverDeleteContent = memo(function LayerActionPopoverD
           <FormField htmlFor={deleteLayerFieldId} label={actionMessages.deleteLayer}>
             <select
               id={deleteLayerFieldId}
-              className="input panel-input layer-action-dialog-input"
+              className="input panel-input select-caret layer-action-dialog-input"
               value={deleteLayerId}
               onChange={(e) => setDeleteLayerId(e.target.value)}
             >

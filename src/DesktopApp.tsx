@@ -252,6 +252,7 @@ export function DesktopApp() {
                   />
                 )}
                 <main
+                  tabIndex={-1}
                   className={`app-main ${pane.isTranscriptionRoute ? 'app-main-transcription' : ''}`}
                   {...{ [HELP_HOST_ATTRIBUTE]: '' }}
                   inert={help.active}
@@ -261,18 +262,17 @@ export function DesktopApp() {
                     <AssetPanelProvider value={assetPanelCtx}>
                       <Suspense fallback={<div className="app-route-loading" aria-busy="true" />}>
                         <DesktopRailSubnavSlotContext.Provider value={railSubnavSlot}>
-                        <Routes location={pane.location}>
-                          <Route
-                            path="/"
-                            element={<DesktopRoute folder desktop={() => <DesktopHomePage />} />}
-                          />
-                          <Route
-                            path="/desktop-project"
-                            element={
-                              <DesktopRoute
-                                folder
-                                desktop={() =>
-                                  (
+                          <Routes location={pane.location}>
+                            <Route
+                              path="/"
+                              element={<DesktopRoute folder desktop={() => <DesktopHomePage />} />}
+                            />
+                            <Route
+                              path="/desktop-project"
+                              element={
+                                <DesktopRoute
+                                  folder
+                                  desktop={() => (
                                     <Navigate
                                       to={{
                                         pathname: '/',
@@ -281,96 +281,95 @@ export function DesktopApp() {
                                       }}
                                       replace
                                     />
-                                  )
-                                }
-                              />
-                            }
-                          />
-                          <Route
-                            path="/transcription"
-                            element={
-                              <DesktopRoute
-                                desktop={() =>
-                                  featureFlags.desktopTranscriptionWorkspaceEnabled ? (
-                                    <DesktopTranscriptionWorkspacePage />
-                                  ) : (
-                                    <DesktopUnavailable />
-                                  )
-                                }
-                              />
-                            }
-                          />
-                          <Route
-                            path="/assets/language-metadata"
-                            element={
-                              <DesktopRoute
-                                desktop={(host) => (
-                                  <DesktopCatalogPage host={host} section="language" />
-                                )}
-                              />
-                            }
-                          />
-                          <Route
-                            path="/assets/structural-profiles"
-                            element={
-                              <DesktopRoute
-                                desktop={(host) => (
-                                  <DesktopCatalogPage host={host} section="structure" />
-                                )}
-                              />
-                            }
-                          />
-                          <Route
-                            path="/assets/orthographies"
-                            element={
-                              <DesktopRoute
-                                desktop={(host) => (
-                                  <DesktopCatalogPage host={host} section="orthography" />
-                                )}
-                              />
-                            }
-                          />
-                          <Route
-                            path="/assets/orthography-bridges"
-                            element={
-                              <DesktopRoute
-                                desktop={(host) => (
-                                  <DesktopCatalogPage host={host} section="bridge" />
-                                )}
-                              />
-                            }
-                          />
-                          <Route
-                            path="/annotation"
-                            element={
-                              <DesktopRoute
-                                desktop={(host) => <DesktopAnnotationPage host={host} />}
-                              />
-                            }
-                          />
-                          <Route
-                            path="/analysis"
-                            element={
-                              <DesktopRoute
-                                desktop={(host) => <DesktopAnalysisPage host={host} />}
-                              />
-                            }
-                          />
-                          <Route path="/writing" element={<Navigate to="/corpus" replace />} />
-                          <Route
-                            path="/corpus"
-                            element={<DesktopRoute desktop={() => <DesktopCorpusPage />} />}
-                          />
-                          <Route
-                            path="/lexicon"
-                            element={
-                              <DesktopRoute
-                                desktop={(host) => <DesktopLexiconPage host={host} />}
-                              />
-                            }
-                          />
-                          <Route path="*" element={<DesktopNotFound locale={prefs.locale} />} />
-                        </Routes>
+                                  )}
+                                />
+                              }
+                            />
+                            <Route
+                              path="/transcription"
+                              element={
+                                <DesktopRoute
+                                  desktop={() =>
+                                    featureFlags.desktopTranscriptionWorkspaceEnabled ? (
+                                      <DesktopTranscriptionWorkspacePage />
+                                    ) : (
+                                      <DesktopUnavailable />
+                                    )
+                                  }
+                                />
+                              }
+                            />
+                            <Route
+                              path="/assets/language-metadata"
+                              element={
+                                <DesktopRoute
+                                  desktop={(host) => (
+                                    <DesktopCatalogPage host={host} section="language" />
+                                  )}
+                                />
+                              }
+                            />
+                            <Route
+                              path="/assets/structural-profiles"
+                              element={
+                                <DesktopRoute
+                                  desktop={(host) => (
+                                    <DesktopCatalogPage host={host} section="structure" />
+                                  )}
+                                />
+                              }
+                            />
+                            <Route
+                              path="/assets/orthographies"
+                              element={
+                                <DesktopRoute
+                                  desktop={(host) => (
+                                    <DesktopCatalogPage host={host} section="orthography" />
+                                  )}
+                                />
+                              }
+                            />
+                            <Route
+                              path="/assets/orthography-bridges"
+                              element={
+                                <DesktopRoute
+                                  desktop={(host) => (
+                                    <DesktopCatalogPage host={host} section="bridge" />
+                                  )}
+                                />
+                              }
+                            />
+                            <Route
+                              path="/annotation"
+                              element={
+                                <DesktopRoute
+                                  desktop={(host) => <DesktopAnnotationPage host={host} />}
+                                />
+                              }
+                            />
+                            <Route
+                              path="/analysis"
+                              element={
+                                <DesktopRoute
+                                  desktop={(host) => <DesktopAnalysisPage host={host} />}
+                                />
+                              }
+                            />
+                            <Route path="/writing" element={<Navigate to="/corpus" replace />} />
+                            <Route
+                              path="/corpus"
+                              element={<DesktopRoute desktop={() => <DesktopCorpusPage />} />}
+                            />
+                            <Route
+                              path="/lexicon"
+                              element={
+                                <DesktopRoute
+                                  desktop={(host) => <DesktopLexiconPage host={host} />}
+                                />
+                              }
+                            />
+                            <Route path="*" element={<DesktopNotFound locale={prefs.locale} />} />
+                          </Routes>
                         </DesktopRailSubnavSlotContext.Provider>
                       </Suspense>
                     </AssetPanelProvider>
