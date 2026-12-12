@@ -252,7 +252,7 @@ type AutoSegmentInput = Pick<
   read: Omit<
     Parameters<typeof useDesktopTranscriptionAutoSegmentController>[0],
     'playbackDuration' | 'ready' | 'desktopCall'
-  >;
+  > & { historyManuscriptId?: string | undefined };
 };
 
 function DesktopAutoSegmentButton({
@@ -325,13 +325,14 @@ export function DesktopPlaybackControls({
 }) {
   const { desktopCall } = host;
   const manuscriptId = read.model?.manuscriptId;
+  const historyId = manuscriptId ?? read.historyManuscriptId;
   const historyEntry =
-    featureFlags.desktopOperationHistoryV1Enabled && read.sessionId && manuscriptId ? (
+    featureFlags.desktopOperationHistoryV1Enabled && read.sessionId && historyId ? (
       <DesktopHistoryEntry
         key={read.sessionId}
         host={host}
         sessionId={read.sessionId}
-        scopeId={`manuscript/${manuscriptId}`}
+        scopeId={`manuscript/${historyId}`}
         prepare={(show) =>
           prepareHistory(() => {
             if (playback.isPlaying) playback.togglePlayback();

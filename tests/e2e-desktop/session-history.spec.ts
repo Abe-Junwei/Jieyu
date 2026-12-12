@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -190,7 +191,13 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
   const folder = join(root, 'project');
   cpSync(seed, folder, { recursive: true });
   rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
-  const app = await launch('jump-history');
+  const mediaHash = () =>
+    createHash('sha256')
+      .update(readFileSync(join(folder, 'clip.wav')))
+      .digest('hex');
+  const originalHash = mediaHash();
+  const profile = join(root, 'profile');
+  let app = await launch('jump-history', profile);
   try {
     const page = await app.firstWindow();
     await stubFolderDialog(app, folder);
@@ -200,6 +207,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       .click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const entry = page.getByRole('button', { name: /^Operation history/ });
+    page.setDefaultTimeout(6000);
     const panel = page.getByRole('dialog', { name: 'Operation history' });
     const enabled = ['true', '1'].includes(
       process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '',
@@ -235,13 +243,56 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       ).toBe(false);
     }
     const sessionId = await restoreStartupSession(page);
+    if (enabled) {
+      await page.getByRole('button', { name: 'New transcript', exact: true }).click();
+      const form = page.getByRole('dialog', { name: 'New transcript', exact: true });
+      await form.getByLabel('Transcript name (required)', { exact: true }).fill('Field notes');
+      await form.getByRole('radio', { name: 'No recording', exact: true }).check();
+      await form.getByRole('button', { name: 'Create transcript', exact: true }).click();
+      await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+      await entry.click();
+      await panel.getByRole('button', { name: /Start of available history/ }).click();
+      const created = panel.getByRole('button', { name: /Create manuscript.*Can redo/ });
+      await expect(created).toBeVisible({ timeout: 5000 });
+      const titles = async () =>
+        (
+          await desktopCall<{ title: Record<string, string> }[]>(
+            page,
+            sessionId,
+            'manuscripts.list',
+            {},
+          )
+        ).map((m) => m.title.und);
+      expect(await titles()).not.toContain('Field notes');
+      await created.click();
+      await expect(panel.locator('[aria-current="step"]')).toContainText('Create manuscript', {
+        timeout: 5000,
+      });
+      expect(await titles()).toContain('Field notes');
+      await panel.getByRole('button', { name: /Edit layers.*Can redo/ }).click();
+      await expect(panel.locator('[aria-current="step"]')).toContainText('Edit layers', {
+        timeout: 5000,
+      });
+      await page.keyboard.press('Escape');
+      await expect(
+        page.getByRole('button', { name: 'Add first paragraph', exact: true }),
+      ).toBeVisible({ timeout: 5000 });
+      await page.getByRole('link', { name: 'Home', exact: true }).click();
+    }
     const call = <T = unknown>(method: string, args: unknown) =>
       desktopCall<T>(page, sessionId, method, args);
     const manuscripts = await call<{ id: string; title: Record<string, string> }[]>(
       'manuscripts.list',
       {},
     );
-    const scopeId = 'manuscript/' + manuscripts.find((m) => m.title.und === 'Clip')!.id;
+    const clipId = manuscripts.find((m) => m.title.und === 'Clip')!.id;
+    const scopeId = 'manuscript/' + clipId;
+    const manuscriptId = enabled
+      ? manuscripts.find((m) => m.title.und === 'Field notes')!.id
+      : clipId;
+    const layers = await call<unknown[]>('layers.list', { manuscriptId });
+    expect(layers.length).toBeGreaterThan(0);
+    const languages = await call('catalog.listLanguages', {});
     const { layerId } = await clipLayer(page, sessionId);
     const units = await call<{ id: string; skipProcessing: boolean }[]>('units.list', { layerId });
     const selected = units.slice(0, 2);
@@ -261,10 +312,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
         operationId: 'skip-' + id,
       });
     const read = () =>
-      call<{ epoch: number; revisions: Record<string, number>; current: string }>(
-        'history.readSummary',
-        { scopeId },
-      );
+      call<ReturnType<typeof readHistorySummary>>('history.readSummary', { scopeId });
     const before = await read();
     const { id: conversationId } = await call<{ id: string }>('conversations.create', {
       title: 'Test',
@@ -364,7 +412,64 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await expect(
         page.locator('.timeline-annotation').filter({ hasText: 'Later' }).first(),
       ).toBeVisible({ timeout: 5000 });
+      const card = page.locator(`.timeline-annotation[data-unit-id="${selected[0]!.id}"]`).first();
+      await card.click();
+      const editor = card.locator('textarea,input.timeline-annotation-input').first();
+      if (!(await editor.isVisible())) await card.getByText('Later', { exact: true }).click();
+      await editor.fill('After redo');
+      await editor.press('Enter');
+      await expect
+        .poll(() => call('units.get', { id: selected[0]!.id }), { timeout: 5000 })
+        .toMatchObject({ text: 'After redo' });
+
+      // An odd number of toggles makes the two ends distinguishable on readback.
+      const unitId = selected[1]!.id;
+      const previousRows = (await read()).rows.length;
+      for (let i = 0; i < 101; i++) {
+        await call('units.setSkipProcessing', {
+          unitId,
+          skip: i % 2 === 0 ? !original[1] : original[1],
+          operationId: 'toggle-' + i,
+        });
+      }
+      await entry.click();
+      await expect(panel.locator('.desktop-history-row')).toHaveCount(previousRows + 101 + 1);
+      await expect(current).toBeInViewport();
+      await current.press('Home');
+      const start = panel.getByRole('button', { name: /Start of available history/ });
+      await expect(start).toBeFocused();
+      await expect(start).toBeInViewport();
+      await page.keyboard.press('End');
+      await expect(current).toBeFocused();
+      await expect(current).toBeInViewport();
+      expect((await flags())[1]).toBe(!original[1]);
+      await panel
+        .getByRole('button', { name: /Edit text/ })
+        .last()
+        .click();
+      await expect(current).toContainText('Edit text');
+      expect(await flags()).toEqual(original);
+      await page.keyboard.press('Escape');
     }
+    await app.close();
+    app = await launch('jump-history-reopen', profile);
+    const reopened = await app.firstWindow();
+    const next = await restoreStartupSession(reopened);
+    const readBack = (method: string, args: unknown) => desktopCall(reopened, next, method, args);
+    expect(await readBack('layers.list', { manuscriptId })).toEqual(layers);
+    expect(await readBack('catalog.listLanguages', {})).toEqual(languages);
+    expect(await readBack('units.get', { id: selected[0]!.id })).toMatchObject({
+      text: enabled ? 'After redo' : 'Later',
+    });
+    expect(await readBack('assets.get', { assetId: clip.id })).toMatchObject({
+      asset: { display_name: 'Shared clip' },
+    });
+    for (const id of [scopeId, projectScope])
+      expect(await readBack('history.readSummary', { scopeId: id })).toMatchObject({
+        rows: [],
+        current: null,
+      });
+    expect(mediaHash()).toBe(originalHash);
   } finally {
     await app.close().catch(() => {});
     rmSync(root, { recursive: true, force: true });

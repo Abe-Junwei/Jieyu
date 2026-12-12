@@ -306,9 +306,39 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.setViewportSize({ width: 1440, height: 900 });
         // Applying or replaying alignment updates row timestamps even at zero offset.
         const comparable = (units: Unit[]) => units.map((unit) => ({ ...unit, updatedAt: null }));
+        const viaHistory =
+          readback === 'redo' &&
+          ['true', '1'].includes(process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '');
+        const panel = () => page.getByRole('dialog', { name: /^(Operation history|操作历史)$/ });
+        const jumpAlignment = async (action: string) => {
+          await page
+            .getByRole('button', { name: /^(Operation history|操作历史)/ })
+            .click({ timeout: 5000 });
+          const row = panel().locator('[aria-current="step"]');
+          if (action === 'undo')
+            await expect(row).toContainText(/Complete source alignment|完成来源对齐/, {
+              timeout: 5000,
+            });
+          await row.press(action === 'undo' ? 'ArrowUp' : 'ArrowDown');
+          await page.keyboard.press('Enter');
+        };
+        if (viaHistory) {
+          await jumpAlignment('undo');
+          await expect(panel().getByRole('button', { name: /^(Reload|重新读取)$/ })).toBeVisible({
+            timeout: 5000,
+          });
+          expect(await source()).toBe(version.asset.id);
+          await page.keyboard.press('Escape');
+        }
         // Repair the historical target before asking undo to make it playable again.
         await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
         await page.getByRole('tab', { name: /^(Project materials|项目资料)$/ }).click();
+        const waveformErrors: string[] = [];
+        if (viaHistory)
+          page.on('console', (message) => {
+            if (message.text().includes('WaveSurfer load rejected'))
+              waveformErrors.push(message.text());
+          });
         const historical = await beginReconnect(backup);
         await historical.getByRole('button', { name: reconnectName }).click();
         await expect(historical).toHaveCount(0);
@@ -321,9 +351,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           : readback === 'undo'
             ? ['undo']
             : ['undo', 'redo']) {
-          await page.keyboard.press(
-            `${process.platform === 'darwin' ? 'Meta' : 'Control'}+${action === 'redo' ? 'Shift+' : ''}z`,
-          );
+          if (viaHistory) {
+            await jumpAlignment(action);
+            await expect(page.locator('.desktop-tx-source-name')).toHaveText(
+              action === 'undo' ? 'clip.wav' : 'Noise-reduced version',
+              { timeout: 6000 },
+            );
+            await expect(panel().getByRole('combobox')).toBeEnabled({ timeout: 6000 });
+            await page.keyboard.press('Escape');
+            await expect(page.locator('.desktop-tx-play')).toBeEnabled({ timeout: 6000 });
+            expect(waveformErrors).toEqual([]);
+          } else
+            await page.keyboard.press(
+              `${process.platform === 'darwin' ? 'Meta' : 'Control'}+${action === 'redo' ? 'Shift+' : ''}z`,
+            );
           const expected = action === 'undo' ? original.id : version.asset.id;
           await expect.poll(source).toBe(expected);
           expect(comparable(await desktopCall<Unit[]>(page, session, 'units.list', {
@@ -334,6 +375,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await reopen();
         const finalAssetId = readback === 'undo' ? original.id : version.asset.id;
         expect(await source()).toBe(finalAssetId);
+        expect(readFileSync(managed)).toEqual(bytes);
         expect(comparable(await desktopCall<Unit[]>(page, session, 'units.list', {
           layerId: layer.id,
         }))).toEqual(comparable(before));
