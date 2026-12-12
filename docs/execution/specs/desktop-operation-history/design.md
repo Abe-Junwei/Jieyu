@@ -22,12 +22,41 @@ source_of_truth: desktop-operation-history-spec
 - `historyCommands.ts` 的 `history.state/undo/redo` 可读一个范围、校验各参与栈顶、移动一步并重定向基准。单步结果包含历史列表，若逐步复用完整命令，回执和列表开销随路径增长。
 - 首页 `useDesktopDashboardController.ts` 按焦点选择范围，分别读取参与历史。转写 `DesktopTranscriptionLane.tsx` 先离开编辑、清当前编辑槽，再由 `desktopTranscriptionEdgeActions.ts` 经 `units.undo/redo` 操作。待对齐栏与视频快捷撤销也消费既有接口，保持返回形状。
 - `desktopCall.ts` 对同步命令已包 `withHistoryTransaction`。主进程 `callDesktopSessionWithVerifiedFiles` 目前按单步取换源目标。附件清扫读取已提交历史。待对齐的 `sourceAlignment` 只能取消，已完成的组合步骤可以撤销。
-- `operationContract.ts` 中 `notes.editUnits` 有历史，通用 `notes.create/update/delete` 为 clear，`historyInvalidation.ts` 对这三项返回 null，普通路径会清本会话所有栈。沿[备注方案](../../plans/desktop-note-history-adaptation-2026-12-11.md)单独决策，改成 keep 前须有完整可逆步骤。
-- 路线图仍列 D08/D09 验证收口中。1d-4 已合入，开工以实际退出证据为准。D11 的观察者、跨窗口通知与写权限由[查询协调](../desktop-query-execution/requirements.md)承接。
+
+### 1.2 P0 清栈操作逐项策略
+
+主线 `desktopOperations` 运行时共 69 项 clear。56 项固定返回 null，另有 `manuscripts.retime` 用 manuscriptId 但失效函数读 id，正常入参也落到全会话。exchange.importFile 按有无 configuration 返回空范围或 null。其余 11 项返回空范围或按关联稿件定位。下表是拟实施策略，逐项处理及事务验收见[任务 P0](./tasks.md#p0-进入条件与既有缺口)。
+同步路径在 `withHistoryTransaction` 内修改候选，保留提交后发布。外部清理路径的 `finish` 会把 Promise 正常返回当作成功，即使结果是 failed、unknown 或 cleanup_unknown。应按实际结果及依赖处理，避免无条件清栈。
+**保留**表示对当前项目与稿件历史无直接改动，仍验领域后改及引用保护。**局部中断**仅截断实际受影响的范围，显示原因。**记步**复用已有回放或由所属域补齐前后态、回执和后改保护，补齐前按指定范围中断。单独的词条、分析版本及 AI 批量撤销沿原排期。
+
+| 操作 | P0 处理及范围 |
+| --- | --- |
+| `media.create`、`manuscripts.create`、`exchange.importFile` | 保留已有范围。新建／导入只增加对象，导入缺配置失败也须保留历史。 |
+| `media.showReminder`、`manuscripts.showReminder` | 保留。只记录提醒，验证后续回放不覆盖保留期限。 |
+| `media.delete`、`media.restoreRegistered`、`media.reregister` | 局部中断。按媒体身份及变更前后引用定位受影响稿件和资料，重登记兼查路径。 |
+| `media.finishCleanup`、`attachments.finishCleanup` | 保留。历史持有时拦截清理，确认清除的文件应已无可回放依赖。异步返回状态逐项验。 |
+| `manuscripts.delete`、`manuscripts.restore` | 目标稿局部中断，保留已删除中心恢复路径。与资料软删、撤销配置创建分别验。 |
+| `manuscripts.retime` | 记步。沿用已有 retime 帧，按 manuscriptId 核前后时间基准；连续回放未通过前只中断目标稿。 |
+| `manuscripts.purge` | 局部中断。移除被清稿件及其依赖，保留其他稿件独立操作。 |
+| `catalog.ensureProjectDefinition`、`orthographies.create`、`bridges.create` | 保留。新增定义与重复确保不改旧绑定。 |
+| `catalog.updateLanguage`、`orthographies.update`、`bridges.update` | 局部中断。只处理引用变更定义且旧帧已无法安全回放的项目／稿件。 |
+| `lexicon.saveEntry`、`lexicon.removeSense`、`notes.saveLexeme` | 词条域处理。独立词条修改保留项目／稿件栈，实改稿件引用时仅中断引用所属稿。 |
+| `lexicon.linkSense`、`lexicon.replaceTokenLink`、`lexicon.clearTokenLink`、`lexicon.createLinkedEntry` | 局部中断。按关联目标定位稿件，纯词条内关联保留稿件栈。新增词条并绑定须核两端。 |
+| `notes.create`、`notes.update`、`notes.delete` | 记步。按[备注方案](../../plans/desktop-note-history-adaptation-2026-12-11.md)定位真实宿主，修改／删除前读取目标。先落项目或所属稿件局部中断。 |
+| `modelRuns.start`、`modelRuns.finish`、`modelRuns.preview`、`modelRuns.abandon`、`modelRuns.interrupt`、`modelRuns.stopManuscript`、`modelRuns.stopRecording` | 保留。任务及候选变动单独检查生命周期和候选引用。 |
+| `modelRuns.accept` | 局部中断。由 runId 解析实际写入层及稿件，核实采纳写入后生效。 |
+| `customFields.createDefinition`、`customFields.addOption`、`customFields.updateOptionLabel`、`customFields.importDefinition` | 保留。新增或展示变更须验旧值仍合法，导入涉及已有值迁移时按迁移处理。 |
+| `customFields.updateDefinition`、`customFields.migrateDefinition`、`customFields.purgeDefinition` | 局部中断。取变更前后受影响的宿主及历史引用，验证约束与旧值。 |
+| `customFields.setUnitValue`、`customFields.removeUnitValue`、`customFields.setValue`、`customFields.removeValue` | 局部中断。按 unitId 或 targetType／targetId 定位实际宿主，词条等独立宿主保留稿件栈。 |
+| `sources.create`、`sources.patch`、`bibliography.patch`、`conversations.create`、`conversations.patch`、`messages.append`、`messages.update`、`messages.clear` | 保留。只改变来源、文献、对话或消息自身。重点回归发送消息和清空对话。 |
+| `sources.redeliver`、`bibliography.redeliver`、`conversations.redeliver` | 保留。恢复投递不能再次截断历史。 |
+| `analysis.submit` | 保留。仅存候选，验证后续回放的引用保护。 |
+| `analysis.apply`、`analysis.segmentWords`、`analysis.segmentMorphemes`、`analysis.import`、`analysis.split`、`analysis.merge` | 局部中断。由 unitId 定位稿件，仅正式分析图或投影实际改变时生效，保留其他稿件。 |
+| `analysis.accept`、`analysis.restore` | 局部中断。由 candidateId 反查语段和稿件，核实正式分析落库。 |
 
 ## 2. 写者摘要与目标
 
-1. **读取**。新增 `history.readSummary(scopeId)`，一次同步读取同一会话的已提交历史。返回项目 ID、会话 ID、会话代次、范围、相关栈修订表、当前步骤及轻量行。范围选择覆盖项目、可用稿件及仍有可恢复步骤的软删稿件。只投影动作类型、对象标识／简名、共享范围及可判定的阻断原因，正文快照、文件路径与操作载荷留在主进程。
+1. **读取**。新增 `history.readSummary(scopeId)`，一次同步读取同一会话的已提交历史。返回项目 ID、会话 ID、会话代次、范围、相关栈修订表、当前步骤及轻量行。范围选择覆盖项目、可用稿件及仍有可恢复步骤的软删稿件。只投影动作类型、对象标识／简名、共享范围、历史中断原因及可判定的阻断原因，正文快照、文件路径与操作载荷留在主进程。
 2. **版本**。项目栈与稿件栈各有独立修订，摘要携带本范围及行所涉及的所有范围修订。概览的 revision 是内容摘要，仅作展示比对。写入只传本范围和实际路径涉及的范围修订，主进程重算集合并严格比对，拒绝缺项、多项、旧会话与旧修订。读取时不创建空栈。
 3. **目标**。顺序为起点、undo 正序、redo 倒序。当前位置是 undo 栈顶或起点。目标用 `initial` 或 `after(frameId)`。只在主进程按稳定身份找位置，向后撤销到目标上方为止，向前重做到包含目标。当前行无操作，找不到的目标要求刷新，绝不自动改选同一行号。
 4. **路径**。新增 `history.jump`，沿用会话参数，提交代次、scopeId、目标、revisions 与 operationId。客户端只从行推导影响范围、步数和确认文案。主进程从选中范围单向取路径，每步在所有参与范围须为同方向栈顶。若乙稿另有后改，指出共享帧和乙稿，不追加乙稿的独立步骤。
@@ -40,7 +69,8 @@ source_of_truth: desktop-operation-history-spec
 4. 从 `replaySessionHistory` 提取单步执行部分，单步和跳回复用。每步核范围及当前领域前后态，调用 `applyUndo/applyRedo`，再 `moveHistoryFrame` 和重定向元数据、资料、稿件代际。重做可换 edit，保留 frameId。每步只执行一次，所有受影响栈同步移动。待对齐守卫逐步生效，遵循 [ADR-0173](../../../adr/0173-workspace-source-alignment-state.md)。
 5. 任一拒绝抛出到外层，候选、代际与待清扫标志一并丢弃。事务回滚后在 IPC 边界把已知业务阻断转换为可传输的原因、frameId 和 scopeId，保留未知异常的查证路径。禁止在事务内捕获后返回成功或靠解析本地化报错定位。
 6. 成功只写一条 historyJump 回执，保存目标、移动数与结果修订。外层提交后发布候选，再按现有顺序清扫。若提交后进程崩溃，重开读数据库结果，会话栈可丢失。禁止从回执重建会话历史。
-7. 放弃使用独立 `history.drop`，带方向、帧 ID、代次和精确修订，所有相关栈顶一致才移除共享帧，重算持有。只改变会话历史，丢回复重读核实。中间步受阻只能先处理后改或分段跳到阻断前。旧转写放弃入口同步校验所提示的那一帧，防止陈旧提示误删新栈顶。
+7. 显式放弃走独立 `history.drop`，带方向、帧 ID、代次和精确修订，所有相关栈顶一致才移除共享帧，重算持有。只改变会话历史，丢回复重读核实。旧转写放弃入口同步校验所提示的那一帧，防止陈旧提示误删新栈顶。
+8. 业务阻断时主进程返回首个阻断帧和可走步数。撤销受阻时安全目标为该帧执行后，重做受阻时为其前一个状态。以上均按原请求范围计算。原请求完全回滚，用户点击「跳到阻断前」后才以新 operationId 和原修订子集发起独立 jump，重验整条短路径。零步只提供查看相关历史，过期先刷新，技术故障及结果未知只走原请求恢复。
 
 ## 4. 界面、写后刷新与落位
 
@@ -50,7 +80,8 @@ source_of_truth: desktop-operation-history-spec
 | actions | `src/db/desktop/{operationContract,desktopCall,editReceipts,client}.ts` | 严格入参、检查种类双向映射、校验全路径文件、一次回执及查证 |
 | routing | `electron/{main,preload}.ts`、`src/desktop/projectReadHost.ts`、`src/DesktopApp.tsx` | 原生编辑菜单发送打开意图到当前窗口，限定有效项目和页面，保留原生编辑动作，卸载清监听 |
 | routing | `src/pages/{DesktopDashboardPage,DesktopTranscriptionWorkspaceControls,DesktopTranscriptionWorkspacePage,DesktopTranscriptionLane}.tsx` | 页面入口与当前范围、已有离开流程、编辑槽释放和重读回调。页面只接线 |
-| state / effect | 在 `src/pages/` 新增 `useDesktopOperationHistoryController.ts` | 读写互斥、确认、请求身份、拒绝迟到结果、查证与刷新。控制在 300 行和 12 个计数 hooks 内 |
+| state / derived / effect | 在 `src/pages/` 新增 `useDesktopHistorySummary.ts` | 范围、版本、取数、丢弃迟到响应、刷新与失败保留。预计 ≤150 行、≤6 个计数 hooks |
+| actions / routing | 同目录新增 `useDesktopHistoryJump.ts` | 确认、写锁、请求身份、jump／drop 和查证。提交后通知失效并调用摘要刷新。预计 ≤200 行、≤8 个计数 hooks |
 | UI | 在 `src/pages/` 新增 `DesktopOperationHistoryPanel.tsx`，同步 `src/i18n/dictKeys.ts`、`src/i18n/dictionaries/{zh-CN,en-US}.ts` | 共用面板、键盘与焦点、领域动作标签，按 SessionEdit.kind 穷举 |
 
 - 先走转写已有 oral.leave、draft.leave 和编辑槽释放，等待时间草稿及排队保存完成。取消留在原位。面板取数后才允许选目标，跳回在途禁用重入及重复快捷键。确认前可取消，已提交的请求不能靠关闭面板撤回。
@@ -60,14 +91,10 @@ source_of_truth: desktop-operation-history-spec
 
 ## UI 精稿对照
 
-- 设计状态：延期，当前仅有[交互提案](./requirements.md)，待用户确认。
+- 设计状态：延期，v1 采用模态面板，详见[交互提案](./requirements.md)，待用户确认。
 - 设计依据：[设计正文](../../../../design/jieyu-paper/DESIGN.md) §5 桌面外壳、§6 键盘、§7 转写主工作区、§10.1 稿件生命周期。候选为首页与转写共用 ModalPanel，工具栏前段与编辑菜单同入口。
 - 运行证据：主线 87858265f 已核现有转写单步路径，见[基线记录](./tasks.md)。首页、取消、草稿失败和菜单仍需实际走查，新增面板尚待实现。
-- 变更与授权：入口、容器、共享跳回确认策略待定。确认后核实运行态及 Pixso 现行画板，补初始、双向、共享阻断、未知、刷新失败和窄窗稿，用户确认成稿后接 UI。
+- 变更与授权：入口与共享跳回确认策略待定。确认后核实运行态及 Pixso 现行画板，补可回退起点、历史中断、双向、共享阻断、跳到阻断前、未知、刷新失败和窄窗稿，用户确认成稿后接 UI。
 - 组件与变量：出稿时记录主组件 ID 和实际 token，复用公共按钮与焦点样式，可见边框至多两层。
 - 清退与引用：本轮无新画板。采用时核对旧入口与入链，按 §10.1 处理。
 - 结案：用户确认交互后恢复精稿工作。实现后单独验收中英、亮暗、焦点、错误与恢复。
-
-## 5. 验证
-
-按[任务清单](./tasks.md)逐批执行。大历史记录摘要体积、首开延迟、跳回耗时、主进程阻塞和回执大小，比较单步与长路径。重点检查候选整会话复制及逐步重定向反复扫描。出现瓶颈后再按测量结果缩小复制或遍历范围，保留单次提交语义。
