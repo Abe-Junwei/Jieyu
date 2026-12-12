@@ -1,3 +1,4 @@
+import { combineFormRanges, readFormRanges } from './segmentFormRanges';
 import { combineTextLanguages } from './textLanguageTransforms';
 import { readTextLanguageRanges, readLayerLanguageNames } from './textLanguageWrite';
 import { readUnitTextDraft } from './textSave';
@@ -116,6 +117,7 @@ export interface MergeClip {
 }
 
 export interface MergeTextPreview {
+  formRanges?: readonly import('./segmentFormRanges').SegmentFormRange[];
   languageRanges?: import('./textLanguageRanges').TextLanguageRange[];
   languageNames?: Record<string, Record<string, string>>;
   defaultLanguageId?: string;
@@ -221,6 +223,15 @@ function previewTexts(db: SqliteDatabase, sources: readonly Side[]): MergeTextPr
     return {
       layerId,
       name: JSON.parse(layer.name_json) as Record<string, string>,
+      formRanges: combineFormRanges(
+        sources.map((side, index) => ({
+          body: selected[index]?.raw_input ?? official[index]!,
+          original: official[index]!,
+          ranges: readFormRanges(side.texts.find((t) => t.layer_id === layerId)?.form_ranges_json),
+        })),
+        ' ',
+        result,
+      ),
       languageRanges: combineTextLanguages(
         sources.map((side, index) => ({
           body: selected[index]?.raw_input ?? official[index]!,

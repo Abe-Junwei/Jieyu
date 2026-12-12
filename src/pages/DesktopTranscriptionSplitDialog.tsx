@@ -190,6 +190,7 @@ export function DesktopTranscriptionSplitDialog(props: {
                     original={row.body}
                     body={row.body}
                     ranges={row.languageRanges!}
+                    forms={row.formRanges}
                     names={row.languageNames ?? {}}
                     defaultId={row.defaultLanguageId ?? ''}
                     locale={props.locale}

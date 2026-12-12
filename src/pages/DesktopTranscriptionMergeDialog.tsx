@@ -52,6 +52,7 @@ export interface MergePreviewView {
     official: string;
     draft: string | null;
     result: string;
+    formRanges?: readonly import('../app/desktopProjectReadPageAccess').SegmentFormRange[];
     languageRanges?: TextLanguageRange[];
     languageNames?: Record<string, Record<string, string>>;
     defaultLanguageId?: string;
@@ -300,6 +301,7 @@ export function DesktopTranscriptionMergeDialog(props: {
                 original={row.result}
                 body={texts[row.layerId] ?? row.result}
                 ranges={row.languageRanges}
+                forms={row.formRanges}
                 names={row.languageNames ?? {}}
                 defaultId={row.defaultLanguageId ?? ''}
                 locale={locale}

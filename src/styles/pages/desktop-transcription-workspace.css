@@ -5330,9 +5330,10 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.desktop-tx-layer-properties-tabs button {
+.desktop-tx-record-form .desktop-tx-layer-properties-tabs button {
   border: 0;
   border-bottom: 2px solid transparent;
+  box-shadow: none;
   border-radius: 0;
   background: transparent;
   color: var(--text-secondary);
@@ -5537,10 +5538,6 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 .desktop-tx-language-use a {
   color: var(--text-primary);
   text-underline-offset: 0.15em;
-}
-
-.desktop-tx-record-form .desktop-tx-layer-properties-tabs button {
-  box-shadow: none;
 }
 
 .desktop-tx-language-preview {

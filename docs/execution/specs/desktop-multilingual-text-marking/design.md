@@ -39,7 +39,7 @@ source_of_truth: desktop-multilingual-text-marking-spec
 | C 语言 derived/actions | 新 `src/db/desktop/textLanguageRanges.ts`（纯映射／校验）、`textLanguageWrite.ts`（基准／事务／历史）、`textLanguageRead.ts`（投影／引用）；接 `layerLanguages.ts`、`layerMetadata.ts`、`unitTextLayers.ts`                                                            | 可信替换、重复词、IME、边界、复核分块、原译隔离                                                                  |
 | D 结构 actions         | `unitSplit.ts`、`unitSplitTextPlan.ts`、`unitMergeTexts.ts`、`unitMergeFingerprint.ts`、`unitSpan.ts`、`layerStructure.ts`、`layerHosts.ts`、`layerHistory.ts`、`sessionEdit.ts`；宿主预览、stranded及layerMetadata.used的关联文本共用载荷谓词，解除关系清空槽并记历史 | 空行不阻断、真实载荷／草稿阻断；先恢复宿主再恢复空身份／新修订；迁移遇纯空目标槽不误拒；唯一性／备份数量语义不改 |
 | E 完整链 actions       | `manuscriptPurge.ts`（验所有权级联）、`unitTextClear.ts`、`unitUntimedCreate.ts`、`modelRuns.ts`、`recordingTarget.ts`、`foreignImport.ts`、`projectExchange.ts`、`dailyBackup.ts`、IPC `operationContract`／`desktopCall`／client                                     | 永久删稿含confirmed/pending/依据，COMMIT及故障回滚、保他稿；完整／单稿包／草稿及原版本读回                       |
-| F 桌面 state/routing   | 新 `src/pages/useDesktopTextLanguageController.ts`（<250行／<10 hooks）及 `DesktopTextLanguageDialog.tsx`（纯渲染）；接 `DesktopLayerMetadataDialog.tsx`、`useDesktopLayerMetadata.tsx`、正文／对读选区、`useDesktopWorkspaceTextDraft.ts`                             | 当前会话／选区失效、焦点返回、草稿守卫、保存失败和未知回执                                                       |
+| F 桌面 state/routing   | 新 `src/pages/useDesktopTextLanguages.tsx`（≤300行）及 `DesktopTextLanguageDialog.tsx`（纯渲染）；接 `DesktopLayerMetadataDialog.tsx`、`useDesktopLayerMetadata.tsx`、正文／对读选区、`useDesktopWorkspaceTextDraft.ts`                             | 当前会话／选区失效、焦点返回、草稿守卫、保存失败和未知回执                                                       |
 | G 派生 effect          | `projectRead.ts`、`corpusQuery.ts` 与实际桌面出口；`src/ai/config/featureFlags.ts` 新 `desktopTextLanguagesEnabled=false`；`src/i18n/dictKeys.ts` 与双语字典、使用说明                                                                                                 | 语种资格投影、普通正文可用、既有查询不误禁、两态及文案                                                           |
 
 不改目录体系；纯映射不包 hook，数据库操作不进页面。单模块趋近300行即按身份／读／写／映射职责拆；已有 hotspot 不在同文件继续堆。页面只组装，交互 controller 不持有 SQLite。
@@ -48,7 +48,7 @@ source_of_truth: desktop-multilingual-text-marking-spec
 
 - 设计状态：现行
 - 设计依据：ADR-0153产品语义、ADR-0181物理与写入合同；DESIGN.md、tokens.css及下表现行组件／节点。
-- 运行证据：开工前基线82df707bc；前置两轮隐藏Electron中文layer-records均通过，截图位于/tmp/jieyu-1d4-current-*.png；新功能隐藏Electron中英流程2条通过（开关开启、右键取消、pending复核保存、暗窄层属性）；命令为Node22下 VITE_DESKTOP_TEXT_LANGUAGES_ENABLED=true npm run test:e2e:desktop-project -- tests/e2e-desktop/text-languages.spec.ts --grep "text languages"；截图/tmp/jieyu-1d4-en-US-on.png及zh-CN-on.png。开关关闭、故障／未知、三视图与IME仍按tasks另验。
+- 运行证据：基线903966f94（已整合origin/main a55c1a96f）及本轮候选工作区；隔离检出中英语言流程开关true／false各2条通过，含已知失败、未知回执查证、只读初始焦点／Esc关闭及暗色760px层属性；既有layer-records中英2条通过。命令为Node22下 VITE_DESKTOP_TEXT_LANGUAGES_ENABLED=true（另跑false） npm run test:e2e:desktop-project -- tests/e2e-desktop/text-languages.spec.ts --grep "text languages"；截图/tmp/jieyu-1d4-{en-US,zh-CN}-{on,off}.png。真实OS输入法、IPA跨行三视图完整人工共存及远端CI仍按tasks待验。
 - 变更与授权：本会话用户明确批准修订合同、精稿和实施；保三标签页、右键入口、原生编辑及形式背景；新增语言中性下划线／pending虚线与独立提醒。
 - 组件与变量：沿用ModalPanel、PanelButton、ContextMenu、JieyuIcon Languages、原生input／textarea／select；正文标记只用text-tertiary与state-warning-text，表单沿type-body-reg及既有控件；下表Pixso语义变量和组件对照继续有效。
 - 清退与引用：技术计划转ADR-0181后删除并迁移引用；设计台账将legacy/multilingual改为transcription/text-languages/current，仅采用下表18张。首版额外语言页／自由浮层已撤回，不再作为实施依据。

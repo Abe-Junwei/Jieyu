@@ -603,3 +603,142 @@ it('persists per-member orthographies independently and rejects a binding from t
     members,
   });
 });
+
+it('rolls back cross-layer migration when language members are missing, then replays both ownership tables', () => {
+  const s = setup();
+  s.mark(0, 2);
+  call(s.sessionId, 'units.updateText', { unitId: s.unitId, textLayerId: s.layerId, text: 'aXcd' });
+  const before = s.state();
+  const target = call(s.sessionId, 'layers.create', {
+    manuscriptId: s.manuscriptId,
+    key: 'target',
+    name: { und: 'Target' },
+    tierType: 'time-aligned',
+    contentType: 'transcription',
+  }) as { id: string };
+  const move = { id: s.layerId, mode: 'migrate', targetLayerId: target.id };
+  expect(() => call(s.sessionId, 'layers.delete', move)).toThrow();
+  expect(s.state()).toEqual(before);
+  const metadata = call(s.sessionId, 'layers.metadata.get', {
+    id: target.id,
+  }) as import('./layerMetadata').LayerMetadataView;
+  call(s.sessionId, 'layers.metadata.update', {
+    id: target.id,
+    baseline: metadata.baseline,
+    operationId: 'migration-members',
+    patch: {
+      languages: [...metadata.members, { languageId: 'second-language', orthographyId: null }],
+    },
+  });
+  call(s.sessionId, 'layers.delete', move);
+  const read = () =>
+    call(s.sessionId, 'units.language.get', {
+      unitId: s.unitId,
+      textLayerId: target.id,
+    }) as TextLanguageState;
+  expect(read().ranges).toEqual(before.ranges);
+  expect(s.db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  call(s.sessionId, 'units.undo', {});
+  expect(s.state().ranges).toEqual(before.ranges);
+  call(s.sessionId, 'units.redo', {});
+  expect(read().ranges).toEqual(before.ranges);
+});
+
+it('advances only a declared queued successor and keeps unrelated prepared slots writable', () => {
+  const s = setup();
+  const original = s.basis();
+  call(s.sessionId, 'units.putTextDraft', {
+    unitId: s.unitId,
+    textLayerId: s.layerId,
+    ...original,
+    rawInput: 'later',
+  });
+  call(s.sessionId, 'units.updateText', {
+    unitId: s.unitId,
+    textLayerId: s.layerId,
+    text: 'first',
+    draftBasis: { ...original, rawInput: 'later' },
+    operationId: 'predecessor',
+  });
+  const successor = call(s.sessionId, 'units.readTextDraft', {
+    unitId: s.unitId,
+    textLayerId: s.layerId,
+  }) as UnitTextDraft;
+  expect(successor).toMatchObject({ ...s.basis(), rawInput: 'later', matchesCurrent: true });
+  const blank = call(s.sessionId, 'units.create', {
+    layerId: s.layerId,
+    startMs: 1200,
+    endMs: 1800,
+    text: '',
+  }) as { id: string };
+  const empty = call(s.sessionId, 'units.prepareTextEdit', {
+    unitId: blank.id,
+    textLayerId: s.layerId,
+  }) as UnitTextBasis;
+  call(s.sessionId, 'units.updateText', {
+    unitId: s.unitId,
+    textLayerId: s.layerId,
+    text: 'later',
+    draftBasis: {
+      baseBody: successor.baseBody,
+      baseTextId: successor.baseTextId,
+      baseFormRevision: successor.baseFormRevision,
+      baseLayerLanguageBasis: successor.baseLayerLanguageBasis,
+      baseRole: successor.baseRole,
+      basisNeedsReview: successor.basisNeedsReview,
+    },
+    operationId: 'successor',
+  });
+  expect(
+    call(s.sessionId, 'units.readTextDraft', { unitId: s.unitId, textLayerId: s.layerId }),
+  ).toBeNull();
+  call(s.sessionId, 'units.updateText', {
+    unitId: blank.id,
+    textLayerId: s.layerId,
+    text: 'next',
+    draftBasis: empty,
+    operationId: 'other-slot',
+  });
+  expect(call(s.sessionId, 'units.get', { id: blank.id })).toMatchObject({
+    text: 'next',
+    textId: empty.baseTextId,
+  });
+});
+
+it('batch reads a 512-segment language manuscript and replays its last 25 steps', () => {
+  const s = setup();
+  for (let index = 0; index < 512; index++) {
+    const u = call(s.sessionId, 'units.create', {
+      layerId: s.layerId,
+      startMs: 1000 + index * 2,
+      endMs: 1001 + index * 2,
+      text: 'ab cd',
+    }) as { id: string };
+    const basis = call(s.sessionId, 'units.prepareTextEdit', {
+      unitId: u.id,
+      textLayerId: s.layerId,
+    });
+    call(s.sessionId, 'units.language.mark', {
+      unitId: u.id,
+      textLayerId: s.layerId,
+      basis,
+      start: 0,
+      end: 2,
+      languageId: 'second-language',
+      operationId: `bulk-language-${index}`,
+    });
+  }
+  const read = () =>
+    call(s.sessionId, 'units.list', { layerId: s.layerId }) as {
+      id: string;
+      languageRanges: TextLanguageState['ranges'];
+    }[];
+  const loaded = read();
+  expect(loaded).toHaveLength(513);
+  expect(loaded.filter((u) => u.languageRanges.length === 1)).toHaveLength(512);
+  for (let step = 0; step < 25; step++) call(s.sessionId, 'units.undo', {});
+  for (let step = 0; step < 25; step++) call(s.sessionId, 'units.redo', {});
+  expect(read().map((u) => [u.id, u.languageRanges])).toEqual(
+    loaded.map((u) => [u.id, u.languageRanges]),
+  );
+}, 20000);

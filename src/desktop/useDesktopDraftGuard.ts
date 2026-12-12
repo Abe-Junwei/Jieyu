@@ -274,7 +274,10 @@ export function useDesktopDraftGuard(
         return Promise.resolve(false);
       return trySave(current);
     },
-    leave: leaving.leave,
+    leave: (go: () => void, cancel?: () => void) => {
+      if (composing.current && (draftRef.current === null || held(draftRef.current))) return;
+      leaving.leave(go, cancel);
+    },
     retry: leaving.retry,
     discard: async () => {
       if (flying.current || unresolved.current !== null) return false;

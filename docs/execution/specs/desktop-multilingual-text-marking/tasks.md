@@ -21,36 +21,39 @@ source_of_truth: desktop-multilingual-text-marking-spec
 - [x] 2026-12-12 用户批准修订合同、实施计划和精稿，并授权实施。
 - [x] 重核 origin/main 仍为82df707bc；ADR-0181接受格式48、完整表集及批准的DDL摘要，生产schema及freeze同步。
 
-## 领域与UI交付（未实施）
+## 领域与UI交付（实现已落地，退出门单列）
 
-- [ ] A 格式：安全修订、草稿完整基准5列、两张语言表及同层复合外键／所有权级联；稳定打开／导入校验、完整载荷与坏包拒绝；注册业务入口验证，失败保源。
-- [ ] B 身份：共用unitTextIdentity，正文／四附着对象及撤销首建保留存活空槽位；读回完成度不按行存在计算，清空→撤销→重做→再输入保持ID。
-- [ ] B 草稿：units.prepareTextEdit显式准备空身份，不用全项目空基准；textSave put/read/carry/finish及IPC／client完整保存原基准，落盘A→B→A及同ID恢复拒旧，保rawInput；无关自动保存不误拒。
-- [ ] C 层集合：多语言及无ISO语言、默认、逐语正字法、原子改默认／移除；显式及依据引用阻断，方言／土语／bridge重核，后改拒绝。
-- [ ] C 范围：选区标记／清除、基准／replacement、正文／范围／依据同事务；无重叠、UTF-16和新写字素；语言独立修改、空操作及重复回执的版本行为。
-- [ ] C 映射：可信位置、边界插入、纯删除、重复词／无坐标、组合附标／ZWJ、IME；只复核受影响部分，局部修复／明确随默认，保留其他pending。
-- [ ] D 历史：多个步骤连续undo/redo、后改阻断、新增关联、恢复同一ID拒旧草稿、空槽位出现又消失；回执未知／重试不重复压栈。
-- [ ] D 结构：拆合／跨层迁移、fingerprint、预览后改、取消零写；同时保1d-3记录、备注、录音；缺目标语言成员先处理。
-- [ ] D 宿主：layerHosts.countRemoved、layerHistory.stranded及layerMetadata.used的关联文本共用真实载荷谓词；纯空行不挡，有正文／附着内容／草稿仍挡；移除关系清空槽，历史恢复宿主／身份并领新修订；结构迁移不把纯空目标槽误当真实内容冲突，唯一性和备份行数保持原语义。
-- [ ] D 永久删稿：manuscriptPurge含confirmed／pending／依据；验证两级CASCADE在COMMIT成功、故障全回滚、保他稿并重开；所有可逆结构删除先捕获新表快照。
-- [ ] D 形式对照：语言-only使unitFormEdits旧修订拒绝，保未提交文字重读确认；形式更新对旧语言基准反向同样验证。
-- [ ] E 互通：完整包、单稿包及当前每日备份；新表子集与成员／正字法闭包、旧依据引用、多行原版本及项目原计数器恢复（可大于max，不得小于任何行）、草稿有效／失配状态；既有项目导入强制review，进程重开及坏包保源。
-- [ ] E 入口：Enter／段落创建、模型采纳、录音目标、分析恢复、外来导入均接身份与统一写路径；新建沿默认，覆盖映射不漏。
-- [ ] F UI：接当前层属性常规页内语言成员、正文／纯文本／对读右键选区和标准模态复核；state/routing下沉controller；只读、保留态、焦点返回及草稿保护。
-- [ ] F 失败：加载／无选区／成员不足、保存失败、未知回执、会话／正文／层变动失效；用户可恢复，未确认结果不显示已保存。
-- [ ] G 消费：统一confirmed／implicit／pending投影，纯正文查询仍可用；任何实际声明语种的文本消费不把pending当确定，不扩展自动语种识别。
-- [ ] G 交付：注册默认false新UI风险flag并核两态；关闭仍保护已有范围、可达pending读回及修复；双语字典及使用说明同步。
+- [x] A 格式：安全修订、草稿完整基准5列、两张语言表及同层复合外键／所有权级联；稳定打开／导入校验、完整载荷与坏包拒绝；注册业务入口验证，失败保源。
+- [x] B 身份：共用unitTextIdentity，正文／四附着对象及撤销首建保留存活空槽位；读回完成度不按行存在计算，清空→撤销→重做→再输入保持ID。
+- [x] B 草稿：units.prepareTextEdit显式准备空身份，不用全项目空基准；textSave put/read/carry/finish及IPC／client完整保存原基准，落盘A→B→A及同ID恢复拒旧，保rawInput；无关自动保存不误拒。
+- [x] C 层集合：多语言及无ISO语言、默认、逐语正字法、原子改默认／移除；显式及依据引用阻断，方言／土语／bridge重核，后改拒绝。
+- [x] C 范围：选区标记／清除、基准／replacement、正文／范围／依据同事务；无重叠、UTF-16和新写字素；语言独立修改、空操作及重复回执的版本行为。
+- [x] C 映射：可信位置、边界插入、纯删除、重复词／无坐标、组合附标／ZWJ、自动化composition守卫；只复核受影响部分，局部修复／明确随默认，保留其他pending。
+- [x] D 历史：多个步骤连续undo/redo、后改阻断、新增关联、恢复同一ID拒旧草稿、空槽位出现又消失；回执未知／重试不重复压栈。
+- [x] D 结构：拆合／跨层迁移、fingerprint、预览后改、取消零写；同时保1d-3记录、备注、录音；缺目标语言成员先处理。
+- [x] D 宿主：layerHosts.countRemoved、layerHistory.stranded及layerMetadata.used的关联文本共用真实载荷谓词；纯空行不挡，有正文／附着内容／草稿仍挡；移除关系清空槽，历史恢复宿主／身份并领新修订；结构迁移不把纯空目标槽误当真实内容冲突，唯一性和备份行数保持原语义。
+- [x] D 永久删稿：manuscriptPurge含confirmed／pending／依据；验证两级CASCADE在COMMIT成功、故障全回滚、保他稿并重开；所有可逆结构删除先捕获新表快照。
+- [x] D 形式对照：语言-only使unitFormEdits旧修订拒绝，保未提交文字重读确认；形式更新对旧语言基准反向同样验证。
+- [x] E 互通：完整包、单稿包及当前每日备份；新表子集与成员／正字法闭包、旧依据引用、多行原版本及项目原计数器恢复（可大于max，不得小于任何行）、草稿有效／失配状态；当前无既有项目导入入口（不新增），后续入口强制review，进程重开及坏包保源。
+- [x] E 入口：Enter／段落创建、模型采纳、录音目标、分析恢复、外来导入均接身份与统一写路径；新建沿默认，覆盖映射不漏。
+- [x] F UI：接当前层属性常规页内语言成员、正文／纯文本／对读右键选区和标准模态复核；state/routing下沉controller；只读、保留态、焦点返回及草稿保护。
+- [x] F 失败：加载／无选区／成员不足、保存失败、未知回执、会话／正文／层变动失效；用户可恢复，未确认结果不显示已保存。
+- [x] G 消费：统一confirmed／implicit／pending投影，纯正文查询仍可用；任何实际声明语种的文本消费不把pending当确定，不扩展自动语种识别。
+- [x] G 交付：注册默认false新UI风险flag并核两态；关闭仍保护已有范围、可达pending读回及修复；双语字典及使用说明同步。
 
 ## 实施退出门
 
-- [ ] typecheck及design指定定向Vitest，新增identity／language领域与controller用例；注册业务入口写入、重查、关闭重开。SQL探针不能替代业务测试。
-- [ ] check:changed、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify和Agent smoke／触及AI配置则full。
+- [x] typecheck及design指定定向Vitest，新增identity／language领域与controller用例；注册业务入口写入、重查、关闭重开。SQL探针不能替代业务测试。
+- [x] check:changed、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify和Agent smoke／触及AI配置则full。
 - [ ] 中英、亮暗、窄窗、键盘、真实IME的隐藏Electron定向流程；开关两态、取消／失败／未知，主线完整desktop-flow及仍有效Chromium门。
-- [ ] 不同分段规则替身验证既存端点打开／导入，新增端点仍验当次字素；长段／大稿批量范围读与历史性能。
-- [ ] 按[销账账本](../../governance/project-workspace-forwarded-scope.md)核D08/D09及原路线图具名细项；不勾其他第二程或1d-5。
-- [ ] 提交附真实检查结果；默认放量另核。全部任务通过后按ADR-0051删除本目录；提案转正式ADR后删技术计划，不保双份合同。
+- [x] 不同分段规则替身验证既存端点打开／导入，新增端点仍验当次字素；长段／大稿批量范围读与历史性能。
+- [x] 按[销账账本](../../governance/project-workspace-forwarded-scope.md)核D08/D09及原路线图具名细项，标已实施但退出证据待齐；不勾其他第二程或1d-5。
+- [x] 本地提交附真实检查结果；新UI默认false，默认放量另核。
+- [ ] 真实OS输入法／人工三视图及远端CI退出证据齐全后，才按ADR-0051删除本目录；原技术计划已转ADR并删除。
 
-## 本轮准入验证（2026-12-12）
+## 开工前准入历史（2026-12-12）
+
+以下记录冻结前状态；当前实现与证据见下方实施记录。
 
 - `python3 scripts/probe-1d4-language-contract.py`：PASS；基线47、同层外键／成员阻断、confirmed／pending状态、UTF-16互斥反例、安全整数溢出、共享修订分配、回滚、稳定空载体、包表行恢复及关闭重开。
 - 候选完整DDL摘要 `5c68ee91c51cf6508cc6c3ef5cb1400b387c5dc77d1566b0f0eb34a194e16310`；源码与生产freeze未改，48未占用。
@@ -66,3 +69,22 @@ source_of_truth: desktop-multilingual-text-marking-spec
 - 更新探针PASS：草稿基准落盘／ABA／关闭重连、准备槽后其他自动保存不误拒、宿主纯空／真载荷／草稿、关系撤销同ID新修订、旧FK提交失败反例与新级联／回滚／保他稿；多行版本、项目计数器高于max、坏值拒绝及导入草稿review。增量摘要ee0b81a38b44aa77f3959c19871a6376810be597babb1bf784ee0c9a694cacea，旧候选摘要撤销。
 - Pixso补3张并导图检查：264:63881拆分、264:63949只读、264:64012开关关闭；总18张。未把画板当作新UI运行验证。
 - 本次审查补正的现有领域回归：textSave／layerHosts／layerStructure／manuscriptPurge／projectExchangePayload／unitTextUndo共6文件48项通过，typecheck通过；仅证明当前实现基线未回归，新服务接线仍按未勾选任务验收。
+
+## 实施记录（2026-12-12）
+
+- 最新主线复核并整合a55c1a96f（#765/#766）；其schema仍为格式47，未与48抢占。正式48及SHA-256与批准候选一致，ADR-0181已接受；原技术计划删除并迁移引用。
+- 实施提交1b2e27886；主线整合903966f94。默认新UI flag仍false，无新增依赖。18张采用精稿保持现行；已有常规／结构／互通及形式背景保留。
+- 完整领域回归：105文件989项通过，1个projectFlowSeed仅专用脚本运行的既有skip；主线整合后8文件191项通过。check:changed按origin/main比较：38文件452项通过；Agent full 26/26及golden85通过。
+- 新语言业务用例覆盖写→重查→关闭重开、ABA保草稿、声明后继完整基准、原操作回执版本、独立空槽、语言成员／逐语正字法、拆合后续步骤连续undo/redo、跨层迁移缺成员全回滚及恢复、confirmed/pending永久删稿故障回滚、保他稿及重开、实际完整JYT／单稿JYT／backup JYM往返、坏范围／坏成员／重叠／计数器拒绝与MAX_SAFE计数器恢复。
+- 自动化分段替身确认稳定UTF-16校验不依赖当次Segmenter；2万字符／4000范围映射通过。批量读取两次索引查询，不逐段读范围；当前没有既有项目包合并入口，其review规则保留为后续合同。
+- 真实OS输入法、IPA跨行三视图完整人工共存、打包应用和本分支远端CI未验证；不以静态精稿、合成composition事件或本地定向桌面通过替代这些退出证据。D08/D09不销账，规格保留active，不标1d-5。
+
+### 最终本地验证
+
+- `npm run typecheck`通过；`check:changed -- --base origin/main`：38文件457项通过。完整architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify通过；文档门禁仅既有WARN。Agent full最新报告26/26、golden85、auditTrace通过。
+- `npm run test:e2e:chromium`全量121项通过、3项既有skip（Firefox专用路径、缺Tabaq EAF、缺Sundanese flextext），无新增skip。
+- Node22隔离检出真实Electron：新语言中英true／false最终各2条通过；既有layer-records中英2条通过。新动作取消、显式默认、边界编辑pending、已知失败重试、未知查证、关闭态修复／只读及初始焦点／Escape、暗色760px层属性三标签和圆角／透明下线断言均通过。
+- 修复StrictMode模拟清理提前归还入口焦点：沿现有形式面板的body焦点保护，仅在真正关闭后回到入口；保留StrictMode组件断言及真实Electron键盘断言。
+- 新领域15项通过；额外规模合成稿513段／512范围，业务注册入口写及批量读约4.9秒，50次undo/redo及再读约0.4秒（当次机器测量，非SLA）；2万字符／4000范围纯映射用例通过。
+- SQL探针新增生产schema/freeze与批准候选逐字一致断言，仍与真实业务测试分开。
+- 并发任务构建说明书曾重置共享目录测试页面，隔离检出后复核；独立依赖消除软链类型推断误报。最终候选与原工作目录具名源文件一致；其他任务的sidebar设计台账未纳入本片提交。

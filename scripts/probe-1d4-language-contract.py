@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Candidate-only format experiment; never opens a user's project or changes schema.ts."""
+"""Replay the approved format experiment; verify the freeze without opening user projects."""
 import hashlib
 import json
 from pathlib import Path
@@ -23,7 +23,7 @@ DRAFT_COLUMNS = """  base_text_id TEXT NOT NULL CHECK(length(trim(base_text_id))
   basis_needs_review INTEGER NOT NULL DEFAULT 0 CHECK(basis_needs_review IN (0,1)),
 """
 REVISION_CHECK = "form_revision INTEGER NOT NULL DEFAULT 0 CHECK (typeof(form_revision)='integer' AND form_revision BETWEEN 0 AND 9007199254740991)"
-# Proposed delta, deliberately outside the production schema/freeze registry.
+# Approved delta is reconstructed independently of the production schema/freeze.
 DELTA = """
 CREATE UNIQUE INDEX unit_texts_identity_layer ON unit_texts(id, layer_id);
 CREATE TABLE unit_text_language_ranges (
@@ -68,6 +68,12 @@ SAFE_BASE = BASE.replace(
     REVISION_CHECK,
 ).replace('CREATE TABLE unit_text_drafts (\n', 'CREATE TABLE unit_text_drafts (\n' + DRAFT_COLUMNS)
 assert SAFE_BASE != BASE
+LIVE_SOURCE = (ROOT / 'src/db/desktop/schema.ts').read_text()
+LIVE_SCHEMA = LIVE_SOURCE.split('export const DESKTOP_PROJECT_SCHEMA_SQL = `', 1)[1].rsplit('`;', 1)[0]
+LIVE_FREEZE = json.loads((ROOT / 'src/db/desktop/formatFreeze.record.json').read_text())
+assert LIVE_SCHEMA == SAFE_BASE + DELTA
+assert LIVE_FREEZE['userVersion'] == 48
+assert LIVE_FREEZE['schemaSha256'] == hashlib.sha256(LIVE_SCHEMA.encode()).hexdigest()
 SEED = """
 INSERT INTO project(id,title_json,created_at,updated_at) VALUES('p','{"und":"Synthetic"}','t','t');
 INSERT INTO languages(id,name_json,source_type,created_at,updated_at) VALUES

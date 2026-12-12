@@ -1,3 +1,4 @@
+import { readFormRanges } from './segmentFormRanges';
 import { readUnitTextDraft } from './textSave';
 import { readTextLanguageRanges, readLayerLanguageNames } from './textLanguageWrite';
 import { readTextLanguageRangesBatch } from './textLanguageWrite';
@@ -25,6 +26,7 @@ export interface SplitTextPreview {
     body: string;
     draft: string | null;
     baseBody: string | null;
+    formRanges?: import('./segmentFormRanges').SegmentFormRange[];
     languageRanges?: import('./textLanguageRanges').TextLanguageRange[];
     languageNames?: Record<string, Record<string, string>>;
     defaultLanguageId?: string;
@@ -42,7 +44,7 @@ export function splitTextPreview(
     const layers = db
       .prepare(
         `SELECT layers.id AS layerId, layers.name_json AS name,layers.language_id AS defaultLanguageId,unit_texts.id AS textId,
-      COALESCE(unit_texts.body, '') AS body, unit_text_drafts.raw_input AS draft,
+      COALESCE(unit_texts.body, '') AS body, unit_texts.form_ranges_json AS forms, unit_text_drafts.raw_input AS draft,
       unit_text_drafts.base_body AS baseBody
       FROM layers
       LEFT JOIN unit_texts ON unit_texts.layer_id = layers.id AND unit_texts.unit_id = ?
@@ -57,6 +59,7 @@ export function splitTextPreview(
       textId: string | null;
       name: string;
       body: string;
+      forms: string | null;
       draft: string | null;
       baseBody: string | null;
     }[];
@@ -140,6 +143,7 @@ export function splitTextPreview(
       children,
       layers: layers.map((layer) => ({
         ...layer,
+        formRanges: readFormRanges(layer.forms),
         languageRanges: layer.textId !== null ? readTextLanguageRanges(db, layer.textId) : [],
         languageNames: readLayerLanguageNames(db, layer.layerId),
         draftNeedsReview: readUnitTextDraft(db, unitId, layer.layerId)?.matchesCurrent === false,

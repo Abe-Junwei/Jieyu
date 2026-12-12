@@ -1,10 +1,12 @@
 import { mapTextLanguages, type TextLanguageRange } from '../../app/desktopProjectReadPageAccess';
+import { mapFormRanges, type SegmentFormRange } from '../../app/desktopProjectReadPageAccess';
 import { TimelineSegmentForms } from '../TimelineSegmentForms';
 import { t, type Locale } from '../../i18n';
 export function DesktopTextLanguagePreview(props: {
   original: string;
   body: string;
   ranges: TextLanguageRange[];
+  forms?: readonly SegmentFormRange[] | undefined;
   names: Record<string, Record<string, string>>;
   defaultId: string;
   locale: Locale;
@@ -39,6 +41,14 @@ export function DesktopTextLanguagePreview(props: {
     <output className="desktop-tx-language-preview" aria-label={props.label}>
       <TimelineSegmentForms
         text={props.body.slice(from, to)}
+        ranges={mapFormRanges(props.forms ?? [], props.original, props.body)
+          .filter((r) => r.start < to && r.end > from)
+          .map((r) => ({
+            ...r,
+            start: Math.max(from, r.start) - from,
+            end: Math.min(to, r.end) - from,
+            selected: props.body.slice(Math.max(from, r.start), Math.min(to, r.end)),
+          }))}
         languageRanges={ranges}
         locale={props.locale}
       />

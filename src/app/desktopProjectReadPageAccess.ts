@@ -103,3 +103,5 @@ export type { TextLanguageRange } from '../db/desktop/textLanguageRanges';
 export type { TextLanguageState } from '../db/desktop/textLanguageWrite';
 
 export { mapTextLanguages } from '../db/desktop/textLanguageRanges';
+
+export { mapFormRanges } from '../db/desktop/segmentFormRanges';

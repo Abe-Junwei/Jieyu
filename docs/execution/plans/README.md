@@ -16,7 +16,7 @@ source_of_truth: execution-plan-index
 
 | status   | title                                                                                                    | last_reviewed |
 | -------- | -------------------------------------------------------------------------------------------------------- | ------------- |
-| proposed | [1d-4 多语言正文技术合同与准入验证](../../adr/0181-multilingual-text-ranges-format.md)                   | 2026-12-12    |
+| accepted | [1d-4 多语言正文格式48技术合同](../../adr/0181-multilingual-text-ranges-format.md)                   | 2026-12-12    |
 | active   | [解语主路线图（master plan · 切片执行）](./解语-主路线图-master-roadmap-2026-06-01.md)                   | 2026-12-12    |
 | draft    | [田野资料命名、保管与存档综合方案](./desktop-automatic-file-naming-research-2026-12-11.md)               | 2026-12-11    |
 | draft    | [资料组织与存档代码核查及规格归属索引](./desktop-fieldwork-delivery-plan-2026-12-11.md)                  | 2026-12-11    |

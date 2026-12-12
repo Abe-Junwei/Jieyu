@@ -157,6 +157,21 @@ describe('useDesktopDraftGuard', () => {
     expect(await screen.findByText('other')).toBeTruthy();
   });
 
+  it('does not open a metadata action between compositionstart and the first text input', () => {
+    const view = mount(() => Promise.resolve(true));
+    const go = vi.fn();
+    act(() => {
+      view.guard().setComposing(true);
+      view.guard().leave(go);
+    });
+    expect(go).not.toHaveBeenCalled();
+    act(() => {
+      view.guard().setComposing(false);
+      view.guard().leave(go);
+    });
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
   it('does not save during an IME composition and asks instead', async () => {
     const saved: DesktopTextDraft[] = [];
     const view = mount((draft) => {

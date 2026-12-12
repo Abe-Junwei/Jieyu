@@ -19,13 +19,18 @@ async function interruptLanguageSave(app: ElectronApplication, committed: boolea
     const { ipcMain } = main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } };
     const handlers = ipcMain._invokeHandlers;
     const original = handlers.get('desktop:call')!;
+    let attempts = 0;
     handlers.set('desktop:call', async (...args: unknown[]) => {
       if (args.includes('units.language.mark')) {
         if (shouldCommit) await original(...args);
-        else handlers.set('desktop:call', original);
+        else attempts++;
         throw new Error('test interrupted language save');
       }
       if (args.includes('units.inspectEdit')) {
+        if (!shouldCommit) {
+          if (attempts >= 2) handlers.set('desktop:call', original);
+          return original(...args);
+        }
         handlers.set('desktop:call', original);
         throw new Error('test suppressed receipt');
       }
@@ -176,6 +181,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }
       await expect(dialog).toBeHidden();
       expect((await state()).ranges.some((r) => r.state === 'pending')).toBe(false);
+      if (!enabled) {
+        await card.click({ button: 'right', position: { x: 8, y: 8 } });
+        await page
+          .getByRole('menuitem', { name: /^(Language marking details|语言标记详情)$/ })
+          .click();
+        const details = page.getByRole('dialog', {
+          name: /^(Language marking details|语言标记详情)$/,
+        });
+        await expect(details).toBeVisible();
+        await expect(details.getByRole('button', { name: /^(Save|保存)$/ })).toHaveCount(0);
+        await expect(details.getByRole('combobox')).toHaveCount(0);
+        await expect(details.getByRole('textbox')).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(details).toBeHidden();
+      }
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await page.setViewportSize({ width: 760, height: 680 });
       const menu = await openLayerHeaderMenu(page);
@@ -186,6 +206,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         properties.getByText(/^(Layer languages and orthographies|本层语言与正字法)$/),
       ).toBeVisible();
       await expect(properties.locator('nav button')).toHaveCount(3);
+      await expect(properties.locator('nav button').first()).toHaveCSS('border-radius', '0px');
+      await expect(properties.locator('nav button').nth(1)).toHaveCSS(
+        'border-bottom-color',
+        'rgba(0, 0, 0, 0)',
+      );
       await page.screenshot({ path: `/tmp/jieyu-1d4-${locale}-${enabled ? 'on' : 'off'}.png` });
       view = await desktopCall<LayerMetadataView>(page, sessionId, 'layers.metadata.get', {
         id: layerId,

@@ -42,7 +42,10 @@ export function DesktopTextLanguageDialog(props: {
   useEffect(
     () => () => {
       const target = props.returnFocus;
-      if (target?.isConnected) requestAnimationFrame(() => target.focus({ preventScroll: true }));
+      if (target?.isConnected && document.activeElement === document.body)
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body) target.focus({ preventScroll: true });
+        });
     },
     [props.returnFocus],
   );
@@ -121,6 +124,7 @@ export function DesktopTextLanguageDialog(props: {
           />
         ) : (
           <input
+            autoFocus
             readOnly
             aria-label={label('app.desktopTranscription.languageSelection')}
             value={state.basis.baseBody.slice(selection.start, selection.end)}

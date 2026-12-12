@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DesktopTextLanguageDialog } from './DesktopTextLanguageDialog';
 import { DesktopSegmentFormDialog } from './DesktopSegmentFormDialog';
@@ -19,29 +20,37 @@ const state: TextLanguageState = {
     { id: 'r', start: 1, end: 3, state: 'confirmed', languageId: 'b', reason: null, evidence: [] },
   ],
 };
-it('shows existing readonly language details without offering a write', () => {
+it('shows existing readonly language details without offering a write or losing focus in StrictMode', async () => {
+  const anchor = document.createElement('button');
+  document.body.append(anchor);
   render(
-    <DesktopTextLanguageDialog
-      locale="en-US"
-      state={state}
-      review={false}
-      readOnly
-      members={[
-        { id: 'a', name: 'Default', orthography: '' },
-        { id: 'b', name: 'Second', orthography: 'Field' },
-      ]}
-      busy={false}
-      unknown={false}
-      error={null}
-      onClose={vi.fn()}
-      onSubmit={vi.fn()}
-    />,
+    <StrictMode>
+      <DesktopTextLanguageDialog
+        locale="en-US"
+        returnFocus={anchor}
+        state={state}
+        review={false}
+        readOnly
+        members={[
+          { id: 'a', name: 'Default', orthography: '' },
+          { id: 'b', name: 'Second', orthography: 'Field' },
+        ]}
+        busy={false}
+        unknown={false}
+        error={null}
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+      />
+    </StrictMode>,
   );
+  await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
   expect(screen.getByRole('dialog', { name: 'Language marking details' })).toBeVisible();
   expect(screen.getByDisplayValue('abcd')).toHaveAttribute('readonly');
+  expect(screen.getByDisplayValue('abcd')).toHaveFocus();
   expect(screen.getByText('bc · Second')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   expect(screen.queryByRole('combobox')).toBeNull();
+  anchor.remove();
 });
 it('keeps the counterpart when rechecking a form and allows a fresh native selection', () => {
   const submit = vi.fn();
@@ -77,4 +86,39 @@ it('keeps the counterpart when rechecking a form and allows a fresh native selec
   expect(submit).toHaveBeenCalledWith(
     expect.objectContaining({ revision: 2, start: 0, end: 2, counterpart: 'kept' }),
   );
+});
+
+it('keeps the existing form background under a clipped language preview without adding an editor', async () => {
+  const { DesktopTextLanguagePreview } =
+    await import('../components/desktop/DesktopTextLanguagePreview');
+  const { container } = render(
+    <DesktopTextLanguagePreview
+      original="abcd"
+      body="abcd"
+      from={2}
+      to={4}
+      ranges={state.ranges}
+      forms={[
+        {
+          id: 'form',
+          start: 1,
+          end: 4,
+          side: 'actual',
+          selected: 'bcd',
+          counterpart: 'target',
+          needsReview: false,
+        },
+      ]}
+      names={{ b: { und: 'Second' } }}
+      defaultId="a"
+      locale="en-US"
+      label="Right side"
+    />,
+  );
+  expect(screen.getByLabelText('Right side')).toHaveTextContent('cd');
+  expect(
+    container.querySelector('mark[data-form-side="actual"] .timeline-segment-language-mark'),
+  ).toHaveTextContent('c');
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.queryByRole('button')).toBeNull();
 });
