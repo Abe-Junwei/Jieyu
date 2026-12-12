@@ -296,8 +296,7 @@ export function readRemovedTextDrafts(
     .all(unitId) as RemovedUnitTextDraftRow[];
 }
 
-export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): void {
-  const unit = removed.unit;
+export function insertRemovedUnitRow(db: SqliteDatabase, unit: RemovedUnit['unit']): void {
   db.prepare(
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
@@ -322,6 +321,11 @@ export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): voi
     unit.graph_fingerprint,
     unit.addressee,
   );
+}
+
+export function insertRemovedUnit(db: SqliteDatabase, removed: RemovedUnit): void {
+  const unit = removed.unit;
+  insertRemovedUnitRow(db, unit);
   const insertText = db.prepare(
     `INSERT INTO unit_texts (
        id, unit_id, layer_id, role, body, provenance_json, self_certainty, updated_at,

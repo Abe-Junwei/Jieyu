@@ -64,6 +64,35 @@ function seed(
 }
 
 describe('unit split', () => {
+  it('keeps pending source range review on both halves and through undo, redo, and reopen', () => {
+    const { sessionId } = open();
+    const { unitId, manuscriptId } = seed(sessionId);
+    const { db } = requireDesktopSession(sessionId);
+    db.prepare('UPDATE units SET source_range_review_required = 1 WHERE id = ?').run(unitId);
+    const split = callDesktopSession(sessionId, 'units.split', {
+      unitId,
+      time: 1000,
+      operationId: 'split-review',
+    }) as { left: { id: string }; right: { id: string } };
+    const checkHalves = (activeSession: string) => {
+      for (const { id } of [split.left, split.right]) {
+        expect(callDesktopSession(activeSession, 'units.get', { id })).toMatchObject({
+          sourceRangeReviewRequired: true,
+        });
+      }
+    };
+    checkHalves(sessionId);
+    callDesktopSession(sessionId, 'units.undo', { manuscriptId });
+    expect(callDesktopSession(sessionId, 'units.get', { id: unitId })).toMatchObject({
+      sourceRangeReviewRequired: true,
+    });
+    callDesktopSession(sessionId, 'units.redo', { manuscriptId });
+    checkHalves(sessionId);
+    const folder = desktopSessionFolder(sessionId);
+    closeDesktopSession(sessionId);
+    checkHalves(openDesktopSession(folder, [folder]).sessionId);
+  });
+
   it('moves the original text row onto the right when the cut is at the start', () => {
     const session = open();
     const { unitId } = seed(session.sessionId);

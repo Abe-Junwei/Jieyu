@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  createWriteStream,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -28,6 +29,11 @@ import {
 } from './sourceAlignmentBackup';
 import { completeSourceAlignmentWithBackup } from './sourceAlignmentCompletionFlow';
 import type { Unit } from './units';
+
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>();
+  return { ...fs, createWriteStream: vi.fn(fs.createWriteStream) };
+});
 
 const FLAG = 'VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED';
 const dirs: string[] = [];
@@ -460,6 +466,48 @@ describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
       failureDigest: failed.failureDigest,
     });
   });
+
+  it.each([false, true])(
+    'preserves a file added during restore (destination initially exists: %s)',
+    async (exists) => {
+      const f = setupDeletableAlignment();
+      const operationId = 'op-restore-race';
+      await completeSourceAlignmentWithBackup({
+        sessionId: f.sessionId,
+        backupDir: f.backupDir,
+        operationId,
+        manuscriptId: f.manuscript.id,
+        alignmentId: f.align.id,
+        expectedRevision: 0,
+        confirmedDigest: f.preview.previewDigest,
+      });
+      const parent = makeTempDir('jieyu-align-restore-race-');
+      const destination = join(parent, 'restore');
+      if (exists) mkdirSync(destination);
+      const userFile = join(destination, 'new-user-document.txt');
+      const actualFs = await vi.importActual<typeof import('node:fs')>('node:fs');
+      vi.mocked(createWriteStream).mockImplementationOnce((path, options) => {
+        mkdirSync(destination, { recursive: true });
+        writeFileSync(userFile, 'keep these bytes');
+        return actualFs.createWriteStream(path, options);
+      });
+
+      const outcome = await restoreSourceAlignmentBackup({
+        backupDir: f.backupDir,
+        projectFolder: f.folder,
+        operationId,
+        destination,
+      }).then(
+        () => 'restored',
+        (error: unknown) => error,
+      );
+      expect(existsSync(userFile)).toBe(true);
+      expect(readFileSync(userFile, 'utf8')).toBe('keep these bytes');
+      expect(outcome).toEqual(new Error('restore destination is not empty'));
+      expect(readdirSync(destination)).toEqual(['new-user-document.txt']);
+      expect(readdirSync(parent)).toEqual(['restore']);
+    },
+  );
 
   it('restores backup to an empty external directory in pending state without overwriting the live project', async () => {
     const f = setupDeletableAlignment();

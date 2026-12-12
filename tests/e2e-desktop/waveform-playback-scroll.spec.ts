@@ -312,10 +312,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await seek(22);
       await frames(120);
       expect((await sample()).left).toBeCloseTo(off, 0);
+      // Off mode locates once; freeze the playhead for geometry, then verify playback does not scroll.
+      await pause().click();
       await returnToPlayhead();
       await frames(2);
       expect(await headFraction()).toBeCloseTo(0.5, 1);
       const once = (await sample()).left;
+      await play().click();
       await frames(15);
       expect((await sample()).left).toBeCloseTo(once, 0);
       await expect(status()).toContainText(/off|关闭/);

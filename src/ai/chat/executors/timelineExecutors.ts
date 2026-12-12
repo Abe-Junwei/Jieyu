@@ -41,7 +41,10 @@ export function filterRowsByScope(
   rows: NormalizedUnitRow[],
   scope: LocalUnitScope,
 ): NormalizedUnitRow[] {
-  if (scope === 'project') return rows;
+  if (scope === 'project') {
+    const textId = resolveContextTextId(context, scope);
+    return textId ? rows.filter((row) => normalizeTextValue(row.textId) === textId) : [];
+  }
 
   let scoped = rows;
   const currentMediaId = normalizeTextValue(context.shortTerm?.currentMediaId);
@@ -168,7 +171,7 @@ export function resolveSegmentMetaScopeParams(
   }
   // project scope 必须落到当前项目；没有项目标识就不可查询，不能退成全库
   // project scope must resolve to the current project; without an id it is not queryable
-  const textId = resolveContextTextId(context);
+  const textId = resolveContextTextId(context, scope);
   if (!textId) return null;
   return { kind: 'all', textId };
 }
@@ -188,9 +191,13 @@ export function mapSegmentMetaRows(rows: readonly SegmentMetaDocType[]): Normali
   }));
 }
 
-export function resolveContextTextId(context: AiPromptContext): string | undefined {
+export function resolveContextTextId(
+  context: AiPromptContext,
+  scope: LocalUnitScope = 'project',
+): string | undefined {
   const workspaceTextId = normalizeTextValue(context.shortTerm?.workspaceTextId);
   if (workspaceTextId.length > 0) return workspaceTextId;
+  if (scope === 'project') return undefined;
   const directRows = loadNormalizedUnitRows(context);
   const directTextId = directRows.find((row) => normalizeTextValue(row.textId).length > 0)?.textId;
   return normalizeTextValue(directTextId) || undefined;
@@ -202,7 +209,7 @@ export function resolveSegmentReadQueryScope(
 ): SegmentReadQueryScope | null {
   const base = resolveSegmentMetaScopeParams(context, scope);
   if (!base) return null;
-  const textId = resolveContextTextId(context);
+  const textId = resolveContextTextId(context, scope);
   if (base.kind === 'layer_media') {
     return {
       ...(textId ? { textId } : {}),

@@ -218,7 +218,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await openInterlocutorAssignment(page, 'addressee');
       await menuItem(page, /^(Enter text…|自由输入…)$/).press('Enter');
       const record = page.getByRole('dialog', { name: /^(Segment record|语段记录)$/ });
-      await expect(record.getByLabel(/^(Addressee|受话人)$/)).toHaveValue('Ada');
+      const addressee = record.getByLabel(/^(Addressee|受话人)$/);
+      await expect(addressee).toHaveValue('Ada');
+      await expect(addressee).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(record).toBeHidden();
       await openForm(card, 'te');

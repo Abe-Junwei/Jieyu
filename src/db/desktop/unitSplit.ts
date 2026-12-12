@@ -42,6 +42,7 @@ import { assertUnitTextRoleFree, readStoredUnit, type Unit } from './units';
 import {
   deleteUnitTree,
   insertRemovedUnit,
+  insertRemovedUnitRow,
   readRemovedUnit,
   shiftSortOrders,
   type RemovedUnit,
@@ -112,6 +113,7 @@ interface LiveUnit {
   end_ms: number | null;
   confidence: number | null;
   skip_processing: number;
+  source_range_review_required: number;
   sort_order: number;
   created_at: string;
   analysis_graph_json: string | null;
@@ -334,7 +336,7 @@ export function undoSplit(db: SqliteDatabase, undo: UnitSplitUndo, afterWrite?: 
     if (!splitStillAfter(db, undo)) throw new Error('unit split undo is stale');
     const now = new Date().toISOString();
     for (const id of undo.createdIds) parkUnit(db, id);
-    for (const removed of undo.removed) insertUnitRow(db, removed);
+    for (const removed of undo.removed) insertRemovedUnitRow(db, removed.unit);
     for (const row of undo.reparents) {
       db.prepare('UPDATE units SET parent_unit_id = ? WHERE id = ?').run(row.parentId, row.id);
     }
@@ -559,9 +561,9 @@ function insertHalf(
   db.prepare(
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
-      sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
-      graph_fingerprint
-    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`,
+      source_range_review_required, sort_order, created_at, updated_at, analysis_graph_json,
+      analysis_generation, graph_fingerprint
+    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     input.id,
     input.unit.layer_id,
@@ -570,6 +572,7 @@ function insertHalf(
     input.startMs,
     input.endMs,
     input.unit.skip_processing,
+    input.unit.source_range_review_required,
     input.sortOrder,
     input.now,
     input.now,
@@ -864,7 +867,7 @@ function fingerprintOf(db: SqliteDatabase, ids: readonly string[]): string {
     id,
     unit: db
       .prepare(
-        `SELECT start_ms, end_ms, speaker_id, skip_processing, addressee
+        `SELECT start_ms, end_ms, speaker_id, skip_processing, source_range_review_required, addressee
          FROM units WHERE id = ?`,
       )
       .get(id),
@@ -924,7 +927,7 @@ function liveUnit(db: SqliteDatabase, id: string): LiveUnit {
   const row = db
     .prepare(
       `SELECT id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence,
-              skip_processing, sort_order, created_at,
+              skip_processing, source_range_review_required, sort_order, created_at,
               analysis_graph_json, analysis_generation, graph_fingerprint
        FROM units WHERE id = ?`,
     )
@@ -1049,33 +1052,6 @@ function parkUnit(db: SqliteDatabase, id: string): void {
   db.prepare('UPDATE units SET start_ms = NULL, end_ms = NULL, sort_order = ? WHERE id = ?').run(
     nextSort(db, row.layer_id),
     id,
-  );
-}
-
-function insertUnitRow(db: SqliteDatabase, removed: RemovedUnit): void {
-  const unit = removed.unit;
-  db.prepare(
-    `INSERT INTO units (
-      id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
-      sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
-      graph_fingerprint, addressee
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    unit.id,
-    unit.layer_id,
-    unit.speaker_id,
-    unit.parent_unit_id,
-    unit.start_ms,
-    unit.end_ms,
-    unit.confidence ?? null,
-    unit.skip_processing ?? 0,
-    unit.sort_order,
-    unit.created_at,
-    unit.updated_at,
-    unit.analysis_graph_json,
-    unit.analysis_generation,
-    unit.graph_fingerprint,
-    unit.addressee,
   );
 }
 
