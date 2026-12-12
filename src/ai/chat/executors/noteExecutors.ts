@@ -149,7 +149,9 @@ export async function listNotesDetail(
   let readModelSource: NonNullable<AiLocalToolReadModelMeta['source']> = 'timeline_index';
 
   if (allRowsFromIndex.length > 0) {
-    scoped = filterRowsByScope(context, allRowsFromIndex, scope);
+    // Notes retain untagged timeline rows; the ownership filter below rejects foreign projects.
+    scoped =
+      scope === 'project' ? allRowsFromIndex : filterRowsByScope(context, allRowsFromIndex, scope);
   } else {
     const scopedSegmentMetaRows = await loadScopedSegmentMetaRows(context, scope);
     if (

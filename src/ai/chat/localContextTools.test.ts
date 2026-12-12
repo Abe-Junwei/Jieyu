@@ -267,10 +267,12 @@ describe('executeLocalContextToolCall with localUnitIndex', () => {
     const ref = { current: 0 };
     const context = {
       shortTerm: {
+        workspaceTextId: 'text-1',
         page: 'transcription',
         localUnitIndex: [
           {
             id: 'a',
+            textId: 'text-1',
             kind: 'unit' as const,
             mediaId: 'm1',
             layerId: 'layer-1',
@@ -280,6 +282,7 @@ describe('executeLocalContextToolCall with localUnitIndex', () => {
           },
           {
             id: 'b',
+            textId: 'text-1',
             kind: 'segment' as const,
             mediaId: 'm1',
             layerId: 'layer-1',
@@ -755,9 +758,11 @@ describe('executeLocalContextToolCall with localUnitIndex', () => {
     const ref = { current: 0 };
     const context = {
       shortTerm: {
+        workspaceTextId: 'text-1',
         localUnitIndex: [
           {
             id: 'a',
+            textId: 'text-1',
             kind: 'unit' as const,
             mediaId: 'm1',
             layerId: 'layer-1',
@@ -767,6 +772,7 @@ describe('executeLocalContextToolCall with localUnitIndex', () => {
           },
           {
             id: 'b',
+            textId: 'text-1',
             kind: 'segment' as const,
             mediaId: 'm1',
             layerId: 'layer-1',
@@ -796,9 +802,11 @@ describe('executeLocalContextToolCall with localUnitIndex', () => {
     const ref = { current: 0 };
     const context = {
       shortTerm: {
+        workspaceTextId: 'text-1',
         localUnitIndex: [
           {
             id: 'best',
+            textId: 'text-1',
             kind: 'unit' as const,
             mediaId: 'm1',
             layerId: 'layer-1',
@@ -808,6 +816,7 @@ describe('executeLocalContextToolCall with localUnitIndex', () => {
           },
           {
             id: 'weak',
+            textId: 'text-1',
             kind: 'segment' as const,
             mediaId: 'm1',
             layerId: 'layer-1',
@@ -840,9 +849,11 @@ describe('executeLocalContextToolCall with localUnitIndex', () => {
     const ref = { current: 0 };
     const context = {
       shortTerm: {
+        workspaceTextId: 'text-1',
         localUnitIndex: [
           {
             id: 'x1',
+            textId: 'text-1',
             kind: 'segment' as const,
             layerId: 'layer-1',
             mediaId: 'm9',
@@ -2536,6 +2547,7 @@ function makeLocalUnitIndexRows(count: number) {
   return Array.from({ length: count }, (_, i) => ({
     id: `unit-${i}`,
     kind: 'unit' as const,
+    textId: 'text-1',
     mediaId: 'media-1',
     layerId: 'layer-1',
     startTime: i,
@@ -2554,6 +2566,7 @@ describe('list_units snapshot paging', () => {
     const n = LIST_UNITS_SNAPSHOT_ROW_THRESHOLD + 1;
     const context = {
       shortTerm: {
+        workspaceTextId: 'text-1',
         timelineReadModelEpoch: 10,
         unitIndexComplete: true,
         localUnitIndex: makeLocalUnitIndexRows(n),
@@ -2592,6 +2605,7 @@ describe('list_units snapshot paging', () => {
     const n = LIST_UNITS_SNAPSHOT_ROW_THRESHOLD + 1;
     const context = {
       shortTerm: {
+        workspaceTextId: 'text-1',
         timelineReadModelEpoch: 1,
         unitIndexComplete: true,
         localUnitIndex: makeLocalUnitIndexRows(n),
@@ -2620,6 +2634,7 @@ describe('list_units snapshot paging', () => {
     const n = LIST_UNITS_SNAPSHOT_ROW_THRESHOLD + 3;
     const context = {
       shortTerm: {
+        workspaceTextId: 'text-1',
         timelineReadModelEpoch: 1,
         unitIndexComplete: true,
         localUnitIndex: makeLocalUnitIndexRows(n),
@@ -2651,6 +2666,7 @@ describe('list_units snapshot paging', () => {
     const n = 600;
     const context = {
       shortTerm: {
+        workspaceTextId: 'text-1',
         timelineReadModelEpoch: 1,
         unitIndexComplete: true,
         localUnitIndex: makeLocalUnitIndexRows(n),
@@ -2681,7 +2697,12 @@ describe('list_units snapshot paging', () => {
     const first = await executeLocalContextToolCall(
       { name: 'list_units', arguments: { limit: 3, offset: 0 } },
       {
-        shortTerm: { timelineReadModelEpoch: 5, unitIndexComplete: true, localUnitIndex: rows },
+        shortTerm: {
+          workspaceTextId: 'text-1',
+          timelineReadModelEpoch: 5,
+          unitIndexComplete: true,
+          localUnitIndex: rows,
+        },
         longTerm: {},
       },
       ref,
@@ -2690,7 +2711,12 @@ describe('list_units snapshot paging', () => {
     const stale = await executeLocalContextToolCall(
       { name: 'list_units', arguments: { resultHandle: handle, limit: 3, offset: 0 } },
       {
-        shortTerm: { timelineReadModelEpoch: 99, unitIndexComplete: true, localUnitIndex: rows },
+        shortTerm: {
+          workspaceTextId: 'text-1',
+          timelineReadModelEpoch: 99,
+          unitIndexComplete: true,
+          localUnitIndex: rows,
+        },
         longTerm: {},
       },
       ref,
@@ -2707,7 +2733,11 @@ describe('list_units snapshot paging', () => {
         arguments: { resultHandle: '00000000-0000-4000-8000-000000000000', limit: 5, offset: 0 },
       },
       {
-        shortTerm: { unitIndexComplete: true, localUnitIndex: makeLocalUnitIndexRows(3) },
+        shortTerm: {
+          workspaceTextId: 'text-1',
+          unitIndexComplete: true,
+          localUnitIndex: makeLocalUnitIndexRows(3),
+        },
         longTerm: {},
       },
       ref,

@@ -21,6 +21,7 @@ import {
   sortNormalizedUnitRows,
   resolveSegmentMetaScopeParams,
   resolveSegmentReadQueryScope,
+  resolveContextTextId,
   type NormalizedUnitRow,
 } from './timelineExecutors';
 import { readPersistentListUnitsPage } from './segmentMetaListPage';
@@ -46,6 +47,9 @@ export async function searchUnits(
   args: Record<string, unknown>,
 ): Promise<LocalContextToolResult> {
   const scope = normalizeUnitScope(args.scope, 'project');
+  if (scope === 'project' && !resolveContextTextId(context)) {
+    return { ok: false, name: 'search_units', result: null, error: 'data_loading' };
+  }
   const query = normalizeTextValue(args.query);
   const limit = normalizeLimit(args.limit);
   const speakerId = normalizeTextValue(args.speakerId) || undefined;
@@ -320,6 +324,17 @@ export async function listUnits(
       return { ok: false, name: 'list_units', result: null, error: 'invalid_or_expired_handle' };
     }
     scope = entry.scope ?? scope;
+    if (scope === 'project') {
+      const textId = resolveContextTextId(context);
+      if (!textId) return { ok: false, name: 'list_units', result: null, error: 'data_loading' };
+      const belongsToProject =
+        entry.kind === 'query'
+          ? entry.query.textId === textId
+          : entry.rows.every((row) => normalizeTextValue(row.textId) === textId);
+      if (!belongsToProject) {
+        return { ok: false, name: 'list_units', result: null, error: 'stale_list_handle' };
+      }
+    }
     const ctxEpoch = context.shortTerm?.timelineReadModelEpoch;
     if (
       typeof entry.epoch === 'number' &&
@@ -366,6 +381,9 @@ export async function listUnits(
     }
   }
 
+  if (scope === 'project' && !resolveContextTextId(context)) {
+    return { ok: false, name: 'list_units', result: null, error: 'data_loading' };
+  }
   const query = persistentListQuery(context, scope);
   const indexCount = loadNormalizedUnitRows(context).length;
   // segment_meta wins whenever it has rows, including when localUnitIndex holds only
