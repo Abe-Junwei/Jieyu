@@ -47,7 +47,8 @@ export function afterFingerprint(db: SqliteDatabase, unitId: string): string {
     .all(unitId);
   const graph = db
     .prepare(
-      `SELECT analysis_graph_json, analysis_generation, graph_fingerprint, addressee
+      `SELECT analysis_graph_json, analysis_generation, graph_fingerprint, addressee,
+              source_range_review_required
        FROM units WHERE id = ?`,
     )
     .get(unitId) as { analysis_graph_json: string | null };

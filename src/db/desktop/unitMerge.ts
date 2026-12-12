@@ -359,6 +359,7 @@ export function mergeUnits(
       graph?.unit ?? null,
       now,
       sources.some((side) => side.unit.skip_processing === 1),
+      sources.some((side) => side.unit.source_range_review_required === 1),
     );
     db.prepare(
       `UPDATE units SET parent_unit_id = ? WHERE parent_unit_id IN (${ids.map(() => '?').join(',')})`,
@@ -649,13 +650,14 @@ function insertMergedUnit(
   graph: Side['unit'] | null,
   now: string,
   skipped: boolean,
+  reviewRequired: boolean,
 ): void {
   db.prepare(
     `INSERT INTO units (
       id, layer_id, speaker_id, parent_unit_id, start_ms, end_ms, confidence, skip_processing,
-      sort_order, created_at, updated_at, analysis_graph_json, analysis_generation,
-      graph_fingerprint
-    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`,
+      source_range_review_required, sort_order, created_at, updated_at, analysis_graph_json,
+      analysis_generation, graph_fingerprint
+    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     newId,
     earlier.unit.layer_id,
@@ -664,6 +666,7 @@ function insertMergedUnit(
     start,
     end,
     skipped ? 1 : 0,
+    reviewRequired ? 1 : 0,
     earlier.unit.sort_order,
     earlier.unit.created_at,
     now,
