@@ -4,6 +4,18 @@
   "note": "只登记已确认适用范围；pending 是历史积压待决，不视为在研或现行。其余画板不因未列入而授权删除。新增候选必须按任务结案。设计采用、实现与运行验收分开。",
   "entries": [
     {
+      "scope": "components/dialog-top-spacing",
+      "status": "current",
+      "nodeIds": ["289:8214"],
+      "basis": "用户确认将标题到首行、首行到下一组的 12px 间距应用到公共弹窗，字段内 8px 沿用。"
+    },
+    {
+      "scope": "components/panel-form",
+      "status": "current",
+      "nodeIds": ["289:1705", "11:29544", "11:29586", "11:29701"],
+      "basis": "用户确认采用公共表单候选稿。输入框、下拉框和单选框原位更新，保留主件引用。公共表单区包含亮暗装配及字段错误和面板保存失败样例。"
+    },
+    {
       "scope": "shell/toggle",
       "status": "current",
       "nodeIds": ["115:1778", "140:338", "140:468"],
@@ -72,7 +84,7 @@
     {
       "scope": "project/attachments",
       "status": "current",
-      "nodeIds": ["217:22741"],
+      "nodeIds": ["217:22741", "217:23246", "217:23748"],
       "basis": "desktop-project-material-use/design.md 明确六帧已确认"
     },
     {
@@ -121,14 +133,6 @@
       "resumeWhen": "标注页完成后，由研究笔记任务恢复技术定稿与精稿评审。"
     },
     {
-      "scope": "legacy/transcription-experiments",
-      "status": "pending",
-      "nodeIds": ["175:31234", "175:31863", "175:32569", "175:34774", "178:496"],
-      "basis": "转写改进页混有待审探索；R5 状态栏单独登记现行；明确已取消的三稿另清退",
-      "question": "其余探索逐项核对；命令面板、句段详情／检查器、独立速查表均已明确否决。现有设置与菜单／工具提示键位展示保留。工具栏重设计按后续取消依据另清退。",
-      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
-    },
-    {
       "scope": "legacy/project-page-candidates",
       "status": "pending",
       "nodeIds": ["193:1", "179:706", "200:2418"],
@@ -138,19 +142,19 @@
     },
     {
       "scope": "legacy/sidebar-layout",
-      "status": "candidate",
-      "nodeIds": ["242:1"],
-      "basis": "2026-12-12 用户选择第4张242:3153中的深靛底座方向，颜色继续讨论；这是候选方向选择，尚非成稿采用或实施授权。",
-      "question": "确认深靛底座适用区域，再确定颜色、当前项／子项和状态；其余对照待最终采用范围确定后退出。",
-      "resumeWhen": "当前逐项评审继续；核实运行态并经用户确认成稿后采用及同步清退。"
+      "status": "deferred",
+      "nodeIds": ["242:1", "264:64095"],
+      "basis": "2026-12-12 用户选择第4张深靛底座方向，仅左侧导航轨；配色先复用现有设计体系。MCP对照板264:64095基于当前Electron项目首页实拍，候选左轨264:64102使用既有暗色变量及RailItem实例。尚未采用成稿或授权实施。",
+      "question": "确认暖黑底＋现有品牌靛青的配色方向后，补子导航、帮助反馈及亮暗／字号状态，再确认成稿；旧探索在最终采用后清退。",
+      "resumeWhen": "用户主动重启侧栏设计并重新核对运行态后继续。"
     },
     {
       "scope": "legacy/sidebar-color",
-      "status": "pending",
+      "status": "deferred",
       "nodeIds": ["242:4059", "243:277"],
       "basis": "侧栏深靛／配色对照页名称不是用户采用记录",
       "question": "侧栏深靛及整体配色对照哪些采用、哪些否决？",
-      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
+      "resumeWhen": "用户主动重启侧栏设计并重新核对运行态后继续。"
     },
     {
       "scope": "transcription/text-languages",
@@ -178,42 +182,94 @@
       "basis": "2026-12-12 用户明确批准修订合同、实施计划和精稿并授权1d4实施；ADR-0181；desktop-multilingual-text-marking/design.md。采用18张成稿。普通语言标记弹窗改用选中范围预览 289:7，替代 263:193。实现和运行验收见 1d4 任务记录。"
     },
     {
-      "scope": "legacy/loose-assets",
-      "status": "pending",
-      "nodeIds": ["140:622", "140:591", "140:588"],
-      "basis": "原零散参考／灰盒区未找到完整采用或否决依据",
-      "question": "零散资产／灰盒各自仍有在研用途，还是可以否决？",
-      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
-    },
-    {
-      "scope": "legacy/other-pending",
-      "status": "pending",
-      "nodeIds": [
-        "168:1",
-        "164:290",
-        "169:1",
-        "169:1121",
-        "172:86",
-        "175:38593",
-        "184:7516",
-        "188:1",
-        "188:247",
-        "189:1",
-        "189:256",
-        "189:511",
-        "189:762",
-        "210:1",
-        "216:413"
-      ],
-      "basis": "既存画板标待审／候选；可能有后续局部决定，盘点本身不授予删除或整组采用",
-      "question": "这些存量候选先按各自后续决定对齐，仍无决定的部分由用户统一结案。",
-      "resumeWhen": "核对该范围后续已确认决定；仍未决的由用户明确采用、否决或延期后结案。"
+      "scope": "shell/subpage-navigation",
+      "status": "current",
+      "nodeIds": ["184:7516"],
+      "basis": "转写采用 A 左轨子项；词典示意不表示实施。B 页内栏与 D 飞出备选清退。"
     },
     {
       "scope": "waveform/playback-scroll-r2",
       "status": "current",
-      "nodeIds": ["179:1", "178:1914"],
+      "nodeIds": ["179:1", "178:1914", "178:1063", "178:1127"],
       "basis": "desktop-waveform-playback-scroll/design.md:73、81明确2026-12-03用户确认R2图标／位置与修订精稿并授权；不采用已取消的工具栏重设计。"
+    },
+    {
+      "scope": "project-creation/language-varieties",
+      "status": "current",
+      "nodeIds": ["223:27893"],
+      "basis": "用户按桌面运行态裁决。中文 Electron project language varieties stay aligned and persist by role after reopening 通过；语言行内箭头、展开两行属性、已填收起摘要及按角色重开回读。"
+    },
+    {
+      "scope": "transcription/playback-tooltip",
+      "status": "current",
+      "nodeIds": ["264:64297"],
+      "basis": "中文 Electron 实测播放和相邻回听提示及连续悬停切换；用户确认合稿。播放提示仍缺当前有效快捷键。"
+    },
+    {
+      "scope": "settings/shortcuts",
+      "status": "current",
+      "nodeIds": ["175:35631", "175:35755", "175:35932", "175:35486", "175:35569"],
+      "basis": "desktop-shortcut-settings/design.md 明确采用范围；中英文亮暗布局、改键、冲突、取消、重启回读与恢复的桌面定向用例通过。辅助失败稿按规格使用。"
+    },
+    {
+      "scope": "transcription/playback-rate-and-range",
+      "status": "current",
+      "nodeIds": ["169:1121"],
+      "basis": "1c 播放规格已确认整稿倍率与本段操作；中文 Electron 已验证循环开启时展开、收起倍率菜单均保留循环。"
+    },
+    {
+      "scope": "transcription/paired-reading",
+      "status": "current",
+      "nodeIds": ["172:86", "175:38593"],
+      "basis": "1c 对读整页及后续列头局部已确认；列头以后续稿为准。中文桌面双列编辑、窄窗、暂停跟随、失败保稿与重试通过。"
+    },
+    {
+      "scope": "transcription/overlap-window",
+      "status": "current",
+      "nodeIds": ["164:290"],
+      "basis": "1b requirements 明确确认局部展开与手动收起。"
+    },
+    {
+      "scope": "project/content-browsing",
+      "status": "current",
+      "nodeIds": ["210:1"],
+      "basis": "desktop-project-content-browsing/design.md 与后续 QA 局部修订。"
+    },
+    {
+      "scope": "project/material-use",
+      "status": "current",
+      "nodeIds": ["216:413", "216:1020"],
+      "basis": "desktop-project-material-use/design.md 六态已确认。"
+    },
+    {
+      "scope": "project-creation/compact-language-row",
+      "status": "current",
+      "nodeIds": ["196:5"],
+      "basis": "1d1 手测整改确认的紧凑语言行与正字法左对齐。方言／土语属性行另见 223:27893。"
+    },
+    {
+      "scope": "manuscript/creation-form",
+      "status": "current",
+      "nodeIds": ["225:1"],
+      "basis": "1d1 手测整改已确认建稿选择录音和语言；起始层由用户在工作区按需创建。"
+    },
+    {
+      "scope": "project/assets-delete-blocked",
+      "status": "current",
+      "nodeIds": ["264:64309", "264:64310"],
+      "basis": "用户确认沿用删除弹窗禁用操作并说明原因，点击使用位置查看明细。中英文 Electron 运行截图，明细见 217:23748。"
+    },
+    {
+      "scope": "project/assets-retention-reminder",
+      "status": "current",
+      "nodeIds": ["264:64311", "264:64312"],
+      "basis": "已确认取消与确认已阅交互，中英文桌面实拍。取消后时间为空，确认后写入。用户确认自动清理从确认已阅起算 7 天，同时须删除满 30 天。"
+    },
+    {
+      "scope": "project/asset-cleanup-unknown",
+      "status": "current",
+      "nodeIds": ["264:64313", "264:64316"],
+      "basis": "用户确认保留异常说明、可关闭、核实前阻止再次清除或恢复。中英文回收站实测关闭提示、网格与列表禁用及重开提示，画板已更新。"
     }
   ],
   "retired": [
@@ -319,6 +375,151 @@
       "nodeIds": ["175:6898", "175:4303", "175:4946"],
       "replacements": [],
       "basis": "2026-12-12 用户逐项裁决 A：清除独立快捷键速查表及专属入口／说明，保留现有设置面板和菜单、工具提示中的有效键位展示。"
+    },
+    {
+      "nodeIds": [
+        "140:622",
+        "140:591",
+        "51:5759",
+        "51:5763",
+        "51:5768",
+        "101:6430",
+        "64:3325",
+        "111:481",
+        "111:483",
+        "124:3068",
+        "124:3073",
+        "124:3078",
+        "136:70",
+        "112:2660"
+      ],
+      "replacements": [],
+      "basis": "2026-12-12 用户逐项裁决 A：清除两个零散资产区，保留正式组件库。删除前确认无主定义、无外部实例依赖和原型入链；读回确认38节点清退。"
+    },
+    {
+      "nodeIds": ["140:588", "19:18590", "24:3388"],
+      "replacements": [],
+      "basis": "2026-12-12 用户逐项裁决 A：清除灰盒与旧流程说明，保留现行完整状态稿和业务规格。删除前核对无主定义、外部实例依赖或原型入链；读回325节点清退，140:558/140:561/140:576现行状态组仍在。"
+    },
+    {
+      "nodeIds": ["223:26827", "199:12", "199:302", "199:601"],
+      "replacements": ["223:27893"],
+      "basis": "清退三稿对照和旧折叠布局，现行方言／土语交互统一读方案 C 四态。"
+    },
+    {
+      "nodeIds": ["189:256", "189:511"],
+      "replacements": [],
+      "basis": "用户确认清退旧自定义字段表单及引用对象选择器。后续按 desktop-fieldwork-metadata-panels 现行字段规格出稿。"
+    },
+    {
+      "nodeIds": ["189:1"],
+      "replacements": [],
+      "basis": "用户选择直接清除标准标注导入创建信息旧稿；后续调整导入界面时依据业务规格与运行态出稿。"
+    },
+    {
+      "nodeIds": ["189:762"],
+      "replacements": [],
+      "basis": "用户决定直接清除新建文本层旧稿，后续按现行业务规格和建层运行态出稿。"
+    },
+    {
+      "nodeIds": ["175:7903", "175:33889"],
+      "replacements": ["264:64297"],
+      "basis": "两张旧工具提示候选按运行态合并，未验证示例不沿用。"
+    },
+    {
+      "nodeIds": ["175:25954", "175:25957", "175:28245", "175:28250", "175:30538"],
+      "replacements": [],
+      "basis": "用户对照桌面亮暗运行态后决定清退 S4 工具栏与画布探索、说明与图例；既有外壳、时间轴和状态栏正式稿继续有效。"
+    },
+    {
+      "nodeIds": ["175:32569", "175:34774"],
+      "replacements": ["175:35631", "175:35755"],
+      "basis": "正式亮暗面板保留原节点并移出旧工作区背景；清退两张待审外框。"
+    },
+    {
+      "nodeIds": ["178:496"],
+      "replacements": ["179:1", "178:1063", "178:1127"],
+      "basis": "三案对照清退，规格引用的默认图标键和向右展开两态保留原节点，移入 R2 正式稿。"
+    },
+    {
+      "nodeIds": ["169:1"],
+      "replacements": ["169:1121"],
+      "basis": "正式稿覆盖倍率菜单展开和收起、选区循环与试听；清退旧工具栏两态。"
+    },
+    {
+      "nodeIds": ["168:1"],
+      "replacements": ["169:1121", "172:86"],
+      "basis": "播放与双列对读分别归入正式稿；补入范围限制与编辑边界说明，旧 L 键和空译文占位已由后续决定替代。"
+    },
+    {
+      "nodeIds": ["175:31234", "175:31863"],
+      "replacements": ["169:1121"],
+      "basis": "后续工具栏重设计明确取消；保留正式播放稿。"
+    },
+    {
+      "nodeIds": ["188:1", "188:247"],
+      "replacements": [],
+      "basis": "手测整改明确移除创建记录入口；私有创建查证与回执保留。"
+    },
+    {
+      "nodeIds": ["193:24707", "193:24977", "193:25215", "193:25479", "193:25711", "193:25989"],
+      "replacements": [],
+      "basis": "项目通用关联、句段拆分分配与合并备注流程已按格式42退役。"
+    },
+    {
+      "nodeIds": ["184:9234", "184:10077"],
+      "replacements": ["184:7516"],
+      "basis": "1b 已明确采用 A 左轨子项。"
+    },
+    {
+      "nodeIds": ["196:359", "196:668", "196:3", "196:4"],
+      "replacements": ["196:5"],
+      "basis": "用户确认清除语言选择 B 摘要、独立面板与对应说明。"
+    },
+    {
+      "nodeIds": ["179:1070"],
+      "replacements": ["225:1"],
+      "basis": "用户确认清除建稿内填写起始文本层的旧稿。"
+    },
+    {
+      "nodeIds": ["193:26235", "193:26513"],
+      "replacements": ["217:22741"],
+      "basis": "旧关联到文稿稿包含已退役的用途备注与追加限制。现行稿件附件与使用位置六态已确认。"
+    },
+    {
+      "nodeIds": ["193:26759", "193:27037"],
+      "replacements": [],
+      "basis": "用户明确清退两张词条关联旧稿，兼容读写继续按 ADR-0169，词典阶段依运行态出稿。"
+    },
+    {
+      "nodeIds": ["193:15885", "193:16163", "193:31259", "193:31505", "193:16909", "193:17166"],
+      "replacements": [],
+      "basis": "ADR-0169 已移除语段通用关联和解除入口，包括亮暗及窄窗变体。"
+    },
+    {
+      "nodeIds": ["193:28267", "193:28537"],
+      "replacements": ["217:23246", "216:1020"],
+      "basis": "用户明确清退固定词条目标的旧资料选择器。附件与转写媒体分别按各自正式稿；词典阶段重新核对运行态。"
+    },
+    {
+      "nodeIds": ["193:16409", "193:16675"],
+      "replacements": ["217:23748"],
+      "basis": "真实使用位置正式稿与 QA 分组规则替代通用关系清单及管理关联入口。"
+    },
+    {
+      "nodeIds": ["193:17391", "193:17654"],
+      "replacements": ["264:64309", "264:64310"],
+      "basis": "清退弹窗内重复列举占用位置的旧稿。"
+    },
+    {
+      "nodeIds": ["193:18877", "193:19135"],
+      "replacements": ["264:64311", "264:64312"],
+      "basis": "清退稍后处理和查看已删除资料的旧提醒稿。"
+    },
+    {
+      "nodeIds": ["193:24223", "193:24481"],
+      "replacements": ["264:64313", "264:64316"],
+      "basis": "用户清退查看资料状态旧弹窗。"
     }
   ],
   "lastCleanup": {
@@ -332,5 +533,31 @@
     "prototypeOrComponentInboundBeforeDeletion": 0,
     "command": "npm run check:ui-design-draft -- --snapshot /tmp/jieyu-design-cleanup-after.json",
     "limits": "本次只清退明确取消／完整替代范围；历史待决不作采用或删除授权。MCP快照留在本机临时目录，后续任务须重新读取，不能复用此记录证明实时画布状态。"
+  },
+  "sidebarColorReview": {
+    "status": "deferred",
+    "boardId": "264:64095",
+    "referenceId": "264:64100",
+    "candidateId": "264:64101",
+    "statesId": "264:64219",
+    "scope": "仅左侧导航轨；其余区域使用同一份实际运行截图底图",
+    "revision": "13c7de4ba + 当次工作区；tokens/DesktopApp/RailSubnav无相关未提交改动",
+    "runtimeCommand": "VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep \"1d-1 Dashboard header zh-CN no-segments\"",
+    "runtimeResult": "1 passed；中文1440×900、100%；隐藏窗口；合成项目",
+    "runtimeScreenshot": "test-results/dashboard-header-1d-1-Dashboard-header-zh-CN-no-segments/no-segments-zh-CN-1440-100.png",
+    "colorBindings": [
+      "--chrome-rail-bg[dark] #0C0C09",
+      "--fg-2[dark] #C8C4BA",
+      "--brand[dark] #5B5BD6",
+      "--brand-on #FFFFFF",
+      "--focus-color[dark] #9E998F"
+    ],
+    "contrastRatios": {
+      "defaultIconToBackground": 11.25,
+      "selectedIconToFill": 5.37,
+      "selectedFillToBackground": 3.65,
+      "focusRingToBackground": 6.91
+    },
+    "limits": "运行证据验证原有界面，不代表候选配色已实现。子导航、帮助反馈、暗色整体及字号状态尚待补齐；Pixso实拍底图只作运行参考，左轨为可编辑组件实例。"
   }
 }
