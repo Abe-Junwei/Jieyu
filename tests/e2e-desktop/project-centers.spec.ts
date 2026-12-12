@@ -256,6 +256,9 @@ test('manual purge through the recycle bin survives restart', async () => {
     await addThenDelete(page, 'Deleted from A');
     const openBin = async () => {
       await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 800));
+      await expect(page.getByRole('heading', { name: 'Center A', exact: true })).toBeVisible();
+      const toggle = page.locator('.app-left-rail-pane-toggle');
+      if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
       await page
         .locator('.dashboard-project-actions')
         .getByRole('button', { name: 'Recycle bin', exact: true })
