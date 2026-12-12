@@ -52,8 +52,9 @@ import type { UnitTextDraft } from './textSave';
 import type { TextDraftBasis } from './textSave';
 import type { MetadataUpdate } from './projectMetadata';
 import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
+import type { readHistorySummary, HistoryJumpRequest } from './historyJump';
 import type { HistoryRequest, HistoryScope, historyState } from './sessionHistory';
-import type { replaySessionHistory } from './historyCommands';
+import type { replaySessionHistory, jumpHistory, HistoryDropRequest } from './historyCommands';
 import type {
   ConfiguredProjectInput,
   ConfiguredManuscriptInput,
@@ -1913,17 +1914,40 @@ function historyScope(value: unknown): HistoryScope {
 }
 function historyRequest(input: Record<string, unknown>): HistoryRequest & { operationId: string } {
   knownKeys(input, ['scopeId', 'frameId', 'revisions', 'operationId']);
+  return {
+    ...historyBase(input),
+    frameId: requiredString(input.frameId, 'frameId'),
+    operationId: requiredString(input.operationId, 'operationId'),
+  };
+}
+function historyEpoch(input: Record<string, unknown>) {
+  const epoch = requiredNumber(input.epoch, 'epoch');
+  if (!Number.isSafeInteger(epoch) || epoch < 0) throw new Error('invalid history epoch');
+  return epoch;
+}
+function historyBase(input: Record<string, unknown>) {
   const revisions = objectArg(input.revisions);
   for (const [scope, revision] of Object.entries(revisions)) {
     historyScope(scope);
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
       throw new Error('invalid history revision');
   }
+  return { scopeId: historyScope(input.scopeId), revisions: revisions as Record<string, number> };
+}
+function jumpRequest(input: Record<string, unknown>): HistoryJumpRequest & { operationId: string } {
+  knownKeys(input, ['scopeId', 'target', 'epoch', 'revisions', 'operationId']);
+  const target = objectArg(input.target);
+  knownKeys(target, target.kind === 'after' ? ['kind', 'frameId'] : ['kind']);
+  if (target.kind !== 'after' && target.kind !== 'initial')
+    throw new Error('invalid history target');
   return {
-    scopeId: historyScope(input.scopeId),
-    frameId: requiredString(input.frameId, 'frameId'),
-    revisions: revisions as Record<string, number>,
+    ...historyBase(input),
+    epoch: historyEpoch(input),
     operationId: requiredString(input.operationId, 'operationId'),
+    target:
+      target.kind === 'after'
+        ? { kind: 'after', frameId: requiredString(target.frameId, 'frameId') }
+        : { kind: 'initial' },
   };
 }
 
@@ -1989,6 +2013,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'viewText',
   'projectMetadata',
   'manuscriptMetadata',
+  'historyJump',
   'historyUndo',
   'historyRedo',
   'createAndAssign',
@@ -2907,6 +2932,30 @@ export const desktopOperations = {
       return { scopeId: historyScope(input.scopeId) };
     },
   ),
+  'history.readSummary': spec<
+    'keep',
+    { scopeId: HistoryScope },
+    ReturnType<typeof readHistorySummary>
+  >('keep', (input) => {
+    knownKeys(input, ['scopeId']);
+    return { scopeId: historyScope(input.scopeId) };
+  }),
+  'history.jump': spec<
+    'keep',
+    HistoryJumpRequest & { operationId: string },
+    ReturnType<typeof jumpHistory>
+  >('keep', jumpRequest),
+  'history.drop': spec<'keep', HistoryDropRequest, boolean>('keep', (input) => {
+    knownKeys(input, ['scopeId', 'epoch', 'revisions', 'direction', 'frameId']);
+    if (input.direction !== 'undo' && input.direction !== 'redo')
+      throw new Error('invalid history direction');
+    return {
+      ...historyBase(input),
+      epoch: historyEpoch(input),
+      direction: input.direction,
+      frameId: requiredString(input.frameId, 'frameId'),
+    };
+  }),
   'history.undo': spec<
     'keep',
     HistoryRequest & { operationId: string },
@@ -3284,8 +3333,8 @@ export const desktopOperations = {
       };
     },
   ),
-  'media.finishCleanup': spec<'clear', { id: string; operationId: string }, MediaCleanup>(
-    'clear',
+  'media.finishCleanup': spec<'keep', { id: string; operationId: string }, MediaCleanup>(
+    'keep',
     (input) => {
       knownKeys(input, ['id', 'operationId']);
       return {
@@ -3294,7 +3343,7 @@ export const desktopOperations = {
       };
     },
   ),
-  'media.create': spec<'clear', MediaCreate, Media>('clear', (input) => ({
+  'media.create': spec<'keep', MediaCreate, Media>('keep', (input) => ({
     ...(input.filename === undefined
       ? {}
       : { filename: requiredString(input.filename, 'filename') }),
@@ -3432,7 +3481,7 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'media.showReminder': spec<'clear', { id: string }, DeletionReminder>('clear', (input) => {
+  'media.showReminder': spec<'keep', { id: string }, DeletionReminder>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
@@ -3471,7 +3520,7 @@ export const desktopOperations = {
     knownKeys(input, ['title', 'operationId']);
     return { title: stringMap(input.title, 'title'), ...editOperationId(input) };
   }),
-  'manuscripts.create': spec<'clear', ManuscriptCreate, Manuscript>('clear', (input) => {
+  'manuscripts.create': spec<'keep', ManuscriptCreate, Manuscript>('keep', (input) => {
     if ('assetId' in input && 'mediaId' in input) throw new Error('select one transcription asset');
     return {
       title: stringMap(input.title, 'title'),
@@ -3524,15 +3573,15 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'manuscripts.showReminder': spec<'clear', { id: string }, DeletionReminder>('clear', (input) => {
+  'manuscripts.showReminder': spec<'keep', { id: string }, DeletionReminder>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
   'manuscripts.retime': spec<
-    'clear',
+    'keep',
     { manuscriptId: string; offsetMs: number; scale: number },
     { count: number }
-  >('clear', (input) => {
+  >('keep', (input) => {
     knownKeys(input, ['manuscriptId', 'offsetMs', 'scale']);
     return {
       manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
@@ -3749,8 +3798,8 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'catalog.ensureProjectDefinition': spec<'clear', LanguageEnsure, ProjectLanguage>(
-    'clear',
+  'catalog.ensureProjectDefinition': spec<'keep', LanguageEnsure, ProjectLanguage>(
+    'keep',
     languageEnsure,
   ),
   'catalog.getLanguage': spec<'keep', { id: string }, ProjectLanguage | null>('keep', (input) => ({
@@ -3775,8 +3824,8 @@ export const desktopOperations = {
       value: requiredString(input.value, 'value'),
     };
   }),
-  'orthographies.create': spec<'clear', OrthographyCreate, ProjectOrthography>(
-    'clear',
+  'orthographies.create': spec<'keep', OrthographyCreate, ProjectOrthography>(
+    'keep',
     orthographyCreate,
   ),
   'orthographies.list': spec<'keep', { languageId: string }, ProjectOrthography[]>(
@@ -3796,7 +3845,7 @@ export const desktopOperations = {
       };
     },
   ),
-  'bridges.create': spec<'clear', BridgeCreate, ProjectBridge>('clear', bridgeCreate),
+  'bridges.create': spec<'keep', BridgeCreate, ProjectBridge>('keep', bridgeCreate),
   'bridges.get': spec<'keep', { id: string }, ProjectBridge | null>('keep', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
@@ -3819,8 +3868,8 @@ export const desktopOperations = {
     'clear',
     lexemeLink,
   ),
-  'lexicon.removeSense': spec<'clear', { lexemeId: string; senseId: string }, ProjectLexeme>(
-    'clear',
+  'lexicon.removeSense': spec<'keep', { lexemeId: string; senseId: string }, ProjectLexeme>(
+    'keep',
     (input) => ({
       lexemeId: requiredString(input.lexemeId, 'lexemeId'),
       senseId: requiredString(input.senseId, 'senseId'),
@@ -3947,7 +3996,7 @@ export const desktopOperations = {
   }),
   'points.list': spec<'keep', PointQuery, Point[]>('keep', pointList),
   'notes.saveLexeme': spec<
-    'clear',
+    'keep',
     {
       lexemeId: string;
       id?: string;
@@ -3957,7 +4006,7 @@ export const desktopOperations = {
       provenance?: unknown;
     },
     JieyuAnchoredNote
-  >('clear', lexemeNoteSave),
+  >('keep', lexemeNoteSave),
   'notes.listLexeme': spec<'keep', { lexemeId: string }, JieyuAnchoredNote[]>('keep', (input) => {
     knownKeys(input, ['lexemeId']);
     return { lexemeId: requiredString(input.lexemeId, 'lexemeId') };
@@ -3969,13 +4018,13 @@ export const desktopOperations = {
       return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
     },
   ),
-  'modelRuns.start': spec<'clear', ModelRunStart, ModelRun>('clear', modelRunStart),
-  'modelRuns.finish': spec<'clear', ModelRunFinish, ModelRun>('clear', modelRunFinish),
+  'modelRuns.start': spec<'keep', ModelRunStart, ModelRun>('keep', modelRunStart),
+  'modelRuns.finish': spec<'keep', ModelRunFinish, ModelRun>('keep', modelRunFinish),
   'modelRuns.preview': spec<
-    'clear',
+    'keep',
     { runId: string; candidates: PreviewCandidateInput[] },
     { pendingCount: number; candidates: PreviewCandidate[] }
-  >('clear', modelRunPreview),
+  >('keep', modelRunPreview),
   'modelRuns.accept': spec<
     'clear',
     {
@@ -3990,19 +4039,19 @@ export const desktopOperations = {
     },
     TranscriptionAcceptance
   >('clear', modelRunAccept),
-  'modelRuns.abandon': spec<'clear', { runId: string }, ModelRun>('clear', (input) => {
+  'modelRuns.abandon': spec<'keep', { runId: string }, ModelRun>('keep', (input) => {
     knownKeys(input, ['runId']);
     return { runId: requiredString(input.runId, 'runId') };
   }),
-  'modelRuns.interrupt': spec<'clear', Record<string, never>, ModelRun[]>('clear', (input) => {
+  'modelRuns.interrupt': spec<'keep', Record<string, never>, ModelRun[]>('keep', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'modelRuns.stopManuscript': spec<'clear', { id: string }, ModelRun[]>('clear', (input) => {
+  'modelRuns.stopManuscript': spec<'keep', { id: string }, ModelRun[]>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'modelRuns.stopRecording': spec<'clear', { id: string }, ModelRun[]>('clear', (input) => {
+  'modelRuns.stopRecording': spec<'keep', { id: string }, ModelRun[]>('keep', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
@@ -4397,31 +4446,31 @@ export const desktopOperations = {
     knownKeys(input, ['linkId']);
     return { linkId: requiredString(input.linkId, 'linkId') };
   }),
-  'attachments.finishCleanup': spec<'clear', { fileId: string }, AttachmentCleanup>(
-    'clear',
+  'attachments.finishCleanup': spec<'keep', { fileId: string }, AttachmentCleanup>(
+    'keep',
     (input) => {
       knownKeys(input, ['fileId']);
       return { fileId: requiredString(input.fileId, 'fileId') };
     },
   ),
-  'customFields.createDefinition': spec<'clear', Record<string, unknown>, CustomFieldDefinition>(
-    'clear',
+  'customFields.createDefinition': spec<'keep', Record<string, unknown>, CustomFieldDefinition>(
+    'keep',
     (input) => allow(input, CUSTOM_FIELD_DEFINITION_KEYS),
   ),
   'customFields.updateDefinition': spec<'clear', Record<string, unknown>, CustomFieldDefinition>(
     'clear',
     (input) => allow(input, CUSTOM_FIELD_UPDATE_KEYS),
   ),
-  'customFields.addOption': spec<'clear', Record<string, unknown>, CustomFieldDefinition>(
-    'clear',
+  'customFields.addOption': spec<'keep', Record<string, unknown>, CustomFieldDefinition>(
+    'keep',
     (input) => allow(input, ['definitionId', 'expectedRevision', 'label', 'sortOrder']),
   ),
-  'customFields.updateOptionLabel': spec<'clear', Record<string, unknown>, CustomFieldDefinition>(
-    'clear',
+  'customFields.updateOptionLabel': spec<'keep', Record<string, unknown>, CustomFieldDefinition>(
+    'keep',
     (input) => allow(input, ['definitionId', 'optionId', 'expectedRevision', 'label']),
   ),
-  'customFields.importDefinition': spec<'clear', Record<string, unknown>, CustomFieldDefinition>(
-    'clear',
+  'customFields.importDefinition': spec<'keep', Record<string, unknown>, CustomFieldDefinition>(
+    'keep',
     (input) => allow(input, ['mode', 'definition']),
   ),
   'customFields.previewUnitValue': spec<'keep', Record<string, unknown>, CustomFieldPreview>(
@@ -4503,9 +4552,9 @@ export const desktopOperations = {
   'customFields.purgeDefinition': spec<'clear', Record<string, unknown>, void>('clear', (input) =>
     allow(input, ['definitionId', 'expectedRevision', 'previewFingerprint']),
   ),
-  'sources.create': spec<'clear', SourceCreate, SourceRecord>('clear', sourceCreate),
-  'sources.patch': spec<'clear', SourcePatch, SourceReading>('clear', sourcePatch),
-  'sources.redeliver': spec<'clear', { operationId: string }, SourceReading>('clear', (input) => {
+  'sources.create': spec<'keep', SourceCreate, SourceRecord>('keep', sourceCreate),
+  'sources.patch': spec<'keep', SourcePatch, SourceReading>('keep', sourcePatch),
+  'sources.redeliver': spec<'keep', { operationId: string }, SourceReading>('keep', (input) => {
     knownKeys(input, ['operationId']);
     return { operationId: requiredString(input.operationId, 'operationId') };
   }),
@@ -4558,27 +4607,27 @@ export const desktopOperations = {
     { layerId: string; speakerIds: string[] },
     { layerId: string; speakerId: string; laneIndex: number }[]
   >('keep', laneLockClear),
-  'conversations.create': spec<'clear', ConversationCreate, Conversation>(
-    'clear',
+  'conversations.create': spec<'keep', ConversationCreate, Conversation>(
+    'keep',
     conversationCreate,
   ),
   'conversations.list': spec<'keep', Record<string, never>, Conversation[]>('keep', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'conversations.patch': spec<'clear', ConversationPatch, ConversationReading>(
-    'clear',
+  'conversations.patch': spec<'keep', ConversationPatch, ConversationReading>(
+    'keep',
     conversationPatch,
   ),
-  'conversations.redeliver': spec<'clear', { operationId: string }, ConversationReading>(
-    'clear',
+  'conversations.redeliver': spec<'keep', { operationId: string }, ConversationReading>(
+    'keep',
     (input) => {
       knownKeys(input, ['operationId']);
       return { operationId: requiredString(input.operationId, 'operationId') };
     },
   ),
-  'messages.append': spec<'clear', MessageAppend, Message>('clear', messageAppend),
-  'messages.update': spec<'clear', { id: string; body: string }, Message>('clear', (input) => {
+  'messages.append': spec<'keep', MessageAppend, Message>('keep', messageAppend),
+  'messages.update': spec<'keep', { id: string; body: string }, Message>('keep', (input) => {
     knownKeys(input, ['id', 'body']);
     return {
       id: requiredString(input.id, 'id'),
@@ -4586,10 +4635,10 @@ export const desktopOperations = {
     };
   }),
   'messages.clear': spec<
-    'clear',
+    'keep',
     { conversationId: string },
     { conversationId: string; cleared: number }
-  >('clear', (input) => {
+  >('keep', (input) => {
     knownKeys(input, ['conversationId']);
     return { conversationId: requiredString(input.conversationId, 'conversationId') };
   }),
@@ -4597,12 +4646,12 @@ export const desktopOperations = {
     knownKeys(input, ['conversationId']);
     return { conversationId: requiredString(input.conversationId, 'conversationId') };
   }),
-  'bibliography.patch': spec<'clear', BibliographyPatch, BibliographyReading>(
-    'clear',
+  'bibliography.patch': spec<'keep', BibliographyPatch, BibliographyReading>(
+    'keep',
     bibliographyPatch,
   ),
-  'bibliography.redeliver': spec<'clear', { operationId: string }, BibliographyReading>(
-    'clear',
+  'bibliography.redeliver': spec<'keep', { operationId: string }, BibliographyReading>(
+    'keep',
     (input) => {
       knownKeys(input, ['operationId']);
       return { operationId: requiredString(input.operationId, 'operationId') };
@@ -4632,8 +4681,8 @@ export const desktopOperations = {
     'clear',
     analysisImport,
   ),
-  'analysis.submit': spec<'clear', ReturnType<typeof analysisSubmit>, AnalysisCandidateRecord>(
-    'clear',
+  'analysis.submit': spec<'keep', ReturnType<typeof analysisSubmit>, AnalysisCandidateRecord>(
+    'keep',
     analysisSubmit,
   ),
   'analysis.accept': spec<'clear', ReturnType<typeof analysisCandidate>, AnalysisAcceptResult>(
@@ -4666,8 +4715,8 @@ export const desktopOperations = {
         : { rolesGrantId: requiredString(value.rolesGrantId, 'rolesGrantId') }),
     };
   }),
-  'exchange.importFile': spec<'clear', ReturnType<typeof exchangeImport>, ImportResult>(
-    'clear',
+  'exchange.importFile': spec<'keep', ReturnType<typeof exchangeImport>, ImportResult>(
+    'keep',
     exchangeImport,
   ),
   'exchange.exportJyt': spec<'keep', { grantId: string }, { file: string }>('keep', exportFile),

@@ -1,4 +1,4 @@
-import { insertFixtureMediaAsset } from '../../test/desktopLayerFixture';
+import { callDesktopFixture, insertFixtureMediaAsset } from '../../test/desktopLayerFixture';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -329,16 +329,45 @@ describe('media file cleanup', () => {
           operationId: 'op-call',
         }),
       ).toThrow('media trash is missing');
+      const { id: manuscriptId } = callDesktopSession(session.sessionId, 'manuscripts.create', {
+        title: { und: 'During cleanup' },
+      }) as { id: string };
+      const read = () =>
+        callDesktopSession(session.sessionId, 'history.state', {
+          scopeId: 'manuscript/' + manuscriptId,
+        });
+      let before: unknown;
       const cleared = await callDesktopSession(
         session.sessionId,
         'media.finishCleanup',
         { id: 'media-1', operationId: 'op-call' },
         async (file) => {
+          callDesktopFixture(session.sessionId, 'layers.create', {
+            manuscriptId,
+            key: 'tx',
+            name: { und: 'Text' },
+            tierType: 'time-aligned',
+            contentType: 'transcription',
+          });
+          before = read();
           rmSync(file);
           return 'moved';
         },
       );
       expect(cleared).toEqual({ id: 'op-call', state: 'confirmed' });
+      expect(before).toMatchObject({ undo: [{ kind: 'layer' }] });
+      expect(read()).toEqual(before);
+      expect(
+        await callDesktopSession(
+          session.sessionId,
+          'media.finishCleanup',
+          { id: 'media-1', operationId: 'op-call' },
+          async () => {
+            throw new Error('cleanup replay must not trash twice');
+          },
+        ),
+      ).toEqual(cleared);
+      expect(read()).toEqual(before);
     } finally {
       resetDesktopSessions();
     }

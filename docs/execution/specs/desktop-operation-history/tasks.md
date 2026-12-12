@@ -1,7 +1,7 @@
 ---
 title: 1d-5 操作历史面板与跳回 tasks
 doc_type: execution-spec-tasks
-status: draft
+status: active
 owner: repo
 last_reviewed: 2026-12-12
 source_of_truth: desktop-operation-history-spec
@@ -9,7 +9,7 @@ source_of_truth: desktop-operation-history-spec
 
 # Tasks — 1d-5 操作历史面板与跳回
 
-按 [主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)和 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)推进。下列为建议合并顺序，规划阶段仅记录已核实的基线。
+按 [主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)和 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)推进。2026-12-12 用户授权执行，使用独立分支 codex/1d5-implementation。
 
 ## 基线记录（2026-12-12，main 87858265f）
 
@@ -18,22 +18,30 @@ source_of_truth: desktop-operation-history-spec
 - [x] `npm run test:e2e:desktop-project -- --grep "1d-1 input history grouping"` 在独立依赖齐备后运行两次，单用例断言均通过。两次均记录两次未处理的 `desktop:call → text draft conflicts`。该用例覆盖延迟保存回复、连续输入、合成组词事件和撤销重做，未断言未处理拒绝，单步路径由 [#771](https://github.com/Abe-Junwei/Jieyu/issues/771) 独立跟踪，不阻塞 1d-5。
 - [x] 临时 Vitest 探针复用 projectMetadata.test.ts 的 SQLite 夹具，从 callDesktopSession 写项目与甲乙两稿，含乙稿 redo。messages.append 缺会话和 AFTER INSERT 触发器 RAISE(ABORT) 均保留完整历史及修订，消息列表仍空。成功发消息、analysis.apply 改词性、attachments.finishCleanup 读到已有 cleanup_unknown 各自清空三栈，逐例重新建历史确认。运行时枚举 69 项 clear，探针已移除。
 
+## 首批实施证据（2026-12-12，基于 1786728e4）
+
+- 前置核对：1d-4 [#768](https://github.com/Abe-Junwei/Jieyu/pull/768) 已合并。gh pr checks 768 显示 10 项通过，包括 [desktop-flow](https://github.com/Abe-Junwei/Jieyu/actions/runs/48959681259/job/150585841349) 和 Chromium。真实中文选词、Esc、回车及重开沿用 [1d-4 手验记录](../desktop-multilingual-text-marking/tasks.md)。旧账本 D08／D09 未勾，本批不代销账。
+- 写者入口：原 69 项拆为 36 项保留与 33 项按业务结果判定。operationContract.test.ts 独立枚举。项目与两稿、乙稿重做、发消息成功／失败、重复分词、分析改词性、备注及外层提交失败在 projectMetadata.test.ts 实测。两类清理验证等待期间的新编辑。其余领域仍需逐项核对，特别是定义引用与空修改。
+- history.readSummary、history.jump、history.drop 已接主进程与客户端。测试覆盖共享步骤第二步阻断、独立短路径、已提交重放与换目标冲突、三范围附件改名丢回复、回执失败、数据库重连代次与关闭会话重开。manuscriptSource.test.ts 验中间源缺失、探测期间重连及双向换源。旧转写放弃入口仍待绑定原提示身份。
+- 定向 Vitest 30 文件 362 项通过，另加中间源用例通过。随机拆合、单步和跳回复用 sessionHistory.fuzz.test.ts 的固定种子与 40 组序列。Apple M3 Pro 单次临时 Vitest 探针在真实 SQLite 项目反复切换同一语段跳过状态，502 行摘要 0.24 ms／64797 字节，跳回 500 步 137.65 ms，结果 JSON 178 字节。未含 IPC、渲染、媒体探测，未作为性能验收。临时探针已移除。
+- `npm run test:e2e:desktop-project -- --grep "1d-1 input history grouping|1d-5 writer IPC"` 两项通过。后者经 Electron 实际写者 IPC 发消息、跳回两步及重做，未操作新面板。前者仍有两次 #771 未处理拒绝。P3 精稿、菜单、面板与实机验收未实施，D10 未退出。
+
 ## P0 进入条件与既有缺口
 
 - [ ] 核实 1d-4 的 D08/D09 实际退出、真实输入法和 CI 证据。1d-1 至 3 按已销账范围做回归。核对各域 frame、分组、回执、后改、持有与 clear 操作，发现缺口回所属域。
-- [ ] 按[清栈策略表](./design.md#12-p0-清栈操作逐项策略)在 operationContract、historyInvalidation 和 desktopCall 逐项落地。在 operationContract.test.ts 比对运行时操作集与独立预期，新增或改类须显式选择策略，禁止未知操作默认清全会话。
+- [x] 按[清栈策略表](./design.md#12-p0-清栈操作逐项策略)在 operationContract、historyInvalidation 和 desktopCall 逐项落地。在 operationContract.test.ts 比对运行时操作集与独立预期，新增或改类须显式选择策略，禁止未知操作默认清全会话。
 - [ ] 先覆盖 useDesktopConversations → messages.append 和 useDesktopAnnotationWords → analysis.apply。经 UI 发消息后项目、甲乙稿与重做均保留。改甲稿分析只中断甲稿，乙稿与项目独立步骤仍可执行。另验 retime 使用 manuscriptId，带配置导入、缺配置拒绝和备注各宿主。
 - [ ] 同步写走 callDesktopSession → withHistoryTransaction → runContract。保留外层候选机制，变更前解析宿主，失败抛出丢弃候选。用 sessionHistory.test.ts 固化上述失败探针，另验有 viewScope 的拒绝、局部清栈后外层提交失败、重放、空改动和重开读回。
 - [ ] 外部协调单独处理。移除 finish 对两类清理的无条件失效。mediaCleanup.test.ts、attachments.test.ts 分别覆盖拒绝、failed／unknown、cleanup_pending／cleanup_unknown、已完成重放、成功及异步等待时新增编辑。保留清理状态记录，断言无误清、无悬空文件及旧会话污染。
 - [ ] 在 sessionHistory.ts 按范围保存最近一次中断的原因、受影响对象与修订，随候选提交发布。按改动前后依赖确定范围，清栈同步处理共享帧，在关联栈标明边界，阻止跨缺口回放；独立可达步骤保留。空改动、失败及回执重放均不产生中断。
 - [ ] 分域复核其余策略，含词条、字段宿主、来源、模型候选、投递与文件清理。运行 `npx vitest run src/db/desktop/{operationContract,sessionHistory,messages,analysis,mediaCleanup,attachments}.test.ts`，保留每类成功、拒绝、无变化与共享依赖证据。
-- [ ] 确认[需求 §2、§5](./requirements.md)的入口及共享确认，单独确定[备注适配](../../plans/desktop-note-history-adaptation-2026-12-11.md)的先后。记录批准范围并转 active，实施与精稿分别按授权推进。
+- [x] 确认[需求 §2、§5](./requirements.md)的入口及共享确认，单独确定[备注适配](../../plans/desktop-note-history-adaptation-2026-12-11.md)的先后。用户确认普通点击直接跳回，跨范围先确认，菜单与页面按钮并存。备注先按宿主局部中断，完整撤销另做。面板成稿另验。
 - [ ] 实际核对首页和转写单步、快捷键、取消／失败／恢复，记录 revision、截图或 trace。确认行为后可与 P1、P2 并行完成 Pixso 候选、用户确认与采用，先于 P3 实施。
 
 ## P1 写者摘要与路径（先只读）
 
 - [ ] 在 operationContract、desktopCall 和 client 注册 readSummary。校验项目、会话代次和范围，单次给出轻量行与修订表，空栈读取无副作用。核对软删稿可达及标题缺失。
-- [ ] 实现纯路径计算，覆盖空、起点、当前、双向、旧目标、重做后分叉以及清栈。主进程拒绝多传／漏传范围；无关编辑允许继续。
+- [x] 实现纯路径计算，覆盖空、起点、当前、双向、旧目标、重做后分叉以及清栈。主进程拒绝多传／漏传范围；无关编辑允许继续。
 - [ ] 对每个范围投影共享记录，确认不泄露载荷且不受筛选影响。回归 Dashboard、转写、对齐栏与视频现有单步接口。用 `sessionHistory.test.ts`、新增 `historyJump.test.ts` 验证。
 
 ## P2 一次提交与安全恢复（先经业务入口验证）

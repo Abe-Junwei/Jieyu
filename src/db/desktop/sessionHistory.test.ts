@@ -287,3 +287,16 @@ it('preserves an anticipated final draft equal to the current body through an in
   f.call('history.undo', f.request('undo', 'undo-return'));
   expect(f.call('units.get', { id: f.unit.id })).toMatchObject({ text: 'middle' });
 });
+
+it('retimes without losing earlier undo steps and replays both directions', () => {
+  const f = fixture();
+  const before = f.state();
+  f.call('manuscripts.retime', { manuscriptId: before.scopeId.slice(11), offsetMs: 10, scale: 1 });
+  expect(f.state().undo.slice(0, -1)).toEqual(before.undo);
+  f.call('history.undo', f.request('undo', 'undo-time'));
+  expect(f.call('units.get', { id: f.unit.id })).toMatchObject({ startMs: 0 });
+  f.call('history.undo', f.request('undo', 'undo-unit'));
+  f.call('history.redo', f.request('redo', 'redo-unit'));
+  f.call('history.redo', f.request('redo', 'redo-time'));
+  expect(f.call('units.get', { id: f.unit.id })).toMatchObject({ startMs: 10 });
+});

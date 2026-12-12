@@ -11,7 +11,7 @@ import type { Unit } from './units';
 
 type Row = Pick<Unit, 'id' | 'text' | 'startMs' | 'endMs'>;
 const action = fc.record({
-  kind: fc.constantFrom('split', 'merge', 'undo', 'redo'),
+  kind: fc.constantFrom('split', 'merge', 'undo', 'redo', 'jump'),
   index: fc.nat({ max: 100 }),
   cut: fc.nat({ max: 100 }),
 });
@@ -78,7 +78,31 @@ it('preserves text, time spans and identities through generated split/merge/undo
           // Exercise all four operations even when the generated suffix shrinks to one action.
           const prefix = ['split', 'merge', 'undo', 'undo', 'redo', 'redo', 'undo'] as const;
           for (const step of [...prefix.map((kind) => ({ kind, index: 0, cut: 0 })), ...actions]) {
-            if (step.kind === 'undo' || step.kind === 'redo') {
+            if (step.kind === 'jump') {
+              const { rows, epoch, revisions } = call<{
+                rows: { frameId: string }[];
+                epoch: number;
+                revisions: Record<string, number>;
+              }>('history.readSummary', { scopeId });
+              const destination = step.index % (undo.length + redo.length + 1);
+              const frameId = rows[initialUndoCount + destination - 1]!.frameId;
+              const result = call<{ moved: number }>('history.jump', {
+                scopeId,
+                epoch,
+                revisions,
+                target: { kind: 'after', frameId },
+                operationId: randomUUID(),
+              });
+              expect(result.moved).toBe(Math.abs(destination - undo.length));
+              while (undo.length > destination) {
+                redo.push(expected);
+                expected = undo.pop()!;
+              }
+              while (undo.length < destination) {
+                undo.push(expected);
+                expected = redo.pop()!;
+              }
+            } else if (step.kind === 'undo' || step.kind === 'redo') {
               const source = step.kind === 'undo' ? undo : redo;
               const target = step.kind === 'undo' ? redo : undo;
               if (source.length === 0) continue;

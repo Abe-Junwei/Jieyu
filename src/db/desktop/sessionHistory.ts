@@ -13,6 +13,7 @@ export interface HistoryFrame {
   operationIds: string[];
 }
 export interface HistoryBook {
+  interruption?: { method: string; scopes: HistoryScope[]; revision: number };
   undo: HistoryFrame[];
   redo: HistoryFrame[];
   revision: number;
@@ -247,27 +248,59 @@ export function dropHistoryFrame(
   removeFrames(sessionId, new Set([frame.frameId]));
   return true;
 }
-export function clearHistory(sessionId?: string, scopes?: readonly HistoryScope[]): void {
-  if (scopes !== undefined) {
-    if (sessionId === undefined) throw new Error('scoped history requires a session');
-    const books = readHistory().books.get(sessionId);
-    const frames = new Set(
-      scopes.flatMap((scope) => {
-        const book = books?.get(scope);
-        return [...(book?.undo ?? []), ...(book?.redo ?? [])].map((frame) => frame.frameId);
-      }),
-    );
-    removeFrames(sessionId, frames);
-    const last = readHistory().lastManuscript.get(sessionId);
-    if (last !== undefined && scopes.includes(manuscriptScope(last)))
-      editHistory().lastManuscript.delete(sessionId);
-    return;
+/** Each stack ends at the nearest missing shared step, including transitive dependencies. */
+export function interruptHistory(
+  sessionId: string,
+  scopes: readonly HistoryScope[],
+  method: string,
+): void {
+  if (scopes.length === 0) return;
+  const state = editHistory();
+  const books = state.books.get(sessionId);
+  const affected = new Set(scopes);
+  for (const direction of ['undo', 'redo'] as const) {
+    const pending = scopes.map((scope) => ({
+      scope,
+      end: books?.get(scope)?.[direction].length ?? 0,
+    }));
+    const cuts = new Map<HistoryScope, number>();
+    for (const { scope, end } of pending) {
+      const start = cuts.get(scope) ?? 0;
+      if (end <= start) continue;
+      cuts.set(scope, end);
+      const stack = books!.get(scope)![direction];
+      for (const frame of stack.slice(start, end)) {
+        for (const peer of frame.scopeIds) {
+          if (peer === scope) continue;
+          const index = books?.get(peer)?.[direction].indexOf(frame) ?? -1;
+          if (index < 0) throw new Error('shared history step is missing');
+          pending.push({ scope: peer, end: index + 1 });
+        }
+      }
+    }
+    for (const [scope, count] of cuts) {
+      books!.get(scope)![direction].splice(0, count);
+      affected.add(scope);
+      state.redoSweepDue = true;
+    }
   }
+  for (const scope of affected) {
+    const book = historyBook(sessionId, scope);
+    book.revision += 1;
+    book.interruption = { method, scopes: [...affected], revision: book.revision };
+  }
+  const last = state.lastManuscript.get(sessionId);
+  if (last !== undefined && scopes.includes(manuscriptScope(last)))
+    state.lastManuscript.delete(sessionId);
+}
+
+export function clearHistory(sessionId?: string): void {
   const state = editHistory();
   for (const [id, session] of state.books) {
     if (sessionId !== undefined && id !== sessionId) continue;
     for (const book of session.values()) {
       if (book.undo.length > 0 || book.redo.length > 0) state.redoSweepDue = true;
+      delete book.interruption;
       book.undo = [];
       book.redo = [];
       book.revision += 1;

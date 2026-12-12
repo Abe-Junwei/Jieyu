@@ -2,7 +2,13 @@ import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launch, stubFolderDialog, desktopCall, clipLayer } from './project-flow.fixtures';
+import {
+  launch,
+  stubFolderDialog,
+  desktopCall,
+  clipLayer,
+  restoreStartupSession,
+} from './project-flow.fixtures';
 import type { historyState } from '../../src/db/desktop/sessionHistory';
 
 test('1d-1 input history grouping survives idle saves and native undo redo', async () => {
@@ -159,6 +165,75 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
       };
       for (const window of host.BrowserWindow.getAllWindows()) window.destroy();
     });
+    await app.close().catch(() => {});
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('1d-5 writer IPC jumps both directions and retains history after a message', async () => {
+  const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+  if (!seed) throw new Error('project fixture missing');
+  const root = mkdtempSync(join(tmpdir(), 'jieyu-jump-'));
+  const folder = join(root, 'project');
+  cpSync(seed, folder, { recursive: true });
+  rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
+  const app = await launch('jump-history');
+  try {
+    const page = await app.firstWindow();
+    await stubFolderDialog(app, folder);
+    await page
+      .locator('main')
+      .getByRole('button', { name: /^(Open project…|Open folder)$/ })
+      .click();
+    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+    const sessionId = await restoreStartupSession(page);
+    const call = <T = unknown>(method: string, args: unknown) =>
+      desktopCall<T>(page, sessionId, method, args);
+    const manuscripts = await call<{ id: string; title: Record<string, string> }[]>(
+      'manuscripts.list',
+      {},
+    );
+    const scopeId = 'manuscript/' + manuscripts.find((m) => m.title.und === 'Clip')!.id;
+    const { layerId } = await clipLayer(page, sessionId);
+    const units = await call<{ id: string; skipProcessing: boolean }[]>('units.list', { layerId });
+    const selected = units.slice(0, 2);
+    expect(selected).toHaveLength(2);
+    const flags = () =>
+      Promise.all(
+        selected.map(
+          async ({ id }) =>
+            (await call<{ skipProcessing: boolean }>('units.get', { id })).skipProcessing,
+        ),
+      );
+    const original = await flags();
+    for (const { id, skipProcessing } of selected)
+      await call('units.setSkipProcessing', {
+        unitId: id,
+        skip: !skipProcessing,
+        operationId: 'skip-' + id,
+      });
+    const read = () =>
+      call<{ epoch: number; revisions: Record<string, number>; current: string }>(
+        'history.readSummary',
+        { scopeId },
+      );
+    const before = await read();
+    const { id: conversationId } = await call<{ id: string }>('conversations.create', {
+      title: 'Test',
+    });
+    await call('messages.append', { conversationId, role: 'user', body: 'hello' });
+    expect(await read()).toEqual(before);
+    const jump = async (target: unknown, operationId: string) => {
+      const { epoch, revisions } = await read();
+      return call('history.jump', { scopeId, epoch, revisions, target, operationId });
+    };
+    expect(await jump({ kind: 'initial' }, 'back')).toMatchObject({ moved: 2 });
+    expect(await flags()).toEqual(original);
+    expect(await jump({ kind: 'after', frameId: before.current }, 'forward')).toMatchObject({
+      moved: 2,
+    });
+    expect(await flags()).toEqual(original.map((value) => !value));
+  } finally {
     await app.close().catch(() => {});
     rmSync(root, { recursive: true, force: true });
   }
