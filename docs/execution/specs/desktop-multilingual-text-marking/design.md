@@ -1,100 +1,77 @@
 ---
 title: 1d-4 多语言文本标记 design
 doc_type: execution-spec-design
-status: draft
+status: proposed
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-12
 source_of_truth: desktop-multilingual-text-marking-spec
 ---
 
-# Design — 1d-4 技术 Plan（待确认）
+# Design — 1d-4 实施 Plan（待用户确认）
 
-## 1. Research 与取舍
+## 1. 成熟方案扫描 / Research
 
-- [HTML 语言继承](https://html.spec.whatwg.org/multipage/dom.html#the-lang-and-xml:lang-attributes)和 [TEI foreign](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-foreign.html)已有“周围文字的语言 + 局部显式语言”模式。沿用这层语义。项目内部仍用目录身份，显示名和标准代码是投影。
-- [W3C Web Annotation](https://www.w3.org/TR/annotation-model/#text-position-selector)要求声明位置模型并考虑原资源变化，用 Unicode 码点计数。解语内部沿现有编辑器选择和拆分的 UTF-16 半开区间，基准绑定原正文，引用片段只供复核，不靠全文搜索重新锚定。未来映射外部格式时明确换算单位。
-- [ProseMirror 的位置映射](https://github.com/ProseMirror/prosemirror-transform/blob/master/src/map.ts)显式记录替换位置、边缘归属与删除状态。借鉴操作映射，用现有输入框和 IME 守卫，不更换转写编辑器、不新增富文本或 diff 依赖。测试可在主进程纯函数复现边缘规则。
-- [Unicode UAX #29](https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries)和 [ECMA-402 Intl.Segmenter](https://tc39.es/ecma402/#sec-intl-segmenter-constructor)用于扩展字素边界。isUtf16Boundary 基础只保护代理对；当前 segmentFormRanges 已有字素端点校验及跨 ICU 读取边界，优先适配而非重复实现。实际 Electron 44.11.5 本机探针（ICU 78.2、Unicode 17.0）已核组合附标、肤色 ZWJ emoji、旗帜、泰语、汉字及 CRLF。待加 macOS／Windows／Linux 写入对照。字素检查约束本次写入产生或改变的边界。开库、导入与复用已提交快照均按稳定的 UTF-16 结构规则，详见 §2.2。
-- 新编辑器会牵涉正文草稿、输入法、对读及历史。单存绝对偏移、用重复字串定位、按时间比例平移、猜语种、保存时规范化正文，都无法满足这次历史和语言事实合同。采用现有 SQLite、文本身份、编辑回执及会话历史，新增有边界约束的范围映射。
+- 复用当前 `layer_languages`、`unit_texts`、form_revision 触发器、`withEditReceipt`、会话历史及现有输入框。基线主线 `82df707bc`、格式 47；1d-3 已合并及默认开放，最新主线完整 desktop-flow 通过。
+- [HTML lang](https://html.spec.whatwg.org/multipage/dom.html#the-lang-and-xml:lang-attributes)／[TEI foreign](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-foreign.html)提供默认继承＋显式局部的成熟语义；目录 ID 才是身份，不拿名称／ISO 代替。
+- [ProseMirror StepMap](https://github.com/ProseMirror/prosemirror-transform/blob/master/src/map.ts)提供替换位置映射参考；借鉴规则，不引新编辑器或 diff 依赖。无坐标／重复词仅保留可证明外侧，不全文搜词重锚。
+- [SQLite 复合／延迟外键](https://www.sqlite.org/foreignkeys.html)约束同层身份、成员与迁移；[UAX #29](https://www.unicode.org/reports/tr29/)约束新端点。存储采用编辑器原生 UTF-16，外部码点格式以后显式换算。
+- 拒绝只存偏移、按时间比例拆文字、按字形猜语言、正文规范化、复制平行计数器。坑是空载体 ABA、历史恢复 ID、包插入触发器、跨 ICU、显式默认与隐式默认混淆。
+- 决定：适配现有存储与编辑体系；新增共用身份／语言写入口、当前范围和关系化旧依据，不新增依赖。完整取舍、精确候选 DDL 及逐入口核查见[技术合同](../../plans/desktop-multilingual-text-contract-2026-12-12.md)。
 
-## 2. 基线与格式候选
+## 2. 技术合同
 
-2026-12-11 已核实 #735 合入及主线中英 layer-records 实际通过；当前基线为 origin/main `a80c6e0b`、格式 45，freeze schema SHA-256 为 `dffedd82819d41e2531fc47cca9c23d05d20e5bd0980f5a98702ee12c3388016`。旧 39／40→41 候选不再适用。当前已有 project／unit_texts.form_revision、form_ranges_json 及写入修订触发器；须重核复用和消费者后再定语言版本方案，不直接新增平行计数器。D06/D07 新 UI 自用／放量仍由 1d-3 收口，不将 #567 的观察外推。
+- 共用 form_revision：正文／形式／语言事实改变后推进；语言独立修改显式分配，正文触发器已推进时不重复分配。附着字段无关修改、空操作、回执重复不推进。
+- 物化后的存活文本槽位保留 ID；清空、最后附着对象撤除和首次写入撤销不删行。结构恢复沿原 ID 但领新修订；后改及旧草稿拒绝。
+- 选区提交带 textId、formRevision、baseBody、槽位和层语言摘要；空槽位另带项目计数器。可选 replacement 必须重建同一个最终正文。草稿不自动换基准。
+- confirmed／pending 当前区间统一互斥；旧依据记录当时语种、显隐、旧片段和来源身份，不参与当前语言投影；依据引用也阻断语言移除。
+- 开库／导入验稳定 UTF-16 结构，新写端点验当次字素；复用旧端点不能当作外来坐标绕校验。正文不作规范化。
+- 关系表候选为 `unit_text_language_ranges` 和 `unit_text_language_evidence`，加文本身份／层唯一索引；收紧共享修订安全整数。候选 48 不预占；批准时从实际主线重新协调。
+- 全包恢复暂存插入后恢复包内版本再验完整性；导入现有项目只分配目标新版本。JYT/JYM 单稿过滤及语言／正字法闭包同片完成。
+- flags 只控制新写入口。关闭时保留读回、已有待复核提醒／修复及全部格式／领域保护；只读会话不开放任何写入口。
 
-| 数据 | 候选方案 |
-| --- | --- |
-| 层语言集合与绑定 | 复用 `layer_languages`。`layers.language_id` 指一个成员。沿建层的角色候选选择稳定语言 ID，复用已有无 ISO 登记。每个成员可独立选择属于该语言的正字法。点层／纯音频层沿既有规则。 |
-| 层编辑事务 | 先增成员、调整默认与成员正字法，再移除成员。默认清空拒绝。改默认与移除旧默认可同次提交，前提是旧成员没有依赖。1d-3 的方言／土语及转换桥随新的默认成员重新校验，用既有表单规则显式改选或清除。 |
-| 文本版本 | 原候选为 unit_texts.language_revision＋项目计数器；实际已有 form_revision，现改为先评估复用分配模式／扩展与隔离代价，尚未接受新增独立计数器。首次建载体、正文／范围／复核修改、改变归属及历史恢复都从该计数器取新值。普通清空及最后一个附着对象撤除都保留存活文本载体及身份，详见 §2.1。 |
-| 显式范围 | 候选独立关系 `unit_text_language_ranges`，稳定 ID、文本行和层、语言成员、UTF-16 的 `[start,end)`。用复合外键校验文本行与层、语言与层，按文本读取、按层成员反查。非空、越界、UTF-16 与互斥规则在写入、打开和导入复验。新增或变更端点另做写入字素校验。 |
-| 待复核 | 独立记录当前受影响区间、原因、旧范围 ID／原语种与必要旧片段。原位置只用于对照，当前区间绑定当前文本版本。多来源的复核证据随记录保存并校验成员。候选成员阻断移除，语言资格只采用已确认的范围。 |
-| 隐式部分 | 确认区间和待复核区间以外派生自层默认语言。显式标记为当前默认语言时仍保留该标记，使未来切换默认只改变隐式部分。 |
+## 3. 落位与实施顺序
 
-采用关系表方便反查实际使用与交换闭包。若候选复核证据用有版本的 JSON，合并前验证项目完整性、包导入与成员移除能枚举其中的引用。不把候选语言当活跃范围行。单稿包取文本、层成员、各语言及正字法依赖的闭包。区间行的归属和包子集须有显式测试。
-
-按 [ADR-0154](../../../adr/0154-workspace-foundation-format-and-coordination.md)，从实际主线 45 重新协调下一格式，未定稿前不消费版本。沿用户已确认的无旧项目／历史兼容要求，旧库和旧包拒绝且原字节保留，不重复询问旧格式 40 的材料；若出现须保留的真实材料，另定转换及恢复。正式 ADR 仍须精确 DDL、版本、完整摘要、表清单和拒绝矩阵；后排 a1 的候选值不预占本片格式号。
-
-### 2.1 文本载体和版本的生命周期
-
-- 唯一槽位为 `(unit_id, layer_id, role)`。槽位未使用时无行。正文、备注、确信度、录音或语段记录首次需要载体时，经同一个领域入口取新 ID 和新版本，空正文载体也分配正式版本。只写整段听话人仍无需建立文本行。变更已有载体的备注、确信度、录音或记录字段且正文、语言事实均未变时，沿各自后改校验，语言版本保持原值。
-- 存活槽位一旦有行，正文清空、清除范围、移除最后一条备注／录音／记录、恢复分析以及撤销首次向该槽位写入，都保留空载体及原 ID。未正文的载体按空文字投影，不计完成度。首写撤销恢复空的业务内容，后续重做沿 `after.textId`；清空撤销沿原 `prior.textId`，范围及复核快照始终指向正确身份。历史帧记录文本 ID 与实际前后态。
-- 完整语段或层生命周期销毁、拆合替换槽位和允许的永久清除，才按对应事务处理物理删除、迁移或替换。连同范围、复核、备注和录音快照验证依赖。历史恢复复用记录的文本 ID、范围 ID 与来源映射，恢复时分配新版本。跨层迁移即使保留 ID，也推进版本并验证目标成员。后续新关联或正文后改依既有守卫拒绝重放。
-- 计数器由同一 SQLite 写事务推进，初值为 0，每个新载体取得下一个安全整数。版本覆盖正文、范围、待复核的实际写入及载体身份或归属变化。撤销／重做只恢复内容和身份，取得更大的版本。回执重试、取消和空操作不推进计数器，事务失败整体回滚。结构删除使旧基准失效，后续用同一 ID 重建或恢复也必须分配新版本。溢出拒写。
-- 已有载体的草稿与写入基准校验会话、槽位、文本 ID 和版本。空槽位基准包含读取时的项目版本计数器，首次写入前检查槽位仍空且计数器仍相同。即使载体经结构操作出现又消失，旧空槽位基准也会过期。此处允许因其他槽位的版本变化而要求刷新，范围限于首次物化。
-- 完整项目交换和备份保留计数器与载体版本，校验计数器不低于任何载体版本。新目录恢复创建新会话。选择性导入若写入现有项目，沿目标计数器分配新版本。草稿保留原基准及失配状态，包导入不会将其自动更新为当前正文基准。
-
-### 2.2 区间互斥与跨 ICU 兼容
-
-同一文本行上的已确认范围与待复核的**当前区间**合起来必须两两不重叠。允许相邻。编辑产生复核时，先拆开或收回重叠的已确认部分，将其旧文字、语言及位置写入复核证据，再在同一事务留下互斥的当前区间。旧证据坐标可相互重叠，它们只属于历史正文，语言投影从不读取这些坐标来覆盖当前正文。
-
-- **写入**按当前正文的扩展字素规则校验本次新选或受编辑影响而重算的端点，并校验所有当前区间都符合稳定结构规则。经操作映射证明只是位置平移且边界附近正文未变的既有端点，沿用已提交的边界。重放已提交快照按稳定规则还原，禁止通过重放接口写入任意外部坐标。
-- **打开、导入和备份验证**使用与 ICU 无关的稳定规则。验证整数、UTF-16 代理对边界、正文范围内的非空区间、互斥、引用、版本和包闭包。保留旧端点与原正文，当前运行时改变分段结果时仍可读。若用户随后在该处修改，用当次写入规则复核受影响端点。
-
-## 3. 编辑映射与复核合同
-
-### 3.1 IPC 与草稿基准
-
-`units.updateText` 的正式写入新增 `languageBasis`，带目标槽位对应的文本 ID、版本及基准正文（空槽位用 §2.1 的空槽位基准）。新增可选 `replacement`，表示相对基准正文的单次 UTF-16 半开替换 `{ start, end, insertedText }`。既有 `text` 继续表示提交的最终正文。主进程先核真实基准，再验证按替换区间重建的结果与 `text` 精确相同。陈旧基准、越界、断代理对及伪造或与最终值不一致的坐标均拒绝提交。涉及层默认或成员的计算在写事务复核层的基准与资格。回执摘要覆盖最终正文、语言基准和提交的替换信息。
-
-普通输入框用已有输入与 IME 保护捕获可证的单次变更。组合输入结束后提交一次。多次合并输入只有在可证明等价为一次替换时才传区间。调用方无法提供坐标时省略 `replacement`，主进程按 §3.2 保守映射。Enter 保存并续建、外部采纳／转写、分析恢复和草稿恢复也须经同一基准检查。草稿持久化、IPC 和客户端沿用 `baseBody` 并补载体身份及版本。仅剩最终正文的草稿不补造坐标。草稿基准缺失或失配时须先复核并获取新基准，再按保守路径写入。选区标记、修复和预览继续使用现有正文及口译草稿守卫。
-
-### 3.2 映射规则
-
-| 输入 | 处理 |
-| --- | --- |
-| 标记／清除选区 | 只接受该文本行及该层成员、非空字素范围。改标仅覆盖已确认的选区，区间外保留。覆盖已有显式标记须能在提交前看见影响。清除后回层默认。待复核区间从复核入口处理。 |
-| 单一语言区间内插入、替换或粘贴 | 可核对实际变更的位置就按该区间语义延伸或缩短。一个显式范围内的整段替换沿既有显式语言。整个范围纯删除则移除它。 |
-| 起点／终点插入 | 位于正文首尾且只有一侧时沿该侧。位于两种语言、显式／隐式或待复核交界，新增部分进入待复核，原两侧尽量保持。显式／隐式即使当前语种相同也保留区别，因为以后可改默认。 |
-| 跨界替换、无可靠编辑意图、重复词 | 校验可信的操作坐标能产生新正文。无法证明对应时，保留可明确映射的外侧范围，把可能受影响的最小可证区间交复核。只比较前后字符串时，不能从同样的词猜删除的是哪一次。整段重写确实无法定位时，整段可成为待复核。 |
-| 删除跨界或合并字素 | 纯删除且两侧仍可分割时保留存续区间。若组合附标、ZWJ 等让边界落到新字素内部，把受影响的整个字素交复核。校验前后正文均使用原串。 |
-| 待复核再编辑和修复 | 新编辑按同样规则移动或合并受影响复核，保留有依据的旧证据。整块删除才取消对应事实。修复可给当前选区指定成员、拆开逐块标记，或明确恢复默认。未处理的部分保留待复核。 |
-
-标记、清除、复核修复、层集合与正文操作沿 `withEditReceipt` 和项目／稿件历史栈。持久化正文、版本、范围、复核、回执同事务。重放保留可供后续步骤使用的文本行和范围身份，对新关联、异步结果和后改拒绝覆盖。重放守卫比较记录的身份及实际前后态，写回时根据当前计数器推进版本。后续写请求校验新版本，连续重放则沿各自前后态核对。相同回执重试不再压栈。正文、范围和语言资格用同一读取投影。
-
-## 4. 实现顺序、落位与验证
-
-| 顺序 | 工作与落位 | 验证 |
+| 顺序／类别 | 具体文件及职责 | 验证 |
 | --- | --- | --- |
-| A 格式准入 | 确认 1d-3 PR 通过远端完整桌面 CI 并已合入，核对主线格式及旧材料。用临时 SQLite 验证候选外键、排序、保留层依赖及单稿包闭包。格式 ADR 获准后再写 `schema.ts`／冻结记录／`projectIntegrity`／`projectExchangePayload`。 | 独立 schema 合同。坏区间、断代理对、已确认与待复核范围重叠、错误成员和缺包闭包拒绝打开／导入。验证旧字素规则的合法端点可保原串读回。 |
-| B 层集合和历史 | 扩 `layerLanguages.ts`／`layerMetadata.ts`，沿已存在的 `layerHistory`、`operationContract`、`desktopCall`、client。表单只编排交互，分别读取使用位置与提交 patch。 | 三语言含无 ISO、切默认、逐语正字法、保留层和待复核引用拦截、原子换默认／解绑、撤销重做与关闭重开。检查 1d-3 方言、桥、迁移。 |
-| C 文本范围和所有正文写入口 | `textLanguageRanges` 纯映射及 SQLite 领域服务复用 `unitTextLayers` 身份。在 `units.updateText`、草稿提交、Enter 保存并续建等共用入口更新语言数据。`modelRuns` 候选采纳、`recordingTarget` 口译／录音转写、`analysisRestore` 等无精确坐标写入走同一个保守规则。 | 映射表逐项、IPC 非法区间／最终正文不符／缺坐标回退／陈旧基准／未知回执，空槽位 ABA 与同 ID 恢复后旧版本拒绝，多个历史步骤重放，媒体和备注稳定。 |
-| D 拆合、生命周期、互通 | 接 `unitSplitTextPlan`／`unitSplit`／`unitMergeTexts`／`unitMergeFingerprint`／`unitSpan`／`unitTextClear`／`sessionEdit`。按实际字素切文字，跨切点的确认范围拆成两条同语范围。合并按来源正文、分隔符与目标层算偏移。若覆盖文本、跨层迁移或边界产生歧义，预览须处理。已有待复核可明确保留为待复核。同步检查 `layerStructure`、稿件清除、`foreignImport`、JYT／JYM 与每日备份。 | 语段范围、录音、备注和 1d-3 记录同场拆合，取消零写，稳定身份重放。清空和删除恢复、层迁移拒绝缺成员、重开、各包往返、拒绝失败保源字节。 |
-| E 桌面入口和消费者 | 现有层属性 dialog/controller 承接语言成员。转写卡和原译对读复用选区与草稿守卫。范围详情按当前语言显示所选正字法或未选状态，保留原正文和现有编辑器。拟由 `useDesktopTextLanguageController` 管 state/routing。 `projectRead` 给出有效范围与资格。核对当前 `corpusQuery`／成果导出／模型请求实际读到的语言语义：纯文本照常使用，声明语种的消费路径必须识别待复核，单语言接口只接可证单语言输入或明确拒绝。 | 中英、明暗、窄窗、键盘和真实 IME。选区跨语、合并失败无半写、旗标两态、原译同正文不串范围。普通格式无法表达时给出损失提示。新 EAF 等映射归 6。 |
+| A 格式 actions | `src/db/desktop/schema.ts`、`formatFreeze.record.json`、`projectIntegrity.ts`、`projectExchangePayload.ts`；批准新格式、稳定边界、完整导入修订恢复 | 原生 schema／坏载荷／溢出与失败保源 |
+| B 身份 actions | 新 `src/db/desktop/unitTextIdentity.ts`；接 `units.ts`、`unitNotes.ts`、`unitCertainty.ts`、`recordingClips.ts`、`unitRecords.ts`、`analysisRestore.ts` | 四附着入口、清空→撤销→重做、旧基准、同 ID 恢复、重开 |
+| C 语言 derived/actions | 新 `src/db/desktop/textLanguageRanges.ts`（纯映射／校验）、`textLanguageWrite.ts`（基准／事务／历史）、`textLanguageRead.ts`（投影／引用）；接 `layerLanguages.ts`、`layerMetadata.ts`、`unitTextLayers.ts` | 可信替换、重复词、IME、边界、复核分块、原译隔离 |
+| D 结构 actions | `unitSplit.ts`、`unitSplitTextPlan.ts`、`unitMergeTexts.ts`、`unitMergeFingerprint.ts`、`unitSpan.ts`、`layerStructure.ts`、`layerHistory.ts`、`sessionEdit.ts` | 真实拆合、迁移成员、连续历史、取消零写、后改拒绝 |
+| E 完整链 actions | `unitTextClear.ts`、`unitUntimedCreate.ts`、`modelRuns.ts`、`recordingTarget.ts`、`foreignImport.ts`、`projectExchange.ts`、`dailyBackup.ts`、IPC `operationContract`／`desktopCall`／client | 首建沿默认、覆盖统一映射、包完整与单稿闭包、恢复版本及字节保护 |
+| F 桌面 state/routing | 新 `src/pages/useDesktopTextLanguageController.ts`（<250行／<10 hooks）及 `DesktopTextLanguagePanel.tsx`（纯渲染）；接 `DesktopLayerMetadataDialog.tsx`、`useDesktopLayerMetadata.tsx`、正文／对读选区、`useDesktopWorkspaceTextDraft.ts` | 当前会话／选区失效、焦点返回、草稿守卫、保存失败和未知回执 |
+| G 派生 effect | `projectRead.ts`、`corpusQuery.ts` 与实际桌面出口；`src/ai/config/featureFlags.ts` 新 `desktopTextLanguagesEnabled=false`；`src/i18n/dictKeys.ts` 与双语字典、使用说明 | 语种资格投影、普通正文可用、既有查询不误禁、两态及文案 |
 
-### 载体入口检查清单
+不改目录体系；纯映射不包 hook，数据库操作不进页面。单模块趋近300行即按身份／读／写／映射职责拆；已有 hotspot 不在同文件继续堆。页面只组装，交互 controller 不持有 SQLite。
 
-- 正文与结构：`units`（清空、首写、按正文重放）、`unitUntimedCreate`（Enter／段落创建）、`unitTextClear`、`analysisRestore`、`modelRuns`、`recordingTarget`（含经正文服务的间接写入）、`unitSplit`、`unitMergeTexts`、`unitSpan`、`layerStructure`／`layerHistory`、`manuscriptPurge`、`foreignImport`、`projectExchangePayload`。逐条标明保留、首次分配、结构迁移、删除或恢复，以及是否更新正文与复核。
-- 附着对象：`unitNotes` 的备注锚创建／撤销，`unitCertainty` 的确信度设置／清除及重放，`recordingClips` 的附加／分离及撤销，`unitRecords` 的记录写／撤销。上述入口首次创建空载体统一领版本，移除最后附着对象时保留载体。各入口的后改守卫仍比较自己负责的字段与锚点。
-- 回归要求：用真实注册入口分别做清空→撤销→重做→再输入，比较同一 `textId`、递增版本、范围及复核快照，并关闭重开。补“正文 A→空→A”“无载体→挂接→结构删除／恢复”“历史复用同 ID 仍拒旧草稿”。分别覆盖四个附着对象入口，加上撤销首次创建、取消／回执失败零写。用不同分段规则的测试替身验证既存端点仍可打开／导入，新写入仍按当前字素规则校验。
+## UI 精稿对照
 
-先跑 `npm run typecheck` 与 `npx vitest run src/db/desktop/{schema,formatFreeze,projectMetadata,layerHosts,layerStructure,unitTextLayers,unitSplit,unitMerge,unitTextUndo,projectExchangePayload,dailyBackup,sessionHistory}.test.ts`，加新领域与实际消费者用例。按改动跑 `check:changed`、架构／选择器／文档／工作流、Agent smoke。本机 Electron 只跑该片及受影响用例，CI 跑完整 desktop-flow，仍走旧网页构建的组按现有 Chromium 门。性能检查用多语长段、长文稿、重复选择及批量重开，读取按文稿批量取范围，锁内避免全库扫描。
+Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，[本片画板页](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=263:1)，页名「1d-4 · 多语言文本标记 · 待确认 · 2026-12-12」。本次经 MCP 读取既有1d-3及组件、创建画板并导图目视检查；静态精稿，不是产品实跑或已连线原型。
 
-## 5. UI 精稿对照（待画板确认）
+| 画板 | 节点 | 行为／既有对照 |
+| --- | --- | --- |
+| 层语言·三语言及可选正字法 | `263:2` | 既有层属性加语言页；常规页不重复语言编辑。单选默认、逐语正字法、项目语言添加 |
+| 层语言·移除在用语言受阻 | `263:56` | 就近列显式标记与复核引用，定位后再移除；切默认同时复核方言／桥 |
+| 层语言·英文暗窄 | `263:114` | 486宽，字段纵排；控件重排，不缩字 |
+| 选区语言·保留选区后应用 | `263:168` | 层内成员，下拉选择后显式应用；无显式标记时不显示清除 |
+| 选区语言·覆盖已有标记预览 | `263:193` | 展示覆盖片段和新语种，选区外保留；清除回默认 |
+| 选区语言·丢回执后查证 | `263:219` | 未知期间锁定编辑动作，复用操作 ID 查结果；可稍后检查但保留持久入口 |
+| 局部复核·旧依据与当前选区 | `263:248` | 只处理选区，剩余继续pending；旧依据与当前文字分开 |
+| 局部复核·英文暗窄 | `263:274` | 分块处理／明确随默认／稍后处理；不把稍后当修复完成 |
+| 合并预览·语言边界局部待复核 | `263:300` | 复用1d-3 `200:2625`；已有记录冲突先解决，语言pending可明确保留 |
+| 正文入口·按需详情及常驻复核提醒 | `263:317` | 用户已确认按需详情；三视图共用入口，pending提醒常驻，不全段彩色铺底 |
+| 选区语言·已知保存失败及重试 | `263:336` | 保所选语言及选区，明确失败后同操作重试，不假报保存 |
+| 选区语言·正文后改拒绝及重新选择 | `263:365` | 不写旧坐标；回正文重选，不能盲重试覆盖新正文 |
 
-复用转写卡、原译对读、层属性、拆合确认，规划三组画板：
+视觉沿 DESIGN.md「颜色角色／文字与字体／浮层与贴边抽屉／数据表格与字段组／反馈与阻断」。主件复用 Button `11:29133/11:29159/11:29211`、Select `11:29554`、Radio `11:29684/11:29671`，色彩绑定语义变量；无按语言自创色谱。原文／译文按独立文本身份展示，明暗两态，字体替身按设计规范。两层边框上限。
 
-1. 层属性「语言」展示成员、默认、逐语言正字法和移除引用位置，包含同语不同项目角色、无 ISO 和空正字法。
-2. 文本选区的「标记语言」只列该层成员，显示选择范围与覆盖预览。原文和译文各自定位。
-3. 局部待复核以原位置标记进入对照，展示旧证据和当前字串，能认领、拆分或恢复层默认。拆合预览沿既有对话框显示受影响范围。
+键盘：正文已有选区后通过上下文菜单或可聚焦「语言标记…」进入；不占用未经登记的快捷键。Tab遍历、下拉／单选用原生键盘行为，Esc取消返回原选区；复核面板Esc只关闭，不清pending。只读只看详情。IME组合期不启动标记。窄窗面板限视口、正文滚动而操作可达，不锁播放。
 
-先确认入口、状态和明暗、窄窗、键盘方案，再读 Pixso 精稿并记画板号。新增 UI 风险开关默认关闭。领域校验和已写数据保护从首版始终生效。1d-4 不承接自动语种识别、完整正字法编辑和外部格式全面映射。最终按 D08/D09 逐项销账，历史面板仍归 1d-5。
+状态：加载时保上下文、禁止提交；无选区时标记动作禁用并说明需选文字；无额外成员引导层设置；新增语言未保存不进入正文列表；已知失败可重试；未知回执先查证；正文／层／会话变动使预览失效，重读并重选。草稿未提交先沿现有守卫处理，不能静默丢草稿。保留态层只读使用位置也需计入移除阻断。
+
+## 4. 验证矩阵与准入证据
+
+- 本次可复跑：`python3 scripts/probe-1d4-language-contract.py`；仅候选 SQL、UTF-16、事务及包表行恢复实验。原生服务、真实包、ICU／IME和桌面交付仍属实施验收。
+- 实施定向：`npx vitest run src/db/desktop/{schema,formatFreeze,layerHosts,layerStructure,unitTextLayers,unitSplit,unitMerge,unitTextUndo,projectExchangePayload,dailyBackup,sessionHistory}.test.ts`；新增 identity／language read/write/ranges 领域用例与真实注册入口、controller选区失效用例。
+- `npm run typecheck`、`npm run check:changed -- --base HEAD`、架构／选择器／文档／工作流、Agent smoke；flag注册触及AI配置时按仓库要求full eval。
+- 实施 Electron：中英、明暗、窄窗、键盘、真实IME、开关两态，保存→进程重开；CI完整desktop-flow及仍有效Chromium门。操作失败／取消／查证、坏包保源逐项有业务断言。
+- 批量读按文稿和索引；长段、多语范围、重复选择及大稿回放专项验证，不在事务内扫全库。完成后销账D08/D09，原第二程其余及1d-5保留。

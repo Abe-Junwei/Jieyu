@@ -1,9 +1,9 @@
 ---
 title: 1d-4 多语言文本标记 tasks
 doc_type: execution-spec-tasks
-status: draft
+status: proposed
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-12
 source_of_truth: desktop-multilingual-text-marking-spec
 ---
 
@@ -11,38 +11,46 @@ source_of_truth: desktop-multilingual-text-marking-spec
 
 ## 开工准入
 
-- [x] 多语言层、必选默认、可选每语言正字法、限定层列表、语言移除阻断与范围编辑复核规则已定，见[ADR](../../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md)。
-- 1d-1已按[ADR-0155](../../../adr/0155-dashboard-creation-format.md)交付`layer_languages`及默认成员复合外键；沿用现有集合形状，补完整编辑、移除保护及range／pending，不再重塑单语言字段或重做基础创建。
-- [x] 将文本载体生命周期、跨删除的版本分配、打开／导入与写入的校验差异、`units.updateText` 坐标与基准、区间互斥和载体入口写入草案。
-- [ ] 验证候选 schema、引用、版本分配与所有消费者，确认技术合同后冻结。
-- [x] 比较现有编辑器、位置映射与平台字素边界，列边界和拆合反例；Electron 本机字素探针通过。参见 [技术 Plan](./design.md)。
-- [x] 1d-3 的 PR #735 已合入且当前主线完整 desktop-flow 与中英 layer-records 实际通过；后续按当前格式 45 的真实主线重核候选 DDL／历史／回执，不使用旧格式 40 基线。
-- [x] 沿用户已明确的无旧项目／历史兼容要求，不重复询问格式 40 材料；冻结基线改为实际 45，旧库／包拒绝并保原字节。新真实材料若需保留再另定恢复。
-- [ ] 层设置／范围选择／局部复核精稿与准确技术Plan确认，不能以只加字段开工。
+- [x] 产品规则沿ADR-0153：多语言层、必选默认、每语可选正字法、层内选项、移除阻断和局部编辑复核。
+- [x] 核当前主线 `82df707bc`、格式47及freeze摘要；1d-3已合并且默认开放。最新主线CI和完整desktop-flow通过，不再沿旧45／“待提交”基线。
+- [x] 已有无旧材料兼容决定继续有效；旧库／包拒绝并保原字节，不重复询问格式40材料。
+- [x] Research已复核SQLite外键、ProseMirror操作映射和Unicode分段；复用既有编辑器、SQLite、层语言集合、回执和历史，不增依赖。
+- [x] 版本取舍已收敛：复用form_revision；语言独立写补分配；层语言摘要参与基准；空槽位ABA、物化身份保留、历史新版本和包插入触发器有明确合同。
+- [x] 当前区间统一表＋关系化旧依据的候选DDL、引用、移除保护、安全整数与候选全schema摘要有可复跑探针。见[技术合同](../../plans/desktop-multilingual-text-contract-2026-12-12.md)，仅验证设计实验，未替代生产服务验收。
+- [x] 用户确认按需显示语言详情；Pixso本片12张静态精稿已创建、读取和导图目视检查，节点与失败／未知／键盘／窄窗规则见[design](./design.md#ui-精稿对照)。
+- [ ] 用户确认本次技术合同、实施Plan与Pixso精稿；本轮授权仅技术／精稿，不以规划完成视为产品实施授权。
+- [ ] 确认后从届时主线重核候选DDL与编号，接受正式格式ADR、完整表集和freeze摘要；不预占48，不提前改生产schema或flag。
 
-## 领域与UI交付
+## 领域与UI交付（未实施）
 
-- [ ] 层语言集合／必选默认／可选绑定、目录身份与移除阻断，写后重开。
-- [ ] 范围与正文版本化领域写入、无重叠／字素／同层语言校验及基本undo/redo／回执。
-- [ ] 明确编辑映射、局部待复核和修复，未变范围保留。验证 IME、边界、重复词、跨语替换、无替换坐标和旧草稿。
-- [ ] 验证重复清空与连续撤销重做、同 ID 历史恢复拒旧版本、四个附着对象入口及跨 ICU 打开／导入。
-- [ ] 拆合、清空、删除恢复、fingerprint／快照／原译投影及现完整包备份同片接新载荷。
-- [ ] 接已确认精稿与既有编辑器，语言依赖消费者按资格过滤，不把pending整段禁用。
+- [ ] A 格式：安全修订、两张语言表及同层复合外键；稳定打开／导入校验、完整载荷与坏包拒绝；注册业务入口验证，失败保源。
+- [ ] B 身份：共用unitTextIdentity，正文／四附着对象及撤销首建保留存活空槽位；读回完成度不按行存在计算，清空→撤销→重做→再输入保持ID。
+- [ ] C 层集合：多语言及无ISO语言、默认、逐语正字法、原子改默认／移除；显式及依据引用阻断，方言／土语／bridge重核，后改拒绝。
+- [ ] C 范围：选区标记／清除、基准／replacement、正文／范围／依据同事务；无重叠、UTF-16和新写字素；语言独立修改、空操作及重复回执的版本行为。
+- [ ] C 映射：可信位置、边界插入、纯删除、重复词／无坐标、组合附标／ZWJ、IME；只复核受影响部分，局部修复／明确随默认，保留其他pending。
+- [ ] D 历史：多个步骤连续undo/redo、后改阻断、新增关联、恢复同一ID拒旧草稿、空槽位出现又消失；回执未知／重试不重复压栈。
+- [ ] D 结构：拆合／跨层迁移、fingerprint、预览后改、取消零写；同时保1d-3记录、备注、录音；缺目标语言成员先处理。
+- [ ] E 互通：完整包、单稿包及当前每日备份；新表子集与成员／正字法闭包、旧依据引用、源版本恢复／目标新版本、进程重开及坏包保源。
+- [ ] E 入口：Enter／段落创建、模型采纳、录音目标、分析恢复、外来导入均接身份与统一写路径；新建沿默认，覆盖映射不漏。
+- [ ] F UI：接Pixso层属性语言页、正文／纯文本／对读选区和局部复核；state/routing下沉controller；只读、保留态、焦点返回及草稿保护。
+- [ ] F 失败：加载／无选区／成员不足、保存失败、未知回执、会话／正文／层变动失效；用户可恢复，未确认结果不显示已保存。
+- [ ] G 消费：统一confirmed／implicit／pending投影，纯正文查询仍可用；任何实际声明语种的文本消费不把pending当确定，不扩展自动语种识别。
+- [ ] G 交付：注册默认false新UI风险flag并核两态；关闭仍保护已有范围、可达pending读回及修复；双语字典及使用说明同步。
 
+## 实施退出门
 
-## 每片退出门
+- [ ] typecheck及design指定定向Vitest，新增identity／language领域与controller用例；注册业务入口写入、重查、关闭重开。SQL探针不能替代业务测试。
+- [ ] check:changed、architecture-guard、desktop-selectors、docs-governance、dev-agent-workflow-verify和Agent smoke／触及AI配置则full。
+- [ ] 中英、亮暗、窄窗、键盘、真实IME的隐藏Electron定向流程；开关两态、取消／失败／未知，主线完整desktop-flow及仍有效Chromium门。
+- [ ] 不同分段规则替身验证既存端点打开／导入，新增端点仍验当次字素；长段／大稿批量范围读与历史性能。
+- [ ] 按[销账账本](../../governance/project-workspace-forwarded-scope.md)核D08/D09及原路线图具名细项；不勾其他第二程或1d-5。
+- [ ] 提交附真实检查结果；默认放量另核。全部任务通过后按ADR-0051删除本目录；提案转正式ADR后删技术计划，不保双份合同。
 
-- [ ] `npm run typecheck`及本片design指定的现有／新增定向Vitest，写入经真实业务入口重开读回。
-- [ ] `npm run check:changed`、`check:architecture-guard`、`check:desktop-selectors`、`check:docs-governance`、`check:dev-agent-workflow-verify`、`check:agent-evals:smoke`。
-- [ ] 本片中英、亮暗、窄窗、键盘、取消／失败／未知状态的隐藏Electron定向流程；CI完整desktop-flow与仍有效Chromium门。
-- [ ] 新UI风险门默认false，开关两态验证；领域校验、数据保护和格式不随flag退回旧语义。
-- [ ] 按[销账账本](../../governance/project-workspace-forwarded-scope.md)同次勾原路线图具名细项、台账和相关spec／issue，附实现提交及运行证据；部分完成保留剩余，不以规划销账。
-- [ ] 提交附真实检查结果；自用及flag放量另核。全任务通过后按ADR-0051删除本目录，决策和证据留权威入口。
+## 本轮准入验证（2026-12-12）
 
-
-## 2026-12-11 实际主线复用核查（仅设计）
-
-- 已验证 origin/main=a80c6e0b，格式 45／freeze 摘要与 design §2 一致；#735 已合入及主线 layer-records 中英通过，旧“40→41／待推送”前置撤销。
-- 实际 unit_texts 已有 form_revision／form_ranges_json，project.form_revision 及 INSERT／body/ranges/归属 UPDATE 触发器分配新版本；unitTextLayers 已读回，units.updateText 已映射既有形式区间。语言范围不得忽略这条现成写路径或盲加第二份计数器。
-- segmentFormRanges 提供稳定 UTF-16 读取、字素边界写入验证、编辑／拆合映射；当前 mapFormRanges 用未变前后缀并标 needsReview，服务实际／目标形式，不能直接冒充语言替换序列、非重叠范围和多来源复核。
-- 下一步先明确共用版本分配／独立语言修订的取舍，再逐入口核备注／确信／录音／记录的载体创建、历史恢复、语言移除和包插入；候选 DDL／技术 ADR 与精稿仍未获开工批准。本轮未改产品代码，不推进 1d-6。
+- `python3 scripts/probe-1d4-language-contract.py`：PASS；基线47、同层外键／成员阻断、confirmed／pending状态、UTF-16互斥反例、安全整数溢出、共享修订分配、回滚、稳定空载体、包表行恢复及关闭重开。
+- 候选完整DDL摘要 `fa6ef0894f2590a125ede983064a4e44f390bf1f8a87e9cf8bf6ad3eed4b16c0`；源码与生产freeze未改，48未占用。
+- Pixso页 `263:1`，画板及组件变量对照见design；静态画板，未声明已连线原型或运行中产品。
+- 本轮定向Vitest：schema／formatFreeze／unitTextLayers／unitTextUndo／projectExchangePayload，5文件42项通过；typecheck、完整architecture-guard、docs-governance、dev-agent-workflow-verify通过，Agent smoke 8/8通过。文档门禁仅有既有失效路径及拟新增模块尚未落地的WARN。
+- 12张画板非空文字无越界；保存未知／失败／正文后改态的语言选择器已切禁用主件，按钮分别用于查证／重试／重新选择。键盘和真实IME仍待产品实施后实跑，不以静态图代替。
+- 原生SQLite服务、真实包／IPC、IME和新UI两态属于上方未实施退出项，不由本轮设计验证销账。

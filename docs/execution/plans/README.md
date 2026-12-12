@@ -3,7 +3,7 @@ title: execution/plans 文档索引（自动生成）
 doc_type: execution-plans-index
 status: active
 owner: repo
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-12
 source_of_truth: execution-plan-index
 ---
 
@@ -12,14 +12,23 @@ source_of_truth: execution-plan-index
 > 本文件由 `npm run generate:plans-readme` 自动生成，**请勿手改**。新增/收口 plan 后重跑该命令。
 > SSoT：每份 plan 的 YAML frontmatter `status` 字段（守卫：`npm run check:plans-frontmatter`）。
 
-## 进行中（31）
+## 进行中（38）
 
 | status | title | last_reviewed |
 | --- | --- | --- |
+| proposed | [1d-4 多语言正文技术合同与准入验证](./desktop-multilingual-text-contract-2026-12-12.md) | 2026-12-12 |
+| active | [解语主路线图（master plan · 切片执行）](./解语-主路线图-master-roadmap-2026-06-01.md) | 2026-12-12 |
+| draft | [田野资料命名、保管与存档综合方案](./desktop-automatic-file-naming-research-2026-12-11.md) | 2026-12-11 |
+| draft | [资料组织与存档代码核查及规格归属索引](./desktop-fieldwork-delivery-plan-2026-12-11.md) | 2026-12-11 |
+| draft | [1d-6a／f 精确约束与隔离事务探针方案](./desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md) | 2026-12-11 |
+| draft | [通用备注撤销与正文载体保护适配方案](./desktop-note-history-adaptation-2026-12-11.md) | 2026-12-11 |
+| draft | [解语项目资料与转写稿组织方式调研](./desktop-project-content-organization-research-2026-12-06.md) | 2026-12-11 |
+| active | [关联新录音与工作区对齐方案](./desktop-source-replacement-plan-2026-12-07.md) | 2026-12-08 |
+| draft | [解语项目素材的使用流程改进方案](./desktop-manuscript-asset-relationships-research-2026-12-06.md) | 2026-12-06 |
 | active | [解语四页工作区 · 功能对账账本](./jieyu-4ws-ledger-2026-10-31.md) | 2026-12-05 |
 | active | [全产品中英术语与用户入口盘点及文案落地方案](./product-terminology-review-2026-12-05.md) | 2026-12-05 |
 | draft | [新建项目的语言与变体字段调研（2026-12-05）](./project-creation-language-variety-research-2026-12-05.md) | 2026-12-05 |
-| active | [解语主路线图（master plan · 切片执行）](./解语-主路线图-master-roadmap-2026-06-01.md) | 2026-12-05 |
+| draft | [Agent-native 理念的不同声音与实践问题调研](./agent-native-critical-research-2026-12-04.md) | 2026-12-04 |
 | active | [1b-7 无录音文稿与逐段补时间实施规划](./1b-7-无录音文稿与逐段补时间-实施规划-2026-11-29.md) | 2026-11-30 |
 | draft | [Heptabase 公司与业内定位调研](./heptabase-company-profile-research-2026-11-30.md) | 2026-11-30 |
 | draft | [产品内研究笔记与专题思考板调研](./integrated-research-notebook-research-2026-11-30.md) | 2026-11-30 |
