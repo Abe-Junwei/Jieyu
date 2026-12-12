@@ -1944,7 +1944,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       const refresh = async () => {
         await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        await expect(page.getByTestId('desktop-transcription-workspace')).toHaveCount(0);
         await page.getByRole('link', { name: transcription }).click();
+        await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       };
       await refresh();
       for (const id of [layers[0]!.id, linked.id]) {
@@ -1985,7 +1987,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect((await card.boundingBox())!.height).toBeGreaterThan(108);
         const savedFont = await card.evaluate((n) => getComputedStyle(n).fontSize);
         expect(savedFont).toBe('36px');
-        await desktopCall(page, session, 'layers.setHeight', { id, laneHeight: 28 });
+        const lowered = await desktopCall<{ laneHeight: number; displayFontSize: number }>(
+          page,
+          session,
+          'layers.setHeight',
+          { id, laneHeight: 28 },
+        );
+        expect(lowered).toMatchObject({ laneHeight: 28, displayFontSize: 8 });
         await refresh();
         await expect(card).toHaveCSS('font-size', '8px');
         const line = card.locator('.timeline-annotation-text');
