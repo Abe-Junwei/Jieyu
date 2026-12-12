@@ -469,7 +469,22 @@ test('text languages keep IPA, form backgrounds and pending marks in all three v
     }
     await page.getByRole('link', { name: 'Transcription', exact: true }).click();
     await check(page.locator(`.timeline-annotation[data-unit-id="${timed.id}"]`).first());
-    await check(page.locator('.desktop-tx-alignment-row'));
+    const pendingRow = page.locator('.desktop-tx-alignment-row');
+    await check(pendingRow);
+    async function checkReviewAtStart(row: Locator, body: Locator) {
+      const review = row.getByRole('button', { name: 'Review text languages · 1' });
+      await expect(review).toBeVisible();
+      const badgeBox = (await review.boundingBox())!;
+      const bodyBox = (await body.boundingBox())!;
+      expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(bodyBox.x);
+      expect(Math.abs(badgeBox.y - bodyBox.y)).toBeLessThanOrEqual(12);
+      await review.click();
+      const dialog = page.getByRole('dialog', { name: 'Review text languages' });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog).toBeHidden();
+    }
+    await checkReviewAtStart(pendingRow, pendingRow.locator('.desktop-tx-alignment-content'));
     await page.getByRole('button', { name: 'Parallel view' }).click();
     const view = page.locator('.desktop-paired-reading');
     await view.locator('.desktop-paired-reading__source-header summary').click();
@@ -481,6 +496,8 @@ test('text languages keep IPA, form backgrounds and pending marks in all three v
       const mark = cell.locator('[data-language-state="confirmed"]').last();
       expect(await mark.evaluate((node) => node.getClientRects().length)).toBeGreaterThan(1);
     }
+    const untimedRow = view.locator(`[data-paired-unit="${untimed!.id}"]`);
+    await checkReviewAtStart(untimedRow, untimedRow.locator('.desktop-paired-reading__cell'));
   } finally {
     await app.close();
     rmSync(project, { recursive: true, force: true });

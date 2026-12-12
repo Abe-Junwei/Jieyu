@@ -4316,6 +4316,19 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   width: 32px;
 }
 
+.desktop-tx-alignment-body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.desktop-tx-alignment-body > .timeline-segment-language-review {
+  flex: none;
+  margin-block-start: var(--space-2);
+}
+
 .desktop-tx-alignment-content {
   flex: 1;
   min-width: 0;

@@ -90,6 +90,7 @@ export function DesktopPairedReadingCell(props: {
   locale: Locale;
   translation?: boolean;
   continueText?: boolean;
+  untimed?: boolean;
   speaker?: string | undefined;
   metadata?: ReturnType<TranscriptionMetadata['paint']> | undefined;
   disabled?: boolean;
@@ -168,9 +169,17 @@ export function DesktopPairedReadingCell(props: {
   const certainty = props.metadata?.selfCertainty;
   const noteCount = props.metadata?.noteCount ?? 0;
   const { onOpenForm, formRanges, languageRanges, onOpenLanguages } = props.metadata ?? {};
+  const languageReview = (
+    <TimelineSegmentLanguageReviews
+      ranges={languageRanges}
+      locale={locale}
+      onOpen={onOpenLanguages}
+    />
+  );
   return (
     <div className="desktop-paired-reading__cell-line">
       {people}
+      {props.untimed ? languageReview : null}
       <button
         ref={(node) => {
           if (!node || !focusButton.current) return;
@@ -229,11 +238,7 @@ export function DesktopPairedReadingCell(props: {
           )}
         </span>
       </button>
-      <TimelineSegmentLanguageReviews
-        ranges={languageRanges}
-        locale={locale}
-        onOpen={onOpenLanguages}
-      />
+      {!props.untimed ? languageReview : null}
       <TimelineSegmentFormReviews ranges={formRanges} locale={locale} onOpen={onOpenForm} />
       <TimelineBadges
         locale={locale}

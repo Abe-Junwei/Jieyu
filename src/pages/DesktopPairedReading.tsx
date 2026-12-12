@@ -461,6 +461,7 @@ export function DesktopPairedReading(props: {
                     : row.sourceCell.text,
                 }}
                 locale={locale}
+                untimed={!unit.timed}
                 continueText={add !== undefined && !unit.timed}
                 selected={selected}
                 speaker={featureFlags.desktopLayerRecordsEnabled ? speaker : undefined}
@@ -497,6 +498,7 @@ export function DesktopPairedReading(props: {
                   key={cell.unitId}
                   cell={cell}
                   translation
+                  untimed={!unit.timed}
                   locale={locale}
                   selected={selected}
                   metadata={props.metadata?.paint(cell.unitId, cell.layerId)}

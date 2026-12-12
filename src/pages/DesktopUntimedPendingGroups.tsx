@@ -82,15 +82,19 @@ export function DesktopUntimedPendingGroups(props: {
       props.onStopEdit?.();
     }
   }
+  function renderLanguageReview(form: ReturnType<TranscriptionMetadata['paint']> | undefined) {
+    return (
+      <TimelineSegmentLanguageReviews
+        ranges={form?.languageRanges}
+        locale={props.locale}
+        onOpen={form?.onOpenLanguages}
+      />
+    );
+  }
   function renderBadges(form: ReturnType<TranscriptionMetadata['paint']> | undefined) {
     return (
       form && (
         <>
-          <TimelineSegmentLanguageReviews
-            ranges={form.languageRanges}
-            locale={props.locale}
-            onOpen={form.onOpenLanguages}
-          />
           <TimelineSegmentFormReviews
             ranges={form?.formRanges ?? []}
             locale={props.locale}
@@ -195,9 +199,14 @@ export function DesktopUntimedPendingGroups(props: {
                 }}
               >
                 <span>{name}</span>
-                {layer.modality === 'audio'
-                  ? props.audioTools?.(layer.id, unit.id)
-                  : content(relatedCard, related.text, form, name)}
+                {layer.modality === 'audio' ? (
+                  props.audioTools?.(layer.id, unit.id)
+                ) : (
+                  <div className="desktop-tx-alignment-body">
+                    {renderLanguageReview(form)}
+                    {content(relatedCard, related.text, form, name)}
+                  </div>
+                )}
                 {renderBadges(form)}
               </div>
             );
@@ -239,39 +248,42 @@ export function DesktopUntimedPendingGroups(props: {
                     onOpenRecord={form?.onOpenRecord}
                   />
                 )}
-                {editing ? (
-                  content(card, unit.text, form)
-                ) : (
-                  <button
-                    type="button"
-                    className="desktop-tx-alignment-content"
-                    data-form-body={form?.onOpenForm || form?.onOpenLanguages ? '' : undefined}
-                    aria-pressed={selected}
-                    title={unit.text}
-                    onClick={(event) => {
-                      if (
-                        form?.onOpenForm &&
-                        readCardFormSelection(event.target, event.currentTarget)
-                      )
-                        return;
-                      if (
-                        selected &&
-                        !event.metaKey &&
-                        !event.ctrlKey &&
-                        !event.shiftKey &&
-                        props.selectedIds.length === 1
-                      )
-                        props.onStartEdit?.(card, unit.text);
-                      else props.onPick(unit, event);
-                    }}
-                  >
-                    {renderBody(
-                      form,
-                      unit.text,
-                      t(props.locale, 'app.desktopTranscription.untimedLabel'),
-                    )}
-                  </button>
-                )}
+                <div className="desktop-tx-alignment-body">
+                  {renderLanguageReview(form)}
+                  {editing ? (
+                    content(card, unit.text, form)
+                  ) : (
+                    <button
+                      type="button"
+                      className="desktop-tx-alignment-content"
+                      data-form-body={form?.onOpenForm || form?.onOpenLanguages ? '' : undefined}
+                      aria-pressed={selected}
+                      title={unit.text}
+                      onClick={(event) => {
+                        if (
+                          form?.onOpenForm &&
+                          readCardFormSelection(event.target, event.currentTarget)
+                        )
+                          return;
+                        if (
+                          selected &&
+                          !event.metaKey &&
+                          !event.ctrlKey &&
+                          !event.shiftKey &&
+                          props.selectedIds.length === 1
+                        )
+                          props.onStartEdit?.(card, unit.text);
+                        else props.onPick(unit, event);
+                      }}
+                    >
+                      {renderBody(
+                        form,
+                        unit.text,
+                        t(props.locale, 'app.desktopTranscription.untimedLabel'),
+                      )}
+                    </button>
+                  )}
+                </div>
                 {renderBadges(form)}
                 {props.onAdd && selected && props.selectedIds.length === 1 && (
                   <DesktopAddParagraphButton
