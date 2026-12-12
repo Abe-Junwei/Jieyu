@@ -1775,9 +1775,13 @@ function unitMove(input: Record<string, unknown>): {
 function unitStack(input: Record<string, unknown>): {
   manuscriptId?: string;
   operationId?: string;
+  reportStale?: boolean;
 } {
-  knownKeys(input, ['manuscriptId', 'operationId']);
+  knownKeys(input, ['manuscriptId', 'operationId', 'reportStale']);
   return {
+    ...(input.reportStale === undefined
+      ? {}
+      : { reportStale: requiredFlag(input.reportStale, 'reportStale') }),
     ...(input.manuscriptId === undefined
       ? {}
       : { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') }),
@@ -4084,13 +4088,13 @@ export const desktopOperations = {
   ),
   'units.undo': spec<
     'keep',
-    { manuscriptId?: string; operationId?: string },
-    Unit | Unit[] | Point | Point[] | MetadataSnapshot[]
+    ReturnType<typeof unitStack>,
+    Unit | Unit[] | Point | Point[] | MetadataSnapshot[] | { stale: HistoryDropRequest }
   >('keep', unitStack),
   'units.redo': spec<
     'keep',
-    { manuscriptId?: string; operationId?: string },
-    Unit | Unit[] | Point | Point[] | MetadataSnapshot[]
+    ReturnType<typeof unitStack>,
+    Unit | Unit[] | Point | Point[] | MetadataSnapshot[] | { stale: HistoryDropRequest }
   >('keep', unitStack),
   'units.dropUndo': spec<'keep', { manuscriptId?: string }, { dropped: boolean }>(
     'keep',

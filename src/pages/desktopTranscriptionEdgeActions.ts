@@ -19,7 +19,7 @@ import {
   commitSharedEdge,
   commitUnitEdge,
   commitUnitMove,
-  dropEdgeStack,
+  type StaleStep,
   edgeFailureMessage,
   flushTypedEdge,
   NO_CONFLICTS,
@@ -159,7 +159,12 @@ export interface EdgeUi {
   } | null;
   raw: { unitId: string } & StoredTimes;
   /** An undo/redo step that later edits made stale; it stays until dropped (ADR-0129 E04). */
-  stale: { action: 'undo' | 'redo'; sessionId: string | null; manuscriptId: string | null } | null;
+  stale: {
+    request: StaleStep;
+    action: 'undo' | 'redo';
+    sessionId: string | null;
+    manuscriptId: string | null;
+  } | null;
 }
 
 export const EMPTY_EDGE_UI: EdgeUi = {
@@ -285,8 +290,11 @@ export function createEdgeActions(ctx: {
       await live.current.reload();
       return;
     }
-    if (result === 'stale') {
-      setUi((state) => ({ ...state, stale: { action, sessionId, manuscriptId } }));
+    if (typeof result === 'object') {
+      setUi((state) => ({
+        ...state,
+        stale: { action, sessionId, manuscriptId, request: result.stale },
+      }));
       live.current.notify(live.current.message('stale', ''));
     }
     if (result === 'unknown') live.current.notify(live.current.message('unknown', ''));
@@ -304,7 +312,7 @@ export function createEdgeActions(ctx: {
     )
       return;
     try {
-      await dropEdgeStack(current, stale.manuscriptId, stale.action);
+      await current.api.dropHistory(current.sessionId, stale.request);
       if (
         stale.sessionId !== live.current.sessionId ||
         stale.manuscriptId !== live.current.manuscriptId

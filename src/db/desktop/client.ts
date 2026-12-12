@@ -636,10 +636,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
       receipted(sessionId, 'units.undo', manuscriptId === undefined ? {} : { manuscriptId }),
     redoStep: (sessionId: string, manuscriptId?: string) =>
       receipted(sessionId, 'units.redo', manuscriptId === undefined ? {} : { manuscriptId }),
-    dropUndoStep: (sessionId: string, manuscriptId?: string) =>
-      once(sessionId, 'units.dropUndo', manuscriptId === undefined ? {} : { manuscriptId }),
-    dropRedoStep: (sessionId: string, manuscriptId?: string) =>
-      once(sessionId, 'units.dropRedo', manuscriptId === undefined ? {} : { manuscriptId }),
+    runHistoryStep: (sessionId: string, action: 'undo' | 'redo', manuscriptId: string | null) =>
+      receipted(sessionId, action === 'undo' ? 'units.undo' : 'units.redo', {
+        reportStale: true,
+        ...(manuscriptId === null ? {} : { manuscriptId }),
+      }),
     saveAndNext: (sessionId: string, input: UnitNextInput, operationId?: string) =>
       receipted(sessionId, 'units.saveAndNext', { ...input }, operationId),
     previewUntimedInsert: (

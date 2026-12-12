@@ -22,9 +22,15 @@ source_of_truth: desktop-operation-history-spec
 
 - 前置核对：1d-4 [#768](https://github.com/Abe-Junwei/Jieyu/pull/768) 已合并。gh pr checks 768 显示 10 项通过，包括 [desktop-flow](https://github.com/Abe-Junwei/Jieyu/actions/runs/48959681259/job/150585841349) 和 Chromium。真实中文选词、Esc、回车及重开沿用 [1d-4 手验记录](../desktop-multilingual-text-marking/tasks.md)。旧账本 D08／D09 未勾，本批不代销账。
 - 写者入口：原 69 项拆为 36 项保留与 33 项按业务结果判定。operationContract.test.ts 独立枚举。项目与两稿、乙稿重做、发消息成功／失败、重复分词、分析改词性、备注及外层提交失败在 projectMetadata.test.ts 实测。两类清理验证等待期间的新编辑。其余领域仍需逐项核对，特别是定义引用与空修改。
-- history.readSummary、history.jump、history.drop 已接主进程与客户端。测试覆盖共享步骤第二步阻断、独立短路径、已提交重放与换目标冲突、三范围附件改名丢回复、回执失败、数据库重连代次与关闭会话重开。manuscriptSource.test.ts 验中间源缺失、探测期间重连及双向换源。旧转写放弃入口仍待绑定原提示身份。
+- history.readSummary、history.jump、history.drop 已接主进程与客户端。测试覆盖共享步骤第二步阻断、独立短路径、已提交重放与换目标冲突、三范围附件改名丢回复、回执失败、数据库重连代次与关闭会话重开。manuscriptSource.test.ts 验中间源缺失、探测期间重连及双向换源。旧转写入口见下轮核验。
 - 定向 Vitest 30 文件 362 项通过，另加中间源用例通过。随机拆合、单步和跳回复用 sessionHistory.fuzz.test.ts 的固定种子与 40 组序列。Apple M3 Pro 单次临时 Vitest 探针在真实 SQLite 项目反复切换同一语段跳过状态，502 行摘要 0.24 ms／64797 字节，跳回 500 步 137.65 ms，结果 JSON 178 字节。未含 IPC、渲染、媒体探测，未作为性能验收。临时探针已移除。
 - `npm run test:e2e:desktop-project -- --grep "1d-1 input history grouping|1d-5 writer IPC"` 两项通过。后者经 Electron 实际写者 IPC 发消息、跳回两步及重做，未操作新面板。前者仍有两次 #771 未处理拒绝。P3 精稿、菜单、面板与实机验收未实施，D10 未退出。
+
+## 旧入口与候选稿核验（2026-12-12）
+
+- 旧转写入口在撤销／重做冲突回滚后取得原帧、会话代次与所有关联范围修订，显式放弃走 history.drop。editReceipts、desktopTranscriptionEdgeActions、DesktopTranscriptionWorkspacePage.selection 共 61 项通过。新编辑插入和撤销新编辑回到同一帧后，原提示均无法放弃，核对数据库回读。
+- Electron 两条历史用例断言通过，#771 仍复现。首页临时探针初次漏处理保存确认超时，修正后独立运行通过。开启 dashboard v1，以合成项目走查继续编辑、放弃、改名保存、撤销时注入一次 IPC 拒绝、重做及进入转写，观察 1280×820 与 960×680。探针已移除，未运行新增面板。
+- Pixso 294:1 候选及恢复条件见[设计](./design.md)，尚未采用。
 
 ## P0 进入条件与既有缺口
 

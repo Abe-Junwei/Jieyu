@@ -916,19 +916,26 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
   });
 
   it('keeps a stale undo step and drops it only when asked', async () => {
-    const calls = recordCalls((method) => {
-      if (method === 'units.undo') throw new Error('undo is stale');
-      if (method === 'units.inspectEdit') return { status: 'not-submitted' };
-      if (method === 'units.dropUndo') return { dropped: true };
+    const stale = {
+      scopeId: 'manuscript/ms-1',
+      epoch: 3,
+      frameId: 'original',
+      direction: 'undo',
+      revisions: { 'manuscript/ms-1': 7 },
+    };
+    const calls = recordCalls((method, args) => {
+      if (method === 'units.undo' && (args as { reportStale: boolean }).reportStale)
+        return { stale };
+      if (method === 'history.drop') return true;
       return null;
     });
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
     const notice = await screen.findByTestId('desktop-edge-stale');
     expect(notice.textContent).toContain('该句段之后又被改过，先处理后续修改');
-    expect(calls.some((call) => call.method === 'units.dropUndo')).toBe(false);
+    expect(calls.some((call) => call.method === 'history.drop')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: '放弃这一步撤销' }));
     await waitFor(() => {
-      expect(calls).toContainEqual({ method: 'units.dropUndo', args: { manuscriptId: 'ms-1' } });
+      expect(calls).toContainEqual({ method: 'history.drop', args: stale });
     });
     await waitFor(() => expect(screen.queryByTestId('desktop-edge-stale')).toBeNull());
   });

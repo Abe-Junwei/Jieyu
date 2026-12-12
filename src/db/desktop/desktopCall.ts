@@ -51,6 +51,7 @@ import { readHistorySummary, historyPath } from './historyJump';
 import {
   jumpHistory,
   dropHistory,
+  staleHistoryStep,
   HistoryBlockedError,
   readSessionHistory,
   replaySessionHistory,
@@ -270,6 +271,7 @@ import {
   reviseSourceAlignmentFrame,
   retargetGeneration,
   sessionEditManuscript,
+  StaleEditError,
   undoSessionEdit,
 } from './sessionEdit';
 import { desktopOperations, isDesktopOperation, type DesktopOperations } from './operationContract';
@@ -2809,6 +2811,25 @@ export function callDesktopSession(
       );
     } catch (error) {
       if (error instanceof HistoryBlockedError && !historyInTransaction()) return error.result;
+      // Read the original step synchronously after rollback, before a newer edit can replace it.
+      if (
+        error instanceof StaleEditError &&
+        raw.reportStale === true &&
+        (method === 'units.undo' || method === 'units.redo') &&
+        !historyInTransaction()
+      ) {
+        const { manuscriptId } = desktopOperations[method].check(raw);
+        const id = sessionEditManuscript(sessionId, manuscriptId);
+        if (id !== undefined) {
+          const stale = staleHistoryStep(
+            sessionId,
+            desktopSessionEpoch(),
+            manuscriptScope(id),
+            method === 'units.undo' ? 'undo' : 'redo',
+          );
+          if (stale) return { stale };
+        }
+      }
       throw error;
     }
     sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);

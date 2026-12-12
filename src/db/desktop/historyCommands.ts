@@ -170,6 +170,24 @@ export function jumpHistory(
 }
 
 export type HistoryDropRequest = HistoryRequest & { epoch: number; direction: 'undo' | 'redo' };
+export function staleHistoryStep(
+  sessionId: string,
+  epoch: number,
+  scopeId: HistoryScope,
+  direction: HistoryDropRequest['direction'],
+): HistoryDropRequest | null {
+  const books = readHistory().books.get(sessionId);
+  const frame = books?.get(scopeId)?.[direction].at(-1);
+  if (!books || !frame || frame.edit.kind === 'sourceAlignment') return null;
+  const revisions: Record<string, number> = {};
+  for (const scope of frame.scopeIds) {
+    const book = books.get(scope);
+    if (!book || book[direction].at(-1) !== frame) return null;
+    revisions[scope] = book.revision;
+  }
+  return { scopeId, direction, epoch, frameId: frame.frameId, revisions };
+}
+
 export function dropHistory(sessionId: string, epoch: number, input: HistoryDropRequest) {
   if (input.epoch !== epoch) throw new Error('history session is stale');
   const frame = requireHistoryFrame(sessionId, input, input.direction);
