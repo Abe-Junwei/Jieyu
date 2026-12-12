@@ -385,9 +385,9 @@ describe('recording text target', () => {
     callDesktopSession(sessionId, 'units.undo', {});
     expect(callDesktopSession(sessionId, 'units.list', { layerId: target.id })).toEqual([]);
     callDesktopSession(sessionId, 'units.redo', {});
-    expect(read()).toEqual(before);
+    expect(read()).toEqual({ ...(before as Record<string, unknown>), matchesCurrent: false });
     callDesktopSession(sessionId, 'reopen', {});
-    expect(read()).toEqual(before);
+    expect(read()).toEqual({ ...(before as Record<string, unknown>), matchesCurrent: false });
     expect(
       requireDesktopSession(sessionId)
         .db.prepare('SELECT 1 FROM edit_receipts WHERE operation_id = ?')
@@ -480,7 +480,7 @@ describe('recording text target', () => {
       db.prepare('SELECT 1 FROM unit_text_drafts WHERE unit_id = ?').get(created.id),
     ).toBeUndefined();
     callDesktopSession(sessionId, 'units.redo', {});
-    expect(read()).toEqual(before);
+    expect(read()).toEqual({ ...(before as Record<string, unknown>), matchesCurrent: false });
     callDesktopSession(sessionId, 'units.putTextDraft', {
       unitId: created.id,
       textLayerId: layer.id,

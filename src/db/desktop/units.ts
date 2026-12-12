@@ -1,3 +1,16 @@
+import {
+  readTextLanguageRanges,
+  readTextLanguageRangesBatch,
+  writeTextLanguageRanges,
+  languageMembers,
+} from './textLanguageWrite';
+import {
+  mapTextLanguages,
+  validateLanguageRanges,
+  type TextLanguageRange,
+  type TextReplacement,
+} from './textLanguageRanges';
+import { readUnitTextBasis, sameTextBasis } from './unitTextIdentity';
 import { rejectDisabledLayerEdit, rejectDisabledUnitEdit } from './sourceAlignmentGuard';
 import { rejectPendingLayerEdit, rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import {
@@ -8,7 +21,6 @@ import {
 } from './segmentFormRanges';
 import { temporaryOrder } from './unitOrder';
 import { shiftSortOrders } from './unitSpan';
-import { hasUnitTextMetadata } from './unitTextLayers';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
@@ -35,16 +47,18 @@ import {
   readUnitTextDraft,
   consumeMatchingTextDraft,
   type UnitTextDraft,
+  type TextDraftBasis,
 } from './textSave';
 import { secToMs } from './timeMs';
 import { readUnitTextBody, resolveUnitTextContext } from './unitTextLayers';
-import { textAudioCount } from './unitTextAudios';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
 export type UnitSelfCertainty = 'not_understood' | 'uncertain' | 'certain';
 
 export interface Unit {
+  languageRanges?: TextLanguageRange[];
+  textBasis?: import('./unitTextIdentity').UnitTextBasis;
   selfCertainty?: UnitSelfCertainty | null;
   id: string;
   layerId: string;
@@ -284,7 +298,12 @@ function readUnit(
   if (db.prepare('SELECT 1 FROM units WHERE id = ?').get(id) === undefined) return null;
   const context = resolveUnitTextContext(db, id, textLayerId, { allowDeleted: true });
   const row = readUnitRow(db, id, context.textLayerId, visible);
-  return row ? mapUnit(row) : null;
+  return row
+    ? {
+        ...mapUnit(row),
+        languageRanges: row.text_id !== null ? readTextLanguageRanges(db, row.text_id) : [],
+      }
+    : null;
 }
 
 function readUnitRow(
@@ -366,7 +385,14 @@ export function listUnits(db: SqliteDatabase, layerId: string): Unit[] {
        ORDER BY units.layer_id, units.sort_order, units.id`,
     )
     .all(layerId, ...sourceIds) as UnitRow[];
-  return rows.map(mapUnit);
+  const languages = readTextLanguageRangesBatch(
+    db,
+    rows.flatMap((r) => (r.text_id !== null ? [r.text_id] : [])),
+  );
+  return rows.map((row) => ({
+    ...mapUnit(row),
+    languageRanges: row.text_id !== null ? (languages.get(row.text_id) ?? []) : [],
+  }));
 }
 
 export function updateBoundary(
@@ -419,6 +445,7 @@ export interface UnitTextUndo {
     textId: string | null;
     selfCertainty: UnitSelfCertainty | null;
     textExists: boolean;
+    languageRanges?: TextLanguageRange[];
     formRangesJson?: string;
     provenanceJson: string | null;
     graph: AnalysisGraphPayload | null;
@@ -432,6 +459,7 @@ export interface UnitTextUndo {
     textId: string | null;
     selfCertainty: UnitSelfCertainty | null;
     textExists: boolean;
+    languageRanges?: TextLanguageRange[];
     formRangesJson?: string;
     provenanceJson: string | null;
     graphFingerprint: string;
@@ -449,7 +477,8 @@ export function updateUnitText(
     operationId?: string;
     provenanceJson?: string | null;
     resolveDraft?: { baseBody: string; currentBody: string; rawInput: string };
-    draftBasis?: { baseBody: string; rawInput?: string };
+    replacement?: TextReplacement;
+    draftBasis?: TextDraftBasis;
   },
   afterSnapshot?: () => void,
   remember?: (undo: UnitTextUndo) => void,
@@ -459,7 +488,13 @@ export function updateUnitText(
   const digest =
     input.operationId === undefined
       ? null
-      : textSaveDigest(input.unitId, context.textLayerId, input.text, input.draftBasis);
+      : textSaveDigest(
+          input.unitId,
+          context.textLayerId,
+          input.text,
+          input.draftBasis,
+          input.replacement,
+        );
   const analysisAffected =
     context.textLayerId === context.unitLayerId && context.role === 'transcription';
   let remembered: UnitTextUndo | null = null;
@@ -468,26 +503,40 @@ export function updateUnitText(
       if (claimTextSaveReceipt(db, input.operationId, digest) === 'replay') {
         const current = readStoredUnit(db, input.unitId, context.textLayerId);
         if (!current) throw new Error('unit is missing');
-        return current;
+        return { ...current, textBasis: readUnitTextBasis(db, input.unitId, context.textLayerId) };
       }
     }
     const existing = readStoredUnit(db, input.unitId, context.textLayerId);
     if (!existing) throw new Error('unit is missing');
     assertManuscriptEditable(db, input.unitId);
     const currentText = readUnitTextBody(db, context);
+    const beforeLanguages =
+      currentText.id === null ? [] : readTextLanguageRanges(db, currentText.id);
+    const layer = db
+      .prepare('SELECT language_id FROM layers WHERE id=?')
+      .get(context.textLayerId) as { language_id: string };
+    const afterLanguages = mapTextLanguages(
+      currentText.body,
+      input.text,
+      beforeLanguages,
+      layer.language_id,
+      randomUUID,
+      input.replacement,
+    );
+    validateLanguageRanges(input.text, afterLanguages, languageMembers(db, context.textLayerId));
     const draft = readUnitTextDraft(db, input.unitId, context.textLayerId);
     const basis = input.draftBasis;
-    if (basis && (input.operationId === undefined || basis.baseBody !== currentText.body))
+    if (basis && !sameTextBasis(basis, readUnitTextBasis(db, input.unitId, context.textLayerId)))
       throw new Error('queued draft changed');
     if (
       basis?.rawInput !== undefined &&
       draft &&
-      draft.baseBody !== input.text &&
-      (draft.rawInput !== basis.rawInput || draft.baseBody !== basis.baseBody)
+      (draft.rawInput !== basis.rawInput || !sameTextBasis(draft, basis))
     )
       throw new Error('queued draft changed');
-    const anticipating = basis !== undefined && draft?.baseBody === input.text;
-    const conflict = draft !== null && draft.baseBody !== currentText.body && !anticipating;
+    const conflict =
+      draft !== null &&
+      !sameTextBasis(draft, readUnitTextBasis(db, input.unitId, context.textLayerId));
     if (conflict) {
       const resolve = input.resolveDraft;
       if (
@@ -507,11 +556,20 @@ export function updateUnitText(
           unitId: input.unitId,
           textLayerId: context.textLayerId,
           text: input.text,
+          basis: draft ?? undefined,
         });
       }
       if (input.operationId === undefined)
-        consumeMatchingTextDraft(db, input.unitId, context.textLayerId, input.text);
-      return existing;
+        consumeMatchingTextDraft(
+          db,
+          input.unitId,
+          context.textLayerId,
+          input.text,
+          draft ?? undefined,
+        );
+      return currentText.id === null
+        ? existing
+        : { ...existing, textBasis: readUnitTextBasis(db, input.unitId, context.textLayerId) };
     }
     const material = readAnalysisMaterial(db, input.unitId);
     if (analysisAffected && material.graph !== null) {
@@ -523,22 +581,10 @@ export function updateUnitText(
       mapFormRanges(readFormRanges(currentText.formRangesJson), currentText.body, input.text),
     );
     if (input.text.length === 0) {
-      if (
-        currentText.id !== null &&
-        (currentText.selfCertainty !== null ||
-          textAudioCount(db, currentText.id) > 0 ||
-          hasUnitTextMetadata(db, currentText.id))
-      ) {
+      if (currentText.id !== null)
         db.prepare(
-          'UPDATE unit_texts SET body = ?, provenance_json = NULL, form_ranges_json = ?, updated_at = ? WHERE id = ?',
+          'UPDATE unit_texts SET body=?,provenance_json=NULL,form_ranges_json=?,updated_at=? WHERE id=?',
         ).run('', formRangesJson, now, currentText.id);
-      } else {
-        db.prepare('DELETE FROM unit_texts WHERE unit_id = ? AND layer_id = ? AND role = ?').run(
-          input.unitId,
-          context.textLayerId,
-          context.role,
-        );
-      }
     } else if (currentText.id === null) {
       db.prepare(
         `INSERT INTO unit_texts (id, unit_id, layer_id, role, body, provenance_json, updated_at)
@@ -561,6 +607,9 @@ export function updateUnitText(
         'UPDATE unit_texts SET body = ?, provenance_json = NULL, form_ranges_json = ?, updated_at = ? WHERE id = ?',
       ).run(input.text, formRangesJson, now, currentText.id);
     }
+    const writtenText = readUnitTextBody(db, context);
+    if (writtenText.id !== null)
+      writeTextLanguageRanges(db, writtenText.id, context.textLayerId, afterLanguages);
     if (analysisAffected && material.graph !== null) {
       db.prepare(
         `UPDATE units
@@ -603,10 +652,17 @@ export function updateUnitText(
         unitId: input.unitId,
         textLayerId: context.textLayerId,
         text: input.text,
+        basis: draft ?? undefined,
       });
     }
     if (input.operationId === undefined)
-      consumeMatchingTextDraft(db, input.unitId, context.textLayerId, input.text);
+      consumeMatchingTextDraft(
+        db,
+        input.unitId,
+        context.textLayerId,
+        input.text,
+        draft ?? undefined,
+      );
     carryUnitTextDraft(db, input.unitId, context.textLayerId, input.text, input.draftBasis);
     remembered = {
       unitId: input.unitId,
@@ -616,6 +672,7 @@ export function updateUnitText(
         ...(conflict && draft !== null ? { resolvedDraft: draft } : {}),
         text: currentText.body,
         textId: currentText.id,
+        languageRanges: beforeLanguages,
         formRangesJson: currentText.formRangesJson,
         selfCertainty: currentText.selfCertainty,
         textExists: currentText.id !== null,
@@ -629,6 +686,7 @@ export function updateUnitText(
       after: {
         text: input.text,
         textId: unit.textId,
+        languageRanges: writtenText.id === null ? [] : readTextLanguageRanges(db, writtenText.id),
         formRangesJson,
         selfCertainty: unit.selfCertainty ?? null,
         textExists: unit.textId !== null,
@@ -642,7 +700,7 @@ export function updateUnitText(
         manuscriptGeneration: material.manuscriptGeneration + 1,
       },
     };
-    return unit;
+    return { ...unit, textBasis: readUnitTextBasis(db, input.unitId, context.textLayerId) };
   });
   const unit = write();
   if (remembered !== null && unit.text === input.text) remember?.(remembered);

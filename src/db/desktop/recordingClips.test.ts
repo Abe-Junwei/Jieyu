@@ -168,7 +168,7 @@ describe('recording clips', () => {
     const audioRows = db
       .prepare('SELECT COUNT(*) AS n FROM unit_texts WHERE layer_id = ? AND unit_id = ?')
       .get(pair.audioLayerId, unit.id) as { n: number };
-    expect(audioRows.n).toBe(0);
+    expect(audioRows.n).toBe(1);
     const object = join(dir, 'attachments', 'objects', sha256(second));
     expect(existsSync(object)).toBe(true);
     const cleaned = await finishAttachmentCleanup(db, dir, detached.fileId, async (absolute) => {

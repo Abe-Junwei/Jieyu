@@ -1,3 +1,5 @@
+import { inspectDesktopTextSave, type TextSaveRequest } from '../desktop/desktopTextSaveReceipt';
+import type { UnitTextBasis } from '../app/desktopProjectReadPageAccess';
 import type { DesktopTextDraft } from '../desktop/desktopTextDraft';
 import { useLocation } from 'react-router-dom';
 import { isTranscriptionWorkspacePathname } from '../utils/transcriptionWorkspaceRoute';
@@ -95,7 +97,9 @@ export function useDesktopProjectReadController(
     textLayerId?: string,
     resolveDraft?: DraftResolution,
     notify = true,
-    history?: Pick<DesktopTextDraft, 'groupId' | 'draftBasis'>,
+    history?: Pick<DesktopTextDraft, 'groupId' | 'draftBasis' | 'replacement'> & {
+      onBasis?: (basis: UnitTextBasis) => void;
+    },
   ): Promise<'saved' | 'failed' | 'refresh-failed' | 'unknown'> => {
     if (host === null || sessionId === null) return Promise.resolve('failed');
     const seen = sessionId;
@@ -108,13 +112,16 @@ export function useDesktopProjectReadController(
         unitId,
         ...layer,
         text,
-        ...history,
+        ...(history?.groupId ? { groupId: history.groupId } : {}),
+        ...(history?.replacement ? { replacement: history.replacement } : {}),
+        ...(history?.draftBasis ? { draftBasis: history.draftBasis } : {}),
         ...(resolveDraft === undefined ? {} : { resolveDraft }),
         ...(operationId === undefined ? {} : { operationId }),
       }),
       () => ({ type: 'unit.textSaved', sessionId: seen, manuscriptId, unitId }),
     )
-      .then(({ refreshed }) => {
+      .then(({ refreshed, value }) => {
+        if (value.textBasis) history?.onBasis?.(value.textBasis);
         if (notify && !refreshed && shownSession.current === seen) {
           setError(t(locale, 'app.desktopRead.saveTextUnrefreshed'));
         }
@@ -123,13 +130,21 @@ export function useDesktopProjectReadController(
       .catch(async () => {
         if (operationId !== undefined) {
           try {
-            const found = await client.inspectTextSave(seen, {
+            const found = await inspectDesktopTextSave(
+              client,
+              seen,
+              {
+                unitId,
+                ...layer,
+                text,
+                ...(history?.groupId ? { groupId: history.groupId } : {}),
+                ...(history?.draftBasis ? { draftBasis: history.draftBasis } : {}),
+                ...(history?.replacement ? { replacement: history.replacement } : {}),
+                ...(resolveDraft ? { resolveDraft } : {}),
+              },
               operationId,
-              unitId,
-              ...layer,
-              text,
-              ...(history?.draftBasis ? { draftBasis: history.draftBasis } : {}),
-            });
+              history?.onBasis,
+            );
             if (found === 'committed') {
               if (notify && shownSession.current === seen) {
                 setError(t(locale, 'app.desktopRead.saveTextUnrefreshed'));
@@ -152,12 +167,15 @@ export function useDesktopProjectReadController(
     text: string,
     baseBody: string,
     textLayerId?: string,
+    basis?: UnitTextBasis,
   ) => {
     if (host === null || sessionId === null) return Promise.resolve();
+    if (!basis) return Promise.reject(new Error('text edit is not prepared'));
     return createDesktopClient({ desktopCall: host.desktopCall })
       .putTextDraft(sessionId, {
         unitId,
         ...(textLayerId === undefined ? {} : { textLayerId }),
+        ...basis,
         rawInput: text,
         baseBody,
       })
@@ -237,22 +255,27 @@ export function useDesktopProjectReadController(
     forgetDeletedManuscript,
     saveText,
     inspectTextSave: (
-      draft: {
-        unitId: string;
-        textLayerId?: string;
-        text: string;
-        draftBasis?: NonNullable<DesktopTextDraft['draftBasis']>;
-      },
+      draft: TextSaveRequest,
       operationId: string,
+      onBasis?: ((basis: UnitTextBasis) => void) | undefined,
     ) => {
-      if (host === null || sessionId === null) return Promise.reject(new Error('no session'));
-      return createDesktopClient({ desktopCall: host.desktopCall }).inspectTextSave(sessionId, {
-        unitId: draft.unitId,
-        text: draft.text,
-        ...(draft.textLayerId === undefined ? {} : { textLayerId: draft.textLayerId }),
-        ...(draft.draftBasis === undefined ? {} : { draftBasis: draft.draftBasis }),
+      if (host === null || sessionId === null)
+        return Promise.reject(new Error('project session is missing'));
+      return inspectDesktopTextSave(
+        createDesktopClient({ desktopCall: host.desktopCall }),
+        sessionId,
+        draft,
         operationId,
-      });
+        onBasis,
+      );
+    },
+    prepareTextEdit: (unitId: string, textLayerId?: string) => {
+      if (!host || !sessionId) return Promise.reject(new Error('project session is missing'));
+      return createDesktopClient({ desktopCall: host.desktopCall }).prepareTextEdit(
+        sessionId,
+        unitId,
+        textLayerId,
+      );
     },
     persistTextDraft,
     readTextDraft,

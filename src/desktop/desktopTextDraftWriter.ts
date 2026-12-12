@@ -21,6 +21,8 @@ interface WriterActions {
   save: (draft: DesktopTextDraft, operationId: string) => Promise<boolean | TextSaveResult>;
   inspect: DraftStore['inspect'];
   stage: DraftStore['persist'];
+  forSave?: DraftStore['forSave'];
+  committedBasis?: DraftStore['committedBasis'];
   submittable: (draft: DesktopTextDraft) => boolean;
   held: (draft: DesktopTextDraft) => boolean;
   markHeld: (draft: DesktopTextDraft | null) => void;
@@ -30,6 +32,21 @@ interface WriterActions {
   manualRetry: boolean;
   queue: DesktopTextDraftQueue;
   next: (draft: DesktopTextDraft) => Promise<boolean>;
+}
+
+function advanceQueuedBasis(
+  state: WriterState,
+  actions: WriterActions,
+  submitted: DesktopTextDraft,
+): void {
+  const basis = actions.committedBasis?.(submitted.unitId);
+  if (!basis || submitted.carryRawInput === undefined) return;
+  actions.queue.advance(submitted.unitId, basis);
+  const latest = state.draft.current;
+  if (latest?.unitId === submitted.unitId && latest.text === submitted.carryRawInput) {
+    const { replacement: _replacement, ...next } = latest;
+    actions.show({ ...next, draftBasis: basis });
+  }
 }
 
 /** Owns receipt uncertainty and drains completed input groups before the latest dirty text. */
@@ -47,7 +64,10 @@ export async function writeDesktopTextDraft(
       const result = await actions.inspect?.(previous.draft, previous.id);
       if (result !== 'committed' && result !== 'not-submitted') return false;
       state.unresolved.current = null;
-      if (result === 'committed') queue.succeeded(previous.draft);
+      if (result === 'committed') {
+        queue.succeeded(previous.draft);
+        advanceQueuedBasis(state, actions, previous.draft);
+      }
       if (result === 'not-submitted') {
         current = previous.draft;
         retryId = previous.id;
@@ -72,11 +92,17 @@ export async function writeDesktopTextDraft(
   state.sent.current = { id, text: current.text, unitId: current.unitId };
   state.used.current = state.sent.current;
   actions.busy(true);
-  const submitted = retryId === undefined ? queue.forSave(current, state.draft.current) : current;
+  const queued = retryId === undefined ? queue.forSave(current, state.draft.current) : current;
+  const submitted = retryId === undefined ? (actions.forSave?.(queued) ?? queued) : queued;
   const newer = state.draft.current;
   const outcome = await (async () => {
     if (retryId === undefined && newer?.unitId === current.unitId && newer.text !== current.text)
-      await actions.stage({ unitId: current.unitId, rawInput: newer.text, baseBody: current.text });
+      await actions.stage({
+        unitId: current.unitId,
+        rawInput: newer.text,
+        baseBody: submitted.draftBasis?.baseBody ?? current.text,
+        ...(submitted.draftBasis ? { basis: submitted.draftBasis } : {}),
+      });
     return normalizeSave(await actions.save(submitted, id));
   })()
     .catch(() => 'failed' as const)
@@ -86,7 +112,10 @@ export async function writeDesktopTextDraft(
     state.unresolved.current = { draft: submitted, id };
     return false;
   }
-  if (outcome === 'saved' || outcome === 'refresh-failed') queue.succeeded(current);
+  if (outcome === 'saved' || outcome === 'refresh-failed') {
+    queue.succeeded(current);
+    advanceQueuedBasis(state, actions, submitted);
+  }
   const next = queue.first(state.draft.current);
   if (!isSameTextDraft(next, current)) {
     if (outcome === 'refresh-failed') actions.markHeld(current);

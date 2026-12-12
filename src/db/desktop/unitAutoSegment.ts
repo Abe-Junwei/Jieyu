@@ -6,7 +6,12 @@ import { ENERGY_VAD_DEFAULTS } from '../../services/VadService';
 import { MAX_AUTO_SEGMENT_RANGES } from './operationContract';
 import { writeUnitFieldValues } from './customFields';
 import { secToMs } from './timeMs';
-import { readRemovedUnit, type RemovedUnit } from './unitSpan';
+import {
+  readRemovedUnit,
+  deleteUnitTree,
+  unitTreeContentState,
+  type RemovedUnit,
+} from './unitSpan';
 import { getUnit } from './units';
 
 type Db = InstanceType<typeof Database>;
@@ -164,7 +169,7 @@ function snapshot(db: Db, id: string) {
 }
 
 function withoutOrder(tree: RemovedUnit) {
-  return { ...tree, unit: { ...tree.unit, sort_order: 0 } };
+  return { ...unitTreeContentState(tree), unit: { ...tree.unit, sort_order: 0 } };
 }
 
 /** The session ledger calls both replays inside its shared atomic undo/redo transaction. */
@@ -184,8 +189,7 @@ export function undoAutoSegments(db: Db, undo: AutoSegmentUndo) {
     throw new Error('auto segment undo is stale');
   }
   const units = undo.trees.map(({ unit }) => readCreated(db, unit.id));
-  const drop = db.prepare('DELETE FROM units WHERE id = ?');
-  for (const id of ids) drop.run(id);
+  for (const id of ids) deleteUnitTree(db, id);
   let removed = 0;
   const reorder = db.prepare('UPDATE units SET sort_order = ? WHERE id = ?');
   for (const row of rows) {

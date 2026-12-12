@@ -1,3 +1,5 @@
+import { nativeTextEdit } from '../desktop/nativeTextEdit';
+import { TimelineSegmentLanguageReviews } from '../components/TimelineSegmentLanguages';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   TimelineSegmentPeople,
@@ -38,7 +40,12 @@ export function DesktopUntimedPendingGroups(props: {
   ) => void;
   onStartEdit?: (card: LayerCardRef, saved: string) => void;
   onStopEdit?: () => void;
-  onEdit: (key: string, text: string, saved: string) => void;
+  onEdit: (
+    key: string,
+    text: string,
+    saved: string,
+    native?: import('../desktop/nativeTextEdit').NativeTextEdit,
+  ) => void;
   onCommit: () => void;
   onCompose: (value: boolean) => void;
   onNext?: ((layerId: string, id: string, text: string, saved: string) => void) | undefined;
@@ -79,10 +86,15 @@ export function DesktopUntimedPendingGroups(props: {
     return (
       form && (
         <>
-          <TimelineSegmentFormReviews
-            ranges={form.formRanges}
+          <TimelineSegmentLanguageReviews
+            ranges={form.languageRanges}
             locale={props.locale}
-            onOpen={form.onOpenForm}
+            onOpen={form.onOpenLanguages}
+          />
+          <TimelineSegmentFormReviews
+            ranges={form?.formRanges ?? []}
+            locale={props.locale}
+            onOpen={form?.onOpenForm}
           />
           <TimelineBadges
             locale={props.locale}
@@ -104,12 +116,13 @@ export function DesktopUntimedPendingGroups(props: {
     return (
       <>
         <TimelineAcceptabilityMark locale={props.locale} mark={form?.grammarMark} />
-        {form?.onOpenForm && form.formRanges?.length ? (
+        {form?.languageRanges?.length || (form?.onOpenForm && form.formRanges?.length) ? (
           <TimelineSegmentForms
             text={text}
-            ranges={form.formRanges}
+            ranges={form?.formRanges ?? []}
+            languageRanges={form?.languageRanges}
             locale={props.locale}
-            onOpen={form.onOpenForm}
+            onOpen={form?.onOpenForm}
             embedded
           />
         ) : (
@@ -125,7 +138,7 @@ export function DesktopUntimedPendingGroups(props: {
     label?: string,
   ) {
     const key = textKey(card.layerId, card.unitId);
-    const canMarkForms = form?.onOpenForm;
+    const canMarkForms = form?.onOpenForm || form?.onOpenLanguages;
     const editing = props.editing?.layerId === card.layerId && props.editing.unitId === card.unitId;
     return editing ? (
       <textarea
@@ -136,7 +149,7 @@ export function DesktopUntimedPendingGroups(props: {
         autoFocus
         rows={1}
         value={props.draft?.unitId === key ? props.draft.text : saved}
-        onChange={(event) => props.onEdit(key, event.target.value, saved)}
+        onChange={(event) => props.onEdit(key, event.target.value, saved, nativeTextEdit(event))}
         onBlur={props.onCommit}
         onCompositionStart={() => props.onCompose(true)}
         onCompositionEnd={() => props.onCompose(false)}
@@ -232,7 +245,7 @@ export function DesktopUntimedPendingGroups(props: {
                   <button
                     type="button"
                     className="desktop-tx-alignment-content"
-                    data-form-body={form?.onOpenForm ? '' : undefined}
+                    data-form-body={form?.onOpenForm || form?.onOpenLanguages ? '' : undefined}
                     aria-pressed={selected}
                     title={unit.text}
                     onClick={(event) => {

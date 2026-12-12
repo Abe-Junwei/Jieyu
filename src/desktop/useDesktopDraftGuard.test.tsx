@@ -1170,7 +1170,7 @@ it('drains three input groups in order even when the latest value equals an in-f
     expect(writes.map((item) => item.draft.text)).toEqual(['a', 'b', 'a']);
     expect(new Set(writes.map((item) => item.id)).size).toBe(3);
     expect(new Set(writes.map((item) => item.draft.groupId)).size).toBe(3);
-    expect(writes[1]!.draft.draftBasis).toEqual({ baseBody: 'a', rawInput: 'a' });
+    expect(writes[1]!.draft.carryRawInput).toBe('a');
   } finally {
     field.remove();
   }

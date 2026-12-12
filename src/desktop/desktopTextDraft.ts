@@ -1,7 +1,11 @@
+import type { UnitTextBasis } from '../db/desktop/unitTextIdentity';
+import type { TextDraftBasis } from '../db/desktop/textSave';
 import type { DraftResolution } from './useDesktopDraftConflict';
 export interface DesktopTextDraft {
   groupId?: string;
-  draftBasis?: { baseBody: string; rawInput?: string };
+  draftBasis?: TextDraftBasis;
+  carryRawInput?: string;
+  replacement?: import('../db/desktop/textLanguageRanges').TextReplacement;
   resolveDraft?: DraftResolution;
   unitId: string;
   text: string;
@@ -16,15 +20,20 @@ export function isSameTextDraft(
   );
 }
 
-export interface StoredTextDraft {
+export interface StoredTextDraft extends Partial<UnitTextBasis> {
+  matchesCurrent?: boolean;
   unitId: string;
   rawInput: string;
   baseBody: string;
+  basis?: UnitTextBasis;
 }
 
 export type TextSaveResult = 'saved' | 'failed' | 'refresh-failed' | 'unknown';
 
 export interface DraftStore {
+  forSave?: (draft: DesktopTextDraft) => DesktopTextDraft;
+  committedBasis?: (unitId: string) => UnitTextBasis | undefined;
+  prepare?: (unitId: string) => Promise<UnitTextBasis>;
   persist: (draft: StoredTextDraft) => Promise<unknown>;
   discard: (unitId: string) => Promise<unknown>;
   inspect?: (
@@ -71,7 +80,12 @@ export async function persistStructuralDraft(
   if (!current) return true;
   if (blocked) return false;
   try {
-    await store?.persist({ unitId: current.unitId, rawInput: current.text, baseBody });
+    await store?.persist({
+      unitId: current.unitId,
+      rawInput: current.text,
+      baseBody,
+      ...(current.draftBasis ? { basis: current.draftBasis } : {}),
+    });
     return true;
   } catch {
     return false;
@@ -81,15 +95,33 @@ export async function persistStructuralDraft(
 /** A newer edit starts from the body already sent by an in-flight save. */
 export function textDraftRow(
   current: DesktopTextDraft,
-  inflight: DesktopTextDraft | null,
+  _inflight: DesktopTextDraft | null,
   baseBody: string,
 ): StoredTextDraft {
   return {
     unitId: current.unitId,
     rawInput: current.text,
-    baseBody:
-      inflight !== null && inflight.unitId === current.unitId && inflight.text !== current.text
-        ? inflight.text
-        : baseBody,
+    baseBody: current.draftBasis?.baseBody ?? baseBody,
+    ...(current.draftBasis ? { basis: current.draftBasis } : {}),
+  };
+}
+
+export function storedTextBasis(row: StoredTextDraft): UnitTextBasis | undefined {
+  const { baseTextId, baseFormRevision, baseLayerLanguageBasis, baseRole, basisNeedsReview } = row;
+  if (
+    baseTextId === undefined ||
+    baseFormRevision === undefined ||
+    baseLayerLanguageBasis === undefined ||
+    baseRole === undefined ||
+    basisNeedsReview === undefined
+  )
+    return row.basis;
+  return {
+    baseBody: row.baseBody,
+    baseTextId,
+    baseFormRevision,
+    baseLayerLanguageBasis,
+    baseRole,
+    basisNeedsReview,
   };
 }

@@ -1,3 +1,5 @@
+import { nativeTextEdit } from '../desktop/nativeTextEdit';
+import { TimelineSegmentLanguageReviews } from '../components/TimelineSegmentLanguages';
 import { openSegmentKeyboardContextMenu } from '../utils/segmentKeyboardContextMenu';
 import {
   TimelineSegmentPeople,
@@ -51,12 +53,18 @@ export function useDesktopPairedReadingEditing(
       if (active.current === key) return;
       input.leave(() => {
         pauseFollow();
-        setActive(key);
-        const saved = cell.text;
-        latest.current.syncSaved(key, saved);
-        void input.read(cell.unitId, cell.layerId).then((row) => {
-          if (row && active.current === key) latest.current.restore({ ...row, unitId: key }, saved);
-        });
+        void latest.current
+          .prepare(key)
+          .then(() => {
+            setActive(key);
+            const saved = cell.text;
+            latest.current.syncSaved(key, saved);
+            void input.read(cell.unitId, cell.layerId).then((row) => {
+              if (row && active.current === key)
+                latest.current.restore({ ...row, unitId: key }, saved);
+            });
+          })
+          .catch(() => {});
       });
     },
     finish: async (key: string) => {
@@ -134,7 +142,9 @@ export function DesktopPairedReadingCell(props: {
           multiline
           rows={2}
           dir="auto"
-          onChange={(event) => editing.draft.edit(key, event.target.value, cell.text)}
+          onChange={(event) =>
+            editing.draft.edit(key, event.target.value, cell.text, nativeTextEdit(event))
+          }
           onCompositionStart={() => editing.draft.setComposing(true)}
           onCompositionEnd={() => editing.draft.setComposing(false)}
           onBlur={(event) => {
@@ -167,7 +177,7 @@ export function DesktopPairedReadingCell(props: {
   }
   const certainty = props.metadata?.selfCertainty;
   const noteCount = props.metadata?.noteCount ?? 0;
-  const { onOpenForm, formRanges } = props.metadata ?? {};
+  const { onOpenForm, formRanges, languageRanges, onOpenLanguages } = props.metadata ?? {};
   return (
     <div className="desktop-paired-reading__cell-line">
       {people}
@@ -197,7 +207,11 @@ export function DesktopPairedReadingCell(props: {
           props.onContextMenu(event);
         }}
         onClick={(event) => {
-          if (onOpenForm && readCardFormSelection(event.target, event.currentTarget)) return;
+          if (
+            (onOpenForm || onOpenLanguages) &&
+            readCardFormSelection(event.target, event.currentTarget)
+          )
+            return;
           event.currentTarget.focus({ preventScroll: true, focusVisible: false });
           props.onSelect(event);
           if (props.disabled || event.shiftKey || event.metaKey || event.ctrlKey) return;
@@ -211,10 +225,11 @@ export function DesktopPairedReadingCell(props: {
       >
         <span>
           {acceptability}
-          {onOpenForm && formRanges?.length && !props.disabled ? (
+          {languageRanges?.length || (onOpenForm && formRanges?.length) ? (
             <TimelineSegmentForms
               text={cell.text}
-              ranges={formRanges}
+              ranges={formRanges ?? []}
+              languageRanges={languageRanges}
               locale={locale}
               onOpen={onOpenForm}
               embedded
@@ -224,6 +239,11 @@ export function DesktopPairedReadingCell(props: {
           )}
         </span>
       </button>
+      <TimelineSegmentLanguageReviews
+        ranges={languageRanges}
+        locale={locale}
+        onOpen={onOpenLanguages}
+      />
       <TimelineSegmentFormReviews ranges={formRanges} locale={locale} onOpen={onOpenForm} />
       <TimelineBadges
         locale={locale}

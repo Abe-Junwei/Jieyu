@@ -1,7 +1,7 @@
 ---
 title: 1d-4 多语言文本标记 tasks
 doc_type: execution-spec-tasks
-status: proposed
+status: active
 owner: repo
 last_reviewed: 2026-12-12
 source_of_truth: desktop-multilingual-text-marking-spec
@@ -16,10 +16,10 @@ source_of_truth: desktop-multilingual-text-marking-spec
 - [x] 已有无旧材料兼容决定继续有效；旧库／包拒绝并保原字节，不重复询问格式40材料。
 - [x] Research已复核SQLite外键、ProseMirror操作映射和Unicode分段；复用既有编辑器、SQLite、层语言集合、回执和历史，不增依赖。
 - [x] 版本取舍已收敛：复用form_revision；语言独立写补分配；层语言摘要参与基准；空槽位ABA、物化身份保留、历史新版本和包插入触发器有明确合同。
-- [x] 当前区间统一表＋关系化旧依据的候选DDL、引用、移除保护、安全整数与候选全schema摘要有可复跑探针。见[技术合同](../../plans/desktop-multilingual-text-contract-2026-12-12.md)，仅验证设计实验，未替代生产服务验收。
+- [x] 当前区间统一表＋关系化旧依据的候选DDL、引用、移除保护、安全整数与候选全schema摘要有可复跑探针。见[技术合同](../../../adr/0181-multilingual-text-ranges-format.md)，仅验证设计实验，未替代生产服务验收。
 - [x] 用户确认按需显示语言详情；首版外观已按用户纠正撤回；以当前Electron实跑为依据修订18张静态精稿（含审查补入的拆分、只读详情、flag关闭）并导图检查，节点与失败／未知／键盘／窄窗规则见[design](./design.md#ui-精稿对照)。
-- [ ] 用户确认本次技术合同、实施Plan与Pixso精稿；本轮授权仅技术／精稿，不以规划完成视为产品实施授权。
-- [ ] 确认后从届时主线重核候选DDL与编号，接受正式格式ADR、完整表集和freeze摘要；不预占48，不提前改生产schema或flag。
+- [x] 2026-12-12 用户批准修订合同、实施计划和精稿，并授权实施。
+- [x] 重核 origin/main 仍为82df707bc；ADR-0181接受格式48、完整表集及批准的DDL摘要，生产schema及freeze同步。
 
 ## 领域与UI交付（未实施）
 

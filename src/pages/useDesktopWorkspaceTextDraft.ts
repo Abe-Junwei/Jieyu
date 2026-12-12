@@ -1,3 +1,4 @@
+import type { UnitTextBasis } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useRef } from 'react';
 import { useDesktopTextSaveStatus } from '../hooks/desktop/useDesktopTextSaveStatus';
 import { useToast } from '../contexts/ToastContext';
@@ -15,7 +16,11 @@ export function useDesktopWorkspaceTextDraft(
   host: DesktopReadHost | null,
 ) {
   const toast = useToast();
-  const store = layerTextStore(read, !paired);
+  const bases = useRef(new Map<string, UnitTextBasis>());
+  useEffect(() => {
+    bases.current.clear();
+  }, [read.sessionId]);
+  const store = layerTextStore(read, !paired, bases.current);
   const textSave = useDesktopTextSaveStatus(store.save);
   const latest = useRef<ReturnType<typeof useDesktopDraftGuard> | null>(null);
   const failedKey = useRef<string | null>(null);

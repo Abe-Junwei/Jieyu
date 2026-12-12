@@ -1,3 +1,4 @@
+import type { DisplayLanguageRange } from './TimelineSegmentLanguages';
 import { Fragment } from 'react';
 import { IconTipTrigger } from './ui/IconTip';
 import type { SegmentFormRange } from '../app/desktopProjectReadPageAccess';
@@ -22,58 +23,91 @@ function comparisonLabel(locale: Locale, range: SegmentFormRange): string {
 
 export function TimelineSegmentForms({
   text,
-  ranges,
+  ranges = [],
+  languageRanges = [],
   locale,
   onOpen,
   embedded = false,
 }: {
   text: string;
-  ranges: readonly SegmentFormRange[];
+  ranges?: readonly SegmentFormRange[];
+  languageRanges?: readonly DisplayLanguageRange[] | undefined;
   locale: Locale;
-  onOpen: (id: string) => void;
+  onOpen?: ((id: string) => void) | undefined;
   embedded?: boolean;
 }) {
-  let end = 0;
-  const confirmed = ranges.filter(
-    (range) => !range.needsReview && text.slice(range.start, range.end) === range.selected,
-  );
-  const marks = confirmed.map((range) => {
-    const prefix = text.slice(end, range.start);
-    end = range.end;
-    const label = comparisonLabel(locale, range);
-    return (
-      <Fragment key={range.id}>
-        {prefix}
-        <IconTipTrigger label={label}>
+  const forms = ranges.filter((r) => !r.needsReview && text.slice(r.start, r.end) === r.selected);
+  const languages = languageRanges
+    .filter((r) => r.start >= 0 && r.end <= text.length)
+    .sort((a, b) => a.start - b.start);
+  const cuts = [
+    ...new Set([
+      0,
+      text.length,
+      ...forms.flatMap((r) => [r.start, r.end]),
+      ...languages.flatMap((r) => [r.start, r.end]),
+    ]),
+  ].sort((a, b) => a - b);
+  let formIndex = 0,
+    languageIndex = 0;
+  return (
+    <>
+      {cuts.slice(0, -1).map((start, index) => {
+        const end = cuts[index + 1]!;
+        while (forms[formIndex] && forms[formIndex]!.end <= start) formIndex++;
+        while (languages[languageIndex] && languages[languageIndex]!.end <= start) languageIndex++;
+        const form =
+          forms[formIndex]?.start !== undefined && forms[formIndex]!.start <= start
+            ? forms[formIndex]
+            : undefined;
+        const language =
+          languages[languageIndex]?.start !== undefined && languages[languageIndex]!.start <= start
+            ? languages[languageIndex]
+            : undefined;
+        const label = [form ? comparisonLabel(locale, form) : null, language?.label]
+          .filter(Boolean)
+          .join(' · ');
+        const content = language ? (
+          <span className="timeline-segment-language-mark" data-language-state={language.state}>
+            {text.slice(start, end)}
+          </span>
+        ) : (
+          text.slice(start, end)
+        );
+        const marked = form ? (
           <mark
             className="timeline-segment-form-mark"
-            data-form-side={range.side}
-            aria-label={embedded ? undefined : `${range.selected} · ${label}`}
-            tabIndex={embedded ? undefined : 0}
-            role={embedded ? undefined : 'button'}
+            data-form-side={form.side}
+            aria-label={embedded ? undefined : `${form.selected} · ${label}`}
+            tabIndex={embedded || !onOpen ? undefined : 0}
+            role={embedded || !onOpen ? undefined : 'button'}
             onClick={(event) => {
+              if (!onOpen) return;
               event.stopPropagation();
               if (event.currentTarget.ownerDocument.getSelection()?.isCollapsed !== false)
-                onOpen(range.id);
+                onOpen(form.id);
             }}
             onKeyDown={(event) => {
-              if (!embedded && (event.key === 'Enter' || event.key === ' ')) {
+              if (onOpen && !embedded && (event.key === 'Enter' || event.key === ' ')) {
                 event.preventDefault();
                 event.stopPropagation();
-                onOpen(range.id);
+                onOpen(form.id);
               }
             }}
           >
-            {text.slice(range.start, range.end)}
+            {content}
           </mark>
-        </IconTipTrigger>
-      </Fragment>
-    );
-  });
-  return (
-    <>
-      {marks}
-      {text.slice(end)}
+        ) : (
+          <span>{content}</span>
+        );
+        return label ? (
+          <IconTipTrigger key={`${start}:${end}`} label={label}>
+            {marked}
+          </IconTipTrigger>
+        ) : (
+          <Fragment key={`${start}:${end}`}>{content}</Fragment>
+        );
+      })}
     </>
   );
 }

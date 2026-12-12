@@ -1,4 +1,5 @@
-import { hasUnitTextMetadata } from './unitTextLayers';
+import { readTextLanguageRanges, writeTextLanguageRanges } from './textLanguageWrite';
+import { writeUnitTextDraft } from './textSave';
 import type Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import {
@@ -10,7 +11,6 @@ import {
 import { projectAnalysisGraph } from '../../annotation/analysisGraphDomainProjection';
 import { assertTokenLanguages, replaceProjection, syncProjectedLinks } from './analysis';
 import { unitBelongsToDeletedManuscript } from './manuscripts';
-import { textAudioCount } from './unitTextAudios';
 import {
   detachAnalysisAssociations,
   getAnalysisCandidate,
@@ -289,16 +289,7 @@ export function undoUnitText(db: SqliteDatabase, undo: UnitTextUndo, afterText?:
         .prepare('SELECT 1 FROM unit_text_drafts WHERE unit_id = ? AND layer_id = ?')
         .get(undo.unitId, undo.textLayerId);
       if (currentDraft !== undefined) throw new Error('unit text undo is stale');
-      db.prepare(
-        `INSERT INTO unit_text_drafts (unit_id, layer_id, raw_input, base_body, provenance_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
-      ).run(
-        undo.unitId,
-        undo.textLayerId,
-        draft.rawInput,
-        draft.baseBody,
-        draft.provenanceJson,
-        draft.updatedAt,
-      );
+      writeUnitTextDraft(db, draft);
     }
 
     if (undo.prior.textExists) {
@@ -329,19 +320,19 @@ export function undoUnitText(db: SqliteDatabase, undo: UnitTextUndo, afterText?:
           currentText.id,
         );
       }
-    } else if (
-      currentText.id !== null &&
-      (textAudioCount(db, currentText.id) > 0 || hasUnitTextMetadata(db, currentText.id))
-    ) {
+    } else if (currentText.id !== null) {
       db.prepare(
-        'UPDATE unit_texts SET body = ?, provenance_json = NULL, updated_at = ? WHERE id = ?',
-      ).run('', now, currentText.id);
-    } else {
-      db.prepare('DELETE FROM unit_texts WHERE unit_id = ? AND layer_id = ?').run(
-        undo.unitId,
-        undo.textLayerId,
-      );
+        'UPDATE unit_texts SET body=?,provenance_json=NULL,form_ranges_json=?,updated_at=? WHERE id=?',
+      ).run('', '[]', now, currentText.id);
     }
+    const restoredText = readUnitTextBody(db, context);
+    if (restoredText.id !== null)
+      writeTextLanguageRanges(
+        db,
+        restoredText.id,
+        context.textLayerId,
+        undo.prior.languageRanges ?? [],
+      );
     afterText?.();
     if (undo.analysisAffected && undo.prior.graph !== null) {
       const refreshed = readAnalysisMaterial(db, undo.unitId);
@@ -673,6 +664,8 @@ function unitTextStillAfter(
   if (
     material.unitId !== undo.unitId ||
     text.body !== undo.after.text ||
+    JSON.stringify(text.id === null ? [] : readTextLanguageRanges(db, text.id)) !==
+      JSON.stringify(undo.after.languageRanges ?? []) ||
     text.formRangesJson !== (undo.after.formRangesJson ?? '[]') ||
     text.selfCertainty !== undo.after.selfCertainty ||
     (text.id !== null) !== undo.after.textExists ||
@@ -748,14 +741,6 @@ function readUnitTextUndo(db: SqliteDatabase, undo: UnitTextUndo): Unit {
     unit.text !== undo.prior.text ||
     text.formRangesJson !== (undo.prior.formRangesJson ?? '[]') ||
     text.selfCertainty !== undo.prior.selfCertainty ||
-    ((text.id !== null) !== undo.prior.textExists &&
-      !(
-        undo.prior.textExists === false &&
-        text.id !== null &&
-        (textAudioCount(db, text.id) > 0 ||
-          hasUnitTextMetadata(db, text.id) ||
-          text.selfCertainty !== null)
-      )) ||
     generation?.generation !== undo.after.manuscriptGeneration + 1
   ) {
     throw new Error('unit text undo readback failed');

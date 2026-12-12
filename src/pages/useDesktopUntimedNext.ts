@@ -1,3 +1,4 @@
+import { textKey } from './desktopTranscriptionTextKey';
 import { useRef, useState } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
 import { createDesktopClient, type UnitNextInput } from '../app/desktopProjectReadPageAccess';
@@ -56,8 +57,9 @@ export function useDesktopUntimedNext(
       if (!pendingNext.current) {
         if (!(await seen.prepareText())) return;
         if (input.defer(() => void next(layerId, unitId, text, baseBody))) return;
+        const basis = seen.textBasis?.(textKey(layerId, unitId));
         pendingNext.current = {
-          input: { unitId, textLayerId: layerId, text, baseBody },
+          input: { unitId, textLayerId: layerId, text, baseBody, ...(basis ? { basis } : {}) },
           sessionId: seen.sessionId,
           id: crypto.randomUUID(),
           key: keyOf(live.current),

@@ -1,6 +1,11 @@
+import { unitTextPayloadSql } from './unitTextIdentity';
 import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
-import { assertLayerBridgeOrthography, setDefaultLayerOrthography } from './layerLanguages';
+import {
+  assertLayerBridgeOrthography,
+  replaceLayerLanguageMembers,
+  setDefaultLayerOrthography,
+} from './layerLanguages';
 import {
   getLayer,
   listLayers,
@@ -20,6 +25,7 @@ import { assertLayerVarietyReferences } from './projectIntegrity';
 type Db = InstanceType<typeof Database>;
 export type VarietyRole = 'object' | 'working';
 export interface LayerMetadataPatch {
+  languages?: import('./layerLanguages').LayerLanguageMember[];
   name?: Record<string, string>;
   languageId?: string | null;
   orthographyId?: string | null;
@@ -108,7 +114,7 @@ export function readLayerMetadata(db: Db, id: string) {
     .prepare(
       `
     SELECT id, parent_unit_id, start_ms, end_ms
-    FROM units WHERE layer_id = ? OR id IN (SELECT unit_id FROM unit_texts WHERE layer_id=?)
+    FROM units WHERE layer_id = ? OR id IN (SELECT unit_id FROM unit_texts WHERE layer_id=? AND ${unitTextPayloadSql()})
     OR id IN (SELECT unit_id FROM unit_text_drafts WHERE layer_id=?) ORDER BY id
   `,
     )
@@ -121,6 +127,30 @@ export function readLayerMetadata(db: Db, id: string) {
   return {
     metadata,
     members,
+    languageUses: (
+      db
+        .prepare(
+          `SELECT language_id AS languageId FROM unit_text_language_ranges WHERE layer_id=? AND language_id IS NOT NULL
+      UNION SELECT language_id FROM unit_text_language_evidence WHERE layer_id=?`,
+        )
+        .all(id, id) as { languageId: string }[]
+    ).map((r) => r.languageId),
+    languageUseLocations: db
+      .prepare(
+        `SELECT DISTINCT COALESCE(r.language_id,e.language_id) AS languageId,
+      t.unit_id AS unitId,t.body,r.start_utf16 AS start,r.end_utf16 AS end,r.state
+      FROM unit_text_language_ranges r JOIN unit_texts t ON t.id=r.text_id
+      LEFT JOIN unit_text_language_evidence e ON e.range_id=r.id WHERE r.layer_id=?
+      ORDER BY t.unit_id,r.start_utf16`,
+      )
+      .all(id) as {
+      languageId: string;
+      unitId: string;
+      body: string;
+      start: number;
+      end: number;
+      state: string;
+    }[],
     availableLayers: listLayers(db, layer.manuscriptId),
     hosts: links.filter((row) => row.layerId === id),
     used: content.length + pointCount,
@@ -238,7 +268,10 @@ export function updateLayerMetadata(db: Db, input: LayerMetadataUpdate) {
   if (preview.blocked) throw new Error('layer structure still has content');
   if (Object.keys(patch).length === 0) return view;
   const languageId = patch.languageId === undefined ? before.languageId : patch.languageId;
-  if (languageId !== null && !view.members.some((member) => member.languageId === languageId))
+  if (
+    languageId !== null &&
+    !(patch.languages ?? view.members).some((member) => member.languageId === languageId)
+  )
     throw new Error('default language is not a layer member');
   if (
     languageId !== before.languageId &&
@@ -282,6 +315,8 @@ export function updateLayerMetadata(db: Db, input: LayerMetadataUpdate) {
     if (Object.hasOwn(patch, key))
       db.prepare(`UPDATE layers SET ${fields[key]}=? WHERE id=?`).run(patch[key], id);
   }
+  if (patch.languages !== undefined)
+    replaceLayerLanguageMembers(db, id, languageId, patch.languages);
   if (patch.orthographyId !== undefined)
     setDefaultLayerOrthography(db, { id, languageId }, patch.orthographyId);
   if (patch.name !== undefined) renameLayer(db, { id, name: { ...before.name, ...patch.name } });

@@ -1,3 +1,4 @@
+import { unitTextPayloadSql } from './unitTextIdentity';
 import { temporaryOrder } from './unitOrder';
 import type Database from 'better-sqlite3';
 import { editDigest } from './editReceipts';
@@ -15,6 +16,16 @@ const layerTables = {
   units: { keys: ['id'], scope: 'layer_id IN (SELECT value FROM json_each(?))', material: true },
   points: { keys: ['id'], scope: 'layer_id IN (SELECT value FROM json_each(?))', material: true },
   unit_texts: {
+    keys: ['id'],
+    scope: 'layer_id IN (SELECT value FROM json_each(?))',
+    material: true,
+  },
+  unit_text_language_ranges: {
+    keys: ['id'],
+    scope: 'layer_id IN (SELECT value FROM json_each(?))',
+    material: true,
+  },
+  unit_text_language_evidence: {
     keys: ['id'],
     scope: 'layer_id IN (SELECT value FROM json_each(?))',
     material: true,
@@ -49,6 +60,14 @@ function rowDigest(row: Row | undefined): string {
 }
 
 function snapshot(db: Db, manuscriptId: string, migration?: string[]): Snapshot {
+  const materials = JSON.stringify(
+    migration ??
+      (
+        db.prepare('SELECT id FROM layers WHERE manuscript_id=?').all(manuscriptId) as {
+          id: string;
+        }[]
+      ).map((r) => r.id),
+  );
   return {
     layers: rows(db, 'layers', manuscriptId),
     layer_links: rows(db, 'layer_links', manuscriptId),
@@ -56,8 +75,10 @@ function snapshot(db: Db, manuscriptId: string, migration?: string[]): Snapshot 
     custom_field_values: rows(db, 'custom_field_values', manuscriptId),
     units: migration ? rows(db, 'units', JSON.stringify(migration)) : [],
     points: migration ? rows(db, 'points', JSON.stringify(migration)) : [],
-    unit_texts: migration ? rows(db, 'unit_texts', JSON.stringify(migration)) : [],
-    unit_text_drafts: migration ? rows(db, 'unit_text_drafts', JSON.stringify(migration)) : [],
+    unit_texts: rows(db, 'unit_texts', materials),
+    unit_text_language_ranges: rows(db, 'unit_text_language_ranges', materials),
+    unit_text_language_evidence: rows(db, 'unit_text_language_evidence', materials),
+    unit_text_drafts: rows(db, 'unit_text_drafts', materials),
   };
 }
 
@@ -198,7 +219,7 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
         WHERE units.layer_id = @host AND @layer <> @host
           AND NOT EXISTS (SELECT 1 FROM layer_links WHERE layer_id = @layer AND host_layer_id = @host)
           AND (
-            EXISTS (SELECT 1 FROM unit_texts WHERE unit_id = units.id AND layer_id = @layer) OR
+            EXISTS (SELECT 1 FROM unit_texts WHERE unit_id = units.id AND layer_id = @layer AND ${unitTextPayloadSql()}) OR
             EXISTS (SELECT 1 FROM unit_text_drafts WHERE unit_id = units.id AND layer_id = @layer)
           ) LIMIT 1
       `);
@@ -207,6 +228,17 @@ export function replayLayerChange(db: Db, edit: LayerHistoryChange, redo: boolea
         if (change.table !== 'layer_links' || previous === undefined) continue;
         if (stranded.get({ layer: previous.layer_id, host: previous.host_layer_id }) !== undefined)
           throw new Error('layer host still carries text or drafts');
+      }
+      for (const change of edit.changes) {
+        const link = change[expected];
+        if (change.table !== 'layer_links' || link === undefined) continue;
+        db.prepare(
+          `DELETE FROM unit_texts WHERE layer_id=@layer
+          AND unit_id IN(SELECT id FROM units WHERE layer_id=@host)
+          AND NOT EXISTS(SELECT 1 FROM layer_links WHERE layer_id=@layer AND host_layer_id=@host)
+          AND NOT ${unitTextPayloadSql()}
+          AND NOT EXISTS(SELECT 1 FROM unit_text_drafts d WHERE d.unit_id=unit_texts.unit_id AND d.layer_id=@layer)`,
+        ).run({ layer: link.layer_id, host: link.host_layer_id });
       }
       assertLayerVarietyReferences(db);
     })();

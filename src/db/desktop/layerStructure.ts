@@ -1,3 +1,4 @@
+import { unitTextPayloadSql } from './unitTextIdentity';
 import { temporaryOrder } from './unitOrder';
 import { earliestPurgeAt } from './retention';
 import type Database from 'better-sqlite3';
@@ -375,9 +376,16 @@ function moveTexts(db: SqliteDatabase, sourceId: string, targetId: string, now: 
   );
   for (const row of rows) {
     if (taken.get(targetId, row.unitId, row.role) !== undefined) {
-      throw new Error('layer text conflicts');
+      db.prepare(
+        `DELETE FROM unit_texts WHERE layer_id=? AND unit_id=? AND role=? AND NOT ${unitTextPayloadSql()}
+        AND NOT EXISTS(SELECT 1 FROM unit_text_drafts d WHERE d.unit_id=unit_texts.unit_id AND d.layer_id=unit_texts.layer_id)`,
+      ).run(targetId, row.unitId, row.role);
+      if (taken.get(targetId, row.unitId, row.role) !== undefined)
+        throw new Error('layer text conflicts');
     }
   }
+  for (const table of ['unit_text_language_ranges', 'unit_text_language_evidence'])
+    db.prepare(`UPDATE ${table} SET layer_id=? WHERE layer_id=?`).run(targetId, sourceId);
   db.prepare('UPDATE unit_texts SET layer_id = ?, updated_at = ? WHERE layer_id = ?').run(
     targetId,
     now,

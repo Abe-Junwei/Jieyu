@@ -27,6 +27,7 @@ export type EditReceiptKind =
   | 'layers.delete'
   | 'layers.restore'
   | 'recordings.createPair'
+  | 'textLanguage'
   | 'unitRecord'
   | 'manuscriptDelete'
   | 'projectMetadata'

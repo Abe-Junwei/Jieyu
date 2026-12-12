@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T09:25:03.433Z",
+  "generatedAt": "2026-12-12T03:13:44.396Z",
   "mode": "enforce",
   "suite": {
     "suiteId": "jieyu-agent-evals-v1",
@@ -36,8 +36,8 @@
     "missingTrajectorySignals": [],
     "auditTracePassed": true,
     "thresholdPassed": true,
-    "startedAt": "2026-12-11T09:23:43.669Z",
-    "endedAt": "2026-12-11T09:25:03.433Z"
+    "startedAt": "2026-12-12T03:11:55.747Z",
+    "endedAt": "2026-12-12T03:13:44.396Z"
   },
   "cases": [
     {
@@ -49,10 +49,10 @@
       "command": "npx vitest run src/db/desktop/projectMetadata.test.ts src/pages/DesktopMetadataDialog.test.tsx src/desktop/skeleton/projectCreationHistory.test.ts src/components/desktop/DesktopProjectCreationDialog.test.tsx src/hooks/desktop/useDesktopFormToast.test.tsx src/desktop/desktopQueryKeys.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:23:43.670Z",
-      "endedAt": "2026-12-11T09:23:51.413Z",
-      "elapsedMs": 7743,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/pages/DesktopMetadataDialog.test.tsx (7 tests) 855ms\n ✓ src/desktop/desktopQueryKeys.test.ts (6 tests) 3ms\n ✓ src/hooks/desktop/useDesktopFormToast.test.tsx (1 test) 610ms\n ✓ src/db/desktop/projectMetadata.test.ts (34 tests) 2788ms\n ✓ src/components/desktop/DesktopProjectCreationDialog.test.tsx (13 tests) 3152ms\n ✓ src/desktop/skeleton/projectCreationHistory.test.ts (21 tests) 6562ms\n\n Test Files  6 passed (6)\n      Tests  82 passed (82)\n   Start at  17:23:44\n   Duration  7.26s (transform 2.53s, setup 2.24s, import 1.97s, tests 13.97s, environment 918ms)\n\n",
+      "startedAt": "2026-12-12T03:11:55.749Z",
+      "endedAt": "2026-12-12T03:12:06.171Z",
+      "elapsedMs": 10422,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/pages/DesktopMetadataDialog.test.tsx (7 tests) 1088ms\n ✓ src/hooks/desktop/useDesktopFormToast.test.tsx (1 test) 639ms\n ✓ src/components/desktop/DesktopProjectCreationDialog.test.tsx (13 tests) 3344ms\n ✓ src/desktop/desktopQueryKeys.test.ts (6 tests) 4ms\n ✓ src/db/desktop/projectMetadata.test.ts (34 tests) 3479ms\n ✓ src/desktop/skeleton/projectCreationHistory.test.ts (21 tests) 8781ms\n\n Test Files  6 passed (6)\n      Tests  82 passed (82)\n   Start at  11:11:56\n   Duration  9.71s (transform 3.37s, setup 2.84s, import 2.73s, tests 17.34s, environment 1.18s)\n\n",
       "stderr": ""
     },
     {
@@ -64,9 +64,9 @@
       "command": "npm run typecheck",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:23:51.413Z",
-      "endedAt": "2026-12-11T09:24:16.561Z",
-      "elapsedMs": 25148,
+      "startedAt": "2026-12-12T03:12:06.171Z",
+      "endedAt": "2026-12-12T03:12:44.753Z",
+      "elapsedMs": 38582,
       "stdout": "\n> jieyu@1.1.0 typecheck\n> node --max-old-space-size=4096 ./node_modules/typescript/lib/tsc.js --noEmit && node --max-old-space-size=4096 ./node_modules/typescript/lib/tsc.js -p electron --noEmit\n\n",
       "stderr": ""
     },
@@ -79,11 +79,11 @@
       "command": "npm run check:architecture-guard:core",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:16.561Z",
-      "endedAt": "2026-12-11T09:24:17.289Z",
-      "elapsedMs": 728,
+      "startedAt": "2026-12-12T03:12:44.753Z",
+      "endedAt": "2026-12-12T03:12:45.973Z",
+      "elapsedMs": 1220,
       "stdout": "\n> jieyu@1.1.0 check:architecture-guard:core\n> node scripts/check-architecture-guard.mjs\n\n[check-architecture-guard] OK: guarded files stayed within architecture ceilings.\n",
-      "stderr": "[check-architecture-guard] WARN: 64 hotspot(s) approaching ceilings.\n- src/hooks/voice/useVoiceInteractionSummaries.ts: line count 182/200 reached 91% of ceiling\n- src/hooks/voice/useVoiceInteractionSummaries.ts: useMemo declarations 5/5 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionSummaries.ts: useEffect count 2/2 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: line count 115/120 reached 96% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: useMemo declarations 1/1 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: useEffect count 3/3 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionCommercialSync.ts: useCallback declarations 1/1 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionCommercialSync.ts: useEffect count 2/2 reached 100% of ceiling\n- src/hooks/transcription/useSegmentRangeGesturePreviewWriter.ts: ratchet floor unchanged for 148d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useSpeakerActionRoutingController.ts: line count 416/420 reached 99% of ceiling\n- src/pages/useSpeakerActionRoutingController.ts: useEffect count 1/1 reached 100% of ceiling\n- src/pages/useSpeakerActionMixedSelectionMutationCluster.ts: line count 271/280 reached 97% of ceiling\n- src/pages/useSpeakerActionSelectionRoutingHandlers.ts: line count 190/220 reached 86% of ceiling\n- src/pages/useSpeakerActionFilterRoutingHandlers.ts: line count 216/240 reached 90% of ceiling\n- src/pages/useSpeakerActionRoutingHandlers.ts: line count 248/280 reached 89% of ceiling\n- src/pages/useTranscriptionProjectMediaController.ts: ratchet floor unchanged for 148d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useTranscriptionTimelineInteractionController.ts: ratchet floor unchanged for 148d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useTranscriptionChatWindowLayout.ts: line count 280/300 reached 93% of ceiling\n- src/pages/useTranscriptionChatWindowLayout.ts: useEffect count 7/8 reached 88% of ceiling\n- src/hooks/importExport/useImportExport.importHandlers.ts: line count 1316/1500 reached 88% of ceiling\n- src/hooks/importExport/useImportExport.ts: line count 1280/1500 reached 85% of ceiling\n- src/pages/DesktopTranscriptionLane.tsx: line count 728/800 reached 91% of ceiling\n- src/pages/DesktopTranscriptionLayerRows.tsx: line count 744/800 reached 93% of ceiling\n- src/pages/DesktopTranscriptionLayerStyleMenu.tsx: line count 789/800 reached 99% of ceiling\n- src/pages/DesktopTranscriptionWorkspacePage.tsx: line count 800/800 reached 100% of ceiling\n- src/pages/LanguageMetadataWorkspacePage.tsx: line count 697/800 reached 87% of ceiling\n- src/pages/LexiconPage.tsx: line count 706/800 reached 88% of ceiling\n- src/pages/OrchestratorWaveformContent.tsx: line count 706/800 reached 88% of ceiling\n- src/pages/annotation/AnnotationIgtRow.tsx: line count 745/800 reached 93% of ceiling\n- src/pages/annotation/annotationRetokenize.ts: line count 785/800 reached 98% of ceiling\n- src/pages/desktopTranscriptionEdgeActions.ts: line count 796/800 reached 100% of ceiling\n- src/pages/useDesktopLayerCreation.tsx: line count 298/300 reached 99% of ceiling\n- src/pages/useDesktopLayerView.ts: useCallback declarations 6/6 reached 100% of ceiling\n- src/pages/useDesktopRecordingAttach.tsx: line count 299/300 reached 100% of ceiling\n- src/pages/useDesktopShellSidePane.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useDesktopSourceAlignment.ts: line count 299/300 reached 100% of ceiling\n- src/pages/useDesktopTextLayout.tsx: line count 270/300 reached 90% of ceiling\n- src/pages/useDesktopTranscriptionMergeController.tsx: line count 290/300 reached 97% of ceiling\n- src/pages/useDesktopTranscriptionMetadataController.tsx: line count 295/300 reached 98% of ceiling\n- src/pages/useDesktopTranscriptionSplitController.tsx: line count 290/300 reached 97% of ceiling\n- src/pages/useDesktopUnitRecord.tsx: line count 294/300 reached 98% of ceiling\n- src/pages/useHelpViewLayout.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useOrchestratorViewModels.ts: line count 272/300 reached 91% of ceiling\n- src/pages/useSourceAlignmentCompletion.ts: line count 300/300 reached 100% of ceiling\n- src/pages/useTranscriptionSegmentBatchMerge.ts: line count 259/300 reached 86% of ceiling\n- src/pages/useDesktopAssetFormController.ts: line count 264/300 reached 88% of ceiling\n- src/pages/useDesktopDashboardController.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useDesktopLayerCreation.tsx: line count 298/300 reached 99% of ceiling\n- src/pages/useDesktopLayerView.ts: useCallback declarations 6/6 reached 100% of ceiling\n- src/pages/useDesktopMetadataController.ts: line count 296/300 reached 99% of ceiling\n- src/pages/useDesktopProjectReadController.ts: line count 267/300 reached 89% of ceiling\n- src/pages/useDesktopRecordingAttach.tsx: line count\n...[truncated]"
+      "stderr": "[check-architecture-guard] WARN: 64 hotspot(s) approaching ceilings.\n- src/hooks/voice/useVoiceInteractionSummaries.ts: line count 182/200 reached 91% of ceiling\n- src/hooks/voice/useVoiceInteractionSummaries.ts: useMemo declarations 5/5 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionSummaries.ts: useEffect count 2/2 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: line count 115/120 reached 96% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: useMemo declarations 1/1 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionAssistantRuntime.ts: useEffect count 3/3 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionCommercialSync.ts: useCallback declarations 1/1 reached 100% of ceiling\n- src/hooks/voice/useVoiceInteractionCommercialSync.ts: useEffect count 2/2 reached 100% of ceiling\n- src/hooks/transcription/useSegmentRangeGesturePreviewWriter.ts: ratchet floor unchanged for 149d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useSpeakerActionRoutingController.ts: line count 416/420 reached 99% of ceiling\n- src/pages/useSpeakerActionRoutingController.ts: useEffect count 1/1 reached 100% of ceiling\n- src/pages/useSpeakerActionMixedSelectionMutationCluster.ts: line count 271/280 reached 97% of ceiling\n- src/pages/useSpeakerActionSelectionRoutingHandlers.ts: line count 190/220 reached 86% of ceiling\n- src/pages/useSpeakerActionFilterRoutingHandlers.ts: line count 216/240 reached 90% of ceiling\n- src/pages/useSpeakerActionRoutingHandlers.ts: line count 248/280 reached 89% of ceiling\n- src/pages/useTranscriptionProjectMediaController.ts: ratchet floor unchanged for 149d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useTranscriptionTimelineInteractionController.ts: ratchet floor unchanged for 149d (>= 90d trend window since floorSetAt=2026-07-16); consider slimming.\n- src/pages/useTranscriptionChatWindowLayout.ts: line count 280/300 reached 93% of ceiling\n- src/pages/useTranscriptionChatWindowLayout.ts: useEffect count 7/8 reached 88% of ceiling\n- src/hooks/importExport/useImportExport.importHandlers.ts: line count 1316/1500 reached 88% of ceiling\n- src/hooks/importExport/useImportExport.ts: line count 1280/1500 reached 85% of ceiling\n- src/pages/DesktopTranscriptionLane.tsx: line count 738/800 reached 92% of ceiling\n- src/pages/DesktopTranscriptionLayerRows.tsx: line count 762/800 reached 95% of ceiling\n- src/pages/DesktopTranscriptionLayerStyleMenu.tsx: line count 789/800 reached 99% of ceiling\n- src/pages/DesktopTranscriptionWorkspacePage.tsx: line count 799/800 reached 100% of ceiling\n- src/pages/LanguageMetadataWorkspacePage.tsx: line count 697/800 reached 87% of ceiling\n- src/pages/LexiconPage.tsx: line count 706/800 reached 88% of ceiling\n- src/pages/OrchestratorWaveformContent.tsx: line count 706/800 reached 88% of ceiling\n- src/pages/annotation/AnnotationIgtRow.tsx: line count 745/800 reached 93% of ceiling\n- src/pages/annotation/annotationRetokenize.ts: line count 785/800 reached 98% of ceiling\n- src/pages/desktopTranscriptionEdgeActions.ts: line count 737/800 reached 92% of ceiling\n- src/pages/useDesktopLayerCreation.tsx: line count 298/300 reached 99% of ceiling\n- src/pages/useDesktopLayerView.ts: useCallback declarations 6/6 reached 100% of ceiling\n- src/pages/useDesktopShellSidePane.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useDesktopSourceAlignment.ts: line count 299/300 reached 100% of ceiling\n- src/pages/useDesktopTextLanguages.tsx: line count 295/300 reached 98% of ceiling\n- src/pages/useDesktopTextLayout.tsx: line count 270/300 reached 90% of ceiling\n- src/pages/useDesktopTranscriptionMergeController.tsx: line count 290/300 reached 97% of ceiling\n- src/pages/useDesktopTranscriptionMetadataController.tsx: line count 290/300 reached 97% of ceiling\n- src/pages/useDesktopTranscriptionSplitController.tsx: line count 295/300 reached 98% of ceiling\n- src/pages/useDesktopUnitRecord.tsx: line count 300/300 reached 100% of ceiling\n- src/pages/useHelpViewLayout.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useOrchestratorViewModels.ts: line count 272/300 reached 91% of ceiling\n- src/pages/useSourceAlignmentCompletion.ts: line count 300/300 reached 100% of ceiling\n- src/pages/useTranscriptionSegmentBatchMerge.ts: line count 259/300 reached 86% of ceiling\n- src/pages/useDesktopAssetFormController.ts: line count 264/300 reached 88% of ceiling\n- src/pages/useDesktopDashboardController.ts: useEffect count 4/4 reached 100% of ceiling\n- src/pages/useDesktopLayerCreation.tsx: line count 298/300 reached 99% of ceiling\n- src/pages/useDesktopLayerView.ts: useCallback declarations 6/6 reached 100% of ceiling\n- src/pages/useDesktopMetadataController.ts: line count 296/300 reached 99% of ceiling\n- src/pages/useDesktopProjectReadController.ts: line count 290/300 reached 97% of ceiling\n- src/pages/useDesktopSegmentFilterController.ts: line c\n...[truncated]"
     },
     {
       "id": "ai-messages-isolation",
@@ -94,9 +94,9 @@
       "command": "node scripts/check-ai-messages-isolation.mjs",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:17.289Z",
-      "endedAt": "2026-12-11T09:24:17.318Z",
-      "elapsedMs": 29,
+      "startedAt": "2026-12-12T03:12:45.973Z",
+      "endedAt": "2026-12-12T03:12:46.016Z",
+      "elapsedMs": 43,
       "stdout": "[check-ai-messages-isolation] OK: src/ai/messages/ keeps formatter copy isolated from UI i18n.\n",
       "stderr": ""
     },
@@ -113,10 +113,10 @@
       "command": "npx vitest run src/ai/memory/userDirectiveExtractor.test.ts src/hooks/ai/useAiChat.responsePolicy.test.ts src/hooks/ai/useAiChat.backgroundMemory.test.ts src/hooks/ai/useAiChat.toolDecisionPipeline.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:17.318Z",
-      "endedAt": "2026-12-11T09:24:18.753Z",
-      "elapsedMs": 1435,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/memory/userDirectiveExtractor.test.ts (2 tests) 6ms\n ✓ src/hooks/ai/useAiChat.responsePolicy.test.ts (2 tests) 2ms\n ✓ src/hooks/ai/useAiChat.backgroundMemory.test.ts (12 tests) 13ms\n ✓ src/hooks/ai/useAiChat.toolDecisionPipeline.test.ts (6 tests) 16ms\n\n Test Files  4 passed (4)\n      Tests  22 passed (22)\n   Start at  17:24:17\n   Duration  908ms (transform 1.37s, setup 1.66s, import 542ms, tests 37ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:12:46.016Z",
+      "endedAt": "2026-12-12T03:12:48.156Z",
+      "elapsedMs": 2140,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/hooks/ai/useAiChat.responsePolicy.test.ts (2 tests) 3ms\n ✓ src/ai/memory/userDirectiveExtractor.test.ts (2 tests) 6ms\n ✓ src/hooks/ai/useAiChat.backgroundMemory.test.ts (12 tests) 17ms\n ✓ src/hooks/ai/useAiChat.toolDecisionPipeline.test.ts (6 tests) 12ms\n\n Test Files  4 passed (4)\n      Tests  22 passed (22)\n   Start at  11:12:46\n   Duration  1.27s (transform 1.82s, setup 2.34s, import 758ms, tests 38ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -131,10 +131,10 @@
       "command": "npx vitest run src/ai/chat/sessionMemory.test.ts src/ai/chat/promptContext.tiered.test.ts src/hooks/ai/useAiChat.streamCompletion.test.ts src/hooks/ai/useAiChat.agentLoopRunner.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:18.753Z",
-      "endedAt": "2026-12-11T09:24:20.878Z",
-      "elapsedMs": 2125,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/chat/promptContext.tiered.test.ts (4 tests) 5ms\n ✓ src/ai/chat/sessionMemory.test.ts (27 tests) 163ms\n ✓ src/hooks/ai/useAiChat.streamCompletion.test.ts (19 tests) 13ms\n ✓ src/hooks/ai/useAiChat.agentLoopRunner.test.ts (8 tests) 11ms\n\n Test Files  4 passed (4)\n      Tests  58 passed (58)\n   Start at  17:24:19\n   Duration  1.64s (transform 3.39s, setup 1.96s, import 3.03s, tests 192ms, environment 324ms)\n\n",
+      "startedAt": "2026-12-12T03:12:48.156Z",
+      "endedAt": "2026-12-12T03:12:50.449Z",
+      "elapsedMs": 2293,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/chat/promptContext.tiered.test.ts (4 tests) 3ms\n ✓ src/ai/chat/sessionMemory.test.ts (27 tests) 182ms\n ✓ src/hooks/ai/useAiChat.streamCompletion.test.ts (19 tests) 17ms\n ✓ src/hooks/ai/useAiChat.agentLoopRunner.test.ts (8 tests) 13ms\n\n Test Files  4 passed (4)\n      Tests  58 passed (58)\n   Start at  11:12:48\n   Duration  1.64s (transform 3.22s, setup 2.22s, import 2.52s, tests 215ms, environment 567ms)\n\n",
       "stderr": ""
     },
     {
@@ -148,10 +148,10 @@
       "command": "npx vitest run scripts/generate-release-evidence-bundle.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:20.878Z",
-      "endedAt": "2026-12-11T09:24:23.007Z",
-      "elapsedMs": 2129,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ scripts/generate-release-evidence-bundle.test.ts (18 tests) 1017ms\n\n Test Files  1 passed (1)\n      Tests  18 passed (18)\n   Start at  17:24:21\n   Duration  1.59s (transform 321ms, setup 489ms, import 15ms, tests 1.02s, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:12:50.449Z",
+      "endedAt": "2026-12-12T03:12:52.983Z",
+      "elapsedMs": 2534,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ scripts/generate-release-evidence-bundle.test.ts (18 tests) 1321ms\n\n Test Files  1 passed (1)\n      Tests  18 passed (18)\n   Start at  11:12:51\n   Duration  1.92s (transform 332ms, setup 510ms, import 18ms, tests 1.32s, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -167,10 +167,10 @@
       "command": "npx vitest run src/components/ai/AiChatAlertsPanel.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:23.008Z",
-      "endedAt": "2026-12-11T09:24:24.745Z",
-      "elapsedMs": 1737,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/components/ai/AiChatAlertsPanel.test.tsx (11 tests) 171ms\n\n Test Files  1 passed (1)\n      Tests  11 passed (11)\n   Start at  17:24:23\n   Duration  1.23s (transform 407ms, setup 441ms, import 228ms, tests 171ms, environment 325ms)\n\n",
+      "startedAt": "2026-12-12T03:12:52.983Z",
+      "endedAt": "2026-12-12T03:12:55.137Z",
+      "elapsedMs": 2154,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/components/ai/AiChatAlertsPanel.test.tsx (11 tests) 220ms\n\n Test Files  1 passed (1)\n      Tests  11 passed (11)\n   Start at  11:12:53\n   Duration  1.51s (transform 490ms, setup 547ms, import 258ms, tests 220ms, environment 404ms)\n\n",
       "stderr": ""
     },
     {
@@ -186,10 +186,10 @@
       "command": "npx vitest run src/components/ai/AiChatCard.input.test.tsx -t \"renders directive console MVP and allows deactivating one directive\" && npx vitest run src/components/ai/AiChatCard.input.test.tsx -t \"shows decision explanation message and reason in decision panel\" && npx vitest run src/components/ai/AiChatCard.input.test.tsx -t \"keeps the AI decision panel collapsed by default\"",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:24.745Z",
-      "endedAt": "2026-12-11T09:24:30.616Z",
-      "elapsedMs": 5871,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/components/ai/AiChatCard.input.test.tsx (8 tests | 7 skipped) 123ms\n\n Test Files  1 passed (1)\n      Tests  1 passed | 7 skipped (8)\n   Start at  17:24:25\n   Duration  1.71s (transform 780ms, setup 501ms, import 663ms, tests 123ms, environment 354ms)\n\n\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ↓ src/components/ai/AiChatCard.input.test.tsx (8 tests | 8 skipped)\n\n Test Files  1 skipped (1)\n      Tests  8 skipped (8)\n   Start at  17:24:27\n   Duration  1.32s (transform 629ms, setup 421ms, import 522ms, tests 0ms, environment 319ms)\n\n\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ↓ src/components/ai/AiChatCard.input.test.tsx (8 tests | 8 skipped)\n\n Test Files  1 skipped (1)\n      Tests  8 skipped (8)\n   Start at  17:24:29\n   Duration  1.29s (transform 624ms, setup 416ms, import 518ms, tests 0ms, environment 294ms)\n\n",
+      "startedAt": "2026-12-12T03:12:55.137Z",
+      "endedAt": "2026-12-12T03:13:03.293Z",
+      "elapsedMs": 8156,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/components/ai/AiChatCard.input.test.tsx (8 tests | 7 skipped) 158ms\n\n Test Files  1 passed (1)\n      Tests  1 passed | 7 skipped (8)\n   Start at  11:12:55\n   Duration  2.01s (transform 918ms, setup 632ms, import 753ms, tests 158ms, environment 387ms)\n\n\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ↓ src/components/ai/AiChatCard.input.test.tsx (8 tests | 8 skipped)\n\n Test Files  1 skipped (1)\n      Tests  8 skipped (8)\n   Start at  11:12:58\n   Duration  2.11s (transform 1.01s, setup 641ms, import 873ms, tests 0ms, environment 508ms)\n\n\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ↓ src/components/ai/AiChatCard.input.test.tsx (8 tests | 8 skipped)\n\n Test Files  1 skipped (1)\n      Tests  8 skipped (8)\n   Start at  11:13:01\n   Duration  1.86s (transform 904ms, setup 580ms, import 750ms, tests 0ms, environment 441ms)\n\n",
       "stderr": ""
     },
     {
@@ -203,11 +203,11 @@
       "command": "npx vitest run src/ai/tasks/TaskRunner.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:30.616Z",
-      "endedAt": "2026-12-11T09:24:37.514Z",
-      "elapsedMs": 6898,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/tasks/TaskRunner.test.ts (23 tests) 5647ms\n\n Test Files  1 passed (1)\n      Tests  23 passed (23)\n   Start at  17:24:31\n   Duration  6.44s (transform 293ms, setup 405ms, import 43ms, tests 5.65s, environment 285ms)\n\n",
-      "stderr": "stderr | src/ai/tasks/TaskRunner.test.ts > TaskRunner > does not rerun a completed business task when recording done fails\n[TaskRunner] Task completed but recording done status failed { err: {}, taskId: 'task_embed_1796981071851_s4qalt' }\n\nstderr | src/ai/tasks/TaskRunner.test.ts > TaskRunner > settles a failed task even when recording failed status also fails\n[TaskRunner] Recording failed task status failed { err: {}, taskId: 'task_embed_1796981072313_yv0tmi' }\n\n"
+      "startedAt": "2026-12-12T03:13:03.293Z",
+      "endedAt": "2026-12-12T03:13:10.889Z",
+      "elapsedMs": 7596,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/tasks/TaskRunner.test.ts (23 tests) 5680ms\n\n Test Files  1 passed (1)\n      Tests  23 passed (23)\n   Start at  11:13:03\n   Duration  6.94s (transform 459ms, setup 643ms, import 64ms, tests 5.68s, environment 469ms)\n\n",
+      "stderr": "stderr | src/ai/tasks/TaskRunner.test.ts > TaskRunner > does not rerun a completed business task when recording done fails\n[TaskRunner] Task completed but recording done status failed { err: {}, taskId: 'task_embed_1797045185199_9ccrol' }\n\nstderr | src/ai/tasks/TaskRunner.test.ts > TaskRunner > settles a failed task even when recording failed status also fails\n[TaskRunner] Recording failed task status failed { err: {}, taskId: 'task_embed_1797045185662_4s5s78' }\n\n"
     },
     {
       "id": "vertical-workflow-reflections",
@@ -221,10 +221,10 @@
       "command": "npx vitest run src/ai/vertical/segmentQaReflection.test.ts src/ai/vertical/annotationQaReflection.test.ts src/ai/vertical/lexemeCandidatesReflection.test.ts src/ai/vertical/elanFlexCompatibilityWorkflow.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:37.514Z",
-      "endedAt": "2026-12-11T09:24:38.977Z",
-      "elapsedMs": 1463,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/elanFlexCompatibilityWorkflow.test.ts (21 tests) 5ms\n ✓ src/ai/vertical/segmentQaReflection.test.ts (20 tests) 3ms\n ✓ src/ai/vertical/lexemeCandidatesReflection.test.ts (11 tests) 3ms\n ✓ src/ai/vertical/annotationQaReflection.test.ts (11 tests) 3ms\n\n Test Files  4 passed (4)\n      Tests  63 passed (63)\n   Start at  17:24:38\n   Duration  893ms (transform 1.19s, setup 1.95s, import 43ms, tests 14ms, environment 1.04s)\n\n",
+      "startedAt": "2026-12-12T03:13:10.889Z",
+      "endedAt": "2026-12-12T03:13:12.543Z",
+      "elapsedMs": 1654,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/elanFlexCompatibilityWorkflow.test.ts (21 tests) 5ms\n ✓ src/ai/vertical/lexemeCandidatesReflection.test.ts (11 tests) 4ms\n ✓ src/ai/vertical/segmentQaReflection.test.ts (20 tests) 4ms\n ✓ src/ai/vertical/annotationQaReflection.test.ts (11 tests) 4ms\n\n Test Files  4 passed (4)\n      Tests  63 passed (63)\n   Start at  11:13:11\n   Duration  999ms (transform 1.22s, setup 2.10s, import 42ms, tests 17ms, environment 1.20s)\n\n",
       "stderr": ""
     },
     {
@@ -239,10 +239,10 @@
       "command": "npx vitest run src/ai/vertical/adoptionQueue.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:38.977Z",
-      "endedAt": "2026-12-11T09:24:40.231Z",
-      "elapsedMs": 1254,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/adoptionQueue.test.ts (17 tests) 4ms\n\n Test Files  1 passed (1)\n      Tests  17 passed (17)\n   Start at  17:24:39\n   Duration  766ms (transform 262ms, setup 405ms, import 6ms, tests 4ms, environment 292ms)\n\n",
+      "startedAt": "2026-12-12T03:13:12.543Z",
+      "endedAt": "2026-12-12T03:13:14.137Z",
+      "elapsedMs": 1594,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/adoptionQueue.test.ts (17 tests) 5ms\n\n Test Files  1 passed (1)\n      Tests  17 passed (17)\n   Start at  11:13:13\n   Duration  952ms (transform 313ms, setup 492ms, import 7ms, tests 5ms, environment 376ms)\n\n",
       "stderr": ""
     },
     {
@@ -257,10 +257,10 @@
       "command": "npx vitest run src/ai/vertical/corpusSourceSet.test.ts src/ai/vertical/sourceResolver.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:40.231Z",
-      "endedAt": "2026-12-11T09:24:41.215Z",
-      "elapsedMs": 984,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/sourceResolver.test.ts (17 tests) 3ms\n ✓ src/ai/vertical/corpusSourceSet.test.ts (24 tests) 4ms\n\n Test Files  2 passed (2)\n      Tests  41 passed (41)\n   Start at  17:24:40\n   Duration  499ms (transform 535ms, setup 843ms, import 27ms, tests 8ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:13:14.137Z",
+      "endedAt": "2026-12-12T03:13:15.333Z",
+      "elapsedMs": 1196,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/corpusSourceSet.test.ts (24 tests) 5ms\n ✓ src/ai/vertical/sourceResolver.test.ts (17 tests) 5ms\n\n Test Files  2 passed (2)\n      Tests  41 passed (41)\n   Start at  11:13:14\n   Duration  582ms (transform 616ms, setup 978ms, import 33ms, tests 10ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -275,10 +275,10 @@
       "command": "npx vitest run src/ai/vertical/verticalWorkflowRegistry.test.ts src/ai/vertical/verticalP0.test.ts src/ai/vertical/verticalWorkflowSelection.test.ts src/ai/vertical/verticalWorkflowAudit.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:41.215Z",
-      "endedAt": "2026-12-11T09:24:42.311Z",
-      "elapsedMs": 1096,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/verticalWorkflowAudit.test.ts (4 tests) 2ms\n ✓ src/ai/vertical/verticalWorkflowRegistry.test.ts (7 tests) 3ms\n ✓ src/ai/vertical/verticalWorkflowSelection.test.ts (7 tests) 2ms\n ✓ src/ai/vertical/verticalP0.test.ts (5 tests) 3ms\n\n Test Files  4 passed (4)\n      Tests  23 passed (23)\n   Start at  17:24:41\n   Duration  590ms (transform 1.14s, setup 1.78s, import 143ms, tests 11ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:13:15.333Z",
+      "endedAt": "2026-12-12T03:13:16.650Z",
+      "elapsedMs": 1317,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/verticalWorkflowAudit.test.ts (4 tests) 3ms\n ✓ src/ai/vertical/verticalWorkflowRegistry.test.ts (7 tests) 4ms\n ✓ src/ai/vertical/verticalWorkflowSelection.test.ts (7 tests) 3ms\n ✓ src/ai/vertical/verticalP0.test.ts (5 tests) 4ms\n\n Test Files  4 passed (4)\n      Tests  23 passed (23)\n   Start at  11:13:15\n   Duration  687ms (transform 1.34s, setup 2.08s, import 170ms, tests 13ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -297,10 +297,10 @@
       "command": "npx vitest run scripts/agent-evals/auditTrajectoryAssertions.test.ts scripts/run-agent-evals.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:42.312Z",
-      "endedAt": "2026-12-11T09:24:43.544Z",
-      "elapsedMs": 1232,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ scripts/agent-evals/auditTrajectoryAssertions.test.ts (9 tests) 10ms\n ✓ scripts/run-agent-evals.test.ts (6 tests) 295ms\n\n Test Files  2 passed (2)\n      Tests  15 passed (15)\n   Start at  17:24:42\n   Duration  777ms (transform 492ms, setup 823ms, import 19ms, tests 305ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:13:16.650Z",
+      "endedAt": "2026-12-12T03:13:18.386Z",
+      "elapsedMs": 1736,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ scripts/agent-evals/auditTrajectoryAssertions.test.ts (9 tests) 14ms\n ✓ scripts/run-agent-evals.test.ts (6 tests) 418ms\n\n Test Files  2 passed (2)\n      Tests  15 passed (15)\n   Start at  11:13:17\n   Duration  1.10s (transform 728ms, setup 1.17s, import 29ms, tests 432ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -315,10 +315,10 @@
       "command": "npx vitest run scripts/agent-evals/cases/semantic-cases.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:43.544Z",
-      "endedAt": "2026-12-11T09:24:44.604Z",
-      "elapsedMs": 1060,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ scripts/agent-evals/cases/semantic-cases.test.ts (63 tests) 7ms\n\n Test Files  1 passed (1)\n      Tests  63 passed (63)\n   Start at  17:24:43\n   Duration  570ms (transform 319ms, setup 420ms, import 83ms, tests 7ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:13:18.386Z",
+      "endedAt": "2026-12-12T03:13:19.717Z",
+      "elapsedMs": 1331,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ scripts/agent-evals/cases/semantic-cases.test.ts (63 tests) 9ms\n\n Test Files  1 passed (1)\n      Tests  63 passed (63)\n   Start at  11:13:18\n   Duration  702ms (transform 389ms, setup 520ms, import 97ms, tests 9ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -332,10 +332,10 @@
       "command": "npx vitest run src/ai/vertical/evidencePacket.test.ts src/ai/vertical/evidenceSourceRef.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:44.604Z",
-      "endedAt": "2026-12-11T09:24:45.580Z",
-      "elapsedMs": 976,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/evidencePacket.test.ts (1 test) 2ms\n ✓ src/ai/vertical/evidenceSourceRef.test.ts (4 tests) 2ms\n\n Test Files  2 passed (2)\n      Tests  5 passed (5)\n   Start at  17:24:45\n   Duration  484ms (transform 519ms, setup 829ms, import 18ms, tests 4ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:13:19.717Z",
+      "endedAt": "2026-12-12T03:13:21.046Z",
+      "elapsedMs": 1329,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/vertical/evidencePacket.test.ts (1 test) 2ms\n ✓ src/ai/vertical/evidenceSourceRef.test.ts (4 tests) 3ms\n\n Test Files  2 passed (2)\n      Tests  5 passed (5)\n   Start at  11:13:20\n   Duration  697ms (transform 730ms, setup 1.20s, import 20ms, tests 5ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -350,10 +350,10 @@
       "command": "npx vitest run src/components/ai/AiChatAssistantMessage.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:45.580Z",
-      "endedAt": "2026-12-11T09:24:46.697Z",
-      "elapsedMs": 1117,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/components/ai/AiChatAssistantMessage.test.tsx (3 tests) 9ms\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  17:24:46\n   Duration  635ms (transform 338ms, setup 423ms, import 146ms, tests 9ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:13:21.046Z",
+      "endedAt": "2026-12-12T03:13:22.472Z",
+      "elapsedMs": 1426,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/components/ai/AiChatAssistantMessage.test.tsx (3 tests) 11ms\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  11:13:21\n   Duration  812ms (transform 432ms, setup 552ms, import 173ms, tests 11ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -368,10 +368,10 @@
       "command": "npx vitest run src/ai/mcp/client/externalMcpTrustRegistry.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:46.697Z",
-      "endedAt": "2026-12-11T09:24:48.052Z",
-      "elapsedMs": 1355,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/mcp/client/externalMcpTrustRegistry.test.ts (10 tests) 41ms\n\n Test Files  1 passed (1)\n      Tests  10 passed (10)\n   Start at  17:24:47\n   Duration  879ms (transform 306ms, setup 417ms, import 52ms, tests 41ms, environment 308ms)\n\n",
+      "startedAt": "2026-12-12T03:13:22.472Z",
+      "endedAt": "2026-12-12T03:13:24.172Z",
+      "elapsedMs": 1700,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/mcp/client/externalMcpTrustRegistry.test.ts (10 tests) 46ms\n\n Test Files  1 passed (1)\n      Tests  10 passed (10)\n   Start at  11:13:23\n   Duration  1.07s (transform 364ms, setup 499ms, import 60ms, tests 46ms, environment 389ms)\n\n",
       "stderr": ""
     },
     {
@@ -383,10 +383,10 @@
       "command": "npx vitest run src/pages/desktopTranscriptionPointRegression.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:48.052Z",
-      "endedAt": "2026-12-11T09:24:49.385Z",
-      "elapsedMs": 1333,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/pages/desktopTranscriptionPointRegression.test.tsx (6 tests) 74ms\n\n Test Files  1 passed (1)\n      Tests  6 passed (6)\n   Start at  17:24:48\n   Duration  859ms (transform 271ms, setup 382ms, import 60ms, tests 74ms, environment 279ms)\n\n",
+      "startedAt": "2026-12-12T03:13:24.173Z",
+      "endedAt": "2026-12-12T03:13:26.024Z",
+      "elapsedMs": 1851,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/pages/desktopTranscriptionPointRegression.test.tsx (6 tests) 95ms\n\n Test Files  1 passed (1)\n      Tests  6 passed (6)\n   Start at  11:13:24\n   Duration  1.21s (transform 397ms, setup 572ms, import 77ms, tests 95ms, environment 387ms)\n\n",
       "stderr": ""
     },
     {
@@ -398,10 +398,10 @@
       "command": "npx vitest run src/db/desktop/speakerInheritance.test.ts src/pages/desktopTranscriptionViewHost.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:49.385Z",
-      "endedAt": "2026-12-11T09:24:51.254Z",
-      "elapsedMs": 1869,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/pages/desktopTranscriptionViewHost.test.ts (11 tests) 6ms\n ✓ src/db/desktop/speakerInheritance.test.ts (6 tests) 453ms\n\n Test Files  2 passed (2)\n      Tests  17 passed (17)\n   Start at  17:24:49\n   Duration  1.42s (transform 896ms, setup 795ms, import 534ms, tests 459ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:13:26.024Z",
+      "endedAt": "2026-12-12T03:13:28.336Z",
+      "elapsedMs": 2312,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/pages/desktopTranscriptionViewHost.test.ts (11 tests) 7ms\n ✓ src/db/desktop/speakerInheritance.test.ts (6 tests) 511ms\n\n Test Files  2 passed (2)\n      Tests  17 passed (17)\n   Start at  11:13:26\n   Duration  1.71s (transform 1.12s, setup 982ms, import 658ms, tests 518ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -413,10 +413,10 @@
       "command": "npx vitest run src/ai/providers/streamUtils.test.ts src/db/desktop/unitEdges.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:51.254Z",
-      "endedAt": "2026-12-11T09:24:53.243Z",
-      "elapsedMs": 1989,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/providers/streamUtils.test.ts (12 tests) 12ms\n ✓ src/db/desktop/unitEdges.test.ts (11 tests) 654ms\n\n Test Files  2 passed (2)\n      Tests  23 passed (23)\n   Start at  17:24:51\n   Duration  1.55s (transform 841ms, setup 760ms, import 476ms, tests 666ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:13:28.336Z",
+      "endedAt": "2026-12-12T03:13:31.137Z",
+      "elapsedMs": 2801,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/ai/providers/streamUtils.test.ts (12 tests) 15ms\n ✓ src/db/desktop/unitEdges.test.ts (12 tests) 979ms\n\n Test Files  2 passed (2)\n      Tests  24 passed (24)\n   Start at  11:13:28\n   Duration  2.19s (transform 1.11s, setup 986ms, import 657ms, tests 994ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -428,10 +428,10 @@
       "command": "npx vitest run src/db/desktop/mediaUrl.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:53.243Z",
-      "endedAt": "2026-12-11T09:24:54.991Z",
-      "elapsedMs": 1748,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/db/desktop/mediaUrl.test.ts (9 tests) 422ms\n\n Test Files  1 passed (1)\n      Tests  9 passed (9)\n   Start at  17:24:53\n   Duration  1.32s (transform 598ms, setup 370ms, import 468ms, tests 422ms, environment 0ms)\n\n",
+      "startedAt": "2026-12-12T03:13:31.137Z",
+      "endedAt": "2026-12-12T03:13:33.520Z",
+      "elapsedMs": 2383,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/db/desktop/mediaUrl.test.ts (9 tests) 561ms\n\n Test Files  1 passed (1)\n      Tests  9 passed (9)\n   Start at  11:13:31\n   Duration  1.78s (transform 817ms, setup 499ms, import 653ms, tests 561ms, environment 0ms)\n\n",
       "stderr": ""
     },
     {
@@ -443,10 +443,10 @@
       "command": "npx vitest run src/hooks/media/useWaveSurfer.displayModeRestore.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:54.991Z",
-      "endedAt": "2026-12-11T09:24:57.317Z",
-      "elapsedMs": 2326,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/hooks/media/useWaveSurfer.displayModeRestore.test.tsx (14 tests) 1129ms\n\n Test Files  1 passed (1)\n      Tests  14 passed (14)\n   Start at  17:24:55\n   Duration  1.88s (transform 258ms, setup 371ms, import 51ms, tests 1.13s, environment 272ms)\n\n",
+      "startedAt": "2026-12-12T03:13:33.520Z",
+      "endedAt": "2026-12-12T03:13:36.297Z",
+      "elapsedMs": 2777,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/hooks/media/useWaveSurfer.displayModeRestore.test.tsx (14 tests) 1138ms\n\n Test Files  1 passed (1)\n      Tests  14 passed (14)\n   Start at  11:13:34\n   Duration  2.16s (transform 347ms, setup 504ms, import 68ms, tests 1.14s, environment 378ms)\n\n",
       "stderr": ""
     },
     {
@@ -458,10 +458,10 @@
       "command": "npx vitest run src/pages/DesktopShortcutSettings.helpers.test.ts src/pages/DesktopShortcutSettings.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:57.317Z",
-      "endedAt": "2026-12-11T09:24:59.129Z",
-      "elapsedMs": 1812,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/pages/DesktopShortcutSettings.helpers.test.ts (4 tests) 3ms\n ✓ src/pages/DesktopShortcutSettings.test.tsx (13 tests) 471ms\n\n Test Files  2 passed (2)\n      Tests  17 passed (17)\n   Start at  17:24:57\n   Duration  1.35s (transform 556ms, setup 738ms, import 179ms, tests 474ms, environment 564ms)\n\n",
+      "startedAt": "2026-12-12T03:13:36.297Z",
+      "endedAt": "2026-12-12T03:13:38.699Z",
+      "elapsedMs": 2402,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ src/pages/DesktopShortcutSettings.helpers.test.ts (4 tests) 4ms\n ✓ src/pages/DesktopShortcutSettings.test.tsx (13 tests) 621ms\n\n Test Files  2 passed (2)\n      Tests  17 passed (17)\n   Start at  11:13:36\n   Duration  1.80s (transform 748ms, setup 1000ms, import 237ms, tests 624ms, environment 758ms)\n\n",
       "stderr": ""
     },
     {
@@ -473,10 +473,10 @@
       "command": "npx vitest run src/db/desktop/manuscriptSource.test.ts src/db/desktop/projectAssetOperations.test.ts electron/mediaProbe.test.ts electron/mediaSourceDuration.test.ts src/pages/DesktopMediaPicker.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "startedAt": "2026-12-11T09:24:59.129Z",
-      "endedAt": "2026-12-11T09:25:03.433Z",
-      "elapsedMs": 4304,
-      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ electron/mediaSourceDuration.test.ts (7 tests) 548ms\n ✓ electron/mediaProbe.test.ts (11 tests) 5ms\n ✓ src/pages/DesktopMediaPicker.test.tsx (2 tests) 1218ms\n ✓ src/db/desktop/projectAssetOperations.test.ts (23 tests) 1865ms\n512 MiB source preview {\"totalMs\":397,\"maxEventLoopGapMs\":7}\n ✓ src/db/desktop/manuscriptSource.test.ts (25 tests) 2845ms\n\n Test Files  5 passed (5)\n      Tests  68 passed (68)\n   Start at  17:24:59\n   Duration  3.86s (transform 2.16s, setup 2.01s, import 1.80s, tests 6.48s, environment 302ms)\n\n",
+      "startedAt": "2026-12-12T03:13:38.699Z",
+      "endedAt": "2026-12-12T03:13:44.396Z",
+      "elapsedMs": 5697,
+      "stdout": "\n RUN  v4.1.12 /Users/junwei/开发/Jieyu\n\n ✓ electron/mediaSourceDuration.test.ts (7 tests) 684ms\n ✓ electron/mediaProbe.test.ts (12 tests) 7ms\n ✓ src/pages/DesktopMediaPicker.test.tsx (7 tests) 1553ms\n ✓ src/db/desktop/projectAssetOperations.test.ts (23 tests) 2414ms\n512 MiB source preview {\"totalMs\":530,\"maxEventLoopGapMs\":9}\n ✓ src/db/desktop/manuscriptSource.test.ts (25 tests) 3728ms\n\n Test Files  5 passed (5)\n      Tests  74 passed (74)\n   Start at  11:13:39\n   Duration  5.07s (transform 2.89s, setup 2.60s, import 2.44s, tests 8.39s, environment 393ms)\n\n",
       "stderr": ""
     }
   ]

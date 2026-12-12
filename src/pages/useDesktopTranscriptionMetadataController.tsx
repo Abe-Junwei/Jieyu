@@ -1,8 +1,11 @@
-import type { TranscriptionMetadata } from './desktopTranscriptionMetadataTypes';
+import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
+import { useDesktopTextLanguages } from './useDesktopTextLanguages';
+import type {
+  TranscriptionMetadata,
+  TranscriptionMetadataInput as Input,
+} from './desktopTranscriptionMetadataTypes';
 export type { TranscriptionMetadata } from './desktopTranscriptionMetadataTypes';
-import type { SegmentFormRange } from '../app/desktopProjectReadPageAccess';
 import { setScopedUnitCertainty } from './desktopTranscriptionCertainty';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useDesktopUnitRecord } from './useDesktopUnitRecord';
 import { isTextMenuLayer } from './desktopTranscriptionMenuContext';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
@@ -10,39 +13,13 @@ import { useQuery } from '@tanstack/react-query';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createDesktopClient, type ContentNote } from '../app/desktopProjectReadPageAccess';
-import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
-import { t, type Locale } from '../i18n';
+import { t } from '../i18n';
 import type { ContextMenuItem } from '../components/ContextMenu';
 import { SelfCertaintyIcon } from '../components/SelfCertaintyIcon';
 import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
 import { DesktopTranscriptionNotesDialog } from './DesktopTranscriptionNotesDialog';
-import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
 
-interface Input {
-  locale: Locale;
-  sessionId: string | null;
-  manuscriptId: string | null;
-  desktopCall: DesktopReadHost['desktopCall'] | undefined;
-  selectedUnitIds: readonly string[];
-  layers: readonly {
-    name?: Record<string, string>;
-    id: string;
-    contentType?: string;
-    modality?: string;
-    units: readonly {
-      id: string;
-      textId?: string | null;
-      addressee?: string;
-      grammarMark?: 'suspect' | 'ungrammatical';
-      formRanges?: SegmentFormRange[];
-      selfCertainty?: UnitSelfCertainty | null;
-    }[];
-  }[];
-  refresh: () => Promise<unknown>;
-  enabled: boolean;
-  beforeMetadata?: ((unitIds: readonly string[], go: () => void) => void) | undefined;
-}
 type Request = ComponentProps<typeof DesktopTranscriptionNotesDialog>['request'] & {
   sessionId: string | null;
   manuscriptId: string | null;
@@ -59,6 +36,10 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
   live.current = input;
   const [request, setRequest] = useState<Request | null>(null);
   const record = useDesktopUnitRecord(input);
+  const languages = useDesktopTextLanguages({
+    ...input,
+    hasRanges: input.layers.some((l) => l.units.some((u) => u.languageRanges?.length)),
+  });
   const toast = useToast();
   const { sessionId, manuscriptId, desktopCall, enabled } = input;
   useEffect(() => {
@@ -148,7 +129,7 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
       const reason = valid ? undefined : t(input.locale, 'app.desktopTranscription.menuMixedScope');
       const bodyLayerId =
         textLayerId !== undefined && isTextMenuLayer(layer) ? textLayerId : undefined;
-      if ((!enabled && !featureFlags.desktopLayerRecordsEnabled) || !layer) return [];
+      if (!layer) return [];
       const values = ids.map(
         (id) => layer.units.find((unit) => unit.id === id)?.selfCertainty ?? null,
       );
@@ -179,10 +160,22 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
               formMenuAnchor,
             )
           : [];
-      if (!enabled) return recordItem;
+      const languageItems =
+        bodyLayerId !== undefined && ids.length === 1
+          ? languages.items(
+              unitId,
+              bodyLayerId,
+              layer.units.find((u) => u.id === unitId)?.languageRanges ?? [],
+              formSelection,
+              formMenuAnchor,
+              (go) => beforeMetadata(ids, go),
+            )
+          : [];
+      if (!enabled) return [...recordItem, ...languageItems];
       if (bodyLayerId === undefined) return [note];
       return [
         ...recordItem,
+        ...languageItems,
         note,
         {
           label: t(input.locale, 'transcription.ctxMenu.selfCertainty'),
@@ -235,6 +228,7 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
       return {
         ...(enabled && unit?.selfCertainty != null ? { selfCertainty: unit.selfCertainty } : {}),
         ...record.paint(unit, layer, beforeMetadata),
+        ...languages.paint(unitId, textLayerId, unit?.languageRanges, beforeMetadata),
         noteCount: enabled ? scoped(unitId, textLayerId).length : 0,
         onNoteClick: () => open(unitId, textLayerId, true),
       };
@@ -243,6 +237,7 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
   return {
     metadata,
     dialog:
+      languages.dialog ??
       record.dialog ??
       (request === null || !input.sessionId || !input.desktopCall ? null : (
         <DesktopTranscriptionNotesDialog

@@ -1,7 +1,7 @@
 ---
 title: 1d-4 多语言文本标记 requirements
 doc_type: execution-spec-requirements
-status: proposed
+status: active
 owner: repo
 last_reviewed: 2026-12-12
 source_of_truth: desktop-multilingual-text-marking-spec
@@ -12,6 +12,7 @@ source_of_truth: desktop-multilingual-text-marking-spec
 ## 1. 产品规则
 
 [ADR-0153](../../../adr/0153-project-workspace-five-slices-and-multilingual-assets.md)第4节正式将该能力前移；本片独立验收，顺序仅见[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md#项目工作区五片执行与销账)。
+
 - 同一文本层允许多语言，必须指定一个默认语言；每种语言的正字法可选，没有ISO代码的语言可用稳定目录身份登记。
 - 正文语言入口只列该层已配置语言；新增先到层设置。移除已用语言前处理显式使用位置及默认语言。
 - 支持选择正文具体范围标记，每处一种语言，范围不重叠；未标部分使用层默认语言。改默认不覆盖显式标记。
@@ -41,7 +42,7 @@ source_of_truth: desktop-multilingual-text-marking-spec
 ## 3. 边界与前置
 
 依赖1d-1语言目录及多语言项目／稿件信息、1d-3字段／层操作和保存历史基础；不以完成完整IGT／词典／语言资产管理为前置。
-新增载荷、范围偏移、边界映射及复核入口按 [技术 Plan](./design.md) 和[技术合同提案](../../plans/desktop-multilingual-text-contract-2026-12-12.md)确认后冻结。1d-3 已合并、默认开放且当前主线完整 desktop-flow 通过。实际基线为格式47；沿已确认无旧材料兼容要求拒绝旧库／包并保源字节，不重复询问格式40材料；新真实材料若须保留再另定转换恢复。
+新增载荷、范围偏移、边界映射及复核入口按 [技术 Plan](./design.md) 和[技术合同提案](../../../adr/0181-multilingual-text-ranges-format.md)确认后冻结。1d-3 已合并、默认开放且当前主线完整 desktop-flow 通过。实际基线为格式47；沿已确认无旧材料兼容要求拒绝旧库／包并保源字节，不重复询问格式40材料；新真实材料若须保留再另定转换恢复。
 不包含自动语种识别、声学语言分析、个人保存视图、分语种词典发布、完整正字法新建／桥／转换规则编辑。
 
 ## 4. 销账

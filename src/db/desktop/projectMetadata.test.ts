@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { openProject } from './openProject';
 import { createConfiguredProject } from './projectCreation';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { type MetadataSnapshot } from './metadataSnapshot';
 import { editMetadataBatch, metadataScope, type MetadataUpdate } from './projectMetadata';
@@ -1322,7 +1322,10 @@ it.each([false, true])(
     });
     const scope = `manuscript/${made.manuscript.id}`;
     f.call('history.undo', f.request(scope, 'undo', 'undo-record'));
-    expect(read()).toEqual(before);
+    expect(read()).toEqual({
+      ...before,
+      textId: empty ? (saved as { textId: string }).textId : before.textId,
+    });
     f.call('history.undo', f.request(scope, 'undo', 'undo-split'));
     f.call('history.redo', f.request(scope, 'redo', 'redo-split'));
     expect(read()).toEqual(before);

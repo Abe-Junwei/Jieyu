@@ -1,3 +1,5 @@
+import { DesktopTextLanguagePreview } from '../components/desktop/DesktopTextLanguagePreview';
+import type { TextLanguageRange } from '../app/desktopProjectReadPageAccess';
 import { featureFlags } from '../ai/config/featureFlags';
 import {
   MergeRecordFields,
@@ -50,6 +52,10 @@ export interface MergePreviewView {
     official: string;
     draft: string | null;
     result: string;
+    languageRanges?: TextLanguageRange[];
+    languageNames?: Record<string, Record<string, string>>;
+    defaultLanguageId?: string;
+    draftNeedsReview?: boolean;
   }[];
   keepId: string;
   removeId: string;
@@ -102,6 +108,7 @@ export function DesktopTranscriptionMergeDialog(props: {
   const tooMany = fullest > CAP;
   const blocked =
     props.busy ||
+    preview.texts?.some((row) => row.draftNeedsReview) ||
     (!props.unknown && (props.stale || recordChoices.length !== records.length)) ||
     keptOnFullestRow(preview.earlier, preview.later, discard) > CAP;
   const gap = (preview.gapMs / 1000).toFixed(3);
@@ -287,6 +294,20 @@ export function DesktopTranscriptionMergeDialog(props: {
                 }
               />
             </label>
+            {row.languageRanges?.length ? (
+              <DesktopTextLanguagePreview
+                label={t(locale, 'app.desktopTranscription.languagePreview')}
+                original={row.result}
+                body={texts[row.layerId] ?? row.result}
+                ranges={row.languageRanges}
+                names={row.languageNames ?? {}}
+                defaultId={row.defaultLanguageId ?? ''}
+                locale={locale}
+              />
+            ) : null}
+            {row.draftNeedsReview ? (
+              <p role="status">{t(locale, 'app.desktopTranscription.languageStale')}</p>
+            ) : null}
           </section>
         ))}
       {tooMany ? (

@@ -409,6 +409,7 @@ function DesktopTranscriptionWorkspace() {
       if (visible.applied) filter.clearForStructure();
     },
     prepareText: draft.persistForStructure,
+    textBasis: (unitId) => draft.textBasis(unitId),
     committedText: draft.structureCommitted,
     selectManuscript: (id, sessionId) => {
       if (sessionId) read.adoptOpenedSession(sessionId);
@@ -720,8 +721,9 @@ function DesktopTranscriptionWorkspace() {
                 )}
                 openAudioLayerId={oral.openLayerId}
                 onLeave={(go) => oral.leave(() => draft.leave(go))}
-                onOpenBody={(layerId, unitId, saved) => {
+                onOpenBody={async (layerId, unitId, saved) => {
                   const key = textKey(layerId, unitId);
+                  await draft.prepare(key);
                   textSync.current.syncSaved(key, saved);
                   void textSync.current.read(unitId, layerId).then((row) => {
                     if (row) textSync.current.restore({ ...row, unitId: key }, saved);

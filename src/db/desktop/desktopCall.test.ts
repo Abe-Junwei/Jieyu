@@ -146,7 +146,16 @@ describe('desktop call', () => {
       },
     });
     await expect(
-      client.putTextDraft('session', { unitId: 'unit', rawInput: '句子', baseBody: '' }),
+      client.putTextDraft('session', {
+        unitId: 'unit',
+        rawInput: '句子',
+        baseBody: '',
+        baseTextId: 'text',
+        baseFormRevision: 1,
+        baseRole: 'transcription',
+        baseLayerLanguageBasis: 'a'.repeat(64),
+        basisNeedsReview: false,
+      }),
     ).rejects.toThrow('response lost');
     expect(calls).toBe(1);
   });

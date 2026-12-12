@@ -1,3 +1,5 @@
+import { readTextLanguageRanges, writeTextLanguageRanges } from './textLanguageWrite';
+import type { TextLanguageRange } from './textLanguageRanges';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { mapFormRanges, readFormRanges, writeFormRanges } from './segmentFormRanges';
@@ -16,10 +18,20 @@ type TextRow = {
 type DraftRow = {
   raw_input: string;
   base_body: string;
+  base_text_id: string;
+  base_form_revision: number;
+  base_layer_language_basis: string;
+  base_role: string;
+  basis_needs_review: number;
   provenance_json: string | null;
   updated_at: string;
 };
-type Cell = { unitId: string; text: TextRow | null; draft: DraftRow | null };
+type Cell = {
+  languages: TextLanguageRange[];
+  unitId: string;
+  text: TextRow | null;
+  draft: DraftRow | null;
+};
 export interface TextClearUndo {
   manuscriptId: string;
   textLayerId: string;
@@ -49,6 +61,12 @@ function cells(db: SqliteDatabase, unitIds: readonly string[], textLayerId: stri
     manuscriptId = context.manuscriptId;
     return {
       unitId,
+      languages: (() => {
+        const row = db
+          .prepare('SELECT id FROM unit_texts WHERE unit_id=? AND layer_id=?')
+          .get(unitId, textLayerId) as { id: string } | undefined;
+        return row ? readTextLanguageRanges(db, row.id) : [];
+      })(),
       text:
         (db
           .prepare(
@@ -58,7 +76,7 @@ function cells(db: SqliteDatabase, unitIds: readonly string[], textLayerId: stri
       draft:
         (db
           .prepare(
-            'SELECT raw_input, base_body, provenance_json, updated_at FROM unit_text_drafts WHERE unit_id = ? AND layer_id = ?',
+            'SELECT raw_input, base_body, base_text_id, base_form_revision, base_layer_language_basis, base_role, basis_needs_review, provenance_json, updated_at FROM unit_text_drafts WHERE unit_id = ? AND layer_id = ?',
           )
           .get(unitId, textLayerId) as DraftRow | undefined) ?? null,
     };
@@ -67,7 +85,8 @@ function cells(db: SqliteDatabase, unitIds: readonly string[], textLayerId: stri
 
 function digest(rows: Cell[]): string {
   // Undoing a later edit restores content with a fresh timestamp.
-  const state = rows.map(({ unitId, text, draft }) => ({
+  const state = rows.map(({ unitId, text, draft, languages }) => ({
+    languages,
     unitId,
     text:
       text === null
@@ -85,6 +104,11 @@ function digest(rows: Cell[]): string {
         : {
             raw_input: draft.raw_input,
             base_body: draft.base_body,
+            base_text_id: draft.base_text_id,
+            base_form_revision: draft.base_form_revision,
+            base_layer_language_basis: draft.base_layer_language_basis,
+            base_role: draft.base_role,
+            basis_needs_review: draft.basis_needs_review,
             provenance_json: draft.provenance_json,
           },
   }));
@@ -134,6 +158,7 @@ export function clearUnitTexts(
           new Date().toISOString(),
           row.text.id,
         );
+      if (row.text !== null) writeTextLanguageRanges(db, row.text.id, textLayerId, []);
       db.prepare('DELETE FROM unit_text_drafts WHERE unit_id = ? AND layer_id = ?').run(
         row.unitId,
         textLayerId,
@@ -176,14 +201,21 @@ export function undoTextClear(db: SqliteDatabase, undo: TextClearUndo): Unit[] {
           row.text.updated_at,
           row.text.id,
         );
+      if (row.text !== null)
+        writeTextLanguageRanges(db, row.text.id, undo.textLayerId, row.languages);
       if (row.draft !== null)
         db.prepare(
-          `INSERT INTO unit_text_drafts (unit_id, layer_id, raw_input, base_body, provenance_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO unit_text_drafts (unit_id, layer_id, raw_input, base_body, base_text_id, base_form_revision, base_layer_language_basis, base_role, basis_needs_review, provenance_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).run(
           row.unitId,
           undo.textLayerId,
           row.draft.raw_input,
           row.draft.base_body,
+          row.draft.base_text_id,
+          row.draft.base_form_revision,
+          row.draft.base_layer_language_basis,
+          row.draft.base_role,
+          row.draft.basis_needs_review,
           row.draft.provenance_json,
           row.draft.updated_at,
         );

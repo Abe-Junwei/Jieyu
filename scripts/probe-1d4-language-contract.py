@@ -5,12 +5,14 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / 'src/db/desktop/schema.ts').read_text()
+BASELINE = '82df707bc36293cf788d174aa2164b115c5ebb59'
+SOURCE = subprocess.check_output(['git','show', BASELINE + ':src/db/desktop/schema.ts'], cwd=ROOT, text=True)
 BASE = SOURCE.split('export const DESKTOP_PROJECT_SCHEMA_SQL = `', 1)[1].rsplit('`;', 1)[0]
-FREEZE = json.loads((ROOT / 'src/db/desktop/formatFreeze.record.json').read_text())
+FREEZE = json.loads(subprocess.check_output(['git','show', BASELINE + ':src/db/desktop/formatFreeze.record.json'], cwd=ROOT, text=True))
 assert FREEZE['userVersion'] == int(re.search(r'DESKTOP_PROJECT_USER_VERSION = (\d+)', SOURCE)[1])
 assert hashlib.sha256(BASE.encode()).hexdigest() == FREEZE['schemaSha256']
 

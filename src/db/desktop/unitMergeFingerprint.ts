@@ -1,3 +1,4 @@
+import { readTextLanguageRanges } from './textLanguageWrite';
 import { descendantTimes } from './unitTimeTree';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -85,6 +86,11 @@ export function afterFingerprint(db: SqliteDatabase, unitId: string): string {
   const kept = {
     descendants: descendantTimes(db, [unitId]),
     texts,
+    languages: (
+      db.prepare('SELECT id FROM unit_texts WHERE unit_id=? ORDER BY id').all(unitId) as {
+        id: string;
+      }[]
+    ).map((t) => ({ id: t.id, ranges: readTextLanguageRanges(db, t.id) })),
     clips,
     children,
     childTexts,

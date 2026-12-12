@@ -1,3 +1,5 @@
+import { prepareUnitTextEdit } from './unitTextIdentity';
+import { putUnitTextDraft } from './textSave';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -412,11 +414,12 @@ describe('unit split', () => {
       }) as { id: string }
     ).id;
     const db = requireDesktopSession(session.sessionId).db;
-    const now = new Date().toISOString();
-    db.prepare(
-      `INSERT INTO unit_text_drafts (unit_id, layer_id, raw_input, base_body, updated_at)
-       VALUES (?, ?, '子改', '子', ?)`,
-    ).run(child, sub, now);
+    putUnitTextDraft(db, {
+      ...prepareUnitTextEdit(db, child, sub),
+      unitId: child,
+      textLayerId: sub,
+      rawInput: '子改',
+    });
     const sortOf = (id: string) =>
       (db.prepare('SELECT sort_order FROM units WHERE id = ?').get(id) as { sort_order: number })
         .sort_order;

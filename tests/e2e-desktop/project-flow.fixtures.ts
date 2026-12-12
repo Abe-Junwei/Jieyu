@@ -86,6 +86,26 @@ export function desktopCall<T>(
         workingLanguages: { languageId: string; orthographyId: string | null }[];
       };
       let args = input.args;
+      if (
+        (input.method === 'units.updateText' || input.method === 'units.inspectTextSave') &&
+        args &&
+        typeof args === 'object'
+      ) {
+        const raw = args as Record<string, unknown>;
+        const runtime = window as unknown as { fixtureSaveBases?: Map<string, unknown> };
+        const bases = (runtime.fixtureSaveBases ??= new Map());
+        const key =
+          typeof raw.operationId === 'string' ? `${input.sessionId}:${raw.operationId}` : null;
+        const basis =
+          raw.draftBasis ??
+          (key ? bases.get(key) : undefined) ??
+          (await host.desktopCall(input.sessionId, 'units.prepareTextEdit', {
+            unitId: raw.unitId,
+            ...(raw.textLayerId ? { textLayerId: raw.textLayerId } : {}),
+          }));
+        if (key && !bases.has(key)) bases.set(key, basis);
+        args = { ...raw, draftBasis: basis };
+      }
       if (input.method === 'layers.create' && args && typeof args === 'object') {
         const layer = args as Record<string, unknown>;
         if (layer.languageId === undefined && layer.contentType !== 'point') {
@@ -301,7 +321,5 @@ export async function importManuscriptMedia(page: Page): Promise<void> {
     .getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ })
     .getByRole('button', { name: /^(Import asset|导入资料)$/ })
     .click();
-  await expect(
-    transcript.getByText(/^(Available for transcription|可用于转写)$/),
-  ).toBeVisible();
+  await expect(transcript.getByText(/^(Available for transcription|可用于转写)$/)).toBeVisible();
 }

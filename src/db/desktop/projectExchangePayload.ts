@@ -26,6 +26,19 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
   if (known.size !== Object.keys(tables).length)
     throw new Error('desktop package table set is incomplete');
   const order = insertOrder(db, Object.keys(tables));
+  const project = tables.project?.[0];
+  const revision = project?.form_revision;
+  if (
+    !Number.isSafeInteger(revision) ||
+    (revision as number) < 0 ||
+    (tables.unit_texts ?? []).some(
+      (row) =>
+        !Number.isSafeInteger(row.form_revision) ||
+        (row.form_revision as number) < 0 ||
+        (row.form_revision as number) > (revision as number),
+    )
+  )
+    throw new Error('desktop package revision is invalid');
   const write = db.transaction(() => {
     db.exec('PRAGMA defer_foreign_keys = ON');
     const deferred: Array<{ table: string; row: Row }> = [];
@@ -39,6 +52,7 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
           throw new Error('desktop package table shape is unsupported');
         }
         const storing = { ...row };
+        if (name === 'project') storing.form_revision = 0;
         if (name === 'unit_texts') {
           const unitId = storing.unit_id;
           const layerId = storing.layer_id;
@@ -65,6 +79,9 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
         db.prepare(sql).run(...cols.map((col) => storing[col]));
       }
     }
+    for (const row of tables.unit_texts ?? [])
+      db.prepare('UPDATE unit_texts SET form_revision=? WHERE id=?').run(row.form_revision, row.id);
+    db.prepare('UPDATE project SET form_revision=? WHERE id=?').run(revision, project!.id);
     for (const item of deferred) {
       const statement = db.prepare(
         `UPDATE ${item.table} SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?`,

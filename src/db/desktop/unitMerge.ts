@@ -1,3 +1,6 @@
+import { combineTextLanguages } from './textLanguageTransforms';
+import { readTextLanguageRanges, readLayerLanguageNames } from './textLanguageWrite';
+import { readUnitTextDraft } from './textSave';
 import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import {
   describeMergeRecords,
@@ -113,6 +116,10 @@ export interface MergeClip {
 }
 
 export interface MergeTextPreview {
+  languageRanges?: import('./textLanguageRanges').TextLanguageRange[];
+  languageNames?: Record<string, Record<string, string>>;
+  defaultLanguageId?: string;
+  draftNeedsReview?: boolean;
   layerId: string;
   name: Record<string, string>;
   official: string;
@@ -205,12 +212,33 @@ function previewTexts(db: SqliteDatabase, sources: readonly Side[]): MergeTextPr
       drafts.find((row) => row.unit_id === side.unit.id && row.layer_id === layerId),
     );
     const result = join(official.map((body, index) => selected[index]?.raw_input ?? body));
-    const layer = db.prepare('SELECT name_json FROM layers WHERE id = ?').get(layerId) as {
+    const layer = db
+      .prepare('SELECT name_json,language_id FROM layers WHERE id = ?')
+      .get(layerId) as {
       name_json: string;
+      language_id: string;
     };
     return {
       layerId,
       name: JSON.parse(layer.name_json) as Record<string, string>,
+      languageRanges: combineTextLanguages(
+        sources.map((side, index) => ({
+          body: selected[index]?.raw_input ?? official[index]!,
+          original: official[index]!,
+          ranges: (() => {
+            const t = side.texts.find((t) => t.layer_id === layerId);
+            return t ? readTextLanguageRanges(db, t.id) : [];
+          })(),
+        })),
+        ' ',
+        result,
+        layer.language_id,
+      ),
+      languageNames: readLayerLanguageNames(db, layerId),
+      defaultLanguageId: layer.language_id,
+      draftNeedsReview: sources.some(
+        (side) => readUnitTextDraft(db, side.unit.id, layerId)?.matchesCurrent === false,
+      ),
       official: join(official),
       draft: selected.some(Boolean) ? result : null,
       result,
@@ -318,6 +346,13 @@ export function mergeUnits(
     const editor = editorText(input);
     if (editor !== undefined)
       for (const side of sources) resolveUnitTextContext(db, side.unit.id, editor.layerId);
+    if (input.newId === undefined)
+      for (const side of sources)
+        for (const row of draftsOf(db, side.unit.id)) {
+          if (readUnitTextDraft(db, side.unit.id, row.layer_id)?.matchesCurrent === false)
+            throw new Error('text draft conflicts');
+        }
+    const newId = input.newId ?? randomUUID();
     const plan = textPlan(
       db,
       sources,
@@ -326,6 +361,7 @@ export function mergeUnits(
       input.discardAudioIds ?? [],
       editor,
       input.textOverrides ?? [],
+      newId,
     );
     const body = plan.bodyOf(earlier.unit.layer_id);
     const graphSources = sources.filter((side) => side.unit.analysis_graph_json !== null);
@@ -336,7 +372,6 @@ export function mergeUnits(
     const materials = new Map<string, ReturnType<typeof readAnalysisMaterial>>();
     for (const side of graphSources)
       if (side !== graph) materials.set(side.unit.id, readAnalysisMaterial(db, side.unit.id));
-    const newId = input.newId ?? randomUUID();
     const operationId = input.operationId ?? randomUUID();
     const now = new Date().toISOString();
     const place = manuscriptOf(db, earlier.unit.id);
@@ -475,8 +510,8 @@ export function undoMerge(db: SqliteDatabase, undo: UnitMergeUndo, afterWrite?: 
     }
     const restoreDraft = db.prepare(
       `INSERT INTO unit_text_drafts (
-        unit_id, layer_id, raw_input, base_body, provenance_json, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?)`,
+        unit_id, layer_id, raw_input, base_body, base_text_id, base_form_revision, base_layer_language_basis, base_role, basis_needs_review, provenance_json, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const draft of undo.drafts) {
       restoreDraft.run(
@@ -484,6 +519,11 @@ export function undoMerge(db: SqliteDatabase, undo: UnitMergeUndo, afterWrite?: 
         draft.layer_id,
         draft.raw_input,
         draft.base_body,
+        draft.base_text_id,
+        draft.base_form_revision,
+        draft.base_layer_language_basis,
+        draft.base_role,
+        draft.basis_needs_review,
         draft.provenance_json,
         draft.updated_at,
       );
@@ -713,7 +753,7 @@ function readSeparator(db: SqliteDatabase): string | null {
 function draftsOf(db: SqliteDatabase, ...ids: string[]): UnitMergeTextDraftRow[] {
   return db
     .prepare(
-      `SELECT unit_id, layer_id, raw_input, base_body, provenance_json, updated_at
+      `SELECT unit_id, layer_id, raw_input, base_body, base_text_id, base_form_revision, base_layer_language_basis, base_role, basis_needs_review, provenance_json, updated_at
        FROM unit_text_drafts WHERE unit_id IN (${ids.map(() => '?').join(',')}) ORDER BY unit_id, layer_id`,
     )
     .all(...ids) as UnitMergeTextDraftRow[];

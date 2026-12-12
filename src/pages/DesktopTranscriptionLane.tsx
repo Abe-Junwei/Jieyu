@@ -169,14 +169,16 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     const main = card.layerId === (props.layerId ?? '');
     const go = () => {
       setFocus(main ? null : card);
-      setEditing(card);
-      if (!main) props.onOpenBody(card.layerId, card.unitId, savedText);
+      void Promise.resolve(onOpenBody(card.layerId, card.unitId, savedText))
+        .then(() => setEditing(card))
+        .catch(() => {});
     };
     const key = main ? keyOf(card.unitId) : textKey(card.layerId, card.unitId);
     if (props.bodyDraft === null || props.bodyDraft.unitId === key) go();
     else props.onLeave(go);
   };
   const handledEditRequest = useRef<string | null>(null);
+  const onOpenBody = props.onOpenBody;
   useEffect(() => {
     const request = props.paired ? null : props.editRequest;
     if (
@@ -194,8 +196,17 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         ? null
         : { layerId: request.layerId, unitId: request.unitId },
     );
-    setEditing({ layerId: request.layerId, unitId: request.unitId });
-  }, [props.editRequest, props.allLayers, props.layers, props.layerId, props.paired]);
+    const unit = (props.allLayers ?? props.layers ?? [])
+      .find((l) => l.id === request.layerId)
+      ?.units.find((u) => u.id === request.unitId);
+    if (unit)
+      void Promise.resolve(onOpenBody(request.layerId, request.unitId, unit.text ?? ''))
+        .then(() => {
+          if (handledEditRequest.current === request.nonce)
+            setEditing({ layerId: request.layerId, unitId: request.unitId });
+        })
+        .catch(() => {});
+  }, [props.editRequest, props.allLayers, props.layers, props.layerId, props.paired, onOpenBody]);
   const waveTarget = useRef<string | null>(null);
   waveTarget.current = props.layerId;
   const waveCreateEnabled = useRef(props.waveCreateEnabled);

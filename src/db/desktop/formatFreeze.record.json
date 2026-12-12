@@ -1,7 +1,7 @@
 {
-  "userVersion": 47,
+  "userVersion": 48,
   "applicationId": 1247367242,
-  "schemaSha256": "d9dad1abc19002dafc5b5337e388147bdf7f5e560f434ba974bf21c9a111d67d",
+  "schemaSha256": "5c68ee91c51cf6508cc6c3ef5cb1400b387c5dc77d1566b0f0eb34a194e16310",
   "journalMode": "delete",
   "migrator": false,
   "rejection": "project.sqlite is not a Jieyu project library",
@@ -54,6 +54,8 @@
     "layer_languages",
     "project_source_files",
     "project_assets",
-    "project_asset_links"
+    "project_asset_links",
+    "unit_text_language_ranges",
+    "unit_text_language_evidence"
   ]
 }

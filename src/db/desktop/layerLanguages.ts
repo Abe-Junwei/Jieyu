@@ -63,3 +63,24 @@ export function assertLayerBridgeOrthography(
     .get(layerId, orthographyId);
   if (mismatch !== undefined) throw new Error('layer bridge does not match its orthography');
 }
+
+/** Replace membership inside the metadata transaction; old evidence is a live use too. */
+export function replaceLayerLanguageMembers(
+  db: SqliteDatabase,
+  layerId: string,
+  defaultId: string | null,
+  members: readonly LayerLanguageMember[],
+): void {
+  const ids = new Set(members.map((m) => m.languageId));
+  if (ids.size !== members.length || defaultId === null || defaultId === '' || !ids.has(defaultId))
+    throw new Error('default language is not a layer member');
+  const used = db
+    .prepare(
+      `SELECT language_id FROM unit_text_language_ranges WHERE layer_id=? AND language_id IS NOT NULL
+    UNION SELECT language_id FROM unit_text_language_evidence WHERE layer_id=?`,
+    )
+    .all(layerId, layerId) as { language_id: string }[];
+  if (used.some((row) => !ids.has(row.language_id))) throw new Error('layer language is in use');
+  db.prepare('DELETE FROM layer_languages WHERE layer_id=?').run(layerId);
+  insertLayerLanguageMembers(db, layerId, defaultId, members);
+}

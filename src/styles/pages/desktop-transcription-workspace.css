@@ -5502,3 +5502,50 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 .desktop-tx-workspace .timeline-annotation-align-source:active {
   cursor: grabbing;
 }
+
+.desktop-tx-language-members {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.desktop-tx-language-member {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.desktop-tx-language-member > label {
+  flex: 1;
+  min-width: 0;
+}
+
+.desktop-tx-language-form > p,
+.desktop-tx-language-form > div > p {
+  margin: 0;
+}
+
+.desktop-tx-language-use {
+  width: 100%;
+  color: var(--state-warning-text);
+}
+
+.desktop-tx-language-use > p {
+  margin: 0 0 var(--space-1);
+}
+
+.desktop-tx-language-use a {
+  color: var(--text-primary);
+  text-underline-offset: 0.15em;
+}
+
+.desktop-tx-record-form .desktop-tx-layer-properties-tabs button {
+  box-shadow: none;
+}
+
+.desktop-tx-language-preview {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}

@@ -46,6 +46,7 @@ export function useDesktopUnitRecord(input: Input) {
     textLayerId: string,
     formIntent?: SegmentFormIntent,
     formMenuAnchor?: HTMLElement,
+    recheck = false,
   ) {
     const { sessionId, manuscriptId, locale, desktopCall } = live.current;
     if (!sessionId || !desktopCall || writing.current) return;
@@ -65,6 +66,7 @@ export function useDesktopUnitRecord(input: Input) {
         live.current.manuscriptId === manuscriptId
       ) {
         if (
+          !recheck &&
           formIntent &&
           (!baseline.forms ||
             ('selection' in formIntent
@@ -187,6 +189,9 @@ export function useDesktopUnitRecord(input: Input) {
         toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error'),
       );
   }
+  const reloadForm = () =>
+    record &&
+    open(record.unitId, record.textLayerId, record.formIntent, record.formMenuAnchor, true);
   return {
     paint(
       unit:
@@ -271,6 +276,7 @@ export function useDesktopUnitRecord(input: Input) {
             state={record.baseline.forms}
             intent={record.formIntent}
             returnFocus={record.formMenuAnchor}
+            onReload={reloadForm}
             onCancel={() => setRecord(null)}
             busy={busy}
             pending={pending.current !== null}

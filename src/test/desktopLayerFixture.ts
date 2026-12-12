@@ -1,3 +1,5 @@
+import { readUnitTextDraft } from '../db/desktop/textSave';
+import { prepareUnitTextEdit } from '../db/desktop/unitTextIdentity';
 import { registerMediaAsset } from '../db/desktop/projectAssets';
 import type Database from 'better-sqlite3';
 import { ensureProjectLanguage } from '../db/desktop/catalog';
@@ -19,14 +21,60 @@ export function fixtureLayerInput(
   });
   return { ...input, languageId: language.id };
 }
+const fixtureSaveBases = new Map<string, import('../db/desktop/unitTextIdentity').UnitTextBasis>();
 export function callDesktopFixture(...args: Parameters<typeof callDesktopSession>) {
-  const [sessionId, method, input] = args;
+  const [sessionId, method, original] = args;
+  let input = original;
+  if (
+    (method === 'units.updateText' || method === 'units.inspectTextSave') &&
+    typeof input === 'object' &&
+    input !== null
+  ) {
+    const raw = input as {
+      unitId: string;
+      textLayerId?: string;
+      operationId?: string;
+      draftBasis?: import('../db/desktop/unitTextIdentity').UnitTextBasis;
+    };
+    const key = raw.operationId !== undefined ? `${sessionId}:${raw.operationId}` : null;
+    const basis =
+      raw.draftBasis ??
+      (key !== null ? fixtureSaveBases.get(key) : undefined) ??
+      prepareUnitTextEdit(requireDesktopSession(sessionId).db, raw.unitId, raw.textLayerId);
+    if (key !== null && !fixtureSaveBases.has(key)) fixtureSaveBases.set(key, basis);
+    input = { ...input, draftBasis: basis };
+  }
+  if (
+    method === 'units.saveAndNext' &&
+    typeof input === 'object' &&
+    input !== null &&
+    !('basis' in input)
+  ) {
+    const raw = input as { unitId: string; textLayerId?: string; operationId?: string };
+    const key = raw.operationId !== undefined ? `${sessionId}:next:${raw.operationId}` : null;
+    const basis =
+      (key !== null ? fixtureSaveBases.get(key) : undefined) ??
+      prepareUnitTextEdit(requireDesktopSession(sessionId).db, raw.unitId, raw.textLayerId);
+    if (key !== null) fixtureSaveBases.set(key, basis);
+    input = { ...input, basis };
+  }
   return callDesktopSession(
     sessionId,
     method,
     method === 'layers.create'
       ? fixtureLayerInput(requireDesktopSession(sessionId).db, input as LayerCreate)
-      : input,
+      : method === 'units.putTextDraft' &&
+          typeof input === 'object' &&
+          input !== null &&
+          !('baseTextId' in input)
+        ? {
+            ...fixtureDraftBasis(
+              requireDesktopSession(sessionId).db,
+              input as { unitId: string; textLayerId?: string },
+            ),
+            ...input,
+          }
+        : input,
     args[3],
   );
 }
@@ -85,4 +133,28 @@ export function insertFixtureMediaAsset(db: InstanceType<typeof Database>, media
     `INSERT INTO project_assets(id,media_id,media_qualification_status,display_name,created_at,updated_at)
     SELECT id,id,'ready',filename,created_at,created_at FROM media WHERE id=?`,
   ).run(mediaId);
+}
+
+function fixtureDraftBasis(
+  db: InstanceType<typeof Database>,
+  input: { unitId: string; textLayerId?: string },
+) {
+  const prior = readUnitTextDraft(db, input.unitId, input.textLayerId);
+  if (!prior) return prepareUnitTextEdit(db, input.unitId, input.textLayerId);
+  const {
+    baseBody,
+    baseTextId,
+    baseFormRevision,
+    baseLayerLanguageBasis,
+    baseRole,
+    basisNeedsReview,
+  } = prior;
+  return {
+    baseBody,
+    baseTextId,
+    baseFormRevision,
+    baseLayerLanguageBasis,
+    baseRole,
+    basisNeedsReview,
+  };
 }

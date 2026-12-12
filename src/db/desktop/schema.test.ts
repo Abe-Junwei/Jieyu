@@ -318,6 +318,8 @@ describe('desktop project schema', () => {
       { name: 'unit_span_maps' },
       { name: 'unit_text_audios' },
       { name: 'unit_text_drafts' },
+      { name: 'unit_text_language_evidence' },
+      { name: 'unit_text_language_ranges' },
       { name: 'unit_texts' },
       { name: 'unit_time_drafts' },
       { name: 'units' },
@@ -594,4 +596,65 @@ describe('desktop project schema', () => {
     link.run('l3', 'a2', 'entry', T, T);
     db.close();
   });
+});
+
+it('pins the independent format-48 draft and language ownership columns', () => {
+  const db = open();
+  try {
+    const columns = (table: string) =>
+      (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+    expect(columns('unit_text_drafts')).toEqual([
+      'base_text_id',
+      'base_form_revision',
+      'base_layer_language_basis',
+      'base_role',
+      'basis_needs_review',
+      'unit_id',
+      'layer_id',
+      'raw_input',
+      'base_body',
+      'provenance_json',
+      'updated_at',
+    ]);
+    expect(columns('unit_text_language_ranges')).toEqual([
+      'id',
+      'text_id',
+      'layer_id',
+      'start_utf16',
+      'end_utf16',
+      'state',
+      'language_id',
+      'reason',
+    ]);
+    expect(columns('unit_text_language_evidence')).toEqual([
+      'id',
+      'range_id',
+      'layer_id',
+      'language_id',
+      'source_range_id',
+      'was_explicit',
+      'source_body',
+      'source_start_utf16',
+      'source_end_utf16',
+    ]);
+    for (const [table, owner] of [
+      ['unit_text_language_ranges', 'unit_texts'],
+      ['unit_text_language_evidence', 'unit_text_language_ranges'],
+    ]) {
+      const keys = db.prepare(`PRAGMA foreign_key_list(${table})`).all() as {
+        table: string;
+        on_delete: string;
+      }[];
+      expect(keys.filter((k) => k.table === owner).map((k) => k.on_delete)).toEqual([
+        'CASCADE',
+        'CASCADE',
+      ]);
+      expect(keys.filter((k) => k.table === 'layer_languages').map((k) => k.on_delete)).toEqual([
+        'NO ACTION',
+        'NO ACTION',
+      ]);
+    }
+  } finally {
+    db.close();
+  }
 });

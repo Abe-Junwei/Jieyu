@@ -1,3 +1,7 @@
+import {
+  TimelineSegmentLanguageReviews,
+  type DisplayLanguageRange,
+} from './TimelineSegmentLanguages';
 import { openSegmentKeyboardContextMenu } from '../utils/segmentKeyboardContextMenu';
 import { TimelineSegmentPeople, TimelineAcceptabilityMark } from './TimelineSegmentRecordMarks';
 import { TimelineSegmentForms, TimelineSegmentFormReviews } from './TimelineSegmentForms';
@@ -55,6 +59,8 @@ export interface TimelineAnnotationItemProps {
   addressee?: string;
   grammarMark?: 'suspect' | 'ungrammatical';
   onOpenRecord?: () => void;
+  languageRanges?: DisplayLanguageRange[];
+  onOpenLanguages?: () => void;
   formRanges?: SegmentFormRange[];
   onOpenForm?: (id: string) => void;
   retainedTime?: string | undefined;
@@ -122,6 +128,8 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   addressee,
   grammarMark,
   onOpenRecord,
+  languageRanges,
+  onOpenLanguages,
   formRanges,
   onOpenForm,
   retainedTime,
@@ -228,7 +236,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         className={[
           'timeline-annotation',
           onAlignmentPointerDown ? 'timeline-annotation-align-source' : '',
-          onOpenForm ? 'timeline-annotation-can-mark-forms' : '',
+          onOpenForm || onOpenLanguages ? 'timeline-annotation-can-mark-forms' : '',
           isSelected ? 'timeline-annotation-selected' : '',
           isLayerCurrent ? 'timeline-annotation-layer-current' : '',
           isActive ? 'timeline-annotation-active' : '',
@@ -259,12 +267,18 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         {...(unitId === undefined ? {} : { 'data-unit-id': unitId, tabIndex: -1 })}
         onPointerDown={onAlignmentPointerDown}
         onClick={(event) => {
-          if (!onOpenForm || !readCardFormSelection(event.target, event.currentTarget))
+          if (
+            !(onOpenForm || onOpenLanguages) ||
+            !readCardFormSelection(event.target, event.currentTarget)
+          )
             onClick(event);
         }}
         onKeyDown={openSegmentKeyboardContextMenu}
         onContextMenu={(event) => {
-          if (onOpenForm && readCardFormSelection(event.target, event.currentTarget)) {
+          if (
+            (onOpenForm || onOpenLanguages) &&
+            readCardFormSelection(event.target, event.currentTarget)
+          ) {
             onContextMenu(event);
             return;
           }
@@ -370,6 +384,11 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             <span className="timeline-annotation-speaker-name-text">{speakerName}</span>
           </span>
         ) : null}
+        <TimelineSegmentLanguageReviews
+          ranges={languageRanges}
+          locale={locale}
+          onOpen={onOpenLanguages}
+        />
         {formRanges?.some((range) => range.needsReview) && (
           <div className="timeline-segment-review-slot">
             <TimelineSegmentFormReviews ranges={formRanges} locale={locale} onOpen={onOpenForm} />
@@ -422,10 +441,11 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         ) : (
           <span ref={textRef} className="timeline-annotation-text">
             <TimelineAcceptabilityMark locale={locale} mark={grammarMark} />
-            {draft && formRanges?.length && onOpenForm ? (
+            {draft && ((formRanges?.length && onOpenForm) || languageRanges?.length) ? (
               <TimelineSegmentForms
                 text={draft}
-                ranges={formRanges}
+                ranges={formRanges ?? []}
+                languageRanges={languageRanges}
                 locale={locale}
                 onOpen={onOpenForm}
               />

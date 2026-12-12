@@ -96,3 +96,10 @@ export type { UnitRecord, UnitRecordTarget, UnitRecordUpdate } from '../db/deskt
 export type { previewLayerMetadata } from '../db/desktop/layerMetadata';
 
 export type { DesktopLayerEditMethod } from '../db/desktop/client';
+
+export type { UnitTextBasis } from '../db/desktop/unitTextIdentity';
+export type { LayerLanguageMember } from '../db/desktop/layerLanguages';
+export type { TextLanguageRange } from '../db/desktop/textLanguageRanges';
+export type { TextLanguageState } from '../db/desktop/textLanguageWrite';
+
+export { mapTextLanguages } from '../db/desktop/textLanguageRanges';

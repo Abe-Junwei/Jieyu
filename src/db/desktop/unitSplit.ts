@@ -1,3 +1,13 @@
+import { readUnitTextDraft } from './textSave';
+import { unitTextPayloadSql } from './unitTextIdentity';
+import { splitTextLanguages } from './textLanguageTransforms';
+import { mapTextLanguages } from './textLanguageRanges';
+import {
+  readTextLanguageRanges,
+  writeTextLanguageRanges,
+  languageMembers,
+} from './textLanguageWrite';
+import { validateLanguageRanges } from './textLanguageRanges';
 import { rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import {
   mapFormRanges,
@@ -76,6 +86,11 @@ interface TextDraftRow {
   layer_id: string;
   raw_input: string;
   base_body: string;
+  base_text_id: string;
+  base_form_revision: number;
+  base_layer_language_basis: string;
+  base_role: string;
+  basis_needs_review: number;
   provenance_json: string | null;
   updated_at: string;
 }
@@ -218,10 +233,11 @@ export function splitUnit(
               : (input.baseline ?? ''),
             input.formalCuts,
             input.time,
+            input.presets !== undefined,
           );
     const source =
       formal === undefined
-        ? sourceText(db, root.id, textLayerId, input.rawInput)
+        ? sourceText(db, root.id, textLayerId, input.rawInput, input.presets !== undefined)
         : (formal.layers.find((row) => row.layerId === textLayerId)?.body ?? '');
     const formalIndex = input.formalCuts?.find((row) => row.layerId === textLayerId)?.cutIndex;
     const cutIndex = formalIndex ?? input.cutIndex ?? source.length;
@@ -571,6 +587,47 @@ function moveTexts(
   cut: { textLayerId: string; cutIndex: number; source: string },
   now: string,
 ): void {
+  const saved = texts.map((row) => ({ row, ranges: readTextLanguageRanges(db, row.id) }));
+  moveTextsWithoutLanguages(db, leftId, rightId, texts, cut, now);
+  for (const { row, ranges } of saved) {
+    const defaultId = (
+      db.prepare('SELECT language_id FROM layers WHERE id=?').get(row.layer_id) as {
+        language_id: string;
+      }
+    ).language_id;
+    let serial = 0;
+    const languageId = () =>
+      createHash('sha256')
+        .update(JSON.stringify(['split', leftId, rightId, row.id, serial++]))
+        .digest('hex');
+    const mapped =
+      row.layer_id === cut.textLayerId
+        ? mapTextLanguages(row.body, cut.source, ranges, defaultId, languageId)
+        : ranges;
+    const halves =
+      row.layer_id === cut.textLayerId
+        ? splitTextLanguages(mapped, cut.cutIndex, languageId)
+        : [mapped, []];
+    for (const [index, unitId] of [leftId, rightId].entries()) {
+      const target = db
+        .prepare('SELECT id,body FROM unit_texts WHERE unit_id=? AND layer_id=? AND role=?')
+        .get(unitId, row.layer_id, row.role) as { id: string; body: string } | undefined;
+      if (!target) continue;
+      const next = halves[index] ?? [];
+      validateLanguageRanges(target.body, next, languageMembers(db, row.layer_id));
+      writeTextLanguageRanges(db, target.id, row.layer_id, next);
+    }
+  }
+}
+
+function moveTextsWithoutLanguages(
+  db: SqliteDatabase,
+  leftId: string,
+  rightId: string,
+  texts: TextRow[],
+  cut: { textLayerId: string; cutIndex: number; source: string },
+  now: string,
+): void {
   let sawCut = false;
   for (const row of texts) {
     if (row.layer_id !== cut.textLayerId) {
@@ -714,16 +771,16 @@ function sourceText(
   unitId: string,
   layerId: string,
   rawInput: string | undefined,
+  historyReplay = false,
 ): string {
   const stored = db
     .prepare('SELECT body FROM unit_texts WHERE unit_id = ? AND layer_id = ?')
     .get(unitId, layerId) as { body: string } | undefined;
   const body = stored?.body ?? '';
-  const draft = db
-    .prepare(`SELECT raw_input, base_body FROM unit_text_drafts WHERE unit_id = ? AND layer_id = ?`)
-    .get(unitId, layerId) as { raw_input: string; base_body: string } | undefined;
-  if (draft && draft.base_body !== body) throw new Error('text draft conflicts');
-  const expected = draft?.raw_input ?? body;
+  const draft = readUnitTextDraft(db, unitId, layerId);
+  if (draft && (draft.baseBody !== body || (!historyReplay && draft.matchesCurrent === false)))
+    throw new Error('text draft conflicts');
+  const expected = draft?.rawInput ?? body;
   if (rawInput !== undefined && rawInput !== expected) throw new Error('split base changed');
   return rawInput ?? expected;
 }
@@ -811,9 +868,18 @@ function fingerprintOf(db: SqliteDatabase, ids: readonly string[]): string {
          FROM units WHERE id = ?`,
       )
       .get(id),
+    languages: (
+      db
+        .prepare(
+          `SELECT id FROM unit_texts WHERE unit_id=? AND ${unitTextPayloadSql()} ORDER BY id`,
+        )
+        .all(id) as {
+        id: string;
+      }[]
+    ).map((t) => ({ id: t.id, ranges: readTextLanguageRanges(db, t.id) })),
     texts: db
       .prepare(
-        'SELECT id, layer_id, body, self_certainty, ungrammatical, actual_form, target_form, form_ranges_json FROM unit_texts WHERE unit_id = ? ORDER BY layer_id',
+        `SELECT id, layer_id, body, self_certainty, ungrammatical, actual_form, target_form, form_ranges_json FROM unit_texts WHERE unit_id = ? AND ${unitTextPayloadSql()} ORDER BY layer_id`,
       )
       .all(id),
     notes: db
@@ -879,7 +945,7 @@ function textsOf(db: SqliteDatabase, unitId: string): TextRow[] {
 function textDraftsOf(db: SqliteDatabase, unitId: string): TextDraftRow[] {
   return db
     .prepare(
-      `SELECT unit_id, layer_id, raw_input, base_body, provenance_json, updated_at
+      `SELECT unit_id, layer_id, raw_input, base_body, base_text_id, base_form_revision, base_layer_language_basis, base_role, basis_needs_review, provenance_json, updated_at
        FROM unit_text_drafts WHERE unit_id = ?`,
     )
     .all(unitId) as TextDraftRow[];
@@ -1026,8 +1092,8 @@ function insertRemovedContents(db: SqliteDatabase, removed: RemovedUnit): void {
 function restoreDrafts(db: SqliteDatabase, undo: UnitSplitUndo): void {
   const text = db.prepare(
     `INSERT INTO unit_text_drafts (
-       unit_id, layer_id, raw_input, base_body, provenance_json, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?)`,
+       unit_id, layer_id, raw_input, base_body, base_text_id, base_form_revision, base_layer_language_basis, base_role, basis_needs_review, provenance_json, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const row of undo.textDrafts) {
     text.run(
@@ -1035,6 +1101,11 @@ function restoreDrafts(db: SqliteDatabase, undo: UnitSplitUndo): void {
       row.layer_id,
       row.raw_input,
       row.base_body,
+      row.base_text_id,
+      row.base_form_revision,
+      row.base_layer_language_basis,
+      row.base_role,
+      row.basis_needs_review,
       row.provenance_json,
       row.updated_at,
     );

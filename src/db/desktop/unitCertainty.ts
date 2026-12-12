@@ -2,8 +2,6 @@ import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { readUnitTextBody, resolveUnitTextContext } from './unitTextLayers';
 import { readStoredUnit, type UnitSelfCertainty } from './units';
-import { textAudioCount } from './unitTextAudios';
-import { hasUnitTextMetadata } from './unitTextLayers';
 type SqliteDatabase = InstanceType<typeof Database>;
 interface Cell {
   body: string;
@@ -53,13 +51,6 @@ function write(db: SqliteDatabase, cell: Cell, textLayerId: string): void {
       new Date().toISOString(),
       existing.id,
     );
-    if (
-      cell.textId === null &&
-      existing.body === '' &&
-      textAudioCount(db, existing.id) === 0 &&
-      !hasUnitTextMetadata(db, existing.id)
-    )
-      db.prepare('DELETE FROM unit_texts WHERE id = ?').run(existing.id);
   }
 }
 export function setUnitCertainty(
@@ -70,14 +61,7 @@ export function setUnitCertainty(
     const before = cells(db, input.unitIds, input.textLayerId);
     const after = before.map((cell) => ({
       ...cell,
-      textId:
-        input.value === null &&
-        cell.body === '' &&
-        cell.textId !== null &&
-        textAudioCount(db, cell.textId) === 0 &&
-        !hasUnitTextMetadata(db, cell.textId)
-          ? null
-          : (cell.textId ?? (input.value === null ? null : randomUUID())),
+      textId: cell.textId ?? (input.value === null ? null : randomUUID()),
       value: input.value,
     }));
     const changed = before.some((cell, index) => cell.value !== after[index]!.value);
@@ -103,7 +87,15 @@ export function replayCertainty(db: SqliteDatabase, undo: CertaintyUndo, redo: b
       expected.map((cell) => cell.unitId),
       undo.textLayerId,
     );
-    if (JSON.stringify(actual) !== JSON.stringify(expected))
+    const comparable = expected.map((cell, index) => ({
+      ...cell,
+      textId:
+        cell.textId ??
+        (undo.before[index]?.textId === null && actual[index]?.textId === undo.after[index]?.textId
+          ? actual[index]!.textId
+          : null),
+    }));
+    if (JSON.stringify(actual) !== JSON.stringify(comparable))
       throw new Error('certainty undo is stale');
     (redo ? undo.after : undo.before).forEach((cell) => write(db, cell, undo.textLayerId));
     return expected.map((cell) => readStoredUnit(db, cell.unitId, undo.textLayerId)!);

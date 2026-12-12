@@ -33,7 +33,11 @@ export function useDesktopDraftConflict() {
       return saved;
     },
     restore(row: StoredTextDraft, savedText: string) {
-      if (row.baseBody !== savedText)
+      if (
+        row.baseBody !== savedText ||
+        row.matchesCurrent === false ||
+        row.basisNeedsReview === true
+      )
         show({
           unitId: row.unitId,
           baseBody: row.baseBody,
