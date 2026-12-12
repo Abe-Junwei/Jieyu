@@ -35,30 +35,30 @@ source_of_truth: desktop-operation-history-spec
 
 ## P0 进入条件与既有缺口
 
-- [ ] 核实 1d-4 的 D08/D09 实际退出、真实输入法和 CI 证据。1d-1 至 3 按已销账范围做回归。核对各域 frame、分组、回执、后改、持有与 clear 操作，发现缺口回所属域。
+- [x] 核实 1d-4 的 D08/D09 实际退出、真实输入法和 CI 证据。1d-1 至 3 按已销账范围做回归。核对各域 frame、分组、回执、后改、持有与 clear 操作，发现缺口回所属域。
 - [x] 按[清栈策略表](./design.md#12-p0-清栈操作逐项策略)在 operationContract、historyInvalidation 和 desktopCall 逐项落地。在 operationContract.test.ts 比对运行时操作集与独立预期，新增或改类须显式选择策略，禁止未知操作默认清全会话。
-- [ ] 先覆盖 useDesktopConversations → messages.append 和 useDesktopAnnotationWords → analysis.apply。经 UI 发消息后项目、甲乙稿与重做均保留。改甲稿分析只中断甲稿，乙稿与项目独立步骤仍可执行。另验 retime 使用 manuscriptId，带配置导入、缺配置拒绝和备注各宿主。
-- [ ] 同步写走 callDesktopSession → withHistoryTransaction → runContract。保留外层候选机制，变更前解析宿主，失败抛出丢弃候选。用 sessionHistory.test.ts 固化上述失败探针，另验有 viewScope 的拒绝、局部清栈后外层提交失败、重放、空改动和重开读回。
-- [ ] 外部协调单独处理。移除 finish 对两类清理的无条件失效。mediaCleanup.test.ts、attachments.test.ts 分别覆盖拒绝、failed／unknown、cleanup_pending／cleanup_unknown、已完成重放、成功及异步等待时新增编辑。保留清理状态记录，断言无误清、无悬空文件及旧会话污染。
-- [ ] 在 sessionHistory.ts 按范围保存最近一次中断的原因、受影响对象与修订，随候选提交发布。按改动前后依赖确定范围，清栈同步处理共享帧，在关联栈标明边界，阻止跨缺口回放；独立可达步骤保留。空改动、失败及回执重放均不产生中断。
-- [ ] 分域复核其余策略，含词条、字段宿主、来源、模型候选、投递与文件清理。运行 `npx vitest run src/db/desktop/{operationContract,sessionHistory,messages,analysis,mediaCleanup,attachments}.test.ts`，保留每类成功、拒绝、无变化与共享依赖证据。
+- [x] 先覆盖 useDesktopConversations → messages.append 和 useDesktopAnnotationWords → analysis.apply。经 UI 发消息后项目、甲乙稿与重做均保留。改甲稿分析只中断甲稿，乙稿与项目独立步骤仍可执行。另验 retime 使用 manuscriptId，带配置导入、缺配置拒绝和备注各宿主。
+- [x] 同步写走 callDesktopSession → withHistoryTransaction → runContract。保留外层候选机制，变更前解析宿主，失败抛出丢弃候选。用 sessionHistory.test.ts 固化上述失败探针，另验有 viewScope 的拒绝、局部清栈后外层提交失败、重放、空改动和重开读回。
+- [x] 外部协调单独处理。移除 finish 对两类清理的无条件失效。mediaCleanup.test.ts、attachments.test.ts 分别覆盖拒绝、failed／unknown、cleanup_pending／cleanup_unknown、已完成重放、成功及异步等待时新增编辑。保留清理状态记录，断言无误清、无悬空文件及旧会话污染。
+- [x] 在 sessionHistory.ts 按范围保存最近一次中断的原因、受影响对象与修订，随候选提交发布。按改动前后依赖确定范围，清栈同步处理共享帧，在关联栈标明边界，阻止跨缺口回放；独立可达步骤保留。空改动、失败及回执重放均不产生中断。
+- [x] 分域复核其余策略，含词条、字段宿主、来源、模型候选、投递与文件清理。运行 `npx vitest run src/db/desktop/{operationContract,sessionHistory,messages,analysis,mediaCleanup,attachments}.test.ts`，保留每类成功、拒绝、无变化与共享依赖证据。
 - [x] 确认[需求 §2、§5](./requirements.md)的入口及共享确认，单独确定[备注适配](../../plans/desktop-note-history-adaptation-2026-12-11.md)的先后。用户确认普通点击直接跳回，跨范围先确认，菜单与页面按钮并存。备注先按宿主局部中断，完整撤销另做。面板成稿另验。
-- [ ] 实际核对首页和转写单步、快捷键、取消／失败／恢复，记录 revision、截图或 trace。确认行为后可与 P1、P2 并行完成 Pixso 候选、用户确认与采用，先于 P3 实施。
+- [x] 实际核对首页和转写单步、快捷键、取消／失败／恢复，记录 revision、截图或 trace。确认行为后可与 P1、P2 并行完成 Pixso 候选、用户确认与采用，先于 P3 实施。
 
 ## P1 写者摘要与路径（先只读）
 
-- [ ] 在 operationContract、desktopCall 和 client 注册 readSummary。校验项目、会话代次和范围，单次给出轻量行与修订表，空栈读取无副作用。核对软删稿可达及标题缺失。
+- [x] 在 operationContract、desktopCall 和 client 注册 readSummary。校验项目、会话代次和范围，单次给出轻量行与修订表，空栈读取无副作用。核对软删稿可达及标题缺失。
 - [x] 实现纯路径计算，覆盖空、起点、当前、双向、旧目标、重做后分叉以及清栈。主进程拒绝多传／漏传范围；无关编辑允许继续。
-- [ ] 对每个范围投影共享记录，确认不泄露载荷且不受筛选影响。回归 Dashboard、转写、对齐栏与视频现有单步接口。用 `sessionHistory.test.ts`、新增 `historyJump.test.ts` 验证。
+- [x] 对每个范围投影共享记录，确认不泄露载荷且不受筛选影响。回归 Dashboard、转写、对齐栏与视频现有单步接口。用 `sessionHistory.test.ts`、新增 `historyJump.test.ts` 验证。
 
 ## P2 一次提交与安全恢复（先经业务入口验证）
 
-- [ ] 复用 historyCommands 单步内核，接 history.jump、historyJump 回执及 inspect 映射。对照连续单步的最终内容、身份、修订和文件持有。跳回只留一条命令回执。
-- [ ] 项目＋甲乙共用附件：资料改名→乙改正文→项目另一次编辑→项目跳回改名前。验证乙阻断时最后一次项目编辑也保留；点「跳到阻断前」仅撤最后一次项目编辑，再处理乙稿后可越过原阻断，三个范围共享帧只移动一次。反向重做同验。另测项目后改阻断稿件、首步受阻、提示过期及新请求再次失败。
-- [ ] 异步核验中间源、端点、文件戳和会话代次，事务内逐步检查待对齐、后改、代际和权限。覆盖探测中换源、缺失文件、完成对齐后双向跳回、待对齐文字保留与即时清除保护。
-- [ ] 注入第 N 步 stale、回执插入失败及最外层提交失败。对比全部栈、文件持有、活动时间、修订和数据库读回，保证失败无残留。关闭连接重开核对。
-- [ ] 验证丢回复查证、同号同载荷、换目标冲突、查证不可达及迟到响应。独立 drop 拒绝过期提示与中间帧。经真实 IPC 核实阻断定位信息可达。
-- [ ] 运行基线 Vitest 及 `npx vitest run src/db/desktop/{historyJump,projectAssetPurge,projectSession}.test.ts electron/mediaSourceDuration.test.ts`，扩展随机拆合回放，测量长历史列表、深跳及回执大小，记录机器、规模、摘要和回执大小、主进程耗时。优先检查整会话复制和重复扫描，保留单次提交语义。
+- [x] 复用 historyCommands 单步内核，接 history.jump、historyJump 回执及 inspect 映射。对照连续单步的最终内容、身份、修订和文件持有。跳回只留一条命令回执。
+- [x] 项目＋甲乙共用附件：资料改名→乙改正文→项目另一次编辑→项目跳回改名前。验证乙阻断时最后一次项目编辑也保留；点「跳到阻断前」仅撤最后一次项目编辑，再处理乙稿后可越过原阻断，三个范围共享帧只移动一次。反向重做同验。另测项目后改阻断稿件、首步受阻、提示过期及新请求再次失败。
+- [x] 异步核验中间源、端点、文件戳和会话代次，事务内逐步检查待对齐、后改、代际和权限。覆盖探测中换源、缺失文件、完成对齐后双向跳回、待对齐文字保留与即时清除保护。
+- [x] 注入第 N 步 stale、回执插入失败及最外层提交失败。对比全部栈、文件持有、活动时间、修订和数据库读回，保证失败无残留。关闭连接重开核对。
+- [x] 验证丢回复查证、同号同载荷、换目标冲突、查证不可达及迟到响应。独立 drop 拒绝过期提示与中间帧。经真实 IPC 核实阻断定位信息可达。
+- [x] 运行基线 Vitest 及 `npx vitest run src/db/desktop/{historyJump,projectAssetPurge,projectSession}.test.ts electron/mediaSourceDuration.test.ts`，扩展随机拆合回放，测量长历史列表、深跳及回执大小，记录机器、规模、摘要和回执大小、主进程耗时。优先检查整会话复制和重复扫描，保留单次提交语义。
 
 ## P3 入口和反馈（精稿已采用，分项验证中）
 
@@ -70,13 +70,26 @@ source_of_truth: desktop-operation-history-spec
 - 2026-12-12 f0b598b2 上复现时间编辑未提交就读取历史。DesktopTranscriptionWorkspacePage.selection.test.tsx 注入延迟，原顺序 move → read → saved，修正为 move → saved → read。写入未完成时间草稿失败时保留输入、不打开面板。转写复用离开守卫，等当前时间写入并释放正文编辑槽后再打开。
 - 2026-12-12 在 b6e19bde8 上从首页创建无录音稿，跳至起点后，原稿定位失效导致刷新报错、无法重做。按当前会话摘要识别已撤销的创建，重做恢复原稿和层。useDesktopProjectReadQueries.test.tsx 覆盖无剩余稿后重做、普通删除及带层定位不回退。
 - Electron 开启 Dashboard 和历史，运行 `--grep '1d-5 writer IPC|material source change: .* redo$'`。中英媒体用例验证损坏时拒绝且不切源，重连后撤销、重做，播放按钮均恢复可用，重连至重做期间无波形加载拒绝，重开核对来源、片段和原件字节。播放就绪不代表已实听。默认配置单跑 `1d-5 writer IPC`。两态均关应用再启，核对正文、层、语言目录、资料名、录音哈希和会话栈清空。开启时还验证重做后继续编辑、连续切换 101 次处理标记、Home／End 聚焦首尾且目标可见、从末尾跳回最近正文并读回标记。CI 将开关开启的三项独立运行，原快捷键路径保留。
-- [ ] 接默认关闭的 UI 开关、原生编辑菜单和两页入口，验证可用性、窗口焦点、菜单监听清理及快捷键互斥。保留输入控件原生编辑。
-- [ ] 分开接 useDesktopHistorySummary 和 useDesktopHistoryJump，逐个检查复杂度。接模态面板、本次可回退的起点、历史中断、跳到阻断前、范围切换、动作与对象标签、跨范围确认、键盘和焦点。实现空、加载、执行中、阻断、显式放弃、结果未知及刷新失败恢复。
-- [ ] 接录音、草稿和队列守卫。核实跳回后缓存、播放、选区、当前稿被撤销创建、旧回调与继续输入。运行 `npx vitest run src/pages/DesktopOperationHistoryPanel.test.tsx src/pages/DesktopTranscriptionWorkspacePage.selection.test.tsx`。
-- [ ] 扩展 `tests/e2e-desktop/session-history.spec.ts`，执行 `npm run test:e2e:desktop-project -- --grep "1d-5"`。覆盖首页与转写、切稿、两向跳转、冲突取消、故障查证及完整关项目重开，核对正文、层、语言、资料和文件哈希。
-- [ ] 实测中英、亮暗、窄窗、键盘顺序、错误恢复、真实 IME 及开关两态，记录运行证据。CI 核完整 desktop-flow 和仍适用的 Chromium 门。
+- [x] 接默认关闭的 UI 开关、原生编辑菜单和两页入口，验证可用性、窗口焦点、菜单监听清理及快捷键互斥。保留输入控件原生编辑。
+- [x] 分开接 useDesktopHistorySummary 和 useDesktopHistoryJump，逐个检查复杂度。接模态面板、本次可回退的起点、历史中断、跳到阻断前、范围切换、动作与对象标签、跨范围确认、键盘和焦点。实现空、加载、执行中、阻断、显式放弃、结果未知及刷新失败恢复。
+- [x] 接录音、草稿和队列守卫。核实跳回后缓存、播放、选区、当前稿被撤销创建、旧回调与继续输入。运行 `npx vitest run src/pages/DesktopOperationHistoryPanel.test.tsx src/pages/DesktopTranscriptionWorkspacePage.selection.test.tsx`。
+- [x] 扩展 `tests/e2e-desktop/session-history.spec.ts`，执行 `npm run test:e2e:desktop-project -- --grep "1d-5"`。覆盖首页与转写、切稿、两向跳转、冲突取消、故障查证及完整关项目重开，核对正文、层、语言、资料和文件哈希。
+- [x] 实测中英、亮暗、窄窗、键盘顺序、错误恢复、真实 IME 及开关两态，记录运行证据。
+- [ ] CI 核完整 desktop-flow 和仍适用的 Chromium 门。
+
+## 本地收尾（2026-12-12，基线 4c697afc5）
+
+- `projectMetadata.test.ts` 新增项目与稿件两种宿主。改字段后再改标题，重复写同值曾令撤销报 `metadata undo is stale`。现在先校验宿主、定义版本、字段类型和引用，再跳过同值写入。核对修订与快照不变、撤销后字段仍在、乙稿仍能重做。独立词条保存、清空不存在的词条关联保留历史，实际关联只中断甲稿。
+- 使用一次性 jsdom 探针把 DesktopConversationPanel 接到真实 SQLite 会话。由界面创建对话、发送合成消息，项目与甲乙稿的历史及乙稿重做不变；随后 analysis.apply 改甲稿，乙稿重做与项目撤销成功。该对话组件仅由测试用的 LegacyProjectReadHarness 装配，生产首页未新增对话入口。另跑 DesktopAnnotationPage 和 DesktopConversationPanel 的正式入口组件测试。
+- textLanguages.test.ts 经写者连续改正文、标记语言及修改语段记录，按稳定步骤标识一次跳回三步、再前进三步，核对两端正文、语言范围及记录，关闭会话重开后再次读回。
+- DesktopOperationHistoryPanel.test.tsx 覆盖点击当前行无写入、已删除无标题稿件显示标识、备注导致空历史时说明中断。历史读取只接受会话与范围，不传转写筛选。读回与播放沿用现有守卫，不在录音或范围切换期间新开面板。
+- macOS 27.0、Electron 44.11.5，一次性本地测试窗口用原生 AppKit 按键事件驱动系统简体拼音。输入框内 ⌘Z 撤回末尾新增的 x，库内正文保持 one。输入 ni 时按 ⌥⌘Z，未弹窗、库内仍为 one；继续输入 hao 并选词后，读回 one你好。⌥⌘Z 打开面板，撤销到 one，重做读回 one你好。Esc 后 ⌘Z／⇧⌘Z 双向读回通过。退出探针恢复原输入源。属于系统输入法和窗口事件验证，未使用物理键盘。
+- 开启 Dashboard 和操作历史后，Electron 定向执行 `1d-5 writer IPC|material source change: .* redo$|1d-1 input history grouping`，四项通过。中英换源重连后分别在撤销和重做后播放，实际音频时间推进，打开面板后 audio.paused 为真。合成音频没有实听结论。1d-1 延迟回包的两次未处理拒绝仍由 [#771](https://github.com/Abe-Junwei/Jieyu/issues/771) 跟踪。
+- 另用独立合成项目重复 101 步回退，提交后强制结束测试主进程。立即重启提示项目占用，确认原进程退出并等待既有 10 秒锁期限后从「打开项目」重开。未手工清锁。读回处理标记、正文、层、语言目录、资料名和录音哈希，两个范围会话历史均为空。此次未改锁策略。
+- 1d-4 依赖证据见首批实施记录，D08／D09 原表状态仍由该片维护。[#621](https://github.com/Abe-Junwei/Jieyu/issues/621) 仅在本地回填对应的 D10、主路线图及旧台账 undo-history-panel，未改远端工单、D11 或其余 E04 项。默认关闭，保留规格。
 
 ## 退出
 
-- [ ] 跑 `npm run typecheck`、上述定向测试、`npm run check:changed`、`npm run check:architecture-guard`、`npm run check:desktop-selectors`、`npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify` 和 `npm run check:agent-evals:smoke`。触及 src/ai 时执行 `npm run check:agent-evals:full`。
-- [ ] 提交附真实运行结果，回填 D10、旧台账 undo-history-panel、#621 与具名路线图条目，保留 D11、其余 E04 及未完项。自用至少一周后评估放量。全部通过后按 ADR-0051 清理规格，证据留权威入口。
+- [x] 跑 `npm run typecheck`、上述定向测试、`npm run check:changed`、`npm run check:architecture-guard`、`npm run check:desktop-selectors`、`npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify` 和 `npm run check:agent-evals:smoke`。触及 src/ai 时执行 `npm run check:agent-evals:full`。
+- [x] 本地回填 D10、旧台账 undo-history-panel、#621 对应范围和主路线图。定向 Vitest 三组分别为 56 文件 557 项、6 文件 109 项、5 文件 66 项；check:changed 20 文件 243 项，存在交集，不相加。pre-commit 含类型检查通过，冒烟评估 8/8；本轮未改 src/ai，完整 26 项见 P3 首轮。
+- [ ] 远端核验后同步工单，自用至少一周后评估放量。全部通过后按 ADR-0051 清理规格，证据留权威入口。

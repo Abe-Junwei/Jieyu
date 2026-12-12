@@ -891,8 +891,8 @@ function writeFieldValue(
     const definition = requireDefinition(db, definitionId);
     if (definition.revision !== expectedRevision)
       throw new Error('custom field revision does not match');
-    storeFieldValue(db, definition, targetType, targetId, value, lexemeId);
-    touchMetadataRevision(db, targetType, targetId);
+    if (storeFieldValue(db, definition, targetType, targetId, value, lexemeId))
+      touchMetadataRevision(db, targetType, targetId);
     afterWrite?.();
     const stored = readStoredFieldValue(db, definitionId, targetType, targetId, lexemeId);
     if (canonicalJson(stored) !== canonicalJson(value))
@@ -1213,7 +1213,7 @@ function storeFieldValue(
   targetId: string,
   value: unknown,
   lexemeId?: string,
-): void {
+): boolean {
   if (definition.targetType !== targetType) throw new Error('custom field target does not match');
   assertCustomFieldValue(
     ruleOf(
@@ -1228,23 +1228,31 @@ function storeFieldValue(
   const stored = JSON.parse(text) as unknown;
   if (targetType === 'language') {
     storeLanguageValue(db, definition.id, targetId, stored);
-    return;
+    return true;
   }
   if (targetType === 'lexeme') {
     storeLexemeBag(db, definition.id, targetId, stored);
-    return;
+    return true;
   }
   if (targetType === 'lexeme-sense') {
     storeSenseBag(db, definition.id, targetId, stored, lexemeId);
-    return;
+    return true;
   }
   if (!isTableHost(targetType)) throw new Error('custom field target is not writable yet');
+  // A no-op must not invalidate the metadata revision held by undo/redo.
+  if (
+    (targetType === 'project' || targetType === 'manuscript') &&
+    canonicalJson(readStoredFieldValue(db, definition.id, targetType, targetId)) ===
+      canonicalJson(stored)
+  )
+    return false;
   db.prepare(
     `INSERT INTO custom_field_values (definition_id, target_type, target_id, value_json, updated_at)
      VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(definition_id, target_type, target_id) DO UPDATE SET
        value_json = excluded.value_json, updated_at = excluded.updated_at`,
   ).run(definition.id, targetType, targetId, text, new Date().toISOString());
+  return true;
 }
 
 function reuseMatch(

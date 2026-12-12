@@ -106,3 +106,25 @@ it('checks the original receipt on an unknown outcome and retries only reads aft
   const { operationId, ...payload } = writes[0] as Record<string, unknown>;
   expect(receipt).toEqual({ kind: 'historyJump', operationId, payload });
 });
+
+it('keeps the current step read-only and explains an interrupted empty scope without a title', async () => {
+  const calls: string[] = [];
+  show(async (_session, method, args) => {
+    calls.push(method);
+    if (method !== 'history.readSummary') throw new Error(method);
+    if ((args as { scopeId: string }).scopeId === project) return book;
+    return {
+      ...book,
+      scopeId: other,
+      scopes: [{ scopeId: other, title: {}, deleted: true }],
+      current: null,
+      rows: [],
+      interruption: { method: 'notes.update', scopes: [other], revision: 3 },
+    };
+  });
+  await press(/Current/);
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: other } });
+  expect(await screen.findByText(/A note changed/)).toHaveTextContent('Manuscript · b (deleted)');
+  expect(screen.queryByText(/No edits to undo/)).toBeNull();
+  expect(calls).toEqual(['history.readSummary', 'history.readSummary']);
+});

@@ -42,12 +42,12 @@ source_of_truth: desktop-operation-history-spec
 | `catalog.updateLanguage`、`orthographies.update`、`bridges.update` | 局部中断。只处理引用变更定义且旧帧已无法安全回放的项目／稿件。 |
 | `lexicon.saveEntry`、`lexicon.removeSense`、`notes.saveLexeme` | 词条域处理。独立词条修改保留项目／稿件栈，实改稿件引用时仅中断引用所属稿。 |
 | `lexicon.linkSense`、`lexicon.replaceTokenLink`、`lexicon.clearTokenLink`、`lexicon.createLinkedEntry` | 局部中断。按关联目标定位稿件，纯词条内关联保留稿件栈。新增词条并绑定须核两端。 |
-| `notes.create`、`notes.update`、`notes.delete` | 记步。按[备注方案](../../plans/desktop-note-history-adaptation-2026-12-11.md)定位真实宿主，修改／删除前读取目标。先落项目或所属稿件局部中断。 |
+| `notes.create`、`notes.update`、`notes.delete` | 按[备注方案](../../plans/desktop-note-history-adaptation-2026-12-11.md)定位真实宿主，修改／删除前读取目标。先落项目或所属稿件局部中断。 |
 | `modelRuns.start`、`modelRuns.finish`、`modelRuns.preview`、`modelRuns.abandon`、`modelRuns.interrupt`、`modelRuns.stopManuscript`、`modelRuns.stopRecording` | 保留。任务及候选变动单独检查生命周期和候选引用。 |
 | `modelRuns.accept` | 局部中断。由 runId 解析实际写入层及稿件，核实采纳写入后生效。 |
 | `customFields.createDefinition`、`customFields.addOption`、`customFields.updateOptionLabel`、`customFields.importDefinition` | 保留。新增或展示变更须验旧值仍合法，导入涉及已有值迁移时按迁移处理。 |
 | `customFields.updateDefinition`、`customFields.migrateDefinition`、`customFields.purgeDefinition` | 局部中断。取变更前后受影响的宿主及历史引用，验证约束与旧值。 |
-| `customFields.setUnitValue`、`customFields.removeUnitValue`、`customFields.setValue`、`customFields.removeValue` | 局部中断。按 unitId 或 targetType／targetId 定位实际宿主，词条等独立宿主保留稿件栈。 |
+| `customFields.setUnitValue`、`customFields.removeUnitValue`、`customFields.setValue`、`customFields.removeValue` | 局部中断。按 unitId 或 targetType／targetId 定位实际宿主，词条等独立宿主保留稿件栈。项目、稿件字段校验后重复写入相同值不递增元数据修订，避免保留的历史失效。 |
 | `sources.create`、`sources.patch`、`bibliography.patch`、`conversations.create`、`conversations.patch`、`messages.append`、`messages.update`、`messages.clear` | 保留。只改变来源、文献、对话或消息自身。重点回归发送消息和清空对话。 |
 | `sources.redeliver`、`bibliography.redeliver`、`conversations.redeliver` | 保留。恢复投递不能再次截断历史。 |
 | `analysis.submit` | 保留。仅存候选，验证后续回放的引用保护。 |
@@ -93,7 +93,7 @@ source_of_truth: desktop-operation-history-spec
 
 - 设计状态：现行
 - 设计依据：[设计正文](../../../../design/jieyu-paper/DESIGN.md) §5 桌面外壳、§6 键盘、§7 转写主工作区、§10.1 稿件生命周期。采用首页与转写共用 ModalPanel，工具栏前段与编辑菜单同入口。
-- 运行证据：基线 f60e61584，入口走查见[任务记录](./tasks.md)。已有项目详情取消、保存、撤销、重做和转写工作区均用合成项目走查。本轮 Electron 已验证双入口、原生菜单回调、跨范围取消与阻断、单稿两向跳回和焦点返回。物理组合键、真实输入法和故障恢复另验。
+- 运行证据：基线 f60e61584，入口走查见[任务记录](./tasks.md)。已有项目详情取消、保存、撤销、重做和转写工作区均用合成项目走查。本轮 Electron 已验证双入口、原生菜单回调、跨范围取消与阻断、单稿两向跳回和焦点返回。macOS 系统拼音、窗口原生组合键与故障恢复的验证边界见任务记录。
 - 变更与授权：2026-12-12 用户确认双入口、普通跳回直接执行、跨范围先确认和备注宿主局部中断。Pixso 294:1 新增入口说明 294:475、普通 294:2、窄窗深色 294:50、跨范围确认 294:100、阻断 294:150／294:200、放弃 294:248、加载／空／中断 294:305／294:327／294:350、执行中／未知／刷新失败 294:373／294:423／294:449。
 - 组件与变量：两页均采用 294:487 回转时钟和 11:29453 图标按钮，复用按钮 11:29133、11:29159、11:29185、11:29211，关闭按钮 11:29453，选择器 11:29554。绑定 4:3 亮暗色集的 --surface、--border、--context、--context-pane-selected、--warn-text，弹窗阴影 11:10／11:16。
 - 清退与引用：独立新页，无同范围现行稿被替代。已登记 design-registry.json，保留原工具栏与菜单其他操作。

@@ -1648,3 +1648,67 @@ it('rolls back a blocked second step in both directions and commits only confirm
     callDesktopSession(reopened.sessionId, 'manuscripts.metadata.get', { id: a }),
   ).toMatchObject({ title: { und: 'Later A' } });
 });
+
+it.each(['project', 'manuscript'] as const)(
+  'keeps %s undo usable after an identical field write and isolates lexeme links',
+  (targetType) => {
+    const f = fixture();
+    const a = f.make('A');
+    const b = f.make('B');
+    const first = manuscriptScope(a.manuscript.id);
+    const second = manuscriptScope(b.manuscript.id);
+    const project = 'project/project';
+    const targetId = targetType === 'project' ? 'project' : a.manuscript.id;
+    const scope = targetType === 'project' ? project : first;
+    const other = targetType === 'project' ? first : project;
+    const definition = createDefinition(f.db, {
+      targetType,
+      name: { und: 'Location' },
+      fieldType: 'text',
+    });
+    const { id: unitId } = f.call<{ id: string }>('units.create', {
+      layerId: a.layer.id,
+      startMs: null,
+      endMs: null,
+      text: 'word',
+    });
+    const [token] = f.call<{ id: string }[]>('analysis.segmentWords', { unitId });
+    const tokenId = token!.id;
+    f.update(f.read('manuscript', a.manuscript.id), 'Changed A', 'edit-a');
+    f.update(f.read('manuscript', b.manuscript.id), 'Changed B', 'edit-b');
+    f.call('history.undo', f.request(second, 'undo', 'undo-b'));
+    f.update(f.read('project', 'project'), 'New', 'edit-p');
+    const histories = () => [first, second, project].map(f.state);
+    const before = histories();
+    f.call('lexicon.saveEntry', {
+      id: 'lex',
+      entry: { headword: 'word', senses: [{ id: 'sense', definitions: [{ text: 'word' }] }] },
+    });
+    f.call('lexicon.clearTokenLink', { tokenId });
+    expect(histories()).toEqual(before);
+    f.call('lexicon.replaceTokenLink', { tokenId, lexemeId: 'lex', senseId: 'sense' });
+    expect(f.state(first).undo).toEqual([]);
+    expect(histories().slice(1)).toEqual(before.slice(1));
+    f.update(f.read('manuscript', a.manuscript.id), 'Again', 'again-a');
+    const afterLink = f.state(other);
+    const field = {
+      targetType,
+      targetId,
+      definitionId: definition.id,
+      expectedRevision: definition.revision,
+      value: 'Site',
+    };
+    f.call('customFields.setValue', field);
+    expect(f.state(scope).undo).toEqual([]);
+    expect(f.state(other)).toEqual(afterLink);
+    const saved = f.update(f.read(targetType, targetId), 'After field', 'after-field');
+    const afterField = histories();
+    f.call('customFields.setValue', field);
+    expect(histories()).toEqual(afterField);
+    expect(f.read(targetType, targetId)).toEqual(saved);
+    f.call('history.undo', f.request(scope, 'undo', 'undo-field'));
+    expect(f.read(targetType, targetId).fieldValues[definition.id]).toBe('Site');
+    f.call('history.redo', f.request(second, 'redo', 'redo-b'));
+    expect(f.read('manuscript', b.manuscript.id).title.und).toBe('Changed B');
+  },
+);

@@ -359,7 +359,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             );
             await expect(panel().getByRole('combobox')).toBeEnabled({ timeout: 6000 });
             await page.keyboard.press('Escape');
+            const audio = page.locator('audio');
+            const position = () => audio.evaluate((el) => (el as HTMLAudioElement).currentTime);
             await expect(page.locator('.desktop-tx-play')).toBeEnabled({ timeout: 6000 });
+            const start = await position();
+            await page.locator('.desktop-tx-play').click();
+            await expect.poll(position).toBeGreaterThan(start);
+            await page.getByRole('button', { name: /^(Operation history|操作历史)/ }).click();
+            await expect(panel()).toBeVisible();
+            await expect.poll(() => audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(true);
+            await page.keyboard.press('Escape');
             expect(waveformErrors).toEqual([]);
           } else
             await page.keyboard.press(
