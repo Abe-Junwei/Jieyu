@@ -126,6 +126,24 @@ it('maps a long segment with many independent ranges without losing endpoints', 
   expect(next).toEqual(ranges);
 });
 
+it.each(['', ' '])(
+  'keeps an implicit join implicit despite a nearby mark (separator=%j)',
+  (separator) => {
+    const mark = confirmed(0, 1);
+    expect(
+      combineTextLanguages(
+        [
+          { body: 'ba', original: 'ba', ranges: [mark] },
+          { body: '\u0301', original: '\u0301', ranges: [] },
+        ],
+        separator,
+        'ba' + separator + '\u0301',
+        'a',
+      ),
+    ).toEqual([mark]);
+  },
+);
+
 it('rechecks regional-indicator boundaries shifted beyond the merge seam', () => {
   const left = '🇦',
     right = '🇧🇨🇩';

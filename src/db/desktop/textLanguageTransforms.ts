@@ -74,17 +74,18 @@ export function combineTextLanguages(
           reason: null,
           evidence: [],
         });
+      // Only a separator with its own range adds endpoints beyond those of the pieces.
+      if (last.state !== 'implicit' || first.state !== 'implicit') {
+        seams.add(start);
+        seams.add(end);
+      }
     }
     const offset = body.length + (body !== '' ? separator.length : 0);
-    if (body.length > 0) {
-      seams.add(body.length);
-      seams.add(offset);
-    }
     pieces.push({ offset, body: part.body, ranges: mapped });
     ranges.push(...mapped.map((r) => ({ ...r, start: r.start + offset, end: r.end + offset })));
     body += (body !== '' ? separator : '') + part.body;
   }
-  if (seams.size > 0) {
+  if (pieces.length > 1 && ranges.length > 0) {
     const bounds = graphemeBoundaries(body);
     // Joining regional indicators can move a boundary beyond the seam itself.
     // Preserve historical endpoints that were already inside a grapheme before joining.

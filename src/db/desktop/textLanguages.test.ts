@@ -789,9 +789,9 @@ it('refuses a stale displayed body before preparing an editor and preserves comm
   expect(state.basis.baseBody).toBe('B');
 });
 
-it('reopens a grapheme formed across a merge as pending with evidence from both units', () => {
+it.each([false, true])('reopens a merged grapheme (marked=%s)', (marked) => {
   const s = setup('a');
-  s.mark(0, 1);
+  if (marked) s.mark(0, 1);
   const right = call(s.sessionId, 'units.create', {
     layerId: s.layerId,
     startMs: 1000,
@@ -813,6 +813,10 @@ it('reopens a grapheme formed across a merge as pending with evidence from both 
     textLayerId: s.layerId,
   }) as TextLanguageState;
   expect(state.basis.baseBody).toBe('a\u0301');
+  if (!marked) {
+    expect(state.ranges).toEqual([]);
+    return;
+  }
   expect(state.ranges).toMatchObject([{ start: 0, end: 2, state: 'pending', reason: 'grapheme' }]);
   expect(state.ranges[0]!.evidence.map((e) => e.sourceBody).sort()).toEqual(['a', '\u0301']);
 });
