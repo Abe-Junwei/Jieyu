@@ -40,6 +40,7 @@ describe('transcription data caliber consistency', () => {
     });
 
     const context = buildTranscriptionAiPromptContext({
+      activeTextId: 'text-1',
       selectionSnapshot: {
         timelineUnit: null,
         selectedUnitKind: null,
@@ -69,6 +70,8 @@ describe('transcription data caliber consistency', () => {
       { current: 0 },
     );
 
+    expect(toolResult.ok).toBe(true);
+    expect(context.shortTerm?.workspaceTextId).toBe('text-1');
     expect(unitIndex.totalCount).toBe(context.shortTerm?.projectUnitCount);
     expect(unitIndex.currentMediaCount).toBe(context.shortTerm?.currentMediaUnitCount);
     expect(context.longTerm?.projectStats?.unitCount).toBe(unitIndex.totalCount);
