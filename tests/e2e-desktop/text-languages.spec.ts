@@ -1,3 +1,4 @@
+import type { UnitRecord } from '../../src/db/desktop/unitRecords';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -45,6 +46,7 @@ async function interruptLanguageSave(app: ElectronApplication, committed: boolea
     });
   }, committed);
 }
+const openProject = /^(Open folder|打开文件夹|Open project…|打开项目…)$/;
 const enabled = ['true', '1'].includes(process.env.VITE_DESKTOP_TEXT_LANGUAGES_ENABLED ?? '');
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`text languages ${locale}`, async () => {
@@ -59,7 +61,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await rememberChosenSession(app);
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 950, height: 680 });
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.getByRole('button', { name: openProject }).click();
       const sessionId = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, sessionId);
       const units = await desktopCall<{ id: string; text: string }[]>(
@@ -270,7 +272,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const reopened = await app.firstWindow();
-      await reopened.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await reopened.getByRole('button', { name: openProject }).click();
       expect(
         await desktopCall(reopened, await chosenSessionId(app), 'units.language.get', {
           unitId: unit.id,
@@ -294,7 +296,7 @@ test('text languages edit preparation retries from both views and preserves the 
     await stubFolderDialog(app, project);
     await rememberChosenSession(app);
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: 'Open folder' }).click();
+    await page.getByRole('button', { name: openProject }).click();
     const session = await chosenSessionId(app);
     const { layerId } = await clipLayer(page, session);
     const units = await desktopCall<{ id: string; text: string }[]>(page, session, 'units.list', {
@@ -358,7 +360,7 @@ test('text languages edit preparation retries from both views and preserves the 
     await stubFolderDialog(app, project);
     await rememberChosenSession(app);
     const reopened = await app.firstWindow();
-    await reopened.getByRole('button', { name: 'Open folder' }).click();
+    await reopened.getByRole('button', { name: openProject }).click();
     const state = await desktopCall<TextLanguageState>(
       reopened,
       await chosenSessionId(app),
@@ -366,6 +368,98 @@ test('text languages edit preparation retries from both views and preserves the 
       { unitId: unit.id, textLayerId: layerId },
     );
     expect(state.basis.baseBody).toBe('new body');
+  } finally {
+    await app.close();
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test('text languages keep IPA, form backgrounds and pending marks in all three views', async () => {
+  const project = mkdtempSync(join(tmpdir(), 'jieyu-ipa-'));
+  cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, project, { recursive: true });
+  rmSync(join(project, '.jieyu.lock'), { force: true, recursive: true });
+  const app = await launch('ipa');
+  try {
+    await stubFolderDialog(app, project);
+    await rememberChosenSession(app);
+    const page = await app.firstWindow();
+    await page.setViewportSize({ width: 950, height: 680 });
+    await page.getByRole('button', { name: openProject }).click();
+    const session = await chosenSessionId(app);
+    const { layerId } = await clipLayer(page, session);
+    const call = <T>(method: string, args: unknown) => desktopCall<T>(page, session, method, args);
+    type Unit = { id: string; text: string };
+    const timed = (await call<Unit[]>('units.list', { layerId })).find((u) => u.text === 'two')!;
+    const prefix = 't͡ʃãː ';
+    const text = (prefix + 'ŋ̊ɑ́ ɲɛ̃ ɬu̥ ɡʷiː tə̆ n̩ ə˞ ').repeat(4).trim();
+    // Keep the combining ring so the replacement ends inside a grapheme and requires review.
+    const edited = text.replace('ŋ', 'ɑ̃ɬu̥');
+    const [untimed] = await call<Unit[]>('units.createUntimed', { layerId, texts: [text] });
+    await call('units.updateText', { unitId: timed.id, textLayerId: layerId, text });
+    for (const unit of [timed, untimed!]) {
+      const target = { unitId: unit.id, textLayerId: layerId };
+      const { basis, defaultId } = await call<TextLanguageState>('units.language.get', target);
+      await call('units.language.mark', {
+        ...target,
+        basis,
+        start: 0,
+        end: text.length,
+        languageId: defaultId,
+        operationId: crypto.randomUUID(),
+      });
+      await call('units.updateText', { ...target, text: edited });
+      const baseline = await call<UnitRecord>('units.record.get', {
+        ...target,
+        includeForms: true,
+      });
+      if (!baseline.forms?.textId) throw new Error('Missing IPA text');
+      await call('units.record.update', {
+        ...target,
+        baseline,
+        operationId: crypto.randomUUID(),
+        patch: {},
+        formEdit: {
+          type: 'save',
+          id: crypto.randomUUID(),
+          textId: baseline.forms.textId,
+          revision: baseline.forms.revision,
+          start: 0,
+          end: prefix.trim().length,
+          side: 'target',
+          counterpart: 'te',
+        },
+      });
+    }
+    async function check(container: Locator) {
+      const overlap = container.locator(
+        'mark[data-form-side="target"] [data-language-state="confirmed"]',
+      );
+      await expect(overlap).toHaveText(prefix.trim());
+      await expect(overlap).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(container.locator('mark[data-form-side="target"]')).not.toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)',
+      );
+      await expect(overlap).toHaveCSS('text-decoration-style', 'solid');
+      await expect(container.locator('[data-language-state="pending"]')).toHaveCSS(
+        'text-decoration-style',
+        'dashed',
+      );
+    }
+    await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    await check(page.locator(`.timeline-annotation[data-unit-id="${timed.id}"]`).first());
+    await check(page.locator('.desktop-tx-alignment-row'));
+    await page.getByRole('button', { name: 'Parallel view' }).click();
+    const view = page.locator('.desktop-paired-reading');
+    await view.locator('.desktop-paired-reading__source-header summary').click();
+    await view.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
+    const cells = view.locator('.desktop-paired-reading__cell').filter({ hasText: edited });
+    await expect(cells).toHaveCount(2);
+    for (const cell of await cells.all()) {
+      await check(cell);
+      const mark = cell.locator('[data-language-state="confirmed"]').last();
+      expect(await mark.evaluate((node) => node.getClientRects().length)).toBeGreaterThan(1);
+    }
   } finally {
     await app.close();
     rmSync(project, { recursive: true, force: true });

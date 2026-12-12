@@ -512,11 +512,47 @@ it('purges confirmed and pending language ownership atomically, preserving anoth
   expect(db.prepare('SELECT * FROM unit_text_language_evidence').all()).toEqual([]);
 });
 
+function bindOrthography(
+  s: ReturnType<typeof setup>,
+  original: import('./layerMetadata').LayerMetadataView,
+) {
+  const ortho = call(s.sessionId, 'orthographies.create', {
+    languageId: 'second-language',
+    name: { und: 'Field notation' },
+    scriptTag: 'Latn',
+    sourceType: 'user-custom',
+  }) as { id: string };
+  const members = original.members.map((m) =>
+    m.languageId === 'second-language' ? { ...m, orthographyId: ortho.id } : m,
+  );
+  call(s.sessionId, 'layers.metadata.update', {
+    id: s.layerId,
+    baseline: original.baseline,
+    operationId: 'member-orthography',
+    patch: { languages: members },
+  });
+  return { members, ortho };
+}
+
 it('round trips actual full, selected and backup packages with pending evidence and rejects corrupted payloads', () => {
   const s = setup();
   s.mark(0, 2);
   call(s.sessionId, 'units.updateText', { unitId: s.unitId, textLayerId: s.layerId, text: 'aXcd' });
+  const layer = call(s.sessionId, 'layers.metadata.get', {
+    id: s.layerId,
+  }) as import('./layerMetadata').LayerMetadataView;
+  const { members } = bindOrthography(s, layer);
   const expected = s.state();
+  expect(expected.ranges.map((r) => r.state)).toEqual(['confirmed', 'pending']);
+  const checkRestored = (sessionId: string) => {
+    expect(call(sessionId, 'layers.metadata.get', { id: s.layerId })).toMatchObject({
+      metadata: { languageId: layer.metadata.languageId },
+      members,
+    });
+    expect(
+      call(sessionId, 'units.language.get', { unitId: s.unitId, textLayerId: s.layerId }),
+    ).toEqual(expected);
+  };
   const original = Object.fromEntries(
     projectTableNames(s.db).map((name) => [
       name,
@@ -547,23 +583,24 @@ it('round trips actual full, selected and backup packages with pending evidence 
   for (const [kind, bytes] of [
     ['jyt', exportDesktopJyt(s.db)],
     ['jyt', exportDesktopManuscriptJyt(s.db, [s.manuscriptId])],
+    ['jym', exportDesktopJym(s.db, s.dir)],
     ['jym', exportDesktopJym(s.db, s.dir, 'backup')],
   ] as const) {
     const dir = mkdtempSync(join(tmpdir(), 'jieyu-language-package-'));
     roots.push(dir);
     (kind === 'jyt' ? importDesktopJyt : importDesktopJym)(dir, bytes);
     const opened = openDesktopSession(dir, [dir]);
-    const actual = call(opened.sessionId, 'units.language.get', {
-      unitId: s.unitId,
-      textLayerId: s.layerId,
-    });
-    expect(actual).toEqual(expected);
+    checkRestored(opened.sessionId);
     closeDesktopSession(opened.sessionId);
   }
   const source = openDesktopSession(s.dir, [s.dir]);
-  expect(
-    call(source.sessionId, 'units.language.get', { unitId: s.unitId, textLayerId: s.layerId }),
-  ).toEqual(expected);
+  checkRestored(source.sessionId);
+  call(source.sessionId, 'manuscripts.delete', { id: s.manuscriptId });
+  closeDesktopSession(source.sessionId);
+  const trash = openDesktopSession(s.dir, [s.dir]);
+  call(trash.sessionId, 'manuscripts.restore', { id: s.manuscriptId });
+  closeDesktopSession(trash.sessionId);
+  checkRestored(openDesktopSession(s.dir, [s.dir]).sessionId);
 });
 
 it('persists per-member orthographies independently and rejects a binding from the wrong language', () => {
@@ -572,22 +609,7 @@ it('persists per-member orthographies independently and rejects a binding from t
     call(s.sessionId, 'layers.metadata.get', {
       id: s.layerId,
     }) as import('./layerMetadata').LayerMetadataView;
-  const original = read();
-  const ortho = call(s.sessionId, 'orthographies.create', {
-    languageId: 'second-language',
-    name: { und: 'Field notation' },
-    scriptTag: 'Latn',
-    sourceType: 'user-custom',
-  }) as { id: string };
-  const members = original.members.map((m) =>
-    m.languageId === 'second-language' ? { ...m, orthographyId: ortho.id } : m,
-  );
-  call(s.sessionId, 'layers.metadata.update', {
-    id: s.layerId,
-    baseline: read().baseline,
-    operationId: 'member-orthography',
-    patch: { languages: members },
-  });
+  const { members, ortho } = bindOrthography(s, read());
   expect(read().members).toEqual(members);
   expect(() =>
     call(s.sessionId, 'layers.metadata.update', {
