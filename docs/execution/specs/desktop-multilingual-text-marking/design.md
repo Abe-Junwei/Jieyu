@@ -20,24 +20,25 @@ source_of_truth: desktop-multilingual-text-marking-spec
 
 ## 2. 技术合同
 
-- 共用 form_revision：正文／形式／语言事实改变后推进；语言独立修改显式分配，正文触发器已推进时不重复分配。附着字段无关修改、空操作、回执重复不推进。
+- 共用form_revision；语言独立写显式推进，正文触发器已推进不重复分配。语言-only使旧形式对照基准过期是有意取舍，反向同理；保未提交文字，重读确认后再提交，不盲重试。附着字段无关修改／空操作／回执重复不推进。
 - 物化后的存活文本槽位保留 ID；清空、最后附着对象撤除和首次写入撤销不删行。结构恢复沿原 ID 但领新修订；后改及旧草稿拒绝。
-- 选区提交带 textId、formRevision、baseBody、槽位和层语言摘要；空槽位另带项目计数器。可选 replacement 必须重建同一个最终正文。草稿不自动换基准。
+- 首次编辑空槽位显式调用候选units.prepareTextEdit，物化／复用稳定空载体后才接受草稿，不用全项目计数器作空基准；别处自动保存不误拒。普通读／只读不物化，结构恢复同ID取新修订。
+- 草稿持久化新增base_text_id／base_form_revision／base_layer_language_basis／base_role／basis_needs_review；原基准随put/read/carry/finish、IPC和重开完整保留，不从当前正文补造。选区提交带同一完整基准；replacement须重建同一最终正文，A→B→A也拒旧。
 - confirmed／pending 当前区间统一互斥；旧依据记录当时语种、显隐、旧片段和来源身份，不参与当前语言投影；依据引用也阻断语言移除。
 - 开库／导入验稳定 UTF-16 结构，新写端点验当次字素；复用旧端点不能当作外来坐标绕校验。正文不作规范化。
-- 关系表候选为 `unit_text_language_ranges` 和 `unit_text_language_evidence`，加文本身份／层唯一索引；收紧共享修订安全整数。候选 48 不预占；批准时从实际主线重新协调。
-- 全包恢复暂存插入后恢复包内版本再验完整性；导入现有项目只分配目标新版本。JYT/JYM 单稿过滤及语言／正字法闭包同片完成。
+- 两张候选关系表沿文本→范围→依据两级所有权CASCADE，语言成员不级联；加文本身份／层唯一索引及安全修订、草稿5列。候选48仍不预占；修订摘要见技术合同。
+- 完整包恢复逐行及项目原版本，原因是保草稿原基准／失配状态；项目计数器可高于max，但不得低于任一行。导入既有项目只领目标新版本，草稿保旧基准并强制review标记，防数字偶合。JYT/JYM闭包同片完成。
 - flags 只控制新写入口。关闭时保留读回、已有待复核提醒／修复及全部格式／领域保护；只读会话不开放任何写入口。
 
 ## 3. 落位与实施顺序
 
 | 顺序／类别 | 具体文件及职责 | 验证 |
 | --- | --- | --- |
-| A 格式 actions | `src/db/desktop/schema.ts`、`formatFreeze.record.json`、`projectIntegrity.ts`、`projectExchangePayload.ts`；批准新格式、稳定边界、完整导入修订恢复 | 原生 schema／坏载荷／溢出与失败保源 |
-| B 身份 actions | 新 `src/db/desktop/unitTextIdentity.ts`；接 `units.ts`、`unitNotes.ts`、`unitCertainty.ts`、`recordingClips.ts`、`unitRecords.ts`、`analysisRestore.ts` | 四附着入口、清空→撤销→重做、旧基准、同 ID 恢复、重开 |
+| A 格式 actions | `src/db/desktop/schema.ts`、`formatFreeze.record.json`、`projectIntegrity.ts`、`projectExchangePayload.ts`；含草稿5列、所有权级联、包内逐行及项目修订恢复 | 原生schema／坏载荷／多行版本／计数器高于max／溢出与失败保源 |
+| B 身份 actions | 新 `src/db/desktop/unitTextIdentity.ts`；接`units.ts`准备入口及`textSave.ts`完整草稿基准；`unitNotes.ts`、`unitCertainty.ts`、`recordingClips.ts`、`unitRecords.ts`、`analysisRestore.ts`、`unitFormEdits.ts` | 四附着入口、草稿落盘ABA／重开、别处自动保存不误拒、同ID恢复、形式基准交叉失效 |
 | C 语言 derived/actions | 新 `src/db/desktop/textLanguageRanges.ts`（纯映射／校验）、`textLanguageWrite.ts`（基准／事务／历史）、`textLanguageRead.ts`（投影／引用）；接 `layerLanguages.ts`、`layerMetadata.ts`、`unitTextLayers.ts` | 可信替换、重复词、IME、边界、复核分块、原译隔离 |
-| D 结构 actions | `unitSplit.ts`、`unitSplitTextPlan.ts`、`unitMergeTexts.ts`、`unitMergeFingerprint.ts`、`unitSpan.ts`、`layerStructure.ts`、`layerHistory.ts`、`sessionEdit.ts` | 真实拆合、迁移成员、连续历史、取消零写、后改拒绝 |
-| E 完整链 actions | `unitTextClear.ts`、`unitUntimedCreate.ts`、`modelRuns.ts`、`recordingTarget.ts`、`foreignImport.ts`、`projectExchange.ts`、`dailyBackup.ts`、IPC `operationContract`／`desktopCall`／client | 首建沿默认、覆盖统一映射、包完整与单稿闭包、恢复版本及字节保护 |
+| D 结构 actions | `unitSplit.ts`、`unitSplitTextPlan.ts`、`unitMergeTexts.ts`、`unitMergeFingerprint.ts`、`unitSpan.ts`、`layerStructure.ts`、`layerHosts.ts`、`layerHistory.ts`、`sessionEdit.ts`；宿主预览、stranded及layerMetadata.used的关联文本共用载荷谓词，解除关系清空槽并记历史 | 空行不阻断、真实载荷／草稿阻断；先恢复宿主再恢复空身份／新修订；迁移遇纯空目标槽不误拒；唯一性／备份数量语义不改 |
+| E 完整链 actions | `manuscriptPurge.ts`（验所有权级联）、`unitTextClear.ts`、`unitUntimedCreate.ts`、`modelRuns.ts`、`recordingTarget.ts`、`foreignImport.ts`、`projectExchange.ts`、`dailyBackup.ts`、IPC `operationContract`／`desktopCall`／client | 永久删稿含confirmed/pending/依据，COMMIT及故障回滚、保他稿；完整／单稿包／草稿及原版本读回 |
 | F 桌面 state/routing | 新 `src/pages/useDesktopTextLanguageController.ts`（<250行／<10 hooks）及 `DesktopTextLanguageDialog.tsx`（纯渲染）；接 `DesktopLayerMetadataDialog.tsx`、`useDesktopLayerMetadata.tsx`、正文／对读选区、`useDesktopWorkspaceTextDraft.ts` | 当前会话／选区失效、焦点返回、草稿守卫、保存失败和未知回执 |
 | G 派生 effect | `projectRead.ts`、`corpusQuery.ts` 与实际桌面出口；`src/ai/config/featureFlags.ts` 新 `desktopTextLanguagesEnabled=false`；`src/i18n/dictKeys.ts` 与双语字典、使用说明 | 语种资格投影、普通正文可用、既有查询不误禁、两态及文案 |
 
@@ -45,7 +46,7 @@ source_of_truth: desktop-multilingual-text-marking-spec
 
 ## UI 精稿对照
 
-Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，[本片画板页](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=263:1)，页名「1d-4 · 运行态对齐修订 · 待确认」。**首版额外语言标签页、宽分栏及自由浮层方案已撤回**。本版先取当前 Electron 层属性、正文右键、形式对照、红／绿标记和复核的实跑截图，再依当前组件／CSS修订15张静态稿；静态稿及临时CSS预览都不代表功能实现。
+Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，[本片画板页](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=263:1)，页名「1d-4 · 运行态对齐修订 · 待确认」。**首版额外语言标签页、宽分栏及自由浮层方案已撤回**。本版先取当前Electron实跑外观，再依当前组件／CSS修订18张静态稿（本次审查补拆分／只读／flag关闭）；静态稿及临时CSS预览都不代表功能实现。
 
 | 画板 | 节点 | 行为／既有对照 |
 | --- | --- | --- |
@@ -64,6 +65,9 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，[本片画板页](https://pixso.cn/app/d
 | 编辑态·保留输入框／悬停合并详情 | `263:1212` | 编辑沿现有输入框，不造镜像选区；重叠处tooltip合并形式与语言信息，原形式点击行为保留 |
 | 标记语言·已知保存失败·标准壳 | `263:336` | 保留当前选择，确定失败才可重试；状态正文自然撑高 |
 | 标记语言·后改拒绝·标准壳 | `263:365` | 拒旧坐标，回正文重新选择，不能盲重试 |
+| 拆分预览·跨语言范围按文字切点保留 | `264:63881` | 复用当前正式正文／拆分位置；只读结果显示跨切点同语范围分两侧，不按时间比例；取消零写、后改重预览 |
+| 只读详情·只展示范围／语言／正字法 | `264:63949` | 只有关闭，无修改／清除／修复控件；服务端同样拒写，pending仍可查看 |
+| 新功能开关关闭·保已有范围与复核 | `264:64012` | 隐藏新标记入口，已有细线及语言复核入口保留；可写会话修已有pending，只读会话仍只看 |
 
 运行态依据：`DesktopLayerMetadataDialog.tsx`、`ModalPanel.tsx`／`dialog-shell.css`、`desktop-transcription-workspace.css`、`TimelineSegmentForms.tsx`、`.desktop-tx-context-menu`。层属性宽560／窄窗减32，单列；当前标签墨色底线，标题16px、正文14/22、控件32px、正文padding20和gap16、页脚padding12/16/14。自定义正文槽采用纵向AUTO，header/body/footer同一壳内，只有长表单的85vh视口固定且滚动。Modal发丝边／shadow-modal／scrim，菜单popover-border／shadow-popover，遵守DESIGN.md「浮层与贴边抽屉」及两层边框规则。沿当前控件和语义token，不修改全局设计系统来迁就本稿。
 
