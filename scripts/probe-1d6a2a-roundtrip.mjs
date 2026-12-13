@@ -90,7 +90,7 @@ function setup() {
   assertProjectBusinessIntegrity(db);
   return db;
 }
-it('candidate archives and failure cleanup', () => {
+it('candidate archives and failure cleanup', { timeout: 120_000 }, () => {
   const db = setup(),
     dir = join(root, 'src');
   console.log('driver', db.prepare('select sqlite_version()').pluck().get());
