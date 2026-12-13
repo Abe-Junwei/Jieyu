@@ -3016,8 +3016,8 @@ export const desktopOperations = {
     knownKeys(input, ['id', 'patch']);
     return { id: requiredString(input.id, 'id'), patch: checkLayerMetadataPatch(input.patch) };
   }),
-  'layers.metadata.update': spec<'keep', LayerMetadataUpdate, LayerMetadataView>(
-    'keep',
+  'layers.metadata.update': spec<'undoable', LayerMetadataUpdate, LayerMetadataView>(
+    'undoable',
     (input) => {
       knownKeys(input, ['id', 'operationId', 'baseline', 'patch']);
       return {
@@ -3028,8 +3028,8 @@ export const desktopOperations = {
       };
     },
   ),
-  'layers.create': spec<'keep', LayerCreate & { operationId?: string }, Layer>(
-    'keep',
+  'layers.create': spec<'undoable', LayerCreate & { operationId?: string }, Layer>(
+    'undoable',
     checkLayerCreate,
   ),
   'layers.list': spec<'read', { manuscriptId: string }, Layer[]>('read', (input) => ({
@@ -3040,33 +3040,33 @@ export const desktopOperations = {
     return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
   }),
   'layers.previewHosts': spec<'read', LayerHostsSet, LayerHostsPreview>('read', checkLayerHostsSet),
-  'layers.setHosts': spec<'keep', LayerHostsSet & { operationId?: string }, LayerLink[]>(
-    'keep',
+  'layers.setHosts': spec<'undoable', LayerHostsSet & { operationId?: string }, LayerLink[]>(
+    'undoable',
     layerEdit(checkLayerHostsSet),
   ),
   'layers.clearHosts': spec<
-    'keep',
+    'undoable',
     LayerHostsClear & { operationId?: string },
     { layerId: string }
-  >('keep', layerEdit(checkLayerHostsClear)),
-  'layers.place': spec<'keep', LayerPlace & { operationId?: string }, { layerId: string }>(
-    'keep',
+  >('undoable', layerEdit(checkLayerHostsClear)),
+  'layers.place': spec<'undoable', LayerPlace & { operationId?: string }, { layerId: string }>(
+    'undoable',
     layerEdit(checkLayerPlace),
   ),
-  'layers.rename': spec<'keep', LayerRename & { operationId?: string }, Layer>(
-    'keep',
+  'layers.rename': spec<'undoable', LayerRename & { operationId?: string }, Layer>(
+    'undoable',
     layerEdit(checkLayerRename),
   ),
-  'layers.setHeight': spec<'keep', LayerHeight & { operationId?: string }, Layer>(
-    'keep',
+  'layers.setHeight': spec<'undoable', LayerHeight & { operationId?: string }, Layer>(
+    'undoable',
     layerEdit(checkLayerHeight),
   ),
-  'layers.setStyle': spec<'keep', LayerStyle & { operationId?: string }, Layer>(
-    'keep',
+  'layers.setStyle': spec<'undoable', LayerStyle & { operationId?: string }, Layer>(
+    'undoable',
     layerEdit(checkLayerStyle),
   ),
-  'layers.move': spec<'keep', LayerMove & { operationId?: string }, Layer>(
-    'keep',
+  'layers.move': spec<'undoable', LayerMove & { operationId?: string }, Layer>(
+    'undoable',
     layerEdit(checkLayerMove),
   ),
   'layers.delete': spec<'keep', LayerDelete & { operationId?: string }, { id: string }>(

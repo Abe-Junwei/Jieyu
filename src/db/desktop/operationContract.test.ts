@@ -92,7 +92,7 @@ describe('desktop operation contract', () => {
       desktopOperations['media.finishCleanup'].check({ id: 'm', operationId: 'op', extra: 1 }),
     ).toThrow('desktop call field extra is not supported');
     expect(desktopOperations['project.get'].undo).toBe('read');
-    expect(desktopOperations['layers.create'].undo).toBe('keep');
+    expect(desktopOperations['layers.create'].undo).toBe('undoable');
     expect(desktopOperations['units.updateText'].undo).toBe('replace-on-success');
     expect(desktopOperations['media.finishCleanup'].undo).toBe('preserve');
   });

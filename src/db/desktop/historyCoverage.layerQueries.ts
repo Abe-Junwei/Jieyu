@@ -4,13 +4,14 @@ import { readEffect } from './historyCoverage.queries';
 import type { VerifyCoverageEffect } from './historyCoverage.cases';
 
 const languageId = 'synthetic-fixture-language';
-function layers() {
+export function layers() {
   const f = fixture(),
     manuscriptId = f.a.scope.slice(11),
     id = f.a.unit.layerId;
   const translation = f.call<{ id: string }>('layers.create', {
     manuscriptId,
     key: 'tl',
+    sortOrder: 1,
     name: { und: 'Translation' },
     tierType: 'symbolic-association',
     contentType: 'translation',

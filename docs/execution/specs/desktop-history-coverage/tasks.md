@@ -137,3 +137,4 @@ source_of_truth: desktop-history-coverage-spec
 ## C 层与语段（2026-12-13，进行中）
 
 - [x] 层查询 8 项。核默认语言、首选宿主、依赖替换预览、有内容时阻止改变载体、跨稿隔离、层序、软删除和人物泳道锁。20 文件 466 项（含 sessionHistory.fuzz）、typecheck、ESLint 与历史门禁通过。80 场景，179 项待迁。前一批 B 的 check:changed 300 项、架构、文档、工作流、smoke 8/8 通过。
+- [x] 层元数据、新建、替换宿主、解除旧宿主、放置、改名、调高、字体、移动 9 项转 undoable。显式指定测试层序，核独立步骤、同号重试、原稿撤销重做、其他稿历史、重开。20 文件 475 项、typecheck、ESLint 与历史门禁通过。89 场景，170 项待迁。

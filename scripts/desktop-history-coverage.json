@@ -95,9 +95,9 @@
     "history.redo": ["history.redo|redo|desktop:call"],
     "history.state": ["history.state|shared|desktop:call"],
     "history.undo": ["history.undo|undo|desktop:call"],
-    "layers.clearHosts": "pending",
+    "layers.clearHosts": ["layers.clearHosts|legacy|desktop:call"],
     "layers.clearLaneLocks": "pending",
-    "layers.create": "pending",
+    "layers.create": ["layers.create|root|desktop:call"],
     "layers.delete": "pending",
     "layers.list": ["layers.list|order|desktop:call"],
     "layers.listDeleted": ["layers.listDeleted|soft|desktop:call"],
@@ -106,16 +106,16 @@
     "layers.listLinks": ["layers.listLinks|preferred|desktop:call"],
     "layers.metadata.get": ["layers.metadata.get|hosts|desktop:call"],
     "layers.metadata.preview": ["layers.metadata.preview|blocked|desktop:call"],
-    "layers.metadata.update": "pending",
-    "layers.move": "pending",
-    "layers.place": "pending",
+    "layers.metadata.update": ["layers.metadata.update|participantLabel|desktop:call"],
+    "layers.move": ["layers.move|up|desktop:call"],
+    "layers.place": ["layers.place|first|desktop:call"],
     "layers.previewHosts": ["layers.previewHosts|replace|desktop:call"],
-    "layers.rename": "pending",
+    "layers.rename": ["layers.rename|title|desktop:call"],
     "layers.replaceLaneLocks": "pending",
     "layers.restore": "pending",
-    "layers.setHeight": "pending",
-    "layers.setHosts": "pending",
-    "layers.setStyle": "pending",
+    "layers.setHeight": ["layers.setHeight|taller|desktop:call"],
+    "layers.setHosts": ["layers.setHosts|replace|desktop:call"],
+    "layers.setStyle": ["layers.setStyle|font|desktop:call"],
     "lexicon.clearTokenLink": "pending",
     "lexicon.createLinkedEntry": "pending",
     "lexicon.getEntry": "pending",
@@ -265,6 +265,87 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "layers.metadata.update|participantLabel|desktop:call": {
+      "method": "layers.metadata.update",
+      "branch": "participantLabel",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.metadata.update.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.create|root|desktop:call": {
+      "method": "layers.create",
+      "branch": "root",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.create.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.setHosts|replace|desktop:call": {
+      "method": "layers.setHosts",
+      "branch": "replace",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.setHosts.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.clearHosts|legacy|desktop:call": {
+      "method": "layers.clearHosts",
+      "branch": "legacy",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.clearHosts.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.place|first|desktop:call": {
+      "method": "layers.place",
+      "branch": "first",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.place.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.rename|title|desktop:call": {
+      "method": "layers.rename",
+      "branch": "title",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.rename.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.setHeight|taller|desktop:call": {
+      "method": "layers.setHeight",
+      "branch": "taller",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.setHeight.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.setStyle|font|desktop:call": {
+      "method": "layers.setStyle",
+      "branch": "font",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.setStyle.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.move|up|desktop:call": {
+      "method": "layers.move",
+      "branch": "up",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.move.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
     "layers.listLanguageMembers|default|desktop:call": {
       "method": "layers.listLanguageMembers",
       "branch": "default",
