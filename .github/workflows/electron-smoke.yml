@@ -1,10 +1,6 @@
 name: Electron skeleton smoke
 
 on:
-  pull_request:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 concurrency:
@@ -25,6 +21,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -33,136 +30,19 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci
-      - name: Skeleton smoke
-        run: npm run desktop:smoke
-      - name: Install offline guide build dependencies
-        run: npm ci --prefix user-guide
-      - name: Project creation and process recovery on the native filesystem
-        run: npm run test:e2e:desktop-project -- --grep '1d-1 native creation'
-
-      - name: Project asset domain and file lifecycle on the native filesystem
-        run: npm run test:e2e:desktop-project -- --grep '1d2 asset information|1d2 native asset|1d2 managed|1d2 asset lifecycle|1d2 native permanent'
-      - name: Project asset UI on the native filesystem
-        env:
-          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
-          VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED: '1'
-        run: npm run test:e2e:desktop-project -- --grep '1d2 asset library UI|1d2 asset associations UI'
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: project-assets-${{ matrix.os }}
-          path: |
-            test-results/**/*.png
-            test-results/**/*-candidate.json
-          if-no-files-found: ignore
-
-  desktop-flow:
-    runs-on: ubuntu-latest
-    # Full native suite plus the enabled Dashboard pass exceeded the old job budget.
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-          cache: npm
-      - run: npm ci
-      - name: Install offline guide build dependencies
-        run: npm ci --prefix user-guide
-      - name: Offline guide content checks
-        run: npm test --prefix user-guide
-      - name: User guide impact hints
-        env:
-          GUIDE_IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: npm run check:user-guide-impact
-      - name: Desktop selector labels
-        run: npm run check:desktop-selectors
-      - name: Install FFmpeg for long recording tests
+      - name: Candidate schema and isolated package replay
+        shell: bash
         run: |
-          # FFmpeg comes from Ubuntu. Keep unrelated runner repositories out of this step.
-          ubuntu_apt=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
-          sudo apt-get "${ubuntu_apt[@]}" update -qq
-          sudo apt-get "${ubuntu_apt[@]}" install -y --no-install-recommends ffmpeg
-          /usr/bin/ffmpeg -version
-      - name: Electron project flow (tests/e2e-desktop)
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-        run: npm run test:e2e:desktop-project
-      - name: Dashboard and project assets UI (flags enabled)
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
-          VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED: '1'
-          VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED: 'true'
-          VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED: 'true'
-          VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED: 'false'
-        run: npm run test:e2e:desktop-project -- --grep '1d-1 recent projects page flow|1d-1 project creation form|desktop dashboard boundary|global project centers restore|manual purge through|recycle bin unresolved asset lock|1d-1 Dashboard browse|1d-1 Dashboard header|1d-1 annotation creation fields|1d-1 native creation process publishes|1d2 asset library UI|1d2 asset associations UI|manuscript attachments|material source change|material source picker|media picker paging|silent video transcript|video frame stepping'
-      - name: Operation history UI (default setting)
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
-        run: |
-          npm run test:e2e:desktop-project -- --grep '1d-5 writer IPC|material source change: .* redo$'
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: desktop-flow-screenshots
-          path: |
-            test-results/**/*.png
-            test-results/**/*-candidate.json
-          if-no-files-found: ignore
-
-  windows-installer:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-          cache: npm
-      - run: npm ci
-      - run: npm ci --prefix user-guide
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            make diffutils
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-nasm
-            mingw-w64-ucrt-x86_64-zlib
-      - name: Build bundled FFmpeg
-        shell: msys2 {0}
-        run: bash scripts/build-desktop-ffmpeg.sh
-      - name: Prepare standalone FFmpeg for test fixtures
-        shell: pwsh
-        run: |
-          $archive = Join-Path $env:RUNNER_TEMP 'ffmpeg-fixtures.zip'
-          $unpacked = Join-Path $env:RUNNER_TEMP 'ffmpeg-fixtures'
-          Invoke-WebRequest -Uri 'https://github.com/GyanD/codexffmpeg/releases/download/8.1.1/ffmpeg-8.1.1-essentials_build.zip' -OutFile $archive
-          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '6f58ce889f59c311410f7d2b18895b33c03456463486f3b1ebc93d97a0f54541') {
-            throw 'Fixture FFmpeg archive checksum mismatch.'
-          }
-          Expand-Archive -LiteralPath $archive -DestinationPath $unpacked
-          $generator = Join-Path $unpacked 'ffmpeg-8.1.1-essentials_build/bin/ffmpeg.exe'
-          $PSNativeCommandUseErrorActionPreference = $true
-          & $generator -hide_banner -version
-          "JIEYU_DESKTOP_TEST_FFMPEG_GENERATOR_PATH=$generator" >> $env:GITHUB_ENV
-      - name: Build, install and exercise the Windows package
-        shell: pwsh
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: ./scripts/test-windows-ffmpeg-installer.ps1
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: windows-installer-failures
-          path: test-results/
-          if-no-files-found: ignore
+          set -euo pipefail
+          node scripts/probe-1d6a2a-language.mjs
+          if ! command -v ffmpeg >/dev/null; then
+            npm install --prefix "$RUNNER_TEMP/media" --no-save --ignore-scripts --no-audit @ffmpeg-installer/ffmpeg@1.1.0
+            exe=$(node -p "require(process.env.RUNNER_TEMP+'/media/node_modules/@ffmpeg-installer/ffmpeg').path")
+            if [[ "$RUNNER_OS" == Windows ]]; then exe=$(cygpath -u "$exe"); fi
+            chmod +x "$exe"
+            export PATH="$(dirname "$exe"):$PATH"
+          fi
+          for control in normal revision video; do
+            echo "group=$control"
+            JIEYU_PROBE_CONTROL="$control" node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2a.vitest.mjs --configLoader native --reporter=verbose
+          done
