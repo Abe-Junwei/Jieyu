@@ -8,7 +8,7 @@ import type { MetadataSnapshot } from './metadataSnapshot';
 import type { UnitTextBasis } from './unitTextIdentity';
 import type { Unit } from './units';
 
-function readEffect(f: ReturnType<typeof fixture>, input: unknown = {}) {
+export function readEffect(f: ReturnType<typeof fixture>, input: unknown = {}) {
   return {
     db: f.db,
     sessionId: f.sessionId,

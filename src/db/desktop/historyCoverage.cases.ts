@@ -54,10 +54,22 @@ export function runCoverageEffect<T>(
   const before = effect.capture();
   const queryOnly = effect.db.pragma('query_only') as { query_only: number }[];
   if (policy === 'read') effect.db.pragma('query_only = ON');
+  const restore = () => {
+    if (policy === 'read') effect.db.pragma(`query_only = ${queryOnly[0]!.query_only}`);
+  };
+  let pending = false;
   try {
     const result = callDesktopSession(effect.sessionId, method, effect.input);
-    if (result instanceof Promise)
-      throw new Error('async history coverage needs a coordinated case');
+    if (result instanceof Promise) {
+      if (policy !== 'read') throw new Error('async history coverage needs a coordinated case');
+      pending = true;
+      return result
+        .then((value) => {
+          expect(effect.capture()).toEqual(before);
+          return value;
+        })
+        .finally(restore);
+    }
     const after = effect.capture();
     if (policy === 'read') {
       expect(after.changes, 'read-only operation must not write SQLite').toBe(before.changes);
@@ -86,7 +98,7 @@ export function runCoverageEffect<T>(
     } else expectIndependentEdit(before, after, effect.expected);
     return result;
   } finally {
-    if (policy === 'read') effect.db.pragma(`query_only = ${queryOnly[0]!.query_only}`);
+    if (!pending) restore();
   }
 }
 

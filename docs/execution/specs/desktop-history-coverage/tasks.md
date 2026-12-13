@@ -119,3 +119,8 @@ source_of_truth: desktop-history-coverage-spec
 - [x] 历史控制。矩阵 A 的 9 个 H 入口经 desktop:call 从 keep 转 history。核定向移动或丢弃、错帧拒绝、带回执的单步重试、摘要和重开。两步跳转在第二步注入 SQLite 拒绝，确认首步确定性、跳过值和栈完整回滚，去掉故障后同号重试并向前跳回。9 文件 221 项、typecheck、ESLint、历史门禁通过，36 个场景、221 项待迁。
 - [x] A 组草稿机制。经 desktop:call 首次准备翻译落空行，重复准备零新增，首输仅一帧，撤销重做后身份不变，陈旧正文草稿拒绝。时间草稿旧基准保留输入并标冲突，正式时间不变。正文与时间暂存、丢弃逐次核实写、原栈、乙稿重做、项目撤销和重开。加跑 unitTextLayers、unitEdges、textSave 后 12 文件 253 项通过，typecheck、ESLint、历史门禁通过。5 个 P 方法仍待 ADR-0183 逐项决定，未改声明，按交付顺序继续 B。
 - [x] 2026-12-13 用户逐项批准 A-units.prepareTextEdit、A-units.putTextDraft、A-units.putTimeDraft 保留历史。对应空正文身份、正文暂存、时间暂存经 desktop:call 转 preserve。甲稿已有撤销和重做时实写，核栈不变，双向回放旧确定性并重开。12 文件 256 项、typecheck、ESLint 和历史门禁通过，39 个场景、218 项待迁。用户明确 units.discardTextDraft、units.discardTimeDraft 暂留待迁。
+
+## B 资料与附件（2026-12-13，进行中）
+
+- [x] 查询与授权。矩阵 B 的 12 个 R 和 4 个 X 走 desktop:call，项目策略转 read。关联位置、删除预览与阻断、到期提醒、重复候选、附件字节和缺失分别核对。取消导入会回收暂存，预览会授予窗口令牌，释放后令牌失效。核跨窗口拒绝、检查期间重开和迟到拒绝。异步调用保持同连接只读至 Promise 结束并比对写入计数和各栈。
+- 定向 Vitest 覆盖 historyCoverage、operationContract、historyJump、sessionHistory、projectMetadata、textLanguages、unitViewScope、editReceipts、projectAssetImport、projectAssetContent、projectAssetPurge、projectAssets、projectAssetOperations 及静态门禁，14 文件 353 项通过。typecheck、ESLint、历史门禁通过，55 个场景、202 项待迁。

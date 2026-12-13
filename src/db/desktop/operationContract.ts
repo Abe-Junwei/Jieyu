@@ -2830,8 +2830,8 @@ export const desktopOperations = {
       workingLanguages: configuredMembers(input.workingLanguages, input.kind === 'project'),
     };
   }),
-  'assets.previewPurge': spec<'keep', { assetId: string }, ReturnType<typeof previewAssetPurge>>(
-    'keep',
+  'assets.previewPurge': spec<'read', { assetId: string }, ReturnType<typeof previewAssetPurge>>(
+    'read',
     inputChecks.checkAssetId,
   ),
   'assets.purge': spec<'keep', AssetLifecycleEdit, AssetPurgeResult>(
@@ -2839,10 +2839,10 @@ export const desktopOperations = {
     inputChecks.checkAssetLifecycle,
   ),
   'assets.previewDelete': spec<
-    'keep',
+    'read',
     { assetId: string },
     ReturnType<typeof previewAssetDeletion>
-  >('keep', inputChecks.checkAssetId),
+  >('read', inputChecks.checkAssetId),
   'assets.delete': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
     'keep',
     inputChecks.checkAssetLifecycle,
@@ -2855,21 +2855,21 @@ export const desktopOperations = {
     'keep',
     inputChecks.checkAssetLifecycle,
   ),
-  'assets.reminders': spec<'keep', Record<string, never>, ProjectAssetRow[]>(
-    'keep',
+  'assets.reminders': spec<'read', Record<string, never>, ProjectAssetRow[]>(
+    'read',
     inputChecks.checkAssetReminders,
   ),
-  'assets.inspect': spec<'keep', { assetId: string }, AssetContentInfo>(
-    'keep',
+  'assets.inspect': spec<'read', { assetId: string }, AssetContentInfo>(
+    'read',
     inputChecks.checkAssetId,
   ),
   'assets.preview': spec<
-    'keep',
+    'read',
     { assetId: string },
     Awaited<ReturnType<typeof previewProjectAsset>>
-  >('keep', inputChecks.checkAssetId),
-  'assets.releasePreview': spec<'keep', { previewId: string }, { released: true }>(
-    'keep',
+  >('read', inputChecks.checkAssetId),
+  'assets.releasePreview': spec<'read', { previewId: string }, { released: true }>(
+    'read',
     inputChecks.checkAssetPreviewRelease,
   ),
   'assets.reconnect': spec<'keep', AssetReconnect, { assetId: string; status: 'ready' }>(
@@ -2877,34 +2877,34 @@ export const desktopOperations = {
     inputChecks.checkAssetReconnect,
   ),
   'assets.import': spec<'keep', AssetImport, AssetSnapshot>('keep', inputChecks.checkAssetImport),
-  'assets.candidate': spec<'keep', { candidateId: string }, AssetCandidateView>(
-    'keep',
+  'assets.candidate': spec<'read', { candidateId: string }, AssetCandidateView>(
+    'read',
     inputChecks.checkAssetCandidate,
   ),
-  'assets.cancelImport': spec<'keep', { candidateId: string }, { cancelled: true }>(
-    'keep',
+  'assets.cancelImport': spec<'read', { candidateId: string }, { cancelled: true }>(
+    'read',
     inputChecks.checkAssetCandidate,
   ),
-  'assets.get': spec<'keep', { assetId: string }, AssetSnapshot>('keep', inputChecks.checkAssetId),
-  'assets.targets': spec<'keep', AssetTargetSearch, ReturnType<typeof searchAssetTargets>>(
-    'keep',
+  'assets.get': spec<'read', { assetId: string }, AssetSnapshot>('read', inputChecks.checkAssetId),
+  'assets.targets': spec<'read', AssetTargetSearch, ReturnType<typeof searchAssetTargets>>(
+    'read',
     inputChecks.checkAssetTargetSearch,
   ),
-  'assets.uses': spec<'keep', { assetId: string }, ReturnType<typeof readAssetUses>>(
-    'keep',
+  'assets.uses': spec<'read', { assetId: string }, ReturnType<typeof readAssetUses>>(
+    'read',
     inputChecks.checkAssetId,
   ),
   'assets.manuscriptAttachments': spec<
-    'keep',
+    'read',
     { manuscriptId: string },
     ReturnType<typeof readManuscriptAttachments>
-  >('keep', inputChecks.checkManuscriptAttachments),
-  'assets.catalog': spec<'keep', { query: string; deleted: boolean }, AssetCatalogItem[]>(
-    'keep',
+  >('read', inputChecks.checkManuscriptAttachments),
+  'assets.catalog': spec<'read', { query: string; deleted: boolean }, AssetCatalogItem[]>(
+    'read',
     inputChecks.checkAssetList,
   ),
-  'assets.list': spec<'keep', { query: string; deleted: boolean }, ProjectAssetRow[]>(
-    'keep',
+  'assets.list': spec<'read', { query: string; deleted: boolean }, ProjectAssetRow[]>(
+    'read',
     inputChecks.checkAssetList,
   ),
   'assets.patch': spec<'undoable', AssetPatch, AssetSnapshot>(
@@ -4451,11 +4451,11 @@ export const desktopOperations = {
       linkExpectedRevision,
     };
   }),
-  'attachments.list': spec<'keep', { lexemeId: string }, AttachmentLinkView[]>('keep', (input) => {
+  'attachments.list': spec<'read', { lexemeId: string }, AttachmentLinkView[]>('read', (input) => {
     knownKeys(input, ['lexemeId']);
     return { lexemeId: requiredString(input.lexemeId, 'lexemeId') };
   }),
-  'attachments.read': spec<'keep', { linkId: string }, AttachmentBytes>('keep', (input) => {
+  'attachments.read': spec<'read', { linkId: string }, AttachmentBytes>('read', (input) => {
     knownKeys(input, ['linkId']);
     return { linkId: requiredString(input.linkId, 'linkId') };
   }),

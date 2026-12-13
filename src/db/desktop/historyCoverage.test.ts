@@ -1,3 +1,4 @@
+import { coverageScenarios as assets } from './historyCoverage.assets';
 import { coverageScenarios as drafts } from './historyCoverage.drafts';
 import type { ProjectIdentity } from './projectIdentity';
 import { coverageScenarios as controls } from './historyCoverage.controls';
@@ -371,6 +372,7 @@ it('detects a shared rename that omits one manuscript', () => {
 const coverageScenarios = {
   ...queries,
   ...controls,
+  ...assets,
   ...drafts,
   ...edits,
   'units.get|existing|desktop:call': verifyReadCoverage,
@@ -388,7 +390,7 @@ for (const key of Object.keys(edits) as (keyof typeof edits)[]) {
 const completed = new Set<string>();
 it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
   'history coverage: %s',
-  (key) => {
+  async (key) => {
     const entry = manifest.cases[key];
     expect(isDesktopOperation(entry.method)).toBe(true);
     if (!isDesktopOperation(entry.method)) throw new Error('unregistered desktop method');
@@ -397,7 +399,7 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
     assertSupportedPolicy(entry);
     let checked = false;
     let attempts = 0;
-    coverageScenarios[key]((effect) => {
+    await coverageScenarios[key]((effect) => {
       expect(checked, 'one primary history effect per registered scenario').toBe(false);
       attempts++;
       const result = runCoverageEffect(entry.expectedPolicy, method, effect);
