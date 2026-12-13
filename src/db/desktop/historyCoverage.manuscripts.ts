@@ -13,7 +13,7 @@ function removed() {
   f.call('manuscripts.delete', { id });
   return { f, id };
 }
-function replacement(f: ReturnType<typeof fixture>) {
+export function replacement(f: ReturnType<typeof fixture>) {
   const bytes = Buffer.from('alternate');
   writeFileSync(join(f.folder, 'alternate.wav'), bytes);
   const media = f.call<{ id: string }>('media.create', {

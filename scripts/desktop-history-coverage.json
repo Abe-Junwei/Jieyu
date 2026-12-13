@@ -132,9 +132,11 @@
     "lexicon.saveEntry": "pending",
     "manuscripts.attachMedia": ["manuscripts.attachMedia|replacement|desktop:call"],
     "manuscripts.attachMediaPreview": ["manuscripts.attachMediaPreview|replacement|desktop:call"],
-    "manuscripts.beginSourceAlignment": "pending",
-    "manuscripts.cancelSourceAlignment": "pending",
-    "manuscripts.completeSourceAlignment": "pending",
+    "manuscripts.beginSourceAlignment": ["manuscripts.beginSourceAlignment|timed|desktop:call"],
+    "manuscripts.cancelSourceAlignment": ["manuscripts.cancelSourceAlignment|pending|desktop:call"],
+    "manuscripts.completeSourceAlignment": [
+      "manuscripts.completeSourceAlignment|offset|desktop:call"
+    ],
     "manuscripts.create": ["manuscripts.create|media|desktop:call"],
     "manuscripts.createConfigured": ["manuscripts.createConfigured|roles|desktop:call"],
     "manuscripts.createText": ["manuscripts.createText|empty|desktop:call"],
@@ -146,12 +148,14 @@
     "manuscripts.metadata.get": ["manuscripts.metadata.get|switch|desktop:call"],
     "manuscripts.metadata.update": ["manuscripts.metadata.update|title|desktop:call"],
     "manuscripts.previewDelete": ["manuscripts.previewDelete|linked|desktop:call"],
-    "manuscripts.previewSourceAlignmentCompletion": "pending",
+    "manuscripts.previewSourceAlignmentCompletion": [
+      "manuscripts.previewSourceAlignmentCompletion|pending|desktop:call"
+    ],
     "manuscripts.purge": "pending",
-    "manuscripts.readSourceAlignment": "pending",
+    "manuscripts.readSourceAlignment": ["manuscripts.readSourceAlignment|pending|desktop:call"],
     "manuscripts.restore": ["manuscripts.restore|retained|desktop:call"],
     "manuscripts.retime": ["manuscripts.retime|timed|desktop:call"],
-    "manuscripts.saveSourceAlignment": "pending",
+    "manuscripts.saveSourceAlignment": ["manuscripts.saveSourceAlignment|offset|desktop:call"],
     "manuscripts.showReminder": ["manuscripts.showReminder|first|desktop:call"],
     "media.create": ["media.create|register|desktop:call"],
     "media.delete": ["media.delete|linked|desktop:call"],
@@ -230,7 +234,7 @@
     "units.autoSegment": ["units.autoSegment|gaps|desktop:call"],
     "units.clearAlignment": ["units.clearAlignment|timed|desktop:call"],
     "units.clearAlignmentPreview": ["units.clearAlignmentPreview|timed|desktop:call"],
-    "units.clearSourceRangeReview": "pending",
+    "units.clearSourceRangeReview": ["units.clearSourceRangeReview|clipped|desktop:call"],
     "units.create": ["units.create|timed|desktop:call"],
     "units.createUntimed": ["units.createUntimed|batch|desktop:call"],
     "units.delete": ["units.delete|tree|desktop:call", "units.delete|spelling|desktop:call"],
@@ -279,6 +283,69 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "manuscripts.beginSourceAlignment|timed|desktop:call": {
+      "method": "manuscripts.beginSourceAlignment",
+      "branch": "timed",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.beginSourceAlignment.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.alignment.ts"
+    },
+    "manuscripts.saveSourceAlignment|offset|desktop:call": {
+      "method": "manuscripts.saveSourceAlignment",
+      "branch": "offset",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.saveSourceAlignment.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.alignment.ts"
+    },
+    "manuscripts.completeSourceAlignment|offset|desktop:call": {
+      "method": "manuscripts.completeSourceAlignment",
+      "branch": "offset",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.completeSourceAlignment.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.alignment.ts"
+    },
+    "units.clearSourceRangeReview|clipped|desktop:call": {
+      "method": "units.clearSourceRangeReview",
+      "branch": "clipped",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.clearSourceRangeReview.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.alignment.ts"
+    },
+    "manuscripts.cancelSourceAlignment|pending|desktop:call": {
+      "method": "manuscripts.cancelSourceAlignment",
+      "branch": "pending",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.cancelSourceAlignment.run",
+      "expectedPolicy": "history",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.alignment.ts"
+    },
+    "manuscripts.readSourceAlignment|pending|desktop:call": {
+      "method": "manuscripts.readSourceAlignment",
+      "branch": "pending",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.readSourceAlignment.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.alignment.ts"
+    },
+    "manuscripts.previewSourceAlignmentCompletion|pending|desktop:call": {
+      "method": "manuscripts.previewSourceAlignmentCompletion",
+      "branch": "pending",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.previewSourceAlignmentCompletion.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.alignment.ts"
+    },
     "manuscripts.retime|timed|desktop:call": {
       "method": "manuscripts.retime",
       "branch": "timed",

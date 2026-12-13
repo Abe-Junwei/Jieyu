@@ -370,13 +370,18 @@ export function rememberSessionEdit(sessionId: string, edit: SessionEdit): void 
 }
 
 /** Offset saves stay on the begin frame so later text undo is not buried. */
-export function reviseSourceAlignmentFrame(sessionId: string, undo: SourceAlignmentUndo): boolean {
+export function reviseSourceAlignmentFrame(
+  sessionId: string,
+  undo: SourceAlignmentUndo,
+  operationId: string,
+): boolean {
   if (activeSessionId !== sessionId) return false;
   let found = false;
   for (const book of editHistory().books.get(sessionId)?.values() ?? []) {
     for (const frame of book.undo) {
       if (frame.edit.kind !== 'sourceAlignment' || frame.edit.undo.id !== undo.id) continue;
       frame.edit = { kind: 'sourceAlignment', undo };
+      frame.operationIds.push(operationId);
       book.revision += 1;
       found = true;
     }

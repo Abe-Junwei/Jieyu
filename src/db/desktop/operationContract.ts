@@ -3701,18 +3701,18 @@ export const desktopOperations = {
     Manuscript
   >('undoable', manuscriptDetach),
   'manuscripts.readSourceAlignment': spec<
-    'keep',
+    'read',
     { manuscriptId: string },
     ReturnType<typeof readSourceAlignment>
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['manuscriptId']);
     return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
   }),
   'manuscripts.beginSourceAlignment': spec<
-    'keep',
+    'undoable',
     { manuscriptId: string; assetId: string; expectedLifecycle: number; operationId: string },
     SourceAlignment
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['manuscriptId', 'assetId', 'expectedLifecycle', 'operationId']);
     return {
       manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
@@ -3722,7 +3722,7 @@ export const desktopOperations = {
     };
   }),
   'manuscripts.saveSourceAlignment': spec<
-    'keep',
+    'undoable',
     {
       manuscriptId: string;
       alignmentId: string;
@@ -3731,7 +3731,7 @@ export const desktopOperations = {
       operationId: string;
     },
     SourceAlignment
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, [
       'manuscriptId',
       'alignmentId',
@@ -3748,10 +3748,10 @@ export const desktopOperations = {
     };
   }),
   'manuscripts.cancelSourceAlignment': spec<
-    'keep',
+    'history',
     { manuscriptId: string; alignmentId: string; expectedRevision: number; operationId: string },
     Manuscript
-  >('keep', (input) => {
+  >('history', (input) => {
     knownKeys(input, ['manuscriptId', 'alignmentId', 'expectedRevision', 'operationId']);
     return {
       manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
@@ -3761,7 +3761,7 @@ export const desktopOperations = {
     };
   }),
   'manuscripts.previewSourceAlignmentCompletion': spec<
-    'keep',
+    'read',
     {
       manuscriptId: string;
       alignmentId: string;
@@ -3769,7 +3769,7 @@ export const desktopOperations = {
       excludedUntimedIds?: string[];
     },
     SourceAlignmentPreview
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['manuscriptId', 'alignmentId', 'expectedRevision', 'excludedUntimedIds']);
     return {
       manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
@@ -3781,7 +3781,7 @@ export const desktopOperations = {
     };
   }),
   'manuscripts.completeSourceAlignment': spec<
-    'keep',
+    'undoable',
     {
       manuscriptId: string;
       alignmentId: string;
@@ -3792,7 +3792,7 @@ export const desktopOperations = {
       backup?: SourceAlignmentBackupResult;
     },
     Manuscript & { backup: SourceAlignmentBackupResult }
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, [
       'manuscriptId',
       'alignmentId',
@@ -3844,10 +3844,10 @@ export const desktopOperations = {
     };
   }),
   'units.clearSourceRangeReview': spec<
-    'keep',
+    'undoable',
     { unitId: string; operationId: string },
     { unitId: string; cleared: boolean }
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['unitId', 'operationId']);
     return {
       unitId: requiredString(input.unitId, 'unitId'),

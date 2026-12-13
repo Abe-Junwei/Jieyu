@@ -116,6 +116,24 @@ export function runCoverageEffect<T>(
       expect(after.histories).toEqual(target);
       expect(after.value).toEqual(effect.expected.value);
       if (!drop) expect(after.changes).toBeGreaterThan(before.changes);
+    } else if (
+      method === 'manuscripts.saveSourceAlignment' ||
+      method === 'manuscripts.completeSourceAlignment'
+    ) {
+      const scope = effect.expected.scopes[0]!;
+      const book = before.histories[scope]!;
+      const index = book.undo.findIndex((frame) => frame.kind === 'sourceAlignment');
+      expect(index).toBeGreaterThanOrEqual(0);
+      if (method === 'manuscripts.saveSourceAlignment') {
+        book.undo[index]!.operationIds.push(effect.expected.operationId);
+        book.revision++;
+        expect(after.histories).toEqual(before.histories);
+        expect(after.value).toEqual(effect.expected.value);
+        expect(after.changes).toBeGreaterThan(before.changes);
+      } else {
+        book.undo.splice(index, 1);
+        expectIndependentEdit(before, after, effect.expected, method);
+      }
     } else if (effect.expected.kind === 'manuscriptCreate') {
       const added = (Object.keys(after.histories) as HistoryScope[]).filter(
         (scope) => !(scope in before.histories),

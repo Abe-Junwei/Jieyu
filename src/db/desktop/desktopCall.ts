@@ -2625,7 +2625,10 @@ const operationHandlers = {
         },
         () => {
           const result = saveSourceAlignmentOffset(ctx.db, payload);
-          if (result.changed && !reviseSourceAlignmentFrame(ctx.sessionId, result.undo))
+          if (
+            result.changed &&
+            !reviseSourceAlignmentFrame(ctx.sessionId, result.undo, operationId)
+          )
             rememberSessionEdit(ctx.sessionId, { kind: 'sourceAlignment', undo: result.undo });
           return result.alignment;
         },
