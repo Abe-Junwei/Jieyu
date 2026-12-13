@@ -18,7 +18,7 @@
     "assets.cancelImport": ["assets.cancelImport|staged|desktop:call"],
     "assets.candidate": ["assets.candidate|duplicate|desktop:call"],
     "assets.catalog": ["assets.catalog|linked|desktop:call"],
-    "assets.delete": "pending",
+    "assets.delete": ["assets.delete|recycle|desktop:call"],
     "assets.get": ["assets.get|linked|desktop:call"],
     "assets.import": [
       "assets.import|standalone|desktop:call",
@@ -39,15 +39,15 @@
     "assets.releasePreview": ["assets.releasePreview|revoke|desktop:call"],
     "assets.reminder": "pending",
     "assets.reminders": ["assets.reminders|due|desktop:call"],
-    "assets.restore": "pending",
+    "assets.restore": ["assets.restore|recycle|desktop:call"],
     "assets.targets": ["assets.targets|manuscripts|desktop:call"],
     "assets.unlink": ["assets.unlink|shared|desktop:call"],
     "assets.uses": ["assets.uses|linked|desktop:call"],
     "attachments.finishCleanup": "pending",
     "attachments.list": ["attachments.list|lexeme|desktop:call"],
-    "attachments.publish": "pending",
+    "attachments.publish": ["attachments.publish|lexeme|desktop:call"],
     "attachments.read": ["attachments.read|bytes|desktop:call"],
-    "attachments.removeLink": "pending",
+    "attachments.removeLink": ["attachments.removeLink|last|desktop:call"],
     "bibliography.patch": "pending",
     "bibliography.redeliver": "pending",
     "bridges.create": "pending",
@@ -265,6 +265,42 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "attachments.publish|lexeme|desktop:call": {
+      "method": "attachments.publish",
+      "branch": "lexeme",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.attachments.publish.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
+    "attachments.removeLink|last|desktop:call": {
+      "method": "attachments.removeLink",
+      "branch": "last",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.attachments.removeLink.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
+    "assets.delete|recycle|desktop:call": {
+      "method": "assets.delete",
+      "branch": "recycle",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.delete.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
+    "assets.restore|recycle|desktop:call": {
+      "method": "assets.restore",
+      "branch": "recycle",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.restore.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
     "assets.import|reuse-linked|desktop:call": {
       "method": "assets.import",
       "branch": "reuse-linked",

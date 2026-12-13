@@ -2843,12 +2843,12 @@ export const desktopOperations = {
     { assetId: string },
     ReturnType<typeof previewAssetDeletion>
   >('read', inputChecks.checkAssetId),
-  'assets.delete': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
-    'keep',
+  'assets.delete': spec<'undoable', AssetLifecycleEdit, AssetSnapshot>(
+    'undoable',
     inputChecks.checkAssetLifecycle,
   ),
-  'assets.restore': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
-    'keep',
+  'assets.restore': spec<'undoable', AssetLifecycleEdit, AssetSnapshot>(
+    'undoable',
     inputChecks.checkAssetLifecycle,
   ),
   'assets.reminder': spec<'keep', AssetLifecycleEdit, AssetSnapshot>(
@@ -4427,12 +4427,12 @@ export const desktopOperations = {
       return {} as Record<string, never>;
     },
   ),
-  'attachments.publish': spec<'keep', AttachmentPublish, AttachmentPublication>(
-    'keep',
+  'attachments.publish': spec<'undoable', AttachmentPublish, AttachmentPublication>(
+    'undoable',
     attachmentPublish,
   ),
   'attachments.removeLink': spec<
-    'keep',
+    'undoable',
     {
       linkId: string;
       operationId: string;
@@ -4440,7 +4440,7 @@ export const desktopOperations = {
       linkExpectedRevision: number;
     },
     AttachmentLinkRemoval
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['linkId', 'operationId', 'assetExpectedRevision', 'linkExpectedRevision']);
     const assetExpectedRevision = requiredNumber(
       input.assetExpectedRevision,

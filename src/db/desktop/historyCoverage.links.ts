@@ -28,22 +28,28 @@ function change(
   endpoint: Endpoint,
   note: string | null = null,
   participants = [f.a.scope],
+  deleted = false,
 ) {
   const { projectScope: scopeId } = f;
   const scopes = [scopeId, ...participants];
+  const assets = () =>
+    [false, true].flatMap((deleted) =>
+      f.call<AssetSnapshot['asset'][]>('assets.list', { query: 'Image', deleted }),
+    );
   const read = () => {
-    const rows = f.call<AssetSnapshot['asset'][]>('assets.list', { query: 'Image' });
-    return rows.map((asset) => {
+    return assets().map((asset) => {
       const { links } = f.call<AssetSnapshot>('assets.get', { assetId: asset.id });
       return {
         name: asset.display_name,
+        deleted: asset.deleted_at !== null,
+        retained: asset.retain_until !== null,
         targets: links.map((l) => l.manuscript_id ?? l.lexeme_id).sort(),
         note: links.find((l) => l.lexeme_id === host)?.purpose_note ?? null,
       };
     });
   };
   const identities = () =>
-    f.call<AssetSnapshot['asset'][]>('assets.list', { query: 'Image' }).map((asset) => ({
+    assets().map((asset) => ({
       id: asset.id,
       fileId: asset.file_id,
       links: f.call<AssetSnapshot>('assets.get', { assetId: asset.id }).links.map((l) => l.id),
@@ -51,7 +57,9 @@ function change(
   const capture = () => captureCoverage(f.db, read(), f.snapshot().histories);
   const before = capture(),
     original = identities();
-  const value = [{ name: 'Image', targets: targets.slice().sort(), note }];
+  const value = [
+    { name: 'Image', deleted, retained: deleted, targets: targets.slice().sort(), note },
+  ];
   const effect = {
     db: f.db,
     sessionId: f.sessionId,
@@ -123,7 +131,95 @@ function change(
   return { effect, replay, capture };
 }
 
+function publication(f: Fixture) {
+  f.call('lexicon.saveEntry', { id: host, entry: { headword: 'Word', senses: [] } });
+  return {
+    lexemeId: host,
+    displayName: 'Image',
+    kind: 'image',
+    mimeType: 'image/png',
+    bytes: png,
+    operationId: 'publish',
+  };
+}
+function lifecycle(f: Fixture, assetId: string, operationId: string) {
+  const { asset } = f.call<AssetSnapshot>('assets.get', { assetId });
+  return {
+    assetId,
+    operationId,
+    assetExpectedRevision: asset.metadata_revision,
+    assetExpectedGeneration: asset.lifecycle_generation,
+  };
+}
 export const coverageScenarios = {
+  'attachments.publish|lexeme|desktop:call': (verify, endpoint: Endpoint = 'jump') => {
+    const f = fixture(),
+      input = publication(f);
+    const test = change(f, input, [host], endpoint, null, []);
+    const saved = verify(test.effect) as { linkId: string; fileId: string };
+    const after = test.capture();
+    expect(f.call('attachments.publish', input)).toEqual(saved);
+    expect(test.capture()).toEqual(after);
+    expect(f.call('attachments.publish', { ...input, operationId: 'duplicate' })).toEqual(saved);
+    expect(test.capture().histories).toEqual(after.histories);
+    expect(f.call('attachments.list', { lexemeId: host })).toMatchObject([{ id: saved.linkId }]);
+    const [asset] = f.call<AssetSnapshot['asset'][]>('assets.list', { query: 'Image' });
+    expect(asset!.file_id).toBe(saved.fileId);
+    test.replay(f.call<AssetSnapshot>('assets.get', { assetId: asset!.id }));
+  },
+  'attachments.removeLink|last|desktop:call': (verify, endpoint: Endpoint = 'jump') => {
+    const f = fixture();
+    const { linkId, fileId } = f.call<{ linkId: string; fileId: string }>(
+      'attachments.publish',
+      publication(f),
+    );
+    const [row] = f.call<{ assetExpectedRevision: number; linkExpectedRevision: number }[]>(
+      'attachments.list',
+      { lexemeId: host },
+    );
+    const [asset] = f.call<AssetSnapshot['asset'][]>('assets.list', { query: 'Image' });
+    const input = {
+      linkId,
+      assetExpectedRevision: row!.assetExpectedRevision,
+      linkExpectedRevision: row!.linkExpectedRevision,
+      operationId: 'remove',
+    };
+    const test = change(f, input, [], endpoint, null, []);
+    expect(verify(test.effect)).toEqual({ fileId, state: 'ready' });
+    const after = test.capture();
+    expect(f.call('attachments.removeLink', input)).toEqual({ fileId, state: 'ready' });
+    expect(test.capture()).toEqual(after);
+    expect(f.call('attachments.list', { lexemeId: host })).toEqual([]);
+    test.replay(f.call<AssetSnapshot>('assets.get', { assetId: asset!.id }));
+  },
+  'assets.delete|recycle|desktop:call': async (verify, endpoint: Endpoint = 'jump') => {
+    const f = fixture(),
+      assetId = await image(f);
+    const input = lifecycle(f, assetId, 'delete');
+    const test = change(f, input, [], endpoint, null, [], true);
+    const saved = verify(test.effect) as AssetSnapshot;
+    expect(saved.asset.lifecycle_generation).toBeGreaterThan(input.assetExpectedGeneration);
+    const after = test.capture();
+    expect(f.call('assets.delete', input)).toEqual(saved);
+    expect(test.capture()).toEqual(after);
+    expect(f.call('assets.list', { query: 'Image' })).toEqual([]);
+    test.replay(saved);
+  },
+  'assets.restore|recycle|desktop:call': async (verify, endpoint: Endpoint = 'jump') => {
+    const f = fixture(),
+      assetId = await image(f);
+    f.call('assets.delete', lifecycle(f, assetId, 'delete'));
+    const input = lifecycle(f, assetId, 'restore');
+    const test = change(f, input, [], endpoint, null, []);
+    const saved = verify(test.effect) as AssetSnapshot;
+    expect(saved.asset.lifecycle_generation).toBeGreaterThan(input.assetExpectedGeneration);
+    const after = test.capture();
+    expect(f.call('assets.restore', input)).toEqual(saved);
+    expect(test.capture()).toEqual(after);
+    expect(f.call('assets.list', { query: 'Image', deleted: true })).toEqual([]);
+    test.replay(saved);
+  },
+
   'assets.import|standalone|desktop:call': async (verify, endpoint: Endpoint = 'jump') => {
     const f = fixture();
     const input = {
@@ -230,7 +326,10 @@ export const coverageScenarios = {
     expect(test.capture()).toEqual(after);
     test.replay(saved);
   },
-} satisfies Record<string, (verify: VerifyCoverageEffect, endpoint?: Endpoint) => Promise<void>>;
+} satisfies Record<
+  string,
+  (verify: VerifyCoverageEffect, endpoint?: Endpoint) => void | Promise<void>
+>;
 
 it('reuses identical bytes without a new association or history step', async () => {
   const f = fixture(),
