@@ -15,7 +15,8 @@ import {
 const manifestPath = 'scripts/desktop-history-coverage.json';
 const contractPath = 'src/db/desktop/operationContract.ts';
 const baselineCommit = '6578b2f22';
-const inventoryCommit = 'f3f8575a7';
+// Rebase changes the registration commit ID but preserves the initial manifest blob.
+const inventoryBlob = '970076af3e0f8b9699ac16d1ca2229c1a9fd69a0';
 const policies = new Set([
   'read',
   'undoable',
@@ -346,7 +347,16 @@ export function runHistoryCoverage(root, base = 'origin/main', fetchMissing = fa
     verifyBase();
   }
   const manifest = JSON.parse(readFileSync(resolve(root, manifestPath), 'utf8'));
-  const priorText = oldFile(base, manifestPath) ?? oldFile(inventoryCommit, manifestPath);
+  const baseText = oldFile(base, manifestPath);
+  const inventoryCommit =
+    baseText === undefined
+      ? git('log', '--format=%H', '--find-object=' + inventoryBlob, 'HEAD', '--', manifestPath)
+          .split('\n')
+          .find((ref) => ref && git('rev-parse', ref + ':' + manifestPath) === inventoryBlob)
+      : undefined;
+  const priorFile = (file) =>
+    oldFile(base, file) ?? (inventoryCommit && oldFile(inventoryCommit, file));
+  const priorText = baseText ?? priorFile(manifestPath);
   if (!priorText)
     throw new Error('missing history registration baseline; fetch complete Git history');
   const prior = JSON.parse(priorText);
@@ -399,7 +409,7 @@ export function runHistoryCoverage(root, base = 'origin/main', fetchMissing = fa
   ]);
   const priorFiles = Object.fromEntries(
     [...protectedNames].flatMap((file) => {
-      const text = oldFile(base, file) ?? oldFile(inventoryCommit, file);
+      const text = priorFile(file);
       if (
         text === undefined &&
         [
