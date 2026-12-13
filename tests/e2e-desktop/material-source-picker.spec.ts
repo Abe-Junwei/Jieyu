@@ -192,6 +192,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByRole('button', { name: zh ? '创建转写稿' : 'Create transcript', exact: true })
         .click();
       await expect(form).toHaveCount(0);
+      await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
       manuscripts = await desktopCall<Manuscript[]>(page, sessionId, 'manuscripts.list', {});
       const second = manuscripts.find((row) => row.title.und === 'Selected independent')!;
       expect(second).toMatchObject({ assetId: duplicate.asset.id, mediaId: original.media_id });

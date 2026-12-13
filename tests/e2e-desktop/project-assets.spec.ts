@@ -907,7 +907,10 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await page.locator('.app-left-rail-pane-toggle').waitFor();
         if (await page.getByRole('link', { name: /^(Home|首页)$/ }).count())
           await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        // The shell appears before startup project restoration has populated its side pane.
+        await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
         const pane = page.locator('.app-left-rail-pane-toggle');
+        await expect(pane).toBeEnabled();
         if ((await pane.getAttribute('aria-expanded')) === 'false') await pane.click();
         await page.getByRole('button', { name: /^(Recycle bin|回收站)$/ }).click();
       };
