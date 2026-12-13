@@ -1,3 +1,5 @@
+import { fixture, linkSharedAsset } from './historyCoverage.fixture';
+import type { readHistorySummary } from './historyJump';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -187,3 +189,166 @@ it('preserves text, time spans and identities through generated split/merge/undo
     { seed: 20261206, numRuns: 40 },
   );
 }, 30_000);
+
+it('compares project and three manuscript cursors against a shared-frame model', () => {
+  const suffix = fc.array(
+    fc.record({
+      action: fc.constantFrom('edit', 'undo', 'redo', 'jump', 'drop'),
+      scope: fc.integer({ min: 0, max: 3 }),
+    }),
+    { minLength: 4, maxLength: 18 },
+  );
+  fc.assert(
+    fc.property(suffix, (steps) => {
+      const f = fixture();
+      try {
+        const { assetId, get } = linkSharedAsset(f);
+        const units = [f.a, f.b, f.c];
+        const scopes = [f.projectScope, ...units.map((u) => u.scope)];
+        const base = scopes.map((scope) => f.state(scope).undo.map((frame) => frame.frameId));
+        const read = () => [
+          get().asset.display_name,
+          ...units.map((u) => f.call<Unit>('units.get', { id: u.unit.id }).skipProcessing),
+        ];
+        const values = read();
+        type Step = {
+          id: string;
+          participants: number[];
+          slot: number;
+          before: string | boolean;
+          after: string | boolean;
+        };
+        const books = scopes.map(() => ({ undo: [] as Step[], redo: [] as Step[] }));
+        const summary = (index: number) =>
+          f.call<ReturnType<typeof readHistorySummary>>('history.readSummary', {
+            scopeId: scopes[index],
+          });
+        function check() {
+          expect(read()).toEqual(values);
+          books.forEach((book, i) => {
+            const undo = [...base[i]!, ...book.undo.map((x) => x.id)],
+              redo = book.redo.map((x) => x.id);
+            const state = f.state(scopes[i]!);
+            expect(state.undo.map((x) => x.frameId)).toEqual(undo);
+            expect(state.redo.map((x) => x.frameId)).toEqual(redo);
+            const view = summary(i);
+            expect(view.current).toEqual(undo.at(-1) ?? null);
+            expect(view.rows.map((r) => r.frameId)).toEqual([...undo, ...redo.reverse()]);
+          });
+        }
+        const prefix = [
+          { action: 'edit', scope: 0 },
+          { action: 'edit', scope: 2 },
+          { action: 'jump', scope: 0 },
+          { action: 'undo', scope: 2 },
+          { action: 'jump', scope: 0 },
+          { action: 'redo', scope: 1 },
+          { action: 'undo', scope: 0 },
+          { action: 'edit', scope: 1 },
+          { action: 'edit', scope: 3 },
+          { action: 'undo', scope: 3 },
+          { action: 'drop', scope: 3 },
+        ];
+        for (const [n, { action, scope }] of [...prefix, ...steps].entries()) {
+          const operationId = 'generated-' + n,
+            scopeId = scopes[scope]!,
+            book = books[scope]!;
+          if (action === 'edit') {
+            const before = values[scope]!;
+            const after = scope === 0 ? operationId : before === false;
+            const participants = scope === 0 ? [0, 1, 2] : [scope];
+            const method = scope === 0 ? 'assets.patch' : 'units.setSkipProcessing';
+            const input =
+              scope === 0
+                ? {
+                    assetId,
+                    assetExpectedRevision: get().asset.metadata_revision,
+                    patch: { displayName: after },
+                    operationId,
+                  }
+                : { unitId: units[scope - 1]!.unit.id, skip: after, operationId };
+            const saved = f.call(method, input);
+            expect(f.call(method, input)).toEqual(saved);
+            const frame = f.state(scopeId).undo.at(-1)!;
+            expect(frame.operationIds).toEqual([operationId]);
+            expect([...frame.scopeIds].sort()).toEqual(participants.map((i) => scopes[i]).sort());
+            const obsolete = new Set(participants.flatMap((i) => books[i]!.redo));
+            for (const b of books) b.redo = b.redo.filter((step) => !obsolete.has(step));
+            const step = { id: frame.frameId, participants, slot: scope, before, after };
+            for (const i of participants) books[i]!.undo.push(step);
+            values[scope] = after;
+          } else {
+            const direction = action === 'undo' || action === 'jump' ? 'undo' : 'redo';
+            const step = book[direction].at(-1);
+            if (step) {
+              const blocked = step.participants.some((i) => books[i]![direction].at(-1) !== step);
+              const request = f.request(scopeId, direction, operationId);
+              if (action === 'jump') {
+                const frameId = book.undo.at(-2)?.id ?? base[scope]!.at(-1)!;
+                expect(
+                  f.call('history.jump', {
+                    scopeId,
+                    operationId,
+                    revisions: request.revisions,
+                    epoch: summary(scope).epoch,
+                    target: { kind: 'after', frameId },
+                  }),
+                ).toMatchObject({ status: blocked ? 'blocked' : 'committed' });
+              } else if (action === 'drop') {
+                if (blocked || book.redo.length > 1) continue;
+                f.call('history.drop', {
+                  scopeId,
+                  direction,
+                  frameId: step.id,
+                  revisions: request.revisions,
+                  epoch: summary(scope).epoch,
+                });
+              } else if (blocked)
+                expect(() => f.call('history.' + direction, request)).toThrow('revision is stale');
+              else f.call('history.' + direction, request);
+              if (!blocked) {
+                for (const i of step.participants) {
+                  books[i]![direction].pop();
+                  if (action !== 'drop')
+                    books[i]![direction === 'undo' ? 'redo' : 'undo'].push(step);
+                }
+                if (action !== 'drop')
+                  values[step.slot] = direction === 'undo' ? step.before : step.after;
+              }
+            }
+          }
+          check();
+        }
+        f.reopen();
+        expect(read()).toEqual(values);
+      } finally {
+        resetDesktopSessions();
+        rmSync(f.folder, { recursive: true, force: true });
+      }
+    }),
+    { seed: 20261213, numRuns: 15, verbose: true },
+  );
+}, 60000);
+
+it.each(['AFTER INSERT ON sources', 'BEFORE INSERT ON edit_receipts'])(
+  'rolls back business and candidate history at %s',
+  (point) => {
+    const f = fixture();
+    const input = { operationId: 'fault-source', label: 'Retry', externalId: 'one' };
+    const before = f.histories();
+    const rows = () => f.db.prepare("SELECT id FROM sources WHERE external_id='one'").all();
+    f.db.exec(`CREATE TEMP TRIGGER injected ${point} BEGIN SELECT RAISE(ABORT,'injected'); END`);
+    expect(() => f.call('sources.create', input)).toThrow('injected');
+    expect(rows()).toEqual([]);
+    expect(f.histories()).toEqual(before);
+    f.db.exec('DROP TRIGGER injected');
+    const saved = f.call('sources.create', input);
+    const after = f.histories();
+    expect(f.call('sources.create', input)).toEqual(saved);
+    expect(rows()).toHaveLength(1);
+    expect(f.histories()).toEqual(after);
+    expect(f.state(f.projectScope).undo).toHaveLength(before[f.projectScope]!.undo.length + 1);
+    f.reopen();
+    expect(rows()).toHaveLength(1);
+  },
+);
