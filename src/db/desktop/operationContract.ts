@@ -3098,7 +3098,10 @@ export const desktopOperations = {
           }),
     };
   }),
-  'units.record.update': spec<'keep', UnitRecordUpdate, UnitRecord>('keep', checkUnitRecordUpdate),
+  'units.record.update': spec<'undoable', UnitRecordUpdate, UnitRecord>(
+    'undoable',
+    checkUnitRecordUpdate,
+  ),
   'units.setSkipProcessing': spec<
     'undoable',
     { unitId: string; skip: boolean; operationId?: string },
@@ -3115,7 +3118,7 @@ export const desktopOperations = {
     };
   }),
   'units.setCertainty': spec<
-    'keep',
+    'undoable',
     {
       unitIds: string[];
       textLayerId: string;
@@ -3123,7 +3126,7 @@ export const desktopOperations = {
       operationId?: string;
     },
     Unit[]
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['unitIds', 'textLayerId', 'value', 'operationId']);
     if (
       input.value !== null &&
@@ -3142,10 +3145,10 @@ export const desktopOperations = {
     };
   }),
   'units.setManySkipProcessing': spec<
-    'keep',
+    'undoable',
     { unitIds: string[]; skip: boolean; operationId?: string },
     Unit[]
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['unitIds', 'skip', 'operationId']);
     if (!Array.isArray(input.unitIds) || input.unitIds.length === 0)
       throw new Error('processing targets are empty');
@@ -3215,7 +3218,7 @@ export const desktopOperations = {
     },
   ),
   'units.language.mark': spec<
-    'keep',
+    'undoable',
     {
       unitId: string;
       textLayerId: string;
@@ -3227,7 +3230,7 @@ export const desktopOperations = {
       operationId: string;
     },
     TextLanguageState
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, [
       'unitId',
       'textLayerId',

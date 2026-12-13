@@ -230,7 +230,7 @@
     "units.inspectEdit": ["units.inspectEdit|receipt|desktop:call"],
     "units.inspectTextSave": ["units.inspectTextSave|receipt|desktop:call"],
     "units.language.get": ["units.language.get|ranges|desktop:call"],
-    "units.language.mark": "pending",
+    "units.language.mark": ["units.language.mark|range|desktop:call"],
     "units.list": ["units.list|layer|desktop:call"],
     "units.merge": "pending",
     "units.mergePreview": "pending",
@@ -245,12 +245,12 @@
     "units.readTextDraft": ["units.readTextDraft|draft|desktop:call"],
     "units.readTimeDraft": ["units.readTimeDraft|draft|desktop:call"],
     "units.record.get": ["units.record.get|addressee|desktop:call"],
-    "units.record.update": "pending",
+    "units.record.update": ["units.record.update|listener|desktop:call"],
     "units.redo": "pending",
     "units.reorder": "pending",
     "units.saveAndNext": "pending",
-    "units.setCertainty": "pending",
-    "units.setManySkipProcessing": "pending",
+    "units.setCertainty": ["units.setCertainty|manual|desktop:call"],
+    "units.setManySkipProcessing": ["units.setManySkipProcessing|mixed|desktop:call"],
     "units.setSkipProcessing": ["units.setSkipProcessing|independent|desktop:call"],
     "units.split": "pending",
     "units.splitPreview": "pending",
@@ -261,6 +261,42 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "units.setCertainty|manual|desktop:call": {
+      "method": "units.setCertainty",
+      "branch": "manual",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.setCertainty.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.edits.ts"
+    },
+    "units.setManySkipProcessing|mixed|desktop:call": {
+      "method": "units.setManySkipProcessing",
+      "branch": "mixed",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.setManySkipProcessing.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.edits.ts"
+    },
+    "units.record.update|listener|desktop:call": {
+      "method": "units.record.update",
+      "branch": "listener",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.record.update.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.edits.ts"
+    },
+    "units.language.mark|range|desktop:call": {
+      "method": "units.language.mark",
+      "branch": "range",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.language.mark.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.edits.ts"
+    },
     "metadata.languageUses|layer|desktop:call": {
       "method": "metadata.languageUses",
       "branch": "layer",

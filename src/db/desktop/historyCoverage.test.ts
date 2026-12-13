@@ -1,3 +1,4 @@
+import { coverageScenarios as edits } from './historyCoverage.edits';
 import { fixture, linkSharedAsset, tempFolder } from './historyCoverage.fixture';
 import { coverageScenarios as queries } from './historyCoverage.queries';
 import { randomUUID } from 'node:crypto';
@@ -366,11 +367,19 @@ it('detects a shared rename that omits one manuscript', () => {
 
 const coverageScenarios = {
   ...queries,
+  ...edits,
   'units.get|existing|desktop:call': verifyReadCoverage,
   'units.setSkipProcessing|independent|desktop:call': verifySkipCoverage,
   'units.updateText|grouped|desktop:call': verifyTextCoverage,
   'assets.patch|shared|desktop:call': verifySharedCoverage,
 } satisfies Record<keyof typeof manifest.cases, (verify: VerifyCoverageEffect) => void>;
+for (const key of Object.keys(edits) as (keyof typeof edits)[]) {
+  it.each(['edit', 'undo', 'redo'] as const)(key + ' persists after %s', (endpoint) => {
+    const method = manifest.cases[key].method;
+    if (!isDesktopOperation(method)) throw new Error('unknown method');
+    edits[key]((effect) => runCoverageEffect('undoable', method, effect), endpoint);
+  });
+}
 const completed = new Set<string>();
 it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
   'history coverage: %s',
