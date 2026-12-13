@@ -82,7 +82,33 @@ npm run test:e2e:desktop-project -- --grep "manual:"
 `npm run check:changed` 会根据 `guide.json` 的场景源文件与文章 `dictKeys` 提醒受影响文章（字典改动按 key 精确命中，不再扇出整棵 `src/i18n/`）；也可单独运行根目录的 `npm run check:user-guide-impact`。`tokens.css` 变化会提醒复核整套正式截图（尚未登记时明示）。桌面 CI 对 PR 基线或 push 前后版本执行同一提醒。
 场景的 `sourcePaths` 需显式登记影响教学画面的局部 CSS（如转写工作区与波形样式）；仅登记 TSX 不会自动追踪其样式依赖。新增正式图时核对这些关联，避免样式变化只得到未映射提示。
 文章同次修改仍需人工核对，不会被自动认定正确；只改映射不算更新正文。没有映射的产品文件另列待评估提示，不能把“没有命中”当成文档完整。
-这是 ADR-0051 规定的提醒，不会因为没有文档 diff 而阻断。无须更新时说明原因即可。结构与资源检查仍可失败。
+首轮按 ADR-0051 只提醒。新增提示不会阻断合并，原有结构、资源与测试检查仍可失败。CI 只读，不会代写教程。作者或开发 Agent 核实真实入口、适用条件、正常与失败路径，涉及写入须重开读回，交付时列出实测与未验范围。即使没有命中，也要复核新入口和规则变化。
+
+### 开关与提交处置
+
+在场景的 `flagKeys` 写具体属性名，别把整份开关注册表写进 `sourcePaths`。比较两端属性、本地默认值和直接导入的相对路径 TypeScript 模块，按两端场景映射查文章。只改 CI、打包环境的 VITE_* 或间接依赖可能漏报，实际开放条件需复核。新主题可以用整篇 draft。现有公开文章没有章节草稿，未开放的步骤在功能 spec 记教学目标，开放时再更新正文、导航与示例。
+
+试行基线为 `3304543359a882e5974bf4a0e363e1178f0daf65`。基线后的 ADR 用完整文件名去掉扩展名，spec 用目录名（active、accepted 及其撤下），开关用属性名。每个对象在提交消息里写一行，从第一列开始，按需选择下列写法。可同批补记。整段示例不要直接复制到提交正文。
+
+```text
+Guide-Impact: flag/desktopTextLanguagesEnabled update transcription-layers#text-languages 说明标记范围
+Guide-Impact: adr/0184-basic-orthography-conversion plan desktop-fieldwork-metadata-model 仅替代原决定的转换范围，待入口开放
+Guide-Impact: spec/desktop-user-guide-sync none 仅调整开发检查，读者操作不变
+```
+
+- update 写稳定文章 ID 和显式章节锚点（Markdown 标题末尾的 `{#id}`），多个目标用英文逗号分隔。只改日期、标题、空白、清单或其他章节不能证明已同步。整页增删才用裸文章 ID。
+- plan 写规格目录和教学目标。没有承接规格可用短横线代替目录，记录本身不会创建待办。none 必须解释原因。局部替代写清覆盖和保留范围。
+- 扫描整条提交消息，包括 squash 拼接的中间段落，允许与共同作者隔空行。引用示例请缩进、加引用符或使用代码围栏。合并时若删除记录，推送后会报缺项。
+
+### 复核范围
+
+- `npm run check:user-guide-impact -- --base HEAD` 预览工作区，不判断未提交内容缺记录。默认命令另查上游共同基线至 HEAD。
+- `npm run check:user-guide-impact -- --base HEAD^ --head HEAD` 只查已提交区间。PR 用目标分支与实际 head 的共同祖先，push 用前后提交。区间不同，结论可能不同。
+- 目标未包含试行基线时只预览，历史缺失报 INCOMPLETE。仅回放旧样本时显式传 `--replay --base f87cabd67^ --head f87cabd67`。MISSING 查缺项，INVALID 查理由或目标，CONFLICT 查同对象多种记录，UNMAPPED 查缺映射。任何提示都不能证明内容正确。
+
+### 教学表达
+
+按读者的问题选原生 SVG、语义 HTML 或组合。空间对齐、时间边界、结构关系适合 SVG；条件对照、步骤和核对清单优先用 Markdown 表格与列表。控件定位可配真实截图，不规定配图数量。内联 SVG 保留可访问名称、描述和等价正文，标明示意数据。检查窄窗、明暗、放大、打印和检索。现有索引可能重复计入 SVG 文字，记录问题时核对章节文本，不能为去重删除无障碍信息。
 
 转写行内编辑已由真实工作区用例验证：选中后再点击进入编辑，停顿保存，帮助往返，关闭后用新进程读回。保存与恢复文章仍含尚未逐项验收的异常分支，保留 boundary 状态。
 

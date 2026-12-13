@@ -603,3 +603,201 @@ it('rejects missing and stale evidence, unscoped exceptions and removed desktop 
   write(spec, "// capturePanelThemes(dialog, 'example')");
   expect(check(record)).not.toEqual([]);
 });
+
+it('reads Guide-Impact anywhere in a squash message, excluding literal samples', async () => {
+  // @ts-expect-error Node scripts have no declarations
+  const { records } = await import('./guide-records.mjs');
+  const one = 'Guide-Impact: flag/a none no change';
+  const two = 'Guide-Impact: spec/b plan - later';
+  const message = [
+    'subject',
+    one,
+    '',
+    'Co-authored-by: A <a@example.org>',
+    '',
+    '* next',
+    '    ' + one,
+    '> ' + one,
+    '  ~~~text',
+    one,
+    '~~~',
+    '````',
+    one,
+    '```',
+    one,
+    '````',
+    two,
+  ].join('\r\n');
+  expect(records(message)).toEqual([
+    { line: 2, value: 'flag/a none no change' },
+    { line: 17, value: 'spec/b plan - later' },
+  ]);
+  expect(() => records('~~~\n' + one)).toThrow(/fence/);
+});
+
+it('requires a meaningful change within each specified section', async () => {
+  // @ts-expect-error Node scripts have no declarations
+  const { sectionBody } = await import('./guide-records.mjs');
+  const page =
+    '## 保存 {#save}\n保留输入\n```\n## example\n```\n### 核实\n重试\n## 关闭 {#close}\n退出';
+  const original = sectionBody(page, 'save');
+  expect(sectionBody(page.replace('重试', '等待'), 'save')).not.toEqual(original);
+  expect(
+    sectionBody(
+      page
+        .replace('保存', '新标题')
+        .replace('退出', '返回')
+        .replace('保留输入', '保留 输入<!-- edit -->\n更新日期：2026-12-13'),
+      'save',
+    ),
+  ).toEqual(original);
+  expect(() => sectionBody(page + '\n## 保存 {#save}', 'save')).toThrow();
+});
+
+it('tracks the real imported and local flag defaults without executing them', async () => {
+  // @ts-expect-error Node scripts have no declarations
+  const { flagChanges } = await import('./guide-flags.mjs');
+  const read = (file: string) => readFileSync(resolve(file), 'utf8');
+  for (const [path, key] of [
+    ['src/desktop/sourceAlignmentFlag.ts', 'desktopSourceAlignmentV1Enabled'],
+    ['src/desktop/skeleton/sqliteStoragePortFlag.ts', 'sqliteStoragePortEnabled'],
+  ]) {
+    const changed = (f: string) =>
+      f === path ? read(f).replace(/return .*;/, 'return true;') : read(f);
+    expect(flagChanges(read, changed).keys).toEqual([key]);
+    expect(flagChanges(read, (f: string) => '// note\n' + read(f)).keys).toEqual([]);
+  }
+  const local = (value: string) => () =>
+    'const choice = ' + value + '; export const featureFlags = { a: choice, b: true } as const;';
+  expect(flagChanges(local('false'), local('true')).keys).toEqual(['a']);
+});
+
+it('replays committed objects and reports missing classifications without blocking', () => {
+  const { root, git, write } = repo();
+  const article = 'user-guide/src/guide.md';
+  const manifest = {
+    articles: [{ id: 'page', source: 'guide.md', scenarios: ['s'] }],
+    scenarios: [{ id: 's', sourcePaths: [], flagKeys: ['a'] }],
+  };
+  write('user-guide/guide.json', JSON.stringify(manifest));
+  write('src/ai/config/featureFlags.ts', 'export const featureFlags = { a: false }');
+  write(article, '## Test {#here}\nOld\n## Other {#else}\nKeep');
+  git('add', '.');
+  git('commit', '-qm', 'start');
+  const base = git('rev-parse', 'HEAD');
+  write('docs/adr/0022-a.md', '---\nstatus: accepted\n---');
+  write('docs/adr/0022-b.md', '---\nstatus: superseded\n---');
+  write('docs/execution/specs/demo/requirements.md', '---\nstatus: active\n---');
+  write('docs/execution/specs/demo/tasks.md');
+  write('src/ai/config/featureFlags.ts', 'export const featureFlags = { a: true }');
+  write(article, '## Test {#here}\nNew\n## Other {#else}\nKeep');
+  git('add', '.');
+  git(
+    'commit',
+    '-qm',
+    'first\n\nGuide-Impact: flag/a update page#here new step\n\nCo-authored-by: A <a@example.org>',
+  );
+  git('commit', '--allow-empty', '-qm', 'follow up\n\nGuide-Impact: adr/0022-a plan demo pending');
+  write(article, 'dirty');
+  const run = (ref: string) =>
+    spawnSync(
+      process.execPath,
+      [
+        resolve('scripts/check-changed.mjs'),
+        '--guide-impact-only',
+        '--replay',
+        '--base',
+        base,
+        '--head',
+        ref,
+      ],
+      { cwd: root, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } },
+    );
+  const result = run('HEAD');
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('flag/a update page#here');
+  expect(result.stdout).not.toContain('INVALID');
+  expect(result.stdout).toContain('adr/0022-a plan demo');
+  expect(result.stdout).toContain('MISSING adr/0022-b');
+  expect(result.stdout.match(/^\[user-guide-impact\] MISSING spec\/demo$/gm)).toHaveLength(1);
+  expect(result.stdout.match(/^::warning title=User guide review::MISSING spec\/demo$/gm)).toHaveLength(1);
+  expect(run('unknown').status).toBe(0);
+  expect(run('unknown').stdout).toContain('INCOMPLETE');
+});
+
+it('rejects placeholder records, mapping-only edits and unrelated anchors', async () => {
+  // @ts-expect-error Node scripts have no declarations
+  const { validateRecord, classifications } = await import('./guide-records.mjs');
+  const side = (content: string | null, present = true) => ({
+    manifest: { articles: present ? [{ id: 'a', source: 'a.md' }] : [] },
+    read: (path: string) => (path === 'user-guide/src/a.md' ? content : null),
+  });
+  const start = side('## X {#one}\nhello\n## Y {#two}\nworld');
+  const end = side('## X {#one}\nhi\n## Y {#two}\nworld');
+  for (const value of [
+    'none TODO',
+    'none',
+    'plan missing later',
+    'update a changed',
+    'update a#one,a#two changed',
+    'update a#missing changed',
+  ])
+    expect(validateRecord('flag/x ' + value, start, end)).toBeTruthy();
+  expect(validateRecord('flag/x update a#one why', start, end)).toBeUndefined();
+  expect(validateRecord('flag/x update a why', start, side(null, false))).toBeUndefined();
+  expect(validateRecord('flag/x update a why', side(null, false), start)).toBeUndefined();
+  expect(validateRecord('flag/x update a why', start, side('unchanged', false))).toBeTruthy();
+  expect(
+    validateRecord(
+      'flag/x update a#one why',
+      start,
+      side('## X {#new}\nhello\n## Y {#two}\nworld'),
+    ),
+  ).toBeTruthy();
+  const active = { read: () => '---\nstatus: active\n---' };
+  const draft = { read: () => '---\nstatus: draft\n---' };
+  const paths = [
+    'docs/execution/specs/x/tasks.md',
+    'docs/adr/README.md',
+    'docs/execution/specs/_template/design.md',
+  ];
+  expect([...classifications(paths, draft, draft)]).toEqual([['spec/x', 'draft']]);
+  expect([...classifications(paths, draft, active)]).toEqual([['spec/x', true]]);
+  expect([...classifications(paths, active, side(null))]).toEqual([['spec/x', true]]);
+});
+
+it('reports shared, removed or unresolved flag sources and keeps the old article mapping', async () => {
+  // @ts-expect-error Node scripts have no declarations
+  const { flagChanges, registry } = await import('./guide-flags.mjs');
+  const source = (name: string, body: string | null) => (path: string) =>
+    path === registry
+      ? "import { f } from './other'; export const featureFlags={" + name + ': f(), b: f()}'
+      : body;
+  const old = source('a', 'export function f(){return false}');
+  const missing = flagChanges(old, source('c', null));
+  expect(missing.keys).toEqual(['a', 'b', 'c']);
+  expect([...missing.notes].join(' ')).toMatch(/unresolved.*shared module/);
+  expect(() => flagChanges(old, () => 'export const featureFlags = {')).toThrow();
+  const { root, write, git } = repo();
+  write(registry, 'export const featureFlags = {old: true}');
+  write(
+    'user-guide/guide.json',
+    JSON.stringify({
+      articles: [{ id: 'previous', scenarios: ['s'] }],
+      scenarios: [{ id: 's', sourcePaths: [], flagKeys: ['old'] }],
+    }),
+  );
+  git('add', '.');
+  git('commit', '-qm', 'mapped');
+  write(registry, 'export const featureFlags = {next: true}');
+  write('user-guide/guide.json', JSON.stringify({ articles: [], scenarios: [] }));
+  const result = spawnSync(
+    process.execPath,
+    [resolve('scripts/check-changed.mjs'), '--guide-impact-only', '--base', 'HEAD'],
+    { cwd: root, encoding: 'utf8' },
+  );
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('flag/old → previous (s)');
+  expect(result.stdout).toContain('flag/next → UNMAPPED');
+  expect(result.stdout).not.toContain('MISSING');
+});
