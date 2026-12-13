@@ -390,6 +390,7 @@ const EDIT_METHODS = {
   'layers.clearLaneLocks': 'layers.clearLaneLocks',
   'layers.delete': 'layers.delete',
   'layers.restore': 'layers.restore',
+  'recordings.transcribe': 'recordings.transcribe',
   'recordings.attach': 'recordings.attach',
   'recordings.detach': 'recordings.detach',
   'recordings.createPair': 'recordings.createPair',
@@ -2299,46 +2300,58 @@ const operationHandlers = {
         ctx.db,
         () => {
           requireDesktopSession(ctx.sessionId);
-          const again = assertTranscriptionWrite(ctx.db, {
-            unitId: input.unitId,
-            audioLayerId: input.layerId,
-            targetLayerId: input.targetLayerId,
-            ...choice,
-          });
-          if (again.kind !== plan.kind || again.textLayerId !== plan.textLayerId) {
-            throw new Error('oral text changed');
-          }
-          const commit = (destUnitId: string) =>
-            commitOralTranscript(ctx.db, {
-              unitId: input.unitId,
-              destUnitId,
-              audioLayerId: input.layerId,
-              textLayerId: again.textLayerId,
-              fileId,
-              ...(audioId === undefined ? {} : { audioId }),
-              baseline,
-              text: heard.text,
-              model: heard.model,
-              modelVersion: heard.modelVersion,
-            });
-          if (again.kind === 'create') {
-            recordTranscriptionUnit(
-              ctx.db,
-              ctx.sessionId,
-              {
-                layerId: again.textLayerId,
-                startMs: again.startMs,
-                endMs: again.endMs,
-                speakerId: again.speakerId,
-                ...(input.operationId === undefined ? {} : { operationId: input.operationId }),
-              },
-              commit,
-            );
-            return { textLayerId: again.textLayerId };
-          }
-          if (plan.kind === 'write' && again.unitId !== plan.unitId)
-            throw new Error('oral text changed');
-          return commit(again.unitId);
+          return withEditReceipt(
+            ctx.db,
+            {
+              operationId: input.operationId,
+              kind: 'recordings.transcribe',
+              payload: { ...input },
+              manuscriptId: () => layerManuscript(ctx.db, input.targetLayerId),
+            },
+            () => {
+              assertSourceAlignmentOperation(ctx.db, 'recordings.transcribe', input);
+
+              const again = assertTranscriptionWrite(ctx.db, {
+                unitId: input.unitId,
+                audioLayerId: input.layerId,
+                targetLayerId: input.targetLayerId,
+                ...choice,
+              });
+              if (again.kind !== plan.kind || again.textLayerId !== plan.textLayerId) {
+                throw new Error('oral text changed');
+              }
+              const commit = (destUnitId: string) =>
+                commitOralTranscript(ctx.db, {
+                  unitId: input.unitId,
+                  destUnitId,
+                  audioLayerId: input.layerId,
+                  textLayerId: again.textLayerId,
+                  fileId,
+                  ...(audioId === undefined ? {} : { audioId }),
+                  baseline,
+                  text: heard.text,
+                  model: heard.model,
+                  modelVersion: heard.modelVersion,
+                });
+              if (again.kind === 'create') {
+                recordTranscriptionUnit(
+                  ctx.db,
+                  ctx.sessionId,
+                  {
+                    layerId: again.textLayerId,
+                    startMs: again.startMs,
+                    endMs: again.endMs,
+                    speakerId: again.speakerId,
+                  },
+                  commit,
+                );
+                return { textLayerId: again.textLayerId };
+              }
+              if (plan.kind === 'write' && again.unitId !== plan.unitId)
+                throw new Error('oral text changed');
+              return commit(again.unitId);
+            },
+          );
         },
         { ...(input.operationId === undefined ? {} : { operationId: input.operationId }) },
       );

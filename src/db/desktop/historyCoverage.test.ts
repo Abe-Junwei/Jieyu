@@ -437,7 +437,9 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
       return result;
     });
     expect(checked, 'registered scenario must execute its primary history effect').toBe(true);
-    if (method !== 'layers.delete' || entry.branch !== 'purge')
+    if (method === 'recordings.transcribe' && entry.branch === 'write')
+      expect(entry.expectedPolicy).toBe('preserve');
+    else if (method !== 'layers.delete' || entry.branch !== 'purge')
       expect(desktopOperations[entry.method].undo).toBe(entry.expectedPolicy);
     expect(attempts).toBe(1);
     expect(completed.has(key)).toBe(false);

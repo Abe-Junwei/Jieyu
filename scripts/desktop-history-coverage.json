@@ -211,7 +211,10 @@
     "recordings.listTargets": ["recordings.listTargets|host|desktop:call"],
     "recordings.planTranscription": ["recordings.planTranscription|host|desktop:call"],
     "recordings.read": ["recordings.read|bytes|desktop:call"],
-    "recordings.transcribe": "pending",
+    "recordings.transcribe": [
+      "recordings.transcribe|create|desktop:call",
+      "recordings.transcribe|write|desktop:call"
+    ],
     "references.listLinks": "pending",
     "sources.create": "pending",
     "sources.patch": "pending",
@@ -276,6 +279,15 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "recordings.transcribe|create|desktop:call": {
+      "method": "recordings.transcribe",
+      "branch": "create",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.recordings.transcribe.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.recordings.ts"
+    },
     "recordings.attach|append|desktop:call": {
       "method": "recordings.attach",
       "branch": "append",
@@ -1558,6 +1570,16 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.test.ts"
+    },
+    "recordings.transcribe|write|desktop:call": {
+      "method": "recordings.transcribe",
+      "branch": "write",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.recordings.transcribe.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.recordings.ts",
+      "decisionId": "D-recordings.transcribe.write"
     }
   },
   "writerCases": {
@@ -1756,9 +1778,52 @@
     "src/db/desktop/desktopCall.ts#operationHandlers.recordings.attach.run|domain-call:attachRecording": {
       "count": 1,
       "cases": ["recordings.attach|append|desktop:call"]
+    },
+    "electron/main.ts#<module>|domain-call:expireAndSweepAttachments": {
+      "count": 1,
+      "cases": ["recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.recordings.transcribe|receipt:recordings.transcribe": {
+      "count": 1,
+      "cases": [
+        "recordings.transcribe|create|desktop:call",
+        "recordings.transcribe|write|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.recordings.transcribe.run|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": [
+        "recordings.transcribe|create|desktop:call",
+        "recordings.transcribe|write|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.recordings.transcribe.run.manuscriptId|domain-call:layerManuscript": {
+      "count": 1,
+      "cases": [
+        "recordings.transcribe|create|desktop:call",
+        "recordings.transcribe|write|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.recordings.transcribe.run|domain-call:assertSourceAlignmentOperation": {
+      "count": 1,
+      "cases": [
+        "recordings.transcribe|create|desktop:call",
+        "recordings.transcribe|write|desktop:call"
+      ]
     }
   },
   "decisions": [
+    {
+      "id": "D-recordings.transcribe.write",
+      "kind": "policy",
+      "key": "recordings.transcribe|write|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准已有语段生成待确认草稿保留历史",
+      "reason": "只生成草稿，保存正文才记步。新语段与草稿仍一起记步",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.recordings.ts#recordings.transcribe|write|desktop:call"
+    },
     {
       "id": "D-recordings.detach",
       "kind": "policy",
@@ -2112,7 +2177,7 @@
     "recordings.listTargets": "DR listTranscriptionTargets",
     "recordings.planTranscription": "DR planTranscription",
     "recordings.read": "DR readRecording",
-    "recordings.transcribe": "DU recordingFileId assertTranscriptionWrite readRecording oralTextBaseline listRecordings transcribeWavClip withHistoryTransaction requireDesktopSession commitOralTranscript recordTranscriptionUnit commit",
+    "recordings.transcribe": "DU recordingFileId assertTranscriptionWrite readRecording oralTextBaseline listRecordings transcribeWavClip withHistoryTransaction requireDesktopSession withEditReceipt layerManuscript assertSourceAlignmentOperation commitOralTranscript recordTranscriptionUnit commit",
     "references.listLinks": "ER readLexemeLinks",
     "sources.create": "FU createSource",
     "sources.patch": "FU patchSource",

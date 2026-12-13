@@ -1979,6 +1979,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'layers.clearLaneLocks',
   'layers.delete',
   'layers.restore',
+  'recordings.transcribe',
   'recordings.createPair',
   'recordings.attach',
   'recordings.detach',
@@ -3456,7 +3457,7 @@ export const desktopOperations = {
     };
   }),
   'recordings.transcribe': spec<
-    'keep',
+    'undoable',
     {
       unitId: string;
       layerId: string;
@@ -3469,7 +3470,7 @@ export const desktopOperations = {
       operationId?: string;
     },
     { textLayerId: string }
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, [
       'unitId',
       'layerId',

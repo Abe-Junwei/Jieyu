@@ -66,7 +66,7 @@ export function runCoverageEffect<T>(
       ? callDesktopSessionWithVerifiedFiles(effect.sessionId, method, effect.input, effect.trash)
       : callDesktopSession(effect.sessionId, method, effect.input);
     if (result instanceof Promise) {
-      if (effect.trash && (policy === 'preserve' || (policy === 'history' && effect.remaining))) {
+      if (policy === 'preserve' || (effect.trash && policy === 'history' && effect.remaining)) {
         return result.then((value) => {
           const after = effect.capture();
           expect(after.changes).toBeGreaterThan(before.changes);

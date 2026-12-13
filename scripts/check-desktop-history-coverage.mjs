@@ -174,6 +174,13 @@ export function checkHistoryCoverage({
       continue;
     }
     if (current[method] === 'keep') fail(`migrated method still declares keep: ${method}`);
+    if (method === 'recordings.transcribe') {
+      if (current[method] !== 'undoable')
+        fail('transcription into a new unit must remain undoable');
+      for (const branch of ['create', 'write'])
+        if (!registered.includes(method + '|' + branch + '|desktop:call'))
+          fail('missing transcription branch ' + branch);
+    }
     if (method === 'layers.delete') {
       if (current[method] !== 'undoable') fail('layer edits must remain undoable');
       for (const mode of ['soft', 'migrate', 'purge'])
@@ -185,7 +192,10 @@ export function checkHistoryCoverage({
       if (!entry || entry.method !== method) fail(`missing case ${key} for ${method}`);
       else if (
         entry.expectedPolicy !==
-        (key === 'layers.delete|purge|desktop:call' ? 'preserve' : current[method])
+        (key === 'layers.delete|purge|desktop:call' ||
+        key === 'recordings.transcribe|write|desktop:call'
+          ? 'preserve'
+          : current[method])
       )
         fail(`history policy mismatch for ${key}`);
     }

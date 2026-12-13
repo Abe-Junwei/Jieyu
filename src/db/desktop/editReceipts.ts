@@ -28,6 +28,7 @@ export type EditReceiptKind =
   | 'layers.clearLaneLocks'
   | 'layers.delete'
   | 'layers.restore'
+  | 'recordings.transcribe'
   | 'recordings.attach'
   | 'recordings.detach'
   | 'recordings.createPair'

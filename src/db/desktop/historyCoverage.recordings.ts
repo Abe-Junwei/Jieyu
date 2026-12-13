@@ -1,4 +1,6 @@
-import { expect } from 'vitest';
+import { captureCoverage } from './historyCoverage.cases';
+import * as transcription from '../../desktop/projectTranscription';
+import { expect, vi } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { readEffect } from './historyCoverage.queries';
 import { change } from './historyCoverage.layers';
@@ -26,6 +28,71 @@ async function clip() {
   return { f, unitId, layerId, audioId, fileId };
 }
 export const coverageScenarios = {
+  'recordings.transcribe|create|desktop:call': async (verify) => {
+    const { f, unitId, layerId, audioId } = await clip();
+    const target = f.call<{ id: string }>('layers.create', {
+      manuscriptId: f.a.scope.slice(11),
+      key: 'target',
+      name: { und: 'Target' },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+    });
+    const params = { unitId, layerId, audioId, targetLayerId: target.id, createUnit: true };
+    const list = () => f.call<{ id: string }[]>('units.list', { layerId: target.id });
+    const c = change(f, params, () => list().length, 1, 'create');
+    const model = vi
+      .spyOn(transcription, 'transcribeWavClip')
+      .mockResolvedValue({ text: 'heard', model: 'local', modelVersion: '1' });
+    expect(await verify(c.effect)).toEqual({ textLayerId: target.id });
+    const created = list()[0]!.id;
+    const read = () => f.call('units.readTextDraft', { unitId: created, textLayerId: target.id });
+    expect(read()).toMatchObject({ rawInput: 'heard', baseBody: '' });
+    const saved = c.effect.capture();
+    expect(await f.call('recordings.transcribe', c.effect.input)).toEqual({
+      textLayerId: target.id,
+    });
+    expect(model).toHaveBeenCalledTimes(1);
+    c.replay(() => expect(c.effect.capture()).toEqual(saved));
+    expect(list()).toMatchObject([{ id: created }]);
+    expect(read()).toMatchObject({ rawInput: 'heard', baseBody: '' });
+  },
+  'recordings.transcribe|write|desktop:call': async (verify) => {
+    const { f, unitId, layerId, audioId } = await clip();
+    const textLayerId = f.a.unit.layerId;
+    const input = {
+      unitId,
+      layerId,
+      audioId,
+      targetLayerId: textLayerId,
+      confirmHost: true,
+      operationId: 'recognize',
+    };
+    const read = () =>
+      f.call<{ rawInput: string } | null>('units.readTextDraft', { unitId, textLayerId });
+    const model = vi
+      .spyOn(transcription, 'transcribeWavClip')
+      .mockResolvedValue({ text: 'heard', model: 'local', modelVersion: '1' });
+    expect(read()).toBeNull();
+    expect(
+      await verify({
+        db: f.db,
+        sessionId: f.sessionId,
+        input,
+        capture: () => captureCoverage(f.db, read()?.rawInput, f.histories()),
+        expected: { ...f.expected, value: 'heard' },
+      }),
+    ).toEqual({ textLayerId });
+    expect(await f.call('recordings.transcribe', input)).toEqual({ textLayerId });
+    expect(model).toHaveBeenCalledTimes(1);
+    const draft = read();
+    expect(draft).toMatchObject({ rawInput: 'heard', baseBody: 'A' });
+    f.call('history.redo', f.request(f.b.scope, 'redo', 'redo-b'));
+    f.call('history.undo', f.request(f.projectScope, 'undo', 'undo-project'));
+    expect(read()).toEqual(draft);
+    f.reopen();
+    expect(read()).toEqual(draft);
+  },
+
   'recordings.attach|append|desktop:call': async (verify) => {
     const { f, unitId, layerId, audioId } = await clip();
     const list = () =>

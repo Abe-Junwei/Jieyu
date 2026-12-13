@@ -503,6 +503,7 @@ export function oralControllerApi(ctx: {
       const seen = current.sessionId;
       try {
         await current.desktopCall(seen, 'recordings.transcribe', {
+          operationId: crypto.randomUUID(),
           unitId,
           layerId,
           audioId,
