@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const I18N_PATHS = new Set([
@@ -8,7 +8,7 @@ const I18N_PATHS = new Set([
   'src/i18n/dictionaries/en-US.ts',
 ]);
 const GLOBAL_STYLE_PATHS = new Set(['src/styles/tokens.css']);
-const HELP_SHELL = /^(src\/(?:DesktopApp\.tsx|ai\/config\/featureFlags\.ts)|electron\/helpView\.ts)$/;
+const HELP_SHELL = /^(src\/DesktopApp\.tsx|electron\/helpView\.ts)$/;
 const PRODUCT_PATH = /^(src\/(?:pages|desktop|components|hooks\/desktop|db\/desktop|styles)\/|electron\/)/;
 
 /** Strip line and block comments outside string literals. */
@@ -176,7 +176,7 @@ export function guideImpact(manifest, files, options = {}) {
   const shared = files.filter((file) => HELP_SHELL.test(file));
   const globalStyles = files.filter((file) => GLOBAL_STYLE_PATHS.has(file));
   const scenarios = new Map(manifest.scenarios.map((scene) => [scene.id, scene]));
-  const covered = new Set([...shared, ...globalStyles]);
+  const covered = new Set([...shared, ...globalStyles, ...(options.flagModules ?? [])]);
   const hitImageIds = new Set();
   const articles = manifest.articles.filter((article) => article.state !== 'draft').flatMap((article) => {
     const hits = new Set(shared);
@@ -185,7 +185,9 @@ export function guideImpact(manifest, files, options = {}) {
     for (const id of article.scenarios ?? []) {
       const scene = scenarios.get(id);
       if (!scene) continue;
-      const matches = [...scene.sourcePaths, scene.testFile].filter((file) => changed.has(file));
+      const matches = [...scene.sourcePaths, scene.testFile].filter(
+        file => file !== 'src/ai/config/featureFlags.ts' && changed.has(file),
+      );
       if (!matches.length && !shared.length && !globalStyles.length && !changedKeys.size) continue;
       matches.forEach((file) => {
         hits.add(file);
@@ -257,23 +259,11 @@ export function guideImpact(manifest, files, options = {}) {
   };
 }
 
-function loadFormalImages(root) {
-  const file = resolve(root, 'user-guide/screenshots.manifest.json');
-  if (!existsSync(file)) return [];
-  try {
-    const shots = JSON.parse(readFileSync(file, 'utf8'));
-    return Array.isArray(shots.images) ? shots.images : [];
-  } catch {
-    return [];
-  }
-}
-
 export function reportGuideImpact(root, files, options = {}) {
-  const file = resolve(root, 'user-guide/guide.json');
-  if (!existsSync(file)) return;
-  const keyDiff = resolveChangedDictKeys(root, files, { bases: options.bases });
-  const formalImages = loadFormalImages(root);
-  const report = guideImpact(JSON.parse(readFileSync(file, 'utf8')), files, {
+  const keyDiff = resolveChangedDictKeys(root, files, options);
+  const { formalImages, manifest } = options;
+  const report = guideImpact(manifest, files, {
+    flagModules: options.flagModules,
     changedKeys: keyDiff.keys,
     keyDiffFailed: keyDiff.failed,
     keyDiffNote: keyDiff.note,
@@ -311,7 +301,7 @@ export function reportGuideImpact(root, files, options = {}) {
     console.log(`[user-guide-impact] REVIEW ${note}`);
     warnings.push(note);
   }
-  if (!report.articles.length && !report.unmapped.length && !report.keyDiffFailed && report.screenshotReview !== 'all') {
+  if (!options.hasReview && !report.articles.length && !report.unmapped.length && !report.keyDiffFailed && report.screenshotReview !== 'all') {
     console.log('[user-guide-impact] No mapped product changes. This does not establish documentation completeness.');
   }
   if (process.env.GITHUB_ACTIONS === 'true') {

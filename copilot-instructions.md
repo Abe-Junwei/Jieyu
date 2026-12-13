@@ -3,7 +3,7 @@ title: 解语 Copilot 项目级开发约束（canonical full text）
 doc_type: agent-instructions
 status: active
 owner: repo
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-13
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -274,6 +274,12 @@ Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调
 2. **修复前建立可复现检查**，确认它能捕获原失误，再修根因并验证结果。接口约束和静态检查同样需要反例证明能拒绝错误用法；已有检查能复现时直接复用。
 3. 需要 agent eval 调度的检查在 `scripts/agent-evals/suite.v1.json` 引用（tiers 至少含 `full`，高频且轻量的检查可含 `smoke`）；已有领域测试会被 CI 执行时，无须仅为登记再包装一个 eval case。
 4. PR 描述记录 bug 现象、防复发手段和实际验证命令／结果；新增 eval case 时附 ID，便于追溯。
+
+#### 5.3.3 使用说明同步（首轮只提醒）
+
+作者或执行开发的 Agent 在提交前运行 `npm run check:user-guide-impact -- --base HEAD` 预览未提交影响。新增或修改用户任务时主动查找未映射入口，核对实际可用条件、步骤、结果、失败和重试。写入操作须重开读回。按教学需要同步正文、示例、图表、截图及场景。未开放功能不提前写进公开操作步骤。交付时说明已改文章、无需修改的依据、验证证据和未验范围。
+
+按[手册维护约定](user-guide/README.md#随功能变更维护)，对变更的 ADR、有效 spec 和具体开关键，在提交消息中按对象独立写 `Guide-Impact:` 行，区分 update、plan、none。示例必须缩进或放入代码围栏。提交后用 `npm run check:user-guide-impact -- --base HEAD^ --head HEAD` 复核本次提交，跨提交用共同基线。脚本只提示，遗漏和文字准确性由作者与审阅者负责。
 
 ### 5.4 Commit（commit msg 附验证证据）
 
