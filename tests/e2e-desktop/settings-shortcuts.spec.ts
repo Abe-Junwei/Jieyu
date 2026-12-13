@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,6 +22,16 @@ test('settings shortcuts save, reopen, restart and reset the effective binding',
     await play.click();
     await page.getByRole('button', { name: 'Modify shortcut', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Change shortcut: Play/Pause', exact: true });
+    const recordingInput = editor.getByLabel('New shortcut', { exact: true });
+    await expect(recordingInput).toBeFocused();
+    await expect(recordingInput).toHaveCSS('box-shadow', /0px 0px 0px 3px$/);
+    await capturePanelThemes(editor, 'shortcut-recorder');
+    expect(await editor.evaluate((dialog) => {
+      const title = dialog.querySelector('.dialog-shell__title')!.getBoundingClientRect();
+      const current = dialog.querySelector('.pnl-shortcut-recorder-dialog__current')!.getBoundingClientRect();
+      const next = dialog.querySelector('.pnl-shortcut-recorder-dialog__input')!.getBoundingClientRect();
+      return [current.top - title.bottom, next.top - current.bottom].map(value => Math.round(value));
+    })).toEqual([12, 12]);
     await editor.getByLabel('New shortcut', { exact: true }).press('p');
     await editor.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(editor).toBeHidden();
@@ -83,6 +94,8 @@ test('settings shortcuts search, cancel and reject conflicting bindings', async 
     editor = page.getByRole('dialog', { name: 'Change shortcut: Play this segment', exact: true });
     await editor.getByLabel('New shortcut', { exact: true }).press('p');
     await expect(editor.getByText(/Already used by/)).toBeVisible();
+    await expect(editor.getByLabel('New shortcut', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    await capturePanelThemes(editor, 'shortcut-recorder-conflict');
     await expect(editor.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
     await editor.getByLabel('New shortcut', { exact: true }).press('Escape');
     await expect(editor).toBeHidden();
@@ -118,6 +131,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       ).toBeVisible();
       await expect(page.getByRole('option')).toHaveCount(10);
       const settings = page.locator('.pnl-desktop-settings-dialog');
+      await capturePanelThemes(settings, 'settings-shortcuts');
       await expect
         .poll(() => settings.evaluate((element) => element.getBoundingClientRect().width))
         .toBe(720);
@@ -139,6 +153,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page
         .getByRole('tab', { name: locale === 'zh-CN' ? '外观' : 'Appearance', exact: true })
         .click();
+      await capturePanelThemes(settings, 'settings-appearance');
       // desktop-selector-locale: theme selection must follow the selected UI locale.
       await page
         .getByRole('button', { name: locale === 'zh-CN' ? '深色' : 'Dark', exact: true })
@@ -156,6 +171,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         animations: 'disabled',
         scale: 'css',
       });
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+        await page.getByRole('tab', { name: /^(Language|语言)$/ }).click();
+        await capturePanelThemes(settings, 'settings-language');
+      }
     } finally {
       await app.close();
     }

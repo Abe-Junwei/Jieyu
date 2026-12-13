@@ -32,6 +32,7 @@
     "test:e2e:headed": "playwright test --headed",
     "test:project-files-scripts": "node --experimental-sqlite --experimental-strip-types --test scripts/lib/synthetic-write-target.test.mjs scripts/card-file-portability-check.mjs scripts/jyd-failure-roundtrip.mjs scripts/jyd-folder-roundtrip.mjs scripts/legacy-library-migrate.mjs scripts/operation-log-roundtrip.mjs",
     "check:user-guide-impact": "node scripts/check-changed.mjs --guide-impact-only",
+    "check:panel-controls": "node scripts/check-panel-controls.mjs",
     "check:changed": "node scripts/check-changed.mjs",
     "check:desktop-selectors": "node scripts/check-desktop-selectors.mjs",
     "test:local-gates": "vitest run scripts/check-local-gates.test.ts",

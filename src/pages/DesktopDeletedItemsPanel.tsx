@@ -1,3 +1,4 @@
+import { FormField } from '../components/ui/FormField';
 import type { DeletedLayer, LayerDefaultRestore } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -151,11 +152,13 @@ export function DesktopDeletedItemsPanel(props: {
                 })}
               </span>
               {layer.defaultConflict ? (
-                <label>
-                  {tf(locale, 'app.center.layerDefaultConflict', {
+                <FormField
+                  label={tf(locale, 'app.center.layerDefaultConflict', {
                     name: deletedTitle(layer.defaultConflict.name, ''),
                   })}
+                >
                   <select
+                    className="input select-caret"
                     value={
                       choices[layer.id]?.expectedId === layer.defaultConflict.id
                         ? (choices[layer.id]?.choice ?? '')
@@ -177,7 +180,7 @@ export function DesktopDeletedItemsPanel(props: {
                     <option value="keep">{t(locale, 'app.center.layerDefaultKeep')}</option>
                     <option value="replace">{t(locale, 'app.center.layerDefaultReplace')}</option>
                   </select>
-                </label>
+                </FormField>
               ) : null}
               <button
                 type="button"

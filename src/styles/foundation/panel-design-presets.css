@@ -85,21 +85,14 @@
 }
 
 .panel-design-match-dialog .dialog-header {
-  min-height: 44px;
-  padding: 12px 16px;
   background: var(--panel-design-surface-color);
 }
 
 .panel-design-match-dialog :is(.dialog-shell__title, .note-panel-title, .note-popover-title) {
   color: var(--panel-design-title-color);
   font-size: var(--panel-typography-dialog-title-size);
-  line-height: 1.25;
+  line-height: 1.5;
   font-weight: 600;
-}
-
-.panel-design-match-dialog .dialog-body {
-  gap: 12px;
-  padding: 12px 16px;
 }
 
 .panel-design-match-dialog .dialog-footer {
@@ -265,14 +258,10 @@
   color: var(--panel-design-text-color);
 }
 
-.panel-design-match
-  :is(.panel-button, .panel-button--ghost):hover:not(:disabled):not(.panel-button--primary):not(
-    .panel-button--danger
-  ),
-.panel-design-match-content
-  :is(.panel-button, .panel-button--ghost):hover:not(:disabled):not(.panel-button--primary):not(
-    .panel-button--danger
-  ) {
+:is(.panel-design-match, .panel-design-match-content)
+  .panel-button:hover:not(:disabled, .panel-button--primary, .panel-button--danger),
+:is(.panel-design-match, .panel-design-match-content)
+  .panel-button:focus-visible:not(:disabled, .panel-button--primary, .panel-button--danger) {
   border-color: var(--text-secondary);
 }
 
@@ -285,12 +274,6 @@
     .panel-button--danger
   ) {
   border-color: var(--border-soft);
-}
-
-.panel-design-match :is(.panel-button:focus-visible, .panel-button--ghost:focus-visible),
-.panel-design-match-content :is(.panel-button:focus-visible, .panel-button--ghost:focus-visible) {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
-  outline-offset: 2px;
 }
 
 .panel-design-match .panel-input:focus,

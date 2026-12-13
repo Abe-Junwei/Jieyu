@@ -152,7 +152,11 @@ export function DesktopAssetAssociationEditor({
           </>
         )}
         {missing && <p role="alert">{t(locale, 'app.assets.linkMissing')}</p>}
-        {model.failed && <p role="alert">{t(locale, 'app.assets.saveFailed')}</p>}
+        {model.failed && (
+          <p role="alert">
+            {t(locale, model.uses ? 'app.assets.saveFailed' : 'app.workspace.loadFailed')}
+          </p>
+        )}
         {model.failed && !model.uses && (
           <PanelButton onClick={() => void model.load()}>
             {t(locale, 'app.dashboard.retry')}

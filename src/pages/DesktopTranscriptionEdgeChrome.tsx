@@ -1,3 +1,5 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
+import { PanelButton } from '../components/ui/PanelButton';
 import { useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { DesktopTranscriptionStatusHost } from '../components/transcription/DesktopTranscriptionStatusBar';
@@ -60,7 +62,12 @@ export function DesktopTranscriptionEdgeChrome(props: {
     audio?: boolean;
     canClearText?: boolean;
   } | null;
-  deletePrompt: { unitIds: string[]; counts: UnitDeletePreview; textLayerId?: string } | null;
+  deletePrompt: {
+    error?: string;
+    unitIds: string[];
+    counts: UnitDeletePreview;
+    textLayerId?: string;
+  } | null;
   onRebase: (edge: TimeEdge) => void;
   onDiscardDraft: (edge: TimeEdge) => void;
   onDropStale: () => void;
@@ -101,7 +108,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
           {props.hideTimes ? null : (
             <>
               <input
-                className="desktop-tx-time"
+                className="input desktop-tx-time"
                 aria-label={t(locale, 'app.desktopTranscription.timeStart')}
                 value={props.start}
                 onChange={(event) => props.onEdit('start', event.target.value)}
@@ -109,7 +116,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
               />
               <span aria-hidden="true">{'\u2013'}</span>
               <input
-                className="desktop-tx-time"
+                className="input desktop-tx-time"
                 aria-label={t(locale, 'app.desktopTranscription.timeEnd')}
                 value={props.end}
                 onChange={(event) => props.onEdit('end', event.target.value)}
@@ -151,12 +158,12 @@ export function DesktopTranscriptionEdgeChrome(props: {
                     raw: conflict.rawInput,
                   })}
                 </span>
-                <button type="button" className="btn" onClick={() => props.onRebase(edge)}>
+                <PanelButton type="button" onClick={() => props.onRebase(edge)}>
                   {t(locale, 'app.desktopTranscription.draftConflictRebase')}
-                </button>
-                <button type="button" className="btn" onClick={() => props.onDiscardDraft(edge)}>
+                </PanelButton>
+                <PanelButton type="button" onClick={() => props.onDiscardDraft(edge)}>
                   {t(locale, 'app.desktopTranscription.draftConflictDiscard')}
-                </button>
+                </PanelButton>
               </div>
             );
           })}
@@ -171,14 +178,14 @@ export function DesktopTranscriptionEdgeChrome(props: {
       {props.stale === null ? null : (
         <div className="desktop-tx-stale" role="alert" data-testid="desktop-edge-stale">
           <span>{t(locale, 'app.desktopTranscription.edgeStale')}</span>
-          <button type="button" className="btn" onClick={props.onDropStale}>
+          <PanelButton type="button" onClick={props.onDropStale}>
             {t(
               locale,
               props.stale.action === 'undo'
                 ? 'app.desktopTranscription.dropUndo'
                 : 'app.desktopTranscription.dropRedo',
             )}
-          </button>
+          </PanelButton>
         </div>
       )}
       {props.tip === null ? null : (
@@ -210,7 +217,7 @@ export function DesktopTranscriptionEdgeChrome(props: {
           )}
           footer={
             <>
-              <button type="button" className="btn btn-danger" onClick={props.onConfirmDelete}>
+              <PanelButton type="button" variant="danger" onClick={props.onConfirmDelete}>
                 {props.deletePrompt.textLayerId !== undefined
                   ? t(locale, 'app.desktopTranscription.clearAction')
                   : props.deletePrompt.unitIds.length > 1
@@ -218,15 +225,10 @@ export function DesktopTranscriptionEdgeChrome(props: {
                         count: props.deletePrompt.unitIds.length,
                       })
                     : t(locale, 'app.desktopTranscription.deleteConfirm')}
-              </button>
-              <button
-                autoFocus
-                type="button"
-                className="btn btn-secondary"
-                onClick={props.onCancelDelete}
-              >
+              </PanelButton>
+              <PanelButton autoFocus type="button" onClick={props.onCancelDelete}>
                 {t(locale, 'app.desktopTranscription.cancel')}
-              </button>
+              </PanelButton>
             </>
           }
         >
@@ -254,6 +256,11 @@ export function DesktopTranscriptionEdgeChrome(props: {
                       : 'app.desktopTranscription.deleteBodySolo',
                   )}
           </p>
+          {props.deletePrompt.error && (
+            <PanelFeedback level="error" role="alert">
+              {props.deletePrompt.error}
+            </PanelFeedback>
+          )}
           <DeleteCounts locale={locale} counts={props.deletePrompt.counts} />
         </ModalPanel>
       )}

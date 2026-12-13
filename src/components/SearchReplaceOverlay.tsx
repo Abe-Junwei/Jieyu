@@ -215,7 +215,7 @@ export function SearchReplaceOverlay({
               setQuery(e.target.value);
               setCurrentIndex(0);
             }}
-            className="search-replace-input"
+            className="input search-replace-input"
           />
           <span className="search-replace-count">
             {matches.length > 0
@@ -267,7 +267,7 @@ export function SearchReplaceOverlay({
               setScope(e.target.value as SearchScope);
               setCurrentIndex(0);
             }}
-            className="search-replace-select select-caret"
+            className="input search-replace-select select-caret"
             title={messages.scopeTitle}
             aria-label={messages.scopeTitle}
           >
@@ -284,7 +284,7 @@ export function SearchReplaceOverlay({
               );
               setCurrentIndex(0);
             }}
-            className="search-replace-select select-caret"
+            className="input search-replace-select select-caret"
             title={messages.layerKindTitle}
             aria-label={messages.layerKindTitle}
           >
@@ -370,7 +370,7 @@ export function SearchReplaceOverlay({
               aria-label={messages.replacePlaceholder}
               value={replaceText}
               onChange={(e) => setReplaceText(e.target.value)}
-              className="search-replace-input search-replace-input-compact"
+              className="input search-replace-input search-replace-input-compact"
             />
             <button
               onClick={handleReplaceCurrent}

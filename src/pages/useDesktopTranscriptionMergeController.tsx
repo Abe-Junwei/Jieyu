@@ -27,6 +27,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
   const live = useRef(input);
   live.current = input;
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [unknown, setUnknown] = useState(false);
   const pendingWrite = useRef(false);
   const [offer, setOffer] = useState<MergeOffer | null>(null);
@@ -41,6 +42,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
   });
   async function ask(unitId: string) {
     if (pendingWrite.current || submitted.current) return;
+    setError(null);
     if (defer(() => void ask(unitId))) return;
     const current = live.current;
     const ids = desktopMergeUnitIds(current, unitId);
@@ -102,6 +104,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     const desktopCall = current.desktopCall;
     if (open === null || current.sessionId === null || !desktopCall) return;
     const mine = flight.current;
+    setError(null);
     const pending = submitted.current;
     if (pending?.operationId === open.operationId) {
       let found: { status: string };
@@ -115,10 +118,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
           throw new Error('merge outcome unknown');
       } catch (error) {
         if (mine !== flight.current) return;
-        showToast(
-          viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed')),
-          'error',
-        );
+        setError(viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed')));
         return;
       }
       if (
@@ -220,10 +220,9 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
       if (mine !== flight.current) return;
       if (!(error instanceof Error && error.message === 'edit outcome is unknown'))
         submitted.current = null;
-      showToast(
-        viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed')),
-        'error',
-      );
+      const message = viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed'));
+      if (offer === null) showToast(message, 'error');
+      else setError(message);
       return;
     }
     setOffer(null);
@@ -267,6 +266,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         preview={offer.preview}
         stale={stale}
         busy={busy}
+        error={error}
         unknown={unknown}
         desktopCall={input.desktopCall}
         onCancel={() => {

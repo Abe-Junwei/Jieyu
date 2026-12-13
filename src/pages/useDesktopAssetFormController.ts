@@ -137,6 +137,8 @@ export function useDesktopAssetFormController(
     showToast(
       t(locale, refreshed ? successKey : 'app.workspace.refreshAfterWrite'),
       refreshed ? 'success' : 'warning',
+      undefined,
+      refreshed ? 'asset-form-success' : undefined,
     );
   };
   const inspect = async (saved: AssetFormAttempt) => {

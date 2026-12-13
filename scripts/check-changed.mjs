@@ -153,6 +153,14 @@ export function main(argv = process.argv.slice(2)) {
     return 0;
   }
   const checks = checksFor(files, root);
+  if (
+    files.some((file) =>
+      /^src\/.*\.(tsx|css)$|useFocusTrap\.ts$|panel-acceptance\.json$|check-panel-controls|^tests\/e2e-desktop\//.test(
+        file,
+      ),
+    )
+  )
+    checks.unshift(['node', 'scripts/check-panel-controls.mjs', ...new Set(bases)]);
   console.log(
     `[check:changed] ${files.length} changed path(s); checks use the whole working tree, never rewrite baselines.`,
   );

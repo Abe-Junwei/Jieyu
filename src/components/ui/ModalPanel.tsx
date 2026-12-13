@@ -100,7 +100,7 @@ export function ModalPanel({
 }: ModalPanelProps) {
   const fallbackRef = useRef<HTMLDivElement>(null);
   const resolvedRef = (containerRef ?? fallbackRef) as React.RefObject<HTMLDivElement>;
-  useFocusTrap(resolvedRef, isOpen, onClose);
+  const rememberOpener = useFocusTrap(resolvedRef, isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -132,6 +132,7 @@ export function ModalPanel({
   if (!renderShell) {
     return createPortal(
       <DialogOverlay
+        onFocusCapture={rememberOpener}
         onClose={onClose}
         topmost={topmost}
         className={opaqueOverlay ? 'dialog-overlay-opaque' : undefined}
@@ -165,6 +166,7 @@ export function ModalPanel({
 
   return createPortal(
     <DialogOverlay
+      onFocusCapture={rememberOpener}
       onClose={onClose}
       topmost={topmost}
       className={opaqueOverlay ? 'dialog-overlay-opaque' : undefined}

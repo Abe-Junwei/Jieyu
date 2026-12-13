@@ -58,6 +58,12 @@ describe('DbIntegrityBlockingOverlay', () => {
 
     const dialog = screen.getByRole('alertdialog');
     const buttons = within(dialog).getAllByRole('button');
+    // jsdom has no layout. The trap skips controls without a rendered box.
+    for (const button of buttons) {
+      vi.spyOn(button, 'getClientRects').mockReturnValue([
+        new DOMRect(0, 0, 80, 32),
+      ] as unknown as DOMRectList);
+    }
     const firstButton = buttons[0]!;
     const lastButton = buttons[buttons.length - 1]!;
 

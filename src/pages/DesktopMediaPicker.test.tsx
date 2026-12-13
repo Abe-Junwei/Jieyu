@@ -62,11 +62,11 @@ const host: DesktopReadHost = {
     throw new Error(method);
   },
 };
-function Picker({ replacing }: { replacing: boolean }) {
+function Picker({ replacing, source = host }: { replacing: boolean; source?: DesktopReadHost }) {
   const [selected, setSelected] = useState<string | null>(null);
   return (
     <DesktopMediaPicker
-      host={host}
+      host={source}
       sessionId="picker"
       selectedId={selected}
       onSelect={(item) => setSelected(item.asset.id)}
@@ -178,4 +178,28 @@ it('discards the late native candidate after cancelling a selection and starting
   });
   expect(result.current.candidate?.candidateId).toBe('current');
   expect([...pending]).toEqual(['current']);
+});
+
+it('keeps catalog failures separate from empty results and retries in place', async () => {
+  await preloadLocaleDictionary('en-US');
+  let offline = true;
+  const source: DesktopReadHost = {
+    ...host,
+    desktopCall: async (session, method, args) => {
+      if (offline && method === 'assets.catalog') throw new Error('offline');
+      return host.desktopCall(session, method, args);
+    },
+  };
+  render(
+    <LocaleProvider locale="en-US">
+      <QueryClientProvider client={new QueryClient()}>
+        <Picker replacing={false} source={source} />
+      </QueryClientProvider>
+    </LocaleProvider>,
+  );
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Could not load/);
+  offline = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await screen.findByRole('radio', { name: /Recording 001/ });
+  expect(screen.queryByRole('alert')).toBeNull();
 });

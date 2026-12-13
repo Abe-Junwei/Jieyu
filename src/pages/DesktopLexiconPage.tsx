@@ -1,3 +1,5 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { DesktopObjectAssets } from './DesktopObjectAssets';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -17,12 +19,13 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
 
   return (
     <section className="desktop-project-read">
-      <h1>{t(locale, 'workspace.lexicon.title')}</h1>
+      <DesktopPageHeader title={t(locale, 'workspace.lexicon.title')} />
       {lexicon.sessionId === null ? (
         <Link to="/desktop-project">{t(locale, 'app.desktopRead.openFolder')}</Link>
       ) : null}
       {lexicon.error.length > 0 ? <p role="alert">{lexicon.error}</p> : null}
       <input
+        className="input"
         aria-label={t(locale, 'workspace.lexicon.searchPlaceholder')}
         value={query}
         onChange={(event) => {
@@ -30,21 +33,26 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
         }}
       />
       {shown.length === 0 ? <p>{t(locale, 'workspace.lexicon.emptyList')}</p> : null}
-      <ul>
+      <ul className="desktop-project-read-entries">
         {shown.map((entry) => (
           <li key={entry.id}>
-            <button type="button" onClick={() => lexicon.select(entry.id)}>
+            <PanelButton
+              variant="choice"
+              aria-pressed={lexicon.selectedId === entry.id}
+              onClick={() => lexicon.select(entry.id)}
+            >
               {entry.headword}
-            </button>
+            </PanelButton>
           </li>
         ))}
       </ul>
-      <button type="button" onClick={lexicon.beginCreate}>
+      <PanelButton type="button" onClick={lexicon.beginCreate}>
         {t(locale, 'workspace.annotation.lexemeCreate')}
-      </button>
+      </PanelButton>
       {editing ? (
         <>
           <input
+            className="input"
             aria-label={t(locale, 'workspace.annotation.lexemeCreateHeadword')}
             value={lexicon.headword}
             disabled={!lexicon.ready}
@@ -53,6 +61,7 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
             }}
           />
           <input
+            className="input"
             aria-label={t(locale, 'workspace.annotation.lexemeCreateTranslation')}
             value={lexicon.translation}
             disabled={!lexicon.ready}
@@ -60,11 +69,11 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
               lexicon.setTranslation(event.currentTarget.value);
             }}
           />
-          <button type="button" disabled={!lexicon.ready} onClick={lexicon.save}>
+          <PanelButton type="button" disabled={!lexicon.ready} onClick={lexicon.save}>
             {lexicon.creating
               ? t(locale, 'workspace.annotation.lexemeCreateSubmit')
               : t(locale, 'workspace.lexicon.edit.save')}
-          </button>
+          </PanelButton>
           {lexicon.sessionId !== null && !lexicon.creating && lexicon.selectedId.length > 0 ? (
             <>
               <DesktopObjectAssets

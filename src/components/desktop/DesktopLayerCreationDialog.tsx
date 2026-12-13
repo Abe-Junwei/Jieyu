@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../ui/PanelFeedback';
 import type { CustomFieldDefinition } from '../../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import { useFormValidationFocus } from '../../hooks/ui/useFormValidationFocus';
@@ -24,6 +25,7 @@ export function DesktopLayerCreationDialog({
   busy,
   unknown,
   validation,
+  error,
   onSubmit,
   onClose,
 }: {
@@ -42,6 +44,7 @@ export function DesktopLayerCreationDialog({
   busy: boolean;
   unknown: boolean;
   validation: number;
+  error: string;
   onSubmit: () => void;
   onClose: () => void;
 }) {
@@ -108,6 +111,11 @@ export function DesktopLayerCreationDialog({
         disabled={busy || unknown}
         validationAttempt={validation}
       />
+      {error && (
+        <PanelFeedback level="error" role="alert">
+          {error}
+        </PanelFeedback>
+      )}
       {unknown && (
         <>
           <p role="status">{t(locale, 'app.metadata.unknown')}</p>

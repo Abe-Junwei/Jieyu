@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
-import { DialogOverlay } from '../components/ui/DialogOverlay';
-import { DialogShell } from '../components/ui/DialogShell';
+import { useEffect, useRef, useState } from 'react';
+import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { t, type Locale } from '../i18n';
 import { formatOffsetMs, type SourceAlignmentDiagnosis } from './desktopSourceAlignment';
@@ -40,6 +39,13 @@ export function DesktopSourceAlignmentBar({
   onCancel: () => Promise<void> | void;
   onComplete: () => Promise<void> | void;
 }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The media picker can return focus to its trigger or the main landmark before alignment loads.
+    if (document.activeElement?.matches('body, main, .desktop-tx-source button')) {
+      bar.current?.focus({ preventScroll: true });
+    }
+  }, []);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   // The end check is a temporary proof: moving the manuscript or changing its timed content asks again.
@@ -81,6 +87,10 @@ export function DesktopSourceAlignmentBar({
   }
   return (
     <div
+      ref={bar}
+      role="group"
+      aria-label={t(locale, 'app.desktopTranscription.sourceAlignment.pending')}
+      tabIndex={-1}
       className="desktop-tx-source-align"
       data-testid="source-alignment-bar"
       data-source-alignment-scope
@@ -99,7 +109,9 @@ export function DesktopSourceAlignmentBar({
         </span>
       ))}
       {unsaved || saveFailed ? (
-        <span role="status">{t(locale, 'app.desktopTranscription.sourceAlignment.unsaved')}</span>
+        <span role={saveFailed ? 'alert' : 'status'}>
+          {t(locale, 'app.desktopTranscription.sourceAlignment.unsaved')}
+        </span>
       ) : null}
       {actionError ? (
         <span role="alert">
@@ -172,38 +184,39 @@ export function DesktopSourceAlignmentBar({
       >
         {t(locale, 'app.desktopTranscription.sourceAlignment.complete')}
       </PanelButton>
-      {confirming ? (
-        <DialogOverlay onClose={() => setConfirming(false)}>
-          <DialogShell
-            title={t(locale, 'app.desktopTranscription.sourceAlignment.cancel')}
-            footer={
-              <div className="desktop-tx-source-align__confirm">
-                <PanelButton size="sm" onClick={() => setConfirming(false)}>
-                  {t(locale, 'app.desktopTranscription.sourceAlignment.cancelStay')}
-                </PanelButton>
-                <PanelButton
-                  size="sm"
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => {
-                    setBusy(true);
-                    void Promise.resolve(onCancel())
-
-                      .finally(() => {
-                        setBusy(false);
-                        setConfirming(false);
-                      });
-                  }}
-                >
-                  {t(locale, 'app.desktopTranscription.sourceAlignment.cancelConfirm')}
-                </PanelButton>
-              </div>
-            }
-          >
-            <p>{t(locale, 'app.desktopTranscription.sourceAlignment.cancelBody')}</p>
-          </DialogShell>
-        </DialogOverlay>
-      ) : null}
+      <ModalPanel
+        isOpen={confirming}
+        hideCloseButton
+        onClose={() => {
+          if (!busy) setConfirming(false);
+        }}
+        title={t(locale, 'app.desktopTranscription.sourceAlignment.cancel')}
+        footer={
+          <div className="desktop-tx-source-align__confirm">
+            <PanelButton size="sm" disabled={busy} onClick={() => setConfirming(false)}>
+              {t(locale, 'app.desktopTranscription.sourceAlignment.cancelStay')}
+            </PanelButton>
+            <PanelButton
+              size="sm"
+              variant="primary"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onCancel();
+                } finally {
+                  setBusy(false);
+                  setConfirming(false);
+                }
+              }}
+            >
+              {t(locale, 'app.desktopTranscription.sourceAlignment.cancelConfirm')}
+            </PanelButton>
+          </div>
+        }
+      >
+        <p>{t(locale, 'app.desktopTranscription.sourceAlignment.cancelBody')}</p>
+      </ModalPanel>
     </div>
   );
 }

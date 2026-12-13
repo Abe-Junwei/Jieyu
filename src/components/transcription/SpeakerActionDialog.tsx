@@ -169,7 +169,7 @@ export const SpeakerActionDialog = memo(function SpeakerActionDialog({
           >
             <select
               id="speaker-merge-target"
-              className="input panel-input layer-action-dialog-input"
+              className="input panel-input select-caret layer-action-dialog-input"
               value={state.targetSpeakerKey}
               onChange={(event) => onTargetSpeakerChange(event.target.value)}
               autoFocus
@@ -192,7 +192,7 @@ export const SpeakerActionDialog = memo(function SpeakerActionDialog({
           >
             <select
               id="speaker-delete-target"
-              className="input panel-input layer-action-dialog-input"
+              className="input panel-input select-caret layer-action-dialog-input"
               value={state.replacementSpeakerKey}
               onChange={(event) => onTargetSpeakerChange(event.target.value)}
               autoFocus

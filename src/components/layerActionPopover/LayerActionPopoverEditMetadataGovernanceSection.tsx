@@ -44,7 +44,7 @@ export function LayerActionPopoverEditMetadataGovernanceSection(
       <FormField htmlFor={fieldIds.accessRights} label={actionMessages.accessRightsLabel}>
         <select
           id={fieldIds.accessRights}
-          className="input panel-input layer-action-dialog-input"
+          className="input panel-input select-caret layer-action-dialog-input"
           value={accessRights}
           onChange={(e) =>
             setAccessRights(e.target.value as 'open' | 'restricted' | 'confidential')

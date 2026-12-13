@@ -150,6 +150,7 @@ export interface EdgeUi {
     formMenuAnchor?: HTMLElement;
   } | null;
   deletePrompt: {
+    error?: string;
     unitIds: string[];
     counts: UnitDeletePreview;
     textLayerId?: string;
@@ -726,8 +727,15 @@ export function createEdgeActions(ctx: {
         .catch((error: unknown) => {
           const text = error instanceof Error ? error.message : '';
           const kind = edgeRejectKind(text);
-          live.current.notify(
-            viewFailure(error, live.current.message(kind === 'failed' ? 'deleteFailed' : kind, '')),
+          const message = viewFailure(
+            error,
+            live.current.message(kind === 'failed' ? 'deleteFailed' : kind, ''),
+          );
+          if (uiRef.current.deletePrompt !== prompt) return;
+          setUi((state) =>
+            state.deletePrompt === prompt
+              ? { ...state, deletePrompt: { ...prompt, error: message } }
+              : state,
           );
         });
     },

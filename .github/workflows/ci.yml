@@ -53,6 +53,14 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci
+      - name: Panel controls and desktop acceptance
+        env:
+          PANEL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$PANEL_BASE" || "$PANEL_BASE" =~ ^0+$ ]]; then
+            PANEL_BASE=$(git merge-base HEAD origin/main)
+          fi
+          npm run check:panel-controls -- "$PANEL_BASE"
       - name: Type check
         run: npm run typecheck
       - name: ESLint (strict, warnings fail)

@@ -1,7 +1,8 @@
-import { qualificationDictKey } from '../desktop/mediaQualification';
+import { isQualifiedMedia } from '../desktop/mediaQualification';
+import { DesktopMediaQualification } from './DesktopMediaQualification';
+import { DesktopDashboardEntry } from './DesktopDashboardEntry';
 import { useState } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
-import { JieyuIcon } from '../components/ui/JieyuIcon';
 import type { ProjectContentView } from '../desktop/workspaceView';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { t, tf, useLocale } from '../i18n';
@@ -70,53 +71,24 @@ export function DesktopAssetCollection({
               const summary = assetListSummary(content, locale);
               const modified = dateFormat.format(new Date(asset.updated_at));
               return (
-                <li
+                <DesktopDashboardEntry
+                  asset
                   key={asset.id}
-                  className="desktop-asset-item dashboard-entry"
-                  data-asset-id={asset.id}
-                  tabIndex={-1}
-                  onContextMenu={(event) => {
-                    event.preventDefault();
-                    showMenu(item, event.currentTarget, event.clientX, event.clientY);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-                      event.preventDefault();
-                      showMenu(
-                        item,
-                        (event.target as Element).closest('button') ?? event.currentTarget,
-                      );
-                    }
-                  }}
+                  id={asset.id}
+                  icon={assetIcons[assetTypeGroup(item)]}
+                  title={asset.display_name}
+                  kind={t(locale, `app.assets.${assetTypeGroup(item)}`)}
+                  list={view === 'list'}
+                  onOpen={() => onOpen(item)}
+                  onMenu={(target, x, y) => showMenu(item, target, x, y)}
                 >
-                  <div className="dashboard-item-heading">
-                    <JieyuIcon name={assetIcons[assetTypeGroup(item)]} />
-                    <div>
-                      <button
-                        className="dashboard-item-title"
-                        title={asset.display_name}
-                        onClick={() => onOpen(item)}
-                      >
-                        {asset.display_name}
-                      </button>
-                      <span
-                        className={
-                          view === 'list' ? 'dashboard-item-kind' : 'dashboard-kind-hidden'
-                        }
-                      >
-                        {t(locale, `app.assets.${assetTypeGroup(item)}`)}
-                      </span>
-                    </div>
-                  </div>
                   <div className="dashboard-entry-info">
                     {content.status !== 'present' && (
                       <p>{t(locale, `app.assets.status.${content.status}`)}</p>
                     )}
                     {qualification &&
-                      (qualification !== 'ready' || content.status === 'present') && (
-                        <p className="desktop-asset-qualification" data-status={qualification}>
-                          {t(locale, qualificationDictKey(qualification))}
-                        </p>
+                      (!isQualifiedMedia(qualification) || content.status === 'present') && (
+                        <DesktopMediaQualification status={qualification} />
                       )}
                     {summary && <p>{summary}</p>}
                   </div>
@@ -133,15 +105,7 @@ export function DesktopAssetCollection({
                       })}
                     </p>
                   ) : null}
-                  <button
-                    type="button"
-                    className="icon-btn dashboard-entry-menu"
-                    aria-label={tf(locale, 'app.assets.menu', { name: asset.display_name })}
-                    onClick={(event) => showMenu(item, event.currentTarget)}
-                  >
-                    <JieyuIcon name="MoreVertical" />
-                  </button>
-                </li>
+                </DesktopDashboardEntry>
               );
             })}
           </ul>

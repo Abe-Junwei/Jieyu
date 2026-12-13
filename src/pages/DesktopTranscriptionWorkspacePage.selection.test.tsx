@@ -511,6 +511,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     expect(await screen.findByRole('dialog', { name: '正文还没保存' })).toBeTruthy();
     expect(saveText).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: '留在这里' }));
+    await waitFor(() => expect(document.activeElement).toBe(input));
     fireEvent.change(input, { target: { value: '你' }, isComposing: true });
     fireEvent.compositionEnd(input);
     await waitFor(() => {
@@ -553,6 +554,7 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     fireEvent.click(screen.getByText('alpha'));
     expect(await screen.findByRole('dialog', { name: '正文还没保存' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '留在这里' }));
+    await waitFor(() => expect(document.activeElement).toBe(input));
     fireEvent.compositionEnd(input);
     fireEvent.change(input, { target: { value: 'gloss A' } });
     fireEvent.blur(input);

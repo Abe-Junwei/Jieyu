@@ -1,3 +1,4 @@
+import { FormField } from './ui/FormField';
 import { useEffect, useState } from 'react';
 import { t, useLocale } from '../i18n';
 import { ModalPanel, PanelButton } from './ui';
@@ -77,8 +78,7 @@ export function EafTierRoleDialog({
         <p className="small-text">{fileName}</p>
         <p className="small-text">{t(locale, 'transcription.importDialog.tierRoleHint')}</p>
         {tiers.map((tier) => (
-          <label key={tier.tierId} className="small-text">
-            <span>{tier.tierId}</span>
+          <FormField key={tier.tierId} label={tier.tierId}>
             <select
               data-testid={`eaf-tier-role-${tier.tierId}`}
               value={roles[tier.tierId] ?? tier.role}
@@ -95,7 +95,7 @@ export function EafTierRoleDialog({
                 </option>
               ))}
             </select>
-          </label>
+          </FormField>
         ))}
       </div>
     </ModalPanel>

@@ -549,7 +549,7 @@ export const TimelineTranslationAudioControls = memo(function TimelineTranslatio
             />
             <div
               id="oral-clip-more-menu"
-              className="desktop-tx-menu desktop-tx-menu-fixed"
+              className="desktop-action-menu desktop-tx-menu desktop-tx-menu-fixed"
               style={{ top: menuAt.top, left: menuAt.left }}
               role="menu"
             >

@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -62,42 +63,47 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByRole('button', { name: labels.title, exact: true })
         .click();
       let dialog = page.getByRole('dialog', { name: labels.title, exact: true });
-      await expect(dialog.getByLabel(labels.name)).toBeFocused();
+      await capturePanelThemes(dialog, 'project-create');
+      const projectName = dialog.getByLabel(labels.name);
+      await expect(projectName).toBeFocused();
+      await expect(dialog.locator('label[for="creation-project-name"]')).toHaveCSS('font-size', '13px');
+      await expect(dialog.locator('label[for="creation-project-name"]')).toHaveCSS('font-weight', '500');
+      await expect(projectName).toHaveCSS('min-height', '32px');
+      async function expectFocusedField(invalid: boolean) {
+        await projectName.focus();
+        const appearance = await projectName.evaluate((field, hasError) => {
+          const style = getComputedStyle(field);
+          const swatch = document.createElement('span');
+          swatch.style.color = style.getPropertyValue(hasError ? '--state-danger-text' : '--text-secondary');
+          field.parentElement!.append(swatch);
+          const expectedBorder = getComputedStyle(swatch).color;
+          swatch.remove();
+          return { border: style.borderTopColor, expectedBorder, outline: style.outlineStyle, shadow: style.boxShadow };
+        }, invalid);
+        expect(appearance.border).toBe(appearance.expectedBorder);
+        expect(appearance.outline).toBe('none');
+        expect(appearance.shadow).toMatch(/0px 0px 0px 3px$/);
+      }
+      await expectFocusedField(false);
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await expectFocusedField(false);
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
       await dialog.getByRole('button', { name: labels.create, exact: true }).click();
       await expect(dialog).toBeVisible();
-      const toast = page.locator('.transcription-toast');
-      await expect(toast).toBeVisible();
-      const placement = await toast.evaluate((element) => {
-        const stack = element.closest('.transcription-toast-container')!;
-        const rect = stack.getBoundingClientRect();
-        return {
-          position: getComputedStyle(stack).position,
-          bottom: innerHeight - rect.bottom,
-          center: Math.abs(rect.x + rect.width / 2 - innerWidth / 2),
-        };
-      });
-      expect(placement.position).toBe('fixed');
-      expect(placement.bottom).toBeCloseTo(64, 0);
-      expect(placement.center).toBeLessThan(1);
-      expect(
-        await toast.evaluate((element) => {
-          const box = element.getBoundingClientRect();
-          return element.contains(
-            document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
-          );
-        }),
-      ).toBe(true);
+      await expect(dialog.locator('#creation-project-name-error')).toBeVisible();
+      await expectFocusedField(true);
+      await expect(page.locator('.transcription-toast')).toHaveCount(0);
       await page.screenshot({
         path: path.resolve(`test-results/creation-form-${locale}-validation.png`),
         animations: 'disabled',
       });
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await expectFocusedField(true);
       await page.screenshot({
         path: path.resolve(`test-results/creation-form-${locale}-validation-dark.png`),
         animations: 'disabled',
       });
       await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
-      await toast.locator('button').last().click();
       expect(fs.readdirSync(parent)).toEqual([]);
       await dialog
         .getByLabel(labels.name)
@@ -119,6 +125,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const objectGroup = dialog.getByRole('region', { name: labels.object });
       const spelling = objectGroup.locator('select');
       await expect(spelling).toHaveValue('');
+      await expect(spelling).toHaveCSS('background-position', 'calc(100% - 26px) 50%, calc(100% - 10px) 50%');
+      await expect(spelling).toHaveCSS('background-image', /url/);
+      expect(await spelling.evaluate((select) =>
+        getComputedStyle(select, '::picker-icon').display
+      )).toBe('none');
+      await expect(spelling).toHaveCSS('padding-right', '34px');
       await spelling.selectOption({ index: 1 });
       const working = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await working.fill(labels.query);
@@ -127,8 +139,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await object.fill('synthetic-language-not-in-catalog');
       await dialog.getByRole('button', { name: labels.register, exact: true }).click();
       const registration = page.getByRole('dialog', { name: labels.registerTitle, exact: true });
+      await capturePanelThemes(registration, 'language-register');
       await registration.getByRole('button', { name: labels.registerTitle, exact: true }).click();
-      await expect(page.locator('.transcription-toast')).toBeVisible();
+      await expect(registration.locator('#creation-language-name-error')).toBeVisible();
+      await expect(page.locator('.transcription-toast')).toHaveCount(0);
       await page.screenshot({
         path: path.resolve(`test-results/creation-form-${locale}-registration.png`),
         animations: 'disabled',
@@ -139,7 +153,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         animations: 'disabled',
       });
       await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
-      await page.locator('.transcription-toast button').last().click();
       await registration
         .getByLabel(labels.languageName)
         .fill(locale === 'zh-CN' ? '卡朗语合成示例' : 'Synthetic Karang');
@@ -279,6 +292,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: locale === 'zh-CN' ? '项目信息' : 'Project details',
         exact: true,
       });
+      await capturePanelThemes(details, 'project-information');
       const renamed = `${name} revised`;
       await details
         .getByLabel(locale === 'zh-CN' ? '名称（必填）' : 'Name (required)')
@@ -350,6 +364,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
         exact: true,
       });
+      await capturePanelThemes(manuscript, 'manuscript-create');
       await manuscript
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Synthetic manuscript');
@@ -386,6 +401,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         })
         .click();
       await expect(page).toHaveURL(/\/transcription\?manuscriptId=/);
+      await expect(page.getByRole('main')).toBeFocused();
       const target = new URL(page.url()).searchParams.get('manuscriptId');
       const session = await page.evaluate(async () =>
         (
@@ -403,6 +419,27 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         exact: true,
       });
       await home.click();
+      const query = page.getByRole('textbox', { name: /^(Search transcript titles|搜索转写稿标题)$/ });
+      await query.fill('no-such-transcript-072');
+      await expect(page.locator('#dashboard-manuscripts .desktop-collection-state')).toContainText(
+        /No matching transcripts|没有匹配的转写稿/,
+      );
+      await capturePanelThemes(page.locator('.desktop-dashboard'), 'manuscript-no-results');
+      await query.press('Escape');
+      await expect(query).toHaveValue('');
+      const manuscriptRow = page.locator('.dashboard-entry').filter({ hasText: 'Synthetic manuscript' }).first();
+      await manuscriptRow.click({ position: { x: 4, y: 4 } });
+      await expect(manuscriptRow).toBeFocused();
+      const titleButton = manuscriptRow.locator('.dashboard-item-title');
+      await titleButton.press('Space');
+      await expect(titleButton).toBeFocused();
+      await titleButton.press('Shift+F10');
+      await expect(page.getByRole('menu')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(titleButton).toBeFocused();
+      await manuscriptRow.hover();
+      await expect(manuscriptRow).toHaveCSS('box-shadow', 'none');
+      await capturePanelThemes(manuscriptRow, 'manuscript-card-actions');
       await page
         .getByRole('button', {
           name: locale === 'zh-CN' ? '新建文稿' : 'New transcript',
@@ -412,12 +449,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await manuscript
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Synthetic audio manuscript');
-      await manuscript
-        .getByRole('radio', {
-          name: locale === 'zh-CN' ? '从本机导入' : 'Import recording',
-          exact: true,
-        })
-        .check();
+      const importRecording = manuscript.getByRole('radio', {
+        name: locale === 'zh-CN' ? '从本机导入' : 'Import recording',
+        exact: true,
+      });
+      await importRecording.check();
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+      await expect(importRecording).toHaveCSS('background-color', 'rgb(67, 56, 202)');
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await expect(importRecording).toHaveCSS('background-color', 'rgb(91, 91, 214)');
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
       const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
       if (!seed) throw new Error('missing recording fixture');
       await stubFolderDialog(app, path.join(seed, 'clip.wav'));
@@ -443,6 +484,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: locale === 'zh-CN' ? '移入回收站？' : 'Move to recycle bin?',
         exact: true,
       });
+      await capturePanelThemes(recycleDialog, 'manuscript-recycle');
       await recycleDialog.getByRole('button', { name: labels.cancel, exact: true }).click();
       await expect(page.locator('.dashboard-item')).toHaveCount(2);
       await card.click({ button: 'right' });
@@ -491,6 +533,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: locale === 'zh-CN' ? '转写稿信息' : 'Transcript details',
         exact: true,
       });
+      await capturePanelThemes(manuscriptInfo, 'manuscript-information');
+      for (const orthography of await manuscriptInfo.locator('.creation-language-row select').all()) {
+        await expect(orthography).toHaveCSS('height', '32px');
+        await expect(orthography.locator('selectedcontent')).toHaveCSS('white-space', 'nowrap');
+      }
       await manuscriptInfo
         .getByLabel(locale === 'zh-CN' ? '名称（必填）' : 'Name (required)')
         .fill('Audio manuscript revised');
@@ -524,6 +571,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const mediaPicker = page.getByRole('dialog', {
         name: locale === 'zh-CN' ? '选择转写媒体' : 'Choose transcription media',
       });
+      await capturePanelThemes(mediaPicker, 'manuscript-media');
       await mediaPicker.getByRole('radio', { name: /clip.wav/ }).check();
       await mediaPicker
         .getByRole('button', { name: locale === 'zh-CN' ? '使用所选媒体' : 'Use selected media' })
@@ -765,7 +813,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await toggle.focus();
       await expect(toggle).toBeFocused();
       const left = await object
-        .locator('.creation-label')
+        .locator(':scope > .dialog-field-label')
         .evaluate((node) => node.getBoundingClientRect().left);
       expect(firstBounds.x).toBeCloseTo(left);
       expect((await toggle.boundingBox())!.x).toBeGreaterThan(left);

@@ -31,6 +31,7 @@
 }
 
 .dialog-card {
+  --dialog-section-gap: 12px;
   background: var(--bg-primary, var(--surface-panel));
   border-radius: var(--radius-lg);
   border: 1px solid color-mix(in srgb, var(--border-soft) 88%, transparent);
@@ -53,6 +54,14 @@
   border-radius: var(--radius-lg);
 }
 
+.desktop-draft-leave {
+  --dialog-compact-auto-width: 480px;
+}
+
+.desktop-draft-leave .dialog-footer {
+  flex-wrap: wrap;
+}
+
 .desktop-draft-leave .dialog-body:empty {
   display: none;
   padding: 0;
@@ -62,8 +71,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
-  padding: 12px 16px;
+  min-height: 40px;
+  padding: 16px 16px 0;
   background: var(--surface-panel);
 }
 
@@ -71,7 +80,7 @@
 .dialog-shell__title {
   margin: 0;
   font-size: var(--panel-typography-dialog-title-size, calc(16px * var(--ui-font-scale, 1)));
-  line-height: 1.25;
+  line-height: 1.5;
   font-weight: 700;
 }
 
@@ -138,12 +147,16 @@
 }
 
 .dialog-body {
-  padding: 20px 20px;
+  padding: var(--dialog-section-gap, 12px) 16px 12px;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--dialog-section-gap, 12px);
   overflow-y: auto;
+}
+
+:where(.dialog-body > p) {
+  margin-block: 0;
 }
 
 .dialog-footer {
@@ -234,43 +247,80 @@
   flex-shrink: 0;
 }
 
-.dialog-field label,
-.dialog-field > span {
-  font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
-  font-weight: 400;
+.dialog-field > .dialog-field-hint,
+.dialog-field > .dialog-field-error {
+  margin-block-start: -4px;
+}
+
+.dialog-field > label,
+.dialog-field > span:not(.dialog-field-hint, .dialog-field-error),
+.dialog-field-label {
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
-.dialog-field :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-  min-height: var(--input-h-md);
-  padding: 8px 10px;
+.dialog-field :is(input:not(:where([type='checkbox'], [type='radio'])), select, textarea) {
+  min-height: var(--input-min-height, var(--input-h-md));
+  min-width: 0;
+  padding: var(--input-padding, 4px 10px);
   border: 1px solid var(--border-color, var(--border-control));
   border-radius: var(--radius-sm);
-  background: var(--surface-panel);
+  background-color: var(--surface-panel);
   color: var(--text-primary);
-  line-height: 1.4;
+  font-family: inherit;
+  font-size: var(--input-font-size, var(--type-body-reg-size));
+  line-height: var(--input-line-height, var(--type-body-reg-line));
   box-sizing: border-box;
 }
 
 .dialog-field
-  :is(input:not([type='checkbox']):not([type='radio']), select, textarea):hover:not(:disabled):not(
-    :focus
-  ) {
+  :is(input:not(:where([type='checkbox'], [type='radio'])), select, textarea):hover:not(
+    :disabled
+  ):not(:focus) {
   border-color: var(--text-secondary);
 }
 
-.dialog-field :is(input:not([type='checkbox']):not([type='radio']), select, textarea):disabled {
+.dialog-field :is(input:not(:where([type='checkbox'], [type='radio'])), select, textarea):disabled {
   border-color: var(--border-soft);
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-.dialog-field :is(input:not([type='checkbox']):not([type='radio']), select, textarea):focus {
+.dialog-field :is(input:not(:where([type='checkbox'], [type='radio'])), select, textarea):focus {
   outline: none;
   border-color: var(--text-secondary);
   box-shadow: 0 0 0 3px var(--focus-ring-soft);
 }
 
+.dialog-field
+  :is(
+    input:not(:where([type='checkbox'], [type='radio'])),
+    select,
+    textarea
+  )[aria-invalid='true']:not(:disabled) {
+  border-color: var(--state-danger-text);
+}
+
+.dialog-field
+  :is(
+    input:not(:where([type='checkbox'], [type='radio'])),
+    select,
+    textarea
+  )[aria-invalid='true']:focus {
+  border-color: var(--state-danger-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-danger-text) 16%, transparent);
+}
+
+.dialog-field textarea {
+  min-height: var(--textarea-min-height, 80px);
+  padding-block: 6px;
+  resize: vertical;
+}
+
 @media (forced-colors: active) {
-  .dialog-field :is(input:not([type='checkbox']):not([type='radio']), select, textarea):focus {
+  .dialog-field :is(input:not(:where([type='checkbox'], [type='radio'])), select, textarea):focus {
     outline: 1.5px solid CanvasText;
     outline-offset: 2px;
   }
@@ -284,7 +334,6 @@
   inline-size: fit-content;
   max-width: 100%;
   height: auto;
-  line-height: 1.25;
   padding-right: 34px;
   background-image:
     linear-gradient(
@@ -451,8 +500,8 @@
 }
 
 .dialog-card-compact .dialog-header {
-  min-height: 40px;
-  padding: 8px 12px;
+  min-height: 36px;
+  padding: 12px 12px 0;
 }
 
 .dialog-card-compact .dialog-header h3,
@@ -461,7 +510,7 @@
 }
 
 .dialog-card-compact .dialog-body {
-  padding: 10px 12px;
+  padding: var(--dialog-section-gap, 12px) 12px 10px;
   gap: 8px;
 }
 

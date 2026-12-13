@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import type { UnitRecord } from '../../src/db/desktop/unitRecords';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -130,6 +131,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(mark).toBeVisible();
         await mark.click();
         const dialog = page.getByRole('dialog', { name: /^(Mark language|标记语言)$/ });
+        await capturePanelThemes(dialog, 'text-language-mark');
         await expect(dialog).toBeVisible();
         await dialog
           .getByLabel(/^(Set language|设置语言)$/, { exact: true })
@@ -159,6 +161,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .getByRole('button', { name: /^(Reload and confirm selection|重读并确认选区)$/ })
           .click();
         const recheck = page.getByRole('dialog', { name: /^(Review text languages|语言待复核)$/ });
+        await capturePanelThemes(recheck, 'text-language-review');
         const save = recheck.getByRole('button', { name: /^(Save|保存)$/ });
         await expect(save).toBeDisabled();
         const edit = recheck.getByRole('textbox');
@@ -273,16 +276,48 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await menu.getByRole('button', { name: /^(Layer|层)$/ }).click();
       await menu.getByRole('menuitem', { name: /^(Layer properties|层属性)$/ }).click();
       const properties = page.getByRole('dialog', { name: /^(Layer properties|层属性)$/ });
+      await capturePanelThemes(properties, 'layer-properties-languages');
       await expect(
         properties.getByText(/^(Layer languages and orthographies|本层语言与正字法)$/),
       ).toBeVisible();
-      await expect(properties.locator('nav button')).toHaveCount(3);
-      await expect(properties.locator('nav button').first()).toHaveCSS('border-radius', '0px');
-      await expect(properties.locator('nav button').nth(1)).toHaveCSS(
+      const rename = properties.getByRole('textbox', { name: /^(Rename|改名)$/ });
+      const defaultLanguage = properties.getByRole('combobox', { name: /^(Default language|默认语言)$/ });
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+        await expect(rename).toHaveCSS('padding-left', '10px');
+        await expect(defaultLanguage).toHaveCSS('padding-left', '10px');
+        await expect(defaultLanguage).toHaveCSS('padding-right', '34px');
+        await expect(defaultLanguage).toHaveCSS('background-image', /url/);
+        const inputBox = (await rename.boundingBox())!;
+        const selectBox = (await defaultLanguage.boundingBox())!;
+        expect(inputBox.x).toBeCloseTo(selectBox.x);
+        expect(inputBox.width).toBeCloseTo(selectBox.width);
+        await defaultLanguage.focus();
+        await expect(defaultLanguage).toHaveCSS('box-shadow', /0px 0px 0px 3px/);
+      }
+      const tabs = properties.getByRole('tab');
+      await expect(tabs).toHaveCount(3);
+      await tabs.first().press('ArrowLeft');
+      await expect(tabs.last()).toBeFocused();
+      await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
+      await tabs.last().press('Home');
+      await expect(tabs.first()).toBeFocused();
+      await expect(properties.getByRole('tabpanel')).toHaveAccessibleName(/^(General|常规)$/);
+      await expect(properties.getByRole('tab').first()).toHaveCSS('border-radius', '0px');
+      await expect(properties.getByRole('tab').nth(1)).toHaveCSS(
         'border-bottom-color',
         'rgba(0, 0, 0, 0)',
       );
       await page.screenshot({ path: `/tmp/jieyu-1d4-${locale}-${enabled ? 'on' : 'off'}.png` });
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+        for (const [name, scope] of [
+          [/^(Structure|结构)$/, 'layer-properties-structure'],
+          [/^(Interchange|互通)$/, 'layer-properties-interchange'],
+        ] as const) {
+          await properties.getByRole('tab', { name }).click();
+          await capturePanelThemes(properties, scope);
+        }
+      }
       view = await desktopCall<LayerMetadataView>(page, sessionId, 'layers.metadata.get', {
         id: layerId,
       });

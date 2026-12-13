@@ -289,7 +289,7 @@ export function DesktopPairedReading(props: {
                 <JieyuIcon name="ChevronDown" className={JIEYU_ICON_WAVE} />
               </summary>
               <div
-                className="desktop-tx-menu"
+                className="desktop-action-menu desktop-tx-menu"
                 role="menu"
                 aria-label={t(locale, 'transcription.pairedReading.sourceHeader')}
               >
@@ -360,7 +360,7 @@ export function DesktopPairedReading(props: {
                 <JieyuIcon name="ChevronDown" className={JIEYU_ICON_WAVE} />
               </summary>
               <div
-                className="desktop-tx-menu"
+                className="desktop-action-menu desktop-tx-menu"
                 role="menu"
                 aria-label={t(locale, 'transcription.pairedReading.translationHeader')}
               >

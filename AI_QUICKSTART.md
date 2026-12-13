@@ -80,7 +80,7 @@ ReadyWorkspace 装配和主路线图不在每次必读里。碰到才读 §2 对
 
 | 改动 | 完成前必跑 |
 | --- | --- |
-| CSS / TSX / 样式工具、token 或 CSS 门禁配置 | `npm run check:changed` 触发 CSS architecture / a11y / CSS 哈希基线；界面另跑相关 desktop-flow `--grep` |
+| CSS / TSX / 样式工具、token 或 CSS 门禁配置 | `npm run check:changed` 触发 CSS architecture / a11y / CSS 哈希基线；面板另查控件复用、外观覆盖和[验收记录](design/jieyu-paper/panel-acceptance.json)（§5.2.2，`check:panel-controls`）；界面另跑相关 desktop-flow `--grep` |
 | 桌面测试 / 字典文案 | `npm run check:desktop-selectors` + 相关 en-US desktop-flow；语言关键路径另有 zh-CN smoke |
 | schema / 桌面领域或 UI / 测试 | `npm run check:changed` 触发独立 schema 合同及现存同名/改动测试；复核移除入口涉及的其他测试 |
 

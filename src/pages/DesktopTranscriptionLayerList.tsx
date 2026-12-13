@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { orthographyDeletionBlocked } from './desktopTranscriptionLayerCommands';
 import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -224,8 +225,10 @@ export function DesktopTranscriptionLayerList(props: {
                     }}
                   >
                     <input
+                      className="input"
                       aria-label={t(props.locale, 'app.desktopTranscription.layerRename')}
                       value={draft}
+                      data-focus-on-expand
                       autoFocus
                       onChange={(event) => setDraft(event.target.value)}
                       onBlur={() => commitRename(layer)}
@@ -311,9 +314,8 @@ export function DesktopTranscriptionLayerList(props: {
         footer={
           deleting === null ? null : (
             <>
-              <button
+              <PanelButton
                 type="button"
-                className="btn btn-secondary"
                 disabled={deletionBlocked(deleting.id)}
                 onClick={() => {
                   props.onDelete(deleting.id, 'soft');
@@ -321,10 +323,10 @@ export function DesktopTranscriptionLayerList(props: {
                 }}
               >
                 {t(props.locale, 'app.desktopTranscription.layerDeleteSoft')}
-              </button>
-              <button
+              </PanelButton>
+              <PanelButton
                 type="button"
-                className="btn btn-danger"
+                variant="danger"
                 disabled={deletionBlocked(deleting.id)}
                 onClick={() => {
                   props.onDelete(deleting.id, 'purge');
@@ -332,7 +334,7 @@ export function DesktopTranscriptionLayerList(props: {
                 }}
               >
                 {t(props.locale, 'app.desktopTranscription.layerDeletePurge')}
-              </button>
+              </PanelButton>
             </>
           )
         }
@@ -363,9 +365,9 @@ export function DesktopTranscriptionLayerList(props: {
         footerClassName="desktop-tx-layer-delete__footer"
         footer={
           migrating === null ? null : (
-            <button
+            <PanelButton
               type="button"
-              className="btn btn-primary"
+              variant="primary"
               disabled={targetId.length === 0}
               onClick={() => {
                 props.onDelete(migrating.id, 'migrate', targetId);
@@ -373,7 +375,7 @@ export function DesktopTranscriptionLayerList(props: {
               }}
             >
               {t(props.locale, 'app.desktopTranscription.layerDeleteMigrate')}
-            </button>
+            </PanelButton>
           )
         }
       >
@@ -381,7 +383,7 @@ export function DesktopTranscriptionLayerList(props: {
           <div className="desktop-tx-layer-delete__field">
             <button
               type="button"
-              className="desktop-tx-layer-delete__select"
+              className="input select-caret desktop-tx-layer-delete__select"
               aria-haspopup="listbox"
               aria-expanded={targetOpen}
               onClick={() => setTargetOpen((open) => !open)}
@@ -397,7 +399,7 @@ export function DesktopTranscriptionLayerList(props: {
               </span>
             </button>
             {targetOpen ? (
-              <ul className="desktop-tx-layer-delete__options" role="listbox">
+              <ul className="desktop-popover desktop-tx-layer-delete__options" role="listbox">
                 {targets(migrating).map((layer) => (
                   <li key={layer.id}>
                     <button

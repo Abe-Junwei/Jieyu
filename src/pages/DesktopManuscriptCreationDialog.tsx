@@ -1,4 +1,4 @@
-import { qualificationDictKey } from '../desktop/mediaQualification';
+import { DesktopMediaQualification } from './DesktopMediaQualification';
 import { DesktopMediaPicker } from './DesktopMediaPicker';
 import { DesktopAssetChecking } from './DesktopAssetChecking';
 import { DesktopAssetForm } from './DesktopAssetForm';
@@ -144,12 +144,9 @@ export function DesktopManuscriptCreationDialog({
                 <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>
               )}
               {model.source && (
-                <p>
-                  {t(
-                    locale,
-                    qualificationDictKey(model.source.asset.media_qualification_status ?? 'ready'),
-                  )}
-                </p>
+                <DesktopMediaQualification
+                  status={model.source.asset.media_qualification_status ?? 'ready'}
+                />
               )}
             </fieldset>
             {(['object', 'working'] as const).map((role) => (
@@ -213,6 +210,11 @@ export function DesktopManuscriptCreationDialog({
               </>
             )}
           </>
+        )}
+        {model.errorText && (
+          <p className="panel-form-error" role="alert">
+            {model.errorText}
+          </p>
         )}
       </ModalPanel>
       {assets.choosing && <DesktopAssetChecking onCancel={assets.cancelChoose} />}

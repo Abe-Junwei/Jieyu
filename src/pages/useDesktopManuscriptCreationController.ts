@@ -13,7 +13,6 @@ import {
   manuscriptMembership,
 } from './desktopMetadataDraft';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
-import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale, type Locale } from '../i18n';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 
@@ -34,7 +33,7 @@ export function useDesktopManuscriptCreationController(
   initialAsset?: AssetCatalogItem,
 ) {
   const locale = useLocale();
-  const { showToast, clearToast } = useDesktopFormToast();
+  const [errorText, setErrorText] = useState<string | null>(null);
   const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
   const [validationAttempt, setValidationAttempt] = useState(0);
@@ -49,7 +48,7 @@ export function useDesktopManuscriptCreationController(
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
-  useEffect(clearToast, [name, lists, mode, source, fieldValues, clearToast]);
+  useEffect(() => setErrorText(null), [name, lists, mode, source, fieldValues]);
   const live = useRef(false);
   const pending = useRef(false);
   const attempt = useRef<{
@@ -141,6 +140,7 @@ export function useDesktopManuscriptCreationController(
   }, [busy, unknown, host]);
   const submit = async () => {
     if (pending.current || unknown || failed) return;
+    setErrorText(null);
     setValidationAttempt((value) => value + 1);
     if (
       !name.trim() ||
@@ -148,11 +148,11 @@ export function useDesktopManuscriptCreationController(
       !lists.working.length ||
       (mode !== 'none' && !source)
     ) {
-      showToast(t(locale, 'app.manuscript.required'), 'error');
+      setErrorText(t(locale, 'app.manuscript.required'));
       return;
     }
     if (!validDesktopFields(definitions, fieldValues)) {
-      showToast(t(locale, 'app.customFields.invalid'), 'error');
+      setErrorText(t(locale, 'app.customFields.invalid'));
       return;
     }
     const input = manuscriptCreationInput(
@@ -175,7 +175,7 @@ export function useDesktopManuscriptCreationController(
     } catch (error) {
       if (current()) {
         if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) setUnknown(true);
-        else showToast(manuscriptFailureText(locale, error), 'error');
+        else setErrorText(manuscriptFailureText(locale, error));
       }
     } finally {
       pending.current = false;
@@ -201,15 +201,16 @@ export function useDesktopManuscriptCreationController(
       } else if (found.status === 'not-submitted') {
         setUnknown(false);
         attempt.current = null;
-      } else showToast(t(locale, 'app.metadata.unknown'), 'error');
+      }
     } catch {
-      if (current()) showToast(t(locale, 'app.metadata.unknown'), 'error');
+      // The panel already shows the pending outcome and keeps the check action available.
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);
     }
   };
   return {
+    errorText,
     validationAttempt,
     manuscriptDefinitions: definitions,
     fieldValues,

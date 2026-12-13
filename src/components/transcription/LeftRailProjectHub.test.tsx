@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../../i18n';
 import { LeftRailProjectHub } from './LeftRailProjectHub';
@@ -685,13 +685,12 @@ describe('LeftRailProjectHub project import dialog', () => {
     fireEvent.change(screen.getByLabelText('时间倍率'), { target: { value: '1.2' } });
     fireEvent.click(screen.getByRole('button', { name: '应用映射' }));
 
-    await waitFor(() => {
-      expect(showToastMock).toHaveBeenCalledWith(
+    expect(
+      within(screen.getByRole('dialog', { name: '校准逻辑时间映射' })).getByText(
         '请输入不小于 0 的偏移秒数与大于 0 的时间倍率。',
-        'error',
-        0,
-      );
-    });
+      ),
+    ).toBeTruthy();
+    expect(showToastMock).not.toHaveBeenCalled();
     expect(onApplyTextTimeMapping).not.toHaveBeenCalled();
   });
 

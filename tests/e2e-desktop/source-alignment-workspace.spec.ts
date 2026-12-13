@@ -164,6 +164,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
     await picker.getByRole('button', { name: 'Change transcription media' }).click();
     const bar = page.getByTestId('source-alignment-bar');
     await expect(bar).toBeVisible();
+    await expect(bar).toBeFocused({ timeout: 5000 });
     await expect(bar.getByTestId('source-alignment-undo')).toBeDisabled();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');

@@ -35,7 +35,7 @@ it('keeps rejected input, explains media bounds and allows a corrected retry', a
   fireEvent.click(screen.getByRole('button', { name: 'Save time' }));
   const notice = await screen.findByRole('alert');
   expect(notice.textContent).toMatch(/recording/);
-  expect(notice.closest('.transcription-toast')).toBeTruthy();
+  expect(notice.closest('.transcription-toast')).toBeNull();
   expect(screen.getByRole('dialog').contains(notice)).toBe(true);
   expect((screen.getByLabelText('End') as HTMLInputElement).value).toBe('99');
   fireEvent.change(screen.getByLabelText('End'), { target: { value: '2' } });
@@ -79,7 +79,7 @@ it('reports a committed save separately when refresh fails', async () => {
   ).toBeTruthy();
 });
 
-it('keeps short drafts in the paragraph and reports validation through a toast without saving', async () => {
+it('keeps short drafts in the paragraph and shows validation next to the editor without saving', async () => {
   const save = vi.fn();
   const host = document.createElement('div');
   host.id = 'desktop-alignment-editor-u';
@@ -102,9 +102,9 @@ it('keeps short drafts in the paragraph and reports validation through a toast w
     fireEvent.change(screen.getByLabelText('End'), { target: { value: '00:17.209' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save time' }));
     const notice = await screen.findByText('The segment must be at least 10 milliseconds long.');
-    expect(notice.closest('.transcription-toast')).toBeTruthy();
-    expect(host.contains(notice)).toBe(false);
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(notice.closest('.transcription-toast')).toBeNull();
+    expect(host.contains(notice)).toBe(true);
+    expect(screen.getByRole('alert')).toBe(notice);
     expect((screen.getByLabelText('End') as HTMLInputElement).value).toBe('00:17.209');
     expect(save).not.toHaveBeenCalled();
   } finally {

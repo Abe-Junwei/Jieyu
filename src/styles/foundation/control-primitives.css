@@ -34,24 +34,33 @@
     10px 10px;
 }
 
-.input {
+.input,
+.panel-input {
   width: 100%;
+  min-width: 0;
   min-height: var(--input-min-height, var(--input-h-md));
   border: 1px solid var(--input-border-color, var(--border-control));
   border-radius: var(--input-border-radius, var(--radius-md));
-  background: var(--input-background, var(--surface-panel));
+  background-color: var(--input-background, var(--surface-panel));
   color: var(--input-color, var(--text-primary));
-  padding: var(--input-padding, var(--space-2, 8px) var(--space-3, 10px));
-  font-size: var(--panel-typography-body-size, calc(12px * var(--ui-font-scale, 1)));
-  line-height: var(--input-line-height, 1.4);
+  padding: var(--input-padding, 4px 10px);
+  font-family: inherit;
+  font-size: var(--input-font-size, var(--type-body-reg-size));
+  line-height: var(--input-line-height, var(--type-body-reg-line));
   box-sizing: border-box;
 }
 
-.input:hover:not(:disabled):not(:focus) {
+:is(.input, .panel-input).select-caret {
+  padding-inline-end: 34px;
+}
+
+.input:hover:not(:disabled):not(:focus),
+.panel-input:hover:not(:disabled):not(:focus) {
   border-color: var(--input-hover-border-color, var(--text-secondary));
 }
 
 .input:focus,
+.panel-input:focus,
 .select-caret:focus,
 :where(
   input:not(
@@ -92,6 +101,7 @@
 
 @media (forced-colors: active) {
   .input:focus,
+  .panel-input:focus,
   .select-caret:focus,
   :where(input, textarea, select):focus,
   :where(button):focus-visible {
@@ -163,12 +173,6 @@ input[type='radio']:checked::before {
   height: 8px;
   border-radius: 50%;
   background: var(--brand-on);
-}
-
-input[type='checkbox']:focus-visible,
-input[type='radio']:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
-  outline-offset: 2px;
 }
 
 .textarea {
@@ -315,6 +319,7 @@ a.btn {
 .btn-ghost:disabled,
 .icon-btn:disabled,
 .input:disabled,
+.panel-input:disabled,
 input[type='checkbox']:disabled,
 input[type='radio']:disabled {
   opacity: 0.55;
@@ -325,6 +330,7 @@ input[type='radio']:disabled {
 .btn-secondary:disabled,
 .icon-btn:disabled,
 .input:disabled,
+.panel-input:disabled,
 input[type='checkbox']:disabled:not(:checked):not(:indeterminate),
 input[type='radio']:disabled:not(:checked) {
   border-color: var(--border-soft);
@@ -372,12 +378,14 @@ input[type='radio']:disabled:not(:checked) {
   background: var(--icon-btn-active-background, var(--state-info-bg));
 }
 
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible,
 .btn:focus-visible,
 .btn-primary:focus-visible,
 .btn-ghost:focus-visible,
 .btn-danger:focus-visible,
 .icon-btn:focus-visible,
 .icon-btn-danger:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }

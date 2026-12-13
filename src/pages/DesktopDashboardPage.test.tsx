@@ -163,6 +163,22 @@ it('keeps a newer user view choice when a delayed preference read returns', asyn
   await screen.findByText('Could not save the view preference. Your selection is kept.');
   expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
 });
+it('distinguishes a failed first read from a confirmed empty collection', async () => {
+  let fails = true;
+  show({
+    desktopCall: async (_id, method) => {
+      if (method === 'project.overview' && fails) throw new Error('failed');
+      return { ...data, manuscripts: [] };
+    },
+  });
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load project content.');
+  expect(screen.queryByText('No transcripts yet')).toBeNull();
+  fails = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('No transcripts yet')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
 it('preserves confirmed content after a refresh failure and retries without manufacturing an empty project', async () => {
   let fails = false;
   const app = show({

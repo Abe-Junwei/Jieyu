@@ -1,3 +1,5 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
 import { viewFailure } from './desktopTranscriptionViewHost';
 import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -194,16 +196,11 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
           }}
           footer={
             <>
-              <button
-                className="btn"
-                type="button"
-                disabled={busy}
-                onClick={() => setRequest(null)}
-              >
+              <PanelButton type="button" disabled={busy} onClick={() => setRequest(null)}>
                 {t(input.locale, 'app.desktopTranscription.cancel')}
-              </button>
-              <button
-                className="btn btn-primary"
+              </PanelButton>
+              <PanelButton
+                variant="primary"
                 type="button"
                 disabled={busy || !name.trim()}
                 onClick={() => {
@@ -211,12 +208,11 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
                 }}
               >
                 {t(input.locale, 'app.desktopTranscription.createAndAssign')}
-              </button>
+              </PanelButton>
             </>
           }
         >
-          <label>
-            {t(input.locale, 'app.desktopTranscription.speakerName')}
+          <FormField label={t(input.locale, 'app.desktopTranscription.speakerName')}>
             <input
               className="panel-input"
               autoFocus
@@ -224,7 +220,7 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
               disabled={busy}
               onChange={(event) => setName(event.target.value)}
             />
-          </label>
+          </FormField>
         </ModalPanel>
       ),
   };

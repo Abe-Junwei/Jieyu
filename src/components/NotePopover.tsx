@@ -192,7 +192,7 @@ export const NotePopover = memo(function NotePopover({
               {editingId === note.id ? (
                 <div className="note-popover-edit">
                   <textarea
-                    className="panel-input note-popover-textarea"
+                    className="input note-popover-textarea"
                     aria-label={messages.editNoteContentLabel}
                     value={editContent}
                     onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
@@ -250,7 +250,7 @@ export const NotePopover = memo(function NotePopover({
 
       <PanelSection className="note-popover-add">
         <textarea
-          className="panel-input note-popover-textarea"
+          className="input note-popover-textarea"
           aria-label={messages.newNoteContentLabel}
           placeholder={messages.newNotePlaceholder}
           value={newContent}

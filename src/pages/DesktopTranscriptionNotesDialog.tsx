@@ -1,3 +1,5 @@
+import { JieyuIcon } from '../components/ui/JieyuIcon';
+import { FormField } from '../components/ui/FormField';
 import { useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -241,35 +243,39 @@ export function DesktopTranscriptionNotesDialog(props: {
                   <p>{textOf(note)}</p>
                   <NoteTime note={note} locale={locale} />
                 </div>
-                <button
-                  type="button"
-                  className="icon-btn desktop-tx-notes__more"
-                  disabled={busy}
-                  autoFocus={index === 0}
-                  aria-label={t(locale, 'app.desktopTranscription.noteActions')}
-                  title={t(locale, 'app.desktopTranscription.noteActions')}
-                  aria-haspopup="menu"
-                  aria-expanded={menu === note.id}
-                  onClick={(event) => {
-                    trigger.current = event.currentTarget;
-                    setMenu(menu === note.id ? null : note.id);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'ArrowDown') {
-                      event.preventDefault();
-                      trigger.current = event.currentTarget;
-                      setMenu(note.id);
-                    }
-                  }}
+                <IconTipTrigger
+                  label={t(locale, 'app.desktopTranscription.noteActions')}
+                  suspended={menu === note.id}
                 >
-                  <span aria-hidden="true">⋯</span>
-                </button>
+                  <button
+                    type="button"
+                    className="icon-btn desktop-tx-notes__more"
+                    disabled={busy}
+                    autoFocus={index === 0}
+                    aria-label={t(locale, 'app.desktopTranscription.noteActions')}
+                    aria-haspopup="menu"
+                    aria-expanded={menu === note.id}
+                    onClick={(event) => {
+                      trigger.current = event.currentTarget;
+                      setMenu(menu === note.id ? null : note.id);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'ArrowDown') {
+                        event.preventDefault();
+                        trigger.current = event.currentTarget;
+                        setMenu(note.id);
+                      }
+                    }}
+                  >
+                    <JieyuIcon name="Ellipsis" />
+                  </button>
+                </IconTipTrigger>
                 {menu === note.id ? (
                   <div
                     ref={menuRef}
                     popover="manual"
                     role="menu"
-                    className="desktop-tx-notes__menu"
+                    className="desktop-action-menu desktop-tx-notes__menu"
                     aria-label={t(locale, 'app.desktopTranscription.noteActions')}
                     onBlur={(event) => {
                       if (
@@ -316,6 +322,7 @@ export function DesktopTranscriptionNotesDialog(props: {
                     <button
                       type="button"
                       role="menuitem"
+                      className="is-danger"
                       onClick={() => {
                         closeMenu();
                         void save({ action: 'delete', noteId: note.id });
@@ -343,16 +350,14 @@ export function DesktopTranscriptionNotesDialog(props: {
         </>
       ) : (
         <>
-          <label>
-            {t(locale, 'app.desktopTranscription.noteContent')}
+          <FormField label={t(locale, 'app.desktopTranscription.noteContent')}>
             <textarea
-              className="panel-input"
               autoFocus
               value={body}
               disabled={busy}
               onChange={(event) => setBody(event.target.value)}
             />
-          </label>
+          </FormField>
           {editing ? <NoteTime note={editing} locale={locale} createdOnly /> : null}
         </>
       )}

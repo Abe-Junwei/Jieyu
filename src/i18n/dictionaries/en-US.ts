@@ -116,12 +116,12 @@ export const enUSDictionary = {
   'app.assets.life.purge': 'Permanently purge',
   'app.assets.life.reminder': 'Review retention reminder',
   'app.assets.life.deleteHint':
-    'Deleted assets are cleaned up after 30 days, and 7 days after the reminder, except files in use or protected.',
+    'Automatic cleanup requires 30 days since deletion and 7 days since you acknowledged the reminder. Files in use or protected are excluded.',
   'app.assets.life.restoreHint': 'Restore the asset with its file and information.',
   'app.assets.life.purgeHint':
     'This cannot be undone. Content shared with other assets is kept; only this asset record is removed.',
   'app.assets.life.reminderHint':
-    'This asset is due for a cleanup reminder. Automatic cleanup waits until both 7 days after this reminder first appears and 30 days after deletion. Restore it if you still need it.',
+    'Automatic cleanup requires 30 days since deletion and 7 days since you acknowledged this reminder. If you cancel, the 7-day countdown won’t start. Restore it if you still need it.',
   'app.assets.block.active': 'The asset is active.',
   'app.assets.block.referenced': 'Actual usage remains.',
   'app.assets.block.pinned': 'A read or preview holds this file.',
@@ -189,6 +189,7 @@ export const enUSDictionary = {
   'app.assets.copying': 'Preparing…',
   'app.assets.copyingHint': 'Copying the selected file. Please wait; the original will be kept.',
   'app.assets.chooseFailed': 'Could not prepare the asset. Select the file again.',
+  'app.assets.noResults': 'No matching project materials',
   'app.assets.empty': 'No project assets yet. Import a file to view and manage it here.',
   'app.assets.audio': 'Audio',
   'app.assets.video': 'Video',
@@ -524,6 +525,7 @@ export const enUSDictionary = {
   'app.workspace.noResults': 'No matching transcripts',
   'app.workspace.matches': '{matches}/{count} transcripts',
   'app.workspace.loading': 'Loading project…',
+  'app.workspace.firstLoadFailed': 'Could not load project content.',
   'app.workspace.loadFailed': 'Could not load project content. Confirmed content is kept.',
   'app.workspace.refresh': 'Refresh project',
   'app.workspace.tools': 'Project tools and backups',
@@ -574,8 +576,8 @@ export const enUSDictionary = {
     'Add or confirm this name before saving, or clear the input.',
   'app.creation.addVariety': 'Add',
   'app.creation.remove': 'Remove language',
-  'app.creation.registerInvalid':
-    'Enter a language name and leave ISO blank or use a three-letter code.',
+  'app.creation.registerNameRequired': 'Enter a language name.',
+  'app.creation.registerIsoInvalid': 'Leave the ISO code blank or enter three letters.',
   'app.creation.creating': 'Creating project',
   'app.creation.checking': 'Check creation result',
   'app.creation.unknown':
@@ -629,7 +631,7 @@ export const enUSDictionary = {
   'app.dashboard.cancel': 'Cancel',
   'app.dashboard.done': 'Done',
   'app.dashboard.location': 'Project location',
-  'app.dashboard.empty': 'No recent projects yet. Choose a project folder to get started.',
+  'app.dashboard.empty': 'Create a project or open an existing project folder.',
   'app.dashboard.opening': 'Working…',
   'app.dashboard.unavailable':
     'Recent projects are unavailable. You can still open a project folder.',
@@ -755,6 +757,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.noTextLayers':
     'No transcription layer yet. Create one to enter or paste text.',
   'app.desktopTranscription.retainedPoints': 'Retained point annotations',
+  'app.desktopTranscription.pointTimeInvalid':
+    'Enter a whole number of milliseconds, 0 or greater.',
   'app.desktopTranscription.pointTimeMs': 'Time (milliseconds)',
   'app.desktopTranscription.pointLabel': 'Point label',
   'app.desktopTranscription.manuscriptMenu': 'Transcript',
@@ -3529,8 +3533,6 @@ export const enUSDictionary = {
     'Import as a new document (keeps the current document)',
   'transcription.importExport.sourcePreservationLayerSuffix': 'Source',
   'transcription.projectHub.importing': 'Importing…',
-  'transcription.projectHub.importFailedHint':
-    'Import failed. Review the error toast and try again.',
   'transcription.toolbar.undoWithLabel': 'Undo: {label}',
   'transcription.toolbar.undo': 'Undo',
   'transcription.toolbar.redo': 'Redo',

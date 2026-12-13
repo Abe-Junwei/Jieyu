@@ -18,7 +18,6 @@ export const architectureGuardCssFileRules = [
     requiredLiterals: [
       '.panel-section {',
       '.panel-button {',
-      '.panel-input {',
       '.panel-chip {',
     ],
   },
@@ -26,7 +25,7 @@ export const architectureGuardCssFileRules = [
     file: 'src/styles/foundation/control-primitives.css',
     requiredLiterals: [
       '.select-caret {',
-      '.input {',
+      '.input,\n.panel-input {',
       '.btn {',
       '.icon-btn {',
     ],

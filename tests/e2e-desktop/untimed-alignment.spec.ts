@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { completeProjectCreation } from './configured-creation.fixtures';
 import { test, expect, type Locator, type Page, type ElectronApplication } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { openWaveformZoom,
   rememberChosenSession,
   chosenSessionId,
   documentAction,
+  openLayerHeaderMenu,
   openInterlocutorAssignment,
   prepareManuscriptForm,
 } from './project-flow.fixtures';
@@ -353,6 +355,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.locator('.timeline-annotation textarea').press('Tab');
       await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
       const dialog = page.getByRole('dialog');
+      await capturePanelThemes(dialog, 'untimed-paste');
       await dialog.getByRole('textbox').fill('second paragraph\n\nthird paragraph');
       await expect(dialog.locator('ol li')).toHaveCount(2);
       await loseReply(app, 'units.createUntimed');
@@ -541,6 +544,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await card(original[1]!.id).click({ button: 'right' });
       await page.getByRole('menuitem', { name: /^(Clear time alignment|解除时间对齐)$/ }).click();
       const clear = page.getByRole('dialog');
+      await capturePanelThemes(clear, 'clear-alignment');
       await expect(clear).toContainText(child.text);
       await loseReply(app, 'units.clearAlignment');
       await clear.getByRole('button', { name: /^(Clear time alignment|解除时间对齐)$/ }).click();
@@ -555,15 +559,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await mode.getByLabel(/^(Start|开始)$/).fill('0.9');
       await mode.getByLabel(/^(End|结束)$/).fill('0.909');
       await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
-      await expect(
-        page.locator('.transcription-toast').filter({
-          hasText:
-            locale === 'en-US'
-              ? 'The segment must be at least 10 milliseconds long.'
-              : '句段时长不能少于 10 毫秒。',
-        }),
-      ).toBeVisible();
-      await expect(mode.getByRole('alert')).toHaveCount(0);
+      const shortRange = locale === 'en-US'
+        ? 'The segment must be at least 10 milliseconds long.'
+        : '句段时长不能少于 10 毫秒。';
+      await expect(mode.getByRole('alert')).toHaveText(shortRange);
+      await expect(page.locator('.transcription-toast').filter({ hasText: shortRange })).toHaveCount(0);
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+        const end = mode.getByLabel(/^(End|结束)$/);
+        await mode.getByLabel(/^(Start|开始)$/).focus();
+        await page.keyboard.press('Tab');
+        await expect(end).toBeFocused();
+        await expect(end).toHaveCSS('box-shadow', /0px 0px 0px 3px$/);
+      }
+      await capturePanelThemes(mode, 'inline-assign-time-error');
       await expect(mode.getByLabel(/^(End|结束)$/)).toHaveValue('0.909');
       expect(await desktopCall(page, session, 'units.get', { id: pending.id })).toMatchObject({
         startMs: null,
@@ -571,12 +579,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await mode.getByLabel(/^(End|结束)$/).fill('9');
       await mode.getByRole('button', { name: /^(Save time|保存时间)$/ }).click();
-      await expect(
-        page
-          .locator('.transcription-toast')
-          .filter({ hasText: locale === 'en-US' ? 'recording' : '录音' }),
-      ).toBeVisible();
-      await expect(mode.getByRole('alert')).toHaveCount(0);
+      await expect(mode.getByRole('alert')).toContainText(locale === 'en-US' ? 'recording' : '录音');
       await expect(mode.getByLabel(/^(End|结束)$/)).toHaveValue('9');
       expect(await desktopCall(page, session, 'units.get', { id: pending.id })).toMatchObject({
         startMs: null,
@@ -605,6 +608,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(pendingEditor).toHaveJSProperty('selectionStart', 7);
       await pendingEditor.press('ControlOrMeta+Shift+s');
       const splitDialog = page.getByRole('dialog');
+      await capturePanelThemes(splitDialog, 'untimed-split');
       await expect(splitDialog).toHaveAccessibleName(/^(Split shared segment|拆分共享句段)$/);
       await splitDialog
         .getByRole('button', { name: /^(Cancel|取消)$/ })
@@ -662,6 +666,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .locator('.desktop-tx-context')
         .getByRole('button', { name: /^(Unlink recording|解除录音关联)$/ })
         .click();
+      await capturePanelThemes(page.getByRole('dialog'), 'unlink-manuscript-media');
       await page
         .getByRole('dialog')
         .getByRole('button', { name: /^(Confirm unlink|确认解除)$/ })
@@ -673,6 +678,23 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(row).toBeVisible();
       await expect(row.getByRole('spinbutton')).toHaveValue('1500');
       await expect(row.getByRole('button', { name: 'retained point', exact: true })).toBeVisible();
+      const pointTime = row.getByRole('spinbutton');
+      await capturePanelThemes(row, 'retained-point');
+      await pointTime.fill('-1');
+      await pointTime.press('Enter');
+      await expect(pointTime).toHaveAttribute('aria-invalid', 'true');
+      await expect(pointTime).toHaveAccessibleDescription(/milliseconds|毫秒/);
+      await capturePanelThemes(row, 'retained-point-invalid');
+      await pointTime.press('Escape');
+      await expect(pointTime).toHaveValue('1500');
+      await expect(pointTime).toHaveAttribute('aria-invalid', 'false');
+      await expect(row.getByRole('alert')).toHaveCount(0);
+      await row.getByRole('button', { name: 'retained point', exact: true }).click();
+      const pointLabel = row.getByRole('textbox');
+      await expect(pointLabel).toBeFocused();
+      await expect(pointLabel).toHaveClass(/input/);
+      await pointLabel.press('Escape');
+      await expect(row.getByRole('button', {name:'retained point',exact:true})).toBeVisible();
       await documentAction(page, /^(Attach recording|关联录音)$/);
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
@@ -1517,6 +1539,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const button = list.getByRole('button', { name: units[i]!.text, exact: true });
         await button.scrollIntoViewIfNeeded();
         if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+        if (i === 0) await capturePanelThemes(list.locator(`li[data-unit-id="${units[i]!.id}"]`), 'pending-assign');
         await list.getByRole('button', { name: /^(Assign time|补时间)$/ }).click();
         const mode = page.getByRole('region', { name: /^(Assign time|补时间)$/ });
         await expect(
@@ -1524,6 +1547,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             .locator(`li[data-unit-id="${units[i]!.id}"]`)
             .getByRole('region', { name: /^(Assign time|补时间)$/ }),
         ).toBeVisible();
+        if (i === 0) await capturePanelThemes(mode, 'pending-time-fields');
         const controls = await mode
           .locator('input, button')
           .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().y));
@@ -1884,6 +1908,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(geometry.shadow).not.toBe('none');
       expect(geometry.width).toBeCloseTo(geometry.labelWidth, 0);
       expect(geometry.top).toBeGreaterThan(20);
+      await capturePanelThemes(dialog, 'create-and-assign-speaker');
       await page.screenshot({ path: test.info().outputPath(`speaker-create-focus-${locale}.png`) });
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await page.screenshot({
@@ -2401,3 +2426,29 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     });
   });
 }
+
+test('desktop empty layer actions through the layer menu', async () => {
+  await fixture('en-US', async ({ page }) => {
+    for (const audio of [true, false]) {
+      if (!audio) {
+        await documentAction(page, /^New transcript$/);
+        const form = page.getByRole('dialog');
+        await form.getByLabel('Transcript name (required)').fill('No layers');
+        await form.getByRole('button', { name: confirm }).click();
+        await expect(form).toHaveCount(0);
+      }
+      if (!audio) await expect(page.getByText('Add first paragraph', {exact:true}).first()).toBeVisible();
+      const menu = await openLayerHeaderMenu(page, /Transcription/);
+      await menu.getByRole('button', { name: 'Layer', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+      // Only the seeded recording has content. Empty layers are soft-deleted immediately.
+      if (audio) await page.getByRole('button', { name: 'Delete for 90 days' }).click();
+      const empty = page.locator(audio ? '.desktop-tx-no-layers__body' : '.desktop-tx-no-audio');
+      await expect(empty).toBeVisible({timeout:5000});
+      if (audio) await capturePanelThemes(empty, 'audio-no-layers');
+      else await capturePanelThemes(empty, 'text-no-layers');
+      await empty.getByRole('button').click();
+      await expect(page.locator('.desktop-tx-layer-name').first()).toBeVisible();
+    }
+  });
+});

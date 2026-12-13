@@ -1,3 +1,5 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
 import { DesktopTextLanguagePreview } from '../components/desktop/DesktopTextLanguagePreview';
 import type { TextLanguageRange } from '../app/desktopProjectReadPageAccess';
 import { featureFlags } from '../ai/config/featureFlags';
@@ -84,6 +86,7 @@ export function DesktopTranscriptionMergeDialog(props: {
   stale: boolean;
   busy?: boolean;
   unknown?: boolean;
+  error?: string | null;
   desktopCall: (sessionId: string, method: string, args: unknown) => Promise<unknown>;
   onCancel: () => void;
   onConfirm: (
@@ -193,18 +196,17 @@ export function DesktopTranscriptionMergeDialog(props: {
       }
       footer={
         <>
-          <button
+          <PanelButton
             autoFocus
             disabled={props.busy || props.unknown}
             type="button"
-            className="btn btn-secondary"
             onClick={props.onCancel}
           >
             {t(locale, 'app.desktopTranscription.cancel')}
-          </button>
-          <button
+          </PanelButton>
+          <PanelButton
             type="button"
-            className="btn btn-primary"
+            variant="primary"
             disabled={blocked}
             onClick={() =>
               props.onConfirm(
@@ -222,10 +224,15 @@ export function DesktopTranscriptionMergeDialog(props: {
                   ? 'app.desktopTranscription.mergeDraftConfirm'
                   : 'app.desktopTranscription.mergeConfirm',
             )}
-          </button>
+          </PanelButton>
         </>
       }
     >
+      {props.error ? (
+        <p className="panel-feedback panel-feedback--error" role="alert">
+          {props.error}
+        </p>
+      ) : null}
       {(preview.recordCount ?? 0) > 0 && records.length === 0 ? (
         <p>{t(locale, 'app.desktopTranscription.mergeKeepsRecords')}</p>
       ) : null}
@@ -273,28 +280,28 @@ export function DesktopTranscriptionMergeDialog(props: {
         preview.texts?.map((row) => (
           <section key={row.layerId}>
             {batch ? null : <h3>{layerLabel(row.name, locale, row.layerId)}</h3>}
-            <label>
-              {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
-              {t(locale, 'app.desktopTranscription.officialText')}
+            <FormField
+              label={`${batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}${t(locale, 'app.desktopTranscription.officialText')}`}
+            >
               <input readOnly value={row.official} />
-            </label>
+            </FormField>
             {row.draft === null ? null : (
-              <label>
-                {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
-                {t(locale, 'app.desktopTranscription.unsavedDraft')}
+              <FormField
+                label={`${batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}${t(locale, 'app.desktopTranscription.unsavedDraft')}`}
+              >
                 <input readOnly value={row.draft} />
-              </label>
+              </FormField>
             )}
-            <label>
-              {batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}
-              {t(locale, 'app.desktopTranscription.mergeResult')}
+            <FormField
+              label={`${batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}${t(locale, 'app.desktopTranscription.mergeResult')}`}
+            >
               <input
                 value={texts[row.layerId] ?? row.result}
                 onChange={(event) =>
                   setTexts((current) => ({ ...current, [row.layerId]: event.target.value }))
                 }
               />
-            </label>
+            </FormField>
             {row.languageRanges?.length ? (
               <DesktopTextLanguagePreview
                 label={t(locale, 'app.desktopTranscription.languagePreview')}

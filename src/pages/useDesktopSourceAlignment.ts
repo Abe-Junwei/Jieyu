@@ -139,6 +139,7 @@ export function useDesktopSourceAlignment(input: {
   }
   function enqueue(value: number) {
     if (!state.row || state.finishing || value === offset()) return;
+    setActionError((error) => (error === 'read' ? error : null));
     // An unknown outcome keeps its operation id. Later steps stay on screen until that id resolves.
     if (state.failed) {
       state.follow = value === state.queue[0]?.offsetMs ? null : value;

@@ -4,7 +4,7 @@ import { joinClassNames } from './classNames';
 /**
  * 面板按钮变体 | Panel button visual variant
  */
-type PanelButtonVariant = 'default' | 'primary' | 'ghost' | 'danger' | 'success';
+type PanelButtonVariant = 'default' | 'primary' | 'ghost' | 'choice' | 'danger' | 'success';
 
 /**
  * 面板按钮尺寸 | Panel button size

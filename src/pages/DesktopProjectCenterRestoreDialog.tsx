@@ -134,7 +134,7 @@ export function DesktopProjectCenterRestoreDialog({
                   })}
                 </legend>
                 {(['keep', 'replace'] as const).map((choice) => (
-                  <label key={choice}>
+                  <label className="panel-radio" key={choice}>
                     <input
                       type="radio"
                       name="restore-default-layer"

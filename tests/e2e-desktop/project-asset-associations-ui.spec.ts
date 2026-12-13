@@ -122,7 +122,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           splitDialog.getByRole('textbox', { name: /^(Additional restriction|追加限制)/ }),
         ).toHaveCount(0);
         await page.screenshot({ path: info.outputPath('split-without-allocation.png') });
-        await splitDialog.locator('button.btn-primary').click();
+        await splitDialog.locator('button.panel-button--primary').click();
         await expect(splitDialog).toHaveCount(0);
         await expect.poll(async () => (await units()).length).toBe(3);
         const parts = (await units())
@@ -154,7 +154,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(mergeDialog).toBeVisible();
         await expect(mergeDialog.locator('.desktop-asset-allocation')).toHaveCount(0);
         await page.screenshot({ path: info.outputPath('merge-real-recordings.png') });
-        await mergeDialog.locator('button.btn-primary').click();
+        await mergeDialog.locator('button.panel-button--primary').click();
         await expect(mergeDialog).toHaveCount(0);
         await expect.poll(async () => (await units()).length).toBe(2);
         const merged = (await units()).find((u) => !original.some((old) => old.id === u.id))!;

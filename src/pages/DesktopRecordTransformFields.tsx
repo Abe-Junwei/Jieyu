@@ -1,3 +1,4 @@
+import { FormField } from '../components/ui/FormField';
 import { t, tf, type Locale } from '../i18n';
 import type {
   SplitRecordChoice,
@@ -43,18 +44,24 @@ export function SplitRecordFields(
     <fieldset className="desktop-tx-record-fields" disabled={props.disabled}>
       <legend>{t(props.locale, 'app.desktopTranscription.unitRecord')}</legend>
       {props.fields.map((item, index) => (
-        <label key={JSON.stringify([item.unitId, item.layerId, item.field])}>
-          {units.length > 1
-            ? tf(props.locale, 'app.desktopTranscription.recordSourceValue', {
-                index: units.indexOf(item.unitId) + 1,
-                value: fieldLabel(props, item),
-              })
-            : fieldLabel(props, item)}
-          {item.field === 'ungrammatical'
-            ? ` · ${t(props.locale, item.value === 'suspect' ? 'app.desktopTranscription.recordSuspect' : 'workspace.annotation.ungrammatical')}`
-            : typeof item.value === 'string'
-              ? ` · ${item.value}`
-              : ''}
+        <FormField
+          key={JSON.stringify([item.unitId, item.layerId, item.field])}
+          label={
+            <>
+              {units.length > 1
+                ? tf(props.locale, 'app.desktopTranscription.recordSourceValue', {
+                    index: units.indexOf(item.unitId) + 1,
+                    value: fieldLabel(props, item),
+                  })
+                : fieldLabel(props, item)}
+              {item.field === 'ungrammatical'
+                ? ` · ${t(props.locale, item.value === 'suspect' ? 'app.desktopTranscription.recordSuspect' : 'workspace.annotation.ungrammatical')}`
+                : typeof item.value === 'string'
+                  ? ` · ${item.value}`
+                  : ''}
+            </>
+          }
+        >
           <select
             value={props.values[index] ?? ''}
             onChange={(event) => {
@@ -76,7 +83,7 @@ export function SplitRecordFields(
               {t(props.locale, 'app.desktopTranscription.splitRecordBoth')}
             </option>
           </select>
-        </label>
+        </FormField>
       ))}
     </fieldset>
   );
@@ -121,8 +128,7 @@ export function MergeRecordFields(
         const selected = props.values[index] ?? { source: '', replacement: '' };
         return (
           <div key={JSON.stringify([item.layerId, item.field])}>
-            <label>
-              {fieldLabel(props, item)}
+            <FormField label={fieldLabel(props, item)}>
               <select
                 value={selected.source}
                 onChange={(event) =>
@@ -164,17 +170,16 @@ export function MergeRecordFields(
                   </>
                 )}
               </select>
-            </label>
+            </FormField>
             {selected.source === 'new' ? (
-              <label>
-                {t(locale, 'app.desktopTranscription.recordNewValue')}
+              <FormField label={t(locale, 'app.desktopTranscription.recordNewValue')}>
                 <input
                   value={selected.replacement}
                   onChange={(event) =>
                     props.setValue(index, { ...selected, replacement: event.target.value })
                   }
                 />
-              </label>
+              </FormField>
             ) : null}
           </div>
         );

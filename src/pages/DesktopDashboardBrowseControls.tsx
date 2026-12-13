@@ -1,3 +1,8 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { IconTipButton } from '../components/ui/IconTip';
+import type { ReactNode } from 'react';
+import { DesktopDashboardSort } from './DesktopDashboardSort';
+import type { DashboardSort } from './dashboardSortOrder';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import type { ProjectContentView } from '../desktop/workspaceView';
@@ -11,13 +16,14 @@ interface SearchModel {
   endComposition(value: string): void;
 }
 
-export function DesktopDashboardSearch({ label, model }: { label: string; model: SearchModel }) {
+function DesktopDashboardSearch({ label, model }: { label: string; model: SearchModel }) {
   const locale = useLocale();
   const search = useRef<HTMLInputElement>(null);
   return (
     <div className="dashboard-search">
       <JieyuIcon name="Search" />
       <input
+        className="input"
         ref={search}
         aria-label={label}
         value={model.input}
@@ -32,17 +38,16 @@ export function DesktopDashboardSearch({ label, model }: { label: string; model:
         }}
       />
       {model.input && (
-        <button
-          type="button"
+        <IconTipButton
+          label={t(locale, 'app.workspace.clear')}
           className="icon-btn"
-          aria-label={t(locale, 'app.workspace.clear')}
           onClick={() => {
             model.clearSearch();
             search.current?.focus();
           }}
         >
           <JieyuIcon name="X" />
-        </button>
+        </IconTipButton>
       )}
     </div>
   );
@@ -58,7 +63,7 @@ export function DesktopDashboardViewSwitch({
   view,
   onView,
 }: {
-  collection: RefObject<HTMLDivElement | null>;
+  collection?: RefObject<HTMLDivElement | null>;
   label: string;
   view: ProjectContentView;
   onView: (view: ProjectContentView) => void;
@@ -66,7 +71,7 @@ export function DesktopDashboardViewSwitch({
   const locale = useLocale();
   const anchor = useRef<string | null>(null);
   useLayoutEffect(() => {
-    const container = collection.current;
+    const container = collection?.current;
     const id = anchor.current;
     anchor.current = null;
     if (!container || !id) return;
@@ -80,13 +85,13 @@ export function DesktopDashboardViewSwitch({
   return (
     <div className="dashboard-view-switch" role="group" aria-label={label}>
       {(['cards', 'list'] as const).map((next) => (
-        <button
-          type="button"
+        <PanelButton
+          variant="choice"
           key={next}
           aria-pressed={view === next}
           onClick={() => {
             if (next === view) return;
-            const container = collection.current;
+            const container = collection?.current;
             if (container) {
               const top = container.getBoundingClientRect().top;
               const first = Array.from(
@@ -99,8 +104,59 @@ export function DesktopDashboardViewSwitch({
         >
           <JieyuIcon name={next === 'cards' ? 'LayoutGrid' : 'List'} />
           {t(locale, `app.workspace.${next}`)}
-        </button>
+        </PanelButton>
       ))}
+    </div>
+  );
+}
+
+export function DesktopDashboardToolbar({
+  section,
+  model,
+  collection,
+  view,
+  onView,
+  sort,
+  onSort,
+  filter,
+  children,
+}: {
+  section: 'assets' | 'manuscripts';
+  model: SearchModel;
+  collection: RefObject<HTMLDivElement | null>;
+  view: ProjectContentView;
+  onView: (view: ProjectContentView) => void;
+  sort: DashboardSort;
+  onSort: (value: DashboardSort) => void;
+  filter?: ReactNode;
+  children: ReactNode;
+}) {
+  const locale = useLocale();
+  const assets = section === 'assets';
+  return (
+    <div className="dashboard-toolbar">
+      <DesktopDashboardSearch
+        model={model}
+        label={t(locale, assets ? 'app.assets.search' : 'app.workspace.search')}
+      />
+      {children}
+      <div className="dashboard-browse-controls">
+        {filter}
+        <DesktopDashboardSort
+          assets={assets}
+          sort={sort}
+          onSort={(next) => {
+            onSort(next);
+            if (collection.current) collection.current.scrollTop = 0;
+          }}
+        />
+        <DesktopDashboardViewSwitch
+          collection={collection}
+          label={t(locale, assets ? 'app.workspace.assets' : 'app.workspace.manuscripts')}
+          view={view}
+          onView={onView}
+        />
+      </div>
     </div>
   );
 }

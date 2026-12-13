@@ -119,6 +119,7 @@ export function useDesktopRecentProjectsController(
   const run = async (
     action: (isCurrent: () => boolean) => Promise<unknown>,
     entry?: RecentProject,
+    reportError: (key: DictKey) => void = notify,
   ) => {
     if (pending.current) return false;
     clearToast();
@@ -132,7 +133,7 @@ export function useDesktopRecentProjectsController(
       if (live.current && epoch.current === seen) {
         const key = failureKey(error instanceof Error ? error.message : '');
         if (entry) setFailures((previous) => ({ ...previous, [entryKey(entry)]: key }));
-        notify(key);
+        reportError(key);
         await load();
       }
       return false;
@@ -195,14 +196,18 @@ export function useDesktopRecentProjectsController(
           return next;
         });
       }, entry),
-    remove: (entry: RecentProject) =>
-      run(async (isCurrent) => {
-        if (!host.removeRecentProject) throw new Error('unavailable');
-        const result = await host.removeRecentProject(entry.projectId, entry.absolutePath);
-        if (!isCurrent()) return;
-        if (result.status !== 'ok') throw new Error('unavailable');
-        setEntries(result.entries);
-        notify('app.dashboard.removed', 'success');
-      }),
+    remove: (entry: RecentProject, reportError: (key: DictKey) => void) =>
+      run(
+        async (isCurrent) => {
+          if (!host.removeRecentProject) throw new Error('unavailable');
+          const result = await host.removeRecentProject(entry.projectId, entry.absolutePath);
+          if (!isCurrent()) return;
+          if (result.status !== 'ok') throw new Error('unavailable');
+          setEntries(result.entries);
+          notify('app.dashboard.removed', 'success');
+        },
+        undefined,
+        reportError,
+      ),
   };
 }

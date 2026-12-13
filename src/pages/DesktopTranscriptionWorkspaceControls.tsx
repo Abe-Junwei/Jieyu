@@ -46,7 +46,10 @@ export function useDismissDetails(rootRef: RefObject<HTMLDetailsElement | null>,
       root.open = false;
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') root.open = false;
+      if (event.key !== 'Escape' || !root.open) return;
+      const restore = root.contains(document.activeElement);
+      root.open = false;
+      if (restore) root.querySelector('summary')?.focus({ preventScroll: true });
     };
     document.addEventListener('pointerdown', closeOnOutside);
     document.addEventListener('keydown', closeOnEscape);
@@ -85,7 +88,7 @@ export function DesktopRateControl(props: {
         <span>{currentLabel}</span>
         <JieyuIcon name="ChevronDown" aria-hidden className={JIEYU_ICON_INLINE} />
       </summary>
-      <div className="desktop-tx-menu" role="menu" aria-label={label}>
+      <div className="desktop-action-menu desktop-tx-menu" role="menu" aria-label={label}>
         {DESKTOP_RATES.map((item) => {
           const selected = item.value === props.rate;
           return (
@@ -515,7 +518,7 @@ export function DesktopWorkspaceZoom(props: {
           />
         </summary>
       </IconTipTrigger>
-      <div className="desktop-tx-wave-zoom-options">{controls}</div>
+      <div className="desktop-popover desktop-tx-wave-zoom-options">{controls}</div>
     </details>
   );
 }

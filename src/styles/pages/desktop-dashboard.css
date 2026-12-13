@@ -48,20 +48,6 @@
   flex-shrink: 0;
   padding-bottom: var(--space-3);
 }
-.dashboard-title-line {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.dashboard-title-line h1 {
-  font-size: calc(20px * var(--ui-font-scale, 1));
-  line-height: calc(28px * var(--ui-font-scale, 1));
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.dashboard-title-line .icon-btn {
-  flex-shrink: 0;
-}
 .dashboard-language-summary,
 .dashboard-summary {
   display: flex;
@@ -122,40 +108,6 @@
 .dashboard-collection-nav > .panel-button--ghost {
   border-color: transparent;
 }
-.dashboard-tabs {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-lg);
-  background: var(--chrome-context-bg);
-}
-.dashboard-tabs button {
-  min-height: 28px;
-  padding: 4px 14px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-}
-.dashboard-tab:hover:not(:disabled, [aria-selected='true']),
-.dashboard-tab:focus-visible:not(:disabled, [aria-selected='true']) {
-  color: var(--text-primary);
-}
-.dashboard-tabs button[aria-selected='true'] {
-  background: var(--surface-panel);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-color) 16%, transparent);
-  color: var(--text-primary);
-  font-weight: 600;
-}
-.dashboard-tab:focus-visible {
-  outline: 2px solid var(--focus-color);
-  outline-offset: 1px;
-}
-.dashboard-tabs button:disabled {
-  opacity: 0.45;
-}
 .dashboard-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -184,6 +136,7 @@
   height: 16px;
 }
 .dashboard-search {
+  --input-padding: 4px 32px;
   position: relative;
   flex: 1 1 128px;
   max-width: 356px;
@@ -198,8 +151,11 @@
   max-width: 100%;
   margin-inline-start: auto;
 }
-.dashboard-sort,
 .dashboard-type-filter {
+  width: auto;
+  max-width: 100%;
+}
+.dashboard-sort {
   min-height: 32px;
   min-width: 0;
   max-width: 100%;
@@ -209,12 +165,14 @@
   color: var(--text-primary);
   background: var(--surface-panel);
   font: inherit;
-}
-.dashboard-sort {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   text-align: start;
+}
+.dashboard-sort:hover:not(:disabled),
+.dashboard-sort[aria-expanded='true'] {
+  background: var(--gray-4);
 }
 .dashboard-scope-title {
   margin: 0 0 12px;
@@ -230,17 +188,6 @@
   width: 16px;
   height: 16px;
   pointer-events: none;
-}
-.dashboard-search input {
-  width: 100%;
-  min-width: 0;
-  min-height: 32px;
-  padding: 4px 32px;
-  border: 1px solid var(--border-control);
-  border-radius: 4px;
-  color: var(--text-primary);
-  background: var(--surface-panel);
-  font: inherit;
 }
 .dashboard-search .icon-btn {
   position: absolute;
@@ -258,27 +205,12 @@
   gap: 8px;
   min-height: 32px;
   padding: 4px 12px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-primary);
   font: inherit;
-}
-.dashboard-view-switch button[aria-pressed='true'] {
-  border-color: var(--border-control);
-  background: var(--brand-tint);
-  color: var(--secondary);
 }
 .dashboard-collection {
   flex: 1;
   min-height: 0;
   overflow: auto;
-}
-.dashboard-result-count {
-  color: var(--text-muted);
-  font-size: calc(12px * var(--ui-font-scale, 1));
-  line-height: calc(18px * var(--ui-font-scale, 1));
-  padding-bottom: 12px;
 }
 .dashboard-grid {
   display: grid;
@@ -314,7 +246,6 @@
   background: var(--surface-panel);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-color) 6%, transparent);
 }
 .dashboard-grid[data-view='cards'] .dashboard-item-heading {
   padding-inline-end: 24px;
@@ -338,7 +269,6 @@
   overflow: visible;
   z-index: 15;
   border-color: color-mix(in srgb, var(--text-primary) 18%, var(--border-soft));
-  box-shadow: var(--shadow-popover);
 }
 .dashboard-grid[data-view='cards']
   .dashboard-entry
@@ -509,9 +439,6 @@
   align-items: start;
   min-height: 48px;
 }
-.dashboard-state {
-  padding: 12px 0;
-}
 .dashboard-projects {
   height: 100%;
   min-height: 0;
@@ -583,7 +510,10 @@
   padding: 16px 24px 24px;
 }
 .dashboard-dialog:is(.panel-design-match) > .dialog-header {
-  padding: 24px 24px 0;
+  padding: 16px 24px 0;
+}
+.dashboard-dialog:is(.panel-design-match) > .dialog-body {
+  padding-block: var(--dialog-section-gap, 12px);
 }
 .dashboard-dialog:is(.panel-design-match) > .dialog-header > .dashboard-dialog-title {
   font-size: calc(16px * var(--ui-font-scale, 1));

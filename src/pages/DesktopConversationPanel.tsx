@@ -24,7 +24,11 @@ export function DesktopConversationPanel(props: { host: DesktopReadHost; session
           {item.title}
         </button>
       ))}
-      <input ref={titleRef} aria-label={t(locale, 'app.desktopRead.conversationTitle')} />
+      <input
+        className="input"
+        ref={titleRef}
+        aria-label={t(locale, 'app.desktopRead.conversationTitle')}
+      />
       <button
         type="button"
         onClick={() => {
@@ -38,7 +42,11 @@ export function DesktopConversationPanel(props: { host: DesktopReadHost; session
           {conversations.messages.map((message) => (
             <p key={message.id}>{message.body}</p>
           ))}
-          <input ref={messageRef} aria-label={t(locale, 'app.desktopRead.conversationMessage')} />
+          <input
+            className="input"
+            ref={messageRef}
+            aria-label={t(locale, 'app.desktopRead.conversationMessage')}
+          />
           <button
             type="button"
             onClick={() => {
@@ -47,7 +55,11 @@ export function DesktopConversationPanel(props: { host: DesktopReadHost; session
           >
             {t(locale, 'app.desktopRead.addMessage')}
           </button>
-          <input ref={renameRef} aria-label={t(locale, 'app.desktopRead.conversationRename')} />
+          <input
+            className="input"
+            ref={renameRef}
+            aria-label={t(locale, 'app.desktopRead.conversationRename')}
+          />
           <button
             type="button"
             onClick={() => {

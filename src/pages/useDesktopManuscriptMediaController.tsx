@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { useRef, useState } from 'react';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DetachMediaPreview } from '../app/desktopProjectReadPageAccess';
@@ -113,14 +114,9 @@ export function useDesktopManuscriptMediaController(input: Input) {
         unknown ? (
           <p role="alert">
             {error}
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={saving}
-              onClick={() => void confirm()}
-            >
+            <PanelButton type="button" disabled={saving} onClick={() => void confirm()}>
               {t(input.locale, 'app.desktopRead.leaveRetry')}
-            </button>
+            </PanelButton>
           </p>
         ) : null
       ) : (
@@ -134,22 +130,17 @@ export function useDesktopManuscriptMediaController(input: Input) {
           closeDisabled={saving || unknown}
           footer={
             <>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={cancel}
-                disabled={saving || unknown}
-              >
+              <PanelButton type="button" onClick={cancel} disabled={saving || unknown}>
                 {t(input.locale, 'app.desktopTranscription.cancel')}
-              </button>
-              <button
+              </PanelButton>
+              <PanelButton
                 type="button"
-                className="btn btn-primary"
+                variant="primary"
                 onClick={() => void confirm()}
                 disabled={saving}
               >
                 {t(input.locale, 'app.desktopTranscription.detachRecordingConfirm')}
-              </button>
+              </PanelButton>
             </>
           }
         >

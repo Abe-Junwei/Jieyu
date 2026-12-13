@@ -45,6 +45,7 @@ export function useDesktopProjectCenterController(
     );
     setCopy(result.snapshot.lastRestore ?? null);
     setFailed(false);
+    return result.snapshot;
   };
   const run = async (input?: ProjectCenterRequest) => {
     if (pending.current) return;
@@ -93,7 +94,20 @@ export function useDesktopProjectCenterController(
         if (input) {
           setOperationFailed(true);
           setConfirm(null);
-          await load().catch(() => setFailed(true));
+          const fresh = await load().catch(() => {
+            setFailed(true);
+            return undefined;
+          });
+          if (
+            input.action === 'purge-item' &&
+            input.kind === 'asset' &&
+            fresh?.projects
+              .find((p) => p.key === input.projectKey)
+              ?.deleted.some(
+                (item) => item.kind === 'asset' && item.id === input.id && item.cleanupUnknown,
+              )
+          )
+            setOperationFailed(false);
         } else setFailed(true);
       }
     } finally {

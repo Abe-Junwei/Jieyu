@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { featureFlags } from '../ai/config/featureFlags';
 import { t, useLocale } from '../i18n';
@@ -34,45 +35,43 @@ export function DesktopDraftLeaveDialog(props: {
       title={t(locale, 'app.desktopRead.leaveTitle')}
       footer={
         <>
-          <button
+          <PanelButton
             type="button"
-            className="btn btn-primary"
+            variant="primary"
             disabled={!props.canRetry || props.saving}
             onClick={props.onRetry}
           >
             {t(locale, 'app.desktopRead.leaveRetry')}
-          </button>
-          <button
+          </PanelButton>
+          <PanelButton
             type="button"
-            className="btn btn-danger"
+            variant="danger"
             disabled={props.saving || props.unknown}
             onClick={props.onDiscard}
           >
             {t(locale, 'app.desktopRead.leaveDiscard')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={props.saving}
-            onClick={props.onStay}
-          >
+          </PanelButton>
+          <PanelButton type="button" disabled={props.saving} onClick={props.onStay}>
             {t(locale, 'app.desktopRead.leaveStay')}
-          </button>
+          </PanelButton>
           {showHelp ? (
-            <button
+            <PanelButton
               type="button"
-              className="btn btn-secondary"
               disabled={help.opening}
               onClick={() => void help.open(props.unknown ? 'save-unknown' : 'save-failed')}
             >
               {t(locale, 'app.help.saveGuide')}
-            </button>
+            </PanelButton>
           ) : null}
         </>
       }
     >
       {message === null ? null : <p>{message}</p>}
-      {help.error ? <p role="alert">{help.error}</p> : null}
+      {help.error ? (
+        <p className="panel-feedback panel-feedback--error" role="alert">
+          {help.error}
+        </p>
+      ) : null}
     </ModalPanel>
   );
 }

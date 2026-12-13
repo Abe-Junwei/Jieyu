@@ -1,3 +1,5 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
 import { useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, tf, type Locale } from '../i18n';
@@ -29,28 +31,26 @@ export function DesktopUntimedPasteDialog(props: {
       onClose={props.onCancel}
       footer={
         <>
-          <button
+          <PanelButton
             type="button"
-            className="btn btn-secondary"
             disabled={props.saving || props.frozen}
             onClick={props.onCancel}
           >
             {t(props.locale, 'app.desktopTranscription.cancel')}
-          </button>
-          <button
+          </PanelButton>
+          <PanelButton
             type="button"
-            className="btn btn-primary"
+            variant="primary"
             disabled={props.saving || !paragraphs.length}
             onClick={() => props.onConfirm(paragraphs)}
           >
             {tf(props.locale, 'app.desktopTranscription.pasteCreate', { count: paragraphs.length })}
-          </button>
+          </PanelButton>
         </>
       }
     >
       <p>{props.afterLabel}</p>
-      <label>
-        {t(props.locale, 'app.desktopTranscription.pasteText')}
+      <FormField label={t(props.locale, 'app.desktopTranscription.pasteText')}>
         <textarea
           autoFocus
           rows={8}
@@ -58,7 +58,7 @@ export function DesktopUntimedPasteDialog(props: {
           disabled={props.saving || props.frozen}
           onChange={(event) => setRaw(event.target.value)}
         />
-      </label>
+      </FormField>
       <p>{t(props.locale, 'app.desktopTranscription.pasteRule')}</p>
       <ol>
         {paragraphs.map((text, i) => (
@@ -67,7 +67,11 @@ export function DesktopUntimedPasteDialog(props: {
           </li>
         ))}
       </ol>
-      {props.error ? <p role="alert">{props.error}</p> : null}
+      {props.error ? (
+        <p className="panel-feedback panel-feedback--error" role="alert">
+          {props.error}
+        </p>
+      ) : null}
     </ModalPanel>
   );
 }

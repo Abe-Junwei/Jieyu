@@ -11,7 +11,6 @@
   line-height: var(--type-body-reg-line);
   container-type: inline-size;
 }
-.project-center-header,
 .project-center-toolbar {
   display: flex;
   align-items: center;
@@ -19,11 +18,6 @@
   flex-wrap: wrap;
   gap: 16px;
   flex-shrink: 0;
-}
-.project-center-header h1 {
-  margin: 0;
-  font-size: var(--type-main-h-size);
-  line-height: var(--type-main-h-line);
 }
 .project-center-hint {
   margin: 0;
@@ -51,13 +45,6 @@
   width: 300px;
   max-width: 100%;
   min-width: 0;
-  min-height: 32px;
-  padding: 4px 12px;
-  background: var(--surface-panel);
-  color: var(--text-primary);
-  border: 1px solid var(--border-control);
-  border-radius: 4px;
-  font: inherit;
 }
 .project-center-items {
   display: grid;
@@ -110,6 +97,7 @@
   pointer-events: auto;
 }
 .project-center-icon-action {
+  --icon-btn-hover-background: var(--timeline-neutral-hover-bg);
   width: 28px;
   height: 28px;
   min-width: 28px;
@@ -125,7 +113,6 @@
   background: var(--state-danger-bg);
 }
 .project-center-item h2,
-.project-center-empty h2,
 .project-center-copy h2 {
   margin: 0;
   font-size: var(--type-sub-h-size);
@@ -197,24 +184,6 @@
 }
 .project-center-unavailable p {
   margin: 4px 0;
-  color: var(--text-muted);
-}
-.project-center-empty {
-  flex: 1;
-  min-height: 300px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  text-align: center;
-}
-.project-center-empty > svg {
-  width: 32px;
-  height: 32px;
-}
-.project-center-empty p {
-  margin: 0;
   color: var(--text-muted);
 }
 .project-center-copy,
