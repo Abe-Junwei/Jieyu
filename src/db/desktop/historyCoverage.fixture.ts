@@ -1,3 +1,4 @@
+import { assetBytesHash } from './projectAssetFiles';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -39,7 +40,7 @@ export function fixture() {
     callDesktopFixture(sessionId, method, input) as T;
   const media = call<{ id: string }>('media.create', {
     relpath: 'audio.wav',
-    sha256: 'aa',
+    sha256: assetBytesHash(Buffer.alloc(0)),
     duration: 2,
   });
   const project = call<ProjectIdentity>('project.get');

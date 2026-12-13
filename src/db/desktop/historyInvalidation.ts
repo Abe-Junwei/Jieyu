@@ -141,27 +141,6 @@ export function prepareHistoryInterruption(
           db.prepare('SELECT lifecycle_generation, deleted_at FROM manuscripts WHERE id=?').get(id),
         [manuscriptScope(id)],
       );
-    case 'media.delete':
-    case 'media.restoreRegistered': {
-      const media = () =>
-        db
-          .prepare(
-            'SELECT m.id, m.deleted_at, a.id AS asset FROM media m LEFT JOIN project_assets a ON a.media_id=m.id WHERE m.id=? OR m.relpath=?',
-          )
-          .all(id, input.relpath ?? null) as { id: string; asset: string | null }[];
-      const before = media();
-      const scopes = sourceEditScopes(db, method, input);
-      return () => {
-        const after = media();
-        if (isDeepStrictEqual(before, after)) return [];
-        const ids = new Set(
-          [...before, ...after].flatMap((row) =>
-            row.asset !== null ? [row.asset, row.id] : [row.id],
-          ),
-        );
-        return [...new Set([...scopes, ...sourceEditScopes(db, method, input), ...held(ids)])];
-      };
-    }
     case 'modelRuns.accept': {
       const target = db
         .prepare('SELECT manuscript_id FROM model_runs WHERE id=?')

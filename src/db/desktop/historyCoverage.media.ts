@@ -13,7 +13,7 @@ function deleted() {
   writeFileSync(join(f.folder, 'other.wav'), 'other');
   const { id } = f.call<{ id: string }>('media.create', {
     relpath: 'other.wav',
-    sha256: 'bb',
+    sha256: assetBytesHash(Buffer.from('other')),
     duration: 1,
   });
   f.call('media.delete', { id });
@@ -38,6 +38,105 @@ function retained(f: ReturnType<typeof fixture>, read: () => string | null, stam
   expect(read()).toBe(stamp);
 }
 export const coverageScenarios = {
+  'media.delete|linked|desktop:call': async (verify) => {
+    const f = fixture(),
+      id = f.media.id;
+    const deletedId = f.c.scope.slice(11);
+    f.call('manuscripts.delete', { id: deletedId });
+    f.call('manuscripts.showReminder', { id: deletedId });
+    const read = () =>
+      f.call<{ alreadyDeleted: boolean; manuscripts: { id: string; alreadyDeleted: boolean }[] }>(
+        'media.previewDelete',
+        { id },
+      );
+    const before = read();
+    const input = { id, operationId: 'media-delete' };
+    const capture = () =>
+      captureCoverage(
+        f.db,
+        read().manuscripts.filter((row) => row.alreadyDeleted).length,
+        f.histories(),
+      );
+    const result = verify({
+      db: f.db,
+      sessionId: f.sessionId,
+      input,
+      capture,
+      expected: {
+        operationId: input.operationId,
+        kind: 'mediaLifecycle',
+        scopes: [f.projectScope, f.a.scope, f.b.scope, f.c.scope],
+        value: 3,
+      },
+    });
+    expect(result).toMatchObject({ id });
+    const saved = capture();
+    expect(f.call('media.delete', input)).toEqual(result);
+    expect(capture()).toEqual(saved);
+    await callDesktopSessionWithVerifiedFiles(
+      f.sessionId,
+      'history.undo',
+      f.request(f.a.scope, 'undo', 'undo-media'),
+    );
+    expect(read()).toEqual(before);
+    expect(f.call('manuscripts.listDeleted')).toMatchObject([
+      { id: deletedId, reminderShownAt: expect.any(String) },
+    ]);
+    f.call('history.redo', f.request(f.projectScope, 'redo', 'redo-media'));
+    const jump = async (frameId: string, operationId: string) => {
+      const scopeId = f.projectScope;
+      const { epoch, revisions } = f.call<{ epoch: number; revisions: Record<string, number> }>(
+        'history.readSummary',
+        { scopeId },
+      );
+      await callDesktopSessionWithVerifiedFiles(f.sessionId, 'history.jump', {
+        scopeId,
+        epoch,
+        revisions,
+        target: { kind: 'after', frameId },
+        operationId,
+      });
+    };
+    const frames = f.state(f.projectScope).undo;
+    await jump(frames.at(-2)!.frameId, 'jump-media-back');
+    expect(read()).toEqual(before);
+    await jump(frames.at(-1)!.frameId, 'jump-media-forward');
+    expect(capture().value).toBe(3);
+    f.reopen();
+    expect(read().alreadyDeleted).toBe(true);
+    expect(capture().value).toBe(3);
+  },
+  'media.restoreRegistered|deleted|desktop:call': (verify) => {
+    const { f, id } = deleted();
+    const reminder = f.call('media.showReminder', { id });
+    const list = () => f.call<{ id: string }[]>('media.listDeleted');
+    const input = { id, operationId: 'media-restore' };
+    const capture = () => captureCoverage(f.db, list(), f.histories());
+    expect(
+      verify({
+        db: f.db,
+        sessionId: f.sessionId,
+        input,
+        capture,
+        expected: {
+          operationId: input.operationId,
+          kind: 'mediaLifecycle',
+          scopes: [f.projectScope],
+          value: [],
+        },
+      }),
+    ).toEqual({ id });
+    const saved = capture();
+    expect(f.call('media.restoreRegistered', input)).toEqual({ id });
+    expect(capture()).toEqual(saved);
+    f.call('history.undo', f.request(f.projectScope, 'undo', 'undo-media-restore'));
+    expect(list()).toMatchObject([reminder]);
+    f.call('history.redo', f.request(f.projectScope, 'redo', 'redo-media-restore'));
+    f.reopen();
+    expect(list()).toEqual([]);
+    expect(f.call('media.list')).toContainEqual(expect.objectContaining({ id }));
+  },
+
   'media.create|register|desktop:call': async (verify) => {
     const f = fixture();
     const bytes = Buffer.from('registered media');

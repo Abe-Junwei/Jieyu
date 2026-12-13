@@ -1,3 +1,4 @@
+import { changeMediaLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
 import { rememberAssetChange } from './projectAssetHistory';
 import { recordingState } from './recordingHistory';
@@ -396,6 +397,8 @@ const EDIT_METHODS = {
   'recordings.attach': 'recordings.attach',
   'recordings.detach': 'recordings.detach',
   'media.create': 'media.create',
+  'media.restoreRegistered': 'media.restoreRegistered',
+  'media.delete': 'media.delete',
   'media.reregister': 'media.reregister',
   'recordings.createPair': 'recordings.createPair',
   unitRecord: 'units.record.update',
@@ -2390,7 +2393,7 @@ const operationHandlers = {
   },
   'media.delete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.delete']['check']>) =>
-      deleteRecording(ctx.db, input.id),
+      changeMediaLifecycle(ctx, 'media.delete', input, () => deleteRecording(ctx.db, input.id)),
   },
   'media.previewDelete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.previewDelete']['check']>) =>
@@ -2410,7 +2413,10 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['media.restoreRegistered']['check']>,
-    ) => restoreRegisteredMedia(ctx.db, input.id),
+    ) =>
+      changeMediaLifecycle(ctx, 'media.restoreRegistered', input, () =>
+        restoreRegisteredMedia(ctx.db, input.id),
+      ),
   },
   'media.list': {
     run: (ctx: ContractCtx) => listActiveMedia(ctx.db),
@@ -2983,7 +2989,7 @@ export async function callDesktopSessionWithVerifiedFiles(
       method === 'assets.get' && typeof input.assetId === 'string' ? input.assetId : undefined,
     );
   const ids: string[] = [];
-  const registrations: import('./media').Media[] = [];
+  const registrations: Pick<import('./media').Media, 'id' | 'relpath' | 'sha256'>[] = [];
   const audioTargets = new Set<string>();
   const sourceIds = (_id: string, target?: string | null) => {
     if (target !== undefined && target !== null) {
@@ -2995,6 +3001,10 @@ export async function callDesktopSessionWithVerifiedFiles(
     frame: import('./sessionHistory').HistoryFrame | undefined,
     undo: boolean,
   ) => {
+    if (frame?.edit.kind === 'mediaLifecycle') {
+      const target = undo ? frame.edit.undo.before : frame.edit.undo.after;
+      if (target.media.deleted_at === null) registrations.push(target.media);
+    }
     if (!undo && frame?.edit.kind === 'projectAsset' && frame.edit.undo.registration)
       registrations.push(frame.edit.undo.registration.media);
     if (frame?.edit.kind === 'attachMedia')

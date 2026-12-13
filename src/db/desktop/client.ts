@@ -69,6 +69,7 @@ type EditMethod =
   | 'layers.delete'
   | 'layers.restore'
   | 'media.create'
+  | 'media.restoreRegistered'
   | 'media.reregister'
   | 'recordings.createPair'
   | 'manuscripts.delete'
@@ -143,6 +144,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'layers.delete': 'layers.delete',
   'layers.restore': 'layers.restore',
   'media.create': 'media.create',
+  'media.restoreRegistered': 'media.restoreRegistered',
   'media.reregister': 'media.reregister',
   'recordings.createPair': 'recordings.createPair',
   'manuscripts.delete': 'manuscriptDelete',
@@ -1125,7 +1127,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     reregisterMedia: (sessionId: string, input: { relpath: string; duration: number }) =>
       receipted(sessionId, 'media.reregister', { ...input }),
     restoreRegisteredMedia: (sessionId: string, id: string) =>
-      once(sessionId, 'media.restoreRegistered', { id }),
+      receipted(sessionId, 'media.restoreRegistered', { id }),
     readModelRunAcceptance: (sessionId: string, operationId: string) =>
       once(sessionId, 'modelRuns.readAcceptance', { operationId }),
     abandonModelRun: (sessionId: string, runId: string) =>

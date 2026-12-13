@@ -1981,6 +1981,8 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'layers.restore',
   'recordings.transcribe',
   'media.create',
+  'media.restoreRegistered',
+  'media.delete',
   'media.reregister',
   'recordings.createPair',
   'recordings.attach',
@@ -3508,10 +3510,13 @@ export const desktopOperations = {
       ...editOperationId(input),
     };
   }),
-  'media.delete': spec<'clear', { id: string }, RecordingDeletion>('clear', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'media.delete': spec<'undoable', { id: string; operationId?: string }, RecordingDeletion>(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['id', 'operationId']);
+      return { ...editOperationId(input), id: requiredString(input.id, 'id') };
+    },
+  ),
   'media.previewDelete': spec<'read', { id: string }, RecordingDeletePreview>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -3532,10 +3537,13 @@ export const desktopOperations = {
       duration: requiredNumber(input.duration, 'duration'),
     };
   }),
-  'media.restoreRegistered': spec<'clear', { id: string }, { id: string }>('clear', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'media.restoreRegistered': spec<'undoable', { id: string; operationId?: string }, { id: string }>(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['id', 'operationId']);
+      return { ...editOperationId(input), id: requiredString(input.id, 'id') };
+    },
+  ),
   'media.list': spec<'read', Record<string, never>, Media[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;

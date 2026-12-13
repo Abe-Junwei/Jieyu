@@ -289,7 +289,7 @@ export async function withVerifiedAssetContents<T>(
   assetIds: readonly string[],
   isCurrent: () => boolean,
   run: () => T,
-  registrations: readonly import('./media').Media[] = [],
+  registrations: readonly Pick<import('./media').Media, 'id' | 'relpath' | 'sha256'>[] = [],
 ): Promise<T> {
   const facts = new Map<string, { stamp: string; digest: string }>();
   const releases: (() => void)[] = [];

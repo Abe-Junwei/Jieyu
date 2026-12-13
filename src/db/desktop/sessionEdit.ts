@@ -1,3 +1,4 @@
+import { replayMediaLifecycle, type MediaLifecycleUndo } from './mediaLifecycleHistory';
 import { replayRecording, type RecordingUndo } from './recordingHistory';
 import { replaySpeaker, type SpeakerUndo } from './speakerHistory';
 import {
@@ -117,6 +118,7 @@ export type SessionEditResult = Unit | Unit[] | Point | Point[] | MetadataSnapsh
 
 export type SessionEdit =
   | { kind: 'recording'; undo: RecordingUndo }
+  | { kind: 'mediaLifecycle'; undo: MediaLifecycleUndo }
   | { kind: 'speaker'; undo: SpeakerUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
@@ -176,6 +178,7 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
     for (const book of books.values())
       for (const frame of [...book.undo, ...book.redo]) {
         if (file.kind === 'media') {
+          if (frame.edit.kind === 'mediaLifecycle' && frame.edit.undo.id === file.id) return true;
           if (frame.edit.kind === 'detachMedia' && frame.edit.undo.mediaId === file.id) return true;
           if (
             frame.edit.kind === 'attachMedia' &&
@@ -226,6 +229,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return [edit.undo.before, edit.undo.after].flatMap(
         (state) => state?.clips.map((clip) => clip.file_id) ?? [],
       );
+    case 'mediaLifecycle':
+      return [];
     case 'speaker':
     case 'metadata':
     case 'language':
@@ -281,6 +286,8 @@ function manuscriptOf(edit: SessionEdit): string {
   switch (edit.kind) {
     case 'recording':
       return edit.undo.manuscriptId;
+    case 'mediaLifecycle':
+      return edit.undo.before.linked[0]?.id ?? edit.undo.id;
     case 'speaker':
     case 'projectAsset':
       return edit.undo.id;
@@ -488,6 +495,8 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
       return;
     case 'recording':
       return;
+    case 'mediaLifecycle':
+      return;
     case 'speaker':
     case 'metadata':
     case 'language':
@@ -551,7 +560,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
 }
 
 function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
-  if (edit.kind === 'speaker') return;
+  if (edit.kind === 'speaker' || edit.kind === 'mediaLifecycle') return;
   const id = manuscriptOf(edit);
   rejectDisabledSourceEdit(db, id);
   if (!pendingSourceAlignment(db, id) || edit.kind === 'sourceAlignment') return;
@@ -565,6 +574,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
   switch (edit.kind) {
     case 'recording':
       replayRecording(db, edit.undo, false);
+      return [];
+    case 'mediaLifecycle':
+      replayMediaLifecycle(db, edit.undo, false);
       return [];
     case 'speaker':
       replaySpeaker(db, edit.undo, false);
@@ -666,6 +678,9 @@ export function applyRedo(
   switch (edit.kind) {
     case 'recording':
       replayRecording(db, edit.undo, true);
+      return { value: [], edit };
+    case 'mediaLifecycle':
+      replayMediaLifecycle(db, edit.undo, true);
       return { value: [], edit };
     case 'speaker':
       replaySpeaker(db, edit.undo, true);
