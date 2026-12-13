@@ -1,3 +1,4 @@
+import { saveLexemeEntry } from './lexicon';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -46,7 +47,7 @@ function fixture() {
   const db = requireDesktopSession(sessionId).db;
   declareFixtureRoles(db);
   for (const id of ['one', 'two'])
-    call('lexicon.saveEntry', { id, entry: { headword: id, senses: [] } });
+    saveLexemeEntry(db, { id, entry: { headword: id, senses: [] } });
   const project = db.prepare('SELECT id FROM project').get() as { id: string };
   const scope = `project/${project.id}` as const;
   const state = () => call<ReturnType<typeof historyState>>('history.state', { scopeId: scope });
