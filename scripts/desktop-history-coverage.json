@@ -84,11 +84,11 @@
     "customFields.updateDefinition": "pending",
     "customFields.updateOptionLabel": "pending",
     "deletion.listDue": ["deletion.listDue|week|desktop:call"],
-    "exchange.exportJym": "pending",
-    "exchange.exportJyt": "pending",
-    "exchange.exportManuscript": "pending",
+    "exchange.exportJym": ["exchange.exportJym|project|desktop:call"],
+    "exchange.exportJyt": ["exchange.exportJyt|project|desktop:call"],
+    "exchange.exportManuscript": ["exchange.exportManuscript|single|desktop:call"],
     "exchange.importFile": "pending",
-    "exchange.releaseImport": "pending",
+    "exchange.releaseImport": ["exchange.releaseImport|roles|desktop:call"],
     "history.drop": ["history.drop|undo|desktop:call"],
     "history.jump": ["history.jump|multiple|desktop:call"],
     "history.readSummary": ["history.readSummary|shared|desktop:call"],
@@ -283,6 +283,42 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "exchange.releaseImport|roles|desktop:call": {
+      "method": "exchange.releaseImport",
+      "branch": "roles",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.releaseImport.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.exchange.ts"
+    },
+    "exchange.exportJyt|project|desktop:call": {
+      "method": "exchange.exportJyt",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.exportJyt.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.exchange.ts"
+    },
+    "exchange.exportJym|project|desktop:call": {
+      "method": "exchange.exportJym",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.exportJym.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.exchange.ts"
+    },
+    "exchange.exportManuscript|single|desktop:call": {
+      "method": "exchange.exportManuscript",
+      "branch": "single",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.exchange.exportManuscript.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.exchange.ts"
+    },
     "manuscripts.purge|expired|desktop:call": {
       "method": "manuscripts.purge",
       "branch": "expired",

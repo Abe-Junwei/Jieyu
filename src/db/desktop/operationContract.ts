@@ -4774,10 +4774,10 @@ export const desktopOperations = {
     analysisMerge,
   ),
   'exchange.releaseImport': spec<
-    'keep',
+    'read',
     { grantId: string; rolesGrantId?: string },
     { released: true }
-  >('keep', (raw) => {
+  >('read', (raw) => {
     const value = raw;
     knownKeys(value, ['grantId', 'rolesGrantId']);
     return {
@@ -4791,13 +4791,13 @@ export const desktopOperations = {
     'keep',
     exchangeImport,
   ),
-  'exchange.exportJyt': spec<'keep', { grantId: string }, { file: string }>('keep', exportFile),
-  'exchange.exportJym': spec<'keep', { grantId: string }, { file: string }>('keep', exportFile),
+  'exchange.exportJyt': spec<'read', { grantId: string }, { file: string }>('read', exportFile),
+  'exchange.exportJym': spec<'read', { grantId: string }, { file: string }>('read', exportFile),
   'exchange.exportManuscript': spec<
-    'keep',
+    'read',
     { grantId: string; manuscriptId: string },
     { file: string }
-  >('keep', exportManuscript),
+  >('read', exportManuscript),
 };
 
 export type DesktopOperations = typeof desktopOperations;
