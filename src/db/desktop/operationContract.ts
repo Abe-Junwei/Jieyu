@@ -1993,6 +1993,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'autoSegment',
   'createUntimed',
   'saveAndNext',
+  'createManuscript',
   'createText',
   'createConfigured',
   'reorder',
@@ -3553,33 +3554,38 @@ export const desktopOperations = {
     return {} as Record<string, never>;
   }),
   'manuscripts.createConfigured': spec<
-    'keep',
+    'undoable',
     ConfiguredManuscriptInput,
     ConfiguredManuscriptResult
-  >('keep', checkConfiguredManuscript),
+  >('undoable', checkConfiguredManuscript),
   'manuscripts.createText': spec<
-    'keep',
+    'undoable',
     { title: Record<string, string>; operationId?: string },
     Manuscript
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['title', 'operationId']);
     return { title: stringMap(input.title, 'title'), ...editOperationId(input) };
   }),
-  'manuscripts.create': spec<'keep', ManuscriptCreate, Manuscript>('keep', (input) => {
-    if ('assetId' in input && 'mediaId' in input) throw new Error('select one transcription asset');
-    return {
-      title: stringMap(input.title, 'title'),
-      ...('assetId' in input
-        ? { assetId: input.assetId === null ? null : requiredString(input.assetId, 'assetId') }
-        : {
-            mediaId:
-              input.mediaId === undefined || input.mediaId === null
-                ? null
-                : requiredString(input.mediaId, 'mediaId'),
-          }),
-      ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
-    };
-  }),
+  'manuscripts.create': spec<'undoable', ManuscriptCreate & { operationId?: string }, Manuscript>(
+    'undoable',
+    (input) => {
+      if ('assetId' in input && 'mediaId' in input)
+        throw new Error('select one transcription asset');
+      return {
+        ...editOperationId(input),
+        title: stringMap(input.title, 'title'),
+        ...('assetId' in input
+          ? { assetId: input.assetId === null ? null : requiredString(input.assetId, 'assetId') }
+          : {
+              mediaId:
+                input.mediaId === undefined || input.mediaId === null
+                  ? null
+                  : requiredString(input.mediaId, 'mediaId'),
+            }),
+        ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
+      };
+    },
+  ),
   'manuscripts.list': spec<'keep', Record<string, never>, Manuscript[]>(
     'keep',
     () => ({}) as Record<string, never>,

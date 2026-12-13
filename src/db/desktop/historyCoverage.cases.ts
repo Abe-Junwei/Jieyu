@@ -116,6 +116,15 @@ export function runCoverageEffect<T>(
       expect(after.histories).toEqual(target);
       expect(after.value).toEqual(effect.expected.value);
       if (!drop) expect(after.changes).toBeGreaterThan(before.changes);
+    } else if (effect.expected.kind === 'manuscriptCreate') {
+      const added = (Object.keys(after.histories) as HistoryScope[]).filter(
+        (scope) => !(scope in before.histories),
+      );
+      expect(added).toHaveLength(1);
+      const scopeId = added[0]!;
+      expect(scopeId).toMatch(/^manuscript\//);
+      before.histories[scopeId] = { scopeId, revision: 0, undo: [], redo: [] };
+      expectIndependentEdit(before, after, { ...effect.expected, scopes: added }, method);
     } else expectIndependentEdit(before, after, effect.expected, method);
     return result;
   } finally {

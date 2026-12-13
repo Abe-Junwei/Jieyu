@@ -419,6 +419,7 @@ const EDIT_METHODS = {
   clearAlignment: 'units.clearAlignment',
   createUntimed: 'units.createUntimed',
   saveAndNext: 'units.saveAndNext',
+  createManuscript: 'manuscripts.create',
   createText: 'manuscripts.createText',
   createConfigured: 'manuscripts.createConfigured',
   reorder: 'units.reorder',
@@ -490,6 +491,14 @@ function registerWithHistory<
       return result;
     },
   );
+}
+function rememberCreatedManuscript<T extends { id: string }>(ctx: ContractCtx, manuscript: T): T {
+  rememberHistoryFrame(
+    ctx.sessionId,
+    { kind: 'manuscriptCreate', undo: captureManuscriptCreation(ctx.db, manuscript.id) },
+    [manuscriptScope(manuscript.id)],
+  );
+  return manuscript;
 }
 function editRecording<T>(
   ctx: ContractCtx,
@@ -2432,15 +2441,7 @@ const operationHandlers = {
       createConfiguredManuscript(
         ctx.db,
         input,
-        (made) =>
-          rememberHistoryFrame(
-            ctx.sessionId,
-            {
-              kind: 'manuscriptCreate',
-              undo: captureManuscriptCreation(ctx.db, made.manuscript.id),
-            },
-            [manuscriptScope(made.manuscript.id)],
-          ),
+        (made) => rememberCreatedManuscript(ctx, made.manuscript),
         ctx.folder,
       ),
   },
@@ -2458,13 +2459,26 @@ const operationHandlers = {
           payload,
           manuscriptId: (value) => value.id,
         },
-        () => createManuscript(ctx.db, { title: input.title, mediaId: null }),
+        () =>
+          rememberCreatedManuscript(
+            ctx,
+            createManuscript(ctx.db, { title: input.title, mediaId: null }),
+          ),
       );
     },
   },
   'manuscripts.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.create']['check']>) =>
-      createManuscript(ctx.db, input),
+      withEditReceipt(
+        ctx.db,
+        {
+          operationId: input.operationId,
+          kind: 'createManuscript',
+          payload: { ...input },
+          manuscriptId: (value) => value.id,
+        },
+        () => rememberCreatedManuscript(ctx, createManuscript(ctx.db, input)),
+      ),
   },
   'manuscripts.list': {
     run: (ctx: ContractCtx) => listManuscripts(ctx.db),

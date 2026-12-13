@@ -116,6 +116,7 @@ type EditMethod =
   | 'manuscripts.completeSourceAlignment'
   | 'units.clearSourceRangeReview'
   | 'units.saveAndNext'
+  | 'manuscripts.create'
   | 'manuscripts.createText'
   | 'manuscripts.createConfigured';
 
@@ -192,6 +193,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'manuscripts.completeSourceAlignment': 'sourceAlignmentComplete',
   'units.clearSourceRangeReview': 'sourceRangeReviewClear',
   'units.saveAndNext': 'saveAndNext',
+  'manuscripts.create': 'createManuscript',
   'manuscripts.createText': 'createText',
   'manuscripts.createConfigured': 'createConfigured',
   'manuscripts.detachMedia': 'detachMedia',
@@ -451,7 +453,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
       operationId?: string,
     ) => receipted(sessionId, 'manuscripts.createText', { title }, operationId),
     createManuscript: (sessionId: string, input: ManuscriptCreate) =>
-      once(sessionId, 'manuscripts.create', input),
+      receipted(sessionId, 'manuscripts.create', { ...input }),
     createLayer: (sessionId: string, input: LayerCreate, operationId?: string) =>
       receipted(sessionId, 'layers.create', { ...input }, operationId),
     createUnit: (sessionId: string, input: UnitCreate) =>

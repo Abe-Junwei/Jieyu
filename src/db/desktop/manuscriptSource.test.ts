@@ -903,6 +903,9 @@ it('allows a much shorter version only when every recoverable annotation still f
 it('verifies intermediate sources before a jump and rechecks the writer epoch after probing', async () => {
   const f = fixture();
   const { id } = f.make(f.a.assetId);
+  const created = call(f.sessionId, 'history.readSummary', { scopeId: 'manuscript/' + id }) as {
+    current: string;
+  };
   f.attach(id, f.b.assetId);
   f.attach(id, f.second);
   const scopeId = 'manuscript/' + id;
@@ -928,7 +931,7 @@ it('verifies intermediate sources before a jump and rechecks the writer epoch af
       () => true,
       probe,
     );
-  const start = { kind: 'initial' };
+  const start = { kind: 'after', frameId: created.current };
   rmSync(join(f.folder, 'different.wav'));
   await expect(jump(initial, start, 'missing')).rejects.toThrow();
   expect(read()).toEqual(initial);
@@ -953,4 +956,13 @@ it('verifies intermediate sources before a jump and rechecks the writer epoch af
   expect(getManuscript(requireDesktopSession(f.sessionId).db, id)?.assetId).toBe(f.a.assetId);
   expect(await jump(read(), after, 'forward')).toMatchObject({ moved: 2 });
   expect(getManuscript(requireDesktopSession(f.sessionId).db, id)?.assetId).toBe(f.second);
+  expect(await jump(read(), { kind: 'initial' }, 'undo-including-create')).toMatchObject({
+    moved: 3,
+  });
+  expect(getManuscript(requireDesktopSession(f.sessionId).db, id)?.deletedAt).not.toBeNull();
+  expect(await jump(read(), after, 'redo-including-create')).toMatchObject({ moved: 3 });
+  expect(getManuscript(requireDesktopSession(f.sessionId).db, id)).toMatchObject({
+    assetId: f.second,
+    deletedAt: null,
+  });
 });

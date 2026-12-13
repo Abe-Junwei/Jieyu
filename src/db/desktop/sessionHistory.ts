@@ -257,6 +257,34 @@ export function moveHistoryFrame(
     const book = historyBook(sessionId, scope);
     if (book[from].at(-1)?.frameId !== frame.frameId) throw new Error('history step is stale');
     book[from].pop();
+    // Source and lifecycle replays advance the counter even when they restore the original content.
+    if (
+      activityDatabase &&
+      scope.startsWith('manuscript/') &&
+      ['attachMedia', 'detachMedia', 'sourceAlignmentComplete', 'mediaLifecycle'].includes(
+        frame.edit.kind,
+      )
+    ) {
+      const id = scope.slice(11);
+      const row = activityDatabase
+        .prepare('SELECT lifecycle_generation FROM manuscripts WHERE id=?')
+        .get(id) as { lifecycle_generation: number } | undefined;
+      if (row) {
+        for (let i = book[from].length - 1; i >= 0; i--) {
+          const prior = book[from][i]!.edit;
+          if (prior.kind === 'manuscriptCreate') {
+            prior.undo.lifecycleGeneration = row.lifecycle_generation;
+            break;
+          }
+          if (prior.kind === 'mediaLifecycle') {
+            const expected = from === 'undo' ? prior.undo.after : prior.undo.before;
+            const linked = expected.linked.find((item) => item.id === id);
+            if (linked) linked.lifecycle_generation = row.lifecycle_generation;
+            break;
+          }
+        }
+      }
+    }
     book[from === 'undo' ? 'redo' : 'undo'].push(frame);
     book.revision += 1;
   }
