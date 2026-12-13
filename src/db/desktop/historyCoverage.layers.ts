@@ -5,7 +5,7 @@ import { captureCoverage, type VerifyCoverageEffect } from './historyCoverage.ca
 import type { Layer } from './layers';
 
 type Fixture = ReturnType<typeof fixture>;
-function change<T>(f: Fixture, params: object, read: () => T, value: T) {
+export function change<T>(f: Fixture, params: object, read: () => T, value: T, kind = 'layer') {
   const scope = f.a.scope,
     operationId = 'edit-layer',
     input = { ...params, operationId };
@@ -18,7 +18,7 @@ function change<T>(f: Fixture, params: object, read: () => T, value: T) {
       sessionId: f.sessionId,
       input,
       capture,
-      expected: { value, kind: 'layer', scopes: [scope], operationId },
+      expected: { value, kind, scopes: [scope], operationId },
     },
     replay(retry: () => unknown) {
       const saved = capture();

@@ -189,12 +189,12 @@
     "orthographies.create": "pending",
     "orthographies.list": "pending",
     "orthographies.update": "pending",
-    "points.create": "pending",
-    "points.delete": "pending",
-    "points.get": "pending",
-    "points.list": "pending",
-    "points.move": "pending",
-    "points.updateLabel": "pending",
+    "points.create": ["points.create|event|desktop:call"],
+    "points.delete": ["points.delete|event|desktop:call"],
+    "points.get": ["points.get|identity|desktop:call"],
+    "points.list": ["points.list|order|desktop:call"],
+    "points.move": ["points.move|time|desktop:call"],
+    "points.updateLabel": ["points.updateLabel|label|desktop:call"],
     "project.get": ["project.get|identity|desktop:call"],
     "project.location": ["project.location|folder|desktop:call"],
     "project.metadata.get": ["project.metadata.get|fields|desktop:call"],
@@ -269,6 +269,60 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "points.get|identity|desktop:call": {
+      "method": "points.get",
+      "branch": "identity",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.points.get.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.points.ts"
+    },
+    "points.list|order|desktop:call": {
+      "method": "points.list",
+      "branch": "order",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.points.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.points.ts"
+    },
+    "points.create|event|desktop:call": {
+      "method": "points.create",
+      "branch": "event",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.points.create.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.points.ts"
+    },
+    "points.updateLabel|label|desktop:call": {
+      "method": "points.updateLabel",
+      "branch": "label",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.points.updateLabel.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.points.ts"
+    },
+    "points.move|time|desktop:call": {
+      "method": "points.move",
+      "branch": "time",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.points.move.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.points.ts"
+    },
+    "points.delete|event|desktop:call": {
+      "method": "points.delete",
+      "branch": "event",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.points.delete.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.points.ts"
+    },
     "layers.replaceLaneLocks|swap|desktop:call": {
       "method": "layers.replaceLaneLocks",
       "branch": "swap",

@@ -3998,14 +3998,20 @@ export const desktopOperations = {
     return { id: requiredString(input.id, 'id') };
   }),
   'notes.list': spec<'keep', ContentNoteQuery, ContentNote[]>('keep', noteList),
-  'points.create': spec<'keep', PointCreate & { operationId?: string }, Point>('keep', pointCreate),
-  'points.updateLabel': spec<'keep', PointLabelUpdate & { operationId?: string }, Point>(
-    'keep',
+  'points.create': spec<'undoable', PointCreate & { operationId?: string }, Point>(
+    'undoable',
+    pointCreate,
+  ),
+  'points.updateLabel': spec<'undoable', PointLabelUpdate & { operationId?: string }, Point>(
+    'undoable',
     pointLabel,
   ),
-  'points.move': spec<'keep', PointMove & { operationId?: string }, Point>('keep', pointMove),
-  'points.delete': spec<'keep', { id: string; operationId?: string }, { id: string }>(
-    'keep',
+  'points.move': spec<'undoable', PointMove & { operationId?: string }, Point>(
+    'undoable',
+    pointMove,
+  ),
+  'points.delete': spec<'undoable', { id: string; operationId?: string }, { id: string }>(
+    'undoable',
     (input) => {
       knownKeys(input, ['id', 'operationId']);
       return {
@@ -4014,11 +4020,11 @@ export const desktopOperations = {
       };
     },
   ),
-  'points.get': spec<'keep', { id: string }, Point | null>('keep', (input) => {
+  'points.get': spec<'read', { id: string }, Point | null>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'points.list': spec<'keep', PointQuery, Point[]>('keep', pointList),
+  'points.list': spec<'read', PointQuery, Point[]>('read', pointList),
   'notes.saveLexeme': spec<
     'keep',
     {
