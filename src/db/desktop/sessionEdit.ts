@@ -1,3 +1,4 @@
+import { replayProjectRecord, type ProjectRecordUndo } from './projectRecordHistory';
 import { replayLexicon, type LexiconUndo } from './lexiconHistory';
 import { replayFieldDefinition, type FieldDefinitionUndo } from './fieldDefinitionHistory';
 import { replayFieldValue, type FieldValueUndo } from './fieldValueHistory';
@@ -130,6 +131,7 @@ export type SessionEdit =
   | { kind: 'fieldValue'; undo: FieldValueUndo }
   | { kind: 'fieldDefinition'; undo: FieldDefinitionUndo }
   | { kind: 'lexicon'; undo: LexiconUndo }
+  | { kind: 'projectRecord'; undo: ProjectRecordUndo }
   | { kind: 'liftImport'; undo: LiftUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
@@ -244,6 +246,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return [];
     case 'lexicon':
       return [];
+    case 'projectRecord':
+      return [];
     case 'liftImport':
       return edit.undo.assets.flatMap((a) =>
         a.after?.asset.file_id != null ? [a.after.asset.file_id] : [],
@@ -325,6 +329,7 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'catalog':
     case 'fieldValue':
     case 'fieldDefinition':
+    case 'projectRecord':
     case 'liftImport':
     case 'projectAsset':
       return edit.undo.id;
@@ -545,6 +550,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'fieldValue':
     case 'fieldDefinition':
     case 'lexicon':
+    case 'projectRecord':
     case 'liftImport':
     case 'projectAsset':
       return;
@@ -650,6 +656,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       return [];
     case 'lexicon':
       replayLexicon(db, edit.undo, false);
+      return [];
+    case 'projectRecord':
+      replayProjectRecord(db, edit.undo, false);
       return [];
     case 'liftImport':
       replayLiftImport(db, edit.undo, false);
@@ -774,6 +783,9 @@ export function applyRedo(
       return { value: [], edit };
     case 'lexicon':
       replayLexicon(db, edit.undo, true);
+      return { value: [], edit };
+    case 'projectRecord':
+      replayProjectRecord(db, edit.undo, true);
       return { value: [], edit };
     case 'liftImport':
       replayLiftImport(db, edit.undo, true);

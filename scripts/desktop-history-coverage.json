@@ -5,11 +5,11 @@
     "analysis.accept": "pending",
     "analysis.apply": "pending",
     "analysis.import": "pending",
-    "analysis.listCandidates": "pending",
-    "analysis.listMorphemes": "pending",
-    "analysis.listWords": "pending",
+    "analysis.listCandidates": ["analysis.listCandidates|empty|desktop:call"],
+    "analysis.listMorphemes": ["analysis.listMorphemes|tokens|desktop:call"],
+    "analysis.listWords": ["analysis.listWords|tokens|desktop:call"],
     "analysis.merge": "pending",
-    "analysis.readState": "pending",
+    "analysis.readState": ["analysis.readState|unit|desktop:call"],
     "analysis.restore": "pending",
     "analysis.segmentMorphemes": "pending",
     "analysis.segmentWords": "pending",
@@ -48,8 +48,8 @@
     "attachments.publish": ["attachments.publish|lexeme|desktop:call"],
     "attachments.read": ["attachments.read|bytes|desktop:call"],
     "attachments.removeLink": ["attachments.removeLink|last|desktop:call"],
-    "bibliography.patch": "pending",
-    "bibliography.redeliver": "pending",
+    "bibliography.patch": ["bibliography.patch|project|desktop:call"],
+    "bibliography.redeliver": ["bibliography.redeliver|pending|desktop:call"],
     "bridges.create": ["bridges.create|new|desktop:call"],
     "bridges.get": ["bridges.get|existing|desktop:call"],
     "bridges.list": ["bridges.list|project|desktop:call"],
@@ -58,10 +58,10 @@
     "catalog.getLanguage": ["catalog.getLanguage|existing|desktop:call"],
     "catalog.listLanguages": ["catalog.listLanguages|project|desktop:call"],
     "catalog.updateLanguage": ["catalog.updateLanguage|bound|desktop:call"],
-    "conversations.create": "pending",
-    "conversations.list": "pending",
-    "conversations.patch": "pending",
-    "conversations.redeliver": "pending",
+    "conversations.create": ["conversations.create|project|desktop:call"],
+    "conversations.list": ["conversations.list|project|desktop:call"],
+    "conversations.patch": ["conversations.patch|project|desktop:call"],
+    "conversations.redeliver": ["conversations.redeliver|pending|desktop:call"],
     "corpus.query": ["corpus.query|text|desktop:call"],
     "customFields.addOption": ["customFields.addOption|select|desktop:call"],
     "customFields.createDefinition": ["customFields.createDefinition|new|desktop:call"],
@@ -175,20 +175,20 @@
     "media.reregister": ["media.reregister|created|desktop:call"],
     "media.restoreRegistered": ["media.restoreRegistered|deleted|desktop:call"],
     "media.showReminder": ["media.showReminder|first|desktop:call"],
-    "messages.append": "pending",
-    "messages.clear": "pending",
-    "messages.list": "pending",
-    "messages.update": "pending",
+    "messages.append": ["messages.append|project|desktop:call"],
+    "messages.clear": ["messages.clear|project|desktop:call"],
+    "messages.list": ["messages.list|conversation|desktop:call"],
+    "messages.update": ["messages.update|project|desktop:call"],
     "metadata.languageUses": ["metadata.languageUses|layer|desktop:call"],
     "metadata.varietyUses": ["metadata.varietyUses|rename|desktop:call"],
     "modelRuns.abandon": "pending",
     "modelRuns.accept": "pending",
     "modelRuns.finish": "pending",
-    "modelRuns.get": "pending",
+    "modelRuns.get": ["modelRuns.get|running|desktop:call"],
     "modelRuns.interrupt": "pending",
-    "modelRuns.listAcceptable": "pending",
+    "modelRuns.listAcceptable": ["modelRuns.listAcceptable|finished|desktop:call"],
     "modelRuns.preview": "pending",
-    "modelRuns.readAcceptance": "pending",
+    "modelRuns.readAcceptance": ["modelRuns.readAcceptance|missing|desktop:call"],
     "modelRuns.start": "pending",
     "modelRuns.stopManuscript": "pending",
     "modelRuns.stopRecording": "pending",
@@ -199,7 +199,7 @@
       "notes.editUnits|update|desktop:call",
       "notes.editUnits|delete|desktop:call"
     ],
-    "notes.list": "pending",
+    "notes.list": ["notes.list|unit|desktop:call"],
     "notes.listLexeme": ["notes.listLexeme|sense|desktop:call"],
     "notes.saveLexeme": ["notes.saveLexeme|sense|desktop:call"],
     "notes.update": ["notes.update|unit|desktop:call"],
@@ -229,16 +229,16 @@
       "recordings.transcribe|write|desktop:call"
     ],
     "references.listLinks": ["references.listLinks|token|desktop:call"],
-    "sources.create": "pending",
-    "sources.patch": "pending",
-    "sources.redeliver": "pending",
+    "sources.create": ["sources.create|project|desktop:call"],
+    "sources.patch": ["sources.patch|project|desktop:call"],
+    "sources.redeliver": ["sources.redeliver|pending|desktop:call"],
     "speakers.assign": ["speakers.assign|pair|desktop:call"],
     "speakers.clear": ["speakers.clear|one|desktop:call"],
     "speakers.create": ["speakers.create|directory|desktop:call"],
     "speakers.createAndAssign": ["speakers.createAndAssign|retain|desktop:call"],
     "speakers.list": ["speakers.list|directory|desktop:call"],
     "speakers.patch": ["speakers.patch|fields|desktop:call"],
-    "speakers.redeliver": "pending",
+    "speakers.redeliver": ["speakers.redeliver|pending|desktop:call"],
     "units.assignTime": ["units.assignTime|untimed|desktop:call"],
     "units.autoSegment": ["units.autoSegment|gaps|desktop:call"],
     "units.clearAlignment": ["units.clearAlignment|timed|desktop:call"],
@@ -292,6 +292,208 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "notes.list|unit|desktop:call": {
+      "method": "notes.list",
+      "branch": "unit",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.notes.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "modelRuns.listAcceptable|finished|desktop:call": {
+      "method": "modelRuns.listAcceptable",
+      "branch": "finished",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.listAcceptable.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "modelRuns.get|running|desktop:call": {
+      "method": "modelRuns.get",
+      "branch": "running",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.get.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "modelRuns.readAcceptance|missing|desktop:call": {
+      "method": "modelRuns.readAcceptance",
+      "branch": "missing",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.readAcceptance.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "conversations.list|project|desktop:call": {
+      "method": "conversations.list",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.conversations.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "messages.list|conversation|desktop:call": {
+      "method": "messages.list",
+      "branch": "conversation",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.messages.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "analysis.readState|unit|desktop:call": {
+      "method": "analysis.readState",
+      "branch": "unit",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.readState.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "analysis.listCandidates|empty|desktop:call": {
+      "method": "analysis.listCandidates",
+      "branch": "empty",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.listCandidates.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "analysis.listWords|tokens|desktop:call": {
+      "method": "analysis.listWords",
+      "branch": "tokens",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.listWords.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "analysis.listMorphemes|tokens|desktop:call": {
+      "method": "analysis.listMorphemes",
+      "branch": "tokens",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.listMorphemes.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runReads.ts"
+    },
+    "sources.redeliver|pending|desktop:call": {
+      "method": "sources.redeliver",
+      "branch": "pending",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.sources.redeliver.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.delivery.ts",
+      "decisionId": "F-sources.redeliver"
+    },
+    "speakers.redeliver|pending|desktop:call": {
+      "method": "speakers.redeliver",
+      "branch": "pending",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.speakers.redeliver.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.delivery.ts",
+      "decisionId": "F-speakers.redeliver"
+    },
+    "conversations.redeliver|pending|desktop:call": {
+      "method": "conversations.redeliver",
+      "branch": "pending",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.conversations.redeliver.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.delivery.ts",
+      "decisionId": "F-conversations.redeliver"
+    },
+    "bibliography.redeliver|pending|desktop:call": {
+      "method": "bibliography.redeliver",
+      "branch": "pending",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.bibliography.redeliver.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.delivery.ts",
+      "decisionId": "F-bibliography.redeliver"
+    },
+    "sources.create|project|desktop:call": {
+      "method": "sources.create",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.sources.create.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.records.ts"
+    },
+    "sources.patch|project|desktop:call": {
+      "method": "sources.patch",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.sources.patch.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.records.ts"
+    },
+    "conversations.create|project|desktop:call": {
+      "method": "conversations.create",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.conversations.create.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.records.ts"
+    },
+    "conversations.patch|project|desktop:call": {
+      "method": "conversations.patch",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.conversations.patch.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.records.ts"
+    },
+    "messages.append|project|desktop:call": {
+      "method": "messages.append",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.messages.append.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.records.ts"
+    },
+    "messages.update|project|desktop:call": {
+      "method": "messages.update",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.messages.update.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.records.ts"
+    },
+    "messages.clear|project|desktop:call": {
+      "method": "messages.clear",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.messages.clear.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.records.ts"
+    },
+    "bibliography.patch|project|desktop:call": {
+      "method": "bibliography.patch",
+      "branch": "project",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.bibliography.patch.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.records.ts"
+    },
     "notes.create|project|desktop:call": {
       "method": "notes.create",
       "branch": "project",
@@ -4001,6 +4203,240 @@
         "notes.update|unit|desktop:call",
         "notes.delete|unit|desktop:call"
       ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#snapshot.rows|sql:prepare:adcbe093fb75": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#editProjectRecord.apply.projectId|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#editProjectRecord.apply|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#editProjectRecord|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#insert|commit:run": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#insert|sql:prepare:f7925bf76a39": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#replayProjectRecord|commit:run": {
+      "count": 3,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#replayProjectRecord|sql:prepare:7ee1c7314ebb": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#replayProjectRecord|sql:prepare:bd9edf321629": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectRecordHistory.ts#replayProjectRecord|sql:prepare:79c845deaba6": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.sources.create|receipt:sources.create": {
+      "count": 1,
+      "cases": ["sources.create|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.conversations.create|receipt:conversations.create": {
+      "count": 1,
+      "cases": ["conversations.create|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.messages.append|receipt:messages.append": {
+      "count": 1,
+      "cases": ["messages.append|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.messages.update|receipt:messages.update": {
+      "count": 1,
+      "cases": ["messages.update|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.messages.clear|receipt:messages.clear": {
+      "count": 1,
+      "cases": ["messages.clear|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.sources.create.run|domain-call:editProjectRecord": {
+      "count": 1,
+      "cases": ["sources.create|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.sources.patch.run|domain-call:editProjectRecord": {
+      "count": 1,
+      "cases": ["sources.patch|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.conversations.create.run|domain-call:editProjectRecord": {
+      "count": 1,
+      "cases": ["conversations.create|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.conversations.patch.run|domain-call:editProjectRecord": {
+      "count": 1,
+      "cases": ["conversations.patch|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.messages.append.run|domain-call:editProjectRecord": {
+      "count": 1,
+      "cases": ["messages.append|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.messages.update.run|domain-call:editProjectRecord": {
+      "count": 1,
+      "cases": ["messages.update|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.messages.clear.run|domain-call:editProjectRecord": {
+      "count": 1,
+      "cases": ["messages.clear|project|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.bibliography.patch.run|domain-call:editProjectRecord": {
+      "count": 1,
+      "cases": ["bibliography.patch|project|desktop:call"]
+    },
+    "src/db/desktop/messages.ts#clearConversationMessages.write|commit:run": {
+      "count": 3,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/messages.ts#clearConversationMessages.write|sql:prepare:9da065b90b8a": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replayProjectRecord": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replayProjectRecord": {
+      "count": 1,
+      "cases": [
+        "sources.create|project|desktop:call",
+        "sources.patch|project|desktop:call",
+        "conversations.create|project|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "messages.append|project|desktop:call",
+        "messages.update|project|desktop:call",
+        "messages.clear|project|desktop:call",
+        "bibliography.patch|project|desktop:call"
+      ]
     }
   },
   "decisions": [
@@ -4234,6 +4670,50 @@
       "dialogueDate": "2026-12-13",
       "approval": "用户批准永久清除并定向移除失效步骤",
       "evidence": "src/db/desktop/historyCoverage.fields.ts#customFields.purgeDefinition|confirmed|desktop:call"
+    },
+    {
+      "id": "F-sources.redeliver",
+      "kind": "policy",
+      "key": "sources.redeliver|pending|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 sources.redeliver 保留原历史",
+      "reason": "只重投原操作的诊断记录，不重新执行修改",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.delivery.ts#sources.redeliver|pending|desktop:call"
+    },
+    {
+      "id": "F-speakers.redeliver",
+      "kind": "policy",
+      "key": "speakers.redeliver|pending|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 speakers.redeliver 保留原历史",
+      "reason": "只重投原操作的诊断记录，不重新执行修改",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.delivery.ts#speakers.redeliver|pending|desktop:call"
+    },
+    {
+      "id": "F-conversations.redeliver",
+      "kind": "policy",
+      "key": "conversations.redeliver|pending|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 conversations.redeliver 保留原历史",
+      "reason": "只重投原操作的诊断记录，不重新执行修改",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.delivery.ts#conversations.redeliver|pending|desktop:call"
+    },
+    {
+      "id": "F-bibliography.redeliver",
+      "kind": "policy",
+      "key": "bibliography.redeliver|pending|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 bibliography.redeliver 保留原历史",
+      "reason": "只重投原操作的诊断记录，不重新执行修改",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.delivery.ts#bibliography.redeliver|pending|desktop:call"
     }
   ],
   "handlers": {
@@ -4279,7 +4759,7 @@
     "attachments.publish": "BU publishAttachment",
     "attachments.read": "BR readAttachmentLink",
     "attachments.removeLink": "BU removeAttachmentLink",
-    "bibliography.patch": "FU patchBibliography",
+    "bibliography.patch": "FU editProjectRecord patchBibliography",
     "bibliography.redeliver": "FP redeliverBibliography",
     "bridges.create": "EU editCatalog createBridge",
     "bridges.get": "ER getBridge",
@@ -4289,9 +4769,9 @@
     "catalog.getLanguage": "ER getProjectLanguage",
     "catalog.listLanguages": "ER listProjectLanguages",
     "catalog.updateLanguage": "EU editCatalog updateProjectLanguage",
-    "conversations.create": "FU createConversation",
+    "conversations.create": "FU editProjectRecord createConversation",
     "conversations.list": "FR listConversations",
-    "conversations.patch": "FU patchConversation",
+    "conversations.patch": "FU editProjectRecord patchConversation",
     "conversations.redeliver": "FP redeliverConversation",
     "corpus.query": "ER queryCorpus",
     "customFields.addOption": "EU editFieldDefinition",
@@ -4389,10 +4869,10 @@
     "media.reregister": "DU registerWithHistory reregisterMedia",
     "media.restoreRegistered": "DU changeMediaLifecycle restoreRegisteredMedia",
     "media.showReminder": "DP showDeletionReminder",
-    "messages.append": "FU appendMessage",
-    "messages.clear": "FU clearConversationMessages",
+    "messages.append": "FU editProjectRecord appendMessage",
+    "messages.clear": "FU editProjectRecord clearConversationMessages",
     "messages.list": "FR listMessages",
-    "messages.update": "FU updateMessageBody",
+    "messages.update": "FU editProjectRecord updateMessageBody",
     "metadata.languageUses": "AR metadataLanguageRemovalUses readMetadata",
     "metadata.varietyUses": "AR layerVarietyUses editDigest",
     "modelRuns.abandon": "FP abandonPending",
@@ -4436,8 +4916,8 @@
     "recordings.read": "DR readRecording",
     "recordings.transcribe": "DU recordingFileId assertTranscriptionWrite readRecording oralTextBaseline listRecordings transcribeWavClip withHistoryTransaction requireDesktopSession withEditReceipt layerManuscript assertSourceAlignmentOperation commitOralTranscript recordTranscriptionUnit commit",
     "references.listLinks": "ER readLexemeLinks",
-    "sources.create": "FU createSource",
-    "sources.patch": "FU patchSource",
+    "sources.create": "FU editProjectRecord createSource",
+    "sources.patch": "FU editProjectRecord patchSource",
     "sources.redeliver": "FP redeliverSource",
     "speakers.assign": "CU withEditReceipt manuscriptIdOf assignSpeaker rememberSessionEdit",
     "speakers.clear": "CU withEditReceipt manuscriptIdOf clearSpeaker rememberSessionEdit",

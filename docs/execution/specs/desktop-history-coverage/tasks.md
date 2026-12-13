@@ -179,3 +179,4 @@ source_of_truth: desktop-history-coverage-spec
 - 词条读取、候选、匹配、挂接列表、词义备注、语料和引用共七项只读登记，含 33000 语段分页回归。类型、ESLint、门禁 219 场景及 Vitest 24 文件 523 项通过。
 - 词条写入和词义备注七项已迁移。按批准分别记录项目词条与稿件挂接，两个新建并挂接入口使用共享一步，撤销仅移除本次新建的投影。类型、ESLint、门禁 227 场景及 Vitest 23 文件 523 项通过。
 - E 组笔记创建、修改、删除按原宿主记步，复用笔记及字段快照。跨稿中断改用 interruptHistory 独立验证，保留原共享前缀、过期跳转与失败回滚检查。类型、ESLint、门禁 230 场景，Vitest 29 文件 631 项通过。余 F 组 39 项。
+- F 组来源、会话、消息和文献八项写入记项目步骤。按用户批准更新会话及追加消息的历史断言，来源创建丢回复查询回执，验证只创建一条来源及一步。F-sources.redeliver、F-speakers.redeliver、F-conversations.redeliver、F-bibliography.redeliver 逐项获批保留历史，核缺失回执、重复投递、撤销重做和重开。十项读取核只读及历史不动。类型、ESLint、门禁 252 场景及 Vitest 29 文件 570 项通过。

@@ -1385,7 +1385,7 @@ it('replays migration of interleaved timed units with their IDs and records', ()
   expect(f.call('units.record.get', { ...record, textLayerId: target })).toEqual(saved);
 });
 
-it('preserves three histories on message delivery and interrupts only the edited analysis', () => {
+it('records conversation and message steps without affecting manuscripts and interrupts only the edited analysis', () => {
   const f = fixture();
   const a = f.make('A');
   const b = f.make('B');
@@ -1408,6 +1408,10 @@ it('preserves three histories on message delivery and interrupts only the edited
   const { id: conversationId } = f.call<{ id: string }>('conversations.create', {
     title: 'Messages',
   });
+  const created = histories();
+  expect(created[0]!.undo.slice(0, -1)).toEqual(before[0]!.undo);
+  expect(created[0]!.undo.at(-1)?.kind).toBe('projectRecord');
+  expect(created.slice(1)).toEqual(before.slice(1));
   const message = { conversationId, role: 'user', body: 'hello' };
   expect(() => f.call('messages.append', { ...message, conversationId: 'missing' })).toThrow(
     'conversation is missing',
@@ -1418,12 +1422,15 @@ it('preserves three histories on message delivery and interrupts only the edited
   expect(() => f.call('messages.append', message)).toThrow('message fault');
   f.db.exec('DROP TRIGGER fail_message');
   expect(f.call('messages.list', { conversationId })).toEqual([]);
-  expect(histories()).toEqual(before);
+  expect(histories()).toEqual(created);
   f.call('messages.append', message);
   expect(f.call('messages.list', { conversationId })).toMatchObject([{ body: 'hello' }]);
-  expect(histories()).toEqual(before);
+  const appended = histories();
+  expect(appended[0]!.undo.slice(0, -1)).toEqual(created[0]!.undo);
+  expect(appended[0]!.undo.at(-1)?.kind).toBe('projectRecord');
+  expect(appended.slice(1)).toEqual(before.slice(1));
   f.call('analysis.segmentWords', { unitId });
-  expect(histories()).toEqual(before);
+  expect(histories()).toEqual(appended);
   const { manuscriptGeneration, analysisGeneration, graphFingerprint } = f.call<{
     manuscriptGeneration: number;
     analysisGeneration: number;
@@ -1436,8 +1443,12 @@ it('preserves three histories on message delivery and interrupts only the edited
   });
   expect(f.state(first).undo).toEqual([]);
   expect(f.state(second)).toEqual(before[2]);
-  expect(f.state(project)).toEqual(before[0]);
+  expect(f.state(project)).toEqual(appended[0]);
   f.call('history.redo', f.request(second, 'redo', 'redo-b'));
+  f.call('history.undo', f.request(project, 'undo', 'undo-message'));
+  expect(f.call('messages.list', { conversationId })).toEqual([]);
+  f.call('history.undo', f.request(project, 'undo', 'undo-conversation'));
+  expect(f.call('conversations.list', {})).toEqual([]);
   f.call('history.undo', f.request(project, 'undo', 'undo-p'));
   expect(f.read('manuscript', b.manuscript.id).title.und).toBe('New B');
   expect(f.read('project', 'project').title.und).toBe('Original');

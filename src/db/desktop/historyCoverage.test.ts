@@ -1,6 +1,9 @@
 import { coverageScenarios as manuscripts } from './historyCoverage.manuscripts';
 import { coverageScenarios as catalog } from './historyCoverage.catalog';
 import { coverageScenarios as contentNotes } from './historyCoverage.contentNotes';
+import { coverageScenarios as delivery } from './historyCoverage.delivery';
+import { coverageScenarios as runReads } from './historyCoverage.runReads';
+import { coverageScenarios as records } from './historyCoverage.records';
 import { coverageScenarios as lexicon } from './historyCoverage.lexicon';
 import { coverageScenarios as fields } from './historyCoverage.fields';
 import { coverageScenarios as exchange } from './historyCoverage.exchange';
@@ -400,6 +403,9 @@ const coverageScenarios = {
   ...manuscripts,
   ...catalog,
   ...lexicon,
+  ...records,
+  ...runReads,
+  ...delivery,
   ...contentNotes,
   ...fields,
   ...exchange,

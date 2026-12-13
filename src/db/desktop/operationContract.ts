@@ -2058,6 +2058,11 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'notes.saveLexeme',
   'noteUpdate',
   'noteDelete',
+  'sources.create',
+  'conversations.create',
+  'messages.append',
+  'messages.update',
+  'messages.clear',
   'speakerCreate',
   'createAndAssign',
   'assign',
@@ -4105,7 +4110,7 @@ export const desktopOperations = {
       return { ...editOperationId(input), id: requiredString(input.id, 'id') };
     },
   ),
-  'notes.list': spec<'keep', ContentNoteQuery, ContentNote[]>('keep', noteList),
+  'notes.list': spec<'read', ContentNoteQuery, ContentNote[]>('read', noteList),
   'points.create': spec<'undoable', PointCreate & { operationId?: string }, Point>(
     'undoable',
     pointCreate,
@@ -4150,8 +4155,8 @@ export const desktopOperations = {
     knownKeys(input, ['lexemeId']);
     return { lexemeId: requiredString(input.lexemeId, 'lexemeId') };
   }),
-  'modelRuns.listAcceptable': spec<'keep', { manuscriptId: string }, AcceptableRun[]>(
-    'keep',
+  'modelRuns.listAcceptable': spec<'read', { manuscriptId: string }, AcceptableRun[]>(
+    'read',
     (input) => {
       knownKeys(input, ['manuscriptId']);
       return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
@@ -4194,12 +4199,12 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'modelRuns.get': spec<'keep', { runId: string }, ModelRun | null>('keep', (input) => {
+  'modelRuns.get': spec<'read', { runId: string }, ModelRun | null>('read', (input) => {
     knownKeys(input, ['runId']);
     return { runId: requiredString(input.runId, 'runId') };
   }),
-  'modelRuns.readAcceptance': spec<'keep', { operationId: string }, TranscriptionAcceptance | null>(
-    'keep',
+  'modelRuns.readAcceptance': spec<'read', { operationId: string }, TranscriptionAcceptance | null>(
+    'read',
     (input) => {
       knownKeys(input, ['operationId']);
       return { operationId: requiredString(input.operationId, 'operationId') };
@@ -4702,17 +4707,26 @@ export const desktopOperations = {
     'history',
     (input) => allow(input, ['definitionId', 'expectedRevision', 'previewFingerprint']),
   ),
-  'sources.create': spec<'keep', SourceCreate, SourceRecord>('keep', sourceCreate),
-  'sources.patch': spec<'keep', SourcePatch, SourceReading>('keep', sourcePatch),
-  'sources.redeliver': spec<'keep', { operationId: string }, SourceReading>('keep', (input) => {
-    knownKeys(input, ['operationId']);
-    return { operationId: requiredString(input.operationId, 'operationId') };
-  }),
+  'sources.create': spec<'undoable', SourceCreate & { operationId?: string }, SourceRecord>(
+    'undoable',
+    checkedEdit(sourceCreate),
+  ),
+  'sources.patch': spec<'undoable', SourcePatch, SourceReading>('undoable', sourcePatch),
+  'sources.redeliver': spec<'preserve', { operationId: string }, SourceReading>(
+    'preserve',
+    (input) => {
+      knownKeys(input, ['operationId']);
+      return { operationId: requiredString(input.operationId, 'operationId') };
+    },
+  ),
   'speakers.patch': spec<'undoable', SpeakerPatch, SpeakerReading>('undoable', speakerPatch),
-  'speakers.redeliver': spec<'keep', { operationId: string }, SpeakerReading>('keep', (input) => {
-    knownKeys(input, ['operationId']);
-    return { operationId: requiredString(input.operationId, 'operationId') };
-  }),
+  'speakers.redeliver': spec<'preserve', { operationId: string }, SpeakerReading>(
+    'preserve',
+    (input) => {
+      knownKeys(input, ['operationId']);
+      return { operationId: requiredString(input.operationId, 'operationId') };
+    },
+  ),
   'speakers.create': spec<'undoable', { name: string; operationId?: string }, Speaker>(
     'undoable',
     (input) => {
@@ -4760,51 +4774,62 @@ export const desktopOperations = {
     { operationId?: string; layerId: string; speakerIds: string[] },
     { layerId: string; speakerId: string; laneIndex: number }[]
   >('undoable', layerEdit(laneLockClear)),
-  'conversations.create': spec<'keep', ConversationCreate, Conversation>(
-    'keep',
-    conversationCreate,
-  ),
-  'conversations.list': spec<'keep', Record<string, never>, Conversation[]>('keep', (input) => {
+  'conversations.create': spec<
+    'undoable',
+    ConversationCreate & { operationId?: string },
+    Conversation
+  >('undoable', checkedEdit(conversationCreate)),
+  'conversations.list': spec<'read', Record<string, never>, Conversation[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'conversations.patch': spec<'keep', ConversationPatch, ConversationReading>(
-    'keep',
+  'conversations.patch': spec<'undoable', ConversationPatch, ConversationReading>(
+    'undoable',
     conversationPatch,
   ),
-  'conversations.redeliver': spec<'keep', { operationId: string }, ConversationReading>(
-    'keep',
+  'conversations.redeliver': spec<'preserve', { operationId: string }, ConversationReading>(
+    'preserve',
     (input) => {
       knownKeys(input, ['operationId']);
       return { operationId: requiredString(input.operationId, 'operationId') };
     },
   ),
-  'messages.append': spec<'keep', MessageAppend, Message>('keep', messageAppend),
-  'messages.update': spec<'keep', { id: string; body: string }, Message>('keep', (input) => {
-    knownKeys(input, ['id', 'body']);
+  'messages.append': spec<'undoable', MessageAppend & { operationId?: string }, Message>(
+    'undoable',
+    checkedEdit(messageAppend),
+  ),
+  'messages.update': spec<'undoable', { id: string; body: string; operationId?: string }, Message>(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['operationId', 'id', 'body']);
+      return {
+        ...editOperationId(input),
+        id: requiredString(input.id, 'id'),
+        body: requiredString(input.body, 'body'),
+      };
+    },
+  ),
+  'messages.clear': spec<
+    'undoable',
+    { conversationId: string; operationId?: string },
+    { conversationId: string; cleared: number }
+  >('undoable', (input) => {
+    knownKeys(input, ['operationId', 'conversationId']);
     return {
-      id: requiredString(input.id, 'id'),
-      body: requiredString(input.body, 'body'),
+      ...editOperationId(input),
+      conversationId: requiredString(input.conversationId, 'conversationId'),
     };
   }),
-  'messages.clear': spec<
-    'keep',
-    { conversationId: string },
-    { conversationId: string; cleared: number }
-  >('keep', (input) => {
+  'messages.list': spec<'read', { conversationId: string }, Message[]>('read', (input) => {
     knownKeys(input, ['conversationId']);
     return { conversationId: requiredString(input.conversationId, 'conversationId') };
   }),
-  'messages.list': spec<'keep', { conversationId: string }, Message[]>('keep', (input) => {
-    knownKeys(input, ['conversationId']);
-    return { conversationId: requiredString(input.conversationId, 'conversationId') };
-  }),
-  'bibliography.patch': spec<'keep', BibliographyPatch, BibliographyReading>(
-    'keep',
+  'bibliography.patch': spec<'undoable', BibliographyPatch, BibliographyReading>(
+    'undoable',
     bibliographyPatch,
   ),
-  'bibliography.redeliver': spec<'keep', { operationId: string }, BibliographyReading>(
-    'keep',
+  'bibliography.redeliver': spec<'preserve', { operationId: string }, BibliographyReading>(
+    'preserve',
     (input) => {
       knownKeys(input, ['operationId']);
       return { operationId: requiredString(input.operationId, 'operationId') };
@@ -4821,14 +4846,14 @@ export const desktopOperations = {
     'clear',
     analysisApply,
   ),
-  'analysis.readState': spec<'keep', { unitId: string }, AnalysisReadState>('keep', unitIdOf),
-  'analysis.listCandidates': spec<'keep', { unitId: string }, AnalysisCandidateRecord[]>(
-    'keep',
+  'analysis.readState': spec<'read', { unitId: string }, AnalysisReadState>('read', unitIdOf),
+  'analysis.listCandidates': spec<'read', { unitId: string }, AnalysisCandidateRecord[]>(
+    'read',
     unitIdOf,
   ),
-  'analysis.listWords': spec<'keep', { unitId: string }, UnitWord[]>('keep', unitIdOf),
+  'analysis.listWords': spec<'read', { unitId: string }, UnitWord[]>('read', unitIdOf),
   'analysis.segmentWords': spec<'clear', { unitId: string }, UnitWord[]>('clear', unitIdOf),
-  'analysis.listMorphemes': spec<'keep', { unitId: string }, UnitMorpheme[]>('keep', unitIdOf),
+  'analysis.listMorphemes': spec<'read', { unitId: string }, UnitMorpheme[]>('read', unitIdOf),
   'analysis.segmentMorphemes': spec<'clear', { unitId: string }, UnitMorpheme[]>('clear', unitIdOf),
   'analysis.import': spec<'clear', ReturnType<typeof analysisImport>, AnalysisImportResult>(
     'clear',

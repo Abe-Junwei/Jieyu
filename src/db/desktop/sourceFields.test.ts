@@ -325,8 +325,14 @@ describe('source create', () => {
         externalId: 'ext-1',
         fieldValues: { [field.id]: '记' },
       }),
-    ).rejects.toThrow('response lost');
-    expect(calls).toBe(1);
+    ).resolves.toMatchObject({ label: '田野', externalId: 'ext-1' });
+    expect(calls).toBe(2);
+    expect(
+      requireDesktopSession(sessionId).db.prepare('SELECT COUNT(*) AS n FROM sources').get(),
+    ).toEqual({ n: 1 });
+    expect(callDesktopSession(sessionId, 'history.state', { scopeId: 'project/p1' })).toMatchObject(
+      { undo: [{ kind: 'projectRecord' }] },
+    );
     const created = await client.createSource(sessionId, {
       label: '田野',
       externalId: 'ext-1',

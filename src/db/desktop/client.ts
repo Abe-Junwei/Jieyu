@@ -106,6 +106,9 @@ type EditMethod =
   | 'notes.saveLexeme'
   | 'notes.update'
   | 'notes.delete'
+  | 'sources.create'
+  | 'conversations.create'
+  | 'messages.append'
   | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
@@ -209,6 +212,9 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'notes.saveLexeme': 'notes.saveLexeme',
   'notes.update': 'noteUpdate',
   'notes.delete': 'noteDelete',
+  'sources.create': 'sources.create',
+  'conversations.create': 'conversations.create',
+  'messages.append': 'messages.append',
   'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
@@ -1152,13 +1158,13 @@ export function createDesktopClient(bridge: DesktopBridge) {
       title: string,
       fieldValues?: ConversationCreate['fieldValues'],
     ) =>
-      once(sessionId, 'conversations.create', {
+      receipted(sessionId, 'conversations.create', {
         title,
         ...(fieldValues === undefined ? {} : { fieldValues }),
       }),
     listConversations: (sessionId: string) => once(sessionId, 'conversations.list', {}),
     appendMessage: (sessionId: string, input: MessageAppend) =>
-      once(sessionId, 'messages.append', input),
+      receipted(sessionId, 'messages.append', { ...input }),
     listMessages: (sessionId: string, conversationId: string) =>
       once(sessionId, 'messages.list', { conversationId }),
     patchConversation: (
@@ -1172,7 +1178,9 @@ export function createDesktopClient(bridge: DesktopBridge) {
     reopen: async (sessionId: string) =>
       (await bridge.desktopCall(sessionId, 'reopen', {})) as { reopened: true },
     createSource: (sessionId: string, input: SourceCreate) =>
-      once(sessionId, 'sources.create', input),
+      input.mediaId === ''
+        ? Promise.reject(new Error('desktop call mediaId must be a string'))
+        : receipted(sessionId, 'sources.create', { ...input }),
     patchSource: (sessionId: string, input: SourcePatch) => once(sessionId, 'sources.patch', input),
     redeliverSource: (sessionId: string, operationId: string) =>
       once(sessionId, 'sources.redeliver', { operationId }),

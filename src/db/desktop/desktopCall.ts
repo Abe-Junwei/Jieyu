@@ -1,5 +1,6 @@
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
+import { editProjectRecord } from './projectRecordHistory';
 import { editLexicon } from './lexiconHistory';
 import { editFieldDefinition } from './fieldDefinitionHistory';
 import { editFieldValue } from './fieldValueHistory';
@@ -403,6 +404,11 @@ const EDIT_METHODS = {
   'notes.saveLexeme': 'notes.saveLexeme',
   noteUpdate: 'notes.update',
   noteDelete: 'notes.delete',
+  'sources.create': 'sources.create',
+  'conversations.create': 'conversations.create',
+  'messages.append': 'messages.append',
+  'messages.update': 'messages.update',
+  'messages.clear': 'messages.clear',
   speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -1939,11 +1945,15 @@ const operationHandlers = {
   },
   'sources.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.create']['check']>) =>
-      createSource(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'sources.create', 'source', input, () =>
+        createSource(ctx.db, input),
+      ),
   },
   'sources.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.patch']['check']>) =>
-      patchSource(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'sources.patch', 'source', input, () =>
+        patchSource(ctx.db, input),
+      ),
   },
   'sources.redeliver': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['sources.redeliver']['check']>) =>
@@ -2051,14 +2061,19 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['conversations.create']['check']>,
-    ) => createConversation(ctx.db, input),
+    ) =>
+      editProjectRecord(ctx.db, ctx.sessionId, 'conversations.create', 'conversation', input, () =>
+        createConversation(ctx.db, input),
+      ),
   },
   'conversations.list': {
     run: (ctx: ContractCtx) => listConversations(ctx.db),
   },
   'conversations.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['conversations.patch']['check']>) =>
-      patchConversation(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'conversations.patch', 'conversation', input, () =>
+        patchConversation(ctx.db, input),
+      ),
   },
   'conversations.redeliver': {
     run: (
@@ -2068,15 +2083,21 @@ const operationHandlers = {
   },
   'messages.append': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['messages.append']['check']>) =>
-      appendMessage(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'messages.append', 'message', input, () =>
+        appendMessage(ctx.db, input),
+      ),
   },
   'messages.update': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['messages.update']['check']>) =>
-      updateMessageBody(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'messages.update', 'message', input, () =>
+        updateMessageBody(ctx.db, input),
+      ),
   },
   'messages.clear': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['messages.clear']['check']>) =>
-      clearConversationMessages(ctx.db, input.conversationId),
+      editProjectRecord(ctx.db, ctx.sessionId, 'messages.clear', 'message', input, () =>
+        clearConversationMessages(ctx.db, input.conversationId),
+      ),
   },
   'messages.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['messages.list']['check']>) =>
@@ -2084,7 +2105,9 @@ const operationHandlers = {
   },
   'bibliography.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['bibliography.patch']['check']>) =>
-      patchBibliography(ctx.db, input),
+      editProjectRecord(ctx.db, ctx.sessionId, 'bibliography.patch', 'bibliography', input, () =>
+        patchBibliography(ctx.db, input),
+      ),
   },
   'bibliography.redeliver': {
     run: (
