@@ -76,11 +76,11 @@
     "customFields.previewUnitValue": ["customFields.previewUnitValue|unit|desktop:call"],
     "customFields.previewValue": ["customFields.previewValue|manuscript|desktop:call"],
     "customFields.purgeDefinition": "pending",
-    "customFields.removeUnitValue": "pending",
-    "customFields.removeValue": "pending",
+    "customFields.removeUnitValue": ["customFields.removeUnitValue|unit|desktop:call"],
+    "customFields.removeValue": ["customFields.removeValue|manuscript|desktop:call"],
     "customFields.searchReferences": ["customFields.searchReferences|paged|desktop:call"],
-    "customFields.setUnitValue": "pending",
-    "customFields.setValue": "pending",
+    "customFields.setUnitValue": ["customFields.setUnitValue|unit|desktop:call"],
+    "customFields.setValue": ["customFields.setValue|manuscript|desktop:call"],
     "customFields.updateDefinition": "pending",
     "customFields.updateOptionLabel": "pending",
     "deletion.listDue": ["deletion.listDue|week|desktop:call"],
@@ -287,6 +287,42 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "customFields.setUnitValue|unit|desktop:call": {
+      "method": "customFields.setUnitValue",
+      "branch": "unit",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.setUnitValue.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.removeUnitValue|unit|desktop:call": {
+      "method": "customFields.removeUnitValue",
+      "branch": "unit",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.removeUnitValue.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.setValue|manuscript|desktop:call": {
+      "method": "customFields.setValue",
+      "branch": "manuscript",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.setValue.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.removeValue|manuscript|desktop:call": {
+      "method": "customFields.removeValue",
+      "branch": "manuscript",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.removeValue.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
     "customFields.previewUnitValue|unit|desktop:call": {
       "method": "customFields.previewUnitValue",
       "branch": "unit",
@@ -2947,6 +2983,128 @@
         "bridges.create|new|desktop:call",
         "bridges.update|rules|desktop:call"
       ]
+    },
+    "src/db/desktop/fieldValueHistory.ts#read|domain-call:readStoredFieldValue": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldValueHistory.ts#editFieldValue|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldValueHistory.ts#editFieldValue.scopes|domain-call:hostScopes": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldValueHistory.ts#editFieldValue.project|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldValueHistory.ts#editFieldValue|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldValueHistory.ts#replayFieldValue|domain-call:removeFieldValue": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldValueHistory.ts#replayFieldValue|domain-call:setFieldValue": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldValueHistory.ts#replayFieldValue.expectedRevision|domain-call:requireDefinition": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.setUnitValue|receipt:customFields.setUnitValue": {
+      "count": 1,
+      "cases": ["customFields.setUnitValue|unit|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.removeUnitValue|receipt:customFields.removeUnitValue": {
+      "count": 1,
+      "cases": ["customFields.removeUnitValue|unit|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.setValue|receipt:customFields.setValue": {
+      "count": 1,
+      "cases": ["customFields.setValue|manuscript|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.removeValue|receipt:customFields.removeValue": {
+      "count": 1,
+      "cases": ["customFields.removeValue|manuscript|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.setUnitValue.run|domain-call:editFieldValue": {
+      "count": 1,
+      "cases": ["customFields.setUnitValue|unit|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.removeUnitValue.run|domain-call:editFieldValue": {
+      "count": 1,
+      "cases": ["customFields.removeUnitValue|unit|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.setValue.run|domain-call:editFieldValue": {
+      "count": 1,
+      "cases": ["customFields.setValue|manuscript|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.removeValue.run|domain-call:editFieldValue": {
+      "count": 1,
+      "cases": ["customFields.removeValue|manuscript|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replayFieldValue": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replayFieldValue": {
+      "count": 1,
+      "cases": [
+        "customFields.setUnitValue|unit|desktop:call",
+        "customFields.removeUnitValue|unit|desktop:call",
+        "customFields.setValue|manuscript|desktop:call",
+        "customFields.removeValue|manuscript|desktop:call"
+      ]
     }
   },
   "decisions": [
@@ -3242,11 +3400,11 @@
     "customFields.previewUnitValue": "ER previewUnitValue",
     "customFields.previewValue": "ER previewFieldValue",
     "customFields.purgeDefinition": "EU! purgeDefinition",
-    "customFields.removeUnitValue": "EU removeUnitValue",
-    "customFields.removeValue": "EU removeFieldValue",
+    "customFields.removeUnitValue": "EU editFieldValue",
+    "customFields.removeValue": "EU editFieldValue",
     "customFields.searchReferences": "ER searchCustomReferences",
-    "customFields.setUnitValue": "EU setUnitValue",
-    "customFields.setValue": "EU setFieldValue",
+    "customFields.setUnitValue": "EU editFieldValue",
+    "customFields.setValue": "EU editFieldValue",
     "customFields.updateDefinition": "EU updateDefinition",
     "customFields.updateOptionLabel": "EU updateOptionLabel",
     "deletion.listDue": "DR listDueDeletionReminders",

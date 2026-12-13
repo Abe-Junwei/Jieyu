@@ -1698,8 +1698,10 @@ it.each(['project', 'manuscript'] as const)(
       expectedRevision: definition.revision,
       value: 'Site',
     };
+    const priorSteps = f.state(scope).undo;
     f.call('customFields.setValue', field);
-    expect(f.state(scope).undo).toEqual([]);
+    expect(f.state(scope).undo.slice(0, -1)).toEqual(priorSteps);
+    expect(f.state(scope).undo.at(-1)).toMatchObject({ kind: 'fieldValue' });
     expect(f.state(other)).toEqual(afterLink);
     const saved = f.update(f.read(targetType, targetId), 'After field', 'after-field');
     const afterField = histories();
@@ -1707,6 +1709,11 @@ it.each(['project', 'manuscript'] as const)(
     expect(histories()).toEqual(afterField);
     expect(f.read(targetType, targetId)).toEqual(saved);
     f.call('history.undo', f.request(scope, 'undo', 'undo-field'));
+    expect(f.read(targetType, targetId).fieldValues[definition.id]).toBe('Site');
+    f.call('history.undo', f.request(scope, 'undo', 'undo-value'));
+    expect(f.read(targetType, targetId).fieldValues[definition.id]).toBeUndefined();
+    expect(f.state(scope).undo).toEqual(priorSteps);
+    f.call('history.redo', f.request(scope, 'redo', 'redo-value'));
     expect(f.read(targetType, targetId).fieldValues[definition.id]).toBe('Site');
     f.call('history.redo', f.request(second, 'redo', 'redo-b'));
     expect(f.read('manuscript', b.manuscript.id).title.und).toBe('Changed B');

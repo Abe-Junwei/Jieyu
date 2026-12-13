@@ -2039,6 +2039,10 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'orthographyUpdate',
   'bridgeCreate',
   'bridgeUpdate',
+  'customFields.setUnitValue',
+  'customFields.removeUnitValue',
+  'customFields.setValue',
+  'customFields.removeValue',
   'speakerCreate',
   'createAndAssign',
   'assign',
@@ -2146,6 +2150,10 @@ const CUSTOM_FIELD_UPDATE_KEYS = [
   'sortOrder',
 ] as const;
 
+function allowEdit(input: Record<string, unknown>, keys: readonly string[]) {
+  const { operationId, ...fields } = input;
+  return { ...allow(fields, keys), ...editOperationId({ operationId }) };
+}
 function allow(input: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
   knownKeys(input, keys);
   return input;
@@ -4574,12 +4582,13 @@ export const desktopOperations = {
     'read',
     (input) => allow(input, ['definitionId', 'unitId', 'value']),
   ),
-  'customFields.setUnitValue': spec<'clear', Record<string, unknown>, CustomFieldUnitValue>(
-    'clear',
-    (input) => allow(input, ['definitionId', 'unitId', 'value', 'expectedRevision']),
+  'customFields.setUnitValue': spec<'undoable', Record<string, unknown>, CustomFieldUnitValue>(
+    'undoable',
+    (input) => allowEdit(input, ['definitionId', 'unitId', 'value', 'expectedRevision']),
   ),
-  'customFields.removeUnitValue': spec<'clear', Record<string, unknown>, void>('clear', (input) =>
-    allow(input, ['definitionId', 'unitId']),
+  'customFields.removeUnitValue': spec<'undoable', Record<string, unknown>, void>(
+    'undoable',
+    (input) => allowEdit(input, ['definitionId', 'unitId']),
   ),
   'customFields.missingUnitFields': spec<'read', { unitId: string }, string[]>('read', (input) => {
     knownKeys(input, ['unitId']);
@@ -4589,10 +4598,10 @@ export const desktopOperations = {
     'read',
     (input) => allow(input, ['definitionId', 'targetType', 'targetId', 'value', 'lexemeId']),
   ),
-  'customFields.setValue': spec<'clear', Record<string, unknown>, CustomFieldHostValue>(
-    'clear',
+  'customFields.setValue': spec<'undoable', Record<string, unknown>, CustomFieldHostValue>(
+    'undoable',
     (input) =>
-      allow(input, [
+      allowEdit(input, [
         'definitionId',
         'targetType',
         'targetId',
@@ -4601,8 +4610,8 @@ export const desktopOperations = {
         'lexemeId',
       ]),
   ),
-  'customFields.removeValue': spec<'clear', Record<string, unknown>, void>('clear', (input) =>
-    allow(input, ['definitionId', 'targetType', 'targetId', 'lexemeId']),
+  'customFields.removeValue': spec<'undoable', Record<string, unknown>, void>('undoable', (input) =>
+    allowEdit(input, ['definitionId', 'targetType', 'targetId', 'lexemeId']),
   ),
   'customFields.missingFields': spec<
     'read',

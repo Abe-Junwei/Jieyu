@@ -67,7 +67,8 @@ function replayStep(
         ? { value: applyUndo(db, frame.edit), edit: frame.edit }
         : applyRedo(db, frame.edit);
     moveHistoryFrame(sessionId, frame, direction, next.edit);
-    if (frame.edit.kind === 'metadata') retargetMetadataHistory(db, sessionId, frame.scopeIds);
+    if (frame.edit.kind === 'metadata' || frame.edit.kind === 'fieldValue')
+      retargetMetadataHistory(db, sessionId, frame.scopeIds);
     retargetEditAssetHistory(db, sessionId, next.edit);
     for (const scope of frame.scopeIds) {
       if (scope.startsWith('manuscript/')) retargetGeneration(db, sessionId, scope.slice(11));

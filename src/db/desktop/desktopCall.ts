@@ -1,5 +1,6 @@
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
+import { editFieldValue } from './fieldValueHistory';
 import { editCatalog } from './catalogHistory';
 import { rememberAssetChange } from './projectAssetHistory';
 import { recordingState } from './recordingHistory';
@@ -381,6 +382,10 @@ const EDIT_METHODS = {
   orthographyUpdate: 'orthographies.update',
   bridgeCreate: 'bridges.create',
   bridgeUpdate: 'bridges.update',
+  'customFields.setUnitValue': 'customFields.setUnitValue',
+  'customFields.removeUnitValue': 'customFields.removeUnitValue',
+  'customFields.setValue': 'customFields.setValue',
+  'customFields.removeValue': 'customFields.removeValue',
   speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -1788,13 +1793,14 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.setUnitValue']['check']>,
-    ) => setUnitValue(ctx.db, input),
+    ) => editFieldValue(ctx.db, ctx.sessionId, 'customFields.setUnitValue', input, setUnitValue),
   },
   'customFields.removeUnitValue': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.removeUnitValue']['check']>,
-    ) => removeUnitValue(ctx.db, input),
+    ) =>
+      editFieldValue(ctx.db, ctx.sessionId, 'customFields.removeUnitValue', input, removeUnitValue),
   },
   'customFields.missingUnitFields': {
     run: (
@@ -1812,13 +1818,13 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.setValue']['check']>,
-    ) => setFieldValue(ctx.db, input),
+    ) => editFieldValue(ctx.db, ctx.sessionId, 'customFields.setValue', input, setFieldValue),
   },
   'customFields.removeValue': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.removeValue']['check']>,
-    ) => removeFieldValue(ctx.db, input),
+    ) => editFieldValue(ctx.db, ctx.sessionId, 'customFields.removeValue', input, removeFieldValue),
   },
   'customFields.missingFields': {
     run: (

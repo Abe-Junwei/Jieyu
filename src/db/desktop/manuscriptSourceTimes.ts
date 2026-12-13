@@ -70,6 +70,7 @@ function historyTimes(edit: SessionEdit): (number | null)[] {
     case 'mediaLifecycle':
     case 'speaker':
     case 'catalog':
+    case 'fieldValue':
     case 'liftImport':
     case 'projectAsset':
     case 'layer':

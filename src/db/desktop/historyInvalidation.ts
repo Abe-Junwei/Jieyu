@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { isDeepStrictEqual } from 'node:util';
-import { locateCustomFieldValues, readStoredFieldValue } from './customFields';
+import { locateCustomFieldValues } from './customFields';
 import { unitIdOfTarget as linkedUnitId } from './lexemeLink';
 import { unitOfTarget as lexemeUnitId } from './lexicon';
 import { readStoredContentNote, type ContentNote } from './notes';
@@ -75,7 +75,7 @@ function noteScopes(note: ContentNote | null): HistoryScope[] {
   return note.projectId === null ? [] : [`project/${note.projectId}`];
 }
 
-function hostScopes(db: Db, type: string, id: string): HistoryScope[] {
+export function hostScopes(db: Db, type: string, id: string): HistoryScope[] {
   switch (type) {
     case 'project':
       return [`project/${id}`];
@@ -138,19 +138,6 @@ export function prepareHistoryInterruption(
         .prepare('SELECT manuscript_id FROM model_runs WHERE id=?')
         .get(input.runId) as { manuscript_id: string } | undefined;
       return () => (target ? [manuscriptScope(target.manuscript_id)] : []);
-    }
-    case 'customFields.setUnitValue':
-    case 'customFields.removeUnitValue':
-    case 'customFields.setValue':
-    case 'customFields.removeValue': {
-      const type = method.endsWith('UnitValue') ? 'unit' : input.targetType;
-      const target = method.endsWith('UnitValue') ? input.unitId : input.targetId;
-      const definition = input.definitionId;
-      if (typeof target !== 'string' || typeof type !== 'string' || typeof definition !== 'string')
-        return () => [];
-      const scopes = hostScopes(db, type, target);
-      if (scopes.length === 0) return () => [];
-      return onChange(() => readStoredFieldValue(db, definition, type, target), scopes);
     }
     case 'customFields.updateDefinition':
     case 'customFields.migrateDefinition':

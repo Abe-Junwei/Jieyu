@@ -172,3 +172,5 @@ source_of_truth: desktop-history-coverage-spec
 - 语言、正字法、转换桥五个查询通过只读实测。语言不存在时查询返回空，列正字法拒绝，不隐式创建。类型、ESLint、覆盖门禁 186 场景、Vitest 12 文件 434 项通过。
 - 目录六项写入按项目记步，语言名称、别名和目录记录随同恢复。核已有语言复用、绑定顺序、正字法修改保留桥、同号回执、独立稿双栈、双向回放和重开。类型、ESLint、门禁 192 场景与 Vitest 12 文件 441 项通过。
 - 字段九个查询核单稿与两稿定位、必填缺项、53 条人物引用分两页、迁移和永久清除预览，执行期项目库只读。类型、ESLint、门禁 201 场景、Vitest 19 文件 479 项通过。
+- 用户批准 E-customFields.setValue 更新 projectMetadata 两个清栈断言。项目、稿件、语段字段写入和移除保留原步骤，重复相同值不记步。回放同步元数据版本，核其他稿件重做与重开。类型、ESLint、门禁 205 场景、Vitest 19 文件 483 项通过。
+- 用户批准 E-customFields.purgeDefinition 依 ADR-0090 永久清除并定向移除失效步骤。另批准 E-lexicon.saveEntry 及 E-lexicon.replaceTokenLink 分步撤销并更新旧断言，空解除不记步。以下按顺序实施。

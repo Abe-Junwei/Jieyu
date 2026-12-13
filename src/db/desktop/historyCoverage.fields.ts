@@ -1,3 +1,5 @@
+import { change } from './historyCoverage.layers';
+import { readStoredFieldValue } from './customFields';
 import { expect } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { readEffect } from './historyCoverage.queries';
@@ -36,6 +38,65 @@ function populated() {
   return { ...ctx, locations };
 }
 export const coverageScenarios = {
+  'customFields.setUnitValue|unit|desktop:call': (verify) => {
+    const { f, definition, definitionId, params } = field('unit');
+    const key = params;
+    const input = { ...key, value: 'value', expectedRevision: definition.revision };
+    const c = change(
+      f,
+      input,
+      () => readStoredFieldValue(f.db, definitionId, 'unit', params.unitId),
+      'value',
+      'fieldValue',
+    );
+    expect(verify(c.effect)).toMatchObject({ definitionId, value: 'value' });
+    c.replay(() => f.call('customFields.setUnitValue', c.effect.input));
+  },
+  'customFields.removeUnitValue|unit|desktop:call': (verify) => {
+    const { f, definition, definitionId, params } = field('unit');
+    const key = params;
+    const input = { ...key, value: 'value', expectedRevision: definition.revision };
+    f.call('customFields.setUnitValue', input);
+    const c = change(
+      f,
+      key,
+      () => readStoredFieldValue(f.db, definitionId, 'unit', params.unitId),
+      null,
+      'fieldValue',
+    );
+    expect(verify(c.effect)).toBeUndefined();
+    c.replay(() => f.call('customFields.removeUnitValue', c.effect.input));
+  },
+  'customFields.setValue|manuscript|desktop:call': (verify) => {
+    const { f, definition, definitionId, host } = field('manuscript');
+    const key = { ...host, definitionId };
+    const input = { ...key, value: 'value', expectedRevision: definition.revision };
+    const c = change(
+      f,
+      input,
+      () => readStoredFieldValue(f.db, definitionId, 'manuscript', host.targetId),
+      'value',
+      'fieldValue',
+    );
+    expect(verify(c.effect)).toMatchObject({ definitionId, value: 'value' });
+    c.replay(() => f.call('customFields.setValue', c.effect.input));
+  },
+  'customFields.removeValue|manuscript|desktop:call': (verify) => {
+    const { f, definition, definitionId, host } = field('manuscript');
+    const key = { ...host, definitionId };
+    const input = { ...key, value: 'value', expectedRevision: definition.revision };
+    f.call('customFields.setValue', input);
+    const c = change(
+      f,
+      key,
+      () => readStoredFieldValue(f.db, definitionId, 'manuscript', host.targetId),
+      null,
+      'fieldValue',
+    );
+    expect(verify(c.effect)).toBeUndefined();
+    c.replay(() => f.call('customFields.removeValue', c.effect.input));
+  },
+
   'customFields.previewUnitValue|unit|desktop:call': (verify) => {
     const { f, params, definition } = field();
     expect(verify(readEffect(f, { ...params, value: 'A' }))).toEqual({

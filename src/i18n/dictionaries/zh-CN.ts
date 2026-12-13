@@ -465,6 +465,7 @@ export const zhCNDictionary = {
   'app.history.dropped': '已放弃失效步骤，当前内容未改动。',
   'app.history.kind.liftImport': '导入 LIFT 词典',
   'app.history.kind.catalog': '编辑语言目录',
+  'app.history.kind.fieldValue': '编辑自定义字段值',
   'app.history.kind.recording': '编辑录音',
   'app.history.kind.manuscriptLifecycle': '删除或恢复稿件',
   'app.history.kind.mediaLifecycle': '删除或恢复媒体',

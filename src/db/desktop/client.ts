@@ -87,6 +87,10 @@ type EditMethod =
   | 'orthographies.update'
   | 'bridges.create'
   | 'bridges.update'
+  | 'customFields.setUnitValue'
+  | 'customFields.removeUnitValue'
+  | 'customFields.setValue'
+  | 'customFields.removeValue'
   | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
@@ -171,6 +175,10 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'orthographies.update': 'orthographyUpdate',
   'bridges.create': 'bridgeCreate',
   'bridges.update': 'bridgeUpdate',
+  'customFields.setUnitValue': 'customFields.setUnitValue',
+  'customFields.removeUnitValue': 'customFields.removeUnitValue',
+  'customFields.setValue': 'customFields.setValue',
+  'customFields.removeValue': 'customFields.removeValue',
   'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
@@ -236,6 +244,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
     return (await bridge.desktopCall(sessionId, method, args)) as DesktopOperations[K]['output'];
   }
   /** committed → stored result; not-submitted → one retry with the same id; otherwise unknown. */
+  function editPayload(input: unknown) {
+    if (input === null || typeof input !== 'object' || Array.isArray(input))
+      throw new Error('edit input is invalid');
+    return input as Record<string, unknown>;
+  }
   async function receipted<K extends EditMethod>(
     sessionId: string,
     method: K,
@@ -903,17 +916,17 @@ export function createDesktopClient(bridge: DesktopBridge) {
     previewUnitValue: (sessionId: string, input: unknown) =>
       once(sessionId, 'customFields.previewUnitValue', input),
     setUnitValue: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.setUnitValue', input),
+      receipted(sessionId, 'customFields.setUnitValue', editPayload(input)),
     removeUnitValue: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.removeUnitValue', input),
+      receipted(sessionId, 'customFields.removeUnitValue', editPayload(input)),
     missingUnitFields: (sessionId: string, unitId: string) =>
       once(sessionId, 'customFields.missingUnitFields', { unitId }),
     previewFieldValue: (sessionId: string, input: unknown) =>
       once(sessionId, 'customFields.previewValue', input),
     setFieldValue: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.setValue', input),
+      receipted(sessionId, 'customFields.setValue', editPayload(input)),
     removeFieldValue: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.removeValue', input),
+      receipted(sessionId, 'customFields.removeValue', editPayload(input)),
     missingFields: (sessionId: string, targetType: string, targetId: string, lexemeId?: string) =>
       once(sessionId, 'customFields.missingFields', {
         targetType,
