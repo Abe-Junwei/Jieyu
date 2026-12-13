@@ -77,6 +77,7 @@ type EditMethod =
   | 'units.setCertainty'
   | 'speakers.assign'
   | 'speakers.clear'
+  | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
   | 'units.setManySkipProcessing'
@@ -148,6 +149,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.setCertainty': 'certainty',
   'speakers.assign': 'assign',
   'speakers.clear': 'clearSpeaker',
+  'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
   'units.setManySkipProcessing': 'skipMany',
@@ -929,7 +931,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     updateBridge: (sessionId: string, input: { id: string; rules: Record<string, unknown> }) =>
       once(sessionId, 'bridges.update', input),
     createSpeaker: (sessionId: string, input: { name: string }) =>
-      once(sessionId, 'speakers.create', input),
+      receipted(sessionId, 'speakers.create', input),
     createAndAssignSpeaker: (
       sessionId: string,
       input: { name: string; unitIds: string[]; operationId?: string },
@@ -944,9 +946,9 @@ export function createDesktopClient(bridge: DesktopBridge) {
     replaceLaneLocks: (
       sessionId: string,
       input: { layerId: string; locks: { speakerId: string; laneIndex: number }[] },
-    ) => once(sessionId, 'layers.replaceLaneLocks', input),
+    ) => receipted(sessionId, 'layers.replaceLaneLocks', input),
     clearLaneLocks: (sessionId: string, input: { layerId: string; speakerIds: string[] }) =>
-      once(sessionId, 'layers.clearLaneLocks', input),
+      receipted(sessionId, 'layers.clearLaneLocks', input),
     patchSpeaker: (sessionId: string, input: unknown) => once(sessionId, 'speakers.patch', input),
     saveLexemeEntry: (sessionId: string, input: LexemeSave) =>
       once(sessionId, 'lexicon.saveEntry', input),

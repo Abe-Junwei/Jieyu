@@ -34,7 +34,7 @@ source_of_truth: desktop-history-coverage-spec
 | [x] | 05 清除试点 | assets.purge 按设计 §5 三路进入，验证依赖步骤与无关 undo/redo 混排。故意多删一步须失败。把定向移除机制测试与正式不可逆批准分列。四个试点先记录反例失败再恢复跑绿，禁止保留生产故障开关 |
 | [x] | A 项目、稿件与正文 | projectMetadata.ts、unitTextIdentity.ts、textSave.ts、historyCommands.ts 及对应处理器。先迁查询，再迁独立写入和共享编辑，覆盖历史控制与草稿。准备空正文与输入提交不得形成两个用户步骤 |
 | [x] | B 资料与附件 | projectAssetHistory.ts、projectAssetPurge.ts、projectCenterAccess.ts、projectSession.ts。按查询与授权、导入与关联、保留与清理分开。验证共享文件不误删，独立连接不碰活动栈 |
-| [ ] | C 层与语段 | layerHistory.ts、sessionEdit.ts、desktopCall.ts。按层、点、时间操作、拆合、人物分别迁移。回放检查身份与所有联动引用，旧 reorder 只读回执。复用 sessionHistory.fuzz.test.ts |
+| [x] | C 层与语段 | layerHistory.ts、sessionEdit.ts、desktopCall.ts。按层、点、时间操作、拆合、人物分别迁移。回放检查身份与所有联动引用，旧 reorder 只读回执。复用 sessionHistory.fuzz.test.ts |
 | [ ] | D 媒体、稿件与交换 | sourceAlignmentOperations.ts、manuscriptCreationHistory.ts、exchangeCommands.ts、electron/main.ts。分录音、创建、换源、导入导出。校验文件等待后版本、备份取消与外部目标，clear 迁出后仍阻止不允许的对齐期编辑 |
 | [ ] | E 定义、字段、词条与备注 | 从 operationHandlers 逐组到领域函数，联改 historyInvalidation.ts、sessionEdit.ts。先单宿主后多引用，核删除前宿主及恢复顺序。备注保留现有局部中断直至可逆替代通过或取得逐项决定 |
 | [ ] | F 对话、投递与分析 | fieldDelivery.ts、modelRuns.ts、desktopCall.ts 对应处理器。区分原写、恢复投递、任务、候选、采纳和正式分析。先核独立写入不破坏旧编辑，再验正式修改完整回放 |
@@ -134,7 +134,7 @@ source_of_truth: desktop-history-coverage-spec
 - [x] 用户逐项批准 B-assets.reconnect 和 B-assets.reminder 经 desktop:call 转 preserve。修复同摘要缺失文件后回放该资料改名，核文件身份及字节。确认已阅后回放另一份资料改名，核首次确认时间、保留期限和代次不变。仍拒绝覆盖已阅时间的旧删除撤销。含 projectAssetLifecycle 共 16 文件 426 项、typecheck、ESLint、历史门禁通过。Electron 首轮未指定 FFmpeg 时音频预期为空但测得 0.1 秒，按 CI 方式指定 JIEYU_DESKTOP_TEST_FFMPEG_PATH 后定向 1d2 managed image、1d2 asset lifecycle、1d2 native permanent purge 中英文 6/6 通过。69 个场景、190 项待迁。
 - [x] 用户逐项批准 B-assets.purge 成功后仅移除依赖步骤，B-attachments.finishCleanup 和 B-media.finishCleanup 保留原历史。三者不可通过项目撤销恢复文件。沿用手动确认、自动到期、引用和历史持有检查，未放宽清理条件。门禁拒绝未批准的永久清除。临时项目模拟废纸篓，核文件、数据库、无关历史双向回放、重开和媒体回执。18 文件 447 项、typecheck、ESLint、历史门禁通过。B 待迁 0，全表 72 场景、187 项待迁，冻结写点仍需审计。
 
-## C 层与语段（2026-12-13，进行中）
+## C 层与语段（2026-12-13）
 
 - [x] 层查询 8 项。核默认语言、首选宿主、依赖替换预览、有内容时阻止改变载体、跨稿隔离、层序、软删除和人物泳道锁。20 文件 466 项（含 sessionHistory.fuzz）、typecheck、ESLint 与历史门禁通过。80 场景，179 项待迁。前一批 B 的 check:changed 300 项、架构、文档、工作流、smoke 8/8 通过。
 - [x] 层元数据、新建、替换宿主、解除旧宿主、放置、改名、调高、字体、移动 9 项转 undoable。显式指定测试层序，核独立步骤、同号重试、原稿撤销重做、其他稿历史、重开。20 文件 475 项、typecheck、ESLint 与历史门禁通过。89 场景，170 项待迁。
@@ -145,3 +145,10 @@ source_of_truth: desktop-history-coverage-spec
 - [x] 语段 7 项预览。帧边界原用写入回滚，query_only 下合法时间也返回不可移动。改为共享边界和子段裁剪校验，按 SQLite 同人物重叠与排序约束只读检查。8 个时间位置、两个方向对照真实移动后回滚。28 文件 619 项、typecheck、ESLint、历史门禁通过。108 场景，153 项待迁。
 - [x] 语段时间 10 项。核手动新建、自动填空、单边、共边、整段、批量无时间、保存并新建、清除和重新指定时间。旧 updateBoundary 无回执，核空操作号集合。先复现原位置重复提交多出 3 次 SQLite 变更及多余步骤，现校验通过后相同时间零写入零记步。29 文件 641 项、typecheck、ESLint、历史门禁通过。118 场景，143 项待迁。
 - [x] 拆分、合并按 ADR-0122 核新身份、旧到新映射和重开。单删、批删分别核整段和仅清关联正文，旧 reorder 查回执、新请求拒绝。语段备注批量新增、更新、删除核身份与正文载体。30 文件 665 项、typecheck、ESLint、历史门禁通过。Electron 7/7 覆盖波形边缘、拆分、合并及备注批量流程、点和自动分段。128 场景，137 项待迁。
+
+- 人物单独创建可撤销，检查项目引用和历史持有，重做沿用原身份。修改按字段校验版本，事务提交后再投递诊断。2026-12-13 用户批准新建并分配只撤销分配，保留名册人物。C 待迁归零，覆盖门禁共 134 场景。定向 Vitest 33 文件 690 项通过，补充事务回滚后 sessionHistory 13 项通过。Electron 人物与泳道复测 5/5，英文批量选择用例已等待侧栏折叠后再选第二张卡。
+
+## D 媒体、稿件与交换（2026-12-13，进行中）
+
+- 2026-12-13 用户逐项批准 media.showReminder 与 manuscripts.showReminder 保留历史。manuscripts.purge 在手动确认或自动到期条件满足且清除成功后仅移除依赖该稿的步骤，无法完整回放的共享步骤整步移除，保留无关历史。
+- 同日批准录音挂接、替换、解除分别记步并更新旧断言。撤销或重做仍需的文件继续保留，历史释放且无其他引用才可清理。以上待逐项实施和验证。

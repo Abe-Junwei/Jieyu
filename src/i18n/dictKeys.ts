@@ -450,6 +450,7 @@ export const DICT_KEYS = [
   'app.history.drop',
   'app.history.dropWarning',
   'app.history.dropped',
+  'app.history.kind.speaker',
   'app.history.kind.projectAsset',
   'app.history.kind.manuscriptCreate',
   'app.history.kind.metadata',

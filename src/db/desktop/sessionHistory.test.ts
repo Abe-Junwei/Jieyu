@@ -5,7 +5,14 @@ import { afterEach, expect, it } from 'vitest';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { prepareHistoryInterruption } from './historyInvalidation';
-import { manuscriptScope, type historyState } from './sessionHistory';
+import Database from 'better-sqlite3';
+import {
+  afterHistoryCommit,
+  withHistoryTransaction,
+  historyInTransaction,
+  manuscriptScope,
+  type historyState,
+} from './sessionHistory';
 
 type State = ReturnType<typeof historyState>;
 const roots: string[] = [];
@@ -342,4 +349,28 @@ it('interrupts the host history on segmentation but keeps a later edit on a no-o
   expect(edited.undo).toHaveLength(1);
   f.call('analysis.segmentWords', args);
   expect(f.state()).toEqual(edited);
+});
+
+it('runs diagnostic delivery only after commit, never on rollback', () => {
+  const db = new Database(':memory:');
+  const delivered: string[] = [];
+  try {
+    expect(() =>
+      withHistoryTransaction(db, () => {
+        afterHistoryCommit(() => delivered.push('aborted'));
+        throw new Error('abort');
+      }),
+    ).toThrow('abort');
+    withHistoryTransaction(db, () => {
+      afterHistoryCommit(() => {
+        expect(db.inTransaction).toBe(false);
+        expect(historyInTransaction()).toBe(false);
+        delivered.push('committed');
+      });
+      expect(delivered).toEqual([]);
+    });
+    expect(delivered).toEqual(['committed']);
+  } finally {
+    db.close();
+  }
 });

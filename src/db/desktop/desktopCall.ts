@@ -156,7 +156,8 @@ import { patchBibliography, redeliverBibliography } from './bibliographyFields';
 import { patchConversation, redeliverConversation } from './conversationFields';
 import { assignSpeaker, clearSpeaker } from './speakerAssign';
 import { clearLaneLocks, listManuscriptLaneLocks, replaceLaneLocks } from './layerLaneLocks';
-import { patchSpeaker, redeliverSpeaker } from './speakerFields';
+import { createDirectorySpeaker, editDirectorySpeaker } from './speakerHistory';
+import { redeliverSpeaker } from './speakerFields';
 import { createSpeaker, listSpeakers } from './speakers';
 import { createSource, patchSource, redeliverSource } from './sourceFields';
 import { previewPurge, purgeDefinition } from './customFieldPurge';
@@ -365,6 +366,7 @@ const EDIT_METHODS = {
   certainty: 'units.setCertainty',
   noteCreate: 'notes.create',
   notes: 'notes.editUnits',
+  speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
   autoSegment: 'units.autoSegment',
@@ -1766,7 +1768,7 @@ const operationHandlers = {
   },
   'speakers.patch': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.patch']['check']>) =>
-      patchSpeaker(ctx.db, input),
+      editDirectorySpeaker(ctx.db, ctx.sessionId, input),
   },
   'speakers.redeliver': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.redeliver']['check']>) =>
@@ -1774,7 +1776,7 @@ const operationHandlers = {
   },
   'speakers.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['speakers.create']['check']>) =>
-      createSpeaker(ctx.db, input),
+      createDirectorySpeaker(ctx.db, ctx.sessionId, input),
   },
   'speakers.createAndAssign': {
     run: (

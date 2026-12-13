@@ -32,6 +32,11 @@ const empty = (): HistoryState => ({
 let committed = empty();
 let candidate: HistoryState | undefined;
 let transactionDepth = 0;
+let afterCommit: Array<() => void> = [];
+export function afterHistoryCommit(action: () => void) {
+  if (historyInTransaction()) afterCommit.push(action);
+  else action();
+}
 let activityDatabase: SqliteDatabase | undefined;
 let recordContext: { groupId?: string; operationId?: string } = {};
 export const manuscriptScope = (id: string): HistoryScope => `manuscript/${id}`;
@@ -76,23 +81,27 @@ export function withHistoryTransaction<T>(
 ): T {
   if (transactionDepth > 0) return run();
   const external = db.inTransaction;
+  const actions = afterCommit;
+  let result: T;
   transactionDepth = 1;
   activityDatabase = db;
   recordContext = context;
   try {
-    const result = db.transaction(() => {
+    result = db.transaction(() => {
       const result = run();
       if (external && candidate) throw new Error('history requires the outermost transaction');
       return result;
     })();
     if (candidate) committed = candidate;
-    return result;
   } finally {
     candidate = undefined;
+    afterCommit = [];
     transactionDepth = 0;
     activityDatabase = undefined;
     recordContext = {};
   }
+  for (const action of actions) action();
+  return result;
 }
 
 export function historyBook(sessionId: string, scope: HistoryScope): HistoryBook {

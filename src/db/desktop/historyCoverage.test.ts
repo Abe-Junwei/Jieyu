@@ -1,3 +1,4 @@
+import { coverageScenarios as speakers } from './historyCoverage.speakers';
 import { coverageScenarios as notes } from './historyCoverage.notes';
 import { coverageScenarios as trees } from './historyCoverage.trees';
 import { coverageScenarios as times } from './historyCoverage.times';
@@ -384,6 +385,7 @@ const coverageScenarios = {
   ...controls,
   ...assets,
   ...links,
+  ...speakers,
   ...notes,
   ...trees,
   ...times,

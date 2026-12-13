@@ -1,3 +1,4 @@
+import { replaySpeaker, type SpeakerUndo } from './speakerHistory';
 import {
   replayTextLanguage,
   type TextLanguageUndo,
@@ -114,6 +115,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export type SessionEditResult = Unit | Unit[] | Point | Point[] | MetadataSnapshot[];
 
 export type SessionEdit =
+  | { kind: 'speaker'; undo: SpeakerUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
   | { kind: 'metadata'; undo: MetadataUndo }
@@ -220,6 +222,7 @@ function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
       return [];
     case 'manuscriptCreate':
       return [];
+    case 'speaker':
     case 'metadata':
     case 'language':
     case 'unitRecord':
@@ -307,6 +310,7 @@ function fileIdsOf(edit: SessionEdit): string[] {
       );
     case 'manuscriptCreate':
       return [];
+    case 'speaker':
     case 'metadata':
     case 'language':
     case 'unitRecord':
@@ -359,6 +363,7 @@ function fileIdsOf(edit: SessionEdit): string[] {
 
 function manuscriptOf(edit: SessionEdit): string {
   switch (edit.kind) {
+    case 'speaker':
     case 'projectAsset':
       return edit.undo.id;
     case 'manuscriptCreate':
@@ -563,6 +568,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
       return;
     case 'manuscriptCreate':
       return;
+    case 'speaker':
     case 'metadata':
     case 'language':
     case 'unitRecord':
@@ -625,6 +631,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
 }
 
 function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
+  if (edit.kind === 'speaker') return;
   const id = manuscriptOf(edit);
   rejectDisabledSourceEdit(db, id);
   if (!pendingSourceAlignment(db, id) || edit.kind === 'sourceAlignment') return;
@@ -636,6 +643,9 @@ function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
 export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
   assertAlignmentHistory(db, edit);
   switch (edit.kind) {
+    case 'speaker':
+      replaySpeaker(db, edit.undo, false);
+      return [];
     case 'projectAsset':
       replayAssetChange(db, edit.undo, false);
       return [];
@@ -731,6 +741,9 @@ export function applyRedo(
 ): { value: SessionEditResult; edit: SessionEdit } {
   assertAlignmentHistory(db, edit);
   switch (edit.kind) {
+    case 'speaker':
+      replaySpeaker(db, edit.undo, true);
+      return { value: [], edit };
     case 'projectAsset':
       replayAssetChange(db, edit.undo, true);
       return { value: [], edit };

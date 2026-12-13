@@ -43,6 +43,7 @@ export type EditReceiptKind =
   | 'certainty'
   | 'skip'
   | 'skipMany'
+  | 'speakerCreate'
   | 'createAndAssign'
   | 'assign'
   | 'clearSpeaker'

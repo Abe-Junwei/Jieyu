@@ -2023,6 +2023,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'historyJump',
   'historyUndo',
   'historyRedo',
+  'speakerCreate',
   'createAndAssign',
   'assign',
   'clearSpeaker',
@@ -4591,20 +4592,23 @@ export const desktopOperations = {
     knownKeys(input, ['operationId']);
     return { operationId: requiredString(input.operationId, 'operationId') };
   }),
-  'speakers.patch': spec<'keep', SpeakerPatch, SpeakerReading>('keep', speakerPatch),
+  'speakers.patch': spec<'undoable', SpeakerPatch, SpeakerReading>('undoable', speakerPatch),
   'speakers.redeliver': spec<'keep', { operationId: string }, SpeakerReading>('keep', (input) => {
     knownKeys(input, ['operationId']);
     return { operationId: requiredString(input.operationId, 'operationId') };
   }),
-  'speakers.create': spec<'keep', { name: string }, Speaker>('keep', (input) => {
-    knownKeys(input, ['name']);
-    return { name: requiredString(input.name, 'name') };
-  }),
+  'speakers.create': spec<'undoable', { name: string; operationId?: string }, Speaker>(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['name', 'operationId']);
+      return { name: requiredString(input.name, 'name'), ...editOperationId(input) };
+    },
+  ),
   'speakers.createAndAssign': spec<
-    'keep',
+    'undoable',
     { name: string; unitIds: string[]; operationId: string },
     { speaker: Speaker; units: Unit[] }
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['name', 'unitIds', 'operationId']);
     return {
       name: requiredString(input.name, 'name').trim(),
@@ -4612,17 +4616,17 @@ export const desktopOperations = {
       operationId: requiredString(input.operationId, 'operationId'),
     };
   }),
-  'speakers.list': spec<'keep', Record<string, never>, Speaker[]>('keep', (input) => {
+  'speakers.list': spec<'read', Record<string, never>, Speaker[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
   'speakers.assign': spec<
-    'keep',
+    'undoable',
     { speakerId: string; unitIds: string[]; operationId?: string },
     Unit[]
-  >('keep', speakerAssign),
-  'speakers.clear': spec<'keep', { unitIds: string[]; operationId?: string }, Unit[]>(
-    'keep',
+  >('undoable', speakerAssign),
+  'speakers.clear': spec<'undoable', { unitIds: string[]; operationId?: string }, Unit[]>(
+    'undoable',
     speakerClear,
   ),
   'layers.listLaneLocks': spec<

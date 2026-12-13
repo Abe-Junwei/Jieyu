@@ -204,6 +204,11 @@ export function checkHistoryCoverage({
     )
       fail(`incomplete history case ${key}`);
     if (
+      entry.method === 'speakers.createAndAssign' &&
+      (!entry.decisionId || !approved('policy', key, null, 'undoable', entry.decisionId))
+    )
+      fail(`unapproved speaker retention case ${key}`);
+    if (
       entry.method === 'assets.purge' &&
       (entry.expectedPolicy !== 'history' ||
         !entry.decisionId ||

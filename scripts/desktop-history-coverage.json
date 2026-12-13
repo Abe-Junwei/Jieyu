@@ -216,12 +216,12 @@
     "sources.create": "pending",
     "sources.patch": "pending",
     "sources.redeliver": "pending",
-    "speakers.assign": "pending",
-    "speakers.clear": "pending",
-    "speakers.create": "pending",
-    "speakers.createAndAssign": "pending",
-    "speakers.list": "pending",
-    "speakers.patch": "pending",
+    "speakers.assign": ["speakers.assign|pair|desktop:call"],
+    "speakers.clear": ["speakers.clear|one|desktop:call"],
+    "speakers.create": ["speakers.create|directory|desktop:call"],
+    "speakers.createAndAssign": ["speakers.createAndAssign|retain|desktop:call"],
+    "speakers.list": ["speakers.list|directory|desktop:call"],
+    "speakers.patch": ["speakers.patch|fields|desktop:call"],
     "speakers.redeliver": "pending",
     "units.assignTime": ["units.assignTime|untimed|desktop:call"],
     "units.autoSegment": ["units.autoSegment|gaps|desktop:call"],
@@ -276,6 +276,61 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "speakers.patch|fields|desktop:call": {
+      "method": "speakers.patch",
+      "branch": "fields",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.speakers.patch.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.speakers.ts"
+    },
+    "speakers.create|directory|desktop:call": {
+      "method": "speakers.create",
+      "branch": "directory",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.speakers.create.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.speakers.ts"
+    },
+    "speakers.createAndAssign|retain|desktop:call": {
+      "method": "speakers.createAndAssign",
+      "branch": "retain",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.speakers.createAndAssign.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.speakers.ts",
+      "decisionId": "C-speakers.createAndAssign"
+    },
+    "speakers.assign|pair|desktop:call": {
+      "method": "speakers.assign",
+      "branch": "pair",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.speakers.assign.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.speakers.ts"
+    },
+    "speakers.clear|one|desktop:call": {
+      "method": "speakers.clear",
+      "branch": "one",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.speakers.clear.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.speakers.ts"
+    },
+    "speakers.list|directory|desktop:call": {
+      "method": "speakers.list",
+      "branch": "directory",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.speakers.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.speakers.ts"
+    },
     "notes.editUnits|update|desktop:call": {
       "method": "notes.editUnits",
       "branch": "update",
@@ -1460,9 +1515,116 @@
     "src/db/desktop/desktopCall.ts#EDIT_METHODS.layers.clearLaneLocks|receipt:layers.clearLaneLocks": {
       "count": 1,
       "cases": ["layers.clearLaneLocks|partial|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#remember.project|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#remember|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#createDirectorySpeaker|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#createDirectorySpeaker.created|domain-call:createSpeaker": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.before|domain-call:getSpeaker": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#editDirectorySpeaker.after|domain-call:patchSpeaker": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#referenced|domain-call:editHistory": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#referenced|domain-call:historyHoldsIds": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker.current|domain-call:getSpeaker": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|domain-call:writeRequiredFieldValues": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|commit:run": {
+      "count": 2,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|sql:prepare:b6df3f2c6d1c": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker|sql:prepare:6f632dbc01a5": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker.result|domain-call:patchSpeaker": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker.book|domain-call:editHistory": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerHistory.ts#replaySpeaker.book|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.speakerCreate|receipt:speakers.create": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.patch.run|domain-call:editDirectorySpeaker": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.speakers.create.run|domain-call:createDirectorySpeaker": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replaySpeaker": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replaySpeaker": {
+      "count": 1,
+      "cases": ["speakers.create|directory|desktop:call", "speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#patchSpeaker|domain-call:afterHistoryCommit": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/sessionHistory.ts#withHistoryTransaction|commit:transaction": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/sessionHistory.ts#withHistoryTransaction.result|commit:run": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
     }
   },
   "decisions": [
+    {
+      "id": "C-speakers.createAndAssign",
+      "kind": "policy",
+      "key": "speakers.createAndAssign|retain|desktop:call",
+      "before": null,
+      "after": "undoable",
+      "approval": "用户批准组合操作只撤销分配、保留新建人物，单独新建仍可撤销",
+      "reason": "避免撤销分配时删除其他稿件引用的人物，重做使用原人物身份",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.speakers.ts#speakers.createAndAssign|retain|desktop:call"
+    },
     {
       "id": "C-layers.delete-purge",
       "kind": "policy",
@@ -1790,10 +1952,10 @@
     "sources.redeliver": "FP redeliverSource",
     "speakers.assign": "CU withEditReceipt manuscriptIdOf assignSpeaker rememberSessionEdit",
     "speakers.clear": "CU withEditReceipt manuscriptIdOf clearSpeaker rememberSessionEdit",
-    "speakers.create": "CU createSpeaker",
+    "speakers.create": "CU createDirectorySpeaker",
     "speakers.createAndAssign": "CU withEditReceipt manuscriptIdOf createSpeaker assignSpeaker rememberSessionEdit",
     "speakers.list": "CR listSpeakers",
-    "speakers.patch": "CU patchSpeaker",
+    "speakers.patch": "CU editDirectorySpeaker",
     "speakers.redeliver": "FP redeliverSpeaker",
     "units.assignTime": "CU withEditReceipt manuscriptIdOf assignUnitTime rememberSessionEdit",
     "units.autoSegment": "CU withEditReceipt createAutoSegments rememberSessionEdit",

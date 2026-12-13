@@ -1,3 +1,4 @@
+import { afterHistoryCommit } from './sessionHistory';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import type { DiagnosticReceipt } from './diagnosticDelivery';
@@ -48,7 +49,11 @@ export interface SpeakerPatch {
 export function patchSpeaker(db: SqliteDatabase, input: SpeakerPatch): SpeakerReading {
   const applied = db.transaction(() => applyPatch(db, input))();
   if (applied.receipt === null) return applied.reading;
-  return finishFieldDelivery(db, applied.reading, applied.receipt, applied.reading.delivery);
+  const { reading, receipt } = applied;
+  afterHistoryCommit(() => {
+    reading.delivery = finishFieldDelivery(db, reading, receipt, reading.delivery).delivery;
+  });
+  return reading;
 }
 
 export function redeliverSpeaker(db: SqliteDatabase, operationId: string): SpeakerReading {

@@ -463,6 +463,7 @@ export const zhCNDictionary = {
   'app.history.drop': '放弃这一步',
   'app.history.dropWarning': '放弃后无法再使用这一步，当前内容保持不变。',
   'app.history.dropped': '已放弃失效步骤，当前内容未改动。',
+  'app.history.kind.speaker': '编辑人物名册',
   'app.history.kind.projectAsset': '编辑项目资料',
   'app.history.kind.manuscriptCreate': '创建文稿',
   'app.history.kind.metadata': '修改基本信息',
