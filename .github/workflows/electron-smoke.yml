@@ -37,7 +37,7 @@ jobs:
           exec > >(tee report.log) 2>&1
           echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
           git ls-files -s scripts/probe-1d6a2a\*
-          node -p "require(x27better-sqlite3/package.jsonx27).version"
+          node -p "require('better-sqlite3/package.json').version"
           node scripts/probe-1d6a2a-language.mjs
           if ! command -v ffmpeg >/dev/null; then
             npm install --prefix "$RUNNER_TEMP/media" --no-save --ignore-scripts --no-audit @ffmpeg-installer/ffmpeg@1.1.0
