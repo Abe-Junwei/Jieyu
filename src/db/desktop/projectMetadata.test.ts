@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { openProject } from './openProject';
+import { openProject, readExistingProjectIdentity } from './openProject';
 import { createConfiguredProject } from './projectCreation';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
@@ -137,6 +137,36 @@ function fixture() {
     },
   };
 }
+
+it.each([
+  ['project', 'project_title_nonempty_update', '{"und":"Original","zh":"Other"}'],
+  ['manuscripts', 'fieldwork_manuscript_title_update', '{"und":"First","und":"Other"}'],
+])('rejects ambiguous %s titles on reopen even with intact triggers', (table, trigger, title) => {
+  const f = fixture();
+  f.make('Original');
+  const { sql } = f.db.prepare('SELECT sql FROM sqlite_master WHERE name=?').get(trigger) as {
+    sql: string;
+  };
+  f.db.exec(`DROP TRIGGER ${trigger}`);
+  f.db.prepare(`UPDATE ${table} SET title_json=?`).run(title);
+  f.db.exec(sql);
+  resetDesktopSessions();
+  expect(() => readExistingProjectIdentity(f.folder)).toThrow(/title/);
+});
+
+it('rejects non-original title patches before changing project or manuscript metadata', () => {
+  const f = fixture();
+  const id = f.make('Original').manuscript.id;
+  for (const current of [f.read('project', 'project'), f.read('manuscript', id)]) {
+    const method =
+      current.kind === 'project' ? 'project.metadata.update' : 'manuscripts.metadata.update';
+    const input = f.input(current, 'Original', 'invalid-title');
+    for (const title of [{ und: 'Other' }, 'A\0B', '　']) {
+      expect(() => f.call(method, { ...input, patch: { ...input.patch, title } })).toThrow(/title/);
+    }
+    expect(f.read(current.kind, current.id)).toEqual(current);
+  }
+});
 
 it('edits project metadata with receipt replay, conflict protection, stable undo/redo and monotonic revisions', () => {
   const f = fixture();

@@ -25,7 +25,7 @@ depends_on:
 
 - [x] 按 ADR-0184 重审资料专属采集表、历史与包过滤；旧双宿主探针不作为新 DDL 验收。
 
-- [ ] 审阅 design 与附件 §3.1／§5.7／§5.8／§11，冻结单项字段／错误／生命周期合同，确认真实落点及负例。
+- [x] 审阅 design 与附件 §3.1／§5.7／§5.8／§11，冻结单项字段／错误／生命周期合同，确认真实落点及负例。
 - [x] a1 技术决定按条件接受为 ADR-0178；生产 DDL／freeze record 在实施时核定，不为 a2 建表。
 - [x] 复核三平台 P04 同提交归档，各 77 项通过，见附件 §13.1。
 - [x] 与 f1 联合审阅字段和精稿，项目页及四组单项面板均已确认采用和实施。
@@ -34,7 +34,7 @@ depends_on:
 
 - [x] 以 97e64bbf4 为基线，库格式 48 → 49、JYT／JYM 2 → 3。摘要见 formatFreeze.record.json，formatFreeze.test.ts 校验 DDL、合成项目打开与拒绝旧版后字节不变。
 
-- [ ] 契约／client／controller／创建导入统一适配单文本及 lifecycle；语言／层名合同保持。证据：真实入口坏请求与原文读回。
+- [x] 契约／client／controller／创建导入统一适配单文本及 lifecycle；语言／层名合同保持。证据：真实入口坏请求与原文读回。
 - [x] 新列／单表／触发器及 C/I 校验落地；测试直接辅助变化→旧保存冲突、修订上限及回滚，三个宿主边界准确。
 - [x] metadata／资产单项纯写和读快照支持新字段；语言／custom 保持一个事务，无变化只留一次回执、不造空行。
 - [x] 现有两类历史载荷／fingerprint／replay／retarget 同片适配；真实保存→undo→redo，后改／回收恢复冲突及首次行创建撤销均验证。
@@ -45,6 +45,8 @@ depends_on:
 - [ ] 文档治理、范围 workflow、`git diff --check`；CI 记录真实 head 和结果，提交附业务／重开证据。
 
 ### 2026-12-13 工作区验证
+
+- projectMetadata.test.ts 通过项目和文稿真实会话拒绝对象、含 NUL 和全空白的标题补丁，读回快照不变。另在合成库制造多键和重复 und 两种异常，恢复原触发器后经 readExistingProjectIdentity 重开，确认独立完整性检查拒绝两者。层名仍支持多语言。
 
 - projectMetadata.test.ts 和 projectAssetOperations.test.ts 覆盖说明原文与清空、保存回执重试、回收恢复时拒绝旧草稿、采集行首次创建和撤销、修订溢出回滚及重开。只读创建时间与来源不参与编辑指纹，伪造字段拒绝。
 - projectAssetOperations.test.ts 用共享物理文件的两份资料核对 JYM 全量保留回收资料和采集记录，JYT 单稿排除未选资料及其地点；上限修订导入不溢出。projectExchange.test.ts 分别拒绝 2 版包头和 48 版载荷。
