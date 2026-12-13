@@ -261,9 +261,14 @@ export function moveHistoryFrame(
     if (
       activityDatabase &&
       scope.startsWith('manuscript/') &&
-      ['attachMedia', 'detachMedia', 'sourceAlignmentComplete', 'mediaLifecycle'].includes(
-        frame.edit.kind,
-      )
+      [
+        'attachMedia',
+        'detachMedia',
+        'sourceAlignmentComplete',
+        'mediaLifecycle',
+        'manuscriptLifecycle',
+        'manuscriptCreate',
+      ].includes(frame.edit.kind)
     ) {
       const id = scope.slice(11);
       const row = activityDatabase
@@ -276,7 +281,7 @@ export function moveHistoryFrame(
             prior.undo.lifecycleGeneration = row.lifecycle_generation;
             break;
           }
-          if (prior.kind === 'mediaLifecycle') {
+          if (prior.kind === 'mediaLifecycle' || prior.kind === 'manuscriptLifecycle') {
             const expected = from === 'undo' ? prior.undo.after : prior.undo.before;
             const linked = expected.linked.find((item) => item.id === id);
             if (linked) linked.lifecycle_generation = row.lifecycle_generation;

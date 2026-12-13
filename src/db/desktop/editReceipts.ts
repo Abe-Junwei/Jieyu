@@ -38,6 +38,7 @@ export type EditReceiptKind =
   | 'recordings.createPair'
   | 'textLanguage'
   | 'unitRecord'
+  | 'manuscriptRestore'
   | 'manuscriptDelete'
   | 'projectMetadata'
   | 'manuscriptMetadata'

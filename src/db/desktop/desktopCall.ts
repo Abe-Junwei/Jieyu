@@ -1,4 +1,4 @@
-import { changeMediaLifecycle } from './mediaLifecycleHistory';
+import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
 import { rememberAssetChange } from './projectAssetHistory';
 import { recordingState } from './recordingHistory';
@@ -360,6 +360,7 @@ const EDIT_METHODS = {
   'assets.link': 'assets.link',
   'assets.import': 'attachments.publish',
   'assets.unlink': 'attachments.removeLink',
+  manuscriptRestore: 'manuscripts.restore',
   manuscriptDelete: 'manuscripts.delete',
   viewText: 'units.updateText',
   assign: 'speakers.assign',
@@ -2488,15 +2489,8 @@ const operationHandlers = {
   },
   'manuscripts.delete': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.delete']['check']>) =>
-      withEditReceipt(
-        ctx.db,
-        {
-          operationId: input.operationId,
-          kind: 'manuscriptDelete',
-          payload: input,
-          manuscriptId: (value) => value.id,
-        },
-        () => deleteManuscript(ctx.db, input.id, input.expectedGeneration),
+      changeManuscriptLifecycle(ctx, 'manuscriptDelete', input, () =>
+        deleteManuscript(ctx.db, input.id, input.expectedGeneration),
       ),
   },
   'manuscripts.previewDelete': {
@@ -2507,7 +2501,9 @@ const operationHandlers = {
   },
   'manuscripts.restore': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.restore']['check']>) =>
-      restoreManuscript(ctx.db, input.id),
+      changeManuscriptLifecycle(ctx, 'manuscriptRestore', input, () =>
+        restoreManuscript(ctx.db, input.id),
+      ),
   },
   'manuscripts.showReminder': {
     run: (
@@ -3015,9 +3011,13 @@ export async function callDesktopSessionWithVerifiedFiles(
     frame: import('./sessionHistory').HistoryFrame | undefined,
     undo: boolean,
   ) => {
-    if (frame?.edit.kind === 'mediaLifecycle') {
+    if (frame?.edit.kind === 'mediaLifecycle' || frame?.edit.kind === 'manuscriptLifecycle') {
       const target = undo ? frame.edit.undo.before : frame.edit.undo.after;
-      if (target.media.deleted_at === null) registrations.push(target.media);
+      if (
+        target.media?.deleted_at === null &&
+        frame.edit.undo.before.media?.deleted_at !== frame.edit.undo.after.media?.deleted_at
+      )
+        registrations.push(target.media);
     }
     if (!undo && frame?.edit.kind === 'projectAsset' && frame.edit.undo.registration)
       registrations.push(frame.edit.undo.registration.media);

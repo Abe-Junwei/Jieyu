@@ -66,6 +66,7 @@ function historyTimes(edit: SessionEdit): (number | null)[] {
     case 'pointMove':
       return [edit.undo.before.timeMs, edit.undo.after.timeMs];
     case 'recording':
+    case 'manuscriptLifecycle':
     case 'mediaLifecycle':
     case 'speaker':
     case 'projectAsset':

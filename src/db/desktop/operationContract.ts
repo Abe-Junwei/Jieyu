@@ -1989,6 +1989,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'recordings.detach',
   'unitRecord',
   'textLanguage',
+  'manuscriptRestore',
   'manuscriptDelete',
   'autoSegment',
   'createUntimed',
@@ -3586,19 +3587,19 @@ export const desktopOperations = {
       };
     },
   ),
-  'manuscripts.list': spec<'keep', Record<string, never>, Manuscript[]>(
-    'keep',
+  'manuscripts.list': spec<'read', Record<string, never>, Manuscript[]>(
+    'read',
     () => ({}) as Record<string, never>,
   ),
-  'manuscripts.listDeleted': spec<'keep', Record<string, never>, Manuscript[]>('keep', (input) => {
+  'manuscripts.listDeleted': spec<'read', Record<string, never>, Manuscript[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
   'manuscripts.delete': spec<
-    'clear',
+    'undoable',
     { id: string; expectedGeneration?: number; operationId?: string },
     Manuscript
-  >('clear', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['id', 'expectedGeneration', 'operationId']);
     if (
       input.expectedGeneration !== undefined &&
@@ -3613,17 +3614,20 @@ export const desktopOperations = {
         : { expectedGeneration: Number(input.expectedGeneration) }),
     };
   }),
-  'manuscripts.previewDelete': spec<'keep', { id: string }, ManuscriptDeletePreview>(
-    'keep',
+  'manuscripts.previewDelete': spec<'read', { id: string }, ManuscriptDeletePreview>(
+    'read',
     (input) => {
       knownKeys(input, ['id']);
       return { id: requiredString(input.id, 'id') };
     },
   ),
-  'manuscripts.restore': spec<'clear', { id: string }, Manuscript>('clear', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'manuscripts.restore': spec<'undoable', { id: string; operationId?: string }, Manuscript>(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['id', 'operationId']);
+      return { ...editOperationId(input), id: requiredString(input.id, 'id') };
+    },
+  ),
   'manuscripts.showReminder': spec<'preserve', { id: string }, DeletionReminder>(
     'preserve',
     (input) => {

@@ -118,6 +118,7 @@ export type SessionEditResult = Unit | Unit[] | Point | Point[] | MetadataSnapsh
 
 export type SessionEdit =
   | { kind: 'recording'; undo: RecordingUndo }
+  | { kind: 'manuscriptLifecycle'; undo: MediaLifecycleUndo }
   | { kind: 'mediaLifecycle'; undo: MediaLifecycleUndo }
   | { kind: 'speaker'; undo: SpeakerUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
@@ -178,7 +179,11 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
     for (const book of books.values())
       for (const frame of [...book.undo, ...book.redo]) {
         if (file.kind === 'media') {
-          if (frame.edit.kind === 'mediaLifecycle' && frame.edit.undo.id === file.id) return true;
+          if (
+            (frame.edit.kind === 'mediaLifecycle' || frame.edit.kind === 'manuscriptLifecycle') &&
+            frame.edit.undo.before.media?.id === file.id
+          )
+            return true;
           if (frame.edit.kind === 'detachMedia' && frame.edit.undo.mediaId === file.id) return true;
           if (
             frame.edit.kind === 'attachMedia' &&
@@ -229,6 +234,7 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return [edit.undo.before, edit.undo.after].flatMap(
         (state) => state?.clips.map((clip) => clip.file_id) ?? [],
       );
+    case 'manuscriptLifecycle':
     case 'mediaLifecycle':
       return [];
     case 'speaker':
@@ -286,6 +292,7 @@ function manuscriptOf(edit: SessionEdit): string {
   switch (edit.kind) {
     case 'recording':
       return edit.undo.manuscriptId;
+    case 'manuscriptLifecycle':
     case 'mediaLifecycle':
       return edit.undo.before.linked[0]?.id ?? edit.undo.id;
     case 'speaker':
@@ -495,6 +502,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
       return;
     case 'recording':
       return;
+    case 'manuscriptLifecycle':
     case 'mediaLifecycle':
       return;
     case 'speaker':
@@ -575,8 +583,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
     case 'recording':
       replayRecording(db, edit.undo, false);
       return [];
+    case 'manuscriptLifecycle':
     case 'mediaLifecycle':
-      replayMediaLifecycle(db, edit.undo, false);
+      replayMediaLifecycle(db, edit.undo, false, edit.kind === 'manuscriptLifecycle');
       return [];
     case 'speaker':
       replaySpeaker(db, edit.undo, false);
@@ -679,8 +688,9 @@ export function applyRedo(
     case 'recording':
       replayRecording(db, edit.undo, true);
       return { value: [], edit };
+    case 'manuscriptLifecycle':
     case 'mediaLifecycle':
-      replayMediaLifecycle(db, edit.undo, true);
+      replayMediaLifecycle(db, edit.undo, true, edit.kind === 'manuscriptLifecycle');
       return { value: [], edit };
     case 'speaker':
       replaySpeaker(db, edit.undo, true);

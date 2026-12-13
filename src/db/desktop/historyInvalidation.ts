@@ -133,8 +133,6 @@ export function prepareHistoryInterruption(
         return noteScopes(before);
       };
     }
-    case 'manuscripts.delete':
-    case 'manuscripts.restore':
     case 'manuscripts.purge':
       return onChange(
         () =>

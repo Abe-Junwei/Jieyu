@@ -1,3 +1,4 @@
+import { coverageScenarios as manuscripts } from './historyCoverage.manuscripts';
 import { coverageScenarios as creations } from './historyCoverage.creations';
 import { coverageScenarios as media } from './historyCoverage.media';
 import { coverageScenarios as recordings } from './historyCoverage.recordings';
@@ -390,6 +391,7 @@ const coverageScenarios = {
   ...links,
   ...speakers,
   ...recordings,
+  ...manuscripts,
   ...creations,
   ...media,
   ...notes,

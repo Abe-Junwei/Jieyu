@@ -72,6 +72,7 @@ type EditMethod =
   | 'media.restoreRegistered'
   | 'media.reregister'
   | 'recordings.createPair'
+  | 'manuscripts.restore'
   | 'manuscripts.delete'
   | 'notes.create'
   | 'notes.editUnits'
@@ -148,6 +149,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'media.restoreRegistered': 'media.restoreRegistered',
   'media.reregister': 'media.reregister',
   'recordings.createPair': 'recordings.createPair',
+  'manuscripts.restore': 'manuscriptRestore',
   'manuscripts.delete': 'manuscriptDelete',
   'notes.create': 'noteCreate',
   'notes.editUnits': 'notes',
@@ -1124,7 +1126,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     listDeletedManuscripts: (sessionId: string) => once(sessionId, 'manuscripts.listDeleted', {}),
     listDeletedMedia: (sessionId: string) => once(sessionId, 'media.listDeleted', {}),
     restoreManuscript: (sessionId: string, id: string) =>
-      once(sessionId, 'manuscripts.restore', { id }),
+      receipted(sessionId, 'manuscripts.restore', { id }),
     listMedia: (sessionId: string) => once(sessionId, 'media.list', {}),
     reregisterMedia: (sessionId: string, input: { relpath: string; duration: number }) =>
       receipted(sessionId, 'media.reregister', { ...input }),

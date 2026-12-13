@@ -14,17 +14,21 @@ type Cycle = {
   retain_until: string | null;
   reminder_shown_at: string | null;
 };
-type Linked = Cycle & { asset_id: string; lifecycle_generation: number };
-type State = { media: Cycle & { sha256: string; relpath: string }; linked: Linked[] };
+type Linked = Cycle & { asset_id: string | null; lifecycle_generation: number };
+type State = { media: (Cycle & { sha256: string; relpath: string }) | null; linked: Linked[] };
 export type MediaLifecycleUndo = { id: string; before: State; after: State };
 
-function state(db: Db, id: string): State {
+function mediaCycle(db: Db, id: string) {
   const media = db
     .prepare(
       'SELECT id,sha256,relpath,deleted_at,retain_until,reminder_shown_at FROM media WHERE id=?',
     )
     .get(id) as State['media'] | undefined;
   if (!media) throw new Error('media is missing');
+  return media;
+}
+function state(db: Db, id: string): State {
+  const media = mediaCycle(db, id);
   const linked = db
     .prepare(
       `SELECT id,asset_id,lifecycle_generation,deleted_at,retain_until,reminder_shown_at FROM manuscripts
@@ -60,30 +64,93 @@ export function changeMediaLifecycle<T>(
   );
 }
 
+function manuscriptState(db: Db, id: string): State {
+  rejectPendingSourceEdit(db, id);
+  const row = db
+    .prepare(
+      `SELECT id,asset_id,lifecycle_generation,deleted_at,retain_until,reminder_shown_at,
+    (SELECT media_id FROM project_assets WHERE id=manuscripts.asset_id) AS mediaId FROM manuscripts WHERE id=?`,
+    )
+    .get(id) as (Linked & { mediaId: string | null }) | undefined;
+  if (!row) throw new Error('manuscript is missing');
+  return { media: row.mediaId === null ? null : mediaCycle(db, row.mediaId), linked: [row] };
+}
+export function changeManuscriptLifecycle<T>(
+  ctx: { db: Db; sessionId: string },
+  kind: 'manuscriptDelete' | 'manuscriptRestore',
+  input: { id: string; operationId?: string },
+  write: () => T,
+) {
+  const { db, sessionId } = ctx,
+    { id } = input;
+  return withEditReceipt(
+    db,
+    { kind, operationId: input.operationId, payload: { ...input }, manuscriptId: () => id },
+    () => {
+      const before = manuscriptState(db, id);
+      if (kind === 'manuscriptRestore' && before.media) blockMediaRestore(db, before.media.id);
+      const result = write();
+      const after = manuscriptState(db, id);
+      const scopes = [manuscriptScope(id)];
+      if (before.media?.deleted_at !== after.media?.deleted_at) {
+        const project = getProjectIdentity(db);
+        if (!project) throw new Error('project is missing');
+        scopes.push(`project/${project.id}`);
+      }
+      rememberHistoryFrame(
+        sessionId,
+        { kind: 'manuscriptLifecycle', undo: { id, before, after } },
+        scopes,
+      );
+      return result;
+    },
+  );
+}
+
 function comparable({ media, linked }: State) {
   // A reminder can be shown while a deletion is still undoable.
   return JSON.stringify([media, linked], (key, value: unknown) =>
     key === 'reminder_shown_at' ? undefined : value,
   );
 }
-export function replayMediaLifecycle(db: Db, undo: MediaLifecycleUndo, forward: boolean) {
-  const live = state(db, undo.id),
+export function replayMediaLifecycle(
+  db: Db,
+  undo: MediaLifecycleUndo,
+  forward: boolean,
+  manuscript = false,
+) {
+  const read = manuscript ? manuscriptState : state;
+  const live = read(db, undo.id),
     expected = forward ? undo.before : undo.after,
     target = forward ? undo.after : undo.before;
   if (comparable(live) !== comparable(expected)) throw new Error('media lifecycle is stale');
-  blockMediaRestore(db, undo.id);
-  if (target.media.deleted_at === null) {
-    const folder = projectFolder(db);
-    if (folder === undefined) throw new Error('media folder missing');
-    assertAssetFileDigest(managedAssetPath(folder, target.media.relpath), target.media.sha256);
+  if (target.media && live.media?.deleted_at !== target.media.deleted_at) {
+    blockMediaRestore(db, target.media.id);
+    // Undoing one restoration must not hide a file now used by another active manuscript.
+    if (
+      manuscript &&
+      target.media.deleted_at !== null &&
+      db
+        .prepare(
+          `SELECT 1 FROM manuscripts m
+      JOIN project_assets a ON m.asset_id=a.id WHERE a.media_id=? AND m.id<>? AND m.deleted_at IS NULL LIMIT 1`,
+        )
+        .get(target.media.id, undo.id) !== undefined
+    )
+      throw new Error('media lifecycle is stale');
+    if (target.media.deleted_at === null) {
+      const folder = projectFolder(db);
+      if (folder === undefined) throw new Error('media folder missing');
+      assertAssetFileDigest(managedAssetPath(folder, target.media.relpath), target.media.sha256);
+    }
+    const media = target.media;
+    db.prepare('UPDATE media SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?').run(
+      media.deleted_at,
+      media.retain_until,
+      media.reminder_shown_at,
+      media.id,
+    );
   }
-  const media = target.media;
-  db.prepare('UPDATE media SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?').run(
-    media.deleted_at,
-    media.retain_until,
-    media.reminder_shown_at,
-    media.id,
-  );
   for (const [i, row] of target.linked.entries()) {
     const from = live.linked[i]!;
     if (row.deleted_at === from.deleted_at && row.retain_until === from.retain_until) continue;
@@ -105,7 +172,7 @@ export function replayMediaLifecycle(db: Db, undo: MediaLifecycleUndo, forward: 
       row.id,
     );
   }
-  const saved = state(db, undo.id);
+  const saved = read(db, undo.id);
   undo.before = forward ? live : saved;
   undo.after = forward ? saved : live;
 }
