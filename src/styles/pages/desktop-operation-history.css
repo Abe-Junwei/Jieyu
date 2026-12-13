@@ -40,8 +40,8 @@
   line-height: var(--type-main-h-line);
 }
 .desktop-history .desktop-history-body {
-  padding: 16px 23px 23px;
-  gap: 16px;
+  padding: 12px 23px 23px;
+  gap: 12px;
 }
 .desktop-history-body {
   display: flex;
@@ -58,7 +58,11 @@
   gap: 10px;
 }
 .desktop-history-scope {
-  gap: 16px;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  font-weight: 500;
 }
 .desktop-history-scope select {
   min-height: 32px;
@@ -73,6 +77,7 @@
   color: var(--text-primary);
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
+  font-weight: 400;
   min-width: 0;
   flex: 1;
 }
