@@ -425,6 +425,11 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
         const shared = join(root, 'shared.jym');
         const openedExchange = join(root, 'opened-exchange');
         if (codec === 'prores') {
+          await desktopCall(page, session, 'speakers.createAndAssign', {
+            name: 'Private source name',
+            unitIds: [segment.id],
+            operationId: crypto.randomUUID(),
+          });
           const exportButton = page.getByRole('button', {
             name: 'Export manuscript',
             exact: true,
@@ -555,6 +560,10 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
           await expect.poll(readTime).toBeCloseTo(1.97, 2);
           await expect(video()).toHaveJSProperty('videoWidth', raw ? rawFacts.width : 160);
           expect(existsSync(join(openedExchange, 'media', original))).toBe(false);
+          const sharedCard = page
+            .locator(`.timeline-annotation[data-unit-id="${segment.id}"]`)
+            .first();
+          await expect(sharedCard.getByTestId('speaker-name')).toHaveText('S1');
         }
       }
     } finally {

@@ -188,3 +188,7 @@ const REVISION_KEYS = [
   'address',
   'notes',
 ] as const satisfies readonly (keyof SpeakerFieldRevisions)[];
+
+export const INITIAL_SPEAKER_REVISIONS_JSON = JSON.stringify(
+  Object.fromEntries(REVISION_KEYS.map((key) => [key, 0])),
+);
