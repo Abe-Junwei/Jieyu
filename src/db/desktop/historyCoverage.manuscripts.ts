@@ -1,3 +1,6 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { assetBytesHash } from './projectAssetFiles';
 import { change } from './historyCoverage.layers';
 import { expect, it } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
@@ -10,7 +13,83 @@ function removed() {
   f.call('manuscripts.delete', { id });
   return { f, id };
 }
+function replacement(f: ReturnType<typeof fixture>) {
+  const bytes = Buffer.from('alternate');
+  writeFileSync(join(f.folder, 'alternate.wav'), bytes);
+  const media = f.call<{ id: string }>('media.create', {
+    relpath: 'alternate.wav',
+    sha256: assetBytesHash(bytes),
+    duration: 2,
+  });
+  const { id: assetId } = f.db
+    .prepare('SELECT id FROM project_assets WHERE media_id=?')
+    .get(media.id) as { id: string };
+  return { media, params: { id: f.a.scope.slice(11), assetId, intent: 'sameRecordingVersion' } };
+}
+function currentMedia(f: ReturnType<typeof fixture>, id: string) {
+  return f
+    .call<Array<{ id: string; mediaId: string | null }>>('manuscripts.list')
+    .find((m) => m.id === id)!.mediaId;
+}
 export const coverageScenarios = {
+  'manuscripts.retime|timed|desktop:call': (verify) => {
+    const f = fixture(),
+      manuscriptId = f.a.scope.slice(11);
+    const c = change(
+      f,
+      { manuscriptId, offsetMs: 100, scale: 1 },
+      () => f.call<{ endMs: number }>('units.get', { id: f.a.unit.id }).endMs,
+      1100,
+      'retime',
+    );
+    expect(verify(c.effect)).toEqual({ count: 1 });
+    c.replay(() => f.call('manuscripts.retime', c.effect.input));
+  },
+  'manuscripts.attachMedia|replacement|desktop:call': (verify) => {
+    const f = fixture(),
+      { params, media } = replacement(f);
+    const { baseline } = f.call<{ baseline: string }>('manuscripts.attachMediaPreview', params);
+    const c = change(
+      f,
+      { ...params, baseline, confirmed: true },
+      () => currentMedia(f, params.id),
+      media.id,
+      'attachMedia',
+    );
+    expect(verify(c.effect)).toMatchObject({ mediaId: media.id });
+    c.replay(() => f.call('manuscripts.attachMedia', c.effect.input));
+  },
+  'manuscripts.detachMedia|timed|desktop:call': (verify) => {
+    const f = fixture(),
+      id = f.a.scope.slice(11);
+    const { baseline } = f.call<{ baseline: string }>('manuscripts.detachMediaPreview', { id });
+    const c = change(f, { id, baseline }, () => currentMedia(f, id), null, 'detachMedia');
+    expect(verify(c.effect)).toMatchObject({ mediaId: null });
+    c.replay(() => f.call('manuscripts.detachMedia', c.effect.input));
+  },
+
+  'manuscripts.attachMediaPreview|replacement|desktop:call': (verify) => {
+    const f = fixture(),
+      { params, media } = replacement(f);
+    expect(verify(readEffect(f, params))).toMatchObject({
+      ...params,
+      mediaId: media.id,
+      baseline: expect.any(String),
+    });
+    expect(f.call('manuscripts.list')).toHaveLength(3);
+  },
+  'manuscripts.detachMediaPreview|timed|desktop:call': (verify) => {
+    const f = fixture(),
+      id = f.a.scope.slice(11);
+    expect(verify(readEffect(f, { id }))).toMatchObject({
+      id,
+      timedUnitCount: 1,
+      pointCount: 0,
+      baseline: expect.any(String),
+    });
+    expect(f.call('manuscripts.list')).toHaveLength(3);
+  },
+
   'manuscripts.delete|retained|desktop:call': (verify) => {
     const f = fixture(),
       id = f.a.scope.slice(11);
@@ -115,4 +194,31 @@ it('does not hide shared media when a second manuscript has been restored', () =
   expect(f.call('media.list')).toEqual([]);
   f.call('history.undo', f.request(f.projectScope, 'undo', 'undo-media-delete'));
   expect(f.call('manuscripts.list')).toHaveLength(3);
+});
+
+it('keeps retime generations across consecutive edits and refuses changed timings', () => {
+  const f = fixture(),
+    manuscriptId = f.a.scope.slice(11);
+  const retime = (offsetMs: number) =>
+    f.call('manuscripts.retime', { manuscriptId, offsetMs, scale: 1 });
+  const end = () => f.call<{ endMs: number }>('units.get', { id: f.a.unit.id }).endMs;
+  const initial = f.histories();
+  expect(retime(0)).toEqual({ count: 0 });
+  expect(f.histories()).toEqual(initial);
+  retime(100);
+  retime(200);
+  for (const [direction, expected] of [
+    ['undo', 1100],
+    ['undo', 1000],
+    ['redo', 1100],
+    ['redo', 1300],
+  ] as const) {
+    f.call('history.' + direction, f.request(f.a.scope, direction, direction + expected));
+    expect(end()).toBe(expected);
+  }
+  const before = f.histories();
+  f.db.prepare('UPDATE units SET end_ms=1400 WHERE id=?').run(f.a.unit.id);
+  expect(() => f.call('history.undo', f.request(f.a.scope, 'undo', 'changed'))).toThrow();
+  expect(end()).toBe(1400);
+  expect(f.histories()).toEqual(before);
 });

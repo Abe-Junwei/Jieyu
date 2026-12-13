@@ -2000,6 +2000,7 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'reorder',
   'assignTime',
   'clearAlignment',
+  'retime',
   'detachMedia',
   'attachMedia',
   'sourceAlignmentBegin',
@@ -3636,22 +3637,23 @@ export const desktopOperations = {
     },
   ),
   'manuscripts.retime': spec<
-    'keep',
-    { manuscriptId: string; offsetMs: number; scale: number },
+    'undoable',
+    { manuscriptId: string; offsetMs: number; scale: number; operationId?: string },
     { count: number }
-  >('keep', (input) => {
-    knownKeys(input, ['manuscriptId', 'offsetMs', 'scale']);
+  >('undoable', (input) => {
+    knownKeys(input, ['manuscriptId', 'offsetMs', 'scale', 'operationId']);
     return {
+      ...editOperationId(input),
       manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
       offsetMs: requiredNumber(input.offsetMs, 'offsetMs'),
       scale: requiredNumber(input.scale, 'scale'),
     };
   }),
   'manuscripts.attachMediaPreview': spec<
-    'keep',
+    'read',
     { id: string; assetId: string; intent?: 'sameRecordingVersion' },
     ReturnType<typeof previewAttachMedia>
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['id', 'assetId', 'intent']);
     return {
       id: requiredString(input.id, 'id'),
@@ -3660,7 +3662,7 @@ export const desktopOperations = {
     };
   }),
   'manuscripts.attachMedia': spec<
-    'keep',
+    'undoable',
     {
       id: string;
       assetId: string;
@@ -3670,7 +3672,7 @@ export const desktopOperations = {
       confirmed?: boolean;
     },
     Manuscript
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['id', 'assetId', 'baseline', 'operationId', 'intent', 'confirmed']);
     const intent = input.intent === undefined ? undefined : mediaAttachIntent(input.intent);
     const confirmed =
@@ -3686,18 +3688,18 @@ export const desktopOperations = {
       ...editOperationId(input),
     };
   }),
-  'manuscripts.detachMediaPreview': spec<'keep', { id: string }, DetachMediaPreview>(
-    'keep',
+  'manuscripts.detachMediaPreview': spec<'read', { id: string }, DetachMediaPreview>(
+    'read',
     (input) => {
       knownKeys(input, ['id']);
       return { id: requiredString(input.id, 'id') };
     },
   ),
   'manuscripts.detachMedia': spec<
-    'keep',
+    'undoable',
     { id: string; baseline?: string; operationId?: string },
     Manuscript
-  >('keep', manuscriptDetach),
+  >('undoable', manuscriptDetach),
   'manuscripts.readSourceAlignment': spec<
     'keep',
     { manuscriptId: string },

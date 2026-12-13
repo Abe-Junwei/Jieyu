@@ -388,6 +388,7 @@ export interface RetimeUndo {
 export function retimeManuscript(
   db: SqliteDatabase,
   input: { manuscriptId: string; offsetMs: number; scale: number },
+  replay?: { direction: 'undo' | 'redo'; undo: RetimeUndo },
 ): { count: number; undo: RetimeUndo } {
   if (!Number.isFinite(input.scale) || input.scale <= 0 || !Number.isInteger(input.offsetMs)) {
     throw new Error('retime is invalid');
@@ -424,17 +425,56 @@ export function retimeManuscript(
       label: string;
       createdAt: string;
     }>;
-    const now = new Date().toISOString();
-    if (units.length > 0) {
-      db.prepare(
-        `UPDATE units SET start_ms = NULL, end_ms = NULL, updated_at = ?
-         WHERE id IN (${units.map(() => '?').join(', ')})`,
-      ).run(now, ...units.map((unit) => unit.id));
+    const transform = (ms: number) => Math.round(ms * input.scale + input.offsetMs);
+    const originalUnits = new Map(replay?.undo.units.map((u) => [u.id, u]));
+    const originalPoints = new Map(replay?.undo.points.map((p) => [p.id, p]));
+    const restoring = replay?.direction === 'undo';
+    if (replay) {
+      const expected = restoring ? transform : (ms: number) => ms;
+      if (
+        manuscript.generation !== replay.undo.manuscriptGeneration ||
+        units.length !== originalUnits.size ||
+        points.length !== originalPoints.size ||
+        units.some((u) => {
+          const old = originalUnits.get(u.id);
+          return !old || expected(old.startMs) !== u.startMs || expected(old.endMs) !== u.endMs;
+        }) ||
+        points.some((p) => {
+          const old = originalPoints.get(p.id);
+          return !old || expected(old.timeMs) !== p.timeMs;
+        })
+      )
+        throw new Error('retime replay is stale');
+    } else if (
+      !units.some((u) => transform(u.startMs) !== u.startMs || transform(u.endMs) !== u.endMs) &&
+      !points.some((p) => transform(p.timeMs) !== p.timeMs)
+    ) {
+      return {
+        count: 0,
+        undo: {
+          manuscriptId: input.manuscriptId,
+          manuscriptGeneration: manuscript.generation,
+          units: [],
+          points: [],
+        },
+      };
     }
+    const now = new Date().toISOString();
+    if (units.length > 0)
+      db.prepare(
+        `UPDATE units SET start_ms=NULL,end_ms=NULL,updated_at=?
+      WHERE start_ms IS NOT NULL AND layer_id IN (SELECT id FROM layers WHERE manuscript_id=?)`,
+      ).run(now, input.manuscriptId);
     for (const unit of units) {
-      const startMs = Math.round(unit.startMs * input.scale + input.offsetMs);
-      const endMs = Math.round(unit.endMs * input.scale + input.offsetMs);
-      if (startMs < 0 || startMs >= endMs) throw new Error('retime is invalid');
+      const startMs = restoring ? originalUnits.get(unit.id)!.startMs : transform(unit.startMs);
+      const endMs = restoring ? originalUnits.get(unit.id)!.endMs : transform(unit.endMs);
+      if (
+        !Number.isSafeInteger(startMs) ||
+        !Number.isSafeInteger(endMs) ||
+        startMs < 0 ||
+        startMs >= endMs
+      )
+        throw new Error('retime is invalid');
       db.prepare('UPDATE units SET start_ms = ?, end_ms = ?, updated_at = ? WHERE id = ?').run(
         startMs,
         endMs,
@@ -446,8 +486,8 @@ export function retimeManuscript(
       db.prepare('DELETE FROM points WHERE id = ?').run(point.id);
     }
     for (const point of points) {
-      const timeMs = Math.round(point.timeMs * input.scale + input.offsetMs);
-      if (timeMs < 0) throw new Error('retime is invalid');
+      const timeMs = restoring ? originalPoints.get(point.id)!.timeMs : transform(point.timeMs);
+      if (!Number.isSafeInteger(timeMs) || timeMs < 0) throw new Error('retime is invalid');
       db.prepare(
         `INSERT INTO points (id, layer_id, time_ms, label, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
@@ -471,62 +511,6 @@ export function retimeManuscript(
     };
   });
   return write();
-}
-
-export function undoRetime(db: SqliteDatabase, undo: RetimeUndo): void {
-  const write = db.transaction(() => {
-    rejectPendingSourceEdit(db, undo.manuscriptId);
-    const manuscript = db
-      .prepare('SELECT lifecycle_generation AS generation FROM manuscripts WHERE id = ?')
-      .get(undo.manuscriptId) as { generation: number } | undefined;
-    if (manuscript === undefined || manuscript.generation !== undo.manuscriptGeneration) {
-      throw new Error('retime undo is stale');
-    }
-    const now = new Date().toISOString();
-    if (undo.units.length > 0) {
-      db.prepare(
-        `UPDATE units SET start_ms = NULL, end_ms = NULL, updated_at = ?
-         WHERE id IN (${undo.units.map(() => '?').join(', ')})`,
-      ).run(now, ...undo.units.map((unit) => unit.id));
-    }
-    for (const unit of undo.units) {
-      db.prepare('UPDATE units SET start_ms = ?, end_ms = ?, updated_at = ? WHERE id = ?').run(
-        unit.startMs,
-        unit.endMs,
-        now,
-        unit.id,
-      );
-      const row = db.prepare('SELECT start_ms AS startMs FROM units WHERE id = ?').get(unit.id) as
-        { startMs: number } | undefined;
-      if (row?.startMs !== unit.startMs) throw new Error('retime undo is stale');
-    }
-    if (undo.points.length > 0) {
-      const ids = undo.points.map((point) => point.id);
-      const marks = ids.map(() => '?').join(', ');
-      const current = db
-        .prepare(
-          `SELECT id, layer_id AS layerId, label, created_at AS createdAt
-           FROM points WHERE id IN (${marks})`,
-        )
-        .all(...ids) as Array<{ id: string; layerId: string; label: string; createdAt: string }>;
-      if (current.length !== undo.points.length) throw new Error('retime undo is stale');
-      const kept = new Map(current.map((point) => [point.id, point]));
-      db.prepare(`DELETE FROM points WHERE id IN (${marks})`).run(...ids);
-      const insert = db.prepare(
-        `INSERT INTO points (id, layer_id, time_ms, label, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      );
-      for (const point of undo.points) {
-        const row = kept.get(point.id);
-        if (row === undefined) throw new Error('retime undo is stale');
-        insert.run(point.id, row.layerId, point.timeMs, row.label, row.createdAt, now);
-      }
-    }
-    db.prepare(
-      `UPDATE manuscripts SET lifecycle_generation = lifecycle_generation + 1, updated_at = ? WHERE id = ?`,
-    ).run(now, undo.manuscriptId);
-  });
-  write();
 }
 
 function mapManuscript(row: ManuscriptRow): Manuscript {

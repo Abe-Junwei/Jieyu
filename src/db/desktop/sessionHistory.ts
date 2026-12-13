@@ -263,6 +263,7 @@ export function moveHistoryFrame(
       scope.startsWith('manuscript/') &&
       [
         'attachMedia',
+        'retime',
         'detachMedia',
         'sourceAlignmentComplete',
         'mediaLifecycle',
@@ -277,6 +278,10 @@ export function moveHistoryFrame(
       if (row) {
         for (let i = book[from].length - 1; i >= 0; i--) {
           const prior = book[from][i]!.edit;
+          if (prior.kind === 'retime') {
+            prior.undo.manuscriptGeneration = row.lifecycle_generation;
+            break;
+          }
           if (prior.kind === 'manuscriptCreate') {
             prior.undo.lifecycleGeneration = row.lifecycle_generation;
             break;

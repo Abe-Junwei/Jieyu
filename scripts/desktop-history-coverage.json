@@ -130,8 +130,8 @@
     "lexicon.removeSense": "pending",
     "lexicon.replaceTokenLink": "pending",
     "lexicon.saveEntry": "pending",
-    "manuscripts.attachMedia": "pending",
-    "manuscripts.attachMediaPreview": "pending",
+    "manuscripts.attachMedia": ["manuscripts.attachMedia|replacement|desktop:call"],
+    "manuscripts.attachMediaPreview": ["manuscripts.attachMediaPreview|replacement|desktop:call"],
     "manuscripts.beginSourceAlignment": "pending",
     "manuscripts.cancelSourceAlignment": "pending",
     "manuscripts.completeSourceAlignment": "pending",
@@ -139,8 +139,8 @@
     "manuscripts.createConfigured": ["manuscripts.createConfigured|roles|desktop:call"],
     "manuscripts.createText": ["manuscripts.createText|empty|desktop:call"],
     "manuscripts.delete": ["manuscripts.delete|retained|desktop:call"],
-    "manuscripts.detachMedia": "pending",
-    "manuscripts.detachMediaPreview": "pending",
+    "manuscripts.detachMedia": ["manuscripts.detachMedia|timed|desktop:call"],
+    "manuscripts.detachMediaPreview": ["manuscripts.detachMediaPreview|timed|desktop:call"],
     "manuscripts.list": ["manuscripts.list|active|desktop:call"],
     "manuscripts.listDeleted": ["manuscripts.listDeleted|retained|desktop:call"],
     "manuscripts.metadata.get": ["manuscripts.metadata.get|switch|desktop:call"],
@@ -150,7 +150,7 @@
     "manuscripts.purge": "pending",
     "manuscripts.readSourceAlignment": "pending",
     "manuscripts.restore": ["manuscripts.restore|retained|desktop:call"],
-    "manuscripts.retime": "pending",
+    "manuscripts.retime": ["manuscripts.retime|timed|desktop:call"],
     "manuscripts.saveSourceAlignment": "pending",
     "manuscripts.showReminder": ["manuscripts.showReminder|first|desktop:call"],
     "media.create": ["media.create|register|desktop:call"],
@@ -279,6 +279,51 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "manuscripts.retime|timed|desktop:call": {
+      "method": "manuscripts.retime",
+      "branch": "timed",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.retime.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.manuscripts.ts"
+    },
+    "manuscripts.attachMedia|replacement|desktop:call": {
+      "method": "manuscripts.attachMedia",
+      "branch": "replacement",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.attachMedia.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.manuscripts.ts"
+    },
+    "manuscripts.detachMedia|timed|desktop:call": {
+      "method": "manuscripts.detachMedia",
+      "branch": "timed",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.detachMedia.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.manuscripts.ts"
+    },
+    "manuscripts.attachMediaPreview|replacement|desktop:call": {
+      "method": "manuscripts.attachMediaPreview",
+      "branch": "replacement",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.attachMediaPreview.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.manuscripts.ts"
+    },
+    "manuscripts.detachMediaPreview|timed|desktop:call": {
+      "method": "manuscripts.detachMediaPreview",
+      "branch": "timed",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.detachMediaPreview.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.manuscripts.ts"
+    },
     "manuscripts.delete|retained|desktop:call": {
       "method": "manuscripts.delete",
       "branch": "retained",
@@ -2209,6 +2254,26 @@
         "manuscripts.delete|retained|desktop:call",
         "manuscripts.restore|retained|desktop:call"
       ]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.retime|receipt:manuscripts.retime": {
+      "count": 1,
+      "cases": ["manuscripts.retime|timed|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.retime.run|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": ["manuscripts.retime|timed|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.retime.run.{ count, undo }|domain-call:retimeManuscript": {
+      "count": 1,
+      "cases": ["manuscripts.retime|timed|desktop:call"]
+    },
+    "src/db/desktop/manuscripts.ts#retimeManuscript.write|sql:prepare:a374cf254bd1": {
+      "count": 1,
+      "cases": ["manuscripts.retime|timed|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:retimeManuscript": {
+      "count": 1,
+      "cases": ["manuscripts.retime|timed|desktop:call"]
     }
   },
   "decisions": [
@@ -2552,7 +2617,7 @@
     "manuscripts.purge": "DH! purgeManuscript",
     "manuscripts.readSourceAlignment": "DR readSourceAlignment",
     "manuscripts.restore": "DU changeManuscriptLifecycle restoreManuscript",
-    "manuscripts.retime": "DU retimeManuscript rememberSessionEdit",
+    "manuscripts.retime": "DU withEditReceipt retimeManuscript rememberSessionEdit",
     "manuscripts.saveSourceAlignment": "DU withEditReceipt saveSourceAlignmentOffset reviseSourceAlignmentFrame rememberSessionEdit",
     "manuscripts.showReminder": "DP showDeletionReminder",
     "media.create": "DU registerWithHistory createMedia",

@@ -424,6 +424,7 @@ const EDIT_METHODS = {
   createText: 'manuscripts.createText',
   createConfigured: 'manuscripts.createConfigured',
   reorder: 'units.reorder',
+  retime: 'manuscripts.retime',
   detachMedia: 'manuscripts.detachMedia',
   attachMedia: 'manuscripts.attachMedia',
   sourceAlignmentBegin: 'manuscripts.beginSourceAlignment',
@@ -2733,14 +2734,22 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.retime']['check']>,
     ) => {
-      const retimed = retimeManuscript(ctx.db, input);
-      rememberSessionEdit(ctx.sessionId, {
-        kind: 'retime',
-        undo: retimed.undo,
-        offsetMs: input.offsetMs,
-        scale: input.scale,
-      });
-      return { count: retimed.count };
+      const { operationId, ...payload } = input;
+      return withEditReceipt(
+        ctx.db,
+        { operationId, kind: 'retime', payload, manuscriptId: () => payload.manuscriptId },
+        () => {
+          const { count, undo } = retimeManuscript(ctx.db, payload);
+          if (count > 0)
+            rememberSessionEdit(ctx.sessionId, {
+              kind: 'retime',
+              undo,
+              offsetMs: payload.offsetMs,
+              scale: payload.scale,
+            });
+          return { count };
+        },
+      );
     },
   },
   'manuscripts.purge': {

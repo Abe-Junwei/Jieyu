@@ -71,6 +71,7 @@ export type EditReceiptKind =
   | 'pointMove'
   | 'pointDelete'
   | 'assignTime'
+  | 'retime'
   | 'detachMedia'
   | 'clearAlignment'
   | 'createUntimed'

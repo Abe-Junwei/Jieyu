@@ -85,7 +85,7 @@ import {
   readRemovedTextDrafts,
   type RemovedUnit,
 } from './unitSpan';
-import { retimeManuscript, undoRetime, type RetimeUndo } from './manuscripts';
+import { retimeManuscript, type RetimeUndo } from './manuscripts';
 import {
   redoPointCreate,
   redoPointDelete,
@@ -558,7 +558,6 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
       return;
     }
     case 'retime':
-      edit.undo.manuscriptGeneration = generation;
       return;
     default: {
       const unreachable: never = edit;
@@ -638,7 +637,11 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
     case 'deleteMany':
       return edit.undo.trees.map((tree) => restoreRemovedUnit(db, tree));
     case 'retime':
-      undoRetime(db, edit.undo);
+      edit.undo.manuscriptGeneration = retimeManuscript(
+        db,
+        { manuscriptId: edit.undo.manuscriptId, offsetMs: edit.offsetMs, scale: edit.scale },
+        { direction: 'undo', undo: edit.undo },
+      ).undo.manuscriptGeneration;
       return [];
     case 'pointCreate':
       return undoPointCreate(db, edit.undo);
@@ -770,11 +773,15 @@ export function applyRedo(
       return { value: edit.undo.trees.map(unitFromTree), edit };
     }
     case 'retime': {
-      const retimed = retimeManuscript(db, {
-        manuscriptId: edit.undo.manuscriptId,
-        offsetMs: edit.offsetMs,
-        scale: edit.scale,
-      });
+      const retimed = retimeManuscript(
+        db,
+        {
+          manuscriptId: edit.undo.manuscriptId,
+          offsetMs: edit.offsetMs,
+          scale: edit.scale,
+        },
+        { direction: 'redo', undo: edit.undo },
+      );
       return {
         value: [],
         edit: {

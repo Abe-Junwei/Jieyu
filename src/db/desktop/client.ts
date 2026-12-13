@@ -107,6 +107,7 @@ type EditMethod =
   | 'points.move'
   | 'points.delete'
   | 'units.assignTime'
+  | 'manuscripts.retime'
   | 'manuscripts.detachMedia'
   | 'units.clearAlignment'
   | 'units.createUntimed'
@@ -198,6 +199,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'manuscripts.create': 'createManuscript',
   'manuscripts.createText': 'createText',
   'manuscripts.createConfigured': 'createConfigured',
+  'manuscripts.retime': 'retime',
   'manuscripts.detachMedia': 'detachMedia',
 };
 
@@ -523,7 +525,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
     retimeManuscript: (
       sessionId: string,
       input: { manuscriptId: string; offsetMs: number; scale: number },
-    ) => once(sessionId, 'manuscripts.retime', input),
+    ) => receipted(sessionId, 'manuscripts.retime', input),
     showRecordingReminder: (sessionId: string, id: string) =>
       once(sessionId, 'media.showReminder', { id }),
     inspectLayerCreation: (sessionId: string, input: LayerCreate, operationId: string) =>
