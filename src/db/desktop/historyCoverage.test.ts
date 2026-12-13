@@ -19,6 +19,7 @@ import { ensureProjectLanguage } from './catalog';
 import type { AssetSnapshot } from './projectAssets';
 import type { UnitTextBasis } from './unitTextIdentity';
 import {
+  assertSupportedPolicy,
   captureCoverage,
   expectIndependentEdit,
   historyCoverageMethods,
@@ -507,13 +508,20 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
     if (!isDesktopOperation(entry.method)) throw new Error('unregistered desktop method');
     const method = entry.method;
     expect(desktopOperations[entry.method].undo).toBe(entry.expectedPolicy);
+    expect(entry.entry).toBe('desktop:call');
+    assertSupportedPolicy(entry);
     let checked = false;
+    let attempts = 0;
     coverageScenarios[key]((effect) => {
       expect(checked, 'one primary history effect per registered scenario').toBe(false);
+      attempts++;
+      const result = runCoverageEffect(entry.expectedPolicy, method, effect);
       checked = true;
-      return runCoverageEffect(entry.expectedPolicy, method, effect);
+      return result;
     });
     expect(checked, 'registered scenario must execute its primary history effect').toBe(true);
+    expect(attempts).toBe(1);
+    expect(completed.has(key)).toBe(false);
     completed.add(key);
   },
 );

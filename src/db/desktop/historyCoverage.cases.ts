@@ -11,6 +11,12 @@ export const historyCoverageMethods = manifest.methods satisfies Record<
   string | string[]
 >;
 
+type RegisteredKey = keyof typeof manifest.cases;
+type RegisteredMethod = RegisteredKey extends `${infer Method}|${string}|${string}`
+  ? Method
+  : never;
+type RegisteredPolicy = DesktopOperations[RegisteredMethod]['undo'];
+
 type State = ReturnType<typeof historyState>;
 export interface CoverageSnapshot<T> {
   changes: number;
@@ -27,14 +33,19 @@ interface CoverageEffect<T> {
 }
 export type VerifyCoverageEffect = <T>(effect: CoverageEffect<T>) => unknown;
 
+export function assertSupportedPolicy(entry: {
+  expectedPolicy: string;
+}): asserts entry is { expectedPolicy: RegisteredPolicy } {
+  if (!['read', 'undoable', 'replace-on-success'].includes(entry.expectedPolicy))
+    throw new Error(`history coverage policy needs a dedicated executor: ${entry.expectedPolicy}`);
+}
+
 /** Every registered scenario must pass its primary call through this shared check. */
 export function runCoverageEffect<T>(
-  policy: string,
+  policy: RegisteredPolicy,
   method: keyof DesktopOperations,
   effect: CoverageEffect<T>,
 ): unknown {
-  if (!['read', 'undoable', 'replace-on-success'].includes(policy))
-    throw new Error(`history coverage policy needs a dedicated executor: ${policy}`);
   const before = effect.capture();
   const queryOnly = effect.db.pragma('query_only') as { query_only: number }[];
   if (policy === 'read') effect.db.pragma('query_only = ON');

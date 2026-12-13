@@ -15,7 +15,7 @@ source_of_truth: desktop-history-coverage-spec
 
 2026-12-13 用户授权另开分支实施。工作树为 codex/history-coverage，基于合并 #775 后的 main 6578b2f22；接入 d20a43a8e 的分批方案，原工作区未提交内容保留。
 
-- [ ] 盘点所有写者、调用路径和分支，建立独立于生产契约的测试登记与 CI 检查。补测未登记旁路、漏用例、误标 read 和未批准放宽。
+- [x] 盘点所有写者、调用路径和分支，建立独立于生产契约的测试登记与 CI 检查。补测未登记旁路、漏用例、误标 read 和未批准放宽。
 - [ ] 先跑通单稿跳过状态、正文合组、共享资料改名、资料清除。接入同连接写入计数、真实回读和回放，故意漏帧、错范围、漏共享参与者、误报无变化、错删步骤、重做漏字段，逐项证明能拦截。
 - [ ] 分域拆除 keep，补缺失的撤销能力。逐项复核 clear、不可逆及 preserve，冻结独立名单、理由、范围、批准记录和回放用例。核对复合回滚、重试、旧回执、修订和异步竞态。
 - [ ] 用 fast-check 组合编辑、撤销、重做、跳回、清理与跨稿操作，保留失败种子。核对持久结果、摘要和各栈。确认无待迁项，运行 typecheck、定向 Vitest、文档及工作流检查，核对 CI 全量执行证据。
@@ -27,7 +27,7 @@ source_of_truth: desktop-history-coverage-spec
 | 完成 | 提交范围 | 交付和通过条件 |
 | --- | --- | --- |
 | [x] | 00 基点对账 | 对照 operationContract.ts、operationCatalog.baseline.ts、desktopCall.ts 及 exchangeCommands.ts。运行时枚举方法和异步集合，相比 257 项的增删逐个解释。沿设计 §5 核对入口、实际事务、文件结果和行为分支，写入入口映射和待迁清单。逐项列出待裁决影响与可逆替代 |
-| [ ] | 01 静态检查 | 按设计 §6 接入检查脚本、类型约束与 CI。反例分别添加未登记入口、未知 clear、空场景、误标只读、新 keep、无依据扩张、超范围决定和删除断言。结构错误由静态检查拒绝，误标写入由真实执行拒绝 |
+| [x] | 01 静态检查 | 按设计 §6 接入检查脚本、类型约束与 CI。反例分别添加未登记入口、未知 clear、空场景、误标只读、新 keep、无依据扩张、超范围决定和删除断言。结构错误由静态检查拒绝，误标写入由真实执行拒绝 |
 | [x] | 02 单稿试点 | historyCoverage.cases.ts、historyCoverage.test.ts 接入 units.setSkipProcessing。false→true 后查 units.get 和甲稿摘要，乙稿与项目不动。故意跳过记步、错记乙稿、误报无变化，核三次独立失败。同号重试不补帧、不重复写 |
 | [ ] | 03 正文试点 | units.updateText 连续两次同组、主动切组、自动保存、合成输入、陈旧草稿。核同帧 ID、两个操作 ID、首尾文本和语言范围。重做故意漏恢复一个字段应失败 |
 | [x] | 04 共享试点 | assets.patch 改甲乙共同使用资料的名称，按 projectAssetHistory.ts 验项目及两稿共享同一身份。故意漏乙、制造乙后改、插入丙编辑。核阻断、分叉和重开后的名称及引用 |
@@ -50,7 +50,7 @@ source_of_truth: desktop-history-coverage-spec
 ### 验证命令
 
 - 基线与每组必跑 `npm run typecheck`、`npx vitest run src/db/desktop/operationContract.test.ts src/db/desktop/sessionHistory.test.ts src/db/desktop/historyJump.test.ts`。加跑该组领域测试，B 组含 `npx vitest run src/db/desktop/projectAssetPurge.test.ts`。
-- 01、02 分别落地后加跑 `npm run check:desktop-history-coverage -- --base origin/main` 和 `npx vitest run src/db/desktop/historyCoverage.test.ts`。06 加跑 `npx vitest run src/db/desktop/sessionHistory.fuzz.test.ts`。新命令随 01 实施，当前不能作为通过证据。
+- 01、02 分别落地后加跑 `npm run check:desktop-history-coverage -- --base origin/main` 和 `npx vitest run src/db/desktop/historyCoverage.test.ts`。06 加跑 `npx vitest run src/db/desktop/sessionHistory.fuzz.test.ts`。01 起按实际运行结果记录证据。
 - 真实桌面用 `npm run test:e2e:desktop-project -- --grep "1d-1 input history grouping|1d-5 writer IPC"`，项目中心、清理、换源和新增提示另按变更追加对应入口用例。完整 desktop-flow 以 CI 为准。
 - 交付前运行 `npm run check:changed -- --base origin/main`、`npm run check:architecture-guard`、`npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify`、`npm run check:agent-evals:smoke`。核对 CI quality 的完整 test:vitest 和逐键执行报告。
 
@@ -84,3 +84,10 @@ source_of_truth: desktop-history-coverage-spec
 - scripts/desktop-history-coverage.json 的 handlers 逐名对应 desktopCall.operationHandlers（252）与 exchangeCommands.desktopExchangeHandlers（5）。首段是需求矩阵的批次和目标，其余是处理器直接调用的符号或取值；实际声明仍看契约。coordinated 独立列出外部协调集合，含同步返回的 import、reconnect，不以 async 关键字推断。其余 247 项共用外层历史事务。methods 仍有 253 项待迁。
 - entries 为 58 个不同 IPC 通道，展开创建注册器八项、handle 包装和重复关窗监听。branches 记录同一入口的不同写入效果及后台、构建路径；入口登记本身均待路由验收。重点包括资产查询前的重新探测写库、中心直清稿件、层永久清除、模型预览计数、开关下独立 StoragePort。review 按方法或分支列影响与可逆替代，涵盖全部 33 个 clear、矩阵 P 和破坏性分支。没有批准任何例外。
 - 运行时 historyCoverage.test.ts 比对方法和外部协调集合，operationContract.test.ts 对照原独立名单。typecheck 及 historyCoverage、operationContract、sessionHistory、historyJump 共 4 文件 32 项通过。入口源码对账不代表逐路回放、Electron 或 CI 验收。
+
+## 01 静态检查（2026-12-13）
+
+- 对照 00 登记检查 IPC 通道、动态注册、处理器符号、外部协调集合和场景写者。新增回执分派也须绑定对应方法。按域列出登记键、待迁和例外，静态登记与 Vitest 逐键成功分开看。比较提交尚无登记时，用 00 的 f3f8575a7 保护已有场景及断言，原始待迁上限仍取 6578b2f22。命令行缺比较基点尝试取回历史，仍缺即失败。
+- 反例覆盖未登记旁路、未知 clear、空场景、新 keep、待迁扩张、超范围决定、删断言和跳过测试。曾复现删除公共执行器调用却保留断言仍通过，补入调用对比后该反例被拒绝。另验把断言挪到无关函数、借用其他入口的场景、改回执路由。真实 SQLite 入口误标 read 时拒绝写入，业务与历史不变并恢复连接设置。公共执行器成功返回后才记为完成。
+- 以 origin/main 运行 check:desktop-history-coverage，3477 个候选点（含 67 条回执分派），0 违规。check-desktop-history-coverage、check-local-gates、historyCoverage、operationContract、sessionHistory、historyJump 共 6 文件 84 项通过，其中静态门禁 30 项。typecheck、定向 ESLint 和架构检查通过。未新增业务策略、放宽已有保护或批准例外。03、05 与各域场景仍按原表验收。
+- check:changed、文档治理（存量链接告警）、工作流检查及 smoke 8/8 通过。quality 的显式 Vitest 步骤改用 verbose，本地按该命令 43 项通过，日志逐键显示 4 个已登记场景。未推送，未运行远端 CI 或 Electron。

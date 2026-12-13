@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import {
   historyWritePoints,
+  historyChannels,
+  historyHandlers,
   historyTestProtection,
   operationPolicies,
   productHistoryPath,
@@ -13,7 +15,7 @@ import {
 const manifestPath = 'scripts/desktop-history-coverage.json';
 const contractPath = 'src/db/desktop/operationContract.ts';
 const baselineCommit = '6578b2f22';
-const pilotCommit = '55699a71d';
+const inventoryCommit = 'f3f8575a7';
 const policies = new Set([
   'read',
   'undoable',
@@ -44,18 +46,25 @@ function scenarioBodies(text, file) {
   visit(source);
   for (const [key, original] of bodies) {
     const body = ts.isIdentifier(original) ? functions.get(original.text) : original;
-    let asserts = 0,
+    let verifies = 0,
+      asserts = 0,
       invokes = 0;
     function count(node) {
       if (ts.isCallExpression(node)) {
         const callee = node.expression.getText(source);
         if (callee === 'expect') asserts++;
+        if (callee === 'verify') verifies++;
         if (/^(?:callDesktopSession|callDesktopFixture)$|\.call$/.test(callee)) invokes++;
       }
       ts.forEachChild(node, count);
     }
     if (body) count(body);
-    bodies.set(key, { asserts, invokes });
+    bodies.set(key, {
+      asserts,
+      invokes,
+      verifies,
+      assertions: historyTestProtection(body?.getText(source) ?? '', file).assertions,
+    });
   }
   return bodies;
 }
@@ -69,6 +78,7 @@ export function checkHistoryCoverage({
   frozenPoints = {},
   files = {},
   priorFiles = {},
+  dispatch,
 }) {
   const errors = [];
   const fail = (message) => errors.push(message);
@@ -77,9 +87,12 @@ export function checkHistoryCoverage({
   const methods = manifest.methods ?? {};
   const cases = manifest.cases ?? {};
   const decisions = manifest.decisions ?? [];
-  const approved = (kind, key, before, after) =>
+  if (new Set(decisions.map((d) => d.id)).size !== decisions.length)
+    fail('duplicate history decision id');
+  const approved = (kind, key, before, after, id) =>
     decisions.some(
       (decision) =>
+        (id === undefined || decision.id === id) &&
         decision.kind === kind &&
         decision.key === key &&
         decision.before === before &&
@@ -88,6 +101,51 @@ export function checkHistoryCoverage({
           (field) => typeof decision[field] === 'string' && decision[field].trim().length > 0,
         ),
     );
+  const channels = historyChannels(points);
+  const scenarioCache = new Map();
+  function scenario(text, file, key) {
+    if (!scenarioCache.has(text)) scenarioCache.set(text, scenarioBodies(text ?? '', file));
+    return scenarioCache.get(text).get(key);
+  }
+  for (const [point, channel] of channels) {
+    if (!manifest.entries?.[channel]?.trim())
+      fail(`unregistered history entry ${point} (${channel})`);
+  }
+  if (dispatch) {
+    const registered = manifest.handlers ?? {};
+    for (const method of new Set([
+      ...Object.keys(current),
+      ...Object.keys(dispatch.handlers),
+      ...Object.keys(registered),
+    ])) {
+      const handler = dispatch.handlers[method];
+      const route = registered[method];
+      if (
+        !(method in current) ||
+        !handler?.calls ||
+        !/^[A-F][RUTHPXL]!? /.test(route) ||
+        route.slice(route.indexOf(' ') + 1) !== handler.calls
+      )
+        fail(`missing or stale handler mapping ${handler?.writer ?? method}`);
+      if (
+        (current[method] === 'clear' || /^.P|^..!/.test(route)) &&
+        !manifest.review?.[method]?.trim()
+      )
+        fail(`missing history impact and alternative ${method}`);
+    }
+    for (const channel of Object.keys(manifest.entries ?? {}))
+      if (![...channels.values()].includes(channel)) fail(`stale history entry ${channel}`);
+    for (const method of new Set([
+      ...dispatch.coordinated,
+      ...Object.keys(manifest.coordinated ?? {}),
+    ]))
+      if (!dispatch.coordinated.includes(method) || !manifest.coordinated?.[method]?.trim())
+        fail(`missing or stale external coordination ${method}`);
+    for (const section of ['branches', 'review'])
+      for (const key of Object.keys(prior?.[section] ?? {}))
+        if (!manifest[section]?.[key]?.trim() && !approved(section, key, prior[section][key], null))
+          fail(`removed history ${section} mapping ${key}`);
+  }
   for (const method of new Set([...Object.keys(current), ...Object.keys(methods)])) {
     if (!(method in current)) {
       fail(`stale history method ${method}`);
@@ -97,6 +155,8 @@ export function checkHistoryCoverage({
       fail(`unregistered history method ${method}`);
       continue;
     }
+    if (current[method] === 'clear' && frozen[method] !== 'clear')
+      fail(`unknown clear method ${method}`);
     const registered = methods[method];
     if (registered === 'pending') {
       if (!(method in frozen) || current[method] !== frozen[method])
@@ -133,8 +193,16 @@ export function checkHistoryCoverage({
       )
     )
       fail(`incomplete history case ${key}`);
-    if (entry.expectedPolicy === 'preserve' && !approved('policy', key, null, 'preserve'))
+    if (
+      entry.expectedPolicy === 'preserve' &&
+      (!entry.decisionId || !approved('policy', key, null, 'preserve', entry.decisionId))
+    )
       fail(`unapproved preserve case ${key}`);
+    if (
+      dispatch &&
+      (entry.writer !== dispatch.handlers[entry.method]?.writer || !manifest.entries?.[entry.entry])
+    )
+      fail(`invalid history writer or entry ${key}`);
     const old = prior?.cases?.[key];
     if (
       old &&
@@ -142,8 +210,23 @@ export function checkHistoryCoverage({
       !approved('case', key, JSON.stringify(old), JSON.stringify(entry))
     )
       fail(`unapproved history case change ${key}`);
-    const body = scenarioBodies(files[entry.test] ?? '', entry.test).get(key);
-    if (!body?.asserts || !body?.invokes) fail(`missing executable history scenario ${key}`);
+    const body = scenario(files[entry.test], entry.test, key);
+    if (!body?.asserts || !body?.invokes || !body?.verifies)
+      fail(`missing executable history scenario ${key}`);
+    if (old && body) {
+      const previous = scenario(priorFiles[old.test], old.test, key);
+      for (const [assertion, count] of Object.entries(previous?.assertions ?? {}))
+        if (
+          (body.assertions[assertion] ?? 0) < count &&
+          !approved(
+            'scenario-assertion',
+            `${key}|${assertion}`,
+            count,
+            body.assertions[assertion] ?? 0,
+          )
+        )
+          fail(`removed history scenario assertion ${key}: ${assertion}`);
+    }
   }
   for (const key of Object.keys(prior?.cases ?? {}))
     if (!(key in cases) && !approved('remove-case', key, JSON.stringify(prior.cases[key]), null))
@@ -159,6 +242,16 @@ export function checkHistoryCoverage({
     )
       fail(`unregistered history writer ${key}`);
     else if (
+      key.includes('|receipt:') &&
+      mapping.cases.some((name) => cases[name].method !== key.split('|receipt:')[1])
+    )
+      fail(`wrong method for receipt route ${key}`);
+    else if (
+      channels.has(key) &&
+      mapping.cases.some((name) => cases[name].entry !== channels.get(key))
+    )
+      fail(`wrong entry for history writer ${key}`);
+    else if (
       /\|(?:sql|file):/.test(key) &&
       mapping.cases.some((name) => cases[name].expectedPolicy === 'read')
     )
@@ -167,6 +260,12 @@ export function checkHistoryCoverage({
   for (const [file, oldText] of Object.entries(priorFiles)) {
     const before = historyTestProtection(oldText, file);
     const after = historyTestProtection(files[file] ?? '', file);
+    for (const [call, count] of Object.entries(before.executors))
+      if (
+        (after.executors[call] ?? 0) < count &&
+        !approved('executor', `${file}|${call}`, count, after.executors[call] ?? 0)
+      )
+        fail(`removed history executor ${file}: ${call}`);
     for (const [assertion, count] of Object.entries(before.assertions))
       if (
         (after.assertions[assertion] ?? 0) < count &&
@@ -183,7 +282,7 @@ export function checkHistoryCoverage({
   return errors;
 }
 
-export function runHistoryCoverage(root, base = 'origin/main') {
+export function runHistoryCoverage(root, base = 'origin/main', fetchMissing = false) {
   const git = (...args) =>
     execFileSync('git', args, {
       cwd: root,
@@ -197,10 +296,24 @@ export function runHistoryCoverage(root, base = 'origin/main') {
       return undefined;
     }
   };
-  git('cat-file', '-e', `${base}^{commit}`);
-  git('merge-base', '--is-ancestor', baselineCommit, 'HEAD');
+  if (!base || /^0+$/.test(base)) throw new Error('missing comparison ref');
+  function verifyBase() {
+    git('cat-file', '-e', `${base}^{commit}`);
+    git('merge-base', '--is-ancestor', baselineCommit, 'HEAD');
+  }
+  try {
+    verifyBase();
+  } catch (error) {
+    if (!fetchMissing) throw error;
+    const shallow = git('rev-parse', '--is-shallow-repository') === 'true';
+    git('fetch', ...(shallow ? ['--unshallow'] : []), 'origin');
+    verifyBase();
+  }
   const manifest = JSON.parse(readFileSync(resolve(root, manifestPath), 'utf8'));
-  const priorText = oldFile(base, manifestPath);
+  const priorText = oldFile(base, manifestPath) ?? oldFile(inventoryCommit, manifestPath);
+  if (!priorText)
+    throw new Error('missing history registration baseline; fetch complete Git history');
+  const prior = JSON.parse(priorText);
   const currentFiles = [
     ...new Set(
       git(
@@ -246,11 +359,11 @@ export function runHistoryCoverage(root, base = 'origin/main') {
     'src/db/desktop/historyCoverage.test.ts',
     'src/db/desktop/historyCoverage.cases.ts',
     ...Object.values(manifest.cases).map((entry) => entry.test),
-    ...Object.values(priorText ? JSON.parse(priorText).cases : {}).map((entry) => entry.test),
+    ...Object.values(prior.cases).map((entry) => entry.test),
   ]);
   const priorFiles = Object.fromEntries(
     [...protectedNames].flatMap((file) => {
-      const text = oldFile(base, file) ?? oldFile(pilotCommit, file);
+      const text = oldFile(base, file) ?? oldFile(inventoryCommit, file);
       if (
         text === undefined &&
         [
@@ -266,7 +379,8 @@ export function runHistoryCoverage(root, base = 'origin/main') {
   );
   const errors = checkHistoryCoverage({
     manifest,
-    prior: priorText ? JSON.parse(priorText) : undefined,
+    prior,
+    dispatch: historyHandlers(files),
     current: operationPolicies(files[contractPath]),
     frozen: operationPolicies(oldFile(baselineCommit, contractPath)),
     points,
@@ -275,6 +389,18 @@ export function runHistoryCoverage(root, base = 'origin/main') {
     priorFiles,
   });
   for (const error of errors) console.error(`[desktop-history-coverage] ${error}`);
+  for (const domain of 'ABCDEF') {
+    const group = Object.keys(manifest.methods).filter((name) =>
+      manifest.handlers?.[name]?.startsWith(domain),
+    );
+    const pendingNames = group.filter((name) => manifest.methods[name] === 'pending');
+    const keys = group.flatMap((name) =>
+      Array.isArray(manifest.methods[name]) ? manifest.methods[name] : [],
+    );
+    console.log(
+      `[history ${domain}] registered: ${keys.join(', ') || '-'}; pending (${pendingNames.length}): ${pendingNames.join(', ') || '-'}; exceptions: ${keys.filter((k) => manifest.cases[k]?.decisionId).join(', ') || '-'}`,
+    );
+  }
   const pending = Object.values(manifest.methods).filter((value) => value === 'pending').length;
   console.log(
     `[desktop-history-coverage] ${Object.keys(manifest.methods).length} methods; ${Object.keys(manifest.cases).length} scenarios; ${pending} pending; ${Object.keys(points).length} writer points inspected; ${errors.length} violation(s). Frozen writer points remain pending review, not verified coverage.`,
@@ -287,7 +413,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const base = index === -1 ? 'origin/main' : process.argv[index + 1];
   try {
     if (!base) throw new Error('missing --base ref');
-    process.exitCode = runHistoryCoverage(process.cwd(), /^0+$/.test(base) ? 'origin/main' : base);
+    process.exitCode = runHistoryCoverage(
+      process.cwd(),
+      /^0+$/.test(base) ? 'origin/main' : base,
+      true,
+    );
   } catch (error) {
     console.error(`[desktop-history-coverage] ${error.message}`);
     process.exitCode = 1;

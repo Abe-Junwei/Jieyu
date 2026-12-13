@@ -25,7 +25,7 @@ function fixture() {
     writerCases: {},
     decisions: [] as unknown[],
   };
-  const text = `function read() { const value = callDesktopSession('s','units.get',{}); expect(value).toEqual('original'); }
+  const text = `function read(verify) { verify({}); const value = callDesktopSession('s','units.get',{}); expect(value).toEqual('original'); }
     const coverageScenarios = { '${key}': read };`;
   return {
     manifest,
@@ -130,6 +130,10 @@ it('rejects a decision that names another branch instead of authorizing the exac
   const f = fixture();
   f.manifest.cases['units.get|existing|desktop:call']!.expectedPolicy = 'preserve';
   f.current['units.get'] = 'preserve';
+  Object.assign(f.manifest.cases['units.get|existing|desktop:call']!, {
+    decisionId: 'fixture-decision',
+  });
+  f.prior = structuredClone(f.manifest);
   f.manifest.decisions.push({
     id: 'fixture-decision',
     kind: 'policy',
@@ -144,6 +148,8 @@ it('rejects a decision that names another branch instead of authorizing the exac
   expect(checkHistoryCoverage(f)).toContain(
     'unapproved preserve case units.get|existing|desktop:call',
   );
+  Object.assign(f.manifest.decisions[0] as object, { key: 'units.get|existing|desktop:call' });
+  expect(checkHistoryCoverage(f)).toEqual([]);
 });
 
 it('inventories aliases, SQL, transactions, dynamic channels, file publication and externally coordinated calls', () => {
@@ -209,4 +215,110 @@ it('parses the actual policy argument and refuses unresolved operation objects',
 
 it('fails when the requested comparison commit is unavailable', () => {
   expect(() => runHistoryCoverage(process.cwd(), 'history-coverage-missing-ref')).toThrow();
+});
+
+it('rejects an unregistered IPC bypass even if someone attaches a real scenario for another channel', () => {
+  const f = fixture();
+  const point = "electron/new.ts#register|ipc:'desktop:bypass'";
+  f.points = historyWritePoints(
+    "function register() { ipcMain.handle('desktop:bypass', write); }",
+    'electron/new.ts',
+  );
+  Object.assign(f.manifest.writerCases, {
+    [point]: { count: 1, cases: ['units.get|existing|desktop:call'] },
+  });
+  expect(checkHistoryCoverage(f)).toContain(`unregistered history entry ${point} (desktop:bypass)`);
+  Object.assign(f.manifest, { entries: { 'desktop:bypass': 'write' } });
+  expect(checkHistoryCoverage(f)).toContain(`wrong entry for history writer ${point}`);
+});
+
+it('expands the creation registrar and leaves unknown dynamic expressions requiring a mapping', () => {
+  const file = 'electron/projectCreationIpc.ts';
+  const points = historyWritePoints(
+    "function registerProjectCreationIpc() { register('create', create); register(next(), run); }",
+    file,
+  );
+  expect([...inventory.historyChannels(points).values()]).toEqual([
+    'desktop:create',
+    file + '#registerProjectCreationIpc|ipc:next()',
+  ]);
+});
+
+it('rejects an unknown clear even with a registered method, policy and executable body', () => {
+  const f = fixture();
+  f.current['units.get'] = 'clear';
+  f.manifest.cases['units.get|existing|desktop:call']!.expectedPolicy = 'clear';
+  f.prior = structuredClone(f.manifest);
+  expect(checkHistoryCoverage(f)).toEqual(['unknown clear method units.get']);
+});
+
+it('does not let an unrelated function replace a removed assertion on a protected key', () => {
+  const f = fixture();
+  const file = 'historyCoverage.test.ts';
+  f.files[file] =
+    f.files[file].replace(".toEqual('original')", '.toBeDefined()') +
+    "function unrelated(value) { expect(value).toEqual('original'); }";
+  expect(checkHistoryCoverage(f)).toEqual([
+    "removed history scenario assertion units.get|existing|desktop:call: expect(value).toEqual('original')",
+  ]);
+});
+
+it('rejects a scenario with calls and assertions but no primary verification', () => {
+  const f = fixture();
+  const file = 'historyCoverage.test.ts';
+  f.files[file] = f.files[file].replace('verify({});', '');
+  expect(checkHistoryCoverage(f)).toContain(
+    'missing executable history scenario units.get|existing|desktop:call',
+  );
+});
+
+it('protects the public executor call even if every assertion remains', () => {
+  const f = fixture();
+  f.priorFiles['historyCoverage.test.ts'] +=
+    'runCoverageEffect(entry.expectedPolicy, method, effect);';
+  expect(checkHistoryCoverage(f)).toContain(
+    'removed history executor historyCoverage.test.ts: runCoverageEffect(entry.expectedPolicy, method, effect)',
+  );
+});
+
+it('checks handler symbols, coordination and the exchange table independently of case registration', () => {
+  const f = fixture();
+  const key = 'units.get|existing|desktop:call';
+  const file = 'src/db/desktop/desktopCall.ts';
+  const dispatch = inventory.historyHandlers({
+    [file]: `const operationHandlers = { 'units.get': { run: () => getUnit() }, ...desktopExchangeHandlers };
+      const externallyCoordinated = { 'units.old': true };`,
+    'src/db/desktop/exchangeCommands.ts':
+      "const desktopExchangeHandlers = { 'units.old': {run: () => save()} };",
+  });
+  f.manifest.cases[key]!.writer = file + '#operationHandlers.units.get.run';
+  f.prior = structuredClone(f.manifest);
+  const point = file + "#handle|ipc:'desktop:call'";
+  const input = { ...f, dispatch, points: { [point]: 1 }, frozenPoints: { [point]: 1 } };
+  const mappings = {
+    handlers: { 'units.get': 'AR getUnit', 'units.old': 'DX save' },
+    entries: { 'desktop:call': 'runContract' },
+    coordinated: { 'units.old': 'external' },
+  };
+  Object.assign(f.manifest, mappings);
+  expect(checkHistoryCoverage(input)).toEqual([]);
+  mappings.handlers['units.get'] = 'AR unrelated';
+  mappings.coordinated['units.old'] = '';
+  expect(checkHistoryCoverage(input)).toEqual([
+    'missing or stale handler mapping ' + file + '#operationHandlers.units.get.run',
+    'missing or stale external coordination units.old',
+  ]);
+});
+
+it('detects receipt rerouting even when no writer or method was added', () => {
+  const f = fixture();
+  const file = 'src/db/desktop/desktopCall.ts';
+  f.frozenPoints = historyWritePoints("const EDIT_METHODS = { skip: 'units.get' };", file);
+  f.points = historyWritePoints("const EDIT_METHODS = { skip: 'units.old' };", file);
+  const point = file + '#EDIT_METHODS.skip|receipt:units.old';
+  expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+  Object.assign(f.manifest.writerCases, {
+    [point]: { count: 1, cases: ['units.get|existing|desktop:call'] },
+  });
+  expect(checkHistoryCoverage(f)).toEqual(['wrong method for receipt route ' + point]);
 });

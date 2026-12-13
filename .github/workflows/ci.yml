@@ -68,7 +68,7 @@ jobs:
           HISTORY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           npm run check:desktop-history-coverage -- --base "${HISTORY_BASE:-origin/main}"
-          npx vitest run src/db/desktop/historyCoverage.test.ts scripts/check-desktop-history-coverage.test.ts
+          npx vitest run --reporter=verbose src/db/desktop/historyCoverage.test.ts scripts/check-desktop-history-coverage.test.ts
       - name: ESLint (strict, warnings fail)
         run: npm run lint:ci
       # Every knip.json exception needs a reason in docs/execution/governance/knip-exception-ledger-2026-05-08.md.

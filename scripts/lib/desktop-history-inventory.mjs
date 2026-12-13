@@ -116,7 +116,11 @@ export function historyWritePoints(text, file) {
     )
       owner = [...owner, node.name.getText(source).replace(/^['"]|['"]$/g, '')];
     let action;
-    if (ts.isNewExpression(node)) {
+    if (ts.isPropertyAssignment(node) && owner[0] === 'EDIT_METHODS') {
+      if (!ts.isStringLiteralLike(node.initializer))
+        throw new Error(`unresolved receipt route ${file}#${owner.join('.')}`);
+      action = `receipt:${node.initializer.text}`;
+    } else if (ts.isNewExpression(node)) {
       if (
         (aliases.get(node.expression.getText(source)) ?? node.expression.getText(source)) ===
         'Database'
@@ -179,10 +183,20 @@ export function historyWritePoints(text, file) {
 export function historyTestProtection(text, file) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const assertions = {};
+  const executors = {};
   const skipped = [];
   function visit(node) {
     if (ts.isCallExpression(node)) {
       const expression = node.expression.getText(source);
+      if (
+        ['runCoverageEffect', 'callDesktopSession', 'coverageScenarios[key]'].includes(expression)
+      ) {
+        const key =
+          expression === 'coverageScenarios[key]'
+            ? expression
+            : node.getText(source).replace(/\s+/g, ' ');
+        executors[key] = (executors[key] ?? 0) + 1;
+      }
       let root = node.expression;
       let conditional = false;
       while (ts.isPropertyAccessExpression(root) || ts.isCallExpression(root)) {
@@ -203,5 +217,79 @@ export function historyTestProtection(text, file) {
     ts.forEachChild(node, visit);
   }
   visit(source);
-  return { assertions, skipped };
+  return { assertions, executors, skipped };
+}
+
+/** Match the literal dispatch tables, including the one supported spread. */
+export function historyHandlers(files) {
+  const handlers = {};
+  const coordinated = [];
+  for (const [file, table] of [
+    ['desktopCall', 'operationHandlers'],
+    ['exchangeCommands', 'desktopExchangeHandlers'],
+  ]) {
+    const path = `src/db/desktop/${file}.ts`;
+    const source = ts.createSourceFile(path, files[path], ts.ScriptTarget.Latest, true);
+    for (const statement of source.statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        const name = declaration.name.getText(source);
+        if (name !== table && name !== 'externallyCoordinated') continue;
+        const object = unwrap(declaration.initializer);
+        if (!object || !ts.isObjectLiteralExpression(object)) throw new Error(`unresolved ${name}`);
+        for (const property of object.properties) {
+          if (
+            name === 'operationHandlers' &&
+            ts.isSpreadAssignment(property) &&
+            property.expression.getText(source) === 'desktopExchangeHandlers'
+          )
+            continue;
+          if (!ts.isPropertyAssignment(property) || !ts.isStringLiteralLike(property.name))
+            throw new Error(`unresolved ${path}#${name} entry`);
+          const method = property.name.text;
+          if (name === 'externallyCoordinated') {
+            coordinated.push(method);
+            continue;
+          }
+          if (method in handlers) throw new Error(`duplicate handler ${method}`);
+          const calls = new Set();
+          function visit(node) {
+            if (ts.isCallExpression(node) && ts.isIdentifier(node.expression))
+              calls.add(node.expression.text);
+            ts.forEachChild(node, visit);
+          }
+          visit(property.initializer);
+          handlers[method] = {
+            writer: `${path}#${table}.${method}.run`,
+            calls: calls.size
+              ? [...calls].join(' ')
+              : property.initializer.getText(source).includes('ctx.folder')
+                ? 'ctx.folder'
+                : '',
+          };
+        }
+      }
+    }
+  }
+  return { handlers, coordinated };
+}
+
+export function historyChannels(points) {
+  const channels = new Map();
+  for (const point of Object.keys(points)) {
+    const [owner, raw] = point.split('|ipc:');
+    if (
+      !raw ||
+      point === 'electron/main.ts#handle|ipc:channel' ||
+      point ===
+        'electron/projectCreationIpc.ts#registerProjectCreationIpc.register|ipc:`desktop:${name}`'
+    )
+      continue;
+    const literal = /^(['"`])([^'"`$]+)\1$/.exec(raw)?.[2];
+    // Unknown expressions require an explicit entry under their full source key.
+    const prefix =
+      owner === 'electron/projectCreationIpc.ts#registerProjectCreationIpc' ? 'desktop:' : '';
+    channels.set(point, literal ? prefix + literal : point);
+  }
+  return channels;
 }
