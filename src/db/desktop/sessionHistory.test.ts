@@ -5,7 +5,14 @@ import { afterEach, expect, it } from 'vitest';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { prepareHistoryInterruption } from './historyInvalidation';
-import { manuscriptScope, type historyState } from './sessionHistory';
+import Database from 'better-sqlite3';
+import {
+  afterHistoryCommit,
+  withHistoryTransaction,
+  historyInTransaction,
+  manuscriptScope,
+  type historyState,
+} from './sessionHistory';
 
 type State = ReturnType<typeof historyState>;
 const roots: string[] = [];
@@ -316,7 +323,7 @@ it.each(['analysis.future', 'lexicon.future', 'other.future'])(
   },
 );
 
-it('interrupts the host history on segmentation but keeps a later edit on a no-op', () => {
+it('records segmentation on the host but keeps a later edit on a no-op', () => {
   const f = fixture();
   const args = { unitId: f.unit.id };
   const other = f.call<{ id: string }>('manuscripts.create', { title: { und: 'Other' } });
@@ -332,14 +339,40 @@ it('interrupts the host history on segmentation but keeps a later edit on a no-o
   const unrelated = otherState();
   expect(unrelated.undo.length).toBeGreaterThan(0);
   expect(f.state().undo.length).toBeGreaterThan(0);
+  const prior = f.state();
   const words = f.call('analysis.segmentWords', args);
   expect(words).toMatchObject([{ form: 'before' }]);
   expect(f.call('analysis.listWords', args)).toEqual(words);
   expect(otherState()).toEqual(unrelated);
-  expect(f.state().undo).toHaveLength(0);
+  expect(f.state().undo.slice(0, -1)).toEqual(prior.undo);
+  expect(f.state().undo).toHaveLength(prior.undo.length + 1);
   f.call('units.setSkipProcessing', { ...args, skip: true, operationId: 'skip' });
   const edited = f.state();
-  expect(edited.undo).toHaveLength(1);
+  expect(edited.undo).toHaveLength(prior.undo.length + 2);
   f.call('analysis.segmentWords', args);
   expect(f.state()).toEqual(edited);
+});
+
+it('runs diagnostic delivery only after commit, never on rollback', () => {
+  const db = new Database(':memory:');
+  const delivered: string[] = [];
+  try {
+    expect(() =>
+      withHistoryTransaction(db, () => {
+        afterHistoryCommit(() => delivered.push('aborted'));
+        throw new Error('abort');
+      }),
+    ).toThrow('abort');
+    withHistoryTransaction(db, () => {
+      afterHistoryCommit(() => {
+        expect(db.inTransaction).toBe(false);
+        expect(historyInTransaction()).toBe(false);
+        delivered.push('committed');
+      });
+      expect(delivered).toEqual([]);
+    });
+    expect(delivered).toEqual(['committed']);
+  } finally {
+    db.close();
+  }
 });

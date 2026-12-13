@@ -11,7 +11,12 @@ import {
   oralTextBaseline,
   proposeOralDraft,
 } from './recordingClips';
-import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import {
+  expireAndSweepAttachments,
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+} from './projectSession';
 
 const roots: string[] = [];
 
@@ -175,7 +180,12 @@ describe('recording clips', () => {
       rmSync(absolute);
       return 'moved';
     });
-    expect(cleaned.state).toBe('removed');
+    expect(cleaned.state).toBe('cleanup_pending');
+    expect(existsSync(object)).toBe(true);
+    await expireAndSweepAttachments(async (absolute) => {
+      rmSync(absolute);
+      return 'moved';
+    });
     expect(existsSync(object)).toBe(false);
   });
 
@@ -281,6 +291,10 @@ describe('recording clips', () => {
       { unitId: unit.id, layerId: pair.audioLayerId },
       trash,
     );
+    expect(db.prepare('SELECT state FROM attachment_files WHERE id = ?').get(kept.fileId)).toEqual({
+      state: 'cleanup_pending',
+    });
+    await expireAndSweepAttachments(trash);
     const row = db.prepare('SELECT state FROM attachment_files WHERE id = ?').get(kept.fileId);
     const refs = db
       .prepare('SELECT COUNT(*) AS n FROM unit_text_audios WHERE file_id = ?')

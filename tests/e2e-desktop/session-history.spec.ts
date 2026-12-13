@@ -26,6 +26,8 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
   const app = await launch('input-history');
   try {
     const page = await app.firstWindow();
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
     await stubFolderDialog(app, folder);
     await page
       .locator('main')
@@ -72,10 +74,16 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
       desktopCall<ReturnType<typeof historyState>>(page, sessionId, 'history.state', {
         scopeId: `manuscript/${manuscriptId}`,
       });
+    const initial = await state();
     await editor.fill('alpha');
     await page.clock.runFor(600);
     await expect.poll(body).toBe('alpha');
     const first = await state();
+    expect(first.undo).toHaveLength(initial.undo.length + 1);
+    const firstFrame = first.undo.at(-1)!;
+    expect(firstFrame.kind).toBe('text');
+    expect(firstFrame.groupId).toBeTruthy();
+    expect(firstFrame.operationIds).toHaveLength(1);
     await editor.pressSequentially('b');
     await page.clock.runFor(600);
     await expect.poll(body).toBe('alphab');
@@ -83,12 +91,18 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     expect(grouped.undo.length).toBe(first.undo.length);
     expect(grouped.undo.at(-1)!.frameId).toBe(first.undo.at(-1)!.frameId);
     expect(grouped.undo.at(-1)!.operationIds).toHaveLength(2);
+    const merged = grouped.undo.at(-1)!;
+    expect(merged.groupId).toBe(firstFrame.groupId);
+    expect(merged.operationIds[0]).toBe(firstFrame.operationIds[0]);
+    expect(new Set(merged.operationIds).size).toBe(2);
     await page.clock.runFor(1101);
     await editor.pressSequentially('c');
     await page.clock.runFor(600);
     await expect.poll(body).toBe('alphabc');
     const paused = await state();
     expect(paused.undo.length).toBe(grouped.undo.length + 1);
+    expect(paused.undo.at(-1)!.groupId).not.toBe(merged.groupId);
+    expect(paused.undo.at(-1)!.frameId).not.toBe(merged.frameId);
     await editor.blur();
     const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
     await page.keyboard.press(`${modifier}+z`);
@@ -103,15 +117,30 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await expect(editor).toHaveCount(0);
     await annotation.getByText('alphabc', { exact: true }).click();
     await expect(editor).toBeVisible();
+    const beforeIme = await state();
     await editor.dispatchEvent('compositionstart');
     await editor.fill('你');
     await page.clock.runFor(2000);
     expect(await body()).toBe('alphabc');
+    expect(await state()).toEqual(beforeIme);
     await editor.fill('你好');
+    // Cross the five-second cap as well as the idle timer while the IME is still active.
+    await page.clock.runFor(3200);
+    expect(await body()).toBe('alphabc');
+    expect(await state()).toEqual(beforeIme);
     await editor.dispatchEvent('compositionend');
     await page.clock.runFor(600);
     await expect.poll(body).toBe('你好');
     expect((await state()).undo.length).toBe(paused.undo.length + 1);
+    const composed = await state();
+    expect(composed.undo).toHaveLength(beforeIme.undo.length + 1);
+    expect(composed.undo.slice(0, -1)).toEqual(beforeIme.undo);
+    const imeFrame = composed.undo.at(-1)!;
+    expect(imeFrame.kind).toBe('text');
+    expect(imeFrame.groupId).toBeTruthy();
+    expect(imeFrame.groupId).not.toBe(beforeIme.undo.at(-1)!.groupId);
+    expect(imeFrame.operationIds).toHaveLength(1);
+    expect(errors).toEqual([]);
     await app.evaluate((electron) => {
       const ipc = (
         electron as unknown as {
@@ -140,11 +169,17 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await editor.press('End');
     await editor.pressSequentially('B');
     await expect.poll(body).toBe('draft');
+    // The first SQL commit is visible but its IPC reply is still held.
+    await expect(editor).toHaveValue('AdraftB');
+    expect((await state()).undo).toHaveLength(beforeQueued.undo.length + 1);
     await app.evaluate(() =>
       (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.(),
     );
     await page.clock.runFor(600);
     await expect.poll(body).toBe('AdraftB');
+    expect(
+      await desktopCall(page, sessionId, 'units.readTextDraft', { unitId, textLayerId: layerId }),
+    ).toBeNull();
     expect((await state()).undo.length).toBe(beforeQueued.undo.length + 3);
     await editor.blur();
     for (const text of ['Adraft', 'draft', '你好']) {
@@ -152,6 +187,12 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
       await expect.poll(body).toBe(text);
     }
     await expect(editor).toHaveCount(0);
+    await page.keyboard.press(`${modifier}+z`);
+    await expect.poll(body).toBe('alphabc');
+    expect((await state()).redo.at(-1)).toEqual(imeFrame);
+    await page.keyboard.press(`${modifier}+Shift+z`);
+    await expect.poll(body).toBe('你好');
+    expect((await state()).undo.at(-1)).toEqual(imeFrame);
     // desktop-selector-data: the saved body from the preceding composition.
     await annotation.getByText('你好', { exact: true }).click();
     await expect(editor).toBeVisible();
@@ -162,6 +203,7 @@ test('1d-1 input history grouping survives idle saves and native undo redo', asy
     await page.clock.runFor(600);
     expect(await body()).toBe('你好');
     expect(await state()).toEqual(beforeCancel);
+    expect(errors).toEqual([]);
   } finally {
     await app.evaluate((electron) => {
       (globalThis as { releaseHistoryReply?: () => void }).releaseHistoryReply?.();

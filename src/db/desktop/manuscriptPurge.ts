@@ -1,3 +1,9 @@
+import {
+  editHistory,
+  manuscriptScope,
+  removeFrames,
+  withHistoryTransaction,
+} from './sessionHistory';
 import { earliestPurgeAt, plusUtcDays } from './retention';
 import type Database from 'better-sqlite3';
 import { queueUnreferencedAttachment } from './attachments';
@@ -90,6 +96,27 @@ export function showDeletionReminder(
     return { id, reminderShownAt: now };
   });
   return write();
+}
+
+export function purgeSessionManuscript(
+  db: SqliteDatabase,
+  sessionId: string,
+  id: string,
+  options?: { allowEarly: true; expectedGeneration: number },
+) {
+  return withHistoryTransaction(db, () => {
+    const result = purgeManuscript(db, id, options);
+    const state = editHistory(),
+      books = state.books.get(sessionId),
+      scope = manuscriptScope(id);
+    const book = books?.get(scope);
+    if (book) {
+      removeFrames(sessionId, new Set([...book.undo, ...book.redo].map((frame) => frame.frameId)));
+      books?.delete(scope);
+    }
+    if (state.lastManuscript.get(sessionId) === id) state.lastManuscript.delete(sessionId);
+    return result;
+  });
 }
 
 export function purgeManuscript(

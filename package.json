@@ -35,6 +35,7 @@
     "check:panel-controls": "node scripts/check-panel-controls.mjs",
     "check:changed": "node scripts/check-changed.mjs",
     "check:desktop-selectors": "node scripts/check-desktop-selectors.mjs",
+    "check:desktop-history-coverage": "node scripts/check-desktop-history-coverage.mjs",
     "test:local-gates": "vitest run scripts/check-local-gates.test.ts",
     "test:visual-css": "node scripts/test-visual-css-baseline.mjs",
     "test:visual-css:write-baseline": "node scripts/test-visual-css-baseline.mjs --write-baseline",

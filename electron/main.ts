@@ -1321,6 +1321,8 @@ app.on('before-quit', (event) => {
     async () => {
       resetProjectTranscriptions();
       await stopLocalWhisper();
+      // Leave failed cleanups queued for the next open without blocking application quit.
+      await expireAndSweepAttachments(trashFile).catch((error: unknown) => console.error(error));
       resetDesktopSessions();
       resetDesktopMediaGrants();
     },

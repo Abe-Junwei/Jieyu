@@ -106,6 +106,9 @@ export function clearConversationMessages(
       .prepare('SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ?')
       .get(conversationId) as { n: number };
     const now = new Date().toISOString();
+    db.prepare(
+      "DELETE FROM custom_field_values WHERE target_type='message' AND target_id IN (SELECT id FROM messages WHERE conversation_id=?)",
+    ).run(conversationId);
     db.prepare('DELETE FROM messages WHERE conversation_id = ?').run(conversationId);
     db.prepare('UPDATE conversations SET updated_at = ? WHERE id = ?').run(now, conversationId);
     const after = db

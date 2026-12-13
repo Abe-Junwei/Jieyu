@@ -515,6 +515,10 @@ it('holds a primary playback grant until session release and does not accumulate
   expect(f.preview().blocker).toBe('pinned');
   expect(desktopMediaPlayUrl(f.sessionId, f.saved.asset.media_id!)).toEqual(first);
   releaseDesktopMediaSession(f.sessionId);
+  expect(f.preview()).toMatchObject({ canPurge: false, blocker: 'held' });
+  await expect(f.purge(f.input(), async () => 'moved')).rejects.toThrow('held');
+  expect(readFileSync(f.absolute)).toEqual(f.bytes);
+  f.restart();
   expect(f.preview()).toMatchObject({ canPurge: true, blocker: null });
   expect(
     (

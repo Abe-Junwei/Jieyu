@@ -418,6 +418,7 @@ export function updateBoundary(
     if (!Number.isInteger(input.time) || input.time <= left.startMs || input.time >= right.endMs) {
       throw new Error('boundary is outside the pair');
     }
+    if (input.time === left.endMs) return { left, right };
     const now = new Date().toISOString();
     const extend = input.time > left.endMs;
     const setEnd = db.prepare('UPDATE units SET end_ms = ?, updated_at = ? WHERE id = ?');

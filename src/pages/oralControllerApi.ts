@@ -503,6 +503,7 @@ export function oralControllerApi(ctx: {
       const seen = current.sessionId;
       try {
         await current.desktopCall(seen, 'recordings.transcribe', {
+          operationId: crypto.randomUUID(),
           unitId,
           layerId,
           audioId,
@@ -530,8 +531,8 @@ export function oralControllerApi(ctx: {
           current.sessionId,
           'recordings.detach',
           chosen?.id === undefined || chosen.id === null
-            ? { unitId, layerId }
-            : { unitId, layerId, audioId: chosen.id },
+            ? { unitId, layerId, operationId: crypto.randomUUID() }
+            : { unitId, layerId, audioId: chosen.id, operationId: crypto.randomUUID() },
         );
         const nextId = follow?.id;
         if (nextId) setPicked((prev) => ({ ...prev, [key]: nextId }));

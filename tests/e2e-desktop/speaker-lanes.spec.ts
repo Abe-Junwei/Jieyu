@@ -498,6 +498,13 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           desktopCall(reopened, nextSession, 'layers.listLaneLocks', { manuscriptId: clip.id }),
         )
         .toEqual([]);
+      await closeMenu(reopened);
+      const readLocks = () =>
+        desktopCall(reopened, nextSession, 'layers.listLaneLocks', { manuscriptId: clip.id });
+      await reopened.keyboard.press('Meta+z');
+      await expect.poll(readLocks).toEqual(locks);
+      await reopened.keyboard.press('Meta+Shift+z');
+      await expect.poll(readLocks).toEqual([]);
     } finally {
       await app?.close();
       await again?.close();

@@ -80,6 +80,9 @@ describe('session unit text undo', () => {
     expect(callDesktopSession(session.sessionId, 'units.undo', {})).toMatchObject({ id: unitId });
     expect(callDesktopSession(session.sessionId, 'units.get', { id: unitId })).toBeNull();
     expect(callDesktopSession(session.sessionId, 'units.undo', {})).toEqual([]);
+    expect(callDesktopSession(session.sessionId, 'manuscripts.list', {})).toHaveLength(1);
+    expect(callDesktopSession(session.sessionId, 'units.undo', {})).toEqual([]);
+    expect(callDesktopSession(session.sessionId, 'manuscripts.list', {})).toEqual([]);
     expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
       'unit text undo is empty',
     );

@@ -458,6 +458,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await expect(
       reopened.getByRole('button', { name: /^(播放录音翻译|Play recorded translation)$/ }),
     ).toHaveCount(0);
+    expect(oralAttachmentCounts(copy)).toEqual({ clips: 0, files: 1 });
     await again.close();
     again = undefined;
     expect(oralAttachmentCounts(copy)).toEqual({ clips: 0, files: 0 });
@@ -3373,6 +3374,11 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
     await open1b4(page);
     await waitForAudio(page);
     const cards = ids.map(id => page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first());
+    // Settle auto-collapse before deriving waveform coordinates from card positions.
+    const pane = page.locator('.app-left-rail-pane-toggle');
+    if ((await pane.getAttribute('aria-expanded')) === 'true') await pane.click();
+    await expect(pane).toHaveAttribute('aria-expanded', 'false');
+    await expect(cards[0]!).toBeVisible();
     const waveClick = async (index: number, modifier?: 'Meta' | 'Shift') => {
       const box = await cards[index]!.boundingBox();
       const wave = await page.getByTestId('desktop-waveform').boundingBox();
@@ -3382,6 +3388,7 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
       if (modifier) await page.keyboard.up(modifier);
     };
     await waveClick(0);
+    await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
     await waveClick(2, 'Meta');
     await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
     await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);

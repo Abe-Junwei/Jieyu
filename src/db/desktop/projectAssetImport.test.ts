@@ -1,3 +1,4 @@
+import { saveLexemeEntry } from './lexicon';
 import {
   exportDesktopJym,
   exportDesktopManuscriptJyt,
@@ -39,7 +40,7 @@ async function fixture() {
   roots.push(folder);
   const { sessionId } = openDesktopSession(folder, [folder]);
   const db = requireDesktopSession(sessionId).db;
-  callDesktopFixture(sessionId, 'lexicon.saveEntry', {
+  saveLexemeEntry(db, {
     id: 'compat-target',
     entry: { headword: 'Compatibility', senses: [] },
   });

@@ -32,6 +32,11 @@ const empty = (): HistoryState => ({
 let committed = empty();
 let candidate: HistoryState | undefined;
 let transactionDepth = 0;
+let afterCommit: Array<() => void> = [];
+export function afterHistoryCommit(action: () => void) {
+  if (historyInTransaction()) afterCommit.push(action);
+  else action();
+}
 let activityDatabase: SqliteDatabase | undefined;
 let recordContext: { groupId?: string; operationId?: string } = {};
 export const manuscriptScope = (id: string): HistoryScope => `manuscript/${id}`;
@@ -76,23 +81,27 @@ export function withHistoryTransaction<T>(
 ): T {
   if (transactionDepth > 0) return run();
   const external = db.inTransaction;
+  const actions = afterCommit;
+  let result: T;
   transactionDepth = 1;
   activityDatabase = db;
   recordContext = context;
   try {
-    const result = db.transaction(() => {
+    result = db.transaction(() => {
       const result = run();
       if (external && candidate) throw new Error('history requires the outermost transaction');
       return result;
     })();
     if (candidate) committed = candidate;
-    return result;
   } finally {
     candidate = undefined;
+    afterCommit = [];
     transactionDepth = 0;
     activityDatabase = undefined;
     recordContext = {};
   }
+  for (const action of actions) action();
+  return result;
 }
 
 export function historyBook(sessionId: string, scope: HistoryScope): HistoryBook {
@@ -248,6 +257,44 @@ export function moveHistoryFrame(
     const book = historyBook(sessionId, scope);
     if (book[from].at(-1)?.frameId !== frame.frameId) throw new Error('history step is stale');
     book[from].pop();
+    // Source and lifecycle replays advance the counter even when they restore the original content.
+    if (
+      activityDatabase &&
+      scope.startsWith('manuscript/') &&
+      [
+        'attachMedia',
+        'retime',
+        'detachMedia',
+        'sourceAlignmentComplete',
+        'mediaLifecycle',
+        'manuscriptLifecycle',
+        'manuscriptCreate',
+      ].includes(frame.edit.kind)
+    ) {
+      const id = scope.slice(11);
+      const row = activityDatabase
+        .prepare('SELECT lifecycle_generation FROM manuscripts WHERE id=?')
+        .get(id) as { lifecycle_generation: number } | undefined;
+      if (row) {
+        for (let i = book[from].length - 1; i >= 0; i--) {
+          const prior = book[from][i]!.edit;
+          if (prior.kind === 'retime') {
+            prior.undo.manuscriptGeneration = row.lifecycle_generation;
+            break;
+          }
+          if (prior.kind === 'manuscriptCreate') {
+            prior.undo.lifecycleGeneration = row.lifecycle_generation;
+            break;
+          }
+          if (prior.kind === 'mediaLifecycle' || prior.kind === 'manuscriptLifecycle') {
+            const expected = from === 'undo' ? prior.undo.after : prior.undo.before;
+            const linked = expected.linked.find((item) => item.id === id);
+            if (linked) linked.lifecycle_generation = row.lifecycle_generation;
+            break;
+          }
+        }
+      }
+    }
     book[from === 'undo' ? 'redo' : 'undo'].push(frame);
     book.revision += 1;
   }

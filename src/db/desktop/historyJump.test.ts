@@ -10,7 +10,7 @@ import { historyPath, type HistoryTarget, type readHistorySummary } from './hist
 it('projects only committed steps, resolves both directions and rejects abandoned targets', () => {
   const folder = mkdtempSync(join(tmpdir(), 'history-summary-'));
   try {
-    const { sessionId } = openDesktopSession(folder, [folder]);
+    let { sessionId } = openDesktopSession(folder, [folder]);
     const call = <T = unknown>(method: string, args: unknown) =>
       callDesktopFixture(sessionId, method, args) as T;
     const { id: manuscriptId } = call<{ id: string }>('manuscripts.create', {
@@ -24,6 +24,9 @@ it('projects only committed steps, resolves both directions and rejects abandone
     const path = (target: HistoryTarget, summary = read()) =>
       historyPath(books(), read().epoch, { ...summary, target });
     const initial = { kind: 'initial' } as const;
+    expect(read().rows).toMatchObject([{ kind: 'manuscriptCreate' }]);
+    resetDesktopSessions();
+    sessionId = openDesktopSession(folder, [folder]).sessionId;
     expect(read()).toMatchObject({
       sessionId,
       current: null,

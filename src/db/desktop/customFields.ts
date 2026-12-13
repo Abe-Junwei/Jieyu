@@ -645,7 +645,7 @@ export function customFieldValueFingerprint(
   return canonicalJson(readLocatedValue(db, definitionId, location));
 }
 
-function readLocatedValue(
+export function readLocatedValue(
   db: SqliteDatabase,
   definitionId: string,
   location: CustomFieldLocation,

@@ -157,7 +157,7 @@ describe('token lexeme link', () => {
       operationId: 'before-link',
     });
     const before = state();
-    expect(before.undo).toHaveLength(1);
+    expect(before.undo.map((frame) => frame.kind)).toEqual(['analysis', 'analysis', 'skip']);
     save(session.sessionId, 'ka-entry', 'ka', ['animal', 'other']);
     expect(state()).toEqual(before);
     callDesktopSession(session.sessionId, 'lexicon.replaceTokenLink', {
@@ -165,7 +165,8 @@ describe('token lexeme link', () => {
       lexemeId: 'ka-entry',
       senseId: 'animal',
     });
-    expect(state().undo).toHaveLength(0);
+    expect(state().undo.slice(0, -1)).toEqual(before.undo);
+    expect(state().undo.at(-1)?.kind).toBe('lexicon');
     callDesktopSession(session.sessionId, 'lexicon.replaceTokenLink', {
       tokenId: ka.id,
       lexemeId: 'ka-entry',

@@ -98,9 +98,11 @@ describe('useDesktopDraftGuard', () => {
 
   it('does not save when newly typed text is erased back to the empty baseline', async () => {
     const save = vi.fn(async () => true);
-    const view = mount(save);
+    const discard = vi.fn(async (_unitId: string) => undefined);
+    const view = mount(save, { persist: async () => undefined, discard });
     act(() => view.guard().edit('u1', 'typed', ''));
     act(() => view.guard().edit('u1', '', ''));
+    expect(discard).toHaveBeenCalledWith('u1');
     view.navigate('/other');
     expect(await screen.findByText('other')).toBeTruthy();
     expect(save).not.toHaveBeenCalled();
@@ -282,12 +284,60 @@ describe('useDesktopDraftGuard', () => {
       });
       act(() => view.guard().edit('u1', '一', '旧'));
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(500);
+        await vi.advanceTimersByTimeAsync(AUTOSAVE_MS - 1);
+      });
+      expect(saved).toEqual([]);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
       });
       expect(saved).toEqual(['一']);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('flushes the final IME text immediately and only once even after both timers fired', async () => {
+    vi.useFakeTimers();
+    try {
+      const saved: string[] = [];
+      const view = mount(async (draft) => {
+        saved.push(draft.text);
+        return true;
+      });
+      act(() => {
+        view.guard().setComposing(true);
+        view.guard().edit('u1', 'ni', '旧');
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(saved).toEqual([]);
+      await act(async () => {
+        view.guard().edit('u1', '你', '旧');
+        view.guard().setComposing(false);
+      });
+      expect(saved).toEqual(['你']);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(saved).toEqual(['你']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps unsaved composition input available when its draft write fails', async () => {
+    const view = mount(async () => true, {
+      persist: () => Promise.reject(new Error('text draft conflicts')),
+      discard: async () => undefined,
+    });
+    await act(async () => {
+      view.guard().setComposing(true);
+      view.guard().edit('u1', 'ni', '旧');
+    });
+    expect(view.guard().prompt).toEqual({ failed: true });
+    expect(view.guard().draft?.text).toBe('ni');
+    expect(await act(() => view.guard().flushForClose())).toBe('blocked');
   });
 
   it('does not reset the 5s cap when typing continues', async () => {
@@ -543,6 +593,21 @@ describe('useDesktopDraftGuard', () => {
     expect(ids[0]?.split(':')[1]).not.toBe(ids[1]?.split(':')[1]);
   });
 
+  it('keeps newer input editable when staging hits an unresolved save basis', async () => {
+    const view = mount(() => Promise.resolve('unknown'), {
+      persist: async (row) => {
+        if (row.rawInput === 'B') throw new Error('stale basis');
+      },
+      discard: () => Promise.resolve(),
+    });
+    act(() => view.guard().edit('u1', 'A', 'O'));
+    await act(() => view.guard().commit());
+    await act(async () => view.guard().edit('u1', 'B', 'O'));
+    expect(view.guard().prompt).toBeNull();
+    expect(view.guard().draft?.text).toBe('B');
+    expect(await act(() => view.guard().flushForClose())).toBe('unknown');
+  });
+
   it('keeps unknown writes isolated from newer input and refuses discard', async () => {
     const calls: string[] = [];
     const view = mount((draft) => {
@@ -764,7 +829,11 @@ describe('useDesktopDraftGuard', () => {
     vi.useFakeTimers();
     try {
       const pending = deferredSave();
-      const view = mount(pending.save);
+      const persisted: string[] = [];
+      const view = mount(pending.save, {
+        persist: async (row) => persisted.push(row.rawInput),
+        discard: async () => undefined,
+      });
       act(() => view.guard().edit('u1', 'A', 'O'));
       await settleAutosave(pending.resolvers);
       let navigated = false;
@@ -773,10 +842,14 @@ describe('useDesktopDraftGuard', () => {
           navigated = true;
         });
       });
+      act(() => view.guard().edit('u1', 'AB', 'O'));
       act(() => view.guard().edit('u1', 'B', 'O'));
+      expect(persisted.at(-1)).toBe('A');
       await act(async () => {
         pending.resolvers[0]?.(false);
       });
+      expect(persisted.at(-1)).toBe('B');
+      expect(persisted).not.toContain('AB');
       expect(navigated).toBe(false);
       expect(view.guard().prompt).toEqual({ failed: true });
       expect(view.router.state.location.pathname).toBe('/edit');

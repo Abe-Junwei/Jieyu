@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { desktopOperations, type DesktopOperations } from './operationContract';
+import { clearsHistory, desktopOperations, type DesktopOperations } from './operationContract';
 import { sourceEditScopes } from './historyInvalidation';
 import { rejectDisabledSourceEdit, rejectPendingSourceEdit } from './sourceAlignmentGuard';
 
@@ -23,7 +23,7 @@ export function assertSourceAlignmentOperation(
     rejectDisabledSourceEdit(db, id);
     if (
       method.startsWith('layers.') &&
-      (desktopOperations[method].undo === 'clear' ||
+      (clearsHistory(desktopOperations[method].undo) ||
         method === 'layers.replaceLaneLocks' ||
         method === 'layers.clearLaneLocks')
     )

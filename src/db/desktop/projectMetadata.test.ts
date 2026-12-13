@@ -5,7 +5,7 @@ import {
   importDesktopJyt,
 } from './projectExchange';
 import { historyPath, type readHistorySummary } from './historyJump';
-import { manuscriptScope, readCommittedHistory } from './sessionHistory';
+import { interruptHistory, manuscriptScope, readCommittedHistory } from './sessionHistory';
 import { withEditReceipt } from './editReceipts';
 import { getManuscript } from './manuscripts';
 import { createDefinition } from './customFields';
@@ -1385,7 +1385,7 @@ it('replays migration of interleaved timed units with their IDs and records', ()
   expect(f.call('units.record.get', { ...record, textLayerId: target })).toEqual(saved);
 });
 
-it('preserves three histories on message delivery and interrupts only the edited analysis', () => {
+it('records conversation and message steps without affecting manuscripts and records analysis only on its host', () => {
   const f = fixture();
   const a = f.make('A');
   const b = f.make('B');
@@ -1408,6 +1408,10 @@ it('preserves three histories on message delivery and interrupts only the edited
   const { id: conversationId } = f.call<{ id: string }>('conversations.create', {
     title: 'Messages',
   });
+  const created = histories();
+  expect(created[0]!.undo.slice(0, -1)).toEqual(before[0]!.undo);
+  expect(created[0]!.undo.at(-1)?.kind).toBe('projectRecord');
+  expect(created.slice(1)).toEqual(before.slice(1));
   const message = { conversationId, role: 'user', body: 'hello' };
   expect(() => f.call('messages.append', { ...message, conversationId: 'missing' })).toThrow(
     'conversation is missing',
@@ -1418,12 +1422,15 @@ it('preserves three histories on message delivery and interrupts only the edited
   expect(() => f.call('messages.append', message)).toThrow('message fault');
   f.db.exec('DROP TRIGGER fail_message');
   expect(f.call('messages.list', { conversationId })).toEqual([]);
-  expect(histories()).toEqual(before);
+  expect(histories()).toEqual(created);
   f.call('messages.append', message);
   expect(f.call('messages.list', { conversationId })).toMatchObject([{ body: 'hello' }]);
-  expect(histories()).toEqual(before);
+  const appended = histories();
+  expect(appended[0]!.undo.slice(0, -1)).toEqual(created[0]!.undo);
+  expect(appended[0]!.undo.at(-1)?.kind).toBe('projectRecord');
+  expect(appended.slice(1)).toEqual(before.slice(1));
   f.call('analysis.segmentWords', { unitId });
-  expect(histories()).toEqual(before);
+  expect(histories()).toEqual(appended);
   const { manuscriptGeneration, analysisGeneration, graphFingerprint } = f.call<{
     manuscriptGeneration: number;
     analysisGeneration: number;
@@ -1434,10 +1441,15 @@ it('preserves three histories on message delivery and interrupts only the edited
     expected: { manuscriptGeneration, analysisGeneration, graphFingerprint },
     changes: [{ action: 'node.setField', nodeId: word!.id, field: 'pos', value: 'v' }],
   });
-  expect(f.state(first).undo).toEqual([]);
+  expect(f.state(first).undo.slice(0, -1)).toEqual(before[1]!.undo);
+  expect(f.state(first).undo.at(-1)?.kind).toBe('analysis');
   expect(f.state(second)).toEqual(before[2]);
-  expect(f.state(project)).toEqual(before[0]);
+  expect(f.state(project)).toEqual(appended[0]);
   f.call('history.redo', f.request(second, 'redo', 'redo-b'));
+  f.call('history.undo', f.request(project, 'undo', 'undo-message'));
+  expect(f.call('messages.list', { conversationId })).toEqual([]);
+  f.call('history.undo', f.request(project, 'undo', 'undo-conversation'));
+  expect(f.call('conversations.list', {})).toEqual([]);
   f.call('history.undo', f.request(project, 'undo', 'undo-p'));
   expect(f.read('manuscript', b.manuscript.id).title.und).toBe('New B');
   expect(f.read('project', 'project').title.und).toBe('Original');
@@ -1494,6 +1506,16 @@ it('cuts only through a shared step, leaves later independent edits reachable an
   f.db.exec('DROP TRIGGER reject_note; DROP TABLE deferred_failure');
   expect(summary()).toEqual(snapshot);
   const note = f.call<{ id: string }>('notes.create', input);
+  expect(summary().interruption).toBeNull();
+  expect(f.state(first).undo.slice(0, -1)).toEqual(before[0]!.undo);
+  expect(f.state(first).undo.at(-1)?.kind).toBe('notes');
+  expect(f.state(second)).toEqual(before[1]);
+  expect(() => path(snapshot.revisions)).toThrow('revision is stale');
+
+  // Exercise the legacy shared-prefix cut separately from the undoable note edit.
+  withHistoryTransaction(f.db, () =>
+    interruptHistory(f.sessionId, [manuscriptScope(a.manuscript.id)], 'notes.create'),
+  );
   expect(summary().interruption).toEqual({
     method: 'notes.create',
     scopes: [first, second],
@@ -1511,6 +1533,12 @@ it('cuts only through a shared step, leaves later independent edits reachable an
   f.call('notes.update', { id: note.id, content: input.content });
   expect(f.state(first)).toEqual(after);
   f.call('notes.delete', { id: note.id });
+  expect(f.state(first).undo.slice(0, -1)).toEqual(after.undo);
+  expect(f.state(first).undo.at(-1)?.kind).toBe('notes');
+  expect(f.state(second).redo).toHaveLength(1);
+  withHistoryTransaction(f.db, () =>
+    interruptHistory(f.sessionId, [manuscriptScope(a.manuscript.id)], 'notes.delete'),
+  );
   expect(f.state(first).undo).toEqual([]);
   expect(f.state(second).redo).toHaveLength(1);
 });
@@ -1684,11 +1712,16 @@ it.each(['project', 'manuscript'] as const)(
       id: 'lex',
       entry: { headword: 'word', senses: [{ id: 'sense', definitions: [{ text: 'word' }] }] },
     });
+    const afterEntry = histories();
+    expect(afterEntry.slice(0, 2)).toEqual(before.slice(0, 2));
+    expect(f.state(project).undo.slice(0, -1)).toEqual(before[2]!.undo);
+    expect(f.state(project).undo.at(-1)?.kind).toBe('lexicon');
     f.call('lexicon.clearTokenLink', { tokenId });
-    expect(histories()).toEqual(before);
+    expect(histories()).toEqual(afterEntry);
     f.call('lexicon.replaceTokenLink', { tokenId, lexemeId: 'lex', senseId: 'sense' });
-    expect(f.state(first).undo).toEqual([]);
-    expect(histories().slice(1)).toEqual(before.slice(1));
+    expect(f.state(first).undo.slice(0, -1)).toEqual(before[0]!.undo);
+    expect(f.state(first).undo.at(-1)?.kind).toBe('lexicon');
+    expect(histories().slice(1)).toEqual(afterEntry.slice(1));
     f.update(f.read('manuscript', a.manuscript.id), 'Again', 'again-a');
     const afterLink = f.state(other);
     const field = {
@@ -1698,8 +1731,10 @@ it.each(['project', 'manuscript'] as const)(
       expectedRevision: definition.revision,
       value: 'Site',
     };
+    const priorSteps = f.state(scope).undo;
     f.call('customFields.setValue', field);
-    expect(f.state(scope).undo).toEqual([]);
+    expect(f.state(scope).undo.slice(0, -1)).toEqual(priorSteps);
+    expect(f.state(scope).undo.at(-1)).toMatchObject({ kind: 'fieldValue' });
     expect(f.state(other)).toEqual(afterLink);
     const saved = f.update(f.read(targetType, targetId), 'After field', 'after-field');
     const afterField = histories();
@@ -1707,6 +1742,11 @@ it.each(['project', 'manuscript'] as const)(
     expect(histories()).toEqual(afterField);
     expect(f.read(targetType, targetId)).toEqual(saved);
     f.call('history.undo', f.request(scope, 'undo', 'undo-field'));
+    expect(f.read(targetType, targetId).fieldValues[definition.id]).toBe('Site');
+    f.call('history.undo', f.request(scope, 'undo', 'undo-value'));
+    expect(f.read(targetType, targetId).fieldValues[definition.id]).toBeUndefined();
+    expect(f.state(scope).undo).toEqual(priorSteps);
+    f.call('history.redo', f.request(scope, 'redo', 'redo-value'));
     expect(f.read(targetType, targetId).fieldValues[definition.id]).toBe('Site');
     f.call('history.redo', f.request(second, 'redo', 'redo-b'));
     expect(f.read('manuscript', b.manuscript.id).title.und).toBe('Changed B');

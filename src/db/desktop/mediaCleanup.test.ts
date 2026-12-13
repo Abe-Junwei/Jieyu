@@ -355,7 +355,7 @@ describe('media file cleanup', () => {
         },
       );
       expect(cleared).toEqual({ id: 'op-call', state: 'confirmed' });
-      expect(before).toMatchObject({ undo: [{ kind: 'layer' }] });
+      expect(before).toMatchObject({ undo: [{ kind: 'manuscriptCreate' }, { kind: 'layer' }] });
       expect(read()).toEqual(before);
       expect(
         await callDesktopSession(

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DESKTOP_METHODS_AT_5fbc66f8 } from './operationCatalog.baseline';
-import { desktopOperations } from './operationContract';
+import { clearsHistory, desktopOperations } from './operationContract';
 
 const contractSource = readFileSync(
   fileURLToPath(new URL('./operationContract.ts', import.meta.url)),
@@ -91,10 +91,10 @@ describe('desktop operation contract', () => {
     expect(() =>
       desktopOperations['media.finishCleanup'].check({ id: 'm', operationId: 'op', extra: 1 }),
     ).toThrow('desktop call field extra is not supported');
-    expect(desktopOperations['project.get'].undo).toBe('keep');
-    expect(desktopOperations['layers.create'].undo).toBe('keep');
+    expect(desktopOperations['project.get'].undo).toBe('read');
+    expect(desktopOperations['layers.create'].undo).toBe('undoable');
     expect(desktopOperations['units.updateText'].undo).toBe('replace-on-success');
-    expect(desktopOperations['media.finishCleanup'].undo).toBe('keep');
+    expect(desktopOperations['media.finishCleanup'].undo).toBe('preserve');
   });
 
   it('keeps reopen outside the catalog and registers keys added after 5fbc66f8', () => {
@@ -270,32 +270,14 @@ function unique(keys: readonly string[]): string[] {
 }
 
 it('requires an explicit decision for every operation that interrupts history', () => {
-  const expected = [
-    'media.delete',
-    'media.restoreRegistered',
-    'media.reregister',
-    'manuscripts.delete',
-    'manuscripts.restore',
-    'manuscripts.purge',
-    'catalog.updateLanguage',
-    'orthographies.update',
-    'bridges.update',
-    'lexicon.saveEntry',
-    'lexicon.linkSense',
-    'lexicon.replaceTokenLink',
-    'lexicon.clearTokenLink',
-    'lexicon.createLinkedEntry',
-    'notes.create',
-    'notes.update',
-    'notes.delete',
-    'modelRuns.accept',
-    'customFields.updateDefinition',
-    'customFields.migrateDefinition',
-    'customFields.purgeDefinition',
-    'customFields.setUnitValue',
-    'customFields.removeUnitValue',
-    'customFields.setValue',
-    'customFields.removeValue',
+  expect(desktopOperations['customFields.purgeDefinition'].undo).toBe('history');
+  expect(desktopOperations['manuscripts.purge'].undo).toBe('history');
+  expect(desktopOperations['manuscripts.delete'].undo).toBe('undoable');
+  expect(desktopOperations['manuscripts.restore'].undo).toBe('undoable');
+  expect(desktopOperations['media.delete'].undo).toBe('undoable');
+  expect(desktopOperations['media.restoreRegistered'].undo).toBe('undoable');
+  expect(desktopOperations['media.reregister'].undo).toBe('undoable');
+  const migrated = [
     'analysis.apply',
     'analysis.segmentWords',
     'analysis.segmentMorphemes',
@@ -304,10 +286,12 @@ it('requires an explicit decision for every operation that interrupts history', 
     'analysis.restore',
     'analysis.split',
     'analysis.merge',
-  ];
+  ] as const;
+  for (const method of migrated) expect(desktopOperations[method].undo).toBe('undoable');
+  const expected: string[] = [];
   expect(
     Object.entries(desktopOperations)
-      .filter(([, spec]) => spec.undo === 'clear')
+      .filter(([, spec]) => clearsHistory(spec.undo))
       .map(([method]) => method)
       .sort(),
   ).toEqual(expected.sort());

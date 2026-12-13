@@ -108,15 +108,14 @@ function assertInsideParent(db: SqliteDatabase, unit: Unit, start: number, end: 
 }
 
 /** Children that stick out of the parent's new range are clamped to it; one that would vanish rejects the move. */
-function pushChildren(
+function childMoves(
   db: SqliteDatabase,
   parentId: string,
   start: number,
   end: number,
   restore: readonly FollowerMove[] | undefined,
-  direction: 'to' | 'from',
 ): FollowerMove[] {
-  const plan: FollowerMove[] =
+  return (
     (restore === undefined ? undefined : [...restore]) ??
     (
       db
@@ -132,7 +131,14 @@ function pushChildren(
       if (toStart === child.startMs && toEnd === child.endMs) return [];
       assertSpan(toStart, toEnd);
       return [{ unitId: child.id, fromStart: child.startMs, fromEnd: child.endMs, toStart, toEnd }];
-    });
+    })
+  );
+}
+function pushChildren(
+  db: SqliteDatabase,
+  plan: FollowerMove[],
+  direction: 'to' | 'from',
+): FollowerMove[] {
   const now = new Date().toISOString();
   for (const move of plan) {
     const nextStart = direction === 'to' ? move.toStart : move.fromStart;
@@ -151,6 +157,21 @@ function pushChildren(
   return [...plan];
 }
 
+function edgePlan(db: SqliteDatabase, input: { unitId: string; edge: TimeEdge; time: number }) {
+  rejectPendingUnitEdit(db, input.unitId);
+  const unit = readStoredUnit(db, input.unitId);
+  if (!unit || unit.startMs === null || unit.endMs === null)
+    throw new Error('unit time is missing');
+  if (!Number.isInteger(input.time)) throw new Error('edge time is invalid');
+  const from = input.edge === 'start' ? unit.startMs : unit.endMs;
+  const start = input.edge === 'start' ? input.time : unit.startMs;
+  const end = input.edge === 'end' ? input.time : unit.endMs;
+  assertSpan(start, end);
+  assertInsideMedia(db, unit.id, start, end);
+  assertInsideParent(db, unit, start, end);
+  return { unit, from, start, end };
+}
+
 /**
  * Moves one edge. A time-subdivision child stays inside its parent; a parent's edge pushes its
  * children along (`followers` replays exactly those pushes for undo and redo).
@@ -161,17 +182,7 @@ export function moveUnitEdge(
   direction: 'to' | 'from' = 'to',
 ): { unit: Unit; move: EdgeMove | null } {
   const write = db.transaction(() => {
-    rejectPendingUnitEdit(db, input.unitId);
-    const unit = readStoredUnit(db, input.unitId);
-    if (!unit || unit.startMs === null || unit.endMs === null)
-      throw new Error('unit time is missing');
-    if (!Number.isInteger(input.time)) throw new Error('edge time is invalid');
-    const from = input.edge === 'start' ? unit.startMs : unit.endMs;
-    const start = input.edge === 'start' ? input.time : unit.startMs;
-    const end = input.edge === 'end' ? input.time : unit.endMs;
-    assertSpan(start, end);
-    assertInsideMedia(db, unit.id, start, end);
-    assertInsideParent(db, unit, start, end);
+    const { unit, from, start, end } = edgePlan(db, input);
     if (from === input.time) return { unit, move: null };
     const now = new Date().toISOString();
     const column = input.edge === 'start' ? 'start_ms' : 'end_ms';
@@ -180,7 +191,11 @@ export function moveUnitEdge(
       now,
       unit.id,
     );
-    const followers = pushChildren(db, unit.id, start, end, input.followers, direction);
+    const followers = pushChildren(
+      db,
+      childMoves(db, unit.id, start, end, input.followers),
+      direction,
+    );
     const next = readStoredUnit(db, unit.id);
     if (!next || (input.edge === 'start' ? next.startMs : next.endMs) !== input.time) {
       throw new Error('edge readback failed');
@@ -210,26 +225,47 @@ export function moveUnitEdge(
   }
 }
 
-/** A paused-frame check uses the same SQLite constraints and subdivision moves as the commit. */
+// Match the SQLite overlap and ordering triggers without attempting an UPDATE.
+// Child spans only shrink, so an earlier clamped sibling cannot introduce an overlap.
+function availableSpan(db: SqliteDatabase, id: string, start: number, end: number) {
+  return (
+    start >= 0 &&
+    db
+      .prepare(
+        `SELECT 1 FROM units u
+ JOIN layers l ON l.id=u.layer_id JOIN manuscripts m ON m.id=l.manuscript_id
+ WHERE u.id=@id AND m.deleted_at IS NULL AND NOT EXISTS (
+ SELECT 1 FROM units other WHERE other.layer_id=u.layer_id AND other.id<>u.id
+ AND other.start_ms IS NOT NULL AND (
+ (other.speaker_id IS u.speaker_id AND other.start_ms<@end AND @start<other.end_ms)
+ OR (other.sort_order<u.sort_order AND other.start_ms>@start)
+ OR (other.sort_order>u.sort_order AND other.start_ms<@start)))`,
+      )
+      .get({ id, start, end }) !== undefined
+  );
+}
+
 export function previewUnitFrameEdges(
   db: SqliteDatabase,
   unitId: string,
   time: number,
 ): Record<TimeEdge, boolean> {
-  const rollback = new Error('rollback frame edge preview');
   const check = (edge: TimeEdge) => {
-    let changed = false;
     try {
-      db.transaction(() => {
-        changed = moveUnitEdge(db, { unitId, edge, time }).move !== null;
-        throw rollback;
-      })();
+      const { from, start, end } = edgePlan(db, { unitId, edge, time });
+      return (
+        from !== time &&
+        availableSpan(db, unitId, start, end) &&
+        childMoves(db, unitId, start, end, undefined).every((move) =>
+          availableSpan(db, move.unitId, move.toStart, move.toEnd),
+        )
+      );
     } catch (error) {
-      return error === rollback && changed;
+      if (error instanceof Error && 'code' in error) throw error;
+      return false;
     }
-    return false;
   };
-  return { start: check('start'), end: check('end') };
+  return db.transaction(() => ({ start: check('start'), end: check('end') }))();
 }
 
 export function moveSharedBoundary(

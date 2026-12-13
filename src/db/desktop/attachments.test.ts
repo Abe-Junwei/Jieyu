@@ -231,7 +231,7 @@ describe('lexeme attachments', () => {
         scopeId: 'manuscript/' + manuscriptId,
       });
     const before = read();
-    expect(before).toMatchObject({ undo: [{ kind: 'layer' }] });
+    expect(before).toMatchObject({ undo: [{ kind: 'manuscriptCreate' }, { kind: 'layer' }] });
     expect(
       await callDesktopSession(
         item.sessionId,

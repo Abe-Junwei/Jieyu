@@ -88,7 +88,11 @@ export interface ProjectBridge {
   sampleCases: { input: string; expectedOutput?: string }[];
 }
 
-export function ensureProjectLanguage(db: SqliteDatabase, input: LanguageEnsure): ProjectLanguage {
+export function ensureProjectLanguage(
+  db: SqliteDatabase,
+  input: LanguageEnsure,
+  onCreated?: () => void,
+): ProjectLanguage {
   const name = requiredName(input.name);
   const sourceType = requiredSource(input.sourceType);
   const iso6393 = optionalCode(input.iso6393, /^[a-z]{3}$/, 'iso6393');
@@ -152,6 +156,7 @@ export function ensureProjectLanguage(db: SqliteDatabase, input: LanguageEnsure)
     writeRequiredFieldValues(db, 'language', id, input.fieldValues);
     const created = getProjectLanguage(db, id);
     if (!created) throw new Error('language readback failed');
+    onCreated?.();
     return created;
   });
   return write();

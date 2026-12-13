@@ -1,3 +1,8 @@
+import {
+  restoreRegistration,
+  removeRegistration,
+  type Registration,
+} from './mediaRegistrationHistory';
 import type { SessionEdit } from './sessionEdit';
 import { assetContentFile } from './projectAssetContent';
 import { plusUtcDays, PROJECT_ASSET_RETENTION_DAYS } from './retention';
@@ -20,6 +25,7 @@ import {
 } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetUndo {
+  registration?: Registration;
   id: string;
   before: AssetSnapshot | null;
   after: AssetSnapshot | null;
@@ -49,6 +55,7 @@ export function rememberAssetChange(
   sessionId: string,
   before: AssetSnapshot | null,
   id: string,
+  registration?: Registration,
 ): void {
   const after = readAssetSnapshot(db, id);
   if (
@@ -62,44 +69,51 @@ export function rememberAssetChange(
     const manuscriptId = assetLinkManuscript(db, link);
     if (manuscriptId !== null) scopes.push(`manuscript/${manuscriptId}`);
   }
-  const remainingLinks = new Set(after?.links.map((link) => link.id));
   rememberHistoryFrame(
     sessionId,
-    {
-      kind: 'projectAsset',
-      undo: {
-        id,
-        before,
-        after,
-        expectedRevision: after?.asset.metadata_revision ?? null,
-        lastRevision: after?.asset.metadata_revision ?? 0,
-        expectedGeneration: after?.asset.lifecycle_generation ?? null,
-        lastGeneration: after?.asset.lifecycle_generation ?? 0,
-        retainedUnlinks: (before?.links ?? [])
-          .filter(
-            (link) =>
-              !remainingLinks.has(link.id) &&
-              assetTargetAvailability(db, assetLinkTarget(link)) === false,
-          )
-          .map((link) => link.id),
-        affectsLifecycle: (before?.asset.deleted_at ?? null) !== (after?.asset.deleted_at ?? null),
-        affectsInformation:
-          before === null ||
-          after === null ||
-          (
-            [
-              'display_name',
-              'description',
-              'source_text',
-              'license_text',
-              'access_text',
-              'sharing_allowed',
-            ] as const
-          ).some((field) => before.asset[field] !== after.asset[field]),
-      },
-    },
+    { kind: 'projectAsset', undo: assetChange(db, before, id, after, registration) },
     scopes,
   );
+}
+export function assetChange(
+  db: Sqlite,
+  before: AssetSnapshot | null,
+  id: string,
+  after = readAssetSnapshot(db, id),
+  registration?: Registration,
+): AssetUndo {
+  const remainingLinks = new Set(after?.links.map((link) => link.id));
+  return {
+    id,
+    before,
+    after,
+    ...(registration ? { registration } : {}),
+    expectedRevision: after?.asset.metadata_revision ?? null,
+    lastRevision: after?.asset.metadata_revision ?? 0,
+    expectedGeneration: after?.asset.lifecycle_generation ?? null,
+    lastGeneration: after?.asset.lifecycle_generation ?? 0,
+    retainedUnlinks: (before?.links ?? [])
+      .filter(
+        (link) =>
+          !remainingLinks.has(link.id) &&
+          assetTargetAvailability(db, assetLinkTarget(link)) === false,
+      )
+      .map((link) => link.id),
+    affectsLifecycle: (before?.asset.deleted_at ?? null) !== (after?.asset.deleted_at ?? null),
+    affectsInformation:
+      before === null ||
+      after === null ||
+      (
+        [
+          'display_name',
+          'description',
+          'source_text',
+          'license_text',
+          'access_text',
+          'sharing_allowed',
+        ] as const
+      ).some((field) => before.asset[field] !== after.asset[field]),
+  };
 }
 export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean): void {
   const current = readAssetSnapshot(db, undo.id),
@@ -112,6 +126,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       editDigest('asset', { value: content(expected) })
   )
     throw new Error('asset undo is stale');
+  if (undo.registration && forward) restoreRegistration(db, undo.registration);
   const liveLinks = new Map(current?.links.map((link) => [link.id, link]) ?? []);
   if (target) {
     const file = assetFileOf(target.asset);
@@ -202,6 +217,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
   }
   if (current?.asset.file_id != null && target?.asset.media_id != null)
     queueUnreferencedAttachment(db, current.asset.file_id);
+  if (undo.registration && !forward) removeRegistration(db, undo.registration, undo.id);
   undo.expectedRevision = target ? revision : null;
   undo.lastRevision = revision;
   const stored = readAssetSnapshot(db, undo.id);
@@ -222,23 +238,21 @@ export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: str
   const seen = new Set<string>();
   for (const book of editHistory().books.get(sessionId)?.values() ?? [])
     for (const frame of [...book.undo, ...book.redo]) {
-      if (
-        frame.edit.kind !== 'projectAsset' ||
-        frame.edit.undo.id !== assetId ||
-        seen.has(frame.frameId)
-      )
-        continue;
+      const undo =
+        frame.edit.kind === 'liftImport'
+          ? frame.edit.undo.assets.find((asset) => asset.id === assetId)
+          : frame.edit.kind === 'projectAsset'
+            ? frame.edit.undo
+            : undefined;
+      if (undo?.id !== assetId || seen.has(frame.frameId)) continue;
       seen.add(frame.frameId);
-      const row = readAssetSnapshot(db, frame.edit.undo.id);
-      frame.edit.undo.expectedRevision = row?.asset.metadata_revision ?? null;
-      frame.edit.undo.expectedGeneration = row?.asset.lifecycle_generation ?? null;
-      frame.edit.undo.lastGeneration = Math.max(
-        frame.edit.undo.lastGeneration,
-        row?.asset.lifecycle_generation ?? 0,
-      );
+      const row = readAssetSnapshot(db, undo.id);
+      undo.expectedRevision = row?.asset.metadata_revision ?? null;
+      undo.expectedGeneration = row?.asset.lifecycle_generation ?? null;
+      undo.lastGeneration = Math.max(undo.lastGeneration, row?.asset.lifecycle_generation ?? 0);
       if (row)
         for (const side of ['before', 'after'] as const) {
-          const snapshot = frame.edit.undo[side];
+          const snapshot = undo[side];
           if (
             snapshot &&
             editDigest('asset', { value: sameCycleContent(snapshot) }) ===
@@ -249,10 +263,7 @@ export function retargetAssetHistory(db: Sqlite, sessionId: string, assetId: str
             snapshot.asset.lifecycle_generation = row.asset.lifecycle_generation;
           }
         }
-      frame.edit.undo.lastRevision = Math.max(
-        frame.edit.undo.lastRevision,
-        row?.asset.metadata_revision ?? 0,
-      );
+      undo.lastRevision = Math.max(undo.lastRevision, row?.asset.metadata_revision ?? 0);
     }
 }
 

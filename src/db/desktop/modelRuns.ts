@@ -322,11 +322,25 @@ export function acceptTranscriptionCandidate(
     targetFingerprint: string;
     text: string;
   },
+  onCreated?: (unitId: string) => void,
 ): TranscriptionAcceptance {
   if (input.text.length === 0) throw new Error('transcription text is empty');
   const now = new Date().toISOString();
   const write = db.transaction(() => {
     const run = requireRun(db, input.runId);
+    const existing = readTranscriptionAcceptance(db, input.operationId);
+    if (
+      existing &&
+      existing.runId === run.id &&
+      existing.candidateId === candidateIdentity(input.chunkIndex, input.segmentIndex) &&
+      existing.text === input.text &&
+      existing.startMs === secToMs(input.mediaStart) &&
+      existing.endMs === secToMs(input.mediaEnd) &&
+      input.targetFingerprint === targetFingerprint([])
+    ) {
+      requireCurrentLifecycle(db, run);
+      return existing;
+    }
     if (run.status !== 'ok') throw new Error('transcription run is not acceptable');
     assertInsideRun(run, input.mediaStart, input.mediaEnd);
     if (run.pendingCount < 1) throw new Error('transcription run has no pending candidate');
@@ -409,6 +423,7 @@ export function acceptTranscriptionCandidate(
     ) {
       throw new Error('transcription run readback failed');
     }
+    onCreated?.(unitId);
     return acceptance;
   });
   return write();

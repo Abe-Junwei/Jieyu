@@ -1,3 +1,7 @@
+import { captureManuscriptCreation } from './manuscriptCreationHistory';
+import { rememberHistoryFrame, manuscriptScope } from './sessionHistory';
+import { rememberAssetChange } from './projectAssetHistory';
+import { rememberLiftImport } from './liftHistory';
 import { registerMediaAsset, registerSourceAsset } from './projectAssets';
 import { assertAssetFileReady } from './projectAssetReferences';
 import {
@@ -80,6 +84,7 @@ export function importForeignFile(input: {
   file: string;
   roles?: string;
   configuration?: AnnotationImportFields;
+  sessionId?: string;
   db?: Sqlite;
 }): ImportResult {
   const extension = path.extname(input.file).toLowerCase();
@@ -96,7 +101,8 @@ export function importForeignFile(input: {
   const rolesFile = input.roles ?? (existsSync(beside) ? beside : undefined);
   const roles = rolesFile === undefined ? undefined : readRoleList(readFileSync(rolesFile, 'utf8'));
   const text = bytes.toString('utf8');
-  if (extension === '.lift') return importLift(input.folder, input.file, bytes, text, input.db);
+  if (extension === '.lift')
+    return importLift(input.folder, input.file, bytes, text, input.db, input.sessionId);
   const parsed =
     extension === '.eaf'
       ? eafTiers(text, input.file)
@@ -115,6 +121,7 @@ export function importForeignFile(input: {
     roles,
     input.db,
     input.configuration,
+    input.sessionId,
   );
 }
 
@@ -162,6 +169,7 @@ function writeAnnotation(
   roles: Map<string, Role> | undefined,
   db?: Sqlite,
   configuration?: AnnotationImportFields,
+  sessionId?: string,
 ): ImportResult {
   const unprojected = [...parsed.unprojected];
   let release = (): void => undefined;
@@ -176,6 +184,12 @@ function writeAnnotation(
     );
     const chosen = chooseIntervals(parsed.tiers, roles, unprojected);
     let written = 0;
+    const registerSource = () =>
+      registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength);
+    const rememberSource = (assetId: string | undefined) => {
+      if (sessionId !== undefined && assetId !== undefined)
+        rememberAssetChange(held.db, sessionId, null, assetId);
+    };
     if (chosen.length > 0) {
       const audio = findAudio(sourceDir, parsed.audio);
       const audioDigest = digestOf(audio.bytes);
@@ -186,7 +200,7 @@ function writeAnnotation(
         ...chosen.flatMap((tier) => tier.intervals.map((row) => row.end)),
       );
       written = held.db.transaction(() => {
-        registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength);
+        const sourceAsset = registerSource();
         const mediaId = readyMedia(
           held.db,
           folder,
@@ -200,14 +214,21 @@ function writeAnnotation(
           for (const tier of chosen) {
             unprojected.push({ name: tier.name, reason: 'media is missing a required field' });
           }
+          rememberSource(sourceAsset);
           return 0;
         }
-        return writeTiers(held.db, mediaId, source, chosen, unprojected, configurationFields);
+        return writeTiers(
+          held.db,
+          mediaId,
+          source,
+          chosen,
+          unprojected,
+          configurationFields,
+          sessionId,
+        );
       })();
     } else {
-      held.db.transaction(() =>
-        registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength),
-      )();
+      held.db.transaction(() => rememberSource(registerSource()))();
     }
     release();
     release = () => undefined;
@@ -254,6 +275,7 @@ function writeTiers(
   tiers: Array<Tier & { role: ProjectedRole }>,
   unprojected: ImportNotice[],
   configuration: PreparedAnnotationImport,
+  sessionId?: string,
 ): number {
   const manuscript = createManuscript(db, {
     title: configuration.title,
@@ -293,6 +315,14 @@ function writeTiers(
       });
     }
   });
+  if (sessionId !== undefined) {
+    const project = db.prepare('SELECT id FROM project').get() as { id: string };
+    rememberHistoryFrame(
+      sessionId,
+      { kind: 'manuscriptCreate', undo: captureManuscriptCreation(db, manuscript.id, true) },
+      [`project/${project.id}`, manuscriptScope(manuscript.id)],
+    );
+  }
   return written;
 }
 
@@ -881,6 +911,7 @@ function importLift(
   bytes: Buffer,
   xml: string,
   db?: Sqlite,
+  sessionId?: string,
 ): ImportResult {
   const parsed = parseLiftXml(xml, 'desktop');
   if (!parsed.ok) throw new Error('import field does not fit');
@@ -894,8 +925,16 @@ function importLift(
     const images = liftImages(path.dirname(file), xml);
     const held = openOrReuse(folder, db);
     release = held.release;
+    const entries: string[] = [],
+      assets: string[] = [];
     const written = held.db.transaction(() => {
-      registerSourceAsset(held.db, source, path.basename(file), bytes.byteLength);
+      const sourceAsset = registerSourceAsset(
+        held.db,
+        source,
+        path.basename(file),
+        bytes.byteLength,
+      );
+      if (sourceAsset !== undefined) assets.push(sourceAsset);
       if (blocked(held.db, 'lexeme') || blocked(held.db, 'lexeme-sense')) {
         for (const lexeme of parsed.lexemes) {
           unprojected.push({
@@ -914,6 +953,7 @@ function importLift(
         const sourceEntryId = entryId(lexeme.entry);
         const rewritten = rewriteIds(lexeme.entry, idMap) as Record<string, unknown>;
         const saved = saveLexemeEntry(held.db, { id: String(rewritten.id), entry: rewritten });
+        entries.push(saved.id);
         const senses = sensePairs(lexeme.entry, idMap);
         held.db
           .prepare('UPDATE lexemes SET provenance_json = ? WHERE id = ?')
@@ -934,6 +974,7 @@ function importLift(
       }
       return count;
     })();
+    if (sessionId !== undefined) rememberLiftImport(held.db, sessionId, entries, assets);
     release();
     release = () => undefined;
     return { written, unprojected };

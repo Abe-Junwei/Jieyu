@@ -213,6 +213,10 @@ describe('desktop edit receipts', () => {
     callDesktopSession(session.sessionId, 'units.undo', {});
     expect(callDesktopSession(session.sessionId, 'units.get', { id })).toBeNull();
     expect(callDesktopSession(session.sessionId, 'units.undo', {})).toEqual([]);
+    // The initial manuscript is now an independent step below the layer.
+    expect(callDesktopSession(session.sessionId, 'manuscripts.list', {})).toHaveLength(1);
+    expect(callDesktopSession(session.sessionId, 'units.undo', {})).toEqual([]);
+    expect(callDesktopSession(session.sessionId, 'manuscripts.list', {})).toEqual([]);
     expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(/is empty$/);
   });
 
