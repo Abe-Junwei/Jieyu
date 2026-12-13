@@ -1,3 +1,4 @@
+import { coverageScenarios as controls } from './historyCoverage.controls';
 import { coverageScenarios as edits } from './historyCoverage.edits';
 import { fixture, linkSharedAsset, tempFolder } from './historyCoverage.fixture';
 import { coverageScenarios as queries } from './historyCoverage.queries';
@@ -367,6 +368,7 @@ it('detects a shared rename that omits one manuscript', () => {
 
 const coverageScenarios = {
   ...queries,
+  ...controls,
   ...edits,
   'units.get|existing|desktop:call': verifyReadCoverage,
   'units.setSkipProcessing|independent|desktop:call': verifySkipCoverage,

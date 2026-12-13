@@ -116,3 +116,4 @@ source_of_truth: desktop-history-coverage-spec
 - 本页定向 desktop-project 命令通过 2/2。typecheck、定向 ESLint、格式、check:changed、架构、文档治理、工作流检查及 smoke 8/8 通过。未跑远端 CI。
 - [x] 单稿语段写入。units.setCertainty、units.setManySkipProcessing、units.record.update、units.language.mark 经 desktop:call 从 keep 转 undoable。核手动确定性、混合与全同跳过、受话人、语言跨度、重试和过期拒绝。逐项核编辑、撤销、重做、双向跳转及重开，项目与乙丙不动。沿用查询批次中的契约、历史、元数据、语言、视图、回执和门禁测试，9 文件 204 项通过。typecheck、ESLint、历史门禁通过，25 个场景、232 项待迁。
 - [x] 元数据写入。manuscripts.metadata.update 改标题，project.metadata.update 改标题并联动甲乙两层方言，均经 desktop:call 从 keep 转 undoable。核旧修订拒绝、同号重试、跨稿撤销重做、乙后改阻断、丙不阻断、甲分叉清共享重做和重开回读。沿用上一批 9 文件 212 项通过，typecheck、ESLint、历史门禁通过，27 个场景、230 项待迁。
+- [x] 历史控制。矩阵 A 的 9 个 H 入口经 desktop:call 从 keep 转 history。核定向移动或丢弃、错帧拒绝、带回执的单步重试、摘要和重开。两步跳转在第二步注入 SQLite 拒绝，确认首步确定性、跳过值和栈完整回滚，去掉故障后同号重试并向前跳回。9 文件 221 项、typecheck、ESLint、历史门禁通过，36 个场景、221 项待迁。

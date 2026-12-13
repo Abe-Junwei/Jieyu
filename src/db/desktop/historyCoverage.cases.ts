@@ -29,6 +29,7 @@ interface CoverageEffect<T> {
   sessionId: string;
   input: unknown;
   capture: () => CoverageSnapshot<T>;
+  move?: { direction: 'undo' | 'redo'; drop: boolean; count: number };
   expected: { value: T; scopes: HistoryScope[]; kind: string; operationId: string };
 }
 export type VerifyCoverageEffect = <T>(effect: CoverageEffect<T>) => unknown;
@@ -36,7 +37,7 @@ export type VerifyCoverageEffect = <T>(effect: CoverageEffect<T>) => unknown;
 export function assertSupportedPolicy(entry: {
   expectedPolicy: string;
 }): asserts entry is { expectedPolicy: RegisteredPolicy } {
-  if (!['read', 'undoable', 'replace-on-success'].includes(entry.expectedPolicy))
+  if (!['read', 'undoable', 'replace-on-success', 'history'].includes(entry.expectedPolicy))
     throw new Error(`history coverage policy needs a dedicated executor: ${entry.expectedPolicy}`);
 }
 
@@ -60,6 +61,20 @@ export function runCoverageEffect<T>(
         before.histories,
       );
       expect(after.value).toEqual(effect.expected.value);
+    } else if (policy === 'history') {
+      if (!effect.move) throw new Error('missing expected history movement');
+      const { direction, drop, count } = effect.move;
+      const target = structuredClone(before.histories);
+      for (const scope of effect.expected.scopes) {
+        const state = target[scope]!;
+        const moved = state[direction].splice(-count).reverse();
+        expect(moved).toHaveLength(count);
+        if (!drop) state[direction === 'undo' ? 'redo' : 'undo'].push(...moved);
+        state.revision += count;
+      }
+      expect(after.histories).toEqual(target);
+      expect(after.value).toEqual(effect.expected.value);
+      if (!drop) expect(after.changes).toBeGreaterThan(before.changes);
     } else expectIndependentEdit(before, after, effect.expected);
     return result;
   } finally {

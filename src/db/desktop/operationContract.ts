@@ -2950,11 +2950,11 @@ export const desktopOperations = {
     return { scopeId: historyScope(input.scopeId) };
   }),
   'history.jump': spec<
-    'keep',
+    'history',
     HistoryJumpRequest & { operationId: string },
     ReturnType<typeof jumpHistory>
-  >('keep', jumpRequest),
-  'history.drop': spec<'keep', HistoryDropRequest, boolean>('keep', (input) => {
+  >('history', jumpRequest),
+  'history.drop': spec<'history', HistoryDropRequest, boolean>('history', (input) => {
     knownKeys(input, ['scopeId', 'epoch', 'revisions', 'direction', 'frameId']);
     if (input.direction !== 'undo' && input.direction !== 'redo')
       throw new Error('invalid history direction');
@@ -2966,15 +2966,15 @@ export const desktopOperations = {
     };
   }),
   'history.undo': spec<
-    'keep',
+    'history',
     HistoryRequest & { operationId: string },
     ReturnType<typeof replaySessionHistory>
-  >('keep', historyRequest),
+  >('history', historyRequest),
   'history.redo': spec<
-    'keep',
+    'history',
     HistoryRequest & { operationId: string },
     ReturnType<typeof replaySessionHistory>
-  >('keep', historyRequest),
+  >('history', historyRequest),
 
   'project.overview': spec<'read', Record<string, never>, ProjectOverview>('read', (input) => {
     knownKeys(input, []);
@@ -4090,26 +4090,26 @@ export const desktopOperations = {
   'units.list': spec<'read', { layerId: string }, Unit[]>('read', (input) => ({
     layerId: requiredString(input.layerId, 'layerId'),
   })),
-  'units.undoText': spec<'keep', Record<string, never>, Unit | Unit[]>(
-    'keep',
+  'units.undoText': spec<'history', Record<string, never>, Unit | Unit[]>(
+    'history',
     () => ({}) as Record<string, never>,
   ),
   'units.undo': spec<
-    'keep',
+    'history',
     ReturnType<typeof unitStack>,
     Unit | Unit[] | Point | Point[] | MetadataSnapshot[] | { stale: HistoryDropRequest }
-  >('keep', unitStack),
+  >('history', unitStack),
   'units.redo': spec<
-    'keep',
+    'history',
     ReturnType<typeof unitStack>,
     Unit | Unit[] | Point | Point[] | MetadataSnapshot[] | { stale: HistoryDropRequest }
-  >('keep', unitStack),
-  'units.dropUndo': spec<'keep', { manuscriptId?: string }, { dropped: boolean }>(
-    'keep',
+  >('history', unitStack),
+  'units.dropUndo': spec<'history', { manuscriptId?: string }, { dropped: boolean }>(
+    'history',
     unitStackDrop,
   ),
-  'units.dropRedo': spec<'keep', { manuscriptId?: string }, { dropped: boolean }>(
-    'keep',
+  'units.dropRedo': spec<'history', { manuscriptId?: string }, { dropped: boolean }>(
+    'history',
     unitStackDrop,
   ),
   'units.inspectEdit': spec<
