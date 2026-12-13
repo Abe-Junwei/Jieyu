@@ -2921,15 +2921,16 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'project.metadata.update': spec<'keep', MetadataUpdate, MetadataSnapshot>('keep', (input) =>
-    checkMetadataUpdate(input, true),
+  'project.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
+    'undoable',
+    (input) => checkMetadataUpdate(input, true),
   ),
   'manuscripts.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'manuscripts.metadata.update': spec<'keep', MetadataUpdate, MetadataSnapshot>(
-    'keep',
+  'manuscripts.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
+    'undoable',
     checkMetadataUpdate,
   ),
 

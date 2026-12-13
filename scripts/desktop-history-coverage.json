@@ -136,7 +136,7 @@
     "manuscripts.list": "pending",
     "manuscripts.listDeleted": "pending",
     "manuscripts.metadata.get": ["manuscripts.metadata.get|switch|desktop:call"],
-    "manuscripts.metadata.update": "pending",
+    "manuscripts.metadata.update": ["manuscripts.metadata.update|title|desktop:call"],
     "manuscripts.previewDelete": "pending",
     "manuscripts.previewSourceAlignmentCompletion": "pending",
     "manuscripts.purge": "pending",
@@ -190,7 +190,7 @@
     "project.get": ["project.get|identity|desktop:call"],
     "project.location": ["project.location|folder|desktop:call"],
     "project.metadata.get": ["project.metadata.get|fields|desktop:call"],
-    "project.metadata.update": "pending",
+    "project.metadata.update": ["project.metadata.update|dialect|desktop:call"],
     "project.overview": ["project.overview|manuscripts|desktop:call"],
     "recordings.attach": "pending",
     "recordings.createPair": "pending",
@@ -261,6 +261,24 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "manuscripts.metadata.update|title|desktop:call": {
+      "method": "manuscripts.metadata.update",
+      "branch": "title",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.metadata.update.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.edits.ts"
+    },
+    "project.metadata.update|dialect|desktop:call": {
+      "method": "project.metadata.update",
+      "branch": "dialect",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.project.metadata.update.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.edits.ts"
+    },
     "units.setCertainty|manual|desktop:call": {
       "method": "units.setCertainty",
       "branch": "manual",
