@@ -1,3 +1,26 @@
+.dashboard-history-bar {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 32px;
+  margin-top: auto;
+  margin-inline-end: calc(-1 * var(--space-4));
+}
+
+.desktop-history-trigger {
+  --icon-btn-border: 0;
+  --icon-btn-background: transparent;
+  --icon-btn-height: 28px;
+  --icon-btn-min-width: 28px;
+  --icon-btn-border-radius: 4px;
+  --icon-btn-hover-background: var(--gray-4);
+}
+
+.desktop-history-trigger:focus-visible {
+  outline-offset: 0;
+}
+
 .desktop-history {
   width: min(536px, calc(100vw - 32px));
 }

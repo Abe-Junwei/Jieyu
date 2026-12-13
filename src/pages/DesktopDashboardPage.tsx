@@ -69,14 +69,6 @@ export function DesktopDashboardPage({
       aria-busy={switching || model.overview.isFetching}
     >
       <DesktopPageHeader className="dashboard-header" title={title}>
-          {featureFlags.desktopOperationHistoryV1Enabled && data && !switching && (
-            <DesktopHistoryEntry
-              key={sessionId}
-              host={host}
-              sessionId={sessionId}
-              scopeId={`project/${data.project.id}`}
-            />
-          )}
         {data && (
           <>
             <dl className="dashboard-language-summary">
@@ -140,6 +132,16 @@ export function DesktopDashboardPage({
           }}
           tabs={tabs}
         />
+      )}
+      {featureFlags.desktopOperationHistoryV1Enabled && data && !switching && (
+        <footer className="dashboard-history-bar">
+          <DesktopHistoryEntry
+            key={sessionId}
+            host={host}
+            sessionId={sessionId}
+            scopeId={`project/${data.project.id}`}
+          />
+        </footer>
       )}
       {featureFlags.desktopProjectAssetsV1Enabled && search.get('attachments') && (
         <DesktopManuscriptAttachments

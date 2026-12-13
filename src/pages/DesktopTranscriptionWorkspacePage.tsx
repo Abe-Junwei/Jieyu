@@ -469,12 +469,8 @@ function DesktopTranscriptionWorkspace() {
           {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
           <DesktopPlaybackControls
             read={read}
-            host={host}
+            desktopCall={host.desktopCall}
             hasMedia={hasMedia}
-            prepareHistory={(show) => {
-              if (!untimed.busy && !oralGate.current.holding && !read.selectionPending)
-                filter.leaveRef.current(() => historyGate.current?.(show));
-            }}
             locale={locale}
             playback={playback}
             compact={layerView.compact}
@@ -736,11 +732,13 @@ function DesktopTranscriptionWorkspace() {
         </div>
       </div>
       <DesktopTranscriptionFeedback
-        locale={locale}
-        draft={draft}
+        {...{ locale, draft, read, host, playback, units }}
+        prepareHistory={(show) => {
+          if (!untimed.busy && !oralGate.current.holding && !read.selectionPending)
+            filter.leaveRef.current(() => historyGate.current?.(show));
+        }}
         outcome={textSave.outcome(draft.draft)}
         model={viewModel}
-        units={units}
         selectedUnitId={selection.selectedUnitId}
         selectedCount={selection.selectedUnitIds.length}
         hasAudio={hasMedia}

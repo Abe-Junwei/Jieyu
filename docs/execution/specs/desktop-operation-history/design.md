@@ -79,7 +79,7 @@ source_of_truth: desktop-operation-history-spec
 | derived | `src/db/desktop/historyCommands.ts`、同目录 `historyJump.ts` | 摘要、路径与作用域校验、逐步执行。复用 sessionHistory 和 sessionEdit |
 | actions | `src/db/desktop/{operationContract,desktopCall,editReceipts,client}.ts` | 严格入参、检查种类双向映射、校验全路径文件、一次回执及查证 |
 | routing | `electron/{main,preload}.ts`、`src/desktop/projectReadHost.ts`、`src/pages/DesktopHistoryEntry.tsx` | 原生编辑菜单发送打开意图到当前窗口，限定有效项目和页面，保留原生编辑动作，卸载清监听 |
-| routing | `src/pages/{DesktopDashboardPage,DesktopTranscriptionWorkspaceControls,DesktopTranscriptionWorkspacePage,DesktopTranscriptionLane}.tsx` | 页面入口与当前范围、已有离开流程、编辑槽释放和重读回调。页面只接线 |
+| routing | `src/pages/{DesktopDashboardPage,DesktopTranscriptionFeedback,DesktopTranscriptionWorkspacePage,DesktopTranscriptionLane}.tsx` | 页面入口与当前范围、已有离开流程、编辑槽释放和重读回调。页面只接线 |
 | state / derived / effect | `src/hooks/desktop/useDesktopHistorySummary.ts` | 范围、版本、取数、丢弃迟到响应、刷新与失败保留。预计 ≤150 行、≤6 个计数 hooks |
 | actions / routing | `src/hooks/desktop/useDesktopHistoryJump.ts` | 确认、写锁、请求身份、jump／drop 和查证。提交后通知失效并调用摘要刷新。预计 ≤200 行、≤8 个计数 hooks |
 | UI | 在 `src/pages/` 新增 `DesktopOperationHistoryPanel.tsx`，同步 `src/i18n/dictKeys.ts`、`src/i18n/dictionaries/{zh-CN,en-US}.ts` | 共用面板、键盘与焦点、领域动作标签，按 SessionEdit.kind 穷举 |
@@ -92,9 +92,10 @@ source_of_truth: desktop-operation-history-spec
 ## UI 精稿对照
 
 - 设计状态：现行
-- 设计依据：[设计正文](../../../../design/jieyu-paper/DESIGN.md) §5 桌面外壳、§6 键盘、§7 转写主工作区、§10.1 稿件生命周期。采用首页与转写共用 ModalPanel，工具栏前段与编辑菜单同入口。
+- 设计依据：[设计正文](../../../../design/jieyu-paper/DESIGN.md) §5 桌面外壳、§6 键盘、§7 转写主工作区、§10.1 稿件生命周期。采用首页与转写共用 ModalPanel，首页列表下方和转写状态栏右端与编辑菜单共用入口。
 - 运行证据：基线 f60e61584，入口走查见[任务记录](./tasks.md)。已有项目详情取消、保存、撤销、重做和转写工作区均用合成项目走查。本轮 Electron 已验证双入口、原生菜单回调、跨范围取消与阻断、单稿两向跳回和焦点返回。macOS 系统拼音、窗口原生组合键与故障恢复的验证边界见任务记录。
 - 变更与授权：2026-12-12 用户确认双入口、普通跳回直接执行、跨范围先确认和备注宿主局部中断。Pixso 294:1 新增入口说明 294:475、普通 294:2、窄窗深色 294:50、跨范围确认 294:100、阻断 294:150／294:200、放弃 294:248、加载／空／中断 294:305／294:327／294:350、执行中／未知／刷新失败 294:373／294:423／294:449。
+- 2026-12-13 用户指定两个页面的入口移至底栏右下角，替代 294:475 中的旧位置说明。保留图标、提示、菜单、快捷键和面板行为。
 - 组件与变量：两页均采用 294:487 回转时钟和 11:29453 图标按钮，复用按钮 11:29133、11:29159、11:29185、11:29211，关闭按钮 11:29453，选择器 11:29554。绑定 4:3 亮暗色集的 --surface、--border、--context、--context-pane-selected、--warn-text，弹窗阴影 11:10／11:16。
 - 清退与引用：独立新页，无同范围现行稿被替代。已登记 design-registry.json，保留原工具栏与菜单其他操作。
 - 结案：用户已确认，294:475 旧文字按钮已原位换成图标，编辑菜单在重做之后，快捷键 ⌥⌘Z / Ctrl+Alt+Z。实现后单独验收中英、亮暗、焦点、错误与恢复。

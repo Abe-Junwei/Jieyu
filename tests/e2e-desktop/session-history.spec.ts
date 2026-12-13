@@ -213,6 +213,9 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '',
     );
     if (enabled) {
+      await expect(
+        page.locator('.dashboard-history-bar').getByRole('button', { name: /^Operation history/ }),
+      ).toBeInViewport();
       await entry.click({ timeout: 5000 });
       await expect(panel.getByRole('combobox')).toContainText('Project');
       await page.keyboard.press('Escape');
@@ -250,6 +253,11 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await form.getByRole('radio', { name: 'No recording', exact: true }).check();
       await form.getByRole('button', { name: 'Create transcript', exact: true }).click();
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+      await expect(
+        page
+          .getByTestId('desktop-transcription-status')
+          .getByRole('button', { name: /^Operation history/ }),
+      ).toBeInViewport();
       await entry.click();
       await panel.getByRole('button', { name: /Start of available history/ }).click();
       const created = panel.getByRole('button', { name: /Create manuscript.*Can redo/ });
@@ -393,6 +401,11 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
       await page.keyboard.press('Escape');
       await page.getByRole('button', { name: 'Clip', exact: true }).click({ timeout: 5000 });
+      await expect(
+        page
+          .getByTestId('desktop-transcription-status')
+          .getByRole('button', { name: /^Operation history/ }),
+      ).toBeInViewport();
       await entry.click({ timeout: 5000 });
       await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
       const current = panel.locator('[aria-current="step"]');

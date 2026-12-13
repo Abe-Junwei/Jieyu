@@ -3,7 +3,7 @@ title: 1d-5 操作历史面板与跳回 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-13
 source_of_truth: desktop-operation-history-spec
 ---
 
@@ -87,6 +87,10 @@ source_of_truth: desktop-operation-history-spec
 - 开启 Dashboard 和操作历史后，Electron 定向执行 `1d-5 writer IPC|material source change: .* redo$|1d-1 input history grouping`，四项通过。中英换源重连后分别在撤销和重做后播放，实际音频时间推进，打开面板后 audio.paused 为真。合成音频没有实听结论。1d-1 延迟回包的两次未处理拒绝仍由 [#771](https://github.com/Abe-Junwei/Jieyu/issues/771) 跟踪。
 - 另用独立合成项目重复 101 步回退，提交后强制结束测试主进程。立即重启提示项目占用，确认原进程退出并等待既有 10 秒锁期限后从「打开项目」重开。未手工清锁。读回处理标记、正文、层、语言目录、资料名和录音哈希，两个范围会话历史均为空。此次未改锁策略。
 - 1d-4 依赖证据见首批实施记录，D08／D09 原表状态仍由该片维护。[#621](https://github.com/Abe-Junwei/Jieyu/issues/621) 仅在本地回填对应的 D10、主路线图及旧台账 undo-history-panel，未改远端工单、D11 或其余 E04 项。默认关闭，保留规格。
+
+## 入口位置调整（2026-12-13）
+
+- 按用户要求将操作历史移至首页列表下方右端、转写状态栏语段计数右侧。沿用编辑菜单与快捷键。独立 Electron 窗口在 1280×820、960×680 下验证两页按钮均为 28×28，距窗口右边 16px、下边 2px，点击打开，Esc 关闭后焦点返回按钮。手测窗口使用独立配置，正式默认值不变。
 
 ## 退出
 

@@ -1,5 +1,3 @@
-import { DesktopHistoryEntry } from './DesktopHistoryEntry';
-import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { replayKeyHint } from '../desktop/playbackKeys';
 import {
   getTranscriptionPlaybackClockSnapshot,
@@ -252,7 +250,7 @@ type AutoSegmentInput = Pick<
   read: Omit<
     Parameters<typeof useDesktopTranscriptionAutoSegmentController>[0],
     'playbackDuration' | 'ready' | 'desktopCall'
-  > & { historyManuscriptId?: string | undefined };
+  >;
 };
 
 function DesktopAutoSegmentButton({
@@ -301,52 +299,29 @@ export function DesktopPlaybackControls({
   compact,
   onToggleCompact,
   actions,
-  prepareHistory,
   hasMedia,
   sourceControl,
   followSlot,
   noAudio = false,
   videoOnly = false,
   read,
-  host,
-}: Omit<AutoSegmentInput, 'desktopCall'> & {
-  host: DesktopReadHost;
+  desktopCall,
+}: AutoSegmentInput & {
   locale: Locale;
   playback: ReturnType<typeof useDesktopTranscriptionMediaController>;
   compact: boolean;
   onToggleCompact: (() => void) | undefined;
   actions?: ReactNode;
-  prepareHistory: (show: () => void) => void;
   hasMedia: boolean;
   sourceControl?: ReactNode;
   followSlot?: React.RefCallback<HTMLSpanElement> | undefined;
   noAudio?: boolean;
   videoOnly?: boolean;
 }) {
-  const { desktopCall } = host;
-  const manuscriptId = read.model?.manuscriptId;
-  const historyId = manuscriptId ?? read.historyManuscriptId;
-  const historyEntry =
-    featureFlags.desktopOperationHistoryV1Enabled && read.sessionId && historyId ? (
-      <DesktopHistoryEntry
-        key={read.sessionId}
-        host={host}
-        sessionId={read.sessionId}
-        scopeId={`manuscript/${historyId}`}
-        prepare={(show) =>
-          prepareHistory(() => {
-            if (playback.isPlaying) playback.togglePlayback();
-            show();
-          })
-        }
-        refresh={read.refresh}
-      />
-    ) : null;
   if (!hasMedia)
-    return (featureFlags.desktopTranscriptionUntimedEnabled && manuscriptId) || historyEntry ? (
+    return featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
       <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
-        {historyEntry}
-        {featureFlags.desktopTranscriptionUntimedEnabled && actions}
+        {actions}
       </div>
     ) : null;
   const fixedSeek = playback.scopedControls && featureFlags.desktopReplayHotkeysV1Enabled;
@@ -364,7 +339,6 @@ export function DesktopPlaybackControls({
   };
   return (
     <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
-      {historyEntry}
       <IconTipButton
         className="desktop-tx-play"
         disabled={!playback.isReady}

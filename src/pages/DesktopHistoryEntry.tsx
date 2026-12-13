@@ -38,7 +38,7 @@ export function DesktopHistoryEntry({
     <>
       <IconTipButton
         ref={button}
-        className="icon-btn"
+        className="icon-btn desktop-history-trigger"
         label={label + ' · ' + shortcut}
         aria-haspopup="dialog"
         onClick={() => open.current()}
