@@ -28,9 +28,9 @@ source_of_truth: desktop-history-coverage-spec
 | --- | --- | --- |
 | [ ] | 00 基点对账 | 对照 operationContract.ts、operationCatalog.baseline.ts、desktopCall.ts 及 exchangeCommands.ts。运行时枚举方法和异步集合，相比 257 项的增删逐个解释。沿设计 §5 核对入口、实际事务、文件结果和行为分支，写入入口映射和待迁清单。逐项列出待裁决影响与可逆替代 |
 | [ ] | 01 静态检查 | 按设计 §6 接入检查脚本、类型约束与 CI。反例分别添加未登记入口、未知 clear、空场景、误标只读、新 keep、无依据扩张、超范围决定和删除断言。结构错误由静态检查拒绝，误标写入由真实执行拒绝 |
-| [ ] | 02 单稿试点 | historyCoverage.cases.ts、historyCoverage.test.ts 接入 units.setSkipProcessing。false→true 后查 units.get 和甲稿摘要，乙稿与项目不动。故意跳过记步、错记乙稿、误报无变化，核三次独立失败。同号重试不补帧、不重复写 |
+| [x] | 02 单稿试点 | historyCoverage.cases.ts、historyCoverage.test.ts 接入 units.setSkipProcessing。false→true 后查 units.get 和甲稿摘要，乙稿与项目不动。故意跳过记步、错记乙稿、误报无变化，核三次独立失败。同号重试不补帧、不重复写 |
 | [ ] | 03 正文试点 | units.updateText 连续两次同组、主动切组、自动保存、合成输入、陈旧草稿。核同帧 ID、两个操作 ID、首尾文本和语言范围。重做故意漏恢复一个字段应失败 |
-| [ ] | 04 共享试点 | assets.patch 改甲乙共同使用资料的名称，按 projectAssetHistory.ts 验项目及两稿共享同一身份。故意漏乙、制造乙后改、插入丙编辑。核阻断、分叉和重开后的名称及引用 |
+| [x] | 04 共享试点 | assets.patch 改甲乙共同使用资料的名称，按 projectAssetHistory.ts 验项目及两稿共享同一身份。故意漏乙、制造乙后改、插入丙编辑。核阻断、分叉和重开后的名称及引用 |
 | [ ] | 05 清除试点 | assets.purge 按设计 §5 三路进入，验证依赖步骤与无关 undo/redo 混排。故意多删一步须失败。把定向移除机制测试与正式不可逆批准分列。四个试点先记录反例失败再恢复跑绿，禁止保留生产故障开关 |
 | [ ] | A 项目、稿件与正文 | projectMetadata.ts、unitTextIdentity.ts、textSave.ts、historyCommands.ts 及对应处理器。先迁查询，再迁独立写入和共享编辑，覆盖历史控制与草稿。准备空正文与输入提交不得形成两个用户步骤 |
 | [ ] | B 资料与附件 | projectAssetHistory.ts、projectAssetPurge.ts、projectCenterAccess.ts、projectSession.ts。按查询与授权、导入与关联、保留与清理分开。验证共享文件不误删，独立连接不碰活动栈 |
@@ -68,3 +68,12 @@ source_of_truth: desktop-history-coverage-spec
 
 - 模拟 units.setSkipProcessing 漏记一次 rememberHistoryFrame，units.get 读回 true，历史与写前相同，同号重试仍未补帧。此为故障注入。直接调用中断策略解析器，虚构的 analysis.future、lexicon.future 配空参数返回空范围，其他未知方法抛错。虚构方法未注册到 IPC。
 - 使用独立合成附件项目，assets.purge 返回 purged，重查资料已不存在，项目 undo 从 2 帧降为 0，revision 从 2 升为 3。该方法声明 keep，实际按资料 ID 移除步骤。
+
+## 登记与门禁首批实施（2026-12-13）
+
+- scripts/desktop-history-coverage.json 独立登记全部方法。units.get、units.setSkipProcessing、units.updateText、assets.patch 的场景经公共执行器执行并核对完成集合；前者声明 read，两种独立编辑声明 undoable，正文保留 replace-on-success。其余均待迁，不预批 preserve 或不可逆例外。
+- check:desktop-history-coverage 对照冻结提交 6578b2f22，拒绝新增待迁／keep、漏登记、空场景、过期策略、未经决定的放宽和保护断言删除。TypeScript AST 扫描 IPC、连接、事务、SQL 及文件发布候选点；新增点必须绑定场景。冻结点仍待逐域审查，不代表实际可达入口或分支全部覆盖，00／01 保留未完成。
+- 新检查接入 check:changed／pre-push 和 CI quality，quality 显式执行登记场景与门禁反例。22 项门禁测试覆盖漏入口、重复写点、空／缺场景、新 keep、待迁扩张、越界决定、删断言及条件／聚焦测试。公共执行器另从真实写入口证明误标 read 被 SQLite 拒绝，未完成的场景不能登记为执行成功。
+- 正文场景核同组两次保存的步骤 ID、两个回执、语言范围身份、撤销重做、过期基准拒绝、主动切组及重开；故意漏恢复范围被拒绝。03 的 UI 自动保存／组词路由尚未复验。共享场景核项目与甲乙同帧、漏乙反例、乙后改阻断、丙独立编辑、分叉及重开后的资料名与引用；02／04 本批销账。
+- 本批不变更存储格式或 UI。05 三路清除、全域迁移和组合测试待续；远端 CI 尚未执行。
+- 验证：historyCoverage、operationContract、sessionHistory、historyJump、projectAssetOperations、unitTextUndo、textLanguages 与两个门禁套件，共 9 文件 128 项通过；typecheck、定向 ESLint、check:changed、完整架构守卫、文档／工作流及 smoke 8/8 通过。CI YAML 已解析核对；pre-push 夹具验证真实比较 SHA 传入新门禁。仅本地证据，未运行 Electron 或远端 CI。本批没有用户行为或 VAD 改动，不需要调整使用说明。

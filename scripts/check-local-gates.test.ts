@@ -78,6 +78,25 @@ it('selects existing CSS gates for CSS, TSX, tokens and guard configuration, but
   expect(checksFor(['src/i18n/dictionaries/en-US.ts'])).toContainEqual(['check:desktop-selectors']);
 });
 
+it('passes the real comparison SHA to history coverage for manual checks and pre-push', () => {
+  const { root, git, write } = repo();
+  const base = git('rev-parse', 'HEAD');
+  write('src/db/desktop/newWriter.ts', 'export const value = 1;');
+  write('user-guide/guide.json', JSON.stringify({ articles: [], scenarios: [] }));
+  const script = resolve('scripts/check-changed.mjs');
+  const manual = spawnSync(process.execPath, [script, '--dry-run', '--base', base], { cwd: root, encoding: 'utf8' });
+  expect(manual.status).toBe(0);
+  expect(manual.stdout).toContain(`npm run check:desktop-history-coverage -- --base ${base}`);
+  git('add', '.');
+  git('commit', '-qm', 'new writer');
+  const head = git('rev-parse', 'HEAD');
+  const push = spawnSync(process.execPath, [script, '--dry-run', '--pre-push'], {
+    cwd: root, encoding: 'utf8', input: `refs/heads/main ${head} refs/heads/main ${base}\n`,
+  });
+  expect(push.status).toBe(0);
+  expect(push.stdout).toContain(`npm run check:desktop-history-coverage -- --base ${base}`);
+});
+
 it('runs independent schema contracts and the retained test of a removed UI module', () => {
   const { root, write } = repo();
   write('src/pages/DesktopFoo.test.tsx');

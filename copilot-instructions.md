@@ -356,6 +356,7 @@ Explore（仅读本仓库）回答"我们现在有什么"；Research（向外调
 ### 8.1 按改动触发本地检查
 
 - **桌面持久写入**按入口追到真实写者，核对历史效果、作用范围、业务回读和回放。clear 同步更新独立名单与穷尽解析，禁止前缀兜底。跑 typecheck、operationContract、sessionHistory 和受影响领域测试。不可逆、preserve 或放宽检查须按 [ADR-0183](docs/adr/0183-desktop-write-history-coverage.md) 逐项确认并留证。[全写者自动检查](docs/execution/specs/desktop-history-coverage/tasks.md) 在 1d-5 合并后独立实施。
+- **历史登记迁移**：新增桌面契约方法和持久写点须登记独立场景，禁止新增 keep 或扩大待迁名单。运行 `npm run check:desktop-history-coverage -- --base origin/main` 和 `npx vitest run src/db/desktop/historyCoverage.test.ts`；既有待迁项不因静态检查通过视为已覆盖。
 
 - **入口**：编辑期间运行 `npm run check:changed`；`--base <ref>` 指定比较起点，`--dry-run` 显示计划。默认比较 upstream 的 merge-base（无 upstream 时依次找 origin/main、main、HEAD），包含暂存、未暂存和未跟踪文件。命中的检查读取整个工作区，不声称只校验暂存内容。
 - **push 前**：`.husky/pre-push` 按 Git 传入的真实本地/远端 SHA 触发同一入口；新分支比较现有主线，远端对象缺失则保守检查全部路径，删除引用不跑源码检查。待推送 commit 须是当前 HEAD，且工作区干净，避免未提交修复掩盖待推送版本。不要自动 stash 或移动用户改动。

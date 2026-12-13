@@ -1,12 +1,59 @@
 import { expect } from 'vitest';
 import type Database from 'better-sqlite3';
 import type { HistoryScope, historyState } from './sessionHistory';
+import type { DesktopOperations } from './operationContract';
+import manifest from '../../../scripts/desktop-history-coverage.json';
+import { callDesktopSession } from './desktopCall';
+
+// Every method stays independently registered while existing methods migrate by domain.
+export const historyCoverageMethods = manifest.methods satisfies Record<
+  keyof DesktopOperations,
+  string | string[]
+>;
 
 type State = ReturnType<typeof historyState>;
 export interface CoverageSnapshot<T> {
   changes: number;
   value: T;
   histories: Record<HistoryScope, State>;
+}
+
+interface CoverageEffect<T> {
+  db: InstanceType<typeof Database>;
+  sessionId: string;
+  input: unknown;
+  capture: () => CoverageSnapshot<T>;
+  expected: { value: T; scopes: HistoryScope[]; kind: string; operationId: string };
+}
+export type VerifyCoverageEffect = <T>(effect: CoverageEffect<T>) => unknown;
+
+/** Every registered scenario must pass its primary call through this shared check. */
+export function runCoverageEffect<T>(
+  policy: string,
+  method: keyof DesktopOperations,
+  effect: CoverageEffect<T>,
+): unknown {
+  if (!['read', 'undoable', 'replace-on-success'].includes(policy))
+    throw new Error(`history coverage policy needs a dedicated executor: ${policy}`);
+  const before = effect.capture();
+  const queryOnly = effect.db.pragma('query_only') as { query_only: number }[];
+  if (policy === 'read') effect.db.pragma('query_only = ON');
+  try {
+    const result = callDesktopSession(effect.sessionId, method, effect.input);
+    if (result instanceof Promise)
+      throw new Error('async history coverage needs a coordinated case');
+    const after = effect.capture();
+    if (policy === 'read') {
+      expect(after.changes, 'read-only operation must not write SQLite').toBe(before.changes);
+      expect(after.histories, 'read-only operation must not change history').toEqual(
+        before.histories,
+      );
+      expect(after.value).toEqual(effect.expected.value);
+    } else expectIndependentEdit(before, after, effect.expected);
+    return result;
+  } finally {
+    if (policy === 'read') effect.db.pragma(`query_only = ${queryOnly[0]!.query_only}`);
+  }
 }
 
 /** Test expectations come from the fixture, never from the operation's declared policy. */

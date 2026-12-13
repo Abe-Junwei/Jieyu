@@ -180,7 +180,8 @@ import type { UnitDeletePreview } from './unitEdges';
 import type { AnalysisRoot, Unit, UnitCreate } from './units';
 import type { Point, PointCreate, PointLabelUpdate, PointMove, PointQuery } from './points';
 
-type UndoPolicy = 'keep' | 'clear' | 'replace-on-success';
+type UndoPolicy =
+  'keep' | 'read' | 'undoable' | 'clear' | 'replace-on-success' | 'preserve' | 'history';
 
 type OperationSpec<U extends UndoPolicy, I, O> = {
   readonly undo: U;
@@ -2906,7 +2907,10 @@ export const desktopOperations = {
     'keep',
     inputChecks.checkAssetList,
   ),
-  'assets.patch': spec<'keep', AssetPatch, AssetSnapshot>('keep', inputChecks.checkAssetPatch),
+  'assets.patch': spec<'undoable', AssetPatch, AssetSnapshot>(
+    'undoable',
+    inputChecks.checkAssetPatch,
+  ),
   'assets.link': spec<'keep', AssetLinkCreate, AssetSnapshot>('keep', inputChecks.checkAssetLink),
   'assets.linkPatch': spec<'keep', AssetLinkPatch, AssetSnapshot>(
     'keep',
@@ -3096,10 +3100,10 @@ export const desktopOperations = {
   }),
   'units.record.update': spec<'keep', UnitRecordUpdate, UnitRecord>('keep', checkUnitRecordUpdate),
   'units.setSkipProcessing': spec<
-    'keep',
+    'undoable',
     { unitId: string; skip: boolean; operationId?: string },
     Unit
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['unitId', 'skip', 'operationId']);
     if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
     return {
@@ -4076,7 +4080,7 @@ export const desktopOperations = {
     'keep',
     unitAutoSegment,
   ),
-  'units.get': spec<'keep', { id: string }, Unit | null>('keep', (input) => ({
+  'units.get': spec<'read', { id: string }, Unit | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
   'units.list': spec<'keep', { layerId: string }, Unit[]>('keep', (input) => ({
