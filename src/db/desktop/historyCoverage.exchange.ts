@@ -1,3 +1,4 @@
+import { transcriptionRole } from './__tests__/historyFixtures';
 import { annotationFixtureFields } from '../../test/desktopAnnotationFixture';
 import { captureCoverage } from './historyCoverage.cases';
 import { manuscriptScope } from './sessionHistory';
@@ -123,7 +124,7 @@ export const coverageScenarios = {
       file = join(dir, 'one.eaf'),
       roles = join(dir, 'selected.txt');
     writeFileSync(file, annotation);
-    writeFileSync(roles, 'transcription 转写');
+    writeFileSync(roles, transcriptionRole);
     writeFileSync(join(dir, 'test.wav'), 'media');
     const grants = () => ({
       grantId: grantExchangePath(f.sessionId, file, 'import'),

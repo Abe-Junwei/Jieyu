@@ -1,3 +1,4 @@
+import { recordingAudioName, recordingTextName } from './__tests__/historyFixtures';
 import { captureCoverage } from './historyCoverage.cases';
 import * as transcription from '../../desktop/projectTranscription';
 import { expect, vi } from 'vitest';
@@ -10,8 +11,8 @@ function pair(f: ReturnType<typeof fixture>) {
   return {
     hostLayerId: f.a.unit.layerId,
     kind: 'voice',
-    audioName: { zh: '语音' },
-    textName: { zh: '不用' },
+    audioName: recordingAudioName,
+    textName: recordingTextName,
   };
 }
 async function clip() {

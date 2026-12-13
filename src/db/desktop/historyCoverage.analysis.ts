@@ -1,3 +1,4 @@
+import { importedGloss } from './__tests__/historyFixtures';
 import { expect } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { edit } from './historyCoverage.edit';
@@ -92,9 +93,9 @@ export const coverageScenarios = {
     const id = segment();
     const c = edit(
       f,
-      { unitId, expected: state().expected, nodes: [{ id, domain: { gloss: { zh: '新' } } }] },
+      { unitId, expected: state().expected, nodes: [{ id, domain: { gloss: { zh: importedGloss } } }] },
       () => words()[0]?.gloss.zh,
-      '新',
+      importedGloss,
       [f.a.scope],
       'analysis',
     );
