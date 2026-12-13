@@ -343,6 +343,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect.poll(time).toBeGreaterThan(4.85);
       await page.keyboard.press('k');
       await expect.poll(paused).toBe(true);
+      // Polling on a loaded runner may pass 6s, making the next 3s seek hit EOF.
+      // Start this paused seek check at 5s so both forward actions have distinct outcomes.
+      await audio.evaluate(node => { (node as HTMLAudioElement).currentTime = 5; });
+      await expect.poll(time).toBeCloseTo(5, 1);
       const stopped = await time();
       await forward.click();
       expect(await time()).toBeCloseTo(Math.min(duration, stopped + 3), 1);
