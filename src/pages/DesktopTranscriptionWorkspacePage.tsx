@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
 import { fitWaveformUnit, selectPlaybackUnitsAfterLeave } from './desktopWaveformFit';
 import { DesktopWavePreferences } from './DesktopWavePreferences';
@@ -519,9 +520,8 @@ function DesktopTranscriptionWorkspace() {
               read.model.layers.length === 0 ? (
                 <div className="desktop-tx-no-audio">
                   <p>{t(locale, 'app.desktopTranscription.noTextLayers')}</p>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
+                  <PanelButton
+                    variant="primary"
                     onClick={() =>
                       layerActions.create(
                         'transcription',
@@ -530,7 +530,7 @@ function DesktopTranscriptionWorkspace() {
                     }
                   >
                     {t(locale, 'app.desktopTranscription.createTranscriptionLayer')}
-                  </button>
+                  </PanelButton>
                 </div>
               ) : (
                 <DesktopNoAudioState
@@ -646,14 +646,14 @@ function DesktopTranscriptionWorkspace() {
                 {...(textWorkflow ? { onNextBody: nextBody } : {})}
                 onEditBody={draft.edit}
                 onComposeBody={draft.setComposing}
-                onCommitBody={() =>
-                  void (untimed.busy
-                    ? Promise.resolve(false)
-                    : featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                        (waveMenu !== null || merge.dialog !== null)
-                      ? draft.persistForStructure()
-                      : draft.commit())
-                }
+                onCommitBody={() => {
+                  // Merge already persisted the draft before taking its preview. Rewriting it on
+                  // dialog focus changes updated_at and invalidates that same preview.
+                  if (untimed.busy || merge.dialog !== null) return;
+                  if (featureFlags.desktopTranscriptionBatchEditingEnabled && waveMenu !== null)
+                    void draft.persistForStructure();
+                  else void draft.commit();
+                }}
                 onPreserveBody={draft.persistForStructure}
                 onSelectUnit={(unit, modifiers, seek) => {
                   points.clearSelection();
@@ -785,6 +785,7 @@ function DesktopTranscriptionWorkspace() {
       {oral.ask ? (
         <DesktopOralLeaveDialog
           saving={oral.saving}
+          saveFailed={oral.saveFailed}
           onSave={() => oral.saveAndLeave()}
           onDiscard={() => oral.discardAndLeave()}
           onStay={() => oral.stay()}

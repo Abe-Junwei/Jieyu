@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -218,6 +219,7 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
       }
       await panel().getByRole('button', { name: 'Create compatible playback copy' }).click();
       const dialog = page.getByRole('dialog', { name: 'Create compatible playback copy' });
+      await capturePanelThemes(dialog, 'video-proxy-confirm');
       await dialog.screenshot({ path: info.outputPath(`proxy-confirm-${codec}.png`) });
       await dialog.getByRole('button', { name: 'Create copy', exact: true }).click();
       const switcher = panel().getByRole('button', { name: 'Switch to compatible copy' });
@@ -429,6 +431,7 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
           });
           await exportButton.click();
           const exchange = page.getByRole('dialog', { name: 'Choose what to share' });
+          await capturePanelThemes(exchange, 'video-exchange-options');
           const annotations = exchange.getByRole('radio', {
             name: 'Manuscript and annotations only',
           });

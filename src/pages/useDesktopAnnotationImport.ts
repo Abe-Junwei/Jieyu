@@ -50,6 +50,7 @@ export function useDesktopAnnotationImport(
     unknown: false,
     consumed: false,
     validation: 0,
+    exchangeFailed: false,
   });
   const control = useRef<{
     live: boolean;
@@ -130,26 +131,24 @@ export function useDesktopAnnotationImport(
       onClose();
     }
   };
+  const invalid =
+    data !== null &&
+    !lexicon &&
+    (!draft.name.trim() ||
+      !draft.object ||
+      !draft.working ||
+      !validDesktopFields(
+        data.fields.filter((f) => f.targetType === 'manuscript'),
+        draft.fields,
+      ) ||
+      !validDesktopFields(
+        data.fields.filter((f) => f.targetType === 'layer'),
+        draft.layerFields,
+      ));
   const submit = async () => {
     if (control.current.flight || state.unknown || state.consumed || !data) return;
     setState((s) => ({ ...s, validation: s.validation + 1 }));
-    if (
-      !lexicon &&
-      (!draft.name.trim() ||
-        !draft.object ||
-        !draft.working ||
-        !validDesktopFields(
-          data.fields.filter((f) => f.targetType === 'manuscript'),
-          draft.fields,
-        ) ||
-        !validDesktopFields(
-          data.fields.filter((f) => f.targetType === 'layer'),
-          draft.layerFields,
-        ))
-    ) {
-      showToast(t(locale, 'app.customFields.invalid'), 'error');
-      return;
-    }
+    if (invalid) return;
     const configuration: AnnotationImportFields = {
       title: { und: draft.name.trim().normalize('NFC') },
       objectLanguageId: draft.object,
@@ -172,10 +171,6 @@ export function useDesktopAnnotationImport(
       if (current()) {
         const unknown = error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN;
         setState((s) => ({ ...s, unknown, consumed: !unknown }));
-        showToast(
-          t(locale, unknown ? 'app.metadata.unknown' : 'app.annotationImport.reselect'),
-          'error',
-        );
       }
     } finally {
       control.current.flight = false;
@@ -194,9 +189,8 @@ export function useDesktopAnnotationImport(
         await done(result.result as Awaited<ReturnType<Client['importFile']>>);
       else if (result.status === 'not-submitted')
         setState((s) => ({ ...s, unknown: false, consumed: true }));
-      else showToast(t(locale, 'app.metadata.unknown'), 'error');
     } catch {
-      if (current()) showToast(t(locale, 'app.metadata.unknown'), 'error');
+      // The panel keeps the unresolved receipt and the check action visible.
     } finally {
       control.current.flight = false;
       if (control.current.live) setState((s) => ({ ...s, busy: false }));
@@ -220,9 +214,9 @@ export function useDesktopAnnotationImport(
       }
       setSelection(next);
       control.current.attempt = null;
-      setState((s) => ({ ...s, consumed: false, unknown: false }));
+      setState((s) => ({ ...s, consumed: false, unknown: false, exchangeFailed: false }));
     } catch {
-      if (current()) showToast(t(locale, 'app.desktopRead.exchangeFailed'), 'error');
+      if (current()) setState((s) => ({ ...s, exchangeFailed: true }));
     } finally {
       control.current.flight = false;
       if (control.current.live) setState((s) => ({ ...s, busy: false }));
@@ -235,10 +229,23 @@ export function useDesktopAnnotationImport(
       await client.releaseImport(sessionId, selection);
       if (current()) onClose();
     } catch {
-      if (current()) showToast(t(locale, 'app.desktopRead.exchangeFailed'), 'error');
+      if (current()) setState((s) => ({ ...s, exchangeFailed: true }));
     } finally {
       control.current.flight = false;
     }
   };
-  return { selection, reselect, lexicon, data, draft, setDraft, state, load, submit, check, close };
+  return {
+    selection,
+    reselect,
+    invalid,
+    lexicon,
+    data,
+    draft,
+    setDraft,
+    state,
+    load,
+    submit,
+    check,
+    close,
+  };
 }

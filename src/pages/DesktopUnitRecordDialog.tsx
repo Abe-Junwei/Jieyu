@@ -1,3 +1,4 @@
+import { FormField } from '../components/ui/FormField';
 import { useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -55,13 +56,12 @@ export function DesktopUnitRecordDialog({
     >
       <fieldset disabled={busy || pending}>
         <legend>{t(locale, 'app.desktopTranscription.recordWholeSegment')}</legend>
-        <label>
-          {t(locale, 'workspace.annotation.addressee')}
+        <FormField label={t(locale, 'workspace.annotation.addressee')}>
           <input
             value={draft.addressee ?? ''}
             onChange={(e) => setDraft({ ...draft, addressee: empty(e.target.value) })}
           />
-        </label>
+        </FormField>
       </fieldset>
       {error || pending ? (
         <p role="status">

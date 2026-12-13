@@ -1,8 +1,9 @@
 .desktop-project-read {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--space-3);
+  color: var(--text-primary);
+  padding: var(--space-4);
 }
 
 .desktop-project-read-query,
@@ -12,4 +13,34 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+}
+
+.desktop-project-read-query {
+  gap: var(--space-3);
+}
+
+.desktop-project-read-query > .dialog-field {
+  width: min(100%, 360px);
+}
+
+.desktop-project-read-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.desktop-project-read > .panel-button {
+  align-self: flex-start;
+}
+
+.desktop-project-read-details > :is(p, ul) {
+  margin: 0;
+}
+.desktop-project-read-details > ul:empty {
+  display: none;
+}
+.desktop-project-read-details > form {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 360px);
 }

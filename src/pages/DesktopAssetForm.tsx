@@ -1,4 +1,5 @@
-import { isQualifiedMedia, qualificationDictKey } from '../desktop/mediaQualification';
+import { DesktopMediaQualification } from './DesktopMediaQualification';
+import { isQualifiedMedia } from '../desktop/mediaQualification';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
@@ -39,6 +40,7 @@ export function DesktopAssetForm({
 }) {
   const locale = useLocale();
   const model = useDesktopAssetFormController(host, sessionId, source, onClose, onSaved);
+  const missingName = model.invalid && !model.fields.displayName.trim();
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const retained = model.snapshot !== null && model.snapshot.asset.deleted_at !== null;
   const disabled = retained || model.busy || model.unknown || model.conflict !== null;
@@ -86,9 +88,7 @@ export function DesktopAssetForm({
             </p>
             <p>{t(locale, 'app.assets.originalKept')}</p>
             {source.candidate.mediaQualification && (
-              <p role="status">
-                {t(locale, qualificationDictKey(source.candidate.mediaQualification.status))}
-              </p>
+              <DesktopMediaQualification live status={source.candidate.mediaQualification.status} />
             )}
             {source.candidate.mediaQualification &&
               !isQualifiedMedia(source.candidate.mediaQualification.status) && (
@@ -136,15 +136,27 @@ export function DesktopAssetForm({
         {ready &&
           model.reuse === null &&
           fieldKeys.map((key) => (
-            <FormField key={key} label={t(locale, `app.assets.${key}`)} htmlFor={`asset-${key}`}>
+            <FormField
+              key={key}
+              label={t(locale, `app.assets.${key}`)}
+              htmlFor={`asset-${key}`}
+              error={
+                key === 'displayName' && missingName ? (
+                  <span id="asset-name-error" role="alert">
+                    {t(locale, 'app.assets.nameRequired')}
+                  </span>
+                ) : null
+              }
+            >
               <input
                 id={`asset-${key}`}
                 autoFocus={key === 'displayName'}
                 value={model.fields[key] ?? ''}
                 disabled={disabled}
                 required={key === 'displayName'}
-                aria-invalid={
-                  key === 'displayName' && model.invalid && !model.fields.displayName.trim()
+                aria-invalid={key === 'displayName' && missingName}
+                aria-describedby={
+                  key === 'displayName' && missingName ? 'asset-name-error' : undefined
                 }
                 placeholder={
                   key === 'displayName' ? undefined : t(locale, 'app.assets.notDeclared')
@@ -173,9 +185,6 @@ export function DesktopAssetForm({
               }
             />
           </FormField>
-        )}
-        {model.invalid && !model.fields.displayName.trim() && (
-          <p role="alert">{t(locale, 'app.assets.nameRequired')}</p>
         )}
         {source.kind === 'import' &&
           model.association &&

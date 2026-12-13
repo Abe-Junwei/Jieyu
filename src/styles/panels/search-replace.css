@@ -21,23 +21,20 @@
   gap: 6px;
 }
 
-.search-replace-input,
-.search-replace-select,
 .search-replace-btn {
   border: 1px solid var(--border-control);
   background: color-mix(in srgb, var(--surface-panel) 92%, white 8%);
   color: var(--text-primary);
 }
 
-.search-replace-input,
-.search-replace-select {
-  border-radius: var(--radius-md);
-  padding: 8px 10px;
-  font-size: var(--panel-typography-subheading-size, calc(14px * var(--ui-font-scale, 1)));
-}
 .search-replace-input {
   flex: 1;
-  outline: none;
+  min-width: 0;
+}
+
+.search-replace-select {
+  inline-size: fit-content;
+  min-width: 0;
 }
 
 .search-replace-input-compact {

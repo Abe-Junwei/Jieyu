@@ -110,6 +110,21 @@ it('groups every type and lays out one filtered type without headings', async ()
   expect(screen.getAllByRole('listitem').map((node) => node.getAttribute('data-asset-id'))).toEqual(
     ['clip', 'film', 'plate'],
   );
+  const unavailableVideo = item('offline', 'other', 'video/mp4');
+  unavailableVideo.asset.media_qualification_status = 'ready-video-only';
+  unavailableVideo.content.status = 'missing';
+  rerender(
+    <LocaleProvider locale="en-US">
+      <DesktopAssetCollection
+        items={[unavailableVideo]}
+        view="cards"
+        onOpen={() => {}}
+        showMenu={() => {}}
+      />
+    </LocaleProvider>,
+  );
+  expect(screen.getByText('offline')).toBeVisible();
+  expect(screen.queryByText('Ready for video annotation')).toBeNull();
   rerender(
     <LocaleProvider locale="en-US">
       <DesktopAssetCollection

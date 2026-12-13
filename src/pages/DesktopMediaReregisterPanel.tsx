@@ -56,11 +56,13 @@ export function DesktopMediaReregisterPanel(props: {
         ))}
       </ul>
       <input
+        className="input"
         aria-label={t(locale, 'app.desktopRead.registerPath')}
         value={relpath}
         onChange={(event) => setRelpath(event.currentTarget.value)}
       />
       <input
+        className="input"
         aria-label={t(locale, 'app.desktopRead.registerDuration')}
         value={duration}
         onChange={(event) => setDuration(event.currentTarget.value)}

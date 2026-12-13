@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
@@ -73,8 +74,57 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .click();
       const sessionId = await chosenSessionId(app);
       const assetsTab = page.getByRole('tab', { name: /^(Project materials|项目资料)$/ });
+      const failCatalogRead = async () => {
+        await app.evaluate((main) => {
+          type Handler = (...args: unknown[]) => Promise<unknown>;
+          const { ipcMain } = main as unknown as { ipcMain: { _invokeHandlers: Map<string, Handler> } };
+          const calls = ipcMain._invokeHandlers;
+          const original = calls.get('desktop:call')!;
+          const gate = new Promise<void>((resolve) => {
+            (globalThis as { releaseCatalog?: () => void }).releaseCatalog = resolve;
+          });
+          calls.set('desktop:call', async (...args) => {
+            if (!args.includes('assets.catalog')) return original(...args);
+            calls.set('desktop:call', original);
+            await gate;
+            throw new Error('test interrupted catalog read');
+          });
+        });
+      };
+      const verifyRetry = async (cached: boolean) => {
+        const panel = page.locator('#dashboard-assets');
+        const state = panel.locator('.desktop-collection-state');
+        try {
+          await expect(state).toHaveText(/Reading project|Loading project|正在读取项目/);
+          if (!cached) await capturePanelThemes(page.locator('.desktop-dashboard'), 'assets-loading');
+        } finally {
+          await app.evaluate(() => {
+            const fixture = globalThis as { releaseCatalog?: () => void };
+            fixture.releaseCatalog?.();
+            delete fixture.releaseCatalog;
+          });
+        }
+        const error = state.getByRole('alert');
+        await expect(error).toBeVisible();
+        if (cached) {
+          await expect(panel.locator('.desktop-asset-item').first()).toBeVisible();
+          await capturePanelThemes(page.locator('.desktop-dashboard'), 'assets-refresh-error');
+        } else {
+          await expect(panel.locator('.desktop-asset-item')).toHaveCount(0);
+          await capturePanelThemes(page.locator('.desktop-dashboard'), 'assets-load-error');
+        }
+        await state.getByRole('button', { name: /^(Retry|重试)$/ }).click();
+        await expect(state).toHaveCount(0);
+        await expect(panel.locator('.desktop-asset-item').first()).toBeVisible();
+      };
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') await failCatalogRead();
       await page.getByRole('tab', { name: /^(Transcripts|转写稿)$/ }).press('ArrowRight');
       await expect(assetsTab).toBeFocused();
+      await expect(assetsTab).toHaveAttribute('aria-selected', 'true');
+      await capturePanelThemes(page.locator('.dashboard-tabs'), 'dashboard-tabs', {
+        target: assetsTab, inset: true,
+      });
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') await verifyRetry(false);
       const initial = await desktopCall<AssetSnapshot['asset'][]>(
         page,
         sessionId,
@@ -83,8 +133,16 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       );
       await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length);
       const recording = initial.find((asset) => asset.media_id !== null)!;
-      await page.getByRole('button', { name: recording.display_name, exact: true }).click();
+      const recordingTitle = page.getByRole('button', { name: recording.display_name, exact: true });
+      await recordingTitle.press('Space');
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1500 });
+      await recordingTitle.press('Shift+F10');
+      await expect(page.getByRole('menu')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(recordingTitle).toBeFocused();
+      await recordingTitle.press('Enter');
       const audioPreview = page.getByRole('dialog', { name: /^(Audio preview|录音预览)$/ });
+      await capturePanelThemes(audioPreview, 'asset-audio-preview');
       await expect(audioPreview.locator('audio')).toBeVisible();
       await expect
         .poll(() =>
@@ -113,8 +171,26 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .click();
 
       const importButton = page.getByRole('button', { name: /^(Import asset|导入资料)$/ });
-      await stubFolderDialog(app, null);
-      await importButton.click();
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+        await app.evaluate((main) => {
+          const dialog = (main as unknown as { dialog: { showOpenDialog: () => Promise<unknown> } }).dialog;
+          dialog.showOpenDialog = () => new Promise((resolve) => {
+            (globalThis as unknown as { finishAuditFilePicker: () => void }).finishAuditFilePicker =
+              () => resolve({ canceled: true, filePaths: [] });
+          });
+        });
+        await importButton.click();
+        await capturePanelThemes(
+          page.getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ }),
+          'asset-checking',
+        );
+        await app.evaluate(() => {
+          (globalThis as unknown as { finishAuditFilePicker: () => void }).finishAuditFilePicker();
+        });
+      } else {
+        await stubFolderDialog(app, null);
+        await importButton.click();
+      }
       await expect(importButton).toBeEnabled();
       await expect(importButton).toBeFocused();
       const importFile = async () => {
@@ -191,10 +267,25 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await dialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
       await expect(dialog).toHaveCount(0);
       await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
+      const listView = page.getByRole('button', { name: /^(List|列表)$/ });
+      await listView.hover();
+      await expect(listView).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await capturePanelThemes(page.locator('.dashboard-toolbar'), 'asset-toolbar');
+      const assetCard = page.locator('.desktop-asset-item').first();
+      await assetCard.click({ position: { x: 4, y: 4 } });
+      await expect(assetCard).toBeFocused();
+      await assetCard.locator('.dashboard-entry-menu').hover();
+      await expect(page.locator('.jieyu-icon-tip')).toBeVisible();
+      await expect(assetCard).toHaveCSS('box-shadow', 'none');
+      await capturePanelThemes(assetCard, 'asset-card-actions');
       const filter = page.getByRole('combobox', { name: /^(Asset type|资料类型)$/ });
       await filter.selectOption('image');
       await expect(page.locator('.desktop-asset-item')).toHaveCount(2);
       const sort = page.getByRole('button', { name: /^(Sort,|排序，)/ });
+      await sort.press('Enter');
+      await capturePanelThemes(page.getByRole('menu'), 'asset-sort-menu');
+      await page.keyboard.press('Escape');
+      await expect(sort).toBeFocused();
       await sort.click();
       await page.getByRole('menuitemradio', { name: /^(Name|名称)$/ }).click();
       await sort.click();
@@ -219,11 +310,20 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           name: /^(Sort, Recent activity: Descending|排序，最近活动：降序)$/,
         }),
       ).toBeVisible();
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') await failCatalogRead();
       await assetsTab.click();
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') await verifyRetry(true);
       await expect(
         page.getByRole('button', { name: /^(Sort, Name: Ascending|排序，名称：升序)$/ }),
       ).toBeVisible();
       const search = page.getByRole('textbox', { name: /^(Search asset names|搜索资料名称)$/ });
+      await search.fill('no-such-material-072');
+      await expect(page.locator('#dashboard-assets .desktop-collection-state')).toContainText(
+        /No matching project materials|没有匹配的项目资料/,
+      );
+      await capturePanelThemes(page.locator('.desktop-dashboard'), 'asset-no-results');
+      await search.press('Escape');
+      await expect(search).toHaveValue('');
       await search.dispatchEvent('compositionstart');
       await search.fill('Synthetic plate');
       await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
@@ -249,6 +349,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(page.locator('.desktop-asset-item')).toHaveCount(initial.length + 2);
       await page.getByRole('button', { name: 'Synthetic plate', exact: true }).click();
       const preview = page.getByRole('dialog', { name: /^(Image preview|图片预览)$/ });
+      await capturePanelThemes(preview, 'asset-image-preview');
       await expect(preview.getByRole('img')).toBeVisible();
       expect(
         await preview
@@ -262,6 +363,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       });
       await preview.getByRole('button', { name: /^(Asset information|资料信息)$/ }).click();
       const info = page.getByRole('dialog', { name: /^(Asset information|资料信息)$/ });
+      await capturePanelThemes(info, 'asset-information');
       await info
         .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
         .fill('Reviewed plate');
@@ -344,6 +446,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const documentImport = page.getByRole('dialog', {
         name: /^(Import project asset|导入项目资料)$/,
       });
+      await capturePanelThemes(documentImport, 'asset-document-import');
       await documentImport
         .getByRole('textbox', { name: /^(Asset name \(required\)|资料名称（必填）)$/ })
         .fill('Synthetic document');
@@ -351,6 +454,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(documentImport).toHaveCount(0);
       await page.getByRole('button', { name: 'Synthetic document', exact: true }).click();
       const documentPreview = page.getByRole('dialog', { name: /^(Preview asset|预览资料)$/ });
+      await capturePanelThemes(documentPreview, 'asset-document-preview');
       await expect(
         documentPreview.getByText(
           /^(This file type has no embedded preview\.|此文件类型不支持内嵌预览)/,
@@ -381,6 +485,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const reconnect = page.getByRole('dialog', {
         name: /^(Reconnect original file|重连原内容文件)$/,
       });
+      await capturePanelThemes(reconnect, 'asset-reconnect');
+      await expect(reconnect.locator('.transcription-toast')).toHaveCount(0);
       await expect(reconnect.getByText('Synthetic document', { exact: true })).toBeVisible();
       await dismissNotices();
       await page.screenshot({
@@ -406,8 +512,16 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         await actions.click();
         await page.getByRole('menuitem', { name }).click();
       };
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+        await menu(/^(Usage locations|使用位置)$/);
+        const uses = page.getByRole('dialog', { name: /^(Usage locations|使用位置)$/ });
+        await expect(uses.getByTestId('asset-use-total')).toBeVisible();
+        await capturePanelThemes(uses, 'asset-usage-locations');
+        await uses.getByRole('button', { name: /^(Close|关闭)$/ }).last().click();
+      }
       await menu(/^(Move to deleted|移入已删除)$/);
       const deletion = page.getByRole('dialog', { name: /^(Move to deleted|移入已删除)$/ });
+      await capturePanelThemes(deletion, 'asset-delete');
       await expect(deletion.getByText('Synthetic document', { exact: true })).toBeVisible();
       await dismissNotices();
       await page.screenshot({
@@ -440,6 +554,55 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           })
         ).asset,
       ).toMatchObject({ deleted_at: null, updated_at: documentAsset.updated_at });
+      if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
+        await desktopCall(page, sessionAfter, 'lexicon.saveEntry', {
+          id: 'asset-audit-entry',
+          entry: { headword: 'Synthetic asset entry', senses: [] },
+        });
+        const read = page.locator('.desktop-project-read');
+        await page.locator('a[href^="/analysis"]').click();
+        await expect(read.locator('h1')).toHaveText(/^(Analysis|分析)$/);
+        await expect(read.locator('[aria-current=true]')).toBeVisible();
+        await read.locator('.desktop-project-read-units button').first().click();
+        await expect(read.locator('[aria-pressed=true]').first()).toBeVisible();
+        await capturePanelThemes(read, 'analysis-header');
+        await page.locator('a[href^="/annotation"]').click();
+        await expect(read.locator('h1')).toHaveText(/^(Annotation workspace|标注工作台)$/);
+        await expect(read.locator('[aria-current=true]')).toBeVisible();
+        await read.locator('.desktop-project-read-units button').first().click();
+        await expect(read.locator('[aria-pressed=true]').first()).toBeVisible();
+        await capturePanelThemes(read, 'annotation-header');
+        await page.getByRole('link', { name: /^(Lexicon|词典)$/ }).click();
+        await expect(read.getByRole('button', {name:'Synthetic asset entry'})).toBeVisible();
+        await capturePanelThemes(read, 'lexicon-header');
+        await page.getByRole('button', { name: 'Synthetic asset entry', exact: true }).click();
+        await page.getByRole('button', { name: /^(Select existing asset|选择已有资料)$/ }).click();
+        const picker = page.getByRole('dialog');
+        const query = picker.locator('#object-asset-search');
+        await query.fill('no-such-material-072');
+        await expect(picker.getByRole('status')).toHaveText(/No matching project materials|没有匹配的项目资料/);
+        await capturePanelThemes(picker, 'lexicon-asset-no-results');
+        await query.clear();
+        await picker.getByRole('radio', { name: 'Synthetic document', exact: true }).check();
+        await capturePanelThemes(picker, 'lexicon-asset-picker');
+        const createAssociation = /^(Create association|建立关联)$/;
+        await picker.getByRole('button', { name: createAssociation }).click();
+        const association = page.getByRole('dialog', { name: /^(Associate asset|关联资料)$/ });
+        await capturePanelThemes(association, 'lexicon-asset-association');
+        await association.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+        await expect(association).toHaveCount(0);
+        const discard = page.getByRole('button', { name: /^(Discard changes|丢弃修改)$/ });
+        if (await discard.isVisible()) await discard.click();
+        await expect(
+          page.getByRole('button', { name: /^(Select existing asset|选择已有资料)$/ }),
+        ).toBeFocused();
+        // This window only reads the reopened fixture. Exit explicitly so the
+        // audit can tear down even if a hidden native window delays app.quit().
+        await app.evaluate((main) => {
+          const electron = main as unknown as { app: { exit(code: number): void } };
+          setTimeout(() => electron.app.exit(0), 50);
+        });
+      }
     } finally {
       await app.close();
       rmSync(root, { recursive: true, force: true });
@@ -547,13 +710,18 @@ test('silent video transcript saves and reopens from both creation entries', asy
     await form.getByRole('button', { name: 'Import asset', exact: true }).click();
     const importForm = page.getByRole('dialog', { name: 'Import project asset' });
     await expect(importForm.getByText('Ready for video annotation')).toBeVisible();
+    await capturePanelThemes(importForm, 'silent-import');
     await importForm.getByRole('button', { name: 'Import asset', exact: true }).click();
     await expect(form.getByRole('button', { name: 'Silent clip.webm' })).toBeVisible();
+    await capturePanelThemes(form, 'silent-form');
     await form.getByLabel('Transcript name (required)').fill('Silent direct');
     await form.getByRole('button', { name: 'Create transcript', exact: true }).click();
     await expect(form).toHaveCount(0);
     await page.getByRole('link', { name: 'Home', exact: true }).click();
     await page.getByRole('tab', { name: 'Project materials', exact: true }).click();
+    const silent = page.locator('.desktop-asset-item').filter({hasText:'Silent clip.webm'});
+    await expect(silent.locator('[data-qualified=true]')).toHaveText('Ready for video annotation');
+    await capturePanelThemes(silent, 'silent-card');
     await page.getByRole('button', { name: 'Silent clip.webm', exact: true }).click();
     await page
       .getByRole('dialog', { name: 'Video preview' })

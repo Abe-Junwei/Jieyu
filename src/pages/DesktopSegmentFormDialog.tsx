@@ -1,3 +1,4 @@
+import { FormField } from '../components/ui/FormField';
 import { useEffect, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -148,8 +149,7 @@ export function DesktopSegmentFormDialog({
       {(existing?.needsReview || rechecking) && (
         <>
           {existing?.needsReview ? <p>{existing.selected}</p> : null}
-          <label>
-            {t(locale, 'app.desktopTranscription.formChooseRange')}
+          <FormField label={t(locale, 'app.desktopTranscription.formChooseRange')}>
             <textarea
               readOnly
               value={state.body}
@@ -160,22 +160,20 @@ export function DesktopSegmentFormDialog({
                 })
               }
             />
-          </label>
+          </FormField>
         </>
       )}
-      <label>
-        {t(locale, sourceLabel)}
+      <FormField label={t(locale, sourceLabel)}>
         <input readOnly value={state.body.slice(selection.start, selection.end)} />
-      </label>
-      <label>
-        {t(locale, otherLabel)}
+      </FormField>
+      <FormField label={t(locale, otherLabel)}>
         <input
           autoFocus
           value={other}
           disabled={disabled}
           onChange={(event) => setOther(event.currentTarget.value)}
         />
-      </label>
+      </FormField>
       {invalidSelection && (
         <p role="status">{t(locale, 'app.desktopTranscription.formInvalidSelection')}</p>
       )}

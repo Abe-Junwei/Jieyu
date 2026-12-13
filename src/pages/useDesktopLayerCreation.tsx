@@ -41,10 +41,11 @@ export function useDesktopLayerCreation(input: {
     language: string;
     values: Record<string, unknown>;
     validation: number;
+    error?: string;
   }>({ name: '', language: '', values: {}, validation: 0 });
   const { name, language, values, validation } = draft;
   const patchDraft = (patch: Partial<typeof draft>) =>
-    setDraft((previous) => ({ ...previous, ...patch }));
+    setDraft((previous) => ({ ...previous, error: '', ...patch }));
   const [busy, setBusy] = useState(false),
     [unknown, setUnknown] = useState(false),
     [stuck, setStuck] = useState(false);
@@ -139,12 +140,11 @@ export function useDesktopLayerCreation(input: {
       if (current(seen)) {
         setOffer(seen);
         setUnknown(error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN);
-        showToast(
-          error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN
-            ? t(locale, 'app.metadata.unknown')
-            : layerErrorText(locale, error instanceof Error ? error.message : ''),
-          'error',
-        );
+        if (!(error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN)) {
+          patchDraft({
+            error: layerErrorText(locale, error instanceof Error ? error.message : ''),
+          });
+        }
       }
     } finally {
       control.current.flight = false;
@@ -172,12 +172,11 @@ export function useDesktopLayerCreation(input: {
         control.current.recheck = true;
         setUnknown(false);
         setStuck(false);
-        showToast(t(locale, 'app.desktopTranscription.layerCreateConflict'), 'error');
+        patchDraft({ error: t(locale, 'app.desktopTranscription.layerCreateConflict') });
       }
     } catch {
       if (current(saved.offer)) {
         setStuck(true);
-        showToast(t(locale, 'app.metadata.unknown'), 'error');
       } else leave(null);
     } finally {
       control.current.flight = false;
@@ -259,7 +258,7 @@ export function useDesktopLayerCreation(input: {
       (offer.params.contentType !== 'point' && !language) ||
       !validDesktopFields(offer.definitions, values)
     ) {
-      showToast(t(locale, 'app.customFields.invalid'), 'error');
+      patchDraft({ error: t(locale, 'app.customFields.invalid') });
       return;
     }
     void submit(offer, {
@@ -290,6 +289,7 @@ export function useDesktopLayerCreation(input: {
           busy={busy}
           unknown={unknown}
           validation={validation}
+          error={draft.error ?? ''}
           onSubmit={() => void (unknown ? check() : confirm())}
           onClose={() => !busy && leave(unknown || control.current.recheck ? offer : null)}
         />

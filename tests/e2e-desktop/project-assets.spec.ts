@@ -857,3 +857,91 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+for (const locale of ['en-US', 'zh-CN'] as const)
+  test(`recycle bin unresolved asset lock ${locale}`, async () => {
+    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Requires Dashboard');
+    const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
+    if (!seed) throw new Error('desktop flow seed missing');
+    const root = mkdtempSync(join(tmpdir(), 'jieyu-asset-purge-flow-')),
+      project = join(root, 'project');
+    cpSync(seed, project, { recursive: true });
+    rmSync(join(project, '.jieyu.lock'), { recursive: true, force: true });
+    mkdirSync(join(project, 'attachments/objects'), { recursive: true });
+    const deletedAt = new Date(Date.now() - 2 * 86400000).toISOString();
+    const db = new Database(join(project, 'project.sqlite'));
+    {
+      const kind = 'unknown';
+      const deletion = deletedAt;
+      const deadline = new Date(Date.parse(deletion) + 30 * 86400000).toISOString();
+      const bytes = Buffer.from(`Synthetic purge ${kind}`),
+        digest = createHash('sha256').update(bytes).digest('hex'),
+        id = `purge-${kind}`,
+        fileId = `file-${kind}`;
+      writeFileSync(join(project, 'attachments/objects', digest), bytes);
+      db.prepare(
+        "INSERT INTO attachment_files(id,sha256,relpath,byte_size,kind,mime_type,state,created_at) VALUES (?,?,?,?,'document','text/plain','ready',?)",
+      ).run(fileId, digest, `attachments/objects/${digest}`, bytes.length, deletedAt);
+      db.prepare(
+        'INSERT INTO project_assets(id,file_id,display_name,metadata_revision,lifecycle_generation,created_at,updated_at,deleted_at,retain_until,reminder_shown_at) VALUES (?,?,?,2,1,?,?,?,?,?)',
+      ).run(id, fileId, `Synthetic ${kind}`, deletedAt, deletedAt, deletion, deadline, null);
+    }
+    db.close();
+    let app = await launch('asset-purge', join(root, 'profile'), undefined, undefined, locale);
+    try {
+      await stubFolderDialog(app, project);
+      await rememberChosenSession(app);
+      let page = await app.firstWindow();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
+        .click();
+      await chosenSessionId(app);
+
+      await app.evaluate((main) => {
+        (
+          main as unknown as { shell: { trashItem: (file: string) => Promise<void> } }
+        ).shell.trashItem = async () => {};
+      });
+      const enter = async () => {
+        await page.locator('.app-left-rail-pane-toggle').waitFor();
+        if (await page.getByRole('link', { name: /^(Home|首页)$/ }).count())
+          await page.getByRole('link', { name: /^(Home|首页)$/ }).click();
+        const pane = page.locator('.app-left-rail-pane-toggle');
+        if ((await pane.getAttribute('aria-expanded')) === 'false') await pane.click();
+        await page.getByRole('button', { name: /^(Recycle bin|回收站)$/ }).click();
+      };
+      await enter();
+      const row = page.locator('.project-center-item').filter({ hasText: 'Synthetic unknown' });
+      await row.hover();
+      const purge = /^(永久清除|Permanently purge)$/;
+      await row.getByRole('button', { name: purge }).click();
+      await page.getByRole('dialog').getByRole('button', { name: purge }).click();
+      const notice = page
+        .getByRole('alert')
+        .filter({ hasText: /清除结果尚未确认|Cleanup is unresolved/ });
+      await expect(notice).toBeVisible();
+      const check = async () => {
+        await row.hover();
+        await expect(row.getByRole('button', { name: purge })).toBeDisabled();
+        await expect(row.getByRole('button', { name: /恢复|Restore/ })).toBeDisabled();
+      };
+      await check();
+      await page.screenshot({ path: test.info().outputPath('cleanup-alert.png'), scale: 'css' });
+      await notice.getByRole('button').click();
+      await expect(notice).toHaveCount(0);
+      await check();
+      await page.getByRole('button', { name: /^(List|列表)$/ }).click();
+      await check();
+      await app.close();
+      app = await launch('cleanup-reopen', join(root, 'profile'), undefined, undefined, locale);
+      page = await app.firstWindow();
+      await enter();
+      await expect(
+        page.getByRole('alert').filter({ hasText: /清除结果尚未确认|Cleanup is unresolved/ }),
+      ).toBeVisible();
+    } finally {
+      await app.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });

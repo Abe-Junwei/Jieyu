@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
-import { useRef, useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { ModalPanel } from '../../components/ui/ModalPanel';
+import { StrictMode, useRef, useState } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useFocusTrap } from './useFocusTrap';
 
@@ -75,4 +76,30 @@ it('lets a portal dialog consume Escape before an underlying drawer', () => {
   drawer.focus();
   fireEvent.keyDown(drawer, { key: 'Escape' });
   expect(outer).toHaveBeenCalledOnce();
+});
+
+it('restores the trigger after React autoFocus and a StrictMode effect replay', async () => {
+  function Dialog() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>Open</button>
+        <ModalPanel isOpen={open} title="Edit" onClose={() => setOpen(false)}>
+          <input aria-label="Name" autoFocus />
+        </ModalPanel>
+      </>
+    );
+  }
+  render(
+    <StrictMode>
+      <Dialog />
+    </StrictMode>,
+  );
+  const trigger = screen.getByText('Open');
+  trigger.focus();
+  fireEvent.click(trigger);
+  const field = screen.getByLabelText('Name');
+  expect(document.activeElement).toBe(field);
+  fireEvent.keyDown(field, { key: 'Escape' });
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
 });

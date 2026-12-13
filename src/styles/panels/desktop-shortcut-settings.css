@@ -107,16 +107,21 @@
 }
 
 .pnl-desktop-shortcuts-panel__error,
-.pnl-shortcut-recorder-dialog__error {
-  color: var(--state-danger-text);
-}
-
 .pnl-desktop-shortcuts-panel__empty {
   padding: var(--space-4);
 }
 
 .pnl-shortcut-recorder-dialog {
-  width: min(600px, 94vw);
+  width: min(480px, 94vw);
+}
+
+.pnl-shortcut-recorder-dialog .dialog-footer {
+  align-items: flex-end;
+}
+
+.pnl-shortcut-recorder-dialog .dialog-body > p {
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
 }
 
 .pnl-shortcut-recorder-dialog__current {
@@ -130,13 +135,13 @@
 }
 
 .pnl-shortcut-recorder-dialog__input input {
-  min-height: 64px;
-  font-size: var(--type-sub-h-size);
+  min-height: var(--input-h-md);
+  font-size: var(--type-body-reg-size);
 }
 
 .pnl-shortcut-recorder-dialog__special {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin-inline-end: auto;
   font-size: var(--type-code-time-size);
 }

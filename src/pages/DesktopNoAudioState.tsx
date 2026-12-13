@@ -1,3 +1,6 @@
+import { DesktopEmptyState } from './DesktopCollectionState';
+import { PanelFeedback } from '../components/ui/PanelFeedback';
+import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopHelpUpdatesController } from './useDesktopHelpUpdatesController';
 import { featureFlags } from '../ai/config/featureFlags';
 import { t, useLocale } from '../i18n';
@@ -14,49 +17,46 @@ export function DesktopNoAudioState(props: {
   const updates = useDesktopHelpUpdatesController(featureFlags.desktopHelpEnabled);
   return (
     <div className="desktop-tx-no-audio" data-testid="desktop-no-audio">
-      <h2>
-        {t(
+      <DesktopEmptyState
+        title={t(
           locale,
           props.onNewText
             ? 'app.desktopTranscription.startTitle'
             : 'app.desktopTranscription.noAudioTitle',
         )}
-      </h2>
-      <p>
-        {t(
+        description={t(
           locale,
           props.onNewText
             ? 'app.desktopTranscription.startMessage'
             : 'app.desktopTranscription.noAudioMessage',
         )}
-      </p>
-      <button type="button" className="btn btn-primary" onClick={props.onImport}>
-        {t(locale, 'app.desktopTranscription.importAudio')}
-      </button>
-      {props.onNewText ? (
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={props.busy}
-          onClick={props.onNewText}
-        >
-          {t(locale, 'app.desktopTranscription.newTextManuscript')}
-        </button>
+      >
+        <PanelButton type="button" variant="primary" onClick={props.onImport}>
+          {t(locale, 'app.desktopTranscription.importAudio')}
+        </PanelButton>
+        {props.onNewText ? (
+          <PanelButton type="button" disabled={props.busy} onClick={props.onNewText}>
+            {t(locale, 'app.desktopTranscription.newTextManuscript')}
+          </PanelButton>
+        ) : null}
+        {featureFlags.desktopHelpEnabled ? (
+          <PanelButton
+            type="button"
+            disabled={help.opening}
+            onClick={() => void help.open('import-recording')}
+          >
+            {t(locale, 'app.help.quickStart')}
+            {updates.quickStartIsNew ? (
+              <span className="desktop-help-new-label">{t(locale, 'app.help.new')}</span>
+            ) : null}
+          </PanelButton>
+        ) : null}
+      </DesktopEmptyState>
+      {help.error ? (
+        <PanelFeedback level="error" role="alert">
+          {help.error}
+        </PanelFeedback>
       ) : null}
-      {featureFlags.desktopHelpEnabled ? (
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={help.opening}
-          onClick={() => void help.open('import-recording')}
-        >
-          {t(locale, 'app.help.quickStart')}
-          {updates.quickStartIsNew ? (
-            <span className="desktop-help-new-label">{t(locale, 'app.help.new')}</span>
-          ) : null}
-        </button>
-      ) : null}
-      {help.error ? <p role="alert">{help.error}</p> : null}
     </div>
   );
 }

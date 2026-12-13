@@ -500,3 +500,106 @@ it('recognises equivalent hover and keyboard selectors in a grouped CSS rule', (
     stderr: expect.stringContaining('interactive hover selectors without focus peer'),
   });
 });
+
+it('checks changed panel controls, including controls that lose their FormField wrapper', async () => {
+  // @ts-expect-error — Node guard scripts use .mjs without declarations
+  const { inspect } = await import('./check-panel-controls.mjs');
+  const panel = 'src/pages/DesktopExampleDialog.tsx';
+  const field = '<FormField label="Title"><input /></FormField>';
+  expect(inspect(panel, '', field).issues).toEqual([]);
+  const menu = 'src/pages/DesktopTools.tsx';
+  expect(inspect(menu, '', '<button className="btn btn-primary" />').issues).toHaveLength(1);
+  expect(inspect(menu, '', '<PanelButton variant="primary">Save</PanelButton>').issues).toEqual([]);
+  expect(inspect(menu, '', '<><h1>Title</h1><div role="tablist" /></>').issues).toHaveLength(2);
+  expect(inspect(menu, '', '<><DesktopPageHeader /><DesktopTabs /></>').issues).toEqual([]);
+  expect(inspect(menu, '', '<div role="menu" />').issues).toHaveLength(1);
+  const list = '<div role="menu" className="desktop-action-menu"><button role="menuitem" /></div>';
+  expect(inspect(menu, '', list).issues).toEqual([]);
+  expect(inspect(menu, '', list.replace(' role="menuitem"', '')).issues).toHaveLength(1);
+  expect(inspect(panel, field, '<input />').issues).toHaveLength(1);
+  expect(inspect(panel, '<input />', '<><input /><input /></>').issues).toHaveLength(1);
+  expect(
+    inspect(panel, '', '<label className="panel-radio"><input type="radio" /></label>').issues,
+  ).toEqual([]);
+  expect(inspect(panel, '', '<><button /><textarea /><select /></>').issues).toHaveLength(3);
+  expect(inspect(panel, '', '<PanelButton style={{ borderColor: "red" }} />').issues).toHaveLength(
+    1,
+  );
+  const css = 'src/styles/pages/desktop-example.css';
+  expect(inspect(css, '', '.box .panel-button { color: red }').issues).toHaveLength(1);
+  expect(inspect(css, '', '.box .panel-button { flex: none }').issues).toEqual([]);
+  expect(inspect(css, '', '.box input:focus { box-shadow: none }').issues).toHaveLength(1);
+});
+
+it('rejects a visible but incorrect shared control focus ring in either theme', async () => {
+  // @ts-expect-error — Node guard scripts use .mjs without declarations
+  const { captureProof } = await import('./check-panel-controls.mjs');
+  const { root } = repo();
+  const prefix = join(root, 'panel-buttons');
+  const expected = 'rgb(92, 92, 92) solid 1.5px';
+  const button = { focused: true, visible: true, expected, outline: expected, offset: '2px' };
+  for (const theme of ['light', 'dark']) {
+    writeFileSync(prefix + '-' + theme + '.png', Buffer.from('89504e470d0a1a0a', 'hex'));
+    writeFileSync(prefix + '-' + theme + '.focus.json', JSON.stringify([button]));
+  }
+  expect(captureProof(prefix).dark.focused).toBe(1);
+  for (const change of [{ offset: '1px' }, { outline: 'black solid 2px' }]) {
+    writeFileSync(prefix + '-dark.focus.json', JSON.stringify([{ ...button, ...change }]));
+    expect(() => captureProof(prefix)).toThrow('failed focus check');
+  }
+});
+
+it('rejects missing and stale evidence, unscoped exceptions and removed desktop captures', async () => {
+  // @ts-expect-error — Node guard scripts use .mjs without declarations
+  const { inspect, validate } = await import('./check-panel-controls.mjs');
+  const { root, write, git } = repo();
+  const file = 'src/pages/DesktopExampleDialog.tsx';
+  const spec = 'tests/e2e-desktop/example.spec.ts';
+  const jsx = '<button aria-haspopup="listbox" />';
+  const result = inspect(file, '', jsx);
+  const record = {
+    files: { [file]: result.hash },
+    spec,
+    scope: 'example',
+    capturedAt: '2026-12-12T08:30:00Z',
+    light: { image: '0123456789abcdef', focused: 1 },
+    dark: { image: 'ab123456789abcde', focused: 1 },
+    error: '列表加载失败后重试',
+    keyboard: 'Tab 在控件间循环，Esc 返回原按钮',
+    exceptions: { [result.issues[0].id]: '列表框触发器保留方向键交互' },
+  };
+  write(file, jsx);
+  write(spec, "await capturePanelThemes(dialog, 'example');");
+  const check = (data: unknown) => validate(file, result, data, root, new Set([file]));
+  expect(check(record)).toEqual([]);
+  expect(check(undefined)).not.toEqual([]);
+  for (const change of [
+    { files: {} },
+    { dark: undefined },
+    { error: 'TODO' },
+    { keyboard: '' },
+    { inactive: '当前桌面没有挂载' },
+    { exceptions: { '*': '允许所有控件' } },
+  ])
+    expect(check({ ...record, ...change })).not.toEqual([]);
+  const ledger = 'design/jieyu-paper/panel-acceptance.json';
+  write(ledger, JSON.stringify([record]));
+  const run = () =>
+    spawnSync(process.execPath, [resolve('scripts/check-panel-controls.mjs'), 'HEAD'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+  expect(run().status).toBe(0);
+  git('add', '.');
+  git('commit', '-qm', 'reviewed');
+  write(file, jsx + '\n');
+  write(
+    ledger,
+    JSON.stringify([{ ...record, files: { [file]: inspect(file, jsx, jsx + '\n').hash } }]),
+  );
+  const stale = run();
+  expect(stale.status).toBe(1);
+  expect(stale.stderr).toContain('重新采集亮暗证据');
+  write(spec, "// capturePanelThemes(dialog, 'example')");
+  expect(check(record)).not.toEqual([]);
+});

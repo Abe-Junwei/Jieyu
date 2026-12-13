@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContextMenu } from '../components/ContextMenu';
@@ -38,6 +39,7 @@ export function DesktopDashboardProjects({
     y: number;
   } | null>(null);
   const [remove, setRemove] = useState<RecentProject | null>(null);
+  const [removeError, setRemoveError] = useState('');
   const showMenu = (entry: RecentProject, target: HTMLElement, x?: number, y?: number) => {
     target.focus();
     const r = target.getBoundingClientRect();
@@ -173,7 +175,10 @@ export function DesktopDashboardProjects({
             {
               label: t(locale, 'app.dashboard.remove'),
               separatorBefore: true,
-              onClick: () => setRemove(menu.entry),
+              onClick: () => {
+                setRemoveError('');
+                setRemove(menu.entry);
+              },
             },
           ]}
         />
@@ -198,16 +203,18 @@ export function DesktopDashboardProjects({
               disabled={actions.busy}
               onClick={() => {
                 if (remove)
-                  void actions.remove(remove).then((ok) => {
-                    if (ok) {
-                      setRemove(null);
-                      requestAnimationFrame(() =>
-                        root.current
-                          ?.querySelector<HTMLButtonElement>('.dashboard-project-name')
-                          ?.focus(),
-                      );
-                    }
-                  });
+                  void actions
+                    .remove(remove, (key) => setRemoveError(t(locale, key)))
+                    .then((ok) => {
+                      if (ok) {
+                        setRemove(null);
+                        requestAnimationFrame(() =>
+                          root.current
+                            ?.querySelector<HTMLButtonElement>('.dashboard-project-name')
+                            ?.focus(),
+                        );
+                      }
+                    });
               }}
             >
               {t(locale, 'app.dashboard.removeConfirm')}
@@ -216,6 +223,11 @@ export function DesktopDashboardProjects({
         }
       >
         <p>{t(locale, 'app.dashboard.removeBody')}</p>
+        {removeError && (
+          <PanelFeedback level="error" role="alert">
+            {removeError}
+          </PanelFeedback>
+        )}
       </ModalPanel>
     </div>
   );

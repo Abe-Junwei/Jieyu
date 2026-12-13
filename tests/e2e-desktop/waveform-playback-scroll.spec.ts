@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { expect, test } from '@playwright/test';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -103,8 +104,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const wave = () => page.getByTestId('desktop-waveform');
       const scroll = () => wave().locator('[part="scroll"]');
       const audio = () => page.locator('audio').first();
+      const viewMenu = page.locator('.desktop-tx-wave-view-options');
+      const display = viewMenu.locator('..').locator('summary');
+      await display.click();
+      await capturePanelThemes(viewMenu, 'wave-view-menu');
+      await display.click();
+      let checkedMenu = false;
       const choose = async (mode: 'off' | 'page' | 'center') => {
         await menu().locator('summary').click();
+        if (!checkedMenu) {
+          const options = menu().getByRole('menu');
+          const row = options.getByRole('menuitemradio').first();
+          await expect(row).toHaveCSS('height', '32px');
+          await expect(row).toHaveCSS('font-size', '14px');
+          await capturePanelThemes(options, 'wave-scroll-menu');
+          checkedMenu = true;
+        }
         const names = { off: /^(Off|关闭)$/, page: /^(Page|翻页)$/, center: /^(Centered|居中)$/ };
         await menu().getByRole('menuitemradio', { name: names[mode] }).click();
         const icons = {

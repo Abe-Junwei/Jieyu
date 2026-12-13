@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -58,6 +59,11 @@ async function mergeRecordInWorkspace(page: Page, sessionId: string, layerId: st
   await card.click({ button: 'right', position: { x: 5, y: 5 } });
   await page.getByRole('menuitem', { name: /^(Merge with the next|向后合并)$/ }).click();
   const modal = page.getByRole('dialog', { name: /^(Merge with the next segment|合并下一段)$/ });
+  await capturePanelThemes(modal, 'merge');
+  const recordChoices = modal.locator('.desktop-tx-record-fields select');
+  await expect(recordChoices.first()).toHaveCSS('padding-inline-start', '10px');
+  await expect(recordChoices.first()).toHaveCSS('padding-right', '34px');
+  await expect(recordChoices.first()).toHaveCSS('background-image', /url/);
   const confirm = modal.getByRole('button', { name: /^(Merge|合并)$/ });
   await expect(confirm).toBeDisabled();
   await expect(
@@ -118,6 +124,7 @@ async function verifyHostPreview(
   await menu.getByRole('button', { name: /^(Layer|层)$/ }).click();
   await menu.getByRole('menuitem', { name: properties }).click();
   const modal = page.getByRole('dialog', { name: properties });
+  await capturePanelThemes(modal, 'layer-properties');
   const preview = modal.getByRole('button', { name: /^(Preview changes|预览变更)$/ });
   const save = modal.getByRole('button', { name: /^(Save|保存)$/ });
   const read = () =>
@@ -125,7 +132,7 @@ async function verifyHostPreview(
       id: ids.translation,
     });
   const before = (await read()).hosts;
-  await modal.getByRole('button', { name: /^(Structure|结构)$/ }).click();
+  await modal.getByRole('tab', { name: /^(Structure|结构)$/ }).click();
   await modal.getByRole('checkbox', { name: 'Review host', exact: true }).check();
   await preview.click();
   await expect(modal.getByRole('listitem').filter({ hasText: 'Review host' })).toBeVisible();
@@ -171,6 +178,11 @@ async function verifySplitPreview(
     .click({ button: 'right', position: { x: 5, y: 5 } });
   await page.getByRole('menuitem', { name: /^(Split segment|拆分句段)$/ }).click();
   const split = page.getByRole('dialog', { name: /^(Split shared segment|拆分共享句段)$/ });
+  await capturePanelThemes(split, 'split-shared');
+  const recordChoices = split.locator('.desktop-tx-record-fields select');
+  await expect(recordChoices.first()).toHaveCSS('padding-inline-start', '10px');
+  await expect(recordChoices.first()).toHaveCSS('padding-right', '34px');
+  await expect(recordChoices.first()).toHaveCSS('background-image', /url/);
   const confirm = split.getByRole('button', { name: /^(Split shared segment|拆分共享句段)$/ });
   const read = () => desktopCall(page, sessionId, 'units.record.get', target);
   await split.getByRole('combobox', { name: /Ada/ }).selectOption('left');
@@ -234,15 +246,34 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const { page, sessionId, layerId, target, read } = await start();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+      const bar = page.getByTestId('desktop-playback-bar');
+      const icon = bar.locator('.desktop-tx-icon').first();
+      await expect(icon).toBeEnabled();
+      await icon.hover();
+      await expect(icon).toHaveCSS('padding', '0px');
+      await expect(icon).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await capturePanelThemes(bar, 'playback-actions');
+      const rate = bar.getByTestId('desktop-rate');
+      await rate.locator('summary').click();
+      const rates = rate.getByRole('menu');
+      const firstRate = rates.getByRole('menuitemradio').first();
+      await firstRate.click({ trial: true, position: { x: 8, y: 16 } });
+      await firstRate.focus();
+      await capturePanelThemes(rates, 'playback-rates');
+      await page.keyboard.press('Escape');
+      await expect(rates).toBeHidden();
+      await expect(rate.locator('summary')).toBeFocused();
       const layerMenu = await openLayerHeaderMenu(page);
       await layerMenu.getByRole('button', { name: /^(Layer|层)$/ }).click();
+      await capturePanelThemes(layerMenu, 'layer-actions');
       const propertiesEntry = layerMenu.getByRole('menuitem', { name: properties });
       if (enabled) {
         await propertiesEntry.click();
         const modal = page.getByRole('dialog', { name: properties });
+        await capturePanelThemes(modal, 'layer-properties-general');
         await expect(modal).toBeVisible();
         await expect(modal.getByLabel(/^(Access marking|访问标记)$/)).toHaveCount(0);
-        await modal.getByRole('button', { name: /^(Interchange|互通)$/ }).click();
+        await modal.getByRole('tab', { name: /^(Interchange|互通)$/ }).click();
         await expect(
           modal.getByRole('combobox', { name: /Orthography bridge|正字法转换桥/ }),
         ).toBeVisible();
@@ -284,6 +315,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await openInterlocutorAssignment(page, 'addressee');
         await entry.press('Enter');
         let modal = page.getByRole('dialog', { name: segmentRecord });
+        await capturePanelThemes(modal, 'unit-record');
         await expect(modal).toBeVisible();
         await modal.getByLabel(addressee).fill('discard me');
         await page.keyboard.press('Escape');
@@ -369,6 +401,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.mouse.click(hit.x, hit.y, { button: 'right' });
         await page.getByRole('menuitem', { name: /^(Set as actual form|设为实际形式)$/ }).click();
         const form = page.getByRole('dialog', { name: /^(Form comparison|形式对照)$/ });
+        await capturePanelThemes(form, 'form-comparison');
         await expect(form.getByLabel(/^(Actual form|实际形式)$/)).toHaveValue('tw');
         await form.getByLabel(/^(Target form|目标形式)$/).fill('tu');
         await form.getByRole('button', { name: /^(Save|保存)$/ }).click();
@@ -419,6 +452,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .getByRole('menuitem', { name: /^(Review form comparison|形式待复核) · tw$/ })
           .click();
         const review = page.getByRole('dialog', { name: /^(Review form comparison|形式待复核)$/ });
+        await capturePanelThemes(review, 'form-review');
         await review.getByRole('button', { name: /^(Clear|清空)$/ }).click();
         await expect.poll(formState).toMatchObject({ forms: { body: '', ranges: [] } });
         await desktopCall(page, sessionId, 'units.updateText', { ...target, text: 'two' });

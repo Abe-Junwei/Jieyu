@@ -1,3 +1,4 @@
+import { PanelButton } from '../components/ui/PanelButton';
 import { useState, type ReactNode } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, type Locale } from '../i18n';
@@ -31,9 +32,9 @@ export function DesktopVideoProxyControls({
         {state.kind === 'working' ? (
           <>
             <span role="status">{t(locale, 'transcription.video.proxyWorking')}</span>
-            <button type="button" className="btn" onClick={proxy.cancel}>
+            <PanelButton type="button" onClick={proxy.cancel}>
               {cancel}
-            </button>
+            </PanelButton>
             <progress
               max={1}
               value={state.progress}
@@ -43,9 +44,9 @@ export function DesktopVideoProxyControls({
         ) : state.kind === 'ready' ? (
           <>
             <span role="status">{t(locale, 'transcription.video.proxyReady')}</span>
-            <button type="button" className="btn" onClick={proxy.activate}>
+            <PanelButton type="button" onClick={proxy.activate}>
               {t(locale, 'transcription.video.proxySwitch')}
-            </button>
+            </PanelButton>
           </>
         ) : state.kind === 'active' ? (
           <>
@@ -73,9 +74,9 @@ export function DesktopVideoProxyControls({
               )}
             </div>
             {state.originalProblem && (
-              <button type="button" className="btn btn-secondary" onClick={proxy.locate}>
+              <PanelButton type="button" onClick={proxy.locate}>
                 {t(locale, 'transcription.video.proxyLocateOriginal')}
-              </button>
+              </PanelButton>
             )}
           </>
         ) : (
@@ -84,20 +85,16 @@ export function DesktopVideoProxyControls({
               <span role="alert">{t(locale, 'transcription.video.proxyFailed')}</span>
             )}
             {centered && <span>{t(locale, 'transcription.video.failed')}</span>}
-            <button type="button" className="btn" onClick={proxy.ask}>
+            <PanelButton type="button" onClick={proxy.ask}>
               {state.kind === 'failed' ? t(locale, 'transcription.video.proxyRetry') : confirm}
-            </button>
+            </PanelButton>
             {centered && audioFallback}
           </>
         )}
         {canRemove && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setConfirmRemoval(true)}
-          >
+          <PanelButton type="button" onClick={() => setConfirmRemoval(true)}>
             {remove}
-          </button>
+          </PanelButton>
         )}
       </div>
       <ModalPanel
@@ -108,23 +105,19 @@ export function DesktopVideoProxyControls({
         closeLabel={t(locale, 'app.dashboard.close')}
         footer={
           <>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setConfirmRemoval(false)}
-            >
+            <PanelButton type="button" onClick={() => setConfirmRemoval(false)}>
               {cancel}
-            </button>
-            <button
+            </PanelButton>
+            <PanelButton
               type="button"
-              className="btn btn-primary"
+              variant="primary"
               onClick={() => {
                 setConfirmRemoval(false);
                 proxy.remove();
               }}
             >
               {remove}
-            </button>
+            </PanelButton>
           </>
         }
       >
@@ -138,12 +131,12 @@ export function DesktopVideoProxyControls({
         closeLabel={cancel}
         footer={
           <>
-            <button type="button" className="btn btn-secondary" onClick={proxy.dismiss}>
+            <PanelButton type="button" onClick={proxy.dismiss}>
               {cancel}
-            </button>
-            <button type="button" className="btn btn-primary" onClick={proxy.generate}>
+            </PanelButton>
+            <PanelButton type="button" variant="primary" onClick={proxy.generate}>
               {t(locale, 'transcription.video.proxyGenerate')}
-            </button>
+            </PanelButton>
           </>
         }
       >

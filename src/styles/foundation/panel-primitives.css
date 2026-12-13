@@ -143,35 +143,6 @@
   color: var(--state-warning-text);
 }
 
-.panel-input {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--input-h-md);
-  padding: 8px 10px;
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-md);
-  background: var(--surface-panel);
-  color: var(--text-primary);
-  font: inherit;
-  box-sizing: border-box;
-}
-
-.panel-input:hover:not(:disabled):not(:focus) {
-  border-color: var(--text-secondary);
-}
-
-.panel-input:disabled {
-  border-color: var(--border-soft);
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.panel-input:focus {
-  outline: none;
-  border-color: color-mix(in srgb, var(--header-accent) 68%, var(--border-soft));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--header-accent) 12%, transparent);
-}
-
 .panel-button {
   display: inline-flex;
   align-items: center;
@@ -247,6 +218,25 @@
   color: var(--text-secondary);
 }
 
+.panel-button--choice {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-primary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.panel-button--choice:hover:not(:disabled),
+.panel-button--choice:focus-visible:not(:disabled) {
+  background: var(--gray-4);
+}
+
+.panel-button--choice:is([aria-current='true'], [aria-pressed='true']):not(:disabled) {
+  border-color: var(--border-control);
+  background: var(--brand-tint);
+  color: var(--secondary);
+}
+
 .panel-fieldset {
   margin: 0;
   padding: 10px 12px;
@@ -292,12 +282,6 @@
 .dialog-field--third {
   flex: 1 1 33.3%;
   min-width: 100px;
-}
-
-.dialog-field-label {
-  font-size: var(--panel-typography-emphasis-title-size, calc(13px * var(--ui-font-scale, 1)));
-  font-weight: 500;
-  color: var(--text-secondary);
 }
 
 /* ── 贴边导航模板 | Edge-attached navigation template ───────── */
@@ -391,17 +375,28 @@
 
 .dialog-field-hint {
   margin: 0;
-  font-size: var(--panel-typography-emphasis-title-size, calc(13px * var(--ui-font-scale, 1)));
+  font-size: var(--type-meta-tool-size);
   color: var(--text-secondary);
-  line-height: 1.4;
+  line-height: var(--type-meta-tool-line);
 }
 
 .dialog-field-error {
   margin: 0;
-  font-size: var(--panel-typography-emphasis-title-size, calc(13px * var(--ui-font-scale, 1)));
+  font-size: var(--type-meta-tool-size);
   color: var(--state-danger-text);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--type-meta-tool-line);
+}
+
+.panel-form-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--state-danger-bg);
+  color: var(--state-danger-text);
+  font-size: var(--type-meta-tool-size);
+  line-height: var(--type-meta-tool-line);
+  overflow-wrap: anywhere;
 }
 
 /* ── 操作按钮组 | Action button group ─────────────────────────── */
@@ -429,23 +424,11 @@
 }
 
 /* 键盘焦点可见性补齐 | Keyboard focus visibility parity */
-.panel-button:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
-  outline-offset: 2px;
-}
-
-.panel-button--danger:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
-  outline-offset: 2px;
-}
-
-.panel-button--primary:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
-  outline-offset: 2px;
-}
-
+.panel-button:focus-visible,
+.panel-button--danger:focus-visible,
+.panel-button--primary:focus-visible,
 .panel-button--success:focus-visible {
-  outline: 2px solid var(--focus-ring, color-mix(in srgb, var(--header-accent) 46%, transparent));
+  outline: 1.5px solid var(--focus-color);
   outline-offset: 2px;
 }
 

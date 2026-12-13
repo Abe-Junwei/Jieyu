@@ -36,7 +36,11 @@ export function DesktopSpeakerCatalogPanel(props: {
           {item.name}
         </button>
       ))}
-      <input ref={nameRef} aria-label={t(locale, 'app.desktopRead.speakerName')} />
+      <input
+        className="input"
+        ref={nameRef}
+        aria-label={t(locale, 'app.desktopRead.speakerName')}
+      />
       <button
         type="button"
         onClick={() => {
@@ -48,6 +52,7 @@ export function DesktopSpeakerCatalogPanel(props: {
       {speaker === null ? null : (
         <>
           <input
+            className="input"
             ref={noteRef}
             key={`${speaker.id}:${speaker.revisions.notes}:${speaker.notes?.zh ?? ''}`}
             aria-label={t(locale, 'app.desktopRead.speakerNote')}
@@ -79,6 +84,7 @@ export function DesktopSpeakerCatalogPanel(props: {
       {language === null ? null : (
         <>
           <input
+            className="input"
             ref={languageRef}
             key={language.id}
             aria-label={t(locale, 'app.desktopRead.languageName')}
@@ -107,6 +113,7 @@ export function DesktopSpeakerCatalogPanel(props: {
       {orthography === null ? null : (
         <>
           <input
+            className="input"
             ref={scriptRef}
             key={orthography.id}
             aria-label={t(locale, 'app.desktopRead.scriptTag')}
@@ -135,6 +142,7 @@ export function DesktopSpeakerCatalogPanel(props: {
       {bridge === null ? null : (
         <>
           <input
+            className="input"
             ref={rulesRef}
             key={`${bridge.id}:${JSON.stringify(bridge.rules)}`}
             aria-label={t(locale, 'app.desktopRead.bridgeRules')}

@@ -40,6 +40,11 @@ export function DesktopShellSidePane({
 }) {
   const paneRef = useRef<HTMLElement>(null);
   const wasModal = useRef(false);
+  useEffect(() => {
+    if (!isSidePaneCollapsed) {
+      paneRef.current?.querySelector<HTMLElement>('[data-focus-on-expand]')?.focus();
+    }
+  }, [isSidePaneCollapsed]);
   useFocusTrap(paneRef, modal && !isSidePaneCollapsed, handleSidePaneToggle);
   useEffect(() => {
     if (wasModal.current && (!modal || isSidePaneCollapsed))

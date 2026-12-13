@@ -21,7 +21,7 @@ import {
 } from './desktopMetadataDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
-import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
+import { useToast } from '../contexts/ToastContext';
 import { t, tf, useLocale } from '../i18n';
 export function useDesktopMetadataController(
   host: DesktopReadHost,
@@ -31,7 +31,8 @@ export function useDesktopMetadataController(
   onClose: () => void,
 ) {
   const locale = useLocale();
-  const { showToast, clearToast } = useDesktopFormToast();
+  const { showToast } = useToast();
+  const [errorText, setErrorText] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<MetadataSnapshot | null>(null);
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
   const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
@@ -45,7 +46,7 @@ export function useDesktopMetadataController(
   const [unknown, setUnknown] = useState(false);
   const [conflict, setConflict] = useState<MetadataSnapshot | null>(null);
   const [leaving, setLeaving] = useState(false);
-  useEffect(clearToast, [name, lists, fieldValues, clearToast]);
+  useEffect(() => setErrorText(null), [name, lists, fieldValues]);
   const live = useRef(false);
   const pending = useRef(false);
   const request = useRef<
@@ -142,6 +143,7 @@ export function useDesktopMetadataController(
   };
   const save = async () => {
     if (!snapshot || pending.current || unknown || conflict || varieties.varietyBlocked) return;
+    setErrorText(null);
     setValidationAttempt((value) => value + 1);
     if (!dirty) {
       onClose();
@@ -149,12 +151,12 @@ export function useDesktopMetadataController(
     }
     if (!name.trim() || lists.object.length === 0 || lists.working.length === 0) {
       setLeaving(false);
-      showToast(t(locale, 'app.metadata.required'), 'error');
+      setErrorText(t(locale, 'app.metadata.required'));
       return;
     }
     if (!validDesktopFields(definitions, fieldValues)) {
       setLeaving(false);
-      showToast(t(locale, 'app.customFields.invalid'), 'error');
+      setErrorText(t(locale, 'app.customFields.invalid'));
       return;
     }
     const titleKey =
@@ -190,14 +192,14 @@ export function useDesktopMetadataController(
       varieties.invalidate();
       if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {
         setLeaving(false);
-        clearToast();
+        setErrorText(null);
         setUnknown(true);
       } else {
         try {
           const latest = await read();
           if (current() && latest.revision !== snapshot.revision) {
             setLeaving(false);
-            clearToast();
+            setErrorText(null);
             setConflict(latest);
             await emitDesktopDomainEvent({ type: 'project.metadataObserved', sessionId });
             return;
@@ -209,12 +211,10 @@ export function useDesktopMetadataController(
             });
             if (current() && uses.length > 0) {
               setLeaving(false);
-              showToast(
+              setErrorText(
                 tf(locale, 'app.metadata.languageInUse', {
                   uses: formatMetadataLanguageUses(uses, catalog, locale),
                 }),
-                'error',
-                0,
               );
               return;
             }
@@ -222,7 +222,7 @@ export function useDesktopMetadataController(
         } catch {
           /* Keep the original form on read failure. */
         }
-        if (current()) showToast(t(locale, 'app.metadata.failed'), 'error');
+        if (current()) setErrorText(t(locale, 'app.metadata.failed'));
       }
     } finally {
       pending.current = false;
@@ -241,15 +241,16 @@ export function useDesktopMetadataController(
       else if (result.status === 'not-submitted') {
         setUnknown(false);
         request.current = null;
-      } else showToast(t(locale, 'app.metadata.unknown'), 'error');
+      }
     } catch {
-      if (current()) showToast(t(locale, 'app.metadata.unknown'), 'error');
+      // The panel already shows the pending outcome and keeps the check action available.
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);
     }
   };
   return {
+    errorText,
     varietyUses: varieties.varietyUses,
     varietyBlocked: varieties.varietyBlocked,
     renameVariety: varieties.renameVariety,

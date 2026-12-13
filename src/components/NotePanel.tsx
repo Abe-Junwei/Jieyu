@@ -143,7 +143,7 @@ export const NotePanel = memo(function NotePanel({
               {editingId === note.id ? (
                 <div className="note-panel-edit">
                   <textarea
-                    className="panel-input note-panel-textarea"
+                    className="input note-panel-textarea"
                     value={editContent}
                     onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
                       setEditContent(e.target.value)
@@ -201,7 +201,7 @@ export const NotePanel = memo(function NotePanel({
 
       <PanelSection className="note-panel-add">
         <textarea
-          className="panel-input note-panel-textarea"
+          className="input note-panel-textarea"
           placeholder={messages.newNotePlaceholder}
           value={newContent}
           onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setNewContent(e.target.value)}

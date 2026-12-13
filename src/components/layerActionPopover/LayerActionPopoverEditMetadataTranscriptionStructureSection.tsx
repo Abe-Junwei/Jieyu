@@ -37,7 +37,7 @@ export function LayerActionPopoverEditMetadataTranscriptionStructureSection(
       <FormField htmlFor={fieldIds.constraint} label={actionMessages.constraintLegend}>
         <select
           id={fieldIds.constraint}
-          className="input panel-input layer-action-dialog-input"
+          className="input panel-input select-caret layer-action-dialog-input"
           value={constraint}
           onChange={(e) => setConstraint(e.target.value as LayerConstraint)}
         >
@@ -52,7 +52,7 @@ export function LayerActionPopoverEditMetadataTranscriptionStructureSection(
         >
           <select
             id={fieldIds.transcriptionParentLayer}
-            className="input panel-input layer-action-dialog-input"
+            className="input panel-input select-caret layer-action-dialog-input"
             value={selectedParentLayerId}
             onChange={(e) => setSelectedParentLayerId(e.target.value)}
           >

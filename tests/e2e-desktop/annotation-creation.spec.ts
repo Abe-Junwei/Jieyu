@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { unzipSync, strFromU8 } from 'fflate';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -120,12 +121,15 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       }, file);
       await page.getByRole('button', { name: /^(Import file|导入文件)$/ }).click();
       const dialog = page.getByRole('dialog', { name: /^(Import annotation|导入标注)$/ });
+      await capturePanelThemes(dialog, 'annotation-import');
       await expect(
         dialog.getByLabel(/^(Transcript name \(required\)|转写稿名称（必填）)$/),
       ).toBeFocused();
       await expect(dialog.getByLabel(/^Source note/)).toBeVisible();
       await dialog.getByRole('button', { name: /^(Import file|导入文件)$/ }).click();
       await expect(dialog.getByLabel(/^Source note/)).toBeFocused();
+      await expect(dialog.locator('.panel-feedback[role="alert"]')).toBeVisible();
+      await expect(dialog.locator('.transcription-toast')).toHaveCount(0);
       await dialog.getByLabel(/^Source note/).fill('Observed source');
       await dialog.getByLabel(/^Checked/).selectOption('false');
       await dialog.getByLabel(/^Genre/).selectOption(choice.options[1]!.id);
@@ -139,23 +143,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(decimalInput).toHaveValue('1e-3');
       await dialog.getByLabel(/^Speaker/).click();
       const picker = page.getByRole('dialog', { name: /^(Choose related objects|选择关联对象)$/ });
+      await capturePanelThemes(picker, 'related-objects');
       await picker.getByRole('radio', { name: /Synthetic field speaker/ }).check();
       await expect(picker.getByRole('radio', { name: /Synthetic field speaker/ })).toBeFocused();
-      await expect
-        .poll(() =>
-          picker.evaluate((element) => {
-            const toast = element.querySelector('.transcription-toast-container')!;
-            if (!element.contains(toast)) throw new Error('toast is outside current modal');
-            return innerHeight - toast.getBoundingClientRect().bottom;
-          }),
-        )
-        .toBeCloseTo(64, 0);
+      await expect(picker.locator('.transcription-toast')).toHaveCount(0);
       await page.screenshot({
         path: `/tmp/jieyu-reference-picker-${locale}.png`,
         animations: 'disabled',
       });
-      await picker.locator('.transcription-toast').getByRole('button').last().click();
-      await expect(picker.locator('.transcription-toast')).toHaveCount(0);
       await picker.getByRole('button', { name: /^(Apply|应用)$/ }).click();
       await expect(dialog.getByLabel(/^Speaker/)).toBeFocused();
       await dialog.locator('.creation-dialog-body').evaluate((body) => {
@@ -253,11 +248,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .getByRole('menuitem', { name: /^(New translation layer|新建翻译层)(?:$| · )/ })
         .click();
       const layerForm = page.getByRole('dialog', { name: /^(New text layer|新建文本层)$/ });
+      await capturePanelThemes(layerForm, 'text-layer-create');
       await expect(
         layerForm.getByLabel(/^(Text layer name \(required\)|文本层名称（必填）)$/),
       ).toBeFocused();
       await layerForm.getByRole('button', { name: /^(Create|创建)$/, exact: true }).click();
       await expect(layerForm.getByLabel(/^Rank/)).toBeFocused();
+      await expect(layerForm.locator('.panel-feedback[role="alert"]')).toBeVisible();
+      await expect(layerForm.locator('.transcription-toast')).toHaveCount(0);
       await page.evaluate(() => {
         delete document.documentElement.dataset.theme;
         document.documentElement.style.setProperty('--ui-font-scale', '1');

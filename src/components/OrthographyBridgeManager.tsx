@@ -132,6 +132,7 @@ export const OrthographyBridgeManager = memo(function OrthographyBridgeManager({
     ? formatOrthographyOptionLabel(targetOrthography, locale)
     : '';
   const fieldClassName = compact ? 'input layer-action-dialog-input' : 'input';
+  const selectClassName = compact ? 'input select-caret layer-action-dialog-input' : fieldClassName;
   const panelClassName = compact
     ? 'orthography-builder-panel orthography-builder-panel-compact'
     : 'orthography-builder-panel';
@@ -730,7 +731,7 @@ export const OrthographyBridgeManager = memo(function OrthographyBridgeManager({
 
                   <FormField label={managerMessages.sourceOrthographyLabel}>
                     <select
-                      className={fieldClassName}
+                      className={selectClassName}
                       value={sourceOrthographyId}
                       onChange={(event) => setSourceOrthographyId(event.target.value)}
                       disabled={sourceOrthographies.length === 0}
@@ -775,7 +776,7 @@ export const OrthographyBridgeManager = memo(function OrthographyBridgeManager({
 
                   <FormField label={managerMessages.statusLabel}>
                     <select
-                      className={fieldClassName}
+                      className={selectClassName}
                       value={draftStatus}
                       onChange={(event) =>
                         setDraftStatus(
@@ -791,7 +792,7 @@ export const OrthographyBridgeManager = memo(function OrthographyBridgeManager({
 
                   <FormField label={builderMessages.bridgeEngineLabel}>
                     <select
-                      className={fieldClassName}
+                      className={selectClassName}
                       value={draftBridgeEngine}
                       onChange={(event) =>
                         setDraftBridgeEngine(

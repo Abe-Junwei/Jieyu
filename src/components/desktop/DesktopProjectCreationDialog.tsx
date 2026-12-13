@@ -154,11 +154,22 @@ export function DesktopProjectCreationDialog({
               if (!composing.current) model.submit();
             }}
           >
-            <FormField label={t(locale, 'app.creation.name')} htmlFor="creation-project-name">
+            <FormField
+              label={t(locale, 'app.creation.name')}
+              htmlFor="creation-project-name"
+              error={
+                model.invalidName ? (
+                  <span id="creation-project-name-error" role="alert">
+                    {t(locale, 'app.creation.nameInvalid')}
+                  </span>
+                ) : undefined
+              }
+            >
               <input
                 aria-invalid={
                   model.validationAttempt > 0 && (model.invalidName || !model.name.trim())
                 }
+                aria-describedby={model.invalidName ? 'creation-project-name-error' : undefined}
                 id="creation-project-name"
                 autoFocus
                 value={model.name}
@@ -224,6 +235,11 @@ export function DesktopProjectCreationDialog({
               </p>
             )}
           </>
+        )}
+        {model.error && (
+          <p className="panel-form-error" role="alert">
+            {t(locale, model.error)}
+          </p>
         )}
       </ModalPanel>
       {confirmAbandon && (

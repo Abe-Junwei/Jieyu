@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
@@ -219,7 +220,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const separator = page.getByRole('separator', {
           name: /^(Resize video and transcript|调整视频与转写区比例)$/,
         });
+        await page.keyboard.press('Shift');
         await separator.focus();
+        await capturePanelThemes(page.getByTestId('desktop-video-workspace'), 'video-resize-' + mode, {
+          target: separator, inset: true,
+        });
         const previous = await separator.getAttribute('aria-valuenow');
         await separator.press(mode === 'top' ? 'ArrowDown' : 'ArrowLeft');
         await expect(separator).not.toHaveAttribute('aria-valuenow', previous!);
@@ -268,9 +273,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByTestId('desktop-video-workspace')).toHaveClass(/is-top/);
       await panel().locator('.desktop-video-layout summary').press('Enter');
       await expect(panel().locator('.desktop-video-layout')).toHaveJSProperty('open', true);
+      const choices = panel().locator('.desktop-video-layout__choices');
+      await expect(choices).toHaveCSS('border-radius', '8px');
+      await capturePanelThemes(choices, 'video-layout');
       await page.keyboard.press('Escape');
       await expect(panel().locator('.desktop-video-layout')).toHaveJSProperty('open', false);
       await expect(panel().locator('.desktop-video-layout summary')).toBeFocused();
+      await capturePanelThemes(panel().locator('header'), 'video-layout-return', {
+        target: panel().locator('.desktop-video-layout summary'), inset: true, video: true,
+      });
       await choose('right');
       const centered = await video().evaluate((v: HTMLVideoElement) => {
         const frame = v.parentElement!.getBoundingClientRect(),

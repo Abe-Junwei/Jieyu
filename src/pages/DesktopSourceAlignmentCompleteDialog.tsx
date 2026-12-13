@@ -1,3 +1,4 @@
+import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { useRef, type ComponentProps } from 'react';
 import { DialogOverlay } from '../components/ui/DialogOverlay';
 import { DialogShell } from '../components/ui/DialogShell';
@@ -77,12 +78,12 @@ export function DesktopSourceAlignmentCompleteDialog({
           actions={
             <button
               type="button"
-              className="desktop-tx-source-align__close"
+              className="icon-btn"
               data-testid="source-alignment-confirm-close"
               aria-label={t(locale, 'app.desktopTranscription.sourceAlignment.confirmClose')}
               onClick={onClose}
             >
-              ×
+              <JieyuIcon name="X" />
             </button>
           }
           title={t(locale, 'app.desktopTranscription.sourceAlignment.backupFailedTitle')}
@@ -117,7 +118,10 @@ export function DesktopSourceAlignmentCompleteDialog({
             </div>
           }
         >
-          <div className="desktop-tx-source-align__danger" role="alert">
+          <div
+            className="panel-feedback panel-feedback--error desktop-tx-source-align__danger"
+            role="alert"
+          >
             <p>{t(locale, 'app.desktopTranscription.sourceAlignment.backupFailedBody')}</p>
             {phase.message ? (
               <p data-testid="source-alignment-backup-error">{phase.message}</p>
@@ -144,12 +148,12 @@ export function DesktopSourceAlignmentCompleteDialog({
         actions={
           <button
             type="button"
-            className="desktop-tx-source-align__close"
+            className="icon-btn"
             data-testid="source-alignment-confirm-close"
             aria-label={t(locale, 'app.desktopTranscription.sourceAlignment.confirmClose')}
             onClick={onClose}
           >
-            ×
+            <JieyuIcon name="X" />
           </button>
         }
         footer={
@@ -181,12 +185,18 @@ export function DesktopSourceAlignmentCompleteDialog({
             {formatOffsetMs(preview.offsetMs)}
           </p>
           {staleNotice ? (
-            <p className="desktop-tx-source-align__danger" role="alert">
+            <p
+              className="panel-feedback panel-feedback--error desktop-tx-source-align__danger"
+              role="alert"
+            >
               {t(locale, 'app.desktopTranscription.sourceAlignment.confirmStale')}
             </p>
           ) : null}
           {errorMessage ? (
-            <p className="desktop-tx-source-align__danger" role="alert">
+            <p
+              className="panel-feedback panel-feedback--error desktop-tx-source-align__danger"
+              role="alert"
+            >
               {t(locale, 'app.desktopTranscription.sourceAlignment.completeFailed')}
             </p>
           ) : null}

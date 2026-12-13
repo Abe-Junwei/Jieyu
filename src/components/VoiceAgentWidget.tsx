@@ -589,12 +589,8 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
               className={`voice-agent-mic-btn ${listening ? 'voice-agent-mic-btn-active' : ''} ${isRecording ? 'voice-agent-mic-btn-recording' : ''}`}
               onPointerDown={onMicPointerDown}
               onPointerUp={onMicPointerUp}
-              onPointerCancel={
-                engine === 'whisper-local' && listening ? onMicPointerUp : undefined
-              }
-              onPointerLeave={
-                engine === 'whisper-local' && listening ? onMicPointerUp : undefined
-              }
+              onPointerCancel={engine === 'whisper-local' && listening ? onMicPointerUp : undefined}
+              onPointerLeave={engine === 'whisper-local' && listening ? onMicPointerUp : undefined}
               onClick={engine !== 'whisper-local' ? () => onToggle() : undefined}
               title={
                 engine === 'whisper-local'
@@ -904,11 +900,11 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                 <div className="voice-agent-disclosure-panel voice-agent-settings-panel">
                   <div className="voice-agent-settings-grid">
                     <label className="voice-agent-field">
-                      <span className="voice-agent-field-label">
+                      <span className="dialog-field-label">
                         {t(locale, 'transcription.voiceWidget.settings.recognitionLanguage')}
                       </span>
                       <select
-                        className="voice-agent-lang-select select-caret"
+                        className="input voice-agent-lang-select select-caret"
                         value={langOverride ?? corpusLang}
                         onChange={(e) => onSetLangOverride(e.currentTarget.value)}
                         title={t(locale, 'transcription.voiceWidget.settings.recognitionLanguage')}
@@ -933,11 +929,11 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                     </label>
 
                     <label className="voice-agent-field">
-                      <span className="voice-agent-field-label">
+                      <span className="dialog-field-label">
                         {t(locale, 'transcription.voiceWidget.settings.engine')}
                       </span>
                       <select
-                        className="voice-agent-engine-select select-caret"
+                        className="input voice-agent-engine-select select-caret"
                         value={engine}
                         onChange={(e) => onSwitchEngine(e.currentTarget.value as SttEngine)}
                         title={t(locale, 'transcription.voiceWidget.settings.engine')}
@@ -1063,7 +1059,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
 
                   <div className="voice-agent-provider-overview">
                     <div className="voice-agent-provider-overview-header">
-                      <span className="voice-agent-field-label">
+                      <span className="dialog-field-label">
                         {t(locale, 'transcription.voiceWidget.settings.providerHealth')}
                       </span>
                       <button
@@ -1118,7 +1114,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                       {engine === 'commercial' && (
                         <div className="voice-agent-commercial-provider-row">
                           <select
-                            className="voice-agent-commercial-provider-select"
+                            className="input select-caret voice-agent-commercial-provider-select"
                             value={commercialProviderKind}
                             onChange={(e) =>
                               onSetCommercialProviderKind(
@@ -1179,7 +1175,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                         {engine === 'whisper-local' ? (
                           <>
                             <input
-                              className="voice-agent-commercial-input"
+                              className="input voice-agent-commercial-input"
                               type="text"
                               value={localWhisperBaseUrl}
                               onChange={(e) => {
@@ -1194,7 +1190,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                               aria-label={t(locale, 'transcription.voiceWidget.label.baseUrl')}
                             />
                             <input
-                              className="voice-agent-commercial-input"
+                              className="input voice-agent-commercial-input"
                               type="text"
                               value={localWhisperModel}
                               onChange={(e) => {
@@ -1212,7 +1208,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                         ) : isVolcengine(commercialProviderKind) ? (
                           <>
                             <input
-                              className="voice-agent-commercial-input"
+                              className="input voice-agent-commercial-input"
                               type="text"
                               value={localAppId}
                               onChange={(e) => {
@@ -1230,7 +1226,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                               aria-label={t(locale, 'transcription.voiceWidget.label.appId')}
                             />
                             <input
-                              className="voice-agent-commercial-input"
+                              className="input voice-agent-commercial-input"
                               type="password"
                               value={localAccessToken}
                               onChange={(e) => {
@@ -1251,7 +1247,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                         ) : (
                           <>
                             <input
-                              className="voice-agent-commercial-input"
+                              className="input voice-agent-commercial-input"
                               type="password"
                               value={localApiKey}
                               onChange={(e) => {
@@ -1271,7 +1267,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                               aria-label={t(locale, 'transcription.voiceWidget.label.apiKey')}
                             />
                             <input
-                              className="voice-agent-commercial-input"
+                              className="input voice-agent-commercial-input"
                               type="text"
                               value={localBaseUrl}
                               onChange={(e) => {
@@ -1309,11 +1305,11 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                   {engine !== 'web-speech' && (
                     <div className="voice-agent-enhancement-config">
                       <label className="voice-agent-field">
-                        <span className="voice-agent-field-label">
+                        <span className="dialog-field-label">
                           {t(locale, 'transcription.voiceWidget.settings.enhancement')}
                         </span>
                         <select
-                          className="voice-agent-commercial-provider-select"
+                          className="input select-caret voice-agent-commercial-provider-select"
                           value={sttEnhancementKind}
                           onChange={(e) =>
                             onSttEnhancementKindChange?.(
@@ -1338,7 +1334,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                           {selectedEnhancementDefinition && (
                             <div className="voice-agent-provider-overview voice-agent-enhancement-overview">
                               <div className="voice-agent-provider-overview-header">
-                                <span className="voice-agent-field-label">
+                                <span className="dialog-field-label">
                                   {t(
                                     locale,
                                     'transcription.voiceWidget.settings.enhancementHealth',
@@ -1380,7 +1376,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                           )}
                           <div className="voice-agent-commercial-fields">
                             <input
-                              className="voice-agent-commercial-input"
+                              className="input voice-agent-commercial-input"
                               type="text"
                               value={localEnhancementEndpointUrl}
                               onChange={(e) => {
@@ -1399,7 +1395,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                               aria-label={t(locale, 'transcription.voiceWidget.label.endpointUrl')}
                             />
                             <input
-                              className="voice-agent-commercial-input"
+                              className="input voice-agent-commercial-input"
                               type="text"
                               value={localEnhancementModel}
                               onChange={(e) => {
@@ -1418,7 +1414,7 @@ export const VoiceAgentWidget = memo(function VoiceAgentWidget(props: VoiceAgent
                               aria-label={t(locale, 'transcription.voiceWidget.label.model')}
                             />
                             <input
-                              className="voice-agent-commercial-input"
+                              className="input voice-agent-commercial-input"
                               type="text"
                               value={localEnhancementLanguage}
                               onChange={(e) => {

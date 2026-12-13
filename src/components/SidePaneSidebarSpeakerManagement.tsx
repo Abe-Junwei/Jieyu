@@ -220,7 +220,7 @@ export function SidePaneSidebarSpeakerManagement({
           >
             <select
               id={`${fieldIdPrefix}-batch-speaker`}
-              className="input layer-action-dialog-input speaker-management-control"
+              className="input select-caret layer-action-dialog-input speaker-management-control"
               value={speakerCtx.batchSpeakerId}
               onChange={(e) => speakerCtx.setBatchSpeakerId(e.target.value)}
               disabled={speakerCtx.speakerSaving || speakerCtx.selectedUnitIds.size === 0}

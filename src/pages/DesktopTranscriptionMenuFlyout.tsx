@@ -41,7 +41,7 @@ export function MenuFlyout(props: {
       {props.open ? (
         <div
           ref={flyoutRef}
-          className={`desktop-tx-menu desktop-tx-layer-menu__flyout${props.panel === true ? ' is-panel' : ''}`}
+          className={`desktop-action-menu desktop-tx-menu desktop-tx-layer-menu__flyout${props.panel === true ? ' is-panel' : ''}`}
           role={props.panel === true ? 'group' : 'menu'}
           aria-label={props.label}
         >
@@ -114,7 +114,7 @@ export function SideList(props: {
       {props.open ? (
         <div
           ref={flyoutRef}
-          className="desktop-tx-menu desktop-tx-layer-menu__flyout"
+          className="desktop-action-menu desktop-tx-menu desktop-tx-layer-menu__flyout"
           role="menu"
           aria-label={props.label}
         >

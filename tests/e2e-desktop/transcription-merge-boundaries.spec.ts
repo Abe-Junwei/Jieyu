@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { _electron as electron, expect, test, type Page } from '@playwright/test';
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -306,7 +307,7 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
       await expect(dialog).toBeVisible();
       await page.screenshot({ path: test.info().outputPath('preview.png') });
       if (scenario === 'cancel') {
-        await dialog.locator('button.btn-secondary').click();
+        await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
         expect(await state(page, session, manuscriptId)).toEqual(before);
       } else {
         if (scenario === 'stale-text') await call(page, session, 'units.updateText', { unitId: selected[1]!.id, text: 'changed after preview' });
@@ -333,12 +334,12 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
         }, scenario);
         if (scenario === 'recordings-cap') {
           await expect(dialog.locator('.desktop-tx-merge__row')).toHaveCount(6);
-          await expect(dialog.locator('button.btn-primary')).toBeDisabled();
+          await expect(dialog.locator('button.panel-button--primary')).toBeDisabled();
           await dialog.getByRole('checkbox').last().check();
-          await expect(dialog.locator('button.btn-primary')).toBeEnabled();
+          await expect(dialog.locator('button.panel-button--primary')).toBeEnabled();
         }
-        if (scenario === 'double-confirm') await dialog.locator('button.btn-primary').evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
-        else await dialog.locator('button.btn-primary').click();
+        if (scenario === 'double-confirm') await dialog.locator('button.panel-button--primary').evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
+        else await dialog.locator('button.panel-button--primary').click();
         if (scenario === 'stale-text' || scenario === 'stale-note' || scenario === 'stale-time' || scenario === 'fields-conflict') {
           if (scenario === 'fields-conflict') {
             await expect(page.getByText(/^(没有合并|Could not merge)$/)).toBeVisible();
@@ -346,13 +347,16 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
           }
           await expect(dialog).toBeVisible();
           expect((await call<Unit[]>(page, session, 'units.list', { layerId })).map(unit => unit.id)).toEqual(beforeRoot.map(unit => unit.id));
-          await dialog.locator('button.btn-secondary').click();
+          await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
         } else {
           if (scenario === 'failed-write-retry' || scenario === 'unknown-outcome-retry') {
             await expect(page.getByText(/^(没有合并|Could not merge)$/)).toBeVisible();
             await expect(dialog).toBeVisible();
+            await expect(dialog.getByRole('alert')).toHaveText(/^(没有合并|Could not merge)$/);
+            await expect(page.locator('.transcription-toast').filter({ hasText: /^(没有合并|Could not merge)$/ })).toHaveCount(0);
+            await capturePanelThemes(dialog, 'merge-write-error');
             if (scenario === 'failed-write-retry') expect(await state(page, session, manuscriptId)).toEqual(before);
-            await dialog.locator('button.btn-primary').click();
+            await dialog.locator('button.panel-button--primary').click();
           }
           await expect(dialog).toHaveCount(0);
           const afterUnits = await call<Unit[]>(page, session, 'units.list', { layerId });
@@ -390,7 +394,7 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
             const remaining = await call<Unit[]>(page, session, 'units.list', { layerId });
             await card(remaining[0]!.id).click();
             await page.keyboard.press('Meta+m');
-            await page.getByRole('dialog').locator('button.btn-primary').click();
+            await page.getByRole('dialog').locator('button.panel-button--primary').click();
             await expect(page.getByRole('dialog')).toHaveCount(0);
             expect(await call<Unit[]>(page, session, 'units.list', { layerId })).toHaveLength(1);
             await page.keyboard.press('Meta+z');

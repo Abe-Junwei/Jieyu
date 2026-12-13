@@ -1,3 +1,5 @@
+import { DesktopEmptyState } from './DesktopCollectionState';
+import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
 import { useDesktopLaneTextLayout } from './useDesktopTextLayout';
 import { DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
@@ -633,11 +635,14 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
       {props.hasAudio && (props.layers ?? []).length === 0 ? (
         <div className="desktop-tx-no-layers" data-testid="desktop-no-layers">
           <div className="desktop-tx-no-layers__body">
-            <h2>{t(props.locale, 'app.desktopTranscription.contextEmptyLayers')}</h2>
-            <p>{t(props.locale, 'app.desktopTranscription.noLayerMessage')}</p>
-            <button type="button" className="btn btn-primary" onClick={props.onCreateTranscription}>
-              {t(props.locale, 'transcription.laneHeader.layer.createTranscription')}
-            </button>
+            <DesktopEmptyState
+              title={t(props.locale, 'app.desktopTranscription.contextEmptyLayers')}
+              description={t(props.locale, 'app.desktopTranscription.noLayerMessage')}
+            >
+              <PanelButton variant="primary" onClick={props.onCreateTranscription}>
+                {t(props.locale, 'transcription.laneHeader.layer.createTranscription')}
+              </PanelButton>
+            </DesktopEmptyState>
           </div>
         </div>
       ) : props.hasAudio || (props.layers ?? []).length > 0 || props.units.length > 0 ? (

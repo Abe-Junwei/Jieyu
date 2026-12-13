@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect, type ElectronApplication } from '@playwright/test';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -175,6 +176,8 @@ test('manual: updates failed feature load preserves the new label and pending su
     renameSync(html, html + '.fault'); removed = true;
     await page.getByRole('button', { name: /^View quick start/ }).click();
     await expect(page.locator('.desktop-tx-no-audio [role="alert"]')).toContainText('missing the user guide');
+    await expect(page.locator('.transcription-toast.toast-error')).toHaveCount(0);
+    await capturePanelThemes(page.getByTestId('desktop-no-audio'), 'quick-start-failure');
     await expect(page.locator('.desktop-help-new-label')).toBeVisible();
     expect(await state(app)).toMatchObject({ newFeatureIds: ['quick-start-guide'] });
     expect((await state(app)).unreadIds).toHaveLength(3);

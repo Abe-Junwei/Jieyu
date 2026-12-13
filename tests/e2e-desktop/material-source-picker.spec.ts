@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -137,6 +138,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: zh ? '选择转写媒体' : 'Choose transcription media',
         exact: true,
       });
+      await capturePanelThemes(picker, 'material-source-picker');
       await picker.getByRole('radio', { name: /Independent source/ }).check();
       await page.setViewportSize({ width: 960, height: 900 });
       await page.evaluate(() => {

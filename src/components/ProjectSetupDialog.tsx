@@ -244,7 +244,7 @@ export function ProjectSetupDialog({ isOpen, onClose, onSubmit }: ProjectSetupDi
             }
           >
             <input
-              className="input panel-input"
+              className="input"
               type="text"
               value={primaryTitle}
               onChange={(e) => setPrimaryTitle(e.target.value)}
@@ -255,7 +255,7 @@ export function ProjectSetupDialog({ isOpen, onClose, onSubmit }: ProjectSetupDi
 
           <FormField label={messages.titleEnLabel}>
             <input
-              className="input panel-input"
+              className="input"
               type="text"
               value={englishFallbackTitle}
               onChange={(e) => setEnglishFallbackTitle(e.target.value)}
@@ -334,7 +334,7 @@ export function ProjectSetupDialog({ isOpen, onClose, onSubmit }: ProjectSetupDi
               <div className="dialog-field-select-with-btn">
                 <select
                   id={`${fieldIdPrefix}-orthography`}
-                  className="input panel-input"
+                  className="input"
                   value={orthographyId}
                   onChange={(e) => orthographyPicker.handleSelectionChange(e.target.value)}
                 >

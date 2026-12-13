@@ -7,6 +7,7 @@ p0_count: 0
 p1_count: 3
 timestamp: 2026-12-02T07-34-08Z
 slug: src-desktopapp-tsx
+closed: true
 ---
 # Critique v2: transcription workspace (scoped; unfinished pages excluded)
 Method: main-agent re-evaluation with new Electron captures (idle/selected/editing/context menu/tooltip); detector B results reused (unchanged).

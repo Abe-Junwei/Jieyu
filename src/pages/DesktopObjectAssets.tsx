@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { IconTipTrigger } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { useState } from 'react';
@@ -26,7 +27,7 @@ export function DesktopObjectAssets({
   compact?: boolean;
 }) {
   const locale = useLocale();
-  const [open, setOpen] = useState(false);
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   if (!featureFlags.desktopProjectAssetsV1Enabled) return null;
   return (
     <>
@@ -35,18 +36,24 @@ export function DesktopObjectAssets({
           <button
             className="icon-btn"
             aria-label={t(locale, 'app.assets.selectExisting')}
-            onClick={() => setOpen(true)}
+            onClick={(event) => setTrigger(event.currentTarget)}
           >
             <JieyuIcon name="Paperclip" />
           </button>
         </IconTipTrigger>
       ) : (
-        <PanelButton onClick={() => setOpen(true)}>
+        <PanelButton onClick={(event) => setTrigger(event.currentTarget)}>
           {t(locale, 'app.assets.selectExisting')}
         </PanelButton>
       )}
-      {open && (
-        <ObjectAssetPicker {...{ host, sessionId, target }} onClose={() => setOpen(false)} />
+      {trigger && (
+        <ObjectAssetPicker
+          {...{ host, sessionId, target }}
+          onClose={() => {
+            setTrigger(null);
+            trigger.focus({ preventScroll: true });
+          }}
+        />
       )}
     </>
   );
@@ -151,9 +158,14 @@ export function ObjectAssetPicker({
         />
       </FormField>
       {model.catalog.isError && (
-        <PanelButton onClick={() => void model.catalog.refetch()}>
-          {t(locale, 'app.dashboard.retry')}
-        </PanelButton>
+        <>
+          <PanelFeedback level="error" role="alert">
+            {t(locale, 'app.workspace.loadFailed')}
+          </PanelFeedback>
+          <PanelButton onClick={() => void model.catalog.refetch()}>
+            {t(locale, 'app.dashboard.retry')}
+          </PanelButton>
+        </>
       )}
       {model.chooseFailed && <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>}
       {(model.catalog.isFetching || model.choosing) && (
@@ -162,7 +174,7 @@ export function ObjectAssetPicker({
       <ul className="desktop-asset-use-list">
         {model.items.slice(0, limit).map((item) => (
           <li key={item.asset.id}>
-            <label>
+            <label className="panel-radio">
               <input
                 type="radio"
                 name="object-asset"
@@ -171,18 +183,20 @@ export function ObjectAssetPicker({
               />
               {item.asset.display_name}
             </label>
-            <PanelButton
-              disabled={model.choosing}
-              onClick={() => setOpened({ item, mode: 'preview' })}
-            >
-              {t(locale, 'app.assets.preview')}
-            </PanelButton>
-            <PanelButton
-              disabled={model.choosing}
-              onClick={() => setOpened({ item, mode: 'info' })}
-            >
-              {t(locale, 'app.assets.info')}
-            </PanelButton>
+            <div className="action-button-group">
+              <PanelButton
+                disabled={model.choosing}
+                onClick={() => setOpened({ item, mode: 'preview' })}
+              >
+                {t(locale, 'app.assets.preview')}
+              </PanelButton>
+              <PanelButton
+                disabled={model.choosing}
+                onClick={() => setOpened({ item, mode: 'info' })}
+              >
+                {t(locale, 'app.assets.info')}
+              </PanelButton>
+            </div>
           </li>
         ))}
       </ul>
@@ -191,8 +205,10 @@ export function ObjectAssetPicker({
           {t(locale, 'app.assets.showMore')}
         </PanelButton>
       )}
-      {!model.catalog.isFetching && !model.items.length && (
-        <p>{t(locale, 'app.workspace.noResults')}</p>
+      {!model.catalog.isError && !model.catalog.isFetching && !model.items.length && (
+        <p role="status">
+          {t(locale, model.catalog.data?.length ? 'app.assets.noResults' : 'app.assets.empty')}
+        </p>
       )}
     </ModalPanel>
   );

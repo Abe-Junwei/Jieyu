@@ -1,4 +1,3 @@
-import { useToast } from '../contexts/ToastContext';
 import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
@@ -33,16 +32,11 @@ export function DesktopMetadataDialog({
 }) {
   const locale = useLocale();
   const model = useDesktopMetadataController(host, sessionId, kind, id, onClose);
-  const { showToast } = useToast();
   const blockedVarieties = [
     ...new Set(
       model.varietyUses.filter((item) => item.replacement === null).map((item) => item.name),
     ),
   ].join('、');
-  useEffect(() => {
-    if (blockedVarieties)
-      showToast(`${blockedVarieties} · ${t(locale, 'app.metadata.varietyInUse')}`, 'error');
-  }, [blockedVarieties, locale, showToast]);
   const formRoot = useFormValidationFocus(model.validationAttempt);
   const [location, setLocation] = useState(false);
   const [registration, setRegistration] = useState<CreationRole | null>(null);
@@ -190,7 +184,12 @@ export function DesktopMetadataDialog({
               </div>
             ))}
             {model.varietyUses.length ? (
-              <div role="status">
+              <div>
+                {blockedVarieties && (
+                  <p className="panel-form-error" role="alert">
+                    {t(locale, 'app.metadata.varietyInUse')}
+                  </p>
+                )}
                 <ul>
                   {model.varietyUses.map((item) => (
                     <li key={JSON.stringify([item.id, item.name, item.replacement])}>
@@ -215,7 +214,9 @@ export function DesktopMetadataDialog({
                 <p className="creation-hint">{t(locale, 'app.metadata.independent')}</p>
                 {manuscript && (
                   <div className="creation-languages">
-                    <span className="creation-label">{t(locale, 'app.metadata.recording')}</span>
+                    <span className="dialog-field-label">
+                      {t(locale, 'app.metadata.recording')}
+                    </span>
                     <p>{dashboardRecording(manuscript, locale)}</p>
                   </div>
                 )}
@@ -253,6 +254,11 @@ export function DesktopMetadataDialog({
               </div>
             )}
           </>
+        )}
+        {model.errorText && (
+          <p className="panel-form-error" role="alert">
+            {model.errorText}
+          </p>
         )}
       </ModalPanel>
       {model.leaving && (

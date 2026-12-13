@@ -1,3 +1,5 @@
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
 import { useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { t, type Locale } from '../i18n';
@@ -14,9 +16,9 @@ export function DesktopTranscriptionDraftConflictDialog(props: {
   if (conflict === null) return null;
   if (held === conflict.unitId)
     return (
-      <button type="button" className="btn btn-secondary" onClick={() => setHeld(null)}>
+      <PanelButton type="button" onClick={() => setHeld(null)}>
         {t(props.locale, 'app.desktopTranscription.unsavedDraft')}
-      </button>
+      </PanelButton>
     );
   const keep = () => setHeld(conflict.unitId);
   const run = async (action: () => Promise<boolean>) => {
@@ -38,43 +40,30 @@ export function DesktopTranscriptionDraftConflictDialog(props: {
       onClose={keep}
       footer={
         <>
-          <button
-            autoFocus
-            type="button"
-            className="btn btn-secondary"
-            disabled={busy}
-            onClick={keep}
-          >
+          <PanelButton autoFocus type="button" disabled={busy} onClick={keep}>
             {t(props.locale, 'app.desktopTranscription.draftKeep')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={busy}
-            onClick={() => void run(props.onDiscard)}
-          >
+          </PanelButton>
+          <PanelButton type="button" disabled={busy} onClick={() => void run(props.onDiscard)}>
             {t(props.locale, 'app.desktopTranscription.draftDiscard')}
-          </button>
-          <button
+          </PanelButton>
+          <PanelButton
             type="button"
-            className="btn btn-primary"
+            variant="primary"
             disabled={busy}
             onClick={() => void run(props.onResolve)}
           >
             {t(props.locale, 'app.desktopTranscription.draftOverwrite')}
-          </button>
+          </PanelButton>
         </>
       }
     >
       <p>{t(props.locale, 'app.desktopTranscription.draftConflict')}</p>
-      <label>
-        {t(props.locale, 'app.desktopTranscription.officialText')}
+      <FormField label={t(props.locale, 'app.desktopTranscription.officialText')}>
         <input readOnly value={conflict.currentBody} />
-      </label>
-      <label>
-        {t(props.locale, 'app.desktopTranscription.unsavedDraft')}
+      </FormField>
+      <FormField label={t(props.locale, 'app.desktopTranscription.unsavedDraft')}>
         <input readOnly value={conflict.rawInput} />
-      </label>
+      </FormField>
     </ModalPanel>
   );
 }

@@ -47,12 +47,14 @@ depends_on:
 - 插图从项目库选择或从本机入库并在同一操作中插入。顺序仅存于词条图片关系上，整组一次写入，以关联 ID 集合与版本拒绝并发覆盖。重开、撤销／重做及包往返按已保存顺序展示。现有 LIFT 图片导入提供确定初序；附件关系无需保存顺序列。
 - 已退役项目级、语段级通用关系和对应通用编辑；稿件附件的 `purpose_note`／`additional_restriction` 在输入、写入和 DDL 层均禁止非空。两个共享字段及其词条兼容读写、历史、字典和测试按 ADR-0169 留到词典阶段清理。资料访问和许可只读取资料记录的 `access_text`、`license_text`。
 - 删除拆分／合并资料分配 UI 与领域路径，包括 `DesktopAssetAllocationFields` 和 `projectAssetAllocation.ts`，同步收口候选、回执、输入校验和撤销／重做。真实的 `unit_text_audios` 保留现有生命周期和拆合保护。
+- 回收站清除结果未知见 Pixso `264:64313`、`264:64316`。用户确认异常说明可关闭，关闭后仍显示条目状态，核实前禁用恢复和永久清除。沿用现有提示、按钮和文件状态，按资料逐条判断。中英文 Electron 回归 `recycle bin unresolved asset lock` 覆盖网格、列表和重开。
+- 在用资料的删除弹窗见 Pixso `264:64309`、`264:64310`。弹窗说明受阻原因并禁用「移入已删除」，点击「使用位置」进入 `217:23748` 查看分组明细。
 - 按资料 ID 反查稿件转写源和附件、词条插图和附件；语段录音等真实消费者沿现有域反查。把用户可见的使用位置与文件级清理持有分开。多个资料记录共用字节时，切源只移动实际使用行，文件级保护仍检查所有真实使用、撤销与备份。旧版本仍可预览，撤销后还原前后资料的使用位置。
-- 回收按拍板记录满足「软删后至少 30 天」与「实际显示清理提醒后至少 7 天」两个条件。已核对 #732（`29cc4a91`）的现行 ADR-0163 和实现：当前到期日固定为 30 天，提醒不推迟到期，允许提前主动永久清除。用户已确认保留主动永久清除的提前清除例外；自动清理两条门槛均进入测试。主动清除仍须通过使用与文件持有保护。沿用真实使用、共享字节、结构历史和正在读取的保护。
+- 回收按拍板记录满足「软删后至少 30 天」与「首次确认已阅清理提醒后至少 7 天」两个条件。已核对 #732（`29cc4a91`）的现行 ADR-0163 和实现：当前到期日固定为 30 天，提醒不推迟到期，允许提前主动永久清除。用户已确认保留主动永久清除的提前清除例外；自动清理两条门槛均进入测试。主动清除仍须通过使用与文件持有保护。沿用真实使用、共享字节、结构历史和正在读取的保护。
 
 ## UI 精稿对照
 
-- 既有基准实读 Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw` 的资料页 `210:547` 与对象选择器 `193:28267`。对齐 [DESIGN 项目内容双视图](../../../../design/jieyu-paper/DESIGN.md#项目内容双视图) 和[浮层合同](../../../../design/jieyu-paper/DESIGN.md#浮层与贴边抽屉)，主要操作沿用墨色图文，状态与次要动作保持在对应对象附近。
+- 既有基准实读 Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw` 的资料页 `210:547` 。稿件附件选择器以 `217:23246` 为准，转写媒体选择器以 `216:1020` 为准。词条选图与附件留到词典阶段按运行态出稿。对齐 [DESIGN 项目内容双视图](../../../../design/jieyu-paper/DESIGN.md#项目内容双视图) 和[浮层合同](../../../../design/jieyu-paper/DESIGN.md#浮层与贴边抽屉)，主要操作沿用墨色图文，状态与次要动作保持在对应对象附近。
 - 资料状态、开稿和换源精稿见下文。当前补稿件附件与使用位置；视频同步另批，词条多图选择和排序留到词典阶段。新增帧经确认并实读后，再改桌面 UI。
 
 - 2026-12-10 复核 Pixso 资料页 `210:547`。资料卡的三点按钮在静止状态显示并可直接点击，适用网格和列表。复用现有对象菜单及锚点，按 DESIGN「项目内容双视图」验证中英资料重连后可直接打开菜单并移入已删除。
@@ -131,9 +133,9 @@ depends_on:
 
 ## 自动清理实施证据
 
-`projectAssetPurge.ts` 复用现有 `deleted_at`、`retain_until`、`reminder_shown_at`，候选扫描与逐条提交前均检查软删满 30 天、原保留期已到以及实际提醒满 7 天。空提醒时间不满足清理条件。主动清除继续复用原保护路径，不受这两道时间门槛限制。没有 DDL 或格式变更。
+`projectAssetPurge.ts` 复用现有 `deleted_at`、`retain_until`、`reminder_shown_at`，候选扫描与逐条提交前均检查软删满 30 天、原保留期已到以及确认已阅满 7 天。仅打开或取消不写入 `reminder_shown_at`，首次确认后开始计时。空提醒时间不满足清理条件。主动清除继续复用原保护路径，不受这两道时间门槛限制。没有 DDL 或格式变更。
 
-`projectAssetPurge.test.ts` 通过 `assets.reminder`、会话重开、`sweepCurrentAttachments` 和再次重开检查记录与原件。覆盖删除第 29／30 天、未显示提醒、提醒后第 6／7 天及晚提醒；已有主动清除、共享文件、正在读取、失败与未知回执用例继续回归。界面文案和用户指南同步说明两道门槛。
+`projectAssetPurge.test.ts` 通过 `assets.reminder`、会话重开、`sweepCurrentAttachments` 和再次重开检查记录与原件。覆盖删除第 29／30 天、未确认已阅、确认后第 6／7 天及延迟确认；已有主动清除、共享文件、正在读取、失败与未知回执用例继续回归。界面文案和用户指南同步说明两道门槛。
 
 本批验证：`npm run typecheck`、`npm run check:changed -- --base HEAD`、`npm run check:architecture-guard`、`npm run check:desktop-selectors`、`npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify` 均通过；agent evals smoke 为 7/7。定向 `projectAssetPurge`、`projectAssetLifecycle`、`attachmentHold`、`mediaProbe`、`mediaWaveformPeaks` 共 60 项通过。`npm run test:e2e:desktop-project -- --grep '1d2 asset lifecycle reference guard retention undo and reopen'` 的 en-US／zh-CN 两项通过，桌面用户指南构建与检查通过。此命令不覆盖尚未接入的媒体探针 UI。
 

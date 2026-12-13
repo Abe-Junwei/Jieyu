@@ -72,11 +72,16 @@ export function readProjectCenter(entry: RecentProject): {
       ...(
         db
           .prepare(
-            'SELECT id, display_name, lifecycle_generation, metadata_revision, retain_until FROM project_assets WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id',
+            `SELECT id, display_name, lifecycle_generation, metadata_revision, retain_until,
+              (EXISTS (SELECT 1 FROM attachment_files WHERE id=a.file_id AND state='cleanup_unknown')
+               OR EXISTS (SELECT 1 FROM project_source_files WHERE id=a.source_file_id AND state='cleanup_unknown')
+               OR EXISTS (SELECT 1 FROM media_cleanups WHERE media_id=a.media_id AND state IN ('intent','unknown'))) AS cleanup_unknown
+             FROM project_assets a WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id`,
           )
           .all() as {
           id: string;
           display_name: string;
+          cleanup_unknown: number;
           lifecycle_generation: number;
           metadata_revision: number;
           retain_until: string | null;
@@ -84,6 +89,7 @@ export function readProjectCenter(entry: RecentProject): {
       ).map((row) => ({
         id: row.id,
         kind: 'asset' as const,
+        cleanupUnknown: Boolean(row.cleanup_unknown),
         version: { generation: row.lifecycle_generation, revision: row.metadata_revision },
         title: { und: row.display_name },
         retainUntil: row.retain_until,

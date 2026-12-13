@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -29,6 +30,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     folder = join(mkdtempSync(join(tmpdir(), 'jieyu-search-')), title);
     const page = await app.firstWindow();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await capturePanelThemes(page.getByTestId('desktop-no-audio'), 'transcription-entry');
     await page
       .getByTestId('desktop-no-audio')
       .getByRole('button', { name: /^(New transcript|新建转写稿)$/ })
@@ -46,6 +48,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await expandContextPane(page);
     await page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ }).click();
     const dialog = page.getByRole('dialog');
+    await capturePanelThemes(dialog, 'untimed-paste');
     await dialog.getByRole('textbox').fill('老人一段\n\n另一段');
     await dialog.getByRole('button', { name: /^(Create 2 paragraphs|新建 2 段)$/ }).click();
     await expect(dialog).toHaveCount(0);
@@ -54,6 +57,26 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     const search = page.getByRole('searchbox', { name: /^(Search segments|搜索句段)$/ });
     await expect(segments).toBeVisible();
     await expect(page.locator('.timeline-annotation textarea').first()).toBeFocused();
+    await page.keyboard.press('ControlOrMeta+f');
+    await expect(search).toBeFocused();
+    await capturePanelThemes(segments, 'segment-search-side-pane');
+    const filter = page.getByTestId('desktop-segment-filter');
+    const layers = filter.locator('.desktop-tx-segment__layers');
+    const funnel = filter.locator('.desktop-tx-segment__funnel');
+    const menu = filter.locator('.desktop-tx-segment__menu');
+    await layers.click();
+    await expect(menu.getByRole('radio').first()).toBeChecked();
+    await capturePanelThemes(menu, 'segment-layer-options');
+    await menu.getByRole('radio').first().press('Escape');
+    await expect(layers).toBeFocused();
+    await funnel.click();
+    const criterion = menu.getByRole('checkbox').first();
+    await criterion.check();
+    await expect(criterion).toBeChecked();
+    await capturePanelThemes(menu, 'segment-criteria');
+    await criterion.uncheck();
+    await criterion.press('Escape');
+    await expect(funnel).toBeFocused();
     await page.keyboard.press('ControlOrMeta+f');
     await expect(search).toBeFocused();
     await page.keyboard.type('段');

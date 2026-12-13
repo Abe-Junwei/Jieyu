@@ -1,3 +1,5 @@
+import { PanelButton } from '../ui/PanelButton';
+import { FormField } from '../ui/FormField';
 import { useEffect, useRef, useState } from 'react';
 import { t, tf, type Locale } from '../../i18n';
 import { ModalPanel } from '../ui/ModalPanel';
@@ -69,10 +71,12 @@ export function DesktopShortcutRecorder(props: {
       containerRef={root}
       footer={
         <>
-          <label className="pnl-shortcut-recorder-dialog__special">
-            {t(locale, 'app.shortcutSettings.special')}
+          <FormField
+            className="pnl-shortcut-recorder-dialog__special"
+            label={t(locale, 'app.shortcutSettings.special')}
+          >
             <select
-              className="input"
+              className="input select-caret"
               value=""
               onChange={(event) => {
                 setCombo(event.target.value);
@@ -85,13 +89,18 @@ export function DesktopShortcutRecorder(props: {
               <option value="tab">Tab</option>
               <option value="escape">Esc</option>
             </select>
-          </label>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
+          </FormField>
+          <PanelButton type="button" variant="ghost" onClick={onClose}>
             {t(locale, 'app.shortcutSettings.cancel')}
-          </button>
-          <button type="button" className="btn" disabled={!combo || !!conflict} onClick={save}>
+          </PanelButton>
+          <PanelButton
+            variant="primary"
+            type="button"
+            disabled={!combo || !!conflict}
+            onClick={save}
+          >
             {t(locale, 'app.shortcutSettings.save')}
-          </button>
+          </PanelButton>
         </>
       }
     >
@@ -100,18 +109,21 @@ export function DesktopShortcutRecorder(props: {
           key: formatKeyComboForDisplay(overrides.get(entry.id) ?? entry.defaultKey, locale),
         })}
       </p>
-      <label className="pnl-shortcut-recorder-dialog__input">
-        {t(locale, 'app.shortcutSettings.newKey')}
+      <FormField
+        className="pnl-shortcut-recorder-dialog__input"
+        label={t(locale, 'app.shortcutSettings.newKey')}
+      >
         <input
           ref={input}
           className="input"
           readOnly
+          aria-invalid={conflict ? true : undefined}
           autoFocus
           value={combo ? formatKeyComboForDisplay(combo, locale) : ''}
           placeholder={t(locale, 'app.shortcutSettings.pressKey')}
         />
-      </label>
-      <p role="status" className={error || conflict ? 'pnl-shortcut-recorder-dialog__error' : ''}>
+      </FormField>
+      <p role="status" className={error || conflict ? 'dialog-field-error' : ''}>
         {error ||
           (conflict
             ? tf(locale, 'app.shortcutSettings.conflict', {

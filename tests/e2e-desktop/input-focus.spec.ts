@@ -22,6 +22,12 @@ test('text and independent controls use neutral focus cues', async () => {
         <div class="desktop-tx-orthography-form"><input aria-label="Manuscript title"></div>
         <form class="desktop-tx-layer-list__rename"><input aria-label="Layer name"></form>
         <button type="button" aria-label="Plain button">Action</button>
+        <div class="panel-design-match">
+          <button class="panel-button panel-button--primary" aria-label="Panel action">Save</button>
+          <button class="icon-btn" aria-label="Icon action">+</button>
+          <input type="checkbox" aria-label="Check action">
+          <input type="radio" aria-label="Radio action">
+        </div>
         <label class="desktop-tx-volume"><input type="range" aria-label="Volume"></label>
         <div class="desktop-tx-zoom"><input type="range" class="desktop-tx-zoom-slider" aria-label="Zoom"></div>
         <input type="range" class="settings-font-scale-slider" aria-label="Font scale">
@@ -46,7 +52,8 @@ test('text and independent controls use neutral focus cues', async () => {
       'Manuscript title',
       'Layer name',
     ];
-    const independentLabels = ['Plain button', 'Volume', 'Zoom', 'Font scale', 'Attachment'];
+    const actions = ['Panel action', 'Icon action', 'Check action', 'Radio action'];
+    const independentLabels = [...actions, 'Plain button', 'Volume', 'Zoom', 'Font scale', 'Attachment'];
     for (const theme of ['light', 'dark']) {
       await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
       for (const label of [...textLabels, ...independentLabels]) {
@@ -79,6 +86,7 @@ test('text and independent controls use neutral focus cues', async () => {
           expect.soft(style.outline, `${theme}: ${label}`).toBe('solid');
           expect.soft(style.width, `${theme}: ${label}`).toBe(outlineWidth);
           expect.soft(style.color, `${theme}: ${label}`).toBe(style.expectedRing);
+          if (actions.includes(label)) await expect(field).toHaveCSS('outline-offset', '2px');
         }
       }
       const segment = page.getByLabel('Segment text', { exact: true });

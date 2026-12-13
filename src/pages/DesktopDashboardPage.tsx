@@ -1,3 +1,5 @@
+import { DesktopTabs } from '../components/ui/DesktopTabs';
+import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -46,40 +48,18 @@ export function DesktopDashboardPage({
   };
 
   const tabs = (
-    <div className="dashboard-tabs" role="tablist" aria-label={t(locale, 'app.workspace.projects')}>
-      {(['manuscripts', 'assets'] as const).map((value) => (
-        <button
-          key={value}
-          className="dashboard-tab"
-          id={`dashboard-${value}-tab`}
-          role="tab"
-          aria-selected={tab === value}
-          aria-controls={`dashboard-${value}`}
-          tabIndex={tab === value ? 0 : -1}
-          disabled={value === 'assets' && !featureFlags.desktopProjectAssetsV1Enabled}
-          onClick={() => chooseTab(value)}
-          onKeyDown={(event) => {
-            if (
-              !featureFlags.desktopProjectAssetsV1Enabled ||
-              !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
-            )
-              return;
-            event.preventDefault();
-            const next =
-              event.key === 'Home'
-                ? 'manuscripts'
-                : event.key === 'End'
-                  ? 'assets'
-                  : tab === 'assets'
-                    ? 'manuscripts'
-                    : 'assets';
-            chooseTab(next);
-          }}
-        >
-          <span>{t(locale, `app.workspace.${value}`)}</span>
-        </button>
-      ))}
-    </div>
+    <DesktopTabs
+      appearance="segmented"
+      prefix="dashboard"
+      label={t(locale, 'app.workspace.projects')}
+      value={tab}
+      onChange={chooseTab}
+      items={(['manuscripts', 'assets'] as const).map((id) => ({
+        id,
+        label: t(locale, `app.workspace.${id}`),
+        disabled: id === 'assets' && !featureFlags.desktopProjectAssetsV1Enabled,
+      }))}
+    />
   );
   return (
     <section
@@ -87,10 +67,7 @@ export function DesktopDashboardPage({
       inert={switching}
       aria-busy={switching || model.overview.isFetching}
     >
-      <header className="dashboard-header">
-        <div className="dashboard-title-line">
-          <h1>{title}</h1>
-        </div>
+      <DesktopPageHeader className="dashboard-header" title={title}>
         {data && (
           <>
             <dl className="dashboard-language-summary">
@@ -128,7 +105,7 @@ export function DesktopDashboardPage({
             </div>
           </>
         )}
-      </header>
+      </DesktopPageHeader>
       {tab === 'manuscripts' ? (
         <>
           <div className="dashboard-collection-nav">{tabs}</div>
@@ -202,6 +179,8 @@ export function DesktopDashboardPage({
           }}
           onCreated={(id) => {
             setCreating(false);
+            // The trigger disappears when the new transcript replaces the dashboard.
+            createButton.current?.closest('main')?.focus({ preventScroll: true });
             void model.openCreated(id);
           }}
         />
