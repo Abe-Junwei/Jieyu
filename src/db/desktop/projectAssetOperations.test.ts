@@ -1,3 +1,4 @@
+import { readAssetCapture } from './assetCapture';
 import {
   exportDesktopJym,
   exportDesktopManuscriptJyt,
@@ -85,6 +86,7 @@ function fixture() {
     call,
     get,
     input,
+    patchInput: () => ({ ...input(), assetExpectedGeneration: get().asset.lifecycle_generation }),
     manuscripts,
     unit,
     layer,
@@ -102,6 +104,7 @@ it('patches only editable information and reads it back after reopen', () => {
     assetId: (f.db.prepare('SELECT id FROM project_assets').get() as { id: string }).id,
     assetExpectedRevision: 1,
     operationId: 'patch',
+    assetExpectedGeneration: f.get().asset.lifecycle_generation,
     patch: { displayName: 'New name', sourceText: 'Source', licenseText: '   ' },
   });
   expect(f.get().asset).toMatchObject({
@@ -144,7 +147,7 @@ it('uses one stable frame across every affected manuscript and rejects undo acro
   f.link('manuscript', f.manuscripts[0]!.id);
   f.link('manuscript', f.manuscripts[1]!.id);
   const patched = f.call<AssetSnapshot>('assets.patch', {
-    ...f.input(),
+    ...f.patchInput(),
     patch: { displayName: 'Shared' },
   });
   const frame = f.state().undo.at(-1)!;
@@ -169,7 +172,7 @@ it('uses one stable frame across every affected manuscript and rejects undo acro
 it('keeps base restrictions when an additional restriction is cleared, including undo and redo', () => {
   const f = fixture();
   f.call('assets.patch', {
-    ...f.input(),
+    ...f.patchInput(),
     patch: { accessText: 'Project only', licenseText: 'Ask permission' },
   });
   let link = f.get().links.find((row) => row.lexeme_id !== null)!;
@@ -193,7 +196,7 @@ it('rejects stale parent/link revisions, duplicate targets, cross-asset links an
     initial = f.get();
   expect(() =>
     f.call('assets.patch', {
-      ...f.input(),
+      ...f.patchInput(),
       assetExpectedRevision: 0,
       patch: { description: 'stale' },
     }),
@@ -243,7 +246,7 @@ it('records a no-op receipt without advancing versions or adding history', () =>
   const f = fixture(),
     before = f.get(),
     book = f.state(),
-    input = { ...f.input(), patch: { displayName: 'Original', description: '  ' } };
+    input = { ...f.patchInput(), patch: { displayName: 'Original', description: '  ' } };
   expect(f.call('assets.patch', input)).toEqual(before);
   expect(f.state()).toEqual(book);
   expect(f.call('assets.patch', input)).toEqual(before);
@@ -256,9 +259,9 @@ it('rolls back a failed receipt with all shared books and resolves a lost respon
   f.db.exec(
     "CREATE TEMP TRIGGER abort_asset_write BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'injected'); END",
   );
-  expect(() => f.call('assets.patch', { ...f.input(), patch: { displayName: 'Failed' } })).toThrow(
-    'injected',
-  );
+  expect(() =>
+    f.call('assets.patch', { ...f.patchInput(), patch: { displayName: 'Failed' } }),
+  ).toThrow('injected');
   expect(f.get()).toEqual(before);
   expect(f.state()).toEqual(book);
   f.db.exec('DROP TRIGGER abort_asset_write');
@@ -301,7 +304,7 @@ it.each([
 ])('rejects invalid patch payloads at the public boundary: %j', (invalid) => {
   const f = fixture(),
     before = f.get();
-  expect(() => f.call('assets.patch', { ...f.input(), ...invalid })).toThrow();
+  expect(() => f.call('assets.patch', { ...f.patchInput(), ...invalid })).toThrow();
   expect(f.get()).toEqual(before);
 });
 
@@ -310,20 +313,52 @@ it('preserves information and selected association closure through full and manu
   f.link('manuscript', f.manuscripts[0]!.id);
   f.link('manuscript', f.manuscripts[1]!.id);
   f.call('assets.patch', {
-    ...f.input(),
+    ...f.patchInput(),
     patch: {
       displayName: '独立资料',
+      locationText: ' 河谷 ',
+      capturePeriod: { startTime: '09' },
       description: 'Context',
       sourceText: 'Synthetic source',
       licenseText: 'Ask first',
       accessText: 'Project only',
     },
   });
+  f.db
+    .prepare('UPDATE project_assets SET metadata_revision=? WHERE id=?')
+    .run(Number.MAX_SAFE_INTEGER, f.get().asset.id);
   const current = f.get();
+  // A recycled record can share the same bytes without sharing capture metadata.
+  f.db.exec(`INSERT INTO project_assets(id,file_id,display_name,created_at,updated_at)
+    SELECT 'other',file_id,'Other',created_at,updated_at FROM project_assets;
+    INSERT INTO fieldwork_metadata(id,asset_id,location_text) VALUES('other-row','other','Private');
+    `);
+  const recycled = f.call<AssetSnapshot>('assets.delete', {
+    assetId: 'other',
+    assetExpectedRevision: 1,
+    assetExpectedGeneration: 0,
+    operationId: randomUUID(),
+  });
+  expect(() =>
+    f.db
+      .prepare("UPDATE fieldwork_metadata SET location_text='Overflow' WHERE asset_id=?")
+      .run(current.asset.id),
+  ).toThrow();
+  expect(f.get()).toEqual(current);
   const full = mkdtempSync(join(tmpdir(), 'jieyu-assets-full-'));
   roots.push(full);
   importDesktopJym(full, exportDesktopJym(f.db, f.dir));
   const restored = openProject(full);
+  expect(readAssetCapture(restored.db, 'other')?.locationText).toBe('Private');
+  expect(
+    restored.db
+      .prepare("SELECT metadata_revision,deleted_at FROM project_assets WHERE id='other'")
+      .get(),
+  ).toEqual({
+    metadata_revision: recycled.asset.metadata_revision,
+    deleted_at: recycled.asset.deleted_at,
+  });
+  expect(readAssetCapture(restored.db, current.asset.id)).toEqual(current.capture);
   expect(
     restored.db.prepare('SELECT * FROM project_assets WHERE id=?').get(current.asset.id),
   ).toEqual(current.asset);
@@ -337,6 +372,13 @@ it('preserves information and selected association closure through full and manu
   roots.push(subset);
   importDesktopJyt(subset, exportDesktopManuscriptJyt(f.db, [f.manuscripts[0]!.id]));
   const selected = openProject(subset);
+  expect(readAssetCapture(selected.db, 'other')).toBeNull();
+  expect(readAssetCapture(selected.db, current.asset.id)).toEqual(current.capture);
+  expect(
+    selected.db
+      .prepare('SELECT metadata_revision FROM project_assets WHERE id=?')
+      .get(current.asset.id),
+  ).toEqual({ metadata_revision: Number.MAX_SAFE_INTEGER });
   expect(selected.db.prepare('SELECT display_name,license_text FROM project_assets').get()).toEqual(
     { display_name: '独立资料', license_text: 'Ask first' },
   );
@@ -381,7 +423,7 @@ it('refuses editing deleted records and lists them only when explicitly requeste
     f.call<AssetSnapshot['asset'][]>('assets.list', { deleted: true, query: 'Orig' }),
   ).toHaveLength(1);
   expect(() =>
-    f.call('assets.patch', { ...f.input(), patch: { description: 'Not allowed' } }),
+    f.call('assets.patch', { ...f.patchInput(), patch: { description: 'Not allowed' } }),
   ).toThrow('asset is deleted');
 });
 
@@ -395,7 +437,7 @@ it('can undo an information edit while preserving an already retained manuscript
     .run('2020-01-01', '2020-04-01', f.manuscripts[0]!.id);
   const linksBefore = f.get().links;
   vi.advanceTimersByTime(2000);
-  f.call('assets.patch', { ...f.input(), patch: { displayName: 'Retained association' } });
+  f.call('assets.patch', { ...f.patchInput(), patch: { displayName: 'Retained association' } });
   f.call('history.undo', f.request('undo'));
   expect(f.get().asset.display_name).toBe('Original');
   expect(f.get().links).toEqual(linksBefore);
@@ -558,7 +600,7 @@ it('moves a shared rename once across all three scopes and recovers its lost jum
   const f = fixture();
   for (const manuscript of f.manuscripts) f.link('manuscript', manuscript.id);
   const previous = f.state().undo.at(-1)!.frameId;
-  f.call('assets.patch', { ...f.input(), patch: { displayName: 'Shared' } });
+  f.call('assets.patch', { ...f.patchInput(), patch: { displayName: 'Shared' } });
   const shared = f.state().undo.at(-1)!;
   f.call('units.updateText', { unitId: f.unit.id, text: 'Later', operationId: 'later' });
   const client = createDesktopClient({
@@ -601,4 +643,65 @@ it('moves a shared rename once across all three scopes and recovers its lost jum
     expect(f.state(scope).undo.at(-1)?.frameId).toBe(shared.frameId);
   f.call('reopen');
   expect(f.get().asset.display_name).toBe('Shared');
+});
+
+it('keeps capture identity across history, reads partial times and rejects stale or invalid changes atomically', () => {
+  const f = fixture();
+  const patch = (value: unknown) =>
+    f.call<AssetSnapshot>('assets.patch', { ...f.patchInput(), patch: value });
+  const empty = f.get();
+  expect(
+    patch({ capturePeriod: { range: false }, coordinates: null, locationText: '   ' }),
+  ).toEqual(empty);
+  const first = {
+    ...f.patchInput(),
+    patch: {
+      capturePeriod: {
+        startDate: { precision: 'month', value: '1985-06' },
+        startTime: '09',
+        timeZone: '+08:00',
+        estimated: true,
+      },
+      coordinates: { latitude: 0, longitude: 0 },
+      locationText: ' 河边 ',
+    },
+  };
+  const saved = f.call<AssetSnapshot>('assets.patch', first);
+  expect(saved.capture).toMatchObject({
+    capturePeriod: { start: { date: { value: '1985-06', precision: 'month' }, time: '09' } },
+    coordinates: { latitude: 0, longitude: 0 },
+  });
+  expect(saved.asset.metadata_revision).toBeGreaterThan(empty.asset.metadata_revision);
+  f.call('history.undo', f.request('undo'));
+  expect(f.get().capture).toBeNull();
+  f.call('history.redo', f.request('redo'));
+  expect(f.get().capture).toEqual(saved.capture);
+  const later = patch({ capturePeriod: { startTime: '09:30', range: true, endTime: '10' } });
+  expect(later.capture?.capturePeriod).toMatchObject({
+    timeZone: '+08:00',
+    estimated: true,
+    start: { time: '09:30' },
+    end: { time: '10' },
+  });
+  expect(f.call('assets.patch', first)).toEqual(saved);
+  for (const bad of [
+    { coordinates: { latitude: 1 } },
+    { coordinates: { latitude: 91, longitude: 0 } },
+    { capturePeriod: { range: false } },
+    { capturePeriod: { timeZone: 'Unknown/Bad' } },
+    { capturePeriod: { endDate: { value: '1984', precision: 'year' } } },
+  ]) {
+    expect(() => patch({ displayName: 'Reject', ...bad })).toThrow();
+    expect(f.get()).toEqual(later);
+  }
+  const stale = f.patchInput();
+  f.db
+    .prepare("UPDATE fieldwork_metadata SET location_text='Elsewhere' WHERE asset_id=?")
+    .run(stale.assetId);
+  expect(() => f.call('assets.patch', { ...stale, patch: { description: 'Stale' } })).toThrow(
+    'revision conflict',
+  );
+  expect(() => f.call('history.undo', f.request('undo'))).toThrow();
+  f.call('reopen');
+  expect(f.get().capture?.locationText).toBe('Elsewhere');
 });

@@ -48,9 +48,9 @@ describe('custom field hosts', () => {
     const db = project.db;
     db.prepare(
       'INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)',
-    ).run('p1', '{"zh":"项目"}', T, T);
+    ).run('p1', '{"und":"项目"}', T, T);
     const media = project.media.create({ relpath: 'a.wav', sha256: 'aa', duration: 1 });
-    const manuscript = project.manuscripts.create({ title: { zh: '文稿' }, mediaId: media.id });
+    const manuscript = project.manuscripts.create({ title: { und: '文稿' }, mediaId: media.id });
     const layer = project.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',
@@ -105,7 +105,7 @@ describe('custom field hosts', () => {
       return defined;
     });
     db.prepare('UPDATE manuscripts SET title_json = ?, updated_at = ? WHERE id = ?').run(
-      '{"zh":"改"}',
+      '{"und":"改"}',
       '2026-11-19T00:00:00.000Z',
       manuscript.id,
     );
@@ -120,7 +120,7 @@ describe('custom field hosts', () => {
       }).id,
     ).toBe(language.id);
 
-    expect(() => project.manuscripts.create({ title: { zh: '新' }, mediaId: media.id })).toThrow(
+    expect(() => project.manuscripts.create({ title: { und: '新' }, mediaId: media.id })).toThrow(
       'manuscript is missing a required field',
     );
     expect(() =>
@@ -168,7 +168,7 @@ describe('custom field hosts', () => {
 
     const manuscriptField = definitions[1];
     const createdManuscript = project.manuscripts.create({
-      title: { zh: '新' },
+      title: { und: '新' },
       mediaId: media.id,
       fieldValues: manuscriptField === undefined ? {} : { [manuscriptField.id]: 'kept' },
     });

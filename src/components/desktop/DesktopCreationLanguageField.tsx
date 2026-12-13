@@ -12,6 +12,7 @@ function CreationLanguageMember({
   row,
   disabled,
   withVarieties,
+  compact,
   onRemove,
   onOrthography,
   onRenameVariety,
@@ -20,6 +21,7 @@ function CreationLanguageMember({
   row: SelectedCreationLanguage;
   disabled: boolean;
   withVarieties: boolean;
+  compact: boolean;
   onRemove: () => void;
   onOrthography: (orthographyId: string | null) => void;
   onRenameVariety?:
@@ -30,7 +32,11 @@ function CreationLanguageMember({
   const [open, setOpen] = useState(false);
   return (
     <div className="creation-language-member">
-      <div className="creation-language-row">
+      <div
+        className={
+          compact ? 'creation-language-row creation-language-minimal' : 'creation-language-row'
+        }
+      >
         {withVarieties && (
           <button
             type="button"
@@ -61,25 +67,27 @@ function CreationLanguageMember({
               ) : null;
             })}
         </div>
-        <select
-          className="select-caret"
-          value={row.orthographyId ?? ''}
-          disabled={disabled || row.language.orthographies.length === 0}
-          aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
-          title={
-            row.language.orthographies.find((item) => item.draftId === row.orthographyId)?.label ??
-            t(locale, 'app.creation.noOrthography')
-          }
-          onChange={(event) => onOrthography(event.target.value || null)}
-        >
-          <button type="button">{createElement('selectedcontent')}</button>
-          <option value="">{t(locale, 'app.creation.noOrthography')}</option>
-          {row.language.orthographies.map((item) => (
-            <option key={item.draftId} value={item.draftId}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+        {!compact && (
+          <select
+            className="select-caret"
+            value={row.orthographyId ?? ''}
+            disabled={disabled || row.language.orthographies.length === 0}
+            aria-label={`${row.language.label} ${t(locale, 'app.creation.orthography')}`}
+            title={
+              row.language.orthographies.find((item) => item.draftId === row.orthographyId)
+                ?.label ?? t(locale, 'app.creation.noOrthography')
+            }
+            onChange={(event) => onOrthography(event.target.value || null)}
+          >
+            <button type="button">{createElement('selectedcontent')}</button>
+            <option value="">{t(locale, 'app.creation.noOrthography')}</option>
+            {row.language.orthographies.map((item) => (
+              <option key={item.draftId} value={item.draftId}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        )}
         <button
           type="button"
           className="icon-btn"
@@ -110,6 +118,7 @@ export function DesktopCreationLanguageField({
   disabled,
   invalid = false,
   withVarieties = false,
+  compact = false,
   addLabel,
   onChange,
   onRegister,
@@ -122,6 +131,7 @@ export function DesktopCreationLanguageField({
   disabled: boolean;
   invalid?: boolean;
   withVarieties?: boolean;
+  compact?: boolean;
   /** When set, languages are chosen from `local` and the catalog search box is not shown. */
   addLabel?: string;
   onChange: (next: SelectedCreationLanguage[]) => void;
@@ -163,8 +173,9 @@ export function DesktopCreationLanguageField({
         : [...current, language],
     );
   };
+  const multiple = withVarieties || compact;
   const selectCandidate = (language: CreationCatalogLanguage) => {
-    if (withVarieties) {
+    if (multiple) {
       toggle(language);
       return;
     }
@@ -190,9 +201,7 @@ export function DesktopCreationLanguageField({
   return (
     <section
       className={
-        withVarieties
-          ? 'creation-languages creation-languages--with-varieties'
-          : 'creation-languages'
+        multiple ? 'creation-languages creation-languages--with-varieties' : 'creation-languages'
       }
       aria-label={label}
     >
@@ -207,6 +216,7 @@ export function DesktopCreationLanguageField({
           key={row.language.draftId}
           row={row}
           disabled={disabled}
+          compact={compact}
           withVarieties={withVarieties}
           onRemove={() => onChange(selected.filter((_, at) => at !== index))}
           onOrthography={(orthographyId) =>
@@ -292,7 +302,7 @@ export function DesktopCreationLanguageField({
               value={catalog.query}
               placeholder={t(
                 locale,
-                withVarieties ? 'app.creation.searchAndAdd' : 'app.creation.search',
+                multiple ? 'app.creation.searchAndAdd' : 'app.creation.search',
               )}
               onFocus={() => catalog.setOpen(true)}
               onClick={() => catalog.setOpen(true)}
@@ -335,7 +345,7 @@ export function DesktopCreationLanguageField({
                 className="creation-language-options"
                 id={`${id}-list`}
                 role="listbox"
-                aria-multiselectable={withVarieties || undefined}
+                aria-multiselectable={multiple || undefined}
                 aria-label={label}
               >
                 {catalog.entries.map((item, index) => (
@@ -380,13 +390,13 @@ export function DesktopCreationLanguageField({
                 )}
                 {!catalog.busy && !catalog.failed && catalog.next !== null && (
                   <PanelButton
-                    variant={withVarieties ? 'default' : 'primary'}
+                    variant={multiple ? 'default' : 'primary'}
                     onClick={() => void catalog.more()}
                   >
                     {t(locale, 'app.creation.more')}
                   </PanelButton>
                 )}
-                {withVarieties && (
+                {multiple && (
                   <PanelButton
                     className="creation-candidate-confirm"
                     variant="primary"

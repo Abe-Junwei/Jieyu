@@ -1,3 +1,6 @@
+import { readAssetCapture } from './assetCapture';
+import { exportDesktopJyt, importDesktopJyt } from './projectExchange';
+import { openProject } from './openProject';
 import { coverageScenarios as manuscripts } from './historyCoverage.manuscripts';
 import { coverageScenarios as catalog } from './historyCoverage.catalog';
 import { coverageScenarios as contentNotes } from './historyCoverage.contentNotes';
@@ -288,6 +291,7 @@ function verifySharedCoverage(verify: VerifyCoverageEffect, omitParticipant = fa
   const scopes = [projectScope, f.a.scope, f.b.scope];
   const business = () => ({
     name: get().asset.display_name,
+    captureTime: get().capture?.capturePeriod?.start.time ?? null,
     links: get().links.map((link) => ({
       id: link.id,
       manuscriptId: link.manuscript_id,
@@ -299,7 +303,8 @@ function verifySharedCoverage(verify: VerifyCoverageEffect, omitParticipant = fa
   const input = {
     assetId,
     assetExpectedRevision: get().asset.metadata_revision,
-    patch: { displayName: 'Shared rename' },
+    assetExpectedGeneration: get().asset.lifecycle_generation,
+    patch: { displayName: 'Shared rename', capturePeriod: { startTime: '09:30' } },
     operationId: 'shared-rename',
   };
   if (omitParticipant) {
@@ -318,7 +323,7 @@ function verifySharedCoverage(verify: VerifyCoverageEffect, omitParticipant = fa
     db: f.db,
     capture: snapshot,
     expected: {
-      value: { ...before.value, name: 'Shared rename' },
+      value: { ...before.value, name: 'Shared rename', captureTime: '09:30' },
       scopes,
       kind: 'projectAsset',
       operationId: input.operationId,
@@ -328,13 +333,24 @@ function verifySharedCoverage(verify: VerifyCoverageEffect, omitParticipant = fa
   });
   const after = snapshot();
   expectIndependentEdit(before, after, {
-    value: { ...before.value, name: 'Shared rename' },
+    value: { ...before.value, name: 'Shared rename', captureTime: '09:30' },
     scopes,
     kind: 'projectAsset',
     operationId: input.operationId,
   });
   f.call('assets.patch', input);
   expect(snapshot()).toEqual(after);
+  const copy = tempFolder('shared-capture-');
+  importDesktopJyt(copy, exportDesktopJyt(f.db));
+  const restored = openProject(copy);
+  try {
+    expect(readAssetCapture(restored.db, assetId)).toEqual(get().capture);
+    expect(
+      restored.db.prepare('SELECT metadata_revision FROM project_assets WHERE id=?').get(assetId),
+    ).toEqual({ metadata_revision: get().asset.metadata_revision });
+  } finally {
+    restored.close();
+  }
   const frameId = f.state(projectScope).undo.at(-1)!.frameId;
   f.call('units.setSkipProcessing', {
     unitId: f.c.unit.id,
@@ -605,6 +621,7 @@ async function verifyPurge(
     f.call('assets.patch', {
       assetId: survivor.id,
       assetExpectedRevision: other().metadata_revision,
+      assetExpectedGeneration: other().lifecycle_generation,
       operationId: displayName,
       patch: { displayName },
     });

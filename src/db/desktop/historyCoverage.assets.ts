@@ -71,6 +71,7 @@ export const coverageScenarios = {
     expect(verify(readEffect(f, { query: name }))).toMatchObject([
       { asset: { id: assetId, display_name: name } },
     ]);
+    expect(f.call('assets.catalog', { assetId })).toMatchObject([{ asset: { id: assetId } }]);
     expect(f.call('assets.catalog', { query: 'absent' })).toEqual([]);
   },
   'assets.targets|manuscripts|desktop:call': (verify) => {

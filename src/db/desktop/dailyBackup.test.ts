@@ -53,7 +53,7 @@ describe('daily project backup', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-gone', 'gone.wav', goneHash, 'gone.wav', 1, T);
-    const manuscript = project.manuscripts.create({ title: { zh: '删' }, mediaId: 'media-gone' });
+    const manuscript = project.manuscripts.create({ title: { und: '删' }, mediaId: 'media-gone' });
     deleteManuscript(project.db, manuscript.id);
     const before = readFileSync(join(projectDir, 'project.sqlite'));
 
@@ -148,7 +148,10 @@ describe('daily project backup', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-gone', 'gone.wav', digest, 'gone.wav', 1, T);
-    const manuscript = project.manuscripts.create({ title: { zh: '过期' }, mediaId: 'media-gone' });
+    const manuscript = project.manuscripts.create({
+      title: { und: '过期' },
+      mediaId: 'media-gone',
+    });
     const layer = project.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',
@@ -448,7 +451,7 @@ function writeSentence(
   mediaId: string,
   text: string,
 ): { id: string } {
-  const manuscript = project.manuscripts.create({ title: { zh: text }, mediaId });
+  const manuscript = project.manuscripts.create({ title: { und: text }, mediaId });
   const layer = project.layers.create({
     manuscriptId: manuscript.id,
     key: 'tx',

@@ -45,7 +45,7 @@ describe('delete impact preview', () => {
       }),
     ).toEqual({
       id: current.manuscriptId,
-      title: { zh: '当前' },
+      title: { und: '当前' },
       mediaId: early.mediaId,
       mediaRelpath: 'a.wav',
       lifecycleGeneration: 0,
@@ -61,7 +61,7 @@ describe('delete impact preview', () => {
       running: boolean;
       manuscripts: {
         id: string;
-        title: { zh: string };
+        title: { und: string };
         alreadyDeleted: boolean;
         retainUntil: string | null;
       }[];
@@ -77,13 +77,13 @@ describe('delete impact preview', () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: early.manuscriptId,
-          title: { zh: '较早' },
+          title: { und: '较早' },
           alreadyDeleted: true,
           retainUntil: expect.any(String),
         }),
         {
           id: current.manuscriptId,
-          title: { zh: '当前' },
+          title: { und: '当前' },
           alreadyDeleted: false,
           retainUntil: null,
         },
@@ -136,7 +136,7 @@ describe('delete impact preview', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
     const manuscript = createManuscript(requireDesktopSession(session.sessionId).db, {
-      title: { zh: '无录音' },
+      title: { und: '无录音' },
       mediaId: null,
     });
     const before = cycles(session.sessionId);
@@ -144,7 +144,7 @@ describe('delete impact preview', () => {
       callDesktopSession(session.sessionId, 'manuscripts.previewDelete', { id: manuscript.id }),
     ).toEqual({
       id: manuscript.id,
-      title: { zh: '无录音' },
+      title: { und: '无录音' },
       mediaId: null,
       mediaRelpath: null,
       lifecycleGeneration: 0,
@@ -169,7 +169,7 @@ function seed(
         }) as { id: string })
       : { id: mediaId };
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: title },
+    title: { und: title },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(sessionId, 'layers.create', {

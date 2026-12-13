@@ -89,6 +89,7 @@ export function desktopCall<T>(
         id: string;
         title: Record<string, string>;
         revision: number;
+        lifecycleGeneration: number;
         objectLanguages: { languageId: string; orthographyId: string | null }[];
         workingLanguages: { languageId: string; orthographyId: string | null }[];
       };
@@ -149,9 +150,10 @@ export function desktopCall<T>(
           await host.desktopCall(input.sessionId, 'manuscripts.metadata.update', {
             id: created.id,
             expectedRevision: created.revision,
+            expectedGeneration: created.lifecycleGeneration,
             operationId: crypto.randomUUID(),
             patch: {
-              title: created.title,
+              title: created.title.und,
               objectLanguages: metadata.objectLanguages,
               workingLanguages: metadata.workingLanguages,
               newLanguages: [],

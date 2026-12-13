@@ -56,7 +56,7 @@ describe('media file cleanup', () => {
       .prepare(
         'INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at,deleted_at,retain_until) VALUES (?, ?, ?, ?, ?,?,?)',
       )
-      .run('ms-1', '{"zh":"还在"}', 'media-1', PAST, PAST, PAST, PAST);
+      .run('ms-1', '{"und":"还在"}', 'media-1', PAST, PAST, PAST, PAST);
     await expect(
       finishMediaCleanup(project.db, dir, 'media-1', 'op-1', async () => 'moved'),
     ).rejects.toThrow('media is still referenced');

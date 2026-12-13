@@ -4,7 +4,7 @@ import { DesktopHistoryEntry } from './DesktopHistoryEntry';
 import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { DesktopMetadataDialog } from './DesktopMetadataDialog';
+import { DesktopTranscriptInfo } from './DesktopTranscriptInfo';
 import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { OverviewManuscript, AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
@@ -168,8 +168,8 @@ export function DesktopDashboardPage({
         />
       )}
       {info !== null && data && (
-        <DesktopMetadataDialog
-          key={info.id}
+        <DesktopTranscriptInfo
+          key={sessionId + '/' + info.id}
           host={host}
           sessionId={sessionId}
           kind="manuscript"

@@ -176,6 +176,11 @@ export const featureFlags = {
   desktopPlaybackControlsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? true,
   // UI only. Format and file protection remain active when this flag is off.
+  desktopFieldworkPanelsEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) ?? false,
+  desktopProjectInfoTabsEnabled:
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) === true ||
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED) === true,
   desktopProjectAssetsV1Enabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED) ?? true,
   // New align / save / complete interactions only. Cancel and format checks stay on.

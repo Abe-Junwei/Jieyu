@@ -19,6 +19,8 @@ const snapshot = {
   id: 'project',
   title: { und: '测试' },
   revision: 1,
+  lifecycleGeneration: null,
+  description: null,
   objectLanguages: [
     {
       languageId: 'bod',

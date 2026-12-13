@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import { validDesktopFields } from './desktopCustomFieldDraft';
 import type { CustomFieldDefinition } from '../app/desktopProjectReadPageAccess';
 import { useEffect, useRef, useState } from 'react';
@@ -103,7 +104,13 @@ export function useDesktopManuscriptCreationController(
       );
       if (!current()) return;
       const initial = manuscriptLanguageLists(project, entries);
-      setDefinitions(fields.filter((field) => field.targetType === 'manuscript'));
+      setDefinitions(
+        fields.filter(
+          (field) =>
+            field.targetType === 'manuscript' &&
+            (!featureFlags.desktopFieldworkPanelsEnabled || field.required),
+        ),
+      );
       setCatalog(entries);
       setAllowed(initial);
       setLists(initial);

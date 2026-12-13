@@ -1,3 +1,4 @@
+import { capturePeriod } from './capturePeriod';
 import type { AssetLifecycleEdit } from './projectAssetLifecycle';
 import type { AssetReconnect } from './projectAssetReconnect';
 import type { AssetImport } from './projectAssetImport';
@@ -33,9 +34,10 @@ export function checkAnnotationImportFields(raw: unknown): AnnotationImportField
   const { title, objectLanguageId, workingLanguageId, fieldValues, layerFieldValues } = raw;
   if (
     !object(title) ||
-    Object.keys(title).length === 0 ||
-    !Object.values(title).every((value) => typeof value === 'string') ||
-    !Object.values(title).some((value) => typeof value === 'string' && value.trim() !== '')
+    Object.keys(title).length !== 1 ||
+    typeof title.und !== 'string' ||
+    title.und.trim() === '' ||
+    title.und.includes('\0')
   )
     throw new Error('annotation title is empty');
   if (
@@ -118,7 +120,13 @@ export function checkAssetList(raw: Record<string, unknown>) {
   return { query: typeof raw.query === 'string' ? raw.query : '', deleted: raw.deleted === true };
 }
 export function checkAssetPatch(raw: Record<string, unknown>): AssetPatch {
-  assetKeys(raw, ['assetId', 'operationId', 'assetExpectedRevision', 'patch']);
+  assetKeys(raw, [
+    'assetId',
+    'operationId',
+    'assetExpectedRevision',
+    'assetExpectedGeneration',
+    'patch',
+  ]);
   const patch = assetObject(raw.patch);
   assetKeys(patch, [
     'displayName',
@@ -127,9 +135,64 @@ export function checkAssetPatch(raw: Record<string, unknown>): AssetPatch {
     'licenseText',
     'accessText',
     'sharingAllowed',
+    'locationText',
+    'coordinates',
+    'capturePeriod',
   ]);
   if (Object.keys(patch).length === 0) throw new Error('asset patch is empty');
   const parsed: AssetPatch['patch'] = {};
+  if ('locationText' in patch) parsed.locationText = assetText(patch.locationText);
+  if ('coordinates' in patch) {
+    if (patch.coordinates === null) parsed.coordinates = null;
+    else {
+      const pair = assetObject(patch.coordinates);
+      assetKeys(pair, ['latitude', 'longitude']);
+      const { latitude, longitude } = pair;
+      if (
+        typeof latitude !== 'number' ||
+        typeof longitude !== 'number' ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        Math.abs(latitude) > 90 ||
+        Math.abs(longitude) > 180
+      )
+        throw new Error('invalid coordinates');
+      parsed.coordinates = { latitude, longitude };
+    }
+  }
+  if ('capturePeriod' in patch) {
+    const period = assetObject(patch.capturePeriod);
+    assetKeys(period, [
+      'startDate',
+      'startTime',
+      'endDate',
+      'endTime',
+      'range',
+      'timeZone',
+      'estimated',
+    ]);
+    if (
+      Object.keys(period).length === 0 ||
+      ('range' in period && typeof period.range !== 'boolean') ||
+      Object.values(period).includes(undefined)
+    )
+      throw new Error('invalid capture patch');
+    // Validate both partial endpoints independently. Check range ordering against live values after receipt lookup.
+    for (const side of ['start', 'end']) {
+      const date = period[side + 'Date'] ?? null,
+        time = period[side + 'Time'] ?? null;
+      capturePeriod(
+        {
+          start: { date, time },
+          end: null,
+          estimated: period.estimated ?? false,
+          timeZone: period.timeZone ?? null,
+        },
+        true,
+      );
+    }
+    parsed.capturePeriod = period;
+  }
   if ('displayName' in patch) parsed.displayName = assetString(patch.displayName);
   for (const key of ['description', 'sourceText', 'licenseText', 'accessText'] as const)
     if (key in patch) parsed[key] = assetText(patch[key]);
@@ -138,7 +201,11 @@ export function checkAssetPatch(raw: Record<string, unknown>): AssetPatch {
     if (allowed !== 0 && allowed !== 1) throw new Error('asset sharing authorization is invalid');
     parsed.sharingAllowed = allowed;
   }
-  return { ...assetBase(raw), patch: parsed };
+  return {
+    ...assetBase(raw),
+    assetExpectedGeneration: assetRevision(raw.assetExpectedGeneration),
+    patch: parsed,
+  };
 }
 function assetLinkInformation(value: unknown, partial: boolean): Partial<AssetLinkInformation> {
   const raw = assetObject(value);
@@ -207,10 +274,19 @@ export function checkAssetImport(raw: Record<string, unknown>): AssetImport {
   let parsed: AssetImport['choice'];
   if (choice.kind === 'new') {
     assetKeys(choice, ['kind', 'information']);
+    assetKeys(assetObject(choice.information), [
+      'displayName',
+      'description',
+      'sourceText',
+      'licenseText',
+      'accessText',
+      'sharingAllowed',
+    ]);
     const patch = checkAssetPatch({
       assetId: 'candidate',
       operationId: 'candidate',
       assetExpectedRevision: 0,
+      assetExpectedGeneration: 0,
       patch: choice.information,
     }).patch;
     if (patch.displayName === undefined) throw new Error('asset display name is required');

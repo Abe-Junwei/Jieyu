@@ -69,7 +69,7 @@ export const coverageScenarios = {
       expectedRevision: current.revision,
       operationId: 'add-north',
       patch: {
-        title: current.title,
+        title: current.title.und,
         ...roles,
         objectLanguages: [{ languageId, orthographyId: null, dialects: ['North'] }],
         newLanguages: [],

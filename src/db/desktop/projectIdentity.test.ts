@@ -29,14 +29,14 @@ describe('project identity', () => {
     const project = openProject(dir);
     project.db
       .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run('p1', '{"zh":"木雅"}', '2026-10-28T00:00:00.000Z', '2026-10-28T00:00:00.000Z');
+      .run('p1', '{"und":"木雅"}', '2026-10-28T00:00:00.000Z', '2026-10-28T00:00:00.000Z');
     expect(ensureProjectIdentity(project.db, dir)).toMatchObject({
       id: 'p1',
-      title: { zh: '木雅' },
+      title: { und: '木雅' },
     });
     project.db
       .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run('p2', '{"zh":"另一"}', '2026-10-28T00:00:00.000Z', '2026-10-28T00:00:00.000Z');
+      .run('p2', '{"und":"另一"}', '2026-10-28T00:00:00.000Z', '2026-10-28T00:00:00.000Z');
     expect(() => getProjectIdentity(project.db)).toThrow('project is missing');
     project.close();
   });
@@ -89,7 +89,7 @@ describe('project identity', () => {
     const project = openProject(dir);
     project.db
       .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run('p1', '{"zh":"木雅"}', '2026-10-28T00:00:00.000Z', '2026-10-28T00:00:00.000Z');
+      .run('p1', '{"und":"木雅"}', '2026-10-28T00:00:00.000Z', '2026-10-28T00:00:00.000Z');
     createDefinition(project.db, {
       targetType: 'project',
       name: { zh: '必填' },
@@ -177,7 +177,7 @@ describe('project identity', () => {
     const prepared = openProject(dir);
     prepared.db
       .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run('p1', '{"zh":"木雅"}', '2026-10-28T00:00:00.000Z', '2026-10-28T00:00:00.000Z');
+      .run('p1', '{"und":"木雅"}', '2026-10-28T00:00:00.000Z', '2026-10-28T00:00:00.000Z');
     const field = createDefinition(prepared.db, {
       targetType: 'project',
       name: { zh: '必填' },

@@ -1,13 +1,41 @@
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
+const fieldwork = process.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED === '1';
+const tabbed = fieldwork || process.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED === '1';
 const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+async function checkMetadataFooter(panel: Locator) {
+  const footer = panel.locator('.creation-dialog-footer');
+  await expect(footer).toHaveCSS('border-top-width', '1px');
+  const layout = await footer.evaluate((node) => {
+    const root = document.documentElement.style;
+    const previous = root.getPropertyValue('--ui-font-scale');
+    root.setProperty('--ui-font-scale', '1.4');
+    try {
+      const stamp = node.querySelector('time')!.getBoundingClientRect();
+      const [cancel, save] = Array.from(node.querySelectorAll('button'), (b) =>
+        b.getBoundingClientRect(),
+      );
+      return {
+        fits:
+          node.scrollWidth <= node.clientWidth &&
+          node.getBoundingClientRect().bottom <= innerHeight,
+        paired: cancel!.top === save!.top,
+        separated: stamp.right <= cancel!.left || stamp.bottom <= cancel!.top,
+      };
+    } finally {
+      root.setProperty('--ui-font-scale', previous);
+    }
+  });
+  expect.soft(layout).toEqual({ fits: true, paired: true, separated: true });
+}
+
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-1 project creation form ${locale}`, async () => {
     test.setTimeout(150_000);
@@ -66,19 +94,32 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await capturePanelThemes(dialog, 'project-create');
       const projectName = dialog.getByLabel(labels.name);
       await expect(projectName).toBeFocused();
-      await expect(dialog.locator('label[for="creation-project-name"]')).toHaveCSS('font-size', '13px');
-      await expect(dialog.locator('label[for="creation-project-name"]')).toHaveCSS('font-weight', '500');
+      await expect(dialog.locator('label[for="creation-project-name"]')).toHaveCSS(
+        'font-size',
+        '13px',
+      );
+      await expect(dialog.locator('label[for="creation-project-name"]')).toHaveCSS(
+        'font-weight',
+        '500',
+      );
       await expect(projectName).toHaveCSS('min-height', '32px');
       async function expectFocusedField(invalid: boolean) {
         await projectName.focus();
         const appearance = await projectName.evaluate((field, hasError) => {
           const style = getComputedStyle(field);
           const swatch = document.createElement('span');
-          swatch.style.color = style.getPropertyValue(hasError ? '--state-danger-text' : '--text-secondary');
+          swatch.style.color = style.getPropertyValue(
+            hasError ? '--state-danger-text' : '--text-secondary',
+          );
           field.parentElement!.append(swatch);
           const expectedBorder = getComputedStyle(swatch).color;
           swatch.remove();
-          return { border: style.borderTopColor, expectedBorder, outline: style.outlineStyle, shadow: style.boxShadow };
+          return {
+            border: style.borderTopColor,
+            expectedBorder,
+            outline: style.outlineStyle,
+            shadow: style.boxShadow,
+          };
         }, invalid);
         expect(appearance.border).toBe(appearance.expectedBorder);
         expect(appearance.outline).toBe('none');
@@ -124,14 +165,20 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       const objectGroup = dialog.getByRole('region', { name: labels.object });
       const spelling = objectGroup.locator('select');
-      await expect(spelling).toHaveValue('');
-      await expect(spelling).toHaveCSS('background-position', 'calc(100% - 26px) 50%, calc(100% - 10px) 50%');
-      await expect(spelling).toHaveCSS('background-image', /url/);
-      expect(await spelling.evaluate((select) =>
-        getComputedStyle(select, '::picker-icon').display
-      )).toBe('none');
-      await expect(spelling).toHaveCSS('padding-right', '34px');
-      await spelling.selectOption({ index: 1 });
+      if (fieldwork) await expect(spelling).toHaveCount(0);
+      else {
+        await expect(spelling).toHaveValue('');
+        await expect(spelling).toHaveCSS(
+          'background-position',
+          'calc(100% - 26px) 50%, calc(100% - 10px) 50%',
+        );
+        await expect(spelling).toHaveCSS('background-image', /url/);
+        expect(
+          await spelling.evaluate((select) => getComputedStyle(select, '::picker-icon').display),
+        ).toBe('none');
+        await expect(spelling).toHaveCSS('padding-right', '34px');
+        await spelling.selectOption({ index: 1 });
+      }
       const working = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await working.fill(labels.query);
       await dialog.getByRole('option', { name: labels.english, exact: true }).click();
@@ -267,36 +314,72 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await dialog.getByRole('option', { name: labels.english, exact: true }).click();
         await dialog.locator('.creation-candidate-confirm').click();
       }
-      await dialog
-        .getByRole('region', { name: labels.object })
-        .locator('select')
-        .selectOption({ index: 1 });
+      if (!fieldwork)
+        await dialog
+          .getByRole('region', { name: labels.object })
+          .locator('select')
+          .selectOption({ index: 1 });
       await dialog.getByRole('button', { name: labels.create, exact: true }).click();
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       const folder = path.join(parent, name);
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
-      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
-      if (
-        await page
-          .locator('.app-side-pane')
-          .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
-      )
-        await page.locator('.app-left-rail-pane-toggle').click();
+      const showProjectSidebar = async () => {
+        await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
+        if (
+          await page
+            .locator('.app-side-pane')
+            .evaluate((pane) => pane.classList.contains('app-side-pane-collapsed'))
+        )
+          await page.locator('.app-left-rail-pane-toggle').click();
+      };
+      await showProjectSidebar();
+      await capturePanelThemes(page.locator('.app-side-pane'), 'project-info-sidebar');
       await page
         .getByRole('button', {
           name: `${locale === 'zh-CN' ? '编辑项目' : 'Edit project'} ${name}`,
           exact: true,
         })
         .click();
-      const details = page.getByRole('dialog', {
+      const details = page.getByRole(tabbed ? 'region' : 'dialog', {
         name: locale === 'zh-CN' ? '项目信息' : 'Project details',
         exact: true,
       });
       await capturePanelThemes(details, 'project-information');
+      if (tabbed) {
+        const titleField = details.locator('#metadata-name');
+        await titleField.press('Tab');
+        await expect(details.locator('#metadata-description')).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(titleField).toBeFocused();
+        await titleField.fill('');
+        await details.locator('.panel-button--primary').click();
+        await expect(titleField).toBeFocused();
+        await titleField.fill(name);
+        await details.getByRole('tab').first().press('ArrowRight');
+        await expect(details.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
+        await capturePanelThemes(details, 'project-info-languages');
+        await expect(details.getByRole('tabpanel')).toBeVisible();
+        await expect(details.getByRole('tab')).toHaveCount(2);
+        await details.screenshot({
+          path: path.resolve(`test-results/project-languages-${locale}.png`),
+        });
+
+        await details.getByRole('tab').first().click();
+      }
+      const description = '  Cafe\u0301 · 调查记录\n第二行  ';
+      if (tabbed) await details.locator('#metadata-description').fill(description);
       const renamed = `${name} revised`;
       await details
         .getByLabel(locale === 'zh-CN' ? '名称（必填）' : 'Name (required)')
         .fill(renamed);
+      if (tabbed) {
+        await page.locator('.dashboard-current-project .dashboard-project-name').click();
+        const leave = page.getByRole('dialog');
+        await expect(leave).toBeVisible();
+        await leave.press('Escape');
+        await expect(leave).toBeHidden();
+        await expect(details.locator('#metadata-name')).toHaveValue(renamed);
+      }
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
       await page.screenshot({
         path: path.resolve(`test-results/metadata-${locale}-light.png`),
@@ -309,7 +392,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
       await details
-        .getByRole('button', { name: locale === 'zh-CN' ? '保存' : 'Save', exact: true })
+        .getByRole('button', {
+          name: tabbed
+            ? locale === 'zh-CN'
+              ? '保存修改'
+              : 'Save changes'
+            : locale === 'zh-CN'
+              ? '保存'
+              : 'Save',
+          exact: true,
+        })
         .click();
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
@@ -326,6 +418,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       app = await launch('creation-form-reopen', profile, undefined, undefined, locale, entry);
       page = await app.firstWindow();
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
+      if (tabbed) {
+        await showProjectSidebar();
+        await page
+          .getByRole('button', {
+            name: `${locale === 'zh-CN' ? '编辑项目' : 'Edit project'} ${renamed}`,
+            exact: true,
+          })
+          .click();
+        await expect(page.locator('#metadata-description')).toHaveValue(description);
+        await page
+          .getByRole('button', { name: locale === 'zh-CN' ? '取消' : 'Cancel', exact: true })
+          .click();
+      }
       // Creation history remains a recovery API, without a product navigation entry.
       await expect(
         page.getByRole('button', {
@@ -369,14 +474,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .fill('Synthetic manuscript');
       const manuscriptObjects = manuscript.getByRole('group', { name: labels.object });
-      const english = manuscriptObjects.getByRole('checkbox', {
-        name: labels.english,
-        exact: true,
-      });
-      await english.uncheck();
-      await expect(english).not.toBeChecked();
-      await english.check();
-      await expect(english).toBeChecked();
+      if (fieldwork) {
+        await expect(manuscriptObjects.getByRole('checkbox')).toHaveCount(0);
+        await expect(manuscriptObjects).toContainText(labels.english);
+      } else {
+        const english = manuscriptObjects.getByRole('checkbox', {
+          name: labels.english,
+          exact: true,
+        });
+        await english.uncheck();
+        await expect(english).not.toBeChecked();
+        await english.check();
+        await expect(english).toBeChecked();
+      }
       await manuscript
         .getByLabel(locale === 'zh-CN' ? '转写稿名称（必填）' : 'Transcript name (required)')
         .focus();
@@ -419,7 +529,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         exact: true,
       });
       await home.click();
-      const query = page.getByRole('textbox', { name: /^(Search transcript titles|搜索转写稿标题)$/ });
+      const query = page.getByRole('textbox', {
+        name: /^(Search transcript titles|搜索转写稿标题)$/,
+      });
       await query.fill('no-such-transcript-072');
       await expect(page.locator('#dashboard-manuscripts .desktop-collection-state')).toContainText(
         /No matching transcripts|没有匹配的转写稿/,
@@ -427,7 +539,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await capturePanelThemes(page.locator('.desktop-dashboard'), 'manuscript-no-results');
       await query.press('Escape');
       await expect(query).toHaveValue('');
-      const manuscriptRow = page.locator('.dashboard-entry').filter({ hasText: 'Synthetic manuscript' }).first();
+      const manuscriptRow = page
+        .locator('.dashboard-entry')
+        .filter({ hasText: 'Synthetic manuscript' })
+        .first();
       await manuscriptRow.click({ position: { x: 4, y: 4 } });
       await expect(manuscriptRow).toBeFocused();
       const titleButton = manuscriptRow.locator('.dashboard-item-title');
@@ -533,8 +648,77 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: locale === 'zh-CN' ? '转写稿信息' : 'Transcript details',
         exact: true,
       });
+      await expect(manuscriptInfo.locator('#metadata-name')).toHaveValue(
+        'Synthetic audio manuscript',
+      );
       await capturePanelThemes(manuscriptInfo, 'manuscript-information');
-      for (const orthography of await manuscriptInfo.locator('.creation-language-row select').all()) {
+      if (fieldwork) {
+        await checkMetadataFooter(manuscriptInfo);
+        const stamp = manuscriptInfo.locator('time');
+        const creation = await stamp.getAttribute('datetime');
+        expect(creation).toBeTruthy();
+        const view = manuscriptInfo.getByRole('button', {
+          name: locale === 'zh-CN' ? '查看来源资料' : 'View source material',
+        });
+        const description = manuscriptInfo.locator('#metadata-description');
+        await expect(view).toBeVisible();
+        expect((await view.boundingBox())!.y).toBeLessThan(
+          (await manuscriptInfo.locator('.creation-language-row').first().boundingBox())!.y,
+        );
+        await description.fill('Field notes');
+        await view.click();
+        await page.keyboard.press('Escape');
+        await expect(description).toHaveValue('Field notes');
+        await view.click();
+        await page
+          .getByRole('button', { name: locale === 'zh-CN' ? '保存后前往' : 'Save and continue' })
+          .click();
+        const asset = page.getByRole('dialog', {
+          name: locale === 'zh-CN' ? '资料信息' : 'Asset information',
+          exact: true,
+        });
+        const start = asset.locator('#capture-startDate');
+        await expect(start).toBeVisible();
+        await checkMetadataFooter(asset);
+        await start.fill('1985-06');
+        await asset.locator('#capture-startTime').fill('09');
+        const range = asset.getByRole('checkbox', {
+          name: locale === 'zh-CN' ? '添加结束时间' : 'Add end time',
+        });
+        await range.check();
+        await asset.locator('#capture-endDate').fill('1984');
+        const save = asset.getByRole('button', {
+          name: locale === 'zh-CN' ? '保存' : 'Save',
+          exact: true,
+        });
+        await save.click();
+        await expect(asset.locator('#capture-endDate')).toBeFocused();
+        await range.click();
+        await expect(range).toBeChecked();
+        await asset.locator('#capture-endDate').fill('1986');
+        await asset.locator('#capture-latitude').fill('0');
+        await save.click();
+        await expect(asset.locator('#capture-longitude')).toBeFocused();
+        await asset.locator('#capture-longitude').fill('120.5');
+        await start.focus();
+        await capturePanelThemes(asset, 'fieldwork-asset');
+        await save.click();
+        await expect(description).toHaveValue('Field notes');
+        await expect(view).toBeFocused();
+        await expect(stamp).toHaveAttribute('datetime', creation!);
+        await description.fill('Discard me');
+        await view.click();
+        await page
+          .getByRole('button', { name: locale === 'zh-CN' ? '放弃后前往' : 'Discard and continue' })
+          .click();
+        await expect(start).toHaveValue('1985-06');
+        await expect(asset.locator('#capture-longitude')).toHaveValue('120.5');
+        await asset.getByRole('button', { name: labels.cancel, exact: true }).click();
+        await expect(description).toHaveValue('Field notes');
+      }
+      for (const orthography of await manuscriptInfo
+        .locator('.creation-language-row select')
+        .all()) {
         await expect(orthography).toHaveCSS('height', '32px');
         await expect(orthography.locator('selectedcontent')).toHaveCSS('white-space', 'nowrap');
       }
@@ -690,7 +874,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             varieties: '英语 方言和土语',
             detailsButton: '编辑项目 Language varieties fixture',
             details: '项目信息',
-            save: '保存',
+            save: tabbed ? '保存修改' : '保存',
             remove: '移除 Northern English',
             dialects: '方言：Northern English、Southern English',
             remaining: '方言：Southern English',
@@ -712,7 +896,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             varieties: 'English Dialects and vernaculars',
             detailsButton: 'Edit project Language varieties fixture',
             details: 'Project details',
-            save: 'Save',
+            save: tabbed ? 'Save changes' : 'Save',
             remove: 'Remove Northern English',
             dialects: 'Dialects: Northern English, Southern English',
             remaining: 'Dialects: Southern English',
@@ -748,8 +932,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .boundingBox())!;
       const nameBounds = (await name.boundingBox())!;
       expect(locationBounds.x + locationBounds.width).toBeCloseTo(nameBounds.x + nameBounds.width);
-      const object = form.getByRole('region', { name: labels.object });
-      const working = form.getByRole('region', { name: labels.working });
+      let object = form.getByRole('region', { name: labels.object });
+      let working = form.getByRole('region', { name: labels.working });
       const objectPicker = object.getByRole('combobox', { name: labels.object, exact: true });
       await objectPicker.click();
       const hoverCandidate = object.getByRole('option').nth(1);
@@ -802,7 +986,47 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(popup).toHaveCount(0);
         await expect(picker).toBeFocused();
       }
-      const picker = objectPicker;
+      if (fieldwork) {
+        await expect(form.locator('.creation-variety-toggle')).toHaveCount(0);
+        await form.getByRole('button', { name: labels.create, exact: true }).click();
+        await expect(
+          page.getByRole('heading', { name: 'Language varieties fixture', exact: true }),
+        ).toBeVisible();
+        await page
+          .getByRole('button', {
+            name: locale === 'zh-CN' ? '新建文稿' : 'New transcript',
+            exact: true,
+          })
+          .click();
+        const transcript = page.getByRole('dialog', {
+          name: locale === 'zh-CN' ? '新建转写稿' : 'New transcript',
+          exact: true,
+        });
+        const choices = transcript
+          .getByRole('group', { name: labels.object })
+          .getByRole('checkbox');
+        await expect(choices).toHaveCount(2);
+        await choices.first().uncheck();
+        await expect(choices.first()).not.toBeChecked();
+        await expect(choices).toHaveCount(2);
+        const workingSummary = transcript.getByRole('group', { name: labels.working });
+        await expect(workingSummary.getByRole('checkbox')).toHaveCount(0);
+        await expect(workingSummary).toContainText(labels.language);
+        await page.keyboard.press('Escape');
+        await expect(transcript).toHaveCount(0);
+        if (
+          await page
+            .locator('.app-side-pane')
+            .evaluate((node) => node.classList.contains('app-side-pane-collapsed'))
+        )
+          await page.locator('.app-left-rail-pane-toggle').click();
+        await page.getByRole('button', { name: labels.detailsButton, exact: true }).click();
+        const editor = page.getByRole('region', { name: labels.details, exact: true });
+        await editor.getByRole('tab').nth(1).click();
+        object = editor.getByRole('region', { name: labels.object });
+        working = editor.getByRole('region', { name: labels.working });
+      }
+      const picker = object.getByRole('combobox', { name: labels.object, exact: true });
       const items = object.locator('.creation-language-member');
       const firstItem = items.first();
       const toggle = firstItem.getByRole('button', { name: labels.varieties });
@@ -844,7 +1068,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const workingVernacular = working.getByLabel(labels.vernacular, { exact: true });
       await workingVernacular.fill('Local English');
       await workingVernacular.press('Enter');
-      await form.getByRole('button', { name: labels.create, exact: true }).click();
+      if (fieldwork) await page.getByRole('button', { name: labels.save, exact: true }).click();
+      else await form.getByRole('button', { name: labels.create, exact: true }).click();
       await expect(
         page.getByRole('heading', { name: 'Language varieties fixture', exact: true }),
       ).toBeVisible();
@@ -861,7 +1086,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.locator('.app-left-rail-pane-toggle').click();
       const editProject = page.getByRole('button', { name: labels.detailsButton, exact: true });
       await editProject.click();
-      const details = page.getByRole('dialog', { name: labels.details });
+      const details = page.getByRole(tabbed ? 'region' : 'dialog', { name: labels.details });
+      if (tabbed) await details.getByRole('tab').nth(1).click();
       const reopenedObject = details.getByRole('region', { name: labels.object });
       const reopenedWorking = details.getByRole('region', {
         name: labels.working,
@@ -881,6 +1107,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await details.getByRole('button', { name: labels.save, exact: true }).click();
       await expect(details).toBeHidden();
       await editProject.click();
+      if (tabbed) await details.getByRole('tab').nth(1).click();
       await expect(reopenedObject.getByText(labels.remaining)).toBeVisible();
       await expect(reopenedWorking.getByText(labels.vernaculars)).toBeVisible();
     } finally {

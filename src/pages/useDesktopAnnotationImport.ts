@@ -150,7 +150,7 @@ export function useDesktopAnnotationImport(
     setState((s) => ({ ...s, validation: s.validation + 1 }));
     if (invalid) return;
     const configuration: AnnotationImportFields = {
-      title: { und: draft.name.trim().normalize('NFC') },
+      title: { und: draft.name },
       objectLanguageId: draft.object,
       workingLanguageId: draft.working,
       fieldValues: draft.fields,

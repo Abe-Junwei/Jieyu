@@ -43,7 +43,7 @@ function seed(sessionId: string): Seeded {
   const call = (method: string, input: Record<string, unknown>) =>
     callDesktopSession(sessionId, method as never, input as never) as { id: string };
   const media = call('media.create', { relpath: 'a.wav', sha256: 'aa', duration: 3 });
-  const manuscript = call('manuscripts.create', { title: { zh: '文稿' }, mediaId: media.id });
+  const manuscript = call('manuscripts.create', { title: { und: '文稿' }, mediaId: media.id });
   const layer = (key: string, contentType: string, extra: Record<string, unknown> = {}) =>
     call('layers.create', {
       manuscriptId: manuscript.id,

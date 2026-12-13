@@ -48,7 +48,10 @@ describe('desktop operation contract', () => {
       checks
         .split('\n')
         .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
-    ).toEqual(["import { parseCustomFieldReferences } from './customFieldValidation';"]);
+    ).toEqual([
+      "import { capturePeriod } from './capturePeriod';",
+      "import { parseCustomFieldReferences } from './customFieldValidation';",
+    ]);
     expect(contractSource).not.toContain('better-sqlite3');
     expect(contractSource).not.toContain('node:fs');
     expect(clientSource).toContain("import type { DesktopOperations } from './operationContract'");

@@ -182,6 +182,7 @@ it('refreshes the legacy lexeme attachment projection after an asset information
   callDesktopSession(id, 'assets.patch', {
     assetId: asset.id,
     assetExpectedRevision: asset.metadata_revision,
+    assetExpectedGeneration: asset.lifecycle_generation,
     patch: { displayName: 'renamed.png' },
     operationId: crypto.randomUUID(),
   });

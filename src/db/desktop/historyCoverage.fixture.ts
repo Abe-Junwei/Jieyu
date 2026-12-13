@@ -74,7 +74,7 @@ export function fixture() {
     expectedRevision: metadata.revision,
     operationId: 'seed-project',
     patch: {
-      title: { und: 'Existing project edit' },
+      title: 'Existing project edit',
       objectLanguages: metadata.objectLanguages,
       workingLanguages: metadata.workingLanguages,
       newLanguages: [],

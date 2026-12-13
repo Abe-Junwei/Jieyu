@@ -1,3 +1,4 @@
+import { mergeAssetCapture, writeAssetCapture } from './assetCapture';
 import { assertAssetFileDigest } from './projectAssetFiles';
 import { assetContentFile } from './projectAssetContent';
 import { managedAssetPath } from './projectAssetFiles';
@@ -57,6 +58,8 @@ function edit(
 }
 export function patchProjectAsset(db: Sqlite, sessionId: string, input: AssetPatch): AssetSnapshot {
   return edit(db, sessionId, 'assets.patch', input, (before) => {
+    if (before.asset.lifecycle_generation !== input.assetExpectedGeneration)
+      throw new Error('asset lifecycle conflict');
     assertAssetFileReady(db, assetFileOf(before.asset));
     const fields = {
       displayName: 'display_name',
@@ -66,10 +69,17 @@ export function patchProjectAsset(db: Sqlite, sessionId: string, input: AssetPat
       accessText: 'access_text',
       sharingAllowed: 'sharing_allowed',
     } as const;
-    const keys = (Object.keys(input.patch) as (keyof typeof fields)[]).filter(
-      (key) => before.asset[fields[key]] !== input.patch[key],
+    const prior = before.capture ?? null;
+    const changed = writeAssetCapture(
+      db,
+      input.assetId,
+      prior,
+      mergeAssetCapture(prior, input.patch),
     );
-    if (keys.length === 0) return false;
+    const keys = (Object.keys(fields) as (keyof typeof fields)[]).filter(
+      (key) => input.patch[key] !== undefined && before.asset[fields[key]] !== input.patch[key],
+    );
+    if (keys.length === 0) return changed;
     db.prepare(`UPDATE project_assets SET ${keys.map((key) => `${fields[key]}=?`)} WHERE id=?`).run(
       ...keys.map((key) => input.patch[key]!),
       input.assetId,

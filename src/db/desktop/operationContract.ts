@@ -333,6 +333,16 @@ function configuredId(value: unknown, name: string): string {
   if (id.trim().length === 0) throw new Error(`${name} is empty`);
   return id;
 }
+function originalTitle(value: unknown): string {
+  if (typeof value !== 'string' || value.trim() === '' || value.includes('\0'))
+    throw new Error('invalid title');
+  return value;
+}
+function creationTitle(value: unknown) {
+  const map = objectArg(value);
+  knownKeys(map, ['und']);
+  return { und: originalTitle(map.und) };
+}
 function configuredName(value: unknown, name: string): Record<string, string> {
   const entries = Object.entries(stringMap(value, name))
     .filter(([, text]) => text.trim().length > 0)
@@ -492,7 +502,7 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     projectId: configuredId(input.projectId, 'projectId'),
     authorizedTarget: configuredId(input.authorizedTarget, 'authorizedTarget'),
     operationId: configuredId(input.operationId, 'operationId'),
-    title: configuredName(input.title, 'title'),
+    title: creationTitle(input.title),
     ...configuredLanguages(input, true),
     fieldValues: creationFieldValues(input.fieldValues),
   };
@@ -525,7 +535,7 @@ export function checkConfiguredManuscript(raw: unknown): ConfiguredManuscriptInp
     ...('operationId' in input
       ? { operationId: configuredId(input.operationId, 'operationId') }
       : {}),
-    title: configuredName(input.title, 'title'),
+    title: creationTitle(input.title),
     mode: input.mode as ConfiguredManuscriptInput['mode'],
     assetId: input.mode === 'recording' ? configuredId(input.assetId, 'assetId') : null,
   };
@@ -1820,12 +1830,30 @@ function varietyRenames(raw: unknown): VarietyRename[] {
 
 export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUpdate {
   const input = objectArg(raw);
-  knownKeys(input, ['id', 'expectedRevision', 'operationId', 'patch']);
+  knownKeys(input, [
+    'id',
+    'expectedRevision',
+    'operationId',
+    'patch',
+    ...(varieties ? [] : ['expectedGeneration']),
+  ]);
+  if (
+    !varieties &&
+    (!Number.isSafeInteger(input.expectedGeneration) || Number(input.expectedGeneration) < 0)
+  )
+    throw new Error('invalid manuscript generation');
   const revision = requiredNumber(input.expectedRevision, 'expectedRevision');
   if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('invalid metadata revision');
   const patch = objectArg(input.patch);
+  if (
+    patch.description !== undefined &&
+    patch.description !== null &&
+    (typeof patch.description !== 'string' || patch.description.includes('\0'))
+  )
+    throw new Error('invalid metadata description');
   knownKeys(patch, [
     'title',
+    'description',
     'objectLanguages',
     'workingLanguages',
     'newLanguages',
@@ -1836,6 +1864,7 @@ export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUp
   return {
     id: configuredId(input.id, 'id'),
     expectedRevision: revision,
+    ...(varieties ? {} : { expectedGeneration: Number(input.expectedGeneration) }),
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
       ...configuredLanguages(patch, varieties),
@@ -1845,7 +1874,10 @@ export function checkMetadataUpdate(raw: unknown, varieties = false): MetadataUp
       ...(patch.varietyBasis === undefined
         ? {}
         : { varietyBasis: requiredString(patch.varietyBasis, 'varietyBasis') }),
-      title: configuredName(patch.title, 'title'),
+      ...(patch.title === undefined ? {} : { title: originalTitle(patch.title) }),
+      ...(patch.description === undefined
+        ? {}
+        : { description: patch.description?.trim() === '' ? null : patch.description }),
       ...(patch.fieldValues === undefined
         ? {}
         : { fieldValues: creationFieldValues(patch.fieldValues) }),
@@ -2966,10 +2998,14 @@ export const desktopOperations = {
     { manuscriptId: string },
     ReturnType<typeof readManuscriptAttachments>
   >('read', inputChecks.checkManuscriptAttachments),
-  'assets.catalog': spec<'read', { query: string; deleted: boolean }, AssetCatalogItem[]>(
+  'assets.catalog': spec<
     'read',
-    inputChecks.checkAssetList,
-  ),
+    { query: string; deleted: boolean; assetId?: string },
+    AssetCatalogItem[]
+  >('read', ({ assetId, ...filters }) => ({
+    ...inputChecks.checkAssetList(filters),
+    ...(assetId === undefined ? {} : { assetId: configuredId(assetId, 'assetId') }),
+  })),
   'assets.list': spec<'read', { query: string; deleted: boolean }, ProjectAssetRow[]>(
     'read',
     inputChecks.checkAssetList,
@@ -3617,16 +3653,17 @@ export const desktopOperations = {
     Manuscript
   >('undoable', (input) => {
     knownKeys(input, ['title', 'operationId']);
-    return { title: stringMap(input.title, 'title'), ...editOperationId(input) };
+    return { title: creationTitle(input.title), ...editOperationId(input) };
   }),
   'manuscripts.create': spec<'undoable', ManuscriptCreate & { operationId?: string }, Manuscript>(
     'undoable',
     (input) => {
+      knownKeys(input, ['assetId', 'mediaId', 'operationId', 'title']);
       if ('assetId' in input && 'mediaId' in input)
         throw new Error('select one transcription asset');
       return {
         ...editOperationId(input),
-        title: stringMap(input.title, 'title'),
+        title: creationTitle(input.title),
         ...('assetId' in input
           ? { assetId: input.assetId === null ? null : requiredString(input.assetId, 'assetId') }
           : {

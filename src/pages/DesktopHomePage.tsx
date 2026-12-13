@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { DesktopUnavailable } from '../components/DesktopRoute';
@@ -45,7 +46,9 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
         model={sidebar}
         onCreate={() => setCreating(true)}
       />
-      {tool === 'recycle' || tool === 'backups' ? (
+      {featureFlags.desktopProjectInfoTabsEnabled &&
+      sidebar.info &&
+      sidebar.overview.data ? null : tool === 'recycle' || tool === 'backups' ? (
         <DesktopProjectCenterPage key={tool} host={host} tool={tool} onOpened={sidebar.adopt} />
       ) : session === null ? (
         <DesktopRecentProjectsPage actions={sidebar.recent} onCreate={() => setCreating(true)} />

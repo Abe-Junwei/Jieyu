@@ -1,0 +1,69 @@
+.creation-dialog-footer:has(.metadata-stamp) {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.metadata-actions {
+  display: flex;
+  gap: inherit;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.metadata-stamp,
+.metadata-original {
+  color: var(--text-secondary);
+  font-size: calc(13px * var(--ui-font-scale, 1));
+  line-height: 1.54;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.metadata-stamp {
+  margin-inline-end: auto;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.metadata-original {
+  margin: -8px 0 0;
+}
+.metadata-source,
+.metadata-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.metadata-source {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.metadata-capture {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  container-type: inline-size;
+}
+.metadata-capture legend {
+  font-weight: 600;
+  padding: 0 0 12px;
+}
+.metadata-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 264fr) minmax(0, 156fr);
+  align-items: start;
+  gap: 12px;
+}
+.metadata-coordinates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 8px;
+}
+.metadata-pair .dialog-field {
+  min-width: 0;
+}
+@container (width < 28em) {
+  .metadata-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

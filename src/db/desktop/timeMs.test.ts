@@ -34,12 +34,12 @@ describe('timeMs', () => {
     const now = '2026-11-19T00:00:00.000Z';
     opened.db
       .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run('p', '{"zh":"项目"}', now, now);
+      .run('p', '{"und":"项目"}', now, now);
     opened.db
       .prepare(
         'INSERT INTO manuscripts (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)',
       )
-      .run('ms', '{"zh":"文稿"}', now, now);
+      .run('ms', '{"und":"文稿"}', now, now);
     insertFixtureTranscription(opened.db, 'ly', 'ms', now);
     opened.db
       .prepare(

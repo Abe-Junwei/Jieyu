@@ -1,3 +1,4 @@
+import { featureFlags } from '../../ai/config/featureFlags';
 import { useFormValidationFocus } from '../../hooks/ui/useFormValidationFocus';
 import { useEffect, useRef, useState } from 'react';
 import type { ProjectCreationRecovery } from '../../desktop/projectCreationTypes';
@@ -212,7 +213,8 @@ export function DesktopProjectCreationDialog({
             {(['object', 'working'] as const).map((role) => (
               <div key={role} data-creation-role={role}>
                 <DesktopCreationLanguageField
-                  withVarieties
+                  compact={featureFlags.desktopFieldworkPanelsEnabled}
+                  withVarieties={!featureFlags.desktopFieldworkPanelsEnabled}
                   host={host}
                   invalid={model.validationAttempt > 0 && model.lists[role].length === 0}
                   label={t(locale, `app.creation.${role}`)}
@@ -224,7 +226,9 @@ export function DesktopProjectCreationDialog({
                 />
               </div>
             ))}
-            <p className="creation-hint">{t(locale, 'app.creation.hint')}</p>
+            {!featureFlags.desktopFieldworkPanelsEnabled && (
+              <p className="creation-hint">{t(locale, 'app.creation.hint')}</p>
+            )}
           </form>
         ) : (
           <>

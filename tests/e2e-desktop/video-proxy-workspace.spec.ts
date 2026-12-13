@@ -444,6 +444,7 @@ for (const codec of ['h264', 'hevc', 'prores', 'prores_raw', 'braw', 'red'] as c
           await desktopCall(page, session, 'assets.patch', {
             assetId: asset.asset.id,
             assetExpectedRevision: asset.asset.metadata_revision,
+            assetExpectedGeneration: asset.asset.lifecycle_generation,
             operationId: crypto.randomUUID(),
             patch: { sharingAllowed: 1 },
           });

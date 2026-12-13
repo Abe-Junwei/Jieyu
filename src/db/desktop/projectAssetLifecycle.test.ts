@@ -143,6 +143,7 @@ it('requires lifecycle generation independently of metadata revision and keeps d
     f.call('assets.patch', {
       assetId: f.saved.asset.id,
       assetExpectedRevision: f.get().asset.metadata_revision,
+      assetExpectedGeneration: f.get().asset.lifecycle_generation,
       operationId: randomUUID(),
       patch: { displayName: 'Forbidden' },
     }),
@@ -549,4 +550,31 @@ it('lists a deleted asset in the project recycle bin and restores it', async () 
   expect(restoreProjectCenterItem(entry, 'asset', f.saved.asset.id)).toBe(f.sessionId);
   expect(f.get().asset.deleted_at).toBeNull();
   expect(readProjectCenter(entry).deleted.some((item) => item.id === f.saved.asset.id)).toBe(false);
+});
+
+it('requires the asset generation for a fresh patch but replays the original receipt after restoration', async () => {
+  const f = await fixture();
+  const initial = { ...f.input(), patch: { displayName: 'Before recycle' } };
+  const saved = f.call('assets.patch', initial);
+  f.call('assets.delete', f.input());
+  f.call('assets.restore', f.input());
+  const restored = f.get();
+  const history = f.state();
+  expect(f.call('assets.patch', initial)).toEqual(saved);
+  const next = { ...f.input(), patch: { displayName: 'After restore' } };
+  for (const assetExpectedGeneration of [
+    undefined,
+    null,
+    -1,
+    0.5,
+    '2',
+    2 ** 53,
+    initial.assetExpectedGeneration,
+  ]) {
+    expect(() => f.call('assets.patch', { ...next, assetExpectedGeneration })).toThrow();
+  }
+  expect(f.state()).toEqual(history);
+  expect(f.get()).toEqual(restored);
+  f.call('assets.patch', next);
+  expect(f.get().asset.display_name).toBe('After restore');
 });

@@ -21,9 +21,11 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export interface MetadataUpdate {
   id: string;
   expectedRevision: number;
+  expectedGeneration?: number;
   operationId: string;
   patch: CreationLanguages & {
-    title: Record<string, string>;
+    title?: string;
+    description?: string | null;
     fieldValues?: Record<string, unknown>;
     varietyRenames?: VarietyRename[];
     varietyBasis?: string;
@@ -37,7 +39,12 @@ export interface MetadataUndo {
 }
 export const metadataScope = (value: Pick<MetadataSnapshot, 'kind' | 'id'>): HistoryScope =>
   `${value.kind}/${value.id}`;
-const content = ({ revision: _revision, ...value }: MetadataSnapshot) => value;
+const content = ({
+  revision: _revision,
+  createdAt: _createdAt,
+  source: _source,
+  ...value
+}: MetadataSnapshot) => value;
 
 /** Also used by the shared-frame domain fixture. Public product operations edit one object. */
 export function editMetadataBatch(
@@ -55,6 +62,8 @@ export function editMetadataBatch(
       const scope = metadataScope(current);
       if (unique.has(scope)) throw new Error('metadata target is duplicated');
       unique.add(scope);
+      if (current.kind === 'manuscript' && input.expectedGeneration !== current.lifecycleGeneration)
+        throw new Error('manuscript lifecycle conflict');
       if (current.revision !== input.expectedRevision)
         throw new Error('metadata revision conflict');
       const prepared = prepareCreationLanguages(db, input.patch);
@@ -62,8 +71,11 @@ export function editMetadataBatch(
       for (const [id, value] of Object.entries(fields)) if (value === null) delete fields[id];
       const target = {
         ...current,
-        title: { ...current.title, ...input.patch.title },
-        ...prepared,
+        description:
+          input.patch.description === undefined ? current.description : input.patch.description,
+        title: input.patch.title === undefined ? current.title : { und: input.patch.title },
+        objectLanguages: prepared.objectLanguages,
+        workingLanguages: prepared.workingLanguages,
         fieldValues: fields,
       };
       // Registration identity maps are private preparation data, never part of a snapshot.
@@ -86,7 +98,10 @@ export function editMetadataBatch(
         replayVarietyRenames(db, layerChanges, true);
         varietyLayers.push(...layerChanges);
       }
-      const saved = writeMetadataSnapshot(db, target, current);
+      const saved =
+        editDigest('metadata', content(current)) === editDigest('metadata', content(target))
+          ? current
+          : writeMetadataSnapshot(db, target, current);
       before.push(current);
       after.push(saved);
     }
@@ -115,6 +130,8 @@ export function updateMetadata(
     },
     () => {
       const undo = editMetadataBatch(db, [{ kind, input }]);
+      if (undo.before[0]!.revision === undo.after[0]!.revision && !undo.varietyLayers)
+        return undo.after[0]!;
       rememberHistoryFrame(sessionId, { kind: 'metadata', undo }, [
         ...undo.after.map(metadataScope),
         ...(undo.varietyLayers ?? []).map(

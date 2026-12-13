@@ -185,7 +185,7 @@ function seed(): { dir: string; sessionId: string; speakerId: string } {
   const project = openProject(dir);
   project.db
     .prepare('INSERT INTO project (id, title_json, created_at, updated_at) VALUES (?, ?, ?, ?)')
-    .run('p1', '{"zh":"p"}', '2026-10-26T00:00:00.000Z', '2026-10-26T00:00:00.000Z');
+    .run('p1', '{"und":"p"}', '2026-10-26T00:00:00.000Z', '2026-10-26T00:00:00.000Z');
   const speaker = project.speakers.create({ name: '甲' });
   project.close();
   return { dir, sessionId: openDesktopSession(dir, [dir]).sessionId, speakerId: speaker.id };

@@ -123,6 +123,7 @@ it('creates separate information over shared bytes and returns the original rece
   f.call('assets.patch', {
     assetId: first.asset.id,
     assetExpectedRevision: first.asset.metadata_revision,
+    assetExpectedGeneration: first.asset.lifecycle_generation,
     operationId: randomUUID(),
     patch: { displayName: 'Later' },
   });

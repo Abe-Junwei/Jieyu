@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { openProject } from './openProject';
+import { openProject, readExistingProjectIdentity } from './openProject';
 import { createConfiguredProject } from './projectCreation';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
@@ -37,7 +37,7 @@ function fixture() {
     operationId: 'new-project',
     projectId: 'project',
     authorizedTarget: folder,
-    title: { und: 'Original', en: 'Alternate' },
+    title: { und: 'Original' },
     objectLanguages: [{ languageId: 'lang' }],
     workingLanguages: [{ languageId: 'lang' }],
     newLanguages: [
@@ -73,9 +73,10 @@ function fixture() {
   ): MetadataUpdate => ({
     id: current.id,
     expectedRevision: current.revision,
+    ...(current.kind === 'manuscript' ? { expectedGeneration: current.lifecycleGeneration! } : {}),
     operationId,
     patch: {
-      title: { und: title },
+      title,
       objectLanguages: current.objectLanguages,
       workingLanguages: current.workingLanguages,
       newLanguages: [],
@@ -137,19 +138,49 @@ function fixture() {
   };
 }
 
+it.each([
+  ['project', 'project_title_nonempty_update', '{"und":"Original","zh":"Other"}'],
+  ['manuscripts', 'fieldwork_manuscript_title_update', '{"und":"First","und":"Other"}'],
+])('rejects ambiguous %s titles on reopen even with intact triggers', (table, trigger, title) => {
+  const f = fixture();
+  f.make('Original');
+  const { sql } = f.db.prepare('SELECT sql FROM sqlite_master WHERE name=?').get(trigger) as {
+    sql: string;
+  };
+  f.db.exec(`DROP TRIGGER ${trigger}`);
+  f.db.prepare(`UPDATE ${table} SET title_json=?`).run(title);
+  f.db.exec(sql);
+  resetDesktopSessions();
+  expect(() => readExistingProjectIdentity(f.folder)).toThrow(/title/);
+});
+
+it('rejects non-original title patches before changing project or manuscript metadata', () => {
+  const f = fixture();
+  const id = f.make('Original').manuscript.id;
+  for (const current of [f.read('project', 'project'), f.read('manuscript', id)]) {
+    const method =
+      current.kind === 'project' ? 'project.metadata.update' : 'manuscripts.metadata.update';
+    const input = f.input(current, 'Original', 'invalid-title');
+    for (const title of [{ und: 'Other' }, 'A\0B', '　']) {
+      expect(() => f.call(method, { ...input, patch: { ...input.patch, title } })).toThrow(/title/);
+    }
+    expect(f.read(current.kind, current.id)).toEqual(current);
+  }
+});
+
 it('edits project metadata with receipt replay, conflict protection, stable undo/redo and monotonic revisions', () => {
   const f = fixture();
   const initial = f.read('project', 'project');
   const input = f.input(initial, ' Cafe\u0301 ', 'rename');
   const renamed = f.call<MetadataSnapshot>('project.metadata.update', input);
-  expect(renamed).toMatchObject({ title: { und: 'Café', en: 'Alternate' }, revision: 1 });
+  expect(renamed).toMatchObject({ title: { und: ' Cafe\u0301 ' }, revision: 1 });
   const after = f.state('project/project');
   expect(f.call('project.metadata.update', input)).toEqual(renamed);
   expect(f.state('project/project')).toEqual(after);
   expect(() =>
     f.call('project.metadata.update', {
       ...input,
-      patch: { ...input.patch, title: { und: 'Different' } },
+      patch: { ...input.patch, title: 'Different' },
     }),
   ).toThrow('operation id conflict');
   expect(() => f.call('project.metadata.update', { ...input, operationId: 'stale' })).toThrow(
@@ -1752,3 +1783,72 @@ it.each(['project', 'manuscript'] as const)(
     expect(f.read('manuscript', b.manuscript.id).title.und).toBe('Changed B');
   },
 );
+
+it('checks manuscript generation after receipt lookup even when restoring leaves the metadata revision unchanged', () => {
+  const f = fixture();
+  const id = f.make('Generation').manuscript.id;
+  const read = () => f.read('manuscript', id);
+  const method = 'manuscripts.metadata.update';
+  const initial = read();
+  expect(initial).toMatchObject({
+    createdAt: (
+      f.db.prepare('SELECT created_at AS time FROM manuscripts WHERE id=?').get(id) as {
+        time: string;
+      }
+    ).time,
+    source: null,
+  });
+  const input = f.input(initial, 'Saved', 'generation-first');
+  for (const key of ['createdAt', 'source', 'capturePeriod', 'coordinates', 'locationText']) {
+    expect(() => f.call(method, { ...input, patch: { ...input.patch, [key]: null } })).toThrow();
+  }
+  expect(read()).toEqual(initial);
+  for (const expectedGeneration of [undefined, null, -1, 0.5, '0', 2 ** 53]) {
+    expect(() => f.call(method, { ...input, expectedGeneration })).toThrow('generation');
+  }
+  const committed = f.call<MetadataSnapshot>(method, input);
+  const stale = f.input(committed, 'After restore', 'generation-second');
+  f.call('manuscripts.delete', { id, expectedGeneration: 0, operationId: 'generation-delete' });
+  expect(f.call(method, input)).toEqual(committed);
+  f.call('manuscripts.restore', { id });
+  expect(read()).toMatchObject({ revision: committed.revision, lifecycleGeneration: 2 });
+  const history = f.state(manuscriptScope(id));
+  expect(() => f.call(method, stale)).toThrow('lifecycle');
+  expect(f.state(manuscriptScope(id))).toEqual(history);
+  expect(read().title).toEqual(committed.title);
+  expect(f.call(method, { ...stale, expectedGeneration: 2 })).toMatchObject({
+    createdAt: initial.createdAt,
+    title: { und: 'After restore' },
+  });
+});
+
+it('keeps description and original title in one receipted step, including undo, redo, clear and reopen', () => {
+  const f = fixture(),
+    id = 'project';
+  const read = () => f.read('project', id);
+  const write = (description: string | null) => {
+    const input = f.input(read(), ' Cafe\u0301 ', 'description-' + crypto.randomUUID());
+    input.patch.description = description;
+    const saved = f.call<MetadataSnapshot>('project.metadata.update', input);
+    expect(f.call('project.metadata.update', input)).toEqual(saved);
+    return saved;
+  };
+  const original = '  多行\n说明  ';
+  const saved = write(original);
+  expect(saved.description).toBe(original);
+  expect(saved.title.und).toBe(' Cafe\u0301 ');
+  const state = f.state('project/project');
+  expect(write(original)).toEqual(saved);
+  expect(f.state('project/project')).toEqual(state);
+  f.call('history.undo', f.request('project/project', 'undo', 'undo-description'));
+  expect(read().description).toBeNull();
+  f.call('history.redo', f.request('project/project', 'redo', 'redo-description'));
+  expect(read().description).toBe(original);
+  expect(write('   ').description).toBeNull();
+  f.call('history.undo', f.request('project/project', 'undo', 'undo-clear'));
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(callDesktopSession(reopened.sessionId, 'project.metadata.get', { id })).toMatchObject({
+    description: original,
+  });
+});

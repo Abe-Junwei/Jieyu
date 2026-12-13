@@ -85,7 +85,7 @@ export function existingCreationFields(
   lists: CreationLanguageLists,
   catalog: CreationCatalogLanguage[],
 ) {
-  const fields = creationFields(name.trim().normalize('NFC'), lists);
+  const fields = creationFields(name, lists);
   const knownLanguages = new Set(catalog.map((entry) => entry.draftId));
   const knownOrthographies = new Set(
     catalog.flatMap((entry) =>
@@ -159,4 +159,16 @@ export function formatMetadataLanguageUses(
       ),
     )
     .join(locale === 'zh-CN' ? '；' : '; ');
+}
+
+export function metadataFieldsChanged(
+  snapshot: MetadataSnapshot,
+  languages: ReturnType<typeof existingCreationFields>,
+  fieldValues: Record<string, unknown>,
+) {
+  return (
+    JSON.stringify(languages.objectLanguages) !== JSON.stringify(snapshot.objectLanguages) ||
+    JSON.stringify(languages.workingLanguages) !== JSON.stringify(snapshot.workingLanguages) ||
+    JSON.stringify(fieldValues) !== JSON.stringify(snapshot.fieldValues)
+  );
 }

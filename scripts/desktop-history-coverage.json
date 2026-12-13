@@ -2748,6 +2748,117 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/projectAssetContent.ts#readAssetCatalog.asset|domain-call:getProjectAsset": {
+      "count": 1,
+      "cases": [
+        "assets.catalog|linked|desktop:call"
+      ]
+    },
+    "src/db/desktop/assetCapture.ts#readAssetCapture.capturePeriod|domain-call:readCapturePeriod": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/assetCapture.ts#mergePeriod|domain-call:capturePeriod": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/assetCapture.ts#writeAssetCapture|commit:run": {
+      "count": 3,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/assetCapture.ts#writeAssetCapture|sql:prepare:56c84591419f": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/assetCapture.ts#writeAssetCapture|sql:prepare:eebd43191bcf": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/assetCapture.ts#writeAssetCapture|sql:prepare:b328c53316a0": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopInputChecks.ts#checkAssetPatch|domain-call:capturePeriod": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/metadataSnapshot.ts#readMetadata.row|sql:prepare:544927dbdf2e": {
+      "count": 1,
+      "cases": [
+        "project.metadata.update|dialect|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call"
+      ]
+    },
+    "src/db/desktop/metadataSnapshot.ts#writeMetadataSnapshot|sql:prepare:f72e8ff46db2": {
+      "count": 1,
+      "cases": [
+        "project.metadata.update|dialect|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:writeAssetCapture": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.changed|domain-call:writeAssetCapture": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset.changed|domain-call:mergeAssetCapture": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectAssets.ts#readAssetSnapshot.capture|domain-call:readAssetCapture": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write|commit:run": {
+      "count": 5,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectExchangePayload.ts#insertProjectPayload.write.restoreAssetRevision|sql:prepare:a4b896e8b4bb": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:readCapturePeriod": {
+      "count": 1,
+      "cases": [
+        "assets.patch|shared|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch.saved|domain-call:editDigest": {
+      "count": 2,
+      "cases": [
+        "project.metadata.update|dialect|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call"
+      ]
+    },
     "src/db/desktop/unitEdges.ts#edgePlan|domain-call:rejectPendingUnitEdit": {
       "count": 1,
       "cases": ["units.previewFrameEdges|inside|desktop:call"]

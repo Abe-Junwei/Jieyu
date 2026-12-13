@@ -373,8 +373,8 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     const manuscripts = await desktopCall<{ id: string }[]>(page, sessionId, 'manuscripts.list', {});
     const metadata = await desktopCall<MetadataSnapshot>(page, sessionId, 'manuscripts.metadata.get', { id: manuscripts[0]!.id });
     const multilingual = await desktopCall<MetadataSnapshot>(page, sessionId, 'manuscripts.metadata.update', {
-      id: metadata.id, expectedRevision: metadata.revision, operationId: randomUUID(),
-      patch: { title: metadata.title, objectLanguages: metadata.objectLanguages,
+      id: metadata.id, expectedGeneration: metadata.lifecycleGeneration, expectedRevision: metadata.revision, operationId: randomUUID(),
+      patch: { title: metadata.title.und, objectLanguages: metadata.objectLanguages,
         workingLanguages: [...metadata.workingLanguages, { languageId: 'oral-language' }],
         newLanguages: [{ draftId: 'oral-language', definition: { name: { und: 'Oral language' }, sourceType: 'user-custom' } }],
       },
