@@ -8,7 +8,7 @@ export function edit<T>(
   read: () => T,
   value: T,
   scopes: HistoryScope[] = [f.projectScope],
-  kind: 'notes' | 'lexicon' | 'projectRecord' = 'lexicon',
+  kind: 'notes' | 'lexicon' | 'projectRecord' | 'create' = 'lexicon',
 ) {
   const before = read(),
     operationId = 'edit',

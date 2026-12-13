@@ -4170,7 +4170,7 @@ export const desktopOperations = {
     { pendingCount: number; candidates: PreviewCandidate[] }
   >('preserve', modelRunPreview),
   'modelRuns.accept': spec<
-    'clear',
+    'undoable',
     {
       operationId: string;
       runId: string;
@@ -4182,7 +4182,7 @@ export const desktopOperations = {
       text: string;
     },
     TranscriptionAcceptance
-  >('clear', modelRunAccept),
+  >('undoable', modelRunAccept),
   'modelRuns.abandon': spec<'preserve', { runId: string }, ModelRun>('preserve', (input) => {
     knownKeys(input, ['runId']);
     return { runId: requiredString(input.runId, 'runId') };

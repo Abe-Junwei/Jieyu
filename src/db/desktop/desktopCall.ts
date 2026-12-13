@@ -1191,7 +1191,16 @@ const operationHandlers = {
   },
   'modelRuns.accept': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['modelRuns.accept']['check']>) =>
-      acceptTranscriptionCandidate(ctx.db, input),
+      acceptTranscriptionCandidate(ctx.db, input, (unitId) =>
+        rememberSessionEdit(ctx.sessionId, {
+          kind: 'create',
+          undo: {
+            manuscriptId: manuscriptIdOf(ctx.db, unitId),
+            tree: readRemovedUnit(ctx.db, unitId),
+            acceptedRun: input.runId,
+          },
+        }),
+      ),
   },
   'modelRuns.abandon': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['modelRuns.abandon']['check']>) =>

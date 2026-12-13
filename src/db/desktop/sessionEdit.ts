@@ -151,7 +151,7 @@ export type SessionEdit =
   | { kind: 'boundary'; undo: SharedBoundaryMove }
   | { kind: 'span'; undo: UnitSpanMove }
   | { kind: 'autoSegment'; undo: AutoSegmentUndo }
-  | { kind: 'create'; undo: { manuscriptId: string; tree: RemovedUnit } }
+  | { kind: 'create'; undo: { manuscriptId: string; tree: RemovedUnit; acceptedRun?: string } }
   | { kind: 'delete'; undo: { manuscriptId: string; tree: RemovedUnit } }
   | { kind: 'deleteMany'; undo: { manuscriptId: string; trees: RemovedUnit[] } }
   | { kind: 'retime'; undo: RetimeUndo; offsetMs: number; scale: number }
@@ -705,6 +705,7 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
     case 'autoSegment':
       return undoAutoSegments(db, edit.undo);
     case 'create':
+      if (edit.undo.acceptedRun !== undefined) adjustAcceptance(db, edit.undo.acceptedRun, -1);
       return undoCreate(db, edit.undo.tree);
     case 'delete':
       return restoreRemovedUnit(db, edit.undo.tree);
@@ -838,6 +839,7 @@ export function applyRedo(
       return { value: redoAutoSegments(db, edit.undo), edit };
     case 'create': {
       try {
+        if (edit.undo.acceptedRun !== undefined) adjustAcceptance(db, edit.undo.acceptedRun, 1);
         const unit = restoreRemovedUnit(db, edit.undo.tree);
         return { value: unit, edit };
       } catch (error) {
@@ -1024,6 +1026,13 @@ function redoSpan(db: SqliteDatabase, undo: UnitSpanMove): { value: Unit; edit: 
   return { value: moved.unit, edit: { kind: 'span', undo: moved.move } };
 }
 
+function adjustAcceptance(db: SqliteDatabase, runId: string, delta: number) {
+  db.prepare(
+    "UPDATE model_runs SET accepted_count=accepted_count+@delta,pending_count=pending_count-@delta WHERE id=@runId AND status='ok' AND accepted_count+@delta>=0 AND pending_count-@delta>=0",
+  ).run({ runId, delta });
+  if ((db.prepare('SELECT changes() AS n').get() as { n: number }).n !== 1)
+    throw new Error('transcription acceptance is stale');
+}
 function undoCreate(db: SqliteDatabase, tree: RemovedUnit): Unit {
   if (
     !treeStillMatches(db, tree) ||

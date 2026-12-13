@@ -109,12 +109,6 @@ export function prepareHistoryInterruption(
 ): (result: unknown) => HistoryScope[] {
   let unitId: string;
   switch (method) {
-    case 'modelRuns.accept': {
-      const target = db
-        .prepare('SELECT manuscript_id FROM model_runs WHERE id=?')
-        .get(input.runId) as { manuscript_id: string } | undefined;
-      return () => (target ? [manuscriptScope(target.manuscript_id)] : []);
-    }
     case 'analysis.apply':
     case 'analysis.segmentWords':
     case 'analysis.segmentMorphemes':

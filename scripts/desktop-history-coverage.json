@@ -182,7 +182,7 @@
     "metadata.languageUses": ["metadata.languageUses|layer|desktop:call"],
     "metadata.varietyUses": ["metadata.varietyUses|rename|desktop:call"],
     "modelRuns.abandon": ["modelRuns.abandon|task|desktop:call"],
-    "modelRuns.accept": "pending",
+    "modelRuns.accept": ["modelRuns.accept|new-unit|desktop:call"],
     "modelRuns.finish": ["modelRuns.finish|task|desktop:call"],
     "modelRuns.get": ["modelRuns.get|running|desktop:call"],
     "modelRuns.interrupt": ["modelRuns.interrupt|task|desktop:call"],
@@ -292,6 +292,15 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "modelRuns.accept|new-unit|desktop:call": {
+      "method": "modelRuns.accept",
+      "branch": "new-unit",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.accept.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runs.ts"
+    },
     "modelRuns.start|running|desktop:call": {
       "method": "modelRuns.start",
       "branch": "running",
@@ -4517,6 +4526,30 @@
         "messages.clear|project|desktop:call",
         "bibliography.patch|project|desktop:call"
       ]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.accept.run|domain-call:rememberSessionEdit": {
+      "count": 1,
+      "cases": ["modelRuns.accept|new-unit|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.accept.run.undo.manuscriptId|domain-call:manuscriptIdOf": {
+      "count": 1,
+      "cases": ["modelRuns.accept|new-unit|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.accept.run.undo.tree|domain-call:readRemovedUnit": {
+      "count": 1,
+      "cases": ["modelRuns.accept|new-unit|desktop:call"]
+    },
+    "src/db/desktop/modelRuns.ts#acceptTranscriptionCandidate.write|domain-call:secToMs": {
+      "count": 2,
+      "cases": ["modelRuns.accept|new-unit|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#adjustAcceptance|commit:run": {
+      "count": 1,
+      "cases": ["modelRuns.accept|new-unit|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#adjustAcceptance|sql:prepare:115c32bf62cf": {
+      "count": 1,
+      "cases": ["modelRuns.accept|new-unit|desktop:call"]
     }
   },
   "decisions": [
@@ -5044,7 +5077,7 @@
     "metadata.languageUses": "AR metadataLanguageRemovalUses readMetadata",
     "metadata.varietyUses": "AR layerVarietyUses editDigest",
     "modelRuns.abandon": "FP abandonPending",
-    "modelRuns.accept": "FU acceptTranscriptionCandidate",
+    "modelRuns.accept": "FU acceptTranscriptionCandidate rememberSessionEdit manuscriptIdOf readRemovedUnit",
     "modelRuns.finish": "FP finishModelRun",
     "modelRuns.get": "FR getModelRun",
     "modelRuns.interrupt": "FP interruptUnfinishedRuns",

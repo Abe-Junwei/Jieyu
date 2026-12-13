@@ -1,3 +1,4 @@
+import { edit } from './historyCoverage.edit';
 import { expect } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { runInput, start } from './historyCoverage.runReads';
@@ -44,6 +45,43 @@ export function suggestion(f: Fixture, unitId: string) {
   };
 }
 export const coverageScenarios = {
+  'modelRuns.accept|new-unit|desktop:call': (verify) => {
+    const f = fixture(),
+      runId = start(f);
+    const { candidates } = f.call<{ candidates: { targetFingerprint: string }[] }>(
+      'modelRuns.preview',
+      preview(runId),
+    );
+    f.call('modelRuns.finish', finish(runId));
+    const read = () => {
+      const { acceptedCount, pendingCount } = f.call<ModelRun>('modelRuns.get', { runId });
+      const acceptance = f.call<{ text: string } | null>('modelRuns.readAcceptance', {
+        operationId: 'edit',
+      });
+      return [
+        acceptedCount,
+        pendingCount,
+        acceptance?.text ?? null,
+        f.call<unknown[]>('units.list', { layerId: f.a.unit.layerId }).length,
+      ];
+    };
+    const c = edit(
+      f,
+      {
+        runId,
+        ...preview(runId).candidates[0],
+        targetFingerprint: candidates[0]!.targetFingerprint,
+        text: 'new',
+      },
+      read,
+      [1, 0, 'new', 2],
+      [f.a.scope],
+      'create',
+    );
+    expect(verify(c.effect)).toMatchObject({ runId, text: 'new' });
+    c.check(() => f.call('modelRuns.accept', c.effect.input));
+  },
+
   'modelRuns.start|running|desktop:call': (verify) => {
     const f = fixture();
     const c = retained(
