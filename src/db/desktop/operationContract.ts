@@ -2795,14 +2795,14 @@ function clearTextInput(
 
 export const desktopOperations = {
   'metadata.varietyUses': spec<
-    'keep',
+    'read',
     {
       objectLanguages: LanguageSelection[];
       workingLanguages: LanguageSelection[];
       renames: VarietyRename[];
     },
     { uses: ReturnType<typeof layerVarietyUses>; basis: string }
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['objectLanguages', 'workingLanguages', 'renames']);
     return {
       objectLanguages: configuredMembers(input.objectLanguages, true),
@@ -2811,7 +2811,7 @@ export const desktopOperations = {
     };
   }),
   'metadata.languageUses': spec<
-    'keep',
+    'read',
     {
       id: string;
       kind: 'project' | 'manuscript';
@@ -2819,7 +2819,7 @@ export const desktopOperations = {
       workingLanguages: LanguageSelection[];
     },
     MetadataLanguageUse[]
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['id', 'kind', 'objectLanguages', 'workingLanguages']);
     if (input.kind !== 'project' && input.kind !== 'manuscript')
       throw new Error('invalid metadata kind');
@@ -2917,14 +2917,14 @@ export const desktopOperations = {
     inputChecks.checkAssetLinkPatch,
   ),
   'assets.unlink': spec<'keep', AssetLinkEdit, AssetSnapshot>('keep', inputChecks.checkAssetUnlink),
-  'project.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
+  'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
   'project.metadata.update': spec<'keep', MetadataUpdate, MetadataSnapshot>('keep', (input) =>
     checkMetadataUpdate(input, true),
   ),
-  'manuscripts.metadata.get': spec<'keep', { id: string }, MetadataSnapshot>('keep', (input) => {
+  'manuscripts.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
@@ -2933,18 +2933,18 @@ export const desktopOperations = {
     checkMetadataUpdate,
   ),
 
-  'history.state': spec<'keep', { scopeId: HistoryScope }, ReturnType<typeof historyState>>(
-    'keep',
+  'history.state': spec<'read', { scopeId: HistoryScope }, ReturnType<typeof historyState>>(
+    'read',
     (input) => {
       knownKeys(input, ['scopeId']);
       return { scopeId: historyScope(input.scopeId) };
     },
   ),
   'history.readSummary': spec<
-    'keep',
+    'read',
     { scopeId: HistoryScope },
     ReturnType<typeof readHistorySummary>
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['scopeId']);
     return { scopeId: historyScope(input.scopeId) };
   }),
@@ -2975,15 +2975,15 @@ export const desktopOperations = {
     ReturnType<typeof replaySessionHistory>
   >('keep', historyRequest),
 
-  'project.overview': spec<'keep', Record<string, never>, ProjectOverview>('keep', (input) => {
+  'project.overview': spec<'read', Record<string, never>, ProjectOverview>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'project.get': spec<'keep', Record<string, never>, ProjectIdentity | null>('keep', (input) => {
+  'project.get': spec<'read', Record<string, never>, ProjectIdentity | null>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'project.location': spec<'keep', Record<string, never>, string>('keep', (input) => {
+  'project.location': spec<'read', Record<string, never>, string>('read', (input) => {
     knownKeys(input, []);
     return {};
   }),
@@ -3087,7 +3087,7 @@ export const desktopOperations = {
       },
     };
   }),
-  'units.record.get': spec<'keep', UnitRecordTarget, UnitRecord>('keep', (input) => {
+  'units.record.get': spec<'read', UnitRecordTarget, UnitRecord>('read', (input) => {
     knownKeys(input, ['unitId', 'textLayerId', 'includeForms']);
     return {
       ...unitRecordTarget(input),
@@ -3204,8 +3204,8 @@ export const desktopOperations = {
     if (input.operationId === undefined) return checked;
     return { ...checked, operationId: requiredString(input.operationId, 'operationId') };
   }),
-  'units.language.get': spec<'keep', { unitId: string; textLayerId: string }, TextLanguageState>(
-    'keep',
+  'units.language.get': spec<'read', { unitId: string; textLayerId: string }, TextLanguageState>(
+    'read',
     (input) => {
       knownKeys(input, ['unitId', 'textLayerId']);
       return {
@@ -3266,10 +3266,10 @@ export const desktopOperations = {
     },
   ),
   'units.readTextDraft': spec<
-    'keep',
+    'read',
     { unitId: string; textLayerId?: string },
     UnitTextDraft | null
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['unitId', 'textLayerId']);
     return {
       unitId: requiredString(input.unitId, 'unitId'),
@@ -3305,7 +3305,7 @@ export const desktopOperations = {
     };
   }),
   'units.inspectTextSave': spec<
-    'keep',
+    'read',
     {
       operationId: string;
       unitId: string;
@@ -3315,7 +3315,7 @@ export const desktopOperations = {
       draftBasis?: TextDraftBasis;
     },
     'committed' | 'not-submitted' | 'conflict'
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['operationId', 'unitId', 'textLayerId', 'text', 'draftBasis', 'replacement']);
     if (typeof input.text !== 'string') throw new Error('desktop call text must be a string');
     return {
@@ -4083,7 +4083,7 @@ export const desktopOperations = {
   'units.get': spec<'read', { id: string }, Unit | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
-  'units.list': spec<'keep', { layerId: string }, Unit[]>('keep', (input) => ({
+  'units.list': spec<'read', { layerId: string }, Unit[]>('read', (input) => ({
     layerId: requiredString(input.layerId, 'layerId'),
   })),
   'units.undoText': spec<'keep', Record<string, never>, Unit | Unit[]>(
@@ -4109,15 +4109,15 @@ export const desktopOperations = {
     unitStackDrop,
   ),
   'units.inspectEdit': spec<
-    'keep',
+    'read',
     { operationId: string; kind: EditReceiptKind; payload: Record<string, unknown> },
     EditInspection
-  >('keep', editInspect),
+  >('read', editInspect),
   'units.previewViewEdit': spec<
-    'keep',
+    'read',
     { method: string; input: Record<string, unknown>; scope: UnitViewScope },
     UnitViewGuard
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['method', 'input', 'scope']);
     return {
       method: requiredString(input.method, 'method'),
@@ -4362,7 +4362,7 @@ export const desktopOperations = {
     };
   }),
   'units.readTimeDraft': spec<
-    'keep',
+    'read',
     { unitId: string },
     {
       unitId: string;
@@ -4374,7 +4374,7 @@ export const desktopOperations = {
       currentMs: number | null;
       conflict: boolean;
     }[]
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['unitId']);
     return { unitId: requiredString(input.unitId, 'unitId') };
   }),

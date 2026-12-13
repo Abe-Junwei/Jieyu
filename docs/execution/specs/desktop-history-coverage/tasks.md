@@ -106,3 +106,11 @@ source_of_truth: desktop-history-coverage-spec
 - 独立审批。assets.purge 仍为待迁 keep，未批准不可逆或 preserve 例外。历史门禁核 257 个方法、4 个已登记场景、253 项待迁、3477 个候选点，0 违规。
 - historyCoverage、operationContract、sessionHistory、historyJump、projectAssetPurge、projectAssetOperations、projectCenterHost 和 check-desktop-history-coverage 共 8 文件 142 项通过。定向 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep "1d2 native permanent purge|recycle bin unresolved asset lock|manual purge through the recycle bin"` 通过 5/5，含中英文资料清除、未决锁定及稿件清除重启。混排和错删由 SQLite 用例验证。未跑远端 CI。
 - typecheck、定向 ESLint、check:changed、架构、文档治理、工作流检查及 smoke 8/8 通过。
+
+## A 项目、稿件与正文（2026-12-13，进行中）
+
+- [x] 查询。按需求矩阵 A 的四行 R 逐项登记。沿用 units.get 的已有场景并补缺失值，新迁 17 个 keep → read。经 desktop:call 逐键调用，同连接启用 query_only，检查 total_changes、业务返回值和项目及甲乙丙的历史。初次执行 17 项都在 keep 与 read 不符处失败，切换契约后 historyCoverage 46/46 通过。查询本身不提交操作，无写入回滚、操作重试或例外审批。回执查询另验未提交、已提交与载荷冲突。
+- 语言引用与方言改名核对有无引用、替换名及基准变化。项目及稿件核对位置、身份、概览、角色语言、自定义值和切稿回读。历史状态及摘要核对项目与甲乙共享帧和修订，重开后读取空栈不创建历史。语段核对列表、正文、受话人、语言、草稿重开、回执和隐藏目标拒绝。
+- 历史门禁对照 origin/main 核 257 个方法、21 个登记场景、236 项待迁、3477 个候选点，0 违规。A 仍有 20 项待迁，下一批先处理独立写入。未切换写入策略或批准例外。
+- 定向 Vitest 覆盖 historyCoverage、operationContract、sessionHistory、historyJump、projectMetadata、projectOverview、unitViewScope、textSave、unitEdges、textLanguages、unitTextUndo、editReceipts 及 check-desktop-history-coverage，13 文件 220 项通过。
+- 本页定向 desktop-project 命令通过 2/2。typecheck、定向 ESLint、格式、check:changed、架构、文档治理、工作流检查及 smoke 8/8 通过。未跑远端 CI。

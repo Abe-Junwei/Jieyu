@@ -1,15 +1,14 @@
+import { fixture, linkSharedAsset, tempFolder } from './historyCoverage.fixture';
+import { coverageScenarios as queries } from './historyCoverage.queries';
 import { randomUUID } from 'node:crypto';
 import { ProjectCenterHost } from '../../desktop/projectCenterHost';
 import { RecentProjectsStore } from '../../desktop/skeleton/recentProjects';
 import { assetBytesHash } from './projectAssetFiles';
 import { prepareAssetCandidate } from './projectAssetCandidates';
 import type { MediaTrash } from './mediaCleanup';
-import { existsSync, readFileSync, unlinkSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, afterEach, expect, it, vi } from 'vitest';
-import { callDesktopFixture } from '../../test/desktopLayerFixture';
-import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
+import { afterAll, expect, it, vi } from 'vitest';
 import {
   callDesktopSession,
   callDesktopSessionWithVerifiedFiles,
@@ -20,8 +19,6 @@ import {
   sweepCurrentAttachments,
   desktopSessionEpoch,
   openDesktopSession,
-  requireDesktopSession,
-  resetDesktopSessions,
 } from './projectSession';
 import * as history from './sessionHistory';
 import * as processing from './unitProcessing';
@@ -42,124 +39,6 @@ import manifest from '../../../scripts/desktop-history-coverage.json';
 import { desktopOperations, isDesktopOperation } from './operationContract';
 import type { Unit } from './units';
 import type { readHistorySummary } from './historyJump';
-import type { ProjectIdentity } from './projectIdentity';
-import type { MetadataSnapshot } from './metadataSnapshot';
-
-const roots: string[] = [];
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-  resetDesktopSessions();
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
-
-function fixture() {
-  const folder = mkdtempSync(join(tmpdir(), 'jieyu-history-coverage-'));
-  roots.push(folder);
-  writeFileSync(join(folder, 'audio.wav'), '');
-  let { sessionId } = openDesktopSession(folder, [folder]);
-  const call = <T = unknown>(method: string, input: unknown = {}) =>
-    callDesktopFixture(sessionId, method, input) as T;
-  const media = call<{ id: string }>('media.create', {
-    relpath: 'audio.wav',
-    sha256: 'aa',
-    duration: 2,
-  });
-  const project = call<ProjectIdentity>('project.get');
-  const make = (title: string) => {
-    const manuscript = call<{ id: string }>('manuscripts.create', {
-      title: { und: title },
-      mediaId: media.id,
-    });
-    const layer = call<{ id: string }>('layers.create', {
-      manuscriptId: manuscript.id,
-      key: 'tx',
-      name: { und: 'Text' },
-      tierType: 'time-aligned',
-      contentType: 'transcription',
-    });
-    const unit = call<Unit>('units.create', {
-      layerId: layer.id,
-      startMs: 0,
-      endMs: 1000,
-      text: title,
-    });
-    return { unit, scope: history.manuscriptScope(manuscript.id) };
-  };
-  const a = make('A'),
-    b = make('B'),
-    c = make('C');
-  declareFixtureRoles(requireDesktopSession(sessionId).db);
-  const metadata = call<MetadataSnapshot>('project.metadata.get', { id: project.id });
-  call('project.metadata.update', {
-    id: project.id,
-    expectedRevision: metadata.revision,
-    operationId: 'seed-project',
-    patch: {
-      title: { und: 'Existing project edit' },
-      objectLanguages: metadata.objectLanguages,
-      workingLanguages: metadata.workingLanguages,
-      newLanguages: [],
-    },
-  });
-  const projectScope: history.HistoryScope = `project/${project.id}`;
-  const state = (scopeId: history.HistoryScope) =>
-    call<ReturnType<typeof history.historyState>>('history.state', { scopeId });
-  const request = (
-    scopeId: history.HistoryScope,
-    direction: 'undo' | 'redo',
-    operationId: string,
-  ) => {
-    const current = state(scopeId),
-      frame = current[direction].at(-1)!;
-    return {
-      scopeId,
-      frameId: frame.frameId,
-      operationId,
-      revisions: Object.fromEntries(frame.scopeIds.map((scope) => [scope, state(scope).revision])),
-    };
-  };
-  // Preserve a real redo branch in B, so accidental session-wide changes cannot hide in empty stacks.
-  call('units.setSkipProcessing', { unitId: b.unit.id, skip: true, operationId: 'seed-b' });
-  call('history.undo', request(b.scope, 'undo', 'seed-b-undo'));
-  const snapshot = () =>
-    captureCoverage(
-      requireDesktopSession(sessionId).db,
-      call<Unit>('units.get', { id: a.unit.id }).skipProcessing,
-      {
-        [projectScope]: state(projectScope),
-        [a.scope]: state(a.scope),
-        [b.scope]: state(b.scope),
-        [c.scope]: state(c.scope),
-      },
-    );
-  const input = { unitId: a.unit.id, skip: true, operationId: 'coverage-skip' };
-  const expected = { value: true, scopes: [a.scope], kind: 'skip', operationId: input.operationId };
-  return {
-    call,
-    folder,
-    projectScope,
-    a,
-    b,
-    c,
-    state,
-    request,
-    snapshot,
-    input,
-    expected,
-    get sessionId() {
-      return sessionId;
-    },
-    get db() {
-      return requireDesktopSession(sessionId).db;
-    },
-    reopen() {
-      closeDesktopSession(sessionId);
-      sessionId = openDesktopSession(folder, [folder]).sessionId;
-    },
-  };
-}
-
 function verifySkipCoverage(verify: VerifyCoverageEffect) {
   const f = fixture(),
     before = f.snapshot();
@@ -238,6 +117,7 @@ function verifyReadCoverage(verify: VerifyCoverageEffect) {
       skipProcessing: false,
     });
     expect(f.snapshot()).toEqual(before);
+    expect(callDesktopSession(f.sessionId, 'units.get', { id: 'absent' })).toBeNull();
     const read = units.getUnit;
     vi.spyOn(units, 'getUnit').mockImplementationOnce((db, id) => {
       db.prepare('UPDATE units SET skip_processing=1 WHERE id=?').run(id);
@@ -372,32 +252,8 @@ function verifyTextCoverage(verify: VerifyCoverageEffect, omitRedoRanges = false
 
 function verifySharedCoverage(verify: VerifyCoverageEffect, omitParticipant = false) {
   const f = fixture();
-  f.call('lexicon.saveEntry', {
-    id: 'coverage-entry',
-    entry: { headword: 'coverage', senses: [] },
-  });
-  f.call('attachments.publish', {
-    lexemeId: 'coverage-entry',
-    displayName: 'Coverage attachment',
-    kind: 'document',
-    mimeType: 'text/plain',
-    bytes: Buffer.from('coverage bytes'),
-    operationId: 'coverage-attachment',
-  });
-  const { id: assetId } = f.db
-    .prepare('SELECT id FROM project_assets WHERE display_name=?')
-    .get('Coverage attachment') as { id: string };
-  const get = () => f.call<AssetSnapshot>('assets.get', { assetId });
-  for (const scope of [f.a.scope, f.b.scope])
-    f.call('assets.link', {
-      assetId,
-      assetExpectedRevision: get().asset.metadata_revision,
-      target: { kind: 'manuscript', id: scope.slice(11) },
-      operationId: `link-${scope}`,
-    });
-  const projectScope = Object.keys(f.snapshot().histories).find((scope) =>
-    scope.startsWith('project/'),
-  ) as history.HistoryScope;
+  const { assetId, get } = linkSharedAsset(f);
+  const { projectScope } = f;
   const scopes = [projectScope, f.a.scope, f.b.scope];
   const business = () => ({
     name: get().asset.display_name,
@@ -509,6 +365,7 @@ it('detects a shared rename that omits one manuscript', () => {
 });
 
 const coverageScenarios = {
+  ...queries,
   'units.get|existing|desktop:call': verifyReadCoverage,
   'units.setSkipProcessing|independent|desktop:call': verifySkipCoverage,
   'units.updateText|grouped|desktop:call': verifyTextCoverage,
@@ -522,7 +379,6 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
     expect(isDesktopOperation(entry.method)).toBe(true);
     if (!isDesktopOperation(entry.method)) throw new Error('unregistered desktop method');
     const method = entry.method;
-    expect(desktopOperations[entry.method].undo).toBe(entry.expectedPolicy);
     expect(entry.entry).toBe('desktop:call');
     assertSupportedPolicy(entry);
     let checked = false;
@@ -535,6 +391,7 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
       return result;
     });
     expect(checked, 'registered scenario must execute its primary history effect').toBe(true);
+    expect(desktopOperations[entry.method].undo).toBe(entry.expectedPolicy);
     expect(attempts).toBe(1);
     expect(completed.has(key)).toBe(false);
     completed.add(key);
@@ -624,8 +481,7 @@ async function importAsset(f: ReturnType<typeof fixture>, name: string, bytes: s
 }
 
 async function centerPurge(f: ReturnType<typeof fixture>, assetId: string, trash: MediaTrash) {
-  const profile = mkdtempSync(join(tmpdir(), 'jieyu-center-'));
-  roots.push(profile);
+  const profile = tempFolder('jieyu-center-');
   await new RecentProjectsStore(profile).remember({
     projectId: f.projectScope.slice(8),
     absolutePath: f.folder,
