@@ -577,10 +577,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const original = ipcMain._invokeHandlers.get('desktop:call');
         if (!original) throw new Error('desktop call handler missing');
         ipcMain._invokeHandlers.set('desktop:call', async (...args) => {
-          if (args[2] === 'units.undo' || args[2] === 'units.redo')
-            throw new Error('step is stale');
-          if (args[2] === 'units.dropUndo' || args[2] === 'units.dropRedo')
-            return { dropped: true };
+          if (args[2] === 'units.undo' || args[2] === 'units.redo') {
+            const input = args[3] as { manuscriptId: string };
+            return {
+              stale: {
+                scopeId: 'manuscript/' + input.manuscriptId,
+                direction: args[2] === 'units.undo' ? 'undo' : 'redo',
+                frameId: 'synthetic-stale-step',
+                epoch: 1,
+                revisions: {},
+              },
+            };
+          }
+          if (args[2] === 'history.drop') return { dropped: true };
           return original(...args);
         });
       });
