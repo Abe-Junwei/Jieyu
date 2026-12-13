@@ -1,3 +1,4 @@
+import { recordingState } from './recordingHistory';
 import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
 import { prepareUnitTextEdit } from './unitTextIdentity';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
@@ -265,7 +266,6 @@ import {
 import {
   consumeRedoSweep,
   dropSessionEdit,
-  noteLiveUnitAudios,
   dropSourceAlignmentFrames,
   rememberSessionEdit,
   redoSessionEdit,
@@ -390,6 +390,8 @@ const EDIT_METHODS = {
   'layers.clearLaneLocks': 'layers.clearLaneLocks',
   'layers.delete': 'layers.delete',
   'layers.restore': 'layers.restore',
+  'recordings.attach': 'recordings.attach',
+  'recordings.detach': 'recordings.detach',
   'recordings.createPair': 'recordings.createPair',
   unitRecord: 'units.record.update',
   textLanguage: 'units.language.mark',
@@ -451,6 +453,42 @@ function layerEditReceipt<T>(
       manuscriptId: () => manuscriptId,
     },
     () => recordLayerChange(ctx, manuscriptId, operation, migration),
+  );
+}
+
+function editRecording<T>(
+  ctx: ContractCtx,
+  kind: 'recordings.attach' | 'recordings.detach',
+  input: { unitId: string; layerId: string; operationId?: string },
+  write: () => T,
+) {
+  const { unitId, layerId, operationId } = input;
+  const manuscriptId = layerManuscript(ctx.db, layerId);
+  return withHistoryTransaction(
+    ctx.db,
+    () =>
+      withEditReceipt(
+        ctx.db,
+        {
+          kind,
+          operationId,
+          payload: { ...input },
+          manuscriptId: () => manuscriptId,
+        },
+        () => {
+          const before = recordingState(ctx.db, input);
+          const value = write();
+          const after = recordingState(ctx.db, input);
+          if (!after) throw new Error('missing recording carrier');
+          if (JSON.stringify(before) !== JSON.stringify(after))
+            rememberSessionEdit(ctx.sessionId, {
+              kind: 'recording',
+              undo: { manuscriptId, unitId, layerId, before, after },
+            });
+          return value;
+        },
+      ),
+    operationId !== undefined ? { operationId } : {},
   );
 }
 
@@ -2179,19 +2217,9 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['recordings.attach']['check']>,
     ) => {
-      const stored = withHistoryTransaction(
-        ctx.db,
-        () => {
-          const stored = attachRecording(ctx.db, ctx.folder, input);
-          noteLiveUnitAudios(ctx.db, input.unitId);
-          return stored;
-        },
-        { operationId: input.operationId },
+      return editRecording(ctx, 'recordings.attach', input, () =>
+        attachRecording(ctx.db, ctx.folder, input),
       );
-      if (ctx.trash !== undefined && stored.replacedFileId !== null) {
-        await finishAttachmentCleanup(ctx.db, ctx.folder, stored.replacedFileId, ctx.trash);
-      }
-      return { fileId: stored.fileId, audioId: stored.audioId };
     },
   },
   'recordings.detach': {
@@ -2199,11 +2227,9 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['recordings.detach']['check']>,
     ) => {
-      const removed = withHistoryTransaction(ctx.db, () => {
-        const removed = detachRecording(ctx.db, input);
-        noteLiveUnitAudios(ctx.db, input.unitId);
-        return removed;
-      });
+      const removed = editRecording(ctx, 'recordings.detach', input, () =>
+        detachRecording(ctx.db, input),
+      );
       if (ctx.trash !== undefined) {
         await finishAttachmentCleanup(ctx.db, ctx.folder, removed.fileId, ctx.trash);
       }

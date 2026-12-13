@@ -512,6 +512,7 @@ export const enUSDictionary = {
   'app.history.dropWarning':
     'Discarding removes this step permanently and keeps the current content.',
   'app.history.dropped': 'Step discarded. The current content is unchanged.',
+  'app.history.kind.recording': 'Edit recording',
   'app.history.kind.speaker': 'Edit speaker directory',
   'app.history.kind.projectAsset': 'Edit project material',
   'app.history.kind.manuscriptCreate': 'Create manuscript',

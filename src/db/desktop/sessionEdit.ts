@@ -1,3 +1,4 @@
+import { replayRecording, type RecordingUndo } from './recordingHistory';
 import { replaySpeaker, type SpeakerUndo } from './speakerHistory';
 import {
   replayTextLanguage,
@@ -115,6 +116,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 export type SessionEditResult = Unit | Unit[] | Point | Point[] | MetadataSnapshot[];
 
 export type SessionEdit =
+  | { kind: 'recording'; undo: RecordingUndo }
   | { kind: 'speaker'; undo: SpeakerUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
@@ -196,96 +198,6 @@ bindAssetHistoryHolds((file, excludingAssetId) => {
   return false;
 });
 
-/** Attach and detach keep this stack. Fold the live clips into snapshots that redo would restore. */
-export function noteLiveUnitAudios(db: SqliteDatabase, unitId: string): void {
-  if (activeSessionId === undefined || readStoredUnit(db, unitId) === null) return;
-  const session = editHistory().books.get(activeSessionId);
-  if (session === undefined) return;
-  const live = readRemovedUnit(db, unitId);
-  const changed = new Set<string>();
-  for (const book of session.values()) {
-    for (const frame of [...book.undo, ...book.redo]) {
-      for (const tree of snapshotTrees(frame.edit)) {
-        if (patchLiveAudios(tree, live)) changed.add(frame.frameId);
-      }
-    }
-  }
-  for (const book of session.values()) {
-    if ([...book.undo, ...book.redo].some((frame) => changed.has(frame.frameId)))
-      book.revision += 1;
-  }
-}
-
-function snapshotTrees(edit: SessionEdit): RemovedUnit[] {
-  switch (edit.kind) {
-    case 'projectAsset':
-      return [];
-    case 'manuscriptCreate':
-      return [];
-    case 'speaker':
-    case 'metadata':
-    case 'language':
-    case 'unitRecord':
-    case 'layer':
-      return [];
-    case 'saveAndNext':
-      return edit.undo.created.trees;
-    case 'createUntimed':
-      return edit.undo.trees;
-    case 'create':
-      return [edit.undo.tree];
-    case 'clearText':
-    case 'text':
-    case 'split':
-    case 'merge':
-    case 'notes':
-    case 'certainty':
-    case 'skip':
-    case 'assign':
-    case 'edge':
-    case 'boundary':
-    case 'span':
-    case 'delete':
-    case 'deleteMany':
-    case 'autoSegment':
-    case 'retime':
-    case 'pointCreate':
-    case 'pointDelete':
-    case 'pointLabel':
-    case 'pointMove':
-    case 'reorder':
-    case 'clearAlignment':
-    case 'assignTime':
-    case 'attachMedia':
-    case 'detachMedia':
-    case 'sourceAlignment':
-    case 'sourceAlignmentComplete':
-    case 'sourceRangeReviewClear':
-      return [];
-    default: {
-      const unreachable: never = edit;
-      return unreachable;
-    }
-  }
-}
-
-function patchLiveAudios(tree: RemovedUnit, live: RemovedUnit): boolean {
-  if (tree.unit.id !== live.unit.id) return false;
-  const before = JSON.stringify([tree.texts, tree.audios]);
-  const needed = new Set(live.audios.map((row) => row.unit_text_id));
-  const have = new Set(tree.texts.map((row) => row.id));
-  for (const row of live.texts) {
-    if (needed.has(row.id) && !have.has(row.id)) tree.texts.push({ ...row });
-  }
-  const still = new Set(live.texts.map((row) => row.id));
-  tree.texts = tree.texts.filter((row) => {
-    const carried = tree.audios.some((audio) => audio.unit_text_id === row.id);
-    return !carried || still.has(row.id);
-  });
-  tree.audios = live.audios.map((row) => ({ ...row }));
-  return before !== JSON.stringify([tree.texts, tree.audios]);
-}
-
 export function consumeRedoSweep(): boolean {
   const state = editHistory();
   const due = state.redoSweepDue;
@@ -310,6 +222,10 @@ function fileIdsOf(edit: SessionEdit): string[] {
       );
     case 'manuscriptCreate':
       return [];
+    case 'recording':
+      return [edit.undo.before, edit.undo.after].flatMap(
+        (state) => state?.clips.map((clip) => clip.file_id) ?? [],
+      );
     case 'speaker':
     case 'metadata':
     case 'language':
@@ -363,6 +279,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
 
 function manuscriptOf(edit: SessionEdit): string {
   switch (edit.kind) {
+    case 'recording':
+      return edit.undo.manuscriptId;
     case 'speaker':
     case 'projectAsset':
       return edit.undo.id;
@@ -568,6 +486,8 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
       return;
     case 'manuscriptCreate':
       return;
+    case 'recording':
+      return;
     case 'speaker':
     case 'metadata':
     case 'language':
@@ -643,6 +563,9 @@ function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
 export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditResult {
   assertAlignmentHistory(db, edit);
   switch (edit.kind) {
+    case 'recording':
+      replayRecording(db, edit.undo, false);
+      return [];
     case 'speaker':
       replaySpeaker(db, edit.undo, false);
       return [];
@@ -741,6 +664,9 @@ export function applyRedo(
 ): { value: SessionEditResult; edit: SessionEdit } {
   assertAlignmentHistory(db, edit);
   switch (edit.kind) {
+    case 'recording':
+      replayRecording(db, edit.undo, true);
+      return { value: [], edit };
     case 'speaker':
       replaySpeaker(db, edit.undo, true);
       return { value: [], edit };

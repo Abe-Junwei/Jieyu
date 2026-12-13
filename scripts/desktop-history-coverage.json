@@ -204,13 +204,13 @@
     "project.metadata.get": ["project.metadata.get|fields|desktop:call"],
     "project.metadata.update": ["project.metadata.update|dialect|desktop:call"],
     "project.overview": ["project.overview|manuscripts|desktop:call"],
-    "recordings.attach": "pending",
-    "recordings.createPair": "pending",
-    "recordings.detach": "pending",
-    "recordings.list": "pending",
-    "recordings.listTargets": "pending",
-    "recordings.planTranscription": "pending",
-    "recordings.read": "pending",
+    "recordings.attach": ["recordings.attach|append|desktop:call"],
+    "recordings.createPair": ["recordings.createPair|voice|desktop:call"],
+    "recordings.detach": ["recordings.detach|first|desktop:call"],
+    "recordings.list": ["recordings.list|attached|desktop:call"],
+    "recordings.listTargets": ["recordings.listTargets|host|desktop:call"],
+    "recordings.planTranscription": ["recordings.planTranscription|host|desktop:call"],
+    "recordings.read": ["recordings.read|bytes|desktop:call"],
     "recordings.transcribe": "pending",
     "references.listLinks": "pending",
     "sources.create": "pending",
@@ -276,6 +276,71 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "recordings.attach|append|desktop:call": {
+      "method": "recordings.attach",
+      "branch": "append",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.recordings.attach.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.recordings.ts",
+      "decisionId": "D-recordings.attach"
+    },
+    "recordings.detach|first|desktop:call": {
+      "method": "recordings.detach",
+      "branch": "first",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.recordings.detach.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.recordings.ts",
+      "decisionId": "D-recordings.detach"
+    },
+    "recordings.createPair|voice|desktop:call": {
+      "method": "recordings.createPair",
+      "branch": "voice",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.recordings.createPair.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.recordings.ts"
+    },
+    "recordings.list|attached|desktop:call": {
+      "method": "recordings.list",
+      "branch": "attached",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.recordings.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.recordings.ts"
+    },
+    "recordings.read|bytes|desktop:call": {
+      "method": "recordings.read",
+      "branch": "bytes",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.recordings.read.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.recordings.ts"
+    },
+    "recordings.listTargets|host|desktop:call": {
+      "method": "recordings.listTargets",
+      "branch": "host",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.recordings.listTargets.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.recordings.ts"
+    },
+    "recordings.planTranscription|host|desktop:call": {
+      "method": "recordings.planTranscription",
+      "branch": "host",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.recordings.planTranscription.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.recordings.ts"
+    },
     "speakers.patch|fields|desktop:call": {
       "method": "speakers.patch",
       "branch": "fields",
@@ -1611,9 +1676,111 @@
     "src/db/desktop/sessionHistory.ts#withHistoryTransaction.result|commit:run": {
       "count": 1,
       "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/recordingHistory.ts#recordingState.clips|domain-call:audiosOfText": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/recordingHistory.ts#replayRecording|commit:run": {
+      "count": 3,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/recordingHistory.ts#replayRecording|sql:prepare:8397558b82e4": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/recordingHistory.ts#replayRecording|sql:prepare:dd02572d12dc": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/recordingHistory.ts#replayRecording|sql:prepare:f85d185eaf31": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/recordingHistory.ts#replayRecording|domain-call:insertTextAudio": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/recordingHistory.ts#replayRecording|domain-call:retainReferencedAttachment": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/recordingHistory.ts#replayRecording|domain-call:queueUnreferencedAttachment": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.recordings.attach|receipt:recordings.attach": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.recordings.detach|receipt:recordings.detach": {
+      "count": 1,
+      "cases": ["recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#editRecording.manuscriptId|domain-call:layerManuscript": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#editRecording|boundary:withHistoryTransaction": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#editRecording|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#editRecording.before|domain-call:recordingState": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#editRecording.after|domain-call:recordingState": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#editRecording|domain-call:rememberSessionEdit": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.recordings.detach.run.removed|domain-call:detachRecording": {
+      "count": 1,
+      "cases": ["recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replayRecording": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replayRecording": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call", "recordings.detach|first|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.recordings.attach.run|domain-call:attachRecording": {
+      "count": 1,
+      "cases": ["recordings.attach|append|desktop:call"]
     }
   },
   "decisions": [
+    {
+      "id": "D-recordings.detach",
+      "kind": "policy",
+      "key": "recordings.detach|first|desktop:call",
+      "before": null,
+      "after": "undoable",
+      "approval": "用户批准挂接、替换、解除各记一步并更新旧断言",
+      "reason": "保持录音顺序和身份，历史释放且无其他引用后才清理",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.recordings.ts#recordings.detach|first|desktop:call"
+    },
+    {
+      "id": "D-recordings.attach",
+      "kind": "policy",
+      "key": "recordings.attach|append|desktop:call",
+      "before": null,
+      "after": "undoable",
+      "approval": "用户批准挂接、替换、解除各记一步并更新旧断言",
+      "reason": "保持录音顺序和身份，历史释放且无其他引用后才清理",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.recordings.ts#recordings.attach|append|desktop:call"
+    },
     {
       "id": "C-speakers.createAndAssign",
       "kind": "policy",
@@ -1938,9 +2105,9 @@
     "project.metadata.get": "AR readMetadata",
     "project.metadata.update": "AU updateMetadata",
     "project.overview": "AR readProjectOverview",
-    "recordings.attach": "DU withHistoryTransaction attachRecording noteLiveUnitAudios finishAttachmentCleanup",
+    "recordings.attach": "DU editRecording attachRecording",
     "recordings.createPair": "DU layerEditReceipt createRecordingPair",
-    "recordings.detach": "DU withHistoryTransaction detachRecording noteLiveUnitAudios finishAttachmentCleanup",
+    "recordings.detach": "DU editRecording detachRecording finishAttachmentCleanup",
     "recordings.list": "DR listRecordings",
     "recordings.listTargets": "DR listTranscriptionTargets",
     "recordings.planTranscription": "DR planTranscription",
@@ -2012,8 +2179,8 @@
     "assets.preview": "previewProjectAsset：窗口授权／临时预览／释放／迟到",
     "assets.reconnect": "withEditReceipt：校验摘要、租约和版本后 staged.reconnect，取消候选；文件替换与回执分查",
     "assets.import": "withHistoryTransaction + withEditReceipt：复用已有字节／发布候选／登记关联／失败清理",
-    "recordings.attach": "withHistoryTransaction：attachRecording 与 noteLiveUnitAudios，提交后仅替换时清理旧文件",
-    "recordings.detach": "withHistoryTransaction：detachRecording 与 noteLiveUnitAudios，提交后按持有清理",
+    "recordings.attach": "editRecording 在同一事务写入回执和独立录音步骤，撤销和重做均持有文件",
+    "recordings.detach": "editRecording 在同一事务写入回执和独立录音步骤，撤销和重做均持有文件",
     "recordings.transcribe": "transcribeWavClip 后 withHistoryTransaction 重查目标：commitOralTranscript／recordTranscriptionUnit + commit／迟到冲突",
     "media.finishCleanup": "insertIntent → trash → clearRegistration；持有阻断／失败／未知／重试",
     "attachments.finishCleanup": "finishAttachmentCleanup：检查引用及持有，trash 前后查文件状态，失败／未知／重试"

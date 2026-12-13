@@ -28,6 +28,8 @@ export type EditReceiptKind =
   | 'layers.clearLaneLocks'
   | 'layers.delete'
   | 'layers.restore'
+  | 'recordings.attach'
+  | 'recordings.detach'
   | 'recordings.createPair'
   | 'textLanguage'
   | 'unitRecord'
@@ -120,6 +122,8 @@ function receiptContext(db: SqliteDatabase, kind: string, payload: Record<string
   const projectId = getProjectIdentity(db)?.id;
   if (projectId === undefined) throw new Error('project is missing');
   const { operationId: _ignored, ...request } = payload;
+  if (kind === 'recordings.attach' && request.bytes instanceof Uint8Array)
+    request.bytes = createHash('sha256').update(request.bytes).digest('hex');
   return { projectId, digest: editDigest(kind, { projectId, request }) };
 }
 

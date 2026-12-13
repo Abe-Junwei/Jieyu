@@ -458,6 +458,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await expect(
       reopened.getByRole('button', { name: /^(播放录音翻译|Play recorded translation)$/ }),
     ).toHaveCount(0);
+    expect(oralAttachmentCounts(copy)).toEqual({ clips: 0, files: 1 });
     await again.close();
     again = undefined;
     expect(oralAttachmentCounts(copy)).toEqual({ clips: 0, files: 0 });

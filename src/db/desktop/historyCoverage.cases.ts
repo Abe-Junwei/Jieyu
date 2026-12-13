@@ -77,6 +77,11 @@ export function runCoverageEffect<T>(
           return value;
         });
       }
+      if (policy === 'undoable')
+        return result.then((value) => {
+          expectIndependentEdit(before, effect.capture(), effect.expected, method);
+          return value;
+        });
       if (policy !== 'read') throw new Error('async history coverage needs a coordinated case');
       pending = true;
       return result

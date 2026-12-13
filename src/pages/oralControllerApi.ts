@@ -530,8 +530,8 @@ export function oralControllerApi(ctx: {
           current.sessionId,
           'recordings.detach',
           chosen?.id === undefined || chosen.id === null
-            ? { unitId, layerId }
-            : { unitId, layerId, audioId: chosen.id },
+            ? { unitId, layerId, operationId: crypto.randomUUID() }
+            : { unitId, layerId, audioId: chosen.id, operationId: crypto.randomUUID() },
         );
         const nextId = follow?.id;
         if (nextId) setPicked((prev) => ({ ...prev, [key]: nextId }));

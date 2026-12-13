@@ -1980,6 +1980,8 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'layers.delete',
   'layers.restore',
   'recordings.createPair',
+  'recordings.attach',
+  'recordings.detach',
   'unitRecord',
   'textLanguage',
   'manuscriptDelete',
@@ -3379,10 +3381,10 @@ export const desktopOperations = {
   })),
 
   'recordings.createPair': spec<
-    'keep',
+    'undoable',
     RecordingPairInput & { operationId?: string },
     RecordingPair
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['hostLayerId', 'kind', 'audioName', 'textName', 'operationId']);
     return {
       ...editOperationId(input),
@@ -3392,8 +3394,8 @@ export const desktopOperations = {
       textName: stringMap(input.textName, 'textName'),
     };
   }),
-  'recordings.attach': spec<'keep', RecordingAttach, { fileId: string; audioId: string }>(
-    'keep',
+  'recordings.attach': spec<'undoable', RecordingAttach, { fileId: string; audioId: string }>(
+    'undoable',
     (input) => {
       knownKeys(input, ['unitId', 'layerId', 'mimeType', 'bytes', 'operationId']);
       return {
@@ -3406,22 +3408,23 @@ export const desktopOperations = {
     },
   ),
   'recordings.detach': spec<
-    'keep',
-    { unitId: string; layerId: string; audioId?: string },
+    'undoable',
+    { unitId: string; layerId: string; audioId?: string; operationId?: string },
     { fileId: string }
-  >('keep', (input) => {
-    knownKeys(input, ['unitId', 'layerId', 'audioId']);
+  >('undoable', (input) => {
+    knownKeys(input, ['unitId', 'layerId', 'audioId', 'operationId']);
     return {
+      ...editOperationId(input),
       unitId: requiredString(input.unitId, 'unitId'),
       layerId: requiredString(input.layerId, 'layerId'),
       ...(input.audioId === undefined ? {} : { audioId: requiredString(input.audioId, 'audioId') }),
     };
   }),
   'recordings.read': spec<
-    'keep',
+    'read',
     { unitId: string; layerId: string; audioId?: string },
     { mimeType: string; bytes: Uint8Array }
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['unitId', 'layerId', 'audioId']);
     return {
       unitId: requiredString(input.unitId, 'unitId'),
@@ -3429,22 +3432,22 @@ export const desktopOperations = {
       ...(input.audioId === undefined ? {} : { audioId: requiredString(input.audioId, 'audioId') }),
     };
   }),
-  'recordings.list': spec<'keep', { layerId: string }, RecordingClipRef[]>('keep', (input) => {
+  'recordings.list': spec<'read', { layerId: string }, RecordingClipRef[]>('read', (input) => {
     knownKeys(input, ['layerId']);
     return { layerId: requiredString(input.layerId, 'layerId') };
   }),
-  'recordings.listTargets': spec<'keep', { layerId: string }, TranscriptionTargetList>(
-    'keep',
+  'recordings.listTargets': spec<'read', { layerId: string }, TranscriptionTargetList>(
+    'read',
     (input) => {
       knownKeys(input, ['layerId']);
       return { layerId: requiredString(input.layerId, 'layerId') };
     },
   ),
   'recordings.planTranscription': spec<
-    'keep',
+    'read',
     { unitId: string; layerId: string; targetLayerId: string },
     TranscriptionPlan
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['unitId', 'layerId', 'targetLayerId']);
     return {
       unitId: requiredString(input.unitId, 'unitId'),
