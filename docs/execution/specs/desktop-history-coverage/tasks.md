@@ -16,7 +16,7 @@ source_of_truth: desktop-history-coverage-spec
 2026-12-13 用户授权另开分支实施。工作树为 codex/history-coverage，基于合并 #775 后的 main 6578b2f22；接入 d20a43a8e 的分批方案，原工作区未提交内容保留。
 
 - [x] 盘点所有写者、调用路径和分支，建立独立于生产契约的测试登记与 CI 检查。补测未登记旁路、漏用例、误标 read 和未批准放宽。
-- [ ] 先跑通单稿跳过状态、正文合组、共享资料改名、资料清除。接入同连接写入计数、真实回读和回放，故意漏帧、错范围、漏共享参与者、误报无变化、错删步骤、重做漏字段，逐项证明能拦截。
+- [x] 先跑通单稿跳过状态、正文合组、共享资料改名、资料清除。接入同连接写入计数、真实回读和回放，故意漏帧、错范围、漏共享参与者、误报无变化、错删步骤、重做漏字段，逐项证明能拦截。
 - [ ] 分域拆除 keep，补缺失的撤销能力。逐项复核 clear、不可逆及 preserve，冻结独立名单、理由、范围、批准记录和回放用例。核对复合回滚、重试、旧回执、修订和异步竞态。
 - [ ] 用 fast-check 组合编辑、撤销、重做、跳回、清理与跨稿操作，保留失败种子。核对持久结果、摘要和各栈。确认无待迁项，运行 typecheck、定向 Vitest、文档及工作流检查，核对 CI 全量执行证据。
 
@@ -31,7 +31,7 @@ source_of_truth: desktop-history-coverage-spec
 | [x] | 02 单稿试点 | historyCoverage.cases.ts、historyCoverage.test.ts 接入 units.setSkipProcessing。false→true 后查 units.get 和甲稿摘要，乙稿与项目不动。故意跳过记步、错记乙稿、误报无变化，核三次独立失败。同号重试不补帧、不重复写 |
 | [x] | 03 正文试点 | units.updateText 连续两次同组、主动切组、自动保存、合成输入、陈旧草稿。核同帧 ID、两个操作 ID、首尾文本和语言范围。重做故意漏恢复一个字段应失败 |
 | [x] | 04 共享试点 | assets.patch 改甲乙共同使用资料的名称，按 projectAssetHistory.ts 验项目及两稿共享同一身份。故意漏乙、制造乙后改、插入丙编辑。核阻断、分叉和重开后的名称及引用 |
-| [ ] | 05 清除试点 | assets.purge 按设计 §5 三路进入，验证依赖步骤与无关 undo/redo 混排。故意多删一步须失败。把定向移除机制测试与正式不可逆批准分列。四个试点先记录反例失败再恢复跑绿，禁止保留生产故障开关 |
+| [x] | 05 清除试点 | assets.purge 按设计 §5 三路进入，验证依赖步骤与无关 undo/redo 混排。故意多删一步须失败。把定向移除机制测试与正式不可逆批准分列。四个试点先记录反例失败再恢复跑绿，禁止保留生产故障开关 |
 | [ ] | A 项目、稿件与正文 | projectMetadata.ts、unitTextIdentity.ts、textSave.ts、historyCommands.ts 及对应处理器。先迁查询，再迁独立写入和共享编辑，覆盖历史控制与草稿。准备空正文与输入提交不得形成两个用户步骤 |
 | [ ] | B 资料与附件 | projectAssetHistory.ts、projectAssetPurge.ts、projectCenterAccess.ts、projectSession.ts。按查询与授权、导入与关联、保留与清理分开。验证共享文件不误删，独立连接不碰活动栈 |
 | [ ] | C 层与语段 | layerHistory.ts、sessionEdit.ts、desktopCall.ts。按层、点、时间操作、拆合、人物分别迁移。回放检查身份与所有联动引用，旧 reorder 只读回执。复用 sessionHistory.fuzz.test.ts |
@@ -98,3 +98,11 @@ source_of_truth: desktop-history-coverage-spec
 - 定向 Electron 使用隔离项目、渲染进程虚拟时钟和派发的 composition 事件，主进程 IPC 与 SQLite 实写。两次空闲保存同组同帧，保留两个不同操作 ID；停顿后换组换帧。组词 5.2 秒期间正文、修订和双栈不变，结束只增一个正文帧，原生撤销重做恢复原文、最终文本及同一帧。未用系统输入法人工操作。
 - 首轮桌面断言通过但出现两次未处理的 text draft conflicts。补 pageerror 检查后复现失败。模拟写后丢回复时，视图串行发送，后续草稿携带了前次提交前的旧基准。useDesktopDraftGuard 现在等同段在途保存结束，仅暂存仍待保存的最新输入。等待时新输入留在编辑器中，尚未单独落盘；恢复后重查正文、无残留草稿和三步逐次撤销。保留原陈旧基准拒绝、语言范围身份回放、故意漏恢复字段和关库重开检查。
 - 最终验证：本页定向 desktop-project 命令 2/2 通过，无未处理冲突。useDesktopDraftGuard、useDesktopTextInputGroups、desktopTranscriptionViewHost、desktopTranscriptionTextKey、historyCoverage、operationContract、sessionHistory、historyJump、unitTextUndo 和 textLanguages 共 10 文件 123 项通过。typecheck、源码 ESLint、格式、check:changed、历史门禁、架构、文档治理、工作流检查及 smoke 8/8 通过。未跑远端 CI。
+
+## 05 清除试点（2026-12-13）
+
+- 定向移除机制。historyCoverage 新增 16 项，使用临时 SQLite 项目和模拟废纸篓回调。桌面 assets.purge 和项目中心 purge-item 可立即清除。自动清理在删除满 30 天确认提醒后，第 36 天跳过，第 37 天执行。三路均核独占文件、共享字节、已知失败和结果未知。失败或未知保留原栈，重开核对能否重试。手动同号重试不重复写，项目中心清除已关闭项目时活动项目不变。
+- 项目栈混排目标资料和另一份资料的撤销、重做步骤。核对项目与甲乙稿的依赖帧移除、修订和摘要，丙稿不动。回放保留的改名及丙稿编辑后重开回读。测试内故意额外移除一条无关重做帧，三路均在 `purge must preserve unrelated redo` 失败（19 通过、3 失败），保留精确反例断言，无生产故障开关。
+- 独立审批。assets.purge 仍为待迁 keep，未批准不可逆或 preserve 例外。历史门禁核 257 个方法、4 个已登记场景、253 项待迁、3477 个候选点，0 违规。
+- historyCoverage、operationContract、sessionHistory、historyJump、projectAssetPurge、projectAssetOperations、projectCenterHost 和 check-desktop-history-coverage 共 8 文件 142 项通过。定向 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep "1d2 native permanent purge|recycle bin unresolved asset lock|manual purge through the recycle bin"` 通过 5/5，含中英文资料清除、未决锁定及稿件清除重启。混排和错删由 SQLite 用例验证。未跑远端 CI。
+- typecheck、定向 ESLint、check:changed、架构、文档治理、工作流检查及 smoke 8/8 通过。

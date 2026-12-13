@@ -1,12 +1,24 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { ProjectCenterHost } from '../../desktop/projectCenterHost';
+import { RecentProjectsStore } from '../../desktop/skeleton/recentProjects';
+import { assetBytesHash } from './projectAssetFiles';
+import { prepareAssetCandidate } from './projectAssetCandidates';
+import type { MediaTrash } from './mediaCleanup';
+import { existsSync, readFileSync, unlinkSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
 import { callDesktopFixture } from '../../test/desktopLayerFixture';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
-import { callDesktopSession, externallyCoordinated } from './desktopCall';
+import {
+  callDesktopSession,
+  callDesktopSessionWithVerifiedFiles,
+  externallyCoordinated,
+} from './desktopCall';
 import {
   closeDesktopSession,
+  sweepCurrentAttachments,
+  desktopSessionEpoch,
   openDesktopSession,
   requireDesktopSession,
   resetDesktopSessions,
@@ -36,6 +48,7 @@ import type { MetadataSnapshot } from './metadataSnapshot';
 const roots: string[] = [];
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
   resetDesktopSessions();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
@@ -124,6 +137,8 @@ function fixture() {
   const expected = { value: true, scopes: [a.scope], kind: 'skip', operationId: input.operationId };
   return {
     call,
+    folder,
+    projectScope,
     a,
     b,
     c,
@@ -592,3 +607,257 @@ it.each(['missing frame', 'wrong manuscript', 'false no-change'] as const)(
     expect(() => expectIndependentEdit(before, f.snapshot(), f.expected)).toThrow();
   },
 );
+
+async function importAsset(f: ReturnType<typeof fixture>, name: string, bytes: string) {
+  const source = join(f.folder, name + '.txt');
+  writeFileSync(source, bytes);
+  const candidateId = await prepareAssetCandidate(
+    { sessionId: f.sessionId, epoch: desktopSessionEpoch(), ownerId: 0, folder: f.folder },
+    source,
+    () => true,
+  );
+  return f.call<AssetSnapshot>('assets.import', {
+    candidateId,
+    operationId: 'import-' + name,
+    choice: { kind: 'new', information: { displayName: name } },
+  }).asset;
+}
+
+async function centerPurge(f: ReturnType<typeof fixture>, assetId: string, trash: MediaTrash) {
+  const profile = mkdtempSync(join(tmpdir(), 'jieyu-center-'));
+  roots.push(profile);
+  await new RecentProjectsStore(profile).remember({
+    projectId: f.projectScope.slice(8),
+    absolutePath: f.folder,
+    displayTitle: { und: 'Coverage' },
+    lastOpenedAt: new Date().toISOString(),
+  });
+  const host = new ProjectCenterHost(
+    profile,
+    async () => null,
+    async () => {
+      throw new Error('unexpected open');
+    },
+    trash,
+  );
+  const listed = await host.run(1, { action: 'list' });
+  if (listed.status !== 'listed') throw new Error('project center unavailable');
+  const project = listed.snapshot.projects[0]!;
+  const item = project.deleted.find((row) => row.id === assetId)!;
+  return host.run(1, {
+    action: 'purge-item',
+    projectKey: project.key,
+    kind: 'asset',
+    id: assetId,
+    version: item.version,
+  });
+}
+
+// Mechanism only. Permanent deletion remains pending an individual policy decision.
+async function verifyPurge(
+  route: 'manual' | 'center' | 'expiry',
+  scenario: 'exclusive' | 'shared' | 'failed' | 'unknown' | 'over-delete',
+) {
+  const shared = scenario === 'shared';
+  const failure = scenario === 'failed' || scenario === 'unknown' ? scenario : null;
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const day = (n: number) => vi.setSystemTime(Date.UTC(2026, 0, 1 + n));
+  day(0);
+  const f = fixture();
+  const scope = f.projectScope;
+  const state = () => f.state(scope);
+  const survivor = await importAsset(f, 'Other', shared ? 'target' : 'other');
+  const other = () => f.call<AssetSnapshot>('assets.get', { assetId: survivor.id }).asset;
+  const rename = (displayName: string) =>
+    f.call('assets.patch', {
+      assetId: survivor.id,
+      assetExpectedRevision: other().metadata_revision,
+      operationId: displayName,
+      patch: { displayName },
+    });
+  f.call('units.setSkipProcessing', {
+    unitId: f.c.unit.id,
+    skip: true,
+    operationId: 'unrelated-c',
+  });
+  f.call('history.undo', f.request(f.c.scope, 'undo', 'unrelated-c-undo'));
+  const baseline = f.snapshot().histories;
+  const target = await importAsset(f, 'Target', 'target');
+  expect(target.file_id === survivor.file_id).toBe(shared);
+  const assetId = target.id;
+  const read = () => f.call<AssetSnapshot>('assets.get', { assetId });
+  const input = () => ({
+    assetId,
+    assetExpectedRevision: read().asset.metadata_revision,
+    operationId: randomUUID(),
+  });
+  const lifecycle = () => ({
+    ...input(),
+    assetExpectedGeneration: read().asset.lifecycle_generation,
+  });
+  for (const manuscript of [f.a, f.b])
+    f.call('assets.link', {
+      ...input(),
+      target: { kind: 'manuscript', id: manuscript.scope.slice(11) },
+    });
+  const linked = state().undo.at(-1)!;
+  expect(linked.scopeIds).toEqual(expect.arrayContaining([scope, f.a.scope, f.b.scope]));
+  for (const { id } of read().links) {
+    const link = read().links.find((row) => row.id === id)!;
+    f.call('assets.unlink', { ...input(), linkId: id, linkExpectedRevision: link.revision });
+  }
+  f.call('assets.delete', lifecycle());
+  rename('Kept undo');
+  const undo = state().undo.at(-1)!;
+  f.call('assets.restore', lifecycle());
+  const restored = state().undo.at(-1)!;
+  rename('Kept redo');
+  const replay = (direction: 'undo' | 'redo') =>
+    f.call('history.' + direction, f.request(scope, direction, randomUUID()));
+  replay('undo');
+  replay('undo');
+  const redo = state().redo[0]!;
+  expect(undo.operationIds).toEqual(['Kept undo']);
+  expect(state().redo).toHaveLength(2);
+  expect(state().redo.at(-1)).toEqual(restored);
+  expect(redo.operationIds).toEqual(['Kept redo']);
+  let duringTrash: ReturnType<typeof f.snapshot>['histories'] | undefined;
+  const trash = vi.fn<MediaTrash>(async (file) => {
+    duringTrash = f.snapshot().histories;
+    if (failure === 'failed') throw new Error('trash denied');
+    unlinkSync(file);
+    return failure === 'unknown' ? 'unknown' : 'moved';
+  });
+  if (route === 'expiry') {
+    day(30);
+    f.call('assets.reminder', lifecycle());
+    day(36);
+    const early = f.snapshot().histories;
+    await sweepCurrentAttachments(trash);
+    expect(f.snapshot().histories).toEqual(early);
+    expect(read().asset.deleted_at).not.toBeNull();
+    expect(trash).not.toHaveBeenCalled();
+    day(37);
+  }
+  const before = f.snapshot();
+  expect(before.histories[f.c.scope]!.redo).toHaveLength(1);
+  if (scenario === 'over-delete') {
+    const remove = history.removeFrames;
+    vi.spyOn(history, 'removeFrames').mockImplementation((session, ids) =>
+      remove(session, ids.has(linked.frameId) ? new Set([...ids, redo.frameId]) : ids),
+    );
+  }
+  if (route === 'manual') {
+    const request = lifecycle();
+    const purge = () =>
+      callDesktopSessionWithVerifiedFiles(f.sessionId, 'assets.purge', request, trash);
+    const result = await purge();
+    expect(result).toEqual({
+      assetId,
+      state: failure ?? 'purged',
+      fileRemoved: failure === null && !shared,
+    });
+    const committed = f.snapshot();
+    expect(await purge()).toEqual(result);
+    expect(f.snapshot()).toEqual(committed);
+  } else if (route === 'center') {
+    const result = centerPurge(f, assetId, trash);
+    if (failure !== null) await expect(result).rejects.toThrow('asset purge ' + failure);
+    else expect(await result).toEqual({ status: 'done', affectedSessionId: f.sessionId });
+  } else await sweepCurrentAttachments(trash);
+
+  expect(f.snapshot().changes).toBeGreaterThan(before.changes);
+  expect(trash).toHaveBeenCalledTimes(shared ? 0 : 1);
+  if (!shared) expect(duringTrash).toEqual(before.histories);
+  const path = join(f.folder, 'attachments/objects', assetBytesHash(Buffer.from('target')));
+  if (failure !== null) {
+    expect(f.snapshot().histories).toEqual(before.histories);
+    f.reopen();
+    expect(read().asset.deleted_at).not.toBeNull();
+    expect(f.call('assets.previewPurge', { assetId })).toMatchObject({
+      canPurge: failure === 'failed',
+      blocker: failure === 'failed' ? null : 'unresolved',
+    });
+    expect(existsSync(path)).toBe(failure === 'failed');
+    return;
+  }
+  expect(() => read()).toThrow('missing');
+  expect(existsSync(path)).toBe(shared);
+  const kept = [...baseline[scope]!.undo, undo];
+  expect(state().undo, 'purge must preserve unrelated undo').toEqual(kept);
+  expect(state().redo, 'purge must preserve unrelated redo').toEqual([redo]);
+  expect(state().revision).toBe(before.histories[scope]!.revision + 1);
+  for (const manuscript of [f.a, f.b]) {
+    const id = manuscript.scope;
+    expect(before.histories[id]!.undo.map((frame) => frame.frameId)).toContain(linked.frameId);
+    expect(f.state(id)).toEqual({
+      ...baseline[id],
+      revision: before.histories[id]!.revision + 1,
+      redo: [],
+    });
+  }
+  expect(f.state(f.c.scope)).toEqual(before.histories[f.c.scope]);
+  f.call('history.redo', f.request(f.c.scope, 'redo', 'unrelated-c-redo'));
+  expect(f.call<Unit>('units.get', { id: f.c.unit.id }).skipProcessing).toBe(true);
+  const summary = f.call<ReturnType<typeof readHistorySummary>>('history.readSummary', {
+    scopeId: scope,
+  });
+  expect(summary.rows.map((row) => row.frameId)).toEqual(
+    [...kept, redo].map((frame) => frame.frameId),
+  );
+  expect(summary.current).toBe(undo.frameId);
+  replay('undo');
+  expect(other().display_name).toBe('Other');
+  replay('redo');
+  expect(other().display_name).toBe('Kept undo');
+  replay('redo');
+  expect(other().display_name).toBe('Kept redo');
+  f.reopen();
+  expect(() => read()).toThrow('missing');
+  expect(other().display_name).toBe('Kept redo');
+  expect(f.call<Unit>('units.get', { id: f.c.unit.id }).skipProcessing).toBe(true);
+  expect(existsSync(path)).toBe(shared);
+  if (shared) expect(readFileSync(path, 'utf8')).toBe('target');
+}
+
+const purgeRoutes = ['manual', 'center', 'expiry'] as const;
+for (const scenario of ['exclusive', 'shared', 'failed', 'unknown'] as const)
+  it.each(purgeRoutes)(`purge via %s protects history: ${scenario}`, async (route) => {
+    await verifyPurge(route, scenario);
+  });
+it.each(purgeRoutes)('detects an extra redo removed by %s purge', async (route) => {
+  await expect(verifyPurge(route, 'over-delete')).rejects.toThrow(
+    'purge must preserve unrelated redo',
+  );
+});
+
+it('purges a closed project through the center without moving the active project stacks', async () => {
+  const closed = fixture();
+  const target = await importAsset(closed, 'Closed', 'closed bytes');
+  closed.call('assets.delete', {
+    assetId: target.id,
+    assetExpectedRevision: target.metadata_revision,
+    assetExpectedGeneration: target.lifecycle_generation,
+    operationId: 'closed-delete',
+  });
+  closeDesktopSession(closed.sessionId);
+  const active = fixture();
+  const before = active.snapshot();
+  expect(
+    await centerPurge(closed, target.id, async (file) => {
+      unlinkSync(file);
+      return 'moved';
+    }),
+  ).toEqual({ status: 'done' });
+  expect(active.snapshot()).toEqual(before);
+  closeDesktopSession(active.sessionId);
+  const reopened = openDesktopSession(closed.folder, [closed.folder]);
+  expect(() =>
+    callDesktopSession(reopened.sessionId, 'assets.get', { assetId: target.id }),
+  ).toThrow('missing');
+  expect(
+    existsSync(
+      join(closed.folder, 'attachments/objects', assetBytesHash(Buffer.from('closed bytes'))),
+    ),
+  ).toBe(false);
+});
