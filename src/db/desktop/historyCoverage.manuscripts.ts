@@ -1,9 +1,11 @@
+import { captureCoverage } from './historyCoverage.cases';
+import { readProjectCenter, purgeProjectCenterItem } from './projectCenterAccess';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assetBytesHash } from './projectAssetFiles';
 import { change } from './historyCoverage.layers';
 import { expect, it } from 'vitest';
-import { fixture } from './historyCoverage.fixture';
+import { fixture, linkSharedAsset } from './historyCoverage.fixture';
 import { readEffect } from './historyCoverage.queries';
 import type { VerifyCoverageEffect } from './historyCoverage.cases';
 
@@ -32,6 +34,64 @@ function currentMedia(f: ReturnType<typeof fixture>, id: string) {
     .find((m) => m.id === id)!.mediaId;
 }
 export const coverageScenarios = {
+  'manuscripts.purge|expired|desktop:call': (verify) => {
+    const f = fixture(),
+      id = f.a.scope.slice(11);
+    const { assetId } = linkSharedAsset(f);
+    f.call('manuscripts.delete', { id });
+    const before = f.histories();
+    expect(() => f.call('manuscripts.purge', { id })).toThrow('reminder has not been shown');
+    expect(f.histories()).toEqual(before);
+    f.call('manuscripts.showReminder', { id });
+    expect(() => f.call('manuscripts.purge', { id })).toThrow('retention window');
+    f.db
+      .prepare('UPDATE manuscripts SET retain_until=?,reminder_shown_at=? WHERE id=?')
+      .run('2020-01-01T00:00:00.000Z', '2020-01-01T00:00:00.000Z', id);
+    const remaining = f.histories();
+    delete remaining[f.a.scope];
+    for (const book of Object.values(remaining)) {
+      const size = book.undo.length + book.redo.length;
+      for (const stack of ['undo', 'redo'] as const)
+        book[stack] = book[stack].filter((frame) => !frame.scopeIds.includes(f.a.scope));
+      if (size !== book.undo.length + book.redo.length) book.revision++;
+    }
+    const exists = () =>
+      f.db.prepare('SELECT id FROM manuscripts WHERE id=?').get(id) !== undefined;
+    const capture = () => {
+      const value = exists();
+      const histories = value
+        ? f.histories()
+        : {
+            [f.projectScope]: f.state(f.projectScope),
+            [f.b.scope]: f.state(f.b.scope),
+            [f.c.scope]: f.state(f.c.scope),
+          };
+      return captureCoverage(f.db, value, histories);
+    };
+    expect(
+      verify({
+        db: f.db,
+        sessionId: f.sessionId,
+        input: { id },
+        capture,
+        remaining,
+        expected: { ...f.expected, value: false },
+      }),
+    ).toEqual({ id });
+    expect(
+      f.db
+        .prepare(
+          'SELECT manuscript_id FROM project_asset_links WHERE asset_id=? AND manuscript_id IS NOT NULL',
+        )
+        .all(assetId),
+    ).toEqual([{ manuscript_id: f.b.scope.slice(11) }]);
+    f.call('history.undo', f.request(f.c.scope, 'undo', 'independent'));
+    f.call('history.redo', f.request(f.c.scope, 'redo', 'independent-redo'));
+    f.reopen();
+    expect(exists()).toBe(false);
+    expect(f.call('units.get', { id: f.c.unit.id })).toMatchObject({ text: 'C' });
+  },
+
   'manuscripts.retime|timed|desktop:call': (verify) => {
     const f = fixture(),
       manuscriptId = f.a.scope.slice(11);
@@ -221,4 +281,29 @@ it('keeps retime generations across consecutive edits and refuses changed timing
   expect(() => f.call('history.undo', f.request(f.a.scope, 'undo', 'changed'))).toThrow();
   expect(end()).toBe(1400);
   expect(f.histories()).toEqual(before);
+});
+
+it('keeps history on stale manual confirmation and removes the live book on success', async () => {
+  const f = fixture(),
+    id = f.a.scope.slice(11);
+  const entry = {
+    projectId: f.projectScope.slice(8),
+    absolutePath: f.folder,
+    displayTitle: { und: 'Test' },
+    lastOpenedAt: new Date().toISOString(),
+  };
+  f.call('manuscripts.delete', { id });
+  const item = readProjectCenter(entry).deleted.find((row) => row.id === id)!;
+  const before = f.histories();
+  await expect(
+    purgeProjectCenterItem(entry, 'manuscript', id, { ...item.version!, generation: 0 }, undefined),
+  ).rejects.toThrow('lifecycle changed');
+  expect(f.histories()).toEqual(before);
+  expect(await purgeProjectCenterItem(entry, 'manuscript', id, item.version!, undefined)).toBe(
+    f.sessionId,
+  );
+  expect(readProjectCenter(entry).deleted).toEqual([]);
+  expect(f.state(f.b.scope)).toEqual(before[f.b.scope]);
+  f.call('history.redo', f.request(f.b.scope, 'redo', 'survives-manual'));
+  expect(f.call('units.get', { id: f.b.unit.id })).toMatchObject({ skipProcessing: true });
 });

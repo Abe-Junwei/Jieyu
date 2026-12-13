@@ -270,13 +270,13 @@ function unique(keys: readonly string[]): string[] {
 }
 
 it('requires an explicit decision for every operation that interrupts history', () => {
+  expect(desktopOperations['manuscripts.purge'].undo).toBe('history');
   expect(desktopOperations['manuscripts.delete'].undo).toBe('undoable');
   expect(desktopOperations['manuscripts.restore'].undo).toBe('undoable');
   expect(desktopOperations['media.delete'].undo).toBe('undoable');
   expect(desktopOperations['media.restoreRegistered'].undo).toBe('undoable');
   expect(desktopOperations['media.reregister'].undo).toBe('undoable');
   const expected = [
-    'manuscripts.purge',
     'catalog.updateLanguage',
     'orthographies.update',
     'bridges.update',

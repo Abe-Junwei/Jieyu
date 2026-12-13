@@ -8,7 +8,7 @@ import { liveDesktopSession, requireDesktopSession } from './projectSession';
 import { callDesktopSession } from './desktopCall';
 import { getProjectIdentity } from './projectIdentity';
 import { listDeletedManuscripts, restoreManuscript } from './manuscripts';
-import { purgeManuscript } from './manuscriptPurge';
+import { purgeManuscript, purgeSessionManuscript } from './manuscriptPurge';
 import { restoreLayer, type LayerDefaultRestore } from './layerStructure';
 import { listDeletedMedia } from './media';
 import { restoreRegisteredMedia } from './mediaReregister';
@@ -145,7 +145,9 @@ export async function purgeProjectCenterItem(
 ): Promise<string | null> {
   if (kind === 'manuscript') {
     return access(entry, true, (db, sessionId) => {
-      purgeManuscript(db, id, { allowEarly: true, expectedGeneration: version.generation });
+      const options = { allowEarly: true as const, expectedGeneration: version.generation };
+      if (sessionId !== null) purgeSessionManuscript(db, sessionId, id, options);
+      else purgeManuscript(db, id, options);
       return sessionId;
     });
   }

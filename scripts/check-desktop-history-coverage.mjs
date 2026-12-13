@@ -219,7 +219,7 @@ export function checkHistoryCoverage({
     )
       fail(`unapproved speaker retention case ${key}`);
     if (
-      entry.method === 'assets.purge' &&
+      (entry.method === 'assets.purge' || entry.method === 'manuscripts.purge') &&
       (entry.expectedPolicy !== 'history' ||
         !entry.decisionId ||
         !approved('policy', key, null, 'history', entry.decisionId))

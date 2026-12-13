@@ -245,7 +245,11 @@ import {
   listMessages,
   updateMessageBody,
 } from './messages';
-import { listDueDeletionReminders, purgeManuscript, showDeletionReminder } from './manuscriptPurge';
+import {
+  listDueDeletionReminders,
+  purgeSessionManuscript,
+  showDeletionReminder,
+} from './manuscriptPurge';
 import {
   getManuscript,
   createManuscript,
@@ -2757,7 +2761,7 @@ const operationHandlers = {
   },
   'manuscripts.purge': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['manuscripts.purge']['check']>) =>
-      purgeManuscript(ctx.db, input.id),
+      purgeSessionManuscript(ctx.db, ctx.sessionId, input.id),
   },
 } satisfies ContractHandlers;
 

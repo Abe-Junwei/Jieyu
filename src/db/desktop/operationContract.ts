@@ -3854,7 +3854,7 @@ export const desktopOperations = {
       operationId: requiredString(input.operationId, 'operationId'),
     };
   }),
-  'manuscripts.purge': spec<'clear', { id: string }, { id: string }>('clear', (input) => {
+  'manuscripts.purge': spec<'history', { id: string }, { id: string }>('history', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),

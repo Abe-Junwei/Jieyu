@@ -102,6 +102,10 @@ export function runCoverageEffect<T>(
       expect(after.changes).toBeGreaterThan(before.changes);
       expect(after.histories).toEqual(before.histories);
       expect(after.value).toEqual(effect.expected.value);
+    } else if (policy === 'history' && method === 'manuscripts.purge') {
+      expect(after.changes).toBeGreaterThan(before.changes);
+      expect(after.histories).toEqual(effect.remaining);
+      expect(after.value).toEqual(effect.expected.value);
     } else if (policy === 'history') {
       if (!effect.move) throw new Error('missing expected history movement');
       const { direction, drop, count } = effect.move;

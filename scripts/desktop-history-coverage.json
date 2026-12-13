@@ -151,7 +151,7 @@
     "manuscripts.previewSourceAlignmentCompletion": [
       "manuscripts.previewSourceAlignmentCompletion|pending|desktop:call"
     ],
-    "manuscripts.purge": "pending",
+    "manuscripts.purge": ["manuscripts.purge|expired|desktop:call"],
     "manuscripts.readSourceAlignment": ["manuscripts.readSourceAlignment|pending|desktop:call"],
     "manuscripts.restore": ["manuscripts.restore|retained|desktop:call"],
     "manuscripts.retime": ["manuscripts.retime|timed|desktop:call"],
@@ -283,6 +283,16 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "manuscripts.purge|expired|desktop:call": {
+      "method": "manuscripts.purge",
+      "branch": "expired",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.purge.run",
+      "expectedPolicy": "history",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.manuscripts.ts",
+      "decisionId": "D-manuscripts.purge"
+    },
     "manuscripts.beginSourceAlignment|timed|desktop:call": {
       "method": "manuscripts.beginSourceAlignment",
       "branch": "timed",
@@ -2341,6 +2351,30 @@
     "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:retimeManuscript": {
       "count": 1,
       "cases": ["manuscripts.retime|timed|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.purge.run|domain-call:purgeSessionManuscript": {
+      "count": 1,
+      "cases": ["manuscripts.purge|expired|desktop:call"]
+    },
+    "src/db/desktop/manuscriptPurge.ts#purgeSessionManuscript|boundary:withHistoryTransaction": {
+      "count": 1,
+      "cases": ["manuscripts.purge|expired|desktop:call"]
+    },
+    "src/db/desktop/manuscriptPurge.ts#purgeSessionManuscript.state|domain-call:editHistory": {
+      "count": 1,
+      "cases": ["manuscripts.purge|expired|desktop:call"]
+    },
+    "src/db/desktop/manuscriptPurge.ts#purgeSessionManuscript.scope|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": ["manuscripts.purge|expired|desktop:call"]
+    },
+    "src/db/desktop/manuscriptPurge.ts#purgeSessionManuscript|domain-call:removeFrames": {
+      "count": 1,
+      "cases": ["manuscripts.purge|expired|desktop:call"]
+    },
+    "src/db/desktop/projectCenterAccess.ts#purgeProjectCenterItem|domain-call:purgeSessionManuscript": {
+      "count": 1,
+      "cases": ["manuscripts.purge|expired|desktop:call"]
     }
   },
   "decisions": [
@@ -2541,6 +2575,17 @@
       "dialogueDate": "2026-12-13",
       "approval": "用户逐项确认批准保留原历史",
       "evidence": "src/db/desktop/historyCoverage.drafts.ts#units.putTimeDraft|pending|desktop:call"
+    },
+    {
+      "id": "D-manuscripts.purge",
+      "kind": "policy",
+      "key": "manuscripts.purge|expired|desktop:call",
+      "before": null,
+      "after": "history",
+      "reason": "仅手动确认或满足自动到期条件并成功清除后，移除依赖稿件的整步，保留无关历史",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户批准定向移除失效步骤",
+      "evidence": "src/db/desktop/historyCoverage.manuscripts.ts#manuscripts.purge|expired|desktop:call"
     }
   ],
   "handlers": {
@@ -2681,7 +2726,7 @@
     "manuscripts.metadata.update": "AU updateMetadata",
     "manuscripts.previewDelete": "DR previewManuscriptDelete",
     "manuscripts.previewSourceAlignmentCompletion": "DR previewSourceAlignmentCompletion",
-    "manuscripts.purge": "DH! purgeManuscript",
+    "manuscripts.purge": "DH! purgeSessionManuscript",
     "manuscripts.readSourceAlignment": "DR readSourceAlignment",
     "manuscripts.restore": "DU changeManuscriptLifecycle restoreManuscript",
     "manuscripts.retime": "DU withEditReceipt retimeManuscript rememberSessionEdit",

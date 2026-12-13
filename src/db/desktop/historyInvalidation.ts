@@ -133,12 +133,6 @@ export function prepareHistoryInterruption(
         return noteScopes(before);
       };
     }
-    case 'manuscripts.purge':
-      return onChange(
-        () =>
-          db.prepare('SELECT lifecycle_generation, deleted_at FROM manuscripts WHERE id=?').get(id),
-        [manuscriptScope(id)],
-      );
     case 'modelRuns.accept': {
       const target = db
         .prepare('SELECT manuscript_id FROM model_runs WHERE id=?')
