@@ -222,14 +222,14 @@
     "units.assignTime": "pending",
     "units.autoSegment": "pending",
     "units.clearAlignment": "pending",
-    "units.clearAlignmentPreview": "pending",
+    "units.clearAlignmentPreview": ["units.clearAlignmentPreview|timed|desktop:call"],
     "units.clearSourceRangeReview": "pending",
     "units.create": "pending",
     "units.createUntimed": "pending",
     "units.delete": "pending",
     "units.deleteMany": "pending",
-    "units.deleteManyPreview": "pending",
-    "units.deletePreview": "pending",
+    "units.deleteManyPreview": ["units.deleteManyPreview|selection|desktop:call"],
+    "units.deletePreview": ["units.deletePreview|single|desktop:call"],
     "units.discardTextDraft": ["units.discardTextDraft|discard|desktop:call"],
     "units.discardTimeDraft": ["units.discardTimeDraft|edge|desktop:call"],
     "units.dropRedo": ["units.dropRedo|redo|desktop:call"],
@@ -241,12 +241,12 @@
     "units.language.mark": ["units.language.mark|range|desktop:call"],
     "units.list": ["units.list|layer|desktop:call"],
     "units.merge": "pending",
-    "units.mergePreview": "pending",
+    "units.mergePreview": ["units.mergePreview|adjacent|desktop:call"],
     "units.moveEdge": "pending",
     "units.moveSharedBoundary": "pending",
     "units.moveUnit": "pending",
     "units.prepareTextEdit": ["units.prepareTextEdit|empty|desktop:call"],
-    "units.previewFrameEdges": "pending",
+    "units.previewFrameEdges": ["units.previewFrameEdges|inside|desktop:call"],
     "units.previewViewEdit": ["units.previewViewEdit|restricted|desktop:call"],
     "units.putTextDraft": ["units.putTextDraft|pending|desktop:call"],
     "units.putTimeDraft": ["units.putTimeDraft|pending|desktop:call"],
@@ -261,14 +261,77 @@
     "units.setManySkipProcessing": ["units.setManySkipProcessing|mixed|desktop:call"],
     "units.setSkipProcessing": ["units.setSkipProcessing|independent|desktop:call"],
     "units.split": "pending",
-    "units.splitPreview": "pending",
+    "units.splitPreview": ["units.splitPreview|body|desktop:call"],
     "units.undo": ["units.undo|undo|desktop:call"],
     "units.undoText": ["units.undoText|undo|desktop:call"],
-    "units.untimedInsertPreview": "pending",
+    "units.untimedInsertPreview": ["units.untimedInsertPreview|after|desktop:call"],
     "units.updateBoundary": "pending",
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "units.splitPreview|body|desktop:call": {
+      "method": "units.splitPreview",
+      "branch": "body",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.splitPreview.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.previews.ts"
+    },
+    "units.mergePreview|adjacent|desktop:call": {
+      "method": "units.mergePreview",
+      "branch": "adjacent",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.mergePreview.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.previews.ts"
+    },
+    "units.previewFrameEdges|inside|desktop:call": {
+      "method": "units.previewFrameEdges",
+      "branch": "inside",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.previewFrameEdges.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.previews.ts"
+    },
+    "units.untimedInsertPreview|after|desktop:call": {
+      "method": "units.untimedInsertPreview",
+      "branch": "after",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.untimedInsertPreview.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.previews.ts"
+    },
+    "units.clearAlignmentPreview|timed|desktop:call": {
+      "method": "units.clearAlignmentPreview",
+      "branch": "timed",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.clearAlignmentPreview.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.previews.ts"
+    },
+    "units.deletePreview|single|desktop:call": {
+      "method": "units.deletePreview",
+      "branch": "single",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.deletePreview.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.previews.ts"
+    },
+    "units.deleteManyPreview|selection|desktop:call": {
+      "method": "units.deleteManyPreview",
+      "branch": "selection",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.deleteManyPreview.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.previews.ts"
+    },
     "points.get|identity|desktop:call": {
       "method": "points.get",
       "branch": "identity",
@@ -1191,6 +1254,18 @@
     }
   },
   "writerCases": {
+    "src/db/desktop/unitEdges.ts#edgePlan|domain-call:rejectPendingUnitEdit": {
+      "count": 1,
+      "cases": ["units.previewFrameEdges|inside|desktop:call"]
+    },
+    "src/db/desktop/unitEdges.ts#edgePlan.unit|domain-call:readStoredUnit": {
+      "count": 1,
+      "cases": ["units.previewFrameEdges|inside|desktop:call"]
+    },
+    "src/db/desktop/unitEdges.ts#previewUnitFrameEdges|commit:transaction": {
+      "count": 1,
+      "cases": ["units.previewFrameEdges|inside|desktop:call"]
+    },
     "src/db/desktop/desktopCall.ts#EDIT_METHODS.layers.replaceLaneLocks|receipt:layers.replaceLaneLocks": {
       "count": 1,
       "cases": ["layers.replaceLaneLocks|swap|desktop:call"]

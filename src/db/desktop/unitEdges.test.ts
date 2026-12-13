@@ -1,3 +1,4 @@
+import { moveUnitEdge } from './unitEdges';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -130,7 +131,7 @@ describe('desktop unit edges', () => {
     ).toMatchObject({ endMs: 9000 });
   });
 
-  it('previews each frame edge using write constraints and rolls back all changes', () => {
+  it('previews each frame edge without writes under the same constraints', () => {
     const dir = folder();
     const { sessionId } = openDesktopSession(dir, [dir]);
     const layerId = layer(sessionId, true);
@@ -372,6 +373,26 @@ describe('desktop unit edges', () => {
       ).id;
     const a = child(100, 700);
     const b = child(800, 1400);
+    const db = requireDesktopSession(id).db;
+    for (const time of [0, 400, 695, 750, 805, 1100, 1500, 2100]) {
+      const preview = callDesktopSession(id, 'units.previewFrameEdges', {
+        unitId: parent,
+        time,
+      }) as { start: boolean; end: boolean };
+      for (const edge of ['start', 'end'] as const) {
+        const rollback = new Error('rollback edge comparison');
+        let changed = false;
+        try {
+          db.transaction(() => {
+            changed = moveUnitEdge(db, { unitId: parent, edge, time }).move !== null;
+            throw rollback;
+          })();
+        } catch (error) {
+          if (error !== rollback) expect(error).toBeInstanceOf(Error);
+        }
+        expect(preview[edge], edge + ' at ' + time).toBe(changed);
+      }
+    }
     const get = (unitId: string) =>
       callDesktopSession(id, 'units.get', { id: unitId }) as { startMs: number; endMs: number };
     const move = (delta: number, operationId?: string) =>

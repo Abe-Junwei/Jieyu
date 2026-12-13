@@ -1,3 +1,4 @@
+import { coverageScenarios as previews } from './historyCoverage.previews';
 import { coverageScenarios as points } from './historyCoverage.points';
 import { coverageScenarios as layerEdits } from './historyCoverage.layers';
 import { coverageScenarios as layerQueries } from './historyCoverage.layerQueries';
@@ -380,6 +381,7 @@ const coverageScenarios = {
   ...controls,
   ...assets,
   ...links,
+  ...previews,
   ...points,
   ...layerEdits,
   ...layerQueries,

@@ -4147,8 +4147,8 @@ export const desktopOperations = {
       scope: readUnitViewScope(input.scope),
     };
   }),
-  'units.splitPreview': spec<'keep', { unitId: string; time?: number }, SplitTextPreview>(
-    'keep',
+  'units.splitPreview': spec<'read', { unitId: string; time?: number }, SplitTextPreview>(
+    'read',
     (input) => {
       knownKeys(input, ['unitId', 'time']);
       return {
@@ -4193,7 +4193,7 @@ export const desktopOperations = {
     Unit
   >('keep', unitMerge),
   'units.mergePreview': spec<
-    'keep',
+    'read',
     { unitIds?: string[]; keepId: string; removeId: string; discardAudioIds?: string[] },
     {
       recordConflicts?: MergeRecordConflict[];
@@ -4207,17 +4207,17 @@ export const desktopOperations = {
       earlier: { id: string; unitId: string; layerId: string; fileId: string }[];
       later: { id: string; unitId: string; layerId: string; fileId: string }[];
     }
-  >('keep', unitMergePreview),
+  >('read', unitMergePreview),
   'units.updateBoundary': spec<
     'keep',
     { leftId: string; rightId: string; time: number },
     { left: Unit; right: Unit }
   >('keep', unitBoundary),
   'units.previewFrameEdges': spec<
-    'keep',
+    'read',
     { unitId: string; time: number },
     { start: boolean; end: boolean }
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['unitId', 'time']);
     return {
       unitId: requiredString(input.unitId, 'unitId'),
@@ -4247,10 +4247,10 @@ export const desktopOperations = {
     },
   ),
   'units.untimedInsertPreview': spec<
-    'keep',
+    'read',
     Omit<UntimedCreateInput, 'texts' | 'baseline'>,
     ReturnType<typeof untimedInsertPreview>
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['layerId', 'afterIds', 'parentUnitId', 'speakerId']);
     return {
       layerId: requiredString(input.layerId, 'layerId'),
@@ -4311,10 +4311,10 @@ export const desktopOperations = {
     },
   ),
   'units.clearAlignmentPreview': spec<
-    'keep',
+    'read',
     { unitId: string },
     ReturnType<typeof clearAlignmentPreview>
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['unitId']);
     return { unitId: requiredString(input.unitId, 'unitId') };
   }),
@@ -4344,18 +4344,18 @@ export const desktopOperations = {
     'keep',
     unitMove,
   ),
-  'units.deletePreview': spec<'keep', { unitId: string; textLayerId?: string }, UnitDeletePreview>(
-    'keep',
+  'units.deletePreview': spec<'read', { unitId: string; textLayerId?: string }, UnitDeletePreview>(
+    'read',
     (input) => {
       knownKeys(input, ['unitId', 'textLayerId']);
       return { unitId: requiredString(input.unitId, 'unitId'), ...clearTextInput(input) };
     },
   ),
   'units.deleteManyPreview': spec<
-    'keep',
+    'read',
     { unitIds: string[]; textLayerId?: string },
     UnitDeletePreview
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['unitIds', 'textLayerId']);
     return { unitIds: stringIds(input.unitIds, 'unitIds'), ...clearTextInput(input) };
   }),
