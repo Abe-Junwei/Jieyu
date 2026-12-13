@@ -3,13 +3,15 @@ title: 1d-6a／f 精确约束与隔离事务探针方案
 doc_type: execution-plan
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-13
 source_of_truth: execution-plan
 ---
 
 # 1d-6a／f 精确约束与隔离事务探针方案
 
-**排期状态（2026-12-11 用户指示）**：留待主路线图执行到 1d-6 对应切片再续接；当前停止本批精稿制作、追加探针及实施，先处理更前置任务。以下证据／待办保留，不新增并行执行队列。
+**范围修订**　[ADR-0184](../../adr/0184-manuscript-creation-time-and-asset-capture.md) 生效后，本文采集动作、范围、地点、时区校验及历史仅适用于资料。原双宿主 SQL、触发器和探针保留作历史对照，不是新方案的实施脚本。
+
+**2026-12-13** 恢复 a1／f1 联合设计，暂不实施。下文 12 月 11 日的运行与授权记录保留为历史，三平台结果以 §13.1 为准。
 
 本页是 [a 数据设计](../specs/desktop-fieldwork-metadata-model/design.md)／[f 面板设计](../specs/desktop-fieldwork-metadata-panels/design.md)的详细技术附件，不另排产品队列。新增数据按主路线图 a1／a2 分别冻结，f1／f2 无 DDL 不升版本；a 本身未引入 b 的编号字段，编号完整性只在 b 对应格式实施后生效，不能把 a 的正常新项目误报为缺号旧项目。a1 技术决定现已接受为 ADR-0178；生产格式记录及完整 schema 摘要未改，a2 未冻结。用户当前授权补设计和探针方案，用户后续已批准仅 a1 隔离探针：已运行下述子集并清理临时原型，见 §9；产品代码、正式测试及精稿未改。
 
@@ -57,7 +59,7 @@ capture_period_json 的值形状固定为 `{start:{date:null|{value,precision},t
 
 范围比较只计算临时“可能最早／最晚”公历日／时刻界，不把界限写回用户值。仅小时覆盖该小时、无秒覆盖该分钟，各自保留不确定区间；未知时刻覆盖整日，年／月覆盖其实际日数，已知 start 最早大于 end 最晚才确定倒置。没有共同日期依据时不比仅钟表时间；保留当地时间、不推算 UTC，所以夏令时重叠不会被强行解析成一个瞬间。
 
-## 3. 拟定唯一 DDL
+## 3. 原双宿主 DDL（历史对照）
 
 以下增量对隔离合成基线表达；正式生产新格式应整合到原 CREATE TABLE／trigger，不对旧用户库运行 ALTER。a1 子集已隔离执行，完整五表尚未执行，均未冻结。基础列 CHECK 保留；两个旧 project_title_nonempty 触发器由下述同名更强合同替换，不叠加两套项目标题触发器；新字段／辅助关系的更强业务校验见 §2／§4。
 
@@ -191,7 +193,7 @@ SQL 仅约束其能可靠表达的结构，不试图在 CHECK 中写子查询或
 
 ### 3.1 两步格式增量与读写入口
 
-上方 SQL 是累计提案，不直接作为 a1 执行脚本。a1 的准确子集：新增 project／manuscripts.description；创建 fieldwork_metadata 时删除 sensitive_categories_json 列及引用该列的 CHECK；保留宿主互斥、坐标成对 CHECK、owner_immutable；另将既有文稿回收保护的 UPDATE OF 列加入 description，采集表 INSERT／UPDATE 增加回收文稿守卫（§9.5），DELETE 不拦截；应用两条项目标题触发器替换及两条文稿标题触发器。不创建 terms、term_links、participants、participant_roles、反向索引、词项身份和类别触发器，不初始化角色。a2 才 ADD sensitive_categories_json（默认 [] 及原数组 CHECK），以类别触发器同时拒绝文稿非空类别，再创建其余四表、三个反向索引和对应触发器。a2 的类别 INSERT／UPDATE 触发器须额外断言 NEW.manuscript_id 非空时 json_array_length(NEW.sensitive_categories_json)=0；a1 的 owner_immutable 继续保留，不能只依赖累计建表中已不适用于 ALTER 子集的 CHECK。a2 不重复新增说明列或重复创建 metadata。两个精确脚本由探针按此子集分别生成并记录摘要，禁止先执行完整五表 SQL 再声称验证 a1。
+a1 增加项目和文稿说明，保留文稿 description 回收态守卫及标题约束。fieldwork_metadata 采集行仅以资料为宿主，修订、历史、回收和单稿包过滤随资料，不创建文稿采集行。原 §9.4／§9.5 不直接执行。a2 的文稿参与者、体裁和关键词不依赖采集值；集合关联的宿主约束另审。
 
 a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执与历史，扩展纯写助手和各自 before／after 快照，捕获采集字段；不提前开放 updateMany、newPeople、newTerms 或词项管理。旧入口与新面板都走同一主进程校验；a1 的历史 fingerprint／重放／包过滤同片识别新标量，不能因复用 kind 漏保存它们。f1 提供单项编辑及当前来源只读展示，隐藏第二步未交付控件。a2 才开放 §5 的批量协议和 fieldworkBatch；f2 接集合、管理与批量面板。新增采集行身份也进入历史快照，重建沿现有单调修订规则，不因 undo 重置 revision。
 
@@ -218,7 +220,7 @@ a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执
 | --- | --- | --- |
 | 创建项目／稿件／资料及 foreignImport | 标题单文本适配、当前宿主空元数据语义；仅项目初始化时填角色预置（在 createConfiguredProject 的新身份创建事务，不是 openProject／installPackage）。人物身份复用现有表，重名不合并 | 继续用 configuredName 改标题原文；每次 open 重置角色 |
 | 全部更新入口，含旧 metadata.update／assets.patch | 新纯写入核心统一字段校验和 revision；旧 public 操作保留原回执／历史方式，新批量不调用其 public wrapper | 只有新弹窗校验；旧 API 仍可写多键标题／坏字段 |
-| 项目／稿件语言与自定义字段保存 | 单项弹窗一个保存动作保持原子；用已提取的 editMetadataBatch／snapshot 纯写助手适配新说明，批量核心只登记一个外层 frame；宿主 revision 同事务单调递增，读回最终值 | 标题说明与语言／custom 分两次 RPC 独立提交；通过新入口绕过语言在用保护 |
+| 项目／稿件语言与自定义字段保存 | 项目独立页／文稿弹窗各自一个保存动作保持原子；用已提取的 editMetadataBatch／snapshot 纯写助手适配新说明，批量核心只登记一个外层 frame；宿主 revision 同事务单调递增，读回最终值 | 标题说明与语言／custom 分两次 RPC 独立提交；通过新入口绕过语言在用保护 |
 | 打开／reopen、包完整性检查、导出前 | 同一 fieldwork 验证器读五表、父标题／说明、FK、规范 JSON 与 key；检查新关联人物／词项存在，文稿敏感集为空 | 只跑 PRAGMA integrity_check 或只查 json_valid |
 | metadata 自有值变化 | 使宿主 revision／updated_at 在原事务增加，集合变化也算；metadata 行的有无本身不作用户内容差异 | 改辅助表不触碰宿主 revision，致旧面板覆盖 |
 | 原人物名／化名或词项 label 变化 | 影响显示但不写宿主采集事实；UI 按人物／term revision 刷新显示，fieldworkBatch 指纹只比身份和自有值。对新建身份的撤销另核其最新字段修订 | 把渲染后的化名／标签纳入宿主快照，或把改名当成参与者变更 |
@@ -230,7 +232,7 @@ a1 使用现有单项 projectMetadata.updateMetadata／assets.patch 外层回执
 
 ### 5.1 读取
 
-候选 `fieldwork.readMany({targets:[{kind,id}]})` 一次短读事务返回：each target 的 `own`、`revision`、`generation`（project 为 null）、自有引用 ID、渲染用人物／词项摘要与其 revisions；文稿额外 `source:{assetId,revision,capture,...}|null` 及只读 timeZoneStatus；每次读取对选中行执行值验证，未识别已存时区不用于计算。来源是当前 assetId 的只读投影，不是 own 的默认值；页面只读刷新不能覆盖编辑草稿。
+候选 `fieldwork.readMany({targets:[{kind,id}]})` 一次短读事务返回：each target 的 `own`、`revision`、`generation`（project 为 null）、自有引用 ID、渲染用人物／词项摘要与其 revisions；文稿额外 `source:{assetId,revision,displayName}|null` （只读名称，不包含采集事实）；每次读取对选中行执行值验证，未识别已存时区不用于计算。来源是当前 assetId 的只读投影，不是 own 的默认值；页面只读刷新不能覆盖编辑草稿。
 
 ### 5.2 保存
 
@@ -303,18 +305,18 @@ retarget 仅在成功历史重放后基于内容指纹更新，不能把任意�
 | 入口 | a1 请求／读回变更 | 保留的边界 |
 | --- | --- | --- |
 | project.metadata.get／update | 更新仍用 id／expectedRevision／operationId；patch.title 改为 string，新增 description:string或null；既有 objectLanguages／workingLanguages／newLanguages／newOrthographies／fieldValues／varietyRenames 保留各自合同 | 项目没有采集字段，传 capturePeriod 拒绝；语言／自定义字段一个外层保存 |
-| manuscripts.metadata.get／update | 同上，新增 required expectedGeneration，对比 lifecycle_generation；patch.capturePeriod 用 §5.2 子字段动作，locationText 可 string或null，coordinates 可成对坐标或null | 活动态及 revision／generation 全部复检；项目语言变体专用输入仍不对文稿开放 |
-| assets.get／patch | 沿 assetId／assetExpectedRevision／operationId，新增 required assetExpectedGeneration 对比 lifecycle_generation；patch 保留 displayName／description／sourceText／licenseText／accessText，增加 capturePeriod／locationText／coordinates | 不重命名既有五个字段；保留文件可用性保护，不公开 categories／参与者／词项 |
+| manuscripts.metadata.get／update | 标题、说明、既有语言和 custom，必传 expectedGeneration。读回只读 createdAt 和适用的来源资料标识、名称 | 拒绝写入 createdAt、capturePeriod、locationText、coordinates；复核活动态、修订及生命周期 |
+| assets.get／patch | 沿 assetId／assetExpectedRevision／operationId，新增 required assetExpectedGeneration 对比 lifecycle_generation；patch 保留 displayName／description／sourceText／licenseText／accessText，增加 capturePeriod／locationText／coordinates | 保留五个文本字段及 sharingAllowed（0／1，省略不改，禁止由许可或访问文本推断）；保留文件可用性保护，不公开 categories／参与者／词项 |
 
 上述 patch 普通标量缺省 keep、显式 null 清空可空值；title／displayName 禁 null／空白。capturePeriod 子字段显式动作仍按 §5.2；coordinates 一个原子字段。现有客户端／controller、契约校验、所有创建／导入入口和调用方测试必须同片适配，不支持旧 title map 或缺失必需 generation 的过渡请求；内部 title_json／历史 title 容器仍是单 und map，语言／层名称继续其多语合同。
 
-单项读回在现有快照中新增 description／自有 capturePeriod／locationText／coordinates、宿主 lifecycleGeneration（project 为 null）及内部 metadata 行身份；稿件另带当前 asset_id 的只读采集投影与源修订。查询完整性使用可识别能力状态，不因未知但合法已存 IANA ID 破坏读取。只读来源不进入 patch 或自有内容 fingerprint；来源换绑仍遵守已有稿件生命周期保护。
+文稿读取 manuscripts.created_at，显示当前来源资料名称，均不进入编辑 patch 或内容指纹。仅资料读取 capturePeriod、locationText、coordinates 及采集行身份。仍按宿主核对 lifecycleGeneration，项目为 null。
 
 主字段与采集字段合成最终目标→值验证／生命周期及修订复检→实质差异判定→同事务写主字段和辅助行→读回触发器全部增号后的最终快照→回执／候选历史。差异为零只允许一个幂等 no-op 回执，不建 metadata 空行、不改 updated_at、不建 frame。description 的规范空值处理在比较前完成，不把空白变体当成实质变化。实际字段变更保留行 ID，清空可保留已存在行；不存在且全空时不建行。
 
 ### 5.8 a1 既有历史载荷适配清单
 
-projectMetadata 的 metadata kind 与资产现有 kind 各自扩展，不新增 fieldworkBatch。metadataSnapshot 及 asset snapshot 纳入说明和自有采集值；before／after 另记 metadata 行有无及身份以恢复创建前状态。内容指纹不含来源渲染、人物标签或空行存在本身；修改保护仍核宿主最终 revision／lifecycle。首次创建采集行后 undo 可删该行、redo 重建原 ID；已被其他状态占用时整步拒绝，不能覆盖。
+projectMetadata 的 metadata kind 与资产现有 kind 各自扩展，不新增 fieldworkBatch。metadataSnapshot 纳入说明，仅 asset snapshot 纳入采集值；before／after 另记 metadata 行有无及身份以恢复创建前状态。内容指纹不含来源渲染、人物标签或空行存在本身；修改保护仍核宿主最终 revision／lifecycle。首次创建采集行后 undo 可删该行、redo 重建原 ID；已被其他状态占用时整步拒绝，不能覆盖。
 
 writeMetadataSnapshot、资产纯写助手和 replay 必须写新标量及辅助行；replay 校验完再写，所有触发器增号完成后重读最终 revision 写 expectedRevisions／expectedRevision，不以旧值 +1 推算。undo／redo 单调增号，不将 before 的旧计数器写回。候选载荷仅 DB 提交后发布，P11 已接受的进程中断丢失历史边界保持。
 
@@ -701,6 +703,20 @@ const capabilities=['UTC','Asia/Shanghai','America/New_York','Pacific/Chatham'].
 console.log(JSON.stringify({runtime:{node:process.version,platform:process.platform,arch:process.arch,icu:process.versions.icu,tz:process.versions.tz,defaultZone:Intl.DateTimeFormat().resolvedOptions().timeZone},count:results.length,results,capabilities,resultsSha256:createHash('sha256').update(JSON.stringify(results)).digest('hex')},null,2));
 ```
 
+### 13.1 三平台 P04 复核通过（2026-12-13）
+
+核对 [Actions 49074195575](https://github.com/Abe-Junwei/Jieyu/actions/runs/49074195575) 三份 `a2a-<SHA>-<runner>/report.log` 与[夹具源码](https://github.com/Abe-Junwei/Jieyu/blob/d4ec4e2e75a53ad7b9196bb75481c7613a85acaf/scripts/probe-1d6a2a-capture.mjs)。三份首行均指向 `d4ec4e2e75a53ad7b9196bb75481c7613a85acaf`，capture 脚本 blob 均为 `fa0d30c7d0ca920f19f0c6d5cd4b791896989e73`。
+
+| runner | 逐例记录 | 默认时区 / ICU / tz |
+| --- | --- | --- |
+| macOS ARM64 | 1–77 全通过 | UTC / 78.3 / 2026e |
+| Linux X64 (Ubuntu) | 1–77 全通过 | UTC / 78.3 / 2026e |
+| Windows X64 | 1–77 全通过 | UTC / 78.3 / 2026e |
+
+各报告提取以 `P04 pass ` 开头的行，去 CR、保留 LF 后 SHA-256 同为 `4365537d171970faac8e6eafd411d1a9393bebde7fe007a5d1f988659d99a214`。源码与逐例记录覆盖 §7.3 P04 的部分日期、闰年、无日期时刻、未知端点、倒置、偏移、DST 重叠与缺口、未知标识拒写及保留读回，并检验规范 JSON、重复键和全空单点。三次跑同一组 77 例，不与本机 39 例累加。
+
+关闭 a1 三平台隔离条件。仅取上述 workflow_dispatch 的 P04，临时 PR #777 的其他 CI 未全绿。三台共用同版时区库，未实测不同版本间漂移。生产表单、Electron 运行时、数据库写回、历史及交换仍按实施后验收，未据此批准 a2。
+
 ## 14. f1 Pixso 待审精稿制作简报（只读核查，未制作）
 
 2026-12-11 本轮 Pixso MCP 可读；当前“精稿”页 19:6184，已定向核对以下已知节点及组件，没有编辑画布：
@@ -708,7 +724,7 @@ console.log(JSON.stringify({runtime:{node:process.version,platform:process.platf
 | 现有节点 | 读回证据 | f1 必补差异 |
 | --- | --- | --- |
 | 180:1608 项目信息 | 1280×800 场景；180:6541 是 480×672 Modal 实例，主组件 11:29920 | 新增说明；保留对象／工作语言及 custom；去掉新稿中的无关删除警告 |
-| 180:2316 文稿信息 | 1280×800 场景；180:6744 是 480×404 同源 Modal 实例 | 新增说明、自有采集与独立只读来源区；去掉新稿中的无关删除警告 |
+| 180:2316 文稿信息 | 1280×800 场景；180:6744 是 480×404 同源 Modal 实例 | 新增只读创建时间、说明与来源名称；去掉新稿中的无关删除警告 |
 | 193:14869 资料信息 | 1280×800；已有名称／说明／来源／许可／访问；输入实例 193:15118／15121 均 432×32，主组件 11:29516 | 说明与使用条件适配多行，新采集分组、可滚动主体与固定操作区 |
 
 两个旧项目／文稿 Modal 内仍读到“删除后无法恢复……”文字，不能带进信息编辑稿；只在新待审实例处理，不改全局 Modal 组件的默认值或历史画板。当前旧节点无新日期／时区／坐标字段，不能作为 f1 已获批证据。
@@ -717,8 +733,8 @@ console.log(JSON.stringify({runtime:{node:process.version,platform:process.platf
 
 新稿应放独立“1d-6f1 · 单项信息 · 待审”区域，保留三个旧节点及所有其他组件。沿既有 Modal／Input／PanelButton／FormField 和 DESIGN／tokens；宽度候选沿 480，正文最大高度随窗口、主体纵向滚动，标题与底部操作固定。该尺寸是待审候选，窄窗／字号证据不足前不冻结硬尺寸。
 
-- 项目：名称、可选多行说明、原有语言及 custom；不出现项目采集区。
-- 文稿：名称／说明→自有采集→当前来源资料只读摘要→语言／custom。来源姓名／日期等不作为自有框默认值；来源详情跳转遵守已有未保存离开保护。
+- 项目：2026-12-13 改为独立页面，新建仅填必要信息，见 f1 design §2.1。名称、可选多行说明、保存位置、原有语言及 custom，不出现项目采集区。
+- 文稿：只读创建时间→名称／说明→来源资料名称与查看入口→语言／custom。不展示任何采集时间及地点。
 - 资料：名称／说明→自有采集→原有来源／许可／访问多行→只读技术信息。回收资料沿现有只读／禁保存状态，不暗示有数据库回收触发器。
 - 采集日期先明确年／月／日精度，再填匹配值，不默认今天、不补 01；精度切换遇不匹配值保留草稿并要求明确处理，不静默截断或补齐。时刻保留 HH／HH:mm／HH:mm:ss，时区留空代表未知，不能选中电脑时区作为默认。
 - 范围关闭遇已有结束值时显示就地错误及明确“清空结束信息并关闭范围”动作，后者才生成 endDate／endTime clear＋range=false；不增加普通保存二次确认弹窗。
@@ -736,4 +752,4 @@ console.log(JSON.stringify({runtime:{node:process.version,platform:process.platf
 | conflict／unknown／leave | 保留草稿，冲突与查证动作区分；unknown 不当作失败／取消，不生成新号重复写 |
 | 长说明／窄窗／字号与亮暗 | 主体可滚动而操作区可达；不固定高度裁掉错误／来源区；en-US／zh-CN 用户原文不变 |
 
-制作后记录新区域／节点 ID、共享组件引用、截图及实际状态覆盖，再交用户审阅；草稿生成不代表精稿获批。当前只完成现有精稿只读核查与本简报，未授权产品实施，未修改 Pixso。
+制作后记录新区域／节点 ID、共享组件引用、截图及实际状态覆盖，再交用户审阅；草稿生成不代表精稿获批。12 月 11 日仅只读核查。12 月 13 日已新增[联合候选及状态对照](../specs/desktop-fieldwork-metadata-panels/design.md#41-a1f1-联合审阅稿)，尚未采用或授权产品实施。

@@ -2,9 +2,10 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { featureFlags } from '../ai/config/featureFlags';
 import { CreationCatalog } from '../desktop/creationCatalog';
 import { beforeAll, afterEach, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { openProject } from '../db/desktop/openProject';
 import { createConfiguredProject } from '../db/desktop/projectCreation';
 import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
@@ -19,6 +20,7 @@ import {
   rememberOpenProjectSession,
   forgetOpenProjectSession,
 } from '../desktop/openProjectSession';
+import { DesktopManuscriptCreationDialog } from './DesktopManuscriptCreationDialog';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
@@ -31,18 +33,32 @@ afterEach(() => {
   forgetOpenProjectSession();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-function fixture(unknown = false, optionalField = false, english = false) {
+function fixture(
+  unknown = false,
+  optionalField = false,
+  english = false,
+  create?: { multipleObjects: boolean; created: (id: string) => void },
+) {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-metadata-ui-'));
   roots.push(folder);
   const project = openProject(folder);
+  const extra = [{ languageId: 'second' }];
   createConfiguredProject(project.db, {
     operationId: 'create',
     projectId: 'project',
     authorizedTarget: folder,
     title: { und: 'Original' },
-    objectLanguages: [{ languageId: 'language' }],
-    workingLanguages: [{ languageId: 'language' }],
+    objectLanguages: [{ languageId: 'language' }, ...(create?.multipleObjects ? extra : [])],
+    workingLanguages: [{ languageId: 'language' }, ...(create ? extra : [])],
     newLanguages: [
+      ...(create
+        ? [
+            {
+              draftId: 'second',
+              definition: { name: { und: 'Other' }, sourceType: 'user-custom' as const },
+            },
+          ]
+        : []),
       {
         draftId: 'language',
         definition: english
@@ -79,7 +95,12 @@ function fixture(unknown = false, optionalField = false, english = false) {
     desktopMediaUrl: async () => ({ url: '' }),
     desktopCall: async (session, method, args) => {
       const result = await callDesktopSession(session, method, args);
-      if (drop && (method === 'project.metadata.update' || method === 'units.inspectEdit'))
+      if (
+        drop &&
+        (method === 'project.metadata.update' ||
+          method === 'manuscripts.createConfigured' ||
+          method === 'units.inspectEdit')
+      )
         throw new Error('lost response');
       return result;
     },
@@ -96,13 +117,23 @@ function fixture(unknown = false, optionalField = false, english = false) {
           element: (
             <LocaleProvider locale="en-US">
               <ToastProvider>
-                <DesktopMetadataDialog
-                  host={host}
-                  sessionId={sessionId}
-                  kind="project"
-                  id="project"
-                  onClose={close}
-                />
+                {create ? (
+                  <DesktopManuscriptCreationDialog
+                    host={host}
+                    sessionId={sessionId}
+                    projectId="project"
+                    onCreated={create.created}
+                    onClose={close}
+                  />
+                ) : (
+                  <DesktopMetadataDialog
+                    host={host}
+                    sessionId={sessionId}
+                    kind="project"
+                    id="project"
+                    onClose={close}
+                  />
+                )}
               </ToastProvider>
             </LocaleProvider>
           ),
@@ -127,7 +158,7 @@ function fixture(unknown = false, optionalField = false, english = false) {
         expectedRevision: latest.revision,
         operationId: 'external',
         patch: {
-          title: { und: 'External name' },
+          title: 'External name',
           objectLanguages: latest.objectLanguages,
           workingLanguages: latest.workingLanguages,
           newLanguages: [],
@@ -280,3 +311,72 @@ it('offers shipped orthographies after reopening an existing language and regist
   }) as { id: string }[];
   expect(rows.map((row) => row.id)).toEqual([saved.objectLanguages[0]!.orthographyId]);
 });
+
+it('retains project drafts across tabs, reveals invalid fields and commits all tabs together', async () => {
+  const previous = featureFlags.desktopProjectInfoTabsEnabled;
+  Object.assign(featureFlags, { desktopProjectInfoTabsEnabled: true });
+  try {
+    const context = fixture(false, true);
+    const name = await screen.findByDisplayValue('Original');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    fireEvent.change(name, { target: { value: '' } });
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Basic information' }), { key: 'End' });
+    const note = screen.getByDisplayValue('Remove this note');
+    expect(note).toBeVisible();
+    fireEvent.change(note, { target: { value: 'Revised note' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(context.read().revision).toBe(0);
+    fireEvent.change(name, { target: { value: 'Revised project' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByRole('tab', { name: 'Project languages' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(context.close).toHaveBeenCalledOnce());
+    expect(context.read().title.und).toBe('Revised project');
+    expect(Object.values(context.read().fieldValues)).toEqual(['Revised note']);
+    expect(context.read().revision).toBe(1);
+  } finally {
+    Object.assign(featureFlags, { desktopProjectInfoTabsEnabled: previous });
+  }
+});
+
+it.each([false, true])(
+  'keeps working choices and resolves a lost creation receipt once (multiple objects %s)',
+  async (multipleObjects) => {
+    const previous = featureFlags.desktopFieldworkPanelsEnabled;
+    Object.assign(featureFlags, { desktopFieldworkPanelsEnabled: true });
+    try {
+      const created = vi.fn();
+      const context = fixture(true, false, false, { multipleObjects, created });
+      const working = within(await screen.findByRole('group', { name: /Working languages/ }));
+      const objects = within(screen.getByRole('group', { name: /Object languages/ }));
+      expect(objects.queryAllByRole('checkbox')).toHaveLength(multipleObjects ? 2 : 0);
+      fireEvent.click(working.getByRole('checkbox', { name: 'Other' }));
+      expect(working.getAllByRole('checkbox')).toHaveLength(2);
+      fireEvent.change(screen.getByLabelText('Transcript name (required)'), {
+        target: { value: 'Standalone' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Create transcript' }));
+      const check = await screen.findByRole('button', { name: 'Check save result' });
+      context.allow();
+      fireEvent.click(check);
+      await waitFor(() => expect(created).toHaveBeenCalledTimes(1));
+      const id = created.mock.calls[0]![0];
+      expect(callDesktopSession(context.sessionId, 'manuscripts.list', {})).toMatchObject([{ id }]);
+      const read = callDesktopSession(context.sessionId, 'manuscripts.metadata.get', {
+        id,
+      }) as MetadataSnapshot;
+      expect(read.workingLanguages).toEqual(context.read().workingLanguages.slice(0, 1));
+      expect(read.objectLanguages).toEqual(context.read().objectLanguages);
+      expect(read.source).toBeNull();
+    } finally {
+      Object.assign(featureFlags, { desktopFieldworkPanelsEnabled: previous });
+    }
+  },
+);

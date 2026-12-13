@@ -38,7 +38,7 @@ function layer(sessionId: string, media: boolean): string {
       ).id
     : null;
   const manuscript = callDesktopSession(sessionId, 'manuscripts.create', {
-    title: { zh: '文稿' },
+    title: { und: '文稿' },
     mediaId,
   }) as { id: string };
   return (

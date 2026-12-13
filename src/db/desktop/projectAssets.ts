@@ -1,3 +1,4 @@
+import { readAssetCapture, type AssetCapture, type CapturePatch } from './assetCapture';
 import type { DesktopMediaProbe } from '../../desktop/mediaQualification';
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
@@ -35,6 +36,7 @@ export interface ProjectAssetLinkRow {
   updated_at: string;
 }
 export interface AssetSnapshot {
+  capture?: AssetCapture | null;
   asset: ProjectAssetRow;
   links: ProjectAssetLinkRow[];
 }
@@ -45,7 +47,7 @@ export function readAssetSnapshot(db: Sqlite, id: string): AssetSnapshot | null 
   const links = db
     .prepare('SELECT * FROM project_asset_links WHERE asset_id=? ORDER BY id')
     .all(id) as ProjectAssetLinkRow[];
-  return { asset, links };
+  return { asset, links, capture: readAssetCapture(db, id) };
 }
 export function assetFileOf(row: ProjectAssetRow): AssetFile {
   if (row.file_id !== null) return { kind: 'attachment', id: row.file_id };
@@ -122,7 +124,10 @@ export interface AssetLinkInformation {
   purposeNote: string | null;
   additionalRestriction: string | null;
 }
-export type AssetPatch = AssetEdit & { patch: Partial<AssetInformation> };
+export type AssetPatch = AssetEdit & {
+  assetExpectedGeneration: number;
+  patch: Partial<AssetInformation> & CapturePatch;
+};
 export type AssetLinkCreate = AssetEdit & {
   target: AssetTarget;
   information: AssetLinkInformation;

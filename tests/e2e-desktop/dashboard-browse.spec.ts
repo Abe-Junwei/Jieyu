@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
 
+const tabbed = process.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED === '1' || process.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED === '1';
 test('1d-1 Dashboard browse cards list search and stable manuscript opening', async () => {
   test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -191,15 +192,23 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await page
       .getByRole('button', { name: 'Edit project Synthetic flow project', exact: true })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),
+    ).toBeVisible();
     await page
-      .getByRole('dialog', { name: 'Project details', exact: true })
+      .getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true })
       .getByRole('button', { name: 'Cancel', exact: true })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Project details', exact: true })).toHaveCount(0);
     await expect(
-      page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true }),
-    ).toBeFocused();
+      page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),
+    ).toHaveCount(0);
+    if (tabbed) {
+      await expect(toggle).toBeFocused();
+      await toggle.click();
+    } else
+      await expect(
+        page.getByRole('button', { name: 'Edit project Synthetic flow project', exact: true }),
+      ).toBeFocused();
     await expect(page.locator('.app-side-pane[role="dialog"]')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(toggle).toBeFocused();

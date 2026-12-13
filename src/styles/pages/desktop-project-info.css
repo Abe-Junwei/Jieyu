@@ -1,0 +1,63 @@
+.project-info-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  --project-inset: clamp(16px, 4vw, 32px);
+}
+.project-info-page .desktop-page-title {
+  padding: 20px var(--project-inset);
+}
+.project-info-actions {
+  display: flex;
+  gap: 8px;
+}
+.project-info-page .desktop-tabs-underline {
+  padding-inline: var(--project-inset);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.project-info-page .desktop-tabs-underline button {
+  min-height: 40px;
+  white-space: nowrap;
+  padding-inline: 12px;
+}
+.project-info-scroll {
+  overflow: auto;
+  padding: 24px var(--project-inset);
+  container-type: inline-size;
+}
+.project-info-page .project-info-fields.panel-design-match {
+  width: min(100%, 628px);
+  max-width: none;
+  max-height: none;
+  font-size: var(--type-body-reg-size);
+}
+@container (width < 720px) {
+  .project-info-page .project-info-fields.panel-design-match {
+    width: min(100%, 512px);
+  }
+}
+.project-info-fields [role='tabpanel']:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.project-info-fields .creation-location {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 8px;
+}
+.project-info-fields .creation-custom-fields > h3 {
+  display: none;
+}
+.project-info-fields textarea {
+  resize: none;
+}
+.project-info-actions .panel-button--ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.project-info-page .desktop-tabs-underline button[aria-selected='true'] {
+  border-bottom-color: var(--brand-solid);
+}

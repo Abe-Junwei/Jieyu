@@ -36,7 +36,7 @@ function project() {
   const dir = folder();
   const session = openDesktopSession(dir, [dir]);
   const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-    title: { zh: '稿' },
+    title: { und: '稿' },
   }) as { id: string };
   const host = callDesktopSession(session.sessionId, 'layers.create', {
     manuscriptId: manuscript.id,

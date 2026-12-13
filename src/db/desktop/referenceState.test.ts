@@ -243,7 +243,7 @@ function seedUnit(db: InstanceType<typeof Database>): void {
   insertFixtureMediaAsset(db, 'm1');
   db.prepare(
     'INSERT INTO manuscripts (id, title_json, asset_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
-  ).run('ms1', '{"en":"Clip"}', 'm1', T, T);
+  ).run('ms1', '{"und":"Clip"}', 'm1', T, T);
   insertFixtureTranscription(db, 'ly1', 'ms1', T);
   db.prepare(
     'INSERT INTO units (id, layer_id, start_ms, end_ms, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)',

@@ -115,7 +115,7 @@ describe('project catalog', () => {
       duration: 1,
     }) as { id: string };
     const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-      title: { en: 'Clip' },
+      title: { und: 'Clip' },
       mediaId: media.id,
     }) as { id: string };
     expect(() =>

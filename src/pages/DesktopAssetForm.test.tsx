@@ -185,6 +185,7 @@ it('keeps a draft after revision conflict and only replaces it on explicit load 
   f.call('assets.patch', {
     assetId: saved.asset.id,
     assetExpectedRevision: saved.asset.metadata_revision,
+    assetExpectedGeneration: saved.asset.lifecycle_generation,
     operationId: crypto.randomUUID(),
     patch: { displayName: 'External update' },
   });

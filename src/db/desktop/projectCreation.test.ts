@@ -127,7 +127,7 @@ it('creates only the configured project and language lists with the host identit
   const item = empty();
   const input = projectRequest(item.folder);
   const result = createConfiguredProject(item.db, input);
-  expect(result.project).toMatchObject({ id: input.projectId, title: { und: 'Café' } });
+  expect(result.project).toMatchObject({ id: input.projectId, title: input.title });
   expect(result.metadataRevision).toBe(0);
   expect(result.objectLanguages.map((row) => row.languageId)).toEqual([
     'karang',
@@ -149,10 +149,10 @@ it('creates only the configured project and language lists with the host identit
   expect(
     JSON.stringify(item.db.prepare('SELECT result_json FROM edit_receipts').all()),
   ).not.toContain(item.folder);
-  expect(createConfiguredProject(item.db, { ...input, title: { und: 'Café' } })).toEqual(result);
-  expect(createConfiguredProject(item.db, { ...input, title: { en: '  ', und: 'Café' } })).toEqual(
-    result,
-  );
+  expect(() => createConfiguredProject(item.db, { ...input, title: { und: 'Café' } })).toThrow();
+  expect(() =>
+    createConfiguredProject(item.db, { ...input, title: { en: '  ', und: 'Café' } }),
+  ).toThrow();
   expect(() =>
     createConfiguredProject(item.db, {
       ...input,
@@ -246,7 +246,7 @@ it('creates text manuscripts through the registered operation, without a layer o
   const input = manuscriptRequest(item);
   const result = await api.createConfiguredManuscript(item.sessionId, input, 'text-create');
   expect(result.mode).toBe('text');
-  expect(result.manuscript).toMatchObject({ title: { und: 'Text' }, assetId: null });
+  expect(result.manuscript).toMatchObject({ title: { und: ' Text ' }, assetId: null });
   expect(result).not.toHaveProperty('layer');
   expect(result.metadataRevision).toBe(0);
   expect(count(item.db, 'layers')).toBe(0);
@@ -650,7 +650,7 @@ it('preserves role-specific varieties through project creation, edit, undo, and 
     expectedRevision: before.revision,
     operationId: 'remove-dialects',
     patch: {
-      title: before.title,
+      title: before.title.und,
       objectLanguages: [before.objectLanguages[0], selection],
       workingLanguages: before.workingLanguages,
       newLanguages: [],

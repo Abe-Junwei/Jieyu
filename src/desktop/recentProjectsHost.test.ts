@@ -438,7 +438,7 @@ it('refreshes a saved title without changing order or resurrecting a removed rec
     id: identity.id,
     expectedRevision: metadata.revision,
     patch: {
-      title: { und: 'Renamed' },
+      title: 'Renamed',
       objectLanguages: metadata.objectLanguages,
       workingLanguages: metadata.workingLanguages,
       newLanguages: [],

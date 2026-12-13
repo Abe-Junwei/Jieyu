@@ -595,3 +595,13 @@
   font-weight: 400;
   overflow-wrap: anywhere;
 }
+
+.creation-languages--with-varieties .creation-language-minimal {
+  grid-template-columns: minmax(0, 1fr) 24px;
+  min-height: 32px;
+}
+.manuscript-language-choice.language-summary {
+  min-height: 32px;
+  align-items: center;
+  user-select: text;
+}

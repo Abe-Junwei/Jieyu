@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { featureFlags } from '../ai/config/featureFlags';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
 import { DesktopDashboardProjects } from './DesktopDashboardProjects';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
@@ -17,6 +19,7 @@ export function DesktopProjectSidebar({
   model: ReturnType<typeof useDesktopProjectSidebarController>;
   onCreate: () => void;
 }) {
+  const leaveRef = useRef<((next: () => void) => void) | null>(null);
   const locale = useLocale();
   const project = model.overview.data?.project;
   useRegisterAppSidePane({
@@ -24,6 +27,7 @@ export function DesktopProjectSidebar({
     subtitle: '',
     content: (
       <DesktopDashboardProjects
+        leave={(next) => (leaveRef.current ? leaveRef.current(next) : next())}
         actions={model.recent}
         openedProjects={model.openedProjects}
         currentPath={model.currentPath}
@@ -38,6 +42,7 @@ export function DesktopProjectSidebar({
     <>
       {model.info && sessionId && project && (
         <DesktopMetadataDialog
+          leaveRef={featureFlags.desktopProjectInfoTabsEnabled ? leaveRef : null}
           key={sessionId}
           host={host}
           sessionId={sessionId}
@@ -46,9 +51,13 @@ export function DesktopProjectSidebar({
           onClose={() => {
             model.setInfo(false);
             requestAnimationFrame(() =>
-              document.querySelector<HTMLButtonElement>(
-                '.dashboard-current-project .is-current .dashboard-project-more',
-              )?.focus(),
+              document
+                .querySelector<HTMLButtonElement>(
+                  document.querySelector('.app-side-pane-collapsed')
+                    ? '.app-left-rail-pane-toggle'
+                    : '.dashboard-current-project .is-current .dashboard-project-more',
+                )
+                ?.focus(),
             );
           }}
         />

@@ -53,6 +53,12 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
         }
         const storing = { ...row };
         if (name === 'project') storing.form_revision = 0;
+        // Capture inserts bump the owner. Restore the validated counter after all children.
+        if (name === 'project_assets') {
+          if (!Number.isSafeInteger(row.metadata_revision) || Number(row.metadata_revision) < 0)
+            throw new Error('invalid asset metadata revision');
+          storing.metadata_revision = 0;
+        }
         if (name === 'unit_texts') {
           const unitId = storing.unit_id;
           const layerId = storing.layer_id;
@@ -82,6 +88,11 @@ export function insertProjectPayload(db: SqliteDatabase, tables: Record<string, 
     for (const row of tables.unit_texts ?? [])
       db.prepare('UPDATE unit_texts SET form_revision=? WHERE id=?').run(row.form_revision, row.id);
     db.prepare('UPDATE project SET form_revision=? WHERE id=?').run(revision, project!.id);
+    const restoreAssetRevision = db.prepare(
+      'UPDATE project_assets SET metadata_revision=? WHERE id=?',
+    );
+    for (const row of tables.project_assets ?? [])
+      restoreAssetRevision.run(row.metadata_revision, row.id);
     for (const item of deferred) {
       const statement = db.prepare(
         `UPDATE ${item.table} SET deleted_at=?,retain_until=?,reminder_shown_at=? WHERE id=?`,

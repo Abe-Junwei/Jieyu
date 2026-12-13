@@ -57,7 +57,7 @@ describe('media reregistration', () => {
       .prepare(
         'INSERT INTO manuscripts (id, title_json, asset_id, deleted_at, retain_until, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       )
-      .run('ms-1', '{"zh":"已删"}', 'media-a', PAST, PAST, PAST, PAST);
+      .run('ms-1', '{"und":"已删"}', 'media-a', PAST, PAST, PAST, PAST);
     project.db.prepare('UPDATE sources SET media_id = NULL WHERE id = ?').run('source-a');
     const choice = reregisterMedia(project.db, dir, { relpath: 'same.wav', duration: 1 });
     expect(choice).toEqual({ status: 'choose', ids: ['media-a', 'media-b'] });

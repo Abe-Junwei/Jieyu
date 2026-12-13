@@ -72,21 +72,30 @@ export const coverageScenarios = {
     const f = fixture(),
       id = f.a.scope.slice(11);
     const get = () => f.call<MetadataSnapshot>('manuscripts.metadata.get', { id });
-    const { revision, objectLanguages, workingLanguages } = get();
+    const { revision, objectLanguages, workingLanguages, lifecycleGeneration } = get();
     const input = {
       id,
       expectedRevision: revision,
+      expectedGeneration: lifecycleGeneration,
       operationId: 'rename',
-      patch: { title: { und: 'Renamed' }, objectLanguages, workingLanguages, newLanguages: [] },
+      patch: {
+        title: 'Renamed',
+        description: ' Field notes ',
+        objectLanguages,
+        workingLanguages,
+        newLanguages: [],
+      },
     };
     const read = () => ({
       title: get().title,
+      description: get().description,
       objectLanguages: get().objectLanguages,
       workingLanguages: get().workingLanguages,
     });
     expect(read().title).toEqual({ und: 'A' });
     const test = edit(f, 'metadata', input, read, {
-      title: input.patch.title,
+      title: { und: input.patch.title },
+      description: input.patch.description,
       objectLanguages,
       workingLanguages,
     });
@@ -107,7 +116,7 @@ export const coverageScenarios = {
     const { title, revision, objectLanguages, workingLanguages } = get();
     const member = objectLanguages[0]!;
     const patch = (dialect: string) => ({
-      title,
+      title: title.und,
       objectLanguages: [{ ...member, dialects: [dialect] }],
       workingLanguages,
       newLanguages: [],
@@ -147,10 +156,17 @@ export const coverageScenarios = {
       id,
       operationId: 'rename',
       expectedRevision: get().revision,
-      patch: { ...next, title: { und: 'Updated' }, varietyBasis: basis, varietyRenames: renames },
+      patch: {
+        ...next,
+        title: 'Updated',
+        description: ' Project notes ',
+        varietyBasis: basis,
+        varietyRenames: renames,
+      },
     };
     const read = () => ({
       title: get().title,
+      description: get().description,
       objectLanguages: get().objectLanguages,
       dialects: layers.map((id) => layer(id).metadata.dialect),
     });
@@ -158,7 +174,8 @@ export const coverageScenarios = {
     const before = capture(),
       scopes = [f.projectScope, f.a.scope, f.b.scope];
     const value = {
-      title: input.patch.title,
+      title: { und: input.patch.title },
+      description: input.patch.description,
       objectLanguages: next.objectLanguages,
       dialects: ['Northern', 'Northern'],
     };

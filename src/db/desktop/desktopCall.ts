@@ -2815,7 +2815,7 @@ const operationHandlers = {
         () => {
           const result = cancelSourceAlignment(ctx.db, payload);
           dropSourceAlignmentFrames(ctx.sessionId, result.alignmentId);
-          retargetGeneration(ctx.db, ctx.sessionId, result.manuscript.id);
+          retargetGeneration(ctx.db, ctx.sessionId, result.manuscript.id, 'sourceAlignment');
           return result.manuscript;
         },
       );

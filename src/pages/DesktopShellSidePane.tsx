@@ -6,7 +6,10 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { useFocusTrap } from '../hooks/ui/useFocusTrap';
-import { useAppSidePaneRegistrationSnapshot } from '../contexts/AppSidePaneContext';
+import {
+  DismissTemporaryPaneContext,
+  useAppSidePaneRegistrationSnapshot,
+} from '../contexts/AppSidePaneContext';
 import { IconTipTrigger } from '../components/ui/IconTip';
 import { t, type Locale } from '../i18n';
 import type { DesktopNavItem } from './desktopShellNav';
@@ -94,7 +97,9 @@ export function DesktopShellSidePane({
             role="group"
             aria-label={t(locale, 'app.sidePane.aria.content')}
           >
-            {sidePaneBody}
+            <DismissTemporaryPaneContext.Provider value={modal ? handleSidePaneToggle : undefined}>
+              {sidePaneBody}
+            </DismissTemporaryPaneContext.Provider>
           </div>
         </div>
       </aside>

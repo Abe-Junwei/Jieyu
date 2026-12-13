@@ -75,7 +75,8 @@ function replayStep(
       retargetMetadataHistory(db, sessionId, frame.scopeIds);
     retargetEditAssetHistory(db, sessionId, next.edit);
     for (const scope of frame.scopeIds) {
-      if (scope.startsWith('manuscript/')) retargetGeneration(db, sessionId, scope.slice(11));
+      if (scope.startsWith('manuscript/'))
+        retargetGeneration(db, sessionId, scope.slice(11), next.edit.kind);
     }
     return next.value;
   } catch (error) {

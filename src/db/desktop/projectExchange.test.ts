@@ -67,9 +67,9 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const selected = source.manuscripts.create({ title: { zh: '选中' }, mediaId: 'media-1' });
-    const other = source.manuscripts.create({ title: { zh: '另一份' }, mediaId: 'media-1' });
-    const removed = source.manuscripts.create({ title: { zh: '已删除' }, mediaId: 'media-1' });
+    const selected = source.manuscripts.create({ title: { und: '选中' }, mediaId: 'media-1' });
+    const other = source.manuscripts.create({ title: { und: '另一份' }, mediaId: 'media-1' });
+    const removed = source.manuscripts.create({ title: { und: '已删除' }, mediaId: 'media-1' });
     const selectedLayer = source.layers.create({
       manuscriptId: selected.id,
       key: 'tx',
@@ -153,7 +153,7 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const manuscript = source.manuscripts.create({ title: { zh: '待对齐' }, mediaId: 'media-1' });
+    const manuscript = source.manuscripts.create({ title: { und: '待对齐' }, mediaId: 'media-1' });
     const layer = source.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',
@@ -212,9 +212,9 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const selected = source.manuscripts.create({ title: { zh: '选中' }, mediaId: 'media-1' });
-    const other = source.manuscripts.create({ title: { zh: '另一份' }, mediaId: 'media-1' });
-    const removed = source.manuscripts.create({ title: { zh: '已删除' }, mediaId: 'media-1' });
+    const selected = source.manuscripts.create({ title: { und: '选中' }, mediaId: 'media-1' });
+    const other = source.manuscripts.create({ title: { und: '另一份' }, mediaId: 'media-1' });
+    const removed = source.manuscripts.create({ title: { und: '已删除' }, mediaId: 'media-1' });
     for (const manuscript of [selected, other, removed]) {
       const layer = source.layers.create({
         manuscriptId: manuscript.id,
@@ -269,8 +269,8 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const selected = source.manuscripts.create({ title: { zh: '选中' }, mediaId: 'media-1' });
-    const other = source.manuscripts.create({ title: { zh: '另一份' }, mediaId: 'media-1' });
+    const selected = source.manuscripts.create({ title: { und: '选中' }, mediaId: 'media-1' });
+    const other = source.manuscripts.create({ title: { und: '另一份' }, mediaId: 'media-1' });
     const selectedLayer = source.layers.create({
       manuscriptId: selected.id,
       key: 'tx',
@@ -359,7 +359,7 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const manuscript = source.manuscripts.create({ title: { zh: '文稿' }, mediaId: 'media-1' });
+    const manuscript = source.manuscripts.create({ title: { und: '文稿' }, mediaId: 'media-1' });
     const layer = source.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',
@@ -392,7 +392,14 @@ describe('desktop JYT exchange', () => {
       userVersion: number;
       tables: { layers: unknown[] };
     };
-    data.userVersion = 1;
+    const previous = unzipSync(packed);
+    const key = 'META-INF/manifest.json';
+    const oldManifest = JSON.parse(strFromU8(previous[key]!));
+    previous[key] = strToU8(JSON.stringify({ ...oldManifest, formatVersion: 2 }));
+    expect(() => importDesktopJyt(folder(), zipSync(previous))).toThrow(
+      'desktop package version is unsupported',
+    );
+    data.userVersion = 48;
     files['data/project.json'] = strToU8(JSON.stringify(data));
     const stale = zipSync(files);
     const staleDest = folder();
@@ -429,8 +436,8 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-gone', goneAudio.relpath, goneAudio.sha256, 'gone.wav', 3, T);
-    const live = source.manuscripts.create({ title: { zh: '活' }, mediaId: 'media-live' });
-    const gone = source.manuscripts.create({ title: { zh: '删' }, mediaId: 'media-gone' });
+    const live = source.manuscripts.create({ title: { und: '活' }, mediaId: 'media-live' });
+    const gone = source.manuscripts.create({ title: { und: '删' }, mediaId: 'media-gone' });
     const removed = deleteManuscript(source.db, gone.id);
     const packed = exportDesktopJym(source.db, sourceDir);
     const files = unzipSync(packed);
@@ -718,7 +725,7 @@ describe('desktop JYT exchange', () => {
         'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run('media-1', 'a.wav', 'aa', 'a.wav', 3, T);
-    const manuscript = source.manuscripts.create({ title: { zh: '过期' }, mediaId: 'media-1' });
+    const manuscript = source.manuscripts.create({ title: { und: '过期' }, mediaId: 'media-1' });
     const layer = source.layers.create({
       manuscriptId: manuscript.id,
       key: 'tx',

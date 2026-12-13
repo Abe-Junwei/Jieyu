@@ -3,13 +3,14 @@
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
 /** SQLite header offset 60. ADR-0174/0175 define format 45 and its guarded original-identity cancellation. A later table change needs a new decision and a new freeze record. */
-export const DESKTOP_PROJECT_USER_VERSION = 48;
+export const DESKTOP_PROJECT_USER_VERSION = 49;
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
   form_revision INTEGER NOT NULL DEFAULT 0 CHECK (typeof(form_revision)='integer' AND form_revision BETWEEN 0 AND 9007199254740991),
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   title_json TEXT NOT NULL CHECK (json_valid(title_json) AND json_type(title_json) = 'object'),
+  description TEXT CHECK (description IS NULL OR (typeof(description)='text' AND length(trim(description))>0 AND instr(description,char(0))=0)),
   settings_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(settings_json) AND json_type(settings_json) = 'object'),
   metadata_revision INTEGER NOT NULL DEFAULT 0 CHECK (
     typeof(metadata_revision) = 'integer' AND metadata_revision BETWEEN 0 AND 9007199254740991
@@ -74,6 +75,7 @@ CREATE TABLE speakers (
 CREATE TABLE manuscripts (
   id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id)) > 0),
   title_json TEXT NOT NULL,
+  description TEXT CHECK (description IS NULL OR (typeof(description)='text' AND length(trim(description))>0 AND instr(description,char(0))=0)),
   asset_id TEXT REFERENCES project_assets(id),
   export_timeline_mode TEXT CHECK (
     export_timeline_mode IS NULL OR export_timeline_mode IN ('document', 'media')
@@ -1064,31 +1066,46 @@ CREATE TABLE local_id_map (
   PRIMARY KEY (batch_id, scope, local_id)
 );
 
-CREATE TRIGGER project_title_nonempty_insert
-BEFORE INSERT ON project
-WHEN NEW.title_json IS NOT NULL
+CREATE TRIGGER project_title_nonempty_insert BEFORE INSERT ON project
 BEGIN
-  SELECT RAISE(ABORT, 'project title needs a nonempty string')
-  WHERE NOT EXISTS (
-    SELECT 1 FROM json_each(NEW.title_json)
-    WHERE json_each.type = 'text' AND json_each.value <> ''
-  );
+  SELECT RAISE(ABORT,'fieldwork title is invalid') WHERE
+    CASE WHEN json_valid(NEW.title_json) THEN json_type(NEW.title_json)<>'object' ELSE 1 END;
+  SELECT RAISE(ABORT,'fieldwork title is invalid') WHERE
+    (SELECT count(*) FROM json_each(NEW.title_json))<>1 OR
+    json_type(NEW.title_json,'$.und') IS NOT 'text' OR length(trim(json_extract(NEW.title_json,'$.und')))=0 OR
+    instr(json_extract(NEW.title_json,'$.und'),char(0))>0;
 END;
-
-CREATE TRIGGER project_title_nonempty_update
-BEFORE UPDATE OF title_json ON project
-WHEN NEW.title_json IS NOT NULL
+CREATE TRIGGER project_title_nonempty_update BEFORE UPDATE OF title_json ON project
 BEGIN
-  SELECT RAISE(ABORT, 'project title needs a nonempty string')
-  WHERE NOT EXISTS (
-    SELECT 1 FROM json_each(NEW.title_json)
-    WHERE json_each.type = 'text' AND json_each.value <> ''
-  );
+  SELECT RAISE(ABORT,'fieldwork title is invalid') WHERE
+    CASE WHEN json_valid(NEW.title_json) THEN json_type(NEW.title_json)<>'object' ELSE 1 END;
+  SELECT RAISE(ABORT,'fieldwork title is invalid') WHERE
+    (SELECT count(*) FROM json_each(NEW.title_json))<>1 OR
+    json_type(NEW.title_json,'$.und') IS NOT 'text' OR length(trim(json_extract(NEW.title_json,'$.und')))=0 OR
+    instr(json_extract(NEW.title_json,'$.und'),char(0))>0;
+END;
+CREATE TRIGGER fieldwork_manuscript_title_insert BEFORE INSERT ON manuscripts
+BEGIN
+  SELECT RAISE(ABORT,'fieldwork title is invalid') WHERE
+    CASE WHEN json_valid(NEW.title_json) THEN json_type(NEW.title_json)<>'object' ELSE 1 END;
+  SELECT RAISE(ABORT,'fieldwork title is invalid') WHERE
+    (SELECT count(*) FROM json_each(NEW.title_json))<>1 OR
+    json_type(NEW.title_json,'$.und') IS NOT 'text' OR length(trim(json_extract(NEW.title_json,'$.und')))=0 OR
+    instr(json_extract(NEW.title_json,'$.und'),char(0))>0;
+END;
+CREATE TRIGGER fieldwork_manuscript_title_update BEFORE UPDATE OF title_json ON manuscripts
+BEGIN
+  SELECT RAISE(ABORT,'fieldwork title is invalid') WHERE
+    CASE WHEN json_valid(NEW.title_json) THEN json_type(NEW.title_json)<>'object' ELSE 1 END;
+  SELECT RAISE(ABORT,'fieldwork title is invalid') WHERE
+    (SELECT count(*) FROM json_each(NEW.title_json))<>1 OR
+    json_type(NEW.title_json,'$.und') IS NOT 'text' OR length(trim(json_extract(NEW.title_json,'$.und')))=0 OR
+    instr(json_extract(NEW.title_json,'$.und'),char(0))>0;
 END;
 
 -- ponytail: one trigger per content table. A check in every writer gets missed.
 CREATE TRIGGER manuscripts_reject_update_when_deleted
-BEFORE UPDATE OF title_json, asset_id, export_timeline_mode, tier_roles_json, generation
+BEFORE UPDATE OF title_json, description, asset_id, export_timeline_mode, tier_roles_json, generation
 ON manuscripts
 WHEN OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NOT NULL
 BEGIN
@@ -1762,4 +1779,27 @@ CREATE TABLE unit_text_language_evidence (
 );
 CREATE INDEX text_language_evidence_range ON unit_text_language_evidence(range_id);
 CREATE INDEX text_language_evidence_member ON unit_text_language_evidence(layer_id,language_id);
+
+CREATE TABLE fieldwork_metadata (
+  id TEXT PRIMARY KEY NOT NULL CHECK (length(trim(id))>0 AND instr(id,char(0))=0),
+  asset_id TEXT NOT NULL UNIQUE REFERENCES project_assets(id) ON DELETE CASCADE,
+  capture_period_json TEXT CHECK (capture_period_json IS NULL OR
+    CASE WHEN json_valid(capture_period_json) THEN json_type(capture_period_json)='object' ELSE 0 END),
+  location_text TEXT CHECK (location_text IS NULL OR
+    (typeof(location_text)='text' AND length(trim(location_text))>0 AND instr(location_text,char(0))=0)),
+  latitude REAL CHECK (latitude IS NULL OR (typeof(latitude) IN ('integer','real') AND latitude BETWEEN -90 AND 90)),
+  longitude REAL CHECK (longitude IS NULL OR (typeof(longitude) IN ('integer','real') AND longitude BETWEEN -180 AND 180)),
+  CHECK ((latitude IS NULL)=(longitude IS NULL))
+);
+CREATE TRIGGER fieldwork_owner_immutable BEFORE UPDATE OF id,asset_id ON fieldwork_metadata
+WHEN NEW.id IS NOT OLD.id OR NEW.asset_id IS NOT OLD.asset_id
+BEGIN SELECT RAISE(ABORT,'capture owner is immutable'); END;
+CREATE TRIGGER fieldwork_revision_insert AFTER INSERT ON fieldwork_metadata
+BEGIN UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=NEW.asset_id; END;
+CREATE TRIGGER fieldwork_revision_delete AFTER DELETE ON fieldwork_metadata
+BEGIN UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=OLD.asset_id; END;
+CREATE TRIGGER fieldwork_revision_update AFTER UPDATE ON fieldwork_metadata
+WHEN NEW.capture_period_json IS NOT OLD.capture_period_json OR NEW.location_text IS NOT OLD.location_text
+  OR NEW.latitude IS NOT OLD.latitude OR NEW.longitude IS NOT OLD.longitude
+BEGIN UPDATE project_assets SET metadata_revision=metadata_revision+1 WHERE id=NEW.asset_id; END;
 `;

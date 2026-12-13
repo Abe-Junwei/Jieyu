@@ -17,6 +17,7 @@ import {
   metadataCatalog,
   metadataLists,
   existingCreationFields,
+  metadataFieldsChanged,
   formatMetadataLanguageUses,
 } from './desktopMetadataDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
@@ -29,6 +30,7 @@ export function useDesktopMetadataController(
   kind: MetadataKind,
   id: string,
   onClose: () => void,
+  openingSource = false,
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
@@ -37,6 +39,7 @@ export function useDesktopMetadataController(
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
   const [definitions, setDefinitions] = useState<CustomFieldDefinition[]>([]);
   const [validationAttempt, setValidationAttempt] = useState(0);
+  const [description, setDescription] = useState('');
   const [name, setName] = useState('');
   const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
@@ -46,13 +49,11 @@ export function useDesktopMetadataController(
   const [unknown, setUnknown] = useState(false);
   const [conflict, setConflict] = useState<MetadataSnapshot | null>(null);
   const [leaving, setLeaving] = useState(false);
-  useEffect(() => setErrorText(null), [name, lists, fieldValues]);
+  useEffect(() => setErrorText(null), [name, description, lists, fieldValues]);
   const live = useRef(false);
   const pending = useRef(false);
-  const request = useRef<
-    Parameters<ReturnType<typeof createDesktopClient>['inspectMetadataUpdate']>[2] | null
-  >(null);
   const client = createDesktopClient({ desktopCall: host.desktopCall });
+  const request = useRef<Parameters<typeof client.inspectMetadataUpdate>[2] | null>(null);
   const current = () => live.current && readOpenProjectSession() === sessionId;
   const read = () =>
     kind === 'project'
@@ -60,6 +61,7 @@ export function useDesktopMetadataController(
       : client.getManuscriptMetadata(sessionId, id);
   const adopt = (next: MetadataSnapshot, entries: CreationCatalogLanguage[]) => {
     setSnapshot(next);
+    setDescription(next.description ?? '');
     varieties.reset();
     setName(dashboardTitle(next.title, locale));
     setLists(metadataLists(next, entries));
@@ -115,11 +117,9 @@ export function useDesktopMetadataController(
   const languageFields = existingCreationFields(name, lists, catalog);
   const dirty =
     snapshot !== null &&
-    (name !== dashboardTitle(snapshot.title, locale) ||
-      JSON.stringify(languageFields.objectLanguages) !== JSON.stringify(snapshot.objectLanguages) ||
-      JSON.stringify(languageFields.workingLanguages) !==
-        JSON.stringify(snapshot.workingLanguages) ||
-      JSON.stringify(fieldValues) !== JSON.stringify(snapshot.fieldValues));
+    ((description.trim() ? description : null) !== snapshot.description ||
+      name !== dashboardTitle(snapshot.title, locale) ||
+      metadataFieldsChanged(snapshot, languageFields, fieldValues));
   const varieties = useDesktopVarietyDraft({
     desktopCall: host.desktopCall,
     sessionId,
@@ -136,6 +136,7 @@ export function useDesktopMetadataController(
     if (!current()) return;
     onClose();
     if (blocker.state === 'blocked') blocker.proceed();
+    if (openingSource && refreshed) return;
     showToast(
       t(locale, refreshed ? 'app.metadata.saved' : 'app.workspace.refreshAfterWrite'),
       refreshed ? 'success' : 'warning',
@@ -159,19 +160,15 @@ export function useDesktopMetadataController(
       setErrorText(t(locale, 'app.customFields.invalid'));
       return;
     }
-    const titleKey =
-      snapshot.title[locale] !== undefined
-        ? locale
-        : snapshot.title.und !== undefined
-          ? 'und'
-          : (Object.keys(snapshot.title)[0] ?? 'und');
     const input = {
       id,
       expectedRevision: snapshot.revision,
+      ...(kind === 'manuscript' ? { expectedGeneration: snapshot.lifecycleGeneration! } : {}),
       patch: {
         ...languageFields,
         ...varieties.patch,
-        title: { [titleKey]: name.trim().normalize('NFC') },
+        description: description.trim() ? description : null,
+        title: name,
         fieldValues: {
           ...Object.fromEntries(Object.keys(snapshot.fieldValues).map((key) => [key, null])),
           ...fieldValues,
@@ -189,16 +186,19 @@ export function useDesktopMetadataController(
       if (current()) await complete();
     } catch (error) {
       if (!current()) return;
+      setLeaving(false);
       varieties.invalidate();
       if (error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN) {
-        setLeaving(false);
         setErrorText(null);
         setUnknown(true);
       } else {
         try {
           const latest = await read();
-          if (current() && latest.revision !== snapshot.revision) {
-            setLeaving(false);
+          if (
+            current() &&
+            (latest.revision !== snapshot.revision ||
+              latest.lifecycleGeneration !== snapshot.lifecycleGeneration)
+          ) {
             setErrorText(null);
             setConflict(latest);
             await emitDesktopDomainEvent({ type: 'project.metadataObserved', sessionId });
@@ -210,7 +210,6 @@ export function useDesktopMetadataController(
               workingLanguages: input.patch.workingLanguages,
             });
             if (current() && uses.length > 0) {
-              setLeaving(false);
               setErrorText(
                 tf(locale, 'app.metadata.languageInUse', {
                   uses: formatMetadataLanguageUses(uses, catalog, locale),
@@ -261,6 +260,8 @@ export function useDesktopMetadataController(
     definitions,
     name,
     setName,
+    description,
+    setDescription,
     lists,
     setLists,
     fieldValues,

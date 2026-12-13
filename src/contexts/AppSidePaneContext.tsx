@@ -10,6 +10,9 @@ import {
   type ReactNode,
 } from 'react';
 
+/** Available to commands rendered inside a temporary side pane. */
+export const DismissTemporaryPaneContext = createContext<(() => void) | undefined>(undefined);
+
 export interface AppSidePaneRegistration {
   ownerId: string;
   title?: string;

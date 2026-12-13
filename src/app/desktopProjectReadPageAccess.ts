@@ -108,3 +108,5 @@ export type { TextLanguageState } from '../db/desktop/textLanguageWrite';
 export { mapTextLanguages, isPendingLanguageSelection } from '../db/desktop/textLanguageRanges';
 
 export { mapFormRanges } from '../db/desktop/segmentFormRanges';
+
+export { capturePeriod, type CaptureDate } from '../db/desktop/capturePeriod';

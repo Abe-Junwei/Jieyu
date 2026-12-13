@@ -1,3 +1,4 @@
+import { readCapturePeriod } from './capturePeriod';
 import { readTextLanguageRangesBatch, languageMembers } from './textLanguageWrite';
 import { validateLanguageRanges } from './textLanguageRanges';
 import { assertProjectAssetIntegrity } from './projectAssetIntegrity';
@@ -31,6 +32,20 @@ export function assertLayerVarietyReferences(db: InstanceType<typeof Database>):
 /** Public open/package boundary only: private staging databases may still be incomplete. */
 export function assertProjectBusinessIntegrity(db: InstanceType<typeof Database>): void {
   assertProjectAssetIntegrity(db);
+  for (const row of db
+    .prepare(
+      'SELECT description FROM project UNION ALL SELECT description FROM manuscripts UNION ALL SELECT location_text AS description FROM fieldwork_metadata',
+    )
+    .all() as Array<{ description: string | null }>) {
+    if (row.description !== null && row.description.trim() === '')
+      throw new Error('invalid metadata text');
+  }
+  for (const row of db
+    .prepare(
+      'SELECT capture_period_json FROM fieldwork_metadata WHERE capture_period_json IS NOT NULL',
+    )
+    .all() as Array<{ capture_period_json: string }>)
+    readCapturePeriod(row.capture_period_json);
   const counter = db.prepare('SELECT form_revision AS revision FROM project').get() as
     { revision: number } | undefined;
   const languageTexts = db

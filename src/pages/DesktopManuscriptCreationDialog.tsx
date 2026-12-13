@@ -1,3 +1,4 @@
+import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopMediaQualification } from './DesktopMediaQualification';
 import { DesktopMediaPicker } from './DesktopMediaPicker';
 import { DesktopAssetChecking } from './DesktopAssetChecking';
@@ -158,6 +159,19 @@ export function DesktopManuscriptCreationDialog({
                       (row) => row.language.draftId === entry.language.draftId,
                     );
                     const dialect = dialectLine(entry.dialects);
+                    if (
+                      featureFlags.desktopFieldworkPanelsEnabled &&
+                      model.allowed[role].length === 1
+                    )
+                      return (
+                        <div
+                          key={entry.language.draftId}
+                          className="manuscript-language-choice language-summary"
+                        >
+                          <span>{entry.language.label}</span>
+                          {dialect && <span className="creation-variety-preview">{dialect}</span>}
+                        </div>
+                      );
                     return (
                       <div key={entry.language.draftId} className="manuscript-language-choice">
                         <label>

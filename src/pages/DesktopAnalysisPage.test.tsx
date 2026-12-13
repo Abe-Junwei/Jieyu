@@ -84,7 +84,7 @@ function openFolder(): { folder: string; sessionId: string; unitId: string } {
     duration: 3,
   }) as { id: string };
   const manuscript = callDesktopSession(session.sessionId, 'manuscripts.create', {
-    title: { en: 'Manuscript' },
+    title: { und: 'Manuscript' },
     mediaId: media.id,
   }) as { id: string };
   const layer = callDesktopSession(session.sessionId, 'layers.create', {

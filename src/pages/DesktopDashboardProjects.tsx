@@ -1,5 +1,7 @@
 import { PanelFeedback } from '../components/ui/PanelFeedback';
-import { useRef, useState } from 'react';
+import { DismissTemporaryPaneContext } from '../contexts/AppSidePaneContext';
+import { featureFlags } from '../ai/config/featureFlags';
+import { useContext, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContextMenu } from '../components/ContextMenu';
 import { ModalPanel } from '../components/ui/ModalPanel';
@@ -20,6 +22,7 @@ export function DesktopDashboardProjects({
   openedProjects = [],
   onCreate,
   onInfo,
+  leave = (next) => next(),
 }: {
   actions: Actions;
   projectId: string;
@@ -27,9 +30,11 @@ export function DesktopDashboardProjects({
   openedProjects?: OpenedProject[];
   title: string;
   onCreate: () => void;
+  leave?: (next: () => void) => void;
   onInfo: (entry?: RecentProject) => void;
 }) {
   const locale = useLocale();
+  const dismissPane = useContext(DismissTemporaryPaneContext);
   const locations = [...openedProjects, ...actions.entries].map((p) => p.absolutePath);
   const navigate = useNavigate();
   const root = useRef<HTMLDivElement>(null);
@@ -70,12 +75,18 @@ export function DesktopDashboardProjects({
                   ? 'app.center.currentMore'
                   : 'app.center.openedMore',
               )}
-              onOpen={() => {
-                if (entry.absolutePath === currentPath) void navigate('/');
-                else void actions.open(entry);
+              onOpen={() =>
+                leave(() => {
+                  if (entry.absolutePath === currentPath) void navigate('/');
+                  else void actions.open(entry);
+                })
+              }
+              onEdit={() => {
+                if (featureFlags.desktopProjectInfoTabsEnabled) dismissPane?.();
+                if (entry.absolutePath === currentPath) onInfo(entry);
+                else leave(() => onInfo(entry));
               }}
-              onEdit={() => onInfo(entry)}
-              onRecover={() => void actions.open(entry)}
+              onRecover={() => leave(() => void actions.open(entry))}
             />
           ))}
           {!projectId && openedProjects.length === 0 && (
@@ -103,17 +114,22 @@ export function DesktopDashboardProjects({
               busy={actions.busy}
               failure={actions.failure(entry)}
               menuLabel={t(locale, 'app.dashboard.more')}
-              onOpen={() => {
-                if (entry.absolutePath === currentPath) void navigate('/');
-                else void actions.open(entry);
-              }}
+              onOpen={() =>
+                leave(() => {
+                  if (entry.absolutePath === currentPath) void navigate('/');
+                  else void actions.open(entry);
+                })
+              }
               onMenu={(target, x, y) => showMenu(entry, target, x, y)}
               onRecover={() =>
-                void (['app.dashboard.missing', 'app.dashboard.identity'].includes(
-                  actions.failure(entry)!,
+                leave(
+                  () =>
+                    void (['app.dashboard.missing', 'app.dashboard.identity'].includes(
+                      actions.failure(entry)!,
+                    )
+                      ? actions.relocate(entry)
+                      : actions.open(entry)),
                 )
-                  ? actions.relocate(entry)
-                  : actions.open(entry))
               }
             />
           ))}
@@ -133,7 +149,7 @@ export function DesktopDashboardProjects({
             className="icon-btn"
             disabled={actions.busy}
             aria-label={t(locale, 'app.dashboard.newProject')}
-            onClick={onCreate}
+            onClick={() => leave(onCreate)}
           >
             <JieyuIcon name="FolderPlus" />
           </button>
@@ -143,7 +159,7 @@ export function DesktopDashboardProjects({
             className="icon-btn"
             disabled={actions.busy}
             aria-label={t(locale, 'app.dashboard.openFolder')}
-            onClick={() => void actions.choose()}
+            onClick={() => leave(() => void actions.choose())}
           >
             <JieyuIcon name="FolderOpen" />
           </button>

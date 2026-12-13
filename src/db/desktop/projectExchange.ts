@@ -36,7 +36,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 type Row = Record<string, unknown>;
 
 /** Old Dexie JYT stays formatVersion 1. This payload is the desktop table snapshot. */
-export const DESKTOP_JYT_FORMAT_VERSION = 2;
+export const DESKTOP_JYT_FORMAT_VERSION = 3;
 const JYT_MIMETYPE = 'application/vnd.jieyu.jyt';
 const JYM_MIMETYPE = 'application/vnd.jieyu.jym';
 const MIME_PATH = 'mimetype';
@@ -193,6 +193,7 @@ const VIDEO_MANUSCRIPT_TABLES = new Set([
   'project_languages',
   'media',
   'project_assets',
+  'fieldwork_metadata',
   'speakers',
   'languages',
   'language_display_names',
@@ -479,6 +480,7 @@ function filterManuscripts(
 
 function keepRow(name: string, row: Row, scope: Scope): boolean {
   if (name === 'project_asset_links') return scope.assetLinkIds.has(String(row.id));
+  if (name === 'fieldwork_metadata') return scope.assetIds.has(String(row.asset_id));
   if (name === 'project_assets') return scope.assetIds.has(String(row.id));
   if (name === 'attachment_files') return scope.fileIds.has(String(row.id));
   if (name === 'project_source_files') return scope.sourceFileIds.has(String(row.id));
@@ -637,13 +639,13 @@ function readPackage(bytes: Uint8Array): {
   if (
     !isRecord(manifest) ||
     manifest.package !== kind ||
-    manifest.formatVersion !== DESKTOP_JYT_FORMAT_VERSION ||
     manifest.payload !== 'desktop-sqlite' ||
     manifest.media !== (kind === 'jyt' ? 'excluded' : 'included')
   ) {
     throw new Error('desktop package is unreadable');
   }
   if (
+    manifest.formatVersion !== DESKTOP_JYT_FORMAT_VERSION ||
     manifest.userVersion !== DESKTOP_PROJECT_USER_VERSION ||
     !isRecord(data) ||
     data.payload !== 'desktop-sqlite' ||

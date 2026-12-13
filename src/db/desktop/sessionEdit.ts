@@ -481,7 +481,7 @@ export function undoSessionEdit(
     )
       retargetMetadataHistory(db, sessionId, frame.scopeIds);
     retargetEditAssetHistory(db, sessionId, frame.edit);
-    retargetGeneration(db, sessionId, manuscriptOf(frame.edit));
+    retargetGeneration(db, sessionId, manuscriptOf(frame.edit), frame.edit.kind);
     return undone;
   });
 }
@@ -504,7 +504,7 @@ export function redoSessionEdit(
     )
       retargetMetadataHistory(db, sessionId, frame.scopeIds);
     retargetEditAssetHistory(db, sessionId, frame.edit);
-    retargetGeneration(db, sessionId, manuscriptOf(next.edit));
+    retargetGeneration(db, sessionId, manuscriptOf(next.edit), next.edit.kind);
     return next.value;
   });
 }
@@ -541,13 +541,36 @@ export function retargetGeneration(
   db: SqliteDatabase,
   sessionId: string,
   manuscriptId: string,
+  kind: SessionEdit['kind'],
 ): void {
-  const row = db.prepare('SELECT generation FROM manuscripts WHERE id = ?').get(manuscriptId) as
-    { generation: number } | undefined;
+  const row = db
+    .prepare('SELECT generation, lifecycle_generation, asset_id FROM manuscripts WHERE id = ?')
+    .get(manuscriptId) as
+    { generation: number; lifecycle_generation: number; asset_id: string | null } | undefined;
   if (!row) return;
   const book = editHistory().books.get(sessionId)?.get(manuscriptScope(manuscriptId));
   if (!book) return;
   for (const frame of book.undo) stampGeneration(db, frame.edit, row.generation);
+  // A reversed source change restores the same binding with a newer lifecycle token.
+  // Keep ordinary drafts, metadata revisions and unrelated lifecycle changes stale.
+  if (
+    kind !== 'attachMedia' &&
+    kind !== 'detachMedia' &&
+    kind !== 'sourceAlignment' &&
+    kind !== 'sourceAlignmentComplete'
+  )
+    return;
+  for (const { edit } of [...book.undo, ...book.redo]) {
+    if (edit.kind !== 'metadata') continue;
+    for (const item of [...edit.undo.before, ...edit.undo.after]) {
+      if (
+        item.kind === 'manuscript' &&
+        item.id === manuscriptId &&
+        (item.source?.assetId ?? null) === row.asset_id
+      )
+        item.lifecycleGeneration = row.lifecycle_generation;
+    }
+  }
 }
 
 function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: number): void {

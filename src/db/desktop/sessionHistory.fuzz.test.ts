@@ -263,6 +263,7 @@ it('compares project and three manuscript cursors against a shared-frame model',
                 ? {
                     assetId,
                     assetExpectedRevision: get().asset.metadata_revision,
+                    assetExpectedGeneration: get().asset.lifecycle_generation,
                     patch: { displayName: after },
                     operationId,
                   }

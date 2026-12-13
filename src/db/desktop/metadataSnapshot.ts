@@ -15,6 +15,10 @@ export interface MetadataSnapshot {
   id: string;
   title: Record<string, string>;
   revision: number;
+  lifecycleGeneration: number | null;
+  description: string | null;
+  readonly createdAt?: string;
+  readonly source?: { assetId: string; displayName: string } | null;
   objectLanguages: LanguageSelection[];
   workingLanguages: LanguageSelection[];
   fieldValues: Record<string, unknown>;
@@ -24,9 +28,20 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
   const table = kind === 'project' ? 'project' : 'manuscripts';
   const row = db
     .prepare(
-      `SELECT title_json,metadata_revision FROM ${table} WHERE id=?${kind === 'manuscript' ? ' AND deleted_at IS NULL' : ''}`,
+      `SELECT title_json,description,metadata_revision,created_at,
+      ${kind === 'manuscript' ? 'asset_id,(SELECT display_name FROM project_assets WHERE id=manuscripts.asset_id) AS sourceName,' : ''}${kind === 'project' ? 'NULL' : 'lifecycle_generation'} AS lifecycleGeneration FROM ${table} WHERE id=?${kind === 'manuscript' ? ' AND deleted_at IS NULL' : ''}`,
     )
-    .get(id) as { title_json: string; metadata_revision: number } | undefined;
+    .get(id) as
+    | {
+        created_at: string;
+        asset_id: string | null;
+        sourceName: string;
+        title_json: string;
+        description: string | null;
+        metadata_revision: number;
+        lifecycleGeneration: number | null;
+      }
+    | undefined;
   if (!row) throw new Error('metadata object is missing');
   const members = db
     .prepare(
@@ -57,8 +72,17 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
   return {
     kind,
     id,
+    ...(kind === 'manuscript'
+      ? {
+          createdAt: row.created_at,
+          source:
+            row.asset_id === null ? null : { assetId: row.asset_id, displayName: row.sourceName },
+        }
+      : {}),
     title: readStringMap(row.title_json),
     revision: row.metadata_revision,
+    lifecycleGeneration: row.lifecycleGeneration,
+    description: row.description,
     objectLanguages: role('object'),
     workingLanguages: role('working'),
     fieldValues: Object.fromEntries(
@@ -141,8 +165,11 @@ export function writeMetadataSnapshot(
     throw new Error('metadata revision is exhausted');
   assertLanguageRemoval(db, current, target);
   const table = target.kind === 'project' ? 'project' : 'manuscripts';
-  db.prepare(`UPDATE ${table} SET title_json=?,metadata_revision=?,updated_at=? WHERE id=?`).run(
+  db.prepare(
+    `UPDATE ${table} SET title_json=?,description=?,metadata_revision=?,updated_at=? WHERE id=?`,
+  ).run(
     JSON.stringify(target.title),
+    target.description,
     current.revision + 1,
     new Date().toISOString(),
     target.id,

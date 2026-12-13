@@ -1,26 +1,26 @@
 [
   {
-    "capturedAt": "2026-12-13T02:15:11.415Z",
+    "capturedAt": "2026-12-13T14:33:53.484Z",
     "scope": "manuscript-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
       "src/DesktopApp.tsx": "f70db6aea43439be",
-      "src/pages/DesktopDashboardPage.tsx": "b38d514a5c97cbe8",
-      "src/pages/DesktopManuscriptCreationDialog.tsx": "b1ff4d2dd024e5b7",
+      "src/pages/DesktopDashboardPage.tsx": "7cb6383c4a196686",
+      "src/pages/DesktopManuscriptCreationDialog.tsx": "727fada2fd855fa9",
       "src/styles/pages/desktop-dashboard.css": "ffbc870a2a21bd5e",
       "src/components/ui/DesktopTabs.tsx": "d790681459541e4e",
       "src/styles/foundation/desktop-tabs.css": "15549929e020b51a"
     },
     "light": {
-      "image": "72f1d40989b196f4",
-      "focused": 9
+      "image": "df904ae4966afa09",
+      "focused": 7
     },
     "dark": {
-      "image": "5a26b34055b9f430",
-      "focused": 9
+      "image": "3a70c4c70c154b73",
+      "focused": 7
     },
-    "keyboard": "Tab 1→4→5→6→7→8→0，Shift+Tab 8→7→6→5→4→1→0，关闭后 MAIN",
-    "error": "空稿名校验，随后建稿并确认焦点进入转写主区",
+    "keyboard": "亮暗各检查 7 个焦点。多对象语言勾选至一项仍显示所有候选，Esc 关闭。",
+    "error": "单一语言不显示复选框，工作语言只读，多对象语言取消一项后仍可重选。",
     "exceptions": {
       "c7bd7f432c6b3b51": "设计正文 §11 双视图切换按工具栏 32px 高、图文间距 8px 排列，悬停、选中和焦点由公共 choice 按钮负责。"
     },
@@ -133,25 +133,25 @@
     }
   },
   {
-    "capturedAt": "2026-12-12T15:06:04.873Z",
+    "capturedAt": "2026-12-13T14:33:45.687Z",
     "scope": "project-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/components/desktop/DesktopCreationLanguageField.tsx": "6da3da8ec69cf6a1",
-      "src/components/desktop/DesktopProjectCreationDialog.tsx": "e15681e7e8b78912",
+      "src/components/desktop/DesktopCreationLanguageField.tsx": "029956aeb27d9e66",
+      "src/components/desktop/DesktopProjectCreationDialog.tsx": "6cd72c84da2e0772",
       "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
-      "src/styles/pages/desktop-project-creation.css": "59a423f140104140"
+      "src/styles/pages/desktop-project-creation.css": "d588c18be1c70249"
     },
     "light": {
-      "image": "cb89491369480a2a",
+      "image": "47852ea4dc2a0c39",
       "focused": 8
     },
     "dark": {
-      "image": "37402097785764df",
+      "image": "9bcd3e77d57e6a60",
       "focused": 8
     },
-    "keyboard": "Tab 1→2→3→4→8→9→5→10→11→6→7→0，Shift+Tab 7→6→5→4→3→2→1→0，关闭后 INPUT",
-    "error": "项目名、目录和语言必填校验",
+    "keyboard": "亮暗各检查 8 个焦点，验证语言选择器 Enter 选中、确认后焦点回到输入框。",
+    "error": "空名称定位首错，模拟创建结果未知时保留原操作查证入口。",
     "exceptions": {
       "6c775927ad0f1b63": "仅对 FormField 以外的复合建稿控件保留原尺寸和边框",
       "d6af2ea8b542a0a3": "排除公共字段，仅补复合控件末端空白",
@@ -282,7 +282,6 @@
     "scope": "asset-document-import",
     "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
     "files": {
-      "src/pages/DesktopAssetForm.tsx": "f35e498df4662c0c",
       "src/pages/DesktopMediaQualification.tsx": "1ecca14109e33685",
       "src/styles/pages/desktop-media-qualification.css": "a5d511acc0a1a4df"
     },
@@ -351,22 +350,25 @@
     "error": "取消后返回恢复按钮，未执行破坏性恢复"
   },
   {
-    "capturedAt": "2026-12-12T09:54:56.880Z",
-    "scope": "remove-recent-project",
-    "spec": "tests/e2e-desktop/recent-projects-ui.spec.ts",
-    "files": {
-      "src/pages/DesktopDashboardProjects.tsx": "b10e8c8f2fde2a97"
-    },
+    "capturedAt": "2026-12-13T14:33:50.000Z",
     "light": {
-      "image": "a8c8256ff4486d50",
-      "focused": 3
+      "image": "9f5be69aa5c083b1",
+      "focused": 8
     },
     "dark": {
-      "image": "4cc3c65c57c9aac4",
-      "focused": 3
+      "image": "bcafaa5c6671e4a8",
+      "focused": 8
     },
-    "keyboard": "Tab 1→2→0，Shift+Tab 2→1→0，关闭后 BUTTON",
-    "error": "最近项目移除结果不明，在弹窗内提示"
+    "scope": "project-info-sidebar",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "files": {
+      "src/pages/DesktopDashboardProjects.tsx": "0f4abfcadef8724f",
+      "src/pages/DesktopHomePage.tsx": "59c51156e293747d",
+      "src/pages/DesktopProjectSidebar.tsx": "eec92329422d8a65",
+      "src/pages/DesktopShellSidePane.tsx": "56d2cb8c8e320f14"
+    },
+    "keyboard": "亮暗各八个焦点。dashboard-browse 窄窗从项目行打开详情，取消后焦点回到侧栏按钮，再展开按 Esc 返回。",
+    "error": "项目名修改后点当前项目行触发离开保护，Esc 保留原草稿。"
   },
   {
     "capturedAt": "2026-12-12T09:54:56.884Z",
@@ -488,22 +490,50 @@
     "error": "媒体目录加载失败重试，另查来源对齐与稿件媒体入口的键盘操作"
   },
   {
-    "capturedAt": "2026-12-12T15:06:09.239Z",
+    "capturedAt": "2026-12-13T14:33:50.260Z",
+    "light": {
+      "image": "dcfa97b17ee70bd4",
+      "focused": 7
+    },
+    "dark": {
+      "image": "137eb6bdf60228ae",
+      "focused": 7
+    },
     "scope": "project-information",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
-      "src/pages/DesktopMetadataDialog.tsx": "021966feefb908d2"
+      "src/pages/DesktopProjectInfoPage.tsx": "f724980bd482d676",
+      "src/styles/pages/desktop-project-info.css": "95af5aec8a1b7af6"
     },
-    "light": {
-      "image": "9eb20c6b3eddb7c7",
-      "focused": 14
+    "keyboard": "名称 Tab 到说明，Shift+Tab 回名称。基本信息按右键切到项目语言。窄窗取消回侧栏开关。",
+    "error": "清空项目名后保存，焦点回到名称。重新填写，保存后重开核对说明原文。",
+    "related": [
+      {
+        "capturedAt": "2026-12-13T14:33:50.579Z",
+        "light": {
+          "image": "e4314f3414a1433c",
+          "focused": 11
+        },
+        "dark": {
+          "image": "8a0d5d2dd66f9c08",
+          "focused": 11
+        },
+        "scope": "project-info-languages",
+        "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+        "result": "方向键切换后逐控件检查，亮暗各 11 个焦点，保留对象语言和工作语言两个角色。"
+      }
+    ],
+    "exceptions": {
+      "22e84406c12e8649": "Pixso 302:60585 页头下方采用 40px 高单行页签，沿用 DesktopTabs 键盘行为，窄窗整行滚动。",
+      "86cdc25542f5411d": "Pixso 302:60585 页头取消使用无边框透明次按钮，保留 PanelButton 的键盘焦点。",
+      "e627c82d5f1664e9": "Pixso 302:60585 当前页签使用品牌色下划线，沿用 DesktopTabs 选中状态与线宽。"
+    }
+  },
+  {
+    "files": {
+      "src/pages/DesktopManuscriptDeleteDialog.tsx": "57b27aa92a42ba17"
     },
-    "dark": {
-      "image": "7c22cd0403e73876",
-      "focused": 14
-    },
-    "keyboard": "Tab 1→2→3→4→5→6→7→14→15→8→9→10→11→16→17→12→13→0，Shift+Tab 13→12→11→10→9→8→7→6→5→4→3→2→1→0，关闭后 BUTTON",
-    "error": "项目名清空时阻止提交并提示"
+    "inactive": "仅 src/test/LegacyProjectReadHarness.tsx 引用。现行桌面移入回收站沿用 manuscript-recycle 入口。"
   },
   {
     "capturedAt": "2026-12-12T13:43:49.608Z",
@@ -721,24 +751,6 @@
     },
     "keyboard": "Tab 1→2→3→4→0，Shift+Tab 4→3→2→1→0，关闭后 DIV",
     "error": "形式对比写入失败并保留选择"
-  },
-  {
-    "capturedAt": "2026-12-12T09:54:56.873Z",
-    "scope": "layer-inline-rename",
-    "spec": "tests/e2e-desktop/project-flow.spec.ts",
-    "files": {
-      "src/pages/DesktopShellSidePane.tsx": "d3359302d3714495"
-    },
-    "light": {
-      "image": "5335ee3c73555cf1",
-      "focused": 1
-    },
-    "dark": {
-      "image": "0c93f22b10bba1a9",
-      "focused": 1
-    },
-    "keyboard": "亮暗逐控件聚焦及可见焦点检查，详见对应桌面用例",
-    "error": "行内改名以 Esc 取消，折叠后展开重新聚焦"
   },
   {
     "capturedAt": "2026-12-12T15:45:42.919Z",
@@ -2059,5 +2071,45 @@
         "result": "确认区列出项目和稿件，取消后历史快照保持不变。"
       }
     ]
+  },
+  {
+    "capturedAt": "2026-12-13T14:33:57.462Z",
+    "light": {
+      "image": "155c3bdfc2017c5d",
+      "focused": 17
+    },
+    "dark": {
+      "image": "8175b1aeec882054",
+      "focused": 17
+    },
+    "scope": "fieldwork-asset",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "files": {
+      "src/pages/DesktopAssetForm.tsx": "dbe3311093a22b16",
+      "src/pages/DesktopCaptureFields.tsx": "2eb8361d333a2281",
+      "src/styles/pages/desktop-fieldwork.css": "fba1aa531e59a50c"
+    },
+    "keyboard": "亮暗各检查 17 个焦点，保存后焦点回到查看来源资料按钮。",
+    "error": "结束日期早于开始日期时聚焦结束日期，有结束值时不能直接收起。纬度为零且缺经度时聚焦经度，补齐并重开核对。"
+  },
+  {
+    "capturedAt": "2026-12-13T14:33:56.709Z",
+    "light": {
+      "image": "86316e6332395b9e",
+      "focused": 12
+    },
+    "dark": {
+      "image": "fdb403c49ca8532c",
+      "focused": 12
+    },
+    "scope": "manuscript-information",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "files": {
+      "src/pages/DesktopMetadataDialog.tsx": "917e415c08d2fe96",
+      "src/pages/DesktopTranscriptInfo.tsx": "d47fe230ae20c1f5",
+      "src/pages/desktopMetadataSections.tsx": "85e9eca6b935fd3d"
+    },
+    "keyboard": "亮暗各检查 12 个焦点。Esc 和留在文稿均保留草稿并回到查看来源资料，资料保存和取消后也回到该按钮。",
+    "error": "说明改动后留在文稿保留草稿，保存前往后重读说明和创建时间，放弃前往后重读已保存值。"
   }
 ]

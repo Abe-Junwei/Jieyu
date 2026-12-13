@@ -428,8 +428,10 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'assets.get', { assetId }),
     readManuscriptAttachments: (sessionId: string, manuscriptId: string) =>
       once(sessionId, 'assets.manuscriptAttachments', { manuscriptId }),
-    readAssetCatalog: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
-      once(sessionId, 'assets.catalog', input),
+    readAssetCatalog: (
+      sessionId: string,
+      input: { query?: string; deleted?: boolean; assetId?: string } = {},
+    ) => once(sessionId, 'assets.catalog', input),
     listProjectAssets: (sessionId: string, input: { query?: string; deleted?: boolean } = {}) =>
       once(sessionId, 'assets.list', input),
     patchProjectAsset: (
