@@ -52,7 +52,8 @@ export function editProjectRecord<T extends { id: string } | { conversationId: s
     const id = 'id' in result ? result.id : result.conversationId;
     const after = snapshot(db, host, id, clear);
     if (!isDeepStrictEqual(content(before), content(after))) {
-      const projectId = getProjectIdentity(db)?.id ?? sessionId;
+      const projectId = getProjectIdentity(db)?.id;
+      if (projectId === undefined) throw new Error('project is missing');
       rememberHistoryFrame(
         sessionId,
         { kind: 'projectRecord', undo: { id, host, clear, before, after } },

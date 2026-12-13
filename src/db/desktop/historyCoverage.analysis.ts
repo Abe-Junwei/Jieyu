@@ -102,16 +102,23 @@ export const coverageScenarios = {
     c.check(() => f.call('analysis.import', c.effect.input));
   },
   'analysis.split|graph|desktop:call': (verify) => {
-    const { f, words, segment, split, candidates } = graph();
+    const { f, unitId, words, segment, split, candidates } = graph();
     const id = segment();
-    const c = edit(
-      f,
-      split(id),
-      () => [words().length, candidates().length],
-      [2, 1],
-      [f.a.scope],
-      'analysis',
-    );
+    f.call('notes.create', {
+      anchor: { kind: 'token', unitId, tokenId: id },
+      content: { und: 'word note' },
+    });
+    f.call('lexicon.createLinkedEntry', { targetId: id, headword: 'Word', translation: 'First' });
+    const read = () => [
+      words().length,
+      candidates().length,
+      f
+        .call<{ headword: string }[]>('lexicon.listTokenLinks', { unitId })
+        .map((row) => row.headword),
+      f.call<{ attachment: string }[]>('notes.list', { unitId }).map((row) => row.attachment),
+    ];
+    expect(read()).toEqual([1, 0, ['Word'], ['active']]);
+    const c = edit(f, split(id), read, [2, 1, [], ['detached']], [f.a.scope], 'analysis');
     expect(verify(c.effect)).toBeDefined();
     c.check(() => f.call('analysis.split', c.effect.input));
   },

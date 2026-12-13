@@ -159,10 +159,7 @@ export function checkHistoryCoverage({
       fail(`unknown clear method ${method}`);
     const registered = methods[method];
     if (registered === 'pending') {
-      if (!(method in frozen) || current[method] !== frozen[method])
-        fail(`new or changed pending method ${method}`);
-      if (prior?.methods?.[method] !== undefined && prior.methods[method] !== 'pending')
-        fail(`history coverage regressed to pending: ${method}`);
+      fail('pending history method ' + method);
       continue;
     }
     if (

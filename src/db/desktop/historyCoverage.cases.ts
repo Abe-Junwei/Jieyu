@@ -6,10 +6,10 @@ import manifest from '../../../scripts/desktop-history-coverage.json';
 import type { MediaTrash } from './mediaCleanup';
 import { callDesktopSession, callDesktopSessionWithVerifiedFiles } from './desktopCall';
 
-// Every method stays independently registered while existing methods migrate by domain.
+// Every desktop method must name executable scenarios.
 export const historyCoverageMethods = manifest.methods satisfies Record<
   keyof DesktopOperations,
-  string | string[]
+  string[]
 >;
 
 type RegisteredKey = keyof typeof manifest.cases;

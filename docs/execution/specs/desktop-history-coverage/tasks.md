@@ -17,7 +17,7 @@ source_of_truth: desktop-history-coverage-spec
 
 - [x] 盘点所有写者、调用路径和分支，建立独立于生产契约的测试登记与 CI 检查。补测未登记旁路、漏用例、误标 read 和未批准放宽。
 - [x] 先跑通单稿跳过状态、正文合组、共享资料改名、资料清除。接入同连接写入计数、真实回读和回放，故意漏帧、错范围、漏共享参与者、误报无变化、错删步骤、重做漏字段，逐项证明能拦截。
-- [ ] 分域拆除 keep，补缺失的撤销能力。逐项复核 clear、不可逆及 preserve，冻结独立名单、理由、范围、批准记录和回放用例。核对复合回滚、重试、旧回执、修订和异步竞态。
+- [x] 分域拆除 keep，补缺失的撤销能力。逐项复核 clear、不可逆及 preserve，冻结独立名单、理由、范围、批准记录和回放用例。核对复合回滚、重试、旧回执、修订和异步竞态。
 - [ ] 用 fast-check 组合编辑、撤销、重做、跳回、清理与跨稿操作，保留失败种子。核对持久结果、摘要和各栈。确认无待迁项，运行 typecheck、定向 Vitest、文档及工作流检查，核对 CI 全量执行证据。
 
 ## 分批提交与验收
@@ -184,3 +184,11 @@ source_of_truth: desktop-history-coverage-spec
 - F-modelRuns.accept 复用语段创建回放，采纳记录、正文及计数一起撤销和重做。同号重试不新增，重开核正式结果。类型、ESLint、门禁 261 场景及 Vitest 36 文件 637 项通过。
 - F-analysis 八项正式编辑按批准更新旧清栈断言，保留分词前历史，分词与语素重复调用不记步。回放图、投影、关联和变更的候选，递增分析代次。统一四类诊断投递到历史事务提交后，延迟外键失败不发布。桌面域 1330 项通过、专用 seed 一项跳过，随后含投递回滚的定向 36 文件 646 项、类型、ESLint 和 269 场景通过，方法待迁为零。
 - 06 组合与故障。sessionHistory.fuzz.test.ts 的 seed 20261213 固定覆盖阻断、跳回、分叉及移除重做，再生成 15 组后缀。独立模型逐步核可见值、各栈、共享身份、摘要游标和重开。原 seed 20261206 拆合 40 组保留。fast-check 失败输出 path 与缩减序列，本轮无失败反例。首次写入后与候选入栈后分别用触发器回滚，提交丢回复见 sourceFields，外部完成前失败见诊断延迟提交及清除 failed/unknown。类型、ESLint、门禁 269 场景和 Vitest 37 文件 650 项通过，单跑组合与故障 4 项通过。
+
+## 07 本地收口与待核证据
+
+- 对照合并基点 6578b2f22 及本地 origin/main 3fd5a57c0。桌面契约 257 项，read 103、undoable 117、preserve 23、history 13、replace-on-success 1，clear 与 keep 均为零。删除 UndoPolicy 的 keep 及登记表中的待迁类型。静态检查拒绝任何 pending 方法，包括冻结方法。保留独立空 clear 名单、穷尽解析和未知 clear 反例。冲突处理的 keep 选项不属于撤销策略。
+- 入口与结果。运行 npm run check:desktop-history-coverage -- --base origin/main，检查 3749 个写点，方法待迁 0，违规 0。按 CI 的 verbose 命令运行 historyCoverage.test.ts 与 check-desktop-history-coverage.test.ts，共 385 项通过，逐键核 269 个实际场景。含 25 个 preserve 场景，两个是混合方法的分支。检查范围为登记入口和相对冻结提交的写点差异，未将全部冻结写点逐个认定为通过行为验收。
+- 读回与失败。Electron 定向 1d-1 input history grouping 和 1d-5 writer IPC 均通过，核自动保存、原生撤销重做和双向跳转。SQLite 会话关闭重开核持久结果。新增拆词回放同时核词义链接、笔记挂接及候选。保留旧回执读回和同号冲突测试。已批准的清理规则按关闭删除会话释放历史后验收成功、失败和未知结果。录音解除、转写、分析采纳与恢复的页面测试额外核操作号，原目标和版本断言保留。
+- 远端 CI quality 的完整 Vitest 和逐键报告须按本分支实际提交核验。全量 desktop-flow 和 Chromium 验收留给 CI，不能以本机定向 Electron 替代。
+- 本地最终验证。npm run test:vitest -- --maxWorkers=6 首轮 7 项失败，修正三个页面测试文件的会话准备及操作号断言后复跑，1315 文件通过、5 文件跳过，9817 项通过、63 项跳过、0 失败。check:changed -- --base origin/main 41 文件 940 项通过。typecheck、lint:ci、架构、文档、工作流及 smoke 8/8 通过。热点报告中 useDesktopTranscriptionLaneController 为 261/300 行，未超过上限。07 仍待远端证据。

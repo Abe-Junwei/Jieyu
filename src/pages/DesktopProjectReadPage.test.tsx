@@ -1464,21 +1464,24 @@ describe('DesktopProjectReadPage', () => {
     const bytes = Buffer.from('keep-me');
     writeFileSync(join(dir, 'a.wav'), '');
     writeFileSync(join(dir, 'b.wav'), bytes);
-    const session = openDesktopSession(dir, [dir]);
-    const media = callDesktopSession(session.sessionId, 'media.create', {
+    const setup = openDesktopSession(dir, [dir]);
+    const media = callDesktopSession(setup.sessionId, 'media.create', {
       relpath: 'a.wav',
       sha256: 'aa',
       duration: 8,
     }) as { id: string };
-    callDesktopSession(session.sessionId, 'manuscripts.create', {
+    callDesktopSession(setup.sessionId, 'manuscripts.create', {
       title: { zh: '文稿' },
       mediaId: media.id,
     });
-    const recording = seedUnownedRecording(session.sessionId, 'b.wav', bytes);
-    callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
-    requireDesktopSession(session.sessionId)
+    const recording = seedUnownedRecording(setup.sessionId, 'b.wav', bytes);
+    callDesktopSession(setup.sessionId, 'media.delete', { id: recording.id });
+    requireDesktopSession(setup.sessionId)
       .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
       .run(PAST, PAST, recording.id);
+    // Closing the deletion session releases the file held for undo.
+    resetDesktopSessions();
+    const session = openDesktopSession(dir, [dir]);
     const host: DesktopReadHost = {
       projectReadEnabled: true,
       chooseDesktopFolder: () => Promise.resolve({ sessionId: session.sessionId }),
@@ -1524,12 +1527,15 @@ describe('DesktopProjectReadPage', () => {
     const dir = tempFolder();
     const bytes = Buffer.from('keep-me');
     writeFileSync(join(dir, 'b.wav'), bytes);
-    const session = openDesktopSession(dir, [dir]);
-    const recording = seedUnownedRecording(session.sessionId, 'b.wav', bytes);
-    callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
-    requireDesktopSession(session.sessionId)
+    const setup = openDesktopSession(dir, [dir]);
+    const recording = seedUnownedRecording(setup.sessionId, 'b.wav', bytes);
+    callDesktopSession(setup.sessionId, 'media.delete', { id: recording.id });
+    requireDesktopSession(setup.sessionId)
       .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
       .run(PAST, PAST, recording.id);
+    // Closing the deletion session releases the file held for undo.
+    resetDesktopSessions();
+    const session = openDesktopSession(dir, [dir]);
     let calls = 0;
     const gate: { release: () => void } = { release: () => undefined };
     const host: DesktopReadHost = {
@@ -1584,12 +1590,15 @@ describe('DesktopProjectReadPage', () => {
     const dir = tempFolder();
     const bytes = Buffer.from('keep-me');
     writeFileSync(join(dir, 'b.wav'), bytes);
-    const session = openDesktopSession(dir, [dir]);
-    const recording = seedUnownedRecording(session.sessionId, 'b.wav', bytes);
-    callDesktopSession(session.sessionId, 'media.delete', { id: recording.id });
-    requireDesktopSession(session.sessionId)
+    const setup = openDesktopSession(dir, [dir]);
+    const recording = seedUnownedRecording(setup.sessionId, 'b.wav', bytes);
+    callDesktopSession(setup.sessionId, 'media.delete', { id: recording.id });
+    requireDesktopSession(setup.sessionId)
       .db.prepare('UPDATE media SET retain_until = ?, reminder_shown_at = ? WHERE id = ?')
       .run(PAST, PAST, recording.id);
+    // Closing the deletion session releases the file held for undo.
+    resetDesktopSessions();
+    const session = openDesktopSession(dir, [dir]);
     let calls = 0;
     const host: DesktopReadHost = {
       projectReadEnabled: true,

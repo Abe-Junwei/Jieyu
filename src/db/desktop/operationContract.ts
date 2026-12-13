@@ -180,8 +180,7 @@ import type { UnitDeletePreview } from './unitEdges';
 import type { AnalysisRoot, Unit, UnitCreate } from './units';
 import type { Point, PointCreate, PointLabelUpdate, PointMove, PointQuery } from './points';
 
-type UndoPolicy =
-  'keep' | 'read' | 'undoable' | 'clear' | 'replace-on-success' | 'preserve' | 'history';
+type UndoPolicy = 'read' | 'undoable' | 'clear' | 'replace-on-success' | 'preserve' | 'history';
 
 export function clearsHistory(policy: UndoPolicy): boolean {
   return policy === 'clear';

@@ -10,7 +10,7 @@ function fixture() {
   const manifest = {
     schemaVersion: 1,
     baselineCommit: '6578b2f22',
-    methods: { 'units.get': [key], 'units.old': 'pending' },
+    methods: { 'units.get': [key] },
     cases: {
       [key]: {
         method: 'units.get',
@@ -30,7 +30,7 @@ function fixture() {
   return {
     manifest,
     prior: structuredClone(manifest),
-    current: { 'units.get': 'read', 'units.old': 'keep' },
+    current: { 'units.get': 'read' },
     frozen: { 'units.get': 'keep', 'units.old': 'keep' },
     points: {} as Record<string, number>,
     frozenPoints: {},
@@ -39,8 +39,12 @@ function fixture() {
   };
 }
 
-it('accepts verified scenarios alongside explicitly frozen pending methods', () => {
-  expect(checkHistoryCoverage(fixture())).toEqual([]);
+it('requires verified scenarios even for frozen methods', () => {
+  const f = fixture();
+  expect(checkHistoryCoverage(f)).toEqual([]);
+  Object.assign(f.current, { 'units.old': 'keep' });
+  Object.assign(f.manifest.methods, { 'units.old': 'pending' });
+  expect(checkHistoryCoverage(f)).toEqual(['pending history method units.old']);
 });
 
 it.each([
@@ -291,6 +295,21 @@ it('checks handler symbols, coordination and the exchange table independently of
     'src/db/desktop/exchangeCommands.ts':
       "const desktopExchangeHandlers = { 'units.old': {run: () => save()} };",
   });
+  const oldKey = 'units.old|existing|desktop:call';
+  Object.assign(f.current, { 'units.old': 'undoable' });
+  Object.assign(f.manifest.methods, { 'units.old': [oldKey] });
+  Object.assign(f.manifest.cases, {
+    [oldKey]: {
+      ...f.manifest.cases[key],
+      method: 'units.old',
+      expectedPolicy: 'undoable',
+      writer: 'src/db/desktop/exchangeCommands.ts#desktopExchangeHandlers.units.old.run',
+    },
+  });
+  f.files['historyCoverage.test.ts'] = f.files['historyCoverage.test.ts'].replace(
+    'read };',
+    "read, 'units.old|existing|desktop:call': read };",
+  );
   f.manifest.cases[key]!.writer = file + '#operationHandlers.units.get.run';
   f.prior = structuredClone(f.manifest);
   const point = file + "#handle|ipc:'desktop:call'";
