@@ -3,7 +3,7 @@ title: 基础元数据字段与保存合同 design
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-13
 source_of_truth: desktop-fieldwork-metadata-model-spec
 depends_on:
   - ./requirements.md
@@ -11,22 +11,41 @@ depends_on:
 
 # a1／a2 字段与保存技术设计
 
+**2026-12-13 分片状态**　[a2a](#16-a2a-冻结前复审2026-12-13)、[a2b](#20-a2b-冻结前复审) 和 [a2c](#22-a2c-冻结前复审) 技术设计均已接受，待正式实施。生产格式未冻结，f2a、f2b、f2c 尚未验收。本文整体保留 draft。
+
 ## 1. Research 与复用结论
 
 产品方向及外部资料见[综合研究](../../plans/desktop-automatic-file-naming-research-2026-12-11.md)；逻辑项目组织、独立资料身份和物理去重并存，不重排磁盘。日期／时区及坐标依据见[技术附件 §2](../../plans/desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md#2-数据表达与准确输入约束)。复用现有 SQLite、业务 StoragePort、单写者事务、回执和会话历史，无新依赖／属性平台。
 
-a1 技术决定已按用户附条件接受路径记入 [ADR-0178](../../adr/0178-fieldwork-single-item-metadata-and-lifecycle.md)，a2 仍待审。a1 精确 SQL 已在真实 schema 隔离运行，不是旧项目迁移脚本；a2 累计 SQL 未执行。本规格不批准实现。
+a1 技术决定已按用户附条件接受路径记入 [ADR-0178](../../../adr/0178-fieldwork-single-item-metadata-and-lifecycle.md)，a2 仍待审。a1 精确 SQL 已在真实 schema 隔离运行，不是旧项目迁移脚本；a2 累计 SQL 未执行。本规格不批准实现。
+
+### 并片后的复用边界
+
+[语言档案实践](../../plans/desktop-fieldwork-rights-research-2026-12-13.md)中 lameta 分开记录人物证明和场次条件。采用这种分工，保留协议原文，具体拦截只针对本软件正在交付的材料。[正字法调研](../../plans/desktop-orthography-standards-research-2026-12-13.md)区分文字代码与书写方案，转换器还需规则测试和文本位置映射。两份调研中的扩展建议受[范围审查](requirements.md#范围审查)约束。
+
+- 复用 [projectLanguages](../../../../src/db/desktop/projectLanguages.ts) 的项目角色和语言 ID。每个节点独立登记，父节点可空且必须在本项目内，禁止自指和环路。父子关系独立于角色，兼任双角色仍只显示一个节点。方言／土语文本列表不能作为引用依据。移动只改父子关系，禁止直接删除仍有子节点的条目。
+- 优先复用 languages、language_display_names、language_aliases。简称用 short 别名。人口用 speaker_count_source／speaker_count_year，活力用 endangerment_source／endangerment_assessment_year。已有研究资料说明暂用备注，不另建文献库。自定义字段沿用现有语言记录的值，跨对象类型化定义仍归切片 3。实施前逐字段核对读写、清空、重开和交换，不能仅凭存在列判定已交付。
+- 当前 [schema](../../../../src/db/desktop/schema.ts) 的 ISO 唯一索引与新决定冲突。a2 取消 ISO 唯一性，保留格式校验，按码查找返回候选，创建与交换不得按码自动合并。Glottocode 约束本次不变。正字法仍属具体节点。不同方案可同文字代码。只写可见字段，保留未编辑的专业配置。
+- a2 资料语言引用按资料与语言去重，方案可空，校验属于所选语言。禁止移除仍被引用的最后一个项目角色，禁止删除仍被层、文稿、资料、回收项或有效历史持有的方案。更改默认值不改既有文本或显式绑定。
+- 敏感类别和两个用途的限制直接归属资料，不建立区间记录，不解析备注。只有口头同意证明可选填原件定位范围，要求起点非负、终点更大且不超已知时长，换源不转移范围。保存时复核人物、原件身份和修订。外发在生成清单和实际读取前复核，修改授权后旧预览失效。完整恢复须能反查原件，普通分享不得留下可回查证明的路径。
+- 下表与技术附件的四张关系表只覆盖并片前的集合。并片新增关系见 §8，生产 DDL 待验证，不把旧探针计作新增关系证据。
+
+### 基础转换的读取与提交
+
+复用 [转换桥工具](../../../../src/utils/orthographyBridges.ts) 的 table-map、样例解析及验证，适配 orthography_bridges。现有字符串结果不足以回写语言范围，预览和提交共用逐范围转换并按输出重建边界。规则和样例独立保存，生成时记录当次方案标识、规则内容指纹及来源修订，无需维护永久版本库。
+
+提交前重新核对来源正文、语言范围、绑定及规则，过期返回重新预览。复用 [建层逻辑](../../../../src/db/desktop/layers.ts) 的来源草稿检查与默认方案一致性校验。一次业务操作、一个外层事务完成建层、语段、范围、来源记录及回执，拒绝先建空层再逐段发请求。交换与备份同片覆盖，恢复后结果不依赖原规则继续存在。
 
 ## 2. 两步存储与字段归属
 
 | 对象／数据 | a1 | a2 |
 | --- | --- | --- |
-| 项目 | 标题单 und、说明；现有语言／custom 同事务 | 不加项目采集表 |
-| 文稿 | 自有采集日期／时刻／时区／地点／坐标；来源只读，不复制 | 参与者／多角色、体裁／关键词 |
+| 项目 | 标题单 und、说明；现有语言／custom 同事务 | 项目目录、成员与角色，不加项目采集表 |
+| 文稿 | 自有采集日期／时刻／时区／地点／坐标；来源只读，不复制 | 建稿勾选复制后独立维护、参与者／多角色、体裁／关键词 |
 | 资料 | 同类独立自有采集值；保留来源／许可／访问 | 同类集合及显式敏感类别 |
-| 持久增量 | project／manuscripts.description，单 fieldwork_metadata 表及约束／修订触发器 | 类别列＋terms／term_links／participants／participant_roles 四表及关系触发器 |
+| 持久增量 | project／manuscripts.description，单 fieldwork_metadata 表及约束／修订触发器 | 类别列＋terms／term_links／participants／participant_roles 四表及关系触发器，另见 §8 的并片增量 |
 
-唯一准确合同见[附件 §3.1／§3.2](../../plans/desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md#31-两步格式增量与读写入口)，a1 实际 SQL 见 §9.4＋§9.5。两步分别冻结版本及维护 JYM／JYT；不提前创建第二步空表／列。宿主 FK 互斥、可空坐标成对、有限及范围约束在 DB；Unicode 空白、完整 capture JSON、时区能力由 C/I 补齐。
+原采集与集合合同见[附件 §3.1／§3.2](../../plans/desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md#31-两步格式增量与读写入口)，a1 实际 SQL 见 §9.4＋§9.5。a1、a2a、a2b、a2c 分别冻结版本及维护 JYM／JYT；不提前创建第二步空表／列。宿主 FK 互斥、可空坐标成对、有限及范围约束在 DB；Unicode 空白、完整 capture JSON、时区能力由 C/I 补齐。
 
 ## 3. a1 真实调用链与改动落点
 
@@ -64,12 +83,478 @@ metadata 和资产现有 kind 扩展 before／after 自有采集快照、说明�
 
 ## 7. a2 保留设计与依赖
 
-附件 §3 累计五表及 §5.1–§5.6 的 readMany／updateMany、临时身份、集合动作、独立词项维护和 fieldworkBatch 均归 a2。角色预置／自定义均可维护，体裁与关键词无预设；引用／回收态／历史持有保护。a2 单独补关系触发器探针、真实混合历史／file hold／清除及五表交换，再与 f2 验收，不反向阻塞 a1。
+附件 §3 累计五表及 §5.1–§5.6 的 readMany／updateMany、临时身份、集合动作、独立词项维护和 fieldworkBatch 均归 a2。角色预置／自定义均可维护，体裁与关键词无预设；引用／回收态／历史持有保护。a2 单独补关系触发器探针、真实混合历史／file hold／清除及全部新增关系交换，再与 f2 验收，不反向阻塞 a1。
 
-## 8. 成熟度、flag 与验证
+## 8. a2 数据库增量与复用清单
 
-a1／f1 联合待正式审阅，a2 未定稿；用户仅批准隔离探针。证据：首轮 33 项、补充 25 项、既有回归 57 项分别记录，见附件 §9／§10；三平台 P04 尚未执行。a1 ADR 已接受但生产格式记录未改；三平台 P04、适用 Pixso 精稿及产品实施批准仍缺，产品不可开工。
+本节至 §12 是并入 3b 后的分片施工合同，a2a、a2b、a2c 的接受范围及实施条件分别见 §16、§20、§22，覆盖附件中只按五表估算的部分。以下新增列、关系和操作均为拟议变更。a1 继续按 ADR-0178 执行。a2a、a2b、a2c 各自核准增量、独立冻结并验 JYM／JYT 和恢复，不对旧库就地改写。
+
+### 8.1 旧版能力如何落到桌面
+
+| 已有实现 | 采用范围 | 必改处与验证 |
+| --- | --- | --- |
+| [旧语言页](../../../../src/pages/LanguageMetadataWorkspacePage.tsx)、[自定义值](../../../../src/pages/LanguageMetadataWorkspaceCustomFieldValueField.tsx) | 沿用字段分组、枚举与输入示例 | 桌面页按 ID 读取节点，不挂旧路由、目录服务或网页持久化。逐项填值、清空、折叠重开 |
+| [旧正字法页](../../../../src/pages/OrthographyManagerPage.tsx)、[字符变体](../../../../src/services/projectCharacterVariantStore.ts) | 借用字符录入、配置及变体样例 | 不跨项目读取旧存储。变体归所选方案，先验证在该方案字符检索中的等价匹配，不改变正文和词典匹配 |
+| [旧转换桥](../../../../src/components/OrthographyBridgeManager.tsx)、[规则工具](../../../../src/utils/orthographyBridges.ts) | 复用单表、方向、样例及纯函数用例 | 不接顺序正则、脚本执行或整页工作台。桌面主进程重算，验证范围和写入 |
+| [项目语言](../../../../src/db/desktop/projectLanguages.ts)、[层语言](../../../../src/db/desktop/layerLanguages.ts) | 保留角色、语言 ID、层默认和方案组合外键 | 项目创建、属性、层编辑、选择器、导入均改用节点 ID。旧身份列按 §8.3 退出。关闭 flag 时旧入口也按 ID 读写，不支持的编辑只读 |
+| [人物字段](../../../../src/db/desktop/speakerFields.ts)、[资料写入](../../../../src/db/desktop/projectAssetOperations.ts) | 保留逐字段修订、实名、化名、访问字段、资料分享开关 | 同意状态、证明与资料用途分别校验。保留既有文件可用性、媒体绑定及生命周期检查 |
+
+### 8.2 新格式的键和约束
+
+一库一项目。下表 ID 沿用宿主非空文本主键，除标明可空外必填。关联表禁止悬空，反查列建索引。所有新增修订为从 0 开始的非负安全整数，实际改变才增加，到上限拒绝整笔。直接 SQL 也须受 FK、唯一性、类型、范围和回收态保护。跨表业务规则在写入和导入完整性检查复用同一校验。
+
+| 表与键 | 列和检查 | 写入与删除 |
+| --- | --- | --- |
+| languages | 新增 parent_id 可空自引用、索引及 catalog_revision。禁止自指，新增及改父用递归祖先检查拒绝环。languages_iso6393 改普通部分索引，Glottocode 保持唯一 | 先写父后写子，父须是本项目在用节点。角色仍存 project_languages，双角色共享一行定义。移除最后角色前检查子树和引用，不随移除角色物理删目录历史 |
+| orthographies、orthography_bridges | 分别在 a2a、a2c 加 revision。字符清单用 exemplar_characters_json，字体、排序、规范化沿各自 JSON 列，变体等价组用 catalog_metadata_json.variantGroups，拒绝空项、同字符跨组。规则仅写 rules_json 与 sample_cases_json | source、target 必须不同且同属选中语言。默认方案仍按现有角色绑定。删除先查项目、稿、层、资料、桥两端和历史持有，不能靠清空 FK 强删 |
+| fieldwork_asset_languages | 主键 (asset_id,language_id)，分别引用 project_assets、languages。可空 orthography_id 与 language_id 复合引用 orthographies | 仅允许项目在用节点，纯音频拒绝写方案。无选择为零行，关系变化推进资料修订 |
+| fieldwork_project_members、fieldwork_project_roles | 前者以 speaker_id 引用 speakers 为主键。后者主键 (speaker_id,role_id)，引用成员，沿附件 participant_roles 的 kind='role' 复合外键 | 与资料／文稿名单共用人物和角色词项，允许零角色。移出项目成员名单不删人物及材料角色 |
+| speakers | 沿用 consent_status，目标值 NULL 未确认、granted、refused、withdrawn。新增可空 consent_date、consent_method、consent_note 和项目内唯一匿名编号 anonymous_code 和独立证明修订 evidence_revision（非负安全整数，默认 0）。日期按有效公历日，方式为非空文本 | 原 restricted、anonymous 不代表同意。受限沿 access_rights，匿名展示沿化名／编号。同步更新 SpeakerConsent、创建、字段补丁、字典、修订键、导入校验和历史快照。新编号由主进程分配，重试、恢复不重算 |
+| speaker_consent_evidence | 主键 (speaker_id,asset_id) 分别引用人物与资料。original_sha256 绑定原件，见 §18.2。start_ms、end_ms 同空或均为安全整数且 0 ≤ 起点 < 终点 ≤ 已知原件时长 | 仅口述音视频可定位，未知时长只关联整件。引用变动推进人物证明修订。回收、清除、替换原件先查反向引用。解除最后一份提示复核，不推断同意或撤回 |
+| project_assets | 新增 cloud_processing 文本，默认 unknown，仅 unknown／allow／deny。保留 sharing_allowed 和 access_text。敏感类别仍在附件 fieldwork_metadata | 分享、云端各自显式修改，批量禁止授予。限制备注沿访问说明，不建区间表 |
+| layers | 新增可空 conversion_source_json，限定对象，含生成时来源层 ID、来源内容摘要、各方向方案与桥 ID、规则摘要、目标配置摘要及生成时间 | 属于当次来源说明，无活动外键，不把源层设为父层，不用 bridge_id 建持续依赖。源内容、规则以后变更或删除不改变结果。历史中的 ID 不作跨项目实时跳转 |
+
+字段读写逐组对照 [schema](../../../../src/db/desktop/schema.ts)。名称与简称依 §1，分类用 genus、subfamily、branch、classification_path。分布用 countries_json、countries_official_json、macroarea、administrative_divisions_json、latitude／longitude，成对有限坐标与材料采集点分开。人口用 speaker_count_l1／l2、speaker_trend，活力用 endangerment_level、aes_status、egids、intergenerational_transmission。社会语言信息用 domains_json、official_status、literacy_rate，记录及书写用 documentation_level、writing_systems_json。来源年份见 §1。枚举沿库约束，人口为非负整数，0 与未知分开，识字率按百分数 0–100。a2a 对 literacy_rate 加可空数值 CHECK（integer／real 且 0–100），speaker_count_year、endangerment_assessment_year 加可空整数 CHECK（1–9999）。主进程和包校验同步拒绝字符串、非有限值、越界及小数年份，禁止依赖 SQLite 隐式转换。更新 JSON 只合并明确提交的键，清空可空标量用 null、清空集合用 []，不得用界面默认值覆盖未展示的键。
+
+### 8.3 每次冻结的退出条件
+
+**a2a 目录和引用。** 新格式移除 layers.dialect、vernacular、variety_role 及其联合 CHECK，移除 project_languages 和 languages 的 dialects_json、vernaculars_json。人物 speakers.dialect 仍是个人描述。以 language_id 为唯一绑定身份，祖先不自动取得角色。移除 [projectIntegrity](../../../../src/db/desktop/projectIntegrity.ts) 的旧列表成员和 JSON 元素检查，替换为逐节点检查双角色至少其一、父节点有效、无环、稿件角色属于项目、层成员属于稿件可选集合、方案归属正确。建库和导入均验。清退 layerVarietyRename 对文本的级联、layerMetadata 变体补丁、metadataSnapshot 旧键、项目建改与层表单、历史回放及包列集中的旧身份。旧请求拒绝，旧格式沿既有规则拒绝，不按字符串迁移。[catalog](../../../../src/db/desktop/catalog.ts) 的 findLanguage 不得按 ISO 返回唯一身份，显式新建即分配新 ID。此片交付节点、方案修订、资料语言和 §11.3 语言映射。
+
+**桥引用从 a2a 起保护。** 保留 layers.bridge_id 为用户在层属性中选择的默认出站转换桥，只用于预选。沿 [layerLanguages](../../../../src/db/desktop/layerLanguages.ts) 检查 active 与来源方案等于层默认方案。改默认时需显式清除或换为匹配桥。删除、停用、改源前反查活动层、回收层和历史持有，有引用拒绝并列出。生成层一律 bridge_id=NULL，来源摘要不是活动引用。导入先映射两端再映射桥和层，重验外键。
+
+**a2b 人物与授权。** 交付附件集合、名单、匿名编号、证明、敏感类别、资料两开关与批量。新增 manuscripts.cloud_processing 与资料同枚举及默认值，仅用户直接创作且无资料来源的纯文本文稿可显式设置。来源类型须可验证，不能仅以 asset_id 为空推断。新增 manuscripts.direct_text 整数 0/1 默认 0，仅直接新建纯文字入口置 1，绑定来源、改变来源对齐或普通导入后置 0 并清空许可为 unknown，解绑不回升。完整备份恢复原值。修改纳入文稿修订和撤销，撤销换源不得在来源不符时恢复允许。普通交换不传出可复用授权。独立触发撤回预览失效检查。
+
+**a2c 转换。** 此时才加桥 revision、转换来源列及生成操作。新增规则和追溯信息单独做交换读回。a2a／b 继续按既有桥列集校验。每片未通过本片的历史、完整性、包过滤和恢复，不进入下一次冻结。
+
+## 9. 业务操作与并发
+
+沿 [client](../../../../src/db/desktop/client.ts) → [operationContract](../../../../src/db/desktop/operationContract.ts) 校验 → [desktopCall](../../../../src/db/desktop/desktopCall.ts) 分派 → 业务写入。下表是拟议操作语义，沿现有操作扩展时不另开同义接口。会话确定项目，拒绝多余键、跨项目引用和客户端指定物理路径。
+
+| 调用 | 请求与成功结果 | 必须拒绝或重新读取 |
+| --- | --- | --- |
+| fieldwork.readMany／updateMany | 沿附件 §5；增加资料语言、项目成员、资料用途。人物和词项返回引用 ID 与修订。建稿请求可选 copyFrom={assetId,revision,generation,fields}，只允许采集事实及参与者 | 复制在建稿事务读当前来源并物化，来源变更整笔冲突。未选择、取消或换源均不复制。禁止复制同意与分享权限 |
+| catalog.read／saveLanguage | 先读树摘要，按 ID 读详情。写入 id 或临时身份、预期节点修订、角色与父节点基线、字段 patch。移动预览返回旧新路径、子节点和引用数，返回新 ID、修订 | 父路径或引用预览过期重读。角色变化同时核 project.metadata_revision。子页只改节点不覆盖父页未提交字段 |
+| catalog.saveOrthography／saveBridge | 带所属节点、方案或桥 ID、预期修订、两端基线和变更字段。删除为明确动作，返回引用阻断项或提交结果 | 方案失配、目标消失、重复空规则、无效样例拒绝。草稿可保存未通过的样例，正式使用要求 active 且全部样例通过 |
+| 人物创建／字段更新 | 沿 speakerFields 同一次提交校验变化字段及证明集合基线，证据含资料 ID、修订、生命周期和可选定位。返回实际人物 ID、编号及字段修订 | 不接受旧枚举代填同意。证明目标失效、编号冲突、人物后改均不部分落库 |
+| conversion.preview／commit | 输入文稿、来源层、每个待转语言的桥、目标层名。预览返回差异、未匹配位置、阻断项和基线摘要。提交带原选择、摘要与 operationId，返回 layerId、实际语段数和提交回执 | 不接受渲染端生成的正文。未保存源草稿先处理。源、绑定、规则、样例或目标配置变化后重新预览 |
+
+所有写入依次核对会话与写权限、解析冻结请求、用 [editReceipts](../../../../src/db/desktop/editReceipts.ts) 查同号同意图，命中先返回历史回执再刷新，不重复做已失效的预检。新请求在单写事务内重读生命周期、修订和引用，校验全部目标，再写依赖、业务值、修订和回执。校验或写入失败回滚。无变化不增版本或历史。只在提交成功后发布列表失效通知。未知结果按原号查证，禁止换号重发。目录标签变化刷新显示，实际变更与父草稿重叠时保留草稿、标出冲突，禁止直接替换预期修订。
+
+## 10. 转换与历史
+
+1. 首版以时间对齐文本转写层为可验收入口。其他层有宿主依赖，未证明可独立复制前禁用并说明原因。方案字体作用于绑定文本显示，缺字体沿系统回退。排序只影响字符清单展示，变体仅影响方案内检索，规范化仅用于显式转换输出。
+2. 调用 [textLanguageRanges](../../../../src/db/desktop/textLanguageRanges.ts) 解析隐式默认与显式范围。未选语言原样保留，已选语言的所有范围都用同一目标方案。pending、缺规则、歧义或未绑定阻止该次生成。预览按语段列出全部阻断项，任一阻断时整层零写入。原始范围先按字素建立 UTF-16 边界映射，范围输入与规则左侧均以 NFC 比较，拒绝规范化后同键异值，等值去重。仅从字素边界开始和结束匹配，最长匹配、同长按表序、一次扫描，从原始切片保留未命中字符并提示。NFC 比较不写回。先按范围生成，只有显式指定输出规范化才对转换范围应用，再按 UTF-16 输出长度重算区间，拼接后复核字素边界，空结果不合法或跨界组合时返回具体语段。
+3. 摘要覆盖源层、语段顺序、时刻、人物、正文、语言范围、绑定、方向、规则和目标配置。在写事务中比对后用 [layers](../../../../src/db/desktop/layers.ts) 建非默认独立层，新 ID 写语段、人物、起止时刻、文字、目标绑定、语言范围和来源说明。不得拷贝依赖层、录音文件或待定证据。失败不留半层。
+4. [sessionHistory](../../../../src/db/desktop/sessionHistory.ts) 与 [sessionEdit](../../../../src/db/desktop/sessionEdit.ts) 同步扩展。目录和人物维护归项目，转换归文稿，跨宿主沿附件 fieldworkBatch 共享一帧。目录帧含节点、别名、角色及关系差集，证明帧持有原件，转换帧含新层完整快照。覆盖正反重放、fingerprint、retarget、共享帧清除及文件持有。撤销新建前查新增引用、目标修订、回收状态与后改，任一失败整步不动。重做使用原输出，不按最新规则重算。撤销恢复业务值但修订单调推进。重开仅保证数据和回执，沿 P11 不恢复会话栈。
+
+## 11. 外发、交换与恢复
+
+### 11.1 只在解语能执行的边界检查
+
+| 入口 | 允许条件与失败行为 |
+| --- | --- |
+| 内部整理／本地模型 | 未确认可内部处理，遵守明确内部限制。[recordings.transcribe 分派](../../../../src/db/desktop/desktopCall.ts) 调用 [transcribeWavClip](../../../../src/desktop/projectTranscription.ts) 的本地模型，不消费云端开关 |
+| 资料对外分享 | sharing_allowed 必须显式允许，直接关联人物同意已确认、特殊约定已核实，沿视频原件现有条件。受限整件排除并说明原因，截取不能绕过。证明、身份对应表不得随分享外发 |
+| 云端 ASR／大模型 | 资料或已核实直接创作的纯文本文稿仅 cloud_processing=allow 且直接关联同意及限制允许本次用途。分享开关不能替代云端授权，反向同理。不得据此训练。输入来源不明、关联待核实或预览后撤回则零上传。各网络调用在实际发送前重验，不能只禁用按钮。a2b 覆盖当时 Electron 已可达且发送项目内容的全部路径，包括现有助手、大模型、ASR、重试和后台任务。逐项从入口追到实际网络发送，未接检查的路径禁发项目内容。5b 只接新增入口。无项目内容的普通聊天、旧网页不在本片。未完成清点不得签收 |
+| 完整备份与恢复 | 不套外发过滤，保留完整关系、证明与受限资料，按照现有缺失原件及代理规则报告。不得将普通分享请求降级为备份来绕过检查 |
+
+分享与恢复入口按 §18.1 分流。按资料、文稿直接名单及实际输出语段、泳道人物取并集去重。涉及多份直接来源要逐份通过。限制说明由研究者核对，不能推断自由文本含义。没有绑定的可识别来源不得默认为允许。人物授权变更不批量改写材料，不追踪外部发表。只对本次选中内容重新评估。
+
+**同源口述证明（用户已选专用裁剪，另审）。** 证明与访谈共用原件时，普通外发和云端均不得直接发原件或含证明的代理、节选及对应内容。独立立项审查仅按证明定位裁剪的副本输出，原件与完整备份保留。需先解决多个证明范围并集、边界精度、音画同步、字幕与转写同步排除、预览确认及失败零输出。缺定位、无法验证或功能未交付时整件阻止，不能简单删除证明引用来授权。此项不引入通用敏感区间或自动脱敏，不作为 a2b 交付声明。
+
+### 11.2 包内容由用途确定
+
+[projectExchange](../../../../src/db/desktop/projectExchange.ts) 的 exportDesktopJym 已区分 exchange／backup，但两者都从 snapshot 取表。exportDesktopJyt 同样使用整库快照。单稿走 manuscriptExchangeTables／filterManuscripts，视频另有 VIDEO_MANUSCRIPT_TABLES 和人物二次过滤。以下四步同时覆盖整项目外发、普通单稿和视频单稿，不能仅改某一个导出按钮。
+
+1. 在一致快照内以允许的宿主为根，先过滤资料和文稿，再取 fieldwork_metadata、参与者、角色和词项。视频人物集合现只从 units 和 layer_lane_locks 推导，须补名单独有的人物。单稿不带无关项目成员、其他稿件、无关词项或证明。引用到受限必需来源的稿件整体阻止，不能去掉来源标志后输出。
+2. 收集稿件、资料、层、人物引用的语言 ID 及必要祖先、角色、所用方案和必需桥端点。无关分支不带出。转换来源仅保留获准的生成说明，不反向拉入来源正文。外发人物仅保留可公开显示值与必要关系，剔除实名对应、地址、原始备注、同意证明及敏感扩展。导入后不得沿用发送方的分享或云端许可，外发投影重置为关闭／未确认。若必填字段与安全投影冲突则阻止，不能补造授权。
+3. 从过滤后的关系重新计算媒体、附件、源文件、代理和清单。核查同一字节由其他链接、笔记、词项或相对路径重新带出的情形，冲突或无法安全过滤即停止。JYT 不新增媒体字节，JYM 只按最终清单取文件。发出前再验授权基线，失败清理暂存，不发布残包。
+4. [projectExchangePayload](../../../../src/db/desktop/projectExchangePayload.ts) 更新精确列集、依赖顺序和完整性检查。完整恢复与空目录打开按原 ID，只有 1d-6g 向已有项目合并先建源 ID→新 ID 表，覆盖父子、人物、角色、资料、语言、层与范围引用。不得按同名或 ISO 合并。Glottocode 冲突按 §11.3 预映射，禁止静默覆盖。先父节点、方案、角色与宿主，再名单、证明和层内数据，保留既有层默认循环外键处理。辅助写入后恢复最终修订及回收态，检查外键、成环、范围、证明和字节清单，再发布新目录。失败保留原包与原项目。
+
+### 11.3 单稿导入映射
+
+a2a 定义只读映射输入与决策，禁止向已有项目提交。以下预览界面、目标项目写入、回执及编号重分配由 [1d-6g](../desktop-fieldwork-exchange-closure/design.md#41-跨项目单稿合并)实现。空目录安装继续拒绝非空目标。
+
+导入预览按包内节点 ID 返回同 Glottocode 候选的路径、名称、角色、差异和目标修订。用户可明确复用已有节点（保留目标字段、父级和既有默认值），或另建无 Glottocode 节点（明确确认清空该码，预览列出损失），也可取消。缺少必要角色、形成环路或方案不匹配时先解决，不覆盖目标。已有节点的子节点按映射后的父 ID 新建。ISO 和名称只提示，不推断相等。
+
+提交增加 languageMap（源 ID→useExisting 加目标 ID 与修订，或 create／createWithoutGlottocode）、包摘要及目标目录基线。未决项、重复映射造成角色或绑定折叠、包变化、编号占用均须重新预览，事务零部分写入。映射覆盖角色、父级、方案、桥、资料、稿件、层、人物语言、正文范围和证据。人物按包内身份去重后在目标项目新建，一律按目标编号分配器生成新号，不按姓名、化名或来源编号合并。来源编号不写入公开映射表。结果随原回执返回 ID 对应关系，重试不重复建人。整库恢复和空目录独立打开保留包内编号及 ID，禁止套用跨项目合并的重编号。
+
+## 12. 验收矩阵和交付次序
+
+以下均为待执行场景。a1／f1 沿附件 §9–14 验单项与来源。a2a／f2a 验目录与引用，a2b／f2b 验人物、材料与授权，a2c／f2c 验转换。各项随写入一并接通历史及包读回，g 负责跨项目合并并做综合回归。
+
+| 编号 | 真实入口和操作 | 正例与必须失败的变体 |
+| --- | --- | --- |
+| M1 | 项目页建同 ISO 双节点、无编码子节点、两种角色，保存全部专业组，移动后撤销重做并重开 | 层、稿、资料仍指原 ID，人口 0 不变未知，来源年份分开。成环、最后角色仍被引用、并发改父不写入 |
+| M2 | 项目草稿改标题，子页创建方案，返回取消。用音频和视频分别保存材料 | 标题未改，方案保留，字体、排序、变体及规范化各在约定位置生效。纯音频写方案、跨节点错绑及删除被引用项均失败 |
+| M3 | 建稿只勾参与者，同人双角色，换源后混合批改两个宿主 | 不复制日期或授权，来源只读刷新。一个宿主回收或修订过期，全批零改动、无孤立人物，撤销重做均一帧 |
+| M4 | 登记口头证明、限制说明、授权撤回，分别尝试分享、云端与备份 | 允许分享不代表允许上传。备注含时间不拆分，拒绝证明范围越界与被引用删除。撤回后旧预览失效，网络替身收零请求，完整备份重开能定位原件 |
+| M5 | sh→ʃ、s→z、a→b、b→c，两个语言范围交界，含未匹配符号、组合字素和非 BMP 字符 | 同范围 sha 得 ʃb，分界 s 和 h 不合并，未选语言原样保留，UTF-16 边界有效。pending、过期和写到一半抛错均无新层 |
+| M6 | 转换后断响应，原号重试，再撤销重做、编辑原文和规则、关闭重开 | 仅一个新层，重做不重算，原文及人工改动受保护。同号换意图拒绝，后改阻止整步撤销 |
+| M7 | 同项目分别出完整备份、普通交换、单稿及视频单稿，解包核行和文件，再向空目录恢复 | 名单独有人物保留，对外分享不带证明，完整备份保留证明。无关节点、敏感路径及复用字节不泄露。篡改父 ID、角色类型或证明引用时拒绝安装 |
+| M8 | Electron 从工作区进项目再返回，弹窗改稿，切换来源，模拟迟到响应与提交未知 | 两种语言、亮暗、窄窗和键盘操作保留焦点与草稿。旧响应不回写，flag 关闭仍保护新值。失败时可定位字段与安全重试 |
+
+## 13. 成熟度、flag 与验证
+
+a1／f1 联合待正式审阅，a2 已有并片施工草案，隔离探针覆盖范围见 §14–16；用户仅批准隔离探针。a1 隔离证据仅适用于对应子集，见附件 §9／§10。类型检查与既有回归不计作新合同验证；三平台 P04 已通过，见 §16.5。a1 ADR 已接受但生产格式记录未改；适用 Pixso 精稿及产品实施批准仍缺，产品不可开工。
 
 新面板按仓库规则默认 flag=false；具体 key 待精稿／实施落位确认，不新增第二套字段模型。flag 只控制新 UI 开放，不能关闭格式检查／数据校验或让旧表单写回多键标题；关闭态的既有 controller 也须同片适配。
 
 生产验证顺序：主进程输入／事务负例→真实单项保存与历史→JYM／JYT 独立恢复→flag 两态与 f1 Electron／中英文。a1 与 f1 联合退出，不以领域测试独立宣称用户功能交付；详见 tasks。
+
+## 14. a2a 独立审查与隔离验证（2026-12-13）
+
+**首轮结论为暂不冻结，最新设计决定见 §16。** 审查基线为 f3b8c750e 和本工作区并片草案。使用 Node 24.11.1、better-sqlite3 13.2.0、SQLite 3.54.1。未读取个人项目。以下区分可重复的候选 DDL 检查、一次性生产入口复现及待实施修订。
+
+### 可重复的候选数据库实验
+
+在仓库根目录执行 `node scripts/probe-1d6a2a-language.mjs`。[隔离脚本](../../../../scripts/probe-1d6a2a-language.mjs) 从现有完整 schema 字符串派生临时建库 SQL，仅在新建临时目录写入，关闭、重新打开后清理。未叠加未落地的 a1，也没有修改生产格式号。脚本成功表示下列正例和反例均按预期重现。
+
+| 检查 | 观察与结论 |
+| --- | --- |
+| 身份与层级 | 三个同 ISO 节点、同一节点双角色可写。Glottocode 重复、自指、缺父、祖先成环和直接删父均拒绝。事务中先移动再成环回滚，旧修订重试影响零行，合法移动重开后仍引用原 ID |
+| 恢复顺序 | 开启延迟外键时先子后父可提交，包内两节点互指被递归触发器拦截，回滚无残留。递归用 UNION 去重。不能在逐行插入触发器内强制父角色已就位，角色要在整个事务写完、提交前验证 |
+| 数值边界 | 识字率 0、100、空值及两类年份 1、9999、空值通过，越界、非数字文本和小数年份被拒。数字字符串 '2024' 被 SQLite 转为整数，因此必须在 RPC 和包解码时检查原始类型 |
+| 资料和方案 | 重复资料语言、错配语言与方案、删除被引用方案或桥均失败。回滚反例后关闭重开，资料、层和桥读回一致，foreign_key_check 为空，integrity_check 为 ok |
+| 外键不足的反例 | 已绑定桥改为 deprecated、回收层所用桥改源、移除仍被稿件及资料使用的语言最后一个项目角色，三次写入均通过外键检查。逐例回滚。候选 DDL 不能单独保证业务有效 |
+
+### 生产入口复现和修订
+
+临时 Vitest 使用真实桌面配置夹具、临时文件目录和内存库，三组断言通过后已清理。断言包含预期失败，未把现有实现当作新功能验收。以下入口及预期可用于实施时写正式回归。
+
+1. **P0 目录身份。** 当前 [ensureProjectLanguage](../../../../src/db/desktop/catalog.ts) 对两个不同名称、同 ISO 的创建请求返回同一 ID。候选删列库上该入口报缺 dialects_json，[业务完整性](../../../../src/db/desktop/projectIntegrity.ts) 报缺 vernaculars_json。新建必须用显式意图与新 ID，选择既有节点必须传 ID，编码查询只列候选。检查 [新建时临时 ID 解析](../../../../src/db/desktop/projectLanguages.ts)、[历史快照](../../../../src/db/desktop/metadataSnapshot.ts)及 §8.3 的全部旧读写，不能用补空列掩盖遗漏。保留项目和文稿各至少一种对象语言及工作语言，另验每个在用节点至少一个项目角色。
+2. **P0 单稿范围。** 在现有桌面项目登记一条未绑定到所选稿件的语言。通过 exportDesktopManuscriptJyt 输出、importDesktopJyt 安装到空目录并只读重开，该语言仍存在。现有 [keepRow](../../../../src/db/desktop/projectExchange.ts) 未单独限定语言表，兜底放行；新增资料语言表也不可依赖兜底。a2a 必须从选中稿、有效资料、角色、层、正文范围及证据、人物和保留的其他业务引用求所需语言集合，再闭合祖先、方案及桥。同步裁切项目角色、别名、显示名、历史、扩展字段及资料语言。未能闭合则拒绝输出。验证无关分支消失、祖先和默认方案仍在且可恢复。
+3. **P0 安装与合并是两个入口。** [Electron 打开包](../../../../electron/main.ts) 调 openDesktopManuscriptPackage，installPackage 拒绝非空目录。实测向已有项目导入 JYT 被拒且未执行映射。保留此保护。§11.3 的目标项目映射需要新增独立的导入预览和提交操作，不能直接放宽安装检查。空目录独立打开保持包内 ID，不重分配。a2a 先验证隔离目标的 ID 映射与回滚；跨项目真正提交仍须覆盖文件暂存、身份重分配、活动项目写锁、冲突重检、回执及撤销，未验证不得宣称单稿合并已交付。
+4. **P0 恢复与桥。** [insertProjectPayload](../../../../src/db/desktop/projectExchangePayload.ts) 开启延迟外键，忽略自表排序依赖。合法倒序父子样例在旧完整性查询处失败，事务回滚。仅在隔离副本中把两处旧变体检查替换为节点角色存在检查，倒序样例恢复后父 ID 正确且外键无错，角色缺失包整笔回滚。这个替换尚未覆盖全部业务规则。正式实现需复用提交前校验，检查所有在用及回收层的默认方案与桥来源、状态、桥端点，以及稿件角色和资料归属。改桥时反向检查所有层，重放与包恢复不能绕过。关系和角色允许事务内暂时缺失，事务结束前必须闭合。
+
+### 首轮未覆盖（后续增量见 §15）
+
+未验证 a1 叠加建库、安装包驱动、完整候选 JYM／JYT 往返、真实跨项目合并、改动后的历史及界面。旧库 JYT 读回仅证实当前路径。Glottocode 碰撞仅测了唯一性拒绝，尚未完成目标映射。开发环境的类型检查与既有回归不计入本片冻结证据。
+
+## 15. 四项阻断的补充合同及隔离证据
+
+用户确认跨项目合并由 [1d-6g](../desktop-fieldwork-exchange-closure/design.md#41-跨项目单稿合并)承接。§14 记录首次复现，本节记录后续补验。用 Node 24.11.1 在仓库根运行 `node scripts/probe-1d6a2a-language.mjs`，前半验证基础 DDL，后半调用[合同探针](../../../../scripts/probe-1d6a2a-contract.mjs)。仅在自动清理的目录使用两个临时 SQLite 文件。结果为候选规则可行，未改生产读写。
+
+### P0-1 身份解析
+
+目录写入入口必须显式区分 create、select、update。create 接草稿键与名称、可选编码、父级及角色，用新 ID 写入并返回草稿映射。select 只接已存在 ID，update 接 ID、基线与 patch。查询标准码返回列表，禁止取首条替代选择。临时身份只在同一意图内解析一次，重试沿原回执。旧方言键在反序列化时拒绝。目录、角色和宿主更改必须同一事务校验。
+
+实测五个同 ISO 候选可分别返回，按 ID 读到指定父级，明确新建第六个同码节点与同名无编码节点均保留，重复主键被拒。旧字段混入恢复行被拒。未替代正式 catalog、旧请求 IPC、历史快照与 flag 两态验证。
+
+### P0-2 单稿投影和独立恢复
+
+普通单稿与视频单稿都须显式求选中宿主引用集合。先裁资料、文稿及层，再取语言成员、正文及证据、人物和保留的扩展引用，再向上闭合父节点。保留选中节点必要项目角色与默认方案、引用桥的两端，过滤别名、名称、历史及无关方案。表白名单和行过滤均要更新，未知依赖拒绝，不能回退到全目录。恢复时媒体→合格资料→文稿须按序写入，延迟外键并不延迟 manuscripts_source_insert。其余依赖沿 §11 校验。完整备份不做单稿裁切。
+
+隔离夹具含两稿、七个节点。投影一稿保留四节点（含纯祖先及仅由资料引用的无编码节点）、五条角色、两条资料语言、一条桥及两端方案。未选分支、无关别名及同节点未用方案排除。行集 JSON 往返、倒序父子插入、关闭后只读重开均通过。字符串年份、停用桥、缺角色、旧列和成环五份异常行集全部回滚。尚未测试压缩包、文件字节、视频白名单、正文证据、人物和扩展值的完整投影。
+
+### P0-3 安装与合并分离
+
+空目录独立安装保留包内 ID，非空目标继续拒绝。a2a 仅预演输入节点和目标候选到决策表的转换，不占号、不改目标。实测同 Glottocode 未选择、目标修订过期、缺父拒绝；取消无写入；复用保留目标原名，子级改指目标 ID；清码另建仅清新节点编码，子级指向临时新 ID；同 ISO 不折叠，重复预演一致。预演采用内存目标样本，不证明提交幂等。角色差异处置、实际合并 UI、包摘要、锁与回执、文件恢复及整步撤销按 g 验收。
+
+### P0-4 提交前完整性
+
+统一时点为写完全部关系后、事务提交前。普通写入、历史重放、恢复和未来合并均必须走同一业务校验。失败整笔撤销，不能先发成功回执或只移除出错行。项目及文稿至少各有对象和工作角色，每个在用节点至少具备一个项目角色。稿件角色必须匹配项目，层成员必须在稿件中。桥引用须包含回收层，校验有效状态、来源等于层默认方案、两端不同且属于同节点。历史持有另在删除前检查。
+
+对照 §14 外键放行的反例，新增事务末检查后，停用桥、回收层改错桥来源、撤掉资料独占节点角色、撤掉稿件节点最后角色、破坏层与稿件成员关系、移除稿件仍用的工作角色均整笔失败，回读与写前相同。事务内暂删并恢复合法角色可提交。正式历史栈和全量数据库性能仍需独立验证。
+
+## 16. a2a 冻结前复审（2026-12-13）
+
+**复审结论：a2a 技术设计已接受，待正式实施。** 用户确认收口 §8–12 中的目录与引用合同及 §15–16 的补充修订。生产格式未冻结，未分配版本号。实际 a1 增量、正式接口、历史、交换和桌面验证转入[实施验收](tasks.md#a2a-实施与退出)，跨项目合并归 1d-6g。 本节更新 §14–15 未覆盖项的证据，不将探针实现算作生产接线。初审基线 f3b8c750e。复审转到包含 1d-5 的 main 6578b2f22，按该版 rememberHistoryFrame 的要求将候选变化存入 edit.undo，在独立验证分支重跑。测试创建的候选包仅在临时目录内使用，不能交给正式版。
+
+### 16.1 实验边界与复现
+
+[建库探针](../../../../scripts/probe-1d6a2a-language.mjs) 读取 [a1 附件](../../plans/desktop-fieldwork-metadata-constraints-and-probes-2026-12-11.md) §9.4 和 §9.5 原始 SQL，叠加当前 schema 派生的 a2a 变更。生产仓库尚无正式 a1 建库增量。用 [独立 Vitest 配置](../../../../scripts/probe-1d6a2a.vitest.mjs) 仅在本次模块加载时替换 schema，接入 [候选适配](../../../../scripts/probe-1d6a2a-adapter.mjs)。旧变体校验、恢复修订顺序、单稿选择、视频白名单及新历史分支有替换，其他实际打包、安装、打开、回执与栈调度沿用现有代码。默认套件不加载该配置。
+
+在仓库根执行，使用带 TypeScript 类型剥离支持的 Node 22.23 或 24 和 PATH 中的 FFmpeg。第一条包含 [P04 日期时区](../../../../scripts/probe-1d6a2a-capture.mjs) 与数据库守卫，第二条运行 [归档和历史夹具](../../../../scripts/probe-1d6a2a-roundtrip.mjs)。两条均需实际执行。
+
+```sh
+node scripts/probe-1d6a2a-language.mjs
+node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2a.vitest.mjs --configLoader native --reporter=verbose
+```
+
+第二条分别设置环境变量 JIEYU_PROBE_CONTROL=revision 和 JIEYU_PROBE_CONTROL=video 重跑，断言原恢复顺序失败及视频白名单覆盖范围。§16.5 的历史提交在视频对照组丢四表，§16.4 独立修复后的本地脚本要求保留两张语言表，仍排除两张候选田野表。对照成功表示复现缺口，不等于正常组成功。三组须分开记录。所有数据库、媒体及压缩包在临时目录内创建，结束清理。
+
+### 16.2 结果及必须带入实现的修订
+
+| 复审项 | 实测 | 实施与退出时验证 |
+| --- | --- | --- |
+| a1 与 a2a 联合 | 说明列、单 und 标题、采集宿主、双坐标、回收态、辅助行推进修订与同码语言、方案、资料关联、递归树约束可共存。错误标题、单边坐标、回收文稿修改均拒绝。P04 覆盖日期精度、公历闰日、仅时刻、部分未知范围、DST 重叠、偏移、未知时区读写差异及规范 JSON | 最终 CREATE 形式及 schema 摘要、正式 RPC、完整生命周期与冲突校验仍依赖 a1 落地。此前的仅 a2a 数值探针不能替代 |
+| 五种压缩包 | 整项目 JYT、备份 JYM、单稿 JYT、视频仅标注 JYT、视频原件 JYM 实际压缩解包，安装到空目录，关库再开。逐一读回位置、日期精度、坐标、修订上限、语言、复核证据、人物化名、人物和方案扩展值。单稿排除无关节点、人物和方案值。两种 JYM 的生成 MP4 原件逐字节相同，三种 JYT 不含媒体。非空目录拒绝、非规范采集 JSON 拒绝、篡改成环 JYM 失败且无目标数据库或视频残留 | 仍需正式过滤和安装实现回归。此处不覆盖视频代理回退、所有扩展引用类型、权限、安全脱敏或真实播放 |
+| 历史与引用 | 复用 withHistoryTransaction、rememberHistoryFrame、historyHoldsIds、replaySessionHistory、withEditReceipt。候选节点移父测试回执插入失败时数据与栈同时回滚、原号重试不重复、两次移动的连续撤销重做、后改阻断且无失败回执、undo／redo 持有及清栈解除。前轮 FK 和桥保护反例保留 | probeNode 是隔离分支，连续两帧基线调整在夹具中。正式 SessionEdit 联合类型、跨范围持有、非相邻帧、批量及真实删除入口仍须验收，不能仅凭 historyHoldsIds 返回 true 宣称删除按钮已受控 |
+| 实际驱动 | 同一 macOS arm64 设备，仓库 Node 22.23.3 与 24.11.1 加载 better-sqlite3 13.2.0／SQLite 3.54.1。另用已安装解语 1.1.0 的 Electron 44.10.0（Node 24.22.1）以 RunAsNode 运行，显式加载该包内 better-sqlite3 13.0.3／SQLite 3.53.4。三个运行时的正常组与两组对照均符合预期 | 已安装包非当前源码构建，未运行桌面界面。三平台开发驱动见 §16.5，未验证 Windows 和 Linux 安装包 |
+
+**恢复修订。** 去掉暂存适配，文稿 metadata_revision 已在安全整数上限时，插入采集行触发递增并拒绝安装。正式恢复仅在隔离新库内校验包中最终修订，暂置宿主修订为 0，插入全部关系后回填准确值，再恢复回收态、验业务和外键。不得在活动项目绕过修订保护。
+
+**视频白名单。** 沿用旧白名单时，fieldwork_metadata、fieldwork_asset_languages、unit_text_language_ranges、unit_text_language_evidence 均为空。四表须先纳入白名单，再按最终作用域过滤。方案和桥的扩展值也要保留实际目标，禁止一律丢弃或带入无关值。现有字段在未加载候选配置的主线也会丢失，见 §16.4。
+
+**历史重放。** 顺序移动同一节点时，恢复旧业务值也会推进修订。只在确认下一帧针对同一节点、父级相符、修订链连续时调整可重放基线。外部后改或断链必须拒绝。临时适配只验证相邻同节点情形，正式实现还需覆盖夹杂其他操作的栈。
+
+### 16.3 运行时证据
+
+macOS 已安装包以 ELECTRON_RUN_AS_NODE=1 运行包内 Contents/MacOS/解语，将 JIEYU_PROBE_SQLITE 指向同包 Contents/Resources/app.asar.unpacked/node_modules/better-sqlite3。进程报告 SQLite 3.53.4，darwin-arm64.node SHA-256 为 98e0e8acd01c632fe5615243e1296af0372826f8783b18fc31c506f73c47459c。仓库对应二进制 SHA-256 为 c45fd39d66a36bb4683a78ec6395429af0c4f0ebbbeea64ffc36c3a2380a3e03。版本及哈希均不同，不能互代。跨平台验收应保留提交、操作系统、Node、ICU、tzdata、实际原生模块与 SQLite 版本，区分安装包驱动和 CI 开发驱动。
+
+### 16.4 主线视频导出丢行复现
+
+在 6578b2f22 的临时源码副本中直接运行交换服务，未替换 schema、白名单或完整性检查。用 openConfiguredFixture 创建有分享许可的合成 MP4 文稿，正文 ab，区间 [0,1) 标 pending，证据原文 ab。分别导出到独立包、导入空目录、关库重开后查询。
+
+| 导出入口 | unit_texts | unit_text_language_ranges | unit_text_language_evidence |
+| --- | ---: | ---: | ---: |
+| exportDesktopManuscriptJyt 单稿 | 1 | 1 | 1 |
+| exportDesktopVideoManuscript annotations | 1 | 0 | 0 |
+| exportDesktopVideoManuscript original | 1 | 0 | 0 |
+
+源库与三份恢复库均通过 assertProjectBusinessIntegrity。两张表一起被过滤后，没有悬空外键，完整性检查无法发现原本应有的行。现有视频测试验证媒体、许可和正文，未比较范围及证据。生产修复须从 [视频选表](../../../../src/db/desktop/projectExchange.ts) 纳入这两张表，按所选正文和范围过滤并保留证据依赖，恢复后逐字段比对且排除未选文稿。此复现仅涉及合成数据，复现时未改产品代码，未验证代理视频。
+
+**独立修复（本地）**。在现有视频白名单加入两张语言表，复用 filterManuscripts 按 text_id、range_id 过滤。[回归测试](../../../../src/db/desktop/projectExchange.test.ts) 修复前原件包读回范围为空，修复后 annotations、original、proxy 三包均保留已确认范围、待复核范围及完整来源证据，且不含未选稿件的证据。普通单稿及其他交换回归通过。macOS Electron 的 ProRes 代理导出和重开流程通过，语言字段逐项比对由数据库回归覆盖。已丢失证据的旧包无法由该改动补回。
+
+### 16.5 同提交三平台复核
+
+[Actions 49074195575](https://github.com/Abe-Junwei/Jieyu/actions/runs/49074195575) 对验证分支 codex/a2a-freeze-probe-1213 的 d4ec4e2e75a53ad7b9196bb75481c7613a85acaf 执行专用矩阵，仅含六个探针文件与临时工作流。原桌面 smoke 和 UI 流程未执行。下载三个按提交和平台命名的 report.log 核对，均为 Node 22.23.5、ICU 78.3、tzdata 2026e、默认 UTC、better-sqlite3 13.2.0、SQLite 3.54.1。
+
+| 运行 | P04 | 联合建库 | 正常组归档耗时 | 正常／revision／video 各组归档及历史 |
+| --- | --- | --- | --- | --- |
+| [Linux x64](https://github.com/Abe-Junwei/Jieyu/actions/runs/49074195575/job/150954425240) | 77/77 | 通过 | 10.176 s | 各 2/2 |
+| [macOS arm64](https://github.com/Abe-Junwei/Jieyu/actions/runs/49074195575/job/150954425061) | 77/77 | 通过 | 4.748 s | 各 2/2 |
+| [Windows x64](https://github.com/Abe-Junwei/Jieyu/actions/runs/49074195575/job/150954425259) | 77/77 | 通过 | 63.735 s | 各 2/2 |
+
+各报告中以 P04 pass 开头的行按原顺序统一 LF 后 SHA-256 均为 4365537d171970faac8e6eafd411d1a9393bebde7fe007a5d1f988659d99a214。关闭三平台 P04 隔离验证项。范围限于本组输入和实际运行时。
+
+[首轮](https://github.com/Abe-Junwei/Jieyu/actions/runs/49073853667) Windows 归档用例耗时 35.547 s，超过 30 s 上限。[中间轮](https://github.com/Abe-Junwei/Jieyu/actions/runs/49074136883) 被新提交替代取消。最终仅将五包合计用例限时调至 120 s，保留断言。未设置产品性能基准。最终提交在 §16.3 的三个本机运行时也各通过 77 项和全部三组。独立分支本机类型检查和 8 文件 156 项既有回归另行通过，不计入新合同验收。
+
+## 17. a2b 独立技术审查
+
+2026-12-13，基线 a6747ef50。以下为首轮历史记录，视频修复及后续验证见 §18。沿用 §8.3、§11 和 M3／M4。首轮待补合同的最终处理见 §20。审查仅使用合成数据。
+
+### 17.1 视频分享实测
+
+在 [视频交换回归](../../../../src/db/desktop/projectExchange.test.ts) 的临时副本中，给选中语段绑定一个有合成姓名、化名、地址、备注的人物，consent_status 为 NULL，access_rights 为 confidential。原件和代理开启资料分享，仅标注关闭资料分享。调用实际导出，解压检查 data/project.json，再分别导入空目录、重开并比较整行 speakers。三包均保留上述四个身份字段及原同意、访问状态。未发送文件，未使用个人项目。
+
+[视频 IPC](../../../../electron/videoExchangeIpc.ts) 调用 [exportDesktopVideoManuscript](../../../../src/db/desktop/projectExchange.ts)。videoManuscriptTables 只按语段和泳道引用筛人物行，未裁字段。annotations 在媒体许可检查之前直接打包，original／proxy 的检查针对资料和链接。现有回归能检出未选稿件混入及语言证据丢失，不能检出选中人物的多余字段。语言范围修复只改变两张语言表的选取。
+
+**P0** 普通分享先核对人物限制，再生成允许公开的字段。用上述样本验证未确认或撤回时零输出，另用明确允许的样本验证包内匿名标识可用、实名对应及地址备注不在包中。另查 [语言复核证据](../../../../src/db/desktop/textLanguageRanges.ts) 的 sourceBody，它可能保留已替换原文。若包含被排除内容且无法保留合法证据，阻止分享，禁止静默丢弃复核信息。完整备份仍须无损。
+
+### 17.2 实施前需要写清的合同
+
+| 优先级 | 代码核查 | 待补规则与验证 |
+| --- | --- | --- |
+| P0 交换用途 | [普通交换](../../../../src/db/desktop/exchangeCommands.ts) 和 [每日备份](../../../../src/db/desktop/dailyBackup.ts) 都调用 exportDesktopJym。当前 purpose 影响不可用媒体处理，二者均从 snapshot 读取全表 | 明确整项目、单稿、视频、备份及恢复入口的可信用途。不能按扩展名决定授权。普通交换不携带可复用许可，完整备份恢复原值，验证文件和清单无旁路 |
+| P0 证明与原件 | [资料导入](../../../../src/db/desktop/projectAssetImport.ts) 可在原 asset_id 上变更底层文件。只按资料 ID 引用不足以证明仍指原录音 | 列全替换、提升为媒体、回收、清除和历史重放路径。区分同字节转存和换源，绑定内容身份和修订，旧定位不可自动转移。核对同源副本、代理与关联文本，专用裁剪仍另审 |
+| P0 来源与发送 | [建稿](../../../../src/db/desktop/manuscripts.ts)、[绑定及解绑](../../../../src/db/desktop/manuscriptMedia.ts)、[对齐与回放](../../../../src/db/desktop/manuscriptSourceAlignment.ts) 均能改变来源。仅查 asset_id 无法证明直接创作 | 逐条定义 direct_text 和 cloud_processing 的变更及撤销前提。普通导入、换源再解绑、旧预览后撤回、重试和后台继续均验零发送 |
+| P1 人物与批量 | [人物枚举](../../../../src/db/desktop/speakers.ts) 仍用 granted／restricted／anonymous， [字段写入](../../../../src/db/desktop/speakerFields.ts) 逐字段查修订，[资料写入](../../../../src/db/desktop/projectAssetOperations.ts) 独立查 metadata_revision | 补齐编号分配及重试、证明集合与人物字段的冲突基线，区分匿名展示与同意状态。批量拒绝提权，任一宿主过期不能留下新人物、编号、回执或半帧历史 |
+
+**发送路径初查。** [录音转写](../../../../src/db/desktop/desktopCall.ts) 走 transcribeWavClip 的本地路径。[主进程](../../../../electron/main.ts) 的 skeleton:start-request 经 runOutboundRequest 发起 GET，查到的 startRequest 调用为冒烟流程，未见该调用带项目正文。不能据此认定所有桌面助手、模型、重试或后台路径已完成审查。仍需从实际桌面入口逐条追踪到发送端，并用网络替身验证。此次未执行云端请求或候选授权探针。
+
+## 18. a2b 剩余阻断项合同与隔离验证
+
+2026-12-13，复核基线 `codex/1d4-preflight` 的 `dba107f86`。本节补充 §8、§11，记录冻结前的候选规则及验证。交换用途以 §19 为准，最终接受范围见 §20。
+
+### 18.1 交换与恢复的用途边界
+
+下表是将来对外分享及私有恢复的约束。常规 JYT／JYM 导入导出尚未交付。底层快照、单稿裁切及安装函数本身不定义产品用途，现状见 [§19](#19-普通-jytjym-独立审查)。
+
+§17.1 的视频人物字段泄露已由 dba107f86 单独修复。该提交重建包内人物引用，未加入 a2b 授权判断。另在无候选改写的临时回归中，给选中人物写合成地址，给该稿写含标记的测试回执。分别执行 exportDesktopManuscriptJyt、exportDesktopJyt、exportDesktopJym（exchange），解包并导入空目录重开，三者都读回地址和回执内容。由此确认当前保真交换包有携带私密字段的能力。测试未外发，未检查用户文件。
+
+| 主进程入口 | 写出及接收合同 |
+| --- | --- |
+| [普通交换命令](../../../../src/db/desktop/exchangeCommands.ts) 未来用于对外分享时，以及视频仅标注、原件、代理分享 | 由分享入口固定用途。先算本次可交付集合，再按允许字段生成包。仅标注也检查关联来源与人物。不能安全投影则拒绝生成，禁止改走全量快照 |
+| 每日备份及显式完整备份 | 只在本地备份入口保真，保留许可、证明原件与定位、身份对应、回执。代理不能代替证明原件。缺件明确报告，禁止将缺件备份标为可完整恢复 |
+| 未来的分享包接收与显式恢复 | 从分享入口调用 openDesktopManuscriptPackage 或普通导入时固定为普通接收，共用 importDesktopJym 时由主进程传入可信上下文。拒绝夹带证明、回执、可复用授权或直接创作标记的普通包。仅独立恢复入口可还原原值。文件名、扩展名、包内声明或渲染进程传值均不得升级用途 |
+
+对外分享包仅带交付所需的人物，含未发言的名单成员。新建包内人物 ID，显示为 S1、S2 等，重写语段、泳道、名单与角色外键，仅带引用到的词项。禁带原编号、姓名、原化名、联系信息、限制备注、证明、聊天、历史与回执。人物同意重置为 NULL，证明修订归零，资料 sharing_allowed=0，资料与文稿 cloud_processing=unknown，direct_text=0。跨项目对应与合并留给 1d-6g。
+
+逐项检查清单、文件路径、附件、代理、字幕、正文及语言复核 sourceBody。若被排除原文仍可从证据恢复，拒绝该交付，保留本地复核证据。预览列出排除项，确认后集合变化即失效。写临时目标并在发布前复验，失败清理，不留下半包。普通包投影和接收端校验均须独立成立。
+
+### 18.2 证明原件与生命周期
+
+- speaker_consent_evidence 以 (speaker_id, asset_id) 为主键，外键禁止悬空，original_sha256 为 64 位小写十六进制，分别索引 asset_id 与摘要。start_ms、end_ms 均空表示整件。定位仅限已知时长口述音视频，检查原始 JSON 安全整数及 0 ≤ start_ms < end_ms ≤ floor(duration × 1000)，入库前拒绝数字字符串。
+- 事务先比较人物 ID、涉及字段修订、evidence_revision 及资料 ID、metadata_revision、lifecycle_generation 和原件实测摘要。任一不符整笔冲突。证明集合实际增删改推进人物 evidence_revision，安全整数从 0 起，溢出回滚。重复写同值不增号。撤销、重做继续推进修订。
+- 候选要求用户明确确认资料的 consent 敏感类别，可与关联同事务设置。引用中禁止清除此类别，解除末份提示复核且保留类别，不能自动改变同意。类别纠错须单独复核原件及衍生物，批量不得解除保护。同摘要副本、录音附件及有来源链的代理、节选和对应文本一并检查。摘要无法识别转码，来源不明阻止交付。同源访谈在专用裁剪另审并交付前整件阻止。
+- 导入替换、提升为媒体、回收、清除和历史回放都先查反向引用。转存须复核字节相同且定位仍合法。换字节须先显式解除，禁止沿用定位。[清除入口](../../../../src/db/desktop/projectAssetPurge.ts) 还须检查 assetHasUsage、assetFilePinned、sessionHeldAssetId、assetFileHeld，覆盖全部会话撤销与重做栈及过期文件清扫。
+- 实测解除后通用 historyHoldsIds 可命中探针帧，sessionHeldAssetId 对该新类型返回 false。holdAssetFile 只在租约存续期间有效。生产必须补历史类型的资料 ID 与文件引用分派，并实测清栈前后清除行为。
+- 恢复到空目录的暂存库，先验证包字段类型，宿主与证明修订临时置零，装载关系，再回填包中合法修订及回收态。校验外键、原件字节、定位和敏感类别后安装。候选对字节做了重开后比对，正式安装前的文件检查仍待接入。
+
+### 18.3 来源和发送检查
+
+直接新建纯文本文稿才可置 direct_text=1，默认许可 unknown。仅无直接或关联资料且标记为 1 时允许显式设置文稿许可。普通导入、绑定、换源、来源对齐改变及解绑均置 0／unknown。撤销须核对本地不可变快照、当前来源及链接、修订与生命周期完全匹配才可还原先前状态，冲突零写入。恢复许可也不恢复旧预览。
+
+预览、读取交付字节前、发布或每次实际发送前重新检查 §11.1。摘要绑定用途、选中内容与字节、来源集合和代次、人物字段与证明修订。重试及后台恢复同样检查，撤回后重新同意须重新确认。资料名单、文稿名单、输出语段人物取并集，逐份来源按用途授权。未确认、拒绝、撤回、来源不明或限制未核实均阻断。探针对自由文本备注一律阻断，正式界面须由研究者确认适用条件。
+
+| 本次桌面入口核查 | 发送端与证据 |
+| --- | --- |
+| oralControllerApi → recordings.transcribe → desktopCall → projectTranscription.transcribeWavClip | [modelHost](../../../../src/desktop/modelHost.ts) 只接受 HTTP 回环地址，解析结果须全为回环，固定 /health、/transcribe，拒绝重定向。真实 runModelTranscribe 对非回环目标在 fetch 前拒绝 |
+| useDesktopModelCandidatesController → preload → desktop:transcribe-project → transcribeProject | 同一本地模型边界。源码存在，默认渲染产物未见该控制器。不得将此路径当作云端上传成功证据 |
+| index.html → main.desktop.tsx → DesktopApp | 本次 Vite 内存构建输出 501 个项目 src 模块，ai 下仅 featureFlags.ts，未见助手运行时或云转写服务。媒体、波形、VAD 和静态目录读取未见项目上传。skeleton:start-request 仅查到冒烟 GET 调用 |
+| 候选云发送替身 | 允许时一次调用，撤回后三次尝试均零调用。未发送真实网络请求。实施基线须重新清点主进程、预加载、渲染、后台和重试入口，任何可发项目内容的路径未接检查即禁用，5b 承接新增入口 |
+
+### 18.4 身份、批量与历史
+
+anonymous_code 项目内非空唯一且不可改，由主进程事务内分配，探针采用 randomUUID。禁止按姓名合并。相同操作与摘要重试返回原 ID 和编号，摘要冲突拒绝；重做复用同一身份，编号被占用则整帧冲突。匿名展示不等于同意。
+
+批量先核对全部宿主的 metadata_revision、lifecycle_generation、回收态及涉及人物修订，再验证词项身份、角色 kind 和名单归属。按允许字段合并，禁止隐藏提权、修改编号或混入敏感授权。用一次 withHistoryTransaction 包住 withEditReceipt 和全部写入，项目及相关文稿共用一帧。任一失败不留人物、回执、关系或半帧。回放需全部作用域栈顶与修订匹配。探针调用 requireHistoryFrame 和 moveHistoryFrame 手动回放，未接正式 sessionEdit。
+
+### 18.5 可复验范围
+
+[隔离配置](../../../../scripts/probe-1d6a2b.vitest.mjs) 复用 a1／a2a 候选及附件集合 SQL，仅在 Vite 内存变换中注入。[用途检查](../../../../scripts/probe-1d6a2b-policy.mjs) 和 [14 项验证](../../../../scripts/probe-1d6a2b-checks.mjs) 使用临时项目及合成字节。仓库根目录运行
+
+```sh
+node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2b.vitest.mjs --configLoader native
+```
+
+本机 macOS arm64 上 Node 24.11.1、22.23.3（SQLite 3.54.1）及已安装解语 1.1.0 的 Electron 44.10.0（以 Node 24.22.1 模式加载随包 better-sqlite3，SQLite 3.53.4）各 14/14。覆盖证明冲突与定位、篡改拒装及清理、备份恢复、三种视频包重开、同源副本与附件、纯文本换源撤销、重试撤回、编号、集合和批量历史。现有 11 个测试文件 125 项及 typecheck 仅作基线回归。
+
+候选视频只验单稿单媒体，调用内部选表、打包和实际导入重开。未验证全部普通 JYT／JYM 投影、伪造用途接收、任意 sourceBody 和衍生文件闭包。未跑真实音视频解码、裁剪、桌面 UI 或其他操作系统。正式实施须对齐最新 1d-5 历史基线，再走 f2b 退出验收。
+
+## 19. 普通 JYT／JYM 独立审查
+
+2026-12-13，dba107f86。普通导入导出尚未交付。本次只验证现有底层行为，修正 §18.1 一度把三个底层命令一律视作分享入口的假设。依据 [ADR-0046 第 2、6 条](../../../adr/0046-desktop-sqlite-project-folder.md) 与 [视频副本决策](../../../adr/0179-video-proxy-backup-and-sharing.md)，交换格式、内容范围和使用目的分别判断。
+
+| 核查范围 | 当前代码能说明什么 |
+| --- | --- |
+| [导出面板](../../../../src/pages/DesktopExchangePanel.tsx) → client → operationContract → [命令](../../../../src/db/desktop/exchangeCommands.ts) | 面板只在 src/test/LegacyProjectReadHarness.tsx 装配。旧网页菜单和底层命令不代表正式桌面入口。exchange.importFile 调用 foreignImport，不能据此推断 JYT／JYM 合并已实现 |
+| [最近项目](../../../../src/pages/DesktopRecentProjectsPage.tsx) → useDesktopRecentProjectsController → preload → [desktop:open-exchange-copy](../../../../electron/main.ts) | “打开交换包”受默认关闭的 desktopVideoAnnotationEnabled 控制。选择文件及目标目录后安装并打开独立副本，不合并当前项目 |
+| [快照与安装](../../../../src/db/desktop/projectExchange.ts) | JYT 省略媒体字节。单稿 filterManuscripts 按关联裁切，keepRow 对未匹配的行默认保留，非 assets 类的选中稿回执也会保留。整项目 JYT 和 JYM 均读 snapshot。JYM 的 backup 参数影响原件缺失时的代理处理，未定义人物字段投影 |
+| [每日备份](../../../../src/db/desktop/dailyBackup.ts) → restoreDailyBackup → importDesktopJym | 私有恢复保真。isCurrentDesktopBackup 校验格式、内容结构及可选项目 ID，不证明来源。普通打开与恢复底层均走 installPackage，不能凭安装成功授予外发权限 |
+
+### 19.1 现状对照
+
+[六项探针](../../../../scripts/probe-1d6a2b-exchange.mjs) 使用独立配置，不加载候选表或改写生产模块。合成两稿、一份媒体、受限人物及未参与人物，写入旧文本证据和测试回执。经操作合同、一次性路径授权和真实命令写盘，解包后从文件打开到新目录，用 openProject 重查。
+
+| 输出 | 文稿数 | 媒体字节 | 选中人物地址、未参与人物、回执、证据旧文本、媒体相对路径 |
+| --- | ---: | --- | --- |
+| 单稿 JYT | 1 | 无 | 均保留 |
+| 整项目 JYT | 2 | 无 | 均保留 |
+| 交换 JYM | 2 | 有 | 均保留 |
+
+三条命令均拒绝额外 purpose 参数、跨会话及重复消费路径授权。相同项目的普通 JYM 能通过当前备份格式检查，每日备份也能由打开副本函数读回。真实每日恢复保留原值。错项目恢复、改后缀冒充另一格式、非空目标均被拒绝。以上为合成夹具现状对照，不把保留私密字段固化为未来分享的预期。
+
+```sh
+node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2b-exchange.vitest.mjs --configLoader native
+```
+
+本机 Node 24.11.1 通过 6/6。未操作真实项目、界面或网络。没有验证尚未实现的分享投影、合并或接收策略。
+
+### 19.2 对 a2b 的影响
+
+- 本片随格式增量维护快照、单稿引用完整性和私有备份恢复。对已接通的对外分享路径执行 §11、§18 的授权与字段检查。不能将单稿裁切或去掉媒体视作匿名化。
+- 普通导入导出进入施工时再按入口明确交付目的。若用于对外分享，按 §18.1 验证写出与接收两侧，特别复测表中五类内容。保真恢复不得复用分享过滤。当前不新增用途选择器、不默认新增项目迁移模式，也不改变包格式。
+- 普通导入导出整套界面和未来入口验收不作为 a2b 技术设计冻结条件。跨项目合并仍归 1d-6g。
+
+## 20. a2b 冻结前复审
+
+2026-12-13，用户确认 **a2b 技术设计已接受，待正式实施**。接受 §8–12 中属于 a2b 的合同及 §18–20 的补充，以 §19 的交换范围和 §20.1 的复审结论为准。生产格式未冻结，未分配版本号。正式实施与 f2b 联合验收见[任务清单](tasks.md#a2b-实施与退出)。
+
+### 20.1 复审后的施工合同
+
+| 对象 | 写入、冲突与恢复 |
+| --- | --- |
+| 项目成员、角色 | 成员主键 speaker_id，项目角色主键 (speaker_id, role_id)，角色必须引用成员和 kind=role 的词项，反向索引 (role_id, speaker_id)。项目为单项目库，成员与角色的实际增删改推进 project.metadata_revision。项目成员不自动进入资料或文稿名单，反向亦然。删除成员先删项目角色，不删除人物或材料角色 |
+| 名单与复制 | 建稿只读所选 assetId，比较来源 metadata_revision、lifecycle_generation 和有效性。创建、必需语言、所选项和回执同事务。复制名单以 speaker_id 去重，保留全部选中角色，不复制项目成员资格、同意、用途许可或未勾选的采集事实。复制后独立编辑。混合批量沿 §18.4 |
+| 编号与修订 | 新人物由主进程生成 randomUUID，anonymous_code 在项目内精确唯一且不可修改，导入先拒绝非字符串、全空白和 NUL。重试查原回执，同名不合并。新同意字段分别维护字段修订，证明集合单独使用 evidence_revision。项目、资料、文稿、人物的修订互不代替。重放增加修订，不回填历史旧号。无变化不增号，达到安全整数上限全笔回滚 |
+| 证明与文件 | 按 §18.2 绑定资料和字节摘要。关联须显式确认 consent 类别，解除不清类别、不改变人物同意。证明定位仅限已核实的口述音视频。无可核实时长的附件、来源文件只验整件。纠错、换源及清除前复查引用、仍在使用的同源副本与历史保留，禁止清除唯一保护标记后让其余副本自动取得外发许可 |
+| 用途与预览 | 在 §11.1 并集上加入实际输出的泳道人物。关联资料的词条链接沿用 additional_restriction 检查，纳入链接 ID、目标和 revision。未核对限制、待对齐、直接创作身份与来源矛盾时拒绝。撤回再允许、限制改后清空均须重新预览。普通导入不能恢复直接创作身份 |
+| 回放与持有 | 人物及证明用项目栈，共同修改文稿时共享对应文稿栈。仅因文稿引用某人物不为该稿创建编辑帧。记录变更前后资料 ID、文件种类及 ID、摘要、定位和修订基线。所有会话 undo／redo 同时保护资料与文件。重放仅调整能证明连续的相邻基线，独立后改一律阻断。使用 1d-5 的 jumpHistory、withHistoryTransaction 与单一 historyJump 回执，第 N 步失败全部回滚。按 interruptHistory 传播共享帧中断，清扫前再次检查剩余持有 |
+| 备份与恢复 | 仅由受信恢复入口还原授权。完整 JYM 对每份证明按 media_id、file_id 或 source_file_id 取实际字节，写包前、认定可恢复时、安装前核摘要。缺原件即使有代理也不能生成完整备份或覆盖已有良好备份。非证明媒体沿现有代理规则。恢复先校验原始标志、编号、修订和定位类型，再零修订装载关系并回填项目、资料、文稿、证明修订，最后恢复回收态与完整性检查 |
+
+整项目 JYT 底层快照可保留关系但无原件字节，不表示证明可用或可对外分享。单稿格式探针只保留所选宿主的名单、角色、词项、人物及必要语言，剔除项目名单与证明，重置同意和用途许可。此处验证引用完整性，未实现完整隐私投影。普通导入导出、跨项目合并及专用证明裁剪分别按 §19、1d-6g 和 §11.1 执行。
+
+### 20.2 隔离验证与证据边界
+
+[复审脚本](../../../../scripts/probe-1d6a2b-review.sh) 在临时目录展开当日核实的远端 main 036569ad7 的 src，以本地 dba107f86 的 projectExchange.ts 和 speakers.ts 覆盖对应文件，包含两项既有视频修复。复用 [Vite 候选配置](../../../../scripts/probe-1d6a2b.vitest.mjs)、[检查逻辑](../../../../scripts/probe-1d6a2b-policy.mjs) 和 [测试](../../../../scripts/probe-1d6a2b-checks.mjs)。运行后删除临时副本，不切换分支。仓库根目录执行
+
+```sh
+sh scripts/probe-1d6a2b-review.sh
+```
+
+本机 macOS arm64 下 Node 24.11.1 和 22.23.3（SQLite 3.54.1）、已安装解语 Electron 的 Node 24.22.1 模式（SQLite 3.53.4）分别 **27/27**。脚本可通过 JIEYU_PROBE_NODE 指定可执行文件，Electron 另设 ELECTRON_RUN_AS_NODE=1 和 JIEYU_PROBE_SQLITE 指向随包原生模块。共 27 个不同场景，含 §18 的 14 项。直接运行 §18 的当前分支命令不含两项 1d-5 专项。
+
+| 新增 | 观察结果 |
+| --- | --- |
+| 项目名单、单稿、建稿复制 | 整项目 JYT 与每日恢复保留项目角色和修订，非法角色被拒。单稿恢复保留未发言参与者，排除无关角色及证明，外键检查为空。建稿旧基线失败，按新基线只复制一人双角色，改来源后仍能从备份独立读回 |
+| 真实 1d-5 调度与候选证明分支 | 两位人物各一帧，第二步过期返回 stale、safeSteps=1，第一步写入、修订、共享栈和回执全部回滚。恢复测试基线后两步撤销、重做各一条回执。另一会话清除预览返回 held，中断共享帧后解除。用候选 proofUnlink 接入 sessionEdit，未执行实际文件删除 |
+| 证明与恢复负例 | 媒体、附件、来源文件均读回实测字节。拒绝无时长文件定位、缺件、摘要不符、字符串标志／修订、空白编号、引用中清类别及修订溢出。证明原件损坏且可用代理存在时，同日备份失败，旧备份逐字节不变且可重开 |
+| 发送前检查 | 仅泳道引用的撤回人物、待对齐来源与词条附加限制均阻断。清除限制后旧确认仍失效。网络测试使用替身 |
+
+这轮同时复核当前工作分支 8 个文件 105 项既有回归及 §19 独立对照，不计入 27 项。未跑 Windows／Linux、正式 Electron 界面、真实音视频解码或真实云端发送。
+
+**生产冻结前还须验证** 正式字段与修订键、所有操作注册和回执重试、同一人物连续多帧及交错编辑的重放基线、跨会话各文件类型的持有与实际清除、备份恢复的受信入口和文件落盘失败、最新可达发送路径。候选建稿和批量使用合成请求，未验证生产 RPC。上述项目随 a2b 实施验收，不转交 1d-6g 补齐。
+
+## 21. a2c 正字法转换独立技术审查
+
+2026-12-13。按 [ADR-0184](../../../adr/0184-basic-orthography-conversion.md) 审查单步表格转换。首轮候选验证通过，后续复审见 §22。本节补充 §8–10、M5–M7。沿用已有[方案调研](../../plans/desktop-orthography-standards-research-2026-12-13.md)，不新增运行时依赖。
+
+### 21.1 可复用能力与对照结果
+
+| 现有路径 | 独立核查 | a2c 处理 |
+| --- | --- | --- |
+| [旧转换工具](../../../../src/utils/orthographyBridges.ts) → previewOrthographyBridge | 文本解析会排序，直接传 mappings 数组时按首个命中执行。实测 s→S 在 sh→ʃ 前，另有 a→b、b→c，输入 sha 得 Shb | 复用表格与样例字段。样例、预览和提交使用同一匹配函数，预期 ʃb。高级规则、正则及整串顺序替换不进入本片 |
+| [桌面建桥](../../../../src/db/desktop/catalog.ts) → [层预选](../../../../src/db/desktop/layerLanguages.ts) | createBridge 只检查外层形状并允许多引擎，写入未明确 status。预选检查把 NULL 当 active | 预选不自动执行。生成只接受显式 active 的 table-map，方向、语言、规则和样例须另外校验。旧桥、缺状态、失效预选不得静默切换到另一桥 |
+| [范围读写](../../../../src/db/desktop/textLanguageWrite.ts) → [范围投影](../../../../src/db/desktop/textLanguageRanges.ts) | UTF-16 合法边界仍可能切开组合字素。只在切片内部检查会漏掉跨界组合 | 批量读取范围与证据，先校验整段输入，再按隐式及显式范围转换，拼接后再验整段。保留未选语言原始序列 |
+| [建层](../../../../src/db/desktop/layers.ts) → [建语段](../../../../src/db/desktop/units.ts) | 可复用成员、时间、说话人、默认层约束与必填字段校验。createLayer 不负责选择新层顺序和处理来源稿件的所有草稿 | 提交时重算，追加非默认独立层，继承源层访问限制。新层不带预选桥、不改源层。缺必填值阻止提交，禁止静默覆盖 |
+| [层历史](../../../../src/db/desktop/layerHistory.ts) → [会话重放](../../../../src/db/desktop/sessionEdit.ts) | 普通 captureLayerChange 未传迁移集合时不捕获 units。用它包住生成后实际回放失败，不能完整撤销新建内容 | 沿用事务、回执与文稿栈。新增转换帧持有生成结果，重做按原 ID 恢复，不读取当前规则。正式实现须复用现有引用与清理检查 |
+
+### 21.2 候选合同与假设
+
+1. 规则采用 rules_json.mappings 中有序的 {from,to} 字符串对，样例采用 sample_cases_json 中的 {input,expectedOutput}。不解析脚本，不从 is_reversible 推断逆表。候选区分大小写，保留空格，左项非空，右项可删除匹配内容但不能清空一个有内容的范围。NFC 同键同输出去重，不同输出拒绝。探针允许没有样例，已有样例必须全部通过。草稿不能生成。
+2. 显式选择每种待转语言的桥 ID。来源方案以 layer_languages 对应成员为准，目标必须同语言且不同方案。预选 bridge_id 只作为默认建议。缺桥、无绑定、方向错误、重复选择、样例失败均阻断。未选语言的方案和文字原样保留。目标 normalization_json.form 未指定时不改未命中原文，显式指定时对选中范围的整个结果规范化。
+3. 先建立字素边界与 NFC 对照位置，仅允许从边界到边界的最长匹配，输出不再次匹配。未命中提示使用源段 UTF-16 半开区间。输出按新长度重建显式范围和新 ID，默认空隙保持隐式。pending、来源区间待复核、输入切开字素或输出产生跨界组合，逐段列出并整次拒绝。仅有空段或无选中内容不建层。
+4. 预览只读。提交传入来源、语言与桥选择、新层键、预览摘要和操作号，拒绝客户端输出正文。先查同号回执，未命中才在写事务内重读。摘要包含文稿、源层、成员、语段、时刻、人物、原文、范围、桥与目标配置及生成结果。存在未保存的时间／文字草稿、来源待对齐、撞键或摘要变化时不写。一次事务创建层、语言成员、语段、正文、范围、来源说明及回执，提交后发布一个文稿历史步骤。
+5. 新增 orthography_bridges.revision，默认 0 的非负安全整数。layers.conversion_source_json 可空，候选 v1 为 version、source、sourceHash、at、directions。每个方向记 languageId、from、to、bridge、revision、sourceRevision、targetRevision、rules、target。后两项为 SHA-256 摘要。来源为生成当时的事实，不设活动外键。单稿取引用时仅追踪活动绑定，不因来源摘要重新带出已删除的桥或原文。
+6. 结果采用新 ID，保留原顺序、人物及起止时刻。仅处理无父级的时间对齐文本转写层。不得复制原稿待复核证据、录音、分析图或依赖层。原稿与结果各自编辑。目标后改、回收或出现新引用时，撤销不能损失新增内容。正式历史须对涉及的层、单位、必填字段和悬空引用做完整检查。
+
+### 21.3 可复验范围
+
+[配置](../../../../scripts/probe-1d6a2c.vitest.mjs) 叠加 a1、a2a、a2b 候选格式，仅在 Vite 内存中加入列、包校验和回放分支。[转换探针](../../../../scripts/probe-1d6a2c-conversion.mjs) 与 [30 项用例](../../../../scripts/probe-1d6a2c-checks.mjs) 使用临时 SQLite 项目。可在仓库根目录分别执行当前分支及 §20.2 的 1d-5 隔离基线。
+
+```sh
+node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2c.vitest.mjs --configLoader native
+sh scripts/probe-1d6a2b-review.sh a2c
+```
+
+当前分支 dba107f86 上 Node 24.11.1 通过 30/30。036569ad7 加两项本地视频修复的隔离基线，在本机 macOS 的 Node 24.11.1、22.23.3（SQLite 3.54.1）和已安装 Electron 的 Node 24.22.1 模式（SQLite 3.53.4）分别通过 30/30。现有 10 个文件 108 项回归和 a2b 的 27 项复跑单列。
+
+- 正例涵盖分解字符、非 BMP、表情字素、双语言双方向、范围缩短和扩展。实测 sha𐐀é 中 𐐀 的区间从 [3,5) 变为 [2,4)，跨语言的 s 与 h 分开处理。
+- 在第二个语段和写回执时分别注入失败，均无新增层、语段、回执或历史帧。受保护的源层、人物与时刻保持原值。模拟提交后重试和重开后重试，均取原结果。删除预选和原桥后，重做及单稿 JYT、完整 JYM 读回保持目标内容和来源说明，篡改说明为空对象时拒绝安装。
+- 此轮未进行产品注册、正式格式冻结、真实界面操作或跨系统验证。探针以整行摘要和五表快照验证最小路径，不能据此认定复杂依赖、数据规模与所有包校验已通过。
+
+### 21.4 首轮待复审项（处理结果见 §22）
+
+- 桥保存和包读取共享字段级校验。补 active／draft 转换、修订冲突及溢出、目标规范化变化后的样例复验、旧版双份规则来源冲突。检查源和目标修订、非法嵌套字段与篡改摘要。现有探针只在执行前校验规则，不能以一次成功执行代替入库校验。
+- 补同稿连续生成、交错编辑、撤销后目标方案被删、同键占用和 1d-5 多步跳回失败。覆盖非外键引用、语段自定义字段、依赖层、草稿和回收态。明确快照保留及释放范围，避免把历史说明中的来源 ID 当成持续持有。
+- 补多语段批量预览规模验证、空白和空段、未定时语段、重叠说话人、规则误用及重试后的失效提示。确认源稿未保存状态和必填字段的交互边界。字体显示、排序、变体检索及真实生成操作由 f2c 联验。
+
+## 22. a2c 冻结前复审
+
+2026-12-13，用户确认 **a2c 技术设计已接受，待正式实施**。接受 §8–12 中属于 a2c 的合同及 §21–22 的补充，执行边界以本节为准。生产格式未冻结，未分配版本号。正式实施与 f2c 联合验收见[任务清单](tasks.md#a2c-实施与退出)。
+
+### 22.1 复现及处理
+
+首轮的两个反例均在未补检查的隔离候选上失败，修订后通过。它们涉及尚未交付的转换功能。
+
+| 路径 | 反例 | 合同修订 |
+| --- | --- | --- |
+| 恢复 JYM → 装载桥 → 打开项目 | 将活动桥改为 é 与 e 加组合重音映射到不同输出，结构仍合法，原候选能恢复 | 保存、启用、执行、完整性检查及包恢复共用同一规则和样例校验。先检查原始类型，再验证端点、同语言、规范化后同键冲突及样例。失败不留下已安装项目 |
+| 新层 → 添加层笔记 → 撤销 | notes.layer_id 没有物理外键。仅比较生成快照及依赖 SQLite 外键会删掉目标层，留下悬空笔记 | 在删第一行之前核对生成结果及所有新增引用。笔记、字段值、他处单值或多值引用、子层、挂接、草稿、语段映射、录音等任一阻断都保留数据与栈，返回过期原因 |
+
+### 22.2 保存、生成与重放
+
+- **桥与样例。** 本片新增规则只用单向 table-map。rules_json.mappings 和 sample_cases_json 分别为规则与样例的唯一写入来源。拒绝同时写 ruleText、单独样例列、隐含逆向、未知键和错误类型。旧引擎不执行，禁止猜测转换成表格。正式冻结时须核对当前格式所有建桥入口，避免产生新读取器拒绝的合法在用数据。
+- **并发。** 保存比对桥 ID、预期修订和所选两端方案基线。草稿允许空表及未通过的样例，激活必须有规则并通过所有已填样例。目标规范化变更在同事务复核受影响的活动桥。已有层预选的桥不能直接停用或改到别的来源。等价 JSON 空白及键序变化不增号，数组顺序参与比较。过期、溢出或复验失败整笔回滚。探针直接验证了桥修订冲突及目标配置回滚，正式保存还须联验方案修订和回执。
+- **来源说明。** v1 字段按 §21.2 限定，拒绝非法修订、摘要形状和多余嵌套字段。摘要记录生成时的状态，不能证明外部文件的真实性。原桥或原层已变时不按现值反算旧记录。不得为了验证来源而重新引入已删桥或正文。
+- **输入。** 同一层有可转文字时保留空段、未定时段、空白、异人重叠和原顺序。完全无选中内容则拒绝。遇到未保存草稿先返回原稿处理。候选未提供层或语段必填字段输入，检测到相应必填定义就阻止生成并说明缺项。正式界面须明确提示，不能静默套用源层的私有值。
+- **历史。** 生成归文稿栈，一次一帧。撤销前核验内容和关联，重做前核验稿件、目标层键、语言成员、目标方案及必填定义。原桥和原层 ID 是历史说明，目标仍需的绑定、人物和实际生成行才是重放依赖。目标方案已删或同键占用时不移动栈。清栈或分支替换后释放持有。同号重试返回初次提交回执，界面按返回 ID 重查当前层，若已撤销则报告当前状态，不重新生成。
+- **多步跳回。** 在 1d-5 中连续生成两层，先生成的层另加笔记。跳回起点第二步遇阻，safeSteps=1，第一步的删除、历史栈和回执全部回滚。显式解除阻断后，两步撤销和重做分别只生成一个 historyJump 回执。
+
+### 22.3 规模与复验
+
+本机当前分支 dba107f86、Node 24.11.1，五条规则，前两段为双语夹具，其余每段重复四组含组合字符与非 BMP 字符的短文本。计时包含读库、匹配、重建区间和计算摘要。每档一次，核对输出、行数及 SQLite total_changes 不变。
+
+| 语段数 | 预览耗时 | 探针完整结果 JSON 字节 |
+| ---: | ---: | ---: |
+| 1,000 | 57 ms | 610,162 |
+| 5,000 | 305 ms | 3,068,162 |
+
+数字不包含建库、提交、IPC 或渲染。正式预览仅返回总数、阻断定位、摘要和当前页所需的差异，内部整行及无关字段留在主进程。确认时重算完整范围。正式验收在同规模复测提交、重放、内存和界面响应，另测长段与大规则表。此处没有设定硬性耗时阈值。
+
+[隔离配置](../../../../scripts/probe-1d6a2c.vitest.mjs)、[候选逻辑](../../../../scripts/probe-1d6a2c-conversion.mjs)、[复审用例](../../../../scripts/probe-1d6a2c-checks.mjs) 沿用 §21.3 命令。当前分支 57/57。含 1d-5 的 036569ad7 加本地两项视频修复，在本机 macOS 的 Node 24.11.1、22.23.3 和已安装解语 Electron 的 Node 24.22.1 模式各 58/58，包含首轮 30 项及一项真实 jumpHistory 调度测试。现有 12 个文件 123 项回归单列。未测 Windows、Linux 或实际桌面界面。
+
+**正式冻结与实施验收** 仍须核定生产 DDL、包版本和完整性入口，接通正式保存和历史类型，核对跨宿主字段、内联引用、文件持有及失败恢复。真实生成提交、取消、交互、字体与排序及变体检索由 a2c／f2c 联验。探针不替代上述验收。

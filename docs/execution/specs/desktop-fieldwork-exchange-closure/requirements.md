@@ -3,7 +3,7 @@ title: 新增数据的交换与备份闭包 requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-13
 source_of_truth: desktop-fieldwork-exchange-closure-spec
 ---
 
@@ -17,11 +17,14 @@ source_of_truth: desktop-fieldwork-exchange-closure-spec
 
 ## 场景与验收
 
+- [ ] 用户确认 1d-6g 承担跨项目单稿合并。现有打开包继续只安装到空目录。合并在目标项目内单独发起，不覆盖已有项目文件；取消无写入，失败不留半份文稿。
+
 研究者在真实桌面项目完成本片操作，结果可重开读回或在输出目录独立验证。
 
 - [ ] 目录、编号、基础元数据按各自落地片同步维护快照和插入依赖，不能等本片才修包合同。
 - [ ] 全项目 JYM／备份保存完整可恢复状态；JYT 与单稿交换沿既有字节合同，不冒充完整备份。
-- [ ] 单稿跨项目导入当前目录，无上下文根，不恢复来源祖先或按同名合并；重分配编号并保留来源。
+- [ ] 按[使用边界](../desktop-fieldwork-metadata-model/requirements.md#继承与使用边界)分别验完整备份恢复与普通对外交换。后者检查正文关联、附件、清单无证明引用泄露，保留视频原件已有授权和绑定检查。
+- [ ] 按[导入映射](../desktop-fieldwork-metadata-model/design.md#113-单稿导入映射)验 Glottocode 冲突选择、人物编号重分配与原号重试；同源口述证明原件不得进入普通外发包。单稿跨项目导入当前目录，无上下文根，不恢复来源文件夹祖先，保留必要语言祖先或按同名合并；重分配编号并保留来源。
 - [ ] 三馆准备配置落地时同样加入全项目备份；单稿应携带哪些公共事实／引用闭包须按已批准字段明确。
 
 ## 代码与依赖
@@ -39,4 +42,4 @@ source_of_truth: desktop-fieldwork-exchange-closure-spec
 
 - 本片设计／字段／失败合同及适用 ADR 获批；draft 不是实施批准。
 - 新持久字段同片接入交换、备份及完整性，不依赖后片补救。
-- 本片不批准新的面板布局；上游 UI 另经精稿确认。
+- 合并预览及冲突选择由本片另审精稿，当前未批准制作。
