@@ -181,7 +181,11 @@
     "modelRuns.stopRecording": "pending",
     "notes.create": "pending",
     "notes.delete": "pending",
-    "notes.editUnits": "pending",
+    "notes.editUnits": [
+      "notes.editUnits|batch|desktop:call",
+      "notes.editUnits|update|desktop:call",
+      "notes.editUnits|delete|desktop:call"
+    ],
     "notes.list": "pending",
     "notes.listLexeme": "pending",
     "notes.saveLexeme": "pending",
@@ -226,8 +230,11 @@
     "units.clearSourceRangeReview": "pending",
     "units.create": ["units.create|timed|desktop:call"],
     "units.createUntimed": ["units.createUntimed|batch|desktop:call"],
-    "units.delete": "pending",
-    "units.deleteMany": "pending",
+    "units.delete": ["units.delete|tree|desktop:call", "units.delete|spelling|desktop:call"],
+    "units.deleteMany": [
+      "units.deleteMany|trees|desktop:call",
+      "units.deleteMany|spelling|desktop:call"
+    ],
     "units.deleteManyPreview": ["units.deleteManyPreview|selection|desktop:call"],
     "units.deletePreview": ["units.deletePreview|single|desktop:call"],
     "units.discardTextDraft": ["units.discardTextDraft|discard|desktop:call"],
@@ -240,7 +247,7 @@
     "units.language.get": ["units.language.get|ranges|desktop:call"],
     "units.language.mark": ["units.language.mark|range|desktop:call"],
     "units.list": ["units.list|layer|desktop:call"],
-    "units.merge": "pending",
+    "units.merge": ["units.merge|pair|desktop:call"],
     "units.mergePreview": ["units.mergePreview|adjacent|desktop:call"],
     "units.moveEdge": ["units.moveEdge|end|desktop:call"],
     "units.moveSharedBoundary": ["units.moveSharedBoundary|touching|desktop:call"],
@@ -255,12 +262,12 @@
     "units.record.get": ["units.record.get|addressee|desktop:call"],
     "units.record.update": ["units.record.update|listener|desktop:call"],
     "units.redo": ["units.redo|redo|desktop:call"],
-    "units.reorder": "pending",
+    "units.reorder": ["units.reorder|receipt|desktop:call"],
     "units.saveAndNext": ["units.saveAndNext|enter|desktop:call"],
     "units.setCertainty": ["units.setCertainty|manual|desktop:call"],
     "units.setManySkipProcessing": ["units.setManySkipProcessing|mixed|desktop:call"],
     "units.setSkipProcessing": ["units.setSkipProcessing|independent|desktop:call"],
-    "units.split": "pending",
+    "units.split": ["units.split|cut|desktop:call"],
     "units.splitPreview": ["units.splitPreview|body|desktop:call"],
     "units.undo": ["units.undo|undo|desktop:call"],
     "units.undoText": ["units.undoText|undo|desktop:call"],
@@ -269,6 +276,96 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "notes.editUnits|update|desktop:call": {
+      "method": "notes.editUnits",
+      "branch": "update",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.notes.editUnits.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.notes.ts"
+    },
+    "notes.editUnits|delete|desktop:call": {
+      "method": "notes.editUnits",
+      "branch": "delete",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.notes.editUnits.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.notes.ts"
+    },
+    "notes.editUnits|batch|desktop:call": {
+      "method": "notes.editUnits",
+      "branch": "batch",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.notes.editUnits.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.notes.ts"
+    },
+    "units.split|cut|desktop:call": {
+      "method": "units.split",
+      "branch": "cut",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.split.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.trees.ts"
+    },
+    "units.merge|pair|desktop:call": {
+      "method": "units.merge",
+      "branch": "pair",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.merge.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.trees.ts"
+    },
+    "units.delete|tree|desktop:call": {
+      "method": "units.delete",
+      "branch": "tree",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.delete.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.trees.ts"
+    },
+    "units.deleteMany|trees|desktop:call": {
+      "method": "units.deleteMany",
+      "branch": "trees",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.deleteMany.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.trees.ts"
+    },
+    "units.delete|spelling|desktop:call": {
+      "method": "units.delete",
+      "branch": "spelling",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.delete.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.trees.ts"
+    },
+    "units.deleteMany|spelling|desktop:call": {
+      "method": "units.deleteMany",
+      "branch": "spelling",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.deleteMany.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.trees.ts"
+    },
+    "units.reorder|receipt|desktop:call": {
+      "method": "units.reorder",
+      "branch": "receipt",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.reorder.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.trees.ts"
+    },
     "units.updateBoundary|legacy|desktop:call": {
       "method": "units.updateBoundary",
       "branch": "legacy",

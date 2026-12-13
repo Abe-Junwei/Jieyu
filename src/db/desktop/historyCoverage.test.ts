@@ -1,3 +1,5 @@
+import { coverageScenarios as notes } from './historyCoverage.notes';
+import { coverageScenarios as trees } from './historyCoverage.trees';
 import { coverageScenarios as times } from './historyCoverage.times';
 import { coverageScenarios as previews } from './historyCoverage.previews';
 import { coverageScenarios as points } from './historyCoverage.points';
@@ -382,6 +384,8 @@ const coverageScenarios = {
   ...controls,
   ...assets,
   ...links,
+  ...notes,
+  ...trees,
   ...times,
   ...previews,
   ...points,

@@ -3945,7 +3945,7 @@ export const desktopOperations = {
       translation: requiredString(input.translation, 'translation'),
     };
   }),
-  'notes.editUnits': spec<'keep', UnitNotesInput, ContentNote[]>('keep', (input) => {
+  'notes.editUnits': spec<'undoable', UnitNotesInput, ContentNote[]>('undoable', (input) => {
     knownKeys(input, [
       'unitIds',
       'textLayerId',
@@ -4161,7 +4161,7 @@ export const desktopOperations = {
     },
   ),
   'units.split': spec<
-    'keep',
+    'undoable',
     {
       recordChoices?: SplitRecordChoice[];
       clearAlignment?: boolean;
@@ -4176,9 +4176,9 @@ export const desktopOperations = {
       rawInput?: string;
     },
     { left: Unit; right: Unit; recordingCount: number }
-  >('keep', unitSplit),
+  >('undoable', unitSplit),
   'units.merge': spec<
-    'keep',
+    'undoable',
     {
       recordChoices?: MergeRecordChoice[];
       textOverrides?: { layerId: string; text: string }[];
@@ -4194,7 +4194,7 @@ export const desktopOperations = {
       removeText?: string;
     },
     Unit
-  >('keep', unitMerge),
+  >('undoable', unitMerge),
   'units.mergePreview': spec<
     'read',
     { unitIds?: string[]; keepId: string; removeId: string; discardAudioIds?: string[] },
@@ -4299,8 +4299,8 @@ export const desktopOperations = {
       };
     },
   ),
-  'units.reorder': spec<'keep', UnitReorderInput & { operationId?: string }, Unit[]>(
-    'keep',
+  'units.reorder': spec<'read', UnitReorderInput & { operationId?: string }, Unit[]>(
+    'read',
     (input) => {
       knownKeys(input, ['unitIds', 'afterId', 'baseline', 'operationId']);
       return {
@@ -4363,10 +4363,10 @@ export const desktopOperations = {
     return { unitIds: stringIds(input.unitIds, 'unitIds'), ...clearTextInput(input) };
   }),
   'units.delete': spec<
-    'keep',
+    'undoable',
     { unitId: string; textLayerId?: string; fingerprint?: string; operationId?: string },
     { id: string }
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['unitId', 'textLayerId', 'fingerprint', 'operationId']);
     return {
       unitId: requiredString(input.unitId, 'unitId'),
@@ -4375,10 +4375,10 @@ export const desktopOperations = {
     };
   }),
   'units.deleteMany': spec<
-    'keep',
+    'undoable',
     { unitIds: string[]; textLayerId?: string; fingerprint?: string; operationId?: string },
     { ids: string[] }
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['unitIds', 'textLayerId', 'fingerprint', 'operationId']);
     return {
       unitIds: stringIds(input.unitIds, 'unitIds'),
