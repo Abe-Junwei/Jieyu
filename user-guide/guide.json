@@ -108,6 +108,7 @@
         "from-empty-practice-import-reopen",
         "transcription-inline-save-reopen",
         "transcription-visual-capture",
+        "operation-history",
         "playback-scroll",
         "paired-reading",
         "replay-controls",
@@ -561,6 +562,18 @@
     }
   ],
   "scenarios": [
+    {
+      "id": "operation-history",
+      "testFile": "tests/e2e-desktop/session-history.spec.ts",
+      "testTitle": "1d-5 writer IPC jumps both directions and retains history after a message",
+      "flagKeys": ["desktopOperationHistoryV1Enabled"],
+      "sourcePaths": [
+        "src/pages/DesktopHistoryEntry.tsx",
+        "src/pages/DesktopOperationHistoryPanel.tsx",
+        "src/pages/DesktopDashboardPage.tsx",
+        "src/pages/DesktopTranscriptionFeedback.tsx"
+      ]
+    },
     {
       "id": "playback-scroll",
       "testFile": "tests/e2e-desktop/waveform-playback-scroll.spec.ts",
