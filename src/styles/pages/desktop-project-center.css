@@ -217,7 +217,7 @@
 }
 .project-center-confirm-dialog:is(.panel-design-match) .creation-dialog-body {
   gap: 10px;
-  padding: 14px 24px 18px;
+  padding: 16px 24px 18px;
 }
 .project-center-confirm-meta {
   display: flex;

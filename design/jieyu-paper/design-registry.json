@@ -1,13 +1,21 @@
 {
   "fileKey": "va44BZLBUSYRQ7KoiO3PJw",
-  "reviewedOn": "2026-12-12",
+  "reviewedOn": "2026-12-13",
   "note": "只登记已确认适用范围；pending 是历史积压待决，不视为在研或现行。其余画板不因未列入而授权删除。新增候选必须按任务结案。设计采用、实现与运行验收分开。",
   "entries": [
+    {
+      "scope": "components/panel-heading-spacing-history-example",
+      "status": "current",
+      "nodeIds": [
+        "298:1"
+      ],
+      "basis": "2026-12-13 用户确认所有面板主 heading 到首块内容16px。操作历史亮暗装配示例，沿用公共规范289:8214；24px候选已改为16px，重复公共候选298:88已清退。此操作历史功能在当前分支未实现，仅记录设计采用；公共壳间距实施见desktop-1d1-manual-remediation/design.md。"
+    },
     {
       "scope": "components/dialog-top-spacing",
       "status": "current",
       "nodeIds": ["289:8214"],
-      "basis": "用户确认将标题到首行、首行到下一组的 12px 间距应用到公共弹窗，字段内 8px 沿用。"
+      "basis": "2026-12-13 用户确认所有面板主 heading 到首块内容统一16px；正文区块12px、字段内8px沿用。设计已采用，公共壳及桌面专用覆盖已实施；定向运行证据见panel-acceptance.json与desktop-1d1-manual-remediation/design.md。"
     },
     {
       "scope": "components/panel-form",

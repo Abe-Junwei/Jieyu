@@ -7,7 +7,6 @@
       "src/DesktopApp.tsx": "f70db6aea43439be",
       "src/pages/DesktopDashboardPage.tsx": "a0a3a45805ebd3b8",
       "src/pages/DesktopManuscriptCreationDialog.tsx": "b1ff4d2dd024e5b7",
-      "src/styles/pages/desktop-dashboard.css": "ffbc870a2a21bd5e",
       "src/components/ui/DesktopTabs.tsx": "d790681459541e4e",
       "src/styles/foundation/desktop-tabs.css": "15549929e020b51a"
     },
@@ -139,8 +138,7 @@
     "files": {
       "src/components/desktop/DesktopCreationLanguageField.tsx": "6da3da8ec69cf6a1",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "e15681e7e8b78912",
-      "src/styles/foundation/control-primitives.css": "3c184993755fba7a",
-      "src/styles/pages/desktop-project-creation.css": "59a423f140104140"
+      "src/styles/foundation/control-primitives.css": "3c184993755fba7a"
     },
     "light": {
       "image": "cb89491369480a2a",
@@ -226,8 +224,7 @@
     "files": {
       "src/components/ui/ModalPanel.tsx": "4954a2140fc7518b",
       "src/hooks/ui/useFocusTrap.ts": "6ca117ff9f864ae2",
-      "src/pages/DesktopSourceAlignmentCompleteDialog.tsx": "d2c04bb2ba12f949",
-      "src/styles/foundation/dialog-shell.css": "6b72ed0d1037a57c"
+      "src/pages/DesktopSourceAlignmentCompleteDialog.tsx": "d2c04bb2ba12f949"
     },
     "light": {
       "image": "f8d4e0de2de96d0e",
@@ -1282,9 +1279,7 @@
     "capturedAt": "2026-12-12T09:54:56.882Z",
     "scope": "settings-shortcuts",
     "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
-    "files": {
-      "src/styles/panels/settings-modal.css": "daf7409c7ef906b6"
-    },
+    "files": {},
     "light": {
       "image": "8d7fdf245fcb33c5",
       "focused": 7
@@ -1390,9 +1385,7 @@
   {
     "scope": "recycle-card-actions",
     "spec": "tests/e2e-desktop/project-centers.spec.ts",
-    "files": {
-      "src/styles/pages/desktop-project-center.css": "3973d776ee8e11b8"
-    },
+    "files": {},
     "keyboard": "恢复按钮 Tab 到永久删除，Esc 收起提示。",
     "error": "恢复与永久删除在 IPC 分派前模拟失败，刷新后重试，未模拟磁盘部分写入。",
     "capturedAt": "2026-12-12T14:03:09.302Z",
@@ -1979,8 +1972,7 @@
     "scope": "pending-assign",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
     "files": {
-      "src/pages/DesktopUntimedPendingGroups.tsx": "7c7638f3a6a6f0cf",
-      "src/styles/pages/desktop-transcription-workspace.css": "8633ae9c599be865"
+      "src/pages/DesktopUntimedPendingGroups.tsx": "7c7638f3a6a6f0cf"
     },
     "keyboard": "选中无时间段落，打开、填写和保存行内时间。",
     "error": "输入与操作按钮顶部差小于 2px，重开核对结果。",
@@ -2022,5 +2014,135 @@
         "result": "实际测量开始、结束、取消和保存的对齐。"
       }
     ]
+  },
+  {
+    "capturedAt": "2026-12-13T02:32:44.649Z",
+    "light": {
+      "image": "46c8eb89bcd6061a",
+      "focused": 4
+    },
+    "dark": {
+      "image": "d8f1ccef45743b08",
+      "focused": 4
+    },
+    "scope": "shortcut-recorder",
+    "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
+    "files": {
+      "src/styles/foundation/dialog-shell.css": "2f500e0eb23f4214"
+    },
+    "keyboard": "录制输入自动聚焦；Tab遍历及关闭返回；实测标题到首行16px，内部12px。",
+    "error": "保存快捷键后重开及重启回读生效；冲突错误路径沿用既有用例。"
+  },
+  {
+    "capturedAt": "2026-12-13T02:35:00.688Z",
+    "light": {
+      "image": "606f6828179e39cc",
+      "focused": 8
+    },
+    "dark": {
+      "image": "60d6a75bb078231d",
+      "focused": 8
+    },
+    "scope": "project-create",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "files": {
+      "src/styles/pages/desktop-project-creation.css": "80a7f12a179c9307"
+    },
+    "keyboard": "项目名称自动聚焦，Tab逐控件检查，取消后重新打开。",
+    "error": "空名称校验后创建、重开回读。",
+    "exceptions": {
+      "6c775927ad0f1b63": "仅对 FormField 以外的复合建稿控件保留原尺寸和边框",
+      "d6af2ea8b542a0a3": "排除公共字段，仅补复合控件末端空白",
+      "a60df40ae8a6a6aa": "只读路径与选择按钮组成一行，保留路径内边距",
+      "415672fd516e298e": "方言与土语属性行沿用紧凑标签层级"
+    }
+  },
+  {
+    "capturedAt": "2026-12-13T02:35:00.685Z",
+    "light": {
+      "image": "25746cb4dd6e4fb2",
+      "focused": 9
+    },
+    "dark": {
+      "image": "862bc2490fac44f6",
+      "focused": 9
+    },
+    "scope": "manuscript-create",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "files": {
+      "src/styles/pages/desktop-dashboard.css": "e23b719c1a929260"
+    },
+    "keyboard": "亮暗逐控件焦点、建稿后焦点进入转写主区。",
+    "error": "空名称校验后建稿，重开回读。",
+    "exceptions": {
+      "c7bd7f432c6b3b51": "设计正文 §11 双视图切换按工具栏 32px 高、图文间距 8px 排列，悬停、选中和焦点由公共 choice 按钮负责。"
+    }
+  },
+  {
+    "capturedAt": "2026-12-13T02:35:00.717Z",
+    "light": {
+      "image": "c8b481b468067c73",
+      "focused": 3
+    },
+    "dark": {
+      "image": "5be2a92aaca8ca55",
+      "focused": 3
+    },
+    "scope": "project-restore",
+    "spec": "tests/e2e-desktop/project-centers.spec.ts",
+    "files": {
+      "src/styles/pages/desktop-project-center.css": "bc88771cdc2d67c9"
+    },
+    "keyboard": "恢复按钮及取消按钮逐控件聚焦，取消返回原项目。",
+    "error": "恢复失败显示原位错误，保留已打开项目，随后重试。"
+  },
+  {
+    "capturedAt": "2026-12-13T02:35:12.711Z",
+    "light": {
+      "image": "beb332a2310d730d",
+      "focused": 7
+    },
+    "dark": {
+      "image": "f2c8d587f857f645",
+      "focused": 7
+    },
+    "scope": "settings-shortcuts",
+    "spec": "tests/e2e-desktop/settings-shortcuts.spec.ts",
+    "files": {
+      "src/styles/panels/settings-modal.css": "58815c6b90d1e8f8"
+    },
+    "keyboard": "中英文亮暗逐控件聚焦；800×600与140%字号无横溢出，关闭按钮可操作。",
+    "error": "仅调整标题边界，快捷键录制保存、重开和重启回读通过；备份错误流程沿用原验收。"
+  },
+  {
+    "capturedAt": "2026-12-13T02:35:19.386Z",
+    "light": {
+      "image": "ba8ebb888475d6c5",
+      "focused": 4
+    },
+    "dark": {
+      "image": "e0d90aed05f1ed41",
+      "focused": 4
+    },
+    "scope": "merge-write-error",
+    "spec": "tests/e2e-desktop/transcription-merge-boundaries.spec.ts",
+    "files": {
+      "src/styles/pages/desktop-transcription-workspace.css": "50543226a0b73488"
+    },
+    "keyboard": "亮暗逐控件聚焦，合并错误后保持面板可用并重试成功。",
+    "error": "注入未提交写入失败，原位错误无重复Toast，重试后合并并回读成功。",
+    "exceptions": {
+      "41c830ad4d8a22fb": "侧栏行内改名保持原行高，复用公共输入变量",
+      "ce4f3480c66e5db5": "正字法历史复合输入明确排除公共字段",
+      "466462de6fe6a682": "正字法焦点规则排除公共字段，避免覆盖公共焦点环",
+      "e7d89d35249f99da": "记录表旧选择器排除公共字段，避免重复边框",
+      "623d4b03e7e82328": "时间码保持等宽字体，便于比较数字",
+      "c400ed8f86e4de87": "语料选区使用项目转写字体显示多语文字",
+      "66076773274518f0": "只读语料摘录采用精稿画布底与 16/24 正文",
+      "5ff24661c5ee035a": "可复制摘录使用独立键盘轮廓，区别可编辑输入",
+      "45af45d775d41cfe": "波形显示与滚动菜单共用图标、文字、选中标记三列，行高和焦点继承公共菜单。",
+      "40e22f600f17c688": "播放倍率选中项保留选中背景，禁用项不显示选中反馈。",
+      "130e5386458308f8": "复合表单的纵向字段排列排除横向录音行，复选框沿用公共控件样式。"
+    }
   }
 ]

@@ -18,7 +18,7 @@
   font-weight: 600;
 }
 .desktop-creation-dialog:is(.panel-design-match) .creation-dialog-body {
-  padding: var(--dialog-section-gap) 24px 12px;
+  padding: 16px 24px 12px;
   font-size: var(--type-body-reg-size);
   line-height: var(--type-body-reg-line);
   overflow-y: auto;

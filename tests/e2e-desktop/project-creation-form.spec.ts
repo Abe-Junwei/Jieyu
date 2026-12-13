@@ -63,6 +63,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .getByRole('button', { name: labels.title, exact: true })
         .click();
       let dialog = page.getByRole('dialog', { name: labels.title, exact: true });
+      await expect(dialog.locator('.creation-dialog-body')).toHaveCSS('padding-top', '16px');
       await capturePanelThemes(dialog, 'project-create');
       const projectName = dialog.getByLabel(labels.name);
       await expect(projectName).toBeFocused();
