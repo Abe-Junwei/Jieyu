@@ -34,7 +34,7 @@
     "assets.preview": ["assets.preview|grant|desktop:call"],
     "assets.previewDelete": ["assets.previewDelete|linked|desktop:call"],
     "assets.previewPurge": ["assets.previewPurge|deleted|desktop:call"],
-    "assets.purge": "pending",
+    "assets.purge": ["assets.purge|manual|desktop:call"],
     "assets.reconnect": ["assets.reconnect|identical|desktop:call"],
     "assets.releasePreview": ["assets.releasePreview|revoke|desktop:call"],
     "assets.reminder": ["assets.reminder|acknowledge|desktop:call"],
@@ -43,7 +43,7 @@
     "assets.targets": ["assets.targets|manuscripts|desktop:call"],
     "assets.unlink": ["assets.unlink|shared|desktop:call"],
     "assets.uses": ["assets.uses|linked|desktop:call"],
-    "attachments.finishCleanup": "pending",
+    "attachments.finishCleanup": ["attachments.finishCleanup|queued|desktop:call"],
     "attachments.list": ["attachments.list|lexeme|desktop:call"],
     "attachments.publish": ["attachments.publish|lexeme|desktop:call"],
     "attachments.read": ["attachments.read|bytes|desktop:call"],
@@ -151,7 +151,7 @@
     "manuscripts.showReminder": "pending",
     "media.create": "pending",
     "media.delete": "pending",
-    "media.finishCleanup": "pending",
+    "media.finishCleanup": ["media.finishCleanup|expired|desktop:call"],
     "media.list": "pending",
     "media.listDeleted": "pending",
     "media.previewDelete": "pending",
@@ -265,6 +265,36 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "assets.purge|manual|desktop:call": {
+      "method": "assets.purge",
+      "decisionId": "B-assets.purge",
+      "branch": "manual",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.purge.run",
+      "expectedPolicy": "history",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.cleanup.ts"
+    },
+    "attachments.finishCleanup|queued|desktop:call": {
+      "method": "attachments.finishCleanup",
+      "decisionId": "B-attachments.finishCleanup",
+      "branch": "queued",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.attachments.finishCleanup.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.cleanup.ts"
+    },
+    "media.finishCleanup|expired|desktop:call": {
+      "method": "media.finishCleanup",
+      "decisionId": "B-media.finishCleanup",
+      "branch": "expired",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.media.finishCleanup.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.cleanup.ts"
+    },
     "assets.reconnect|identical|desktop:call": {
       "method": "assets.reconnect",
       "decisionId": "B-assets.reconnect",
@@ -896,6 +926,39 @@
   },
   "writerCases": {},
   "decisions": [
+    {
+      "id": "B-assets.purge",
+      "kind": "policy",
+      "key": "assets.purge|manual|desktop:call",
+      "before": null,
+      "after": "history",
+      "reason": "仅手动确认或自动到期后永久清除，成功后只移除依赖步骤，保留无关历史和共享文件",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户逐项批准不可撤销清理，仅手动确认或自动到期后永久清除，成功后只移除依赖步骤，保留无关历史和共享文件",
+      "evidence": "src/db/desktop/historyCoverage.cleanup.ts#assets.purge|manual|desktop:call"
+    },
+    {
+      "id": "B-attachments.finishCleanup",
+      "kind": "policy",
+      "key": "attachments.finishCleanup|queued|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "仅清理已排队、无引用且历史不再需要的附件，保留原历史",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户逐项批准不可撤销清理，仅清理已排队、无引用且历史不再需要的附件，保留原历史",
+      "evidence": "src/db/desktop/historyCoverage.cleanup.ts#attachments.finishCleanup|queued|desktop:call"
+    },
+    {
+      "id": "B-media.finishCleanup",
+      "kind": "policy",
+      "key": "media.finishCleanup|expired|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "仅清理已删除、保留期和已阅等待期均已满、无引用且历史不再需要的媒体，保留原历史",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户逐项批准不可撤销清理，仅清理已删除、保留期和已阅等待期均已满、无引用且历史不再需要的媒体，保留原历史",
+      "evidence": "src/db/desktop/historyCoverage.cleanup.ts#media.finishCleanup|expired|desktop:call"
+    },
     {
       "id": "B-assets.reconnect",
       "kind": "policy",

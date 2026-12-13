@@ -3,7 +3,8 @@ import type Database from 'better-sqlite3';
 import type { HistoryScope, historyState } from './sessionHistory';
 import type { DesktopOperations } from './operationContract';
 import manifest from '../../../scripts/desktop-history-coverage.json';
-import { callDesktopSession } from './desktopCall';
+import type { MediaTrash } from './mediaCleanup';
+import { callDesktopSession, callDesktopSessionWithVerifiedFiles } from './desktopCall';
 
 // Every method stays independently registered while existing methods migrate by domain.
 export const historyCoverageMethods = manifest.methods satisfies Record<
@@ -29,6 +30,8 @@ interface CoverageEffect<T> {
   sessionId: string;
   input: unknown;
   capture: () => CoverageSnapshot<T>;
+  trash?: MediaTrash;
+  remaining?: CoverageSnapshot<T>['histories'];
   move?: { direction: 'undo' | 'redo'; drop: boolean; count: number };
   expected: { value: T; scopes: HistoryScope[]; kind: string; operationId: string };
 }
@@ -59,8 +62,21 @@ export function runCoverageEffect<T>(
   };
   let pending = false;
   try {
-    const result = callDesktopSession(effect.sessionId, method, effect.input);
+    const result = effect.trash
+      ? callDesktopSessionWithVerifiedFiles(effect.sessionId, method, effect.input, effect.trash)
+      : callDesktopSession(effect.sessionId, method, effect.input);
     if (result instanceof Promise) {
+      if (effect.trash && (policy === 'preserve' || (policy === 'history' && effect.remaining))) {
+        return result.then((value) => {
+          const after = effect.capture();
+          expect(after.changes).toBeGreaterThan(before.changes);
+          expect(after.histories).toEqual(
+            policy === 'preserve' ? before.histories : effect.remaining,
+          );
+          expect(after.value).toEqual(effect.expected.value);
+          return value;
+        });
+      }
       if (policy !== 'read') throw new Error('async history coverage needs a coordinated case');
       pending = true;
       return result

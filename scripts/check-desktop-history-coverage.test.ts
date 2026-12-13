@@ -322,3 +322,10 @@ it('detects receipt rerouting even when no writer or method was added', () => {
   });
   expect(checkHistoryCoverage(f)).toEqual(['wrong method for receipt route ' + point]);
 });
+
+it('requires explicit approval for irreversible purge even under history policy', () => {
+  const f = fixture();
+  const key = 'units.get|existing|desktop:call';
+  Object.assign(f.manifest.cases[key]!, { method: 'assets.purge', expectedPolicy: 'history' });
+  expect(checkHistoryCoverage(f)).toContain('unapproved purge case ' + key);
+});

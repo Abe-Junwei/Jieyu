@@ -1,3 +1,4 @@
+import { coverageScenarios as cleanup } from './historyCoverage.cleanup';
 import { coverageScenarios as repairs } from './historyCoverage.repairs';
 import { coverageScenarios as links } from './historyCoverage.links';
 import { coverageScenarios as assets } from './historyCoverage.assets';
@@ -376,6 +377,7 @@ const coverageScenarios = {
   ...controls,
   ...assets,
   ...links,
+  ...cleanup,
   ...repairs,
   ...drafts,
   ...edits,
@@ -530,7 +532,7 @@ async function centerPurge(f: ReturnType<typeof fixture>, assetId: string, trash
   });
 }
 
-// Mechanism only. Permanent deletion remains pending an individual policy decision.
+// Approved purge must remove only dependent frames across all entry points.
 async function verifyPurge(
   route: 'manual' | 'center' | 'expiry',
   scenario: 'exclusive' | 'shared' | 'failed' | 'unknown' | 'over-delete',

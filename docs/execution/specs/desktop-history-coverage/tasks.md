@@ -33,7 +33,7 @@ source_of_truth: desktop-history-coverage-spec
 | [x] | 04 共享试点 | assets.patch 改甲乙共同使用资料的名称，按 projectAssetHistory.ts 验项目及两稿共享同一身份。故意漏乙、制造乙后改、插入丙编辑。核阻断、分叉和重开后的名称及引用 |
 | [x] | 05 清除试点 | assets.purge 按设计 §5 三路进入，验证依赖步骤与无关 undo/redo 混排。故意多删一步须失败。把定向移除机制测试与正式不可逆批准分列。四个试点先记录反例失败再恢复跑绿，禁止保留生产故障开关 |
 | [x] | A 项目、稿件与正文 | projectMetadata.ts、unitTextIdentity.ts、textSave.ts、historyCommands.ts 及对应处理器。先迁查询，再迁独立写入和共享编辑，覆盖历史控制与草稿。准备空正文与输入提交不得形成两个用户步骤 |
-| [ ] | B 资料与附件 | projectAssetHistory.ts、projectAssetPurge.ts、projectCenterAccess.ts、projectSession.ts。按查询与授权、导入与关联、保留与清理分开。验证共享文件不误删，独立连接不碰活动栈 |
+| [x] | B 资料与附件 | projectAssetHistory.ts、projectAssetPurge.ts、projectCenterAccess.ts、projectSession.ts。按查询与授权、导入与关联、保留与清理分开。验证共享文件不误删，独立连接不碰活动栈 |
 | [ ] | C 层与语段 | layerHistory.ts、sessionEdit.ts、desktopCall.ts。按层、点、时间操作、拆合、人物分别迁移。回放检查身份与所有联动引用，旧 reorder 只读回执。复用 sessionHistory.fuzz.test.ts |
 | [ ] | D 媒体、稿件与交换 | sourceAlignmentOperations.ts、manuscriptCreationHistory.ts、exchangeCommands.ts、electron/main.ts。分录音、创建、换源、导入导出。校验文件等待后版本、备份取消与外部目标，clear 迁出后仍阻止不允许的对齐期编辑 |
 | [ ] | E 定义、字段、词条与备注 | 从 operationHandlers 逐组到领域函数，联改 historyInvalidation.ts、sessionEdit.ts。先单宿主后多引用，核删除前宿主及恢复顺序。备注保留现有局部中断直至可逆替代通过或取得逐项决定 |
@@ -123,12 +123,13 @@ source_of_truth: desktop-history-coverage-spec
 - [x] 后续决定取代前述暂留。用户同意 A-units.discardTextDraft 和 A-units.discardTimeDraft 经 desktop:call 转 preserve。清理草稿不增加项目步骤、不清空重做，项目撤销无法找回丢弃的草稿。正文误丢弃恢复另议。核已有撤销和重做、重复丢弃、旧编辑双向回放、重开、丢弃终点保留起点。界面层覆盖主动放弃和输入回到正式值自动清理。A 组 40 个方法已登记，待迁 0。含 B 首批全域共 57 场景、200 项待迁，0 违规。
 - 丢弃场景验证通过。historyCoverage 103 项，补充自动清理后 useDesktopDraftGuard 与 DesktopTranscriptionWorkspacePage.selection 共 86 项。check:changed 7 文件 253 项通过，typecheck、定向 ESLint、架构、文档治理、工作流和 smoke 8/8 通过。本次未重跑 Electron 或远端 CI。
 
-## B 资料与附件（2026-12-13，进行中）
+## B 资料与附件（2026-12-13）
 
 - [x] 查询与授权。矩阵 B 的 12 个 R 和 4 个 X 走 desktop:call，项目策略转 read。关联位置、删除预览与阻断、到期提醒、重复候选、附件字节和缺失分别核对。取消导入会回收暂存，预览会授予窗口令牌，释放后令牌失效。核跨窗口拒绝、检查期间重开和迟到拒绝。异步调用保持同连接只读至 Promise 结束并比对写入计数和各栈。
 - 定向 Vitest 覆盖 historyCoverage、operationContract、historyJump、sessionHistory、projectMetadata、textLanguages、unitViewScope、editReceipts、projectAssetImport、projectAssetContent、projectAssetPurge、projectAssets、projectAssetOperations 及静态门禁，14 文件 353 项通过。typecheck、ESLint、历史门禁通过，55 个场景、202 项待迁。
 - [x] 资料导入与关联。assets.import（独立新建、带关联新建、复用后新增关联）、assets.link、assets.linkPatch、assets.unlink 经 desktop:call 转 undoable。核同号重试、相同文件无新关联不记步、共享阻断、无关稿件不动、双向跳转、文件字节与关联身份顺序，逐场景在编辑、撤销、重做后重开。沿用上批并加 projectAssetMediaImport 共 15 文件 391 项通过。开启 VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 定向 desktop-project 运行 manuscript attachments: add remove history、1d2 native asset candidate confirmation、1d2 asset information and association、1d2 asset library UI import duplicate，中英文 10/10 通过。typecheck、ESLint、架构、历史门禁通过，63 个场景、196 项待迁。
 - [x] 词条附件与资料回收站。attachments.publish、attachments.removeLink、assets.delete、assets.restore 经 desktop:call 转 undoable。核重复发布不重复记步、解除末次关联仍保留资料和文件、删除与恢复的生命周期代次、保留时间有无、同号重试、双向跳转及编辑、撤销、重做后逐次重开。沿用上批 15 文件 407 项通过。typecheck、ESLint、架构、历史门禁通过，67 个场景、192 项待迁。
-- 仍待裁决的 B 组方法包括 assets.reconnect（同摘要修复文件）、assets.reminder（用户确认已阅提醒后记录时间）、assets.purge、attachments.finishCleanup 和 media.finishCleanup。移入回收站与恢复的验证不覆盖永久清除审批。
+- 当时待裁决的 B 组方法包括 assets.reconnect（同摘要修复文件）、assets.reminder（用户确认已阅提醒后记录时间）、assets.purge、attachments.finishCleanup 和 media.finishCleanup。移入回收站与恢复的验证不覆盖永久清除审批。
 - Electron 资料回收站中英文 2/2 通过。词条图片用例首次在新版首页找不到旧版打开文件夹按钮，按 CI 默认首页配置单独重跑 1/1 通过，核真实预览、解除、文件保留与重开。check:changed 7 文件 294 项、文档治理、工作流及 smoke 8/8 通过。未跑远端 CI。
 - [x] 用户逐项批准 B-assets.reconnect 和 B-assets.reminder 经 desktop:call 转 preserve。修复同摘要缺失文件后回放该资料改名，核文件身份及字节。确认已阅后回放另一份资料改名，核首次确认时间、保留期限和代次不变。仍拒绝覆盖已阅时间的旧删除撤销。含 projectAssetLifecycle 共 16 文件 426 项、typecheck、ESLint、历史门禁通过。Electron 首轮未指定 FFmpeg 时音频预期为空但测得 0.1 秒，按 CI 方式指定 JIEYU_DESKTOP_TEST_FFMPEG_PATH 后定向 1d2 managed image、1d2 asset lifecycle、1d2 native permanent purge 中英文 6/6 通过。69 个场景、190 项待迁。
+- [x] 用户逐项批准 B-assets.purge 成功后仅移除依赖步骤，B-attachments.finishCleanup 和 B-media.finishCleanup 保留原历史。三者不可通过项目撤销恢复文件。沿用手动确认、自动到期、引用和历史持有检查，未放宽清理条件。门禁拒绝未批准的永久清除。临时项目模拟废纸篓，核文件、数据库、无关历史双向回放、重开和媒体回执。18 文件 447 项、typecheck、ESLint、历史门禁通过。B 待迁 0，全表 72 场景、187 项待迁，冻结写点仍需审计。

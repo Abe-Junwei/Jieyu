@@ -2834,8 +2834,8 @@ export const desktopOperations = {
     'read',
     inputChecks.checkAssetId,
   ),
-  'assets.purge': spec<'keep', AssetLifecycleEdit, AssetPurgeResult>(
-    'keep',
+  'assets.purge': spec<'history', AssetLifecycleEdit, AssetPurgeResult>(
+    'history',
     inputChecks.checkAssetLifecycle,
   ),
   'assets.previewDelete': spec<
@@ -3355,8 +3355,8 @@ export const desktopOperations = {
       };
     },
   ),
-  'media.finishCleanup': spec<'keep', { id: string; operationId: string }, MediaCleanup>(
-    'keep',
+  'media.finishCleanup': spec<'preserve', { id: string; operationId: string }, MediaCleanup>(
+    'preserve',
     (input) => {
       knownKeys(input, ['id', 'operationId']);
       return {
@@ -4468,8 +4468,8 @@ export const desktopOperations = {
     knownKeys(input, ['linkId']);
     return { linkId: requiredString(input.linkId, 'linkId') };
   }),
-  'attachments.finishCleanup': spec<'keep', { fileId: string }, AttachmentCleanup>(
-    'keep',
+  'attachments.finishCleanup': spec<'preserve', { fileId: string }, AttachmentCleanup>(
+    'preserve',
     (input) => {
       knownKeys(input, ['fileId']);
       return { fileId: requiredString(input.fileId, 'fileId') };

@@ -94,7 +94,7 @@ describe('desktop operation contract', () => {
     expect(desktopOperations['project.get'].undo).toBe('read');
     expect(desktopOperations['layers.create'].undo).toBe('keep');
     expect(desktopOperations['units.updateText'].undo).toBe('replace-on-success');
-    expect(desktopOperations['media.finishCleanup'].undo).toBe('keep');
+    expect(desktopOperations['media.finishCleanup'].undo).toBe('preserve');
   });
 
   it('keeps reopen outside the catalog and registers keys added after 5fbc66f8', () => {

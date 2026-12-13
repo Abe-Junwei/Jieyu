@@ -194,6 +194,13 @@ export function checkHistoryCoverage({
     )
       fail(`incomplete history case ${key}`);
     if (
+      entry.method === 'assets.purge' &&
+      (entry.expectedPolicy !== 'history' ||
+        !entry.decisionId ||
+        !approved('policy', key, null, 'history', entry.decisionId))
+    )
+      fail(`unapproved purge case ${key}`);
+    if (
       entry.expectedPolicy === 'preserve' &&
       (!entry.decisionId || !approved('policy', key, null, 'preserve', entry.decisionId))
     )
