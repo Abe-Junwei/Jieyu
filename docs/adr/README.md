@@ -21,7 +21,7 @@ source_of_truth: decision-index
 
 [ADR-0181](./0181-multilingual-text-ranges-format.md) 接受多语言正文范围、草稿基准及物理格式合同。
 
-[ADR-0182](./0182-design-evidence-and-current-only-workspace.md) 记录精稿证据前置、采用权限及旧稿清退决定。下一号是 **0183**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
+[ADR-0182](./0182-design-evidence-and-current-only-workspace.md) 记录精稿证据前置、采用权限及旧稿清退决定。[ADR-0183](./0183-desktop-write-history-coverage.md) 记录桌面持久写入的历史覆盖与例外审批。下一号是 **0184**。0007、0010–0017 空着，不补。编号不复用。撞号的文件不改名，引用时写文件名。
 
 0179 同号的[视频原件授权与兼容副本](./0179-video-proxy-backup-and-sharing.md)与 CLI 写入授权分别保留原文件名，引用时带标题区分。
 

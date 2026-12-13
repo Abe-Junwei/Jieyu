@@ -248,6 +248,7 @@ export function useDesktopProjectReadController(
     model,
     selectionPending,
     notes,
+    historyManuscriptId: reads.historyManuscriptId,
     projectTitle: reads.projectTitle,
     error,
     openFolder,

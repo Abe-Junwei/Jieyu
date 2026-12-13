@@ -5,7 +5,7 @@ import { saveDailyProjectBackup, restoreDailyBackup } from './dailyBackup';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { callDesktopFixture as call } from '../../test/desktopLayerFixture';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
@@ -898,4 +898,59 @@ it('allows a much shorter version only when every recoverable annotation still f
     baseline: preview.baseline,
   });
   expect(getManuscript(f.db, manuscript.id)?.assetId).toBe(f.b.assetId);
+});
+
+it('verifies intermediate sources before a jump and rechecks the writer epoch after probing', async () => {
+  const f = fixture();
+  const { id } = f.make(f.a.assetId);
+  f.attach(id, f.b.assetId);
+  f.attach(id, f.second);
+  const scopeId = 'manuscript/' + id;
+  const read = () =>
+    call(f.sessionId, 'history.readSummary', { scopeId }) as {
+      epoch: number;
+      revisions: Record<string, number>;
+      current: string;
+    };
+  const initial = read();
+  const jump = (
+    input: typeof initial,
+    target: unknown,
+    operationId: string,
+    probe = async (_file: string) => 5,
+  ) =>
+    callDesktopSessionWithVerifiedFiles(
+      f.sessionId,
+      'history.jump',
+      { scopeId, epoch: input.epoch, revisions: input.revisions, target, operationId },
+      undefined,
+      0,
+      () => true,
+      probe,
+    );
+  const start = { kind: 'initial' };
+  rmSync(join(f.folder, 'different.wav'));
+  await expect(jump(initial, start, 'missing')).rejects.toThrow();
+  expect(read()).toEqual(initial);
+  expect(getManuscript(f.db, id)?.assetId).toBe(f.second);
+  writeFileSync(join(f.folder, 'different.wav'), 'different');
+  const seen: string[] = [];
+  expect(
+    await jump(initial, start, 'back', async (file) => {
+      seen.push(file);
+      return 5;
+    }),
+  ).toMatchObject({ moved: 2 });
+  expect(seen.map((file) => basename(file))).toEqual(['different.wav', 'first.wav']);
+  expect(getManuscript(f.db, id)?.assetId).toBe(f.a.assetId);
+  const after = { kind: 'after', frameId: initial.current };
+  await expect(
+    jump(read(), after, 'expired', async () => {
+      call(f.sessionId, 'reopen', {});
+      return 5;
+    }),
+  ).rejects.toThrow('session expired');
+  expect(getManuscript(requireDesktopSession(f.sessionId).db, id)?.assetId).toBe(f.a.assetId);
+  expect(await jump(read(), after, 'forward')).toMatchObject({ moved: 2 });
+  expect(getManuscript(requireDesktopSession(f.sessionId).db, id)?.assetId).toBe(f.second);
 });

@@ -138,6 +138,7 @@ export interface DesktopReadHost {
   ): Promise<ProjectTranscriptionResult>;
   cancelProjectTranscription?(sessionId: string, requestId: string): Promise<void>;
   desktopCall(sessionId: string, method: string, args: unknown): Promise<unknown>;
+  onOperationHistory?(label: string, open: () => void): () => void;
   onTextClose?(listener: (token: string) => void): () => void;
   reportTextClose?(result: string, token?: string): void;
   onDiscardClose?(listener: () => void): () => void;

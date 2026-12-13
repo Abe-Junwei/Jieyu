@@ -289,8 +289,45 @@ describe('desktop edit receipts', () => {
     expect(callDesktopSession(session.sessionId, 'units.get', { id })).toMatchObject({
       endMs: 1200,
     });
-    expect(callDesktopSession(session.sessionId, 'units.dropRedo', {})).toEqual({ dropped: true });
+    const stale = callDesktopSession(session.sessionId, 'units.redo', {
+      reportStale: true,
+      operationId: 'failed-redo',
+    }) as { stale: Record<string, unknown> };
+    expect(stale).toMatchObject({
+      stale: { direction: 'redo', frameId: expect.any(String), epoch: expect.any(Number) },
+    });
+    expect(callDesktopSession(session.sessionId, 'history.drop', stale.stale)).toBe(true);
     expect(() => callDesktopSession(session.sessionId, 'units.redo', {})).toThrow(/is empty$/);
+  });
+
+  it('never drops an intervening edit from a stale undo prompt', () => {
+    const { sessionId } = fresh();
+    const id = create(sessionId, layer(sessionId), 'text');
+    callDesktopSession(sessionId, 'units.moveEdge', { unitId: id, edge: 'end', time: 1500 });
+    requireDesktopSession(sessionId).db.prepare('UPDATE units SET end_ms=1200 WHERE id=?').run(id);
+    const { stale } = callDesktopSession(sessionId, 'units.undo', {
+      reportStale: true,
+      operationId: 'stale',
+    }) as { stale: { scopeId: string } };
+    callDesktopSession(sessionId, 'units.setSkipProcessing', {
+      unitId: id,
+      skip: true,
+      operationId: 'new',
+    });
+    const read = () => callDesktopSession(sessionId, 'history.state', { scopeId: stale.scopeId });
+    const before = read();
+    expect(() => callDesktopSession(sessionId, 'history.drop', stale)).toThrow(
+      'history step is stale',
+    );
+    expect(read()).toEqual(before);
+    callDesktopSession(sessionId, 'units.undo', { operationId: 'undo-new' });
+    expect(callDesktopSession(sessionId, 'units.get', { id })).toMatchObject({
+      skipProcessing: false,
+      endMs: 1200,
+    });
+    expect(() => callDesktopSession(sessionId, 'history.drop', stale)).toThrow(
+      'history revision is stale',
+    );
   });
 
   it('counts exactly what a delete removes', () => {

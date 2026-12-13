@@ -424,6 +424,56 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     expect(annotation('beta')?.classList.contains('timeline-annotation-selected')).toBe(false);
   });
 
+  it.each([true, false])(
+    'waits for a pending time draft before showing history (saved: %s)',
+    async (success) => {
+      const old = featureFlags.desktopOperationHistoryV1Enabled;
+      Object.assign(featureFlags, { desktopOperationHistoryV1Enabled: true });
+      const sent: string[] = [];
+      let release = () => {};
+      const saved = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      try {
+        renderWorkspace('/transcription', async (_s, method) => {
+          if (method === 'units.readTimeDraft') return [];
+          if (method === 'units.moveEdge' || method === 'units.putTimeDraft') {
+            sent.push('move');
+            await saved;
+            if (!success) {
+              sent.push('failed');
+              throw new Error('draft write failed');
+            }
+            sent.push('saved');
+          }
+          if (method === 'history.readSummary') {
+            sent.push('read');
+            return { sessionId: 'session-1', scopeId: 'manuscript/ms-1', rows: [], scopes: [] };
+          }
+          return null;
+        });
+        fireEvent.click(screen.getByText('alpha'));
+        const end = screen.getByRole('textbox', { name: '结束时间' });
+        fireEvent.change(end, { target: { value: success ? '00:00:00.900' : '00:00:00.' } });
+        fireEvent.blur(end);
+        fireEvent.click(screen.getByRole('button', { name: /操作历史/ }));
+        await waitFor(() => expect(sent).toContain('move'));
+        release();
+        if (!success) {
+          await waitFor(() => expect(sent).toEqual(['move', 'failed']));
+          expect(end).toHaveValue('00:00:00.');
+          expect(screen.queryByRole('dialog', { name: '操作历史' })).toBeNull();
+          return;
+        }
+        await screen.findByRole('dialog', { name: '操作历史' });
+        await waitFor(() => expect(sent).toEqual(['move', 'saved', 'read']));
+      } finally {
+        release();
+        Object.assign(featureFlags, { desktopOperationHistoryV1Enabled: old });
+      }
+    },
+  );
+
   it('writes a finished end time on blur and keeps an unfinished one as a draft', async () => {
     const calls: { method: string; args: unknown }[] = [];
     renderWorkspace('/transcription', async (_sessionId, method, args) => {
@@ -916,19 +966,26 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
   });
 
   it('keeps a stale undo step and drops it only when asked', async () => {
-    const calls = recordCalls((method) => {
-      if (method === 'units.undo') throw new Error('undo is stale');
-      if (method === 'units.inspectEdit') return { status: 'not-submitted' };
-      if (method === 'units.dropUndo') return { dropped: true };
+    const stale = {
+      scopeId: 'manuscript/ms-1',
+      epoch: 3,
+      frameId: 'original',
+      direction: 'undo',
+      revisions: { 'manuscript/ms-1': 7 },
+    };
+    const calls = recordCalls((method, args) => {
+      if (method === 'units.undo' && (args as { reportStale: boolean }).reportStale)
+        return { stale };
+      if (method === 'history.drop') return true;
       return null;
     });
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
     const notice = await screen.findByTestId('desktop-edge-stale');
     expect(notice.textContent).toContain('该句段之后又被改过，先处理后续修改');
-    expect(calls.some((call) => call.method === 'units.dropUndo')).toBe(false);
+    expect(calls.some((call) => call.method === 'history.drop')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: '放弃这一步撤销' }));
     await waitFor(() => {
-      expect(calls).toContainEqual({ method: 'units.dropUndo', args: { manuscriptId: 'ms-1' } });
+      expect(calls).toContainEqual({ method: 'history.drop', args: stale });
     });
     await waitFor(() => expect(screen.queryByTestId('desktop-edge-stale')).toBeNull());
   });

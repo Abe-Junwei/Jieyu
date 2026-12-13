@@ -38,7 +38,7 @@ import {
   unlinkProjectAsset,
 } from './projectAssetOperations';
 import { desktopExchangeHandlers } from './exchangeCommands';
-import { invalidatedHistoryScopes } from './historyInvalidation';
+import { prepareHistoryInterruption, type ClearMethod } from './historyInvalidation';
 import { sourceAlignmentInteractionsEnabled } from './sourceAlignmentGuard';
 import { assertSourceAlignmentOperation } from './sourceAlignmentOperations';
 import { searchCustomReferences } from './customFieldReferences';
@@ -47,11 +47,19 @@ import { rememberHistoryFrame, manuscriptScope, readHistory } from './sessionHis
 import type { MetadataUpdate } from './projectMetadata';
 import { metadataLanguageRemovalUses, readMetadata } from './metadataSnapshot';
 import { updateMetadata } from './projectMetadata';
-import { readSessionHistory, replaySessionHistory } from './historyCommands';
+import { readHistorySummary, historyPath } from './historyJump';
+import {
+  jumpHistory,
+  dropHistory,
+  staleHistoryStep,
+  HistoryBlockedError,
+  readSessionHistory,
+  replaySessionHistory,
+} from './historyCommands';
 import {
   withHistoryTransaction,
   historyInTransaction,
-  clearHistory,
+  interruptHistory,
   historyHoldsIds,
 } from './sessionHistory';
 import { createConfiguredManuscript } from './projectCreation';
@@ -263,6 +271,7 @@ import {
   reviseSourceAlignmentFrame,
   retargetGeneration,
   sessionEditManuscript,
+  StaleEditError,
   undoSessionEdit,
 } from './sessionEdit';
 import { desktopOperations, isDesktopOperation, type DesktopOperations } from './operationContract';
@@ -381,6 +390,7 @@ const EDIT_METHODS = {
   unitRecord: 'units.record.update',
   textLanguage: 'units.language.mark',
   annotationImport: 'exchange.importFile',
+  historyJump: 'history.jump',
   historyUndo: 'history.undo',
   historyRedo: 'history.redo',
   undo: 'units.undo',
@@ -580,6 +590,18 @@ const operationHandlers = {
   'history.state': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.state']['check']>) =>
       readSessionHistory(ctx.db, ctx.sessionId, input.scopeId),
+  },
+  'history.readSummary': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.readSummary']['check']>) =>
+      readHistorySummary(ctx.db, ctx.sessionId, desktopSessionEpoch(), input.scopeId),
+  },
+  'history.jump': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.jump']['check']>) =>
+      jumpHistory(ctx.db, ctx.sessionId, desktopSessionEpoch(), input),
+  },
+  'history.drop': {
+    run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.drop']['check']>) =>
+      dropHistory(ctx.sessionId, desktopSessionEpoch(), input),
   },
   'history.undo': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['history.undo']['check']>) =>
@@ -2646,6 +2668,10 @@ const externallyCoordinated = {
   'attachments.finishCleanup': true,
 } satisfies Record<AsyncContractMethod, true> & Partial<Record<keyof DesktopOperations, true>>;
 
+function interruptsHistory(method: keyof DesktopOperations): method is ClearMethod {
+  return desktopOperations[method].undo === 'clear';
+}
+
 function runContract(
   method: keyof DesktopOperations,
   sessionId: string,
@@ -2689,11 +2715,7 @@ function runContract(
     }
   }
   assertSourceAlignmentOperation(project.db, method, input);
-  if (!scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
-    clearHistory(sessionId, invalidatedHistoryScopes(project.db, method, input) ?? undefined);
   const execute = () => {
-    if (scoped && !(method in externallyCoordinated) && desktopOperations[method].undo === 'clear')
-      clearHistory(sessionId, invalidatedHistoryScopes(project.db, method, input) ?? undefined);
     if (method === 'units.updateText') {
       const textInput = desktopOperations['units.updateText'].check(raw);
       const write = () => {
@@ -2716,7 +2738,11 @@ function runContract(
     }
     const run = operationHandlers[method].run as (ctx: ContractCtx, input: unknown) => unknown;
     try {
-      return run(ctx, input);
+      if (!interruptsHistory(method)) return run(ctx, input);
+      const changedScopes = prepareHistoryInterruption(project.db, sessionId, method, input);
+      const result = run(ctx, input);
+      interruptHistory(sessionId, changedScopes(result), method);
+      return result;
     } finally {
       if (!scoped) sweepClearedRedo(project.db, ctx.folder, trash);
     }
@@ -2764,13 +2790,8 @@ export function callDesktopSession(
 ): unknown {
   if (isDesktopOperation(method)) {
     if (method in externallyCoordinated) {
-      const invalidated = invalidatedHistoryScopes(requireDesktopSession(sessionId).db, method, {
-        ...desktopOperations[method].check(objectArg(args)),
-      });
       const finish = (value: unknown) => {
         if (liveDesktopSession()?.sessionId !== sessionId) return value;
-        if (desktopOperations[method].undo === 'clear')
-          clearHistory(sessionId, invalidated ?? undefined);
         const project = requireDesktopSession(sessionId);
         sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);
         return value;
@@ -2780,16 +2801,41 @@ export function callDesktopSession(
     }
     const project = requireDesktopSession(sessionId);
     const raw = objectArg(args);
-    const result = withHistoryTransaction(
-      project.db,
-      () => runContract(method, sessionId, args, trash, ownerWindowId, isOwnerAlive),
-      {
-        ...(typeof raw.operationId === 'string' ? { operationId: raw.operationId } : {}),
-        ...(method === 'units.updateText' && typeof raw.groupId === 'string'
-          ? { groupId: raw.groupId }
-          : {}),
-      },
-    );
+    let result: unknown;
+    try {
+      result = withHistoryTransaction(
+        project.db,
+        () => runContract(method, sessionId, args, trash, ownerWindowId, isOwnerAlive),
+        {
+          ...(typeof raw.operationId === 'string' ? { operationId: raw.operationId } : {}),
+          ...(method === 'units.updateText' && typeof raw.groupId === 'string'
+            ? { groupId: raw.groupId }
+            : {}),
+        },
+      );
+    } catch (error) {
+      if (error instanceof HistoryBlockedError && !historyInTransaction()) return error.result;
+      // Read the original step synchronously after rollback, before a newer edit can replace it.
+      if (
+        error instanceof StaleEditError &&
+        raw.reportStale === true &&
+        (method === 'units.undo' || method === 'units.redo') &&
+        !historyInTransaction()
+      ) {
+        const { manuscriptId } = desktopOperations[method].check(raw);
+        const id = sessionEditManuscript(sessionId, manuscriptId);
+        if (id !== undefined) {
+          const stale = staleHistoryStep(
+            sessionId,
+            desktopSessionEpoch(),
+            manuscriptScope(id),
+            method === 'units.undo' ? 'undo' : 'redo',
+          );
+          if (stale) return { stale };
+        }
+      }
+      throw error;
+    }
     sweepClearedRedo(project.db, desktopSessionFolder(sessionId), trash);
     return result;
   }
@@ -2857,6 +2903,23 @@ export async function callDesktopSessionWithVerifiedFiles(
       audioTargets.add(target);
     }
   };
+  const verifyStep = (
+    frame: import('./sessionHistory').HistoryFrame | undefined,
+    undo: boolean,
+  ) => {
+    if (frame?.edit.kind === 'attachMedia')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        undo ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
+      );
+    if (frame?.edit.kind === 'detachMedia' && undo)
+      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
+    if (frame?.edit.kind === 'sourceAlignmentComplete')
+      sourceIds(
+        frame.edit.undo.manuscriptId,
+        undo ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
+      );
+  };
   if (method === 'manuscripts.beginSourceAlignment') {
     const checked = desktopOperations[method].check(input);
     sourceIds(checked.manuscriptId, checked.assetId);
@@ -2881,42 +2944,24 @@ export async function callDesktopSessionWithVerifiedFiles(
     const checked = desktopOperations[method].check(input);
     const assetId = resolveManuscriptSource(db, checked);
     if (assetId !== null) ids.push(assetId);
+  } else if (method === 'history.jump') {
+    const checked = desktopOperations[method].check(input);
+    const { frames, direction } = historyPath(readHistory().books.get(sessionId), epoch, checked);
+    for (const frame of frames) verifyStep(frame, direction === 'undo');
   } else if (method === 'history.undo' || method === 'history.redo') {
     const checked = desktopOperations[method].check(input);
     const book = readHistory().books.get(sessionId)?.get(checked.scopeId);
     const frame = book?.[method === 'history.undo' ? 'undo' : 'redo'].find(
       (f) => f.frameId === checked.frameId,
     );
-    if (frame?.edit.kind === 'attachMedia')
-      sourceIds(
-        frame.edit.undo.manuscriptId,
-        method === 'history.undo' ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
-      );
-    if (frame?.edit.kind === 'detachMedia' && method === 'history.undo')
-      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
-    if (frame?.edit.kind === 'sourceAlignmentComplete')
-      sourceIds(
-        frame.edit.undo.manuscriptId,
-        method === 'history.undo' ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
-      );
+    verifyStep(frame, method === 'history.undo');
   } else if (['units.undo', 'units.redo', 'units.undoText', 'units.redoText'].includes(method)) {
     const checked = desktopOperations['units.undo'].check(input);
     const id = sessionEditManuscript(sessionId, checked.manuscriptId);
     const book =
       id !== undefined ? readHistory().books.get(sessionId)?.get(manuscriptScope(id)) : undefined;
     const frame = book?.[method.includes('undo') ? 'undo' : 'redo'].at(-1);
-    if (frame?.edit.kind === 'attachMedia')
-      sourceIds(
-        frame.edit.undo.manuscriptId,
-        method.includes('undo') ? frame.edit.undo.beforeAssetId : frame.edit.undo.afterAssetId,
-      );
-    if (frame?.edit.kind === 'detachMedia' && method.includes('undo'))
-      sourceIds(frame.edit.undo.manuscriptId, frame.edit.undo.assetId);
-    if (frame?.edit.kind === 'sourceAlignmentComplete')
-      sourceIds(
-        frame.edit.undo.manuscriptId,
-        method.includes('undo') ? frame.edit.undo.originalAssetId : frame.edit.undo.targetAssetId,
-      );
+    verifyStep(frame, method.includes('undo'));
   }
   if (ids.length === 0) return invoke();
   const isCurrent = () => {

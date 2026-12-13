@@ -121,6 +121,15 @@ const desktop = {
   startRequest: (requestId: string, url: string) =>
     ipcRenderer.invoke('skeleton:start-request', requestId, url),
   abortRequest: (requestId: string) => ipcRenderer.invoke('skeleton:abort-request', requestId),
+  onOperationHistory: (label: string, open: () => void) => {
+    const show = () => open();
+    ipcRenderer.on('desktop:show-history', show);
+    ipcRenderer.send('desktop:history-menu', label);
+    return () => {
+      ipcRenderer.removeListener('desktop:show-history', show);
+      ipcRenderer.send('desktop:history-menu', null);
+    };
+  },
   onTextClose: subscribeDesktopTextClose,
   reportTextClose: reportDesktopTextClose,
   onDiscardClose: (listener: () => void) => {

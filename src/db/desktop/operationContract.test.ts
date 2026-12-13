@@ -94,7 +94,7 @@ describe('desktop operation contract', () => {
     expect(desktopOperations['project.get'].undo).toBe('keep');
     expect(desktopOperations['layers.create'].undo).toBe('keep');
     expect(desktopOperations['units.updateText'].undo).toBe('replace-on-success');
-    expect(desktopOperations['media.finishCleanup'].undo).toBe('clear');
+    expect(desktopOperations['media.finishCleanup'].undo).toBe('keep');
   });
 
   it('keeps reopen outside the catalog and registers keys added after 5fbc66f8', () => {
@@ -147,6 +147,9 @@ describe('desktop operation contract', () => {
       'manuscripts.metadata.get',
       'manuscripts.metadata.update',
       'history.state',
+      'history.readSummary',
+      'history.jump',
+      'history.drop',
       'history.undo',
       'history.redo',
       'project.overview',
@@ -265,3 +268,47 @@ function sliceBetween(source: string, start: string, end: string): string {
 function unique(keys: readonly string[]): string[] {
   return [...new Set(keys)];
 }
+
+it('requires an explicit decision for every operation that interrupts history', () => {
+  const expected = [
+    'media.delete',
+    'media.restoreRegistered',
+    'media.reregister',
+    'manuscripts.delete',
+    'manuscripts.restore',
+    'manuscripts.purge',
+    'catalog.updateLanguage',
+    'orthographies.update',
+    'bridges.update',
+    'lexicon.saveEntry',
+    'lexicon.linkSense',
+    'lexicon.replaceTokenLink',
+    'lexicon.clearTokenLink',
+    'lexicon.createLinkedEntry',
+    'notes.create',
+    'notes.update',
+    'notes.delete',
+    'modelRuns.accept',
+    'customFields.updateDefinition',
+    'customFields.migrateDefinition',
+    'customFields.purgeDefinition',
+    'customFields.setUnitValue',
+    'customFields.removeUnitValue',
+    'customFields.setValue',
+    'customFields.removeValue',
+    'analysis.apply',
+    'analysis.segmentWords',
+    'analysis.segmentMorphemes',
+    'analysis.import',
+    'analysis.accept',
+    'analysis.restore',
+    'analysis.split',
+    'analysis.merge',
+  ];
+  expect(
+    Object.entries(desktopOperations)
+      .filter(([, spec]) => spec.undo === 'clear')
+      .map(([method]) => method)
+      .sort(),
+  ).toEqual(expected.sort());
+});

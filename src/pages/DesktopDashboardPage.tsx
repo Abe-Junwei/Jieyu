@@ -1,5 +1,6 @@
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
+import { DesktopHistoryEntry } from './DesktopHistoryEntry';
 import { DesktopManuscriptAttachments } from './DesktopManuscriptAttachments';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -131,6 +132,16 @@ export function DesktopDashboardPage({
           }}
           tabs={tabs}
         />
+      )}
+      {featureFlags.desktopOperationHistoryV1Enabled && data && !switching && (
+        <footer className="dashboard-history-bar">
+          <DesktopHistoryEntry
+            key={sessionId}
+            host={host}
+            sessionId={sessionId}
+            scopeId={`project/${data.project.id}`}
+          />
+        </footer>
       )}
       {featureFlags.desktopProjectAssetsV1Enabled && search.get('attachments') && (
         <DesktopManuscriptAttachments

@@ -3,6 +3,9 @@ export type { Manuscript, ManuscriptDeletePreview } from '../db/desktop/manuscri
 export type { DeletedMedia } from '../db/desktop/media';
 export type { DueDeletionReminder } from '../db/desktop/manuscriptPurge';
 export { createDesktopClient, EDIT_OUTCOME_UNKNOWN } from '../db/desktop/client';
+export type { HistoryScope } from '../db/desktop/sessionHistory';
+export type { HistoryTarget } from '../db/desktop/historyJump';
+export type { JumpBlocked } from '../db/desktop/historyCommands';
 export type { ProjectOverview, OverviewManuscript } from '../db/desktop/projectOverview';
 export type {
   MetadataSnapshot,

@@ -553,3 +553,52 @@ it('checks every asset digest when two file descriptors resolve to the same phys
   ).rejects.toThrow('corrupt');
   expect(f.get().links).toEqual(before);
 });
+
+it('moves a shared rename once across all three scopes and recovers its lost jump response', async () => {
+  const f = fixture();
+  for (const manuscript of f.manuscripts) f.link('manuscript', manuscript.id);
+  const previous = f.state().undo.at(-1)!.frameId;
+  f.call('assets.patch', { ...f.input(), patch: { displayName: 'Shared' } });
+  const shared = f.state().undo.at(-1)!;
+  f.call('units.updateText', { unitId: f.unit.id, text: 'Later', operationId: 'later' });
+  const client = createDesktopClient({
+    desktopCall: async (sessionId, method, args) => {
+      const result = callDesktopSession(sessionId, method, args);
+      if (method === 'history.jump' && (args as { operationId: string }).operationId === 'lost')
+        throw new Error('lost response');
+      return result;
+    },
+  });
+  const jump = async (frameId: string, operationId: string) => {
+    const { scopeId, epoch, revisions } = await client.readHistorySummary(f.sessionId, f.scope);
+    return client.jumpHistory(
+      f.sessionId,
+      { scopeId, epoch, revisions, target: { kind: 'after', frameId } },
+      operationId,
+    );
+  };
+  const second = 'manuscript/' + f.manuscripts[1]!.id;
+  expect(await jump(previous, 'blocked')).toMatchObject({
+    status: 'blocked',
+    reason: 'shared',
+    scopeId: second,
+    safeSteps: 0,
+  });
+  expect(f.get().asset.display_name).toBe('Shared');
+  f.call('history.undo', {
+    scopeId: second,
+    frameId: f.state(second).undo.at(-1)!.frameId,
+    revisions: { [second]: f.state(second).revision },
+    operationId: 'undo-text',
+  });
+  expect(await jump(previous, 'lost')).toMatchObject({ status: 'committed', moved: 1 });
+  expect(f.get().asset.display_name).toBe('Original');
+  expect(shared.scopeIds).toHaveLength(3);
+  for (const scope of shared.scopeIds)
+    expect(f.state(scope).redo.at(-1)?.frameId).toBe(shared.frameId);
+  expect(await jump(shared.frameId, 'forward')).toMatchObject({ status: 'committed', moved: 1 });
+  for (const scope of shared.scopeIds)
+    expect(f.state(scope).undo.at(-1)?.frameId).toBe(shared.frameId);
+  f.call('reopen');
+  expect(f.get().asset.display_name).toBe('Shared');
+});

@@ -12,6 +12,8 @@ import type { CustomReferenceSearch } from './customFieldReferences';
 import type { AnnotationImportFields } from './annotationImportConfiguration';
 import type { TextDraftBasis } from './textSave';
 import type { MetadataUpdate } from './projectMetadata';
+import type { HistoryDropRequest } from './historyCommands';
+import type { HistoryJumpRequest } from './historyJump';
 import type { HistoryRequest, HistoryScope } from './sessionHistory';
 import type { ConfiguredManuscriptInput, ConfiguredManuscriptResult } from './projectCreation';
 import type { UnitAutoSegmentInput } from './unitAutoSegment';
@@ -86,6 +88,7 @@ type EditMethod =
   | 'project.metadata.update'
   | 'manuscripts.metadata.update'
   | 'exchange.importFile'
+  | 'history.jump'
   | 'history.undo'
   | 'history.redo'
   | 'units.undo'
@@ -156,6 +159,7 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'project.metadata.update': 'projectMetadata',
   'manuscripts.metadata.update': 'manuscriptMetadata',
   'exchange.importFile': 'annotationImport',
+  'history.jump': 'historyJump',
   'history.undo': 'historyUndo',
   'history.redo': 'historyRedo',
   'units.undo': 'undo',
@@ -390,8 +394,20 @@ export function createDesktopClient(bridge: DesktopBridge) {
       operationId?: string,
     ) => receipted(sessionId, 'manuscripts.metadata.update', { ...input }, operationId),
 
+    readHistorySummary: (sessionId: string, scopeId: HistoryScope) =>
+      once(sessionId, 'history.readSummary', { scopeId }),
     getHistory: (sessionId: string, scopeId: HistoryScope) =>
       once(sessionId, 'history.state', { scopeId }),
+    jumpHistory: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>
+      receipted(sessionId, 'history.jump', { ...request }, operationId),
+    inspectHistoryJump: (sessionId: string, request: HistoryJumpRequest, operationId: string) =>
+      once(sessionId, 'units.inspectEdit', {
+        kind: 'historyJump',
+        payload: { ...request },
+        operationId,
+      }),
+    dropHistory: (sessionId: string, request: HistoryDropRequest) =>
+      once(sessionId, 'history.drop', request),
     undoHistory: (sessionId: string, request: HistoryRequest, operationId?: string) =>
       receipted(sessionId, 'history.undo', { ...request }, operationId),
     redoHistory: (sessionId: string, request: HistoryRequest, operationId?: string) =>
@@ -626,10 +642,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
       receipted(sessionId, 'units.undo', manuscriptId === undefined ? {} : { manuscriptId }),
     redoStep: (sessionId: string, manuscriptId?: string) =>
       receipted(sessionId, 'units.redo', manuscriptId === undefined ? {} : { manuscriptId }),
-    dropUndoStep: (sessionId: string, manuscriptId?: string) =>
-      once(sessionId, 'units.dropUndo', manuscriptId === undefined ? {} : { manuscriptId }),
-    dropRedoStep: (sessionId: string, manuscriptId?: string) =>
-      once(sessionId, 'units.dropRedo', manuscriptId === undefined ? {} : { manuscriptId }),
+    runHistoryStep: (sessionId: string, action: 'undo' | 'redo', manuscriptId: string | null) =>
+      receipted(sessionId, action === 'undo' ? 'units.undo' : 'units.redo', {
+        reportStale: true,
+        ...(manuscriptId === null ? {} : { manuscriptId }),
+      }),
     saveAndNext: (sessionId: string, input: UnitNextInput, operationId?: string) =>
       receipted(sessionId, 'units.saveAndNext', { ...input }, operationId),
     previewUntimedInsert: (

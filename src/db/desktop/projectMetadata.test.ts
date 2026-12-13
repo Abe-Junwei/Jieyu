@@ -4,6 +4,8 @@ import {
   importDesktopJym,
   importDesktopJyt,
 } from './projectExchange';
+import { historyPath, type readHistorySummary } from './historyJump';
+import { manuscriptScope, readCommittedHistory } from './sessionHistory';
 import { withEditReceipt } from './editReceipts';
 import { getManuscript } from './manuscripts';
 import { createDefinition } from './customFields';
@@ -1382,3 +1384,331 @@ it('replays migration of interleaved timed units with their IDs and records', ()
   expect(list(target)).toEqual([first.id, middle.id, last.id]);
   expect(f.call('units.record.get', { ...record, textLayerId: target })).toEqual(saved);
 });
+
+it('preserves three histories on message delivery and interrupts only the edited analysis', () => {
+  const f = fixture();
+  const a = f.make('A');
+  const b = f.make('B');
+  const project = 'project/project';
+  const first = 'manuscript/' + a.manuscript.id;
+  const second = manuscriptScope(b.manuscript.id);
+  const { id: unitId } = f.call<{ id: string }>('units.create', {
+    layerId: a.layer.id,
+    startMs: null,
+    endMs: null,
+    text: 'word',
+  });
+  const [word] = f.call<{ id: string }[]>('analysis.segmentWords', { unitId });
+  f.update(f.read('project', 'project'), 'New', 'project-title');
+  f.update(f.read('manuscript', a.manuscript.id), 'New A', 'aa');
+  f.update(f.read('manuscript', b.manuscript.id), 'New B', 'bb');
+  f.call('history.undo', f.request(second, 'undo', 'undo-b'));
+  const histories = () => [project, first, second].map(f.state);
+  const before = histories();
+  const { id: conversationId } = f.call<{ id: string }>('conversations.create', {
+    title: 'Messages',
+  });
+  const message = { conversationId, role: 'user', body: 'hello' };
+  expect(() => f.call('messages.append', { ...message, conversationId: 'missing' })).toThrow(
+    'conversation is missing',
+  );
+  f.db.exec(
+    "CREATE TRIGGER fail_message AFTER INSERT ON messages BEGIN SELECT RAISE(ABORT,'message fault'); END;",
+  );
+  expect(() => f.call('messages.append', message)).toThrow('message fault');
+  f.db.exec('DROP TRIGGER fail_message');
+  expect(f.call('messages.list', { conversationId })).toEqual([]);
+  expect(histories()).toEqual(before);
+  f.call('messages.append', message);
+  expect(f.call('messages.list', { conversationId })).toMatchObject([{ body: 'hello' }]);
+  expect(histories()).toEqual(before);
+  f.call('analysis.segmentWords', { unitId });
+  expect(histories()).toEqual(before);
+  const { manuscriptGeneration, analysisGeneration, graphFingerprint } = f.call<{
+    manuscriptGeneration: number;
+    analysisGeneration: number;
+    graphFingerprint: string;
+  }>('analysis.readState', { unitId });
+  f.call('analysis.apply', {
+    unitId,
+    expected: { manuscriptGeneration, analysisGeneration, graphFingerprint },
+    changes: [{ action: 'node.setField', nodeId: word!.id, field: 'pos', value: 'v' }],
+  });
+  expect(f.state(first).undo).toEqual([]);
+  expect(f.state(second)).toEqual(before[2]);
+  expect(f.state(project)).toEqual(before[0]);
+  f.call('history.redo', f.request(second, 'redo', 'redo-b'));
+  f.call('history.undo', f.request(project, 'undo', 'undo-p'));
+  expect(f.read('manuscript', b.manuscript.id).title.und).toBe('New B');
+  expect(f.read('project', 'project').title.und).toBe('Original');
+});
+
+it('cuts only through a shared step, leaves later independent edits reachable and rolls back an interruption', () => {
+  const f = fixture();
+  const a = f.make('First');
+  const b = f.make('Second');
+  const first = 'manuscript/' + a.manuscript.id;
+  const second = manuscriptScope(b.manuscript.id);
+  withHistoryTransaction(f.db, () => {
+    const undo = editMetadataBatch(
+      f.db,
+      [a, b].map(({ manuscript: { id } }) => ({
+        kind: 'manuscript',
+        input: f.input(f.read('manuscript', id), 'Shared', 'shared-' + id),
+      })),
+    );
+    rememberHistoryFrame(f.sessionId, { kind: 'metadata', undo }, undo.after.map(metadataScope));
+  });
+  f.update(f.read('manuscript', b.manuscript.id), 'Later', 'later');
+  const before = [f.state(first), f.state(second)];
+  const summary = () =>
+    f.call<ReturnType<typeof readHistorySummary>>('history.readSummary', { scopeId: second });
+  const snapshot = summary();
+  expect(snapshot.revisions).toEqual({
+    [first]: before[0]!.revision,
+    [second]: before[1]!.revision,
+  });
+  const path = (revisions: Record<string, number>) =>
+    historyPath(readCommittedHistory().books.get(f.sessionId), snapshot.epoch, {
+      scopeId: second,
+      epoch: snapshot.epoch,
+      revisions,
+      target: { kind: 'initial' },
+    });
+  expect(path(snapshot.revisions).frames.map((frame) => frame.frameId)).toEqual(
+    before[1]!.undo.map((frame) => frame.frameId).reverse(),
+  );
+  expect(() => path({ [second]: before[1]!.revision })).toThrow('revision is stale');
+  expect(() => path({ ...snapshot.revisions, 'project/project': 0 })).toThrow('revision is stale');
+  const input = {
+    anchor: { kind: 'layer', layerId: a.layer.id },
+    content: { und: 'note' },
+    operationId: 'note',
+  };
+  f.db.exec(
+    "CREATE TABLE deferred_failure (id TEXT REFERENCES manuscripts(id) DEFERRABLE INITIALLY DEFERRED); CREATE TRIGGER reject_note AFTER INSERT ON notes BEGIN INSERT INTO deferred_failure VALUES ('missing'); END;",
+  );
+  expect(() => f.call('notes.create', input)).toThrow(/FOREIGN KEY/i);
+  expect([f.state(first), f.state(second)]).toEqual(before);
+  expect(f.db.prepare('SELECT id FROM notes').all()).toEqual([]);
+  f.db.exec('DROP TRIGGER reject_note; DROP TABLE deferred_failure');
+  expect(summary()).toEqual(snapshot);
+  const note = f.call<{ id: string }>('notes.create', input);
+  expect(summary().interruption).toEqual({
+    method: 'notes.create',
+    scopes: [first, second],
+    revision: f.state(second).revision,
+  });
+  expect(() => path(snapshot.revisions)).toThrow('revision is stale');
+  expect(f.state(first).undo).toEqual([]);
+  expect(f.state(second).undo).toEqual(before[1]!.undo.slice(-1));
+  f.call('history.undo', f.request(second, 'undo', 'undo-later'));
+  expect(f.read('manuscript', b.manuscript.id).title.und).toBe('Shared');
+  expect(f.state(second).undo).toEqual([]);
+  f.update(f.read('manuscript', a.manuscript.id), 'Again', 'again');
+  const after = f.state(first);
+  f.call('notes.create', input);
+  f.call('notes.update', { id: note.id, content: input.content });
+  expect(f.state(first)).toEqual(after);
+  f.call('notes.delete', { id: note.id });
+  expect(f.state(first).undo).toEqual([]);
+  expect(f.state(second).redo).toHaveLength(1);
+});
+
+it('rolls back a blocked second step in both directions and commits only confirmed prefixes', () => {
+  const f = fixture();
+  const a = f.make('Original A').manuscript.id;
+  const b = f.make('Original B').manuscript.id;
+  const first = 'manuscript/' + a;
+  const second = 'manuscript/' + b;
+  const summary = () =>
+    f.call<ReturnType<typeof readHistorySummary>>('history.readSummary', { scopeId: first });
+  f.update(f.read('manuscript', a), 'Alpha', 'a-0');
+  f.update(f.read('manuscript', b), 'Beta', 'b-0');
+  const prior = summary().current!;
+  withHistoryTransaction(f.db, () => {
+    const undo = editMetadataBatch(
+      f.db,
+      [a, b].map((id) => ({
+        kind: 'manuscript',
+        input: f.input(f.read('manuscript', id), 'Both', 'both-' + id),
+      })),
+    );
+    rememberHistoryFrame(f.sessionId, { kind: 'metadata', undo }, undo.after.map(metadataScope));
+  });
+  const shared = summary().current!;
+  f.update(f.read('manuscript', b), 'Later B', 'b-1');
+  f.update(f.read('manuscript', a), 'Later A', 'a-1');
+  const before = summary();
+  const current = () => [
+    summary(),
+    f.state(second),
+    f.db
+      .prepare('SELECT id,updated_at,title_json,metadata_revision FROM manuscripts ORDER BY id')
+      .all(),
+  ];
+  const original = current();
+  const jump = (operationId: string, frameId: string) => {
+    const { scopeId, epoch, revisions } = summary();
+    return { scopeId, epoch, revisions, target: { kind: 'after', frameId }, operationId };
+  };
+  const blocked = jump('blocked', prior);
+  expect(f.call('history.jump', blocked)).toEqual({
+    status: 'blocked',
+    reason: 'shared',
+    frameId: shared,
+    scopeId: second,
+    safeSteps: 1,
+    safeTarget: { kind: 'after', frameId: shared },
+  });
+  expect(current()).toEqual(original);
+  const safe = { ...jump('safe', shared), revisions: { [first]: before.revisions[first] } };
+  expect(f.call('history.jump', safe)).toMatchObject({ status: 'committed', moved: 1 });
+  expect(f.read('manuscript', a).title.und).toBe('Both');
+  expect(f.read('manuscript', b).title.und).toBe('Later B');
+  expect(f.call('history.jump', jump('still-blocked', prior))).toMatchObject({
+    status: 'blocked',
+    safeSteps: 0,
+    safeTarget: null,
+  });
+  f.call('history.undo', f.request(second, 'undo', 'undo-b'));
+  expect(f.call('history.jump', jump('shared', prior))).toMatchObject({ moved: 1 });
+  expect(f.read('manuscript', b).title.und).toBe('Beta');
+  f.call('history.undo', f.request(first, 'undo', 'undo-alpha'));
+  f.call('history.undo', f.request(second, 'undo', 'undo-beta'));
+  const beforeRedo = current();
+  expect(f.call('history.jump', jump('blocked-redo', shared))).toEqual({
+    status: 'blocked',
+    reason: 'shared',
+    frameId: shared,
+    scopeId: second,
+    safeSteps: 1,
+    safeTarget: { kind: 'after', frameId: prior },
+  });
+  expect(current()).toEqual(beforeRedo);
+  const prefix = jump('prefix', prior);
+  prefix.revisions = { [first]: prefix.revisions[first]! };
+  expect(f.call('history.jump', prefix)).toMatchObject({ moved: 1 });
+  expect(f.read('manuscript', a).title.und).toBe('Alpha');
+  expect(f.read('manuscript', b).title.und).toBe('Original B');
+  f.call('history.redo', f.request(second, 'redo', 'redo-beta'));
+  const redo = jump('return', before.current!);
+  const rolledBack = current();
+  f.db.exec(
+    "CREATE TRIGGER reject_jump BEFORE INSERT ON edit_receipts BEGIN SELECT RAISE(ABORT,'receipt fault'); END;",
+  );
+  expect(() => f.call('history.jump', redo)).toThrow('receipt fault');
+  expect(current()).toEqual(rolledBack);
+  f.db.exec('DROP TRIGGER reject_jump');
+  f.db.exec(
+    "CREATE TABLE jump_failure (id TEXT REFERENCES manuscripts(id) DEFERRABLE INITIALLY DEFERRED); CREATE TRIGGER fail_commit AFTER INSERT ON edit_receipts BEGIN INSERT INTO jump_failure VALUES ('missing'); END;",
+  );
+  expect(() => f.call('history.jump', redo)).toThrow(/FOREIGN KEY/i);
+  expect(current()).toEqual(rolledBack);
+  expect(
+    f.db
+      .prepare('SELECT operation_id FROM edit_receipts WHERE operation_id=?')
+      .get(redo.operationId),
+  ).toBeUndefined();
+  f.db.exec('DROP TRIGGER fail_commit; DROP TABLE jump_failure');
+  const result = f.call('history.jump', redo);
+  expect(result).toMatchObject({ status: 'committed', moved: 2 });
+  expect(f.call('history.jump', redo)).toEqual(result);
+  expect(
+    f.call('units.inspectEdit', {
+      operationId: redo.operationId,
+      kind: 'historyJump',
+      payload: redo,
+    }),
+  ).toEqual({ status: 'committed', result });
+  expect(() => f.call('history.jump', { ...redo, target: { kind: 'initial' } })).toThrow(
+    'operation id conflict',
+  );
+  expect(
+    f.db
+      .prepare(
+        "SELECT operation_id FROM edit_receipts WHERE kind='historyJump' ORDER BY operation_id",
+      )
+      .all(),
+  ).toEqual(['prefix', 'return', 'safe', 'shared'].map((operation_id) => ({ operation_id })));
+  expect(f.state(second).undo.at(-1)?.frameId).toBe(shared);
+  f.call('reopen');
+  expect(f.read('manuscript', a).title.und).toBe('Later A');
+  expect(f.read('manuscript', b).title.und).toBe('Both');
+  expect(summary().epoch).not.toBe(before.epoch);
+  expect(() => f.call('history.jump', { ...redo, operationId: 'stale-connection' })).toThrow(
+    'session is stale',
+  );
+  resetDesktopSessions();
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(
+    callDesktopSession(reopened.sessionId, 'history.readSummary', { scopeId: first }),
+  ).toMatchObject({ rows: [], current: null });
+  expect(
+    callDesktopSession(reopened.sessionId, 'manuscripts.metadata.get', { id: a }),
+  ).toMatchObject({ title: { und: 'Later A' } });
+});
+
+it.each(['project', 'manuscript'] as const)(
+  'keeps %s undo usable after an identical field write and isolates lexeme links',
+  (targetType) => {
+    const f = fixture();
+    const a = f.make('A');
+    const b = f.make('B');
+    const first = manuscriptScope(a.manuscript.id);
+    const second = manuscriptScope(b.manuscript.id);
+    const project = 'project/project';
+    const targetId = targetType === 'project' ? 'project' : a.manuscript.id;
+    const scope = targetType === 'project' ? project : first;
+    const other = targetType === 'project' ? first : project;
+    const definition = createDefinition(f.db, {
+      targetType,
+      name: { und: 'Location' },
+      fieldType: 'text',
+    });
+    const { id: unitId } = f.call<{ id: string }>('units.create', {
+      layerId: a.layer.id,
+      startMs: null,
+      endMs: null,
+      text: 'word',
+    });
+    const [token] = f.call<{ id: string }[]>('analysis.segmentWords', { unitId });
+    const tokenId = token!.id;
+    f.update(f.read('manuscript', a.manuscript.id), 'Changed A', 'edit-a');
+    f.update(f.read('manuscript', b.manuscript.id), 'Changed B', 'edit-b');
+    f.call('history.undo', f.request(second, 'undo', 'undo-b'));
+    f.update(f.read('project', 'project'), 'New', 'edit-p');
+    const histories = () => [first, second, project].map(f.state);
+    const before = histories();
+    f.call('lexicon.saveEntry', {
+      id: 'lex',
+      entry: { headword: 'word', senses: [{ id: 'sense', definitions: [{ text: 'word' }] }] },
+    });
+    f.call('lexicon.clearTokenLink', { tokenId });
+    expect(histories()).toEqual(before);
+    f.call('lexicon.replaceTokenLink', { tokenId, lexemeId: 'lex', senseId: 'sense' });
+    expect(f.state(first).undo).toEqual([]);
+    expect(histories().slice(1)).toEqual(before.slice(1));
+    f.update(f.read('manuscript', a.manuscript.id), 'Again', 'again-a');
+    const afterLink = f.state(other);
+    const field = {
+      targetType,
+      targetId,
+      definitionId: definition.id,
+      expectedRevision: definition.revision,
+      value: 'Site',
+    };
+    f.call('customFields.setValue', field);
+    expect(f.state(scope).undo).toEqual([]);
+    expect(f.state(other)).toEqual(afterLink);
+    const saved = f.update(f.read(targetType, targetId), 'After field', 'after-field');
+    const afterField = histories();
+    f.call('customFields.setValue', field);
+    expect(histories()).toEqual(afterField);
+    expect(f.read(targetType, targetId)).toEqual(saved);
+    f.call('history.undo', f.request(scope, 'undo', 'undo-field'));
+    expect(f.read(targetType, targetId).fieldValues[definition.id]).toBe('Site');
+    f.call('history.redo', f.request(second, 'redo', 'redo-b'));
+    expect(f.read('manuscript', b.manuscript.id).title.und).toBe('Changed B');
+  },
+);
