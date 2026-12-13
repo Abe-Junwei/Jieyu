@@ -133,3 +133,7 @@ source_of_truth: desktop-history-coverage-spec
 - Electron 资料回收站中英文 2/2 通过。词条图片用例首次在新版首页找不到旧版打开文件夹按钮，按 CI 默认首页配置单独重跑 1/1 通过，核真实预览、解除、文件保留与重开。check:changed 7 文件 294 项、文档治理、工作流及 smoke 8/8 通过。未跑远端 CI。
 - [x] 用户逐项批准 B-assets.reconnect 和 B-assets.reminder 经 desktop:call 转 preserve。修复同摘要缺失文件后回放该资料改名，核文件身份及字节。确认已阅后回放另一份资料改名，核首次确认时间、保留期限和代次不变。仍拒绝覆盖已阅时间的旧删除撤销。含 projectAssetLifecycle 共 16 文件 426 项、typecheck、ESLint、历史门禁通过。Electron 首轮未指定 FFmpeg 时音频预期为空但测得 0.1 秒，按 CI 方式指定 JIEYU_DESKTOP_TEST_FFMPEG_PATH 后定向 1d2 managed image、1d2 asset lifecycle、1d2 native permanent purge 中英文 6/6 通过。69 个场景、190 项待迁。
 - [x] 用户逐项批准 B-assets.purge 成功后仅移除依赖步骤，B-attachments.finishCleanup 和 B-media.finishCleanup 保留原历史。三者不可通过项目撤销恢复文件。沿用手动确认、自动到期、引用和历史持有检查，未放宽清理条件。门禁拒绝未批准的永久清除。临时项目模拟废纸篓，核文件、数据库、无关历史双向回放、重开和媒体回执。18 文件 447 项、typecheck、ESLint、历史门禁通过。B 待迁 0，全表 72 场景、187 项待迁，冻结写点仍需审计。
+
+## C 层与语段（2026-12-13，进行中）
+
+- [x] 层查询 8 项。核默认语言、首选宿主、依赖替换预览、有内容时阻止改变载体、跨稿隔离、层序、软删除和人物泳道锁。20 文件 466 项（含 sessionHistory.fuzz）、typecheck、ESLint 与历史门禁通过。80 场景，179 项待迁。前一批 B 的 check:changed 300 项、架构、文档、工作流、smoke 8/8 通过。

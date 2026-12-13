@@ -99,17 +99,17 @@
     "layers.clearLaneLocks": "pending",
     "layers.create": "pending",
     "layers.delete": "pending",
-    "layers.list": "pending",
-    "layers.listDeleted": "pending",
-    "layers.listLaneLocks": "pending",
-    "layers.listLanguageMembers": "pending",
-    "layers.listLinks": "pending",
-    "layers.metadata.get": "pending",
-    "layers.metadata.preview": "pending",
+    "layers.list": ["layers.list|order|desktop:call"],
+    "layers.listDeleted": ["layers.listDeleted|soft|desktop:call"],
+    "layers.listLaneLocks": ["layers.listLaneLocks|speaker|desktop:call"],
+    "layers.listLanguageMembers": ["layers.listLanguageMembers|default|desktop:call"],
+    "layers.listLinks": ["layers.listLinks|preferred|desktop:call"],
+    "layers.metadata.get": ["layers.metadata.get|hosts|desktop:call"],
+    "layers.metadata.preview": ["layers.metadata.preview|blocked|desktop:call"],
     "layers.metadata.update": "pending",
     "layers.move": "pending",
     "layers.place": "pending",
-    "layers.previewHosts": "pending",
+    "layers.previewHosts": ["layers.previewHosts|replace|desktop:call"],
     "layers.rename": "pending",
     "layers.replaceLaneLocks": "pending",
     "layers.restore": "pending",
@@ -265,6 +265,78 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "layers.listLanguageMembers|default|desktop:call": {
+      "method": "layers.listLanguageMembers",
+      "branch": "default",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.listLanguageMembers.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layerQueries.ts"
+    },
+    "layers.metadata.get|hosts|desktop:call": {
+      "method": "layers.metadata.get",
+      "branch": "hosts",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.metadata.get.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layerQueries.ts"
+    },
+    "layers.metadata.preview|blocked|desktop:call": {
+      "method": "layers.metadata.preview",
+      "branch": "blocked",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.metadata.preview.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layerQueries.ts"
+    },
+    "layers.list|order|desktop:call": {
+      "method": "layers.list",
+      "branch": "order",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layerQueries.ts"
+    },
+    "layers.listLinks|preferred|desktop:call": {
+      "method": "layers.listLinks",
+      "branch": "preferred",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.listLinks.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layerQueries.ts"
+    },
+    "layers.previewHosts|replace|desktop:call": {
+      "method": "layers.previewHosts",
+      "branch": "replace",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.previewHosts.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layerQueries.ts"
+    },
+    "layers.listDeleted|soft|desktop:call": {
+      "method": "layers.listDeleted",
+      "branch": "soft",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.listDeleted.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layerQueries.ts"
+    },
+    "layers.listLaneLocks|speaker|desktop:call": {
+      "method": "layers.listLaneLocks",
+      "branch": "speaker",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.listLaneLocks.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layerQueries.ts"
+    },
     "assets.purge|manual|desktop:call": {
       "method": "assets.purge",
       "decisionId": "B-assets.purge",

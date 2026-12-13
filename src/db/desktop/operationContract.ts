@@ -2997,22 +2997,22 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {};
   }),
-  'layers.listLanguageMembers': spec<'keep', { id: string }, LayerMetadataView['members']>(
-    'keep',
+  'layers.listLanguageMembers': spec<'read', { id: string }, LayerMetadataView['members']>(
+    'read',
     (input) => {
       knownKeys(input, ['id']);
       return { id: requiredString(input.id, 'id') };
     },
   ),
-  'layers.metadata.get': spec<'keep', { id: string }, LayerMetadataView>('keep', (input) => {
+  'layers.metadata.get': spec<'read', { id: string }, LayerMetadataView>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
   'layers.metadata.preview': spec<
-    'keep',
+    'read',
     { id: string; patch: LayerMetadataPatch },
     ReturnType<typeof previewLayerMetadata>
-  >('keep', (input) => {
+  >('read', (input) => {
     knownKeys(input, ['id', 'patch']);
     return { id: requiredString(input.id, 'id'), patch: checkLayerMetadataPatch(input.patch) };
   }),
@@ -3032,14 +3032,14 @@ export const desktopOperations = {
     'keep',
     checkLayerCreate,
   ),
-  'layers.list': spec<'keep', { manuscriptId: string }, Layer[]>('keep', (input) => ({
+  'layers.list': spec<'read', { manuscriptId: string }, Layer[]>('read', (input) => ({
     manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
   })),
-  'layers.listLinks': spec<'keep', { manuscriptId: string }, LayerLink[]>('keep', (input) => {
+  'layers.listLinks': spec<'read', { manuscriptId: string }, LayerLink[]>('read', (input) => {
     knownKeys(input, ['manuscriptId']);
     return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
   }),
-  'layers.previewHosts': spec<'keep', LayerHostsSet, LayerHostsPreview>('keep', checkLayerHostsSet),
+  'layers.previewHosts': spec<'read', LayerHostsSet, LayerHostsPreview>('read', checkLayerHostsSet),
   'layers.setHosts': spec<'keep', LayerHostsSet & { operationId?: string }, LayerLink[]>(
     'keep',
     layerEdit(checkLayerHostsSet),
@@ -3073,7 +3073,7 @@ export const desktopOperations = {
     'keep',
     layerEdit(checkLayerDelete),
   ),
-  'layers.listDeleted': spec<'keep', Record<string, never>, DeletedLayer[]>('keep', (input) => {
+  'layers.listDeleted': spec<'read', Record<string, never>, DeletedLayer[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
@@ -4615,10 +4615,10 @@ export const desktopOperations = {
     speakerClear,
   ),
   'layers.listLaneLocks': spec<
-    'keep',
+    'read',
     { manuscriptId: string },
     { layerId: string; speakerId: string; laneIndex: number }[]
-  >('keep', laneLockList),
+  >('read', laneLockList),
   'layers.replaceLaneLocks': spec<
     'keep',
     { layerId: string; locks: { speakerId: string; laneIndex: number }[] },
