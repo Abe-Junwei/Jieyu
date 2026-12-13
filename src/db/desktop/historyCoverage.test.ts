@@ -1,3 +1,4 @@
+import type { ProjectIdentity } from './projectIdentity';
 import { coverageScenarios as controls } from './historyCoverage.controls';
 import { coverageScenarios as edits } from './historyCoverage.edits';
 import { fixture, linkSharedAsset, tempFolder } from './historyCoverage.fixture';
@@ -728,3 +729,93 @@ it('purges a closed project through the center without moving the active project
     ),
   ).toBe(false);
 });
+
+it('prepares an empty translation once and commits exactly one text step', () => {
+  const f = fixture(),
+    unitId = f.a.unit.id;
+  const { id: textLayerId } = f.call<{ id: string }>('layers.create', {
+    manuscriptId: f.a.scope.slice(11),
+    key: 'tr',
+    name: { und: 'Translation' },
+    tierType: 'symbolic-association',
+    contentType: 'translation',
+    hosts: [{ hostLayerId: f.a.unit.layerId }],
+  });
+  const target = { unitId, textLayerId };
+  const row = () =>
+    f.db
+      .prepare('SELECT id,body FROM unit_texts WHERE unit_id=? AND layer_id=?')
+      .get(unitId, textLayerId);
+  expect(row()).toBeUndefined();
+  const before = f.snapshot();
+  const draftBasis = f.call<UnitTextBasis>('units.prepareTextEdit', target);
+  const prepared = f.snapshot();
+  expect(prepared.changes).toBeGreaterThan(before.changes);
+  expect(prepared.histories).toEqual(before.histories);
+  expect(row()).toEqual({ id: draftBasis.baseTextId, body: '' });
+  expect(f.call('units.prepareTextEdit', target)).toEqual(draftBasis);
+  expect(f.snapshot()).toEqual(prepared);
+  f.call('units.updateText', {
+    ...target,
+    draftBasis,
+    text: 'Translation',
+    operationId: 'first-input',
+  });
+  expect(f.state(f.a.scope).undo).toHaveLength(before.histories[f.a.scope]!.undo.length + 1);
+  expect(() => f.call('units.putTextDraft', { ...target, ...draftBasis, rawInput: 'old' })).toThrow(
+    'text draft conflicts',
+  );
+  expect(f.call('units.readTextDraft', target)).toBeNull();
+  f.call('history.undo', f.request(f.a.scope, 'undo', 'undo-first'));
+  expect(row()).toEqual({ id: draftBasis.baseTextId, body: '' });
+  f.call('history.redo', f.request(f.a.scope, 'redo', 'redo-first'));
+  f.reopen();
+  expect(row()).toEqual({ id: draftBasis.baseTextId, body: 'Translation' });
+});
+
+it.each(['stored', 'discarded'])(
+  'keeps old history usable with %s text and time drafts',
+  (mode) => {
+    const f = fixture(),
+      unitId = f.a.unit.id;
+    const target = { unitId };
+    const basis = f.call<UnitTextBasis>('units.prepareTextEdit', target);
+    const text = () => f.call('units.readTextDraft', target);
+    const time = () => f.call('units.readTimeDraft', target);
+    const check = () => {
+      expect(f.call<Unit>('units.get', { id: unitId })).toMatchObject({ text: 'A', endMs: 1000 });
+      if (mode === 'stored') {
+        expect(text()).toMatchObject({ rawInput: 'typing', baseBody: 'A' });
+        expect(time()).toMatchObject([
+          { edge: 'end', baseMs: 999, currentMs: 1000, conflict: true },
+        ]);
+      } else {
+        expect(text()).toBeNull();
+        expect(time()).toEqual([]);
+      }
+    };
+    const write = (method: string, input: unknown) => {
+      const before = f.snapshot();
+      f.call(method, input);
+      const after = f.snapshot();
+      expect(after.changes).toBeGreaterThan(before.changes);
+      expect(after.histories).toEqual(before.histories);
+    };
+    write('units.putTextDraft', { unitId, ...basis, rawInput: 'typing' });
+    write('units.putTimeDraft', { unitId, edge: 'end', baseMs: 999, rawInput: '1.', issue: null });
+    if (mode === 'discarded') {
+      write('units.discardTextDraft', target);
+      write('units.discardTimeDraft', { unitId, edge: 'end' });
+    }
+    check();
+    f.call('history.redo', f.request(f.b.scope, 'redo', 'redo-b'));
+    expect(f.call<Unit>('units.get', { id: f.b.unit.id }).skipProcessing).toBe(true);
+    f.call('history.undo', f.request(f.projectScope, 'undo', 'undo-project'));
+    expect(f.call<ProjectIdentity>('project.get').title).not.toEqual({
+      und: 'Existing project edit',
+    });
+    check();
+    f.reopen();
+    check();
+  },
+);
