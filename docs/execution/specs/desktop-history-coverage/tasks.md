@@ -13,6 +13,8 @@ source_of_truth: desktop-history-coverage-spec
 
 1d-5 合并后独立启动。按[需求](./requirements.md)和[设计](./design.md)执行。
 
+2026-12-13 用户授权另开分支实施。工作树为 codex/history-coverage，基于合并 #775 后的 main 6578b2f22；接入 d20a43a8e 的分批方案，原工作区未提交内容保留。
+
 - [ ] 盘点所有写者、调用路径和分支，建立独立于生产契约的测试登记与 CI 检查。补测未登记旁路、漏用例、误标 read 和未批准放宽。
 - [ ] 先跑通单稿跳过状态、正文合组、共享资料改名、资料清除。接入同连接写入计数、真实回读和回放，故意漏帧、错范围、漏共享参与者、误报无变化、错删步骤、重做漏字段，逐项证明能拦截。
 - [ ] 分域拆除 keep，补缺失的撤销能力。逐项复核 clear、不可逆及 preserve，冻结独立名单、理由、范围、批准记录和回放用例。核对复合回滚、重试、旧回执、修订和异步竞态。
@@ -51,6 +53,14 @@ source_of_truth: desktop-history-coverage-spec
 - 01、02 分别落地后加跑 `npm run check:desktop-history-coverage -- --base origin/main` 和 `npx vitest run src/db/desktop/historyCoverage.test.ts`。06 加跑 `npx vitest run src/db/desktop/sessionHistory.fuzz.test.ts`。新命令随 01 实施，当前不能作为通过证据。
 - 真实桌面用 `npm run test:e2e:desktop-project -- --grep "1d-1 input history grouping|1d-5 writer IPC"`，项目中心、清理、换源和新增提示另按变更追加对应入口用例。完整 desktop-flow 以 CI 为准。
 - 交付前运行 `npm run check:changed -- --base origin/main`、`npm run check:architecture-guard`、`npm run check:docs-governance`、`npm run check:dev-agent-workflow-verify`、`npm run check:agent-evals:smoke`。核对 CI quality 的完整 test:vitest 和逐键执行报告。
+
+## 首批保护测试（2026-12-13）
+
+- 对账 6578b2f22 的契约与独立 operationContract 测试：257 个唯一方法，keep 223、clear 33、replace-on-success 1，与方案一致。00 的全写者及分支映射、01 静态检查仍待实施。
+- 新增 historyCoverage.cases.ts 的同连接 total_changes、业务读回与独立预期检查；historyCoverage.test.ts 从真实 callDesktopSession 执行单稿跳过标记，核项目／甲乙丙稿、乙稿 redo、步骤身份、摘要、重复回执、undo／redo 和双向 jump。在编辑、撤销、重做三种终点分别关会话重开读回。
+- 测试内分别注入漏记、错记乙稿、已写入却报告无变化，检查均拒绝，同号重试不补帧且不重复写入。另验无变化仅写回执、回执插入失败完整回滚，以及 query_only 下有效读取和注入误写被拒绝。无生产故障开关。
+- `npx vitest run src/db/desktop/{historyCoverage,operationContract,sessionHistory,historyJump}.test.ts`：4 文件 27 项通过，新增 8 项。`npm run check:changed -- --base origin/main` 通过；仅新增测试辅助，无用户操作或帮助文案变化。02 的登记和公共执行器尚未齐备，保留未完成；其余试点和全域迁移未验收。
+- Typecheck、定向 ESLint、完整架构守卫、文档治理、工作流检查及 smoke 8/8 通过。未改生产处理器、策略或格式；本批不以测试通过宣称全方法自动登记已交付，未运行 Electron 或远端 CI。
 
 ## 历史探针（修复前）
 
