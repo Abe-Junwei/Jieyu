@@ -617,6 +617,22 @@
           "anchor": "transcription-media"
         }
       ]
+    },
+    {
+      "id": "dev-2026-12-13-asset-cleanup-acknowledgement-guide",
+      "sequence": 18,
+      "version": "1.1.0",
+      "date": "2026-12-13",
+      "changes": [
+        {
+          "id": "asset-cleanup-acknowledgement-window",
+          "kind": "improved",
+          "title": "自动清理要等确认已阅提醒满 7 天",
+          "summary": "这是对先前「首次实际显示清理提醒」说法的更正。自动清理须同时满足：资料删除满 30 天，且点击「确认已阅提醒」满 7 天。仅打开提醒或点击「取消」不会开始这 7 天。未确认已阅的资料不会自动清理。",
+          "articleId": "project-assets",
+          "anchor": "delete-restore"
+        }
+      ]
     }
   ]
 }
