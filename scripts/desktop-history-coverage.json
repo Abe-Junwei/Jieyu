@@ -98,7 +98,11 @@
     "layers.clearHosts": ["layers.clearHosts|legacy|desktop:call"],
     "layers.clearLaneLocks": "pending",
     "layers.create": ["layers.create|root|desktop:call"],
-    "layers.delete": "pending",
+    "layers.delete": [
+      "layers.delete|soft|desktop:call",
+      "layers.delete|migrate|desktop:call",
+      "layers.delete|purge|desktop:call"
+    ],
     "layers.list": ["layers.list|order|desktop:call"],
     "layers.listDeleted": ["layers.listDeleted|soft|desktop:call"],
     "layers.listLaneLocks": ["layers.listLaneLocks|speaker|desktop:call"],
@@ -265,6 +269,34 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "layers.delete|soft|desktop:call": {
+      "method": "layers.delete",
+      "branch": "soft",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.delete.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.delete|migrate|desktop:call": {
+      "method": "layers.delete",
+      "branch": "migrate",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.delete.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
+    "layers.delete|purge|desktop:call": {
+      "method": "layers.delete",
+      "branch": "purge",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.delete.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts",
+      "decisionId": "C-layers.delete-purge"
+    },
     "layers.restore|soft|desktop:call": {
       "method": "layers.restore",
       "branch": "soft",
@@ -1088,6 +1120,17 @@
   },
   "writerCases": {},
   "decisions": [
+    {
+      "id": "C-layers.delete-purge",
+      "kind": "policy",
+      "key": "layers.delete|purge|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "仅已删除且保留期届满的层和子层通过引用与历史检查后可永久清除",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户批准永久清除分支保留原历史，普通删除和迁移仍可撤销",
+      "evidence": "src/db/desktop/historyCoverage.layers.ts#layers.delete|purge|desktop:call"
+    },
     {
       "id": "B-assets.purge",
       "kind": "policy",

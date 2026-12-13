@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, vi } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { layers } from './historyCoverage.layerQueries';
 import { captureCoverage, type VerifyCoverageEffect } from './historyCoverage.cases';
@@ -52,38 +52,91 @@ function roots(f: Fixture) {
     ids: () => list().map((l) => l.id),
   };
 }
-it.each(['soft', 'migrate'] as const)(
-  'replays layer deletion %s with original unit identity',
-  (mode) => {
-    const f = fixture(),
-      id = f.a.unit.layerId,
-      { ids, create } = roots(f),
-      targetLayerId = create();
-    const params = mode === 'soft' ? { id, mode } : { id, mode, targetLayerId };
-    const read = () => ({
-      active: ids(),
-      deleted: f.call<{ id: string }[]>('layers.listDeleted').map((l) => l.id),
-      units: f.db
-        .prepare(
-          'SELECT u.id,u.layer_id AS layer,t.layer_id AS textLayer,t.body FROM units u JOIN unit_texts t ON t.unit_id=u.id WHERE u.id=?',
-        )
-        .all(f.a.unit.id),
-    });
-    const layer = mode === 'soft' ? id : targetLayerId;
-    const c = change(f, params, read, {
-      active: [targetLayerId],
-      deleted: [id],
-      units: [{ id: f.a.unit.id, layer, textLayer: layer, body: 'A' }],
-    });
-    const before = f.state(f.a.scope);
-    expect(f.call('layers.delete', c.effect.input)).toEqual({ id });
-    expect(f.state(f.a.scope).undo).toHaveLength(before.undo.length + 1);
-    expect(read()).toEqual(c.effect.expected.value);
+function deletion(mode: 'soft' | 'migrate') {
+  const f = fixture(),
+    id = f.a.unit.layerId,
+    { ids, create } = roots(f),
+    targetLayerId = create();
+  const params = mode === 'soft' ? { id, mode } : { id, mode, targetLayerId };
+  const read = () => ({
+    active: ids(),
+    deleted: f.call<{ id: string }[]>('layers.listDeleted').map((l) => l.id),
+    units: f.db
+      .prepare(
+        'SELECT u.id,u.layer_id AS layer,t.layer_id AS textLayer,t.body FROM units u JOIN unit_texts t ON t.unit_id=u.id WHERE u.id=?',
+      )
+      .all(f.a.unit.id),
+  });
+  const layer = mode === 'soft' ? id : targetLayerId;
+  const c = change(f, params, read, {
+    active: [targetLayerId],
+    deleted: [id],
+    units: [{ id: f.a.unit.id, layer, textLayer: layer, body: 'A' }],
+  });
+  const before = f.state(f.a.scope);
+  return {
+    f,
+    id,
+    c,
+    finish() {
+      expect(f.state(f.a.scope).undo).toHaveLength(before.undo.length + 1);
+      expect(read()).toEqual(c.effect.expected.value);
+    },
+  };
+}
+export const coverageScenarios = {
+  'layers.delete|soft|desktop:call': (verify) => {
+    const { f, id, c, finish } = deletion('soft');
+    expect(verify(c.effect)).toEqual({ id });
+    finish();
     c.replay(() => f.call('layers.delete', c.effect.input));
   },
-);
+  'layers.delete|migrate|desktop:call': (verify) => {
+    const { f, id, c, finish } = deletion('migrate');
+    expect(verify(c.effect)).toEqual({ id });
+    finish();
+    c.replay(() => f.call('layers.delete', c.effect.input));
+  },
 
-export const coverageScenarios = {
+  'layers.delete|purge|desktop:call': (verify) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const f = fixture(),
+      id = f.a.unit.layerId;
+    f.call('layers.delete', { id, mode: 'soft', operationId: 'remove' });
+    const input = { id, mode: 'purge', operationId: 'expired-layer' };
+    expect(() => f.call('layers.delete', input)).toThrow('retention window');
+    vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
+    expect(() => f.call('layers.delete', input)).toThrow('held by manuscript history');
+    f.reopen();
+    const unitId = f.b.unit.id;
+    f.call('units.setSkipProcessing', { unitId, skip: true, operationId: 'other' });
+    f.call('history.undo', f.request(f.b.scope, 'undo', 'other-undo'));
+    const read = () =>
+      f.db
+        .prepare(
+          'SELECT id FROM layers WHERE id=? UNION ALL SELECT id FROM units WHERE id=? UNION ALL SELECT id FROM unit_texts WHERE unit_id=?',
+        )
+        .all(id, f.a.unit.id, f.a.unit.id);
+    const capture = () => captureCoverage(f.db, read(), f.histories());
+    expect(read()).toHaveLength(3);
+    expect(
+      verify({
+        db: f.db,
+        sessionId: f.sessionId,
+        input,
+        capture,
+        expected: { value: [], scopes: [], kind: 'preserve', operationId: input.operationId },
+      }),
+    ).toEqual({ id });
+    const saved = capture();
+    expect(f.call('layers.delete', input)).toEqual({ id });
+    expect(capture()).toEqual(saved);
+    f.call('history.redo', f.request(f.b.scope, 'redo', 'other-redo'));
+    f.reopen();
+    expect(f.call('units.get', { id: unitId })).toMatchObject({ skipProcessing: true });
+    expect(read()).toEqual([]);
+  },
   'layers.restore|soft|desktop:call': (verify) => {
     const { f, layerId, manuscriptId, id } = layers();
     f.call('layers.delete', { id: layerId, mode: 'soft', operationId: 'remove' });

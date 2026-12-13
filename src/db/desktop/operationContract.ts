@@ -3069,8 +3069,8 @@ export const desktopOperations = {
     'undoable',
     layerEdit(checkLayerMove),
   ),
-  'layers.delete': spec<'keep', LayerDelete & { operationId?: string }, { id: string }>(
-    'keep',
+  'layers.delete': spec<'undoable', LayerDelete & { operationId?: string }, { id: string }>(
+    'undoable',
     layerEdit(checkLayerDelete),
   ),
   'layers.listDeleted': spec<'read', Record<string, never>, DeletedLayer[]>('read', (input) => {
@@ -4755,3 +4755,9 @@ export type DesktopOperations = typeof desktopOperations;
 export function isDesktopOperation(method: string): method is keyof DesktopOperations {
   return Object.prototype.hasOwnProperty.call(desktopOperations, method);
 }
+
+export const layerDeletePolicy = {
+  soft: desktopOperations['layers.delete'].undo,
+  migrate: desktopOperations['layers.delete'].undo,
+  purge: 'preserve',
+} as const satisfies Record<LayerDelete['mode'], UndoPolicy>;

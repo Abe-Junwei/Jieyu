@@ -174,10 +174,20 @@ export function checkHistoryCoverage({
       continue;
     }
     if (current[method] === 'keep') fail(`migrated method still declares keep: ${method}`);
+    if (method === 'layers.delete') {
+      if (current[method] !== 'undoable') fail('layer edits must remain undoable');
+      for (const mode of ['soft', 'migrate', 'purge'])
+        if (!registered.includes('layers.delete|' + mode + '|desktop:call'))
+          fail('missing layer deletion mode ' + mode);
+    }
     for (const key of registered) {
       const entry = cases[key];
       if (!entry || entry.method !== method) fail(`missing case ${key} for ${method}`);
-      else if (entry.expectedPolicy !== current[method]) fail(`history policy mismatch for ${key}`);
+      else if (
+        entry.expectedPolicy !==
+        (key === 'layers.delete|purge|desktop:call' ? 'preserve' : current[method])
+      )
+        fail(`history policy mismatch for ${key}`);
     }
   }
   for (const [key, entry] of Object.entries(cases)) {

@@ -46,7 +46,7 @@ import {
   type VerifyCoverageEffect,
 } from './historyCoverage.cases';
 import manifest from '../../../scripts/desktop-history-coverage.json';
-import { desktopOperations, isDesktopOperation } from './operationContract';
+import { desktopOperations, isDesktopOperation, layerDeletePolicy } from './operationContract';
 import type { Unit } from './units';
 import type { readHistorySummary } from './historyJump';
 function verifySkipCoverage(verify: VerifyCoverageEffect) {
@@ -412,13 +412,19 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
     let attempts = 0;
     await coverageScenarios[key]((effect) => {
       expect(checked, 'one primary history effect per registered scenario').toBe(false);
+      if (method === 'layers.delete') {
+        const { mode } = desktopOperations[method].check(effect.input as Record<string, unknown>);
+        expect(mode).toBe(entry.branch);
+        expect(layerDeletePolicy[mode]).toBe(entry.expectedPolicy);
+      }
       attempts++;
       const result = runCoverageEffect(entry.expectedPolicy, method, effect);
       checked = true;
       return result;
     });
     expect(checked, 'registered scenario must execute its primary history effect').toBe(true);
-    expect(desktopOperations[entry.method].undo).toBe(entry.expectedPolicy);
+    if (method !== 'layers.delete' || entry.branch !== 'purge')
+      expect(desktopOperations[entry.method].undo).toBe(entry.expectedPolicy);
     expect(attempts).toBe(1);
     expect(completed.has(key)).toBe(false);
     completed.add(key);
