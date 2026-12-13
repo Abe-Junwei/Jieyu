@@ -3,7 +3,7 @@ import {
   createDesktopClient,
   type HistoryScope,
   type HistoryTarget,
-} from '../app/desktopProjectReadPageAccess';
+} from '../../app/desktopProjectReadPageAccess';
 
 export type Client = ReturnType<typeof createDesktopClient>;
 export type Summary = Awaited<ReturnType<Client['readHistorySummary']>>;

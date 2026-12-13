@@ -7,8 +7,8 @@ import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { t, tf, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
-import { useDesktopHistorySummary, type Summary } from './useDesktopHistorySummary';
-import { useDesktopHistoryJump } from './useDesktopHistoryJump';
+import { useDesktopHistorySummary, type Summary } from '../hooks/desktop/useDesktopHistorySummary';
+import { useDesktopHistoryJump } from '../hooks/desktop/useDesktopHistoryJump';
 import '../styles/pages/desktop-operation-history.css';
 
 export interface HistoryProps {

@@ -3,7 +3,7 @@ title: 1d-5 操作历史面板与跳回 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-13
 source_of_truth: desktop-operation-history-spec
 ---
 
@@ -80,8 +80,8 @@ source_of_truth: desktop-operation-history-spec
 | actions | `src/db/desktop/{operationContract,desktopCall,editReceipts,client}.ts` | 严格入参、检查种类双向映射、校验全路径文件、一次回执及查证 |
 | routing | `electron/{main,preload}.ts`、`src/desktop/projectReadHost.ts`、`src/pages/DesktopHistoryEntry.tsx` | 原生编辑菜单发送打开意图到当前窗口，限定有效项目和页面，保留原生编辑动作，卸载清监听 |
 | routing | `src/pages/{DesktopDashboardPage,DesktopTranscriptionWorkspaceControls,DesktopTranscriptionWorkspacePage,DesktopTranscriptionLane}.tsx` | 页面入口与当前范围、已有离开流程、编辑槽释放和重读回调。页面只接线 |
-| state / derived / effect | 在 `src/pages/` 新增 `useDesktopHistorySummary.ts` | 范围、版本、取数、丢弃迟到响应、刷新与失败保留。预计 ≤150 行、≤6 个计数 hooks |
-| actions / routing | 同目录新增 `useDesktopHistoryJump.ts` | 确认、写锁、请求身份、jump／drop 和查证。提交后通知失效并调用摘要刷新。预计 ≤200 行、≤8 个计数 hooks |
+| state / derived / effect | `src/hooks/desktop/useDesktopHistorySummary.ts` | 范围、版本、取数、丢弃迟到响应、刷新与失败保留。预计 ≤150 行、≤6 个计数 hooks |
+| actions / routing | `src/hooks/desktop/useDesktopHistoryJump.ts` | 确认、写锁、请求身份、jump／drop 和查证。提交后通知失效并调用摘要刷新。预计 ≤200 行、≤8 个计数 hooks |
 | UI | 在 `src/pages/` 新增 `DesktopOperationHistoryPanel.tsx`，同步 `src/i18n/dictKeys.ts`、`src/i18n/dictionaries/{zh-CN,en-US}.ts` | 共用面板、键盘与焦点、领域动作标签，按 SessionEdit.kind 穷举 |
 
 - 先走转写已有 oral.leave、draft.leave 和编辑槽释放，等待时间草稿及排队保存完成。取消留在原位。面板取数后才允许选目标，跳回在途禁用重入及重复快捷键。确认前可取消，已提交的请求不能靠关闭面板撤回。

@@ -4,8 +4,8 @@ import {
   type JumpBlocked,
   type HistoryTarget,
   type HistoryScope,
-} from '../app/desktopProjectReadPageAccess';
-import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
+} from '../../app/desktopProjectReadPageAccess';
+import { emitDesktopDomainEvent } from '../../desktop/desktopDomainEvents';
 import {
   historyPlan,
   type Client,
