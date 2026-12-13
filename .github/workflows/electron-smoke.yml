@@ -104,7 +104,8 @@ jobs:
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
-        run: npm run test:e2e:desktop-project -- --grep '1d-5 writer IPC|material source change: .* redo$'
+        run: |
+          npm run test:e2e:desktop-project -- --grep '1d-5 writer IPC|material source change: .* redo$'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
