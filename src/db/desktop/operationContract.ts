@@ -3334,8 +3334,8 @@ export const desktopOperations = {
       text: input.text,
     };
   }),
-  'units.discardTextDraft': spec<'keep', { unitId: string; textLayerId?: string }, null>(
-    'keep',
+  'units.discardTextDraft': spec<'preserve', { unitId: string; textLayerId?: string }, null>(
+    'preserve',
     (input) => {
       knownKeys(input, ['unitId', 'textLayerId']);
       return {
@@ -4401,8 +4401,8 @@ export const desktopOperations = {
       updatedAt: string;
     }
   >('preserve', unitTimeDraft),
-  'units.discardTimeDraft': spec<'keep', { unitId: string; edge?: 'start' | 'end' }, null>(
-    'keep',
+  'units.discardTimeDraft': spec<'preserve', { unitId: string; edge?: 'start' | 'end' }, null>(
+    'preserve',
     (input) => {
       knownKeys(input, ['unitId', 'edge']);
       return {

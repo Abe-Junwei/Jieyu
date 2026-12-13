@@ -795,6 +795,24 @@ describe('DesktopTranscriptionWorkspacePage edge gaps (#562)', () => {
     return calls;
   }
 
+  it('clears only the end draft when input returns to the official time', async () => {
+    const calls = recordCalls((method) => (method === 'units.readTimeDraft' ? [] : null));
+    fireEvent.click(screen.getByText('alpha'));
+    const end = screen.getByRole('textbox', { name: '结束时间' });
+    fireEvent.change(end, { target: { value: '00:00:01.' } });
+    fireEvent.blur(end);
+    await waitFor(() => expect(calls.some((c) => c.method === 'units.putTimeDraft')).toBe(true));
+    fireEvent.change(end, { target: { value: '00:00:01.000' } });
+    fireEvent.blur(end);
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: 'units.discardTimeDraft',
+        args: expect.objectContaining({ unitId: 'u-a', edge: 'end' }),
+      }),
+    );
+    expect(calls.some((c) => c.method === 'units.moveEdge')).toBe(false);
+  });
+
   it('cycles the current edge with E and nudges the shared boundary', async () => {
     const calls = recordCalls((method) => (method === 'units.readTimeDraft' ? [] : null));
     fireEvent.click(screen.getByText('alpha'));

@@ -47,6 +47,42 @@ function preserve<T>(f: ReturnType<typeof fixture>, input: unknown, read: () => 
 }
 
 export const coverageScenarios = {
+  'units.discardTextDraft|discard|desktop:call': (verify) => {
+    const f = fixture(),
+      unitId = f.a.unit.id;
+    const target = { unitId };
+    const basis = f.call<object>('units.prepareTextEdit', target);
+    f.call('units.putTextDraft', { unitId, ...basis, rawInput: 'unsaved' });
+    const read = () => f.call('units.readTextDraft', target);
+    const test = preserve(f, target, read, null);
+    expect(read()).toMatchObject({ rawInput: 'unsaved' });
+    expect(verify(test.effect)).toBeNull();
+    const cleared = test.effect.capture();
+    expect(f.call('units.discardTextDraft', target)).toBeNull();
+    expect(test.effect.capture()).toEqual(cleared);
+    test.replay();
+    expect(f.call<Unit>('units.get', { id: unitId }).text).toBe('A');
+  },
+  'units.discardTimeDraft|edge|desktop:call': (verify) => {
+    const f = fixture(),
+      unitId = f.a.unit.id;
+    const input = { unitId, edge: 'end' };
+    f.call('units.putTimeDraft', { unitId, edge: 'start', baseMs: 0, rawInput: '0.', issue: null });
+    f.call('units.putTimeDraft', { ...input, baseMs: 999, rawInput: '1.', issue: null });
+    const read = () =>
+      f
+        .call<{ edge: string; rawInput: string }[]>('units.readTimeDraft', { unitId })
+        .map(({ edge, rawInput }) => ({ edge, rawInput }));
+    const test = preserve(f, input, read, [{ edge: 'start', rawInput: '0.' }]);
+    expect(read()).toContainEqual({ edge: 'end', rawInput: '1.' });
+    expect(verify(test.effect)).toBeNull();
+    const cleared = test.effect.capture();
+    expect(f.call('units.discardTimeDraft', input)).toBeNull();
+    expect(test.effect.capture()).toEqual(cleared);
+    test.replay();
+    expect(f.call<Unit>('units.get', { id: unitId })).toMatchObject({ startMs: 0, endMs: 1000 });
+  },
+
   'units.prepareTextEdit|empty|desktop:call': (verify) => {
     const f = fixture(),
       unitId = f.a.unit.id;

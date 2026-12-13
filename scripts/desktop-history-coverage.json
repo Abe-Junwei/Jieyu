@@ -222,8 +222,8 @@
     "units.deleteMany": "pending",
     "units.deleteManyPreview": "pending",
     "units.deletePreview": "pending",
-    "units.discardTextDraft": "pending",
-    "units.discardTimeDraft": "pending",
+    "units.discardTextDraft": ["units.discardTextDraft|discard|desktop:call"],
+    "units.discardTimeDraft": ["units.discardTimeDraft|edge|desktop:call"],
     "units.dropRedo": ["units.dropRedo|redo|desktop:call"],
     "units.dropUndo": ["units.dropUndo|undo|desktop:call"],
     "units.get": ["units.get|existing|desktop:call"],
@@ -261,6 +261,26 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "units.discardTextDraft|discard|desktop:call": {
+      "method": "units.discardTextDraft",
+      "decisionId": "A-units.discardTextDraft",
+      "branch": "discard",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.discardTextDraft.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.drafts.ts"
+    },
+    "units.discardTimeDraft|edge|desktop:call": {
+      "method": "units.discardTimeDraft",
+      "decisionId": "A-units.discardTimeDraft",
+      "branch": "edge",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.discardTimeDraft.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.drafts.ts"
+    },
     "assets.get|linked|desktop:call": {
       "method": "assets.get",
       "branch": "linked",
@@ -762,6 +782,28 @@
   },
   "writerCases": {},
   "decisions": [
+    {
+      "id": "A-units.discardTextDraft",
+      "kind": "policy",
+      "key": "units.discardTextDraft|discard|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "仅清理指定正文草稿，保留正式正文与历史，误丢弃恢复另议",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户同意两项丢弃保留原历史，取代此前暂留决定",
+      "evidence": "src/db/desktop/historyCoverage.drafts.ts#units.discardTextDraft|discard|desktop:call"
+    },
+    {
+      "id": "A-units.discardTimeDraft",
+      "kind": "policy",
+      "key": "units.discardTimeDraft|edge|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "清理指定时间边界草稿，正式时间与历史不变",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户同意两项丢弃保留原历史，取代此前暂留决定",
+      "evidence": "src/db/desktop/historyCoverage.drafts.ts#units.discardTimeDraft|edge|desktop:call"
+    },
     {
       "id": "A-units.prepareTextEdit",
       "kind": "policy",

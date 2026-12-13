@@ -32,7 +32,7 @@ source_of_truth: desktop-history-coverage-spec
 | [x] | 03 正文试点 | units.updateText 连续两次同组、主动切组、自动保存、合成输入、陈旧草稿。核同帧 ID、两个操作 ID、首尾文本和语言范围。重做故意漏恢复一个字段应失败 |
 | [x] | 04 共享试点 | assets.patch 改甲乙共同使用资料的名称，按 projectAssetHistory.ts 验项目及两稿共享同一身份。故意漏乙、制造乙后改、插入丙编辑。核阻断、分叉和重开后的名称及引用 |
 | [x] | 05 清除试点 | assets.purge 按设计 §5 三路进入，验证依赖步骤与无关 undo/redo 混排。故意多删一步须失败。把定向移除机制测试与正式不可逆批准分列。四个试点先记录反例失败再恢复跑绿，禁止保留生产故障开关 |
-| [ ] | A 项目、稿件与正文 | projectMetadata.ts、unitTextIdentity.ts、textSave.ts、historyCommands.ts 及对应处理器。先迁查询，再迁独立写入和共享编辑，覆盖历史控制与草稿。准备空正文与输入提交不得形成两个用户步骤 |
+| [x] | A 项目、稿件与正文 | projectMetadata.ts、unitTextIdentity.ts、textSave.ts、historyCommands.ts 及对应处理器。先迁查询，再迁独立写入和共享编辑，覆盖历史控制与草稿。准备空正文与输入提交不得形成两个用户步骤 |
 | [ ] | B 资料与附件 | projectAssetHistory.ts、projectAssetPurge.ts、projectCenterAccess.ts、projectSession.ts。按查询与授权、导入与关联、保留与清理分开。验证共享文件不误删，独立连接不碰活动栈 |
 | [ ] | C 层与语段 | layerHistory.ts、sessionEdit.ts、desktopCall.ts。按层、点、时间操作、拆合、人物分别迁移。回放检查身份与所有联动引用，旧 reorder 只读回执。复用 sessionHistory.fuzz.test.ts |
 | [ ] | D 媒体、稿件与交换 | sourceAlignmentOperations.ts、manuscriptCreationHistory.ts、exchangeCommands.ts、electron/main.ts。分录音、创建、换源、导入导出。校验文件等待后版本、备份取消与外部目标，clear 迁出后仍阻止不允许的对齐期编辑 |
@@ -107,7 +107,7 @@ source_of_truth: desktop-history-coverage-spec
 - historyCoverage、operationContract、sessionHistory、historyJump、projectAssetPurge、projectAssetOperations、projectCenterHost 和 check-desktop-history-coverage 共 8 文件 142 项通过。定向 `VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep "1d2 native permanent purge|recycle bin unresolved asset lock|manual purge through the recycle bin"` 通过 5/5，含中英文资料清除、未决锁定及稿件清除重启。混排和错删由 SQLite 用例验证。未跑远端 CI。
 - typecheck、定向 ESLint、check:changed、架构、文档治理、工作流检查及 smoke 8/8 通过。
 
-## A 项目、稿件与正文（2026-12-13，进行中）
+## A 项目、稿件与正文（2026-12-13）
 
 - [x] 查询。按需求矩阵 A 的四行 R 逐项登记。沿用 units.get 的已有场景并补缺失值，新迁 17 个 keep → read。经 desktop:call 逐键调用，同连接启用 query_only，检查 total_changes、业务返回值和项目及甲乙丙的历史。初次执行 17 项都在 keep 与 read 不符处失败，切换契约后 historyCoverage 46/46 通过。查询本身不提交操作，无写入回滚、操作重试或例外审批。回执查询另验未提交、已提交与载荷冲突。
 - 语言引用与方言改名核对有无引用、替换名及基准变化。项目及稿件核对位置、身份、概览、角色语言、自定义值和切稿回读。历史状态及摘要核对项目与甲乙共享帧和修订，重开后读取空栈不创建历史。语段核对列表、正文、受话人、语言、草稿重开、回执和隐藏目标拒绝。
@@ -119,6 +119,9 @@ source_of_truth: desktop-history-coverage-spec
 - [x] 历史控制。矩阵 A 的 9 个 H 入口经 desktop:call 从 keep 转 history。核定向移动或丢弃、错帧拒绝、带回执的单步重试、摘要和重开。两步跳转在第二步注入 SQLite 拒绝，确认首步确定性、跳过值和栈完整回滚，去掉故障后同号重试并向前跳回。9 文件 221 项、typecheck、ESLint、历史门禁通过，36 个场景、221 项待迁。
 - [x] A 组草稿机制。经 desktop:call 首次准备翻译落空行，重复准备零新增，首输仅一帧，撤销重做后身份不变，陈旧正文草稿拒绝。时间草稿旧基准保留输入并标冲突，正式时间不变。正文与时间暂存、丢弃逐次核实写、原栈、乙稿重做、项目撤销和重开。加跑 unitTextLayers、unitEdges、textSave 后 12 文件 253 项通过，typecheck、ESLint、历史门禁通过。5 个 P 方法仍待 ADR-0183 逐项决定，未改声明，按交付顺序继续 B。
 - [x] 2026-12-13 用户逐项批准 A-units.prepareTextEdit、A-units.putTextDraft、A-units.putTimeDraft 保留历史。对应空正文身份、正文暂存、时间暂存经 desktop:call 转 preserve。甲稿已有撤销和重做时实写，核栈不变，双向回放旧确定性并重开。12 文件 256 项、typecheck、ESLint 和历史门禁通过，39 个场景、218 项待迁。用户明确 units.discardTextDraft、units.discardTimeDraft 暂留待迁。
+
+- [x] 后续决定取代前述暂留。用户同意 A-units.discardTextDraft 和 A-units.discardTimeDraft 经 desktop:call 转 preserve。清理草稿不增加项目步骤、不清空重做，项目撤销无法找回丢弃的草稿。正文误丢弃恢复另议。核已有撤销和重做、重复丢弃、旧编辑双向回放、重开、丢弃终点保留起点。界面层覆盖主动放弃和输入回到正式值自动清理。A 组 40 个方法已登记，待迁 0。含 B 首批全域共 57 场景、200 项待迁，0 违规。
+- 丢弃场景验证通过。historyCoverage 103 项，补充自动清理后 useDesktopDraftGuard 与 DesktopTranscriptionWorkspacePage.selection 共 86 项。check:changed 7 文件 253 项通过，typecheck、定向 ESLint、架构、文档治理、工作流和 smoke 8/8 通过。本次未重跑 Electron 或远端 CI。
 
 ## B 资料与附件（2026-12-13，进行中）
 

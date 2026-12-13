@@ -98,9 +98,11 @@ describe('useDesktopDraftGuard', () => {
 
   it('does not save when newly typed text is erased back to the empty baseline', async () => {
     const save = vi.fn(async () => true);
-    const view = mount(save);
+    const discard = vi.fn(async (_unitId: string) => undefined);
+    const view = mount(save, { persist: async () => undefined, discard });
     act(() => view.guard().edit('u1', 'typed', ''));
     act(() => view.guard().edit('u1', '', ''));
+    expect(discard).toHaveBeenCalledWith('u1');
     view.navigate('/other');
     expect(await screen.findByText('other')).toBeTruthy();
     expect(save).not.toHaveBeenCalled();
