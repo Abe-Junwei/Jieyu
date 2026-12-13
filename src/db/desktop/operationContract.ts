@@ -4097,9 +4097,12 @@ export const desktopOperations = {
     },
   ),
   'corpus.query': spec<'keep', CorpusQuery, CorpusQueryPage>('keep', corpusQuery),
-  'units.create': spec<'keep', UnitCreate & { operationId?: string }, Unit>('keep', unitCreate),
-  'units.autoSegment': spec<'keep', UnitAutoSegmentInput & { operationId?: string }, Unit[]>(
-    'keep',
+  'units.create': spec<'undoable', UnitCreate & { operationId?: string }, Unit>(
+    'undoable',
+    unitCreate,
+  ),
+  'units.autoSegment': spec<'undoable', UnitAutoSegmentInput & { operationId?: string }, Unit[]>(
+    'undoable',
     unitAutoSegment,
   ),
   'units.get': spec<'read', { id: string }, Unit | null>('read', (input) => ({
@@ -4209,10 +4212,10 @@ export const desktopOperations = {
     }
   >('read', unitMergePreview),
   'units.updateBoundary': spec<
-    'keep',
+    'undoable',
     { leftId: string; rightId: string; time: number },
     { left: Unit; right: Unit }
-  >('keep', unitBoundary),
+  >('undoable', unitBoundary),
   'units.previewFrameEdges': spec<
     'read',
     { unitId: string; time: number },
@@ -4225,12 +4228,12 @@ export const desktopOperations = {
     };
   }),
   'units.moveEdge': spec<
-    'keep',
+    'undoable',
     { unitId: string; edge: 'start' | 'end'; time: number; operationId?: string },
     Unit
-  >('keep', unitEdge),
-  'units.saveAndNext': spec<'keep', UnitNextInput & { operationId?: string }, Unit[]>(
-    'keep',
+  >('undoable', unitEdge),
+  'units.saveAndNext': spec<'undoable', UnitNextInput & { operationId?: string }, Unit[]>(
+    'undoable',
     (input) => {
       knownKeys(input, ['unitId', 'textLayerId', 'text', 'baseBody', 'basis', 'operationId']);
       const basis = checkedTextBasis(input.basis);
@@ -4263,8 +4266,8 @@ export const desktopOperations = {
         : { speakerId: optionalString(input.speakerId, 'speakerId') }),
     };
   }),
-  'units.createUntimed': spec<'keep', UntimedCreateInput & { operationId?: string }, Unit[]>(
-    'keep',
+  'units.createUntimed': spec<'undoable', UntimedCreateInput & { operationId?: string }, Unit[]>(
+    'undoable',
     (input) => {
       knownKeys(input, [
         'layerId',
@@ -4319,10 +4322,10 @@ export const desktopOperations = {
     return { unitId: requiredString(input.unitId, 'unitId') };
   }),
   'units.clearAlignment': spec<
-    'keep',
+    'undoable',
     { unitId: string; baseline: string; operationId?: string },
     Unit[]
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['unitId', 'baseline', 'operationId']);
     return {
       unitId: requiredString(input.unitId, 'unitId'),
@@ -4331,17 +4334,17 @@ export const desktopOperations = {
     };
   }),
   'units.assignTime': spec<
-    'keep',
+    'undoable',
     { unitId: string; startMs: number; endMs: number; operationId?: string },
     Unit
-  >('keep', unitAssignTime),
+  >('undoable', unitAssignTime),
   'units.moveSharedBoundary': spec<
-    'keep',
+    'undoable',
     { leftId: string; rightId: string; time: number; operationId?: string },
     { left: Unit; right: Unit }
-  >('keep', unitSharedBoundary),
-  'units.moveUnit': spec<'keep', { unitId: string; delta: number; operationId?: string }, Unit>(
-    'keep',
+  >('undoable', unitSharedBoundary),
+  'units.moveUnit': spec<'undoable', { unitId: string; delta: number; operationId?: string }, Unit>(
+    'undoable',
     unitMove,
   ),
   'units.deletePreview': spec<'read', { unitId: string; textLayerId?: string }, UnitDeletePreview>(

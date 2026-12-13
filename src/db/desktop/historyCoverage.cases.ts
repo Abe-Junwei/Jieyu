@@ -111,7 +111,7 @@ export function runCoverageEffect<T>(
       expect(after.histories).toEqual(target);
       expect(after.value).toEqual(effect.expected.value);
       if (!drop) expect(after.changes).toBeGreaterThan(before.changes);
-    } else expectIndependentEdit(before, after, effect.expected);
+    } else expectIndependentEdit(before, after, effect.expected, method);
     return result;
   } finally {
     if (!pending) restore();
@@ -133,6 +133,7 @@ export function expectIndependentEdit<T>(
   before: CoverageSnapshot<T>,
   after: CoverageSnapshot<T>,
   expected: { value: T; scopes: HistoryScope[]; kind: string; operationId: string },
+  method?: keyof DesktopOperations,
 ): void {
   expect(after.changes, 'effective edit must reach SQLite').toBeGreaterThan(before.changes);
   expect(after.value, 'business readback').toEqual(expected.value);
@@ -151,7 +152,9 @@ export function expectIndependentEdit<T>(
     expect(current.redo).toEqual([]);
     expect(current.revision).toBeGreaterThan(prior.revision);
     const frame = current.undo.at(-1)!;
-    expect(frame).toMatchObject({ kind: expected.kind, operationIds: [expected.operationId] });
+    if (method === 'units.updateBoundary')
+      expect(frame).toMatchObject({ kind: 'boundary', operationIds: [] });
+    else expect(frame).toMatchObject({ kind: expected.kind, operationIds: [expected.operationId] });
     expect([...frame.scopeIds].sort(), 'frame must name every participant').toEqual(
       [...expected.scopes].sort(),
     );

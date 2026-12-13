@@ -117,6 +117,7 @@ export function fixture() {
     call,
     folder,
     projectScope,
+    media,
     a,
     b,
     c,

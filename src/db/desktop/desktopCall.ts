@@ -1285,7 +1285,12 @@ const operationHandlers = {
       const before = readStoredUnit(ctx.db, input.leftId);
       const right = readStoredUnit(ctx.db, input.rightId);
       const moved = updateBoundary(ctx.db, input);
-      if (before?.startMs != null && before.endMs != null && right?.endMs != null) {
+      if (
+        before?.startMs != null &&
+        before.endMs != null &&
+        right?.endMs != null &&
+        before.endMs !== moved.left.endMs
+      ) {
         rememberSessionEdit(ctx.sessionId, {
           kind: 'boundary',
           undo: {
