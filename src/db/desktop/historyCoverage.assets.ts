@@ -16,11 +16,11 @@ import {
 
 const name = 'Coverage attachment';
 const lexemeId = 'coverage-entry';
-const png = Buffer.from(
+export const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aizsAAAAASUVORK5CYII=',
   'base64',
 );
-async function candidate(f: ReturnType<typeof fixture>) {
+export async function candidate(f: ReturnType<typeof fixture>) {
   const source = join(f.folder, 'test.png');
   writeFileSync(source, png);
   return prepareAssetCandidate(
@@ -29,7 +29,7 @@ async function candidate(f: ReturnType<typeof fixture>) {
     () => true,
   );
 }
-async function image(f: ReturnType<typeof fixture>) {
+export async function image(f: ReturnType<typeof fixture>) {
   const candidateId = await candidate(f);
   return f.call<AssetSnapshot>('assets.import', {
     candidateId,

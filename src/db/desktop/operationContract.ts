@@ -2876,7 +2876,10 @@ export const desktopOperations = {
     'keep',
     inputChecks.checkAssetReconnect,
   ),
-  'assets.import': spec<'keep', AssetImport, AssetSnapshot>('keep', inputChecks.checkAssetImport),
+  'assets.import': spec<'undoable', AssetImport, AssetSnapshot>(
+    'undoable',
+    inputChecks.checkAssetImport,
+  ),
   'assets.candidate': spec<'read', { candidateId: string }, AssetCandidateView>(
     'read',
     inputChecks.checkAssetCandidate,
@@ -2911,12 +2914,18 @@ export const desktopOperations = {
     'undoable',
     inputChecks.checkAssetPatch,
   ),
-  'assets.link': spec<'keep', AssetLinkCreate, AssetSnapshot>('keep', inputChecks.checkAssetLink),
-  'assets.linkPatch': spec<'keep', AssetLinkPatch, AssetSnapshot>(
-    'keep',
+  'assets.link': spec<'undoable', AssetLinkCreate, AssetSnapshot>(
+    'undoable',
+    inputChecks.checkAssetLink,
+  ),
+  'assets.linkPatch': spec<'undoable', AssetLinkPatch, AssetSnapshot>(
+    'undoable',
     inputChecks.checkAssetLinkPatch,
   ),
-  'assets.unlink': spec<'keep', AssetLinkEdit, AssetSnapshot>('keep', inputChecks.checkAssetUnlink),
+  'assets.unlink': spec<'undoable', AssetLinkEdit, AssetSnapshot>(
+    'undoable',
+    inputChecks.checkAssetUnlink,
+  ),
   'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };

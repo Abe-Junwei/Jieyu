@@ -1,3 +1,4 @@
+import { coverageScenarios as links } from './historyCoverage.links';
 import { coverageScenarios as assets } from './historyCoverage.assets';
 import { coverageScenarios as drafts } from './historyCoverage.drafts';
 import type { ProjectIdentity } from './projectIdentity';
@@ -373,6 +374,7 @@ const coverageScenarios = {
   ...queries,
   ...controls,
   ...assets,
+  ...links,
   ...drafts,
   ...edits,
   'units.get|existing|desktop:call': verifyReadCoverage,
@@ -380,11 +382,12 @@ const coverageScenarios = {
   'units.updateText|grouped|desktop:call': verifyTextCoverage,
   'assets.patch|shared|desktop:call': verifySharedCoverage,
 } satisfies Record<keyof typeof manifest.cases, (verify: VerifyCoverageEffect) => void>;
-for (const key of Object.keys(edits) as (keyof typeof edits)[]) {
-  it.each(['edit', 'undo', 'redo'] as const)(key + ' persists after %s', (endpoint) => {
+const endpointCases = { ...edits, ...links };
+for (const key of Object.keys(endpointCases) as (keyof typeof endpointCases)[]) {
+  it.each(['edit', 'undo', 'redo'] as const)(key + ' persists after %s', async (endpoint) => {
     const method = manifest.cases[key].method;
     if (!isDesktopOperation(method)) throw new Error('unknown method');
-    edits[key]((effect) => runCoverageEffect('undoable', method, effect), endpoint);
+    await endpointCases[key]((effect) => runCoverageEffect('undoable', method, effect), endpoint);
   });
 }
 const completed = new Set<string>();

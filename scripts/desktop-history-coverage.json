@@ -20,10 +20,14 @@
     "assets.catalog": ["assets.catalog|linked|desktop:call"],
     "assets.delete": "pending",
     "assets.get": ["assets.get|linked|desktop:call"],
-    "assets.import": "pending",
+    "assets.import": [
+      "assets.import|standalone|desktop:call",
+      "assets.import|new-linked|desktop:call",
+      "assets.import|reuse-linked|desktop:call"
+    ],
     "assets.inspect": ["assets.inspect|ready|desktop:call"],
-    "assets.link": "pending",
-    "assets.linkPatch": "pending",
+    "assets.link": ["assets.link|second|desktop:call"],
+    "assets.linkPatch": ["assets.linkPatch|purpose|desktop:call"],
     "assets.list": ["assets.list|deleted|desktop:call"],
     "assets.manuscriptAttachments": ["assets.manuscriptAttachments|linked|desktop:call"],
     "assets.patch": ["assets.patch|shared|desktop:call"],
@@ -37,7 +41,7 @@
     "assets.reminders": ["assets.reminders|due|desktop:call"],
     "assets.restore": "pending",
     "assets.targets": ["assets.targets|manuscripts|desktop:call"],
-    "assets.unlink": "pending",
+    "assets.unlink": ["assets.unlink|shared|desktop:call"],
     "assets.uses": ["assets.uses|linked|desktop:call"],
     "attachments.finishCleanup": "pending",
     "attachments.list": ["attachments.list|lexeme|desktop:call"],
@@ -261,6 +265,60 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "assets.import|reuse-linked|desktop:call": {
+      "method": "assets.import",
+      "branch": "reuse-linked",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.import.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
+    "assets.import|standalone|desktop:call": {
+      "method": "assets.import",
+      "branch": "standalone",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.import.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
+    "assets.import|new-linked|desktop:call": {
+      "method": "assets.import",
+      "branch": "new-linked",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.import.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
+    "assets.link|second|desktop:call": {
+      "method": "assets.link",
+      "branch": "second",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.link.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
+    "assets.unlink|shared|desktop:call": {
+      "method": "assets.unlink",
+      "branch": "shared",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.unlink.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
+    "assets.linkPatch|purpose|desktop:call": {
+      "method": "assets.linkPatch",
+      "branch": "purpose",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.assets.linkPatch.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.links.ts"
+    },
     "units.discardTextDraft|discard|desktop:call": {
       "method": "units.discardTextDraft",
       "decisionId": "A-units.discardTextDraft",
