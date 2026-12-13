@@ -1,3 +1,7 @@
+import type { HistoryScope } from './sessionHistory';
+import type { CustomFieldMigrationPreview } from './customFieldMigration';
+import { captureCoverage } from './historyCoverage.cases';
+import { requireDefinition } from './customFields';
 import { change } from './historyCoverage.layers';
 import { readStoredFieldValue } from './customFields';
 import { expect } from 'vitest';
@@ -37,7 +41,145 @@ function populated() {
     .map((targetId) => ({ targetType: 'unit', targetId }));
   return { ...ctx, locations };
 }
+const raw = { targetType: 'unit', name: { und: 'Example' }, fieldType: 'text' };
+function option() {
+  const f = fixture();
+  const d = f.call<CustomFieldDefinition>('customFields.createDefinition', {
+    ...raw,
+    fieldType: 'select',
+    options: [{ label: { und: 'One' } }],
+  });
+  return { f, d };
+}
+function definitionEdit<T>(
+  f: ReturnType<typeof fixture>,
+  params: object,
+  read: () => T,
+  value: T,
+  scopes: HistoryScope[] = [f.projectScope],
+) {
+  const before = read(),
+    operationId = 'field-definition',
+    input = { ...params, operationId },
+    capture = () => captureCoverage(f.db, read(), f.histories());
+  expect(before).not.toEqual(value);
+  return {
+    effect: {
+      input,
+      capture,
+      db: f.db,
+      sessionId: f.sessionId,
+      expected: { value, scopes, kind: 'fieldDefinition', operationId },
+    },
+    check(retry: () => unknown) {
+      const saved = capture();
+      retry();
+      expect(capture()).toEqual(saved);
+      f.call('history.undo', f.request(scopes.at(-1)!, 'undo', 'undo-definition'));
+      expect(read()).toEqual(before);
+      f.call('history.redo', f.request(f.projectScope, 'redo', 'redo-definition'));
+      expect(read()).toEqual(value);
+      f.reopen();
+      expect(read()).toEqual(value);
+    },
+  };
+}
 export const coverageScenarios = {
+  'customFields.createDefinition|new|desktop:call': (verify) => {
+    const f = fixture(),
+      list = () => f.call<CustomFieldDefinition[]>('customFields.listDefinitions');
+    const c = definitionEdit(f, raw, () => list().length, 1);
+    const created = verify(c.effect);
+    expect(created).toMatchObject(raw);
+    c.check(() => f.call('customFields.createDefinition', c.effect.input));
+    expect(list()).toEqual([created]);
+  },
+  'customFields.importDefinition|create|desktop:call': (verify) => {
+    const f = fixture(),
+      list = () => f.call<CustomFieldDefinition[]>('customFields.listDefinitions');
+    const c = definitionEdit(f, { mode: 'create', definition: raw }, () => list().length, 1);
+    const created = verify(c.effect);
+    expect(created).toMatchObject(raw);
+    const before = f.histories();
+    expect(f.call('customFields.importDefinition', { mode: 'reuse', definition: raw })).toEqual(
+      created,
+    );
+    expect(f.histories()).toEqual(before);
+    c.check(() => f.call('customFields.importDefinition', c.effect.input));
+    expect(list()).toEqual([created]);
+  },
+  'customFields.updateDefinition|rename|desktop:call': (verify) => {
+    const { f, definition: d } = field();
+    const c = definitionEdit(
+      f,
+      { id: d.id, expectedRevision: d.revision, name: { und: 'Renamed' } },
+      () => requireDefinition(f.db, d.id).name.und,
+      'Renamed',
+    );
+    expect(verify(c.effect)).toMatchObject({ id: d.id, name: { und: 'Renamed' } });
+    c.check(() => f.call('customFields.updateDefinition', c.effect.input));
+  },
+  'customFields.addOption|select|desktop:call': (verify) => {
+    const { f, d } = option();
+    const c = definitionEdit(
+      f,
+      { definitionId: d.id, expectedRevision: d.revision, label: { und: 'Two' } },
+      () => requireDefinition(f.db, d.id).options.length,
+      2,
+    );
+    const result = verify(c.effect) as CustomFieldDefinition;
+    expect(result.options).toHaveLength(2);
+    c.check(() => f.call('customFields.addOption', c.effect.input));
+    expect(requireDefinition(f.db, d.id).options).toEqual(result.options);
+  },
+  'customFields.updateOptionLabel|select|desktop:call': (verify) => {
+    const { f, d } = option();
+    const c = definitionEdit(
+      f,
+      {
+        definitionId: d.id,
+        optionId: d.options[0]!.id,
+        expectedRevision: d.revision,
+        label: { und: 'New' },
+      },
+      () => requireDefinition(f.db, d.id).options[0]!.label.und,
+      'New',
+    );
+    expect(verify(c.effect)).toMatchObject({
+      options: [{ id: d.options[0]!.id, label: { und: 'New' } }],
+    });
+    c.check(() => f.call('customFields.updateOptionLabel', c.effect.input));
+  },
+  'customFields.migrateDefinition|twoManuscripts|desktop:call': (verify) => {
+    const { f, definitionId, definition, locations } = populated();
+    const preview = f.call<CustomFieldMigrationPreview>('customFields.previewMigration', {
+      definitionId,
+    });
+    const conversions = preview.current.map((loc) => ({ ...loc, definitionId, value: 42 }));
+    const input = {
+      definitionId,
+      expectedRevision: definition.revision,
+      definition: { fieldType: 'number' },
+      conversions,
+    };
+    const read = () => [
+      requireDefinition(f.db, definitionId).fieldType,
+      ...locations.map((loc) =>
+        readStoredFieldValue(f.db, definitionId, loc.targetType, loc.targetId),
+      ),
+    ];
+    const c = definitionEdit(
+      f,
+      input,
+      read,
+      ['number', 42, 42],
+      [f.projectScope, f.a.scope, f.b.scope],
+    );
+    expect(verify(c.effect)).toMatchObject({ fieldType: 'number' });
+    c.check(() => f.call('customFields.migrateDefinition', c.effect.input));
+    expect(() => f.call('customFields.migrateDefinition', input)).toThrow();
+  },
+
   'customFields.setUnitValue|unit|desktop:call': (verify) => {
     const { f, definition, definitionId, params } = field('unit');
     const key = params;

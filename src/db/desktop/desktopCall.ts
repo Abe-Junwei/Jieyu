@@ -1,5 +1,6 @@
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
+import { editFieldDefinition } from './fieldDefinitionHistory';
 import { editFieldValue } from './fieldValueHistory';
 import { editCatalog } from './catalogHistory';
 import { rememberAssetChange } from './projectAssetHistory';
@@ -386,6 +387,12 @@ const EDIT_METHODS = {
   'customFields.removeUnitValue': 'customFields.removeUnitValue',
   'customFields.setValue': 'customFields.setValue',
   'customFields.removeValue': 'customFields.removeValue',
+  'customFields.createDefinition': 'customFields.createDefinition',
+  'customFields.updateDefinition': 'customFields.updateDefinition',
+  'customFields.addOption': 'customFields.addOption',
+  'customFields.updateOptionLabel': 'customFields.updateOptionLabel',
+  'customFields.importDefinition': 'customFields.importDefinition',
+  'customFields.migrateDefinition': 'customFields.migrateDefinition',
   speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -1757,31 +1764,59 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.createDefinition']['check']>,
-    ) => createDefinition(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.createDefinition',
+        input,
+        createDefinition,
+      ),
   },
   'customFields.updateDefinition': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.updateDefinition']['check']>,
-    ) => updateDefinition(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.updateDefinition',
+        input,
+        updateDefinition,
+      ),
   },
   'customFields.addOption': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.addOption']['check']>,
-    ) => addOption(ctx.db, input),
+    ) => editFieldDefinition(ctx.db, ctx.sessionId, 'customFields.addOption', input, addOption),
   },
   'customFields.updateOptionLabel': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.updateOptionLabel']['check']>,
-    ) => updateOptionLabel(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.updateOptionLabel',
+        input,
+        updateOptionLabel,
+      ),
   },
   'customFields.importDefinition': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.importDefinition']['check']>,
-    ) => importDefinition(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.importDefinition',
+        input,
+        importDefinition,
+      ),
   },
   'customFields.previewUnitValue': {
     run: (
@@ -1857,7 +1892,14 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['customFields.migrateDefinition']['check']>,
-    ) => migrateDefinition(ctx.db, input),
+    ) =>
+      editFieldDefinition(
+        ctx.db,
+        ctx.sessionId,
+        'customFields.migrateDefinition',
+        input,
+        migrateDefinition,
+      ),
   },
   'customFields.previewPurge': {
     run: (

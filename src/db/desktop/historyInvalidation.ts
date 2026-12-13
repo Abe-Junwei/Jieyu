@@ -139,10 +139,8 @@ export function prepareHistoryInterruption(
         .get(input.runId) as { manuscript_id: string } | undefined;
       return () => (target ? [manuscriptScope(target.manuscript_id)] : []);
     }
-    case 'customFields.updateDefinition':
-    case 'customFields.migrateDefinition':
     case 'customFields.purgeDefinition': {
-      const definition = method === 'customFields.updateDefinition' ? id : input.definitionId;
+      const definition = input.definitionId;
       if (typeof definition !== 'string') return () => [];
       const scopes = new Set(held(new Set([definition])));
       for (const host of locateCustomFieldValues(db, definition)) {

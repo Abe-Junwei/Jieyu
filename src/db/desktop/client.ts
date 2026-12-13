@@ -91,6 +91,12 @@ type EditMethod =
   | 'customFields.removeUnitValue'
   | 'customFields.setValue'
   | 'customFields.removeValue'
+  | 'customFields.createDefinition'
+  | 'customFields.updateDefinition'
+  | 'customFields.addOption'
+  | 'customFields.updateOptionLabel'
+  | 'customFields.importDefinition'
+  | 'customFields.migrateDefinition'
   | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
@@ -179,6 +185,12 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'customFields.removeUnitValue': 'customFields.removeUnitValue',
   'customFields.setValue': 'customFields.setValue',
   'customFields.removeValue': 'customFields.removeValue',
+  'customFields.createDefinition': 'customFields.createDefinition',
+  'customFields.updateDefinition': 'customFields.updateDefinition',
+  'customFields.addOption': 'customFields.addOption',
+  'customFields.updateOptionLabel': 'customFields.updateOptionLabel',
+  'customFields.importDefinition': 'customFields.importDefinition',
+  'customFields.migrateDefinition': 'customFields.migrateDefinition',
   'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
@@ -904,15 +916,15 @@ export function createDesktopClient(bridge: DesktopBridge) {
     discardTimeDraft: (sessionId: string, unitId: string, edge?: 'start' | 'end') =>
       once(sessionId, 'units.discardTimeDraft', edge === undefined ? { unitId } : { unitId, edge }),
     createCustomFieldDefinition: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.createDefinition', input),
+      receipted(sessionId, 'customFields.createDefinition', editPayload(input)),
     updateCustomFieldDefinition: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.updateDefinition', input),
+      receipted(sessionId, 'customFields.updateDefinition', editPayload(input)),
     addCustomFieldOption: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.addOption', input),
+      receipted(sessionId, 'customFields.addOption', editPayload(input)),
     updateCustomFieldOptionLabel: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.updateOptionLabel', input),
+      receipted(sessionId, 'customFields.updateOptionLabel', editPayload(input)),
     importCustomFieldDefinition: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.importDefinition', input),
+      receipted(sessionId, 'customFields.importDefinition', editPayload(input)),
     previewUnitValue: (sessionId: string, input: unknown) =>
       once(sessionId, 'customFields.previewUnitValue', input),
     setUnitValue: (sessionId: string, input: unknown) =>
@@ -945,7 +957,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         definitionId,
       }),
     migrateCustomFieldDefinition: (sessionId: string, input: unknown) =>
-      once(sessionId, 'customFields.migrateDefinition', input),
+      receipted(sessionId, 'customFields.migrateDefinition', editPayload(input)),
     previewCustomFieldPurge: (sessionId: string, definitionId: string) =>
       once(sessionId, 'customFields.previewPurge', { definitionId }),
     purgeCustomFieldDefinition: (sessionId: string, input: unknown) =>

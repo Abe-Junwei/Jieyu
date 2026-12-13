@@ -2043,6 +2043,12 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'customFields.removeUnitValue',
   'customFields.setValue',
   'customFields.removeValue',
+  'customFields.createDefinition',
+  'customFields.updateDefinition',
+  'customFields.addOption',
+  'customFields.updateOptionLabel',
+  'customFields.importDefinition',
+  'customFields.migrateDefinition',
   'speakerCreate',
   'createAndAssign',
   'assign',
@@ -4558,25 +4564,28 @@ export const desktopOperations = {
       return { fileId: requiredString(input.fileId, 'fileId') };
     },
   ),
-  'customFields.createDefinition': spec<'keep', Record<string, unknown>, CustomFieldDefinition>(
-    'keep',
-    (input) => allow(input, CUSTOM_FIELD_DEFINITION_KEYS),
+  'customFields.createDefinition': spec<'undoable', Record<string, unknown>, CustomFieldDefinition>(
+    'undoable',
+    (input) => allowEdit(input, CUSTOM_FIELD_DEFINITION_KEYS),
   ),
-  'customFields.updateDefinition': spec<'clear', Record<string, unknown>, CustomFieldDefinition>(
-    'clear',
-    (input) => allow(input, CUSTOM_FIELD_UPDATE_KEYS),
+  'customFields.updateDefinition': spec<'undoable', Record<string, unknown>, CustomFieldDefinition>(
+    'undoable',
+    (input) => allowEdit(input, CUSTOM_FIELD_UPDATE_KEYS),
   ),
-  'customFields.addOption': spec<'keep', Record<string, unknown>, CustomFieldDefinition>(
-    'keep',
-    (input) => allow(input, ['definitionId', 'expectedRevision', 'label', 'sortOrder']),
+  'customFields.addOption': spec<'undoable', Record<string, unknown>, CustomFieldDefinition>(
+    'undoable',
+    (input) => allowEdit(input, ['definitionId', 'expectedRevision', 'label', 'sortOrder']),
   ),
-  'customFields.updateOptionLabel': spec<'keep', Record<string, unknown>, CustomFieldDefinition>(
-    'keep',
-    (input) => allow(input, ['definitionId', 'optionId', 'expectedRevision', 'label']),
+  'customFields.updateOptionLabel': spec<
+    'undoable',
+    Record<string, unknown>,
+    CustomFieldDefinition
+  >('undoable', (input) =>
+    allowEdit(input, ['definitionId', 'optionId', 'expectedRevision', 'label']),
   ),
-  'customFields.importDefinition': spec<'keep', Record<string, unknown>, CustomFieldDefinition>(
-    'keep',
-    (input) => allow(input, ['mode', 'definition']),
+  'customFields.importDefinition': spec<'undoable', Record<string, unknown>, CustomFieldDefinition>(
+    'undoable',
+    (input) => allowEdit(input, ['mode', 'definition']),
   ),
   'customFields.previewUnitValue': spec<'read', Record<string, unknown>, CustomFieldPreview>(
     'read',
@@ -4647,9 +4656,12 @@ export const desktopOperations = {
     { definitionId: string },
     CustomFieldMigrationPreview
   >('read', definitionIdOf),
-  'customFields.migrateDefinition': spec<'clear', Record<string, unknown>, CustomFieldDefinition>(
-    'clear',
-    (input) => allow(input, ['definitionId', 'expectedRevision', 'definition', 'conversions']),
+  'customFields.migrateDefinition': spec<
+    'undoable',
+    Record<string, unknown>,
+    CustomFieldDefinition
+  >('undoable', (input) =>
+    allowEdit(input, ['definitionId', 'expectedRevision', 'definition', 'conversions']),
   ),
   'customFields.previewPurge': spec<'read', { definitionId: string }, CustomFieldPurgePreview>(
     'read',

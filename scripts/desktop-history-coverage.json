@@ -63,12 +63,14 @@
     "conversations.patch": "pending",
     "conversations.redeliver": "pending",
     "corpus.query": "pending",
-    "customFields.addOption": "pending",
-    "customFields.createDefinition": "pending",
-    "customFields.importDefinition": "pending",
+    "customFields.addOption": ["customFields.addOption|select|desktop:call"],
+    "customFields.createDefinition": ["customFields.createDefinition|new|desktop:call"],
+    "customFields.importDefinition": ["customFields.importDefinition|create|desktop:call"],
     "customFields.listDefinitions": ["customFields.listDefinitions|stored|desktop:call"],
     "customFields.locateValues": ["customFields.locateValues|shared|desktop:call"],
-    "customFields.migrateDefinition": "pending",
+    "customFields.migrateDefinition": [
+      "customFields.migrateDefinition|twoManuscripts|desktop:call"
+    ],
     "customFields.missingFields": ["customFields.missingFields|required|desktop:call"],
     "customFields.missingUnitFields": ["customFields.missingUnitFields|required|desktop:call"],
     "customFields.previewMigration": ["customFields.previewMigration|shared|desktop:call"],
@@ -81,8 +83,8 @@
     "customFields.searchReferences": ["customFields.searchReferences|paged|desktop:call"],
     "customFields.setUnitValue": ["customFields.setUnitValue|unit|desktop:call"],
     "customFields.setValue": ["customFields.setValue|manuscript|desktop:call"],
-    "customFields.updateDefinition": "pending",
-    "customFields.updateOptionLabel": "pending",
+    "customFields.updateDefinition": ["customFields.updateDefinition|rename|desktop:call"],
+    "customFields.updateOptionLabel": ["customFields.updateOptionLabel|select|desktop:call"],
     "deletion.listDue": ["deletion.listDue|week|desktop:call"],
     "exchange.exportJym": ["exchange.exportJym|project|desktop:call"],
     "exchange.exportJyt": ["exchange.exportJyt|project|desktop:call"],
@@ -287,6 +289,60 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "customFields.createDefinition|new|desktop:call": {
+      "method": "customFields.createDefinition",
+      "branch": "new",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.createDefinition.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.importDefinition|create|desktop:call": {
+      "method": "customFields.importDefinition",
+      "branch": "create",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.importDefinition.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.updateDefinition|rename|desktop:call": {
+      "method": "customFields.updateDefinition",
+      "branch": "rename",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.updateDefinition.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.addOption|select|desktop:call": {
+      "method": "customFields.addOption",
+      "branch": "select",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.addOption.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.updateOptionLabel|select|desktop:call": {
+      "method": "customFields.updateOptionLabel",
+      "branch": "select",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.updateOptionLabel.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
+    "customFields.migrateDefinition|twoManuscripts|desktop:call": {
+      "method": "customFields.migrateDefinition",
+      "branch": "twoManuscripts",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.migrateDefinition.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts"
+    },
     "customFields.setUnitValue|unit|desktop:call": {
       "method": "customFields.setUnitValue",
       "branch": "unit",
@@ -3105,6 +3161,241 @@
         "customFields.setValue|manuscript|desktop:call",
         "customFields.removeValue|manuscript|desktop:call"
       ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#snapshot.values|domain-call:locateCustomFieldValues": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#snapshot.values.value|domain-call:readLocatedValue": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#editFieldDefinition|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#editFieldDefinition.project|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#editFieldDefinition|domain-call:hostScopes": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#editFieldDefinition|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#insert|commit:run": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#insert|sql:prepare:1e4ad7e560c3": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#replayFieldDefinition|commit:run": {
+      "count": 3,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#replayFieldDefinition|sql:prepare:9f21d732469d": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#replayFieldDefinition|sql:prepare:a237927f2b54": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#replayFieldDefinition|sql:prepare:13ea8df80052": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#replayFieldDefinition.{ revision }|domain-call:requireDefinition": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#replayFieldDefinition|domain-call:setFieldValue": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDefinitionHistory.ts#replayFieldDefinition|domain-call:writeGraphValues": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.createDefinition|receipt:customFields.createDefinition": {
+      "count": 1,
+      "cases": ["customFields.createDefinition|new|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.updateDefinition|receipt:customFields.updateDefinition": {
+      "count": 1,
+      "cases": ["customFields.updateDefinition|rename|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.addOption|receipt:customFields.addOption": {
+      "count": 1,
+      "cases": ["customFields.addOption|select|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.updateOptionLabel|receipt:customFields.updateOptionLabel": {
+      "count": 1,
+      "cases": ["customFields.updateOptionLabel|select|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.importDefinition|receipt:customFields.importDefinition": {
+      "count": 1,
+      "cases": ["customFields.importDefinition|create|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.customFields.migrateDefinition|receipt:customFields.migrateDefinition": {
+      "count": 1,
+      "cases": ["customFields.migrateDefinition|twoManuscripts|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.createDefinition.run|domain-call:editFieldDefinition": {
+      "count": 1,
+      "cases": ["customFields.createDefinition|new|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.updateDefinition.run|domain-call:editFieldDefinition": {
+      "count": 1,
+      "cases": ["customFields.updateDefinition|rename|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.addOption.run|domain-call:editFieldDefinition": {
+      "count": 1,
+      "cases": ["customFields.addOption|select|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.updateOptionLabel.run|domain-call:editFieldDefinition": {
+      "count": 1,
+      "cases": ["customFields.updateOptionLabel|select|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.importDefinition.run|domain-call:editFieldDefinition": {
+      "count": 1,
+      "cases": ["customFields.importDefinition|create|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.customFields.migrateDefinition.run|domain-call:editFieldDefinition": {
+      "count": 1,
+      "cases": ["customFields.migrateDefinition|twoManuscripts|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replayFieldDefinition": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replayFieldDefinition": {
+      "count": 1,
+      "cases": [
+        "customFields.createDefinition|new|desktop:call",
+        "customFields.updateDefinition|rename|desktop:call",
+        "customFields.addOption|select|desktop:call",
+        "customFields.updateOptionLabel|select|desktop:call",
+        "customFields.importDefinition|create|desktop:call",
+        "customFields.migrateDefinition|twoManuscripts|desktop:call"
+      ]
     }
   },
   "decisions": [
@@ -3387,12 +3678,12 @@
     "conversations.patch": "FU patchConversation",
     "conversations.redeliver": "FP redeliverConversation",
     "corpus.query": "ER queryCorpus",
-    "customFields.addOption": "EU addOption",
-    "customFields.createDefinition": "EU createDefinition",
-    "customFields.importDefinition": "EU importDefinition",
+    "customFields.addOption": "EU editFieldDefinition",
+    "customFields.createDefinition": "EU editFieldDefinition",
+    "customFields.importDefinition": "EU editFieldDefinition",
     "customFields.listDefinitions": "ER listDefinitions",
     "customFields.locateValues": "ER locateCustomFieldValues",
-    "customFields.migrateDefinition": "EU migrateDefinition",
+    "customFields.migrateDefinition": "EU editFieldDefinition",
     "customFields.missingFields": "ER missingFields",
     "customFields.missingUnitFields": "ER missingUnitFields",
     "customFields.previewMigration": "ER previewMigration",
@@ -3405,8 +3696,8 @@
     "customFields.searchReferences": "ER searchCustomReferences",
     "customFields.setUnitValue": "EU editFieldValue",
     "customFields.setValue": "EU editFieldValue",
-    "customFields.updateDefinition": "EU updateDefinition",
-    "customFields.updateOptionLabel": "EU updateOptionLabel",
+    "customFields.updateDefinition": "EU editFieldDefinition",
+    "customFields.updateOptionLabel": "EU editFieldDefinition",
     "deletion.listDue": "DR listDueDeletionReminders",
     "exchange.exportJym": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJym",
     "exchange.exportJyt": "DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJyt",

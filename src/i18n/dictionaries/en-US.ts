@@ -515,6 +515,7 @@ export const enUSDictionary = {
   'app.history.kind.liftImport': 'Import LIFT dictionary',
   'app.history.kind.catalog': 'Edit language catalog',
   'app.history.kind.fieldValue': 'Edit custom field value',
+  'app.history.kind.fieldDefinition': 'Edit custom field definition',
   'app.history.kind.recording': 'Edit recording',
   'app.history.kind.manuscriptLifecycle': 'Delete or restore manuscript',
   'app.history.kind.mediaLifecycle': 'Delete or restore media',

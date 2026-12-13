@@ -1,3 +1,4 @@
+import { replayFieldDefinition, type FieldDefinitionUndo } from './fieldDefinitionHistory';
 import { replayFieldValue, type FieldValueUndo } from './fieldValueHistory';
 import { replayCatalog, type CatalogUndo } from './catalogHistory';
 import { replayLiftImport, type LiftUndo } from './liftHistory';
@@ -126,6 +127,7 @@ export type SessionEdit =
   | { kind: 'speaker'; undo: SpeakerUndo }
   | { kind: 'catalog'; undo: CatalogUndo }
   | { kind: 'fieldValue'; undo: FieldValueUndo }
+  | { kind: 'fieldDefinition'; undo: FieldDefinitionUndo }
   | { kind: 'liftImport'; undo: LiftUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
@@ -236,6 +238,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return [];
     case 'fieldValue':
       return [];
+    case 'fieldDefinition':
+      return [];
     case 'liftImport':
       return edit.undo.assets.flatMap((a) =>
         a.after?.asset.file_id != null ? [a.after.asset.file_id] : [],
@@ -314,6 +318,7 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'speaker':
     case 'catalog':
     case 'fieldValue':
+    case 'fieldDefinition':
     case 'liftImport':
     case 'projectAsset':
       return edit.undo.id;
@@ -452,7 +457,11 @@ export function undoSessionEdit(
     }
     const undone = guarded(db, () => applyUndo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'undo');
-    if (frame.edit.kind === 'metadata' || frame.edit.kind === 'fieldValue')
+    if (
+      frame.edit.kind === 'metadata' ||
+      frame.edit.kind === 'fieldValue' ||
+      frame.edit.kind === 'fieldDefinition'
+    )
       retargetMetadataHistory(db, sessionId, frame.scopeIds);
     retargetEditAssetHistory(db, sessionId, frame.edit);
     retargetGeneration(db, sessionId, manuscriptOf(frame.edit));
@@ -471,7 +480,11 @@ export function redoSessionEdit(
     if (!frame) throw new Error('unit text redo is empty');
     const next = guarded(db, () => applyRedo(db, frame.edit));
     moveHistoryFrame(sessionId, frame, 'redo', next.edit);
-    if (frame.edit.kind === 'metadata' || frame.edit.kind === 'fieldValue')
+    if (
+      frame.edit.kind === 'metadata' ||
+      frame.edit.kind === 'fieldValue' ||
+      frame.edit.kind === 'fieldDefinition'
+    )
       retargetMetadataHistory(db, sessionId, frame.scopeIds);
     retargetEditAssetHistory(db, sessionId, frame.edit);
     retargetGeneration(db, sessionId, manuscriptOf(next.edit));
@@ -524,6 +537,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
   switch (edit.kind) {
     case 'catalog':
     case 'fieldValue':
+    case 'fieldDefinition':
     case 'liftImport':
     case 'projectAsset':
       return;
@@ -623,6 +637,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       return [];
     case 'fieldValue':
       replayFieldValue(db, edit.undo, false);
+      return [];
+    case 'fieldDefinition':
+      replayFieldDefinition(db, edit.undo, false);
       return [];
     case 'liftImport':
       replayLiftImport(db, edit.undo, false);
@@ -741,6 +758,9 @@ export function applyRedo(
       return { value: [], edit };
     case 'fieldValue':
       replayFieldValue(db, edit.undo, true);
+      return { value: [], edit };
+    case 'fieldDefinition':
+      replayFieldDefinition(db, edit.undo, true);
       return { value: [], edit };
     case 'liftImport':
       replayLiftImport(db, edit.undo, true);
