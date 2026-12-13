@@ -14,7 +14,7 @@
     "analysis.segmentMorphemes": "pending",
     "analysis.segmentWords": "pending",
     "analysis.split": "pending",
-    "analysis.submit": "pending",
+    "analysis.submit": ["analysis.submit|suggestion|desktop:call"],
     "assets.cancelImport": ["assets.cancelImport|staged|desktop:call"],
     "assets.candidate": ["assets.candidate|duplicate|desktop:call"],
     "assets.catalog": ["assets.catalog|linked|desktop:call"],
@@ -181,17 +181,17 @@
     "messages.update": ["messages.update|project|desktop:call"],
     "metadata.languageUses": ["metadata.languageUses|layer|desktop:call"],
     "metadata.varietyUses": ["metadata.varietyUses|rename|desktop:call"],
-    "modelRuns.abandon": "pending",
+    "modelRuns.abandon": ["modelRuns.abandon|task|desktop:call"],
     "modelRuns.accept": "pending",
-    "modelRuns.finish": "pending",
+    "modelRuns.finish": ["modelRuns.finish|task|desktop:call"],
     "modelRuns.get": ["modelRuns.get|running|desktop:call"],
-    "modelRuns.interrupt": "pending",
+    "modelRuns.interrupt": ["modelRuns.interrupt|task|desktop:call"],
     "modelRuns.listAcceptable": ["modelRuns.listAcceptable|finished|desktop:call"],
-    "modelRuns.preview": "pending",
+    "modelRuns.preview": ["modelRuns.preview|task|desktop:call"],
     "modelRuns.readAcceptance": ["modelRuns.readAcceptance|missing|desktop:call"],
-    "modelRuns.start": "pending",
-    "modelRuns.stopManuscript": "pending",
-    "modelRuns.stopRecording": "pending",
+    "modelRuns.start": ["modelRuns.start|running|desktop:call"],
+    "modelRuns.stopManuscript": ["modelRuns.stopManuscript|task|desktop:call"],
+    "modelRuns.stopRecording": ["modelRuns.stopRecording|task|desktop:call"],
     "notes.create": ["notes.create|project|desktop:call"],
     "notes.delete": ["notes.delete|unit|desktop:call"],
     "notes.editUnits": [
@@ -292,6 +292,86 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "modelRuns.start|running|desktop:call": {
+      "method": "modelRuns.start",
+      "branch": "running",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.start.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runs.ts",
+      "decisionId": "F-modelRuns.start"
+    },
+    "modelRuns.finish|task|desktop:call": {
+      "method": "modelRuns.finish",
+      "branch": "task",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.finish.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runs.ts",
+      "decisionId": "F-modelRuns.finish"
+    },
+    "modelRuns.preview|task|desktop:call": {
+      "method": "modelRuns.preview",
+      "branch": "task",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.preview.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runs.ts",
+      "decisionId": "F-modelRuns.preview"
+    },
+    "modelRuns.abandon|task|desktop:call": {
+      "method": "modelRuns.abandon",
+      "branch": "task",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.abandon.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runs.ts",
+      "decisionId": "F-modelRuns.abandon"
+    },
+    "modelRuns.interrupt|task|desktop:call": {
+      "method": "modelRuns.interrupt",
+      "branch": "task",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.interrupt.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runs.ts",
+      "decisionId": "F-modelRuns.interrupt"
+    },
+    "modelRuns.stopManuscript|task|desktop:call": {
+      "method": "modelRuns.stopManuscript",
+      "branch": "task",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.stopManuscript.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runs.ts",
+      "decisionId": "F-modelRuns.stopManuscript"
+    },
+    "modelRuns.stopRecording|task|desktop:call": {
+      "method": "modelRuns.stopRecording",
+      "branch": "task",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.modelRuns.stopRecording.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runs.ts",
+      "decisionId": "F-modelRuns.stopRecording"
+    },
+    "analysis.submit|suggestion|desktop:call": {
+      "method": "analysis.submit",
+      "branch": "suggestion",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.submit.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.runs.ts",
+      "decisionId": "F-analysis.submit"
+    },
     "notes.list|unit|desktop:call": {
       "method": "notes.list",
       "branch": "unit",
@@ -4714,6 +4794,94 @@
       "reason": "只重投原操作的诊断记录，不重新执行修改",
       "dialogueDate": "2026-12-13",
       "evidence": "src/db/desktop/historyCoverage.delivery.ts#bibliography.redeliver|pending|desktop:call"
+    },
+    {
+      "id": "F-modelRuns.start",
+      "kind": "policy",
+      "key": "modelRuns.start|running|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 modelRuns.start 保留原历史",
+      "reason": "只登记任务或未采纳候选，撤销不重启任务或恢复放弃的候选，正式采纳另记步",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.runs.ts#modelRuns.start|running|desktop:call"
+    },
+    {
+      "id": "F-modelRuns.finish",
+      "kind": "policy",
+      "key": "modelRuns.finish|task|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 modelRuns.finish 保留原历史",
+      "reason": "只登记任务或未采纳候选，撤销不重启任务或恢复放弃的候选，正式采纳另记步",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.runs.ts#modelRuns.finish|task|desktop:call"
+    },
+    {
+      "id": "F-modelRuns.preview",
+      "kind": "policy",
+      "key": "modelRuns.preview|task|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 modelRuns.preview 保留原历史",
+      "reason": "只登记任务或未采纳候选，撤销不重启任务或恢复放弃的候选，正式采纳另记步",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.runs.ts#modelRuns.preview|task|desktop:call"
+    },
+    {
+      "id": "F-modelRuns.abandon",
+      "kind": "policy",
+      "key": "modelRuns.abandon|task|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 modelRuns.abandon 保留原历史",
+      "reason": "只登记任务或未采纳候选，撤销不重启任务或恢复放弃的候选，正式采纳另记步",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.runs.ts#modelRuns.abandon|task|desktop:call"
+    },
+    {
+      "id": "F-modelRuns.interrupt",
+      "kind": "policy",
+      "key": "modelRuns.interrupt|task|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 modelRuns.interrupt 保留原历史",
+      "reason": "只登记任务或未采纳候选，撤销不重启任务或恢复放弃的候选，正式采纳另记步",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.runs.ts#modelRuns.interrupt|task|desktop:call"
+    },
+    {
+      "id": "F-modelRuns.stopManuscript",
+      "kind": "policy",
+      "key": "modelRuns.stopManuscript|task|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 modelRuns.stopManuscript 保留原历史",
+      "reason": "只登记任务或未采纳候选，撤销不重启任务或恢复放弃的候选，正式采纳另记步",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.runs.ts#modelRuns.stopManuscript|task|desktop:call"
+    },
+    {
+      "id": "F-modelRuns.stopRecording",
+      "kind": "policy",
+      "key": "modelRuns.stopRecording|task|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 modelRuns.stopRecording 保留原历史",
+      "reason": "只登记任务或未采纳候选，撤销不重启任务或恢复放弃的候选，正式采纳另记步",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.runs.ts#modelRuns.stopRecording|task|desktop:call"
+    },
+    {
+      "id": "F-analysis.submit",
+      "kind": "policy",
+      "key": "analysis.submit|suggestion|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准 analysis.submit 保留原历史",
+      "reason": "只登记任务或未采纳候选，撤销不重启任务或恢复放弃的候选，正式采纳另记步",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.runs.ts#analysis.submit|suggestion|desktop:call"
     }
   ],
   "handlers": {

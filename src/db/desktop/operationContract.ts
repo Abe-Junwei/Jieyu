@@ -4162,13 +4162,13 @@ export const desktopOperations = {
       return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
     },
   ),
-  'modelRuns.start': spec<'keep', ModelRunStart, ModelRun>('keep', modelRunStart),
-  'modelRuns.finish': spec<'keep', ModelRunFinish, ModelRun>('keep', modelRunFinish),
+  'modelRuns.start': spec<'preserve', ModelRunStart, ModelRun>('preserve', modelRunStart),
+  'modelRuns.finish': spec<'preserve', ModelRunFinish, ModelRun>('preserve', modelRunFinish),
   'modelRuns.preview': spec<
-    'keep',
+    'preserve',
     { runId: string; candidates: PreviewCandidateInput[] },
     { pendingCount: number; candidates: PreviewCandidate[] }
-  >('keep', modelRunPreview),
+  >('preserve', modelRunPreview),
   'modelRuns.accept': spec<
     'clear',
     {
@@ -4183,19 +4183,22 @@ export const desktopOperations = {
     },
     TranscriptionAcceptance
   >('clear', modelRunAccept),
-  'modelRuns.abandon': spec<'keep', { runId: string }, ModelRun>('keep', (input) => {
+  'modelRuns.abandon': spec<'preserve', { runId: string }, ModelRun>('preserve', (input) => {
     knownKeys(input, ['runId']);
     return { runId: requiredString(input.runId, 'runId') };
   }),
-  'modelRuns.interrupt': spec<'keep', Record<string, never>, ModelRun[]>('keep', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
-  }),
-  'modelRuns.stopManuscript': spec<'keep', { id: string }, ModelRun[]>('keep', (input) => {
+  'modelRuns.interrupt': spec<'preserve', Record<string, never>, ModelRun[]>(
+    'preserve',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+  ),
+  'modelRuns.stopManuscript': spec<'preserve', { id: string }, ModelRun[]>('preserve', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'modelRuns.stopRecording': spec<'keep', { id: string }, ModelRun[]>('keep', (input) => {
+  'modelRuns.stopRecording': spec<'preserve', { id: string }, ModelRun[]>('preserve', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
@@ -4859,8 +4862,8 @@ export const desktopOperations = {
     'clear',
     analysisImport,
   ),
-  'analysis.submit': spec<'keep', ReturnType<typeof analysisSubmit>, AnalysisCandidateRecord>(
-    'keep',
+  'analysis.submit': spec<'preserve', ReturnType<typeof analysisSubmit>, AnalysisCandidateRecord>(
+    'preserve',
     analysisSubmit,
   ),
   'analysis.accept': spec<'clear', ReturnType<typeof analysisCandidate>, AnalysisAcceptResult>(
