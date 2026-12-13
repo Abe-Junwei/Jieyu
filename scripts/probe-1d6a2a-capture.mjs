@@ -71,6 +71,23 @@ export function checkStored(raw) {
   if (raw !== null) assert.equal(capture(JSON.parse(raw), true).raw, raw);
 }
 export function probeCapture() {
+  let count = 0;
+  const check = (input, verify) => {
+    try {
+      verify();
+      console.log('P04 pass', ++count, JSON.stringify(input));
+    } catch (error) {
+      console.error('P04 failed', JSON.stringify(input));
+      throw error;
+    }
+  };
+  const roundTrip = (x) =>
+    check(x, () => {
+      const raw = capture(x).raw;
+      assert.equal(raw, JSON.stringify(x));
+      checkStored(raw);
+    });
+  const reject = (x) => check(x, () => assert.throws(() => capture(x)));
   const point = (value, time = null) => ({
     date: value
       ? { value, precision: ['year', 'month', 'day'][value.split('-').length - 1] }
@@ -83,39 +100,57 @@ export function probeCapture() {
     estimated: false,
     timeZone,
   });
-  for (const date of ['0001', '1985', '1985-06', '2000-02-29', '9999-12-31'])
+  for (const date of ['0001', '0099-12-31', '1985', '1985-06', '2000-02-29', '9999-12-31'])
     for (const time of [null, '03', '03:05', '03:05:07']) {
       const x = sample(point(date, time));
-      assert.equal(capture(x).raw, JSON.stringify(x));
+      roundTrip(x);
     }
-  for (const d of ['0000', '1900-02-29', '1985-13', '2024-04-31', '2024-00', '2024-02-00'])
-    assert.throws(() => capture(sample(point(d))));
+  for (const d of [
+    '26',
+    '10000',
+    '0000',
+    '1900-02-29',
+    '1985-13',
+    '2024-04-31',
+    '2024-00',
+    '2024-02-00',
+  ])
+    reject(sample(point(d)));
   for (const t of ['24', '24:00', '12:60', '12:01:60', '3', '12:', '12:01:1', 3])
-    assert.throws(() => capture(sample(point(null, t))));
+    reject(sample(point(null, t)));
+  for (const t of ['00', '23', '12:30', '23:59:59']) roundTrip(sample(point(null, t)));
+  roundTrip(sample(point('2026-03-08', '02:30'), null, 'America/New_York'));
   const p = point('2024-11-03', '01:30');
   for (const z of [
     '+00:00',
+    '+08:00',
+    '-05:30',
+    '+23:59',
     '-23:59',
     'America/New_York',
     'Asia/Shanghai',
     'Pacific/Chatham',
     'UTC',
   ])
-    checkStored(capture(sample(p, null, z)).raw);
+    roundTrip(sample(p, null, z));
   for (const z of ['-00:00', '+24:00', '+01:60', 'Example/Unknown', '../test', ''])
-    assert.throws(() => capture(sample(p, null, z)));
+    reject(sample(p, null, z));
   const unknown = sample(p, null, 'Example/Unknown');
-  assert.deepEqual(capture(unknown, true), { raw: JSON.stringify(unknown), unresolved: true });
+  check(unknown, () =>
+    assert.deepEqual(capture(unknown, true), { raw: JSON.stringify(unknown), unresolved: true }),
+  );
+  const invalid = sample(p, null, '../Invalid zone');
+  check(invalid, () => assert.throws(() => capture(invalid, true)));
   const blank = point(null);
-  assert.equal(capture(sample(blank)).raw, null);
-  assert.notEqual(capture(sample(blank, blank)).raw, null);
+  check(sample(blank), () => assert.equal(capture(sample(blank)).raw, null));
+  roundTrip(sample(blank, blank));
   for (const x of [
     sample(point(null, '23'), point(null, '01')),
     sample(p, blank),
     sample(point('0001', '12'), point('0001-01-02', '01')),
     sample(point('2024-02-29', '23:59:59'), point('2024-02')),
   ])
-    checkStored(capture(x).raw);
+    roundTrip(x);
   const x = sample(p);
   for (const bad of [
     sample(point('0001', '12'), point('0001-01-01', '01')),
@@ -125,16 +160,18 @@ export function probeCapture() {
     { ...x, start: {} },
     { ...x, start: { date: { value: '1985', precision: 'day' }, time: null } },
   ])
-    assert.throws(() => capture(bad));
+    reject(bad);
   const raw = capture(x).raw;
   for (const bad of [
     ' ' + raw,
     raw.replace('"estimated":', '"estimated":false,"estimated":'),
     JSON.stringify(sample(blank)),
   ])
-    assert.throws(() => checkStored(bad));
+    check(bad, () => assert.throws(() => checkStored(bad)));
   console.log(
     'P04 civil dates, ranges, canonical JSON and zones OK',
+    count,
+    Intl.DateTimeFormat().resolvedOptions().timeZone,
     process.versions.icu,
     process.versions.tz,
   );

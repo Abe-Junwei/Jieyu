@@ -34,6 +34,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          exec > >(tee report.log) 2>&1
+          echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
+          git ls-files -s scripts/probe-1d6a2a\*
+          node -p "require(x27better-sqlite3/package.jsonx27).version"
           node scripts/probe-1d6a2a-language.mjs
           if ! command -v ffmpeg >/dev/null; then
             npm install --prefix "$RUNNER_TEMP/media" --no-save --ignore-scripts --no-audit @ffmpeg-installer/ffmpeg@1.1.0
@@ -46,3 +50,9 @@ jobs:
             echo "group=$control"
             JIEYU_PROBE_CONTROL="$control" node node_modules/vitest/vitest.mjs run --config scripts/probe-1d6a2a.vitest.mjs --configLoader native --reporter=verbose
           done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: a2a-${{ github.sha }}-${{ matrix.os }}
+          path: report.log
+          if-no-files-found: error
