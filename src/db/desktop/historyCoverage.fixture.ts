@@ -99,16 +99,17 @@ export function fixture() {
   // Preserve a real redo branch in B, so accidental session-wide changes cannot hide in empty stacks.
   call('units.setSkipProcessing', { unitId: b.unit.id, skip: true, operationId: 'seed-b' });
   call('history.undo', request(b.scope, 'undo', 'seed-b-undo'));
+  const histories = () => ({
+    [projectScope]: state(projectScope),
+    [a.scope]: state(a.scope),
+    [b.scope]: state(b.scope),
+    [c.scope]: state(c.scope),
+  });
   const snapshot = () =>
     captureCoverage(
       requireDesktopSession(sessionId).db,
       call<Unit>('units.get', { id: a.unit.id }).skipProcessing,
-      {
-        [projectScope]: state(projectScope),
-        [a.scope]: state(a.scope),
-        [b.scope]: state(b.scope),
-        [c.scope]: state(c.scope),
-      },
+      histories(),
     );
   const input = { unitId: a.unit.id, skip: true, operationId: 'coverage-skip' };
   const expected = { value: true, scopes: [a.scope], kind: 'skip', operationId: input.operationId };
@@ -121,6 +122,7 @@ export function fixture() {
     c,
     state,
     request,
+    histories,
     snapshot,
     input,
     expected,

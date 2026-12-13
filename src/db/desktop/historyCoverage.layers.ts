@@ -1,4 +1,4 @@
-import { expect } from 'vitest';
+import { expect, it } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { layers } from './historyCoverage.layerQueries';
 import { captureCoverage, type VerifyCoverageEffect } from './historyCoverage.cases';
@@ -9,7 +9,7 @@ function change<T>(f: Fixture, params: object, read: () => T, value: T) {
   const scope = f.a.scope,
     operationId = 'edit-layer',
     input = { ...params, operationId };
-  const capture = () => captureCoverage(f.db, read(), f.snapshot().histories);
+  const capture = () => captureCoverage(f.db, read(), f.histories());
   const before = read();
   expect(before).not.toEqual(value);
   return {
@@ -52,7 +52,50 @@ function roots(f: Fixture) {
     ids: () => list().map((l) => l.id),
   };
 }
+it.each(['soft', 'migrate'] as const)(
+  'replays layer deletion %s with original unit identity',
+  (mode) => {
+    const f = fixture(),
+      id = f.a.unit.layerId,
+      { ids, create } = roots(f),
+      targetLayerId = create();
+    const params = mode === 'soft' ? { id, mode } : { id, mode, targetLayerId };
+    const read = () => ({
+      active: ids(),
+      deleted: f.call<{ id: string }[]>('layers.listDeleted').map((l) => l.id),
+      units: f.db
+        .prepare(
+          'SELECT u.id,u.layer_id AS layer,t.layer_id AS textLayer,t.body FROM units u JOIN unit_texts t ON t.unit_id=u.id WHERE u.id=?',
+        )
+        .all(f.a.unit.id),
+    });
+    const layer = mode === 'soft' ? id : targetLayerId;
+    const c = change(f, params, read, {
+      active: [targetLayerId],
+      deleted: [id],
+      units: [{ id: f.a.unit.id, layer, textLayer: layer, body: 'A' }],
+    });
+    const before = f.state(f.a.scope);
+    expect(f.call('layers.delete', c.effect.input)).toEqual({ id });
+    expect(f.state(f.a.scope).undo).toHaveLength(before.undo.length + 1);
+    expect(read()).toEqual(c.effect.expected.value);
+    c.replay(() => f.call('layers.delete', c.effect.input));
+  },
+);
+
 export const coverageScenarios = {
+  'layers.restore|soft|desktop:call': (verify) => {
+    const { f, layerId, manuscriptId, id } = layers();
+    f.call('layers.delete', { id: layerId, mode: 'soft', operationId: 'remove' });
+    const read = () => ({ ids: roots(f).ids(), deleted: f.call('layers.listDeleted') });
+    const c = change(f, { id: layerId }, read, { ids: [id, layerId], deleted: [] });
+    expect(verify(c.effect)).toMatchObject({ id: layerId });
+    c.replay(() => f.call('layers.restore', c.effect.input));
+    expect(f.call('layers.listLinks', { manuscriptId })).toMatchObject([
+      { layerId, hostLayerId: id },
+    ]);
+  },
+
   'layers.metadata.update|participantLabel|desktop:call': (verify) => {
     const f = fixture(),
       id = f.a.unit.layerId;

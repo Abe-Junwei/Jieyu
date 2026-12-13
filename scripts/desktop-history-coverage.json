@@ -112,7 +112,7 @@
     "layers.previewHosts": ["layers.previewHosts|replace|desktop:call"],
     "layers.rename": ["layers.rename|title|desktop:call"],
     "layers.replaceLaneLocks": "pending",
-    "layers.restore": "pending",
+    "layers.restore": ["layers.restore|soft|desktop:call"],
     "layers.setHeight": ["layers.setHeight|taller|desktop:call"],
     "layers.setHosts": ["layers.setHosts|replace|desktop:call"],
     "layers.setStyle": ["layers.setStyle|font|desktop:call"],
@@ -265,6 +265,15 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "layers.restore|soft|desktop:call": {
+      "method": "layers.restore",
+      "branch": "soft",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.layers.restore.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.layers.ts"
+    },
     "layers.metadata.update|participantLabel|desktop:call": {
       "method": "layers.metadata.update",
       "branch": "participantLabel",

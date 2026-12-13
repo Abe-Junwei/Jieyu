@@ -3078,10 +3078,10 @@ export const desktopOperations = {
     return {} as Record<string, never>;
   }),
   'layers.restore': spec<
-    'keep',
+    'undoable',
     { id: string; operationId?: string; defaultConflict?: LayerDefaultRestore },
     Layer
-  >('keep', (input) => {
+  >('undoable', (input) => {
     knownKeys(input, ['id', 'defaultConflict', 'operationId']);
     const base = { id: requiredString(input.id, 'id'), ...editOperationId(input) };
     if (input.defaultConflict === undefined) return base;
