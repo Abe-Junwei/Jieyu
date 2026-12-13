@@ -26,7 +26,7 @@ source_of_truth: desktop-history-coverage-spec
 
 | 完成 | 提交范围 | 交付和通过条件 |
 | --- | --- | --- |
-| [ ] | 00 基点对账 | 对照 operationContract.ts、operationCatalog.baseline.ts、desktopCall.ts 及 exchangeCommands.ts。运行时枚举方法和异步集合，相比 257 项的增删逐个解释。沿设计 §5 核对入口、实际事务、文件结果和行为分支，写入入口映射和待迁清单。逐项列出待裁决影响与可逆替代 |
+| [x] | 00 基点对账 | 对照 operationContract.ts、operationCatalog.baseline.ts、desktopCall.ts 及 exchangeCommands.ts。运行时枚举方法和异步集合，相比 257 项的增删逐个解释。沿设计 §5 核对入口、实际事务、文件结果和行为分支，写入入口映射和待迁清单。逐项列出待裁决影响与可逆替代 |
 | [ ] | 01 静态检查 | 按设计 §6 接入检查脚本、类型约束与 CI。反例分别添加未登记入口、未知 clear、空场景、误标只读、新 keep、无依据扩张、超范围决定和删除断言。结构错误由静态检查拒绝，误标写入由真实执行拒绝 |
 | [x] | 02 单稿试点 | historyCoverage.cases.ts、historyCoverage.test.ts 接入 units.setSkipProcessing。false→true 后查 units.get 和甲稿摘要，乙稿与项目不动。故意跳过记步、错记乙稿、误报无变化，核三次独立失败。同号重试不补帧、不重复写 |
 | [ ] | 03 正文试点 | units.updateText 连续两次同组、主动切组、自动保存、合成输入、陈旧草稿。核同帧 ID、两个操作 ID、首尾文本和语言范围。重做故意漏恢复一个字段应失败 |
@@ -77,3 +77,10 @@ source_of_truth: desktop-history-coverage-spec
 - 正文场景核同组两次保存的步骤 ID、两个回执、语言范围身份、撤销重做、过期基准拒绝、主动切组及重开；故意漏恢复范围被拒绝。03 的 UI 自动保存／组词路由尚未复验。共享场景核项目与甲乙同帧、漏乙反例、乙后改阻断、丙独立编辑、分叉及重开后的资料名与引用；02／04 本批销账。
 - 本批不变更存储格式或 UI。05 三路清除、全域迁移和组合测试待续；远端 CI 尚未执行。
 - 验证：historyCoverage、operationContract、sessionHistory、historyJump、projectAssetOperations、unitTextUndo、textLanguages 与两个门禁套件，共 9 文件 128 项通过；typecheck、定向 ESLint、check:changed、完整架构守卫、文档／工作流及 smoke 8/8 通过。CI YAML 已解析核对；pre-push 夹具验证真实比较 SHA 传入新门禁。仅本地证据，未运行 Electron 或远端 CI。本批没有用户行为或 VAD 改动，不需要调整使用说明。
+
+## 00 基点对账（2026-12-13）
+
+- a66900875、6578b2f22 与实施分支运行契约均为 257 项，方法新增 0、移除 0。对照 operationCatalog.baseline.ts 的早期 128 项，reopen 在契约外，ADR-0122 移除 manuscripts.setTimeMapping 和 rollbackTimeMapping，之后新增 132 项逐名见 operationContract.test.ts。相比冻结提交，仅试点三处声明变化，units.get 改 read，units.setSkipProcessing 与 assets.patch 改 undoable。
+- scripts/desktop-history-coverage.json 的 handlers 逐名对应 desktopCall.operationHandlers（252）与 exchangeCommands.desktopExchangeHandlers（5）。首段是需求矩阵的批次和目标，其余是处理器直接调用的符号或取值；实际声明仍看契约。coordinated 独立列出外部协调集合，含同步返回的 import、reconnect，不以 async 关键字推断。其余 247 项共用外层历史事务。methods 仍有 253 项待迁。
+- entries 为 58 个不同 IPC 通道，展开创建注册器八项、handle 包装和重复关窗监听。branches 记录同一入口的不同写入效果及后台、构建路径；入口登记本身均待路由验收。重点包括资产查询前的重新探测写库、中心直清稿件、层永久清除、模型预览计数、开关下独立 StoragePort。review 按方法或分支列影响与可逆替代，涵盖全部 33 个 clear、矩阵 P 和破坏性分支。没有批准任何例外。
+- 运行时 historyCoverage.test.ts 比对方法和外部协调集合，operationContract.test.ts 对照原独立名单。typecheck 及 historyCoverage、operationContract、sessionHistory、historyJump 共 4 文件 32 项通过。入口源码对账不代表逐路回放、Electron 或 CI 验收。

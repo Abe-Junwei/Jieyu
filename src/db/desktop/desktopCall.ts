@@ -2655,7 +2655,7 @@ type AsyncContractMethod = {
     ? never
     : K;
 }[keyof typeof operationHandlers];
-const externallyCoordinated = {
+export const externallyCoordinated = {
   'assets.purge': true,
   'assets.inspect': true,
   'assets.preview': true,

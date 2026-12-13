@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
 import { callDesktopFixture } from '../../test/desktopLayerFixture';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
-import { callDesktopSession } from './desktopCall';
+import { callDesktopSession, externallyCoordinated } from './desktopCall';
 import {
   closeDesktopSession,
   openDesktopSession,
@@ -518,6 +518,10 @@ it.each(Object.keys(coverageScenarios) as (keyof typeof coverageScenarios)[])(
   },
 );
 afterAll(() => {
+  expect(Object.keys(externallyCoordinated).sort()).toEqual(
+    Object.keys(manifest.coordinated).sort(),
+  );
+  expect(Object.keys(manifest.handlers).sort()).toEqual(Object.keys(desktopOperations).sort());
   expect(Object.keys(historyCoverageMethods).sort()).toEqual(Object.keys(desktopOperations).sort());
   expect([...completed].sort()).toEqual(Object.keys(manifest.cases).sort());
 });
