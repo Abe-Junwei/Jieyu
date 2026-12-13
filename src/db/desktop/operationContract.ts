@@ -3963,7 +3963,7 @@ export const desktopOperations = {
     };
   }),
   'lexicon.saveEntry': spec<'clear', LexemeSave, ProjectLexeme>('clear', lexemeSave),
-  'lexicon.getEntry': spec<'keep', { id: string }, ProjectLexeme | null>('keep', (input) => ({
+  'lexicon.getEntry': spec<'read', { id: string }, ProjectLexeme | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
   'lexicon.linkSense': spec<'clear', LexemeLinkWrite & { lexemeId: string }, ProjectLexemeLink>(
@@ -3977,18 +3977,18 @@ export const desktopOperations = {
       senseId: requiredString(input.senseId, 'senseId'),
     }),
   ),
-  'lexicon.listLinkCandidates': spec<'keep', Record<string, never>, LexemeLinkCandidate[]>(
-    'keep',
+  'lexicon.listLinkCandidates': spec<'read', Record<string, never>, LexemeLinkCandidate[]>(
+    'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;
     },
   ),
-  'lexicon.matchLink': spec<'keep', { query: string }, LexemeLinkCandidate>('keep', (input) => {
+  'lexicon.matchLink': spec<'read', { query: string }, LexemeLinkCandidate>('read', (input) => {
     knownKeys(input, ['query']);
     return { query: requiredString(input.query, 'query') };
   }),
-  'lexicon.listTokenLinks': spec<'keep', { unitId: string }, TokenLexemeLink[]>('keep', (input) => {
+  'lexicon.listTokenLinks': spec<'read', { unitId: string }, TokenLexemeLink[]>('read', (input) => {
     knownKeys(input, ['unitId']);
     return { unitId: requiredString(input.unitId, 'unitId') };
   }),
@@ -4115,7 +4115,7 @@ export const desktopOperations = {
     },
     JieyuAnchoredNote
   >('keep', lexemeNoteSave),
-  'notes.listLexeme': spec<'keep', { lexemeId: string }, JieyuAnchoredNote[]>('keep', (input) => {
+  'notes.listLexeme': spec<'read', { lexemeId: string }, JieyuAnchoredNote[]>('read', (input) => {
     knownKeys(input, ['lexemeId']);
     return { lexemeId: requiredString(input.lexemeId, 'lexemeId') };
   }),
@@ -4174,7 +4174,7 @@ export const desktopOperations = {
       return { operationId: requiredString(input.operationId, 'operationId') };
     },
   ),
-  'corpus.query': spec<'keep', CorpusQuery, CorpusQueryPage>('keep', corpusQuery),
+  'corpus.query': spec<'read', CorpusQuery, CorpusQueryPage>('read', corpusQuery),
   'units.create': spec<'undoable', UnitCreate & { operationId?: string }, Unit>(
     'undoable',
     unitCreate,
@@ -4779,8 +4779,8 @@ export const desktopOperations = {
       return { operationId: requiredString(input.operationId, 'operationId') };
     },
   ),
-  'references.listLinks': spec<'keep', Record<string, never>, LexemeLinkReading[]>(
-    'keep',
+  'references.listLinks': spec<'read', Record<string, never>, LexemeLinkReading[]>(
+    'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;

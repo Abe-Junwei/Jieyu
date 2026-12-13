@@ -62,7 +62,7 @@
     "conversations.list": "pending",
     "conversations.patch": "pending",
     "conversations.redeliver": "pending",
-    "corpus.query": "pending",
+    "corpus.query": ["corpus.query|text|desktop:call"],
     "customFields.addOption": ["customFields.addOption|select|desktop:call"],
     "customFields.createDefinition": ["customFields.createDefinition|new|desktop:call"],
     "customFields.importDefinition": ["customFields.importDefinition|create|desktop:call"],
@@ -128,11 +128,11 @@
     "layers.setStyle": ["layers.setStyle|font|desktop:call"],
     "lexicon.clearTokenLink": "pending",
     "lexicon.createLinkedEntry": "pending",
-    "lexicon.getEntry": "pending",
+    "lexicon.getEntry": ["lexicon.getEntry|entry|desktop:call"],
     "lexicon.linkSense": "pending",
-    "lexicon.listLinkCandidates": "pending",
-    "lexicon.listTokenLinks": "pending",
-    "lexicon.matchLink": "pending",
+    "lexicon.listLinkCandidates": ["lexicon.listLinkCandidates|entry|desktop:call"],
+    "lexicon.listTokenLinks": ["lexicon.listTokenLinks|token|desktop:call"],
+    "lexicon.matchLink": ["lexicon.matchLink|folded|desktop:call"],
     "lexicon.removeSense": "pending",
     "lexicon.replaceTokenLink": "pending",
     "lexicon.saveEntry": "pending",
@@ -197,7 +197,7 @@
       "notes.editUnits|delete|desktop:call"
     ],
     "notes.list": "pending",
-    "notes.listLexeme": "pending",
+    "notes.listLexeme": ["notes.listLexeme|sense|desktop:call"],
     "notes.saveLexeme": "pending",
     "notes.update": "pending",
     "orthographies.create": ["orthographies.create|new|desktop:call"],
@@ -225,7 +225,7 @@
       "recordings.transcribe|create|desktop:call",
       "recordings.transcribe|write|desktop:call"
     ],
-    "references.listLinks": "pending",
+    "references.listLinks": ["references.listLinks|token|desktop:call"],
     "sources.create": "pending",
     "sources.patch": "pending",
     "sources.redeliver": "pending",
@@ -289,6 +289,69 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "lexicon.getEntry|entry|desktop:call": {
+      "method": "lexicon.getEntry",
+      "branch": "entry",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.getEntry.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "lexicon.listLinkCandidates|entry|desktop:call": {
+      "method": "lexicon.listLinkCandidates",
+      "branch": "entry",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.listLinkCandidates.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "lexicon.matchLink|folded|desktop:call": {
+      "method": "lexicon.matchLink",
+      "branch": "folded",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.matchLink.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "lexicon.listTokenLinks|token|desktop:call": {
+      "method": "lexicon.listTokenLinks",
+      "branch": "token",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.listTokenLinks.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "notes.listLexeme|sense|desktop:call": {
+      "method": "notes.listLexeme",
+      "branch": "sense",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.notes.listLexeme.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "corpus.query|text|desktop:call": {
+      "method": "corpus.query",
+      "branch": "text",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.corpus.query.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "references.listLinks|token|desktop:call": {
+      "method": "references.listLinks",
+      "branch": "token",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.references.listLinks.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
     "customFields.purgeDefinition|confirmed|desktop:call": {
       "method": "customFields.purgeDefinition",
       "branch": "confirmed",
