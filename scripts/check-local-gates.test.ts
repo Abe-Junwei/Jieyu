@@ -711,7 +711,7 @@ it('replays committed objects and reports missing classifications without blocki
         '--head',
         ref,
       ],
-      { cwd: root, encoding: 'utf8' },
+      { cwd: root, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } },
     );
   const result = run('HEAD');
   expect(result.status).toBe(0);
@@ -719,7 +719,8 @@ it('replays committed objects and reports missing classifications without blocki
   expect(result.stdout).not.toContain('INVALID');
   expect(result.stdout).toContain('adr/0022-a plan demo');
   expect(result.stdout).toContain('MISSING adr/0022-b');
-  expect(result.stdout.match(/MISSING spec\/demo/g)).toHaveLength(1);
+  expect(result.stdout.match(/^\[user-guide-impact\] MISSING spec\/demo$/gm)).toHaveLength(1);
+  expect(result.stdout.match(/^::warning title=User guide review::MISSING spec\/demo$/gm)).toHaveLength(1);
   expect(run('unknown').status).toBe(0);
   expect(run('unknown').stdout).toContain('INCOMPLETE');
 });
