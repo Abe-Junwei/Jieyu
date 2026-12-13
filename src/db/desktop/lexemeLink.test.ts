@@ -8,6 +8,7 @@ import { releaseAllProjectLocks } from '../../desktop/skeleton/projectLock';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopFixture as openProject } from '../../test/desktopLayerFixture';
 import { openDesktopSession, resetDesktopSessions } from './projectSession';
+import { manuscriptScope, type historyState } from './sessionHistory';
 import { writeAnalysisRoot } from './units';
 
 const roots: string[] = [];
@@ -146,12 +147,25 @@ describe('token lexeme link', () => {
     }) as { id: string; form: string }[];
     const ka = morphemes.find((item) => item.form === 'ka');
     if (ka === undefined) throw new Error('morpheme ka is missing');
+    const state = () =>
+      callDesktopSession(session.sessionId, 'history.state', {
+        scopeId: manuscriptScope(manuscript.id),
+      }) as ReturnType<typeof historyState>;
+    callDesktopSession(session.sessionId, 'units.setSkipProcessing', {
+      unitId: unit.id,
+      skip: true,
+      operationId: 'before-link',
+    });
+    const before = state();
+    expect(before.undo).toHaveLength(1);
     save(session.sessionId, 'ka-entry', 'ka', ['animal', 'other']);
+    expect(state()).toEqual(before);
     callDesktopSession(session.sessionId, 'lexicon.replaceTokenLink', {
       tokenId: ka.id,
       lexemeId: 'ka-entry',
       senseId: 'animal',
     });
+    expect(state().undo).toHaveLength(0);
     callDesktopSession(session.sessionId, 'lexicon.replaceTokenLink', {
       tokenId: ka.id,
       lexemeId: 'ka-entry',

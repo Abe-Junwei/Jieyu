@@ -32,6 +32,7 @@ export type EditReceiptKind =
   | 'manuscriptDelete'
   | 'projectMetadata'
   | 'manuscriptMetadata'
+  | 'historyJump'
   | 'historyUndo'
   | 'historyRedo'
   | 'viewText'

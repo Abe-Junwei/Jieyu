@@ -194,7 +194,7 @@ function assertSense(db: SqliteDatabase, lexemeId: string, senseId: string): voi
   if (!found) throw new Error('sense is missing');
 }
 
-function unitIdOfTarget(db: SqliteDatabase, targetId: string): string {
+export function unitIdOfTarget(db: SqliteDatabase, targetId: string): string {
   const token = db.prepare('SELECT unit_id FROM tokens WHERE id = ?').get(targetId) as
     { unit_id: string } | undefined;
   if (token !== undefined) return token.unit_id;

@@ -31,6 +31,7 @@ export function DesktopTranscriptionStatusBar(props: {
   selectedCount: number;
   hint?: string | null;
   onRetry: () => void;
+  endAction?: ReactNode;
 }) {
   const { locale, status } = props;
   const statusKey = status === 'refresh-failed' ? 'refreshFailed' : status;
@@ -63,6 +64,7 @@ export function DesktopTranscriptionStatusBar(props: {
             })
           : tf(locale, 'app.transcriptionStatus.total', { total: props.total })}
       </span>
+      {props.endAction}
     </div>
   );
 }

@@ -1,22 +1,22 @@
 [
   {
-    "capturedAt": "2026-12-12T14:03:21.606Z",
+    "capturedAt": "2026-12-13T02:15:11.415Z",
     "scope": "manuscript-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
     "files": {
       "src/DesktopApp.tsx": "f70db6aea43439be",
-      "src/pages/DesktopDashboardPage.tsx": "a0a3a45805ebd3b8",
+      "src/pages/DesktopDashboardPage.tsx": "b38d514a5c97cbe8",
       "src/pages/DesktopManuscriptCreationDialog.tsx": "b1ff4d2dd024e5b7",
       "src/styles/pages/desktop-dashboard.css": "ffbc870a2a21bd5e",
       "src/components/ui/DesktopTabs.tsx": "d790681459541e4e",
       "src/styles/foundation/desktop-tabs.css": "15549929e020b51a"
     },
     "light": {
-      "image": "398ec2887146e384",
+      "image": "72f1d40989b196f4",
       "focused": 9
     },
     "dark": {
-      "image": "0204a3dbc3f36557",
+      "image": "5a26b34055b9f430",
       "focused": 9
     },
     "keyboard": "Tab 1→4→5→6→7→8→0，Shift+Tab 8→7→6→5→4→1→0，关闭后 MAIN",
@@ -1453,11 +1453,11 @@
     "scope": "playback-rates",
     "spec": "tests/e2e-desktop/layer-records.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "4c87d3d8945e76cc"
+      "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "6f6e59b95a086d31"
     },
     "keyboard": "首项左侧 8px 点击命中，Esc 返回倍率按钮。",
     "error": "仅展开或切换视图，无独立提交错误。",
-    "capturedAt": "2026-12-12T13:58:30.399Z",
+    "capturedAt": "2026-12-13T02:13:20.126Z",
     "light": {
       "image": "bce07eac2afd9b2d",
       "focused": 6
@@ -1646,16 +1646,16 @@
       "src/components/ui/DesktopPageHeader.tsx": "dbff541c68e77ee0",
       "src/styles/pages/desktop-page-header.css": "58069b3dbd9e628e"
     },
-    "keyboard": "搜索无匹配后按 Esc 清除，恢复稿件卡片。",
+    "keyboard": "搜索无匹配后按 Esc 清除，恢复稿件卡片。 操作历史按钮使用公共 2px 焦点间距，Esc 关闭面板后焦点回到按钮。",
     "error": "无匹配是筛选结果，不触发错误。",
-    "capturedAt": "2026-12-12T14:03:22.424Z",
+    "capturedAt": "2026-12-13T02:15:12.264Z",
     "light": {
-      "image": "aa05b0db5d3e961f",
-      "focused": 7
+      "image": "52b990f48c9c32bb",
+      "focused": 8
     },
     "dark": {
-      "image": "3a9865792f3b0f12",
-      "focused": 7
+      "image": "3784694c76fac288",
+      "focused": 8
     },
     "related": [
       {
@@ -1943,11 +1943,11 @@
     "scope": "audio-no-layers",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "2c7d5c4a24f46e06"
+      "src/pages/DesktopTranscriptionLane.tsx": "8bbef143972e2f59"
     },
     "keyboard": "确认软删除有内容的层，再通过空态创建转写层。",
     "error": "保留录音和波形，空层状态可以继续建层。",
-    "capturedAt": "2026-12-12T14:49:48.784Z",
+    "capturedAt": "2026-12-13T02:13:31.743Z",
     "light": {
       "image": "09fedd9fb1e2f737",
       "focused": 1
@@ -1961,11 +1961,11 @@
     "scope": "text-no-layers",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "f716b1a644cb433b"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "260b67ea76d69ae2"
     },
     "keyboard": "软删除空层后从文本空态重新建层。",
     "error": "无录音、无层时仍提供建层操作。",
-    "capturedAt": "2026-12-12T15:53:03.158Z",
+    "capturedAt": "2026-12-13T02:13:32.366Z",
     "light": {
       "image": "3168c3ac55679097",
       "focused": 1
@@ -2020,6 +2020,43 @@
           "focused": 4
         },
         "result": "实际测量开始、结束、取消和保存的对齐。"
+      }
+    ]
+  },
+  {
+    "scope": "operation-history",
+    "spec": "tests/e2e-desktop/session-history.spec.ts",
+    "capturedAt": "2026-12-13T02:20:06.533Z",
+    "light": {
+      "image": "8fd6dda2193904bf",
+      "focused": 3
+    },
+    "dark": {
+      "image": "e408f79ff2528889",
+      "focused": 3
+    },
+    "files": {
+      "src/styles/pages/desktop-operation-history.css": "836bf0b897029f60",
+      "src/pages/DesktopHistoryEntry.tsx": "f2092cf5c3130bea",
+      "src/pages/DesktopOperationHistoryPanel.tsx": "d8833cb6da57e700",
+      "src/pages/DesktopTranscriptionFeedback.tsx": "d582752375d29141"
+    },
+    "keyboard": "从当前行按 Tab 依次到关闭按钮、范围框和当前行，Shift+Tab 回到范围框。方向键与 Enter 跳回，Esc 还焦入口。",
+    "error": "共享跳回遇后改阻断，查看关联历史定位到稿件。撤回该稿正文编辑后重做，回读正文一致。",
+    "related": [
+      {
+        "scope": "history-confirm",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-13T02:20:05.803Z",
+        "light": {
+          "image": "e47dd1250a9dc42a",
+          "focused": 3
+        },
+        "dark": {
+          "image": "886f98c627d9a154",
+          "focused": 3
+        },
+        "result": "确认区列出项目和稿件，取消后历史快照保持不变。"
       }
     ]
   }

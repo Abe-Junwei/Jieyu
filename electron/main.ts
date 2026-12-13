@@ -36,6 +36,7 @@ import {
   dialog,
   ipcMain,
   Menu,
+  MenuItem,
   protocol,
   safeStorage,
   session,
@@ -439,6 +440,12 @@ function registerIpc(ffmpeg: string | null): void {
   );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
+  ipcMain.on('desktop:history-menu', (event, label: unknown) => {
+    if (!trustedHelpSender(event)) return;
+    if (label === null) installAppMenu();
+    else if (typeof label === 'string' && label.length > 0 && label.length <= 64)
+      installAppMenu({ label, sender: event.sender });
+  });
   registerVideoProxyIpc(
     ffmpeg,
     trustedHelpSender,
@@ -1229,29 +1236,40 @@ async function chooseProject(): Promise<void> {
 }
 
 // Electron's default menu, except Minimize has no accelerator: ⌘M is "merge with next" (ADR-0107).
-function installAppMenu(): void {
+function installAppMenu(history?: { label: string; sender: Electron.WebContents }): void {
   const isMac = process.platform === 'darwin';
-  Menu.setApplicationMenu(
-    Menu.buildFromTemplate([
-      ...(isMac ? [{ role: 'appMenu' as const }] : []),
-      { role: 'fileMenu' },
-      { role: 'editMenu' },
-      { role: 'viewMenu' },
-      {
-        role: 'window',
-        submenu: [
-          { label: 'Minimize', click: (_item, win) => win?.minimize() },
-          ...(isMac
-            ? [
-                { role: 'zoom' as const },
-                { type: 'separator' as const },
-                { role: 'front' as const },
-              ]
-            : [{ role: 'close' as const }]),
-        ],
-      },
-    ]),
-  );
+  const menu = Menu.buildFromTemplate([
+    ...(isMac ? [{ role: 'appMenu' as const }] : []),
+    { role: 'fileMenu' },
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+    {
+      role: 'window',
+      submenu: [
+        { label: 'Minimize', click: (_item, win) => win?.minimize() },
+        ...(isMac
+          ? [{ role: 'zoom' as const }, { type: 'separator' as const }, { role: 'front' as const }]
+          : [{ role: 'close' as const }]),
+      ],
+    },
+  ]);
+  const edit = menu.items.find((item) => item.role?.toLowerCase() === 'editmenu')?.submenu;
+  if (history && edit) {
+    const index = edit.items.findIndex((item) => item.role === 'redo');
+    edit.insert(
+      index + 1,
+      new MenuItem({
+        id: 'operation-history',
+        label: history.label,
+        accelerator: 'CommandOrControl+Alt+Z',
+        click: (_item, win) => {
+          if (win instanceof BrowserWindow && win.webContents === history.sender)
+            history.sender.send('desktop:show-history');
+        },
+      }),
+    );
+  }
+  Menu.setApplicationMenu(menu);
 }
 
 app

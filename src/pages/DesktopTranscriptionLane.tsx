@@ -165,6 +165,13 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     timeEditsBlockedReason: props.sourceAlign?.blockedReason ?? null,
     blockHistoryUndo: props.sourceAlign?.blockHistoryUndo === true,
   });
+  useImperativeHandle(props.historyGate, () => (show) => {
+    void edges.prepareHistory().then((ready) => {
+      if (!ready) return;
+      setEditing(null);
+      show();
+    });
+  });
   useImperativeHandle(props.segmentMenuRef, () => edges.openMenu, [edges.openMenu]);
   const pendingGroups = featureFlags.desktopTranscriptionUntimedEnabled
     ? groupUntimedUnits(props.units, props.zoomPxPerSec, props.hasAudio)

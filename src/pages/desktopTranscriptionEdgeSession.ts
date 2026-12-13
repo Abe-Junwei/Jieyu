@@ -146,7 +146,8 @@ export async function applyNudge(input: {
   }
 }
 
-export type StackResult = 'empty' | 'done' | 'stale' | 'unknown' | 'failed';
+export type StaleStep = Parameters<EdgeCall['api']['dropHistory']>[1];
+export type StackResult = 'empty' | 'done' | { stale: StaleStep } | 'unknown' | 'failed';
 
 /** Undo/redo. A stale step stays on the stack until it is dropped explicitly (ADR-0129 E04). */
 export async function runEdgeStack(
@@ -155,24 +156,14 @@ export async function runEdgeStack(
   action: 'undo' | 'redo',
 ): Promise<StackResult> {
   try {
-    if (action === 'undo') await call.api.undoStep(call.sessionId, manuscriptId ?? undefined);
-    else await call.api.redoStep(call.sessionId, manuscriptId ?? undefined);
+    const result = await call.api.runHistoryStep(call.sessionId, action, manuscriptId);
+    if ('stale' in result) return result;
     return 'done';
   } catch (error) {
     const text = error instanceof Error ? error.message : '';
     if (text.endsWith('is empty')) return 'empty';
-    if (text.endsWith('is stale')) return 'stale';
     return text.includes(EDIT_OUTCOME_UNKNOWN) ? 'unknown' : 'failed';
   }
-}
-
-export async function dropEdgeStack(
-  call: EdgeCall,
-  manuscriptId: string | null,
-  action: 'undo' | 'redo',
-): Promise<void> {
-  if (action === 'undo') await call.api.dropUndoStep(call.sessionId, manuscriptId ?? undefined);
-  else await call.api.dropRedoStep(call.sessionId, manuscriptId ?? undefined);
 }
 
 /**

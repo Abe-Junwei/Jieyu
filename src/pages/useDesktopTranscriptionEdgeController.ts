@@ -24,6 +24,7 @@ export function useDesktopTranscriptionEdgeController(input: EdgeControllerInput
   const watchedUnit = useRef<string | null>(null);
   const [actions] = useState(() => createEdgeActions({ live, uiRef, setUi, edited }));
   const timer = useEdgeSaveTimer();
+  const pendingTime = useRef<{ edge: TimeEdge; save?: Promise<boolean> } | null>(null);
   const selectionKey = JSON.stringify(input.selectedUnitIds);
   const scopeKey = `${input.sessionId}/${input.manuscriptId}/${input.layerId}/${input.viewRevision ?? 0}`;
   useEffect(() => {
@@ -89,6 +90,7 @@ export function useDesktopTranscriptionEdgeController(input: EdgeControllerInput
   useEffect(() => {
     const unitId = input.selectedUnitId;
     if (watchedUnit.current !== unitId) {
+      pendingTime.current = null;
       watchedUnit.current = unitId;
       edited.current = false;
       setUi((current) => ({
@@ -110,13 +112,31 @@ export function useDesktopTranscriptionEdgeController(input: EdgeControllerInput
   }, [input.desktopCall, input.selectedUnitId, input.sessionId, selectedStart, selectedEnd]);
 
   function schedule(edge: TimeEdge) {
-    timer.schedule(() => void actions.flush(edge));
+    pendingTime.current = { edge };
+    timer.schedule(() => void saveTime(edge));
+  }
+
+  function saveTime(edge: TimeEdge) {
+    const pending = pendingTime.current;
+    if (!pending || pending.edge !== edge) return actions.flush(edge);
+    pending.save ??= actions.flush(edge).then((ok) => {
+      if (ok && pendingTime.current === pending) pendingTime.current = null;
+      if (!ok) delete pending.save;
+      return ok;
+    });
+    return pending.save;
   }
 
   return {
     ...actions,
     ui,
     hasMedia: input.hasMedia,
+    async prepareHistory() {
+      timer.cancel();
+      const pending = pendingTime.current;
+      if (!pending) return true;
+      return (await saveTime(pending.edge)) && pendingTime.current === null;
+    },
     editTime(edge: TimeEdge, value: string) {
       edited.current = true;
       setUi((current) => ({
@@ -133,7 +153,7 @@ export function useDesktopTranscriptionEdgeController(input: EdgeControllerInput
     },
     flushTime(edge: TimeEdge) {
       timer.cancelIdle();
-      void actions.flush(edge);
+      void saveTime(edge);
     },
   };
 }

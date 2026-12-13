@@ -175,7 +175,7 @@ describe('speaker clear', () => {
 });
 
 describe('session speaker assign', () => {
-  it('undoes the batch, and a catalog edit clears that record', () => {
+  it('undoes the batch across an unrelated catalog edit and clears history on reopen', () => {
     const { dir, session } = open();
     const left = seed(session.sessionId, 0, 1, '甲');
     const right = unit(session.sessionId, layerOf(session.sessionId, left), 1, 2, '乙');
@@ -208,10 +208,12 @@ describe('session speaker assign', () => {
       locale: 'zh',
       value: '木雅',
     });
-    expect(() => callDesktopSession(session.sessionId, 'units.undo', {})).toThrow(
-      'unit text undo is empty',
-    );
+    callDesktopSession(session.sessionId, 'units.undo', {});
+    expect(speakerOf(session.sessionId, left)).toBeNull();
+    expect(speakerOf(session.sessionId, right)).toBeNull();
+    callDesktopSession(session.sessionId, 'units.redo', {});
     expect(speakerOf(session.sessionId, left)).toBe(speaker.id);
+    expect(speakerOf(session.sessionId, right)).toBe(speaker.id);
 
     requireDesktopSession(session.sessionId)
       .db.prepare('UPDATE units SET speaker_id = NULL WHERE id = ?')

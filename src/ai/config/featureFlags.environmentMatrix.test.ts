@@ -50,6 +50,19 @@ describe('featureFlags environment matrix', () => {
     },
   );
 
+  it.each([
+    ['', true],
+    ['true', true],
+    ['false', false],
+    ['0', false],
+  ] as const)('uses desktop history setting %s with visibility %s', async (value, enabled) => {
+    const flags = await loadFeatureFlagsWithEnv({
+      MODE: 'production',
+      VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED: value,
+    });
+    expect(flags.desktopOperationHistoryV1Enabled).toBe(enabled);
+  });
+
   it('enables sandbox/quota/auto-retry by default in dogfood and staging', async () => {
     const dogfood = await loadFeatureFlagsWithEnv({
       MODE: 'production',

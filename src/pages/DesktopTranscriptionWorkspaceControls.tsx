@@ -299,6 +299,7 @@ export function DesktopPlaybackControls({
   compact,
   onToggleCompact,
   actions,
+  hasMedia,
   sourceControl,
   followSlot,
   noAudio = false,
@@ -311,11 +312,18 @@ export function DesktopPlaybackControls({
   compact: boolean;
   onToggleCompact: (() => void) | undefined;
   actions?: ReactNode;
+  hasMedia: boolean;
   sourceControl?: ReactNode;
   followSlot?: React.RefCallback<HTMLSpanElement> | undefined;
   noAudio?: boolean;
   videoOnly?: boolean;
 }) {
+  if (!hasMedia)
+    return featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId ? (
+      <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
+        {actions}
+      </div>
+    ) : null;
   const fixedSeek = playback.scopedControls && featureFlags.desktopReplayHotkeysV1Enabled;
   const seekLabel = (action: 'replayBack' | 'seekForward') => {
     const label = t(
