@@ -1,3 +1,8 @@
+import {
+  restoreRegistration,
+  removeRegistration,
+  type Registration,
+} from './mediaRegistrationHistory';
 import type { SessionEdit } from './sessionEdit';
 import { assetContentFile } from './projectAssetContent';
 import { plusUtcDays, PROJECT_ASSET_RETENTION_DAYS } from './retention';
@@ -20,6 +25,7 @@ import {
 } from './projectAssetReferences';
 type Sqlite = InstanceType<typeof Database>;
 export interface AssetUndo {
+  registration?: Registration;
   id: string;
   before: AssetSnapshot | null;
   after: AssetSnapshot | null;
@@ -49,6 +55,7 @@ export function rememberAssetChange(
   sessionId: string,
   before: AssetSnapshot | null,
   id: string,
+  registration?: Registration,
 ): void {
   const after = readAssetSnapshot(db, id);
   if (
@@ -71,6 +78,7 @@ export function rememberAssetChange(
         id,
         before,
         after,
+        ...(registration ? { registration } : {}),
         expectedRevision: after?.asset.metadata_revision ?? null,
         lastRevision: after?.asset.metadata_revision ?? 0,
         expectedGeneration: after?.asset.lifecycle_generation ?? null,
@@ -112,6 +120,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
       editDigest('asset', { value: content(expected) })
   )
     throw new Error('asset undo is stale');
+  if (undo.registration && forward) restoreRegistration(db, undo.registration);
   const liveLinks = new Map(current?.links.map((link) => [link.id, link]) ?? []);
   if (target) {
     const file = assetFileOf(target.asset);
@@ -202,6 +211,7 @@ export function replayAssetChange(db: Sqlite, undo: AssetUndo, forward: boolean)
   }
   if (current?.asset.file_id != null && target?.asset.media_id != null)
     queueUnreferencedAttachment(db, current.asset.file_id);
+  if (undo.registration && !forward) removeRegistration(db, undo.registration, undo.id);
   undo.expectedRevision = target ? revision : null;
   undo.lastRevision = revision;
   const stored = readAssetSnapshot(db, undo.id);

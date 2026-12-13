@@ -142,8 +142,7 @@ export function prepareHistoryInterruption(
         [manuscriptScope(id)],
       );
     case 'media.delete':
-    case 'media.restoreRegistered':
-    case 'media.reregister': {
+    case 'media.restoreRegistered': {
       const media = () =>
         db
           .prepare(

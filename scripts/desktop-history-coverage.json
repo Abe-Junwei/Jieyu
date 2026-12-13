@@ -153,13 +153,13 @@
     "manuscripts.retime": "pending",
     "manuscripts.saveSourceAlignment": "pending",
     "manuscripts.showReminder": ["manuscripts.showReminder|first|desktop:call"],
-    "media.create": "pending",
+    "media.create": ["media.create|register|desktop:call"],
     "media.delete": "pending",
     "media.finishCleanup": ["media.finishCleanup|expired|desktop:call"],
     "media.list": ["media.list|active|desktop:call"],
     "media.listDeleted": ["media.listDeleted|retention|desktop:call"],
     "media.previewDelete": ["media.previewDelete|linked|desktop:call"],
-    "media.reregister": "pending",
+    "media.reregister": ["media.reregister|created|desktop:call"],
     "media.restoreRegistered": "pending",
     "media.showReminder": ["media.showReminder|first|desktop:call"],
     "messages.append": "pending",
@@ -279,6 +279,24 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "media.create|register|desktop:call": {
+      "method": "media.create",
+      "branch": "register",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.media.create.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.media.ts"
+    },
+    "media.reregister|created|desktop:call": {
+      "method": "media.reregister",
+      "branch": "created",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.media.reregister.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.media.ts"
+    },
     "media.showReminder|first|desktop:call": {
       "method": "media.showReminder",
       "branch": "first",
@@ -1866,6 +1884,82 @@
         "recordings.transcribe|create|desktop:call",
         "recordings.transcribe|write|desktop:call"
       ]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#registration.media|domain-call:getMedia": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#restoreRegistration.folder|domain-call:projectFolder": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#restoreRegistration|domain-call:assertAssetFileDigest": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#restoreRegistration|domain-call:managedAssetPath": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#restoreRegistration|commit:run": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#restoreRegistration|sql:prepare:f8fc8308904d": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#restoreRegistration|domain-call:writeRequiredFieldValues": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#removeRegistration|domain-call:assertAssetFileReady": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#removeRegistration|domain-call:assetFileHeld": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#removeRegistration|commit:run": {
+      "count": 2,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#removeRegistration|sql:prepare:ee32b8440d2f": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/mediaRegistrationHistory.ts#removeRegistration|sql:prepare:ba7a5efb1864": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.media.create|receipt:media.create": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.media.reregister|receipt:media.reregister": {
+      "count": 1,
+      "cases": ["media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#registerWithHistory|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#registerWithHistory|domain-call:rememberAssetChange": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#registerWithHistory|domain-call:registration": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:restoreRegistration": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
+    },
+    "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:removeRegistration": {
+      "count": 1,
+      "cases": ["media.create|register|desktop:call", "media.reregister|created|desktop:call"]
     }
   },
   "decisions": [
@@ -2201,13 +2295,13 @@
     "manuscripts.retime": "DU retimeManuscript rememberSessionEdit",
     "manuscripts.saveSourceAlignment": "DU withEditReceipt saveSourceAlignmentOffset reviseSourceAlignmentFrame rememberSessionEdit",
     "manuscripts.showReminder": "DP showDeletionReminder",
-    "media.create": "DU createMedia",
+    "media.create": "DU registerWithHistory createMedia",
     "media.delete": "DU deleteRecording",
     "media.finishCleanup": "BP! finishMediaCleanup",
     "media.list": "DR listActiveMedia",
     "media.listDeleted": "DR listDeletedMedia",
     "media.previewDelete": "DR previewRecordingDelete",
-    "media.reregister": "DU reregisterMedia",
+    "media.reregister": "DU registerWithHistory reregisterMedia",
     "media.restoreRegistered": "DU restoreRegisteredMedia",
     "media.showReminder": "DP showDeletionReminder",
     "messages.append": "FU appendMessage",

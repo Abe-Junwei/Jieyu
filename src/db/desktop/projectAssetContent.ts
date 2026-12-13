@@ -289,12 +289,20 @@ export async function withVerifiedAssetContents<T>(
   assetIds: readonly string[],
   isCurrent: () => boolean,
   run: () => T,
+  registrations: readonly import('./media').Media[] = [],
 ): Promise<T> {
   const facts = new Map<string, { stamp: string; digest: string }>();
   const releases: (() => void)[] = [];
   const descriptors = [...new Set(assetIds)].map((id) => ({ id, file: assetContentFile(db, id) }));
   try {
-    for (const { file } of descriptors) {
+    const files = descriptors.map(({ file }) => file);
+    for (const file of [
+      ...files,
+      ...registrations.map((media) => ({
+        ...media,
+        file: { kind: 'media' as const, id: media.id },
+      })),
+    ]) {
       if (!isCurrent()) throw new Error('asset session expired');
       const absolute = managedAssetPath(folder, file.relpath);
       const verified = facts.get(absolute);

@@ -1,3 +1,5 @@
+import { registration } from './mediaRegistrationHistory';
+import { rememberAssetChange } from './projectAssetHistory';
 import { recordingState } from './recordingHistory';
 import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
 import { prepareUnitTextEdit } from './unitTextIdentity';
@@ -393,6 +395,8 @@ const EDIT_METHODS = {
   'recordings.transcribe': 'recordings.transcribe',
   'recordings.attach': 'recordings.attach',
   'recordings.detach': 'recordings.detach',
+  'media.create': 'media.create',
+  'media.reregister': 'media.reregister',
   'recordings.createPair': 'recordings.createPair',
   unitRecord: 'units.record.update',
   textLanguage: 'units.language.mark',
@@ -457,6 +461,33 @@ function layerEditReceipt<T>(
   );
 }
 
+function registerWithHistory<
+  T extends
+    | import('./media').Media
+    | { status: 'created'; id: string }
+    | { status: 'choose'; ids: string[] },
+>(
+  ctx: ContractCtx,
+  kind: 'media.create' | 'media.reregister',
+  input: { operationId?: string },
+  write: () => T,
+) {
+  const { db, sessionId } = ctx;
+  return withEditReceipt(
+    db,
+    { operationId: input.operationId, kind, payload: { ...input }, manuscriptId: () => null },
+    () => {
+      const result = write();
+      if ('id' in result) {
+        const asset = db
+          .prepare('SELECT id FROM project_assets WHERE media_id=? AND deleted_at IS NULL')
+          .get(result.id) as { id: string };
+        rememberAssetChange(db, sessionId, null, asset.id, registration(db, result.id));
+      }
+      return result;
+    },
+  );
+}
 function editRecording<T>(
   ctx: ContractCtx,
   kind: 'recordings.attach' | 'recordings.detach',
@@ -2201,7 +2232,7 @@ const operationHandlers = {
   },
   'media.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.create']['check']>) =>
-      createMedia(ctx.db, ctx.folder, input),
+      registerWithHistory(ctx, 'media.create', input, () => createMedia(ctx.db, ctx.folder, input)),
   },
 
   'recordings.createPair': {
@@ -2371,7 +2402,9 @@ const operationHandlers = {
   },
   'media.reregister': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['media.reregister']['check']>) =>
-      reregisterMedia(ctx.db, ctx.folder, input),
+      registerWithHistory(ctx, 'media.reregister', input, () =>
+        reregisterMedia(ctx.db, ctx.folder, input),
+      ),
   },
   'media.restoreRegistered': {
     run: (
@@ -2950,6 +2983,7 @@ export async function callDesktopSessionWithVerifiedFiles(
       method === 'assets.get' && typeof input.assetId === 'string' ? input.assetId : undefined,
     );
   const ids: string[] = [];
+  const registrations: import('./media').Media[] = [];
   const audioTargets = new Set<string>();
   const sourceIds = (_id: string, target?: string | null) => {
     if (target !== undefined && target !== null) {
@@ -2961,6 +2995,8 @@ export async function callDesktopSessionWithVerifiedFiles(
     frame: import('./sessionHistory').HistoryFrame | undefined,
     undo: boolean,
   ) => {
+    if (!undo && frame?.edit.kind === 'projectAsset' && frame.edit.undo.registration)
+      registrations.push(frame.edit.undo.registration.media);
     if (frame?.edit.kind === 'attachMedia')
       sourceIds(
         frame.edit.undo.manuscriptId,
@@ -3017,7 +3053,7 @@ export async function callDesktopSessionWithVerifiedFiles(
     const frame = book?.[method.includes('undo') ? 'undo' : 'redo'].at(-1);
     verifyStep(frame, method.includes('undo'));
   }
-  if (ids.length === 0) return invoke();
+  if (ids.length === 0 && registrations.length === 0) return invoke();
   const isCurrent = () => {
     if (!isOwnerAlive() || desktopSessionEpoch() !== epoch) return false;
     try {
@@ -3045,12 +3081,19 @@ export async function callDesktopSessionWithVerifiedFiles(
         ends.set(assetId, duration);
         stamps.set(path, stamp);
       }
-    return await withVerifiedAssetContents(db, folder, ids, isCurrent, () => {
-      for (const [path, stamp] of stamps)
-        if (assetFileStamp(path) !== stamp)
-          throw new Error('transcription audio duration verification is stale');
-      return withManuscriptAudioBounds(ends, invoke);
-    });
+    return await withVerifiedAssetContents(
+      db,
+      folder,
+      ids,
+      isCurrent,
+      () => {
+        for (const [path, stamp] of stamps)
+          if (assetFileStamp(path) !== stamp)
+            throw new Error('transcription audio duration verification is stale');
+        return withManuscriptAudioBounds(ends, invoke);
+      },
+      registrations,
+    );
   } finally {
     for (const release of releases.reverse()) release();
   }

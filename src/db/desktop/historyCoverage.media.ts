@@ -1,5 +1,8 @@
 import { expect, vi } from 'vitest';
-import { writeFileSync } from 'node:fs';
+import { change } from './historyCoverage.layers';
+import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
+import { assetBytesHash } from './projectAssetFiles';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixture } from './historyCoverage.fixture';
 import { readEffect } from './historyCoverage.queries';
@@ -35,6 +38,68 @@ function retained(f: ReturnType<typeof fixture>, read: () => string | null, stam
   expect(read()).toBe(stamp);
 }
 export const coverageScenarios = {
+  'media.create|register|desktop:call': async (verify) => {
+    const f = fixture();
+    const bytes = Buffer.from('registered media');
+    const file = join(f.folder, 'demo.wav');
+    writeFileSync(file, bytes);
+    const list = () => f.call<{ id: string; relpath: string }[]>('media.list');
+    const c = change(
+      f,
+      { relpath: 'demo.wav', duration: 1, sha256: assetBytesHash(bytes) },
+      () => list().length,
+      2,
+      'projectAsset',
+    );
+    const result = verify(c.effect) as { id: string };
+    expect(f.call('media.create', c.effect.input)).toEqual(result);
+    const asset = () =>
+      f.db.prepare('SELECT id FROM project_assets WHERE media_id=?').get(result.id);
+    const saved = asset();
+    expect(saved).toBeDefined();
+    f.call('history.undo', f.request(f.projectScope, 'undo', 'remove-registration'));
+    expect(list()).toMatchObject([{ id: f.media.id }]);
+    expect(asset()).toBeUndefined();
+    expect(readFileSync(file)).toEqual(bytes);
+    const redo = f.request(f.projectScope, 'redo', 'restore-registration');
+    writeFileSync(file, 'changed');
+    const history = f.histories();
+    await expect(
+      callDesktopSessionWithVerifiedFiles(f.sessionId, 'history.redo', redo),
+    ).rejects.toThrow(/corrupt/);
+    expect(f.histories()).toEqual(history);
+    writeFileSync(file, bytes);
+    await callDesktopSessionWithVerifiedFiles(f.sessionId, 'history.redo', redo);
+    expect(asset()).toEqual(saved);
+    f.reopen();
+    expect(list()).toContainEqual(result);
+    expect(asset()).toEqual(saved);
+  },
+  'media.reregister|created|desktop:call': (verify) => {
+    const f = fixture();
+    writeFileSync(join(f.folder, 'again.wav'), 'reregister');
+    const c = change(
+      f,
+      { relpath: 'again.wav', duration: 1 },
+      () => f.call<unknown[]>('media.list').length,
+      2,
+      'projectAsset',
+    );
+    const result = verify(c.effect) as { status: string; id: string };
+    expect(result.status).toBe('created');
+    c.replay(() => expect(f.call('media.reregister', c.effect.input)).toEqual(result));
+    expect(f.call('media.list')).toContainEqual(
+      expect.objectContaining({ id: result.id, relpath: 'again.wav' }),
+    );
+    f.call('media.delete', { id: result.id });
+    const history = f.histories();
+    expect(f.call('media.reregister', { relpath: 'again.wav', duration: 1 })).toEqual({
+      status: 'choose',
+      ids: [result.id],
+    });
+    expect(f.histories()).toEqual(history);
+  },
+
   'media.showReminder|first|desktop:call': (verify) => {
     const { f, id } = deleted();
     const read = () =>
@@ -107,4 +172,4 @@ export const coverageScenarios = {
       vi.useRealTimers();
     }
   },
-} satisfies Record<string, (verify: VerifyCoverageEffect) => void>;
+} satisfies Record<string, (verify: VerifyCoverageEffect) => void | Promise<void>>;

@@ -1980,6 +1980,8 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'layers.delete',
   'layers.restore',
   'recordings.transcribe',
+  'media.create',
+  'media.reregister',
   'recordings.createPair',
   'recordings.attach',
   'recordings.detach',
@@ -3371,15 +3373,19 @@ export const desktopOperations = {
       };
     },
   ),
-  'media.create': spec<'keep', MediaCreate, Media>('keep', (input) => ({
-    ...(input.filename === undefined
-      ? {}
-      : { filename: requiredString(input.filename, 'filename') }),
-    relpath: requiredString(input.relpath, 'relpath'),
-    sha256: requiredString(input.sha256, 'sha256'),
-    duration: requiredNumber(input.duration, 'duration'),
-    ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
-  })),
+  'media.create': spec<'undoable', MediaCreate & { operationId?: string }, Media>(
+    'undoable',
+    (input) => ({
+      ...editOperationId(input),
+      ...(input.filename === undefined
+        ? {}
+        : { filename: requiredString(input.filename, 'filename') }),
+      relpath: requiredString(input.relpath, 'relpath'),
+      sha256: requiredString(input.sha256, 'sha256'),
+      duration: requiredNumber(input.duration, 'duration'),
+      ...('fieldValues' in input ? { fieldValues: fieldValueMap(input.fieldValues) } : {}),
+    }),
+  ),
 
   'recordings.createPair': spec<
     'undoable',
@@ -3514,16 +3520,18 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'media.reregister': spec<'clear', { relpath: string; duration: number }, MediaReregistration>(
-    'clear',
-    (input) => {
-      knownKeys(input, ['relpath', 'duration']);
-      return {
-        relpath: requiredString(input.relpath, 'relpath'),
-        duration: requiredNumber(input.duration, 'duration'),
-      };
-    },
-  ),
+  'media.reregister': spec<
+    'undoable',
+    { relpath: string; duration: number; operationId?: string },
+    MediaReregistration
+  >('undoable', (input) => {
+    knownKeys(input, ['relpath', 'duration', 'operationId']);
+    return {
+      ...editOperationId(input),
+      relpath: requiredString(input.relpath, 'relpath'),
+      duration: requiredNumber(input.duration, 'duration'),
+    };
+  }),
   'media.restoreRegistered': spec<'clear', { id: string }, { id: string }>('clear', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };

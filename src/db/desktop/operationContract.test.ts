@@ -270,10 +270,10 @@ function unique(keys: readonly string[]): string[] {
 }
 
 it('requires an explicit decision for every operation that interrupts history', () => {
+  expect(desktopOperations['media.reregister'].undo).toBe('undoable');
   const expected = [
     'media.delete',
     'media.restoreRegistered',
-    'media.reregister',
     'manuscripts.delete',
     'manuscripts.restore',
     'manuscripts.purge',

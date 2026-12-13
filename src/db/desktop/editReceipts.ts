@@ -31,6 +31,8 @@ export type EditReceiptKind =
   | 'recordings.transcribe'
   | 'recordings.attach'
   | 'recordings.detach'
+  | 'media.create'
+  | 'media.reregister'
   | 'recordings.createPair'
   | 'textLanguage'
   | 'unitRecord'

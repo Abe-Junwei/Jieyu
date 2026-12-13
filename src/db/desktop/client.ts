@@ -68,6 +68,8 @@ type EditMethod =
   | 'layers.clearLaneLocks'
   | 'layers.delete'
   | 'layers.restore'
+  | 'media.create'
+  | 'media.reregister'
   | 'recordings.createPair'
   | 'manuscripts.delete'
   | 'notes.create'
@@ -140,6 +142,8 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'layers.clearLaneLocks': 'layers.clearLaneLocks',
   'layers.delete': 'layers.delete',
   'layers.restore': 'layers.restore',
+  'media.create': 'media.create',
+  'media.reregister': 'media.reregister',
   'recordings.createPair': 'recordings.createPair',
   'manuscripts.delete': 'manuscriptDelete',
   'notes.create': 'noteCreate',
@@ -419,7 +423,8 @@ export function createDesktopClient(bridge: DesktopBridge) {
     redoHistory: (sessionId: string, request: HistoryRequest, operationId?: string) =>
       receipted(sessionId, 'history.redo', { ...request }, operationId),
 
-    createMedia: (sessionId: string, input: MediaCreate) => once(sessionId, 'media.create', input),
+    createMedia: (sessionId: string, input: MediaCreate) =>
+      receipted(sessionId, 'media.create', { ...input }),
 
     createConfiguredManuscript: (
       sessionId: string,
@@ -1118,7 +1123,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
       once(sessionId, 'manuscripts.restore', { id }),
     listMedia: (sessionId: string) => once(sessionId, 'media.list', {}),
     reregisterMedia: (sessionId: string, input: { relpath: string; duration: number }) =>
-      once(sessionId, 'media.reregister', input),
+      receipted(sessionId, 'media.reregister', { ...input }),
     restoreRegisteredMedia: (sessionId: string, id: string) =>
       once(sessionId, 'media.restoreRegistered', { id }),
     readModelRunAcceptance: (sessionId: string, operationId: string) =>

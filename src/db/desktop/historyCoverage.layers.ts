@@ -6,7 +6,7 @@ import type { Layer } from './layers';
 
 type Fixture = ReturnType<typeof fixture>;
 export function change<T>(f: Fixture, params: object, read: () => T, value: T, kind = 'layer') {
-  const scope = kind === 'speaker' ? f.projectScope : f.a.scope,
+  const scope = kind === 'speaker' || kind === 'projectAsset' ? f.projectScope : f.a.scope,
     operationId = 'edit-layer',
     input = { ...params, operationId };
   const capture = () => captureCoverage(f.db, read(), f.histories());
