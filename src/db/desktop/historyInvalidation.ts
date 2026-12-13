@@ -1,5 +1,4 @@
 import type Database from 'better-sqlite3';
-import { isDeepStrictEqual } from 'node:util';
 import { readStoredContentNote, type ContentNote } from './notes';
 import type { DesktopOperations } from './operationContract';
 import { manuscriptScope, type HistoryScope } from './sessionHistory';
@@ -91,47 +90,16 @@ export function hostScopes(db: Db, type: string, id: string): HistoryScope[] {
   }
 }
 
-function onChange(read: () => unknown, scopes: HistoryScope[]) {
-  const before = read();
-  return () => (isDeepStrictEqual(before, read()) ? [] : scopes);
-}
-
 export type ClearMethod = {
   [K in keyof DesktopOperations]: DesktopOperations[K]['undo'] extends 'clear' ? K : never;
 }[keyof DesktopOperations];
 
-/** Resolve disappearing hosts before the write. Compare only after the handler succeeds. */
+// Keep new clear policies exhaustive even with an empty allowlist.
 export function prepareHistoryInterruption(
-  db: Db,
+  _db: Db,
   _sessionId: string,
   method: ClearMethod,
-  input: Record<string, unknown>,
+  _input: Record<string, unknown>,
 ): (result: unknown) => HistoryScope[] {
-  let unitId: string;
-  switch (method) {
-    case 'analysis.apply':
-    case 'analysis.segmentWords':
-    case 'analysis.segmentMorphemes':
-    case 'analysis.import':
-    case 'analysis.split':
-    case 'analysis.merge':
-      if (typeof input.unitId !== 'string') throw new Error('missing history interruption target');
-      unitId = input.unitId;
-      break;
-    case 'analysis.accept':
-    case 'analysis.restore': {
-      const candidate = db
-        .prepare('SELECT unit_id FROM analysis_candidates WHERE id=?')
-        .get(input.candidateId) as { unit_id: string } | undefined;
-      if (!candidate) throw new Error('analysis candidate is missing');
-      unitId = candidate.unit_id;
-      break;
-    }
-    default:
-      throw new Error(`missing history interruption policy: ${method satisfies never}`);
-  }
-  return onChange(
-    () => db.prepare('SELECT graph_fingerprint FROM units WHERE id=?').get(unitId),
-    hostScopes(db, 'unit', unitId),
-  );
+  throw new Error(`missing history interruption policy: ${method satisfies never}`);
 }

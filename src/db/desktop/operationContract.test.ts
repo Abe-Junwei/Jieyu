@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DESKTOP_METHODS_AT_5fbc66f8 } from './operationCatalog.baseline';
-import { desktopOperations } from './operationContract';
+import { clearsHistory, desktopOperations } from './operationContract';
 
 const contractSource = readFileSync(
   fileURLToPath(new URL('./operationContract.ts', import.meta.url)),
@@ -277,7 +277,7 @@ it('requires an explicit decision for every operation that interrupts history', 
   expect(desktopOperations['media.delete'].undo).toBe('undoable');
   expect(desktopOperations['media.restoreRegistered'].undo).toBe('undoable');
   expect(desktopOperations['media.reregister'].undo).toBe('undoable');
-  const expected = [
+  const migrated = [
     'analysis.apply',
     'analysis.segmentWords',
     'analysis.segmentMorphemes',
@@ -286,10 +286,12 @@ it('requires an explicit decision for every operation that interrupts history', 
     'analysis.restore',
     'analysis.split',
     'analysis.merge',
-  ];
+  ] as const;
+  for (const method of migrated) expect(desktopOperations[method].undo).toBe('undoable');
+  const expected: string[] = [];
   expect(
     Object.entries(desktopOperations)
-      .filter(([, spec]) => spec.undo === 'clear')
+      .filter(([, spec]) => clearsHistory(spec.undo))
       .map(([method]) => method)
       .sort(),
   ).toEqual(expected.sort());

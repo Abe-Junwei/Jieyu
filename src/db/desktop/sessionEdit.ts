@@ -1,3 +1,4 @@
+import { replayAnalysis, type AnalysisUndo } from './analysisHistory';
 import { replayProjectRecord, type ProjectRecordUndo } from './projectRecordHistory';
 import { replayLexicon, type LexiconUndo } from './lexiconHistory';
 import { replayFieldDefinition, type FieldDefinitionUndo } from './fieldDefinitionHistory';
@@ -132,6 +133,7 @@ export type SessionEdit =
   | { kind: 'fieldDefinition'; undo: FieldDefinitionUndo }
   | { kind: 'lexicon'; undo: LexiconUndo }
   | { kind: 'projectRecord'; undo: ProjectRecordUndo }
+  | { kind: 'analysis'; undo: AnalysisUndo }
   | { kind: 'liftImport'; undo: LiftUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
@@ -248,6 +250,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return [];
     case 'projectRecord':
       return [];
+    case 'analysis':
+      return [];
     case 'liftImport':
       return edit.undo.assets.flatMap((a) =>
         a.after?.asset.file_id != null ? [a.after.asset.file_id] : [],
@@ -333,6 +337,8 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'liftImport':
     case 'projectAsset':
       return edit.undo.id;
+    case 'analysis':
+      return edit.undo.manuscriptId;
     case 'manuscriptCreate':
       return edit.undo.manuscriptId;
     case 'metadata':
@@ -551,6 +557,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'fieldDefinition':
     case 'lexicon':
     case 'projectRecord':
+    case 'analysis':
     case 'liftImport':
     case 'projectAsset':
       return;
@@ -659,6 +666,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       return [];
     case 'projectRecord':
       replayProjectRecord(db, edit.undo, false);
+      return [];
+    case 'analysis':
+      replayAnalysis(db, edit.undo, false);
       return [];
     case 'liftImport':
       replayLiftImport(db, edit.undo, false);
@@ -787,6 +797,9 @@ export function applyRedo(
       return { value: [], edit };
     case 'projectRecord':
       replayProjectRecord(db, edit.undo, true);
+      return { value: [], edit };
+    case 'analysis':
+      replayAnalysis(db, edit.undo, true);
       return { value: [], edit };
     case 'liftImport':
       replayLiftImport(db, edit.undo, true);

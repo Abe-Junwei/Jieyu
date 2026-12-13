@@ -778,7 +778,7 @@ function readUnitTextUndo(db: SqliteDatabase, undo: UnitTextUndo): Unit {
   return unit;
 }
 
-function reattach(
+export function reattach(
   db: SqliteDatabase,
   candidate: {
     unitId: string;

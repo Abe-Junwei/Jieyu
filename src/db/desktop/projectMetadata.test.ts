@@ -1385,7 +1385,7 @@ it('replays migration of interleaved timed units with their IDs and records', ()
   expect(f.call('units.record.get', { ...record, textLayerId: target })).toEqual(saved);
 });
 
-it('records conversation and message steps without affecting manuscripts and interrupts only the edited analysis', () => {
+it('records conversation and message steps without affecting manuscripts and records analysis only on its host', () => {
   const f = fixture();
   const a = f.make('A');
   const b = f.make('B');
@@ -1441,7 +1441,8 @@ it('records conversation and message steps without affecting manuscripts and int
     expected: { manuscriptGeneration, analysisGeneration, graphFingerprint },
     changes: [{ action: 'node.setField', nodeId: word!.id, field: 'pos', value: 'v' }],
   });
-  expect(f.state(first).undo).toEqual([]);
+  expect(f.state(first).undo.slice(0, -1)).toEqual(before[1]!.undo);
+  expect(f.state(first).undo.at(-1)?.kind).toBe('analysis');
   expect(f.state(second)).toEqual(before[2]);
   expect(f.state(project)).toEqual(appended[0]);
   f.call('history.redo', f.request(second, 'redo', 'redo-b'));

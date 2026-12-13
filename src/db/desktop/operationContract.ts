@@ -183,6 +183,10 @@ import type { Point, PointCreate, PointLabelUpdate, PointMove, PointQuery } from
 type UndoPolicy =
   'keep' | 'read' | 'undoable' | 'clear' | 'replace-on-success' | 'preserve' | 'history';
 
+export function clearsHistory(policy: UndoPolicy): boolean {
+  return policy === 'clear';
+}
+
 type OperationSpec<U extends UndoPolicy, I, O> = {
   readonly undo: U;
   readonly check: (input: Record<string, unknown>) => I;
@@ -2063,6 +2067,14 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'messages.append',
   'messages.update',
   'messages.clear',
+  'analysis.apply',
+  'analysis.segmentWords',
+  'analysis.segmentMorphemes',
+  'analysis.import',
+  'analysis.accept',
+  'analysis.restore',
+  'analysis.split',
+  'analysis.merge',
   'speakerCreate',
   'createAndAssign',
   'assign',
@@ -4845,43 +4857,56 @@ export const desktopOperations = {
       return {} as Record<string, never>;
     },
   ),
-  'analysis.apply': spec<'clear', ReturnType<typeof analysisApply>, AnalysisApplyResult>(
-    'clear',
-    analysisApply,
-  ),
+  'analysis.apply': spec<
+    'undoable',
+    ReturnType<typeof analysisApply> & { operationId?: string },
+    AnalysisApplyResult
+  >('undoable', checkedEdit(analysisApply)),
   'analysis.readState': spec<'read', { unitId: string }, AnalysisReadState>('read', unitIdOf),
   'analysis.listCandidates': spec<'read', { unitId: string }, AnalysisCandidateRecord[]>(
     'read',
     unitIdOf,
   ),
   'analysis.listWords': spec<'read', { unitId: string }, UnitWord[]>('read', unitIdOf),
-  'analysis.segmentWords': spec<'clear', { unitId: string }, UnitWord[]>('clear', unitIdOf),
-  'analysis.listMorphemes': spec<'read', { unitId: string }, UnitMorpheme[]>('read', unitIdOf),
-  'analysis.segmentMorphemes': spec<'clear', { unitId: string }, UnitMorpheme[]>('clear', unitIdOf),
-  'analysis.import': spec<'clear', ReturnType<typeof analysisImport>, AnalysisImportResult>(
-    'clear',
-    analysisImport,
+  'analysis.segmentWords': spec<'undoable', { unitId: string; operationId?: string }, UnitWord[]>(
+    'undoable',
+    checkedEdit(unitIdOf),
   ),
+  'analysis.listMorphemes': spec<'read', { unitId: string }, UnitMorpheme[]>('read', unitIdOf),
+  'analysis.segmentMorphemes': spec<
+    'undoable',
+    { unitId: string; operationId?: string },
+    UnitMorpheme[]
+  >('undoable', checkedEdit(unitIdOf)),
+  'analysis.import': spec<
+    'undoable',
+    ReturnType<typeof analysisImport> & { operationId?: string },
+    AnalysisImportResult
+  >('undoable', checkedEdit(analysisImport)),
   'analysis.submit': spec<'preserve', ReturnType<typeof analysisSubmit>, AnalysisCandidateRecord>(
     'preserve',
     analysisSubmit,
   ),
-  'analysis.accept': spec<'clear', ReturnType<typeof analysisCandidate>, AnalysisAcceptResult>(
-    'clear',
-    analysisCandidate,
-  ),
-  'analysis.restore': spec<'clear', ReturnType<typeof analysisRestore>, AnalysisRoot>(
-    'clear',
-    analysisRestore,
-  ),
-  'analysis.split': spec<'clear', ReturnType<typeof analysisSplit>, AnalysisRoot>(
-    'clear',
-    analysisSplit,
-  ),
-  'analysis.merge': spec<'clear', ReturnType<typeof analysisMerge>, AnalysisRoot>(
-    'clear',
-    analysisMerge,
-  ),
+  'analysis.accept': spec<
+    'undoable',
+    ReturnType<typeof analysisCandidate> & { operationId?: string },
+    AnalysisAcceptResult
+  >('undoable', checkedEdit(analysisCandidate)),
+  'analysis.restore': spec<
+    'undoable',
+    ReturnType<typeof analysisRestore> & { operationId?: string },
+    AnalysisRoot
+  >('undoable', checkedEdit(analysisRestore)),
+  'analysis.split': spec<
+    'undoable',
+    ReturnType<typeof analysisSplit> & { operationId?: string },
+    AnalysisRoot
+  >('undoable', checkedEdit(analysisSplit)),
+  'analysis.merge': spec<
+    'undoable',
+    ReturnType<typeof analysisMerge> & { operationId?: string },
+    AnalysisRoot
+  >('undoable', checkedEdit(analysisMerge)),
   'exchange.releaseImport': spec<
     'read',
     { grantId: string; rolesGrantId?: string },

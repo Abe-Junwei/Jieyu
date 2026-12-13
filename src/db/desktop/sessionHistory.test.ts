@@ -323,7 +323,7 @@ it.each(['analysis.future', 'lexicon.future', 'other.future'])(
   },
 );
 
-it('interrupts the host history on segmentation but keeps a later edit on a no-op', () => {
+it('records segmentation on the host but keeps a later edit on a no-op', () => {
   const f = fixture();
   const args = { unitId: f.unit.id };
   const other = f.call<{ id: string }>('manuscripts.create', { title: { und: 'Other' } });
@@ -339,14 +339,16 @@ it('interrupts the host history on segmentation but keeps a later edit on a no-o
   const unrelated = otherState();
   expect(unrelated.undo.length).toBeGreaterThan(0);
   expect(f.state().undo.length).toBeGreaterThan(0);
+  const prior = f.state();
   const words = f.call('analysis.segmentWords', args);
   expect(words).toMatchObject([{ form: 'before' }]);
   expect(f.call('analysis.listWords', args)).toEqual(words);
   expect(otherState()).toEqual(unrelated);
-  expect(f.state().undo).toHaveLength(0);
+  expect(f.state().undo.slice(0, -1)).toEqual(prior.undo);
+  expect(f.state().undo).toHaveLength(prior.undo.length + 1);
   f.call('units.setSkipProcessing', { ...args, skip: true, operationId: 'skip' });
   const edited = f.state();
-  expect(edited.undo).toHaveLength(1);
+  expect(edited.undo).toHaveLength(prior.undo.length + 2);
   f.call('analysis.segmentWords', args);
   expect(f.state()).toEqual(edited);
 });

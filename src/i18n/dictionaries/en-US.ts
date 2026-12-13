@@ -518,6 +518,7 @@ export const enUSDictionary = {
   'app.history.kind.fieldDefinition': 'Edit custom field definition',
   'app.history.kind.lexicon': 'Edit entry or sense link',
   'app.history.kind.projectRecord': 'Edit project record',
+  'app.history.kind.analysis': 'Edit analysis graph',
   'app.history.kind.recording': 'Edit recording',
   'app.history.kind.manuscriptLifecycle': 'Delete or restore manuscript',
   'app.history.kind.mediaLifecycle': 'Delete or restore media',

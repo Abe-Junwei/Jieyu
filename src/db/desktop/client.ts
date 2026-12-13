@@ -109,6 +109,14 @@ type EditMethod =
   | 'sources.create'
   | 'conversations.create'
   | 'messages.append'
+  | 'analysis.apply'
+  | 'analysis.segmentWords'
+  | 'analysis.segmentMorphemes'
+  | 'analysis.import'
+  | 'analysis.accept'
+  | 'analysis.restore'
+  | 'analysis.split'
+  | 'analysis.merge'
   | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
@@ -215,6 +223,14 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'sources.create': 'sources.create',
   'conversations.create': 'conversations.create',
   'messages.append': 'messages.append',
+  'analysis.apply': 'analysis.apply',
+  'analysis.segmentWords': 'analysis.segmentWords',
+  'analysis.segmentMorphemes': 'analysis.segmentMorphemes',
+  'analysis.import': 'analysis.import',
+  'analysis.accept': 'analysis.accept',
+  'analysis.restore': 'analysis.restore',
+  'analysis.split': 'analysis.split',
+  'analysis.merge': 'analysis.merge',
   'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
@@ -1092,7 +1108,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         };
         changes: unknown[];
       },
-    ) => once(sessionId, 'analysis.apply', input),
+    ) => receipted(sessionId, 'analysis.apply', input),
     importAnalysis: (
       sessionId: string,
       input: {
@@ -1103,7 +1119,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         removeNodes?: string[];
         removeRelations?: string[];
       },
-    ) => once(sessionId, 'analysis.import', input),
+    ) => receipted(sessionId, 'analysis.import', input),
     readAnalysisState: (sessionId: string, unitId: string) =>
       once(sessionId, 'analysis.readState', { unitId }),
     listCandidates: (sessionId: string, unitId: string) =>
@@ -1111,13 +1127,13 @@ export function createDesktopClient(bridge: DesktopBridge) {
     listWords: (sessionId: string, unitId: string) =>
       once(sessionId, 'analysis.listWords', { unitId }),
     segmentWords: (sessionId: string, unitId: string) =>
-      once(sessionId, 'analysis.segmentWords', { unitId }),
+      receipted(sessionId, 'analysis.segmentWords', { unitId }),
     listMorphemes: (sessionId: string, unitId: string) =>
       once(sessionId, 'analysis.listMorphemes', {
         unitId,
       }),
     segmentMorphemes: (sessionId: string, unitId: string) =>
-      once(sessionId, 'analysis.segmentMorphemes', { unitId }),
+      receipted(sessionId, 'analysis.segmentMorphemes', { unitId }),
     submitAnalysis: (
       sessionId: string,
       input: {
@@ -1130,11 +1146,11 @@ export function createDesktopClient(bridge: DesktopBridge) {
     acceptAnalysis: (
       sessionId: string,
       input: { candidateId: string; expected: AnalysisCredentials },
-    ) => once(sessionId, 'analysis.accept', input),
+    ) => receipted(sessionId, 'analysis.accept', input),
     restoreAnalysis: (
       sessionId: string,
       input: { candidateId: string; expected: AnalysisCredentials; conversions?: unknown[] },
-    ) => once(sessionId, 'analysis.restore', input),
+    ) => receipted(sessionId, 'analysis.restore', input),
     splitAnalysisNode: (
       sessionId: string,
       input: {
@@ -1143,7 +1159,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         into: [unknown, unknown];
         expected: AnalysisCredentials;
       },
-    ) => once(sessionId, 'analysis.split', input),
+    ) => receipted(sessionId, 'analysis.split', input),
     mergeAnalysisNodes: (
       sessionId: string,
       input: {
@@ -1152,7 +1168,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         into: unknown;
         expected: AnalysisCredentials;
       },
-    ) => once(sessionId, 'analysis.merge', input),
+    ) => receipted(sessionId, 'analysis.merge', input),
     createConversation: (
       sessionId: string,
       title: string,

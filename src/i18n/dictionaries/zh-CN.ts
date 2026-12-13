@@ -469,6 +469,7 @@ export const zhCNDictionary = {
   'app.history.kind.fieldDefinition': '编辑自定义字段定义',
   'app.history.kind.lexicon': '编辑词条或词义关联',
   'app.history.kind.projectRecord': '编辑项目记录',
+  'app.history.kind.analysis': '编辑分析图',
   'app.history.kind.recording': '编辑录音',
   'app.history.kind.manuscriptLifecycle': '删除或恢复稿件',
   'app.history.kind.mediaLifecycle': '删除或恢复媒体',

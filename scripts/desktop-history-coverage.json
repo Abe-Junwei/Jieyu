@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "baselineCommit": "6578b2f22",
   "methods": {
-    "analysis.accept": "pending",
-    "analysis.apply": "pending",
-    "analysis.import": "pending",
+    "analysis.accept": ["analysis.accept|graph|desktop:call"],
+    "analysis.apply": ["analysis.apply|graph|desktop:call"],
+    "analysis.import": ["analysis.import|graph|desktop:call"],
     "analysis.listCandidates": ["analysis.listCandidates|empty|desktop:call"],
     "analysis.listMorphemes": ["analysis.listMorphemes|tokens|desktop:call"],
     "analysis.listWords": ["analysis.listWords|tokens|desktop:call"],
-    "analysis.merge": "pending",
+    "analysis.merge": ["analysis.merge|graph|desktop:call"],
     "analysis.readState": ["analysis.readState|unit|desktop:call"],
-    "analysis.restore": "pending",
-    "analysis.segmentMorphemes": "pending",
-    "analysis.segmentWords": "pending",
-    "analysis.split": "pending",
+    "analysis.restore": ["analysis.restore|graph|desktop:call"],
+    "analysis.segmentMorphemes": ["analysis.segmentMorphemes|graph|desktop:call"],
+    "analysis.segmentWords": ["analysis.segmentWords|graph|desktop:call"],
+    "analysis.split": ["analysis.split|graph|desktop:call"],
     "analysis.submit": ["analysis.submit|suggestion|desktop:call"],
     "assets.cancelImport": ["assets.cancelImport|staged|desktop:call"],
     "assets.candidate": ["assets.candidate|duplicate|desktop:call"],
@@ -292,6 +292,78 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "analysis.segmentWords|graph|desktop:call": {
+      "method": "analysis.segmentWords",
+      "branch": "graph",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.segmentWords.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.analysis.ts"
+    },
+    "analysis.segmentMorphemes|graph|desktop:call": {
+      "method": "analysis.segmentMorphemes",
+      "branch": "graph",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.segmentMorphemes.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.analysis.ts"
+    },
+    "analysis.apply|graph|desktop:call": {
+      "method": "analysis.apply",
+      "branch": "graph",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.apply.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.analysis.ts"
+    },
+    "analysis.import|graph|desktop:call": {
+      "method": "analysis.import",
+      "branch": "graph",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.import.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.analysis.ts"
+    },
+    "analysis.split|graph|desktop:call": {
+      "method": "analysis.split",
+      "branch": "graph",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.split.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.analysis.ts"
+    },
+    "analysis.merge|graph|desktop:call": {
+      "method": "analysis.merge",
+      "branch": "graph",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.merge.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.analysis.ts"
+    },
+    "analysis.restore|graph|desktop:call": {
+      "method": "analysis.restore",
+      "branch": "graph",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.restore.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.analysis.ts"
+    },
+    "analysis.accept|graph|desktop:call": {
+      "method": "analysis.accept",
+      "branch": "graph",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.analysis.accept.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.analysis.ts"
+    },
     "modelRuns.accept|new-unit|desktop:call": {
       "method": "modelRuns.accept",
       "branch": "new-unit",
@@ -4550,6 +4622,333 @@
     "src/db/desktop/sessionEdit.ts#adjustAcceptance|sql:prepare:115c32bf62cf": {
       "count": 1,
       "cases": ["modelRuns.accept|new-unit|desktop:call"]
+    },
+    "src/db/desktop/analysisHistory.ts#snapshot.{ graph, graphFingerprint, links, notes, text }|domain-call:readAnalysisMaterial": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#editAnalysis.unitId|domain-call:getAnalysisCandidate": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#editAnalysis.{ manuscriptId }|domain-call:readAnalysisMaterial": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#editAnalysis|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#editAnalysis|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#editAnalysis|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis.material|domain-call:readAnalysisMaterial": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis|domain-call:detachAnalysisAssociations": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis|domain-call:analysisGraphNodeIds": {
+      "count": 2,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis|domain-call:replaceProjection": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis|commit:run": {
+      "count": 3,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis|sql:prepare:e5e5a392fe07": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis|domain-call:writeGraph": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis|domain-call:reattach": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis|sql:prepare:295d6f9f0d8a": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/analysisHistory.ts#replayAnalysis|sql:prepare:bf09beb4c0ac": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.analysis.apply|receipt:analysis.apply": {
+      "count": 1,
+      "cases": ["analysis.apply|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.analysis.segmentWords|receipt:analysis.segmentWords": {
+      "count": 1,
+      "cases": ["analysis.segmentWords|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.analysis.segmentMorphemes|receipt:analysis.segmentMorphemes": {
+      "count": 1,
+      "cases": ["analysis.segmentMorphemes|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.analysis.import|receipt:analysis.import": {
+      "count": 1,
+      "cases": ["analysis.import|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.analysis.accept|receipt:analysis.accept": {
+      "count": 1,
+      "cases": ["analysis.accept|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.analysis.restore|receipt:analysis.restore": {
+      "count": 1,
+      "cases": ["analysis.restore|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.analysis.split|receipt:analysis.split": {
+      "count": 1,
+      "cases": ["analysis.split|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.analysis.merge|receipt:analysis.merge": {
+      "count": 1,
+      "cases": ["analysis.merge|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.analysis.apply.run|domain-call:editAnalysis": {
+      "count": 1,
+      "cases": ["analysis.apply|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.analysis.segmentWords.run|domain-call:editAnalysis": {
+      "count": 1,
+      "cases": ["analysis.segmentWords|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.analysis.segmentMorphemes.run|domain-call:editAnalysis": {
+      "count": 1,
+      "cases": ["analysis.segmentMorphemes|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.analysis.import.run|domain-call:editAnalysis": {
+      "count": 1,
+      "cases": ["analysis.import|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.analysis.accept.run|domain-call:editAnalysis": {
+      "count": 1,
+      "cases": ["analysis.accept|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.analysis.restore.run|domain-call:editAnalysis": {
+      "count": 1,
+      "cases": ["analysis.restore|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.analysis.split.run|domain-call:editAnalysis": {
+      "count": 1,
+      "cases": ["analysis.split|graph|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.analysis.merge.run|domain-call:editAnalysis": {
+      "count": 1,
+      "cases": ["analysis.merge|graph|desktop:call"]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replayAnalysis": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replayAnalysis": {
+      "count": 1,
+      "cases": [
+        "analysis.apply|graph|desktop:call",
+        "analysis.segmentWords|graph|desktop:call",
+        "analysis.segmentMorphemes|graph|desktop:call",
+        "analysis.import|graph|desktop:call",
+        "analysis.accept|graph|desktop:call",
+        "analysis.restore|graph|desktop:call",
+        "analysis.split|graph|desktop:call",
+        "analysis.merge|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#interruptsHistory|domain-call:clearsHistory": {
+      "count": 1,
+      "cases": [
+        "layers.replaceLaneLocks|swap|desktop:call",
+        "layers.clearLaneLocks|partial|desktop:call",
+        "analysis.apply|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/sourceAlignmentOperations.ts#assertSourceAlignmentOperation|domain-call:clearsHistory": {
+      "count": 1,
+      "cases": [
+        "layers.replaceLaneLocks|swap|desktop:call",
+        "layers.clearLaneLocks|partial|desktop:call",
+        "analysis.apply|graph|desktop:call"
+      ]
+    },
+    "src/db/desktop/fieldDelivery.ts#finishFieldDelivery|domain-call:afterHistoryCommit": {
+      "count": 1,
+      "cases": [
+        "sources.patch|project|desktop:call",
+        "sources.redeliver|pending|desktop:call",
+        "conversations.patch|project|desktop:call",
+        "conversations.redeliver|pending|desktop:call",
+        "speakers.patch|fields|desktop:call",
+        "speakers.redeliver|pending|desktop:call",
+        "bibliography.patch|project|desktop:call",
+        "bibliography.redeliver|pending|desktop:call"
+      ]
     }
   },
   "decisions": [
@@ -4918,18 +5317,18 @@
     }
   ],
   "handlers": {
-    "analysis.accept": "FU acceptAnalysis",
-    "analysis.apply": "FU applyAnalysis",
-    "analysis.import": "FU importAnalysis",
+    "analysis.accept": "FU editAnalysis acceptAnalysis",
+    "analysis.apply": "FU editAnalysis applyAnalysis",
+    "analysis.import": "FU editAnalysis importAnalysis",
     "analysis.listCandidates": "FR listAnalysisCandidates",
     "analysis.listMorphemes": "FR listUnitMorphemes",
     "analysis.listWords": "FR listUnitWords",
-    "analysis.merge": "FU mergeAnalysisNodes",
+    "analysis.merge": "FU editAnalysis mergeAnalysisNodes",
     "analysis.readState": "FR readAnalysisState",
-    "analysis.restore": "FU restoreAnalysis",
-    "analysis.segmentMorphemes": "FU segmentUnitMorphemes",
-    "analysis.segmentWords": "FU segmentUnitWords",
-    "analysis.split": "FU splitAnalysisNode",
+    "analysis.restore": "FU editAnalysis restoreAnalysis",
+    "analysis.segmentMorphemes": "FU editAnalysis segmentUnitMorphemes",
+    "analysis.segmentWords": "FU editAnalysis segmentUnitWords",
+    "analysis.split": "FU editAnalysis splitAnalysisNode",
     "analysis.submit": "FP submitAnalysis",
     "assets.cancelImport": "BX cancelAssetCandidate assetScope",
     "assets.candidate": "BR describeAssetCandidate assetScope",

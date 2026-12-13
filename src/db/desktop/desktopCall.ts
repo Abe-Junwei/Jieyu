@@ -1,6 +1,7 @@
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
 import { editProjectRecord } from './projectRecordHistory';
+import { editAnalysis } from './analysisHistory';
 import { editLexicon } from './lexiconHistory';
 import { editFieldDefinition } from './fieldDefinitionHistory';
 import { editFieldValue } from './fieldValueHistory';
@@ -287,7 +288,12 @@ import {
   StaleEditError,
   undoSessionEdit,
 } from './sessionEdit';
-import { desktopOperations, isDesktopOperation, type DesktopOperations } from './operationContract';
+import {
+  clearsHistory,
+  desktopOperations,
+  isDesktopOperation,
+  type DesktopOperations,
+} from './operationContract';
 import {
   assignUnitTime,
   createUnit,
@@ -409,6 +415,14 @@ const EDIT_METHODS = {
   'messages.append': 'messages.append',
   'messages.update': 'messages.update',
   'messages.clear': 'messages.clear',
+  'analysis.apply': 'analysis.apply',
+  'analysis.segmentWords': 'analysis.segmentWords',
+  'analysis.segmentMorphemes': 'analysis.segmentMorphemes',
+  'analysis.import': 'analysis.import',
+  'analysis.accept': 'analysis.accept',
+  'analysis.restore': 'analysis.restore',
+  'analysis.split': 'analysis.split',
+  'analysis.merge': 'analysis.merge',
   speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -2129,7 +2143,9 @@ const operationHandlers = {
   },
   'analysis.apply': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.apply']['check']>) =>
-      applyAnalysis(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.apply', input, () =>
+        applyAnalysis(ctx.db, input),
+      ),
   },
   'analysis.readState': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.readState']['check']>) =>
@@ -2149,7 +2165,10 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['analysis.segmentWords']['check']>,
-    ) => segmentUnitWords(ctx.db, input.unitId),
+    ) =>
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.segmentWords', input, () =>
+        segmentUnitWords(ctx.db, input.unitId),
+      ),
   },
   'analysis.listMorphemes': {
     run: (
@@ -2161,11 +2180,16 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['analysis.segmentMorphemes']['check']>,
-    ) => segmentUnitMorphemes(ctx.db, input.unitId),
+    ) =>
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.segmentMorphemes', input, () =>
+        segmentUnitMorphemes(ctx.db, input.unitId),
+      ),
   },
   'analysis.import': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.import']['check']>) =>
-      importAnalysis(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.import', input, () =>
+        importAnalysis(ctx.db, input),
+      ),
   },
   'analysis.submit': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.submit']['check']>) =>
@@ -2173,19 +2197,27 @@ const operationHandlers = {
   },
   'analysis.accept': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.accept']['check']>) =>
-      acceptAnalysis(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.accept', input, () =>
+        acceptAnalysis(ctx.db, input),
+      ),
   },
   'analysis.restore': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.restore']['check']>) =>
-      restoreAnalysis(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.restore', input, () =>
+        restoreAnalysis(ctx.db, input),
+      ),
   },
   'analysis.split': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.split']['check']>) =>
-      splitAnalysisNode(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.split', input, () =>
+        splitAnalysisNode(ctx.db, input),
+      ),
   },
   'analysis.merge': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['analysis.merge']['check']>) =>
-      mergeAnalysisNodes(ctx.db, input),
+      editAnalysis(ctx.db, ctx.sessionId, 'analysis.merge', input, () =>
+        mergeAnalysisNodes(ctx.db, input),
+      ),
   },
   ...desktopExchangeHandlers,
   'units.record.get': {
@@ -2915,7 +2947,7 @@ export const externallyCoordinated = {
 } satisfies Record<AsyncContractMethod, true> & Partial<Record<keyof DesktopOperations, true>>;
 
 function interruptsHistory(method: keyof DesktopOperations): method is ClearMethod {
-  return desktopOperations[method].undo === 'clear';
+  return clearsHistory(desktopOperations[method].undo);
 }
 
 function runContract(

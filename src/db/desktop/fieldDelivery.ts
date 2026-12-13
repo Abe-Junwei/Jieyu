@@ -1,3 +1,4 @@
+import { afterHistoryCommit } from './sessionHistory';
 import type Database from 'better-sqlite3';
 import {
   diagnosticStoreFile,
@@ -75,21 +76,26 @@ export function finishFieldDelivery<T extends object>(
   receipt: DiagnosticReceipt,
   current: FieldDelivery,
 ): Omit<T, 'delivery'> & { delivery: 'pending' | 'confirmed' } {
-  const file = diagnosticStoreFile();
-  if (file === null) {
-    return { ...reading, delivery: current === 'confirmed' ? 'confirmed' : 'pending' };
-  }
-  try {
-    receiveDiagnostic(file, receipt);
-  } catch (error) {
-    if (error instanceof Error && error.message === 'diagnostic payload conflict') throw error;
-    return { ...reading, delivery: 'pending' };
-  }
-  db.prepare(
-    `UPDATE diagnostic_deliveries SET status = 'confirmed'
+  const result = {
+    ...reading,
+    delivery: current === 'confirmed' ? ('confirmed' as const) : ('pending' as const),
+  };
+  afterHistoryCommit(() => {
+    const file = diagnosticStoreFile();
+    if (file === null) return;
+    try {
+      receiveDiagnostic(file, receipt);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'diagnostic payload conflict') throw error;
+      return;
+    }
+    db.prepare(
+      `UPDATE diagnostic_deliveries SET status = 'confirmed'
      WHERE origin_project_id = ? AND operation_id = ? AND event_seq = ?`,
-  ).run(receipt.originProjectId, receipt.operationId, receipt.eventSeq);
-  return { ...reading, delivery: 'confirmed' };
+    ).run(receipt.originProjectId, receipt.operationId, receipt.eventSeq);
+    result.delivery = 'confirmed';
+  });
+  return result;
 }
 
 function storedDelivery(row: DeliveryRow): StoredDelivery {
