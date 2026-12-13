@@ -24,6 +24,7 @@ import {
   importDesktopJyt,
   importDesktopJym,
 } from './projectExchange';
+import { readTextLanguageState, writeTextLanguageRanges } from './textLanguageWrite';
 import { getUnit, readStoredUnit } from './units';
 import { assertZipBounded } from './zipBounds';
 import { assetBytesHash } from './projectAssetFiles';
@@ -493,7 +494,7 @@ describe('desktop JYT exchange', () => {
     missing.close();
   });
 
-  it('backs up only an indispensable verified video copy and preserves the original identity', () => {
+  it('preserves scoped language evidence across video exports and backs up only an indispensable copy', () => {
     const dir = folder();
     const source = openProject(dir);
     try {
@@ -503,23 +504,72 @@ describe('desktop JYT exchange', () => {
           'INSERT INTO media (id, relpath, sha256, filename, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         )
         .run('video-original', original.relpath, original.sha256, 'source.mp4', 3, T);
-      const manuscript = source.manuscripts.create({
-        title: { und: 'Protected' },
-        mediaId: 'video-original',
-      });
-      const layer = source.layers.create({
-        manuscriptId: manuscript.id,
-        key: 'tx',
-        name: { und: 'Transcript' },
-        tierType: 'time-aligned',
-        contentType: 'transcription',
-      });
-      const unit = source.units.create({
-        layerId: layer.id,
-        startMs: 100,
-        endMs: 250,
-        text: 'Annotation without media',
-      });
+      const annotated = (title: string, mediaId: string | null) => {
+        const manuscript = source.manuscripts.create({
+          title: { und: title },
+          mediaId,
+        });
+        const layer = source.layers.create({
+          manuscriptId: manuscript.id,
+          key: 'tx',
+          name: { und: 'Transcript' },
+          tierType: 'time-aligned',
+          contentType: 'transcription',
+        });
+        const unit = source.units.create({
+          layerId: layer.id,
+          startMs: 100,
+          endMs: 250,
+          text: 'Annotation without media',
+        });
+        const { basis, defaultId } = readTextLanguageState(source.db, unit.id);
+        writeTextLanguageRanges(source.db, basis.baseTextId, layer.id, [
+          {
+            id: title + '-confirmed',
+            start: 0,
+            end: 2,
+            state: 'confirmed',
+            languageId: defaultId,
+            reason: null,
+            evidence: [],
+          },
+          {
+            id: title + '-pending',
+            start: 2,
+            end: 3,
+            state: 'pending',
+            languageId: null,
+            reason: 'boundary',
+            evidence: [
+              {
+                id: title + '-evidence',
+                languageId: defaultId,
+                sourceRangeId: title + '-previous',
+                wasExplicit: true,
+                sourceBody: title,
+                sourceStartUtf16: 0,
+                sourceEndUtf16: 2,
+              },
+            ],
+          },
+        ]);
+        return { manuscript, unit };
+      };
+      const { manuscript, unit } = annotated('Protected', 'video-original');
+      annotated('Unselected', null);
+      const expected = readTextLanguageState(source.db, unit.id);
+      expect(expected.ranges.map((range) => range.state)).toEqual(['confirmed', 'pending']);
+      expect(expected.ranges[1]?.evidence).toHaveLength(1);
+      const checkLanguages = (packed: Uint8Array, restored: string) => {
+        const payload = strFromU8(unzipSync(packed)['data/project.json']!);
+        expect(payload).not.toContain('Unselected');
+        const reopened = openProject(restored);
+        try {
+          expect(readTextLanguageState(reopened.db, unit.id)).toEqual(expected);
+        } finally {
+          reopened.close();
+        }
+      };
       source.db
         .prepare('INSERT INTO conversations(id,title,created_at,updated_at) VALUES (?,?,?,?)')
         .run('private-chat', 'Unrelated private conversation', T, T);
@@ -549,6 +599,9 @@ describe('desktop JYT exchange', () => {
         manuscript.id,
         'original',
       );
+      const originalDest = folder();
+      importDesktopJym(originalDest, originalPackage);
+      checkLanguages(originalPackage, originalDest);
       const originalEntries = unzipSync(originalPackage);
       expect(Buffer.from(originalEntries['media/video-original']!)).toEqual(
         Buffer.from('original bytes'),
@@ -571,6 +624,7 @@ describe('desktop JYT exchange', () => {
       const shared = exportDesktopVideoManuscript(source.db, dir, manuscript.id, 'proxy');
       const sharedCopy = folder();
       importDesktopJym(sharedCopy, shared);
+      checkLanguages(shared, sharedCopy);
       expect(readFileSync(join(sharedCopy, copy))).toEqual(bytes);
       expect(existsSync(join(sharedCopy, original.relpath))).toBe(false);
       source.db
@@ -596,6 +650,7 @@ describe('desktop JYT exchange', () => {
       );
       const annotationDest = folder();
       importDesktopJyt(annotationDest, annotationPackage);
+      checkLanguages(annotationPackage, annotationDest);
       const annotationProject = openProject(annotationDest);
       try {
         expect(getUnit(annotationProject.db, unit.id)).toMatchObject({

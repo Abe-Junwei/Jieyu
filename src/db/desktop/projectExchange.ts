@@ -207,6 +207,8 @@ const VIDEO_MANUSCRIPT_TABLES = new Set([
   'units',
   'layer_lane_locks',
   'unit_texts',
+  'unit_text_language_ranges',
+  'unit_text_language_evidence',
   'points',
   'tokens',
   'morphemes',
