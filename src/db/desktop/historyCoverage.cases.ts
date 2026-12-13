@@ -102,7 +102,10 @@ export function runCoverageEffect<T>(
       expect(after.changes).toBeGreaterThan(before.changes);
       expect(after.histories).toEqual(before.histories);
       expect(after.value).toEqual(effect.expected.value);
-    } else if (policy === 'history' && method === 'manuscripts.purge') {
+    } else if (
+      policy === 'history' &&
+      (method === 'manuscripts.purge' || method === 'customFields.purgeDefinition')
+    ) {
       expect(after.changes).toBeGreaterThan(before.changes);
       expect(after.histories).toEqual(effect.remaining);
       expect(after.value).toEqual(effect.expected.value);

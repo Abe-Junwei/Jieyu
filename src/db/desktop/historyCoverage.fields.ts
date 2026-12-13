@@ -85,6 +85,88 @@ function definitionEdit<T>(
   };
 }
 export const coverageScenarios = {
+  'customFields.purgeDefinition|confirmed|desktop:call': (verify) => {
+    const f = fixture(),
+      create = { ...raw, operationId: 'create-private' };
+    const { id: definitionId, revision } = f.call<CustomFieldDefinition>(
+      'customFields.createDefinition',
+      create,
+    );
+    const input = {
+      definitionId,
+      unitId: f.a.unit.id,
+      value: 'private fact',
+      expectedRevision: revision,
+      operationId: 'private-value',
+    };
+    f.call('customFields.setUnitValue', input);
+    f.call('customFields.setUnitValue', {
+      ...input,
+      unitId: f.b.unit.id,
+      operationId: 'private-b',
+    });
+    f.call('history.undo', f.request(f.b.scope, 'undo', 'undo-b-value'));
+    f.call('customFields.updateDefinition', {
+      id: definitionId,
+      expectedRevision: revision,
+      name: { und: 'Changed' },
+      operationId: 'private-name',
+    });
+    f.call('units.setSkipProcessing', {
+      unitId: f.c.unit.id,
+      skip: true,
+      operationId: 'independent-field',
+    });
+    f.call('history.undo', f.request(f.c.scope, 'undo', 'independent-field-undo'));
+    const preview = f.call<{ previewFingerprint: string }>('customFields.previewPurge', {
+      definitionId,
+    });
+    const request = {
+      definitionId,
+      expectedRevision: revision,
+      previewFingerprint: preview.previewFingerprint,
+    };
+    const before = f.histories();
+    expect(() =>
+      f.call('customFields.purgeDefinition', { ...request, previewFingerprint: 'stale' }),
+    ).toThrow();
+    expect(f.histories()).toEqual(before);
+    const remaining = f.histories(),
+      operations = new Set(['create-private', 'private-value', 'private-b', 'private-name']);
+    for (const state of Object.values(remaining)) {
+      const size = state.undo.length + state.redo.length;
+      for (const stack of ['undo', 'redo'] as const)
+        state[stack] = state[stack].filter(
+          (frame) => !frame.operationIds.some((key) => operations.has(key)),
+        );
+      if (state.undo.length + state.redo.length !== size) state.revision++;
+    }
+    const capture = () =>
+      captureCoverage(
+        f.db,
+        f.call<CustomFieldDefinition[]>('customFields.listDefinitions').length,
+        f.histories(),
+      );
+    expect(
+      verify({
+        db: f.db,
+        sessionId: f.sessionId,
+        input: request,
+        capture,
+        remaining,
+        expected: { ...f.expected, value: 0 },
+      }),
+    ).toBeUndefined();
+    expect(() => f.call('customFields.createDefinition', create)).toThrow('operation id conflict');
+    expect(
+      f.db.prepare("SELECT 1 FROM edit_receipts WHERE instr(result_json,'private fact')>0").get(),
+    ).toBeUndefined();
+    expect(readStoredFieldValue(f.db, definitionId, 'unit', input.unitId)).toBeNull();
+    f.call('history.redo', f.request(f.c.scope, 'redo', 'redo-c-after-purge'));
+    f.reopen();
+    expect(f.call('customFields.listDefinitions')).toEqual([]);
+  },
+
   'customFields.createDefinition|new|desktop:call': (verify) => {
     const f = fixture(),
       list = () => f.call<CustomFieldDefinition[]>('customFields.listDefinitions');

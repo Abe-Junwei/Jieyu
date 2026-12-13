@@ -4667,8 +4667,9 @@ export const desktopOperations = {
     'read',
     definitionIdOf,
   ),
-  'customFields.purgeDefinition': spec<'clear', Record<string, unknown>, void>('clear', (input) =>
-    allow(input, ['definitionId', 'expectedRevision', 'previewFingerprint']),
+  'customFields.purgeDefinition': spec<'history', Record<string, unknown>, void>(
+    'history',
+    (input) => allow(input, ['definitionId', 'expectedRevision', 'previewFingerprint']),
   ),
   'sources.create': spec<'keep', SourceCreate, SourceRecord>('keep', sourceCreate),
   'sources.patch': spec<'keep', SourcePatch, SourceReading>('keep', sourcePatch),

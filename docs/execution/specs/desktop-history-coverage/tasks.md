@@ -175,3 +175,4 @@ source_of_truth: desktop-history-coverage-spec
 - 用户批准 E-customFields.setValue 更新 projectMetadata 两个清栈断言。项目、稿件、语段字段写入和移除保留原步骤，重复相同值不记步。回放同步元数据版本，核其他稿件重做与重开。类型、ESLint、门禁 205 场景、Vitest 19 文件 483 项通过。
 - 用户批准 E-customFields.purgeDefinition 依 ADR-0090 永久清除并定向移除失效步骤。另批准 E-lexicon.saveEntry 及 E-lexicon.replaceTokenLink 分步撤销并更新旧断言，空解除不记步。以下按顺序实施。
 - 定义新增、导入和复用、重命名、选项新增和改名、跨稿迁移完成登记。迁移前后核甲乙稿同帧、丙稿不动、字段类型和值、旧版本拒绝、同号回执、重开读回。类型、ESLint、门禁 211 场景与 Vitest 19 文件 489 项通过。
+- E-customFields.purgeDefinition 已按批准接入。过期预览拒绝，成功后同事务移除依赖字段的共享步骤和重做，清除有字段副本的回执结果并保留操作号防止重放。核独立重做、旧号冲突、重开及既有候选清除回归。类型、ESLint、门禁 212 场景与 Vitest 19 文件 490 项通过。

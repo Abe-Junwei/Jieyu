@@ -1,11 +1,10 @@
 import type Database from 'better-sqlite3';
 import { isDeepStrictEqual } from 'node:util';
-import { locateCustomFieldValues } from './customFields';
 import { unitIdOfTarget as linkedUnitId } from './lexemeLink';
 import { unitOfTarget as lexemeUnitId } from './lexicon';
 import { readStoredContentNote, type ContentNote } from './notes';
 import type { DesktopOperations } from './operationContract';
-import { historyHoldsIds, readHistory, manuscriptScope, type HistoryScope } from './sessionHistory';
+import { manuscriptScope, type HistoryScope } from './sessionHistory';
 
 /** Targets used by source alignment guards, including operations with their own undo. */
 export function sourceEditScopes(
@@ -106,14 +105,10 @@ export type ClearMethod = {
 /** Resolve disappearing hosts before the write. Compare only after the handler succeeds. */
 export function prepareHistoryInterruption(
   db: Db,
-  sessionId: string,
+  _sessionId: string,
   method: ClearMethod,
   input: Record<string, unknown>,
 ): (result: unknown) => HistoryScope[] {
-  const held = (ids: Set<string>) =>
-    [...(readHistory().books.get(sessionId)?.keys() ?? [])].filter((scope) =>
-      historyHoldsIds(sessionId, scope, ids),
-    );
   const id = typeof input.id === 'string' ? input.id : '';
   let unitId: string;
   switch (method) {
@@ -138,24 +133,6 @@ export function prepareHistoryInterruption(
         .prepare('SELECT manuscript_id FROM model_runs WHERE id=?')
         .get(input.runId) as { manuscript_id: string } | undefined;
       return () => (target ? [manuscriptScope(target.manuscript_id)] : []);
-    }
-    case 'customFields.purgeDefinition': {
-      const definition = input.definitionId;
-      if (typeof definition !== 'string') return () => [];
-      const scopes = new Set(held(new Set([definition])));
-      for (const host of locateCustomFieldValues(db, definition)) {
-        for (const scope of hostScopes(
-          db,
-          host.unitId !== undefined ? 'unit' : host.targetType,
-          host.unitId ?? host.targetId,
-        ))
-          scopes.add(scope);
-      }
-      return onChange(
-        () =>
-          db.prepare('SELECT revision FROM custom_field_definitions WHERE id=?').get(definition),
-        [...scopes],
-      );
     }
     case 'analysis.apply':
     case 'analysis.segmentWords':

@@ -77,7 +77,7 @@
     "customFields.previewPurge": ["customFields.previewPurge|shared|desktop:call"],
     "customFields.previewUnitValue": ["customFields.previewUnitValue|unit|desktop:call"],
     "customFields.previewValue": ["customFields.previewValue|manuscript|desktop:call"],
-    "customFields.purgeDefinition": "pending",
+    "customFields.purgeDefinition": ["customFields.purgeDefinition|confirmed|desktop:call"],
     "customFields.removeUnitValue": ["customFields.removeUnitValue|unit|desktop:call"],
     "customFields.removeValue": ["customFields.removeValue|manuscript|desktop:call"],
     "customFields.searchReferences": ["customFields.searchReferences|paged|desktop:call"],
@@ -289,6 +289,16 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "customFields.purgeDefinition|confirmed|desktop:call": {
+      "method": "customFields.purgeDefinition",
+      "branch": "confirmed",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.customFields.purgeDefinition.run",
+      "expectedPolicy": "history",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.fields.ts",
+      "decisionId": "E-customFields.purgeDefinition"
+    },
     "customFields.createDefinition|new|desktop:call": {
       "method": "customFields.createDefinition",
       "branch": "new",
@@ -3396,6 +3406,30 @@
         "customFields.importDefinition|create|desktop:call",
         "customFields.migrateDefinition|twoManuscripts|desktop:call"
       ]
+    },
+    "src/db/desktop/fieldHistoryPurge.ts#purgeFieldHistory.redact|sql:prepare:80c08348ed51": {
+      "count": 1,
+      "cases": ["customFields.purgeDefinition|confirmed|desktop:call"]
+    },
+    "src/db/desktop/fieldHistoryPurge.ts#purgeFieldHistory|commit:run": {
+      "count": 1,
+      "cases": ["customFields.purgeDefinition|confirmed|desktop:call"]
+    },
+    "src/db/desktop/fieldHistoryPurge.ts#purgeFieldHistory|domain-call:readHistory": {
+      "count": 1,
+      "cases": ["customFields.purgeDefinition|confirmed|desktop:call"]
+    },
+    "src/db/desktop/fieldHistoryPurge.ts#purgeFieldHistory|domain-call:removeFrames": {
+      "count": 1,
+      "cases": ["customFields.purgeDefinition|confirmed|desktop:call"]
+    },
+    "src/db/desktop/fieldHistoryPurge.ts#purgeFieldHistory|domain-call:retargetMetadataHistory": {
+      "count": 1,
+      "cases": ["customFields.purgeDefinition|confirmed|desktop:call"]
+    },
+    "src/db/desktop/customFieldPurge.ts#purgeDefinition.write|domain-call:purgeFieldHistory": {
+      "count": 1,
+      "cases": ["customFields.purgeDefinition|confirmed|desktop:call"]
     }
   },
   "decisions": [
@@ -3618,6 +3652,17 @@
       "approval": "用户批准保留关联资料和人物",
       "dialogueDate": "2026-12-13",
       "evidence": "src/db/desktop/historyCoverage.exchange.ts#exchange.importFile|annotation|desktop:call"
+    },
+    {
+      "id": "E-customFields.purgeDefinition",
+      "kind": "policy",
+      "key": "customFields.purgeDefinition|confirmed|desktop:call",
+      "before": null,
+      "after": "history",
+      "reason": "ADR-0090 第七条规定当前库永久清除定义和值，预览匹配成功后定向移除依赖帧",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户批准永久清除并定向移除失效步骤",
+      "evidence": "src/db/desktop/historyCoverage.fields.ts#customFields.purgeDefinition|confirmed|desktop:call"
     }
   ],
   "handlers": {

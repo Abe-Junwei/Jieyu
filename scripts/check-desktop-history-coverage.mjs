@@ -224,7 +224,9 @@ export function checkHistoryCoverage({
     )
       fail('unapproved annotation retention case ' + key);
     if (
-      (entry.method === 'assets.purge' || entry.method === 'manuscripts.purge') &&
+      (entry.method === 'assets.purge' ||
+        entry.method === 'manuscripts.purge' ||
+        entry.method === 'customFields.purgeDefinition') &&
       (entry.expectedPolicy !== 'history' ||
         !entry.decisionId ||
         !approved('policy', key, null, 'history', entry.decisionId))

@@ -270,6 +270,7 @@ function unique(keys: readonly string[]): string[] {
 }
 
 it('requires an explicit decision for every operation that interrupts history', () => {
+  expect(desktopOperations['customFields.purgeDefinition'].undo).toBe('history');
   expect(desktopOperations['manuscripts.purge'].undo).toBe('history');
   expect(desktopOperations['manuscripts.delete'].undo).toBe('undoable');
   expect(desktopOperations['manuscripts.restore'].undo).toBe('undoable');
@@ -286,7 +287,6 @@ it('requires an explicit decision for every operation that interrupts history', 
     'notes.update',
     'notes.delete',
     'modelRuns.accept',
-    'customFields.purgeDefinition',
     'analysis.apply',
     'analysis.segmentWords',
     'analysis.segmentMorphemes',

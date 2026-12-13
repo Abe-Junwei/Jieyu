@@ -1,3 +1,4 @@
+import { purgeFieldHistory } from './fieldHistoryPurge';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
@@ -87,6 +88,7 @@ export function purgeDefinition(
       .prepare('SELECT id FROM custom_field_definitions WHERE id = ?')
       .get(definitionId);
     if (left !== undefined) throw new Error('custom field readback failed');
+    purgeFieldHistory(db, definitionId, sessionId);
     afterWrite?.();
   });
   write();
