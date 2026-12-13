@@ -1,5 +1,6 @@
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
+import { editLexicon } from './lexiconHistory';
 import { editFieldDefinition } from './fieldDefinitionHistory';
 import { editFieldValue } from './fieldValueHistory';
 import { editCatalog } from './catalogHistory';
@@ -393,6 +394,13 @@ const EDIT_METHODS = {
   'customFields.updateOptionLabel': 'customFields.updateOptionLabel',
   'customFields.importDefinition': 'customFields.importDefinition',
   'customFields.migrateDefinition': 'customFields.migrateDefinition',
+  'lexicon.saveEntry': 'lexicon.saveEntry',
+  'lexicon.removeSense': 'lexicon.removeSense',
+  'lexicon.linkSense': 'lexicon.linkSense',
+  'lexicon.replaceTokenLink': 'lexicon.replaceTokenLink',
+  'lexicon.clearTokenLink': 'lexicon.clearTokenLink',
+  'lexicon.createLinkedEntry': 'lexicon.createLinkedEntry',
+  'notes.saveLexeme': 'notes.saveLexeme',
   speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -935,7 +943,9 @@ const operationHandlers = {
   },
   'lexicon.saveEntry': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['lexicon.saveEntry']['check']>) =>
-      saveLexemeEntry(ctx.db, input),
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.saveEntry', { ...input }, () =>
+        saveLexemeEntry(ctx.db, input),
+      ),
   },
   'lexicon.getEntry': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['lexicon.getEntry']['check']>) =>
@@ -943,11 +953,15 @@ const operationHandlers = {
   },
   'lexicon.linkSense': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['lexicon.linkSense']['check']>) =>
-      linkSense(ctx.db, input),
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.linkSense', { ...input }, () =>
+        linkSense(ctx.db, input),
+      ),
   },
   'lexicon.removeSense': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['lexicon.removeSense']['check']>) =>
-      removeSense(ctx.db, input),
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.removeSense', { ...input }, () =>
+        removeSense(ctx.db, input),
+      ),
   },
   'lexicon.listLinkCandidates': {
     run: (ctx: ContractCtx) => listLexemeLinkCandidates(ctx.db),
@@ -966,19 +980,28 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['lexicon.replaceTokenLink']['check']>,
-    ) => replaceTokenLexemeLink(ctx.db, input),
+    ) =>
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.replaceTokenLink', { ...input }, () =>
+        replaceTokenLexemeLink(ctx.db, input),
+      ),
   },
   'lexicon.clearTokenLink': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['lexicon.clearTokenLink']['check']>,
-    ) => clearTokenLexemeLink(ctx.db, input.tokenId),
+    ) =>
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.clearTokenLink', { ...input }, () =>
+        clearTokenLexemeLink(ctx.db, input.tokenId),
+      ),
   },
   'lexicon.createLinkedEntry': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['lexicon.createLinkedEntry']['check']>,
-    ) => createLinkedLexeme(ctx.db, input),
+    ) =>
+      editLexicon(ctx.db, ctx.sessionId, 'lexicon.createLinkedEntry', { ...input }, () =>
+        createLinkedLexeme(ctx.db, input),
+      ),
   },
   'notes.editUnits': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.editUnits']['check']>) =>
@@ -1024,7 +1047,9 @@ const operationHandlers = {
   },
   'notes.saveLexeme': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.saveLexeme']['check']>) =>
-      saveLexemeNote(ctx.db, input),
+      editLexicon(ctx.db, ctx.sessionId, 'notes.saveLexeme', { ...input }, () =>
+        saveLexemeNote(ctx.db, input),
+      ),
   },
   'notes.listLexeme': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['notes.listLexeme']['check']>) =>

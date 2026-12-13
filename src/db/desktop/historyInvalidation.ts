@@ -1,7 +1,5 @@
 import type Database from 'better-sqlite3';
 import { isDeepStrictEqual } from 'node:util';
-import { unitIdOfTarget as linkedUnitId } from './lexemeLink';
-import { unitOfTarget as lexemeUnitId } from './lexicon';
 import { readStoredContentNote, type ContentNote } from './notes';
 import type { DesktopOperations } from './operationContract';
 import { manuscriptScope, type HistoryScope } from './sessionHistory';
@@ -150,26 +148,6 @@ export function prepareHistoryInterruption(
         .get(input.candidateId) as { unit_id: string } | undefined;
       if (!candidate) throw new Error('analysis candidate is missing');
       unitId = candidate.unit_id;
-      break;
-    }
-    case 'lexicon.saveEntry':
-    case 'lexicon.linkSense': {
-      if (method === 'lexicon.saveEntry' && input.link === undefined) return () => [];
-      const link = method === 'lexicon.saveEntry' ? (input.link as Record<string, unknown>) : input;
-      if (
-        (link.targetType !== 'morpheme' && link.targetType !== 'token') ||
-        typeof link.targetId !== 'string'
-      )
-        throw new Error('link target is invalid');
-      unitId = lexemeUnitId(db, link.targetType, link.targetId);
-      break;
-    }
-    case 'lexicon.replaceTokenLink':
-    case 'lexicon.clearTokenLink':
-    case 'lexicon.createLinkedEntry': {
-      const target = method === 'lexicon.createLinkedEntry' ? input.targetId : input.tokenId;
-      if (typeof target !== 'string') throw new Error('link target is missing');
-      unitId = linkedUnitId(db, target);
       break;
     }
     default:

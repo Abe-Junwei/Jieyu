@@ -1684,11 +1684,16 @@ it.each(['project', 'manuscript'] as const)(
       id: 'lex',
       entry: { headword: 'word', senses: [{ id: 'sense', definitions: [{ text: 'word' }] }] },
     });
+    const afterEntry = histories();
+    expect(afterEntry.slice(0, 2)).toEqual(before.slice(0, 2));
+    expect(f.state(project).undo.slice(0, -1)).toEqual(before[2]!.undo);
+    expect(f.state(project).undo.at(-1)?.kind).toBe('lexicon');
     f.call('lexicon.clearTokenLink', { tokenId });
-    expect(histories()).toEqual(before);
+    expect(histories()).toEqual(afterEntry);
     f.call('lexicon.replaceTokenLink', { tokenId, lexemeId: 'lex', senseId: 'sense' });
-    expect(f.state(first).undo).toEqual([]);
-    expect(histories().slice(1)).toEqual(before.slice(1));
+    expect(f.state(first).undo.slice(0, -1)).toEqual(before[0]!.undo);
+    expect(f.state(first).undo.at(-1)?.kind).toBe('lexicon');
+    expect(histories().slice(1)).toEqual(afterEntry.slice(1));
     f.update(f.read('manuscript', a.manuscript.id), 'Again', 'again-a');
     const afterLink = f.state(other);
     const field = {

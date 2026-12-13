@@ -97,6 +97,13 @@ type EditMethod =
   | 'customFields.updateOptionLabel'
   | 'customFields.importDefinition'
   | 'customFields.migrateDefinition'
+  | 'lexicon.saveEntry'
+  | 'lexicon.removeSense'
+  | 'lexicon.linkSense'
+  | 'lexicon.replaceTokenLink'
+  | 'lexicon.clearTokenLink'
+  | 'lexicon.createLinkedEntry'
+  | 'notes.saveLexeme'
   | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
@@ -191,6 +198,13 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'customFields.updateOptionLabel': 'customFields.updateOptionLabel',
   'customFields.importDefinition': 'customFields.importDefinition',
   'customFields.migrateDefinition': 'customFields.migrateDefinition',
+  'lexicon.saveEntry': 'lexicon.saveEntry',
+  'lexicon.removeSense': 'lexicon.removeSense',
+  'lexicon.linkSense': 'lexicon.linkSense',
+  'lexicon.replaceTokenLink': 'lexicon.replaceTokenLink',
+  'lexicon.clearTokenLink': 'lexicon.clearTokenLink',
+  'lexicon.createLinkedEntry': 'lexicon.createLinkedEntry',
+  'notes.saveLexeme': 'notes.saveLexeme',
   'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
@@ -1001,12 +1015,12 @@ export function createDesktopClient(bridge: DesktopBridge) {
       receipted(sessionId, 'layers.clearLaneLocks', input),
     patchSpeaker: (sessionId: string, input: unknown) => once(sessionId, 'speakers.patch', input),
     saveLexemeEntry: (sessionId: string, input: LexemeSave) =>
-      once(sessionId, 'lexicon.saveEntry', input),
+      receipted(sessionId, 'lexicon.saveEntry', { ...input }),
     getLexemeEntry: (sessionId: string, id: string) => once(sessionId, 'lexicon.getEntry', { id }),
     linkSense: (sessionId: string, input: LexemeLinkWrite & { lexemeId: string }) =>
-      once(sessionId, 'lexicon.linkSense', input),
+      receipted(sessionId, 'lexicon.linkSense', { ...input }),
     removeSense: (sessionId: string, input: { lexemeId: string; senseId: string }) =>
-      once(sessionId, 'lexicon.removeSense', input),
+      receipted(sessionId, 'lexicon.removeSense', { ...input }),
     listLinkCandidates: (sessionId: string) => once(sessionId, 'lexicon.listLinkCandidates', {}),
     matchLexemeLink: (sessionId: string, query: string) =>
       once(sessionId, 'lexicon.matchLink', { query }),
@@ -1015,13 +1029,13 @@ export function createDesktopClient(bridge: DesktopBridge) {
     replaceTokenLink: (
       sessionId: string,
       input: { tokenId: string; lexemeId: string; senseId: string },
-    ) => once(sessionId, 'lexicon.replaceTokenLink', input),
+    ) => receipted(sessionId, 'lexicon.replaceTokenLink', { ...input }),
     createLinkedLexeme: (
       sessionId: string,
       input: { targetId: string; headword: string; translation: string },
-    ) => once(sessionId, 'lexicon.createLinkedEntry', input),
+    ) => receipted(sessionId, 'lexicon.createLinkedEntry', { ...input }),
     clearTokenLink: (sessionId: string, tokenId: string) =>
-      once(sessionId, 'lexicon.clearTokenLink', { tokenId }),
+      receipted(sessionId, 'lexicon.clearTokenLink', { tokenId }),
     createNote: (sessionId: string, input: ContentNoteWrite) =>
       receipted(sessionId, 'notes.create', { ...input }),
     updateNote: (
@@ -1045,7 +1059,7 @@ export function createDesktopClient(bridge: DesktopBridge) {
         category?: ContentNoteWrite['category'];
         provenance?: unknown | null;
       },
-    ) => once(sessionId, 'notes.saveLexeme', input),
+    ) => receipted(sessionId, 'notes.saveLexeme', { ...input }),
     listLexemeNotes: (sessionId: string, lexemeId: string) =>
       once(sessionId, 'notes.listLexeme', { lexemeId }),
     createPoint: (sessionId: string, input: PointCreate) =>

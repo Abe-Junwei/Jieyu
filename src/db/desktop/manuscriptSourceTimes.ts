@@ -72,6 +72,7 @@ function historyTimes(edit: SessionEdit): (number | null)[] {
     case 'catalog':
     case 'fieldValue':
     case 'fieldDefinition':
+    case 'lexicon':
     case 'liftImport':
     case 'projectAsset':
     case 'layer':

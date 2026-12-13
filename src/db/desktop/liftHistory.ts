@@ -4,13 +4,13 @@ import { rememberHistoryFrame } from './sessionHistory';
 import { editDigest } from './editReceipts';
 
 type Db = InstanceType<typeof Database>;
-type Entry = { id: string; updated_at: string; [column: string]: string | null };
+export type Entry = { id: string; updated_at: string; [column: string]: string | null };
 export interface LiftUndo {
   id: string;
   entries: Entry[];
   assets: AssetUndo[];
 }
-function entry(db: Db, id: string) {
+export function readEntry(db: Db, id: string) {
   return db.prepare("SELECT * FROM lexemes WHERE id=? AND kind='entry'").get(id) as
     Entry | undefined;
 }
@@ -22,7 +22,7 @@ export function rememberLiftImport(db: Db, sessionId: string, ids: string[], ass
   );
   const entries = ids.map((key) => {
     for (const row of links.all(key) as { asset_id: string }[]) assets.push(row.asset_id);
-    return entry(db, key)!;
+    return readEntry(db, key)!;
   });
   rememberHistoryFrame(
     sessionId,
@@ -36,10 +36,7 @@ export function rememberLiftImport(db: Db, sessionId: string, ids: string[], ass
 
 export function replayLiftImport(db: Db, undo: LiftUndo, forward: boolean) {
   if (forward) {
-    const insert =
-      db.prepare(`INSERT INTO lexemes(id,kind,entry_json,resource_json,jieyu_json,tags_json,access_rights,provenance_json,created_at,updated_at)
- VALUES(@id,@kind,@entry_json,@resource_json,@jieyu_json,@tags_json,@access_rights,@provenance_json,@created_at,@updated_at)`);
-    for (const row of undo.entries) insert.run(row);
+    for (const row of undo.entries) insertEntry(db, row);
     for (const asset of undo.assets) replayAssetChange(db, asset, true);
     return;
   }
@@ -48,7 +45,7 @@ export function replayLiftImport(db: Db, undo: LiftUndo, forward: boolean) {
   for (const asset of undo.assets)
     if (asset.after?.asset.file_id != null) replayAssetChange(db, asset, false);
   for (const row of undo.entries) {
-    const current = entry(db, row.id);
+    const current = readEntry(db, row.id);
     if (
       !current ||
       referenced.get(row.id) !== undefined ||
@@ -59,4 +56,11 @@ export function replayLiftImport(db: Db, undo: LiftUndo, forward: boolean) {
   }
   for (const asset of undo.assets)
     if (asset.after?.asset.source_file_id != null) replayAssetChange(db, asset, false);
+}
+
+export function insertEntry(db: Db, row: Entry) {
+  db.prepare(
+    `INSERT INTO lexemes(id,kind,entry_json,resource_json,jieyu_json,tags_json,access_rights,provenance_json,created_at,updated_at)
+ VALUES(@id,@kind,@entry_json,@resource_json,@jieyu_json,@tags_json,@access_rights,@provenance_json,@created_at,@updated_at)`,
+  ).run(row);
 }

@@ -278,11 +278,6 @@ it('requires an explicit decision for every operation that interrupts history', 
   expect(desktopOperations['media.restoreRegistered'].undo).toBe('undoable');
   expect(desktopOperations['media.reregister'].undo).toBe('undoable');
   const expected = [
-    'lexicon.saveEntry',
-    'lexicon.linkSense',
-    'lexicon.replaceTokenLink',
-    'lexicon.clearTokenLink',
-    'lexicon.createLinkedEntry',
     'notes.create',
     'notes.update',
     'notes.delete',

@@ -2049,6 +2049,13 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'customFields.updateOptionLabel',
   'customFields.importDefinition',
   'customFields.migrateDefinition',
+  'lexicon.saveEntry',
+  'lexicon.removeSense',
+  'lexicon.linkSense',
+  'lexicon.replaceTokenLink',
+  'lexicon.clearTokenLink',
+  'lexicon.createLinkedEntry',
+  'notes.saveLexeme',
   'speakerCreate',
   'createAndAssign',
   'assign',
@@ -2156,6 +2163,12 @@ const CUSTOM_FIELD_UPDATE_KEYS = [
   'sortOrder',
 ] as const;
 
+function checkedEdit<T>(check: (input: Record<string, unknown>) => T) {
+  return (input: Record<string, unknown>) => {
+    const { operationId, ...fields } = input;
+    return { ...check(fields), ...editOperationId({ operationId }) };
+  };
+}
 function allowEdit(input: Record<string, unknown>, keys: readonly string[]) {
   const { operationId, ...fields } = input;
   return { ...allow(fields, keys), ...editOperationId({ operationId }) };
@@ -3962,21 +3975,27 @@ export const desktopOperations = {
       rules: bridgeRules(input.rules),
     };
   }),
-  'lexicon.saveEntry': spec<'clear', LexemeSave, ProjectLexeme>('clear', lexemeSave),
+  'lexicon.saveEntry': spec<'undoable', LexemeSave & { operationId?: string }, ProjectLexeme>(
+    'undoable',
+    checkedEdit(lexemeSave),
+  ),
   'lexicon.getEntry': spec<'read', { id: string }, ProjectLexeme | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
-  'lexicon.linkSense': spec<'clear', LexemeLinkWrite & { lexemeId: string }, ProjectLexemeLink>(
-    'clear',
-    lexemeLink,
-  ),
-  'lexicon.removeSense': spec<'keep', { lexemeId: string; senseId: string }, ProjectLexeme>(
-    'keep',
-    (input) => ({
-      lexemeId: requiredString(input.lexemeId, 'lexemeId'),
-      senseId: requiredString(input.senseId, 'senseId'),
-    }),
-  ),
+  'lexicon.linkSense': spec<
+    'undoable',
+    LexemeLinkWrite & { operationId?: string; lexemeId: string },
+    ProjectLexemeLink
+  >('undoable', checkedEdit(lexemeLink)),
+  'lexicon.removeSense': spec<
+    'undoable',
+    { operationId?: string; lexemeId: string; senseId: string },
+    ProjectLexeme
+  >('undoable', (input) => ({
+    ...editOperationId(input),
+    lexemeId: requiredString(input.lexemeId, 'lexemeId'),
+    senseId: requiredString(input.senseId, 'senseId'),
+  })),
   'lexicon.listLinkCandidates': spec<'read', Record<string, never>, LexemeLinkCandidate[]>(
     'read',
     (input) => {
@@ -3993,31 +4012,34 @@ export const desktopOperations = {
     return { unitId: requiredString(input.unitId, 'unitId') };
   }),
   'lexicon.replaceTokenLink': spec<
-    'clear',
-    { tokenId: string; lexemeId: string; senseId: string },
+    'undoable',
+    { operationId?: string; tokenId: string; lexemeId: string; senseId: string },
     TokenLexemeLink
-  >('clear', (input) => {
-    knownKeys(input, ['tokenId', 'lexemeId', 'senseId']);
+  >('undoable', (input) => {
+    knownKeys(input, ['operationId', 'tokenId', 'lexemeId', 'senseId']);
     return {
+      ...editOperationId(input),
       tokenId: requiredString(input.tokenId, 'tokenId'),
       lexemeId: requiredString(input.lexemeId, 'lexemeId'),
       senseId: requiredString(input.senseId, 'senseId'),
     };
   }),
-  'lexicon.clearTokenLink': spec<'clear', { tokenId: string }, TokenLexemeLink[]>(
-    'clear',
-    (input) => {
-      knownKeys(input, ['tokenId']);
-      return { tokenId: requiredString(input.tokenId, 'tokenId') };
-    },
-  ),
+  'lexicon.clearTokenLink': spec<
+    'undoable',
+    { operationId?: string; tokenId: string },
+    TokenLexemeLink[]
+  >('undoable', (input) => {
+    knownKeys(input, ['operationId', 'tokenId']);
+    return { ...editOperationId(input), tokenId: requiredString(input.tokenId, 'tokenId') };
+  }),
   'lexicon.createLinkedEntry': spec<
-    'clear',
-    { targetId: string; headword: string; translation: string },
+    'undoable',
+    { operationId?: string; targetId: string; headword: string; translation: string },
     TokenLexemeLink
-  >('clear', (input) => {
-    knownKeys(input, ['targetId', 'headword', 'translation']);
+  >('undoable', (input) => {
+    knownKeys(input, ['operationId', 'targetId', 'headword', 'translation']);
     return {
+      ...editOperationId(input),
       targetId: requiredString(input.targetId, 'targetId'),
       headword: requiredString(input.headword, 'headword'),
       translation: requiredString(input.translation, 'translation'),
@@ -4104,8 +4126,9 @@ export const desktopOperations = {
   }),
   'points.list': spec<'read', PointQuery, Point[]>('read', pointList),
   'notes.saveLexeme': spec<
-    'keep',
+    'undoable',
     {
+      operationId?: string;
       lexemeId: string;
       id?: string;
       senseId?: string;
@@ -4114,7 +4137,7 @@ export const desktopOperations = {
       provenance?: unknown;
     },
     JieyuAnchoredNote
-  >('keep', lexemeNoteSave),
+  >('undoable', checkedEdit(lexemeNoteSave)),
   'notes.listLexeme': spec<'read', { lexemeId: string }, JieyuAnchoredNote[]>('read', (input) => {
     knownKeys(input, ['lexemeId']);
     return { lexemeId: requiredString(input.lexemeId, 'lexemeId') };

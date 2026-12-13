@@ -454,6 +454,7 @@ export const DICT_KEYS = [
   'app.history.kind.catalog',
   'app.history.kind.fieldValue',
   'app.history.kind.fieldDefinition',
+  'app.history.kind.lexicon',
   'app.history.kind.recording',
   'app.history.kind.manuscriptLifecycle',
   'app.history.kind.mediaLifecycle',

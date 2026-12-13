@@ -126,16 +126,19 @@
     "layers.setHeight": ["layers.setHeight|taller|desktop:call"],
     "layers.setHosts": ["layers.setHosts|replace|desktop:call"],
     "layers.setStyle": ["layers.setStyle|font|desktop:call"],
-    "lexicon.clearTokenLink": "pending",
-    "lexicon.createLinkedEntry": "pending",
+    "lexicon.clearTokenLink": ["lexicon.clearTokenLink|existing|desktop:call"],
+    "lexicon.createLinkedEntry": ["lexicon.createLinkedEntry|combined|desktop:call"],
     "lexicon.getEntry": ["lexicon.getEntry|entry|desktop:call"],
-    "lexicon.linkSense": "pending",
+    "lexicon.linkSense": ["lexicon.linkSense|token|desktop:call"],
     "lexicon.listLinkCandidates": ["lexicon.listLinkCandidates|entry|desktop:call"],
     "lexicon.listTokenLinks": ["lexicon.listTokenLinks|token|desktop:call"],
     "lexicon.matchLink": ["lexicon.matchLink|folded|desktop:call"],
-    "lexicon.removeSense": "pending",
-    "lexicon.replaceTokenLink": "pending",
-    "lexicon.saveEntry": "pending",
+    "lexicon.removeSense": ["lexicon.removeSense|free|desktop:call"],
+    "lexicon.replaceTokenLink": ["lexicon.replaceTokenLink|existing|desktop:call"],
+    "lexicon.saveEntry": [
+      "lexicon.saveEntry|new|desktop:call",
+      "lexicon.saveEntry|linked|desktop:call"
+    ],
     "manuscripts.attachMedia": ["manuscripts.attachMedia|replacement|desktop:call"],
     "manuscripts.attachMediaPreview": ["manuscripts.attachMediaPreview|replacement|desktop:call"],
     "manuscripts.beginSourceAlignment": ["manuscripts.beginSourceAlignment|timed|desktop:call"],
@@ -198,7 +201,7 @@
     ],
     "notes.list": "pending",
     "notes.listLexeme": ["notes.listLexeme|sense|desktop:call"],
-    "notes.saveLexeme": "pending",
+    "notes.saveLexeme": ["notes.saveLexeme|sense|desktop:call"],
     "notes.update": "pending",
     "orthographies.create": ["orthographies.create|new|desktop:call"],
     "orthographies.list": ["orthographies.list|language|desktop:call"],
@@ -289,6 +292,69 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "lexicon.saveEntry|new|desktop:call": {
+      "method": "lexicon.saveEntry",
+      "branch": "new",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.saveEntry.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "lexicon.removeSense|free|desktop:call": {
+      "method": "lexicon.removeSense",
+      "branch": "free",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.removeSense.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "notes.saveLexeme|sense|desktop:call": {
+      "method": "notes.saveLexeme",
+      "branch": "sense",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.notes.saveLexeme.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "lexicon.linkSense|token|desktop:call": {
+      "method": "lexicon.linkSense",
+      "branch": "token",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.linkSense.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "lexicon.replaceTokenLink|existing|desktop:call": {
+      "method": "lexicon.replaceTokenLink",
+      "branch": "existing",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.replaceTokenLink.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "lexicon.clearTokenLink|existing|desktop:call": {
+      "method": "lexicon.clearTokenLink",
+      "branch": "existing",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.clearTokenLink.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
+    "lexicon.createLinkedEntry|combined|desktop:call": {
+      "method": "lexicon.createLinkedEntry",
+      "branch": "combined",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.createLinkedEntry.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
+    },
     "lexicon.getEntry|entry|desktop:call": {
       "method": "lexicon.getEntry",
       "branch": "entry",
@@ -2280,6 +2346,15 @@
       "expectedPolicy": "undoable",
       "status": "verified",
       "test": "src/db/desktop/historyCoverage.exchange.ts"
+    },
+    "lexicon.saveEntry|linked|desktop:call": {
+      "method": "lexicon.saveEntry",
+      "branch": "linked",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.saveEntry.run",
+      "expectedPolicy": "undoable",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.lexicon.ts"
     }
   },
   "writerCases": {
@@ -2802,8 +2877,17 @@
       "cases": ["exchange.importFile|lift|desktop:call"]
     },
     "src/db/desktop/liftHistory.ts#replayLiftImport|commit:run": {
-      "count": 2,
-      "cases": ["exchange.importFile|lift|desktop:call"]
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
     },
     "src/db/desktop/liftHistory.ts#replayLiftImport|domain-call:replayAssetChange": {
       "count": 3,
@@ -3493,6 +3577,343 @@
     "src/db/desktop/customFieldPurge.ts#purgeDefinition.write|domain-call:purgeFieldHistory": {
       "count": 1,
       "cases": ["customFields.purgeDefinition|confirmed|desktop:call"]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon|domain-call:withEditReceipt": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon.material|domain-call:readAnalysisMaterial": {
+      "count": 2,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon.material|domain-call:unitOfTarget": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon.material|domain-call:unitIdOfTarget": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon.before|domain-call:readEntry": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon.after|domain-call:readEntry": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon.project|domain-call:getProjectIdentity": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon.after|domain-call:readAnalysisMaterial": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon|domain-call:manuscriptScope": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#editLexicon|domain-call:rememberHistoryFrame": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#replayLexicon|domain-call:readEntry": {
+      "count": 2,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#replayLexicon|domain-call:insertEntry": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#replayLexicon|commit:run": {
+      "count": 3,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#replayLexicon|sql:prepare:91e8de65639b": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#replayLexicon.material|domain-call:readAnalysisMaterial": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#replayLexicon|domain-call:writeGraph": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#replayLexicon|sql:prepare:58cbcf31c41a": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.lexicon.saveEntry|receipt:lexicon.saveEntry": {
+      "count": 1,
+      "cases": ["lexicon.saveEntry|new|desktop:call", "lexicon.saveEntry|linked|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.lexicon.removeSense|receipt:lexicon.removeSense": {
+      "count": 1,
+      "cases": ["lexicon.removeSense|free|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.lexicon.linkSense|receipt:lexicon.linkSense": {
+      "count": 1,
+      "cases": ["lexicon.linkSense|token|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.lexicon.replaceTokenLink|receipt:lexicon.replaceTokenLink": {
+      "count": 1,
+      "cases": ["lexicon.replaceTokenLink|existing|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.lexicon.clearTokenLink|receipt:lexicon.clearTokenLink": {
+      "count": 1,
+      "cases": ["lexicon.clearTokenLink|existing|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.lexicon.createLinkedEntry|receipt:lexicon.createLinkedEntry": {
+      "count": 1,
+      "cases": ["lexicon.createLinkedEntry|combined|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#EDIT_METHODS.notes.saveLexeme|receipt:notes.saveLexeme": {
+      "count": 1,
+      "cases": ["notes.saveLexeme|sense|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.saveEntry.run|domain-call:editLexicon": {
+      "count": 1,
+      "cases": ["lexicon.saveEntry|new|desktop:call", "lexicon.saveEntry|linked|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.linkSense.run|domain-call:editLexicon": {
+      "count": 1,
+      "cases": ["lexicon.linkSense|token|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.removeSense.run|domain-call:editLexicon": {
+      "count": 1,
+      "cases": ["lexicon.removeSense|free|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.replaceTokenLink.run|domain-call:editLexicon": {
+      "count": 1,
+      "cases": ["lexicon.replaceTokenLink|existing|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.clearTokenLink.run|domain-call:editLexicon": {
+      "count": 1,
+      "cases": ["lexicon.clearTokenLink|existing|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.lexicon.createLinkedEntry.run|domain-call:editLexicon": {
+      "count": 1,
+      "cases": ["lexicon.createLinkedEntry|combined|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.notes.saveLexeme.run|domain-call:editLexicon": {
+      "count": 1,
+      "cases": ["notes.saveLexeme|sense|desktop:call"]
+    },
+    "src/db/desktop/liftHistory.ts#insertEntry|commit:run": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/liftHistory.ts#insertEntry|sql:prepare:205bda23a061": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyUndo|domain-call:replayLexicon": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/sessionEdit.ts#applyRedo|domain-call:replayLexicon": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.linkSense|token|desktop:call",
+        "lexicon.removeSense|free|desktop:call",
+        "lexicon.replaceTokenLink|existing|desktop:call",
+        "lexicon.clearTokenLink|existing|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call",
+        "notes.saveLexeme|sense|desktop:call"
+      ]
+    },
+    "src/db/desktop/lexiconHistory.ts#replayLexicon.remove|sql:prepare:1469201c1d3b": {
+      "count": 1,
+      "cases": [
+        "lexicon.saveEntry|new|desktop:call",
+        "lexicon.saveEntry|linked|desktop:call",
+        "lexicon.createLinkedEntry|combined|desktop:call"
+      ]
     }
   },
   "decisions": [
@@ -3839,16 +4260,16 @@
     "layers.setHeight": "CU layerEditReceipt setLayerHeight",
     "layers.setHosts": "CU layerEditReceipt setLayerHosts",
     "layers.setStyle": "CU layerEditReceipt setLayerStyle",
-    "lexicon.clearTokenLink": "EU clearTokenLexemeLink",
-    "lexicon.createLinkedEntry": "EU createLinkedLexeme",
+    "lexicon.clearTokenLink": "EU editLexicon clearTokenLexemeLink",
+    "lexicon.createLinkedEntry": "EU editLexicon createLinkedLexeme",
     "lexicon.getEntry": "ER getLexemeEntry",
-    "lexicon.linkSense": "EU linkSense",
+    "lexicon.linkSense": "EU editLexicon linkSense",
     "lexicon.listLinkCandidates": "ER listLexemeLinkCandidates",
     "lexicon.listTokenLinks": "ER listTokenLexemeLinks",
     "lexicon.matchLink": "ER matchLexemeLinkQuery",
-    "lexicon.removeSense": "EU removeSense",
-    "lexicon.replaceTokenLink": "EU replaceTokenLexemeLink",
-    "lexicon.saveEntry": "EU saveLexemeEntry",
+    "lexicon.removeSense": "EU editLexicon removeSense",
+    "lexicon.replaceTokenLink": "EU editLexicon replaceTokenLexemeLink",
+    "lexicon.saveEntry": "EU editLexicon saveLexemeEntry",
     "manuscripts.attachMedia": "DU withEditReceipt manuscriptSource attachManuscriptMedia rememberSessionEdit",
     "manuscripts.attachMediaPreview": "DR previewAttachMedia sourceAlignmentInteractionsEnabled",
     "manuscripts.beginSourceAlignment": "DU withEditReceipt beginSourceAlignment rememberSessionEdit",
@@ -3903,7 +4324,7 @@
     "notes.editUnits": "CU withEditReceipt manuscriptIdOf editUnitNotes rememberSessionEdit",
     "notes.list": "FR listContentNotes",
     "notes.listLexeme": "ER listLexemeNotes",
-    "notes.saveLexeme": "EU saveLexemeNote",
+    "notes.saveLexeme": "EU editLexicon saveLexemeNote",
     "notes.update": "EU updateContentNote",
     "orthographies.create": "EU editCatalog createOrthography",
     "orthographies.list": "ER listOrthographies",

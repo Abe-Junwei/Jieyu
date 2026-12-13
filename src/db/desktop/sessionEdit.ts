@@ -1,3 +1,4 @@
+import { replayLexicon, type LexiconUndo } from './lexiconHistory';
 import { replayFieldDefinition, type FieldDefinitionUndo } from './fieldDefinitionHistory';
 import { replayFieldValue, type FieldValueUndo } from './fieldValueHistory';
 import { replayCatalog, type CatalogUndo } from './catalogHistory';
@@ -128,6 +129,7 @@ export type SessionEdit =
   | { kind: 'catalog'; undo: CatalogUndo }
   | { kind: 'fieldValue'; undo: FieldValueUndo }
   | { kind: 'fieldDefinition'; undo: FieldDefinitionUndo }
+  | { kind: 'lexicon'; undo: LexiconUndo }
   | { kind: 'liftImport'; undo: LiftUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
@@ -240,6 +242,8 @@ function fileIdsOf(edit: SessionEdit): string[] {
       return [];
     case 'fieldDefinition':
       return [];
+    case 'lexicon':
+      return [];
     case 'liftImport':
       return edit.undo.assets.flatMap((a) =>
         a.after?.asset.file_id != null ? [a.after.asset.file_id] : [],
@@ -315,6 +319,8 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'manuscriptLifecycle':
     case 'mediaLifecycle':
       return edit.undo.before.linked[0]?.id ?? edit.undo.id;
+    case 'lexicon':
+      return edit.undo.graph?.manuscriptId ?? edit.undo.id;
     case 'speaker':
     case 'catalog':
     case 'fieldValue':
@@ -538,6 +544,7 @@ function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: numb
     case 'catalog':
     case 'fieldValue':
     case 'fieldDefinition':
+    case 'lexicon':
     case 'liftImport':
     case 'projectAsset':
       return;
@@ -640,6 +647,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       return [];
     case 'fieldDefinition':
       replayFieldDefinition(db, edit.undo, false);
+      return [];
+    case 'lexicon':
+      replayLexicon(db, edit.undo, false);
       return [];
     case 'liftImport':
       replayLiftImport(db, edit.undo, false);
@@ -761,6 +771,9 @@ export function applyRedo(
       return { value: [], edit };
     case 'fieldDefinition':
       replayFieldDefinition(db, edit.undo, true);
+      return { value: [], edit };
+    case 'lexicon':
+      replayLexicon(db, edit.undo, true);
       return { value: [], edit };
     case 'liftImport':
       replayLiftImport(db, edit.undo, true);
