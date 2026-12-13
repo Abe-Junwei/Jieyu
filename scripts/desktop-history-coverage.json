@@ -83,7 +83,7 @@
     "customFields.setValue": "pending",
     "customFields.updateDefinition": "pending",
     "customFields.updateOptionLabel": "pending",
-    "deletion.listDue": "pending",
+    "deletion.listDue": ["deletion.listDue|week|desktop:call"],
     "exchange.exportJym": "pending",
     "exchange.exportJyt": "pending",
     "exchange.exportManuscript": "pending",
@@ -152,16 +152,16 @@
     "manuscripts.restore": "pending",
     "manuscripts.retime": "pending",
     "manuscripts.saveSourceAlignment": "pending",
-    "manuscripts.showReminder": "pending",
+    "manuscripts.showReminder": ["manuscripts.showReminder|first|desktop:call"],
     "media.create": "pending",
     "media.delete": "pending",
     "media.finishCleanup": ["media.finishCleanup|expired|desktop:call"],
-    "media.list": "pending",
-    "media.listDeleted": "pending",
-    "media.previewDelete": "pending",
+    "media.list": ["media.list|active|desktop:call"],
+    "media.listDeleted": ["media.listDeleted|retention|desktop:call"],
+    "media.previewDelete": ["media.previewDelete|linked|desktop:call"],
     "media.reregister": "pending",
     "media.restoreRegistered": "pending",
-    "media.showReminder": "pending",
+    "media.showReminder": ["media.showReminder|first|desktop:call"],
     "messages.append": "pending",
     "messages.clear": "pending",
     "messages.list": "pending",
@@ -279,6 +279,62 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "media.showReminder|first|desktop:call": {
+      "method": "media.showReminder",
+      "branch": "first",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.media.showReminder.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.media.ts",
+      "decisionId": "D-media.showReminder"
+    },
+    "manuscripts.showReminder|first|desktop:call": {
+      "method": "manuscripts.showReminder",
+      "branch": "first",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.manuscripts.showReminder.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.media.ts",
+      "decisionId": "D-manuscripts.showReminder"
+    },
+    "media.list|active|desktop:call": {
+      "method": "media.list",
+      "branch": "active",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.media.list.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.media.ts"
+    },
+    "media.listDeleted|retention|desktop:call": {
+      "method": "media.listDeleted",
+      "branch": "retention",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.media.listDeleted.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.media.ts"
+    },
+    "media.previewDelete|linked|desktop:call": {
+      "method": "media.previewDelete",
+      "branch": "linked",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.media.previewDelete.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.media.ts"
+    },
+    "deletion.listDue|week|desktop:call": {
+      "method": "deletion.listDue",
+      "branch": "week",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.deletion.listDue.run",
+      "expectedPolicy": "read",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.media.ts"
+    },
     "recordings.transcribe|create|desktop:call": {
       "method": "recordings.transcribe",
       "branch": "create",
@@ -1813,6 +1869,28 @@
     }
   },
   "decisions": [
+    {
+      "id": "D-manuscripts.showReminder",
+      "kind": "policy",
+      "key": "manuscripts.showReminder|first|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准稿件清理提醒保留历史",
+      "reason": "记录首次提醒，撤销其他编辑不重置等待期，不触发清理",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.media.ts#manuscripts.showReminder|first|desktop:call"
+    },
+    {
+      "id": "D-media.showReminder",
+      "kind": "policy",
+      "key": "media.showReminder|first|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "approval": "用户批准媒体清理提醒保留历史",
+      "reason": "记录首次提醒，撤销其他编辑不重置等待期，不触发清理",
+      "dialogueDate": "2026-12-13",
+      "evidence": "src/db/desktop/historyCoverage.media.ts#media.showReminder|first|desktop:call"
+    },
     {
       "id": "D-recordings.transcribe.write",
       "kind": "policy",

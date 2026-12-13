@@ -3506,11 +3506,11 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'media.previewDelete': spec<'keep', { id: string }, RecordingDeletePreview>('keep', (input) => {
+  'media.previewDelete': spec<'read', { id: string }, RecordingDeletePreview>('read', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'media.showReminder': spec<'keep', { id: string }, DeletionReminder>('keep', (input) => {
+  'media.showReminder': spec<'preserve', { id: string }, DeletionReminder>('preserve', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
@@ -3528,11 +3528,11 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'media.list': spec<'keep', Record<string, never>, Media[]>('keep', (input) => {
+  'media.list': spec<'read', Record<string, never>, Media[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'media.listDeleted': spec<'keep', Record<string, never>, DeletedMedia[]>('keep', (input) => {
+  'media.listDeleted': spec<'read', Record<string, never>, DeletedMedia[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
@@ -3602,10 +3602,13 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'manuscripts.showReminder': spec<'keep', { id: string }, DeletionReminder>('keep', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'manuscripts.showReminder': spec<'preserve', { id: string }, DeletionReminder>(
+    'preserve',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+  ),
   'manuscripts.retime': spec<
     'keep',
     { manuscriptId: string; offsetMs: number; scale: number },
@@ -4436,8 +4439,8 @@ export const desktopOperations = {
       };
     },
   ),
-  'deletion.listDue': spec<'keep', Record<string, never>, DueDeletionReminder[]>(
-    'keep',
+  'deletion.listDue': spec<'read', Record<string, never>, DueDeletionReminder[]>(
+    'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;
