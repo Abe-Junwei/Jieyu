@@ -55,38 +55,28 @@
   gap: 10px;
 }
 .desktop-history-scope {
+  --input-font-size: var(--type-body-reg-size);
+  --input-padding: 4px 12px;
+  --input-line-height: var(--type-body-reg-line);
+  flex-direction: row;
   gap: 8px;
-  color: var(--text-secondary);
-  font-size: var(--type-meta-tool-size);
-  line-height: var(--type-meta-tool-line);
-  font-weight: 500;
 }
 .desktop-history-scope select {
-  min-height: 32px;
-  padding: 4px 8px 4px 12px;
-  background-image: linear-gradient(var(--border-soft), var(--border-soft));
-  background-repeat: no-repeat;
-  background-position: calc(100% - 26px) center;
-  background-size: 1px 12px;
-  border: 1px solid var(--border-control);
-  border-radius: 4px;
-  background-color: var(--surface-panel);
-  color: var(--text-primary);
-  font-size: var(--type-body-reg-size);
-  line-height: var(--type-body-reg-line);
-  font-weight: 400;
   min-width: 0;
   flex: 1;
 }
 .desktop-history-list {
   max-height: min(42vh, 420px);
   overflow-y: auto;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
+  scroll-padding: var(--space-1);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: max-content;
   gap: 2px;
 }
-.desktop-history-row {
+.desktop-history-list .desktop-history-row {
   width: 100%;
   padding: 9px 12px;
   border: 0;
@@ -95,6 +85,9 @@
   color: var(--text-primary);
   font: inherit;
   text-align: start;
+}
+.desktop-history-row:focus-visible {
+  z-index: 1;
 }
 .desktop-history-row span {
   flex: 1;
@@ -121,16 +114,6 @@
 .desktop-history-feedback strong {
   color: var(--text-primary);
 }
-.desktop-history .desktop-history-feedback button {
-  min-height: 32px;
-  padding: 5px 12px;
-  line-height: var(--type-meta-tool-line);
-}
-.desktop-history .desktop-history-feedback .panel-button--ghost {
-  background: transparent;
-  border-color: transparent;
-  color: var(--text-primary);
-}
 .desktop-history-actions {
   justify-content: flex-end;
   flex-wrap: wrap;
@@ -155,9 +138,6 @@
 }
 .desktop-history-body p {
   margin: 0;
-}
-.desktop-history-row:focus-visible {
-  outline-offset: -2px;
 }
 .desktop-history-feedback > button {
   align-self: flex-end;

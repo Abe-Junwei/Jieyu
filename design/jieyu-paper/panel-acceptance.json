@@ -1644,8 +1644,7 @@
     "files": {
       "src/pages/DesktopDashboardManuscripts.tsx": "2eb9b1c07baad06a",
       "src/components/ui/DesktopPageHeader.tsx": "dbff541c68e77ee0",
-      "src/styles/pages/desktop-page-header.css": "58069b3dbd9e628e",
-      "src/styles/pages/desktop-operation-history.css": "7ccee651649ac334"
+      "src/styles/pages/desktop-page-header.css": "58069b3dbd9e628e"
     },
     "keyboard": "搜索无匹配后按 Esc 清除，恢复稿件卡片。 操作历史按钮使用公共 2px 焦点间距，Esc 关闭面板后焦点回到按钮。",
     "error": "无匹配是筛选结果，不触发错误。",
@@ -2021,6 +2020,43 @@
           "focused": 4
         },
         "result": "实际测量开始、结束、取消和保存的对齐。"
+      }
+    ]
+  },
+  {
+    "scope": "operation-history",
+    "spec": "tests/e2e-desktop/session-history.spec.ts",
+    "capturedAt": "2026-12-13T02:20:06.533Z",
+    "light": {
+      "image": "8fd6dda2193904bf",
+      "focused": 3
+    },
+    "dark": {
+      "image": "e408f79ff2528889",
+      "focused": 3
+    },
+    "files": {
+      "src/styles/pages/desktop-operation-history.css": "836bf0b897029f60",
+      "src/pages/DesktopHistoryEntry.tsx": "f2092cf5c3130bea",
+      "src/pages/DesktopOperationHistoryPanel.tsx": "d8833cb6da57e700",
+      "src/pages/DesktopTranscriptionFeedback.tsx": "d582752375d29141"
+    },
+    "keyboard": "从当前行按 Tab 依次到关闭按钮、范围框和当前行，Shift+Tab 回到范围框。方向键与 Enter 跳回，Esc 还焦入口。",
+    "error": "共享跳回遇后改阻断，查看关联历史定位到稿件。撤回该稿正文编辑后重做，回读正文一致。",
+    "related": [
+      {
+        "scope": "history-confirm",
+        "spec": "tests/e2e-desktop/session-history.spec.ts",
+        "capturedAt": "2026-12-13T02:20:05.803Z",
+        "light": {
+          "image": "e47dd1250a9dc42a",
+          "focused": 3
+        },
+        "dark": {
+          "image": "886f98c627d9a154",
+          "focused": 3
+        },
+        "result": "确认区列出项目和稿件，取消后历史快照保持不变。"
       }
     ]
   }

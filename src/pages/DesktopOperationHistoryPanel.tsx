@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createDesktopClient, type HistoryScope } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
+import { FormField } from '../components/ui/FormField';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -58,8 +59,8 @@ function HistoryRows({
         const active = i === current,
           future = i < current;
         return (
-          <button
-            type="button"
+          <PanelButton
+            variant="choice"
             key={row?.frameId ?? 'initial'}
             aria-current={active ? 'step' : undefined}
             className="desktop-history-row"
@@ -88,7 +89,7 @@ function HistoryRows({
             {active || future ? (
               <small>{t(locale, active ? 'app.history.current' : 'app.history.redoable')}</small>
             ) : null}
-          </button>
+          </PanelButton>
         );
       })}
     </div>
@@ -149,9 +150,9 @@ export function DesktopOperationHistoryPanel({
     >
       {book && (
         <>
-          <label className="desktop-history-scope">
-            {t(locale, 'app.history.scope')}
+          <FormField className="desktop-history-scope" label={t(locale, 'app.history.scope')}>
             <select
+              className="input select-caret"
               value={book.scopeId}
               disabled={!usable}
               onChange={(e) => jump.change(e.target.value as HistoryScope)}
@@ -162,7 +163,7 @@ export function DesktopOperationHistoryPanel({
                 </option>
               ))}
             </select>
-          </label>
+          </FormField>
           {book.interruption && (
             <p>
               {t(
@@ -233,7 +234,7 @@ export function DesktopOperationHistoryPanel({
               })}
             </p>
             <div className="desktop-history-actions">
-              <PanelButton variant="ghost" onClick={jump.cancel}>
+              <PanelButton variant="choice" onClick={jump.cancel}>
                 {t(locale, 'app.history.cancel')}
               </PanelButton>
               <PanelButton variant="primary" onClick={() => void jump.confirm()}>
@@ -254,7 +255,7 @@ export function DesktopOperationHistoryPanel({
             )}
             {state.drop && <p>{t(locale, 'app.history.dropWarning')}</p>}
             <div className="desktop-history-actions">
-              <PanelButton variant="ghost" onClick={jump.cancel}>
+              <PanelButton variant="choice" onClick={jump.cancel}>
                 {t(locale, 'app.history.cancel')}
               </PanelButton>
               {state.block.reason === 'shared' && (

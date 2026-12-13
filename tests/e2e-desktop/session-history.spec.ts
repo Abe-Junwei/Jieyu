@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
@@ -390,6 +391,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await panel
         .getByRole('button', { name: /Start of available history/ })
         .click({ timeout: 5000 });
+      await capturePanelThemes(panel, 'history-confirm');
       await panel.getByRole('button', { name: 'Cancel' }).click({ timeout: 5000 });
       expect(await project()).toEqual(snapshot);
       await panel
@@ -409,6 +411,7 @@ test('1d-5 writer IPC jumps both directions and retains history after a message'
       await expect(panel.getByRole('combobox')).toHaveValue(scopeId);
       const current = panel.locator('[aria-current="step"]');
       await expect(current).toContainText('Edit text');
+      await capturePanelThemes(panel, 'operation-history');
       await current.press('ArrowDown');
       await page.keyboard.press('Enter');
       await expect(current).toContainText('Rename material · Shared clip');
