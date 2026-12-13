@@ -593,6 +593,21 @@ describe('useDesktopDraftGuard', () => {
     expect(ids[0]?.split(':')[1]).not.toBe(ids[1]?.split(':')[1]);
   });
 
+  it('keeps newer input editable when staging hits an unresolved save basis', async () => {
+    const view = mount(() => Promise.resolve('unknown'), {
+      persist: async (row) => {
+        if (row.rawInput === 'B') throw new Error('stale basis');
+      },
+      discard: () => Promise.resolve(),
+    });
+    act(() => view.guard().edit('u1', 'A', 'O'));
+    await act(() => view.guard().commit());
+    await act(async () => view.guard().edit('u1', 'B', 'O'));
+    expect(view.guard().prompt).toBeNull();
+    expect(view.guard().draft?.text).toBe('B');
+    expect(await act(() => view.guard().flushForClose())).toBe('unknown');
+  });
+
   it('keeps unknown writes isolated from newer input and refuses discard', async () => {
     const calls: string[] = [];
     const view = mount((draft) => {

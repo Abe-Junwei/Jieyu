@@ -29,7 +29,13 @@ const grants = new Map<
 >();
 const jobs = new Map<
   string,
-  { sessionId: string; cancelled: boolean; hostRequest: string; decoder: AbortController }
+  {
+    sessionId: string;
+    cancelled: boolean;
+    interrupted: boolean;
+    hostRequest: string;
+    decoder: AbortController;
+  }
 >();
 
 export function grantTranscriptionModel(sessionId: string, file: string): TranscriptionModel {
@@ -65,6 +71,7 @@ export function resetProjectTranscriptions(): void {
   clearOralEngines();
   grants.clear();
   for (const job of jobs.values()) {
+    if (!job.cancelled) job.interrupted = true;
     job.cancelled = true;
     job.decoder.abort();
     cancelModelTranscribe(job.hostRequest);
@@ -188,7 +195,13 @@ export async function transcribeProject(
     });
     return { run, target: modelRunTarget(db, run.id) };
   })();
-  const job = { sessionId, cancelled: false, hostRequest: '', decoder: new AbortController() };
+  const job = {
+    sessionId,
+    cancelled: false,
+    interrupted: false,
+    hostRequest: '',
+    decoder: new AbortController(),
+  };
   jobs.set(key, job);
   const segments: {
     chunkIndex: number;
@@ -265,13 +278,17 @@ export async function transcribeProject(
   } finally {
     jobs.delete(key);
   }
-  const live = requireDesktopSession(sessionId).db;
-  const run = getModelRun(live, started.run.id);
+
   const empty = {
     runId: started.run.id,
     warnings: [...warnings],
     candidates: [],
   };
+  // Session shutdown can finish aborting HTTP before the database closes.
+  // Leave the running row for startup recovery instead of recording a user cancellation.
+  if (job.interrupted) return { ...empty, status: 'interrupted' };
+  const live = requireDesktopSession(sessionId).db;
+  const run = getModelRun(live, started.run.id);
   if (run?.status !== 'running') return { ...empty, status: 'interrupted' };
   let stale = false;
   try {

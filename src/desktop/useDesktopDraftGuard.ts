@@ -77,7 +77,7 @@ export function useDesktopDraftGuard(
       if (draftRef.current !== current || held(current)) return;
       await storeRef.current?.persist(textDraftRow(current, sent.current, baseText.current));
     } catch {
-      if (draftRef.current === current) leaving.fail();
+      if (draftRef.current === current && unresolved.current === null) leaving.fail();
     }
   };
 

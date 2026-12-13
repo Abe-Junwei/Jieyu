@@ -18,7 +18,7 @@ source_of_truth: desktop-history-coverage-spec
 - [x] 盘点所有写者、调用路径和分支，建立独立于生产契约的测试登记与 CI 检查。补测未登记旁路、漏用例、误标 read 和未批准放宽。
 - [x] 先跑通单稿跳过状态、正文合组、共享资料改名、资料清除。接入同连接写入计数、真实回读和回放，故意漏帧、错范围、漏共享参与者、误报无变化、错删步骤、重做漏字段，逐项证明能拦截。
 - [x] 分域拆除 keep，补缺失的撤销能力。逐项复核 clear、不可逆及 preserve，冻结独立名单、理由、范围、批准记录和回放用例。核对复合回滚、重试、旧回执、修订和异步竞态。
-- [ ] 用 fast-check 组合编辑、撤销、重做、跳回、清理与跨稿操作，保留失败种子。核对持久结果、摘要和各栈。确认无待迁项，运行 typecheck、定向 Vitest、文档及工作流检查，核对 CI 全量执行证据。
+- [ ] 用 fast-check 组合编辑、撤销、重做、跳回、清理与跨稿操作，保留失败种子。核对持久结果、摘要和各栈。确认无待迁项，运行 typecheck、定向 Vitest、文档及工作流检查，核对修复后 CI 全量执行证据。
 
 ## 分批提交与验收
 
@@ -39,7 +39,7 @@ source_of_truth: desktop-history-coverage-spec
 | [x] | E 定义、字段、词条与备注 | 从 operationHandlers 逐组到领域函数，联改 historyInvalidation.ts、sessionEdit.ts。先单宿主后多引用，核删除前宿主及恢复顺序。备注保留现有局部中断直至可逆替代通过或取得逐项决定 |
 | [x] | F 对话、投递与分析 | fieldDelivery.ts、modelRuns.ts、desktopCall.ts 对应处理器。区分原写、恢复投递、任务、候选、采纳和正式分析。先核独立写入不破坏旧编辑，再验正式修改完整回放 |
 | [x] | 06 组合与故障 | sessionHistory.fuzz.test.ts 扩到项目、甲乙稿及无关丙。独立模型记录可见值、共享步骤和游标。生成分叉、阻断、清理、重试、跳回，逐步比较。分别在首次写后、候选登记后、提交丢回复、外部完成前插入故障，保留 seed、path 和缩减序列 |
-| [ ] | 07 收口 | 从 UndoPolicy 删除 keep，核实调用方和旧回执。对照已合并基点确认待迁为零、每个例外有决定及回放证据。同步 copilot-instructions.md §8.1 与路线图，附 CI、重开和故障结果 |
+| [ ] | 07 收口 | 从 UndoPolicy 删除 keep，核实调用方和旧回执。对照已合并基点确认待迁为零、每个例外有决定及回放证据。同步 copilot-instructions.md §8.1 与路线图，附 CI、重开和故障结果。合并前核对最终 HEAD 的 desktop-flow 及全量 quality，按 ADR-0051 清退已完成规格 |
 
 ### 每组交付顺序与回退
 
@@ -167,7 +167,7 @@ source_of_truth: desktop-history-coverage-spec
 - 交换授权释放、JYT、JYM 与单稿导出经只读连接验证。每份包均导入另一临时目录并查回原语段，核文件授权单次消费、释放角色文件和拒绝覆盖项目音频。类型、ESLint、门禁 178 场景与 Vitest 42 文件 772 项通过。
 - D-exchange.importFile 标注分支经用户批准保留项目源文件、音频和人物，项目和新稿共享一个创建步骤。缺配置拒绝，同号重试不重复消费授权。全层排除时单独撤销源登记。LIFT 词条、来源、插图和链接一并回放，核项目重开。D 待迁 0，全域 181 场景、87 方法待迁。类型、ESLint、覆盖门禁、架构、文档、工作流、smoke 8/8、check:changed 660 项通过。桌面库、项目中心、备份取消与门禁测试 1287 项通过，普通 Vitest 跳过 1 项桌面造数，Electron 单独执行。定向 Electron 组词及 IPC 2 项、开启 Dashboard 后中英文标注导入与手动清除重启 3 项通过。导入日志两次提示波形峰值不可用，未核验波形显示。未跑远端 CI。
 
-## E 定义、字段、词条与备注（2026-12-13，进行中）
+## E 定义、字段、词条与备注（2026-12-13）
 
 - 语言、正字法、转换桥五个查询通过只读实测。语言不存在时查询返回空，列正字法拒绝，不隐式创建。类型、ESLint、覆盖门禁 186 场景、Vitest 12 文件 434 项通过。
 - 目录六项写入按项目记步，语言名称、别名和目录记录随同恢复。核已有语言复用、绑定顺序、正字法修改保留桥、同号回执、独立稿双栈、双向回放和重开。类型、ESLint、门禁 192 场景与 Vitest 12 文件 441 项通过。
@@ -185,10 +185,12 @@ source_of_truth: desktop-history-coverage-spec
 - F-analysis 八项正式编辑按批准更新旧清栈断言，保留分词前历史，分词与语素重复调用不记步。回放图、投影、关联和变更的候选，递增分析代次。统一四类诊断投递到历史事务提交后，延迟外键失败不发布。桌面域 1330 项通过、专用 seed 一项跳过，随后含投递回滚的定向 36 文件 646 项、类型、ESLint 和 269 场景通过，方法待迁为零。
 - 06 组合与故障。sessionHistory.fuzz.test.ts 的 seed 20261213 固定覆盖阻断、跳回、分叉及移除重做，再生成 15 组后缀。独立模型逐步核可见值、各栈、共享身份、摘要游标和重开。原 seed 20261206 拆合 40 组保留。fast-check 失败输出 path 与缩减序列，本轮无失败反例。首次写入后与候选入栈后分别用触发器回滚，提交丢回复见 sourceFields，外部完成前失败见诊断延迟提交及清除 failed/unknown。类型、ESLint、门禁 269 场景和 Vitest 37 文件 650 项通过，单跑组合与故障 4 项通过。
 
-## 07 本地收口与待核证据
+## 07 收口与验收证据
 
 - 对照合并基点 6578b2f22 及本地 origin/main 3fd5a57c0。桌面契约 257 项，read 103、undoable 117、preserve 23、history 13、replace-on-success 1，clear 与 keep 均为零。删除 UndoPolicy 的 keep 及登记表中的待迁类型。静态检查拒绝任何 pending 方法，包括冻结方法。保留独立空 clear 名单、穷尽解析和未知 clear 反例。冲突处理的 keep 选项不属于撤销策略。
 - 入口与结果。运行 npm run check:desktop-history-coverage -- --base origin/main，检查 3749 个写点，方法待迁 0，违规 0。按 CI 的 verbose 命令运行 historyCoverage.test.ts 与 check-desktop-history-coverage.test.ts，共 385 项通过，逐键核 269 个实际场景。含 25 个 preserve 场景，两个是混合方法的分支。检查范围为登记入口和相对冻结提交的写点差异，未将全部冻结写点逐个认定为通过行为验收。
 - 读回与失败。Electron 定向 1d-1 input history grouping 和 1d-5 writer IPC 均通过，核自动保存、原生撤销重做和双向跳转。SQLite 会话关闭重开核持久结果。新增拆词回放同时核词义链接、笔记挂接及候选。保留旧回执读回和同号冲突测试。已批准的清理规则按关闭删除会话释放历史后验收成功、失败和未知结果。录音解除、转写、分析采纳与恢复的页面测试额外核操作号，原目标和版本断言保留。
 - 远端 CI quality 的完整 Vitest 和逐键报告须按本分支实际提交核验。全量 desktop-flow 和 Chromium 验收留给 CI，不能以本机定向 Electron 替代。
 - 本地最终验证。npm run test:vitest -- --maxWorkers=6 首轮 7 项失败，修正三个页面测试文件的会话准备及操作号断言后复跑，1315 文件通过、5 文件跳过，9817 项通过、63 项跳过、0 失败。check:changed -- --base origin/main 41 文件 940 项通过。typecheck、lint:ci、架构、文档、工作流及 smoke 8/8 通过。热点报告中 useDesktopTranscriptionLaneController 为 261/300 行，未超过上限。07 仍待远端证据。
+- [PR #779](https://github.com/Abe-Junwei/Jieyu/pull/779) 的 5beb5ec46 已核对 [quality 日志](https://github.com/Abe-Junwei/Jieyu/actions/runs/49103121255/job/151045556026)。门禁与回放两文件 385 项通过，登记的 269 个场景逐键匹配成功。全量 Vitest 9822 项通过、64 项跳过。Chromium 通过。用户在同一提交的隔离项目 Clip 手测中文输入法、自动保存及撤销重做后反馈通过。
+- 同一提交的 desktop-flow 首轮有两项失败。回执未知时，新输入暂存失败不得抢先弹出离开确认，离开及关闭时仍禁止丢弃。退出会话时中断任务，显式取消才记取消。保留原断言，本地 Electron 定向复验失败重试、丢弃、未知结果恢复及模型任务重启共 4 项通过。修复后各平台最终状态以 [PR 当前提交检查](https://github.com/Abe-Junwei/Jieyu/pull/779/checks) 为准。
