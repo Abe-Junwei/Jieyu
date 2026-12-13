@@ -1,7 +1,10 @@
 import type Database from 'better-sqlite3';
 import { isDeepStrictEqual } from 'node:util';
 import { locateCustomFieldValues, readStoredFieldValue } from './customFields';
+import { unitIdOfTarget as linkedUnitId } from './lexemeLink';
+import { unitOfTarget as lexemeUnitId } from './lexicon';
 import { readStoredContentNote, type ContentNote } from './notes';
+import type { DesktopOperations } from './operationContract';
 import { historyHoldsIds, readHistory, manuscriptScope, type HistoryScope } from './sessionHistory';
 
 /** Targets used by source alignment guards, including operations with their own undo. */
@@ -96,11 +99,15 @@ function onChange(read: () => unknown, scopes: HistoryScope[]) {
   return () => (isDeepStrictEqual(before, read()) ? [] : scopes);
 }
 
+export type ClearMethod = {
+  [K in keyof DesktopOperations]: DesktopOperations[K]['undo'] extends 'clear' ? K : never;
+}[keyof DesktopOperations];
+
 /** Resolve disappearing hosts before the write. Compare only after the handler succeeds. */
 export function prepareHistoryInterruption(
   db: Db,
   sessionId: string,
-  method: string,
+  method: ClearMethod,
   input: Record<string, unknown>,
 ): (result: unknown) => HistoryScope[] {
   const held = (ids: Set<string>) =>
@@ -108,6 +115,7 @@ export function prepareHistoryInterruption(
       historyHoldsIds(sessionId, scope, ids),
     );
   const id = typeof input.id === 'string' ? input.id : '';
+  let unitId: string;
   switch (method) {
     case 'notes.create':
       return (result) => noteScopes(result as ContentNote);
@@ -205,26 +213,47 @@ export function prepareHistoryInterruption(
             : 'SELECT rules_json FROM orthography_bridges WHERE id=?';
       return onChange(() => db.prepare(sql).get(id), held(new Set([id])));
     }
+    case 'analysis.apply':
+    case 'analysis.segmentWords':
+    case 'analysis.segmentMorphemes':
+    case 'analysis.import':
+    case 'analysis.split':
+    case 'analysis.merge':
+      if (typeof input.unitId !== 'string') throw new Error('missing history interruption target');
+      unitId = input.unitId;
+      break;
+    case 'analysis.accept':
+    case 'analysis.restore': {
+      const candidate = db
+        .prepare('SELECT unit_id FROM analysis_candidates WHERE id=?')
+        .get(input.candidateId) as { unit_id: string } | undefined;
+      if (!candidate) throw new Error('analysis candidate is missing');
+      unitId = candidate.unit_id;
+      break;
+    }
+    case 'lexicon.saveEntry':
+    case 'lexicon.linkSense': {
+      if (method === 'lexicon.saveEntry' && input.link === undefined) return () => [];
+      const link = method === 'lexicon.saveEntry' ? (input.link as Record<string, unknown>) : input;
+      if (
+        (link.targetType !== 'morpheme' && link.targetType !== 'token') ||
+        typeof link.targetId !== 'string'
+      )
+        throw new Error('link target is invalid');
+      unitId = lexemeUnitId(db, link.targetType, link.targetId);
+      break;
+    }
+    case 'lexicon.replaceTokenLink':
+    case 'lexicon.clearTokenLink':
+    case 'lexicon.createLinkedEntry': {
+      const target = method === 'lexicon.createLinkedEntry' ? input.targetId : input.tokenId;
+      if (typeof target !== 'string') throw new Error('link target is missing');
+      unitId = linkedUnitId(db, target);
+      break;
+    }
+    default:
+      throw new Error(`missing history interruption policy: ${method satisfies never}`);
   }
-  let unitId = input.unitId;
-  if (method === 'analysis.accept' || method === 'analysis.restore') {
-    unitId = (
-      db.prepare('SELECT unit_id FROM analysis_candidates WHERE id=?').get(input.candidateId) as
-        { unit_id: string } | undefined
-    )?.unit_id;
-  } else if (method.startsWith('lexicon.')) {
-    const link =
-      method === 'lexicon.saveEntry' ? (input.link as Record<string, unknown> | undefined) : input;
-    if (!link) return () => [];
-    const sql =
-      link.targetType === 'morpheme'
-        ? 'SELECT t.unit_id FROM morphemes m JOIN tokens t ON t.id=m.token_id WHERE m.id=?'
-        : 'SELECT unit_id FROM tokens WHERE id=?';
-    unitId = (db.prepare(sql).get(link.tokenId ?? link.targetId) as { unit_id: string } | undefined)
-      ?.unit_id;
-  } else if (!method.startsWith('analysis.'))
-    throw new Error('missing history interruption policy');
-  if (typeof unitId !== 'string') return () => [];
   return onChange(
     () => db.prepare('SELECT graph_fingerprint FROM units WHERE id=?').get(unitId),
     hostScopes(db, 'unit', unitId),

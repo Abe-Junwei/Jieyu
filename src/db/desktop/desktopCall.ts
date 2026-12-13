@@ -38,7 +38,7 @@ import {
   unlinkProjectAsset,
 } from './projectAssetOperations';
 import { desktopExchangeHandlers } from './exchangeCommands';
-import { prepareHistoryInterruption } from './historyInvalidation';
+import { prepareHistoryInterruption, type ClearMethod } from './historyInvalidation';
 import { sourceAlignmentInteractionsEnabled } from './sourceAlignmentGuard';
 import { assertSourceAlignmentOperation } from './sourceAlignmentOperations';
 import { searchCustomReferences } from './customFieldReferences';
@@ -2668,6 +2668,10 @@ const externallyCoordinated = {
   'attachments.finishCleanup': true,
 } satisfies Record<AsyncContractMethod, true> & Partial<Record<keyof DesktopOperations, true>>;
 
+function interruptsHistory(method: keyof DesktopOperations): method is ClearMethod {
+  return desktopOperations[method].undo === 'clear';
+}
+
 function runContract(
   method: keyof DesktopOperations,
   sessionId: string,
@@ -2734,7 +2738,7 @@ function runContract(
     }
     const run = operationHandlers[method].run as (ctx: ContractCtx, input: unknown) => unknown;
     try {
-      if (desktopOperations[method].undo !== 'clear') return run(ctx, input);
+      if (!interruptsHistory(method)) return run(ctx, input);
       const changedScopes = prepareHistoryInterruption(project.db, sessionId, method, input);
       const result = run(ctx, input);
       interruptHistory(sessionId, changedScopes(result), method);
