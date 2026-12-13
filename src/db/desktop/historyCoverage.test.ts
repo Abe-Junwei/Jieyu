@@ -1,3 +1,4 @@
+import { coverageScenarios as drafts } from './historyCoverage.drafts';
 import type { ProjectIdentity } from './projectIdentity';
 import { coverageScenarios as controls } from './historyCoverage.controls';
 import { coverageScenarios as edits } from './historyCoverage.edits';
@@ -370,6 +371,7 @@ it('detects a shared rename that omits one manuscript', () => {
 const coverageScenarios = {
   ...queries,
   ...controls,
+  ...drafts,
   ...edits,
   'units.get|existing|desktop:call': verifyReadCoverage,
   'units.setSkipProcessing|independent|desktop:call': verifySkipCoverage,

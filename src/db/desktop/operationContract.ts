@@ -3257,18 +3257,19 @@ export const desktopOperations = {
       operationId: requiredString(input.operationId, 'operationId'),
     };
   }),
-  'units.prepareTextEdit': spec<'keep', { unitId: string; textLayerId?: string }, UnitTextBasis>(
-    'keep',
-    (input) => {
-      knownKeys(input, ['unitId', 'textLayerId']);
-      return {
-        unitId: requiredString(input.unitId, 'unitId'),
-        ...(input.textLayerId === undefined
-          ? {}
-          : { textLayerId: requiredString(input.textLayerId, 'textLayerId') }),
-      };
-    },
-  ),
+  'units.prepareTextEdit': spec<
+    'preserve',
+    { unitId: string; textLayerId?: string },
+    UnitTextBasis
+  >('preserve', (input) => {
+    knownKeys(input, ['unitId', 'textLayerId']);
+    return {
+      unitId: requiredString(input.unitId, 'unitId'),
+      ...(input.textLayerId === undefined
+        ? {}
+        : { textLayerId: requiredString(input.textLayerId, 'textLayerId') }),
+    };
+  }),
   'units.readTextDraft': spec<
     'read',
     { unitId: string; textLayerId?: string },
@@ -3283,10 +3284,10 @@ export const desktopOperations = {
     };
   }),
   'units.putTextDraft': spec<
-    'keep',
+    'preserve',
     UnitTextBasis & { unitId: string; textLayerId?: string; rawInput: string },
     UnitTextDraft | null
-  >('keep', (input) => {
+  >('preserve', (input) => {
     knownKeys(input, [
       'unitId',
       'textLayerId',
@@ -4383,7 +4384,7 @@ export const desktopOperations = {
     return { unitId: requiredString(input.unitId, 'unitId') };
   }),
   'units.putTimeDraft': spec<
-    'keep',
+    'preserve',
     {
       unitId: string;
       edge: 'start' | 'end';
@@ -4399,7 +4400,7 @@ export const desktopOperations = {
       issue: string | null;
       updatedAt: string;
     }
-  >('keep', unitTimeDraft),
+  >('preserve', unitTimeDraft),
   'units.discardTimeDraft': spec<'keep', { unitId: string; edge?: 'start' | 'end' }, null>(
     'keep',
     (input) => {

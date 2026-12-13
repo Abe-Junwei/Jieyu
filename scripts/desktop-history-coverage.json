@@ -237,11 +237,11 @@
     "units.moveEdge": "pending",
     "units.moveSharedBoundary": "pending",
     "units.moveUnit": "pending",
-    "units.prepareTextEdit": "pending",
+    "units.prepareTextEdit": ["units.prepareTextEdit|empty|desktop:call"],
     "units.previewFrameEdges": "pending",
     "units.previewViewEdit": ["units.previewViewEdit|restricted|desktop:call"],
-    "units.putTextDraft": "pending",
-    "units.putTimeDraft": "pending",
+    "units.putTextDraft": ["units.putTextDraft|pending|desktop:call"],
+    "units.putTimeDraft": ["units.putTimeDraft|pending|desktop:call"],
     "units.readTextDraft": ["units.readTextDraft|draft|desktop:call"],
     "units.readTimeDraft": ["units.readTimeDraft|draft|desktop:call"],
     "units.record.get": ["units.record.get|addressee|desktop:call"],
@@ -261,6 +261,36 @@
     "units.updateText": ["units.updateText|grouped|desktop:call"]
   },
   "cases": {
+    "units.prepareTextEdit|empty|desktop:call": {
+      "method": "units.prepareTextEdit",
+      "decisionId": "A-units.prepareTextEdit",
+      "branch": "empty",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.prepareTextEdit.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.drafts.ts"
+    },
+    "units.putTextDraft|pending|desktop:call": {
+      "method": "units.putTextDraft",
+      "decisionId": "A-units.putTextDraft",
+      "branch": "pending",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.putTextDraft.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.drafts.ts"
+    },
+    "units.putTimeDraft|pending|desktop:call": {
+      "method": "units.putTimeDraft",
+      "decisionId": "A-units.putTimeDraft",
+      "branch": "pending",
+      "entry": "desktop:call",
+      "writer": "src/db/desktop/desktopCall.ts#operationHandlers.units.putTimeDraft.run",
+      "expectedPolicy": "preserve",
+      "status": "verified",
+      "test": "src/db/desktop/historyCoverage.drafts.ts"
+    },
     "history.undo|undo|desktop:call": {
       "method": "history.undo",
       "branch": "undo",
@@ -587,7 +617,41 @@
     }
   },
   "writerCases": {},
-  "decisions": [],
+  "decisions": [
+    {
+      "id": "A-units.prepareTextEdit",
+      "kind": "policy",
+      "key": "units.prepareTextEdit|empty|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "只建立空正文身份，首次输入单独记一步",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户逐项确认批准保留原历史",
+      "evidence": "src/db/desktop/historyCoverage.drafts.ts#units.prepareTextEdit|empty|desktop:call"
+    },
+    {
+      "id": "A-units.putTextDraft",
+      "kind": "policy",
+      "key": "units.putTextDraft|pending|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "仅暂存未提交的正文，不改变正式正文",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户逐项确认批准保留原历史",
+      "evidence": "src/db/desktop/historyCoverage.drafts.ts#units.putTextDraft|pending|desktop:call"
+    },
+    {
+      "id": "A-units.putTimeDraft",
+      "kind": "policy",
+      "key": "units.putTimeDraft|pending|desktop:call",
+      "before": null,
+      "after": "preserve",
+      "reason": "仅暂存未提交的时间，不改变正式边界",
+      "dialogueDate": "2026-12-13",
+      "approval": "用户逐项确认批准保留原历史",
+      "evidence": "src/db/desktop/historyCoverage.drafts.ts#units.putTimeDraft|pending|desktop:call"
+    }
+  ],
   "handlers": {
     "analysis.accept": "FU acceptAnalysis",
     "analysis.apply": "FU applyAnalysis",

@@ -37,7 +37,11 @@ export type VerifyCoverageEffect = <T>(effect: CoverageEffect<T>) => unknown;
 export function assertSupportedPolicy(entry: {
   expectedPolicy: string;
 }): asserts entry is { expectedPolicy: RegisteredPolicy } {
-  if (!['read', 'undoable', 'replace-on-success', 'history'].includes(entry.expectedPolicy))
+  if (
+    !['read', 'undoable', 'replace-on-success', 'history', 'preserve'].includes(
+      entry.expectedPolicy,
+    )
+  )
     throw new Error(`history coverage policy needs a dedicated executor: ${entry.expectedPolicy}`);
 }
 
@@ -60,6 +64,10 @@ export function runCoverageEffect<T>(
       expect(after.histories, 'read-only operation must not change history').toEqual(
         before.histories,
       );
+      expect(after.value).toEqual(effect.expected.value);
+    } else if (policy === 'preserve') {
+      expect(after.changes).toBeGreaterThan(before.changes);
+      expect(after.histories).toEqual(before.histories);
       expect(after.value).toEqual(effect.expected.value);
     } else if (policy === 'history') {
       if (!effect.move) throw new Error('missing expected history movement');
