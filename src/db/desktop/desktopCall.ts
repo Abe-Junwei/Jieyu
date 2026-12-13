@@ -1,5 +1,6 @@
 import { changeMediaLifecycle, changeManuscriptLifecycle } from './mediaLifecycleHistory';
 import { registration } from './mediaRegistrationHistory';
+import { editCatalog } from './catalogHistory';
 import { rememberAssetChange } from './projectAssetHistory';
 import { recordingState } from './recordingHistory';
 import { readTextLanguageState, editTextLanguage } from './textLanguageWrite';
@@ -374,6 +375,12 @@ const EDIT_METHODS = {
   certainty: 'units.setCertainty',
   noteCreate: 'notes.create',
   notes: 'notes.editUnits',
+  languageEnsure: 'catalog.ensureProjectDefinition',
+  languageUpdate: 'catalog.updateLanguage',
+  orthographyCreate: 'orthographies.create',
+  orthographyUpdate: 'orthographies.update',
+  bridgeCreate: 'bridges.create',
+  bridgeUpdate: 'bridges.update',
   speakerCreate: 'speakers.create',
   createAndAssign: 'speakers.createAndAssign',
   create: 'units.create',
@@ -852,7 +859,10 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['catalog.ensureProjectDefinition']['check']>,
-    ) => ensureProjectLanguage(ctx.db, input),
+    ) =>
+      editCatalog(ctx.db, ctx.sessionId, 'languageEnsure', 'language', input, (created) =>
+        ensureProjectLanguage(ctx.db, input, created),
+      ),
   },
   'catalog.getLanguage': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['catalog.getLanguage']['check']>) =>
@@ -865,13 +875,19 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['catalog.updateLanguage']['check']>,
-    ) => updateProjectLanguage(ctx.db, input),
+    ) =>
+      editCatalog(ctx.db, ctx.sessionId, 'languageUpdate', 'language', input, () =>
+        updateProjectLanguage(ctx.db, input),
+      ),
   },
   'orthographies.create': {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['orthographies.create']['check']>,
-    ) => createOrthography(ctx.db, input),
+    ) =>
+      editCatalog(ctx.db, ctx.sessionId, 'orthographyCreate', 'orthography', input, () =>
+        createOrthography(ctx.db, input),
+      ),
   },
   'orthographies.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['orthographies.list']['check']>) =>
@@ -881,11 +897,16 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['orthographies.update']['check']>,
-    ) => updateOrthography(ctx.db, input),
+    ) =>
+      editCatalog(ctx.db, ctx.sessionId, 'orthographyUpdate', 'orthography', input, () =>
+        updateOrthography(ctx.db, input),
+      ),
   },
   'bridges.create': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['bridges.create']['check']>) =>
-      createBridge(ctx.db, input),
+      editCatalog(ctx.db, ctx.sessionId, 'bridgeCreate', 'orthography-bridge', input, () =>
+        createBridge(ctx.db, input),
+      ),
   },
   'bridges.get': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['bridges.get']['check']>) =>
@@ -896,7 +917,9 @@ const operationHandlers = {
   },
   'bridges.update': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['bridges.update']['check']>) =>
-      updateBridge(ctx.db, input),
+      editCatalog(ctx.db, ctx.sessionId, 'bridgeUpdate', 'orthography-bridge', input, () =>
+        updateBridge(ctx.db, input),
+      ),
   },
   'lexicon.saveEntry': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['lexicon.saveEntry']['check']>) =>

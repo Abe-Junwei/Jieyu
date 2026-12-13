@@ -2033,6 +2033,12 @@ const EDIT_RECEIPT_KINDS: readonly EditReceiptKind[] = [
   'historyJump',
   'historyUndo',
   'historyRedo',
+  'languageEnsure',
+  'languageUpdate',
+  'orthographyCreate',
+  'orthographyUpdate',
+  'bridgeCreate',
+  'bridgeUpdate',
   'speakerCreate',
   'createAndAssign',
   'assign',
@@ -3858,10 +3864,14 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'catalog.ensureProjectDefinition': spec<'keep', LanguageEnsure, ProjectLanguage>(
-    'keep',
-    languageEnsure,
-  ),
+  'catalog.ensureProjectDefinition': spec<
+    'undoable',
+    LanguageEnsure & { operationId?: string },
+    ProjectLanguage
+  >('undoable', (input) => {
+    const { operationId, ...fields } = input;
+    return { ...languageEnsure(fields), ...editOperationId({ operationId }) };
+  }),
   'catalog.getLanguage': spec<'read', { id: string }, ProjectLanguage | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
@@ -3873,21 +3883,26 @@ export const desktopOperations = {
     },
   ),
   'catalog.updateLanguage': spec<
-    'clear',
-    { id: string; locale: string; value: string },
+    'undoable',
+    { operationId?: string; id: string; locale: string; value: string },
     ProjectLanguage
-  >('clear', (input) => {
-    knownKeys(input, ['id', 'locale', 'value']);
+  >('undoable', (input) => {
+    knownKeys(input, ['operationId', 'id', 'locale', 'value']);
     return {
+      ...editOperationId(input),
       id: requiredString(input.id, 'id'),
       locale: requiredString(input.locale, 'locale'),
       value: requiredString(input.value, 'value'),
     };
   }),
-  'orthographies.create': spec<'keep', OrthographyCreate, ProjectOrthography>(
-    'keep',
-    orthographyCreate,
-  ),
+  'orthographies.create': spec<
+    'undoable',
+    OrthographyCreate & { operationId?: string },
+    ProjectOrthography
+  >('undoable', (input) => {
+    const { operationId, ...fields } = input;
+    return { ...orthographyCreate(fields), ...editOperationId({ operationId }) };
+  }),
   'orthographies.list': spec<'read', { languageId: string }, ProjectOrthography[]>(
     'read',
     (input) => {
@@ -3895,17 +3910,25 @@ export const desktopOperations = {
       return { languageId: requiredString(input.languageId, 'languageId') };
     },
   ),
-  'orthographies.update': spec<'clear', { id: string; scriptTag: string }, ProjectOrthography>(
-    'clear',
+  'orthographies.update': spec<
+    'undoable',
+    { operationId?: string; id: string; scriptTag: string },
+    ProjectOrthography
+  >('undoable', (input) => {
+    knownKeys(input, ['operationId', 'id', 'scriptTag']);
+    return {
+      ...editOperationId(input),
+      id: requiredString(input.id, 'id'),
+      scriptTag: requiredString(input.scriptTag, 'scriptTag'),
+    };
+  }),
+  'bridges.create': spec<'undoable', BridgeCreate & { operationId?: string }, ProjectBridge>(
+    'undoable',
     (input) => {
-      knownKeys(input, ['id', 'scriptTag']);
-      return {
-        id: requiredString(input.id, 'id'),
-        scriptTag: requiredString(input.scriptTag, 'scriptTag'),
-      };
+      const { operationId, ...fields } = input;
+      return { ...bridgeCreate(fields), ...editOperationId({ operationId }) };
     },
   ),
-  'bridges.create': spec<'keep', BridgeCreate, ProjectBridge>('keep', bridgeCreate),
   'bridges.get': spec<'read', { id: string }, ProjectBridge | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
@@ -3913,13 +3936,18 @@ export const desktopOperations = {
     knownKeys(input, []);
     return {} as Record<string, never>;
   }),
-  'bridges.update': spec<'clear', { id: string; rules: Record<string, unknown> }, ProjectBridge>(
-    'clear',
-    (input) => {
-      knownKeys(input, ['id', 'rules']);
-      return { id: requiredString(input.id, 'id'), rules: bridgeRules(input.rules) };
-    },
-  ),
+  'bridges.update': spec<
+    'undoable',
+    { operationId?: string; id: string; rules: Record<string, unknown> },
+    ProjectBridge
+  >('undoable', (input) => {
+    knownKeys(input, ['operationId', 'id', 'rules']);
+    return {
+      ...editOperationId(input),
+      id: requiredString(input.id, 'id'),
+      rules: bridgeRules(input.rules),
+    };
+  }),
   'lexicon.saveEntry': spec<'clear', LexemeSave, ProjectLexeme>('clear', lexemeSave),
   'lexicon.getEntry': spec<'keep', { id: string }, ProjectLexeme | null>('keep', (input) => ({
     id: requiredString(input.id, 'id'),

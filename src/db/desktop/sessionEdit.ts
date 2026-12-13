@@ -1,3 +1,4 @@
+import { replayCatalog, type CatalogUndo } from './catalogHistory';
 import { replayLiftImport, type LiftUndo } from './liftHistory';
 import { replayMediaLifecycle, type MediaLifecycleUndo } from './mediaLifecycleHistory';
 import { replayRecording, type RecordingUndo } from './recordingHistory';
@@ -122,6 +123,7 @@ export type SessionEdit =
   | { kind: 'manuscriptLifecycle'; undo: MediaLifecycleUndo }
   | { kind: 'mediaLifecycle'; undo: MediaLifecycleUndo }
   | { kind: 'speaker'; undo: SpeakerUndo }
+  | { kind: 'catalog'; undo: CatalogUndo }
   | { kind: 'liftImport'; undo: LiftUndo }
   | { kind: 'projectAsset'; undo: AssetUndo }
   | { kind: 'manuscriptCreate'; undo: ManuscriptCreationUndo }
@@ -228,6 +230,8 @@ export function expireSessionEdit(): void {
 
 function fileIdsOf(edit: SessionEdit): string[] {
   switch (edit.kind) {
+    case 'catalog':
+      return [];
     case 'liftImport':
       return edit.undo.assets.flatMap((a) =>
         a.after?.asset.file_id != null ? [a.after.asset.file_id] : [],
@@ -304,6 +308,7 @@ function manuscriptOf(edit: SessionEdit): string {
     case 'mediaLifecycle':
       return edit.undo.before.linked[0]?.id ?? edit.undo.id;
     case 'speaker':
+    case 'catalog':
     case 'liftImport':
     case 'projectAsset':
       return edit.undo.id;
@@ -510,6 +515,7 @@ export function retargetGeneration(
 
 function stampGeneration(db: SqliteDatabase, edit: SessionEdit, generation: number): void {
   switch (edit.kind) {
+    case 'catalog':
     case 'liftImport':
     case 'projectAsset':
       return;
@@ -603,6 +609,9 @@ export function applyUndo(db: SqliteDatabase, edit: SessionEdit): SessionEditRes
       return [];
     case 'speaker':
       replaySpeaker(db, edit.undo, false);
+      return [];
+    case 'catalog':
+      replayCatalog(db, edit.undo, false);
       return [];
     case 'liftImport':
       replayLiftImport(db, edit.undo, false);
@@ -715,6 +724,9 @@ export function applyRedo(
       return { value: [], edit };
     case 'speaker':
       replaySpeaker(db, edit.undo, true);
+      return { value: [], edit };
+    case 'catalog':
+      replayCatalog(db, edit.undo, true);
       return { value: [], edit };
     case 'liftImport':
       replayLiftImport(db, edit.undo, true);

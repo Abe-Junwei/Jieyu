@@ -172,17 +172,6 @@ export function prepareHistoryInterruption(
         [...scopes],
       );
     }
-    case 'catalog.updateLanguage':
-    case 'orthographies.update':
-    case 'bridges.update': {
-      const sql =
-        method === 'catalog.updateLanguage'
-          ? 'SELECT name_json FROM languages WHERE id=?'
-          : method === 'orthographies.update'
-            ? 'SELECT script_tag FROM orthographies WHERE id=?'
-            : 'SELECT rules_json FROM orthography_bridges WHERE id=?';
-      return onChange(() => db.prepare(sql).get(id), held(new Set([id])));
-    }
     case 'analysis.apply':
     case 'analysis.segmentWords':
     case 'analysis.segmentMorphemes':

@@ -513,6 +513,7 @@ export const enUSDictionary = {
     'Discarding removes this step permanently and keeps the current content.',
   'app.history.dropped': 'Step discarded. The current content is unchanged.',
   'app.history.kind.liftImport': 'Import LIFT dictionary',
+  'app.history.kind.catalog': 'Edit language catalog',
   'app.history.kind.recording': 'Edit recording',
   'app.history.kind.manuscriptLifecycle': 'Delete or restore manuscript',
   'app.history.kind.mediaLifecycle': 'Delete or restore media',

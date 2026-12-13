@@ -81,6 +81,12 @@ type EditMethod =
   | 'units.setCertainty'
   | 'speakers.assign'
   | 'speakers.clear'
+  | 'catalog.ensureProjectDefinition'
+  | 'catalog.updateLanguage'
+  | 'orthographies.create'
+  | 'orthographies.update'
+  | 'bridges.create'
+  | 'bridges.update'
   | 'speakers.create'
   | 'speakers.createAndAssign'
   | 'units.setSkipProcessing'
@@ -159,6 +165,12 @@ const EDIT_KINDS: Record<EditMethod, EditReceiptKind> = {
   'units.setCertainty': 'certainty',
   'speakers.assign': 'assign',
   'speakers.clear': 'clearSpeaker',
+  'catalog.ensureProjectDefinition': 'languageEnsure',
+  'catalog.updateLanguage': 'languageUpdate',
+  'orthographies.create': 'orthographyCreate',
+  'orthographies.update': 'orthographyUpdate',
+  'bridges.create': 'bridgeCreate',
+  'bridges.update': 'bridgeUpdate',
   'speakers.create': 'speakerCreate',
   'speakers.createAndAssign': 'createAndAssign',
   'units.setSkipProcessing': 'skip',
@@ -926,23 +938,23 @@ export function createDesktopClient(bridge: DesktopBridge) {
     purgeCustomFieldDefinition: (sessionId: string, input: unknown) =>
       once(sessionId, 'customFields.purgeDefinition', input),
     ensureProjectDefinition: (sessionId: string, input: LanguageEnsure) =>
-      once(sessionId, 'catalog.ensureProjectDefinition', input),
+      receipted(sessionId, 'catalog.ensureProjectDefinition', { ...input }),
     getLanguage: (sessionId: string, id: string) => once(sessionId, 'catalog.getLanguage', { id }),
     createOrthography: (sessionId: string, input: OrthographyCreate) =>
-      once(sessionId, 'orthographies.create', input),
+      receipted(sessionId, 'orthographies.create', { ...input }),
     createBridge: (sessionId: string, input: BridgeCreate) =>
-      once(sessionId, 'bridges.create', input),
+      receipted(sessionId, 'bridges.create', { ...input }),
     getBridge: (sessionId: string, id: string) => once(sessionId, 'bridges.get', { id }),
     listLanguages: (sessionId: string) => once(sessionId, 'catalog.listLanguages', {}),
     updateLanguage: (sessionId: string, input: { id: string; locale: string; value: string }) =>
-      once(sessionId, 'catalog.updateLanguage', input),
+      receipted(sessionId, 'catalog.updateLanguage', input),
     listOrthographies: (sessionId: string, languageId: string) =>
       once(sessionId, 'orthographies.list', { languageId }),
     updateOrthography: (sessionId: string, input: { id: string; scriptTag: string }) =>
-      once(sessionId, 'orthographies.update', input),
+      receipted(sessionId, 'orthographies.update', input),
     listBridges: (sessionId: string) => once(sessionId, 'bridges.list', {}),
     updateBridge: (sessionId: string, input: { id: string; rules: Record<string, unknown> }) =>
-      once(sessionId, 'bridges.update', input),
+      receipted(sessionId, 'bridges.update', input),
     createSpeaker: (sessionId: string, input: { name: string }) =>
       receipted(sessionId, 'speakers.create', input),
     createAndAssignSpeaker: (
